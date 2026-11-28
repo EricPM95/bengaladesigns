@@ -98,7 +98,7 @@ for (const n of [0, 1, 6]) {
   debe(!/data-vitrina-del-perfil|data-nivel-y-rango|data-titulo-del-perfil|data-cabecera-con-marco|Mi vitrina|Nivel \d|billete|sorteo|data-abrir-vitrina|data-anadir-viaje-previo|data-viajes-de-antes/i.test(html), 'A', `con ${n} viajes y sin logros: sale algo de los logros (EXP, vitrina, billete, título o «Añadir un viaje que ya hiciste»)`)
   debe(/data-abrir-pasaporte/.test(html) && /disabled/.test(html.match(/<button[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? html.match(/<button[^>]*disabled[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? ''), 'A', `con ${n} viajes y sin logros: falta «Mi pasaporte» (de este móvil, sin abrir el de los logros)`)
   const c = cifrasDelPerfil(viajesDelPerfil(TODOS.slice(0, n), null, '2031-01-01'))
-  debe(new RegExp(`${c.paises} ${c.paises === 1 ? 'país' : 'países'} · ${c.lugares} ${c.lugares === 1 ? 'ciudad' : 'ciudades'}`).test(t.replace(/\n/g, ' ')), 'A', `con ${n} viajes: el pasaporte no dice «${c.paises} países · ${c.lugares} ciudades» de los viajes guardados`)
+  debe(new RegExp(`${c.paises} ${c.paises === 1 ? 'país' : 'países'} · ${c.lugares} ${c.lugares === 1 ? 'destino' : 'destinos'}`).test(t.replace(/\n/g, ' ')), 'A', `con ${n} viajes: el pasaporte no dice «${c.paises} países · ${c.lugares} destinos» de los viajes guardados`)
   debe(/Mis viajes/.test(t) && (n === 0 || new RegExp(`data-numero-de-viajes[^>]*>Ver todos \\(${n}\\)<`).test(html)), 'A', `con ${n} viajes: «Mis viajes» no lleva su número (${n})`)
   debe(!/Pronto podrás/.test(html) && !/Pronto podrás/.test(fuentePerfil), 'A', `con ${n} viajes: sigue «Pronto podrás guardar tus viajes en tu cuenta»`)
   debe(!/>Abierto</.test(html), 'A', `con ${n} viajes: sale la pastilla «Abierto», que ya no existe`)

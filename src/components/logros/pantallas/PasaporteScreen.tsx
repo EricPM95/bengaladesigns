@@ -251,6 +251,14 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
                 </svg>
               </span>
             </button>
+            {/* (V85, PM1) La flecha de ampliar, arriba a la derecha: abre el mapa plano a pantalla completa (siempre en horizontal). */}
+            <button type="button" data-ampliar-mapa onClick={() => useLogrosPantallas.getState().abrir({ t: 'mapa_plano' })} aria-label="Ampliar el mapa" style={{ position: 'absolute', right: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 3 }}>
+              <span style={{ width: 38, height: 38, borderRadius: '50%', background: '#FFFDF8', border: '1.5px solid #B58A2E', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 12px -6px rgba(0,0,0,.5)' }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+                </svg>
+              </span>
+            </button>
             <span data-titulo-pasaporte style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, marginTop: 8 }}>
               <span style={{ font: "300 11px/1 'Geist'", letterSpacing: '.34em', textTransform: 'uppercase' }}>Pasaporte</span>{' '}
               {yo.tieneNombre && <span style={{ font: "italic 400 24px/1 'Instrument Serif',serif", color: '#FFF1D6' }}>de {yo.nombre}</span>}
@@ -264,7 +272,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
             </div>
             {numeros && (
               <span style={{ marginTop: 14, font: "500 11px 'Geist Mono',monospace", letterSpacing: '.04em', color: 'rgba(243,213,154,.85)' }}>
-                {plural(numeros.paises, 'país', 'países')} · {plural(numeros.ciudades, 'ciudad', 'ciudades')} · {plural(numeros.dias_viajando, 'día viajando', 'días viajando')}
+                {plural(numeros.paises, 'país', 'países')} · {plural(numeros.ciudades, 'destino', 'destinos')} · {plural(numeros.dias_viajando, 'día viajando', 'días viajando')}
               </span>
             )}
           </div>

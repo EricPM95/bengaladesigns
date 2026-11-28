@@ -1,0 +1,18 @@
+// V85: cuánto cuesta cada paso al mover el mapa (en un Chrome de pruebas SIN tarjeta gráfica: solo sirve para comparar, no para decir cuánto va en un iPhone).
+import { abrir, esperar, EXTRA_COMO_DESIGN } from './_v85_montaje.mjs'
+const { app, ev } = await abrir({ extra: EXTRA_COMO_DESIGN })
+await esperar(app, ev, "Boolean(document.querySelector('[data-mapa-mundo][data-pintado]')) && Boolean(document.querySelector('[data-contador-del-mapa]'))", 120, 250)
+await app.esp(3000)
+const medir = (cuerpo) => ev(`(async () => { const t = []; let u = performance.now(); for (let i = 0; i < 60; i++) { ${cuerpo}; await new Promise((r) => requestAnimationFrame(r)); const n = performance.now(); t.push(n - u); u = n } t.sort((a, b) => a - b); return JSON.stringify({ mediana: Math.round(t[30]), p90: Math.round(t[54]), max: Math.round(t[59]) }) })()`)
+console.log('solo esperar un fotograma (sin mapa):', await ev(`(async () => { const t = []; let u = performance.now(); for (let i = 0; i < 60; i++) { await new Promise((r) => requestAnimationFrame(r)); const n = performance.now(); t.push(n - u); u = n } t.sort((a, b) => a - b); return JSON.stringify({ mediana: Math.round(t[30]), p90: Math.round(t[54]), max: Math.round(t[59]) }) })()`))
+console.log('mover el mundo (60 pasos):', await medir("const v = window.__mapaPlano.vista(); window.__mapaPlano.poner(v.cx + (i < 30 ? 0.5 : -0.5), v.cy, v.k)"))
+await ev('window.__mapaPlano.poner(-3, 40, 30); true')
+await app.esp(3000)
+console.log('mover acercado a España (60 pasos):', await medir("const v = window.__mapaPlano.vista(); window.__mapaPlano.poner(v.cx + (i < 30 ? 0.05 : -0.05), v.cy, v.k)"))
+await ev("document.querySelector('[data-mapa-mundo]').style.visibility='hidden'; true")
+console.log('acercado a España SIN la imagen de detalle (60 pasos):', await medir("const v = window.__mapaPlano.vista(); window.__mapaPlano.poner(v.cx + (i < 30 ? 0.05 : -0.05), v.cy, v.k)"))
+await ev("document.querySelector('[data-mapa-mundo]').style.visibility='visible'; true")
+console.log('acercar y alejar (60 pasos):', await medir("const v = window.__mapaPlano.vista(); window.__mapaPlano.poner(v.cx, v.cy, v.k * (i < 30 ? 1.02 : 0.98))"))
+console.log('imagenes pintadas:', await ev('window.__mapaPlanoPintados'))
+app.cerrar()
+process.exit(0)

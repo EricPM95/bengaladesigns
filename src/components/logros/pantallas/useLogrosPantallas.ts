@@ -22,6 +22,8 @@ export type Pantalla =
   | { t: 'previos' }
   /** Mi pasaporte; `pagina` es el país o la vista que se abre. */
   | { t: 'pasaporte'; pagina?: string }
+  /** (V85) El mapa plano del pasaporte, a pantalla completa y siempre en horizontal (se abre con la flecha de ampliar del pasaporte). */
+  | { t: 'mapa_plano' }
   /** (V82) La tarjeta para presumir de la colección (P3, P3b): el número de logros, la medalla de las maravillas, todos los exclusivos y las cuatro cifras. */
   | { t: 'presumir' }
   /** (V83) «La vuelta al mundo» en grande: los km, la bola con los arcos de tus viajes, las metas y «Tus recorridos». */

@@ -18,6 +18,7 @@ const cargadores: { [T in Pantalla['t']]: Cargador<T> } = {
   viaje: () => import('./ViajeGuardado'),
   previos: () => import('./DondeHasEstado'),
   pasaporte: () => import('./PasaporteScreen'),
+  mapa_plano: () => import('./MapaPlano'),
   sorteo: () => import('./sorteo/PaginaDelSorteo'),
   presumir: () => import('./TarjetaParaPresumir'),
   vuelta_mundo: () => import('./VueltaAlMundo'),

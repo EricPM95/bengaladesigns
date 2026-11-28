@@ -10,7 +10,7 @@ import { plural } from '../../../../lib/viajesPerfil'
 import type { PerfilLogros } from './api'
 
 /**
- * LA TARJETA «MI PASAPORTE» DEL PERFIL (`Piezas/Perfil`, P1 de Design): el círculo con el mapa a la izquierda, «Mi pasaporte» y SOLO «6 países · 9 ciudades» (los días viajando van dentro), y los sellos
+ * LA TARJETA «MI PASAPORTE» DEL PERFIL (`Piezas/Perfil`, P1 de Design): el círculo con el mapa a la izquierda, «Mi pasaporte» y SOLO «6 países · 9 destinos» (los días viajando van dentro), y los sellos
  * asomando a la derecha. Todo es lo VISITADO y sale del mismo sitio que el pasaporte por dentro (`perfil.pasaporte`): el viaje planeado no cuenta. Al tocarla se abre el pasaporte.
  */
 /** (V34) Colocación de los dos sellos dentro de la parte de la hoja que SE VE (la hoja asoma por la esquina: lo que cae fuera de la tarjeta se corta, así que los sellos caben enteros en lo visible). */
@@ -84,7 +84,7 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
         <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: 'rgba(243,213,154,.7)' }}>PASAPORTE</span>
         <span style={{ font: `400 ${estrecho ? 21 : 24}px/1 'Instrument Serif',serif` }}>Mi pasaporte</span>
         <span data-numeros-pasaporte style={{ font: "500 12px/1.4 'Geist'", color: 'rgba(255,241,214,.85)' }}>
-          {plural(pasaporte.paises, 'país', 'países')}{estrecho ? <br /> : ' · '}{plural(pasaporte.ciudades, 'ciudad', 'ciudades')}
+          {plural(pasaporte.paises, 'país', 'países')}{estrecho ? <br /> : ' · '}{plural(pasaporte.ciudades, 'destino', 'destinos')}
         </span>
       </span>
     </button>

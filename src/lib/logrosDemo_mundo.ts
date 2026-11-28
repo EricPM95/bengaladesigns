@@ -41,15 +41,29 @@ const extraLanzarote = (): { pais: string; entrada: string; sellos: Sello[] } | 
   const id = (window as unknown as { __demoMundo?: { lanzarote?: string } }).__demoMundo?.lanzarote
   return id ? { pais: 'España', entrada: '2026-11-08', sellos: [real(String(id), 'lanzarote', 'Lanzarote', '2026-11-08')] } : null
 }
-const todosLosVisitados = () => [...VISITADOS, ...(extraLanzarote() ? [extraLanzarote() as NonNullable<ReturnType<typeof extraLanzarote>>] : [])]
+/** (V85) Solo para las pruebas y las capturas: `window.__demoMundo.paginasExtra = [{ pais, entrada, sellos: [[destino, ciudad, fecha]] }]` añade países visitados (o suma destinos a uno que ya está) con sellos de viaje reales. */
+const extraPaginas = (): { pais: string; entrada: string; sellos: Sello[] }[] => {
+  const e = (window as unknown as { __demoMundo?: { paginasExtra?: { pais: string; entrada?: string; sellos: [string, string, string][] }[] } }).__demoMundo?.paginasExtra ?? []
+  return e.map((x, i) => ({ pais: x.pais, entrada: x.entrada ?? '2026-01-01', sellos: x.sellos.map(([d, c, f], j) => real(`demo-extra-${i}-${j}`, d, c, f)) }))
+}
+const todosLosVisitados = () => {
+  const base = [...VISITADOS, ...(extraLanzarote() ? [extraLanzarote() as NonNullable<ReturnType<typeof extraLanzarote>>] : [])]
+  for (const x of extraPaginas()) {
+    const ya = base.find((v) => v.pais === x.pais)
+    if (ya) base[base.indexOf(ya)] = { ...ya, sellos: [...ya.sellos, ...x.sellos] }
+    else base.push(x)
+  }
+  return base
+}
 const visitadosConLaApp = () => new Set(todosLosVisitados().map((v) => v.pais))
 const conocidos = () => estado.paises.map((n) => porNombre.get(n)).filter(Boolean) as PaisCat[]
 const recuerdos = () => conocidos().filter((p) => !visitadosConLaApp().has(p.n)).map((p) => ({ pais: p.n, iso: p.i, continente: p.c }))
 
 /** Los números del pasaporte del viajero de ejemplo: los usan el pasaporte y el Perfil (un solo viajero, una sola cuenta). */
 export function numerosDelPasaporte(): { paises: number; ciudades: number; dias_viajando: number; sellos: number; previos: number } {
-  const todos = new Set([...VISITADOS.map((v) => v.pais), ...estado.paises])
-  const reales = VISITADOS.flatMap((v) => v.sellos.filter((s) => !s.vacio))
+  const extra = extraPaginas()
+  const todos = new Set([...VISITADOS.map((v) => v.pais), ...extra.map((v) => v.pais), ...estado.paises])
+  const reales = [...VISITADOS, ...extra].flatMap((v) => v.sellos.filter((s) => !s.vacio))
   return { paises: todos.size, ciudades: new Set(reales.map((s) => s.destino)).size, dias_viajando: estado.dias + 41, sellos: reales.length + recuerdos().length, previos: conocidos().length }
 }
 
