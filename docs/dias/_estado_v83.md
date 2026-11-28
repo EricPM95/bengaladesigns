@@ -1,13 +1,13 @@
 # Estado de la tanda v83
 
-**Última actualización: 28/11/26, 19:17**
+**Última actualización: 28/11/26, 19:36**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pruebaV83 en 0 (90). Paso V82, Logros1/2, Jutrip y build
+Todo hecho y probado; subiendo a main con _subirTanda.sh
 
 ## Qué falta
-Build, tope, V83_puntos, REPASO, DECISIONES, push
+Esperar produccion, reiniciar api-server, cerrar Vite
 
 ## Procesos abiertos ahora mismo
 - node: 4
