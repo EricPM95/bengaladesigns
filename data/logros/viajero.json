@@ -56,6 +56,9 @@
       ] },
     { "id": "patrimonios", "version": 1, "como": "Visita sitios Patrimonio de la Humanidad.", "grupo": "mundo", "tipo": "contar", "que": "patrimonios", "linea": "Patrimonios de la Humanidad que has visitado.",
       "escalones": [ { "n": 1, "nombre": "Testigo de la historia" }, { "n": 5, "nombre": "Pasos por la historia" }, { "n": 10, "nombre": "Guardián del patrimonio" }, { "n": 15, "nombre": "Memoria del mundo" }, { "n": 25, "nombre": "Heredero del mundo" } ] },
+    { "id": "vuelta_al_mundo", "version": 1, "como": "Suma kilómetros con tus viajes: la vuelta al mundo son 40.075.", "grupo": "mundo", "tipo": "contar", "que": "km", "linea": "Kilómetros en línea recta de tus viajes: de casa al destino y vuelta.",
+      "_nota": "(V83) Los kilómetros salen de `shared/logros/kilometros.js` (una sola cuenta para el servidor, la tarjeta del Perfil y la pantalla grande): cada viaje empezado suma origen → destino(s) → origen, en línea recta. Los escalones son kilómetros. Su EXP está sin poner (DECISIONES_V83): `exp.json › viajero` no la tiene y por eso da 0.",
+      "escalones": [ { "n": 1000, "nombre": "Los primeros mil" }, { "n": 5000, "nombre": "Gran recorrido" }, { "n": 10000, "nombre": "Un cuarto de vuelta al mundo" }, { "n": 20000, "nombre": "Media vuelta al mundo" }, { "n": 40075, "nombre": "La vuelta al mundo" } ] },
 
     { "id": "cuatro_estaciones", "version": 1, "como": "Viaja en primavera, verano, otoño e invierno.", "grupo": "tiempo", "tipo": "estaciones", "nombre": "Las cuatro estaciones", "linea": "Has viajado en primavera, verano, otoño e invierno." },
     { "id": "destino_cuatro_estaciones", "version": 1, "como": "Visita la misma ciudad en las cuatro estaciones.", "grupo": "tiempo", "tipo": "destino_estaciones", "nombre": "Un destino, cuatro estaciones", "linea": "Has viajado a {ciudad} en las cuatro estaciones." },

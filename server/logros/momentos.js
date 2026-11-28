@@ -7,6 +7,7 @@
  * al volver a verlo guardado, sin frase.
  */
 
+import { textoDeKm } from '../../shared/logros/kilometros.js'
 import { GLOBAL, categoriaDe, clave, paisDeDestino } from './motor.js'
 
 const rellenar = (texto, v) => String(texto ?? '').replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`))
@@ -27,6 +28,8 @@ const COSAS_QUE_CUENTAN = {
   colecciones: ['colección completa', 'colecciones completas', 'primera'],
 }
 const loQueConsigues = (def, escalon) => {
+  // (V83) «La vuelta al mundo»: los escalones son kilómetros («5.000 km en línea recta»).
+  if (def?.tipo === 'contar' && def.que === 'km' && Number(escalon) > 0) return `${textoDeKm(escalon)} km en línea recta`
   const c = def?.tipo === 'contar' ? COSAS_QUE_CUENTAN[def.que] : null
   const n = Number(escalon)
   if (!c || !(n > 0)) return null

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useCuenta } from '../../../cuenta/useCuenta'
 import { MapaDeDestinos } from '../../../primeraVez/MapaDeDestinos'
 import { Chapa } from '../../dibujos'
 import { agruparViajes } from '../../../perfil/agruparViajes'
-import { Icono } from '../../../ui/Icono'
+import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useEliminarViaje } from '../../../../lib/eliminarViaje'
 import { guardarPerfil, leerPerfilGuardado, mismoPerfil, uidDeLaSesion } from '../../../../lib/perfilEnCache'
 import { nombreVisible } from '../../../../lib/nombrePersona'
@@ -21,15 +20,15 @@ import { elegirTitulo, pedirPerfil, type PerfilLogros } from './api'
 import { ElegirTitulo } from './ElegirTitulo'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
 import { ExpEnPequeno } from './NivelYBarra'
-import { PiezaDeVitrina } from './PiezaDeVitrina'
+import { VitrinaDelPerfil } from './VitrinaDelPerfil'
+import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
+import { useLaVuelta } from '../../../../lib/vueltaAlMundo'
 import { TarjetaDeViaje, type EtiquetaDeViaje } from './TarjetaDeViaje'
 import { ListaDeViajes } from './ListaDeViajes'
 import { textoDeNivel } from './util'
 import { inicialDeNombre } from '../../../../lib/miPerfil'
 import { useMiNombreYFoto } from '../../../../store/useMiPerfil'
 import { useAjustesUi } from '../../../../store/useAjustesUi'
-
-const DORADO = '#F3D59A'
 
 /**
  * EL PERFIL (Tanda 10N5, apartado 4: el orden nuevo, `Piezas/Perfil Orden` y `Piezas/Mis Viajes Tarjeta` de Design, exactamente igual). De arriba abajo:
@@ -58,17 +57,7 @@ export async function precalentarPerfil(): Promise<void> {
   if (p) guardarPerfil(await uidDeLaSesion(), p)
 }
 
-/** (V14) Los 3 logros de la vitrina, más grandes: cada uno llena su hueco (la vitrina se ve llena y completa) y todos del mismo tamaño entre sí. */
-export const TAM_DE_VITRINA = 96
 const CHEVRON = 'M9 5l7 7-7 7'
-
-/** (V8) Los tres huecos de la vitrina como en Design: lo ganado primero; el siguiente hueco es el [+] (más pequeño, para poner un logro) y los demás, con su borde de puntos. Sin logros: vacío, [+], vacío. */
-function huecosDeVitrina(recientes: PerfilLogros['vitrina']['recientes']): { p: PerfilLogros['vitrina']['recientes'][number] | null; mas: boolean }[] {
-  const rec = recientes.slice(0, 3)
-  // (V34) Con 0, 1, 2 o 3 logros, los tres huecos son iguales (cada uno con su círculo grande bajo su foco): ya no hay [+] en el del medio; la vitrina se abre desde «N logros ›».
-  // (V12) Con algún logro, el [+] ya no ocupa un hueco (tapaba al del medio): va pequeño en la cabecera, junto a «N logros». Los huecos libres, con su borde de puntos.
-  return Array.from({ length: 3 }, (_, i) => ({ p: rec[i] ?? null, mas: false }))
-}
 
 export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirViaje, perfilInicial = null }: PropsCuerpoConLogros): ReactNode {
   // (Tanda 10N4) UN solo Perfil: con los logros apagados es este mismo, sin lo de los logros y sin pedir NADA de logros al servidor.
@@ -155,7 +144,20 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         )}
       </div>
       {/* (V41 §5.1, Eric) Sin el botón grande «Crear un viaje» bajo «Mis viajes»: para crear viajes están el globo («¿A dónde te apetece ir?») y el botón +. */}
-      {viajes.length === 0 && antes === 0 && <p style={{ margin: '12px 20px 0', font: "400 13px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Aún no tienes viajes guardados en este dispositivo.</p>}
+      {/* (V83, PV3) Sin viajes todavía: la tarjeta vacía con [Crea tu primer viaje] (sin «Ver todos» ni lápiz). El botón hace lo mismo que el [+] de abajo: abre «¿Qué quieres hacer?». */}
+      {viajes.length === 0 && antes === 0 && (
+        <div data-sin-viajes style={{ margin: '14px 20px 0', borderRadius: 26, background: '#FFFDF8', border: '1.5px dashed rgba(181,138,46,.55)', padding: '20px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
+          <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: '50%', background: '#F3E6C4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15l-8-5V4a1 1 0 0 0-2 0v6l-8 5v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L13 19v-4.5l8 2.5z" />
+            </svg>
+          </span>
+          <span style={{ font: "400 22px/1.1 'Instrument Serif',serif" }}>Aún no tienes viajes</span>
+          <button type="button" data-crear-primer-viaje onClick={() => document.querySelector<HTMLButtonElement>('[data-anadir-viaje]')?.click()} className="zona-toque" style={{ ...BOTON_ORO, height: 46, padding: '0 24px', borderRadius: 999, border: 'none', font: "700 14.5px 'Geist'", cursor: 'pointer' }}>
+            Crea tu primer viaje
+          </button>
+        </div>
+      )}
       {(viajes.length > 0 || antes > 0) && (
         <div data-fila-de-viajes data-ancho-tarjeta={anchoDeTarjeta} className="trazo-noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollSnapType: 'x mandatory', scrollPaddingLeft: 20, padding: '14px 20px 6px 20px', scrollbarWidth: 'none' }}>
           {enFila.map(({ viaje, etiqueta }) => (
@@ -180,13 +182,17 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     </section>
   )
 
-  // (V31) El Perfil del viajero NUEVO (una cuenta sin ningún viaje): lo de siempre, y en el sitio de «Mis viajes» el mapa «¿A dónde te apetece ir?». Sin el botón grande [Crear viaje]: está el «+» flotante.
-  // En cuanto tiene su primer viaje, vuelve a ser el de siempre.
-  const cuenta = useCuenta()
-  const nuevoViajero = cuenta.tipo === 'cuenta' && viajes.length === 0
-  const vistaDeViajes = nuevoViajero ? <MapaDeDestinos /> : misViajes
-  // (V39) La bola «¿A dónde te apetece ir?» es de TODOS: el viajero nuevo la lleva arriba (de siempre); el que ya viaja, debajo del pasaporte, diciendo de cada destino lo suyo (ya has estado, tu viaje).
-  const bolaParaTodos = !nuevoViajero ? <MapaDeDestinos paraTodos viajes={viajes} destinosDelPerfil={perfil?.destinos ?? null} onAbrirViaje={onAbrirViaje} /> : null
+  // (V83) Ya no hay un Perfil distinto para el viajero nuevo (el mapa en el sitio de «Mis viajes»): «Mis viajes» vacío con [Crea tu primer viaje], y debajo lo mismo de siempre (PV3).
+  const vistaDeViajes = misViajes
+  // (V83) «¿A dónde te apetece ir?» ya no es la bola grande del Perfil: es una tarjeta (tres postales) que, al tocarla, abre la MISMA pantalla en grande de siempre (el globo con lo suyo de cada destino:
+  // ya has estado, tu viaje). Va con «La vuelta al mundo» en una fila de dos tarjetas del mismo tamaño, para todos (también quien aún no tiene viajes: 0 km).
+  const vuelta = useLaVuelta(viajes)
+  const filaDeTarjetas = (
+    <div data-fila-de-tarjetas style={{ display: 'flex', gap: 12 }}>
+      <MapaDeDestinos paraTodos comoTarjeta viajes={viajes} destinosDelPerfil={perfil?.destinos ?? null} onAbrirViaje={onAbrirViaje} />
+      {conLogros ? <TarjetaVueltaAlMundo vuelta={vuelta} onAbrir={() => abrir({ t: 'vuelta_mundo' })} /> : <span aria-hidden="true" style={{ flex: 1 }} />}
+    </div>
+  )
 
   const lista = verTodos && (
     <ListaDeViajes
@@ -218,7 +224,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         <div style={{ margin: '20px 20px 0' }}>
           <TarjetaPasaporte pasaporte={pasaporteLocal} />
         </div>
-        {bolaParaTodos && <div data-bola-del-perfil style={{ margin: '34px 20px 0' }}>{bolaParaTodos}</div>}
+        <div style={{ margin: '20px 20px 0' }}>{filaDeTarjetas}</div>
         {lista}
       </>
     )
@@ -269,46 +275,14 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       {vistaDeViajes}
 
       <div style={{ margin: '40px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
-        <section className="relative flex flex-none flex-col overflow-hidden rounded-[26px] px-[18px] py-3.5 text-[#FFFDF8]" style={{ background: 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 70%)', minHeight: 200 }} aria-label="Mi vitrina" data-vitrina-del-perfil>
-          <span className="flex items-baseline justify-between">
-            <span className="font-display text-[26px] leading-none">Mi vitrina</span>
-            <span className="flex items-center gap-2">
-            {perfil.vitrina.recientes.length > 0 && (
-              <button type="button" onClick={() => abrir({ t: 'todos', pestana: 'vitrina' })} aria-label="Poner un logro en mi vitrina" data-mas-de-vitrina-cabecera className="zona-toque flex h-[28px] w-[28px] flex-none items-center justify-center rounded-full" style={{ background: 'rgba(243,213,154,.14)', border: '1px solid rgba(243,213,154,.5)', color: DORADO }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-              </button>
-            )}
-            <button type="button" onClick={() => abrir({ t: 'todos', pestana: 'vitrina' })} data-abrir-vitrina className="-my-2 flex h-11 flex-none items-center gap-1 whitespace-nowrap rounded-full px-1 text-[12px] font-semibold" style={{ color: DORADO }}>
-              <span className="flex h-[30px] items-center gap-1 rounded-full border pl-3 pr-2" style={{ borderColor: 'rgba(243,213,154,.45)', background: 'rgba(243,213,154,.12)' }}>
-                {plural(perfil.vitrina.logros, 'logro', 'logros')}
-                <Icono nombre="adelante" size={15} grosor={2.4} />
-              </span>
-            </button>
-            </span>
-          </span>
-          <div className="relative grid flex-1 grid-cols-3 items-end px-1 pb-3 pt-2">
-            {huecosDeVitrina(perfil.vitrina.recientes).map((it, i) => (
-              <div key={it.p ? it.p.clave : `hueco${i}`} className="relative flex flex-col items-center" data-hueco-de-vitrina={it.p ? 'pieza' : 'vacio'}>
-                <span aria-hidden="true" className="absolute left-1/2 -top-[22px] -ml-12 h-[130px] w-24" style={{ background: 'radial-gradient(ellipse 50% 90% at 50% 0%,rgba(255,226,170,.36),transparent 72%)', clipPath: 'polygon(36% 0,64% 0,100% 100%,0 100%)' }} />
-                <span className="relative flex h-[116px] items-end justify-center" data-pieza-de-vitrina-caja>
-                  {it.p ? (
-                    <PiezaDeVitrina pieza={it.p} tam={TAM_DE_VITRINA} />
-                  ) : (
-                    <span aria-hidden="true" data-circulo-vacio className="mb-2.5 rounded-full" style={{ width: TAM_DE_VITRINA - 8, height: TAM_DE_VITRINA - 8, border: '1.5px dashed rgba(243,213,154,.4)' }} />
-                  )}
-                </span>
-                <span aria-hidden="true" className="mt-[3px] h-2 w-[76px] rounded-[50%] bg-black/50" />
-              </div>
-            ))}
-            <span aria-hidden="true" className="absolute inset-x-0 bottom-1.5 h-0.5 rounded-sm" style={{ background: 'linear-gradient(90deg,transparent,rgba(220,230,255,.55),transparent)' }} />
-          </div>
-        </section>
+        {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+» (se llena desde la ficha de cada logro). */}
+        <VitrinaDelPerfil logros={perfil.vitrina.logros} recientes={perfil.vitrina.recientes} onAbrir={() => abrir({ t: 'todos', pestana: 'todos' })} />
 
         {/* (10P, 1.8) Un solo «Mi pasaporte»: lo visitado, con su mapa en el círculo. */}
         <TarjetaPasaporte pasaporte={perfil.pasaporte} onAbrir={() => abrir({ t: 'pasaporte' })} />
 
-        {/* (V39) «¿A dónde te apetece ir?» para todos, debajo del pasaporte. */}
-        {bolaParaTodos && <div data-bola-del-perfil>{bolaParaTodos}</div>}
+        {/* (V83, PV1) Fuera la bola grande: una fila con DOS tarjetas del mismo tamaño, «¿A dónde te apetece ir?» y «La vuelta al mundo». */}
+        {filaDeTarjetas}
 
         {/* El billete del sorteo, abajo del todo. */}
         {SORTEO_VISIBLE && perfil.sorteo && <BilleteDelSorteo sorteo={perfil.sorteo} onAbrir={() => abrir({ t: 'sorteo' })} />}

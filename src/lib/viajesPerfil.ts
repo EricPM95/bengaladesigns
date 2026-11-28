@@ -1,7 +1,8 @@
 import type { Coordinates, DayPlan, Route } from './types'
 import type { SavedTrip } from './tripPersistence'
 import type { FotoViaje } from './fotosViaje'
-import { buildDestinationSegments, segmentCentroid } from './destinationSegments'
+import { buildDestinationSegments } from './destinationSegments'
+import { destinosDeLaRuta } from '../../shared/logros/kilometros.js'
 import { formatHeaderDateRangeShortEs, todayIso } from './dateRange'
 import { getTodayTripContext, getTodayTripStatus } from './todayMode'
 import { mesDelViaje } from './resumenViaje'
@@ -50,17 +51,11 @@ export interface ResumenViaje {
   ciudades: string[]
 }
 
-const esReal = (c: Coordinates | undefined) => Boolean(c) && (c!.lat !== 0 || c!.lng !== 0)
-
 export const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 
-/** Un destino por tramo de la ruta, en el centro de sus paradas (las que aún no tienen sitio real —0,0— no cuentan). */
+/** Un destino por tramo de la ruta, en el centro de sus paradas (las que aún no tienen sitio real —0,0— no cuentan). (V83) La cuenta es UNA, la de los kilómetros de la vuelta al mundo (shared/logros/kilometros.js). */
 export function destinosDeRuta(route: Route): DestinoDeViaje[] {
-  const dias: DayPlan[] = route.days.map((day) => ({ ...day, stops: day.stops.filter((stop) => esReal(stop.coordinates)) }))
-  return buildDestinationSegments(route.days).flatMap((segmento) => {
-    const centro = segmentCentroid(segmento, dias)
-    return centro ? [{ ciudad: segmento.city, coordenadas: centro }] : []
-  })
+  return destinosDeLaRuta(route).map((d: { ciudad: string; lat: number; lng: number }) => ({ ciudad: d.ciudad, coordenadas: { lat: d.lat, lng: d.lng } }))
 }
 
 export function resumenDeViaje(route: Route, guardado: SavedTrip | null, hoyIso: string = todayIso()): ResumenViaje {

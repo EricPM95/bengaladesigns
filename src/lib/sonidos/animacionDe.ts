@@ -30,6 +30,7 @@ const POR_DEFECTO: Record<string, string> = {
   oculto: 'oculto',
   exp: 'exp',
   dinero: 'dinero',
+  vuelta_mundo: 'vuelta_mundo',
   visto: 'visto',
   aviso: 'aviso',
   fuegos: 'fuegos',

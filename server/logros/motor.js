@@ -227,6 +227,7 @@ export function hechosQueCuentan(hechos, viajes, datos) {
  * @param {Date|string} [e.ahora]    para lo que depende de que un viaje haya acabado (El fotógrafo)
  * @param {object} [e.pionero]       { [destino]: número de orden de esta persona entre los viajeros de ese destino }
  * @param {string|null} [e.probador] fecha ISO en que se le dio Probador a mano
+ * @param {Array}  [e.km]            (V83) los viajes empezados con sus km: { trip_id, inicio: 'AAAA-MM-DD', km } (shared/logros/kilometros.js › kmPorViaje); sin esto, «La vuelta al mundo» no se gana
  * @param {string|null} [e.pais_vive] (V39) el país que CONTESTÓ («¿En qué país vives?», código de 2 letras); si es null, cada viaje se mira por su origen (`origen_pais`)
  * @returns {Map<string, {clave, logro, escalon, destino, trip_id, en}>}
  */
@@ -403,6 +404,18 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
     }
   }
   const capitalesLista = [...porCapital.values()].map((h) => ({ trip_id: h.trip_id, en: h.instante })).sort((a, b) => new Date(a.en) - new Date(b.en))
+  /* (V83) «La vuelta al mundo»: los escalones son KILÓMETROS. `e.km` son los viajes que cuentan (los empezados) con sus km, de shared/logros/kilometros.js; cada escalón se gana en el
+     viaje con el que la suma llega a él. */
+  const escalonesDeKm = (def) => {
+    const lista = [...(e.km ?? [])].sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)))
+    let suma = 0
+    const hitos = lista.map((v) => ({ trip_id: v.trip_id, en: `${v.inicio}T12:00:00.000Z`, total: (suma += v.km) }))
+    for (const esc of def.escalones ?? []) {
+      if (esc.activo === false) continue
+      const hito = hitos.find((h) => Math.round(h.total) >= esc.n)
+      if (hito) dar(GLOBAL, `viajero:${def.id}`, esc.n, hito.trip_id, hito.en)
+    }
+  }
   const listas = {
     paises: conTiempos('pais'),
     destinos: conTiempos('destino_nuevo'),
@@ -451,7 +464,8 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
   for (const def of V.logros) {
     switch (def.tipo) {
       case 'contar':
-        escalonesDe(def, listas[def.que])
+        if (def.que === 'km') escalonesDeKm(def)
+        else escalonesDe(def, listas[def.que])
         break
       case 'continentes':
         // Un logro por cada continente nuevo: ya están como `continente`; aquí se dan con su nombre.

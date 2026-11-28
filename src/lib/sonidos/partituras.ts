@@ -161,6 +161,9 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'exp':
       // (V52 §5) La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.9, premio: false, notas: [...tics(0.2, 0.9, 0.15), archivo('brillo', 1.2, 0.9)] }
+    case 'vuelta_mundo':
+      // (V83) «La vuelta al mundo» al abrirla: el número de km sube de 0 al total (1,4 s) con un tic cada vez y un brillo al llegar. Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 2.2, premio: false, notas: [...tics(0.05, 1.4, 0.14), archivo('brillo', 1.5, 0.85)] }
     case 'dinero':
       // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
@@ -202,7 +205,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -224,6 +227,7 @@ export const EN_PALABRAS: Record<string, string> = {
   oculto: 'Emblema oculto, al llegar al sitio («¡Aquí se esconde un Emblema Oculto!»): dos latidos suaves y un brillo (provisional).',
   exp: 'La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse (provisional).',
   dinero: 'El dinero que vuela a la cartera del presupuesto: un vuuush corto (provisional).',
+  vuelta_mundo: '«La vuelta al mundo» al abrirla: el número de km que sube hasta el total, con un tic cada vez y un brillo al llegar (provisional).',
   vuelo: 'Lo ganado que vuela al botón o al Perfil: un vuuush de lo que dura el vuelo.',
   escena: 'Las escenas de cada sitio (Roma y Lanzarote): un redoble que sube y el golpe del premio cuando estalla la luz, y un clic y un brillo cuando entran el emblema y su nombre.',
   fuegos: 'Los fuegos: el golpe del premio al estallar y dos brillos que caen detrás.',

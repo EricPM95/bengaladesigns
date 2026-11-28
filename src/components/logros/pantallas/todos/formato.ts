@@ -1,4 +1,5 @@
 import type { FilaDeViajero, ItemGanado } from './api'
+import { textoDeKm } from '../../../../../shared/logros/kilometros.js'
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 /** «2026-10-11» → «11 oct 2026». */
@@ -66,12 +67,14 @@ export function cuandoDe(it: Pick<ItemGanado, 'tipo' | 'grado' | 'fecha'>): stri
 /** «10 países visitados», «1 viaje»… la cuenta de una familia con escalones. */
 export function cuentaDeFila(f: FilaDeViajero): string {
   if (!f.cuenta) return ''
-  return `${f.cuenta.n} ${f.cuenta.n === 1 ? f.cuenta.unidad_uno : f.cuenta.unidad_varios}`
+  // (V83) Los kilómetros de «La vuelta al mundo» con su punto de miles («25.980 km»).
+  return `${f.cuenta.unidad_varios === 'km' ? textoDeKm(f.cuenta.n) : f.cuenta.n} ${f.cuenta.n === 1 ? f.cuenta.unidad_uno : f.cuenta.unidad_varios}`
 }
 
 /** «te faltan 5 para Horizonte sin fin» (con la mayúscula del diseño en la ficha). */
 export function textoSiguiente(f: FilaDeViajero): string | null {
   if (!f.siguiente) return null
+  if (f.cuenta?.unidad_varios === 'km') return `te faltan ${textoDeKm(f.siguiente.faltan)} km para ${f.siguiente.nombre}`
   return `te ${f.siguiente.faltan === 1 ? 'falta 1' : `faltan ${f.siguiente.faltan}`} para ${f.siguiente.nombre}`
 }
 

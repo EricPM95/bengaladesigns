@@ -24,6 +24,8 @@ export type Pantalla =
   | { t: 'pasaporte'; pagina?: string }
   /** (V82) La tarjeta para presumir de la colección (P3, P3b): el número de logros, la medalla de las maravillas, todos los exclusivos y las cuatro cifras. */
   | { t: 'presumir' }
+  /** (V83) «La vuelta al mundo» en grande: los km, la bola con los arcos de tus viajes, las metas y «Tus recorridos». */
+  | { t: 'vuelta_mundo' }
   /** La página del sorteo anual (Tanda 10P): el premio, cuándo se sortea, quién entra y cómo se entra. Se abre desde el billete del Perfil y desde el aviso de la campana. */
   | { t: 'sorteo' }
 

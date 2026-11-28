@@ -38,6 +38,7 @@ export const FAMILIAS = {
   cazador_emblemas: ['Cazador de emblemas', 'emblema encontrado', 'emblemas encontrados'],
   coleccionista: ['Coleccionista', 'colección completada', 'colecciones completadas'],
   viajero_nacional: ['Tu país', 'destino de tu país', 'destinos de tu país'],
+  vuelta_al_mundo: ['La vuelta al mundo', 'km', 'km'],
 }
 
 const MAYUS = (s) => String(s).charAt(0).toUpperCase() + String(s).slice(1)
@@ -137,7 +138,7 @@ export function ponerBalda({ items, guardada, balda, huecos, superadas = new Set
 /* ------------------------------------------------------------------ */
 
 /** Cuánto lleva la persona de cada familia con escalones (pura): de lo ganado y de los hechos que cuentan. */
-export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = null }) {
+export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = null, km = [] }) {
   const n = (logro) => [...items.values()].filter((it) => it.logro === logro).length
   const viajesHechos = new Map()
   for (const h of cuentan) if (!viajesHechos.has(h.trip_id)) viajesHechos.set(h.trip_id, viajes[h.trip_id]?.con_quien ?? null)
@@ -168,11 +169,13 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
     coleccionista: n('coleccion'),
     // (V39) «Tu país»: los destinos DISTINTOS de su país (los mismos que suma el motor).
     viajero_nacional: destinosDeSuPais({ datos, cuentan, viajes, paisVive }).length,
+    // (V83) Los kilómetros de la vuelta al mundo: los mismos que suma el motor (`km` = kmPorViaje de shared/logros/kilometros.js).
+    vuelta_al_mundo: Math.round(km.reduce((s, v) => s + v.km, 0)),
   }
 }
 
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
-export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null }) {
+export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [] }) {
   void catalogos
   const destinoDe = (it) => (datos.destinos[it.destino] ? it.destino : (viajes[it.trip_id]?.destino ?? Object.keys(datos.destinos)[0]))
   const fechaDe = (it) => parteLocal(it.en, datos.destinos[destinoDe(it)].timezone)?.fecha ?? String(it.en).slice(0, 10)
@@ -258,7 +261,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   const vitrina = vitrinaDeGanados({ items, guardada: perfil.vitrina ?? { baldas: {}, titulo: null }, superadas })
 
   /* ── Los logros de viajero, por grupos (también los que aún no se tienen, con cómo conseguirlos) ── */
-  const cuentas = cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive })
+  const cuentas = cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive, km })
   const avance = avanceDeTiempo({ datos, cuentan })
   const filas = []
   for (const def of visibles) {
@@ -401,7 +404,7 @@ export function registrar(app, { conUsuario, servicio, repo, datos, catalogos, a
   app.get('/api/logros/ganados', conUsuario(async (_req, res, u) => {
     const { c, perfil, items } = await cargarTodo(u.id)
     const cuentan = hechosQueCuentan(c.hechos, c.viajes, datos)
-    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null }))
+    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [] }))
   }))
   app.put('/api/logros/ganados/vitrina', conUsuario(async (req, res, u) => {
     const { perfil, items } = await cargarTodo(u.id)

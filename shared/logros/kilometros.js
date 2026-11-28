@@ -1,0 +1,163 @@
+/**
+ * (V83) «LA VUELTA AL MUNDO»: UNA SOLA CUENTA DE KILÓMETROS para todo (el logro del servidor, la tarjeta del Perfil y la pantalla grande). Funciones puras: sin base de datos, sin reloj.
+ *
+ *   - Cada viaje EMPEZADO (ya ha llegado al destino: su primer día es hoy o ya pasó) suma: origen del viaje → destino (o destinos, en orden) → vuelta al origen.
+ *   - EN LÍNEA RECTA sobre la Tierra (el círculo máximo, como vuela un avión). Lo que se anda o se conduce dentro del destino no cuenta.
+ *   - El origen es el del viaje (`route.answers.originPlace`); los destinos son los tramos de la ruta (`days[].city`), cada uno en el centro de sus paradas con coordenadas reales.
+ *   - Un recorrido repetido (Barcelona → Roma dos veces) suma las dos veces. No cuentan los viajes sin empezar ni los borrados (quien llama solo pasa los viajes que existen).
+ *   - Sin origen conocido (un viaje muy antiguo) o sin destino con coordenadas, ese viaje no suma nada (no se inventa).
+ */
+
+/** El radio medio de la Tierra, en km. */
+export const RADIO_TIERRA_KM = 6371.0088
+/** La vuelta entera a la Tierra por el ecuador, en km: la meta final. */
+export const VUELTA_COMPLETA_KM = 40075
+
+/** Las 5 metas del logro «La vuelta al mundo» (los mismos números y nombres que `data/logros/viajero.json › vuelta_al_mundo`). */
+export const METAS_VUELTA = [
+  { km: 1000, nombre: 'Los primeros mil' },
+  { km: 5000, nombre: 'Gran recorrido' },
+  { km: 10000, nombre: 'Un cuarto de vuelta al mundo' },
+  { km: 20000, nombre: 'Media vuelta al mundo' },
+  { km: 40075, nombre: 'La vuelta al mundo' },
+]
+
+const RAD = Math.PI / 180
+const esNumero = (n) => typeof n === 'number' && Number.isFinite(n)
+const esReal = (c) => Boolean(c) && esNumero(c.lat) && esNumero(c.lng) && (c.lat !== 0 || c.lng !== 0)
+
+/** La distancia en línea recta sobre la Tierra (haversine) entre dos puntos { lat, lng }, en km. */
+export function distanciaKm(a, b) {
+  const dLat = (b.lat - a.lat) * RAD
+  const dLng = (b.lng - a.lng) * RAD
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.sin(dLng / 2) ** 2
+  return 2 * RADIO_TIERRA_KM * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+/** Los km de un recorrido cerrado: origen → destinos en orden → origen. Sin origen o sin destinos, 0. */
+export function kmDeRecorrido(origen, destinos) {
+  if (!esReal(origen)) return 0
+  const paradas = (destinos ?? []).filter(esReal)
+  if (paradas.length === 0) return 0
+  let km = 0
+  let anterior = origen
+  for (const d of paradas) {
+    km += distanciaKm(anterior, d)
+    anterior = d
+  }
+  return km + distanciaKm(anterior, origen)
+}
+
+/**
+ * Los destinos de una ruta, en orden: un destino por tramo (días CONSECUTIVOS con la misma ciudad; sin el día suelto de la vuelta), en el centro de las paradas con coordenadas reales.
+ * Es la misma cuenta que `destinosDeRuta` de `src/lib/viajesPerfil.ts` (que ahora usa esta). Un tramo sin ninguna parada con coordenadas reales no sale.
+ */
+export function destinosDeLaRuta(route) {
+  const tramos = []
+  for (const dia of route?.days ?? []) {
+    if (dia.isReturnLeg) continue
+    const ultimo = tramos[tramos.length - 1]
+    if (ultimo && ultimo.ciudad === dia.city) ultimo.dias.push(dia)
+    else tramos.push({ ciudad: dia.city, dias: [dia] })
+  }
+  const salida = []
+  for (const t of tramos) {
+    const coords = t.dias.flatMap((d) => (d.stops ?? []).map((s) => s.coordinates)).filter(esReal)
+    if (coords.length === 0) continue
+    salida.push({
+      ciudad: t.ciudad,
+      lat: coords.reduce((s, c) => s + c.lat, 0) / coords.length,
+      lng: coords.reduce((s, c) => s + c.lng, 0) / coords.length,
+    })
+  }
+  return salida
+}
+
+/** El origen del viaje: { nombre, lat, lng } o null si el viaje no lo tiene (o no tiene coordenadas reales). */
+export function origenDeLaRuta(route) {
+  const p = route?.answers?.originPlace
+  if (!p || !esReal(p.coordinates)) return null
+  const nombre = String(p.name ?? p.fullName ?? '').split(',')[0].trim()
+  return { nombre, lat: p.coordinates.lat, lng: p.coordinates.lng }
+}
+
+/** ¿Ya ha empezado el viaje (ha llegado al destino)? Su primer día es `hoyIso` o antes. Un viaje sin fechas no ha empezado. */
+export function viajeEmpezado(route, hoyIso) {
+  const inicio = route?.answers?.dateRange?.start
+  return Boolean(inicio) && String(inicio) <= String(hoyIso)
+}
+
+/**
+ * Lo que suma UN viaje: `null` si no cuenta (no ha empezado o no tiene origen ni destino); si cuenta, `{ origen, destinos, km, inicio }`.
+ * `route` es la ruta guardada del viaje; `hoyIso`, el día de hoy (AAAA-MM-DD).
+ */
+export function viajeParaLaVuelta(route, hoyIso) {
+  if (!viajeEmpezado(route, hoyIso)) return null
+  const origen = origenDeLaRuta(route)
+  const destinos = destinosDeLaRuta(route)
+  if (!origen || destinos.length === 0) return null
+  const km = kmDeRecorrido(origen, destinos)
+  if (!(km > 0)) return null
+  return { origen, destinos, km, inicio: String(route.answers.dateRange.start) }
+}
+
+/** Los recorridos (uno por viaje que cuenta) de una lista de viajes `{ id, route }`, en el orden en que empezaron. */
+export function viajesDeLaVuelta(viajes, hoyIso) {
+  const salida = []
+  for (const v of viajes ?? []) {
+    const r = viajeParaLaVuelta(v.route, hoyIso)
+    if (r) salida.push({ id: v.id, ...r })
+  }
+  return salida.sort((a, b) => a.inicio.localeCompare(b.inicio) || String(a.id).localeCompare(String(b.id)))
+}
+
+/** La clave de un recorrido (para juntar los repetidos): «Barcelona → Roma» (o «Barcelona → Roma → Florencia»). */
+export const nombreDeRecorrido = (origen, destinos) => [origen.nombre, ...destinos.map((d) => d.ciudad)].join(' → ')
+
+/**
+ * «Tus recorridos»: una fila por recorrido distinto, de más km a menos. Un recorrido repetido es una sola fila con «N viajes» y la suma de sus km.
+ * Cada fila lleva el origen y los destinos (para dibujar su arco).
+ */
+export function recorridosDe(viajes) {
+  const filas = new Map()
+  for (const v of viajes) {
+    const nombre = nombreDeRecorrido(v.origen, v.destinos)
+    const f = filas.get(nombre)
+    if (f) {
+      f.viajes += 1
+      f.km += v.km
+    } else filas.set(nombre, { nombre, origen: v.origen, destinos: v.destinos, viajes: 1, km: v.km })
+  }
+  return [...filas.values()].sort((a, b) => b.km - a.km || a.nombre.localeCompare(b.nombre))
+}
+
+/** Los km de todos los viajes (suma de cada recorrido, repetidos incluidos). */
+export const kmTotales = (viajes) => viajes.reduce((s, v) => s + v.km, 0)
+
+/** Cuánto se ha dado de la vuelta al mundo, de 0 a 1 (sin pasarse de 1). */
+export const fraccionDeVuelta = (km) => Math.max(0, Math.min(1, km / VUELTA_COMPLETA_KM))
+
+/** Las metas ya conseguidas con esos km (999 → ninguna; 1.000 → la primera; 40.075 → las cinco). */
+export const metasConseguidas = (km) => METAS_VUELTA.filter((m) => Math.round(km) >= m.km)
+
+/** La siguiente meta (null si ya están todas) y cuántos km faltan para ella. */
+export function siguienteMeta(km) {
+  const m = METAS_VUELTA.find((x) => Math.round(km) < x.km)
+  return m ? { ...m, faltan: Math.max(0, m.km - Math.round(km)) } : null
+}
+
+/** Los km hasta una meta: cuántos faltan para dar la vuelta entera. */
+export const faltanParaLaVuelta = (km) => Math.max(0, VUELTA_COMPLETA_KM - Math.round(km))
+
+/**
+ * Para el servidor: cada viaje que cuenta con sus km y el día en que empezó, en orden (lo que necesita el cerebro de los logros).
+ * `{ trip_id, inicio, km }[]`
+ */
+export function kmPorViaje(viajes, hoyIso) {
+  return viajesDeLaVuelta(viajes, hoyIso).map((v) => ({ trip_id: v.id, inicio: v.inicio, km: v.km }))
+}
+
+/** Un número de km con punto de miles («25.980»), también con 4 cifras (en español, «5000» sin punto, no vale: la app siempre lo pone). */
+export function textoDeKm(km) {
+  return String(Math.round(km)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}

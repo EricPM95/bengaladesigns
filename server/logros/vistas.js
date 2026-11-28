@@ -28,6 +28,8 @@ export function capacidad(datos, claves) {
     destinos: ds.length,
     capitales: new Set(ds.flatMap((d) => [...paisesDelDestino(d)].filter((p) => (p === d.pais_defecto ? d.capital_defecto : (d.excepciones_pais?.[p]?.capital ?? Object.values(d.sitios).some((s) => s.pais === p && s.capital)))).map((p) => `${p}|${d.ciudad}`))).size,
     maravillas: new Set(sitios.map((s) => s.maravilla).filter(Boolean)).size,
+    // (V83) «La vuelta al mundo»: los kilómetros no dependen de los destinos que haya (se viaja desde donde se viva): todos sus escalones se pueden conseguir.
+    km: Infinity,
     patrimonios: ds.reduce((n, d) => n + Object.values(d.patrimonios ?? {}).filter((p) => p.sitios?.length > 0).length, 0),
     emblemas: ds.reduce((n, d) => n + d.emblemas.length, 0),
     colecciones: ds.reduce((n, d) => n + d.colecciones.length, 0),

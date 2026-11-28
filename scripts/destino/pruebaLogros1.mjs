@@ -1329,9 +1329,10 @@ console.log('5. Tanda 8C1: la Versión 1, los escalones del Dashboard, la EXP, l
   const crudo = JSON.parse(fs.readFileSync('data/logros/viajero.json', 'utf8'))
   const ids1 = datos.viajero.logros.map((l) => l.id)
   const APAGADOS = ['continentes', 'pequenos_gigantes', 'otro_lado_ecuador', 'todos_secretos']
-  const V1 = ['paises', 'destinos', 'capitales', 'patrimonios', 'dos_paises_en_un_dia', 'viajero_nacional', 'maravillas', 'viajes', 'cuatro_estaciones', 'doce_meses', 'nunca_ultima_vez', 'destino_cuatro_estaciones', 'navidad_fuera', 'nochevieja_fuera', 'tres_viajes_ano', 'de_sol_a_sol', 'alondra', 'buho', 'con_quien_solo', 'con_quien_pareja', 'con_quien_amigos', 'con_quien_familia', 'dia_perfecto', 'viaje_perfecto', 'imparable', 'escapada', 'gran_viaje', 'el_fotografo', 'diamante_primera', 'cazador_emblemas', 'coleccionista', 'conocedor', 'ciudad_completa', 'tres_oro', 'tres_diamante', 'fundador', 'pionero', 'edicion_anio', 'probador']
+  // (V83) «La vuelta al mundo» se enciende (el logro 40).
+  const V1 = ['vuelta_al_mundo', 'paises', 'destinos', 'capitales', 'patrimonios', 'dos_paises_en_un_dia', 'viajero_nacional', 'maravillas', 'viajes', 'cuatro_estaciones', 'doce_meses', 'nunca_ultima_vez', 'destino_cuatro_estaciones', 'navidad_fuera', 'nochevieja_fuera', 'tres_viajes_ano', 'de_sol_a_sol', 'alondra', 'buho', 'con_quien_solo', 'con_quien_pareja', 'con_quien_amigos', 'con_quien_familia', 'dia_perfecto', 'viaje_perfecto', 'imparable', 'escapada', 'gran_viaje', 'el_fotografo', 'diamante_primera', 'cazador_emblemas', 'coleccionista', 'conocedor', 'ciudad_completa', 'tres_oro', 'tres_diamante', 'fundador', 'pionero', 'edicion_anio', 'probador']
   // La Versión 1
-  debe(ids1.length === V1.length && V1.every((id) => ids1.includes(id)), 'version1', `los 39 logros de la Versión 1 están encendidos (y solo ellos): ${ids1.length}`)
+  debe(ids1.length === V1.length && V1.every((id) => ids1.includes(id)), 'version1', `los 40 logros de la Versión 1 están encendidos (y solo ellos): ${ids1.length}`)
   debe(APAGADOS.every((id) => !ids1.includes(id) && crudo.logros.find((l) => l.id === id)?.activo === false), 'version1', 'los 4 de más adelante (Continentes, Pequeños gigantes, Al otro lado del ecuador, Todos los secretos) siguen en los datos, apagados con `activo: false`')
   debe(JSON.stringify(datos.viajero.logros_apagados.slice().sort()) === JSON.stringify(APAGADOS.slice().sort()), 'version1', 'el panel sabe cuáles están apagados')
   debe(!logrosVisibles(datos, new Date('2026-12-01')).some((l) => APAGADOS.includes(l.id)) && !(await servicio.logrosDeViajero((await persona('v1-ver@correo.es')).uid)).logros.some((l) => APAGADOS.includes(l.id)), 'version1', 'los apagados no se ven en ningún sitio (ni en la lista de logros de viajero)')
@@ -1366,7 +1367,10 @@ console.log('5. Tanda 8C1: la Versión 1, los escalones del Dashboard, la EXP, l
   debe(datos.viajero.logros.every((l) => typeof l.como === 'string' && l.como.length > 5), 'dashboard', 'cada logro lleva su línea de «cómo se gana» del Dashboard')
   // Cada escalón con EXP en la tabla (ninguno olvidado)
   const sinExp = []
+  // (V83) La EXP de «La vuelta al mundo» está por decidir (docs/dias/DECISIONES_V83.md): mientras Eric no la fije, no se pone y da 0.
+  const EXP_POR_DECIDIR = ['vuelta_al_mundo']
   for (const l of datos.viajero.logros) {
+    if (EXP_POR_DECIDIR.includes(l.id)) continue
     const t = datos.exp.viajero[l.id]
     if (t == null) sinExp.push(l.id)
     else if (l.escalones) for (const e of l.escalones) if (typeof t !== 'object' || t[String(e.n)] == null) sinExp.push(`${l.id}:${e.n}`)

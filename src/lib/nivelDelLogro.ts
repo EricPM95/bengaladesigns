@@ -19,6 +19,8 @@ export const PASOS_DE_LOGRO: Record<string, { pasos: number[]; grados?: number[]
   cazador_emblemas: { pasos: [5, 10, 15] },
   coleccionista: { pasos: [5, 10, 15] },
   conocedor: { pasos: [25, 50], grados: [5, 10] },
+  // (V83) «La vuelta al mundo»: los pasos son kilómetros (1.000, 5.000, 10.000, 20.000 y la vuelta entera, 40.075); la medalla sube de 2 en 2 hasta la del último grado.
+  vuelta_al_mundo: { pasos: [1000, 5000, 10000, 20000, 40075], grados: [2, 4, 6, 8, 10] },
 }
 
 /** ¿Este logro va contando (tiene niveles por el total)? */

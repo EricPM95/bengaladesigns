@@ -7,6 +7,7 @@ import { giroPara, puntoDe, rejilla, trazadoDe, type Vista } from '../logros/pan
 import { estadosDeLaBola, useBola, type DestinoDelPerfil, type EstadoDeDestino } from '../../lib/bolaDelMundo'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
 import { etiquetasVisibles, prioridadDeDestino } from '../../lib/etiquetasDelGlobo'
+import { TarjetaDondeIr } from '../logros/pantallas/perfil/TarjetasDelPerfil'
 
 /**
  * (V31, Design «Primera Vez» P1 a P3) «¿A DÓNDE TE APETECE IR?»: el mapa del mundo DIBUJADO (SVG con las costas que ya van dentro de la app: nada de Mapbox ni de internet; en el Perfil es solo la vista pequeña: tocarla abre el globo a pantalla completa, `GloboDeDestinos`, V41) que se gira con un dedo y se acerca con dos, y debajo la
@@ -128,7 +129,7 @@ function Globo({ destinos, elegido, onElegir, estados, onAbrir }: { destinos: De
   )
 }
 
-export function MapaDeDestinos({ viajes, destinosDelPerfil, onAbrirViaje, paraTodos = false }: { viajes?: ResumenViaje[]; destinosDelPerfil?: DestinoDelPerfil[] | null; onAbrirViaje?: (v: ResumenViaje) => void; paraTodos?: boolean } = {}): ReactNode {
+export function MapaDeDestinos({ viajes, destinosDelPerfil, onAbrirViaje, paraTodos = false, comoTarjeta = false }: { viajes?: ResumenViaje[]; destinosDelPerfil?: DestinoDelPerfil[] | null; onAbrirViaje?: (v: ResumenViaje) => void; paraTodos?: boolean; comoTarjeta?: boolean } = {}): ReactNode {
   const curados = useDestinosCurados()
   const destinos = useMemo(() => destinosDelMapa(curados), [curados])
   const tarjeta = usePrimeraVezUi((s) => s.tarjeta)
@@ -152,6 +153,28 @@ export function MapaDeDestinos({ viajes, destinosDelPerfil, onAbrirViaje, paraTo
     usePrimeraVezUi.getState().abrirTarjeta(null)
     usePrimeraVezUi.getState().abrirGlobo(false)
   }, [])
+  // (V83, Design «Perfil Vuelta Mundo» PV1) En el Perfil ya no va la bola grande: va la TARJETA «¿A dónde te apetece ir?» (tres postales) y, al tocarla, se abre el globo a pantalla completa de siempre (el mismo, con
+  // lo suyo de cada destino: ya has estado, tu viaje). Todo lo de arriba (los estados de cada destino, la tarjeta que se cierra al salir…) sigue igual.
+  if (comoTarjeta) {
+    return (
+      <>
+        <TarjetaDondeIr onAbrir={() => abrirGlobo(true)} />
+        {globo && (
+          <Suspense fallback={null}>
+            <GloboDeDestinos
+              destinos={destinos}
+              estados={estados}
+              onCerrar={() => abrirGlobo(false)}
+              onMas={() => {
+                abrirGlobo(false)
+                window.setTimeout(() => document.querySelector<HTMLButtonElement>('[data-anadir-viaje]')?.click(), 50)
+              }}
+            />
+          </Suspense>
+        )}
+      </>
+    )
+  }
   return (
     <section data-mapa-primera-vez data-para-todos={paraTodos ? '1' : undefined} style={{ padding: paraTodos ? '18px 0 0' : '34px 20px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <h2 style={{ margin: 0, font: "400 34px/1.02 'Instrument Serif',serif", textWrap: 'balance' }}>

@@ -20,6 +20,7 @@ const DoceMeses = lazy(() => import('./piezas/DoceMeses'))
 const CuatroEstaciones = lazy(() => import('./piezas/CuatroEstaciones'))
 const Continentes = lazy(() => import('./piezas/Continentes'))
 const Microestados = lazy(() => import('./piezas/Microestados'))
+const VueltaMundo = lazy(() => import('./piezas/VueltaMundo'))
 const ExclusivoHolo = lazy(() => import('./piezas/ExclusivoHolo'))
 const MedallaSiete = lazy(() => import('./MedallaSiete').then((m) => ({ default: m.MedallaSiete })))
 
@@ -74,7 +75,7 @@ const TODOS_LOS_MESES = '1,2,3,4,5,6,7,8,9,10,11,12'
 /** Ids de todos los logros que sabe dibujar (para la página de prueba). */
 export const LOGROS_CON_CHAPA: string[] = [
   ...Object.keys(ESCALONADOS), 'viajero_nacional', 'maravillas', ...Object.keys(DE_UN_PASO), ...Object.keys(EXCLUSIVOS), 'tres_oro', 'tres_diamante', 'doce_meses', 'cuatro_estaciones',
-  'dos_paises_en_un_dia', 'continentes', 'pequenos_gigantes',
+  'dos_paises_en_un_dia', 'continentes', 'pequenos_gigantes', 'vuelta_al_mundo',
 ]
 /** Escalones de cada familia con escalones (para la página de prueba). */
 export const ESCALONES_DE: Record<string, (string | number)[]> = { ...Object.fromEntries(Object.keys(ESCALONADOS).map((k) => [k, PASOS_DE_LOGRO[k]!.pasos])), viajero_nacional: [1, 3, 5], maravillas: [1, 2, 3, 4, 5, 6, 7] }
@@ -196,6 +197,9 @@ export function ChapaDibujo({
   } else if (logro === 'continentes') {
     alto = (tam * 154) / 140
     dibujo = <Continentes got={progreso != null ? String(progreso) : 'eu,na,sa'} size={tam} anim={animada} />
+  } else if (logro === 'vuelta_al_mundo') {
+    // (V83) La bola con su órbita y su avión de Design («Piezas/Vuelta Mundo»): el escalón es el kilómetro de la meta (1.000 … 40.075); sin escalón, la primera.
+    dibujo = <VueltaMundo km={n ?? 1000} size={tam} anim={animada} />
   } else if (logro === 'pequenos_gigantes') {
     alto = (tam * 154) / 140
     dibujo = <Microestados got={progreso != null ? Number(progreso) : 2} size={tam} anim={animada} />

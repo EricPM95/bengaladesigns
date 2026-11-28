@@ -13,6 +13,7 @@ import { GLOBAL, clave } from '../motor.js'
 import { nivelDeExp } from '../exp.js'
 import { estadoDestino, logrosVisibles, pasaporte } from '../vistas.js'
 import { viajesAcabados } from '../exp.js'
+import { clavesSuperadas, vitrinaDeGanados } from './ganados.js'
 import { catalogoDePaises, paginasDelPasaporte, paisesConocidos, recuerdosDe, resumenDePasaporte } from './previos.js'
 
 /** Los emblemas cuyo dibujo lleva una hora: no salen en ningún resumen. */
@@ -52,11 +53,20 @@ function sinRepetidos(lista) {
 }
 
 /** El resumen de la vitrina para el Perfil: cuántos logros hay ganados (cada sello y cada logro con escalones, una vez: los mismos que cuenta «Todos mis logros») y los tres últimos (clave, clase, escalón y destino, para dibujarlos). */
-export function resumenDeVitrina({ items }) {
+export function resumenDeVitrina({ items, guardada = null, superadas = new Set() }) {
   const lista = [...items.values()].sort((a, b) => new Date(b.en) - new Date(a.en))
+  const aPieza = (it) => ({ clave: it.clave, logro: it.logro, escalon: it.escalon, destino: it.destino })
+  let recientes = sinRepetidos(lista.filter(CLASES_DE_VITRINA)).slice(0, 3).map(aPieza)
+  // (V83) Si la persona ELIGIÓ logros para su vitrina (desde la ficha de cada logro: «Llevar a mi vitrina»), salen ESOS, en el orden de las baldas (viajero, medallas de ciudad, colecciones, emblemas); si no ha elegido
+  // nada, se queda como siempre: los tres últimos que ganó.
+  if (guardada) {
+    const v = vitrinaDeGanados({ items, guardada, superadas })
+    const elegidos = Object.values(v.baldas).filter((b) => b.elegida).flatMap((b) => b.huecos).map((k) => items.get(k)).filter((it) => it && CLASES_DE_VITRINA(it))
+    if (elegidos.length > 0) recientes = elegidos.slice(0, 3).map(aPieza)
+  }
   return {
     logros: sinRepetidos(lista.filter(CUENTA_COMO_LOGRO)).length,
-    recientes: sinRepetidos(lista.filter(CLASES_DE_VITRINA)).slice(0, 3).map((it) => ({ clave: it.clave, logro: it.logro, escalon: it.escalon, destino: it.destino })),
+    recientes,
   }
 }
 
@@ -115,7 +125,7 @@ export function construirPerfil({ datos, items, exp, guardada = { baldas: {}, ti
     },
     titulo: elegido,
     titulos,
-    vitrina: resumenDeVitrina({ items }),
+    vitrina: resumenDeVitrina({ items, guardada, superadas: clavesSuperadas(datos, items) }),
     pasaporte: numerosDePasaporte({ datos, items, previos, ahora, catalogo }),
     // (V39) Lo que lleva en cada destino donde ya ha estado.
     destinos: destinosDeLaPersona({ datos, items }),

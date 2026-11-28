@@ -1,0 +1,4 @@
+/* (V83) La vuelta al mundo: lo poco que no se puede escribir en línea. */
+@keyframes vmNumero { from { opacity: .0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+[data-vuelta-numero] { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { [data-vuelta-numero] { animation: none !important; } }

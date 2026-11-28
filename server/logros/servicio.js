@@ -9,6 +9,7 @@
  * No toca el motor de rutas.
  */
 
+import { kmPorViaje } from '../../shared/logros/kilometros.js'
 import { libreDeLlegada } from '../../shared/routeEngine/llegadaDia1.js'
 import { datosDeVuelta } from '../../shared/routeEngine/vueltaDia.js'
 import { GLOBAL, avanceViajero, calcular, clave, diferencia, diasEntre, hechosQueCuentan, logroActivo, nombreDePaisIso, parteLocal, sumarDias } from './motor.js'
@@ -191,10 +192,14 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const canon = (id) => alias.get(id) ?? id
     const hechosCanon = alias.size ? hechos.map((h) => (alias.has(h.trip_id) ? { ...h, trip_id: canon(h.trip_id) } : h)) : hechos
     const logrosCanon = alias.size ? logros.map((l) => (alias.has(l.trip_id) ? { ...l, trip_id: canon(l.trip_id) } : l)) : logros
+    // (V83) Los kilómetros de «La vuelta al mundo»: cada viaje EMPEZADO (aunque su destino no tenga logros) con sus km en línea recta (shared/logros/kilometros.js, la misma cuenta que el Perfil).
+    // Sin leer nada nuevo: salen de las rutas que ya se han cargado arriba. La copia propia de un viaje compartido (`alias`) no cuenta dos veces.
+    const hoyIso = ahora().toISOString().slice(0, 10)
+    const km = kmPorViaje(filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route })), hoyIso)
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null }
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km }
   }
-  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null })
+  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [] })
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
   const aIso = (v) => (v instanceof Date ? v.toISOString() : v)
   /** Lo ganado (filas de la base) como el cerebro lo entiende: clave → { logro, escalon, destino, trip_id, en }. */
