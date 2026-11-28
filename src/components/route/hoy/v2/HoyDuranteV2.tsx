@@ -2,7 +2,7 @@ import { contraer, lugarCon } from '../../../../lib/articulos'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useEffect, useMemo, useState } from 'react'
 import { usePrevisionDeHoy } from '../../../../hooks/usePrevisionDeHoy'
-import { logrosActivos } from '../../../../lib/logros'
+import { demoActivo, logrosActivos } from '../../../../lib/logros'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
@@ -85,7 +85,8 @@ import { AvisoDeHoy, CruzDeAviso, ZonaDeAvisos } from './AvisosHoy'
 import { AvisoPlanActualizadoGlobal, useContexto } from './CambiarPlan'
 import { useLogrosStore } from '../../../../store/useLogrosStore'
 import { HojaDeCierre } from './HojaDelDia'
-import { CLAVE_DEL_CIERRE, diaDeAyer, sinVerDelDia, tocaCierreDeHoy } from '../../../../lib/cierreDelDia'
+import { HojaDeAyer } from './HojaDeAyer'
+import { CLAVE_DEL_CIERRE, CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER, diaDeAyer, sinVerDelDia, tocaCierreDeHoy } from '../../../../lib/cierreDelDia'
 import { useMomentosUI } from '../../../logros/momentos/useMomentosUI'
 import { abrirElResumenDeUnDia } from '../../../logros/momentos/resumenDelDia'
 import { useCuenta } from '../../../cuenta/useCuenta'
@@ -327,21 +328,23 @@ export function HoyDuranteV2({ route, day, dateIso, pase }: { route: Route; day:
   const ayerCerrable = conPaseOPrueba0 && !esVuelta ? diaDeAyer(route, dateIso) : null
   // (V66, 22) [Sin fuerzas] → «¿Acabamos aquí el día y descansas?» → [Sí, acabar el día]: sale «Por hoy ya está» (H2) ya, sin esperar a las 22:00, y al cerrarla, el resumen del día.
   const [cierreForzado, setCierreForzado] = useState(false)
-  const cierreDelDia: { variante: 'h2' | 'h3'; dia: DayPlan; iso: string } | null =
+  const cierreDelDia: { variante: 'h2' | 'h6'; dia: DayPlan; iso: string } | null =
     cierreForzado && !esVuelta
       ? { variante: 'h2', dia: day, iso: dateIso }
       : conPaseOPrueba0 && !esVuelta && tocaCierreDeHoy({ day, ahoraMin: ahoraMinHoy }) && !yaDicho(route.id, dateIso, CLAVE_DEL_CIERRE)
       ? { variante: 'h2', dia: day, iso: dateIso }
-      : ayerCerrable && sinVerDelDia(ayerCerrable.day).length > 0 && !yaDicho(route.id, ayerCerrable.iso, CLAVE_DEL_CIERRE)
-        ? { variante: 'h3', dia: ayerCerrable.day, iso: ayerCerrable.iso }
+      // (V84) Por la mañana, solo H6 («Ayer tenías N sitios sin marcar»; sustituye a H3), una vez al día y nunca el mismo día que «Lo de ayer también cuenta» (V8).
+      : ayerCerrable && sinVerDelDia(ayerCerrable.day).length > 0 && !yaDicho(route.id, ayerCerrable.iso, CLAVE_DEL_CIERRE) && !yaDicho(route.id, dateIso, CLAVE_LO_DE_AYER)
+        ? { variante: 'h6', dia: ayerCerrable.day, iso: ayerCerrable.iso }
         : null
   const cerrarCierre = () => {
     if (!cierreDelDia) return
     setCierreForzado(false)
     marcarDicho(route.id, cierreDelDia.iso, CLAVE_DEL_CIERRE)
+    if (cierreDelDia.variante === 'h6') marcarDicho(route.id, dateIso, CLAVE_HOJA_DE_AYER)
     repintarCierre((n) => n + 1)
-    const tripIdCierre = useSyncStore.getState().activeTripId
-    if (logrosActivos() && cuentaApp.tipo === 'cuenta' && tripIdCierre) abrirElResumenDeUnDia(tripIdCierre, cierreDelDia.iso, cierreDelDia.variante === 'h3', (de) => useMomentosUI.getState().abrirResumenDia(de))
+    const tripIdCierre = useSyncStore.getState().activeTripId ?? (demoActivo() ? route.id : null)
+    if (logrosActivos() && cuentaApp.tipo === 'cuenta' && tripIdCierre) abrirElResumenDeUnDia(tripIdCierre, cierreDelDia.iso, cierreDelDia.variante === 'h6', (de) => useMomentosUI.getState().abrirResumenDia(de))
   }
   const sinParadasDeVuelta = esVuelta && paradas.length === 0
   const tarjetaVuelve = tarjetaHoyVuelvesDelDia(route, day)
@@ -851,7 +854,7 @@ export function HoyDuranteV2({ route, day, dateIso, pase }: { route: Route; day:
         />
       )}
       {/* (V48) Una sola hoja cada vez: primero la tarjeta de temporada («Navidad en Roma») y, al cerrarla, esta. */}
-      {cierreDelDia && !ocupadoConMomentos && !sorpresasPendientes && !seasonCardPending(route) && <HojaDeCierre key={`${cierreDelDia.variante}-${cierreDelDia.iso}`} variante={cierreDelDia.variante} route={route} day={cierreDelDia.dia} dateIso={dateIso} enCoche={enCoche} ahoraMin={ahoraMinHoy} onCerrar={cerrarCierre} />}
+      {cierreDelDia && !ocupadoConMomentos && !sorpresasPendientes && !seasonCardPending(route) && (cierreDelDia.variante === 'h6' ? <HojaDeAyer key={`h6-${cierreDelDia.iso}`} route={route} day={cierreDelDia.dia} dateIso={dateIso} enCoche={enCoche} ahoraMin={ahoraMinHoy} nombreCorto={(nombre) => info.nombresCortosLista[nombre] ?? null} onCerrar={cerrarCierre} /> : <HojaDeCierre key={`${cierreDelDia.variante}-${cierreDelDia.iso}`} variante={cierreDelDia.variante} route={route} day={cierreDelDia.dia} dateIso={dateIso} enCoche={enCoche} ahoraMin={ahoraMinHoy} onCerrar={cerrarCierre} />)}
       {!cierreDelDia && yaNoAbierta && yaNo && !seasonCardPending(route) && <HojaDeCierre variante="h1" route={route} day={diaVivo} dateIso={dateIso} enCoche={enCoche} ahoraMin={ahoraMinHoy} onCerrar={() => { marcarDicho(route.id, dateIso, 'ya-no-da-tiempo'); setYaNoAbierta(false) }} />}
       {fichaCompleta && <FichaCompletaDeHoy route={route} day={day} dateIso={dateIso} parada={fichaCompleta} onCerrar={() => setFichaCompleta(null)} />}
     </>

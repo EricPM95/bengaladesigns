@@ -5,13 +5,16 @@ import type { DayPlan, Route, Stop } from './types'
 /**
  * (V59; Design «Cierre del día», H1 a H5) CUÁNDO SALE LA HOJA DE CIERRE. Pura (sin React ni almacén): la usan `HoyDuranteV2` (la hoja) y `MomentosHost` (el resumen del día, que sale DESPUÉS de la hoja).
  *   · H2, «Por hoy ya está»: a las 22:00 o al hacer la última parada (lo que pase antes). Si quedan paradas NOCTURNAS por hacer (Trevi de noche…), espera a que se terminen.
- *   · H3, «Ayer te quedaron N sitios sin ver»: a la mañana siguiente, si la noche anterior no se abrió la hoja.
+ *   · H3, «Ayer te quedaron N sitios sin ver»: a la mañana siguiente, si la noche anterior no se abrió la hoja. (V84: por la mañana ya no sale H3 sino H6, «Ayer tenías N sitios sin marcar», `HojaDeAyer`; H3 queda como la lista de «No me dio tiempo».) (V84: por la mañana ya no sale H3 sino H6, «Ayer tenías N sitios sin marcar», `HojaDeAyer`; H3 queda como la lista de «No me dio tiempo».)
  * (H1, la de «durante el día», ya la decide `yaNoDaTiempo`, en hoyCambiarPlan.ts.) Cada una sale UNA vez por viaje y día (`avisosUnaVez`, con la clave de abajo). Nunca el día de vuelta. Vale igual en todos los destinos.
  */
 export const HORA_DEL_CIERRE_MIN = 22 * 60
 
 /** La clave de `avisosUnaVez` de la hoja de cierre de ese día (H2 o H3: una sola entre las dos). */
 export const CLAVE_DEL_CIERRE = 'cierre-del-dia'
+/** (V84) Se apunta, con la fecha de HOY, que esta mañana ya salió la hoja H6 («Ayer tenías N sitios sin marcar») / «Lo de ayer también cuenta» (V8): nunca las dos el mismo día. */
+export const CLAVE_HOJA_DE_AYER = 'hoja-de-ayer'
+export const CLAVE_LO_DE_AYER = 'lo-de-ayer'
 
 const esNocturna = (s: Stop) => Boolean(s.isNightExperience || s.isNightView)
 

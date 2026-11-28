@@ -2,7 +2,6 @@ import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { usePortadaDeViaje } from '../../../hooks/usePortadaDeViaje'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { useNumeroFotos } from '../../../lib/useNumeroFotos'
 import { urlParaMostrar } from '../../../lib/fotosViaje'
@@ -15,12 +14,13 @@ import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
 import { Chapa, Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
 import { ORDEN_EMBLEMAS_LANZAROTE, idDeDibujoLanzarote } from '../dibujos/emblemasLanzarote'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
-import { BOTON_CLARO, BOTON_GRANATE } from '../../ui/botonesOro'
 import { BanderaRedonda } from '../../ui/BanderaRedonda'
 import { BTN_CAM_ORO } from '../visto/Hojas'
-import { COLOR_DE_GRADO, conDe } from '../pantallas/destino/formato'
+import { conDe } from '../pantallas/destino/formato'
 import { datosDelResumenViaje } from './datosDelResumenViaje'
-import { estadoGuardado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
+import { fila } from './textosResumen'
+import { datosDePrueba, estadoGuardado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -51,7 +51,7 @@ export function rangoDeFechas(inicio: string, fin: string): string {
 
 /** La clave con que se pide una ficha en grande (): «coleccion:roma:imprescindibles» o la de una medalla de ciudad (su clave interna es «sello»: ver CLAUDE.md, V37). */
 const claveDeFicha = (que: 'coleccion' | 'medalla', destino: string, id: string): string => [que === 'medalla' ? 'sel' + 'lo' : que, destino, id].join(':')
-const TITULO_DE_SECCION = { font: "400 26px/1 'Instrument Serif',serif" } as const
+const LADO = 96
 
 /** «{ciudad} {anio}» → «Lanzarote 2026»: los nombres de los logros llevan huecos que se rellenan con el destino y el año del escalón. Nunca sale una llave suelta. */
 export function rellenarNombre(nombre: string | null | undefined, ciudad: string, anio: string | number | null | undefined): string | null {
@@ -93,16 +93,6 @@ export interface DatosDeEjemploDelResumen {
   paradas: number
   km: number
   fotos: number
-}
-
-/** Un título de sección del resumen («Más medallas», «Colecciones que han avanzado»…): el mismo serif de la página del destino. */
-function Seccion({ titulo, datos, hijos }: { titulo: string; datos: string; hijos: ReactNode }): ReactNode {
-  return (
-    <div {...{ [datos]: '' }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span style={TITULO_DE_SECCION}>{titulo}</span>
-      {hijos}
-    </div>
-  )
 }
 
 export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelResumen } = {}): ReactNode {
@@ -148,10 +138,6 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const cuentaDeFotos = useNumeroFotos(idDeFotos ? [idDeFotos] : []) // la misma cuenta que el Perfil (≈0,1 KB, una vez al abrir)
   const fotos = ejemplo ? ejemplo.fotos : (cuentaDeFotos?.get(idDeFotos) ?? listaDeFotos.length)
   const ciudad = estado?.ciudad ?? ''
-  // (V14) La portada: lo que eligió el viajero; si no eligió, una foto hecha EN el destino (mejor la de un sitio con logro); y si no hay ninguna, la del destino de nuestros datos.
-  // (V15) La misma regla de portada que el Perfil y los recuerdos (una sola para toda la app): lo que eligió el viajero; si no, una foto hecha en el destino (mejor la de un sitio con logro); si no, la del destino.
-  const sitiosConLogro = (estado?.colecciones ?? []).flatMap((c) => c.sitios.map((x) => ({ nombre: x.nombre ?? x.sitio, visto: x.visto })))
-  const portada = usePortadaDeViaje(idDeFotos, route?.destination ?? ciudad, true, route, sitiosConLogro)
   const cerrar = () => useMomentosUI.getState().cerrarResumenViaje()
   // (V14) Estampar solo UNA vez: con el sello ya estampado, el pasaporte se abre en su página sin estampar.
   const yaEstampado = selloYaEstampado(tripId)
@@ -187,180 +173,142 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const lista = (pend?.pendientes ?? []).filter((x) => x.falta.includes('pedazo'))
   const hayPlazo = Boolean(pend && !pend.plazo_pasado)
   const hastaCuando = fraseDelPlazo(route)?.replace('Puedes reclamar hasta', 'Hasta')
-  const fondoPortada = portada.url ? `center/cover url(${portada.url})` : 'linear-gradient(160deg,#E9A978 0%,#B2593A 38%,#4A2A24 72%,#1C2230 100%)'
   const miniaturas = listaDeFotos.filter((f) => urlParaMostrar(f)).slice(0, 4)
-  const masFotos = Math.max(0, fotos - miniaturas.length)
   const medalla = d?.medalla ?? null
-  const colorMedalla = medalla?.grado ? COLOR_DE_GRADO[medalla.grado] : 'rgba(28,34,48,.45)'
   const abrirDeLogro = (clave: string) => !ejemplo && abrirFicha(clave)
+  // (V84) LA MISMA PIEZA que el resumen del día (`CuerpoDeResumen`): lo de todo el viaje, ordenado en filas.
+  const pedazosTotal = d ? d.colecciones.reduce((n, c) => n + c.mas, 0) : 0
+  const filas: FilaDeResumen[] = []
+  if (d && estado) {
+    if (d.masMedallas.length > 0)
+      filas.push({
+        clave: 'mas_medallas',
+        n: d.masMedallas.length,
+        etiqueta: 'Más medallas',
+        items: d.masMedallas.map((m) => ({ clave: `mm-${m.id}`, dibujo: <Sello id={m.id} grado={m.grado as GradoDeSello} tam={LADO} animado={false} />, pie: `Medalla ${conDe(m.nombre)} · ${m.grado}`, alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado.destino, m.id)), datos: { 'data-resumen-mas-medalla': m.id } })),
+      })
+    if (d.colecciones.length > 0)
+      filas.push({
+        clave: 'pedazo',
+        n: Math.max(pedazosTotal, d.colecciones.length),
+        etiqueta: fila('pedazo', Math.max(pedazosTotal, d.colecciones.length)),
+        items: d.colecciones.map((c) => {
+          const est = estado.colecciones.find((x) => x.id === c.id)
+          return {
+            clave: `c-${c.id}`,
+            dibujo: <Insignia coleccion={c.id} ganados={(est?.sitios ?? []).filter((s) => s.visto).map((s) => s.sitio)} completa={c.completa} tam={LADO} />,
+            pie: c.completa ? `${c.nombre} · completa` : `${c.nombre} · ${c.n} de ${c.total}`,
+            barra: { n: c.n, total: c.total, completa: c.completa },
+            alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('coleccion', estado.destino, c.id)),
+            datos: { 'data-coleccion-del-resumen': c.id },
+          }
+        }),
+      })
+    if (d.emblemas.length > 0)
+      filas.push({
+        clave: 'emblema',
+        n: d.emblemas.length,
+        etiqueta: fila('emblema', d.emblemas.length),
+        items: d.emblemas.map((e) => ({
+          clave: `e-${e.id}`,
+          dibujo: (
+            <span style={{ display: 'flex', width: LADO, height: LADO, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <Emblema id={lanza && ORDEN_EMBLEMAS_LANZAROTE.includes(e.id) ? idDeDibujoLanzarote(e.id) : e.id} tam={LADO - 6} animado={false} />
+            </span>
+          ),
+          pie: e.nombre,
+          datos: { 'data-emblema-del-resumen': e.id },
+        })),
+      })
+    // Países, destinos, maravillas, patrimonios y logros de viajero: juntando todos los días del viaje. País y destino nuevos, en la misma fila.
+    const tarjeta = (n: (typeof d.logros)[number], i: number): Miniatura => ({
+      clave: `${n.tipo}-${i}`,
+      dibujo: <Chapa logro={n.logro} escalon={n.escalon} destino={n.destino} ciudad={n.logro === 'edicion_anio' ? ciudad : undefined} tam={LADO} igual />,
+      esquina: n.pais ? <BanderaRedonda pais={n.pais} tam={30} esquina="abajo-derecha" /> : undefined,
+      pie: n.tipo === 'pais' ? n.pais : n.tipo === 'destino' ? n.nombre.replace(/ · destino nuevo$/, '') : n.nombre,
+      alTocar: n.tipo === 'viajero' && !ejemplo ? () => abrirDeLogro(n.clave) : undefined,
+      datos: { [`data-logro-${n.tipo === 'viajero' ? 'de-viajero' : 'del-viaje'}`]: n.tipo === 'viajero' ? n.logro : n.tipo },
+    })
+    const de = (t: string) => d.logros.filter((n) => n.tipo === t)
+    const paises = de('pais')
+    const destinos = de('destino')
+    if (paises.length > 0 && destinos.length > 0) filas.push({ clave: 'pais', n: paises.length + destinos.length, etiqueta: 'País y destino nuevos', items: [...paises, ...destinos].map(tarjeta) })
+    else if (paises.length > 0) filas.push({ clave: 'pais', n: paises.length, etiqueta: fila('pais', paises.length), items: paises.map(tarjeta) })
+    else if (destinos.length > 0) filas.push({ clave: 'destino_nuevo', n: destinos.length, etiqueta: fila('destino_nuevo', destinos.length), items: destinos.map(tarjeta) })
+    for (const k of ['maravilla', 'patrimonio', 'viajero'] as const) {
+      const l = de(k)
+      if (l.length > 0) filas.push({ clave: k, n: l.length, etiqueta: fila(k, l.length), items: l.map(tarjeta) })
+    }
+  }
+  const medallaDelCuerpo: MedallaDelResumen[] = medalla
+    ? [
+        {
+          id: medalla.id,
+          grado: (medalla.grado ?? null) as GradoDeSello | null,
+          texto: medalla.frase || (medalla.grado ? `Tu medalla de ${ciudad}, en ${medalla.grado}` : `Aún no tienes tu medalla de ${ciudad || 'este destino'}`),
+          texto2: medalla.frase2,
+          alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado?.destino ?? '', medalla.id)),
+        },
+      ]
+    : []
+  const extra = (
+    <>
+      {hayCifras && (
+        <span data-cifras-del-viaje style={{ flex: 'none', display: 'flex', gap: 6 }}>
+          {cifras.map((c) => (
+            <span key={c.l} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ font: "600 16px/1 'Geist'" }}>{cifraQueSube(Number(c.n), progreso)}</span>
+              <span style={{ font: "500 9px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', marginTop: 3 }}>{c.l}</span>
+            </span>
+          ))}
+        </span>
+      )}
+      {hayPlazo && lista.length > 0 && (
+        <button type="button" data-sorpresas-por-reclamar onClick={() => setHojaSorpresas(true)} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 20, background: '#FFFDF8', border: '1.5px solid oklch(0.55 0.17 5 / .45)', boxShadow: '0 10px 20px -14px oklch(0.5 0.17 5 / .5)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
+          <span style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', background: 'oklch(0.55 0.17 5 / .12)', color: 'oklch(0.48 0.17 5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>
+          </span>
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ font: "600 14.5px/1.2 'Geist'" }}>{`Te quedan ${lista.length} ${lista.length === 1 ? 'sorpresa' : 'sorpresas'} por reclamar`}</span>
+            {hastaCuando && <span style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{hastaCuando}</span>}
+          </span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="oklch(0.48 0.17 5)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      )}
+    </>
+  )
   return (
-    <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+    <>
       {!estado || !d ? (
-        <>
+        <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
           <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)', width: 48, height: 48, border: 'none', background: 'transparent', color: '#1C2230', cursor: 'pointer' }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
           <div style={{ margin: 'auto', font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)', textAlign: 'center', padding: 24 }}>{cargado ? 'Todavía no hay nada que enseñar de este viaje.' : 'Preparando tu resumen…'}</div>
-        </>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 24, padding: '0 0 calc(env(safe-area-inset-bottom,0px) + 34px)' }}>
-          <div data-resumen-portada style={{ position: 'relative', flex: 'none', height: 230, background: fondoPortada, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '0 18px 58px', gap: 6 }}>
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 32%,rgba(0,0,0,.66))' }} />
-            <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', right: 16, top: 'calc(env(safe-area-inset-top,0px) + 10px)', width: 44, height: 44, border: 'none', borderRadius: '50%', background: 'rgba(28,34,48,.5)', color: '#FFFDF8', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-            <span data-resumen-ojo style={{ position: 'relative', font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: '#F3D59A' }}>
-              {`Tu viaje a ${ciudad || 'tu destino'}${dias ? ` · ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`}
-            </span>
-            <span data-resumen-titulo style={{ position: 'relative', font: "400 34px/1.02 'Instrument Serif',serif", color: '#FFFDF8', letterSpacing: '-.01em', textWrap: 'balance' as never }}>
-              {`Resumen de tu viaje a ${ciudad || 'tu destino'}`}
-            </span>
-          </div>
-
-          <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 24 }}>
-            {medalla && (
-              <button type="button" data-resumen-medalla onClick={() => abrirDeLogro(claveDeFicha('medalla', estado.destino, medalla.id))} style={{ position: 'relative', marginTop: -44, border: '1px solid rgba(28,34,48,.07)', borderRadius: 26, background: '#FFFDF8', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, boxShadow: '0 18px 30px -18px rgba(28,34,48,.45)', textAlign: 'left', color: 'inherit', font: 'inherit', cursor: ejemplo ? 'default' : 'pointer' }}>
-                <Sello id={medalla.id} grado={(medalla.grado ?? 'bronce') as GradoDeSello} tam={92} apagado={!medalla.grado} animado={false} />
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ font: "400 30px/1 'Instrument Serif',serif" }}>{ciudad}</span>
-                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: colorMedalla, textTransform: 'uppercase' }}>{medalla.grado ? `${medalla.grado}${medalla.nombreGrado ? ` · ${medalla.nombreGrado}` : ''}` : 'Por conseguir'}</span>
-                  {medalla.frase && <span data-resumen-frase-medalla style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.62)' }}>{medalla.frase}</span>}
-                  {medalla.frase2 && <span data-resumen-frase2-medalla style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(28,34,48,.62)' }}>{medalla.frase2}</span>}
-                </span>
-              </button>
-            )}
-
-            {hayCifras && (
-              <span data-cifras-del-viaje style={{ display: 'flex', gap: 6, marginTop: medalla ? -8 : -44, position: 'relative' }}>
-                {cifras.map((c) => (
-                  <span key={c.l} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ font: "600 16px/1 'Geist'" }}>{cifraQueSube(Number(c.n), progreso)}</span>
-                    <span style={{ font: "500 9px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', marginTop: 3 }}>{c.l}</span>
-                  </span>
-                ))}
-              </span>
-            )}
-
-            {d.masMedallas.length > 0 && (
-              <Seccion titulo="Más medallas" datos="data-resumen-mas-medallas" hijos={
-                <div style={{ display: 'flex', gap: 10 }}>
-                  {d.masMedallas.map((m) => (
-                    <button key={m.id} type="button" data-resumen-mas-medalla={m.id} onClick={() => abrirDeLogro(claveDeFicha('medalla', estado.destino, m.id))} style={{ flex: 1, minWidth: 0, borderRadius: 24, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.3)', boxShadow: '0 12px 20px -16px rgba(28,34,48,.4)', padding: '14px 8px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: 'inherit', font: 'inherit', cursor: ejemplo ? 'default' : 'pointer' }}>
-                      <Sello id={m.id} grado={m.grado as GradoDeSello} tam={96} animado={false} />
-                      <span style={{ font: "400 18px/1.1 'Instrument Serif',serif", textAlign: 'center' }}>{`Medalla ${conDe(m.nombre)}`}</span>
-                      <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: COLOR_DE_GRADO[m.grado] ?? '#8A6A2C', textTransform: 'uppercase' }}>{m.grado}</span>
-                    </button>
-                  ))}
-                </div>
-              } />
-            )}
-
-            {d.colecciones.length > 0 && (
-              <Seccion titulo="Colecciones que han avanzado" datos="data-resumen-colecciones" hijos={
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
-                  {d.colecciones.map((c) => {
-                    const est = estado.colecciones.find((x) => x.id === c.id)
-                    return (
-                      <button key={c.id} type="button" data-coleccion-del-resumen={c.id} onClick={() => abrirDeLogro(claveDeFicha('coleccion', estado.destino, c.id))} style={{ minHeight: 44, borderRadius: 20, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', padding: '10px 4px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', cursor: ejemplo ? 'default' : 'pointer', color: 'inherit', font: 'inherit' }}>
-                        <Insignia coleccion={c.id} ganados={(est?.sitios ?? []).filter((s) => s.visto).map((s) => s.sitio)} completa={c.completa} tam={72} />
-                        <span style={{ font: "600 12px/1.2 'Geist'", textWrap: 'balance' as never, padding: '0 4px' }}>{c.nombre}</span>
-                        <span style={{ font: "600 10.5px 'Geist Mono',monospace", color: c.completa ? 'oklch(0.42 0.09 150)' : 'oklch(0.48 0.17 5)' }}>{c.completa ? '✓ Completa' : `${c.n} de ${c.total}`}</span>
-                        <span data-avance-de-coleccion aria-hidden="true" style={{ width: '64%', height: 3, borderRadius: 3, background: 'rgba(28,34,48,.1)', overflow: 'hidden' }}>
-                          <span style={{ display: 'block', height: '100%', width: `${c.total ? Math.round((c.n / c.total) * 100) : 0}%`, borderRadius: 3, background: c.completa ? 'oklch(0.5 0.1 150)' : 'oklch(0.48 0.17 5)' }} />
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              } />
-            )}
-
-            {d.emblemas.length > 0 && (
-              <Seccion titulo="Emblemas ocultos descubiertos" datos="data-resumen-emblemas" hijos={
-                <div style={{ borderRadius: 26, background: 'radial-gradient(120% 100% at 50% 0%,#252B45 0%,#1C2230 60%,#161B28 100%)', padding: '16px 8px', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px 6px', boxShadow: '0 16px 28px -18px rgba(28,34,48,.7)' }}>
-                  {d.emblemas.map((e) => (
-                    <div key={e.id} data-emblema-del-resumen={e.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: 104 }}>
-                      <span style={{ width: 90, height: 90, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Emblema id={lanza && ORDEN_EMBLEMAS_LANZAROTE.includes(e.id) ? idDeDibujoLanzarote(e.id) : e.id} tam={84} animado={false} />
-                      </span>
-                      <span style={{ maxWidth: 104, textAlign: 'center', font: "600 8.5px/1.25 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(243,213,154,.85)', textTransform: 'uppercase' }}>{e.nombre}</span>
-                    </div>
-                  ))}
-                </div>
-              } />
-            )}
-
-            {d.logros.length > 0 && (
-              <Seccion titulo="Logros de viajero" datos="data-resumen-viajero" hijos={
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
-                  {d.logros.map((n, i) => {
-                    const dibujo = (
-                      <span style={{ position: 'relative', display: 'block', width: 92, height: 92 }}>
-                        <Chapa logro={n.logro} escalon={n.escalon} destino={n.destino} ciudad={n.logro === 'edicion_anio' ? ciudad : undefined} tam={92} igual />
-                        {n.pais && <BanderaRedonda pais={n.pais} tam={30} esquina="abajo-derecha" />}
-                      </span>
-                    )
-                    const pie = <span style={{ font: "600 12px/1.2 'Geist'", textAlign: 'center', padding: '0 4px', textWrap: 'balance' as never }}>{n.nombre}</span>
-                    const caja = { borderRadius: 20, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.3)', padding: '12px 4px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: 'inherit', font: 'inherit' } as const
-                    // Solo un logro de viajero tiene ficha que abrir; los demás son tarjetas para mirar (nunca un botón que no hace nada).
-                    return n.tipo === 'viajero' ? (
-                      <button key={i} type="button" data-logro-de-viajero={n.logro} onClick={() => abrirDeLogro(n.clave)} style={{ ...caja, cursor: ejemplo ? 'default' : 'pointer' }}>
-                        {dibujo}
-                        {pie}
-                      </button>
-                    ) : (
-                      <div key={i} data-logro-del-viaje={n.tipo} style={caja}>
-                        {dibujo}
-                        {pie}
-                      </div>
-                    )
-                  })}
-                </div>
-              } />
-            )}
-
-            {!ejemplo && miniaturas.length > 0 && (
-              <Seccion titulo="Tus fotos del viaje" datos="data-resumen-fotos" hijos={
-                <button type="button" data-abrir-album-del-viaje onClick={() => setAlbum(true)} aria-label="Abrir el álbum del viaje" style={{ display: 'flex', gap: 8, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}>
-                  {miniaturas.map((f) => (
-                    <span key={f.id} style={{ flex: 1, aspectRatio: '1', borderRadius: 16, background: `center/cover url(${urlParaMostrar(f)})`, boxShadow: '0 8px 14px -10px rgba(28,34,48,.5)', border: '2px solid #FFFDF8' }} />
-                  ))}
-                  {masFotos > 0 && <span style={{ flex: 1, aspectRatio: '1', borderRadius: 16, background: '#1C2230', color: '#F3D88F', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 17px 'Geist'" }}>{`+${masFotos}`}</span>}
-                </button>
-              } />
-            )}
-
-            {hayPlazo && lista.length > 0 && (
-              <button type="button" data-sorpresas-por-reclamar onClick={() => setHojaSorpresas(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 20, background: '#FFFDF8', border: '1.5px solid oklch(0.55 0.17 5 / .45)', boxShadow: '0 10px 20px -14px oklch(0.5 0.17 5 / .5)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
-                <span style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', background: 'oklch(0.55 0.17 5 / .12)', color: 'oklch(0.48 0.17 5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>
-                </span>
-                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <span style={{ font: "600 14.5px/1.2 'Geist'" }}>{`Te quedan ${lista.length} ${lista.length === 1 ? 'sorpresa' : 'sorpresas'} por reclamar`}</span>
-                  {hastaCuando && <span style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{hastaCuando}</span>}
-                </span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="oklch(0.48 0.17 5)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-              </button>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 2 }}>
-              {d.secretos && secretos && <span data-resumen-secretos style={{ textAlign: 'center', font: "italic 400 19px/1.3 'Instrument Serif',serif", color: '#6F4E37', textWrap: 'balance' as never }}>{d.secretos}</span>}
-              {tripId && (
-                <button type="button" onClick={verPasaporte} data-ver-pasaporte={yaEstampado ? 'ver' : 'estampar'} style={{ ...BOTON_GRANATE, height: 54, border: 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer' }}>
-                  Ver mi pasaporte
-                </button>
-              )}
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" onClick={() => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' })} style={{ ...BOTON_CLARO, flex: 1, height: 48, borderRadius: 999, font: "600 14px 'Geist'", cursor: 'pointer' }}>
-                  Compartir mi viaje
-                </button>
-                <button type="button" onClick={cerrar} style={{ ...BOTON_CLARO, flex: 1, height: 48, borderRadius: 999, font: "600 14px 'Geist'", cursor: 'pointer' }}>
-                  Ver mi viaje
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
+      ) : (
+        <CuerpoDeResumen
+          tipo="viaje"
+          ojo={`Tu viaje a ${ciudad || 'tu destino'}${dias ? ` · ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`}
+          titulo={`Resumen de tu viaje a ${ciudad || 'tu destino'}`}
+          etiquetaDelDialogo="Resumen del viaje"
+          datosRaiz={{ 'data-resumen-del-viaje': '' }}
+          medallas={medallaDelCuerpo}
+          fotos={ejemplo ? [] : (datosDePrueba.fotos ?? miniaturas.map((f) => urlParaMostrar(f)))}
+          fotosTotal={ejemplo ? 0 : datosDePrueba.fotos ? (datosDePrueba.fotosTotal ?? datosDePrueba.fotos.length) : fotos}
+          alTocarFotos={ejemplo ? undefined : () => setAlbum(true)}
+          filas={filas}
+          extra={extra}
+          secretos={d.secretos && secretos ? d.secretos : null}
+          compartir={{ texto: 'Compartir mi viaje', alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' }), datos: { 'data-resumen-compartir': '' } }}
+          granate={tripId ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': yaEstampado ? 'ver' : 'estampar' } } : null}
+          enlaces={[
+            { texto: 'Ver todos mis logros', alTocar: () => { cerrar(); useMomentosUI.getState().abrirHojaLogros() }, datos: { 'data-resumen-ver-logros': '' } },
+            { texto: 'Ver mi viaje', alTocar: cerrar },
+          ]}
+          alCerrar={cerrar}
+          progreso={progreso}
+        />
       )}
       {fichaAbierta && !ejemplo && ganados && (/^(coleccion|sello):/.test(fichaAbierta) || ganados.items.some((i) => i.clave === fichaAbierta)) && (
         <div className="vt" data-ficha-del-resumen style={{ position: 'fixed', inset: 0, zIndex: 9100 }}>
@@ -384,7 +332,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         </div>
       )}
       {hojaSorpresas && tripId && <HojaDeSorpresas lista={lista} ciudad={ciudad} tripId={tripId} inicio={estado?.viaje?.inicio ?? route?.answers?.dateRange?.start ?? null} quedanSecretos={Boolean(secretos && secretos.total - secretos.encontrados > 0 && (pend?.pendientes ?? []).some((x) => x.falta.includes('emblema')))} onCerrar={() => setHojaSorpresas(false)} onCerrarResumen={cerrar} />}
-    </div>
+    </>
   )
 }
 

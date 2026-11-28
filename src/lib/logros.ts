@@ -361,6 +361,14 @@ export async function enviarFotoDeGaleria(p: { tripId: string; stopId?: string |
   })
 }
 
+/**
+ * (V84, hoja H6 de la mañana) Una foto que YA está en el álbum del viaje, hecha en una parada de ayer: se manda al servidor como la foto de la galería de esa parada (con la fecha y el lugar donde se hizo, que se leyeron al subirla), y el servidor
+ * aplica la misma regla de siempre (V78: dónde y cuándo se hizo). No se vuelve a subir nada: solo el hecho (unos 300 bytes).
+ */
+export async function enviarFotoDelAlbum(p: { tripId: string; stopId: string; nombre: string; fotoId: string; tomadaEn: string | null; ubicacion: { lat: number; lng: number } }): Promise<RespuestaDeHecho | null> {
+  return mandarHecho({ tipo: 'foto', cuerpo: { trip_id: p.tripId, stop_id: p.stopId, nombre: p.nombre, sitio: null, libre: false, origen: 'galeria', tomada_en: p.tomadaEn, con_camara: false, ubicacion: p.ubicacion, foto_id: p.fotoId, parada_hoy: null } })
+}
+
 /** (HOY1) `sitio`: el id del sitio del catálogo cuando se sabe (la tarjeta «Estás en…» y el juego); `libre`: foto SIN parada (la cámara de viaje): el servidor mira la ubicación y busca el sitio con logro donde estás. */
 export async function enviarFotoDeLaCamara(p: { tripId: string; stopId?: string | null; nombre?: string | null; fotoId?: string | null; sitio?: string | null; libre?: boolean; ubicacion?: Ubicacion | null; paradaHoy?: ParadaDeAhora | null }): Promise<RespuestaDeHecho | null> {
   const ubicacion = p.ubicacion !== undefined ? p.ubicacion : await ubicacionDeAhora()

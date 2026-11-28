@@ -7,7 +7,7 @@ import { filaVacia, pedir as pedirFila, repartir, soltar as soltarFila, type Fil
  * Lo que está abierto de los momentos (Tanda 8B), aparte del almacén de logros (`useLogrosStore`, que solo recibe lo ganado).
  * Cualquier pantalla puede abrir cosas con `useMomentosUI.getState().abrirResumenDia()`, etc.
  */
-export type QueCompartir = { tipo: 'logro'; momento: Momento } | { tipo: 'viaje' }
+export type QueCompartir = { tipo: 'logro'; momento: Momento } | { tipo: 'viaje' } | { tipo: 'dia'; ciudad: string; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[]; iso: string | null }
 
 interface MomentosUI {
   /** La ronda de sorpresas que se está enseñando (null = ninguna). */

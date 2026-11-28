@@ -348,6 +348,23 @@ export async function ubicacionesDeFotos(ids: string[]): Promise<Map<string, { l
   return salida
 }
 
+/**
+ * (V84, hoja H6 de la mañana) Cuándo y dónde se hizo cada foto del álbum (lo que se leyó de ella al subirla: `trip_photo_meta`), solo de las fotos que se piden. Sin Supabase o sin la migración: vacío.
+ * Consulta a Supabase: UNA vez, al abrir la hoja «Ayer tenías N sitios sin marcar» (una vez al día y viaje); sube unos 3-10 ids (las fotos de ayer de esos sitios) y baja otras tantas filas (~0,1 KB cada una). Nada en bucle.
+ */
+export async function datosDeFotosDelAlbum(ids: string[]): Promise<Map<string, { tomadaEn: string | null; lat: number; lng: number }>> {
+  const salida = new Map<string, { tomadaEn: string | null; lat: number; lng: number }>()
+  if (!supabase || ids.length === 0) return salida
+  try {
+    const { data, error } = await supabase.from('trip_photo_meta').select('photo_id, taken_at, lat, lng').in('photo_id', ids)
+    if (error || !data) return salida
+    for (const m of data as { photo_id: string; taken_at: string | null; lat: number | null; lng: number | null }[]) if (typeof m.lat === 'number' && typeof m.lng === 'number') salida.set(m.photo_id, { tomadaEn: m.taken_at, lat: m.lat, lng: m.lng })
+  } catch {
+    /* sin datos: la hoja pregunta por ese sitio */
+  }
+  return salida
+}
+
 /** Cuántas fotos tiene cada viaje (para «155 fotos» de «Mis viajes»): una sola consulta ligera, sin firmar URLs. Sin Supabase o sin la migración: todo a 0. */
 export async function contarFotos(tripIds: string[]): Promise<Map<string, number>> {
   const cuentas = new Map<string, number>(tripIds.map((id) => [id, 0]))

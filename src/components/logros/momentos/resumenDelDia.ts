@@ -20,7 +20,8 @@ export function diaCompleto(route: Route, dateIso: string): boolean {
   const inicio = route.answers.dateRange?.start
   if (!inicio) return false
   const dia = route.days.find((d) => addDaysToIso(inicio, d.dayNumber - 1) === dateIso)
-  if (!dia) return false
+  // (V84) Nunca el día de la vuelta: ese día lo cierra el resumen del viaje.
+  if (!dia || dia.isReturnLeg) return false
   const paradas = resolveRealStops(dia).filter(isNumberedStop)
   return paradas.length > 0 && paradas.every(marcada)
 }
@@ -33,7 +34,7 @@ export function diaPendienteDeResumen(route: Route, hoyIso: string, hora: number
   const candidatos = [hora >= HORA_DE_NOCHE ? hoyIso : null, ayer].filter((x): x is string => x !== null)
   for (const iso of candidatos) {
     const dia = route.days.find((d) => addDaysToIso(inicio, d.dayNumber - 1) === iso)
-    if (!dia || yaSalio(iso) || esperaLaHoja(iso, dia)) continue
+    if (!dia || dia.isReturnLeg || yaSalio(iso) || esperaLaHoja(iso, dia)) continue
     const paradas = resolveRealStops(dia).filter(isNumberedStop)
     if (paradas.some(marcada)) return iso
   }

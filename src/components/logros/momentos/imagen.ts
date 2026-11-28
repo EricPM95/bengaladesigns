@@ -180,6 +180,33 @@ export async function imagenDeViaje(e: EstadoLogros, pie: DatosDelPie | null = n
   return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'))
 }
 
+/** (V84) C3 · Compartir mi día: la medalla que tienes, lo que ganó ese día en una línea cada cosa, y la fecha. Sin pedir nada a nadie: todo viene de lo que enseña el resumen. */
+export async function imagenDeDia(d: { ciudad: string; iso: string | null; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[] }, pie: DatosDelPie | null = null): Promise<Blob | null> {
+  await document.fonts?.ready
+  const c = document.createElement('canvas')
+  c.width = ANCHO
+  c.height = ALTO
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  fondo(ctx)
+  texto(ctx, d.manana ? 'MI DÍA DE AYER' : 'MI DÍA', ANCHO / 2, 250, "600 34px 'Geist Mono',monospace", '#F3D59A')
+  texto(ctx, d.ciudad || 'Mi viaje', ANCHO / 2, 380, "400 150px 'Instrument Serif',serif", '#FFFDF8')
+  if (d.medalla) {
+    const img = await dibujoAImagen(createElement(Sello, { id: d.medalla.id, grado: d.medalla.grado as GradoDeSello, tam: 520 }), 520)
+    pintarDibujo(ctx, img, ANCHO / 2, 800, 520, d.medalla.id)
+  }
+  let y = 1180
+  for (const l of d.lineas.slice(0, 5)) {
+    y = texto(ctx, l.charAt(0).toUpperCase() + l.slice(1), ANCHO / 2, y, "400 64px 'Instrument Serif',serif", '#FFFDF8', 900, 1.1) + 14
+  }
+  if (d.iso) {
+    const f = new Date(`${d.iso}T12:00:00`)
+    texto(ctx, `${f.getDate()} de ${MESES[f.getMonth()]} de ${f.getFullYear()}`, ANCHO / 2, 1590, "500 34px 'Geist Mono',monospace", 'rgba(255,253,248,.75)')
+  }
+  await pintarPie(ctx, pie)
+  return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'))
+}
+
 /* ------------------------------------------------------------------ */
 /* El pie de la imagen (C1 y C2 de Design): el marco de rango del viajero, su título y el hueco del logo                */
 /* ------------------------------------------------------------------ */

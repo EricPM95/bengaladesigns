@@ -59,7 +59,7 @@ export interface ResumenLogros {
 }
 
 /** Para las pruebas en desarrollo (`window.__momentos`): si hay datos puestos a mano, se usan en vez de llamar al servidor. */
-export const datosDePrueba: { estado: EstadoLogros | null; resumen: ResumenLogros | null; /** (V59) Las fotos del día para la tira del resumen (direcciones), solo en desarrollo y en las capturas. */ fotos: string[] | null } = { estado: null, resumen: null, fotos: null }
+export const datosDePrueba: { estado: EstadoLogros | null; resumen: ResumenLogros | null; /** (V59) Las fotos del día para la tira del resumen (direcciones), solo en desarrollo y en las capturas. */ fotos: string[] | null; /** (V84) Cuántas fotos hay EN TOTAL en el viaje (para el «+43» del resumen del viaje), solo en desarrollo. */ fotosTotal?: number } = { estado: null, resumen: null, fotos: null }
 
 /** El servidor de pruebas (y un servidor viejo) pueden mandar el estado sin alguna lista: aquí siempre salen todas. */
 function completar(e: EstadoLogros, dePrueba = false): EstadoLogros {

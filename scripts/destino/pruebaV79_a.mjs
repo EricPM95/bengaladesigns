@@ -151,18 +151,18 @@ async function parteNavegador(lanza) {
     const t2 = await texto('[data-resumen-del-viaje]')
     debe(t2.includes(`Resumen de tu viaje a ${nombre}`) && new RegExp(`TU VIAJE A ${nombre.toUpperCase()} · \\d+ DÍAS`).test(t2), 'resumen-cabecera', t2.split('\n').slice(0, 3).join(' | '))
     debe(t2.includes('Has conseguido') && t2.includes('en este viaje'), 'resumen-medalla-frase', 'la tarjeta de la medalla dice «Has conseguido … en este viaje»')
-    debe(t2.includes('Colecciones que han avanzado') && t2.includes('Emblemas ocultos descubiertos') && t2.includes('Logros de viajero'), 'resumen-secciones', 'colecciones, emblemas y logros de viajero')
+    debe(/Pedazos? nuevos?/.test(t2) && /Emblemas? Ocultos?/.test(t2) && /Logros? de viajero/.test(t2), 'resumen-secciones', '(V84, la pieza del resumen del día) pedazos por colección, emblemas ocultos y logros de viajero')
     debe(/aún esconde \d+ secretos?: vuelve cuando quieras/.test(t2), 'resumen-secretos', 'la línea «… aún esconde N secretos: vuelve cuando quieras»')
     debe(!t2.includes('Estampar mi sello') && t2.includes('Ver mi pasaporte'), 'resumen-pasaporte', 'el botón dice [Ver mi pasaporte]')
     const fondo = await ev("getComputedStyle(document.querySelector('[data-ver-pasaporte]')).backgroundImage")
     debe(/106, 26, 44/.test(fondo), 'pasaporte-granate', `el botón del pasaporte va en GRANATE: ${fondo.slice(0, 80)}`)
     if (lanza) {
-      debe(!t2.includes('Más medallas') && !(await hay('[data-resumen-mas-medallas]')), 'lanzarote-sin-mas-medallas', 'Lanzarote: nunca «Más medallas»')
+      debe(!t2.includes('Más medallas') && !(await hay('[data-fila-resumen="mas_medallas"]')), 'lanzarote-sin-mas-medallas', 'Lanzarote: nunca «Más medallas»')
     } else {
       debe(t2.includes('Más medallas') && (await hay('[data-resumen-mas-medalla="vaticano"]')), 'roma-mas-medallas', 'Roma, con el Vaticano ganado en este viaje: «Más medallas» con la medalla del Vaticano')
-      debe((await ev("document.querySelectorAll('[data-resumen-viajero] [data-bandera-redonda]').length")) === 1, 'pais-con-bandera', 'el país nuevo lleva su bandera redonda')
+      debe((await ev("document.querySelectorAll('[data-fila-resumen=\"pais\"] [data-bandera-redonda]').length")) === 1, 'pais-con-bandera', 'el país nuevo lleva su bandera redonda')
       // Un 4.º país: su chapa es la del nivel 2, la misma que «Trotamundos» (el 3.er país).
-      const chapas = await ev("(() => { const g = [...document.querySelectorAll('[data-resumen-viajero] > div > *')].slice(0, 3).map((c) => c.querySelector('svg, img, canvas, [class*=chapa]') ? c.innerHTML.length : 0); return g })()")
+      const chapas = await ev("(() => { const g = [...document.querySelectorAll('[data-fila-resumen=\"viajero\"] [data-miniatura]')].slice(0, 3).map((c) => c.querySelector('svg, img, canvas, [class*=chapa]') ? c.innerHTML.length : 0); return g })()")
       debe(chapas.every((n) => n > 0), 'chapas-dibujadas', `las tarjetas de logros dibujan su chapa: ${JSON.stringify(chapas)}`)
     }
     // Tocar una medalla o una colección sube la ficha en grande.
@@ -192,7 +192,7 @@ async function parteNavegador(lanza) {
     await ev(`${UI}.getState().abrirResumenViaje()`)
     await a.esp(2500)
     const t3 = await texto('[data-resumen-del-viaje]')
-    debe(t3.includes('Colecciones que han avanzado') && !t3.includes('Emblemas ocultos descubiertos') && !t3.includes('Logros de viajero') && !t3.includes('Más medallas'), 'pocos-logros-en-pantalla', 'con pocos logros: colección sí; emblemas, logros de viajero y más medallas NO salen')
+    debe(/Pedazos? nuevos?/.test(t3) && !t3.includes('Emblema') && !/Logros? de viajero/.test(t3) && !t3.includes('Más medallas'), 'pocos-logros-en-pantalla', 'con pocos logros: colección sí; emblemas, logros de viajero y más medallas NO salen')
     debe(t3.includes('Ver mi pasaporte') && /vuelve cuando quieras/.test(t3), 'pocos-logros-no-vacio', 'con pocos logros no queda vacío: medalla, colección, línea de secretos y [Ver mi pasaporte]')
     await cerrarResumen()
     await poner(D)

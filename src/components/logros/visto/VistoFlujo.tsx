@@ -10,7 +10,9 @@ import { fechasDelViaje, hoyLocal, lineaDeGaleria, textoDelPlazo } from './fecha
 import { abrirGaleriaDeReclamo, HostDeReclamar } from '../reclamar/Reclamar'
 import { HostDeCompanero } from '../companero/Companero'
 import { faseDeReclamo, textoDeLoDeAyer } from '../../../lib/reclamar'
-import { primeraVez } from '../../../lib/avisosUnaVez'
+import { marcarDicho, primeraVez, yaDicho } from '../../../lib/avisosUnaVez'
+import { CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER } from '../../../lib/cierreDelDia'
+import { usePasePintable } from '../../../lib/pago'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
@@ -308,7 +310,10 @@ export async function refrescarPendientes(tripId: string): Promise<Pendiente[]> 
   return lista
 }
 
-/** V8: «Lo de ayer también cuenta», una vez por día y viaje (o `forzar`). Solo si hay paradas de días anteriores sin su pedazo o su emblema. */
+/**
+ * V8: «Lo de ayer también cuenta», una vez por día y viaje (o `forzar`). Solo si hay paradas de días anteriores sin su pedazo o su emblema.
+ * (V84) Ya NO sale cada mañana (eso lo hace la hoja H6 de HOY, «Ayer tenías N sitios sin marcar»): solo en su caso de verdad, al empezar el día de prueba o al comprar el pase, si ya había paradas en la ruta; y nunca el mismo día que H6.
+ */
 export async function mostrarLoDeAyer(tripId: string, forzar = false): Promise<boolean> {
   const route = useRouteStore.getState().route
   const f = fechasDelViaje(route)
@@ -317,10 +322,12 @@ export async function mostrarLoDeAyer(tripId: string, forzar = false): Promise<b
   if (!forzar && (!f || hoy < f.inicio || hoy > f.fin)) return false
   const marca = `trazo:logros:ayer:${tripId}:${hoy}`
   if (!forzar && leerMarca(marca)) return false
+  if (!forzar && route && yaDicho(route.id, hoy, CLAVE_HOJA_DE_AYER)) return false
   const lista = await refrescarPendientes(tripId)
   const paradas: ParadaDeAyer[] = lista.filter((x) => x.stop_id).map((x) => ({ stopId: x.stop_id as string, nombre: x.nombre ?? '', fotoDentro: x.foto_dentro ?? null }))
   if (paradas.length === 0) return false
   ponerMarca(marca, '1')
+  if (route) marcarDicho(route.id, hoy, CLAVE_LO_DE_AYER)
   useVistoStore.getState().poner({ paradasAyer: paradas, ayer: true })
   return true
 }
@@ -372,11 +379,13 @@ export function VistoFlujo({ tripId }: { tripId: string | null }) {
     }
   }, [])
 
-  // Lo que falta (V6) y «Lo de ayer también cuenta» (V8) al abrir la app con el viaje.
+  // (V84) «Lo de ayer también cuenta» (V8) ya no sale al abrir la app cada mañana: solo al COMPRAR EL PASE (de «sin pase» a «con pase») con paradas ya en la ruta. El otro caso, al empezar el día de prueba, lo pide `HoyView`.
+  const pase = usePasePintable()
+  const paseAntes = useRef(pase)
   useEffect(() => {
-    if (!tripId) return
-    void mostrarLoDeAyer(tripId)
-  }, [tripId])
+    if (paseAntes.current === 'sin' && pase === 'con' && tripId) void mostrarLoDeAyer(tripId)
+    paseAntes.current = pase
+  }, [pase, tripId])
 
   // Las miniaturas de V8, de las fotos que ya hay en el álbum (si no hay, salen los colores).
   useEffect(() => {

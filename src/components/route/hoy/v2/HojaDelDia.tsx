@@ -25,6 +25,7 @@ import { HojaV2 } from './HojasV2'
 const MARFIL = '#FBF3E2'
 
 export type VarianteDeCierre = 'h1' | 'h2' | 'h3'
+const NINGUNO: string[] = []
 
 const sitios = (n: number): string => `${n} ${n === 1 ? 'sitio' : 'sitios'}`
 
@@ -85,6 +86,8 @@ interface CuerpoProps {
   onEntendido: () => void
   onCerrar: () => void
   variante: string
+  /** (V84, H6) Lo que va entre el texto y las tarjetas (la lista de «cuáles viste», con su botón de subir foto). */
+  arriba?: React.ReactNode
 }
 
 /** El cuerpo común de las cinco: título, texto, línea gris, tarjetas, franja verde y los botones. */
@@ -100,6 +103,7 @@ function CuerpoDeLaHoja(p: CuerpoProps) {
         {p.gris.map((g, i) => (
           <span key={i} data-cierre-gris className="text-[13px] leading-[1.4] text-[#1C2230]/55">{g}</span>
         ))}
+        {p.arriba}
         {p.tarjetas.length > 0 && <TarjetasDeCambios tarjetas={p.tarjetas} franja={p.franja} />}
         {p.tarjetas.length === 0 && p.franja && <FranjaVerde texto={p.franja} />}
         {p.soloEntendido || (!p.pasar && !p.pendientes) ? (
@@ -136,11 +140,11 @@ function CuerpoDeLaHoja(p: CuerpoProps) {
  * H1, H2 y H3: los sitios que se quedaron sin ver, de `day` (el día que se cierra: hoy, o ayer en H3).
  * `onCerrar(aplicado)`: se cierra de cualquier forma (la X, [Dejarlo], tocar fuera, o tras elegir); quien la monta apunta que ya salió y, en H2 y H3, abre el resumen del día.
  */
-export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin, onCerrar }: { variante: VarianteDeCierre; route: Route; day: DayPlan; dateIso: string; enCoche: boolean; ahoraMin: number; onCerrar: (aplicado: boolean) => void }) {
+export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin, onCerrar, excluir = NINGUNO, arriba, tituloPropio, introPropia }: { variante: VarianteDeCierre; route: Route; day: DayPlan; dateIso: string; enCoche: boolean; ahoraMin: number; onCerrar: (aplicado: boolean) => void; /** (V84, H6) Los sitios (ids) que ya se dan por vistos: no entran en las tarjetas ni en los botones. */ excluir?: string[]; arriba?: React.ReactNode; tituloPropio?: string; introPropia?: string | null }) {
   const ctx = useContexto(route, enCoche)
   const fijas = ctx.fijasDe(day)
   // H1: lo que ya tocaba y no se hizo (la tarde sigue igual). H2 y H3: todo lo que se quedó sin ver (las nocturnas no cuentan).
-  const sinVer = useMemo(() => delDia(day).filter((s) => !s.checkedInAt), [day])
+  const sinVer = useMemo(() => delDia(day).filter((s) => !s.checkedInAt && !excluir.includes(s.id)), [day, excluir])
   const faltan = useMemo(
     () => (variante === 'h1' ? sinVer.filter((s) => (minDe(s.time) ?? 24 * 60) < ahoraMin) : sinVer),
     [variante, sinVer, ahoraMin],
@@ -159,9 +163,11 @@ export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin,
   const tarjetas = useMemo(() => (pasar ? tarjetasDePropuesta(pasar, route).map(sinFranjaHoraria) : []), [pasar, route])
   const { margen, pasadas } = useMemo(() => lineasDeEntradas(day, ahoraMin, ctx), [day, ahoraMin, ctx])
 
-  const titulo = variante === 'h1' ? 'Hoy ya no da tiempo a todo' : variante === 'h2' ? 'Por hoy ya está' : `${segunGrupo('Ayer os quedaron', 'Ayer te quedaron')} ${sitios(n)} sin ver`
+  const titulo = tituloPropio ?? (variante === 'h1' ? 'Hoy ya no da tiempo a todo' : variante === 'h2' ? 'Por hoy ya está' : `${segunGrupo('Ayer os quedaron', 'Ayer te quedaron')} ${sitios(n)} sin ver`)
   const intro =
-    n === 0
+    introPropia !== undefined
+      ? introPropia
+      : n === 0
       ? (pasadas[0] ?? 'Tu día sigue como estaba.')
       : variante === 'h1'
         ? `Lo de esta mañana ya ha pasado: ${segunGrupo('os', 'te')} ${n === 1 ? 'ha quedado' : 'han quedado'} ${sitios(n)} sin ver.`
@@ -179,6 +185,7 @@ export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin,
       gris={gris}
       tarjetas={tarjetas}
       franja={franja}
+      arriba={arriba}
       soloEntendido={movibles.length === 0}
       pasar={pasar}
       pendientes={pendientes}

@@ -22,9 +22,10 @@ export const fila = (clave: string, n: number): string => FILAS[clave]?.[n === 1
 const DE = (nombre: string): string => (/^el\s/i.test(nombre) ? `del ${nombre.replace(/^el\s/i, '')}` : `de ${nombre}`)
 const NOMBRE_SELLO: Record<string, string> = { roma: 'Roma', vaticano: 'El Vaticano' }
 
-/** La fila del sello (sin número): si nace, «Tu medalla de Roma, en bronce» («Tu medalla del Vaticano, en plata»); si solo sube, «Tu medalla sube a oro». */
-export function textoDeSello(nace: boolean, selloId: string, grado: string, nombre?: string | null): string {
-  if (!nace) return `Tu medalla sube a ${grado}`
+/** La fila del sello (sin número): si nace, «Tu medalla de Roma, en bronce» («Tu medalla del Vaticano, en plata»); si solo sube, «Tu medalla sube a oro» (por la mañana, «subió»). */
+export function textoDeSello(nace: boolean, selloId: string, grado: string, nombre?: string | null, pasado = false): string {
+  // (V84) A la mañana siguiente, en pasado: «Tu medalla subió a oro».
+  if (!nace) return pasado ? `Tu medalla subió a ${grado}` : `Tu medalla sube a ${grado}`
   return `Tu medalla ${DE(nombre || NOMBRE_SELLO[selloId] || selloId)}, en ${grado}`
 }
 

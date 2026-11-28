@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { lazyReintentable } from '../../../lib/cargaSegura'
-import { logrosActivos } from '../../../lib/logros'
+import { demoActivo, logrosActivos } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -47,7 +47,10 @@ function useTurno(k: PantallaDeMomentos, quiere: boolean): boolean {
 
 function Encendido() {
   const cuenta = useCuenta()
-  const tripId = useSyncStore((s) => s.activeTripId)
+  const idSincronizado = useSyncStore((s) => s.activeTripId)
+  const idDeLaRuta = useRouteStore((s) => s.route?.id ?? null)
+  // (En el modo demo de desarrollo no hay Supabase: el viaje es el de la ruta abierta; igual que `LogrosPorVisto`.)
+  const tripId = idSincronizado ?? (demoActivo() ? idDeLaRuta : null)
   const hayMomentos = useLogrosStore((s) => s.momentos.length > 0)
   const ronda = useMomentosUI((s) => s.ronda)
   const rondaExp = useMomentosUI((s) => s.rondaExp)

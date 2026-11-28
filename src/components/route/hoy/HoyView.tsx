@@ -18,6 +18,14 @@ import { HoyV2 } from './v2/HoyV2'
  * La pestaña HOY (Tanda 6z3 y 6z6): SOLO de pago (en la gratis la pestaña no está; ver src/lib/barra.ts). Lo de dentro cambia según el momento del viaje —antes, durante o después (el día siguiente al último)— y la barra no cambia.
  * Sin fechas (solo el mes), HOY es siempre «antes», con [Pon tus fechas]: nunca pasa a «durante». Un viaje con varios destinos enseña el del día de hoy. El simulador de fecha vive ahora en el panel de pruebas (solo en local y vistas previas).
  */
+/** (V84) «Lo de ayer también cuenta» (V8) sale al EMPEZAR el día de prueba si ya había paradas en la ruta (una vez al día; nunca con H6). Carga perezosa: no suma al arranque. */
+function AlEmpezarElDiaDePrueba({ tripId }: { tripId: string }): null {
+  useEffect(() => {
+    void import('../../logros/visto/VistoFlujo').then((m) => m.mostrarLoDeAyer(tripId))
+  }, [tripId])
+  return null
+}
+
 export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () => void }) {
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
   const estado = getTodayTripStatus(route, simulada ?? undefined)
@@ -58,6 +66,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
     return (
       <div className={envoltorio(conCama)} data-hoy-con-cama={conCama ? '1' : undefined} data-hoy-con-camara="1">
         <HoyV2 route={route} onPonFechas={onPonFechas} />
+        {diaDePrueba && tripId ? <AlEmpezarElDiaDePrueba tripId={tripId} /> : null}
         {camara}
       </div>
     )
