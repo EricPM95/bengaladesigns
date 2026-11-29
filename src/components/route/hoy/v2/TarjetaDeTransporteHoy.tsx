@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { comidaIncluidaDeLaReserva } from '../../../../lib/actividadDelDia'
 import type { DayPlan, Excursion, Route } from '../../../../lib/types'
 import type { Reservation } from '../../../../lib/bookings'
 import { fechaCorta } from '../../../../lib/nombreDeDia'
@@ -176,6 +177,12 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false }: { reserva
           ))}
         </div>
         <FilaDeBilleteHoy reserva={r} titulo="Tu reserva" sub="" sencilla />
+        {/* (V87, 4) Una actividad con la cena o la comida incluida y su hora de fin: al acabar, la vuelta al alojamiento (sin hora de fin, ocupa el resto del día y no se dice nada). */}
+        {esOtra && hasta && (comidaIncluidaDeLaReserva(r).cena || comidaIncluidaDeLaReserva(r).comida) && (
+          <p data-hoy-vuelta-alojamiento className="m-0 text-[13px] font-medium text-[#1C2230]/65">
+            {hasta} · Vuelta a tu alojamiento
+          </p>
+        )}
       </div>
     </div>
   )

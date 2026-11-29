@@ -69,7 +69,21 @@ export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRan
     day.max_auto_days = destData.destination_config?.max_auto_days ?? null
     return day
   }
-  const plan = planCocheDia({ ...base, vistosLL: dayId === 'V' && ll ? new Set((planCocheDia({ ...base, dayNumber: 1, dateIso: dateRangeStartIso ? String(dateRangeStartIso).slice(0, 10) : null, dayId: 'LL', ll })?.stops ?? []).map((x) => x.place_name)) : new Set(), dayId, ll: dayId === 'LL' ? ll : null, vl: dayId === 'V' ? vl : null, d3Vuelta, opciones: { nochesJameos: options.nochesJameos === true, cuevaPrimero: options.cuevaPrimero === true, kayak: options.kayak === true } })
+  // (V87, 5) El día de vuelta no repite ningún sitio de los otros días del viaje (los de la llegada y los de cada día de ruta, como los monta este mismo motor): nunca un sitio dos veces.
+  const vistosDelViaje = () => {
+    const vistos = new Set(Array.isArray(options.vistos) ? options.vistos : [])
+    // (Con `force_order` —el orden de días que el viajero ya ve en la app— manda ese: el viaje ya montado puede llevar el D3 en otro día que el reparto del motor.)
+    const orden = Array.isArray(options.forceOrder) && options.forceOrder.length > 0 ? options.forceOrder : ids
+    for (let n = 1; n <= Math.max(contentDays, orden.length); n++) {
+      const id = orden[n - 1]
+      if (!id || id === 'BLANCO' || id === 'V') continue
+      const iso = dateRangeStartIso ? sumaDias(dateRangeStartIso, n - 1) : null
+      const otro = id === 'LL' && !ll ? null : planCocheDia({ ...base, dayNumber: n, dateIso: iso, dayId: id, ll: id === 'LL' ? ll : null, d3Vuelta: false })
+      for (const s of otro?.stops ?? []) if (s.place_name) vistos.add(s.place_name)
+    }
+    return vistos
+  }
+  const plan = planCocheDia({ ...base, vistosLL: dayId === 'V' ? vistosDelViaje() : new Set(), dayId, ll: dayId === 'LL' ? ll : null, vl: dayId === 'V' ? vl : null, d3Vuelta, opciones: { nochesJameos: options.nochesJameos === true, cuevaPrimero: options.cuevaPrimero === true, kayak: options.kayak === true } })
   if (!plan) return null
   const { stops, meals, title, ...resto } = plan
   const quitados = plan.opcionales_quitados ?? []
@@ -82,7 +96,7 @@ export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRan
     meals,
     afternoon_free: false,
     times_are_final: true,
-    not_included: quitados.map((q) => ({ name: q.name, reason: 'Quitado para que el día quepa', suggestion: 'Añádelo desde EXPLORAR (posiblemente ya esté cerrado)' })),
+    not_included: quitados.map((q) => ({ name: q.name, reason: 'Quitado para que el día quepa', suggestion: 'Añádelo desde EXPLORAR' })),
     ...resto,
   }
 }

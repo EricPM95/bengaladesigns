@@ -1,0 +1,2335 @@
+{
+ "_nota": "V87: lo que se añadió o cambió A MANO en los archivos que genera scripts/destino/lanzaroteDatos.mjs. El script NUNCA regenera este archivo y lo vuelve a poner encima de lo generado. Se apunta con --registrar.",
+ "data/pipeline_v2/lanzarote.json": [
+  {
+   "ruta": [
+    "zones",
+    "norte",
+    "places"
+   ],
+   "valor": [
+    "Jameos del Agua",
+    "Cueva de los Verdes",
+    "Mirador del Río",
+    "Haría",
+    "Casa-Museo César Manrique",
+    "Mirador de Guinate",
+    "Mirador del Bosquecillo (Risco de Famara)",
+    "Mirador de Haría",
+    "Mirador de los Helechos"
+   ]
+  },
+  {
+   "ruta": [
+    "lugares_solo_lista"
+   ],
+   "valor": [
+    {
+     "id": "charco_del_palo",
+     "name": "Charco del Palo",
+     "zone": "noreste",
+     "coordinates": [
+      29.08508,
+      -13.44923
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (hellocanaryislands)",
+     "nudista": true,
+     "aviso": "Zona nudista (la primera comunidad naturista de la isla); tres calas de roca, sin socorrista y con viento. No va en la ruta: solo en EXPLORAR con este aviso.",
+     "fuente": "https://www.hellocanaryislands.com/beaches/lanzarote/charco-del-palo/",
+     "comprobado": "2026-11-02"
+    },
+    {
+     "id": "museo_atlantico",
+     "name": "Museo Atlántico",
+     "zone": "sur",
+     "coordinates": null,
+     "nota": "Solo se visita buceando con empresas privadas (no hay web ni taquilla oficial). No es una parada: va en EXPLORAR como actividad.",
+     "verificar": "Coordenadas del punto exacto en el mar sin confirmar.",
+     "fuente": "https://www.divecollegelanzarote.com/en/museo-atlantico/",
+     "comprobado": "2026-11-02"
+    },
+    {
+     "id": "bodega_el_grifo",
+     "name": "Bodega El Grifo",
+     "zone": "centro",
+     "coordinates": [
+      28.998,
+      -13.618
+     ],
+     "coordinates_fuente": "Aproximada: la de la parada de aparcar de data/dias/lanzarote/_paradas.json (verificar:true). Por comprobar con Google Maps.",
+     "type": "interior",
+     "tags": [
+      "vino",
+      "bodega"
+     ],
+     "duration_minutes": 45,
+     "por_que_recomendamos": "Una bodega de 1775 con museo del vino. La visita «El Grifo a tu aire» (45 minutos) lleva audioguía y dos vinos; se visita de lunes a viernes y conviene reservar.",
+     "nota": "Va en EXPLORAR (Bodegas), no es una parada de la ruta: La Geria ya lleva sus bodegas.",
+     "verificar": "Coordenada aproximada, por comprobar.",
+     "fuente": "https://elgrifo.com/en/pages/museo-del-vino-el-grifo",
+     "comprobado": "2026-11-19"
+    },
+    {
+     "id": "bodega_la_geria",
+     "name": "Bodega La Geria",
+     "zone": "centro",
+     "coordinates": [
+      28.968,
+      -13.703
+     ],
+     "coordinates_fuente": "Aproximada: la de la parada de aparcar de data/dias/lanzarote/_paradas.json (verificar:true). Por comprobar con Google Maps.",
+     "type": "interior",
+     "tags": [
+      "vino",
+      "bodega"
+     ],
+     "duration_minutes": 45,
+     "por_que_recomendamos": "Una bodega junto a la carretera de La Geria, con su bar: para probar la malvasía entre las viñas plantadas en hoyos de ceniza.",
+     "nota": "Va en EXPLORAR (Bodegas), no es una parada de la ruta: La Geria ya lleva sus bodegas.",
+     "verificar": "Coordenada y días de apertura sin confirmar.",
+     "comprobado": "2026-11-19"
+    }
+   ]
+  },
+  {
+   "ruta": [
+    "places"
+   ],
+   "valor": [
+    {
+     "id": "montanas_del_fuego",
+     "name": "Montañas del Fuego (Timanfaya)",
+     "nombre_corto": "Timanfaya",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "centro_oeste",
+     "coordinates": [
+      29.0056,
+      -13.7529
+     ],
+     "coordinates_fuente": "DATOS_CENTROS_Y_MUSEOS.md §1 (aparcamiento del Islote, gratis con entrada; cola y subida en cuesta)",
+     "aparcar_min": 10,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "volcan",
+      "parque_nacional"
+     ],
+     "schedule": "09:00-15:45",
+     "windows": [
+      "09:00-15:45"
+     ],
+     "last_entry": "15:45",
+     "closed_on": [],
+     "closed_dates": [],
+     "horario_nota": "Son las horas de entrada (turnos): primer turno 09:00, último 15:45; cierre a las 16:00, todos los días.",
+     "turnos_reserva": null,
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://cactlanzarote.com/en/visit/montanas-del-fuego",
+      "nota": "Web oficial del CACT: 09:00–15:45 todos los días, 365 días. Eric lo confirma (4-nov-2026): abre a las 09:00 todos los días, horario 9:00-16:00 desde el 1-jul-2023; primer turno 09:00, último 15:45, cierre 16:00.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "obligatoria",
+     "reserva_solo_online": true,
+     "reserva_con_dia_y_hora": true,
+     "reserva_paso": 15,
+     "carrito_en_reserva": false,
+     "reserva_nota": "Entrada con día y hora, SOLO por internet (no se vende en taquilla desde el 15-jun-2026). Hay que llegar 15 minutos antes; si llegas tarde no te aseguran la entrada. Se agota en temporada alta.",
+     "precio": {
+      "adulto": 30,
+      "nino_7_12": 15,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://cactlanzarote.com/en/visit/montanas-del-fuego",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Reserva obligatoria, solo online, con día y hora.",
+      "Entrada: 30 € (7-12 años: 15 €; 0-6: gratis).",
+      "Incluye las demostraciones de calor del Islote de Hilario y la Ruta de los Volcanes en el autobús del parque (35-40 min, sin bajarse)."
+     ],
+     "duracion_nota": "La web oficial da 90 min en una página y 75 en otra.",
+     "avisos": [
+      {
+       "tipo": "cola",
+       "texto": "En julio de 2025 hubo colas de cientos de coches; las entradas con hora se crearon para evitarlo. Con todo, en temporada alta puede haber espera.",
+       "fuente": "La Voz de Lanzarote, 1-jul-2025"
+      },
+      {
+       "tipo": "aparcamiento",
+       "texto": "Aparcamiento gratis en el Islote de Hilario, solo con entrada; está en cuesta y las puertas pueden dar a otros coches.",
+       "fuente": "CACT"
+      }
+     ],
+     "carrito": "dificil",
+     "comprobado": "2026-11-02",
+     "verificar": "Si se puede comer en El Diablo (12:00-16:00) sin tener entrada, sin confirmar.",
+     "por_que_recomendamos": "Es el corazón volcánico de Lanzarote: un parque nacional de cráteres y lava donde la tierra todavía quema bajo tus pies.",
+     "description": "El Parque Nacional de Timanfaya, nacido de las erupciones de 1730 a 1736: un paisaje de volcanes rojos, negros y ocres que no se parece a nada.",
+     "aparcar": "Aparcamiento gratis en el Islote de Hilario, solo con entrada. Está en cuesta: abre la puerta con cuidado.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Parque Nacional de Timanfaya, Yaiza"
+    },
+    {
+     "id": "jameos_del_agua",
+     "name": "Jameos del Agua",
+     "nombre_corto": "los Jameos",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "norte",
+     "coordinates": [
+      29.15805,
+      -13.43165
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026): Aparcamiento Jameos del Agua, a 75 m de la coordenada anterior (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "cesar_manrique",
+      "cueva"
+     ],
+     "schedule": "10:00-18:00",
+     "windows": [
+      "10:00-18:00"
+     ],
+     "last_entry": "17:15",
+     "closed_on": [],
+     "closed_dates": [],
+     "noche_de_jameos": {
+      "dia": "viernes",
+      "todos_los_viernes_del_ano": true,
+      "cena": "18:30-20:30",
+      "concierto": "22:30-23:15",
+      "abierto_hasta": "00:00",
+      "precio_menu": {
+       "adulto": 98,
+       "vegano": 88,
+       "nino_7_12": 49
+      },
+      "reserva": "con mesa reservada en la web (no hay entrada solo para la visita nocturna)",
+      "fuente": "https://cactlanzarote.com/en/tickets/jameos-noche",
+      "nota": "Hay 2 h entre el fin de la cena y el concierto (es lo que pone la web)."
+     },
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://cactlanzarote.com/en/cact/jameos-del-agua",
+      "nota": "Web oficial del CACT: 10:00–18:00 todos los días, última entrada 17:15. Los viernes, Noches de Jameos (cena 18:30–20:30 y concierto 22:30–23:15).",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 17,
+      "adulto_con_casa_de_los_volcanes": 22.4,
+      "nino_7_12": 8.5,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://cactlanzarote.com/en/cact/jameos-del-agua",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Entrada: 17 € (con la Casa de los Volcanes, 22,40 €; 7-12 años: 8,50 €).",
+      "Sin hora: taquilla u online (comprar antes ahorra cola).",
+      "Viernes por la noche: Noches de Jameos con cena y concierto (98 € el menú de adulto)."
+     ],
+     "no_en_carrito": true,
+     "avisos": [
+      {
+       "tipo": "carrito",
+       "texto": "No se permite entrar con carrito de bebé: mejor mochila portabebés (hay desniveles y suelo de piedra).",
+       "fuente": "https://cactlanzarote.com/en/cact/jameos-del-agua"
+      }
+     ],
+     "carrito": "no",
+     "comprobado": "2026-11-02",
+     "verificar": "Noches de Jameos de los viernes 25-dic, 1-ene y Viernes Santo, sin confirmar.",
+     "por_que_recomendamos": "Es la obra más famosa de César Manrique: un tubo de lava convertido en jardín, lago, piscina y auditorio.",
+     "description": "Un tubo volcánico abierto al cielo donde Manrique creó un mundo propio: un lago de agua de mar con cangrejos ciegos, una piscina blanca entre palmeras y un auditorio bajo la roca.",
+     "aparcar": "Aparcamiento junto a la entrada.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Jameos del Agua, Haría"
+    },
+    {
+     "id": "cueva_de_los_verdes",
+     "name": "Cueva de los Verdes",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "norte",
+     "coordinates": [
+      29.1609,
+      -13.43885
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 50,
+     "min_max": 50,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "cueva",
+      "tubo_volcanico"
+     ],
+     "schedule": "09:30-16:45",
+     "windows": [
+      "09:30-16:45"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "turnos": {
+      "cada_minutos": 30,
+      "nota": "Un grupo cada ~30 minutos (de 15 a 30 personas). Dato de un blog (La Maleta Inquieta, 2-sep-2026): la web oficial no da la frecuencia ni la última visita.",
+      "fuente_tipo": "blog"
+     },
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://cactlanzarote.com/en/cueva-de-los-verdes",
+      "nota": "Web oficial del CACT: 09:30–16:45 todos los días. La hora de la última visita no la dice la web oficial (depende de las plazas del día).",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "obligatoria",
+     "reserva_solo_online": true,
+     "reserva_con_dia_y_hora": true,
+     "reserva_paso": 15,
+     "no_se_puede_cambiar": true,
+     "reserva_nota": "Entrada con día y hora, SOLO por internet; no se puede cambiar. Llegar 15 minutos antes.",
+     "precio": {
+      "adulto": 17,
+      "nino_7_12": 8.5,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://cactlanzarote.com/en/cueva-de-los-verdes",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Reserva obligatoria, solo online, con día y hora.",
+      "Entrada: 17 € (7-12 años: 8,50 €).",
+      "Visita guiada de ~50 min (1 km a pie) con explicaciones en español e inglés."
+     ],
+     "avisos": [
+      {
+       "tipo": "carrito",
+       "texto": "No se permiten carritos y no hay dónde dejarlos: mejor mochila portabebés.",
+       "fuente": "https://cactlanzarote.com/en/cueva-de-los-verdes"
+      },
+      {
+       "tipo": "acceso",
+       "texto": "Escaleras, pasos estrechos y techos bajos (avisan a quien mida más de 1,80 m y a quien tenga claustrofobia). No está adaptada a movilidad reducida.",
+       "fuente": "https://cactlanzarote.com/en/cueva-de-los-verdes"
+      }
+     ],
+     "carrito": "no",
+     "comprobado": "2026-11-02",
+     "verificar": "Los turnos reales y la última visita (la web oficial no los da; los ~30 min son de un blog).",
+     "por_que_recomendamos": "Es un viaje de un kilómetro por dentro de un tubo de lava, con una sorpresa al final que no te vamos a contar.",
+     "description": "Parte del mismo tubo volcánico que los Jameos, recorrida con guía por galerías iluminadas en varios niveles.",
+     "aparcar": "Aparcamiento grande junto a la entrada.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Cueva de los Verdes, Haría"
+    },
+    {
+     "id": "mirador_del_rio",
+     "name": "Mirador del Río",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "norte",
+     "coordinates": [
+      29.2145,
+      -13.4812
+     ],
+     "coordinates_fuente": "DATOS_CENTROS_Y_MUSEOS.md §4 (curvas y aparcamiento que se llena)",
+     "aparcar_min": 10,
+     "duration_minutes": 45,
+     "min_max": 45,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "mirador",
+      "cesar_manrique"
+     ],
+     "schedule": "10:00-17:00",
+     "windows": [
+      "10:00-17:00"
+     ],
+     "last_entry": "16:40",
+     "closed_on": [],
+     "closed_dates": [],
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://cactlanzarote.com/en/centre/mirador-del-rio",
+      "nota": "Web oficial del CACT: 10:00–17:00 todos los días, última entrada 16:40.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 9,
+      "nino_7_12": 4.5,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://cactlanzarote.com/en/centre/mirador-del-rio",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Entrada: 9 € (7-12 años: 4,50 €).",
+      "Sin hora: taquilla u online."
+     ],
+     "avisos": [
+      {
+       "tipo": "nubes",
+       "texto": "Si hay nubes, apenas se ve nada.",
+       "fuente": "opiniones de visitantes"
+      },
+      {
+       "tipo": "carretera",
+       "texto": "Subida por la LZ-203 y la LZ-201, con pendiente fuerte y curvas.",
+       "fuente": "hellocanaryislands.com"
+      }
+     ],
+     "carrito": "dificil",
+     "comprobado": "2026-11-02",
+     "verificar": "Si hay un mirador gratis equivalente cerca: la web oficial no lo dice (el Mirador de Guinate es la alternativa gratuita de la lista).",
+     "por_que_recomendamos": "Es la mejor vista de Lanzarote: desde lo alto del Risco de Famara, La Graciosa y las islas de enfrente a tus pies.",
+     "description": "Un mirador de César Manrique escondido dentro del acantilado, a 475 metros sobre el mar, frente al estrecho del Río y La Graciosa.",
+     "aparcar": "Aparcamiento junto a la entrada; se llena en las horas fuertes. La subida tiene curvas y pendiente.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Mirador del Río, Haría"
+    },
+    {
+     "id": "fundacion_cesar_manrique",
+     "name": "Fundación César Manrique",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "centro",
+     "coordinates": [
+      29.0021,
+      -13.5475
+     ],
+     "coordinates_fuente": "DATOS_CENTROS_Y_MUSEOS.md §8 (aparcamiento gratis en el recinto)",
+     "aparcar_min": 5,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "cesar_manrique",
+      "museo"
+     ],
+     "schedule": "10:00-17:30",
+     "windows": [
+      "10:00-17:30"
+     ],
+     "last_entry": "17:00",
+     "closed_on": [],
+     "closed_dates": [
+      "01-01"
+     ],
+     "closed_dates_audit": {
+      "01-01": {
+       "estado": "cierra",
+       "fuente": "fcmanrique.org: cierra el 1 de enero. El 25 de diciembre no se menciona.",
+       "comprobado": "2026-11-02"
+      }
+     },
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://fcmanrique.org/en/casas-museo-visitas/",
+      "nota": "Todos los días, festivos incluidos, 10:00–17:30; taquilla hasta las 17:00 y desalojan desde las 17:20. Otra página de la misma web pone 10:00–18:00 (taquilla hasta las 17:30): podría ser horario de verano sin quitar.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 10,
+      "nino_7_12": 3,
+      "combinada_con_casa_museo_de_haria": 17,
+      "combinada_nino": 4,
+      "moneda": "EUR",
+      "fuente": "https://fcmanrique.org/en/casas-museo-visitas/",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Entrada: 10 € (7-12 años: 3 €).",
+      "Entrada conjunta con la Casa-Museo de Haría: 17 € (niño 4 €); según un blog vale en días distintos, sin confirmar en la web oficial."
+     ],
+     "dias_de_crucero": [
+      "martes",
+      "miércoles"
+     ],
+     "dias_de_crucero_nota": "Se llena desde las 11:00: ir antes de esa hora o comprar antes.",
+     "avisos": [
+      {
+       "tipo": "acceso",
+       "texto": "Túneles entre burbujas de menos de 1 m de ancho y 1,90 m de alto (fuente secundaria). Sobre carritos no hay información.",
+       "fuente": "La Maleta Inquieta [blog]"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Horario de cierre: 17:30 (portada y Google) o 18:00 (otra página oficial). Frecuencia de cierre el 25-dic no mencionada.",
+     "por_que_recomendamos": "Es la casa que César Manrique se construyó dentro de la lava: la mejor forma de entender al artista que cambió Lanzarote.",
+     "description": "La antigua casa de Manrique en Tahíche, blanca por fuera y hecha por dentro con cinco burbujas de lava unidas por pasillos, hoy con su obra y su colección de arte.",
+     "aparcar": "Aparcamiento gratis en el recinto.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Fundación César Manrique, Tahíche"
+    },
+    {
+     "id": "el_golfo_y_el_charco_de_los_clicos",
+     "name": "El Golfo y el Charco de los Clicos",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "suroeste",
+     "coordinates": [
+      28.977147,
+      -13.827658
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (hellocanaryislands); aparcamiento arriba del sendero y a la entrada del pueblo",
+     "aparcar_min": 5,
+     "duration_minutes": 45,
+     "min_max": 45,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "naturaleza",
+      "atardecer",
+      "pueblo"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md",
+      "nota": "No hay taquilla ni horario. Que sea gratis está sin confirmar de forma explícita (ninguna fuente lo dice).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0,
+      "verificar": true,
+      "nota": "Sin taquilla; «gratis» sin confirmar de forma explícita."
+     },
+     "a_pie_desde_aparcamiento_min": 5,
+     "mejor_momento": "tarde y atardecer",
+     "atardece_al_mar": true,
+     "avisos": [
+      {
+       "tipo": "zona_protegida",
+       "texto": "La laguna está dentro de una Reserva Natural. spain.info marca «viento y oleaje fuerte». Si se puede bajar al agua o bañarse, sin confirmar.",
+       "fuente": "spain.info"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Tiempo total de visita sin confirmar (45 min con el pueblo, de LANZAROTE_SITIOS.md). La ficha «El Golfo Viewpoint» de hellocanaryislands trae las coordenadas mal (28.451, -15.931): no usarlas.",
+     "por_que_recomendamos": "Es la postal más increíble de la isla: una laguna verde dentro de un cráter, entre la arena negra y el mar.",
+     "description": "Medio volcán abierto al mar, con el Charco de los Clicos, una laguna de color verde intenso, y al lado el pueblo de pescadores de El Golfo.",
+     "aparcar": "Aparcamiento arriba, al empezar el sendero del mirador (5 min a pie), y otro a la entrada del pueblo.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Charco de los Clicos, El Golfo, Yaiza"
+    },
+    {
+     "id": "la_geria_y_sus_bodegas",
+     "name": "La Geria y sus bodegas",
+     "nombre_corto": "La Geria",
+     "level": 1,
+     "tier": "imprescindible",
+     "zone": "centro",
+     "coordinates": [
+      28.97366,
+      -13.70492
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": "dentro_y_fuera",
+     "tags": [
+      "paisaje",
+      "vino",
+      "bodega"
+     ],
+     "schedule": "10:00-19:00",
+     "windows": [
+      "10:00-19:00"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "horario_nota": "La Geria es una carretera (LZ-30) y un paisaje; el horario es el de la bodega más amplia (Bodega La Geria, 10:00–19:00, días sin confirmar). Ver `bodegas` para cada una.",
+     "bodegas": [
+      {
+       "id": "bodega_el_grifo",
+       "nombre": "El Grifo",
+       "ubicacion": "LZ-30 km 11, San Bartolomé",
+       "dias": "lunes a viernes",
+       "visitas": "10:00-17:15 (último acceso)",
+       "tienda": "lunes a viernes 10:00-18:00",
+       "cerrada": [
+        "sábado",
+        "domingo"
+       ],
+       "visita": {
+        "nombre": "«El Grifo a tu aire» (audioguía, museo del vino, bodega de 1775 y 2 vinos)",
+        "precio": 15,
+        "dura_min": 45,
+        "gratis_hasta_anos": 17
+       },
+       "reserva": "muy recomendada",
+       "fuente": "https://elgrifo.com/en/pages/museo-del-vino-el-grifo",
+       "confianza": "alta"
+      },
+      {
+       "id": "stratvs",
+       "nombre": "Stratvs",
+       "ubicacion": "Ctra. La Geria–Uga",
+       "dias": "todos los días",
+       "visitas": [
+        "10:30",
+        "12:00",
+        "13:30",
+        "16:00"
+       ],
+       "visita": {
+        "nombre": "Visita guiada con 3 vinos y quesos",
+        "precio": 25,
+        "dura_min": 60
+       },
+       "reserva": "online; la web no dice si es obligatoria",
+       "fuente": "https://stratvs.com/en/visitas-agenda/",
+       "confianza": "alta",
+       "duda": "Un blog dice de martes a sábado y catas de 8 y 25 €; un artículo de 2013, 12 €. Manda la web oficial."
+      },
+      {
+       "id": "bodega_la_geria",
+       "nombre": "Bodega La Geria",
+       "ubicacion": "Ctra. de La Geria km 19 (bar-cafetería y Taberna La Cepa dentro del mismo sitio)",
+       "dias": "sin confirmar",
+       "visitas": "10:00-19:00",
+       "visita": {
+        "nombre": "Visita guiada con reserva online",
+        "precio": null,
+        "precio_blog": 15,
+        "dura_min": 60
+       },
+       "reserva": "online",
+       "fuente": "https://www.lageria.com/en/la-geria-winery/",
+       "confianza": "media",
+       "duda": "La web no dice qué días abre ni el precio de la visita (el blog dice 15 € con 3 vinos)."
+      }
+     ],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://turismolanzarote.com/en/sightseeing/wineries/",
+      "nota": "El Grifo: lunes a viernes 10:00–17:15; Stratvs: todos los días, visitas 10:30, 12:00, 13:30 y 16:00; Bodega La Geria: 10:00–19:00 (días sin confirmar).",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "recomendada",
+     "precio": {
+      "visita_el_grifo": 15,
+      "visita_stratvs": 25,
+      "nota": "La carretera es gratis; la visita a una bodega se paga."
+     },
+     "nunca_solo_de_camino": true,
+     "nunca_solo_de_camino_nota": "Lleva parada en una bodega o un mirador (regla del imprescindible).",
+     "fuera_domingo": [
+      "bodega_el_grifo"
+     ],
+     "avisos": [
+      {
+       "tipo": "conducir",
+       "texto": "Quien conduce, sin alcohol.",
+       "fuente": "DIAS_CURADOS_LANZAROTE.md"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Días que abre Bodega La Geria; si Stratvs pide reserva; bodegas: coordenadas sin confirmar.",
+     "por_que_recomendamos": "Es el paisaje más original de Lanzarote: viñas plantadas una a una en hoyos de ceniza negra, y bodegas para probar su malvasía.",
+     "description": "La comarca del vino de Lanzarote, nacida tras las erupciones del siglo XVIII: cada vid en su hoyo, protegida del viento por un muro de piedra en media luna.",
+     "aparcar": "Aparcamiento pequeño de la bodega Stratvs, junto a la LZ-30. No pares en el arcén.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "playas_de_papagayo",
+     "name": "Playas de Papagayo",
+     "level": 2,
+     "zone": "sur",
+     "coordinates": [
+      28.84292,
+      -13.78813
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (Papagayo 28.84292,-13.78813; Mujeres 28.85331,-13.792615). Pista de tierra «despacio» (+15-20 min con la barrera y el pago de 3 €)",
+     "aparcar_min": 20,
+     "duration_minutes": 180,
+     "min_max": 480,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "playa",
+      "pista_de_tierra",
+      "sin_socorrista"
+     ],
+     "schedule": "09:00-19:00",
+     "windows": [
+      "09:00-19:00"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "La Voz de Lanzarote / Annua Hotels [blog]",
+      "nota": "Aparcamiento de 9:00 a 19:00 según un blog; no hay horario oficial de la barrera. En verano de 2025 el control cerró dos días por semana (La Voz).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "por_coche": 3,
+      "no_residentes": true,
+      "moneda": "EUR",
+      "fuente": "La Voz de Lanzarote, ago-2025",
+      "nota": "Los residentes no pagan. Pago solo con tarjeta: lo dice un blog, sin confirmar oficialmente."
+     },
+     "ticket_info": [
+      "De pago por coche: 3 € (no residentes).",
+      "Pista de tierra «despacio» por los baches."
+     ],
+     "experiencia": "playa_y_calma",
+     "calas": [
+      "Mujeres",
+      "Papagayo",
+      "Pozo",
+      "La Cera",
+      "Caleta del Congrio (zona mixta nudista y textil)"
+     ],
+     "pista_de_tierra": {
+      "min_extra": "15-20",
+      "nota": "Pista de tierra de ~5,5 km con barrera y pago"
+     },
+     "avisos": [
+      {
+       "tipo": "pista_de_tierra",
+       "texto": "Revisa si tu seguro cubre las pistas de tierra",
+       "fuente": "LANZAROTE_SITIOS.md (Para todos)"
+      },
+      {
+       "tipo": "sin_socorrista",
+       "texto": "Las playas no tienen socorrista.",
+       "fuente": "turismolanzarote.com"
+      },
+      {
+       "tipo": "tarjeta",
+       "texto": "Lleva tarjeta por si acaso (el pago solo con tarjeta es de un blog).",
+       "fuente": "[blog]"
+      },
+      {
+       "tipo": "duchas",
+       "texto": "Hay un chiringuito en la ladera y duchas donde no se puede usar jabón.",
+       "fuente": "turismolanzarote.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Horario de la barrera y cómo se paga. Coordenadas de Pozo, La Cera y Caleta del Congrio sin confirmar.",
+     "por_que_recomendamos": "Son las calas más bonitas de Lanzarote: arena dorada y agua turquesa entre acantilados, con Fuerteventura enfrente.",
+     "description": "Un rosario de calas resguardadas en el Monumento Natural de Los Ajaches, al sur de Playa Blanca, para pasar el día y bañarse.",
+     "aparcar": "Aparcamientos de tierra encima de las calas, después de la barrera (3 € por coche). Se llega por una pista de tierra: despacio.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Playa de Papagayo, Yaiza"
+    },
+    {
+     "id": "caleton_blanco",
+     "name": "Caletón Blanco",
+     "level": 2,
+     "zone": "extremo_norte",
+     "coordinates": [
+      29.21586,
+      -13.4426
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 120,
+     "min_max": 180,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "playa",
+      "sin_socorrista"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "La Maleta Inquieta, 7-oct-2026 [blog]",
+      "nota": "Libre. Mejor con marea bajando, de 9:00 a 12:00; desde las 13:00 sube el viento (blog).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "mejor_hora": "09:00-12:00 (marea bajando)",
+     "aparcamiento": "arcén de la LZ-1 (km 30)",
+     "distancia_a_orzola_km": 1.2,
+     "avisos": [
+      {
+       "tipo": "sin_socorrista",
+       "texto": "Sin socorrista. Los charcos de dentro, resguardados con marea baja o media; fuera, mar abierto.",
+       "fuente": "La Maleta Inquieta [blog]"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Todo viene de un blog (no hay fuente oficial).",
+     "por_que_recomendamos": "Es la playa más fotogénica del norte: arena blanca entre lava negra, con charcos de agua turquesa.",
+     "description": "Una playa de arena blanca junto a Órzola, rodeada de lava negra, con charcos resguardados para bañarse con marea baja.",
+     "aparcar": "Sin aparcamiento marcado: pista de tierra desde la LZ-1 hasta la arena; se deja el coche al final.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "jardin_de_cactus",
+     "name": "Jardín de Cactus",
+     "level": 2,
+     "zone": "noreste",
+     "coordinates": [
+      29.080393,
+      -13.476949
+     ],
+     "coordinates_fuente": "OpenStreetMap (los 147 aparcamientos de la LZ1): Parking Jardín de Cactus, a 54 m (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "cesar_manrique",
+      "jardin"
+     ],
+     "schedule": "10:00-17:00",
+     "windows": [
+      "10:00-17:00"
+     ],
+     "last_entry": "16:30",
+     "closed_on": [],
+     "closed_dates": [],
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://cactlanzarote.com/en/visit/jardin-de-cactus",
+      "nota": "Web oficial del CACT: 10:00–17:00 todos los días, última entrada 16:30.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 9,
+      "nino_7_12": 4.5,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://cactlanzarote.com/en/visit/jardin-de-cactus",
+      "comprobado": "2026-11-02",
+      "brunch": 22
+     },
+     "ticket_info": [
+      "De pago.",
+      "Entrada: 9 € (7-12 años: 4,50 €).",
+      "Sin hora; se recomienda comprar antes por internet."
+     ],
+     "avisos": [
+      {
+       "tipo": "acceso",
+       "texto": "Caminos de piedra irregulares; el molino y la tienda no tienen rampa. Sobre carritos no dice nada.",
+       "fuente": "https://cactlanzarote.com/en/visit/jardin-de-cactus"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "por_que_recomendamos": "Es una de las últimas grandes obras de Manrique en la isla: un anfiteatro de piedra lleno de cactus de todo el mundo.",
+     "description": "Una antigua cantera de picón en Guatiza convertida en jardín, con miles de cactus de cientos de especies de los cinco continentes.",
+     "aparcar": "Aparcamiento junto a la entrada.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Jardín de Cactus, Guatiza"
+    },
+    {
+     "id": "los_hervideros",
+     "name": "Los Hervideros",
+     "level": 2,
+     "zone": "suroeste",
+     "coordinates": [
+      28.95357,
+      -13.83336
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026): Aparcamiento para Los Hervideros, a 98 m de la coordenada anterior (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 30,
+     "min_max": 30,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "costa",
+      "lava"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md",
+      "nota": "Sin taquilla ni horario. Gratis: sin confirmar de forma explícita.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0,
+      "verificar": true
+     },
+     "mejor_momento": "marea alta y atardecer",
+     "avisos": [
+      {
+       "tipo": "mar_brava",
+       "texto": "Con mar brava hay que extremar la precaución, sobre todo con niños; no salirse de los caminos marcados.",
+       "fuente": "hellocanaryislands.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Tiempo de visita y aparcamiento sin confirmar en las fuentes (30 min de LANZAROTE_SITIOS.md).",
+     "por_que_recomendamos": "Es el sitio donde mejor se ve la fuerza del mar contra la lava: las olas entran en las cuevas y el agua parece hervir.",
+     "description": "Acantilados de lava llenos de cuevas y túneles en la costa oeste, con caminos y miradores sobre el mar.",
+     "aparcar": "Aparcamiento junto a los miradores, al lado de la carretera LZ-703.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Los Hervideros, Yaiza"
+    },
+    {
+     "id": "salinas_de_janubio",
+     "name": "Salinas de Janubio",
+     "level": 2,
+     "zone": "suroeste",
+     "coordinates": [
+      28.932583,
+      -13.820839
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (mirador; salinas 28.938,-13.821019)",
+     "aparcar_min": 5,
+     "duration_minutes": 30,
+     "min_max": 30,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador",
+      "atardecer",
+      "salinas"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/museums-and-places-of-interest/lanzarote/janubio-salt-mines/",
+      "nota": "Mirador libre. Precio, horario y visitas guiadas de las salinas, sin confirmar (la web oficial no abrió).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0,
+      "nota": "El mirador es gratis."
+     },
+     "visita_guiada_civitatis": {
+      "duracion": "2 h",
+      "precio_aprox_eur": 22,
+      "verificar": true
+     },
+     "mejor_momento": "atardecer desde el mirador",
+     "comprobado": "2026-11-02",
+     "verificar": "Precio y horario de la visita a las salinas.",
+     "por_que_recomendamos": "Es una de las vistas más bonitas del sur: un tablero de salinas de colores junto a una laguna y una playa negra.",
+     "description": "Salinas tradicionales junto a una laguna y una playa de arena negra, vistas desde un mirador sobre la carretera.",
+     "aparcar": "Aparcamiento del mirador, junto a la carretera.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Salinas de Janubio, Yaiza"
+    },
+    {
+     "id": "teguise",
+     "name": "Teguise (villa)",
+     "level": 2,
+     "zone": "centro_norte",
+     "coordinates": [
+      29.059188,
+      -13.562594
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (casco histórico). Aparcamiento en domingo «sin confirmar»",
+     "aparcar_min": 5,
+     "aparcar_min_domingo": 15,
+     "duration_minutes": 90,
+     "min_max": 120,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "pueblo",
+      "historia",
+      "mercadillo"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "horario_nota": "V56: un pueblo no lleva horario ni cierra nunca. Lo que cierra es el mercadillo (domingos 9:00-14:00, ver `mercadillo`), que debe ser su propia parada.",
+     "mercadillo": {
+      "dia": "domingo",
+      "horario": "09:00-14:00",
+      "lugar": "casco histórico",
+      "fuente": "https://turismolanzarote.com/en/market/villa-de-teguise-market/"
+     },
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://turismolanzarote.com/en/teguise/",
+      "nota": "Casco libre. Mercadillo todos los domingos 9:00–14:00 en el casco histórico.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "dura_domingo_min": 120,
+     "free_tour": {
+      "nota": "Free Tour de Teguise: 9,3/10, 2 h; días y horas por confirmar (Agente D).",
+      "verificar": true
+     },
+     "aparcamiento_domingo": "sin confirmar (un blog dice que los gratis de la entrada se llenan hacia las 10:30)",
+     "comprobado": "2026-11-02",
+     "verificar": "Aparcamiento en domingo; días y horas del Free Tour.",
+     "por_que_recomendamos": "Es la antigua capital de Lanzarote: el pueblo más bonito de la isla, con casas blancas, iglesias y palacios.",
+     "description": "La villa que fue capital de la isla hasta el siglo XIX, con un casco de calles empedradas muy bien conservado y su famoso mercadillo de los domingos.",
+     "aparcar": "Aparcamientos gratis a la entrada del pueblo. Entre semana se aparca también cerca del centro; el domingo se llenan pronto.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Villa de Teguise, Lanzarote"
+    },
+    {
+     "id": "haria_pueblo",
+     "name": "Haría",
+     "nombres_en_ruta": [
+      "Haría y el Valle de las Mil Palmeras"
+     ],
+     "level": 2,
+     "zone": "norte",
+     "coordinates": [
+      29.1423,
+      -13.50293
+     ],
+     "coordinates_fuente": "DATOS_CENTROS_Y_MUSEOS.md §9 (el pueblo, a unos 100 m de la Casa-Museo: una sola parada de coche).",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "pueblo",
+      "mercado"
+     ],
+     "is_free_access": true,
+     "horario_nota": "V56/V67: un pueblo no lleva horario ni cierra nunca. Lo que cierra es la Casa-Museo (su propia parada). Mercado artesanal los sábados 9:00–14:30 en la plaza León y Castillo.",
+     "mercado": {
+      "dia": "sábado",
+      "horario": "09:00-14:30",
+      "lugar": "plaza León y Castillo",
+      "fuente": "https://turismolanzarote.com/en/market/haria-artisanal-market/",
+      "duda": "Otras webs no oficiales dicen 10:00–14:30 o 9:00–14:00; manda turismolanzarote."
+     },
+     "reservation": "no",
+     "comprobado": "2026-11-26",
+     "por_que_recomendamos": "Es el pueblo del valle de las mil palmeras.",
+     "description": "Un pueblo tranquilo del norte entre palmeras y montañas.",
+     "aparcar": "Sin aparcamiento propio: se aparca en las calles del pueblo, junto a la Casa-Museo (calle Elvira Sánchez).",
+     "aparcar_verificar": false,
+     "search_aliases": [
+      "haria",
+      "haria y el valle de las mil palmeras"
+     ],
+     "maps_consulta": "Haría, Lanzarote"
+    },
+    {
+     "id": "casa_museo_cesar_manrique",
+     "name": "Casa-Museo César Manrique",
+     "nombres_en_ruta": [
+      "Casa-Museo César Manrique (Haría)"
+     ],
+     "level": 2,
+     "zone": "norte",
+     "coordinates": [
+      29.1418,
+      -13.5037
+     ],
+     "coordinates_fuente": "DATOS_CENTROS_Y_MUSEOS.md §9 (Casa-Museo; el pueblo está a unos 100 m: se aparca una vez).",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "interior",
+     "ver_por": "dentro_y_fuera",
+     "tags": [
+      "cesar_manrique",
+      "museo"
+     ],
+     "schedule": "10:00-17:30",
+     "windows": [
+      "10:00-17:30"
+     ],
+     "last_entry": "17:00",
+     "closed_on": [],
+     "closed_dates": [
+      "01-01"
+     ],
+     "closed_dates_audit": {
+      "01-01": {
+       "estado": "cierra",
+       "fuente": "fcmanrique.org: la Casa-Museo cierra el 1 de enero.",
+       "comprobado": "2026-11-02"
+      }
+     },
+     "horario_nota": "Horario de la Casa-Museo (la parada del pueblo, «Haría», no lleva horario).",
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://fcmanrique.org/en/casas-museo-visitas/",
+      "nota": "Casa-Museo: según su web oficial, 10:00–17:30 (otra fuente: 10:30), taquilla hasta las 17:00; cierra el 1 de enero. Otra página oficial dice hasta las 18:00.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 10,
+      "nino_7_12": 3,
+      "combinada_con_fundacion": 17,
+      "moneda": "EUR",
+      "fuente": "https://fcmanrique.org/en/casas-museo-visitas/",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "Entrada Casa-Museo: 10 € (7-12 años: 3 €).",
+      "Entrada conjunta con la Fundación: 17 € (niño 4 €)."
+     ],
+     "duracion_nota": "Casa-Museo ~1 h (opiniones de visitantes).",
+     "comprobado": "2026-11-02",
+     "verificar": "Hora de apertura de la Casa-Museo: 10:00 (web oficial) o 10:30 (otra fuente). Accesibilidad, carrito y aparcamiento sin confirmar. Reserva sin confirmar en la web oficial.",
+     "por_que_recomendamos": "Es la casa donde César Manrique pasó sus últimos años.",
+     "description": "La última casa de Manrique, que se conserva como él la dejó.",
+     "aparcar": "Sin aparcamiento propio: se aparca en las calles del pueblo, junto a la Casa-Museo (calle Elvira Sánchez).",
+     "aparcar_verificar": false,
+     "search_aliases": [
+      "casa-museo cesar manrique (haria)",
+      "casa-museo cesar manrique"
+     ],
+     "maps_consulta": "Casa-Museo César Manrique, Haría"
+    },
+    {
+     "id": "casa_museo_del_campesino",
+     "name": "Casa-Museo del Campesino",
+     "level": 2,
+     "zone": "centro",
+     "coordinates": [
+      29.01527,
+      -13.61553
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026) + OpenStreetMap: Casa Museo del Campesino Parking, a 59 m (y el de OpenStreetMap, a 83 m) (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 50,
+     "min_max": 50,
+     "type": "interior",
+     "ver_por": "dentro_y_fuera",
+     "tags": [
+      "cesar_manrique",
+      "museo",
+      "gratis"
+     ],
+     "schedule": "10:00-18:00",
+     "windows": [
+      "10:00-18:00"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://cactlanzarote.com/en/visit/casa-museo-del-campesino",
+      "nota": "Web oficial del CACT: 10:00–18:00 todos los días. Última entrada sin confirmar. Reabierta en agosto de 2026 (La Voz).",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 0,
+      "gratis": true,
+      "fuente": "https://cactlanzarote.com/en/visit/casa-museo-del-campesino",
+      "comprobado": "2026-11-02"
+     },
+     "restaurante": {
+      "horario": "12:00-16:00",
+      "reserva": "online hasta 2 h antes o 928 52 01 36"
+     },
+     "escultura_fuera": "La escultura «Fecundidad» de Manrique se ve desde fuera.",
+     "avisos": [
+      {
+       "tipo": "acceso",
+       "texto": "Mayormente adaptado; el acceso a la escultura «Fecundidad» no tiene recorrido adaptado.",
+       "fuente": "https://cactlanzarote.com/en/visit/casa-museo-del-campesino"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Última entrada.",
+     "por_que_recomendamos": "Es el homenaje de Manrique a los campesinos de Lanzarote, en el centro de la isla, y la entrada es gratis.",
+     "description": "Una casa campesina tradicional junto a la escultura «Fecundidad», de 15 metros, que Manrique levantó con viejos tanques de agua y piezas de barcos.",
+     "aparcar": "Aparcamiento junto a la casa.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Casa Museo del Campesino, Mozaga"
+    },
+    {
+     "id": "caleta_de_famara_y_playa_de_famara",
+     "name": "Caleta de Famara y Playa de Famara",
+     "level": 2,
+     "zone": "noroeste",
+     "coordinates": [
+      29.115758,
+      -13.563593
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (Caleta); la playa, 29.115813,-13.553589",
+     "aparcar_min": 5,
+     "duration_minutes": 90,
+     "min_max": 120,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "playa",
+      "pueblo",
+      "surf",
+      "atardecer"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://turismolanzarote.com/en/beach/playa-de-famara-famara-beach/",
+      "nota": "Libre. La playa tiene socorristas y señalización de peligro.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "atardece_al_mar": true,
+     "avisos": [
+      {
+       "tipo": "bandera_roja",
+       "texto": "La playa tiene bandera roja todo el año (corrientes de las más peligrosas de la isla): solo para remojarse.",
+       "fuente": "turismolanzarote.com / hellocanaryislands.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "por_que_recomendamos": "Es el pueblo surfero de Lanzarote: calles de arena, una playa enorme y el gran acantilado de Famara detrás.",
+     "description": "Un pueblo de pescadores con calles de arena junto a una playa de varios kilómetros, bajo el Risco de Famara.",
+     "aparcar": "Sin aparcamiento propio a la vista: se aparca en las calles del pueblo.",
+     "aparcar_verificar": false,
+     "search_aliases": [
+      "el atardecer en famara"
+     ],
+     "maps_consulta": "Caleta de Famara, Teguise"
+    },
+    {
+     "id": "arrecife_charco_de_san_gines_y_el_paseo",
+     "name": "Arrecife: Charco de San Ginés y el paseo",
+     "level": 2,
+     "zone": "este",
+     "coordinates": [
+      28.965169,
+      -13.555036
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (casco). Ciudad: buscar aparcamiento",
+     "aparcar_min": 10,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "ciudad",
+      "paseo",
+      "laguna"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://turismolanzarote.com/en/arrecife-a-4-kilometre-seaside-walk-past-islets-and-two-castles/",
+      "nota": "Paseo oficial de 4 km (2020) del Reducto al Castillo de San José; libre.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "mercadillo": {
+      "dias": "miércoles y jueves 9:00-14:00",
+      "fuente_tipo": "no oficial (lanzaroteinformation.co.uk)"
+     },
+     "mira_al_este": "Arrecife mira al este: el sol no se pone sobre el mar.",
+     "playa_del_reducto": "Bandera Azul; mejor con marea alta o media",
+     "comprobado": "2026-11-02",
+     "verificar": "Calle León y Castillo sin confirmar (la ruta oficial cita la calle Real).",
+     "por_que_recomendamos": "Es la capital de la isla: un paseo junto al mar entre barcas, castillos y terrazas.",
+     "description": "El casco de Arrecife junto al Charco de San Ginés, una laguna de barcas de pescadores, y su paseo marítimo de 4 km.",
+     "aparcar": "Es ciudad: hay aparcamientos y garajes a 350-500 m del Charco; busca uno cerca del paseo.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Charco de San Ginés, Arrecife"
+    },
+    {
+     "id": "castillo_de_san_jose",
+     "name": "Castillo de San José (MIAC)",
+     "level": 2,
+     "zone": "este",
+     "coordinates": [
+      28.97159,
+      -13.53334
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026): Aparcamiento en el Castillo de San José, a 68 m (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "interior",
+     "ver_por": "dentro_y_fuera",
+     "tags": [
+      "museo",
+      "castillo",
+      "cena_con_vistas"
+     ],
+     "schedule": "11:00-18:00",
+     "windows": [
+      "11:00-18:00"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "restaurante": {
+      "domingo-martes": "11:00-18:00",
+      "miercoles-sabado": "11:00-23:00",
+      "reservas": "928 81 23 21"
+     },
+     "hours_audit": {
+      "confianza": "alta",
+      "fuente": "https://www.cactlanzarote.com/en/visit/castillo-de-san-jose",
+      "nota": "Web oficial del CACT: museo 11:00–18:00 todos los días; restaurante de domingo a martes 11:00–18:00 y de miércoles a sábado 11:00–23:00. Última entrada sin confirmar.",
+      "fecha": "2026-11-02"
+     },
+     "reservation": "no",
+     "precio": {
+      "adulto": 5.4,
+      "nino_7_12": 2.7,
+      "nino_0_6": 0,
+      "moneda": "EUR",
+      "fuente": "https://www.cactlanzarote.com/en/visit/castillo-de-san-jose",
+      "comprobado": "2026-11-02"
+     },
+     "ticket_info": [
+      "De pago.",
+      "Entrada: 5,40 € (7-12 años: 2,70 €)."
+     ],
+     "por_fuera_valoracion": "Valoración del documento (no de la web oficial): el edificio y las vistas al puerto se disfrutan desde fuera.",
+     "comprobado": "2026-11-02",
+     "verificar": "Última entrada. «Por fuera» es una valoración, no un dato oficial.",
+     "por_que_recomendamos": "Es una fortaleza del siglo XVIII convertida por Manrique en museo de arte contemporáneo, con vistas al puerto.",
+     "description": "El Castillo de San José, sobre el puerto de Arrecife, con el Museo Internacional de Arte Contemporáneo (MIAC) dentro y un restaurante acristalado.",
+     "aparcar": "Aparcamiento junto al castillo.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Castillo de San José, Arrecife"
+    },
+    {
+     "id": "lagomar",
+     "name": "LagOmar",
+     "level": 3,
+     "zone": "centro",
+     "coordinates": [
+      29.0454,
+      -13.55568
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026): Aparcamiento del Museo LagOmar, a 61 m (y «Museo Lagomar parking», a 50 m) (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "interior",
+     "ver_por": "solo_dentro",
+     "tags": [
+      "cesar_manrique",
+      "museo"
+     ],
+     "schedule": "10:00-18:00",
+     "windows": [
+      "10:00-18:00"
+     ],
+     "closed_on": [],
+     "closed_dates": [],
+     "restaurante": {
+      "dias": "martes a domingo",
+      "horario": "18:00-00:00",
+      "cierra": "lunes"
+     },
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "https://gazettelife.com/places-to-visit/visiting-lagomar/",
+      "nota": "Sin web oficial. Gazette Life (10-jul-2026): 10:00–18:00 todos los días; restaurante de martes a domingo de 18:00 a 00:00.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 10,
+      "nino_4_12": 4,
+      "residente_canario": 4,
+      "residente_lanzarote": 2,
+      "moneda": "EUR"
+     },
+     "comprobado": "2026-11-02",
+     "verificar": "Horario oficial y si abre el 1 de enero (sin web oficial). Aparcamiento y carrito sin confirmar.",
+     "por_que_recomendamos": "Es una casa escondida en una antigua cantera, entre cuevas, túneles y estanques, en el estilo de Manrique.",
+     "description": "Una casa excavada en la roca de una vieja cantera de Nazaret, con escaleras, túneles y piscinas, que según se cuenta perteneció un tiempo al actor Omar Sharif.",
+     "aparcar": "Aparcamiento propio del museo, junto a la entrada.",
+     "aparcar_verificar": false,
+     "maps_consulta": "LagOmar, Nazaret, Teguise"
+    },
+    {
+     "id": "ermita_de_las_nieves",
+     "name": "Ermita de las Nieves",
+     "level": 3,
+     "zone": "centro_norte",
+     "coordinates": [
+      29.10634,
+      -13.52811
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 20,
+     "min_max": 20,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/viewpoints/lanzarote/ermita-de-las-nieves-viewpoint/",
+      "nota": "Mirador libre a 650 m de altura. Acceso, aparcamiento y si abre la ermita, sin confirmar.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "mejor_momento": "amanecer y atardecer",
+     "avisos": [
+      {
+       "tipo": "niebla",
+       "texto": "Con niebla o viento fuerte no se ve nada.",
+       "fuente": "barcelo.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Duración (20 min es estimación) y acceso.",
+     "por_que_recomendamos": "Es uno de los puntos más altos de la isla, con una ermita blanca y vistas a Famara y La Graciosa.",
+     "description": "Una ermita blanca a unos 650 metros, en lo alto del Risco de Famara, con vistas a la playa de Famara y a La Graciosa.",
+     "aparcar": "Sin aparcamiento marcado: se deja el coche junto a la ermita, al borde de la pista de tierra.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Ermita de las Nieves, Teguise"
+    },
+    {
+     "id": "mirador_de_guinate",
+     "name": "Mirador de Guinate",
+     "level": 3,
+     "zone": "norte",
+     "coordinates": [
+      29.18433,
+      -13.50116
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 20,
+     "min_max": 20,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador",
+      "gratis"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/viewpoints/lanzarote/guinate-viewpoint/",
+      "nota": "Mirador libre, a 500 m de altura, poco concurrido; vistas al archipiélago Chinijo.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0,
+      "verificar": true,
+      "nota": "No hay taquilla; precio sin confirmar."
+     },
+     "alternativa_a": "mirador_del_rio",
+     "comprobado": "2026-11-02",
+     "verificar": "Duración estimada; sube de prioridad (Eric, 3-nov).",
+     "por_que_recomendamos": "Es la vista del Mirador del Río gratis y sin gente: La Graciosa y el archipiélago Chinijo a tus pies.",
+     "description": "Un mirador sobre el acantilado del norte, muy cerca del Mirador del Río, con vistas a La Graciosa, Montaña Clara y Alegranza.",
+     "aparcar": "Al final de la calle La Majadita, apartadero pequeño junto al mirador.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Mirador de Guinate, Haría"
+    },
+    {
+     "id": "ciudad_estratificada_rofera_de_teseguite",
+     "name": "Ciudad Estratificada (Rofera de Teseguite)",
+     "level": 3,
+     "zone": "centro_norte",
+     "coordinates": [
+      29.0567,
+      -13.5047
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 25,
+     "min_max": 25,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "geologia",
+      "fotogenico"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "Solo Sophie [blog]",
+      "nota": "Libre y gratis; aparcamiento de tierra y sin servicios.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "avisos": [
+      {
+       "tipo": "fragil",
+       "texto": "No subirse: las formaciones son frágiles, y hay quejas de basura y pintadas: «llévate tu basura».",
+       "fuente": "Solo Sophie [blog]"
+      },
+      {
+       "tipo": "pista_de_tierra",
+       "texto": "Revisa si tu seguro cubre las pistas de tierra",
+       "fuente": "LANZAROTE_SITIOS.md (Para todos)"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Todo de un blog.",
+     "por_que_recomendamos": "Son formaciones de roca con capas, esculpidas por el viento: uno de los rincones más fotogénicos y menos conocidos de la isla.",
+     "description": "Paredes y torres de toba volcánica junto a Teguise, erosionadas en capas que parecen una ciudad en ruinas.",
+     "aparcar": "Sin aparcamiento marcado: explanada de tierra junto a la LZ-404, al pie de la antigua rofera.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "playa_de_montana_bermeja",
+     "name": "Playa de Montaña Bermeja",
+     "level": 3,
+     "zone": "suroeste",
+     "coordinates": [
+      28.96051,
+      -13.82872
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 20,
+     "min_max": 20,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "playa",
+      "arena_negra"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "spain.info",
+      "nota": "Libre, poco visitada y sin servicios.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "avisos": [
+      {
+       "tipo": "no_es_de_bano",
+       "texto": "No es de baño: viento y mar de fondo fuerte.",
+       "fuente": "spain.info"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "por_que_recomendamos": "Es una playa de arena negra bajo una montaña roja, de las menos visitadas de la costa oeste.",
+     "description": "Una playa salvaje de arena negra a los pies de la Montaña Bermeja, entre las Salinas de Janubio y Los Hervideros.",
+     "aparcar": "Aparcamiento gratuito pequeño junto a la carretera LZ-703, al lado de la playa.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "las_grietas_montana_blanca",
+     "name": "Las Grietas (Montaña Blanca)",
+     "nombre_corto": "Las Grietas",
+     "level": 3,
+     "zone": "centro",
+     "coordinates": [
+      28.97535,
+      -13.63322
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 8,
+     "duration_minutes": 40,
+     "min_max": 45,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "geologia",
+      "fotogenico",
+      "pista_de_tierra"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "La Voz de Lanzarote / Annua Hotels",
+      "nota": "Libre y gratis, sin horario; sin aparcamiento oficial (apartadero de tierra); sin señales ni camino marcado.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "mejor_hora": "primera hora o última de la tarde (Annua Hotels)",
+     "solo_de_dia": true,
+     "avisos": [
+      {
+       "tipo": "pista_de_tierra",
+       "texto": "Revisa si tu seguro cubre las pistas de tierra",
+       "fuente": "LANZAROTE_SITIOS.md (Para todos)"
+      },
+      {
+       "tipo": "desprendimientos",
+       "texto": "Acceso sin regular; en 2024 se pidió cerrarlo por riesgo de desprendimientos. No ir con lluvia ni viento fuerte (resbala); solo de día; con niños, mucho cuidado.",
+       "fuente": "La Voz de Lanzarote"
+      },
+      {
+       "tipo": "aparcamiento",
+       "texto": "Sin aparcamiento oficial: aparcar fuera de la carretera.",
+       "fuente": "LANZAROTE_SITIOS.md"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Duración (30-45 min) por comprobar.",
+     "por_que_recomendamos": "Son cañones de lava tan estrechos que caminas entre paredes altísimas: uno de los rincones más fotogénicos de Lanzarote.",
+     "description": "Grietas abiertas en la ladera de Montaña Blanca, en el centro de la isla, sin señales ni camino marcado.",
+     "aparcar": "Sin aparcamiento oficial: se deja el coche en la franja de tierra junto a la LZ-35. Cabe poco: no pares en la calzada.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "mirador_del_bosquecillo",
+     "name": "Mirador del Bosquecillo (Risco de Famara)",
+     "level": 3,
+     "zone": "norte",
+     "coordinates": [
+      29.12602,
+      -13.52319
+     ],
+     "coordinates_fuente": "Mapbox Search Box (categoría parking, 4-nov-2026) + OpenStreetMap (dos «Mirador del Bosquecillo» a 110-141 m): Aparcamiento El Bosquecillo, a 118 m (en la pista, junto al mirador) (LZ2b-1, 4-nov-2026)",
+     "aparcar_min": 8,
+     "duration_minutes": 20,
+     "min_max": 20,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador",
+      "pista_de_tierra"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "La Voz de Lanzarote / La Maleta Inquieta [blog]",
+      "nota": "Libre y gratis (blog). Pista de tierra mal señalizada desde la LZ-10; sin valla continua ni servicios.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "avisos": [
+      {
+       "tipo": "pista_de_tierra",
+       "texto": "Revisa si tu seguro cubre las pistas de tierra",
+       "fuente": "LANZAROTE_SITIOS.md (Para todos)"
+      },
+      {
+       "tipo": "viento",
+       "texto": "Solo con día claro y sin viento fuerte; cuidado con los desniveles.",
+       "fuente": "La Voz de Lanzarote"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Coordenada del blog; duración estimada.",
+     "por_que_recomendamos": "Es un mirador sin gente sobre los acantilados de Famara, con la playa y La Graciosa abajo.",
+     "description": "Un mirador en los altos de Haría, al borde del Risco de Famara, al que se llega por una pista de tierra.",
+     "aparcar": "Al final de la pista de tierra, junto al mirador.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "mirador_de_haria",
+     "name": "Mirador de Haría",
+     "level": 3,
+     "zone": "norte",
+     "coordinates": [
+      29.13158,
+      -13.51417
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 20,
+     "min_max": 20,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/viewpoints/lanzarote/mirador-de-haria/",
+      "nota": "Libre. Aparcamiento pequeño, prohibido dejar el coche en el arcén. Viernes, sábados y domingos de 11:00 a 15:00 hay microbús desde la Biblioteca de Haría.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "no_es_de_atardecer": true,
+     "avisos": [
+      {
+       "tipo": "pista",
+       "texto": "Un tramo de pista de tierra con baches (La Voz).",
+       "fuente": "La Voz de Lanzarote"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Duración estimada.",
+     "por_que_recomendamos": "Es la vista del valle de Haría, con su palmeral, desde la carretera que baja al pueblo.",
+     "description": "Un mirador en la carretera del norte, sobre el valle de Haría.",
+     "aparcar": "Aparcamiento pequeño en la curva, junto al mirador. Prohibido dejar el coche en el arcén.",
+     "aparcar_verificar": false,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "mirador_de_los_helechos",
+     "name": "Mirador de los Helechos",
+     "passThrough": true,
+     "level": 3,
+     "zone": "norte",
+     "coordinates": [
+      29.1245,
+      -13.516
+     ],
+     "coordinates_fuente": "aproximada (no hay coordenada en los documentos): punto estimado en la carretera, comprobar (carretera de Haría hacia Teguise)",
+     "aparcar_min": 3,
+     "duration_minutes": 15,
+     "min_max": 15,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "mirador"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "LANZAROTE_SITIOS.md (nota de Haría)",
+      "nota": "Sin ficha propia en los datos: es la mejor vista del Valle de las Mil Palmeras.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0,
+      "verificar": true
+     },
+     "comprobado": "2026-11-02",
+     "verificar": "Sin ficha de datos: horario, duración y aparcamiento por comprobar. | Coordenada del aparcamiento aproximada (agente C: aproximada (no hay coordenada en los documentos): punto estimado en la carretera, comprobar (carretera de Haría hacia Teguise))",
+     "por_que_recomendamos": "Es la mejor vista del Valle de las Mil Palmeras, a la entrada de Haría.",
+     "description": "Un mirador en la carretera entre Teguise y Haría, sobre el palmeral del valle.",
+     "aparcar": "Aparcamiento junto al mirador, en la carretera de Teguise a Haría.",
+     "aparcar_verificar": true,
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "castillo_de_santa_barbara",
+     "name": "Castillo de Santa Bárbara",
+     "level": 3,
+     "zone": "centro_norte",
+     "coordinates": [
+      29.05785,
+      -13.5504
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 30,
+     "min_max": 45,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "castillo",
+      "mirador"
+     ],
+     "closed_on": [],
+     "solo_por_fuera": true,
+     "hours_audit": {
+      "confianza": "baja",
+      "fuente": "La Voz de Lanzarote, 23-jul-2026; La Maleta Inquieta",
+      "nota": "El Museo de la Piratería ya no existe: el castillo está vacío. Horario sin confirmar (blog: 10:00–15:00, 3 €; Google: 10:00–14:30, cerrado viernes y sábado, gratis).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": null,
+      "verificar": true,
+      "nota": "3 € o gratis, sin confirmar."
+     },
+     "avisos": [
+      {
+       "tipo": "museo_cerrado",
+       "texto": "El Museo de la Piratería ya no funciona (castillo vacío desde 2026); las señales de la carretera aún lo anuncian. Solo por fuera, por las vistas.",
+       "fuente": "La Voz de Lanzarote, 23-jul-2026"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Horario y precio (las fuentes no coinciden). A veces cierra sin avisar.",
+     "por_que_recomendamos": "Es un castillo en el borde de un volcán, con vistas sobre Teguise y media isla.",
+     "description": "El castillo del volcán Guanapay, sobre Teguise, que servía de refugio en los asaltos piratas. Hoy se visita por fuera, por las vistas.",
+     "aparcar": "Sin aparcamiento marcado: la carretera sube hasta el pie del castillo y se deja el coche en el ensanche del final, con poco sitio.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Castillo de Santa Bárbara, Teguise"
+    },
+    {
+     "id": "punta_mujeres_y_arrieta",
+     "name": "Punta Mujeres y Arrieta (La Garita)",
+     "level": 3,
+     "zone": "noreste",
+     "coordinates": [
+      29.132569,
+      -13.459073
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (Punta Mujeres 29.14291,-13.45013)",
+     "aparcar_min": 5,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "pueblo",
+      "bano",
+      "piscinas_naturales"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/natural-pools/lanzarote/punta-mujeres-natural-swimming-pools/",
+      "nota": "Piscinas naturales de Punta Mujeres (~2 km, dos resguardadas), mejor a media marea. Restaurantes de marisco en el espigón de Arrieta.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "la_garita": {
+      "id": "playa_de_la_garita",
+      "largo_m": "500-800 (las fuentes no coinciden)",
+      "socorrista": false
+     },
+     "avisos": [
+      {
+       "tipo": "sin_socorrista",
+       "texto": "La Garita, familiar y de agua tranquila casi siempre, sin socorrista.",
+       "fuente": "hellocanaryislands.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Duración estimada.",
+     "por_que_recomendamos": "Son dos pueblos del noreste con piscinas naturales en la lava y una playa tranquila para bañarse.",
+     "description": "Punta Mujeres, con piscinas naturales entre la lava, y Arrieta, pueblo de pescadores con la playa de La Garita.",
+     "aparcar": "Aparcamiento gratis en cada pueblo, cerca del mar.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Arrieta, Haría"
+    },
+    {
+     "id": "playa_de_la_garita",
+     "name": "Playa de La Garita",
+     "level": 3,
+     "zone": "noreste",
+     "coordinates": [
+      29.129135,
+      -13.464039
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (tiene aparcamiento)",
+     "aparcar_min": 5,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "playa",
+      "sin_socorrista",
+      "familiar"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/beaches/lanzarote/la-garita/",
+      "nota": "Libre; duchas, aparcamiento y un pequeño restaurante.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "avisos": [
+      {
+       "tipo": "sin_socorrista",
+       "texto": "Sin socorrista.",
+       "fuente": "hellocanaryislands.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Duración estimada.",
+     "por_que_recomendamos": "Es una playa familiar de agua tranquila en el norte, perfecta para un baño en el día de Manrique.",
+     "description": "La playa de Arrieta, de arena y agua casi siempre tranquila.",
+     "aparcar": "Aparcamiento junto a la playa.",
+     "aparcar_verificar": false,
+     "maps_consulta": "Playa de La Garita, Arrieta, Haría"
+    },
+    {
+     "id": "playa_blanca_y_el_faro_de_pechiguera",
+     "name": "Playa Blanca y el Faro de Pechiguera",
+     "nombres_en_ruta": [
+      "El paseo marítimo de Playa Blanca",
+      "Faro de Pechiguera"
+     ],
+     "level": 3,
+     "zone": "sur",
+     "coordinates": [
+      28.862748,
+      -13.829732
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md",
+     "aparcar_min": 8,
+     "duration_minutes": 90,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "pueblo",
+      "paseo",
+      "atardecer",
+      "faro"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "mercado_marina_rubicon": {
+      "dias": "miércoles y sábados",
+      "horario": "09:00-14:00",
+      "fuente_tipo": "no oficial (lanzaroteinformation.co.uk)"
+     },
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/beaches/lanzarote/playa-blanca/",
+      "nota": "Paseo marítimo libre. La playa (130 m, agua tranquila) no tiene socorrista. El paseo al Faro de Pechiguera, casi todo pavimentado.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "atardece_al_mar": true,
+     "avisos": [
+      {
+       "tipo": "sin_socorrista",
+       "texto": "La playa de Playa Blanca no tiene socorrista.",
+       "fuente": "hellocanaryislands.com"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Distancia a pie al faro y si se puede visitar por dentro: sin confirmar.",
+     "por_que_recomendamos": "Es el paseo junto al mar del sur de la isla, con Fuerteventura enfrente y el atardecer en el faro.",
+     "description": "El pueblo de Playa Blanca, su paseo marítimo y Marina Rubicón, y el Faro de Pechiguera en la punta.",
+     "aparcar": "En el centro se aparca en la calle; los aparcamientos públicos están en Marina Rubicón, a poco más de 1 km del paseo.",
+     "aparcar_verificar": false,
+     "search_aliases": [
+      "el paseo maritimo de playa blanca",
+      "faro de pechiguera"
+     ],
+     "maps_por_coordenada": true
+    },
+    {
+     "id": "puerto_del_carmen_puerto_viejo",
+     "name": "Puerto del Carmen (Puerto Viejo)",
+     "level": 3,
+     "zone": "sur_centro",
+     "coordinates": [
+      28.920847,
+      -13.672629
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md",
+     "aparcar_min": 8,
+     "duration_minutes": 60,
+     "min_max": 60,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "pueblo",
+      "paseo",
+      "cena"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/ports-and-marinas/lanzarote/puerto-del-carmen/",
+      "nota": "Puerto viejo (La Tiñosa) con restaurantes junto al muelle. Playa Grande, más de 1 km, con socorristas y aparcamiento.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "comprobado": "2026-11-02",
+     "verificar": "Duración estimada.",
+     "por_que_recomendamos": "Es el rincón con más encanto de Puerto del Carmen: el viejo puerto de pescadores, con sus restaurantes junto al muelle.",
+     "description": "El Puerto Viejo de Puerto del Carmen, con su muelle, sus barcas y sus terrazas, y cerca la Playa Grande.",
+     "aparcar": "Aparcamiento junto al Puerto Viejo (hay otro a unos 200 m: Aparcamientos El Pueblo).",
+     "aparcar_verificar": false,
+     "maps_consulta": "Puerto Viejo, Puerto del Carmen, Tías"
+    },
+    {
+     "id": "volcan_del_cuervo",
+     "name": "Volcán del Cuervo",
+     "level": 3,
+     "zone": "centro_oeste",
+     "coordinates": [
+      28.9965606,
+      -13.6846084
+     ],
+     "coordinates_fuente": "Google Maps, vista de satélite (4-nov-2026)",
+     "aparcar_min": 5,
+     "duration_minutes": 75,
+     "min_max": 90,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "volcan",
+      "senderismo"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/nature-spaces/lanzarote/volcan-del-cuervo/",
+      "nota": "Sendero de dificultad baja, apto para familias; ~4 km circulares y 1–1,5 h (blog), sin reserva. No hay que llevarse piedras.",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "sin_coche_particular_desde": "2026-11",
+     "sin_coche_particular_nota": "Desde noviembre de 2026, sin coche particular: se aparca en Mancha Blanca y se sube en la guagua del parque (línea P3, aviso del 19-oct).",
+     "avisos": [
+      {
+       "tipo": "sin_coche",
+       "texto": "Desde noviembre de 2026 está previsto aparcar en Mancha Blanca (parking de Los Dolores) y subir en guagua (línea P3).",
+       "fuente": "Canarias7, 5-oct-2026 / aviso de la web de guaguas"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Comprobar si el servicio de guaguas (P3) ya funciona y sus horarios; duración (blog).",
+     "por_que_recomendamos": "Es la forma más fácil de meterse dentro de un cráter: un sendero corto y llano entre lava, apto para familias.",
+     "description": "Un volcán de las erupciones de Timanfaya, junto al parque nacional, con un sendero que rodea el cráter y entra en él.",
+     "aparcar": "Aparcamiento gratuito mediano junto a la LZ-56, al pie del sendero. Desde noviembre de 2026 está previsto aparcar en Mancha Blanca y subir en la guagua del parque (línea P3).",
+     "aparcar_verificar": false,
+     "maps_consulta": "Volcán del Cuervo, Tinajo"
+    },
+    {
+     "id": "caldera_blanca",
+     "name": "Caldera Blanca",
+     "level": 3,
+     "zone": "centro_oeste",
+     "coordinates": [
+      29.044056,
+      -13.682056
+     ],
+     "coordinates_fuente": "DATOS_NATURALEZA_PUEBLOS_COCHE.md (enlace de mapa)",
+     "aparcar_min": 5,
+     "duration_minutes": 180,
+     "min_max": 180,
+     "type": "exterior",
+     "ver_por": null,
+     "tags": [
+      "volcan",
+      "senderismo"
+     ],
+     "is_free_access": true,
+     "closed_on": [],
+     "hours_audit": {
+      "confianza": "media",
+      "fuente": "https://www.hellocanaryislands.com/paths/lanzarote/caldera-blanca",
+      "nota": "~10 km (9,97), ~3 h, dificultad baja (fuente oficial; el blog dice baja-media); sale de la iglesia de Los Dolores, en Mancha Blanca. Sin reserva (blog).",
+      "fecha": "2026-11-02"
+     },
+     "precio": {
+      "adulto": 0
+     },
+     "avisos": [
+      {
+       "tipo": "sin_sombra",
+       "texto": "Arriba no hay sombra ni barandilla y hay viento (blog).",
+       "fuente": "[blog]"
+      }
+     ],
+     "comprobado": "2026-11-02",
+     "verificar": "Coordenada: la salida en Mancha Blanca (no hay punto propio). Parking y guagua como el Volcán del Cuervo.",
+     "por_que_recomendamos": "Es la gran caminata volcánica de Lanzarote: cruzar un mar de lava y asomarse a un cráter enorme.",
+     "description": "Una ruta de unos 10 km y 3 h desde Mancha Blanca, entre lava, hasta el borde de uno de los cráteres más grandes de la isla.",
+     "aparcar": "Junto a la iglesia de Los Dolores, en Mancha Blanca (sale el sendero).",
+     "aparcar_verificar": false,
+     "maps_consulta": "Caldera Blanca, Tinajo"
+    }
+   ]
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    0,
+    "civitatis_id"
+   ],
+   "valor": "graciosa_velero"
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    1,
+    "civitatis_id"
+   ],
+   "valor": "fuerteventura"
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    2,
+    "civitatis_id"
+   ],
+   "valor": "isla_lobos"
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    0,
+    "radio_km"
+   ],
+   "valor": 4
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    1,
+    "radio_km"
+   ],
+   "valor": 4
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    2,
+    "radio_km"
+   ],
+   "valor": 3.5
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    3,
+    "radio_km"
+   ],
+   "valor": 4
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    4,
+    "radio_km"
+   ],
+   "valor": 10
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "zonas_alojamiento",
+    5,
+    "radio_km"
+   ],
+   "valor": 9
+  },
+  {
+   "ruta": [
+    "destination_config",
+    "classification"
+   ],
+   "valor": {
+    "_nota": "LL/arreglo (5-nov): un destino curado nunca le pregunta a Claude qué tipo de destino es. Lanzarote = isla para recorrer desde una base con excursiones, con coche (decisión de Eric, 4-nov: se da por hecho con coche, sin pregunta del coche en el formulario; en RESERVAS, el bloque «Coche de alquiler | Mi coche»). base_y_excursiones + vehiculo_altamente_recomendado: el coche sale en ámbar en RESERVAS (readiness.ts) y se da por resuelto en el formulario (vehicleFlow.ts, destinos en coche).",
+    "archetype": "base_y_excursiones",
+    "is_region": true,
+    "requiere_coche": false,
+    "pase_dominante": null,
+    "vehiculo_altamente_recomendado": true
+   }
+  }
+ ],
+ "data/dias/lanzarote/listas.json": [
+  {
+   "ruta": [
+    "dias",
+    "D1",
+    "partes",
+    "unica",
+    "tarde"
+   ],
+   "valor": [
+    {
+     "tipo": "parada",
+     "lugar": "Salinas de Janubio",
+     "modo": null,
+     "doc": "Salinas de Janubio, desde el mirador ~30 min",
+     "min": 30
+    },
+    {
+     "tipo": "parada",
+     "lugar": "Playa de Montaña Bermeja",
+     "modo": null,
+     "doc": "(opcional) Playa de Montaña Bermeja, la arena negra bajo la montaña roja ~20 min",
+     "min": 20,
+     "opcional": true
+    },
+    {
+     "tipo": "parada",
+     "lugar": "Los Hervideros",
+     "modo": null,
+     "doc": "Los Hervideros, la costa de lava ~30 min",
+     "min": 30
+    },
+    {
+     "tipo": "parada",
+     "lugar": "El Golfo y el Charco de los Clicos",
+     "modo": null,
+     "doc": "El Golfo y el Charco de los Clicos: la laguna verde desde el mirador y el pueblo",
+     "tiempo_de_playa": true
+    },
+    {
+     "tipo": "parada",
+     "lugar": "El Golfo y el Charco de los Clicos",
+     "modo": null,
+     "doc": "El atardecer en El Golfo (V77): parada propia al final del día, a la hora de la puesta de sol de ese día",
+     "titulo": "Atardecer en El Golfo",
+     "min": 30,
+     "llegar_sol_menos": 15,
+     "hasta_atardecer": true
+    }
+   ]
+  },
+  {
+   "ruta": [
+    "dias",
+    "D2",
+    "partes",
+    "unica",
+    "tarde",
+    0,
+    "lugar"
+   ],
+   "valor": "Haría"
+  },
+  {
+   "ruta": [
+    "dias",
+    "D2",
+    "partes",
+    "unica",
+    "tarde",
+    0,
+    "parada"
+   ],
+   "valor": "haria_y_la_casa_museo_cesar_manrique"
+  },
+  {
+   "ruta": [
+    "dias",
+    "D2",
+    "partes",
+    "unica",
+    "tarde",
+    1,
+    "lugar"
+   ],
+   "valor": "Casa-Museo César Manrique"
+  },
+  {
+   "ruta": [
+    "dias",
+    "D2",
+    "partes",
+    "unica",
+    "tarde",
+    1,
+    "parada"
+   ],
+   "valor": "haria_y_la_casa_museo_cesar_manrique"
+  },
+  {
+   "ruta": [
+    "dias",
+    "DG",
+    "partes",
+    "unica",
+    "manana",
+    0,
+    "consejo"
+   ],
+   "valor": "Reposta antes: en el norte hay pocas gasolineras."
+  }
+ ],
+ "data/dias/lanzarote/_mapa.json": [
+  {
+   "ruta": [
+    "_nota"
+   ],
+   "valor": "Dónde pone la primera pantalla el pin de Lanzarote y su foto de portada (la que eligió Eric el 4-nov, de _fotos.json → portada: Papagayo). Lanzarote se publicó en la V77 (ya no está oculto)."
+  },
+  {
+   "ruta": [
+    "linea"
+   ],
+   "valor": "Isla de volcanes"
+  }
+ ],
+ "data/dias/lanzarote/_entradas.json": [
+  {
+   "ruta": [
+    "lugares",
+    "Haría y la Casa-Museo César Manrique"
+   ]
+  },
+  {
+   "ruta": [
+    "lugares",
+    "Casa-Museo César Manrique"
+   ],
+   "valor": [
+    {
+     "nombre": "Casa-Museo César Manrique (Haría)",
+     "incluye": "Entrada de la casa.",
+     "desde": 10,
+     "url": null
+    },
+    {
+     "nombre": "Fundación + Casa-Museo de Haría",
+     "incluye": "Entrada conjunta.",
+     "desde": 17,
+     "url": null
+    }
+   ]
+  }
+ ]
+}

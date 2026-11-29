@@ -9,6 +9,70 @@
 // Las coordenadas vienen de data/dias/lanzarote/_paradas.json (agente C, EN EL APARCAMIENTO); sin ellas: coordinates null + verificar.
 // NO escribe historias, restaurantes, llegada, consejos de fichas, fechas especiales, categorías de EXPLORAR ni textos del pase (son de la LZ2).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// ───────────────────────────── (V87, 6) LO HECHO A MANO NO SE PIERDE ─────────────────────────────
+// Los archivos que escribe este script se han retocado a mano después (la fila «Atardecer en El Golfo», Haría partida en dos paradas, nombres cortos, el consejo de La Graciosa…). Para que regenerarlos
+// NO lo borre, todo lo que se añadió o cambió a mano vive en `data/dias/lanzarote/_a_mano.json` (un archivo que el script NUNCA regenera) y se vuelve a poner encima de lo generado.
+//   node scripts/destino/lanzaroteDatos.mjs              regenera y vuelve a poner lo de _a_mano.json. Si algún archivo tiene cambios a mano que NO están en _a_mano.json, NO lo pisa: lo dice y sale con error.
+//   node scripts/destino/lanzaroteDatos.mjs --registrar  apunta en _a_mano.json lo que hoy difiere de lo generado (úsalo tras retocar a mano un archivo; no escribe nada más).
+//   node scripts/destino/lanzaroteDatos.mjs --forzar     pisa los archivos aunque tengan cambios a mano sin registrar (solo si de verdad se quiere perderlos).
+// Cada entrada de _a_mano.json es { ruta: ['dias','D1','partes','unica','tarde'], valor: … }: pone ese valor en esa ruta del archivo generado (una fila nueva, un campo nuevo, un cambio).
+const REGISTRAR = process.argv.includes('--registrar')
+const FORZAR = process.argv.includes('--forzar')
+const RUTA_A_MANO = 'data/dias/lanzarote/_a_mano.json'
+const aMano = existsSync(RUTA_A_MANO) ? JSON.parse(readFileSync(RUTA_A_MANO, 'utf8')) : {}
+const nuevoAMano = {}
+const clon = (x) => JSON.parse(JSON.stringify(x))
+/** El mismo contenido con las claves en el mismo orden que `modelo` (para que regenerar no cambie el orden de un archivo retocado a mano). */
+function ordenadoComo(valor, modelo) {
+  if (Array.isArray(valor) && Array.isArray(modelo)) return valor.map((x, i) => (i < modelo.length ? ordenadoComo(x, modelo[i]) : x))
+  if (valor && modelo && typeof valor === 'object' && typeof modelo === 'object' && !Array.isArray(valor) && !Array.isArray(modelo)) {
+    const out = {}
+    for (const k of Object.keys(modelo)) if (k in valor) out[k] = ordenadoComo(valor[k], modelo[k])
+    for (const k of Object.keys(valor)) if (!(k in out)) out[k] = valor[k]
+    return out
+  }
+  return valor
+}
+const canonico = (x) => JSON.stringify(x, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v))
+const igual = (a, b) => canonico(a) === canonico(b)
+function ponerEn(objeto, ruta, valor) {
+  let o = objeto
+  for (let i = 0; i < ruta.length - 1; i++) { if (o[ruta[i]] == null) o[ruta[i]] = typeof ruta[i + 1] === 'number' ? [] : {}; o = o[ruta[i]] }
+  if (valor === undefined) { if (Array.isArray(o)) o.splice(ruta.at(-1), 1); else delete o[ruta.at(-1)] } else o[ruta.at(-1)] = clon(valor)
+}
+/** Las diferencias más profundas entre lo generado (a) y lo que hay hoy (b), como { ruta, valor }. Dos arrays de distinto largo se cambian enteros. */
+function diferencias(a, b, ruta = [], salida = []) {
+  if (igual(a, b)) return salida
+  const objeto = (x) => x && typeof x === 'object'
+  if (objeto(a) && objeto(b) && Array.isArray(a) === Array.isArray(b) && !(Array.isArray(a) && a.length !== b.length)) {
+    for (const k of Array.isArray(a) ? a.keys() : new Set([...Object.keys(a), ...Object.keys(b)])) diferencias(a[k], b[k], [...ruta, k], salida)
+    return salida
+  }
+  salida.push({ ruta, valor: b })
+  return salida
+}
+/** Escribe un archivo generado con lo de _a_mano.json encima; protege lo hecho a mano que aún no esté registrado. */
+function escribirConAMano(archivo, generado) {
+  const existente = existsSync(archivo) ? JSON.parse(readFileSync(archivo, 'utf8')) : null
+  if (REGISTRAR) {
+    const dif = existente ? diferencias(generado, existente) : []
+    if (dif.length) nuevoAMano[archivo] = dif
+    return
+  }
+  let final = clon(generado)
+  for (const { ruta, valor } of aMano[archivo] ?? []) ponerEn(final, ruta, valor)
+  if (existente) final = ordenadoComo(final, existente)
+  if (existente && igual(existente, final)) return // ya está igual (aunque se escriba con otro formato): no se toca
+  if (existente && !igual(existente, final) && !FORZAR) {
+    const raras = diferencias(final, existente)
+    console.error(`✗ ${archivo}: tiene ${raras.length} cambio(s) a mano que no están en ${RUTA_A_MANO} y regenerarlo los borraría (por ejemplo: ${raras.slice(0, 3).map((d) => d.ruta.join('/')).join(' ; ')}). No lo toco. Regístralos con --registrar (o usa --forzar si de verdad se quieren perder).`)
+    process.exitCode = 1
+    return
+  }
+  mkdirSync(archivo.replace(/\/[^/]+$/, ''), { recursive: true })
+  writeFileSync(archivo, `${JSON.stringify(final, null, 1)}\n`)
+}
 import { sunsetMinutesOn } from '../../shared/routeEngine/sunset.js'
 
 const COMPROBADO = '2026-11-02' // los documentos de Eric se consultaron el 2-nov-2026
@@ -450,8 +514,7 @@ const salida = {
   }
   for (const p of salida.places) if (ALIAS[p.id]) p.search_aliases = ALIAS[p.id].map(normaliza)
 }
-mkdirSync('data/pipeline_v2', { recursive: true })
-writeFileSync('data/pipeline_v2/lanzarote.json', `${JSON.stringify(salida, null, 1)}\n`)
+escribirConAMano('data/pipeline_v2/lanzarote.json', salida)
 
 // ───────────────────────────── data/dias/lanzarote/ ─────────────────────────────
 mkdirSync('data/dias/lanzarote', { recursive: true })
@@ -638,7 +701,7 @@ const listas = {
   reparto,
   llegadas: null,
 }
-writeFileSync('data/dias/lanzarote/listas.json', `${JSON.stringify(listas, null, 1)}\n`)
+escribirConAMano('data/dias/lanzarote/listas.json', listas)
 
 const destinoDias = {
   _nota: 'LZ1 (agente B): lo que el motor necesita del destino además de listas.json. Entradas con hora SOLO online (Timanfaya, Cueva de los Verdes): «Llegada a…» 15 min antes (LANZAROTE_PARA_CODE.md, punto 8). Los cortes de luz salen de sunset.js para Lanzarote (ver destination_config.cortes_luz en lanzarote.json).',
@@ -651,7 +714,7 @@ const destinoDias = {
   },
   timezone: ZONA_HORARIA,
 }
-writeFileSync('data/dias/lanzarote/_destino.json', `${JSON.stringify({ ...destinoDias, cortes_luz: cortes }, null, 1)}\n`)
+escribirConAMano('data/dias/lanzarote/_destino.json', { ...destinoDias, cortes_luz: cortes })
 
 const mapa = { _nota: 'Dónde pone la primera pantalla el pin de Lanzarote. La portada (foto) la pone el agente D desde _fotos.json (LZ1); hasta entonces, sin portada. Lanzarote está oculto: solo lo ve el administrador.', lat: 29.0469, lng: -13.59, iso: 'es', portada: null, portada_pequena: null }
 if (existsSync('data/dias/lanzarote/_mapa.json')) {
@@ -659,7 +722,7 @@ if (existsSync('data/dias/lanzarote/_mapa.json')) {
   const anterior = JSON.parse(readFileSync('data/dias/lanzarote/_mapa.json', 'utf8'))
   if (anterior.portada) { mapa.portada = anterior.portada; mapa.portada_pequena = anterior.portada_pequena ?? anterior.portada }
 }
-writeFileSync('data/dias/lanzarote/_mapa.json', `${JSON.stringify(mapa, null, 1)}\n`)
+escribirConAMano('data/dias/lanzarote/_mapa.json', mapa)
 
 const entradas = { _que_es: 'Las entradas oficiales que se pueden comprar de cada sitio (como data/dias/roma/_entradas.json). Precios del 2-nov-2026 (CACT y fcmanrique.org). Las de Timanfaya y la Cueva SOLO se venden online con día y hora.', lugares: {} }
 const ent = (nombre, incluye, desde, url) => ({ nombre, incluye, desde, url })
@@ -673,7 +736,11 @@ entradas.lugares['Fundación César Manrique'] = [ent('Fundación César Manriqu
 entradas.lugares['Haría y la Casa-Museo César Manrique'] = [ent('Casa-Museo César Manrique (Haría)', 'Entrada de la casa; el pueblo es libre.', 10, null), ent('Fundación + Casa-Museo de Haría', 'Entrada conjunta.', 17, null)]
 entradas.lugares['La Geria y sus bodegas'] = [ent('El Grifo «a tu aire»', 'Museo del vino, bodega de 1775 y 2 vinos (~45 min).', 15, 'https://elgrifo.com/tienda/gb/visits/118-guided-tour-of-el-grifo-winery.html'), ent('Stratvs, visita guiada', '3 vinos y quesos (~60 min).', 25, 'https://stratvs.com/en/visitas-agenda/')]
 entradas.lugares['Playas de Papagayo'] = [ent('Acceso con coche (por coche)', 'Pista de tierra; 3 € por coche para no residentes.', 3, null)]
-writeFileSync('data/dias/lanzarote/_entradas.json', `${JSON.stringify(entradas, null, 1)}\n`)
+escribirConAMano('data/dias/lanzarote/_entradas.json', entradas)
+if (REGISTRAR) {
+  writeFileSync(RUTA_A_MANO, `${JSON.stringify({ _nota: 'V87: lo que se añadió o cambió A MANO en los archivos que genera scripts/destino/lanzaroteDatos.mjs. El script NUNCA regenera este archivo y lo vuelve a poner encima de lo generado. Se apunta con --registrar.', ...nuevoAMano }, null, 1)}\n`)
+  console.log(`Registrado en ${RUTA_A_MANO}: ${Object.entries(nuevoAMano).map(([a, d]) => `${a} (${d.length})`).join(', ') || 'nada'}`)
+}
 
 console.log(`lanzarote.json: ${lugares.length} sitios, ${Object.keys(zones).length} zonas; sin coordenadas: ${lugares.filter((l) => !l.coordinates).map((l) => l.id).join(', ') || 'ninguno'}`)
 console.log(`días: ${Object.keys(dias).join(', ')}; cortes de luz ${cortes.join(' / ')}; sol ${hhmm(sMin)}-${hhmm(sMax)}; por estación ${JSON.stringify(sunset_by_season)}`)

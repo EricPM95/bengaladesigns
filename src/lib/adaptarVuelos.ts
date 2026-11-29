@@ -216,6 +216,8 @@ async function adaptarUnDiaDeCoche(route: Route, day: DayPlan, vuelo: DatosParaM
     reservas: reservasParaMotor(reservations),
     ...vuelo,
     ...(orden.length > 0 ? { force_order: orden } : {}),
+    // (V87, 5) Lo que ya llevan los OTROS días: el día de vuelta de un destino en coche no lo repite (y, si se queda sin nada, el motor lo rellena con lo que quepa antes del aeropuerto). Solo el día de vuelta lo usa.
+    ...(day.isReturnLeg ? { vistos: route.days.filter((other) => other.id !== day.id).flatMap((other) => other.stops.filter((stop) => !stop.passThrough && !stop.isBreak && !stop.saltada).flatMap((stop) => [stop.name, ...(stop.fullName && stop.fullName !== stop.name ? [stop.fullName] : [])])) } : {}),
   }
   try {
     const response = await fetch('/api/rebuild-day', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })

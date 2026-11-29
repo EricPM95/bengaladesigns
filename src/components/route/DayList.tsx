@@ -24,6 +24,7 @@ import { AddDayChooser } from './freeDay/AddDayChooser'
 import { useDestinationExcursions } from '../../lib/destinationExcursions'
 import { useExcursionsStore } from '../../store/useExcursionsStore'
 import { isDayPinned } from '../../lib/bookings'
+import { diaConLasReservas } from '../../lib/actividadDelDia'
 import { nombrePropioDelDia, useNombreDeDias } from '../../lib/tituloDelDia'
 import { SaleCards } from './reservas/SaleCards'
 import { diaCorto, diaProsa, elDia, fichaDelDia } from '../../lib/nombreDeDia'
@@ -308,7 +309,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
 
             {expanded && (
               <DayDetailPanel
-                day={day}
+                day={diaConLasReservas(route, reservations, day)}
                 travel={travel}
                 isLastDay={index === route.days.length - 1}
                 origin={route.origin}

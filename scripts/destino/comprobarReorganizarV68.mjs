@@ -53,7 +53,7 @@ for (const llegada of VUELOS) {
   const caso = { ...m.casoPorDefecto(destino), inicio, dias, llegada, salida: '', punto: '', freeTour: 'sin_hora' }
   const r = await m.probar(caso)
   const base = { ...r.antes, arrivalFlightTime: llegada, departureFlightTime: null, arrivalPointId: null, departurePointId: null }
-  const propuesta = await m.propuestaDeVuelos(base, [], { pase: true, coche: null })
+  const propuesta = await m.propuestaDeVuelos(base, [], { pase: true, coche: null, hoy: process.env.HOY_PRUEBA ?? '2020-01-01' })
   const cambiosDias = propuesta?.dias ?? []
   const despuesDe = new Map(cambiosDias.map((d) => [d.dayId, d.next]))
   const final = base.days.map((d) => despuesDe.get(d.id) ?? d)
@@ -102,7 +102,7 @@ for (const llegada of VUELOS) {
   const franjas = m.franjasDelDia(d1)
   if (aterriza != null && aterriza >= 17 * 60) for (const f of franjas) if (f.franja === 'manana') errores.push(`parada «${f.nombre}» en MAÑANA aterrizando a las ${llegada}`)
   // 5. Idempotente.
-  const segunda = await m.propuestaDeVuelos({ ...base, days: final }, [], { pase: true, coche: null })
+  const segunda = await m.propuestaDeVuelos({ ...base, days: final }, [], { pase: true, coche: null, hoy: process.env.HOY_PRUEBA ?? '2020-01-01' })
   const otraVez = (segunda?.dias ?? []).map((d) => `día ${d.dayNumber}`)
   if (otraVez.length) errores.push(`la segunda vez cambia ${otraVez.join(', ')}`)
   if (errores.length) fallos++

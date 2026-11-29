@@ -1,0 +1,18 @@
+[
+{"id":"1","texto":"§1 Free Tour de primera hora: lo de antes se queda antes (Trevi → desayuno → Panteón 9:00 → tour)","estado":"ok","explicacion":"Quitado el bloque de la V77 que lo pasaba detrás; 3 fechas × 3 formas en 0 (pruebaV87, pruebaV77_motor). Captura probador_free_tour_10_roma.jpg."},
+{"id":"1b","texto":"§1 Lo que no cabe, al mejor día donde quepa; a pendientes solo si no cabe en ninguno","estado":"ok","explicacion":"El motor lo pasa detrás del tour sin quitarlo; la app (cambioMinimo) lo manda al mejor día (probado). Duda en DECISIONES §1."},
+{"id":"1c","texto":"§1 El desayuno no se quita","estado":"ok","explicacion":"Probado también con un tour a las 09:00."},
+{"id":"2","texto":"§2 Reserva que cae durante la cena: la cena pasa detrás (1 h sin fin)","estado":"ok","explicacion":"19:20 sin fin y cena 20:00 → 20:20; con hasta 19:50 se queda a las 20:00; DÍAS y HOY. En DÍAS no se ven horas: solo se nota en el orden. Captura cena_movida_dias.jpg."},
+{"id":"3a","texto":"§3 Excursión de día entero: ninguna parada","estado":"ok","explicacion":"Ya lo hacía (Roma día 4 y La Graciosa); probado. Captura excursion_sin_paradas_lanzarote_dias.jpg."},
+{"id":"3b","texto":"§3 Actividad: una parada más a su hora","estado":"medias","explicacion":"Free Tour sí (motor); una «Otra» sale en su sitio por la hora pero solo recoloca el día si lleva comida/cena incluida. Propuesta en DECISIONES §3."},
+{"id":"3c","texto":"§3 Decir en DECISIONES qué excursiones y actividades son de cada tipo","estado":"ok","explicacion":"Tabla de Roma y Lanzarote en DECISIONES_V87 §3 (dudas: Ostia, Tívoli y los tours de 5-7 h)."},
+{"id":"4a","texto":"§4 Comida o cena incluida quita la de la app (DÍAS, HOY)","estado":"ok","explicacion":"diaConLasReservas en DÍAS y HOY; la otra comida sale igual; probado. «Comer cerca de ti» sigue la comida del día."},
+{"id":"4b","texto":"§4 Cómo lo sabe: Civitatis, archivo, nombre","estado":"medias","explicacion":"Nombre: ok. Ficha y archivo: solo si la reserva ya trae incluye/textoDelArchivo; nadie lo rellena aún al guardar (propuesta en DECISIONES §4)."},
+{"id":"4c","texto":"§4 Caso del barco con cena a las 19:00","estado":"ok","explicacion":"Última parada con tiempo (15+20 min), nada desde las 19:00, sin cena de la app, Vuelta a tu alojamiento con hora de fin, resto a otro día con Deshacer. Probado; captura barco_cena_dias.jpg (sin hueco en otros días: a pendientes). Trayecto fijo de 20 min."},
+{"id":"5a","texto":"§5 Lanzarote 17:30: día vacío con cabecera vieja","estado":"ok","explicacion":"El día de vuelta ya no repite lo de otros días y se rellena; sin paradas no hay cabecera. Captura probador_lanzarote_1730.jpg."},
+{"id":"5b","texto":"§5 Nota de Teguise «posiblemente cerrado»","estado":"ok","explicacion":"Quitada en CocheDelDia.tsx y cocheDay.js."},
+{"id":"5c","texto":"§5 Lanzarote 15:30: una sola cuenta","estado":"ok","explicacion":"DÍAS usa la hora de salir del motor de coche (como HOY) y un solo trayecto al aeropuerto. Captura probador_lanzarote_1530.jpg."},
+{"id":"5d","texto":"§5 Roma 15:30 y 17:30: «de camino» suelto y 0 paradas","estado":"ok","explicacion":"El último día lleva el Aventino. Capturas probador_roma_1530/1730.jpg."},
+{"id":"6","texto":"§6 Atardecer en El Golfo no se pierde al regenerar","estado":"ok","explicacion":"data/dias/lanzarote/_a_mano.json; regenerado en una copia queda igual; lo nuevo sin registrar para el script."},
+{"id":"7","texto":"§7 pruebaV87 y las pedidas en 0, build, barrido de 365","estado":"medias","explicacion":"pruebaV87 119 y las pedidas en 0, build sin errores. Barrido de 365: 792.888 viajes, 0 fallos. Fase6y4_listas y Corr6z6_reservas fallan igual que en la batería de antes (4 fallos cada una), no son de esta tanda."}
+]

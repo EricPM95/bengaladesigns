@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { acomodarElDiaALaActividad } from '../../../lib/acomodarActividad'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
@@ -137,7 +138,11 @@ export default function HojaReservaExtra({ tipo, editar, onClose, onGuardada }: 
   const persistir = (reserva: ReservaExtra) => {
     // (Quien mira el viaje de otra persona: la reserva es SUYA, va a su lista y no toca el viaje del dueño. Igual que las entradas.)
     if (grupo.esInvitado) useMisReservas.getState().anadir(reserva)
-    else addReservation(reserva, null, null)
+    else {
+      addReservation(reserva, null, null)
+      // (V87, 4) Una actividad con la cena o la comida incluida acomoda el día: lo que ya no cabe pasa al mejor día donde quepa, con [Deshacer].
+      if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)
+    }
     onGuardada?.(reserva)
     useAnadirReservaStore.getState().cerrar()
     onClose()

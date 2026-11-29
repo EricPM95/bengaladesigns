@@ -9,6 +9,7 @@ import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { dayOfReservation } from '../../../../lib/bookings'
 import { choquesDelDia, extrasSueltasDelDia } from '../../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from './TarjetaDeTransporteHoy'
+import { diaConLasReservas } from '../../../../lib/actividadDelDia'
 import { addDaysToIso, formatWeekdayAbbrEs, isoToLocalDate } from '../../../../lib/dateRange'
 import { esDiaDeExcursion, esDiaDeLlegada, nombreDelDia, tituloSinHorasSiYaNoEsVerdad, viajeDelDia } from '../../../../lib/tituloDelDia'
 import { numberedStopsOf } from '../../../../lib/stopKind'
@@ -238,8 +239,10 @@ function TarjetaAzul({ children }: { children: React.ReactNode }) {
 }
 
 /** HOY durante el viaje, versión 2 (Tanda 8B, pantallas 2 a 12 de «HOY v2»). La lógica es la de HoyDurante; cambia lo que se ve. */
-export function HoyDuranteV2({ route, day, dateIso, pase }: { route: Route; day: DayPlan; dateIso: string; pase: EstadoPase }) {
+export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route: Route; day: DayPlan; dateIso: string; pase: EstadoPase }) {
   const reservations = useRouteStore((s) => s.reservations)
+  // (V87, 2 y 4) El día tal como se enseña: la cena pasa detrás de una reserva que cae durante ella y la comida o la cena que ya incluye una reserva no sale (los mismos datos que DÍAS: `diaConLasReservas`).
+  const day = useMemo(() => diaConLasReservas(route, reservations, diaGuardado), [route, reservations, diaGuardado])
   const setStopVisto = useRouteStore((s) => s.setStopVisto)
   const setStopSaltada = useRouteStore((s) => s.setStopSaltada)
   const setMode = useRouteStore((s) => s.setMode)

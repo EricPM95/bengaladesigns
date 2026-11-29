@@ -107,7 +107,7 @@ function avisoDe(stop, mes = null, invierno = MESES_INVIERNO) {
  * @returns el plan (misma forma que el motor anterior) o null si falta algún día escrito. Con `vuelta`: `plan.vuelta` (ver shared/routeEngine/vueltaDia.js y docs/dias/INFORME_PARTE_MOTORVUELTA_TANDA7.md).
  */
 export function planListasTrip(args) {
-  const { destData, written: writtenIn, totalDays, hasFreeTour: hasFreeTourIn = false, poolNames: poolNamesIn = [], experiencesPositive = [], dateRangeStartIso = null, month = null, season = null, travel, forceOrder = null, entradas = {}, freeTourDespues: freeTourDespuesIn = null, mediaJornada: mediaJornadaIn = null, diaCuatro = null, diaPropio = null, ajuste = null, chequeo = null, reservasGrandes = [], reservasViaje = [], llegada: llegadaIn = null, vuelta: vueltaIn = null } = args
+  const { destData, written: writtenIn, totalDays, hasFreeTour: hasFreeTourIn = false, poolNames: poolNamesIn = [], experiencesPositive = [], dateRangeStartIso = null, month = null, season = null, travel, forceOrder = null, entradas = {}, freeTourDespues: freeTourDespuesIn = null, mediaJornada: mediaJornadaIn = null, diaCuatro = null, diaPropio = null, ajuste = null, chequeo = null, reservasGrandes = [], reservasViaje = [], llegada: llegadaIn = null, vuelta: vueltaIn = null, vistosApp = [] } = args
   if (!writtenIn?.days) return null
   // («Crear mi propio día»: el día que el viajero monta con sus sitios es un día escrito más, hecho al vuelo (diaPropio.js), y va fijo en su día.)
   let written = diaPropio ? { ...writtenIn, days: { ...writtenIn.days, [diaPropio.id]: diaPropio.dia } } : writtenIn
@@ -1365,18 +1365,10 @@ export function planListasTrip(args) {
         const item = base[c]
         return { lista: [...resto.slice(0, iRn + 1), ...mover.map((it) => (it.kind === 'stop' ? { ...it, franja: R.franja } : it)), ...resto.slice(iRn + 1)], sobra: null, nota: { id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'orden', causa: `no cabe antes de ${R.lugar} (a las ${R.hora}): pasa detrás de la reserva, en su orden` } }
       }
-      // (V77, 17, Eric) Un Free Tour RESERVADO a las 10:00 (o antes de las 10:30) va primero de la mañana: solo un desayuno puede ir antes. Lo que había delante pasa detrás del tour, en su orden (nada se quita).
-      {
-        const tourDeManana = out.find((it) => it.tipo === 'tour' && !it.llegada && it.hora && it.franja === 'manana' && toMin(it.hora) <= 10 * 60 + 30 && esReservaFija(it))
-        if (tourDeManana) {
-          for (let k = 0; k < 14; k++) {
-            const r = pasarDetras(out, tourDeManana.id)
-            if (!r) break
-            out = r.lista
-            log.push({ ...r.nota, causa: `el Free Tour de las ${tourDeManana.hora} va primero de la mañana: ${r.nota.lugar} pasa detrás, en su orden` })
-          }
-        }
-      }
+      // (V87, 1, Eric; sustituye al bloque de la V77 que mandaba SIEMPRE detrás del Free Tour de las 10:00 lo que iba antes) Lo que iba antes del Free Tour se queda antes, en su orden de siempre
+      // (Fontana de Trevi temprano → desayuno → Panteón a las 9:00 → tour), si cabe: el tour es estricto y su «Llegada a…» (15 min antes) cuenta como cualquier reserva. Lo que NO quepa lo
+      // resuelve el bucle de abajo (la mesa corta, lo que va justo antes pasa detrás del tour en su orden, o el día empieza antes), nunca se quita; y si luego el día se pasa, de lo que
+      // sobra se ocupa `cambioMinimo` (al mejor día donde quepa; a pendientes solo si no cabe en ninguno). El desayuno no se quita.
       for (let guard = 0; guard < 40; guard++) {
         const sim = simular(out)
         const tardeEn = sim.findIndex((it) => it.tarde > 0 && (esReservaFija(it) || (it.llegada && esReservaFija(out.find((o) => o.id === it.de) ?? {}))) && !imposibles.has(it.llegada ? it.de : it.id))
@@ -2152,6 +2144,8 @@ export function planListasTrip(args) {
   // ── El día de vuelta con horas (Tanda 7, puntos 9, 10-vuelta, 12-vuelta y 19), con todos los días de ruta ya hechos ──────────────────────────────────────────────
   const vueltaSalida = V ? montarVuelta() : null
   function montarVuelta() {
+    // (V87, 5) Lo que ya llevan los otros días del viaje TAL COMO ESTÁ MONTADO en la app (no solo como lo reparte el motor): el día de vuelta no lo repite.
+    for (const nombre of vistosApp) estado.vistos.add(nombre)
     const retDay = { dayNumber: V.dia.dayNumber, weekday: V.dia.weekday, allowsRepetition: false, isBlank: false, isExcursion: false, interruptor: false, halfDayExcursion: null, curated: null, esVuelta: true }
     const horasV = hoursOf(retDay)
     const entradasVuelta = Object.fromEntries(V.reservas.vuelta.map((r) => [r.name, r.hora]))
@@ -2225,6 +2219,21 @@ export function planListasTrip(args) {
       const tarde = corta(trabajo.tarde, irseMin)
       return { ...trabajo, manana: limpiarTraslados(manana), comida, tarde: limpiarTraslados(tarde), sobra, _finMin: t }
     }
+    /**
+     * (V87, 5) Un día de vuelta que se queda SIN ninguna visita de verdad (todo lo de su lista ya se vio otro día del viaje: queda un desayuno y un «de camino» suelto, «0 paradas») se rellena con lo que quepa antes de irse:
+     * de las demás mañanas de vuelta escritas (DS-*), la que más sitios aún sin ver lleva, en su orden, sin repetir nada del viaje y sin lo que ese día esté cerrado; el motor (`recortarAlTiempo`) quita lo que no cabe.
+     * Los «de camino» de sitios ya vistos, que se quedaban sueltos, salen. Con una reserva del viajero ese día no se toca. Vale para todos los destinos con mañanas de vuelta escritas.
+     */
+    const rellenarVueltaVacia = (trabajo) => {
+      const visita = (s) => s.tipo === 'parada' && s.lugar && s.modo !== 'camino'
+      if (V.reservas.pequenas.length > 0 || [...trabajo.manana, ...(trabajo.tarde ?? [])].some(visita)) return trabajo
+      const yaEstan = new Set([...trabajo.manana, ...(trabajo.tarde ?? [])].filter(visita).map((s) => s.lugar))
+      const listas = Object.values(written.days ?? {}).filter((d) => d.solo_llegada_o_vuelta && /^DS-/.test(d.id ?? '')).map((d) => (d.partes?.unica?.manana ?? []).filter((s) => visita(s) && !estado.vistos.has(s.lugar) && !yaEstan.has(s.lugar) && !closedThatDay(s.lugar, retDay)))
+      const mejor = listas.sort((a, b) => b.length - a.length)[0] ?? []
+      if (mejor.length === 0) return trabajo
+      const quedan = trabajo.manana.filter((s) => s.tipo === 'desayuno')
+      return { ...trabajo, manana: [...quedan, ...mejor.map((s) => ({ ...s }))], tarde: (trabajo.tarde ?? []).filter((s) => visita(s)) }
+    }
     /** Paradas ligeras de la zona del viajero (las de su ruta ligera del día 1), que el viaje aún no ha visto, hasta la hora de irse; la primera a más de ~35 min de irse ya no cabe. */
     const tardeLigera = (trabajo, irseMin, zonaId) => {
       const inicio = written.llegadas?.inicio_por_zona?.[zonaId] ?? written.llegadas?.inicio_por_zona?.nose ?? 'navona'
@@ -2273,6 +2282,7 @@ export function planListasTrip(args) {
         draft.trabajo = { ...draft.trabajo, tarde: ligeras }
         disp.paradasLigeras = ligeras.length
       }
+      draft.trabajo = rellenarVueltaVacia(draft.trabajo)
       // (Tanda LL: la mañana cabe hasta la hora de irse: lo que no cabe va a «Si te sobra tiempo». Con una reserva del viajero ese día no se quita nada.)
       if (V.reservas.pequenas.length === 0) draft.trabajo = recortarAlTiempo(draft.trabajo, V.datos.salirMin - 5)
       nota = draft.trabajo.empieza ? null : `la hora de empezar de ${id} no está escrita: se usa la de un día normal`

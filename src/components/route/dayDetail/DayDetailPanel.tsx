@@ -439,7 +439,10 @@ export function DayDetailPanel({
   // La tarjeta «Hoy vuelves a casa» (de pago): la del día de vuelta sin paradas y, con salida de madrugada, la del final del último día de ruta. El motor la deja en `Route.planVuelta` (`tarjeta` y `tarjetaUltimoDia`); HOY la lee con la misma función.
   const tarjetaHoyVuelves = !pago || !route ? null : tarjetaHoyVuelvesDelDia(route, day)
   const tarjetaUltimoDia = Boolean(route) && day.isReturnLeg === true && !tarjetaHoyVuelves
-  const datosDeVuelta = tarjetaUltimoDia ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
+  const datosDeVueltaBase = tarjetaUltimoDia ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
+  // (V87, 5) En un destino en coche, UNA sola cuenta (la de HOY, `datosDeLaSalida`): «hasta las …» es la hora de SALIR del motor de coche (`coche.vuelta.sale`), no la de la tabla del aeropuerto; así no se contradice con «devuelve el coche antes de las …».
+  const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? String(day.coche.vuelta.sale) : null
+  const datosDeVuelta = datosDeVueltaBase && salidaDelCoche ? { ...datosDeVueltaBase, hasta: datosDeVueltaBase.sinTiempo ? null : salidaDelCoche, sale: salidaDelCoche, margen: datosDeVueltaBase.margen } : datosDeVueltaBase
   /** «+ AÑADIR VUELO» y «Editar»: a Reservas, al bloque «Llegada y vuelta» (de pago), con la mitad que se pide abierta. */
   const goToBooking = (which: 'llegada' | 'vuelta') => {
     setArrivalSheet(null)
@@ -770,12 +773,12 @@ export function DayDetailPanel({
   }
   // (FINDE paso 6) El día de vuelta con el vuelo puesto y el motor diciendo «mañana sin comida» / «corta» no pinta «Hora de comer» (sin comida de comida en el día).
   const diaDeVueltaSinComida = day.isReturnLeg === true && !lunchMeal && /sin_comida|corta/.test(route?.planVuelta?.lleva ?? '')
-  const lunchInsertionIndex = diaDeVueltaSinComida ? null : (movedMeal('lunch') ?? (lastBeforeLunch >= 0 ? lastBeforeLunch : findMealInsertionIndex(schedule, LUNCH_WINDOW)))
+  const lunchInsertionIndex = diaDeVueltaSinComida || day.comidasIncluidas?.comida ? null : (movedMeal('lunch') ?? (lastBeforeLunch >= 0 ? lastBeforeLunch : findMealInsertionIndex(schedule, LUNCH_WINDOW)))
   const lunchCoordinates = lunchMeal?.coordinates && hasRealCoordinates(lunchMeal.coordinates) ? lunchMeal.coordinates : null
   // La ventana de cena la decide el día (20:00 o 20:30, ver dinnerWindowFor) — ya no es constante.
   // (6-nov, RETOQUES_TARJETAS §5) El día de vuelta no lleva cena (el vuelo sale por la tarde): sin comida de cena en el día, no se pinta el bloque «Hora de cenar». (FINDE paso 6: antes solo en los destinos de coche; Roma con vuelo a las 15:30 pintaba COMIDA y CENA tras «Fin del día».)
   const diaDeVueltaSinCena = day.isReturnLeg === true && !day.meals.some((meal) => meal.mealTime === 'dinner')
-  const dinnerInsertionIndex = diaDeVueltaSinCena ? null : (movedMeal('dinner') ?? findMealInsertionIndex(schedule, dinnerWindowFor(day)))
+  const dinnerInsertionIndex = diaDeVueltaSinCena || day.comidasIncluidas?.cena ? null : (movedMeal('dinner') ?? findMealInsertionIndex(schedule, dinnerWindowFor(day)))
   const destino = route?.destination ?? day.city
 
   /**
@@ -1622,7 +1625,7 @@ export function DayDetailPanel({
             const ultimo = ciudad[ciudad.length - 1]
             // (6-nov, RETOQUES_TARJETAS §5) El bloque del aeropuerto solo va el día de vuelta, antes del vuelo (antes salía también el último día de ruta, detrás de la cena).
             const aero = ultimo && day.isReturnLeg ? (day.aeropuerto ?? ultimo.aeropuerto) : null
-            return aero ? <VueltaEnCoche aeropuerto={aero} zona={ultimo.coche?.zona?.nombre ?? null} limiteT1={day.coche?.vuelta?.limite_t1 ?? null} ciudad={day.city} /> : null
+            return aero ? <VueltaEnCoche aeropuerto={aero} zona={ultimo.coche?.zona?.nombre ?? null} limiteT1={day.coche?.vuelta?.limite_t1 ?? null} ciudad={day.city} sinTrayecto={Boolean(trayectoDeVuelta(day)) && day.stops.length > 0} /> : null
           })()}
           {tarjetaHoyVuelves && (
             <TarjetaHoyVuelves

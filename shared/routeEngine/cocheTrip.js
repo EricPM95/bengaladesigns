@@ -611,7 +611,20 @@ function diaDeVuelta({ datos, vl, d3Vuelta, vistos = new Set() }) {
   const f = d3Vuelta ? { ...datos.ll.d3_corto, tarde: [...datos.ll.d3_corto.tarde, ...(tabla?.[vl.fila]?.tarde ?? []).filter((s) => vl.fila === 'V4' || vl.fila === 'V5')] } : tabla?.[vl?.fila]
   if (!f) return null
   const sinVistos = (arr) => (arr ?? []).filter((x) => !vistos.has(x.lugar))
-  return { id: 'V', nombre: 'Vuelta desde Lanzarote', partes: { unica: { manana: sinVistos(f.manana), comida: f.comida, tarde: sinVistos(f.tarde), cena: null } } }
+  let manana = sinVistos(f.manana)
+  const tarde = sinVistos(f.tarde)
+  // (V87, 5) Si todo lo del día de vuelta ya se ha visto en otro día del viaje (nunca un sitio dos veces), el día no se queda vacío con la cabecera de lo quitado: se rellena con lo que quepa antes del aeropuerto, de las otras filas de esta
+  // zona y de la versión corta del D3 (todo opcional: el motor quita solo lo que no cabe), sin repetir ningún sitio visto ni ninguno que ya lleve el día.
+  if (manana.length + tarde.length === 0) {
+    const ya = new Set()
+    const filas = [...Object.values(tabla ?? {}), datos.ll?.d3_corto].filter(Boolean)
+    for (const fila of filas) for (const x of [...(fila.manana ?? []), ...(fila.tarde ?? [])]) {
+      if (x.tipo !== 'parada' || vistos.has(x.lugar) || ya.has(x.lugar) || x.al_caer_la_tarde || x.llegar_sol_menos != null) continue
+      ya.add(x.lugar)
+      manana.push({ ...x, opcional: true })
+    }
+  }
+  return { id: 'V', nombre: 'Vuelta desde Lanzarote', partes: { unica: { manana, comida: f.comida, tarde, cena: null } } }
 }
 
 

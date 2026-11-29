@@ -2685,7 +2685,9 @@ function engineExtrasFromRequest(body, answers, dayNumber, destData) {
   const zonaCoche = enCoche ? [answers?.zona, answers?.zonaAlojamiento, body?.zona].find((z) => typeof z === 'string' && /^[a-z_]{2,40}$/.test(z)) ?? null : null
   const cocheModo = enCoche ? [answers?.coche, body?.coche].find((c) => c === 'alquiler' || c === 'propio' || c === 'no') ?? null : null
   const extrasCoche = enCoche ? { zona: zonaCoche, pase: (body?.pase ?? answers?.pase) === true, ...(cocheModo ? { coche: cocheModo } : {}), ...(answers?.nochesJameos === true ? { nochesJameos: true } : {}), ...(answers?.cuevaPrimero === true ? { cuevaPrimero: true } : {}), ...(answers?.kayak === true ? { kayak: true } : {}) } : {}
-  return { entradas, freeTourDespues, mediaJornada, diaCuatro, reservasGrandes, reservasViaje, forceOrder, llegada, ...(vuelta ? { vuelta } : {}), ...extrasCoche }
+  // (V87, 5) Los sitios que ya van en OTROS días del viaje montado (nombres tal como salen en la app): el día de vuelta de un destino en coche no los repite (`cocheDay.js`). Una lista pequeña de textos; sin ella, nada cambia.
+  const vistos = Array.isArray(body?.vistos) ? body.vistos.filter((nombre) => typeof nombre === 'string' && nombre.length < 120).slice(0, 300) : []
+  return { entradas, freeTourDespues, mediaJornada, diaCuatro, reservasGrandes, reservasViaje, forceOrder, vistos, llegada, ...(vuelta ? { vuelta } : {}), ...extrasCoche }
 }
 
 function hasRequiredAnswers(answers) {

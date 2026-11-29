@@ -4,6 +4,7 @@ import { Icono } from '../../ui/Icono'
 import { TransportModeIcon } from './TransportModeIcons'
 import { OpenInMapsSheet } from './OpenInMapsSheet'
 import { fetchDestinationPlaces, mapsConsultaDe } from '../../../lib/destinationPlacesApi'
+import { esDiaDeExcursion } from '../../../lib/tituloDelDia'
 
 /**
  * (LZ2a) Lo que el motor de coche pinta en un día de Lanzarote (contrato: `docs/dias/_estado_lz2a_contrato.md`): cada trayecto «En coche · 25 min · 18 km» con [Abrir en Maps],
@@ -76,7 +77,8 @@ export function trayectoDeVuelta(day: DayPlan): TrayectoCoche | null {
 /** La cabecera del día en coche: salir de casa, el aviso de más de 3 h, y lo que se quitó (LZ2b1: ya no hay «¿Sin coche?»; en Lanzarote se da por hecho que hay coche) para que el día quepa. */
 export function CabeceraDelDiaCoche({ day }: { day: DayPlan }) {
   const coche = day.coche
-  const ida = coche?.activo ? coche.ida : null
+  // (V87, 5) Un día SIN paradas (que no sea de excursión) no lleva la cabecera de la ida: «Sal de casa a las 09:10 · 45 min · 43 km» era de una parada que ya no está (se quitó o pasó a otro día).
+  const ida = coche?.activo && (day.stops.length > 0 || esDiaDeExcursion(day)) ? coche.ida : null
   const quitados = day.opcionalesQuitados ?? []
   if (!coche && quitados.length === 0) return null
   return (
@@ -92,7 +94,7 @@ export function CabeceraDelDiaCoche({ day }: { day: DayPlan }) {
         <div className="text-[12.5px] leading-[1.4] text-text/60" data-opcionales-quitados>
           {quitados.map((q) => (
             <p key={q.name}>
-              <span className="font-medium">{q.name}</span>: {q.texto ?? 'Lo quitamos para que el día quepa.'} Puedes añadirlo desde EXPLORAR (posiblemente ya esté cerrado).
+              <span className="font-medium">{q.name}</span>: {q.texto ?? 'Lo quitamos para que el día quepa.'} Puedes añadirlo desde EXPLORAR.
             </p>
           ))}
         </div>
@@ -127,15 +129,19 @@ export function CenaCercaBloque({ cena }: { cena: CenaCerca }) {
 }
 
 /** (LZ2a) «Hoy vuelves a casa» en coche: del alojamiento (la zona del viajero) al aeropuerto, con la hora de Canarias. */
-export function VueltaEnCoche({ aeropuerto, zona, horaVuelo, limiteT1, ciudad }: { aeropuerto: AeropuertoDelDia; zona?: string | null; horaVuelo?: string | null; /** (6-nov) «Antes de las 17:10»: la hora límite del coche en la T1 (antes iba en «Llegas a la T1 hacia las…»). */ limiteT1?: string | null; ciudad?: string | null }) {
+export function VueltaEnCoche({ aeropuerto, zona, horaVuelo, limiteT1, ciudad, sinTrayecto = false }: { aeropuerto: AeropuertoDelDia; zona?: string | null; horaVuelo?: string | null; /** (V87, 5) El día ya enseña su trayecto «Al aeropuerto · N min · N km» (desde la última parada): no se repite otro de la zona con otros km. */ sinTrayecto?: boolean; /** (6-nov) «Antes de las 17:10»: la hora límite del coche en la T1 (antes iba en «Llegas a la T1 hacia las…»). */ limiteT1?: string | null; ciudad?: string | null }) {
   const t = aeropuerto.zona_a_aeropuerto
   if (!t) return null
   return (
     <div className="mt-2 rounded-xl border border-text/10 bg-bg-card/70 p-3" data-vuelta-en-coche>
-      <p className="text-[13px] font-medium text-text/85">{zona ? `De ${zona} al aeropuerto` : 'Al aeropuerto'}</p>
-      <div className="mt-1">
-        <FilaCoche texto={`En coche · ${min1(t.minutos)} · ${km1(t.km)}`} desde={zona ?? null} hasta="Aeropuerto de Lanzarote" ciudad={ciudad ?? null} />
-      </div>
+      {!sinTrayecto && (
+        <>
+          <p className="text-[13px] font-medium text-text/85">{zona ? `De ${zona} al aeropuerto` : 'Al aeropuerto'}</p>
+          <div className="mt-1">
+            <FilaCoche texto={`En coche · ${min1(t.minutos)} · ${km1(t.km)}`} desde={zona ?? null} hasta="Aeropuerto de Lanzarote" ciudad={ciudad ?? null} />
+          </div>
+        </>
+      )}
       <p className="mt-1 text-[12.5px] leading-[1.4] text-text/60">
         Llena el depósito y devuelve el coche en la T1{limiteT1 ? ` antes de las ${limiteT1}` : ''}.{horaVuelo ? ` Tu vuelo sale a las ${horaVuelo}, hora de Canarias.` : ' Todas las horas son de Canarias.'}
       </p>

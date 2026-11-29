@@ -864,6 +864,8 @@ export interface DayPlan {
   rainPlanB?: RainPlanB
   /** Tanda 6: las paradas que no caben y pasan a «Si te sobra tiempo» (plegado, con «Añadir»). */
   spareStops?: Stop[]
+  /** (V87, 4) Solo en el día que se ENSEÑA (`diaConLasReservas`, nunca guardado): una reserva del día ya incluye la comida o la cena, así que la de la app no sale (ni el bloque «Hora de comer / de cenar»). */
+  comidasIncluidas?: { comida?: boolean; cena?: boolean }
   /** Tanda 6b: las franjas del día con su hora («Mañana · 9:00–14:00»). */
   franjas?: DayFranja[]
   /** Tanda 6b: tarjeta de descanso entre la tarde y la cena (texto ya montado por el servidor). */
