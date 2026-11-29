@@ -30,7 +30,23 @@
       "radio_m": 250,
       "motivo_radio": "Anfiteatro grande, con la plaza y la cola de la entrada alrededor.",
       "foto_dentro": null,
-      "maravilla": "coliseo"
+      "maravilla": "coliseo",
+      "puntos_de_foto": [
+        {
+          "nombre": "Parque del Colle Oppio, mirando al Coliseo",
+          "lat": 41.89189,
+          "lng": 12.49596,
+          "radio_m": 80,
+          "fuente": "https://romewise.com/colosseum/finding-the-best-view-of-the-colosseum/"
+        },
+        {
+          "nombre": "Via dei Fori Imperiali, mirando al Coliseo",
+          "lat": 41.8926,
+          "lng": 12.4882,
+          "radio_m": 80,
+          "fuente": "https://getnofilter.com/en/spot/colosseum-from-via-dei-fori-imperiali-in-italy"
+        }
+      ]
     },
     "foro_romano_y_palatino": {
       "pais": "Italia",
@@ -93,7 +109,30 @@
       "capital": true,
       "radio_m": 250,
       "motivo_radio": "La basílica y su atrio, pegada a la plaza.",
-      "foto_dentro": null
+      "foto_dentro": null,
+      "puntos_de_foto": [
+        {
+          "nombre": "Via della Conciliazione, mirando a la cúpula",
+          "lat": 41.9023,
+          "lng": 12.462,
+          "radio_m": 100,
+          "fuente": "https://www.locationscout.net/italy/6693-basilica-di-san-pietro-via-della-conciliazione"
+        },
+        {
+          "nombre": "Ponte Umberto I, la cúpula al atardecer",
+          "lat": 41.9027,
+          "lng": 12.4713,
+          "radio_m": 80,
+          "fuente": "https://guide.michelin.com/ca/en/article/travel/rome-9-must-visit-instagrammable-spots"
+        },
+        {
+          "nombre": "Via Piccolomini, la cúpula en perspectiva",
+          "lat": 41.8898,
+          "lng": 12.4409,
+          "radio_m": 100,
+          "fuente": "https://www.italia.it/en/lazio/rome/via-piccolomini"
+        }
+      ]
     },
     "plaza_de_san_pedro": {
       "pais": "Ciudad del Vaticano",

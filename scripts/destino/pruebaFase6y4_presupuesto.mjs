@@ -116,7 +116,8 @@ console.log('11. Aviso del alojamiento')
   debe(/Mi hotel/.test(plano(bloque())) && /Mi hotel | Ir/.test(plano(bloque())) && !/¿En qué zona te alojas?/.test(plano(bloque())), '11', `gratis con hotel: falta el nombre o el [Ir] con candado, o sobra la caja vieja de la zona (${plano(bloque())})`)
   // una sola regla
   const c = M.alojamientoCubierto
-  debe(c({ pago: false, unDestino: true, selections: {}, zona: 'x', segmentDayId: 'd1' }) === false && c({ pago: true, unDestino: true, selections: {}, zona: 'x', segmentDayId: 'd1' }) === true && c({ pago: true, unDestino: false, selections: {}, zona: 'x', segmentDayId: 'd1' }) === false && c({ pago: false, unDestino: false, selections: { d1: {} }, zona: null, segmentDayId: 'd1' }) === true, '11', 'alojamientoCubierto no da lo esperado')
+  // (V88, al día con la V58 §1) La ÚNICA respuesta es «hay hotel puesto en la estancia»: la zona sola NO cuenta (ni de pago ni con un destino); `pago`, `unDestino` y `zona` ya no cuentan.
+  debe(c({ pago: false, unDestino: true, selections: {}, zona: 'x', segmentDayId: 'd1' }) === false && c({ pago: true, unDestino: true, selections: {}, zona: 'x', segmentDayId: 'd1' }) === false && c({ pago: true, unDestino: false, selections: {}, zona: 'x', segmentDayId: 'd1' }) === false && c({ pago: false, unDestino: false, selections: { d1: {} }, zona: null, segmentDayId: 'd1' }) === true && c({ pago: true, unDestino: true, selections: { d1: { name: 'Mi hotel' } }, zona: 'x', segmentDayId: 'd1' }) === true && c({ selections: { d1: { name: '  ' } }, segmentDayId: 'd1' }) === false && c({ selections: { d1: {} }, segmentDayId: null }) === false, '11', 'alojamientoCubierto no da lo esperado (V58: solo cuenta el hotel puesto)')
   for (const f of ['src/components/route/ReservasPanel.tsx', 'src/hooks/useTripReadiness.ts']) debe(/alojamientoCubierto/.test(fs.readFileSync(f, 'utf8')), '11', `${f} no usa la regla compartida`)
 }
 

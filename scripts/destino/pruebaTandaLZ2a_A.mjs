@@ -133,7 +133,8 @@ for (const [nombre, fecha] of Object.entries(FECHAS)) {
   const ene = await dias('2026-12-30', 3, { zona: 'costa_teguise', pase: true }) // el 1 de enero es el día 3
   const d3e = ene.find((d) => d.dia_id === 'D3'), d2e = (await dias('2026-12-31', 3, { zona: 'costa_teguise', pase: true })).find((d) => d.dia_id === 'D2')
   eq(d3e && !d3e.stops.some((s) => /Fundación/.test(s.name)) && d3e.stops.some((s) => /LagOmar/.test(s.name)), '1 de enero, D3: sin Fundación y con LagOmar')
-  eq(d2e && d2e.stops.filter((s) => /Casa-Museo/.test(s.place_name)).length === 1 && d2e.stops.some((s) => /Helechos/.test(s.name)), '1 de enero, D2: solo el pueblo de Haría (la Casa-Museo cierra, no hay segunda parada) y los Helechos')
+  // (V88, al día con la V67) Haría se partió en dos paradas: el 1 de enero solo queda la del pueblo («Haría», sin horario) y los Helechos; la Casa-Museo (que cierra) ya no va.
+  eq(d2e && d2e.stops.filter((s) => s.place_name === 'Haría').length === 1 && !d2e.stops.some((s) => /Casa-Museo/.test(s.place_name)) && d2e.stops.some((s) => /Helechos/.test(s.name)), '1 de enero, D2: solo el pueblo de Haría (la Casa-Museo cierra, no hay segunda parada) y los Helechos')
   const dos = (await dias('2026-11-10', 2, { zona: 'costa_teguise', pase: true })).find((d) => d.dia_id === 'D2')
   eq(dos?.variante === 'dos_dias' && dos.stops.some((s) => /Fundación/.test(s.name)), 'viaje de 2 días: el D2 lleva la Fundación')
   const arte = (await dias('2026-11-10', 3, { zona: 'costa_teguise', pase: true }, ['imprescindibles', 'arte'])).find((d) => d.dia_id === 'D3')
@@ -191,8 +192,8 @@ for (const [nombre, fecha] of Object.entries(FECHAS)) {
 // ───────────── la llegada en avión (día 1) ─────────────
 {
   const [a] = await dias('2026-11-08', 2, { zona: 'costa_teguise', pase: true, coche: 'alquiler', llegada: { hora: '11:00', medio: 'avion' } })
-  // LL (Eric, 4-nov). Antes: la llegada con pase sacaba el día 1 (Timanfaya) del aeropuerto y movía su turno (a las 11:00, a las 11:45+). Ahora: el día 1 es el de llegada (LL), con la hora útil = aterrizaje + 45 + 60 (alquiler) + trayecto a la zona + 60, y Timanfaya va el primer día entero. Decisión de Eric (4-nov, tanda LL).
-  eq(a.dia_id === 'LL' && a.llegada_ll?.aterriza === '11:00' && a.llegada_ll?.hora_util === '14:00' && a.llegada_ll?.fila === 'C', `llegada a las 11:00 (Costa Teguise, alquiler): día de llegada, hora útil ${a.llegada_ll?.hora_util}, fila ${a.llegada_ll?.fila}`)
+  // (V88, al día con la V74: «Instalarse» de Lanzarote = 20 min, no 60 → hora útil 13:20 y fila B.) LL (Eric, 4-nov). Antes: la llegada con pase sacaba el día 1 (Timanfaya) del aeropuerto y movía su turno (a las 11:00, a las 11:45+). Ahora: el día 1 es el de llegada (LL), con la hora útil = aterrizaje + 45 + 60 (alquiler) + trayecto a la zona + 60, y Timanfaya va el primer día entero. Decisión de Eric (4-nov, tanda LL).
+  eq(a.dia_id === 'LL' && a.llegada_ll?.aterriza === '11:00' && a.llegada_ll?.hora_util === '13:20' && a.llegada_ll?.fila === 'B', `llegada a las 11:00 (Costa Teguise, alquiler): día de llegada, hora útil ${a.llegada_ll?.hora_util}, fila ${a.llegada_ll?.fila}`)
   eq(!a.stops.some((s) => /Monta.as del Fuego/.test(s.name)), 'llegada: Timanfaya ya no se mueve de turno el día de llegada')
   eq(a.aeropuerto && a.aeropuerto.zona_a_aeropuerto.minutos > 0, 'el día lleva el trayecto a/desde el aeropuerto')
 }

@@ -53,7 +53,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(!/\b(fetch|XMLHttpRequest|mapbox)/i.test(todo), 'internet', 'el globo no usa fetch ni Mapbox: dibuja con las costas que ya van dentro de la app')
 
   /* ── Reglas del encargo ── */
-  debe(!/\b(civitatis|booking|stay22|whatsapp|instagram|tiktok|apple|google|routy|trazo)\b/i.test(todo), 'empresas', 'ningún nombre de empresa ni de la app en lo que se ve')
+  debe(!/\b(civitatis|booking|stay22|whatsapp|instagram|tiktok|apple|google|routy|jutrip)\b/i.test(todo), 'empresas', 'ningún nombre de empresa ni de la app en lo que se ve')
   debe(!/emblema/i.test(todo), 'emblemas', 'el pasaporte no dibuja emblemas (ni ocultos ni encontrados): solo sellos de viaje, de recuerdo y por conseguir')
   debe(!/(madrugador|nocturno)/i.test(todo), 'horas', 'ninguna hora de Madrugador ni de Nocturno')
   const botones = todo.split('\n').filter((l) => l.includes('<button'))

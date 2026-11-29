@@ -21,7 +21,9 @@ const lz = leer('data/pipeline_v2/lanzarote.json')
 const corto = (id) => lz.places.find((p) => p.id === id)?.nombre_corto
 debe(corto('montanas_del_fuego') === 'Timanfaya' && corto('la_geria_y_sus_bodegas') === 'La Geria' && corto('las_grietas_montana_blanca') === 'Las Grietas' && corto('jameos_del_agua') === 'los Jameos', 'lanzarote-cortos', 'Timanfaya, La Geria, Las Grietas y los Jameos')
 const roma = leer('data/pipeline_v2/roma.json')
-debe(roma.places.every((p) => !('nombre_corto' in p)), 'roma-sin-cortos', 'Roma NO lleva nombres cortos hasta que Eric los apruebe (DECISIONES_V77)')
+// (V88: Eric aprobó los nombres cortos de Roma y de Lanzarote; antes de eso esta prueba pedía que Roma NO llevara ninguno. Ahora se piden los 18 de Roma, con «el Foro Romano» y no «el Foro»; el detalle está en pruebaV88.)
+const cortoRoma = (nombre) => roma.places.find((p) => p.name === nombre)?.nombre_corto
+debe(cortoRoma('Foro Romano y Palatino') === 'el Foro Romano' && cortoRoma('Museos Vaticanos y Capilla Sixtina') === 'los Museos Vaticanos' && roma.places.filter((p) => p.nombre_corto).length === 18, 'roma-cortos', 'Roma lleva los 18 nombres cortos aprobados por Eric (V88): «el Foro Romano», «los Museos Vaticanos»…')
 
 // «Lo mejor:» (`fraseDeCierre`, BloquesHoy.tsx, arrastra media app: no se carga en Node): se comprueba su código y se ve en la captura de Lanzarote (capturasV77_b1.mjs).
 const bloques = fs.readFileSync('src/components/route/hoy/v2/BloquesHoy.tsx', 'utf8')

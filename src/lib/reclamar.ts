@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { enLista } from './nombresCortos'
 import { datosDeFotoDeLaGaleria, enviarFotoDeGaleria, llamar, pedirUnirFotos, type Momento, type RespuestaDeHecho } from './logros'
 import { subirFoto } from './fotosViaje'
 import { useLogrosStore } from '../store/useLogrosStore'
@@ -60,7 +61,7 @@ export const hayBotonDeReclamar = (route: Route | null | undefined, hoy = hoyIso
 
 /** El texto de «Lo de ayer también cuenta» según el momento: «Ayer tenías en tu ruta: …» durante el viaje; «En tu viaje tenías: …» después. */
 export function textoDeLoDeAyer(fase: FaseDeReclamo, nombres: string[], total: number): string {
-  const lista = nombres.slice(0, 3)
+  const lista = nombres.slice(0, 3).map((n) => (total > 1 ? enLista(n) : n))
   const quedan = total - lista.length
   const cuerpo = `${lista.join(', ')}${quedan > 0 ? ` y ${quedan} más` : ''}…`
   return fase === 'despues' || fase === 'cerrado' ? `En tu viaje tenías: ${cuerpo}` : `Ayer tenías en tu ruta: ${cuerpo}`

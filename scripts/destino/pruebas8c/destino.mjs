@@ -13,7 +13,8 @@ const importar = (f) => import(pathToFileURL(ruta(f)).href)
 export default async function ({ debe, leer, archivos, sinComentarios }) {
   const ficheros = {
     pagina: 'src/components/logros/pantallas/PaginaDeDestino.tsx',
-    coleccion: 'src/components/logros/pantallas/ColeccionPorDentro.tsx',
+    // (V88, al día con la V82) «Colección por dentro» ya no existe: la colección es una FICHA de «Todos mis logros» (`FichaDeColeccion`, la pieza única por tipo de ficha).
+    coleccion: 'src/components/logros/pantallas/FichaDeColeccion.tsx',
     mi: 'src/components/logros/pantallas/MiColeccion.tsx',
     servidor: 'server/logros/pantallas/destino.js',
     demo: 'src/lib/logrosDemo_destino.ts',
@@ -27,7 +28,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
 
   /* ── Las pantallas se abren con las firmas de la base y cargan perezosamente ── */
   const host = leer(ruta('src/components/logros/pantallas/PantallasHost.tsx'))
-  for (const f of ['PaginaDeDestino', 'ColeccionPorDentro', 'MiColeccion']) debe(new RegExp(`import\\('\\./${f}'\\)`).test(host), 'lazy', `${f} se carga con import() desde PantallasHost (nada nuevo en el paquete que baja al abrir)`)
+  for (const f of ['PaginaDeDestino', 'FichaDeColeccion', 'MiColeccion']) debe(new RegExp(`import\\('\\./${f}'\\)`).test(host), 'lazy', `${f} se carga con import() desde PantallasHost (nada nuevo en el paquete que baja al abrir)`)
   for (const f of codigo.filter((x) => x.endsWith('.tsx') || x.endsWith('.ts'))) {
     const t = texto(f)
     // Ningún archivo de la app (fuera de las pantallas) importa estos archivos: solo el anfitrión, perezoso.
@@ -37,7 +38,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
     const rel = path.relative(raiz, f).replace(/\\/g, '/')
     if (rel.includes('pantallas/')) continue
     if (rel.startsWith('src/dev/') || rel === 'src/lib/logrosDemo_destino.ts') continue
-    debe(!/pantallas\/(PaginaDeDestino|ColeccionPorDentro|MiColeccion)['"]/.test(leer(f)), 'lazy', `${rel} no importa mis pantallas de forma fija`)
+    debe(!/pantallas\/(PaginaDeDestino|FichaDeColeccion|MiColeccion)['"]/.test(leer(f)), 'lazy', `${rel} no importa mis pantallas de forma fija`)
   }
 
   /* ── Las reglas que no se pueden saltar ── */
@@ -46,13 +47,16 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(!/\b([01]?\d|2[0-3]):[0-5]\d\b/.test(visible.replace(/viewBox|rotate\([^)]*\)/g, '')), 'horas', 'ninguna hora (ni la de Madrugador ni la de Nocturno) en mis pantallas')
   debe(!/madrugador|nocturno/i.test(visible), 'horas', 'mis pantallas no nombran a Madrugador ni Nocturno')
   debe(/prefers-reduced-motion: reduce/.test(leer(ruta('src/components/logros/pantallas/destino/destino.css'))), 'reducir_movimiento', 'destino.css apaga las animaciones con «reducir movimiento»')
-  for (const f of [ficheros.pagina, ficheros.coleccion, ficheros.mi]) debe(/className="dst"/.test(texto(f)), 'reducir_movimiento', `${f} cuelga de la clase .dst (la que apaga el movimiento)`)
+  // (V88, V82) La colección ya es una ficha de «Todos mis logros» (`FichaDeColeccion`, con su propio estilo, `todos.css`): solo la página del destino y Mi colección cuelgan de `.dst`.
+  for (const f of [ficheros.pagina, ficheros.mi]) debe(/className="dst"/.test(texto(f)), 'reducir_movimiento', `${f} cuelga de la clase .dst (la que apaga el movimiento)`)
   // Zonas de toque: todo botón es de 44 px como mínimo.
   debe(/width: 44, height: 44/.test(texto('src/components/logros/pantallas/destino/piezas.tsx')), '44px', 'el botón de volver mide 44 × 44')
   debe(/height: 44, padding: '0 14px 0 12px'/.test(texto(ficheros.pagina)), '44px', '«Todos mis logros» mide 44 de alto')
-  debe(/minHeight: 44, borderRadius: 18/.test(texto(ficheros.pagina)), '44px', 'cada colección de la página mide al menos 44')
-  debe(/height: 44, padding: 0, border: 'none'/.test(texto(ficheros.coleccion)), '44px', '[Cómo llegar] tiene 44 de zona de toque (el dibujo es de 28)')
-  debe(/minHeight: 44, border: 'none'/.test(texto(ficheros.mi)), '44px', 'cada hueco de Mi colección mide al menos 44')
+  debe(/minHeight: 44, borderRadius: 22/.test(texto(ficheros.pagina)), '44px', 'cada colección de la página mide al menos 44')
+  // (V88, V82) [Cómo llegar] vive en la ficha grande de «Todos mis logros» (`todos/FichaGrande.tsx`, `BOTON_PEQUENO`).
+  debe(/height: 44, padding: 0, border: 'none'/.test(texto('src/components/logros/pantallas/todos/FichaGrande.tsx')), '44px', '[Cómo llegar] tiene 44 de zona de toque (el dibujo es de 28)')
+  // (V88, V83) Cada hueco de Mi colección es una tarjeta alta (`minHeight: 190`), muy por encima de los 44 de zona de toque.
+  debe(/minHeight: (4[4-9]|[5-9]\d|\d{3,}), border:/.test(texto(ficheros.mi)), '44px', 'cada hueco de Mi colección mide al menos 44')
   debe(/width: 48, height: 48/.test(texto(ficheros.mi)) || (/<CruzDeHoja /.test(texto(ficheros.mi)) && /width: 48, height: 48/.test(texto('src/components/ui/CruzDeHoja.tsx'))), '44px', 'cerrar la hoja de «cómo conseguirlo» mide 48')
   // Los emblemas ocultos que faltan: solo «?», nunca cuáles son.
   const pag = texto(ficheros.pagina)

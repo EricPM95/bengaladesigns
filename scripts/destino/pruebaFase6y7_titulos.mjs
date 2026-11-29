@@ -35,7 +35,8 @@ const DE_ZONA = ['Centro histórico', 'Roma antigua', 'Trastevere', 'Plaza de Es
 const FREE_TOUR = 'Free Tour'
 const EXCURSION = 'Excursión desde Roma'
 const LISTA = [...DE_ZONA, EXCURSION, FREE_TOUR]
-const PERMITIDOS = new Set([...LISTA, 'Día libre', ...LISTA.flatMap((a) => LISTA.filter((b) => b !== a).map((b) => `${a} y ${b}`))])
+// (V88, al día con la tanda 10B / V56: el día de VUELTA sin paradas se llama «Hoy vuelves a casa», `DIA_DE_VUELTA`, no sale de la lista de grupos.)
+const PERMITIDOS = new Set([...LISTA, 'Día libre', 'Hoy vuelves a casa',...LISTA.flatMap((a) => LISTA.filter((b) => b !== a).map((b) => `${a} y ${b}`))])
 const HORA = /\b([01]?\d|2[0-3]):[0-5]\d\b/
 
 // ── 1. Todo sitio tiene su grupo, y es de la lista ────────────────────────────────────────────────────────────────────────────

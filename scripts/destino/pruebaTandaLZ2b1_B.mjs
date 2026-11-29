@@ -29,7 +29,8 @@ debe(/aparcar: typeof place\.aparcar === 'string'/.test(servidor), '1e', 'el cat
 debe(!/aparcar_verificar/.test(servidor.slice(servidor.indexOf("app.post('/api/destination-places'"), servidor.indexOf("app.post('/api/destination-places'") + 9000)), '1f', '`aparcar_verificar` no sale nunca al viajero')
 debe(!/aparcar_verificar/.test(sinComentarios(piezas)) && !/aparcar_verificar/.test(sinComentarios(hoja)), '1g', 'la ficha no enseña `aparcar_verificar`')
 const sitios = D.places ?? []
-debe(sitios.length === 34, '1h', `34 sitios en lanzarote.json (hay ${sitios.length})`)
+// (V88, al día con la V67) 35 sitios: Haría se partió en dos paradas.
+debe(sitios.length === 35, '1h', `35 sitios en lanzarote.json (hay ${sitios.length})`)
 for (const p of sitios) {
   debe(typeof p.por_que_recomendamos === 'string' && p.por_que_recomendamos.length > 20, '1i', `«${p.name}» con por_que_recomendamos`)
   debe(typeof p.description === 'string' && p.description.length > 20, '1j', `«${p.name}» con description`)
@@ -105,7 +106,7 @@ try {
   const cat = await post('/api/destination-places', { destination: 'Lanzarote' })
   if (cat.j?.found) {
     const lugares = cat.j.places.filter((p) => p.kind === 'place')
-    debe(lugares.filter((p) => p.aparcar).length >= 34, 'H1', `el catálogo trae «aparcar» en los 34 sitios (${lugares.filter((p) => p.aparcar).length})`)
+    debe(lugares.filter((p) => p.aparcar).length >= 35, 'H1', `el catálogo trae «aparcar» en los 35 sitios (${lugares.filter((p) => p.aparcar).length})`)
     debe(!JSON.stringify(cat.j).includes('aparcar_verificar'), 'H2', 'ni rastro de aparcar_verificar en lo que recibe el viajero')
     const palo = lugares.find((p) => p.name === 'Charco del Palo')
     debe(palo?.booking_note === 'Zona nudista', 'H3', 'el Charco del Palo sale con «Zona nudista»')

@@ -13,7 +13,7 @@ import { textosDelUltimoDia } from '../../src/lib/ultimoDia'
 import { DayDetailPanel } from '../../src/components/route/dayDetail/DayDetailPanel'
 import { ReservasPanel } from '../../src/components/route/ReservasPanel'
 import { useRouteStore } from '../../src/store/useRouteStore'
-import { useAddFlowStore, quitarConDeshacer } from '../../src/store/useAddFlowStore'
+import { useAddFlowStore, quitarConDeshacer, cambiarConDeshacer } from '../../src/store/useAddFlowStore'
 import { useAppNotices } from '../../src/hooks/useAppNotices'
 import { fetchDestinationExcursions } from '../../src/lib/destinationExcursions'
 import { fetchArrivalInfo, medioOf, puntoPorDefecto, puntoDeLaMitad } from '../../src/lib/arrivalReturn'
@@ -31,7 +31,7 @@ function AvisosProbe() {
 }
 
 export {
-  createElement, renderToStaticMarkup, HojaVueloDelAdmin, HojaTuAlojamiento, LlegadaYVuelta, AlojamientoReservas, BotonComoLlegarAlojamiento, BilleteDeVuelo, TarjetaTuUltimoDia, textosDelUltimoDia, DayDetailPanel, ReservasPanel, useRouteStore, useAddFlowStore, quitarConDeshacer,
+  cambiarConDeshacer, createElement, renderToStaticMarkup, HojaVueloDelAdmin, HojaTuAlojamiento, LlegadaYVuelta, AlojamientoReservas, BotonComoLlegarAlojamiento, BilleteDeVuelo, TarjetaTuUltimoDia, textosDelUltimoDia, DayDetailPanel, ReservasPanel, useRouteStore, useAddFlowStore, quitarConDeshacer,
   AvisosProbe, fetchDestinationExcursions, fetchArrivalInfo, medioOf, puntoPorDefecto, puntoDeLaMitad, legOf, billeteDe, codigoDeUnPunto, enlaceComoLlegarAlojamiento, direccionDelAlojamiento, camposDelViajero, vueltaCambiada, sellarVueltaAlAbrir,
   rehacerPorCambioDeVuelo, pagoActivo,
 }

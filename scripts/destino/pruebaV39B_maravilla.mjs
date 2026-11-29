@@ -130,7 +130,7 @@ console.log('   Tiempos y partitura')
   const pl1 = P.planificar(P.ordenarComoElServidor(E.MOMENTOS_DEL_ESTUDIO.maravilla_nueva()))
   const pl4 = P.planificar(P.ordenarComoElServidor(E.MOMENTOS_DEL_ESTUDIO.maravilla_nueva_cuatro()))
   debe(pl1.map((x) => x.tipo).join() === 'maravilla_nueva' && pl4.map((x) => x.tipo).join() === 'maravilla_nueva', 'estudio', 'las dos tarjetas montan la pantalla «Una maravilla nueva»')
-  debe(E.ANIMACIONES.length === 32 && E.ANIMACIONES.some((x) => x.id === 'maravilla'), 'estudio', `32 tarjetas en total, y «Final de las 7 maravillas» sigue (${E.ANIMACIONES.length})`)
+  debe(E.ANIMACIONES.length >= 32 && E.ANIMACIONES.some((x) => x.id === 'maravilla'), 'estudio', `al menos 32 tarjetas (V52 añadió oculto, exp y dinero; hoy son más), y «Final de las 7 maravillas» sigue (${E.ANIMACIONES.length})`)
 }
 
 console.log('   Pantallas quietas, sin sonido; sin cambios en el final de las 7')
@@ -139,7 +139,7 @@ console.log('   Pantallas quietas, sin sonido; sin cambios en el final de las 7'
   debe(!/\b(sonar|vibrar|reproducirMomentos|iniciarPartitura)\(/.test(ms), 'quieta', 'la medalla (también la animada) no hace sonar nada por sí sola: el sonido lo pide el Reproductor con la pantalla')
   debe(/className=\{animada \? undefined : 'ms-quieta'\}/.test(ms) && /sinMovimiento/.test(ms), 'quieta', 'sin `gana` (Logros, vitrina, Perfil) sigue QUIETA; con «Reducir movimiento», la moneda ya llegó, sin movimiento')
   const pant = sinComentarios(leer('src/components/logros/momentos/pantallas.tsx'))
-  const dentro = /function PantallaUnaMaravillaNueva[\s\S]*?\n}\n/.exec(pant)?.[0] ?? ''
+  const dentro = /function PantallaUnaMaravillaNueva[\s\S]*?\r?\n}\r?\n/.exec(pant)?.[0] ?? '' // (V88) con finales de línea de Windows (\r\n) el `}` de cierre no llevaba solo \n
   debe(dentro.length > 200 && !/\bsonar\(|vibrar\(/.test(dentro) && /<MedallaDeSiete encendidas=\{encendidas\} gana=\{id\}/.test(dentro) && /UNA MARAVILLA NUEVA/.test(dentro) && /de 7/.test(dentro), 'pantalla', 'la pantalla nueva monta MedallaDeSiete con la moneda ganada, el rótulo y «n de 7»; no llama a sonar (sonar solo lo hace el Reproductor)')
   debe(/function PantallaFinal7/.test(pant) && /<FinalSieteMaravillas tam=\{300\} \/>/.test(pant) && /ctaEn="9s"/.test(pant), 'final7', 'el final de las 7 no se ha tocado (PantallaFinal7, su animación y su [Seguir] a los 9 s)')
   const fin = sinComentarios(leer('src/components/logros/momentos/FinalSieteMaravillas.tsx'))
@@ -257,7 +257,7 @@ try {
   debe(await esperar(a, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(a, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')
   const ids = await J(a, "JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((x) => x.getAttribute('data-animacion-tarjeta')))")
-  debe(ids.length === 32 && ids.includes('maravilla_nueva') && ids.includes('maravilla_nueva_cuatro') && ids.includes('maravilla'), 'tarjetas', `la página lista las 32 tarjetas, con las dos de «Maravilla nueva» (${ids.length})`)
+  debe(ids.length === E.ANIMACIONES.length && ids.includes('maravilla_nueva') && ids.includes('maravilla_nueva_cuatro') && ids.includes('maravilla'), 'tarjetas', `la página lista todas las tarjetas del estudio, con las dos de «Maravilla nueva» (${ids.length})`)
   for (const id of ['maravilla_nueva', 'maravilla_nueva_cuatro']) {
     await toque(a, `[data-animacion-tarjeta="${id}"]`)
     await esperar(a, `${IFR}.contentDocument.querySelector('[data-visor-de-animacion]')?.getAttribute('data-animacion-actual') === '${id}'`, 60)

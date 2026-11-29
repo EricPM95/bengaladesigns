@@ -259,7 +259,8 @@ console.log('P8. El calendario')
 console.log('P9. La zona elegida')
 {
   const fuente = leer('src/lib/tuAlojamiento.ts')
-  debe(/return datos\.pago && datos\.unDestino && zonaDeAlojamientoElegida\(datos\.zona\)/.test(fuente), 'P9', 'alojamientoCubierto ya no cuenta la zona elegida (de pago y con un destino)')
+  // (V88, al día con la V58 §1) La zona elegida NO cuenta como alojamiento resuelto: solo el hotel puesto (la zona orienta los minutos de HOY, `origenDelAlojamiento`).
+  debe(!/zonaDeAlojamientoElegida\(datos\.zona\)/.test(fuente) && /return Boolean\(puesto\)/.test(fuente) && /origenDelAlojamiento/.test(fuente), 'P9', 'alojamientoCubierto cuenta solo el hotel puesto (la zona sola no cuenta)')
   for (const f of ['src/components/route/ReservasPanel.tsx', 'src/hooks/useTripReadiness.ts']) debe(/alojamientoCubierto/.test(leer(f)), 'P9', `${f} no usa la regla compartida`)
 }
 

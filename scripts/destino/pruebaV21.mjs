@@ -5,7 +5,15 @@ import fs from 'node:fs'
 import { abrirApp } from './_enLaApp.mjs'
 import { elegirActividades, hotelesDeLaPagina, paginaDelDestino, tipoDeActividad } from '../../server/paginaDestino.js'
 import { notaDeLaPagina } from './notasHoteles.mjs'
-import { enlaceDeHotel } from '../../src/lib/paginaDestino.ts'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+
+// (V88) `src/lib/paginaDestino.ts` ya importa otros módulos sin extensión (`./moneda`): Node no los resuelve solo. Se empaqueta con esbuild, como el resto de pruebas que leen el código de `src/`.
+fs.mkdirSync('node_modules/.v21', { recursive: true })
+const empaquetado = await build({ stdin: { contents: "export { enlaceDeHotel } from './src/lib/paginaDestino.ts'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'silent', define: { 'import.meta.env': '{"DEV":false}' } })
+fs.writeFileSync(path.resolve('node_modules/.v21/paginaDestino.mjs'), empaquetado.outputFiles[0].text)
+const { enlaceDeHotel } = await import(pathToFileURL(path.resolve('node_modules/.v21/paginaDestino.mjs')).href)
 
 let comprobaciones = 0
 const fallos = []

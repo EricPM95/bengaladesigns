@@ -17,6 +17,7 @@ import { EnlaceDejarlo } from '../piezas'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { displayStopName } from '../../../../lib/format'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
+import { contraer } from '../../../../lib/articulos'
 
 /**
  * (HOY2b 8b) LOS AVISOS DE HORARIO EN HOY. Los cálculos viven en `src/lib/hoyHorarios.ts`; aquí, lo que se ve:
@@ -75,12 +76,12 @@ export function AvisoDeHorarioEnDirecto({ route, day, dateIso, ubicacion, enCoch
   const [eligiendo, setEligiendo] = useState(false)
   if (grupo) {
     const nombres = grupo.map((g) => displayStopName(g.v.stop.name))
-    const abrirGrupo = () => setHojaGrupo(proponerPasarSitios({ route, day, ctx, stops: grupo.map((g) => g.v.stop), intro: `Hoy ya no llegas a ${unir(nombres)}. Los pasamos a otros días, cada uno donde mejor encaja.` }))
+    const abrirGrupo = () => setHojaGrupo(proponerPasarSitios({ route, day, ctx, stops: grupo.map((g) => g.v.stop), intro: `Hoy ya no llegas ${contraer(`a ${unir(nombres)}`)}. Los pasamos a otros días, cada uno donde mejor encaja.` }))
     return (
       <>
         {!grupoCerrado && (
           <AvisoDeHoy id="horario-vivo:grupo" prio={2}>
-            <FilaDeAviso tono="amarillo" icono={D_AVISO.pin} titulo={`Hoy ya no llegas a ${grupo.length} sitios`} sub={unir(nombres)} boton={{ texto: 'Ver', onClick: abrirGrupo, datos: { 'data-horario-ver-grupo': '1' } }} onIrse={cerrarGrupo} datos={{ 'data-hoy-horario-vivo-grupo': String(grupo.length) }} />
+            <FilaDeAviso tono="amarillo" icono={D_AVISO.pin} titulo={`Hoy ya no llegas a ${grupo.length} sitios`} sub={unir(nombres, true)} boton={{ texto: 'Ver', onClick: abrirGrupo, datos: { 'data-horario-ver-grupo': '1' } }} onIrse={cerrarGrupo} datos={{ 'data-hoy-horario-vivo-grupo': String(grupo.length) }} />
           </AvisoDeHoy>
         )}
         {hojaGrupo !== undefined && (

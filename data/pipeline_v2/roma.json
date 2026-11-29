@@ -1082,6 +1082,7 @@
     {
       "id": "foro_romano_y_palatino",
       "name": "Foro Romano y Palatino",
+      "nombre_corto": "el Foro Romano",
       "por_que_recomendamos": "Aquí estaba el centro de la vida de la antigua Roma: templos, tribunales y mercados. Y en la colina del Palatino, donde según la leyenda nació la ciudad, vivían los emperadores.",
       "megusta_inicial": 184,
       "level": 1,
@@ -1665,6 +1666,7 @@
     {
       "id": "museos_vaticanos_y_capilla_sixtina",
       "name": "Museos Vaticanos y Capilla Sixtina",
+      "nombre_corto": "los Museos Vaticanos",
       "por_que_recomendamos": "Es una de las colecciones de arte más grandes del mundo, reunida por los papas durante cinco siglos. Al final del recorrido te espera la Capilla Sixtina, con el techo y el Juicio Final de Miguel Ángel.",
       "megusta_inicial": 368,
       "reserva_paso": 15,
@@ -2462,6 +2464,7 @@
     {
       "id": "galeria_nacional_de_arte_moderno",
       "name": "Galería Nacional de Arte Moderno",
+      "nombre_corto": "la Galería de Arte Moderno",
       "por_que_recomendamos": "Es el gran museo de arte de los siglos XIX y XX de Italia, en un palacio dentro de Villa Borghese. Tranquilo y con obras de Van Gogh, Klimt y Monet.",
       "megusta_inicial": 0,
       "level": 3,
@@ -3021,6 +3024,7 @@
     {
       "id": "iglesia_de_san_luigi_dei_francesi",
       "name": "Iglesia de San Luigi dei Francesi",
+      "nombre_corto": "San Luigi dei Francesi",
       "por_que_recomendamos": "Guarda tres cuadros de Caravaggio sobre la vida de San Mateo, de lo mejor que pintó. Y se pueden ver gratis.",
       "megusta_inicial": 63,
       "festivos_domingo": [
@@ -3219,6 +3223,7 @@
     {
       "id": "iglesia_de_santa_maria_sopra_minerva",
       "name": "Iglesia de Santa Maria sopra Minerva",
+      "nombre_corto": "Santa Maria sopra Minerva",
       "por_que_recomendamos": "Es la única gran iglesia gótica de Roma, con su techo azul lleno de estrellas y un Cristo de Miguel Ángel.",
       "megusta_inicial": 0,
       "por_fuera": "Hoy la ves por fuera: delante tienes el Elefantino de Bernini, un elefante que carga un obelisco egipcio. Detrás de esa fachada tan sencilla está la única iglesia gótica de Roma.",
@@ -3282,6 +3287,7 @@
     {
       "id": "iglesia_de_san_ignacio_de_loyola",
       "name": "Iglesia de San Ignacio de Loyola",
+      "nombre_corto": "San Ignacio",
       "por_que_recomendamos": "Su techo pintado engaña a la vista: parece abrirse al cielo, y la cúpula que ves es solo una pintura.",
       "megusta_inicial": 0,
       "por_fuera": "Hoy la ves por fuera, y la plaza es lo mejor: Piazza di Sant'Ignazio parece un decorado de teatro, con sus edificios curvos del siglo XVIII mirando a la fachada.",
@@ -3900,6 +3906,7 @@
     {
       "id": "iglesia_de_san_pietro_in_vincoli",
       "name": "Iglesia de San Pietro in Vincoli",
+      "nombre_corto": "San Pietro in Vincoli",
       "por_que_recomendamos": "Aquí está el Moisés de Miguel Ángel, una de sus esculturas más famosas. Y se guardan las cadenas que, según la tradición, llevó San Pedro.",
       "megusta_inicial": 69,
       "duration_minutes": 20,
@@ -4267,6 +4274,7 @@
     {
       "id": "basilica_de_santa_maria_la_mayor",
       "name": "Basílica de Santa María la Mayor",
+      "nombre_corto": "Santa María la Mayor",
       "por_que_recomendamos": "Es una de las cuatro basílicas mayores de Roma y una de las iglesias más antiguas dedicadas a la Virgen. Sus mosaicos de oro tienen más de 1.500 años.",
       "megusta_inicial": 88,
       "duration_minutes": 30,
@@ -4394,6 +4402,7 @@
     {
       "id": "ojo_de_la_cerradura_del_aventino",
       "name": "Ojo de la Cerradura del Aventino",
+      "nombre_corto": "el Ojo de la Cerradura",
       "abierto_24h": true,
       "por_que_recomendamos": "Es uno de los secretos más bonitos de Roma: por el ojo de una cerradura ves la cúpula de San Pedro, perfectamente enmarcada.",
       "megusta_inicial": 0,
@@ -4474,6 +4483,7 @@
     {
       "id": "iglesia_de_santa_maria_della_vittoria",
       "name": "Iglesia de Santa Maria della Vittoria",
+      "nombre_corto": "Santa Maria della Vittoria",
       "por_que_recomendamos": "Guarda el Éxtasis de Santa Teresa, una de las esculturas más famosas de Bernini. Una iglesia pequeña con una obra enorme.",
       "megusta_inicial": 0,
       "festivos_domingo": [
@@ -4533,6 +4543,7 @@
     {
       "id": "iglesia_de_santa_maria_in_trastevere",
       "name": "Iglesia de Santa Maria in Trastevere",
+      "nombre_corto": "Santa Maria in Trastevere",
       "por_que_recomendamos": "Es una de las iglesias más antiguas de Roma, con unos mosaicos de oro que brillan sobre la plaza. El corazón del barrio de Trastevere.",
       "megusta_inicial": 66,
       "hours_audit": {
@@ -4798,6 +4809,7 @@
     {
       "id": "basilica_de_san_juan_de_letran",
       "name": "Basílica de San Juan de Letrán",
+      "nombre_corto": "San Juan de Letrán",
       "por_que_recomendamos": "Es la catedral de Roma y la más antigua de las cuatro basílicas mayores. Fue la casa de los papas durante mil años, antes que el Vaticano.",
       "megusta_inicial": 89,
       "level": 2,
@@ -5270,6 +5282,7 @@
       "visible_desde_calle": false,
       "camino_alternativa": "El mirador de San Pietro in Montorio",
       "name": "San Pietro in Montorio y Tempietto de Bramante",
+      "nombre_corto": "el Tempietto",
       "si_cerrado": { "cambiar_titulo": "El mirador de San Pietro in Montorio", "cambiar_texto": "Desde la terraza de la iglesia, en lo alto del Janículo, Roma se te abre entera: las cúpulas, los tejados y el Tíber a tus pies. Es una de las vistas más bonitas de la ciudad y se disfruta sin entrar en ningún sitio." },
       "por_que_recomendamos": "En su patio está el Tempietto de Bramante, un pequeño templo redondo que es una obra maestra del Renacimiento. Según la tradición, aquí murió San Pedro.",
       "megusta_inicial": 52,
@@ -5372,6 +5385,7 @@
     {
       "id": "basilica_de_santa_cecilia_in_trastevere",
       "name": "Basílica de Santa Cecilia in Trastevere",
+      "nombre_corto": "Santa Cecilia",
       "por_que_recomendamos": "Es una iglesia tranquila de Trastevere con una escultura conmovedora de la santa, tal como dicen que la encontraron.",
       "megusta_inicial": 0,
       "por_fuera": "Hoy la ves por fuera: desde la verja se ve el patio con su jardín y, detrás, el campanario románico. Es uno de los rincones más tranquilos de Trastevere.",
@@ -5737,6 +5751,7 @@
     {
       "id": "terraza_largo_gaetana_agnesi",
       "name": "Terraza de Largo Gaetana Agnesi",
+      "nombre_corto": "la Terraza Agnesi",
       "abierto_24h": true,
       "por_que_recomendamos": "Es un mirador sobre los Foros Imperiales y el Coliseo, poco conocido y muy bonito, sobre todo de noche.",
       "megusta_inicial": 0,
@@ -5776,6 +5791,7 @@
     {
       "id": "mirador_de_san_pietro_in_montorio",
       "name": "Mirador de San Pietro in Montorio",
+      "nombre_corto": "el Mirador de San Pietro",
       "abierto_24h": true,
       "por_que_recomendamos": "Desde aquí se ve Roma entera, desde el Janículo. Un mirador tranquilo, sin aglomeraciones.",
       "megusta_inicial": 0,
@@ -6037,6 +6053,7 @@
     {
       "id": "mercadillo_de_navidad_de_piazza_navona",
       "name": "Mercadillo de Navidad de Piazza Navona",
+      "nombre_corto": "el Mercadillo de Piazza Navona",
       "por_que_recomendamos": "En Navidad, la plaza se llena de puestos de dulces, belenes y juguetes. Una tradición romana de toda la vida.",
       "megusta_inicial": 0,
       "fuera_de_lista": true,
@@ -6120,6 +6137,7 @@
     {
       "id": "luces_de_navidad_del_tridente",
       "name": "Luces de Navidad del Tridente",
+      "nombre_corto": "las Luces del Tridente",
       "por_que_recomendamos": "En Navidad, Via del Corso, Via Condotti y las calles del Tridente se iluminan. Pasear por ellas de noche es todo un espectáculo.",
       "megusta_inicial": 0,
       "fuera_de_lista": true,

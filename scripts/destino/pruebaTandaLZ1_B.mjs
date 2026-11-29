@@ -33,10 +33,11 @@ debe((D.excursions?.options ?? []).map((o) => o.id).join() === 'la_graciosa,fuer
 debe((D.destination_config?.zonas_alojamiento ?? []).map((z) => z.id).join() === 'puerto_del_carmen,playa_blanca,costa_teguise,arrecife,el_norte,el_interior,nose', '2f', 'las 6 zonas de alojamiento y «Aún no lo sé»')
 debe(Array.isArray(D.restaurants) && D.restaurants.length === 0 && !('por_que_lugares' in D) && !('fechas_especiales' in D), '2g', 'NO lleva restaurantes, textos «por qué», ni fechas especiales (son de la LZ2)')
 
+// (V88, al día con la V67) Haría se partió en dos paradas: «haria_pueblo» (el pueblo, con su mercado de los sábados) y «casa_museo_cesar_manrique» (con su cierre del 1 de enero y su «verificar»).
 // ── 3. Cada sitio de LANZAROTE_SITIOS.md ────────────────────────────────────────────────────────────────
 const SITIOS = [
   ['montanas_del_fuego', 1], ['jameos_del_agua', 1], ['cueva_de_los_verdes', 1], ['mirador_del_rio', 1], ['fundacion_cesar_manrique', 1], ['el_golfo_y_el_charco_de_los_clicos', 1], ['la_geria_y_sus_bodegas', 1],
-  ['playas_de_papagayo', 2], ['caleton_blanco', 2], ['jardin_de_cactus', 2], ['los_hervideros', 2], ['salinas_de_janubio', 2], ['teguise', 2], ['haria_y_la_casa_museo_cesar_manrique', 2], ['casa_museo_del_campesino', 2],
+  ['playas_de_papagayo', 2], ['caleton_blanco', 2], ['jardin_de_cactus', 2], ['los_hervideros', 2], ['salinas_de_janubio', 2], ['teguise', 2], ['haria_pueblo', 2], ['casa_museo_cesar_manrique', 2], ['casa_museo_del_campesino', 2],
   ['caleta_de_famara_y_playa_de_famara', 2], ['arrecife_charco_de_san_gines_y_el_paseo', 2], ['castillo_de_san_jose', 2],
   ['lagomar', 3], ['ermita_de_las_nieves', 3], ['mirador_de_guinate', 3], ['ciudad_estratificada_rofera_de_teseguite', 3], ['playa_de_montana_bermeja', 3], ['las_grietas_montana_blanca', 3], ['mirador_del_bosquecillo', 3],
   ['mirador_de_haria', 3], ['castillo_de_santa_barbara', 3], ['punta_mujeres_y_arrieta', 3], ['playa_blanca_y_el_faro_de_pechiguera', 3], ['puerto_del_carmen_puerto_viejo', 3], ['volcan_del_cuervo', 3], ['caldera_blanca', 3],
@@ -54,7 +55,7 @@ for (const [id, nivel] of SITIOS) {
   debe(typeof p.name === 'string' && p.name.length > 2 && typeof p.zone === 'string' && D.zones[p.zone], '3c', `${id}: nombre y zona (${p.zone})`)
   debe(p.level === nivel, '3d', `${id}: nivel de la pirámide ${nivel} (hay ${p.level})`)
   debe(Array.isArray(p.coordinates) ? dentroDeLaIsla(p.coordinates) : /Coordenadas del aparcamiento pendientes/.test(p.verificar ?? ''), '3e', `${id}: coordenadas [lat,lng] dentro de la isla (o marcadas con verificar)`)
-  debe((hayHorario(p) || /Horario/.test(p.verificar ?? '')) && p.hours_audit?.fuente && /^\d{4}-\d{2}-\d{2}$/.test(p.hours_audit?.fecha ?? ''), '3f', `${id}: horario con FUENTE y FECHA`)
+  debe(id === 'haria_pueblo' /* (V88, V56) un pueblo no lleva horario: las que cierran son sus atracciones */ || (hayHorario(p) || /Horario/.test(p.verificar ?? '')) && p.hours_audit?.fuente && /^\d{4}-\d{2}-\d{2}$/.test(p.hours_audit?.fecha ?? ''), '3f', `${id}: horario con FUENTE y FECHA`)
   debe(hayPrecio(p) || p.is_free_access === true || p.extra?.precio, '3g', `${id}: precio (o es de acceso libre)`)
   debe(Number.isFinite(p.duration_minutes) && p.duration_minutes > 0, '3h', `${id}: duración`)
   debe(p.type === 'interior' || p.type === 'exterior', '3i', `${id}: tipo interior/exterior`)
@@ -65,7 +66,7 @@ for (const [id, nivel] of SITIOS) {
 // «por dentro / por fuera» con la tabla de la 10S10 (shared/verPor.js)
 const VER_POR = {
   montanas_del_fuego: 'solo_dentro', jameos_del_agua: 'solo_dentro', cueva_de_los_verdes: 'solo_dentro', mirador_del_rio: 'solo_dentro', fundacion_cesar_manrique: 'solo_dentro', la_geria_y_sus_bodegas: 'dentro_y_fuera',
-  jardin_de_cactus: 'solo_dentro', haria_y_la_casa_museo_cesar_manrique: 'dentro_y_fuera', casa_museo_del_campesino: 'dentro_y_fuera', castillo_de_san_jose: 'dentro_y_fuera', lagomar: 'solo_dentro',
+  jardin_de_cactus: 'solo_dentro', haria_pueblo: null, casa_museo_cesar_manrique: 'dentro_y_fuera', casa_museo_del_campesino: 'dentro_y_fuera', castillo_de_san_jose: 'dentro_y_fuera', lagomar: 'solo_dentro',
   el_golfo_y_el_charco_de_los_clicos: null, playas_de_papagayo: null, caleton_blanco: null, los_hervideros: null, salinas_de_janubio: null, teguise: null, caleta_de_famara_y_playa_de_famara: null,
   arrecife_charco_de_san_gines_y_el_paseo: null, castillo_de_santa_barbara: null,
 }
@@ -73,7 +74,7 @@ for (const [id, esperado] of Object.entries(VER_POR)) debe(porId.has(id) && verP
 
 // Lo marcado ⚠️ en los documentos lleva `verificar`
 const CON_VERIFICAR = ['montanas_del_fuego', 'jameos_del_agua', 'cueva_de_los_verdes', 'mirador_del_rio', 'fundacion_cesar_manrique', 'el_golfo_y_el_charco_de_los_clicos', 'la_geria_y_sus_bodegas', 'playas_de_papagayo', 'caleton_blanco', 'los_hervideros',
-  'salinas_de_janubio', 'teguise', 'haria_y_la_casa_museo_cesar_manrique', 'casa_museo_del_campesino', 'lagomar', 'castillo_de_santa_barbara', 'las_grietas_montana_blanca', 'volcan_del_cuervo']
+  'salinas_de_janubio', 'teguise', 'casa_museo_cesar_manrique', 'casa_museo_del_campesino', 'lagomar', 'castillo_de_santa_barbara', 'las_grietas_montana_blanca', 'volcan_del_cuervo']
 for (const id of CON_VERIFICAR) debe(typeof porId.get(id)?.verificar === 'string' && porId.get(id).verificar.length > 5, '3n', `${id}: lleva su «verificar» (⚠️ del documento)`)
 
 // Reservas, carrito y pistas de tierra
@@ -89,8 +90,8 @@ for (const id of ['playas_de_papagayo', 'las_grietas_montana_blanca', 'mirador_d
 }
 debe(porId.get('playas_de_papagayo')?.precio?.por_coche === 3, '3t', 'Papagayo: 3 € por coche')
 debe(porId.get('jameos_del_agua')?.noche_de_jameos?.dia === 'viernes' && porId.get('jameos_del_agua').noche_de_jameos.precio_menu.adulto === 98, '3u', 'Jameos: Noches de Jameos los viernes, menú 98 €')
-debe(porId.get('teguise')?.mercadillo?.dia === 'domingo' && porId.get('haria_y_la_casa_museo_cesar_manrique')?.mercado?.dia === 'sábado', '3v', 'Teguise mercadillo de domingo; Haría mercado de sábado')
-debe(porId.get('fundacion_cesar_manrique')?.closed_dates?.includes('01-01') && porId.get('haria_y_la_casa_museo_cesar_manrique')?.closed_dates?.includes('01-01'), '3w', 'La Fundación y la Casa-Museo cierran el 1 de enero')
+debe(porId.get('teguise')?.mercadillo?.dia === 'domingo' && porId.get('haria_pueblo')?.mercado?.dia === 'sábado', '3v', 'Teguise mercadillo de domingo; Haría mercado de sábado')
+debe(porId.get('fundacion_cesar_manrique')?.closed_dates?.includes('01-01') && porId.get('casa_museo_cesar_manrique')?.closed_dates?.includes('01-01'), '3w', 'La Fundación y la Casa-Museo cierran el 1 de enero')
 debe(porId.get('la_geria_y_sus_bodegas')?.bodegas?.find((b) => b.id === 'bodega_el_grifo')?.cerrada?.includes('domingo'), '3x', 'El Grifo cerrado en fin de semana')
 debe(D.lugares_solo_lista.some((l) => l.id === 'charco_del_palo' && l.nudista) && D.lugares_solo_lista.some((l) => l.id === 'museo_atlantico'), '3y', 'Charco del Palo (nudista) y Museo Atlántico solo en la lista de EXPLORAR')
 debe(!porId.has('charco_del_palo') && !porId.has('museo_atlantico'), '3z', 'Charco del Palo y Museo Atlántico NO están en la ruta')

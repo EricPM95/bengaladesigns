@@ -627,6 +627,7 @@
   {
    "id": "el_golfo_y_el_charco_de_los_clicos",
    "name": "El Golfo y el Charco de los Clicos",
+   "nombre_corto": "El Golfo",
    "level": 1,
    "tier": "imprescindible",
    "zone": "suroeste",
@@ -1409,6 +1410,7 @@
   {
    "id": "castillo_de_san_jose",
    "name": "Castillo de San José (MIAC)",
+   "nombre_corto": "el Castillo de San José",
    "level": 2,
    "zone": "este",
    "coordinates": [
@@ -1605,6 +1607,7 @@
   {
    "id": "ciudad_estratificada_rofera_de_teseguite",
    "name": "Ciudad Estratificada (Rofera de Teseguite)",
+   "nombre_corto": "la Ciudad Estratificada",
    "level": 3,
    "zone": "centro_norte",
    "coordinates": [
@@ -1758,6 +1761,7 @@
   {
    "id": "mirador_del_bosquecillo",
    "name": "Mirador del Bosquecillo (Risco de Famara)",
+   "nombre_corto": "el Bosquecillo",
    "level": 3,
    "zone": "norte",
    "coordinates": [
@@ -2036,6 +2040,7 @@
   {
    "id": "playa_blanca_y_el_faro_de_pechiguera",
    "name": "Playa Blanca y el Faro de Pechiguera",
+   "nombre_corto": "Playa Blanca",
    "nombres_en_ruta": ["El paseo marítimo de Playa Blanca","Faro de Pechiguera"],
    "level": 3,
    "zone": "sur",

@@ -1,4 +1,5 @@
 import { addDaysToIso } from './dateRange'
+import { nombreCortoDe } from './nombresCortos'
 import { aHora, minDe, type Op, type Propuesta } from './hoyCambiarPlan'
 import type { CambioDeUnDia } from './reorganizarDia'
 import { elSitio, lugarCon } from './articulos'
@@ -64,7 +65,7 @@ const claveDeSitio = (nombre: string): string =>
     .trim()
 /** (V69) «Timanfaya, los Jameos del Agua y 2 más» (los dos primeros y cuántos más). */
 const nombresConMas = (nombres: string[], cuantos = 2): string => {
-  const vistos = nombres.slice(0, cuantos).map((n) => elSitio(n))
+  const vistos = nombres.slice(0, cuantos).map((n) => nombreCortoDe(n) ?? elSitio(n))
   const mas = nombres.length - vistos.length
   const lista = vistos.length === 1 ? vistos[0] : `${vistos.slice(0, -1).join(', ')} y ${vistos[vistos.length - 1]}`
   return mas > 0 ? `${vistos.join(', ')} y ${mas} más` : lista

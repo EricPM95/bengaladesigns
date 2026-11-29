@@ -144,13 +144,14 @@ for (const [clave, route] of Object.entries(rutas)) {
       const html = pintaHtml(ReservasPanel, { route, onClose() {} }, route, { version, hoy: m.hoy, mode: 'bookings' })
       const texto = aTexto(html)
       const { enRuta } = buildEntradasBloque(route, info.entradasOrden, info.entradas, [], Object.keys(info.entradasPorSitio ?? {}))
-      const total = 4 // (Tanda 10G: «Llegada y vuelta» cuenta también en la gratis) (V22: +1 por «Seguro de viaje»)
+      // (V88, al día con la V58 §2) El resumen dice «X de N reservas listas»; N = cada cosa que se reserva: Llegada y vuelta + Alojamiento + Seguro + CADA entrada de la ruta (antes «x de 4 listo»).
+      const total = 3 + enRuta.length
       if (m.clave === 'despues') {
-        debe(!/data-blk="resumen"/.test(html) && !/Antes del viaje|Durante el viaje|empieza en|Estás en|\d de \d listo/.test(texto), '2 tarjeta', `${nombre}: después del viaje sale la tarjeta (${plano(texto).slice(0, 200)})`)
+        debe(!/data-blk="resumen"/.test(html) && !/Antes del viaje|Durante el viaje|empieza en|Estás en|\d+ de \d+ reservas? listas?/.test(texto), '2 tarjeta', `${nombre}: después del viaje sale la tarjeta (${plano(texto).slice(0, 200)})`)
         continue
       }
-      // El resumen de siempre dentro de la tarjeta, también en la gratis: «0 de 4 listo» (V22; pago) o «0 de 2 listo» (gratis), con sus fichas.
-      debe(new RegExp(`0 de ${total} listo`).test(texto), '2 tarjeta', `${nombre}: no dice «0 de ${total} listo» (${plano(texto).slice(0, 300)})`)
+      // El resumen de siempre dentro de la tarjeta, también en la gratis: «0 de N reservas listas», con sus fichas.
+      debe(new RegExp(`0 de ${total} reservas listas`).test(texto), '2 tarjeta', `${nombre}: no dice «0 de ${total} reservas listas» (${plano(texto).slice(0, 300)})`)
       const entradasHechas = enRuta.filter((item) => item.reservation).length
       debe(new RegExp(`Entradas ${entradasHechas}/${enRuta.length}`).test(texto) && /^Alojamiento$/m.test(texto), '2 tarjeta', `${nombre}: faltan las fichas Alojamiento y Entradas ${entradasHechas}/${enRuta.length} en el resumen`)
       debe(/^Llegada y vuelta$/m.test(texto.slice(0, texto.indexOf('Presupuesto') > 0 ? texto.indexOf('Presupuesto') : 600)), '2 tarjeta', `${nombre}: la ficha «Llegada y vuelta» falta (Tanda 10G: sale en las dos versiones)`)
@@ -165,25 +166,26 @@ for (const [clave, route] of Object.entries(rutas)) {
       if (m.clave.startsWith('durante')) {
         const n = Number(m.clave.slice(-1))
         const fecha = n === 1 ? 'Miércoles 10' : 'Jueves 11'
-        debe(/Estás en/.test(texto) && /Roma/.test(texto) && texto.includes(fecha) && new RegExp(`${n} de 3`).test(texto) && !DIA_N.test(texto.slice(0, texto.indexOf('Presupuesto') > 0 ? texto.indexOf('Presupuesto') : 400)), '2 tarjeta', `${nombre}: «durante» no es «Estás en Roma · ${fecha} · ${n} de 3» (${plano(texto).slice(0, 300)})`)
+        debe(/Estás en/.test(texto) && /Roma/.test(texto) && texto.includes(fecha) && new RegExp(`día ${n} de 3`).test(texto) /* (V88, V58 §3) la cabecera ya dice «Miércoles 10 · día 1 de 3» */, '2 tarjeta', `${nombre}: «durante» no es «Estás en Roma · ${fecha} · ${n} de 3» (${plano(texto).slice(0, 300)})`)
         debe(!/empieza en|Pon tus fechas/.test(texto), '2 tarjeta', `${nombre}: durante el viaje sale la cuenta atrás`)
       }
       // (Tanda 6z6b) El resumen ya no va DENTRO de la oscura: es la tarjeta clara de debajo; arriba del todo, antes que los bloques, y no hay otro «x de n listo» en la pantalla.
       const iResumen = html.indexOf('data-blk="resumen"')
       const iPrimerBloque = html.search(/data-blk="(llegada|aloj|entradas)"/)
       debe(iResumen > 0 && (iPrimerBloque < 0 || iResumen < iPrimerBloque), '2 tarjeta', `${nombre}: el resumen no está arriba, antes de los bloques`)
-      debe((html.match(/data-blk="resumen"/g) ?? []).length === 1 && (texto.match(/\d de \d listo/g) ?? []).length === 1, '2 tarjeta', `${nombre}: hay más de un resumen en la pantalla`)
+      debe((html.match(/data-blk="resumen"/g) ?? []).length === 1 && (texto.match(/\d+ de \d+ reservas? listas?/g) ?? []).length === 1, '2 tarjeta', `${nombre}: hay más de un resumen en la pantalla`)
     }
   }
   // Todo resuelto: «2 de 2 listo» (gratis) o «4 de 4 listo» (V22; de pago), con todas las fichas en verde.
   for (const version of ['gratis', 'completa']) {
     const { reservas, hoteles, route: listo } = await reservasListas(route, version)
-    const total = 4 // (V22: +1 por «Seguro de viaje»)
+    // (V88, V58 §2) «N de N reservas listas»: Llegada y vuelta + Alojamiento + Seguro + cada entrada de la ruta.
+    const total = 3 + buildEntradasBloque(route, info.entradasOrden, info.entradas, [], Object.keys(info.entradasPorSitio ?? {})).enRuta.length
     for (const hoy of clave === 'con' ? ['2027-03-01', INICIO] : [null]) {
       const nombre = `RESERVAS · ${clave} fechas · ${version} · todo listo${hoy ? ` · ${hoy}` : ''}`
       const html = pintaHtml(ReservasPanel, { route: listo, onClose() {} }, listo, { version, hoy, mode: 'bookings', reservas, hoteles, extra: { insuranceBooking: { provider: 'Seguro de viaje', startDate: '', endDate: '', precio: null } } }) // (V22: el escenario pone también el seguro)
       const texto = aTexto(html)
-      debe(new RegExp(`${total} de ${total} listo`).test(texto), '2 tarjeta', `${nombre}: con todo hecho no dice «${total} de ${total} listo» (${plano(texto).slice(0, 300)})`)
+      debe(new RegExp(`${total} de ${total} reservas listas`).test(texto), '2 tarjeta', `${nombre}: con todo hecho no dice «${total} de ${total} reservas listas» (${plano(texto).slice(0, 300)})`)
     }
   }
 }

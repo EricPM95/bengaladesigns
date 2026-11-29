@@ -274,7 +274,16 @@
       "capital": false,
       "radio_m": 300,
       "motivo_radio": "El pueblo, con su plaza y su iglesia. La Casa-Museo cae a unos 100 m, dentro: en esa zona manda el sitio más cercano (la foto cuenta para el que tienes más cerca).",
-      "foto_dentro": null
+      "foto_dentro": null,
+      "puntos_de_foto": [
+        {
+          "nombre": "Mirador de Haría, el pueblo entre palmeras",
+          "lat": 29.13158,
+          "lng": -13.51417,
+          "radio_m": 100,
+          "fuente": "https://lavozdelanzarote.com/en/things-to-do-in-lanzarote/the-7-most-spectacular-viewpoints-in-lanzarote_213682_102.html"
+        }
+      ]
     },
     "casa_museo_cesar_manrique": {
       "pais": "España",
@@ -330,7 +339,16 @@
         "lng": -13.558591
       },
       "motivo_radio": "La Caleta de Famara y la Playa de Famara (a unos 950 m una de la otra) son UN solo sitio: vale una foto hecha en el pueblo o en la playa. El centro es el punto medio de las dos.",
-      "foto_dentro": null
+      "foto_dentro": null,
+      "puntos_de_foto": [
+        {
+          "nombre": "Mirador del Risco de Famara, sobre la playa y el pueblo",
+          "lat": 29.12602,
+          "lng": -13.52319,
+          "radio_m": 100,
+          "fuente": "https://capturetheatlas.com/es/miradores-lanzarote/"
+        }
+      ]
     }
   },
   "patrimonios": {},

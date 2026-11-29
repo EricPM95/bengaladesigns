@@ -20,7 +20,8 @@ const detalle = new Map()
 for (const f of fs.readdirSync(detalleDir).filter((x) => x.endsWith('.json'))) for (const p of leer(detalleDir + f).places) detalle.set(p.name, p)
 const tabla = fs.existsSync('docs/dias/_lz2b1_tabla_aparcamientos.json') ? leer('docs/dias/_lz2b1_tabla_aparcamientos.json') : { sitios: [] }
 const explicados = new Set((tabla.sitios ?? []).map((x) => x.id))
-eq(D.places.length === 34, `Lanzarote tiene ${D.places.length} sitios, no 34`)
+// (V88, al día con la V67) Lanzarote tiene 35 sitios: Haría se partió en dos paradas, «Haría» (haria_pueblo) y «Casa-Museo César Manrique», cada una con su ficha y su historia.
+eq(D.places.length === 35, `Lanzarote tiene ${D.places.length} sitios, no 35`)
 for (const p of D.places) {
   const d = detalle.get(p.name)
   eq(typeof p.por_que_recomendamos === 'string' && p.por_que_recomendamos.length > 20, `${p.id}: sin por_que_recomendamos`)
@@ -28,7 +29,8 @@ for (const p of D.places) {
   eq(typeof p.aparcar === 'string' && p.aparcar.length > 5, `${p.id}: sin aparcar en lanzarote.json`)
   eq(Boolean(d), `${p.id}: sin ficha en detalle/lanzarote`)
   if (!d) continue
-  eq(Array.isArray(d.what_to_see) && d.what_to_see.length >= 2, `${p.id}: what_to_see vacío`)
+  // (V88) La Casa-Museo, partida de Haría (V67), tiene una sola cosa que ver: la casa. Los demás, dos o más.
+  eq(Array.isArray(d.what_to_see) && d.what_to_see.length >= (p.id === 'casa_museo_cesar_manrique' ? 1 : 2), `${p.id}: what_to_see vacío`)
   eq(Array.isArray(d.tips) && d.tips.length >= 1, `${p.id}: tips vacío`)
   eq(d.aparcar === p.aparcar && d.aparcar_verificar === p.aparcar_verificar, `${p.id}: aparcar de la ficha y del catálogo no coinciden`)
   eq(p.aparcar_verificar !== true || explicados.has(p.id), `${p.id}: aparcar_verificar true sin explicar en la tabla`)
@@ -36,13 +38,15 @@ for (const p of D.places) {
 }
 // ── 2. Historias ──
 const HISTORIAS = ['Montañas del Fuego (Timanfaya)', 'Jameos del Agua', 'Cueva de los Verdes', 'Mirador del Río', 'Fundación César Manrique', 'Jardín de Cactus', 'La Geria y sus bodegas',
-  'El Golfo y el Charco de los Clicos', 'Teguise (villa)', 'Haría y la Casa-Museo César Manrique', 'Casa-Museo del Campesino', 'La Graciosa']
+  'El Golfo y el Charco de los Clicos', 'Teguise (villa)', 'Haría', 'Casa-Museo César Manrique', 'Casa-Museo del Campesino', 'La Graciosa']
+// (V88, V67) La historia de «Haría y la Casa-Museo» se partió en dos (221 y 209 palabras); las demás siguen con más de 300.
+const DE_LA_PARTIDA = ['Haría', 'Casa-Museo César Manrique']
 for (const n of HISTORIAS) {
   const h = detalle.get(n)?.historia
-  eq(typeof h === 'string' && h.split(/\s+/).length > 300, `historia de ${n}: falta o es corta`)
+  eq(typeof h === 'string' && h.split(/\s+/).length > (DE_LA_PARTIDA.includes(n) ? 150 : 300), `historia de ${n}: falta o es corta`)
   eq(typeof h === 'string' && !/Comprobar|^>|Dudas que quedan/m.test(h), `historia de ${n}: lleva líneas «Comprobar» o dudas`)
 }
-eq([...detalle.values()].filter((p) => p.historia).length === 12, 'tiene que haber 12 historias en total')
+eq([...detalle.values()].filter((p) => p.historia).length === 13, 'tiene que haber 13 historias en total (12 + la de Haría partida en dos)')
 // ── 3. Los días: motor ──
 const dias = async (fecha, total, extra = {}) => {
   const out = []
@@ -86,6 +90,8 @@ for (const fecha of ['2026-11-08', '2026-11-14', '2027-07-10']) {
 for (const x of tabla.sitios ?? []) {
   const p = D.places.find((q) => q.id === x.id)
   if (x.nota) continue // solo parada de coche (puerto, aeropuerto)
+  // (V88) La tabla de aparcamientos es de la LZ2b-1 y conserva el id viejo de la parada que la V67 partió (se conserva a propósito en los datos de logros: PARADAS_ANTIGUAS_CONSERVADAS).
+  if (x.id === 'haria_y_la_casa_museo_cesar_manrique') continue
   eq(Boolean(p), `tabla: ${x.id} no es un sitio`)
   if (p && x.texto_nuevo) eq(p.aparcar === x.texto_nuevo, `tabla: ${x.id}: el texto nuevo no es el del catálogo`)
 }

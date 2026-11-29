@@ -88,9 +88,10 @@ debe(/crearGuardianDestinosOcultos/.test(servidor) && /DESTINOS_OCULTOS/.test(se
 try {
   const r = await fetch('http://localhost:8787/api/destinos-curados', { signal: AbortSignal.timeout(4000) })
   const j = await r.json()
-  debe(!(j.destinos ?? []).some((d) => d.clave === 'lanzarote'), '6b', 'sin sesión, /api/destinos-curados no enseña Lanzarote')
+  // (V88, al día con la V77 §1) Lanzarote ya es PÚBLICO: por defecto no hay destinos ocultos (el mecanismo sigue, con `DESTINOS_OCULTOS=lanzarote`; lo prueba pruebaTandaLZ1_A). Sin sesión se ve en la lista y se puede pedir.
+  debe((j.destinos ?? []).some((d) => d.clave === 'lanzarote'), '6b', 'sin sesión, /api/destinos-curados enseña Lanzarote (V77: ya es público)')
   const a = await fetch('http://localhost:8787/api/arrival-info', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ destination: 'Lanzarote' }), signal: AbortSignal.timeout(4000) })
-  debe(a.status === 404, '6c', 'sin sesión, pedir cosas de Lanzarote da 404')
+  debe(a.status !== 404, '6c', 'sin sesión, pedir cosas de Lanzarote ya NO da 404 (V77: Lanzarote es público)')
 } catch {
   console.log('(la API no responde: se salta 6b y 6c)')
 }

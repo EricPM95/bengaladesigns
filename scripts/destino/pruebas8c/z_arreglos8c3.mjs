@@ -176,7 +176,8 @@ export default async function ({ debe, leer, sinComentarios }) {
 
   /* ── 11. El sello estampado al acabar el viaje ── */
   const rv = L('src/components/logros/momentos/ResumenViaje.tsx')
-  debe(/'ver-sello' : 'sello'\}:\$\{tripId\}/.test(rv) && /data-estampar-sello/.test(rv) && /Estampar mi sello/.test(rv), 'sello', 'el aviso de viaje acabado abre el pasaporte con el sello del viaje estampándose')
+  // (V88, al día con la V79) El botón es [Ver mi pasaporte] (granate, `data-ver-pasaporte`; antes [Estampar mi sello]): con el sello sin estampar abre el pasaporte en `sello:<viaje>` (se estampa la primera vez) y, ya estampado, en `ver-sello:<viaje>`.
+  debe(/'ver-sello' : 'sello'\}:\$\{tripId\}/.test(rv) && /data-ver-pasaporte/.test(rv) && /Ver mi pasaporte/.test(rv) && /yaEstampado \? 'ver' : 'estampar'/.test(rv), 'sello', 'el resumen del viaje abre el pasaporte con el sello del viaje estampándose (la primera vez)')
   debe(/cerrar\(\)[\s\S]{0,80}abrir\(\{ t: 'pasaporte'/.test(rv), 'sello', 'primero se cierra el aviso y luego se abre el pasaporte')
   debe(/pedida\?\.startsWith\('sello:'\)/.test(L('src/components/logros/pantallas/PasaporteScreen.tsx')), 'sello', 'el pasaporte sabe abrirse en el sello de un viaje')
 

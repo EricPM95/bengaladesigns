@@ -52,7 +52,10 @@
     "cocina": "marisco, con la langosta elegida del vivero. Precio €€.",
     "horario": "todos los días de 12:00 a 21:00 (Wanderlog). Capture the Atlas (2023) daba de 11:30 a 21:30.",
     "reserva": "aconsejada, sobre todo el domingo a mediodía.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "lat": 28.861096,
+    "lng": -13.832906,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Avenida Marítima 39», Avenida Marítima 39, 35580 Yaiza, Las Palmas, España; a 241 m del centro de Playa Blanca; es el punto de su dirección en la calle (no el local exacto). Comprobada a mano."
    },
    {
     "rol": "alternativa",
@@ -84,9 +87,9 @@
     "horario": "comidas todos los días de 13:00 a 16:00; cenas desde las 17:30 o las 18:00 hasta las 22:00 (Michelin).",
     "reserva": "sí, y sobre todo el sábado.",
     "cierra_dias": [],
-    "lat": 29.146568,
-    "lng": -13.4993787,
-    "coord_fuente": "Guía Michelin, ficha de Tacande (Plaza del Castillo 5, Haría): coordenadas del punto de búsqueda de cercanos, que usa su posición (27-nov-2026). Aproximada: confirmar"
+    "lat": 29.146728,
+    "lng": -13.499276,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Tacande Restaurant», Plaza del Castillo, 35520 Haría, España; a 852 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "alternativa",
@@ -95,7 +98,10 @@
     "cocina": "fusión con base canaria (pescado, sancocho). Menos de 20 € por persona (GastroRanking).",
     "horario": "de lunes a jueves de 13:00 a 18:00; viernes y sábado de 13:00 a 22:00; domingo de 13:00 a 21:00.",
     "reserva": "sin confirmar.",
-    "cierra_dias": []
+    "cierra_dias": [],
+    "lat": 29.148388,
+    "lng": -13.498343,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Puerta Verde», C. Fajardo, 35520 Haría, España; a 1057 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "otra",
@@ -239,7 +245,10 @@
     "cocina": "mediterránea; arroz negro y pescado del día. Precio €€.",
     "horario": "Wanderlog da todos los días de 13:00 a 22:00. En 2023 era de lunes a sábado de 18:00 a 21:30, así que está sin confirmar.",
     "cierra_dias": [],
-    "revisa_horario": true
+    "revisa_horario": true,
+    "lat": 28.857975,
+    "lng": -13.813214,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Casa Roja», Puerto Deportivo Marina Rubicón, 35580 Yaiza, España; a 79 m del centro de Marina Rubicón, Playa Blanca; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "alternativa",
@@ -250,7 +259,10 @@
     "horario": "de miércoles a lunes de 13:00 a 22:00; cierra el martes.",
     "cierra_dias": [
      2
-    ]
+    ],
+    "lat": 28.859388,
+    "lng": -13.816411,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurant Casa Carlos», Puerto Marina Rubicon, 35580 Yaiza, España; a 1379 m del centro de Playa Blanca; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "otra",
@@ -357,7 +369,10 @@
     "cierra_dias": [
      4,
      5
-    ]
+    ],
+    "lat": 29.222592,
+    "lng": -13.452665,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurante La Maresia», C. la Quemadita, 35541 Haría, España; a 1025 m del centro de Orzola; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "alternativa",
@@ -391,7 +406,10 @@
      2
     ],
     "rol": "restaurante",
-    "direccion": "Av. César Manrique, 6 (Charco de San Ginés)."
+    "direccion": "Av. César Manrique, 6 (Charco de San Ginés).",
+    "lat": 28.961612,
+    "lng": -13.545073,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "rol": "alternativa",
@@ -559,7 +577,10 @@
     "reserva": "aconsejada.",
     "cierra_dias": [
      3
-    ]
+    ],
+    "lat": 29.000424,
+    "lng": -13.490225,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «La Bohemia», Lanzarote, 35508 Teguise, España; a 160 m del centro de Costa Teguise; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "nombre": "Villa Toledo",
@@ -603,7 +624,10 @@
     "horario": "de miércoles a lunes de 10:00 a 23:00 (dato de 2023).",
     "cierra_dias": [
      2
-    ]
+    ],
+    "lat": 28.961612,
+    "lng": -13.545073,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Malecón», Av. César Manrique, 35500 Arrecife, España; a 136 m del centro de Arrecife; cae en la calle de su dirección. Comprobada a mano."
    }
   ],
   "el_norte": [
@@ -624,7 +648,10 @@
     "horario": "todos los días de 9:00 a 22:00, salvo el miércoles, que cierra.",
     "cierra_dias": [
      3
-    ]
+    ],
+    "lat": 29.146642,
+    "lng": -13.498382,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Centro Cultural La Tegala», Pl. León y Castillo, 35520 Haría, España; a 879 m del centro de Haría; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "nombre": "El Charcón",
@@ -669,7 +696,10 @@
     "cierra_dias": [
      0,
      6
-    ]
+    ],
+    "lat": 29.060589,
+    "lng": -13.560578,
+    "coord_fuente": "Mapbox Search Box (2026-11-29): «Restaurante Palacio Ico», C. el Rayo, 35530 Teguise, España; a 333 m del centro de Teguise; cae en la calle de su dirección. Comprobada a mano."
    },
    {
     "nombre": "Casa Cejas",

@@ -54,7 +54,7 @@ const aMin = (hora: string | null | undefined): number | null => {
 }
 
 /** (V73 §3) «La Geria: falta tu foto»: los sitios del reto que están en la ruta de hoy, que ya has visto (están entre las paradas hechas) y de los que aún no tienes el pedazo. El número y el texto dicen lo mismo. */
-export const textoFaltaFoto = (nombres: string[]): string => `${unir(nombres.map(displayStopName))}: falta tu foto`
+export const textoFaltaFoto = (nombres: string[]): string => `${unir(nombres.map(displayStopName), true)}: falta tu foto`
 
 function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = null, onAnadir }: { reto: RetoDeHoy; ancho: 'completa' | 'fila'; onAbrir: () => void; faltaFoto?: string[]; /** (V73) Con el día acabado: el sitio cercano y abierto ahora que sumaría hoy. */ cercaYAbierto?: SitioDeReto | null; onAnadir?: () => void }) {
   const tengo = reto.total - reto.faltan

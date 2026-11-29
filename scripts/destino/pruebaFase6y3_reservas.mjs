@@ -151,15 +151,9 @@ for (const fechas of [true, false]) {
   debe(JSON.stringify(nombresDe(sin)) === JSON.stringify(nombresDe(base)), '2 quitar', `${nombre}: quitar el Free Tour toca otras paradas (${JSON.stringify(nombresDe(sin))})`)
   debe(sin.days.every((d, i) => i === 1 || JSON.stringify(d) === JSON.stringify(conFT.days[i])), '2 quitar', `${nombre}: quitar el Free Tour cambia otro día`)
   debe(llamadasAlMotor.length === 0, '2 quitar', `${nombre}: quitar el Free Tour llama al motor`)
-  const aviso = useAddFlowStore.getState().toast
-  debe(aviso && /Free Tour/.test(aviso.message) && /quitado/.test(aviso.message), '2 aviso', `${nombre}: no queda el aviso corto al quitar el Free Tour (${aviso?.message})`)
-  // [Deshacer]: devuelve la reserva y la parada, tal cual.
-  useAddFlowStore.getState().undo()
-  const vuelta = ahora()
-  debe(JSON.stringify(vuelta) === JSON.stringify(conFT) && JSON.stringify(useRouteStore.getState().reservations) === JSON.stringify(resConFT), '2 deshacer', `${nombre}: «Deshacer» no devuelve la reserva y la parada tal cual estaban`)
-  debe(useAddFlowStore.getState().toast === null, '2 deshacer', `${nombre}: el aviso se queda después de «Deshacer»`)
-  // Quitar y volver a añadir: sin duplicar la parada.
-  removeReservationWithUndo('r-ft')
+  // (V88, al día con la V77 (30) y la V86) Borrar una reserva NO lleva aviso ni [Deshacer]: la hoja de confirmar ya dice la verdad («no se puede deshacer»). Se quita la reserva y su parada, y no queda ningún aviso.
+  debe(useAddFlowStore.getState().toast === null, '2 aviso', `${nombre}: al quitar el Free Tour no debe quedar aviso ni [Deshacer] (queda ${useAddFlowStore.getState().toast?.message})`)
+  // Volver a añadirlo: sin duplicar la parada.
   useRouteStore.getState().addReservation(r1, null, entradaSinFoto)
   debe(ahora().days.flatMap((d) => d.stops).filter((s) => s.isFreeTour).length === 1, '2 quitar', `${nombre}: quitar y volver a añadir deja el Free Tour repetido o perdido`)
 
@@ -167,7 +161,7 @@ for (const fechas of [true, false]) {
   montar(rutaMano(3, { fechas }), [['Coliseo'], [], []])
   useRouteStore.getState().addReservation(reserva('r-col', 'Coliseo', ['Coliseo'], fechas ? INICIO : null, fechas ? null : 1, '10:00'), null)
   removeReservationWithUndo('r-col')
-  debe(useRouteStore.getState().reservations.length === 0 && ahora().days[0].stops.some((s) => s.name === 'Coliseo') && useAddFlowStore.getState().toast?.message === 'Entrada quitada del viaje', '2 otras', `${nombre}: quitar otra reserva quita su parada o no deja el aviso «Entrada quitada del viaje» (Tanda 6y4: ahora con Deshacer, ver 6y4)`)
+  debe(useRouteStore.getState().reservations.length === 0 && ahora().days[0].stops.some((s) => s.name === 'Coliseo') && useAddFlowStore.getState().toast === null, '2 otras', `${nombre}: quitar otra reserva quita su parada o deja un aviso (V77 (30): borrar no lleva aviso ni Deshacer; su parada se queda)`)
 }
 // En la ruta nuestra no cambia nada: la parada que el motor puso no se quita con la reserva.
 {
@@ -206,7 +200,7 @@ for (const fechas of [true, false]) {
   }
   for (const dir of ['src', 'server', 'shared', 'scripts']) recorre(dir)
   // (al día, 19-nov) La 10S7c añadió a propósito [Pasarlo a otro día] (el aviso de un imprescindible que no cabe en el día adaptado al vuelo): esos ficheros salen de la regla.
-  const DE_LA_10S7C = /AvisoNoCabe|adaptarVuelos|imprescindiblesGrandes|pasarImprescindible|useReorganizarStore|pruebaTanda10S7c|hoy[\\/]piezas|CambiarPlan|HorarioHoy|hoyCambiarPlan|generarRepasoV\d+|pruebaTandaHOY2_B|pruebaV4\d|HojaDelDia|hoyPeligro|capturasV\d+|catalogoV\d+/ // (V68: las hojas de HOY de la V54-V67 y sus capturas también tienen [Pasarlo a otro día]) (V43 §1, 24-nov) las hojas de propuesta de HOY tienen su botón dorado que dice lo que hace («Pasarlo al viernes 27», «Añadirlo a tu día»): no son los avisos de RESERVAS de esta regla
+  const DE_LA_10S7C = /AvisoNoCabe|adaptarVuelos|imprescindiblesGrandes|pasarImprescindible|useReorganizarStore|pruebaTanda10S7c|hoy[\\/]piezas|CambiarPlan|HorarioHoy|hoyCambiarPlan|generarRepasoV\d+|pruebaTandaHOY2_B|pruebaV4\d|pruebaV8\d|HojaDeAyer|HojaDelDia|hoyPeligro|capturasV\d+|catalogoV\d+/ // (V68: las hojas de HOY de la V54-V67 y sus capturas también tienen [Pasarlo a otro día]) (V43 §1, 24-nov) las hojas de propuesta de HOY tienen su botón dorado que dice lo que hace («Pasarlo al viernes 27», «Añadirlo a tu día»): no son los avisos de RESERVAS de esta regla
   const sucios = visitados.filter((f) => !DE_LA_10S7C.test(f) && textoViejo.test(fs.readFileSync(f, 'utf8')))
   debe(visitados.length > 100 && sucios.length === 0, '3 textos', `quedan ${palabras.join('/')} en: ${sucios.join(', ')}`)
 

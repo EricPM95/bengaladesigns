@@ -172,7 +172,7 @@ export function responderCansados(p: { route: Route; day: DayPlan; ctx: Contexto
       id: `cansados-opcional-${items.map((i) => i.stop.id).join('+')}`,
       tipo: 'cansados',
       intro: segunGrupo('¿Y si por hoy lo dejáis aquí? Lo que queda no es imprescindible.', '¿Y si por hoy lo dejas aquí? Lo que queda no es imprescindible.'),
-      cambia: { titulo: `${unir(nombres)} ${nombres.length > 1 ? 'pasan' : 'pasa'} a «Lugares pendientes»`, detalle: segunGrupo('Lo podéis recuperar cuando queráis.', 'Lo puedes recuperar cuando quieras.') },
+      cambia: { titulo: `${unir(nombres, true)} ${nombres.length > 1 ? 'pasan' : 'pasa'} a «Lugares pendientes»`, detalle: segunGrupo('Lo podéis recuperar cuando queráis.', 'Lo puedes recuperar cuando quieras.') },
       mantiene: { titulo: segunGrupo('todo lo que ya habéis visto', 'todo lo que ya has visto'), detalle: 'Nada se pierde.' },
       ops: q.ops,
       caso: undefined,

@@ -41,7 +41,7 @@ const recorrer = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((
 
 const { M, ponerVersion, limpiar } = await prepararSSR('scripts/destino/_tanda7_reservas_entrada.tsx')
 const {
-  createElement, renderToStaticMarkup, HojaVueloDelAdmin, HojaTuAlojamiento, LlegadaYVuelta, AlojamientoReservas, BotonComoLlegarAlojamiento, BilleteDeVuelo, TarjetaTuUltimoDia, textosDelUltimoDia, DayDetailPanel, ReservasPanel, useRouteStore, useAddFlowStore, quitarConDeshacer,
+  cambiarConDeshacer, createElement, renderToStaticMarkup, HojaVueloDelAdmin, HojaTuAlojamiento, LlegadaYVuelta, AlojamientoReservas, BotonComoLlegarAlojamiento, BilleteDeVuelo, TarjetaTuUltimoDia, textosDelUltimoDia, DayDetailPanel, ReservasPanel, useRouteStore, useAddFlowStore, quitarConDeshacer,
   AvisosProbe, fetchDestinationExcursions, fetchArrivalInfo, medioOf, puntoPorDefecto, legOf, billeteDe, codigoDeUnPunto, enlaceComoLlegarAlojamiento, direccionDelAlojamiento, camposDelViajero, vueltaCambiada, sellarVueltaAlAbrir, rehacerPorCambioDeVuelo,
 } = M
 const consolaError = console.error
@@ -332,7 +332,11 @@ console.log('6. Quitar el vuelo y Deshacer')
   quitarConDeshacer('Ida quitada del viaje', () => useRouteStore.getState().removeFlightLeg('arrival'))
   const quitada = tomaRuta()
   debe(quitada.arrivalFlightTime === null && quitada.arrivalOtraHora === null && quitada.arrivalOtroPunto === null && quitada.arrivalPointId === null, '6 se quita', 'quitar el vuelo no borra la hora, el punto y las casillas')
-  debe(Boolean(useAddFlowStore.getState().toast), '6 aviso', 'quitar el vuelo no deja el aviso con [Deshacer]')
+  // (V88, al día con la V77 (30)) Quitar el vuelo NO deja aviso ni [Deshacer] (la hoja de confirmar ya dice «no se puede deshacer»). La pieza de [Deshacer] que sigue existiendo, `cambiarConDeshacer`, devuelve todo tal cual:
+  debe(useAddFlowStore.getState().toast === null, '6 aviso', 'quitar el vuelo no debe dejar aviso ni [Deshacer]')
+  poner(original)
+  cambiarConDeshacer('Ida quitada del viaje', () => useRouteStore.getState().removeFlightLeg('arrival'))
+  debe(Boolean(useAddFlowStore.getState().toast), '6 aviso', 'cambiarConDeshacer no deja el aviso con [Deshacer]')
   useAddFlowStore.getState().undo()
   const vuelta = tomaRuta()
   for (const campo of ['arrivalFlightTime', 'arrivalPointId', 'arrivalCodigo', 'arrivalCompania', 'arrivalOtroPunto', 'arrivalOtraHora']) debe(vuelta[campo] === original.extra?.[campo] || vuelta[campo] === original[campo], '6 deshacer', `Deshacer no devolvió ${campo}: ${vuelta[campo]}`)

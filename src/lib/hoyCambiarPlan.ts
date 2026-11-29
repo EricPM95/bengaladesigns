@@ -2,6 +2,7 @@ import { seasonFit } from '../../shared/routeEngine/availability.js'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { horarioDeParada } from './horarioDeParada'
 import { displayStopName } from './format'
+import { enLista } from './nombresCortos'
 import { puntualidadDe } from './puntualidadEntradas'
 import { posicionDeMenosRodeo, primerHuecoLibre, pesoDe, type DatosDeImportancia } from './masVisitas'
 import { numberedStopsOf } from './stopKind'
@@ -161,7 +162,12 @@ export function diaAdmite(day: DayPlan | undefined): boolean {
   return Boolean(day && !day.isReturnLeg && !day.isExcursionDay && day.interruptor?.mode !== 'excursion' && day.dayType !== 'excursion')
 }
 
-export const unir = (lista: string[]): string => (lista.length <= 1 ? (lista[0] ?? '') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`)
+/** «A, B y C». (V88) Con VARIOS sitios, cada uno va con su nombre corto si lo tiene (`nombre_corto`, src/lib/nombresCortos.ts: «el Foro Romano» en vez de «Foro Romano y Palatino»); con uno solo, el nombre de siempre. `inicio`: la frase empieza por la lista (mayúscula). */
+export const unir = (lista: string[], inicio = false): string => {
+  if (lista.length <= 1) return lista[0] ?? ''
+  const cortos = lista.map((n, i) => enLista(n, inicio && i === 0))
+  return `${cortos.slice(0, -1).join(', ')} y ${cortos[cortos.length - 1]}`
+}
 export const nombre = (s: Stop) => displayStopName(s.name)
 
 /** Minutos de ir de un sitio a otro (con 5 mínimo; en coche, con la curva de la carretera y +5 de aparcar). */
@@ -559,13 +565,13 @@ export function proponerPasarLoQueFalta(p: { route: Route; day: DayPlan; ctx: Co
   const movidas = quitadas.filter((q) => q.destino === 'manana')
   const sinDia = quitadas.filter((q) => q.destino === 'sobra')
   const resumen: NonNullable<Propuesta['resumen']> = movidas.map((q) => ({ icono: 'mover' as const, texto: `${q.nombre} pasa al ${q.aDia}` }))
-  if (sinDia.length) resumen.push({ icono: 'quitar', texto: `${unir(sinDia.map((q) => q.nombre))} se queda en «Lugares pendientes»: no cabe en otro día` })
+  if (sinDia.length) resumen.push({ icono: 'quitar', texto: `${unir(sinDia.map((q) => q.nombre), true)} se queda en «Lugares pendientes»: no cabe en otro día` })
   resumen.push({ icono: 'ok', texto: 'Lo que tienes reservado no se toca' })
   return {
     id: 'pasar-lo-que-falta',
     tipo: 'retraso',
     intro: 'Pasamos a otros días lo que hoy ya no te da tiempo a hacer, cada cosa donde mejor encaja.',
-    cambia: { titulo: `${unir(quitadas.map((q) => q.nombre))} sale de hoy`, detalle: 'Cada parada, a su mejor día.' },
+    cambia: { titulo: `${unir(quitadas.map((q) => q.nombre), true)} sale de hoy`, detalle: 'Cada parada, a su mejor día.' },
     mantiene: { titulo: 'tus reservas', detalle: 'Las horas fijas no se tocan.' },
     ops,
     boton: 'Pasar lo que falta a otros días',
@@ -619,7 +625,7 @@ export function proponerPasarSitios(p: { route: Route; day: DayPlan; ctx: Contex
     id: 'pasar-sitios',
     tipo: 'otro_dia',
     intro: p.intro,
-    cambia: { titulo: `${unir(quitadas.map((q) => q.nombre))} sale de hoy`, detalle: 'Cada sitio, a su mejor día.' },
+    cambia: { titulo: `${unir(quitadas.map((q) => q.nombre), true)} sale de hoy`, detalle: 'Cada sitio, a su mejor día.' },
     mantiene: { titulo: 'tus reservas', detalle: 'Las horas fijas no se tocan.' },
     ops,
     boton: todosPend ? (plural ? 'Guardarlos en pendientes' : 'Guardarlo en pendientes') : dest.size === 1 && quitadas.every((q) => q.destino === 'manana') ? `Pasar${plural ? 'los' : 'lo'} al ${[...dest][0]?.replace(/ \d+$/, '')}` : 'Pasarlos a otro día',
@@ -1046,7 +1052,7 @@ export function proponerAnadir(p: { route: Route; day: DayPlan; stop: Stop; ctx:
         }
         const nombres = quitadas.map((x) => x.nombre)
         const aMan = quitadas.some((x) => x.destino !== 'sobra')
-        salida.push({ id: k, tipo: 'anadir', caso: 'b', intro: `Para incluir ${n}, tendríamos que mover ${unir(nombres)}.`, cambia: { titulo: `${unir(nombres)} pasa${nombres.length > 1 ? 'n' : ''} ${aMan ? 'a la mañana de mañana' : 'a «Lugares pendientes»'}`, detalle: `Así ${n} entra hoy.` }, mantiene: { titulo: 'tus reservas', detalle: 'Las horas fijas no se tocan.' }, ops, quitadas, corridas: sim.nuevas.size, intactas: items.filter((it) => it.fija).map((it) => it.stop.id) })
+        salida.push({ id: k, tipo: 'anadir', caso: 'b', intro: `Para incluir ${n}, tendríamos que mover ${unir(nombres)}.`, cambia: { titulo: `${unir(nombres, true)} pasa${nombres.length > 1 ? 'n' : ''} ${aMan ? 'a la mañana de mañana' : 'a «Lugares pendientes»'}`, detalle: `Así ${n} entra hoy.` }, mantiene: { titulo: 'tus reservas', detalle: 'Las horas fijas no se tocan.' }, ops, quitadas, corridas: sim.nuevas.size, intactas: items.filter((it) => it.fija).map((it) => it.stop.id) })
       }
     }
   }

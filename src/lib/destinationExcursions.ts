@@ -4,6 +4,7 @@
  * Roma en el código. Mientras llega la API de afiliados, el servidor da las que hay curadas; cuando llegue, las tarjetas, la nota media
  * y las opiniones salen de ahí sin cambiar el diseño.
  */
+import { registrarNombresCortos } from './nombresCortos'
 import { useEffect, useState } from 'react'
 import type { Excursion, StopEntrada } from './types'
 import { mapExcursionList, type GeneratedExcursion } from './mapGeneratedRoute'
@@ -93,6 +94,8 @@ export function fetchDestinationExcursions(destination: string): Promise<Destina
       const result: DestinationExcursions = data?.found
         ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, cargado: true }
         : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, cargado: true }
+      // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
+      registrarNombresCortos(result.nombresCortosLista)
       cache.set(key, result)
       return result
     })

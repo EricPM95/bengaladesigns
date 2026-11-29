@@ -1,4 +1,5 @@
 import type { DateNotice, DateNoticeIcon } from './types'
+import { nombreCortoDe } from './nombresCortos'
 import { placeWithArticle } from '../../shared/routeEngine/whyTexts.js'
 
 /** Los iconos ilustrados que existen (DateNoticeIcons.tsx); uno desconocido del JSON cae a 'fiesta'. */
@@ -37,7 +38,12 @@ export function conArticulos(frase: string): string {
   const m = /^(.+?) (cierra|cierran|cambia|cambian)( su horario)? (el .+)$/.exec(frase)
   if (!m || /:/.test(m[1]) || /^(el|la|los|las)\s/i.test(m[1])) return frase
   const partes = m[1].split(/, | y /)
-  const lista = partes.map((nombre, i) => (/\d+ lugar(es)? más/.test(nombre) ? nombre : i === 0 ? placeWithArticle({ name: nombre }).replace(/^./, (c) => c.toUpperCase()) : placeWithArticle({ name: nombre })))
+  const lista = partes.map((nombre, i) => {
+    if (/\d+ lugar(es)? más/.test(nombre)) return nombre
+    // (V88) Con varios sitios, el nombre corto si lo tiene (ya lleva su artículo: «el Foro Romano»).
+    const con = partes.length > 1 ? (nombreCortoDe(nombre) ?? placeWithArticle({ name: nombre })) : placeWithArticle({ name: nombre })
+    return i === 0 ? con.replace(/^./, (c) => c.toUpperCase()) : con
+  })
   const texto = lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`
   return `${texto} ${m[2]}${m[3] ?? ''} ${m[4]}`
 }

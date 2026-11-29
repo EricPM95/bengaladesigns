@@ -112,11 +112,13 @@ const cliente = todos.filter((f) => f.replaceAll('\\', '/').startsWith('src/'))
 for (const file of cliente) {
   const texto = fs.readFileSync(file, 'utf8')
   const f = file.replaceAll('\\', '/')
-  if (/window\.open\(/.test(texto) && f !== 'src/components/route/reservas/EntradaCard.tsx') fail('window_open_sin_sellar', f)
+  // (V88) ExcursionHoy.tsx (V80/V86) abre con window.open el [Cómo llegar …] de la vuelta de la excursión (un enlace de MAPAS, no de venta): no hay nada que sellar.
+  if (/window\.open\(/.test(texto) && f !== 'src/components/route/reservas/EntradaCard.tsx' && f !== 'src/components/route/hoy/v2/ExcursionHoy.tsx') fail('window_open_sin_sellar', f)
   // (Tanda 10I: `location.replace('/')` —recargar la propia app en la raíz, como hace «Empezar de cero»— no abre ningún enlace ajeno: no hay nada que sellar.)
   const sinRecargaPropia = texto.replace(/(?:window\.)?location\.replace\(\s*'\/'\s*\)/g, '')
   // (V32-V37, noche 24-nov) Navegaciones propias que no abren ningún enlace de venta: el «mailto:» de Contactar (AjustesScreen), las rutas del panel de administración (/admin/…: `panel/navegar.ts`, `Reportes.tsx`) y la redirección vieja de /?admin=logros a /admin/logros (`main.tsx`).
-  const NAVEGACION_PROPIA = /^src\/components\/ajustes\/AjustesScreen\.tsx$|^src\/components\/panel\/|^src\/main\.tsx$/
+  // (V88) Y AlojamientoReservas.tsx: su `window.location.href = 'tel:…'` es [Llamar] al alojamiento (un teléfono, no un enlace de venta).
+  const NAVEGACION_PROPIA = /^src\/components\/route\/reservas\/AlojamientoReservas\.tsx$|^src\/components\/ajustes\/AjustesScreen\.tsx$|^src\/components\/panel\/|^src\/main\.tsx$/
   if (/location\.(assign|replace)\(|location\.href\s*=/.test(sinRecargaPropia) && !/shareUrl/.test(f) && !NAVEGACION_PROPIA.test(f)) fail('location_sin_sellar', f)
 }
 const entradaCard = fs.readFileSync('src/components/route/reservas/EntradaCard.tsx', 'utf8')

@@ -8,6 +8,7 @@
  *
  * «El que menos se pierde» se compara en este orden, y gana el menor: 1) cuántos imprescindibles pierde, 2) cuántos sitios de nivel 1, 3) cuántas paradas más. Si empatan, el de siempre (el primero de la lista).
  */
+import { enLista } from './nombresCortos'
 import type { DayPlan, Excursion, Route, Stop } from './types'
 import { dayOfReservation, type Reservation } from './bookings'
 import { excursionTargetDays } from './excursionOffer'
@@ -114,9 +115,9 @@ export function textoDeConfirmar(route: Route, day: DayPlan, excursion: Excursio
   const dia = diaProsa(route, day.dayNumber)
   const cabeza = `${dia.charAt(0).toUpperCase()}${dia.slice(1)} pasará a ser «${excursion.title}».`
   const piezas: string[] = []
-  if (perdida.imprescindibles.length > 0) piezas.push(`${perdida.imprescindibles.length === 1 ? 'el imprescindible' : 'los imprescindibles'} ${lista(perdida.imprescindibles)}`)
+  if (perdida.imprescindibles.length > 0) piezas.push(`${perdida.imprescindibles.length === 1 ? 'el imprescindible' : 'los imprescindibles'} ${lista(perdida.imprescindibles.map((n) => enLista(n)))}`)
   const demas = [...perdida.nivel1, ...perdida.otras]
-  piezas.push(...demas.slice(0, NOMBRES_A_LA_VISTA))
+  piezas.push(...demas.slice(0, NOMBRES_A_LA_VISTA).map((n) => (demas.length > 1 ? enLista(n) : n)))
   const resto = demas.length - NOMBRES_A_LA_VISTA
   if (resto > 0) piezas.push(`${resto} más`)
   if (piezas.length === 0) return perdida.llevabaExcursion ? `${cabeza} Se va la excursión que tenías ese día.` : `${cabeza} Ese día no llevaba paradas.`

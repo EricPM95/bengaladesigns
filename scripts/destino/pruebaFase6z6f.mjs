@@ -49,6 +49,7 @@ console.log('Tips')
     'RestaurantDetailSheet.tsx', // dentro de PlaceExplorerScreen (portal)
     'MenusDelInvitado.tsx', // el menú del invitado (fondo transparente que cierra el menú), como StopMenu
     'VisorDeAnimacion.tsx', // (V36b) solo lo NOMBRA en un comentario («los `fixed inset-0` de un iPhone»); es el visor del estudio de sonidos del administrador
+    'ResumenViaje.tsx', // (V88) el «Resumen de tu viaje a…» (logros/momentos): lo monta MomentosHost, que cuelga de la raíz de App (`PiezaSegura`), no un panel; pantalla completa a propósito (V79/V84)
     'PrimeraVezArranque.tsx', // (V31) la cortina «Cargando» de la primera vez: cuelga de la raíz de App (`PiezaSegura`), no de ningún panel
   ]
   const todos = ficheros('src/components').filter((f) => /fixed inset-0/.test(leer(f)) && !/createPortal/.test(leer(f)))
@@ -100,7 +101,8 @@ console.log('Resumen')
   const r = leer('src/components/route/reservas/ResumenViaje.tsx')
   const cuerpo = r.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
   ok(!/Tu viaje a/.test(cuerpo), '4a la tarjeta clara todavía dice «Tu viaje a…»')
-  ok(/\{listas\} de \{fichas\.length\} listo/.test(cuerpo), '4b la tarjeta clara no dice «x de n listo»')
+  // (V88, al día con la V58 §2) Ahora dice «X de N reservas listas» (N = cada cosa que se reserva), no «x de n listo».
+  ok(/\{listas\} de \{total\} \{total === 1 \? 'reserva lista' : 'reservas listas'\}/.test(cuerpo), '4b la tarjeta clara no dice «X de N reservas listas»')
   ok(/--accent\)/.test(cuerpo) && /<em /.test(cuerpo), '4c la tarjeta clara ha perdido su estilo (oro de la marca, cursiva; Tanda 10E: ya no es frambuesa)')
   ok(/h-1 flex-1 rounded/.test(cuerpo) && /rounded-full/.test(cuerpo), '4d la tarjeta clara ha perdido sus rayas o sus botones redondos')
   ok(!/ciudad/.test(cuerpo), '4e la tarjeta clara todavía recibe la ciudad')

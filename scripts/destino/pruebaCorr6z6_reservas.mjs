@@ -183,7 +183,7 @@ for (const [clave, route] of Object.entries(rutas)) {
     const clara = html.slice(html.indexOf('data-blk="resumen"'), html.indexOf('data-blk="', html.indexOf('data-blk="resumen"') + 12))
     const nombre = `todo listo · ${clave} fechas · ${version}`
     debe((() => { const m = /(\d+) de (\d+) reservas listas/.exec(aTexto(clara)); return Boolean(m) && m[1] === m[2] })(), '1b clara', `${nombre}: no dice «N de N reservas listas» (V58)`)
-    debe((clara.match(/✓/g) ?? []).length === total && (clara.match(/data-ficha/g) ?? []).length === total, '1b clara', `${nombre}: no todas las fichas van con ✓`)
+    debe((clara.match(/✓/g) ?? []).length === total && (clara.match(/data-ficha="/g) ?? []).length === total /* (V88) solo el atributo `data-ficha="…"`: la tarjeta ya lleva otros `data-ficha-…` (V58) */, '1b clara', `${nombre}: no todas las fichas van con ✓`)
     debe(!/Te faltan|Lo tienes todo listo/.test(aTexto(html)), '1a oscura', `${nombre}: sale «Lo tienes todo listo» o «Te faltan»`)
   }
 }

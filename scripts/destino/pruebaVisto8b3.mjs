@@ -20,7 +20,8 @@ debe(TEXTO_DE_FALTA[faltaDe(coliseo.tipo)] === 'Te espera una sorpresa: sube tu 
 for (const [r, tipo, falta] of [
   [{ cuenta: true, ubic: 'sin', hay_pedazo: true }, 'sin_ubicacion', 'pedazo'],
   [{ cuenta: true, ubic: 'cerca', nuevos: [{ tipo: 'suma' }] }, 'ganado', 'recuerdo'],
-  [{ cuenta: true, ubic: 'cerca' }, 'recuerdo', 'recuerdo'],
+  // (V88, al día con la V66-6) «Guarda un recuerdo» solo en los sitios importantes (`es_importante`); en el resto, ninguna hoja.
+  [{ cuenta: true, ubic: 'cerca', es_importante: true }, 'recuerdo', 'recuerdo'],
   [{ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'lejos', null],
 ]) {
   const h = hojaSegunRespuesta(r, 'Panteón')
@@ -29,13 +30,14 @@ for (const [r, tipo, falta] of [
 
 // 4. Los textos llevan el nombre de LA parada marcada.
 debe(hojaSegunRespuesta({ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'Panteón').mensaje === '¿Ya has estado hoy en el Panteón? Sube una foto que hiciste allí y gana tu pedazo.', 'lejos: «Parece que no estás en Panteón…»')
-debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca' }, 'Coliseo (noche)').nombreSitio === 'Coliseo', 'el «(noche)» no sale en el nombre')
+debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', es_importante: true }, 'Coliseo (noche)').nombreSitio === 'Coliseo', 'el «(noche)» no sale en el nombre')
+debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca' }, 'Panteón') === null, 'un sitio que no es importante no enseña «Guarda un recuerdo» (V66-6)')
 
 // 5. Si el servidor repite lo suyo, manda el servidor; el móvil no inventa.
 debe(tiraDeParada('local', 'servidor') === 'servidor' && tiraDeParada('local', undefined) === 'local', 'manda el servidor; si no hay, lo decidido con el Visto')
 
 // 6. El móvil no tiene catálogo de emblemas: sin hay_emblema en la respuesta, nunca sale la hoja oscura.
-debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca' }, 'Coliseo').tipo !== 'oculto', 'sin hay_emblema del servidor no se adivina el emblema')
+debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', es_importante: true }, 'Coliseo').tipo !== 'oculto', 'sin hay_emblema del servidor no se adivina el emblema')
 
 console.log(fallos === 0 ? '\nVisto 8B3: 0 fallos' : `\nVisto 8B3: ${fallos} fallos`)
 process.exit(fallos === 0 ? 0 : 1)

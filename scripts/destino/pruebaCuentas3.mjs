@@ -669,7 +669,7 @@ console.log('3. Recomendar cambios: la propuesta, la pareja, R2 y el modo recome
   const fuenteStop = fs.readFileSync('src/components/route/dayDetail/StopMenu.tsx', 'utf8')
   debe(fuenteStop.includes('!puede) return <MenuInvitadoParada') && /function StopMenuCompleto/.test(fuenteStop), 'RW1', 'el menú de la parada cambia por el de RW1 solo para quien solo recomienda y ya está de viaje')
   const fuenteDias = fs.readFileSync('src/components/route/DayList.tsx', 'utf8')
-  debe(fuenteDias.includes('soloRecomienda ? null') && fuenteDias.includes('<EtiquetaRecomendacion dayId={day.id}'), 'RW2', 'la cabecera del día (10N): sin los tres puntitos para quien solo recomienda y la etiqueta «1 recomendación» para el administrador')
+  debe(fuenteDias.includes('soloRecomienda ? null') && (fuenteDias.includes('<EtiquetaRecomendacion dayId={day.id}') || fs.readFileSync('src/components/route/TarjetaDeDia.tsx', 'utf8').includes('<EtiquetaRecomendacion dayId={day.id}')) /* (V88) la cabecera del día vive ahora en TarjetaDeDia.tsx (la etiqueta «1 recomendación»); los tres puntitos siguen en DayList */, 'RW2', 'la cabecera del día (10N): sin los tres puntitos para quien solo recomienda y la etiqueta «1 recomendación» para el administrador')
   const fuenteDetalle = fs.readFileSync('src/components/route/dayDetail/DayDetailPanel.tsx', 'utf8')
   debe(/parejasDePropuesta\.has\(realStop\.id\)/.test(fuenteDetalle) && /<CambioParada/.test(fuenteDetalle), 'RM', 'en el día, la parada cambiada por otra se pinta como pareja')
   const etiqueta = fs.readFileSync('src/components/propuesta/EtiquetaRecomendacion.tsx', 'utf8')

@@ -33,11 +33,14 @@ console.log('1. Lo que se lee en el código')
     ['src/components/compartir/CompartidoHost.tsx', /CADA_MS = 300_000/, 'viaje compartido: respaldo cada 5 min'],
     ['src/components/presupuesto/GastosCompartidosHost.tsx', /CADA_MS = 600_000/, 'gastos: cada 10 min'],
     ['src/components/propuesta/PropuestaHost.tsx', /CADA_MS = 600_000/, 'propuestas: cada 10 min'],
-    ['src/components/avisos/AvisosHost.tsx', /CADA_MS = 300_000/, 'avisos: cada 5 min'],
     ['src/hooks/useLoSuyoDelViaje.ts', /600_000/, 'lo suyo del viaje: cada 10 min'],
   ]) debe(re.test(leer(f)), `${f}: ${texto}`)
+  // (V88) La campana ya no pregunta sola cada 5 minutos (Realtime + al abrir y al volver a la app); «cerca de aquí» quieto: cada 10 minutos.
+  const avisos = sinComentarios(leer('src/components/avisos/AvisosHost.tsx'))
+  debe(!/setInterval/.test(avisos) && !/CADA_MS/.test(avisos) && /visibilitychange/.test(avisos), 'avisos (V88): la campana no tiene reloj propio; pide la lista al abrir y al volver a la app (el aviso nuevo llega por Realtime)')
   const cerca = leer('src/components/route/hoy/useCercaDeAqui.ts')
   debe(/QUIETO_METROS/.test(cerca) && /MAXIMO_SIN_PREGUNTAR_MS/.test(cerca), '«cerca de aquí» no repregunta si el viajero está quieto')
+  debe(/MAXIMO_SIN_PREGUNTAR_MS = 10 \* 60 \* 1000/.test(cerca), '«cerca de aquí» quieto (V88): como mucho cada 10 minutos')
   const pedazos = leer('src/components/route/hoy/v2/usePedazosDeParada.ts')
   debe(/unaSolaVez\(/.test(pedazos) && !/parada\.coordinates\]/.test(pedazos), '«pedazos de la parada»: una sola pregunta y sin depender del objeto de coordenadas')
   debe(/SELLO_CADUCA_MS = 3 \* 60 \* 60 \* 1000/.test(leer('src/lib/tripPersistence.ts')) && /huellasDeLaNube/.test(leer('src/lib/tripPersistence.ts')), 'el sello del viaje caduca a las 3 horas (no cada 10 min) y un guardado idéntico a lo de la nube no se manda')

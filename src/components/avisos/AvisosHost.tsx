@@ -12,7 +12,8 @@ import { useMiPerfil } from '../../store/useMiPerfil'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useCuenta } from '../cuenta/useCuenta'
 
-const CADA_MS = 300_000 // (V36) 5 minutos (antes 3 min; en V26 antes cada minuto); también al abrir y al volver a la app (ver lib/sondeo.ts)
+// (V88) La campana YA NO pregunta sola cada 5 minutos (antes: la lista de avisos cada 5 min con la pantalla visible, 1-5 KB cada vez). Se entera al momento por Realtime (el canal de `avisos` de lib/compartidoTiempoReal.ts,
+// que se engancha con el viaje abierto) y pide la lista SOLO al abrir la app y al volver a ella (visibilitychange, con 20 s de margen: lib/sondeo.ts).
 
 const hoyEnLocal = (): string => {
   const d = new Date()
@@ -21,7 +22,7 @@ const hoyEnLocal = (): string => {
 
 /**
  * EL ANFITRIÓN DE LA CAMPANITA DE AVISOS (cuentas parte 3, punto 4). Siempre montado; con las cuentas apagadas no hace nada. Con una cuenta de verdad:
- *   · carga los avisos al empezar, al volver a la app y cada minuto mientras está a la vista (así el puntito aparece sin recargar);
+ *   · carga los avisos al empezar y al volver a la app (V88: ya no cada pocos minutos; el puntito aparece sin recargar porque el aviso llega por Realtime);
  *   · si se llega por el aviso del móvil (`/?aviso=ID`, o el aviso lo toca con la app abierta) abre la campanita en ese aviso (AV6); si es un aviso del viaje (`/?hoy=1`, HOY3) abre HOY;
  *   · guarda la zona horaria de la persona (para no avisarle de noche) y deja lista la clave del aviso del móvil;
  *   · al acabar el primer día del viaje, en el primer toque, sale la ventana del móvil que pide permiso para los avisos (una sola vez en la vida).
@@ -68,9 +69,6 @@ function Encendido() {
     void cargar().then(() => {
       if (delAviso) abrir(delAviso)
     })
-    const t = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void unaSolaVez('avisos', () => cargar(), 20_000)
-    }, CADA_MS)
     const alVolver = () => {
       if (document.visibilityState === 'visible') void unaSolaVez('avisos', () => cargar(), 20_000)
     }
@@ -82,7 +80,6 @@ function Encendido() {
     }
     navigator.serviceWorker?.addEventListener('message', alMensaje)
     return () => {
-      window.clearInterval(t)
       document.removeEventListener('visibilitychange', alVolver)
       navigator.serviceWorker?.removeEventListener('message', alMensaje)
     }

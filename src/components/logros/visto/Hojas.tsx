@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { enLista } from '../../../lib/nombresCortos'
 import { createPortal } from 'react-dom'
 import { displayStopName } from '../../../lib/format'
 import { botonChampan } from '../../../lib/marcaBoton'
@@ -309,7 +310,7 @@ export interface ParadaDeAyer {
 /** V8: «Lo de ayer también cuenta». Con [Subir mis fotos] pasa a la lista de paradas, cada una con su botón para elegir foto. */
 export function HojaLoDeAyer({ paradas, plazo, miniaturas, texto, onReclamar, onElegir, onCerrar }: { paradas: ParadaDeAyer[]; plazo: string | null; miniaturas: Record<string, string>; /** (V5) «Ayer tenías en tu ruta: …» durante el viaje; «En tu viaje tenías: …» después. */ texto?: string; onReclamar?: () => void; onElegir: (p: ParadaDeAyer) => void; onCerrar: () => void }) {
   const [lista, setLista] = useState(false)
-  const nombres = paradas.slice(0, 3).map((p) => displayStopName(p.nombre))
+  const nombres = paradas.slice(0, 3).map((p) => (paradas.length > 1 ? enLista(displayStopName(p.nombre)) : displayStopName(p.nombre)))
   const quedan = paradas.length - nombres.length
   const PH = ['linear-gradient(140deg,#E7B98A,#9C5E3A)', 'linear-gradient(140deg,#B8D4D8,#4E8A94)', 'linear-gradient(140deg,#D9C9A4,#8E7450)', 'linear-gradient(140deg,#E2C6A8,#A8734A)']
   const arriba = useRef<HTMLDivElement>(null)

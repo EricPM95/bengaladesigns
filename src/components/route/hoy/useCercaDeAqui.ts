@@ -76,7 +76,7 @@ const CADA_MS = 75000 // (V26) antes 45 s; solo con la app a la vista y una sola
 
 /** (V36) Parado = a menos de esto de donde se preguntó la última vez; y lo más que se aguanta sin volver a preguntar aunque no se mueva nadie. */
 const QUIETO_METROS = 60
-const MAXIMO_SIN_PREGUNTAR_MS = 5 * 60 * 1000
+const MAXIMO_SIN_PREGUNTAR_MS = 10 * 60 * 1000 // (V88) 10 minutos (antes 5): con el viajero quieto, «Cerca de aquí» (POST /api/logros/cerca, ~1-3 KB) se pregunta como mucho cada 10 minutos
 function metrosEntre(a: Ubicacion, b: Ubicacion): number {
   const rad = Math.PI / 180
   const dLat = (b.lat - a.lat) * rad
@@ -122,7 +122,7 @@ export function useCercaDeAqui({ tripId, sitiosHoy, activo, enCoche = false, sit
       return undefined
     }
     let vivo = true
-    // `reloj`: lo pide el reloj de respaldo o el volver a la app (no una orden directa). (V36) Con el viajero parado (a menos de 60 m de donde se preguntó la última vez) y la última respuesta de hace menos de 5 minutos,
+    // `reloj`: lo pide el reloj de respaldo o el volver a la app (no una orden directa). (V36) Con el viajero parado (a menos de 60 m de donde se preguntó la última vez) y la última respuesta de hace menos de 10 minutos (V88; antes 5),
     // NO se vuelve a preguntar: la respuesta sería la misma. Antes se preguntaba cada 75 s aunque no se moviera nadie (unas 380 veces en un día de HOY).
     const preguntar = async (reloj = false) => {
       if (document.hidden) return

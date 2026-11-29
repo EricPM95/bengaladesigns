@@ -154,6 +154,8 @@ for (const archivo of archivos('src')) {
   if (/lib[\\/]iconos\.ts$/.test(archivo)) continue
   // Los dibujos de los logros (Tanda 8B) son ilustraciones de Design, no iconos de la interfaz: llevan sus propios trazos.
   if (/components[\\/]logros[\\/]dibujos[\\/]/.test(archivo)) continue
+  // (V88, al día con las tarjetas de llegada, vuelta y billete de la V57/V62/V70) Esas tarjetas llevan los trazos de transporte que dibujó Design para ellas (`D_…`, «trazos de Design»), a propósito.
+  if (/(TarjetaDeLlegada|TarjetaDeVuelta|TarjetaBillete|ImagenDeLlegada)\.tsx$/.test(archivo)) continue
   const texto = fs.readFileSync(archivo, 'utf8')
   for (const trazo of trazos) {
     comprobaciones++
@@ -210,6 +212,10 @@ const EXCEPCIONES_EMOJI = [
   { archivo: /components[\\/]panel[\\/]/, emoji: '↗' },
   // (V45) El aviso naranja de un documento («⚠ Esta tarjeta es del viernes 13 y tu vuelo es el lunes 23…») lleva el ⚠ como signo de texto del diseño; `pruebaV45` comprueba que empieza por «⚠».
   { archivo: /reservas[\\/]TarjetaBillete\.tsx$/, emoji: '⚠' },
+  // (V88) La línea naranja de un documento que no cuadra se movió a BotonesDeReserva.tsx (`LineaNaranjaDeDocumento`, V45): lleva el mismo ⚠ de texto.
+  { archivo: /reservas[\\/]BotonesDeReserva\.tsx$/, emoji: '⚠' },
+  // (V88) hoyLluvia.ts solo BORRA un 🌧 antiguo del principio de un texto (`.replace(/^\s*🌧\s*/u, '')`): no pinta nada.
+  { archivo: /lib[\\/]hoyLluvia\.ts$/, emoji: '🌧' },
   { archivo: /components[\\/]panel[\\/]Destinos\.tsx$/, emoji: '🗑' },
 ]
 function todosLosArchivos(dir) {

@@ -36,8 +36,9 @@ const mas = funcion(migracion).filter((l) => !funcion(ultima).includes(l))
 const menos = funcion(ultima).filter((l) => !funcion(migracion).includes(l))
 debe(mas.length === 1 && /uso_diario/.test(mas[0]) && menos.length === 0, `empezar_de_cero (0091) = la de la 0089 + solo la línea de uso_diario (${mas.length} más, ${menos.length} menos)`)
 // Ninguna migración posterior a la 0089 vuelve a definir empezar_de_cero (si no, habría que partir de otra).
+// (V88) Una migración POSTERIOR puede volver a definirla (la 0095 lo hace: es la última versión hoy y partió de la 0091); lo que se vigila es que la 0091 partió de la 0089.
 const definen = fs.readdirSync('supabase/migrations').filter((f) => /^\d{4}_/.test(f) && /function public\.empezar_de_cero/.test(fs.readFileSync(`supabase/migrations/${f}`, 'utf8'))).sort()
-debe(definen[definen.length - 1] === '0091_panel_datos.sql' && definen[definen.length - 2].startsWith('0089'), `la última versión de empezar_de_cero es la de la 0091 y la anterior la de la 0089 (${definen.slice(-3).join(', ')})`)
+debe(definen.findIndex((f) => f === '0091_panel_datos.sql') === definen.findIndex((f) => f.startsWith('0089')) + 1, `empezar_de_cero: la 0091 se hizo partiendo de la de la 0089, sin otra versión en medio (${definen.slice(-4).join(', ')})`)
 
 const aplicadas = []
 const crear = (regex) => crearBaseDePrueba({ migraciones: regex, alFallar: (m) => aplicadas.push(String(m)) })

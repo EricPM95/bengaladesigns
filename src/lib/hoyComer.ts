@@ -347,7 +347,7 @@ export function proponerComerAhora(p: { route: Route; day: DayPlan; restaurante:
     const aPendientes = quitadas.filter((q) => q.destino === 'sobra')
     const resumen: NonNullable<Propuesta['resumen']> = [{ icono: 'mas', texto: `La ${meal?.mealTime === 'dinner' ? 'cena' : 'comida'} pasa a ahora, en ${n}` }]
     for (const q of aOtroDia) resumen.push({ icono: 'mover', texto: `${q.nombre} pasa al ${q.aDia}` })
-    if (aPendientes.length) resumen.push({ icono: 'quitar', texto: `${unir(aPendientes.map((q) => q.nombre))} pasa${aPendientes.length > 1 ? 'n' : ''} a «Lugares pendientes»: no cabe en otro día` })
+    if (aPendientes.length) resumen.push({ icono: 'quitar', texto: `${unir(aPendientes.map((q) => q.nombre), true)} pasa${aPendientes.length > 1 ? 'n' : ''} a «Lugares pendientes»: no cabe en otro día` })
     resumen.push({ icono: 'ok', texto: nombres.length ? 'Lo demás sigue igual' : 'El resto de tu día sigue igual: solo cambia el orden' })
     return {
       id: `comer-${restaurante.nombre}-${i}`,

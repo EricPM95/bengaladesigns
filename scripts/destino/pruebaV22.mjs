@@ -69,7 +69,8 @@ for (const version of ['completa', 'gratis']) {
     debe(f[f.length - 1].clave === 'util-seguro', `orden ${version}`, 'y va al final (después de las de siempre)')
     debe(!f.some((x) => /esim/.test(x.clave ?? '')), `esim ${version}`, 'Madrid → Roma (UE): no hay ficha de eSIM')
     const total = Number((await titulo(a)).match(/de (\d+)/)?.[1])
-    debe(total === f.length, `seguro ${version}`, `«X de Y»: Y = ${total} = las fichas que hay (${f.length})`)
+    // (V88, al día con la V58 §2) «X de N reservas listas»: N cuenta cada cosa que se reserva (cada entrada, cada excursión…), no solo las fichas de arriba: N >= las fichas.
+    debe(total >= f.length, `seguro ${version}`, `«X de Y»: Y = ${total} = las fichas que hay (${f.length})`)
     if (version === 'completa') {
       await ev("document.querySelector('[data-util-tarjeta=\"esim\"]').scrollIntoView({ block: 'center' }); true")
       await a.esp(600)
@@ -98,7 +99,7 @@ for (const version of ['completa', 'gratis']) {
     const seguro = f.find((x) => x.clave === 'util-seguro')
     debe(seguro?.verde, `ya_tengo ${version}`, '«Ya tengo seguro» deja la ficha en verde con ✓')
     const t2 = await titulo(a)
-    debe(/^1 de \d+ listo$/.test(t2) || /^\d+ de \d+ listo$/.test(t2), `seguro ${version}`, `y suma en «X de Y listo» (${t2})`)
+    debe(/^\d+ de \d+ reservas? listas?$/.test(t2) && Number(t2.match(/^(\d+)/)[1]) >= 1, `seguro ${version}`, `y suma en «X de N reservas listas» (${t2})`)
     debe(/Lo tienes · El de mi tarjeta/.test(await ev("document.querySelector('[data-util-tarjeta=\"seguro\"]')?.innerText.replace(/\\s+/g, ' ')")), `ya_tengo ${version}`, 'y su tarjeta dice «Lo tienes · El de mi tarjeta»')
     if (version === 'completa') await a.captura(`${CAP}/seguro_ya_tengo.jpg`)
 
@@ -110,7 +111,7 @@ for (const version of ['completa', 'gratis']) {
         f = await fichas(a)
         debe(f.some((x) => x.clave === 'util-esim' && /eSIM/.test(x.nombre) && !x.verde), 'esim_si', `${nombre} → Roma: hay ficha de eSIM (sin hacer)`)
         const totalEs = Number((await titulo(a)).match(/de (\d+)/)?.[1])
-        debe(totalEs === f.length, 'esim_si', `y cuenta en «X de Y» (Y = ${totalEs})`)
+        debe(totalEs >= f.length, 'esim_si', `y cuenta en «X de Y» (Y = ${totalEs})`)
         const tarjetaEs = await ev("document.querySelector('[data-util-tarjeta=\"esim\"]')?.innerText.replace(/\\s+/g, ' ')")
         debe(/Comprar/.test(tarjetaEs ?? '') && /Ya la tengo/.test(tarjetaEs ?? '') && !/No la necesitas/.test(tarjetaEs ?? ''), 'esim_si', `su tarjeta sale con [Comprar] y «Ya la tengo» (${tarjetaEs})`)
         if (captura) await a.captura(`${CAP}/${captura}.jpg`)

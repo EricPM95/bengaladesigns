@@ -26,7 +26,8 @@ debe(!nombres.includes('Plaza Colonna') && nombres.includes('Piazza Colonna'), '
 const colonna = sitios.find((s) => s.name === 'Piazza Colonna')
 debe(colonna?.search_aliases?.includes('plaza colonna'), 'colonna', '«plaza colonna» sigue sirviendo para buscarla (alias)')
 debe(colonna?.por_que_recomendamos === doc.get('Plaza Colonna'), 'colonna', 'Piazza Colonna lleva el texto de «Plaza Colonna»')
-debe(sitios.length === 94, 'datos', `95 nombres del documento = 94 sitios (Colonna es una sola vez): ${sitios.length}`)
+// (V88, al día con la V67) El belén «100 Presepi in Vaticano» se quitó de los datos (el documento aprobado lo sigue nombrando): 95 nombres del documento = 93 sitios (Colonna es una sola vez y los Presepi ya no están).
+debe(sitios.length === 93 && !nombres.includes('100 Presepi in Vaticano'), 'datos', `95 nombres del documento = 93 sitios (Colonna una sola vez, sin los Presepi): ${sitios.length}`)
 for (const sitio of sitios) {
   const esperado = sitio.name === 'Piazza Colonna' ? doc.get('Plaza Colonna') : doc.get(sitio.name)
   debe(typeof sitio.por_que_recomendamos === 'string' && sitio.por_que_recomendamos === esperado, 'texto', `${sitio.name}: su texto es el del documento, palabra por palabra`)
@@ -71,8 +72,8 @@ if (url) {
     const r = await fetch(`${url}/api/destination-places`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destination: 'Roma' }) })
     const cuerpo = await r.json()
     const lugares = (cuerpo.places ?? []).filter((p) => p.kind === 'place')
-    // (Tanda 10O: 94 de `places` más la Terraza del Altar de la Patria, que solo sale en la lista de EXPLORAR: `lugares_solo_lista`.)
-    debe(lugares.length === 95 && lugares.every((p) => typeof p.por_que_recomendamos === 'string' && p.por_que_recomendamos.length > 20), 'servidor', `el servidor da los 95 textos (94 sitios + la Terraza): ${lugares.filter((p) => p.por_que_recomendamos).length}/${lugares.length}`)
+    // (Tanda 10O; V67: 93 de `places` más la Terraza del Altar de la Patria, que solo sale en la lista de EXPLORAR: `lugares_solo_lista`.)
+    debe(lugares.length === 94 && lugares.every((p) => typeof p.por_que_recomendamos === 'string' && p.por_que_recomendamos.length > 20), 'servidor', `el servidor da los 94 textos (93 sitios + la Terraza; V67: sin los Presepi): ${lugares.filter((p) => p.por_que_recomendamos).length}/${lugares.length}`)
     debe(lugares.find((p) => p.name === 'Coliseo')?.por_que_recomendamos === doc.get('Coliseo'), 'servidor', 'el del Coliseo llega tal cual')
   } catch (e) {
     debe(false, 'servidor', `no responde: ${e.message}`)

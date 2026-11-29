@@ -129,7 +129,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   // Peso al abrir: todo en su propio archivo y cargado a demanda.
   const host = leer(`${PANTALLAS}/PantallasHost.tsx`)
   debe(/todos: \(\) => import\('\.\/TodosMisLogros'\)/.test(host) && /ficha: \(\) => import\('\.\/FichaDeLogro'\)/.test(host), 'peso', 'las dos pantallas se cargan solo al abrirlas')
-  debe(/lazy\(\(\) => import\('\.\/Repetir'\)\)/.test(codigo[`${PANTALLAS}/todos/FichaHoja.tsx`]), 'peso', '[Volver a ver] baja sus pantallas solo al tocarlo')
+  // (V88, al día con la V82) [Volver a ver] vive en las tres fichas por tipo (`FichaGrande`, `FichaAzul`, `FichaHoja`), cada una con su `lazy(() => import('./Repetir'))`: las pantallas de «Repetir» bajan solo al tocarlo.
+  debe(['FichaGrande', 'FichaAzul', 'FichaHoja'].every((f) => !/import Repetir|from '\.\/Repetir'/.test(codigo[`${PANTALLAS}/todos/${f}.tsx`] ?? '') && (!/Repetir/.test(codigo[`${PANTALLAS}/todos/${f}.tsx`] ?? '') || /lazy\(\(\) => import\('\.\/Repetir'\)\)/.test(codigo[`${PANTALLAS}/todos/${f}.tsx`] ?? ''))) && /lazy\(\(\) => import\('\.\/Repetir'\)\)/.test(codigo[`${PANTALLAS}/todos/FichaGrande.tsx`] ?? ''), 'peso', '[Volver a ver] baja sus pantallas solo al tocarlo')
   const apps = [leer('src/App.tsx'), leer('src/main.tsx')].join('\n')
   debe(!/TodosMisLogros|FichaDeLogro|logros\/pantallas\/todos/.test(apps), 'peso', 'nada de esto está en el paquete que baja al abrir la app')
   debe(!/\.(png|jpe?g|gif|mp4|webm)['"]/.test(todoElCodigo), 'peso', 'sin imágenes ni vídeos: los dibujos son de código')

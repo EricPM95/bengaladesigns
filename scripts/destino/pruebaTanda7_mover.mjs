@@ -338,6 +338,7 @@ const sinHoras = (t) => !/\b\d{1,2}:\d{2}\b/.test(t)
     'src/components/logros/visto/fechas.ts', // «Te quedan 10 días para reclamar»: plazo, no duración del viaje
     'src/components/route/hoy/v2/HoyAntesV2.tsx', // la cuenta atrás de HOY: «faltan N días»
     'src/components/route/hoy/HoySinPase.tsx', // (10N11/10N12) la cuenta atrás de HOY sin pase: «se activa dentro de N días»
+    'src/components/panel/reorganizar/motorDelProbador.ts', // (V88; probador de Reorganizar del panel de administrador, V57) su línea de resultado dice «Reorganizar cambia N días»: solo la ve un administrador
     'src/components/panel/api.ts', // (V35) el panel de administración: «hace 3 días» en las fechas de actividad, no es la duración de un viaje
     'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', // (10N11) la cuenta atrás de la tarjeta de Mis viajes: «En N días» y los chips «4 días · 3 noches» (con su plural); la línea de fechas ya va sin días (10S)
   ].map((p) => p.replace(/\//g, path.sep))
@@ -387,7 +388,8 @@ const sinHoras = (t) => !/\b\d{1,2}:\d{2}\b/.test(t)
   }
   // Lo que cierra a una hora, o no abre todavía, sigue con su aviso (no es «Cerrado este día»).
   const tardeT = aTexto(tarjeta({ visitMode: 'fuera', outsideKind: 'ya_cerrado' }, null))
-  debe(/A esta hora ya ha cerrado/.test(tardeT) && !/Cerrado este día/.test(tardeT), 'D13 otros avisos', `«ya cerrado» no conserva su aviso (${plano(tardeT)})`)
+  // (V88, al día con la V70/V63-21) «A esta hora ya ha cerrado» y «A esta hora no abre» YA NO salen en DÍAS (no se recalculaban y liaban); solo se queda «Cerrado este día», que es un dato.
+  debe(!/A esta hora ya ha cerrado/.test(tardeT) && !/Cerrado este día/.test(tardeT), 'D13 otros avisos', `DÍAS ya no dice «A esta hora ya ha cerrado» (V70) ni «Cerrado este día» para algo que solo cerró a esa hora (${plano(tardeT)})`)
   // El código: ya no escribe «Hoy cierra» ni «Cerrado hoy» para la tarjeta (solo la constante).
   for (const f of ['src/components/route/dayDetail/StopAccordion.tsx', 'src/lib/placeHoursOnDate.ts', 'src/lib/horarioDeParada.ts', 'src/store/useRouteStore.ts', 'src/components/route/placeExplorer/PlaceExplorerScreen.tsx']) {
     const c = sinComentarios(SRC(f))

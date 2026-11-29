@@ -27,15 +27,17 @@ console.log('1. El código')
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
   debe(!/>\s*Perfil\s*<\/h1>/.test(sheet) && !/<h1/.test(sheet), 'PERFIL', 'fuera la palabra «PERFIL» de arriba a la izquierda')
   debe(/data-ajustes/.test(sheet) && /Cerrar el Perfil/.test(sheet), 'arriba', 'arriba quedan los ajustes y la ✕')
-  debe(/data-anadir-viaje/.test(sheet) && /width: 64, height: 64/.test(sheet) && !/Nuevo viaje\s*<\/button>/.test(sheet), '[+]', 'el [+] flotante de 64 px sustituye al botón «Nuevo viaje»')
+  // (V88, al día con la V31 «Boton Mas», Design C) El [+] flotante es oro, de 72 px, y vive en `primeraVez/BotonMas.tsx`; el Perfil lo monta.
+  const botonMas = sinComentarios(leer('src/components/primeraVez/BotonMas.tsx'))
+  debe(/data-anadir-viaje/.test(botonMas) && /width: 72, height: 72/.test(botonMas) && /BotonMas/.test(sheet) && !/Nuevo viaje\s*<\/button>/.test(sheet), '[+]', 'el [+] flotante de 72 px sustituye al botón «Nuevo viaje»')
   debe(/¿Qué quieres hacer\?/.test(sheet) && /Crear un viaje nuevo/.test(sheet) && /Elige destino y fechas/.test(sheet) && /Unirme con un código/.test(sheet) && /Añade un viaje que ya hiciste/.test(sheet) && /Añade tu destino y rellena tu mapa y tu pasaporte/.test(sheet), '[+]', 'la hoja del [+] lleva las tres tarjetas con sus líneas')
   debe(/HojaOpciones/.test(sheet) && /OpcionTarjeta/.test(sheet), '[+]', 'la hoja es la de tarjetas de la app (HojaOpciones)')
   debe(/requestIdleCallback/.test(sheet) && /precargarPerfil/.test(sheet) && /precalentarPerfil/.test(sheet), 'rápido', 'el código del Perfil se baja en reposo (requestIdleCallback) y se piden sus datos')
   debe(/onPointerDown=\{precargarPerfil\}/.test(sinComentarios(leer('src/components/layout/Header.tsx'))), 'rápido', 'al empezar a tocar el círculo del Perfil se empuja la bajada')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   const iCab = cuerpo.indexOf('data-cabecera-con-marco')
-  const iViajes = cuerpo.indexOf('{misViajes}', iCab)
-  const iVitrina = cuerpo.indexOf('data-vitrina-del-perfil')
+  const iViajes = cuerpo.indexOf('{vistaDeViajes}', iCab) // (V88: «Mis viajes» se pinta con `vistaDeViajes`)
+  const iVitrina = cuerpo.indexOf('<VitrinaDelPerfil') /* (V88: la vitrina es la pieza VitrinaDelPerfil, V83) */
   const iPasaporte = cuerpo.indexOf('<TarjetaPasaporte pasaporte={perfil.pasaporte}')
   const iBillete = cuerpo.indexOf('<BilleteDelSorteo')
   debe(iCab > 0 && iCab < iViajes && iViajes < iVitrina && iVitrina < iPasaporte && iPasaporte < iBillete, 'orden', 'el orden en el código: cabecera, Mis viajes, vitrina, pasaporte y sorteo')
@@ -130,7 +132,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     debe(/^Nivel \d+ · \S+/.test(o.nivel ?? ''), 'cabecera', `«${o.nivel}» (nivel y rango de verdad)`)
     debe(/^[\d.]+ \/ [\d.]+ Te faltan [\d.]+ EXP para el nivel \d+$/.test((o.expLinea ?? '').replace(/\s+/g, ' ')), 'EXP', `la EXP en pequeño (V8): «${o.expLinea}»`)
     debe(o.cabecera < o.exp && o.exp < o.viajes && o.viajes < o.vitrina && o.vitrina < o.pasaporte && o.pasaporte < o.billete, 'orden', `orden de arriba abajo: cabecera ${o.cabecera} < EXP ${o.exp} < Mis viajes ${o.viajes} < vitrina ${o.vitrina} < pasaporte ${o.pasaporte} < sorteo ${o.billete}`)
-    debe(o.mas.w === 64 && o.mas.h === 64 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 26 && o.mas.bajo <= 30, '[+]', `el [+] mide 64, va en medio y a 28 del borde de abajo (${JSON.stringify(o.mas)})`)
+    debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 26 && o.mas.bajo <= 30, '[+]', `el [+] mide 72 (V31), va en medio y a 28 del borde de abajo (${JSON.stringify(o.mas)})`)
     debe(o.fila.desborda && o.fila.overflow === 'auto', 'viajes', '«Mis viajes» se desliza de lado')
     debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === 210), 'viajes', `4 tarjetas de 210 de ancho (10N8: con varios viajes, el 60 %) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
     debe(o.tarjetas[0]?.etiqueta === 'En curso' && /^(En \d+ días|Mañana|Hoy|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && o.tarjetas[2]?.etiqueta == null, 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)
@@ -144,8 +146,8 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     if (conDesign) await capturarPantallaDeDesign('Piezas/Perfil Orden.dc.html', 0, path.join(CAPTURAS, '10n5_perfil_01_abrir_design.jpg'))
     await app.captura(path.join(CAPTURAS, '10n5_perfil_01_abrir.jpg'), 82)
 
-    // 2b. Entero, hasta abajo (390 x 1330): el sorteo es lo último y el [+] no tapa nada.
-    await app.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 1330, deviceScaleFactor: 1, mobile: true })
+    // 2b. Entero, hasta abajo (390 x 1700; V88: con las dos tarjetas de la V83 el Perfil mide ~1470): el sorteo es lo último y el [+] no tapa nada.
+    await app.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 1700, deviceScaleFactor: 1, mobile: true })
     await app.esp(900)
     const fin = await ev(`(() => {
       const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
