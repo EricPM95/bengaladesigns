@@ -176,8 +176,8 @@ console.log('3. El código')
   debe(/data-hueco-solo-anadir/.test(leer('src/components/route/dayDetail/StopConnector.tsx')) && /data-hueco-solo-anadir/.test(leer('src/index.css')), 'franja', 'el hueco que solo traía «+ Añadir parada» desaparece cuando esa herramienta no se ve (la franja blanca)')
   const lista = leer('src/components/route/DayList.tsx')
   debe(!/#F3EEE2|#CFC8B6/.test(lista), 'gris', 'los días «Hecho» ya no llevan el gris (ni el fondo ni la franja)')
-  debe(/\bml-2\.5 rounded-3xl/.test(lista) && /-left-\[34px\]/.test(lista), 'alineado', '(V38, decisión de Eric: «las tres rayas de DÍAS otra vez a la izquierda») todas las tarjetas llevan el mismo desplazamiento de 10 px para dejar sitio al asa')
-  debe(/!pasado && \(day\.excursions/.test(lista), 'reservar', 'en un día «Hecho» no sale «Sin reservar»')
+  debe(/\bml-2\.5 rounded-3xl/.test(leer('src/components/route/TarjetaDeDia.tsx')) && /-left-\[34px\]/.test(leer('src/components/route/TarjetaDeDia.tsx')), 'alineado', '(V38, decisión de Eric: «las tres rayas de DÍAS otra vez a la izquierda») todas las tarjetas llevan el mismo desplazamiento de 10 px para dejar sitio al asa')
+  debe(/!pasado && \(day\.excursions/.test(leer('src/components/route/TarjetaDeDia.tsx')), 'reservar', 'en un día «Hecho» no sale «Sin reservar»')
 }
 
 if (!process.env.APP_URL && !(await fetch('http://localhost:5173').then((r) => r.ok).catch(() => false))) {

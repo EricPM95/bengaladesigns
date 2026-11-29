@@ -6,6 +6,8 @@ import { Icono } from '../../ui/Icono'
 import { AvisosExcursion } from '../excursions/AvisosExcursion'
 import { ExcursionDayBloque, TarjetaDeExcursion } from './ExcursionBloque'
 import { useExcursionesCompletas } from '../../../lib/excursionesDatos'
+import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
+import { queEliminarExcursion } from '../../../lib/queEliminar'
 
 /**
  * Prompt 4 — las piezas de excursión de la ficha de un día, en un solo sitio porque comparten el
@@ -421,14 +423,14 @@ export function BlankDayFullExcursion({ excursion, dayNumber = null, onRemove }:
     <div className="space-y-2 pt-1" data-excursion-dia-en-blanco>
       <TarjetaDeExcursion excursion={completas[0] ?? excursion} dayNumber={dayNumber} reservada={reserved} />
       {!reserved && (
-        <button
-          type="button"
-          onClick={onRemove}
-          data-quitar-excursion
-          className="w-full pt-1 text-center text-caption text-text-muted underline transition-colors hover:text-text-soft"
-        >
-          Quitar esta excursión
-        </button>
+        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+        <ConHojaDeEliminar que={queEliminarExcursion(excursion.title)} datos="excursion-dia" aviso="Se quitará de este día y no se puede deshacer." onEliminar={onRemove}>
+          {(abrir) => (
+            <button type="button" onClick={abrir} data-quitar-excursion className="w-full pt-1 text-center text-caption text-text-muted underline transition-colors hover:text-text-soft">
+              Quitar esta excursión
+            </button>
+          )}
+        </ConHojaDeEliminar>
       )}
     </div>
   )

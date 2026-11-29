@@ -9,6 +9,7 @@ import { Icono } from '../../ui/Icono'
 import { HojaAnadirGasto, InicialDePersona } from './HojaAnadirGasto'
 import type { CuentaComun } from './BloqueDinero'
 import { nombresEnFrase } from '../../../lib/gastosCompartidos'
+import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
 
 const AZUL_EXTRAS = { fondo: 'oklch(0.55 0.1 220 / .14)', tinta: 'oklch(0.45 0.1 220)' }
 const MONO = "'Geist Mono',monospace"
@@ -120,9 +121,14 @@ function FilaDeGasto({ linea, gasto, gv, moneda, admin, verde, onQuitar, onEdita
         )}
       </span>
       {onQuitar ? (
-        <button type="button" aria-label={`Quitar ${linea.nombre}`} onClick={(e) => { e.stopPropagation(); onQuitar() }} className="zona-toque flex h-9 w-9 flex-none items-center justify-center rounded-full text-text/45 hover:bg-[#EDE4D3]">
-          <Icono nombre="cerrar" size={13} />
-        </button>
+        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+        <ConHojaDeEliminar que={`el gasto «${linea.nombre}»`} datos="gasto" aviso="Se borrará de tus gastos y no se puede deshacer." onEliminar={onQuitar}>
+          {(abrir) => (
+            <button type="button" aria-label={`Quitar ${linea.nombre}`} onClick={(e) => { e.stopPropagation(); abrir() }} className="zona-toque flex h-9 w-9 flex-none items-center justify-center rounded-full text-text/45 hover:bg-[#EDE4D3]">
+              <Icono nombre="cerrar" size={13} />
+            </button>
+          )}
+        </ConHojaDeEliminar>
       ) : (
         <span className="w-2 flex-none" />
       )}

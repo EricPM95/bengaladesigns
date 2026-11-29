@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useReclamarStore } from '../../../../lib/reclamar'
 import { logrosActivos, enviarFotoDelAlbum } from '../../../../lib/logros'
 import { displayStopName } from '../../../../lib/format'
 import { alAnadirFoto, datosDeFotosDelAlbum, urlParaMostrar, type FotoViaje } from '../../../../lib/fotosViaje'
@@ -35,6 +36,20 @@ import { useFotoDeParada } from './useFotoDeParada'
 const MARFIL = '#FBF3E2'
 /** (Ver arriba) Lo que la hoja ya sabe de ese día: los sitios sin marcar de la primera vez y los que se dieron por vistos con su foto. */
 const SNAPSHOTS = new Map<string, { sinVer: Stop[]; ganados: string[] }>()
+// (V86 §7b) Las ✓ no se pierden si HOY se desmonta mientras se marcan (la hoja de reclamar o la galería lo hacen): la escucha de las fotos nuevas vive FUERA del componente y apunta en el recuerdo de cada día; la hoja, al volver, lo encuentra.
+let escuchando = false
+function escucharFotosSueltas(): void {
+  if (escuchando) return
+  escuchando = true
+  alAnadirFoto((e) => {
+    const n = e.foto.stopName
+    if (!n) return
+    for (const g of SNAPSHOTS.values()) {
+      const x = g.sinVer.find((y) => mismoNombre(y.name, n))
+      if (x && !g.ganados.includes(x.id)) g.ganados = [...g.ganados, x.id]
+    }
+  })
+}
 /** El recuerdo de ese día solo vale si sigue siendo verdad: los sitios de entonces siguen sin marcar (o se dieron por vistos con su foto) y no hay otros sin marcar. */
 function snapshotVigente(route: Route, day: DayPlan): { sinVer: Stop[]; ganados: string[] } | null {
   const g = SNAPSHOTS.get(`${route.id}|${day.id}`)
@@ -92,6 +107,7 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
   const fotos = deMentira?.fotos ?? fotosReales
   // Los sitios sin marcar AL ABRIR la hoja: se quedan fijos (al darse por visto uno con su foto, la ruta lo marca y seguiría saliendo en la tira, con su ✓). Se guardan por viaje y día mientras la app esté abierta: si la hoja se desmonta un momento (otra pantalla pasa por delante) y vuelve, sigue igual.
   const [sinVer] = useState(() => {
+    escucharFotosSueltas()
     const clave = `${route.id}|${day.id}`
     const guardado = snapshotVigente(route, day)
     if (guardado) return guardado.sinVer
@@ -111,6 +127,23 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
   const [vista, setVista] = useState<'inicio' | 'lista'>('inicio')
   const galeria = useVistoStore((s) => s.galeria)
   const [escondida, setEscondida] = useState(false)
+  // (V86 §7b) [Los vi: subir mis fotos]: UNO DETRÁS DE OTRO. Primero las fotos (el selector y el flujo de reclamar); el Resumen de ayer solo sale cuando ese flujo acaba (esta hoja se esconde y espera).
+  const [esperandoFotos, setEsperandoFotos] = useState(false)
+  const faseDeReclamar = useReclamarStore((x) => x.fase)
+  const empezoElFlujo = useRef(false)
+  useEffect(() => {
+    if (!esperandoFotos) return
+    if (faseDeReclamar !== 'cerrado') empezoElFlujo.current = true
+    else if (empezoElFlujo.current) onCerrar(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [esperandoFotos, faseDeReclamar])
+  useEffect(() => {
+    if (!esperandoFotos) return undefined
+    // Si cierra el selector sin elegir nada, el flujo no empieza: al volver a la app se enseña otra vez esta hoja.
+    const alVolver = () => window.setTimeout(() => { if (!empezoElFlujo.current && useReclamarStore.getState().fase === 'cerrado') { setEsperandoFotos(false); setEscondida(false) } }, 1500)
+    window.addEventListener('focus', alVolver, { once: true })
+    return () => window.removeEventListener('focus', alVolver)
+  }, [esperandoFotos])
 
   // (H6b) Las fotos de AYER en un sitio sin marcar se dan por vistas: se manda cada una al servidor (con su fecha y su lugar) y, si cuenta, ese sitio sale con su ✓.
   useEffect(() => {
@@ -158,8 +191,8 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
   )
   // La cámara de la lista abre la galería de logros (que va por debajo de las hojas de HOY): mientras está abierta, esta hoja se esconde y vuelve al cerrarse.
   useEffect(() => {
-    if (escondida && !galeria) setEscondida(false)
-  }, [escondida, galeria])
+    if (escondida && !galeria && !esperandoFotos) setEscondida(false)
+  }, [escondida, galeria, esperandoFotos])
 
   const faltan = sinVer.filter((s) => !ganados.includes(s.id))
   // Sin nada que preguntar (todo ganado con las fotos de ayer): no sale la hoja; lo ganado ya salió por la cola de los momentos y sigue el resumen de ayer.
@@ -217,7 +250,9 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
           type="button"
           data-cierre-subir
           onClick={() => {
-            onCerrar(false)
+            empezoElFlujo.current = false
+            setEscondida(true)
+            setEsperandoFotos(true)
             abrirGaleriaDeReclamo()
           }}
           className="mt-1 flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold"

@@ -186,7 +186,8 @@ export function pasosDeLaExcursion(e: EntradaDePasos): ResultadoDePasos {
   const vueltaHecha = e.estado.vuelto || (idaHecha && e.estado.estuvo && e.gps === 'otro')
   // El de vuelta pasa a ser «el de ahora» desde 1 h 30 antes (la hora del aviso de arriba).
   const vueltaToca = !vueltaHecha && idaHecha && ultimaMin != null && e.ahoraMin >= ultimaMin - 90
-  const empresa = ida?.compania?.trim() || t.barco?.empresa || null
+  // (V86 §4) Sin billete, sin compañía («Ferry de las 10:00»); con su billete guardado, la compañía de ESE billete. Nunca la de los datos del día.
+  const empresa = ida?.compania?.trim() || null
   const cocheMin = e.coche?.activo && e.coche.ida?.minutos ? e.coche.ida.minutos : null
   const hasta = t.coche?.hasta ?? null
   const cocheVueltaMin = e.coche?.activo && e.coche.vuelta?.minutos ? e.coche.vuelta.minutos : null

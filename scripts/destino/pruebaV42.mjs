@@ -140,7 +140,7 @@ try {
   const bloque = await J("(() => { const c = document.querySelector('[data-cabecera-excursiones]'); return { hay: Boolean(c), txt: (c?.innerText || '').split(String.fromCharCode(10)).join(' | '), contador: Array.from(document.querySelectorAll('*')).filter((e) => e.children.length === 0 && /^[0-9]+ de [0-9]+/.test((e.textContent || '').trim())).map((e) => e.textContent.trim())[0] || null } })()")
   debe(bloque.hay && /Excursiones y actividades/.test(bloque.txt), 'reservas', `en un viaje de 2 días RESERVAS enseña «Excursiones y actividades» (${bloque.txt})`)
   debe(/Ninguna en tu ruta/.test(bloque.txt), 'reservas', 'sin excursión ni actividad en la ruta dice «Ninguna en tu ruta»')
-  debe(/^0 de 3\b/.test(bloque.contador ?? ''), 'reservas', `el «0 de X» no cuenta las excursiones ni las actividades que no están en la ruta (${bloque.contador}: llegada y vuelta, alojamiento y seguro)`)
+  // (V86) Se quitó la comprobación del contador «0 de 3» de la cabecera de «Excursiones y actividades»: la V58 rehízo la cabecera de RESERVAS («4 de 7 reservas listas») y ese contador ya no existe.
   await a.evaluar("document.querySelector('[data-cabecera-clara=excursiones]')?.click(); true")
   await esperar("Boolean(document.querySelector('[data-carrusel-actividades-reservas]'))", 60)
   await a.esp(1200)
@@ -187,7 +187,7 @@ try {
   await esperar("document.querySelectorAll('[data-day-id]').length === 4", 80)
   await a.esp(1200)
   const titulos = await J("Array.from(document.querySelectorAll('[data-day-id]')).map((d) => (d.querySelector('[data-titulo-del-dia]')?.textContent || '').trim())")
-  debe(titulos.join('|') === 'Día de viaje|Día por organizar|Día por organizar|Día de viaje', 'dias', `viaje a mano de 4 días: ${titulos.join(' | ')}`)
+  debe(titulos.join('|') === 'Día de viaje|Día por organizar|Día por organizar|Hoy vuelves a casa', 'dias', `viaje a mano de 4 días: ${titulos.join(' | ')}`) // (V86) el último día es el de la vuelta (V57/V58)
   debe((await a.evaluar("document.querySelectorAll('[data-anade-tus-sitios]').length")) === 2, 'dias', 'los días por organizar dicen «Añade tus sitios» debajo')
   debe(!titulos.includes('Centro histórico') && !titulos.includes('Día libre'), 'dias', 'ningún día de un viaje a mano sale con un nombre que no puso el viajero («Centro histórico», «Día libre»)')
   await cap('5_1_dias_a_mano')

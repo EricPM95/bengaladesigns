@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@keyframes esiSmoke{0%{stroke-dashoffset:60;opacity:0}20%{opacity:1}70%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:-30;opacity:0}}
+@keyframes esiGlow{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes esiShine{0%{transform:translateX(-200%) skewX(-18deg)}50%,100%{transform:translateX(560%) skewX(-18deg)}}
+</style>
+</helmet>
+<div style="width:104px;height:120px;transform:scale({{ k }});transform-origin:top left;position:relative"><div style="position:absolute;inset:0;border-radius:50px 50px 14px 14px;padding:2.5px;box-sizing:border-box;background:{{ rim }};box-shadow:0 8px 18px -8px rgba(0,0,0,.6)"><div style="position:relative;width:100%;height:100%;border-radius:48px 48px 12px 12px;overflow:hidden;background:{{ bg }}"><svg viewBox="0 0 104 120" width="100%" height="100%" style="position:absolute;inset:0" fill="none" stroke="{{ ink }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><sc-if value="{{ isP }}" hint-placeholder-val="{{ true }}"><circle cx="52" cy="48" r="9" fill="#E8913A" stroke="none" style="animation:esiGlow 2.6s ease-in-out infinite"></circle><path d="M12 92L42 50L48 54L56 50L62 54L92 92" ></path><path d="M44 50c-6-8 6-12 2-20 6 4 0 10 6 14 6-6 0-14 8-22" stroke-dasharray="60" style="animation:esiSmoke 3.6s ease-in-out infinite" stroke-width="2.2"></path><path d="M20 100h64M26 100V82M34 100V86M70 100V84M78 100V88" stroke-width="2.4"></path><path d="M22 82h8M30 86h8M66 84h8M74 88h8" stroke-width="2.2"></path></sc-if><sc-if value="{{ isS }}" hint-placeholder-val="{{ false }}"><text x="52" y="72" text-anchor="middle" font-size="34" font-family="Georgia,serif" fill="{{ ink }}" stroke="none">?</text></sc-if></svg><span style="position:absolute;top:0;bottom:0;left:0;width:18px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:{{ shine }}"></span></div></div></div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:104,&quot;height&quot;:120},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;pompeya&quot;,&quot;sil&quot;],&quot;default&quot;:&quot;pompeya&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;scale&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:1,&quot;tsType&quot;:&quot;number&quot;}}">
+class Component extends DCLogic {
+  renderVals(){const p=this.props;const kd=p.kind||'pompeya';const s=Number(p.scale)||1;const sil=kd==='sil';
+    return{k:s,isP:kd==='pompeya',isS:sil,
+      rim:sil?'linear-gradient(135deg,#5A5E6E,#2C3042)':'linear-gradient(135deg,#F6E7BD,#B9944F 45%,#F0DCA6 70%,#A88541)',
+      bg:sil?'radial-gradient(circle at 50% 30%,#2A2F45,#171B2C)':'radial-gradient(circle at 50% 30%,#2B3A63,#10152A 78%)',
+      ink:sil?'rgba(255,253,248,.35)':'#F3D59A',
+      shine:sil?'none':'esiShine 4.4s 1.2s ease-in-out infinite'};}
+}
+</script>
+</body>
+</html>

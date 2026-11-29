@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { useNombreDelDestino } from '../../../lib/nombreDelDestino'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { Icono } from '../../ui/Icono'
@@ -167,9 +168,14 @@ export function HojaDelVuelo({
         {textoGuardar}
       </button>
       {onQuitar && (
-        <button type="button" onClick={onQuitar} data-mi-vuelo-quitar className="mt-1.5 w-full py-2 text-center text-[13px] font-semibold text-text/60 underline underline-offset-2">
-          {textoQuitar}
-        </button>
+        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+        <ConHojaDeEliminar que="tu vuelo" datos="vuelo-hoja" onEliminar={onQuitar}>
+          {(abrir) => (
+            <button type="button" onClick={abrir} data-mi-vuelo-quitar className="mt-1.5 w-full py-2 text-center text-[13px] font-semibold text-text/60 underline underline-offset-2">
+              {textoQuitar}
+            </button>
+          )}
+        </ConHojaDeEliminar>
       )}
     </>
   )

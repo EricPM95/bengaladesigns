@@ -1,3 +1,4 @@
+import { etiquetaDeTerminal } from '../../../../lib/etiquetaDeTerminal'
 import { useEffect, useMemo, useState } from 'react'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
@@ -36,7 +37,7 @@ import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
-import { tramoQueToca, tramosDeLaMitad } from '../../../../lib/escalasYUnion'
+import { lineasDeEscala, tramoQueToca, tramosDeLaMitad } from '../../../../lib/escalasYUnion'
 
 /**
  * (V70; Design «El día de la vuelta en HOY», VL1 a VL5) LA TARJETA DE LA VUELTA: la tarjeta de la llegada (V62, `TarjetaDeLlegada`) en versión vuelta. Sustituye a la tarjeta oscura «Hoy vuelves a casa» de la V57
@@ -181,7 +182,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const cajasDelVuelo: { dato: string; trazo: string; etiqueta: string; grande: string; sub: string }[] = []
   if (billete) {
     const esVuelo = modo === 'avion'
-    const lugar = guardado?.terminal?.trim() || ''
+    const lugar = esVuelo ? etiquetaDeTerminal(guardado?.terminal) : guardado?.terminal?.trim() || '' // (V86) «T1» igual que en RESERVAS
     const punto = mitad.point ? puntoCorto(mitad.point) : ''
     if (lugar) cajasDelVuelo.push({ dato: 'terminal', trazo: TRAZO.terminal, etiqueta: esVuelo ? 'TERMINAL' : modo === 'bus' ? 'PARADA' : modo === 'ferry' ? 'PUERTO' : 'ESTACIÓN', grande: lugar, sub: punto && !sinAcentos(punto).includes(sinAcentos(lugar)) ? punto : '' })
     const cocheTren = guardado?.coche?.trim() ? (/^coche/i.test(guardado.coche.trim()) ? guardado.coche.trim() : `Coche ${guardado.coche.trim()}`) : ''
@@ -285,6 +286,12 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
                 <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} />
               ))}
             </div>
+          )}
+          {/* (V86 §3) La escala también en HOY, solo el dato y sin aviso, como en RESERVAS (V77). */}
+          {!yaEnElSitio && lineasDeEscala(tramos).filter(Boolean).length > 0 && (
+            <span data-hoy-escala-dato className="px-0.5 text-center text-[12.5px] font-medium" style={{ color: 'rgba(28,34,48,.6)' }}>
+              {lineasDeEscala(tramos).filter(Boolean).join(' · ')}
+            </span>
           )}
           {trenUnido && !yaEnElSitio && <FilaDeUnion reserva={trenUnido} mitad="departure" />}
           {!yaEnElSitio && (

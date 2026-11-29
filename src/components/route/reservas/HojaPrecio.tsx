@@ -3,6 +3,7 @@ import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { usePrecioEditable } from '../../../lib/useMoneda'
 import type { Importe } from '../../../lib/dinero'
+import { ConHojaDeEliminar } from './BotonesDeReserva'
 
 /**
  * La hoja pequeña de «Precio (opcional)» (Tanda 6z2) para lo que ya está añadido y solo falta ponerle su precio o cambiárselo: el seguro, la eSIM, el coche de alquiler, un billete…
@@ -16,6 +17,7 @@ export function HojaPrecio({
   inicial,
   onGuardar,
   onQuitar,
+  queEliminar,
   onClose,
   conDonde = false,
   sinPrecio = false,
@@ -29,6 +31,8 @@ export function HojaPrecio({
   inicial: Importe | null
   onGuardar: (precio: Importe | null, donde: string) => void
   onQuitar?: () => void
+  /** (V86) Lo que se borra, para la hoja de confirmar («tu seguro de viaje»). Sin él: «tu» + el título. */
+  queEliminar?: string
   onClose: () => void
   conDonde?: boolean
   sinPrecio?: boolean
@@ -77,16 +81,21 @@ export function HojaPrecio({
         {cta}
       </button>
       {onQuitar && (
-        <button
-          type="button"
-          onClick={() => {
+        // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+        <ConHojaDeEliminar
+          que={queEliminar ?? `tu ${/^[A-Z][a-z]/.test(titulo) ? titulo[0].toLowerCase() + titulo.slice(1) : titulo}`}
+          datos="precio"
+          onEliminar={() => {
             onQuitar()
             onClose()
           }}
-          className="mt-2 h-11 w-full text-[13.5px] font-medium text-accent-red underline underline-offset-2"
         >
-          Eliminar
-        </button>
+          {(abrir) => (
+            <button type="button" onClick={abrir} data-eliminar-precio className="mt-2 h-11 w-full text-[13.5px] font-medium text-accent-red underline underline-offset-2">
+              Eliminar
+            </button>
+          )}
+        </ConHojaDeEliminar>
       )}
     </HojaAbajo>
   )

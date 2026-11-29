@@ -36,7 +36,7 @@ export function RentalVehicleRow() {
       <GeneralBookingModal
         open={open}
         title="Vehículo de alquiler"
-        itemLabel="el vehículo de alquiler"
+        itemLabel="tu coche de alquiler"
         providerLabel="Empresa de alquiler"
         providerPlaceholder="Europcar, Goldcar…"
         initial={booking}

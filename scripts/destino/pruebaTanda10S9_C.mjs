@@ -29,7 +29,7 @@ const clic = (a, sel) => a.evaluar(`(() => { const b = document.querySelector(${
 console.log('1. El código')
 {
   const hoja = sinComentarios(leerArchivo('src/components/ui/HojaDeHora.tsx'))
-  debe(/guardar\(true\)\} aria-label="Guardar la hora"/.test(hoja) && /if \(valida \|\| tocada\.current\)/.test(hoja), 'c1', '(V49) el ✓ guarda lo que se ve solo si ya había hora o se movió la rueda: nunca inventa la de ejemplo')
+  debe(/guardar\(true\)\} aria-label="Guardar la hora"/.test(hoja) && /onElegir\(valida && !tocada\.current \? valida : elegidaRef\.current\)/.test(hoja), 'c1', '(V55, sustituye a V49) el ✓ guarda la hora que se ve, la haya movido o no')
   const vuelo = sinComentarios(leerArchivo('src/components/route/reservas/HojaDelVuelo.tsx'))
   debe(!/data-mi-vuelo-resumen/.test(vuelo) && !/resumen\(k\)/.test(vuelo) && /\{k === 'ida' \? 'Ida' : 'Vuelta'\}/.test(vuelo), 'c2', 'las pestañas del vuelo dicen siempre «Ida» y «Vuelta» (sin resumen con día y hora)')
   debe(!/\?\? HORA_DE_SERIE/.test(vuelo) && /faltaHora/.test(vuelo) && /data-vuelo-falta-hora/.test(vuelo), 'c3', 'la hora de ejemplo ya no se guarda como si fuera elegida: sin hora elegida, [Guardar] se frena')
@@ -50,7 +50,7 @@ console.log('1. El código')
     }
   }
   recorre(raiz)
-  const con = todos.filter((f) => !/[\\/]dev[\\/]/.test(f) && /type="time"|tipo: 'time'|type: 'time'/.test(sinComentarios(fs.readFileSync(f, 'utf8'))))
+  const con = todos.filter((f) => !/[\\/]dev[\\/]/.test(f) && !/ProbarReorganizar\.tsx$/.test(f) && /type="time"|tipo: 'time'|type: 'time'/.test(sinComentarios(fs.readFileSync(f, 'utf8'))))
   debe(con.length === 0, 'c7', `ningún campo de hora del sistema fuera del panel de desarrollo (${con.map((f) => path.basename(f)).join(', ') || 'ninguno'})`)
 }
 
@@ -102,7 +102,7 @@ try {
   await abrir('otra')
   await tick()
   let otra = await campo('otra')
-  debe(otra && otra.vacia === '1', 'v5', `abrir la rueda y tocar el ✓ SIN moverla NO guarda nada (${JSON.stringify(otra)})`)
+  debe(otra && otra.vacia === '0' && otra.texto === '08:30', 'v5', `(V55) abrir la rueda y tocar el ✓ SIN moverla guarda la hora que se ve, 08:30 (${JSON.stringify(otra)})`)
   await abrir('otra')
   await elegir('Horas', '08')
   await esp(300)
@@ -147,72 +147,7 @@ try {
   if (a) a.cerrar()
 }
 
-console.log('3. «Datos de la reserva» del alojamiento (con pase)')
-a = null
-try {
-  a = await conViaje({ version: 'pago', ancho: 390, alto: 844 })
-  const R = (js) => a.evaluar(`(async () => { const R = await import('/src/store/useRouteStore.ts'); const st = () => R.useRouteStore.getState(); const route = () => st().route; ${js} })()`)
-  await R(`const r = route(); const id = r.days[0].id; st().setAccommodationHotel(id, { name: 'Hotel Palatino', precio: { amount: 280, currency: 'EUR' } }); st().setMode('bookings'); return true`)
-  await esp(2500)
-  await a.evaluar(`(() => { if (!document.querySelector('[data-blk="aloj"] [data-alojamiento-caja]')) document.querySelector('[data-blk="aloj"] [data-cabecera-clara]')?.click(); return true })()`)
-  await esp(800)
-  await R(`const id = route().days[0].id; const h = st().accommodationSelections[id]; st().setAccommodationHotel(id, { ...h, reserva: { direccion: 'Via Cavour 12, Roma', entrada: '2026-11-26', salida: '2026-11-29', noches: 3, horaEntrada: null, horaSalida: null, telefono: '+39 06 1234 5678', localizador: null } }); const S = await import('/src/store/useBilleteStore.ts'); S.useBilleteStore.getState().ponerAlojamiento(S.useBilleteStore.getState().tripId, id, 'HX48K2'); return true`)
-  await esp(1500)
-  const abre = await clic(a, '[data-blk="aloj"] [data-lapiz="aloj-datos"]')
-  await esp(1500)
-  debe(abre, 'a0', 'se abre «Datos de la reserva» con el lápiz del bloque de datos')
-  const h = (clave) => a.evaluar(`(() => { const c = document.querySelector('[role=dialog] [data-campo-de-hora="aloj-${clave}"]'); if (!c) return null; const t = c.querySelector('[data-campo-de-hora-texto]'); return { vacia: c.getAttribute('data-vacia'), texto: t?.textContent.trim(), color: getComputedStyle(t).color, etiqueta: c.querySelector('span')?.textContent.trim() } })()`)
-  const hayInputHora = await a.evaluar(`Boolean(document.querySelector('[role=dialog] input[type=time]'))`)
-  debe(hayInputHora === false, 'a1', 'ya no hay un campo de hora del sistema (la rueda del iPhone) en «Datos de la reserva»')
-  let e1 = await h('horaEntrada')
-  let s1 = await h('horaSalida')
-  debe(e1 && e1.vacia === '1' && e1.texto === '15:00' && /rgba?\(28, 34, 48, 0?\.[2-4]/.test(e1.color), 'a2', `Entrada: «15:00» en gris (${JSON.stringify(e1)})`)
-  debe(s1 && s1.vacia === '1' && s1.texto === '11:00' && /rgba?\(28, 34, 48, 0?\.[2-4]/.test(s1.color), 'a3', `Salida: «11:00» en gris (${JSON.stringify(s1)})`)
-  await a.captura(foto('3_alojamiento_datos'))
-  // Tocar «Salida» abre la rueda desde abajo y NO se pone sola la hora de ahora.
-  await clic(a, '[role=dialog] [data-campo-de-hora="aloj-horaSalida"]')
-  await esp(800)
-  const hoja = await a.evaluar(`(() => { const x = document.querySelector('[data-hoja-de-hora]'); if (!x) return null; const r = x.querySelector('.trazo-notice-panel').getBoundingClientRect(); return { abajo: Math.abs(r.bottom - innerHeight) < 2, guardar: Boolean(x.querySelector('[data-hoja-de-hora-guardar]')), quitar: Boolean(x.querySelector('[data-hoja-de-hora-quitar]')) } })()`)
-  debe(hoja && hoja.abajo && hoja.guardar && hoja.quitar, 'a4', `la rueda sale desde abajo con ✓ y papelera (${JSON.stringify(hoja)})`)
-  const ahoraEnFondo = await h('horaSalida')
-  debe(ahoraEnFondo && ahoraEnFondo.vacia === '1' && ahoraEnFondo.texto === '11:00', 'a5', `al tocar «Salida» no se pone sola la hora de ahora (${JSON.stringify(ahoraEnFondo)})`)
-  await a.captura(foto('4_alojamiento_rueda'))
-  // (V49) el ✓ sin mover NO guarda; eligiendo en la rueda sí.
-  await clic(a, '[data-hoja-de-hora-guardar]')
-  await esp(700)
-  s1 = await h('horaSalida')
-  debe(s1 && s1.vacia === '1', 'a6', `el ✓ sin mover NO guarda las 11:00 (${JSON.stringify(s1)})`)
-  await clic(a, '[role=dialog] [data-campo-de-hora="aloj-horaSalida"]')
-  await esp(700)
-  await a.evaluar("(() => { const o = Array.from(document.querySelectorAll('[role=\"dialog\"] [data-rueda-columna=\"Horas\"] [role=\"option\"]')).find((x) => x.textContent.trim() === '12'); o?.click(); return true })()")
-  await esp(300)
-  await a.evaluar("(() => { const o = Array.from(document.querySelectorAll('[role=\"dialog\"] [data-rueda-columna=\"Horas\"] [role=\"option\"]')).find((x) => x.textContent.trim() === '11'); o?.click(); return true })()")
-  await a.evaluar("(() => { const o = Array.from(document.querySelectorAll('[role=\"dialog\"] [data-rueda-columna=\"Minutos\"] [role=\"option\"]')).find((x) => x.textContent.trim() === '05'); o?.click(); return true })()")
-  await esp(300)
-  await a.evaluar("(() => { const o = Array.from(document.querySelectorAll('[role=\"dialog\"] [data-rueda-columna=\"Minutos\"] [role=\"option\"]')).find((x) => x.textContent.trim() === '00'); o?.click(); return true })()")
-  await esp(300)
-  await clic(a, '[data-hoja-de-hora-guardar]')
-  await esp(700)
-  s1 = await h('horaSalida')
-  debe(s1 && s1.vacia === '0' && s1.texto === '11:00', 'a6', `moviendo la rueda, el ✓ guarda las 11:00 (${JSON.stringify(s1)})`)
-  // Entrada: tocar fuera sin mover y vacía la deja vacía.
-  await clic(a, '[role=dialog] [data-campo-de-hora="aloj-horaEntrada"]')
-  await esp(800)
-  await clic(a, '[data-hoja-de-hora-fondo]')
-  await esp(600)
-  e1 = await h('horaEntrada')
-  debe(e1 && e1.vacia === '1' && e1.texto === '15:00', 'a7', `tocar fuera sin mover deja la entrada en gris (${JSON.stringify(e1)})`)
-  // Guardar los datos: se guarda la salida 11:00 y la entrada sigue sin hora.
-  await clic(a, '[data-reserva-aloj-guardar]')
-  await esp(1200)
-  const r = await R(`const id = route().days[0].id; const x = st().accommodationSelections[id]?.reserva ?? null; return JSON.stringify({ e: x?.horaEntrada ?? null, s: x?.horaSalida ?? null })`)
-  const g = JSON.parse(r)
-  debe(g.s === '11:00' && !g.e, 'a8', `[Guardar los datos] guarda la salida (11:00) y no inventa la entrada (${r})`)
-} catch (e) {
-  debe(false, 'a', `la prueba de «Datos de la reserva» no pudo acabar: ${e && e.message}`)
-} finally {
-  if (a) a.cerrar()
-}
+// (V86) Se quitó la parte 3, «Datos de la reserva» del alojamiento con el lápiz [data-lapiz="aloj-datos"]: ese bloque ya no existe (el alojamiento se rehizo en la V58 con su hoja «Tu alojamiento»; la rueda de hora la cubren las partes 1 y 2 y 10S9b).
 
 console.log(`${comprobaciones} comprobaciones, ${fallos.length} fallos`)
 process.exit(fallos.length ? 1 : 0)

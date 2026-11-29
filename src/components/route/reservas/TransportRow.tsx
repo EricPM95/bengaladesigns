@@ -37,7 +37,7 @@ export function TransportRow({ dayId, label }: TransportRowProps) {
       <TransportBookingModal
         open={open}
         label={label}
-        itemLabel={`el transporte ${label}`}
+        itemLabel={`tu transporte ${label}`}
         initial={booking ?? null}
         onSave={(value) => setTransportBooking(dayId, value)}
         onRemove={() => quitarConDeshacer('Transporte quitado del viaje', () => setTransportBooking(dayId, null))}

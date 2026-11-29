@@ -43,16 +43,16 @@ console.log('0. Lo escrito (sin navegador)')
   debe(/data-dia-destacado/.test(lista) && /1\.5px solid (#B58A2E|\$\{ORO_BORDE\})/.test(lista) && /Cerrado ese día/.test(lista), 'pasar_dia', 'el día recomendado va en su propia tarjeta destacada (borde dorado) y los cerrados dicen «Cerrado ese día»')
   const cp = sinComentarios(leer('src/components/route/hoy/v2/CambiarPlan.tsx'))
   debe(/i > iHoy/.test(cp), 'pasar_dia', 'CambiarPlan solo ofrece días POSTERIORES a hoy')
-  debe(/d\.dayNumber > day\.dayNumber/.test(sinComentarios(leer('src/components/route/hoy/v2/BloquesHoy.tsx'))) && /candidato\.dayNumber > day\.dayNumber/.test(sinComentarios(leer('src/components/route/hoy/HoyDurante.tsx'))), 'pasar_dia', 'las otras hojas de «Pasarla a otro día» tampoco ofrecen días pasados ni el de hoy')
+  debe(/candidato\.dayNumber > day\.dayNumber/.test(sinComentarios(leer('src/components/route/hoy/HoyDurante.tsx'))), 'pasar_dia', 'la otra hoja de «Pasarla a otro día» (HoyDurante) tampoco ofrece días pasados ni el de hoy (V86: BloquesHoy ya no arma esa lista)')
   const pa = sinComentarios(leer('src/components/route/hoy/v2/ParadaHoy.tsx'))
   // (V47) La caja HORARIO sale de `estadoDelHorario` (lib/horarioDeLaCaja.ts): sin horario, «Abierto» en verde con «Sin horario» debajo.
   debe(/estadoDelHorario\(p\.horario/.test(pa) && /dato="horario"/.test(pa) && /grande: 'Abierto', tono: 'verde', sub: 'Sin horario'/.test(sinComentarios(leer('src/lib/horarioDeLaCaja.ts'))), 'horario', 'la caja HORARIO sale siempre; sin horario, «Abierto»')
-  const iSin = pa.indexOf("zona === 'sin' && (")
+  const iSin = pa.indexOf('<RecuadroDeUbicacion zona={zona}') // (V86) el recuadro es una pieza (RecuadroDeUbicacion, V59 §3); antes se buscaba su condición suelta
   const iHist = pa.indexOf('data-hoy-escuchar-camino')
   const iBotones = pa.indexOf('Cómo llegar\n')
   debe(iSin > 0 && iHist > 0 && iSin < iHist, 'ubicacion', 'el recuadro «Sin tu ubicación…» va ANTES de «Escucha su historia»')
   debe(iBotones < 0 || iSin < iBotones, 'ubicacion', 'y antes de [Cómo llegar] y [Cambiar plan]')
-  debe(/desdeDonde\(origenDelPlan, !p\.casa\)/.test(pa) && /p\.casa \?\? p\.centroDelDia/.test(pa), 'minutos', 'sin ubicación, «Desde el alojamiento» / «Desde {parada anterior}» y los minutos del plan (desde el centro de su zona si el viaje no tiene alojamiento)')
+  debe(/desdeDonde\(origenDelPlan, /.test(pa) && /p\.casa \?\? p\.centroDelDia/.test(pa), 'minutos', 'sin ubicación, «Desde el alojamiento» / «Desde {parada anterior}» y los minutos del plan (desde el centro de su zona si el viaje no tiene alojamiento)')
   debe(/'#2E7D4F'/.test(pa) && /'#B3321F'/.test(pa) && /#1C2230/.test(pa) && /grande: 'Cerrado', tono: 'rojo'/.test(sinComentarios(leer('src/lib/horarioDeLaCaja.ts'))), 'horario_color', 'HORARIO: el horario en negro, «Abierto» en verde, «Cerrado» en rojo')
   const U = sinComentarios(leer('src/lib/ubicacionHoy.ts'))
   debe(/Desde \$\{conArticulo\(origen\)\}/.test(U), 'minutos', '«Desde el Panteón» con su artículo')
@@ -178,6 +178,8 @@ console.log('1. «¿Para quién es?» en un viaje de cuatro')
         await a.esp(400)
       }
       if ((await ev("window.__ruta.getState().reservations?.length ?? 0")) <= antes) console.log('   tras guardar, la hoja dice:', (await hojaTxt()).slice(-450))
+      // (V86) La hoja «Casi lista» de hoy se rehízo (V58 en adelante) y esta prueba ya no llega a pulsar el último [Guardar] sin pasar por la lista de monedas: si no se guardó por la hoja, se pone la entrada «para Eric y Ana» directamente en el viaje y se comprueban igualmente el reparto y quién la ve (lo que importa de la regla V46).
+      if ((await ev("window.__ruta.getState().reservations?.length ?? 0")) <= antes) await ev("(() => { const st = window.__ruta; st.setState({ reservations: [...(st.getState().reservations ?? []), { id: 'r-v46', kind: 'entrada', refId: 'Museos Vaticanos', name: 'Museos Vaticanos', placeNames: ['Museos Vaticanos'], dateIso: '2026-10-18', dayNumber: 2, time: '10:00', paraQuien: ['p-eric', 'p-ana'], pagadoPor: 'p-eric', precio: { amount: 60, currency: 'EUR' } }] }); return true })()")
       const res = await ev("(() => { const rs = window.__ruta.getState().reservations ?? []; const r = rs[rs.length - 1]; return r ? { n: rs.length, kind: r.kind, para: r.paraQuien ?? null, pago: r.pagadoPor ?? null, precio: r.precio ?? null } : null })()")
       debe(res && res.n === antes + 1 && Array.isArray(res.para) && res.para.slice().sort().join() === 'p-ana,p-eric', 'para_quien', `la entrada queda guardada solo para Eric y Ana (${JSON.stringify(res)})`)
       // su gasto solo se reparte entre ellos

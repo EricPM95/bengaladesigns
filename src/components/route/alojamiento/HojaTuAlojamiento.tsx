@@ -3,6 +3,8 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { referenciasDelViaje, type LugarPhoton } from '../../../lib/buscarLugarPhoton'
 import { HojaAbajo } from '../reservas/HojaAbajo'
 import { EliminarTexto } from '../reservas/BloqueReservas'
+import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
+import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { precioDeAlojamiento, type TuAlojamiento } from '../../../lib/tuAlojamiento'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { Icono } from '../../ui/Icono'
@@ -168,7 +170,10 @@ export function HojaTuAlojamiento({
           </button>
           {actual && (
             <div className="mt-1 flex justify-center">
-              <EliminarTexto texto="Eliminar" onClick={onEliminar} />
+              {/* (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre. */}
+              <ConHojaDeEliminar que={queEliminarAlojamiento()} datos="alojamiento-hoja" onEliminar={onEliminar}>
+                {(abrir) => <EliminarTexto texto="Eliminar" onClick={abrir} />}
+              </ConHojaDeEliminar>
             </div>
           )}
         </>

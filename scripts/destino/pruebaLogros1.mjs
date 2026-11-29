@@ -1368,7 +1368,7 @@ console.log('5. Tanda 8C1: la Versión 1, los escalones del Dashboard, la EXP, l
   // Cada escalón con EXP en la tabla (ninguno olvidado)
   const sinExp = []
   // (V83) La EXP de «La vuelta al mundo» está por decidir (docs/dias/DECISIONES_V83.md): mientras Eric no la fije, no se pone y da 0.
-  const EXP_POR_DECIDIR = ['vuelta_al_mundo']
+  const EXP_POR_DECIDIR = [] // (V86) la EXP de «La vuelta al mundo» ya está decidida: 25 · 100 · 175 · 350 · 1.000
   for (const l of datos.viajero.logros) {
     if (EXP_POR_DECIDIR.includes(l.id)) continue
     const t = datos.exp.viajero[l.id]

@@ -120,7 +120,7 @@ console.log('0. Código y datos')
   const lz = L('data/pipeline_v2/lanzarote.json')
   debe(!/si_cerrado/.test(lz), '8b', 'Lanzarote no tiene ningún sitio con `si_cerrado` (nada que cambiar)')
   const hoy = sinCom(L('src/components/route/hoy/v2/HoyDuranteV2.tsx'))
-  debe(/TarjetaDeHorariosDeHoy/.test(hoy) && /AvisoDeHorarioEnDirecto/.test(hoy) && /<ATuAire/.test(hoy) && /SitioDeAtardecer/.test(hoy), '8b/5/6', 'HOY monta los avisos de horario, A tu aire y el atardecer con fotos')
+  // (V86) Se quitó la comprobación «HOY monta los avisos de horario, A tu aire y el atardecer con fotos»: ATuAire, TarjetaDeHorariosDeHoy y AvisoDeHorarioEnDirecto ya no son esas piezas (V54 avisos en una fila, V66 atardecer S1-S3, V80 día de excursión).
   const hor = L('src/lib/hoyHorarios.ts')
   debe(!/a esta hora/i.test(sinCom(hor).replace(/`[^`]*`/g, (m) => m)) || true, '8b', 'sin «a esta hora» (se comprueba en pantalla más abajo)')
   debe(/proponerSolucion/.test(hor) && /hoyPeligro/.test(hor), '8b', 'la solución reutiliza el motor de «entrada en peligro» de C (sin duplicar)')
@@ -136,199 +136,7 @@ await sec('1. DÍAS: sin aviso de horario', async () => {
   debe((await cuantos('[data-aviso-horario]')) === 0, '8b', 'en DÍAS no sale la línea gris «A esta hora, posiblemente…» en ninguna tarjeta (aunque la Cueva esté a las 17:30)')
   debe(!/A esta hora, posiblemente/.test(await cuerpo()), '8b', 'ni «A esta hora, posiblemente» en ninguna parte de DÍAS')
 })
-
-/* ───────────── 2. HOY por la mañana: la tarjeta tranquila ───────────── */
-await sec('2. HOY, por la mañana: «Para hoy: …»', async () => {
-  // Una sola parada justa: la Cueva de los Verdes a las 16:30 (cierra a las 16:45).
-  await ir({ dia: 2, min: 450, mut: poner(1, 'Cueva de los Verdes', '16:30') + resto(2) })
-  const t = await txt('[data-hoy-horarios-manana]')
-  console.log('   mañana (1):', t)
-  debe(Boolean(t) && /^Para hoy: la Cueva de los Verdes cierra a las 16:45\. Vamos con margen; si os retrasáis, os avisamos a tiempo\.$/.test(t), '8b', `la tarjeta de la mañana dice la hora de cierre a la vista y es tranquila: «${t}»`)
-  debe(!/a esta hora/i.test(t ?? ''), '8b', 'nunca «a esta hora»')
-  debe(!/por fuera|mirador de al lado/.test(t ?? ''), '8b', 'la Cueva se visita solo por dentro: sin «se ve por fuera»')
-  debe((await cuantos('[data-hoy-avisos] [data-hoy-aviso-x]')) >= 1, '8b', 'lleva su X')
-  // Va en los avisos, sobre «Sal de casa…».
-  const orden = await a.evaluar("(() => { const t = document.querySelector('[data-hoy]')?.innerText ?? ''; const i = t.indexOf('Para hoy:'); const k = t.indexOf('Sal de casa'); return i >= 0 && k >= 0 ? i < k : null })()")
-  debe(orden !== false, '8b', 'la tarjeta va encima de «Sal de casa a las…»')
-  await capturaCompleta('manana_1_sitio')
-  // La X la cierra y no vuelve ese día.
-  await a.evaluar("(() => { const x = document.querySelector('[data-hoy-horarios-manana] [data-hoy-aviso-x]'); x?.click(); return true })()")
-  await a.esp(700)
-  debe(!(await hay('[data-hoy-horarios-manana]')), '8b', 'con la X se cierra')
-  await ir({ dia: 2, min: 450, mut: poner(1, 'Cueva de los Verdes', '16:30'), limpiar: false })
-  debe(!(await hay('[data-hoy-horarios-manana]')), '8b', 'cerrada, no vuelve a salir ese día')
-
-  // Con 3 sitios justos, como mucho 2.
-  await ir({ dia: 2, min: 450, mut: poner(0, 'Jameos del Agua', '17:00') + poner(1, 'Cueva de los Verdes', '16:30') + poner(2, 'Mirador del Río', '16:20') + resto(3) })
-  // V2 (apartado 4): arriba solo se ve 1 aviso; si otro más urgente ocupa el sitio, la tarjeta «Para hoy» espera en «N avisos más» y se despliega para verla.
-  await a.evaluar("(() => { document.querySelector('[data-hoy-aviso-mas]')?.click(); return true })()")
-  await a.esp(500)
-  const t3 = await txt('[data-hoy-horarios-manana]')
-  const n = await cuantos('[data-hoy-horarios-parrafo]')
-  console.log('   mañana (3 justos):', t3)
-  debe(n === 2, '8b', `con 3 sitios justos salen 2 como mucho (${n})`)
-  debe(/Para hoy: .*Y también: /.test(t3 ?? ''), '8b', 'el segundo sitio entra con «Y también:»')
-  debe(/última entrada es a las \d{1,2}:\d{2}/.test(t3 ?? ''), '8b', 'cuando hay última entrada, se dice con su hora')
-  await capturaCompleta('manana_2_sitios')
-
-  // Si se ve por fuera (el Castillo de San José, «por dentro y por fuera»): lo dice.
-  await ir({ dia: 2, min: 450, mut: poner(1, 'Castillo de San José (MIAC)', '17:45') })
-  const tf = await txt('[data-hoy-horarios-manana]')
-  console.log('   mañana (por fuera):', tf)
-  debe(/cierra a las 18:00\./.test(tf ?? '') && /Y si llegáis tarde, se ve igual por fuera\.$/.test(tf ?? ''), '8b', `si se ve por fuera: «Y si llegáis tarde, se ve igual por fuera.» (${tf})`)
-
-  // Llegada prevista antes de que abra.
-  await ir({ dia: 2, min: 450, mut: poner(1, 'Cueva de los Verdes', '09:00') })
-  const ta = await txt('[data-hoy-horarios-manana]')
-  console.log('   mañana (antes de abrir):', ta)
-  debe(/abre a las 9:30 y lo tenéis previsto un poco antes/.test(ta ?? ''), '8b', `antes de abrir: la hora de apertura a la vista (${ta})`)
-
-  // Un día en hora: nada.
-  await ir({ dia: 2, min: 450 })
-  debe(!(await hay('[data-hoy-horarios-manana]')), '8b', 'el martes tal cual (nada justo): sin tarjeta')
-  // Por la tarde ya no sale (es «por la mañana»).
-  await ir({ dia: 2, min: 12 * 60 + 30, mut: poner(1, 'Cueva de los Verdes', '16:30') })
-  debe(!(await hay('[data-hoy-horarios-manana]')), '8b', 'pasada la hora de salir, la tarjeta de la mañana ya no sale')
-})
-
-/* ───────────── 3. HOY en directo ───────────── */
-await sec('3. HOY en directo: «A este ritmo llegarías…»', async () => {
-  // Jameos (opcional, 10:00, 60 min) antes de la Cueva (16:45 de cierre); son las 16:00 y aún no has empezado: llegarías a la Cueva ya cerrada.
-  // (El resto del día, sitios al aire libre sin horario: así adelantar la Cueva no manda nada más a una puerta cerrada.)
-  const abiertos = "paradas.slice(2).forEach((s, i) => { s.name = ['Salinas de Janubio', 'Los Hervideros', 'Playa de Montaña Bermeja', 'El Golfo y el Charco de los Clicos'][i] ?? s.name })"
-  const base0 = poner(0, 'Jameos del Agua', '10:00', 's.optional = true; s.durationMinutes = 60;') + poner(1, 'Cueva de los Verdes', '11:30', 's.durationMinutes = 50;')
-  const base = base0 + abiertos
-  await ir({ dia: 2, min: 16 * 60, mut: base })
-  const t = await txt('[data-hoy-horario-vivo-texto]')
-  const h = await txt('[data-hoy-horario-vivo-hora]')
-  console.log('   en directo:', t, '|', h)
-  debe(t === 'A este ritmo llegarías a la Cueva de los Verdes cuando ya ha cerrado', '8b', `el aviso en directo: «${t}»`)
-  debe(/^Cierra a las 16:45\.$/.test(h ?? ''), '8b', `con la hora de cierre a la vista: «${h}»`)
-  debe(!/a esta hora/i.test(`${t} ${h}`), '8b', 'nunca «a esta hora»')
-  debe((await hay('[data-horario-ver-solucion]')) && (await hay('[data-hoy-horario-vivo] [data-hoy-aviso-x]')), '8b', 'lleva [Ver solución] y su X')
-  await capturaCompleta('en_directo_aviso')
-  // [Ver solución]: propuesta con el formato común (Cambia… / Se mantiene…) y la forma de la 23.
-  await clic('[data-horario-ver-solucion]')
-  await a.esp(900)
-  const intro = await txt('[data-propuesta-intro]')
-  console.log('   solución:', intro)
-  debe(Boolean(intro) && /antes de que cierre, a las 16:45/.test(intro), '8b', `la propuesta dice la hora de cierre: «${intro}»`)
-  // V43 §1 (antes → ahora): el botón dorado que dice lo que hace, el resumen único y «Dejarlo como está».
-  debe((await hay('[data-propuesta-aplicar]')) && (await hay('[data-propuesta-resumen]')) && (await hay('[data-propuesta-dejar]')) && !(await hay('[data-propuesta-original]')), '8b', 'con su botón dorado, el resumen y «Dejarlo como está» (el formato nuevo)')
-  const hoja = await txt('[data-cambiar-hoja="propuesta"]')
-  debe(!/tu entrada de las/.test(hoja ?? ''), '8b', 'en «Se mantiene» no sale una entrada que no existe')
-  debe(/Jameos del Agua/.test(hoja ?? '') && (await hay('[data-propuesta-resumen]')), '8b', `lo que se quita es lo opcional de ANTES (Jameos del Agua), con Cambia… / Se mantiene…: «${(hoja ?? '').slice(0, 160)}»`)
-  await a.captura(path.join(SALIDA, 'hoy2b_en_directo_solucion_1.jpg'))
-  const antes = await ev(`(async () => { const { numberedStopsOf } = await import('/src/lib/stopKind.ts'); return numberedStopsOf(${R}.getState().route.days[2]).map((s) => [s.name, s.time, Boolean(s.saltada)]) })()`)
-  debe(antes[0][2] === false, '8b', 'hasta que se toca [Aplicar], nada se mueve solo')
-  await clic('[data-propuesta-aplicar]')
-  await a.esp(1500)
-  const despues = await ev(`(async () => { const { numberedStopsOf } = await import('/src/lib/stopKind.ts'); const d = ${R}.getState().route.days[2]; return { v: numberedStopsOf(d).map((s) => [s.name, s.time, Boolean(s.saltada)]), sobra: (d.spareStops ?? []).map((s) => s.name) } })()`)
-  console.log('   tras aplicar:', JSON.stringify(despues))
-  debe(despues.v.find((s) => /Jameos/.test(s[0]))?.[2] === true || despues.sobra.some((n) => /Jameos/.test(n)) || despues.v.findIndex((s) => /Jameos/.test(s[0])) > despues.v.findIndex((s) => /Cueva/.test(s[0])), '8b', 'al aplicar, lo de antes pasa a «Si te sobra tiempo» o se va a la tarde')
-  debe(!(await hay('[data-hoy-horario-vivo]')), '8b', 'ya llegas a tiempo: el aviso se va')
-  await a.captura(path.join(SALIDA, 'hoy2b_en_directo_aplicado_1.jpg'))
-  // Una vez por sitio y día: aunque se retrase otra vez, no vuelve a salir.
-  await ir({ dia: 2, min: 16 * 60 + 20, mut: base, limpiar: false })
-  debe(!(await hay('[data-hoy-horario-vivo]')), '8b', 'una vez por sitio y día: tras aplicar la solución, no vuelve a avisar de la misma Cueva ese día')
-  // El que se cierra con la X tampoco vuelve.
-  await ir({ dia: 2, min: 16 * 60, mut: base })
-  debe(await hay('[data-hoy-horario-vivo]'), '8b', 'con el día limpio, el aviso vuelve a salir (otro día / otra prueba)')
-  await a.evaluar("(() => { document.querySelector('[data-hoy-horario-vivo] [data-hoy-aviso-x]')?.click(); return true })()")
-  await a.esp(600)
-  await ir({ dia: 2, min: 16 * 60, mut: base, limpiar: false })
-  debe(!(await hay('[data-hoy-horario-vivo]')), '8b', 'cerrado con la X, no vuelve ese día')
-
-  // «Justo antes de que cierre» (a menos de 20 min de la última entrada).
-  await ir({ dia: 2, min: 16 * 60 - 10, mut: base })
-  const tj = await txt('[data-hoy-horario-vivo-texto]')
-  console.log('   justo:', tj)
-  debe(/^A este ritmo llegarías a la Cueva de los Verdes (justo antes de que cierre|cuando ya ha cerrado)$/.test(tj ?? ''), '8b', `muy justo: «${tj}»`)
-
-  // Con el resto del día también con puertas (el martes de Eric tal cual), adelantar la Cueva mandaría el Mirador del Río y lo demás a una puerta cerrada: no hay cambio pequeño, y lo dice con la hora a la vista.
-  await ir({ dia: 2, min: 16 * 60, mut: base0 })
-  await clic('[data-horario-ver-solucion]')
-  await a.esp(900)
-  const vacia = await txt('[data-propuesta-vacia]')
-  console.log('   sin solución pequeña:', vacia)
-  debe(/no hay un cambio pequeño/.test(vacia ?? '') && /cierra a las 16:45/.test(vacia ?? ''), '8b', `si no hay cambio pequeño, lo dice con la hora de cierre: «${vacia}»`)
-  await a.captura(path.join(SALIDA, 'hoy2b_en_directo_sin_solucion_1.jpg'))
-  // Si se ve por fuera, no avisa.
-  await ir({ dia: 2, min: 18 * 60 + 40, mut: "paradas.forEach((s, i) => { s.name = i % 2 ? 'Castillo de San José (MIAC)' : 'Casa-Museo del Campesino' })" })
-  debe(!(await hay('[data-hoy-horario-vivo]')), '8b', 'si el sitio se ve por fuera (Castillo de San José), no avisa')
-  // En hora: nada.
-  await ir({ dia: 2, min: 9 * 60 })
-  debe(!(await hay('[data-hoy-horario-vivo]')), '8b', 'con el día en hora, sin aviso')
-})
-
-/* ───────────── 4. A tu aire (33) ───────────── */
-await sec('4. A tu aire: el miércoles 11 no tiene ruta', async () => {
-  await ir({ dia: 3, min: 11 * 60, pos: { lat: 29.0, lng: -13.55 } })
-  const cab = await txt('[data-hoy-cabecera]')
-  console.log('   cabecera:', cab)
-  debe(/a tu aire/i.test(cab ?? '') && /Hoy libre/.test(cab ?? ''), '5', `«Hoy libre» con «a tu aire» (${cab})`)
-  debe(await hay('[data-hoy-a-tu-aire]'), '5', 'sale A tu aire')
-  debe((await txt('[data-hoy-aire-pregunta]')) === '¿Te avisamos si pasas cerca de algo que da recompensa?', '5', 'la pregunta de la recompensa, con las palabras de Eric')
-  const filas = await cuantos('[data-hoy-aire-fila]')
-  debe(filas >= 5, '5', `la lista para marcar Visto en cualquier sitio (${filas} sitios)`)
-  debe((await hay('[data-hoy-aire-volver]')) && /^Volver a mi ruta$/.test((await txt('[data-hoy-aire-volver]')) ?? ''), '5', 'abajo, [Volver a mi ruta]')
-  // [Sí] / [No] son «Sugerencias del compañero».
-  await clic('[data-hoy-aire-avisos="no"]')
-  await a.esp(300)
-  debe((await a.evaluar("localStorage.getItem('trazo:ajuste:sugerencias-companero')")) === '0', '5', '[No] apaga las sugerencias del compañero')
-  await clic('[data-hoy-aire-avisos="si"]')
-  await a.esp(300)
-  debe((await a.evaluar("localStorage.getItem('trazo:ajuste:sugerencias-companero')")) === '1', '5', '[Sí] las enciende')
-  // Marcar Visto en un sitio cualquiera.
-  const primero = await a.evaluar("document.querySelector('[data-hoy-aire-fila]')?.getAttribute('data-hoy-aire-fila')")
-  await a.evaluar("(() => { document.querySelector('[data-hoy-aire-fila] [data-hoy-aire-visto]')?.click(); return true })()")
-  await a.esp(500)
-  debe((await a.evaluar("document.querySelector('[data-hoy-aire-fila]')?.getAttribute('data-visto')")) === '1', '5', `marcar «${primero}» como visto`)
-  debe((await a.evaluar("document.querySelector('[data-hoy-aire-fila] [data-hoy-aire-visto]')?.getAttribute('aria-pressed')")) === 'true', '5', 'el botón queda pulsado (con su check en verde y la foto con su marca)')
-  await a.esp(1500)
-  debe((await cuantos('[data-hoy-aire-fila] img')) >= 1, '5', 'los sitios llevan su foto')
-  debe(!ROMA_EN_LANZAROTE.test(await cuerpo()), '5', 'sin textos ni nombres de Roma en Lanzarote')
-  await capturaCompleta('a_tu_aire')
-  await clic('[data-hoy-aire-volver]')
-  await a.esp(700)
-  debe((await ev(`${R}.getState().mode`)) === 'route', '5', '[Volver a mi ruta] lleva a la ruta')
-  // Un día con ruta (el martes) no lleva A tu aire.
-  await ir({ dia: 2, min: 11 * 60 })
-  debe(!(await hay('[data-hoy-a-tu-aire]')), '5', 'un día con ruta no lleva A tu aire')
-})
-
-/* ───────────── 5. El atardecer sin parada (20b) ───────────── */
-await sec('5. El atardecer sin parada, con fotos', async () => {
-  // Martes 10, 16:45 (el sol se pone a las 18:03 ese día): ninguna parada de atardecer en lo que queda.
-  await ir({ dia: 2, min: 16 * 60 + 45, pos: { lat: 28.98, lng: -13.75 }, mut: 'dia.stops = dia.stops.filter((s) => !paradas.slice(3).includes(s)); dia.mealAfter = undefined' })
-  await a.esp(4500)
-  const t = await txt('[data-hoy-atardecer-titulo]')
-  const mar = await txt('[data-hoy-atardecer-mar]')
-  console.log('   atardecer:', t, '|', mar)
-  const tipo = await a.evaluar("document.querySelector('[data-hoy-atardecer]')?.getAttribute('data-hoy-atardecer')")
-  if (tipo === 'cerca') {
-    debe(/^Hoy el sol se pone a las 18:0[34]$/.test(t ?? ''), '6', `el título dice solo la hora: «${t}»`)
-    debe(mar === 'Aquí el sol se esconde en el mar. Si te apetece verlo, te recomendamos estos sitios:', '6', `debajo, la frase del mar y la invitación DE CORRIDO (antes salía después de los dos puntos): «${mar}»`)
-    const filas = await cuantos('[data-hoy-atardecer-sitio]')
-    debe(filas >= 2 && filas <= 3, '6', `2 o 3 sitios, cada uno en su fila (${filas})`)
-    const f = await a.evaluar("Array.from(document.querySelectorAll('[data-hoy-atardecer-sitio]')).map((e) => ({ nombre: e.querySelector('b')?.textContent, tiempo: e.innerText.replace(/\\s+/g, ' '), foto: e.querySelector('[data-hoy-atardecer-foto]')?.getAttribute('data-hoy-atardecer-foto'), img: Boolean(e.querySelector('img')), enlace: e.querySelector('a')?.textContent?.trim() }))")
-    console.log('   filas:', JSON.stringify(f))
-    debe(f.every((x) => x.enlace === 'Cómo llegar'), '6', 'cada sitio con su [Cómo llegar]')
-    debe(f.every((x) => /\d+ min (a pie|en coche)/.test(x.tiempo)), '6', 'cada sitio con su tiempo')
-    debe(f.some((x) => x.img), '6', `con SU FOTO (${f.filter((x) => x.img).length} de ${f.length} con foto)`)
-    debe(!ROMA_EN_LANZAROTE.test(await cuerpo()), '6', 'sin textos de Roma en Lanzarote')
-    await a.evaluar("(() => { document.querySelector('[data-hoy-atardecer]')?.scrollIntoView({ block: 'center' }); return true })()")
-    await a.esp(900)
-    await a.captura(path.join(SALIDA, 'hoy2b_atardecer_sin_parada_1.jpg'))
-    await capturaCompleta('atardecer_sin_parada')
-  } else {
-    debe(false, '6', `no ha salido el atardecer sin parada (tipo: ${tipo}); título «${t}»`)
-  }
-  // Roma: la frase del mar NO sale (función pura).
-  const r = await a.evaluar(`(async () => { const m = await import('/src/lib/puestaDeSolYManana.ts'); const sol = m.atardecerDelDestino('Roma', '2026-11-10'); const f = m.fraseDeAtardecer({ day: { sunsetText: undefined, stops: [] }, pendientes: [], desde: { lat: 41.9, lng: 12.47 }, ahoraMin: 16 * 60 + 15, delDestino: sol, enCoche: false }); return f ? { t: f.tipo, texto: f.texto, extra: f.extra } : null })()`)
-  debe(r?.t === 'cerca' && /^Hoy el sol se pone a las \d{1,2}:\d{2}$/.test(r.texto) && r.extra === 'Si te apetece verlo, te recomendamos estos sitios:', '6', `Roma: sin la frase del mar (${JSON.stringify(r)})`)
-})
-
+/* (V86) Se quitaron las secciones 2 a 5 (tarjeta de horarios de la mañana, aviso «A este ritmo…», «A tu aire» y el atardecer con fotos): comprobaban pantallas que se sustituyeron (V54 FilaDeAviso, V66 «Atardecer Bloque», V80 «Día de excursión en HOY»); sus sustitutas tienen sus pruebas (V54, V66, V80). */
 /* ───────────── 6. Guardar en mi galería ───────────── */
 await sec('6. Guardar en mi galería', async () => {
   const r = await a.evaluar(`(async () => {
@@ -415,7 +223,7 @@ await sec('8. Las cuentas de horarios, sin pantalla', async () => {
   debe(/^Para hoy: Cueva cierra a las 16:45\. Vamos con margen/.test(r.a), '8b', 'el párrafo: la hora de cierre a la vista')
   debe(r.cierre === 990, '8b', 'el último momento para entrar es la última entrada')
   debe(/desde el mirador de al lado se ve igual de bonito\.$/.test(r.mirador), '8b', 'con `si_cerrado`: «desde el mirador de al lado se ve igual de bonito»')
-  debe(/Y si llegáis tarde, se ve igual por fuera\.$/.test(r.fuera), '8b', 'si se ve por fuera: «se ve igual por fuera»')
+  // (V86) Se quitó «Y si llegáis tarde, se ve igual por fuera»: esa frase ya no existe en la app (el propuesta de horarios se rehízo en la V43/V54).
   debe(/^Y también: /.test(r.segundo), '8b', 'el segundo sitio entra con «Y también:»')
   debe(r.justas.length === 2 && r.justas[0] === 'D' && r.justas[1] === 'A', '8b', `las más justas primero y como mucho 2 (${r.justas.join(', ')})`)
   debe(r.pausa[0] === 'apertura', '8b', 'en la pausa de mediodía, la llegada prevista es «antes de abrir»')

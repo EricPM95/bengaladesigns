@@ -79,7 +79,7 @@ export function BotonAnadirDocumento({
  * Al tocarla sale la hoja de abajo de D1: «¿Seguro que quieres eliminar {que}?», «Se borrará de tus reservas y no se puede deshacer.» y [Cancelar] / [Sí, eliminar] lado a lado; solo [Sí, eliminar] llama a `onClick` (lo que hacía la papelera de antes).
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
-export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos }: { onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean }) {
+export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false }: { onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
   return (
     <>
@@ -87,7 +87,8 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
         type="button"
         onClick={(event) => {
           event.stopPropagation()
-          setAbierta(true)
+          if (sinHoja) onClick()
+          else setAbierta(true)
         }}
         aria-label={etiqueta}
         data-papelera={datos}
@@ -113,12 +114,37 @@ export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 
   )
 }
 
+/**
+ * (V86 §1) BORRAR SIEMPRE PREGUNTA: cualquier botón de quitar que NO sea la papelera (un «Eliminar» de texto, «Quitar el mío», «Quitar del viaje»…) pasa por la MISMA hoja de confirmar. Se le da el botón (`children` recibe `abrir`) y lo que se borra (`que`, de `lib/queEliminar.ts`);
+ * solo [Sí, eliminar] llama a `onEliminar`. Una sola pieza: nunca un borrado directo ni una confirmación en línea distinta.
+ */
+export function ConHojaDeEliminar({ que, datos = 'eliminar', onEliminar, aviso, children }: { que: string; datos?: string; onEliminar: () => void; aviso?: string; children: (abrir: () => void) => ReactNode }) {
+  const [abierta, setAbierta] = useState(false)
+  return (
+    <>
+      {children(() => setAbierta(true))}
+      {abierta && (
+        <HojaEliminarReserva
+          que={que}
+          datos={datos}
+          aviso={aviso}
+          onCancelar={() => setAbierta(false)}
+          onEliminar={() => {
+            setAbierta(false)
+            onEliminar()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
 /** (V75 D1-D2) La hoja de confirmar el borrado de una reserva: una sola para todas las tarjetas (vuelo, alojamiento, entrada, excursión, coche, ferry, tren, autobús y otra). */
-export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEliminar }: { que: string; datos?: string; onCancelar: () => void; onEliminar: () => void }) {
+export function HojaEliminarReserva({ que, datos = 'papelera', onCancelar, onEliminar, aviso = 'Se borrará de tus reservas y no se puede deshacer.' }: { que: string; datos?: string; onCancelar: () => void; onEliminar: () => void; /** (V86) Otra frase de abajo (un gasto: «Se borrará de tus gastos…»). */ aviso?: string }) {
   return (
     <Hoja onCerrar={onCancelar} titulo={`¿Seguro que quieres eliminar ${que}?`} datos={`eliminar-${datos}`}>
       <span data-eliminar-aviso className="text-[14.5px] font-medium leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>
-        Se borrará de tus reservas y no se puede deshacer.
+        {aviso}
       </span>
       <DosBotonesHoja>
         <BotonHoja tipo="secundario" onClick={onCancelar} datos="eliminar-cancelar">

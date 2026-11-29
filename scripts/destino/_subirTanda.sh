@@ -27,5 +27,26 @@ git commit -q -m "$MSG
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" || { echo "NADA QUE COMMITEAR"; }
 git push origin main 2>&1 | tail -n 1
 MARCA=$3
-for i in $(seq 1 30); do P=$(curl -s https://jutrip.app/ | grep -o "assets/index-[A-Za-z0-9_-]*.js" | head -n 1); for f in $(curl -s https://jutrip.app/$P | grep -o "assets/[A-Za-z0-9_.-]*.js" | sort -u); do curl -s https://jutrip.app/$f | grep -q "$MARCA" && { echo "PRODUCCION OK ($f)"; exit 0; }; done; sleep 20; done
+# (V86) La marca puede estar en un trozo que el index no cita directamente (V83: falso negativo): se siguen los trozos que citan otros trozos, hasta 4 niveles.
+buscar() {
+  local vistos=" " cola="$1" nivel=0 f n
+  while [ -n "$cola" ] && [ $nivel -lt 4 ]; do
+    n=""
+    for f in $cola; do
+      case "$vistos" in *" $f "*) continue;; esac
+      vistos="$vistos$f "
+      local cuerpo; cuerpo=$(curl -s "https://jutrip.app/$f")
+      echo "$cuerpo" | grep -q "$MARCA" && { echo "$f"; return 0; }
+      n="$n $(echo "$cuerpo" | grep -o 'assets/[A-Za-z0-9_.-]*.js' | sort -u | tr '
+' ' ')"
+    done
+    cola="$n"; nivel=$((nivel+1))
+  done
+  return 1
+}
+for i in $(seq 1 30); do
+  P=$(curl -s https://jutrip.app/ | grep -o "assets/index-[A-Za-z0-9_-]*.js" | head -n 1)
+  if [ -n "$P" ]; then R=$(buscar "$P") && { echo "PRODUCCION OK ($R)"; exit 0; }; fi
+  sleep 20
+done
 echo "PRODUCCION NO TIENE LA MARCA"; exit 5

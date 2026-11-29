@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { ExpDeRespuesta, Momento } from '../../../lib/logros'
+import type { Route } from '../../../lib/types'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { filaVacia, pedir as pedirFila, repartir, soltar as soltarFila, type Fila, type PantallaDeMomentos } from './fila'
 
@@ -19,6 +20,8 @@ interface MomentosUI {
   /** (V59) De qué día es el resumen que se enseña (null = el de hoy) y si sale a la mañana siguiente («Tu día de ayer en Roma»). */
   resumenDe: { iso: string; manana: boolean } | null
   resumenViaje: boolean
+  /** (V86 §6) El viaje del que se abre el Resumen cuando NO es el abierto en la app (desde «Los recuerdos de un viaje» del Perfil). null = el viaje abierto. */
+  resumenViajeDe: { tripId: string; route: Route } | null
   hojaLogros: boolean
   compartir: QueCompartir | null
   primerDia: boolean
@@ -32,7 +35,7 @@ interface MomentosUI {
   terminarRonda: () => void
   abrirResumenDia: (de?: { iso: string; manana: boolean }) => void
   cerrarResumenDia: () => void
-  abrirResumenViaje: () => void
+  abrirResumenViaje: (de?: { tripId: string; route: Route }) => void
   cerrarResumenViaje: () => void
   abrirHojaLogros: () => void
   cerrarHojaLogros: () => void
@@ -50,6 +53,7 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   resumenDia: false,
   resumenDe: null,
   resumenViaje: false,
+  resumenViajeDe: null,
   hojaLogros: false,
   compartir: null,
   primerDia: false,
@@ -64,8 +68,8 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   terminarRonda: () => set({ ronda: null, rondaExp: null }),
   abrirResumenDia: (de) => set({ resumenDia: true, resumenDe: de ?? null }),
   cerrarResumenDia: () => set({ resumenDia: false, resumenDe: null }),
-  abrirResumenViaje: () => set({ resumenViaje: true }),
-  cerrarResumenViaje: () => set({ resumenViaje: false }),
+  abrirResumenViaje: (de) => set({ resumenViaje: true, resumenViajeDe: de ?? null }),
+  cerrarResumenViaje: () => set({ resumenViaje: false, resumenViajeDe: null }),
   abrirHojaLogros: () => set({ hojaLogros: true }),
   cerrarHojaLogros: () => set({ hojaLogros: false }),
   abrirCompartir: (q) => set({ compartir: q }),

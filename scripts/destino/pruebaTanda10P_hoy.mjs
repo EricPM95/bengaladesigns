@@ -24,7 +24,8 @@ const H = "(await import('/src/lib/historiaDePrueba.ts'))"
 const VOZ = "Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{lang:'es-ES',name:'x'}],speak(){},cancel(){},pause(){},resume(){},addEventListener(){},removeEventListener(){}},configurable:true});window.SpeechSynthesisUtterance=function(t){this.text=t};window.Audio=function(){return {play:()=>Promise.reject(new Error('sin audio')),pause(){},addEventListener(){},removeEventListener(){},set onended(v){},set onerror(v){}}};(function(){const RD=Date;const base=RD.now();function fijo(){if(window.__horaFalsa==null)return null;const d=new RD();d.setHours(Math.floor(window.__horaFalsa/60),window.__horaFalsa%60,0,0);return d.getTime()+(RD.now()-base)%60000}class FD extends RD{constructor(...a){if(a.length===0){const f=fijo();super(f==null?RD.now():f)}else super(...a)}static now(){const f=fijo();return f==null?RD.now():f}}window.Date=FD})();"
 
 // (LG1, 4-nov) El atardecer ahora solo sale desde 2 h antes de la puesta de sol: la prueba necesita un reloj que ella controle (`window.__horaFalsa`, en minutos desde las 0:00).
-const RELOJ_FALSO = "(function(){const RD=Date;const base=RD.now();function fijo(){if(window.__horaFalsa==null)return null;const d=new RD();d.setHours(Math.floor(window.__horaFalsa/60),window.__horaFalsa%60,0,0);return d.getTime()+(RD.now()-base)%60000}class FD extends RD{constructor(...a){if(a.length===0){const f=fijo();super(f==null?RD.now():f)}else super(...a)}static now(){const f=fijo();return f==null?RD.now():f}}window.Date=FD})();"
+// (V86) Cielo despejado fijo: la previsión de nubes de /api/tiempo/horas viene de datos REALES (para el 17-oct había 92 % de nubes a las 16 h y la tarjeta del atardecer, con razón, no salía); la prueba no puede depender del tiempo que haga.
+const RELOJ_FALSO = "(function(){const f=window.fetch;window.fetch=function(u,...r){if(typeof u==='string'&&u.includes('/api/tiempo/horas'))return Promise.resolve(new Response(JSON.stringify({ok:true,probability:Array(24).fill(0),precipitation:Array(24).fill(0),cloud:Array(24).fill(0),gust:Array(24).fill(0)}),{status:200,headers:{'content-type':'application/json'}}));return f.call(this,u,...r)}})();(function(){const RD=Date;const base=RD.now();function fijo(){if(window.__horaFalsa==null)return null;const d=new RD();d.setHours(Math.floor(window.__horaFalsa/60),window.__horaFalsa%60,0,0);return d.getTime()+(RD.now()-base)%60000}class FD extends RD{constructor(...a){if(a.length===0){const f=fijo();super(f==null?RD.now():f)}else super(...a)}static now(){const f=fijo();return f==null?RD.now():f}}window.Date=FD})();"
 async function conViaje(version, antes = VOZ + RELOJ_FALSO) {
   for (let intento = 0; intento < 3; intento++) {
     const a = await conViajeUnaVez(version, antes)
@@ -224,8 +225,8 @@ const textoDe = (a, sel) => a.evaluar(`document.querySelector(${JSON.stringify(s
   debe(await a.evaluar("Boolean(document.querySelector('[data-hoy-siguiente]'))"), 'hoy', 'HOY enseña la siguiente parada')
   let t = await textoDe(a, '[data-hoy-atardecer="parada"]')
   if (!t) console.log('DEBUG', (await a.evaluar('document.body.innerText')).slice(0, 700))
-  debe(/^Hoy ves el atardecer en (?:el )?Jan[ií]culo: el sol se pone a las 17:02. Llega un cuarto de hora antes/.test(t ?? ''), 'atardecer', `con mirador del atardecer de siguiente: «${t}»`)
-  debe(/Cómo llegar$/.test(t ?? ''), 'atardecer', 'con su [Cómo llegar]')
+  debe(/^ATARDECER · 17:02 Hoy ves el atardecer en (?:el )?Jan[ií]culo Llega un cuarto de hora antes/.test(t ?? '') /* (V86) el diseño S1-S3 de la V66 separa título y detalle */, 'atardecer', `con mirador del atardecer de siguiente: «${t}»`)
+  debe(/Ir al? .+$/.test(t ?? '') /* (V86) el botón de la V70 es «Ir al {sitio}» */, 'atardecer', 'con su [Cómo llegar]')
   debe(await a.evaluar("Boolean(document.querySelector('[data-hoy-atardecer] svg'))"), 'atardecer', 'con el icono del sol')
   await a.evaluar("(() => { document.querySelector('[data-hoy-atardecer]')?.scrollIntoView({ block: 'center' }); return true })()")
   await a.esp(500)
@@ -236,11 +237,11 @@ const textoDe = (a, sel) => a.evaluar(`document.querySelector(${JSON.stringify(s
   await a.evaluar(PREPARAR('2026-10-17', "const sig = numberedStopsOf(r.days[0])[0]; sig.isSunset = false; sig.name = 'Plaza de San Pedro'; sig.time = '15:00'; const m = numberedStopsOf(r.days[1])[0]; m.isSunset = true; m.name = 'El Janículo'; m.coordinates = { lat: sig.coordinates.lat + 0.004, lng: sig.coordinates.lng }"))
   await a.esp(3000)
   t = await textoDe(a, '[data-hoy-atardecer]')
-  debe(Boolean(t) && /^Hoy (?:ves el atardecer en .*: el sol se pone a las 17:02. Llega un cuarto de hora antes.*|el sol se pone a las 17:02[.]?( .*)?)$/.test(t), 'atardecer', `sin parada de atardecer: la hora y, si hay sitios cerca, cuáles: «${t}»`)
+  debe(Boolean(t) && /^(?:ATARDECER(?: · 17:02)? )?Hoy (?:ves el atardecer en .*Llega un cuarto de hora antes.*|el sol se pone a las 17:02[.]?( .*)?)$/.test(t), 'atardecer', `sin parada de atardecer: la hora y, si hay sitios cerca, cuáles: «${t}»`)
   // (c) sin mirador cerca: nada
   await a.evaluar(PREPARAR('2026-10-17', "const sig = numberedStopsOf(r.days[0])[0]; sig.isSunset = false; sig.name = 'Plaza de San Pedro'; sig.time = '15:00'"))
   await a.esp(3000)
-  { const x = await textoDe(a, '[data-hoy-atardecer]'); debe(x === null || /^Hoy (?:ves el atardecer en .*: el sol se pone a las 17:02. Llega un cuarto de hora antes.*|el sol se pone a las 17:02[.]?( .*)?)$/.test(x), 'atardecer', `sin parada marcada: la hora, los sitios cerca o, si el día pasa por un sitio de atardecer de nuestros datos (Castillo de Sant’Angelo), ese: «${x}»`) }
+  { const x = await textoDe(a, '[data-hoy-atardecer]'); debe(x === null || /^(?:ATARDECER(?: · 17:02)? )?Hoy (?:ves el atardecer en .*Llega un cuarto de hora antes.*|el sol se pone a las 17:02[.]?( .*)?)$/.test(x), 'atardecer', `sin parada marcada: la hora, los sitios cerca o, si el día pasa por un sitio de atardecer de nuestros datos (Castillo de Sant’Angelo), ese: «${x}»`) }
   await a.evaluar('window.__horaFalsa = null; true')
   // (d) sin la hora del sol, no inventa
   await a.evaluar(PREPARAR('2026-10-17', "r.days.forEach((d) => { delete d.sunsetText }); const sig = numberedStopsOf(r.days[0])[0]; sig.isSunset = true"))
@@ -250,7 +251,7 @@ const textoDe = (a, sel) => a.evaluar(`document.querySelector(${JSON.stringify(s
   await a.evaluar(PREPARAR('2026-10-17', "numberedStopsOf(r.days[0]).forEach((s) => { s.checkedInAt = new Date().toISOString() }); numberedStopsOf(r.days[1])[0].time = '09:00'; st.setState({ reservations: [{ id: 'r-vat', kind: 'entrada', refId: 'Museos Vaticanos', name: 'Museos Vaticanos', placeNames: ['Museos Vaticanos'], dateIso: '2026-10-18', dayNumber: 2, time: '10:00' }] })"))
   await a.esp(3500)
   t = await textoDe(a, '[data-hoy-manana]')
-  debe(Boolean(t) && /^MAÑANA .+ (empiezas|sales) a las \d{1,2}:\d{2}/i.test(t), 'manana', `al acabar el día: «${t}»`)
+  debe(Boolean(t) && /^MAÑANA .+ (empiezas|sales) (a las \d{1,2}:\d{2}|por )/i.test(t), 'manana', `al acabar el día: «${t}»`)
   // HOY2 (5-nov; antes → ahora → decisión de Eric): lo de mañana es la tarjeta oscura «Mañana, jueves 22 · …» con cada línea empezando por mayúscula («Sales a las 8:40», «Turno en Museos Vaticanos a las 10:00»), y solo sale cuando no queda ninguna parada hoy (antes también a la hora de la cena).
   debe(Boolean(t) && /turno en Museos Vaticanos a las 10:00/i.test(t), 'manana', 'con la reserva con hora del día siguiente')
   const tarjeta = t

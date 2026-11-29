@@ -31,7 +31,7 @@ export function InsuranceRow() {
       <GeneralBookingModal
         open={open}
         title="Seguro de viaje"
-        itemLabel="el seguro de viaje"
+        itemLabel="tu seguro de viaje"
         providerLabel="Aseguradora"
         providerPlaceholder="Mondo, Allianz…"
         initial={booking}

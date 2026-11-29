@@ -8,6 +8,7 @@ import { nombreDeLaExcursion, unidasAUnaExcursion } from '../../../../lib/reserv
 import { nombreDelDia, tituloSimpleDelDia } from '../../../../lib/tituloDelDia'
 import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { cambioParaLaExcursionCancelada, fechaCorta, rutaConElMovimiento, type FilaDeCambio } from '../../../../lib/excursionMove'
+import { diaEntero } from '../../../../lib/billete'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
 import { leerDatosHoyDeExcursion, leerDiaEscritoDeExcursion, modoDeLaExcursion, trasladosDelDia, type ModoDeExcursion } from '../../../../lib/excursionHoy'
 import { pagoActivo } from '../../../../lib/pago'
@@ -102,19 +103,32 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
   const principal = cambio?.mov.filas.find((f) => f.principal)
   return (
     <>
-      <div data-hoy-excursion-cancelada className="flex flex-none flex-col overflow-hidden rounded-[26px]" style={{ background: '#FFFDF8', border: '1.5px dashed rgba(28,34,48,.28)' }}>
-        <div className="relative overflow-hidden" style={{ height: 132, background: 'linear-gradient(160deg,#B9B6B0,#6D6B67)' }}>
-          {foto && (
-            <span className="absolute inset-0" style={{ filter: 'grayscale(1)', opacity: 0.85 }}>
-              <ImagenConFundido src={foto} fondo="#B9B6B0" loading="lazy" alt="" />
-            </span>
-          )}
-          <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(60,58,54,.15),rgba(60,58,54,.62))' }} />
-          <span className="absolute left-[18px] top-4 text-white" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em' }}>EXCURSIÓN CANCELADA</span>
-          <b className="absolute bottom-3.5 left-[18px] right-[18px] text-white" style={{ font: "400 32px/1.05 'Instrument Serif',serif" }}>{nombre}</b>
+      {porTuCuenta ? (
+        // (V86 §4, Design EX8) Por tu cuenta (La Graciosa…): la forma COMPACTA, el círculo gris con la X, «Excursión cancelada» y «La Graciosa · Viernes 27», en el recuadro de rayas.
+        <div data-hoy-excursion-cancelada="compacta" className="flex flex-none items-center gap-3.5 rounded-[26px] px-4 py-3.5" style={{ background: '#F3EEE3', border: '1.5px dashed rgba(28,34,48,.28)' }}>
+          <span aria-hidden="true" className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full" style={{ background: '#D9D5CC', color: '#3A3833' }}>
+            <Icono nombre="cerrar" size={18} grosor={2.2} />
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <b data-hoy-cancelada-titulo className="text-[17px] font-bold leading-[1.15] text-[#1C2230]/85">Excursión cancelada</b>
+            <span data-hoy-cancelada-texto className="text-[13.5px] font-medium leading-[1.3] text-[#1C2230]/60">{[nombre, diaEntero(dateIso)].filter(Boolean).join(' · ')}</span>
+          </span>
         </div>
-        <p data-hoy-cancelada-texto className="m-0 px-[18px] py-3.5 text-[14px] font-medium leading-[1.4] text-[#1C2230]/65">Hoy no hay excursión: tienes el día libre.</p>
-      </div>
+      ) : (
+        <div data-hoy-excursion-cancelada className="flex flex-none flex-col overflow-hidden rounded-[26px]" style={{ background: '#FFFDF8', border: '1.5px dashed rgba(28,34,48,.28)' }}>
+          <div className="relative overflow-hidden" style={{ height: 132, background: 'linear-gradient(160deg,#B9B6B0,#6D6B67)' }}>
+            {foto && (
+              <span className="absolute inset-0" style={{ filter: 'grayscale(1)', opacity: 0.85 }}>
+                <ImagenConFundido src={foto} fondo="#B9B6B0" loading="lazy" alt="" />
+              </span>
+            )}
+            <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(60,58,54,.15),rgba(60,58,54,.62))' }} />
+            <span className="absolute left-[18px] top-4 text-white" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em' }}>EXCURSIÓN CANCELADA</span>
+            <b className="absolute bottom-3.5 left-[18px] right-[18px] text-white" style={{ font: "400 32px/1.05 'Instrument Serif',serif" }}>{nombre}</b>
+          </div>
+          <p data-hoy-cancelada-texto className="m-0 px-[18px] py-3.5 text-[14px] font-medium leading-[1.4] text-[#1C2230]/65">Hoy no hay excursión: tienes el día libre.</p>
+        </div>
+      )}
       {cambio && (
         <button type="button" onClick={() => setHoja(true)} data-hoy-excursion-otro-dia className="flex min-h-[52px] flex-none items-center justify-center gap-2.5 rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
           <Icono nombre="dias" size={17} grosor={1.9} />

@@ -81,7 +81,8 @@ const pintaDias = (route) => {
   // Al tocarlo se abre DayNameSheet (el mismo del menú «Cambiar el nombre») con el nombre vacío.
   const lista = fuente('src/components/route/DayList.tsx')
   // (6y7: el botón sigue solo para los destinos que no traen títulos; el nombre propio se cambia desde «···» → «Cambiar el nombre».)
-  debe(/data-ponle-nombre="1"[\s\S]{0,260}setNameSheet\(\{ dayId: day\.id \}\)/.test(lista) && /event\.stopPropagation\(\)/.test(lista.slice(lista.indexOf('data-ponle-nombre'), lista.indexOf('data-ponle-nombre') + 260)), '1 ponle nombre', 'tocar «Ponle nombre» no abre DayNameSheet (o abre además la tarjeta)')
+  const lista2 = fuente('src/components/route/TarjetaDeDia.tsx') // (V86) el botón vive ahora en TarjetaDeDia.tsx
+  debe(/data-ponle-nombre="1"[\s\S]{0,200}event\.stopPropagation\(\)[\s\S]{0,80}onPonleNombre\(\)/.test(lista2) && /setNameSheet\(\{ dayId: day\.id \}\)/.test(lista), '1 ponle nombre', 'tocar «Ponle nombre» abre DayNameSheet (la tarjeta llama a onPonleNombre y DayList lo abre) sin abrir además la tarjeta')
   debe(/\{nameSheet && \(\s*<DayNameSheet/.test(lista) && /initialName=\{nameSheet\.dayId \? nombrePropioDelDia\(/.test(lista), '1 ponle nombre', 'DayNameSheet no sale vacío para un día sin nombre propio')
   // Las otras tarjetas (rutas nuestras) no cambian: el título sigue.
   const nuestra = { ...ruta, planMode: undefined, days: ruta.days.map((d) => ({ ...d, dayType: 'normal', curatedTitle: `Título ${d.dayNumber}`, title: `Título ${d.dayNumber}` })) }

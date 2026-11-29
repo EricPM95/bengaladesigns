@@ -1,3 +1,4 @@
+import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
 import { useEffect, useState } from 'react'
 import { ICONOS } from '../../../lib/iconos'
 import { createPortal } from 'react-dom'
@@ -89,9 +90,9 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
   // El lado por donde se sale: fuera en la ida (el otro punto) y Roma en la vuelta (el punto elegido). Entre paréntesis, «Barcelona (El Prat)» → «El Prat».
   const lugarDeSalida = esIda ? (leg.otroPunto ?? '') : leg.point ? puntoCorto(leg.point) : ''
   if (avion) {
-    const t = (billete?.terminal ?? '').trim().replace(/^terminal\s*/i, '')
+    const t = etiquetaDeTerminal(billete?.terminal) // (V86) la misma función que HOY
     const aeropuerto = esIda ? (/\(([^)]+)\)/.exec(lugarDeSalida)?.[1] ?? '') : lugarDeSalida
-    pon('terminal', 'TERMINAL', t ? `${/^[0-9A-Za-z]{1,2}$/.test(t) && !/^T\d$/i.test(t) ? `T${t.toUpperCase()}` : /^T\d$/i.test(t) ? t.toUpperCase() : t}${aeropuerto ? ` · ${aeropuerto}` : ''}` : null, D_CAJAS.terminal)
+    pon('terminal', 'TERMINAL', t ? `${t}${aeropuerto ? ` · ${aeropuerto}` : ''}` : null, D_CAJAS.terminal)
   } else if (lugarDeSalida) {
     pon('estacion', leg.mode === 'ferry' ? 'PUERTO' : 'ESTACIÓN', lugarDeSalida, D_CAJAS.estacion)
   }

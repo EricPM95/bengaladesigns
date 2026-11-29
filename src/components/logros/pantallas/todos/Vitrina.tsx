@@ -19,8 +19,8 @@ type Abierta = { clave: string | null; pedestal?: boolean }
  * (V14) TODO DEL MISMO TAMAÑO que los «Medallas de ciudad»: lo que se VE de cada pieza (su cuerpo, no el aire de su dibujo) mide ~68 px en todas las baldas. Cada dibujo ocupa un poco distinto de su caja
  * (las chapas de viajero ~85 %, las insignias ~90 %, los emblemas ~72 %), así que el `tam` de cada balda compensa ese aire. Y los huecos vacíos miden lo mismo (68 px), no 62.
  */
-export const TAM_POR_BALDA: Record<Balda, number> = { viajero: 80, sellos: 66, colecciones: 74, emblemas: 90 }
-export const HUECO_VACIO = 68
+export const TAM_POR_BALDA: Record<Balda, number> = { viajero: 98, sellos: 82, colecciones: 90, emblemas: 110 } // (V86 §7b) los 4 huecos por balda se quedan, las medallas más grandes
+export const HUECO_VACIO = 82
 
 export function Vitrina({ g, abiertaInicial = null }: { g: Ganados; abiertaInicial?: Abierta | null }): ReactNode {
   const porClave = useMemo(() => new Map(g.items.map((i) => [i.clave, i])), [g.items])
@@ -64,7 +64,7 @@ export function Vitrina({ g, abiertaInicial = null }: { g: Ganados; abiertaInici
         )}
 
         {ORDEN_BALDAS.map((b) => (
-          <BaldaDeVitrina key={b} balda={b} huecos={g.vitrina.baldas[b].huecos.map((k) => porClave.get(k)).filter((x): x is ItemGanado => Boolean(x))} abrir={(clave) => setAbierta({ clave })} />
+          <BaldaDeVitrina key={b} balda={b} huecos={g.vitrina.baldas[b].huecos.map((k) => porClave.get(k)).filter((x): x is ItemGanado => Boolean(x))} abrir={(clave) => useHojasDeLogros.getState().abrirFicha(clave)} /> // (V86 §7b) la MISMA ficha que en «Todos mis logros» (FichaAzul, FichaHoja, FichaGrande): un emblema oculto tiene su [Volver a ver]; quitar de la vitrina va en la pastilla
         ))}
       </main>
       {abierta && <PiezaAbierta g={g} abierta={abierta} cerrar={() => setAbierta(null)} />}
@@ -80,7 +80,7 @@ function BaldaDeVitrina({ balda, huecos, abrir }: { balda: Balda; huecos: ItemGa
         <span>{TITULO_DE_BALDA[balda]}</span>
         <span style={{ color: 'rgba(255,253,248,.5)' }}>{huecos.length} de 4</span>
       </span>
-      <div style={{ position: 'relative', height: 122, borderRadius: 16, background: 'linear-gradient(180deg,rgba(255,253,248,.035),rgba(255,253,248,.015))' }}>
+      <div style={{ position: 'relative', height: 142, borderRadius: 16, background: 'linear-gradient(180deg,rgba(255,253,248,.035),rgba(255,253,248,.015))' }}>
         <div style={{ position: 'absolute', inset: '0 6px 14px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
           {[0, 1, 2, 3].map((i) => {
             const it = huecos[i]
@@ -89,7 +89,7 @@ function BaldaDeVitrina({ balda, huecos, abrir }: { balda: Balda; huecos: ItemGa
                 <span aria-hidden style={{ position: 'absolute', left: '50%', top: -6, width: 84, height: 118, marginLeft: -42, background: `radial-gradient(ellipse 50% 90% at 50% 0%,rgba(255,226,170,${it ? '.34' : '.12'}),transparent 72%)`, clipPath: 'polygon(36% 0,64% 0,100% 100%,0 100%)', pointerEvents: 'none' }} />
                 {it ? (
                   <>
-                    <button type="button" aria-label={it.nombre} onClick={() => abrir(it.clave)} style={{ position: 'relative', border: 'none', background: 'transparent', padding: 0, marginBottom: 4, cursor: 'pointer', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <button type="button" aria-label={it.nombre} onClick={() => abrir(it.clave)} style={{ position: 'relative', border: 'none', background: 'transparent', padding: 0, marginBottom: 4, cursor: 'pointer', width: 84, height: 84, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <DibujoDeItem item={it} tam={TAM_POR_BALDA[balda]} />
                     </button>
                     <span aria-hidden style={{ width: 52, height: 7, borderRadius: '50%', background: 'rgba(0,0,0,.5)' }} />

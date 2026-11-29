@@ -1033,6 +1033,10 @@ export interface Route {
   /** (V76) Las ESCALAS: los otros tramos de la ida (los de antes del último) y de la vuelta (los de después del primero). Ver `src/lib/escalasYUnion.ts`. Ausente = sin escalas (los viajes de antes). */
   arrivalEscalas?: import('./escalasYUnion').TramoDeEscala[] | null
   departureEscalas?: import('./escalasYUnion').TramoDeEscala[] | null
+  /** (V86 §4) LA EXCURSIÓN CANCELADA, en la CUENTA (dentro del viaje, sin migración): por día (id del día) → la FECHA en que se canceló. La ve todo el grupo y otro móvil. Ver `src/lib/excursionCancelada.ts`. */
+  excursionesCanceladas?: Record<string, string> | null
+  /** (V86 §4) Las excursiones HECHAS (una organizada con [He terminado]): su fecha y sus sitios, apuntadas en la cuenta aunque hoy no den nada. Ver `src/lib/excursionesHechas.ts`. */
+  excursionesHechas?: { id: string; dayId: string; fecha: string; nombre: string; sitios: string[] }[] | null
   /** El medio de la vuelta si es distinto del de la ida (mismos ids que transport_option: 'flight', 'train'…); ausente = el mismo. */
   returnTransportOptionId?: string | null
   /** El punto de llegada y el de salida elegidos en la ficha (ids de _llegada.json: 'fco', 'cia'…); ausente = el primero. */

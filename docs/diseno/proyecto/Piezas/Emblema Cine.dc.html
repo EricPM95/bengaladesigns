@@ -295,7 +295,7 @@
 
   <span style="position:absolute;left:115px;top:220px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#FFFFFF,rgba(255,255,255,.6) 30%,transparent 70%);opacity:0;animation:ecFlash 1.1s {{ flD }} ease-out both"></span>
   <span style="position:absolute;left:120px;top:225px;width:150px;height:150px;border-radius:50%;border:2px solid {{ ring }};opacity:0;animation:ecShock 1.4s {{ flD }} ease-out both"></span>
-  <div style="position:absolute;left:97.5px;top:202.5px;width:195px;height:195px;filter:drop-shadow(0 0 24px {{ halo }});animation:{{ flyA }};z-index:5"><dc-import name="Piezas/Emblema Secreto" kind="{{ eKind }}" scale="1.3" delay="{{ eDel }}" hint-size="195px,195px"></dc-import></div>
+  <div style="position:absolute;left:97.5px;top:202.5px;width:195px;height:195px;filter:drop-shadow(0 0 24px {{ halo }});animation:{{ flyA }};z-index:5"><sc-if value="{{ isPo }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;top:-14px;width:195px;height:225px;display:flex;align-items:center;justify-content:center;opacity:0;animation:ecUp .9s {{ x1 }} ease both"><div style="width:178px;height:205px"><dc-import name="Piezas/Emblema Sitio" kind="pompeya" scale="1.71" hint-size="104px,120px"></dc-import></div></div></sc-if><sc-if value="{{ nPo }}" hint-placeholder-val="{{ true }}"><dc-import name="Piezas/Emblema Secreto" kind="{{ eKind }}" scale="1.3" delay="{{ eDel }}" hint-size="195px,195px"></dc-import></sc-if></div>
 
   <div style="position:absolute;left:26px;right:26px;top:432px;display:flex;flex-direction:column;align-items:center;gap:10px">
     <span style="font:600 10.5px 'Geist Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#F3D59A;opacity:0;animation:ecUp .7s {{ x1 }} ease both">¡Has descubierto un Emblema Oculto!</span>
@@ -307,13 +307,13 @@
   </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;panteon&quot;,&quot;trevi&quot;,&quot;foro&quot;,&quot;museos&quot;,&quot;plaza&quot;,&quot;basilica&quot;,&quot;boca&quot;,&quot;cerradura&quot;,&quot;catacumbas&quot;,&quot;madrugador&quot;,&quot;nocturno&quot;],&quot;default&quot;:&quot;panteon&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;full&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;pompeya&quot;,&quot;panteon&quot;,&quot;trevi&quot;,&quot;foro&quot;,&quot;museos&quot;,&quot;plaza&quot;,&quot;basilica&quot;,&quot;boca&quot;,&quot;cerradura&quot;,&quot;catacumbas&quot;,&quot;madrugador&quot;,&quot;nocturno&quot;],&quot;default&quot;:&quot;panteon&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;full&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 let UID=0;
 const s=n=>n.toFixed(2)+'s';
 const G='#E9C77A',GF='rgba(233,199,122,.55)';
 const D=(d,dl,l,w,c)=>({d,dl:s(dl),l:s(l||1.2),w:String(w||2),c:c||G});
 const GH=(d,dl,da,w,c)=>({d,dl:s(dl),da:da||'4 5',w:String(w||1.4),c:c||GF});
-const EK={coliseo:'mar',panteon:'ocu',trevi:'mon',foro:'foro',museos:'cre',plaza:'plaza',basilica:'tumba',boca:'boca',cerradura:'key',catacumbas:'lamp',madrugador:'alba',nocturno:'noche',escalinata:'esc',castillo:'cas'};
+const EK={coliseo:'mar',panteon:'ocu',trevi:'mon',foro:'foro',museos:'cre',plaza:'plaza',basilica:'tumba',boca:'boca',cerradura:'key',catacumbas:'lamp',madrugador:'alba',nocturno:'noche',escalinata:'esc',castillo:'cas',pompeya:'pompeya'};
 const TX={
  coliseo:['Una maravilla del mundo','El anfiteatro más grande jamás construido.','Coliseo · Roma'],
  panteon:['Bajo una cúpula de casi 2.000 años','La mayor cúpula de hormigón sin armar del mundo.','Panteón · Roma'],
@@ -328,6 +328,7 @@ const TX={
  madrugador:['Madrugador','Roma antes que nadie.','Fontana de Trevi · Roma'],
  nocturno:['Nocturno','Roma con las luces encendidas.','Coliseo · Roma'],
  escalinata:['Escalón a escalón','Los 135 escalones que suben a la Trinità dei Monti.','Plaza de España · Roma'],
+ pompeya:['Una ciudad detenida en el tiempo','El Vesubio la cubrió de ceniza en el año 79 y la dejó intacta.','Pompeya · Italia'],
  castillo:['Tumba de emperador','Tumba de emperador, fortaleza de papas.','Castillo de Sant’Angelo · Roma']};
 const skyline=()=>{const arch=[],wins=[];
   for(let x=20;x<=104;x+=14){arch.push('M'+x+' 552a4 4 0 0 1 8 0v8h-8z');wins.push([x+4,557]);}
@@ -350,7 +351,7 @@ class Component extends DCLogic {
       orb:false,orbX:'0px',orbY:'0px',orbD:'6.6s',orbL:'1.2s',orbC:'#FFE7A8',has1:false,has2:false,txt1:'',txt2:'',t1D:'1s',t1L:'3s',t2D:'4.2s',t2L:'3s',tY:'740px',
       dimD:'7.6s',flD:'8s',eDel:8,x1:'9.2s',x2:'9.45s',x3:'9.7s',x4:'10.1s',halo:'rgba(255,226,160,.55)',ring:'#F3D59A',
       eKind:EK[K]||'ocu',title:T[0],line:T[1],place:T[2]};
-    Object.keys(EK).forEach(k=>{base['is'+{coliseo:'Co',panteon:'P',trevi:'T',foro:'F',museos:'M',plaza:'Pl',basilica:'B',boca:'Bo',cerradura:'C',catacumbas:'Ca',madrugador:'Ma',nocturno:'N',escalinata:'Es',castillo:'Cs'}[k]]=K===k;});
+    Object.keys(EK).forEach(k=>{base['is'+{coliseo:'Co',panteon:'P',trevi:'T',foro:'F',museos:'M',plaza:'Pl',basilica:'B',boca:'Bo',cerradura:'C',catacumbas:'Ca',madrugador:'Ma',nocturno:'N',escalinata:'Es',castillo:'Cs',pompeya:'Po'}[k]]=K===k;});
     const ph=(a,ad,al,b,bd,bl,y)=>({has1:!!a,txt1:a||'',t1D:s(ad),t1L:s(al),has2:!!b,txt2:b||'',t2D:s(bd||0),t2L:s(bl||3),tY:y||'740px'});
     let o={};
     if(K==='coliseo'){
@@ -496,9 +497,18 @@ class Component extends DCLogic {
     if(K==='madrugador'||K==='nocturno'){const S=skyline();o={skyl:S.sk};
       if(K==='madrugador')Object.assign(o,{bg:'linear-gradient(180deg,#0B1028 0%,#1B2448 60%,#2B2F5C 100%)',stars:stars(26,440),halo:'rgba(255,215,170,.55)',ring:'#FBE3C4',...ph('Roma todavía duerme…',.8,3,'Y tú ya estás aquí.',4.2,3,'170px')});
       else Object.assign(o,{bg:'linear-gradient(180deg,#060A1C 0%,#111A3A 60%,#1C2550 100%)',stars:stars(32,440),wins:S.wins.map(([x,y],k)=>({x:String(x),y:String(y),d:s(2.6+k*.14)})),halo:'rgba(190,200,240,.5)',ring:'#C9D2F2',...ph('Cae la noche…',.8,3,'Y Roma se enciende.',4.4,3,'200px')});}
+    if(K==='pompeya'){
+      const draw=[D('M0 650L96 470L132 488L168 410L195 380L224 412L262 488L300 462L390 650',.4,2,2.4),D('M0 650H390',.6,1.2,2)];
+      [[34,606],[92,588],[150,610],[236,596],[296,584],[352,612]].forEach(([x,y],k)=>{draw.push(D('M'+x+' 650V'+y,1.4+k*.35,.8,3.4),D('M'+(x-9)+' '+y+'H'+(x+9),1.8+k*.35,.5,2.4),D('M'+(x-4)+' 640V'+(y+8)+'M'+(x+4)+' 640V'+(y+8),1.6+k*.35,.8,1,GF));});
+      o={bg:'radial-gradient(circle at 50% 36%,#5A2A14 0%,#1B0D08 62%,#0A0504 100%)',draw,
+        ghost:[GH('M195 380C160 320 236 280 196 214C164 170 240 140 202 86',3.2,'6 7',2.2,'rgba(255,170,100,.6)'),GH('M60 300C100 330 140 310 180 340',3.6,'2 6')],
+        dots:Array.from({length:26},(_,k)=>({x:String(150+((k*31)%100)),y:String(300+((k*53)%260)),r:String(1.2+(k%3)*.6),f:k%3?'#FF9A4A':'#FFD08A',d:s(3.6+k*.05),d2:s(4+(k%5)*.3),l:s(2.2+(k%4)*.5)})),
+        dust:Array.from({length:30},(_,k)=>({x:String(10+((k*43)%370)),y:String(20+((k*67)%380)),r:String(.8+(k%3)*.7),l:s(3+(k%4)),d:s((k%6)*.5)})),
+        orb:true,orbX:'0px',orbY:'20px',orbD:'6.6s',orbL:'1.3s',orbC:'#FF9A4A',halo:'rgba(255,150,70,.6)',ring:'#FFB070',
+        ...ph('El cielo se apagó en pleno día…',1,3,'Y la ciudad quedó dormida bajo la ceniza.',4.4,3,'740px')};}
     const PHR=['¡Eh! Aquí hay algo…','Pero… ¿qué es esto?','Espera… algo brilla por aquí.','Esto no lo encuentra cualquiera…','Mira bien… ¿lo ves?'];
     const ix=Object.keys(EK).indexOf(K);
-    return{flyA:this.state&&this.state.fly?'ecFlyB .8s cubic-bezier(.5,0,.7,.4) forwards':'none',...base,...o,phrase:PHR[(ix<0?0:ix)%5],go:this.state.go,intro:this.state.intro,introEnd:e=>{if(e.target===e.currentTarget&&e.animationName==='ecICore')this.start();},
+    return{nPo:K!=='pompeya',flyA:this.state&&this.state.fly?'ecFlyB .8s cubic-bezier(.5,0,.7,.4) forwards':'none',...base,...o,phrase:PHR[(ix<0?0:ix)%5],go:this.state.go,intro:this.state.intro,introEnd:e=>{if(e.target===e.currentTarget&&e.animationName==='ecICore')this.start();},
       iRings:[[.75,'1.5px'],[1.47,'2px'],[2.05,'2.5px'],[2.5,'3px'],[2.82,'3.5px']].map(([d,w])=>({d:s(d),w,l:s(1.1-d*.12)})),
       iConv:Array.from({length:18},(_,k)=>{const a=k/18*Math.PI*2+(k%2)*.17,r=150+(k%3)*40;return{dx:(Math.cos(a)*r).toFixed(0)+'px',dy:(Math.sin(a)*r).toFixed(0)+'px',s:(2+(k%3))+'px',l:s(1.3+(k%4)*.25),d:s(.6+(k%6)*.28)};})};}
 }

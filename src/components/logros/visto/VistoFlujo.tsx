@@ -561,3 +561,21 @@ if (import.meta.env.DEV && demoActivo()) {
     }
   })
 }
+
+/**
+ * (V86 §4) TERMINAR UNA EXCURSIÓN ORGANIZADA SUMA COMO UNA PARADA: [He terminado] pasa por el mismo envío del «visto» que una parada (el servidor busca cada sitio de la excursión en el catálogo del destino:
+ * los que existen cuentan para su colección y para el Reto del día, y el EXP; los que no existen todavía se guardan igual como visita, con su fecha, sin dar nada). Lo ganado cae en el almacén de logros y suena
+ * con su pantalla de siempre (`useLogrosStore.recibir`). Sin hoja de «recuerdo» ni de foto: la excursión no es una parada con tarjeta.
+ * Cada sitio manda UN visto por excursión y día (`stop_id` propio: repetir [He terminado] no suma dos veces; el servidor lo marca «repetido»).
+ */
+export async function procesarVistoDeExcursion(p: { tripId: string; excursionId: string; fecha: string; sitios: string[] }): Promise<void> {
+  const liberar = ocuparElVisto()
+  try {
+    for (const [i, nombre] of p.sitios.entries()) {
+      const r = await enviarVisto({ tripId: p.tripId, stopId: `excursion:${p.excursionId}:${p.fecha}:${i}`, nombre })
+      if (r) useLogrosStore.getState().recibir(r)
+    }
+  } finally {
+    liberar()
+  }
+}

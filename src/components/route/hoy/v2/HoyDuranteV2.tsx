@@ -51,7 +51,7 @@ import { HoyVuelvesH14, datosDeLaSalida } from './VueltaH14'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { TarjetaDeVuelta, leerEnElSitio } from './TarjetaDeVuelta'
 import { HoyDespuesV2 } from './HoyDespuesV2'
-import { hoyYaEsDespues, useViajeCerrado } from '../../../../lib/cierreDelViaje'
+import { abrirElResumenUnaVez, hoyYaEsDespues, useViajeCerrado } from '../../../../lib/cierreDelViaje'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
 import { DiaDeExcursionCancelada, EnlaceExcursionCancelada } from './ExcursionCancelada'
 import { FilaDeAviso, D_AVISO } from './AvisosHoy'
@@ -409,6 +409,11 @@ export function HoyDuranteV2({ route, day, dateIso, pase }: { route: Route; day:
   const vueloMin = minutosDe(salidaVuelta?.hora ?? null)
   const saleMin = minutosDe(salidaVuelta?.hasta ?? null)
   const vueloYaSalio = vueloMin != null && ahoraMinHoy >= vueloMin
+  // (V86 §5) Las 2 h de «Ya en el aeropuerto» (o del vuelo) no pasan HOY a «después» mientras el vuelo NO haya salido: la tarjeta del vuelo y su QR siguen hasta su hora de salida. El Resumen del viaje sí sale a las 2 h, una sola vez (V79/V84), aunque HOY siga con el vuelo.
+  const pasaronLasDosHoras = esVuelta && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso), vueloMin })
+  useEffect(() => {
+    if (pasaronLasDosHoras && !vueloYaSalio && logrosActivos()) abrirElResumenUnaVez(route.id)
+  }, [pasaronLasDosHoras, vueloYaSalio, route.id])
   const vueloNoCabe = Boolean(salidaVuelta) && !vueloYaSalio && !esDiaRecienReorganizado(day) && saleMin != null && vigentes.some((s) => !s.checkedInAt && minutosDe(s.time) != null && (minutosDe(s.time) as number) + (s.durationMinutes || 30) > saleMin)
   const adaptarMiDia = async () => {
     const { diasQueCambian } = await import('../../../../lib/reorganizarDia')
@@ -478,7 +483,7 @@ export function HoyDuranteV2({ route, day, dateIso, pase }: { route: Route; day:
   }
   // (V57) El vuelo de vuelta ya ha salido: nada de «Tu vuelo sale a las…», «Devuelve el coche» ni «0 paradas hoy». Dos horas después, HOY pasa a lo de después del viaje; antes, «Buen viaje de vuelta».
   // (V79) HOY pasa a «después»: con [Cerrar mi viaje] pulsado, o 2 h después de «Ya en el aeropuerto» o, si no pasó por ahí, 2 h después de la hora del vuelo (una sola cuenta: `hoyYaEsDespues`).
-  const esDespuesDelViaje = esVuelta && hoyYaEsDespues({ cerrado: viajeCerradoAMano, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso), vueloMin })
+  const esDespuesDelViaje = esVuelta && (viajeCerradoAMano || (pasaronLasDosHoras && (vueloMin == null || vueloYaSalio)))
   if (vueloYaSalio || esDespuesDelViaje) {
     const iso = route.answers.dateRange?.start
     return esDespuesDelViaje && iso ? (

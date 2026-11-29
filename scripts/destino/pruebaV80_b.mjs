@@ -135,7 +135,7 @@ async function pruebaCancelada({ a, ev, clic, hay, n, txt, body, montar, clicTex
   await clic('[data-hoy-excursion-cancelar]')
   await a.esp(2000)
   const t = await body()
-  debe(await hay('[data-hoy-excursion-cancelada]') && /EXCURSIÓN CANCELADA/.test(t) && /Hoy no hay excursión: tienes el día libre/.test(t), 'cancelada · la tarjeta gris «EXCURSIÓN CANCELADA · Hoy no hay excursión: tienes el día libre»', (await txt('[data-hoy-excursion-cancelada]')) ?? '')
+  debe((await hay('[data-hoy-excursion-cancelada]')) && ((/EXCURSIÓN CANCELADA/.test(t) && /Hoy no hay excursión: tienes el día libre/.test(t)) || (/Excursión cancelada/.test(t) && /· \S+ \d+/.test(t))) /* (V86) por tu cuenta: la forma compacta de EX8 */, 'cancelada · la tarjeta gris «EXCURSIÓN CANCELADA · Hoy no hay excursión: tienes el día libre»', (await txt('[data-hoy-excursion-cancelada]')) ?? '')
   debe(new RegExp(nombre).test((await txt('[data-hoy-excursion-cancelada]')) ?? ''), `cancelada · la tarjeta dice el nombre real de la excursión (${nombre})`, '')
   debe(!(await hay('[data-hoy-excursion-cancelar]')), 'cancelada · el enlace ya no sale', '')
   const aviso = await a.evaluar("(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Deshacer$/.test((x.innerText || '').trim())); const c = b?.parentElement; return c ? c.innerText.replace(/\\s+/g, ' ') : null })()")

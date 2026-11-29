@@ -34,7 +34,7 @@ console.log('1. El código')
   // (V49, 24-nov) La hora de una EXCURSIÓN es opcional (no se inventa); en el resto, [Guardar] sigue pidiendo una hora válida elegida.
   debe(/const ready = Boolean\(resolvedDay && \(validTime \|\| isExcursion\)\)/.test(add), 'b5', '[Guardar] sigue pidiendo una hora válida elegida (salvo la excursión, V49)')
   const hora = sinComentarios(leerArchivo('src/components/ui/HojaDeHora.tsx'))
-  debe(/if \(valida \|\| tocada\.current\)/.test(hora) && /cerrarSinGuardar/.test(hora), 'b6', '(V49/V50) el ✓ guarda lo elegido (o la hora que ya había); nunca inventa el ejemplo; tocar fuera cierra sin guardar')
+  debe(/onElegir\(valida && !tocada\.current \? valida : elegidaRef\.current\)/.test(hora) && /cerrarSinGuardar/.test(hora), 'b6', '(V55, sustituye a V49/V50) el ✓ guarda la hora que se ve, la haya movido o no; tocar fuera cierra sin guardar')
 }
 
 console.log('2. La hoja de la entrada en la app')
@@ -97,7 +97,7 @@ try {
   await clic(a, '[data-hoja-de-hora-guardar]')
   await esp(900)
   h = await hoja()
-  debe(h?.campo?.vacia === '1', 'a9', `el ✓ sin mover NO guarda la hora de ejemplo (${ejemplo} → ${JSON.stringify(h?.campo)})`)
+  debe(h?.campo?.vacia === '0' && h?.campo?.texto === ejemplo, 'a9', `(V55) el ✓ sin mover guarda la hora que se ve, la de ejemplo (${ejemplo} → ${JSON.stringify(h?.campo)})`)
   // Eligiendo en la rueda, el ✓ guarda lo elegido, y sale en negro.
   await clic(a, '[data-campo-de-hora="anadir"]')
   await esp(800)

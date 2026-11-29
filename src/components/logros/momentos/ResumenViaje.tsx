@@ -96,8 +96,12 @@ export interface DatosDeEjemploDelResumen {
 }
 
 export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelResumen } = {}): ReactNode {
-  const route = useRouteStore((s) => s.route)
-  const tripIdReal = useSyncStore((s) => s.activeTripId) ?? route?.id ?? null
+  // (V86 §6) Desde «Los recuerdos de un viaje» del Perfil se abre el resumen de ESE viaje (`resumenViajeDe`), aunque no sea el abierto en la app.
+  const deOtroViaje = useMomentosUI((x) => x.resumenViajeDe)
+  const rutaAbierta = useRouteStore((s) => s.route)
+  const route = deOtroViaje?.route ?? rutaAbierta
+  const activo = useSyncStore((s) => s.activeTripId)
+  const tripIdReal = deOtroViaje?.tripId ?? activo ?? route?.id ?? null
   const tripId = ejemplo ? null : tripIdReal
   // (V15) Abre AL INSTANTE con lo último que se vio de este viaje (lo guardado en el móvil); solo la primera vez sale «Preparando tu resumen…». Lo nuevo llega por detrás.
   const [estado, setEstado] = useState<EstadoLogros | null>(() => ejemplo?.estado ?? estadoGuardado(tripId))
@@ -304,7 +308,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           granate={tripId ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': yaEstampado ? 'ver' : 'estampar' } } : null}
           enlaces={[
             { texto: 'Ver todos mis logros', alTocar: () => { cerrar(); useMomentosUI.getState().abrirHojaLogros() }, datos: { 'data-resumen-ver-logros': '' } },
-            { texto: 'Ver mi viaje', alTocar: cerrar },
+            // (V86) Fuera «Ver mi viaje»: hacía lo mismo que la X.
           ]}
           alCerrar={cerrar}
           progreso={progreso}

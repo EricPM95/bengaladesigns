@@ -6,6 +6,8 @@ import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { fetchTripSales, matchSale } from '../../../lib/tripSales'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { ConHojaDeEliminar } from './BotonesDeReserva'
+import { queEliminarEntrada, queEliminarExcursion } from '../../../lib/queEliminar'
 
 const WEEKDAY_LONG = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
 
@@ -59,9 +61,14 @@ export function SaleCards({ route }: { route: Route }) {
             <div key={sale.id} className="rounded-2xl border border-accent-red/30 bg-accent-red/[.07] p-4">
               <p className="text-[14.5px] leading-snug text-text">Tu reserva de {sale.name} se ha cancelado.</p>
               <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => quitarConDeshacer(sale.kind === 'excursion' ? 'Excursión quitada del viaje' : 'Entrada quitada del viaje', () => resolveSale(sale.id, 'remove'))} className="zona-toque h-10 flex-1 rounded-full bg-text text-[14px] font-medium text-bg">
-                  Quitar del viaje
-                </button>
+                {/* (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre. */}
+                <ConHojaDeEliminar que={sale.kind === 'excursion' ? queEliminarExcursion(sale.name) : queEliminarEntrada(sale.name)} datos="venta" onEliminar={() => quitarConDeshacer(sale.kind === 'excursion' ? 'Excursión quitada del viaje' : 'Entrada quitada del viaje', () => resolveSale(sale.id, 'remove'))}>
+                  {(abrir) => (
+                    <button type="button" onClick={abrir} className="zona-toque h-10 flex-1 rounded-full bg-text text-[14px] font-medium text-bg">
+                      Quitar del viaje
+                    </button>
+                  )}
+                </ConHojaDeEliminar>
                 <button type="button" onClick={() => resolveSale(sale.id, 'dismiss')} className="zona-toque h-11 flex-1 rounded-2xl text-[14px] font-bold" style={BOTON_CLARO}>
                   Ahora no
                 </button>

@@ -115,7 +115,7 @@ export function HojaDeHora({
           <h2 className="min-w-0 flex-1 font-display text-[24px] leading-[1.15] text-text">{titulo}</h2>
           <div className="flex shrink-0 items-center gap-2">
             {quitable && (
-              <PapeleraRoja enLinea onClick={quitar} etiqueta="Quitar la hora" datos="hora" atributos={{ 'data-hoja-de-hora-quitar': '1' }} />
+              <PapeleraRoja enLinea sinHoja onClick={quitar} etiqueta="Quitar la hora" datos="hora" atributos={{ 'data-hoja-de-hora-quitar': '1' }} />
             )}
             <button type="button" onClick={() => guardar(true)} aria-label="Guardar la hora" data-hoja-de-hora-guardar className="zona-toque flex h-10 w-10 items-center justify-center rounded-full bg-text text-[#F3D88F]">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">

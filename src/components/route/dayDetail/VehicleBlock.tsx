@@ -11,8 +11,8 @@ interface VehicleBlockProps {
 }
 
 const COPY = {
-  camper: { icon: 'autocaravana' as const, title: 'Añade tu camper/autocaravana', modalTitle: 'Camper / Autocaravana', itemLabel: 'la camper/autocaravana', placeholder: 'Northbound, MotorhomeRepublic…' },
-  'rental-car': { icon: 'coche' as const, title: 'Añade tu vehículo de alquiler', modalTitle: 'Vehículo de alquiler', itemLabel: 'el vehículo de alquiler', placeholder: 'Europcar, Goldcar…' },
+  camper: { icon: 'autocaravana' as const, title: 'Añade tu camper/autocaravana', modalTitle: 'Camper / Autocaravana', itemLabel: 'tu camper/autocaravana', placeholder: 'Northbound, MotorhomeRepublic…' },
+  'rental-car': { icon: 'coche' as const, title: 'Añade tu vehículo de alquiler', modalTitle: 'Vehículo de alquiler', itemLabel: 'tu coche de alquiler', placeholder: 'Europcar, Goldcar…' },
 }
 
 /**

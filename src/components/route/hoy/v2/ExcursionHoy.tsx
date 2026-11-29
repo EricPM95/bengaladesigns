@@ -1,3 +1,4 @@
+import { alTerminarLaExcursion } from '../../../../lib/excursionesHechas'
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { DayPlan, Coordinates, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
@@ -476,7 +477,7 @@ function ExcursionOrganizada({ route, day, dateIso, ojo, nombre, foto, excursion
               ))}
             </div>
           )}
-          {reservaComoFila && reservation && <FilaDeBilleteHoy reserva={reservaComoFila} titulo={reservation.name} sub={reservation.locator ? `Reserva ${reservation.locator}` : ''} />}
+          {reservaComoFila && reservation && <FilaDeBilleteHoy reserva={reservaComoFila} titulo="Tu reserva de la excursión" sub={reservation.locator ? `Reserva ${reservation.locator}` : ''} />}
           {bloqueConsejos}
           <ContenidoDelSitio route={route} day={day} dateIso={dateIso} nombre={nombreDelSitio} coords={coords} id={excursion?.id ?? day.id} conPedazos />
           {guardado.terminada ? (
@@ -485,7 +486,11 @@ function ExcursionOrganizada({ route, day, dateIso, ojo, nombre, foto, excursion
               Excursión hecha
             </span>
           ) : (
-            <button type="button" onClick={() => poner({ terminada: true })} data-boton-visto data-hoy-he-terminado className="flex h-[50px] items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_VERDE}>
+            <button type="button" onClick={() => {
+              poner({ terminada: true })
+              // (V86 §4) Suma como una parada y se guarda la visita (fecha y sitios) en la cuenta.
+              alTerminarLaExcursion({ route, dayId: day.id, fecha: dateIso, excursion: excursion ?? null, nombre })
+            }} data-boton-visto data-hoy-he-terminado className="flex h-[50px] items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_VERDE}>
               <Icono nombre="hecho" size={17} grosor={2.4} />
               He terminado
             </button>

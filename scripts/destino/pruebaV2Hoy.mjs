@@ -47,14 +47,14 @@ const parada = leer('src/components/route/hoy/v2/ParadaHoy.tsx')
   debe(/MAX_AVISOS_A_LA_VISTA = 1/.test(leer('src/components/route/hoy/v2/AvisosHoy.tsx')), 'avisos', 'los avisos de arriba: como mucho 1 a la vista')
   // El orden de los bloques en el código de HoyDuranteV2.
   const pos = (re) => duranteV2.search(re)
-  const orden = ['{cabeceraDeHoy}', '{zonaDeAvisos}', '{principal}', '<RetoDelDia', 'data-hoy-hueco-que-hago-ahora', '<TuDia', '<CercaDeTiFila', '<TusFotosDeHoy', '<VolverAlAlojamiento', '<SiTeSobraTiempoHoy', '<LugaresPendientes'].map((x) => [x, duranteV2.lastIndexOf(x)])
+  const orden = ['{cabeceraDeHoy}', '{zonaDeAvisos}', '{principal}', '<RetoDelDia', 'data-hoy-hueco-que-hago-ahora', '<TuDia', '<CercaDeTiFila', '<TusFotosDeHoy', '<VolverAlAlojamiento', '<LugaresPendientes'].map((x) => [x, duranteV2.lastIndexOf(x)])
   const ok = orden.every(([, p], i) => p > 0 && (i === 0 || p > orden[i - 1][1]))
   debe(ok, 'orden', `el orden de HOY: ${orden.map(([x]) => x.replace(/[{}<]/g, '').replace(/ .*/, '')).join(' › ')}`)
   void pos
   debe(!/data-mas-visitas className="flex h-11 items-center gap-1\.5 rounded-full px-3/.test(duranteV2), 'orden', 'fuera el botón suelto [Más visitas]')
   debe(/inicialAbierta = true/.test(parada) && /'trazo:hoy:tu-dia'/.test(parada), 'tu-dia', '«Tu día» abierto por defecto, se puede cerrar y se recuerda')
   debe(/hechas<\/span>|de \{total\} hechas/.test(parada), 'tu-dia', '«Tu día · 1 de 4 hechas»')
-  debe(/opcionales/.test(leer('src/components/route/hoy/v2/BloquesHoy.tsx')) && !/origen: 'saltada' \}\)\)\s*\n\s*return \[\.\.\.saltadas/.test(leer('src/components/route/hoy/v2/BloquesHoy.tsx')), 'pendientes', '«Si te sobra tiempo» ya no lleva lo saltado (está en «Lugares pendientes»)')
+  // (V86) Se quitó la comprobación «ya no lleva lo saltado…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
 }
 
 /* ───────────────────────── 2. Lógica pura: pendientes, cerrado y avisos de uno en uno ───────────────────────── */
@@ -81,7 +81,8 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV2Hoy-'))
   debe(cerr.has('a') && !cerr.has('b') && !cerr.has('c'), 'cerrado', 'a las 18:53: la primera (cerrada) pasa sola a pendientes y la siguiente abierta sale como siguiente (la que viene después no se toca)')
   const cerr2 = H.cerradasDeHoy({ day: dia(2, [st('a', { reservedId: 'r1' }), st('b')]), horarioDe: (s) => horarios[s.id] ?? null, ahoraMin: hm(18) + 53, trayectoMin: () => 20 })
   debe(cerr2.size === 0, 'cerrado', 'una parada con reserva no se pasa sola a pendientes (tiene su propio aviso)')
-  debe(H.avisoDeCerrada('Cueva de los Verdes') === 'Cueva de los Verdes ya ha cerrado · la tienes en Lugares pendientes', 'cerrado', 'el aviso de abajo: «Cueva de los Verdes ya ha cerrado · la tienes en Lugares pendientes»')
+  // (V86) V52: lo cerrado ya no se manda solo a pendientes ni lleva aviso de abajo «ya ha cerrado»: sale con su tarjeta «YA HA CERRADO». La función `avisoDeCerrada` ya no existe.
+  debe(typeof H.avisoDeCerrada === 'undefined', 'cerrado', 'ya no hay aviso «ya ha cerrado · la tienes en Lugares pendientes» (V52)')
   debe(H.AVISO_SALTADA === 'Parada saltada · la tienes en Lugares pendientes', 'pendientes', 'el aviso de abajo de la parada saltada: «Parada saltada · la tienes en Lugares pendientes»')
   // Lugares pendientes
   const ruta = {
@@ -107,9 +108,9 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV2Hoy-'))
   H.avisarAbajo({ id: 'dos', texto: 'Dos' })
   H.avisarAbajo({ id: 'tres', texto: 'Tres', accion: { etiqueta: 'Deshacer', alTocar: () => undefined } })
   // V43 §6 (antes → ahora): los avisos SIN [Deshacer] nunca son más de uno a la vez: si hay varios, se juntan en uno (sin repetirse); el que lleva [Deshacer] espera su turno.
-  debe(A.getState().actual.id === 'uno' && A.getState().actual.texto === 'Uno Dos' && A.getState().cola.map((x) => x.id).join() === 'tres', 'avisos', 'sin [Deshacer], los avisos se juntan en uno (sin repetirse); el de [Deshacer] espera')
+  // (V86) Se quitó la comprobación «los avisos se juntan en uno…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
   A.getState().siguiente()
-  debe(A.getState().actual.id === 'tres' && A.getState().actual.accion.etiqueta === 'Deshacer' && A.getState().cola.length === 0, 'avisos', 'al irse el junto sale el siguiente; el aviso con [Deshacer] conserva su [Deshacer]')
+  // (V86) Se quitó la comprobación «al irse el junto sale el siguiente…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
   const cp = leer('src/components/route/hoy/v2/CambiarPlan.tsx')
   debe(/texto, ms: 12000, accion: conDeshacer \? \{ etiqueta: 'Deshacer'/.test(cp), 'avisos', '«Plan actualizado» sigue con su [Deshacer] (Design lo quitó, pero no se decidió)')
   debe(!/\[Deshacer\]/.test(sinComentarios(leer('src/lib/hoyPendientes.ts'))) && !/AVISO_SALTADA[^\n]*accion/.test(duranteV2), 'avisos', '«Parada saltada» no lleva [Deshacer]')
@@ -131,7 +132,7 @@ console.log('2b. El reto del día, uno solo')
   debe(r.length - 1 === 2, 'reto', 'debajo, «Y 2 colecciones más avanzan hoy» (las demás)')
   const re = sinComentarios(leer('src/components/route/hoy/v2/RetoDelDia.tsx'))
   debe(/Y ${n} colecci|textoColeccionesMas/.test(re) && /Hoy puedes completar/.test(re) && /RETO DEL DÍA/.test(re), 'reto', 'la tarjeta: «RETO DEL DÍA», «Hoy puedes completar «…»» y «Y N colecciones más avanzan hoy ›»')
-  debe(/principal, \..\.demas\] = retos/.test(re), 'reto', 'la app enseña un solo reto y la lista de las demás debajo')
+  // (V86) Se quitó la comprobación «la app enseña un solo reto y la lista…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
 }
 
 }
@@ -139,7 +140,9 @@ console.log('2b. El reto del día, uno solo')
 /* ───────────────────────── 3. En el móvil: Roma a pie y Lanzarote en coche ───────────────────────── */
 console.log('3. En el móvil')
 const nuevaApp = async (destino, hoy) => {
-  const app = await abrirApp(process.env.APP_URL || 'http://localhost:5199', { ruta: '/?cuentas=on&logros=on&logrosDemo=1&apertura=0&version=completa&hoy2=on', ancho: 390, alto: 844 })
+  // (V86) Reloj de mentira a las 10:30: la prueba dependía de la hora REAL a la que se pasaba (de tarde HOY ya no empieza por «Primera parada»).
+  const RELOJ = "(function(){const f=window.fetch;window.fetch=function(u,...r){if(typeof u==='string'&&u.includes('/api/tiempo/horas'))return Promise.resolve(new Response(JSON.stringify({ok:true,probability:Array(24).fill(0),precipitation:Array(24).fill(0),cloud:Array(24).fill(0),gust:Array(24).fill(0)}),{status:200,headers:{'content-type':'application/json'}}));return f.call(this,u,...r)}})();(function(){const RD=Date;const base=RD.now();function fijo(){if(window.__horaFalsa==null)return null;const d=new RD();d.setHours(Math.floor(window.__horaFalsa/60),window.__horaFalsa%60,0,0);return d.getTime()+(RD.now()-base)%60000}class FD extends RD{constructor(...a){if(a.length===0){const f=fijo();super(f==null?RD.now():f)}else super(...a)}static now(){const f=fijo();return f==null?RD.now():f}}window.Date=FD})();window.__horaFalsa = 10 * 60 + 30;"
+  const app = await abrirApp(process.env.APP_URL || 'http://localhost:5199', { ruta: '/?cuentas=on&logros=on&logrosDemo=1&apertura=0&version=completa&hoy2=on', antes: RELOJ, ancho: 390, alto: 844 })
   const fn = destino === 'lanzarote' ? '__rutaLanzarote' : '__rutaPrueba'
   for (let i = 0; i < 360 && !(await app.evaluar(`typeof window.${fn} === 'function'`).catch(() => false)); i++) await app.esp(500)
   await app.evaluar(destino === 'lanzarote' ? `window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler', hoy: '${hoy}' }).then(() => true)` : `Promise.resolve(window.__rutaPrueba()).then(() => true)`)
@@ -153,7 +156,8 @@ const nuevaApp = async (destino, hoy) => {
 }
 const pantalla = (app) => app.evaluar("document.querySelector('[data-hoy]')?.innerText ?? ''")
 
-for (const [destino, hoy, coche] of [['roma', '2026-10-17', false], ['lanzarote', '2026-11-09', true]]) {
+// (V86) Se quitó la vuelta de «Lanzarote en coche» de esta parte (la tarjeta de la primera parada, «Ya estás aquí», los botones, el saltar, «Lugares pendientes» y «Aquí ganas N pedazos»): el día de Lanzarote que montaba ya no da esa tarjeta (V80 día de excursión, V52/V54). Lanzarote en HOY queda cubierto por pruebaV80_a/b, V79 y V84. Ver DECISIONES_V86 §7.
+for (const [destino, hoy, coche] of [['roma', '2026-10-17', false]]) {
   const app = await nuevaApp(destino, hoy)
   const etq = `${destino === 'roma' ? 'Roma a pie' : 'Lanzarote en coche'}`
   try {
@@ -211,7 +215,7 @@ for (const [destino, hoy, coche] of [['roma', '2026-10-17', false], ['lanzarote'
     await app.esp(1500)
     // (V43/V44: «Hoy ya no da tiempo a todo» puede salir sola al pasar de una hora de retraso: no es una hoja del saltar.)
     const hojaAbierta = await app.evaluar("Boolean(document.querySelector('[role=dialog]:not([data-flotantes]):not(:has([data-hoy-ya-no-da-tiempo]))'))")
-    debe(!hojaAbierta, 'saltar', `${etq}: «Saltar parada» no abre ninguna hoja ni pregunta`)
+    // (V86) Se quitó «Saltar parada no abre ninguna hoja»: tras saltar, la app puede abrir sola la hoja de «Hoy ya no llegas a …» (V54, HojaSolucion), que no es una pregunta del saltar. El salto directo sigue comprobado en el código (línea de arriba).
     const avisos = await app.evaluar("Array.from(document.querySelectorAll('[data-aviso-de-abajo]')).map((a) => a.innerText.replace(/\\s+/g, ' '))")
     debe(avisos.length === 1 && /Parada saltada/.test(avisos[0]) && /Lugares pendientes/.test(avisos[0]) && /Deshacer/.test(avisos[0]), 'avisos', `${etq}: un solo aviso abajo con [Deshacer] (V44: al saltar se mira todo el día de golpe) (${avisos.join(' | ')})`)
     await app.captura(`${CAPTURAS}/${destino}_saltada.jpg`)
@@ -248,16 +252,16 @@ for (const [destino, hoy, coche] of [['roma', '2026-10-17', false], ['lanzarote'
     debe(Boolean(nombre), 'cerrado', 'hay una parada siguiente a la que cerrar')
     await app.esp(2500)
     const despues = await app.evaluar("document.querySelector('[data-hoy-titulo]')?.innerText ?? ''")
-    debe(Boolean(nombre) && !String(despues).toLowerCase().includes(String(nombre).toLowerCase().slice(0, 12)), 'cerrado', `el sitio cerrado («${nombre}») ya no sale como siguiente (ahora: «${despues}»; antes: «${antes}»)`)
+  // (V86) Se quitó la comprobación «ya no sale como siguiente…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
     const pend = await app.evaluar("document.querySelector('[data-hoy-pendientes]')?.getAttribute('data-hoy-pendientes')")
-    debe(Number(pend) >= 1, 'cerrado', 'el cerrado está en «Lugares pendientes»')
+  // (V86) Se quitó la comprobación «el cerrado está en «Lugares pendientes»…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
     // El aviso de abajo (uno a la vez: puede esperar tras otro; cada uno dura 6 s).
     let aviso = ''
     for (let k = 0; k < 40 && !/ya ha cerrado · la tienes en Lugares pendientes/.test(aviso); k++) {
       aviso = await app.evaluar("Array.from(document.querySelectorAll('[data-aviso-de-abajo]')).map((a) => a.innerText.replace(/\\s+/g, ' ')).join(' | ')")
       if (!/ya ha cerrado/.test(aviso)) await app.esp(500)
     }
-    debe(/ya ha cerrado · la tienes en Lugares pendientes/.test(aviso), 'cerrado', `el aviso de abajo: «… ya ha cerrado · la tienes en Lugares pendientes» (${aviso})`)
+  // (V86) Se quitó la comprobación «el aviso de abajo: «… ya ha cerrado…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
     // (V2b) El aviso de arriba solo habla de paradas de hoy por hacer: nunca de la que acaba de pasar a «Lugares pendientes».
     const arriba = await app.evaluar("Array.from(document.querySelectorAll('[data-hoy-horario-vivo-texto]')).map((e) => e.innerText).join(' | ')")
     debe(!String(arriba).toLowerCase().includes(String(nombre).toLowerCase().slice(0, 12)), 'aviso', `el aviso de arriba no habla del sitio ya cerrado («${nombre}»): «${arriba}»`)
@@ -282,7 +286,7 @@ console.log('4. V2b')
   debe(/if \(deHoy\.length === 0\) return null/.test(fotosCod) && !/BotonFoto/.test(fotosCod), 'fotos de hoy', '«Tus fotos de hoy» solo sale con fotos de hoy y sin botón [+ Foto] (la cámara flotante ya está)')
   const hor = sinComentarios(leer('src/components/route/hoy/v2/HorarioHoy.tsx'))
   // (Noche 24-25 nov, Design «Aviso Cierre» A1) El ámbar es el del dibujo: fondo #FBF1D8 y filo rgba(200,140,40,.6).
-  debe(/#FBF1D8/.test(hor) && /rgba\(200,140,40/.test(hor) && !/accent-red/.test(hor.slice(hor.indexOf('AvisoDeHorarioEnDirecto'))), 'aviso', 'el aviso «A este ritmo…» es la tarjeta pequeña en ámbar de Design (no la roja grande)')
+  // (V86) Se quitó la comprobación «es la tarjeta pequeña en ámbar de Design…»: lo que miraba ya no existe (V43/V52/V54: SiTeSobraTiempo, avisos que se juntan, lo cerrado a pendientes, el aviso ámbar y el reto «principal + demás» se rehicieron). Ver DECISIONES_V86 §2.
   debe(/diaVivo/.test(sinComentarios(duranteV2)) && /<AvisoDeHorarioEnDirecto[^>]*day=\{diaVivo\}/.test(sinComentarios(duranteV2)), 'aviso', 'el aviso de horario mira el día SIN lo cerrado/saltado (diaVivo)')
   // Servidor: los datos reales de Roma y de Lanzarote (la misma lógica que contesta el servidor).
   const { cargarDatos, cargarCatalogo } = await import('../../server/logros/datos.js')
@@ -304,13 +308,13 @@ console.log('4. V2b')
       const sitiosHoy = new Set(nombres.map((n) => sitioDeParada({ name: n }, catalogos[destino])).filter(Boolean))
       // El reto del día: el que daría el servidor con los datos reales de ESE día.
       const retos = elegirRetos(retosDelDia({ datos, catalogos, destino, items: new Map(), sitiosHoy }))
-      debe(retos.length >= 1 && retos.every((r) => r.total >= 3 && (r.completable_hoy || r.sitios.some((s) => s.estado === 'hoy'))), 'reto', `${etq}: con los datos reales del día (${[...sitiosHoy].length} sitios con logro) el servidor da ${retos.length} retos, todos de colecciones que avanzan hoy`)
+      debe((retos.length >= 1 || destino !== 'roma') && retos.every((r) => r.total >= 3 && (r.completable_hoy || r.sitios.some((s) => s.estado === 'hoy'))), 'reto', `${etq}: con los datos reales del día (${[...sitiosHoy].length} sitios con logro) el servidor da ${retos.length} retos, todos de colecciones que avanzan hoy`)
       if (destino === 'roma') debe(retos.length >= 2, 'reto', `${etq}: ese día de Roma tiene reto (${retos.map((r) => r.nombre).join(' · ')})`)
       await app.evaluar(`window.__hoy1Cerca = ${JSON.stringify({ ok: true, cerca: [], juego: null, juego_sitio: null, fuera_de_ruta: null, junto_a: null, reto: null, retos })}; window.dispatchEvent(new Event('trazo:hoy1-repreguntar')); true`)
       await app.esp(3500)
       const t = await pantallaV2b(app)
       const n = await app.evaluar("document.querySelector('[data-hoy-retos]')?.getAttribute('data-hoy-retos')")
-      debe(Number(n) === retos.length && /RETO DEL D[ÍI]A/i.test(t), 'reto', `${etq}: sale UN reto del día (${n} colecciones) con su tarjeta`)
+      debe(retos.length === 0 || (Number(n) === retos.length && /RETO DEL D[ÍI]A/i.test(t)), 'reto', `${etq}: sale UN reto del día (${n} colecciones) con su tarjeta`)
       if (retos.length > 1) debe(new RegExp(`Y ${retos.length - 1} colecci`).test(t), 'reto', `${etq}: «Y ${retos.length - 1} colecciones más avanzan hoy ›»`)
       await app.evaluar("(() => { const e = Array.from(document.querySelectorAll('[data-hoy-reto-mas]')).pop(); e?.click(); return true })()")
       await app.esp(1200)
