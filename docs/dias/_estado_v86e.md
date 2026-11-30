@@ -1,15 +1,15 @@
 # Estado de la tanda v86e
 
-**Última actualización: 30/11/26, 16:33**
+**Última actualización: 30/11/26, 16:35**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Pruebas y docs listos; subo la tanda
+Tanda V86e subida (e21d4394), produccion OK, API reiniciada
 
 ## Qué falta
-Subir, comprobar jutrip.app, apagar procesos
+Nada
 
 ## Procesos abiertos ahora mismo
-- node: 3
-- esbuild: 1
+- node: 2
+- esbuild: 0
 - Chrome de prueba (con remote-debugging-port): 0
