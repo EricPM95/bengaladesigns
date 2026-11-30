@@ -87,7 +87,7 @@ const ESTRELLAS_OCULTO = Array.from({ length: 16 }, (_, i) => ({ x: 6 + ((i * 83
 export function HojaLlegadaOculta({ sitio, stopId, onCerrar, onDesmarcar, alFoto, alElegir }: { sitio: Pick<SitioCerca, 'sitio' | 'nombre'>; /** (V71 §1) La parada de la ruta: con ella la foto cuenta como «la foto de esa parada» y no se vuelve a pedir. */ stopId?: string; onCerrar: () => void; onDesmarcar?: () => void; /** (V71 §1) Quien abre la hoja desde [He terminado] lleva la foto por su propia cámara (con la parada); sin esto, la cámara de viaje de HOY. */ alFoto?: () => void; alElegir?: (f: File) => void }) {
   // (V52 §5) La hoja del emblema oculto suena al salir (antes no sonaba).
   useEffect(() => {
-    void sonar('oculto')
+    if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('oculto') // dentro del estudio de sonidos lo hace sonar él
   }, [])
   const pedido = { sitio: sitio.sitio, nombre: sitio.nombre, oculto: true, stopId }
   return createPortal(

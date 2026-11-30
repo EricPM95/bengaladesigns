@@ -5,6 +5,7 @@
  */
 import type { PaginaDePasaporte } from '../api'
 import type { Pais } from '../paises'
+import { colorDePais } from '../colorDePais.ts'
 
 export interface Vista {
   /** Longitud del centro de la pantalla. */
@@ -26,8 +27,7 @@ export const LAT_NORTE = 84
 export const LAT_SUR = -58
 export const K_MAXIMO = 90
 
-/** Los colores de los países visitados: los de Design (PM2). */
-export const COLORES_DEL_MAPA = ['#E8913A', '#4FA66A', '#6C8EC9', '#E0B341', '#C86A7C', '#D87A5A', '#7DB7A8', '#9B86C9', '#C9A24A', '#5BA7B5']
+/** (V86b) Los colores de los países visitados: los de Design (PM2), en UNA tabla para todos los mapas (`../colorDePais.ts`). */
 
 /** Dónde están los destinos que ya tienen sello (los del pasaporte de siempre, más los de la demo); un destino nuevo añade aquí su punto o sale por `cargarDestinosCurados`. */
 export const COORDENADAS_DE_DESTINO: Record<string, { lat: number; lng: number }> = {
@@ -74,6 +74,8 @@ export function paisesDelMapa(paginas: PaginaDePasaporte[], catalogo: Pais[], co
   const porIso = new Map(catalogo.map((p) => [p.i, p]))
   const salida: PaisDelMapa[] = []
   const vistos = new Set<string>()
+  // (V86b) El color de cada país es el de su lugar en esta lista (la misma que usan el globo del Perfil y la bola de «La vuelta al mundo»).
+  const orden = [...new Set(paginas.filter((p) => p.estado !== 'por_conseguir' && p.iso).map((p) => p.iso as string))]
   paginas.forEach((pg) => {
     if (pg.estado === 'por_conseguir' || !pg.iso || vistos.has(pg.iso)) return
     const c = porIso.get(pg.iso)
@@ -86,7 +88,7 @@ export function paisesDelMapa(paginas: PaginaDePasaporte[], catalogo: Pais[], co
       const p = c.p === 1 ? { lat: c.lat, lng: c.lng } : coordenadas[s.destino]
       if (p) destinos.push({ clave: s.destino, nombre: nombreDelDestino(pg.iso, s.ciudad), lat: p.lat, lng: p.lng })
     }
-    salida.push({ iso: pg.iso, nombre: c.n, color: COLORES_DEL_MAPA[salida.length % COLORES_DEL_MAPA.length], lat: c.lat, lng: c.lng, pequeno: c.p === 1, destinos })
+    salida.push({ iso: pg.iso, nombre: c.n, color: colorDePais(pg.iso, orden), lat: c.lat, lng: c.lng, pequeno: c.p === 1, destinos })
   })
   return salida
 }

@@ -7,8 +7,9 @@ import { Chapa } from '../dibujos'
 import { Capa, CapaOculta } from './Capa'
 import { GloboDeLaVuelta } from './vuelta/GloboDeLaVuelta'
 import { reducirMovimiento, usePaisesYTierra } from './mundo/paises'
-import { textoKm, METAS, KM_DE_LA_VUELTA, useLaVuelta } from '../../../lib/vueltaAlMundo'
+import { textoKm, METAS, KM_DE_LA_VUELTA, useLaVuelta, type LaVuelta } from '../../../lib/vueltaAlMundo'
 import { useLogrosPantallas } from './useLogrosPantallas'
+import { leerPerfilGuardado } from '../../../lib/perfilEnCache'
 import './vuelta/vuelta.css'
 
 /**
@@ -52,16 +53,21 @@ function useConteo(total: number, quieto: boolean): number {
   return valor
 }
 
-export default function VueltaAlMundo(): ReactNode {
+/** `ejemplo`: (V86b) solo el estudio de sonidos lo usa, para enseñar la pantalla con unos viajes de ejemplo; en la app, la vuelta sale de los viajes de la cuenta. */
+export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantalla?: unknown } = {}): ReactNode {
   const volver = useLogrosPantallas((s) => s.volver)
   const oculta = useContext(CapaOculta)
-  const vuelta = useLaVuelta()
+  const deLaCuenta = useLaVuelta()
+  const vuelta = ejemplo ?? deLaCuenta
+  // (V86b) El orden de los países del pasaporte (de lo guardado en el móvil: ninguna consulta nueva) para que cada país lleve el mismo color que en el mapa del pasaporte.
+  const ordenDelPasaporte = useMemo(() => leerPerfilGuardado()?.perfil?.pasaporte?.paises_iso ?? [], [])
   const { tierra } = usePaisesYTierra()
   const quieto = useMemo(() => reducirMovimiento(), [])
   const km = useConteo(vuelta.km, quieto)
   // (V83) El número que sube suena (tics y un brillo): el sonido provisional de «La vuelta al mundo» del estudio; con «reducir movimiento» no hay subida y no suena.
   useEffect(() => {
-    if (!quieto && vuelta.km > 0) void sonar('vuelta_mundo')
+    // Dentro del estudio de sonidos no suena aquí (lo hace sonar él).
+    if (!quieto && vuelta.km > 0 && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('vuelta_mundo')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [aviso, setAviso] = useState<string | null>(null)
@@ -117,7 +123,7 @@ export default function VueltaAlMundo(): ReactNode {
           </div>
 
           <div style={{ marginTop: 6, display: 'flex', justifyContent: 'center' }}>
-            <GloboDeLaVuelta tierra={tierra} recorridos={vuelta.recorridos} fraccion={vuelta.fraccion} pausada={oculta} reducirMovimiento={quieto} />
+            <GloboDeLaVuelta tierra={tierra} recorridos={vuelta.recorridos} fraccion={vuelta.fraccion} paises={vuelta.paises} ordenDePaises={ordenDelPasaporte} pausada={oculta} reducirMovimiento={quieto} />
           </div>
 
           <p data-vuelta-porcentaje style={{ margin: '14px 0 0', textAlign: 'center', font: "italic 400 17px/1.3 'Instrument Serif',serif", color: 'rgba(255,253,248,.85)' }}>

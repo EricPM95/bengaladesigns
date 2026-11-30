@@ -4,6 +4,7 @@
  *
  *   POST /api/logros/visto        { trip_id, sitio?, stop_id?, instante, ubicacion? }                       → { ok, cuenta, ubic, aviso, nuevos[] }
  *   POST /api/logros/foto         { trip_id, sitio, origen:'app'|'galeria', tomada_en, con_camara, ubicacion?, foto_id? } → { ok, valida, mensaje?, nuevos[] }
+ *   POST /api/logros/viaje-acabado { trip_id, cerrado? }                                                      → { ok, nuevos[], exp } («La vuelta al mundo» se gana al acabar el viaje)
  *   POST /api/logros/deshacer     { trip_id, sitio?, stop_id? }                                             → { ok, quitados[] } (no si ya hay foto)
  *   GET  /api/logros/estado?trip_id        sellos, colecciones (en orden), secretos («3 de 12»), lo pendiente y el puntito
  *   GET  /api/logros/ficha?trip_id&sitio   las colecciones de un sitio (la pestaña de la ficha)
@@ -88,6 +89,8 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.post('/api/logros/foto', conUsuario(async (req, res, u) => res.json(await servicio.foto(u.id, req.body ?? {}))))
   // (HOY1) Lo que hay cerca del viajero: el juego (C16/C17), «Estás en…» (H8) y «Estás junto a…» (H8b). Solo se LEE; la ubicación no se guarda.
   app.post('/api/logros/cerca', conUsuario(async (req, res, u) => res.json(await servicio.cerca(u.id, req.body ?? {}))))
+  // (V86b) El viaje ha acabado: se cuentan sus km para «La vuelta al mundo». Se pide UNA vez por viaje (el móvil lo apunta); lee lo mismo que un Visto (una carga de logros).
+  app.post('/api/logros/viaje-acabado', conUsuario(async (req, res, u) => res.json(await servicio.viajeAcabado(u.id, { trip_id: String(req.body?.trip_id ?? ''), cerrado: req.body?.cerrado === true }))))
   app.post('/api/logros/deshacer', conUsuario(async (req, res, u) => res.json(await servicio.deshacer(u.id, req.body ?? {}))))
   app.get('/api/logros/estado', conUsuario(async (req, res, u) => res.json(await servicio.estado(u.id, String(req.query.trip_id ?? '')))))
   app.get('/api/logros/ficha', conUsuario(async (req, res, u) => res.json(await servicio.ficha(u.id, String(req.query.trip_id ?? ''), String(req.query.sitio ?? '')))))

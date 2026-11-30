@@ -3,6 +3,7 @@ import { useRouteStore } from '../store/useRouteStore'
 import { useSyncStore } from '../store/useSyncStore'
 import { todayIso } from './dateRange'
 import { viajesDelPerfil, type ResumenViaje } from './viajesPerfil'
+import { resumenYaSalio, viajeCerrado } from './cierreDelViaje'
 import {
   faltanParaLaVuelta,
   fraccionDeVuelta,
@@ -18,7 +19,7 @@ import {
 
 /**
  * (V83) «LA VUELTA AL MUNDO» en la app: de los viajes guardados en este dispositivo salen los kilómetros, los recorridos y las metas. La CUENTA es una sola y está en `shared/logros/kilometros.js`
- * (la usa también el servidor para el logro): cada viaje EMPEZADO suma origen → destino(s) → origen en línea recta; un recorrido repetido suma las dos veces; los viajes sin empezar y los borrados no cuentan.
+ * (la usa también el servidor para el logro): cada viaje ACABADO (V86b) suma origen → destino(s) → origen en línea recta; un recorrido repetido suma las dos veces; los viajes sin empezar y los borrados no cuentan.
  * No pregunta nada a Supabase: solo mira los viajes que ya están en el móvil (cada vez que cambian), así que no gasta datos.
  */
 export interface PuntoDelMundo {
@@ -41,6 +42,8 @@ export interface ViajeDeLaVuelta {
   inicio: string
 }
 export interface LaVuelta {
+  /** (V86b) Los países (iso, en minúsculas) de los viajes que cuentan: la bola los pinta del mismo color que el mapa del pasaporte. */
+  paises: string[]
   /** Los viajes que cuentan (los empezados), en el orden en que empezaron. */
   viajes: ViajeDeLaVuelta[]
   /** Una fila por recorrido distinto, de más km a menos. */
@@ -59,10 +62,12 @@ export const KM_DE_LA_VUELTA = VUELTA_COMPLETA_KM as number
 export const textoKm = textoDeKm as (km: number) => string
 
 /** Pura: la vuelta al mundo de una lista de viajes (los del Perfil) en el día `hoyIso`. */
-export function vueltaDeLosViajes(viajes: Pick<ResumenViaje, 'id' | 'route'>[], hoyIso: string = todayIso()): LaVuelta {
+export function vueltaDeLosViajes(viajes: (Pick<ResumenViaje, 'id' | 'route'> & { cerrado?: boolean; paises?: string[] })[], hoyIso: string = todayIso()): LaVuelta {
   const cuentan = viajesDeLaVuelta(viajes, hoyIso) as ViajeDeLaVuelta[]
   const km = kmTotales(cuentan) as number
+  const ids = new Set(cuentan.map((c) => c.id))
   return {
+    paises: [...new Set(viajes.filter((v) => ids.has(v.id)).flatMap((v) => v.paises ?? []))],
     viajes: cuentan,
     recorridos: recorridosDe(cuentan) as Recorrido[],
     km,
@@ -77,5 +82,6 @@ export function vueltaDeLosViajes(viajes: Pick<ResumenViaje, 'id' | 'route'>[], 
 export function useLaVuelta(viajes?: ResumenViaje[]): LaVuelta {
   const rutaAbierta = useRouteStore((s) => s.route)
   const guardados = useSyncStore((s) => s.savedTrips)
-  return useMemo(() => vueltaDeLosViajes(viajes ?? viajesDelPerfil(guardados ?? [], rutaAbierta)), [viajes, guardados, rutaAbierta])
+  // (V86b) Cuentan los viajes ACABADOS: su último día ya pasó o la persona los cerró (o salió su resumen).
+  return useMemo(() => vueltaDeLosViajes((viajes ?? viajesDelPerfil(guardados ?? [], rutaAbierta)).map((v) => ({ id: v.id, route: v.route, paises: 'paises' in v ? (v as ResumenViaje).paises : [], cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))), [viajes, guardados, rutaAbierta])
 }

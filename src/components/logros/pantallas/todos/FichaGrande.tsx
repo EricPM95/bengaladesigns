@@ -18,7 +18,7 @@ import { pedirColeccion, pedirDestino, type ColeccionDentroDatos, type PaginaDeD
 import { geometriaDeBaldosa } from '../destino/baldosa'
 import { useCarga } from '../destino/piezas'
 import { COLOR_DE_GRADO, conDe } from '../destino/formato'
-import { guardarBalda, useGanados, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
+import { CABEN_EN_BALDA, guardarBalda, useGanados, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { NOMBRE_DE_GRADO } from './formato'
 import './todos.css'
 
@@ -72,6 +72,18 @@ export function useVitrinaDe(g: Ganados, item: ItemGanado | null): { enVitrina: 
   const enVitrina = Boolean(item?.balda && g.vitrina.baldas[item.balda].huecos.includes(item.clave))
   const alternar = () => {
     if (!item?.balda || ocupado) return
+    // (V86b) El pedestal de las maravillas y la balda de exclusivos no tienen huecos que elegir: se añade directo (si no caben más, se dice).
+    if (!enVitrina && (item.balda === 'maravillas' || item.balda === 'exclusivos')) {
+      const ya = g.vitrina.baldas[item.balda].huecos
+      if (ya.length >= CABEN_EN_BALDA[item.balda]) return avisar('Tu balda de exclusivos está llena. Quita uno de la vitrina para poner este.')
+      setOcupado(true)
+      void guardarBalda(item.balda, [...ya, item.clave]).then((v) => {
+        setOcupado(false)
+        if (!v) return avisar('No se ha podido guardar. Vuelve a probar.')
+        poner({ ...g, vitrina: v })
+      })
+      return
+    }
     if (!enVitrina) return abrirHueco(item.clave)
     setOcupado(true)
     void guardarBalda(item.balda, g.vitrina.baldas[item.balda].huecos.filter((k) => k !== item.clave)).then((v) => {

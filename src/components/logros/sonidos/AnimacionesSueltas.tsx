@@ -1,0 +1,127 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { BotonCartera } from '../../presupuesto/BotonCartera'
+import { BotonVisual } from '../momentos/BotonFlotanteLogros'
+import { latir, volar } from '../momentos/vuelo'
+import { ESTILO_FLOTANTE } from '../../flotantes/flotantes'
+import { lanzarEfectos } from '../../../lib/precioVuela'
+import { vueltaDeLosViajes } from '../../../lib/vueltaAlMundo'
+import { expDeEjemplo, expEnNivel } from '../../../lib/logrosDemo_perfil'
+import { HojaLlegadaOculta } from '../../route/hoy/JuegoCerca'
+import { Chapa } from '../dibujos'
+
+/**
+ * (V86b) LAS ANIMACIONES DE VERDAD de las tarjetas del estudio de sonidos que hasta ahora eran «solo el sonido»: la vuelta al mundo (sube el número de km), el emblema oculto (al llegar al sitio), la barra de
+ * experiencia, el dinero que vuela al presupuesto y lo ganado que vuela al botón. Cada una monta la MISMA pieza que la app (nada se dibuja aparte) con datos de EJEMPLO; el sonido lo pone el visor
+ * (`VisorDeAnimacion`), igual que en las demás tarjetas, y aquí las piezas no lo hacen sonar por su cuenta. Solo administradores, dentro del visor.
+ */
+const VueltaAlMundo = lazy(() => import('../pantallas/VueltaAlMundo'))
+const ExpGanada = lazy(() => import('../pantallas/perfil').then((m) => ({ default: m.ExpGanada })))
+
+const CIUDAD = { Barcelona: { lat: 41.39, lng: 2.17 }, Roma: { lat: 41.9, lng: 12.5 }, Tokio: { lat: 35.68, lng: 139.69 }, 'Nueva York': { lat: 40.71, lng: -74.0 } } as const
+const rutaDeEjemplo = (origen: keyof typeof CIUDAD, destino: keyof typeof CIUDAD, inicio: string, fin: string) => ({
+  id: `${origen}-${destino}`,
+  destination: destino,
+  answers: { dateRange: { start: inicio, end: fin }, originPlace: { name: origen, fullName: `${origen}, ejemplo`, coordinates: CIUDAD[origen] } },
+  days: [{ id: 'd1', dayNumber: 1, city: destino, stops: [{ id: 's1', name: destino, coordinates: CIUDAD[destino] }] }],
+})
+
+/** «La vuelta al mundo» de verdad, con tres viajes de ejemplo ya acabados (Barcelona → Roma, → Tokio, → Nueva York). */
+export function VueltaDeEjemplo(): ReactNode {
+  const ejemplo = useMemo(
+    () =>
+      vueltaDeLosViajes([
+        { id: 'a', route: rutaDeEjemplo('Barcelona', 'Roma', '2025-03-01', '2025-03-05') as never, paises: ['es', 'it'] },
+        { id: 'b', route: rutaDeEjemplo('Barcelona', 'Tokio', '2025-06-01', '2025-06-12') as never, paises: ['es', 'jp'] },
+        { id: 'c', route: rutaDeEjemplo('Barcelona', 'Nueva York', '2025-09-01', '2025-09-07') as never, paises: ['es', 'us'] },
+      ]),
+    [],
+  )
+  return (
+    <Suspense fallback={null}>
+      <div data-visor-vuelta style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
+        <VueltaAlMundo ejemplo={ejemplo} />
+      </div>
+    </Suspense>
+  )
+}
+
+/** «¡Aquí se esconde un Emblema Oculto!» de verdad (la hoja que sale al llegar al sitio), sobre un fondo de HOY. */
+export function OcultoDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
+  return (
+    <div data-visor-oculto style={{ position: 'fixed', inset: 0, background: 'linear-gradient(180deg,#EDE6D6,#D9CFB8)' }}>
+      <HojaLlegadaOculta sitio={{ sitio: 'coliseo', nombre: 'Coliseo' }} onCerrar={alFinal} />
+    </div>
+  )
+}
+
+/** La barra de experiencia de verdad: «+405 EXP» con su barra llenándose y la subida de nivel. */
+export function ExpDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
+  const base = expEnNivel(6, 120)
+  return (
+    <div data-visor-exp style={{ position: 'fixed', inset: 0, background: 'linear-gradient(180deg,#EDE6D6,#D9CFB8)' }}>
+      <Suspense fallback={null}>
+        <ExpGanada ganada={405} antes={expDeEjemplo(base)} despues={expDeEjemplo(base + 405)} onFin={alFinal} />
+      </Suspense>
+    </div>
+  )
+}
+
+/** El dinero que vuela al presupuesto: la cartera de verdad arriba y la pastilla «+45 €» que sale de donde se guarda y vuela a ella (`lanzarEfectos`, el mismo cálculo y dibujo que la app). */
+export function DineroDeEjemplo(): ReactNode {
+  const guardar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const h = window.setTimeout(() => {
+      const caja = guardar.current?.getBoundingClientRect()
+      lanzarEfectos([{ clave: 'ejemplo', importe: { amount: 45, currency: 'EUR' } }], {
+        document,
+        ancho: window.innerWidth,
+        alto: window.innerHeight,
+        reducirMovimiento: Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+        ultimoClic: caja ? { caja: { left: caja.left, top: caja.top, width: caja.width, height: caja.height }, momento: Date.now() } : null,
+        ahora: Date.now,
+        esperar: (fn, ms) => window.setTimeout(fn, ms),
+      })
+    }, 60)
+    return () => window.clearTimeout(h)
+  }, [])
+  return (
+    <div data-visor-dinero style={{ position: 'fixed', inset: 0, background: '#FBF6EC', color: '#1C2230' }}>
+      <div style={{ height: 64, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '0 12px', paddingTop: 'env(safe-area-inset-top,0px)' }}>
+        <BotonCartera />
+      </div>
+      <div style={{ padding: '30px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <span style={{ font: "400 30px/1.1 'Instrument Serif',serif" }}>Tu entrada al Coliseo</span>
+        <span style={{ font: "500 14px 'Geist'", opacity: 0.7 }}>Al guardar el precio, vuela a la cartera del presupuesto.</span>
+        <button ref={guardar} type="button" style={{ height: 52, borderRadius: 999, border: 'none', background: '#1C2230', color: '#FFFDF8', font: "700 15px 'Geist'" }}>
+          Guardar · 45 €
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Lo ganado que vuela al botón de los logros: una medalla de ejemplo se hace pequeña y vuela al botón flotante, que da su latido (`volar`, el mismo vuelo de la app). */
+export function VueloDeEjemplo(): ReactNode {
+  const origen = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const h = window.setTimeout(() => {
+      if (!volar(origen.current, 'logros')) {
+        const b = document.querySelector<HTMLElement>('[data-boton-logros]')
+        if (b) latir(b)
+      }
+    }, 1200)
+    return () => window.clearTimeout(h)
+  }, [])
+  return (
+    <div data-visor-vuelo style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 100% at 50% 20%,#2A3050,#12172A)', color: '#FFFDF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+      <span ref={origen} style={{ display: 'flex' }}>
+        <Chapa logro="paises" escalon="3" tam={180} />
+      </span>
+      <span style={{ font: "400 30px/1.05 'Instrument Serif',serif" }}>Trotamundos</span>
+      <span style={{ font: "500 13px 'Geist'", opacity: 0.7 }}>Se guarda en tus logros</span>
+      <button type="button" data-boton-logros="1" aria-label="Tus logros" className="mo" style={{ right: 21, bottom: 88, ...ESTILO_FLOTANTE, position: 'fixed' }}>
+        <BotonVisual puntito={false} />
+      </button>
+    </div>
+  )
+}

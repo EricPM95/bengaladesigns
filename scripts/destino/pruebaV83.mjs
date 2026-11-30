@@ -28,7 +28,9 @@ const leer = (f) => fs.readFileSync(f, 'utf8')
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 
 /** Una ruta mínima como las guardadas: origen, destinos (cada uno un tramo, con una parada en sus coordenadas) y fechas. */
-const ruta = (origen, destinos, inicio, fin = '2026-12-31') => ({
+// (V86b) «La vuelta al mundo» cuenta los viajes ACABADOS: por defecto el viaje dura 4 días y ya acabó (salvo que se pase `fin`).
+const masDias = (iso, n) => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10)
+const ruta = (origen, destinos, inicio, fin = inicio ? masDias(inicio, 4) : undefined) => ({
   id: 'x',
   destination: destinos[0],
   answers: { dateRange: inicio ? { start: inicio, end: fin } : undefined, originPlace: origen ? { name: origen, fullName: `${origen}, x`, coordinates: { lat: CIUDADES[origen].lat, lng: CIUDADES[origen].lng }, countryCode: CIUDADES[origen].pais } : undefined },
@@ -55,13 +57,13 @@ console.log('1. La cuenta de kilómetros (shared/logros/kilometros.js)')
   debe(kmDeRecorrido(CIUDADES.Barcelona, [CIUDADES.Roma, CIUDADES.Florencia]) === multi.km, 'misma-funcion', 'la función de recorrido da lo mismo que la del viaje')
 
   debe(viajeParaLaVuelta(ruta('Barcelona', ['Roma'], '2026-12-15'), HOY) === null, 'sin-empezar', 'un viaje que aún no ha empezado no cuenta')
-  debe(viajeParaLaVuelta(ruta('Barcelona', ['Roma'], HOY), HOY) !== null, 'empieza-hoy', 'el viaje que empieza hoy ya ha llegado: cuenta')
+  debe(viajeParaLaVuelta(ruta('Barcelona', ['Roma'], HOY), HOY) === null && viajeParaLaVuelta(ruta('Barcelona', ['Roma'], HOY), HOY, true) !== null, 'empieza-hoy', '(V86b) el viaje que empieza hoy está en curso y no cuenta; si se cierra, sí')
   debe(viajeParaLaVuelta(ruta('Barcelona', ['Roma'], null), HOY) === null, 'sin-fechas', 'un viaje sin fechas no cuenta')
   debe(viajeParaLaVuelta(ruta(null, ['Roma'], '2026-10-01'), HOY) === null, 'sin-origen', 'un viaje sin origen no suma (no se inventa)')
   const conBorrado = viajesDeLaVuelta([{ id: 'a', route: bcn }], HOY)
   debe(kmTotales(conBorrado) < kmTotales(dos), 'borrado', 'un viaje borrado (que ya no está en la lista) no cuenta')
   const lista = kmPorViaje([{ id: 'a', route: bcn }, { id: 'p', route: ruta('Madrid', ['Sevilla'], '2027-01-01') }], HOY)
-  debe(lista.length === 1 && lista[0].trip_id === 'a' && lista[0].inicio === '2026-10-01', 'lista-para-el-servidor', 'para el servidor: solo los viajes empezados, con su día y sus km')
+  debe(lista.length === 1 && lista[0].trip_id === 'a' && lista[0].inicio === '2026-10-01', 'lista-para-el-servidor', 'para el servidor: solo los viajes acabados, con su día y sus km')
   debe(textoDeKm(25980) === '25.980' && textoDeKm(999) === '999' && textoDeKm(5000) === '5.000', 'miles', 'los miles llevan punto («5.000», «25.980»)')
 
   // Las metas
@@ -83,7 +85,7 @@ console.log('2. El servidor: el logro «La vuelta al mundo»')
   debe(def?.escalones.map((e) => e.nombre).join('|') === 'Los primeros mil|Gran recorrido|Un cuarto de vuelta al mundo|Media vuelta al mundo|La vuelta al mundo', 'nombres', 'con sus 5 nombres')
   const gana = (km) => calcular({ datos, hechos: [], viajes: {}, cuenta: { alta_cuenta: '2026-01-01T00:00:00Z' }, ahora: '2026-11-28T10:00:00Z', km })
   const claves = (m) => [...m.values()].filter((i) => i.logro === 'viajero:vuelta_al_mundo').map((i) => Number(i.escalon)).sort((a, b) => a - b)
-  debe(claves(gana([])).length === 0, 'sin-km', 'sin viajes empezados no se gana nada')
+  debe(claves(gana([])).length === 0, 'sin-km', 'sin viajes acabados no se gana nada')
   debe(claves(gana([{ trip_id: 'a', inicio: '2026-01-10', km: 999 }])).length === 0, 'servidor-999', '999 km: sin medalla')
   debe(claves(gana([{ trip_id: 'a', inicio: '2026-01-10', km: 1000 }])).join() === '1000', 'servidor-1000', '1.000 km: la primera')
   debe(claves(gana([{ trip_id: 'a', inicio: '2026-01-10', km: 30000 }, { trip_id: 'b', inicio: '2026-02-10', km: 10075 }])).join() === '1000,5000,10000,20000,40075', 'servidor-40075', '40.075 km: la última, y todas las de antes')
@@ -94,7 +96,8 @@ console.log('2. El servidor: el logro «La vuelta al mundo»')
   debe(claves(rep).join() === '1000', 'repetido-en-el-servidor', 'el mismo recorrido dos veces (3.440 km) suma las dos veces')
   // EXP: sin poner
   const exp = JSON.parse(leer('data/logros/exp.json'))
-  debe(!('vuelta_al_mundo' in exp.viajero), 'exp-sin-poner', 'la EXP de «La vuelta al mundo» NO está puesta (se propone en DECISIONES_V83)')
+  // (V86b) La EXP la decidió Eric (V86): 25 · 100 · 175 · 350 · 1.000.
+  debe(JSON.stringify(exp.viajero.vuelta_al_mundo) === JSON.stringify({ 1000: 25, 5000: 100, 10000: 175, 20000: 350, 40075: 1000 }), 'exp-puesta', 'la EXP de «La vuelta al mundo»: 25 · 100 · 175 · 350 · 1.000 (decidida por Eric)')
   const items = gana([{ trip_id: 'a', inicio: '2026-01-10', km: 12000 }])
   const g = construirGanados({ datos, catalogos: {}, items, cuentan: [], viajes: {}, perfil: { vitrina: { baldas: {}, titulo: null } }, ahora: new Date('2026-11-28T10:00:00Z'), km: [{ trip_id: 'a', inicio: '2026-01-10', km: 12000 }] })
   const fila = g.viajero.flatMap((x) => x.filas).find((f) => f.id === 'vuelta_al_mundo')
@@ -154,7 +157,7 @@ console.log('4. El código')
     debe(!/from 'mapbox-gl'|from 'maplibre-gl'|from 'three'|from 'd3|from 'cobe'|from 'globe\.gl'/.test(t), 'sin-libreria-' + f.split('/').pop(), `${f.split('/').pop()}: ninguna librería pesada`)
   }
   const g = leer('src/components/logros/pantallas/vuelta/GloboDeLaVuelta.tsx')
-  debe(/pointerEvents: 'none'/.test(g) && !/onPointer|onTouch|onMouse|onClick/.test(sinComentarios(g)), 'no-se-toca', 'la bola no se toca ni se arrastra (sin eventos; pointer-events: none)')
+  debe(/onPointerDown/.test(sinComentarios(g)) && !/onClick/.test(sinComentarios(g)), 'se-mueve-con-el-dedo', '(V86b) la bola se mueve con el dedo (arrastrar) y tocar no enseña etiquetas')
   debe(/IntersectionObserver/.test(g) && /visibilitychange/.test(g) && /reducirMovimiento/.test(g) && /pausada/.test(g), 'se-para', 'se para fuera de la vista, en segundo plano, con otra pantalla encima y con «reducir movimiento»')
   const v = sinComentarios(leer('src/components/logros/pantallas/VueltaAlMundo.tsx'))
   debe(!/\bsello\b/i.test(v) && !/\bsello\b/i.test(sinComentarios(tarj)) && !/\bsello\b/i.test(vit), 'sin-sello', 'ningún «sello» en los textos (medalla)')
@@ -174,7 +177,7 @@ try {
   await ponerViajes(P)
   await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.setState({ route: null }); return true })")
   await abrirPerfil(P)
-  const total = kmTotales(viajesDeLaVuelta(VIAJES_DE_EJEMPLO.map(([id, o, d, ini]) => ({ id, route: ruta(o, d, new Date(Date.now() + ini * 86400000).toISOString().slice(0, 10)) })), new Date().toISOString().slice(0, 10)))
+  const total = kmTotales(viajesDeLaVuelta(VIAJES_DE_EJEMPLO.map(([id, o, d, ini, dias]) => ({ id, route: ruta(o, d, new Date(Date.now() + ini * 86400000).toISOString().slice(0, 10), new Date(Date.now() + (ini + dias) * 86400000).toISOString().slice(0, 10)) })), new Date().toISOString().slice(0, 10)))
   const perfil = await J(`JSON.stringify((() => {
     const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
     const vit = d.querySelector('[data-vitrina-del-perfil]')
@@ -228,13 +231,13 @@ try {
     return { n: n.dataset.kmNumero, texto: n.innerText.replace(/\\s+/g, ' ').trim(), filas, metas, porcentaje: document.querySelector('[data-vuelta-porcentaje]').innerText, siguiente: document.querySelector('[data-siguiente-meta]').innerText.replace(/\\s+/g, ' '), compartir: Boolean(document.querySelector('[data-compartir-vuelta]')), pointer: getComputedStyle(g).pointerEvents, tierra: document.querySelector('[data-tierra]').getAttribute('d')?.length ?? 0, anillo: document.querySelector('[data-anillo]').dataset.anillo, marcas: Array.from(g.querySelectorAll('[data-marca]')).map((m) => m.dataset.marca + ':' + m.getAttribute('opacity')) }
   })())`)
   debe(/^[\d.]+ km$/.test(pant.texto) && pant.texto.startsWith(textoDeKm(total)), 'numero-sube-hasta-el-total', `el número sube hasta el total: ${t0.n} → ${pant.texto}`)
-  debe(pant.filas.length === 5 && pant.filas[0].startsWith('Barcelona → Nueva York') && pant.filas.some((f) => /^Barcelona → Roma · 2 viajes/.test(f)), 'recorridos', `«Tus recorridos»: una fila por recorrido, de más km a menos; Roma repetido en UNA fila: ${pant.filas.join(' | ')}`)
+  debe(pant.filas.length === 4 && pant.filas[0].startsWith('Barcelona → Nueva York') && pant.filas.some((f) => /^Barcelona → Roma · 2 viajes/.test(f)), 'recorridos', `«Tus recorridos»: una fila por recorrido, de más km a menos; Roma repetido en UNA fila: ${pant.filas.join(' | ')}`)
   const kms = pant.filas.map((f) => Number(f.match(/([\d.]+) km$/)[1].replace('.', '')))
   debe(kms.every((k, i) => i === 0 || kms[i - 1] >= k), 'orden-de-recorridos', `ordenados de más km a menos: ${kms}`)
   debe(pant.metas.join() === '1000:1,5000:1,10000:1,20000:1,40075:0', 'metas-en-color-y-silueta', `5 metas, las conseguidas en color y las demás en silueta: ${pant.metas}`)
-  debe(/65 %/.test(pant.porcentaje) && /Te faltan 14\.\d{3} km para dar la vuelta al mundo/.test(pant.siguiente) && pant.compartir, 'textos-de-pantalla', `«${pant.porcentaje.replace(/\n/g, ' ')}» y «${pant.siguiente}» y [Compartir]`)
-  debe(pant.pointer === 'none' && pant.tierra > 500, 'bola-quieta-al-tacto', 'la bola no recibe toques y tiene las costas dibujadas')
-  debe(Number(t0.tramos) >= 5 && pant.marcas.some((m) => m.startsWith('origen')) && pant.marcas.some((m) => m.startsWith('destino')), 'arcos-y-bolitas', `arcos (${t0.tramos}) y bolitas de origen y de destino (${t0.marcas})`)
+  debe(/55 %/.test(pant.porcentaje) && /Te faltan 18\.\d{3} km para dar la vuelta al mundo/.test(pant.siguiente) && pant.compartir, 'textos-de-pantalla', `«${pant.porcentaje.replace(/\n/g, ' ')}» y «${pant.siguiente}» y [Compartir]`)
+  debe(pant.pointer === 'auto' && pant.tierra > 500, 'bola-con-el-dedo', '(V86b) la bola recibe el dedo (se mueve con él) y tiene las costas dibujadas')
+  debe(Number(t0.tramos) >= 4 && pant.marcas.some((m) => m.startsWith('origen')) && pant.marcas.some((m) => m.startsWith('destino')), 'arcos-y-bolitas', `arcos (${t0.tramos}) y bolitas de origen y de destino (${t0.marcas})`)
   debe(Math.abs(Number(pant.anillo) - total / VUELTA_COMPLETA_KM) < 0.001, 'anillo', `el anillo se llena según los km (${pant.anillo})`)
 
   // Gira sola

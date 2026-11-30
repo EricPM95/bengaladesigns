@@ -195,9 +195,11 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     // (V83) Los kilómetros de «La vuelta al mundo»: cada viaje EMPEZADO (aunque su destino no tenga logros) con sus km en línea recta (shared/logros/kilometros.js, la misma cuenta que el Perfil).
     // Sin leer nada nuevo: salen de las rutas que ya se han cargado arriba. La copia propia de un viaje compartido (`alias`) no cuenta dos veces.
     const hoyIso = ahora().toISOString().slice(0, 10)
-    const km = kmPorViaje(filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route })), hoyIso)
+    // (V86b) Cuentan los viajes ACABADOS (su último día ya pasó, o la persona lo cerró: `viajeAcabado`), no los empezados.
+    const filasKm = filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route }))
+    const km = kmPorViaje(filasKm, hoyIso)
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km }
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, filasKm, hoyIso }
   }
   const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [] })
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
@@ -738,6 +740,21 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
 
   /* ── Volver a calcular todo desde los hechos ── */
+  /**
+   * (V86b) «LA VUELTA AL MUNDO» SE GANA AL ACABAR EL VIAJE: el móvil avisa de que este viaje ha acabado ([Cerrar mi viaje], el resumen que sale solo a las 2 h de la vuelta, o su último día ya pasado) y aquí se cuenta
+   * ese viaje en los km. Si con él se llega a una meta, vuelven sus momentos (la pantalla de logro, que sale justo antes del Resumen del viaje). `antes` = los km SIN ese viaje; `despues` = CON él. Lo ya concedido no se repite.
+   * `cerrado`: la persona lo cerró aunque su último día aún no haya pasado (cuenta igual).
+   */
+  async function viajeAcabado(userId, { trip_id, cerrado = false }) {
+    const c = await cargar(userId)
+    if (!c.viajes[trip_id]) return { ok: false, motivo: 'viaje_sin_fechas', nuevos: [] }
+    const sinEste = kmPorViaje(c.filasKm.filter((f) => f.id !== trip_id), c.hoyIso)
+    const conEste = kmPorViaje(c.filasKm.map((f) => (f.id === trip_id ? { ...f, cerrado: cerrado === true } : f)), c.hoyIso)
+    const antes = calcularCon({ ...c, km: sinEste })
+    const despues = calcularCon({ ...c, km: conEste })
+    const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c)
+    return { ok: true, nuevos, exp }
+  }
   async function recalcular(userId, { aplicar = true } = {}) {
     const c = await cargar(userId)
     const calculado = calcularCon(c)
@@ -942,7 +959,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { unirFotos, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, estado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { unirFotos, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

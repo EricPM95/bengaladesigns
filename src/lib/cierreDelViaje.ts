@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
+import { useLogrosStore } from '../store/useLogrosStore'
+import { llamar, logrosActivos, type RespuestaDeHecho } from './logros'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -9,7 +11,9 @@ import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
  *    2 horas después de la hora del vuelo de vuelta (`hoyYaEsDespues`).
  *  · «Una vez» = por viaje, para siempre (`trazo:hoy:resumen-salio:<viaje>`, en el móvil): salga por la hora o por el botón, no vuelve a salir solo. Se vuelve a abrir a mano desde [Ver el resumen de mi viaje]
  *    (HOY después), «Tus logros» y el resumen del día.
- * Consultas a Supabase: ninguna (todo es del móvil).
+ * (V86b) AL ACABAR EL VIAJE se cuentan sus km para «La vuelta al mundo»: antes de abrir el resumen se avisa al servidor (`POST /api/logros/viaje-acabado`) y, si con ese viaje se llega a una meta, su pantalla de logro sale
+ *    JUSTO ANTES del resumen (la fila de los momentos pone la ronda antes que el resumen del viaje). Se pide UNA vez por viaje (`trazo:vuelta:acabado:<viaje>`, en el móvil).
+ * Consultas a Supabase: la de «viaje acabado», UNA vez por viaje (al cerrarlo o al salir el resumen), una carga de logros (~30-60 KB); lo demás, ninguna (todo es del móvil).
  */
 const claveCerrado = (id: string) => `trazo:hoy:viaje-cerrado:${id}`
 const claveSalio = (id: string) => `trazo:hoy:resumen-salio:${id}`
@@ -37,19 +41,44 @@ export const viajeCerrado = (tripId: string): boolean => hay(claveCerrado(tripId
 /** ¿El resumen del viaje ya salió solo (o al cerrar el viaje)? */
 export const resumenYaSalio = (tripId: string): boolean => hay(claveSalio(tripId))
 
-/** Lo que hace [Cerrar mi viaje]: apunta que está cerrado (HOY pasa a «después»), apunta que el resumen ya salió y lo abre. */
+const claveAvisado = (id: string) => `trazo:vuelta:acabado:${id}`
+/** Lo que se espera, como mucho, a la respuesta del servidor antes de abrir el resumen igualmente (sin cobertura, no se queda esperando). */
+const ESPERA_MAXIMA_MS = 3500
+
+/**
+ * (V86b) Avisa al servidor de que el viaje ha acabado, UNA vez por viaje, y deja lo ganado (la pantalla de logro de «La vuelta al mundo») en la fila de los momentos. Espera la respuesta un máximo de 3,5 s.
+ * Con los logros apagados no hace nada.
+ */
+export async function avisarViajeAcabado(tripId: string, cerrado: boolean): Promise<void> {
+  if (!logrosActivos() || hay(claveAvisado(tripId))) return
+  const pedida = llamar<RespuestaDeHecho>('/api/logros/viaje-acabado', { metodo: 'POST', cuerpo: { trip_id: tripId, cerrado } }).then((r) => {
+    if (!r?.ok) return
+    poner(claveAvisado(tripId))
+    useLogrosStore.getState().recibir(r)
+  })
+  await Promise.race([pedida, new Promise<void>((f) => window.setTimeout(f, ESPERA_MAXIMA_MS))])
+}
+
+/** (V86b) Abre el resumen del viaje; si con este viaje se ha ganado algo (la pantalla de logro de «La vuelta al mundo»), esa ronda pide su turno ANTES, para que salga justo antes del resumen. */
+function abrirElResumenConLoGanado(): void {
+  const ui = useMomentosUI.getState()
+  if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
+  ui.abrirResumenViaje()
+}
+
+/** Lo que hace [Cerrar mi viaje]: apunta que está cerrado (HOY pasa a «después»), apunta que el resumen ya salió, cuenta los km del viaje (V86b) y abre el resumen. */
 export function cerrarMiViaje(tripId: string): void {
   poner(claveCerrado(tripId))
   poner(claveSalio(tripId))
   oyentes.forEach((f) => f())
-  useMomentosUI.getState().abrirResumenViaje()
+  void avisarViajeAcabado(tripId, true).finally(abrirElResumenConLoGanado)
 }
 
 /** El resumen que sale solo, UNA vez por viaje: si aún no había salido, se apunta y se abre (devuelve true); si ya salió, no hace nada (false). */
 export function abrirElResumenUnaVez(tripId: string): boolean {
   if (resumenYaSalio(tripId)) return false
   poner(claveSalio(tripId))
-  useMomentosUI.getState().abrirResumenViaje()
+  void avisarViajeAcabado(tripId, true).finally(abrirElResumenConLoGanado)
   return true
 }
 

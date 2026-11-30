@@ -13,7 +13,7 @@
 <style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}</style>
 </helmet>
 <div style="min-height:100vh;background:#E7DCC6;padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:28px">
-  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">LOGROS · LANZAROTE, PIEZA A PIEZA</span><span style="font:400 40px/1 'Instrument Serif',serif">Las 7 insignias y el momento «Un pedazo nuevo»</span></div>
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">LOGROS · LANZAROTE, PIEZA A PIEZA</span><span style="font:400 40px/1 'Instrument Serif',serif">Las 7 insignias y el momento «una gema nueva»</span></div>
   <div style="display:flex;flex-direction:column;gap:12px"><span style="font:400 28px/1 'Instrument Serif',serif">Las 7 insignias, dibujadas por partes</span>
     <div style="display:flex;flex-wrap:wrap;gap:14px"><sc-for list="{{ all }}" as="a" hint-placeholder-count="7"><div style="width:230px;border-radius:24px;background:#FFFDF8;border:1px solid rgba(28,34,48,.08);padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px"><dc-import name="Piezas/Insignia Lanza Codigo" col="{{ a.k }}" set="{{ a.set }}" size="{{ 190 }}" hint-size="190px,190px"></dc-import><span style="font:400 17px/1.1 'Instrument Serif',serif;text-align:center">{{ a.n }}</span><span style="font:500 11px 'Geist Mono',monospace;color:rgba(28,34,48,.55)">{{ a.c }}</span></div></sc-for></div></div>
   <div style="display:flex;flex-direction:column;gap:12px"><span style="font:400 28px/1 'Instrument Serif',serif">Completas</span>
@@ -52,8 +52,8 @@ class Component extends DCLogic {
     const mk=(k,set,nw,ph,show)=>({k:String(k),set:set.join(','),nw:show?nw:-1,ph:show?ph:4,n:NAMES[k],op:show?1:.35,cnt:(set.length+(ph>=4&&show?1:0))+' de '+TOT[k]});
     const A=this.state.a;
     const boards=[
-      {cap:'M1 · Un pedazo nuevo · «La isla a tus pies»',head:'¡UN PEDAZO NUEVO!',gap:0,w:300,sz:230,fs:24,cs:15,btn:A.done?1:0,items:[mk(4,[0,1],2,A.ph,A.ph>=0)].map(x=>({...x,ph:Math.max(A.ph,0)})),replay:this.replayA},
-      {cap:'M2 · Tres colecciones a la vez, una detrás de otra',head:'¡TRES PEDAZOS NUEVOS!',gap:6,w:118,sz:112,fs:13,cs:11,btn:this.state.bd?1:0,items:[[4,[0,1],2],[1,[0,1,2],3],[6,[0,1,2],3]].map(([k,s,n],i)=>{const p=this.state.b[i].ph;return{...mk(k,s,n,p,p>=0),ph:Math.max(p,0)};}),replay:this.replayA}
+      {cap:'M1 · una gema nueva · «La isla a tus pies»',head:'¡UNA GEMA NUEVA!',gap:0,w:300,sz:230,fs:24,cs:15,btn:A.done?1:0,items:[mk(4,[0,1],2,A.ph,A.ph>=0)].map(x=>({...x,ph:Math.max(A.ph,0)})),replay:this.replayA},
+      {cap:'M2 · Tres colecciones a la vez, una detrás de otra',head:'¡TRES GEMAS NUEVAS!',gap:6,w:118,sz:112,fs:13,cs:11,btn:this.state.bd?1:0,items:[[4,[0,1],2],[1,[0,1,2],3],[6,[0,1,2],3]].map(([k,s,n],i)=>{const p=this.state.b[i].ph;return{...mk(k,s,n,p,p>=0),ph:Math.max(p,0)};}),replay:this.replayA}
     ];
     return{boards,full:[[1,[0,1,2,3,4,5,6]],[2,[0,1,2,3,4,5,6]],[3,[0,1,2,3,4,5,6]],[4,[0,1,2,3,4,5]],[5,[0,1,2,3,4,5,6]],[6,[0,1,2,3,4,5]],[7,[0,1,2]]].map(([k,s])=>({k:String(k),set:s.join(','),n:NAMES[k],c:'COMPLETA · '+s.length+' DE '+TOT[k]})),all:[[1,[0,1,2]],[2,[0,1]],[3,[0,1,2]],[4,[0,1]],[5,[0,1,2]],[6,[0,1,2]],[7,[0]]].map(([k,s])=>({k:String(k),set:s.join(','),n:NAMES[k],c:s.length+' de '+TOT[k]}))};
   }

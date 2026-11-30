@@ -227,7 +227,7 @@ export function hechosQueCuentan(hechos, viajes, datos) {
  * @param {Date|string} [e.ahora]    para lo que depende de que un viaje haya acabado (El fotógrafo)
  * @param {object} [e.pionero]       { [destino]: número de orden de esta persona entre los viajeros de ese destino }
  * @param {string|null} [e.probador] fecha ISO en que se le dio Probador a mano
- * @param {Array}  [e.km]            (V83) los viajes empezados con sus km: { trip_id, inicio: 'AAAA-MM-DD', km } (shared/logros/kilometros.js › kmPorViaje); sin esto, «La vuelta al mundo» no se gana
+ * @param {Array}  [e.km]            (V83; V86b: los ACABADOS) los viajes con sus km: { trip_id, inicio, fin: 'AAAA-MM-DD', km } (shared/logros/kilometros.js › kmPorViaje); sin esto, «La vuelta al mundo» no se gana
  * @param {string|null} [e.pais_vive] (V39) el país que CONTESTÓ («¿En qué país vives?», código de 2 letras); si es null, cada viaje se mira por su origen (`origen_pais`)
  * @returns {Map<string, {clave, logro, escalon, destino, trip_id, en}>}
  */
@@ -407,9 +407,11 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
   /* (V83) «La vuelta al mundo»: los escalones son KILÓMETROS. `e.km` son los viajes que cuentan (los empezados) con sus km, de shared/logros/kilometros.js; cada escalón se gana en el
      viaje con el que la suma llega a él. */
   const escalonesDeKm = (def) => {
-    const lista = [...(e.km ?? [])].sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)))
+    // (V86b) Se gana AL ACABAR el viaje: en el orden y el día en que acabaron (sin `fin`, como antes, el día en que empezó).
+    const dia = (v) => String(v.fin ?? v.inicio)
+    const lista = [...(e.km ?? [])].sort((a, b) => dia(a).localeCompare(dia(b)))
     let suma = 0
-    const hitos = lista.map((v) => ({ trip_id: v.trip_id, en: `${v.inicio}T12:00:00.000Z`, total: (suma += v.km) }))
+    const hitos = lista.map((v) => ({ trip_id: v.trip_id, en: `${dia(v)}T12:00:00.000Z`, total: (suma += v.km) }))
     for (const esc of def.escalones ?? []) {
       if (esc.activo === false) continue
       const hito = hitos.find((h) => Math.round(h.total) >= esc.n)

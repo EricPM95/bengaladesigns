@@ -164,7 +164,7 @@ class Component extends DCLogic {
     const B=(id,cap,o)=>({id,cap,bg:'#F5EFE4',fg:'#1C2230',tOp:'0',tY:'0',cOp:'0',cY:'0',shX:'-120',sOp:'0',fly:false,fx:'0',fy:'0',fs:'1',fabK:'1',isF:false,isP:false,paradas:false,sorp:false,toast:false,lvlUp:false,rankUp:false,leg:false,perfil:false,marcos:false,isE:false,isS:false,isM:false,eye:'',t:'',...o});
     const DK={bg:'#141826',fg:'#FFFDF8'};
     const cl=(x,lo,hi)=>Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
-    const SEQ={P:{isP:true,eye:'Nuevo pedazo',t:'Plaza Navona'},S:{isS:true,eye:'Tu sello de Roma',t:'Roma en el corazón'},E:{isE:true,eye:'¡Has encontrado un Emblema Oculto!',t:'Volverás a Roma'},M:{isM:true,eye:'Tu primera maravilla',t:'1 de 7 maravillas'},F:{isF:true,eye:'Una maravilla del mundo',t:'Casi 2.000 años esperándote…'}};
+    const SEQ={P:{isP:true,eye:'Nuevo gema',t:'Plaza Navona'},S:{isS:true,eye:'Tu sello de Roma',t:'Roma en el corazón'},E:{isE:true,eye:'¡Has encontrado un Emblema Oculto!',t:'Volverás a Roma'},M:{isM:true,eye:'Tu primera maravilla',t:'1 de 7 maravillas'},F:{isF:true,eye:'Una maravilla del mundo',t:'Casi 2.000 años esperándote…'}};
     const flow=(id,cap,o)=>{const{seq,dur,gain,tr,tl,tn,cur,max,after,tail}=o;const S=seq.length*dur,cyc=S+(after?4.2+(after==='rank'?9.4:8.4):tail);const tt=t%cyc;
       const idx=Math.min(seq.length-1,Math.floor(tt/dur));const inS=tt<S;const edge=Math.min(tt-idx*dur,(idx+1)*dur-tt);const sOp=inS?(cl(edge,0,.3)):0;
       const k=ease(cl(tt,S+1.5,S+3.2));const n=cur+gain*k;const tIn=cl(tt,S+1.2,S+1.55),tOut=after?1-cl(tt,S+3.7,S+4):1-cl(tt,S+5.2,S+5.6);const tOp=Math.min(tIn,tOut);
@@ -180,7 +180,7 @@ class Component extends DCLogic {
     const STOPS0=[];
     let boards=[];
     if(md==='exp')boards=[
-      flow('E1','Un Visto normal: pedazos y sello, y al volver a la app, la EXP sumada',{seq:['P','S'],dur:1.5,gain:140,tr:'1',tl:'3',tn:'Nivel 8 · Explorador',cur:720,max:900,tail:3.6}),
+      flow('E1','Un Visto normal: gemas y sello, y al volver a la app, la EXP sumada',{seq:['P','S'],dur:1.5,gain:140,tr:'1',tl:'3',tn:'Nivel 8 · Explorador',cur:720,max:900,tail:3.6}),
       flow('E2','El Coliseo: película y sorpresas, y al volver, todo sumado',{seq:['F','E','M'],dur:2,gain:405,tr:'1',tl:'3',tn:'Nivel 8 · Explorador',cur:300,max:900,tail:3.6}),
       flow('E3','Con esa EXP se sube de nivel, justo después del +EXP',{seq:['P','S'],dur:1.5,gain:405,tr:'1',tl:'2',tn:'Nivel 7 · Explorador',cur:720,max:900,after:'lvl'}),
       flow('E4','Con esa EXP se cambia de rango, justo después del +EXP',{seq:['P','S'],dur:1.5,gain:405,tr:'0',tl:'5',tn:'Nivel 5 · Soñador',cur:720,max:900,after:'rank'})];

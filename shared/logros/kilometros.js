@@ -1,10 +1,11 @@
 /**
  * (V83) «LA VUELTA AL MUNDO»: UNA SOLA CUENTA DE KILÓMETROS para todo (el logro del servidor, la tarjeta del Perfil y la pantalla grande). Funciones puras: sin base de datos, sin reloj.
  *
- *   - Cada viaje EMPEZADO (ya ha llegado al destino: su primer día es hoy o ya pasó) suma: origen del viaje → destino (o destinos, en orden) → vuelta al origen.
+ *   - (V86b) Cada viaje ACABADO suma, no al empezarlo: el viaje ha acabado cuando su último día ya pasó, o la persona lo ha cerrado ([Cerrar mi viaje] o el resumen que sale solo a las 2 h de la vuelta: `cerrado`).
+ *     Suma: origen del viaje → destino (o destinos, en orden) → vuelta al origen.
  *   - EN LÍNEA RECTA sobre la Tierra (el círculo máximo, como vuela un avión). Lo que se anda o se conduce dentro del destino no cuenta.
  *   - El origen es el del viaje (`route.answers.originPlace`); los destinos son los tramos de la ruta (`days[].city`), cada uno en el centro de sus paradas con coordenadas reales.
- *   - Un recorrido repetido (Barcelona → Roma dos veces) suma las dos veces. No cuentan los viajes sin empezar ni los borrados (quien llama solo pasa los viajes que existen).
+ *   - Un recorrido repetido (Barcelona → Roma dos veces) suma las dos veces. No cuentan los viajes sin acabar ni los borrados (quien llama solo pasa los viajes que existen).
  *   - Sin origen conocido (un viaje muy antiguo) o sin destino con coordenadas, ese viaje no suma nada (no se inventa).
  */
 
@@ -87,28 +88,36 @@ export function viajeEmpezado(route, hoyIso) {
   return Boolean(inicio) && String(inicio) <= String(hoyIso)
 }
 
+/** (V86b) ¿Ha acabado el viaje? Ha empezado Y (su último día es anterior a `hoyIso`, o la persona lo ha cerrado: `cerrado`). Un viaje sin fechas no ha acabado. */
+export function viajeAcabado(route, hoyIso, cerrado = false) {
+  if (!viajeEmpezado(route, hoyIso)) return false
+  const fin = route?.answers?.dateRange?.end
+  return cerrado === true || (Boolean(fin) && String(fin) < String(hoyIso))
+}
+
 /**
  * Lo que suma UN viaje: `null` si no cuenta (no ha empezado o no tiene origen ni destino); si cuenta, `{ origen, destinos, km, inicio }`.
  * `route` es la ruta guardada del viaje; `hoyIso`, el día de hoy (AAAA-MM-DD).
  */
-export function viajeParaLaVuelta(route, hoyIso) {
-  if (!viajeEmpezado(route, hoyIso)) return null
+export function viajeParaLaVuelta(route, hoyIso, cerrado = false) {
+  if (!viajeAcabado(route, hoyIso, cerrado)) return null
   const origen = origenDeLaRuta(route)
   const destinos = destinosDeLaRuta(route)
   if (!origen || destinos.length === 0) return null
   const km = kmDeRecorrido(origen, destinos)
   if (!(km > 0)) return null
-  return { origen, destinos, km, inicio: String(route.answers.dateRange.start) }
+  return { origen, destinos, km, inicio: String(route.answers.dateRange.start), fin: String(route.answers.dateRange.end ?? hoyIso) }
 }
 
 /** Los recorridos (uno por viaje que cuenta) de una lista de viajes `{ id, route }`, en el orden en que empezaron. */
 export function viajesDeLaVuelta(viajes, hoyIso) {
   const salida = []
   for (const v of viajes ?? []) {
-    const r = viajeParaLaVuelta(v.route, hoyIso)
+    const r = viajeParaLaVuelta(v.route, hoyIso, v.cerrado === true)
     if (r) salida.push({ id: v.id, ...r })
   }
-  return salida.sort((a, b) => a.inicio.localeCompare(b.inicio) || String(a.id).localeCompare(String(b.id)))
+  // (V86b) En el orden en que ACABARON (es cuando se ganan los km).
+  return salida.sort((a, b) => a.fin.localeCompare(b.fin) || a.inicio.localeCompare(b.inicio) || String(a.id).localeCompare(String(b.id)))
 }
 
 /** La clave de un recorrido (para juntar los repetidos): «Barcelona → Roma» (o «Barcelona → Roma → Florencia»). */
@@ -150,11 +159,11 @@ export function siguienteMeta(km) {
 export const faltanParaLaVuelta = (km) => Math.max(0, VUELTA_COMPLETA_KM - Math.round(km))
 
 /**
- * Para el servidor: cada viaje que cuenta con sus km y el día en que empezó, en orden (lo que necesita el cerebro de los logros).
- * `{ trip_id, inicio, km }[]`
+ * Para el servidor: cada viaje que cuenta con sus km y el día en que empezó y acabó, en orden (lo que necesita el cerebro de los logros).
+ * `{ trip_id, inicio, fin, km }[]`
  */
 export function kmPorViaje(viajes, hoyIso) {
-  return viajesDeLaVuelta(viajes, hoyIso).map((v) => ({ trip_id: v.id, inicio: v.inicio, km: v.km }))
+  return viajesDeLaVuelta(viajes, hoyIso).map((v) => ({ trip_id: v.id, inicio: v.inicio, fin: v.fin, km: v.km }))
 }
 
 /** Un número de km con punto de miles («25.980»), también con 4 cifras (en español, «5000» sin punto, no vale: la app siempre lo pone). */

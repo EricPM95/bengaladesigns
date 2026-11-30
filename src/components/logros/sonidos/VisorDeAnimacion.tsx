@@ -11,6 +11,7 @@ import { useEsAdministrador } from './useEsAdministrador'
 import { ejemploDelResumenDelViaje } from './ejemploResumenViaje'
 import { ESTADO_DEL_ESTUDIO } from '../../../lib/sonidos/ejemploEstado'
 import { datosDePrueba } from '../momentos/api'
+import { DineroDeEjemplo, ExpDeEjemplo, OcultoDeEjemplo, VueloDeEjemplo, VueltaDeEjemplo } from './AnimacionesSueltas'
 
 /**
  * (V34C) EL VISOR del estudio de sonidos: la propia app dentro de un marco de iPhone (393 x 852). `/admin/sonidos` lo mete en un `<iframe src="/?visor-sonidos=1">`; así cada animación se ve con el tamaño de pantalla, los
@@ -139,6 +140,12 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
       </div>
     )
   if (a.visor === 'apertura') return <div data-visor-apertura style={{ position: 'fixed', inset: 0, background: '#FBF6EC' }} dangerouslySetInnerHTML={{ __html: aperturaInteriorHtml({ lema: 'Viaja con calma' }) }} />
+  // (V86b) Las cinco tarjetas que eran «solo el sonido» ahora enseñan su animación de verdad (`AnimacionesSueltas.tsx`: las mismas piezas de la app con datos de ejemplo).
+  if (a.id === 'vuelta_mundo') return <VueltaDeEjemplo />
+  if (a.id === 'oculto') return <OcultoDeEjemplo alFinal={alFinal} />
+  if (a.id === 'exp') return <ExpDeEjemplo alFinal={alFinal} />
+  if (a.id === 'dinero') return <DineroDeEjemplo />
+  if (a.id === 'vuelo') return <VueloDeEjemplo />
   // `boton` y `solo`: una pantalla sencilla con el gesto donde suena (o solo el nombre).
   return (
     <div data-visor-gesto={a.id} style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 100% at 50% 20%,#2A3050,#12172A)', color: '#FFFDF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, fontFamily: "'Geist',sans-serif", padding: 30, textAlign: 'center' }}>

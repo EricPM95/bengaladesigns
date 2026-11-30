@@ -49,7 +49,9 @@ export function ponerLanzarote(n: number): void {
   actual.vitrina.baldas.sellos = { ...actual.vitrina.baldas.sellos, huecos: hueco ? [...sellos, hueco].slice(0, 4) : sellos }
 }
 
-const BALDAS = ['viajero', 'sellos', 'colecciones', 'emblemas'] as const
+// (V86b) Con las dos baldas nuevas: el pedestal de las maravillas (hasta 7) y la balda de exclusivos (hasta 12).
+const BALDAS = ['viajero', 'sellos', 'colecciones', 'emblemas', 'maravillas', 'exclusivos'] as const
+const CABEN: Record<(typeof BALDAS)[number], number> = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
 
 export function responder(ruta: string, _url: URL, c: Record<string, unknown>, opciones: { metodo?: string; cuerpo?: unknown }): unknown {
   const metodo = (opciones.metodo ?? 'GET').toUpperCase()
@@ -57,11 +59,13 @@ export function responder(ruta: string, _url: URL, c: Record<string, unknown>, o
   if (ruta === '/api/logros/ganados/vitrina' && metodo === 'PUT') {
     const balda = String(c.balda ?? '') as (typeof BALDAS)[number]
     const huecos = Array.isArray(c.huecos) ? c.huecos.map(String) : null
-    if (!BALDAS.includes(balda) || !huecos || huecos.length > 4) return null
+    if (!BALDAS.includes(balda) || !huecos || huecos.length > CABEN[balda]) return null
     const porClave = new Map<string, ItemGanado>(actual.items.map((i) => [i.clave, i]))
     if (huecos.some((k) => porClave.get(k)?.balda !== balda)) return null
     const total = actual.items.filter((i) => i.balda === balda && !i.superado).length
     actual.vitrina.baldas[balda] = { huecos, elegida: true, hay_mas: total > huecos.length }
+    if (balda === 'maravillas') actual.vitrina.pedestal = huecos
+    if (balda === 'exclusivos') actual.vitrina.exclusivos = huecos
     return { ok: true, vitrina: JSON.parse(JSON.stringify(actual.vitrina)) }
   }
   // El título del Perfil: la misma ruta que usa el servidor de verdad.

@@ -6,6 +6,9 @@ import { guardarEnCache, leerEnCache, mismaRespuesta } from '../../../../lib/log
  * Lo que devuelve `GET /api/logros/ganados` (server/logros/pantallas/ganados.js): todo lo que se ve en «Mi vitrina» y «Todos mis logros». Los números y los textos los pone el servidor.
  */
 export type Balda = 'viajero' | 'sellos' | 'colecciones' | 'emblemas'
+/** (V86b) Las otras dos cosas que también se eligen: las maravillas (el pedestal, hasta 7) y los exclusivos (su balda, hasta 12). */
+export type BaldaCompleta = Balda | 'maravillas' | 'exclusivos'
+export const CABEN_EN_BALDA: Record<BaldaCompleta, number> = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
 export type TipoDeItem = 'viajero' | 'sello' | 'coleccion' | 'emblema' | 'maravilla' | 'exclusivo'
 
 export interface ItemGanado {
@@ -20,7 +23,7 @@ export interface ItemGanado {
   /** AAAA-MM-DD, en la hora del destino. */
   fecha: string
   lugar: string
-  balda: Balda | null
+  balda: BaldaCompleta | null
   titulable: boolean
   momento: Momento | null
   /** Ya tiene otro más alto de lo mismo: no se enseña. */
@@ -81,7 +84,7 @@ export interface PaisGanado {
 export interface VitrinaGanada {
   pedestal: string[]
   exclusivos: string[]
-  baldas: Record<Balda, { huecos: string[]; elegida: boolean; hay_mas: boolean }>
+  baldas: Record<BaldaCompleta, { huecos: string[]; elegida: boolean; hay_mas: boolean }>
   titulo: string | null
 }
 
@@ -143,11 +146,11 @@ export const useGanados = create<Almacen>((set, get) => ({
 }))
 
 export const ORDEN_BALDAS: Balda[] = ['viajero', 'sellos', 'colecciones', 'emblemas']
-export const TITULO_DE_BALDA: Record<Balda, string> = { viajero: 'Logros de viajero', sellos: 'Medallas de ciudad', colecciones: 'Colecciones completadas', emblemas: 'Emblemas secretos' }
+export const TITULO_DE_BALDA: Record<BaldaCompleta, string> = { viajero: 'Logros de viajero', sellos: 'Medallas de ciudad', colecciones: 'Colecciones completadas', emblemas: 'Emblemas secretos', maravillas: 'Las 7 maravillas', exclusivos: 'Exclusivos' }
 export const VACIA_DE_BALDA: Record<Balda, string> = { viajero: 'Tu primer logro de viajero irá aquí', sellos: 'Tu primera medalla de ciudad irá aquí', colecciones: 'Tu primera colección completada irá aquí', emblemas: 'Tu primer emblema secreto irá aquí' }
 
 /** Guarda una balda entera (hasta 4 claves). Devuelve la vitrina nueva o null si no se ha podido. */
-export async function guardarBalda(balda: Balda, huecos: string[]): Promise<VitrinaGanada | null> {
+export async function guardarBalda(balda: BaldaCompleta, huecos: string[]): Promise<VitrinaGanada | null> {
   const r = await llamar<{ ok: boolean; vitrina?: VitrinaGanada }>('/api/logros/ganados/vitrina', { metodo: 'PUT', cuerpo: { balda, huecos } })
   return r?.ok && r.vitrina ? r.vitrina : null
 }

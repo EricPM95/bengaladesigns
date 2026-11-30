@@ -39,6 +39,7 @@ const demo = {
   })(),
   hora: null as string | null,
   preguntaHecha: false,
+  vueltaAlMundoDada: false,
   foto: null as null | 'valida' | 'no_camara' | 'otra_fecha' | 'otro_sitio' | 'sin_cobertura',
   sinCobertura: false,
   /** El número del día de ruta que es «hoy» para «Lo de ayer» (las paradas de los días anteriores quedan pendientes). */
@@ -206,6 +207,12 @@ export async function responder(ruta: string, opciones: { metodo?: string; cuerp
   for (const m of Object.values(demosDeLaOchoC2)) {
     const r = m.responder(p, url, c, opciones)
     if (r !== undefined) return r
+  }
+  // (V86b) El viaje ha acabado: «La vuelta al mundo» (1.000 km) llega como su pantalla de logro, justo antes del resumen del viaje. Solo la primera vez (como el servidor, que no la repite).
+  if (p === '/api/logros/viaje-acabado') {
+    if (demo.vueltaAlMundoDada) return { ok: true, nuevos: [] }
+    demo.vueltaAlMundoDada = true
+    return { ok: true, nuevos: [{ tipo: 'viajero', cat: 'viajero', clave: '*|viajero:vuelta_al_mundo|1000', logro: 'vuelta_al_mundo', escalon: '1000', destino: '*', nombre: 'Los primeros mil', linea: '1.000 km en línea recta', primera_vez: true, en: new Date().toISOString() }] }
   }
   if (p === '/api/logros/visto') return anotarExp(entregar(visto(c)))
   // (HOY1) La cámara de viaje: una foto SIN parada. En desarrollo, `window.__hoy1FotoDemo = 'logro'` da un emblema (como La Graciosa); sin eso, solo un recuerdo.

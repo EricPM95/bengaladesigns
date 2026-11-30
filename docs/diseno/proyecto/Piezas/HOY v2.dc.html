@@ -560,7 +560,7 @@ class Component extends DCLogic {
     const set=(i,v)=>this.setState(st=>({st:{...st.st,[k]:{...st.st[k],[i]:v}}}));
     let num=0;const stops=L.filter(q=>!q.hdr).length;const vis=Object.values(S).filter(v=>v==='v').length;
     const rows=L.map((q,i)=>{if(q.hdr)return{hdr:true,stop:false};const st=S[i],v=st==='v',sk=st==='s',now=i===cur;if(!q.food)num++;
-      const pend=v&&!q.food?(q.logro?'Te espera una sorpresa: sube tu foto':(num%2?'Haz una foto y gana tu pedazo':'Guarda un recuerdo')):'';
+      const pend=v&&!q.food?(q.logro?'Te espera una sorpresa: sube tu foto':(num%2?'Haz una foto y gana tu gema':'Guarda un recuerdo')):'';
         return{hasPend:!!pend,pend,pc:q.logro?'oklch(0.5 0.12 65)':'rgba(28,34,48,.6)',hdr:false,stop:true,name:q.n,food:!!q.food,num:!q.food,mark:v?'✓':String(num),tras:false,skipped:sk,added:!!q.added,hasTags:sk||!!q.added,hasRes:!!q.res,res:q.res||'',now,recover:()=>{this.setState(st=>{const o2={...st.st[k]};delete o2[i];return{st:{...st.st,[k]:o2}};});this.toast(id,'Parada recuperada');},
         dBg:v?GR:now?RS:'transparent',dBd:v?GR:now?RS:sk?'rgba(28,34,48,.18)':'rgba(28,34,48,.25)',dFg:v||now?'#fff':sk?'rgba(28,34,48,.4)':INK,
         fg:v?'oklch(0.42 0.09 150)':sk?'rgba(28,34,48,.42)':INK,td:sk?'line-through':'none',font:now?"400 18px/1.15 'Instrument Serif',serif":"400 14px/1.3 'Geist'",bd:i<L.length-1?'rgba(28,34,48,.07)':'transparent'};});

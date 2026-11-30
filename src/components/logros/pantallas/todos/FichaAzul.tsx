@@ -13,7 +13,7 @@ import './todos.css'
 /**
  * (V82 §2, N2) LA FICHA AZUL: la ficha de los EXCLUSIVOS, las MARAVILLAS y los EMBLEMAS OCULTOS (la sala azul de noche, con un foco de luz sobre la pieza). Las de colección y medalla de destino son `FichaGrande`
  * (F1-F4) y las de los logros de viajero, `FichaHoja` (N2b/N2c, la hoja clara): una sola pieza por tipo. Los mismos botones con los mismos nombres: [Compartir] y [Volver a ver] abajo, «Usar como mi título» /
- * «Es tu título ✓» (solo donde se puede) y la vitrina SIEMPRE arriba a la derecha, como pastilla, y solo en lo CONSEGUIDO. Las maravillas y los exclusivos viven siempre en el pedestal y la balda de exclusivos de la
+ * «Es tu título ✓» (solo donde se puede) y la vitrina SIEMPRE arriba a la derecha, como pastilla, y solo en lo CONSEGUIDO. (V86b) Las maravillas y los exclusivos TAMBIÉN se eligen: van al pedestal y a la balda de exclusivos de la
  * vitrina: la pastilla sale ya en «✓ En tu vitrina» (sin botón, no hay nada que elegir). Con `abierto:…` (un exclusivo que aún se puede ganar) sale en silueta, con cómo y hasta cuándo, y [Entendido].
  */
 const SERIF = "'Instrument Serif',serif"

@@ -295,7 +295,7 @@ a{color:#1C2230}a:hover{color:oklch(0.55 0.17 5)}
         </div>
         </div>
         </sc-for>
-        <span style="padding-top:10px;font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">Una insignia en sus tres estados · La Roma antigua · 6 pedazos, uno por sitio · toca un pedazo</span>
+        <span style="padding-top:10px;font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">Una insignia en sus tres estados · La Roma antigua · 6 gemas, uno por sitio · toca una gema</span>
         <div style="display:flex;flex-wrap:wrap;gap:14px">
           <sc-for list="{{ colStates }}" as="c" hint-placeholder-count="3">
             <div style="width:214px;padding:20px 14px 16px;border-radius:24px;background:#FFFDF8;border:1px solid rgba(28,34,48,.07);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
@@ -318,7 +318,7 @@ a{color:#1C2230}a:hover{color:oklch(0.55 0.17 5)}
           </sc-for>
         </div>
         <div style="margin-top:34px;display:flex;flex-direction:column;gap:12px">
-          <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">Las principales, pieza a pieza · un pedazo por sitio · toca un sitio para añadirlo</span>
+          <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">Las principales, pieza a pieza · una gema por sitio · toca un sitio para añadirlo</span>
           <div style="display:flex;flex-wrap:wrap;gap:14px">
             <sc-for list="{{ pz }}" as="z" hint-placeholder-count="3">
               <div style="width:300px;padding:18px 16px 16px;border-radius:24px;background:#FFFDF8;border:1px solid rgba(28,34,48,.07);display:flex;flex-direction:column;gap:14px">
@@ -706,7 +706,7 @@ class Component extends DCLogic {
       dosOn:!s.dosOff,dosOff:!!s.dosOff,dosReplay:()=>{this.setState({dosOff:true});setTimeout(()=>this.setState({dosOff:false}),60);},lvCur,lvSteps,lvGroups,
 
       m7:[['Tu primera maravilla','1 de 7 maravillas'],['Maravilla tras maravilla','2 de 7 maravillas'],['El mundo te deslumbra','3 de 7 maravillas'],['Cuatro maravillas en la maleta','4 de 7 maravillas'],['Mirada de leyenda','5 de 7 maravillas'],['A una del sueño','6 de 7 maravillas'],['Las siete maravillas','Has visto las siete maravillas del mundo.']].map(([t,l],i)=>({n:String(i+1),t,l,k:'ESCALÓN '+(i+1)+' DE 7',bg:i===6?'radial-gradient(circle at 50% 40%,#3A3420 0%,#14110A 72%)':'radial-gradient(circle at 50% 40%,#2A3150 0%,#121626 72%)'})),
-      secs:[sec('m1','01','Los sellos','Cinco estados: por conseguir, bronce, plata, oro y diamante.','s'),sec('m2','02','Las 11 colecciones','Cada insignia se parte en tantos pedazos como sitios tiene.','c'),
+      secs:[sec('m1','01','Los sellos','Cinco estados: por conseguir, bronce, plata, oro y diamante.','s'),sec('m2','02','Las 11 colecciones','Cada insignia se parte en tantos gemas como sitios tiene.','c'),
         sec('m3','03','Los 13 emblemas','Secretos: cada uno con su dibujo y su forma. Madrugador y Nocturno, como estaban.','e'),
         sec('m5','04','Los logros de viajero','Chapas esmaltadas, un color por grupo. Cada escalón hace crecer la misma chapa.','v'),sec('m6','05','Los exclusivos','Raros, con acabado holográfico.','x'),sec('m7','06','La vuelta al mundo','Próximamente: todavía no se puede conseguir.','w')],
       seals:[['none','Por conseguir','0 DE 8'],['bronce','Primeros pasos en Roma','BRONCE · 1 DE 8'],['plata','Roma te atrapa','PLATA · 4 DE 8'],['oro','Roma en el corazón','ORO · 6 DE 8'],['diamante','Roma es tuya','DIAMANTE · 8 DE 8']].map(([g,n,k],i)=>({g,n,k,d:(0.15+i*0.35).toFixed(2)+'s',bg:g==='diamante'?'linear-gradient(160deg,#FFFDF8,#EEF2FB)':'#FFFDF8',fg:INK,c:{none:'rgba(28,34,48,.5)',bronce:'#A8734A',plata:'#8F969E',oro:'#B8964F',diamante:'#7F93C9'}[g]})),

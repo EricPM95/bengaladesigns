@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}@keyframes cmpSpin{to{transform:rotate(360deg)}}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">LOGROS · IMÁGENES PARA COMPARTIR</span><span style="font:400 40px/1 'Instrument Serif',serif">Lo que se manda por WhatsApp o Instagram</span><span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.65);max-width:640px">Dos imágenes verticales para historias, 9:16 (aquí a 360 × 640; se exportan a 1080 × 1920).</span></div>
+  <div style="display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap">
+
+    <div style="display:flex;flex-direction:column;gap:12px;width:360px"><span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">S1 · La vuelta al mundo</span>
+      <div style="position:relative;width:360px;height:640px;border-radius:30px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#3A3F66 0%,#232846 45%,#161A2C 100%);box-shadow:0 30px 60px -28px rgba(22,26,44,.9),inset 0 0 0 1.5px rgba(243,213,154,.4);color:#FFFDF8;display:flex;flex-direction:column;align-items:center;padding:30px 24px 30px">
+        <span style="position:absolute;right:-80px;top:-90px;width:320px;height:320px;border-radius:50%;background:conic-gradient(from 0deg,rgba(243,213,154,0),rgba(243,213,154,.25),rgba(243,213,154,0) 20%,rgba(243,213,154,.2) 40%,rgba(243,213,154,0) 60%,rgba(243,213,154,.22) 80%,rgba(243,213,154,0));-webkit-mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);animation:cmpSpin 40s linear infinite"></span>
+        <span style="position:relative;font:600 10px 'Geist Mono',monospace;letter-spacing:.2em;color:#F3D59A">ELENA · LA VUELTA AL MUNDO</span>
+        <div style="position:relative;width:270px;height:270px;margin-top:6px">
+          <svg width="270" height="270" viewBox="0 0 300 300" style="position:absolute;inset:0"><defs><radialGradient id="cmpO" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#4C6B9A"></stop><stop offset="1" stop-color="#15213C"></stop></radialGradient></defs><circle cx="150" cy="150" r="146" fill="url(#cmpO)" stroke="#F3D59A" stroke-opacity=".5" stroke-width="1.2"></circle><path d="{{ land }}" fill="#EADFC4" fill-opacity=".92" stroke="#8E7E5C" stroke-width=".4"></path><sc-for list="{{ arcs }}" as="a" hint-placeholder-count="5"><path d="{{ a.d }}" fill="none" stroke="#F3D59A" stroke-width="1.8" stroke-linecap="round" style="filter:drop-shadow(0 0 3px rgba(243,213,154,.9))"></path></sc-for><sc-for list="{{ dots }}" as="p" hint-placeholder-count="7"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}" fill="{{ p.f }}" stroke="{{ p.s }}" stroke-width="1.5"></circle></sc-for></svg>
+        </div>
+        <div style="position:relative;display:flex;align-items:center;gap:14px;margin-top:6px">
+          <dc-import name="Piezas/Medalla Destino" stage="{{ 4 }}" icon="globo" size="{{ 84 }}" hint-size="84px,84px"></dc-import>
+          <span style="display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:baseline;gap:6px"><span style="font:400 58px/.95 'Instrument Serif',serif;background:linear-gradient(180deg,#FFF6D8,#E8C27A 70%,#C99A44);-webkit-background-clip:text;background-clip:text;color:transparent">25.980</span><span style="font:italic 400 22px 'Instrument Serif',serif">km</span></span><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;color:#F3D59A">MEDIA VUELTA AL MUNDO</span></span>
+        </div>
+        <span style="position:relative;margin-top:12px;font:italic 400 22px/1.15 'Instrument Serif',serif;text-align:center;text-wrap:balance">He dado el 65 % de la vuelta al mundo</span>
+        <div style="position:relative;display:flex;flex-direction:column;gap:6px;width:100%;margin-top:10px"><sc-for list="{{ routes }}" as="r" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,253,248,.07);border:1px solid rgba(243,213,154,.22)"><span style="flex:1;font:600 13px 'Geist'">{{ r.n }}</span><span style="font:600 12px 'Geist Mono',monospace;color:#F3D59A">{{ r.km }} km</span></div></sc-for></div>
+        <span style="position:relative;margin-top:auto;padding-top:22px;font:600 10px 'Geist Mono',monospace;letter-spacing:.3em;color:#B58A2E">JUTRIP</span>
+      </div>
+      <span style="font:400 13px/1.45 'Geist';color:rgba(28,34,48,.7)">La bola con los arcos de los viajes, la medalla del nivel que toca y los tres recorridos más largos.</span>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;width:360px"><span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">S2 · Mi día</span>
+      <div style="position:relative;width:360px;height:640px;border-radius:30px;overflow:hidden;background:radial-gradient(120% 90% at 80% 0%,#3A3F66 0%,#232846 45%,#161A2C 100%);box-shadow:0 30px 60px -28px rgba(22,26,44,.9),inset 0 0 0 1.5px rgba(243,213,154,.4);color:#FFFDF8;display:flex;flex-direction:column;align-items:center;padding:34px 22px 26px;gap:12px">
+        <span style="position:absolute;right:-80px;top:-90px;width:320px;height:320px;border-radius:50%;background:conic-gradient(from 0deg,rgba(243,213,154,0),rgba(243,213,154,.25),rgba(243,213,154,0) 20%,rgba(243,213,154,.2) 40%,rgba(243,213,154,0) 60%,rgba(243,213,154,.22) 80%,rgba(243,213,154,0));-webkit-mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);animation:cmpSpin 40s linear infinite"></span>
+        <span style="position:relative;display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font:400 38px/1 'Instrument Serif',serif;letter-spacing:.02em">MI DÍA EN ROMA</span><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.2em;color:#F3D59A">VIERNES 27 NOVIEMBRE 2026</span></span>
+        <div style="position:relative;margin-top:2px"><dc-import name="Piezas/Sello Logro" grade="oro" icon="coliseo" size="{{ 112 }}" label="ROMA" hint-size="112px,112px"></dc-import></div>
+        <div style="position:relative;display:flex;gap:8px;width:100%"><sc-for list="{{ photos }}" as="f" hint-placeholder-count="3"><span style="flex:1;height:150px;border-radius:14px;background:{{ f.bg }};border:2px solid rgba(255,253,248,.85);box-shadow:0 10px 16px -10px rgba(0,0,0,.7);transform:rotate({{ f.r }}deg)"></span></sc-for></div>
+        <div style="position:relative;display:flex;flex-direction:column;gap:6px;width:100%;margin-top:6px"><sc-for list="{{ won }}" as="w" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:14px;background:rgba(255,253,248,.07);border:1px solid rgba(243,213,154,.22)"><span style="font:400 30px/1 'Instrument Serif',serif;min-width:28px;background:linear-gradient(180deg,#FFF6D8,#E8C27A 70%,#C99A44);-webkit-background-clip:text;background-clip:text;color:transparent">{{ w.n }}</span><span style="font:600 14px 'Geist'">{{ w.t }}</span></div></sc-for></div>
+        <span style="position:relative;margin-top:auto;font:600 10px 'Geist Mono',monospace;letter-spacing:.3em;color:#B58A2E">JUTRIP</span>
+      </div>
+      <span style="font:400 13px/1.45 'Geist';color:rgba(28,34,48,.7)">Con la medalla del destino, tres fotos del día y lo ganado. Las fotos son de muestra.</span>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state={land:'',arcs:[],dots:[]};
+  async componentDidMount(){
+    try{
+      const imp=async(a,b)=>{try{return await import(a);}catch(e){return await import(b);}};
+      const[g,tp]=await Promise.all([imp('https://cdn.jsdelivr.net/npm/d3-geo@3/+esm','https://esm.sh/d3-geo@3'),imp('https://cdn.jsdelivr.net/npm/topojson-client@3/+esm','https://esm.sh/topojson-client@3')]);
+      let w;try{w=await(await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')).json();}catch(e){w=await(await fetch('https://unpkg.com/world-atlas@2/land-110m.json')).json();}
+      const land=tp.feature(w,w.objects.land);
+      const pj=g.geoOrthographic().rotate([8,-38]).scale(146).translate([150,150]).clipAngle(90);
+      const pb=g.geoPath(pj);
+      const O={bcn:[2.17,41.39],mad:[-3.7,40.42]};
+      const D=[[O.bcn,[12.5,41.9]],[O.bcn,[-13.6,29.04]],[O.bcn,[-74,40.7]],[O.mad,[-5.98,37.39]],[O.mad,[29,41]]];
+      const arcs=D.map(([a,b])=>({d:pb({type:'LineString',coordinates:[a,b]})})).filter(a=>a.d);
+      const vis=c=>{const p=pj(c);return g.geoDistance(c,[-8,38])<Math.PI/2&&p?p:null;};
+      const dots=[];
+      D.forEach(([a,b])=>{const p=vis(b);if(p)dots.push({x:p[0].toFixed(1),y:p[1].toFixed(1),r:4,f:'#1C2230',s:'#F3D59A'});});
+      Object.values(O).forEach(c=>{const p=vis(c);if(p)dots.push({x:p[0].toFixed(1),y:p[1].toFixed(1),r:4.6,f:'#F3D59A',s:'#1C2230'});});
+      this.setState({land:pb(land),arcs,dots});
+    }catch(e){console.warn(e);}
+  }
+  renderVals(){
+    return{
+      land:this.state.land,arcs:this.state.arcs,dots:this.state.dots,
+      routes:[{n:'Barcelona → Nueva York',km:'12.300'},{n:'Madrid → Estambul',km:'5.480'},{n:'Barcelona → Lanzarote',km:'3.980'}],
+      photos:[{bg:'linear-gradient(160deg,#E7B07A,#8A4A2A)',r:-3},{bg:'linear-gradient(160deg,#9CC4D8,#3E5A7A)',r:2},{bg:'linear-gradient(160deg,#D6B8E0,#6A4A8A)',r:-2}],
+      won:[{n:'3',t:'gemas nuevas'},{n:'2',t:'emblemas ocultos'},{n:'1',t:'Italia, país nuevo'}]
+    };
+  }
+}
+</script>
+</body>
+</html>

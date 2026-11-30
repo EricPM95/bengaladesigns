@@ -310,15 +310,15 @@ class Component extends DCLogic {
     return{s1a:st.s1a,cp,flys,open1a:()=>this.setState(s=>({s1a:!s.s1a})),
       states:stt.map(([g,n,s,p,da,dot])=>({g,n,s,ring:g==='none'?'transparent':GC[g],off:String(Math.round(163*(1-p))),trackDa:da,op:g==='none'?'.5':'1',dot:!!dot})),
       sections:[
-        {k:'2',t:'Al tocarlo, antes del viaje',note:'Le enseña todo lo que puede conseguir. Las 11 colecciones van seguidas, las más importantes arriba; las que completa su ruta llevan «En tu ruta». Insignias en gris: todavía no hay ningún pedazo.',
+        {k:'2',t:'Al tocarlo, antes del viaje',note:'Le enseña todo lo que puede conseguir. Las 11 colecciones van seguidas, las más importantes arriba; las que completa su ruta llevan «En tu ruta». Insignias en gris: todavía no hay ninguna gema.',
           ph:[this.sheet('2a','Antes del viaje','Antes del viaje · 29 oct – 1 nov','pre',new Set())]},
-        {k:'3',t:'Al tocarlo, durante el viaje',note:'Arriba del todo, lo nuevo de hoy; después, las completas y el resto. Cada pedazo es siempre su sitio: toca uno para ver su nombre. Toca una colección para abrir sus sitios (3b). Toca un emblema encontrado para volver a ver su escena.',
+        {k:'3',t:'Al tocarlo, durante el viaje',note:'Arriba del todo, lo nuevo de hoy; después, las completas y el resto. cada gema es siempre su sitio: toca uno para ver su nombre. Toca una colección para abrir sus sitios (3b). Toca un emblema encontrado para volver a ver su escena.',
           ph:[this.sheet('3a','Día 1 · bronce','Jue 29 · día 1','during',DAY1,{news:['impr','joyas','ant']}),this.sheet('3c','Último día · oro','Sáb 31 · último día en Roma','during',LAST,{news:['vati','ber'],extraE:['boca','alba','noche']})]},
         {k:'4',t:'Después del viaje',note:'El sello en su grado final y lo que le quedó. Las colecciones a medias, para su próximo viaje.',
           ph:[this.sheet('4a','Después del viaje','Viaje terminado · 29 oct – 1 nov','after',LAST,{extraE:['boca','alba','noche'],lead:'Te quedan 2 para el diamante de Roma. Lo que no viste te espera en tu próximo viaje.'})]}],
       notes:[{k:'0',t:'El puntito frambuesa solo sale si el viajero no ha visto la animación, porque la saltó con [Saltar]. Si la ha visto, el dibujo vuela al botón y el botón late, sin puntito. Se quita al entrar en el botón.'},{k:'1',t:'El botón va abajo a la derecha, encima de la barra de pestañas. La lista de días deja un hueco al final para que la última tarjeta se vea entera por encima del botón. En HOY sube un poco para no tapar ✓ Visto. El aro de alrededor es lo que lleva de los 8 imprescindibles.'},
         {k:'2',t:'Los sitios de cada colección y la ruta de ejemplo están montados para este prototipo: con ellos salen 7 de las 11 colecciones completables. En la app, los números salen de su ruta y lo que ha visto de verdad.'},
-        {k:'3',t:'En la lista las insignias no se animan: la animación sale solo al conseguir un pedazo o completarla (6a).'}]};}
+        {k:'3',t:'En la lista las insignias no se animan: la animación sale solo al conseguir una gema o completarla (6a).'}]};}
 }
 </script>
 </body>

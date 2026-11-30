@@ -63,14 +63,19 @@ export function codigoDePais(nombre) {
   return codigos.get(String(nombre ?? '').toLowerCase()) ?? null
 }
 
-/** A qué balda de la vitrina va una cosa ganada (null: no se puede llevar a la vitrina: el pedestal, los exclusivos y lo que no es un logro). */
+/**
+ * A qué balda de la vitrina va una cosa ganada (null: lo que no es un logro). (V86b) TODO se elige: las maravillas van a su pedestal (`maravillas`, hasta 7) y los exclusivos a su balda (`exclusivos`),
+ * guardado en la MISMA estructura de siempre (`perfil.vitrina.baldas`, un JSON): sin migración.
+ */
 export function baldaDe(it) {
+  if (it.logro === 'maravilla') return 'maravillas'
   if (it.logro === 'sello') return 'sellos'
   if (it.logro === 'coleccion') return 'colecciones'
   if (it.logro === 'emblema') return 'emblemas'
   if (it.logro.startsWith('viajero:')) {
     const id = it.logro.slice('viajero:'.length)
-    return EXCLUSIVOS.has(id) || id === 'maravillas' ? null : 'viajero'
+    if (id === 'maravillas') return null
+    return EXCLUSIVOS.has(id) ? 'exclusivos' : 'viajero'
   }
   return null
 }
@@ -99,21 +104,26 @@ export function clavesSuperadas(datos, items) {
   return salida
 }
 
+/** (V86b) Cuántos caben en cada balda: las cuatro de siempre, 4; el pedestal, las 7 maravillas; la balda de exclusivos corre de lado, hasta 12. */
+export const CABEN_EN_BALDA = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
+
 /** La vitrina tal como la ve la persona. Es LA vitrina del servidor (la vieja `construirVitrina` de vistas.js se quitó: rellenaba sola una balda vaciada y metía el bronce de un sello ya en oro). Una balda que el viajero ha dejado vacía a propósito (lista vacía guardada) se queda vacía en vez de rellenarse sola, y lo superado (el bronce de un sello que ya es oro) no se pone solo. */
 export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null }, superadas = new Set() }) {
   const lista = [...items.values()].filter((it) => !superadas.has(it.clave)).sort((a, b) => new Date(b.en) - new Date(a.en))
   const de = (f) => lista.filter(f)
-  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => it.logro === 'coleccion'), emblemas: de((it) => it.logro === 'emblema') }
+  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => it.logro === 'coleccion'), emblemas: de((it) => it.logro === 'emblema'), maravillas: de((it) => it.logro === 'maravilla'), exclusivos: de((it) => baldaDe(it) === 'exclusivos') }
   const salida = {}
   for (const [nombre, todos] of Object.entries(baldas)) {
     const guardadas = guardada.baldas?.[nombre]
     const elegida = Array.isArray(guardadas)
-    const huecos = elegida ? guardadas.map((k) => items.get(k)).filter(Boolean).slice(0, 4) : todos.slice(0, 4)
+    // Sin elegir nada: las cuatro últimas de siempre; el pedestal y la balda de exclusivos (que antes eran automáticos) siguen enseñando TODO lo ganado hasta que la persona elija.
+    const tope = CABEN_EN_BALDA[nombre]
+    const huecos = elegida ? guardadas.map((k) => items.get(k)).filter(Boolean).slice(0, tope) : todos.slice(0, nombre === 'maravillas' || nombre === 'exclusivos' ? tope : 4)
     salida[nombre] = { huecos: huecos.map((it) => it.clave), elegida, hay_mas: todos.length > huecos.length }
   }
   return {
-    pedestal: de((it) => it.logro === 'maravilla').map((it) => it.clave),
-    exclusivos: de((it) => it.logro.startsWith('viajero:') && EXCLUSIVOS.has(it.logro.slice(8))).map((it) => it.clave),
+    pedestal: salida.maravillas.huecos,
+    exclusivos: salida.exclusivos.huecos,
     baldas: salida,
     titulo: guardada.titulo && items.get(guardada.titulo) ? guardada.titulo : null,
   }
@@ -121,8 +131,8 @@ export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null 
 
 /** Pura: pone una balda entera. Devuelve { ok, guardada } o { ok:false, motivo }. Solo vale lo ganado, de esa balda, sin repetir y con 4 como mucho. */
 export function ponerBalda({ items, guardada, balda, huecos, superadas = new Set() }) {
-  if (!['viajero', 'sellos', 'colecciones', 'emblemas'].includes(balda)) return { ok: false, motivo: 'balda_desconocida' }
-  if (!Array.isArray(huecos) || huecos.length > 4) return { ok: false, motivo: 'demasiados' }
+  if (!Object.keys(CABEN_EN_BALDA).includes(balda)) return { ok: false, motivo: 'balda_desconocida' }
+  if (!Array.isArray(huecos) || huecos.length > CABEN_EN_BALDA[balda]) return { ok: false, motivo: 'demasiados' }
   const unicos = [...new Set(huecos.map(String))]
   if (unicos.length !== huecos.length) return { ok: false, motivo: 'repetidos' }
   for (const k of unicos) {
@@ -306,7 +316,8 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     const it = items.get(clave(GLOBAL, 'maravilla', id))
     return { id, nombre: m.nombre, ganada: Boolean(it), clave: it?.clave ?? null, fecha: it ? porClave.get(it.clave)?.fecha : null }
   })
-  const exclusivos = vitrina.exclusivos.map((k) => porClave.get(k)).filter(Boolean)
+  // (V86b) TODOS los exclusivos ganados (el escaparate de «Todos mis logros»); los que lleva a la vitrina están en `vitrina.exclusivos`.
+  const exclusivos = salida.filter((x) => x.tipo === 'exclusivo' && !x.superado).sort((a, b) => new Date(b.en) - new Date(a.en))
   // (V82) Los exclusivos que AÚN se pueden ganar (P2b): la edición de este año de cada destino que todavía no has visitado este año, con cómo y hasta cuándo. Los que ya no se pueden ganar (ediciones de años pasados, el Probador) NUNCA salen.
   // Los de «solo en ocasiones especiales» (fundador, pionero) no tienen una fecha propia que enseñar, así que tampoco salen (DECISIONES_V82). Sin lecturas nuevas: sale de los datos y de lo ya ganado.
   const exclusivosAbiertos = []

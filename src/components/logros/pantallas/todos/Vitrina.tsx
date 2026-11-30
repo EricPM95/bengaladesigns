@@ -7,6 +7,7 @@ import { DibujoDeItem } from './dibujo'
 import { cuandoDe, etiquetaDe } from './formato'
 
 /**
+ * (V86b) Los exclusivos también abren la MISMA ficha que en «Todos mis logros» (la azul, con su pastilla «+ Llevar a mi vitrina» / «✓ En tu vitrina»).
  * «MI VITRINA» (V1 con piezas, V2 con las baldas vacías): el pedestal de las 7 maravillas, la balda de los Exclusivos y cuatro baldas de 4 huecos (logros de viajero, sellos, colecciones
  * y emblemas). Tocar una pieza la abre a pantalla grande con [Compartir] y [Quitar de mi vitrina]. Los emblemas que no se han encontrado no existen aquí: solo los encontrados.
  */
@@ -52,7 +53,7 @@ export function Vitrina({ g, abiertaInicial = null }: { g: Ganados; abiertaInici
             <div style={{ position: 'relative', borderRadius: 18, background: 'linear-gradient(180deg,rgba(200,210,255,.06),rgba(255,255,255,.02))', padding: '14px 6px 10px' }}>
               <div className="vt-oculto" style={{ display: 'flex', gap: 16, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollbarWidth: 'none', padding: '0 8px' }}>
                 {exclusivos.map((x) => (
-                  <button key={x.clave} type="button" aria-label={x.nombre} onClick={() => setAbierta({ clave: x.clave })} style={{ flex: 'none', minWidth: 44, minHeight: 44, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <button key={x.clave} type="button" aria-label={x.nombre} onClick={() => useHojasDeLogros.getState().abrirFicha(x.clave)} style={{ flex: 'none', minWidth: 44, minHeight: 44, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <DibujoDeItem item={x} tam={86} />
                     <span aria-hidden style={{ marginTop: 2, width: 62, height: 8, borderRadius: '50%', background: 'rgba(0,0,0,.45)' }} />
                   </button>
