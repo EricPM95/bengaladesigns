@@ -119,7 +119,7 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
           ) : !gps.ubicacion ? (
             <span data-comer-ubicacion data-comer-sin-ubicacion className="flex flex-wrap items-center gap-x-1 text-[13px] font-medium leading-[1.3] text-[#1C2230]/65">
               No tienes la ubicación activada ·
-              <button type="button" onClick={() => (gps.estado === 'no' ? setHojaUbicacion(true) : gps.pedir())} data-comer-usar-ubicacion className="inline-flex min-h-11 items-center font-bold underline underline-offset-[3px]" style={{ color: '#8E6820' }}>
+              <button type="button" onClick={() => (gps.estado === 'no' ? setHojaUbicacion(true) : gps.pedir(() => setHojaUbicacion(true)))} data-comer-usar-ubicacion className="inline-flex min-h-11 items-center font-bold underline underline-offset-[3px]" style={{ color: '#8E6820' }}>
                 {gps.estado === 'pidiendo' ? 'Buscando…' : 'Usar mi ubicación'}
               </button>
             </span>
@@ -214,7 +214,7 @@ export function useComidaDeAhora(route: Route, day: DayPlan, siguiente: Stop | n
   }
 }
 
-type PropsTarjetaDeComida = { route: Route; day: DayPlan; dateIso: string; meal: MealSlot; siguiente: Stop; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; onHecha: () => void; zonaUbicacion: ZonaUbicacion; ubicacionEstado: 'libre' | 'pidiendo' | 'no'; pedirUbicacion: () => void; hayUbicacion?: boolean; onSaltar: () => void }
+type PropsTarjetaDeComida = { route: Route; day: DayPlan; dateIso: string; meal: MealSlot; siguiente: Stop; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; onHecha: () => void; zonaUbicacion: ZonaUbicacion; ubicacionEstado: 'libre' | 'pidiendo' | 'no'; pedirUbicacion: (alNoPoder?: () => void) => void; hayUbicacion?: boolean; onSaltar: () => void }
 
 /** El rótulo de las cajas: lo que se tarda en comer (por dentro 1 h; cena 1 h 30; se enseña). */
 const TIEMPO_DE_COMER = '1 h'

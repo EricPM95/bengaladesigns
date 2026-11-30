@@ -62,15 +62,19 @@ function snapshotVigente(route: Route, day: DayPlan): { sinVer: Stop[]; ganados:
 
 /** Un sitio de la tira: su foto (la del viajero o la de la app), su nombre y, si ya se ha ganado, «Visto: lo has ganado». */
 function SitioDeLaTira({ parada, ciudad, suya, visto, nombre }: { parada: Stop; ciudad: string; suya: string | null; visto: boolean; nombre: string }): ReactNode {
-  const deLaApp = useFotoDeParada(suya ? null : parada, ciudad, null)
-  const foto = suya ?? deLaApp
+  // (V86c §2) Si la foto no carga (la del viajero, o la guardada en el viaje), se prueba con la de la app (o la del servidor) y, si tampoco, el degradado de color: nunca un cuadro en blanco.
+  const [suyaFalla, setSuyaFalla] = useState(false)
+  const [appFalla, setAppFalla] = useState(false)
+  const usaSuya = Boolean(suya) && !suyaFalla
+  const deLaApp = useFotoDeParada(usaSuya ? null : parada, ciudad, null, appFalla)
+  const foto = usaSuya ? suya : deLaApp
   return (
     <span data-sitio-sin-marcar={parada.id} data-sitio-visto={visto ? '1' : undefined} className="flex flex-none flex-col gap-[5px]" style={{ width: 92 }}>
       <span className="relative block" style={{ width: 92, height: 92 }}>
-        <span className="block overflow-hidden" style={{ width: 92, height: 92, borderRadius: 18, border: suya ? '2px solid #D2B67A' : '2px solid #FFFDF8', boxShadow: '0 8px 14px -8px rgba(28,34,48,.55)', boxSizing: 'border-box' }}>
-          <ParadaFoto nombre={nombre} photoUrl={foto} vista size={88} marca={false} carga="eager" />
+        <span className="block overflow-hidden" style={{ width: 92, height: 92, borderRadius: 18, border: usaSuya ? '2px solid #D2B67A' : '2px solid #FFFDF8', boxShadow: '0 8px 14px -8px rgba(28,34,48,.55)', boxSizing: 'border-box' }}>
+          <ParadaFoto nombre={nombre} photoUrl={foto} vista size={88} marca={false} carga="eager" alFallar={() => (usaSuya ? setSuyaFalla(true) : setAppFalla(true))} />
         </span>
-        {suya && <span data-tu-foto className="absolute flex items-center" style={{ left: 6, top: 6, height: 18, padding: '0 7px', borderRadius: 999, background: 'rgba(28,34,48,.7)', color: '#F3D88F', font: "700 9.5px 'Geist'" }}>Tu foto</span>}
+        {usaSuya && <span data-tu-foto className="absolute flex items-center" style={{ left: 6, top: 6, height: 18, padding: '0 7px', borderRadius: 999, background: 'rgba(28,34,48,.7)', color: '#F3D88F', font: "700 9.5px 'Geist'" }}>Tu foto</span>}
         {visto && (
           <span className="absolute flex items-center justify-center" style={{ right: 6, bottom: 6, width: 24, height: 24, borderRadius: '50%', background: '#2B7F45', border: '2px solid #FFFDF8' }}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -85,10 +89,13 @@ function SitioDeLaTira({ parada, ciudad, suya, visto, nombre }: { parada: Stop; 
 
 /** Una fila de «cuáles viste»: la foto, el nombre y la cámara para subir la foto de ese sitio. */
 function FilaDeSitio({ parada, ciudad, nombre, suya, alSubir }: { parada: Stop; ciudad: string; nombre: string; suya: string | null; alSubir: () => void }): ReactNode {
-  const deLaApp = useFotoDeParada(suya ? null : parada, ciudad, null)
+  const [suyaFalla, setSuyaFalla] = useState(false)
+  const [appFalla, setAppFalla] = useState(false)
+  const usaSuya = Boolean(suya) && !suyaFalla
+  const deLaApp = useFotoDeParada(usaSuya ? null : parada, ciudad, null, appFalla)
   return (
     <div data-sitio-por-elegir={parada.id} className="flex items-center gap-3 rounded-[20px] bg-[#FFFDF8] p-2.5" style={{ border: '1px solid rgba(181,138,46,.35)' }}>
-      <ParadaFoto nombre={nombre} photoUrl={suya ?? deLaApp} vista size={44} marca={false} carga="eager" />
+      <ParadaFoto nombre={nombre} photoUrl={usaSuya ? suya : deLaApp} vista size={44} marca={false} carga="eager" alFallar={() => (usaSuya ? setSuyaFalla(true) : setAppFalla(true))} />
       <span className="min-w-0 flex-1" style={{ font: "400 19px/1.1 'Instrument Serif',serif" }}>{nombre}</span>
       <button type="button" data-subir-foto-de-sitio onClick={alSubir} aria-label={`Lo vi: subir mi foto ${nombre}`} className="zona-toque flex h-11 flex-none items-center justify-center gap-1.5 rounded-full px-3.5" style={{ ...BOTON_CLARO, font: "700 12.5px 'Geist'" }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>

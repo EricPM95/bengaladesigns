@@ -14,6 +14,8 @@ import { cargarCompanero } from '../../../lib/companero'
 import { bannerAntes, etiquetaDeFase, faseDelViaje, lineaDeGrado, marcaDeColeccion, textoDeLoQueQueda, TEXTO_AL_COMPLETAR, type FaseDelViaje } from './hoja/textosHoja'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
+import { sonarAlVolverAVer } from './sonarAlVolverAVer'
+import { animacionDe } from '../../../lib/sonidos/animacionDe'
 import { usePasePintable } from '../../../lib/pago'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { Candado } from '../../pase/Candado'
@@ -52,6 +54,12 @@ export default function HojaLogros(): ReactNode {
   const [escena, setEscena] = useState<string | null>(null)
   // (LZ3b, V3) Al tocar un emblema de Lanzarote sale SU escena (la de Design, directo al sitio, sin frase de suspense) con SU nombre y SU línea, como en Roma.
   const [escenaTexto, setEscenaTexto] = useState<{ nombre: string; linea: string } | null>(null)
+  // (V86c §1) Al volver a ver el emblema de un secreto, suena su sonido, como la primera vez (el de Lanzarote y el del Coliseo, con su animación).
+  useEffect(() => {
+    if (!escena) return
+    const destino = escenaTexto ? 'lanzarote' : undefined
+    sonarAlVolverAVer('emblema', animacionDe('emblema', [{ tipo: 'emblema', id: escena, destino }]))
+  }, [escena, escenaTexto])
   // (V25) Si lo de logros no llega (falla o tarda), la hoja no se queda en el esqueleto para siempre: a los 10 s dice «No se ha podido cargar, vuelve a probar» con [Reintentar] y sigue funcionando con lo que tenga.
   const [intento, setIntento] = useState(0)
   const [tardaMucho, setTardaMucho] = useState(false)

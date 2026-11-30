@@ -2,6 +2,7 @@ import { intercambioDeExcursion, movimientoDeExcursion, rutaConElMovimiento } fr
 import { guardianDeSitios } from '../lib/sinSitiosRepetidos'
 import { recuperarDiaCompleto } from '../lib/recuperarDia'
 import { create } from 'zustand'
+import { conToqueDeVisto } from '../lib/toqueDeVisto'
 import { diaPasado, ordenRespetaLosPasados } from '../lib/diasPasados'
 import { dayCountryCode } from '../lib/flagColors'
 import type { TuAlojamiento } from '../lib/tuAlojamiento'
@@ -1822,8 +1823,9 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       return { route: updateDay(state.route, dayId, (day) => ({ ...day, stops: retimeStops(orderedStops), originalSnapshot: null })) }
     }),
 
+  // (V86c §5) Un toque de la persona: es lo único que cuenta para el aviso «Has visto…» (ver `lib/toqueDeVisto.ts`).
   checkInStop: (dayId, stopId) =>
-    set((state) => {
+    conToqueDeVisto(() => set((state) => {
       if (!state.route) return state
       const now = new Date().toISOString()
       return {
@@ -1832,10 +1834,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
           stops: day.stops.map((stop) => (stop.id === stopId ? { ...stop, checkedInAt: now, delayNotedAt: null } : stop)),
         })),
       }
-    }),
+    })),
 
   setStopVisto: (dayId, stopId, visto) =>
-    set((state) => {
+    conToqueDeVisto(() => set((state) => {
       if (!state.route) return state
       const now = new Date().toISOString()
       return {
@@ -1844,7 +1846,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
           stops: day.stops.map((stop) => (stop.id === stopId ? { ...stop, checkedInAt: visto ? now : null, delayNotedAt: null } : stop)),
         })),
       }
-    }),
+    })),
 
   setStopSaltada: (dayId, stopId, saltada) =>
     set((state) => {

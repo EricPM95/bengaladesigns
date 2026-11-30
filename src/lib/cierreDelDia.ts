@@ -9,6 +9,8 @@ import type { DayPlan, Route, Stop } from './types'
  * (H1, la de «durante el día», ya la decide `yaNoDaTiempo`, en hoyCambiarPlan.ts.) Cada una sale UNA vez por viaje y día (`avisosUnaVez`, con la clave de abajo). Nunca el día de vuelta. Vale igual en todos los destinos.
  */
 export const HORA_DEL_CIERRE_MIN = 22 * 60
+/** (V86c §3) La hoja de la mañana (H6, «Ayer tenías N sitios sin marcar») sale desde las 6:00, nunca antes (HOY pasa al día nuevo a las 00:00, pero a las 2 de la madrugada nadie ha empezado el día). */
+export const HORA_DE_LA_MANANA_MIN = 6 * 60
 
 /** La clave de `avisosUnaVez` de la hoja de cierre de ese día (H2 o H3: una sola entre las dos). */
 export const CLAVE_DEL_CIERRE = 'cierre-del-dia'

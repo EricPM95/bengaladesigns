@@ -7,6 +7,8 @@ import { useHojasDeLogros, type ExclusivoAbierto, type Ganados, type ItemGanado 
 import { DibujoDeItem } from './dibujo'
 import { hastaDe } from './formato'
 import { cifrasDeColeccion, numerosDeColeccion } from './numeros'
+import { sonarAlVolverAVer } from '../../momentos/sonarAlVolverAVer'
+import { animacionDe } from '../../../../lib/sonidos/animacionDe'
 
 /**
  * (V82 §1, §4) LOS ESCAPARATES DE «TODOS MIS LOGROS» (N1, P1, P1b, P1c, P2, P2b): la cabecera «Mi colección» con [Presumir de mi colección], el escaparate de las 7 maravillas y el de los exclusivos
@@ -130,7 +132,7 @@ export function BloqueMaravillas({ g }: { g: Ganados }): ReactNode {
         {final > 0 ? <FinalSieteMaravillas key={final} tam={280} /> : <MedallaDeSiete encendidas={ganadas.map((m) => m.id)} tam={280} />}
       </span>
       {completa && (
-        <button type="button" data-volver-a-ver-maravillas onClick={() => setFinal((n) => n + 1)} style={{ height: 44, padding: '0 22px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', background: 'rgba(255,253,248,.06)', color: ORO_CLARO, display: 'flex', alignItems: 'center', gap: 8, font: "700 14px 'Geist'", cursor: 'pointer' }}>
+        <button type="button" data-volver-a-ver-maravillas onClick={() => { sonarAlVolverAVer('maravilla', animacionDe('maravilla')); setFinal((n) => n + 1) }} style={{ height: 44, padding: '0 22px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', background: 'rgba(255,253,248,.06)', color: ORO_CLARO, display: 'flex', alignItems: 'center', gap: 8, font: "700 14px 'Geist'", cursor: 'pointer' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
           Volver a ver
         </button>

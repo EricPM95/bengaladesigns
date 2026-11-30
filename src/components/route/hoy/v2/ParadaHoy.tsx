@@ -299,7 +299,7 @@ export function IconoDeUbicacion() {
  * (V46; V59 §3) El recuadro de la ubicación de la tarjeta de la parada Y de la de la comida («Estás lejos…» / «Sin tu ubicación no sabemos cuándo llegas»). Una sola pieza.
  * `onLlegado`: con él sale [Ya he llegado] junto a [Usar mi ubicación]; sin él, solo [Usar mi ubicación]. `textoSin` cambia la frase de «sin ubicación» (la comida sin restaurante).
  */
-export function RecuadroDeUbicacion({ zona, destino, ubicacionEstado, pedirUbicacion, onLlegado, nombre, textoSin }: { zona: ZonaUbicacion; destino: string; ubicacionEstado: 'libre' | 'pidiendo' | 'no'; pedirUbicacion: () => void; onLlegado?: () => void; nombre: string; textoSin?: string }) {
+export function RecuadroDeUbicacion({ zona, destino, ubicacionEstado, pedirUbicacion, onLlegado, nombre, textoSin }: { zona: ZonaUbicacion; destino: string; ubicacionEstado: 'libre' | 'pidiendo' | 'no'; pedirUbicacion: (alNoPoder?: () => void) => void; onLlegado?: () => void; nombre: string; textoSin?: string }) {
   const [hoja, setHoja] = useState(false)
   if (zona === 'fuera')
     return (
@@ -319,7 +319,7 @@ export function RecuadroDeUbicacion({ zona, destino, ubicacionEstado, pedirUbica
           {textoSin ?? 'Sin tu ubicación no sabemos cuándo llegas'}
         </span>
         <div className="flex gap-2.5">
-          <button type="button" onClick={() => (ubicacionEstado === 'no' ? setHoja(true) : pedirUbicacion())} disabled={ubicacionEstado === 'pidiendo'} data-hoy-usar-ubicacion className="flex h-11 flex-1 items-center justify-center rounded-[14px] text-[14px] font-bold" style={BOTON_ORO}>
+          <button type="button" onClick={() => (ubicacionEstado === 'no' ? setHoja(true) : pedirUbicacion(() => setHoja(true)))} disabled={ubicacionEstado === 'pidiendo'} data-hoy-usar-ubicacion className="flex h-11 flex-1 items-center justify-center rounded-[14px] text-[14px] font-bold" style={BOTON_ORO}>
             {ubicacionEstado === 'pidiendo' ? 'Buscando…' : 'Usar mi ubicación'}
           </button>
           {onLlegado && (
@@ -361,7 +361,7 @@ export interface PropsParada {
   reservaSiguiente: Reservation | null
   ubicacion: Coordinates | null
   ubicacionEstado: 'libre' | 'pidiendo' | 'no'
-  pedirUbicacion: () => void
+  pedirUbicacion: (alNoPoder?: () => void) => void
   enCoche: boolean
   /** Al tocar [He terminado] (= el Visto de siempre). */
   onTerminado: () => void
@@ -553,7 +553,7 @@ export function TarjetaParada(p: PropsParada) {
               datos={{ 'data-hoy-trayecto': modoCaja, 'data-hoy-trayecto-zona': zona }}
               extra={
                 zona === 'ruta' && !p.cerrada ? (
-                  <button type="button" onClick={p.pedirUbicacion} data-hoy-actualizar-ubicacion className="-mb-1 flex min-h-11 items-center self-start text-[11px] font-bold underline underline-offset-[3px]" style={{ color: ORO_TEXTO }}>
+                  <button type="button" onClick={() => p.pedirUbicacion()} data-hoy-actualizar-ubicacion className="-mb-1 flex min-h-11 items-center self-start text-[11px] font-bold underline underline-offset-[3px]" style={{ color: ORO_TEXTO }}>
                     {p.ubicacionEstado === 'pidiendo' ? 'Buscando…' : 'Actualizar'}
                   </button>
                 ) : null

@@ -87,9 +87,9 @@ import { AvisoPlanActualizadoGlobal, useContexto } from './CambiarPlan'
 import { useLogrosStore } from '../../../../store/useLogrosStore'
 import { HojaDeCierre } from './HojaDelDia'
 import { HojaDeAyer } from './HojaDeAyer'
-import { CLAVE_DEL_CIERRE, CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER, diaDeAyer, sinVerDelDia, tocaCierreDeHoy } from '../../../../lib/cierreDelDia'
+import { CLAVE_DEL_CIERRE, CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER, HORA_DE_LA_MANANA_MIN, diaDeAyer, sinVerDelDia, tocaCierreDeHoy } from '../../../../lib/cierreDelDia'
 import { useMomentosUI } from '../../../logros/momentos/useMomentosUI'
-import { abrirElResumenDeUnDia } from '../../../logros/momentos/resumenDelDia'
+import { abrirElResumenDeUnDia, claveDelResumen, resumenDeAyerPorEnseñar } from '../../../logros/momentos/resumenDelDia'
 import { useCuenta } from '../../../cuenta/useCuenta'
 import { UbicacionDeHoy } from './UbicacionDeHoy'
 import { zonaDeUbicacion } from '../../../../lib/ubicacionHoy'
@@ -331,13 +331,23 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const ayerCerrable = conPaseOPrueba0 && !esVuelta ? diaDeAyer(route, dateIso) : null
   // (V66, 22) [Sin fuerzas] → «¿Acabamos aquí el día y descansas?» → [Sí, acabar el día]: sale «Por hoy ya está» (H2) ya, sin esperar a las 22:00, y al cerrarla, el resumen del día.
   const [cierreForzado, setCierreForzado] = useState(false)
+  // (V86c §3) El resumen de ayer que no salió va ANTES que H6, nunca después: aquí se pide (una sola vez, con la misma marca del móvil que usa el anfitrión de los momentos) y H6 espera a que acabe. Un día en el que no se ganó nada no lo enseña y H6 sigue.
+  const tripIdDelResumen = useSyncStore.getState().activeTripId ?? (demoActivo() ? route.id : null)
+  const resumenDeAyerAntes = Boolean(conPaseOPrueba0 && !esVuelta && ayerCerrable && logrosActivos() && cuentaApp.tipo === 'cuenta' && tripIdDelResumen && resumenDeAyerPorEnseñar(route, dateIso, (iso) => { try { return window.localStorage.getItem(claveDelResumen(tripIdDelResumen, iso)) === 'si' } catch { return false } }))
+  useEffect(() => {
+    if (!resumenDeAyerAntes || !ayerCerrable || !tripIdDelResumen) return
+    abrirElResumenDeUnDia(tripIdDelResumen, ayerCerrable.iso, true, (de) => useMomentosUI.getState().abrirResumenDia(de))
+    repintarCierre((n) => n + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumenDeAyerAntes, ayerCerrable?.iso, tripIdDelResumen])
   const cierreDelDia: { variante: 'h2' | 'h6'; dia: DayPlan; iso: string } | null =
     cierreForzado && !esVuelta
       ? { variante: 'h2', dia: day, iso: dateIso }
       : conPaseOPrueba0 && !esVuelta && tocaCierreDeHoy({ day, ahoraMin: ahoraMinHoy }) && !yaDicho(route.id, dateIso, CLAVE_DEL_CIERRE)
       ? { variante: 'h2', dia: day, iso: dateIso }
       // (V84) Por la mañana, solo H6 («Ayer tenías N sitios sin marcar»; sustituye a H3), una vez al día y nunca el mismo día que «Lo de ayer también cuenta» (V8).
-      : ayerCerrable && sinVerDelDia(ayerCerrable.day).length > 0 && !yaDicho(route.id, ayerCerrable.iso, CLAVE_DEL_CIERRE) && !yaDicho(route.id, dateIso, CLAVE_LO_DE_AYER)
+      // (V86c §3) H6 desde las 6:00, nunca antes; y el resumen de ayer que esté por enseñar sale ANTES (H6 lo espera).
+      : ayerCerrable && ahoraMinHoy >= HORA_DE_LA_MANANA_MIN && !resumenDeAyerAntes && sinVerDelDia(ayerCerrable.day).length > 0 && !yaDicho(route.id, ayerCerrable.iso, CLAVE_DEL_CIERRE) && !yaDicho(route.id, dateIso, CLAVE_LO_DE_AYER)
         ? { variante: 'h6', dia: ayerCerrable.day, iso: ayerCerrable.iso }
         : null
   const cerrarCierre = () => {

@@ -177,6 +177,8 @@ async function parteOrden() {
   console.log('3. El orden al acabar el día (un Chrome)')
   const { a, ev, montar, dia, hay, texto, clic, despejar } = await abrirViaje(false)
   try {
+    // (V86c) Un día sin nada ganado ya no enseña el resumen: la demo trae un día con cosas ganadas para poder ver el orden.
+    await ev(`(async () => { const api = await import('/src/components/logros/momentos/api.ts'); const d = ${JSON.stringify(conCuentas(ROMA))}; api.datosDePrueba.estado = d.estado; api.datosDePrueba.resumen = d.resumen; return true })()`)
     // Cada Visto de ejemplo de la demo abre sus hojas por turnos (con la espera de la ubicación): se cierran hasta que sale lo que se espera (tope 45 s).
     const hastaQueSalga = async (sel, seg = 45) => {
       for (let i = 0; i < seg && !(await hay(sel)); i++) await despejar(1)
@@ -234,9 +236,16 @@ async function parteManana() {
   const { a, ev, montar, dia, hay, texto, clic, despejar } = await abrirViaje(false)
   try {
     const txt = () => texto('[data-hoja-cierre="h6"]')
+    // (V86c) Un día sin nada ganado ya no enseña el resumen: la demo trae un día con cosas ganadas para poder ver el orden.
+    await ev(`(async () => { const api = await import('/src/components/logros/momentos/api.ts'); const d = ${JSON.stringify(conCuentas(ROMA))}; api.datosDePrueba.estado = d.estado; api.datosDePrueba.resumen = d.resumen; return true })()`)
     // H6 con 5 sitios sin marcar (uno ya hecho ayer), sin fotos.
     await montar({ iso: dia(3), min: 9 * 60, marcar: 2, paradas: 6, hechas: 1 })
-    await a.esp(1500)
+    // (V86c) Por la mañana el Resumen de ayer sale ANTES que H6 (y H6 espera a que se cierre).
+    for (let i = 0; i < 30 && !(await hay('[data-resumen-del-dia="manana"]')); i++) await despejar(1)
+    debe((await hay('[data-resumen-del-dia="manana"]')) && !(await hay('[data-hoja-cierre="h6"]')), 'resumen-de-ayer-antes-que-h6', 'por la mañana sale primero el Resumen de ayer y H6 espera')
+    await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenDia(); return true })()")
+    for (let i = 0; i < 30 && !(await hay('[data-hoja-cierre="h6"]')); i++) await despejar(1)
+    await a.esp(1200)
     let t = await txt()
     debe(/Ayer tenías 5 sitios sin marcar/.test(t), 'h6-titulo', `«Ayer tenías 5 sitios sin marcar»: ${t.slice(0, 80)}`)
     const sin = JSON.parse(await ev('JSON.stringify(window.__sinVer)'))
@@ -254,10 +263,11 @@ async function parteManana() {
     debe((await hay('[data-propuesta-tarjetas]')), 'h6-lista-tarjetas', 'con las tarjetas de H3 (una por sitio, con su cuadrado)')
     // Cerrar con «Dejarlo como está»: una vez al día
     await clic('Dejarlo como está')
-    for (let i = 0; i < 30 && !(await hay('[data-resumen-del-dia="manana"]')); i++) await despejar(1)
+    for (let i = 0; i < 8; i++) await despejar(1)
     debe(!(await hay('[data-hoja-cierre]')), 'h6-se-cierra', 'se cierra')
-    debe(await hay('[data-resumen-del-dia="manana"]'), 'h6-despues-r2', 'después de H6 sale el Resumen de ayer (R2)')
-    await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenDia(); return true })()")
+    debe(!(await hay('[data-resumen-del-dia]')), 'h6-no-abre-resumen-despues', '(V86c) después de H6 NO sale el Resumen de ayer: ya salió antes')
+    // Las demás mañanas de esta parte no prueban el resumen: la demo vuelve a no traer nada ganado (el resumen de ayer no sale) y H6 sale directamente.
+    await ev("(async () => { const api = await import('/src/components/logros/momentos/api.ts'); api.datosDePrueba.estado = null; api.datosDePrueba.resumen = null; return true })()")
     await ev("(async () => { (await import('/src/store/useRouteStore.ts')).useRouteStore.getState().setMode('explore'); return true })()")
     await a.esp(500)
     await ev("(async () => { (await import('/src/store/useRouteStore.ts')).useRouteStore.getState().setMode('today'); return true })()")

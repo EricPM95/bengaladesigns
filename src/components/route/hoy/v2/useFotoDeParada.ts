@@ -6,12 +6,16 @@ import { fetchPlacePhoto, photoNameOf } from '../../../../lib/placePhoto'
  * La foto de una parada de HOY v2. Si la parada ya trae su foto (la pone `enrichRoutePhotos` al crear el viaje), esa. Si viene sin ella (un viaje de pruebas, una parada añadida a mano),
  * la pide al servidor por su nombre, igual que la app: la propia del destino, la de Unsplash que mencione el sitio o ninguna (nunca la de otro sitio).
  */
-export function useFotoDeParada(parada: Stop | null, ciudad: string, dateIso: string | null): string {
+/**
+ * (V86c §2) `fallo`: la foto que traía la parada (la guardada en el viaje) no carga (una dirección vieja, un sitio sin ella en el móvil): se ignora y se pide la del servidor por su nombre, una vez. Sin `fallo`, todo como siempre.
+ * Consulta: al servidor propio (`/api/place-photo`, no Supabase), una vez por parada y solo si su foto falla; baja un JSON de ~0,3 KB.
+ */
+export function useFotoDeParada(parada: Stop | null, ciudad: string, dateIso: string | null, fallo = false): string {
   const [pedida, setPedida] = useState<{ id: string; url: string } | null>(null)
   const id = parada?.id ?? ''
-  const sinFoto = Boolean(parada) && !parada!.photoUrl
+  const sinFoto = Boolean(parada) && (!parada!.photoUrl || fallo)
   useEffect(() => {
-    if (!parada || !sinFoto || parada.isBreak || parada.isArrival || parada.fixedPhotoUrl) return undefined
+    if (!parada || !sinFoto || parada.isBreak || parada.isArrival || (parada.fixedPhotoUrl && !fallo)) return undefined
     let vivo = true
     void fetchPlacePhoto(photoNameOf(parada), ciudad, parada.wikipediaTitle, 'regular', dateIso, Boolean(parada.noOwnPhoto)).then((url) => {
       if (vivo && url) setPedida({ id, url })
@@ -20,7 +24,8 @@ export function useFotoDeParada(parada: Stop | null, ciudad: string, dateIso: st
       vivo = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, sinFoto, ciudad, dateIso])
+  }, [id, sinFoto, ciudad, dateIso, fallo])
   if (!parada) return ''
+  if (fallo) return pedida?.id === id ? pedida.url : ''
   return parada.photoUrl || (pedida?.id === id ? pedida.url : '')
 }

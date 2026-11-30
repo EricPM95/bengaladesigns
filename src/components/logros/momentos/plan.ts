@@ -1,5 +1,6 @@
 import type { Momento } from '../../../lib/logros'
 import ajustes from '../../../../data/logros/ajustes.json'
+import { animacionDe } from '../../../lib/sonidos/animacionDe'
 
 /**
  * El reparto en pantallas de las sorpresas (Tanda 8B2). Pura: sin React. NO reordena: el orden lo manda el servidor (`ajustes.json › orden_momentos`, el único
@@ -101,3 +102,15 @@ export function gradoAnterior(m: Momento): string | null {
   if (texto(m, 'sello') === 'vaticano' && g === 'plata') return null // el Vaticano no tiene bronce
   return GRADOS[i - 1]
 }
+
+/** El sonido de una pantalla: el de siempre por tipo, y para un sello que sube de grado, la medalla de ese grado (bronce < plata < oro < diamante). (V86c: antes vivía en `Reproductor`; ahora lo comparten el Reproductor y [Volver a ver].) */
+export function sonidoDeLaPantalla(p: { tipo: TipoPantalla; momentos: Momento[] }): string {
+  if (p.tipo === 'sello') {
+    const g = String(p.momentos[0]?.grado ?? '')
+    if (['bronce', 'plata', 'oro', 'diamante'].includes(g)) return `medalla_${g}`
+  }
+  return sonidoDePantalla(p.tipo)
+}
+
+/** (V40) De qué animación del estudio de sonidos es esta pantalla (el emblema del Coliseo, una o varias colecciones, la maravilla 4…). */
+export const animacionDeLaPantalla = (p: { tipo: TipoPantalla; momentos: Momento[] }): string | null => animacionDe(sonidoDeLaPantalla(p), p.momentos)

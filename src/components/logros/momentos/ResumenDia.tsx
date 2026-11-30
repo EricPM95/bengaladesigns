@@ -139,9 +139,10 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   const lineas = filasQueSeEnsenan(cuentas)
   const hayAlgo = lineas.length > 0 || sellosDelDia.length > 0
   const esperando = !listo && !hayAlgo
-  // (V84, R3) Un día sin nada ganado también sale (la medalla, el aviso, las fotos y el enlace), si hay una medalla o fotos que enseñar. En el estudio de sonidos sí, para poder verlo y oírlo.
+  // (V84, R3; V86c: ya no sale, ver abajo) Antes un día sin nada ganado salía con su medalla y el aviso. Solo el estudio de sonidos lo enseña así, para poder verlo y oírlo.
   const sinNada = listo && !hayAlgo
-  const sinNadaQueEnseñar = sinNada && !estado && !dentroDelEstudio()
+  // (V86c §3, Eric) Un día en el que no se ganó NADA nuevo no enseña el resumen (la pantalla con un hueco enorme parecía un error): se cierra sola y la fila sigue con lo siguiente. Solo el estudio de sonidos lo enseña vacío.
+  const sinNadaQueEnseñar = sinNada && !dentroDelEstudio()
   useEffect(() => {
     if (sinNadaQueEnseñar) alCerrar()
   }, [sinNadaQueEnseñar]) // eslint-disable-line react-hooks/exhaustive-deps

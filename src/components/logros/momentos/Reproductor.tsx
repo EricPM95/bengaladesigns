@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
 import { cortarSonidos, momentosConSonido, prepararSonido, sonar, vibrar } from '../../../lib/sonidos'
-import { animacionDe } from '../../../lib/sonidos/animacionDe'
 import { aplicarYa, esperaDe } from '../../../lib/sonidos/estudioDeEric'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { datosDePrueba, estadoGuardado, marcarAnimacionVista, pedirEstado, type EstadoLogros } from './api'
 import { PantallaDeMomento } from './pantallas'
-import { clavesDe, destinoDelVuelo, ordenarComoElServidor, planificar, sonidoDePantalla } from './plan'
+import { animacionDeLaPantalla, clavesDe, destinoDelVuelo, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from './plan'
 import { volar, type DestinoVuelo } from './vuelo'
 import { useMomentosUI } from './useMomentosUI'
 
@@ -19,17 +18,6 @@ import { useMomentosUI } from './useMomentosUI'
  *   - la EXP ganada va como una línea pequeña («+40 EXP») dentro de la primera pantalla.
  * Lo que se ha visto entero se marca como visto en el servidor (el botón late y no hay puntito); lo que se salta deja el puntito.
  */
-/** El sonido de una pantalla: el de siempre por tipo, y para un sello que sube de grado, la medalla de ese grado (bronce < plata < oro < diamante). */
-function sonidoDeLaPantalla(p: { tipo: Parameters<typeof sonidoDePantalla>[0]; momentos: Momento[] }): string {
-  if (p.tipo === 'sello') {
-    const g = String(p.momentos[0]?.grado ?? '')
-    if (['bronce', 'plata', 'oro', 'diamante'].includes(g)) return `medalla_${g}`
-  }
-  return sonidoDePantalla(p.tipo)
-}
-
-/** (V40) De qué animación del estudio de sonidos es esta pantalla (el emblema del Coliseo, una o varias colecciones, la maravilla 4…). */
-const animacionDeLaPantalla = (p: { tipo: Parameters<typeof sonidoDePantalla>[0]; momentos: Momento[] }): string | null => animacionDe(sonidoDeLaPantalla(p), p.momentos)
 const enElVisor = (): boolean => Boolean((window as unknown as { __estudioVisor?: unknown }).__estudioVisor)
 
 export default function Reproductor({ momentos, exp: _exp = null, onTerminar }: { momentos: Momento[]; exp?: { ganada: number } | null; onTerminar: () => void }): ReactNode {

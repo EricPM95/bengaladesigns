@@ -3,6 +3,7 @@ import { demoActivo, enviarDeshacerVisto, logrosActivos, pedirUnirFotos, vaciarC
 import { cambiosDeVistos } from '../../lib/vistosPorPersona'
 import { sonar, vibrar } from '../../lib/sonidos'
 import { alQuitarVisto, procesarVisto, VistoFlujo } from './visto/VistoFlujo'
+import { hayToqueDeVisto } from '../../lib/toqueDeVisto'
 import { esEcoRemoto } from '../../lib/viajeEnDirecto'
 import { fechasDelViaje, hoyLocal } from './visto/fechas'
 import { useLogrosStore } from '../../store/useLogrosStore'
@@ -44,6 +45,8 @@ function Encendido() {
     if (!hayCuenta || !tripId) return undefined
     return useRouteStore.subscribe((estado, previo) => {
       // (V27) Los [Visto] que llegan de OTRO móvil (el viaje compartido que se refresca) no son un toque de esta persona: ni suenan ni abren ninguna hoja («Guarda un recuerdo de…» le salía sola a Alicia).
+      // (V86c §5) Solo un toque de la persona en [Visto] sale como aviso, suena y se manda; lo que llega al abrir o sincronizar el viaje (la copia del servidor, los Vistos de `stop_visits`), nunca.
+      if (!hayToqueDeVisto()) return
       const cambios = cambiosDeVistos(previo.route, estado.route)
       if (cambios.length === 0 || esEcoRemoto(estado.route)) return
       for (const cambio of cambios) {

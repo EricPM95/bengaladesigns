@@ -23,7 +23,7 @@ export function LineaUbicacion({ route, referencia, enCoche, enLaRuta, onUbicaci
     <>
       <span data-anadir-ubicacion data-anadir-sin-ubicacion className="flex flex-wrap items-center gap-x-1 text-[13px] leading-[1.4] text-[#1C2230]/65">
         No tienes la ubicación activada ·
-        <button type="button" onClick={() => (gps.estado === 'no' ? setHoja(true) : gps.pedir())} data-anadir-usar-ubicacion className="inline-flex min-h-11 items-center font-bold underline underline-offset-[3px]" style={{ color: '#8E6820' }}>
+        <button type="button" onClick={() => (gps.estado === 'no' ? setHoja(true) : gps.pedir(() => setHoja(true)))} data-anadir-usar-ubicacion className="inline-flex min-h-11 items-center font-bold underline underline-offset-[3px]" style={{ color: '#8E6820' }}>
           {gps.estado === 'pidiendo' ? 'Buscando…' : 'Usar mi ubicación'}
         </button>
       </span>
