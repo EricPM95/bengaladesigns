@@ -1,13 +1,13 @@
 # Estado de la tanda v86b
 
-**Última actualización: 30/11/26, 14:16**
+**Última actualización: 30/11/26, 14:33**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Capturas en iPhone de vitrina, bola, logro al acabar, estudio y gemas Coliseo
+Pruebas pasadas (V86b 61, V83 92, V85 102, Logros1 459, Logros2 53, Jutrip 130 en 0); HOY2_B y C tras el arreglo; documentos
 
 ## Qué falta
-Pasar pruebas V83 V85 Logros1 Logros2 Jutrip; REPASO; subir
+REPASO, puntos, checklist, build, subir, jutrip.app, cerrar procesos
 
 ## Procesos abiertos ahora mismo
 - node: 3
