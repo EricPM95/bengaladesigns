@@ -105,7 +105,7 @@ async function parteResumenes() {
     await abrirResumen(a, unaSolaCosa(), { fotos: [] })
     await a.esp(3500)
     t = await texto('[data-resumen-del-dia]')
-    debe((await ev("document.querySelectorAll('[data-fila-resumen]').length")) === 1 && t.includes('Pedazo nuevo') && !t.includes('Pedazos nuevos'), 'r1b-una-fila', 'con una sola cosa, una sola fila y en singular')
+    debe((await ev("document.querySelectorAll('[data-fila-resumen]').length")) === 1 && t.includes('Gema nueva') && !t.includes('Gemas nuevas'), 'r1b-una-fila', 'con una sola cosa, una sola fila y en singular')
     debe(!(await hay('[data-resumen-fotos]')), 'r1b-sin-fotos', 'si ese día no hizo fotos, la tira no sale')
     debe(t.includes('Tu medalla de Roma, en bronce'), 'r1b-medalla-nace', '«Tu medalla de Roma, en bronce» (nace ese día)')
     await cerrar()

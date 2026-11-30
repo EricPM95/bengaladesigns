@@ -15,10 +15,21 @@
 
 export const pushActivo = (env = process.env) => String(env.PUSH_ACTIVO ?? '').toLowerCase() === 'true'
 
+/**
+ * «Te quedan 3 días para reclamar tus 2 sorpresas de Roma» (la campana). Con una sola: «tu 1 sorpresa» (V86e); si lo que falta son gemas y no sorpresas: «tus 2 gemas».
+ * (Solo texto: no hace ninguna consulta.)
+ */
+export function textoQuedanDias(dias, pend, ciudad) {
+  const n = pend.sorpresas || pend.pedazos
+  const palabra = pend.sorpresas ? (n === 1 ? 'sorpresa' : 'sorpresas') : (n === 1 ? 'gema' : 'gemas')
+  const quedan = dias === 1 ? 'Te queda 1 día' : `Te quedan ${dias} días`
+  return `${quedan} para reclamar ${n === 1 ? 'tu' : 'tus'} ${n} ${palabra} de ${ciudad}`
+}
+
 /** El texto de cada aviso. */
 export function textoDeAviso(aviso) {
   const p = aviso.payload ?? {}
-  if (aviso.tipo === 'quedan_dias') return { titulo: p.ciudad ? `${p.ciudad}: tus sorpresas te esperan` : 'Tus sorpresas te esperan', cuerpo: p.texto ?? `Te quedan ${p.dias ?? 3} días para reclamar tus sorpresas.` }
+  if (aviso.tipo === 'quedan_dias') return { titulo: p.ciudad ? `${p.ciudad}: tus sorpresas te esperan` : 'Tus sorpresas te esperan', cuerpo: p.texto ?? (p.dias === 1 ? 'Te queda 1 día para reclamar tus sorpresas.' : `Te quedan ${p.dias ?? 3} días para reclamar tus sorpresas.`) }
   return { titulo: 'Tu resumen del viaje ya está', cuerpo: 'Mira todo lo que has conseguido en tu viaje.' }
 }
 

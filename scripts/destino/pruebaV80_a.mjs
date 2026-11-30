@@ -293,7 +293,7 @@ async function parteRoma() {
     await a.evaluar("window.__pedazosDemo = { 'Pompeya': ['Casco de gladiador'] }; true")
     await montar(v, { dia: 3, min: 9 * 60, fecha: '2026-11-26', excursion: POMPEYA, reservas: [reservaP()] })
     const ped = await texto('[data-hoy-pedazos]')
-    debe(/pedazo/i.test(ped) && /Casco de gladiador/.test(ped), 'rm-pedazos', `con pedazo: la pieza de la parada («${ped}»)`)
+    debe(/gema/i.test(ped) && /Casco de gladiador/.test(ped), 'rm-pedazos', `con pedazo: la pieza de la parada («${ped}»)`)
     await a.evaluar('delete window.__pedazosDemo; true')
     // [He terminado]
     await montar(v, { dia: 3, min: 9 * 60, fecha: '2026-11-26', excursion: POMPEYA, reservas: [reservaP()] })

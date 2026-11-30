@@ -556,7 +556,7 @@ if (import.meta.env.DEV && demoActivo()) {
       const stop = dia?.stops[stopIndex]
       if (!route || !dia || !stop) return false
       const parada: ParadaVista = { tripId: route.id, dayId: dia.id, dayNumber: dia.dayNumber, stopId: stop.id, nombre: stop.name }
-      abrirHoja({ tipo, parada, nombreSitio: displayStopName(stop.name), fotoDentro, pedazo: tipo === 'ganado' ? ({ tipo: 'suma', nombre: 'Los imprescindibles de Roma', linea: '3 de 8', primera_vez: true } as never) : null, mensaje: tipo === 'lejos' ? `Parece que no estás ${enSitio(displayStopName(stop.name))}. Tu pedazo te espera allí.` : null })
+      abrirHoja({ tipo, parada, nombreSitio: displayStopName(stop.name), fotoDentro, pedazo: tipo === 'ganado' ? ({ tipo: 'suma', nombre: 'Los imprescindibles de Roma', linea: '3 de 8', primera_vez: true } as never) : null, mensaje: tipo === 'lejos' ? `Parece que no estás ${enSitio(displayStopName(stop.name))}. Tu gema te espera allí.` : null })
       return true
     }
   })

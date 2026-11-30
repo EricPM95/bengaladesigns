@@ -971,7 +971,7 @@
       ],
       "duracion": 3.3,
       "golpe": 2.1,
-      "nombre": "Pedazo que entra en su círculo",
+      "nombre": "Gema que entra en su círculo",
       "sonidos_de_code": [
         {
           "clave": "archivo:clic",
@@ -1057,7 +1057,7 @@
       ],
       "duracion": 5.884,
       "golpe": 2.1,
-      "nombre": "Pedazos nuevos (dos colecciones a la vez)",
+      "nombre": "Gemas nuevas (dos colecciones a la vez)",
       "sonidos_de_code": [
         {
           "clave": "archivo:clic",
@@ -1143,7 +1143,7 @@
       ],
       "duracion": 8.468,
       "golpe": 2.1,
-      "nombre": "Pedazos nuevos (tres colecciones a la vez)",
+      "nombre": "Gemas nuevas (tres colecciones a la vez)",
       "sonidos_de_code": [
         {
           "clave": "archivo:clic",

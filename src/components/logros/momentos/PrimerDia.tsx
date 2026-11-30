@@ -53,7 +53,7 @@ export default function PrimerDia({ alCerrar }: { alCerrar?: () => void } = {}):
     useMomentosUI.getState().ponerPrimerDia(false)
   }
   const filas: { icono: string; fondo: string; color: string; texto: ReactNode }[] = [
-    { icono: ICONOS.visto, fondo: '#F3E3B8', color: '#4A3612', texto: <>Toca <em style={{ fontStyle: 'normal', fontWeight: 700 }}>Visto</em> en cada sitio y gana sus pedazos.</> },
+    { icono: ICONOS.visto, fondo: '#F3E3B8', color: '#4A3612', texto: <>Toca <em style={{ fontStyle: 'normal', fontWeight: 700 }}>Visto</em> en cada sitio y gana sus gemas.</> },
     { icono: ICONOS.gema, fondo: 'linear-gradient(140deg,#2A3146,#141826)', color: ORO, texto: 'Algunos sitios esconden un Emblema Oculto: haz la foto y descúbrelo.' },
     { icono: ICONOS.pin, fondo: '#FFFDF8', color: '#1C2230', texto: 'Todo se guarda en el botón flotante.' },
   ]

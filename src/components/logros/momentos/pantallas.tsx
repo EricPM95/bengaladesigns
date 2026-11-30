@@ -135,7 +135,7 @@ function PantallaPedazos({ pantalla, estado, onSeguir, onSaltarTodo, paso }: Pro
     }),
   ).map((f) => ({ ...f, nuevos: nuevosDe(f.id) }))
   const solo = filas.length === 1
-  const ojo = solo ? 'Un pedazo nuevo' : 'Pedazos nuevos'
+  const ojo = solo ? 'Una gema nueva' : 'Gemas nuevas'
   // (V38B) UNO DETRÁS DE OTRO: cada insignia empieza cuando la anterior ha acabado del todo (su animación y su sonido, más una pausa corta); el hueco sale de los números reales (tiempos.ts), no de un 1,6 fijo.
   // Cada insignia hace sonar su pedazo (la primera ya sonó al ganarlo o al entrar la pantalla): +1 semitono por repetición. [Seguir] sale al acabar la última.
   const reducido = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)

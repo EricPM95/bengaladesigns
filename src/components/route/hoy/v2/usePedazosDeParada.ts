@@ -33,7 +33,7 @@ export function piezaDeParada(tripId: string | null, paradaId: string): { colecc
 
 /** «Aquí ganas 1 pedazo» / «Aquí ganas 2 pedazos». */
 export function etiquetaDePedazos(nombres: string[]): string {
-  return nombres.length === 1 ? 'Aquí ganas 1 pedazo' : `Aquí ganas ${nombres.length} pedazos`
+  return nombres.length === 1 ? 'Aquí ganas una gema' : `Aquí ganas ${nombres.length} gemas`
 }
 
 /** El nombre de la colección; con dos o más, la primera y «y 1 más». */
@@ -87,5 +87,5 @@ export function textoDePedazos(nombres: string[]): string | null {
   if (nombres.length === 0) return null
   const q = nombres.map((n) => `«${n}»`)
   const lista = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} y ${q[q.length - 1]}`
-  return `Aquí ${nombres.length === 1 ? 'ganas 1 pedazo' : `ganas ${nombres.length} pedazos`}: ${lista}`
+  return `Aquí ${nombres.length === 1 ? 'ganas una gema' : `ganas ${nombres.length} gemas`}: ${lista}`
 }

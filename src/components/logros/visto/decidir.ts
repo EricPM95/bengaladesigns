@@ -51,7 +51,7 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
   const nombreSitio = nombreDeParada(nombreParada)
   const base = { nombreSitio, fotoDentro: r.foto_dentro ?? null, pedazo: null, mensaje: null, esImportante: r.es_importante === true }
   if (r.motivo === 'pregunta_medio_dia' || r.repetido) return null
-  if (r.motivo === 'lejos' && (r.hay_pedazo || r.hay_emblema)) return { ...base, tipo: 'lejos', mensaje: `¿Ya has estado hoy ${enSitio(nombreSitio)}? Sube una foto que hiciste allí y gana tu pedazo.` }
+  if (r.motivo === 'lejos' && (r.hay_pedazo || r.hay_emblema)) return { ...base, tipo: 'lejos', mensaje: `¿Ya has estado hoy ${enSitio(nombreSitio)}? Sube una foto que hiciste allí y gana tu gema.` }
   // (V66, 2) «Guarda un recuerdo» solo en los sitios importantes (imprescindibles y maravillas); en el resto de paradas, nunca (Eric: «es muy pesado foto en todos los lugares»).
   const recuerdo: HojaDecidida | null = r.es_importante ? { ...base, tipo: 'recuerdo' } : null
   if (r.motivo === 'lejos') return recuerdo
@@ -71,7 +71,7 @@ export function faltaDe(tipo: TipoDeHoja, esImportante = true): QueFalta | null 
 
 export const TEXTO_DE_FALTA: Record<QueFalta, string> = {
   sorpresa: 'Te espera una sorpresa: sube tu foto',
-  pedazo: 'Haz una foto y gana tu pedazo',
+  pedazo: 'Haz una foto y gana tu gema',
   recuerdo: 'Guarda un recuerdo',
 }
 

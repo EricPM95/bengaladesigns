@@ -102,7 +102,7 @@ function Pregunta({ foto, tripId }: { foto: FotoDelReclamo; tripId: string }) {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar un sitio" data-reclamar="buscador" className="h-11 rounded-full border px-4" style={{ borderColor: 'rgba(28,34,48,.16)', font: "400 14px 'Geist'" }} />
         {delDia.length > 0 && (
           <>
-            <span style={{ ...ETIQUETA, marginTop: 4 }}>De ese día, sin su pedazo</span>
+            <span style={{ ...ETIQUETA, marginTop: 4 }}>De ese día, sin su gema</span>
             {delDia.map(fila)}
           </>
         )}
@@ -147,7 +147,7 @@ function Resumen() {
                 <b style={{ font: "700 14px 'Geist'", color: '#FFFDF8' }}>¿Por qué no cuentan?</b>
                 <span>Las fotos enviadas por WhatsApp y las capturas de pantalla pierden los datos que dicen dónde y cuándo se hicieron.</span>
                 <span>
-                  <b>¿Las hizo tu compañero de viaje?</b> Cuando él las suba desde su móvil, podrás ganar el mismo pedazo con <b>Yo también estaba</b>.
+                  <b>¿Las hizo tu compañero de viaje?</b> Cuando él las suba desde su móvil, podrás ganar la misma gema con <b>Yo también estaba</b>.
                 </span>
                 <span>
                   <b>También puede pasártelas</b> por AirDrop o por WhatsApp como documento: así no pierden nada.

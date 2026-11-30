@@ -29,7 +29,7 @@ for (const [r, tipo, falta] of [
 }
 
 // 4. Los textos llevan el nombre de LA parada marcada.
-debe(hojaSegunRespuesta({ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'Panteón').mensaje === '¿Ya has estado hoy en el Panteón? Sube una foto que hiciste allí y gana tu pedazo.', 'lejos: «Parece que no estás en Panteón…»')
+debe(hojaSegunRespuesta({ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'Panteón').mensaje === '¿Ya has estado hoy en el Panteón? Sube una foto que hiciste allí y gana tu gema.', 'lejos: «Parece que no estás en Panteón…»')
 debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', es_importante: true }, 'Coliseo (noche)').nombreSitio === 'Coliseo', 'el «(noche)» no sale en el nombre')
 debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca' }, 'Panteón') === null, 'un sitio que no es importante no enseña «Guarda un recuerdo» (V66-6)')
 

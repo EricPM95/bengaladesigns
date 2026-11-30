@@ -185,7 +185,7 @@ console.log('2. El código y los textos')
   debe(/useLogrosStore\.getState\(\)\.recibir\(r\)/.test(lib) && !/alAlbum[^\n]*companero|subirFoto/.test(lib.replace(/subirMiFoto[\s\S]*$/, '')), 'recuerdos', '[Yo también estaba] no sube nada a los recuerdos (solo [Subir mi foto], con la foto de uno mismo)')
   debe(/void alAlbum\(archivo/.test(lib), 'recuerdos', '[Subir mi foto]: la foto que vale va a SUS recuerdos')
   debe(leer('src/hooks/useAppNotices.ts').includes('companero:${p.viaje ?? \'\'}:${p.sitio}') && /label: 'Ahora'/.test(leer('src/hooks/useAppNotices.ts')) && /ponerPuntito\(true\)/.test(ui), 'y5', 'Y5: el aviso en la campana («… ha conseguido … ¿Estabais juntos?» con [Ahora]) y el punto del botón de logros')
-  debe(/¿Por qué no cuentan\?/.test(rec) && /Las fotos enviadas por WhatsApp y las capturas de pantalla pierden los datos que dicen dónde y cuándo se hicieron\./.test(rec) && /¿Las hizo tu compañero de viaje\?/.test(rec) && /Cuando él las suba desde su móvil, podrás ganar el mismo pedazo con/.test(rec) && /También puede pasártelas/.test(rec) && /por AirDrop o por WhatsApp como documento: así no pierden nada\./.test(rec), 'y4', 'Y4: la tarjeta «¿Por qué no cuentan?» con sus cuatro párrafos, encima de la lista')
+  debe(/¿Por qué no cuentan\?/.test(rec) && /Las fotos enviadas por WhatsApp y las capturas de pantalla pierden los datos que dicen dónde y cuándo se hicieron\./.test(rec) && /¿Las hizo tu compañero de viaje\?/.test(rec) && /Cuando él las suba desde su móvil, podrás ganar la misma gema con/.test(rec) && /También puede pasártelas/.test(rec) && /por AirDrop o por WhatsApp como documento: así no pierden nada\./.test(rec), 'y4', 'Y4: la tarjeta «¿Por qué no cuentan?» con sus cuatro párrafos, encima de la lista')
   debe(/n\.motivo === 'no_camara'/.test(rec), 'y4', 'la tarjeta de ayuda solo sale si hay fotos que no cuentan por falta de datos (las de otra fecha u otro sitio siguen con su motivo)')
   debe(/CandadoRedondo/.test(ui) && /abrirAvisoPase\('reclamar'\)/.test(ui), 'pase', 'sin pase: el candado pequeño, que lleva al pase')
 }
@@ -233,8 +233,8 @@ if (abrirApp && BASE) {
     // [Yo también estaba]: su momento por la fila (los pedazos y el emblema).
     await app.evaluar("document.querySelector('[data-companero=yo-tambien]')?.click(); true")
     let momento = ''
-    for (let i = 0; i < 40 && !/pedazo|emblema/i.test(momento); i++) { await app.esp(500); momento = await app.evaluar("(document.querySelector('[role=dialog]')?.innerText || '').slice(0, 300)") }
-    debe(/pedazo|emblema/i.test(momento), 'y3', `[Yo también estaba] da su momento por la fila (${momento.replace(/\n/g, ' ').slice(0, 60)})`)
+    for (let i = 0; i < 40 && !/gema|emblema/i.test(momento); i++) { await app.esp(500); momento = await app.evaluar("(document.querySelector('[role=dialog]')?.innerText || '').slice(0, 300)") }
+    debe(/gema|emblema/i.test(momento), 'y3', `[Yo también estaba] da su momento por la fila (${momento.replace(/\n/g, ' ').slice(0, 60)})`)
     await app.esp(2500)
     await app.captura(`${CAPTURAS}/Y3_momento.jpg`)
     // Y5: el aviso de la campana.

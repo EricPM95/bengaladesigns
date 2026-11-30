@@ -130,12 +130,12 @@ function visto(c: Record<string, unknown>): RespuestaDeHecho {
   if (demo.pase === 'prueba' && !demo.preguntaHecha && (demo.hora ?? '') >= '12:00') return { ok: true, cuenta: false, motivo: 'pregunta_medio_dia', pregunta: PREGUNTA, ubic: 'cerca', ...base, nuevos: [] }
   const clave = String(c.stop_id ?? c.nombre)
   if (demo.vistos.has(clave)) return { ok: true, cuenta: true, repetido: true, ubic: g?.ubic ?? 'cerca', ...base, nuevos: [] }
-  if (g?.ubic === 'lejos') return { ok: true, cuenta: false, motivo: 'lejos', mensaje: `Parece que no estás ${enSitio(nombre)}. Tu pedazo te espera allí.`, ubic: 'lejos', ...base, nuevos: [] }
+  if (g?.ubic === 'lejos') return { ok: true, cuenta: false, motivo: 'lejos', mensaje: `Parece que no estás ${enSitio(nombre)}. Tu gema te espera allí.`, ubic: 'lejos', ...base, nuevos: [] }
   demo.vistos.add(clave)
   const ubic = g?.ubic ?? 'cerca'
   // Un pedazo ganado al tocar Visto (con ubicación cerca) ya no queda pendiente: «Lo de ayer» y la tira de la parada tienen que decir lo mismo que la hoja.
   if (ubic === 'cerca' && g?.nuevosVisto) demo.ganado.add('pedazo|' + g.sitio)
-  return { ok: true, cuenta: true, ubic, aviso: ubic === 'sin' ? 'Activa tu ubicación o haz una foto para ganar tu pedazo.' : null, ...base, sitio: g?.sitio, nuevos: ubic === 'cerca' ? (g?.nuevosVisto?.() ?? []) : [] }
+  return { ok: true, cuenta: true, ubic, aviso: ubic === 'sin' ? 'Activa tu ubicación o haz una foto para ganar tu gema.' : null, ...base, sitio: g?.sitio, nuevos: ubic === 'cerca' ? (g?.nuevosVisto?.() ?? []) : [] }
 }
 
 function foto(c: Record<string, unknown>): RespuestaDeHecho {

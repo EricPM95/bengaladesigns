@@ -158,7 +158,7 @@ function TarjetaDeLaMedalla({ ganado, estado, destinoClave, ciudad }: { ganado: 
   const nombre = estado?.sellos?.find((x) => x.id === id)?.nombre_grado ?? delEstado?.nombre_grado ?? `Medalla de ${ciudad}`
   const pedazos = ganado.filter((g) => g.logro === 'pedazo').length
   const secretos = ganado.filter((g) => g.logro === 'emblema').length
-  const linea = [grado ? grado.toUpperCase() : '', pedazos > 0 ? `${pedazos} ${pedazos === 1 ? 'pedazo' : 'pedazos'}` : '', secretos > 0 ? `${secretos} ${secretos === 1 ? 'secreto' : 'secretos'}` : ''].filter(Boolean).join(' · ')
+  const linea = [grado ? grado.toUpperCase() : '', pedazos > 0 ? `${pedazos} ${pedazos === 1 ? 'gema' : 'gemas'}` : '', secretos > 0 ? `${secretos} ${secretos === 1 ? 'secreto' : 'secretos'}` : ''].filter(Boolean).join(' · ')
   if (!id) return null
   return (
     <div className="flex flex-none flex-col gap-3" data-lo-ganado-del-viaje>

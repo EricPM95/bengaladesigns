@@ -71,7 +71,7 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
         </div>
         {conAcceso ? (
           <span data-camara-viaje="pase" style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.78)', marginTop: 4 }}>
-            Con tu <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: pedazos de colección y emblemas ocultos.
+            Con tu <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
           </span>
         ) : (
           <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" className="flex items-start gap-2.5 text-left" style={{ marginTop: 4, padding: '11px 14px', borderRadius: 16, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)', font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.82)', cursor: 'pointer' }}>
@@ -79,7 +79,7 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
               <Trazo d={CANDADO} tam={11} color={ORO_CLARO} grosor={2.4} />
             </span>
             <span>
-              Con el <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: pedazos de colección y emblemas ocultos.
+              Con el <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
             </span>
           </button>
         )}

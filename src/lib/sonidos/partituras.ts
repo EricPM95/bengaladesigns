@@ -211,7 +211,7 @@ export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 
 export const EN_PALABRAS: Record<string, string> = {
   visto: 'El toque de [Visto]: un toque suave y un brillo pequeño.',
   aviso: 'El aviso de la campana: una campanita de dos notas.',
-  pedazo: 'El pedazo que encaja: el «vuuush» del vuelo hasta que encaja, un clic al encajar, un brillo cuando se llena de color y un tic cuando sube el número.',
+  pedazo: 'La gema que encaja: el «vuuush» del vuelo hasta que encaja, un clic al encajar, un brillo cuando se llena de color y un tic cuando sube el número.',
   sello: 'El sello: baja con un vuuush y estampa con un clic y un brillo.',
   coleccion: 'La colección completa: un redoble que sube hasta el golpe del premio, que cae al acabar el giro.',
   emblema: 'El emblema secreto (el suspense): un latido por cada aro de luz (cada vez más seguidos) y, cuando la luz estalla, un estallido suave y corto. El golpe del premio NO suena aquí: suena cuando aparece el emblema (la escena).',

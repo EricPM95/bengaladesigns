@@ -68,10 +68,10 @@ export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar }
   const esJunto = tipo === 'junto'
   const titulo = esJunto ? `Estás junto ${sitio.a_sitio}` : `Estás ${sitio.en_sitio}`
   const texto = esJunto
-    ? `Es un pedazo de la colección ${sitio.coleccion_nombre}. ¿Lo añadimos?`
+    ? `Es una gema de la colección ${sitio.coleccion_nombre}. ¿Lo añadimos?`
     : sitio.hay_emblema && sitio.emblema_nombre
       ? `Haz tu foto para ganar «${sitio.emblema_nombre}».`
-      : `Haz tu foto para ganar tu pedazo de «${sitio.coleccion_nombre}».`
+      : `Haz tu foto para ganar tu gema de «${sitio.coleccion_nombre}».`
   const boton = 'flex h-[52px] min-h-[52px] flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 text-[13.5px] font-bold'
   const oro = BOTON_ORO
   return (

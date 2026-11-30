@@ -276,9 +276,9 @@ export function cerrarResumen(): void {
   useMomentosUI.getState().pedirHojaAlFinal()
 }
 
-/** Para las pruebas: «N pedazos y M emblemas» como lo dice el resumen. */
+/** Para las pruebas: «N gemas y M emblemas» como lo dice el resumen. */
 export function fraseDelResumen(pedazos: number, emblemas: number): string {
-  const p = `${pedazos} ${pedazos === 1 ? 'pedazo' : 'pedazos'}`
+  const p = `${pedazos} ${pedazos === 1 ? 'gema' : 'gemas'}`
   const e = `${emblemas} ${emblemas === 1 ? 'emblema' : 'emblemas'}`
   if (pedazos > 0 && emblemas > 0) return `Has ganado ${p} y ${e}`
   if (pedazos > 0) return `Has ganado ${p}`

@@ -4,7 +4,7 @@
 
 /** Las filas con número: «1 Pedazo nuevo», «2 Pedazos nuevos». */
 export const FILAS: Record<string, [string, string]> = {
-  pedazo: ['Pedazo nuevo', 'Pedazos nuevos'],
+  pedazo: ['Gema nueva', 'Gemas nuevas'],
   coleccion: ['Colección completa', 'Colecciones completas'],
   emblema: ['Emblema Oculto', 'Emblemas Ocultos'],
   pais: ['País nuevo', 'Países nuevos'],

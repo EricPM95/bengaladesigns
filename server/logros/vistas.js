@@ -263,7 +263,7 @@ export function pendientes({ datos, destino, viaje, items, hoy, nombreDe = null 
     plazo_pasado: acabado && !enPlazo,
     texto:
       acabado && enPlazo && lista.length > 0
-        ? `${quedan === 1 ? 'Te queda 1 día' : `Te quedan ${quedan} días`} para reclamar ${(sorpresas || lista.length) === 1 ? 'tu' : 'tus'} ${sorpresas || lista.length} ${sorpresas ? ((sorpresas === 1) ? 'sorpresa' : 'sorpresas') : (lista.length === 1 ? 'pedazo' : 'pedazos')} de ${d.ciudad}`
+        ? `${quedan === 1 ? 'Te queda 1 día' : `Te quedan ${quedan} días`} para reclamar ${(sorpresas || lista.length) === 1 ? 'tu' : 'tus'} ${sorpresas || lista.length} ${sorpresas ? ((sorpresas === 1) ? 'sorpresa' : 'sorpresas') : (lista.length === 1 ? 'gema' : 'gemas')} de ${d.ciudad}`
         : !acabado && sorpresas > 0
           ? 'Te espera una sorpresa: sube tu foto'
           : null,

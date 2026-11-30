@@ -294,8 +294,8 @@ console.log('4. V2b')
   const { sitioDeParada } = await import('../../server/logros/servicio.js')
   // (V47) «AQUÍ GANAS 2 PEDAZOS» (la etiqueta, en mayúsculas) y debajo el nombre de la colección («El país más pequeño del mundo y 1 más»): se mira sin mirar mayúsculas.
   const { textoDePedazosDe, contienePedazos } = {
-    textoDePedazosDe: (n) => (n.length === 0 ? null : `Aquí ${n.length === 1 ? 'ganas 1 pedazo' : `ganas ${n.length} pedazos`}: ${n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`}`),
-    contienePedazos: (pantalla, n) => { const p = pantalla.toLowerCase(); return p.includes(`aquí ${n.length === 1 ? 'ganas 1 pedazo' : `ganas ${n.length} pedazos`}`) && p.includes((n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`).toLowerCase()) },
+    textoDePedazosDe: (n) => (n.length === 0 ? null : `Aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}: ${n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`}`),
+    contienePedazos: (pantalla, n) => { const p = pantalla.toLowerCase(); return p.includes(`aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}`) && p.includes((n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`).toLowerCase()) },
   }
   const datos = cargarDatos()
   const catalogos = Object.fromEntries(Object.keys(datos.destinos).map((c) => [c, cargarCatalogo(c)]))
@@ -334,7 +334,7 @@ console.log('4. V2b')
       const actual = (/YA ESTÁS AQUÍ\s*\n([^\n]+)/.exec(aqui)?.[1] ?? primera).trim()
       const esperados = colDe(actual)
       if (esperados.length > 0) debe(contienePedazos(aqui, esperados), 'pedazos', `${etq}: «${actual}» dice «${textoDePedazosDe(esperados)}»`)
-      else debe(!/Aquí ganas/.test(aqui), 'pedazos', `${etq}: «${actual}» no está en ninguna colección: sin línea de pedazos`)
+      else debe(!/Aquí ganas/.test(aqui), 'pedazos', `${etq}: «${actual}» no está en ninguna colección: sin línea de gemas`)
       debe(!/emblema/i.test(await app.evaluar("document.querySelector('[data-hoy-pedazos]')?.innerText ?? ''")), 'pedazos', `${etq}: la línea de pedazos nunca nombra emblemas ocultos`)
       if (destino === 'roma') await app.captura(`${CAPTURAS}/roma_aqui_pedazos.jpg`)
       // «Tus fotos de hoy»: sin fotos, no sale.

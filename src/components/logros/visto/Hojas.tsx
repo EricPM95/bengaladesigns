@@ -81,7 +81,7 @@ function PedazoGanado({ nombre, coleccion, coleccionId, ganados, linea }: { nomb
         {coleccionId && <Insignia coleccion={coleccionId} ganados={ganados} tam={84} animada />}
       </span>
       <span className="relative flex flex-1 flex-col gap-1">
-        <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.86 0.12 85)' }}>Nuevo pedazo</span>
+        <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.86 0.12 85)' }}>Nueva gema</span>
         <span style={{ font: `400 22px/1.05 ${SERIF}` }}>{nombre}</span>
         <span style={{ font: "500 12px 'Geist'", color: 'rgba(255,253,248,.72)' }}>{linea ? `${coleccion} · ${linea}` : coleccion}</span>
       </span>
@@ -115,7 +115,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
   let botones: ReactNode = null
   if (tipo === 'ganado') {
     titulo = `Guarda un recuerdo ${deSitio(nombre)}`
-    subtitulo = 'Tu pedazo ya es tuyo. La foto es para tu álbum.'
+    subtitulo = 'Tu gema ya es tuya. La foto es para tu álbum.'
     botones = (
       <>
         <Boton icono={TRAZO.cam} texto="Hacer foto" onClick={acciones.onCamara} estilo={BTN_CAM} />
@@ -123,8 +123,8 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
       </>
     )
   } else if (tipo === 'sin_ubicacion') {
-    titulo = 'Activa tu ubicación o haz una foto para ganar tu pedazo'
-    subtitulo = acciones.errorUbicacion ?? `Con la foto de hoy ${enSitio(nombre)}, el pedazo es tuyo.`
+    titulo = 'Activa tu ubicación o haz una foto para ganar tu gema'
+    subtitulo = acciones.errorUbicacion ?? `Con la foto de hoy ${enSitio(nombre)}, la gema es tuya.`
     icono = TRAZO.loc
     iconoFondo = 'oklch(0.8 0.14 70 / .2)'
     botones = (
@@ -136,7 +136,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
   } else if (tipo === 'lejos') {
     // (V5) `Parece que no estás…` pasa a preguntar si ya estuvo: lo de hoy también se puede ganar con una foto de la galería.
     titulo = `¿Ya has estado hoy ${enSitio(nombre)}?`
-    subtitulo = 'Sube una foto que hiciste allí y gana tu pedazo.'
+    subtitulo = 'Sube una foto que hiciste allí y gana tu gema.'
     icono = TRAZO.lejos
     iconoFondo = 'rgb(var(--accent-soft))'
     iconoColor = 'rgb(var(--accent))'

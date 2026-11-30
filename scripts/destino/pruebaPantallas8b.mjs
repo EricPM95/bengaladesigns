@@ -181,7 +181,7 @@ console.log('5. Tanda 8B2: el orden de las sorpresas, el pedazo con su insignia,
   const coliseo = leer('src/components/logros/momentos/escenas/coliseo.tsx')
   debe(!/Tu primera maravilla/.test(sinComentarios(coliseo)), 'maravilla', 'la película del Coliseo ya no lleva dentro la tarjetita «Tu primera maravilla»')
   const hojas = leer('src/components/logros/visto/Hojas.tsx')
-  debe(/<Insignia /.test(hojas) && /Tu pedazo ya es tuyo\. La foto es para tu álbum\./.test(hojas), 'v2', 'la hoja del pedazo (V2) lleva la insignia y dice que el pedazo ya es suyo')
+  debe(/<Insignia /.test(hojas) && /Tu gema ya es tuya\. La foto es para tu álbum\./.test(hojas), 'v2', 'la hoja del pedazo (V2) lleva la insignia y dice que la gema ya es suya')
   const durante = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
   // HOY2 (5-nov; antes → ahora → decisión de Eric): la cruz de los avisos estaba escrita dentro de HoyDuranteV2 → ahora es una pieza compartida (`CruzDeAviso`, en `AvisosHoy.tsx`) que usan TODOS los avisos; sigue midiendo 44 px.
   const cruz = leer('src/components/route/hoy/v2/AvisosHoy.tsx')
@@ -316,7 +316,7 @@ console.log('8. Tanda 8B5: fotos elegidas, medalla nueva, Patrimonio con número
   const dm2 = leer('src/components/logros/momentos/demoMomentos.ts')
   debe(dm2.includes('serieSegundaMaravilla') && dm2.includes("maravillaGanada(['coliseo', 'petra'])"), 'medalla', 'el modo de pruebas tiene la serie de la segunda maravilla (Petra, 2 de 7)')
   // Los textos del resumen
-  debe(B.fila('pedazo', 1) === 'Pedazo nuevo' && B.fila('pedazo', 3) === 'Pedazos nuevos', 'resumen', '«Pedazo nuevo» / «Pedazos nuevos»')
+  debe(B.fila('pedazo', 1) === 'Gema nueva' && B.fila('pedazo', 3) === 'Gemas nuevas', 'resumen', '«Gema nueva» / «Gemas nuevas»')
   debe(B.fila('coleccion', 1) === 'Colección completa' && B.fila('coleccion', 2) === 'Colecciones completas', 'resumen', '«Colección completa» / «Colecciones completas»')
   debe(B.fila('emblema', 1) === 'Emblema Oculto' && B.fila('emblema', 2) === 'Emblemas Ocultos', 'resumen', '«Emblema Oculto» / «Emblemas Ocultos»')
   debe(B.fila('pais', 1) === 'País nuevo' && B.fila('pais', 2) === 'Países nuevos' && B.fila('destino_nuevo', 1) === 'Destino nuevo' && B.fila('destino_nuevo', 2) === 'Destinos nuevos', 'resumen', 'país y destino, singular y plural')

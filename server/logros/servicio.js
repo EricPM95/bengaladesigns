@@ -19,6 +19,7 @@ import { dondeEstoy, evaluarFoto, evaluarVisto, metros } from './fotos.js'
 import { sitiosDeId, sitiosDeLaParada } from './sitios.js'
 import { sorteoVisible } from './sorteoVisible.js'
 import { armarMomentos } from './momentos.js'
+import { textoQuedanDias } from './avisos.js'
 import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosConLogro, sitiosQueCuentaUnaFoto } from './cerca.js'
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
 import { clavesSuperadas, vitrinaDeGanados } from './pantallas/ganados.js'
@@ -953,7 +954,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
       // «Te quedan 3 días…», 3 días antes de que acabe el plazo, solo si queda algo por reclamar.
       const pend = pendientes({ datos, destino: viaje.destino, viaje, items, hoy: sumarDias(finDate, datos.ajustes.plazo_reclamar_dias - aviso.quedan_dias_antes), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s) })
       if (pend.sorpresas + pend.pedazos > 0) {
-        puestos.push({ user_id: userId, trip_id: viaje.id, tipo: 'quedan_dias', enviar_en: instanteLocal(sumarDias(finDate, datos.ajustes.plazo_reclamar_dias - aviso.quedan_dias_antes), '10:00', tz), payload: { destino: viaje.destino, dias: aviso.quedan_dias_antes, sorpresas: pend.sorpresas, ciudad: d.ciudad, texto: `Te quedan ${aviso.quedan_dias_antes} días para reclamar tus ${pend.sorpresas || pend.pedazos} sorpresas de ${d.ciudad}` } })
+        puestos.push({ user_id: userId, trip_id: viaje.id, tipo: 'quedan_dias', enviar_en: instanteLocal(sumarDias(finDate, datos.ajustes.plazo_reclamar_dias - aviso.quedan_dias_antes), '10:00', tz), payload: { destino: viaje.destino, dias: aviso.quedan_dias_antes, sorpresas: pend.sorpresas, ciudad: d.ciudad, texto: textoQuedanDias(aviso.quedan_dias_antes, pend, d.ciudad) } })
       }
     }
     return repo.encolarAvisos(puestos)

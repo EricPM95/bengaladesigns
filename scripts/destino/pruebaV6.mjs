@@ -120,8 +120,8 @@ if (BASE) {
   try {
     await meter(app, nuevos, exp(120, 380, { nivel: 3, dentro: 20 }))
     // 1) UNA pantalla con las 3 insignias que avanzan.
-    const p1 = await esperarTexto(app, /pedazos nuevos/i)
-    debe(/pedazos nuevos/i.test(p1), 'fila', `primero, UNA pantalla «Pedazos nuevos» (${p1.slice(0, 50).replace(/\n/g, ' ')})`)
+    const p1 = await esperarTexto(app, /gemas nuevas/i)
+    debe(/gemas nuevas/i.test(p1), 'fila', `primero, UNA pantalla «Gemas nuevas» (${p1.slice(0, 50).replace(/\n/g, ' ')})`)
     await app.esp(3000)
     const completo = await app.evaluar("(document.querySelector('[role=dialog]')?.innerText || document.body.innerText || '')")
     const filas = (completo.match(/\d+ DE \d+/g) ?? []).length
@@ -167,7 +167,7 @@ if (BASE) {
   const b = await nueva()
   try {
     await meter(b, [suma('miradores', 1, 3, ['janiculo'])], exp(40, 100, { nivel: 2, dentro: 140 }))
-    await esperarTexto(b, /pedazo/i)
+    await esperarTexto(b, /gema/i)
     await b.esp(2500)
     await avanzar(b)
     await b.hasta("Boolean(document.querySelector('[data-exp-y-nivel]'))", { segundos: 30 }).catch(() => undefined)
@@ -181,7 +181,7 @@ if (BASE) {
   const c = await nueva()
   try {
     await meter(c, nuevos, exp(120, 380, { nivel: 3, dentro: 20 }))
-    await esperarTexto(c, /pedazos nuevos/i)
+    await esperarTexto(c, /gemas nuevas/i)
     await c.esp(1500)
     await c.evaluar("(() => { const x = Array.from(document.querySelectorAll('button')).find((y) => /Saltar todo/i.test(y.textContent || '')); if (x) x.click(); return true })()")
     await c.hasta("Boolean(document.querySelector('[data-hoja-logros]'))", { segundos: 25 }).catch(() => undefined)

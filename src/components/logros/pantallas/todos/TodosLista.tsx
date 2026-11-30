@@ -100,17 +100,17 @@ function VerTodo({ grupo, pequeno = false, style }: { grupo: string; pequeno?: b
   )
 }
 
-/** «2 colecciones empezadas · 3 pedazos · 2 secretos»: lo que lleva el destino (nunca «0 de 7 colecciones» a quien ya tiene pedazos). */
+/** «2 colecciones empezadas · 3 gemas · 2 secretos»: lo que lleva el destino (nunca «0 de 7 colecciones» a quien ya tiene gemas). */
 export function resumenDeDestino(d: DestinoGanado): string {
   const n = (x: number, uno: string, varios: string) => `${x} ${x === 1 ? uno : varios}`
   const empezadas = d.colecciones.empezadas ?? d.colecciones.completas
   const pedazos = d.pedazos?.ganados ?? 0
   const partes = [
     ...(empezadas > 0 ? [n(empezadas, 'colección empezada', 'colecciones empezadas')] : []),
-    ...(pedazos > 0 ? [n(pedazos, 'pedazo', 'pedazos')] : []),
+    ...(pedazos > 0 ? [n(pedazos, 'gema', 'gemas')] : []),
     ...(d.secretos.encontrados > 0 ? [n(d.secretos.encontrados, 'secreto', 'secretos')] : []),
   ]
-  return partes.length > 0 ? partes.join(' · ') : 'Aún sin pedazos'
+  return partes.length > 0 ? partes.join(' · ') : 'Aún sin gemas'
 }
 
 function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolean }): ReactNode {

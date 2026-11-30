@@ -113,7 +113,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
                   <span data-que-hago-frase style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{q.frase}</span>
                   {q.coleccion && (
                     <span data-que-hago-coleccion className="text-[12.5px] font-semibold" style={{ color: '#8E6820' }}>
-                      Te da un pedazo de la colección «{q.coleccion}».
+                      Te da una gema de la colección «{q.coleccion}».
                     </span>
                   )}
                   <div className="flex gap-2">

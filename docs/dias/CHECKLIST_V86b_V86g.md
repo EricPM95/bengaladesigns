@@ -35,3 +35,13 @@ Pruebas en 0: pruebaV86c (44), V84 (76), V86 (51), V27 (39), Jutrip (130). Sin m
 - 🟡 **5c** — La comita suelta de «Pedazos nuevos»: no reproducida; hace falta una captura del iPhone
 
 Pruebas en 0: pruebaV86d, V84, Jutrip. Sin migración.
+
+## V86e · La palabra «gema» (✅ 5 · 🟡 0 · ❌ 0)
+
+- ✅ **1** — «pedazo(s)» y «trozo(s)» → «gema(s)» en todos los textos del viajero, con el femenino («una gema», «gemas nuevas», «Aquí ganas una gema», «Tu gema te espera allí»); 44 textos en 25 archivos. Los «trozos» de otro sentido de los datos de Roma se quedan (DECISIONES_V86e)
+- ✅ **2** — Solo textos: tipo de logro, funciones, tablas, rutas e id del estudio sin tocar; sin migración
+- ✅ **3** — Avisos, campana (además «tu 1 sorpresa», «Te queda 1 día», «tus 4 gemas»), resúmenes, estudio de sonidos (3 tarjetas) y panel (no tenía ninguno)
+- ✅ **4** — Regla en CLAUDE.md junto a la de «medalla»
+- ✅ **5** — Búsqueda final con el compilador: 0 textos con «pedazo» o «trozo» en `src/`, `server/` y `shared/`
+
+Pruebas en 0: pruebaV86e, Logros1, Logros2, V84, Jutrip (más V2Hoy, V6, V7, V46, V80_a y Visto8b3 al día). Siguen fallando sin relación con la palabra: V3 (resumen del día por la noche, de V86c), V79_a (abrir el resumen con [Cerrar mi viaje], de V86d), Pantallas8b («__demo» en el build, de V86b) y V37C («vacías: oculto, exp, vuelta_mundo», de V86b). Sin migración.

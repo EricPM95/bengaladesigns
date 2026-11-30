@@ -138,7 +138,7 @@ const lista: Escaparate[] = [
   { id: '3a', que: 'La hoja el día 1 (bronce, con «Lo nuevo de hoy»)', abrir: () => abrirHoja(dia1), cerrar: cerrarHoja },
   { id: '3b', que: 'Una colección abierta, con sus sitios', abrir: () => abrirHoja(dia1, () => tocar('[data-coleccion="roma_antigua"] > div')), cerrar: cerrarHoja },
   { id: '3c', que: 'La hoja el último día (oro)', abrir: () => abrirHoja(ultimo), cerrar: cerrarHoja },
-  { id: '3d', que: 'Tocar un pedazo dice su nombre', abrir: () => abrirHoja(dia1, async () => {
+  { id: '3d', que: 'Tocar una gema dice su nombre', abrir: () => abrirHoja(dia1, async () => {
     const insignia = document.querySelector('[data-coleccion="roma_antigua"] > div > span') as HTMLElement | null
     if (!insignia) return
     const c = insignia.getBoundingClientRect()

@@ -270,10 +270,10 @@ const cerrarTodo = async (app) => {
     await app.evaluar('window.__momentos.serieFila()')
     const visto = async (tipo, segundos) => app.hasta(tipo, { segundos })
     const seguir = "(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()"
-    const pedazos = await visto("/pedazo/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40)
+    const pedazos = await visto("/gema/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40)
     debe(pedazos, 'fila', 'salen los pedazos, con su [Seguir]')
     const textoPedazos = await app.evaluar('document.body.innerText')
-    debe(/un pedazo nuevo/i.test(textoPedazos) && !/pedazos nuevos/i.test(textoPedazos), 'fila', 'los 2 pedazos de la misma colección van juntos, en una sola pantalla (una colección)')
+    debe(/una gema nueva/i.test(textoPedazos) && !/gemas nuevas/i.test(textoPedazos), 'fila', 'los 2 pedazos de la misma colección van juntos, en una sola pantalla (una colección)')
     debe(!(await app.evaluar("Boolean(document.querySelector('[data-exp-linea]'))")), 'exp', '(V6) la EXP YA NO va como línea dentro de la pantalla de los pedazos: va al final, en una pantalla con el nivel')
     await app.esp(3000)
     await app.esp(500)
@@ -301,7 +301,7 @@ const cerrarTodo = async (app) => {
     debe(res.max <= 1 && res.muestras === 0, 'pisarse', `en ningún momento hay dos pantallas a la vez (máximo ${res.max}; muestras con 2 o más: ${res.muestras})`)
     const firmas = (await app.evaluar('window.__v3.firmas.map((f) => ({ firma: f.firma, botones: [...f.botones] }))')).filter((f) => f.firma)
     const i = (re) => firmas.findIndex((f) => re.test(f.firma))
-    debe(i(/pedazo/i) === 0 && i(/EXP/) === 1 && !firmas.some((f) => /Resumen/.test(f.firma)), 'fila', `(V6) lo que se vio: ${firmas.slice(0, 2).map((f) => f.firma).join(' → ')} (los pedazos y, al final, la EXP con el nivel; nada más antes del emblema que esperaba)`)
+    debe(i(/gema/i) === 0 && i(/EXP/) === 1 && !firmas.some((f) => /Resumen/.test(f.firma)), 'fila', `(V6) lo que se vio: ${firmas.slice(0, 2).map((f) => f.firma).join(' → ')} (los pedazos y, al final, la EXP con el nivel; nada más antes del emblema que esperaba)`)
     debe(firmas.filter((f) => /EXP/.test(f.firma)).length === 1, 'fila', '(V6) la EXP con la subida de nivel sale una sola vez')
     const sinSalida = firmas.filter((f) => f.firma !== 'suspense' && ![...f.botones].some((b) => /Seguir|Cerrar/.test(b)))
     debe(sinSalida.length === 0, 'cerrar', `todas las pantallas se cierran con su ✕ o su [Seguir] (sin salida: ${sinSalida.map((f) => f.firma).join(', ') || 'ninguna'})`)
@@ -309,7 +309,7 @@ const cerrarTodo = async (app) => {
 
     // 3d. Una foto sola (un pedazo y nada más): UNA pantalla, y el resumen del día NO sale tras ella.
     await app.evaluar("window.__momentos.lanzar('suma')")
-    debe(await visto("/pedazo/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40), 'fila', 'una foto: sale su pantalla de pedazo')
+    debe(await visto("/gema/i.test(document.body.innerText) && Array.from(document.querySelectorAll('button')).some((b) => /^Seguir$/.test((b.textContent || '').trim()))", 40), 'fila', 'una foto: sale su pantalla de pedazo')
     await app.evaluar(seguir)
     await app.esp(3000)
     debe(!(await app.evaluar("document.body.innerText.includes('Resumen del día') || Boolean(document.querySelector('[data-exp-ganada]'))")), 'resumen', 'tras una sola foto no sale el resumen del día (ni otra pantalla)')
