@@ -189,7 +189,7 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
     if (k === 'pais' || k === 'destino_nuevo') {
       // (V84) País y destino nuevos, en la misma fila: el país con su bandera redonda en la esquina y debajo solo «Italia» (sin emoji); el destino con su propio dibujo (el de los destinos, no el del país).
       const paises = ganados.filter((x) => x.logro === 'pais').map((g, i) => ({ clave: `pa-${g.escalon}`, dibujo: <Chapa logro="paises" escalon={totalDe(g, 'pais', i)} tam={LADO} igual />, esquina: <BanderaRedonda pais={g.escalon} tam={30} esquina="abajo-derecha" />, pie: g.escalon }))
-      const destinos = ganados.filter((x) => x.logro === 'destino_nuevo').map((g, i) => ({ clave: `d-${g.escalon}`, dibujo: <Chapa logro="destinos" escalon={totalDe(g, 'destino_nuevo', i)} tam={LADO} igual />, pie: g.escalon === estado?.destino ? ciudad : humanizar(g.escalon) }))
+      const destinos = ganados.filter((x) => x.logro === 'destino_nuevo').map((g, i) => ({ clave: `d-${g.escalon}`, dibujo: <Chapa logro="destinos" escalon={totalDe(g, 'destino_nuevo', i)} tam={LADO} igual />, pie: g.escalon === estado?.destino ? ciudad : humanizar(g.escalon ?? '') }))
       return k === 'pais' ? (lineas.some((l) => l.clave === 'pais' && l.compuesta) ? [...paises, ...destinos] : paises) : destinos
     }
     if (k === 'continente') return ganados.filter((x) => x.logro === 'continente').map((g) => ({ clave: `co-${g.escalon}`, dibujo: <span style={{ height: 30, padding: '0 11px', borderRadius: 999, background: '#DDE6F2', display: 'flex', alignItems: 'center', font: "700 12px 'Geist'", whiteSpace: 'nowrap' }}>{humanizar(g.escalon)}</span> }))
@@ -267,7 +267,8 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
       }
       granate={null}
       enlaces={[
-        { texto: 'Ver todos mis logros', alTocar: verLogros, datos: { 'data-resumen-ver-logros': '' } },
+        // (V86d) Con el nombre de lo que abre: «Tus logros en Lanzarote» (la hoja de logros del destino).
+        { texto: ciudad ? `Tus logros en ${ciudad}` : 'Tus logros', alTocar: verLogros, datos: { 'data-resumen-ver-logros': '' } },
         ...(acabado ? [{ texto: 'Ver el resumen del viaje', alTocar: () => { alCerrar(); useMomentosUI.getState().abrirResumenViaje() } }] : []),
       ]}
       alCerrar={alCerrar}

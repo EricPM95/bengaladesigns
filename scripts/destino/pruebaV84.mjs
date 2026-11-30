@@ -91,13 +91,14 @@ async function parteResumenes() {
     const emb = await texto('[data-fila-resumen="emblema"]')
     debe(emb.includes('Donde empezó todo') && emb.includes('Volverás a Roma'), 'r1-emblemas-con-nombre', `los emblemas con su dibujo y su nombre: ${emb.slice(0, 100)}`)
     debe(t.includes('Roma aún esconde 9 secretos.'), 'r1-secretos', '«Roma aún esconde 9 secretos.»')
-    const pie = await ev("(() => { const p = document.querySelector('[data-resumen-pie]'); const h = document.querySelector('[data-resumen-hoja]'); return JSON.stringify({ pos: getComputedStyle(p).position, compartir: p.querySelector('[data-resumen-compartir]')?.innerText, enlace: p.querySelector('[data-resumen-ver-logros]')?.innerText, oro: getComputedStyle(p.querySelector('[data-resumen-compartir]')).backgroundImage.includes('243, 226, 176'), dentro: p.getBoundingClientRect().bottom <= window.innerHeight + 1 && h.scrollHeight > h.clientHeight }) })()")
+    const pie = await ev("(() => { const p = document.querySelector('[data-resumen-pie]'); const h = document.querySelector('[data-resumen-cuerpo]'); return JSON.stringify({ pos: p.closest('[data-resumen-cuerpo]') ? 'dentro' : 'fuera', compartir: p.querySelector('[data-resumen-compartir]')?.innerText, enlace: p.querySelector('[data-resumen-ver-logros]')?.innerText, oro: getComputedStyle(p.querySelector('[data-resumen-compartir]')).backgroundImage.includes('243, 226, 176'), dentro: p.getBoundingClientRect().bottom <= window.innerHeight + 1 && h.scrollHeight > h.clientHeight }) })()")
     const P = JSON.parse(pie)
-    debe(P.pos === 'sticky' && P.compartir === 'Compartir mi día' && P.enlace === 'Ver todos mis logros' && P.oro && P.dentro, 'r1-pie-fijo', `abajo, fijos: [Compartir mi día] en dorado y «Ver todos mis logros» (con la hoja más larga que la pantalla): ${pie}`)
+    // (V86d) El enlace del resumen del DÍA se llama como lo que abre: «Tus logros en Roma»; el pie va fuera de lo que se desliza (no tapa ninguna tarjeta).
+    debe(P.pos === 'fuera' && P.compartir === 'Compartir mi día' && P.enlace === 'Tus logros en Roma' && P.oro && P.dentro, 'r1-pie-fijo', `abajo, fijos: [Compartir mi día] en dorado y «Tus logros en Roma» (con la hoja más larga que la pantalla): ${pie}`)
     // Ver todos mis logros abre «Todos mis logros»
     await ev("document.querySelector('[data-resumen-ver-logros]').click(); true")
     await a.esp(1500)
-    debe(!(await hay('[data-resumen-del-dia]')) && (await ev("window.__imp('/src/components/logros/momentos/useMomentosUI.ts').then((m) => m.useMomentosUI.getState().hojaLogros)")) === true, 'r1-ver-todos', 'el enlace cierra el resumen y abre «Todos mis logros»')
+    debe(!(await hay('[data-resumen-del-dia]')) && (await ev("window.__imp('/src/components/logros/momentos/useMomentosUI.ts').then((m) => m.useMomentosUI.getState().hojaLogros)")) === true, 'r1-ver-todos', 'el enlace «Tus logros en Roma» cierra el resumen y abre la hoja de logros del destino')
     await cerrar()
 
     // R1b: una sola cosa → una fila en singular; sin fotos no sale la tira; la medalla nace
@@ -114,7 +115,7 @@ async function parteResumenes() {
     await a.esp(3000)
     t = await texto('[data-resumen-del-dia]')
     debe(t.includes('Hoy no has ganado nada nuevo, pero mañana…') && (await hay('[data-resumen-medalla]')) && (await hay('[data-resumen-fotos]')), 'r3-aviso', 'R3: la medalla, «Hoy no has ganado nada nuevo, pero mañana…» y las fotos')
-    debe(!(await hay('[data-resumen-compartir]')) && !t.includes('Compartir mi día') && (await hay('[data-resumen-ver-logros]')) && !(await hay('[data-fila-resumen]')), 'r3-sin-compartir', 'R3: solo el enlace «Ver todos mis logros», SIN [Compartir mi día] y sin filas')
+    debe(!(await hay('[data-resumen-compartir]')) && !t.includes('Compartir mi día') && (await hay('[data-resumen-ver-logros]')) && !(await hay('[data-fila-resumen]')), 'r3-sin-compartir', 'R3: solo el enlace «Tus logros en Roma», SIN [Compartir mi día] y sin filas')
     debe(t.includes('Tu medalla de Roma, en oro') && !t.includes('sube a'), 'r3-medalla-que-tienes', 'la medalla que tienes (oro), sin «sube»')
     await cerrar()
 
@@ -147,7 +148,7 @@ async function parteResumenes() {
     const grup = await ev("JSON.stringify({ filas: document.querySelectorAll('[data-fila-resumen=\"pedazo\"]').length, barras: document.querySelectorAll('[data-fila-resumen=\"pedazo\"] [data-avance-de-coleccion]').length, pie: document.querySelector('[data-fila-resumen=\"pedazo\"] [data-miniatura]')?.innerText.replace(/\\s+/g, ' ') })")
     const G = JSON.parse(grup)
     debe(G.filas === 1 && G.barras === 1 && /Los imprescindibles de Lanzarote · 1 de 7/.test(G.pie), 'viaje-pedazos-agrupados', `los pedazos agrupados por colección, con su barrita: ${grup}`)
-    debe(t.includes('Compartir mi viaje') && t.includes('Ver todos mis logros') && /aún esconde \d+ secretos?: vuelve cuando quieras/.test(t), 'viaje-pie', '«…aún esconde N secretos: vuelve cuando quieras», [Compartir mi viaje] y «Ver todos mis logros»')
+    debe(t.includes('Compartir mi viaje') && !t.includes('Ver todos mis logros') && !(await hay('[data-resumen-ver-logros]')) && /aún esconde \d+ secretos?: vuelve cuando quieras/.test(t), 'viaje-pie', '«…aún esconde N secretos: vuelve cuando quieras», [Compartir mi viaje], y (V86d) SIN «Ver todos mis logros»')
     const orden = await ev("(() => { const b = [...document.querySelectorAll('[data-resumen-pie] > button')].map((x) => x.innerText.trim()); return JSON.stringify(b) })()")
     debe(JSON.parse(orden)[0] === 'Compartir mi viaje', 'viaje-compartir-primero', `el dorado de compartir va el primero: ${orden}`)
     await cerrar()

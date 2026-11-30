@@ -55,7 +55,7 @@ export function textoDelSiguiente(p: { fase: FaseDelViaje; grado: string | null;
   if (!p.grado) return p.siguiente ? `Empieza en ${p.siguiente.grado}` : ''
   if (!p.siguiente) return p.grado === 'diamante' ? (p.alCompletar ?? '') : ''
   const hasta = ARTICULO[p.siguiente.grado] ?? p.siguiente.grado
-  if (p.fase === 'despues') return `Te quedan ${p.siguiente.faltan} para ${hasta}`
+  if (p.fase === 'despues') return `${p.siguiente.faltan === 1 ? 'Te queda 1' : `Te quedan ${p.siguiente.faltan}`} para ${hasta}`
   return `${p.siguiente.faltan === 1 ? 'Te falta 1' : `Te faltan ${p.siguiente.faltan}`} para ${hasta}`
 }
 

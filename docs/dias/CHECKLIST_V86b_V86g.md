@@ -23,3 +23,15 @@ Pruebas en 0: pruebaV86b (61), V83 (92), V85 (102), Logros1 (459), Logros2 (53),
 - ✅ **5** — «Has visto X · Deshacer» sin tocar nada: solo un toque de la persona lo saca (prueba escrita antes del arreglo)
 
 Pruebas en 0: pruebaV86c (44), V84 (76), V86 (51), V27 (39), Jutrip (130). Sin migración.
+
+## V86d · El botón flotante de logros y el Resumen del viaje (✅ 5 · 🟡 2 · ❌ 0)
+
+- ✅ **1** — Botón flotante: durante el viaje abre «Tus logros en [destino]»; con el viaje acabado abre el Resumen del viaje
+- ✅ **2** — Reclamar con tus fotos desde la tarjeta «Te quedan N sorpresas por reclamar» (a los 30 días desaparece)
+- ✅ **3** — Fuera [Ver todos mis logros] del Resumen del viaje; pie con [Compartir mi viaje] y [Ver mi pasaporte] pegado al borde y sin tapar la tarjeta de sorpresas
+- ✅ **4** — Resumen del DÍA: «Tus logros en Lanzarote»
+- ✅ **5a** — «Te queda 1 para el oro» (singular y plural bien)
+- 🟡 **5b** — Fotos repetidas: cubierta la misma foto dos veces; sin las fotos de Eric no se ve cuál era
+- 🟡 **5c** — La comita suelta de «Pedazos nuevos»: no reproducida; hace falta una captura del iPhone
+
+Pruebas en 0: pruebaV86d, V84, Jutrip. Sin migración.

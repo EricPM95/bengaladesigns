@@ -17,7 +17,7 @@ import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { BanderaRedonda } from '../../ui/BanderaRedonda'
 import { BTN_CAM_ORO } from '../visto/Hojas'
 import { conDe } from '../pantallas/destino/formato'
-import { datosDelResumenViaje } from './datosDelResumenViaje'
+import { datosDelResumenViaje, fotosSinRepetir, fotosSinRepetirPorUrl } from './datosDelResumenViaje'
 import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
 import { fila } from './textosResumen'
 import { datosDePrueba, estadoGuardado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
@@ -177,7 +177,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const lista = (pend?.pendientes ?? []).filter((x) => x.falta.includes('pedazo'))
   const hayPlazo = Boolean(pend && !pend.plazo_pasado)
   const hastaCuando = fraseDelPlazo(route)?.replace('Puedes reclamar hasta', 'Hasta')
-  const miniaturas = listaDeFotos.filter((f) => urlParaMostrar(f)).slice(0, 4)
+  // (V86d) Nunca la misma foto dos veces en la tira (la misma foto guardada dos veces, o con dos direcciones firmadas distintas).
+  const miniaturas = fotosSinRepetir(listaDeFotos).filter((f) => urlParaMostrar(f)).slice(0, 4)
   const medalla = d?.medalla ?? null
   const abrirDeLogro = (clave: string) => !ejemplo && abrirFicha(clave)
   // (V84) LA MISMA PIEZA que el resumen del día (`CuerpoDeResumen`): lo de todo el viaje, ordenado en filas.
@@ -273,7 +274,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4" /></svg>
           </span>
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <span style={{ font: "600 14.5px/1.2 'Geist'" }}>{`Te quedan ${lista.length} ${lista.length === 1 ? 'sorpresa' : 'sorpresas'} por reclamar`}</span>
+            <span style={{ font: "600 14.5px/1.2 'Geist'" }}>{`${lista.length === 1 ? 'Te queda 1 sorpresa' : `Te quedan ${lista.length} sorpresas`} por reclamar`}</span>
             {hastaCuando && <span style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{hastaCuando}</span>}
           </span>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="oklch(0.48 0.17 5)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
@@ -298,7 +299,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           etiquetaDelDialogo="Resumen del viaje"
           datosRaiz={{ 'data-resumen-del-viaje': '' }}
           medallas={medallaDelCuerpo}
-          fotos={ejemplo ? [] : (datosDePrueba.fotos ?? miniaturas.map((f) => urlParaMostrar(f)))}
+          fotos={ejemplo ? [] : fotosSinRepetirPorUrl(datosDePrueba.fotos ?? miniaturas.map((f) => urlParaMostrar(f)))}
           fotosTotal={ejemplo ? 0 : datosDePrueba.fotos ? (datosDePrueba.fotosTotal ?? datosDePrueba.fotos.length) : fotos}
           alTocarFotos={ejemplo ? undefined : () => setAlbum(true)}
           filas={filas}
@@ -306,10 +307,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           secretos={d.secretos && secretos ? d.secretos : null}
           compartir={{ texto: 'Compartir mi viaje', alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' }), datos: { 'data-resumen-compartir': '' } }}
           granate={tripId ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': yaEstampado ? 'ver' : 'estampar' } } : null}
-          enlaces={[
-            { texto: 'Ver todos mis logros', alTocar: () => { cerrar(); useMomentosUI.getState().abrirHojaLogros() }, datos: { 'data-resumen-ver-logros': '' } },
-            // (V86) Fuera «Ver mi viaje»: hacía lo mismo que la X.
-          ]}
+          // (V86d) Fuera «Ver todos mis logros» del pie del viaje (abría «Tus logros en…» y ya no hace falta): el pie queda con [Compartir mi viaje] y [Ver mi pasaporte].
+          enlaces={[]}
           alCerrar={cerrar}
           progreso={progreso}
         />
@@ -375,7 +374,7 @@ function HojaDeSorpresas({ lista, ciudad, tripId, inicio, quedanSecretos, onCerr
       <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: 'min(88%, calc(100% - env(safe-area-inset-top,0px) - 28px))', borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '12px 0 calc(env(safe-area-inset-bottom,0px) + 28px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, color: '#1C2230' }}>
         <CruzDeHoja onCerrar={onCerrar} fuerte />
         <span style={{ flex: 'none', width: 40, height: 5, borderRadius: 3, background: 'rgba(28,34,48,.2)' }} />
-        <span style={{ font: "400 26px/1.1 'Instrument Serif',serif", textAlign: 'center', padding: '0 56px', textWrap: 'balance' as never }}>{`Te quedan ${lista.length} ${lista.length === 1 ? 'sorpresa' : 'sorpresas'} por reclamar`}</span>
+        <span style={{ font: "400 26px/1.1 'Instrument Serif',serif", textAlign: 'center', padding: '0 56px', textWrap: 'balance' as never }}>{`${lista.length === 1 ? 'Te queda 1 sorpresa' : `Te quedan ${lista.length} sorpresas`} por reclamar`}</span>
         <span style={{ font: "400 13px 'Geist'", color: 'rgba(28,34,48,.6)', textAlign: 'center', padding: '0 24px' }}>{`Sitios de tu ruta${ciudad ? ` en ${ciudad}` : ''} que se quedaron sin su pedazo.${plazo ? ` ${plazo}.` : ''}`}</span>
         <input type="file" accept="image/*" className="hidden" data-sorpresa-entrada onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; const sitio = elegido; setElegido(null); if (f && sitio) { onCerrar(); onCerrarResumen(); void subirMiFoto(tripId, sitio, f) } }} />
         <div style={{ alignSelf: 'stretch', flex: '0 1 auto', overflowY: 'auto', scrollbarWidth: 'none', padding: '4px 20px', display: 'flex', flexDirection: 'column', gap: 8 }}>

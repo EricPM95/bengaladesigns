@@ -8,6 +8,8 @@ import { pedirEstado, type EstadoLogros } from './api'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { ESTILO_FLOTANTE, useFlotantes } from '../../flotantes/flotantes'
+import { abrirElResumenUnaVez, resumenYaSalio, useViajeCerrado } from '../../../lib/cierreDelViaje'
+import { faseDelViaje } from './hoja/textosHoja'
 
 /**
  * EL BOTÓN FLOTANTE DE LOS LOGROS (Tanda 8B, «Logros · el botón del destino»; 8C2: sus estados). Fijo abajo a la derecha, justo encima de la barra de pestañas:
@@ -18,7 +20,7 @@ import { ESTILO_FLOTANTE, useFlotantes } from '../../flotantes/flotantes'
  * - Con los logros apagados no se monta nada. Se ve en TODAS las pantallas del viaje (Tanda 10N4; `soloEn` lo limita, solo para pruebas) y solo se queda debajo de una hoja abierta: ver flotantes.ts. En HOY sube un poco para no tapar [✓ Visto].
  * - Sus estados: antes del viaje (el sello en gris y el aro a rayas), bronce, plata, oro y diamante (el aro llena lo que lleva) y con algo nuevo sin ver (el puntito).
  * - Si se vio la animación de lo ganado, el botón late (lo hace el vuelo) y no hay puntito; si se saltó, lleva el puntito (`useLogrosStore.puntito`).
- * - Al tocarlo abre la hoja de logros (`HojaLogros`).
+ * - Al tocarlo, DURANTE (o antes) del viaje abre la hoja «Tus logros en [destino]» (`HojaLogros`); (V86d) en cuanto el viaje ha acabado (pasó su último día, o la persona pulsó [Cerrar mi viaje]) abre el Resumen del viaje de ese viaje.
  * - Si hay dos montados a la vez (DÍAS y HOY), solo dibuja el primero: nunca salen dos botones.
  */
 export const COLOR_DE_GRADO: Record<string, string> = { bronce: '#A8734A', plata: '#8F969E', oro: '#B8964F', diamante: '#7F93C9' }
@@ -66,6 +68,7 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
   const puntito = useLogrosStore((s) => s.puntito)
   const ronda = useMomentosUI((s) => s.ronda)
   const [estado, setEstado] = useState<EstadoLogros | null>(null)
+  const cerradoAMano = useViajeCerrado(tripId ?? '')
   useEffect(() => {
     let vivo = true
     void pedirEstado(tripId).then((e) => vivo && setEstado(e))
@@ -81,6 +84,13 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
   if (!primero || (soloEn !== null && !soloEn.includes(String(modo)))) return null
   const sello = estado?.sellos[0]
   const grado = (sello?.grado ?? null) as GradoDeSello | null
+  // (V86d) El viaje ha acabado: su último día ya pasó (la fecha de hoy en el destino la da el servidor) o la persona lo cerró a mano.
+  const acabado = faseDelViaje(estado?.viaje) === 'despues' || (Boolean(tripId) && cerradoAMano)
+  const abrir = () => {
+    if (!acabado) return useMomentosUI.getState().abrirHojaLogros()
+    // Si el resumen aún no había salido, sale como siempre la primera vez (cuenta los km de «La vuelta al mundo»); si no, se abre sin más.
+    if (!tripId || resumenYaSalio(tripId) || !abrirElResumenUnaVez(tripId)) useMomentosUI.getState().abrirResumenViaje()
+  }
   const fraccion = sello && sello.total > 0 ? sello.n / sello.total : 0
   return (
     <button
@@ -88,8 +98,9 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
       data-boton-logros="1"
       data-flotante="1"
       data-grado={grado ?? 'ninguno'}
-      aria-label={`${estado?.ciudad ? `Tus logros en ${estado.ciudad}` : 'Tus logros'}${puntito ? ' (hay algo nuevo)' : ''}`}
-      onClick={() => useMomentosUI.getState().abrirHojaLogros()}
+      data-boton-logros-abre={acabado ? 'resumen' : 'hoja'}
+      aria-label={`${acabado && estado?.ciudad ? `Resumen de tu viaje a ${estado.ciudad}` : estado?.ciudad ? `Tus logros en ${estado.ciudad}` : 'Tus logros'}${puntito ? ' (hay algo nuevo)' : ''}`}
+      onClick={abrir}
       className="mo"
       style={{ right: 21, bottom: alto !== null ? `${alto}px` : `calc(env(safe-area-inset-bottom,0px) + 88px)`, ...ESTILO_FLOTANTE, position: 'fixed', cursor: 'pointer', zIndex: debajo ? 30 : 99 }}
     >

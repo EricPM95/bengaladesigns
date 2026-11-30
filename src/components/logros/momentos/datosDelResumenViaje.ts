@@ -39,6 +39,22 @@ export interface DatosDelResumenViaje {
   secretos: string | null
 }
 
+/** (V86d) La dirección de una foto sin lo que cambia en cada firma (lo que va tras el «?»): dos direcciones firmadas de la misma foto son la misma. */
+const sinFirma = (u: string): string => u.split('?')[0] ?? u
+/** (V86d) Las fotos del viaje sin repetir: la misma foto (mismo archivo guardado o misma dirección) sale UNA sola vez; se queda la primera. */
+export function fotosSinRepetir<T extends { storagePath?: string; url?: string; urlMin?: string }>(fotos: T[]): T[] {
+  const vistas = new Set<string>()
+  return fotos.filter((f) => {
+    const claves = [f.storagePath ? 'p:' + f.storagePath : '', f.url ? 'u:' + sinFirma(f.url) : '', f.urlMin ? 'u:' + sinFirma(f.urlMin) : ''].filter(Boolean)
+    if (claves.length === 0) return true
+    if (claves.some((k) => vistas.has(k))) return false
+    claves.forEach((k) => vistas.add(k))
+    return true
+  })
+}
+/** (V86d) Lo mismo para una lista de direcciones sueltas. */
+export const fotosSinRepetirPorUrl = (urls: string[]): string[] => fotosSinRepetir(urls.map((url) => ({ url }))).map((x) => x.url)
+
 /** «roma» → «Roma»; «el_vaticano» → «El vaticano»: el nombre de una clave que el servidor no traduce. */
 const humanizar = (t: string): string => {
   const s = t.replace(/[_-]+/g, ' ').trim()
@@ -78,7 +94,7 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
     const ganada = gradoGanado.get(principal.id)
     const grado = principal.grado ?? null
     const sig = principal.siguiente ?? null
-    const frase2 = sig && sig.faltan > 0 ? `Te quedan ${sig.faltan} para ${articuloDelGrado(sig.grado)}.` : null
+    const frase2 = sig && sig.faltan > 0 ? `${sig.faltan === 1 ? 'Te queda 1' : `Te quedan ${sig.faltan}`} para ${articuloDelGrado(sig.grado)}.` : null
     const frase1 = ganada ? `Has conseguido ${articuloDelGrado(ganada)} en este viaje.` : null
     medalla = { id: principal.id, grado, nombreGrado: principal.nombre_grado ?? null, ganadaEnElViaje: Boolean(ganada), frase: frase1 ?? frase2 ?? '', frase2: frase1 && frase2 ? frase2 : null }
   }
@@ -118,12 +134,12 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
     } else if (g.logro === 'pais') {
       logros.push({ clave: g.clave, tipo: 'pais', logro: 'paises', escalon: g.n ?? 1, destino: g.destino, nombre: `${g.escalon} · país nuevo`, pais: g.escalon })
     } else if (g.logro === 'destino_nuevo') {
-      const nombre = g.escalon === estado.destino ? ciudad : humanizar(g.escalon)
+      const nombre = g.escalon === estado.destino ? ciudad : humanizar(g.escalon ?? '')
       logros.push({ clave: g.clave, tipo: 'destino', logro: 'destinos', escalon: g.n ?? 1, destino: g.destino, nombre: `${nombre} · destino nuevo` })
     } else if (g.logro === 'maravilla') {
-      logros.push({ clave: g.clave, tipo: 'maravilla', logro: 'maravillas', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon) })
+      logros.push({ clave: g.clave, tipo: 'maravilla', logro: 'maravillas', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon ?? '') })
     } else if (g.logro === 'patrimonio') {
-      logros.push({ clave: g.clave, tipo: 'patrimonio', logro: 'patrimonios', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon) })
+      logros.push({ clave: g.clave, tipo: 'patrimonio', logro: 'patrimonios', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon ?? '') })
     }
   }
 

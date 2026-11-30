@@ -223,7 +223,9 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
   return (
     <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif" }}>
       <div onClick={d.alCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
-      <div data-resumen-hoja style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top,0px) + 64px)', margin: '0 auto', maxWidth: 520, borderRadius: '32px 32px 0 0', background: '#FBF3E2', padding: '10px 18px 0', display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', scrollbarWidth: 'none', boxShadow: '0 -20px 40px rgba(0,0,0,.25)' }}>
+      <div data-resumen-hoja style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top,0px) + 64px)', margin: '0 auto', maxWidth: 520, borderRadius: '32px 32px 0 0', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 -20px 40px rgba(0,0,0,.25)' }}>
+        {/* (V86d) Lo de arriba se desliza; el pie (los botones) va FUERA de lo que se desliza, pegado al borde de abajo: ya no tapa ninguna tarjeta. */}
+        <div data-resumen-cuerpo style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '10px 18px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <TiradorDeHoja />
         <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -254,14 +256,15 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
         <div style={{ flex: 1 }} />
         {d.pendiente && <span style={{ flex: 'none', textAlign: 'center', font: "600 13.5px 'Geist'", color: 'oklch(0.55 0.17 5)' }}>{d.pendiente}</span>}
         {d.secretos && <span data-secretos="" data-resumen-secretos style={{ flex: 'none', textAlign: 'center', font: `italic 400 18px/1.3 ${SERIF}`, color: '#6F4E37', paddingBottom: 6, textWrap: 'balance' as never }}>{d.secretos}</span>}
-        <div data-resumen-pie style={{ flex: 'none', position: 'sticky', bottom: 0, margin: '0 -18px', padding: '14px 18px calc(env(safe-area-inset-bottom,0px) + 14px)', background: 'linear-gradient(180deg,rgba(251,243,226,0),#FBF3E2 24%)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        </div>
+        <div data-resumen-pie style={{ flex: 'none', padding: '8px 18px calc(env(safe-area-inset-bottom,0px) + 8px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', gap: 6 }}>
           {d.compartir && (
-            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 52, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
               {d.compartir.texto}
             </button>
           )}
           {d.granate && (
-            <button type="button" {...d.granate.datos} onClick={d.granate.alTocar} style={{ ...BOTON_GRANATE, height: 52, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+            <button type="button" {...d.granate.datos} onClick={d.granate.alTocar} style={{ ...BOTON_GRANATE, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
               {d.granate.texto}
             </button>
           )}
