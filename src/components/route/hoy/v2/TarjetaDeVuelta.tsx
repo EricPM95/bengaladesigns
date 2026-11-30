@@ -4,8 +4,14 @@ import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useBilleteStore } from '../../../../store/useBilleteStore'
 import { useBillete } from '../../../../hooks/useBillete'
-import { ciudadDeSalida, diaEntero, ladoDeFuera } from '../../../../lib/billete'
-import { puntoCorto, type ArrivalInfo, type ArrivalPoint } from '../../../../lib/arrivalReturn'
+import { ciudadDeSalida, codigoDeRoma, codigoDelOtroLado, diaEntero, ladoDeFuera } from '../../../../lib/billete'
+import { medioOf, puntoCorto, puntoPorDefecto, type ArrivalInfo, type ArrivalPoint } from '../../../../lib/arrivalReturn'
+import { trayectoDesdeSuZonaMin } from '../../../../lib/diaDeVuelta'
+import { desdeDonde } from '../../../../lib/ubicacionHoy'
+import { origenDelAlojamiento } from '../../../../lib/tuAlojamiento'
+import { cityCode } from '../../../trazo/cityCode'
+import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
+import { zonaCorta } from '../../dayDetail/AccommodationBlock'
 import { esDestinoDeCoche } from '../../../../lib/experienceCategoryBank'
 import { displayStopName } from '../../../../lib/format'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
@@ -112,13 +118,17 @@ function trasladoDe(point: ArrivalPoint | null): { grande: string; sub: string }
   return { grande: m ? `${m[1].replace(/\s/g, '')} min` : '', sub: nombre }
 }
 
-export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubicacionReal, desde, ahoraMin, onVerComoIr, onVerExplorar }: { route: Route; day: DayPlan; dateIso: string; mitad: MitadDeHoy; info: ArrivalInfo; /** Las paradas del día que siguen en pie. */ paradas: Stop[]; /** El GPS crudo (para saber si ya estás en el aeropuerto). */ ubicacionReal: Coordinates | null; /** De dónde se cuentan los sitios de «Añadir algo cerca»: el alojamiento (o donde estás, si estás en la ruta). */ desde: Coordinates | null; ahoraMin: number; onVerComoIr: () => void; onVerExplorar: () => void }) {
+export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubicacionReal, desde, ahoraMin, onVerComoIr, onVerExplorar, onAnadirVuelo }: { route: Route; day: DayPlan; dateIso: string; mitad: MitadDeHoy; info: ArrivalInfo; /** Las paradas del día que siguen en pie. */ paradas: Stop[]; /** El GPS crudo (para saber si ya estás en el aeropuerto). */ ubicacionReal: Coordinates | null; /** De dónde se cuentan los sitios de «Añadir algo cerca»: el alojamiento (o donde estás, si estás en la ruta). */ desde: Coordinates | null; ahoraMin: number; onVerComoIr: () => void; onVerExplorar: () => void; /** (V86g) Sin vuelo guardado: [+ Añadir mi vuelo] (o tren, autobús, ferry) abre la hoja de RESERVAS de ese transporte. */ onAnadirVuelo?: () => void }) {
   const [salioMin, setSalioMin] = useState<number | null>(() => leerSalida(route, dateIso))
   const [hoja, setHoja] = useState(false)
   const [ampliado, setAmpliado] = useState(false)
   const [vezAnadir, setVezAnadir] = useState(0)
   const [cerca, setCerca] = useState(false)
   const billete = mitad.billete
+  // (V86g) Sin vuelo guardado (sin hora de salida): la MISMA tarjeta, con los dos puntos en grande y solo lo que se sabe sin el billete.
+  const sinVuelo = !billete
+  const aloj = useAlojamientoDelViaje()
+  const seleccionesAloj = useRouteStore((s) => s.accommodationSelections)
   const { billete: guardado, tripId } = useBillete('departure', billete?.horaRoma ?? null)
   const trenUnido = useTrenUnido('departure') // (V76) el tren o autobús unido a la vuelta (de RESERVAS)
   const salida = datosDeLaSalida({ route, day, mitad, info, tren: trenUnido })
@@ -196,7 +206,6 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   // ── La fila de abajo: SALIR · AEROPUERTO · ANTES ──
   const traslado = trasladoDe(mitad.point)
   const horaDeSalir = salida.hasta ? horaCorta(salida.hasta) : null
-  const primera = paradas[0] ?? null
   const cajasDeAbajo: { dato: string; trazo: string; etiqueta: string; grande: string; sub: string }[] = []
   const destinoDelTrayecto = salida.viaEstacion ? (trenUnido?.kind === 'bus' ? 'Hacia la parada' : 'Hacia la estación') : sitio === 'aeropuerto' ? 'Hacia el aeropuerto' : sitio === 'puerto' ? 'Hacia el puerto' : 'Hacia la estación'
   if (horaDeSalir) cajasDeAbajo.push({ dato: 'salir', trazo: TRAZO.salir, etiqueta: 'SALIR', grande: horaDeSalir, sub: destinoDelTrayecto })
@@ -212,9 +221,18 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
     const minutos = traslado?.grande || (salida.trayectoMin != null ? `${salida.trayectoMin} min` : '')
     if (minutos || traslado?.sub) cajasDeAbajo.push({ dato: 'aeropuerto', trazo: TRAZO.centro, etiqueta: sitio === 'aeropuerto' ? 'AEROPUERTO' : sitio === 'puerto' ? 'PUERTO' : 'ESTACIÓN', grande: minutos || traslado?.sub || '', sub: minutos ? (traslado?.sub ?? '') : '' })
   }
-  cajasDeAbajo.push(paradas.length === 0
-    ? { dato: 'antes', trazo: TRAZO.dia, etiqueta: 'TU DÍA', grande: 'Sin paradas', sub: 'Hoy toca volver' }
-    : { dato: 'antes', trazo: TRAZO.dia, etiqueta: 'ANTES', grande: paradas.length === 1 ? '1 parada' : `${paradas.length} paradas`, sub: primera ? `${displayStopName(primera.name)} primero` : '' })
+  // (V86g) Solo los datos del viaje: la caja «ANTES / TU DÍA» (paradas) ya no sale (Eric, VLc).
+  // (V86g, VLs) SIN vuelo: solo la caja que se sabe sin el billete, «AEROPUERTO · 35 min · Desde el alojamiento» (el tiempo que ya calcula la app: el del motor de coche, el de la zona o el del centro). Si no hay tiempo, ninguna caja.
+  const puntoSin = mitad.point ?? puntoPorDefecto(medioOf(info, modo))
+  const origenAloj = origenDelAlojamiento(route, seleccionesAloj, aloj.zonaNombre ? zonaCorta(aloj.zonaNombre) : null)
+  const minutosDeSuZona = salida.trayectoMin ?? trayectoDesdeSuZonaMin(info, route.accommodationZone ?? null, puntoSin)
+  const trasladoSin = trasladoDe(puntoSin)
+  const textoSin = minutosDeSuZona != null ? `${minutosDeSuZona} min` : trasladoSin?.grande || (puntoSin?.al_centro_min ? `${puntoSin.al_centro_min} min` : '')
+  const cajaSinVuelo = sinVuelo && textoSin ? { dato: 'aeropuerto', trazo: TRAZO.centro, etiqueta: sitio === 'aeropuerto' ? 'AEROPUERTO' : sitio === 'puerto' ? 'PUERTO' : 'ESTACIÓN', grande: textoSin, sub: minutosDeSuZona != null ? desdeDonde(null, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null) : 'Desde el centro' } : null
+  // Los dos puntos en grande («ACE ✈ BCN»; en tren o ferry, la estación o el puerto): el del destino (el punto elegido o el de siempre) y el de la ciudad de salida del viaje.
+  const codigoDestino = puntoSin ? codigoDeRoma(puntoSin) : cityCode({ name: mitad.destino || route.destination }) || route.destination.toUpperCase()
+  const codigoOrigen = codigoDelOtroLado(route.departureOtroPunto, ciudadDeSalida(route)) ?? ''
+  const palabraDelMedio = { avion: 'vuelo', tren: 'tren', bus: 'autobús', ferry: 'ferry', coche: 'coche' }[modo]
 
   // ── Los botones ──
   const palabraRetrasado = modo === 'avion' ? 'Vuelo retrasado' : modo === 'tren' ? 'Tren retrasado' : modo === 'bus' ? 'Autobús retrasado' : modo === 'ferry' ? 'Ferry retrasado' : segunGrupo('Hemos salido tarde', 'He salido tarde')
@@ -280,6 +298,21 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
               </div>
             </div>
           )}
+          {sinVuelo && (
+            <div data-hoy-vuelta-sin-vuelo={modo} className="flex flex-col gap-1.5 px-0.5 pb-1 pt-0.5">
+              <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.55)', textTransform: 'uppercase' }}>{['VUELTA', diaTexto].filter(Boolean).join(' · ')}</span>
+              <div className="flex items-center gap-2.5">
+                <span data-hoy-vuelta-punto-destino style={{ font: "400 32px/1 'Instrument Serif',serif" }}>{codigoDestino}</span>
+                <span className="relative flex h-6 min-w-[20px] flex-1 items-center" aria-hidden="true">
+                  <span className="absolute inset-x-0 top-1/2" style={{ borderTop: '2px dotted rgba(181,138,46,.7)' }} />
+                  <span className="relative mx-auto flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: '#FFFDF8' }}>
+                    <IconoRuta d={modo === 'avion' ? TRAZO.avion : modo === 'ferry' ? TRAZO.barco : TRAZO.tren} size={17} grosor={1.8} className="text-[#8A6A2C]" />
+                  </span>
+                </span>
+                <span data-hoy-vuelta-punto-origen style={{ font: "400 32px/1 'Instrument Serif',serif" }}>{codigoOrigen || ' '}</span>
+              </div>
+            </div>
+          )}
           {cajasDelVuelo.length > 0 && (
             <div data-hoy-cajas-vuelo className="grid gap-2" style={columnas(3)}>
               {cajasDelVuelo.map((c) => (
@@ -294,14 +327,23 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
             </span>
           )}
           {trenUnido && !yaEnElSitio && <FilaDeUnion reserva={trenUnido} mitad="departure" />}
-          {!yaEnElSitio && (
+          {sinVuelo && cajaSinVuelo && (
+            <div data-hoy-cajas className="grid gap-2" style={{ gridTemplateColumns: '1fr' }}>
+              <CajaDeParada dato={cajaSinVuelo.dato} trazo={cajaSinVuelo.trazo} etiqueta={cajaSinVuelo.etiqueta} grande={cajaSinVuelo.grande} sub={cajaSinVuelo.sub} />
+            </div>
+          )}
+          {!sinVuelo && !yaEnElSitio && (
             <div data-hoy-cajas className="grid gap-2" style={columnas(cajasDeAbajo.length)}>
               {cajasDeAbajo.map((c) => (
                 <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} />
               ))}
             </div>
           )}
-          {yaEnElSitio ? (
+          {sinVuelo ? (
+            <button type="button" onClick={onAnadirVuelo} data-hoy-vuelta-anadir-vuelo={modo} className="flex h-[54px] items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+              + Añadir mi {palabraDelMedio}
+            </button>
+          ) : yaEnElSitio ? (
             <button type="button" onClick={abrirDocumento} data-hoy-ver-embarque className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
               <IconoRuta d={TRAZO.qr} size={18} grosor={2} />
               {textoVerBillete}
@@ -335,7 +377,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
           <span data-hoy-tiempo-libre-titulo style={{ font: "400 22px/1.15 'Instrument Serif',serif", textWrap: 'balance' as never }}>
             {paradas.length === 0 ? `Tienes hasta las ${horaDeSalir} antes de salir ${alSitio}` : `Aún te queda tiempo antes de las ${horaDeSalir}`}
           </span>
-          <button type="button" onClick={() => setCerca(true)} data-hoy-anadir-cerca className="flex h-[50px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+          <button type="button" onClick={() => setCerca(true)} data-hoy-anadir-cerca className="flex h-[50px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_CLARO}>
             <Icono nombre="anadir" size={17} grosor={2.2} />
             Añadir algo cerca
           </button>

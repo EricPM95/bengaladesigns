@@ -54,3 +54,15 @@ Pruebas en 0: pruebaV86e, Logros1, Logros2, V84, Jutrip (más V2Hoy, V6, V7, V46
 - ✅ **4** — Reto del día con su aspecto (azul noche, verde) y [Añadir a mi día] en `BOTON_CLARO`; «Aquí ganas…» sigue dorado
 - ✅ **5** — Una gema en varias colecciones: «Aquí ganas 3 gemas» + «También suma en…» (parada, hoja al ganarla, una sola pantalla en la ronda); quitadas del estudio «Gemas nuevas (dos / tres colecciones a la vez)»
 - ✅ **6** — Pruebas en 0: pruebaV86f (76), V86d, V84, Logros1, Logros2, Jutrip, V2Hoy, V80_a, Visto8b3, V36C, V38E; build sin errores. Siguen en rojo desde antes, sin relación: V38B (tarjeta «Emblema oculto» y 3 sonidos de gema, de V86b/V86e). Sin migración.
+
+## V86g · «Hoy vuelves a casa»: una sola tarjeta, con vuelo o sin él (✅ 5 · 🟡 2 · ❌ 0)
+
+- ✅ **1** — Misma tarjeta de la vuelta sin vuelo (cabecera VUELTA + «Hoy vuelves a casa», título sin repetir)
+- ✅ **1a** — Sin vuelo: «ACE ✈ MAD» en grande, solo la caja del aeropuerto y solo «+ Añadir mi vuelo» (sin icono)
+- 🟡 **1b** — Con vuelo: cajas solo con datos del viaje; en Lanzarote la caja AEROPUERTO sigue con «Devuelve el coche…» (DECISIONES §2)
+- ✅ **1c** — Al guardar el vuelo, la tarjeta se llena sola (misma tarjeta)
+- ✅ **2** — [Añadir algo cerca] en botón claro con borde
+- ✅ **3** — Tren, ferry y autobús: «+ Añadir mi tren/ferry», nunca «vuelo»
+- 🟡 **4** — Pruebas: pruebaV86g, V87, V86, Jutrip y HOY1_A en 0; pruebaV57 no existe; build sin errores
+
+Sin migración.

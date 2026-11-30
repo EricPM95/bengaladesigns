@@ -412,11 +412,12 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   useEffect(() => {
     if (esVuelta && enCoche && vueloPuesto) void import('../../../../lib/adaptarVuelos').then((m) => m.asegurarElPlanDeVuelta())
   }, [esVuelta, enCoche, vueloPuesto, horaDeVueltaPuesta, zonaDelAloj, route.answers.coche])
-  const pideVuelo = esVuelta && !vueloPuesto && (enCoche || fichas.vuelta.mode === 'avion')
+  // (V86g) Sin el billete de vuelta guardado, vale para todos los transportes de vuelta (avión, tren, ferry, autobús): la MISMA tarjeta de la vuelta, sin datos (`TarjetaDeVuelta` con `sinVuelo`). Solo el coche propio no lleva billete.
+  const pideVuelo = esVuelta && !vueloPuesto && (enCoche || fichas.vuelta.mode !== 'coche')
   const anadirVuelo = () => { setMode('bookings'); useReservasFocusStore.getState().pedir('llegada', 'departure') }
   // (V70) Con el pase y con la hora del vuelo, la tarjeta de la vuelta es la de la llegada (V62) en versión vuelta; sin pase o sin hora, la de siempre.
-  const usaTarjetaDeVuelta = vueloPuesto && !pideVuelo && Boolean(fichas.vuelta.hora)
-  const vuelveH14 = (conPase: boolean) => (conPase && usaTarjetaDeVuelta ? <TarjetaDeVuelta route={route} day={day} dateIso={dateIso} mitad={fichas.vuelta} info={infoLlegada} paradas={vigentes} ubicacionReal={ubicacionReal} desde={ubicacion ?? zonaCoords ?? origenCerca ?? route.destinationCoordinates ?? null} ahoraMin={ahoraMinHoy} onVerComoIr={() => fichas.abrir('vuelta')} onVerExplorar={() => explorar('atracciones', null, true)} /> : vueloPuesto || pideVuelo ? <HoyVuelvesH14 route={route} day={day} tarjeta={tarjetaVuelve} mitad={fichas.vuelta} info={infoLlegada} conPase={conPase} onVerComoIr={() => fichas.abrir('vuelta')} onAnadirVuelo={pideVuelo && conPase ? anadirVuelo : undefined} /> : null)
+  const usaTarjetaDeVuelta = pideVuelo || (vueloPuesto && Boolean(fichas.vuelta.hora))
+  const vuelveH14 = (conPase: boolean) => (conPase && usaTarjetaDeVuelta ? <TarjetaDeVuelta route={route} day={day} dateIso={dateIso} mitad={fichas.vuelta} info={infoLlegada} paradas={vigentes} ubicacionReal={ubicacionReal} desde={ubicacion ?? zonaCoords ?? origenCerca ?? route.destinationCoordinates ?? null} ahoraMin={ahoraMinHoy} onVerComoIr={() => fichas.abrir('vuelta')} onVerExplorar={() => explorar('atracciones', null, true)} onAnadirVuelo={anadirVuelo} /> : vueloPuesto || pideVuelo ? <HoyVuelvesH14 route={route} day={day} tarjeta={tarjetaVuelve} mitad={fichas.vuelta} info={infoLlegada} conPase={conPase} onVerComoIr={() => fichas.abrir('vuelta')} onAnadirVuelo={pideVuelo && conPase ? anadirVuelo : undefined} /> : null)
   // (V57) Cuándo hay que salir hacia el aeropuerto (la misma cuenta de la tarjeta) y el estado del vuelo: ¿ya ha salido? ¿las paradas que quedan caben antes de salir?
   const salidaVuelta = esVuelta && vueloPuesto ? datosDeLaSalida({ route, day, mitad: fichas.vuelta, info: infoLlegada, tren: trenDeLaVuelta }) : null
   const vueloMin = minutosDe(salidaVuelta?.hora ?? null)
@@ -561,7 +562,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   ) : bienvenida ? (
     <CabeceraHoy ojo={`${ojo} · llegada a ${route.destination}`} titulo={`Bienvenido a ${route.destination}`} />
   ) : esVuelta && tarjetaDeVuelta ? (
-    <CabeceraHoy ojo={`${ojo} · último día`} titulo="Hoy vuelves a casa" />
+    // (V86g) La tarjeta de la vuelta ya dice «Hoy vuelves a casa»: la cabecera de la página no repite el título.
+    <CabeceraHoy ojo={`${ojo} · último día`} titulo={usaTarjetaDeVuelta ? `Último día en ${route.destination}` : 'Hoy vuelves a casa'} />
   ) : comidaDeAhora && siguiente ? (
     <CabeceraHoy ojo={ojoDeParada(dateIso, tituloLimpio)} titulo={comidaDeAhora.mealTime === 'dinner' ? 'Hora de cenar' : 'Hora de comer'} />
   ) : paradas.length > 0 ? (
