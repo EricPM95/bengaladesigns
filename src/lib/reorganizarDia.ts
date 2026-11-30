@@ -11,6 +11,7 @@ import { isFreeDay } from './freeDays'
 import { useRouteStore } from '../store/useRouteStore'
 import { useAddFlowStore, withUndo } from '../store/useAddFlowStore'
 import { adaptacionAlVuelo, type DiaAdaptado, type NoCabe } from './adaptarVuelos'
+import { diaBloqueado } from './reorganizarMinimo'
 
 export interface OrdenDelDia {
   /** Los mismos ids de las paradas del día, en el orden nuevo. */
@@ -189,6 +190,8 @@ export async function diasQueCambian(dayIds: string[]): Promise<CambioDeUnDia[]>
   for (const dayId of [...new Set(dayIds)]) {
     const day = route.days.find((other) => other.id === dayId)
     if (!day || !sePuedeReorganizar(day)) continue
+    // (V86h) Nunca se propone cambiar un día que ya ha pasado (ni lo ya hecho de hoy): tampoco con el orden suelto.
+    if (diaBloqueado(route, day)) continue
     // (10S7b) El primer y el último día miran el vuelo: si hay vuelo y el motor lo rehace distinto, ese es el cambio.
     // (V61) Con vuelo, el motor de los vuelos es quien decide el día: si no cambia nada, el día ya está bien (el orden suelto no sabe de vuelos ni de la hora del Free Tour: no puede proponer otra cosa).
     const { manda, adaptado, todos } = await adaptacionAlVuelo(route, reservations, dayId).catch(() => ({ manda: false, adaptado: null, todos: [] as DiaAdaptado[] }))

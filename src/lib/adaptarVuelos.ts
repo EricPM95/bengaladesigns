@@ -120,6 +120,17 @@ function tiemposDelVuelo(route: Route, info: ArrivalInfo | null): { alCentro: nu
   return { alCentro: ida?.al_centro_min ?? 60, salirAntes: vuelta?.salir_antes_min ?? mediaVuelta?.salir_antes_min ?? 180 }
 }
 
+/**
+ * (V86h) UNA SOLA FILA para los dos caminos que rehacen los días (`adaptarDiasDeCoche`, que rehace cada día desde la zona, y `propuestaDeVuelos`, que lo rehace con los vuelos): uno detrás de otro, y el segundo
+ * parte de la ruta YA adaptada por el primero (la lee cuando le toca, no antes). Antes corrían a la vez y el último que escribía mandaba (Lanzarote: el día 3 a veces sin los Jameos).
+ */
+let colaDeAdaptar: Promise<unknown> = Promise.resolve()
+export function enFilaDeAdaptar<T>(tarea: () => Promise<T>): Promise<T> {
+  const siguiente = colaDeAdaptar.then(tarea, tarea)
+  colaDeAdaptar = siguiente.catch(() => undefined)
+  return siguiente
+}
+
 // Las respuestas del motor, un rato en memoria: la alerta y el botón «Reorganizar» piden lo mismo con segundos de diferencia.
 const guardadas = new Map<string, { cuando: number; promesa: Promise<GeneratedDay | null> }>()
 const VIDA_MS = 30_000
@@ -128,7 +139,9 @@ async function pedirDiaAlMotor(route: Route, reservations: Reservation[], vuelo:
   const orden = mantenerOrden ? ordenDeLosDias(route) : []
   const cuerpo = {
     destination: route.destination,
-    answers: route.answers,
+    // (V86h) Los mismos datos que `adaptarUnDiaDeCoche` y `adaptarDiasDeCoche`: en un destino en coche, la zona del alojamiento, el pase y el coche (los planes de la llegada y la vuelta salen de la misma cuenta que los días).
+    answers: esDestinoDeCoche(route.destination) ? { ...route.answers, zona: route.accommodationZone ?? 'nose', pase: true, coche: route.answers.coche ?? 'alquiler' } : route.answers,
+    ...(esDestinoDeCoche(route.destination) ? { zona: route.accommodationZone ?? 'nose', pase: true, coche: route.answers.coche ?? 'alquiler' } : {}),
     all_days: route.days.filter((other) => !other.isReturnLeg).map((other) => ({ day_number: other.dayNumber, city: other.city })),
     day_number: dayNumber,
     must_include_places: route.mustIncludePlaces ?? [],
@@ -453,7 +466,12 @@ function propuestaDeVuelosGuardada(route: Route, reservations: Reservation[]): P
   for (const [k, v] of propuestasGuardadas) if (ahora - v.cuando > VIDA_MS) propuestasGuardadas.delete(k)
   const ya = propuestasGuardadas.get(clave)
   if (ya) return ya.promesa
-  const promesa = propuestaDeVuelos(route, reservations)
+  // (V86h) En la misma fila que `adaptarDiasDeCoche`: si se están rehaciendo los días, esta propuesta espera y parte de la ruta ya adaptada.
+  const promesa = enFilaDeAdaptar(async () => {
+    const ahoraMismo = useRouteStore.getState()
+    const mismo = ahoraMismo.route?.id === route.id
+    return propuestaDeVuelos(mismo && ahoraMismo.route ? ahoraMismo.route : route, mismo ? ahoraMismo.reservations : reservations)
+  })
   propuestasGuardadas.set(clave, { cuando: ahora, promesa })
   return promesa
 }
@@ -503,11 +521,16 @@ export async function alCambiarElVuelo(cambio: CambioDeVuelo): Promise<void> {
   if (mia !== ultimaPeticion) return
   const cambios = acumulados
   acumulados = []
-  const { route, reservations } = useRouteStore.getState()
-  if (!route) return
+  const inicial = useRouteStore.getState().route
+  if (!inicial) return
   // (LZ2a) Lanzarote: elegir la zona rehace cada día desde la zona del viajero (solo con pase; lo gratis usa la zona más lejana).
-  if (esDestinoDeCoche(route.destination) && cambios.some((otro) => otro.que === 'zona')) void adaptarDiasDeCoche()
-  const propuesta = await propuestaDeVuelos(route, reservations)
+  // (V86h) En fila: primero la zona y DESPUÉS los vuelos, sobre la ruta ya adaptada (se lee cuando le toca).
+  if (esDestinoDeCoche(inicial.destination) && cambios.some((otro) => otro.que === 'zona')) await adaptarDiasDeCoche()
+  if (mia !== ultimaPeticion) return
+  const propuesta = await enFilaDeAdaptar(async () => {
+    const { route, reservations } = useRouteStore.getState()
+    return route ? propuestaDeVuelos(route, reservations) : null
+  })
   if (mia !== ultimaPeticion || !propuesta) return
   // 1. Lo que solo informa: siempre, sin tocar ninguna parada.
   useRouteStore.getState().ponerPlanes(propuesta.planes)
@@ -597,7 +620,11 @@ let adaptandoCoche = false
  * (con restaurantes) salen de la zona del viajero. Sin pase o sin zona no hace nada (la ruta de todos, desde la zona más lejana). Un solo `[Deshacer]`; lo que el viajero cambió a mano no se pisa.
  * Devuelve cuántos días ha cambiado.
  */
-export async function adaptarDiasDeCoche(opciones: { cambioDeCoche?: boolean } = {}): Promise<number> {
+export function adaptarDiasDeCoche(opciones: { cambioDeCoche?: boolean } = {}): Promise<number> {
+  return enFilaDeAdaptar(() => adaptarDiasDeCocheYa(opciones))
+}
+
+async function adaptarDiasDeCocheYa(opciones: { cambioDeCoche?: boolean }): Promise<number> {
   if (adaptandoCoche) return 0
   const { route, reservations } = useRouteStore.getState()
   if (!route || !esDestinoDeCoche(route.destination) || !pagoActivo()) return 0

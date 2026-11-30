@@ -37,7 +37,7 @@ export interface HojaDecidida {
   /** El primer momento «suma» (el pedazo ganado), para V2. */
   pedazo: { tipo: string; [otro: string]: unknown } | null
   mensaje: string | null
-  /** (V70, V66-6) El sitio es imprescindible o maravilla: solo entonces la tira «Guarda un recuerdo» (también tras ganar un pedazo). */
+  /** (V70, V66-6) El sitio es imprescindible o maravilla: solo entonces la tira «Guarda un recuerdo» (V86h: ya no tras ganar una gema). */
   esImportante?: boolean
 }
 
@@ -67,9 +67,9 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
 }
 
 /** Lo que le falta a la parada según la tarjeta (la tira V6): sale de la MISMA decisión, así el texto de la tira nunca contradice al de la hoja. */
-export function faltaDe(tipo: TipoDeHoja, esImportante = true): QueFalta | null {
-  // (V70, V66-6) Tras ganar un pedazo, la tira «Guarda un recuerdo» solo en imprescindibles y maravillas (como la hoja).
-  return { oculto: 'sorpresa', sin_ubicacion: 'pedazo', ganado: esImportante ? 'recuerdo' : null, recuerdo: 'recuerdo', lejos: null }[tipo] as QueFalta | null
+export function faltaDe(tipo: TipoDeHoja, _esImportante = true): QueFalta | null {
+  // (V86h, Eric) Tras ganar una gema ya NO sale la tira «Guarda un recuerdo»: solo sale en los imprescindibles y maravillas que no dan nada (la hoja `recuerdo`). (Antes, V70: también tras ganar.)
+  return { oculto: 'sorpresa', sin_ubicacion: 'pedazo', ganado: null, recuerdo: 'recuerdo', lejos: null }[tipo] as QueFalta | null
 }
 
 export const TEXTO_DE_FALTA: Record<QueFalta, string> = {

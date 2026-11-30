@@ -126,8 +126,7 @@ async function parteNavegador(lanza) {
     const debajo = await ev("(() => { const c = document.querySelector('[data-hoy-vuelta-tarjeta]'); const k = document.querySelector('[data-hoy-cerrar-viaje]'); return Boolean(c && k && (c.compareDocumentPosition(k) & Node.DOCUMENT_POSITION_FOLLOWING)) })()")
     debe(debajo, 'cerrar-debajo-del-vuelo', 'la tarjeta va DEBAJO de la tarjeta del vuelo')
     const oro = await ev("getComputedStyle(document.querySelector('[data-hoy-cerrar-viaje-boton]')).backgroundImage")
-    debe(/243, 226, 176|F3E2B0/i.test(oro), 'cerrar-boton-dorado', 'el botón es el dorado de siempre (BOTON_ORO)')
-
+    debe(oro === 'none', 'cerrar-boton-claro', 'el botón es CLARO con borde (V86h: BOTON_CLARO; el único dorado es [Ver mi tarjeta de embarque])')
     // Al pulsarlo: resumen + HOY «después»; no se borra nada.
     await clic('Cerrar mi viaje')
     await a.esp(3500)

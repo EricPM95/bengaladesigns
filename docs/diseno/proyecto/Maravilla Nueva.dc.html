@@ -20,7 +20,7 @@
     <sc-for list="{{ boards }}" as="b" hint-placeholder-count="2">
       <div style="display:flex;flex-direction:column;gap:12px;width:390px">
         <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.12em;color:rgba(28,34,48,.7)">{{ b.id }} · {{ b.cap }}</span>
-        <div style="position:relative;width:390px;height:844px;border-radius:40px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1E2744 0%,#0C1020 72%);box-shadow:0 30px 60px -30px rgba(28,34,48,.6)">
+        <div style="position:relative;width:390px;height:844px;border-radius:40px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#1E2744 0%,#0C1020 72%);box-shadow:0 30px 60px -30px rgba(28,34,48,.6)"><span style="position:absolute;right:16px;top:58px;z-index:50;height:30px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,253,248,.28);background:rgba(20,16,10,.28);display:flex;align-items:center;font:600 12px 'Geist',sans-serif;color:rgba(255,253,248,.72);letter-spacing:.02em">Saltar</span>
           <sc-if value="{{ b.on }}" hint-placeholder-val="{{ true }}">
             <div style="position:absolute;left:0;right:0;top:128px;display:flex;flex-direction:column;align-items:center;gap:22px">
               <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.2em;color:#F3D59A;animation:mnFade .8s both">UNA MARAVILLA NUEVA</span>

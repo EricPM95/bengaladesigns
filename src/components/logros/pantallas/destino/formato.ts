@@ -91,8 +91,8 @@ export const ICONO_DE_LOGRO: Record<string, { escalones?: string; unico?: string
   el_fotografo: { unico: 'El fotógrafo' },
   diamante_primera: { unico: 'Diamante a la primera' },
   nunca_ultima_vez: { unico: 'Nunca es la última vez' },
-  ciudad_completa: { unico: 'Roma al completo' },
-  todos_secretos: { unico: 'Todos los secretos de Roma' },
+  ciudad_completa: { unico: 'Ciudad al completo' },
+  todos_secretos: { unico: 'Todos los secretos' },
   tres_oro: { unico: 'Tres ciudades de oro' },
   tres_diamante: { unico: 'Tres ciudades de diamante' },
 }

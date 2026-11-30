@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}@keyframes lvSpin{to{transform:rotate(360deg)}}@keyframes lvTw{0%,100%{opacity:.25}50%{opacity:1}}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C1C28;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;align-items:flex-end;gap:24px"><div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">LOGROS · LA VUELTA AL MUNDO · AL CERRAR EL VIAJE</span><span style="font:400 40px/1 'Instrument Serif',serif">Una meta nueva</span></div><span onClick="{{ replay }}" style="cursor:pointer;height:42px;padding:0 20px;border-radius:14px;display:flex;align-items:center;font:700 14px 'Geist';background:#FFFDF8;border:1px solid rgba(181,138,46,.6);color:#4A3510">↻ Repetir animación</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <sc-for list="{{ scr }}" as="s" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+        <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">{{ s.id }} · {{ s.cap }}</span>
+        <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:radial-gradient(120% 70% at 50% 28%,{{ s.glow }} 0%,#171B30 52%,#0A0D1A 100%);box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);color:#FFFDF8">
+          <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:30"></span><span style="position:absolute;right:16px;top:58px;z-index:50;height:30px;padding:0 13px;border-radius:999px;border:1px solid rgba(255,253,248,.28);background:rgba(20,16,10,.28);display:flex;align-items:center;font:600 12px 'Geist',sans-serif;color:rgba(255,253,248,.72);letter-spacing:.02em">Saltar</span>
+          <sc-for list="{{ stars }}" as="a" hint-placeholder-count="12"><span style="position:absolute;left:{{ a.x }}%;top:{{ a.y }}%;width:{{ a.r }}px;height:{{ a.r }}px;border-radius:50%;background:#F3D59A;animation:lvTw {{ a.d }}s ease-in-out infinite"></span></sc-for>
+          <span style="position:absolute;left:50%;top:210px;width:360px;height:360px;margin-left:-180px;border-radius:50%;background:conic-gradient(from 0deg,rgba(243,213,154,0),rgba(243,213,154,.22),rgba(243,213,154,0) 30%,rgba(243,213,154,.18) 55%,rgba(243,213,154,0) 80%);animation:lvSpin 24s linear infinite;-webkit-mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 70%)"></span>
+          <span style="position:absolute;left:50%;top:265px;width:330px;height:330px;margin-left:-165px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,190,.95),rgba(243,213,154,.0) 65%);opacity:{{ s.flash }};transform:scale({{ s.flashS }})"></span>
+          <div style="position:absolute;left:0;right:0;top:76px;text-align:center;font:600 12px 'Geist Mono',monospace;letter-spacing:.24em;color:#F3D59A;opacity:{{ s.o1 }}">LA VUELTA AL MUNDO</div>
+          <div style="position:absolute;left:50%;top:104px;margin-left:-95px;width:190px;height:190px;opacity:{{ s.mOld }};transform:scale({{ s.mOldS }});filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))"><dc-import name="Piezas/Medalla Destino" stage="{{ s.stOld }}" icon="globo" metal="{{ s.mtOld }}" size="{{ 190 }}" hint-size="190px,190px"></dc-import></div>
+          <div style="position:absolute;left:50%;top:104px;margin-left:-95px;width:190px;height:190px;opacity:{{ s.mNew }};transform:scale({{ s.mNewS }});filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))"><dc-import name="Piezas/Medalla Destino" stage="{{ s.stNew }}" icon="globo" metal="{{ s.mtNew }}" size="{{ 190 }}" hint-size="190px,190px"></dc-import></div>
+          <div style="position:absolute;left:24px;right:24px;top:306px;text-align:center;display:flex;flex-direction:column;gap:6px;opacity:{{ s.o2 }}"><span style="font:400 34px/1.05 'Instrument Serif',serif;text-wrap:balance">{{ s.name }}</span><span style="font:600 13px 'Geist Mono',monospace;letter-spacing:.14em;color:#F3D59A">{{ s.meta }}</span></div>
+          <div style="position:absolute;left:24px;right:24px;top:408px;display:flex;justify-content:center;opacity:{{ s.o3 }}"><span style="font:400 64px/1 'Instrument Serif',serif;color:#8FE0A6;text-shadow:0 0 24px rgba(111,207,138,.45)">+{{ s.addN }} km</span></div>
+          <div style="position:absolute;left:28px;right:28px;top:496px;display:flex;flex-direction:column;gap:12px;opacity:{{ s.o3 }}"><div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font:700 22px 'Geist';color:#FFFDF8">{{ s.totN }} km en total</span><span style="font:600 14px 'Geist';color:#F3D59A">{{ s.pct }}</span></div><span style="height:12px;border-radius:7px;background:rgba(255,253,248,.16);overflow:hidden"><span style="display:block;height:100%;width:{{ s.bar }}%;background:linear-gradient(90deg,#B58A2E,#F3D59A);box-shadow:0 0 12px rgba(243,213,154,.8)"></span></span><div style="display:flex;justify-content:space-between;font:600 13px 'Geist Mono',monospace;color:rgba(255,253,248,.8)"><span>{{ s.from }} km</span><span>{{ s.to }} km</span></div><span style="font:500 14px/1.35 'Geist';color:rgba(255,253,248,.78);text-align:center;text-wrap:balance">{{ s.line }}</span></div>
+          <div style="position:absolute;left:24px;right:24px;bottom:44px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font:700 15.5px 'Geist';background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);opacity:{{ s.o4 }}">Seguir</div>
+        </div>
+        <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">{{ s.note }}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state={t:0};
+  componentDidMount(){this.i=setInterval(()=>this.setState(s=>s.t>=9?s:{t:+(s.t+0.05).toFixed(2)}),50);}
+  componentWillUnmount(){clearInterval(this.i);}
+  renderVals(){
+    const t=this.state.t;const cl=(x)=>Math.min(1,Math.max(0,x));const f=n=>Math.round(n).toLocaleString('es-ES');
+    const ease=x=>1-Math.pow(1-x,3);
+    const fade=(a,d)=>cl((t-a)/(d||.6));
+    const e=ease(cl((t-1.4)/4.6));
+    const mk=(c)=>{
+      const tot=c.start+c.add*e;const crossed=tot>=c.goal;
+      const tc=(c.goal-c.start)/c.add;// fraction of e at crossing
+      const eCross=1-Math.pow(1-tc,1/3);const tCross=1.4+eCross*4.6;
+      const post=crossed?cl((t-tCross)/.9):0;
+      const flash=crossed?(t-tCross<.2?cl((t-tCross)/.2):cl(1-(t-tCross-.2)/1.1)):0;
+      let bar,from,to,line;
+      if(!crossed){bar=(tot-c.prev)/(c.goal-c.prev)*100;from=f(c.prev);to=f(c.goal);line='Siguiente meta: '+f(c.goal)+' km';}
+      else{const sp=(tot-c.goal)/(c.next-c.goal);bar=post<.55?100:sp*100;from=post<.55?f(c.prev):f(c.goal);to=post<.55?f(c.goal):f(c.next);line=c.line;}
+      const showNew=crossed&&post>0;
+      return{id:c.id,cap:c.cap,glow:c.glow,note:c.note,stOld:c.stOld,mtOld:c.mtOld,stNew:c.stNew,mtNew:c.mtNew,
+        mOld:showNew?1-post:1,mOldS:1-post*.25,mNew:showNew?post:0,mNewS:.55+.45*ease(post)+(post>0&&post<1?.1*Math.sin(post*Math.PI):0),
+        flash:flash.toFixed(2),flashS:(.6+flash*.9).toFixed(2),
+        o1:fade(.2).toFixed(2),o2:fade(.9).toFixed(2),o3:fade(1.2).toFixed(2),o4:fade(6.3).toFixed(2),
+        name:showNew&&post>.4?c.nameNew:c.nameOld,meta:showNew&&post>.4?c.metaNew:c.metaOld,
+        addN:f(c.add*e),totN:f(tot),pct:c.pctFn(tot),bar:bar.toFixed(1),from,to,line:crossed?c.line:'Siguiente meta: '+f(c.goal)+' km'};};
+    return{replay:()=>this.setState({t:0}),
+      stars:Array.from({length:22},(_,k)=>({x:(k*37)%96+2,y:(k*53)%78+3,r:1.5+(k%3)*.8,d:(2+(k%5)*.7).toFixed(1)})),
+      scr:[mk({id:'LV1',cap:'Meta nueva: «Un cuarto de vuelta al mundo»',glow:'#2E3A66',start:9850,add:2450,prev:5000,goal:10000,next:20000,
+          stOld:'2',mtOld:'',stNew:'3',mtNew:'',nameOld:'Gran recorrido',metaOld:'5.000 KM',nameNew:'Un cuarto de vuelta al mundo',metaNew:'10.000 KM',
+          line:'Siguiente meta: 20.000 km · Media vuelta al mundo',pctFn:v=>'Has dado el '+Math.round(v/40075*100)+' % de la vuelta',
+          note:'Los km suben de golpe con el total. Cuando la barra llega a 10.000 km, un destello cambia «Gran recorrido» por la medalla nueva y la barra vuelve a empezar hacia la siguiente meta. Después, [Seguir] lleva al Resumen del viaje.'}),
+        mk({id:'LV2',cap:'Meta nueva: «Vuelta y media»',glow:'#4A2E66',start:58100,add:3200,prev:40075,goal:60113,next:80150,
+          stOld:'5',mtOld:'',stNew:'6',mtNew:'lila',nameOld:'La vuelta al mundo',metaOld:'40.075 KM',nameNew:'Vuelta y media',metaNew:'60.113 KM',
+          line:'Siguiente meta: 80.150 km · Dos vueltas al mundo',pctFn:v=>(v/40075).toFixed(1).replace('.',',')+' vueltas al mundo',
+          note:'La misma animación con la medalla lila: a partir de la primera vuelta completa, el porcentaje pasa a «vueltas al mundo».'})]};
+  }
+}
+</script>
+</body>
+</html>

@@ -477,7 +477,7 @@ await sec(async () => {
       const v = (await txt(a, '[data-hoy-vuelta-tarjeta]')) ?? ''
       debe(v.length > 0, 'H14', 'el día de vuelta de Lanzarote lleva la tarjeta «Hoy vuelves a casa»')
       debe(/VUELO[\s\S]*18:05/.test(v), 'H14', `Lanzarote: «VUELO … 18:05» (${v.slice(0, 70)})`)
-      debe(/Devuelve el coche en la T1/.test(v), 'H14', 'Lanzarote: «Devuelve el coche en la T1»')
+      debe(/Devuelve el coche en el aeropuerto/.test(v) && !/en la T1/.test(v), 'H14', 'Lanzarote: «Devuelve el coche en el aeropuerto» (V86h: sin «T1» a mano)')
       debe(/SALIR\s+\d{1,2}:\d{2}\s+Hacia el aeropuerto/.test(v), 'H14', 'Lanzarote: cuándo salir hacia el aeropuerto (en coche, V70)')
       debe(!ROMA_EN_LANZAROTE.test(v), 'H14', 'sin nombres de Roma')
       await captura(a, 'H14_lanzarote_vuelta', '[data-hoy-vuelta-tarjeta]')

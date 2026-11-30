@@ -2,11 +2,11 @@ import type { Route } from '../../../../lib/types'
 import { cerrarMiViaje } from '../../../../lib/cierreDelViaje'
 import { diasDelViaje } from '../../../../lib/duracionViaje'
 import { useNumeroFotos } from '../../../../lib/useNumeroFotos'
-import { BOTON_ORO } from '../../../ui/botonesOro'
+import { BOTON_CLARO } from '../../../ui/botonesOro'
 
 /**
  * (V79, Design «La vuelta en HOY», VL6) LA TARJETA DE «CERRAR MI VIAJE»: debajo de la tarjeta del vuelo, cuando ya estás en el aeropuerto (VL3), la tarjeta oscura con estrellas «Tu viaje a Roma termina aquí»,
- * «6 días · 23 sitios · 47 fotos» y [Cerrar mi viaje] (el botón dorado de siempre, `BOTON_ORO`). Al pulsarlo se abre el resumen del viaje y HOY pasa a «después» (`cerrarMiViaje`); no se borra nada.
+ * «6 días · 23 sitios · 47 fotos» y [Cerrar mi viaje] (V86h: botón CLARO con borde, `BOTON_CLARO`: en «Ya en el aeropuerto» el único dorado es [Ver mi tarjeta de embarque]). Al pulsarlo se abre el resumen del viaje y HOY pasa a «después» (`cerrarMiViaje`); no se borra nada.
  * Los días y los sitios salen de la ruta; las fotos, de la cuenta de fotos del viaje (la misma del Perfil). Consultas a Supabase: la cuenta de fotos del viaje, UNA vez al enseñarse la tarjeta (≈0,1 KB); nada en bucle.
  */
 const ESTRELLAS: { x: number; y: number; r: number }[] = [
@@ -37,7 +37,7 @@ export function TarjetaCerrarViaje({ route }: { route: Route }) {
           {partes.join(' · ')}
         </span>
       )}
-      <button type="button" onClick={() => cerrarMiViaje(route.id)} data-hoy-cerrar-viaje-boton className="relative mt-1.5 flex h-[52px] items-center justify-center self-stretch rounded-2xl text-[15.5px] font-bold" style={BOTON_ORO}>
+      <button type="button" onClick={() => cerrarMiViaje(route.id)} data-hoy-cerrar-viaje-boton className="relative mt-1.5 flex h-[52px] items-center justify-center self-stretch rounded-2xl text-[15.5px] font-bold" style={BOTON_CLARO}>
         Cerrar mi viaje
       </button>
     </div>

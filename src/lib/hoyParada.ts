@@ -7,6 +7,7 @@ import { displayStopName } from './format'
 import { numberedStopsOf } from './stopKind'
 import { parseTimeToMinutes } from './time'
 import { diaSiguiente } from './puestaDeSolYManana'
+import { etiquetaDeTerminal } from './etiquetaDeTerminal'
 import type { Coordinates, DayPlan, Excursion, MealSlot, Route, Stop } from './types'
 import { useRouteStore } from '../store/useRouteStore'
 
@@ -468,6 +469,22 @@ export function mananaH13(p: { route: Route; day: DayPlan; reservations: Reserva
 /* H14: «Hoy vuelves a casa»                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * (V86h) «DEVUELVE EL COCHE», SOLO CON DATOS REALES. Una sola función para las dos tarjetas de la vuelta (con pase y sin pase) y para la línea de la tarjeta oscura:
+ *  - Con el coche guardado en RESERVAS: su lugar y su hora de devolución, tal cual («Devuelve el coche · en Aeropuerto de Lanzarote · a las 16:30»).
+ *  - Sin él: «Devuelve el coche en el aeropuerto» y «Llega antes de las 17:00» (la hora de llegar al aeropuerto que calcula el motor, no la de devolver el coche).
+ *  - La terminal, SOLO si sale del billete guardado (nunca «T1» escrito a mano).
+ * Vale igual para todos los destinos en coche.
+ */
+export function devolverElCoche(p: { coche?: { lugarDevolucion?: string | null; horaDevolucion?: string | null } | null; limiteT1?: string | null; terminal?: string | null }): { grande: string; sub: string; linea: string } {
+  const lugarGuardado = p.coche?.lugarDevolucion?.trim() ?? ''
+  const horaGuardada = /^\d{1,2}:\d{2}/.test(p.coche?.horaDevolucion ?? '') ? (p.coche?.horaDevolucion as string) : ''
+  const terminal = etiquetaDeTerminal(p.terminal)
+  const lugar = lugarGuardado || `el aeropuerto${terminal ? ` (${terminal})` : ''}`
+  const hora = horaGuardada ? `a las ${horaCorta(horaGuardada)}` : p.limiteT1 ? `llega antes de las ${horaCorta(p.limiteT1)}` : ''
+  return { grande: 'Devuelve el coche', sub: [`en ${lugar}`, hora].filter(Boolean).join(' · '), linea: `Devuelve el coche en ${lugar}${hora ? (horaGuardada ? `, ${hora}.` : ` (${hora}).`) : '.'}` }
+}
+
 export interface LineasDeVuelta {
   /** «Tu vuelo sale a las 18:05». */
   titulo: string
@@ -495,6 +512,9 @@ export function lineasDeVuelta(p: {
   limiteT1: string | null
   conPase: boolean
   nombreDelPase: string
+  /** (V86h) El coche guardado en RESERVAS y la terminal del billete guardado (la devolución sale de datos reales). */
+  coche?: { lugarDevolucion?: string | null; horaDevolucion?: string | null } | null
+  terminal?: string | null
 }): LineasDeVuelta {
   const palabra = PALABRA_VUELTA[p.modo] ?? 'vuelo'
   const sitioConArticulo = p.sitio ? `${p.sitio === 'estación' ? 'la' : 'el'} ${p.sitio}` : 'el aeropuerto'
@@ -508,7 +528,7 @@ export function lineasDeVuelta(p: {
     if (p.hora) lineas.push({ icono: 'reloj', texto: `Tu ${palabra} sale a las ${horaCorta(p.hora)}.` })
     lineas.push({ icono: p.enCoche ? 'coche' : 'ubicacion', texto: p.enCoche ? `Al aeropuerto en coche.` : `Estate en ${sitioConArticulo}${p.margen ? ` ${p.margen} antes` : ''}.` })
   }
-  if (p.enCoche) lineas.push({ icono: 'llave', texto: p.conPase && p.limiteT1 ? `Devuelve el coche en la T1 (llega antes de las ${horaCorta(p.limiteT1)}).` : 'Devuelve el coche en la T1.' })
+  if (p.enCoche) lineas.push({ icono: 'llave', texto: devolverElCoche({ coche: p.coche, limiteT1: p.conPase ? p.limiteT1 : null, terminal: p.terminal }).linea })
   else if (p.conPase && p.margen) lineas.push({ icono: 'ubicacion', texto: `Estate en ${sitioConArticulo} ${p.margen} antes.` })
   return { titulo, lineas, lineaPase: p.conPase ? null : `Con el ${p.nombreDelPase}, te decimos hasta qué hora tienes el día.` }
 }

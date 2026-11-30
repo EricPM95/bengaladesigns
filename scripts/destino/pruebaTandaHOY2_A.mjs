@@ -315,7 +315,7 @@ await sec(async () => {
     const cab9 = (await txt(a, '[data-hoy-cabecera]')) ?? ''
     debe(/Hoy vuelves a casa/.test(cab9) && /último día/i.test(cab9), 'ultimo', `Completa 9: «ÚLTIMO DÍA · Hoy vuelves a casa» (${cab9})`)
     const v9 = (await txt(a, '[data-hoy-vuelta-tarjeta]')) ?? ''
-    debe(/VUELO[\s\S]*18:05/.test(v9) && /SALIR\s+\d{1,2}:\d{2}/.test(v9) && /Devuelve el coche en la T1/.test(v9), 'ultimo', `con los datos de la LL (V70: VUELO · SALIR · AEROPUERTO) (${v9.slice(0, 160)})`)
+    debe(/VUELO[\s\S]*18:05/.test(v9) && /SALIR\s+\d{1,2}:\d{2}/.test(v9) && /Devuelve el coche en el aeropuerto/.test(v9), 'ultimo', `con los datos de la LL (V70: VUELO · SALIR · AEROPUERTO) (${v9.slice(0, 160)})`)
     debe(/Cómo llegar al aeropuerto/.test(v9), 'ultimo', '[Cómo llegar al aeropuerto]')
     const ord9 = await ordenDeBloques(a)
     debe(ord9[0] === 'cabecera' && ord9.indexOf('principal') < ord9.indexOf('tuDia'), 'orden', `el último día: la tarjeta de vuelta va ANTES de «Tu día» (${ord9.join(' · ')})`)

@@ -12,6 +12,8 @@ import { BOTON_ORO } from '../../../ui/botonesOro'
 import type { Reservation } from '../../../../lib/bookings'
 import { puntoDeEstacion } from '../../../../lib/escalasYUnion'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
+import { useRouteStore } from '../../../../store/useRouteStore'
+import { useBillete } from '../../../../hooks/useBillete'
 
 const ORO_CLARO = '#F3D88F'
 
@@ -62,7 +64,10 @@ export function HoyVuelvesH14({ route, day, tarjeta, mitad, info, conPase, onVer
   const tren = useTrenUnido('departure')
   const { hora, hasta, trayectoMin, sitio, margen, limiteT1 } = datosDeLaSalida({ route, day, mitad, info, tren })
   const modo = enCoche ? 'avion' : mitad.mode
-  const t = lineasDeVuelta({ modo, hora, hasta: conPase ? hasta : null, trayectoMin: conPase ? trayectoMin : null, sitio, margen, enCoche, limiteT1: conPase ? limiteT1 : null, conPase, nombreDelPase: nombreDelPase(route.destination) })
+  // (V86h) «Devuelve el coche»: el coche guardado en RESERVAS y la terminal del billete guardado; nunca «T1» a mano.
+  const cocheGuardado = useRouteStore((s) => s.rentalVehicleBooking)
+  const { billete: guardado } = useBillete('departure', route.departureFlightTime ?? null)
+  const t = lineasDeVuelta({ modo, hora, hasta: conPase ? hasta : null, trayectoMin: conPase ? trayectoMin : null, sitio, margen, enCoche, limiteT1: conPase ? limiteT1 : null, conPase, nombreDelPase: nombreDelPase(route.destination), coche: cocheGuardado, terminal: guardado?.terminal ?? null })
   // Sin la hora del vuelo no hay cuenta: lo que dice el motor, tal cual.
   const sinHora = !hora
   return (

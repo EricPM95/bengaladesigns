@@ -20,7 +20,7 @@ import { catalogoEnMemoria } from '../../../../lib/destinationPlacesApi'
 import { hasRealCoordinates, haversineMeters, minutosEnCocheDeMetros } from '../../../../lib/distanceMock'
 import { candidatosParaAnadir, proponerAnadir, stopDeCandidato, type Candidato, type Propuesta } from '../../../../lib/hoyCambiarPlan'
 import { aplicarPropuesta } from '../../../../lib/hoyCambiarPlanAplicar'
-import { horaCorta, minutosDe } from '../../../../lib/hoyParada'
+import { devolverElCoche, horaCorta, minutosDe } from '../../../../lib/hoyParada'
 import { Icono, IconoRuta } from '../../../ui/Icono'
 import { ImagenDeLlegada } from '../../../ui/ImagenDeLlegada'
 import { HojaDeHora } from '../../../ui/HojaDeHora'
@@ -130,6 +130,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const aloj = useAlojamientoDelViaje()
   const seleccionesAloj = useRouteStore((s) => s.accommodationSelections)
   const { billete: guardado, tripId } = useBillete('departure', billete?.horaRoma ?? null)
+  const cocheGuardado = useRouteStore((s) => s.rentalVehicleBooking) // (V86h) el coche de RESERVAS: «Devuelve el coche» sale de él
   const trenUnido = useTrenUnido('departure') // (V76) el tren o autobús unido a la vuelta (de RESERVAS)
   const salida = datosDeLaSalida({ route, day, mitad, info, tren: trenUnido })
   // (V76) El QR de HOY es el del tramo que toca a esta hora (vuelo con escalas: el primero hasta que sale, luego el siguiente).
@@ -212,7 +213,9 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   else if (enCoche && salida.limiteT1) cajasDeAbajo.push({ dato: 'salir', trazo: TRAZO.salir, etiqueta: 'SALIR', grande: `Antes de las ${horaCorta(salida.limiteT1)}`, sub: 'Hora límite del coche' })
   if (enCoche) {
     // En Lanzarote el aeropuerto es la devolución del coche (la hora límite, del motor).
-    cajasDeAbajo.push({ dato: 'aeropuerto', trazo: TRAZO.coche, etiqueta: 'AEROPUERTO', grande: 'Devuelve el coche', sub: ['en la T1', salida.limiteT1 ? `antes de las ${horaCorta(salida.limiteT1)}` : ''].filter(Boolean).join(' · ') })
+    // (V86h) Solo datos reales: el lugar y la hora del coche guardado en RESERVAS; sin él, «en el aeropuerto · llega antes de las…» (la hora de llegar que calcula el motor). La terminal, solo la del billete guardado.
+    const devolucion = devolverElCoche({ coche: cocheGuardado, limiteT1: salida.limiteT1, terminal: guardado?.terminal ?? null })
+    cajasDeAbajo.push({ dato: 'aeropuerto', trazo: TRAZO.coche, etiqueta: 'AEROPUERTO', grande: devolucion.grande, sub: devolucion.sub })
   } else if (trenUnido) {
     // (V76) Con un tren o autobús unido: «17:05 · Leonardo Express» (su hora y su nombre, de la reserva de RESERVAS).
     cajasDeAbajo.push({ dato: 'aeropuerto', trazo: TRAZO.centro, etiqueta: sitio === 'aeropuerto' ? 'AEROPUERTO' : sitio === 'puerto' ? 'PUERTO' : 'ESTACIÓN', grande: horaCorta(trenUnido.time), sub: (trenUnido.compania ?? '').trim() || trenUnido.name })
@@ -375,7 +378,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
       {conTiempoLibre && (
         <div data-hoy-tiempo-libre className="flex flex-none flex-col gap-3 rounded-[22px] p-3.5" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.5)' }}>
           <span data-hoy-tiempo-libre-titulo style={{ font: "400 22px/1.15 'Instrument Serif',serif", textWrap: 'balance' as never }}>
-            {paradas.length === 0 ? `Tienes hasta las ${horaDeSalir} antes de salir ${alSitio}` : `Aún te queda tiempo antes de las ${horaDeSalir}`}
+            {`Aún te queda tiempo antes de las ${horaDeSalir}`}
           </span>
           <button type="button" onClick={() => setCerca(true)} data-hoy-anadir-cerca className="flex h-[50px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_CLARO}>
             <Icono nombre="anadir" size={17} grosor={2.2} />

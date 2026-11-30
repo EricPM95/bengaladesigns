@@ -5,6 +5,7 @@ import { cambiosDeVistos, conVistosDe } from '../../lib/vistosPorPersona'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useSyncStore } from '../../store/useSyncStore'
 import { useCuenta } from './useCuenta'
+import { hayToqueDeVisto } from '../../lib/toqueDeVisto'
 
 /**
  * LOS VISTOS DE CADA PERSONA (cuentas, parte 2, punto 4). Con las cuentas encendidas y una cuenta de verdad, la app pinta los Vistos de ESTA persona desde `stop_visits`
@@ -49,6 +50,8 @@ function VistosEncendidos() {
     if (!hayCuenta || !tripId) return undefined
     return useRouteStore.subscribe((estado, previo) => {
       if (pintando) return
+      // (V86h) Igual que en la V86c: solo un toque de la persona en [Visto] se guarda en `stop_visits`; lo que llega al sincronizar, no rebota a Supabase.
+      if (!hayToqueDeVisto()) return
       for (const cambio of cambiosDeVistos(previo.route, estado.route)) void guardarVisto({ tripId, dayId: cambio.dayId, stopId: cambio.stopId }, cambio.visto)
     })
   }, [hayCuenta, tripId])

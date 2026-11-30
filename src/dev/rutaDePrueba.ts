@@ -127,15 +127,15 @@ if (typeof window !== 'undefined') (window as unknown as { __rutaPrueba: typeof 
  * `await window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler' })`. Empieza el domingo 8-nov-2026, 5 días de ruta + el de la vuelta (13-nov), con la misma generación que el formulario.
  * Con `zona` la elige (RESERVAS › Alojamiento); lo de pago se pide con `?version=completa` en la dirección.
  */
-export async function crearRutaLanzarote(opciones: { zona?: string; coche?: 'alquiler' | 'propio'; hoy?: string; vuelos?: { llegada?: string; vuelta?: string } } = {}): Promise<Route> {
+export async function crearRutaLanzarote(opciones: { zona?: string; coche?: 'alquiler' | 'propio'; hoy?: string; vuelos?: { llegada?: string; vuelta?: string }; /** (V86h, solo pruebas) Otras fechas y duración (el viaje de Eric: del 26 al 30 de noviembre, 5 días con el de la vuelta). */ fechas?: { inicio: string; fin: string; dias: number } } = {}): Promise<Route> {
   const { transportContextOf } = await import('../lib/manualRoute')
   const estado = useRouteStore.getState()
   const coche = opciones.coche ?? 'alquiler'
   const respuestas: QuestionnaireAnswers = {
     ...estado.answers,
     origin: 'Madrid',
-    days: 6,
-    dateRange: { start: '2026-11-08', end: '2026-11-13' },
+    days: opciones.fechas?.dias ?? 6,
+    dateRange: { start: opciones.fechas?.inicio ?? '2026-11-08', end: opciones.fechas?.fin ?? '2026-11-13' },
     month: 10,
     companion: 'couple',
     experiences: [],
@@ -155,19 +155,22 @@ export async function crearRutaLanzarote(opciones: { zona?: string; coche?: 'alq
   for (const dia of ruta.days) if (!dia.countryCode) dia.countryCode = 'es'
   await enrichRoutePhotos(ruta)
   if (opciones.zona) ruta.accommodationZone = opciones.zona
+  // (V86h) Con vuelos, el viaje YA los trae al abrirse (como el viajero que los puso antes de elegir la zona): lo que rehace los días desde la zona los usa y no hay dos repartos distintos según quién llegue antes.
+  if (opciones.vuelos) Object.assign(ruta, { arrivalFlightTime: opciones.vuelos.llegada ?? ruta.arrivalFlightTime, departureFlightTime: opciones.vuelos.vuelta ?? ruta.departureFlightTime })
   useRouteStore.setState({ destination: 'Lanzarote', route: ruta, screen: 'route', dev_simulated_today_iso: opciones.hoy ?? '2026-11-08' } as never)
   await espera(800)
   // (LL) Con `vuelos`: pone las horas del vuelo (llegada y vuelta) y adapta los días como «Sí, adaptarlos» (día de llegada, reparto y día de vuelta del motor en coche). Hace falta el pase (`?version=completa`).
   if (opciones.vuelos) {
     const antes = useRouteStore.getState().route
     if (antes) useRouteStore.setState({ route: { ...antes, arrivalFlightTime: opciones.vuelos.llegada ?? antes.arrivalFlightTime, departureFlightTime: opciones.vuelos.vuelta ?? antes.departureFlightTime } as Route })
-    const { propuestaDeVuelos, ponerDiasAdaptados } = await import('../lib/adaptarVuelos')
-    const actual = useRouteStore.getState()
-    if (actual.route) {
+    const { propuestaDeVuelos, ponerDiasAdaptados, enFilaDeAdaptar } = await import('../lib/adaptarVuelos')
+    // (V86h) En fila, como en la app: detrás de lo que rehace los días desde la zona, y sobre la ruta ya adaptada (se lee cuando le toca).
+    const propuesta = await enFilaDeAdaptar(async () => {
+      const actual = useRouteStore.getState()
       // (V74) Con un «hoy» antiguo: las fechas fijas de este viaje de prueba ya pasaron y Reorganizar no toca los días pasados.
-      const propuesta = await propuestaDeVuelos(actual.route, actual.reservations, { hoy: '2000-01-01' })
-      if (propuesta) { useRouteStore.getState().ponerPlanes(propuesta.planes); ponerDiasAdaptados(propuesta.dias) }
-    }
+      return actual.route ? propuestaDeVuelos(actual.route, actual.reservations, { hoy: opciones.fechas ? undefined : '2000-01-01' }) : null
+    })
+    if (propuesta) { useRouteStore.getState().ponerPlanes(propuesta.planes); ponerDiasAdaptados(propuesta.dias) }
     await espera(500)
   }
   return useRouteStore.getState().route ?? ruta

@@ -6,9 +6,9 @@ const B = "(await import('/src/store/useBilleteStore.ts')).useBilleteStore"
 const ANTES = fs.readFileSync('scripts/destino/pruebaV43.mjs', 'utf8').match(/const ANTES = `([\s\S]*?)`/)[1]
 const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=pago'
 const QR = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path fill="#111" d="M1 1h7v7H1zM13 1h7v7h-7zM1 13h7v7H1zM3 3h3v3H3zM15 3h3v3h-3zM3 15h3v3H3zM10 1h1v2h-1zM10 5h2v1h-2zM9 9h3v1H9zM13 10h2v2h-2zM17 12h3v1h-3zM10 14h2v3h-2zM14 15h3v1h-3zM18 17h2v3h-2zM13 18h3v2h-3z"/></svg>')}`
-export const ABRIR = async (lanza) => {
+export const ABRIR = async (lanza, rutaApp = RUTA) => {
   const VUELTA = lanza ? '2026-11-13' : '2026-10-20'
-  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: RUTA, antes: ANTES, ancho: 390, alto: 844 })
+  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: rutaApp, antes: ANTES, ancho: 390, alto: 844 })
   const ev = (e) => a.evaluar('(async () => (' + e + '))()')
   for (let i = 0; i < 80 && !(await a.evaluar(`typeof window.${lanza ? '__rutaLanzarote' : '__rutaPrueba'} === 'function'`).catch(() => false)); i++) await a.esp(500)
   await a.evaluar(lanza ? "window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2026-11-08' }).then(() => true)" : 'window.__rutaPrueba().then(() => true)')
@@ -23,7 +23,7 @@ export const ABRIR = async (lanza) => {
   console.log('viaje', await ev(`JSON.stringify(${R}.getState().route.days.map((d) => ({ n: d.dayNumber, ret: !!d.isReturnLeg, stops: d.stops.length })))`))
 
   /** El vuelo de vuelta como lo guarda el viajero en RESERVAS (la ruta + el billete guardado) y el día simulado a esa hora. `pos`: GPS; `salio`: minutos a los que «ya salió». */
-  const montar = async ({ hora = '19:30', min = 10 * 60, billete = { terminal: 'T3', asiento: '12A', localizador: 'K7M2QX', qr: true }, pos = null, salio = null, ruta = {}, coche = null, paradas = 0 }) => {
+  const montar = async ({ hora = '19:30', min = 10 * 60, billete = { terminal: 'T3', asiento: '12A', localizador: 'K7M2QX', qr: true }, pos = null, salio = null, ruta = {}, coche = null, paradas = 0, sinPase = false }) => {
     await a.evaluar(`(async () => {
       const st = ${R}
       try { sessionStorage.clear() } catch {}
@@ -43,7 +43,7 @@ export const ABRIR = async (lanza) => {
       try { localStorage.removeItem('trazo:billete:v1:' + (tid ?? 'local')) } catch {}
       b.setState({ datos: {}, tripId: tid ?? null })
       ${billete ? `b.getState().poner(tid ?? null, 'departure', { horaRoma: '${hora}', localizador: ${JSON.stringify(billete.localizador ?? null)}, terminal: ${JSON.stringify(billete.terminal ?? null)}, asiento: ${JSON.stringify(billete.asiento ?? null)}, coche: null, codigo: ${billete.qr ? `{ texto: 'M1', formato: 'qr', imagen: null, dibujo: ${JSON.stringify(QR)} }` : 'null'}, dueno: null })` : ''}
-      window.__pruebaDelPase = undefined
+      window.__pruebaDelPase = ${sinPase ? "{ cobro: true, conPase: false, puede: false, pruebaGastada: true, prueba: { estado: 'gastada' } }" : 'undefined'}
       try { Object.keys(localStorage).filter((k) => k.startsWith('trazo:hoy') || k.startsWith('jutrip:avisos-dichos:')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('trazo:logros:permisos-vistos', '1') } catch {}
       ${salio != null ? `try { localStorage.setItem('trazo:hoy:salio:' + st.getState().route.id + ':${VUELTA}', '${salio}') } catch {}` : ''}
       window.__horaFalsa = ${min}; window.__pos = ${pos ? JSON.stringify(pos) : 'null'}; window.__perm = ${pos ? "'granted'" : "'denied'"}

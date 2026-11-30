@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}@keyframes ndUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}@keyframes ndTw{0%,100%{opacity:.2}50%{opacity:1}}@keyframes ndSpin{to{transform:rotate(360deg)}}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">AVISOS · PANTALLA COMPLETA</span><span style="font:400 40px/1 'Instrument Serif',serif">Nuevos destinos en Jutrip</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">ND1 · Un destino nuevo</span>
+      <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:#141826;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);color:#FFFDF8">
+        <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:30"></span>
+        <div style="position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(160deg,#9CC4D8,#E0B890 52%,#3E5A7A)"></div>
+        <span style="position:absolute;left:0;right:0;top:0;height:420px;background:linear-gradient(180deg,rgba(10,13,26,.25),rgba(20,24,38,0) 35%,rgba(20,24,38,.7) 78%,#141826)"></span>
+        <span style="position:absolute;left:18px;top:62px;width:42px;height:42px;border-radius:50%;background:rgba(20,16,10,.4);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFDF8" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+        <div style="position:absolute;left:24px;right:24px;top:228px;display:flex;flex-direction:column;gap:10px;animation:ndUp .8s .2s ease both">
+          <span style="align-self:flex-start;height:28px;padding:0 13px;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;display:flex;align-items:center;font:700 11px 'Geist Mono',monospace;letter-spacing:.14em">NUEVO EN JUTRIP</span>
+          <span style="font:400 64px/1 'Instrument Serif',serif">Venecia</span>
+          <span style="display:flex;align-items:center;gap:8px;font:500 15px 'Geist';color:rgba(255,253,248,.85)"><span style="width:26px;height:18px;border-radius:3px;background:linear-gradient(90deg,#2E8B57 0 33%,#F4F1EA 33% 66%,#CE3B3B 66%)"></span>Italia · Ya puedes crear tu viaje</span>
+        </div>
+        <div style="position:absolute;left:24px;right:24px;top:440px;display:flex;flex-direction:column;gap:9px;animation:ndUp .8s .5s ease both">
+          <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#F3D59A">LO QUE TE ESPERA</span>
+          <sc-for list="{{ ganas }}" as="g" hint-placeholder-count="3"><div style="display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:18px;background:rgba(255,253,248,.07);border:1px solid rgba(243,213,154,.28)"><span style="flex:none;width:38px;height:38px;border-radius:12px;background:rgba(243,213,154,.14);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ g.i }}"></path></svg></span><span style="display:flex;flex-direction:column;gap:1px"><b style="font:700 15px 'Geist'">{{ g.a }}</b><span style="font:500 12.5px 'Geist';color:rgba(255,253,248,.65)">{{ g.b }}</span></span></div></sc-for>
+        </div>
+        <div style="position:absolute;left:24px;right:24px;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:12px;animation:ndUp .8s .9s ease both"><span style="width:100%;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font:700 15.5px 'Geist';background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55)">Ver Venecia</span></div>
+      </div>
+      <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">Un destino nuevo: la foto a toda pantalla, su nombre en grande y las tres cosas que se pueden ganar allí. Solo informa; [Ver Venecia] abre su página.</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">ND2 · Varios destinos nuevos</span>
+      <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:radial-gradient(120% 60% at 50% 0%,#2B3158 0%,#171B30 55%,#0E1120 100%);box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);color:#FFFDF8">
+        <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:30"></span>
+        <sc-for list="{{ stars }}" as="a" hint-placeholder-count="14"><span style="position:absolute;left:{{ a.x }}%;top:{{ a.y }}%;width:{{ a.r }}px;height:{{ a.r }}px;border-radius:50%;background:#F3D59A;animation:ndTw {{ a.d }}s ease-in-out infinite"></span></sc-for>
+        <span style="position:absolute;left:18px;top:62px;width:42px;height:42px;border-radius:50%;background:rgba(255,253,248,.1);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFDF8" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+        <div style="position:absolute;left:24px;right:24px;top:122px;display:flex;flex-direction:column;gap:8px;animation:ndUp .8s .2s ease both"><span style="align-self:flex-start;height:28px;padding:0 13px;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;display:flex;align-items:center;font:700 11px 'Geist Mono',monospace;letter-spacing:.14em">NOVEDADES</span><span style="font:400 44px/1.02 'Instrument Serif',serif;text-wrap:balance">3 destinos nuevos en Jutrip</span><span style="font:500 15px/1.4 'Geist';color:rgba(255,253,248,.72)">Ya puedes crear tu viaje a cualquiera de ellos.</span></div>
+        <div style="position:absolute;left:20px;right:20px;top:310px;display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{ nuevos }}" as="d" hint-placeholder-count="3"><div style="position:relative;height:116px;border-radius:22px;overflow:hidden;background:{{ d.ph }};border:1px solid rgba(243,213,154,.3);animation:ndUp .8s {{ d.dl }}s ease both"><span style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,17,32,.88),rgba(14,17,32,.35) 70%,rgba(14,17,32,.1))"></span><div style="position:absolute;left:18px;top:14px;bottom:14px;right:50px;display:flex;flex-direction:column;justify-content:center;gap:5px"><span style="display:flex;align-items:center;gap:7px;font:600 11px 'Geist Mono',monospace;letter-spacing:.1em;color:#F3D59A"><span style="width:22px;height:15px;border-radius:3px;background:{{ d.fl }}"></span>{{ d.pais }}</span><span style="font:400 32px/1 'Instrument Serif',serif">{{ d.n }}</span><span style="font:500 12.5px 'Geist';color:rgba(255,253,248,.8)">{{ d.s }}</span></div><span style="position:absolute;right:16px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;background:rgba(243,213,154,.22);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"></path></svg></span></div></sc-for>
+        </div>
+        <div style="position:absolute;left:24px;right:24px;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:12px;animation:ndUp .8s 1.2s ease both"><span style="width:100%;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font:700 15.5px 'Geist';background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55)">Verlos en el mapa</span></div>
+      </div>
+      <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">Varios destinos dados de alta a la vez: una tarjeta con foto por cada uno. Al tocar una abre su página; [Verlos en el mapa] abre el mapa de destinos.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals(){
+    const G='M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',S='M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1 .9-1 1.7M12 16.8h.01';
+    const M='M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20h7';
+    const F={it:'linear-gradient(90deg,#2E8B57 0 33%,#F4F1EA 33% 66%,#CE3B3B 66%)',pt:'linear-gradient(90deg,#2E7D46 0 40%,#C8352B 40%)',gr:'repeating-linear-gradient(180deg,#2B5FA8 0 2px,#F4F1EA 2px 4px)'};
+    return{ganas:[{i:G,a:'6 colecciones',b:'Cada sitio que ves llena una'},{i:S,a:'9 secretos escondidos',b:'Los descubres con tu cámara'},{i:M,a:'Una medalla de Venecia',b:'De bronce a diamante'}],
+      stars:Array.from({length:22},(_,k)=>({x:(k*37)%96+2,y:(k*53)%78+3,r:1.5+(k%3)*.8,d:(2+(k%5)*.7).toFixed(1)})),
+      nuevos:[{n:'Venecia',pais:'ITALIA',fl:F.it,s:'6 colecciones · 9 secretos',ph:'linear-gradient(160deg,#9CC4D8,#E0B890 55%,#3E5A7A)',dl:.4},{n:'Oporto',pais:'PORTUGAL',fl:F.pt,s:'5 colecciones · 7 secretos',ph:'linear-gradient(160deg,#E7B27A,#C86A3C 55%,#4A3A5A)',dl:.65},{n:'Santorini',pais:'GRECIA',fl:F.gr,s:'4 colecciones · 6 secretos',ph:'linear-gradient(160deg,#BFD9F0,#6FA3D8 55%,#2E4F8A)',dl:.9}]};
+  }
+}
+</script>
+</body>
+</html>

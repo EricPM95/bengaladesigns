@@ -62,10 +62,10 @@ const DE_UN_PASO: Record<string, string> = {
   gran_viaje: 'Gran viaje',
   el_fotografo: 'El fotógrafo',
   diamante_primera: 'Diamante a la primera',
-  ciudad_completa: 'Roma al completo',
+  ciudad_completa: 'Ciudad al completo',
   nunca_ultima_vez: 'Nunca es la última vez',
   otro_lado_ecuador: 'Al otro lado del ecuador',
-  todos_secretos: 'Todos los secretos de Roma',
+  todos_secretos: 'Todos los secretos',
 }
 const ICONO_DOS_PAISES = 'M8 21s-4.5-3.8-4.5-8a4.5 4.5 0 0 1 9 0c0 4.2-4.5 8-4.5 8zM16 21s-4.5-3.8-4.5-8a4.5 4.5 0 0 1 9 0c0 4.2-4.5 8-4.5 8zM8 12.6h.01M16 12.6h.01'
 const ICONO_TRES_CIUDADES = 'M3 20.5h18M4.5 20.5v-6l2.3-1.6 2.3 1.6v6M9.5 20.5V9.5l2.5-1.8 2.5 1.8v11M14.9 20.5v-6l2.3-1.6 2.3 1.6v6M12 4l.8 1.7 1.7.8-1.7.8L12 9l-.8-1.7-1.7-.8 1.7-.8z'
