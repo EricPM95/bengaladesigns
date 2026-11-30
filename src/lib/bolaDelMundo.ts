@@ -22,6 +22,9 @@ export interface LoQueLlevas {
 /** Lo que manda el servidor de cada destino donde la persona ya ha estado (`GET /api/logros/perfil` › `destinos`). */
 export interface DestinoDelPerfil extends LoQueLlevas {
   clave: string
+  /** (V86f) El nombre de la ciudad del destino y su medalla ACTUAL (la del sello principal; null si aún no tiene ninguna): para el icono de logros de «Mis viajes». Un servidor viejo no lo manda. */
+  ciudad?: string | null
+  sello?: { id: string; grado: string } | null
 }
 export interface EstadoDeDestino {
   /** Ya ha estado (un viaje hecho, o algo ganado en él). */

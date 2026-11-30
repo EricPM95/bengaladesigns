@@ -3,7 +3,7 @@ import { logrosActivos } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
-import type { GradoDeSello } from '../dibujos'
+import { Sello, type GradoDeSello } from '../dibujos'
 import { pedirEstado, type EstadoLogros } from './api'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -44,13 +44,22 @@ function useSoyElPrimero(): boolean {
   return montados[0] === id
 }
 
-/** (V18, Design B1) El trofeo del botón de los logros: el mismo botón que la cámara (crema con aro dorado), un trofeo de trazo fino y, si hay algo nuevo, el punto de aviso. Ya no hay aro de avance ni medalla: `sello`, `grado` y `fraccion` se aceptan por las pantallas viejas y no se pintan. */
-export function BotonVisual({ puntito }: { sello?: string; grado?: GradoDeSello | null; fraccion?: number; puntito: boolean; animado?: boolean }): ReactNode {
+/**
+ * (V18, Design B1; V86f, Design B2) El botón de los logros: el mismo botón que la cámara (crema con aro dorado). LA COPA (trofeo de trazo fino) hasta la primera medalla del destino; en cuanto se gana, el botón pasa a ser ESA medalla
+ * (la del sello principal del destino) y sube de grado con ella (bronce, plata, oro, diamante). Si hay algo nuevo, el punto de aviso. Sin aro de avance: `fraccion` se acepta por las pantallas viejas y no se pinta.
+ */
+export function BotonVisual({ puntito, sello, grado }: { sello?: string; grado?: GradoDeSello | null; fraccion?: number; puntito: boolean; animado?: boolean }): ReactNode {
   return (
     <>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-boton-logros-trofeo="1">
-        <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
-      </svg>
+      {grado && sello ? (
+        <span data-boton-logros-medalla={grado} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36 }}>
+          <Sello id={sello} grado={grado} tam={36} animado={false} etiqueta={false} />
+        </span>
+      ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-boton-logros-trofeo="1">
+          <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
+        </svg>
+      )}
       {puntito && <span aria-hidden data-punto-de-aviso="1" style={{ position: 'absolute', right: -1, top: -1, width: 13, height: 13, borderRadius: '50%', background: 'oklch(0.55 0.17 5)', border: '2px solid #FFFDF8', animation: 'moPuntito 1.8s ease-in-out infinite' }} />}
     </>
   )

@@ -52,7 +52,7 @@ const imp = roma.colecciones.find((c) => c.id === 'imprescindibles')
 const mirad = roma.colecciones.find((c) => c.id === 'miradores')
 debe(joyas.sitios.length === 4 && imp.sitios.length === 8 && mirad.sitios.length === 3 && mirad.sitios.includes('mirador_del_janiculo'), 'datos', 'las colecciones reales de Roma son las que usa el ejemplo (4 joyas, 8 imprescindibles, 3 miradores)')
 const idsDelEstudio = [...estudio.matchAll(/\{ id: '([a-z_0-9]+)', nombre:/g)].map((x) => x[1])
-debe(idsDelEstudio.includes('coleccion_imprescindibles') && idsDelEstudio.includes('pedazo_dos'), 'tarjetas', 'hay tarjeta de «Los imprescindibles» (7 de 8 → 8 de 8) y de dos colecciones a la vez')
+debe(idsDelEstudio.includes('coleccion_imprescindibles') && idsDelEstudio.includes('pedazo') && !idsDelEstudio.includes('pedazo_dos'), 'tarjetas', 'hay tarjeta de «Los imprescindibles» (7 de 8 → 8 de 8) y de una gema; ya no la de dos colecciones a la vez (V86f)')
 
 if (!(await fetch(APP).then((r) => r.ok).catch(() => false))) {
   console.log('(sin Vite: la parte de la pantalla se salta)')
@@ -150,21 +150,8 @@ try {
   debe(r.recursos.length === 0, 'base', 'sin peticiones a Supabase ni a /api/logros')
   await sacar('pedazo_despues')
 
-  /* ───────── 5. Dos colecciones a la vez ───────── */
-  console.log('5. Pedazos nuevos: el Coliseo en dos colecciones a la vez')
-  r = await jugar('pedazo_dos', 7000)
-  informe.pedazo_dos = r
-  a0 = primero(r, (x) => x.ins.length >= 2)
-  debe(a0 && a0.ins.join() === 'imprescindibles:1/8,roma_antigua:1/6', 'dos', `salen las dos insignias con lo que ya tenían (${a0?.ins.join()})`)
-  fin = ultimo(r, (x) => x.ins.length)
-  debe(fin && fin.ins.join() === 'imprescindibles:2/8,roma_antigua:2/6' && fin.fases.join() === '4,4', 'dos', `y las dos acaban encajadas: 2 de 8 y 2 de 6 (${fin?.ins.join()} fases ${fin?.fases.join()})`)
-  debe(fin && fin.cuentas.join() === '2 DE 8,2 DE 6', 'dos', `con sus cuentas (${fin?.cuentas.join()})`)
-  debe(/Gemas nuevas/i.test(fin?.texto ?? '') && /Los imprescindibles de Roma/.test(fin?.texto ?? '') && /La Roma antigua/.test(fin?.texto ?? ''), 'dos', 'con el título «Gemas nuevas» y los nombres de las dos colecciones')
-  const seg = primero(r, (x) => x.fases[1] === '2')
-  const pri = primero(r, (x) => x.fases[0] === '2')
-  debe(pri && seg && seg.t - pri.t > 2.2 && seg.t - pri.t < 3.1, 'dos', `la segunda encaja cuando la primera ha acabado del todo (animación y sonido) más una pausa corta, unos 2,6 s después (${pri && seg ? (seg.t - pri.t).toFixed(2) : '?'} s; V38B: uno detrás de otro)`)
-  debe(r.recursos.length === 0, 'base', 'sin peticiones a Supabase ni a /api/logros')
-  await sacar('pedazo_dos_despues')
+  /* ───────── 5. (V86f) Dos colecciones a la vez: la tarjeta ya no existe ───────── */
+  // (V86f) Se quitaron las tarjetas «dos / tres colecciones a la vez» del estudio: esa comprobación ya no existe.
 
   /* ───────── 6. Ninguna tarjeta del estudio sale vacía ───────── */
   console.log('6. Ninguna tarjeta del estudio sale vacía')
@@ -199,7 +186,7 @@ try {
   /* ───────── 7. El «antes»: lo que se veía sin estado (para el REPASO) ───────── */
   console.log('7. El «antes» (sin estado de ejemplo), solo para las capturas')
   await adm.evaluar(`${IFR}.contentWindow.Function("return import('/src/components/logros/momentos/api.ts')")().then((m) => { Object.defineProperty(m.datosDePrueba, 'estado', { get() { return null }, set() {}, configurable: true }); return true })`)
-  for (const [id, ms] of [['coleccion', 4200], ['coleccion_imprescindibles', 4200], ['pedazo', 3800], ['pedazo_dos', 7000]]) {
+  for (const [id, ms] of [['coleccion', 4200], ['coleccion_imprescindibles', 4200], ['pedazo', 3800]]) {
     const ra = await jugar(id, ms)
     const f = ultimo(ra, (x) => x.ins.length || x.texto)
     informe[`${id}_antes`] = f?.texto ?? ''

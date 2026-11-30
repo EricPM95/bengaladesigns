@@ -294,8 +294,9 @@ console.log('4. V2b')
   const { sitioDeParada } = await import('../../server/logros/servicio.js')
   // (V47) «AQUÍ GANAS 2 PEDAZOS» (la etiqueta, en mayúsculas) y debajo el nombre de la colección («El país más pequeño del mundo y 1 más»): se mira sin mirar mayúsculas.
   const { textoDePedazosDe, contienePedazos } = {
-    textoDePedazosDe: (n) => (n.length === 0 ? null : `Aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}: ${n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`}`),
-    contienePedazos: (pantalla, n) => { const p = pantalla.toLowerCase(); return p.includes(`aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}`) && p.includes((n.length <= 1 ? n[0] : `${n[0]} y ${n.length - 1} más`).toLowerCase()) },
+    // (V86f) La colección principal en grande y, aparte, «También suma en B y C».
+    textoDePedazosDe: (n) => (n.length === 0 ? null : `Aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}: ${n[0]}${n.length > 1 ? ` · También suma en ${n.slice(1).join(', ')}` : ''}`),
+    contienePedazos: (pantalla, n) => { const p = pantalla.toLowerCase(); return p.includes(`aquí ${n.length === 1 ? 'ganas una gema' : `ganas ${n.length} gemas`}`) && p.includes(n[0].toLowerCase()) && (n.length === 1 || p.includes('también suma en')) },
   }
   const datos = cargarDatos()
   const catalogos = Object.fromEntries(Object.keys(datos.destinos).map((c) => [c, cargarCatalogo(c)]))

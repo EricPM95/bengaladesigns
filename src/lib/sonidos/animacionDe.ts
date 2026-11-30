@@ -45,10 +45,8 @@ export function animacionDe(sonido: string, momentos: MomentoMinimo[] = []): str
     return 'emblema'
   }
   if (sonido === 'coleccion') return momentos.some((m) => m.tipo === 'coleccion' && m.id === 'imprescindibles') ? 'coleccion_imprescindibles' : 'coleccion'
-  if (sonido === 'pedazo') {
-    const n = new Set(momentos.filter((m) => m.tipo === 'suma').map((m) => String(m.coleccion ?? ''))).size
-    return n >= 3 ? 'pedazo_tres' : n === 2 ? 'pedazo_dos' : 'pedazo'
-  }
+  // (V86f) Una gema que suma en varias colecciones ya no es una animación aparte (sale UNA vez, con «También suma en…»): las tarjetas «dos / tres colecciones a la vez» del estudio se quitaron. Siempre la de una gema.
+  if (sonido === 'pedazo') return 'pedazo'
   if (sonido === 'maravilla_nueva') return momentos.some((m) => m.tipo === 'maravilla' && Number(m.n ?? 0) === 4) ? 'maravilla_nueva_cuatro' : 'maravilla_nueva'
   return POR_DEFECTO[sonido] ?? null
 }

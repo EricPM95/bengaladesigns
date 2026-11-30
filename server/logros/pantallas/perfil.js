@@ -95,8 +95,13 @@ export function destinosDeLaPersona({ datos, items }) {
     if (!(items.has(clave(GLOBAL, 'destino_nuevo', d.clave ?? claveDestino)) || todos.some((it) => it.destino === (d.clave ?? claveDestino)))) continue
     const id = d.clave ?? claveDestino
     const est = estadoDestino({ datos, destino: id, items })
+    // (V86f) La medalla ACTUAL del destino (la del sello principal) para el icono de logros de «Mis viajes», y el nombre de la ciudad para ligar cada viaje con su destino.
+    // Va en esta misma respuesta (GET /api/logros/perfil, al abrir el Perfil): ~40 bytes más por destino, ninguna petición nueva.
+    const principal = est.sellos[0] ?? null
     salida.push({
       clave: id,
+      ciudad: d.ciudad ?? null,
+      sello: principal?.grado ? { id: principal.id, grado: principal.grado } : null,
       medallas: { n: est.sellos.reduce((n, s) => n + s.alcanzados.length, 0), total: d.sellos.reduce((n, s) => n + s.grados.length, 0) },
       colecciones: { n: est.colecciones.filter((c) => c.completa).length, total: est.colecciones.length },
       secretos: { n: est.secretos.encontrados, total: est.secretos.total },

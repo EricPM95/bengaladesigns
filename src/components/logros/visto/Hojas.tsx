@@ -10,6 +10,7 @@ import { AvisoSobreLaBarra } from '../../ui/AvisoSobreLaBarra'
 import { deSitio, enSitio } from '../../../lib/articulos'
 import type { DestinoDeFoto, Hoja } from './vistoStore'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { tambienSumaEn } from '../../route/hoy/v2/usePedazosDeParada'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
@@ -73,7 +74,7 @@ const BTN_GAL: CSSProperties = { background: '#FFFFFF', color: TINTA, border: '1
 export const BTN_CAM_ORO: CSSProperties = { ...BOTON_ORO, border: 'none' }
 
 /** El pedazo ganado (V2): la tarjeta oscura de arriba con la INSIGNIA de su colección y el pedazo de este sitio encendido (el dibujo de verdad de «Logros · Modelos»). */
-function PedazoGanado({ nombre, coleccion, coleccionId, ganados, linea }: { nombre: string; coleccion: string; coleccionId: string | null; ganados: string[]; linea: string | null }) {
+function PedazoGanado({ nombre, coleccion, coleccionId, ganados, linea, tambien = [] }: { nombre: string; coleccion: string; coleccionId: string | null; ganados: string[]; linea: string | null; /** (V86f, T3) Las demás colecciones en las que suma esta misma gema. */ tambien?: string[] }) {
   return (
     <div className="relative mx-3 flex items-center gap-3.5 overflow-hidden rounded-[26px] p-[18px] text-[#FFFDF8]" style={{ background: 'radial-gradient(120% 90% at 50% 0%,#3A3550 0%,#1C2230 65%)' }}>
       <span className="absolute -left-[30px] -top-10 h-40 w-40 rounded-full" style={{ background: 'repeating-conic-gradient(oklch(0.82 0.12 80 / .16) 0 8deg,transparent 8deg 22deg)', animation: 'vistoRays 20s linear infinite' }} />
@@ -81,9 +82,10 @@ function PedazoGanado({ nombre, coleccion, coleccionId, ganados, linea }: { nomb
         {coleccionId && <Insignia coleccion={coleccionId} ganados={ganados} tam={84} animada />}
       </span>
       <span className="relative flex flex-1 flex-col gap-1">
-        <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.86 0.12 85)' }}>Nueva gema</span>
+        <span data-visto="gema-etiqueta" style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.86 0.12 85)' }}>{tambien.length > 0 ? `${tambien.length + 1} gemas nuevas` : 'Nueva gema'}</span>
         <span style={{ font: `400 22px/1.05 ${SERIF}` }}>{nombre}</span>
         <span style={{ font: "500 12px 'Geist'", color: 'rgba(255,253,248,.72)' }}>{linea ? `${coleccion} · ${linea}` : coleccion}</span>
+        {tambien.length > 0 && <span data-visto="tambien-suma-en" style={{ font: "500 12px 'Geist'", color: 'oklch(0.86 0.12 85)' }}>{tambienSumaEn([coleccion, ...tambien])}</span>}
       </span>
     </div>
   )
@@ -153,7 +155,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
   }
   return (
     <Capa onCerrar={acciones.onCerrar} etiqueta={titulo}>
-      {tipo === 'ganado' && hoja.pedazo && <PedazoGanado nombre={nombre} coleccion={hoja.pedazo.nombre} coleccionId={typeof hoja.pedazo.coleccion === 'string' ? hoja.pedazo.coleccion : null} ganados={Array.isArray(hoja.pedazo.sitios) ? (hoja.pedazo.sitios as string[]) : []} linea={hoja.pedazo.linea ?? null} />}
+      {tipo === 'ganado' && hoja.pedazo && <PedazoGanado nombre={nombre} coleccion={hoja.pedazo.nombre} coleccionId={typeof hoja.pedazo.coleccion === 'string' ? hoja.pedazo.coleccion : null} ganados={Array.isArray(hoja.pedazo.sitios) ? (hoja.pedazo.sitios as string[]) : []} linea={hoja.pedazo.linea ?? null} tambien={Array.isArray(hoja.pedazo.tambien) ? (hoja.pedazo.tambien as string[]) : []} />}
       <div data-visto={`hoja-${tipo}`} className="relative flex flex-col gap-3 overflow-hidden rounded-t-[26px] px-[18px] pb-8 pt-3" style={{ ...caja, boxShadow: '0 -12px 34px -18px rgba(0,0,0,.5)' }}>
         <TiradorDeHoja oscura />
         <Cruz onCerrar={acciones.onCerrar} />

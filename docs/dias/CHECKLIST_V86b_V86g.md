@@ -45,3 +45,12 @@ Pruebas en 0: pruebaV86d, V84, Jutrip. Sin migración.
 - ✅ **5** — Búsqueda final con el compilador: 0 textos con «pedazo» o «trozo» en `src/`, `server/` y `shared/`
 
 Pruebas en 0: pruebaV86e, Logros1, Logros2, V84, Jutrip (más V2Hoy, V6, V7, V46, V80_a y Visto8b3 al día). Siguen fallando sin relación con la palabra: V3 (resumen del día por la noche, de V86c), V79_a (abrir el resumen con [Cerrar mi viaje], de V86d), Pantallas8b («__demo» en el build, de V86b) y V37C («vacías: oculto, exp, vuelta_mundo», de V86b). Sin migración.
+
+## V86f · «Tus logros en…» durante el viaje, icono en Mis viajes, botón con medalla, Reto del día y «También suma en…» (✅ 6 · 🟡 0 · ❌ 0)
+
+- ✅ **1** — «Tus logros en [destino]» solo durante el viaje: pastilla «VIAJE EN CURSO · HOY», bloque «AHORA · DÍA 3 DE 6» (solo si hoy se ganó algo; «+2»; «Hoy llevas 3 gemas»; «Siguiente: … · a 12 min»), medalla y colecciones más grandes con «HOY», emblemas al doble y «Sigue buscando: aún quedan 10»
+- ✅ **2** — Icono de logros en «Mis viajes»: en cada viaje terminado, la medalla actual del destino o la copa, a la izquierda del álbum; abre el Resumen de ese viaje; sin icono en curso/por empezar; varios destinos, el primero (DECISIONES)
+- ✅ **3** — Botón flotante: la copa hasta la primera medalla y luego esa medalla, subiendo de grado
+- ✅ **4** — Reto del día con su aspecto (azul noche, verde) y [Añadir a mi día] en `BOTON_CLARO`; «Aquí ganas…» sigue dorado
+- ✅ **5** — Una gema en varias colecciones: «Aquí ganas 3 gemas» + «También suma en…» (parada, hoja al ganarla, una sola pantalla en la ronda); quitadas del estudio «Gemas nuevas (dos / tres colecciones a la vez)»
+- ✅ **6** — Pruebas en 0: pruebaV86f (76), V86d, V84, Logros1, Logros2, Jutrip, V2Hoy, V80_a, Visto8b3, V36C, V38E; build sin errores. Siguen en rojo desde antes, sin relación: V38B (tarjeta «Emblema oculto» y 3 sonidos de gema, de V86b/V86e). Sin migración.

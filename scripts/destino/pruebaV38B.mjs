@@ -129,8 +129,8 @@ debe(JSON.stringify([...idsDeLz].sort()) === JSON.stringify([...idsLz].sort()), 
 debe(!porId('emblema_maravilla')?.otrasEscenas, 'tarjetas', 'el Coliseo no tiene otras escenas: es una sola')
 debe(porId('emblema')?.destinoDeEscenas === 'roma' && porId('emblema_lanzarote')?.destinoDeEscenas === 'lanzarote', 'tarjetas', 'cada tarjeta sabe de qué destino es')
 const nPedazos = (id) => (E.MOMENTOS_DEL_ESTUDIO[id]?.() ?? []).length
-debe(nPedazos('pedazo') === 1 && nPedazos('pedazo_dos') === 2 && nPedazos('pedazo_tres') === 3, 'tarjetas', `tarjetas de pedazo con 1, 2 y 3 colecciones (${nPedazos('pedazo')}, ${nPedazos('pedazo_dos')}, ${nPedazos('pedazo_tres')})`)
-debe(A.length === 29, 'tarjetas', `el estudio tiene sus 29 tarjetas (27 + las dos de «Maravilla nueva», V39B) (${A.length})`)
+debe(nPedazos('pedazo') === 1 && E.MOMENTOS_DEL_ESTUDIO.pedazo_dos === undefined && E.MOMENTOS_DEL_ESTUDIO.pedazo_tres === undefined, 'tarjetas', `tarjeta de una gema (${nPedazos('pedazo')}); ya no hay de dos ni de tres colecciones (V86f)`)
+debe(A.length === 31, 'tarjetas', `el estudio tiene sus 31 tarjetas (33 menos las dos de «dos / tres colecciones», V86f) (${A.length})`)
 debe(sinComentarios(leer('src/components/logros/sonidos/VisorDeAnimacion.tsx')).includes('momentoDeEscena(a.destinoDeEscenas, escena)'), 'tarjetas', 'el visor sabe ver otra escena del destino')
 
 /* ───────── 4. El Coliseo por fuera en un día propio (motor, sin servidores) ───────── */
@@ -195,7 +195,7 @@ try {
   debe(await esperar(adm, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(adm, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')
   const ids = await J(adm, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => e.getAttribute('data-animacion-tarjeta')))`)
-  debe(ids.length === 29 && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 29 tarjetas con una de emblema por destino (${ids.length})`)
+  debe(ids.length === 31 && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 31 tarjetas con una de emblema por destino (${ids.length})`)
 
   // El registro de los fotogramas y de CUÁNDO se pide cada sonido, dentro del marco.
   const INSTALAR = `(() => { const w = ${IFR}.contentWindow; w.__reg = []; w.__t0 = null; w.__ped = []; if (w.__regVivo) return true; w.__regVivo = true; let ult = '';
@@ -225,7 +225,7 @@ try {
   console.log(`   (el pedazo suena ${finSonoro.toFixed(2)} s: hueco entre insignias ${hueco.toFixed(2)} s)`)
   await jugar('pedazo', 600) // calentamiento
 
-  for (const [id, n] of [['pedazo', 1], ['pedazo_dos', 2], ['pedazo_tres', 3]]) {
+  for (const [id, n] of [['pedazo', 1]]) {
     const espera = (T.ctaDeLosPedazos(n, finSonoro) + 1.2) * 1000
     const r = await jugar(id, espera)
     informe[id] = r

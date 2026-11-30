@@ -53,7 +53,7 @@ const manifiesto = JSON.parse(leer('public/sonidos/v30/manifiesto.json'))
 const A = E.ANIMACIONES
 const lin = (id) => E.lineaDeTiempo(E.animacionDe(id))
 {
-  debe(A.length === 29, 'tarjetas', `se revisan las 29 tarjetas (${A.length})`)
+  debe(A.length === 31, 'tarjetas', `se revisan las 31 tarjetas (${A.length})`)
   for (const a of A) {
     const l = E.lineaDeTiempo(a)
     debe(l.dura > 0 && l.tramos.length > 0 && l.marcas.every((m) => m.t >= 0 && m.t <= l.dura + 0.01), 'tarjetas', `${a.id}: dura ${l.dura.toFixed(2)} s, con sus partes y sus marcas dentro de la duración`)
@@ -72,7 +72,7 @@ const lin = (id) => E.lineaDeTiempo(E.animacionDe(id))
   debe(Math.abs(lz.dura - 13.4) < 1e-9 && lz.marcas.some((m) => m.rotulo === 'aparece el emblema' && m.t === 10.7), 'emblema', `el emblema de Lanzarote dura ${lz.dura} s, con su escena entera`)
   const m7 = lin('maravilla')
   debe(m7.dura >= 10 && m7.marcas.some((m) => m.rotulo === 'la medalla para' && Math.abs(m.t - T.paraFinalSiete()) < 1e-9), 'maravilla', `el final de las 7 maravillas dura ${m7.dura} s, entero, con la medalla que para a los ${T.paraFinalSiete()} s`)
-  debe(!lin('pedazo_tres').dura || lin('pedazo_tres').dura > lin('pedazo').dura, 'pedazos', 'tres pedazos duran más que uno')
+  // (V86f) «tres pedazos duran más que uno»: la tarjeta de tres colecciones ya no existe.
 }
 // Los números de la animación (los de su pantalla) son los de la tarjeta.
 {
@@ -147,7 +147,7 @@ try {
   const durasDeLaPagina = await J(a, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => [e.getAttribute('data-animacion-tarjeta'), (e.textContent.match(/(\\d+,\\d) s/) ?? [])[1] ?? '']))`)
   const malas = []
   for (const [id, txt] of durasDeLaPagina) if (txt !== E.duracionDe(E.animacionDe(id)).toFixed(1).replace('.', ',')) malas.push(`${id}: ${txt}`)
-  debe(durasDeLaPagina.length === 29 && malas.length === 0, 'duraciones', `las 29 tarjetas dicen su duración real en su botón (${malas.join(' | ') || 'todas'})`)
+  debe(durasDeLaPagina.length === 31 && malas.length === 0, 'duraciones', `las 31 tarjetas dicen su duración real en su botón (${malas.join(' | ') || 'todas'})`)
 
   /* ── El Coliseo ── */
   await toque(a, '[data-animacion-tarjeta="emblema_maravilla"]')
@@ -299,7 +299,7 @@ try {
   /* ── Las duraciones, contra el [Seguir] de la pantalla ── */
   console.log('   · Cada tarjeta con [Seguir]: su duración contra el [Seguir] real')
   const cuando = []
-  for (const id of ['medalla_bronce', 'medalla_plata', 'medalla_oro', 'medalla_diamante', 'coleccion', 'coleccion_imprescindibles', 'pais', 'patrimonio', 'viajero', 'pedazo', 'pedazo_dos', 'pedazo_tres', 'maravilla']) {
+  for (const id of ['medalla_bronce', 'medalla_plata', 'medalla_oro', 'medalla_diamante', 'coleccion', 'coleccion_imprescindibles', 'pais', 'patrimonio', 'viajero', 'pedazo', 'maravilla']) {
     await toque(a, `[data-animacion-tarjeta="${id}"]`)
     await esperar(a, `${IFR}.contentDocument.querySelector('[data-visor-de-animacion]')?.getAttribute('data-animacion-actual') === '${id}'`, 60)
     await a.esp(1800)

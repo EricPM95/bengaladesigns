@@ -36,9 +36,16 @@ export function etiquetaDePedazos(nombres: string[]): string {
   return nombres.length === 1 ? 'Aquí ganas una gema' : `Aquí ganas ${nombres.length} gemas`
 }
 
-/** El nombre de la colección; con dos o más, la primera y «y 1 más». */
+/** (V86f, Design `Parada Tarjeta` T3) La colección PRINCIPAL en grande: la primera de la lista. Las demás van aparte, en «También suma en…» (`tambienSumaEn`). */
 export function nombreDePedazos(nombres: string[]): string {
-  return nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres[0]} y ${nombres.length - 1} más`
+  return nombres[0] ?? ''
+}
+
+/** (V86f, T3) «También suma en Los imprescindibles de Roma y Las 4 joyas de Roma» (null si la gema solo suma en una colección). Los nombres, tal cual (con su mayúscula). */
+export function tambienSumaEn(nombres: string[]): string | null {
+  const otras = nombres.slice(1)
+  if (otras.length === 0) return null
+  return `También suma en ${otras.length === 1 ? otras[0] : `${otras.slice(0, -1).join(', ')} y ${otras[otras.length - 1]}`}`
 }
 
 export function usePedazosDeParada(tripId: string | null, parada: Stop, activo: boolean): string[] {
@@ -82,10 +89,9 @@ export function usePedazosDeParada(tripId: string | null, parada: Stop, activo: 
   return nombres && nombres.id === parada.id ? nombres.lista : (guardado ?? [])
 }
 
-/** «Aquí ganas 2 pedazos: «A» y «B»» (null si no hay ninguno). */
+/** «Aquí ganas 2 gemas: «A»» y, si suma en más colecciones, «También suma en B» (null si no hay ninguna). */
 export function textoDePedazos(nombres: string[]): string | null {
   if (nombres.length === 0) return null
-  const q = nombres.map((n) => `«${n}»`)
-  const lista = q.length === 1 ? q[0] : `${q.slice(0, -1).join(', ')} y ${q[q.length - 1]}`
-  return `Aquí ${nombres.length === 1 ? 'ganas una gema' : `ganas ${nombres.length} gemas`}: ${lista}`
+  const tambien = tambienSumaEn(nombres)
+  return `Aquí ${nombres.length === 1 ? 'ganas una gema' : `ganas ${nombres.length} gemas`}: «${nombres[0]}»${tambien ? `. ${tambien}` : ''}`
 }

@@ -58,7 +58,10 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
   if (r.cuenta === false) return recuerdo
   if (r.hay_emblema) return { ...base, tipo: 'oculto' }
   if (r.ubic === 'sin' && r.hay_pedazo) return { ...base, tipo: 'sin_ubicacion' }
-  const pedazo = r.nuevos?.find((m) => m.tipo === 'suma') ?? null
+  const sumas = r.nuevos?.filter((m) => m.tipo === 'suma') ?? []
+  // (V86f, Design T3) Una gema que suma en varias colecciones: la PRINCIPAL (la primera) en grande y, aparte, «También suma en…» con las demás; todo en esta misma hoja (sin pantalla grande por cada colección).
+  const otras = [...new Set(sumas.slice(1).map((m) => String(m.nombre ?? '')).filter((n) => n && n !== String(sumas[0]?.nombre ?? '')))]
+  const pedazo = sumas[0] ? (otras.length > 0 ? { ...sumas[0], tambien: otras } : sumas[0]) : null
   if (pedazo) return { ...base, tipo: 'ganado', pedazo }
   return recuerdo
 }

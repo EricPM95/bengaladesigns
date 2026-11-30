@@ -30,7 +30,7 @@ import type { HorarioDeParada } from '../../../../lib/horarioDeParada'
 import { abrirAvisoPase } from '../../../../lib/avisoPase'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { useHistoriaDeParada, type HistoriaDeParada } from './useHistoriaDeParada'
-import { emblemaDeParada, etiquetaDePedazos, nombreDePedazos, piezaDeParada, usePedazosDeParada } from './usePedazosDeParada'
+import { emblemaDeParada, etiquetaDePedazos, nombreDePedazos, piezaDeParada, tambienSumaEn, usePedazosDeParada } from './usePedazosDeParada'
 import { HojaLlegadaOculta } from '../JuegoCerca'
 import { anotarQueSalio, yaSalio } from '../AvisosDeCerca'
 import { sugerenciasDelCompanero } from '../../../../lib/sugerenciasCompanero'
@@ -279,6 +279,7 @@ export function BloqueDePedazos({ pedazos, pieza }: { pedazos: string[]; pieza: 
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span data-hoy-pedazos-etiqueta style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.1em', textTransform: 'uppercase', color: '#6F4E37' }}>{etiquetaDePedazos(pedazos)}</span>
               <span data-hoy-pedazos-nombre style={{ font: "400 20px/1.1 'Instrument Serif',serif", color: '#2A1D0A' }}>{nombreDePedazos(pedazos)}</span>
+              {tambienSumaEn(pedazos) && <span data-hoy-pedazos-tambien style={{ font: "500 12.5px/1.3 'Geist'", color: '#6F4E37' }}>{tambienSumaEn(pedazos)}</span>}
             </span>
           </div>
   )

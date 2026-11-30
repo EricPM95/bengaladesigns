@@ -5,6 +5,7 @@ import type { EstadoLogros } from './api'
 import { Centro, FONDO_CALIDO, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo } from './base'
 import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
+import { tambienSumaEn } from '../../route/hoy/v2/usePedazosDeParada'
 import { sonar, vibrar, finSonoroDelPedazo } from '../../../lib/sonidos'
 import { ctaDeLosPedazos, huecoEntrePedazos, retrasoDelPedazoN, semitonosDelPedazo, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
 
@@ -128,14 +129,20 @@ const sitiosVistos = (estado: EstadoLogros | null, id: string, respaldo: string[
 
 function PantallaPedazos({ pantalla, estado, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
   const nuevosDe = (id: string) => pantalla.momentos.filter((m) => s(m, 'coleccion') === id).flatMap((m) => (m.sitios as string[] | undefined) ?? [])
-  const filas = unaPorColeccion(
+  const todas = unaPorColeccion(
     pantalla.momentos.map((m) => {
       const nuevos = (m.sitios as string[] | undefined) ?? []
       return { id: s(m, 'coleccion'), nombre: s(m, 'nombre'), completa: false, nuevos, vistos: sitiosVistos(estado, s(m, 'coleccion'), nuevos), n: Number(m.n ?? 0), total: Number(m.total ?? 0) }
     }),
   ).map((f) => ({ ...f, nuevos: nuevosDe(f.id) }))
+  // (V86f, Eric: «sin pantalla grande extra con las colecciones una detrás de otra») La MISMA gema que suma en varias colecciones (el Coliseo: 3) sale UNA vez: la colección principal (la primera) en grande y, debajo,
+  // «También suma en…» con las demás. Las gemas de OTROS sitios (dos fotos seguidas) siguen cada una con su insignia, como siempre.
+  const principal = todas[0]
+  const mismaGema = (f: (typeof todas)[number]) => Boolean(principal) && f !== principal && f.nuevos.some((x) => principal.nuevos.includes(x))
+  const tambien = todas.filter(mismaGema).map((f) => f.nombre)
+  const filas = todas.filter((f) => !mismaGema(f))
   const solo = filas.length === 1
-  const ojo = solo ? 'Una gema nueva' : 'Gemas nuevas'
+  const ojo = solo ? (tambien.length > 0 ? `${tambien.length + 1} gemas nuevas` : 'Una gema nueva') : 'Gemas nuevas'
   // (V38B) UNO DETRÁS DE OTRO: cada insignia empieza cuando la anterior ha acabado del todo (su animación y su sonido, más una pausa corta); el hueco sale de los números reales (tiempos.ts), no de un 1,6 fijo.
   // Cada insignia hace sonar su pedazo (la primera ya sonó al ganarlo o al entrar la pantalla): +1 semitono por repetición. [Seguir] sale al acabar la última.
   const reducido = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
@@ -162,6 +169,7 @@ function PantallaPedazos({ pantalla, estado, onSeguir, onSaltarTodo, paso }: Pro
           {filas.map((f, i) => (
             <div key={f.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: solo ? 'auto' : 150, opacity: 0, animation: `moIn .8s ${(0.2 + i * 0.5).toFixed(1)}s cubic-bezier(.3,1.3,.5,1) both` }}>
               <InsigniaEncendiendo coleccion={f.id} vistos={f.vistos} nuevos={f.nuevos} tam={solo ? 220 : 124} retraso={retrasoDelPedazoN(i, hueco)} pie={{ nombre: f.nombre, n: f.n, total: f.total, grande: solo }} />
+              {i === 0 && tambien.length > 0 && <span data-pedazos-tambien-suma-en style={{ font: "500 14px/1.3 'Geist'", color: 'rgba(255,253,248,.82)', textAlign: 'center', maxWidth: 300, opacity: 0, animation: 'moUp .7s 1.6s ease both' }}>{tambienSumaEn([f.nombre, ...tambien])}</span>}
             </div>
           ))}
         </Vuelo>

@@ -118,8 +118,6 @@ export const ANIMACIONES: Animacion[] = [
   { id: 'pais', nombre: 'País nuevo', grupo: 'Logros', visor: 'momentos', momentos: 'pais', suena: ['pais'], partituras: ['pais'], principal: { tipo: 'archivo', id: 'pais' }, nota: 'Destino nuevo y continente suenan igual.' },
   { id: 'sello', nombre: 'Sello del pasaporte', grupo: 'Logros', visor: 'pasaporte', suena: ['sello_pasaporte'], partituras: ['sello_pasaporte'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'El sello que se estampa en la hoja del pasaporte (la hoja del Perfil, con sus piezas de verdad y un viaje de ejemplo). En la app suena igual (la misma partitura) al tocar el golpe la hoja. No es la medalla (esa es «Medalla de bronce»…).' },
   { id: 'pedazo', nombre: 'Gema que entra en su círculo', grupo: 'Logros', visor: 'momentos', momentos: 'pedazo', suena: ['pedazo'], partituras: ['pedazo'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'Una sola colección: una gema, un sonido.' },
-  { id: 'pedazo_dos', nombre: 'Gemas nuevas (dos colecciones a la vez)', grupo: 'Logros', visor: 'momentos', momentos: 'pedazo_dos', suena: ['pedazo'], partituras: ['pedazo'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'El Coliseo suma a la vez en «Los imprescindibles» y en «La Roma antigua». Uno detrás de otro: la segunda insignia empieza cuando la primera ha acabado del todo (su animación y su sonido) más una pausa corta, y suena su propia gema un semitono más agudo.' },
-  { id: 'pedazo_tres', nombre: 'Gemas nuevas (tres colecciones a la vez)', grupo: 'Logros', visor: 'momentos', momentos: 'pedazo_tres', suena: ['pedazo'], partituras: ['pedazo'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'El Coliseo suma a la vez en «Los imprescindibles», «La Roma antigua» y «Las 4 joyas de Roma». Cada insignia empieza cuando la anterior ha acabado del todo, y su gema suena +1 y +2 semitonos más agudo (para que no suene a copia). [Seguir] sale al acabar la última.' },
   { id: 'patrimonio', nombre: 'Patrimonio de la UNESCO', grupo: 'Logros', visor: 'momentos', momentos: 'patrimonio', suena: ['patrimonio'], partituras: ['patrimonio'], principal: { tipo: 'archivo', id: 'brillo' } },
   { id: 'viajero', nombre: 'Logro de viajero', grupo: 'Logros', visor: 'momentos', momentos: 'viajero', suena: ['viajero'], partituras: ['viajero'], principal: { tipo: 'archivo', id: 'brillo' } },
   { id: 'fuegos', nombre: 'Los fuegos', grupo: 'Resúmenes', visor: 'fuegos', suena: ['fuegos'], partituras: ['fuegos'], principal: { tipo: 'archivo', id: 'emblema' } },
@@ -254,12 +252,9 @@ export function lineaDeTiempo(a: Animacion): LineaDeTiempo {
         marcas: [{ t: t.llega, rotulo: 'baja la moneda' }, { t: t.encaja, rotulo: 'encaja la moneda' }, { t: t.brilla, rotulo: 'se enciende' }, { t: t.nombre, rotulo: 'el nombre' }, { t: t.linea, rotulo: 'la línea' }, marcaSeguir(t.cta)],
       }
     }
-    case 'pedazo':
-    case 'pedazo_dos':
-    case 'pedazo_tres': {
-      const n = a.id === 'pedazo' ? 1 : a.id === 'pedazo_dos' ? 2 : 3
+    case 'pedazo': {
       const fin = finSonoroDe('pedazo')
-      const seguir = ctaDeLosPedazos(n, fin)
+      const seguir = ctaDeLosPedazos(1, fin)
       return { dura: seguir, seguir, tramos: porDefecto, marcas: [marcaSeguir(seguir)] }
     }
     case 'sello': {

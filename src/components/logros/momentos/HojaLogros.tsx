@@ -26,6 +26,9 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { getTodayTripContext } from '../../../lib/todayMode'
+import { etiquetaAhora, lineaSiguiente, siguienteConGema, textoDeHoy } from './hoja/ahoraEnElViaje'
 
 const EscenaDeEmblema = lazyReintentable(() => import('./EscenaDeEmblema'))
 
@@ -85,7 +88,16 @@ export default function HojaLogros(): ReactNode {
   }, [tripId])
   const cerrar = () => useMomentosUI.getState().cerrarHojaLogros()
   const fase = faseDelViaje(estado?.viaje)
-  const etiqueta = estado ? etiquetaDeFase(fase, estado.viaje, estado.ciudad) : null
+  // (V86f, Design H1) Durante el viaje la pastilla de arriba dice siempre «VIAJE EN CURSO · HOY» (el día va en el bloque «AHORA», que solo sale si hoy ya se ha ganado algo).
+  const etiqueta = estado ? (fase === 'durante' ? 'VIAJE EN CURSO · HOY' : etiquetaDeFase(fase, estado.viaje, estado.ciudad)) : null
+  // (V86f) «Siguiente: Cueva de los Verdes · a 12 min»: la siguiente parada de HOY que da gema, con el tiempo que ya calcula HOY. Se calcula en el móvil con la ruta que ya está en memoria (0 KB de red).
+  const ruta = useRouteStore((s) => s.route)
+  const simulado = useRouteStore((s) => s.dev_simulated_today_iso)
+  const siguiente = useMemo(() => {
+    if (fase !== 'durante' || !estado?.de_hoy || !ruta) return null
+    const ctx = getTodayTripContext(ruta, simulado ?? undefined)
+    return ctx ? lineaSiguiente(siguienteConGema({ route: ruta, day: ctx.day, estado })) : null
+  }, [fase, estado, ruta, simulado])
   const hayViaje = Boolean(estado?.viaje)
   // Tanda 10G: sin el pase, la vitrina y las colecciones se ven, cerradas (en gris), con lo que ganarías; tocarlas abre el pase. [Visto] no suma sin pase, salvo el día de prueba (lo decide el servidor).
   const estadoPase = usePasePintable()
@@ -158,6 +170,7 @@ export default function HojaLogros(): ReactNode {
               {cerrado && <Candado datos="logros-sin-pase" destino={estado.ciudad} titulo="Tus logros del viaje" texto="Con el {pase}, cada sitio que ves suma." />}
               <div data-logros-cerrados={cerrado ? '1' : undefined} onClickCapture={cerrado ? (e) => { e.stopPropagation(); e.preventDefault(); abrirAvisoPase('logros', { destino: estado.ciudad }) } : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 18, ...(cerrado ? { filter: 'grayscale(1)', opacity: 0.55, cursor: 'pointer' } : {}), ...(estadoPase === 'pendiente' ? { visibility: 'hidden' as const } : {}) }}>
               {/* (V25) Roma, el Vaticano y lo que haya: la MISMA tarjeta (la oscura y grande), una debajo de otra. */}
+              {fase === 'durante' && estado.de_hoy && <AhoraEnElViaje estado={estado} siguiente={siguiente} />}
               {estado.sellos.map((sello) => (
                 <TarjetaDeSello key={sello.id} sello={sello} fase={fase} />
               ))}
@@ -236,6 +249,43 @@ function EsqueletoDeLogros(): ReactNode {
   )
 }
 
+/**
+ * (V86f, Design `Hoja Logros Destino` H1 y H1b) «AHORA · DÍA 3 DE 6»: solo durante el viaje y solo si hoy ya se ha ganado algo (la primera vez que se gana algo en el día, aparece). A la izquierda, el dibujo de lo ÚLTIMO ganado hoy
+ * (la insignia de la colección con su gema nueva encendida, o el emblema); si hay más cosas hoy, solo esa y la pastilla «+2». Debajo, «Hoy llevas 3 gemas» y «Siguiente: Cueva de los Verdes · a 12 min» (la siguiente parada de HOY que
+ * da gema; si hoy no queda ninguna, esa línea no sale). Los colores son los del bloque dorado de Design (como «Aquí ganas…» de la parada: lo que has ganado y lo que ganas).
+ */
+function AhoraEnElViaje({ estado, siguiente }: { estado: EstadoLogros; siguiente: string | null }): ReactNode {
+  const h = estado.de_hoy
+  if (!h) return null
+  const u = h.ultimo
+  const col = u.tipo === 'gema' ? estado.colecciones.find((c) => c.id === u.coleccion) : null
+  const lanza = estado.destino === 'lanzarote'
+  const titulo = textoDeHoy(h)
+  return (
+    <div data-ahora-en-el-viaje={u.tipo} data-ahora-mas={h.mas} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 20, background: 'linear-gradient(135deg,#FFF4D2,#F6E3AE)', border: '1px solid rgba(181,138,46,.45)' }}>
+      <span data-ahora-dibujo style={{ flex: 'none', position: 'relative', width: 64, height: 58, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {u.tipo === 'gema' ? (
+          <span style={{ display: 'block', filter: 'drop-shadow(0 4px 6px rgba(60,40,10,.35))' }}>
+            <Insignia coleccion={u.coleccion} ganados={col ? col.sitios.filter((s) => s.visto).map((s) => s.sitio) : u.nuevos} nuevos={u.nuevos} completa={Boolean(col?.completa)} tam={52} />
+          </span>
+        ) : (
+          <span style={{ display: 'flex', width: 52, height: 52, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+            <Emblema id={lanza && ORDEN_EMBLEMAS_LANZAROTE.includes(u.id) ? idDeDibujoLanzarote(u.id) : u.id} tam={48} animado={false} />
+          </span>
+        )}
+        {h.mas > 0 && (
+          <span data-ahora-pastilla style={{ position: 'absolute', right: -4, bottom: -2, height: 20, padding: '0 7px', borderRadius: 999, background: '#1C2230', color: '#F3D59A', border: '1.5px solid #F8E9B8', display: 'flex', alignItems: 'center', font: "700 11px 'Geist Mono',monospace" }}>{`+${h.mas}`}</span>
+        )}
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span data-ahora-etiqueta style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#6F4E37' }}>{etiquetaAhora(estado.viaje)}</span>
+        {titulo && <span data-ahora-titulo style={{ font: "400 21px/1.1 'Instrument Serif',serif" }}>{titulo}</span>}
+        {siguiente && <span data-ahora-siguiente style={{ font: "500 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.68)' }}>{siguiente}</span>}
+      </span>
+    </div>
+  )
+}
+
 function TarjetaDeSello({ sello, fase }: { sello: EstadoLogros['sellos'][number]; fase: FaseDelViaje }): ReactNode {
   const grado = sello.grado
   const siguiente = sello.siguiente ? { grado: sello.siguiente.grado, faltan: sello.siguiente.faltan } : null
@@ -247,9 +297,9 @@ function TarjetaDeSello({ sello, fase }: { sello: EstadoLogros['sellos'][number]
   const textoDebajo = grado ? texto : null
   {
     return (
-      <div data-sello={sello.id} style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: 'radial-gradient(120% 140% at 0% 0%,#3A3F5C 0%,#232840 45%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.35)', boxShadow: '0 16px 28px -18px rgba(28,34,48,.8)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, color: '#FFFDF8' }}>
+      <div data-sello={sello.id} style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: 'radial-gradient(120% 140% at 0% 0%,#3A3F5C 0%,#232840 45%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.35)', boxShadow: '0 16px 28px -18px rgba(28,34,48,.8)', padding: '16px 16px', display: 'flex', alignItems: 'center', gap: 14, color: '#FFFDF8' }}>
         <span style={{ position: 'relative', zIndex: 1, flex: 'none', ...(grado ? { opacity: 1 } : { filter: 'grayscale(.4) sepia(.3) saturate(1.2)', opacity: 0.9 }) }}>
-          <Sello id={sello.id} grado={(grado ?? 'bronce') as GradoDeSello} apagado={!grado} tam={84} animado={false} etiqueta />
+          <Sello id={sello.id} grado={(grado ?? 'bronce') as GradoDeSello} apagado={!grado} tam={96} animado={false} etiqueta />
         </span>
         <span aria-hidden="true" style={{ position: 'absolute', left: -30, top: -50, width: 190, height: 190, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.22),transparent 68%)' }} />
         <span style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
@@ -287,13 +337,13 @@ function FilaDeColeccion({ c, i, fase, ciudad, destino, abierta, alternar, cerra
   const ganados = useMemo(() => c.sitios.filter((s) => s.visto).map((s) => s.sitio), [c.sitios])
   return (
     <div data-coleccion={c.id} style={{ borderRadius: 22, background: '#FFFDF8', border: `1px solid ${nuevo ? 'oklch(0.55 0.17 5 / .3)' : 'rgba(28,34,48,.08)'}`, boxShadow: '0 8px 20px -16px rgba(28,34,48,.35)', animation: `moPop .4s ${(0.05 + i * 0.04).toFixed(2)}s ease both` }}>
-      <div onClick={puedeAbrir ? alternar : undefined} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px 10px 10px', cursor: puedeAbrir ? 'pointer' : 'default', minHeight: 76 }}>
-        <span style={{ width: 76, height: 76, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Insignia coleccion={c.id} ganados={ganados} completa={c.completa} tam={76} />
+      <div onClick={puedeAbrir ? alternar : undefined} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '10px 14px 10px 10px', cursor: puedeAbrir ? 'pointer' : 'default', minHeight: 92 }}>
+        <span style={{ width: 92, height: 92, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Insignia coleccion={c.id} ganados={ganados} completa={c.completa} tam={92} />
         </span>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 22 }}>
-            <span style={{ flex: 1, minWidth: 0, font: "400 19px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>{c.nombre}</span>
+            <span style={{ flex: 1, minWidth: 0, font: "400 21px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>{c.nombre}</span>
             {/* (V25) Fuera la etiqueta negra con el nombre de un sitio (salía al tocar un trozo de la insignia). */}
             {marca.texto && <span style={{ flex: 'none', height: 20, padding: '0 8px', borderRadius: 999, background: nuevo ? 'oklch(0.55 0.17 5 / .12)' : verdeMarca ? 'oklch(0.96 0.035 150)' : '#F1EADC', color: nuevo ? 'oklch(0.48 0.17 5)' : 'oklch(0.38 0.1 150)', font: nuevo ? "600 10px/20px 'Geist Mono',monospace" : "600 11px/20px 'Geist'", letterSpacing: nuevo ? '.08em' : 0, whiteSpace: 'nowrap', textTransform: nuevo ? 'uppercase' : 'none' }}>{nuevo ? 'Hoy' : marca.texto}</span>}
           </span>
@@ -357,7 +407,6 @@ function Secretos({ fase, estado, verEscena }: { fase: FaseDelViaje; estado: Est
   let extra = ORDEN.length
   for (const e of lista) porSitio.set(posicion(e.id) >= 0 ? posicion(e.id) : extra++, e)
   if (!(total > 0) && lista.length === 0) return null
-  void fase
   return (
     <div data-secretos="1" style={{ marginTop: 6, borderRadius: 20, background: 'radial-gradient(120% 100% at 50% 0%,#2A3050 0%,#1C2230 70%)', color: '#FFFDF8', padding: '14px 0 14px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <span data-titulo-secretos style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#F3D59A', textTransform: 'uppercase' }}>{`${lista.length} de ${Math.max(total, lista.length)} ${Math.max(total, lista.length) === 1 ? 'secreto encontrado' : 'secretos encontrados'}`}</span>
@@ -365,22 +414,26 @@ function Secretos({ fase, estado, verEscena }: { fase: FaseDelViaje; estado: Est
         {Array.from({ length: huecos }, (_, k) => {
           const e = porSitio.get(k)
           return (
-            <span key={k} style={{ flex: 'none', width: 66, height: 66, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span key={k} style={{ flex: 'none', width: 132, height: 132, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {e && lanza ? (
                 <button type="button" aria-label={`Volver a ver ${e.nombre}`} onClick={() => verEscena(idDeDibujoLanzarote(e.id), { nombre: e.nombre, linea: e.linea })} style={{ width: '100%', height: '100%', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Emblema id={idDeDibujoLanzarote(e.id)} tam={66} animado={false} />
+                  <Emblema id={idDeDibujoLanzarote(e.id)} tam={132} animado={false} />
                 </button>
               ) : e ? (
                 <button type="button" aria-label={`Volver a ver ${e.nombre}`} onClick={() => verEscena(e.id)} style={{ width: '100%', height: '100%', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Emblema id={e.id} tam={66} animado={false} fecha={e.en ? e.en.slice(0, 10) : null} />
+                  <Emblema id={e.id} tam={132} animado={false} fecha={e.en ? e.en.slice(0, 10) : null} />
                 </button>
               ) : (
-                <SiluetaDeEmblema k={k} tam={66} />
+                <SiluetaDeEmblema k={k} tam={132} />
               )}
             </span>
           )
         })}
       </div>
+      {/* (V86f) Durante el viaje, debajo de la fila: lo que aún queda por encontrar (nunca «Los que faltan te esperan en tu próximo viaje»). */}
+      {fase === 'durante' && Math.max(total, lista.length) - lista.length > 0 && (
+        <span data-sigue-buscando style={{ paddingRight: 14, textAlign: 'center', font: "italic 400 15px/1.3 'Instrument Serif',serif", color: 'rgba(255,253,248,.7)' }}>{`Sigue buscando: aún quedan ${Math.max(total, lista.length) - lista.length}`}</span>
+      )}
     </div>
   )
 }

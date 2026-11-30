@@ -25,6 +25,8 @@ import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
 import { useLaVuelta } from '../../../../lib/vueltaAlMundo'
 import { TarjetaDeViaje, type EtiquetaDeViaje } from './TarjetaDeViaje'
 import { ListaDeViajes } from './ListaDeViajes'
+import { iconoDeLogrosDeViaje } from '../../../../lib/medallaDelViaje'
+import { useMomentosUI } from '../../momentos/useMomentosUI'
 import { textoDeNivel } from './util'
 import { inicialDeNombre } from '../../../../lib/miPerfil'
 import { useMiNombreYFoto } from '../../../../store/useMiPerfil'
@@ -161,7 +163,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       {(viajes.length > 0 || antes > 0) && (
         <div data-fila-de-viajes data-ancho-tarjeta={anchoDeTarjeta} className="trazo-noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollSnapType: 'x mandatory', scrollPaddingLeft: 20, padding: '14px 20px 6px 20px', scrollbarWidth: 'none' }}>
           {enFila.map(({ viaje, etiqueta }) => (
-            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} />
+            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} />
           ))}
           {antes > 0 && (
             <button type="button" onClick={() => abrir({ t: 'previos' })} data-viajes-de-antes style={{ flex: 'none', width: anchoDeTarjeta, minHeight: 190, scrollSnapAlign: 'start', borderRadius: 26, background: '#F1E8D6', border: '1.5px dashed rgba(28,34,48,.25)', padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, boxSizing: 'border-box', textAlign: 'left', color: '#1C2230', cursor: 'pointer' }}>

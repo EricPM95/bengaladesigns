@@ -13,6 +13,8 @@ export interface EstadoLogros {
   colecciones: ColeccionDeEstado[]
   /** (8C2) Cuántas de las colecciones puede completar con su ruta (null antes de tener ruta). */
   con_tu_ruta_puedes_completar?: number | null
+  /** (V86f) Lo ganado HOY en el destino (el bloque «AHORA» de la hoja durante el viaje): null si hoy no se ha ganado nada. `ultimo`: lo último (la gema con su colección y sus gemas de hoy, o el emblema); `mas`: las cosas de hoy además de esa. */
+  de_hoy?: { /** El día (AAAA-MM-DD) al que corresponde: un estado guardado de otro día no se enseña. */ fecha?: string; gemas: number; emblemas: number; mas: number; ultimo: { tipo: 'gema'; coleccion: string; nuevos: string[] } | { tipo: 'emblema'; id: string } } | null
   secretos: { total: number; encontrados: number; texto: string; encontrados_lista: { id: string; nombre: string; linea: string; en: string }[] }
   pendiente: Pendiente
   puntito: boolean
@@ -63,10 +65,13 @@ export const datosDePrueba: { estado: EstadoLogros | null; resumen: ResumenLogro
 
 /** El servidor de pruebas (y un servidor viejo) pueden mandar el estado sin alguna lista: aquí siempre salen todas. */
 function completar(e: EstadoLogros, dePrueba = false): EstadoLogros {
+  const viaje = e.viaje && !dePrueba && !demoActivo() ? { ...e.viaje, hoy: todayIso(zonaDelDestino(e.destino) ?? zonaDelDestino(e.ciudad)) } : e.viaje
   return {
     ...e,
+    // (V86f) Lo ganado «hoy» de un estado guardado de OTRO día no se enseña (el bloque «AHORA» solo habla de hoy).
+    de_hoy: e.de_hoy && (!e.de_hoy.fecha || e.de_hoy.fecha === viaje?.hoy) ? e.de_hoy : null,
     // (V25) El momento del viaje (antes, durante, después) se cuenta SIEMPRE con las fechas del viaje y el «hoy» de ahora en la zona del destino (la misma regla que RUTA, DÍAS y HOY), no con el «hoy» que trajera lo guardado: un estado guardado el día antes decía «ANTES DEL VIAJE» de un viaje que ya había pasado. Solo las series de prueba traen el suyo.
-    viaje: e.viaje && !dePrueba && !demoActivo() ? { ...e.viaje, hoy: todayIso(zonaDelDestino(e.destino) ?? zonaDelDestino(e.ciudad)) } : e.viaje,
+    viaje,
     sellos: e.sellos ?? [],
     colecciones: e.colecciones ?? [],
     ciudad: e.ciudad ?? '',

@@ -130,6 +130,36 @@ export function sitiosDeLaRuta(viaje) {
   return new Set((viaje?.dias ?? []).flatMap((d) => (d.paradas ?? []).flatMap((p) => sitiosDeLaParada(p))))
 }
 
+/**
+ * (V86f) Lo que se ha ganado HOY en el destino (para el bloque «AHORA · DÍA 3 DE 6» de la hoja de logros durante el viaje): cuántas gemas (una por cada colección en la que suma el sitio) y cuántos emblemas;
+ * `ultimo` = lo último que se ganó (la gema con su colección y sus gemas nuevas de hoy, o el emblema); `mas` = cuántas cosas más hay además de esa (la pastilla «+2»).
+ * Pura: sale de los logros que `estadoDestino` ya tiene cargados (ninguna consulta nueva). Sin `hoy` (sin viaje) o sin nada ganado hoy: null.
+ */
+export function ganadoHoy({ d, tiene, delHoy, hoy }) {
+  if (!hoy) return null
+  const lista = []
+  for (const c of d.colecciones) {
+    for (const s of c.sitios) {
+      const it = tiene('pedazo', `${c.id}:${s}`)
+      if (delHoy(it)) lista.push({ tipo: 'gema', coleccion: c.id, sitio: s, en: new Date(it.en).getTime() || 0 })
+    }
+  }
+  for (const e of d.emblemas) {
+    const it = tiene('emblema', e.id)
+    if (delHoy(it)) lista.push({ tipo: 'emblema', id: e.id, en: new Date(it.en).getTime() || 0 })
+  }
+  if (lista.length === 0) return null
+  const ultimo = [...lista].sort((a, b) => b.en - a.en)[0]
+  const gemas = lista.filter((x) => x.tipo === 'gema').length
+  return {
+    fecha: hoy, // el día de «hoy» en el destino: un estado guardado de otro día no enseña lo de aquel día
+    gemas,
+    emblemas: lista.length - gemas,
+    mas: lista.length - 1,
+    ultimo: ultimo.tipo === 'gema' ? { tipo: 'gema', coleccion: ultimo.coleccion, nuevos: lista.filter((x) => x.tipo === 'gema' && x.coleccion === ultimo.coleccion).map((x) => x.sitio) } : { tipo: 'emblema', id: ultimo.id },
+  }
+}
+
 export function estadoDestino({ datos, destino, items, viaje = null, hoy = null }) {
   const d = datos.destinos[destino]
   const tz = d.timezone
@@ -183,6 +213,7 @@ export function estadoDestino({ datos, destino, items, viaje = null, hoy = null 
     ciudad: d.ciudad,
     sellos,
     colecciones: ordenadas,
+    de_hoy: ganadoHoy({ d, tiene, delHoy, hoy }),
     // Los emblemas ocultos solo se cuentan: nunca se dice cuáles ni dónde (los encontrados sí se enseñan, con su nombre).
     secretos: {
       total: d.emblemas.length,

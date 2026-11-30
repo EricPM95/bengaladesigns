@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import type { Route, Stop } from '../../../../lib/types'
 import { displayStopName } from '../../../../lib/format'
 import { useAbiertoSiempre, useHorarioDeParadas } from '../../../../lib/horarioDeParada'
-import { BOTON_ORO } from '../../../ui/botonesOro'
+import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { unir } from '../../../../lib/hoyCambiarPlan'
 import { useCompaneroStore } from '../../../../lib/hoyCompanero'
 import { useAddFlowStore } from '../../../../store/useAddFlowStore'
@@ -56,9 +56,20 @@ const aMin = (hora: string | null | undefined): number | null => {
 /** (V73 §3) «La Geria: falta tu foto»: los sitios del reto que están en la ruta de hoy, que ya has visto (están entre las paradas hechas) y de los que aún no tienes el pedazo. El número y el texto dicen lo mismo. */
 export const textoFaltaFoto = (nombres: string[]): string => `${unir(nombres.map(displayStopName), true)}: falta tu foto`
 
+/** (V86f) «2 de 3 · te falta 1» / «1 de 4 · te faltan 3» (singular y plural bien). */
+export const textoDeCuentaDelReto = (tengo: number, total: number): string => {
+  const falta = Math.max(0, total - tengo)
+  return `${tengo} de ${total}${falta > 0 ? ` · ${falta === 1 ? 'te falta 1' : `te faltan ${falta}`}` : ''}`
+}
+
+/**
+ * (V86f, Design `Hoy Al Acabar` AC1) LA TARJETA DEL RETO DEL DÍA, con SU PROPIO aspecto: tarjeta azul noche, «RETO DEL DÍA» en verde, la insignia grande de la colección, «2 de 3 · te falta 1», su barra verde y, debajo, lo que dice del sitio
+ * («Bodega La Geria está cerca»). Ya NO es dorada (se confundía con «Aquí ganas…», que es lo que ganas en ESE sitio: el reto es la meta del día) y su botón [Añadir a mi día] es el claro con borde (`BOTON_CLARO`): en HOY, un solo botón dorado por pantalla.
+ */
 function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = null, onAnadir }: { reto: RetoDeHoy; ancho: 'completa' | 'fila'; onAbrir: () => void; faltaFoto?: string[]; /** (V73) Con el día acabado: el sitio cercano y abierto ahora que sumaría hoy. */ cercaYAbierto?: SitioDeReto | null; onAnadir?: () => void }) {
   const tengo = reto.total - reto.faltan
   const ganados = reto.sitios.filter((s) => s.ganado).map((s) => s.sitio)
+  const lineaDeAbajo = faltaFoto.length > 0 ? textoFaltaFoto(faltaFoto) : cercaYAbierto ? `${displayStopName(cercaYAbierto.nombre)} está cerca` : reto.faltan_fuera.length > 0 ? textoFueraDeRuta(reto.faltan_fuera) : null
   return (
     <div
       role="button"
@@ -67,40 +78,34 @@ function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = n
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onAbrir() } }}
       data-reto-del-dia={reto.coleccion}
       data-reto-completable={reto.completable_hoy ? '1' : '0'}
-      className="flex flex-none cursor-pointer snap-start flex-col gap-2.5 rounded-[22px] p-3.5 text-left"
-      style={{ width: ancho === 'completa' ? '100%' : 'min(84%,310px)', background: 'linear-gradient(135deg,#FBF1D2,#F0DCA0)', border: '1px solid #C9A24E' }}
+      className="relative flex flex-none cursor-pointer snap-start flex-col gap-3 overflow-hidden rounded-[24px] p-3.5 text-left"
+      style={{ width: ancho === 'completa' ? '100%' : 'min(84%,310px)', background: 'radial-gradient(120% 140% at 0% 0%,#34406A 0%,#232840 48%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.32)', boxShadow: '0 14px 24px -16px rgba(28,34,48,.8)', color: '#FFFDF8' }}
     >
-      <span className="flex items-center gap-3.5">
-        {/* (V73 §3) El hueco del dibujo nunca vacío: la insignia de la colección con sus pedazos, también con 0 de N. */}
-        <span data-reto-dibujo className="flex flex-none items-center justify-center" style={{ width: 76, height: 76 }}>
-          <Insignia coleccion={reto.coleccion} ganados={ganados} completa={false} tam={76} />
+      <span className="flex items-center gap-3">
+        {/* (V73 §3) El hueco del dibujo nunca vacío: la insignia de la colección con sus gemas, también con 0 de N. */}
+        <span data-reto-dibujo className="flex flex-none items-center justify-center" style={{ width: 100, height: 100 }}>
+          <Insignia coleccion={reto.coleccion} ganados={ganados} completa={false} tam={100} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: ORO_TEXTO }}>RETO DEL DÍA</span>
-          <b data-reto-nombre style={{ font: "400 22px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>
-            {reto.completable_hoy ? `Hoy puedes completar «${reto.nombre}»` : `«${reto.nombre}»`}
+          <span data-reto-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8FDDA6' }}>RETO DEL DÍA</span>
+          <b data-reto-nombre style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8', textWrap: 'balance' as never }}>
+            {reto.completable_hoy ? `Hoy puedes completar «${reto.nombre}»` : reto.nombre}
           </b>
-          <span data-reto-cuenta className="text-[13px] font-bold" style={{ color: '#5A3E0C' }}>
-            {tengo} de {reto.total}
-            {cercaYAbierto ? ` · ${displayStopName(cercaYAbierto.nombre)} está cerca` : ''}
+          <span data-reto-cuenta className="text-[13px] font-bold" style={{ color: '#FFFDF8' }}>
+            {textoDeCuentaDelReto(tengo, reto.total)}
           </span>
+          <span style={{ display: 'block', height: 7, borderRadius: 4, background: 'rgba(255,253,248,.16)', overflow: 'hidden' }}>
+            <span data-reto-barra style={{ display: 'block', width: `${Math.round((tengo / reto.total) * 100)}%`, height: '100%', background: 'linear-gradient(90deg,#3FAE6A,#8FE0A6)' }} />
+          </span>
+          {lineaDeAbajo && (
+            <span data-reto-linea {...(faltaFoto.length > 0 ? { 'data-reto-falta-foto': '1' } : cercaYAbierto ? {} : { 'data-reto-fuera': '1' })} className="text-[12px] font-medium leading-[1.3]" style={{ color: 'rgba(255,253,248,.72)' }}>
+              {lineaDeAbajo}
+            </span>
+          )}
         </span>
       </span>
-      <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'rgba(110,80,24,.18)', overflow: 'hidden' }}>
-        <span data-reto-barra style={{ display: 'block', width: `${Math.round((tengo / reto.total) * 100)}%`, height: '100%', background: 'oklch(0.55 0.11 150)' }} />
-      </span>
-      {faltaFoto.length > 0 && (
-        <span data-reto-falta-foto className="text-[12.5px] font-medium leading-[1.3]" style={{ color: '#6E5018' }}>
-          {textoFaltaFoto(faltaFoto)}
-        </span>
-      )}
-      {!cercaYAbierto && reto.faltan_fuera.length > 0 && (
-        <span data-reto-fuera className="text-[12.5px] font-medium leading-[1.3]" style={{ color: '#6E5018' }}>
-          {textoFueraDeRuta(reto.faltan_fuera)}
-        </span>
-      )}
       {cercaYAbierto && onAnadir && (
-        <button type="button" data-reto-anadir onClick={(e) => { e.stopPropagation(); onAnadir() }} className="flex h-12 items-center justify-center rounded-[15px] text-[14.5px] font-bold" style={{ ...BOTON_ORO, border: 'none' }}>
+        <button type="button" data-reto-anadir onClick={(e) => { e.stopPropagation(); onAnadir() }} className="flex h-12 items-center justify-center rounded-[15px] text-[14.5px] font-bold" style={BOTON_CLARO}>
           Añadir a mi día
         </button>
       )}
