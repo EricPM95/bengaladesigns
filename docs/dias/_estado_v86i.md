@@ -1,13 +1,13 @@
-# Estado de la tanda v86h
+# Estado de la tanda v86i
 
-**Última actualización: 1/12/26, 0:10**
+**Última actualización: 1/12/26, 0:11**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Terminada: push f22911f6, API reiniciada
+Leyendo prompt y explorando codigo
 
 ## Qué falta
-Nada
+Todo: sonidos, vuelta al mundo, primer dia, simular audios, pruebas
 
 ## Procesos abiertos ahora mismo
 - node: 2
