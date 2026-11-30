@@ -1,13 +1,13 @@
 # Estado de la tanda v86e
 
-**Última actualización: 30/11/26, 16:06**
+**Última actualización: 30/11/26, 16:09**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Leyendo el encargo y buscando pedazo/trozo
+Textos cambiados a gema; pruebaV86e en 0; paso pruebas
 
 ## Qué falta
-Cambiar textos a gema, pruebas, subir
+Pruebas, capturas, docs, subir
 
 ## Procesos abiertos ahora mismo
 - node: 2
