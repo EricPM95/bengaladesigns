@@ -1,15 +1,15 @@
 # Estado de la tanda v86f
 
-**Última actualización: 30/11/26, 17:06**
+**Última actualización: 30/11/26, 17:45**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pruebaV86f casi lista (pura, hoja, boton, perfil, gemas 0 fallos). Pasando las nombradas
+Todo probado en 0; subiendo
 
 ## Qué falta
-V86d, V84, Logros1, Logros2, Jutrip; tests viejos pedazo_dos/tres; docs; build; push
+push y comprobar jutrip.app
 
 ## Procesos abiertos ahora mismo
-- node: 3
+- node: 4
 - esbuild: 1
 - Chrome de prueba (con remote-debugging-port): 0
