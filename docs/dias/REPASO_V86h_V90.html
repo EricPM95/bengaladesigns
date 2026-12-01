@@ -1,0 +1,287 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>REPASO V86h a V90</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1C2230;background:#FBF6EA}h1{margin-bottom:4px}h2{margin-top:34px;border-top:2px solid #C9A24A;padding-top:10px}
+.resumen{font-size:18px;background:#fff;border:1px solid #d8cfb8;border-radius:12px;padding:12px 16px;margin:12px 0}
+.punto{background:#fff;border:1px solid #e6dcc3;border-radius:12px;padding:10px 14px;margin:10px 0}.e-medias{border-left:5px solid #D9A23A}.e-no{border-left:5px solid #B5483A}.e-ok{border-left:5px solid #4E8A5B}
+.cab{font-size:15px}.s{font-size:18px}.exp{color:#4a4638;margin:4px 0 6px}.figs{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;width:200px}figure img{width:100%;border:1px solid #d8cfb8;border-radius:10px;display:block}figcaption{font-size:11.5px;color:#6a6657;margin-top:3px;word-break:break-all}figure.falta{border:1px dashed #b5483a;padding:8px;border-radius:8px}</style>
+<h1>REPASO de las tandas V86h a V90</h1>
+<div class="resumen"><b>✅ 48 hechos · 🟡 15 a medias · ❌ 1 no hechos (de 64 puntos)</b><br>Cada tanda con sus pruebas. Esta página se abre sola, sin internet y sin servidor: las capturas van dentro.</div>
+<h2>V86h · Arreglos: Reorganizar y Jameos, Devuelve el coche, dudas de V86b-g</h2>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1</b> · Reorganizar: en fila, estable al aceptar, nunca un día pasado, Jameos siempre</div><div class="exp">Los dos caminos (`adaptarDiasDeCoche` y `propuestaDeVuelos`) van en una fila y con los mismos datos; aceptar deja el viaje estable (sin botón flotante ni otra propuesta); un día pasado nunca se propone (causa: el orden suelto no miraba si el día ya había pasado). Viaje de Eric: pruebaV86h. Jameos: 10 de 10 y HOY2_B/C en 0. DECISIONES §1 y §2 (el reparto depende de si se pone antes la zona o los vuelos).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2</b> · «Devuelve el coche»: solo datos reales</div><div class="exp">Con el coche guardado: su lugar y su hora. Sin él: «en el aeropuerto · llega antes de las 17:00». La terminal solo si sale del billete. Ningún «T1» a mano en TarjetaDeVuelta, VueltaH14 y hoyParada. Quedan «T1» en avisos del servidor y en DÍAS (no estaban en el prompt): DECISIONES §3.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3a</b> · Bola, Resumen del día, Reclamar con fotos, peana y trozos de ánforas: se quedan</div><div class="exp">No se ha tocado nada.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3b</b> · Texto unificado «Aún te queda tiempo antes de las 16:30»</div><div class="exp">Una sola frase, con y sin paradas.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3c</b> · VistosPorPersona con la marca de «no es un toque»</div><div class="exp">Solo guarda en Supabase lo que viene de un toque de la persona (`hayToqueDeVisto`).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3d</b> · Quitar pruebaV57 de la lista</div><div class="exp">No está en la lista de esta tanda (el archivo no existe): nada que quitar.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3e</b> · Tarjeta de la vuelta sin pase: no cambiar; capturas con y sin pase</div><div class="exp">Sin cambios; capturas una al lado de la otra para que decidas (DECISIONES §6).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4</b> · «Ya en el aeropuerto»: [Cerrar mi viaje] botón claro</div><div class="exp">Pasa a BOTON_CLARO; [Ver mi tarjeta de embarque] sigue dorado.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>5</b> · «Guarda un recuerdo» solo cuando no se gana nada</div><div class="exp">La tira de la parada tras una gema ya no sale; sí en imprescindibles y maravillas que no dan nada. La hoja de abajo de la gema (junto a «Nueva gema») sigue diciendo «Guarda un recuerdo del …»: no la toqué porque el prompt habla de la tira; DECISIONES §7.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>6</b> · «Lanzarote al completo» y «Todos los secretos de Lanzarote»</div><div class="exp">Esos textos de Chapa.tsx eran la clave del icono, no se enseñaban; el nombre que se ve ya salía con el destino. Claves cambiadas a neutras. DECISIONES §4.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>7</b> · Pruebas: pruebaV86h nueva y las demás en 0; build</div><div class="exp">pruebaV86h (38), V86g (21), V86c (44), V87 (119), V80_a (132), V80_b (108), HOY2_B (125), HOY2_C (132) y Jutrip (130) en 0; HOY1_A, HOY2_A, V79_a y Visto8b3 puestas al día.</div></div>
+<h2>V86i · Sonidos del estudio, La vuelta al mundo al acabar el viaje, primer día, audios</h2>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1a</b> · Sonidos: «Subir de nivel» y «Cambio de rango», cada una con su tarjeta, su animación al lado y un sonido provisional</div><div class="exp">Dos tarjetas nuevas (`nivel`, `rango`, grupo Logros) con la pantalla de verdad (`SubeDeNivel`, `CambioDeRango`) y su partitura propia (tics, vuuush, clic y brillo; latidos, vuuush, estallido y brillo). La app ya los hace sonar por paso (`ExpHost`): antes sonaban con el de la barra de EXP.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1b</b> · «Emblema oculto al acercarte» (A1 y A2): tarjeta con sonido en bucle, que se para y el bloque desaparece en 4 casos</div><div class="exp">Dos tarjetas (`oculto_brilla` de 4 s y `oculto_mas_cerca` de 2,4 s por vuelta; DECISIONES §1) con el bloque de verdad. En HOY el bucle suena mientras el bloque está en pantalla (`empezarBucle`, respeta el silencio de la app y la pantalla visible) y se para —y el bloque desaparece— con la X, al quitar el bloque, al salir la hoja grande y al ganar el emblema (comprobado en HOY real con `pruebaV86i`).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1c</b> · La pantalla nueva de «La vuelta al mundo»: su tarjeta</div><div class="exp">Tarjeta `vuelta_viaje` con la pantalla de verdad (viaje de ejemplo que llega a una meta nueva) y su partitura (tics y brillo).</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>1d</b> · El repaso: tabla de lo que se mueve y de lo que tiene tarjeta; crear las que falten</div><div class="exp">Tabla en el REPASO. Creadas tarjetas con sonido provisional para el aviso de abajo, el aviso de arriba y la hoja que sube; esas tres AÚN no suenan en la app. El resto de lo que falta (sorteo, exclusivos holográficos, pantallas de mundo…) queda para que decidas qué merece tarjeta (DECISIONES §5 y §6).</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>2</b> · «La vuelta al mundo» SIEMPRE que el viaje sume km, al cerrar el viaje y antes del Resumen, una vez por viaje</div><div class="exp">Hecho con el dibujo LV1/LV2: medalla, «+2.450 km · Este viaje», total, %, barra de antes a después y [Seguir]; con meta nueva, su medalla y su EXP; con 0 km directo al Resumen; una vez por viaje; sin preguntar nada nuevo a Supabase (los km salen de los viajes del móvil). 🟡 Las metas pasada la primera vuelta (LV2) solo se enseñan: no son logro ni dan EXP (DECISIONES §2).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3</b> · «Tu primer día» en CADA viaje, guardado dentro del viaje; «Toca He terminado»</div><div class="exp">`route.primerDiaVisto` (sin migración, como `excursionesHechas`), «Tu primer día en {destino}», texto «Toca He terminado». Sale en dos viajes seguidos, una vez en cada uno. Los viajes que ya lo habían visto con la regla de antes no lo repiten (DECISIONES §7).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4</b> · Audios: solo SIMULAR para Roma y Lanzarote</div><div class="exp">Roma: 31 historias, 73.572 caracteres. Lanzarote: 13 historias, 27.738. Total 101.310 créditos (1 por carácter). Peso aproximado 105-115 MB (estimación mía, no medida). El script avisa de que falta AUDIOS_SECRETO. No se generó ningún audio (DECISIONES §8).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>5</b> · Pruebas: pruebaV86i nueva y las demás en 0; build</div><div class="exp">pruebaV86i (69), pruebaV86b (61), pruebaV83 (92), pruebaLogros1 (459), pruebaLogros2 (53) y pruebaJutrip (130) en 0; npm run build sin errores.</div></div>
+<h2>V89 · Excursiones en HOY: ¿Cómo vas a…?, billetes unidos, fotos y «Incluye»</h2>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1</b> · Una sola regla: organizada o por libre (reserva guardada → organizada; billete unido → por libre; nada guardado → «¿Cómo vas a…?» con «Con una excursión» marcada; fuera modo_habitual)</div><div class="exp">`modoDeLaExcursion` + `formaDeLaExcursion` (excursionHoy.ts); `modo_habitual` borrado de los datos y del código. «Solo el transporte» se detecta por el nombre o las notas de la reserva (DECISIONES §2).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2a</b> · Tarjeta «¿Cómo vas a Pompeya?» con iconos en una fila, solo los que existen para ese lugar; con uno solo, sin iconos</div><div class="exp">`TarjetaComoVas`: Pompeya Tren · Con una excursión; La Graciosa Ferry · Con una excursión; Costa Amalfitana sale sin iconos. Pompeya no lleva Autobús ni Coche (DECISIONES §7).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2b</b> · Al elegir, cambian las cajas SALIDA, LLEGADA y VUELTA, solo con datos reales</div><div class="exp">Nombres de estación o puerto de los datos, nunca horas; con «Con una excursión» y sin reserva, ninguna caja (comprobado: nada de «Recogida 7:15»).</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>2c</b> · [Añadir tu billete] abre la misma hoja de RESERVAS, ya unida a la excursión y sin la pregunta R5</div><div class="exp">Abre la hoja de RESERVAS del tren/autobús/ferry con día y estación puestos, sin R5; se guarda unida y sale en HOY y en RESERVAS (probado). 🟡: Pompeya tiene dos tramos y Design los dibuja en una hoja; yo añado uno cada vez (DECISIONES §4). «Casi lista» en grupo es la de siempre (no probada en grupo).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2d</b> · Cada forma, lo suyo: tren con tramos, coche sin billete con [Cómo llegar], excursión con [Añadir tu reserva] y sus tours</div><div class="exp">Tramos escritos en la tarjeta; el coche solo tiene [Cómo llegar] (función hecha, ningún lugar lo ofrece aún); «Con una excursión» enseña [Añadir tu reserva] y los tours del lugar con foto, «desde X €» y [Ver].</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2e</b> · Lo elegido se guarda en la cuenta (lo ve el grupo)</div><div class="exp">`route.excursionesComoVas` por lugar, dentro del viaje; sin migración (DECISIONES §1).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2f</b> · La visita por libre también se guarda cuando el GPS la ve en el lugar</div><div class="exp">Mismo `alTerminarLaExcursion` que la organizada, una vez por día. Probado en La Graciosa.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3</b> · El GPS decide, sin molestar: en el puerto/estación o en el lugar pasa a por libre; en el lugar nunca «Falta tu billete»; si no se mueve, nada cambia</div><div class="exp">Probado en La Graciosa: sin GPS «Con una excursión»; en Órzola ferry con pasos; en la isla sin «Falta tu billete», ferry de ida hecho. Lo elegido por el viajero manda sobre el GPS. El GPS en la estación vale a 400 m.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4a</b> · Pasos de una línea con el icono del billete a la derecha (dorado/gris con «+») y «Falta tu billete» debajo</div><div class="exp">`TarjetaDePaso` con `derecha` y `subFijo`; se quitó la fila de billete suelta. En el lugar no sale «Falta tu billete».</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4b</b> · [Cómo llegar] de «Tu tiempo en…» con el botón claro</div><div class="exp">`FilaDeIdea` con `BOTON_CLARO` (también en «Si tienes tiempo libre»). Los [Cómo llegar] de los pasos siguen dorados, como en los dibujos.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4c</b> · Lugar que aún no está en la app (Venecia): sin qué ver ni escuchar, cámara dentro del bloque con «Tus fotos de hoy cuentan…»</div><div class="exp">Probado con Venecia (y sale igual en Florencia). En la organizada no sale (EX10 no lo dibuja). La cámara solo con los logros encendidos.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4d</b> · Organizada (EX10): «Si tienes tiempo libre» con 3 o 4 imprescindibles y [Cómo llegar] claros</div><div class="exp">Imprescindibles de los datos del lugar (con fuente «por comprobar»); [He terminado] debajo, como el dibujo.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4e</b> · Nunca el nombre de la compañía de la excursión; sin billete sin compañía, con billete la suya</div><div class="exp">«Tu reserva de la excursión»; probado que una compañía de la reserva no sale. Nunca «Civitatis» en un texto (probado en 5 pantallas y en el código nuevo).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>5</b> · Billetes unidos en RESERVAS y DÍAS (R14, R14b, R15): filas pequeñas con QR, lápiz y papelera; el que falta «Falta tu billete»</div><div class="exp">`FilasDeBilletesUnidos`: RESERVAS con QR, lápiz y papelera y la etiqueta EXCURSIÓN; DÍAS solo con el QR. El nombre en una línea y la compañía debajo; la hora de la vuelta va en la línea de debajo para que quepa. El día de excursión sale sin paradas (no se copia «Playa de Famara»).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6a</b> · Datos: una excursión por lugar (Florencia una)</div><div class="exp">`lugar` en cada excursión y `lugares` con sus formas; Florencia es un lugar con dos tours.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>6b</b> · Formas reales de llegar y la más normal, con horarios reales y su fuente</div><div class="exp">Formas y la normal: sí, con fuente. Horarios: ninguno (no pude comprobarlos en las webs oficiales; lo que no se sabe seguro no se pone). Las horas salen del billete. DECISIONES §5 y §7.</div></div>
+<div class="punto e-no"><div class="cab"><span class="s">❌</span> <b>6c</b> · Consejos que faltan (Nápoles, Ostia, Venecia, Costa Amalfitana, días de playa), con fuente</div><div class="exp">No hechos: sin una fuente que pudiera leer, la regla V77 manda no ponerlos. «Efectivo» en La Graciosa tampoco. DECISIONES §6.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6d</b> · Las 9 fotos en public/fotos/&lt;destino&gt;/ con el tamaño de las demás</div><div class="exp">1.400 px y `_p` de 960 px, JPG. Usadas 7 (Pisa y Sorrento copiadas, sin excursión propia); la foto propia manda sobre la del operador.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6e</b> · «Incluye» de la actividad copiado a la reserva (V87)</div><div class="exp">Campo `incluye` en la reserva, rellenado al guardar la actividad; sin migración.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>7</b> · Pruebas: pruebaV89 nueva (84 comprobaciones), V80, V76, V75 y Jutrip en 0; build sin errores</div><div class="exp">pruebaV89 84, pruebaV80_a 54+52+27… ver REPASO; V80_b 108, V76_a 113, V76_b 160, V75 194, V75_lectura 13, Jutrip 130. pruebaV36 no hace falta: ninguna consulta nueva a Supabase.</div></div>
+<h2>V90 · Logros de excursiones: sitios únicos, Pompeya, metas nuevas, fotos con GPS, imágenes para compartir</h2>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>1</b> · Sitio y lugar: en los datos de cada excursión `tipo: sitio | lugar` (el sitio, con su emblema; el lugar, con el destino que será)</div><div class="exp">`tipo` en `data/dias/roma/_excursion_hoy.json › lugares` (Pompeya = sitio; Florencia, Venecia, Nápoles, Tívoli, Ostia Antica y Costa Amalfitana = lugar) y en `data/dias/lanzarote/_excursion_hoy.json` (los tres, lugar). Una prueba comprueba que `data/destinos/lugares_de_excursion.json` coincide. Ostia y Tívoli quedan como lugar hasta que Eric diga (DECISIONES §3).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2a</b> · Un bloque «Sitios únicos» en «Todos mis logros», cerca de las maravillas, con «1 de N», filas de 3, los que no tienes en silueta con su nombre; no es de ningún destino</div><div class="exp">`BloqueSitiosUnicos` (Escaparates.tsx) justo debajo de las 7 maravillas; el servidor manda `sitios_unicos` en `/api/logros/ganados`. Roma sigue con sus 14 emblemas (probado).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2b</b> · Su ficha: la azul con «SITIO ÚNICO», nombre, frase y «Conseguido el…»; [Compartir] y [Volver a ver]; la vitrina como pastilla arriba a la derecha</div><div class="exp">`FichaAzul` con tipo `sitio_unico`; la balda es la de emblemas.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2c</b> · Agrupados por país en su página («Italia · 1 de 1»), sin medalla de completar; en la vista «Países», dentro de cada país</div><div class="exp">Por país en el bloque y una línea «Sitios únicos · 1 de 1 · Pompeya» dentro de la tarjeta de cada país en «Países».</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>2d</b> · Sale en el Resumen del viaje en que se ganó</div><div class="exp">El servidor lo manda en lo ganado de ese viaje (probado) y el Resumen del viaje tiene su fila «Sitio único» (compila); no he sacado captura del Resumen con Pompeya.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>2e</b> · El emblema de Pompeya: el dibujo y la animación de Design, con los mismos momentos clave que Roma y su tarjeta de sonido («Emblema de Roma»)</div><div class="exp">Dibujo = pieza «Emblema Sitio» (dc2tsx); escena `escenas/pompeya.tsx` de «Emblemas Cine» E14 sin escribir `dim`, `fl` ni `x`; entra en la tarjeta «Emblema de Roma» del estudio (Ver otra escena). Sin tarjeta nueva.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>2f</b> · La historia de Pompeya, escrita como las de Roma, con información real y la fuente en DECISIONES; sin audio</div><div class="exp">Escrita (≈1.800 caracteres) en `data/logros/sitios_unicos.json` con su fuente. La ficha la recibe (`historia`) pero la app todavía no la enseña ni la reproduce: no hay dónde escucharla (DECISIONES §4).</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>3a</b> · Un destino visitado en una excursión de un día cuenta como visitado: pasaporte (mapa, contador y sello) y logro de destinos</div><div class="exp">Cuenta en el logro de destinos, en el número de ciudades del pasaporte y en el país (Italia). El mapa del pasaporte y el sello se dibujan por destinos con medalla: un lugar sin destino aún no sale en el mapa ni tiene sello (DECISIONES §5).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3b</b> · Sus km cuentan para «La vuelta al mundo» (Roma → Florencia → Roma) como un recorrido más en «Tus recorridos»</div><div class="exp">`excursionesParaLaVuelta` (shared/logros/kilometros.js): «Roma → Florencia», ida y vuelta, solo de viajes acabados. Probado en Roma y en Lanzarote (Fuerteventura suma; La Graciosa no, es de Lanzarote).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3c</b> · Si el destino existe en la app: sus gemas, colecciones, medallas y emblemas se ganan solos por la ubicación y la cámara, sin ruta</div><div class="exp">Ya lo hacía el motor con ubicación y foto; la prueba lo comprueba con un destino de mentira.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>3d</b> · N4 en «Por destino»: en la misma fila; existe → su medalla y «Visitada en una excursión de un día desde Roma · 12 mar 2026»; no existe → medalla vacía, «Aún sin medalla · Llegará pronto a Jutrip» con su foto</div><div class="exp">`TarjetaDeDestino` con `excursion`; foto de `lugares_de_excursion.json` (las de V89).</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>3e</b> · Patrimonio de la UNESCO en las excursiones, cada uno confirmado en la lista oficial con su enlace en DECISIONES</div><div class="exp">Pompeya 829, Florencia 174 y Pisa 395, Venecia 394, Nápoles 726, Costa Amalfitana 830, Villa d’Este 1025, Villa Adriana 907; Ostia no. La web de la UNESCO devolvió 403 a mis herramientas: los números salen de la lista de Wikipedia y hay que contrastarlos con el enlace (DECISIONES §6).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4a</b> · La visita de cada excursión se guarda y cada foto con su sitio y su fecha</div><div class="exp">V86 (`excursionesHechas`) y V88 (`trip_photo_meta`); sin cambios.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>4b</b> · Al hacer la foto con la cámara de la app, guarda también la ubicación del móvil (con permiso, mismo guardado, sin migración ni consultas nuevas)</div><div class="exp">`CamaraViaje` mira el GPS al hacer la foto y lo manda con la foto (`ubicacion`, `tomadaEn`) hasta el insert de `trip_photo_meta` que ya existía. Compila y la prueba de Supabase (V36) da 0; no la he probado con un móvil real.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>4c</b> · Una foto sin ubicación cuenta para la excursión si su fecha es la del día de la excursión guardada</div><div class="exp">Solo vale la foto con ubicación DEL DÍA de la excursión para dar gemas; la foto sin ubicación prueba el día pero no dice qué sitio es, así que no da gemas (DECISIONES §7).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4d</b> · Cuando se crea un destino nuevo, la app mira las fotos de quien ya estuvo allí y le da lo que toque</div><div class="exp">`fotosDeExcursionAlDestinoNuevo`: al abrir el pasaporte o «Todos mis logros» (una vez por destino y persona, queda apuntado). Hecho con el destino de mentira.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4e</b> · Avisa UNA vez: «Venecia ya está en Jutrip: tus fotos del 12 de marzo te dan 3 gemas y su medalla de bronce» con la hoja de aviso de siempre</div><div class="exp">Aviso de la campana (tipo `sorpresas`, con su texto, clave única por destino): sin migración. Captura en V90_capturas.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>4f</b> · Pruébalo con un destino de mentira creado solo en la prueba</div><div class="exp">Florencia de mentira dentro de `pruebaV90` (y de las capturas): 2 gemas y la medalla de plata, un solo aviso, una sola vez.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>5</b> · El punto de cada destino en el mapa del pasaporte sale de los datos, no de `geometria.ts`</div><div class="exp">`src/lib/puntosDeDestino.ts` con `data/destinos/lugares_de_excursion.json` (lugares) y `data/destinos/puntos_de_destino.json` (destinos). La tabla a mano ya no existe (también la de PasaporteScreen). Sin migración.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>6a</b> · Las 9 medallas de Design de «La vuelta al mundo» sustituyen a la pieza de la V83</div><div class="exp">La página de Design con las 9 medallas no está en el zip de esta tanda (la de «Logros Modelos» pone «Próximamente» y 5 bolas): usé la pieza «Medalla Destino» con el globo, una etapa por meta (1-5 y, con el metal lila de Design, 6-9). Hay que confirmar con Eric (DECISIONES §1).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6b</b> · 4 metas nuevas con su EXP: 60.113 · 1.250, 80.150 · 1.500, 120.225 · 2.000, 384.400 · 3.000 (las 5 actuales no cambian)</div><div class="exp">`kilometros.js`, `viajero.json`, `exp.json`; ya no hay metas «de enseñar» entre medias (las de V86i). Probado: con 400.000 km el servidor da las 9.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>6c</b> · Niveles: desde el 6 cada uno cuesta 1.500; nadie baja; di cómo quedan los niveles de Eric y de las cuentas de prueba</div><div class="exp">`exp.json › niveles › coste › fijo` = 1.500; probado que con la misma EXP nadie baja de nivel. No puedo leer la base de producción: te dejo la tabla antes/después en DECISIONES §2 para mirar tu EXP.</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6b1</b> · Imagen para compartir S1 · «La vuelta al mundo» (1080 × 1920): nombre, bola con arcos, medalla de la meta, km, «He dado el 65 %…» y 3 recorridos más largos</div><div class="exp">`imagenDeLaVuelta` (canvas); [Compartir] de la vuelta abre la imagen. Letra: Instrument Serif y Geist salen bien; Geist Mono no estaba cargada y cae a una de reserva (DECISIONES §8).</div></div>
+<div class="punto e-ok"><div class="cab"><span class="s">✅</span> <b>6b2</b> · Imagen para compartir S2 · «Mi día» (1080 × 1920): MI DÍA EN ROMA, fecha, medalla, hasta 3 fotos y lo ganado; sin fotos, sin fotos</div><div class="exp">`imagenDeDia` nueva; [Compartir mi día] le pasa las fotos de ese día.</div></div>
+<div class="punto e-medias"><div class="cab"><span class="s">🟡</span> <b>7</b> · Pruebas: pruebaV90 nueva más V82, V83, V85, Logros1, Logros2, V38B y Jutrip; build sin errores</div><div class="exp">pruebaV90 87, V82 56, V83 92, V85 102, Logros1 459, Logros2 53, Jutrip 130, V36 servidor 31 y V36B 41 en 0; build sin errores. NO en 0: V38B (3, parte «pedazos_1» del estudio), V36C (3, tarjetas del estudio de la V86i) y V36 cliente (3, montaje de HOY): fallan igual en el commit anterior (V89, comprobado en una copia aparte): no son de esta tanda.</div></div>
+
+
+<p>Sin migración. Cada decisión con mi propuesta.</p>
+
+<h2>1. Reorganizar en fila: qué reparto sale según lo que pone el viajero primero</h2>
+<p>- Hecho: `adaptarDiasDeCoche` (cada día desde la zona) y `propuestaDeVuelos` (los vuelos) van en UNA fila (`enFilaDeAdaptar`, en `adaptarVuelos.ts`): el segundo lee la ruta cuando le toca, ya adaptada por el primero. `propuestaDeVuelos` también manda ahora zona, pase y coche en los planes de la llegada y la vuelta (antes solo los días).</p>
+<p>- Lo que descubrí: con la fila ya NO hay carrera, pero el reparto sale distinto según QUÉ se pone primero (es el «cambio mínimo» de la V68: parte de lo que ya hay). Si el viajero elige la zona y DESPUÉS pone los vuelos, el día 2 conserva los Jameos del Agua (el reparto de «solo zona»); si los vuelos ya estaban cuando se elige la zona, el día 3 lleva los Jameos (lo que esperan HOY2_B y HOY2_C). Los dos repartos son válidos y estables; ya no salen al azar.</p>
+<p>- Para que las pruebas (que ponen los vuelos al crear el viaje) sean fijas, `__rutaLanzarote({ vuelos })` ahora abre el viaje YA con los vuelos puestos (solo en desarrollo). <b>Propuesta:</b> dejarlo así. Si quieres que el día 3 lleve siempre los Jameos también cuando se ponen los vuelos después de la zona, hay que cambiar el cambio mínimo (V68) para Lanzarote: dímelo y lo veo en otra tanda.</p>
+
+<h2>2. Días que ya pasaron</h2>
+<p>- Causa real de la captura de Eric: `diasQueCambian` (el cálculo del botón flotante) no miraba si el día ya había pasado; con el orden suelto (`/api/reorganizar-dia`) proponía cambiar el domingo. Ahora salta los días bloqueados (`diaBloqueado`: ya pasó, o hoy con algo visto o saltado).</p>
+<p>- `diaBloqueado` usa el reloj real, no el día simulado de las pruebas: los viajes de prueba tienen fechas fijas (8-13 de noviembre) y con el tiempo quedan en el pasado. <b>Propuesta:</b> dejarlo (las pruebas que necesitan un día futuro ponen fechas futuras: `__rutaLanzarote({ fechas })`).</p>
+
+<h2>3. «Devuelve el coche»: dónde más está escrito «T1» a mano (NO tocado: el prompt nombra solo tres archivos)</h2>
+<p>- `shared/avisos/avisosDelViaje.js` (los dos avisos de HOY del día de la vuelta: «Devuelve el coche en la T1 antes de las 17:10»…), `src/components/route/dayDetail/CocheDelDia.tsx` (DÍAS: «devuelve el coche en la T1») y los datos y el motor de Lanzarote (`cocheLlegada.js`, `cocheTrip.js`, `_llegada.json`). <b>Propuesta:</b> en la V86i, que los avisos y DÍAS digan lo mismo que HOY (`devolverElCoche`, en `hoyParada.ts`); los avisos salen del servidor y no conocen el coche guardado ni el billete, así que ahí lo seguro es «en el aeropuerto» sin terminal. Dime si lo quieres.</p>
+<p>- La hora «antes de las 17:00» que sigue saliendo sin coche guardado es la de LLEGAR al aeropuerto (vuelo − 2 h − 30 min), no la de devolver el coche; la caja lo dice: «Llega antes de las 17:00».</p>
+<p>- Con el coche guardado pero SIN hora de devolución, sale su lugar y, detrás, «llega antes de las…» (la del motor). <b>Propuesta:</b> dejarlo.</p>
+
+<h2>4. «Roma al completo» y «Todos los secretos de Roma» en `Chapa.tsx`</h2>
+<p>- Esos textos NO se enseñan a nadie: son la CLAVE del icono (`IC_UNICOS`, `iconosDashboard.ts`). El nombre que ve el viajero sale de `data/logros/viajero.json` («{ciudad} al completo», «Todos los secretos de {ciudad}») y ya llevaba el destino. Cambié las claves a «Ciudad al completo» y «Todos los secretos» (en los tres archivos que las usan) para que no digan Roma. Comprobado: Lanzarote → «Lanzarote al completo». <b>Propuesta:</b> dejarlo.</p>
+
+<h2>5. Las dudas de la V86b-g (dijiste SÍ)</h2>
+<p>- Bola con el dedo solo de lado, sin Resumen del día si no se ganó nada, [Reclamar con tus fotos] también en «Tus logros en…», sin peana si no hay maravillas y «trozos de ánforas»: no se ha tocado nada (así se quedan).</p>
+<p>- `pruebaV57` no existe (solo `capturasV57`) y no estaba en la lista de este prompt: no hay nada más que quitar.</p>
+<p>- `VistosPorPersona`: solo guarda en `stop_visits` lo que viene de un toque en [Visto] (`hayToqueDeVisto`, V86c). Antes, lo que llegaba al sincronizar podía rebotar a Supabase. Consultas nuevas: ninguna; hay menos escrituras.</p>
+
+<h2>6. La tarjeta de la vuelta SIN pase</h2>
+<p>No se ha cambiado. Las dos, con y sin pase, una al lado de la otra, en el REPASO (`vuelta_CON_pase.jpg` y `vuelta_SIN_pase.jpg`). <b>Propuesta:</b> dejar las dos como están (la oscura con candado enseña lo que daría el pase); si prefieres una sola pieza, la de sin pase pasaría a la tarjeta clara con las cajas bloqueadas por el candado. Decides tú.</p>
+
+<h2>7. «Guarda un recuerdo» tras una gema: DUDA, necesito que me digas cuál era</h2>
+<p>Hice lo que dice el prompt (`decidir.ts`, en `ganado` sin el recuerdo): `faltaDe('ganado')` ya no apunta la tira «Guarda un recuerdo» en la parada. La hoja «recuerdo» (imprescindible o maravilla que no da nada) sigue igual.</p>
+<p><b>Pero</b> al ganar una gema la hoja de abajo (`HojaDelVisto` tipo `ganado`, junto a la tarjeta oscura «Nueva gema») sigue diciendo «Guarda un recuerdo del Coliseo · Tu gema ya es tuya» con [Hacer foto] y [De la galería] (captura `hoja_tras_una_gema_sin_recuerdo.jpg`; el nombre de la captura es por la tira, no por esa hoja). No la he tocado porque el prompt habla de «la tira» y esa hoja es la del dibujo de la V2. <b>Propuesta:</b> si era ESA hoja la que te sobra, quitar solo su parte de abajo (título, botones de foto) y dejar la tarjeta oscura de la gema y «También suma en…». Dímelo y es un cambio pequeño.</p>
+<p>Pruebas viejas puestas al día: `pruebaVisto8b3` (ganado → sin tira), `pruebaV79_a` ([Cerrar mi viaje] ya no es dorado), `pruebaTandaHOY1_A` y `pruebaTandaHOY2_A` (ya no dicen «en la T1»).</p>
+
+<p>Cada decisión lleva mi propuesta. Nada de esto toca datos ni pide migración de Supabase.</p>
+
+<h2>1. El emblema oculto al acercarte: dos tarjetas, no una</h2>
+<p>El prompt dice «su tarjeta» para A1 y A2. He hecho <b>dos</b> (`oculto_brilla` y `oculto_mas_cerca`) porque cada una tiene su propio bucle: «Algo brilla…» suena más suave y lento (una vuelta de 4 s) y «Más cerca…» más rápido y fuerte (2,4 s). Así Eric puede elegir un sonido distinto para cada una.</p>
+<p><b>Propuesta:</b> dejarlas así. Si prefieres una sola tarjeta con los dos, se juntan sin tocar la app.</p>
+
+<h2>2. Las metas de «La vuelta al mundo» después de la primera vuelta (LV2)</h2>
+<p>El dibujo LV2 enseña «Vuelta y media» (60.113 km) y «Dos vueltas al mundo» (80.150 km). El logro de verdad solo tiene 5 metas (1.000 · 5.000 · 10.000 · 20.000 · 40.075). <b>Solo he hecho que la pantalla las ENSEÑE</b> (la barra, el «1,5 vueltas al mundo» y la línea «Siguiente meta: 80.150 km · Dos vueltas al mundo»); la medalla que se ve pasada la primera vuelta es la de «La vuelta al mundo», y no se da EXP ni logro nuevo por esas metas.</p>
+<p><b>Propuesta:</b> si quieres que esas metas sean logros de verdad (con medalla lila y EXP), hace falta decidir cuántas hay y cuánta EXP da cada una; se añade en `data/logros/viajero.json` y en la cuenta de `shared/logros/kilometros.js`, sin migración. Dime y lo hago en la tanda siguiente.</p>
+
+<h2>2b. La medalla lila de LV2</h2>
+<p>La pieza «Medalla Destino» que hay en la app es una versión más vieja que la del dibujo: <b>no tiene el metal «lila»</b> que Design usa en LV2 (pasada la primera vuelta). Pasada la quinta meta la pantalla usa la medalla de la etapa 6, 7… sin lila. <b>Propuesta:</b> volver a portar la pieza `Medalla Destino` desde Design (cambia también otras medallas de destino, por eso no lo hago sin que lo pidas).</p>
+
+<h2>3. Un viaje que NO llega a ninguna meta (primer viaje de 500 km)</h2>
+<p>Design no dibuja ese caso. Lo he hecho con la medalla de la primera meta <b>en gris</b> (bloqueada), el título «Tu vuelta al mundo» y «EMPIEZAS A DAR LA VUELTA» donde va la meta; la barra va de 0 a 1.000 km.</p>
+<p><b>Propuesta:</b> que Design lo dibuje cuando pueda; mientras, vale así.</p>
+
+<h2>4. La meta del servidor ya no sale como pantalla de logro aparte</h2>
+<p>Antes, si el viaje llegaba a una meta, salía la pantalla de logro normal. Ahora esa pantalla se quita de la ronda (si no, saldría dos veces) y la enseña la pantalla nueva, con la medalla nueva. <b>La EXP de la meta sigue saliendo</b> (después de la pantalla y antes del Resumen del viaje). Si en el móvil no se pueden contar los km (por ejemplo, un viaje sin origen guardado) pero el servidor sí da la meta, la pantalla de logro de siempre sale como antes.</p>
+<p><b>Propuesta:</b> dejarlo así.</p>
+
+<h2>5. Tarjetas creadas por el repaso que AÚN no suenan en la app</h2>
+<p>El repaso de «todo lo que se mueve» (ver REPASO_V86i.md) encontró cosas con movimiento sin tarjeta. Según el prompt, las he creado con un sonido provisional y apuntado: <b>aviso de abajo con [Deshacer]</b>, <b>aviso de arriba</b> y <b>hoja de abajo que sube (Visto, cámara)</b>. Están en el estudio para elegir sonido, pero <b>no suenan en la app todavía</b> (sería añadir sonidos nuevos por toda la app y no lo pedía el prompt).</p>
+<p><b>Propuesta:</b> que primero elijas sus sonidos en el estudio y, en una tanda aparte, se enchufen. Los avisos con [Deshacer] salen muchas veces: quizá solo el de abajo.</p>
+
+<h2>6. Lo que sigue sin tarjeta (decisión tuya)</h2>
+<p>Sorteo (billete que gira y brilla), pantallas de mundo y de destino (globo, mapa), hojas de «Todos mis logros» (vitrina, ficha grande), exclusivos holográficos, candado y aviso del pase, pulso de «Ya he llegado», hoja de avisos de la campana, ondas de «Escuchar», barra de Reorganizar, latido del botón de logros. Están en la tabla del repaso con su archivo.</p>
+<p><b>Propuesta:</b> las únicas que de verdad se ven como «un momento» son el <b>sorteo</b> y los <b>exclusivos holográficos</b>; crearles tarjeta en la V86j. El resto son movimientos pequeños de interfaz que no necesitan sonido.</p>
+
+<h2>7. «Tu primer día» en cada viaje</h2>
+<p>- Se guarda <b>dentro del viaje</b> (`route.primerDiaVisto`, sin migración, como `excursionesHechas`).</p>
+<p>- <b>Viajes que ya estaban en marcha:</b> si el móvil tenía marcado el aviso de antes (por cuenta), la primera vez que se mira después de esta versión, el viaje abierto se da por visto (no se repite en medio de un viaje) y se apunta que ese paso ya se hizo; los viajes siguientes salen con la regla nueva. (Sin esto, quien ya lo vio lo vería otra vez hoy mismo.)</p>
+<p>- La pantalla es la de ahora con dos cambios del prompt: la etiqueta pasa a «Tu primer día en Lanzarote» (destino del viaje) y «Toca <b>He terminado</b> en cada sitio y gana sus gemas». El título «Hoy empiezas a ganar logros» se queda hasta que llegue la pantalla nueva de Design.</p>
+<p>- Sale «al empezar el primer día»: en cualquier día del viaje en que se abra la app y aún no haya salido (como antes), no solo el día 1 a las 00:00.</p>
+<p><b>Propuesta:</b> dejarlo así.</p>
+
+<h2>7b. «Tu primer día» y el modo de desarrollo</h2>
+<p>En el modo demo (`logrosDemo=1`) el servidor de mentira no da la fecha de «hoy» del viaje, así que la pantalla no sale sola en el demo (ya era así antes). La prueba le pasa el estado a `comprobarPrimerDia` a mano.</p>
+
+<h2>8. Los audios (simulación, sin generar nada)</h2>
+<p>Ejecutado `node scripts/destino/crearAudiosHistorias.mjs --simular --destino=&lt;roma|lanzarote&gt;`; no se ha llamado a ElevenLabs ni se ha escrito ningún audio.</p>
+
+<p>| Destino | Historias | Caracteres (≈ créditos) | Peso aproximado (128 kbps, estimación mía) |</p>
+<p>|---|---|---|---|</p>
+<p>| Roma | 31 | 73.572 | unos 75-85 MB |</p>
+<p>| Lanzarote | 13 | 27.738 | unos 28-32 MB |</p>
+<p>| <b>Los dos</b> | 44 | <b>101.310</b> | unos 105-115 MB |</p>
+
+<p>- El script gasta <b>1 crédito por carácter</b> (así lo cuenta él). Las de Roma van de 2.027 a 2.506 caracteres; las dos de Lanzarote más cortas (Haría y la Casa-Museo César Manrique) tienen ~1.100.</p>
+<p>- El peso sale de 128 kbps (16 KB por segundo) y unos 15 caracteres por segundo de voz; <b>no está medido</b>: se sabrá al generar uno.</p>
+<p>- <b>Avisa el script:</b> «no hay AUDIOS_SECRETO». No lo he buscado ni abierto, tal como pedías; tendrás que ponerlo antes de generar (si no, los nombres de los audios se pueden adivinar).</p>
+<p>- No he comprobado si hay clave de ElevenLabs (la simulación no la necesita).</p>
+<p><b>Propuesta:</b> generar primero <b>un solo audio</b> (`--solo=coliseo`) para medir peso y calidad antes de gastar los ~101.000 créditos.</p>
+
+<h2>9. Lo que NO he hecho (no estaba en el prompt)</h2>
+<p>- Pasar los «T1» a mano que quedan (avisos del servidor y DÍAS) a `devolverElCoche` (DECISIONES V86h §3): el prompt de esta tanda no lo pide.</p>
+<p>- Arreglar `pruebaTandaHOY2_A` y `pruebaV79_a` (ya estaban en rojo antes de esta tanda por la V86g y las de logros).</p>
+<p>- No toco las pruebas que no son de esta tanda salvo `pruebaV86b` (una línea: su comprobación buscaba el texto viejo de `cierreDelViaje.ts`).</p>
+
+<p>Cada decisión lleva MI PROPUESTA (lo que he hecho) y lo que Eric puede cambiar. Sin migración: todo vive dentro del viaje (la cuenta) o en archivos del destino.</p>
+
+<h2>1. Dónde se guarda «¿Cómo vas a…?» (sin migración)</h2>
+<p><b>Hecho:</b> dentro del viaje, `route.excursionesComoVas = { pompeya: 'tren' }`, por LUGAR (no por excursión: Florencia es uno aunque haya dos tours). Es un campo más del viaje, como `excursionesHechas` o `excursionesCanceladas` (V86): lo ve todo el grupo y otro móvil, y entra en `datosDelViajero` para que no se pierda al rehacer la ruta. <b>Propuesta:</b> dejarlo así; no hace falta tabla nueva.</p>
+
+<h2>2. «Solo el transporte» (§1)</h2>
+<p><b>Hecho:</b> una reserva de excursión guardada es organizada. Es «por libre» solo si su nombre o sus notas dicen «solo transporte / solo el traslado / solo billete» (`esSoloTransporte`). <b>Duda:</b> no hay un campo «archivo de la reserva» donde mirar; leer el PDF de la reserva para saberlo sería adivinar. <b>Propuesta:</b> si Eric quiere otra señal (un interruptor «solo transporte» en la hoja de la excursión), se añade en otra tanda.</p>
+
+<h2>3. Pasos solo con billete o con el GPS (EX14)</h2>
+<p><b>Hecho:</b> con nada guardado sale SOLO la tarjeta «¿Cómo vas a…?» (como el dibujo EX14); los pasos («PASO 1 · AHORA…») salen cuando hay un billete unido, o el GPS ya decidió que va por libre, o el viajero pulsó [Ya he llegado] / [He embarcado]. <b>Consecuencia:</b> las pruebas de la V80 que esperaban los 5 pasos «sin nada» se reescribieron para partir de un billete de ida guardado (`IDA_SOLA`); sus casos de «sin billete» ahora se ven como la línea «Falta tu billete» con el icono gris «+» (EX11). Lo que se cambió en `pruebaV80_a`, `pruebaV80_b` y `pruebaV76_a` está marcado con «(V89)».</p>
+
+<h2>4. Varios tramos (Pompeya: rápido a Nápoles + local a Pompeya)</h2>
+<p><b>Hecho:</b> la tarjeta enseña «Tramo 1 · Rápido a Nápoles» y «Tramo 2 · Local a Pompeya» y [Añadir tu billete] abre la hoja de RESERVAS del tren ya unida y con el primer tramo puesto (de Roma Termini a Nápoles Centrale). <b>Falta:</b> Design (EX14e) dibuja LOS DOS tramos en una misma hoja con «Guardar los billetes». Yo reuso la hoja de siempre, de uno en uno. El segundo tramo se añade desde RESERVAS (+ Añadir una reserva › Tren); el motor de pasos de HOY trata el primer billete como la ida y el segundo como la vuelta. <b>Propuesta:</b> hoja de varios tramos en otra tanda, con su propio modelo (`tramo` en la reserva) para que HOY no confunda el tramo 2 con la vuelta.</p>
+
+<h2>5. Horarios: ninguno inventado, ninguno comprobado</h2>
+<p><b>Hecho:</b> en `_excursion_hoy.json` solo hay NOMBRES de estaciones y puertos (Roma Termini, Pompei Scavi, Órzola…) y los tramos; cada forma lleva su `fuente` y lo marcado «por comprobar» es que no pude abrir la web oficial en esta tanda (la de Ostia Antica no respondió; las de Venecia y de SITA devolvieron vacío o 404). Las cajas SALIDA / LLEGADA / VUELTA enseñan esos nombres, nunca horas; las horas salen del billete que guarda el viajero (o, en La Graciosa, de los datos reales de Líneas Romero que ya había). <b>Propuesta:</b> Eric (o una tanda con acceso a las webs de Trenitalia, Italo, Cotral y Atac) confirma los horarios; hasta entonces no se ponen.</p>
+
+<h2>6. Consejos que faltan (Nápoles, Ostia, Venecia, Costa Amalfitana, días de playa)</h2>
+<p><b>No hecho (❌):</b> la regla de la V77 es «solo consejos con fuente; lo que no se pudo confirmar no se pone». No pude leer ninguna fuente oficial de esos lugares en esta tanda, así que no escribí ninguno. En La Graciosa no se añadió «efectivo» (ninguna fuente lo dice). <b>Propuesta:</b> una tanda con acceso a las webs oficiales (parques arqueológicos de Ostia y Pompeya, Venecia Unica, SITA, turismo de Lanzarote) y 2-3 consejos por lugar.</p>
+
+<h2>7. Las formas que existen para cada lugar</h2>
+<p><b>Hecho:</b> Pompeya, Florencia, Venecia, Nápoles, Ostia Antica: tren + excursión; Tívoli: autobús + tren + excursión; Costa Amalfitana: solo excursión (sin iconos); La Graciosa, Fuerteventura e Isla de Lobos: ferry + excursión. <b>Duda:</b> en el dibujo EX14 Pompeya lleva también Autobús y Coche. No lo puse porque «lo que no se sepa seguro, no se pone» y no pude comprobar un autobús directo Roma–Pompeya. <b>Propuesta:</b> Eric dice qué formas añadir (coche a Pompeya o a Tívoli es posible; el botón [Cómo llegar] ya está hecho para «Coche»).</p>
+
+<h2>8. Fotos propias</h2>
+<p><b>Hecho:</b> las 9 fotos están en `public/fotos/roma/` y `public/fotos/lanzarote/` (1.400 px y `_p` de 960 px, como las demás) y la foto PROPIA manda sobre la del operador en las tarjetas (también en La Graciosa, que ya tenía la suya). Usadas: Pompeya (también para Nápoles+Pompeya), Florencia (los dos tours), Venecia, Costa Amalfitana, Tívoli, Fuerteventura, Isla de Lobos. <b>Sin usar:</b> Pisa y Sorrento (están copiadas; no hay excursión que sea solo de Pisa o de Sorrento). Ostia Antica sigue con la del operador (no hay foto suya).</p>
+
+<h2>9. El enlace de reserva de «Con una excursión»</h2>
+<p><b>Hecho:</b> debajo de «Aún no tienes la reserva de la excursión» salen los tours de ese lugar que ya propone la app (los de `_excursiones.json`, filtrados por lugar: Florencia, los dos), con su foto, su título, «desde X €» y [Ver] (abre su enlace con el código de afiliado y el del viaje). Ningún texto dice el nombre de la empresa.</p>
+
+<h2>10. La excursión cancelada</h2>
+<p><b>Hecho:</b> el botón [Hacer … otro día] sale si la excursión es por libre <b>o si no hay ninguna reserva guardada</b> (no hay empresa a la que avisar). Con una reserva organizada, no sale (como antes). <b>Duda:</b> «Cancelar excursión: puede quien pueda editar el viaje; quien solo mira ve “Cancelada por X”» no lo toca este prompt y no lo he tocado. <b>Propuesta:</b> otra tanda.</p>
+
+<h2>11. El GPS</h2>
+<p><b>Hecho:</b> «en el puerto o la estación» = a 400 m (solo los que tienen coordenadas en los datos: Roma Termini, Roma Tiburtina, Órzola); un hotel junto a Termini no cuenta como estar en la estación. «Ya en el lugar» = el radio del destino de los datos. Lo elegido por el viajero manda sobre el GPS; el GPS manda sobre «Con una excursión». Si no se mueve de su zona, nada cambia y no hay avisos. En el lugar nunca sale «Falta tu billete» ni «Aún no tienes el billete» (el aviso del último barco o tren sigue).</p>
+
+<h2>12. La visita por libre se guarda</h2>
+<p><b>Hecho:</b> cuando el GPS ve al viajero en el lugar de una excursión por libre, se apunta la visita (fecha y sitios) con la MISMA función que [He terminado] de una organizada (`alTerminarLaExcursion`), una vez por día. Por eso esa visita también pasa por el flujo del «visto» (gemas y colecciones de los sitios que existan en la app).</p>
+
+<h2>13. «Incluye» (§6b)</h2>
+<p><b>Hecho:</b> al guardar una actividad (la hoja de entradas y actividades), lo que incluye según la ficha de la API de consulta (o, en una excursión, su `incluye`) se copia a la reserva (`incluye`, un campo más, sin migración). `comidaIncluidaDeLaReserva` ya leía ese campo; la V87 puede dejar de adivinar por el nombre. Las reservas guardadas ANTES no lo traen (siguen como estaban).</p>
+
+<h2>14. Cómo queda en Lanzarote (regla V53)</h2>
+<p>Todo es común. Comprobado en La Graciosa: iconos «Ferry · Con una excursión», «Con una excursión» marcada sin GPS, el GPS en Órzola pasa a ferry (y salen los pasos), ya en la isla no hay «Falta tu billete», el ferry de ida se da por hecho y la visita se apunta. Fuerteventura e Isla de Lobos tienen sus datos (lugar, formas y destino) pero no los probé en el navegador.</p>
+
+<p>Cada decisión lleva mi propuesta. <b>Sin migración de Supabase</b> (el aviso reutiliza el tipo `sorpresas` y los hechos de Pompeya usan `destino: '_unicos'`, sin restricciones en la tabla).</p>
+
+<h2>1. Las 9 medallas de «La vuelta al mundo» (🟡)</h2>
+<p>La página de Design con «las 9 medallas» no está en el zip: «Logros Modelos» sigue poniendo «Próximamente» con las 5 bolas viejas, y «Logro Vuelta Mundo» (LV1, LV2) usa la pieza <b>«Medalla Destino» con el globo</b> y su metal `lila` desde la «Vuelta y media».</p>
+<p><b>Lo que he hecho:</b> la medalla de cada meta es esa pieza con el globo: etapa 1 a 5 para las cinco primeras (sin metal) y <b>etapa 6, 7, 8 y 9 con el metal lila</b> para 60.113 · 80.150 · 120.225 · 384.400. Para tener el lila he añadido a la pieza `MedallaDestino` solo la rama `metal: 'lila'` de Design (nada más cambia). La bola con gemas de la V83 (`VueltaMundo.tsx`) ya no se usa (el archivo se queda).</p>
+<p><b>Propuesta:</b> si Design tiene unas medallas distintas para la Tierra-Luna (por ejemplo con la Luna), que las pase y se cambia solo `Chapa.tsx` (una línea).</p>
+
+<h2>2. Los niveles (1.500 desde el 6) y cómo quedan</h2>
+<p>`exp.json › niveles › coste › fijo` = <b>1.500</b> (antes 2.500). Los niveles 1-6 no cambian (500, 900, 1.300, 1.700, 2.100; el 6 empieza en 6.500). <b>Nadie baja de nivel:</b> con la misma EXP se llega igual o más alto (probado de 0 a 90.000 EXP de 250 en 250). `exp_max` no hace falta tocarlo (guarda la EXP, no el nivel).</p>
+<p>No puedo leer la base de producción (ni las cuentas de prueba), así que <b>no sé el nivel de Eric</b>. Con tu EXP en la mano:</p>
+
+<p>| EXP | nivel antes | nivel ahora |</p>
+<p>|---|---|---|</p>
+<p>| 6.500 | 6 | 6 |</p>
+<p>| 9.000 | 7 | 7 |</p>
+<p>| 12.000 | 8 | 9 |</p>
+<p>| 20.000 | 11 | 15 |</p>
+<p>| 40.000 | 19 | 28 |</p>
+
+<p>(El nivel 7 empieza en 8.000 en vez de 9.000; el 50, en 72.500 en vez de 116.500.) `pruebaLogros1` tenía escrito el 2.500 en tres comprobaciones: las he cambiado a 1.500.</p>
+<p><b>Propuesta:</b> mira tu EXP en el Perfil y dime si quieres que lo revisemos con la tabla; las cuentas de prueba (Ana, Eric de prueba) suben igual o más.</p>
+
+<h2>3. Sitio o lugar: Ostia Antica y Tívoli</h2>
+<p>Prompt: «sitio = se visita de una vez (Pompeya)». Ostia Antica y Tívoli (Villa d’Este + Villa Adriana) también se visitan «de una vez» pero <b>no les doy emblema</b>: «de momento solo Pompeya». Los he marcado `lugar` (destinos futuros). <b>Propuesta:</b> si quieres emblema en Ostia (no es Patrimonio de la UNESCO) o en Tívoli (sí lo es), dímelo: se cambia `tipo` a `sitio` y se añade a `data/logros/sitios_unicos.json` con su escena. En Lanzarote los tres son `lugar`; <b>La Graciosa lleva `parte_del_destino`</b> (ya es de Lanzarote, con su emblema) y no cuenta como otro destino visitado.</p>
+
+<h2>4. La historia de Pompeya</h2>
+<p>Escrita como las de Roma (≈ 1.800 caracteres, para escucharla allí) y guardada en `data/logros/sitios_unicos.json › pompeya › historia`. <b>Fuentes:</b> UNESCO ficha 829 (whc.unesco.org/es/list/829); Parco Archeologico di Pompei (pompeiisites.org: la erupción del año 79, las excavaciones desde 1748 bajo Carlos de Borbón, los calcos de yeso de Giuseppe Fiorelli, el mosaico «Cave canem» de la Casa del Poeta Trágico); el grafito de carboncillo hallado en 2018 que apunta a octubre en vez del 24 de agosto de siempre. Cada dato es de los que dan esas fuentes; <b>no he podido abrir las webs</b> (la UNESCO da 403 a mis herramientas), así que están escritos de memoria y <b>hay que contrastarlos antes de generar el audio</b>. «Más de mil víctimas» es la cifra más prudente.</p>
+<p>La app todavía <b>no la enseña ni la reproduce</b> (no hay dónde: la ficha del sitio único no tiene botón de escuchar). <b>Propuesta:</b> cuando haya audio, un [Escuchar su historia] en la ficha de Pompeya y en la tarjeta de la excursión en HOY; sin audio de ElevenLabs hasta que Eric lo diga.</p>
+
+<h2>5. El pasaporte: mapa y sello de un destino visitado en excursión (🟡)</h2>
+<p>Cuenta en el <b>contador de ciudades</b>, en el <b>logro de destinos</b> y en el <b>país</b> (Italia). El <b>mapa plano y el sello</b> se dibujan con las páginas del pasaporte, que salen de los destinos con medalla: Florencia visitada en excursión <b>no tiene página ni sello</b> hasta que sea destino. <b>Propuesta:</b> cuando exista el destino, su sello y su punto salen solos (su punto ya sale de los datos, §5 del prompt); mientras tanto, un punto sin sello en el mapa necesita un dibujo de Design (¿un pin pequeño?).</p>
+
+<h2>6. Patrimonio de la UNESCO: fuente</h2>
+<p>La web de la UNESCO devolvió <b>403</b> a mis herramientas. Comprobados en la lista de Wikipedia «World Heritage Sites in Italy» (https://en.wikipedia.org/wiki/List_of_World_Heritage_Sites_in_Italy) y apuntados con el número de ficha (enlace oficial = `https://whc.unesco.org/es/list/&lt;número&gt;`):</p>
+
+<p>| Lugar | Ficha UNESCO |</p>
+<p>|---|---|</p>
+<p>| Pompeya (y Herculano, Torre Annunziata) | 829 |</p>
+<p>| Florencia (centro histórico) | 174 |</p>
+<p>| Pisa (Piazza del Duomo) | 395 |</p>
+<p>| Venecia y su laguna | 394 |</p>
+<p>| Nápoles (centro histórico) | 726 |</p>
+<p>| Costa Amalfitana | 830 |</p>
+<p>| Villa d’Este (Tívoli) | 1025 |</p>
+<p>| Villa Adriana (Tívoli) | 907 |</p>
+<p>| Ostia Antica | no es Patrimonio |</p>
+
+<p><b>Propuesta:</b> que Eric abra los enlaces para confirmarlos (son los números oficiales que conozco, pero la fuente que leí es secundaria). Ojo: yo había creído que Villa d’Este era 760; el número bueno es <b>1025</b>.</p>
+
+<h2>7. Fotos sin ubicación</h2>
+<p>«Una foto sin ubicación cuenta para la excursión si su fecha es la del día guardado.» Ya basta la excursión guardada (V86) para contar el destino; <b>una foto sin ubicación no dice en qué sitio se hizo, así que no puede dar gemas</b> (cada gema es de un sitio). Solo las fotos CON ubicación del día de la excursión dan gemas al llegar el destino. <b>Propuesta:</b> dejarlo así; si quieres que una foto sin ubicación dé algo, tendría que ser una gema «de la excursión» sin sitio, y no existe.</p>
+<p>Con la cámara de la app (V90 §4) la ubicación ya se guarda en `trip_photo_meta` al hacer la foto, así que las fotos nuevas casi siempre tendrán sitio. <b>Las fotos de antes de la V90 hechas con la cámara de la app no la tienen.</b></p>
+
+<h2>8. Las imágenes para compartir (S1 y S2): la letra</h2>
+<p>Salen en vertical 1080 × 1920 con los datos reales (capturas en `V90_capturas/compartir_*.png`). <b>Instrument Serif y Geist salen bien dentro de la imagen</b> (se miró `document.fonts.check`). <b>Geist Mono no estaba cargada en la app</b> y las etiquetas pequeñas en mayúsculas (la fecha, «LA VUELTA AL MUNDO», los km de los recorridos) caen a una letra monoespaciada de reserva (como ya pasaba en la V82). <b>Propuesta:</b> cargar Geist Mono con el resto de letras (un cambio de una línea en el `index.html`; no lo hago sin tu OK porque suma peso al arranque).</p>
+<p>Nombre en S1: sale el primer nombre del perfil; sin él, «MI VIAJE». S2: lo ganado sale de las líneas del resumen del día («3 gemas nuevas», «1 emblema oculto»); cada una con su número grande dorado. Las fotos van con `crossOrigin`; si una no se puede leer, se salta.</p>
+
+<h2>9. Pompeya y el pase</h2>
+<p>El emblema de un sitio único sigue la regla de pase del viaje (con el cobro encendido, hace falta el pase del destino del viaje; desde un viaje a un destino sin logros, como Nápoles, el servidor lo trata como «sin pase» y no lo da). Con el cobro apagado (hoy) se gana siempre. <b>Propuesta:</b> decidir cuando se encienda el cobro si Pompeya cuenta con el pase de Roma (viaje de Roma, sí) y qué pasa en un viaje sin destino (¿se da?).</p>
+
+<h2>10. EXP de Pompeya</h2>
+<p>Un sitio único da la EXP de un emblema (25). No lo pedía el prompt; lo he puesto igual para que no se quede sin nada. <b>Propuesta:</b> dime si prefieres otra cantidad (`exp.json › emblema`, que sirve para todos) o ninguna.</p>
+
+<h2>11. Lo que he cambiado sin que lo pidiera el prompt (para que lo sepas)</h2>
+<p>- `data/logros/viajero.json` se ha reescrito con otro formato de líneas (mismo contenido): el diff de git es grande pero solo se añadieron las 4 metas.</p>
+<p>- Las 7 miniaturas (`public/fotos/roma/mini/`) de las fotos de V89 que faltaban: `pruebaLogros2` fallaba por eso desde la V89.</p>
+<p>- Una pieza para el estudio: Pompeya aparece en «Ver otra escena» de «Emblema de Roma».</p>
+<p>- `scripts/destino/_subirTanda.sh`: ahora añade solo las rutas que existen (`anadir`), para que un `git add` con una ruta inexistente ya no deje fuera REPASO, DECISIONES y capturas.</p>
+<p>- `pruebaV83`, `pruebaV38B` y `pruebaLogros1`: actualizadas para las 9 metas, Pompeya y los niveles de 1.500.</p>
+
+<h2>12. Heredado, no de esta tanda (comprobado: fallan igual en la versión anterior)</h2>
+<p>`pruebaV36C` (3 fallos: la lista cuenta 31 tarjetas del estudio y hay 39 desde la V86i; «nivel» y «rango» del marco) y `pruebaV36_cliente` (3 de montaje de HOY con el Supabase de mentira) también fallan igual en el commit anterior (comprobado); no tocan nada de lo mío (el contador de peticiones del cliente da 0 con la app quieta y en segundo plano).</p>
+<p>`pruebaV38B` (parte de pantalla) da 3 fallos en `pedazos_1` («pedazo: se piden 1 sonido de pedazo… (3)»): vienen de la V86f, que cambió la pantalla de la gema en varias colecciones (comprobado en una copia aparte del último commit, V89: los mismos 3 fallos; mis cambios no tocan esa pantalla ni su sonido). Mis comprobaciones y las de Roma/Lanzarote/Pompeya de esa prueba dan 0. <b>Propuesta:</b> arreglar esa comprobación en una tanda de limpieza.</p>
+
+</html>
