@@ -1,13 +1,13 @@
-# Estado de la tanda v86i
+# Estado de la tanda v89
 
-**Última actualización: 1/12/26, 1:12**
+**Última actualización: 1/12/26, 1:13**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Tanda V86i terminada y subida (e9a9ff6b); produccion carga en modo iPhone; API reiniciada
+Leyendo prompt y explorando codigo de excursiones en HOY
 
 ## Qué falta
-Nada
+Todo: puntos 1 a 7
 
 ## Procesos abiertos ahora mismo
 - node: 2
