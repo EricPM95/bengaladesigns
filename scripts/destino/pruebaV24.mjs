@@ -128,7 +128,13 @@ try {
   await estado(app, `(S, st) => { S.setState({ dev_simulated_today_iso: '2026-10-18', activeDayId: null, accommodationSelections: {} }); return true }`)
   await app.esp(1200)
   const p = await app.evaluar(`(() => { const t = document.querySelector('[data-day-id="${d1}"]'); const t2 = document.querySelector('[data-day-id="${d2}"]'); const q = (e, s) => e.querySelector(s); const pasos = (e) => ({ pasado: e.dataset.diaPasado === '1', hecho: (q(e, '[data-dia-hecho]')?.innerText ?? ''), marca: Boolean(q(e, '[data-dia-hecho-marca]')), menu: Boolean(q(e, '[aria-label*="opciones" i], [aria-label*="Más"]')), fondo: getComputedStyle(e).backgroundColor }); return { d1: pasos(t), d2: pasos(t2), hoy: /(^|\\s)HOY(\\s|$)/.test(document.body.innerText) || Boolean(document.querySelector('[data-etiqueta-hoy]')), lista: Array.from(document.querySelectorAll('[data-day-id]')).map((e) => e.dataset.diaPasado === '1') } })()`)
-  debe(p.d1.pasado && /^Hecho · (\d+ fotos?|Ver tu día)$/.test(p.d1.hecho.trim()) && p.d1.marca, 'hecho', `estando en el día 2, el día 1 sale en «Hecho» con su ✓ verde (${p.d1.hecho.trim()})`)
+  // (V53 §5) «Hecho» solo si ese día hizo algo (una foto o una parada vista); si no, «Ya pasó · Ver tu día» sin ✓ verde. Este viaje de prueba no ha hecho nada el día 1:
+  const yaPaso = await app.evaluar(`(() => { const e = document.querySelector('[data-day-id="${d1}"]'); return { pasado: e.dataset.diaPasado === '1', texto: (e.querySelector('[data-dia-ya-paso]')?.innerText ?? '').trim(), marca: Boolean(e.querySelector('[data-dia-hecho-marca]')) } })()`)
+  debe(yaPaso.pasado && yaPaso.texto === 'Ya pasó · Ver tu día' && !yaPaso.marca, 'hecho', `estando en el día 2, el día 1 sin nada hecho sale en «Ya pasó · Ver tu día», sin ✓ (${yaPaso.texto})`)
+  await estado(app, `(S, st) => { const r = S.getState().route; S.setState({ route: { ...r, days: r.days.map((d) => (d.id === '${d1}' ? { ...d, stops: d.stops.map((x, i) => (i === 0 ? { ...x, checkedInAt: '2026-10-17T10:00:00.000Z' } : x)) } : d)) } }); return true }`)
+  await app.esp(1200)
+  const p1 = await app.evaluar(`(() => { const e = document.querySelector('[data-day-id="${d1}"]'); return { pasado: e.dataset.diaPasado === '1', hecho: (e.querySelector('[data-dia-hecho]')?.innerText ?? ''), marca: Boolean(e.querySelector('[data-dia-hecho-marca]')) } })()`)
+  debe(p1.pasado && /^Hecho · (\d+ fotos?|Ver tu día)$/.test(p1.hecho.trim()) && p1.marca, 'hecho', `con una parada vista, el día 1 sale en «Hecho» con su ✓ verde (${p1.hecho.trim()})`)
   debe(!p.d2.pasado && !p.d2.marca && p.d2.hecho === '', 'hoy', 'el día de hoy (2) sale normal, no en «Hecho»')
   debe(!p.hoy, 'sin-HOY', 'sin etiqueta «HOY» en el día de hoy')
   // (V27, decisión de Eric) El día pasado ya NO va en gris: el fondo es el de un día normal; solo se distingue por el ✓ verde y «Hecho · …».
@@ -182,8 +188,8 @@ try {
   // —— H. Viaje terminado: todos en «Hecho»
   await estado(app, `(S, st) => { S.setState({ dev_simulated_today_iso: '2026-11-30', activeDayId: null }); return true }`)
   await app.esp(1200)
-  const fin = await app.evaluar("Array.from(document.querySelectorAll('[data-day-id]')).map((e) => e.dataset.diaPasado === '1' && Boolean(e.querySelector('[data-dia-hecho-marca]')))")
-  debe(fin.length >= 3 && fin.every(Boolean), 'terminado', `con el viaje terminado, todos los días en «Hecho» (${fin.length})`)
+  const fin = await app.evaluar("Array.from(document.querySelectorAll('[data-day-id]')).map((e) => e.dataset.diaPasado === '1' && Boolean(e.querySelector('[data-dia-hecho-marca], [data-dia-ya-paso]')))")
+  debe(fin.length >= 3 && fin.every(Boolean), 'terminado', `con el viaje terminado, todos los días ya han pasado («Hecho» o «Ya pasó», V53) (${fin.length})`)
 
   // —— I. Antes de empezar, ninguno
   await estado(app, `(S, st) => { S.setState({ dev_simulated_today_iso: '2026-10-01', activeDayId: null }); return true }`)

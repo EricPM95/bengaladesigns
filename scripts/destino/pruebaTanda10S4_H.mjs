@@ -192,7 +192,7 @@ try {
   console.log(`  (info: hora ${horaElegida}, franja de la parada ${franjaParada})`)
   debe((await lineas()) === 0, 'ap4', 'con pase: ninguna línea gris del pase')
   // Sin pase: si la hora no cuadra con la franja de la parada, sale la línea gris del pase (la de la 10S3).
-  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); return true")
+  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); (await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(true); return true") // (V92) además se avisa a los que pintan según el pase: fijarVersion no repinta
   await ev("st().setMode('bookings'); return true")
   await app.esp(800)
   await ev(`st().setMode('days'); st().setActiveDayId(${JSON.stringify(destino.id)}); return true`)

@@ -106,7 +106,7 @@ const lee = (app, js) => app.evaluar(js)
     if (foto) {
       debe(foto.cabecera && foto.hola && foto.editarFoto && foto.ajustes, 'apagado', `el perfil nuevo sin logros lleva «Hola, Eric», su foto y los ajustes (${foto.texto.slice(0, 120)})`)
       debe(!foto.vitrina && !foto.nivel && !foto.titulo && !foto.previo && !/\bEXP\b|Nivel \d|vitrina|sorteo|billete|Explorador/i.test(foto.texto), 'apagado', 'sin EXP, ni nivel, ni vitrina, ni título, ni billete del sorteo')
-      debe(foto.pasaporte && foto.pasaporteInerte && /Mi pasaporte/.test(foto.texto) && /(\d+|ningún) (país|países) · \d+ (ciudad|ciudades)/.test(foto.texto), 'apagado', `con su pasaporte de este móvil («${(foto.texto.match(/\d+ (?:país|países) · \d+ (?:ciudad|ciudades)/) ?? [''])[0]}»), que no abre el de los logros`)
+      debe(foto.pasaporte && foto.pasaporteInerte && /Mi pasaporte/.test(foto.texto) && /(\d+|ningún) (país|países) · \d+ (ciudad|ciudades|destino|destinos)/.test(foto.texto), 'apagado', `con su pasaporte de este móvil («${(foto.texto.match(/\d+ (?:país|países) · \d+ (?:ciudad|ciudades|destino|destinos)/) ?? [''])[0]}»), que no abre el de los logros`)
       debe(foto.misViajes && foto.viajes >= 1 && /Mis viajes/.test(foto.texto), 'apagado', `con «Mis viajes» y su viaje (${foto.viajes})`)
       debe(!/\bAbierto\b/.test(foto.texto), 'apagado', 'ninguna tarjeta dice «Abierto»')
       debe(!foto.esqueleto, 'apagado', 'no se queda en el esqueleto de carga')

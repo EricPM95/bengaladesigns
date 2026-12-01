@@ -1,0 +1,252 @@
+[
+ {
+  "prueba": "pruebaTanda10N6_entradas.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "El RESERVAS de quien no compró la entrada ya dice «Tú y Ana · La compró Ana» (V65), no «Ana la ha reservado para ti»."
+ },
+ {
+  "prueba": "pruebaV6.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Orden nuevo de la V91 (emblema → gemas juntas → colección → medalla → viajero), la prueba de pantalla sigue ese orden y [Saltar] (V91 §2: va a la EXP y luego a «Tus logros», la EXP ya no lleva «Saltar todo»)."
+ },
+ {
+  "prueba": "pruebaV41_globo.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Perfil V83: ya no hay mapa pequeño con pines; la tarjeta «¿A dónde te apetece ir?» (3 postales) abre el globo; quitadas las comprobaciones del mapa pequeño. AVISO: tocar con el dedo (CDP) la tarjeta de Roma dentro del globo no la abre a la primera; la prueba reintenta con el clic de la tarjeta (posible problema de toque, no confirmado)."
+ },
+ {
+  "prueba": "pruebaV38E.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Número de tarjetas del estudio de sonidos ya no fijo en 39 (hoy 43): se comprueba contra la lista real."
+ },
+ {
+  "prueba": "pruebaV13.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "La fase 2 de la insignia dura 150 ms y el sondeo cada 60 ms se la perdía: ahora un observador dentro de la página apunta cada fase. Varias insignias (V91, M2) hacen su trozo A LA VEZ, ya no una detrás de otra."
+ },
+ {
+  "prueba": "pruebaTanda10N4_entradas.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V69: sin documento la entrada lleva [+ Subir tu entrada] en vez de [Ver entrada]; la que no es tuya no lleva botón."
+ },
+ {
+  "prueba": "pruebaV28.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "La colección por dentro (ColeccionPorDentro.tsx) ya no existe (V82): la baldosa suelta vive en destino/baldosa.tsx."
+ },
+ {
+  "prueba": "pruebaTanda10S9b_A.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V64: el enlace «o escribe los datos a mano» ya no existe; ahora botón del documento → hoja pequeña → [Escribir los datos]. Etiquetas en mayúsculas (LOCALIZADOR), el bloque DATOS DEL ALOJAMIENTO solo lleva el lápiz de arriba (V64 §5)."
+ },
+ {
+  "prueba": "pruebaV38_dias.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "La tarjeta del día se sacó de DayList.tsx a TarjetaDeDia.tsx (V53): la prueba mira ahí el asa."
+ },
+ {
+  "prueba": "pruebaV86h.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V91 §4: con una gema normal ya no sale hoja de recuerdo."
+ },
+ {
+  "prueba": "pruebaV35A.mjs",
+  "grupo": "FLAKY",
+  "estado": "pasa",
+  "que": "Menú del panel con «Probar Reorganizar» (V57) y calendario de «Personalizado»: abre en el mes de HOY (diciembre) y la prueba retrocede hasta noviembre (dependía de la fecha del día)."
+ },
+ {
+  "prueba": "pruebaV39B_maravilla.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Orden V91: emblema, maravilla nueva, gemas, medalla, país, Patrimonio; el Reproductor usa sonidoDeLaPantalla."
+ },
+ {
+  "prueba": "pruebaTandaHOY3.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V66/V54: la tarjeta de iPhone es una fila de aviso con [Cómo] (los pasos en una hoja) y se cierra deslizando hacia arriba; ya no tiene X."
+ },
+ {
+  "prueba": "pruebaV5.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Texto «gema» en vez de «pedazo» (V86e) en la hoja de la cámara, «De ese día, sin su gema» y «Has ganado N gemas»."
+ },
+ {
+  "prueba": "pruebaV8.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Vitrina vacía (V83): 3 huecos iguales sin [+], texto «Elige los logros que quieres presumir» y «Mis logros ›» con 0 logros."
+ },
+ {
+  "prueba": "pruebaV10.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Texto «gemas» (V86e), tarjeta oscura CabeceraDeColeccion y tarjetas de logros de viajero: ancho fijo 156 y alto mínimo 236 (crece si el nombre es largo)."
+ },
+ {
+  "prueba": "pruebaV38C.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Tabla de dónde suena cada sonido: añadidas las filas nuevas (volver a ver, vuelta del viaje, sorteo, ficha de exclusivo, vuelta al mundo, hoja de abajo, bucle); FichaAzul no es una pantalla «quieta» (su holograma suena, V92)."
+ },
+ {
+  "prueba": "pruebaTanda10N_compartir.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "App.tsx: TrazoFlow ahora va dentro de un Suspense; la regex lo tiene en cuenta."
+ },
+ {
+  "prueba": "pruebaTanda10S6_N.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Entre los lados de la hoja del vuelo y el dinero ahora va «+ Añadir escala» (V76 R8): la prueba la salta."
+ },
+ {
+  "prueba": "pruebaTanda10S7b_V.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Rejilla de datos del alojamiento con etiquetas en mayúsculas (ENTRADA Desde las…, LOCALIZADOR) y la migración 0095 (documentos de entrada/excursión) no es del hotel."
+ },
+ {
+  "prueba": "pruebaV24.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V53: un día pasado sin nada hecho dice «Ya pasó · Ver tu día» sin ✓; «Hecho» solo con una foto o una parada vista (la prueba marca una parada vista)."
+ },
+ {
+  "prueba": "pruebaV33.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Menú del panel con «Probar Reorganizar» (V57)."
+ },
+ {
+  "prueba": "pruebaRetoquesExplorar.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Haría pasó a llamarse «Haría» (V67, con una parada «Haría y el Valle de las Mil Palmeras») en los datos."
+ },
+ {
+  "prueba": "pruebaTanda10R_D.mjs",
+  "grupo": "B",
+  "estado": "pasa",
+  "que": "V80/V89: HOY ya no tiene la fila «Tu excursión» con el código pequeño y «Toca para ampliar» (ahora es la tarjeta «¿Cómo vas a…?» con pasos y el billete a la derecha de su paso). Quitadas 3a-3d y 4b-4g. TuExcursionEnHoy.tsx quedó sin usar (código muerto)."
+ },
+ {
+  "prueba": "pruebaTanda10N4_perfil.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "La tarjeta de pasaporte del Perfil dice «N países · N destinos» (ya no «ciudades»)."
+ },
+ {
+  "prueba": "pruebaTanda10S6_P.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V64: una entrada reservada lleva 4 botones (lápiz, icono del documento, [+ Sube tu entrada] y papelera), ya no 5 (sin el enlace «o escribe los datos a mano»)."
+ },
+ {
+  "prueba": "pruebaV27.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V89: la foto propia de nuestros datos manda sobre la del viaje en una excursión; el precio nunca se pisa."
+ },
+ {
+  "prueba": "pruebaV39C.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "El botón de la hoja de entrar con email es el dorado único (V53), no el champán."
+ },
+ {
+  "prueba": "pruebaV41_viajes.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V86 §1: «Quitar esta excursión» pregunta con la hoja de confirmar; solo [Sí, eliminar] la quita."
+ },
+ {
+  "prueba": "pruebaV23_entradas.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V60: la hora recomendada es la caja verde «TE RECOMENDAMOS»."
+ },
+ {
+  "prueba": "pruebaV40D.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "La foto de la tarjeta de entrada ahora lleva su ImagenConFundido (spans anidados): el título se busca junto a la foto."
+ },
+ {
+  "prueba": "pruebaV40.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "El estudio guardado por Eric tiene 25 animaciones (V86f quitó las tarjetas de dos y tres colecciones, antes 27)."
+ },
+ {
+  "prueba": "pruebaRetoquesTarjetas.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "El esbuild de la prueba no definía import.meta.env, y StopAccordion llama ahora horarioDeLaTarjeta(horario, ' · ')."
+ },
+ {
+  "prueba": "pruebaTanda10S10_D.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "App.tsx: TrazoFlow va ahora dentro de un Suspense; la regex lo tiene en cuenta."
+ },
+ {
+  "prueba": "pruebaTanda10S4_H.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Falla solo 1 comprobación de 43 (ap4): sin pase, con la hora de la reserva (18:00) fuera de la franja de la parada (mañana), no sale la línea gris del pase «Con el Pase, tus reservas se colocan solas a su hora» bajo la parada en DÍAS. Probado también forzando «sin pase» con useSinPasePrueba (fijarVersion no repinta): sigue sin salir.",
+  "propuesta": "Mirar LineaReservaFueraDeFranja (src/components/route/reservas/LineaReservaFueraDeFranja.tsx, usada en DayDetailPanel.tsx ~L1222): comprobar que sale cuando reservaNoCuadraConSuFranja(periodo, hora) es verdad y no hay pase; si la V68 («la reserva entra a su hora») hace que ya nunca se dé ese caso, borrar la línea y esta comprobación."
+ },
+ {
+  "prueba": "pruebaTanda10S3_D.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "8 fallos de 40: (ap5) la hoja de la hora del Free Tour ya no ofrece 20:15 ni 21:00 (V77: «solo a horas reales») y la prueba que guarda a las 21:00 y comprueba la parada falla en cadena; (ap6) igual que 10S4_H, no sale la línea gris del pase en DÍAS. No reescrita: es cambio a propósito (probable A) pero la reescritura de la hoja del Free Tour pasaba de los 20 minutos.",
+  "propuesta": "Reescribir ap5 con una hora real de Free Tour (los tests deben leerla de shared/routeEngine/freeTourHoras.js) y revisar la línea gris del pase (ver 10S4_H)."
+ },
+ {
+  "prueba": "pruebaTanda10S7_R.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "En DÍAS, tras poner un día en mal orden y pasar una parada a ese día con moveStopToDay, NO sale el botón flotante «Reorganizar» (la prueba espera 25 s y luego revienta al pulsarlo). No he visto antes de qué cambio de la V57 a la V92 depende.",
+  "propuesta": "Comprobar en el código del botón (src/components/reorganizar/) si mover una parada a otro día sigue siendo «un cambio que pide Reorganizar»; si por decisión ya no, actualizar la prueba; si sí, es un fallo de la app."
+ },
+ {
+  "prueba": "pruebaV18.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Mi colección (V82 N3): el hueco lleva su id (data-hueco-de-coleccion); quitados los «puntitos de avance» (ahora barrita «1 de 4») y la comprobación de la misma altura (rejilla de 2 columnas)."
+ },
+ {
+  "prueba": "pruebaV25_congelado.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V91/V84: «Saltar» sustituye a «Saltar todo», la película del emblema tarda en salir, y con el viaje terminado el botón flotante abre el «Resumen del viaje» (no «Tus logros»): la prueba espera a las pantallas y acepta cualquiera de las dos."
+ },
+ {
+  "prueba": "pruebaV38D.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Estudio de sonidos, tarjeta «Emblema de Roma» (suspense): el estallido se programa 4 veces (esperado 2 en desarrollo = 1 por reproducción; el golpe sí sale 2). Ya arreglado en la prueba: el sorteo y el holo de los exclusivos repiten el «brillo» a propósito (V92) y el número de tarjetas ya no es fijo (43).",
+  "propuesta": "Mirar por qué el visor del estudio programa dos veces el «estallido» del suspense del emblema (src/components/logros/sonidos/VisorDeAnimacion.tsx y la partitura «emblema» de src/lib/sonidos/partituras.ts, L106): si en producción suena dos veces, quitar el duplicado."
+ },
+ {
+  "prueba": "(otras de la lista 1)",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "AVISO: por error también arreglé y dejé en 0 fallos estas pruebas de la lista del agente 1 (no hace falta repetirlas): pruebaTanda6z2 (exención del visor del estudio, «Guardar · 45 €»), pruebaFase6y9_audios y pruebaFase6y7_pantallas (los comentarios del código no cuentan), pruebaFase6y4_perfil (DestinoNuevo.tsx sube fotos con subirFoto: 6 sitios), pruebaFase6y10_ficha y pruebaTanda7_respuestas (22 restaurantes con cifra y empates en los días escritos; esta última pide API_URL=http://localhost:8787), pruebaPantallas8b (orden V91 y hoja del recuerdo sin insignia; pasa 172/172 con el build fresco). pruebaV86e ya estaba arreglada por otro."
+ }
+]

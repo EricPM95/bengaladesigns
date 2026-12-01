@@ -153,7 +153,9 @@ console.log('2. Reglas puras')
   debe(Boolean(c.photoUrl) && c.price === 74 && c.rating === 9.1 && c.reviewCount === 2332 && c.ratingMax === 10, 'excursion', 'La Graciosa sin ficha se completa con la de Civitatis: foto, desde 74 €, 9,1/10 y 2.332 opiniones')
   const sinOperador = completarExcursion(stub, { la_graciosa: { fotoPropia: '/fotos/lanzarote/la_graciosa.jpg' } })
   debe(sinOperador.photoUrl === '/fotos/lanzarote/la_graciosa.jpg' && fs.existsSync('public/fotos/lanzarote/la_graciosa.jpg'), 'excursion', 'sin foto del operador, la foto propia de La Graciosa (la_graciosa.jpg): nunca el degradado vacío')
-  debe(completarExcursion({ ...stub, price: 99, photoUrl: '/mia.jpg' }, datos).price === 99 && completarExcursion({ ...stub, price: 99, photoUrl: '/mia.jpg' }, datos).photoUrl === '/mia.jpg', 'excursion', 'nunca se pisa un dato que el viaje ya trae')
+  // (V89) La foto PROPIA de nuestros datos manda sobre la del viaje; el resto (el precio) nunca se pisa.
+  const conSuyo = completarExcursion({ ...stub, price: 99, photoUrl: '/mia.jpg' }, datos)
+  debe(conSuyo.price === 99 && conSuyo.photoUrl === (datos.la_graciosa?.fotoPropia || '/mia.jpg'), 'excursion', 'nunca se pisa el precio que el viaje ya trae; la foto propia de nuestros datos (V89) manda sobre la del viaje, y sin ella se queda la del viaje')
   const roma = Object.keys(datos).filter((k) => /pompeya|florencia/.test(k))
   debe(roma.length >= 2 && roma.every((k) => datos[k].photoUrl), 'excursion', 'en Roma (Pompeya, Florencia…) también hay foto y datos para cada excursión')
 }

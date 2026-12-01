@@ -165,10 +165,14 @@ try {
     const rr = await jugar(id, id === 'sello' ? 1200 : id === 'resumen_viaje' ? 2500 : 1800)
     // La hoja del pasaporte descarga su mapa antes de pintarse (a veces tarda): se espera a que salga, hasta 10 s.
     if (id === 'sello') await esperar(adm, `(${IFR}.contentDocument.querySelector('[data-visor-de-animacion]')?.querySelectorAll('*').length ?? 0) > 8`, 40)
+    // (P1) Las tarjetas de una sola pantalla (el nivel, el rango, el emblema oculto, la barra de EXP, La vuelta al mundo) cargan su pieza con `lazy`: con Vite frío o con carga tardan más de 1,8 s. Se espera hasta 15 s a que pinten algo.
+    if (id !== 'sello') await esperar(adm, `(() => { const raiz = ${IFR}.contentDocument.querySelector('[data-visor-de-animacion]'); return ((raiz?.innerText ?? '').trim().length > 0) || ((raiz?.querySelectorAll('*').length ?? 0) > 8) })()`, 30)
     const v = await J(adm, `JSON.stringify((() => { const d = ${IFR}.contentDocument; const raiz = d.querySelector('[data-visor-de-animacion]'); const t = (raiz?.innerText ?? '').replace(/\\s+/g, ' ').trim(); return { hijos: raiz?.children.length ?? 0, texto: t, dibujos: raiz?.querySelectorAll('*').length ?? 0 } })())`)
     // «Vacía» = ni un texto ni una pieza dibujada (los fuegos y la hoja del sello son puro dibujo: sin texto, pero con muchos elementos).
     // La hoja del pasaporte se pinta fuera del marco de la animación (en el cuerpo de la página): su texto («Italia») se lee de allí.
     if (id === 'sello') v.texto = await J(adm, `JSON.stringify((${IFR}.contentDocument.body.textContent ?? '').replace(/\\s+/g, ' ').trim().replace(/^.*?(Italia)/i, '$1').slice(0, 120))`)
+    // (V86b, P1) Las cinco tarjetas que antes eran «solo el sonido» (oculto, exp, vuelta_mundo, nivel, rango) enseñan ahora la pieza de verdad (`AnimacionesSueltas`), que se pinta fuera del marco (en el cuerpo de la página, con `position: fixed`): su texto se lee de allí.
+    if (['oculto', 'exp', 'vuelta_mundo', 'nivel', 'rango'].includes(id) && !(v.texto.length > 0 || v.dibujos > 8)) v.texto = await J(adm, `JSON.stringify((${IFR}.contentDocument.body.innerText ?? '').replace(/\s+/g, ' ').trim().slice(0, 120))`)
     if (!(v.texto.length > 0 || v.dibujos > 8)) {
       vacias.push(id)
       console.log(`    (${id}: texto «${v.texto}», ${v.dibujos} elementos, ${v.hijos} hijos)`)

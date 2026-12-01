@@ -63,7 +63,8 @@ try {
     const filas = E.ANIMACIONES.map((a) => {
       const momentos = a.visor === 'momentos' || a.visor === 'resumen_dia' ? (E.MOMENTOS_DEL_ESTUDIO[a.momentos ?? a.id]?.() ?? []) : []
       const plan = momentos.length ? Plan.planificar(Plan.ordenarComoElServidor(momentos)) : []
-      const primera = plan[0]
+      // (V91) Una tarjeta con soloPantalla (el resumen del sitio) enseña solo esa pantalla del plan: su sonido es el de esa, no el de la primera del plan.
+      const primera = (a.soloPantalla ? plan.find((p) => p.tipo === a.soloPantalla) : null) ?? plan[0]
       const grado = primera?.tipo === 'sello' ? String(primera.momentos[0]?.grado ?? '') : ''
       const sonidoApp = primera ? (['bronce', 'plata', 'oro', 'diamante'].includes(grado) ? 'medalla_' + grado : Plan.sonidoDePantalla(primera.tipo)) : null
       const archivos = E.archivosDeLaAnimacion(a)
@@ -79,11 +80,13 @@ try {
   })`)
   const filas = datos.filas
   // (Finde, paso 3) La V52 añadió tres tarjetas al estudio (oculto, exp y dinero: «todo lo que se ve moverse o salir lleva su sonido en el estudio»): 29 + 3 = 32. Se pone al día el número; las tres tienen que estar.
-  debe(filas.length === 31 && new Set(filas.map((f) => f.id)).size === 31, 'lista', `las de la V36C, la V37C, la V38B y la V39B (29) más las tres de la V52 (oculto, exp, dinero) y la de la V83 (vuelta_mundo): 31 tarjetas (V86f: sin las dos de varias colecciones), cada una con su id (${filas.length})`)
+  // (V91, V92) El estudio ha ido creciendo (hoy 43 tarjetas: gemas a la vez, resumen del sitio, sitios únicos, metas…): se pide que estén las 31 de siempre (más las nuevas de la V91), cada una con su id.
+  debe(filas.length >= 33 && new Set(filas.map((f) => f.id)).size === filas.length && ['pedazo_varias', 'resumen_sitio', 'vuelta_mundo'].every((id) => filas.some((f) => f.id === id)), 'lista', `las 31 de siempre (V36C, V37C, V38B, V39B, V52, V83) más las de la V91 (pedazo_varias, resumen_sitio) y las que han venido después: ${filas.length} tarjetas, cada una con su id`)
   debe(['oculto', 'exp', 'dinero'].every((id) => filas.some((f) => f.id === id)), 'lista', 'las tres tarjetas de la V52 (oculto, exp, dinero) están en el estudio')
   const ESPERADO = {
     medalla_bronce: ['sello'], medalla_plata: ['sello'], medalla_oro: ['sello'], medalla_diamante: ['sello'], coleccion: ['coleccion'], coleccion_imprescindibles: ['coleccion'],  emblema: ['emblema'], emblema_lanzarote: ['emblema'], emblema_maravilla: ['emblema'], maravilla: ['final7'], maravilla_nueva: ['maravilla_nueva'], maravilla_nueva_cuatro: ['maravilla_nueva'], pais: ['pais'],
     pedazo: ['pedazos'], patrimonio: ['patrimonio'], viajero: ['viajero'], resumen_dia: ['ademas'],
+    pedazo_varias: ['pedazos'], resumen_sitio: ['emblema', 'pedazos', 'resumen_sitio'], // (V91)
   }
   for (const f of filas) {
     if (f.visor === 'momentos') {
@@ -117,9 +120,11 @@ try {
     await toque(adm, `[data-animacion-tarjeta="${f.id}"]`)
     await esperar(adm, `document.querySelector('[data-visor-iframe]').contentDocument.querySelector('[data-visor-de-animacion]')?.getAttribute('data-animacion-actual') === '${f.id}'`, 60)
     await adm.esp(f.id === 'sello' ? 3200 : f.id === 'emblema_maravilla' ? 5800 : 1700)
+    // (P1, V86i) El nivel y el rango se pintan fuera del marco de la animación (cuerpo de la página, `position: fixed`) y su pieza es `lazy`: se espera hasta 15 s a que salga y se mira ahí.
+    if (['nivel', 'rango'].includes(f.id)) await esperar(adm, `(document.querySelector('[data-visor-iframe]').contentDocument.body.innerText ?? '').trim().length > 0`, 60)
     const r = await J(adm, `JSON.stringify((() => { const d = document.querySelector('[data-visor-iframe]').contentDocument; const raiz = d.querySelector('[data-visor-de-animacion]'); return { texto: (raiz?.innerText ?? '').replace(/\\s+/g, ' ').trim(), golpe: Boolean(d.querySelector('[data-golpe-del-sello]')), contenido: (d.body.textContent ?? '').replace(/s+/g, ' ').trim(), pasaporte: Boolean(d.querySelector('[data-visor-pasaporte]')), hijos: raiz ? raiz.children.length : 0 } })())`)
     textos[f.id] = r.texto
-    debe(r.hijos > 0, 'marco', `${f.id}: se ve algo en el marco`)
+    debe(r.hijos > 0 || (['nivel', 'rango'].includes(f.id) && r.contenido.length > 0), 'marco', `${f.id}: se ve algo en el marco`)
     for (const m of MARCAS[f.id] ?? []) debe(new RegExp(m, 'i').test(r.texto), 'marco', `${f.id}: el marco enseña «${m}»`)
     if (f.id === 'sello') {
       debe(r.pasaporte && r.golpe, 'sello', 'el marco enseña la hoja del pasaporte y el sello se estampa (el golpe de tinta está en pantalla)')

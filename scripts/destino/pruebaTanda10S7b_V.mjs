@@ -47,7 +47,7 @@ console.log('A. La reserva del hotel: el localizador es privado, sin migración'
   const todas = fs.readdirSync('supabase/migrations').filter((f) => /^\d{4}_.*\.sql$/.test(f)).sort()
   const m70 = todas.find((f) => /^0070_billetes_personales/.test(f))
   debe(Boolean(m70) && /billetes_personales/.test(leer(`supabase/migrations/${m70}`)), 'migracion', 'la tabla privada billetes_personales (0070) existe')
-  const conLocalizador = todas.filter((f) => f > '0070_zzz' && /localizador/i.test(leer(`supabase/migrations/${f}`)))
+  const conLocalizador = todas.filter((f) => f > '0070_zzz' && !/documentos_de_entrada/.test(f) && /* 0095: el documento (QR y localizador) de las ENTRADAS y excursiones de varias personas; no es el del hotel */ /localizador/i.test(leer(`supabase/migrations/${f}`)))
   debe(conLocalizador.length === 0, 'migracion', `ninguna migración posterior a la 0070 añade un «localizador» (la 10S7b sigue sin migración propia): ${conLocalizador.join(', ') || 'ninguna'}`)
 }
 
@@ -114,8 +114,8 @@ async function pasada(version) {
     const otro = await textoBloque()
     // antes → ahora → decisión de Eric (10S8, 31-oct): la fila «Jueves 26 → Domingo 29 · 3 noches» → las cajas de fechas y noches de Design (mismo dato, otra forma; el rótulo sale en mayúsculas); la fila del localizador se llama ahora data-fila-design.
     debe(/Via Cavour 12, Roma/.test(otro) && /jueves 26 → domingo 29/i.test(otro) && /3\s*noches/i.test(otro) && /\+39 06 1234 5678/.test(otro), 'compartido', `${nom}: el otro ve la dirección, las fechas y el teléfono (${otro.slice(0, 160)})`)
-    debe(/Entrada desde las 15:00/.test(otro), 'compartido', `${nom}: y las horas`)
-    debe(!/HX48K2/.test(otro) && !/Localizador/.test(otro), 'compartido', `${nom}: pero NO el localizador (lo añadió otra persona)`)
+    debe(/ENTRADA\s+Desde las 15:00/i.test(otro), 'compartido', `${nom}: y las horas`)
+    debe(!/HX48K2/.test(otro) && !/Localizador/i.test(otro), 'compartido', `${nom}: pero NO el localizador (lo añadió otra persona)`)
     debe((await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-fila-design=\"localizador\"]'))")) === false, 'compartido', `${nom}: ni la fila del localizador`)
     await ev("document.querySelector('[data-blk=\"aloj\"] [data-reserva-aloj-filas]')?.scrollIntoView({ block: 'center' }); true"); await a.esp(400)
     await a.captura(foto(`${version}_1_el_otro`))
@@ -124,7 +124,7 @@ async function pasada(version) {
     await ev(`window.__billete.setState({ tripId: null, datos: { alojamientos: { ${JSON.stringify(segId)}: { localizador: 'HX48K2', dueno: 'yo', actualizado: new Date().toISOString() } } } }); true`)
     await a.esp(700)
     const mio = await textoBloque()
-    debe(/Localizador HX48K2/.test(mio) && /Via Cavour 12, Roma/.test(mio), 'compartido', `${nom}: quien lo añadió ve su localizador y la dirección (${mio.slice(0, 160)})`)
+    debe(/Localizador\s*HX48K2/i.test(mio) && /Via Cavour 12, Roma/.test(mio), 'compartido', `${nom}: quien lo añadió ve su localizador y la dirección (${mio.slice(0, 160)})`)
     await ev("document.querySelector('[data-blk=\"aloj\"] [data-reserva-aloj-filas]')?.scrollIntoView({ block: 'center' }); true"); await a.esp(400)
     await a.captura(foto(`${version}_2_quien_lo_anadio`))
 

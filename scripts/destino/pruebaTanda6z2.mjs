@@ -140,6 +140,8 @@ console.log('Stay22 y código')
       if (!linea.includes('€')) return
       // (noche 24-nov) Dos usos que NO son un precio escrito a mano: `importesTexto.ts` (pasa «180 EUR» de un texto ya escrito a «180 €») y el signo «€» suelto del círculo dorado de la fila de precio de «Llegada y vuelta» (un icono de texto, sin cifra).
       if (/importesTexto\.ts$/.test(archivo) || (/reservas[\\/]LlegadaYVuelta\.tsx$/.test(archivo) && /^\s*€\s*$/.test(linea))) return
+      // (V92) El visor del estudio de sonidos (solo administradores) enseña una pantallita de mentira, «Guardar · 45 €», para oír el dinero que vuela: no es un precio del viajero.
+      if (/logros[\\/]sonidos[\\/]AnimacionesSueltas\.tsx$/.test(archivo)) return
       if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
       const sinSimbolosDeNivel = linea.replace(/['"]€{1,3}['"]/g, '').replace(/'€{1,3}'\s*\|/g, '')
       // los comentarios al final de la línea no cuentan

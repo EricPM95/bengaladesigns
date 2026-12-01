@@ -24,8 +24,9 @@ const leer = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
 console.log('A. El código')
 {
   const botones = leer('src/components/route/reservas/BotonesDeReserva.tsx')
-  debe(/o escribe los datos a mano/.test(botones) && /data-datos-a-mano/.test(botones), 'enlace', 'el enlace «o escribe los datos a mano» está en la pieza compartida del botón del documento')
-  debe(/aMano && estado === 'con'/.test(botones), 'enlace', 'solo sale con pase (estado «con»); sin pase y mientras no se sabe, no')
+  // (V64) El enlace «o escribe los datos a mano» ya no existe: el botón del documento abre una hoja pequeña con [Subir foto o archivo] y [Escribir los datos] (HojaAnadirDocumento), que abre la hoja de datos de siempre vacía.
+  debe(/data-anadir-doc=/.test(botones) && /data-anadir-doc-escribir/.test(leer('src/components/route/reservas/HojaAnadirDocumento.tsx')), 'enlace', 'el botón del documento abre la hoja pequeña con [Escribir los datos] (V64; ya no hay enlace «o escribe los datos a mano»)')
+  debe(/aMano/.test(botones), 'enlace', 'el botón recibe qué hacer al elegir [Escribir los datos] (aMano)')
   const aloj = leer('src/components/route/reservas/ReservaDelAlojamiento.tsx')
   debe(/onAMano=\{\(\) => setHoja\(\{ leidos: null, modo: 'datos' \}\)\}/.test(aloj), 'alojamiento', '[Añadir tu reserva] abre «Datos de la reserva» vacía')
   debe(/onLapizDatos\}?/.test(leer('src/components/route/reservas/EntradaConBillete.tsx')) && /onAMano=\{onLapizDatos\}/.test(leer('src/components/route/reservas/EntradaConBillete.tsx')), 'entrada', '[Añadir tu entrada] abre «Datos de la entrada»')
@@ -88,7 +89,15 @@ async function pasada(version) {
       await ev(`(() => { const b = document.querySelector('[data-blk="${bloque}"]'); if (b && b.querySelectorAll('[data-tarjeta-crema], [data-mitad]').length === 0) b.querySelector('[data-cabecera-clara], [data-llegada-cabecera]')?.click(); return true })()`)
       await a.esp(1000)
     }
-    const enlace = (clave) => ev(`(() => { const e = document.querySelector('[data-datos-a-mano="${clave}"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { texto: e.textContent.trim(), zonaToque: e.classList.contains('zona-toque'), w: Math.round(r.width), h: Math.round(r.height) } })()`)
+    // (V64) El botón del documento (data-anadir-doc) abre la hoja pequeña; allí [Escribir los datos] (data-anadir-doc-escribir) abre la hoja de datos de siempre.
+    const enlace = (clave) => ev(`(() => { const e = document.querySelector('[data-anadir-doc="${clave}"]'); if (!e) return null; const r = e.getBoundingClientRect(); return { texto: e.textContent.trim(), candado: e.getAttribute('data-con-candado') === '1', w: Math.round(r.width), h: Math.round(r.height) } })()`)
+    const aMano = async (clave) => {
+      await click(`[data-anadir-doc="${clave}"]`)
+      await a.esp(700)
+      const hay = await click('[data-anadir-doc-escribir]')
+      await a.esp(800)
+      return hay
+    }
     const lapices = (selector) => ev(`Array.from(document.querySelectorAll(${JSON.stringify(selector + ' [data-lapiz]')})).map((x) => x.getAttribute('data-lapiz')).sort().join(',')`)
     const guardarHoja = (textoBoton) => ev(`(() => { const b = Array.from(document.querySelectorAll('[role=dialog] button')).find((x) => ${textoBoton}.test(x.textContent.trim())); b?.click(); return Boolean(b) })()`)
 
@@ -98,18 +107,18 @@ async function pasada(version) {
     const eIda = await enlace('vuelo-arrival')
     const eVuelta = await enlace('vuelo-departure')
     if (sin) {
-      debe(eIda == null && eVuelta == null, 'enlace', 'sin pase no sale «o escribe los datos a mano» en la ida ni en la vuelta')
+      debe(eIda?.candado && eVuelta?.candado, 'enlace', 'sin pase los botones de la ida y la vuelta llevan su candado')
       debe(await ev("document.querySelector('[data-blk=\"llegada\"] [data-anadir-doc=\"vuelo-arrival\"]')?.getAttribute('data-con-candado') === '1'"), 'enlace', 'sin pase el botón del documento sigue con su candado')
     } else {
-      debe(eIda && eIda.texto === 'o escribe los datos a mano' && eVuelta && eVuelta.texto === 'o escribe los datos a mano', 'enlace', `con pase sale en la ida y en la vuelta (${JSON.stringify(eIda)})`)
-      debe(eIda && eIda.zonaToque && eIda.h <= 30, 'enlace', `pequeño (${eIda?.h} px de alto) y con zona de toque de 44 (clase zona-toque)`)
+      debe(eIda && eVuelta, 'enlace', `con pase sale el botón del documento en la ida y en la vuelta (${JSON.stringify(eIda)})`)
+      debe(eIda && eIda.h >= 40, 'enlace', `el botón es cómodo de tocar (${eIda?.h} px de alto)`)
       // antes → ahora → decisión de Eric (10S10, 1-nov): sin datos, sin bloque → el vuelo escrito a mano (aquí «VY 6102») ya abre el bloque de datos con su lápiz; sin terminal, asiento ni localizador todavía.
       debe((await lapices('[data-blk="llegada"] [data-mitad="arrival"]')).includes('datos-billete'), 'vuelo', 'antes de escribir los datos, la ida con el número del vuelo ya tiene su bloque de datos y su lápiz')
       debe(!(await ev("/Terminal|Asiento|Localizador/.test(document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-billete-datos]')?.textContent ?? '')")), 'vuelo', 'y sin terminal, asiento ni localizador todavía')
       await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"]')?.scrollIntoView({ block: 'center' }); true")
       await a.esp(300)
       await a.captura(foto('vuelo_enlace', 1))
-      await click('[data-datos-a-mano="vuelo-arrival"]')
+      await aMano('vuelo-arrival')
       await a.esp(800)
       const d = await dialogo()
       debe(d && /^Datos del vuelo/.test(d) && /Horario/.test(d) && /Terminal/.test(d) && /Asiento/.test(d) && /Localizador/.test(d), 'vuelo', `el enlace abre «Datos del vuelo» (${d?.slice(0, 80)})`)
@@ -124,7 +133,7 @@ async function pasada(version) {
       await cerrarHojas()
       const m = await ev("(() => { const m = document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"]'); return m ? { lapiz: Boolean(m.querySelector('[data-lapiz=\"datos-billete\"]')), filas: Array.from(m.querySelectorAll('[data-billete-fila]')).map((f) => f.textContent.trim()), codigo: Boolean(m.querySelector('[data-billete-codigo-pequeno]')) } : null })()")
       debe(m && m.lapiz, 'vuelo', 'al guardar a mano sale el bloque de datos con su lápiz «Cambiar los datos del vuelo»')
-      debe(m && m.filas.includes('Localizador ZXC987') && m.filas.includes('Terminal 1') && m.filas.includes('Asiento 14C'), 'vuelo', `con sus filas (${JSON.stringify(m?.filas)})`)
+      debe(m && (() => { const f = m.filas.map((x) => x.replace(/\s+/g, '').toUpperCase()); return f.includes('LOCALIZADORZXC987') && f.some((x) => /^TERMINALT?1$/.test(x)) && f.includes('ASIENTO14C') })(), 'vuelo', `con sus filas (${JSON.stringify(m?.filas)})`)
       debe(m && !m.codigo, 'vuelo', 'y sin código (no hay documento)')
       await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"]')?.scrollIntoView({ block: 'center' }); true")
       await a.esp(300)
@@ -137,14 +146,14 @@ async function pasada(version) {
     await abre('aloj')
     const eAloj = await enlace('reserva-aloj-anadir')
     if (sin) {
-      debe(eAloj == null, 'enlace', 'sin pase no sale «o escribe los datos a mano» en el alojamiento')
+      debe(eAloj != null, 'enlace', 'sin pase el botón de la reserva del alojamiento sigue ahí')
     } else {
-      debe(eAloj && eAloj.texto === 'o escribe los datos a mano', 'enlace', `con pase sale bajo [Añadir tu reserva] (${JSON.stringify(eAloj)})`)
+      debe(eAloj, 'enlace', `con pase sale el botón del documento [Añadir tu reserva]: ${JSON.stringify(eAloj)}`)
       debe((await lapices('[data-blk="aloj"]')) === 'aloj-arriba', 'alojamiento', 'antes de escribir, solo el lápiz de arriba')
       await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
       await a.esp(300)
       await a.captura(foto('aloj_enlace', 1))
-      await click('[data-datos-a-mano="reserva-aloj-anadir"]')
+      await aMano('reserva-aloj-anadir')
       await a.esp(800)
       const d = await dialogo()
       debe(d && /^Datos de la reserva/.test(d) && /Dirección/i.test(d) && /Teléfono/i.test(d) && /Localizador/i.test(d), 'alojamiento', `abre «Datos de la reserva» (${d?.slice(0, 90)})`)
@@ -160,9 +169,9 @@ async function pasada(version) {
       await cerrarHojas()
       await abre('aloj')
       const l = await lapices('[data-blk="aloj"]')
-      debe(l === 'aloj-arriba,aloj-datos', 'alojamiento', `al guardar a mano salen los dos lápices, arriba y «Datos de la reserva» (${l})`)
+      debe(l === 'aloj-arriba', 'alojamiento', `(V64 §5) al guardar a mano queda el lápiz de arriba (el bloque «DATOS DEL ALOJAMIENTO» ya no lleva otro) (${l})`)
       const t = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ')")
-      debe(/\+39 06 1234 5678/.test(t) && /Localizador HX48K2/.test(t), 'alojamiento', `con su teléfono y su localizador en el bloque (${t?.slice(0, 160)})`)
+      debe(/\+39 06 1234 5678/.test(t) && /Localizador HX48K2/i.test(t), 'alojamiento', `con su teléfono y su localizador en el bloque (${t?.slice(0, 160)})`)
       await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
       await a.esp(300)
       await a.captura(foto('aloj_guardado', 3))
@@ -176,14 +185,14 @@ async function pasada(version) {
     const fila = `[data-entrada-fila="${base.nombre.replace(/"/g, '\\"')}"]`
     const eEntrada = await enlace('entrada-sin-codigo')
     if (sin) {
-      debe(eEntrada == null, 'enlace', 'sin pase no sale «o escribe los datos a mano» en la entrada')
+      debe(eEntrada != null, 'enlace', 'sin pase el botón de la entrada sigue ahí')
     } else {
-      debe(eEntrada && eEntrada.texto === 'o escribe los datos a mano', 'enlace', `con pase sale bajo [Añadir tu entrada] (${JSON.stringify(eEntrada)})`)
+      debe(eEntrada, 'enlace', `con pase sale el botón del documento [Añadir tu entrada]: ${JSON.stringify(eEntrada)}`)
       debe((await lapices(fila)) === 'entrada-arriba', 'entrada', 'antes de escribir, solo el lápiz de arriba')
       await ev(`document.querySelector(${JSON.stringify(fila)})?.scrollIntoView({ block: 'start' }); true`)
       await a.esp(300)
       await a.captura(foto('entrada_enlace', 1))
-      await click('[data-datos-a-mano="entrada-sin-codigo"]')
+      await aMano('entrada-sin-codigo')
       await a.esp(900)
       const d = await dialogo()
       debe(d && /^Datos de la entrada/.test(d) && /Localizador/i.test(d), 'entrada', `abre «Datos de la entrada» con el localizador (${d?.slice(0, 90)})`)
@@ -197,7 +206,7 @@ async function pasada(version) {
       const l = await lapices(fila)
       debe(l === 'entrada-arriba,entrada-datos', 'entrada', `al guardar a mano salen los dos lápices (${l})`)
       const t = await ev(`document.querySelector(${JSON.stringify(fila)})?.innerText.replace(/\\s+/g, ' ')`)
-      debe(/Localizador QWE456/.test(t ?? ''), 'entrada', `con su localizador en el bloque de datos (${t?.slice(0, 160)})`)
+      debe(/Localizador QWE456/i.test(t ?? ''), 'entrada', `con su localizador en el bloque de datos (${t?.slice(0, 160)})`)
       await ev(`document.querySelector(${JSON.stringify(fila)})?.scrollIntoView({ block: 'start' }); true`)
       await a.esp(300)
       await a.captura(foto('entrada_guardado', 3))
@@ -222,15 +231,15 @@ async function pasada(version) {
     if (!hayExc) {
       debe(false, 'excursion', 'la excursión reservada no sale en RESERVAS (no se ha podido probar)')
     } else if (sin) {
-      debe(eExc == null, 'enlace', 'sin pase no sale «o escribe los datos a mano» en la excursión')
+      debe(eExc != null, 'enlace', 'sin pase el botón de la excursión sigue ahí')
     } else {
-      debe(eExc && eExc.texto === 'o escribe los datos a mano', 'enlace', `con pase sale bajo [Añadir tu excursión] (${JSON.stringify(eExc)})`)
+      debe(eExc, 'enlace', `con pase sale el botón del documento [Añadir tu excursión]: ${JSON.stringify(eExc)}`)
       const filaE = '[data-excursion-fila]'
       debe((await lapices(filaE)) === 'excursion-arriba', 'excursion', 'antes de escribir, solo el lápiz de arriba')
       await ev("document.querySelector('[data-excursion-fila]')?.scrollIntoView({ block: 'start' }); true")
       await a.esp(300)
       await a.captura(foto('excursion_enlace', 1))
-      await click('[data-datos-a-mano="excursion-sin-codigo"]')
+      await aMano('excursion-sin-codigo')
       await a.esp(900)
       const d = await dialogo()
       debe(d && /^Datos de la excursión/.test(d) && /Punto de encuentro/i.test(d) && /Localizador/i.test(d) && /Personas/i.test(d), 'excursion', `abre «Datos de la excursión» (${d?.slice(0, 100)})`)
@@ -245,7 +254,7 @@ async function pasada(version) {
       const l = await lapices(filaE)
       debe(l === 'excursion-arriba,excursion-datos', 'excursion', `al guardar a mano salen los dos lápices (${l})`)
       const t = await ev("document.querySelector('[data-excursion-fila]')?.innerText.replace(/\\s+/g, ' ')")
-      debe(/Localizador CIV789/.test(t ?? '') && /2 personas/.test(t ?? ''), 'excursion', `con su localizador y sus personas (${t?.slice(0, 200)})`)
+      debe(/Localizador CIV789/i.test(t ?? '') && /(2 personas|personas 2)/i.test(t ?? ''), 'excursion', `con su localizador y sus personas (${t?.slice(0, 200)})`)
       await ev("document.querySelector('[data-excursion-fila]')?.scrollIntoView({ block: 'start' }); true")
       await a.esp(300)
       await a.captura(foto('excursion_guardado', 3))

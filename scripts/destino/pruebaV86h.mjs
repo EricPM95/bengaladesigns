@@ -55,7 +55,7 @@ async function partePura(a, ev) {
   debe(falta.ganadoImp === null && falta.ganadoNo === null, 'sin-recuerdo-tras-gema', 'tras ganar una gema (también en un imprescindible) no hay tira «Guarda un recuerdo»')
   debe(falta.recuerdo === 'recuerdo' && falta.oculto === 'sorpresa' && falta.sinUbic === 'pedazo', 'recuerdo-sin-nada', 'la hoja «recuerdo» (el sitio importante que no da nada) y las demás tiras siguen')
   const hoja = await ev(`(async () => { const m = await import('/src/components/logros/visto/decidir.ts'); const r = { es_importante: true, nuevos: [{ tipo: 'suma', nombre: 'Los imprescindibles' }], cuenta: true }; const g = m.hojaSegunRespuesta(r, 'Coliseo'); const v = m.hojaSegunRespuesta({ es_importante: true, nuevos: [], cuenta: true }, 'Coliseo'); const o = m.hojaSegunRespuesta({ es_importante: false, nuevos: [], cuenta: true }, 'Calle'); return { g: g?.tipo, v: v?.tipo ?? null, o } })()`)
-  debe(hoja.g === 'ganado' && hoja.v === 'recuerdo' && hoja.o === null, 'hoja-recuerdo', `con gema: «${hoja.g}»; importante sin nada: «${hoja.v}»; sitio normal sin nada: ${hoja.o}`)
+  debe(hoja.g === undefined && hoja.v === 'recuerdo' && hoja.o === null, 'hoja-recuerdo', `(V91 §4) con una gema normal ya no sale hoja: «${hoja.g}»; importante sin nada: «${hoja.v}»; sitio normal sin nada: ${hoja.o}`)
   // «Lanzarote al completo» y «Todos los secretos de Lanzarote».
   const ch = leerFuente('src/components/logros/dibujos/Chapa.tsx')
   const bloque = ch.slice(ch.indexOf('const DE_UN_PASO'), ch.indexOf('const ICONO_DOS_PAISES'))

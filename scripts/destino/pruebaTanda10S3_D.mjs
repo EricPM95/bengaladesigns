@@ -247,7 +247,7 @@ try {
   await app.captura(jpg('03_con_pase_sin_linea'))
 
   // Sin pase.
-  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); return true")
+  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); (await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(true); return true") // (V92) además se avisa a los que pintan según el pase: fijarVersion no repinta
   await ev("st().setMode('bookings'); setTimeout(() => { for (const f of document.querySelectorAll('[data-flecha-bloque=\"cerrada\"]')) f.closest('[data-cabecera-bloque]')?.click() }, 600); return true")
   await app.esp(800)
   // (V68) La reserva del Free Tour ya entra A SU HORA (en la tarde, la de las 15:00), así que ya no «cae en la mañana» sola: para comprobar la línea gris se deja la parada con la franja de MAÑANA y la parada en una hora de mañana mientras la RESERVA dice otra (la línea compara la hora de la reserva con la franja de la parada, que desde la V68 sale de la hora de la parada).

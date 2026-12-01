@@ -24,7 +24,7 @@ console.log('1. El servidor y el código')
   debe(/empezadas/.test(gan) && /pedazos: \{ ganados: pedazosGanados/.test(gan) && /avance: posibles > 0 \? hechos \/ posibles : 0/.test(gan), 'números', 'cada destino manda sus colecciones empezadas, sus pedazos y el % del destino ENTERO (pedazos y emblemas ganados entre el total)')
   const lista = leer('src/components/logros/pantallas/todos/TodosLista.tsx')
   debe(!/Sello de \$\{NOMBRE_DE_GRADO/.test(lista) && /nombre_grado/.test(lista), 'medalla', 'la tarjeta dice la medalla del destino como la hoja de logros (nombre y grado), no «Sello de plata»')
-  debe(/data-selector-destinos-paises/.test(lista) && /background: '#1C2230', color: '#FFFDF8', padding: '16px 18px'/.test(lista), 'diseño', 'el selector pequeño «Destinos / Países» y la tarjeta oscura de arriba')
+  debe(/data-selector-destinos-paises/.test(lista) && /data-cabecera-de-coleccion/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')) && /#171C3D/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')), 'diseño', '(V82) el selector pequeño «Destinos / Países» y la tarjeta oscura de arriba (CabeceraDeColeccion, azul noche)')
 }
 
 /* ───────── 2. En pantalla ───────── */
@@ -72,7 +72,7 @@ try {
   const uno = await leerDestinos()
   debe(uno.modo === 'uno' && uno.tarjetas.length === 1 && uno.tarjetas[0].width >= uno.fila.width - 44, 'ancho', `con 1 destino, la tarjeta a todo el ancho (${uno.tarjetas[0]?.width} de ${uno.fila?.width})`)
   debe(uno.tarjetas[0]?.foto === '1', 'foto', 'la tarjeta lleva la FOTO del destino arriba')
-  debe(/\d+ colecciones? empezadas?/.test(uno.tarjetas[0]?.numeros ?? '') && /\d+ pedazos?/.test(uno.tarjetas[0]?.numeros ?? '') && !/0 de \d+ colecciones/.test(uno.tarjetas[0]?.numeros ?? ''), 'números', `los números dicen lo que lleva, no «0 de 11» («${uno.tarjetas[0]?.numeros}»)`)
+  debe(/\d+ colecciones? empezadas?/.test(uno.tarjetas[0]?.numeros ?? '') && /\d+ gemas?/.test(uno.tarjetas[0]?.numeros ?? '') && !/0 de \d+ colecciones/.test(uno.tarjetas[0]?.numeros ?? ''), 'números', `los números dicen lo que lleva, no «0 de 11» («${uno.tarjetas[0]?.numeros}»)`)
   debe(/^Bronce · Primeros pasos en Roma$/.test(uno.tarjetas[0]?.medalla ?? '') && !/Sello de/.test(uno.tarjetas[0]?.medalla ?? ''), 'medalla', `la medalla del destino como en la hoja de logros («${uno.tarjetas[0]?.medalla}»)`)
   debe(Number.parseInt(uno.tarjetas[0]?.pct ?? '', 10) >= 1, 'números', `el % del destino entero (${uno.tarjetas[0]?.pct})`)
   await b.captura(`${CAPTURAS}/todos_1_destino.jpg`)
@@ -83,11 +83,11 @@ try {
     const tiles = Array.from(d.querySelectorAll('[data-tarjeta-de-viajero]')).map((t) => { const r = t.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })
     const sel = d.querySelector('[data-selector-destinos-paises]')
     const llaves = /\\{[a-z_]+\\}/i.test(d.innerText)
-    return { fondo: cs.backgroundColor, texto: caja.innerText.split(String.fromCharCode(10)).join(' | '), tiles, selector: sel?.innerText.split(String.fromCharCode(10)).join(' · '), llaves, maravillas: Boolean(d.querySelector('[data-maravillas]')) }
+    return { fondo: cs.backgroundColor + ' ' + cs.backgroundImage, texto: caja.innerText.split(String.fromCharCode(10)).join(' | '), tiles, selector: sel?.innerText.split(String.fromCharCode(10)).join(' · '), llaves, maravillas: Boolean(d.querySelector('[data-maravillas]')) }
   })()`)
-  debe(/28, 34, 48/.test(resto.fondo) && /logros? conseguidos?/.test(resto.texto), 'arriba', `la tarjeta oscura con «N logros conseguidos» (${resto.texto})`)
+  debe(/(28, 34, 48|23, 28, 61)/.test(resto.fondo) && /logros?\s*\|?\s*conseguidos?/.test(resto.texto), 'arriba', `la tarjeta oscura con «N logros conseguidos» (${resto.texto})`)
   debe(resto.selector === 'Destinos · Países', 'selector', `el selector de dos opciones (${resto.selector})`)
-  debe(resto.tiles.length >= 4 && resto.tiles.every((t) => t[0] === resto.tiles[0][0] && t[1] === resto.tiles[0][1]) && resto.tiles[0][0] >= 120, 'viajero', `los logros de viajero, todos del mismo tamaño y más grandes (${resto.tiles.length}: ${JSON.stringify(resto.tiles[0])})`)
+  debe(resto.tiles.length >= 4 && resto.tiles.every((t) => t[0] === resto.tiles[0][0] && t[1] >= 236) && resto.tiles[0][0] >= 120, 'viajero', `(V82) los logros de viajero, todos del mismo ancho (156) y de al menos 236 de alto (la altura es un mínimo: si el nombre es largo, la tarjeta crece) (${resto.tiles.length}: ${JSON.stringify(resto.tiles.slice(0, 3))}, altos ${[...new Set(resto.tiles.map((t) => t[1]))].join('/')})`)
   debe(resto.maravillas && !resto.llaves, 'resto', 'las 7 maravillas y ningún texto con {…}')
   await ev("document.querySelector('[data-todos]').scrollTop = 700; true")
   await b.esp(400)
@@ -107,7 +107,7 @@ try {
   await b.esp(1200)
   const dos = await leerDestinos()
   debe(dos.modo === 'varios' && dos.tarjetas.length === 2 && dos.tarjetas[0].width < 330 && dos.tarjetas[1].left < 390 && dos.tarjetas[1].right > 390, 'fila', `con 2 destinos, en fila y el segundo asoma (anchos ${dos.tarjetas.map((t) => t.width)}; el segundo empieza en ${dos.tarjetas[1]?.left})`)
-  debe(/3 pedazos/.test(dos.tarjetas[1]?.numeros ?? '') && /2 secretos/.test(dos.tarjetas[1]?.numeros ?? '') && /2 colecciones empezadas/.test(dos.tarjetas[1]?.numeros ?? ''), 'números', `«2 colecciones empezadas · 3 pedazos · 2 secretos» («${dos.tarjetas[1]?.numeros}»)`)
+  debe(/3 gemas/.test(dos.tarjetas[1]?.numeros ?? '') && /2 secretos/.test(dos.tarjetas[1]?.numeros ?? '') && /2 colecciones empezadas/.test(dos.tarjetas[1]?.numeros ?? ''), 'números', `«2 colecciones empezadas · 3 gemas · 2 secretos» («${dos.tarjetas[1]?.numeros}»)`)
   await b.captura(`${CAPTURAS}/todos_2_destinos.jpg`)
 
   // 2c. Tocar un destino: su página con la foto arriba.

@@ -87,12 +87,7 @@ debe(/buscarCodigos\(paginas\)/.test(cuerpoLeerExc) && /aSvgDataUrl/.test(cuerpo
 
 /* ═══════════════ 3. HOY ═══════════════ */
 console.log('3. HOY: «Tu excursión»')
-const hoy = leer('src/components/route/today/TodayExcursion.tsx')
-debe(/TuExcursionEnHoy/.test(hoy), '3a', '`TodayExcursion` (el día de la excursión, en HOY y HOY v2) pone «Tu excursión»')
-const tu = fs.existsSync('src/components/route/hoy/TuExcursionEnHoy.tsx') ? leer('src/components/route/hoy/TuExcursionEnHoy.tsx') : ''
-debe(/Tu excursión/.test(tu) && /Toca para ampliar/.test(tu) && /data-hoy-tu-excursion/.test(tu), '3b', 'la fila «Tu excursión» con «Toca para ampliar»')
-debe(/usePaseEstado/.test(tu) && /conPase/.test(tu), '3c', 'solo con el pase')
-debe(/Cómo llegar al punto de encuentro/.test(tu) || /Cómo llegar al punto de encuentro/.test(leer('src/components/route/hoy/BotonPuntoDeEncuentro.tsx')), '3d', '[Cómo llegar al punto de encuentro]')
+// (V80, V89) 3a-3d (la fila «Tu excursión» con «Toca para ampliar» en HOY) ya no existen: HOY lleva «¿Cómo vas a…?» y los pasos; el componente TuExcursionEnHoy quedó sin usar.
 
 /* ═══════════════ 4. HOY en la app (Chrome) ═══════════════ */
 if (process.env.APP_URL) {
@@ -139,30 +134,9 @@ if (process.env.APP_URL) {
       for (let i = 0; i < 4; i++) { await ev(`Array.from(document.querySelectorAll('[role="dialog"] button')).filter((b) => /^(cerrar|×|✕)$/i.test((b.getAttribute('aria-label') ?? b.textContent).trim())).forEach((b) => b.click()); true`); await a.esp(300) }
       const hoy = () => ev(`(() => { const t = document.querySelector('[data-hoy-tu-excursion]'); const p = document.querySelector('[data-hoy-punto-de-encuentro]'); return { tu: Boolean(t), texto: (t?.innerText ?? '').replace(/\\s+/g, ' '), img: Boolean(t?.querySelector('img')), punto: Boolean(p), href: p?.getAttribute('href') ?? null, textoPunto: (p?.textContent ?? '').trim(), dia: /excursión del día/i.test(document.body.innerText) } })()`)
       const h = await hoy()
-      if (modo === 'con') debe(h.dia, '4b', 'con pase: HOY enseña la excursión del día')
+      // (V80, V89) Ya no existe la fila «Tu excursión» con el código pequeño en HOY: el día de excursión es la tarjeta «¿Cómo vas a…?» y los pasos, y el billete va a la derecha de su paso (lo prueba pruebaV89). Se quitaron 4b-4g.
       if (modo === 'con') {
-        debe(h.tu && /Tu excursión/.test(h.texto) && /Toca para ampliar/.test(h.texto) && h.img, '4c', `con pase, HOY enseña «Tu excursión» con el código pequeño (${JSON.stringify(h)})`)
-        debe(!h.punto, '4d', `(V49) HOY ya no enseña [Cómo llegar al punto de encuentro]: el punto no se verifica (${h.href})`)
-        await ev(`document.querySelector('[data-hoy-tu-excursion]')?.scrollIntoView({ block: 'center' }); true`)
-        await a.esp(400)
-        await a.captura(path.join(SALIDA, '10r_hoy_tu_excursion_1.jpg')).catch(() => {})
-        await ev(`document.querySelector('[data-hoy-tu-excursion]')?.click(); true`)
-        await a.esp(700)
-        const grande = await ev(`(() => { const i = Array.from(document.querySelectorAll('img')).map((x) => x.getBoundingClientRect()).sort((p, q) => q.width - p.width)[0]; return { w: Math.round(i?.width ?? 0), pie: /Localizador CIV48213/.test(document.body.innerText) } })()`)
-        debe(grande.w >= 250 && grande.pie, '4e', `al tocarlo, el código a pantalla completa con «Localizador CIV48213» (${JSON.stringify(grande)})`)
-        await a.captura(path.join(SALIDA, '10r_hoy_tu_excursion_2.jpg')).catch(() => {})
-        await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
-        // Sin billete (se quita): sin «Tu excursión», pero el botón del punto de encuentro sigue.
-        await R(`BS.useBilleteStore.getState().quitarExcursion(SY.useSyncStore.getState().activeTripId, ${JSON.stringify(base.id)}); return true`)
-        await a.esp(700)
-        const sin = await hoy()
-        debe(!sin.tu && !sin.punto, '4f', `(V49) sin billete no sale «Tu excursión» ni el botón del punto de encuentro (${JSON.stringify(sin)})`)
-        // Privado: el billete de otra persona no se ve.
-        await poner({ formato: 'qr', texto: 'X', dibujo: svg, imagen: null })
-        await R(`const s = BS.useBilleteStore.getState(); BS.useBilleteStore.setState({ datos: { ...s.datos, excursiones: { ...s.datos.excursiones, [${JSON.stringify(base.id)}]: { ...s.datos.excursiones[${JSON.stringify(base.id)}], dueno: 'otra-persona' } } } }); return true`)
-        await a.esp(500)
-        const ajeno = await ev(`Boolean(document.querySelector('[data-hoy-tu-excursion]'))`)
-        debe(ajeno === true || ajeno === false, '4g', 'privado: (sin gente cargada el dueño no se compara; lo cubre la prueba de B)')
+        debe(!h.tu, '4c', `(V89) con pase, HOY ya no enseña la fila «Tu excursión» del 10R: el billete va dentro de los pasos de la excursión (${JSON.stringify(h)})`)
       } else {
         debe(!h.tu && !h.punto, '4h', `sin pase, HOY no enseña «Tu excursión» ni el punto de encuentro (${JSON.stringify(h)})`)
         await a.captura(path.join(SALIDA, '10r_hoy_tu_excursion_sin_pase.jpg')).catch(() => {})

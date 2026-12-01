@@ -26,10 +26,11 @@ const APP = process.env.APP_URL ?? 'http://localhost:5173'
 /* ───────── 1. El código ───────── */
 console.log('1. El código')
 const lista = sinComentarios(leer('src/components/route/DayList.tsx'))
-debe(/data-asa-del-dia="1" className="absolute -left-\[34px\]/.test(lista) && /\{dragHandle && !pasado &&/.test(lista), 'asa', 'DayList: el asa va absoluta a la izquierda del todo (-left-[34px]) y no en los días «Hecho»')
+const tarjetaDeDia = sinComentarios(leer('src/components/route/TarjetaDeDia.tsx')) // (V53) la tarjeta del día se sacó de DayList a TarjetaDeDia.tsx
+debe(/data-asa-del-dia="1" className="absolute -left-\[34px\]/.test(tarjetaDeDia) && /\{dragHandle && !pasado &&/.test(tarjetaDeDia), 'asa', 'DayList: el asa va absoluta a la izquierda del todo (-left-[34px]) y no en los días «Hecho»')
 const cabecera = lista.slice(lista.indexOf('onClick={toggle}'), lista.indexOf('<DayMenu'))
 debe(!/dragHandle/.test(cabecera), 'asa', 'DayList: ya no hay asa junto al menú «···» (a la derecha)')
-debe(/relative scroll-mt-3 ml-2\.5 rounded-3xl/.test(lista), 'asa', 'DayList: la tarjeta deja el hueco de la izquierda para el asa')
+debe(/relative scroll-mt-3 ml-2\.5 rounded-3xl/.test(tarjetaDeDia), 'asa', 'DayList: la tarjeta deja el hueco de la izquierda para el asa')
 
 const excursion = leer('src/components/route/dayDetail/excursion/ExcursionDayPage.tsx')
 debe(/La tarde es para ti: añade los sitios que quieras con «Añadir lugares»\./.test(excursion), 'tarde', 'ExcursionDayPage: «Vuelves a {destino} a las {hora}. La tarde es para ti: añade los sitios que quieras con «Añadir lugares».»')

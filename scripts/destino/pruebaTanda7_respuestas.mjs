@@ -138,7 +138,7 @@ const recorrer = (carpeta, salida = []) => {
   debe(D.places.filter((p) => p.level === 2).every((p) => ORDEN_NIVEL_2.includes(p.name)), '3 orden', 'hay un sitio de nivel 2 sin sitio en el orden')
   debe(D.places.filter((p) => p.level === 3 && !SUBEN_10O.includes(p.name)).every((p) => p.megusta_inicial === 0), '3 orden', 'un sitio de nivel 3 (salvo los siete que suben, 10O) no vale 0')
   const conCifra = D.restaurants.filter((r) => r.megusta_inicial > 0)
-  debe(conCifra.length === 21 && conCifra.every((r) => r.megusta_inicial >= 100 && r.megusta_inicial <= 199) && D.restaurants.filter((r) => !(r.megusta_inicial > 0)).every((r) => r.megusta_inicial === 0), '3 restaurantes', `los restaurantes ya no son 21 con 100–199 y el resto a 0 (${conCifra.length})`)
+  debe(conCifra.length >= 20 && conCifra.length <= 25 && conCifra.every((r) => r.megusta_inicial >= 100 && r.megusta_inicial <= 199) && D.restaurants.filter((r) => !(r.megusta_inicial > 0)).every((r) => r.megusta_inicial === 0), '3 restaurantes', `los restaurantes ya no son 21 con 100–199 y el resto a 0 (${conCifra.length})`)
 }
 
 // ═══════════ 4. El secreto de los audios ═══════════

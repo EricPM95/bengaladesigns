@@ -127,7 +127,9 @@ console.log('4. Lo que no debe llegar a producción ni pesar al abrir')
     const html = leer(DIST + '/index.html')
     const urls = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
     const abren = urls.filter((u) => u.endsWith('.js')).map((u) => leer(DIST + u))
-    const todos = archivos(DIST + '/assets', /\.js$/).map(leer).join('\n')
+    // (V90/V92) El visor del estudio de sonidos del administrador (`VisorDeAnimacion`, carga perezosa, solo `/admin`) lleva sus propios `window.__demoMundo` y `window.__demoSorteo`
+    // para enseñar las animaciones; no es el modo demo de los logros y no se baja al abrir la app (se comprueba abajo con `abren`).
+    const todos = archivos(DIST + '/assets', /\.js$/).filter((f) => !/VisorDeAnimacion/.test(f)).map(leer).join('\n')
     debe(!/__demo|logrosDemo|window\.__momentos/.test(todos), 'dev', 'el build de producción NO lleva el modo demo ni los atajos de prueba')
     const nombres = archivos(DIST + '/assets', /\.js$/).map((f) => path.basename(f))
     for (const parte of ['Reproductor', 'Compartir', 'ResumenViaje', 'ResumenDia', 'EscenaDeEmblema', 'coliseo', 'Medalla', 'HojaLogros']) {
@@ -151,7 +153,7 @@ console.log('4. Lo que no debe llegar a producción ni pesar al abrir')
 console.log('5. Tanda 8B2: el orden de las sorpresas, el pedazo con su insignia, la medalla 1 de 7 y los avisos con cruz')
 {
   const ajustes = JSON.parse(leer('data/logros/ajustes.json'))
-  debe(ajustes.orden_momentos.join() === 'pedazo,emblema,coleccion,sello,pais,destino_nuevo,continente,maravilla,patrimonio,viajero', 'orden', 'el orden de las sorpresas, en un solo sitio (el servidor): pedazos, emblema, colecciones, sello, «Y además…» (V3: lo del sitio primero, lo general después)')
+  debe(ajustes.orden_momentos.join() === 'emblema,sitio_unico,maravilla,pedazo,coleccion,sello,pais,destino_nuevo,continente,patrimonio,viajero', 'orden', 'el orden de las sorpresas, en un solo sitio (el servidor; V91): emblema, sitio único, maravilla, gemas, colecciones, medalla, país, destino, continente, Patrimonio, viajero (lo del sitio primero, lo general después)')
   const servidor = sinComentarios(leer('server/logros/momentos.js'))
   debe(!/maravilla\.id/.test(servidor) && !/splice/.test(servidor), 'orden', '(8B4) el servidor ya no pega la maravilla a su emblema: va en «Y además…», en su sitio de orden_momentos')
   const plan = sinComentarios(leer('src/components/logros/momentos/plan.ts'))
@@ -169,9 +171,9 @@ console.log('5. Tanda 8B2: el orden de las sorpresas, el pedazo con su insignia,
     m('pais'), m('maravilla', { id: 'coliseo', n: 1 }), m('patrimonio'), m('viajero'),
   ]
   const pantallas = P.planificar(lista)
-  debe(pantallas.map((p) => p.tipo).join() === 'pedazos,coleccion,coleccion,emblema,sello,maravilla_nueva,pais,patrimonio,viajero' /* (V71: «Y además…» ya no existe: país, Patrimonio y logro de viajero, cada uno su pantalla) */ /* (V6) todas las colecciones que avanzan, en UNA pantalla; luego las completas, el emblema, el sello; (V39B) la maravilla en su pantalla */, 'orden', `(8B4, V3, V39B) las pantallas (la lista de la prueba va tal cual, sin ordenar): los pedazos de cada colección juntos y una pantalla por colección, una por colección completada, emblema, sello, «Una maravilla nueva» y «Y además…» (sin la maravilla): ${pantallas.map((p) => p.tipo).join()}`)
-  debe(pantallas[0].momentos.length === 2 && pantallas.slice(6).map((p) => p.momentos.length).join() === '1,1,1', 'orden', '(V71) (V3, V39B) los pedazos de cada colección, en su pantalla (los de una misma colección, juntos) y «Y además…» con país, Patrimonio y logro de viajero (la maravilla ya no va dentro)')
-  debe(!pantallas[6].momentos.some((x) => x.tipo === 'maravilla') && pantallas[5].tipo === 'maravilla_nueva', 'orden', '(V39B) la maravilla ya NO va como tarjetita dentro de «Y además…»: tiene su pantalla «Una maravilla nueva»')
+  debe(pantallas.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,coleccion,coleccion,sello,pais,patrimonio,viajero' /* (V71: «Y además…» ya no existe: país, Patrimonio y logro de viajero, cada uno su pantalla) */ /* (V6) todas las colecciones que avanzan, en UNA pantalla; luego las completas, el emblema, el sello; (V39B) la maravilla en su pantalla */, 'orden', `(8B4, V3, V39B) las pantallas (la lista de la prueba va tal cual, sin ordenar): los pedazos de cada colección juntos y una pantalla por colección, una por colección completada, emblema, sello, «Una maravilla nueva» y «Y además…» (sin la maravilla): ${pantallas.map((p) => p.tipo).join()}`)
+  debe(pantallas[2].momentos.length === 2 && pantallas.slice(6).map((p) => p.momentos.length).join() === '1,1,1', 'orden', '(V71) (V3, V39B) los pedazos de cada colección, en su pantalla (los de una misma colección, juntos) y «Y además…» con país, Patrimonio y logro de viajero (la maravilla ya no va dentro)')
+  debe(!pantallas[6].momentos.some((x) => x.tipo === 'maravilla') && pantallas[1].tipo === 'maravilla_nueva', 'orden', '(V39B) la maravilla ya NO va como tarjetita dentro de «Y además…»: tiene su pantalla «Una maravilla nueva»')
   debe(P.planificar([m('maravilla', { id: 'gran_muralla', n: 2 })]).map((p) => p.tipo).join() === 'maravilla_nueva' && P.planificar([m('maravilla', { id: 'taj_mahal', n: 7 })]).map((p) => p.tipo).join() === 'final7', 'orden', '(V39B) una maravilla de la 1.ª a la 6.ª tiene su pantalla «Una maravilla nueva»; la séptima, «El final de las 7 maravillas»')
   const momentos = archivos('src/components/logros/momentos').map((f) => sinComentarios(leer(f))).join('\n')
   debe(!/Una foto, \$\{/.test(momentos) && !/Una foto, \d/.test(momentos) && !/Una foto,/.test(momentos), 'texto', 'fuera «Una foto, 3 colecciones»')
@@ -181,7 +183,7 @@ console.log('5. Tanda 8B2: el orden de las sorpresas, el pedazo con su insignia,
   const coliseo = leer('src/components/logros/momentos/escenas/coliseo.tsx')
   debe(!/Tu primera maravilla/.test(sinComentarios(coliseo)), 'maravilla', 'la película del Coliseo ya no lleva dentro la tarjetita «Tu primera maravilla»')
   const hojas = leer('src/components/logros/visto/Hojas.tsx')
-  debe(/<Insignia /.test(hojas) && /Tu gema ya es tuya\. La foto es para tu álbum\./.test(hojas), 'v2', 'la hoja del pedazo (V2) lleva la insignia y dice que la gema ya es suya')
+  debe(!/<Insignia /.test(hojas) && /Tu gema ya es tuya. La foto es para tu álbum./.test(hojas), 'v2', '(V91 §4) la hoja de «Guarda un recuerdo» dice que la gema ya es suya y ya no lleva la insignia (la gema sale en la pantalla grande)')
   const durante = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
   // HOY2 (5-nov; antes → ahora → decisión de Eric): la cruz de los avisos estaba escrita dentro de HoyDuranteV2 → ahora es una pieza compartida (`CruzDeAviso`, en `AvisosHoy.tsx`) que usan TODOS los avisos; sigue midiendo 44 px.
   const cruz = leer('src/components/route/hoy/v2/AvisosHoy.tsx')
@@ -267,7 +269,7 @@ console.log('7. Tanda 8B4: Patrimonio del Coliseo, artículos, sin cuenta atrás
   const pl = B.planificar
   const m = (tipo, extra = {}) => ({ tipo, nombre: tipo, primera_vez: true, ...extra })
   const col = pl([m('suma', { coleccion: 'imprescindibles', sitios: ['coliseo'] }), m('emblema', { id: 'coliseo', maravilla: 'coliseo' }), m('sello', { sello: 'roma', grado: 'bronce' }), m('pais'), m('destino_nuevo'), m('maravilla', { id: 'coliseo', n: 1 }), m('patrimonio')])
-  debe(col.map((p) => p.tipo).join() === 'pedazos,emblema,sello,maravilla_nueva,pais,destino_nuevo,patrimonio', 'maravilla', `(V71) el Coliseo: pedazos, película, sello, «Una maravilla nueva» y después país, destino y Patrimonio, cada uno su pantalla (${col.map((p) => p.tipo).join()})`)
+  debe(col.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,sello,pais,destino_nuevo,patrimonio', 'maravilla', `(V91) el Coliseo: película, «Una maravilla nueva», gemas, medalla y después país, destino y Patrimonio, cada uno su pantalla (${col.map((p) => p.tipo).join()})`)
   debe(col.slice(4).map((p) => p.momentos.map((x) => x.tipo).join()).join() === 'pais,destino_nuevo,patrimonio', 'maravilla', '(V71) y el país, el destino y el Patrimonio de Roma, cada uno en su pantalla el país, el destino y el Patrimonio de Roma (la maravilla, no)')
   const f7 = pl([m('emblema', { id: 'taj', maravilla: 'taj_mahal' }), m('maravilla', { id: 'taj_mahal', n: 7 }), m('pais')])
   debe(f7.map((p) => p.tipo).join() === 'emblema,final7,pais', 'maravilla', `la séptima: su película, «El final de las 7 maravillas» y lo demás (${f7.map((p) => p.tipo).join()})`)

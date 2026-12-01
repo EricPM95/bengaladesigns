@@ -252,7 +252,7 @@ const entradasAbiertas = (a) =>
     let e = await entradasAbiertas(a)
     debe(e && e.tipoCaja === 'tu-entrada' && e.esLaPrimera, 'entradas', `en la pestaña Entradas, «Tu entrada» es lo primero (${e?.primerosTextos?.[0]})`)
     debe(e && /^TU ENTRADA 11:45 Coliseo · /.test(e.texto ?? '') && e.hora === '11:45', 'entradas', `«Tu entrada», la hora en grande y «Coliseo · día» (${e?.texto})`)
-    debe(e && e.botones.join('|') === 'Cambiar hora|Ver entrada', 'entradas', `con [Cambiar hora] y [Ver entrada] (${e?.botones})`)
+    debe(e && e.botones.join('|') === 'Cambiar hora|+ Subir tu entrada', 'entradas', `(V69) con [Cambiar hora] y, como la entrada no tiene documento, [+ Subir tu entrada] (${e?.botones})`)
     debe(e && !e.fijada, 'entradas', 'sin la etiqueta «Fijada»')
     debe(e && /234, 246, 236|rgb\(234, 246, 236\)/.test(e.fondo ?? ''), 'colores', `el recuadro es VERDE (${(e?.fondo ?? '').slice(0, 90)})`)
     debe(e && e.topCaja !== null && e.topCaja < 40 && e.bajoElPliegue === false, 'entradas', `y se ve nada más entrar, sin hacer scroll (a ${e?.topCaja} px de las pestañas)`)
@@ -289,7 +289,7 @@ const entradasAbiertas = (a) =>
     debe(b.boton === 'tengo' && b.insignia?.tieneCheck, 'boton', 'quien está incluido en la del dueño la ve verde con ✓')
     await abrirFichaEntradas(a, 'Coliseo')
     e = await entradasAbiertas(a)
-    debe(e && e.tipoCaja === 'tu-entrada' && e.botones.join('|') === 'Ver entrada', 'entradas', `la incluida ve «Tu entrada» sin [Cambiar hora], que no es suya (${e?.botones})`)
+    debe(e && e.tipoCaja === 'tu-entrada' && e.botones.join('|') === '', 'entradas', `(V69) la incluida ve «Tu entrada» sin [Cambiar hora] y sin [Ver entrada] (no hay nada que ver ni que subir: la entrada es de otra persona) (${e?.botones})`)
     await cerrarFicha(a)
     await entradaDelDueno(a, null, true)
 

@@ -29,7 +29,7 @@ const por = Object.fromEntries(sitios.map((p) => [p.name, p]))
 debe(por['Mirador del Río']?.filter_category === 'miradores' && por['Salinas de Janubio']?.filter_category === 'miradores', 'C6', 'los miradores, con Miradores')
 debe(por['Fundación César Manrique']?.filter_category === 'museos_arte' && por['Montañas del Fuego (Timanfaya)']?.filter_category === 'monumentos', 'C7', 'un museo con Museos y arte, un volcán con Atracciones')
 // «En tu ruta»: las paradas que parten un sitio llevan sus nombres
-debe((por['Haría y la Casa-Museo César Manrique']?.nombres_en_ruta ?? []).length === 2 && (por['Playa Blanca y el Faro de Pechiguera']?.nombres_en_ruta ?? []).length === 2, 'C8', 'nombres_en_ruta de Haría y de Playa Blanca')
+debe((por['Haría']?.nombres_en_ruta ?? []).length === 1 && (por['Playa Blanca y el Faro de Pechiguera']?.nombres_en_ruta ?? []).length === 2, 'C8', '(V67) nombres_en_ruta de Haría (ahora «Haría», con una parada «Haría y el Valle de las Mil Palmeras») y de Playa Blanca')
 // El fallback es solo para destinos sin categorías: Roma sale tal cual está en sus datos
 const roma = await post('/api/destination-places', { destination: 'Roma' })
 const datosRoma = json('data/pipeline_v2/roma.json')
@@ -116,7 +116,7 @@ if (APP) {
     const enRuta = Number(p.enRuta)
     const stops = await R("return route().days.flatMap((d) => d.stops.map((s) => s.name))")
     const n2 = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-    const pueblos = ['Teguise (villa)', 'Haría y la Casa-Museo César Manrique', 'Caleta de Famara y Playa de Famara', 'El Golfo y el Charco de los Clicos', 'Punta Mujeres y Arrieta (La Garita)', 'Arrecife: Charco de San Ginés y el paseo', 'Puerto del Carmen (Puerto Viejo)', 'Playa Blanca y el Faro de Pechiguera']
+    const pueblos = ['Teguise (villa)', 'Haría', 'Caleta de Famara y Playa de Famara', 'El Golfo y el Charco de los Clicos', 'Punta Mujeres y Arrieta (La Garita)', 'Arrecife: Charco de San Ginés y el paseo', 'Puerto del Carmen (Puerto Viejo)', 'Playa Blanca y el Faro de Pechiguera']
     const esperadoEnRuta = pueblos.filter((nombre) => {
       const sitio = por[nombre]
       return [nombre, ...(sitio?.nombres_en_ruta ?? [])].some((x) => stops.some((s) => n2(s) === n2(x)))

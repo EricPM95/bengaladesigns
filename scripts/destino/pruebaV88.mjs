@@ -152,7 +152,7 @@ console.log('5. Las fotos guardan su sitio y su fecha')
   const mig = leer('supabase/migrations/0020_cuentas.sql')
   debe(/create table if not exists public\.trip_photo_meta[\s\S]*?taken_at timestamptz[\s\S]*?lat double precision[\s\S]*?lng double precision/.test(mig), 'la tabla `trip_photo_meta` tiene taken_at, lat y lng (una fila por foto)')
   const fotos = sinComentarios(leer('src/lib/fotosViaje.ts'))
-  debe(/from\('trip_photo_meta'\)\.insert\(\{[\s\S]*?taken_at: preparada\.datos\.tomadaEn[\s\S]*?lat: preparada\.datos\.lat[\s\S]*?lng: preparada\.datos\.lng/.test(fotos), 'al subir una foto se guardan taken_at, lat y lng en `trip_photo_meta` (lo que se lee de la propia foto)')
+  debe(/from\('trip_photo_meta'\)\.insert\(\{[\s\S]*?taken_at: d\?\.tomadaEn \?\? args\.tomadaEn[\s\S]*?lat: d\?\.lat \?\? args\.ubicacion\?\.lat[\s\S]*?lng: d\?\.lng \?\? args\.ubicacion\?\.lng/.test(fotos), 'al subir una foto se guardan taken_at, lat y lng en `trip_photo_meta` (lo que se lee de la propia foto)')
   debe(/stop_name: args\.stopName/.test(fotos), 'la foto guarda el sitio (`trip_photos.stop_name`) y el día')
 }
 

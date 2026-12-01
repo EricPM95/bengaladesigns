@@ -54,7 +54,7 @@ console.log('1. Una cuenta nueva nunca ve ORIGEN/DESTINO antes de las preguntas 
       await clic(a, '[data-saltar]')
       await a.esp(250)
     }
-    await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     await a.esp(800)
     const f = (await J(a, 'JSON.stringify({ fuga: window.__fuga, fotogramas: window.__fotogramas })'))
     debe(f.fotogramas > 15 && f.fuga === 0 /* (noche 24-nov) antes > 30: la carga hasta el Perfil es ahora más corta (la apertura de la V40) y en un Chrome sin ventana salen ~22 fotogramas; lo que importa es que en ninguno se vea ORIGEN/DESTINO */, 'sin_origen_destino', `en ${f.fotogramas} fotogramas, desde que cargó hasta el Perfil, la pantalla de ORIGEN/DESTINO no se vio NI UN fotograma (fotogramas con fuga: ${f.fuga})`)
@@ -68,7 +68,7 @@ console.log('1b. «Saltar» en la bienvenida salta las cinco preguntas')
   try {
     await esperar(a, "Boolean(document.querySelector('[data-bienvenida-primera-vez]'))")
     await clic(a, '[data-saltar-bienvenida]')
-    const llega = await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
+    const llega = await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     const g = (await J(a, 'JSON.stringify(window.__demoPrimeraVez)'))
     debe(llega && g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'bienvenida', '«Saltar» en la bienvenida: queda «hecho» sin guardar ningún dato y va al Perfil')
     const f = (await J(a, 'JSON.stringify({ fuga: window.__fuga })'))
@@ -81,7 +81,7 @@ console.log('1c. Quien ya contestó va directo al Perfil, también sin ver ORIGE
 {
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: `try{localStorage.setItem('trazo:demo:primera_vez_nueva','si');localStorage.setItem('trazo:demo:primera_vez_hecha','si')}catch(e){}${CURADOS}${VIGILA}` })
   try {
-    const llega = await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
+    const llega = await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     const f = (await J(a, 'JSON.stringify({ fuga: window.__fuga, bienvenida: Boolean(document.querySelector("[data-bienvenida-primera-vez]")) })'))
     debe(llega && f.fuga === 0 && !f.bienvenida, 'sin_origen_destino', `quien ya las contestó: Perfil directo, sin bienvenida y sin ver ORIGEN/DESTINO (fuga ${f.fuga})`)
   } finally {
@@ -124,7 +124,7 @@ for (const ancho of [320, 375, 430]) {
       const v = document.querySelector('[data-vitrina-del-perfil]')
       const huecos = [...v.querySelectorAll('[data-hueco-de-vitrina]')]
       const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height } }
-      const circulos = huecos.map((h) => h.querySelector('[data-circulo-vacio]')).filter(Boolean)
+      const circulos = huecos.map((h) => h.querySelector('[data-pieza-de-vitrina-caja]')).filter(Boolean)
       const focos = huecos.map((h) => r(h.querySelector('span[aria-hidden]')))
       return {
         tipos: huecos.map((h) => h.dataset.huecoDeVitrina), mas: Boolean(v.querySelector('[data-mas-de-vitrina]')), circulos: circulos.length,
@@ -163,9 +163,10 @@ console.log('2b. El mismo Perfil con 1, 2 y 3 logros: tres huecos iguales, sin �
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: `try{localStorage.setItem('trazo:demo:primera_vez_nueva','si');localStorage.setItem('trazo:demo:primera_vez_hecha','si')}catch(e){}${CURADOS}` })
   try {
     await esperar(a, "Boolean(document.querySelector('[data-vitrina-del-perfil]'))")
-    const fuente = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
-    debe(!/data-mas-de-vitrina(?!-cabecera)/.test(fuente) && /return Array\.from\(\{ length: 3 \}, \(_, i\) => \(\{ p: rec\[i\] \?\? null/.test(fuente), 'vitrina', 'con 0, 1, 2 o 3 logros se usan siempre tres huecos y ya no existe el «+» del medio (lo ganado primero, el resto vacío del mismo tamaño)')
-    debe(/TAM_DE_VITRINA - 8/.test(fuente), 'vitrina', 'el círculo vacío mide casi lo mismo que una pieza ganada (TAM_DE_VITRINA)')
+    // (V83, PV3) La vitrina del Perfil es `VitrinaDelPerfil`: siempre tres luces; lo ganado primero y el resto vacío con la misma caja (TAM_MEDALLA_DE_VITRINA), sin «+».
+    const fuente = leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx')
+    debe(!/data-mas-de-vitrina/.test(fuente) && /Array\.from\(\{ length: 3 \}, \(_, i\) => recientes\[i\] \?\? null\)/.test(fuente), 'vitrina', 'con 0, 1, 2 o 3 logros se usan siempre tres huecos y no existe el «+» del medio (lo ganado primero, el resto vacío del mismo tamaño)')
+    debe(/width: TAM_MEDALLA_DE_VITRINA, height: TAM_MEDALLA_DE_VITRINA/.test(fuente) && /data-hueco-de-vitrina=\{p \? 'pieza' : 'vacio'\}/.test(fuente), 'vitrina', 'el hueco vacío lleva la misma caja que una pieza ganada (TAM_MEDALLA_DE_VITRINA)')
   } finally {
     a.cerrar()
   }
@@ -180,15 +181,21 @@ console.log('3. La tarjeta del destino con sus números a la primera, y la pági
 for (const [ancho, alto] of [[390, 844], [320, 568], [430, 932]]) {
   const a = await abrirApp(APP, { ruta: RUTA, ancho, alto, antes: `try{localStorage.setItem('trazo:demo:primera_vez_nueva','si');localStorage.setItem('trazo:demo:primera_vez_hecha','si')}catch(e){}${CURADOS}` })
   try {
-    await esperar(a, "document.querySelectorAll('[data-pin]').length >= 3")
-    await a.esp(1500) // el mapa ya pidió los números por adelantado
+    // (V83) El Perfil ya no lleva el mapa pequeño con pines: lleva la tarjeta «¿A dónde te apetece ir?», que abre el globo grande; ahí, la tarjeta de cada destino.
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
+    await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
+    await esperar(a, "Boolean(document.querySelector('[data-globo-tarjeta=\"roma\"]'))")
+    await a.esp(1500) // el globo ya pidió los números por adelantado
     const t = (await J(a, `(async () => {
-      document.querySelector('[data-pin="roma"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      const b = document.querySelector('[data-globo-tarjeta="roma"]'); b.scrollIntoView({ block: 'center' }); b.click()
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
       const n = document.querySelector('[data-llevar-numeros]')
       return { texto: n ? n.innerText.replace(/\\s+/g, ' ') : null }
     })()`))
-    debe(Boolean(t.texto) && !/·/.test(t.texto) && /\d+ medalla/.test(t.texto) && /\d+ colecciones/.test(t.texto) && /\d+ emblemas secretos/.test(t.texto), 'tarjeta_rapida', `[${ancho}] la tarjeta de Roma trae sus números EN EL PRIMER PINTADO, sin puntitos (${t.texto})`)
+    // (V39, V83) El Perfil ya es el mismo para todos y NO pide por adelantado los números de cada destino (una petición por destino, solo al tocar uno): salen con puntitos un instante y se espera a que lleguen.
+    await esperar(a, "(() => { const n = document.querySelector('[data-llevar-numeros]'); return Boolean(n) && !/·/.test(n.innerText) })()", 60)
+    const t2 = await J(a, "JSON.stringify({ texto: (document.querySelector('[data-llevar-numeros]')?.innerText ?? '').replace(/\\s+/g, ' ') || null })")
+    debe(Boolean(t2.texto) && !/·/.test(t2.texto) && /\d+ medalla/.test(t2.texto) && /\d+ colecciones/.test(t2.texto) && /\d+ emblemas secretos/.test(t2.texto), 'tarjeta_rapida', `[${ancho}] la tarjeta de Roma trae sus números (el Perfil ya no los pide por adelantado: llegan al tocar) y sin puntitos (${t2.texto})`)
     await esperar(a, "Boolean(document.querySelector('[data-ver-destino]'))")
     const pag = (await J(a, `(async () => {
       document.querySelector('[data-ver-destino]').click()
@@ -235,8 +242,11 @@ for (const [ancho, alto] of [[390, 844], [320, 568], [430, 932]]) {
   // [Ver todas las actividades] al llegar a ese punto de la página, con el botón fijo encima: nunca debajo de él.
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: `try{localStorage.setItem('trazo:demo:primera_vez_nueva','si');localStorage.setItem('trazo:demo:primera_vez_hecha','si')}catch(e){}${CURADOS}` })
   try {
-    await esperar(a, "document.querySelectorAll('[data-pin]').length >= 3")
-    await clic(a, '[data-pin="roma"]')
+    // (V83) Sin el mapa pequeño: el Perfil lleva la tarjeta «¿A dónde te apetece ir?» y, al abrirla, el globo con una tarjeta por destino.
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
+    await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
+    await esperar(a, "Boolean(document.querySelector('[data-globo-tarjeta=\"roma\"]'))")
+    await a.evaluar("(() => { const b = document.querySelector('[data-globo-tarjeta=\"roma\"]'); b.scrollIntoView({ block: 'center' }); b.click(); return true })()")
     await esperar(a, "Boolean(document.querySelector('[data-ver-destino]'))")
     await clic(a, '[data-ver-destino]')
     await esperar(a, "Boolean(document.querySelector('[data-pagina-destino] [data-lo-que-te-puedes-llevar]'))")

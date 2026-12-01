@@ -85,7 +85,7 @@ try {
         paseArriba: cs ? parseFloat(cs.paddingTop) : null,
         paseAbajo: cs ? parseFloat(cs.paddingBottom) : null,
         // Lo que viene justo después del bloque de los dos lados: el dinero.
-        siguiente: (() => { const l = d.querySelector('[data-mi-vuelo-lados]'); const s = l?.nextElementSibling; return s ? (s.getAttribute('data-mi-vuelo-extra') !== null ? 'extra' : s.tagName) : null })(),
+        siguiente: (() => { const l = d.querySelector('[data-mi-vuelo-lados]'); let s = l?.nextElementSibling; if (s && s.hasAttribute('data-escalas')) s = s.nextElementSibling; /* (V76 R8) entre los lados y el dinero va «+ Añadir escala» */ return s ? (s.getAttribute('data-mi-vuelo-extra') !== null ? 'extra' : s.tagName) : null })(),
         ultimoDeLados: (() => { const l = d.querySelector('[data-mi-vuelo-lados]'); const u = l?.lastElementChild; return u ? (u.hasAttribute('data-vuelo-linea-pase') ? 'linea-pase' : u.hasAttribute('data-mi-vuelo-otra-hora') ? 'otra-hora' : u.tagName) : null })(),
         precio: Boolean(d.querySelector('[data-mi-vuelo-extra]')) && /cuánto ha costado/i.test(d.innerText),
       }
@@ -124,7 +124,7 @@ try {
   debe(h && h.casillas.length === 0, 'casillas', `fuera Ref. vuelo, Aerolínea, Localizador, Terminal y Asiento (${JSON.stringify(h?.casillas)})`)
   debe(h && !MALAS.test(h.texto), 'casillas', `ningún texto de lo quitado en la hoja (${(h?.texto.match(MALAS) ?? [])[0] ?? ''})`)
   debe(h && h.paseArriba === 10 && h.paseAbajo === 10, 'pase', `la línea del pase con 10 px más arriba y 10 más abajo (${h?.paseArriba} / ${h?.paseAbajo})`)
-  debe(h && h.ultimoDeLados === 'linea-pase' && h.siguiente === 'extra', 'pase', `tras la línea del pase, directamente el dinero (${h?.ultimoDeLados} → ${h?.siguiente})`)
+  debe(h && h.ultimoDeLados === 'linea-pase' && h.siguiente === 'extra', 'pase', `tras la línea del pase, directamente (salvo «+ Añadir escala», V76 R8) el dinero (${h?.ultimoDeLados} → ${h?.siguiente})`)
   debe(h && h.precio, 'pase', 'y ahí «¿Cuánto ha costado en total?»')
   await a.captura(foto('01_ida'))
 

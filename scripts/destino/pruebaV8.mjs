@@ -32,7 +32,8 @@ console.log('1. El código')
   debe(/width: 34, height: 34/.test(lapiz) && /M4 20l1-4L16\.5 4\.5/.test(lapiz) && !/>\s*\{editando \? 'Hecho' : 'Editar'\}\s*</.test(lapiz), 'lápiz', 'el lápiz redondo de 34 px (no el texto «Editar»)')
   debe(!/'Hecho' : TEXTO_DE_ETIQUETA/.test(tarjeta) && /\{!hecho && \(/.test(tarjeta), 'tarjeta', 'sin la etiqueta «Hecho»')
   debe(!/Abrir este viaje\s*$/m.test(tarjeta.replace(/aria-label[^\n]*/g, '')) && /data-recuerdos-del-viaje/.test(tarjeta), 'tarjeta', '(V12) el botón redondo de recuerdos sustituye a la flecha')
-  debe(!/data-mas-de-vitrina(?!-cabecera)/.test(cuerpo) && cuerpo.includes('dashed rgba(243,213,154,.4)'), 'vitrina', '(V34) los tres huecos iguales con borde de puntos y SIN el [+] del medio')
+  const vitrinaCodigo = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
+  debe(!/data-mas-de-vitrina(?!-cabecera)/.test(vitrinaCodigo) && /Elige los logros que quieres presumir/.test(vitrinaCodigo) && /data-hueco-de-vitrina/.test(vitrinaCodigo), 'vitrina', '(V83) vitrina vacía: tres huecos iguales, sin [+] del medio y con «Elige los logros que quieres presumir»')
   debe(/marginTop: 40/.test(cuerpo) && /margin: '40px 20px 0'/.test(cuerpo), 'aire', 'más aire entre bloques que en Design (40 px; Design deja 14)')
 }
 
@@ -191,8 +192,8 @@ const foto = async (app, nombre) => {
     const n1 = await ev(`(() => { const d = document.querySelector('[role="dialog"][aria-label="Perfil"]'); return { titulo: Boolean(d.querySelector('[data-titulo-del-perfil]')), nivel: d.querySelector('[data-nivel-y-rango]')?.innerText, huecos: Array.from(d.querySelectorAll('[data-hueco-de-vitrina]')).map((h) => h.dataset.huecoDeVitrina), mas: (() => { const b = d.querySelector('[data-mas-de-vitrina]')?.getBoundingClientRect(); return b ? { w: Math.round(b.width), h: Math.round(b.height) } : null })(), pill: d.querySelector('[data-abrir-vitrina]')?.innerText.trim(), dashed: Array.from(d.querySelectorAll('[data-hueco-de-vitrina="vacio"] span')).some((s) => getComputedStyle(s).borderTopStyle === 'dashed') } })()`)
     debe(!n1.titulo, 'nivel 1', 'sin títulos ganados, no sale el distintivo')
     debe(/^Nivel 1 ·/.test(n1.nivel ?? ''), 'nivel 1', `«${n1.nivel}»`)
-    debe(n1.huecos.join(',') === 'vacio,vacio,vacio' && !n1.mas && n1.dashed, 'vitrina', `(V34) sin logros: tres huecos iguales de puntos y sin [+] (${n1.huecos.join(',')})`)
-    debe(/^0 logros/.test(n1.pill ?? ''), 'vitrina', `«${n1.pill}»`)
+    debe(n1.huecos.join(',') === 'vacio,vacio,vacio' && !n1.mas, 'vitrina', `(V83) sin logros: tres huecos iguales (las 3 luces sin medalla) y sin [+] (${n1.huecos.join(',')})`)
+    debe(/^Mis logros/.test(n1.pill ?? ''), 'vitrina', `(V83) con 0 logros la esquina dice «Mis logros ›» (${n1.pill})`)
     await app.captura?.(`${CAPTURAS}/perfil_nivel_1.jpg`)
     // «0 logros ›» lleva a la vitrina (V34: ya no hay [+] en el hueco del medio).
     await ev("document.querySelector('[data-abrir-vitrina]').click(); true")

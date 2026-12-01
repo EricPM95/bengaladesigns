@@ -68,7 +68,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   // La vitrina: el hueco, el título y lo que se puede llevar.
   const superadas = clavesSuperadas(datos, items)
   debe(lleno.vitrina.baldas.sellos.huecos.every((k) => !superadas.has(k)), 'vitrina', 'la vitrina no se rellena sola con el bronce de un sello que ya es oro')
-  debe(baldaDe({ logro: 'sello' }) === 'sellos' && baldaDe({ logro: 'viajero:paises' }) === 'viajero' && baldaDe({ logro: 'viajero:fundador' }) === null && baldaDe({ logro: 'maravilla' }) === null, 'vitrina', 'qué va a cada balda; los exclusivos y la maravilla no se llevan')
+  debe(baldaDe({ logro: 'sello' }) === 'sellos' && baldaDe({ logro: 'viajero:paises' }) === 'viajero' && baldaDe({ logro: 'viajero:fundador' }) === 'exclusivos' && baldaDe({ logro: 'maravilla' }) === 'maravillas' && baldaDe({ logro: 'viajero:maravillas' }) === null, 'vitrina', 'qué va a cada balda (V86b: en la vitrina se elige de TODO: los exclusivos y las maravillas tienen su balda)')
   const cols = [...items.values()].filter((i) => i.logro === 'coleccion').map((i) => i.clave)
   const base = { items, guardada: { baldas: {}, titulo: null }, superadas }
   debe(ponerBalda({ ...base, balda: 'colecciones', huecos: cols.slice(0, 4) }).ok, 'vitrina', 'se puede guardar una balda de 4')

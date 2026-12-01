@@ -161,7 +161,7 @@ for (const [archivo, fase] of [['hoja_antes', 'antes'], ['hoja_dia1', 'durante']
       debe(!/Reclamar con tus fotos|Puedes reclamar|Yo también estaba|consiguió d+ sitios/i.test(t), 'antes', 'antes: sin «Reclamar con tus fotos», sin «Puedes reclamar hasta…» y sin «Yo también estaba»')
       debe(/LO QUE TE PUEDES LLEVAR/i.test(t) && /SECRETOS ENCONTRADOS/i.test(t) && /Con tu ruta puedes completar/.test(t), 'antes', 'antes: «Lo que te puedes llevar», los secretos y la franja de colecciones')
     } else {
-      debe(fase === 'durante' ? /^EN CURSO/i.test(etiqueta) : /^VIAJE TERMINADO/i.test(etiqueta), 'etiqueta', `${fase}: la etiqueta dice «${etiqueta}»`)
+      debe(fase === 'durante' ? /^VIAJE EN CURSO/i.test(etiqueta) : /^VIAJE TERMINADO/i.test(etiqueta), 'etiqueta', `${fase}: la etiqueta dice «${etiqueta}»`)
       debe(/Reclamar con tus fotos/.test(t) && /Puedes reclamar hasta/.test(t), fase, `${fase}: [Reclamar con tus fotos] y «Puedes reclamar hasta…»`)
       debe(!/LO QUE TE PUEDES LLEVAR/i.test(t), fase, `${fase}: NO lleva «Lo que te puedes llevar»`)
       debe(/SECRETOS ENCONTRADOS/i.test(t) && (await ev("Boolean(document.querySelector('[data-hueco-emblema]'))")), fase, `${fase}: los secretos, con sus siluetas`)

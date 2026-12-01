@@ -104,6 +104,15 @@ async function parteNavegador(lanza) {
   }
   const hay = (sel) => ev(`Boolean(document.querySelector(${JSON.stringify(sel)}))`)
   const texto = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)})?.innerText ?? '')`)
+  // (V83, V86b) Al acabar el viaje sale antes su pantalla de logro («Lo primero mil» de La vuelta al mundo, con [Seguir]) y DESPUÉS el resumen del viaje: se pasan esas rondas hasta que sale el resumen.
+  const hastaElResumen = async () => {
+    for (let i = 0; i < 8; i++) {
+      if (await hay('[data-resumen-del-viaje]')) return true
+      const toco = await ev("(() => { const x = [...document.querySelectorAll('button')].find((e) => /^Seguir$/.test((e.textContent || '').trim())); if (!x) return false; x.click(); return true })()")
+      await a.esp(toco ? 1500 : 700)
+    }
+    return hay('[data-resumen-del-viaje]')
+  }
   const cerrarResumen = async () => {
     await ev("(() => { document.querySelector('[data-resumen-del-viaje] [aria-label=Cerrar]')?.click(); return true })()")
     await a.esp(900)
@@ -130,7 +139,7 @@ async function parteNavegador(lanza) {
     // Al pulsarlo: resumen + HOY «después»; no se borra nada.
     await clic('Cerrar mi viaje')
     await a.esp(3500)
-    debe(await hay('[data-resumen-del-viaje]'), 'cerrar-abre-resumen', 'al pulsar [Cerrar mi viaje] se abre el resumen del viaje')
+    debe(await hastaElResumen(), 'cerrar-abre-resumen', 'al pulsar [Cerrar mi viaje] se abre el resumen del viaje')
     debe((await flag(`trazo:hoy:viaje-cerrado:${rid}`)) === 'si' && (await flag(`trazo:hoy:resumen-salio:${rid}`)) === 'si', 'cerrar-se-apunta', 'se apunta en el móvil que el viaje está cerrado y que el resumen ya salió')
     await cerrarResumen()
     const hoy = await ev('document.body.innerText.replace(/\\s+/g, " ")')
@@ -144,7 +153,7 @@ async function parteNavegador(lanza) {
     debe(!(await hay('[data-resumen-del-viaje]')), 'resumen-una-sola-vez-al-volver', 'al salir de HOY y volver, el resumen NO sale otra vez')
     await clic('Ver el resumen de mi viaje')
     await a.esp(2500)
-    debe(await hay('[data-resumen-del-viaje]'), 'resumen-a-mano', 'con [Ver el resumen de mi viaje] se vuelve a abrir cuando se quiere')
+    debe(await hastaElResumen(), 'resumen-a-mano', 'con [Ver el resumen de mi viaje] se vuelve a abrir cuando se quiere')
 
     // §2 El contenido del resumen (los datos del servidor de prueba).
     const t2 = await texto('[data-resumen-del-viaje]')
@@ -202,7 +211,7 @@ async function parteNavegador(lanza) {
     debe(!(await hay('[data-resumen-del-viaje]')) && (await hay('[data-hoy-vuelta-tarjeta]')), 'solo-no-antes-de-2h', 'a las 17:59 (1 h 59 min después de llegar al aeropuerto) NO sale el resumen y sigue la tarjeta de la vuelta')
     await montar({ ...base, min: 18 * 60 + 5 })
     await a.esp(3500)
-    debe(await hay('[data-resumen-del-viaje]'), 'solo-a-las-2h', 'a las 18:05 (más de 2 h después) el resumen sale solo')
+    debe(await hastaElResumen(), 'solo-a-las-2h', 'a las 18:05 (más de 2 h después) el resumen sale solo')
     debe((await flag(`trazo:hoy:resumen-salio:${rid}`)) === 'si' && (await flag(`trazo:hoy:viaje-cerrado:${rid}`)) === null, 'solo-se-apunta', 'se apunta que el resumen ya salió (sin marcar el viaje como cerrado a mano)')
     await cerrarResumen()
     await ev(`${R}.getState().setMode('explore')`)
@@ -213,7 +222,7 @@ async function parteNavegador(lanza) {
     // Sin pasar por el aeropuerto: 2 h después de la hora del vuelo.
     await montar({ ...base, min: (lanza ? 19 * 60 + 40 : 19 * 60 + 30) + 130, salio: null })
     await a.esp(3500)
-    debe(await hay('[data-resumen-del-viaje]'), 'solo-a-las-2h-del-vuelo', 'sin pasar por el aeropuerto, 2 h después de la hora del vuelo el resumen sale solo')
+    debe(await hastaElResumen(), 'solo-a-las-2h-del-vuelo', 'sin pasar por el aeropuerto, 2 h después de la hora del vuelo el resumen sale solo')
     await cerrarResumen()
   } finally {
     a.cerrar()

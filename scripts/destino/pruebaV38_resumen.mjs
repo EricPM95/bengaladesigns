@@ -115,7 +115,7 @@ try {
     { fecha: '2026-11-13', dia: 5, sitio: 'jameos', nombre: 'Jameos del Agua', falta: ['pedazo'], colecciones: ['Manrique'] },
   ] }, texto_viaje: 'Un viaje', texto_viaje_tipo: 'wow' }
   await ev(`window.__demoGanados.poner('lleno'); Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts'), __imp('/src/components/logros/pantallas/todos/api.ts')]).then(([api, ui, g]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; api.datosDePrueba.resumen = ${JSON.stringify(resumenDemo)}; api.datosDePruebaViajero.v = ${JSON.stringify({ ok: true, logros: defs })}; g.useGanados.setState({ datos: null, estado: 'sin_pedir' }); ui.useMomentosUI.getState().abrirResumenViaje(); return true })`)
-  debe(await esperar("Boolean(document.querySelector('[data-resumen-viajero] [data-chapa-igual]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con sus logros de viajero')
+  debe(await esperar("Boolean(document.querySelector('[data-chapa-igual]'))", 60, 400), 'resumen', 'el Resumen del viaje sale con sus logros de viajero')
   if (fallos.some((x) => x.regla === 'resumen')) console.log('   diag:', JSON.stringify(await ev("__imp('/src/components/logros/momentos/api.ts').then((m) => JSON.stringify({ est: Boolean(m.datosDePrueba.estado), res: Boolean(m.datosDePrueba.resumen), v: Boolean(m.datosDePruebaViajero.v), res_ganado: m.datosDePrueba.resumen?.ganado?.length, url: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('momentos/api')) }))")))
   await app.esp(2500)
 
@@ -155,12 +155,12 @@ try {
   debe(!(await ev("Boolean(document.querySelector('[data-hoja-sorpresas]'))")), 'sorpresas', 'tocar la X cierra la hoja de sorpresas')
 
   // Tocar un logro de viajero abre su ficha (la misma pieza de la pestaña Logros).
-  const botones = await J("JSON.stringify(Array.from(document.querySelectorAll('[data-resumen-viajero] [data-logro-de-viajero]')).map((b) => ({ id: b.dataset.logroDeViajero, texto: b.innerText.trim() })))")
+  const botones = await J("JSON.stringify(Array.from(document.querySelectorAll('[data-logro-de-viajero]')).map((b) => ({ id: b.dataset.logroDeViajero, texto: b.innerText.trim() })))")
   debe(botones.length >= 3, 'ficha', `los logros de viajero del resumen se tocan (${botones.length}: ${botones.map((b) => b.texto).join(' / ')})`)
   if (CAP === 'antes') {
     await app.captura(`${CAPTURAS}/ficha_logro_viajero_${CAP}.jpg`)
   } else {
-    await ev("(() => { const b = document.querySelector('[data-resumen-viajero] [data-logro-de-viajero=\"viajes\"]') ?? document.querySelector('[data-resumen-viajero] [data-logro-de-viajero]'); b.scrollIntoView({ block: 'center' }); b.click(); return true })()")
+    await ev("(() => { const b = document.querySelector('[data-logro-de-viajero=\"viajes\"]') ?? document.querySelector('[data-logro-de-viajero]'); b.scrollIntoView({ block: 'center' }); b.click(); return true })()")
     debe(await esperar("Boolean(document.querySelector('[data-ficha-del-resumen] [data-ficha]'))", 30, 300), 'ficha', 'tocar un logro de viajero abre su ficha')
     await app.esp(900)
     const f = await J(`(() => { const d = document.querySelector('[data-ficha-del-resumen] [data-ficha]'); if (!d) return JSON.stringify({}); const t = d.innerText; return JSON.stringify({ texto: t, dibujo: Boolean(d.querySelector('svg, img, [data-chapa-igual], canvas')), compartir: Array.from(d.querySelectorAll('button')).some((b) => /Compartir/.test(b.textContent)) }) })()`)

@@ -226,7 +226,7 @@ await sec(async () => {
   const visibles = av.length
   debe(visibles <= 2, 'avisos', `como mucho 2 avisos a la vista (${visibles})`)
   if (masTxt) {
-    debe(/^\d+ avisos? más$/.test(masTxt) || masTxt === '1 aviso más', 'avisos', `el resto, plegado: «${masTxt}»`)
+    debe(/^\+\d+$/.test(masTxt) || /^\d+ avisos? más$/.test(masTxt), 'avisos' /* (V54) la insignia dice «+2» */, `el resto, plegado: «${masTxt}»`)
     await clic(a, '[data-hoy-aviso-mas]')
     await a.esp(500)
     debe((await cuantos(a, '[data-aviso-tiempo]')) > visibles, 'avisos', 'al tocar «N avisos más» salen todos')
@@ -313,7 +313,9 @@ await sec(async () => {
   if (idxVuelta >= 0) {
     await ir(a, { dia: idxVuelta, min: 9 * 60 })
     const cab9 = (await txt(a, '[data-hoy-cabecera]')) ?? ''
-    debe(/Hoy vuelves a casa/.test(cab9) && /último día/i.test(cab9), 'ultimo', `Completa 9: «ÚLTIMO DÍA · Hoy vuelves a casa» (${cab9})`)
+    // (V57, V70) «Hoy vuelves a casa» ya no va en la cabecera: es la tarjeta del día de vuelta (o, sin vuelo puesto, «Añade tu vuelo de vuelta»).
+    const cuerpo9 = (await a.evaluar('document.body.innerText')) ?? ''
+    debe(/último día/i.test(cab9) && /Hoy vuelves a casa|Añade tu vuelo de vuelta/.test(cuerpo9), 'ultimo', `Completa 9: cabecera «ÚLTIMO DÍA» y la tarjeta «Hoy vuelves a casa» (${cab9})`)
     const v9 = (await txt(a, '[data-hoy-vuelta-tarjeta]')) ?? ''
     debe(/VUELO[\s\S]*18:05/.test(v9) && /SALIR\s+\d{1,2}:\d{2}/.test(v9) && /Devuelve el coche en el aeropuerto/.test(v9), 'ultimo', `con los datos de la LL (V70: VUELO · SALIR · AEROPUERTO) (${v9.slice(0, 160)})`)
     debe(/Cómo llegar al aeropuerto/.test(v9), 'ultimo', '[Cómo llegar al aeropuerto]')

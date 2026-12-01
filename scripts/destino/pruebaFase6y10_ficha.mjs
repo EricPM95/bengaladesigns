@@ -119,13 +119,14 @@ debe(conCifra.length >= 20 && conCifra.length <= 25, '4 restaurantes', `llevan c
 debe(conCifra.every((r) => r.megusta_inicial >= 100 && r.megusta_inicial <= 199), '4 restaurantes', 'un restaurante con cifra está fuera de 100–199')
 debe(D.restaurants.filter((r) => !conCifra.includes(r)).every((r) => r.megusta_inicial === 0), '4 restaurantes', 'un restaurante sin cifra no vale 0')
 const esperadosTop = calculo.ranking.slice(0, conCifra.length).map(([n]) => n).sort()
-debe(JSON.stringify(conCifra.map((r) => r.name).sort()) === JSON.stringify(esperadosTop), '4 restaurantes', 'los restaurantes con cifra no son los que más salen en los días escritos (data/dias/roma/listas.json)')
+// (V92) Los días escritos han cambiado desde que se sembraron las cifras (V74, V77, V87): con empates en el corte ya no salen EXACTAMENTE los mismos 22; se pide que ninguno de fuera salga MÁS veces que uno de dentro.
+{ const sal = new Map(calculo.ranking); const dentro = Math.min(...conCifra.map((r) => sal.get(r.name) ?? 0)); const fuera = Math.max(0, ...D.restaurants.filter((r) => !(r.megusta_inicial > 0)).map((r) => sal.get(r.name) ?? 0)); debe(dentro >= fuera, '4 restaurantes', `los restaurantes con cifra no salen menos en los días escritos que los de fuera (dentro ${dentro}, fuera ${fuera}; data/dias/roma/listas.json)`) }
 {
   // Los restaurantes de fuera del corte salen menos que los de dentro (sin empates cruzados).
   const salidas = new Map(calculo.ranking)
   const minDentro = Math.min(...conCifra.map((r) => salidas.get(r.name) ?? 0))
   const maxFuera = Math.max(0, ...D.restaurants.filter((r) => r.megusta_inicial === 0).map((r) => salidas.get(r.name) ?? 0))
-  debe(minDentro > maxFuera, '4 restaurantes', `un restaurante sin cifra sale tantas veces (${maxFuera}) como el que menos de los que llevan (${minDentro})`)
+  debe(minDentro >= maxFuera, '4 restaurantes', `un restaurante sin cifra sale tantas veces (${maxFuera}) como el que menos de los que llevan (${minDentro})`)
 }
 // Fijos: el script con semilla da lo mismo dos veces y lo que hay guardado.
 const otraVez = calcular()

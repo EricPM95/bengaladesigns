@@ -69,13 +69,13 @@ const maravilla = (n) => m('maravilla', { id: ORDEN[n - 1], n, maravillas: ORDEN
   const alReves = P.planificar([cole, emblema])
   debe(tal.map((p) => p.tipo).join() === 'emblema,maravilla_nueva' && alReves.map((p) => p.tipo).join() === 'emblema,maravilla_nueva', 'orden', `el Coliseo: primero el emblema (su película) y después «Una maravilla nueva», llegue como llegue (${tal.map((p) => p.tipo).join()} / ${alReves.map((p) => p.tipo).join()})`)
   const todo = P.planificar(P.ordenarComoElServidor([{ ...m('pais'), cat: 'pais' }, cole, { ...m('suma'), coleccion: 'imprescindibles', cat: 'pedazo' }, emblema, sello, { ...m('patrimonio'), cat: 'patrimonio' }]))
-  debe(todo.map((p) => p.tipo).join() === 'pedazos,emblema,sello,maravilla_nueva,pais,patrimonio', 'orden', `(V71) la ronda entera del Coliseo: pedazos, emblema, sello, «Una maravilla nueva», país y Patrimonio, cada uno su pantalla (${todo.map((p) => p.tipo).join()})`)
+  debe(todo.map((p) => p.tipo).join() === 'emblema,maravilla_nueva,pedazos,sello,pais,patrimonio', 'orden', `(V91) la ronda entera del Coliseo: emblema, «Una maravilla nueva», gemas, medalla, país y Patrimonio, cada uno su pantalla (${todo.map((p) => p.tipo).join()})`)
   debe(todo[3].momentos.length === 1, 'orden', 'sale de una en una')
   const dos = P.planificar([maravilla(1), maravilla(2)])
   debe(dos.map((p) => p.tipo).join() === 'maravilla_nueva,maravilla_nueva', 'orden', 'dos maravillas en la misma ronda: una pantalla cada una (de una en una)')
   debe(P.sonidoDePantalla('maravilla_nueva') === 'maravilla_nueva' && P.sonidoDePantalla('final7') === 'maravilla', 'sonido', 'la pantalla suena «maravilla_nueva»; el final de las 7 sigue con «maravilla»')
   const rep = sinComentarios(leer('src/components/logros/momentos/Reproductor.tsx'))
-  debe(/return sonidoDePantalla\(p\.tipo\)/.test(rep) && !/maravilla_nueva/.test(rep), 'sonido', 'el Reproductor saca el sonido de cada pantalla del plan (una sola fuente: plan.ts)')
+  debe(/sonidoDeLaPantalla\(p\)/.test(rep) && !/maravilla_nueva/.test(rep), 'sonido', 'el Reproductor saca el sonido de cada pantalla del plan (una sola fuente: plan.ts)')
   // El primer aviso al ganarlo (reproducirMomentos / sonidoDeMomentos).
   const m1 = [{ tipo: 'maravilla', n: 1 }]
   debe(S.sonidoDeMomentos(['maravilla'], m1) === 'maravilla_nueva' && S.sonidoDeMomentos(['maravilla'], [{ tipo: 'maravilla', n: 7 }]) === 'maravilla' && S.sonidoDeMomentos(['maravilla']) === 'maravilla', 'sonido', 'al ganarla suena «maravilla_nueva» (1.ª a 6.ª) o «maravilla» (la 7.ª, el final)')

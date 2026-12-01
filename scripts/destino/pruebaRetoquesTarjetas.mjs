@@ -36,7 +36,7 @@ export { FilaCoche, trayectoDeVuelta } from '${path.resolve('src/components/rout
 `,
 )
 const salida = path.join(tmp, 'codigo.cjs')
-await build({ entryPoints: [entrada], bundle: true, platform: 'node', format: 'cjs', outfile: salida, logLevel: 'silent', jsx: 'automatic', loader: { '.svg': 'dataurl' }, nodePaths: [path.resolve('node_modules')] })
+await build({ entryPoints: [entrada], bundle: true, platform: 'node', format: 'cjs', outfile: salida, logLevel: 'silent', define: { 'import.meta.env': '{}' }, jsx: 'automatic', loader: { '.svg': 'dataurl' }, nodePaths: [path.resolve('node_modules')] })
 const { createElement, renderToStaticMarkup, displayStopName, horarioDeLaTarjeta, etiquetaDeHorario, etiquetasDeParada, visibleTags, FilaCoche, trayectoDeVuelta } = await import(pathToFileURL(salida).href)
 
 try {
@@ -61,7 +61,7 @@ try {
   debe(!/Abre|Última/i.test(horarioDeLaTarjeta(tr(['10:00', '18:00'])) ?? ''), 'H3', 'ni «Abre» ni «Última entrada» en la tarjeta')
   debe(horarioDeLaTarjeta({ ...tr(['10:00', '18:00']), cerrado: true, texto: 'Cerrado este día' }) === 'Cerrado este día', 'H4', 'cerrado: «Cerrado este día»')
   debe(etiquetaDeHorario(tr(['9:00', '13:00'], ['15:00', '19:00'])) === '09:00–13:00 y 15:00–19:00', 'H5', 'la etiqueta de la ficha no cambia')
-  debe(/horarioDeLaTarjeta\(horario\)/.test(leer('src/components/route/dayDetail/StopAccordion.tsx')), 'H6', 'StopAccordion usa el horario corto')
+  debe(/horarioDeLaTarjeta\(horario[,)]/.test(leer('src/components/route/dayDetail/StopAccordion.tsx')), 'H6', 'StopAccordion usa el horario corto')
 
   // ── 3. La foto en grande ──
   const visor = leer('src/components/route/fotos/VisorDeFotos.tsx')

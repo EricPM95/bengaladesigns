@@ -74,9 +74,9 @@ debe(/lanzarote: 'Atlantic\/Canary'/.test(hora) && D.timezone === 'Atlantic/Cana
 
 // ── Ronda 2: zona y pase al motor, y la vuelta en coche ──
 const av = crudo('src/lib/adaptarVuelos.ts')
-debe(/export async function adaptarDiasDeCoche/.test(av) && /coche: cocheRespuesta/.test(av) /* LZ2b1: antes «zona, pase: true, coche: cocheRespuesta»; ahora zona y pase salen de opciones.cambioDeCoche */ && av.includes("'/api/rebuild-day'"), 'R1a', 'elegir la zona rehace cada día con zona+pase+coche por /api/rebuild-day')
-debe(av.includes("otro.que === 'zona')) void adaptarDiasDeCoche()"), 'R1b', 'el enganche de la zona llama a adaptarDiasDeCoche solo en Lanzarote')
-debe(/!pagoActivo()/.test(av.slice(av.indexOf('export async function adaptarDiasDeCoche'))), 'R1c', 'sin pase no rehace nada')
+debe(/export function adaptarDiasDeCoche/.test(av) && /async function adaptarDiasDeCocheYa/.test(av) /* V86h: la fila (enFilaDeAdaptar) llama a ...Ya */ && /coche: cocheRespuesta/.test(av) /* LZ2b1: antes «zona, pase: true, coche: cocheRespuesta»; ahora zona y pase salen de opciones.cambioDeCoche */ && av.includes("'/api/rebuild-day'"), 'R1a', 'elegir la zona rehace cada día con zona+pase+coche por /api/rebuild-day')
+debe(/esDestinoDeCoche\(inicial\.destination\) && cambios\.some\(\(otro\) => otro\.que === 'zona'\)\) await adaptarDiasDeCoche\(\)/.test(av), 'R1b', 'el enganche de la zona llama a adaptarDiasDeCoche solo en Lanzarote')
+debe(/!pagoActivo()/.test(av.slice(av.indexOf('async function adaptarDiasDeCocheYa'))), 'R1c', 'sin pase no rehace nada')
 const ad = crudo('src/components/route/AdaptarDiasDeCoche.tsx')
 debe(ad.includes('usePagoActivo') && crudo('src/components/route/RouteScreen.tsx').includes('<AdaptarDiasDeCoche />'), 'R1d', 'al abrir el viaje con pase se adaptan los días')
 debe(coche.includes('VueltaEnCoche') && panel.includes('<VueltaEnCoche') && coche.includes('Todas las horas son de Canarias'), 'R2a', '«Hoy vuelves a casa» con el trayecto en coche al aeropuerto y la hora de Canarias')

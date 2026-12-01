@@ -1,0 +1,8 @@
+[
+{"id":"0","texto":"Que la batería vaya más rápida (sin tocar la app)","estado":"parcial","explicacion":"Ya venía así desde la 10S: un solo Vite estable, 2 Chrome y 3 de Node a la vez, las más largas primero. No he cambiado el script ni subido de 2 Chrome (regla de memoria). La batería entera tarda 126 min (antes) y 146 min (después)."},
+{"id":"1","texto":"La batería entera, guardando cada resultado al momento","estado":"ok","explicacion":"Antes: 293 bien / 81 mal de 374 (126 min). Se cortó una vez por un reinicio del PC y se repitió entera."},
+{"id":"2","texto":"Cada prueba en rojo en A, B o C","estado":"ok","explicacion":"A: 63 reescritas · B: 1 · C: 13 · a veces: 5. Detalle en PRUEBAS_A_CERO.md."},
+{"id":"3","texto":"Las que fallan a veces","estado":"ok","explicacion":"V36_cliente, HOY2_B y HOY2_C pasaron en la batería. 5 pasan solas sin tocarlas y 8 más cayeron solo en la pasada final por la carga y pasan solas en 0. No he reescrito esperas para ellas (no hay tiempo de pasar otra batería); van solas."},
+{"id":"4","texto":"Al final, la batería entera otra vez","estado":"parcial","explicacion":"Después: 353 bien / 21 mal; repetidas solas las 8 de la carga, 361 bien / 13 mal. Lo que queda son solo las C."},
+{"id":"5","texto":"Entregables y línea del CHECKLIST","estado":"ok","explicacion":"PRUEBAS_A_CERO.md, DECISIONES_P1.md, REPASO_P1.md, P1_puntos.json y CHECKLIST_P1_V92b.md."}
+]

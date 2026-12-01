@@ -52,8 +52,10 @@ console.log('2. Los destinos del mapa (en un archivo que Eric puede cambiar), lo
   debe(d.salida.find((x) => x.nombre === 'Cancún').iso === 'mx', 'destinos', 'Cancún lleva la bandera de México')
   const publica = leerDestinosCurados('data')
   const admin = leerDestinosCurados('data', { esAdmin: true })
-  debe(publica.map((x) => x.clave).join() === 'roma' && admin.map((x) => x.clave).sort().join() === 'lanzarote,roma', 'ocultos', 'los destinos ocultos (Lanzarote) solo salen para administradores: lo demás, solo Roma')
-  debe(publica[0].linea === 'La ciudad eterna' && admin.find((x) => x.clave === 'lanzarote').linea === 'Isla de volcanes', 'linea', 'la línea corta de cada destino está en sus datos («La ciudad eterna», «Isla de volcanes»)')
+  // (V77, Eric 27-nov) Lanzarote se publicó: por defecto NO hay destinos ocultos y sale para todos. El mecanismo sigue: con un destino en la lista de ocultos, solo lo ve el administrador.
+  const conOculto = leerDestinosCurados('data', { ocultos: new Set(['lanzarote']) })
+  debe(publica.map((x) => x.clave).sort().join() === 'lanzarote,roma' && admin.map((x) => x.clave).sort().join() === 'lanzarote,roma' && conOculto.map((x) => x.clave).join() === 'roma' && leerDestinosCurados('data', { esAdmin: true, ocultos: new Set(['lanzarote']) }).length === 2, 'ocultos', 'por defecto no hay destinos ocultos (Lanzarote sale para todos); un destino puesto como oculto solo lo ve el administrador')
+  debe(publica.find((x) => x.clave === 'roma').linea === 'La ciudad eterna' && admin.find((x) => x.clave === 'lanzarote').linea === 'Isla de volcanes', 'linea', 'la línea corta de cada destino está en sus datos («La ciudad eterna», «Isla de volcanes»)')
   const m = leer('supabase/migrations/0089_viajero_primera_vez.sql')
   debe(m.includes("('viajero_primera_vez', 'user_id')") && fs.existsSync('docs/dias/COMPROBAR_0089.sql') && leer('scripts/destino/pruebaTanda10J.mjs').includes('viajero_primera_vez'), 'empezar_de_cero', 'la migración 0089 crea la tabla, mete la tabla en «Empezar de cero» y tiene su COMPROBAR y su sitio en pruebaTanda10J (los tres pasos)')
   debe(/anio_nacimiento smallint/.test(m) && !/ritmo|gustos/i.test(m.replace(/--.*$/gm, '')), 'tres_datos', 'la tabla solo tiene frecuencia, compañía y año: ni ritmo ni gustos')
@@ -79,6 +81,25 @@ const esperar = async (a, js, n = 60) => {
 const pasarBienvenida = async (a) => {
   await esperar(a, "Boolean(document.querySelector('[data-bienvenida-primera-vez]'))")
   await a.evaluar("document.querySelector('[data-empezar]')?.click(); true")
+}
+// (V83) El Perfil ya no lleva el mapa pequeño con pines: lleva la tarjeta «¿A dónde te apetece ir?», que abre el globo grande; en el globo hay una tarjeta por destino.
+const abrirGlobo = async (a) => {
+  if (await a.evaluar("Boolean(document.querySelector('[data-globo-destinos]'))")) return
+  await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
+  await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
+  await esperar(a, "Boolean(document.querySelector('[data-globo-tarjeta]'))", 200)
+  await a.esp(600)
+}
+const irA = async (a, clave) => {
+  await abrirGlobo(a)
+  await a.evaluar(`(() => { const b = document.querySelector('[data-globo-tarjeta="${clave}"]'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
+}
+const pinesDelGlobo = async (a) => {
+  await abrirGlobo(a)
+  const r = JSON.parse(await a.evaluar("JSON.stringify([...document.querySelectorAll('[data-globo-tarjeta]')].map((x) => x.getAttribute('data-globo-tarjeta') + ':' + x.getAttribute('data-listo')))"))
+  await a.evaluar("document.querySelector('[data-globo-cerrar]')?.click(); true")
+  await a.esp(500)
+  return r
 }
 const clic = (a, sel) => a.evaluar(`(() => { const e = document.querySelector('${sel}'); if (!e) return false; if (e.click) e.click(); else e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return true })()`)
 const CURADOS_PRUEBA = "window.__destinosCurados = [{ clave: 'roma', nombre: 'Roma', pais: 'Italia', iso: 'it', lat: 41.9028, lng: 12.4964, linea: 'La ciudad eterna', portada: '/fotos/roma/dia_coliseo.jpg', portada_pequena: '/fotos/roma/dia_coliseo_p.jpg' }, { clave: 'lanzarote', nombre: 'Lanzarote', pais: 'España', iso: 'es', lat: 29.0469, lng: -13.59, linea: 'Isla de volcanes', portada: '/fotos/lanzarote/playas_de_papagayo.jpg', portada_pequena: '/fotos/lanzarote/playas_de_papagayo_p.jpg' }];"
@@ -121,7 +142,7 @@ console.log('3. Una cuenta nueva ve las preguntas una vez y acaba en el Perfil')
     debe(/En qué país vives/.test(await a.evaluar('document.body.innerText')) && (await a.evaluar("document.querySelectorAll('[data-pais]').length")) > 100, 'pais', 'pregunta 5: ¿En qué país vives? con la lista de países')
     await a.evaluar("document.querySelector('[data-pais][aria-pressed=\"true\"]')?.click(); true")
     await clic(a, '[data-continuar]')
-    const sale =await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
+    const sale =await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     debe(sale, 'perfil', 'al acabar la última pregunta, directo al Perfil (con el mapa)')
     const g = JSON.parse(await a.evaluar('JSON.stringify(window.__demoPrimeraVez)'))
     debe(g.guardados === 1 && g.frecuencia === 'dos_o_tres' && g.compania === 'pareja' && g.franja_edad === null, 'tres_datos', 'se guardó la frecuencia y con quién; la edad sin marcar NO se guardó')
@@ -132,12 +153,12 @@ console.log('3. Una cuenta nueva ve las preguntas una vez y acaba en el Perfil')
     debe(!q.origen && !q.destino && !q.companion && !q.ritmo && q.experiencias === 0, 'sin_rellenar', `el cuestionario de crear viaje sale como siempre, sin rellenar nada (${JSON.stringify(q)})`)
 
     console.log('4. El Perfil del viajero nuevo: el de siempre más el mapa')
-    await esperar(a, "document.querySelectorAll('[data-pin]').length >= 4")
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     await a.esp(800)
     const p = JSON.parse(await a.evaluar(`JSON.stringify({
-      mapa: Boolean(document.querySelector('[data-mapa-primera-vez]')),
-      titulo: /A dónde te apetece ir/.test(document.body.innerText),
-      mapaSvg: Boolean(document.querySelector('svg[data-mapa-destinos]')),
+      mapa: Boolean(document.querySelector('[data-tarjeta-donde-ir]')),
+      titulo: /A dónde te apetece ir/.test(document.querySelector('[data-tarjeta-donde-ir]')?.getAttribute('aria-label') ?? ''),
+      mapaSvg: document.querySelectorAll('[data-postal]').length === 3,
       mapbox: Boolean(document.querySelector('.mapboxgl-map, canvas.mapboxgl-canvas')),
       pines: [...document.querySelectorAll('[data-pin]')].map((x) => x.getAttribute('data-pin') + ':' + x.getAttribute('data-listo')),
       lista: [...document.querySelectorAll('[data-destino-lista]')].map((x) => x.getAttribute('data-destino-lista')),
@@ -147,18 +168,19 @@ console.log('3. Una cuenta nueva ve las preguntas una vez y acaba en el Perfil')
       mas: (() => { const b = document.querySelector('[data-anadir-viaje]'); return b ? { texto: b.innerText.trim(), reflejo: document.getAnimations().some((x) => x.animationName === 'bmShine') } : null })(),
       toque: true
     })`))
-    debe(p.mapa && p.titulo && p.mapaSvg && !p.mapbox, 'mapa', 'el Perfil lleva «¿A dónde te apetece ir?» con el mapa DIBUJADO (SVG), nunca un Mapbox')
+    debe(p.mapa && p.titulo && p.mapaSvg && !p.mapbox, 'mapa', '(V83) el Perfil lleva la tarjeta «¿A dónde te apetece ir?» con sus 3 postales (no el mapa pequeño), y ningún Mapbox hasta abrirla')
     debe(p.vitrina && p.pasaporte, 'perfil', 'sigue siendo el Perfil de siempre: su vitrina y su pasaporte')
     debe(!p.botonGrande, 'perfil', 'fuera el botón grande [Crear mi viaje] del Perfil')
     debe(!p.sorteo, 'sorteo', 'ni rastro del sorteo en el Perfil')
-    debe(p.lista.length === 0 && p.pines.some((x) => x.startsWith('roma:1')) && p.pines.length >= 3, 'destinos', `(V42) destinos: sin lista en el bloque; el globo pequeño lleva Roma (listo) y los «Próximamente» (${p.pines.join(', ')})`)
+    const pinesG = await pinesDelGlobo(a)
+    debe(p.lista.length === 0 && pinesG.some((x) => x.startsWith('roma:1')) && pinesG.length >= 3, 'destinos', `(V42, V83) destinos: sin lista en el Perfil; el globo grande lleva una tarjeta por destino: Roma (listo) y los «Próximamente» (${pinesG.join(', ')})`)
     debe(p.continentes.length === 0, 'destinos', '(V42) la lista por continentes está en el globo grande, no en el Perfil')
     debe(p.toque, 'toque', 'cada destino de la lista se toca bien con el dedo (44 px o más)')
     debe(p.mas && p.mas.texto === '' && p.mas.reflejo, 'boton_mas', 'el «+» flotante es el de siempre, SIN texto, con el reflejo que pasa (versión C)')
     await a.captura(`${CAP}/P1_perfil_nuevo.jpg`)
 
     console.log('5. La tarjeta de un destino: listo, «Próximamente» y el «+» escondido')
-    await clic(a, '[data-pin="roma"]')
+    await irA(a, 'roma')
     await esperar(a, "Boolean(document.querySelector('[data-tarjeta-destino=\"roma\"] [data-llevar-numeros]')) && !/·/.test(document.querySelector('[data-llevar-numeros]').innerText)")
     const t = JSON.parse(await a.evaluar(`JSON.stringify({ texto: document.querySelector('[data-tarjeta-destino]').innerText.replace(/\\s+/g, ' '), ver: Boolean(document.querySelector('[data-ver-destino]')), crear: Boolean(document.querySelector('[data-crear-viaje-destino]')), mas: Boolean(document.querySelector('[data-anadir-viaje]')) })`))
     debe(/Roma/.test(t.texto) && /LO QUE TE PUEDES LLEVAR/i.test(t.texto) && /medalla/.test(t.texto) && /colecciones/.test(t.texto) && /emblemas secretos/.test(t.texto) && t.ver && t.crear, 'tarjeta', `la tarjeta de Roma: nombre, «Lo que te puedes llevar» con medallas, colecciones y emblemas, [Ver destino] y [Crear viaje] (${t.texto})`)
@@ -167,7 +189,7 @@ console.log('3. Una cuenta nueva ve las preguntas una vez y acaba en el Perfil')
     await clic(a, '[data-tarjeta-destino] > div:first-child')
     await a.esp(300)
     debe(Boolean(await a.evaluar("Boolean(document.querySelector('[data-anadir-viaje]'))")), 'boton_mas', 'al cerrar la tarjeta el «+» vuelve')
-    await clic(a, '[data-pin="florencia"]')
+    await irA(a, 'florencia')
     await a.esp(500)
     const f = await a.evaluar("document.querySelector('[data-tarjeta-destino]').innerText.replace(/\\s+/g, ' ')")
     debe(/Próximamente/.test(f) && /Lo estamos preparando\. Te lo contamos en cuanto esté\./.test(f) && /Avísame/.test(f), 'proximamente', `un «Próximamente»: «Lo estamos preparando. Te lo contamos en cuanto esté.» y [Avísame] (${f})`)
@@ -180,7 +202,7 @@ console.log('3. Una cuenta nueva ve las preguntas una vez y acaba en el Perfil')
 
     console.log('6. [Ver destino] sin viaje y [Crear viaje] con el destino elegido')
     await clic(a, '[data-tarjeta-destino] > div:first-child')
-    await clic(a, '[data-pin="roma"]')
+    await irA(a, 'roma')
     await esperar(a, "Boolean(document.querySelector('[data-ver-destino]'))")
     await clic(a, '[data-ver-destino]')
     await esperar(a, "Boolean(document.querySelector('[data-pagina-destino] [data-lo-que-te-puedes-llevar]'))")
@@ -227,12 +249,12 @@ console.log('7. Lanzarote (solo administradores): su tarjeta, [Crear viaje] y su
       await a.esp(200)
       await clic(a, '[data-saltar]')
     }
-    await esperar(a, "document.querySelectorAll('[data-pin]').length >= 4")
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     const g = JSON.parse(await a.evaluar('JSON.stringify(window.__demoPrimeraVez)'))
     debe(g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'una_vez', 'saltando todas las preguntas queda «hecho» sin guardar ningún dato')
-    const lista = await a.evaluar("[...document.querySelectorAll('[data-pin]')].map((x) => x.getAttribute('data-pin') + ':' + x.getAttribute('data-listo')).join()")
+    const lista = (await pinesDelGlobo(a)).join()
     debe(/(^|,)lanzarote:1/.test(lista), 'ocultos', `para el administrador sale también Lanzarote (${lista})`)
-    await clic(a, '[data-pin="lanzarote"]')
+    await irA(a, 'lanzarote')
     await esperar(a, "Boolean(document.querySelector('[data-crear-viaje-destino]'))")
     await a.captura(`${CAP}/P2_tarjeta_lanzarote.jpg`)
     await clic(a, '[data-crear-viaje-destino]')
@@ -252,8 +274,8 @@ console.log('7. Lanzarote (solo administradores): su tarjeta, [Crear viaje] y su
       await clic(a, '[data-saltar]')
       await a.esp(250)
     }
-    await esperar(a, "document.querySelectorAll('[data-pin]').length >= 4")
-    await clic(a, '[data-pin="lanzarote"]')
+    await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
+    await irA(a, 'lanzarote')
     await esperar(a, "Boolean(document.querySelector('[data-ver-destino]'))")
     await clic(a, '[data-ver-destino]')
     await esperar(a, "Boolean(document.querySelector('[data-linea-destino]'))")
@@ -289,7 +311,7 @@ console.log('8. Con un viaje, el Perfil vuelve a ser el de siempre; quien ya con
     await a.esp(800)
     await a.evaluar("import('/src/store/usePerfilUi.ts').then((m) => m.usePerfilUi.getState().abrir()); true")
     await a.esp(2500)
-    const p = JSON.parse(await a.evaluar("JSON.stringify({ mapa: Boolean(document.querySelector('[data-mapa-primera-vez]')), preguntas: Boolean(document.querySelector('[data-preguntas-primera-vez]')), misViajes: Boolean(document.querySelector('[data-mis-viajes]')) })"))
+    const p = JSON.parse(await a.evaluar("JSON.stringify({ mapa: Boolean(document.querySelector('[data-tarjeta-donde-ir]')), preguntas: Boolean(document.querySelector('[data-preguntas-primera-vez]')), misViajes: Boolean(document.querySelector('[data-mis-viajes]')) })"))
     // (V39) La bola «¿A dónde te apetece ir?» sale ahora en el Perfil de TODOS: con un viaje, debajo del pasaporte, y «Mis viajes» como siempre.
     debe(p.mapa && !p.preguntas && p.misViajes, 'con_viaje', 'con un viaje el Perfil es el de siempre (con «Mis viajes») y, debajo del pasaporte, la bola (V39)')
   } finally {

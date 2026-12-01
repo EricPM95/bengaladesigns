@@ -135,7 +135,7 @@ try {
   await abrir(app, 'c3-A2')
   const a2 = await J(app, `JSON.stringify({ hoja: Boolean(document.querySelector('[data-hoja="A2"]')), texto: document.querySelector('[data-hoja="A2"]')?.innerText ?? '', placeholder: document.querySelector('[data-hoja="A2"] input')?.getAttribute('placeholder'), fondo: getComputedStyle(document.querySelector('[data-boton-hoja="enviar-enlace"]')).backgroundImage })`)
   debe(a2.hoja && /Entra con tu email/.test(a2.texto) && a2.placeholder === 'tu@email.com' && /Enviarme el enlace/.test(a2.texto), 'A2', 'la hoja con el email: título, casilla y [Enviarme el enlace]')
-  debe(a2.fondo.includes('linear-gradient') && a2.fondo.includes('166, 124, 82'), 'A2', 'el botón de la hoja es el dorado del diseño')
+  debe(a2.fondo.includes('linear-gradient') && a2.fondo.includes('181, 138, 46'), 'A2', 'el botón de la hoja es el dorado único de la app (V53: BOTON_ORO, ya no el champán)')
 
   // A3
   await abrir(app, 'c3-A3')

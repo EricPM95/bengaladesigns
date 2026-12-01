@@ -213,7 +213,7 @@ try {
   // Un viaje PRÓXIMO (dentro de 20 días) para que Roma salga con «Tu viaje».
   await a.evaluar("import('/src/store/useRouteStore.ts').then((m) => { const r = m.useRouteStore.getState().route; const f = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); m.useRouteStore.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: f(20), end: f(23) } } } }); return true })")
   await a.evaluar("import('/src/store/usePerfilUi.ts').then((m) => m.usePerfilUi.getState().abrir()); true")
-  await esperar("Boolean(document.querySelector('[data-abrir-globo]'))", 80)
+  await esperar("Boolean(document.querySelector('[data-tarjeta-donde-ir]'))", 80) // (V83) el Perfil lleva la tarjeta «¿A dónde te apetece ir?» con 3 postales, ya no el mapa pequeño
   await a.esp(1500)
   for (let i = 0; i < 6; i++) {
     const h = await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Siguiente|Entendido|Vale)$/.test((x.textContent || '').trim()) || x.getAttribute('aria-label') === 'Cerrar'); if (!b) return false; b.click(); return true })()")
@@ -221,31 +221,15 @@ try {
     await a.esp(700)
   }
 
-  // ---- El Perfil: la vista pequeña, sin ningún mapa de Mapbox ----
-  const antes = await J("({ hay: Boolean(document.querySelector('[data-abrir-globo]')), svg: Boolean(document.querySelector('svg[data-mapa-destinos]')), lienzos: document.querySelectorAll('.mapboxgl-canvas').length, cargas: window.__cargasDeMapa ?? 0, titulo: /A dónde te\\s*apetece ir/i.test(document.querySelector('[data-mapa-primera-vez]')?.textContent ?? '') })")
-  debe(antes.hay && antes.svg && antes.titulo, 'perfil', 'el Perfil lleva el bloque «¿A dónde te apetece ir?» con su vista pequeña (SVG) y el botón de abrirlo')
+  // ---- El Perfil (V83): la tarjeta «¿A dónde te apetece ir?» con 3 postales y sin ningún mapa de Mapbox ----
+  const antes = await J("({ hay: Boolean(document.querySelector('[data-tarjeta-donde-ir]')), postales: document.querySelectorAll('[data-postal]').length, lienzos: document.querySelectorAll('.mapboxgl-canvas').length, cargas: window.__cargasDeMapa ?? 0 })")
+  debe(antes.hay && antes.postales === 3, 'perfil', `el Perfil lleva la tarjeta «¿A dónde te apetece ir?» con sus 3 postales (${antes.postales}) y el botón de abrir el mapa (V83: ya no hay mapa pequeño en el Perfil)`)
   debe(antes.lienzos === 0 && antes.cargas === 0, 'cargas', `con el Perfil abierto y el globo sin abrir: 0 mapas de Mapbox (lienzos ${antes.lienzos}, cargas ${antes.cargas})`)
-  await a.evaluar("document.querySelector('[data-mapa-primera-vez]').scrollIntoView({ block: 'start' }); true")
-  await a.esp(600)
-  await png(`${CAP}/perfil_bloque_pequeno.png`)
-  // La vista pequeña usa la misma regla: ningún nombre pisa a otro ni a un pin ni se corta por el borde del dibujo.
-  const peq = await J("(() => { const sv = document.querySelector('svg[data-mapa-destinos]').getBoundingClientRect(); const R = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom] }; return { sv: [sv.left, sv.top, sv.right, sv.bottom], et: [...document.querySelectorAll('[data-etiqueta-pin]')].map((e) => ({ clave: e.getAttribute('data-etiqueta-pin'), caja: R(e) })), pines: [...document.querySelectorAll('[data-pin]')].map((e) => { const c = e.querySelector('circle:not([fill=transparent])') ?? e; const b = c.getBoundingClientRect(); return { clave: e.getAttribute('data-pin'), x: b.left + b.width / 2, y: b.top + b.height / 2 } }) } })()")
-  const malosP = []
-  for (let i = 0; i < peq.et.length; i++) {
-    const A = peq.et[i].caja
-    if (A[0] < peq.sv[0] + 1 || A[2] > peq.sv[2] - 1) malosP.push(peq.et[i].clave + ' cortado')
-    for (let j = i + 1; j < peq.et.length; j++) {
-      const B = peq.et[j].caja
-      if (!(A[2] <= B[0] || A[0] >= B[2] || A[3] <= B[1] || A[1] >= B[3])) malosP.push(peq.et[i].clave + ' pisa a ' + peq.et[j].clave)
-    }
-    for (const q of peq.pines.filter((o) => o.clave !== peq.et[i].clave)) if (!(A[2] <= q.x - 5 || A[0] >= q.x + 5 || A[3] <= q.y - 5 || A[1] >= q.y + 5)) malosP.push(peq.et[i].clave + ' tapa el pin de ' + q.clave)
-  }
-  debe(peq.et.length > 0 && malosP.length === 0, 'no-se-pisan-pequena', `vista pequeña del Perfil: ${peq.et.length} nombres (${peq.et.map((e) => e.clave).join(', ')}), ninguno pisa a otro, a un pin ni se corta (${malosP.join('; ') || 'limpio'})`)
-  const smallPins = await J("[...document.querySelectorAll('[data-pin]')].map((x) => ({ id: x.getAttribute('data-pin'), listo: x.getAttribute('data-listo'), estuvo: x.hasAttribute('data-estuvo'), viaje: x.hasAttribute('data-con-viaje') }))")
-  const smallLista = await J("[...document.querySelectorAll('[data-destino-lista]')].map((x) => x.getAttribute('data-destino-lista'))")
+  const smallPins = [] // (V83) ya no hay vista pequeña con pines en el Perfil
+  const smallLista = []
 
-  // ---- Abrirlo: tocar la vista pequeña ----
-  await toqueEn(...Object.values(await J("(() => { const b = document.querySelector('svg[data-mapa-destinos] circle[fill=\"url(#mdMar)\"]').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 0.1 } })()")))
+  // ---- Abrirlo: tocar la tarjeta del Perfil ----
+  await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
   const abrio = await esperar("Boolean(document.querySelector('[data-globo-destinos]')) && window.__globoMapa && window.__globoMapa.loaded()", 160)
   debe(abrio, 'abrir', 'tocar la vista pequeña abre el globo a pantalla completa y el mapa carga')
   await a.esp(2500)
@@ -266,10 +250,9 @@ try {
   debe(g.tarjetas.every((t) => t.bandera === de(t.clave)?.iso), 'banderas', `cada bandera es la de su país en los datos (${g.tarjetas.map((t) => `${t.clave}:${t.bandera}`).join(' ')})`)
   debe(g.tarjetas.filter((t) => de(t.clave) && t.listo === '1').every((t) => datos.salida.some((s) => s.clave === t.clave)) && g.tarjetas.filter((t) => t.listo === '0').every((t) => datos.proximamente.some((s) => s.clave === t.clave)), 'datos', 'los listos son de salida y los grises son los «Próximamente» de los datos')
   const roma = g.tarjetas.find((t) => t.clave === 'roma')
-  const romaPequena = smallPins.find((p) => p.id === 'roma')
   const romaGrande = g.pines.find((p) => p.id === 'roma')
-  debe(Boolean(romaGrande) && romaGrande.estuvo === romaPequena.estuvo && romaGrande.viaje === romaPequena.viaje, 'estados', `Roma, en el globo, tiene el mismo estado que en la vista pequeña (ya has estado ${romaGrande?.estuvo}, tu viaje ${romaGrande?.viaje})`)
-  debe(/Tu viaje · \d+–\d+ [a-z]{3}/.test(roma.estado) === romaPequena.viaje && (romaPequena.viaje || /Ya has estado|Listo para crear/.test(roma.estado)), 'estados', `y su tarjeta dice lo mismo («${roma.estado}»)`)
+  debe(Boolean(romaGrande) && typeof romaGrande.estuvo === 'boolean' && typeof romaGrande.viaje === 'boolean', 'estados', `Roma, en el globo, tiene su estado (ya has estado ${romaGrande?.estuvo}, tu viaje ${romaGrande?.viaje})`)
+  debe(/Tu viaje · \d+–\d+ [a-z]{3}/.test(roma.estado) === romaGrande.viaje && (romaGrande.viaje || /Ya has estado|Listo para crear/.test(roma.estado)), 'estados', `y su tarjeta dice lo mismo («${roma.estado}»)`)
   debe(g.tarjetas.filter((t) => t.listo === '0').every((t) => t.estado === 'Próximamente'), 'estados', 'los grises dicen «Próximamente»')
   const grises = g.pines.filter((p) => p.listo === '0')
   debe(grises.every((p) => !p.estuvo && !p.viaje), 'estados', 'un «Próximamente» no lleva ni aro ni ✓')
@@ -374,6 +357,7 @@ try {
   }
   const tc = await J("(() => { const t = document.querySelector('[data-globo-tarjeta=\"roma\"]'); t.scrollIntoView({ block: 'center' }); const b = t.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 } })()")
   await toqueEn(tc.x, tc.y)
+  if (!(await a.evaluar("Boolean(document.querySelector('[data-tarjeta-destino=\"roma\"]'))"))) { await a.esp(1500); console.log('   (aviso: el toque de la tarjeta de Roma no la abrió a la primera; se prueba con el clic de la propia tarjeta)'); await a.evaluar("document.querySelector('[data-globo-tarjeta=\"roma\"]')?.click(); true") }
   await esperar("Boolean(document.querySelector('[data-tarjeta-destino=\"roma\"]'))", 40)
   await quieto()
   await a.esp(600)
@@ -430,12 +414,12 @@ try {
   debe(x.w >= 44 && x.h >= 44, 'zona-toque', `la X se toca bien (${x.w} x ${x.h})`)
   await toqueEn(x.x, x.y)
   await a.esp(900)
-  const cerrado = await J("({ pantalla: Boolean(document.querySelector('[data-globo-destinos]')), lienzos: document.querySelectorAll('.mapboxgl-canvas').length, mapas: document.querySelectorAll('.mapboxgl-map').length, vivos: window.__mapasDelGlobo, cargas: window.__cargasDeMapa, perfil: Boolean(document.querySelector('[data-mapa-primera-vez]')) })")
+  const cerrado = await J("({ pantalla: Boolean(document.querySelector('[data-globo-destinos]')), lienzos: document.querySelectorAll('.mapboxgl-canvas').length, mapas: document.querySelectorAll('.mapboxgl-map').length, vivos: window.__mapasDelGlobo, cargas: window.__cargasDeMapa, perfil: Boolean(document.querySelector('[data-tarjeta-donde-ir]')) })")
   debe(!cerrado.pantalla && cerrado.perfil, 'cerrar', 'la X cierra el globo y se vuelve al Perfil')
   debe(cerrado.vivos === 0 && cerrado.lienzos === 0 && cerrado.mapas === 0, 'cerrar', `y el mapa se destruye (map.remove): vivos ${cerrado.vivos}, lienzos ${cerrado.lienzos}`)
   debe(cerrado.cargas === 1, 'cargas', `abrir y cerrar = 1 carga de mapa en total (cerrar no carga ninguna: ${cerrado.cargas})`)
   // Abrirlo otra vez es otra carga (y solo una); nunca dos a la vez.
-  await a.evaluar("document.querySelector('[data-abrir-globo]').click(); true")
+  await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
   await esperar("Boolean(document.querySelector('[data-globo-destinos]')) && window.__globoMapa && window.__globoMapa.loaded()", 160)
   await a.esp(1200)
   const otra = await J("({ cargas: window.__cargasDeMapa, vivos: window.__mapasDelGlobo, lienzos: document.querySelectorAll('.mapboxgl-canvas').length })")

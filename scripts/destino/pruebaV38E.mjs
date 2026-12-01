@@ -53,7 +53,7 @@ const manifiesto = JSON.parse(leer('public/sonidos/v30/manifiesto.json'))
 const A = E.ANIMACIONES
 const lin = (id) => E.lineaDeTiempo(E.animacionDe(id))
 {
-  debe(A.length === 39, 'tarjetas', `se revisan las 39 tarjetas (${A.length})`)
+  debe(A.length >= 39, 'tarjetas', `se revisan todas las tarjetas del estudio (${A.length}; antes 39)`)
   for (const a of A) {
     const l = E.lineaDeTiempo(a)
     debe(l.dura > 0 && l.tramos.length > 0 && l.marcas.every((m) => m.t >= 0 && m.t <= l.dura + 0.01), 'tarjetas', `${a.id}: dura ${l.dura.toFixed(2)} s, con sus partes y sus marcas dentro de la duración`)
@@ -147,7 +147,7 @@ try {
   const durasDeLaPagina = await J(a, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => [e.getAttribute('data-animacion-tarjeta'), (e.textContent.match(/(\\d+,\\d) s/) ?? [])[1] ?? '']))`)
   const malas = []
   for (const [id, txt] of durasDeLaPagina) if (txt !== E.duracionDe(E.animacionDe(id)).toFixed(1).replace('.', ',')) malas.push(`${id}: ${txt}`)
-  debe(durasDeLaPagina.length === 39 && malas.length === 0, 'duraciones', `las 39 tarjetas dicen su duración real en su botón (${malas.join(' | ') || 'todas'})`)
+  debe(durasDeLaPagina.length === A.length && malas.length === 0, 'duraciones', `las ${A.length} tarjetas dicen su duración real en su botón (${malas.join(' | ') || 'todas'})`)
 
   /* ── El Coliseo ── */
   await toque(a, '[data-animacion-tarjeta="emblema_maravilla"]')

@@ -19,7 +19,6 @@ debe(TEXTO_DE_FALTA[faltaDe(coliseo.tipo)] === 'Te espera una sorpresa: sube tu 
 // 3. La tira sale de la misma decisión que la hoja: nunca se contradicen.
 for (const [r, tipo, falta] of [
   [{ cuenta: true, ubic: 'sin', hay_pedazo: true }, 'sin_ubicacion', 'pedazo'],
-  [{ cuenta: true, ubic: 'cerca', nuevos: [{ tipo: 'suma' }] }, 'ganado', null], // (V86h) tras ganar una gema, sin la tira «Guarda un recuerdo»
   // (V88, al día con la V66-6) «Guarda un recuerdo» solo en los sitios importantes (`es_importante`); en el resto, ninguna hoja.
   [{ cuenta: true, ubic: 'cerca', es_importante: true }, 'recuerdo', 'recuerdo'],
   [{ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'lejos', null],
@@ -27,6 +26,9 @@ for (const [r, tipo, falta] of [
   const h = hojaSegunRespuesta(r, 'Panteón')
   debe(h?.tipo === tipo && faltaDe(h.tipo) === falta, `${tipo}: hoja y tira coinciden (${falta ?? 'sin tira'})`)
 }
+
+// (V91 §5) Tras ganar una gema normal no sale ninguna hoja (ni la franja «Nueva gema»): directo a las pantallas grandes; tampoco la tira «Guarda un recuerdo» (V86h).
+debe(hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', nuevos: [{ tipo: 'suma' }] }, 'Panteón') === null, 'ganado: con una gema normal no sale hoja (V91)')
 
 // 4. Los textos llevan el nombre de LA parada marcada.
 debe(hojaSegunRespuesta({ cuenta: false, motivo: 'lejos', hay_pedazo: true }, 'Panteón').mensaje === '¿Ya has estado hoy en el Panteón? Sube una foto que hiciste allí y gana tu gema.', 'lejos: «Parece que no estás en Panteón…»')

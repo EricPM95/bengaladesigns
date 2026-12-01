@@ -42,7 +42,7 @@ console.log('A. El código')
   debe(/pedirReservas\('aloj'\)/.test(dia + leer('src/components/route/DayList.tsx')) && /<BilleteDeVuelo billete=\{billeteLlegada\} onOpen=\{\(\) => setArrivalSheet\('llegada'\)\} \/>/.test(dia), 'apartado 6', '[Añadir] → RESERVAS › Alojamiento; el billete de la llegada abre la ficha de llegada (V48)')
   debe(/numero: item\.id === 'tickets'/.test(leer('src/components/route/dayDetail/StopDetailSheet.tsx')) && /data-ficha-pestana-numero/.test(leer('src/components/route/dayDetail/FichaPiezas.tsx')), 'apartado 7', 'la pestaña Entradas lleva su número')
   const app = leer('src/App.tsx')
-  debe(/!cargaHecha && <CargandoApp/.test(app) && /cargaHecha && <TrazoFlow/.test(app), 'apartado 8', 'App: mientras no se sabe si hay viaje, CargandoApp; solo después, el formulario de crear viaje')
+  debe(/!cargaHecha && <CargandoApp/.test(app) && /cargaHecha && \(\s*<Suspense[\s\S]{0,60}?>\s*<TrazoFlow/.test(app), 'apartado 8', 'App: mientras no se sabe si hay viaje, CargandoApp; solo después, el formulario de crear viaje')
   const sync = leer('src/components/sync/TripSync.tsx')
   debe((sync.match(/setCargaInicialHecha\(true\)/g) ?? []).length >= 3, 'apartado 8', 'TripSync da por hecha la carga al decidir dónde abrir, sin guardado y si falla la lectura')
 }

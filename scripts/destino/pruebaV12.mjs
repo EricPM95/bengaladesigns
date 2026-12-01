@@ -108,12 +108,14 @@ console.log('2. El código')
   const conX = [
     'src/components/layout/NewTripSheet.tsx', 'src/components/route/dayDetail/WantInsideDialog.tsx', 'src/components/route/freeDay/DayNameSheet.tsx', 'src/components/route/DatesChangeDialog.tsx',
     'src/components/route/reservas/ReservedMarks.tsx', 'src/components/route/DateNoticesModal.tsx', 'src/components/route/SeasonCard.tsx',
-    'src/components/propuesta/PropuestaEnviada.tsx', 'src/components/logros/momentos/ResumenDia.tsx', 'src/components/logros/momentos/PrimerDia.tsx', 'src/components/logros/pantallas/PasaporteScreen.tsx',
+    'src/components/propuesta/PropuestaEnviada.tsx', 'src/components/logros/momentos/CuerpoDeResumen.tsx' /* (V84) el resumen del día y el del viaje son UNA pieza, con su X */, 'src/components/logros/pantallas/PasaporteScreen.tsx',
     'src/components/logros/momentos/ResumenViaje.tsx',
   ]
   // (V50, 24-nov) La hoja de la hora (`HojaDeHora.tsx`) ya NO lleva X: se cierra tocando fuera o deslizando, sin guardar; solo la papelera y el ✓ cambian la hora.
   debe(!/<CruzDeHoja /.test(leer('src/components/ui/HojaDeHora.tsx')), 'X', 'HojaDeHora.tsx no lleva X (V50)')
   for (const f of conX) debe(/<CruzDeHoja /.test(leer(f)), 'X', `${f.split('/').pop()} lleva su X`)
+  // (V91 §6, Design L0a/L0b) «Tu primer día» ya no lleva X: lleva [Empezar mi día] fijo abajo (como el pie de las pantallas grandes).
+  debe(!/<CruzDeHoja /.test(leer('src/components/logros/momentos/PrimerDia.tsx')) && /Empezar mi día/.test(leer('src/components/logros/momentos/PrimerDia.tsx')), 'X', 'PrimerDia.tsx se cierra con [Empezar mi día] (V91), sin X')
   const pas = leer('src/components/logros/pantallas/PasaporteScreen.tsx')
   debe((pas.match(/<CruzDeHoja /g) ?? []).length === 3, 'X', 'las 3 hojas del pasaporte (países, «Aún no has estado», «Tu sello aún no está») llevan X')
   debe(/Te \$\{sinSello\.minimas - sinSello\.vistas === 1/.test(pas), 'textos', 'el texto del sello dice cuántos sitios faltan («Te faltan 2 sitios para tu sello»)')
@@ -283,7 +285,8 @@ const medirChapas = (raiz) => `(() => {
       const cruza = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t
       return { tipos: huecos.map((h) => h.dataset.huecoDeVitrina), masEnHueco: Boolean(d.querySelector('[data-mas-de-vitrina]')), cabecera: Boolean(m), tapa: m ? huecos.some((h) => cruza(m, r(h.querySelector('span.relative') ?? h))) : null, tam: m ? Math.round(m.r - m.l) : null, cab: d.firstElementChild?.innerText.split(String.fromCharCode(10)).join(' | ') }
     })()`)
-    debe(v.tipos.length === 3 && v.tipos.every((t) => t === 'pieza') && !v.masEnHueco && v.cabecera && v.tapa === false && v.tam === 28, 'vitrina', `con los 3 huecos llenos, el «+» pequeño (28 px) va en la cabecera y no tapa ninguno (${JSON.stringify(v)})`)
+    // (V83, PV3) La vitrina del Perfil ya no lleva ningún «+» (ni en un hueco ni en la cabecera): tres huecos de pieza y el botón «N logros ›» arriba a la derecha.
+    debe(v.tipos.length === 3 && v.tipos.every((t) => t === 'pieza') && !v.masEnHueco && !v.cabecera && /logros/.test(v.cab ?? ''), 'vitrina', `con los 3 huecos llenos no hay «+» (ni en el hueco ni en la cabecera) y la cabecera dice «N logros» (${JSON.stringify(v)})`)
     await app.captura?.(`${CAPTURAS}/vitrina.jpg`)
     await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })")
     await app.esp(500)
@@ -342,14 +345,14 @@ const medirChapas = (raiz) => `(() => {
       { fecha: '2026-11-12', dia: 4, sitio: 'charco_de_los_clicos', nombre: 'Charco de los Clicos', falta: ['pedazo'], colecciones: ['Fuego y mar'] },
     ] }, texto_viaje: 'Un viaje', texto_viaje_tipo: 'wow' }
     await ev(`Promise.all([__imp('/src/components/logros/momentos/api.ts'), __imp('/src/components/logros/momentos/useMomentosUI.ts')]).then(([api, ui]) => { api.datosDePrueba.estado = ${JSON.stringify(estado)}; api.datosDePrueba.resumen = ${JSON.stringify(resumenDemo)}; api.datosDePruebaViajero.v = ${JSON.stringify({ ok: true, logros: defs })}; ui.useMomentosUI.getState().abrirResumenViaje(); return true })`)
-    await esperar("Boolean(document.querySelector('[data-resumen-viajero] [data-chapa-igual]'))", 60, 400)
+    await esperar("Boolean(document.querySelector('[data-logro-de-viajero] [data-chapa-igual]'))", 60, 400)
     await app.esp(3500)
-    const ch = await ev(medirChapas('[data-resumen-del-viaje] [data-resumen-viajero]'))
+    const ch = await ev(medirChapas('[data-resumen-del-viaje] [data-logro-de-viajero]'))
     debe(ch.length >= 5, 'viajero', `salen ${ch.length} logros de viajero en el resumen`)
     debe(ch.length > 0 && ch.every((c) => c.w === ch[0].w && c.h === ch[0].h), 'viajero', `todos en una caja del mismo tamaño (${ch.map((c) => c.w + 'x' + c.h).join(', ')})`)
     const llenas = ch.map((c) => c.llena).filter((x) => x != null)
     debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.09 && Math.min(...llenas) >= 0.8 && Math.max(...llenas) <= 1.0, 'viajero', `el dibujo de cada uno llena su caja igual (${llenas.join(', ')}), sin que el marco de los exclusivos los agrande`)
-    await ev("document.querySelector('[data-resumen-viajero]').scrollIntoView({ block: 'center' }); true")
+    await ev("document.querySelector('[data-logro-de-viajero]').scrollIntoView({ block: 'center' }); true")
     await app.esp(600)
     await app.captura?.(`${CAPTURAS}/resumen_viajero.jpg`)
     await ev("document.querySelector('[data-sorpresas-por-reclamar]').click(); true")

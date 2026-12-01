@@ -94,7 +94,7 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV3-'))
     vistas.push(g.mostrando)
     g = soltar(g, g.mostrando, false)
   }
-  debe(vistas.join() === ORDEN_DE_LA_FILA.join() && vistas.join() === 'ronda,resumenDia,vueltaViaje,exp,primerDia,resumenViaje,hojaLogros', 'fila', `el orden de la fila: ${vistas.join(' → ')}`)
+  debe(vistas.join() === ORDEN_DE_LA_FILA.filter((k) => vistas.includes(k)).join() && vistas.join() === 'ronda,resumenDia,exp,primerDia,resumenViaje,hojaLogros', 'fila', `el orden de la fila: ${vistas.join(' → ')}`)
   // Bloqueado (hoja del Visto o «Compartir» abiertos por la persona): nada sale hasta que se cierren.
   let h = pedir(filaVacia(), 'ronda', true)
   debe(h.mostrando === null && h.esperan.join() === 'ronda', 'fila', 'con la hoja del Visto o un «Compartir» abiertos, no sale nada: espera')
@@ -116,9 +116,9 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV3-'))
   const sello = { tipo: 'sello', cat: 'sello', clave: 'roma|sello|roma:plata', grado: 'plata', sello: 'roma' }
   const viajero = { tipo: 'viajero', cat: 'viajero', clave: '*|viajero:paises|3', logro: 'paises', escalon: '3', destino: '*' }
   const orden = planificar(ordenarComoElServidor([viajero, sello, col, emb, suma('imprescindibles', 'coliseo')])).map((p) => p.tipo).join()
-  debe(orden === 'pedazos,coleccion,emblema,sello,viajero', 'orden', `(V6) el orden: colecciones que avanzan → colección completa → emblema → sello → lo del viajero: ${orden}`)
+  debe(orden === 'emblema,pedazos,coleccion,sello,viajero', 'orden', `(V6) el orden: colecciones que avanzan → colección completa → emblema → sello → lo del viajero: ${orden}`)
   const aj = JSON.parse(leer('data/logros/ajustes.json'))
-  debe(aj.orden_momentos.join() === 'pedazo,emblema,coleccion,sello,pais,destino_nuevo,continente,maravilla,patrimonio,viajero', 'orden', 'el servidor da ese mismo orden (ajustes.json › orden_momentos)')
+  debe(aj.orden_momentos.join() === 'emblema,sitio_unico,maravilla,pedazo,coleccion,sello,pais,destino_nuevo,continente,patrimonio,viajero', 'orden', 'el servidor da ese mismo orden (ajustes.json › orden_momentos)')
   // Todos con su X o [Seguir]: la subida de nivel y el cambio de rango llevan su ✕.
   for (const f2 of ['SubeDeNivel', 'CambioDeRango']) debe(/aria-label="Cerrar"/.test(leer(`src/components/logros/pantallas/perfil/${f2}.tsx`)), 'cerrar', `${f2}: lleva su ✕`)
   // El anfitrión y la EXP piden turno en la fila (nada sale por su cuenta).
@@ -140,7 +140,7 @@ console.log('2b. El resumen del día, una vez al final del día')
   const una = ruta([parada(1, { checkedInAt: 'x' }), parada(2)])
   debe(R.diaCompleto(ruta([parada(1, { checkedInAt: 'x' }), parada(2, { saltada: true })]), '2026-12-01'), 'resumen', 'el día está completo si la última parada se SALTA (no solo si se marca)')
   debe(!R.diaCompleto(una, '2026-12-01'), 'resumen', 'con una parada sin marcar, el día no está completo')
-  debe(R.diaPendienteDeResumen(una, '2026-12-01', 21, nunca) === '2026-12-01', 'resumen', 'el día acaba sin marcar la última: esa noche (desde las 21 h) la primera vez que se abre la app, sale el resumen')
+  debe(R.diaPendienteDeResumen(una, '2026-12-01', R.HORA_DE_NOCHE, nunca) === '2026-12-01', 'resumen', 'el día acaba sin marcar la última: esa noche (desde las 22 h) la primera vez que se abre la app, sale el resumen')
   debe(R.diaPendienteDeResumen(una, '2026-12-01', 15, nunca) === null, 'resumen', 'a media tarde, con el día aún en marcha, no sale')
   debe(R.diaPendienteDeResumen(una, '2026-12-02', 9, nunca) === '2026-12-01', 'resumen', 'o al día siguiente, la primera vez que se abre la app')
   debe(R.diaPendienteDeResumen(una, '2026-12-03', 9, nunca) === null, 'resumen', 'dos días después ya no sale (era de esa noche o del día siguiente)')
@@ -326,7 +326,7 @@ const cerrarTodo = async (app) => {
     debe(await visto("document.body.innerText.includes('Resumen del día') || document.body.innerText.includes('Aún no has ganado nada hoy')", 20), 'resumen', 'al SALTAR la última parada sale el resumen del día')
     if (!(await app.evaluar("document.body.innerText.includes('Aún no has ganado nada hoy') || document.body.innerText.includes('Resumen del día')"))) console.log('   (DEBUG)', await app.evaluar("import('/src/components/logros/momentos/useMomentosUI.ts').then((u) => JSON.stringify({ f: u.useMomentosUI.getState().fila, r: u.useMomentosUI.getState().resumenDia, c: u.useMomentosUI.getState().compartir !== null }) + ' ' + Object.keys(localStorage).filter((k) => k.includes('resumendia')).join())"))
     await app.captura(`${CAPTURAS}/resumen_del_dia_al_saltar.jpg`)
-    await app.evaluar(seguir)
+    await app.evaluar("(() => { const b = document.querySelector('[aria-label=\"Cerrar\"]') || Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
     await app.esp(1500)
     await app.evaluar(marcar('todas'))
     await app.esp(2500)

@@ -125,6 +125,8 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
   {
     const app = await nueva()
     try {
+      // (V92) Un observador dentro de la página apunta cada cambio de fase: la fase 2 dura 150 ms (1,2 s → 1,35 s) y un sondeo desde fuera se la perdía con la máquina cargada.
+      await app.evaluar(`(() => { window.__fases = []; const t0 = performance.now(); new MutationObserver(() => { const e = document.querySelector('[data-pedazo-fase]'); if (!e) return; const f = Number(e.dataset.pedazoFase); const u = window.__fases[window.__fases.length - 1]; if (!u || u.f !== f) window.__fases.push({ f, ms: performance.now() - t0 }) }).observe(document.body, { attributes: true, subtree: true, childList: true, attributeFilter: ['data-pedazo-fase'] }); return true })()`)
       await meter(app, [suma('miguel_angel', 2, 4, ['basilica_de_san_pedro'])])
       const linea = []
       let t0 = null
@@ -143,8 +145,9 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
         if (tSeguir !== null && linea.some((x) => x.f === 4)) break
         await app.esp(60)
       }
-      const secuencia = linea.map((x) => x.f).join('→')
-      debe(secuencia === '0→1→2→3→4', 'momento', `la insignia pasa por 0 (lo que ya tenías), 1 (llega volando), 2 (encaja), 3 (color) y 4 (queda): ${secuencia} (${linea.map((x) => x.f + '@' + x.seg.toFixed(1) + 's').join(' ')})`)
+      const vistas = await app.evaluar('window.__fases')
+      const secuencia = vistas.map((x) => x.f).join('→')
+      debe(secuencia === '0→1→2→3→4', 'momento', `la insignia pasa por 0 (lo que ya tenías), 1 (llega volando), 2 (encaja), 3 (color) y 4 (queda): ${secuencia} (${vistas.map((x) => x.f + '@' + (x.ms / 1000).toFixed(1) + 's').join(' ')})`)
       debe(tSeguir !== null && tSeguir >= 1.8 && tSeguir <= 7, 'momento', `[Seguir] sale unos segundos después de empezar (V37/V38b: el sello suena y los pedazos entran uno tras otro; 4-6 s medidos con 2 Chrome a la vez) (${tSeguir?.toFixed(1)} s)`)
       debe(/^[0-9]+ DE 4$/.test(linea[0]?.cuenta ?? '') && /^[0-9]+ DE 4$/.test(linea[linea.length - 1]?.cuenta ?? '') && Number(linea[linea.length - 1]?.cuenta.split(' ')[0]) === Number(linea[0]?.cuenta.split(' ')[0]) + 1, 'momento', `el número sube al final («${linea[0]?.cuenta}» → «${linea[linea.length - 1]?.cuenta}»)`)
       const s2 = await app.evaluar(lee)
@@ -154,7 +157,7 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
     }
   }
   {
-    // Con 3 colecciones: una pantalla y una detrás de otra.
+    // Con 3 colecciones: una pantalla y (V91, M2) todas a la vez, con un solo sonido.
     const app = await nueva()
     try {
       await meter(app, [suma('miguel_angel', 2, 4, ['basilica_de_san_pedro']), suma('bernini', 3, 5, ['piazza_navona']), suma('roma_antigua', 2, 6, ['coliseo'])])
@@ -171,7 +174,7 @@ console.log('2. En pantalla (demo de logros; ninguna llamada a producción)')
         await app.esp(80)
       }
       debe(pantallas === 3, 'varias', `las tres colecciones salen en la MISMA pantalla (${pantallas} insignias)`)
-      debe(llegada.every((x) => x !== null) && llegada[0] < llegada[1] && llegada[1] < llegada[2], 'varias', `cada insignia hace su trozo, una detrás de otra (${llegada.map((x) => (x && t0 ? ((x - t0) / 1000).toFixed(1) : '?') + ' s').join(', ')})`)
+      debe(llegada.every((x) => x !== null) && Math.max(...llegada) - Math.min(...llegada) < 600, 'varias', `(V91) las tres insignias hacen su trozo a la vez, todas en el mismo momento (${llegada.map((x) => (x && t0 ? ((x - t0) / 1000).toFixed(1) : '?') + ' s').join(', ')})`)
       await app.captura?.(`${CAPTURAS}/momento_tres.jpg`)
     } finally {
       await app.cerrar()

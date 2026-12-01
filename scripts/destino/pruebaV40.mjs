@@ -34,7 +34,7 @@ const sinZip = !zip && !(zipDir && fs.existsSync(zipDir))
 if (sinZip) console.log('  (aviso: el zip de Eric ya no está en Descargas y no hay ZIP_DIR: se saltan las comparaciones archivo a archivo con el zip)')
 
 // ───────── Parte 1: datos y archivos ─────────
-debe(json.version === 1 && ids.length >= 27, 'datos', `estudio.json de la app: ${ids.length} animaciones`)
+debe(json.version === 1 && ids.length >= 25, 'datos', `estudio.json de la app: ${ids.length} animaciones (V86f quitó las tarjetas de dos y tres colecciones: de 27 a 25)`)
 debe(!ids.some((i) => DE_LANZAROTE.includes(i)), 'lanzarote', 'Lanzarote NO está en lo aplicado (sigue con lo que tiene hoy)')
 const dir = 'public/sonidos/estudio'
 let pesoNuevo = 0

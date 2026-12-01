@@ -1033,7 +1033,7 @@ console.log('7. Con el interruptor apagado, todo igual')
   debe(/<PuertaDeCuenta \/>/.test(app) && !/cuentasActivas/.test(app), 'apagado', 'App.tsx solo monta la puerta, que decide sola')
   const fotos = fs.readFileSync('src/lib/fotosViaje.ts', 'utf8')
   debe(/conCuentas \? pasosDeCompresion\(.*\) : \[\{ lado: LADO_MAXIMO_PX, calidad: CALIDAD_JPEG \}\]/.test(fotos), 'apagado', 'sin cuentas, la foto se prepara con el único intento de siempre (1.600 px, 0,82)')
-  debe(/if \(preparada\.datos && cuentasActivas\(\)\)/.test(fotos), 'apagado', 'sin cuentas no se escribe en trip_photo_meta')
+  debe(/if \(\(preparada\.datos \|\| args\.ubicacion \|\| args\.tomadaEn\) && cuentasActivas\(\)\)/.test(fotos), 'apagado', 'sin cuentas no se escribe en trip_photo_meta')
   const trip = fs.readFileSync('src/lib/tripPersistence.ts', 'utf8')
   debe(trip.includes("if (!conInvitados) consulta = consulta.eq('traveler_id', travelerId)") && trip.includes('if (cuentasActivas()) {'), 'apagado', 'tripPersistence.ts: con las cuentas apagadas se piden solo los viajes propios y se guarda como siempre')
   const motor = ['shared/routeEngine', 'server/engine']

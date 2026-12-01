@@ -358,7 +358,7 @@ if (PARTE === 'todas' || PARTE === '2') {
       debe(/CERCA DE TI/.test(tf) && /Estás en La Graciosa/.test(tf) && /Haz tu foto para ganar «La octava isla»\./.test(tf) && /Hacer la foto/.test(tf), 'lanzarote: H8 «Estás en La Graciosa · Haz tu foto para ganar "La octava isla"» + [Hacer la foto]')
       debe(/También puedes hacerla desde el botón de la cámara\./.test(await ev('document.body.innerText')), 'lanzarote: H8 lleva «También puedes hacerla desde el botón de la cámara.»')
     } else {
-      debe(/Estás junto a la Bocca della Verità/.test(tf) && /Es un pedazo de la colección La Roma antigua\. ¿Lo añadimos\?/.test(tf) && /Añadir a mi ruta/.test(tf) && /Ahora no/.test(tf), 'roma: H8b «Estás junto a… ¿Lo añadimos?» con [Añadir a mi ruta] y [Ahora no]')
+      debe(/Estás junto a la Bocca della Verità/.test(tf) && /Es una gema de la colección La Roma antigua\. ¿Lo añadimos\?/.test(tf) && /Añadir a mi ruta/.test(tf) && /Ahora no/.test(tf), 'roma: H8b «Estás junto a… ¿Lo añadimos?» con [Añadir a mi ruta] y [Ahora no]')
     }
     await ev("document.querySelector('[data-fuera-de-ruta]').scrollIntoView({ block: 'center' }); true")
     await a.esp(500)

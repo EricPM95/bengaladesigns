@@ -110,7 +110,8 @@ try {
   debe(suyos.some((s) => /ROMA|VATICANO|Roma/i.test(s.texto)), 'sellos', 'los sellos son de sitios que de verdad ha visitado (el demo: Roma)')
   const hayMapa = await E(`Boolean(document.querySelector('[data-mapa-pasaporte] svg, [data-mapa-pasaporte] canvas, [data-mapa-pasaporte] img'))`)
   debe(hayMapa, 'mapa', 'el círculo del mapa está pintado')
-  const pintados = await E(`(() => { const m = document.querySelector('[data-mapa-pasaporte]'); return m ? m.querySelectorAll('path[fill^="oklch"]').length : -1 })()`)
+  // (V86b) El color de cada país sale de una sola tabla (`colorDePais`, hexadecimales; antes eran `oklch`): se cuentan los trazos pintados con alguno de esos colores.
+  const pintados = await E(`(() => { const C = ['#e8913a', '#4fa66a', '#6c8ec9', '#e0b341', '#c86a7c', '#d87a5a', '#7db7a8', '#9b86c9', '#c9a24a', '#5ba7b5']; const h = (c) => { const n = String(c).match(/\d+/g); return n ? '#' + n.slice(0, 3).map((x) => (+x).toString(16).padStart(2, '0')).join('') : '' }; const m = document.querySelector('[data-mapa-pasaporte]'); return m ? [...m.querySelectorAll('path')].filter((p) => C.includes(String(p.getAttribute('fill') ?? '').toLowerCase()) || C.includes(h(getComputedStyle(p).fill))).length : -1 })()`)
   console.log(`   (países pintados en el círculo del mapa: ${pintados})`)
   debe(pintados > 0 || pintados === -1, 'mapa', 'el círculo del mapa pinta con color los países visitados')
   // Sin sellos ni países: dos sellos de muestra.

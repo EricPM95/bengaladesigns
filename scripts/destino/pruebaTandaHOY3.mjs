@@ -507,17 +507,26 @@ ${standalone ? "const mm=window.matchMedia.bind(window);window.matchMedia=(q)=>/
       const hay = () => a.evaluar("Boolean(document.querySelector('[data-hoy-instalar-avisos]'))")
       const antes = await hay()
       const texto = antes ? await a.evaluar("document.querySelector('[data-hoy-instalar-avisos]')?.innerText.replace(/\\s+/g, ' ').trim()") : null
+      // (V66, 14) Ahora es una fila de aviso con [Cómo]: los pasos salen en una hoja.
+      let pasos = null
+      if (antes) {
+        await a.evaluar("document.querySelector('[data-instalar-avisos-como]')?.click(); true")
+        await a.esp(700)
+        pasos = await a.evaluar("(document.querySelector('[data-hoy-instalar-avisos-pasos]')?.innerText ?? '').replace(/\\s+/g, ' ')")
+        await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('[data-hoy-instalar-avisos-pasos] button')).find((x) => /^Entendido$/.test((x.textContent || '').trim())); b?.click(); return true })()")
+        await a.esp(500)
+      }
       let tras = null
       let guardado = null
       if (cerrarPrimero && antes) {
-        await a.evaluar("(() => { document.querySelector('[data-hoy-instalar-avisos] [data-hoy-aviso-x]')?.click(); return true })()")
+        await a.evaluar("(() => { const el = document.querySelector('[data-hoy-instalar-avisos]'); if (el) { const t = (y) => new Touch({ identifier: 1, target: el, clientX: 150, clientY: y }); el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [t(300)], changedTouches: [t(300)] })); el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [t(200)] })) } return true })()")
         await a.esp(500)
         tras = await hay()
         guardado = await a.evaluar("localStorage.getItem('trazo:hoy3:instalar-avisos-cerrada')")
         await poner(0)
         tras = [tras, await hay()]
       }
-      return { antes, tras, guardado, texto }
+      return { antes, tras, guardado, texto, pasos }
     } finally {
       a.cerrar()
     }
@@ -525,8 +534,8 @@ ${standalone ? "const mm=window.matchMedia.bind(window);window.matchMedia=(q)=>/
   try {
     const iphone = await escenario({ ua: IPHONE, cerrarPrimero: true })
     debe(iphone.antes === true, 'tarjeta', 'iPhone, web sin instalar, primer día del viaje, con pase: sale la tarjeta')
-    debe(/Añade JUTRIP a tu pantalla de inicio para recibir los avisos del viaje/.test(iphone.texto ?? '') && /Compartir/.test(iphone.texto ?? '') && /Añadir a pantalla de inicio/.test(iphone.texto ?? ''), 'tarjeta', `con su frase y sus pasos (${iphone.texto?.slice(0, 160)})`)
-    debe(Array.isArray(iphone.tras) && iphone.tras[0] === false && iphone.guardado === 'si' && iphone.tras[1] === false, 'tarjeta', 'la X la cierra y no vuelve (ni al volver a abrir HOY)')
+    debe(/Añade JUTRIP a tu pantalla de inicio/.test(iphone.texto ?? '') && /Así recibes los avisos del viaje/.test(iphone.texto ?? '') && /Cómo/.test(iphone.texto ?? '') && /Compartir/.test(iphone.pasos ?? '') && /Añadir a pantalla de inicio/.test(iphone.pasos ?? ''), 'tarjeta', `(V66) la fila de aviso con su frase y [Cómo], y los pasos en su hoja (${iphone.texto?.slice(0, 160)} · ${iphone.pasos?.slice(0, 120)})`)
+    debe(Array.isArray(iphone.tras) && iphone.tras[0] === false && iphone.guardado === 'si' && iphone.tras[1] === false, 'tarjeta', '(V54) deslizándola hacia arriba se cierra y no vuelve (ni al volver a abrir HOY)')
     const android = await escenario({ ua: ANDROID })
     debe(android.antes === false, 'tarjeta', 'en Android no sale (ahí los avisos llegan sin instalar)')
     const instalada = await escenario({ ua: IPHONE, standalone: true })

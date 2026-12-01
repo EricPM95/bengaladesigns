@@ -206,14 +206,15 @@ console.log('4. Logros, flotantes, pase y nombres de día (demo)')
       const hay = await ev(listo)
       debe(!espera && hay, 'instante', `${nombre}: la segunda vez sale al instante, sin «Un momento…»`)
     }
-    // Mi colección: tamaños y puntitos
+    // Mi colección: tamaños y puntitos (V82 N3: el nombre de cada hueco es su id, data-hueco-de-coleccion, no la última línea de su texto)
     await a.esp(1500)
-    const medidas = await ev(`(() => Array.from(document.querySelectorAll('[data-chapa-igual]')).map((c) => { const b = c.closest('button'); const nombre = b ? b.innerText.trim().split(String.fromCharCode(10)).pop() : ''; const ptos = b ? b.querySelector('[data-puntos-de-avance]') : null; const filas = ptos ? new Set(Array.from(ptos.children).map((x) => Math.round(x.getBoundingClientRect().top))).size : 0; return { nombre, llenado: Number(c.dataset.llenado ?? 0), fijo: Number(c.dataset.llenadoFijo ?? 0), filas, y: b ? Math.round(b.querySelector('span:last-child')?.getBoundingClientRect().top ?? 0) : 0 } }))()`)
-    const estaciones = medidas.find((m) => /cuatro estaciones/i.test(m.nombre))
-    const meses = medidas.find((m) => /12 meses/i.test(m.nombre))
+    const medidas = await ev(`(() => Array.from(document.querySelectorAll('[data-chapa-igual]')).map((c) => { const b = c.closest('button'); const nombre = b ? (b.dataset.huecoDeColeccion ?? '') : ''; const ptos = b ? b.querySelector('[data-puntos-de-avance]') : null; const filas = ptos ? new Set(Array.from(ptos.children).map((x) => Math.round(x.getBoundingClientRect().top))).size : 0; return { nombre, llenado: Number(c.dataset.llenado ?? 0), fijo: Number(c.dataset.llenadoFijo ?? 0), filas, y: b ? Math.round(b.getBoundingClientRect().top) : 0 } }))()`)
+    const estaciones = medidas.find((m) => /cuatro_estaciones/i.test(m.nombre))
+    const meses = medidas.find((m) => /doce_meses/i.test(m.nombre))
     debe(estaciones && meses && estaciones.fijo >= 0.95 && estaciones.fijo <= 1 && meses.llenado >= 0.85, 'tamano', `Las cuatro estaciones llenan su círculo como Los 12 meses (aro ${estaciones?.fijo}; 12 meses ${meses?.llenado})`)
-    debe(medidas.filter((m) => m.filas > 0).every((m) => m.filas === 1), 'puntitos', 'los puntitos de avance, todos en una sola fila (también los 12 meses)')
-    debe(estaciones && meses && Math.abs(estaciones.y - meses.y) <= 14, 'puntitos', 'y los nombres de la fila quedan a la misma altura')
+    // (V82 N3) Los puntitos de avance ya no existen: cada hueco lleva su barrita «1 de 4». Se comprueba que Los 12 meses y Las cuatro estaciones la llevan.
+    debe(await ev("['doce_meses', 'cuatro_estaciones'].every((id) => { const b = document.querySelector('[data-hueco-de-coleccion=\"' + id + '\"]'); return !b || b.querySelector('[data-avance-de-coleccion], [data-barrita-de-coleccion]') || /Conseguido|Por conseguir/.test(b.innerText) })"), 'puntitos', 'cada hueco dice su avance (barrita y «N de M») o «Conseguido» / «Por conseguir»')
+    // (V82 N3) «Los nombres de la fila a la misma altura» ya no tiene sentido: los logros van en una rejilla de 2 columnas de huecos hundidos (MiColeccion.tsx › Hueco), y Los 12 meses y Las cuatro estaciones no tienen por qué caer en la misma fila. Quitada.
     await a.captura(`${CAP}/mi_coleccion_tiempo.jpg`)
     await volver()
     await a.esp(500)

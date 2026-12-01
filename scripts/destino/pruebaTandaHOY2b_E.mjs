@@ -483,7 +483,7 @@ await sec('5. El reto del día', async () => {
   debe((await cuantos('[data-reto-del-dia]')) === 1, '4', 'con 1 colección, una tarjeta (a las 16:00: se ve todo el día, ya no solo por la mañana)')
   const c1 = await txt('[data-reto-del-dia]')
   console.log('   reto (1):', c1)
-  debe(/RETO DEL DÍA/.test(c1 ?? '') && /5 de 7/.test(c1 ?? '') && !/te faltan/.test(c1 ?? ''), '4', `la tarjeta: nombre, «5 de 7» y su barra («${c1}»)`)
+  debe(/RETO DEL DÍA/.test(c1 ?? '') && /5 de 7/.test(c1 ?? '') && /te faltan 2/.test(c1 ?? ''), '4', `la tarjeta: nombre, «5 de 7 · te faltan 2» y su barra («${c1}»)`)
   const bar = await a.evaluar("document.querySelector('[data-reto-barra]')?.style.width")
   debe(bar === '71%', '4', `la barra marca 5 de 7 (${bar})`)
   const orden = await a.evaluar("(() => { const r = document.querySelector('[data-hoy-retos]'); const p = document.querySelector('[data-hoy-siguiente],[data-hoy-comida]'); const q = document.querySelector('[data-hoy-hueco-que-hago-ahora]'); if (!r || !p || !q) return 'falta'; return (p.compareDocumentPosition(r) & 4) && (r.compareDocumentPosition(q) & 4) ? 'bien' : 'mal' })()")
@@ -519,7 +519,11 @@ await sec('5. El reto del día', async () => {
   debe(por.volcan_del_cuervo === 'En tu ruta el jueves', '4', `«En tu ruta el jueves» («${por.volcan_del_cuervo}»)`)
   debe(por.los_hervideros === 'No está en tu ruta' && (await hay('[data-album-cromo="los_hervideros"] [data-album-anadir]')), '4', '«No está en tu ruta» con [Añadir]')
   debe(!(await hay('[data-album-cromo="montanas_del_fuego"] [data-album-anadir]')) && !(await hay('[data-album-cromo="cueva_de_los_verdes"] [data-album-anadir]')), '4', '[Añadir] solo en lo que no está en la ruta')
-  await a.esp(2500)
+  // (P1) Las fotos vienen de la caché de fotos (red): se espera hasta 20 s a que carguen, en vez de 2,5 s fijos (con carga fallaba a veces).
+  for (let i = 0; i < 20; i++) {
+    await a.esp(1000)
+    if ((await a.evaluar("Array.from(document.querySelectorAll('[data-album-foto] img')).filter((i) => i.complete && i.naturalWidth > 0).length")) >= 3) break
+  }
   const fotos = await a.evaluar("Array.from(document.querySelectorAll('[data-album-foto]')).filter((e) => e.getAttribute('data-album-foto') === '1').length")
   const imgs = await a.evaluar("Array.from(document.querySelectorAll('[data-album-foto] img')).filter((i) => i.complete && i.naturalWidth > 0).length")
   debe(fotos >= 3 && imgs >= 3, '4', `cada cromo lleva la FOTO de su sitio, no el icono (${fotos} con foto cargada, ${imgs} imágenes) `)

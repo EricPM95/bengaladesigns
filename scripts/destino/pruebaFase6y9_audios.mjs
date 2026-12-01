@@ -183,7 +183,9 @@ const crear = (audioRuta, { audioFalla = false, sintesis = nuevaSintesis() } = {
     }
   }
   recorrer('src')
-  const conEmpresa = archivos.filter((f) => !sinEmpresa(fs.readFileSync(f, 'utf8')))
+  // V92: solo el código y los textos; un comentario del código no lo ve nadie.
+  const sinComentarios = (c) => c.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+  const conEmpresa = archivos.filter((f) => !sinEmpresa(sinComentarios(fs.readFileSync(f, 'utf8'))))
   debe(conEmpresa.length === 0, '3 sin empresa', `el nombre de la empresa de voz sale en el código de la app: ${conEmpresa.join(', ')}`)
   // Los datos que se sirven al viajero: las fichas y el índice de audios.
   const DIR = 'data/pipeline_v2/detalle/roma/'

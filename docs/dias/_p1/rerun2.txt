@@ -1,0 +1,21 @@
+== pruebaV34
+Prueba de la Tanda V34: 78 comprobaciones · 0 fallos
+== pruebaV39B_maravilla
+Prueba de la Tanda V39B (maravilla nueva): 77 comprobaciones · 0 fallos
+== pruebaV40B
+Prueba V40B: 39 comprobaciones · 0 fallos
+== pruebaV9
+45 comprobaciones · 0 fallos
+== pruebaV39B_coliseo
+Prueba de la Tanda V39B (Coliseo): 38 comprobaciones · 0 fallos
+== pruebaRetoquesTarjetas
+52 comprobaciones, 3 fallos
+  FALLO B3: cada trayecto es «vehículo · minutos · km · Rutas»: ["En coche · 29 min · 23 km Rutas","3 min · 1 km Rutas","14 min · 10 km Rutas","A pie · 5 min Rutas","13 min · 6 km Rutas"]
+  FALLO B4: el martes enseña «Haría», no el título largo
+  FALLO B10: el jueves enseña «Playa Blanca»
+== pruebaTanda10N3_perfil
+  FALLO [foto] con dos dedos se acerca la foto (zoom 1.00)
+  FALLO [foto] con un dedo se mueve la foto (x 0.500 → 0.500)
+  FALLO [foto] el emblema enseña lo ajustado ()
+  FALLO [foto] el encuadre queda guardado (la cuenta si hay; este móvil siempre)
+59 comprobaciones · 4 fallos

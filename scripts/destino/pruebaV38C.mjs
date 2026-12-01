@@ -55,7 +55,9 @@ for (const fila of TABLA) {
 // Las pantallas quietas no tienen ni una llamada: ficha, vitrina, lista, hoja de logros, compartir, perfil, resúmenes (solo por la puerta única).
 const QUIETAS = ['src/components/logros/pantallas/todos', 'src/components/logros/momentos/HojaLogros.tsx', 'src/components/logros/momentos/Compartir.tsx', 'src/components/logros/momentos/hoja', 'src/components/logros/ficha', 'src/components/logros/pantallas/perfil']
 const quietasConSonido = []
-for (const f of archivos) if (QUIETAS.some((q) => f === q || f.startsWith(`${q}/`)) && reales.has(f)) quietasConSonido.push(f)
+// (V92) La ficha de un exclusivo (FichaAzul) lleva su holograma animado y suena su «vuuush» al abrirse (decisión de Eric, sonidos de los exclusivos): no es una pantalla quieta.
+const CON_ANIMACION = ['src/components/logros/pantallas/todos/FichaAzul.tsx']
+for (const f of archivos) if (QUIETAS.some((q) => f === q || f.startsWith(`${q}/`)) && reales.has(f) && !CON_ANIMACION.includes(f)) quietasConSonido.push(f)
 debe(quietasConSonido.length === 0, 'quietas', `ninguna ficha, vitrina, lista ni hoja de logros llama a un sonido (${quietasConSonido.join(', ') || 'ninguna'})`)
 for (const f of ['src/components/logros/momentos/ResumenViaje.tsx', 'src/components/logros/momentos/ResumenDia.tsx']) {
   const src = sinComentarios(leer(f))

@@ -54,7 +54,8 @@ async function iniciar(ruta, extra = '', antes = undefined) {
 }
 const hayHoja = async (ev, esp, ms = 6000) => {
   for (let t = 0; t < ms; t += 250) {
-    if (await ev("Boolean(document.querySelector('[data-hoja-logros]'))")) return true
+    // (V84) Con el viaje ya terminado, el botón flotante abre el «Resumen del viaje» y no la hoja «Tus logros»: cualquiera de las dos vale como «el botón de logros abre algo».
+    if (await ev(`Boolean(document.querySelector('[data-hoja-logros], [role=dialog][aria-label="Resumen del viaje"]'))`)) return true
     await esp(250)
   }
   return false
@@ -123,12 +124,15 @@ console.log('4. Abrir logros → «Yo también estaba» → cerrar → volver a 
       await app.esp(900)
       if (await ev("Boolean(document.querySelector('[data-companero=\"en-todos\"], [data-companero=\"yo-tambien\"]'))")) {
         await ev("(document.querySelector('[data-companero=\"en-todos\"]') ?? document.querySelector('[data-companero=\"yo-tambien\"]')).click(); true")
-        await app.esp(3500)
+        // (V91) La película del emblema tarda más en salir (su suspense): se espera a que aparezca su [Saltar] (hasta 20 s) antes de recorrer los botones.
+        for (let i = 0; i < 80 && !(await ev("Array.from(document.querySelectorAll('button')).some((x) => /^Saltar/.test((x.textContent || '').trim()))")); i++) await app.esp(250)
       }
-      for (let i = 0; i < 14; i++) {
-        const h = await ev("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Saltar todo|Siguiente|Entendido|Seguir)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
-        if (!h) break
-        await app.esp(500)
+      // (V91) Tras [Saltar] salen la EXP y, a veces, más pantallas con su espera: se sigue hasta que no queda ninguna pantalla de lo ganado (3 miradas seguidas sin nada).
+      let sinNada = 0
+      for (let i = 0; i < 60 && sinNada < 3; i++) {
+        const h = await ev("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Saltar|Saltar todo|Siguiente|Entendido|Seguir)$/.test((x.textContent || '').trim())); if (b) { b.click(); return 'boton' } return Array.from(document.querySelectorAll('[role=dialog]')).some((d) => d.getAttribute('aria-label') !== 'Tus logros') || Boolean(document.querySelector('[data-exp-y-nivel], [data-momentos]')) ? 'pantalla' : 'nada' })()")
+        sinNada = h === 'nada' ? sinNada + 1 : 0
+        await app.esp(h === 'boton' ? 500 : 700)
       }
       await ev("document.querySelector('button[aria-label=Cerrar]')?.click(); __imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarHojaLogros(); return true })")
       await app.esp(1200)

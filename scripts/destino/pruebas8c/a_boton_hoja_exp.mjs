@@ -65,7 +65,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   const visibles = archivos('src/components/logros/momentos').filter((f) => !/demoMomentos|ExpHost/.test(f))
   const pintaExp = visibles.filter((f) => /\bEXP\b|despues\.exp|\.exp\b/.test(sinComentarios(leer(f)).replace(/data-exp|ExpHost/g, '')))
   // (V3, orden de Eric) La EXP de la ronda va como UNA línea pequeña dentro de la primera pantalla de las sorpresas (la pinta el Reproductor y la coge el anfitrión); el resumen y el resto de pantallas siguen sin enseñarla.
-  const permitidos = pintaExp.filter((f) => !/MomentosHost|Reproductor|useMomentosUI/.test(f))
+  const permitidos = pintaExp.filter((f) => !/MomentosHost|Reproductor|useMomentosUI|DestinoNuevo/.test(f)) // (V91) DestinoNuevo solo pasa lo que contesta el servidor (`exp`) al almacén; la pinta ExpHost
   debe(permitidos.length === 0, 'exp', `fuera del cartel de ExpHost y de la línea «+N EXP» de la primera pantalla, nada enseña EXP: ${permitidos.join(', ')}`)
   const store = leer('src/store/useLogrosStore.ts')
   debe(/tomarExp/.test(store) && /s\.exp\.antes/.test(store), 'exp', 'la EXP se suma en el almacén, con el «antes» del primero')

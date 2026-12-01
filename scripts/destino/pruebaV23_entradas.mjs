@@ -62,7 +62,7 @@ try {
   debe(['INCLUYE', 'PUNTO DE ENCUENTRO', 'CANCELACIÓN', 'SE RESERVA'].every((x) => abierta.texto.includes(x)), 'detalles', 'al tocar una se abre con incluye, punto de encuentro, cancelación y hasta cuándo se reserva (V40D: como Design)')
   debe(abierta.texto.includes('24 €') && !abierta.texto.includes('24EUR'), 'importes', '«(24EUR)» sale como «24 €»')
   debe(abierta.botones === 1 && abierta.boton === 'Ver horas y reservar' && abierta.flecha && abierta.mapa, 'boton', 'un solo botón [Ver horas y reservar ↗] (con su flechita) y el punto de encuentro con su enlace al mapa')
-  debe(abierta.recomendada && abierta.recTag !== 'BUTTON' && /la hora que te recomendamos/i.test(abierta.texto), 'hora-recomendada', 'la hora recomendada es un consejo, no un botón')
+  debe(abierta.recomendada && abierta.recTag !== 'BUTTON' && /TE RECOMENDAMOS/.test(abierta.texto), 'hora-recomendada', '(V60) la hora recomendada es la caja verde «TE RECOMENDAMOS», un consejo y no un botón')
   await app.captura(`${CAP}/entradas_abierta.jpg`)
   await app.evaluar("document.querySelector('[data-ver-horas-y-reservar]').click(); true")
   debe((await app.evaluar('window.__reservada')) === 1, 'reservar', 'el botón llama a abrir la reserva (una vez)')

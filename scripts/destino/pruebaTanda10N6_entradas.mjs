@@ -113,7 +113,7 @@ try {
   await cerrarFicha()
   await volverADias()
   r = await reservasTexto()
-  debe(/Ana la ha reservado para ti/.test(r) && /11:00|11 /.test(r), '1l', `en el RESERVAS de Luis: «Ana la ha reservado para ti» (${r.slice(0, 200)})`)
+  debe(/Tú y Ana/.test(r) && /La compró Ana/.test(r) && /11:00|11 /.test(r), '1l', `en el RESERVAS de Luis (V65): en PERSONAS «Tú y Ana · La compró Ana» (${r.slice(0, 200)})`)
   await a.captura(foto('b_luis_reservas'))
 
   /* C · mira Ana, la que compró */

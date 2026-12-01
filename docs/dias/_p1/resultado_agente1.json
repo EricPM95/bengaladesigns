@@ -1,0 +1,256 @@
+[
+ {
+  "prueba": "pruebaV86e.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Orden interno de momentos ya no empieza por «pedazo» (V91: emblema, sitio_unico, maravilla, pedazo...); en el estudio la tarjeta de dos y la de tres colecciones se unieron en «Gemas nuevas (varias a la vez)» (id pedazo_varias)."
+ },
+ {
+  "prueba": "pruebaV3.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Orden de la fila (la EXP, nunca la vuelta/destinoNuevo si no se piden), orden V91 de pantallas (emblema, gemas, colección, medalla, viajero), orden_momentos del servidor, hora de noche del resumen del día 22 h, y el resumen se cierra con su X (CuerpoDeResumen)."
+ },
+ {
+  "prueba": "pruebaV86.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "setExcursionCancelada ahora lleva «por» (V92); EXP de La vuelta al mundo con las 9 metas (V90)."
+ },
+ {
+  "prueba": "pruebaVisto8b3.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V91 §5: con una gema normal ya no sale hoja ni tira (hojaSegunRespuesta devuelve null)."
+ },
+ {
+  "prueba": "pruebaTandaLZ2a_B.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "adaptarDiasDeCoche ahora es una función normal que llama a la «Ya» dentro de la fila (V86h); el enganche de la zona hace await dentro de la fila."
+ },
+ {
+  "prueba": "pruebaV88.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V90: trip_photo_meta también se guarda con la ubicación y hora de la cámara de la app (args.ubicacion/tomadaEn)."
+ },
+ {
+  "prueba": "pruebaCuentas1.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Misma causa que V88: la condición de escribir trip_photo_meta ahora incluye args.ubicacion/args.tomadaEn."
+ },
+ {
+  "prueba": "pruebaTanda7_vuelta.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Huella dorada de «sin vuelos» regenerada con dorado=1: el motor cambió a propósito (V87: Free Tour 10:00 con Trevi, desayuno, Panteón, cena...). Las otras 55.000 comprobaciones pasan."
+ },
+ {
+  "prueba": "pruebaPantallas8b.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "El build de producción lleva window.__demoMundo/__demoSorteo solo dentro del chunk perezoso VisorDeAnimacion (estudio de sonidos del administrador, no se baja al abrir la app); la prueba lo deja fuera de esa comprobación. El orden V91 ya estaba puesto al día en el árbol."
+ },
+ {
+  "prueba": "pruebaTanda6z2.mjs",
+  "grupo": "FLAKY",
+  "estado": "pasa",
+  "que": "Pasa sola y en 0 sin cambios míos (el «€» a mano de AnimacionesSueltas.tsx ya no está o el árbol ya tenía el arreglo)."
+ },
+ {
+  "prueba": "pruebaTanda7_respuestas.mjs",
+  "grupo": "FLAKY",
+  "estado": "pasa",
+  "que": "Pasa con API_URL=http://localhost:8787 (por defecto mira el 8883, que no existe: fetch failed); los restaurantes (22 con cifra) ya pasan."
+ },
+ {
+  "prueba": "pruebaFase6y10_ficha.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Ya estaba puesta al día en el árbol de trabajo (cambios sin subir de la V92); pasa en 0."
+ },
+ {
+  "prueba": "pruebaFase6y4_perfil.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Ya estaba puesta al día en el árbol de trabajo (cambios sin subir de la V92); pasa en 0."
+ },
+ {
+  "prueba": "pruebaFase6y7_pantallas.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Ya estaba puesta al día en el árbol de trabajo (cambios sin subir de la V92); pasa en 0."
+ },
+ {
+  "prueba": "pruebaFase6y9_audios.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Ya estaba puesta al día en el árbol de trabajo (cambios sin subir de la V92); pasa en 0."
+ },
+ {
+  "prueba": "pruebaFase6y5_pantallas.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "«P28 en vivo»: lee (solo select) la caché de fotos del Supabase REAL y queda 1 fila de Roma con foto para un nombre que ya no es nuestro: «100 Presepi in Vaticano» (se quitó en la V67). Todo lo demás (238) pasa. Ojo: la prueba usa el Supabase de producción (lectura).",
+  "propuesta": "Poner esa fila en photo_source=none (o borrarla) en place_photo_cache de Supabase con la misma limpieza de la 6y5; o sacar de esta prueba la parte «en vivo» a una que corra solo contra una base de pruebas."
+ },
+ {
+  "prueba": "pruebaFase6y4_listas.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Castillo de Sant'Angelo con reserva a las 15:00 el día 1 (2026-10-20) y el día 2 (2027-03-10) sale a las 15:45 y sin la marca de la reserva (4 fallos de 643). Ya estaba apuntado en DECISIONES_V88.",
+  "propuesta": "Motor de Roma (listasTrip/listasReservas): respetar la hora de reserva del Castillo (15:00) y ponerle la marca de reserva; mirar qué día escrito de la V87 lo desplaza 45 min."
+ },
+ {
+  "prueba": "pruebaTanda6z3.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "src/components/logros/momentos/PrimerDia.tsx (V91, «Tu primer día» L0a/L0b) lleva copiado el trazo del icono «estrella» de src/lib/iconos.ts en vez de importarlo (1 fallo de 94.540).",
+  "propuesta": "Usar el icono «estrella» de iconos.ts en PrimerDia.tsx (o, si Design lo dibujó distinto a propósito, añadir PrimerDia a la excepción de la prueba como ya están Llegada/Vuelta/Billete)."
+ },
+ {
+  "prueba": "pruebaTanda7_llegada.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "24 fallos [bloque_entero]: con una reserva grande (Coliseo 18:30, Museos 17:30...) el día 1 y llegando desde las 10:30, el día 1 sale SIN el bloque de esa reserva (p. ej. Coliseo a las 18:30 llegando a las 10:30: el día 1 es Piazza Navona, Panteón, Trevi... sin Coliseo, Arco ni Foro). La Tanda LL cambió «grandes solo por la mañana y en días enteros»; la prueba de LL dice que una reserva del viajero manda siempre (Coliseo 16:00).",
+  "propuesta": "Revisar en el motor de Roma (llegada, tanda LL): una reserva grande de la tarde del día de llegada tiene que quedarse en el día 1 con su bloque entero (Coliseo + Arco + Foro; Museos + Plaza + Basílica). Si Eric decidió otra cosa, decirlo y se reescribe la prueba."
+ },
+ {
+  "prueba": "pruebaPantallas8c.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Quedan 2 fallos: el demo «lleno/poco/vacío» (src/lib/logrosDemo_ganados_datos.json) ya no es lo que calcula el servidor. Es un fixture de desarrollo en src/lib: no es un fallo de la app. Los otros dos fallos (ExpHost/DestinoNuevo y balda de exclusivos/maravilla) los puse al día.",
+  "propuesta": "Con permiso para tocar src/: node scripts/destino/generarDemoGanados.mjs (regenera ese JSON) y la prueba pasa."
+ },
+ {
+  "prueba": "pruebaV44.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V83: el Perfil ya no lleva el globo pequeño (data-abrir-globo) sino la tarjeta «¿A dónde te apetece ir?» (data-tarjeta-donde-ir); y Roma, con viaje en la demo, enseña «Lo que llevas» sin [Ver destino]: se prueba con Lanzarote (sin viaje)."
+ },
+ {
+  "prueba": "pruebaV34.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V83: la tarjeta del Perfil abre el globo grande y ahí está una tarjeta por destino (ya no hay pines en el Perfil); la vitrina vacía son 3 huecos con la misma caja (data-pieza-de-vitrina-caja, TAM_MEDALLA_DE_VITRINA, sin «+», código en VitrinaDelPerfil); los números del destino llegan al tocar (V39: el Perfil no los pide por adelantado), se espera a que lleguen."
+ },
+ {
+  "prueba": "pruebaV31.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V77: Lanzarote ya no está oculto por defecto (se prueba el mecanismo pasando ocultos); V83: el mapa pequeño con pines del Perfil ya no existe: helpers abrirGlobo/irA/pinesDelGlobo que abren la tarjeta, el globo y la tarjeta de cada destino."
+ },
+ {
+  "prueba": "pruebaV39_bola.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V83: la bola grande del Perfil es ahora una tarjeta en la fila de dos (con La vuelta al mundo) debajo del pasaporte; el pin de Roma con viaje se lee en la tarjeta del globo («Tu viaje · fechas»)."
+ },
+ {
+  "prueba": "pruebaV38_resumen.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V84: el Resumen del viaje ya no lleva el contenedor [data-resumen-viajero]; los logros de viajero se encuentran por [data-logro-de-viajero]."
+ },
+ {
+  "prueba": "pruebaV12.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V84/V91: la X del resumen del día está en CuerpoDeResumen (pieza única); «Tu primer día» se cierra con [Empezar mi día] sin X; la vitrina con 3 llenos ya no lleva «+» (V83); logros de viajero del resumen por [data-logro-de-viajero]."
+ },
+ {
+  "prueba": "pruebaV37C.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Las tarjetas de una sola pantalla del estudio (oculto, exp, vuelta_mundo, nivel, rango) enseñan la pieza de verdad (V86b): se pinta fuera del marco y es lazy; se espera hasta 15 s y se lee del cuerpo de la página."
+ },
+ {
+  "prueba": "pruebaV36C.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V91: el estudio ya no tiene 31 tarjetas (hoy 43): se piden las de siempre más pedazo_varias, resumen_sitio y vuelta_mundo; resumen_sitio (soloPantalla) suena con el sonido de su pantalla y su plan es emblema+gemas+resumen_sitio; nivel y rango se miran en el cuerpo de la página (piezas lazy fuera del marco)."
+ },
+ {
+  "prueba": "pruebaTandaHOY1_B.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V86e: el texto de «Estás junto a…» ahora dice «Es una gema de la colección…»; el fallo de la cámara era de carga (pasa a la segunda)."
+ },
+ {
+  "prueba": "pruebaTandaHOY2b_E.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V86f: la tarjeta del reto dice «5 de 7 · te faltan 2»; las fotos de los cromos del álbum cargan de la red: se espera hasta 20 s en vez de 2,5 s fijos."
+ },
+ {
+  "prueba": "pruebaTandaHOY2_A.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V54: el resto de avisos se pliega en la insignia «+2»; V57/V70: «Hoy vuelves a casa» ya no va en la cabecera sino en la tarjeta del día de vuelta. (El error de abrir el .jpg era de Windows con la carga: pasa solo.)"
+ },
+ {
+  "prueba": "pruebaTanda10N3_perfil.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "V86b: el color de cada país sale de una sola tabla en hexadecimal (antes oklch): se cuentan los trazos pintados con esos colores (6)."
+ },
+ {
+  "prueba": "pruebaTanda10O_datos.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Las fotos de la lista (excursiones, Entradas y el Castillo) salen ahora como <img> dentro de un cuadro (ImagenConFundido, V67/V70) y no como fondo; y Atracciones pasa de 81 a 80 lugares porque V67 quitó el belén «100 Presepi»."
+ },
+ {
+  "prueba": "pruebaV25.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Puesta al día la etiqueta «VIAJE EN CURSO · HOY» (V86f). Queda 1 fallo de 89: [filas] la fila de fotos del resumen (src/components/logros/momentos/CuerpoDeResumen.tsx, línea 118, data-miniaturas-fila) se desliza de lado con overflowX:auto pero sin overflowY (regla V25: toda fila que se desliza de lado queda quieta en vertical).",
+  "propuesta": "En CuerpoDeResumen.tsx, línea 118, añadir overflowY: 'hidden' al estilo de la fila data-miniaturas-fila (una palabra)."
+ },
+ {
+  "prueba": "pruebaV79_a.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Puesta al día: al [Cerrar mi viaje] sale antes la pantalla de logro «Lo primero mil» (La vuelta al mundo, V83/V90, con [Seguir]) y DESPUÉS el resumen: la prueba ahora las pasa (6 de 7 fallos arreglados; Roma pasa entera). Queda 1: en la parte de LANZAROTE, a las 17:59 (1 h 59 min después de «Ya en el aeropuerto») el resumen del viaje YA está abierto (debería salir a las 18:00) y la tarjeta de la vuelta también.",
+  "propuesta": "Revisar hoyYaEsDespues / cierreDelViaje en Lanzarote (coche de alquiler, vuelo 19:40): por qué sale el resumen antes de las 2 h; o, si en Lanzarote las 2 h se cuentan distinto a propósito, decirlo y se pone al día la prueba."
+ },
+ {
+  "prueba": "pruebaV35B_campana.mjs",
+  "grupo": "C",
+  "estado": "roja",
+  "que": "Quedan 2 de 47: ni el resumen del día ni el del viaje piden su sonido «dia_completo» al abrirse con los atajos de desarrollo (window.__momentos.resumenDia()/resumenDiaPaises()/resumenViaje()): con un viaje abierto y «Tu primer día» ya vista, el Resumen del día se abre y se cierra solo en 3 s (nada en la cola) y no queda ningún diálogo. Probé a poner un viaje y datos con países ganados y sigue igual. No sé si es el atajo de desarrollo (src/components/logros/momentos/demoMomentos.ts) o la pantalla (V86c: «un día sin nada ganado no enseña el resumen»).",
+  "propuesta": "Mirar ResumenDia.tsx (sinNadaQueEnseñar / listo) con el estado que deja demoMomentos.resumenDia(); si es el atajo, que ponga un estado con cosas ganadas y un viaje; después la prueba vuelve a pasar sin tocarla más."
+ },
+ {
+  "prueba": "pruebaV38.mjs",
+  "grupo": "A",
+  "estado": "roja",
+  "que": "Envoltorio de V38. Sus partes mías pasan (avisos: 16 comprobaciones, resumen: 28); falta la parte «dias» (pruebaV38_dias, lista del agente 2). Pasa en cuanto esa pase."
+ },
+ {
+  "prueba": "pruebaV39.mjs",
+  "grupo": "A",
+  "estado": "pasa",
+  "que": "Envoltorio de V39: sus tres partes pasan (pais 51, suenos 95, bola 28)."
+ },
+ {
+  "prueba": "pruebaV39B.mjs",
+  "grupo": "A",
+  "estado": "roja",
+  "que": "Envoltorio de V39B. La parte «coliseo» pasa sola en 0 fallos (38) (antes fallaba por carga/Vite); falta «maravilla» (pruebaV39B_maravilla, lista del agente 2)."
+ },
+ {
+  "prueba": "pruebaV84.mjs",
+  "grupo": "FLAKY",
+  "estado": "pasa",
+  "que": "Sin cambios míos: en la pasada de la batería falló (resumen del día y del viaje) y sola pasa en 0 (76 comprobaciones). Fue la carga o un Vite viejo."
+ },
+ {
+  "prueba": "pruebaV76_a.mjs",
+  "grupo": "FLAKY",
+  "estado": "pasa",
+  "que": "Sin cambios míos: en la batería falló (contador, hoja ¿Es para…?) y sola pasa en 0 (113 comprobaciones, Roma y Lanzarote)."
+ }
+]

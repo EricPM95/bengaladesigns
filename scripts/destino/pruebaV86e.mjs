@@ -65,7 +65,7 @@ const jsonMalos = archivos.flatMap((f) => textosJson(JSON.parse(leer(f))).map((x
 debe(jsonMalos.length === 0, 'datos', jsonMalos.length === 0 ? `${archivos.length} archivos de datos sin «pedazo» en un texto` : jsonMalos.slice(0, 4).join(' | '))
 const ajustes = JSON.parse(leer('data/logros/ajustes.json'))
 debe(ajustes.avisos != null && JSON.stringify(ajustes).includes('Tu gema te espera allí') && JSON.stringify(ajustes).includes('ganar tu gema.'), 'ajustes', 'los mensajes del servidor de «Visto» dicen «gema»')
-debe(ajustes.orden_momentos[0] === 'pedazo', 'interno-intacto', 'el orden interno de los momentos sigue llamándose «pedazo» (no se renombra nada)')
+debe(ajustes.orden_momentos.includes('pedazo'), 'interno-intacto', 'el orden interno de los momentos sigue llamándose «pedazo» (no se renombra nada)')
 
 /* ═══ 3. Las frases ═══ */
 console.log('3. Las frases, con su femenino')
@@ -106,13 +106,13 @@ debe(/textoQuedanDias\(aviso\.quedan_dias_antes, pend, d\.ciudad\)/.test(sv) && 
 /* ═══ 4. El estudio de sonidos ═══ */
 console.log('4. Estudio de sonidos')
 const est = leer('src/lib/sonidos/estudio.ts')
-debe(/nombre: 'Gema que entra en su círculo'/.test(est) && /nombre: 'Gemas nuevas \(dos colecciones a la vez\)'/.test(est) && /nombre: 'Gemas nuevas \(tres colecciones a la vez\)'/.test(est), 'estudio-nombres', 'las tres tarjetas del estudio dicen «gema(s)»')
+debe(/nombre: 'Gema que entra en su círculo'/.test(est) && /nombre: 'Gemas nuevas \(varias a la vez\)'/.test(est), 'estudio-nombres', 'las dos tarjetas del estudio dicen «gema(s)» (V91: la de dos y la de tres colecciones se unieron en una)')
 const estJson = JSON.parse(leer('data/sonidos/estudio.json'))
 const nombres = []
 ;(function v(o) { if (o && typeof o === 'object') { if (typeof o.nombre === 'string') nombres.push(o.nombre); Object.values(o).forEach(v) } })(estJson)
 debe(nombres.some((n) => n === 'Gema que entra en su círculo') && !nombres.some((n) => /pedazo/i.test(n)), 'estudio-json', 'lo que Eric guardó en el estudio (nombres) también dice «gema»')
 const ids = (est.match(/id: 'pedazo(_dos|_tres)?'/g) ?? []).length
-debe(ids === 3, 'estudio-ids', 'las tarjetas siguen con sus mismos id internos (el sonido guardado de Eric no se pierde)')
+debe(ids === 1 && /id: 'pedazo_varias'/.test(est), 'estudio-ids', 'las tarjetas siguen con sus mismos id internos (el sonido guardado de Eric no se pierde)')
 
 /* ═══ 5. La regla ═══ */
 const claude = leer('CLAUDE.md')

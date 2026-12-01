@@ -133,7 +133,8 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   const textos = await a.evaluar("Array.from(document.querySelectorAll('button.rounded-\\\\[20px\\\\]')).map((b) => (b.textContent || '').trim().replace(/\\s+/g, ' '))")
   const nombres = textos.map((t) => ['Atracciones', 'Miradores', 'Restaurantes', 'Entradas', 'Excursiones', 'Hoteles', 'Baños', 'Fuentes'].find((n) => t.startsWith(n)) ?? t)
   debe(nombres.indexOf('Hoteles') > 0 && nombres.indexOf('Hoteles') < nombres.indexOf('Baños') && nombres.indexOf('Baños') < nombres.indexOf('Fuentes'), 'hoteles', `las tarjetas salen en este orden: ${nombres.join(', ')}`)
-  debe(/Atracciones.*81 lugares/.test(textos.join('|')) && /Miradores.*6 lugares/.test(textos.join('|')), 'listas', 'los contadores de las tarjetas no cuentan lo que está fuera de la lista (81 y 6)')
+  // (V67) Se quitó el belén «100 Presepi» de Roma: Atracciones pasa de 81 a 80 lugares (Miradores sigue en 6).
+  debe(/Atracciones.*80 lugares/.test(textos.join('|')) && /Miradores.*6 lugares/.test(textos.join('|')), 'listas', 'los contadores de las tarjetas no cuentan lo que está fuera de la lista (80 y 6)')
   await a.captura(path.join(SALIDA, '10o_explorar_tarjetas.jpg'))
   // Se abre el mapa de alojamientos.
   await a.evaluar(tarjeta('Hoteles'))
@@ -209,7 +210,7 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   await irAExplorar(a)
   await a.evaluar(tarjeta('Excursiones'))
   await a.esp(3500)
-  const exc = await a.evaluar("Array.from(document.querySelectorAll('[data-excursion-tarjeta]')).map((c) => ({ texto: c.innerText.replace(/\\s+/g, ' ').trim(), foto: Boolean(c.querySelector('span[aria-hidden][style*=\"url(\"]')) }))")
+  const exc = await a.evaluar("Array.from(document.querySelectorAll('[data-excursion-tarjeta]')).map((c) => ({ texto: c.innerText.replace(/\\s+/g, ' ').trim(), foto: Boolean(c.querySelector('span[aria-hidden][style*=\"url(\"], span[aria-hidden] img')) }))") // (V67/V70) la foto sale con ImagenConFundido: un <img> dentro del cuadro
   // (10S9b) antes → ahora → decisión de Eric (10R, Venecia nueva): ahora son ocho excursiones, no siete.
   debe(exc.length === 8, 'excursiones', `salen las ocho excursiones (${exc.length})`)
 // (10S9b) antes → ahora → decisión de Eric (10R): los precios de su tabla llevan céntimos («desde 98,26 €»); el patrón los admite.
@@ -230,7 +231,7 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   await a.esp(3500)
   await a.evaluar(`Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === "Castillo de Sant'Angelo")?.scrollIntoView({ block: 'center' }); true`)
   await a.esp(2500)
-  const fotoCastillo = await a.evaluar("(() => { const t = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === \"Castillo de Sant'Angelo\"); const c = t?.closest('button'); const s = c?.querySelector('span[aria-hidden][style*=\"url(\"]'); return s ? s.getAttribute('style') : null })()")
+  const fotoCastillo = await a.evaluar("(() => { const t = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === \"Castillo de Sant'Angelo\"); const c = t?.closest('button'); const s = c?.querySelector('span[aria-hidden][style*=\"url(\"], span[aria-hidden] img'); return s ? (s.getAttribute('style') ?? '') + ' ' + (s.getAttribute('src') ?? '') : null })()")
   debe(fotoCastillo && /dia_castillo_sant_angelo_fuera/.test(fotoCastillo), 'castillo', 'en Entradas, el Castillo de Sant\'Angelo sale con la foto de fuera')
   await a.captura(path.join(SALIDA, '10o_entradas_castillo.jpg'))
   a.cerrar()

@@ -225,8 +225,12 @@ console.log('5. Los sonidos en la app: la apertura en silencio y lo demás sonan
     await ev2("window.__momentos.cerrar(); true")
     await b.esp(400)
     // Resumen del día
+    // (V86c) Un día sin nada ganado ya no enseña su resumen, y sin viaje abierto el servidor de la demo no contesta nada: se abre un viaje de ejemplo (el resumen de la demo trae lo ganado) y «Tu primer día» ya vista.
+    await ev2("window.localStorage.setItem('trazo:logros:primerdia', 'si'); true")
+    await ev2("import('/src/store/useSyncStore.ts').then((m) => { m.useSyncStore.setState({ activeTripId: 'prueba-v38c' }); return true })")
+    await ev2("(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('trazo:logros:resumendia:')) localStorage.removeItem(k); return true })()")
     await limpiar()
-    await ev2("window.__momentos.resumenDia(); true")
+    await ev2("window.__momentos.resumenDiaPaises([['Italia', 4]]); true")
     for (let i = 0; i < 20 && !(await ev2("Boolean(document.querySelector('[aria-label=\"Resumen del día\"]'))")); i++) await b.esp(400)
     await b.esp(600)
     debe((await pedidos()).includes('dia_completo'), 'resumen_dia', `el resumen del día suena al abrirse (${(await pedidos()).join(', ')})`)

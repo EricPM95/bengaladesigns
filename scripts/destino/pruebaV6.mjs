@@ -3,7 +3,7 @@
 //
 // 1. El reparto en pantallas (plan.ts, la función real): 5 fotos que dan pedazos en 3 colecciones sin completar, 1 colección completa y 1 emblema → una pantalla con las 3 insignias, la colección completa,
 //    el emblema, el sello; un Visto con 2 pedazos de 2 colecciones → 1 pantalla.
-// 2. En pantalla (demo): la fila en su orden (insignias juntas → colección completa → emblema → sello → EXP y nivel en UNA pantalla → hoja de logros), [Saltar todo] y la EXP sin subir de nivel.
+// 2. En pantalla (demo): la fila en su orden (insignias juntas → colección completa → emblema → sello → EXP y nivel en UNA pantalla → hoja de logros), [Saltar] y la EXP sin subir de nivel.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -37,14 +37,15 @@ const exp = { tipo: 'viajero', cat: 'viajero', clave: 'roma|viajero:paso', nombr
   // 5 fotos: pedazos en 3 colecciones (A, B, C) sin completar, la colección D se completa (con su último pedazo) y un emblema; más el sello y un logro de viajero.
   const llegan = [suma('A', 2, 7, ['s1']), suma('B', 1, 4, ['s1']), suma('D', 3, 3, ['s2']), colCompleta('D'), suma('C', 4, 6, ['s3']), emblema('panteon'), sello, exp]
   const pan = P.planificar(P.ordenarComoElServidor(llegan))
-  debe(pan.map((p) => p.tipo).join() === 'pedazos,coleccion,emblema,sello,viajero', 'orden', `el orden: insignias juntas → colección completa → emblema → sello → lo del viajero (${pan.map((p) => p.tipo)})`)
-  debe(pan[0].momentos.length === 3 && new Set(pan[0].momentos.map((m) => m.coleccion)).size === 3 && !pan[0].momentos.some((m) => m.coleccion === 'D'), 'pedazos', 'UNA sola pantalla con las 3 colecciones que avanzan (A, B y C), sin la que se completa')
-  debe(pan[1].momentos[0].id === 'D' && pan[1].momentos.some((m) => m.tipo === 'suma'), 'coleccion', 'la colección D tiene su pantalla (con su último pedazo dentro, para marcarlo como visto)')
-  const claves = P.clavesDe(pan[1])
-  debe(claves.some((c) => c.logro === 'pedazo' && c.escalon === 'D:s2'), 'coleccion', 'el pedazo que completó D se marca como visto con la pantalla de la colección')
-  // Dos colecciones completas y dos emblemas: cada uno, su pantalla, en su orden.
+  // (V91 §1) El orden nuevo: emblema → gemas (todas juntas) → colección completa → medalla → lo del viajero.
+  debe(pan.map((p) => p.tipo).join() === 'emblema,pedazos,coleccion,sello,viajero', 'orden', `el orden (V91): emblema → gemas juntas → colección completa → medalla → lo del viajero (${pan.map((p) => p.tipo)})`)
+  debe(pan[1].momentos.length === 4 && new Set(pan[1].momentos.map((m) => m.coleccion)).size === 4, 'pedazos', 'UNA sola pantalla con las gemas de las 4 colecciones (A, B, C y la que se completa, D)')
+  debe(pan[2].momentos[0].id === 'D' && pan[2].momentos[0].tipo === 'coleccion', 'coleccion', 'la colección D tiene su pantalla después de las gemas')
+  debe(P.clavesDe(pan[1]).some((c) => c.logro === 'pedazo' && c.escalon === 'D:s2'), 'coleccion', 'la gema que completó D se marca como vista con la pantalla de las gemas')
+  debe(P.clavesDe(pan[2]).some((c) => c.logro === 'coleccion' && c.escalon === 'D'), 'coleccion', 'la pantalla de la colección marca la colección como vista')
+  // Dos colecciones completas y dos emblemas: emblemas primero, luego las gemas y luego cada colección.
   const dos = P.planificar([colCompleta('X'), emblema('trevi'), colCompleta('Y'), emblema('foro'), suma('A', 1, 3, ['q'])])
-  debe(dos.map((p) => p.tipo).join() === 'pedazos,coleccion,coleccion,emblema,emblema', 'orden', `varias completas y varios emblemas: una pantalla cada uno (${dos.map((p) => p.tipo)})`)
+  debe(dos.map((p) => p.tipo).join() === 'emblema,emblema,pedazos,coleccion,coleccion', 'orden', `varias completas y varios emblemas (${dos.map((p) => p.tipo)})`)
   // Un Visto con 2 pedazos de 2 colecciones distintas: 1 pantalla, no 2.
   const visto = P.planificar([suma('A', 1, 8, ['coliseo']), suma('B', 1, 4, ['coliseo'])])
   debe(visto.length === 1 && visto[0].tipo === 'pedazos' && visto[0].momentos.length === 2, 'visto', 'un Visto que da 2 pedazos de 2 colecciones distintas sale en UNA pantalla (no en 2)')
@@ -65,7 +66,7 @@ console.log('2. El código')
   debe(/pedirHojaAlFinal\(\)/.test(rec), 'resumen', 'al acabar de reclamar, lo ganado va a la fila y al final se abre la hoja de logros')
   debe(!/data-exp-linea/.test(rep), 'exp', 'la EXP ya no va como línea dentro de la primera pantalla')
   debe(/final: true/.test(mh) && /e\.final \? 'final'/.test(exp) && /<ExpYNivel/.test(exp), 'exp', 'la EXP de una ronda va al final, en una sola pantalla con la subida de nivel')
-  debe(/saltarTodoYAbrirLogros\(\)/.test(rep) && /saltarTodoYAbrirLogros\(\)/.test(exp), 'saltar', '[Saltar todo] (en las sorpresas y en la EXP) cierra la fila y lleva a la hoja de logros')
+  debe(/pedirHojaAlFinal\(\)/.test(rep) && !/saltarTodoYAbrirLogros/.test(exp), 'saltar', '[Saltar] (V91) cierra la fila, la EXP sale justo después y la EXP ya no lleva «Saltar todo»')
   const ex = leer('src/components/logros/pantallas/perfil/ExpYNivel.tsx')
   debe(/¡Subes a nivel \{despues\.nivel\} · \{despues\.rango\}!/.test(ex) && /Te faltan \{miles\(faltan\)\} EXP para el nivel \{despues\.nivel \+ 1\}/.test(ex), 'exp', 'la pantalla dice «¡Subes a nivel N · Rango!» o «Te faltan N EXP para el nivel N+1»')
   debe(/if \(e && e\.ganada > 0\)/.test(mh) && /e\.sinCartel \? pasoTrasLaExp\(e\) : 'exp'/.test(exp), 'exp', 'una EXP suelta (un Visto sin nada más) sigue con su cartel pequeño')
@@ -119,31 +120,31 @@ if (BASE) {
   const app = await nueva()
   try {
     await meter(app, nuevos, exp(120, 380, { nivel: 3, dentro: 20 }))
-    // 1) UNA pantalla con las 3 insignias que avanzan.
-    const p1 = await esperarTexto(app, /gemas nuevas/i)
-    debe(/gemas nuevas/i.test(p1), 'fila', `primero, UNA pantalla «Gemas nuevas» (${p1.slice(0, 50).replace(/\n/g, ' ')})`)
+    // (V91 §1) El orden nuevo: 1) el emblema oculto (responde a la foto) → 2) las gemas, UNA pantalla con todas → 3) la colección completa → 4) la medalla → 5) la EXP.
+    // 1) El emblema oculto.
+    const p1 = await esperarTexto(app, /emblema|oculto|panteón|panteon/i, 20)
+    debe(/emblema|oculto|panteón|panteon/i.test(p1), 'fila', `primero, el emblema (${p1.slice(0, 50).replace(/\n/g, ' ')})`)
+    debe(await app.evaluar("Boolean(Array.from(document.querySelectorAll('button')).find((b) => /^Saltar/i.test((b.textContent || '').trim())))"), 'saltar', 'arriba lleva [Saltar]')
+    await app.esp(2500)
+    await app.captura(`${CAPTURAS}/1_emblema.jpg`)
+    // 2) UNA pantalla «Gemas nuevas» con las insignias que avanzan (las escenas del emblema piden más de un toque: se avanza hasta que sale).
+    const p2 = await hastaPantalla(app, /gemas nuevas/i, 70)
+    debe(/gemas nuevas/i.test(p2), 'fila', `luego, UNA pantalla «Gemas nuevas» (${p2.slice(0, 50).replace(/\n/g, ' ')})`)
     await app.esp(3000)
     const completo = await app.evaluar("(document.querySelector('[role=dialog]')?.innerText || document.body.innerText || '')")
     const filas = (completo.match(/\d+ DE \d+/g) ?? []).length
-    debe(filas === 3, 'fila', `con las 3 insignias a la vez, cada una con su «N de M» (${filas})`)
-    debe(await app.evaluar("Boolean(Array.from(document.querySelectorAll('button')).find((b) => /Saltar todo/i.test(b.textContent || '')))"), 'saltar', 'arriba lleva [Saltar todo]')
-    await app.esp(2500)
-    await app.captura(`${CAPTURAS}/1_pedazos_varias.jpg`)
+    debe(filas >= 3, 'fila', `con varias insignias a la vez (V91, M2), cada una con su «N de M» (${filas})`)
+    await app.captura(`${CAPTURAS}/2_gemas_varias.jpg`)
     await avanzar(app)
-    // 2) La colección completa, sola.
-    const p2 = await esperarTexto(app, /colecci[oó]n completa/i, 15)
-    debe(/colecci[oó]n completa/i.test(p2), 'fila', `luego, la colección completa sola (${p2.slice(0, 50).replace(/\n/g, ' ')})`)
+    // 3) La colección completa, sola.
+    const p3 = await esperarTexto(app, /colecci[oó]n completa/i, 15)
+    debe(/colecci[oó]n completa/i.test(p3), 'fila', `luego, la colección completa sola (${p3.slice(0, 50).replace(/\n/g, ' ')})`)
     await app.esp(3500)
-    await app.captura(`${CAPTURAS}/2_coleccion_completa.jpg`)
+    await app.captura(`${CAPTURAS}/3_coleccion_completa.jpg`)
     await avanzar(app)
-    // 3) El emblema oculto.
-    const p3 = await esperarTexto(app, /emblema|oculto|panteón|panteon/i, 20)
-    debe(/emblema|oculto|panteón|panteon/i.test(p3), 'fila', `luego, el emblema (${p3.slice(0, 50).replace(/\n/g, ' ')})`)
-    await app.esp(5000)
-    await app.captura(`${CAPTURAS}/3_emblema.jpg`)
-    // 4) El sello (las escenas del emblema piden más de un toque: se avanza hasta que sale).
-    const p4 = await hastaPantalla(app, /primeros pasos|tu sello/i, 70)
-    debe(/sello|primeros pasos/i.test(p4), 'fila', `luego, el sello (${p4.slice(0, 50).replace(/\n/g, ' ')})`)
+    // 4) La medalla (puede pedir más de un toque).
+    const p4 = await hastaPantalla(app, /primeros pasos|tu sello|tu medalla/i, 70)
+    debe(/sello|medalla|primeros pasos/i.test(p4), 'fila', `luego, la medalla (${p4.slice(0, 50).replace(/\n/g, ' ')})`)
     await app.esp(3000)
     await app.captura(`${CAPTURAS}/4_sello.jpg`)
     for (let i = 0; i < 30 && !(await app.evaluar("Boolean(document.querySelector('[data-exp-y-nivel]'))")); i++) { await avanzar(app); await app.esp(1500) }
@@ -177,16 +178,20 @@ if (BASE) {
   } finally {
     await b.cerrar()
   }
-  // [Saltar todo] en la primera: directo a la hoja de logros.
+  // (V91 §2) [Saltar] en la primera: cierra la ronda y sale justo la EXP (con el nivel, si toca); al terminarla, «Tus logros» como antes.
   const c = await nueva()
   try {
     await meter(c, nuevos, exp(120, 380, { nivel: 3, dentro: 20 }))
-    await esperarTexto(c, /gemas nuevas/i)
+    await esperarTexto(c, /emblema|oculto|panteón|panteon/i, 20)
     await c.esp(1500)
-    await c.evaluar("(() => { const x = Array.from(document.querySelectorAll('button')).find((y) => /Saltar todo/i.test(y.textContent || '')); if (x) x.click(); return true })()")
+    await c.evaluar("(() => { const x = Array.from(document.querySelectorAll('button')).find((y) => /^Saltar/i.test((y.textContent || '').trim())); if (x) x.click(); return true })()")
+    await c.hasta("Boolean(document.querySelector('[data-exp-y-nivel]'))", { segundos: 25 }).catch(() => undefined)
+    debe(await c.evaluar("Boolean(document.querySelector('[data-exp-y-nivel]'))"), 'saltar', '[Saltar] en la primera: salta lo que queda y sale la EXP con el nivel')
+    debe(!(await c.evaluar("Boolean(Array.from(document.querySelectorAll('button')).find((y) => /Saltar todo/i.test(y.textContent || '')))")), 'saltar', 'y la EXP ya no lleva «Saltar todo»')
+    await c.esp(4000)
+    await c.evaluar("document.querySelector('[data-exp-seguir]')?.click(); true")
     await c.hasta("Boolean(document.querySelector('[data-hoja-logros]'))", { segundos: 25 }).catch(() => undefined)
-    debe(await c.evaluar("Boolean(document.querySelector('[data-hoja-logros]'))"), 'saltar', '[Saltar todo] en la primera: directo a la hoja «Tus logros»')
-    debe(!(await c.evaluar("Boolean(document.querySelector('[data-exp-y-nivel]'))")), 'saltar', 'y sin pasar por la EXP')
+    debe(await c.evaluar("Boolean(document.querySelector('[data-hoja-logros]'))"), 'saltar', 'al acabar la EXP, se abre la hoja «Tus logros»')
     await c.esp(800)
     await c.captura(`${CAPTURAS}/6_hoja_logros_al_final.jpg`)
   } finally {
