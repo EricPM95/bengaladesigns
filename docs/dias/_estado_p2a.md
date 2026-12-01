@@ -1,13 +1,13 @@
-# Estado de la tanda v92b
+# Estado de la tanda p2a
 
-**Última actualización: 1/12/26, 23:14**
+**Última actualización: 1/12/26, 23:54**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-TERMINADA: subida 353ee0f6 a main, jutrip.app carga; api reiniciada (8787)
+Empiezo: leyendo prompts y localizando los 13 fallos
 
 ## Qué falta
-Nada: Eric decide DECISIONES_V92b y prueba en el iPhone
+Los 14 puntos, pruebas, bateria, push
 
 ## Procesos abiertos ahora mismo
 - node: 2
