@@ -94,7 +94,7 @@ const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'pruebaV3-'))
     vistas.push(g.mostrando)
     g = soltar(g, g.mostrando, false)
   }
-  debe(vistas.join() === ORDEN_DE_LA_FILA.join() && vistas.join() === 'ronda,resumenDia,exp,primerDia,resumenViaje,hojaLogros', 'fila', `el orden de la fila: ${vistas.join(' → ')}`)
+  debe(vistas.join() === ORDEN_DE_LA_FILA.join() && vistas.join() === 'ronda,resumenDia,vueltaViaje,exp,primerDia,resumenViaje,hojaLogros', 'fila', `el orden de la fila: ${vistas.join(' → ')}`)
   // Bloqueado (hoja del Visto o «Compartir» abiertos por la persona): nada sale hasta que se cierren.
   let h = pedir(filaVacia(), 'ronda', true)
   debe(h.mostrando === null && h.esperan.join() === 'ronda', 'fila', 'con la hoja del Visto o un «Compartir» abiertos, no sale nada: espera')

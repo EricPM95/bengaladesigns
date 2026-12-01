@@ -5,6 +5,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { sonar } from '../../../lib/sonidos'
+import { empezarBucle } from '../../../lib/sonidos/bucle'
 import { useCamaraViajeStore } from '../../../lib/camaraViaje'
 import { EstilosDelVisto } from '../../logros/visto/Hojas'
 import { ParadaFoto } from './v2/ParadaFoto'
@@ -51,6 +52,11 @@ const ESTRELLAS_MAS_CERCA = estrellasDeTarjeta(12, 343, 156)
 export function TarjetaBrilla({ nivel, onAhoraNo }: { nivel: 'brilla' | 'mas_cerca'; onAhoraNo: () => void }) {
   const cerca = nivel === 'mas_cerca'
   const estrellas = cerca ? ESTRELLAS_MAS_CERCA : ESTRELLAS_BRILLA
+  // (V86i) Suena EN BUCLE mientras el bloque está en pantalla (cada vuelta, un latido suave y un brillo; más rápido en «Más cerca…»). Se para al quitarse el bloque (la X, ganar el emblema, salir la hoja grande o cambiar de nivel). Dentro del estudio de sonidos lo hace el visor.
+  useEffect(() => {
+    if ((window as unknown as { __estudioVisor?: unknown }).__estudioVisor) return undefined
+    return empezarBucle(nivel === 'mas_cerca' ? 'oculto_mas_cerca' : 'oculto_brilla')
+  }, [nivel])
   return (
     <div
       data-juego={nivel}

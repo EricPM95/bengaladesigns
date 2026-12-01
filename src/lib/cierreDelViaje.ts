@@ -2,6 +2,11 @@ import { useSyncExternalStore } from 'react'
 import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
 import { useLogrosStore } from '../store/useLogrosStore'
 import { llamar, logrosActivos, type RespuestaDeHecho } from './logros'
+import { useRouteStore } from '../store/useRouteStore'
+import { useSyncStore } from '../store/useSyncStore'
+import { viajesDelPerfil } from './viajesPerfil'
+import { todayIso } from './dateRange'
+import { kmAlCerrar } from './vueltaDelViaje'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -13,6 +18,8 @@ import { llamar, logrosActivos, type RespuestaDeHecho } from './logros'
  *    (HOY después), «Tus logros» y el resumen del día.
  * (V86b) AL ACABAR EL VIAJE se cuentan sus km para «La vuelta al mundo»: antes de abrir el resumen se avisa al servidor (`POST /api/logros/viaje-acabado`) y, si con ese viaje se llega a una meta, su pantalla de logro sale
  *    JUSTO ANTES del resumen (la fila de los momentos pone la ronda antes que el resumen del viaje). Se pide UNA vez por viaje (`trazo:vuelta:acabado:<viaje>`, en el móvil).
+ * (V86i) AHORA «La vuelta al mundo» sale SIEMPRE que el viaje suma km (no solo al llegar a una meta), justo antes del Resumen del viaje y UNA vez por viaje (`trazo:vuelta:pantalla:<viaje>`, en el móvil): los km salen de los viajes guardados en el móvil (`kmAlCerrar`), sin preguntar nada nuevo.
+ *    Si el servidor da la meta nueva como una pantalla de logro, esa pantalla se quita de la ronda (la nueva pantalla ya enseña la medalla nueva); su EXP sigue saliendo. Con 0 km, directo al Resumen.
  * Consultas a Supabase: la de «viaje acabado», UNA vez por viaje (al cerrarlo o al salir el resumen), una carga de logros (~30-60 KB); lo demás, ninguna (todo es del móvil).
  */
 const claveCerrado = (id: string) => `trazo:hoy:viaje-cerrado:${id}`
@@ -54,14 +61,36 @@ export async function avisarViajeAcabado(tripId: string, cerrado: boolean): Prom
   const pedida = llamar<RespuestaDeHecho>('/api/logros/viaje-acabado', { metodo: 'POST', cuerpo: { trip_id: tripId, cerrado } }).then((r) => {
     if (!r?.ok) return
     poner(claveAvisado(tripId))
-    useLogrosStore.getState().recibir(r)
+    // (V86i) La meta nueva de «La vuelta al mundo» la enseña la pantalla nueva (con su medalla): se quita de la ronda; su EXP se queda.
+    const hayPantalla = prepararLaVuelta(tripId, false)
+    useLogrosStore.getState().recibir(hayPantalla ? { ...r, nuevos: (r.nuevos ?? []).filter((m) => !((m as { logro?: string }).logro === 'vuelta_al_mundo')) } : r)
   })
   await Promise.race([pedida, new Promise<void>((f) => window.setTimeout(f, ESPERA_MAXIMA_MS))])
 }
 
+/** (V86i) Los km de este viaje: si suman algo y la pantalla aún no salió para este viaje, la deja lista (`abrir`: la pone en la cola de los momentos). Devuelve si hay pantalla para este viaje (salga ahora o ya haya salido). */
+const clavePantalla = (id: string) => `trazo:vuelta:pantalla:${id}`
+export function prepararLaVuelta(tripId: string, abrir = true): boolean {
+  try {
+    const rutaAbierta = useRouteStore.getState().route
+    const guardados = useSyncStore.getState().savedTrips
+    const todos = viajesDelPerfil(guardados ?? [], rutaAbierta).map((v) => ({ id: v.id, route: v.route, cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))
+    const km = kmAlCerrar(todos, tripId, todayIso())
+    if (!km) return false
+    if (abrir && !hay(clavePantalla(tripId))) {
+      poner(clavePantalla(tripId))
+      useMomentosUI.getState().abrirVueltaViaje(km)
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** (V86b) Abre el resumen del viaje; si con este viaje se ha ganado algo (la pantalla de logro de «La vuelta al mundo»), esa ronda pide su turno ANTES, para que salga justo antes del resumen. */
-function abrirElResumenConLoGanado(): void {
+function abrirElResumenConLoGanado(tripId?: string): void {
   const ui = useMomentosUI.getState()
+  if (tripId && logrosActivos()) prepararLaVuelta(tripId)
   if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
   ui.abrirResumenViaje()
 }
@@ -71,14 +100,14 @@ export function cerrarMiViaje(tripId: string): void {
   poner(claveCerrado(tripId))
   poner(claveSalio(tripId))
   oyentes.forEach((f) => f())
-  void avisarViajeAcabado(tripId, true).finally(abrirElResumenConLoGanado)
+  void avisarViajeAcabado(tripId, true).finally(() => abrirElResumenConLoGanado(tripId))
 }
 
 /** El resumen que sale solo, UNA vez por viaje: si aún no había salido, se apunta y se abre (devuelve true); si ya salió, no hace nada (false). */
 export function abrirElResumenUnaVez(tripId: string): boolean {
   if (resumenYaSalio(tripId)) return false
   poner(claveSalio(tripId))
-  void avisarViajeAcabado(tripId, true).finally(abrirElResumenConLoGanado)
+  void avisarViajeAcabado(tripId, true).finally(() => abrirElResumenConLoGanado(tripId))
   return true
 }
 

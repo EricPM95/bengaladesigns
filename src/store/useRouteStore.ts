@@ -591,6 +591,8 @@ interface RouteStoreState {
   /** (V86 §4) Apunta (con la fecha) o borra (null) que la excursión de ese día está cancelada, en el viaje (la cuenta). */
   setExcursionCancelada: (dayId: string, dateIso: string | null) => void
   /** (V86 §4) Apunta una excursión hecha (id, día, fecha, nombre y sitios); la misma excursión el mismo día no se duplica. */
+  /** (V86i) Apunta, dentro del viaje, que «Tu primer día en…» ya salió en él. */
+  anotarPrimerDiaVisto: () => void
   anotarExcursionHecha: (hecha: { id: string; dayId: string; fecha: string; nombre: string; sitios: string[] }) => void
   /** «¿Dónde lo has comprado?» del seguro (`seguro`), la tarjeta (`tarjeta`) o la eSIM (`esim-{país}`); vacío lo quita (Tanda 6y4). */
   setDondeComprado: (clave: string, texto: string | null) => void
@@ -2004,6 +2006,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       else delete resto[dayId]
       return { route: { ...state.route, excursionesCanceladas: Object.keys(resto).length > 0 ? resto : null } }
     }),
+  anotarPrimerDiaVisto: () => set((state) => (state.route && !state.route.primerDiaVisto ? { route: { ...state.route, primerDiaVisto: true } } : state)),
   anotarExcursionHecha: (hecha) =>
     set((state) => {
       if (!state.route) return state

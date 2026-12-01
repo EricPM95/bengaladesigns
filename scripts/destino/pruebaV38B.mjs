@@ -121,7 +121,7 @@ const A = E.ANIMACIONES
 const porId = (id) => A.find((x) => x.id === id)
 debe(porId('emblema')?.nombre === 'Emblema de Roma' && porId('emblema_lanzarote')?.nombre === 'Emblema de Lanzarote' && porId('emblema_maravilla')?.nombre === 'Coliseo', 'tarjetas', 'tarjetas «Emblema de Roma», «Emblema de Lanzarote» y «Coliseo»')
 debe(!porId('escena_roma') && !porId('escena_lanzarote'), 'tarjetas', 'ya no hay tarjetas sueltas «Escena de Roma» ni «Escena de Lanzarote»')
-debe(A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre)).length === 3, 'tarjetas', `tres tarjetas de emblema en total, una por destino y el Coliseo (${A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre)).map((x) => x.nombre).join(' · ')})`)
+debe(A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre) && !/oculto/i.test(x.nombre)).length === 3, 'tarjetas', `tres tarjetas de emblema en total, una por destino y el Coliseo (${A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre) && !/oculto/i.test(x.nombre)).map((x) => x.nombre).join(' · ')})`)
 const idsDeRoma = (porId('emblema')?.otrasEscenas ?? []).map((x) => x.id)
 const idsDeLz = (porId('emblema_lanzarote')?.otrasEscenas ?? []).map((x) => x.id)
 debe(JSON.stringify([...idsDeRoma].sort()) === JSON.stringify([...idsRoma].sort()), 'tarjetas', 'la tarjeta de Roma deja ver las 13 escenas de Roma (las mismas que tiene la app)')
@@ -130,7 +130,7 @@ debe(!porId('emblema_maravilla')?.otrasEscenas, 'tarjetas', 'el Coliseo no tiene
 debe(porId('emblema')?.destinoDeEscenas === 'roma' && porId('emblema_lanzarote')?.destinoDeEscenas === 'lanzarote', 'tarjetas', 'cada tarjeta sabe de qué destino es')
 const nPedazos = (id) => (E.MOMENTOS_DEL_ESTUDIO[id]?.() ?? []).length
 debe(nPedazos('pedazo') === 1 && E.MOMENTOS_DEL_ESTUDIO.pedazo_dos === undefined && E.MOMENTOS_DEL_ESTUDIO.pedazo_tres === undefined, 'tarjetas', `tarjeta de una gema (${nPedazos('pedazo')}); ya no hay de dos ni de tres colecciones (V86f)`)
-debe(A.length === 31, 'tarjetas', `el estudio tiene sus 31 tarjetas (33 menos las dos de «dos / tres colecciones», V86f) (${A.length})`)
+debe(A.length === 39, 'tarjetas', `el estudio tiene sus 39 tarjetas (31 + 8 de la V86i) (${A.length})`)
 debe(sinComentarios(leer('src/components/logros/sonidos/VisorDeAnimacion.tsx')).includes('momentoDeEscena(a.destinoDeEscenas, escena)'), 'tarjetas', 'el visor sabe ver otra escena del destino')
 
 /* ───────── 4. El Coliseo por fuera en un día propio (motor, sin servidores) ───────── */
@@ -195,7 +195,7 @@ try {
   debe(await esperar(adm, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(adm, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')
   const ids = await J(adm, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => e.getAttribute('data-animacion-tarjeta')))`)
-  debe(ids.length === 31 && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 31 tarjetas con una de emblema por destino (${ids.length})`)
+  debe(ids.length === 39 && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 31 tarjetas con una de emblema por destino (${ids.length})`)
 
   // El registro de los fotogramas y de CUÁNDO se pide cada sonido, dentro del marco.
   const INSTALAR = `(() => { const w = ${IFR}.contentWindow; w.__reg = []; w.__t0 = null; w.__ped = []; if (w.__regVivo) return true; w.__regVivo = true; let ult = '';

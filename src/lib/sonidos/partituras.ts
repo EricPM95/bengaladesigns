@@ -164,6 +164,30 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'vuelta_mundo':
       // (V83) «La vuelta al mundo» al abrirla: el número de km sube de 0 al total (1,4 s) con un tic cada vez y un brillo al llegar. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 2.2, premio: false, notas: [...tics(0.05, 1.4, 0.14), archivo('brillo', 1.5, 0.85)] }
+    case 'nivel':
+      // (V86i) «¡Subes de nivel!» (SubeDeNivel, 8 s): la barra se llena de 0,8 a 2,56 s (tics que suben), la estrella baja de 2,64 a 3,68 s (un vuuush), el nivel nuevo entra a 3,84 s (clic y brillo). Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 4.6, premio: false, notas: [...tics(0.8, 1.7, 0.17), archivo('vuelo', 3.5, 0.8), archivo('clic', 3.84), archivo('brillo', 3.9, 0.9)] }
+    case 'rango':
+      // (V86i) «Ahora eres Explorador» (CambioDeRango, 9 s): el marco viejo tiembla (latidos a 0,9 / 1,4 / 1,8 s), se da la vuelta (vuuush a 2,9 s), el fogonazo a 3 s (estallido) y el marco nuevo con su texto a 3,96 s (brillo). Provisional.
+      return { id, dura: 5.2, premio: false, notas: [sint('toque', 0.9, { vol: 0.4 }), sint('toque', 1.4, { vol: 0.5 }), sint('toque', 1.8, { vol: 0.6 }), archivo('vuelo', 2.9, 0.8), archivo('estallido', 3.0, 0.8), archivo('brillo', 3.96, 0.9)] }
+    case 'oculto_brilla':
+      // (V86i) «Algo brilla cerca de aquí…» (A1): suena EN BUCLE mientras el bloque está en pantalla; cada vuelta dura 4 s: un latido suave y un brillo pequeño, apenas. Provisional.
+      return { id, dura: 4, premio: false, notas: [sint('toque', 0.1, { vol: 0.25 }), archivo('brillo', 1.6, 0.3)] }
+    case 'oculto_mas_cerca':
+      // (V86i) «Más cerca…» (A2): el mismo bucle más cerca: cada vuelta dura 2,4 s, dos latidos y un brillo más fuerte. Provisional.
+      return { id, dura: 2.4, premio: false, notas: [sint('toque', 0.1, { vol: 0.35 }), sint('toque', 0.55, { vol: 0.45 }), archivo('brillo', 1.1, 0.5)] }
+    case 'vuelta_viaje':
+      // (V86i) «La vuelta al mundo» al cerrar el viaje (LV1, LV2): los km suben (tics de 1,4 a 6 s), con meta nueva un destello y el brillo del final. Provisional.
+      return { id, dura: 7, premio: false, notas: [...tics(1.4, 4.6, 0.2), archivo('brillo', 6.3, 0.9)] }
+    case 'aviso_abajo':
+      // (V86i) El aviso de abajo con [Deshacer] (sobre el menú): un toque suave. Provisional; aún no suena en la app.
+      return { id, dura: 0.7, premio: false, notas: [sint('toque', 0.05, { vol: 0.35 })] }
+    case 'aviso_arriba':
+      // (V86i) El aviso de arriba (los que solo informan): un brillo pequeño. Provisional; aún no suena en la app.
+      return { id, dura: 0.9, premio: false, notas: [archivo('brillo', 0.2, 0.4)] }
+    case 'hoja_visto':
+      // (V86i) La hoja de abajo que sube (Visto, cámara): un vuuush corto. Provisional; aún no suena en la app.
+      return { id, dura: 1, premio: false, notas: [archivo('vuelo', 0.5, 0.5)] }
     case 'dinero':
       // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
@@ -205,7 +229,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -228,6 +252,14 @@ export const EN_PALABRAS: Record<string, string> = {
   exp: 'La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse (provisional).',
   dinero: 'El dinero que vuela a la cartera del presupuesto: un vuuush corto (provisional).',
   vuelta_mundo: '«La vuelta al mundo» al abrirla: el número de km que sube hasta el total, con un tic cada vez y un brillo al llegar (provisional).',
+  nivel: '«¡Subes de nivel!»: tics mientras la barra se llena, un vuuush cuando la estrella baja y un clic y un brillo cuando entra el nivel nuevo (provisional).',
+  rango: '«Ahora eres…» (cambio de rango): tres latidos mientras el marco viejo tiembla, un vuuush al darse la vuelta, un estallido con el fogonazo y un brillo con el marco nuevo (provisional).',
+  oculto_brilla: '«Algo brilla cerca de aquí…»: EN BUCLE mientras el bloque está en pantalla (cada vuelta, 4 s): un latido suave y un brillo pequeño (provisional).',
+  oculto_mas_cerca: '«Más cerca…»: EN BUCLE mientras el bloque está en pantalla (cada vuelta, 2,4 s): dos latidos y un brillo más fuerte (provisional).',
+  vuelta_viaje: '«La vuelta al mundo» al cerrar el viaje: tics mientras suben los km y un brillo al acabar (provisional).',
+  aviso_abajo: 'El aviso de abajo con [Deshacer]: un toque suave (provisional; aún no suena en la app).',
+  aviso_arriba: 'El aviso de arriba: un brillo pequeño (provisional; aún no suena en la app).',
+  hoja_visto: 'La hoja de abajo que sube (Visto, cámara): un vuuush corto (provisional; aún no suena en la app).',
   vuelo: 'Lo ganado que vuela al botón o al Perfil: un vuuush de lo que dura el vuelo.',
   escena: 'Las escenas de cada sitio (Roma y Lanzarote): un redoble que sube y el golpe del premio cuando estalla la luz, y un clic y un brillo cuando entran el emblema y su nombre.',
   fuegos: 'Los fuegos: el golpe del premio al estallar y dos brillos que caen detrás.',

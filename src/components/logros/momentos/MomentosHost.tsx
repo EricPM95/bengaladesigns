@@ -29,6 +29,7 @@ const ResumenViaje = lazyReintentable(() => import('./ResumenViaje'))
 const Compartir = lazyReintentable(() => import('./Compartir'))
 const HojaLogros = lazyReintentable(() => import('./HojaLogros'))
 const PrimerDia = lazyReintentable(() => import('./PrimerDia'))
+const VueltaDelViaje = lazyReintentable(() => import('./VueltaDelViaje'))
 
 export function MomentosHost() {
   if (!logrosActivos()) return null
@@ -61,6 +62,7 @@ function Encendido() {
   const compartir = useMomentosUI((s) => s.compartir)
   const hojaLogros = useMomentosUI((s) => s.hojaLogros)
   const primerDia = useMomentosUI((s) => s.primerDia)
+  const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
   const ui = useMomentosUI
   // (V63 §5) Al cambiar de viaje (por ejemplo, al eliminar el que estaba abierto y pasar al siguiente) no se comprueba «el resumen que quedó sin enseñar»: eso es solo al abrir la app.
   const viajePrevio = useRef<string | null>(null)
@@ -135,21 +137,19 @@ function Encendido() {
     })
   }, [cuenta.tipo, tripId, ui])
 
-  // «Hoy empiezas a ganar logros»: una vez, el primer día con logros.
+  // «Tu primer día en …» (V86i): una vez por VIAJE (apuntado dentro del viaje, `route.primerDiaVisto`): al abrir cada viaje, si aún no salió en él, se comprueba si hoy es un día suyo.
+  const idDeLaRutaAbierta = useRouteStore((s) => s.route?.id ?? null)
+  const primerDiaVisto = useRouteStore((s) => Boolean(s.route?.primerDiaVisto))
   useEffect(() => {
-    if (cuenta.tipo !== 'cuenta' || !tripId) return
-    try {
-      if (window.localStorage.getItem('trazo:logros:primerdia') === 'si') return
-    } catch {
-      /* sin almacenamiento: se comprueba igual */
-    }
+    if (cuenta.tipo !== 'cuenta' || !tripId || !idDeLaRutaAbierta || primerDiaVisto) return
     void import('./PrimerDia').then((m) => m.comprobarPrimerDia(tripId))
-  }, [cuenta.tipo, tripId])
+  }, [cuenta.tipo, tripId, idDeLaRutaAbierta, primerDiaVisto])
 
   const tocaResumenDia = useTurno('resumenDia', resumenDia)
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
   const tocaPrimerDia = useTurno('primerDia', primerDia)
+  const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
 
   return (
     <Suspense fallback={null}>
@@ -166,6 +166,7 @@ function Encendido() {
       {compartir && <Compartir />}
       {tocaHoja && <HojaLogros />}
       {tocaPrimerDia && <PrimerDia />}
+      {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
       <ExpHost />
     </Suspense>
   )

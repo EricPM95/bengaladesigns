@@ -1039,6 +1039,8 @@ export interface Route {
   excursionesCanceladas?: Record<string, string> | null
   /** (V86 §4) Las excursiones HECHAS (una organizada con [He terminado]): su fecha y sus sitios, apuntadas en la cuenta aunque hoy no den nada. Ver `src/lib/excursionesHechas.ts`. */
   excursionesHechas?: { id: string; dayId: string; fecha: string; nombre: string; sitios: string[] }[] | null
+  /** (V86i) «Tu primer día en…» ya se enseñó en ESTE viaje (una vez por viaje, dentro del viaje, sin migración). Ver `src/lib/primerDia.ts`. */
+  primerDiaVisto?: boolean | null
   /** El medio de la vuelta si es distinto del de la ida (mismos ids que transport_option: 'flight', 'train'…); ausente = el mismo. */
   returnTransportOptionId?: string | null
   /** El punto de llegada y el de salida elegidos en la ficha (ids de _llegada.json: 'fco', 'cia'…); ausente = el primero. */

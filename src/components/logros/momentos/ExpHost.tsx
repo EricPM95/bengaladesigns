@@ -79,7 +79,8 @@ export function ExpHost(): ReactNode {
   }, [mostrando, paso])
   // (V52 §5) La barra de experiencia suena al salir cada paso (+EXP, nivel, rango): antes no sonaba. Dentro del estudio de sonidos no (lo hace sonar él).
   useEffect(() => {
-    if (paso && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('exp')
+    // (V86i) La subida de nivel y el cambio de rango tienen su propio sonido (antes sonaban con el de la barra de EXP).
+    if (paso && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar(paso === 'nivel' ? 'nivel' : paso === 'rango' ? 'rango' : 'exp')
   }, [paso])
   // Al acabar el último paso (`+EXP`, nivel o rango), suelta el turno y sale lo que esperaba.
   useEffect(() => {

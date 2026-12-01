@@ -12,6 +12,7 @@ import { FueraDeRuta, yaDijoAhoraNo } from './FueraDeRuta'
 import { AvisoDeHoy, avisoCerrado, cerrarAvisoDelDia } from './v2/AvisosHoy'
 import { HojaLlegadaOculta, TarjetaBrilla } from './JuegoCerca'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
+import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useCercaDeAqui, type SitioCerca } from './useCercaDeAqui'
 
 /**
@@ -56,6 +57,15 @@ export function AvisosDeCerca({ route, day, dateIso }: { route: Route; day: DayP
     window.addEventListener('trazo:hoy1-llegada', alLlegar)
     return () => window.removeEventListener('trazo:hoy1-llegada', alLlegar)
   }, [])
+
+  // (V86i) El bloque «Algo brilla…» / «Más cerca…» desaparece (y con él su sonido en bucle) en cuanto se gana el emblema (llega un momento de emblema) o sale la hoja grande «¡Aquí se esconde un Emblema Oculto!».
+  const emblemaGanado = useLogrosStore((e) => e.momentos.some((m) => (m as { tipo?: string }).tipo === 'emblema'))
+  useEffect(() => {
+    if (emblemaGanado || llegada) {
+      actual.current = null
+      setMostrando(null)
+    }
+  }, [emblemaGanado, llegada])
 
   // El juego, una vez por sitio y por día: cada paso (brilla → más cerca → llegada) sale una sola vez, y si ya no estás cerca, se va.
   useEffect(() => {

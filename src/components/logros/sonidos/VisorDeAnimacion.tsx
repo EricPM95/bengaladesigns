@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { aperturaInteriorHtml, DURACION as DURACION_APERTURA } from '../../../../shared/marca/aperturaJutrip.js'
-import { contextoDeAudioDeLaApp, sonar } from '../../../lib/sonidos'
+import { contextoDeAudioDeLaApp, cortarSonidoDe, sonar } from '../../../lib/sonidos'
 import { cortar, esperaDeLaAnimacion, esperaPorCodeMovido, fijarInicioDeLaAnimacion, ponerEstudio, precargar, programarPropios, type AjusteDeCode, type Letra, type SonidoPropio } from '../../../lib/sonidos/motor'
 import { ANIMACIONES, animacionDe, golpeDe, lineaDeTiempo, momentoDeEscena, MOMENTOS_DEL_ESTUDIO } from '../../../lib/sonidos/estudio'
 import { partituraDe } from '../../../lib/sonidos/partituras'
@@ -11,7 +11,7 @@ import { useEsAdministrador } from './useEsAdministrador'
 import { ejemploDelResumenDelViaje } from './ejemploResumenViaje'
 import { ESTADO_DEL_ESTUDIO } from '../../../lib/sonidos/ejemploEstado'
 import { datosDePrueba } from '../momentos/api'
-import { DineroDeEjemplo, ExpDeEjemplo, OcultoDeEjemplo, VueloDeEjemplo, VueltaDeEjemplo } from './AnimacionesSueltas'
+import { CercaDeEjemplo, DineroDeEjemplo, ExpDeEjemplo, NivelDeEjemplo, OcultoDeEjemplo, RangoDeEjemplo, VueloDeEjemplo, VueltaDelViajeDeEjemplo, VueltaDeEjemplo } from './AnimacionesSueltas'
 
 /**
  * (V34C) EL VISOR del estudio de sonidos: la propia app dentro de un marco de iPhone (393 x 852). `/admin/sonidos` lo mete en un `<iframe src="/?visor-sonidos=1">`; así cada animación se ve con el tamaño de pantalla, los
@@ -98,6 +98,13 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
     if (a.visor === 'boton') window.setTimeout(() => setPulsado(true), 350)
     // El final: lo que dura la partitura más larga (las pantallas de logros avisan antes, al terminar).
     const dura = Math.max(...a.suena.map((s) => partituraDe(s)?.dura ?? 3), a.visor === 'apertura' ? DURACION_APERTURA : 0)
+    // (V86i) Un sonido en bucle (el emblema oculto al acercarte): tres vueltas y acaba; al irse la tarjeta el bucle se para.
+    if (a.bucle) {
+      const s0 = a.suena[0]
+      const vuelta = window.setInterval(() => void sonar(s0), dura * 1000)
+      const fin = window.setTimeout(() => { window.clearInterval(vuelta); alFinal() }, (dura * 3 + 0.8) * 1000)
+      return () => { window.clearInterval(vuelta); window.clearTimeout(fin); cortarSonidoDe(s0) }
+    }
     const t = window.setTimeout(alFinal, (dura + 0.8) * 1000)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -143,6 +150,11 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
   // (V86b) Las cinco tarjetas que eran «solo el sonido» ahora enseñan su animación de verdad (`AnimacionesSueltas.tsx`: las mismas piezas de la app con datos de ejemplo).
   if (a.id === 'vuelta_mundo') return <VueltaDeEjemplo />
   if (a.id === 'oculto') return <OcultoDeEjemplo alFinal={alFinal} />
+  if (a.id === 'nivel') return <NivelDeEjemplo alFinal={alFinal} />
+  if (a.id === 'rango') return <RangoDeEjemplo alFinal={alFinal} />
+  if (a.id === 'oculto_brilla') return <CercaDeEjemplo nivel="brilla" />
+  if (a.id === 'oculto_mas_cerca') return <CercaDeEjemplo nivel="mas_cerca" />
+  if (a.id === 'vuelta_viaje') return <VueltaDelViajeDeEjemplo alFinal={alFinal} />
   if (a.id === 'exp') return <ExpDeEjemplo alFinal={alFinal} />
   if (a.id === 'dinero') return <DineroDeEjemplo />
   if (a.id === 'vuelo') return <VueloDeEjemplo />

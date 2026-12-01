@@ -31,6 +31,14 @@ const POR_DEFECTO: Record<string, string> = {
   exp: 'exp',
   dinero: 'dinero',
   vuelta_mundo: 'vuelta_mundo',
+  nivel: 'nivel',
+  rango: 'rango',
+  oculto_brilla: 'oculto_brilla',
+  oculto_mas_cerca: 'oculto_mas_cerca',
+  vuelta_viaje: 'vuelta_viaje',
+  aviso_abajo: 'aviso_abajo',
+  aviso_arriba: 'aviso_arriba',
+  hoja_visto: 'hoja_visto',
   visto: 'visto',
   aviso: 'aviso',
   fuegos: 'fuegos',
@@ -51,4 +59,4 @@ export function animacionDe(sonido: string, momentos: MomentoMinimo[] = []): str
   return POR_DEFECTO[sonido] ?? null
 }
 /** Los que suenan sueltos, sin quedarse con la animación (el estudio vuelve a lo de antes): no cambian lo que se está enseñando. */
-export const SONIDOS_EFIMEROS = ['vuelo', 'visto', 'aviso', 'dinero']
+export const SONIDOS_EFIMEROS = ['vuelo', 'visto', 'aviso', 'dinero', 'aviso_abajo', 'aviso_arriba', 'hoja_visto']

@@ -8,6 +8,7 @@ import { vueltaDeLosViajes } from '../../../lib/vueltaAlMundo'
 import { expDeEjemplo, expEnNivel } from '../../../lib/logrosDemo_perfil'
 import { HojaLlegadaOculta } from '../../route/hoy/JuegoCerca'
 import { Chapa } from '../dibujos'
+import { TarjetaBrilla } from '../../route/hoy/JuegoCerca'
 
 /**
  * (V86b) LAS ANIMACIONES DE VERDAD de las tarjetas del estudio de sonidos que hasta ahora eran «solo el sonido»: la vuelta al mundo (sube el número de km), el emblema oculto (al llegar al sitio), la barra de
@@ -15,6 +16,9 @@ import { Chapa } from '../dibujos'
  * (`VisorDeAnimacion`), igual que en las demás tarjetas, y aquí las piezas no lo hacen sonar por su cuenta. Solo administradores, dentro del visor.
  */
 const VueltaAlMundo = lazy(() => import('../pantallas/VueltaAlMundo'))
+const SubeDeNivel = lazy(() => import('../pantallas/perfil').then((m) => ({ default: m.SubeDeNivel })))
+const CambioDeRango = lazy(() => import('../pantallas/perfil').then((m) => ({ default: m.CambioDeRango })))
+const VueltaDelViaje = lazy(() => import('../momentos/VueltaDelViaje'))
 const ExpGanada = lazy(() => import('../pantallas/perfil').then((m) => ({ default: m.ExpGanada })))
 
 const CIUDAD = { Barcelona: { lat: 41.39, lng: 2.17 }, Roma: { lat: 41.9, lng: 12.5 }, Tokio: { lat: 35.68, lng: 139.69 }, 'Nueva York': { lat: 40.71, lng: -74.0 } } as const
@@ -123,5 +127,44 @@ export function VueloDeEjemplo(): ReactNode {
         <BotonVisual puntito={false} />
       </button>
     </div>
+  )
+}
+
+/** (V86i) «¡Subes de nivel!» de verdad (SubeDeNivel), con un nivel de ejemplo (el 8: le faltan 200 de EXP y gana 405). */
+export function NivelDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
+  const antes = expDeEjemplo(expEnNivel(9) - 200)
+  return (
+    <Suspense fallback={null}>
+      <SubeDeNivel antes={antes} despues={expDeEjemplo(antes.exp + 405)} onFin={alFinal} />
+    </Suspense>
+  )
+}
+
+/** (V86i) «Ahora eres Explorador» de verdad (CambioDeRango): del nivel 5 al 6 (Soñador a Explorador). */
+export function RangoDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
+  const antes = expDeEjemplo(expEnNivel(6) - 200)
+  return (
+    <Suspense fallback={null}>
+      <CambioDeRango antes={antes} despues={expDeEjemplo(antes.exp + 405)} onFin={alFinal} />
+    </Suspense>
+  )
+}
+
+/** (V86i) El bloque de HOY «Algo brilla cerca de aquí…» (A1) o «Más cerca…» (A2) de verdad (TarjetaBrilla), sobre un fondo de HOY; el sonido en bucle lo pone el visor. */
+export function CercaDeEjemplo({ nivel }: { nivel: 'brilla' | 'mas_cerca' }): ReactNode {
+  return (
+    <div data-visor-cerca={nivel} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', padding: '110px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <TarjetaBrilla nivel={nivel} onAhoraNo={() => undefined} />
+      <div style={{ height: 230, borderRadius: 26, background: 'linear-gradient(170deg,#C9B88A,#7A6A3A 55%,#3E3A2A)' }} />
+    </div>
+  )
+}
+
+/** (V86i) «La vuelta al mundo» al cerrar el viaje (LV1): el viaje de ejemplo suma 2.450 km y con él se llega a «Un cuarto de vuelta al mundo». */
+export function VueltaDelViajeDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
+  return (
+    <Suspense fallback={null}>
+      <VueltaDelViaje antes={9850} suma={2450} alSeguir={alFinal} />
+    </Suspense>
   )
 }
