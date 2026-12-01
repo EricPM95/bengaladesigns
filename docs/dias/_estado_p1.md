@@ -1,10 +1,10 @@
 # Estado de la tanda p1
 
-**Última actualización: 1/12/26, 20:51**
+**Última actualización: 1/12/26, 21:23**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Batería DESPUÉS (~206 de 374)
+Batería DESPUÉS (~236 de 374)
 
 ## Qué falta
 esperar, entregables, subir
