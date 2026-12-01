@@ -31,6 +31,10 @@ interface MomentosUI {
   hojaLogros: boolean
   compartir: QueCompartir | null
   primerDia: boolean
+  /** (V91 §7) Las pantallas de destinos nuevos por enseñar (ND1/ND2, EX13b/EX13c); null = ninguna. */
+  destinosNuevos: import('./DestinoNuevo').PantallaDeDestino[] | null
+  abrirDestinosNuevos: (l: import('./DestinoNuevo').PantallaDeDestino[]) => void
+  cerrarDestinosNuevos: () => void
   /** (V6) Al acabar la última animación de lo reclamado (o al tocar [Saltar todo]), se abre la hoja de logros con todo puesto. */
   hojaAlFinal: boolean
   pedirHojaAlFinal: () => void
@@ -66,6 +70,9 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   hojaLogros: false,
   compartir: null,
   primerDia: false,
+  destinosNuevos: null,
+  abrirDestinosNuevos: (l) => set({ destinosNuevos: l }),
+  cerrarDestinosNuevos: () => set({ destinosNuevos: null }),
   fila: filaVacia(),
   hojaAlFinal: false,
   pedirHojaAlFinal: () => set({ hojaAlFinal: true }),

@@ -99,12 +99,12 @@ async function partePura() {
   debe(m.nombreDePedazos(tresN) === 'Los imprescindibles de Roma', 'colecciones-principal', 'la colección principal (la primera) en grande')
   debe(m.tambienSumaEn(tresN) === 'También suma en Las 4 joyas de Roma y La Roma antigua' && m.tambienSumaEn(['A', 'B']) === 'También suma en B' && m.tambienSumaEn(['A']) === null && m.tambienSumaEn([]) === null, 'tambien-suma-en', `«${m.tambienSumaEn(tresN)}»; con 2: «${m.tambienSumaEn(['A', 'B'])}»; con una, nada`)
 
-  // — La hoja del Visto: la colección principal y las demás en la MISMA hoja —
+  // — (V91 §5) Con una gema normal ya NO hay hoja del Visto: directo a las pantallas grandes (antes: la hoja con la colección principal y «También suma en…») —
   const suma = (coleccion, nombre) => ({ tipo: 'suma', cat: 'pedazo', coleccion, destino: 'roma', nombre, n: 1, total: 4, sitios: ['coliseo'], linea: '1 de 4' })
   const h3 = m.hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', hay_pedazo: true, nuevos: [suma('imprescindibles', tresN[0]), suma('cuatro_joyas', tresN[1]), suma('roma_antigua', tresN[2])] }, 'Coliseo')
-  debe(h3?.tipo === 'ganado' && h3.pedazo.nombre === tresN[0] && h3.pedazo.tambien?.join() === `${tresN[1]},${tresN[2]}`, 'hoja-visto-tres', `la hoja: principal «${h3?.pedazo?.nombre}» y también «${(h3?.pedazo?.tambien ?? []).join(' y ')}»`)
+  debe(h3 === null, 'hoja-visto-tres', `con una gema que suma en tres colecciones, sin hoja (V91): ${h3?.tipo ?? 'ninguna'}`)
   const h1 = m.hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', hay_pedazo: true, nuevos: [suma('imprescindibles', tresN[0])] }, 'Panteón')
-  debe(h1?.tipo === 'ganado' && h1.pedazo.tambien === undefined, 'hoja-visto-una', 'con una sola colección, la hoja es la de siempre (sin «También suma en…»)')
+  debe(h1 === null, 'hoja-visto-una', 'con una sola colección, tampoco hay hoja (V91)')
   // La ronda de pantallas grandes: UNA sola pantalla de gemas (no una por colección)
   const plan = m.planificar([suma('imprescindibles', tresN[0]), suma('cuatro_joyas', tresN[1]), suma('roma_antigua', tresN[2])])
   debe(plan.filter((p) => p.tipo === 'pedazos').length === 1, 'ronda-una-pantalla', 'las gemas de varias colecciones van en UNA sola pantalla de la ronda')
@@ -335,37 +335,29 @@ async function partePerfil() {
 
 /* ═══ 6. Una gema en varias colecciones: la hoja y la pantalla ═══ */
 async function parteGemas() {
-  console.log('6. Una gema en varias colecciones: una sola hoja y una sola pantalla (un Chrome)')
+  console.log('6. Una gema en varias colecciones: sin hoja y TODAS las insignias en la pantalla grande, a la vez (V91; un Chrome)')
   const { a, ev, hay, despejar } = await abrirViaje(false)
   try {
     await importador(a)
     await despejar(2)
     const suma = (coleccion, nombre, n, total) => ({ tipo: 'suma', cat: 'pedazo', coleccion, destino: 'roma', nombre, n, total, sitios: ['coliseo'], linea: `${n} de ${total}` })
-    // La hoja del Visto
-    await a.evaluar(`(async () => {
-      const vs = await window.__imp('/src/components/logros/visto/vistoStore.ts')
-      const parada = { tripId: 'demo', dayId: 'd', dayNumber: 1, stopId: 's', nombre: 'Panteón' }
-      vs.abrirHoja({ tipo: 'ganado', parada, nombreSitio: 'Panteón', fotoDentro: null, mensaje: null, pedazo: ${JSON.stringify({ ...suma('imprescindibles', 'Los imprescindibles de Roma', 1, 8), tambien: ['Las 4 joyas de Roma', 'La Roma antigua'] })} })
-      return true })()`)
-    await a.esp(1800)
-    const hoja = await a.evaluar("(document.querySelector('[data-visto=capa]')?.innerText ?? '').split(String.fromCharCode(10)).join(' | ')")
-    debe(/3 gemas nuevas/i.test(hoja) && /Los imprescindibles de Roma/.test(hoja) && /También suma en Las 4 joyas de Roma y La Roma antigua/.test(hoja), 'hoja-gana-tres', `la hoja al ganarla: «${hoja.slice(0, 170)}»`)
-    await despejar(3)
-    // La ronda de pantallas grandes: UNA sola pantalla de gemas, con la principal en grande y «También suma en…»
+    // (V91 §5) La hoja del Visto de una gema normal ya no existe: no sale ninguna hoja con «Nueva gema».
+    // La ronda de pantallas grandes: UNA sola pantalla de gemas con TODAS las insignias a la vez (V91; antes: una grande con «También suma en…»).
     await a.evaluar(`(async () => {
       const lg = await window.__imp('/src/store/useLogrosStore.ts')
       lg.useLogrosStore.setState({ momentos: ${JSON.stringify([suma('imprescindibles', 'Los imprescindibles de Roma', 1, 8), suma('cuatro_joyas', 'Las 4 joyas de Roma', 1, 4), suma('roma_antigua', 'La Roma antigua', 1, 6)])} })
       return true })()`)
     let t = ''
-    for (let i = 0; i < 24 && !/También suma en/.test(t); i++) {
+    for (let i = 0; i < 24 && !/3 gemas|Gemas nuevas/i.test(t); i++) {
       await a.esp(500)
       t = await a.evaluar("document.body.innerText ?? ''")
     }
     const dentro = await a.evaluar("(document.querySelector('[data-pedazos-tambien-suma-en]')?.innerText ?? '')")
-    debe(dentro === 'También suma en Las 4 joyas de Roma y La Roma antigua', 'pantalla-tambien-suma-en', `la pantalla de gemas: «${dentro}»`)
+    debe(dentro === '', 'pantalla-sin-tambien-suma-en', `la pantalla de gemas ya no lleva «También suma en…» (V91): «${dentro}»`)
     const nombres = await a.evaluar("[...document.querySelectorAll('[data-cuenta-del-pedazo]')].length")
-    debe(nombres === 1, 'pantalla-una-insignia', `una sola insignia grande en la pantalla (no una por colección): ${nombres}`)
-    debe(/3 gemas nuevas/i.test(t), 'pantalla-etiqueta', 'la etiqueta de la pantalla dice «3 gemas nuevas»')
+    debe(nombres === 3, 'pantalla-tres-insignias', `las tres colecciones salen, cada una con su insignia: ${nombres}`)
+    debe(/Gemas nuevas/i.test(t), 'pantalla-etiqueta', 'la etiqueta de la pantalla dice «Gemas nuevas»')
+    debe(!(await hay('[data-visto=capa]')), 'sin-hoja', 'y no hay ninguna hoja del Visto encima')
   } finally {
     a.cerrar()
   }

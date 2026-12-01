@@ -9,6 +9,7 @@
 
 import { textoDeKm } from '../../shared/logros/kilometros.js'
 import { GLOBAL, categoriaDe, clave, paisDeDestino } from './motor.js'
+import { nombreDeSitio } from './datos.js'
 
 const rellenar = (texto, v) => String(texto ?? '').replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`))
 /** (V90) El nombre de un lugar de excursión («florencia» → «Florencia»). */
@@ -56,8 +57,10 @@ export function elegirFrase(frases, ultima, azar = Math.random) {
  * @param {Function} [e.azar]
  * @returns {Array<object>} los momentos, en orden
  */
-export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = null, azar = Math.random, viajes = null }) {
+export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = null, azar = Math.random, viajes = null, catalogos = null }) {
   const ajustes = datos.ajustes
+  // (V91) El nombre del sitio («Panteón») para el resumen del sitio: del catálogo del destino; sin catálogo, no se pone (el resumen cae a «Este sitio»).
+  const nombreDe = (destino, id) => (catalogos && id ? nombreDeSitio(catalogos, destino, id) : null)
   const salida = []
   const orden = (tipo) => {
     const i = ajustes.orden_momentos.indexOf(tipo)
@@ -75,7 +78,7 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const em = d.emblemas.find((x) => x.id === it.escalon)
       const f = elegirFrase(ajustes.frases_suspense, frase, azar)
       frase = f
-      salida.push({ tipo: 'emblema', cat: 'emblema', clave: it.clave, id: em.id, destino: it.destino, nombre: em.nombre, linea: em.linea, momento: em.tipo === 'momento', maravilla: d.sitios?.[em.sitio]?.maravilla ?? null, primera_vez: true, frase: f, en: it.en })
+      salida.push({ tipo: 'emblema', cat: 'emblema', clave: it.clave, id: em.id, destino: it.destino, nombre: em.nombre, linea: em.linea, momento: em.tipo === 'momento', maravilla: d.sitios?.[em.sitio]?.maravilla ?? null, sitio: em.sitio ?? null, sitio_nombre: nombreDe(it.destino, em.sitio), primera_vez: true, frase: f, en: it.en })
     } else if (cat === 'sitio_unico') {
       // (V90) El emblema de un sitio único (Pompeya): sale como un emblema (misma escena de cine, mismos tiempos), sin destino ni maravilla.
       const u = datos.unicos?.sitios?.[it.escalon]
@@ -110,7 +113,10 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const m = datos.viajero.maravillas[it.escalon]
       // (8B5) `maravillas`: TODAS las que lleva el viajero hasta esta (la medalla pinta en oro las que tiene de verdad, no las "n primeras").
       const tiene = [...despues.values()].filter((x) => x.logro === 'maravilla' && new Date(x.en) <= new Date(it.en)).sort((a, b) => new Date(a.en) - new Date(b.en)).map((x) => x.escalon)
-      salida.push({ tipo: 'maravilla', cat: 'maravilla', clave: it.clave, id: it.escalon, n: cuenta('maravilla', it), maravillas: tiene, nombre: m?.nombre ?? it.escalon, linea: m?.linea ?? null, primera_vez: true, en: it.en })
+      // (V91) El sitio de la maravilla (el que la lleva en sus datos), para el resumen del sitio.
+      const dMar = Object.values(datos.destinos).find((x) => Object.values(x.sitios ?? {}).some((s) => s?.maravilla === it.escalon))
+      const sitioMar = dMar ? Object.keys(dMar.sitios).find((k) => dMar.sitios[k]?.maravilla === it.escalon) : null
+      salida.push({ tipo: 'maravilla', cat: 'maravilla', clave: it.clave, id: it.escalon, sitio: sitioMar ?? null, sitio_nombre: dMar ? nombreDe(dMar.clave, sitioMar) : null, n: cuenta('maravilla', it), maravillas: tiene, nombre: m?.nombre ?? it.escalon, linea: m?.linea ?? null, primera_vez: true, en: it.en })
     } else if (cat === 'patrimonio') {
       const p = Object.values(datos.destinos).map((x) => x.patrimonios?.[it.escalon]).find(Boolean)
       salida.push({ tipo: 'patrimonio', cat: 'patrimonio', clave: it.clave, id: it.escalon, n: cuenta('patrimonio', it), nombre: p?.nombre ?? it.escalon, primera_vez: true, en: it.en })
@@ -133,7 +139,7 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
     const d = datos.destinos[info.destino]
     const c = d.colecciones.find((x) => x.id === col)
     const n = c.sitios.filter((s) => despues.get(clave(info.destino, 'pedazo', `${col}:${s}`))).length
-    salida.push({ tipo: 'suma', cat: 'pedazo', coleccion: col, destino: info.destino, nombre: c.nombre, n, total: c.sitios.length, sitios: info.sitios, linea: `${n} de ${c.sitios.length}`, primera_vez: true })
+    salida.push({ tipo: 'suma', cat: 'pedazo', coleccion: col, destino: info.destino, nombre: c.nombre, n, total: c.sitios.length, sitios: info.sitios, sitios_nombres: info.sitios.map((id) => ({ id, nombre: nombreDe(info.destino, id) })), linea: `${n} de ${c.sitios.length}`, primera_vez: true })
     for (const s of d.sellos.filter((x) => x.coleccion === col)) {
       salida.push({ tipo: 'suma_sello', cat: 'pedazo', sello: s.id, destino: info.destino, nombre: s.nombre, n, total: c.sitios.length, linea: `${n} de ${c.sitios.length}`, primera_vez: true })
     }

@@ -3,6 +3,7 @@ import { cortarSonidoDe, prepararSonido, sonar } from '../../../../lib/sonidos'
 import { Emblema } from '../../dibujos'
 import { Destellos, Fuegos } from '../Fuegos'
 import { estiloBoton, estiloSaltar, Lienzo, sinMovimiento, TEXTOS } from './cine'
+import { PASTILLA_SALTAR } from '../base'
 import '../momentos.css'
 
 /**
@@ -250,7 +251,7 @@ export default function PeliculaColiseo({ nombre, linea, onSeguir, onSaltarTodo 
         </div>
       </Lienzo>
       {onSaltarTodo && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}>Saltar todo</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
       <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', left: 0, right: 0, bottom: 14, font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.4)', pointerEvents: 'none', opacity: verBoton ? 0 : 1 }}>Toca para ir al emblema</span>
       {verBoton && (

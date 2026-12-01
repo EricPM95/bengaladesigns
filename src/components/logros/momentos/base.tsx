@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import './momentos.css'
 import { BOTON_ORO } from '../../ui/botonesOro'
 
-/** Lo común de las pantallas oscuras de los momentos: fondo, estrellas, rayos, [Saltar todo], textos y el botón [Seguir]. Todo sale de «Logros · Momentos». */
+/** Lo común de las pantallas oscuras de los momentos: fondo, estrellas, rayos, [Saltar], textos y el botón [Seguir]. Todo sale de «Logros · Momentos». */
 export const ORO = '#F3D59A'
 export const FONDO_NOCHE = 'radial-gradient(circle at 50% 36%,#2E3550 0%,#141826 68%)'
 export const FONDO_CALIDO = 'radial-gradient(circle at 50% 36%,#3A3026 0%,#17120E 70%)'
@@ -28,6 +28,9 @@ export function Rayos({ color = 'rgba(255,225,170,.2)', halo = 'rgba(255,215,160
     </>
   )
 }
+
+/** (V91 §4, Design «Final del Sitio») El [Saltar] pequeño de arriba a la derecha: una pastilla con borde fino. Lleva directo a la EXP (y, si toca, al nivel o rango); la EXP y el nivel no lo llevan. */
+export const PASTILLA_SALTAR: CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(255,253,248,.28)', background: 'rgba(255,253,248,.08)', color: 'rgba(255,253,248,.85)', font: "600 13px 'Geist'" }
 
 interface PropsPantalla {
   fondo?: string
@@ -66,9 +69,9 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
             e.stopPropagation()
             onSaltarTodo()
           }}
-          style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 14px', border: 'none', background: 'transparent', color: 'rgba(255,253,248,.75)', font: "600 13px 'Geist'", cursor: 'pointer', zIndex: 5 }}
+          style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 6px', border: 'none', background: 'transparent', cursor: 'pointer', zIndex: 5 }}
         >
-          Saltar todo
+          <span data-saltar style={PASTILLA_SALTAR}>Saltar</span>
         </button>
       )}
       {children}

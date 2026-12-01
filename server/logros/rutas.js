@@ -92,6 +92,12 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   // (V86b) El viaje ha acabado: se cuentan sus km para «La vuelta al mundo». Se pide UNA vez por viaje (el móvil lo apunta); lee lo mismo que un Visto (una carga de logros).
   app.post('/api/logros/viaje-acabado', conUsuario(async (req, res, u) => res.json(await servicio.viajeAcabado(u.id, { trip_id: String(req.body?.trip_id ?? ''), cerrado: req.body?.cerrado === true }))))
   app.post('/api/logros/deshacer', conUsuario(async (req, res, u) => res.json(await servicio.deshacer(u.id, req.body ?? {}))))
+  // (V91 §6) «Tu primer día»: lo que se puede ganar en el viaje. Se pide UNA vez por viaje, justo antes de enseñar la pantalla (una carga de logros, ~1 KB).
+  app.get('/api/logros/primer-dia', conUsuario(async (req, res, u) => res.json(await servicio.primerDia(u.id, String(req.query.trip_id ?? '')))))
+  // (V91 §7) Pantallas de un destino que llega (ND1/ND2, EX13b/EX13c): el móvil lo pide como mucho UNA vez al día (una carga de logros, ~1-2 KB), las apunta al enseñarlas y, en EX13c, avisa de las fotos subidas.
+  app.get('/api/logros/destinos-nuevos', conUsuario(async (_req, res, u) => res.json(await servicio.destinosNuevos(u.id))))
+  app.post('/api/logros/destinos-nuevos/visto', conUsuario(async (req, res, u) => res.json(await servicio.destinoVisto(u.id, String(req.body?.destino ?? '')))))
+  app.post('/api/logros/destinos-nuevos/fotos', conUsuario(async (req, res, u) => res.json(await servicio.fotosDeExcursionSubidas(u.id, String(req.body?.destino ?? '')))))
   app.get('/api/logros/estado', conUsuario(async (req, res, u) => res.json(await servicio.estado(u.id, String(req.query.trip_id ?? '')))))
   app.get('/api/logros/ficha', conUsuario(async (req, res, u) => res.json(await servicio.ficha(u.id, String(req.query.trip_id ?? ''), String(req.query.sitio ?? '')))))
   // (V5) Los sitios con logro del destino del viaje, para elegir de qué sitio es una foto de la galería sin ubicación.

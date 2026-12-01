@@ -47,6 +47,8 @@ export const ESTADO_DEL_ESTUDIO: Record<string, () => EstadoLogros> = {
   coleccion_imprescindibles: () => estado([col('imprescindibles', imprescindibles)]),
   // Los miradores: 1 de 3 → 2 de 3 (encaja el Janículo).
   pedazo: () => estado([col('miradores', ['terraza_del_pincio', 'mirador_del_janiculo'])]),
+  pedazo_varias: () => estado([col('imprescindibles', ['foro_romano_y_palatino', 'fontana_de_trevi', 'panteon', 'coliseo']), col('cuatro_joyas', ['fontana_de_trevi', 'panteon', 'coliseo']), col('roma_antigua', ['foro_romano_y_palatino', 'castillo_de_santangelo', 'coliseo'])]),
+  resumen_sitio: () => estado([col('imprescindibles', ['coliseo', 'fontana_de_trevi', 'panteon']), col('cuatro_joyas', ['fontana_de_trevi', 'coliseo', 'panteon'])]),
   // El resumen del día: la ciudad, la medalla de la ciudad y la línea de secretos salen de aquí.
   resumen_dia: () => estado([col('imprescindibles', ['coliseo']), col('cuatro_joyas', ['coliseo']), col('roma_antigua', ['coliseo'])], { pendiente: { sorpresas: 2, pedazos: 0, dias_para_reclamar: 27, texto: 'Te quedan 27 días para reclamar tus 2 sorpresas de Roma' } }),
 }
@@ -63,4 +65,12 @@ export const MOMENTOS_DE_COLECCIONES: Record<string, () => Momento[]> = {
   coleccion: () => [completa('cuatro_joyas', 'Cuatro joyas, cuatro recuerdos para siempre.')],
   coleccion_imprescindibles: () => [completa('imprescindibles', 'Lo esencial de Roma, visto.')],
   pedazo: () => [suma('miradores', 2, ['mirador_del_janiculo'])],
+  // (V91) Varias gemas a la vez (Design M2): el Coliseo suma en tres colecciones; salen las tres insignias en el mismo momento y con UN solo sonido.
+  pedazo_varias: () => [suma('imprescindibles', 5, ['coliseo']), suma('cuatro_joyas', 4, ['coliseo']), suma('roma_antigua', 3, ['coliseo'])],
+  // (V91) El resumen del sitio (Design FS1): el Panteón da dos gemas (una por colección) y su emblema oculto. Quieto, sin animación.
+  resumen_sitio: () => [
+    suma('imprescindibles', 3, ['panteon']),
+    suma('cuatro_joyas', 3, ['panteon']),
+    m({ tipo: 'emblema', cat: 'emblema', clave: 'demo|emblema|panteon', id: 'panteon', destino: 'roma', sitio: 'panteon', sitio_nombre: 'Panteón', nombre: 'El Panteón', linea: 'Bajo una cúpula de casi 2.000 años', momento: false, frase: '' }),
+  ],
 }

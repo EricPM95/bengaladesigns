@@ -13,15 +13,15 @@ import { useMomentosUI } from './useMomentosUI'
 /**
  * EL REPRODUCTOR DE SORPRESAS (Tanda 8B). Enseña lo ganado una pantalla tras otra (el orden está en `plan.ts`):
  *   - tocar la pantalla (o [Seguir]) pasa a la siguiente, y el dibujo vuela a donde se guarda (lo del destino, al botón flotante; lo de viajero, al Perfil);
- *   - [Saltar todo] va directo al final;
+ *   - [Saltar] (V91) va directo a la EXP (y al nivel o rango, si toca);
  *   - (V3) al acabar la última, se cierra la ronda. El resumen del día YA NO sale tras cada ronda: sale una vez al final del día (ver `resumenDelDia.ts`).
  *   - la EXP ganada va como una línea pequeña («+40 EXP») dentro de la primera pantalla.
  * Lo que se ha visto entero se marca como visto en el servidor (el botón late y no hay puntito); lo que se salta deja el puntito.
  */
 const enElVisor = (): boolean => Boolean((window as unknown as { __estudioVisor?: unknown }).__estudioVisor)
 
-export default function Reproductor({ momentos, exp: _exp = null, onTerminar }: { momentos: Momento[]; exp?: { ganada: number } | null; onTerminar: () => void }): ReactNode {
-  const pantallas = useMemo(() => planificar(ordenarComoElServidor(momentos)), [momentos])
+export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTerminar }: { momentos: Momento[]; exp?: { ganada: number } | null; /** (V91) Solo para el estudio de sonidos: enseña únicamente las pantallas de este tipo. */ soloTipo?: string; onTerminar: () => void }): ReactNode {
+  const pantallas = useMemo(() => planificar(ordenarComoElServidor(momentos)).filter((p) => !soloTipo || p.tipo === soloTipo), [momentos, soloTipo])
   const tripId = useSyncStore((s) => s.activeTripId)
   const [i, setI] = useState(0)
   // (V37C) Con un estado puesto a mano (la demo de logros y el estudio de sonidos), la insignia sale ya con lo que tenías, sin un primer fotograma vacío. En la app de verdad sigue pidiéndolo al servidor, como siempre.
@@ -81,8 +81,8 @@ export default function Reproductor({ momentos, exp: _exp = null, onTerminar }: 
   const saltarTodo = useCallback(() => {
     saltadas.current = true
     cortarSonidos()
-    // (V6) [Saltar todo] cierra la fila entera (también la EXP del final) y lleva a la hoja de logros.
-    useMomentosUI.getState().saltarTodoYAbrirLogros()
+    // (V91 §4) [Saltar] va directo a la EXP y, si toca, al nivel o rango (la EXP de la ronda sale al cerrarla, en `onTerminar`). Lo saltado deja el puntito y sigue en el Resumen del día. Al acabar, «Tus logros» como antes.
+    useMomentosUI.getState().pedirHojaAlFinal()
     cerrar()
   }, [cerrar])
 

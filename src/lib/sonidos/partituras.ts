@@ -125,6 +125,9 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
       const t = TIEMPOS_DE_MARAVILLA_NUEVA
       return { id, dura: e(t.cta), premio: false, notas: [archivo('vuelo', e(t.encaja) - 0.06, 0.9), archivo('clic', e(t.encaja)), archivo('brillo', e(t.brilla), 0.8)] }
     }
+    case 'resumen_sitio':
+      // (V91) El resumen del sitio está quieto: un brillo suave al entrar (provisional).
+      return { id, dura: 1.6, premio: false, notas: [archivo('brillo', 0.4, 0.6)] }
     case 'coleccion': {
       // La insignia empieza a `retraso`; el último pedazo encaja y se cierra el círculo cuando acaba el giro de la pieza final.
       const t = TIEMPOS_DE_COLECCION_PANTALLA
@@ -229,13 +232,14 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
   visto: 'El toque de [Visto]: un toque suave y un brillo pequeño.',
   aviso: 'El aviso de la campana: una campanita de dos notas.',
   pedazo: 'La gema que encaja: el «vuuush» del vuelo hasta que encaja, un clic al encajar, un brillo cuando se llena de color y un tic cuando sube el número.',
+  resumen_sitio: 'El resumen del sitio («Lo que te ha dado este sitio»): quieto, un brillo suave al entrar (provisional).',
   sello: 'El sello: baja con un vuuush y estampa con un clic y un brillo.',
   coleccion: 'La colección completa: un redoble que sube hasta el golpe del premio, que cae al acabar el giro.',
   emblema: 'El emblema secreto (el suspense): un latido por cada aro de luz (cada vez más seguidos) y, cuando la luz estalla, un estallido suave y corto. El golpe del premio NO suena aquí: suena cuando aparece el emblema (la escena).',

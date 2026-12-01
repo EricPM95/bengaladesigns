@@ -88,10 +88,6 @@ export function ExpHost(): ReactNode {
   }, [paso, info])
 
   if (!info || !paso) return null
-  const saltarTodo = () => {
-    useMomentosUI.getState().saltarTodoYAbrirLogros()
-    setPaso(null)
-  }
   const seguir = () => {
     if (paso === 'final') setPaso(info.despues.rango_ix > info.antes.rango_ix ? 'rango' : null)
     else if (paso === 'exp') setPaso(pasoTrasLaExp(info))
@@ -99,7 +95,7 @@ export function ExpHost(): ReactNode {
   }
   return (
     <Suspense fallback={null}>
-      {paso === 'final' && <ExpYNivel key="final" ganada={info.ganada} antes={info.antes} despues={info.despues} onSeguir={seguir} onSaltarTodo={saltarTodo} />}
+      {paso === 'final' && <ExpYNivel key="final" ganada={info.ganada} antes={info.antes} despues={info.despues} onSeguir={seguir} />}
       {paso === 'exp' && <ExpGanada key="exp" ganada={info.ganada} antes={info.antes} despues={info.despues} onFin={seguir} />}
       {paso === 'nivel' && <SubeDeNivel key="nivel" antes={info.antes} despues={info.despues} onFin={seguir} />}
       {paso === 'rango' && <CambioDeRango key="rango" antes={info.antes} despues={info.despues} onFin={seguir} />}

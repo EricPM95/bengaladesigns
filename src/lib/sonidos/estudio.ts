@@ -23,6 +23,8 @@ export interface Animacion {
   partituras: string[]
   principal: { tipo: 'archivo' | 'sint'; id: string }
   momentos?: string
+  /** (V91) Con varias pantallas posibles en la ronda de ejemplo, solo se enseña esta (la tarjeta «Resumen del sitio»). */
+  soloPantalla?: string
   /** Para `boton`: lo que dice el botón o el gesto donde suena. */
   gesto?: string
   /** Lo que hay que saber de esta animación (se enseña en la tarjeta y sale en el repaso). */
@@ -122,6 +124,8 @@ export const ANIMACIONES: Animacion[] = [
   { id: 'pais', nombre: 'País nuevo', grupo: 'Logros', visor: 'momentos', momentos: 'pais', suena: ['pais'], partituras: ['pais'], principal: { tipo: 'archivo', id: 'pais' }, nota: 'Destino nuevo y continente suenan igual.' },
   { id: 'sello', nombre: 'Sello del pasaporte', grupo: 'Logros', visor: 'pasaporte', suena: ['sello_pasaporte'], partituras: ['sello_pasaporte'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'El sello que se estampa en la hoja del pasaporte (la hoja del Perfil, con sus piezas de verdad y un viaje de ejemplo). En la app suena igual (la misma partitura) al tocar el golpe la hoja. No es la medalla (esa es «Medalla de bronce»…).' },
   { id: 'pedazo', nombre: 'Gema que entra en su círculo', grupo: 'Logros', visor: 'momentos', momentos: 'pedazo', suena: ['pedazo'], partituras: ['pedazo'], principal: { tipo: 'archivo', id: 'clic' }, nota: 'Una sola colección: una gema, un sonido.' },
+  { id: 'pedazo_varias', nombre: 'Gemas nuevas (varias a la vez)', grupo: 'Logros', visor: 'momentos', momentos: 'pedazo_varias', suena: ['pedazo'], partituras: ['pedazo'], principal: { tipo: 'archivo', id: 'clic' }, nota: '(V91, Design M2) Varias gemas a la vez: las insignias entran TODAS en el mismo momento, en filas de 2 columnas, con UN solo sonido (dura lo mismo que una sola). Es el MISMO sonido que la gema sola: lo que guardes en «Gema que entra en su círculo» es el que suena aquí.' },
+  { id: 'resumen_sitio', nombre: 'Resumen del sitio', grupo: 'Logros', visor: 'momentos', momentos: 'resumen_sitio', soloPantalla: 'resumen_sitio', suena: ['resumen_sitio'], partituras: ['resumen_sitio'], principal: { tipo: 'archivo', id: 'brillo' }, nota: '(V91, Design FS1) «Lo que te ha dado este sitio»: sale después de lo del sitio, solo si dio más de un tipo de cosa. Quieto, sin animación: un brillo suave al entrar (provisional).' },
   { id: 'patrimonio', nombre: 'Patrimonio de la UNESCO', grupo: 'Logros', visor: 'momentos', momentos: 'patrimonio', suena: ['patrimonio'], partituras: ['patrimonio'], principal: { tipo: 'archivo', id: 'brillo' } },
   { id: 'viajero', nombre: 'Logro de viajero', grupo: 'Logros', visor: 'momentos', momentos: 'viajero', suena: ['viajero'], partituras: ['viajero'], principal: { tipo: 'archivo', id: 'brillo' } },
   { id: 'fuegos', nombre: 'Los fuegos', grupo: 'Resúmenes', visor: 'fuegos', suena: ['fuegos'], partituras: ['fuegos'], principal: { tipo: 'archivo', id: 'emblema' } },
@@ -264,6 +268,9 @@ export function lineaDeTiempo(a: Animacion): LineaDeTiempo {
         marcas: [{ t: t.llega, rotulo: 'baja la moneda' }, { t: t.encaja, rotulo: 'encaja la moneda' }, { t: t.brilla, rotulo: 'se enciende' }, { t: t.nombre, rotulo: 'el nombre' }, { t: t.linea, rotulo: 'la línea' }, marcaSeguir(t.cta)],
       }
     }
+    case 'resumen_sitio':
+      return { dura: 1.6, seguir: 0.8, tramos: porDefecto, marcas: [marcaSeguir(0.8)] }
+    case 'pedazo_varias':
     case 'pedazo': {
       const fin = finSonoroDe('pedazo')
       const seguir = ctaDeLosPedazos(1, fin)

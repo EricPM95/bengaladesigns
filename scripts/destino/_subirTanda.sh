@@ -14,7 +14,7 @@ anadir docs/dias/PROMPT_TANDA_${T}.md docs/dias/PROMPT_SEGUIDO_V52_A_V58.md docs
 anadir docs/dias/CHECKLIST_V60_V65.md docs/dias/REPASO_V60_V65.html docs/dias/_decisiones_V60_V65.md docs/dias/CHECKLIST_V66_V67.md docs/dias/_decisiones_V66_V67.md docs/dias/CATALOGO_AVISOS.html docs/dias/PROMPT_SEGUIDO_V66_V67.md
 anadir docs/dias/_bateria_pasada1.json docs/dias/PUNTOS_DE_FOTO_PROPUESTOS.md docs/dias/PROMPT_FINDE_PRUEBAS.md docs/dias/PROMPT_SEGUIDO_FINDE.md docs/dias/CHECKLIST_V77_V81.md docs/dias/CHECKLIST_V86h_V90.md docs/dias/REPASO_V86h_V90.html docs/dias/_decisiones_V86h_V90.md docs/dias/CHECKLIST_V86b_V86g.md docs/dias/REPASO_V86b_V86g.html docs/dias/_decisiones_V86b_V86g.md docs/dias/CHECKLIST_V86_V88.md docs/dias/REPASO_V86_V88.html docs/dias/_decisiones_V86_V88.md docs/dias/CHECKLIST_V82_V85.md docs/dias/REPASO_V82_V85.html docs/dias/_decisiones_V82_V85.md docs/dias/INFORME_FINDE.md docs/dias/REPASO_FINDE.html docs/dias/INFORME_FINDE_PASO*.md docs/dias/FINDE_capturas docs/dias/REPASO_V77_V81.html docs/dias/_decisiones_V77_V81.md
 anadirf docs/dias/_bateria_365.md docs/dias/_tiempos_bateria.json
-anadir docs/dias/CHECKLIST_V86h_V90.md
+anadir docs/dias/CHECKLIST_V86h_V90.md docs/dias/CHECKLIST_V91_V92.md
 anadir docs/dias/CHECKLIST_V72_V76.md docs/dias/REPASO_V72_V76.html docs/dias/_decisiones_V72_V76.md docs/dias/PROMPT_SEGUIDO_V72_A_V76.md
 anadir docs/dias/CHECKLIST_V68_V71.md docs/dias/REPASO_V68_V71.html docs/dias/_decisiones_V68_V71.md docs/dias/PROMPT_SEGUIDO_V68_A_V71.md
 anadir docs/dias/catalogo docs/dias/REPASO_V66_V67.html docs/dias/V6*_log_*.json

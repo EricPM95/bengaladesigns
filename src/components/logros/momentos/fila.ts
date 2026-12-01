@@ -6,13 +6,13 @@
  *   · mientras está abierta la hoja del Visto o un «Compartir» (los abre la persona, encima de lo que mira), no sale nada.
  * Pura: sin React ni almacenes, para poder probarla (`pruebaV3`). Los anfitriones (`MomentosHost`, `ExpHost`) piden y sueltan; el almacén que la guarda es `useMomentosUI`.
  */
-export type PantallaDeMomentos = 'ronda' | 'resumenDia' | 'vueltaViaje' | 'exp' | 'primerDia' | 'resumenViaje' | 'hojaLogros'
+export type PantallaDeMomentos = 'ronda' | 'resumenDia' | 'vueltaViaje' | 'exp' | 'primerDia' | 'destinoNuevo' | 'resumenViaje' | 'hojaLogros'
 
 /**
  * El orden en que salen los que esperan: primero las sorpresas de lo que se acaba de ganar (dentro de la ronda, lo del sitio —el pedazo, el emblema— y después lo general —la colección completa, el
  * sello, el reto—; eso lo ordena `plan.ts` con `ajustes.json › orden_momentos`), luego el resumen del día, la EXP (con la subida de nivel y el cambio de rango, que van pegadas) y lo demás.
  */
-export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['ronda', 'resumenDia', 'vueltaViaje', 'exp', 'primerDia', 'resumenViaje', 'hojaLogros']
+export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['ronda', 'resumenDia', 'vueltaViaje', 'exp', 'primerDia', 'resumenViaje', 'hojaLogros', 'destinoNuevo']
 
 export interface Fila {
   /** Lo que está en pantalla ahora (null = nada). */

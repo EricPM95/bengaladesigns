@@ -29,6 +29,7 @@ const ResumenViaje = lazyReintentable(() => import('./ResumenViaje'))
 const Compartir = lazyReintentable(() => import('./Compartir'))
 const HojaLogros = lazyReintentable(() => import('./HojaLogros'))
 const PrimerDia = lazyReintentable(() => import('./PrimerDia'))
+const DestinoNuevo = lazyReintentable(() => import('./DestinoNuevo'))
 const VueltaDelViaje = lazyReintentable(() => import('./VueltaDelViaje'))
 
 export function MomentosHost() {
@@ -62,6 +63,7 @@ function Encendido() {
   const compartir = useMomentosUI((s) => s.compartir)
   const hojaLogros = useMomentosUI((s) => s.hojaLogros)
   const primerDia = useMomentosUI((s) => s.primerDia)
+  const destinosNuevos = useMomentosUI((s) => s.destinosNuevos !== null)
   const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
   const ui = useMomentosUI
   // (V63 §5) Al cambiar de viaje (por ejemplo, al eliminar el que estaba abierto y pasar al siguiente) no se comprueba «el resumen que quedó sin enseñar»: eso es solo al abrir la app.
@@ -145,10 +147,17 @@ function Encendido() {
     void import('./PrimerDia').then((m) => m.comprobarPrimerDia(tripId))
   }, [cuenta.tipo, tripId, idDeLaRutaAbierta, primerDiaVisto])
 
+  // (V91 §7) ¿Ha llegado un destino nuevo? Como mucho UNA vez al día en este móvil y con la pantalla a la vista (ver `destinosNuevos.ts`); solo con cuenta, no anónimo.
+  useEffect(() => {
+    if (cuenta.tipo !== 'cuenta') return
+    void import('./destinosNuevos').then((m) => m.comprobarDestinosNuevos())
+  }, [cuenta.tipo])
+
   const tocaResumenDia = useTurno('resumenDia', resumenDia)
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
   const tocaPrimerDia = useTurno('primerDia', primerDia)
+  const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
 
   return (
@@ -166,6 +175,7 @@ function Encendido() {
       {compartir && <Compartir />}
       {tocaHoja && <HojaLogros />}
       {tocaPrimerDia && <PrimerDia />}
+      {tocaDestinoNuevo && <DestinoNuevo />}
       {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
       <ExpHost />
     </Suspense>

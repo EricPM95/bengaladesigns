@@ -4,6 +4,7 @@ import { Emblema } from '../../dibujos'
 import '../momentos.css'
 import './escenas.css'
 import { BOTON_ORO } from '../../../ui/botonesOro'
+import { PASTILLA_SALTAR } from '../base'
 
 /**
  * EL CINE DE LOS EMBLEMAS (Tanda 8B). Una escena de ~10 s por emblema, dibujada con SVG y CSS (sin vídeo ni GIF), sobre un lienzo de 390 × 844 que se ajusta
@@ -171,7 +172,7 @@ export function sinMovimiento(): boolean {
 }
 
 export const estiloBoton: CSSProperties = { position: 'absolute', left: 26, right: 26, bottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', height: 54, border: 'none', borderRadius: 999, ...BOTON_ORO, font: "700 15px 'Geist'", cursor: 'pointer', zIndex: 5 }
-export const estiloSaltar: CSSProperties = { position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 14px', border: 'none', background: 'transparent', color: 'rgba(255,253,248,.75)', font: "600 13px 'Geist'", cursor: 'pointer', zIndex: 6 }
+export const estiloSaltar: CSSProperties = { position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 6px', border: 'none', background: 'transparent', color: 'rgba(255,253,248,.75)', font: "600 13px 'Geist'", cursor: 'pointer', zIndex: 6 }
 
 /** Lo que se ve al final: el emblema, su nombre y su línea. `animado`: entra con el estallido; si no, ya está puesto (tras tocar para saltar). */
 export function Revelacion({ id, nombre, linea, lugar, animado, base = 8, x, halo = 'rgba(255,226,160,.55)', anillo = '#F3D59A', cabecera = true }: { id: string; nombre: string; linea: string; lugar: string; animado: boolean; base?: number; x?: number[]; halo?: string; anillo?: string; cabecera?: boolean }): ReactNode {
@@ -262,7 +263,7 @@ export default function CineEmblema({ id, config, nombre, linea, onSeguir, onSal
         <Revelacion id={id} nombre={nombre ?? t.nombre} linea={linea ?? t.linea} lugar={t.lugar} animado={!fin} base={fl} x={xs} halo={config.halo} anillo={config.anillo} />
       </Lienzo>
       {onSaltarTodo && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}>Saltar todo</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
       {verBoton && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSeguir() }} style={{ ...estiloBoton, opacity: fin ? 1 : 0, animation: fin ? 'none' : 'ecUp .7s ease both' }}>Seguir</button>

@@ -72,8 +72,8 @@ const T = await cargar('src/lib/sonidos/tiempos.ts')
 {
   const pant = sinComentarios(leer('src/components/logros/momentos/pantallas.tsx'))
   debe(!/\*\s*1\.6/.test(pant), 'sin_1_6', 'PantallaPedazos ya no usa un 1,6 s fijo entre insignias')
-  debe(/huecoEntrePedazos\(finSonoro, reducido\)/.test(pant) && /retrasoDelPedazoN\(i, hueco\)/.test(pant) && /ctaDeLosPedazos\(filas\.length, finSonoro, reducido\)/.test(pant), 'pantalla', 'las insignias y [Seguir] salen de las funciones de tiempos.ts')
-  debe(/sonar\('pedazo', \{ semitonos: semitonosDelPedazo\(k\), repeticion: true \}\)/.test(pant), 'pantalla', 'cada insignia a partir de la 2.ª hace sonar su pedazo, con su semitono')
+  debe(/ctaDeLosPedazos\(1, finSonoro, reducido\)/.test(pant) && /RETRASO_DEL_PEDAZO/.test(pant), 'pantalla', '(V91) las insignias entran TODAS a la vez (el mismo retraso) y [Seguir] sale a la hora de UNA sola gema, de las funciones de tiempos.ts')
+  debe(!/sonar\('pedazo'/.test(pant.replace(/\/\/.*$/gm, '')) && !/semitonosDelPedazo/.test(pant.replace(/\/\/.*$/gm, '')), 'pantalla', '(V91) UN solo sonido para todas las gemas: la pantalla ya no hace sonar una detrás de otra, cada una con su semitono')
   const motor = sinComentarios(leer('src/lib/sonidos/motor.ts'))
   debe(/export function finSonoroDe/.test(motor) && /playbackRate\.value = velocidad/.test(motor) && /if \(o\.repeticion\) programarPropios/.test(motor), 'motor', 'el motor da cuándo acaba de sonar de verdad, transpone y repite los sonidos de Eric del estudio')
 }
@@ -134,7 +134,7 @@ debe(!porId('emblema_maravilla')?.otrasEscenas, 'tarjetas', 'el Coliseo no tiene
 debe(porId('emblema')?.destinoDeEscenas === 'roma' && porId('emblema_lanzarote')?.destinoDeEscenas === 'lanzarote', 'tarjetas', 'cada tarjeta sabe de qué destino es')
 const nPedazos = (id) => (E.MOMENTOS_DEL_ESTUDIO[id]?.() ?? []).length
 debe(nPedazos('pedazo') === 1 && E.MOMENTOS_DEL_ESTUDIO.pedazo_dos === undefined && E.MOMENTOS_DEL_ESTUDIO.pedazo_tres === undefined, 'tarjetas', `tarjeta de una gema (${nPedazos('pedazo')}); ya no hay de dos ni de tres colecciones (V86f)`)
-debe(A.length === 39, 'tarjetas', `el estudio tiene sus 39 tarjetas (31 + 8 de la V86i) (${A.length})`)
+debe(A.length === 41, 'tarjetas', `el estudio tiene sus 41 tarjetas (31 + 8 de la V86i + 2 de la V91: «Gemas nuevas (varias a la vez)» y «Resumen del sitio») (${A.length})`)
 debe(sinComentarios(leer('src/components/logros/sonidos/VisorDeAnimacion.tsx')).includes('momentoDeEscena(a.destinoDeEscenas, escena)'), 'tarjetas', 'el visor sabe ver otra escena del destino')
 
 /* ───────── 4. El Coliseo por fuera en un día propio (motor, sin servidores) ───────── */
@@ -199,7 +199,7 @@ try {
   debe(await esperar(adm, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(adm, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')
   const ids = await J(adm, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => e.getAttribute('data-animacion-tarjeta')))`)
-  debe(ids.length === 39 && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 31 tarjetas con una de emblema por destino (${ids.length})`)
+  debe(ids.length === 41 && ids.includes('pedazo_varias') && ids.includes('resumen_sitio') && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 31 tarjetas con una de emblema por destino (${ids.length})`)
 
   // El registro de los fotogramas y de CUÁNDO se pide cada sonido, dentro del marco.
   const INSTALAR = `(() => { const w = ${IFR}.contentWindow; w.__reg = []; w.__t0 = null; w.__ped = []; if (w.__regVivo) return true; w.__regVivo = true; let ult = '';
@@ -235,13 +235,16 @@ try {
     informe[id] = r
     // (En desarrollo, React lo monta dos veces seguidas (StrictMode): el primer sonido de la tarjeta se pide dos veces a la vez. Se cuenta una.)
     const pedidosTodos = r.ped.filter(([nombre]) => nombre === 'pedazo')
-    const dup = pedidosTodos.length >= 2 && pedidosTodos[1][1] - pedidosTodos[0][1] < 0.1 ? 1 : 0
-    const pedidos = pedidosTodos.slice(dup)
-    debe(pedidos.length === n, `pedazos_${n}`, `${id}: se piden ${n} sonido(s) de pedazo, uno por insignia (${pedidos.length})`)
-    const clics = r.agend.filter((x) => x.p === 'pedazo' && x.id === 'clic').slice(dup)
-    debe(clics.length === n, `pedazos_${n}`, `${id}: ${n} clic(s) programados, uno por insignia que encaja (${clics.length})`)
+    // (V91) Las gemas suenan TODAS a la vez con UN solo sonido: los pedidos que caen en el mismo instante (menos de 0,15 s: el que pide el visor del estudio, el de la pantalla y el doble montaje de desarrollo) son UNO; no hay un sonido detrás de otro ni semitonos de más.
+    const grupos = []
+    for (const p of pedidosTodos) if (!grupos.length || p[1] - grupos[grupos.length - 1][1] > 0.15) grupos.push(p)
+    const pedidos = grupos
+    console.log(`   (pedidos de pedazo: ${pedidosTodos.map((p) => p[1].toFixed(2)).join(' · ')})`)
+    debe(grupos.length === 1, `pedazos_${n}`, `${id}: se pide UN solo sonido de pedazo, en un solo instante (${grupos.length} instante(s), ${pedidosTodos.length} pedido(s) juntos)`)
+    const clics = r.agend.filter((x) => x.p === 'pedazo' && x.id === 'clic')
+    debe(clics.length === pedidosTodos.length, `pedazos_${n}`, `${id}: un clic programado por cada pedido, todos del mismo golpe (${clics.length})`)
     const sts = clics.map((x) => x.st)
-    debe(JSON.stringify(sts) === JSON.stringify(Array.from({ length: n }, (_, i) => Math.min(T.MAX_SEMITONOS_DE_PEDAZO, i))), `pedazos_${n}`, `${id}: cada repetición un semitono más agudo (${sts.join(',')})`)
+    debe(sts.every((x) => x === 0), `pedazos_${n}`, `${id}: ninguno con semitono de más (${sts.join(',')})`)
     // Las insignias: fase 1 = empieza (a los 0,3 s de su inicio), fase 4 = acabada.
     for (let i = 0; i < n; i++) {
       const f1 = fasesDe(r, i, 1)

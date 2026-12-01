@@ -13,7 +13,7 @@ import { animacionDe } from '../../../lib/sonidos/animacionDe'
  *   5) (V71) país, destino, continente, Patrimonio y logros de viajero: CADA UNO su pantalla grande, de uno en uno y en el orden del servidor (se quitó «Y además…»);
  *   6) (V39B) cada maravilla de la 1.ª a la 6.ª tiene su pantalla «Una maravilla nueva» (de una en una, justo después del sello, ya NO dentro de «Y además…»); la SÉPTIMA tiene «El final de las 7 maravillas» (la animación grande de la medalla).
  */
-export type TipoPantalla = 'sello' | 'pedazos' | 'coleccion' | 'emblema' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'maravilla_nueva' | 'final7' | 'patrimonio' | 'viajero'
+export type TipoPantalla = 'resumen_sitio' | 'sello' | 'pedazos' | 'coleccion' | 'emblema' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'maravilla_nueva' | 'final7' | 'patrimonio' | 'viajero'
 
 export interface Pantalla {
   id: string
@@ -39,22 +39,41 @@ export function ordenarComoElServidor(momentos: Momento[]): Momento[] {
   return lista
 }
 
-/** (V6, regla de Eric) El orden de las pantallas: las colecciones que avanzan (todas juntas) → cada colección completa → cada emblema oculto → el sello → lo demás (lo del viajero). */
-const RANGO: Partial<Record<TipoPantalla, number>> = { pedazos: 0, coleccion: 1, emblema: 2, sello: 3, maravilla_nueva: 4, final7: 4 }
+/**
+ * (V91 §1, regla de Eric) El orden de las pantallas al ganar en un sitio: emblema oculto (responde a la foto que acabas de hacer) → maravilla nueva → gemas nuevas (todas a la vez) → colección completa (una por colección)
+ * → el resumen del sitio → medalla → país, destino y patrimonio → logros de viajero → EXP → nivel o rango (la EXP y el nivel van aparte, en `ExpHost`). Lo de después de la medalla sigue el orden del servidor (`orden_momentos`).
+ */
+const RANGO: Partial<Record<TipoPantalla, number>> = { emblema: 0, maravilla_nueva: 1, final7: 1, pedazos: 2, coleccion: 3, resumen_sitio: 4, sello: 5 }
+
+/**
+ * (V91 §3) El resumen del sitio: solo si UN sitio dio más de un TIPO de cosa (gemas y emblema, gemas y maravilla, emblema y maravilla…). Si solo dio gemas (o solo un emblema), no sale. Una pantalla por sitio.
+ * El sitio sale del propio momento (`sitios` de la gema, `sitio` del emblema y de la maravilla: los pone el servidor, con `sitio_nombre`).
+ */
+export function resumenesDeSitio(momentos: Momento[]): Pantalla[] {
+  const sitios = new Map<string, Momento[]>()
+  const meter = (id: string, m: Momento) => sitios.set(id, [...(sitios.get(id) ?? []), m])
+  for (const m of momentos) {
+    if (m.tipo === 'suma') for (const x of (m.sitios as string[] | undefined) ?? []) meter(x, m)
+    else if ((m.tipo === 'emblema' || m.tipo === 'maravilla') && typeof m.sitio === 'string' && m.sitio) meter(m.sitio, m)
+  }
+  const salida: Pantalla[] = []
+  for (const [id, lista] of sitios) {
+    const unicos = [...new Set(lista)]
+    const tipos = new Set(unicos.map((m) => m.tipo))
+    if (tipos.size < 2) continue
+    // El nombre del sitio, del primer momento que lo trae.
+    const nombre = unicos.map((m) => (Array.isArray(m.sitios_nombres) ? (m.sitios_nombres as { id: string; nombre: string }[]).find((x) => x.id === id)?.nombre : m.sitio_nombre)).find(Boolean) ?? ''
+    salida.push({ id: `resumen_sitio:${id}`, tipo: 'resumen_sitio', momentos: unicos.map((m) => ({ ...m, sitio_nombre: nombre })) })
+  }
+  return salida
+}
 
 export function planificar(momentos: Momento[]): Pantalla[] {
   const salida: Pantalla[] = []
   let pedazos: Pantalla | null = null
-  // (V6) Una colección que se COMPLETA tiene su pantalla: su último pedazo no sale en la de los pedazos nuevos (se marca como visto con la de la colección).
-  const completadas = new Set(momentos.filter((m) => m.tipo === 'coleccion').map((m) => texto(m, 'id')))
-  const sueltos: Momento[] = []
   momentos.forEach((m, i) => {
     if (m.tipo === 'suma') {
-      // (V6) TODAS las colecciones que avanzan sin completarse, en UNA sola pantalla (cada insignia con su trozo nuevo).
-      if (completadas.has(texto(m, 'coleccion'))) {
-        sueltos.push(m)
-        return
-      }
+      // (V91 §2) TODAS las colecciones que suman (también la que se completa) en UNA sola pantalla, a la vez; la colección completa sale después con la suya.
       if (!pedazos) salida.push((pedazos = { id: 'pedazos', tipo: 'pedazos', momentos: [] }))
       pedazos.momentos.push(m)
     } else if (m.tipo === 'suma_sello') {
@@ -62,17 +81,19 @@ export function planificar(momentos: Momento[]): Pantalla[] {
     } else if (m.tipo === 'maravilla' && Number(m.n ?? 0) >= 7) {
       salida.push({ id: 'final7', tipo: 'final7', momentos: [m] })
     } else if (m.tipo === 'maravilla') {
-      // (V39B) La 1.ª a la 6.ª: su propia pantalla, de una en una (antes iban dentro de «Y además…»).
+      // (V39B) La 1.ª a la 6.ª: su propia pantalla, de una en una.
       salida.push({ id: `maravilla_nueva${i}`, tipo: 'maravilla_nueva', momentos: [m] })
     } else salida.push({ id: `${m.tipo}${i}`, tipo: m.tipo as TipoPantalla, momentos: [m] })
   })
-  for (const m of sueltos) salida.find((p) => p.tipo === 'coleccion' && texto(p.momentos[0], 'id') === texto(m, 'coleccion'))?.momentos.push(m)
-  return salida.map((p, i) => ({ p, i })).sort((a, b) => (RANGO[a.p.tipo] ?? 5) - (RANGO[b.p.tipo] ?? 5) || a.i - b.i).map(({ p }) => p)
+  salida.push(...resumenesDeSitio(momentos))
+  return salida.map((p, i) => ({ p, i })).sort((a, b) => (RANGO[a.p.tipo] ?? 6) - (RANGO[b.p.tipo] ?? 6) || a.i - b.i).map(({ p }) => p)
 }
 
 /** Las claves (destino|logro|escalon) de lo que se ha visto en una pantalla, para `animacion-vista`. */
 export function clavesDe(p: Pantalla): { destino: string; logro: string; escalon: string }[] {
   const salida: { destino: string; logro: string; escalon: string }[] = []
+  // (V91) El resumen del sitio repite lo que ya se vio en sus pantallas: no marca nada.
+  if (p.tipo === 'resumen_sitio') return salida
   for (const m of p.momentos) {
     if (m.tipo === 'suma') {
       for (const s of (m.sitios as string[] | undefined) ?? []) salida.push({ destino: texto(m, 'destino'), logro: 'pedazo', escalon: `${texto(m, 'coleccion')}:${s}` })
@@ -86,7 +107,7 @@ export function clavesDe(p: Pantalla): { destino: string; logro: string; escalon
 
 /** El sonido de la pantalla (los nombres de `sonidos.json`). */
 export function sonidoDePantalla(t: TipoPantalla): string {
-  const mapa: Record<TipoPantalla, string> = { sello: 'sello', pedazos: 'pedazo', coleccion: 'coleccion', emblema: 'emblema', pais: 'pais', destino_nuevo: 'pais', continente: 'pais', maravilla: 'maravilla', maravilla_nueva: 'maravilla_nueva', final7: 'maravilla', patrimonio: 'patrimonio', viajero: 'viajero' }
+  const mapa: Record<TipoPantalla, string> = { resumen_sitio: 'resumen_sitio', sello: 'sello', pedazos: 'pedazo', coleccion: 'coleccion', emblema: 'emblema', pais: 'pais', destino_nuevo: 'pais', continente: 'pais', maravilla: 'maravilla', maravilla_nueva: 'maravilla_nueva', final7: 'maravilla', patrimonio: 'patrimonio', viajero: 'viajero' }
   return mapa[t]
 }
 

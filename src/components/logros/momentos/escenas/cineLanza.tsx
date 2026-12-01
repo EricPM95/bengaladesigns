@@ -4,6 +4,7 @@ import { Emblema } from '../../dibujos'
 import '../momentos.css'
 import './lanza/lanza.css'
 import { estiloBoton, estiloSaltar, Lienzo, sinMovimiento } from './cine'
+import { PASTILLA_SALTAR } from '../base'
 
 /**
  * EL CINE DE LOS EMBLEMAS DE LANZAROTE (Tanda V3, «Emblemas Lanza Cine» y «Piezas/Emblema Cine Lanza» de Design). Hermano de `cine.tsx` (el de Roma): el mismo lienzo de 390 × 844,
@@ -112,7 +113,7 @@ export default function CineLanza({ config, primeraVez = false, onSeguir, onSalt
         </div>
       </Lienzo>
       {onSaltarTodo && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}>Saltar todo</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
       {verBoton && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSeguir() }} style={{ ...estiloBoton, opacity: fin ? 1 : 0, animation: fin ? 'none' : 'ecUp .7s ease both' }}>Seguir</button>

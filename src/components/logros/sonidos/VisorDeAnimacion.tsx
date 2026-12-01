@@ -114,7 +114,7 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
     const momentos = escena && a.destinoDeEscenas && a.otrasEscenas?.some((e) => e.id === escena) ? momentoDeEscena(a.destinoDeEscenas, escena) : (MOMENTOS_DEL_ESTUDIO[a.momentos ?? a.id]?.() ?? [])
     return (
       <Suspense fallback={null}>
-        {a.visor === 'momentos' ? <Reproductor momentos={momentos} onTerminar={alFinal} /> : <ResumenDia ganado={momentos} estado={null} alCerrar={alFinal} />}
+        {a.visor === 'momentos' ? <Reproductor momentos={momentos} soloTipo={a.soloPantalla} onTerminar={alFinal} /> : <ResumenDia ganado={momentos} estado={null} alCerrar={alFinal} />}
       </Suspense>
     )
   }

@@ -1,15 +1,17 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
-import { Chapa, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../dibujos'
+import { Chapa, Emblema, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../dibujos'
 import type { EstadoLogros } from './api'
 import { Centro, FONDO_CALIDO, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo } from './base'
 import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
-import { tambienSumaEn } from '../../route/hoy/v2/usePedazosDeParada'
-import { sonar, vibrar, finSonoroDelPedazo } from '../../../lib/sonidos'
-import { ctaDeLosPedazos, huecoEntrePedazos, retrasoDelPedazoN, semitonosDelPedazo, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
+import { finSonoroDelPedazo } from '../../../lib/sonidos'
+import { ctaDeLosPedazos, RETRASO_DEL_PEDAZO, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
 
 const EscenaDeEmblema = lazy(() => import('./EscenaDeEmblema'))
+const EmblemaOro = lazy(() => import('../dibujos/piezas/EmblemaOro'))
+/** La moneda de oro de cada maravilla (las mismas claves que `MedallaSiete`). */
+const MONEDA_DE_MARAVILLA: Record<string, string> = { coliseo: 'coliseo', gran_muralla: 'muralla', petra: 'petra', cristo_redentor: 'cristo', machu_picchu: 'machu', chichen_itza: 'chichen', taj_mahal: 'taj' }
 
 export interface PropsDePantalla {
   pantalla: Pantalla
@@ -129,47 +131,30 @@ const sitiosVistos = (estado: EstadoLogros | null, id: string, respaldo: string[
 
 function PantallaPedazos({ pantalla, estado, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
   const nuevosDe = (id: string) => pantalla.momentos.filter((m) => s(m, 'coleccion') === id).flatMap((m) => (m.sitios as string[] | undefined) ?? [])
-  const todas = unaPorColeccion(
+  // (V91 §2, Design M1 y M2) TODAS las insignias a la vez, cada una con su colección (también la MISMA gema que suma en varias colecciones, y la que completa su colección: la colección completa sale después, con su pantalla).
+  // (Esto cambia la V86f: vuelve a salir una insignia por colección; «También suma en…» se queda solo en la tarjeta de la parada.)
+  const filas = unaPorColeccion(
     pantalla.momentos.map((m) => {
       const nuevos = (m.sitios as string[] | undefined) ?? []
       return { id: s(m, 'coleccion'), nombre: s(m, 'nombre'), completa: false, nuevos, vistos: sitiosVistos(estado, s(m, 'coleccion'), nuevos), n: Number(m.n ?? 0), total: Number(m.total ?? 0) }
     }),
   ).map((f) => ({ ...f, nuevos: nuevosDe(f.id) }))
-  // (V86f, Eric: «sin pantalla grande extra con las colecciones una detrás de otra») La MISMA gema que suma en varias colecciones (el Coliseo: 3) sale UNA vez: la colección principal (la primera) en grande y, debajo,
-  // «También suma en…» con las demás. Las gemas de OTROS sitios (dos fotos seguidas) siguen cada una con su insignia, como siempre.
-  const principal = todas[0]
-  const mismaGema = (f: (typeof todas)[number]) => Boolean(principal) && f !== principal && f.nuevos.some((x) => principal.nuevos.includes(x))
-  const tambien = todas.filter(mismaGema).map((f) => f.nombre)
-  const filas = todas.filter((f) => !mismaGema(f))
   const solo = filas.length === 1
-  const ojo = solo ? (tambien.length > 0 ? `${tambien.length + 1} gemas nuevas` : 'Una gema nueva') : 'Gemas nuevas'
-  // (V38B) UNO DETRÁS DE OTRO: cada insignia empieza cuando la anterior ha acabado del todo (su animación y su sonido, más una pausa corta); el hueco sale de los números reales (tiempos.ts), no de un 1,6 fijo.
-  // Cada insignia hace sonar su pedazo (la primera ya sonó al ganarlo o al entrar la pantalla): +1 semitono por repetición. [Seguir] sale al acabar la última.
+  // M1: una gema = la insignia grande. M2: varias = filas de 2 columnas, más grandes que antes (150); con más de 4, algo menores para que quepan.
+  const tam = solo ? 220 : filas.length > 4 ? 118 : 150
+  const ojo = solo ? 'Una gema nueva' : 'Gemas nuevas'
+  // Todas entran en el MISMO momento y con UN solo sonido (el de la primera, que ya suena al ganarla o al entrar la pantalla): dura lo mismo que una sola.
   const reducido = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const [finSonoro] = useState(() => finSonoroDelPedazo())
-  const hueco = huecoEntrePedazos(finSonoro, reducido)
-  const cuantas = filas.length
-  useEffect(() => {
-    const hs: number[] = []
-    for (let k = 1; k < cuantas; k++)
-      hs.push(
-        window.setTimeout(() => {
-          void sonar('pedazo', { semitonos: semitonosDelPedazo(k), repeticion: true })
-          vibrar('pedazo')
-        }, k * hueco * 1000),
-      )
-    return () => hs.forEach((h) => window.clearTimeout(h))
-  }, [cuantas, hueco])
   return (
-    <PantallaOscura etiqueta={ojo} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${ctaDeLosPedazos(filas.length, finSonoro, reducido).toFixed(1)}s`}>
+    <PantallaOscura etiqueta={ojo} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${ctaDeLosPedazos(1, finSonoro, reducido).toFixed(1)}s`}>
       <Rayos color="rgba(255,225,170,.16)" halo="rgba(255,215,160,.32)" />
       <Centro estilo={{ gap: solo ? 10 : 14 }}>
         <Ojo en=".3s">{ojo}</Ojo>
-        <Vuelo estilo={{ flexDirection: solo ? 'column' : 'row', flexWrap: 'wrap', gap: solo ? 8 : 18, justifyContent: 'center', maxWidth: 360, padding: '0 14px' }}>
-          {filas.map((f, i) => (
-            <div key={f.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: solo ? 'auto' : 150, opacity: 0, animation: `moIn .8s ${(0.2 + i * 0.5).toFixed(1)}s cubic-bezier(.3,1.3,.5,1) both` }}>
-              <InsigniaEncendiendo coleccion={f.id} vistos={f.vistos} nuevos={f.nuevos} tam={solo ? 220 : 124} retraso={retrasoDelPedazoN(i, hueco)} pie={{ nombre: f.nombre, n: f.n, total: f.total, grande: solo }} />
-              {i === 0 && tambien.length > 0 && <span data-pedazos-tambien-suma-en style={{ font: "500 14px/1.3 'Geist'", color: 'rgba(255,253,248,.82)', textAlign: 'center', maxWidth: 300, opacity: 0, animation: 'moUp .7s 1.6s ease both' }}>{tambienSumaEn([f.nombre, ...tambien])}</span>}
+        <Vuelo estilo={{ display: solo ? 'flex' : 'grid', gridTemplateColumns: solo ? undefined : 'repeat(2, 172px)', flexDirection: 'column', gap: solo ? 8 : '14px 8px', justifyContent: 'center', justifyItems: 'center', maxWidth: 360, padding: '0 14px' }}>
+          {filas.map((f) => (
+            <div key={f.id} data-gema-insignia={f.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, opacity: 0, animation: 'moIn .8s .2s cubic-bezier(.3,1.3,.5,1) both' }}>
+              <InsigniaEncendiendo coleccion={f.id} vistos={f.vistos} nuevos={f.nuevos} tam={tam} retraso={RETRASO_DEL_PEDAZO} pie={{ nombre: f.nombre, n: f.n, total: f.total, grande: solo }} />
             </div>
           ))}
         </Vuelo>
@@ -198,6 +183,59 @@ function PantallaColeccion({ pantalla, estado, onSeguir, onSaltarTodo, paso }: P
         <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9FE0B4', opacity: 0, animation: 'moUp .7s 2.6s ease both' }}>{`${total || vistos.length} DE ${total || vistos.length} · COMPLETA`}</span>
         {m.linea && <Sub en="2.9s">{m.linea}</Sub>}
       </Centro>
+    </PantallaOscura>
+  )
+}
+
+/* ── (V91 §3, Design «Final del Sitio» FS1 y FS2) El resumen del sitio: QUIETO, sin animación. Arriba el nombre del sitio; debajo, cada gema ya en su sitio (su insignia), el emblema y la maravilla, los tres del MISMO tamaño,
+   en filas de 2 columnas, cada uno con su línea. Sin la medalla (tiene su pantalla después). Si no cabe, se desliza y [Seguir] queda fijo abajo. ── */
+const TAM_RESUMEN = 150
+function PantallaResumenSitio({ pantalla, estado, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
+  const sumas = pantalla.momentos.filter((m) => m.tipo === 'suma')
+  const emblemas = pantalla.momentos.filter((m) => m.tipo === 'emblema')
+  const maravillas = pantalla.momentos.filter((m) => m.tipo === 'maravilla')
+  const sitio = s(pantalla.momentos.find((m) => m.sitio_nombre) ?? ({} as Momento), 'sitio_nombre')
+  const col = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', width: 172 } as const
+  const nombre = { font: "400 17px/1.05 'Instrument Serif',serif", textWrap: 'balance', maxWidth: 160 } as const
+  const linea = { font: "600 10.5px/1.35 'Geist Mono',monospace", letterSpacing: '.12em', color: '#F3D59A', textTransform: 'uppercase', maxWidth: 160 } as const
+  return (
+    <PantallaOscura etiqueta={`Lo que te ha dado ${sitio || 'este sitio'}`} fondo={FONDO_NOCHE} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="0s">
+      <Estrellas n={22} />
+      <div data-resumen-sitio style={{ position: 'relative', flex: 1, width: '100%', overflowY: 'auto', paddingTop: 'calc(env(safe-area-inset-top,0px) + 70px)', paddingBottom: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
+        <span data-resumen-sitio-nombre style={{ font: "400 44px/1.05 'Instrument Serif',serif", textWrap: 'balance', padding: '0 24px' }}>{sitio || 'Este sitio'}</span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 172px)', gap: '18px 8px', justifyItems: 'center', alignItems: 'start' }}>
+          {sumas.map((m) => {
+            const id = s(m, 'coleccion')
+            const nuevos = (m.sitios as string[] | undefined) ?? []
+            return (
+              <div key={`g${id}`} data-resumen-gema={id} style={col}>
+                <Insignia coleccion={id} ganados={sitiosVistos(estado, id, nuevos)} tam={TAM_RESUMEN} />
+                <span style={nombre}>{s(m, 'nombre')}</span>
+                <span style={linea}>{`${Number(m.n ?? 0)} de ${Number(m.total ?? 0)}`}</span>
+              </div>
+            )
+          })}
+          {emblemas.map((m) => (
+            <div key={`e${s(m, 'id')}`} data-resumen-emblema style={col}>
+              <Emblema id={s(m, 'id')} tam={TAM_RESUMEN} />
+              {m.linea && <span style={nombre}>{m.linea}</span>}
+              <span style={linea}>{m.unico ? s(m, 'lugar') || 'Emblema' : `Emblema oculto · ${sitio}`}</span>
+            </div>
+          ))}
+          {maravillas.map((m) => (
+            <div key={`m${s(m, 'id')}`} data-resumen-maravilla style={col}>
+              {/* (Design FS2) La moneda de oro de la maravilla, del tamaño de las insignias (la misma pieza de «Una maravilla nueva»). */}
+              <span style={{ width: TAM_RESUMEN, height: TAM_RESUMEN, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                <Suspense fallback={null}>
+                  <span style={{ marginTop: -TAM_RESUMEN * 0.12 }}><EmblemaOro won kind={MONEDA_DE_MARAVILLA[s(m, 'id')] ?? 'coliseo'} size={TAM_RESUMEN} interactive={false} tilt={false} /></span>
+                </Suspense>
+              </span>
+              <span style={nombre}>Una maravilla del mundo</span>
+              <span style={linea}>{`${s(m, 'nombre')} · ${Number(m.n ?? 1)} de 7 maravillas`}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </PantallaOscura>
   )
 }
@@ -334,6 +372,8 @@ export function PantallaDeMomento(p: PropsDePantalla): ReactNode {
       return <PantallaSello {...p} />
     case 'pedazos':
       return <PantallaPedazos {...p} />
+    case 'resumen_sitio':
+      return <PantallaResumenSitio {...p} />
     case 'coleccion':
       return <PantallaColeccion {...p} />
     case 'emblema':

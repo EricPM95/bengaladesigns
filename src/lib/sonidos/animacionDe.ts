@@ -23,6 +23,7 @@ const POR_DEFECTO: Record<string, string> = {
   patrimonio: 'patrimonio',
   viajero: 'viajero',
   pedazo: 'pedazo',
+  resumen_sitio: 'resumen_sitio',
   sello_pasaporte: 'sello',
   dia_completo: 'resumen_dia',
   primer_dia: 'primer_dia',
