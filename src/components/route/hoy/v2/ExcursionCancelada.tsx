@@ -10,6 +10,7 @@ import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { cambioParaLaExcursionCancelada, fechaCorta, rutaConElMovimiento, type FilaDeCambio } from '../../../../lib/excursionMove'
 import { diaEntero } from '../../../../lib/billete'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
+import { usePermisosDelViaje } from '../../../../hooks/usePermisosDelViaje'
 import { formaDeLaExcursion, gpsEnElDestino, leerDatosHoyDeExcursion, leerLugarDeUnaExcursion, modoDeLaExcursion, type DatosHoyDeExcursion, type LugarDeExcursion, type ModoDeExcursion } from '../../../../lib/excursionHoy'
 import { pagoActivo } from '../../../../lib/pago'
 import { HojaMoverDias, tarjetasDeLosDias } from '../../reservas/HojaMoverDias'
@@ -75,12 +76,16 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
   const porTuCuenta = useModoDeLaExcursion(route, day) === 'por_tu_cuenta'
   const reservations = useRouteStore((s) => s.reservations)
   const [hoja, setHoja] = useState(false)
+  // (V92 §2) Quien solo mira ve «Cancelada por Marta» (el nombre de quien la canceló) y no tiene [Hacer … otro día] (cambia la ruta).
+  const { puedeEditar } = usePermisosDelViaje()
+  const { por } = useExcursionCancelada(route.id, day.id, dateIso)
+  const lineaPor = !puedeEditar && por ? `Cancelada por ${por}` : null
   const info = useDestinationExcursions(route.destination)
   const exc = viewedExcursion(day) ?? excursionDeUnDia(day)
   const nombre = nombreDeLaExcursionDelDia(route, day)
   const foto = exc?.page?.photoUrl ?? null
   // El día con el que se cambia (el siguiente que se pueda mover) y el intercambio ya calculado; sin ninguno (es el último día) no hay botón.
-  const cambio = useMemo(() => (porTuCuenta || !excursionReservationOf(route, reservations, day) ? cambioParaLaExcursionCancelada(route, day, (otro) => isDayPinned(route, reservations, otro)) : null), [porTuCuenta, route, day, reservations])
+  const cambio = useMemo(() => !puedeEditar ? null : (porTuCuenta || !excursionReservationOf(route, reservations, day) ? cambioParaLaExcursionCancelada(route, day, (otro) => isDayPinned(route, reservations, otro)) : null), [puedeEditar, porTuCuenta, route, day, reservations])
   const diaDe = (fila: FilaDeCambio): DayPlan | null => (fila.principal ? day : (route.days.find((d) => !d.isReturnLeg && d.dayNumber === fila.antesNumero) ?? null))
   const cambiar = () => {
     if (!cambio) return
@@ -113,6 +118,7 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
           <span className="flex min-w-0 flex-col gap-0.5">
             <b data-hoy-cancelada-titulo className="text-[17px] font-bold leading-[1.15] text-[#1C2230]/85">Excursión cancelada</b>
             <span data-hoy-cancelada-texto className="text-[13.5px] font-medium leading-[1.3] text-[#1C2230]/60">{[nombre, diaEntero(dateIso)].filter(Boolean).join(' · ')}</span>
+            {lineaPor && <span data-hoy-cancelada-por className="text-[13px] font-semibold leading-[1.3] text-[#1C2230]/60">{lineaPor}</span>}
           </span>
         </div>
       ) : (
@@ -127,7 +133,7 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
             <span className="absolute left-[18px] top-4 text-white" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em' }}>EXCURSIÓN CANCELADA</span>
             <b className="absolute bottom-3.5 left-[18px] right-[18px] text-white" style={{ font: "400 32px/1.05 'Instrument Serif',serif" }}>{nombre}</b>
           </div>
-          <p data-hoy-cancelada-texto className="m-0 px-[18px] py-3.5 text-[14px] font-medium leading-[1.4] text-[#1C2230]/65">Hoy no hay excursión: tienes el día libre.</p>
+          <p data-hoy-cancelada-texto className="m-0 px-[18px] py-3.5 text-[14px] font-medium leading-[1.4] text-[#1C2230]/65">Hoy no hay excursión: tienes el día libre.{lineaPor && <b data-hoy-cancelada-por className="font-semibold"> {lineaPor}.</b>}</p>
         </div>
       )}
       {cambio && (

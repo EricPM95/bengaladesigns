@@ -26,6 +26,8 @@ export interface PaginaDePasaporte {
   estado: 'visitado' | 'recuerdo' | 'por_conseguir'
   entrada: string | null
   sellos: SelloDePagina[]
+  /** (V92) Destinos visitados en una excursión (Florencia): su punto y su bandera salen en el mapa, pero sin sello ni página (aún no son destino de la app). */
+  puntos?: { destino: string; ciudad: string; lat: number; lng: number; fecha: string | null }[]
 }
 /** Lo que devuelve `GET /api/logros/pasaporte2`. */
 export interface RespuestaPasaporte {

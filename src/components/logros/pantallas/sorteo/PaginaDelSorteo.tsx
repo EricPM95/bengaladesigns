@@ -5,6 +5,7 @@ import { miles } from '../perfil/util'
 import { pedirSorteo, type EstadoDelSorteo } from './api'
 import './sorteo.css'
 import { DORADO } from '../../../ui/botonesOro'
+import { sonar } from '../../../../lib/sonidos'
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 /** «2027-08-31» → «31 de agosto de 2027». */
@@ -37,6 +38,10 @@ function textoDeCondicion(id: string, s: EstadoDelSorteo): string {
  */
 export default function PaginaDelSorteo({ pantalla: _pantalla }: { pantalla: PantallaDe<'sorteo'> }): ReactNode {
   const [s, setS] = useState<EstadoDelSorteo | null | 'error'>(null)
+  // (V92) El billete del sorteo suena UNA vez al abrir la página (sonido provisional «sorteo» del estudio); dentro del estudio lo hace sonar él.
+  useEffect(() => {
+    if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('sorteo')
+  }, [])
   useEffect(() => {
     let vivo = true
     void pedirSorteo().then((r) => vivo && setS(r ?? 'error'))

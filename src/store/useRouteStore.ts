@@ -589,7 +589,7 @@ interface RouteStoreState {
   /** (V76) Las escalas de la ida o de la vuelta (los otros tramos); lista vacía las quita. Ver `src/lib/escalasYUnion.ts`. */
   setEscalas: (kind: 'arrival' | 'departure', escalas: import('../lib/escalasYUnion').TramoDeEscala[]) => void
   /** (V86 §4) Apunta (con la fecha) o borra (null) que la excursión de ese día está cancelada, en el viaje (la cuenta). */
-  setExcursionCancelada: (dayId: string, dateIso: string | null) => void
+  setExcursionCancelada: (dayId: string, dateIso: string | null, por?: string | null) => void
   /** (V86 §4) Apunta una excursión hecha (id, día, fecha, nombre y sitios); la misma excursión el mismo día no se duplica. */
   /** (V86i) Apunta, dentro del viaje, que «Tu primer día en…» ya salió en él. */
   anotarPrimerDiaVisto: () => void
@@ -2000,13 +2000,20 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   setLegCodigo: (kind, codigo) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalCodigo' : 'departureCodigo']: codigo?.trim() ? codigo.trim().slice(0, 20) : null } } : state)),
 
   setLegCompania: (kind, compania) => set((state) => (state.route ? { route: { ...state.route, [kind === 'arrival' ? 'arrivalCompania' : 'departureCompania']: compania?.trim() ? compania.trim().slice(0, 40) : null } } : state)),
-  setExcursionCancelada: (dayId, dateIso) =>
+  setExcursionCancelada: (dayId, dateIso, por) =>
     set((state) => {
       if (!state.route) return state
       const resto = { ...(state.route.excursionesCanceladas ?? {}) }
-      if (dateIso) resto[dayId] = dateIso
-      else delete resto[dayId]
-      return { route: { ...state.route, excursionesCanceladas: Object.keys(resto).length > 0 ? resto : null } }
+      const quien = { ...(state.route.excursionesCanceladasPor ?? {}) }
+      if (dateIso) {
+        resto[dayId] = dateIso
+        if (por?.trim()) quien[dayId] = por.trim().slice(0, 60)
+        else delete quien[dayId]
+      } else {
+        delete resto[dayId]
+        delete quien[dayId]
+      }
+      return { route: { ...state.route, excursionesCanceladas: Object.keys(resto).length > 0 ? resto : null, excursionesCanceladasPor: Object.keys(quien).length > 0 ? quien : null } }
     }),
   anotarPrimerDiaVisto: () => set((state) => (state.route && !state.route.primerDiaVisto ? { route: { ...state.route, primerDiaVisto: true } } : state)),
   setComoVas: (lugar, forma) =>

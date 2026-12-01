@@ -430,7 +430,9 @@ function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId
 
 /** El enlace [Cómo llegar] en coche al lugar (a partir de sus coordenadas generales del destino); sin ellas, la búsqueda por nombre. */
 function datosCocheEnlace(route: Route, lugar: LugarDeExcursion | null, nombre: string): string | null {
-  void lugar
+  // (V92) En coche, camino en coche hasta el punto de llegada del lugar (los datos: Scavi di Pompei); sin él, por el nombre como antes.
+  const l = lugar?.coche?.llegada
+  if (l?.buscar) return enlaceComoLlegarAlojamiento(l.buscar, null, typeof l.lat === 'number' && typeof l.lng === 'number' ? { lat: l.lat, lng: l.lng } : null, 'driving')
   return enlaceComoLlegarAlojamiento(`${nombre}, ${route.destination}`)
 }
 

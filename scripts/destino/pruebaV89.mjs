@@ -43,7 +43,7 @@ async function partePura() {
   debe(!('modoHabitualCargado' in m), 'sin-modo-habitual-codigo', 'fuera `modoHabitualCargado` del código')
 
   // § 2 · las formas del lugar
-  debe(m.formasDelLugar(pompeya).join() === 'tren,excursion', 'formas-pompeya', `Pompeya: ${m.formasDelLugar(pompeya)}`)
+  debe(m.formasDelLugar(pompeya).join() === 'tren,coche,excursion', 'formas-pompeya', `Pompeya: ${m.formasDelLugar(pompeya)}`)
   debe(m.formasDelLugar(graciosa).join() === 'barco,excursion', 'formas-graciosa', `La Graciosa: Ferry y Con una excursión (${m.formasDelLugar(graciosa)})`)
   debe(m.formasDelLugar(rm.lugares.tivoli).join() === 'tren,autobus,excursion'.split(',').sort((x, y) => ['tren', 'autobus', 'coche', 'barco', 'excursion'].indexOf(x) - ['tren', 'autobus', 'coche', 'barco', 'excursion'].indexOf(y)).join(), 'formas-orden', `el orden de los iconos: tren, autobús, coche, ferry, excursión (${m.formasDelLugar(rm.lugares.tivoli)})`)
   debe(m.formasDelLugar(rm.lugares.costa_amalfitana).join() === 'excursion', 'formas-solo-una', 'si solo hay una forma, sale sola (sin iconos)')
@@ -108,7 +108,7 @@ async function parteRoma() {
     debe(await hay('[data-hoy-como-vas]'), 'rm-como-vas', 'sin nada guardado sale la tarjeta «¿Cómo vas a Pompeya?»')
     debe(/¿Cómo vas a Pompeya\?/.test(await texto('[data-hoy-como-vas]')), 'rm-como-vas-titulo', `título: «${(await texto('[data-hoy-como-vas-titulo]')).slice(0, 40)}»`)
     debe((await ev("document.querySelector('[data-hoy-forma=\"excursion\"]')?.getAttribute('data-marcada')")) === '1', 'rm-excursion-marcada', '«Con una excursión» marcado de entrada')
-    debe((await ev("[...document.querySelectorAll('[data-hoy-forma]')].map((b) => b.getAttribute('data-hoy-forma')).join()")) === 'tren,excursion', 'rm-iconos', 'iconos en una fila: solo Tren y Con una excursión (los que existen para Pompeya)')
+    debe((await ev("[...document.querySelectorAll('[data-hoy-forma]')].map((b) => b.getAttribute('data-hoy-forma')).join()")) === 'tren,coche,excursion', 'rm-iconos', 'iconos en una fila: Tren, Coche (V92) y Con una excursión (los que existen para Pompeya; autobús no)')
     const t0 = await texto('[data-hoy-excursion-eligiendo]')
     debe(!/RECOGIDA|Recogida|7:15/.test(t0), 'rm-sin-recogida-inventada', 'sin reserva, nada de «Recogida 7:15» inventada')
     debe(!(await hay('[data-hoy-paso]')), 'rm-sin-pasos', 'sin pasos mientras no hay nada guardado')
@@ -172,7 +172,7 @@ async function parteRoma() {
     await montar(v, { dia: 3, min: 9 * 60, fecha: FECHA, excursion: POMPEYA, estado: null })
     await a.evaluar(`(async () => { const st = ${R}; const r = JSON.parse(JSON.stringify(st.getState().route)); r.excursionesComoVas = { pompeya: 'coche' }; st.setState({ route: r }); return true })()`)
     await a.esp(1200)
-    debe((await ev("document.querySelector('[data-hoy-como-vas]')?.getAttribute('data-hoy-como-vas-forma')")) === 'excursion', 'rm-coche-no-existe', 'Pompeya no tiene «Coche» entre sus formas: no se usa')
+    debe((await ev("document.querySelector('[data-hoy-como-vas]')?.getAttribute('data-hoy-como-vas-forma')")) === 'coche', 'rm-coche-existe', 'Pompeya tiene «Coche» (V92): se usa, sin billete')
 
     /* — Venecia: un lugar que aún no está en la app — */
     await montar(v, { dia: 3, min: 9 * 60, fecha: FECHA, excursion: VENECIA, reservas: [{ id: 'r-ven', kind: 'tren', refId: 'r-ven', name: 'Tren a Venecia', time: '08:15', origen: 'Roma Termini', destinoDeViaje: 'Venecia Santa Lucia', compania: 'Italo', noMueve: true, unidaA: 'venecia_tren' }] })

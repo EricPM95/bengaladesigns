@@ -1037,6 +1037,8 @@ export interface Route {
   departureEscalas?: import('./escalasYUnion').TramoDeEscala[] | null
   /** (V86 §4) LA EXCURSIÓN CANCELADA, en la CUENTA (dentro del viaje, sin migración): por día (id del día) → la FECHA en que se canceló. La ve todo el grupo y otro móvil. Ver `src/lib/excursionCancelada.ts`. */
   excursionesCanceladas?: Record<string, string> | null
+  /** (V92 §2) QUIÉN canceló la excursión de ese día (id del día → su nombre): quien solo mira ve «Cancelada por Marta». Dentro del viaje, sin migración. */
+  excursionesCanceladasPor?: Record<string, string> | null
   /** (V86 §4) Las excursiones HECHAS (una organizada con [He terminado]): su fecha y sus sitios, apuntadas en la cuenta aunque hoy no den nada. Ver `src/lib/excursionesHechas.ts`. */
   excursionesHechas?: { id: string; dayId: string; fecha: string; nombre: string; sitios: string[] }[] | null
   /** (V89) «¿Cómo vas a…?»: lo que el viajero eligió para ir a un lugar de excursión, por LUGAR (`tren`, `autobus`, `coche`, `barco` o `excursion`). Dentro del viaje (la cuenta, la ve todo el grupo), sin migración. Ver `src/lib/comoVasA.ts`. */

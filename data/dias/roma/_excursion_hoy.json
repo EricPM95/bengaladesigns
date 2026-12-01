@@ -127,9 +127,19 @@
       ],
       "formas": [
         "tren",
+        "coche",
         "excursion"
       ],
       "normal": "tren",
+      "coche": {
+        "llegada": {
+          "nombre": "Scavi di Pompei",
+          "buscar": "Scavi di Pompei, Pompei",
+          "lat": 40.7497,
+          "lng": 14.4869
+        },
+        "fuente": "(V92) Se llega por autopista (A1 Roma-Nápoles y A3 Nápoles-Salerno, salida Pompei Ovest); sin billete: solo [Cómo llegar]. Por comprobar los parkings junto a la entrada en pompeiisites.org"
+      },
       "tren": {
         "salida": {
           "nombre": "Roma Termini",

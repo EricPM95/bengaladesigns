@@ -153,7 +153,7 @@ export function registrar(app, ctx) {
       // (10P, 1.8) El pasaporte sale de UN solo sitio —el mismo que `/api/logros/pasaporte2`—: países, ciudades, días viajando, sellos y el mapa de lo visitado, nunca el viaje planeado.
       const base = await servicio.pasaporteDe(u.id)
       const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
-      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados })
+      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })
       json.pasaporte = resumenDePasaporte({ base, paginas })
       // (10P, 1.6) El billete del sorteo.
       json.sorteo = await servicio.sorteoDeCuenta(u.id, c)

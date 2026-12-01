@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 import { IC_ESCALONES, IC_UNICOS } from './iconosDashboard'
 import { gradoDeLaMedalla, PASOS_DE_LOGRO } from '../../../lib/nivelDelLogro'
 import { METAS_VUELTA } from '../../../../shared/logros/kilometros.js'
+import { etapaDeLaMetaN, metalDeLaMetaN } from '../../../lib/etapaDeMeta'
 import './dibujos.css'
 
 const MedallaDestino = lazy(() => import('./piezas/MedallaDestino'))
@@ -199,8 +200,8 @@ export function ChapaDibujo({
     dibujo = <Continentes got={progreso != null ? String(progreso) : 'eu,na,sa'} size={tam} anim={animada} />
   } else if (logro === 'vuelta_al_mundo') {
     // (V90) Las 9 medallas de «La vuelta al mundo»: la pieza de Design «Medalla Destino» con el globo, una etapa por meta (1.000 = etapa 1 … 40.075 = la 5; y, con el metal lila, 60.113 · 80.150 · 120.225 · 384.400 = etapas 6 a 9). Sustituye a la bola con gemas de la V83. El escalón es el km de la meta; sin escalón, la primera.
-    const etapa = Math.max(1, (METAS_VUELTA as { km: number }[]).filter((m) => (n ?? 1000) >= m.km).length)
-    dibujo = <MedallaDestino stage={etapa} metal={etapa > 5 ? 'lila' : ''} icon="globo" size={tam} />
+    const nMeta = Math.max(1, (METAS_VUELTA as { km: number }[]).filter((m) => (n ?? 1000) >= m.km).length)
+    dibujo = <MedallaDestino stage={etapaDeLaMetaN(nMeta)} metal={metalDeLaMetaN(nMeta)} icon="globo" size={tam} />
   } else if (logro === 'pequenos_gigantes') {
     alto = (tam * 154) / 140
     dibujo = <Microestados got={progreso != null ? Number(progreso) : 2} size={tam} anim={animada} />

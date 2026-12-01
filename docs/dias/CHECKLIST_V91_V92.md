@@ -17,3 +17,16 @@ Sin migración. Detalle en `REPASO_V91.md` y `DECISIONES_V91.md`; capturas en `V
 - ✅ **9** `pruebaV91` y las pedidas en 0 (ver el REPASO); build sin errores
 - **Mira en el iPhone:** una foto en el Panteón (emblema → gemas → resumen → medalla), el Coliseo (maravilla + 3 gemas + resumen), [Saltar] en cualquier pantalla (debe ir a la EXP), «Tu primer día» al abrir un viaje (Roma y Lanzarote), y EX13c con [Subir mis fotos] de una excursión.
 - Decisiones pendientes de Eric: `salida_app` y los destinos «nuevos» (§6), «Llegarás al N %» (§5), foto del destino en el círculo de EX13 (§1), «Tus logros» tras [Saltar] (§2), sonido del resumen (§3)
+
+## V92 (1-dic) — arreglos del informe V86h-V90: punto en el mapa, «Cancelada por X», Pompeya en coche y su historia, sonidos, 9 medallas de Design
+
+Sin migración. Subida a main; V11, V14 y V15 eran viejas y se pusieron al día (DECISIONES_V92 §1). Detalle en `REPASO_V92.md`; capturas en `V92_capturas/`; puntos en `V92_puntos.json`.
+
+- ✅ **0a** Las 9 medallas de Design (etapas 1-8 y 10, lila desde la 6.ª) · ✅ **0b** 4 audios sueltos borrados, ninguno generado
+- ✅ **1** Un destino visitado en excursión (Florencia) en el mapa del pasaporte: punto y bandera, sin sello ni página
+- ✅ **2** Cancelar: cualquiera que pueda editar; quien solo mira no ve el botón y ve «Cancelada por X»
+- ✅ **3a** Pompeya: Tren · Coche (sin billete, solo [Cómo llegar]) · Con una excursión; autobús no · ✅ **3b** La historia de Pompeya en su ficha con [Escuchar] (voz del móvil)
+- ✅ **4** Suena la hoja de abajo; tarjetas del sorteo y de los exclusivos (43 tarjetas) con su animación y sonido provisional; avisos sin sonido
+- ✅ **5** pruebaV92 (66), V11, V14, V15 (puestas al día; ya fallaban en 5ccacd53) y Jutrip en 0; build sin errores
+- **Mira en el iPhone:** el mapa del pasaporte con Florencia (tras una excursión hecha), cancelar una excursión con dos cuentas (editor y lector), «¿Cómo vas a Pompeya?» con Coche, la ficha de Pompeya con [Escuchar], y oír la hoja de abajo, el sorteo y un exclusivo.
+- Decisiones pendientes de Eric: lila y Luna (§2), nombre en cancelaciones viejas (§3), historia de Pompeya sin pase (§4), dónde suena el sorteo (§5)

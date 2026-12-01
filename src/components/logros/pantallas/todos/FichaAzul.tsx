@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { sonar } from '../../../../lib/sonidos'
 import { Chapa } from '../../dibujos'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
@@ -6,6 +7,7 @@ import { TiradorDeHoja } from '../../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../../ui/fondoDeHoja'
 import { guardarTitulo, useGanados, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
+import { Escuchar } from '../../../route/hoy/Escuchar'
 import { cuandoDe, etiquetaDe, hastaDe } from './formato'
 import { PastillaDeVitrina, PieDeFicha, useVitrinaDe } from './FichaGrande'
 import './todos.css'
@@ -32,6 +34,11 @@ export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cer
   const abierto = clave.startsWith('abierto:') ? ((g.exclusivos_abiertos ?? []).find((x) => x.clave === clave) ?? null) : null
   const item: ItemGanado | null = abierto ? null : (g.items.find((i) => i.clave === clave) ?? null)
   const vitrina = useVitrinaDe(g, item)
+  // (V92) Un exclusivo holográfico suena UNA vez al abrir su ficha (sonido provisional «exclusivo_holo» del estudio). Las maravillas, los emblemas y los sitios únicos no.
+  const esExclusivo = Boolean(item && item.tipo === 'exclusivo') || Boolean(abierto)
+  useEffect(() => {
+    if (esExclusivo && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('exclusivo_holo')
+  }, [esExclusivo, clave])
   if (!item && !abierto) return null
   const esTitulo = Boolean(item && g.titulo?.clave === item.clave)
   const ponerTitulo = async () => {
@@ -69,6 +76,18 @@ export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cer
             <span style={{ font: `400 21px/1.1 ${SERIF}` }}>{item ? item.lugar : abierto?.como}</span>
             <span style={{ font: "600 12.5px 'Geist'", color: 'rgba(255,253,248,.62)' }}>{item ? cuandoDe(item) : hastaDe(abierto?.hasta)}</span>
           </span>
+          {/* (V92 §3) La historia de un sitio único (Pompeya): el texto y [Escuchar] con la voz del móvil (como las demás historias; cuando haya audio de ElevenLabs sonará ese). Se ve tras ganarlo. */}
+          {item?.tipo === 'sitio_unico' && item.historia && (
+            <div data-historia-del-sitio={item.sitio_unico ?? ''} style={{ position: 'relative', alignSelf: 'stretch', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 10, margin: '10px 0 0' }}>
+              <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(243,213,154,.8)' }}>Su historia</span>
+              <div style={{ alignSelf: 'flex-start' }}>
+                <Escuchar texto={item.historia} clave={`sitio_unico:${item.sitio_unico ?? item.clave}`} oscuro libre />
+              </div>
+              {item.historia.split('\n').filter((p) => p.trim()).map((p, i) => (
+                <p key={i} style={{ margin: 0, font: "500 14.5px/1.45 'Geist'", color: 'rgba(255,253,248,.82)' }}>{p}</p>
+              ))}
+            </div>
+          )}
         </div>
         <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: 'rgba(10,13,28,.9)', boxShadow: '0 -10px 18px -12px rgba(0,0,0,.6)' }}>
           {item ? (

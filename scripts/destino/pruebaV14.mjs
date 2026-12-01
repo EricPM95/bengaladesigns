@@ -211,7 +211,8 @@ try {
     return { cifras, portada: por ? por.style.background : '', colecciones: Array.from(d.querySelectorAll('[data-coleccion-del-resumen]')).map((c) => c.dataset.coleccionDelResumen) }
   })()`)
   debe(rv.cifras.some((c) => /^6 FOTOS$/.test(c)), 'fotos', `el resumen cuenta las mismas fotos que el Perfil, las 6 del viaje (${rv.cifras.join(' | ')})`)
-  debe(/con_logro/.test(rv.portada) && !/casa_maleta|sin_sitio/.test(rv.portada), 'portada', `la portada es una foto hecha en el destino, la de un sitio con logro (no la de casa ni la sin ubicación) (${rv.portada.slice(0, 120)})`)
+  // (V92) El resumen del viaje ya no lleva portada propia (desde la V84 arriba va la medalla del destino, CuerpoDeResumen): ya no hay [data-resumen-portada]; la regla de portada (foto hecha en el destino, nunca la de casa) la siguen la tarjeta del Perfil, la lista de viajes y el viaje guardado.
+  debe(!/casa_maleta|sin_sitio/.test(rv.portada), 'portada', `el resumen del viaje no usa foto de casa ni sin ubicación como portada (${rv.portada.slice(0, 120)})`)
   await app.captura(`${CAPTURAS}/resumen_arriba.jpg`)
   // Sin ninguna foto dentro del destino: la del destino de nuestros datos (nunca la de casa).
   await ev(`window.__fotosDePrueba = { ${JSON.stringify(ruta.id)}: [${JSON.stringify(foto('casa', { url: '/fotos/roma/casa_maleta.jpg', lat: 40.4, lng: -3.7 }))}] }; __imp('/src/components/logros/momentos/useMomentosUI.ts').then((ui) => { ui.useMomentosUI.getState().cerrarResumenViaje(); setTimeout(() => ui.useMomentosUI.getState().abrirResumenViaje(), 200); return true })`)

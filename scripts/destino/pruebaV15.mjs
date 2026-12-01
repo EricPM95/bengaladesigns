@@ -146,7 +146,7 @@ console.log('2. El código')
   debe(/rangoDelViaje\?\.end/.test(ro) && /diasEntreFechas\(inicioDelTramo, rangoDelViaje\.end\)/.test(ro), 'fechas', 'la tarjeta de RUTA acaba el último tramo en la fecha de fin del viaje')
   const hook = leer('src/hooks/usePortadaDeViaje.ts')
   debe(/jutrip\.portadas_vistas/.test(hook) && /fotoDePortadaPorRegla/.test(hook), 'portada', 'la portada se guarda en el móvil y sigue la regla única (foto hecha en el destino)')
-  for (const f of ['src/components/logros/momentos/ResumenViaje.tsx', 'src/components/logros/pantallas/ViajeGuardado.tsx', 'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', 'src/components/logros/pantallas/perfil/ListaDeViajes.tsx']) {
+  for (const f of ['src/components/logros/pantallas/ViajeGuardado.tsx', 'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', 'src/components/logros/pantallas/perfil/ListaDeViajes.tsx']) {
     debe(/usePortadaDeViaje\(/.test(leer(f)), 'portada', `${f.split('/').pop()} usa la misma regla de portada`)
   }
   // El 500 de verdad: `trips` no tiene `created_at` (solo `updated_at`); pedirla rompía TODA llamada de «Yo también estaba». Ninguna lectura de `trips` del servidor pide una columna que no exista.

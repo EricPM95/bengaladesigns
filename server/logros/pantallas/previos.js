@@ -63,7 +63,7 @@ const nombresVisitados = (items) => new Set([...items.values()].filter((it) => i
  * Las páginas del pasaporte, una por país, en este orden: los visitados con la app (por fecha de entrada), los de antes de la app, y los «Por conseguir».
  * Cada sello de viaje es de un viaje ACABADO (el sello se estampa al acabar). Un destino del país que aún no se ha hecho sale como sello vacío («Por conseguir»).
  */
-export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes, acabados }) {
+export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes, acabados, excursiones = [] }) {
   const iso = new Map(catalogo.map((p) => [p.n, p]))
   const cuentan = hechosQueCuentan(hechos ?? [], viajes ?? {}, datos)
   const entradas = new Set()
@@ -86,7 +86,13 @@ export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, vi
     }
     const hechos_ = new Set(sellos.map((s) => s.destino))
     const vacios = v.destinos.filter((d) => !hechos_.has(d.destino) && datos.destinos[d.destino]?.pais_defecto === v.pais).map((d) => ({ trip_id: null, destino: d.destino, ciudad: d.ciudad, fecha: null, vacio: true, nuevo: Boolean(d.nuevo) }))
-    paginas.push({ pais: v.pais, ...ficha(v.pais), continente: v.continente ?? ficha(v.pais).continente, estado: 'visitado', entrada: v.entrada, sellos: [...sellos, ...vacios] })
+    // (V92 §1) Un destino visitado en una excursión (Florencia desde Roma) cuenta en el país y en el contador, y SU PUNTO Y SU BANDERA salen en el mapa; pero aún no es destino de la app,
+    // así que NO lleva sello ni página (cuando lo sea, saldrá por `sellos`). Salen de las rutas ya cargadas: 0 consultas nuevas. Un lugar, un punto (aunque se visite en dos viajes).
+    const puntos = []
+    for (const x of excursiones) {
+      if (x.iso && iso.get(v.pais)?.i === x.iso && !puntos.some((q) => q.destino === x.lugar)) puntos.push({ destino: x.lugar, ciudad: x.nombre, lat: x.lat, lng: x.lng, fecha: x.fecha ?? null })
+    }
+    paginas.push({ pais: v.pais, ...ficha(v.pais), continente: v.continente ?? ficha(v.pais).continente, estado: 'visitado', entrada: v.entrada, sellos: [...sellos, ...vacios], ...(puntos.length ? { puntos } : {}) })
   }
   for (const r of recuerdosDe(previos, catalogo, visitadosConLaApp)) paginas.push({ pais: r.pais, iso: r.iso, continente: r.continente, estado: 'recuerdo', entrada: null, sellos: [] })
   for (const d of base.por_descubrir) {
@@ -180,7 +186,7 @@ export function registrar(app, ctx) {
       const [c, base] = await Promise.all([servicio.cargar(u.id), servicio.pasaporteDe(u.id)])
       const previos = c.perfil?.previos ?? { paises: [], dias: 0 }
       const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
-      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados })
+      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })
       const { paises_iso: _i, sellos_recientes: _s, ...numeros } = resumenDePasaporte({ base, paginas })
       return res.json({ ok: true, ...base, numeros, paginas, viajes_sin_sello: viajesSinSello({ datos, hechos: c.hechos, viajes: c.viajes, acabados, ahora: ahora() }), viajes_por_hacer: viajesPorHacer({ datos, viajes: c.viajes, ahora: ahora() }) })
     }),

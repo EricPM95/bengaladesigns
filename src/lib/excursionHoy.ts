@@ -29,6 +29,8 @@ export interface LugarDeExcursion {
   tren?: DatosDeUnaForma
   autobus?: DatosDeUnaForma
   barco?: DatosDeUnaForma
+  /** (V92) En coche: sin billete; solo el punto de llegada para [Cómo llegar]. */
+  coche?: DatosDeUnaForma
   imprescindibles?: IdeaDeExcursion[]
   fuente?: string
 }

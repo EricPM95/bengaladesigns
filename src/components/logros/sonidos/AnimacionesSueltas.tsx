@@ -9,6 +9,7 @@ import { expDeEjemplo, expEnNivel } from '../../../lib/logrosDemo_perfil'
 import { HojaLlegadaOculta } from '../../route/hoy/JuegoCerca'
 import { Chapa } from '../dibujos'
 import { TarjetaBrilla } from '../../route/hoy/JuegoCerca'
+import { BilleteDelSorteo } from '../pantallas/sorteo/Billete'
 
 /**
  * (V86b) LAS ANIMACIONES DE VERDAD de las tarjetas del estudio de sonidos que hasta ahora eran «solo el sonido»: la vuelta al mundo (sube el número de km), el emblema oculto (al llegar al sitio), la barra de
@@ -166,5 +167,35 @@ export function VueltaDelViajeDeEjemplo({ alFinal }: { alFinal: () => void }): R
     <Suspense fallback={null}>
       <VueltaDelViaje antes={9850} suma={2450} alSeguir={alFinal} />
     </Suspense>
+  )
+}
+
+/** (V92) El sorteo: el billete dorado del Perfil de verdad (BilleteDelSorteo, estado «Estás dentro»), con datos de ejemplo; el sonido lo pone el visor. */
+export function SorteoDeEjemplo(): ReactNode {
+  return (
+    <div data-visor-sorteo style={{ position: 'fixed', inset: 0, background: '#F2ECDC', padding: '120px 16px 0', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <BilleteDelSorteo
+        onAbrir={() => undefined}
+        sorteo={{
+          ok: true, estado: 'dentro', cerrado: false, para_el_siguiente: false, nivel: 5, nivel_minimo: 3, exp: 1200, exp_nivel_minimo: 600, falta_exp: 0, barra: 1, viajes_con_hoy: 1,
+          condiciones: [{ id: 'nivel', ok: true }, { id: 'viaje_con_hoy', ok: true }],
+          edicion: { anio: 2027, destino: 'Roma', premio: 'Un viaje a Roma para dos', fechas: 'del 8 al 10 de octubre de 2027', cierre: '2027-08-31', bases_url: '', generica: false },
+        }}
+      />
+    </div>
+  )
+}
+
+/** (V92) Los exclusivos holográficos de verdad (Fundador, Pionero, Edición del año y Probador: la pieza ExclusivoHolo, que se inclina y cambia de color), con el Fundador grande; el sonido lo pone el visor. */
+export function ExclusivoDeEjemplo(): ReactNode {
+  return (
+    <div data-visor-exclusivo style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 70% at 50% 0%,#232B52 0%,#10142B 60%,#0A0D1A 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+      <Chapa logro="fundador" tam={200} igual />
+      <div style={{ display: 'flex', gap: 14 }}>
+        <Chapa logro="pionero" tam={76} igual />
+        <Chapa logro="edicion_anio" tam={76} igual escalon="2026" ciudad="Roma" />
+        <Chapa logro="probador" tam={76} igual />
+      </div>
+    </div>
   )
 }

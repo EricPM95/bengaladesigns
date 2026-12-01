@@ -1,3 +1,4 @@
+import { etapaDeLaMetaN, metalDeLaMetaN } from './etapaDeMeta'
 import lugaresDeExcursion from '../../data/destinos/lugares_de_excursion.json'
 import { kmTotales, METAS_VUELTA, textoDeKm, viajesDeLaVuelta, VUELTA_COMPLETA_KM } from '../../shared/logros/kilometros.js'
 
@@ -138,6 +139,6 @@ export function kmAlCerrar(viajes: { id: string; route: unknown; cerrado?: boole
 }
 
 /** La «etapa» de la medalla de una meta (1 a 10): la primera meta es la 1, la quinta la 5, y pasada la primera vuelta una más cada media vuelta (la «Vuelta y media» es la 6; la Luna, la 9). Es el `stage` de la pieza de Design «Medalla Destino». */
-export const etapaDeLaMeta = (km: number): number => Math.min(10, Math.max(1, metasPasadas(km).length))
+export const etapaDeLaMeta = (km: number): number => etapaDeLaMetaN(metasPasadas(km).length)
 /** (V90) El metal de la medalla de una meta: la pieza de Design «Medalla Destino» lo llama `lila` y se usa desde la «Vuelta y media» (etapas 6 a 9). */
-export const metalDeLaMeta = (km: number): '' | 'lila' => (metasPasadas(km).length > 5 ? 'lila' : '')
+export const metalDeLaMeta = (km: number): '' | 'lila' => metalDeLaMetaN(metasPasadas(km).length)

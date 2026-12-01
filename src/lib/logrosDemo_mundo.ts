@@ -74,10 +74,14 @@ export function mapaDelPasaporte(): { paises_iso: string[]; sellos_recientes: { 
   return { paises_iso: [...new Set(iso)], sellos_recientes: reales.slice(0, 2).map((s) => ({ ciudad: s.ciudad, fecha: s.fecha as string, destino: s.destino })) }
 }
 
+/** (V92) Solo para las pruebas y las capturas: `window.__demoMundo.puntosExtra = [{ pais, destino, ciudad, lat, lng }]` añade un destino visitado en una excursión (su punto y su bandera, sin sello) a la página de ese país. */
+const puntosDe = (pais: string): { destino: string; ciudad: string; lat: number; lng: number; fecha: string | null }[] =>
+  ((window as unknown as { __demoMundo?: { puntosExtra?: { pais: string; destino: string; ciudad: string; lat: number; lng: number }[] } }).__demoMundo?.puntosExtra ?? []).filter((p) => p.pais === pais).map((p) => ({ destino: p.destino, ciudad: p.ciudad, lat: p.lat, lng: p.lng, fecha: null }))
+
 function paginas() {
   const ficha = (n: string) => ({ iso: porNombre.get(n)?.i ?? null, continente: porNombre.get(n)?.c ?? null })
   return [
-    ...todosLosVisitados().map((v) => ({ pais: v.pais, ...ficha(v.pais), estado: 'visitado', entrada: v.entrada, sellos: v.sellos })),
+    ...todosLosVisitados().map((v) => ({ pais: v.pais, ...ficha(v.pais), estado: 'visitado', entrada: v.entrada, sellos: v.sellos, puntos: puntosDe(v.pais) })),
     ...recuerdos().map((r) => ({ pais: r.pais, iso: r.iso, continente: r.continente, estado: 'recuerdo', entrada: null, sellos: [] as Sello[] })),
     ...POR_CONSEGUIR.map((v) => ({ pais: v.pais, ...ficha(v.pais), estado: 'por_conseguir', entrada: null, sellos: v.sellos })),
   ]

@@ -12,6 +12,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { sonar } from '../../../lib/sonidos'
 
 /**
  * LAS PANTALLAS DEL VISTO Y LAS FOTOS (Tanda 8b), dibujadas como en «Visto Fotos» y «Ayudas» (docs/diseno/proyecto/Piezas/). Solo pintan: lo que hacen lo decide `VistoFlujo.tsx`.
@@ -40,6 +41,10 @@ export function EstilosDelVisto() {
 
 /** El fondo oscuro y la hoja que sube de abajo. `onCerrar` cierra con la cruz y tocando fuera. */
 export function Capa({ children, onCerrar, etiqueta, z = 80 }: { children: ReactNode; onCerrar: () => void; etiqueta: string; z?: number }) {
+  // (V92) La hoja de abajo que sube (Visto, cámara) suena UNA vez al subir (sonido provisional «hoja_visto» del estudio). Los avisos de abajo y de arriba, no (salen demasiadas veces).
+  useEffect(() => {
+    if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('hoja_visto')
+  }, [])
   return createPortal(
     <div data-visto="capa" role="dialog" aria-label={etiqueta} className="fixed inset-0 flex flex-col justify-end" style={{ zIndex: z }}>
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />

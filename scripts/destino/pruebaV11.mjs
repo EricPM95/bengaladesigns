@@ -165,7 +165,7 @@ try {
 
 {
   const pas = leer('src/components/logros/pantallas/PasaporteScreen.tsx')
-  debe(/COORDENADAS_DE_DESTINO/.test(pas) && /tipo: 'gris'/.test(pas) && /tipo: 'oro'/.test(pas) && /lanzarote: \{ lat: 29/.test(pas), 'globo', 'un punto por viaje en su destino: lleno si está hecho (también Lanzarote, en Canarias) y hueco si está por hacer')
+  debe(/COORDENADAS_DE_DESTINO/.test(pas) && /tipo: 'gris'/.test(pas) && /tipo: 'oro'/.test(pas) && Math.round(JSON.parse(fs.readFileSync('data/destinos/puntos_de_destino.json', 'utf8')).lanzarote?.lat) === 29, 'globo', '(V92: los puntos salen de los datos, no de una tabla en el pasaporte) un punto por viaje en su destino: lleno si está hecho (también Lanzarote, en Canarias) y hueco si está por hacer')
 }
 
 console.log(`\n${comprobaciones} comprobaciones · ${fallos.length} fallos`)

@@ -54,6 +54,7 @@ import { TarjetaDeVuelta, leerEnElSitio } from './TarjetaDeVuelta'
 import { HoyDespuesV2 } from './HoyDespuesV2'
 import { abrirElResumenUnaVez, hoyYaEsDespues, useViajeCerrado } from '../../../../lib/cierreDelViaje'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
+import { usePermisosDelViaje } from '../../../../hooks/usePermisosDelViaje'
 import { DiaDeExcursionCancelada, EnlaceExcursionCancelada } from './ExcursionCancelada'
 import { FilaDeAviso, D_AVISO } from './AvisosHoy'
 import { esDiaRecienReorganizado } from '../../../../lib/reorganizarDia'
@@ -269,6 +270,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const sumaDelVisto = useUltimaSuma(ultimoVisto?.id ?? null)
   const ahoraMinHoy = useAhoraMin()
   const viajeCerradoAMano = useViajeCerrado(route.id) // (V79) [Cerrar mi viaje]: HOY pasa a «después»
+  const { puedeEditar: puedeEditarElViaje } = usePermisosDelViaje() // (V92 §2) Cancelar una excursión: cualquiera que pueda editar el viaje; quien solo mira no ve el enlace
   const { cancelada: excursionCancelada } = useExcursionCancelada(route.id, day.id, dateIso) // (V80) «¿Se ha cancelado la excursión?»: en el móvil, por viaje y día
   const conPaseOPrueba0 = pagoActivo()
   const [ofrecerFoto, setOfrecerFoto] = useState<Stop | null>(null)
@@ -485,7 +487,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         {canceladaHoy ? (
           <DiaDeExcursionCancelada route={route} day={day} dateIso={dateIso} desde={ubicacion ?? zonaCoords} enCoche={enCoche} ahoraMin={ahoraMinHoy} />
         ) : (
-          <TodayExcursion route={route} day={day} dateIso={dateIso} ubicacion={ubicacionReal} ahoraMin={ahoraMinHoy} enCoche={enCoche} desde={ubicacion ?? zonaCoords} pieDeTarjeta={!sinPase ? <EnlaceExcursionCancelada route={route} day={day} dateIso={dateIso} /> : undefined} />
+          <TodayExcursion route={route} day={day} dateIso={dateIso} ubicacion={ubicacionReal} ahoraMin={ahoraMinHoy} enCoche={enCoche} desde={ubicacion ?? zonaCoords} pieDeTarjeta={!sinPase && puedeEditarElViaje ? <EnlaceExcursionCancelada route={route} day={day} dateIso={dateIso} /> : undefined} />
         )}
         {/* Lo que el viajero meta en el día libre con [+ A hoy] sale en «Tu día». */}
         {canceladaHoy && paradas.length > 0 && <TuDia route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaDelSol(day) ?? solDelDestino?.hora ?? null} inicialAbierta={false} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} />}

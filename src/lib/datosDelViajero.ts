@@ -24,6 +24,7 @@ const CAMPOS = [
   'arrivalEscalas',
   'departureEscalas',
   'excursionesCanceladas',
+  'excursionesCanceladasPor',
   'excursionesHechas',
   'excursionesComoVas',
   'primerDiaVisto',

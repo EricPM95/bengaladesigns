@@ -75,6 +75,12 @@ export function paisesDelMapa(paginas: PaginaDePasaporte[], catalogo: Pais[], co
       const p = c.p === 1 ? { lat: c.lat, lng: c.lng } : coordenadas[s.destino]
       if (p) destinos.push({ clave: s.destino, nombre: nombreDelDestino(pg.iso, s.ciudad), lat: p.lat, lng: p.lng })
     }
+    // (V92) Los destinos visitados en una excursión: su punto y su bandera en el mapa, sin sello.
+    for (const x of pg.puntos ?? []) {
+      if (destinos.some((d) => d.clave === x.destino)) continue
+      const q = typeof x.lat === 'number' && typeof x.lng === 'number' ? x : coordenadas[x.destino]
+      if (q) destinos.push({ clave: x.destino, nombre: nombreDelDestino(pg.iso, x.ciudad), lat: q.lat, lng: q.lng })
+    }
     salida.push({ iso: pg.iso, nombre: c.n, color: colorDePais(pg.iso, orden), lat: c.lat, lng: c.lng, pequeno: c.p === 1, destinos })
   })
   return salida
