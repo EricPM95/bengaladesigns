@@ -9,7 +9,9 @@ const redondea = (n) => (typeof n === 'number' ? n : null)
 // Lanzarote: cada excursión apunta a su ficha de Civitatis (_civitatis.json) con `civitatis_id`.
 const lz = leer('data/pipeline_v2/lanzarote.json')
 const civ = leer('data/dias/lanzarote/_civitatis.json').excursiones
-const PROPIA_LZ = { la_graciosa: '/fotos/lanzarote/la_graciosa.jpg' }
+const PROPIA_LZ = { la_graciosa: '/fotos/lanzarote/la_graciosa.jpg', fuerteventura: '/fotos/lanzarote/fuerteventura.jpg', isla_de_lobos: '/fotos/lanzarote/isla_de_lobos.jpg' }
+// (V89) Las fotos propias de las excursiones de Roma (public/fotos/roma/); la que no tiene, sigue con la del operador.
+const PROPIA_ROMA = { pompeya_sorrento: '/fotos/roma/pompeya.jpg', napoles_pompeya_tren: '/fotos/roma/pompeya.jpg', florencia_pisa: '/fotos/roma/florencia.jpg', florencia_tren: '/fotos/roma/florencia.jpg', venecia_tren: '/fotos/roma/venecia.jpg', costa_amalfitana: '/fotos/roma/costa_amalfitana.jpg', tivoli_villas: '/fotos/roma/tivoli.jpg' }
 for (const o of lz.excursions.options) {
   const c = civ.find((x) => x.id === o.civitatis_id)
   const propia = PROPIA_LZ[o.id] ?? null
@@ -23,7 +25,7 @@ for (const o of lz.excursions.options) {
 for (const f of ['roma']) {
   const d = leer(`data/pipeline_v2/${f}.json`)
   for (const o of d.excursions?.options ?? []) {
-    salida[o.id] = { price: redondea(o.price_from_eur), rating: redondea(o.rating), ratingMax: o.rating_max === 10 ? 10 : 5, reviewCount: redondea(o.review_count), cancellation: o.cancellation ?? null, durationText: o.duration_label ?? null, photoUrl: o.photo_url ?? null, photoUrlBig: o.photo_url_big ?? o.photo_url ?? null, fotoPropia: null }
+    salida[o.id] = { price: redondea(o.price_from_eur), rating: redondea(o.rating), ratingMax: o.rating_max === 10 ? 10 : 5, reviewCount: redondea(o.review_count), cancellation: o.cancellation ?? null, durationText: o.duration_label ?? null, photoUrl: o.photo_url ?? null, photoUrlBig: o.photo_url_big ?? o.photo_url ?? null, fotoPropia: PROPIA_ROMA[o.id] ?? null }
   }
 }
 fs.writeFileSync('public/datos/excursiones.json', JSON.stringify(salida))

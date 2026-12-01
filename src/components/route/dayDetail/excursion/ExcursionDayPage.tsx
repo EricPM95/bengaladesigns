@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { fotoGrande } from '../../../../lib/fotoCivitatis'
 import { precioTiendaEnVista } from '../../../../lib/moneda'
 import type { Excursion } from '../../../../lib/types'
+import type { ReservaExtra } from '../../../../lib/reservasExtra'
+import { FilasDeBilletesUnidos } from '../../reservas/FilasDeBilletesUnidos'
 import { hoursLabel } from './hoursLabel'
 import { Icono } from '../../../ui/Icono'
 import { AvisosExcursion } from '../../excursions/AvisosExcursion'
@@ -20,6 +22,8 @@ interface ExcursionDayPageProps {
   viewed: Excursion
   percentPhrase: string | null
   reservation: { locator: string | null; excursionId: string } | null
+  /** (V89, R15) Los billetes (ferry, tren, autobús) unidos a esta excursión, en filas pequeñas dentro de su tarjeta. */
+  billetes?: ReservaExtra[]
   onSelect: (excursionId: string) => void
   /** (10S10 §4) «¿Ya la has reservado? Añade tu confirmación»: lleva a RESERVAS › Excursiones y abre la hoja de esa excursión con el día puesto. */
   onAddConfirmation: (excursionId: string) => void
@@ -140,6 +144,7 @@ export function ExcursionDayPage({
   viewed,
   percentPhrase,
   reservation,
+  billetes = [],
   onSelect,
   onAddConfirmation,
   onStayInRoma,
@@ -251,6 +256,8 @@ export function ExcursionDayPage({
               </div>
             </div>
           )}
+
+          <FilasDeBilletesUnidos unidas={billetes} conAcciones={false} />
 
           {view.text && <p className="m-0 text-[13.5px] leading-[1.55] text-text/70">{view.text}</p>}
 

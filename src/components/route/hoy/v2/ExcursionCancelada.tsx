@@ -10,7 +10,7 @@ import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { cambioParaLaExcursionCancelada, fechaCorta, rutaConElMovimiento, type FilaDeCambio } from '../../../../lib/excursionMove'
 import { diaEntero } from '../../../../lib/billete'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
-import { leerDatosHoyDeExcursion, leerDiaEscritoDeExcursion, modoDeLaExcursion, trasladosDelDia, type ModoDeExcursion } from '../../../../lib/excursionHoy'
+import { formaDeLaExcursion, gpsEnElDestino, leerDatosHoyDeExcursion, leerLugarDeUnaExcursion, modoDeLaExcursion, type DatosHoyDeExcursion, type LugarDeExcursion, type ModoDeExcursion } from '../../../../lib/excursionHoy'
 import { pagoActivo } from '../../../../lib/pago'
 import { HojaMoverDias, tarjetasDeLosDias } from '../../reservas/HojaMoverDias'
 import { CercaDeTiFila } from '../CercaDeTiFila'
@@ -29,24 +29,25 @@ import { IdeasYPendientesHoy } from './IdeasYPendientesHoy'
  */
 
 /**
- * ¿La excursión del día es por tu cuenta (ferry, tren, bus o coche) u organizada (una empresa)? La MISMA regla que el paso a paso de la excursión (`modoDeLaExcursion`, apartado 1): lo guardado manda (una reserva de excursión → organizada;
- * billetes unidos → por tu cuenta); sin nada, `modo_habitual` de sus datos; sin dato, por tu cuenta solo si el día escrito trae traslados. Lee los dos archivos del destino (cargados bajo demanda, sin red de datos del viajero).
+ * ¿La excursión del día es por libre (un billete unido, o la forma que eligió el viajero o puso el GPS) u organizada (una reserva guardada, o nada guardado y «Con una excursión»)? La MISMA regla que el paso a paso de la excursión (V89):
+ * `modoDeLaExcursion` con `formaDeLaExcursion`. Lee los archivos del destino (cargados bajo demanda, sin red de datos del viajero).
  */
-export function useModoDeLaExcursion(route: Route, day: DayPlan): ModoDeExcursion {
+export function useModoDeLaExcursion(route: Route, day: DayPlan, ubicacion: { lat: number; lng: number } | null = null): ModoDeExcursion {
   const reservations = useRouteStore((s) => s.reservations)
   const exc = viewedExcursion(day) ?? excursionDeUnDia(day)
-  const [datos, setDatos] = useState<{ habitual: ModoDeExcursion | null; traslados: boolean } | null>(null)
+  const [datos, setDatos] = useState<{ lugarId: string | null; lugar: LugarDeExcursion | null; destino: DatosHoyDeExcursion['destino'] | null } | null>(null)
   useEffect(() => {
     let vivo = true
-    void Promise.all([leerDatosHoyDeExcursion(route.destination, exc?.id), leerDiaEscritoDeExcursion(route.destination, day.diaEscritoId)]).then(([hoy, escrito]) => {
-      const t = trasladosDelDia(escrito)
-      if (vivo) setDatos({ habitual: hoy?.modo_habitual ?? null, traslados: Boolean(t.coche || t.barco) })
+    void Promise.all([leerDatosHoyDeExcursion(route.destination, exc?.id), leerLugarDeUnaExcursion(route.destination, exc?.id)]).then(([hoy, l]) => {
+      if (vivo) setDatos({ lugarId: l.lugarId, lugar: l.lugar, destino: hoy?.destino ?? null })
     })
     return () => {
       vivo = false
     }
-  }, [route.destination, exc?.id, day.diaEscritoId])
-  return modoDeLaExcursion({ reserva: excursionReservationOf(route, reservations, day), unidas: exc ? unidasAUnaExcursion(reservations, exc.id) : [], habitual: datos?.habitual ?? null, diaConTraslados: datos?.traslados ?? false })
+  }, [route.destination, exc?.id])
+  const unidas = exc ? unidasAUnaExcursion(reservations, exc.id) : []
+  const { forma } = formaDeLaExcursion({ unidas, elegida: datos?.lugarId ? (route.excursionesComoVas?.[datos.lugarId] ?? null) : null, lugar: datos?.lugar ?? null, gps: gpsEnElDestino(ubicacion, datos?.destino), gpsEnSalidaDe: null })
+  return modoDeLaExcursion({ reserva: excursionReservationOf(route, reservations, day), unidas, forma })
 }
 
 /** «La Graciosa», «Pompeya»: el nombre de la excursión sin «(excursión)». */
@@ -79,7 +80,7 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
   const nombre = nombreDeLaExcursionDelDia(route, day)
   const foto = exc?.page?.photoUrl ?? null
   // El día con el que se cambia (el siguiente que se pueda mover) y el intercambio ya calculado; sin ninguno (es el último día) no hay botón.
-  const cambio = useMemo(() => (porTuCuenta ? cambioParaLaExcursionCancelada(route, day, (otro) => isDayPinned(route, reservations, otro)) : null), [porTuCuenta, route, day, reservations])
+  const cambio = useMemo(() => (porTuCuenta || !excursionReservationOf(route, reservations, day) ? cambioParaLaExcursionCancelada(route, day, (otro) => isDayPinned(route, reservations, otro)) : null), [porTuCuenta, route, day, reservations])
   const diaDe = (fila: FilaDeCambio): DayPlan | null => (fila.principal ? day : (route.days.find((d) => !d.isReturnLeg && d.dayNumber === fila.antesNumero) ?? null))
   const cambiar = () => {
     if (!cambio) return

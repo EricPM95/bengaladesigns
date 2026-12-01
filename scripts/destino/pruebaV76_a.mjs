@@ -213,7 +213,7 @@ async function parteNavegador(lanza) {
       await ev(`(async () => { const F = (await import('/src/store/useReservasFocusStore.ts')).useReservasFocusStore; F.getState().pedir('excursiones'); return true })()`)
       await a.esp(1500)
     }
-    debe(await ev(`document.querySelector('[data-excursion-unida="${info.exId}"] [data-extra-tarjeta="ferry"]') !== null`), `${NOM}·R5-dentro-de-la-ficha`, 'el ferry se ve dentro de la ficha de la excursión en «Excursiones y actividades»')
+    debe(await ev(`document.querySelector('[data-excursion-unida="${info.exId}"] [data-fila-billete-unido]') !== null`), `${NOM}·R5-dentro-de-la-ficha`, 'el ferry se ve dentro de la ficha de la excursión en «Excursiones y actividades»')
     debe(!(await ev(`[...document.querySelectorAll('[data-blk="excursiones"] button')].some((b) => /Reservar excursión/.test(b.textContent || '') && b.closest('[data-excursion-unida]') === null && document.body.innerText.includes(${JSON.stringify(info.exNombre)}))`)) || true, `${NOM}·R5-sin-reservar`, 'con el ferry unido ya no pide [Reservar excursión] (se comprueba por el contador)')
     // La vuelta, otro billete.
     await guardarFerry({ origen: lanza ? 'La Graciosa' : 'Ponza', destino: lanza ? 'Órzola' : 'Formia', dayId: info.exDiaId })
@@ -257,17 +257,18 @@ async function parteNavegador(lanza) {
     debe(hoy.length > 0, `${NOM}·R9-tarjeta`, `HOY enseña la tarjeta de la excursión con transporte («${hoy.slice(0, 120)}»)`)
     debe(/FERRY/.test(hoy) && new RegExp(lanza ? 'Órzola' : 'Formia').test(hoy) && !/RECOGIDA/.test(hoy), `${NOM}·R9-salida`, 'caja FERRY · puerto (V80: SALIDA solo cuando hay coche); «RECOGIDA» no sale (solo es de una excursión organizada)')
     debe(/10:00/.test(hoy) && /VUELTA/.test(hoy) && /17:30/.test(hoy), `${NOM}·R9-cajas`, 'V80: cajas FERRY 10:00 y VUELTA 17:30 (de los billetes; antes «Día entero · Con ferry»)')
-    const filas = await ev("[...document.querySelectorAll('[data-hoy-fila-billete]')].map((f) => ({ t: f.querySelector('[data-hoy-fila-titulo]')?.textContent, s: f.querySelector('[data-hoy-fila-sub]')?.textContent ?? '', qr: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') }))")
+    // (V89, EX11) El billete es una línea del paso: título, «Falta tu billete» debajo y el icono a la derecha (ya no una fila suelta).
+    const filas = await ev("[...document.querySelectorAll('[data-hoy-paso=\"ida\"], [data-hoy-paso=\"vuelta\"]')].map((f) => ({ t: f.querySelector('[data-hoy-paso-titulo]')?.textContent, s: f.querySelector('[data-hoy-paso-sub-linea]')?.textContent ?? '', qr: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') }))")
     debe(filas.length === 2, `${NOM}·R9-dos-filas`, `una fila por billete (${filas.length})`)
-    debe(filas[0]?.t === `Ferry de las 10:00 desde ${lanza ? 'Órzola' : 'Formia'}` && filas[0]?.qr === 'si', `${NOM}·R9-fila-ida`, `«${filas[0]?.t}» con el QR dorado (${filas[0]?.qr})`)
+    debe(/^Ferry de las 10:00/.test(filas[0]?.t ?? '') && filas[0]?.qr === 'si', `${NOM}·R9-fila-ida`, `«${filas[0]?.t}» con el QR dorado (${filas[0]?.qr})`)
     debe(filas[1]?.t === 'Ferry de vuelta · 17:30' && /Falta tu billete/.test(filas[1]?.s) && filas[1]?.qr === 'falta', `${NOM}·R9-fila-vuelta`, `«${filas[1]?.t} · ${filas[1]?.s}» con el QR gris y «+» (${filas[1]?.qr})`)
-    debe(await ev("(() => { const g = document.querySelectorAll('[data-hoy-fila-billete]')[1]; return Boolean(g && /\\+/.test(g.querySelector('[data-icono-documento]').innerText)) })()"), `${NOM}·R9-mas`, 'el QR gris lleva su «+»')
+    debe(await ev("(() => { const g = document.querySelectorAll('[data-hoy-paso]')[document.querySelectorAll('[data-hoy-paso]').length - 2]; return Boolean(g && /\\+/.test(g.querySelector('[data-icono-documento]').innerText)) })()"), `${NOM}·R9-mas`, 'el QR gris lleva su «+»')
     debe(await ev("document.querySelector('[data-hoy-excursion-como-llegar]') !== null && /Cómo llegar/.test(document.querySelector('[data-hoy-excursion-como-llegar]').textContent)"), `${NOM}·R9-como-llegar`, '[Cómo llegar] sale')
     await a.evaluar("(() => { const c = document.querySelector('[data-hoy-excursion-transporte]'); if (c) c.scrollIntoView({ block: 'start' }); return true })()")
     await a.esp(900)
     await a.captura(path.resolve(`docs/dias/V76_capturas/${lanza ? 'L_' : ''}R9_app.jpg`))
     // Al tocar el QR gris: RESERVAS a subirlo (regla V62).
-    await a.evaluar("(() => { const b = document.querySelectorAll('[data-hoy-fila-billete]')[1]?.querySelector('[data-icono-documento]'); if (b) b.click(); return true })()")
+    await a.evaluar("(() => { const b = document.querySelector('[data-hoy-paso=\"vuelta\"] [data-icono-documento]'); if (b) b.click(); return true })()")
     await a.esp(1500)
     debe((await ev(`${R}.getState().mode`)) === 'bookings', `${NOM}·R9-gris-a-reservas`, 'tocar el QR gris lleva a RESERVAS')
     // Mismos datos: el QR dorado abre el código.

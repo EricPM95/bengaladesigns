@@ -1,34 +1,351 @@
 {
-  "formato": "excursion_hoy/1",
-  "_nota": "(V80) Mismo formato que data/dias/lanzarote/_excursion_hoy.json. Las claves son los ids de las excursiones de data/pipeline_v2/roma.json. `modo_habitual`: Pompeya organizada; Florencia y Nápoles por tu cuenta (Eric, V80); las demás son propuesta de la V80 (docs/dias/DECISIONES_V80.md). `ideas`: sitios muy conocidos del destino, sin foto propia (la tarjeta sale sin foto) y con la fuente que se cita; PENDIENTE de comprobar contra la web de cada sitio (no se pudo abrir en esta tanda).",
+  "formato": "excursion_hoy/2",
+  "_nota": "V89 (1-dic): formas de llegar del lugar. Solo nombres de estaciones/puertos y tramos (sin horas: los horarios cambian cada día y no se comprobaron en la web oficial; las horas salen del billete que guarda el viajero). Fuente de cada forma en `fuente`; lo marcado «por comprobar» no se pudo abrir en esta tanda. `lugar`: el LUGAR de la excursión (Florencia es uno aunque haya dos tours); lo que el viajero elige en «¿Cómo vas a…?» se guarda por lugar. Fuera `modo_habitual` (V89).",
   "excursiones": {
-    "pompeya_sorrento": { "modo_habitual": "organizada", "medio": "autobus" },
-    "costa_amalfitana": { "modo_habitual": "organizada", "medio": "autobus", "propuesta": "Propuesta V80: autobús y barco con guía, todo de la empresa." },
-    "florencia_pisa": { "modo_habitual": "organizada", "medio": "autobus", "propuesta": "Propuesta V80: autobús con guía." },
-    "tivoli_villas": { "modo_habitual": "organizada", "medio": "autobus", "propuesta": "Propuesta V80: excursión con transporte de la empresa." },
-    "ostia_antica": { "modo_habitual": "por_tu_cuenta", "medio": "tren", "propuesta": "Propuesta V80: se llega en tren urbano desde Roma." },
-    "venecia_tren": { "modo_habitual": "por_tu_cuenta", "medio": "tren", "propuesta": "Propuesta V80: como Florencia, tren de alta velocidad por tu cuenta." },
+    "pompeya_sorrento": {
+      "lugar": "pompeya",
+      "destino": {
+        "nombre": "Pompeya",
+        "lat": 40.7491,
+        "lng": 14.485,
+        "radio_m": 3000,
+        "fuente": "Centro del lugar (coordenadas generales, aproximadas)"
+      }
+    },
+    "costa_amalfitana": {
+      "lugar": "costa_amalfitana",
+      "destino": {
+        "nombre": "Costa Amalfitana",
+        "lat": 40.634,
+        "lng": 14.6027,
+        "radio_m": 25000,
+        "fuente": "Centro del lugar (coordenadas generales, aproximadas)"
+      }
+    },
+    "florencia_pisa": {
+      "lugar": "florencia"
+    },
+    "tivoli_villas": {
+      "lugar": "tivoli",
+      "destino": {
+        "nombre": "Tívoli",
+        "lat": 41.963,
+        "lng": 12.798,
+        "radio_m": 4000,
+        "fuente": "Centro del lugar (coordenadas generales, aproximadas)"
+      }
+    },
+    "ostia_antica": {
+      "lugar": "ostia_antica",
+      "destino": {
+        "nombre": "Ostia Antica",
+        "lat": 41.7556,
+        "lng": 12.2917,
+        "radio_m": 2500,
+        "fuente": "Centro del lugar (coordenadas generales, aproximadas)"
+      }
+    },
+    "venecia_tren": {
+      "lugar": "venecia",
+      "destino": {
+        "nombre": "Venecia",
+        "lat": 45.4408,
+        "lng": 12.3155,
+        "radio_m": 6000,
+        "fuente": "Centro del lugar (coordenadas generales, aproximadas)"
+      }
+    },
     "florencia_tren": {
-      "modo_habitual": "por_tu_cuenta",
-      "medio": "tren",
       "nombre": "Florencia",
-      "destino": { "nombre": "Florencia", "lat": 43.7696, "lng": 11.2558, "radio_m": 6000, "fuente": "Centro de Florencia (coordenadas generales de la ciudad)" },
+      "destino": {
+        "nombre": "Florencia",
+        "lat": 43.7696,
+        "lng": 11.2558,
+        "radio_m": 6000,
+        "fuente": "Centro de Florencia (coordenadas generales de la ciudad)"
+      },
       "ideas": [
-        { "nombre": "El Duomo", "sub": "Catedral de Santa Maria del Fiore", "buscar": "Duomo di Firenze", "fuente": "UNESCO, Centro histórico de Florencia (whc.unesco.org/es/list/174); por comprobar con la web del Duomo" },
-        { "nombre": "Galería de los Uffizi", "sub": "Museo de arte", "buscar": "Galleria degli Uffizi, Firenze", "fuente": "uffizi.it; por comprobar" },
-        { "nombre": "Ponte Vecchio", "sub": "Puente sobre el Arno", "buscar": "Ponte Vecchio, Firenze", "fuente": "UNESCO, Centro histórico de Florencia; por comprobar" }
-      ]
+        {
+          "nombre": "El Duomo",
+          "sub": "Catedral de Santa Maria del Fiore",
+          "buscar": "Duomo di Firenze",
+          "fuente": "UNESCO, Centro histórico de Florencia (whc.unesco.org/es/list/174); por comprobar con la web del Duomo"
+        },
+        {
+          "nombre": "Galería de los Uffizi",
+          "sub": "Museo de arte",
+          "buscar": "Galleria degli Uffizi, Firenze",
+          "fuente": "uffizi.it; por comprobar"
+        },
+        {
+          "nombre": "Ponte Vecchio",
+          "sub": "Puente sobre el Arno",
+          "buscar": "Ponte Vecchio, Firenze",
+          "fuente": "UNESCO, Centro histórico de Florencia; por comprobar"
+        }
+      ],
+      "lugar": "florencia"
     },
     "napoles_pompeya_tren": {
-      "modo_habitual": "por_tu_cuenta",
-      "medio": "tren",
       "nombre": "Nápoles",
-      "destino": { "nombre": "Nápoles", "lat": 40.8518, "lng": 14.2681, "radio_m": 6000, "fuente": "Centro de Nápoles (coordenadas generales de la ciudad)" },
+      "destino": {
+        "nombre": "Nápoles",
+        "lat": 40.8518,
+        "lng": 14.2681,
+        "radio_m": 6000,
+        "fuente": "Centro de Nápoles (coordenadas generales de la ciudad)"
+      },
       "ideas": [
-        { "nombre": "Museo Arqueológico Nacional", "sub": "Piezas de Pompeya y Herculano", "buscar": "Museo Archeologico Nazionale di Napoli", "fuente": "museoarcheologiconapoli.it; por comprobar" },
-        { "nombre": "Spaccanapoli", "sub": "La calle del centro histórico", "buscar": "Spaccanapoli, Napoli", "fuente": "UNESCO, Centro histórico de Nápoles (whc.unesco.org/es/list/726); por comprobar" },
-        { "nombre": "Castel dell'Ovo", "sub": "Castillo sobre el mar", "buscar": "Castel dell'Ovo, Napoli", "fuente": "por comprobar" }
-      ]
+        {
+          "nombre": "Museo Arqueológico Nacional",
+          "sub": "Piezas de Pompeya y Herculano",
+          "buscar": "Museo Archeologico Nazionale di Napoli",
+          "fuente": "museoarcheologiconapoli.it; por comprobar"
+        },
+        {
+          "nombre": "Spaccanapoli",
+          "sub": "La calle del centro histórico",
+          "buscar": "Spaccanapoli, Napoli",
+          "fuente": "UNESCO, Centro histórico de Nápoles (whc.unesco.org/es/list/726); por comprobar"
+        },
+        {
+          "nombre": "Castel dell'Ovo",
+          "sub": "Castillo sobre el mar",
+          "buscar": "Castel dell'Ovo, Napoli",
+          "fuente": "por comprobar"
+        }
+      ],
+      "lugar": "napoles"
+    }
+  },
+  "lugares": {
+    "pompeya": {
+      "nombre": "Pompeya",
+      "formas": [
+        "tren",
+        "excursion"
+      ],
+      "normal": "tren",
+      "tren": {
+        "salida": {
+          "nombre": "Roma Termini",
+          "buscar": "Stazione Roma Termini",
+          "lat": 41.9009,
+          "lng": 12.5017
+        },
+        "llegada": {
+          "nombre": "Pompei Scavi",
+          "buscar": "Stazione Pompei Scavi-Villa dei Misteri"
+        },
+        "tramos": [
+          {
+            "titulo": "Rápido a Nápoles",
+            "desde": "Roma Termini",
+            "hasta": "Nápoles Centrale"
+          },
+          {
+            "titulo": "Local a Pompeya",
+            "desde": "Nápoles Garibaldi",
+            "hasta": "Pompei Scavi"
+          }
+        ],
+        "fuente": "Trenitalia (rápido Roma Termini - Napoli Centrale) y Circumvesuviana (Napoli Garibaldi - Pompei Scavi-Villa dei Misteri, línea de Sorrento); por comprobar los horarios en trenitalia.com y eavsrl.it"
+      },
+      "imprescindibles": [
+        {
+          "nombre": "El Foro",
+          "sub": "El centro de la ciudad romana",
+          "buscar": "Foro di Pompei"
+        },
+        {
+          "nombre": "Casa del Fauno",
+          "sub": "La casa más grande",
+          "buscar": "Casa del Fauno, Pompei"
+        },
+        {
+          "nombre": "El Anfiteatro",
+          "sub": "El más antiguo que se conserva",
+          "buscar": "Anfiteatro di Pompei"
+        }
+      ],
+      "imprescindibles_fuente": "UNESCO, Áreas arqueológicas de Pompeya, Herculano y Torre Annunziata (whc.unesco.org/es/list/829); por comprobar con pompeiisites.org"
+    },
+    "florencia": {
+      "nombre": "Florencia",
+      "formas": [
+        "tren",
+        "excursion"
+      ],
+      "normal": "tren",
+      "tren": {
+        "salida": {
+          "nombre": "Roma Termini",
+          "buscar": "Stazione Roma Termini",
+          "lat": 41.9009,
+          "lng": 12.5017
+        },
+        "llegada": {
+          "nombre": "Florencia Santa Maria Novella",
+          "buscar": "Stazione Firenze Santa Maria Novella"
+        },
+        "fuente": "Trenitalia / Italo: alta velocidad desde Roma Termini (trenitalia.com; por comprobar los horarios). Estaciones: nombres oficiales."
+      },
+      "imprescindibles": [
+        {
+          "nombre": "El Duomo",
+          "sub": "Catedral de Santa Maria del Fiore",
+          "buscar": "Duomo di Firenze"
+        },
+        {
+          "nombre": "Galería de los Uffizi",
+          "sub": "Museo de arte",
+          "buscar": "Galleria degli Uffizi, Firenze"
+        },
+        {
+          "nombre": "Ponte Vecchio",
+          "sub": "Puente sobre el Arno",
+          "buscar": "Ponte Vecchio, Firenze"
+        }
+      ],
+      "imprescindibles_fuente": "UNESCO, Centro histórico de Florencia (whc.unesco.org/es/list/174); por comprobar"
+    },
+    "venecia": {
+      "nombre": "Venecia",
+      "formas": [
+        "tren",
+        "excursion"
+      ],
+      "normal": "tren",
+      "tren": {
+        "salida": {
+          "nombre": "Roma Termini",
+          "buscar": "Stazione Roma Termini",
+          "lat": 41.9009,
+          "lng": 12.5017
+        },
+        "llegada": {
+          "nombre": "Venecia Santa Lucia",
+          "buscar": "Stazione Venezia Santa Lucia"
+        },
+        "fuente": "Trenitalia / Italo: alta velocidad desde Roma Termini (trenitalia.com; por comprobar los horarios). Estaciones: nombres oficiales."
+      },
+      "imprescindibles": [
+        {
+          "nombre": "Plaza de San Marcos",
+          "sub": "El corazón de Venecia",
+          "buscar": "Piazza San Marco, Venezia"
+        },
+        {
+          "nombre": "Puente de Rialto",
+          "sub": "Sobre el Gran Canal",
+          "buscar": "Ponte di Rialto, Venezia"
+        },
+        {
+          "nombre": "Burano",
+          "sub": "Casas de colores",
+          "buscar": "Burano, Venezia"
+        }
+      ],
+      "imprescindibles_fuente": "UNESCO, Venecia y su laguna (whc.unesco.org/es/list/394); por comprobar"
+    },
+    "napoles": {
+      "nombre": "Nápoles",
+      "formas": [
+        "tren",
+        "excursion"
+      ],
+      "normal": "tren",
+      "tren": {
+        "salida": {
+          "nombre": "Roma Termini",
+          "buscar": "Stazione Roma Termini",
+          "lat": 41.9009,
+          "lng": 12.5017
+        },
+        "llegada": {
+          "nombre": "Nápoles Centrale",
+          "buscar": "Stazione Napoli Centrale"
+        },
+        "fuente": "Trenitalia / Italo: alta velocidad desde Roma Termini (trenitalia.com; por comprobar los horarios). Estaciones: nombres oficiales."
+      },
+      "imprescindibles": [
+        {
+          "nombre": "Museo Arqueológico Nacional",
+          "sub": "Piezas de Pompeya y Herculano",
+          "buscar": "Museo Archeologico Nazionale di Napoli"
+        },
+        {
+          "nombre": "Spaccanapoli",
+          "sub": "La calle del centro histórico",
+          "buscar": "Spaccanapoli, Napoli"
+        },
+        {
+          "nombre": "Castel dell'Ovo",
+          "sub": "Castillo sobre el mar",
+          "buscar": "Castel dell'Ovo, Napoli"
+        }
+      ],
+      "imprescindibles_fuente": "museoarcheologiconapoli.it; UNESCO, Centro histórico de Nápoles (whc.unesco.org/es/list/726); por comprobar"
+    },
+    "ostia_antica": {
+      "nombre": "Ostia Antica",
+      "formas": [
+        "tren",
+        "excursion"
+      ],
+      "normal": "tren",
+      "tren": {
+        "salida": {
+          "nombre": "Roma Porta San Paolo",
+          "buscar": "Stazione Roma Porta San Paolo"
+        },
+        "llegada": {
+          "nombre": "Ostia Antica",
+          "buscar": "Stazione Ostia Antica"
+        },
+        "fuente": "Tren urbano Roma-Lido (atac.roma.it; por comprobar los horarios): de Roma Porta San Paolo (metro B Piramide) a Ostia Antica"
+      }
+    },
+    "tivoli": {
+      "nombre": "Tívoli",
+      "formas": [
+        "autobus",
+        "tren",
+        "excursion"
+      ],
+      "normal": "autobus",
+      "autobus": {
+        "salida": {
+          "nombre": "Ponte Mammolo",
+          "buscar": "Ponte Mammolo metro, Roma"
+        },
+        "llegada": {
+          "nombre": "Tívoli",
+          "buscar": "Tivoli bus station, Tivoli"
+        },
+        "fuente": "Cotral (cotralspa.it, Ponte Mammolo - Tívoli; por comprobar los horarios)"
+      },
+      "tren": {
+        "salida": {
+          "nombre": "Roma Tiburtina",
+          "buscar": "Stazione Roma Tiburtina",
+          "lat": 41.9104,
+          "lng": 12.5304
+        },
+        "llegada": {
+          "nombre": "Tívoli",
+          "buscar": "Stazione di Tivoli"
+        },
+        "fuente": "Trenitalia (regional Roma Tiburtina - Tívoli, trenitalia.com; por comprobar los horarios)"
+      }
+    },
+    "costa_amalfitana": {
+      "nombre": "Costa Amalfitana",
+      "formas": [
+        "excursion"
+      ],
+      "normal": "excursion",
+      "fuente": "Solo con una excursión: por tu cuenta desde Roma exige tren a Salerno y barco o autobús, y no se comprobaron esos horarios"
     }
   }
 }

@@ -101,7 +101,7 @@ async function conApp(lanza, fn) {
         const ayer = r.days.find((x) => x.dayNumber === ${lanza ? 3 : 1})
         const ps = ayer.stops.filter((x) => !x.isArrival); ps[0].checkedInAt = '2026-01-01T09:00:00.000Z'; ps[1].saltada = true
         const seg = (await import('/src/lib/tuAlojamiento.ts')).estanciasDelViaje(r)[0]
-        st.setState({ route: r, reservations: [], screen: 'route', accommodationSelections: seg ? { [seg.segmentDayId]: { name: ${JSON.stringify(lanza ? 'The Colors House' : 'Hotel Quirinale')}, precio: null } } : {} })
+        st.setState({ route: r, reservations: ${lanza ? '[]' : "[{ id: 'r-p', kind: 'excursion', refId: 'pompeya_sorrento', name: 'Pompeya y Sorrento', time: '07:30', excursionId: 'pompeya_sorrento', dateIso: '" + hoy + "', dayNumber: null, placeNames: [] }]"}, screen: 'route', accommodationSelections: seg ? { [seg.segmentDayId]: { name: ${JSON.stringify(lanza ? 'The Colors House' : 'Hotel Quirinale')}, precio: null } } : {} })
         st.getState().setDevSimulatedTodayIso('${hoy}')
         try { Object.keys(localStorage).filter((k) => k.startsWith('trazo:hoy') || k.startsWith('jutrip:')).forEach((k) => localStorage.removeItem(k)) } catch {}
         window.__horaFalsa = 15 * 60; window.__pos = null; window.__perm = 'denied'

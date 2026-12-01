@@ -35,14 +35,14 @@ async function partePura() {
   // § 1: el modo
   debe(m.modoDeLaExcursion({ reserva: { kind: 'excursion' }, unidas: [], habitual: 'por_tu_cuenta' }) === 'organizada', 'modo-reserva', 'una reserva de excursión en RESERVAS la hace organizada (aunque lo habitual sea por tu cuenta)')
   debe(m.modoDeLaExcursion({ reserva: null, unidas: [{}], habitual: 'organizada' }) === 'por_tu_cuenta', 'modo-unidas', 'billetes unidos a la excursión la hacen por tu cuenta (aunque lo habitual sea organizada)')
-  debe(m.modoDeLaExcursion({ reserva: null, unidas: [], habitual: 'organizada' }) === 'organizada' && m.modoDeLaExcursion({ reserva: null, unidas: [], habitual: 'por_tu_cuenta' }) === 'por_tu_cuenta', 'modo-habitual', 'sin nada guardado manda `modo_habitual`')
-  debe(m.modoDeLaExcursion({ reserva: null, unidas: [], diaConTraslados: true }) === 'por_tu_cuenta' && m.modoDeLaExcursion({ reserva: null, unidas: [] }) === 'organizada', 'modo-sin-dato', 'sin dato habitual: por tu cuenta solo si el día trae traslados; si no, organizada')
-  debe(rm.pompeya_sorrento.modo_habitual === 'organizada' && lz.la_graciosa.modo_habitual === 'por_tu_cuenta' && rm.florencia_tren.modo_habitual === 'por_tu_cuenta' && rm.napoles_pompeya_tren.modo_habitual === 'por_tu_cuenta', 'modo-datos', 'los datos: Pompeya organizada; La Graciosa, Florencia y Nápoles por tu cuenta')
+  debe(m.modoDeLaExcursion({ reserva: null, unidas: [], forma: 'tren' }) === 'por_tu_cuenta' && m.modoDeLaExcursion({ reserva: null, unidas: [], forma: 'excursion' }) === 'organizada', 'modo-forma', '(V89) sin nada guardado manda la forma que se ve (lo elegido, el GPS, «Con una excursión»); fuera `modo_habitual`')
+  debe(m.modoDeLaExcursion({ reserva: null, unidas: [] }) === 'organizada', 'modo-sin-dato', '(V89) sin forma: organizada («Con una excursión» marcada de entrada)')
+  debe(rm.pompeya_sorrento.lugar === 'pompeya' && lz.la_graciosa.lugar === 'la_graciosa' && rm.florencia_tren.lugar === 'florencia' && rm.napoles_pompeya_tren.lugar === 'napoles', 'modo-datos', '(V89) los datos traen el lugar de cada excursión (la elección de «¿Cómo vas?» se guarda por lugar)')
   const todas = [...Object.values(lz), ...Object.values(rm)]
-  debe(todas.every((x) => x.modo_habitual === 'organizada' || x.modo_habitual === 'por_tu_cuenta'), 'modo-valores', 'cada excursión con dato trae un modo válido')
+  debe(todas.every((x) => x.lugar), 'modo-valores', '(V89) cada excursión con dato trae su lugar')
   const rmOpc = leer('data/pipeline_v2/roma.json').excursions.options.map((o) => o.id)
   const lzOpc = leer('data/pipeline_v2/lanzarote.json').excursions.options.map((o) => o.id)
-  debe(rmOpc.every((id) => rm[id]?.modo_habitual) && lzOpc.every((id) => lz[id]?.modo_habitual), 'modo-todas', 'TODAS las excursiones de Roma y Lanzarote tienen su modo habitual')
+  debe(rmOpc.every((id) => rm[id]?.lugar) && lzOpc.every((id) => lz[id]?.lugar), 'modo-todas', '(V89) TODAS las excursiones de Roma y Lanzarote tienen su lugar')
   debe(todas.every((x) => !x.ideas || x.ideas.every((i) => i.nombre && i.buscar && i.fuente)), 'ideas-fuente', 'cada idea de «Tu tiempo en…» trae su nombre, su búsqueda y su fuente')
 
   // La Graciosa: los datos reales
@@ -142,7 +142,9 @@ async function parteLanzarote() {
   try {
     const dia = v.sonda.dias.find((d) => d.tipo === 'excursion').n
     const FECHA = '2026-11-27'
-    const m = (o) => montar(v, { dia, fecha: FECHA, ...o })
+    // (V89) Sin nada guardado ya no salen los pasos (sale «¿Cómo vas a…?», pruebaV89): estos casos parten de un billete de IDA guardado (sin compañía ni código) y los de «sin billete» se prueban con el GPS.
+    const IDA_SOLA = ferry('f-ida', '10:00', 'Órzola', 'La Graciosa', { compania: null })
+    const m = (o) => montar(v, { dia, fecha: FECHA, reservas: [IDA_SOLA], ...o })
     const pasos = () => ev("[...document.querySelectorAll('[data-hoy-paso]')].map((p) => (p.getAttribute('data-hoy-paso-numero') + (p.getAttribute('data-hoy-paso-estado') === 'hecho' ? 'H' : p.getAttribute('data-hoy-paso-estado') === 'ahora' ? 'A' : '-'))).join(' ')")
     const tipos = () => ev("[...document.querySelectorAll('[data-hoy-paso]')].map((p) => p.getAttribute('data-hoy-paso')).join()")
     const modo = () => ev(`${RUTA_STORE}.getState().mode`)
@@ -152,7 +154,7 @@ async function parteLanzarote() {
     debe(await hay('[data-hoy-excursion="por-tu-cuenta"]'), 'lz-por-tu-cuenta', 'La Graciosa sin reserva: por tu cuenta (modo habitual)')
     const tarjeta = await texto('[data-hoy-excursion-transporte]')
     debe(/EXCURSIÓN · VIE 27/.test(tarjeta) && /La Graciosa/.test(tarjeta), 'lz-ex1-cabecera', `la tarjeta: «${tarjeta.slice(0, 60)}»`)
-    debe(/SALIDA/.test(tarjeta) && /FERRY/.test(tarjeta) && /10:00/.test(tarjeta) && /falta billete/i.test(tarjeta) && /VUELTA/.test(tarjeta) && /17:00/.test(tarjeta) && /Último barco/.test(tarjeta), 'lz-ex1-cajas', 'cajas SALIDA · FERRY (10:00, falta billete) · VUELTA (17:00, Último barco)')
+    debe(/SALIDA/.test(tarjeta) && /FERRY/.test(tarjeta) && /10:00/.test(tarjeta) && /Órzola/.test(tarjeta) && /VUELTA/.test(tarjeta) && /17:00/.test(tarjeta) && /Último barco/.test(tarjeta), 'lz-ex1-cajas', 'cajas SALIDA · FERRY (10:00, Órzola) · VUELTA (17:00, Último barco)')
     debe((await tipos()) === 'salida,ida,tiempo,vuelta,casa', 'lz-ex1-pasos', `los 5 pasos (${await tipos()})`)
     debe((await pasos()) === '1A 2- 3- 4- 5-', 'lz-ex1-ahora', `el paso 1 es el de ahora (${await pasos()})`)
     debe(/PASO 1 · AHORA/.test(await texto('[data-hoy-paso="salida"]')) && /^PASO 2$/.test((await texto('[data-hoy-paso="ida"] [data-hoy-paso-etiqueta]')).trim()), 'lz-ex1-numero', 'el número siempre: «PASO 1 · AHORA», «PASO 2»')
@@ -186,11 +188,11 @@ async function parteLanzarote() {
     await clic('[data-hoy-ya-he-llegado-salida]')
     await a.esp(600)
     debe((await pasos()) === '1H 2A 3- 4- 5-', 'lz-ya-he-llegado', `[Ya he llegado]: paso 1 hecho y toca el ferry (${await pasos()})`)
-    debe((await hay('[data-hoy-sin-billete]')) && /Aún no tienes el billete del ferry/.test(await texto('[data-hoy-paso="ida"]')) && (await hay('[data-hoy-anadir-billete]')), 'lz-ex5-sin-billete', '«Aún no tienes el billete del ferry» con [Añadir tu reserva] (EX5)')
+    debe(/Falta tu billete/.test(await texto('[data-hoy-paso="ida"]')) && (await hay('[data-hoy-paso="ida"] [data-icono-documento="falta"]')), 'lz-ex5-sin-billete', '(V89, EX11) el paso del ferry en UNA línea: «Falta tu billete» y el icono gris «+» a la derecha')
     debe(await hay('[data-hoy-he-embarcado]'), 'lz-he-embarcado', 'el ferry de ahora lleva [He embarcado]')
-    await clic('[data-hoy-anadir-billete]')
+    await clic('[data-hoy-paso="ida"] [data-icono-documento="falta"]')
     await a.esp(1500)
-    debe((await modo()) === 'bookings', 'lz-anadir-a-reservas', '[Añadir tu reserva] lleva a RESERVAS')
+    debe((await modo()) === 'bookings', 'lz-anadir-a-reservas', 'el icono gris «+» del billete lleva a RESERVAS')
     await m({ min: 9 * 60, estado: { llegado: true } })
     await clic('[data-hoy-he-embarcado]')
     await a.esp(600)
@@ -243,9 +245,9 @@ async function parteLanzarote() {
     debe(/Tu barco de vuelta sale a las 17:30/.test(av2) && /Te quedan 60 min/.test(av2), 'lz-aviso-billete', `con el billete de vuelta de las 17:30, el aviso es de SU hora (${av2})`)
     const t2 = await texto('[data-hoy-excursion-transporte]')
     debe(/VUELTA/.test(t2) && /17:30/.test(t2) && /Tu barco/.test(t2) && !/falta billete/i.test(t2), 'lz-cajas-billete', 'las cajas leen los billetes de RESERVAS (VUELTA 17:30 «Tu barco», sin «falta billete»)')
-    debe((await ev("document.querySelectorAll('[data-hoy-fila-billete]').length")) === 2, 'lz-filas-billete', 'una fila por billete (ida y vuelta), las de V76')
+    debe((await ev("document.querySelectorAll('[data-hoy-paso] [data-icono-documento]').length")) === 2, 'lz-filas-billete', '(V89) un icono de billete por paso de transporte (ida y vuelta), en la misma línea')
     await m({ min: 9 * 60, estado: { llegado: true }, reservas: [ferry('f-ida', '10:00', 'Órzola', 'La Graciosa')] })
-    debe(/Ferry de las 10:00 desde Órzola/.test(await texto('[data-hoy-paso="ida"]')) && !(await hay('[data-hoy-sin-billete]')), 'lz-fila-ida', 'con el billete de ida, el paso del ferry enseña su fila (y no «Aún no tienes el billete»)')
+    debe(/Ferry de las 10:00/.test(await texto('[data-hoy-paso="ida"]')) && !/Aún no tienes el billete/.test(await texto('[data-hoy-paso="ida"]')), 'lz-fila-ida', '(V89) con el billete de ida, el paso del ferry lleva su icono (y no «Aún no tienes el billete»)')
 
     /* — Una reserva de excursión organizada en RESERVAS la hace organizada — */
     await m({ min: 9 * 60, reservas: [{ id: 'r-lg', kind: 'excursion', refId: 'la_graciosa', name: 'Excursión a La Graciosa', time: '08:30', excursionId: 'la_graciosa', locator: 'CIV9' }] })
@@ -310,7 +312,7 @@ async function parteRoma() {
     debe(/EXCURSIÓN · SÁB 28/.test(tf) && /SALIDA/.test(tf) && /8:15/.test(tf) && /Roma Termini/.test(tf) && /LLEGADA/.test(tf) && /9:50/.test(tf) && /Santa Maria Novella/.test(tf) && /VUELTA/.test(tf) && /19:10/.test(tf) && /Tu tren/.test(tf), 'rm-ex6-cajas', 'EX6: SALIDA 8:15 Roma Termini · LLEGADA 9:50 Santa Maria Novella · VUELTA 19:10')
     debe((await ev("[...document.querySelectorAll('[data-hoy-paso]')].map((p) => p.getAttribute('data-hoy-paso')).join()")) === 'ida,tiempo,vuelta,casa', 'rm-ex6-pasos', 'cuatro pasos: tren de ida, «Tu tiempo en Florencia», tren de vuelta, vuelta al alojamiento (sin coche)')
     debe(/Tren a Florencia · 8:15 · Roma Termini/.test(await texto('[data-hoy-paso="ida"]')) && /PASO 1 · AHORA/.test(await texto('[data-hoy-paso="ida"]')), 'rm-ex6-paso1', 'PASO 1 · AHORA: Tren a Florencia · 8:15 · Roma Termini')
-    debe((await hay('[data-hoy-paso="ida"] [data-hoy-fila-billete]')) && (await hay('[data-hoy-he-embarcado]')), 'rm-ex6-embarcado', 'el billete del tren con su fila y [He embarcado]')
+    debe((await hay('[data-hoy-paso="ida"] [data-icono-documento]')) && (await hay('[data-hoy-he-embarcado]')), 'rm-ex6-embarcado', '(V89) el billete del tren con su icono en la línea del paso y [He embarcado]')
     const ideasF = await ev("[...document.querySelectorAll('[data-hoy-idea-nombre]')].map((x) => x.textContent).join(' | ')")
     debe(/Duomo/.test(ideasF) && /Uffizi/.test(ideasF) && /Ponte Vecchio/.test(ideasF), 'rm-ex6-ideas', `Tu tiempo en Florencia: ${ideasF}`)
     debe(!(await ev("document.body.innerText.includes('Playa')")), 'rm-ex6-sin-playas', 'sin nada de La Graciosa en Florencia (los consejos y las ideas son de cada excursión)')
@@ -323,7 +325,10 @@ async function parteRoma() {
     debe(/Tu tren de vuelta sale a las 19:10/.test(avT) && /Te quedan 80 min/.test(avT) && /Cómo llegar a la estación/.test(await texto('[data-hoy-ultimo-como-llegar]')), 'rm-tren-aviso', `el aviso del tren de vuelta: «${avT}»`)
     // sin billetes: el modo habitual manda y dice que falta
     await montar(v, { dia: 3, min: 7 * 60, fecha: '2026-11-28', excursion: FLORENCIA, reservas: [] })
-    debe((await hay('[data-hoy-excursion="por-tu-cuenta"]')) && /Falta billete/i.test(await texto('[data-hoy-excursion-transporte]')) && /Aún no tienes el billete del tren/.test(await texto('[data-hoy-paso="ida"]')), 'rm-florencia-sin-billete', 'Florencia sin billetes: por tu cuenta (modo habitual), con «Falta billete» y «Aún no tienes el billete del tren»')
+    debe((await hay('[data-hoy-como-vas]')) && (await ev("document.querySelector('[data-hoy-forma=\"excursion\"]')?.getAttribute('data-marcada')")) === '1', 'rm-florencia-sin-billete', '(V89) Florencia sin nada: «¿Cómo vas a Florencia?» con «Con una excursión» marcada de entrada')
+    await clic('[data-hoy-forma="tren"]')
+    await a.esp(900)
+    debe(/Aún no tienes el billete/.test(await texto('[data-hoy-como-vas]')) && /Florencia Santa Maria Novella/.test(await texto('[data-hoy-cajas]')), 'rm-florencia-elige-tren', '(V89) al elegir tren: «Aún no tienes el billete» y las cajas con los nombres reales de las estaciones')
   } finally {
     v.cerrar()
   }

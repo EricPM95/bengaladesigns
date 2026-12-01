@@ -6,9 +6,9 @@ import { abrirApp } from './_enLaApp.mjs'
 const ANTES = fs.readFileSync('scripts/destino/pruebaV43.mjs', 'utf8').match(/const ANTES = `([\s\S]*?)`/)[1]
 export const R = "(await import('/src/store/useRouteStore.ts')).useRouteStore"
 
-export async function abrirV80(destino) {
+export async function abrirV80(destino, { logros = 'off', demo = false } = {}) {
   const lanza = destino === 'lanza'
-  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: '/?cuentas=off&logros=off&apertura=0&hoy2=on&version=pago', antes: ANTES, ancho: 390, alto: 844 })
+  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: `/?cuentas=off&logros=${logros}&apertura=0&hoy2=on&version=pago${demo ? '&logrosDemo=1' : ''}`, antes: ANTES, ancho: 390, alto: 844 })
   const ev = (e) => a.evaluar(`(async () => (${e}))()`)
   const clic = (sel) => a.evaluar(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return false; b.click(); return true })()`)
   const hay = (sel) => a.evaluar(`Boolean(document.querySelector(${JSON.stringify(sel)}))`)

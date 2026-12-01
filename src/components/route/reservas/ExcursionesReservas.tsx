@@ -3,7 +3,7 @@ import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { useEffect, useState } from 'react'
 import type { Excursion, Route } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
-import { buildExcursionRow, dayOfReservation, excursionesDeLaRuta, type Reservation } from '../../../lib/bookings'
+import { buildExcursionRow, dateOfDay, dayOfReservation, excursionesDeLaRuta, type Reservation } from '../../../lib/bookings'
 import { buildActivitySearchUrl } from '../../../lib/affiliateLinks'
 import { useEntradasDelGrupo, useReservasParaMi } from '../../../hooks/useEntradasDelGrupo'
 import { textoQuienVa, idsIncluidos } from '../../../lib/reservasGrupo'
@@ -33,9 +33,10 @@ import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 import { paginaEnMemoria, pedirPaginaDeDestino, type ActividadDeDestino } from '../../../lib/paginaDestino'
 import { TarjetaDeActividad } from '../DestinationDetailModal'
 import { TodasLasActividades } from './TodasLasActividades'
-import { TarjetaDeReservaExtra } from './OtrasReservas'
 import { nombreDeLaExcursion } from '../../../lib/reservasUnidas'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
+import { fechaCorta } from '../../../lib/nombreDeDia'
+import { FilasDeBilletesUnidos } from './FilasDeBilletesUnidos'
 
 /** Una excursión de la lista de «¿Qué excursión tienes?»: su foto pequeña (o el color), el nombre y «Día completo» / «Medio día». */
 function FilaExcursion({ excursion, onPick }: { excursion: Excursion; onPick: () => void }) {
@@ -197,14 +198,12 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         {/* (V76, R5) La excursión por tu cuenta con su ferry, tren o autobús UNIDO: la ficha de la excursión y, dentro, un billete por reserva (ida y vuelta pueden ser dos). */}
         {soloConTransporte.map(({ day, excursion, unidas }) => (
           <div key={excursion.id} data-excursion-unida={excursion.id} className="flex flex-col gap-3 rounded-[22px] p-3.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.4)' }}>
-            <div className="flex flex-col gap-1 px-0.5">
-              <span style={ROTULO}>Excursión · por tu cuenta</span>
-              <span data-excursion-unida-nombre style={{ font: "400 26px/1.05 'Instrument Serif',serif" }}>{nombreDeLaExcursion(excursion)}</span>
-              <span className="text-[13px] font-semibold text-accent-green">Reservada ✓ · {enTuRuta(route, day).replace(/^En tu ruta /, '')}</span>
+            {/* (V89, R14 y R14b) La etiqueta «EXCURSIÓN», el nombre y el día en una línea, y sus billetes en filas pequeñas (QR, lápiz y papelera); el que falta, «Falta tu billete». */}
+            <div className="flex flex-wrap items-center gap-2.5 px-0.5">
+              <span data-excursion-unida-chip className="inline-flex h-6 flex-none items-center rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>EXCURSIÓN</span>
+              <span data-excursion-unida-nombre style={{ font: "400 24px/1.05 'Instrument Serif',serif" }}>{nombreDeLaExcursion(excursion)}{dateOfDay(route, day) ? ` · ${fechaCorta(dateOfDay(route, day) as string)}` : ''}</span>
             </div>
-            {(unidas as ReservaExtra[]).map((r) => (
-              <TarjetaDeReservaExtra key={r.id} route={route} reserva={r} />
-            ))}
+            <FilasDeBilletesUnidos unidas={unidas as ReservaExtra[]} conAcciones />
           </div>
         ))}
         {añadidas.length > 0 && (
@@ -248,9 +247,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 extra={reserva.noMueve ? <VolverExcursionARuta route={route} reserva={reserva} excursion={excursion} /> : undefined}
               />
               {/* (V76) Si además lleva ferry, tren o autobús unido, va dentro de su ficha, debajo. */}
-              {(deLaRuta.find((x) => x.excursion.id === reserva.refId)?.unidas ?? []).map((r) => (
-                <TarjetaDeReservaExtra key={r.id} route={route} reserva={r as ReservaExtra} />
-              ))}
+              <FilasDeBilletesUnidos unidas={(deLaRuta.find((x) => x.excursion.id === reserva.refId)?.unidas ?? []) as ReservaExtra[]} conAcciones />
             </div>
           )
         })}

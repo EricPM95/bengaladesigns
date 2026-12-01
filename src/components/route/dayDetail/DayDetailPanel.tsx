@@ -78,7 +78,7 @@ import { ExtraDaySheet } from '../freeDay/ExtraDaySheet'
 import { elegirExcursion, excursionReservationOf, viewedExcursion } from '../../../lib/dayInterruptor'
 import { useInterruptorUiStore } from '../../../store/useInterruptorUiStore'
 import { MealTimeAccordion } from './MealTimeAccordion'
-import { extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
+import { unidasAUnaExcursion, extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from '../hoy/v2/TarjetaDeTransporteHoy'
 import { StopAccordion } from './StopAccordion'
 import { WantInsideDialog, useWantInside } from './WantInsideDialog'
@@ -1356,6 +1356,7 @@ export function DayDetailPanel({
                   options={excursionOptions}
                   viewed={viewedExcursion(day)!}
                   percentPhrase={day.interruptor.percentPhrase}
+                  billetes={unidasAUnaExcursion(reservations, viewedExcursion(day)!.id)}
                   reservation={(() => {
                     const found = route ? excursionReservationOf(route, reservations, day) : null
                     return found ? { locator: found.locator ?? null, excursionId: found.refId } : null

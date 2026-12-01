@@ -36,6 +36,8 @@ export interface Reservation {
   /** Para las excursiones: su id y sus datos, para volver a ponerla en su día si la ruta se rehace. */
   excursionId?: string | null
   excursionData?: Excursion | null
+  /** (V89, §6b) Lo que incluye la actividad al guardarla (comida, cena…): se copia a la reserva para que la comida de la app se quite leyéndolo, sin adivinar por el nombre. */
+  incluye?: string[] | string | null
   /** Lo que costó, total de todas las personas (Tanda 6z2). Nunca lo pone la app; el Free Tour no lleva precio. */
   precio?: Importe | null
   /** Tanda 6j: una reserva que cae en un día de excursión: se guarda en Reservas con este aviso y la ruta no cambia (el sitio no se pone en ese día). */

@@ -9,12 +9,29 @@ import { haversineMeters } from './distanceMock'
  * (V80) EL DÍA DE EXCURSIÓN EN HOY, PASO A PASO (Design «Día de excursión en HOY», EX1-EX6). Funciones puras (sin React ni red), iguales para todos los destinos; los datos de cada excursión salen de
  * `data/dias/<destino>/_excursion_hoy.json` (modo habitual, ideas, sitio de destino) y de su día escrito (`listas.json`: `partes`, `vuelta`, `en_la_isla`). Nada se inventa: lo que un dato no trae, no sale.
  *
- * DOS TIPOS DE EXCURSIÓN (§1): `organizada` (con una empresa: hay una reserva de excursión en RESERVAS) o `por_tu_cuenta` (ferry, tren, bus o coche: billetes unidos a la excursión, V76, o nada). Mientras no haya
- * nada guardado manda `modo_habitual` de sus datos.
+ * (V89) UNA SOLA REGLA, organizada o por libre: una reserva de excursión guardada → organizada (salvo que sea solo el transporte); un billete unido (V76) → por libre; NADA guardado → la tarjeta «¿Cómo vas a…?» con «Con una excursión» marcada de entrada
+ * (`formaDeLaExcursion`: lo elegido manda, luego el GPS, luego «Con una excursión»). Ya no hay `modo_habitual`.
  * Consultas a Supabase: ninguna (los datos son archivos del destino y lo guardado vive en el móvil).
  */
 export type ModoDeExcursion = 'organizada' | 'por_tu_cuenta'
 export type MedioDeExcursion = 'barco' | 'tren' | 'autobus'
+/** (V89) Cómo se va a un lugar: los cuatro medios y «Con una excursión». */
+export type FormaDeIr = MedioDeExcursion | 'coche' | 'excursion'
+export const ORDEN_DE_FORMAS: FormaDeIr[] = ['tren', 'autobus', 'coche', 'barco', 'excursion']
+export const NOMBRE_DE_FORMA: Record<FormaDeIr, string> = { tren: 'Tren', autobus: 'Autobús', coche: 'Coche', barco: 'Ferry', excursion: 'Con una excursión' }
+export interface PuntoDeLlegada { nombre: string; buscar?: string; lat?: number; lng?: number }
+export interface DatosDeUnaForma { salida?: PuntoDeLlegada; llegada?: PuntoDeLlegada; tramos?: { titulo: string; desde: string; hasta: string }[]; fuente?: string }
+/** El lugar de una excursión (Florencia es uno aunque haya dos tours): sus formas reales de llegar y sus imprescindibles. */
+export interface LugarDeExcursion {
+  nombre: string
+  formas: FormaDeIr[]
+  normal?: FormaDeIr
+  tren?: DatosDeUnaForma
+  autobus?: DatosDeUnaForma
+  barco?: DatosDeUnaForma
+  imprescindibles?: IdeaDeExcursion[]
+  fuente?: string
+}
 
 export interface IdeaDeExcursion {
   nombre: string
@@ -24,8 +41,7 @@ export interface IdeaDeExcursion {
   fuente?: string
 }
 export interface DatosHoyDeExcursion {
-  modo_habitual?: ModoDeExcursion
-  medio?: MedioDeExcursion
+  lugar?: string
   dia_escrito?: string
   nombre?: string
   destino?: { nombre: string; lat: number; lng: number; radio_m: number }
@@ -41,11 +57,54 @@ export interface DiaEscritoDeExcursion {
   en_la_isla?: string | null
 }
 
-/** Qué tipo de excursión es: lo guardado manda (reserva de excursión → organizada; billetes unidos → por tu cuenta); sin nada, lo habitual de esa excursión; sin dato, por tu cuenta solo si el día trae traslados. */
-export function modoDeLaExcursion(a: { reserva: Pick<Reservation, 'kind'> | null; unidas: readonly unknown[]; habitual?: ModoDeExcursion | null; diaConTraslados?: boolean }): ModoDeExcursion {
-  if (a.reserva) return 'organizada'
-  if (a.unidas.length > 0) return 'por_tu_cuenta'
-  return a.habitual ?? (a.diaConTraslados ? 'por_tu_cuenta' : 'organizada')
+/** (V89) ¿La reserva guardada es solo el transporte (no una excursión con empresa)? Lo dice su propio nombre o sus notas: «solo transporte», «solo el traslado», «solo billete». */
+export const esSoloTransporte = (r: { name?: string | null; notes?: string | null } | null | undefined): boolean => /\bsolo (el )?(transporte|traslado|billete)\b|\bonly (the )?transport\b/i.test(normalizar(`${r?.name ?? ''} ${r?.notes ?? ''}`))
+
+/** Qué tipo de excursión es (V89): una reserva de excursión guardada → organizada (salvo que sea solo el transporte); billetes unidos o una forma por libre (elegida o puesta por el GPS) → por libre; nada guardado y «Con una excursión» → organizada. */
+export function modoDeLaExcursion(a: { reserva: (Pick<Reservation, 'kind'> & { name?: string | null }) | null; unidas: readonly unknown[]; forma?: FormaDeIr | null }): ModoDeExcursion {
+  if (a.reserva && !esSoloTransporte(a.reserva)) return 'organizada'
+  if (a.unidas.length > 0 || a.reserva) return 'por_tu_cuenta'
+  return a.forma && a.forma !== 'excursion' ? 'por_tu_cuenta' : 'organizada'
+}
+
+/** Las formas de ir que hay para ese lugar, en el orden de la tarjeta; «Con una excursión» siempre (las excursiones de la app son tours). */
+export function formasDelLugar(lugar: LugarDeExcursion | null | undefined): FormaDeIr[] {
+  const hay = (lugar?.formas ?? []).filter((f): f is FormaDeIr => ORDEN_DE_FORMAS.includes(f as FormaDeIr))
+  const con = hay.includes('excursion') ? hay : [...hay, 'excursion' as FormaDeIr]
+  return ORDEN_DE_FORMAS.filter((f) => con.includes(f))
+}
+
+/** La forma de ir de un billete unido (tren, bus o ferry). */
+export const formaDeUnBillete = (kind: string | null | undefined): FormaDeIr | null => (kind === 'tren' ? 'tren' : kind === 'bus' ? 'autobus' : kind === 'ferry' ? 'barco' : null)
+
+/**
+ * (V89, §2 y §3) Qué forma de ir se ve. Con algo guardado (un billete unido) manda su medio. Sin nada guardado: 1) lo que el viajero ELIGIÓ en la tarjeta (se guarda en la cuenta, por lugar); 2) el GPS, SIN molestar: en el punto de salida
+ * (el puerto, la estación) de una forma → esa forma; ya en el lugar → la más normal de ese lugar; si no se mueve de su zona, nada cambia; 3) «Con una excursión», marcada de entrada. `porGps`: la puso el GPS (los pasos se dan por hechos).
+ */
+export function formaDeLaExcursion(a: { unidas: readonly { kind: string }[]; elegida?: string | null; lugar: LugarDeExcursion | null | undefined; gps: 'destino' | 'otro' | 'sin'; gpsEnSalidaDe?: FormaDeIr | null }): { forma: FormaDeIr; porGps: boolean; elegidaPorElViajero: boolean } {
+  const formas = formasDelLugar(a.lugar)
+  const unida = formaDeUnBillete(a.unidas[0]?.kind)
+  if (unida) return { forma: unida, porGps: false, elegidaPorElViajero: false }
+  const elegida = formas.find((f) => f === a.elegida)
+  if (elegida) return { forma: elegida, porGps: false, elegidaPorElViajero: true }
+  if (a.gpsEnSalidaDe && formas.includes(a.gpsEnSalidaDe)) return { forma: a.gpsEnSalidaDe, porGps: true, elegidaPorElViajero: false }
+  if (a.gps === 'destino') {
+    const normal = a.lugar?.normal && a.lugar.normal !== 'excursion' && formas.includes(a.lugar.normal) ? a.lugar.normal : formas.find((f) => f !== 'excursion')
+    if (normal) return { forma: normal, porGps: true, elegidaPorElViajero: false }
+  }
+  return { forma: 'excursion', porGps: false, elegidaPorElViajero: false }
+}
+
+/** Las cajas SALIDA / LLEGADA / VUELTA de una forma SIN billete ni día escrito: solo datos reales del lugar (los nombres de la estación o el puerto); nada de horas inventadas. */
+export function cajasDeLaForma(forma: FormaDeIr, lugar: LugarDeExcursion | null | undefined): CajaDeExcursion[] {
+  if (forma === 'excursion' || forma === 'coche') return []
+  const d = lugar?.[forma]
+  const medio = NOMBRE_DE_FORMA[forma].toLowerCase()
+  const cajas: CajaDeExcursion[] = []
+  if (d?.salida?.nombre) cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: d.salida.nombre, sub: `Tu ${medio}` })
+  if (d?.llegada?.nombre) cajas.push({ dato: 'llegada', etiqueta: 'LLEGADA', grande: d.llegada.nombre, sub: '' })
+  if (d?.llegada?.nombre && d?.salida?.nombre) cajas.push({ dato: 'vuelta', etiqueta: 'VUELTA', grande: d.llegada.nombre, sub: `A ${d.salida.nombre}` })
+  return cajas
 }
 
 /** «1 h», «1 h 15», «45 min» (redondeado a 5 minutos: 61 min es «1 h»). */
@@ -280,7 +339,7 @@ export function cajasOrganizada(a: { recogida?: string | null; meetingPoint?: st
 }
 
 /* ── Los datos (archivos del destino, en un trozo aparte que NO entra en el peso de arranque) ── */
-type ArchivoHoy = { excursiones?: Record<string, DatosHoyDeExcursion> }
+type ArchivoHoy = { excursiones?: Record<string, DatosHoyDeExcursion>; lugares?: Record<string, LugarDeExcursion> }
 type ArchivoListas = { dias?: Record<string, DiaEscritoDeExcursion> }
 let HOY: Record<string, () => Promise<ArchivoHoy>> = {}
 let LISTAS: Record<string, () => Promise<ArchivoListas>> = {}
@@ -298,7 +357,6 @@ const delDestino = <T,>(cargadores: Record<string, () => Promise<T>>, destino: s
 
 /** Lo ya leído (para quien necesita el modo habitual sin esperar: la excursión cancelada). */
 const EN_CACHE = new Map<string, DatosHoyDeExcursion>()
-export const modoHabitualCargado = (excursionId: string | null | undefined): ModoDeExcursion | null => (excursionId ? (EN_CACHE.get(excursionId)?.modo_habitual ?? null) : null)
 
 /** Los datos de HOY de una excursión (modo habitual, ideas, destino…); null si el destino o la excursión no los traen. */
 export async function leerDatosHoyDeExcursion(destino: string | null | undefined, excursionId: string | null | undefined): Promise<DatosHoyDeExcursion | null> {
@@ -321,5 +379,32 @@ export async function leerDiaEscritoDeExcursion(destino: string | null | undefin
     return c ? ((await c()).dias?.[diaEscritoId] ?? null) : null
   } catch {
     return null
+  }
+}
+
+/** (V89) El LUGAR de la excursión (formas de llegar, imprescindibles) del archivo del destino; null si no está. */
+export async function leerLugarDeExcursion(destino: string | null | undefined, lugarId: string | null | undefined): Promise<LugarDeExcursion | null> {
+  if (!destino || !lugarId) return null
+  try {
+    const c = delDestino(HOY, destino)
+    return c ? ((await c()).lugares?.[lugarId] ?? null) : null
+  } catch {
+    return null
+  }
+}
+
+/** (V89) El lugar de una excursión y los ids de TODAS las excursiones de ese lugar (Florencia: sus dos tours), para listar los tours que se pueden reservar. */
+export async function leerLugarDeUnaExcursion(destino: string | null | undefined, excursionId: string | null | undefined): Promise<{ lugarId: string | null; lugar: LugarDeExcursion | null; hermanas: string[] }> {
+  const nada = { lugarId: null, lugar: null, hermanas: [] as string[] }
+  if (!destino || !excursionId) return nada
+  try {
+    const c = delDestino(HOY, destino)
+    if (!c) return nada
+    const archivo = await c()
+    const lugarId = archivo.excursiones?.[excursionId]?.lugar ?? null
+    if (!lugarId) return nada
+    return { lugarId, lugar: archivo.lugares?.[lugarId] ?? null, hermanas: Object.entries(archivo.excursiones ?? {}).filter(([, x]) => x.lugar === lugarId).map(([id]) => id) }
+  } catch {
+    return nada
   }
 }

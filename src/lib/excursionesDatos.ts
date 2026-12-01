@@ -41,7 +41,8 @@ export function cargarDatosDeExcursiones(): Promise<Record<string, DatosDeExcurs
 export function completarExcursion(e: Excursion, datos: Record<string, DatosDeExcursion> | null): Excursion {
   const d = datos?.[e.id]
   if (!d) return e
-  const foto = e.photoUrlBig || e.photoUrl || d.photoUrlBig || d.photoUrl || d.fotoPropia || null
+  // (V89) La foto PROPIA de nuestros datos (public/fotos/) manda sobre la del operador; sin ella, la del viaje, la del operador o ninguna.
+  const foto = d.fotoPropia || e.photoUrlBig || e.photoUrl || d.photoUrlBig || d.photoUrl || null
   return {
     ...e,
     price: e.price > 0 ? e.price : (d.price ?? e.price),
@@ -53,8 +54,8 @@ export function completarExcursion(e: Excursion, datos: Record<string, DatosDeEx
     bookUrl: e.bookUrl && !/\/buscar\?q=/.test(e.bookUrl) ? e.bookUrl : (d.bookUrl ?? e.bookUrl),
     incluye: e.incluye ?? d.incluye ?? null,
     recogida: e.recogida ?? d.recogida ?? null,
-    photoUrl: e.photoUrl || foto,
-    photoUrlBig: e.photoUrlBig || foto,
+    photoUrl: d.fotoPropia || e.photoUrl || foto,
+    photoUrlBig: d.fotoPropia || e.photoUrlBig || foto,
     // El «desde» de nuestros datos es orientativo: se dice.
     priceOrientativo: e.price > 0 ? e.priceOrientativo : (d.price ? true : e.priceOrientativo),
   }

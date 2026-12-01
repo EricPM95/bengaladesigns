@@ -79,13 +79,16 @@ function CampoTexto({ etiqueta, opcional, valor, onChange, ejemplo, datos, mayus
   )
 }
 
-export default function HojaReservaExtra({ tipo, editar, onClose, onGuardada }: { tipo: TipoExtra; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
+/** (V89, EX14e) Lo que la hoja trae puesto cuando se abre desde «¿Cómo vas a…?» de HOY: el billete ya va unido a la excursión (sin la pregunta R5), con su día y, si se sabe, su estación o puerto. */
+export interface UnirAExcursion { excursionId: string; dateIso: string; dayNumber?: number; origen?: string; destino?: string; titulo?: string }
+
+export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada }: { tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
   const route = useRouteStore((state) => state.route)
   const reservations = useRouteStore((state) => state.reservations)
   const misReservas = useMisReservas((state) => state.lista)
   const addReservation = useRouteStore((state) => state.addReservation)
   const existente = useMemo(() => [...reservations, ...misReservas].find((r) => r.id === editar && r.kind === tipo) as ReservaExtra | undefined, [reservations, misReservas, editar, tipo])
-  const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : borradorVacio(tipo)))
+  const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
   const [paso, setPaso] = useState<1 | 2>(1)
   // (V76) Antes de guardar: «¿Es para tu excursión a La Graciosa?» (R5) y, si no se une y choca con una parada, «Revisa las horas» (R10, hoja A1 de la V69).
   const [unir, setUnir] = useState<{ reserva: ReservaExtra; ex: ExcursionDeLaReserva } | null>(null)
@@ -122,9 +125,13 @@ export default function HojaReservaExtra({ tipo, editar, onClose, onGuardada }: 
     )
     // (V76, R5) Un ferry, tren o autobús que cae el día de una excursión de la ruta: antes de guardar, «¿Es para tu excursión a …?». Al CAMBIAR uno ya guardado no se vuelve a preguntar (se queda como estaba).
     const otras = [...reservations, ...misReservas]
-    const ex = excursionAlQueSeUne(route, otras, reserva)
+    const ex = unirA ? null : excursionAlQueSeUne(route, otras, reserva)
     // (V76, R11) La mitad (llegada o vuelta) a la que cae un tren o autobús, si ese viaje tiene esa mitad en avión, tren o barco.
-    const mitad = mitadUnible(route, reserva)
+    const mitad = unirA ? null : mitadUnible(route, reserva)
+    if (unirA && !existente) {
+      persistir({ ...reserva, unidaA: unirA.excursionId })
+      return
+    }
     if (existente) {
       const unida = existente.unidaA && ex?.excursion.id === existente.unidaA ? existente.unidaA : null
       const unidaALlegada = existente.unidaALlegada && existente.unidaALlegada === mitad ? existente.unidaALlegada : null
@@ -175,7 +182,7 @@ export default function HojaReservaExtra({ tipo, editar, onClose, onGuardada }: 
             {dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
           </p>
           <h2 id="hoja-reserva-extra" className="font-display text-[28px] leading-[1.05] text-text" data-extra-titulo>
-            {dosPasos && paso === 2 ? 'Casi lista' : tituloDeLaHojaExtra(tipo)}
+            {dosPasos && paso === 2 ? 'Casi lista' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
           </h2>
           {dosPasos && paso === 2 && diaElegido && (
             <span data-casi-lista-cuando className="text-[15px] font-semibold text-text/70">

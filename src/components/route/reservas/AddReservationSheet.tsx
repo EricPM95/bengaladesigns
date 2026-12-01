@@ -199,6 +199,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [read, setRead] = useState(false)
   // Los datos del Free Tour del destino (Tanda 6y2): en una ruta a mano, la reserva del Free Tour crea su parada con ellos.
   const { sitiosGrandes: fichasSitiosGrandes, entradasPorSitio, nombresCortos } = useDestinationExcursions(route.destination)
+  // (V89, §6b) Lo que incluye la actividad: su ficha de la API de consulta (o, en una excursión, el `incluye` de sus datos).
+  const incluyeDeLaActividad: string[] | null = (() => {
+    const lista = entradasPorSitio?.[target.placeNames[0] ?? target.refId]?.[0]?.civitatis?.incluye ?? null
+    if (lista && lista.length > 0) return lista
+    return target.excursion?.incluye ? [target.excursion.incluye] : null
+  })()
   // Tanda 10N §8: quién mira (el dueño o quien está en su viaje) y si el viaje es de varias personas.
   const grupo = useEntradasDelGrupo()
   const esInvitado = grupo.esInvitado
@@ -471,6 +477,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       ...(paraQuienVisible ? { paraQuien: marcados, pagadoPor: marcados.length > 1 && precio.importe ? pagadoPor : null } : {}),
       // (El nombre corto con artículo —«el Coliseo»— viaja con la reserva: así el aviso que crea la base de datos lo dice bien.)
       shortName: nombresCortos?.[target.refId] ?? existing?.shortName ?? null,
+      // (V89, §6b) Lo que INCLUYE la actividad (comida, cena…) viaja con la reserva, para que se quite la comida de la app sin adivinar por el nombre. Sin migración: es un campo más de la reserva.
+      ...(incluyeDeLaActividad ? { incluye: incluyeDeLaActividad } : existing?.incluye ? { incluye: existing.incluye } : {}),
       // (10S4) Lo escrito a mano en [Añadir otra reserva]: ni mueve ni rehace nada, solo vive en RESERVAS.
       ...(esLibre ? { noMueve: true } : {}),
     }

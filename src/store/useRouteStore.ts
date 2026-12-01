@@ -593,6 +593,8 @@ interface RouteStoreState {
   /** (V86 §4) Apunta una excursión hecha (id, día, fecha, nombre y sitios); la misma excursión el mismo día no se duplica. */
   /** (V86i) Apunta, dentro del viaje, que «Tu primer día en…» ya salió en él. */
   anotarPrimerDiaVisto: () => void
+  /** (V89) Guarda (o borra con null) cómo va el viajero a un lugar de excursión; dentro del viaje, sin migración. */
+  setComoVas: (lugar: string, forma: string | null) => void
   anotarExcursionHecha: (hecha: { id: string; dayId: string; fecha: string; nombre: string; sitios: string[] }) => void
   /** «¿Dónde lo has comprado?» del seguro (`seguro`), la tarjeta (`tarjeta`) o la eSIM (`esim-{país}`); vacío lo quita (Tanda 6y4). */
   setDondeComprado: (clave: string, texto: string | null) => void
@@ -2007,6 +2009,14 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       return { route: { ...state.route, excursionesCanceladas: Object.keys(resto).length > 0 ? resto : null } }
     }),
   anotarPrimerDiaVisto: () => set((state) => (state.route && !state.route.primerDiaVisto ? { route: { ...state.route, primerDiaVisto: true } } : state)),
+  setComoVas: (lugar, forma) =>
+    set((state) => {
+      if (!state.route) return state
+      const resto = { ...(state.route.excursionesComoVas ?? {}) }
+      if (forma) resto[lugar] = forma
+      else delete resto[lugar]
+      return { route: { ...state.route, excursionesComoVas: Object.keys(resto).length > 0 ? resto : null } }
+    }),
   anotarExcursionHecha: (hecha) =>
     set((state) => {
       if (!state.route) return state

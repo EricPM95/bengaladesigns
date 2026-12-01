@@ -28,3 +28,20 @@ Sin migración. Detalle en `REPASO_V86i.md` y `DECISIONES_V86i.md`; capturas en 
 - ✅ **4** Audios simulados (sin generar nada): Roma 31 historias · 73.572 caracteres; Lanzarote 13 · 27.738; el script avisa de que falta `AUDIOS_SECRETO`
 - ✅ **5** Pruebas: `pruebaV86i` (59), V86b, V83, Logros1, Logros2 y Jutrip en 0; build sin errores
 - Decisiones pendientes de Eric: metas después de la primera vuelta como logros (§2); ¿una o dos tarjetas del emblema al acercarte? (§1); ¿enchufar los sonidos de los avisos y las hojas? (§5); tarjetas para sorteo y exclusivos (§6); generar un solo audio de prueba antes de los 101.310 créditos (§8)
+
+## V89 (1-dic) — las excursiones en HOY: «¿Cómo vas a…?», el GPS que decide, pasos de una línea y billetes unidos
+
+Sin migración. Detalle en `REPASO_V89.md` y `DECISIONES_V89.md`; capturas en `V89_capturas/`.
+
+- ✅ **1** Una sola regla: reserva guardada → organizada; billete unido → por libre; nada guardado → «¿Cómo vas a…?» con «Con una excursión» marcada; fuera `modo_habitual`
+- ✅ **2a-b** Tarjeta «¿Cómo vas a Pompeya?» con los iconos de las formas que existen para ese lugar; cajas solo con datos reales (nombres, sin horas inventadas)
+- 🟡 **2c** [Añadir tu billete] abre la hoja de RESERVAS ya unida (sin R5); Pompeya con dos tramos: uno cada vez (Design los dibuja en una hoja)
+- ✅ **2d-f** Cada forma lo suyo (tren con tramos, coche [Cómo llegar], excursión con sus tours); se guarda en la cuenta; la visita por libre se guarda con el GPS
+- ✅ **3** El GPS decide sin molestar; en el lugar nunca «Falta tu billete»
+- ✅ **4** Pasos de una línea con el icono del billete; [Cómo llegar] claros; Venecia con la cámara en su bloque; organizada con «Si tienes tiempo libre»; nunca el nombre de la compañía
+- ✅ **5** R14, R14b y R15: billetes unidos en filas pequeñas en RESERVAS y DÍAS
+- ✅ **6a, 6d, 6e** Una excursión por lugar; las 9 fotos; «Incluye» copiado a la reserva
+- 🟡 **6b** Formas reales y la normal con fuente; sin horarios (no comprobados)
+- ❌ **6c** Consejos que faltan: sin fuente legible, no se ponen
+- ✅ **7** `pruebaV89` (84), V80, V76, V75 y Jutrip en 0; build sin errores
+- Decisiones pendientes de Eric: horarios y consejos con fuente (§5, §6); hoja de varios tramos (§4); formas de Pompeya, Autobús y Coche (§7); «solo transporte» (§2); cancelar excursión «Cancelada por X» (§10)
