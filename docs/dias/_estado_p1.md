@@ -1,13 +1,13 @@
-# Estado de la tanda v92
+# Estado de la tanda p1
 
-**Última actualización: 1/12/26, 14:29**
+**Última actualización: 1/12/26, 14:36**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-V92 subida (63c4619d), produccion OK
+Empiezo: leo prompts y miro la bateria
 
 ## Qué falta
-nada
+Mejorar bateria, pasarla entera, clasificar rojos
 
 ## Procesos abiertos ahora mismo
 - node: 2
