@@ -205,9 +205,11 @@ export function hechosQueCuentan(hechos, viajes, datos) {
     const v = viajes[h.trip_id] ?? (h.inicio && h.fin ? { inicio: h.inicio, fin: h.fin } : null)
     if (!v) continue
     const loc = parteLocal(h.instante, d.timezone)
-    if (!loc || loc.fecha < v.inicio || loc.fecha > v.fin) continue
+    // (V92b) Un hecho que el servidor dejó pasar por el «Modo viajes de prueba» del administrador (`motivo: 'modo_pruebas'`) no se descarta por su fecha ni por el plazo de 30 días; lo demás (ubicación, foto válida) sí.
+    const deLasPruebas = h.motivo === 'modo_pruebas'
+    if (!loc || (!deLasPruebas && (loc.fecha < v.inicio || loc.fecha > v.fin))) continue
     const recibido = parteLocal(h.recibido_en ?? h.instante, d.timezone)
-    if (recibido && recibido.fecha > sumarDias(v.fin, ajustes.plazo_reclamar_dias)) continue
+    if (!deLasPruebas && recibido && recibido.fecha > sumarDias(v.fin, ajustes.plazo_reclamar_dias)) continue
     if (h.ubic === 'lejos') continue
     if (h.tipo === 'foto' && !h.valido) continue
     fuera.push({ ...h, loc, evPieza: h.tipo === 'foto' || h.ubic === 'cerca' })

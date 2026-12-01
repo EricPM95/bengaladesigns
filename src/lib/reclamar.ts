@@ -4,6 +4,7 @@ import { datosDeFotoDeLaGaleria, enviarFotoDeGaleria, llamar, pedirUnirFotos, ty
 import { subirFoto } from './fotosViaje'
 import { useLogrosStore } from '../store/useLogrosStore'
 import { useRouteStore } from '../store/useRouteStore'
+import { modoPruebasActivo } from '../store/useModoPruebas'
 import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
 import { paradaDeAhoraDeLaRuta } from './camaraViaje'
 import type { Route } from './types'
@@ -22,7 +23,8 @@ const aDias = (iso: string) => Math.round(Date.UTC(Number(iso.slice(0, 4)), Numb
 const deDias = (n: number) => new Date(n * 86400000).toISOString().slice(0, 10)
 export const fechaLarga = (f: string) => `${Number(f.slice(8, 10))} de ${MESES[Number(f.slice(5, 7)) - 1]}`
 const hoyIso = () => {
-  const f = import.meta.env.DEV ? (useRouteStore.getState().dev_simulated_today_iso ?? (window as unknown as { __demoHoy?: string }).__demoHoy ?? null) : null
+  // (V92b) En producción, la fecha simulada solo vale con el «Modo viajes de prueba» del administrador encendido.
+  const f = import.meta.env.DEV ? (useRouteStore.getState().dev_simulated_today_iso ?? (window as unknown as { __demoHoy?: string }).__demoHoy ?? null) : modoPruebasActivo() ? useRouteStore.getState().dev_simulated_today_iso : null
   if (f) return f
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -35,10 +37,10 @@ export function fechasDe(route: Route | null | undefined): { inicio: string; fin
   return r?.start && r?.end ? { inicio: r.start, fin: r.end } : null
 }
 
-/** El último día para reclamar: 30 días después del último día del viaje. */
+/** El último día para reclamar: 30 días después del último día del viaje. (V92b) Con el «Modo viajes de prueba» del administrador: sin último día (se puede reclamar siempre). */
 export function ultimoDiaDeReclamo(route: Route | null | undefined): string | null {
   const f = fechasDe(route)
-  return f ? deDias(aDias(f.fin) + PLAZO_DIAS) : null
+  return f && !modoPruebasActivo() ? deDias(aDias(f.fin) + PLAZO_DIAS) : null
 }
 
 /** «Puedes reclamar hasta el 13 de diciembre». */
@@ -53,7 +55,8 @@ export function faseDeReclamo(route: Route | null | undefined, hoy = hoyIso()): 
   if (!f) return 'sin_fechas'
   if (hoy < f.inicio) return 'antes'
   if (hoy <= f.fin) return 'durante'
-  return hoy <= (ultimoDiaDeReclamo(route) as string) ? 'despues' : 'cerrado'
+  const ultimo = ultimoDiaDeReclamo(route)
+  return ultimo == null || hoy <= ultimo ? 'despues' : 'cerrado'
 }
 
 /** El botón se ve durante el viaje y hasta que acaba el plazo. */
@@ -195,7 +198,7 @@ export async function reclamarConFotos(tripId: string, archivos: File[]): Promis
     const url = URL.createObjectURL(archivo)
     const foto: FotoDelReclamo = { id: siguienteId++, nombre: archivo.name, url, archivo, fecha: datos.tomadaEn ? datos.tomadaEn.slice(0, 10) : null }
     // (V78) La misma regla que la cámara: con la parada que le toca ahora en HOY (solo vale si la foto es de hoy: el servidor lo comprueba con la fecha de la foto).
-    const r = await enviarFotoDeGaleria({ tripId, nombre: '', archivo, libre: true, paradaHoy: paradaDeAhoraDeLaRuta(useRouteStore.getState().route, import.meta.env.DEV ? useRouteStore.getState().dev_simulated_today_iso : null) })
+    const r = await enviarFotoDeGaleria({ tripId, nombre: '', archivo, libre: true, paradaHoy: paradaDeAhoraDeLaRuta(useRouteStore.getState().route, import.meta.env.DEV || modoPruebasActivo() ? useRouteStore.getState().dev_simulated_today_iso : null) })
     poner({ hechas: i + 1 })
     if (!r) {
       // Sin red: el servidor no la ha visto; queda en la cola del móvil y se comprueba sola al volver la señal.

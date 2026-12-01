@@ -447,7 +447,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
 
   /* ── Un Visto ── */
-  async function vistoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, instante, ubicacion = null, recibido_en = null }) {
+  async function vistoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, instante, ubicacion = null, recibido_en = null, modo_pruebas = false }) {
     const c = await cargar(userId)
     const viaje = c.viajes[trip_id]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas', mensaje: 'Este viaje no tiene fechas: los logros se ganan en las fechas del viaje.', nuevos: [] }
@@ -457,7 +457,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const recibido = recibido_en ?? ahora().toISOString()
     const hay = queHayEn(c, viaje, sitio)
     const info = sitio ? sitioInfoUbic(viaje.destino, sitio, ubicacion) : { coords: null, radio_m: 150, nombre: stop_id }
-    const e = evaluarVisto({ instante, recibidoEn: recibido, ubicacion, sitio: info, viaje, destino: datos.destinos[viaje.destino], nombreSitio: info.nombre, ajustes: datos.ajustes })
+    const e = evaluarVisto({ instante, recibidoEn: recibido, ubicacion, sitio: info, viaje, destino: datos.destinos[viaje.destino], nombreSitio: info.nombre, ajustes: datos.ajustes, modoPruebas: modo_pruebas === true })
     if (!e.cuenta) return { ok: true, cuenta: false, motivo: e.motivo, mensaje: e.mensaje, ubic: e.ubic, ...hay, nuevos: [] }
     const fecha = parteLocal(instante, datos.destinos[viaje.destino].timezone).fecha
     const ya = c.hechos.find((h) => h.tipo === 'visto' && !h.deshecho_en && h.trip_id === trip_id && (stop_id ? h.stop_id === stop_id : h.sitio === sitio))
@@ -471,7 +471,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (pase.motivo === 'pregunta_medio_dia') return { ok: true, cuenta: false, motivo: 'pregunta_medio_dia', pregunta: pase.pregunta, ubic: e.ubic, ...hay, nuevos: [] }
     if (!pase.puede) return { ok: true, cuenta: false, motivo: pase.motivo, mensaje: null, ubic: e.ubic, ...hay, nuevos: [] }
     const antes = calcularCon(c)
-    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: viaje.destino, tipo: 'visto', sitio, stop_id, instante, recibido_en: recibido, ubic: e.ubic, valido: true, motivo: e.motivo, inicio: viaje.inicio, fin: viaje.fin })
+    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: viaje.destino, tipo: 'visto', sitio, stop_id, instante, recibido_en: recibido, ubic: e.ubic, valido: true, motivo: e.exento ? 'modo_pruebas' : e.motivo, inicio: viaje.inicio, fin: viaje.fin })
     const despues = calcularCon(c, [...c.hechos, fila], await repo.ordenPionero(userId))
     const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, [...c.hechos, fila])
     return { ok: true, cuenta: true, ubic: e.ubic, aviso: e.mensaje, sitio, ...queHayEn(c, viaje, sitio), hay_pedazo: hay.hay_pedazo && !nuevos.some((m) => m.tipo === 'suma'), nuevos, exp, id: fila.id }
@@ -502,16 +502,17 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     let ubic
     let motivo = null
     if (p.tipo === 'visto') {
-      const e = evaluarVisto({ instante: p.instante, recibidoEn: recibido, ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, ajustes: datos.ajustes })
+      const e = evaluarVisto({ instante: p.instante, recibidoEn: recibido, ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, ajustes: datos.ajustes, modoPruebas: p.modo_pruebas === true })
       if (!e.cuenta) return { ok: true, cuenta: false, motivo: e.motivo, mensaje: e.mensaje, ubic: e.ubic, unico: u.id, nuevos: [] }
       instante = p.instante
       ubic = e.ubic
-      motivo = e.motivo
+      motivo = e.exento ? 'modo_pruebas' : e.motivo
     } else {
-      const e = evaluarFoto({ origen: p.origen, tomadaEn: p.tomada_en, conCamara: p.origen === 'app' ? true : Boolean(p.con_camara), ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, recibidoEn: recibido, ajustes: datos.ajustes })
+      const e = evaluarFoto({ origen: p.origen, tomadaEn: p.tomada_en, conCamara: p.origen === 'app' ? true : Boolean(p.con_camara), ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, recibidoEn: recibido, ajustes: datos.ajustes, modoPruebas: p.modo_pruebas === true })
       if (!e.valida) return { ok: true, valida: false, motivo: e.motivo, mensaje: e.mensaje, unico: u.id, nuevos: [] }
       instante = e.instante
       ubic = e.ubic
+      motivo = e.exento ? 'modo_pruebas' : null
     }
     const yaLoTiene = aItems(c.logros).has(clave('*', LOGRO_UNICO, u.id))
     const repetido = c.hechos.some((h) => h.destino === DESTINO_UNICOS && h.sitio === u.id && !h.deshecho_en && h.trip_id === p.trip_id && (p.tipo === 'visto' ? h.tipo === 'visto' && h.stop_id === (p.stop_id ?? null) : false))
@@ -682,7 +683,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
 
   /* ── Una foto ── */
-  async function fotoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, libre = false, origen, tomada_en = null, con_camara = false, ubicacion = null, de_amigo = false, foto_id = null, recibido_en = null, parada_hoy = null }) {
+  async function fotoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, libre = false, origen, tomada_en = null, con_camara = false, ubicacion = null, de_amigo = false, foto_id = null, recibido_en = null, parada_hoy = null, modo_pruebas = false }) {
     const c = await cargar(userId)
     const viaje = c.viajes[trip_id]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas', mensaje: 'Este viaje no tiene fechas: los logros se ganan en las fechas del viaje.', nuevos: [] }
@@ -690,12 +691,12 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     // (V78) UNA SOLA REGLA para la foto SIN parada, la de la cámara de la app y la de la galería (`fotoLibre`): el servidor mira dónde se hizo la foto y qué parada le toca ahora al viajero en HOY
     // (`parada_hoy`, que manda la app) y decide qué sitios cuenta (ver `sitiosQueCuentaUnaFoto` en cerca.js). Sin ubicación devuelve `sin_ubicacion`; sin nada que ganar, `sin_logro_aqui`: la foto es válida,
     // va al álbum y no se guarda ningún hecho ni sale ningún aviso. Varias fotos de un sitio cuentan una vez (lo decide el motor).
-    if (!sitio && !stop_id && libre) return fotoLibre(userId, c, viaje, { origen, tomada_en, con_camara, ubicacion, foto_id, recibido_en, parada_hoy })
+    if (!sitio && !stop_id && libre) return fotoLibre(userId, c, viaje, { origen, tomada_en, con_camara, ubicacion, foto_id, recibido_en, parada_hoy, modo_pruebas })
     if (!sitio) return { ok: false, motivo: 'faltan_datos', nuevos: [] }
     const recibido = recibido_en ?? ahora().toISOString()
     // (LG1) La foto usa el radio de cada sitio; sin radio en los datos, 800 m (el Visto y «Ya estás aquí» siguen en 150).
     const info = sitioInfoUbic(viaje.destino, sitio, ubicacion, 800)
-    const e = evaluarFoto({ origen, tomadaEn: tomada_en, conCamara: origen === 'app' ? true : Boolean(con_camara), ubicacion, sitio: info, viaje, destino: datos.destinos[viaje.destino], nombreSitio: info.nombre, recibidoEn: recibido, ajustes: datos.ajustes })
+    const e = evaluarFoto({ origen, tomadaEn: tomada_en, conCamara: origen === 'app' ? true : Boolean(con_camara), ubicacion, sitio: info, viaje, destino: datos.destinos[viaje.destino], nombreSitio: info.nombre, recibidoEn: recibido, ajustes: datos.ajustes, modoPruebas: modo_pruebas === true })
     void de_amigo // (la foto de un amigo del grupo vale igual: no se mira quién la hizo)
     if (!e.valida) return { ok: true, valida: false, motivo: e.motivo, mensaje: e.mensaje, nuevos: [] }
     // Una foto de la galería se sube cuando se tiene acceso (el día de prueba o con el pase): la fecha que cuenta es la del día en que se sube («Lo de ayer también cuenta»).
@@ -705,7 +706,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const antes = calcularCon(c)
     // (V4) Una foto con ubicación hecha en una parada que lleva a varios sitios vale para el sitio donde está (la Caleta o la Playa), no para los dos; sin ubicación, para la parada entera.
     const sitioDeLaFoto = info.sitioId ?? sitio
-    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: viaje.destino, tipo: 'foto', sitio: sitioDeLaFoto, stop_id, instante: e.instante, recibido_en: recibido, ubic: e.ubic, valido: true, origen, foto_id, inicio: viaje.inicio, fin: viaje.fin })
+    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: viaje.destino, tipo: 'foto', sitio: sitioDeLaFoto, stop_id, instante: e.instante, recibido_en: recibido, ubic: e.ubic, valido: true, ...(e.exento ? { motivo: 'modo_pruebas' } : {}), origen, foto_id, inicio: viaje.inicio, fin: viaje.fin })
     const despues = calcularCon(c, [...c.hechos, fila], await repo.ordenPionero(userId))
     const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, [...c.hechos, fila])
     return { ok: true, valida: true, cuenta: true, nuevos, exp, id: fila.id }
@@ -729,11 +730,11 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
    * (V78) Una foto SIN parada (cámara de la app o galería, `libre`): cuenta para los sitios que decide `sitiosQueCuentaUnaFoto`. Se guarda un hecho por sitio (ubic 'cerca'). Devuelve `sitios`: los sitios donde cuenta
    * y, si no gana nada, `sin_logro_aqui` (con `ya_ganado: true` si estaba en un sitio con logro pero ya lo tenía todo).
    */
-  async function fotoLibre(userId, c, viaje, { origen, tomada_en, con_camara, ubicacion, foto_id, recibido_en, parada_hoy }) {
+  async function fotoLibre(userId, c, viaje, { origen, tomada_en, con_camara, ubicacion, foto_id, recibido_en, parada_hoy, modo_pruebas = false }) {
     const recibido = recibido_en ?? ahora().toISOString()
     const destinoDatos = datos.destinos[viaje.destino]
     const sinSitio = { coords: null, radio_m: 150 }
-    const e = evaluarFoto({ origen, tomadaEn: tomada_en, conCamara: origen === 'app' ? true : Boolean(con_camara), ubicacion, sitio: sinSitio, viaje, destino: destinoDatos, nombreSitio: '', recibidoEn: recibido, ajustes: datos.ajustes })
+    const e = evaluarFoto({ origen, tomadaEn: tomada_en, conCamara: origen === 'app' ? true : Boolean(con_camara), ubicacion, sitio: sinSitio, viaje, destino: destinoDatos, nombreSitio: '', recibidoEn: recibido, ajustes: datos.ajustes, modoPruebas: modo_pruebas === true })
     if (!e.valida) return { ok: true, valida: false, motivo: e.motivo, mensaje: e.mensaje, nuevos: [] }
     const tiene = ubicacion && Number.isFinite(ubicacion.lat) && Number.isFinite(ubicacion.lng)
     if (!tiene) return { ok: true, valida: true, cuenta: false, motivo: 'sin_ubicacion', instante: e.instante, nuevos: [] }
@@ -746,7 +747,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (!pase.puede) return { ok: true, valida: true, cuenta: false, motivo: pase.motivo, instante: e.instante, nuevos: [] }
     const antes = calcularCon(c)
     const filas = []
-    for (const s of ids) filas.push(await repo.insertarHecho({ user_id: userId, trip_id: viaje.id, destino: viaje.destino, tipo: 'foto', sitio: s, stop_id: null, instante: e.instante, recibido_en: recibido, ubic: 'cerca', valido: true, origen, foto_id: foto_id ?? null, inicio: viaje.inicio, fin: viaje.fin }))
+    for (const s of ids) filas.push(await repo.insertarHecho({ user_id: userId, trip_id: viaje.id, destino: viaje.destino, tipo: 'foto', sitio: s, stop_id: null, instante: e.instante, recibido_en: recibido, ubic: 'cerca', valido: true, ...(e.exento ? { motivo: 'modo_pruebas' } : {}), origen, foto_id: foto_id ?? null, inicio: viaje.inicio, fin: viaje.fin }))
     const despues = calcularCon(c, [...c.hechos, ...filas], await repo.ordenPionero(userId))
     const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, [...c.hechos, ...filas])
     return { ok: true, valida: true, cuenta: true, instante: e.instante, sitios: ids.map((s) => ({ sitio: s, nombre: nombreDeSitio(catalogos, viaje.destino, s) })), nuevos, exp, id: filas[0]?.id }
@@ -989,7 +990,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const r = datosDelPrimerDia({ datos, viaje, items: aItems(c.logros), route: fila?.route ?? null, kmAntes, paisVive: c.pais_vive ?? null, hoyIso: c.hoyIso })
     return r ? { ok: true, ...r } : { ok: false, motivo: 'sin_logros' }
   }
-  async function estado(userId, tripId) {
+  async function estado(userId, tripId, { modo_pruebas = false } = {}) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
@@ -1008,7 +1009,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
       ...est,
       colecciones,
       exp: resumenDeExp(expFinal(expCalculada(c, calcularCon(c), c.hechos).total, c.perfil?.exp_max ?? 0), datos.exp),
-      pendiente: pendientes({ datos, destino: viaje.destino, viaje, items: itemsMapa, hoy, nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s) }),
+      pendiente: pendientes({ datos, destino: viaje.destino, viaje, items: itemsMapa, hoy, nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }),
       // El puntito del botón: algo ganado cuya animación no se vio (se saltó).
       puntito: c.logros.some((f) => f.animacion_vista === false && (f.destino === viaje.destino || f.destino === GLOBAL)),
       viaje: { id: viaje.id, inicio: viaje.inicio, fin: viaje.fin, hoy },
@@ -1065,12 +1066,12 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { ok: true, colecciones: coleccionesDeSitio({ datos, destino: viaje.destino, sitio, items, nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s) }) }
   }
 
-  async function loDeAyer(userId, tripId) {
+  async function loDeAyer(userId, tripId, { modo_pruebas = false } = {}) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
     const items = aItems(c.logros)
-    return { ok: true, ...pendientes({ datos, destino: viaje.destino, viaje, items, hoy: hoyEn(viaje.destino), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s) }) }
+    return { ok: true, ...pendientes({ datos, destino: viaje.destino, viaje, items, hoy: hoyEn(viaje.destino), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }) }
   }
 
   /**
@@ -1092,12 +1093,12 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { ok: true, destino: viaje.destino, inicio: viaje.inicio, fin: viaje.fin, sitios }
   }
 
-  async function resumenDe(userId, tripId, { dia = null } = {}) {
+  async function resumenDe(userId, tripId, { dia = null, modo_pruebas = false } = {}) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
     const items = aItems(c.logros)
-    return { ok: true, ...resumen({ datos, destino: viaje.destino, items, viaje, desde: dia ?? viaje.inicio, hasta: dia ?? viaje.fin, hoy: hoyEn(viaje.destino), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s) }) }
+    return { ok: true, ...resumen({ datos, destino: viaje.destino, items, viaje, desde: dia ?? viaje.inicio, hasta: dia ?? viaje.fin, hoy: hoyEn(viaje.destino), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }) }
   }
 
   /** (LZ3) Los datos de logros que ve esta cuenta: sin los destinos ocultos (Lanzarote) si no es administrador. Sin `esAdminDeCuenta` o sin ocultos, todo igual que antes. */

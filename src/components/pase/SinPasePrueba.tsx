@@ -1,12 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { cuentasActivas } from '../../lib/cuentas'
 import { llamar, logrosActivos } from '../../lib/logros'
+import { esEntornoDePrueba } from '../../lib/recomendaciones'
 import { useSinPasePrueba } from '../../store/useSinPasePrueba'
+import { useModoPruebas } from '../../store/useModoPruebas'
+import { useRouteStore } from '../../store/useRouteStore'
 import { useCuenta } from '../cuenta/useCuenta'
 
 /**
  * «Verme como viajero sin pase» (Tanda 10B): pregunta al servidor si está encendido (solo el administrador lo ve encendido) y, si lo está, pone la etiqueta pequeña «Sin pase (prueba)», solo para él.
- * Nada del móvil puede encenderlo: esto solo lee.
+ * (V92b) La MISMA respuesta dice si está encendido el «Modo viajes de prueba» (también solo para el administrador): con él, la pastilla discreta «Modo pruebas». Una sola petición al abrir la app con cuenta
+ * (~100 bytes, una vez; no se repite). Nada del móvil puede encender ninguno de los dos: esto solo lee.
  */
 export function SinPasePrueba() {
   if (!cuentasActivas() || !logrosActivos()) return null
@@ -17,24 +21,53 @@ function Encendido() {
   const cuenta = useCuenta()
   const activo = useSinPasePrueba((s) => s.activo)
   const poner = useSinPasePrueba((s) => s.poner)
+  const modo = useModoPruebas((s) => s.activo)
+  const ponerModo = useModoPruebas((s) => s.poner)
   const uid = cuenta.tipo === 'cuenta' ? cuenta.uid : null
+  // `leido`: el servidor ya contestó (hasta entonces no se sabe si el modo está encendido y no se toca nada).
+  const [leido, setLeido] = useState(false)
   useEffect(() => {
     if (!uid) {
       poner(false)
+      ponerModo(false)
+      setLeido(true)
       return undefined
     }
     let vivo = true
-    void llamar<{ ok: boolean; activo: boolean }>('/api/pase/sin-pase').then((r) => {
-      if (vivo) poner(Boolean(r?.ok && r.activo))
+    void llamar<{ ok: boolean; activo: boolean; modo_pruebas?: boolean }>('/api/pase/sin-pase').then((r) => {
+      if (!vivo) return
+      poner(Boolean(r?.ok && r.activo))
+      ponerModo(Boolean(r?.ok && r.modo_pruebas))
+      setLeido(true)
     })
     return () => {
       vivo = false
     }
-  }, [uid, poner])
-  if (!activo) return null
+  }, [uid, poner, ponerModo])
+  // Con el modo apagado, la fecha simulada de una sesión anterior no se queda puesta en la app de verdad (en local y en las vistas previas, el panel de pruebas sigue siendo suyo).
+  useEffect(() => {
+    if (!leido || modo || esEntornoDePrueba()) return
+    if (useRouteStore.getState().dev_simulated_today_iso !== null) useRouteStore.getState().setDevSimulatedTodayIso(null)
+    try {
+      window.sessionStorage.removeItem('trazo:fecha-simulada')
+    } catch {
+      /* sin almacenamiento */
+    }
+  }, [leido, modo])
+  if (!activo && !modo) return null
+  const pastilla = 'rounded-b-md bg-[#1C2230] px-2.5 text-[9.5px] font-semibold leading-[13px] tracking-wide text-[#FFFDF8]'
   return (
-    <div data-sin-pase-prueba className="pointer-events-none fixed left-1/2 top-0 z-[70] -translate-x-1/2 rounded-b-md bg-[#1C2230] px-2.5 text-[9.5px] font-semibold leading-[13px] tracking-wide text-[#FFFDF8]">
-      Sin pase (prueba)
+    <div className="pointer-events-none fixed left-1/2 top-0 z-[70] flex -translate-x-1/2 gap-1">
+      {activo && (
+        <div data-sin-pase-prueba className={pastilla}>
+          Sin pase (prueba)
+        </div>
+      )}
+      {modo && (
+        <div data-modo-pruebas className={pastilla}>
+          Modo pruebas
+        </div>
+      )}
     </div>
   )
 }

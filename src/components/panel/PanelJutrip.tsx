@@ -9,6 +9,7 @@ import { Ventas } from './Ventas'
 import { SERIE } from './estilo'
 import { useTituloDelPanel } from './tituloDelPanel'
 import { useSinPruebas } from './pruebas'
+import { InterruptorModoPruebas } from './InterruptorModoPruebas'
 import { useCuenta } from '../cuenta/useCuenta'
 import { useMiNombreYFoto } from '../../store/useMiPerfil'
 
@@ -156,6 +157,7 @@ export function PanelJutrip(): ReactNode {
             Sin cuentas de prueba
           </label>
         )}
+        <InterruptorModoPruebas />
         {contenido}
       </main>
     </div>

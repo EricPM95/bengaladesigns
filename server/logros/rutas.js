@@ -23,7 +23,8 @@
  *   POST /api/pase/prueba/usar   { trip_id }          usar HOY de verdad sin [Visto] («Cómo llegar»): gasta la prueba o hace la pregunta de las 12:00
  *   POST /api/pase/prueba/responder { trip_id, respuesta: 'hoy'|'manana' }   la respuesta a «Te queda medio día…»
  *   GET  /api/pase/precios · POST /api/pase/precio { plan, personas }   los precios (data/pase/precios.json); paga todo el que compra
- *   GET  /api/pase/sin-pase           si «Verme como viajero sin pase» está encendido (solo el administrador lo ve encendido)
+ *   GET  /api/pase/sin-pase           si «Verme como viajero sin pase» está encendido (solo el administrador lo ve encendido) y, (V92b) en `modo_pruebas`, si lo está el «Modo viajes de prueba»
+ *   POST /api/admin/modo-pruebas  { activo }   (V92b) enciende o apaga el «Modo viajes de prueba» de la cuenta de administrador (en `app_metadata`, sin migración)
  *   GET  /api/admin/empezar-de-cero/puede   si esta cuenta ve el botón [Empezar de cero] (solo el administrador; lo decide el servidor)
  *   POST /api/admin/empezar-de-cero  { confirmar:true }   deja la cuenta de administrador como recién creada (Tanda 10J; solo su cuenta)
  *   /api/admin/logros/*           solo para la cuenta de administrador (LOGROS_ADMIN_EMAILS en el servidor)
@@ -56,6 +57,13 @@ export function esAdmin(usuario, env = process.env) {
   return Boolean(usuario) && usuario.is_anonymous !== true && (lista.includes(String(usuario.email ?? '').toLowerCase()) || ids.includes(usuario.id))
 }
 
+/**
+ * (V92b) EL «MODO VIAJES DE PRUEBA» del administrador: solo es verdad si la cuenta es de administrador (variables del servidor) Y lo encendió ella misma en el panel. Se guarda en `app_metadata.modo_pruebas` de
+ * Supabase Auth (sin migración): `app_metadata` solo lo escribe el servidor con su clave de servicio; el móvil no puede tocarlo (`user_metadata` sí, y por eso ese no se lee). Una cuenta que no es de administrador
+ * nunca lo tiene encendido, aunque ese campo exista; y el cuerpo de una petición nunca lo decide: la ruta lo pone ella.
+ */
+export const modoPruebasDe = (usuario, env = process.env) => esAdmin(usuario, env) && usuario?.app_metadata?.modo_pruebas === true
+
 export function registrarRutasLogros(app, { admin, servicio, repo, env = process.env, ahora = () => new Date() }) {
   if (!logrosActivos(env)) return false
   const { datos, catalogos } = servicio
@@ -85,8 +93,9 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   // La clave PÚBLICA de los avisos al móvil (la pública es pública por diseño: la necesita el móvil para suscribirse). La privada no sale nunca del servidor.
   app.get('/api/logros/push/clave', (_req, res) => res.json({ ok: pushActivo(env) && Boolean(env.VAPID_PUBLIC_KEY), clave: pushActivo(env) ? (env.VAPID_PUBLIC_KEY ?? null) : null }))
 
-  app.post('/api/logros/visto', conUsuario(async (req, res, u) => res.json(await servicio.visto(u.id, req.body ?? {}))))
-  app.post('/api/logros/foto', conUsuario(async (req, res, u) => res.json(await servicio.foto(u.id, req.body ?? {}))))
+  // (V92b) `modo_pruebas` NUNCA viene del móvil: se pisa con lo que dice la cuenta (administrador con el modo encendido); para cualquier otra, siempre false.
+  app.post('/api/logros/visto', conUsuario(async (req, res, u) => res.json(await servicio.visto(u.id, { ...(req.body ?? {}), modo_pruebas: modoPruebasDe(u, env) }))))
+  app.post('/api/logros/foto', conUsuario(async (req, res, u) => res.json(await servicio.foto(u.id, { ...(req.body ?? {}), modo_pruebas: modoPruebasDe(u, env) }))))
   // (HOY1) Lo que hay cerca del viajero: el juego (C16/C17), «Estás en…» (H8) y «Estás junto a…» (H8b). Solo se LEE; la ubicación no se guarda.
   app.post('/api/logros/cerca', conUsuario(async (req, res, u) => res.json(await servicio.cerca(u.id, req.body ?? {}))))
   // (V86b) El viaje ha acabado: se cuentan sus km para «La vuelta al mundo». Se pide UNA vez por viaje (el móvil lo apunta); lee lo mismo que un Visto (una carga de logros).
@@ -98,7 +107,7 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.get('/api/logros/destinos-nuevos', conUsuario(async (_req, res, u) => res.json(await servicio.destinosNuevos(u.id))))
   app.post('/api/logros/destinos-nuevos/visto', conUsuario(async (req, res, u) => res.json(await servicio.destinoVisto(u.id, String(req.body?.destino ?? '')))))
   app.post('/api/logros/destinos-nuevos/fotos', conUsuario(async (req, res, u) => res.json(await servicio.fotosDeExcursionSubidas(u.id, String(req.body?.destino ?? '')))))
-  app.get('/api/logros/estado', conUsuario(async (req, res, u) => res.json(await servicio.estado(u.id, String(req.query.trip_id ?? '')))))
+  app.get('/api/logros/estado', conUsuario(async (req, res, u) => res.json(await servicio.estado(u.id, String(req.query.trip_id ?? ''), { modo_pruebas: modoPruebasDe(u, env) }))))
   app.get('/api/logros/ficha', conUsuario(async (req, res, u) => res.json(await servicio.ficha(u.id, String(req.query.trip_id ?? ''), String(req.query.sitio ?? '')))))
   // (V5) Los sitios con logro del destino del viaje, para elegir de qué sitio es una foto de la galería sin ubicación.
   app.get('/api/logros/sitios', conUsuario(async (req, res, u) => res.json(await servicio.sitiosParaReclamar(u.id, String(req.query.trip_id ?? '')))))
@@ -122,8 +131,8 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   // (V16) Solo administradores (para cualquier otra cuenta, como si no existiera).
   app.get('/api/logros/version', conAdmin(async (_req, res) => res.json({ ok: true, commit: env.VERCEL_GIT_COMMIT_SHA ?? null, entorno: env.VERCEL ? 'vercel' : 'local', ahora: new Date().toISOString() })))
   app.post('/api/logros/yo-tambien', conUsuario(async (req, res, u) => res.json(await servicio.yoTambien(u.id, req.body ?? {}))))
-  app.get('/api/logros/lo-de-ayer', conUsuario(async (req, res, u) => res.json(await servicio.loDeAyer(u.id, String(req.query.trip_id ?? '')))))
-  app.get('/api/logros/resumen', conUsuario(async (req, res, u) => res.json(await servicio.resumenDe(u.id, String(req.query.trip_id ?? ''), { dia: req.query.dia ? String(req.query.dia) : null }))))
+  app.get('/api/logros/lo-de-ayer', conUsuario(async (req, res, u) => res.json(await servicio.loDeAyer(u.id, String(req.query.trip_id ?? ''), { modo_pruebas: modoPruebasDe(u, env) }))))
+  app.get('/api/logros/resumen', conUsuario(async (req, res, u) => res.json(await servicio.resumenDe(u.id, String(req.query.trip_id ?? ''), { dia: req.query.dia ? String(req.query.dia) : null, modo_pruebas: modoPruebasDe(u, env) }))))
   app.get('/api/logros/viajero', conUsuario(async (_req, res, u) => res.json(await servicio.logrosDeViajero(u.id))))
   app.get('/api/logros/exp', conUsuario(async (_req, res, u) => res.json(await servicio.expDe(u.id))))
   app.get('/api/logros/sorteo', conUsuario(async (_req, res, u) => (sorteoVisible() ? res.json(await servicio.sorteoDeCuenta(u.id)) : res.status(404).json({ ok: false, oculto: true }))))
@@ -173,7 +182,15 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   // «Verme como viajero sin pase» (Tanda 10B): el móvil solo LEE si está encendido (y solo para el administrador); quien lo enciende es la ruta de administrador, y solo su propia cuenta.
   app.get('/api/pase/sin-pase', conUsuario(async (_req, res, u) => {
     const eraAdmin = esAdmin(u, env)
-    res.json({ ok: true, es_admin: eraAdmin, activo: eraAdmin && repo.sinPaseDe ? await repo.sinPaseDe(u.id) : false })
+    // (V92b) La misma respuesta dice si el «Modo viajes de prueba» está encendido (solo el administrador lo ve encendido): así el móvil no hace otra petición. ~100 bytes, una vez al abrir la app con cuenta.
+    res.json({ ok: true, es_admin: eraAdmin, activo: eraAdmin && repo.sinPaseDe ? await repo.sinPaseDe(u.id) : false, modo_pruebas: modoPruebasDe(u, env) })
+  }))
+  // (V92b) Encender o apagar el «Modo viajes de prueba»: el `uid` sale de la sesión y solo con la cuenta de administrador (conAdmin: cualquier otra, 403). Se guarda en `app_metadata` (sin migración).
+  app.post('/api/admin/modo-pruebas', conAdmin(async (req, res, usuario) => {
+    if (typeof req.body?.activo !== 'boolean') return res.status(400).json({ ok: false, error: 'Falta decir si se enciende o se apaga.' })
+    const { error } = await admin.auth.admin.updateUserById(usuario.id, { app_metadata: { ...(usuario.app_metadata ?? {}), modo_pruebas: req.body.activo } })
+    if (error) return res.status(500).json({ ok: false, error: 'No se ha podido guardar. Todo queda como estaba.' })
+    return res.json({ ok: true, activo: req.body.activo })
   }))
   app.post('/api/pase/prueba/usar', conUsuario(async (req, res, u) => res.json(await servicio.usarHoy(u.id, req.body ?? {}))))
   app.post('/api/pase/prueba/responder', conUsuario(async (req, res, u) => res.json(await servicio.responderPrueba(u.id, req.body ?? {}))))

@@ -3,11 +3,15 @@ import type { DateRange } from '../../lib/types'
 import { isoToLocalDate, tocarDiaDelRango } from '../../lib/dateRange'
 import { textoDeDuracion } from '../../lib/duracionViaje'
 import { ACCENT, INK, MONO, SERIF, panelStyle } from './trazoUi'
+import { useModoPruebas } from '../../store/useModoPruebas'
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 /** Como mucho 21 días de viaje. */
 export const CALENDAR_MAX_DAYS = 21
+
+/** (V92b) ¿Un día queda sin poder elegirse por ser anterior a hoy? Siempre, salvo con el «Modo viajes de prueba» del administrador encendido. Pura. */
+export const diaPasadoSinElegir = (diaMs: number, hoyMs: number, modoPruebas: boolean): boolean => !modoPruebas && diaMs < hoyMs
 
 interface TrazoCalendarProps {
   /** Las fechas con las que se abre (el mes que se ve es el de la llegada). */
@@ -24,6 +28,8 @@ interface TrazoCalendarProps {
  * vuelta, de 21 días como mucho, sin días pasados, con el resumen «3 jun → 9 jun · 7 días» debajo.
  */
 export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCalendarProps) {
+  // (V92b) Con el «Modo viajes de prueba» del administrador encendido, el calendario deja elegir días anteriores a hoy (un viaje pasado queda como viaje terminado). Apagado, y para cualquier viajero, como siempre.
+  const pruebas = useModoPruebas((s) => s.activo)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const initial = dateRange ? isoToLocalDate(dateRange.start) : today
@@ -35,7 +41,7 @@ export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCale
   const first = new Date(cy, cm, 1)
   const offset = (first.getDay() + 6) % 7
   const daysInMonth = new Date(cy, cm + 1, 0).getDate()
-  const atMin = cy === today.getFullYear() && cm === today.getMonth()
+  const atMin = !pruebas && cy === today.getFullYear() && cm === today.getMonth()
   const maxEnd = start ? start + (CALENDAR_MAX_DAYS - 1) * 864e5 : null
 
   const clickDay = (ts: number) => {
@@ -104,7 +110,7 @@ export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCale
         {cells.map((cell) => {
           if (cell.ts == null) return <span key={cell.key} />
           const ts = cell.ts
-          const past = ts < today.getTime()
+          const past = diaPasadoSinElegir(ts, today.getTime(), pruebas)
           const tooFar = Boolean(start && !end && maxEnd && ts > maxEnd)
           const disabled = past || tooFar
           const isEdge = ts === start || ts === end

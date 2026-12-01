@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { Route } from '../../lib/types'
 import { useRouteStore } from '../../store/useRouteStore'
 import { usePruebasUi } from '../../store/usePruebasUi'
+import { useModoPruebas } from '../../store/useModoPruebas'
 import { fijarVersion, pagoActivo } from '../../lib/pago'
 import { esEntornoDePrueba } from '../../lib/recomendaciones'
 import { fijarLluviaDePrueba, lluviaDePruebaActiva } from '../../lib/lluviaDePrueba'
@@ -49,7 +50,7 @@ function Opciones({ opciones }: { opciones: { clave: string; texto: string; acti
   )
 }
 
-function Panel({ route }: { route: Route }) {
+function Panel({ route, completo }: { route: Route; completo: boolean }) {
   const abierto = usePruebasUi((state) => state.abierto)
   const abrir = usePruebasUi((state) => state.abrir)
   const cerrar = usePruebasUi((state) => state.cerrar)
@@ -88,23 +89,25 @@ function Panel({ route }: { route: Route }) {
       {abierto && (
         <HojaAbajo titleId="hoja-pruebas" onClose={cerrar} capa={95}>
           <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
-            Solo en pruebas
+            {completo ? 'Solo en pruebas' : 'Modo viajes de prueba'}
           </p>
           <h2 id="hoja-pruebas" className="mt-1 font-display text-[26px] leading-none text-text">
             Pruebas
           </h2>
 
-          <div className="mt-5 flex flex-col gap-2">
-            <span className="text-text/50" style={ojoStyle}>
-              Versión
-            </span>
-            <Opciones
-              opciones={[
-                { clave: 'gratis', texto: 'Gratis', activa: !pago, onElegir: () => { fijarVersion('gratis'); repintar() } },
-                { clave: 'completa', texto: 'De pago', activa: pago, onElegir: () => { fijarVersion('completa'); repintar() } },
-              ]}
-            />
-          </div>
+          {completo && (
+            <div className="mt-5 flex flex-col gap-2">
+              <span className="text-text/50" style={ojoStyle}>
+                Versión
+              </span>
+              <Opciones
+                opciones={[
+                  { clave: 'gratis', texto: 'Gratis', activa: !pago, onElegir: () => { fijarVersion('gratis'); repintar() } },
+                  { clave: 'completa', texto: 'De pago', activa: pago, onElegir: () => { fijarVersion('completa'); repintar() } },
+                ]}
+              />
+            </div>
+          )}
 
           <div className="mt-5 flex flex-col gap-2">
             <span className="text-text/50" style={ojoStyle}>
@@ -132,17 +135,19 @@ function Panel({ route }: { route: Route }) {
             </div>
           </div>
 
-          <div className="mt-5 flex flex-col gap-2">
-            <span className="text-text/50" style={ojoStyle}>
-              Lluvia de prueba
-            </span>
-            <Opciones
-              opciones={[
-                { clave: 'lluvia-si', texto: 'Sí', activa: lluvia, onElegir: () => { fijarLluviaDePrueba(true); repintar() } },
-                { clave: 'lluvia-no', texto: 'No', activa: !lluvia, onElegir: () => { fijarLluviaDePrueba(false); repintar() } },
-              ]}
-            />
-          </div>
+          {completo && (
+            <div className="mt-5 flex flex-col gap-2">
+              <span className="text-text/50" style={ojoStyle}>
+                Lluvia de prueba
+              </span>
+              <Opciones
+                opciones={[
+                  { clave: 'lluvia-si', texto: 'Sí', activa: lluvia, onElegir: () => { fijarLluviaDePrueba(true); repintar() } },
+                  { clave: 'lluvia-no', texto: 'No', activa: !lluvia, onElegir: () => { fijarLluviaDePrueba(false); repintar() } },
+                ]}
+              />
+            </div>
+          )}
         </HojaAbajo>
       )}
     </>
@@ -150,9 +155,13 @@ function Panel({ route }: { route: Route }) {
 }
 
 /**
- * EL PANEL DE PRUEBAS (Tanda 6z6): un botón «Pruebas» abajo a la izquierda, por encima de la barra, que abre una hoja con la versión (gratis o de pago), el momento del viaje (con el simulador de fecha) y, desde la 6z6d, la «lluvia de prueba» (la app se porta como si el servidor dijera que llueve). (Los números de «me gusta» de prueba se quitaron en la 6y10: los de partida son datos reales.) SOLO en local y en las vistas previas (`esEntornoDePrueba`, src/lib/recomendaciones.ts); en producción no se pinta nada.
+ * EL PANEL DE PRUEBAS (Tanda 6z6; V92b: también en producción, solo para el administrador con el «Modo viajes de prueba» encendido y solo con «Momento del viaje»): un botón «Pruebas» abajo a la izquierda, por encima de la barra, que abre una hoja con la versión (gratis o de pago), el momento del viaje (con el simulador de fecha) y, desde la 6z6d, la «lluvia de prueba» (la app se porta como si el servidor dijera que llueve). (Los números de «me gusta» de prueba se quitaron en la 6y10: los de partida son datos reales.) SOLO en local y en las vistas previas (`esEntornoDePrueba`, src/lib/recomendaciones.ts); en producción no se pinta nada.
  */
 export function PanelDePruebas({ route }: { route: Route }) {
-  if (!esEntornoDePrueba()) return null
-  return <Panel route={route} />
+  // (V92b) En producción (jutrip.app) el panel NO existe para nadie, salvo para el administrador con el «Modo viajes de prueba» encendido (lo decide el servidor, `useModoPruebas`): entonces solo trae «Momento del viaje»
+  // (la fecha simulada, para ponerse en cualquier día del viaje y ver HOY como si estuviera allí). La versión gratis/de pago y la lluvia de prueba siguen siendo solo de local y de las vistas previas.
+  const modo = useModoPruebas((s) => s.activo)
+  const entorno = esEntornoDePrueba()
+  if (!entorno && !modo) return null
+  return <Panel route={route} completo={entorno} />
 }

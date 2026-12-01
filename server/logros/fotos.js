@@ -73,20 +73,24 @@ export function instanteDeToma(tomadaEn, tz) {
  * Un Visto: ¿dónde estaba y cuenta para logros?
  * @returns {{ cuenta: boolean, ubic: 'cerca'|'lejos'|'sin', motivo: string|null, mensaje: string|null }}
  */
-export function evaluarVisto({ instante, recibidoEn, ubicacion, sitio, viaje, destino, nombreSitio, ajustes }) {
+export function evaluarVisto({ instante, recibidoEn, ubicacion, sitio, viaje, destino, nombreSitio, ajustes, modoPruebas = false }) {
   const tz = destino.timezone
   const loc = parteLocal(instante, tz)
   const ubic = dondeEstoy(ubicacion, sitio.coords, sitio.radio_m)
-  if (!loc || loc.fecha < viaje.inicio || loc.fecha > viaje.fin) {
+  // (V92b) `modoPruebas` lo pone SOLO el servidor (administrador con «Modo viajes de prueba» encendido): ni la fecha ni el plazo cuentan; la ubicación sí.
+  const fueraDeFechas = !loc || loc.fecha < viaje.inicio || loc.fecha > viaje.fin
+  if (fueraDeFechas && !(modoPruebas && loc)) {
     return { cuenta: false, ubic, motivo: 'fuera_de_fechas', mensaje: ajustes.mensajes.fuera_de_fechas }
   }
   const recibido = parteLocal(recibidoEn ?? instante, tz)
-  if (recibido && recibido.fecha > sumarDias(viaje.fin, ajustes.plazo_reclamar_dias)) {
+  const fueraDePlazo = Boolean(recibido && recibido.fecha > sumarDias(viaje.fin, ajustes.plazo_reclamar_dias))
+  if (fueraDePlazo && !modoPruebas) {
     return { cuenta: false, ubic, motivo: 'fuera_de_plazo', mensaje: ajustes.mensajes.fuera_de_plazo }
   }
   if (ubic === 'lejos') return { cuenta: false, ubic, motivo: 'lejos', mensaje: rellenar(ajustes.mensajes.lejos, { sitio: nombreSitio, en_sitio: conArticulo(destino.clave ?? 'roma', nombreSitio, 'en') }) }
   // Sin ubicación se guarda el Visto igualmente: el pedazo espera una foto («Activa tu ubicación o haz una foto para ganar tu pedazo»).
-  return { cuenta: true, ubic, motivo: ubic === 'sin' ? 'sin_ubicacion' : null, mensaje: ubic === 'sin' ? ajustes.mensajes.sin_ubicacion : null }
+  // `exento`: se ha dejado pasar solo por el modo de pruebas (el hecho se guarda con `motivo: 'modo_pruebas'` y el motor no le mira la fecha).
+  return { cuenta: true, ubic, motivo: ubic === 'sin' ? 'sin_ubicacion' : null, mensaje: ubic === 'sin' ? ajustes.mensajes.sin_ubicacion : null, exento: modoPruebas && (fueraDeFechas || fueraDePlazo) }
 }
 
 /**
@@ -98,16 +102,25 @@ export function evaluarVisto({ instante, recibidoEn, ubicacion, sitio, viaje, de
  * @param {{lat,lng}|null} p.ubicacion  la que traiga la foto (o, si es de la app, la del móvil en ese momento)
  * @returns {{ valida: boolean, ubic: 'cerca'|'lejos'|'sin', instante: string|null, motivo: string|null, mensaje: string|null }}
  */
-export function evaluarFoto({ origen, tomadaEn, conCamara, ubicacion, sitio, viaje, destino, nombreSitio, recibidoEn, ajustes }) {
+export function evaluarFoto({ origen, tomadaEn, conCamara, ubicacion, sitio, viaje, destino, nombreSitio, recibidoEn, ajustes, modoPruebas = false }) {
   const tz = destino.timezone
   const M = ajustes.mensajes
   const no = (motivo, mensaje, ubic = 'sin', instante = null) => ({ valida: false, ubic, instante, motivo, mensaje })
   const recibido = parteLocal(recibidoEn, tz)
   if (!recibido) return no('sin_datos', M.foto_sin_datos)
+  // (V92b) `modoPruebas` lo pone SOLO el servidor (administrador con «Modo viajes de prueba» encendido): a la foto no se le mira la fecha (ni el plazo de 30 días, ni «desde casa»); la ubicación, SIEMPRE.
+  // `exento` = se ha dejado pasar solo por eso (el hecho se guarda con `motivo: 'modo_pruebas'` y el motor no le mira la fecha).
+  let exento = false
   const limite = sumarDias(viaje.fin, ajustes.plazo_reclamar_dias)
-  if (recibido.fecha > limite) return no('fuera_de_plazo', M.fuera_de_plazo)
+  if (recibido.fecha > limite) {
+    if (!modoPruebas) return no('fuera_de_plazo', M.fuera_de_plazo)
+    exento = true
+  }
   const desdeCasa = recibido.fecha > viaje.fin
-  if (origen === 'app' && desdeCasa) return no('desde_casa', M.desde_casa)
+  if (origen === 'app' && desdeCasa) {
+    if (!modoPruebas) return no('desde_casa', M.desde_casa)
+    exento = true
+  }
   if (origen !== 'app' && origen !== 'galeria') return no('origen_raro', M.foto_sin_datos)
 
   let instante
@@ -118,15 +131,21 @@ export function evaluarFoto({ origen, tomadaEn, conCamara, ubicacion, sitio, via
   } else {
     if (!conCamara) return no('no_camara', M.foto_no_camara)
     instante = instanteDeToma(tomadaEn, tz)
-    if (!instante) return no('sin_fecha', M.foto_sin_fecha)
+    if (!instante) {
+      if (!modoPruebas) return no('sin_fecha', M.foto_sin_fecha)
+      // Sin fecha en la foto, en el modo de pruebas vale la hora en que llega (la columna del hecho la pide).
+      instante = new Date(recibidoEn).toISOString()
+      exento = true
+    }
   }
   const loc = parteLocal(instante, tz)
   if (loc.fecha < viaje.inicio || loc.fecha > viaje.fin) {
-    return no('otra_fecha', rellenar(M.foto_otra_fecha, { fecha: fechaLarga(loc.fecha), ...desdeHasta(viaje) }), 'sin', instante)
+    if (!modoPruebas) return no('otra_fecha', rellenar(M.foto_otra_fecha, { fecha: fechaLarga(loc.fecha), ...desdeHasta(viaje) }), 'sin', instante)
+    exento = true
   }
   const ubic = dondeEstoy(ubicacion, sitio.coords, sitio.radio_m)
   if (ubic === 'lejos') return no('otro_sitio', rellenar(M.foto_otro_sitio, { sitio: nombreSitio, de_sitio: conArticulo(destino.clave ?? 'roma', nombreSitio, 'de') }), 'lejos', instante)
-  return { valida: true, ubic, instante, motivo: null, mensaje: null }
+  return { valida: true, ubic, instante, motivo: null, mensaje: null, exento }
 }
 
 /** «10» y «14 de octubre» para «Elige una del 10 al 14 de octubre.» */

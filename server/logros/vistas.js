@@ -259,12 +259,13 @@ function nombresDeLoQueDa(d, destino, items, sitio) {
   return d.colecciones.filter((c) => c.sitios.includes(sitio) && !items.get(clave(destino, 'pedazo', `${c.id}:${sitio}`))).map((c) => c.nombre)
 }
 
-export function pendientes({ datos, destino, viaje, items, hoy, nombreDe = null }) {
+export function pendientes({ datos, destino, viaje, items, hoy, nombreDe = null, sinPlazo = false }) {
   const d = datos.destinos[destino]
   const plazo = datos.ajustes.plazo_reclamar_dias
   const acabado = hoy > viaje.fin
   const quedan = acabado ? diasEntre(hoy, sumarDias(viaje.fin, plazo)) : null
-  const enPlazo = !acabado || (quedan != null && quedan >= 0)
+  // (V92b) `sinPlazo` lo pone SOLO el servidor (administrador con «Modo viajes de prueba»): se puede reclamar pasados los 30 días; sin cuenta atrás.
+  const enPlazo = sinPlazo || !acabado || (quedan != null && quedan >= 0)
   const lista = []
   if (enPlazo) {
     for (const dia of viaje.dias ?? []) {
@@ -293,7 +294,9 @@ export function pendientes({ datos, destino, viaje, items, hoy, nombreDe = null 
     dias_para_reclamar: quedan != null && quedan >= 0 ? quedan : null,
     plazo_pasado: acabado && !enPlazo,
     texto:
-      acabado && enPlazo && lista.length > 0
+      acabado && enPlazo && lista.length > 0 && quedan != null && quedan < 0
+        ? `Tienes ${(sorpresas || lista.length) === 1 ? 'tu' : 'tus'} ${sorpresas || lista.length} ${sorpresas ? ((sorpresas === 1) ? 'sorpresa' : 'sorpresas') : (lista.length === 1 ? 'gema' : 'gemas')} de ${d.ciudad} por reclamar`
+        : acabado && enPlazo && lista.length > 0
         ? `${quedan === 1 ? 'Te queda 1 día' : `Te quedan ${quedan} días`} para reclamar ${(sorpresas || lista.length) === 1 ? 'tu' : 'tus'} ${sorpresas || lista.length} ${sorpresas ? ((sorpresas === 1) ? 'sorpresa' : 'sorpresas') : (lista.length === 1 ? 'gema' : 'gemas')} de ${d.ciudad}`
         : !acabado && sorpresas > 0
           ? 'Te espera una sorpresa: sube tu foto'
@@ -307,7 +310,7 @@ export function pendientes({ datos, destino, viaje, items, hoy, nombreDe = null 
 
 /** (V79) Los logros que se dibujan con la medalla del nivel que toca por el total que llevan. */
 const CUENTAN_POR_TOTAL = new Set(['pais', 'destino_nuevo', 'maravilla', 'patrimonio', 'continente'])
-export function resumen({ datos, destino, items, viaje, desde = null, hasta = null, hoy, nombreDe = null }) {
+export function resumen({ datos, destino, items, viaje, desde = null, hasta = null, hoy, nombreDe = null, sinPlazo = false }) {
   const d = datos.destinos[destino]
   const dentro = (it) => {
     if (!desde) return true
@@ -331,7 +334,7 @@ export function resumen({ datos, destino, items, viaje, desde = null, hasta = nu
       return { clave: it.clave, logro: it.logro, escalon: it.escalon, destino: it.destino, en: it.en, ...(n ? { n } : {}), ...(nombre ? { nombre } : {}) }
     }),
     por_categoria: Object.fromEntries(Object.entries(porCategoria).map(([k, v]) => [k, v.length])),
-    pendiente: pendientes({ datos, destino, viaje, items, hoy, nombreDe }),
+    pendiente: pendientes({ datos, destino, viaje, items, hoy, nombreDe, sinPlazo }),
     // Cuál de los dos textos del resumen del viaje toca.
     texto_viaje: completas >= t.minimo_colecciones && secretos >= t.minimo_secretos ? t.wow : rellenar(t.con_ganas.replace('{n} secretos', '{n} {secretos}'), { n: queda, secretos: queda === 1 ? 'secreto' : 'secretos' }),
     texto_viaje_tipo: completas >= t.minimo_colecciones && secretos >= t.minimo_secretos ? 'wow' : 'con_ganas',
