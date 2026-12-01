@@ -6,7 +6,7 @@ import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type DestinoGanado, type FilaDeViajero, type Ganados, type PaisGanado } from './api'
 import { ChapaDeFila } from './dibujo'
 import { COLOR_DE_GRADO, FONDO_DE_GRADO, GRUPO, NOMBRE_DE_GRADO } from './formato'
-import { BloqueExclusivos, BloqueMaravillas, CabeceraDeColeccion } from './Escaparates'
+import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, CabeceraDeColeccion } from './Escaparates'
 
 /**
  * «TODOS MIS LOGROS» (T1, T2): el resumen de arriba, «Por destino» con sus dos vistas (Destinos y Países), los logros de viajero por grupos con «Ver todo», Las 7 maravillas y los Exclusivos.
@@ -46,7 +46,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
           ) : (
             <div style={{ flex: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: '0 16px' }}>
               {g.paises.map((p) => (
-                <TarjetaDePais key={p.pais} p={p} />
+                <TarjetaDePais key={p.pais} p={p} unicos={g.sitios_unicos?.por_pais.find((x) => x.pais === p.pais) ?? null} />
               ))}
             </div>
           )}
@@ -72,6 +72,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
       ))}
 
       <BloqueMaravillas g={g} />
+      <BloqueSitiosUnicos g={g} />
       <BloqueExclusivos g={g} enVitrina={enVitrina} />
     </main>
   )
@@ -114,25 +115,30 @@ export function resumenDeDestino(d: DestinoGanado): string {
 }
 
 function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolean }): ReactNode {
-  const grado = d.sello.grado ?? 'bronce'
-  const color = d.sello.grado ? COLOR_DE_GRADO[grado] : 'rgba(28,34,48,.45)'
+  const grado = d.sello?.grado ?? 'bronce'
+  const color = d.sello?.grado ? COLOR_DE_GRADO[grado] : 'rgba(28,34,48,.45)'
   const pct = Math.round(d.avance * 100)
-  const foto = useFotoDeDestino(d.destino, d.ciudad)
+  const fotoDeDestino = useFotoDeDestino(d.destino, d.ciudad)
   // La medalla del destino, con el nombre y el grado de la hoja de logros («Primeros pasos en Roma · Bronce»): es la misma cosa (el sello principal del destino), no «Sello de plata».
-  const medalla = d.sello.grado ? `${NOMBRE_DE_GRADO[grado]} · ${d.sello.nombre_grado ?? d.sello.nombre}` : 'Por conseguir'
+  const medalla = d.sello?.grado ? `${NOMBRE_DE_GRADO[grado]} · ${d.sello.nombre_grado ?? d.sello.nombre}` : 'Por conseguir'
+  // (V90 N4) Visitado en una excursión de un día: «Visitada en una excursión de un día desde Roma · 12 mar 2026»; si el destino aún no existe en la app, medalla vacía y «Aún sin medalla · Llegará pronto a Jutrip», con la foto del lugar.
+  const ex = d.excursion ?? null
+  const sinDestino = Boolean(ex?.sin_destino_aun)
+  const foto = sinDestino ? (ex?.foto ?? fotoDeDestino) : fotoDeDestino
+  const notaExcursion = ex ? `Visitada en una excursión de un día desde ${ex.desde} · ${fechaCorta(ex.fecha)}` : null
   return (
     <button type="button" data-tarjeta-de-destino={d.destino} onClick={() => useLogrosPantallas.getState().abrir({ t: 'destino', destino: d.destino })} style={{ flex: 'none', width: sola ? '100%' : 292, scrollSnapAlign: 'start', position: 'relative', padding: 0, textAlign: 'left', cursor: 'pointer', borderRadius: 24, overflow: 'hidden', background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 14px 28px -22px rgba(28,34,48,.5)', color: 'inherit' }}>
       <span data-foto-de-destino={foto ? '1' : '0'} style={{ display: 'block', position: 'relative', height: sola ? 170 : 120, background: foto ? `center/cover url(${foto})` : FONDO_DE_GRADO[grado] }}>
         <span aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.35),transparent 55%),linear-gradient(to top,rgba(20,16,26,.5),transparent 60%)' }} />
       </span>
       <span style={{ position: 'absolute', left: 14, top: sola ? 130 : 80, filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.35))' }}>
-        <Sello id={d.sello.id} grado={grado as GradoDeSello} tam={70} animado={false} />
+        {d.sello ? <Sello id={d.sello.id} grado={grado as GradoDeSello} tam={70} animado={false} /> : <MedallaVacia />}
       </span>
       <span style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px 14px 94px' }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ font: "400 24px/1 'Instrument Serif',serif" }}>{d.ciudad}</span>
-          <span data-medalla-del-destino style={{ font: "600 10.5px/1.25 'Geist Mono',monospace", color }}>{medalla}</span>
-          <span data-numeros-del-destino style={{ font: "500 11.5px/1.3 'Geist'", color: 'rgba(28,34,48,.62)' }}>{resumenDeDestino(d)}</span>
+          <span data-medalla-del-destino style={{ font: "600 10.5px/1.25 'Geist Mono',monospace", color }}>{sinDestino ? 'Aún sin medalla · Llegará pronto a Jutrip' : medalla}</span>
+          {notaExcursion ? <span data-excursion-del-destino style={{ font: "500 11.5px/1.3 'Geist'", color: 'rgba(28,34,48,.62)' }}>{notaExcursion}</span> : <span data-numeros-del-destino style={{ font: "500 11.5px/1.3 'Geist'", color: 'rgba(28,34,48,.62)' }}>{resumenDeDestino(d)}</span>}
         </span>
         <span aria-label={`${pct} por ciento del destino`} style={{ position: 'relative', width: 44, height: 44, flex: 'none' }}>
           <svg width="44" height="44" viewBox="0 0 44 44" style={{ transform: 'rotate(-90deg)' }} aria-hidden>
@@ -146,7 +152,16 @@ function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolea
   )
 }
 
-function TarjetaDePais({ p }: { p: PaisGanado }): ReactNode {
+/** (V90) La medalla vacía de un destino que aún no existe en la app: el aro de la medalla, sin nada dentro. */
+function MedallaVacia(): ReactNode {
+  return <span aria-hidden data-medalla-vacia style={{ display: 'block', width: 70, height: 70, borderRadius: '50%', border: '2px dashed rgba(255,253,248,.85)', background: 'rgba(20,16,26,.35)' }} />
+}
+
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+/** «12 mar 2026» de una fecha AAAA-MM-DD. */
+export const fechaCorta = (f: string): string => (/^\d{4}-\d{2}-\d{2}/.test(f) ? `${Number(f.slice(8, 10))} ${MESES_CORTOS[Number(f.slice(5, 7)) - 1]} ${f.slice(0, 4)}` : f)
+
+function TarjetaDePais({ p, unicos = null }: { p: PaisGanado; unicos?: NonNullable<Ganados['sitios_unicos']>['por_pais'][number] | null }): ReactNode {
   const dentro = p.destinos.length > 0 && p.destinos.every((d) => d.dentro_de_otro)
   const resumen = dentro ? `dentro del viaje a ${p.destinos[0]?.ciudad ?? ''}` : `${p.destinos.length} ${p.destinos.length === 1 ? 'destino' : 'destinos'}`
   return (
@@ -166,6 +181,12 @@ function TarjetaDePais({ p }: { p: PaisGanado }): ReactNode {
           )),
         )}
       </div>
+      {unicos && (
+        <span data-unicos-del-pais={p.pais} style={{ font: "500 11px 'Geist Mono',monospace", color: 'rgba(28,34,48,.55)' }}>
+          Sitios únicos · {unicos.ganados} de {unicos.total}
+          {unicos.sitios.filter((s) => s.ganado).map((s) => ` · ${s.nombre}`).join('')}
+        </span>
+      )}
     </div>
   )
 }

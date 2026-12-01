@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { sonar } from '../../../lib/sonidos'
-import { cierreDeLaVuelta, etapaDeLaMeta, TIEMPOS_DE_LA_VUELTA, vistaEnElInstante } from '../../../lib/vueltaDelViaje'
+import { cierreDeLaVuelta, etapaDeLaMeta, metalDeLaMeta, TIEMPOS_DE_LA_VUELTA, vistaEnElInstante } from '../../../lib/vueltaDelViaje'
 import { textoDeKm } from '../../../../shared/logros/kilometros.js'
 // La medalla es la pieza de Design «Medalla Destino» con el globo (la misma que dibuja las medallas de destino del resto de la app).
 const MedallaDestino = lazy(() => import('../dibujos/piezas/MedallaDestino'))
@@ -62,14 +62,14 @@ export default function VueltaDelViaje({ antes, suma, alSeguir }: { antes: numbe
         <span data-medalla-vieja style={{ position: 'absolute', inset: 0, opacity: v.opacidadVieja, transform: `scale(${1 - (1 - v.opacidadVieja) * 0.25})` }}>
           <span style={{ display: 'inline-block', filter: v.vieja ? undefined : 'grayscale(1)', opacity: v.vieja ? undefined : 0.55 }}>
             <Suspense fallback={null}>
-              <MedallaDestino stage={etapaDeLaMeta(v.vieja?.km ?? 0)} icon="globo" size={190} />
+              <MedallaDestino stage={etapaDeLaMeta(v.vieja?.km ?? 0)} metal={metalDeLaMeta(v.vieja?.km ?? 0)} icon="globo" size={190} />
             </Suspense>
           </span>
         </span>
         {v.nueva && (
           <span data-medalla-nueva style={{ position: 'absolute', inset: 0, opacity: v.opacidadNueva, transform: `scale(${0.55 + 0.45 * v.opacidadNueva})` }}>
             <Suspense fallback={null}>
-              <MedallaDestino stage={etapaDeLaMeta(v.nueva.km)} icon="globo" size={190} />
+              <MedallaDestino stage={etapaDeLaMeta(v.nueva.km)} metal={metalDeLaMeta(v.nueva.km)} icon="globo" size={190} />
             </Suspense>
           </span>
         )}

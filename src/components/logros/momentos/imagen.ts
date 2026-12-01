@@ -180,31 +180,270 @@ export async function imagenDeViaje(e: EstadoLogros, pie: DatosDelPie | null = n
   return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'))
 }
 
-/** (V84) C3 · Compartir mi día: la medalla que tienes, lo que ganó ese día en una línea cada cosa, y la fecha. Sin pedir nada a nadie: todo viene de lo que enseña el resumen. */
-export async function imagenDeDia(d: { ciudad: string; iso: string | null; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[] }, pie: DatosDelPie | null = null): Promise<Blob | null> {
+/** (V90, Design «Compartir Imagenes» S2) Un trozo de una cadena de caracteres con espacio entre letras, para los textos pequeños en mayúsculas (el lienzo lo soporta con `letterSpacing`; si no, sale sin espacio). */
+function conEspacio(ctx: CanvasRenderingContext2D, px: number): void {
+  try {
+    ;(ctx as unknown as { letterSpacing: string }).letterSpacing = `${px}px`
+  } catch {
+    /* sin letterSpacing */
+  }
+}
+function sinEspacio(ctx: CanvasRenderingContext2D): void {
+  conEspacio(ctx, 0)
+}
+const FECHA_MAYUS = (iso: string): string => {
+  const f = new Date(`${iso}T12:00:00`)
+  const dias = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO']
+  return `${dias[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]!.toUpperCase()} ${f.getFullYear()}`
+}
+/** El fondo de las imágenes de historia de «Compartir Imagenes» (S1 y S2): el azul noche de Design con su borde dorado. */
+function fondoDeHistoria(ctx: CanvasRenderingContext2D): void {
+  const g = ctx.createRadialGradient(ANCHO * 0.8, 0, 0, ANCHO * 0.8, 0, ALTO * 0.95)
+  g.addColorStop(0, '#3A3F66')
+  g.addColorStop(0.45, '#232846')
+  g.addColorStop(1, '#161A2C')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, ANCHO, ALTO)
+  ctx.strokeStyle = 'rgba(243,213,154,.4)'
+  ctx.lineWidth = 4.5
+  ctx.strokeRect(2, 2, ANCHO - 4, ALTO - 4)
+}
+const MARCA_JUTRIP = (ctx: CanvasRenderingContext2D, y: number): void => {
+  ctx.font = "600 30px 'Geist Mono',monospace"
+  ctx.fillStyle = '#B58A2E'
+  ctx.textAlign = 'center'
+  conEspacio(ctx, 9)
+  ctx.fillText('JUTRIP', ANCHO / 2 + 4, y)
+  sinEspacio(ctx)
+}
+/** Una foto recortada («cover») dentro de un cuadro con borde blanco, sombra y un poco girada, como las de Design. */
+function pintarFotoDeDia(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, h: number, giro: number): void {
+  ctx.save()
+  ctx.translate(x + w / 2, y + h / 2)
+  ctx.rotate((giro * Math.PI) / 180)
+  ctx.shadowColor = 'rgba(0,0,0,.6)'
+  ctx.shadowBlur = 30
+  ctx.shadowOffsetY = 18
+  const r = 42
+  ctx.beginPath()
+  ctx.roundRect(-w / 2, -h / 2, w, h, r)
+  ctx.fillStyle = '#E8DFCB'
+  ctx.fill()
+  ctx.shadowColor = 'transparent'
+  ctx.save()
+  ctx.clip()
+  if (img) {
+    const k = Math.max(w / img.width, h / img.height)
+    ctx.drawImage(img, -(img.width * k) / 2, -(img.height * k) / 2, img.width * k, img.height * k)
+  }
+  ctx.restore()
+  ctx.beginPath()
+  ctx.roundRect(-w / 2, -h / 2, w, h, r)
+  ctx.strokeStyle = 'rgba(255,253,248,.85)'
+  ctx.lineWidth = 6
+  ctx.stroke()
+  ctx.restore()
+}
+
+/**
+ * (V90, Design «Compartir Imagenes» S2 · «Mi día», 1080 × 1920) `[Compartir mi día]` del Resumen del día: «MI DÍA EN ROMA», la fecha, la medalla del destino que tiene, hasta 3 fotos de ese día (si no hay, sin fotos) y lo ganado
+ * (cada cosa con su número grande dorado). Sustituye a la imagen de V84 (C3). Las fotos se piden con `crossOrigin` (si una no se puede leer, se salta: la imagen sale igual).
+ */
+export async function imagenDeDia(d: { ciudad: string; iso: string | null; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[]; fotos?: string[]; nombre?: string | null }, pie: DatosDelPie | null = null): Promise<Blob | null> {
+  void pie
   await document.fonts?.ready
   const c = document.createElement('canvas')
   c.width = ANCHO
   c.height = ALTO
   const ctx = c.getContext('2d')
   if (!ctx) return null
-  fondo(ctx)
-  texto(ctx, d.manana ? 'MI DÍA DE AYER' : 'MI DÍA', ANCHO / 2, 250, "600 34px 'Geist Mono',monospace", '#F3D59A')
-  texto(ctx, d.ciudad || 'Mi viaje', ANCHO / 2, 380, "400 150px 'Instrument Serif',serif", '#FFFDF8')
-  if (d.medalla) {
-    const img = await dibujoAImagen(createElement(Sello, { id: d.medalla.id, grado: d.medalla.grado as GradoDeSello, tam: 520 }), 520)
-    pintarDibujo(ctx, img, ANCHO / 2, 800, 520, d.medalla.id)
-  }
-  let y = 1180
-  for (const l of d.lineas.slice(0, 5)) {
-    y = texto(ctx, l.charAt(0).toUpperCase() + l.slice(1), ANCHO / 2, y, "400 64px 'Instrument Serif',serif", '#FFFDF8', 900, 1.1) + 14
-  }
+  fondoDeHistoria(ctx)
+  const ciudad = (d.ciudad || 'Mi viaje').toUpperCase()
+  ctx.textAlign = 'center'
+  conEspacio(ctx, 3)
+  texto(ctx, d.manana ? `MI DÍA DE AYER EN ${ciudad}` : `MI DÍA EN ${ciudad}`, ANCHO / 2, 170, "400 114px 'Instrument Serif',serif", '#FFFDF8', 940, 1.0)
+  sinEspacio(ctx)
   if (d.iso) {
-    const f = new Date(`${d.iso}T12:00:00`)
-    texto(ctx, `${f.getDate()} de ${MESES[f.getMonth()]} de ${f.getFullYear()}`, ANCHO / 2, 1590, "500 34px 'Geist Mono',monospace", 'rgba(255,253,248,.75)')
+    conEspacio(ctx, 6)
+    texto(ctx, FECHA_MAYUS(d.iso), ANCHO / 2, 262, "600 30px 'Geist Mono',monospace", '#F3D59A', 960)
+    sinEspacio(ctx)
   }
-  await pintarPie(ctx, pie)
-  return new Promise((ok) => c.toBlob((b) => ok(b), 'image/png'))
+  let y = 330
+  if (d.medalla) {
+    const img = await dibujoAImagen(createElement(Sello, { id: d.medalla.id, grado: d.medalla.grado as GradoDeSello, tam: 340 }), 340)
+    pintarDibujo(ctx, img, ANCHO / 2, y + 170, 340, d.medalla.id)
+    y += 360
+  }
+  const fotos = (d.fotos ?? []).slice(0, 3)
+  if (fotos.length > 0) {
+    const imgs = await Promise.all(fotos.map((u) => cargarImagen(u, true)))
+    const buenas = imgs.filter((i): i is HTMLImageElement => Boolean(i))
+    const ancho = (ANCHO - 132 - 24 * (buenas.length - 1)) / Math.max(1, buenas.length)
+    const giros = [-2.5, 1.5, 3]
+    buenas.forEach((img, i) => pintarFotoDeDia(ctx, img, 66 + i * (ancho + 24), y + 20, ancho, 450, giros[i] ?? 0))
+    if (buenas.length > 0) y += 450 + 70
+  }
+  // Lo ganado: una fila por cosa, con su número grande dorado.
+  y += 8
+  for (const linea of d.lineas.slice(0, 5)) {
+    const m = /^(\d+)\s+(.*)$/.exec(linea.trim())
+    const n = m ? m[1]! : '★'
+    const t2 = m ? m[2]! : linea
+    ctx.beginPath()
+    ctx.roundRect(66, y, ANCHO - 132, 108, 42)
+    ctx.fillStyle = 'rgba(255,253,248,.07)'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(243,213,154,.22)'
+    ctx.lineWidth = 3
+    ctx.stroke()
+    const g = ctx.createLinearGradient(0, y, 0, y + 108)
+    g.addColorStop(0, '#FFF6D8')
+    g.addColorStop(0.7, '#E8C27A')
+    g.addColorStop(1, '#C99A44')
+    ctx.textAlign = 'left'
+    ctx.font = "400 90px 'Instrument Serif',serif"
+    ctx.fillStyle = g
+    ctx.fillText(n, 110, y + 78)
+    ctx.font = "600 42px 'Geist',sans-serif"
+    ctx.fillStyle = '#FFFDF8'
+    ctx.fillText(t2.charAt(0).toUpperCase() + t2.slice(1), 110 + 96, y + 70)
+    y += 108 + 18
+  }
+  MARCA_JUTRIP(ctx, ALTO - 78)
+  return new Promise((ok) => c.toBlob((bl) => ok(bl), 'image/png'))
+}
+
+/**
+ * (V90, Design «Compartir Imagenes» S1 · «La vuelta al mundo», 1080 × 1920) `[Compartir]` de la vuelta al mundo: el nombre del viajero, la bola con sus arcos, la medalla de su meta, los km, «He dado el 65 % de la vuelta
+ * al mundo» y sus 3 recorridos más largos. Todo con los datos reales: la bola es la misma de la pantalla (las costas de la app, `proyeccion.ts`), pintada en el lienzo.
+ */
+export interface DatosDeLaImagenDeVuelta {
+  nombre: string
+  km: number
+  frase: string
+  metaNombre: string | null
+  etapa: number
+  metal: '' | 'lila'
+  recorridos: { nombre: string; km: number; origen: { lat: number; lng: number; nombre: string }; destinos: { lat: number; lng: number; ciudad: string }[] }[]
+  tierra: Record<string, { x: number; y: number }[][] | unknown> | null
+}
+export async function imagenDeLaVuelta(d: DatosDeLaImagenDeVuelta): Promise<Blob | null> {
+  await document.fonts?.ready
+  const c = document.createElement('canvas')
+  c.width = ANCHO
+  c.height = ALTO
+  const ctx = c.getContext('2d')
+  if (!ctx) return null
+  fondoDeHistoria(ctx)
+  // El nombre del viajero.
+  conEspacio(ctx, 6)
+  texto(ctx, `${(d.nombre || 'MI VIAJE').toUpperCase()} · LA VUELTA AL MUNDO`, ANCHO / 2, 120, "600 30px 'Geist Mono',monospace", '#F3D59A', 980)
+  sinEspacio(ctx)
+  // La bola: 810 px de ancho, con sus arcos de colores dorados.
+  const [{ tramosYMarcas }, { giroDe, trazadoDeArco, puntoEnBola }, { trazadoDe }] = await Promise.all([import('../pantallas/vuelta/tramos'), import('../pantallas/vuelta/geometria'), import('../pantallas/mundo/proyeccion')])
+  const R = 395
+  const cx = ANCHO / 2
+  const cy = 160 + 405
+  const { tramos, marcas, centro } = tramosYMarcas(d.recorridos as never)
+  const lat0 = Math.max(8, Math.min(46, centro.lat))
+  const g = giroDe(centro.lng, lat0)
+  const bola = ctx.createRadialGradient(cx - 80, cy - 100, 20, cx, cy, R + 12)
+  bola.addColorStop(0, '#4C6B9A')
+  bola.addColorStop(1, '#15213C')
+  ctx.beginPath()
+  ctx.arc(cx, cy, R + 12, 0, Math.PI * 2)
+  ctx.fillStyle = bola
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(243,213,154,.5)'
+  ctx.lineWidth = 3.5
+  ctx.stroke()
+  if (d.tierra) {
+    const vista = { rot: [-centro.lng, -lat0] as [number, number], R, cx, cy }
+    let trazo = ''
+    for (const anillos of Object.values(d.tierra)) trazo += trazadoDe(anillos as never, vista)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(cx, cy, R + 12, 0, Math.PI * 2)
+    ctx.clip()
+    const p = new Path2D(trazo)
+    ctx.fillStyle = 'rgba(234,223,196,.92)'
+    ctx.fill(p)
+    ctx.strokeStyle = '#8E7E5C'
+    ctx.lineWidth = 1.2
+    ctx.stroke(p)
+    ctx.restore()
+  }
+  ctx.save()
+  ctx.lineCap = 'round'
+  for (const tr of tramos) {
+    const arco = new Path2D(trazadoDeArco(tr.arco, g, cx, cy, R))
+    ctx.shadowColor = 'rgba(243,213,154,.9)'
+    ctx.shadowBlur = 12
+    ctx.strokeStyle = '#F3D59A'
+    ctx.lineWidth = 5.4
+    ctx.stroke(arco)
+  }
+  ctx.restore()
+  for (const m of marcas) {
+    const p = puntoEnBola(m.punto, g, cx, cy, R)
+    if (!p.visible) continue
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, m.tipo === 'origen' ? 14 : 12, 0, Math.PI * 2)
+    ctx.fillStyle = m.tipo === 'origen' ? '#F3D59A' : '#1C2230'
+    ctx.fill()
+    ctx.strokeStyle = m.tipo === 'origen' ? '#1C2230' : '#F3D59A'
+    ctx.lineWidth = 4.5
+    ctx.stroke()
+  }
+  // La medalla de la meta y los km.
+  const { default: MedallaDestino } = await import('../dibujos/piezas/MedallaDestino')
+  const medalla = await dibujoAImagen(createElement(MedallaDestino as never, { stage: d.etapa, metal: d.metal, icon: 'globo', size: 252 }), 252)
+  const yFila = cy + R + 110
+  pintarDibujo(ctx, medalla, 150 + 126, yFila + 100, 252, 'meta')
+  const km = Math.round(d.km).toLocaleString('es-ES')
+  const gr = ctx.createLinearGradient(0, yFila, 0, yFila + 150)
+  gr.addColorStop(0, '#FFF6D8')
+  gr.addColorStop(0.7, '#E8C27A')
+  gr.addColorStop(1, '#C99A44')
+  ctx.textAlign = 'left'
+  ctx.font = "400 174px 'Instrument Serif',serif"
+  ctx.fillStyle = gr
+  ctx.fillText(km, 420, yFila + 120)
+  const anchoKm = ctx.measureText(km).width
+  ctx.font = "italic 400 66px 'Instrument Serif',serif"
+  ctx.fillStyle = '#FFFDF8'
+  ctx.fillText('km', 420 + anchoKm + 18, yFila + 120)
+  if (d.metaNombre) {
+    conEspacio(ctx, 4)
+    ctx.font = "600 30px 'Geist Mono',monospace"
+    ctx.fillStyle = '#F3D59A'
+    ctx.fillText(d.metaNombre.toUpperCase(), 424, yFila + 180)
+    sinEspacio(ctx)
+  }
+  const yFrase = yFila + 270
+  texto(ctx, d.frase, ANCHO / 2, yFrase, "italic 400 66px 'Instrument Serif',serif", '#FFFDF8', 900, 1.15)
+  // Sus 3 recorridos más largos.
+  let y = yFrase + 110
+  for (const r of [...d.recorridos].sort((a, b) => b.km - a.km).slice(0, 3)) {
+    ctx.beginPath()
+    ctx.roundRect(72, y, ANCHO - 144, 84, 36)
+    ctx.fillStyle = 'rgba(255,253,248,.07)'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(243,213,154,.22)'
+    ctx.lineWidth = 3
+    ctx.stroke()
+    ctx.textAlign = 'left'
+    ctx.font = "600 39px 'Geist',sans-serif"
+    ctx.fillStyle = '#FFFDF8'
+    ctx.fillText(r.nombre, 108, y + 54, 640)
+    ctx.textAlign = 'right'
+    ctx.font = "600 36px 'Geist Mono',monospace"
+    ctx.fillStyle = '#F3D59A'
+    ctx.fillText(`${Math.round(r.km).toLocaleString('es-ES')} km`, ANCHO - 108, y + 54)
+    y += 84 + 18
+  }
+  MARCA_JUTRIP(ctx, ALTO - 78)
+  return new Promise((ok) => c.toBlob((bl) => ok(bl), 'image/png'))
 }
 
 /* ------------------------------------------------------------------ */

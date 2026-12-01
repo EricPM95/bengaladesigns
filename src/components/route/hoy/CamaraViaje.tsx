@@ -301,12 +301,16 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     setCamara(null)
     if (!ped || !tripId) return
     setPensando(true)
+    // (V90 §4) Dónde está el móvil AHORA, al hacer la foto (con permiso; sin él, null): se guarda con la foto en el mismo guardado de siempre (`trip_photo_meta`), para que la foto sepa su sitio aunque no lo traiga.
+    const dondeLaFoto = await ubicacionDeAhora(2500).catch(() => null)
+    const ubicacionDeLaFoto = dondeLaFoto ? { lat: dondeLaFoto.lat, lng: dondeLaFoto.lng } : null
+    const tomadaEn = new Date().toISOString()
     const url = URL.createObjectURL(archivo)
     urls.current.push(url)
     setArchivoDeLaFoto(archivo)
     // (V5, 4b) SIN PASE: la cámara solo hace fotos. Una por parada (donde estás o la del momento del día), al álbum, y NUNCA da pedazos ni emblemas (no se manda nada al servidor de los logros).
     if (!conAcceso) {
-      const donde = day ? await ubicacionDeAhora(2500).catch(() => null) : null
+      const donde = day ? dondeLaFoto : null
       const parada = paradaDeLaFoto(day, donde, (a, b) => haversineMeters(a as never, b as never))
       const nombreParada = ped.nombre ?? parada?.nombre ?? null
       const dayNumber = day?.dayNumber ?? 1
@@ -317,17 +321,17 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
         setPreguntaDeCambio(null)
         if (!cambiar) return
       }
-      void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayId: day?.id ?? '', dayNumber, stopName: nombreParada, blob: archivo }).then(() => subirFotosPendientes())
+      void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayId: day?.id ?? '', dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDeLaFoto, tomadaEn }).then(() => subirFotosPendientes())
       void anotarFotoDeLaParada()
       setResultado({ tipo: 'recuerdo', url, sub: nombreParada ? `Guardada en ${nombreParada}` : null })
       return
     }
     // (V78) La ubicación se mira AHORA, al hacer la foto (al mandar la foto), no al abrir la cámara; con ella va la parada que le toca ahora en HOY (la de hoy: `day` es null fuera del viaje).
-    const r = await enviarFotoDeLaCamara({ tripId, stopId: null, nombre: ped.nombre, sitio: ped.sitio, libre: !ped.sitio, paradaHoy: paradaDeAhora(day) })
+    const r = await enviarFotoDeLaCamara({ tripId, stopId: null, nombre: ped.nombre, sitio: ped.sitio, libre: !ped.sitio, paradaHoy: paradaDeAhora(day), ubicacion: ubicacionDeLaFoto })
     setPensando(false)
     // El álbum: la foto va a «los recuerdos de hoy». Se guarda PRIMERO en el móvil (así sin conexión no se pierde) y de ahí se sube al álbum; se quita del móvil cuando ya está arriba.
     const datosAlbum = { tripId, dayId: day?.id ?? '', dayNumber: day?.dayNumber ?? 1, stopName: ped.nombre ?? null }
-    void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...datosAlbum, blob: archivo }).then(() => subirFotosPendientes())
+    void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...datosAlbum, blob: archivo, ubicacion: ubicacionDeLaFoto, tomadaEn }).then(() => subirFotosPendientes())
     if (!r) return setResultado({ tipo: 'sin_conexion', url })
     if (r.valida !== false) {
       // (V71 §1) Con la parada conocida (la hoja de llegada del emblema) la foto es la de ESA parada, esté el GPS o no: ya no se pide otra al pulsar [He terminado].

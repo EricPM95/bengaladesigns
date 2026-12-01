@@ -1,0 +1,199 @@
+{
+  "_nota": "(V90) Los LUGARES a los que se va de excursión de un día desde un destino. De aquí salen: el punto de cada lugar en el mapa del pasaporte (antes escrito a mano en `geometria.ts`), los km de «La vuelta al mundo» (destino → lugar → destino), y si un lugar cuenta como destino visitado. `tipo` = el de `data/dias/<destino>/_excursion_hoy.json › lugares` (sitio: se visita de una vez y lleva emblema propio, p. ej. Pompeya; lugar: ciudad, isla o región con muchas cosas: Florencia, Venecia…). Solo los `lugar` cuentan como destino visitado; los `sitio` dan su emblema (data/logros/sitios_unicos.json). `excursiones`: ids de `_excursiones.json` / `_excursion_hoy.json › excursiones` que van a ese lugar. `foto`: la de public/fotos (V89). `aliases`: cómo puede llamarse el lugar en los sitios de una excursión guardada. Las coordenadas son el centro general del lugar (las mismas de `_excursion_hoy.json`). Un destino nuevo con excursiones añade su bloque. `parte_del_destino`: el lugar ya es parte de un destino con logros (La Graciosa es de Lanzarote, con su emblema): no cuenta como otro destino visitado.",
+  "roma": {
+    "pompeya": {
+      "nombre": "Pompeya",
+      "tipo": "sitio",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 40.7497,
+      "lng": 14.4869,
+      "unesco": [
+        829
+      ],
+      "excursiones": [
+        "pompeya_sorrento",
+        "napoles_pompeya_tren"
+      ],
+      "aliases": [
+        "pompeya",
+        "pompei"
+      ],
+      "foto": "/fotos/roma/pompeya.jpg"
+    },
+    "florencia": {
+      "nombre": "Florencia",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 43.7696,
+      "lng": 11.2558,
+      "unesco": [
+        174,
+        395
+      ],
+      "excursiones": [
+        "florencia_pisa",
+        "florencia_tren"
+      ],
+      "aliases": [
+        "florencia",
+        "firenze",
+        "pisa"
+      ],
+      "foto": "/fotos/roma/florencia.jpg"
+    },
+    "venecia": {
+      "nombre": "Venecia",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 45.4408,
+      "lng": 12.3155,
+      "unesco": [
+        394
+      ],
+      "excursiones": [
+        "venecia_tren"
+      ],
+      "aliases": [
+        "venecia",
+        "venezia"
+      ],
+      "foto": "/fotos/roma/venecia.jpg"
+    },
+    "napoles": {
+      "nombre": "Nápoles",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 40.8518,
+      "lng": 14.2681,
+      "unesco": [
+        726
+      ],
+      "excursiones": [
+        "napoles_pompeya_tren"
+      ],
+      "aliases": [
+        "napoles",
+        "napoli"
+      ],
+      "foto": "/fotos/roma/dia_napoles.jpg"
+    },
+    "tivoli": {
+      "nombre": "Tívoli",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 41.963,
+      "lng": 12.798,
+      "unesco": [
+        1025,
+        907
+      ],
+      "excursiones": [
+        "tivoli_villas",
+        "tivoli"
+      ],
+      "aliases": [
+        "tivoli",
+        "villa d'este",
+        "villa adriana"
+      ],
+      "foto": "/fotos/roma/tivoli.jpg"
+    },
+    "ostia_antica": {
+      "nombre": "Ostia Antica",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 41.7556,
+      "lng": 12.2917,
+      "unesco": [],
+      "excursiones": [
+        "ostia_antica"
+      ],
+      "aliases": [
+        "ostia antica",
+        "ostia"
+      ],
+      "foto": "/fotos/roma/dia_ostia_antica.jpg"
+    },
+    "costa_amalfitana": {
+      "nombre": "Costa Amalfitana",
+      "tipo": "lugar",
+      "pais": "Italia",
+      "iso": "it",
+      "lat": 40.634,
+      "lng": 14.6027,
+      "unesco": [
+        830
+      ],
+      "excursiones": [
+        "costa_amalfitana"
+      ],
+      "aliases": [
+        "costa amalfitana",
+        "amalfi",
+        "sorrento",
+        "positano"
+      ],
+      "foto": "/fotos/roma/costa_amalfitana.jpg"
+    }
+  },
+  "lanzarote": {
+    "la_graciosa": {
+      "nombre": "La Graciosa",
+      "tipo": "lugar",
+      "parte_del_destino": true,
+      "pais": "España",
+      "iso": "es",
+      "lat": 29.2316,
+      "lng": -13.5036,
+      "unesco": [],
+      "excursiones": [
+        "la_graciosa"
+      ],
+      "aliases": [
+        "la graciosa",
+        "caleta de sebo"
+      ],
+      "foto": "/fotos/lanzarote/la_graciosa.jpg"
+    },
+    "fuerteventura": {
+      "nombre": "Fuerteventura",
+      "tipo": "lugar",
+      "pais": "España",
+      "iso": "es",
+      "lat": 28.7,
+      "lng": -13.87,
+      "unesco": [],
+      "excursiones": [
+        "fuerteventura"
+      ],
+      "aliases": [
+        "fuerteventura",
+        "corralejo"
+      ],
+      "foto": "/fotos/lanzarote/fuerteventura.jpg"
+    },
+    "isla_de_lobos": {
+      "nombre": "Isla de Lobos",
+      "tipo": "lugar",
+      "pais": "España",
+      "iso": "es",
+      "lat": 28.75,
+      "lng": -13.825,
+      "unesco": [],
+      "excursiones": [
+        "isla_de_lobos"
+      ],
+      "aliases": [
+        "isla de lobos",
+        "lobos"
+      ],
+      "foto": "/fotos/lanzarote/isla_de_lobos.jpg"
+    }
+  }
+}

@@ -14,6 +14,7 @@
  * No tiene nada que ver con el motor de rutas.
  */
 
+import { calcularUnicos } from './unicos.js'
 import { datosDeSitio, sitiosDeId } from './sitios.js'
 import { sunsetMinutesOn } from '../../shared/routeEngine/sunset.js'
 
@@ -227,6 +228,7 @@ export function hechosQueCuentan(hechos, viajes, datos) {
  * @param {Date|string} [e.ahora]    para lo que depende de que un viaje haya acabado (El fotógrafo)
  * @param {object} [e.pionero]       { [destino]: número de orden de esta persona entre los viajeros de ese destino }
  * @param {string|null} [e.probador] fecha ISO en que se le dio Probador a mano
+ * @param {Array}  [e.excursiones] (V90) los destinos visitados en una excursión de un día: { trip_id, lugar, pais, fecha } (shared/logros/excursiones.js › visitasDeExcursion)
  * @param {Array}  [e.km]            (V83; V86b: los ACABADOS) los viajes con sus km: { trip_id, inicio, fin: 'AAAA-MM-DD', km } (shared/logros/kilometros.js › kmPorViaje); sin esto, «La vuelta al mundo» no se gana
  * @param {string|null} [e.pais_vive] (V39) el país que CONTESTÓ («¿En qué país vives?», código de 2 letras); si es null, cada viaje se mira por su origen (`origen_pais`)
  * @returns {Map<string, {clave, logro, escalon, destino, trip_id, en}>}
@@ -324,6 +326,8 @@ export function calcular(e) {
   }
 
   /* ── Lo de viajero ── */
+  // (V90) Los sitios únicos (Pompeya): emblemas de un sitio, no de un destino.
+  calcularUnicos({ datos, hechos: e.hechos ?? [], dar })
   calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoDestino, ahora })
   return items
 }
@@ -368,6 +372,12 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
   }
   const porDestinoNuevo = primeras((h) => h.destino)
   for (const [d, h] of porDestinoNuevo) dar(GLOBAL, 'destino_nuevo', d, h.trip_id, h.instante)
+  // (V90) Un destino visitado en una excursión de un día (Florencia desde Roma) cuenta como visitado: destino nuevo (pasaporte y logro de destinos) y, si el país es nuevo, país. `e.excursiones`: { trip_id, lugar, pais, fecha }.
+  for (const x of e.excursiones ?? []) {
+    const en = `${x.fecha}T12:00:00.000Z`
+    dar(GLOBAL, 'destino_nuevo', x.lugar, x.trip_id, en)
+    if (x.pais && !items.has(clave(GLOBAL, 'pais', x.pais))) dar(GLOBAL, 'pais', x.pais, x.trip_id, en)
+  }
   const porCapital = primeras((h) => {
     const s = sitioDe(h)
     return s?.capital ? `${s.pais}|${datos.destinos[h.destino].ciudad}` : null

@@ -10,15 +10,17 @@
  */
 
 import { kmPorViaje } from '../../shared/logros/kilometros.js'
+import { lugarDeExcursion, visitasDeExcursion } from '../../shared/logros/excursiones.js'
 import { libreDeLlegada } from '../../shared/routeEngine/llegadaDia1.js'
 import { datosDeVuelta } from '../../shared/routeEngine/vueltaDia.js'
 import { GLOBAL, avanceViajero, calcular, clave, diferencia, diasEntre, hechosQueCuentan, logroActivo, nombreDePaisIso, parteLocal, sumarDias } from './motor.js'
 import { calcularExp, edicionDeAnio, entradaEnEdicion, estadoDelSorteo, expDeMomento, expFinal, invitacionDaExp, resumenDeExp, viajesConHoy } from './exp.js'
 import { coordenadasDeSitio, datosVisiblesPara, nombreDeSitio } from './datos.js'
-import { dondeEstoy, evaluarFoto, evaluarVisto, metros } from './fotos.js'
+import { dondeEstoy, evaluarFoto, evaluarVisto, fechaLarga, metros } from './fotos.js'
 import { sitiosDeId, sitiosDeLaParada } from './sitios.js'
 import { sorteoVisible } from './sorteoVisible.js'
 import { armarMomentos } from './momentos.js'
+import { DESTINO_UNICOS, LOGRO_UNICO, infoDeUbicacion, unicoCercaDe, unicoDeNombre } from './unicos.js'
 import { textoQuedanDias } from './avisos.js'
 import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosConLogro, sitiosQueCuentaUnaFoto } from './cerca.js'
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
@@ -198,11 +200,13 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const hoyIso = ahora().toISOString().slice(0, 10)
     // (V86b) Cuentan los viajes ACABADOS (su último día ya pasó, o la persona lo cerró: `viajeAcabado`), no los empezados.
     const filasKm = filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route }))
-    const km = kmPorViaje(filasKm, hoyIso)
+    const km = kmPorViaje(filasKm, hoyIso, datos.lugares ?? null)
+    // (V90) Los destinos visitados en excursiones de un día (de las rutas ya cargadas: 0 consultas nuevas).
+    const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).map((x) => ({ ...x, trip_id: f.id })))
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, filasKm, hoyIso }
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso }
   }
-  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [] })
+  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] })
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
   const aIso = (v) => (v instanceof Date ? v.toISOString() : v)
   /** Lo ganado (filas de la base) como el cerebro lo entiende: clave → { logro, escalon, destino, trip_id, en }. */
@@ -442,7 +446,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
 
   /* ── Un Visto ── */
-  async function visto(userId, { trip_id, sitio = null, nombre = null, stop_id = null, instante, ubicacion = null, recibido_en = null }) {
+  async function vistoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, instante, ubicacion = null, recibido_en = null }) {
     const c = await cargar(userId)
     const viaje = c.viajes[trip_id]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas', mensaje: 'Este viaje no tiene fechas: los logros se ganan en las fechas del viaje.', nuevos: [] }
@@ -472,8 +476,144 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { ok: true, cuenta: true, ubic: e.ubic, aviso: e.mensaje, sitio, ...queHayEn(c, viaje, sitio), hay_pedazo: hay.hay_pedazo && !nuevos.some((m) => m.tipo === 'suma'), nuevos, exp, id: fila.id }
   }
 
+
+  /* ── (V90) Sitios únicos (Pompeya): el emblema del SITIO, llegues como llegues ── */
+
+  /**
+   * Un Visto o una foto en un sitio único. Se mira ANTES de buscar el viaje en los destinos con logros: el viaje puede ser de Roma, de Nápoles o de cualquier sitio (solo hace falta que tenga fechas
+   * y que el hecho caiga en ellas). El hecho se guarda con `destino: '_unicos'` (ningún destino lo cuenta como suyo). Gana el emblema un Visto CERCA del sitio o una foto válida; una sola vez en la vida.
+   * Devuelve null si el hecho no es de un sitio único (sigue el camino de siempre) o la respuesta con lo ganado.
+   * Consultas a Supabase: solo cuando el hecho es de un sitio único (una excursión a Pompeya, una vez): una carga completa de la cuenta (las lecturas de siempre) y un hecho nuevo (un insert).
+   */
+  async function ganarUnico(userId, p) {
+    let u = unicoDeNombre(datos, p.sitio) ?? unicoDeNombre(datos, p.nombre)
+    if (!u && p.tipo === 'foto' && p.libre) u = unicoCercaDe(datos, p.ubicacion)
+    if (!u) return null
+    const c = await cargar(userId)
+    const fila = (c.filasKm ?? []).find((x) => x.id === p.trip_id)
+    const rango = fila?.route?.answers?.dateRange
+    if (!rango?.start || !rango?.end) return null
+    const viajeU = { id: p.trip_id, inicio: String(rango.start), fin: String(rango.end), destino: c.viajes[p.trip_id]?.destino ?? DESTINO_UNICOS }
+    const destinoTz = { timezone: u.timezone ?? datos.unicos?.timezone_por_defecto ?? 'Europe/Rome', clave: 'roma' }
+    const info = infoDeUbicacion(u)
+    const recibido = p.recibido_en ?? ahora().toISOString()
+    let instante
+    let ubic
+    let motivo = null
+    if (p.tipo === 'visto') {
+      const e = evaluarVisto({ instante: p.instante, recibidoEn: recibido, ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, ajustes: datos.ajustes })
+      if (!e.cuenta) return { ok: true, cuenta: false, motivo: e.motivo, mensaje: e.mensaje, ubic: e.ubic, unico: u.id, nuevos: [] }
+      instante = p.instante
+      ubic = e.ubic
+      motivo = e.motivo
+    } else {
+      const e = evaluarFoto({ origen: p.origen, tomadaEn: p.tomada_en, conCamara: p.origen === 'app' ? true : Boolean(p.con_camara), ubicacion: p.ubicacion, sitio: info, viaje: viajeU, destino: destinoTz, nombreSitio: u.nombre, recibidoEn: recibido, ajustes: datos.ajustes })
+      if (!e.valida) return { ok: true, valida: false, motivo: e.motivo, mensaje: e.mensaje, unico: u.id, nuevos: [] }
+      instante = e.instante
+      ubic = e.ubic
+    }
+    const yaLoTiene = aItems(c.logros).has(clave('*', LOGRO_UNICO, u.id))
+    const repetido = c.hechos.some((h) => h.destino === DESTINO_UNICOS && h.sitio === u.id && !h.deshecho_en && h.trip_id === p.trip_id && (p.tipo === 'visto' ? h.tipo === 'visto' && h.stop_id === (p.stop_id ?? null) : false))
+    if (yaLoTiene && p.tipo === 'visto') return { ok: true, cuenta: true, repetido: true, ubic, unico: u.id, nuevos: [] }
+    if (repetido) return { ok: true, cuenta: true, repetido: true, ubic, unico: u.id, nuevos: [] }
+    const fecha = parteLocal(instante, destinoTz.timezone).fecha
+    const pase = await puedeGanar(userId, c, viajeU, fecha)
+    if (!pase.puede) return { ok: true, cuenta: false, motivo: pase.motivo, unico: u.id, nuevos: [] }
+    const antes = calcularCon(c)
+    const filaHecho = await repo.insertarHecho({ user_id: userId, trip_id: p.trip_id, destino: DESTINO_UNICOS, tipo: p.tipo, sitio: u.id, stop_id: p.stop_id ?? null, instante, recibido_en: recibido, ubic, valido: true, motivo, origen: p.tipo === 'foto' ? p.origen : null, foto_id: p.foto_id ?? null, inicio: viajeU.inicio, fin: viajeU.fin })
+    const hechos = [...c.hechos, filaHecho]
+    const despues = calcularCon(c, hechos, await repo.ordenPionero(userId))
+    const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, hechos)
+    return { ok: true, cuenta: true, valida: true, ubic, unico: u.id, nuevos, exp, id: filaHecho.id }
+  }
+
+  /** Junta lo de un sitio único con lo del camino de siempre (un Visto a Pompeya desde un viaje de Roma puede dar las dos cosas): lo del sitio único va delante. */
+  const juntarConUnico = (u, r) => {
+    if (!u) return r
+    if (!r || r.ok === false) return u
+    return { ...r, ...(u.cuenta ? { cuenta: true, valida: true } : {}), nuevos: [...(u.nuevos ?? []), ...(r.nuevos ?? [])], exp: r.exp && u.exp ? { ...r.exp, ganada: (r.exp.ganada ?? 0) + (u.exp.ganada ?? 0), antes: u.exp.antes ?? r.exp.antes } : (r.exp ?? u.exp) }
+  }
+  /**
+   * (V90) Terminar una excursión a un LUGAR (Florencia): ese destino cuenta como visitado al momento, sin esperar a que el viaje se sincronice (el visto trae `excursion:<id>:<fecha>:<n>` y el nombre del sitio).
+   * Da el destino nuevo (y el país si es nuevo) y lo guarda. Un sitio (Pompeya) no entra aquí. Una sola vez por lugar (lo ya guardado no sale otra vez).
+   * Consultas a Supabase: solo en el [He terminado] de una excursión a un lugar (una vez por excursión): una carga de la cuenta y, si hay algo nuevo, sus inserts.
+   */
+  async function excursionDeVisto(userId, p) {
+    const m = /^excursion:([^:]+):(\d{4}-\d{2}-\d{2}):/.exec(p.stop_id ?? '')
+    if (!m || !datos.lugares) return null
+    const lugar = lugarDeExcursion(datos.lugares, { id: m[1], sitios: [p.nombre] })
+    if (!lugar || lugar.tipo !== 'lugar') return null
+    const c = await cargar(userId)
+    if (!c.filasKm?.some((x) => x.id === p.trip_id)) return null
+    const sin = { ...c, excursiones: (c.excursiones ?? []).filter((x) => x.lugar !== lugar.id) }
+    const con = { ...c, excursiones: [...sin.excursiones, { trip_id: p.trip_id, lugar: lugar.id, nombre: lugar.nombre, pais: lugar.pais, fecha: m[2] }] }
+    const { nuevos, exp } = await respuestaDeNuevos(userId, calcularCon(sin), calcularCon(con), con)
+    return nuevos.length > 0 ? { ok: true, cuenta: true, nuevos, exp } : null
+  }
+  /**
+   * (V90 §4) LAS FOTOS DAN RECOMPENSAS CUANDO LLEGA EL DESTINO. Quien visitó Venecia en una excursión de un día (guardada en su viaje) y hizo fotos allí, cuando Venecia ya es un destino de la app recibe lo que esas fotos dan:
+   * gemas, medalla y emblemas. Cada foto con ubicación se mira con la misma regla de la foto (`sitiosQueCuentaUnaFoto`) y solo vale la del DÍA de la excursión guardada (una foto sin ubicación prueba la excursión, pero no dice
+   * qué sitio es: no da gemas). Avisa UNA vez («Venecia ya está en Jutrip: tus fotos del 12 de marzo te dan 3 gemas y su medalla de bronce»): el aviso va a la campana (tipo `sorpresas` con su texto: sin migración) y su clave es única por destino.
+   * Queda apuntado (`excursion_fotos|<destino>`) y no se vuelve a pedir nada: 0 consultas en bucle. Los hechos nuevos llevan como «recibido» la hora de la foto (el plazo de 30 días es de quien hace el viaje, no de este reparto).
+   * Se llama al abrir el pasaporte y «Todos mis logros» (cuando hay algo pendiente); sin destinos nuevos visitados en excursión, no hace nada ni lee nada.
+   */
+  async function fotosDeExcursionAlDestinoNuevo(userId, c = null) {
+    c ??= await cargar(userId)
+    const hechas = new Set(c.logros.filter((l) => l.logro === 'excursion_fotos').map((l) => String(l.escalon)))
+    const pendientes = [...new Set((c.excursiones ?? []).map((x) => x.lugar))].filter((lugar) => datos.destinos[lugar] && !hechas.has(lugar))
+    const salida = []
+    for (const lugar of pendientes) {
+      const d = datos.destinos[lugar]
+      const visitas = c.excursiones.filter((x) => x.lugar === lugar)
+      const fotos = typeof repo.fotosDeViajes === 'function' ? await repo.fotosDeViajes(userId, [...new Set(visitas.map((v) => v.trip_id))]) : []
+      const filas = []
+      let items = aItems(c.logros)
+      for (const v of visitas) {
+        for (const f of fotos.filter((x) => x.trip_id === v.trip_id && x.taken_at && Number.isFinite(f_lat(x)) )) {
+          if (parteLocal(f.taken_at, d.timezone)?.fecha !== v.fecha) continue
+          if (c.hechos.some((h) => h.foto_id && h.foto_id === f.photo_id && h.destino === lugar)) continue
+          const { sitios } = sitiosQueCuentaUnaFoto({ datos, catalogos, destino: lugar, ubicacion: { lat: Number(f.lat), lng: Number(f.lng) }, items, paradaHoy: [] })
+          for (const s of sitios) {
+            if (filas.some((x) => x.sitio === s && x.trip_id === v.trip_id)) continue
+            filas.push(await repo.insertarHecho({ user_id: userId, trip_id: v.trip_id, destino: lugar, tipo: 'foto', sitio: s, stop_id: null, instante: new Date(f.taken_at).toISOString(), recibido_en: new Date(f.taken_at).toISOString(), ubic: 'cerca', valido: true, origen: 'app', foto_id: f.photo_id, inicio: v.fecha, fin: v.fecha }))
+          }
+        }
+      }
+      let texto = null
+      if (filas.length > 0) {
+        const antes = calcularCon(c)
+        const hechos = [...c.hechos, ...filas]
+        const despues = calcularCon(c, hechos, await repo.ordenPionero(userId))
+        const dif = diferencia(antes, despues, datos.ajustes)
+        await respuestaDeNuevos(userId, antes, despues, c, hechos)
+        c.hechos = hechos
+        const gemas = dif.filter((x) => x.logro === 'pedazo').length
+        const sello = dif.filter((x) => x.logro === 'sello').map((x) => d.sellos.find((s) => s.id === x.escalon.split(':')[0])?.grados.find((g) => g.grado === x.escalon.split(':')[1])?.grado).filter(Boolean).pop()
+        const partes = [...(gemas > 0 ? [`${gemas === 1 ? '1 gema' : `${gemas} gemas`}`] : []), ...(sello ? [`su medalla de ${sello}`] : [])]
+        if (partes.length > 0) texto = `${d.ciudad} ya está en Jutrip: tus fotos del ${fechaLarga(visitas[0].fecha)} te dan ${partes.join(' y ')}`
+      }
+      // Apuntado: no se vuelve a mirar. El aviso lleva clave única por destino (una sola vez).
+      await repo.insertarLogros(userId, [{ logro: 'excursion_fotos', escalon: lugar, destino: GLOBAL, trip_id: visitas[0].trip_id, ganado_en: ahora().toISOString() }])
+      c.logros = [...c.logros, { logro: 'excursion_fotos', escalon: lugar, destino: GLOBAL, trip_id: visitas[0].trip_id, ganado_en: ahora().toISOString() }]
+      if (texto && repo.crearAvisoCampana) await repo.crearAvisoCampana(userId, 'sorpresas', `destino_fotos:${lugar}`, { texto, destino: d.ciudad, lugar })
+      salida.push({ lugar, texto, hechos: filas.length })
+    }
+    return salida
+  }
+  const f_lat = (x) => (x.lat == null ? NaN : Number(x.lat))
+  async function visto(userId, p) {
+    const u = await ganarUnico(userId, { ...p, tipo: 'visto' })
+    const r = juntarConUnico(u, await vistoNormal(userId, p))
+    const x = await excursionDeVisto(userId, p)
+    return x ? (r && r.ok !== false ? { ...r, nuevos: [...(r.nuevos ?? []), ...x.nuevos] } : x) : r
+  }
+  async function foto(userId, p) {
+    const u = await ganarUnico(userId, { ...p, tipo: 'foto' })
+    return juntarConUnico(u, await fotoNormal(userId, p))
+  }
+
   /* ── Una foto ── */
-  async function foto(userId, { trip_id, sitio = null, nombre = null, stop_id = null, libre = false, origen, tomada_en = null, con_camara = false, ubicacion = null, de_amigo = false, foto_id = null, recibido_en = null, parada_hoy = null }) {
+  async function fotoNormal(userId, { trip_id, sitio = null, nombre = null, stop_id = null, libre = false, origen, tomada_en = null, con_camara = false, ubicacion = null, de_amigo = false, foto_id = null, recibido_en = null, parada_hoy = null }) {
     const c = await cargar(userId)
     const viaje = c.viajes[trip_id]
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas', mensaje: 'Este viaje no tiene fechas: los logros se ganan en las fechas del viaje.', nuevos: [] }
@@ -886,6 +1026,14 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const datos = await datosParaCuenta(userId)
     const c = await cargar(userId)
     const perfil = await repo.perfilDe(userId)
+    // (V90) Los destinos visitados en excursiones (de las rutas ya guardadas) que aún no están apuntados se apuntan aquí, para que el pasaporte los cuente.
+    const deExcursiones = new Set((c.excursiones ?? []).flatMap((x) => [x.lugar, x.pais]))
+    if (deExcursiones.size > 0) {
+      const guardadoX = aMapa(c.logros)
+      const faltanX = [...calcularCon(c).values()].filter((it) => (it.logro === 'destino_nuevo' || it.logro === 'pais') && deExcursiones.has(it.escalon) && !guardadoX.has(it.clave))
+      if (faltanX.length > 0) c.logros = [...c.logros, ...(await conceder(userId, faltanX)).map((it) => ({ destino: it.destino, logro: it.logro, escalon: it.escalon, trip_id: it.trip_id, ganado_en: it.en }))]
+    }
+    await fotosDeExcursionAlDestinoNuevo(userId, c).catch((error) => console.warn('[logros] fotos de excursión:', error.message))
     const items = aItems(c.logros)
     const dias = new Set(calcularConDias(c))
     return { ok: true, ...pasaporte({ datos, items, previos: perfil.previos, ahora: ahora(), salida: c.cuenta?.salida ?? null, diasConLaApp: dias.size }) }
@@ -960,7 +1108,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { unirFotos, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { unirFotos, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

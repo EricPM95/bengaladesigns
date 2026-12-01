@@ -32,6 +32,10 @@ export function cargarDatos() {
   return {
     destinos,
     viajero: soloActivos(leer('../../data/logros/viajero.json')),
+    // (V90) Los sitios únicos (Pompeya): emblemas atados al sitio, no a un destino.
+    unicos: leer('../../data/logros/sitios_unicos.json'),
+    // (V90) Los lugares de excursión de un día (Florencia, Venecia…): cuentan como destino visitado; `data/destinos/lugares_de_excursion.json`.
+    lugares: leer('../../data/destinos/lugares_de_excursion.json'),
     exp: leer('../../data/logros/exp.json'),
     ajustes: leer('../../data/logros/ajustes.json'),
     // El pase: los precios y cómo se elige el día de prueba (data/pase/).

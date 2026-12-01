@@ -26,7 +26,7 @@
     "maravillas": { "1": 25, "2": 50, "3": 75, "4": 125, "5": 175, "6": 250, "7": 1000 },
     "patrimonios": { "1": 25, "5": 75, "10": 175, "15": 250, "25": 350 },
     "viajes": { "1": 25, "5": 125, "10": 250, "15": 350, "20": 450, "25": 600, "30": 750 },
-    "vuelta_al_mundo": { "1000": 25, "5000": 100, "10000": 175, "20000": 350, "40075": 1000 },
+    "vuelta_al_mundo": { "1000": 25, "5000": 100, "10000": 175, "20000": 350, "40075": 1000, "60113": 1250, "80150": 1500, "120225": 2000, "384400": 3000 },
     "con_quien_solo": { "1": 25, "3": 75, "5": 125, "10": 250 },
     "con_quien_pareja": { "1": 25, "3": 75, "5": 125, "10": 250 },
     "con_quien_amigos": { "1": 25, "3": 75, "5": 125, "10": 250 },
@@ -67,11 +67,11 @@
   },
 
   "niveles": {
-    "_nota": "50 niveles en 10 rangos de 5. Subir cuesta 500, 900, 1.300, 1.700 y 2.100 (400 más cada vez) hasta el nivel 6; desde el 6, 2.500 cada uno. Después del 50, Leyenda con una estrella cada 3.000 EXP, sin final. Los nombres de los rangos son una propuesta.",
+    "_nota": "50 niveles en 10 rangos de 5. Subir cuesta 500, 900, 1.300, 1.700 y 2.100 (400 más cada vez) hasta el nivel 6; desde el 6, 1.500 cada uno (V90, 1-dic: antes 2.500; nadie baja de nivel, porque con el mismo total de EXP se llega igual o más alto). Después del 50, Leyenda con una estrella cada 3.000 EXP, sin final. Los nombres de los rangos son una propuesta.",
     "rangos": ["Soñador", "Explorador", "Viajero", "Trotamundos", "Aventurero", "Nómada", "Cartógrafo", "Embajador", "Navegante", "Leyenda"],
     "niveles_por_rango": 5,
     "maximo": 50,
-    "coste": { "primero": 500, "suma": 400, "hasta_nivel": 6, "fijo": 2500 },
+    "coste": { "primero": 500, "suma": 400, "hasta_nivel": 6, "fijo": 1500 },
     "estrella_cada": 3000
   },
 

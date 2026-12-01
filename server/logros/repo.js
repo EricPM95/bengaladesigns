@@ -65,6 +65,18 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
     async fotosConFecha(userId) {
       return ok(await admin.from('trip_photo_meta').select('photo_id, taken_at').eq('user_id', userId).not('taken_at', 'is', null), 'fotosConFecha')
     },
+    /**
+     * (V90 §4) Las fotos de esta persona de unos viajes, con su fecha y su sitio (lo que se leyó al subirlas o la ubicación del móvil al hacerla con la cámara de la app: `trip_photo_meta`): { photo_id, trip_id, taken_at, lat, lng }.
+     * Consultas a Supabase: UNA vez por destino nuevo y persona (cuando llega a la app un destino que la persona visitó en una excursión; después queda apuntado y no se vuelve a pedir). Baja unas decenas de filas pequeñas (~100 bytes cada una).
+     */
+    async fotosDeViajes(userId, tripIds) {
+      if (!tripIds?.length) return []
+      const fotos = ok(await admin.from('trip_photos').select('id, trip_id').eq('user_id', userId).in('trip_id', tripIds), 'fotosDeViajes')
+      if (!fotos.length) return []
+      const metas = ok(await admin.from('trip_photo_meta').select('photo_id, taken_at, lat, lng').eq('user_id', userId).in('photo_id', fotos.map((f) => f.id)), 'fotosDeViajes')
+      const viaje = new Map(fotos.map((f) => [f.id, f.trip_id]))
+      return metas.map((m) => ({ ...m, trip_id: viaje.get(m.photo_id) }))
+    },
     /** (V16) Une una foto a unos hechos de esta persona (solo los que aún no tienen): devuelve cuántos. */
     async unirFoto(userId, hechoIds, fotoId) {
       const r = ok(await admin.from('logro_hechos').update({ foto_id: fotoId }).eq('user_id', userId).in('id', hechoIds).is('foto_id', null).select('id'), 'unirFoto')

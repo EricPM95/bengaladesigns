@@ -1,6 +1,6 @@
 {
   "formato": "excursion_hoy/2",
-  "_nota": "V89 (1-dic): formas de llegar del lugar. Solo nombres de estaciones/puertos y tramos (sin horas: los horarios cambian cada día y no se comprobaron en la web oficial; las horas salen del billete que guarda el viajero). Fuente de cada forma en `fuente`; lo marcado «por comprobar» no se pudo abrir en esta tanda. `lugar`: el LUGAR de la excursión (Florencia es uno aunque haya dos tours); lo que el viajero elige en «¿Cómo vas a…?» se guarda por lugar. Fuera `modo_habitual` (V89).",
+  "_nota": "V89 (1-dic): formas de llegar del lugar. Solo nombres de estaciones/puertos y tramos (sin horas: los horarios cambian cada día y no se comprobaron en la web oficial; las horas salen del billete que guarda el viajero). Fuente de cada forma en `fuente`; lo marcado «por comprobar» no se pudo abrir en esta tanda. `lugar`: el LUGAR de la excursión (Florencia es uno aunque haya dos tours); lo que el viajero elige en «¿Cómo vas a…?» se guarda por lugar. Fuera `modo_habitual` (V89). (V90) `tipo`: «sitio» = se visita de una vez y lleva su propio emblema, atado al sitio y no al destino (Pompeya; `data/logros/sitios_unicos.json`); «lugar» = ciudad, isla o región con muchas cosas (Florencia, Venecia, Nápoles, Tívoli, la Costa Amalfitana, Ostia Antica…): sin gema suelta, y cuando sea destino tendrá sus colecciones. Ostia Antica y Tívoli van como «lugar» hasta que Eric diga si son sitios únicos (DECISIONES V90). `unesco`: el Patrimonio de la UNESCO de cada lugar (número de la ficha de whc.unesco.org), solo si está comprobado. Fuentes UNESCO (V90): la web de la UNESCO devolvió 403 a las herramientas, así que se comprobaron en la lista de Wikipedia «World Heritage Sites in Italy» (por contrastar con whc.unesco.org/es/list/<número>): 829 Pompeya, Herculano y Torre Annunziata; 174 Centro histórico de Florencia; 395 Piazza del Duomo de Pisa; 394 Venecia y su laguna; 726 Centro histórico de Nápoles; 830 Costa Amalfitana; 1025 Villa d’Este (Tívoli); 907 Villa Adriana. Ostia Antica no figura.",
   "excursiones": {
     "pompeya_sorrento": {
       "lugar": "pompeya",
@@ -121,6 +121,10 @@
   "lugares": {
     "pompeya": {
       "nombre": "Pompeya",
+      "tipo": "sitio",
+      "unesco": [
+        829
+      ],
       "formas": [
         "tren",
         "excursion"
@@ -172,6 +176,11 @@
     },
     "florencia": {
       "nombre": "Florencia",
+      "tipo": "lugar",
+      "unesco": [
+        174,
+        395
+      ],
       "formas": [
         "tren",
         "excursion"
@@ -211,6 +220,10 @@
     },
     "venecia": {
       "nombre": "Venecia",
+      "tipo": "lugar",
+      "unesco": [
+        394
+      ],
       "formas": [
         "tren",
         "excursion"
@@ -250,6 +263,10 @@
     },
     "napoles": {
       "nombre": "Nápoles",
+      "tipo": "lugar",
+      "unesco": [
+        726
+      ],
       "formas": [
         "tren",
         "excursion"
@@ -289,6 +306,7 @@
     },
     "ostia_antica": {
       "nombre": "Ostia Antica",
+      "tipo": "lugar",
       "formas": [
         "tren",
         "excursion"
@@ -308,6 +326,11 @@
     },
     "tivoli": {
       "nombre": "Tívoli",
+      "tipo": "lugar",
+      "unesco": [
+        1025,
+        907
+      ],
       "formas": [
         "autobus",
         "tren",
@@ -341,6 +364,10 @@
     },
     "costa_amalfitana": {
       "nombre": "Costa Amalfitana",
+      "tipo": "lugar",
+      "unesco": [
+        830
+      ],
       "formas": [
         "excursion"
       ],

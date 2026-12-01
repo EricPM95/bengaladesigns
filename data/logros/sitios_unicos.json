@@ -1,0 +1,31 @@
+{
+  "_nota": "(V90) SITIOS ÚNICOS: un sitio que se visita de una vez y lleva su PROPIO emblema, atado al sitio y NO a un destino (Pompeya). Se gana al estar allí (ubicación en el sitio o una foto, regla V78), llegues como llegues (desde Roma, desde Nápoles, por libre o en excursión) y una sola vez. No es de ningún destino: Roma sigue con sus 13 secretos para todos. Un sitio nuevo se añade aquí (y su escena en `src/components/logros/momentos/escenas/`); de momento, SOLO Pompeya (la lista de Design con Auschwitz o Stonehenge es un ejemplo). `lugar`: el id del lugar de excursión de `data/dias/roma/_excursion_hoy.json` que lleva a este sitio. `nombres`: cómo puede llamarse el sitio en una excursión o una parada (sin tildes ni mayúsculas).",
+  "timezone_por_defecto": "Europe/Rome",
+  "sitios": {
+    "pompeya": {
+      "nombre": "Pompeya",
+      "nombres": ["pompeya", "pompei", "pompeii", "ruinas de pompeya", "scavi di pompei", "parque arqueologico de pompeya"],
+      "lugar": "pompeya",
+      "pais": "Italia",
+      "iso": "it",
+      "timezone": "Europe/Rome",
+      "lat": 40.7497,
+      "lng": 14.4869,
+      "radio_m": 800,
+      "motivo_radio": "La ciudad excavada ocupa más de un kilómetro de largo: 800 m alrededor de su centro cubren las ruinas, la entrada de Porta Marina y la estación de Pompei Scavi.",
+      "emblema": {
+        "id": "pompeya",
+        "nombre": "Una ciudad detenida en el tiempo",
+        "linea": "El Vesubio la cubrió de ceniza en el año 79 y la dejó intacta.",
+        "lugar": "Pompeya · Italia"
+      },
+      "patrimonio": {
+        "nombre": "Áreas arqueológicas de Pompeya, Herculano y Torre Annunziata",
+        "unesco": 829,
+        "fuente": "https://whc.unesco.org/es/list/829"
+      },
+      "historia": "Antes de entrar, mira el volcán que tienes detrás. Ese monte tranquilo, el Vesubio, fue el que lo cambió todo.\n\nPompeya era una ciudad próspera, de unas diez mil personas, con puerto, talleres, tabernas y casas con jardín. Nadie sabía que aquel monte era un volcán. Hasta que, en el año 79 después de Cristo, explotó. La fecha de siempre es el 24 de agosto; un grafito escrito a carboncillo y encontrado en 2018 apunta, más bien, a octubre.\n\nLa columna de humo subió a kilómetros de altura. Durante horas cayeron sobre la ciudad piedra pómez y ceniza, hasta tapar los tejados. Muchos huyeron. Otros se quedaron en sus casas y no salieron. Al día siguiente, una nube de gas y ceniza muy caliente bajó por la ladera y cubrió todo lo que quedaba. Pompeya desapareció bajo varios metros de ceniza.\n\nY allí se quedó durante casi mil setecientos años. Las excavaciones empezaron en 1748, bajo Carlos de Borbón, el futuro Carlos III de España. Y lo que apareció no eran solo ruinas: eran calles con sus surcos de carros, panaderías con el pan todavía en el horno, tabernas con el mostrador de piedra, y paredes llenas de pintadas, de anuncios y de insultos.\n\nEn el siglo diecinueve, un arqueólogo, Giuseppe Fiorelli, tuvo una idea: rellenar de yeso los huecos que la ceniza había dejado en el suelo. Al endurecerse, el yeso dio la forma exacta de las personas y los animales en su último momento. Más de mil víctimas se han encontrado en la ciudad.\n\nMientras caminas, fíjate en el suelo de las casas. En una, un mosaico avisa con letras negras: «Cave canem», cuidado con el perro. Casi dos mil años después, sigue avisando.\n\nPompeya no es una ciudad muerta. Es una ciudad que se detuvo un día cualquiera, y que te deja entrar.",
+      "fuente_historia": "UNESCO, ficha 829, «Áreas arqueológicas de Pompeya, Herculano y Torre Annunziata» (whc.unesco.org/es/list/829); Parco Archeologico di Pompei (pompeiisites.org: historia de la ciudad, excavaciones desde 1748, calcos de Fiorelli, mosaico «Cave canem» de la Casa del Poeta Trágico); grafito de carboncillo hallado en la Regio V en octubre de 2018 que apunta a una erupción posterior al 24 de agosto (Parco Archeologico di Pompei, nota de prensa de octubre de 2018). Texto de Jutrip, sin audio de ElevenLabs todavía."
+    }
+  }
+}

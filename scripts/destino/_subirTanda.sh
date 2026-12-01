@@ -4,20 +4,23 @@ cd "C:/Users/ERIC/Desktop/CLAUDE PROYECTS/APP RUTAS" || exit 1
 T=$1; MSG=$2
 npm run build 2>&1 | tail -n 2 | grep -q "built in" || { echo "BUILD FALLA"; exit 2; }
 git reset -q
+# (V90) `anadir` añade SOLO las rutas que existen: un `git add` con una ruta inexistente (p. ej. PROMPT_TANDA_<n>.md) falla entero y dejaba fuera REPASO, DECISIONES y capturas (pasó en la V86i y la V89).
+anadir() { for p in "$@"; do [ -e "$p" ] && git add -- "$p" 2>/dev/null; done; return 0; }
+anadirf() { for p in "$@"; do [ -e "$p" ] && git add -f -- "$p" 2>/dev/null; done; return 0; }
 git add CLAUDE.md .gitignore src scripts server shared data public supabase api 2>/dev/null
 # (V72) TODO lo cambiado que no sea documentación (los archivos de la raíz, vite.config, package*.json, tsconfig…, y lo borrado) entra también: `shared/` estuvo sin subir de la V58 a la V70.
 git add -u -- . ':!docs' 2>/dev/null
-git add docs/dias/PROMPT_TANDA_${T}.md docs/dias/PROMPT_SEGUIDO_V52_A_V58.md docs/dias/${T}_capturas docs/dias/${T}_puntos.json docs/dias/REPASO_${T}.md docs/dias/DECISIONES_${T}.md docs/dias/PROMPT_TANDA_V5*.md 2>/dev/null
-git add docs/dias/CHECKLIST_V60_V65.md docs/dias/REPASO_V60_V65.html docs/dias/_decisiones_V60_V65.md docs/dias/CHECKLIST_V66_V67.md docs/dias/_decisiones_V66_V67.md docs/dias/CATALOGO_AVISOS.html docs/dias/PROMPT_SEGUIDO_V66_V67.md 2>/dev/null
-git add docs/dias/_bateria_pasada1.json docs/dias/PUNTOS_DE_FOTO_PROPUESTOS.md docs/dias/PROMPT_FINDE_PRUEBAS.md docs/dias/PROMPT_SEGUIDO_FINDE.md docs/dias/CHECKLIST_V77_V81.md docs/dias/CHECKLIST_V86b_V86g.md docs/dias/REPASO_V86b_V86g.html docs/dias/_decisiones_V86b_V86g.md docs/dias/CHECKLIST_V86_V88.md docs/dias/REPASO_V86_V88.html docs/dias/_decisiones_V86_V88.md docs/dias/CHECKLIST_V82_V85.md docs/dias/REPASO_V82_V85.html docs/dias/_decisiones_V82_V85.md docs/dias/INFORME_FINDE.md docs/dias/REPASO_FINDE.html docs/dias/INFORME_FINDE_PASO*.md docs/dias/FINDE_capturas docs/dias/REPASO_V77_V81.html docs/dias/_decisiones_V77_V81.md 2>/dev/null
-git add -f docs/dias/_bateria_365.md docs/dias/_tiempos_bateria.json 2>/dev/null
-git add docs/dias/CHECKLIST_V86h_V90.md 2>/dev/null
-git add docs/dias/CHECKLIST_V72_V76.md docs/dias/REPASO_V72_V76.html docs/dias/_decisiones_V72_V76.md docs/dias/PROMPT_SEGUIDO_V72_A_V76.md 2>/dev/null
-git add docs/dias/CHECKLIST_V68_V71.md docs/dias/REPASO_V68_V71.html docs/dias/_decisiones_V68_V71.md docs/dias/PROMPT_SEGUIDO_V68_A_V71.md 2>/dev/null
-git add docs/dias/catalogo docs/dias/REPASO_V66_V67.html docs/dias/V6*_log_*.json 2>/dev/null
-git add docs/civitatis docs/dias/PROMPT_SEGUIDO_V60_A_V65.md docs/dias/${T}_puntos.json 2>/dev/null
-git add docs/diseno/proyecto docs/dias/capturas_jutrip/hoy2b_reto_3_4.jpg docs/dias/CHECKLIST_V82_V85.md docs/dias/CHECKLIST_V86b_V86g.md 2>/dev/null
-git add -A -- docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json 2>/dev/null
+anadir docs/dias/PROMPT_TANDA_${T}.md docs/dias/PROMPT_SEGUIDO_V52_A_V58.md docs/dias/${T}_capturas docs/dias/${T}_puntos.json docs/dias/REPASO_${T}.md docs/dias/DECISIONES_${T}.md docs/dias/PROMPT_TANDA_V5*.md
+anadir docs/dias/CHECKLIST_V60_V65.md docs/dias/REPASO_V60_V65.html docs/dias/_decisiones_V60_V65.md docs/dias/CHECKLIST_V66_V67.md docs/dias/_decisiones_V66_V67.md docs/dias/CATALOGO_AVISOS.html docs/dias/PROMPT_SEGUIDO_V66_V67.md
+anadir docs/dias/_bateria_pasada1.json docs/dias/PUNTOS_DE_FOTO_PROPUESTOS.md docs/dias/PROMPT_FINDE_PRUEBAS.md docs/dias/PROMPT_SEGUIDO_FINDE.md docs/dias/CHECKLIST_V77_V81.md docs/dias/CHECKLIST_V86b_V86g.md docs/dias/REPASO_V86b_V86g.html docs/dias/_decisiones_V86b_V86g.md docs/dias/CHECKLIST_V86_V88.md docs/dias/REPASO_V86_V88.html docs/dias/_decisiones_V86_V88.md docs/dias/CHECKLIST_V82_V85.md docs/dias/REPASO_V82_V85.html docs/dias/_decisiones_V82_V85.md docs/dias/INFORME_FINDE.md docs/dias/REPASO_FINDE.html docs/dias/INFORME_FINDE_PASO*.md docs/dias/FINDE_capturas docs/dias/REPASO_V77_V81.html docs/dias/_decisiones_V77_V81.md
+anadirf docs/dias/_bateria_365.md docs/dias/_tiempos_bateria.json
+anadir docs/dias/CHECKLIST_V86h_V90.md
+anadir docs/dias/CHECKLIST_V72_V76.md docs/dias/REPASO_V72_V76.html docs/dias/_decisiones_V72_V76.md docs/dias/PROMPT_SEGUIDO_V72_A_V76.md
+anadir docs/dias/CHECKLIST_V68_V71.md docs/dias/REPASO_V68_V71.html docs/dias/_decisiones_V68_V71.md docs/dias/PROMPT_SEGUIDO_V68_A_V71.md
+anadir docs/dias/catalogo docs/dias/REPASO_V66_V67.html docs/dias/V6*_log_*.json
+anadir docs/civitatis docs/dias/PROMPT_SEGUIDO_V60_A_V65.md docs/dias/${T}_puntos.json
+anadir docs/diseno/proyecto docs/dias/capturas_jutrip/hoy2b_reto_3_4.jpg docs/dias/CHECKLIST_V82_V85.md docs/dias/CHECKLIST_V86b_V86g.md
+for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')
 [ -n "$SOBRA" ] && { echo "QUEDA CODIGO SIN SUBIR (añádelo al script o revísalo):"; echo "$SOBRA"; exit 6; }

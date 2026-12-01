@@ -21,6 +21,7 @@ import { marcarSelloEstampado, selloYaEstampado } from '../../../lib/selloEstamp
 import { prepararSonido, sonar } from '../../../lib/sonidos'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
+import { COORDENADAS_DE_DESTINO } from '../../../lib/puntosDeDestino'
 
 const BURDEOS = 'linear-gradient(150deg,#7A2034,#4A1220 60%,#36101A)'
 const ORO = 'oklch(0.8 0.14 70)'
@@ -38,8 +39,6 @@ export function huecoDeSello(i: number, ancho: number): { x: number; y: number; 
 }
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const realesDe = (p: PaginaDePasaporte) => p.sellos.filter((s) => !s.vacio)
-/** (V11) Dónde está cada destino (el punto de cada viaje en el globo). */
-const COORDENADAS_DE_DESTINO: Record<string, { lat: number; lng: number }> = { roma: { lat: 41.9, lng: 12.5 }, lanzarote: { lat: 29.0, lng: -13.6 } }
 
 function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (g: number) => (g * Math.PI) / 180

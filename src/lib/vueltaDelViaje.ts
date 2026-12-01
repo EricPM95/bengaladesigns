@@ -1,3 +1,4 @@
+import lugaresDeExcursion from '../../data/destinos/lugares_de_excursion.json'
 import { kmTotales, METAS_VUELTA, textoDeKm, viajesDeLaVuelta, VUELTA_COMPLETA_KM } from '../../shared/logros/kilometros.js'
 
 /**
@@ -5,34 +6,20 @@ import { kmTotales, METAS_VUELTA, textoDeKm, viajesDeLaVuelta, VUELTA_COMPLETA_K
  * Aquí está la cuenta, pura (sin pantalla, sin reloj, sin Supabase): dado el total de ANTES y lo que suma el viaje, qué se ve en cada instante de la animación (la medalla de la meta, «+2.450 km», el total, el % y la barra).
  *   · La barra sube DESDE el total de antes HASTA el nuevo: primer viaje de 0 a 500; segundo, de 1.500 a 2.000.
  *   · Si cruza una meta, la medalla nueva sustituye a la vieja con un destello y la barra vuelve a empezar hacia la siguiente meta.
- *   · Pasada la primera vuelta completa el % pasa a «vueltas al mundo» y las metas siguientes van de media en media vuelta (60.113 km «Vuelta y media», 80.150 km «Dos vueltas al mundo»): solo se ENSEÑAN; el logro de verdad tiene las 5 metas de siempre.
+ *   · Pasada la primera vuelta completa el % pasa a «vueltas al mundo». (V90) Las metas son 9 y todas son logro de verdad, con su EXP: 1.000 · 5.000 · 10.000 · 20.000 · 40.075 · 60.113 (Vuelta y media) · 80.150 (Dos vueltas) · 120.225 (Tres vueltas) · 384.400 (De la Tierra a la Luna).
  */
 export interface MetaDeLaVuelta {
   km: number
   nombre: string
 }
-const MEDIA_VUELTA = VUELTA_COMPLETA_KM / 2
-const PALABRAS = ['', 'Una', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho', 'Nueve', 'Diez']
-/** Las metas de la barra: las 5 del logro y, pasadas, una cada media vuelta. */
-export function metaDe(km: number): MetaDeLaVuelta {
-  const h = Math.round(km / MEDIA_VUELTA)
-  const v = Math.floor(h / 2)
-  const palabra = (n: number) => PALABRAS[n] ?? String(n)
-  return { km: Math.round(h * MEDIA_VUELTA), nombre: h % 2 === 0 ? `${palabra(v)} vueltas al mundo` : `${v === 1 ? 'Vuelta' : `${palabra(v)} vueltas`} y media` }
-}
-/** Las metas ya pasadas con `km` (las 5 del logro y después, cada media vuelta), de la primera a la última. */
+/** Las metas ya pasadas con `km` (las 9 del logro, V90: antes pasada la quinta se enseñaba una cada media vuelta; ahora son las del logro de verdad), de la primera a la última. */
 export function metasPasadas(km: number): MetaDeLaVuelta[] {
-  const base = (METAS_VUELTA as MetaDeLaVuelta[]).filter((m) => km >= m.km)
-  const extra: MetaDeLaVuelta[] = []
-  for (let h = 3; h * MEDIA_VUELTA <= km + 1e-6; h++) extra.push(metaDe(h * MEDIA_VUELTA))
-  return [...base, ...extra]
+  return (METAS_VUELTA as MetaDeLaVuelta[]).filter((m) => km >= m.km)
 }
-/** La siguiente meta por llegar con `km` (siempre hay una: pasada la quinta, la media vuelta siguiente). */
+/** La siguiente meta por llegar con `km`. Pasada la última (De la Tierra a la Luna), la propia última: no hay más y la barra queda llena. */
 export function metaSiguiente(km: number): MetaDeLaVuelta {
-  const m = (METAS_VUELTA as MetaDeLaVuelta[]).find((x) => km < x.km)
-  if (m) return m
-  const h = Math.floor(km / MEDIA_VUELTA + 1e-9) + 1
-  return metaDe(h * MEDIA_VUELTA)
+  const todas = METAS_VUELTA as MetaDeLaVuelta[]
+  return todas.find((x) => km < x.km) ?? todas[todas.length - 1]!
 }
 /** El km de la meta pasada justo antes (0 si ninguna): donde empieza la barra. */
 export const metaAnterior = (km: number): number => {
@@ -104,7 +91,8 @@ export function vistaEnElInstante(c: CierreDeLaVuelta, t: number): VistaDeLaVuel
   const objetivo = metaSiguiente(c.antes)
   let desde = previaAlCruce
   let hasta = objetivo.km
-  let barra = ((total - desde) / (hasta - desde)) * 100
+  const razon = (x: number, d: number, h: number) => (h > d ? ((x - d) / (h - d)) * 100 : 100)
+  let barra = razon(total, desde, hasta)
   let objetivoDeLinea = objetivo
   if (cruzado) {
     const nuevoDesde = c.cruza!.km
@@ -114,7 +102,7 @@ export function vistaEnElInstante(c: CierreDeLaVuelta, t: number): VistaDeLaVuel
     } else {
       desde = nuevoDesde
       hasta = sig.km
-      barra = ((total - desde) / (hasta - desde)) * 100
+      barra = razon(total, desde, hasta)
       objetivoDeLinea = sig
     }
   }
@@ -128,7 +116,7 @@ export function vistaEnElInstante(c: CierreDeLaVuelta, t: number): VistaDeLaVuel
     barra: tope(barra / 100) * 100,
     desde,
     hasta,
-    linea: `Siguiente meta: ${textoDeKm(objetivoDeLinea.km)} km · ${objetivoDeLinea.nombre}`,
+    linea: total >= objetivoDeLinea.km ? `Todas las metas conseguidas · ${objetivoDeLinea.nombre}` : `Siguiente meta: ${textoDeKm(objetivoDeLinea.km)} km · ${objetivoDeLinea.nombre}`,
     vieja,
     nueva,
     opacidadVieja: mostrandoNueva ? 1 - post : 1,
@@ -143,11 +131,13 @@ export function vistaEnElInstante(c: CierreDeLaVuelta, t: number): VistaDeLaVuel
  * `antes` = los km SIN este viaje; el viaje se cuenta como cerrado (la persona lo acaba de cerrar o salió su resumen). Si el viaje no suma nada (0 km, sin origen o sin fechas), null: va directo al Resumen del viaje. Pura.
  */
 export function kmAlCerrar(viajes: { id: string; route: unknown; cerrado?: boolean }[], tripId: string, hoyIso: string): { antes: number; suma: number } | null {
-  const sin = kmTotales(viajesDeLaVuelta(viajes.filter((v) => v.id !== tripId), hoyIso)) as number
-  const con = kmTotales(viajesDeLaVuelta(viajes.map((v) => (v.id === tripId ? { ...v, cerrado: true } : v)), hoyIso)) as number
+  const sin = kmTotales(viajesDeLaVuelta(viajes.filter((v) => v.id !== tripId), hoyIso, lugaresDeExcursion)) as number
+  const con = kmTotales(viajesDeLaVuelta(viajes.map((v) => (v.id === tripId ? { ...v, cerrado: true } : v)), hoyIso, lugaresDeExcursion)) as number
   const suma = con - sin
   return suma > 0 ? { antes: sin, suma } : null
 }
 
-/** La «etapa» de la medalla de una meta (1 a 10): la primera meta es la 1, la quinta la 5, y pasada la primera vuelta una más cada media vuelta (la «Vuelta y media» es la 6). Es el `stage` de la pieza de Design «Medalla Destino». */
+/** La «etapa» de la medalla de una meta (1 a 10): la primera meta es la 1, la quinta la 5, y pasada la primera vuelta una más cada media vuelta (la «Vuelta y media» es la 6; la Luna, la 9). Es el `stage` de la pieza de Design «Medalla Destino». */
 export const etapaDeLaMeta = (km: number): number => Math.min(10, Math.max(1, metasPasadas(km).length))
+/** (V90) El metal de la medalla de una meta: la pieza de Design «Medalla Destino» lo llama `lila` y se usa desde la «Vuelta y media» (etapas 6 a 9). */
+export const metalDeLaMeta = (km: number): '' | 'lila' => (metasPasadas(km).length > 5 ? 'lila' : '')

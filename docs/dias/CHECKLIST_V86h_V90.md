@@ -45,3 +45,22 @@ Sin migración. Detalle en `REPASO_V89.md` y `DECISIONES_V89.md`; capturas en `V
 - ❌ **6c** Consejos que faltan: sin fuente legible, no se ponen
 - ✅ **7** `pruebaV89` (84), V80, V76, V75 y Jutrip en 0; build sin errores
 - Decisiones pendientes de Eric: horarios y consejos con fuente (§5, §6); hoja de varios tramos (§4); formas de Pompeya, Autobús y Coche (§7); «solo transporte» (§2); cancelar excursión «Cancelada por X» (§10)
+
+## V90 (1-dic) — los logros de las excursiones: sitios únicos (Pompeya), destinos visitados en un día, fotos que dan recompensas y «La vuelta al mundo» nueva
+
+Sin migración. Detalle en `REPASO_V90.md` y `DECISIONES_V90.md`; capturas en `V90_capturas/`.
+
+- ✅ **1** `tipo: sitio | lugar` en los datos de las excursiones (Pompeya = sitio)
+- ✅ **2a-c** «Sitios únicos» en «Todos mis logros» (1 de N, filas de 3, silueta, por país), su ficha azul con «SITIO ÚNICO» y la vista «Países»; Roma sigue con sus emblemas
+- 🟡 **2d** Sale en el Resumen del viaje en que se ganó (hecho; sin captura)
+- ✅ **2e** Emblema de Pompeya: dibujo y animación de Design, mismos momentos clave y tarjeta «Emblema de Roma» del estudio
+- 🟡 **2f** Historia de Pompeya escrita con fuente; sin audio y sin sitio donde enseñarla todavía
+- 🟡 **3a** Destino visitado en un día: cuenta en destinos, país y contador del pasaporte; sin mapa ni sello hasta que sea destino
+- ✅ **3b-d** Sus km suman («Roma → Florencia»), sus gemas/medallas se ganan solas si el destino existe, N4 en la misma fila (existe / aún sin medalla)
+- 🟡 **3e** UNESCO: números comprobados en Wikipedia (la UNESCO da 403); enlaces en DECISIONES
+- ✅ **4a-f** Las fotos dan gemas y medalla cuando llega el destino, con su aviso UNA vez (probado con un destino de mentira); 🟡 la cámara guarda el GPS (sin probar con móvil real)
+- ✅ **5** El punto de cada destino sale de los datos (adiós a la tabla a mano)
+- 🟡 **6a** 9 medallas: «Medalla Destino» con globo y metal lila (la página de Design con las 9 no estaba en el zip)
+- ✅ **6b** 4 metas nuevas con su EXP (1.250 · 1.500 · 2.000 · 3.000); ✅ imágenes para compartir S1 y S2 (1080 × 1920); 🟡 niveles desde el 6 a 1.500 (tabla antes/después; no leo la EXP de Eric)
+- 🟡 **7** `pruebaV90` (87), V82, V83, V85, Logros1, Logros2, Jutrip y V36 en 0; build sin errores; V38B, V36C y V36 cliente con 3 fallos cada una (estudio y montaje de HOY; fallan igual en el commit anterior, comprobado en una copia aparte)
+- Decisiones pendientes de Eric: medallas 6-9 (§1), tu EXP/nivel (§2), Ostia y Tívoli como sitios (§3), audio y dónde enseñar la historia (§4), pin del mapa para un destino sin sello (§5), confirmar la UNESCO (§6), Geist Mono en las imágenes (§8), pase de Pompeya (§9), EXP del sitio único (§10)

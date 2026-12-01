@@ -9,6 +9,9 @@ import { GloboDeLaVuelta } from './vuelta/GloboDeLaVuelta'
 import { reducirMovimiento, usePaisesYTierra } from './mundo/paises'
 import { textoKm, METAS, KM_DE_LA_VUELTA, useLaVuelta, type LaVuelta } from '../../../lib/vueltaAlMundo'
 import { useLogrosPantallas } from './useLogrosPantallas'
+import { useMomentosUI } from '../momentos/useMomentosUI'
+import { useMiPerfil } from '../../../store/useMiPerfil'
+import { etapaDeLaMeta, metalDeLaMeta, metasPasadas, textoDeLaVuelta } from '../../../lib/vueltaDelViaje'
 import { leerPerfilGuardado } from '../../../lib/perfilEnCache'
 import './vuelta/vuelta.css'
 
@@ -85,6 +88,13 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
   }, [vuelta.recorridos])
 
   const compartir = async () => {
+    // (V90, Design S1) [Compartir] comparte la IMAGEN (el nombre del viajero, la bola con sus arcos, la medalla de su meta, los km, el % y sus 3 recorridos más largos); si no se puede dibujar, el texto de siempre.
+    if (vuelta.km > 0) {
+      const nombre = useMiPerfil.getState().nombre?.trim().split(/\s+/)[0] ?? ''
+      const meta = metasPasadas(vuelta.km).slice(-1)[0] ?? null
+      useMomentosUI.getState().abrirCompartir({ tipo: 'vuelta', datos: { nombre, km: vuelta.km, frase: textoDeLaVuelta(vuelta.km).replace(/^Has dado/, 'He dado').replace(/ de la vuelta$/, ' de la vuelta al mundo'), metaNombre: meta?.nombre ?? null, etapa: etapaDeLaMeta(vuelta.km), metal: metalDeLaMeta(vuelta.km), recorridos: vuelta.recorridos } })
+      return
+    }
     const texto = entera ? `He dado la vuelta al mundo con mis viajes: ${textoKm(vuelta.km)} km.` : `He dado el ${porcentaje} % de la vuelta al mundo con mis viajes: ${textoKm(vuelta.km)} km.`
     const r = await compartirEnlace({ titulo: 'La vuelta al mundo', texto, url: window.location.origin })
     if (r === 'copiado' || r === 'error') {
@@ -136,13 +146,13 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
             )}
           </p>
 
-          <div data-metas style={{ display: 'flex', gap: 4, justifyContent: 'space-between', marginTop: 14 }}>
+          <div data-metas style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 4, marginTop: 14 }}>
             {METAS.map((m) => {
               const conseguida = vuelta.km >= m.km
               const esLaSiguiente = siguiente?.km === m.km
               return (
                 <span key={m.km} data-meta={m.km} data-conseguida={conseguida ? '1' : '0'} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, padding: '6px 0 4px', borderRadius: 16, background: esLaSiguiente ? 'rgba(243,213,154,.1)' : 'transparent', border: `1px solid ${esLaSiguiente ? 'rgba(243,213,154,.5)' : conseguida ? 'rgba(243,213,154,.18)' : 'transparent'}` }} title={m.nombre}>
-                  <Chapa logro="vuelta_al_mundo" escalon={m.km} tam={58} bloqueado={!conseguida} />
+                  <Chapa logro="vuelta_al_mundo" escalon={m.km} tam={52} bloqueado={!conseguida} />
                   <span style={{ font: "600 9px 'Geist Mono',monospace", color: conseguida ? DORADO_CLARO : 'rgba(255,253,248,.5)' }}>{textoKm(m.km)}</span>
                 </span>
               )
@@ -150,12 +160,12 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
           </div>
 
           <div data-siguiente-meta style={{ marginTop: 10, padding: '12px 14px', borderRadius: 20, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.3)', display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span style={{ font: "400 22px/1.05 'Instrument Serif',serif" }}>{siguiente ? siguiente.nombre : 'La vuelta al mundo'}</span>
+            <span style={{ font: "400 22px/1.05 'Instrument Serif',serif" }}>{siguiente ? siguiente.nombre : 'De la Tierra a la Luna'}</span>
             <span style={{ height: 5, borderRadius: 5, background: 'rgba(255,253,248,.14)', overflow: 'hidden' }}>
               <span style={{ display: 'block', height: '100%', width: `${siguiente ? Math.min(100, (vuelta.km / siguiente.km) * 100) : 100}%`, background: 'linear-gradient(90deg,#E8C27A,#F3D59A)' }} />
             </span>
             <span style={{ font: "500 12.5px 'Geist'", color: 'rgba(255,253,248,.75)' }}>
-              {!siguiente ? 'Has dado la vuelta al mundo.' : siguiente.km === KM_DE_LA_VUELTA ? `Te faltan ${textoKm(siguiente.faltan)} km para dar la vuelta al mundo` : `Te faltan ${textoKm(siguiente.faltan)} km para «${siguiente.nombre}»`}
+              {!siguiente ? 'Has llegado a la Luna: todas las metas conseguidas.' : siguiente.km === KM_DE_LA_VUELTA ? `Te faltan ${textoKm(siguiente.faltan)} km para dar la vuelta al mundo` : `Te faltan ${textoKm(siguiente.faltan)} km para «${siguiente.nombre}»`}
             </span>
           </div>
 

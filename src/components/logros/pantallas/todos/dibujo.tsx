@@ -9,6 +9,8 @@ export function DibujoDeItem({ item, tam, apagado = false }: { item: ItemGanado;
       return <Sello id={item.sello ?? 'roma'} grado={(item.grado ?? 'bronce') as GradoDeSello} tam={tam} apagado={apagado} animado={false} />
     case 'coleccion':
       return <Insignia coleccion={item.coleccion ?? ''} completa tam={tam} />
+    case 'sitio_unico':
+      return <Emblema id={item.emblema ?? ''} tam={tam} animado={false} />
     case 'emblema':
       // Solo se dibujan los emblemas ya encontrados (el servidor no manda los demás).
       return <Emblema id={item.emblema ?? ''} tam={tam} animado={false} fecha={item.fecha} />

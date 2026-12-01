@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { pedirEstado } from './api'
-import { datosDelPie, imagenDeDia, imagenDeLogro, imagenDeViaje } from './imagen'
+import { datosDelPie, imagenDeDia, imagenDeLaVuelta, imagenDeLogro, imagenDeViaje } from './imagen'
+import { cargarTierra } from '../pantallas/mundo/paises'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { BOTON_ORO } from '../../ui/botonesOro'
@@ -26,6 +27,7 @@ export default function Compartir(): ReactNode {
         const pie = await datosDelPie().catch(() => null)
         if (qué?.tipo === 'logro') b = await imagenDeLogro(qué.momento, new Date(), pie)
         else if (qué?.tipo === 'dia') b = await imagenDeDia(qué, pie)
+        else if (qué?.tipo === 'vuelta') b = await imagenDeLaVuelta({ ...qué.datos, tierra: await cargarTierra().catch(() => null) })
         else if (qué?.tipo === 'viaje') {
           const e = await pedirEstado(tripId)
           b = e ? await imagenDeViaje(e, pie) : null
@@ -44,7 +46,7 @@ export default function Compartir(): ReactNode {
   }, [qué, tripId])
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
 
-  const nombre = qué?.tipo === 'viaje' ? 'mi-viaje.png' : qué?.tipo === 'dia' ? 'mi-dia.png' : 'mi-logro.png'
+  const nombre = qué?.tipo === 'viaje' ? 'mi-viaje.png' : qué?.tipo === 'dia' ? 'mi-dia.png' : qué?.tipo === 'vuelta' ? 'la-vuelta-al-mundo.png' : 'mi-logro.png'
   const guardar = () => {
     if (!url) return
     const a = document.createElement('a')
@@ -66,7 +68,7 @@ export default function Compartir(): ReactNode {
   }
   const boton = { height: 52, borderRadius: 999, font: "700 15px 'Geist'", cursor: 'pointer', flex: 1 } as const
   return (
-    <div className="mo" role="dialog" aria-modal="true" aria-label={qué?.tipo === 'viaje' ? 'Compartir el viaje' : qué?.tipo === 'dia' ? 'Compartir el día' : 'Compartir un logro'} style={{ position: 'fixed', inset: 0, zIndex: 9100, background: '#0E1220', color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div className="mo" role="dialog" aria-modal="true" aria-label={qué?.tipo === 'viaje' ? 'Compartir el viaje' : qué?.tipo === 'dia' ? 'Compartir el día' : qué?.tipo === 'vuelta' ? 'Compartir la vuelta al mundo' : 'Compartir un logro'} style={{ position: 'fixed', inset: 0, zIndex: 9100, background: '#0E1220', color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
       <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)', width: 48, height: 48, border: 'none', background: 'transparent', color: '#FFFDF8', cursor: 'pointer', zIndex: 2 }}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>

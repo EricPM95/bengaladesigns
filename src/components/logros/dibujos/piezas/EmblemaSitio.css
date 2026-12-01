@@ -1,0 +1,4 @@
+@keyframes esiSmoke{0%{stroke-dashoffset:60;opacity:0}20%{opacity:1}70%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:-30;opacity:0}}
+@keyframes esiGlow{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes esiShine{0%{transform:translateX(-200%) skewX(-18deg)}50%,100%{transform:translateX(560%) skewX(-18deg)}}
+@media (prefers-reduced-motion: reduce){.dib *,.dib *::before,.dib *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}}

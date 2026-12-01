@@ -54,6 +54,7 @@ export const TEXTOS: Record<string, { nombre: string; linea: string; lugar: stri
   catacumbas: { nombre: 'La Roma de debajo', linea: 'Kilómetros de galerías donde se enterraron los primeros cristianos.', lugar: 'Catacumbas de San Calixto · Roma' },
   plaza_de_espana: { nombre: 'Escalón a escalón', linea: 'Los 135 escalones que suben a la Trinità dei Monti.', lugar: 'Plaza de España · Roma' },
   castillo_de_santangelo: { nombre: 'Tumba de emperador', linea: 'Tumba de emperador, fortaleza de papas.', lugar: 'Castillo de Sant’Angelo · Roma' },
+  pompeya: { nombre: 'Una ciudad detenida en el tiempo', linea: 'El Vesubio la cubrió de ceniza en el año 79 y la dejó intacta.', lugar: 'Pompeya · Italia' },
   madrugador: { nombre: 'Madrugador', linea: 'Roma antes que nadie.', lugar: 'Fontana de Trevi · Roma' },
   nocturno: { nombre: 'Nocturno', linea: 'Roma con las luces encendidas.', lugar: 'Coliseo · Roma' },
 }

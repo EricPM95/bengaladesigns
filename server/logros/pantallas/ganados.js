@@ -71,7 +71,7 @@ export function baldaDe(it) {
   if (it.logro === 'maravilla') return 'maravillas'
   if (it.logro === 'sello') return 'sellos'
   if (it.logro === 'coleccion') return 'colecciones'
-  if (it.logro === 'emblema') return 'emblemas'
+  if (it.logro === 'emblema' || it.logro === 'sitio_unico') return 'emblemas'
   if (it.logro.startsWith('viajero:')) {
     const id = it.logro.slice('viajero:'.length)
     if (id === 'maravillas') return null
@@ -111,7 +111,7 @@ export const CABEN_EN_BALDA = { viajero: 4, sellos: 4, colecciones: 4, emblemas:
 export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null }, superadas = new Set() }) {
   const lista = [...items.values()].filter((it) => !superadas.has(it.clave)).sort((a, b) => new Date(b.en) - new Date(a.en))
   const de = (f) => lista.filter(f)
-  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => it.logro === 'coleccion'), emblemas: de((it) => it.logro === 'emblema'), maravillas: de((it) => it.logro === 'maravilla'), exclusivos: de((it) => baldaDe(it) === 'exclusivos') }
+  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => it.logro === 'coleccion'), emblemas: de((it) => baldaDe(it) === 'emblemas'), maravillas: de((it) => it.logro === 'maravilla'), exclusivos: de((it) => baldaDe(it) === 'exclusivos') }
   const salida = {}
   for (const [nombre, todos] of Object.entries(baldas)) {
     const guardadas = guardada.baldas?.[nombre]
@@ -185,11 +185,13 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
 }
 
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
-export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [] }) {
+export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [] }) {
   void catalogos
   const destinoDe = (it) => (datos.destinos[it.destino] ? it.destino : (viajes[it.trip_id]?.destino ?? Object.keys(datos.destinos)[0]))
   const fechaDe = (it) => parteLocal(it.en, datos.destinos[destinoDe(it)].timezone)?.fecha ?? String(it.en).slice(0, 10)
   const lugarDe = (it) => {
+    const u = it.logro === 'sitio_unico' ? datos.unicos?.sitios?.[it.escalon] : null
+    if (u) return u.emblema.lugar
     const d = datos.destinos[destinoDe(it)]
     return d.pais_defecto ? `${d.ciudad}, ${d.pais_defecto}` : d.ciudad
   }
@@ -231,6 +233,14 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       nombre = e.nombre
       linea = e.linea
       extra = { emblema: e.id }
+    } else if (it.logro === 'sitio_unico') {
+      // (V90) Un sitio único (Pompeya): su ficha es la azul (`FichaAzul`) con «SITIO ÚNICO».
+      const u = datos.unicos?.sitios?.[it.escalon]
+      if (!u) continue
+      tipo = 'sitio_unico'
+      nombre = u.nombre
+      linea = u.emblema.linea
+      extra = { sitio_unico: it.escalon, emblema: u.emblema.id, pais_unico: u.pais, historia: u.historia }
     } else if (it.logro === 'maravilla') {
       tipo = 'maravilla'
       nombre = datos.viajero.maravillas[it.escalon]?.nombre ?? it.escalon
@@ -360,6 +370,24 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       }
     })
     .sort((a, b) => String(a.desde).localeCompare(String(b.desde)))
+  // (V90 N4) Los destinos VISITADOS EN UNA EXCURSIÓN DE UN DÍA salen en la misma fila: con medalla si el destino ya existe en la app («Visitada en una excursión de un día desde Roma · 12 mar 2026»); si no existe aún, medalla vacía
+  // («Aún sin medalla · Llegará pronto a Jutrip») con su foto. Sin consultas nuevas: salen de las rutas ya cargadas.
+  const delExcursion = new Map()
+  for (const x of excursiones) if (!delExcursion.has(x.lugar)) delExcursion.set(x.lugar, x)
+  for (const x of delExcursion.values()) {
+    const desde = datos.destinos[x.destino]?.ciudad ?? x.destino
+    const info = { desde, fecha: x.fecha }
+    const existente = porDestino.find((p) => p.destino === x.lugar)
+    if (existente) existente.excursion = info
+    else if (datos.destinos[x.lugar]) {
+      const dd = datos.destinos[x.lugar]
+      porDestino.push({ destino: x.lugar, ciudad: dd.ciudad, pais: dd.pais_defecto ?? null, codigo_pais: codigoDePais(dd.pais_defecto), sello: null, sellos: [], colecciones: { completas: 0, total: dd.colecciones.length, empezadas: 0 }, pedazos: { ganados: 0, total: 0 }, secretos: { encontrados: 0, total: dd.emblemas.length }, avance: 0, desde: x.fecha, excursion: info })
+    } else {
+      const foto = Object.values(datos.lugares ?? {}).map((l) => l?.[x.lugar]?.foto).find(Boolean) ?? null
+      porDestino.push({ destino: x.lugar, ciudad: x.nombre, pais: x.pais ?? null, codigo_pais: codigoDePais(x.pais), sello: null, sellos: [], colecciones: { completas: 0, total: 0, empezadas: 0 }, pedazos: { ganados: 0, total: 0 }, secretos: { encontrados: 0, total: 0 }, avance: 0, desde: x.fecha, excursion: { ...info, sin_destino_aun: true, foto } })
+    }
+  }
+  porDestino.sort((a, b) => String(a.desde).localeCompare(String(b.desde)))
   const pas = pasaporte({ datos, items, ahora })
   const paises = pas.tus_paises.map((p) => ({
     pais: p.pais,
@@ -372,6 +400,13 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       }),
   }))
 
+  // (V90) SITIOS ÚNICOS: un bloque propio, agrupado por país («Italia · 1 de 1»), con los que aún no tienes en silueta. No son de ningún destino.
+  const unicos = Object.entries(datos.unicos?.sitios ?? {}).map(([id, u]) => {
+    const it = items.get(clave(GLOBAL, 'sitio_unico', id))
+    const g = it ? porClave.get(it.clave) : null
+    return { id, nombre: u.nombre, pais: u.pais, codigo_pais: codigoDePais(u.pais), ganado: Boolean(it), clave: it?.clave ?? null, fecha: g?.fecha ?? null, emblema: u.emblema.id, linea: u.emblema.linea }
+  })
+  const sitiosUnicos = { total: unicos.length, ganados: unicos.filter((x) => x.ganado).length, por_pais: [...new Set(unicos.map((x) => x.pais))].map((pais) => ({ pais, codigo: codigoDePais(pais), total: unicos.filter((x) => x.pais === pais).length, ganados: unicos.filter((x) => x.pais === pais && x.ganado).length, sitios: unicos.filter((x) => x.pais === pais) })) }
   const t = vitrina.titulo ? porClave.get(vitrina.titulo) : null
   const lista = salida.filter((x) => !x.superado)
   return {
@@ -385,6 +420,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     exclusivos,
     exclusivos_abiertos: exclusivosAbiertos,
     por_destino: porDestino,
+    sitios_unicos: sitiosUnicos,
     paises,
     vitrina,
   }
@@ -413,9 +449,14 @@ export function registrar(app, { conUsuario, servicio, repo, datos, catalogos, a
     return { c, perfil, items }
   }
   app.get('/api/logros/ganados', conUsuario(async (_req, res, u) => {
-    const { c, perfil, items } = await cargarTodo(u.id)
+    let { c, perfil, items } = await cargarTodo(u.id)
+    // (V90 §4) Si ha llegado un destino que la persona visitó en una excursión, sus fotos de ese día dan lo que toque (una sola vez; ver `fotosDeExcursionAlDestinoNuevo`).
+    if (typeof servicio.fotosDeExcursionAlDestinoNuevo === 'function') {
+      const hecho = await servicio.fotosDeExcursionAlDestinoNuevo(u.id, c).catch(() => [])
+      if (hecho.length > 0) items = servicio.aItems(c.logros)
+    }
     const cuentan = hechosQueCuentan(c.hechos, c.viajes, datos)
-    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [] }))
+    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }))
   }))
   app.put('/api/logros/ganados/vitrina', conUsuario(async (req, res, u) => {
     const { perfil, items } = await cargarTodo(u.id)

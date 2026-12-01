@@ -42,6 +42,8 @@ export function etiquetaDe(it: Pick<ItemGanado, 'tipo' | 'grupo' | 'grado'>): st
       return 'Emblema secreto'
     case 'maravilla':
       return 'Las 7 maravillas'
+    case 'sitio_unico':
+      return 'Sitio único'
     case 'exclusivo':
       return 'Exclusivo'
   }

@@ -11,7 +11,7 @@ const mk=(r,rim,f,p,h,line,l,gem,o)=>({r0:r[0],r1:r[1],r2:r[2],r3:r[3],rim,f0:f[
 const GOLD=['#FFF1B8','#E3B13F','#8A5E12'],SILV=['#FFFFFF','#C9CFD8','#6A727E'];
 const GM={cobre:['#FFC995','#C47A44','#D68E58','#8A4F26','#7B4423','#B66F3B','#5E3218','#A4602F'],plata:['#FFFFFF','#B9BFC8','#E4E8EE','#8A929E','#9AA2AE','#CBD0D8','#747C88','#B2B9C3'],oro:['#FFF1B8','#D9A530','#F4CE6C','#A97A14','#B98A1C','#EBC254','#8A5E0C','#C99A26'],
  azul:['#C8E6FF','#2A7BFF','#7DBCFF','#1550C0','#3A8CFF','#9DD0FF','#0F3C96','#2B72E8'],cian:['#D8FFFA','#16D3C4','#7BEFE4','#0A9A90','#33DFD0','#A6F6EF','#067A72','#14B8AA'],
- rosa:['#FFD6F2','#E24BC0','#FF9BE0','#A81F86','#F06AD0','#FFB8EA','#7E1666','#C93AA8'],rojo:['#FFC2C2','#E0262E','#FF7A80','#A3101A','#EE4A52','#FF9EA3','#780A12','#C81E28'],diam:['#FFFFFF','#8FD3FF','#F2FAFF','#3E8FE0','#D9C8FF','#FFFFFF','#2A6CB8','#7CC8F5'],multi:['#FFFFFF','#B58CFF','#7AE8FF','#3A7BFF','#FF9BE8','#FFE9A0','#6A3FD0','#2FC9D8']};
+ lila:['#EEE2FF','#9B6FE0','#C9A8FF','#5E3AA8','#B58AF0','#DCC8FF','#45287F','#8257D0'],rosa:['#FFD6F2','#E24BC0','#FF9BE0','#A81F86','#F06AD0','#FFB8EA','#7E1666','#C93AA8'],rojo:['#FFC2C2','#E0262E','#FF7A80','#A3101A','#EE4A52','#FF9EA3','#780A12','#C81E28'],diam:['#FFFFFF','#8FD3FF','#F2FAFF','#3E8FE0','#D9C8FF','#FFFFFF','#2A6CB8','#7CC8F5'],multi:['#FFFFFF','#B58CFF','#7AE8FF','#3A7BFF','#FF9BE8','#FFE9A0','#6A3FD0','#2FC9D8']};
 const ST=[null,
  mk(['#FFD7AE','#D9935B','#A9622F','#6B3A1B'],'#5A3019',['#7A4426','#4A2813','#2A1409'],['#FFE2BC','#E9A66C','#7C4120'],'#FFC890','#C98550',GOLD,'cobre',{gems:4,leaves:false,orbit:false}),
  mk(['#FFFFFF','#D2D7DE','#8D95A1','#5C636E'],'#444B57',['#6A7384','#3A414E','#1C212B'],['#FFFFFF','#C9CFD8','#6A727E'],'#DDE6F5','#C0C8D4',SILV,'plata',{gems:4}),
@@ -29,6 +29,7 @@ class MedallaDestino extends DCLogic {
   constructor(p){super(p);this.u='md'+(++UID)+'_';}
   componentDidMount(){if(this.props.icon==='globo')landPath().then(d=>{this.setState({land:d});}).catch(()=>{});}
   renderVals(){const p=this.props;const s=Math.max(1,Math.min(10,parseInt(p.stage)||1));let P=ST[s];if(p.metal==='rosa'){const M={'#FFF1B8':'#FFF0EA','#EDBE50':'#FFB8A4','#B5821C':'#E07A66','#7A520C':'#9A4636','#FFF1C2':'#FFF2EC','#F4D06A':'#FFC2B0','#9A6A12':'#C25C48','#E9D58A':'#FFD6C8','#E3B13F':'#FFAE98','#8A5E12':'#B04E3E'};P=JSON.parse(JSON.stringify(P).replace(/#[0-9A-Fa-f]{6}/g,h=>M[h.toUpperCase()]||h));}
+    if(p.metal==='lila'){const L={'#FFE0F8':'#F0E6FF','#E58AD2':'#B58AF0','#A8408F':'#6A3FB8','#6E1D5E':'#3F2480','#5A1F78':'#3F2480','#C25AD8':'#9B6FE0','#7B2C9C':'#5A33A8','#3A1252':'#241050','#FFF1FF':'#F6F0FF','#F6C4F2':'#D8C4FF','#A04A98':'#7A55C0','#FF9BE8':'#C9A8FF','#FFB8F0':'#DCC8FF'};P=JSON.parse(JSON.stringify(P).replace(/#[0-9A-Fa-f]{6}/g,h=>L[h.toUpperCase()]||h));P.gem='lila';}
     const sz=(Number(p.size)||200)+'px';
     const c=GM[P.gem];const G={a:c[0],b:c[1],c:c[2],d:c[3],e:c[4],f:c[5],g:c[6],h:c[7]};
     const noG=(p.gems===false||p.gems==='false'||p.gems==='0'||p.gems===0);const gems=[];if(!noG)[0,90,180,270].forEach(r=>gems.push({t:'rotate('+r+' 200 200) translate(200 56) scale(.62) translate(-200 -56)'}));

@@ -1,6 +1,6 @@
 {
   "formato": "excursion_hoy/2",
-  "_nota": "V89 (1-dic): formas de llegar del lugar. Solo nombres de estaciones/puertos y tramos (sin horas: los horarios cambian cada día y no se comprobaron en la web oficial; las horas salen del billete que guarda el viajero). Fuente de cada forma en `fuente`; lo marcado «por comprobar» no se pudo abrir en esta tanda. (Lanzarote). Fuera `modo_habitual` (V89).",
+  "_nota": "V89 (1-dic): formas de llegar del lugar. Solo nombres de estaciones/puertos y tramos (sin horas: los horarios cambian cada día y no se comprobaron en la web oficial; las horas salen del billete que guarda el viajero). Fuente de cada forma en `fuente`; lo marcado «por comprobar» no se pudo abrir en esta tanda. (Lanzarote). Fuera `modo_habitual` (V89). (V90) `tipo`: «sitio» (se visita de una vez y lleva su propio emblema) o «lugar» (ciudad, isla o región con muchas cosas). En Lanzarote, los tres son lugares; La Graciosa es parte del destino (ya tiene su emblema en Lanzarote).",
   "excursiones": {
     "la_graciosa": {
       "dia_escrito": "DG",
@@ -71,6 +71,7 @@
   "lugares": {
     "la_graciosa": {
       "nombre": "La Graciosa",
+      "tipo": "lugar",
       "formas": [
         "barco",
         "excursion"
@@ -92,6 +93,7 @@
     },
     "fuerteventura": {
       "nombre": "Fuerteventura",
+      "tipo": "lugar",
       "formas": [
         "barco",
         "excursion"
@@ -111,6 +113,7 @@
     },
     "isla_de_lobos": {
       "nombre": "Isla de Lobos",
+      "tipo": "lugar",
       "formas": [
         "barco",
         "excursion"

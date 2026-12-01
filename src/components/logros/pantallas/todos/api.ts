@@ -9,7 +9,7 @@ export type Balda = 'viajero' | 'sellos' | 'colecciones' | 'emblemas'
 /** (V86b) Las otras dos cosas que también se eligen: las maravillas (el pedestal, hasta 7) y los exclusivos (su balda, hasta 12). */
 export type BaldaCompleta = Balda | 'maravillas' | 'exclusivos'
 export const CABEN_EN_BALDA: Record<BaldaCompleta, number> = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
-export type TipoDeItem = 'viajero' | 'sello' | 'coleccion' | 'emblema' | 'maravilla' | 'exclusivo'
+export type TipoDeItem = 'viajero' | 'sello' | 'coleccion' | 'emblema' | 'maravilla' | 'exclusivo' | 'sitio_unico'
 
 export interface ItemGanado {
   clave: string
@@ -36,6 +36,10 @@ export interface ItemGanado {
   coleccion?: string
   emblema?: string
   maravilla?: string
+  /** (V90) Un sitio único (Pompeya): su id, su país y su historia. */
+  sitio_unico?: string
+  pais_unico?: string
+  historia?: string
 }
 
 export interface FilaDeViajero {
@@ -65,7 +69,8 @@ export interface DestinoGanado {
   ciudad: string
   pais: string | null
   codigo_pais: string | null
-  sello: { id: string; nombre: string; grado: string | null; nombre_grado: string | null; linea: string | null }
+  /** (V90) Un destino visitado solo en una excursión de un día no tiene medalla (null). */
+  sello: { id: string; nombre: string; grado: string | null; nombre_grado: string | null; linea: string | null } | null
   sellos: { id: string; nombre: string; grado: string | null }[]
   /** (V10) `empezadas`: colecciones con algún pedazo; `pedazos`: los ganados de los que hay; `avance`: pedazos y emblemas ganados entre el total del destino. */
   colecciones: { completas: number; total: number; empezadas?: number }
@@ -73,6 +78,15 @@ export interface DestinoGanado {
   secretos: { encontrados: number; total?: number }
   avance: number
   desde: string | null
+  /** (V90 N4) Visitado en una excursión de un día: desde dónde y cuándo; `sin_destino_aun`: el destino aún no existe en la app (medalla vacía, «Llegará pronto a Jutrip») y `foto` es la del lugar. */
+  excursion?: { desde: string; fecha: string; sin_destino_aun?: boolean; foto?: string | null }
+}
+
+/** (V90) «Sitios únicos»: un bloque propio, agrupado por país. No son de ningún destino. */
+export interface SitiosUnicos {
+  total: number
+  ganados: number
+  por_pais: { pais: string; codigo: string | null; total: number; ganados: number; sitios: { id: string; nombre: string; pais: string; codigo_pais: string | null; ganado: boolean; clave: string | null; fecha: string | null; emblema: string; linea: string }[] }[]
 }
 
 export interface PaisGanado {
@@ -111,6 +125,8 @@ export interface Ganados {
   /** (V82) Los exclusivos que aún se pueden ganar (en silueta). Falta en lo guardado en el móvil antes de la V82: se trata como vacío. */
   exclusivos_abiertos?: ExclusivoAbierto[]
   por_destino: DestinoGanado[]
+  /** (V90) Falta en lo guardado en el móvil antes de la V90: se trata como vacío. */
+  sitios_unicos?: SitiosUnicos
   paises: PaisGanado[]
   vitrina: VitrinaGanada
 }

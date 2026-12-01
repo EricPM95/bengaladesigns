@@ -394,6 +394,10 @@ export interface SubirFotoArgs {
   dayNumber: number
   stopName?: string | null
   file: File | Blob
+  /** (V90 §4) Solo la foto de la CÁMARA DE LA APP: dónde estaba el móvil y a qué hora (la cámara no escribe ubicación dentro de la foto). Se guarda en `trip_photo_meta`, el mismo guardado de siempre: 0 consultas nuevas. */
+  ubicacion?: { lat: number; lng: number } | null
+  tomadaEn?: string | null
+  deLaCamaraDeLaApp?: boolean
 }
 
 export type ResultadoSubida = { foto: FotoViaje | null; error: string | null }
@@ -496,14 +500,15 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
     const firmada = { signedUrl: firmadasNuevas.get(ruta) ?? '' }
     const firmadaMin = hayMiniatura ? { signedUrl: firmadasNuevas.get(rutaMiniatura(ruta)) ?? '' } : null
     // Lo que se leyó de la foto antes de quitarle los datos (cuándo, dónde, si es de cámara): aparte, en nuestra tabla. Si falla, la foto vale igual.
-    if (preparada.datos && cuentasActivas()) {
+    if ((preparada.datos || args.ubicacion || args.tomadaEn) && cuentasActivas()) {
+      const d = preparada.datos
       const { error: errorDatos } = await supabase.from('trip_photo_meta').insert({
         photo_id: (data as Fila).id,
         user_id: userId,
-        taken_at: preparada.datos.tomadaEn,
-        lat: preparada.datos.lat,
-        lng: preparada.datos.lng,
-        con_camara: preparada.datos.conCamara,
+        taken_at: d?.tomadaEn ?? args.tomadaEn ?? null,
+        lat: d?.lat ?? args.ubicacion?.lat ?? null,
+        lng: d?.lng ?? args.ubicacion?.lng ?? null,
+        con_camara: Boolean(d?.conCamara) || Boolean(args.deLaCamaraDeLaApp),
       })
       if (errorDatos) console.warn('[fotos] no se pudieron guardar los datos de la foto:', errorDatos.message)
     }

@@ -405,7 +405,7 @@ export function franjaDelAviso(aviso) {
     case 'resumen':
       return { titulo: 'Tu resumen del viaje está listo', detalle: p.destino ?? '', icono: 'estrella' }
     case 'sorpresas':
-      return { titulo: Number(p.dias) === 1 ? 'Te queda 1 día para tus sorpresas' : `Te quedan ${p.dias ?? 3} días para tus sorpresas`, detalle: p.destino ?? '', icono: 'estrella' }
+      return { titulo: p.texto ? p.texto : Number(p.dias) === 1 ? 'Te queda 1 día para tus sorpresas' : `Te quedan ${p.dias ?? 3} días para tus sorpresas`, detalle: p.destino ?? '', icono: 'estrella' }
     case 'gracias_viajero':
       return p.es_respuesta === true ? { titulo: 'Te hemos respondido', detalle: principioDeRespuesta(p.texto), icono: 'estrella' } : { titulo: String(p.texto ?? '').trim(), detalle: '', icono: 'estrella' }
     case 'sorteo':

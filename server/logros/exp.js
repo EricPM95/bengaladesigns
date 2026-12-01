@@ -24,7 +24,7 @@ export function expDeItem(datos, item) {
   const logro = item.logro
   if (!logroActivo(datos, logro)) return 0
   if (logro === 'pedazo') return T.pedazo
-  if (logro === 'emblema') return T.emblema
+  if (logro === 'emblema' || logro === 'sitio_unico') return T.emblema
   if (logro === 'maravilla') return T.maravilla
   if (logro === 'pais') return T.pais
   if (logro === 'destino_nuevo') return T.destino_nuevo

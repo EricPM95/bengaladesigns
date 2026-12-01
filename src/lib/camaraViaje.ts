@@ -102,6 +102,9 @@ export interface FotoSinSubir {
   dayNumber: number
   stopName: string | null
   blob: Blob
+  /** (V90 §4) Dónde estaba el móvil al hacer la foto con la cámara de la app (con permiso) y a qué hora: va en el mismo guardado de siempre (`trip_photo_meta`). Una foto sin esto vale por su fecha. */
+  ubicacion?: { lat: number; lng: number } | null
+  tomadaEn?: string | null
 }
 
 function abrirBase(): Promise<IDBDatabase | null> {
@@ -184,7 +187,7 @@ export async function subirFotosPendientes(): Promise<number> {
     do {
       otraVuelta = false
       for (const f of await fotosSinSubir()) {
-        const r = await esperarComo(subirFoto({ tripId: f.tripId, dayId: f.dayId, dayNumber: f.dayNumber, stopName: f.stopName, file: f.blob }).catch(() => ({ foto: null, error: 'sin red' })), 60000)
+        const r = await esperarComo(subirFoto({ tripId: f.tripId, dayId: f.dayId, dayNumber: f.dayNumber, stopName: f.stopName, file: f.blob, ubicacion: f.ubicacion ?? null, tomadaEn: f.tomadaEn ?? null, deLaCamaraDeLaApp: true }).catch(() => ({ foto: null, error: 'sin red' })), 60000)
         if (r !== 'tarde' && r.foto) {
           await quitarFotoSinSubir(f.id)
           subidas++

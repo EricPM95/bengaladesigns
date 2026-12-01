@@ -225,6 +225,24 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           datos: { 'data-emblema-del-resumen': e.id },
         })),
       })
+    // (V90) Los sitios únicos de este viaje (Pompeya), en su propia fila: son emblemas del SITIO, no del destino.
+    if ((d.unicos ?? []).length > 0)
+      filas.push({
+        clave: 'sitio_unico',
+        n: d.unicos.length,
+        etiqueta: d.unicos.length === 1 ? 'Sitio único' : 'Sitios únicos',
+        items: d.unicos.map((u) => ({
+          clave: `u-${u.id}`,
+          dibujo: (
+            <span style={{ display: 'flex', width: LADO, height: LADO, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <Emblema id={u.emblema} tam={LADO - 6} animado={false} />
+            </span>
+          ),
+          pie: u.nombre,
+          alTocar: ejemplo ? undefined : () => abrirDeLogro(u.clave),
+          datos: { 'data-sitio-unico-del-resumen': u.id },
+        })),
+      })
     // Países, destinos, maravillas, patrimonios y logros de viajero: juntando todos los días del viaje. País y destino nuevos, en la misma fila.
     const tarjeta = (n: (typeof d.logros)[number], i: number): Miniatura => ({
       clave: `${n.tipo}-${i}`,

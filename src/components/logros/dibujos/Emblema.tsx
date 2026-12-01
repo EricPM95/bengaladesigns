@@ -41,6 +41,9 @@ const EMB: Record<string, Cfg> = {
 }
 
 const EmblemaOro = lazy(() => import('./piezas/EmblemaOro'))
+// (V90) El emblema de Pompeya (sitio único): la pieza de Design «Emblema Sitio» (el volcán con humo y las columnas rotas); `sil` es la silueta de los que faltan.
+const EmblemaSitio = lazy(() => import('./piezas/EmblemaSitio'))
+export const esEmblemaDeSitioUnico = (id: string): boolean => id === 'pompeya'
 
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 /** «17 de octubre|de 2026»: la fecha en que se encontró (la de hoy si no se dice), en las dos líneas de la moneda de oro. */
@@ -51,6 +54,16 @@ function fechaDeLaMoneda(fecha?: string | null): string {
 
 /** Los emblemas de Lanzarote (ids «lz_…») llevan su propio dibujo; los demás, los de Roma. */
 export function EmblemaDibujo(p: { id: string; animado?: boolean; silueta?: boolean; tam?: number; fecha?: string | null }) {
+  if (esEmblemaDeSitioUnico(p.id)) {
+    const tam = p.tam ?? 120
+    return (
+      <span data-emblema-de-sitio={p.id} style={{ display: 'inline-block', width: tam * 0.87, height: tam, flexShrink: 0, position: 'relative' }}>
+        <Suspense fallback={null}>
+          <EmblemaSitio kind={p.silueta ? 'sil' : 'pompeya'} scale={tam / 120} />
+        </Suspense>
+      </span>
+    )
+  }
   if (esEmblemaDeLanzarote(p.id)) return <EmblemaLanzaDibujo id={p.id} animado={p.animado} silueta={p.silueta} tam={p.tam} />
   return <EmblemaRomaDibujo {...p} />
 }

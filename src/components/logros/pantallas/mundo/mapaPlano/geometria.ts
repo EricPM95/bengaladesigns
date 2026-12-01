@@ -6,6 +6,7 @@
 import type { PaginaDePasaporte } from '../api'
 import type { Pais } from '../paises'
 import { colorDePais } from '../colorDePais.ts'
+import { COORDENADAS_DE_DESTINO } from '../../../../../lib/puntosDeDestino.ts'
 
 export interface Vista {
   /** Longitud del centro de la pantalla. */
@@ -29,22 +30,8 @@ export const K_MAXIMO = 90
 
 /** (V86b) Los colores de los países visitados: los de Design (PM2), en UNA tabla para todos los mapas (`../colorDePais.ts`). */
 
-/** Dónde están los destinos que ya tienen sello (los del pasaporte de siempre, más los de la demo); un destino nuevo añade aquí su punto o sale por `cargarDestinosCurados`. */
-export const COORDENADAS_DE_DESTINO: Record<string, { lat: number; lng: number }> = {
-  roma: { lat: 41.9, lng: 12.5 },
-  lanzarote: { lat: 29.0, lng: -13.6 },
-  pisa: { lat: 43.72, lng: 10.4 },
-  venecia: { lat: 45.44, lng: 12.32 },
-  napoles: { lat: 40.85, lng: 14.27 },
-  florencia: { lat: 43.77, lng: 11.26 },
-  paris: { lat: 48.86, lng: 2.35 },
-  madrid: { lat: 40.42, lng: -3.7 },
-  barcelona: { lat: 41.39, lng: 2.17 },
-  sevilla: { lat: 37.39, lng: -5.98 },
-  londres: { lat: 51.51, lng: -0.13 },
-  'nueva-york': { lat: 40.71, lng: -74.0 },
-  tokio: { lat: 35.68, lng: 139.69 },
-}
+/** (V90 §5) Dónde está cada destino: sale de los datos de cada destino y de cada lugar de excursión (`src/lib/puntosDeDestino.ts`), ya no está escrito a mano aquí. */
+export { COORDENADAS_DE_DESTINO }
 
 export interface DestinoDelMapa {
   clave: string

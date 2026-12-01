@@ -11,6 +11,8 @@ import { textoDeKm } from '../../shared/logros/kilometros.js'
 import { GLOBAL, categoriaDe, clave, paisDeDestino } from './motor.js'
 
 const rellenar = (texto, v) => String(texto ?? '').replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`))
+/** (V90) El nombre de un lugar de excursión («florencia» → «Florencia»). */
+const nombreDeLugar = (datos, id) => Object.values(datos.lugares ?? {}).map((l) => l?.[id]?.nombre).find(Boolean) ?? id
 const MAYUS = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /**
@@ -74,6 +76,13 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const f = elegirFrase(ajustes.frases_suspense, frase, azar)
       frase = f
       salida.push({ tipo: 'emblema', cat: 'emblema', clave: it.clave, id: em.id, destino: it.destino, nombre: em.nombre, linea: em.linea, momento: em.tipo === 'momento', maravilla: d.sitios?.[em.sitio]?.maravilla ?? null, primera_vez: true, frase: f, en: it.en })
+    } else if (cat === 'sitio_unico') {
+      // (V90) El emblema de un sitio único (Pompeya): sale como un emblema (misma escena de cine, mismos tiempos), sin destino ni maravilla.
+      const u = datos.unicos?.sitios?.[it.escalon]
+      if (!u) continue
+      const f = elegirFrase(ajustes.frases_suspense, frase, azar)
+      frase = f
+      salida.push({ tipo: 'emblema', cat: 'sitio_unico', clave: it.clave, id: u.emblema.id, destino: '*', unico: true, sitio_unico: it.escalon, nombre: u.emblema.nombre, linea: u.emblema.linea, lugar: u.emblema.lugar, momento: false, maravilla: null, primera_vez: true, frase: f, en: it.en })
     } else if (cat === 'pedazo') {
       const [col, sitio] = it.escalon.split(':')
       if (!pedazosPorColeccion.has(col)) pedazosPorColeccion.set(col, { destino: it.destino, sitios: [] })
@@ -94,7 +103,7 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       salida.push({ tipo: 'pais', cat: 'pais', clave: it.clave, pais: it.escalon, n: cuenta('pais', it), nombre: `Tu país número ${cuenta('pais', it)}: ${it.escalon}`, primera_vez: true, en: it.en })
     } else if (cat === 'destino_nuevo') {
       const dd = datos.destinos[it.escalon]
-      salida.push({ tipo: 'destino_nuevo', cat: 'destino_nuevo', clave: it.clave, destino: it.escalon, n: cuenta('destino_nuevo', it), nombre: `Tu destino número ${cuenta('destino_nuevo', it)}: ${dd?.ciudad ?? it.escalon}`, primera_vez: true, en: it.en })
+      salida.push({ tipo: 'destino_nuevo', cat: 'destino_nuevo', clave: it.clave, destino: it.escalon, n: cuenta('destino_nuevo', it), nombre: `Tu destino número ${cuenta('destino_nuevo', it)}: ${dd?.ciudad ?? nombreDeLugar(datos, it.escalon)}`, primera_vez: true, en: it.en })
     } else if (cat === 'continente') {
       salida.push({ tipo: 'continente', cat: 'continente', clave: it.clave, continente: it.escalon, nombre: `Nuevo continente: ${it.escalon}`, primera_vez: true, en: it.en })
     } else if (cat === 'maravilla') {

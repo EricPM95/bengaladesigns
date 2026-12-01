@@ -84,7 +84,9 @@ const defecto = T.tiemposDeEscena()
 debe(defecto.fl === 8 && defecto.dim === 7.6 && defecto.x.length === 4, 'defecto', `Roma por defecto: fl ${defecto.fl}, dim ${defecto.dim}, x ${defecto.x.join(', ')}`)
 const dirEscenas = 'src/components/logros/momentos/escenas'
 const indice = leer(`${dirEscenas}/index.ts`)
-const idsRoma = [...indice.matchAll(/^\s+([a-z_]+): \(\) => import\('\.\/([a-z_]+)'\)/gm)].map((m) => m[1])
+// (V90) `pompeya` es el emblema de un SITIO ÚNICO (no es de Roma): usa los mismos momentos clave que las de Roma (se comprueba aquí), pero no cuenta entre las de Roma.
+const idsRoma = [...indice.matchAll(/^\s+([a-z_]+): \(\) => import\('\.\/([a-z_]+)'\)/gm)].map((m) => m[1]).filter((id) => id !== 'pompeya')
+debe(/^\s+pompeya: \(\) => import\('\.\/pompeya'\)/m.test(indice) && !/\b(dim|fl):|\bx:\s*\[/.test(leer(`${dirEscenas}/pompeya.tsx`)), 'pompeya', 'Pompeya (sitio único) tiene su escena y usa los momentos clave de Roma (no escribe dim, fl ni x)')
 const idsLz = [...indice.matchAll(/^\s+([a-z_]+): \(\) => import\('\.\/lanza\/([a-z_]+)'\)/gm)].map((m) => m[1])
 debe(idsRoma.length === 13 && idsLz.length === 11, 'escenas', `hay 13 escenas de Roma (sin el Coliseo) y 11 de Lanzarote (${idsRoma.length} y ${idsLz.length})`)
 const sueltas = []
@@ -122,7 +124,9 @@ const porId = (id) => A.find((x) => x.id === id)
 debe(porId('emblema')?.nombre === 'Emblema de Roma' && porId('emblema_lanzarote')?.nombre === 'Emblema de Lanzarote' && porId('emblema_maravilla')?.nombre === 'Coliseo', 'tarjetas', 'tarjetas «Emblema de Roma», «Emblema de Lanzarote» y «Coliseo»')
 debe(!porId('escena_roma') && !porId('escena_lanzarote'), 'tarjetas', 'ya no hay tarjetas sueltas «Escena de Roma» ni «Escena de Lanzarote»')
 debe(A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre) && !/oculto/i.test(x.nombre)).length === 3, 'tarjetas', `tres tarjetas de emblema en total, una por destino y el Coliseo (${A.filter((x) => /emblema|escena|coliseo/i.test(x.nombre) && !/oculto/i.test(x.nombre)).map((x) => x.nombre).join(' · ')})`)
-const idsDeRoma = (porId('emblema')?.otrasEscenas ?? []).map((x) => x.id)
+// (V90) La tarjeta de Roma también deja ver Pompeya (sitio único, mismos momentos clave): no hay otra tarjeta.
+const idsDeRoma = (porId('emblema')?.otrasEscenas ?? []).map((x) => x.id).filter((id) => id !== 'pompeya')
+debe((porId('emblema')?.otrasEscenas ?? []).some((x) => x.id === 'pompeya'), 'tarjetas', 'la tarjeta «Emblema de Roma» deja ver también la escena de Pompeya (sin crear otra tarjeta)')
 const idsDeLz = (porId('emblema_lanzarote')?.otrasEscenas ?? []).map((x) => x.id)
 debe(JSON.stringify([...idsDeRoma].sort()) === JSON.stringify([...idsRoma].sort()), 'tarjetas', 'la tarjeta de Roma deja ver las 13 escenas de Roma (las mismas que tiene la app)')
 debe(JSON.stringify([...idsDeLz].sort()) === JSON.stringify([...idsLz].sort()), 'tarjetas', 'la tarjeta de Lanzarote deja ver las 11 escenas de Lanzarote')

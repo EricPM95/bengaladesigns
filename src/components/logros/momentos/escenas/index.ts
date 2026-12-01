@@ -16,6 +16,8 @@ export const ESCENAS: Record<string, () => Promise<{ default: ConfigEscena | Con
   castillo_de_santangelo: () => import('./castillo_de_santangelo'),
   madrugador: () => import('./madrugador'),
   nocturno: () => import('./nocturno'),
+  // (V90) El emblema del sitio único de Pompeya: no es de ningún destino.
+  pompeya: () => import('./pompeya'),
   // Lanzarote (V3): sus 11 emblemas, con los ids de `data/logros/lanzarote.json` («lz_madrugador» no es el «madrugador» de Roma).
   timanfaya: () => import('./lanza/timanfaya'),
   jameos: () => import('./lanza/jameos'),

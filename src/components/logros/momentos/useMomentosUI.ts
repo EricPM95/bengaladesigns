@@ -8,7 +8,9 @@ import { filaVacia, pedir as pedirFila, repartir, soltar as soltarFila, type Fil
  * Lo que está abierto de los momentos (Tanda 8B), aparte del almacén de logros (`useLogrosStore`, que solo recibe lo ganado).
  * Cualquier pantalla puede abrir cosas con `useMomentosUI.getState().abrirResumenDia()`, etc.
  */
-export type QueCompartir = { tipo: 'logro'; momento: Momento } | { tipo: 'viaje' } | { tipo: 'dia'; ciudad: string; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[]; iso: string | null }
+export type QueCompartir = { tipo: 'logro'; momento: Momento } | { tipo: 'viaje' } | { tipo: 'dia'; ciudad: string; manana: boolean; medalla: { id: string; grado: string } | null; lineas: string[]; iso: string | null; fotos?: string[] }
+  /** (V90, Design «Compartir Imagenes» S1) La imagen de «La vuelta al mundo»: los datos reales de la pantalla (km, meta, recorridos). */
+  | { tipo: 'vuelta'; datos: Omit<import('./imagen').DatosDeLaImagenDeVuelta, 'tierra'> }
 
 interface MomentosUI {
   /** La ronda de sorpresas que se está enseñando (null = ninguna). */

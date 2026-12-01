@@ -35,6 +35,8 @@ export interface DatosDelResumenViaje {
   masMedallas: { id: string; grado: string; nombre: string }[]
   colecciones: { id: string; nombre: string; n: number; total: number; completa: boolean; mas: number }[]
   emblemas: { id: string; nombre: string }[]
+  /** (V90) Los sitios únicos (Pompeya) ganados en este viaje: salen en su propia fila. `emblema` es el id de su dibujo. */
+  unicos: { clave: string; id: string; emblema: string; nombre: string }[]
   logros: TarjetaDeLogroDelViaje[]
   secretos: string | null
 }
@@ -118,6 +120,9 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
   const ids = new Set(ganado.filter((g) => g.logro === 'emblema').map((g) => g.escalon))
   const emblemas = (estado.secretos.encontrados_lista ?? []).filter((e) => ids.has(e.id)).map((e) => ({ id: e.id, nombre: e.nombre }))
 
+  // (V90) Sitios únicos ganados en este viaje (el servidor los manda en `ganado` con su nombre y su emblema = su id).
+  const unicos = ganado.filter((g) => g.logro === 'sitio_unico').map((g) => ({ clave: g.clave, id: g.escalon, emblema: g.escalon, nombre: g.nombre ?? humanizar(g.escalon ?? '') }))
+
   // Logros: los de viajero (el escalón más alto de cada uno) y los que van contando.
   const logros: TarjetaDeLogroDelViaje[] = []
   const viajeros = new Map<string, TarjetaDeLogroDelViaje>()
@@ -148,6 +153,7 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
     masMedallas,
     colecciones,
     emblemas,
+    unicos,
     logros: [...logros, ...viajeros.values()],
     secretos: lineaFinalDelViaje(ciudad, estado.secretos.total, estado.secretos.encontrados),
   }

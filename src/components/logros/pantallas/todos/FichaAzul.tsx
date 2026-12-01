@@ -23,7 +23,7 @@ const VERDE_CLARO = '#8FD7A8'
 export const esFichaAzul = (g: Ganados, clave: string): boolean => {
   if (clave.startsWith('abierto:')) return true
   const it = g.items.find((i) => i.clave === clave)
-  return Boolean(it && (it.tipo === 'exclusivo' || it.tipo === 'maravilla' || it.tipo === 'emblema'))
+  return Boolean(it && (it.tipo === 'exclusivo' || it.tipo === 'maravilla' || it.tipo === 'emblema' || it.tipo === 'sitio_unico'))
 }
 
 export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cerrar: () => void }): ReactNode {

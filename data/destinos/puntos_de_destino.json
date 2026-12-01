@@ -1,0 +1,43 @@
+{
+  "_nota": "(V90) El punto de cada destino en el mapa del pasaporte y en la bola de «La vuelta al mundo». Aquí están los DESTINOS (Roma, Lanzarote, los de la lista de ciudades y los de la demo); los lugares de excursión (Florencia, Venecia, Nápoles…) llevan el suyo en `lugares_de_excursion.json`, y salen solos. Un destino nuevo añade su punto aquí (este archivo es pequeño a propósito: el móvil lo baja con la app y los archivos de logros no).",
+  "roma": {
+    "lat": 41.9,
+    "lng": 12.5
+  },
+  "lanzarote": {
+    "lat": 29,
+    "lng": -13.6
+  },
+  "pisa": {
+    "lat": 43.72,
+    "lng": 10.4
+  },
+  "paris": {
+    "lat": 48.86,
+    "lng": 2.35
+  },
+  "madrid": {
+    "lat": 40.42,
+    "lng": -3.7
+  },
+  "barcelona": {
+    "lat": 41.39,
+    "lng": 2.17
+  },
+  "sevilla": {
+    "lat": 37.39,
+    "lng": -5.98
+  },
+  "londres": {
+    "lat": 51.51,
+    "lng": -0.13
+  },
+  "nueva-york": {
+    "lat": 40.71,
+    "lng": -74
+  },
+  "tokio": {
+    "lat": 35.68,
+    "lng": 139.69
+  }
+}

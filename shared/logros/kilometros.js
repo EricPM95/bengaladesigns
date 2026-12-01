@@ -9,18 +9,24 @@
  *   - Sin origen conocido (un viaje muy antiguo) o sin destino con coordenadas, ese viaje no suma nada (no se inventa).
  */
 
+import { visitasDeExcursion } from './excursiones.js'
+
 /** El radio medio de la Tierra, en km. */
 export const RADIO_TIERRA_KM = 6371.0088
 /** La vuelta entera a la Tierra por el ecuador, en km: la meta final. */
 export const VUELTA_COMPLETA_KM = 40075
 
-/** Las 5 metas del logro «La vuelta al mundo» (los mismos números y nombres que `data/logros/viajero.json › vuelta_al_mundo`). */
+/** Las 9 metas del logro «La vuelta al mundo» (los mismos números y nombres que `data/logros/viajero.json › vuelta_al_mundo`): las 5 de la primera vuelta y, V90, cuatro más. */
 export const METAS_VUELTA = [
   { km: 1000, nombre: 'Los primeros mil' },
   { km: 5000, nombre: 'Gran recorrido' },
   { km: 10000, nombre: 'Un cuarto de vuelta al mundo' },
   { km: 20000, nombre: 'Media vuelta al mundo' },
   { km: 40075, nombre: 'La vuelta al mundo' },
+  { km: 60113, nombre: 'Vuelta y media' },
+  { km: 80150, nombre: 'Dos vueltas al mundo' },
+  { km: 120225, nombre: 'Tres vueltas al mundo' },
+  { km: 384400, nombre: 'De la Tierra a la Luna' },
 ]
 
 const RAD = Math.PI / 180
@@ -109,12 +115,30 @@ export function viajeParaLaVuelta(route, hoyIso, cerrado = false) {
   return { origen, destinos, km, inicio: String(route.answers.dateRange.start), fin: String(route.answers.dateRange.end ?? hoyIso) }
 }
 
-/** Los recorridos (uno por viaje que cuenta) de una lista de viajes `{ id, route }`, en el orden en que empezaron. */
-export function viajesDeLaVuelta(viajes, hoyIso) {
+/**
+ * (V90) Los recorridos de las EXCURSIONES DE UN DÍA de un viaje acabado: cada destino visitado (un `lugar`: Florencia, Venecia…) suma destino del viaje → lugar → destino, en línea recta (ida y vuelta, como el viaje),
+ * y sale como un recorrido más en «Tus recorridos» («Roma → Florencia»). Un sitio (Pompeya) no es un destino y no suma. Sin `tabla` no hay ninguno.
+ */
+export function excursionesParaLaVuelta(route, hoyIso, cerrado, tabla) {
+  if (!tabla || !viajeAcabado(route, hoyIso, cerrado)) return []
+  const base = destinosDeLaRuta(route)[0]
+  if (!base) return []
+  const salida = []
+  for (const x of visitasDeExcursion(route, tabla)) {
+    const km = 2 * distanciaKm(base, x)
+    if (!(km > 0)) continue
+    salida.push({ origen: { nombre: base.ciudad, lat: base.lat, lng: base.lng }, destinos: [{ ciudad: x.nombre, lat: x.lat, lng: x.lng }], km, inicio: String(route.answers.dateRange.start), fin: String(route.answers.dateRange.end ?? hoyIso), excursion: x.lugar })
+  }
+  return salida
+}
+
+/** Los recorridos (uno por viaje que cuenta, y uno más por cada destino visitado en una excursión de un día si se pasa `tabla`) de una lista de viajes `{ id, route }`, en el orden en que acabaron. */
+export function viajesDeLaVuelta(viajes, hoyIso, tabla = null) {
   const salida = []
   for (const v of viajes ?? []) {
     const r = viajeParaLaVuelta(v.route, hoyIso, v.cerrado === true)
     if (r) salida.push({ id: v.id, ...r })
+    for (const x of excursionesParaLaVuelta(v.route, hoyIso, v.cerrado === true, tabla)) salida.push({ id: v.id, ...x })
   }
   // (V86b) En el orden en que ACABARON (es cuando se ganan los km).
   return salida.sort((a, b) => a.fin.localeCompare(b.fin) || a.inicio.localeCompare(b.inicio) || String(a.id).localeCompare(String(b.id)))
@@ -162,8 +186,8 @@ export const faltanParaLaVuelta = (km) => Math.max(0, VUELTA_COMPLETA_KM - Math.
  * Para el servidor: cada viaje que cuenta con sus km y el día en que empezó y acabó, en orden (lo que necesita el cerebro de los logros).
  * `{ trip_id, inicio, fin, km }[]`
  */
-export function kmPorViaje(viajes, hoyIso) {
-  return viajesDeLaVuelta(viajes, hoyIso).map((v) => ({ trip_id: v.id, inicio: v.inicio, fin: v.fin, km: v.km }))
+export function kmPorViaje(viajes, hoyIso, tabla = null) {
+  return viajesDeLaVuelta(viajes, hoyIso, tabla).map((v) => ({ trip_id: v.id, inicio: v.inicio, fin: v.fin, km: v.km }))
 }
 
 /** Un número de km con punto de miles («25.980»), también con 4 cifras (en español, «5000» sin punto, no vale: la app siempre lo pone). */

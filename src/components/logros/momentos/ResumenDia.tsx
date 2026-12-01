@@ -262,7 +262,7 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
           : {
               texto: 'Compartir mi día',
               datos: { 'data-resumen-compartir': '' },
-              alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'dia', ciudad, manana, medalla: medallas[0] && medallas[0].grado ? { id: medallas[0].id, grado: medallas[0].grado } : null, lineas: lineasCompartir, iso: de?.iso ?? estado?.viaje?.hoy ?? null }),
+              alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'dia', ciudad, manana, medalla: medallas[0] && medallas[0].grado ? { id: medallas[0].id, grado: medallas[0].grado } : null, lineas: lineasCompartir, fotos: fotosDeEseDia.slice(0, 3), iso: de?.iso ?? estado?.viaje?.hoy ?? null }),
             }
       }
       granate={null}
