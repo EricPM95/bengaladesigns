@@ -1,13 +1,13 @@
-# Estado de la tanda p2a
+# Estado de la tanda p2b
 
-**Última actualización: 2/12/26, 3:38**
+**Última actualización: 2/12/26, 3:46**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Todo en 0 (bateria 375/375 tras repetir, barrido 792.888 viajes 0 fallos); subiendo
+Leyendo prompts y buscando codigo
 
 ## Qué falta
-push, produccion iPhone, reiniciar API, cerrar procesos
+Todo: puntos 1-5, pruebaP2b, bateria, push
 
 ## Procesos abiertos ahora mismo
 - node: 2
