@@ -1,15 +1,15 @@
 # Estado de la tanda v93a
 
-**Última actualización: 2/12/26, 18:33**
+**Última actualización: 2/12/26, 18:43**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Hechas DIAS, HOY (descanso, Que hago ahora, Como vais) y el aspecto nuevo de la hoja de opciones. Ahora las hojas antiguas sueltas.
+arreglando 3 comprobaciones de HOY de pruebaV93a
 
 ## Qué falta
-Hojas sueltas, RESERVAS, pruebaV93a, repaso, subir
+pruebas RESERVAS y Lanzarote, capturas, bateria, build, documentos y subida
 
 ## Procesos abiertos ahora mismo
-- node: 2
-- esbuild: 0
+- node: 4
+- esbuild: 1
 - Chrome de prueba (con remote-debugging-port): 0
