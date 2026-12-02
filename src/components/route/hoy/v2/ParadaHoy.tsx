@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { CirculoDelDescanso } from '../../../descanso/BloqueDescanso'
+import { textoDuracion, tituloDelDescanso } from '../../../../lib/descanso'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import type { Reservation } from '../../../../lib/bookings'
@@ -366,6 +368,8 @@ export interface PropsParada {
   enCoche: boolean
   /** Al tocar [He terminado] (= el Visto de siempre). */
   onTerminado: () => void
+  /** (V93a) La parada en la que ya está el viajero (null: todavía no ha llegado). */
+  onAqui?: (stopId: string | null) => void
   /** «Saltar parada» y [Cambiar plan] › saltar: la parada se salta y pasa a «Lugares pendientes» (sin hoja ni pregunta en el enlace). */
   onSaltar: () => void
   /** El pase (o el día de prueba) está abierto. */
@@ -409,6 +413,9 @@ export function TarjetaParada(p: PropsParada) {
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const radioAqui = useRadioDeParada(tripId, siguiente.name)
   const aqui = forzada === siguiente.id || estaAqui(ubicacion, siguiente, radioAqui)
+  // (V93a) HOY necesita saber si ya está en la parada: lo que se pone «ahora» (un descanso, una parada) entra detrás.
+  const { onAqui } = p
+  useEffect(() => onAqui?.(aqui ? siguiente.id : null), [aqui, siguiente.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const trayecto: TrayectoDeParada | null = trayectoHasta({ siguiente, ubicacion, anterior, enCoche, casa: p.casa ?? p.centroDelDia, ida: day.coche?.activo ? day.coche.ida : null })
   const fija = horaFijaDe(siguiente, reservaSiguiente)
   const salida = aqui ? null : avisoDeSalida(ahoraMin, fija, trayecto?.totalMin ?? null)
@@ -690,7 +697,7 @@ export function filasConFranja(day: DayPlan, paradas: Stop[]): FilaConFranja[] {
   return salida
 }
 
-export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, horaDelSol = null, inicialAbierta = true, onAbrirParada, ahoraMin = null }: { /** (V45) Los minutos de ahora (hoy): la comida o la cena cuya hora ya pasó no es una visita y sale de la lista. */ ahoraMin?: number | null;  route: Route; day: DayPlan; dateIso: string; paradas: Stop[]; siguienteId: string | null; reservaDe: (s: Stop) => Reservation | null; /** «18:04»: la hora del atardecer, que es de las pocas que se enseñan (con la de las reservas y los turnos). */ horaDelSol?: string | null; /** Abierta o cerrada al montarse (el día acabado, cerrada). */ inicialAbierta?: boolean; onAbrirParada?: (s: Stop) => void }) {
+export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, horaDelSol = null, inicialAbierta = true, onAbrirParada, ahoraMin = null, descansoAhoraId = null }: { /** (V93a) El descanso que es lo de ahora. */ descansoAhoraId?: string | null; /** (V45) Los minutos de ahora (hoy): la comida o la cena cuya hora ya pasó no es una visita y sale de la lista. */ ahoraMin?: number | null;  route: Route; day: DayPlan; dateIso: string; paradas: Stop[]; siguienteId: string | null; reservaDe: (s: Stop) => Reservation | null; /** «18:04»: la hora del atardecer, que es de las pocas que se enseñan (con la de las reservas y los turnos). */ horaDelSol?: string | null; /** Abierta o cerrada al montarse (el día acabado, cerrada). */ inicialAbierta?: boolean; onAbrirParada?: (s: Stop) => void }) {
   // (V2, apartado 4) ABIERTO por defecto; si se cierra, se recuerda (en el móvil).
   const [abierta, setAbiertaEstado] = useState(() => {
     try {
@@ -730,6 +737,17 @@ export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, ho
       })
   })()
   void route
+  // (V93a) Cada descanso, detrás de la parada de antes (y de la comida que le queda delante por la hora).
+  type FilaOEnDescanso = FilaConFranja | { tipo: 'descanso'; stop: Stop; cabecera: false; franja: FranjaDeTuDia }
+  const conDescansos: FilaOEnDescanso[] = [...filas]
+  const esDe = (f: FilaOEnDescanso, id: string) => (f.tipo === 'parada' || f.tipo === 'descanso') && f.stop.id === id
+  day.stops.forEach((d, i) => {
+    if (!d.descanso || d.saltada) return
+    const antes = day.stops.slice(0, i).reverse().find((s) => conDescansos.some((f) => esDe(f, s.id)))
+    let k = antes ? conDescansos.findIndex((f) => esDe(f, antes.id)) + 1 : 0
+    while (conDescansos[k]?.tipo === 'comida' && String((conDescansos[k] as { meal: { time: string } }).meal.time) < d.time) k++
+    conDescansos.splice(k, 0, { tipo: 'descanso', stop: d, cabecera: false, franja: conDescansos[Math.max(0, k - 1)]?.franja ?? 'manana' })
+  })
   return (
     <div data-hoy-tu-dia={abierta ? 'abierta' : 'cerrada'} className="flex flex-none flex-col gap-3 rounded-[22px] px-3.5 pb-2.5 pt-3.5" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.1)' }}>
       <button type="button" onClick={alternar} aria-expanded={abierta} data-hoy-tu-dia-cabecera className="-my-1 flex min-h-11 items-center gap-2.5 text-left">
@@ -738,7 +756,23 @@ export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, ho
       </button>
       {abierta && (
         <div className="flex flex-col gap-3" data-hoy-lista>
-          {filas.map((fila, i) => {
+          {conDescansos.map((fila, i) => {
+            if (fila.tipo === 'descanso') {
+              const d = fila.stop
+              const esAhora = descansoAhoraId === d.id
+              const hecho = Boolean(d.checkedInAt)
+              return (
+                <div key={d.id} data-hoy-fila="descanso" data-hoy-fila-estado={hecho ? 'hecha' : esAhora ? 'ahora' : 'viene'} className="flex items-center gap-3" style={{ padding: '6px 10px 6px 2px', borderRadius: 16, background: hecho ? '#F6F0E2' : '#F6EBD0', border: esAhora ? '1.5px dashed rgba(181,138,46,.9)' : '1px dashed rgba(181,138,46,.6)' }}>
+                  <span className="flex w-[46px] flex-none justify-center" style={{ opacity: hecho ? 0.55 : 1 }}>
+                    <CirculoDelDescanso stop={d} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate" style={{ font: "600 14.5px 'Geist'", color: hecho ? 'rgba(28,34,48,.5)' : TINTA }}>
+                    {tituloDelDescanso(d)} · {textoDuracion(d.durationMinutes)}
+                  </span>
+                  {esAhora && <span className="flex h-[22px] flex-none items-center rounded-full px-2.5 text-[10.5px] font-bold text-white" style={{ background: ORO }}>Ahora</span>}
+                </div>
+              )
+            }
             const cabecera = fila.cabecera && (
               <span data-hoy-franja={fila.franja} style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.45)', textTransform: 'uppercase' }}>
                 {ETIQUETA_FRANJA[fila.franja]}
@@ -759,7 +793,7 @@ export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, ho
             if (fila.tipo !== 'parada') return null
             const s = fila.stop
             const hecha = Boolean(s.checkedInAt)
-            const ahora = siguienteId === s.id
+            const ahora = siguienteId === s.id && !descansoAhoraId
             const reserva = reservaDe(s)
             const hora = reserva?.time ? horaCorta(reserva.time) : null
             const alAtardecer = Boolean(s.isSunset) && horaDelSol

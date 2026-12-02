@@ -43,13 +43,13 @@ function FilaExcursion({ excursion, onPick }: { excursion: Excursion; onPick: ()
   const mediaJornada = excursion.page?.halfDay ?? excursion.length === 'half-day'
   const foto = excursion.page?.photoUrl ?? null
   return (
-    <button type="button" onClick={onPick} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-text/[.08] bg-white py-2 pl-2 pr-3 text-left transition-colors hover:border-text/25">
-      <span className="relative flex h-11 w-11 flex-none items-center justify-center overflow-hidden rounded-xl text-white" style={{ background: excursion.page?.color ?? 'oklch(0.58 0.12 60)' }}>
+    <button type="button" onClick={onPick} className="flex min-h-[52px] flex-none items-center gap-3 rounded-[18px] bg-white px-3 py-[9px] text-left" style={{ border: '1px solid rgba(181,138,46,.35)' }}>
+      <span className="relative flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full text-white" style={{ background: excursion.page?.color ?? 'oklch(0.58 0.12 60)' }}>
         {foto ? <ImagenConFundido src={foto} fondo="transparent" loading="lazy" /> : <Icono nombre={ICONOS.excursion} size={20} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-display text-[17px] leading-[1.1] text-text">{excursion.title}</span>
-        <span className="text-[11.5px] text-text/55">{mediaJornada ? 'Medio día' : 'Día completo'}</span>
+        <span className="text-[15px] font-bold leading-[1.2] text-text">{excursion.title}</span>
+        <span className="text-[12.5px] font-medium leading-[1.35] text-text/60">{mediaJornada ? 'Medio día' : 'Día completo'}</span>
       </span>
       <Icono nombre="adelante" size={16} style={{ color: 'rgba(28,34,48,.45)' }} />
     </button>

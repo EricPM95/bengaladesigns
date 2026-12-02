@@ -6,7 +6,7 @@ import { useSyncStore } from '../../../../store/useSyncStore'
 import { useReservasFocusStore, type BloqueReservasId } from '../../../../store/useReservasFocusStore'
 import { excursionReservationOf, viewedExcursion } from '../../../../lib/dayInterruptor'
 import { dateOfDay, excursionDeUnDia, type Reservation } from '../../../../lib/bookings'
-import { nombreDeLaExcursion, unidasAUnaExcursion, filasDeBilletes, horaSinCero } from '../../../../lib/reservasUnidas'
+import { nombreDeLaExcursion, unidasAUnaExcursion, filasDeBilletes, horaSinCero, indiceDeLaVuelta } from '../../../../lib/reservasUnidas'
 import { trayectoDeLaReservaExtra, type ReservaExtra } from '../../../../lib/reservasExtra'
 import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { precioEnVista } from '../../../../lib/moneda'
@@ -494,6 +494,12 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
   const aviso = avisoDelUltimo({ ultimaMin: r.ultimaMin, ahoraMin, idaHecha: r.idaHecha, vueltaHecha: r.vueltaHecha })
   const [horaAbierta, setHoraAbierta] = useState(false)
   const [abierto, setAbierto] = useState(false)
+  const primeraVuelta = unidas[indiceDeLaVuelta(unidas)] ?? null
+  // (V93a) Con transbordo, [He embarcado] en un tramo de antes del último solo da ese por hecho.
+  const embarcar = (p: PasoDeExcursion) => {
+    if (p.ultimoTramo === false) poner(p.tipo === 'ida' ? { tramosIda: (p.tramo ?? 0) + 1 } : { tramosVuelta: (p.tramo ?? 0) + 1 })
+    else poner(p.tipo === 'ida' ? { embarcado: true } : { vuelto: true })
+  }
   const nombreMedio = medio === 'barco' ? 'barco' : medio === 'tren' ? 'tren' : 'autobús'
   const billetes = useBilletesDeExcursiones()
   const filas = filasDeBilletes(unidas, (x) => Boolean(excursionConCodigo(billetes.de(x.id))) && Boolean(billetes.de(x.id)?.codigo))
@@ -504,13 +510,13 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
     ({ id: `virtual:${excursion?.id ?? day.id}:${esVuelta ? 'vuelta' : 'ida'}`, kind: medio === 'tren' ? 'tren' : medio === 'autobus' ? 'bus' : 'ferry', refId: 'virtual', name: nombre, placeNames: [], dateIso, dayNumber: null, time: (esVuelta ? r.ultima : r.horaIda) ?? '', unidaA: excursion?.id ?? day.id, origen: null }) as unknown as ReservaExtra
   const cambiarHora = (h: string | null) => {
     if (!h) return
-    const ida = unidas[0]
+    const ida = unidas[indiceDeLaVuelta(unidas) - 1] // con transbordo, la del último tren de ida
     if (ida) useRouteStore.setState((s) => ({ reservations: s.reservations.map((x: Reservation) => (x.id === ida.id ? { ...x, time: h } : x)) }))
     else poner({ horaIda: h, embarcado: false })
     setHoraAbierta(false)
   }
   const enlacePuerto = salidaPunto ? `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `${salidaPunto.lat},${salidaPunto.lng}`, travelmode: enCoche ? 'driving' : 'transit', ...(ubicacion ? { origin: `${ubicacion.lat},${ubicacion.lng}` } : {}) }).toString()}` : null
-  const buscarVuelta = hoy?.puerto_de_vuelta?.buscar ?? (unidas[1]?.origen ? `${medio === 'tren' ? 'Estación ' : ''}${unidas[1].origen}` : unidas[0]?.destinoDeViaje ? `${medio === 'tren' ? 'Estación ' : ''}${unidas[0].destinoDeViaje}` : (lugar?.[forma as 'tren']?.llegada?.buscar ?? null))
+  const buscarVuelta = hoy?.puerto_de_vuelta?.buscar ?? (primeraVuelta?.origen ? `${medio === 'tren' ? 'Estación ' : ''}${primeraVuelta.origen}` : unidas[0]?.destinoDeViaje ? `${medio === 'tren' ? 'Estación ' : ''}${unidas[0].destinoDeViaje}` : (lugar?.[forma as 'tren']?.llegada?.buscar ?? null))
   const enlaceSalida = unidas[0]?.origen ? enlaceComoLlegarAlojamiento([unidas[0].origen, route.destination].join(', ')) : lugar?.[forma as 'tren']?.salida?.buscar ? enlaceComoLlegarAlojamiento(lugar[forma as 'tren']!.salida!.buscar as string) : null
   const enlaceVuelta = buscarVuelta ? enlaceComoLlegarAlojamiento(buscarVuelta) : null
   const puntoDeVuelta = medio === 'barco' ? 'al puerto' : medio === 'tren' ? 'a la estación' : 'a la parada'
@@ -556,11 +562,14 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
       {conPasos && r.pasos.map((p) => {
         // (V89, EX11/EX13) Un paso de transporte es UNA línea: su título, «Falta tu billete» debajo en gris pequeño y el icono del billete a la derecha.
         const esTransporte = p.tipo === 'ida' || p.tipo === 'vuelta'
-        const billeteDelPaso = p.tipo === 'ida' ? unidas[0] : p.tipo === 'vuelta' ? (unidas[1] ?? (r.ultima ? virtual(true) : null)) : null
-        const faltaDelPaso = esTransporte && !enElLugar && (p.tipo === 'ida' ? !unidas[0] : !unidas[1])
-        const subDelPaso = p.tipo === 'ida' ? (unidas[0] ? subDe(0) : '') : p.tipo === 'vuelta' ? (unidas[1] ? subDe(1) : '') : ''
+        const suyo = p.billete ?? null
+        const billeteDelPaso = esTransporte ? (suyo ?? (p.tipo === 'vuelta' && r.ultima ? virtual(true) : null)) : null
+        const faltaDelPaso = esTransporte && !enElLugar && !suyo
+        const subDelPaso = suyo ? subDe(unidas.indexOf(suyo)) : ''
+        // El [Cómo llegar] de un tramo con transbordo lleva a su propia estación.
+        const salidaDelTramo = (p.tramo ?? 0) > 0 && suyo?.origen ? enlaceComoLlegarAlojamiento(suyo.origen) : null
         return (
-          <TarjetaDePaso key={p.tipo} paso={p} medio={medio} derecha={esTransporte && billeteDelPaso && !(enElLugar && !unidas[p.tipo === 'ida' ? 0 : 1]) ? <IconoDeBilleteDelPaso reserva={billeteDelPaso} /> : null} subFijo={esTransporte ? (faltaDelPaso ? 'Falta tu billete' : subDelPaso) : undefined}>
+          <TarjetaDePaso key={`${p.tipo}-${p.tramo ?? 0}`} paso={p} medio={medio} derecha={esTransporte && billeteDelPaso && !(enElLugar && !suyo) ? <IconoDeBilleteDelPaso reserva={billeteDelPaso} /> : null} subFijo={esTransporte ? (faltaDelPaso ? 'Falta tu billete' : subDelPaso) : undefined}>
             {p.tipo === 'salida' && p.ahora && (
               <div className="flex gap-[9px]">
                 {enlacePuerto ? <BotonLink href={enlacePuerto} datos="data-hoy-excursion-como-llegar">Cómo llegar</BotonLink> : null}
@@ -573,14 +582,14 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
               <>
                 {p.ahora && (
                   <div className="flex gap-[9px]">
-                    {r.pasos[0].tipo === 'ida' && enlaceSalida && <BotonLink href={enlaceSalida} datos="data-hoy-excursion-como-llegar">Cómo llegar</BotonLink>}
-                    <button type="button" onClick={() => poner({ embarcado: true })} data-hoy-he-embarcado className="flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_VERDE}>
+                    {(salidaDelTramo || (r.pasos[0].tipo === 'ida' && enlaceSalida)) && <BotonLink href={(salidaDelTramo ?? enlaceSalida) as string} datos="data-hoy-excursion-como-llegar">Cómo llegar</BotonLink>}
+                    <button type="button" onClick={() => embarcar(p)} data-hoy-he-embarcado className="flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_VERDE}>
                       <Icono nombre="hecho" size={17} grosor={2.4} />
                       He embarcado
                     </button>
                   </div>
                 )}
-                {p.hecho && r.idaPorLaHora && (
+                {p.hecho && r.idaPorLaHora && p.ultimoTramo !== false && (
                   <span data-hoy-no-lo-cogiste className="text-[13px]" style={{ color: 'rgba(28,34,48,.6)' }}>
                     {segunGrupo('¿No habéis cogido', '¿No has cogido')} este {nombreMedio}?{' '}
                     <button type="button" onClick={() => setHoraAbierta(true)} data-hoy-cambiar-hora className="inline-flex min-h-11 items-center font-bold underline underline-offset-[3px]" style={{ color: ORO_TEXTO }}>
@@ -612,7 +621,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
             {p.tipo === 'vuelta' && p.ahora && (
               <div className="flex gap-[9px]">
                 {enlaceVuelta && <BotonLink href={enlaceVuelta} datos="data-hoy-vuelta-como-llegar" flex={1.3} conIcono={false}>Cómo llegar {puntoDeVuelta}</BotonLink>}
-                <button type="button" onClick={() => poner({ vuelto: true })} data-hoy-he-embarcado-vuelta className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2 text-[14px] font-bold" style={BOTON_VERDE}>
+                <button type="button" onClick={() => embarcar(p)} data-hoy-he-embarcado-vuelta className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2 text-[14px] font-bold" style={BOTON_VERDE}>
                   <Icono nombre="hecho" size={17} grosor={2.4} />
                   He embarcado
                 </button>
@@ -638,7 +647,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
           {abierto && (
             <ul className="mt-1 flex flex-col gap-1.5 pb-1">
               {r.pasos.map((p) => (
-                <li key={p.tipo} className="flex items-baseline gap-2 text-[13.5px]" style={{ color: p.hecho ? 'rgba(28,34,48,.5)' : TINTA }}>
+                <li key={`${p.tipo}-${p.tramo ?? 0}`} className="flex items-baseline gap-2 text-[13.5px]" style={{ color: p.hecho ? 'rgba(28,34,48,.5)' : TINTA }}>
                   <span className="w-4 flex-none">{p.hecho ? '✓' : ''}</span>
                   {p.titulo}
                 </li>
@@ -647,7 +656,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
           )}
         </div>
       )}
-      {horaAbierta && <HojaDeHora titulo={`¿A qué hora sale tu ${nombreMedio}?`} valor={r.horaIda} quitable={false} onElegir={cambiarHora} onCerrar={() => setHoraAbierta(false)} />}
+      {horaAbierta && <HojaDeHora titulo={`¿A qué hora sale tu ${nombreMedio}?`} valor={unidas[indiceDeLaVuelta(unidas) - 1]?.time ?? r.horaIda} quitable={false} onElegir={cambiarHora} onCerrar={() => setHoraAbierta(false)} />}
     </div>
   )
 }

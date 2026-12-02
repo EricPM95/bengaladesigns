@@ -1,0 +1,254 @@
+{
+ "_que_es": "Sitios de descanso de lanzarote (Playas (y los parques de Arrecife)). Catálogo APARTE: sin fotos y sin salir en EXPLORAR; solo lo usa el descanso (V93a).",
+ "tercera_opcion": "playa",
+ "comprobado": "2026-12-02",
+ "sitios": [
+  {
+   "id": "playa_grande",
+   "nombre": "Playa Grande",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.92006,
+    "lng": -13.66209
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/18295299/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 74 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q24023700.json"
+  },
+  {
+   "id": "playa_chica",
+   "nombre": "Playa Chica",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.91914,
+    "lng": -13.66845
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/18289468/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 38 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28119025.json"
+  },
+  {
+   "id": "playa_de_los_pocillos",
+   "nombre": "Playa de los Pocillos",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.92646,
+    "lng": -13.6349
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/18284595/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 202 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q23982862.json"
+  },
+  {
+   "id": "playa_matagorda",
+   "nombre": "Playa de Matagorda",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.9296,
+    "lng": -13.62402
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/183052287/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 97 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q23984097.json"
+  },
+  {
+   "id": "playa_de_las_cucharas",
+   "nombre": "Playa de las Cucharas",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.99896,
+    "lng": -13.48799
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/96680017/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 77 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q24023401.json"
+  },
+  {
+   "id": "playa_del_jablillo",
+   "nombre": "Playa del Jablillo",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.99302,
+    "lng": -13.48983
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/105157610/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 46 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28117940.json"
+  },
+  {
+   "id": "playa_bastian",
+   "nombre": "Playa Bastián",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.99276,
+    "lng": -13.49594
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/231953258/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 32 m. Wikidata Q24023400 \"El Bastián\" apunta a otro lugar (28.9997,-13.4863) y se ha descartado",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.beachatlas.com/es/bastian"
+  },
+  {
+   "id": "playa_del_reducto",
+   "nombre": "Playa del Reducto",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.95835,
+    "lng": -13.55836
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/2215422/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 35 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q24023407.json"
+  },
+  {
+   "id": "playa_la_concha",
+   "nombre": "Playa de la Concha",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.95389,
+    "lng": -13.58156
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/2215055/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 33 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28116277.json"
+  },
+  {
+   "id": "playa_dorada",
+   "nombre": "Playa Dorada",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.86215,
+    "lng": -13.82336
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/18313887/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 17 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q24023405.json"
+  },
+  {
+   "id": "playa_flamingo",
+   "nombre": "Playa Flamingo",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.85776,
+    "lng": -13.84171
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/154060448/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 39 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28119239.json"
+  },
+  {
+   "id": "playa_mujeres",
+   "nombre": "Playa Mujeres",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.85321,
+    "lng": -13.79284
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/24570038/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 25 m. Zona de Papagayo: acceso y condiciones sin comprobar",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q23982575.json"
+  },
+  {
+   "id": "playa_de_papagayo",
+   "nombre": "Playa de Papagayo",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.84249,
+    "lng": -13.78822
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/27308511/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 15 m. El punto de Wikidata Q2050515 es el conjunto de playas de Papagayo (unos 600 m)",
+   "comprobado_cruzado": true,
+   "fuente2": "https://commons.wikimedia.org/wiki/Category:Playa_Papagayo"
+  },
+  {
+   "id": "playa_de_famara",
+   "nombre": "Playa de Famara",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 29.1169,
+    "lng": -13.55372
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/168678238/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 1321 m. Extremo del pueblo, cerca de los aparcamientos \"Playa de Famara\" de OSM. Viento y corrientes fuertes: para sentarse, no para un baño tranquilo",
+   "comprobado_cruzado": false,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28117612.json"
+  },
+  {
+   "id": "playa_de_la_garita",
+   "nombre": "Playa de la Garita",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 29.12634,
+    "lng": -13.46488
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/153589004/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 257 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q28117061.json"
+  },
+  {
+   "id": "caleton_blanco",
+   "nombre": "Caletón Blanco (Órzola)",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 29.21638,
+    "lng": -13.44268
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/153575996/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 28 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q5640769.json"
+  },
+  {
+   "id": "playa_quemada",
+   "nombre": "Playa Quemada",
+   "tipo": "playa",
+   "coordinates": {
+    "lat": 28.90712,
+    "lng": -13.73462
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/154019319/full.json",
+   "fuente_coords": "punto dentro del polígono de OpenStreetMap más cercano a su centroide (forma curva); segunda fuente a 173 m. Playa de pueblo",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q14122028.json"
+  },
+  {
+   "id": "parque_jose_ramirez_cerda",
+   "nombre": "Parque José Ramírez Cerdá",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 28.95782,
+    "lng": -13.54961
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/18277863/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 8 m. Reforma prevista según prensa local",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q131703155.json"
+  },
+  {
+   "id": "parque_tematico_arrecife",
+   "nombre": "Parque Temático de Arrecife",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 28.95678,
+    "lng": -13.5617
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/209561779/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 26 m. Junto a la playa del Reducto; reforma prevista según prensa local",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q131703724.json"
+  }
+ ]
+}

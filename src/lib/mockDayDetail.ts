@@ -286,6 +286,8 @@ export interface MockStopDetail {
   /** Una pausa con nombre del día curado (el desayuno romano): no es un lugar. Se pinta como la comida (BreakCard),
       sin foto, horario, etiquetas ni ficha, y nunca pide nada a Claude. */
   isBreak?: boolean
+  /** (V93a) El descanso que ha puesto el viajero. */
+  descanso?: import('./types').Descanso | null
   /** Solo isBreak: el icono de la pausa (nombre de la familia, «cafe»). */
   breakIcon?: string | null
   /** Solo isBreak: cafés cercanos de los restaurantes del destino. */
@@ -369,6 +371,7 @@ export function shellFromStop(stop: Stop): MockStopDetail {
     optional: stop.optional,
     revisitReason: stop.revisitReason,
     isBreak: stop.isBreak,
+    descanso: stop.descanso,
     breakIcon: stop.breakIcon ?? null,
     breakSuggestions: stop.breakSuggestions,
     nightWalkName: stop.nightWalkName ?? null,

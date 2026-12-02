@@ -1,7 +1,7 @@
 import type { CocheDelDia } from './types'
 import type { Reservation } from './bookings'
 import type { ReservaExtra } from './reservasExtra'
-import { minutosDeLaHora, horaSinCero } from './reservasUnidas'
+import { minutosDeLaHora, horaSinCero, indiceDeLaVuelta } from './reservasUnidas'
 import { normalizar } from './avisosDelTiempo'
 import { haversineMeters } from './distanceMock'
 
@@ -162,6 +162,9 @@ export interface EstadoDeExcursion {
   horaIda: string | null
   /** El GPS ya lo vio en el destino alguna vez (para saber que ha vuelto cuando deja de estar). */
   estuvo: boolean
+  /** (V93a) Con más de un billete de ida (o de vuelta), cuántos de los de antes del último ya se han cogido con [He embarcado]. */
+  tramosIda?: number
+  tramosVuelta?: number
 }
 export const ESTADO_VACIO: EstadoDeExcursion = { llegado: false, embarcado: false, vuelto: false, horaIda: null, estuvo: false }
 
@@ -173,6 +176,10 @@ export interface PasoDeExcursion {
   sub: string | null
   hecho: boolean
   ahora: boolean
+  /** (V93a) En un paso de transporte, su billete (si lo hay) y, con varios, cuál es de los suyos. */
+  billete?: ReservaExtra | null
+  tramo?: number
+  ultimoTramo?: boolean
 }
 
 export interface EntradaDePasos {
@@ -180,7 +187,7 @@ export interface EntradaDePasos {
   medio: MedioDeExcursion
   dia: DiaEscritoDeExcursion | null
   coche: CocheDelDia | null
-  /** Los billetes unidos a la excursión (V76), por hora: el primero es la ida, el siguiente la vuelta. */
+  /** Los billetes unidos a la excursión (V76), por hora: los de ida y los de vuelta (`indiceDeLaVuelta`). */
   unidas: readonly ReservaExtra[]
   dateIso: string | null
   ahoraMin: number
@@ -229,16 +236,22 @@ export interface ResultadoDePasos {
  */
 export function pasosDeLaExcursion(e: EntradaDePasos): ResultadoDePasos {
   const t = trasladosDelDia(e.dia)
-  const ida = e.unidas[0] ?? null
-  const vuelta = e.unidas[1] ?? null
+  const corte = indiceDeLaVuelta(e.unidas)
+  const idas = e.unidas.slice(0, corte)
+  const vueltas = e.unidas.slice(corte)
+  const ida = idas[0] ?? null
+  const ultimaIda = idas[idas.length - 1] ?? null
+  const vuelta = vueltas[0] ?? null
   const medio = e.medio
   const nombreMedio = medio === 'barco' ? 'Ferry' : medio === 'tren' ? 'Tren' : 'Autobús'
   const horaIda = e.estado.horaIda ?? ida?.time ?? t.barco?.hora ?? null
   const horaIdaMin = minutosDeLaHora(horaIda)
   // El trayecto: del billete (llegada − salida) o de los datos del traslado; sin ninguno, la hora no da por hecho nada.
-  const deBillete = ida?.returnTime && minutosDeLaHora(ida.time) != null && minutosDeLaHora(ida.returnTime) != null ? (minutosDeLaHora(ida.returnTime) as number) - (minutosDeLaHora(ida.time) as number) : null
+  const deBillete = ultimaIda?.returnTime && minutosDeLaHora(ultimaIda.time) != null && minutosDeLaHora(ultimaIda.returnTime) != null ? (minutosDeLaHora(ultimaIda.returnTime) as number) - (minutosDeLaHora(ultimaIda.time) as number) : null
   const trayectoMin = deBillete != null && deBillete > 0 ? deBillete : t.barco?.trayectoMin ?? null
-  const llegadaMin = horaIdaMin != null && trayectoMin != null ? horaIdaMin + trayectoMin : null
+  // Con transbordo, se llega con el último billete de ida.
+  const salidaDelUltimoTramo = idas.length > 1 ? minutosDeLaHora(ultimaIda?.time) : horaIdaMin
+  const llegadaMin = salidaDelUltimoTramo != null && trayectoMin != null ? salidaDelUltimoTramo + trayectoMin : null
   const idaPorLaHora = llegadaMin != null && e.ahoraMin >= llegadaMin
   const idaHecha = e.estado.embarcado || e.gps === 'destino' || idaPorLaHora
   const ultimaDato = ultimaDeVuelta(e.dia?.vuelta, e.dateIso)
@@ -265,10 +278,23 @@ export function pasosDeLaExcursion(e: EntradaDePasos): ResultadoDePasos {
     : horaIda
       ? `${nombreMedio} de las ${horaCorta(horaIda)}${empresa ? ` · ${empresa}` : ''}`
       : `${nombreMedio} a ${e.nombre}`
-  crudos.push({ tipo: 'ida', titulo: tituloIda, sub: null, hecho: idaHecha })
+  const tituloDelTramo = (b: ReservaExtra) => `${nombreMedio} a ${b.destinoDeViaje || e.nombre} · ${horaCorta(b.time)}${b.origen ? ` · ${b.origen}` : ''}`
+  if (idas.length > 1) {
+    idas.forEach((b, k) => {
+      const ultimo = k === idas.length - 1
+      const siguiente = minutosDeLaHora(idas[k + 1]?.time)
+      crudos.push({ tipo: 'ida', titulo: tituloDelTramo(b), sub: null, hecho: ultimo ? idaHecha : idaHecha || (e.estado.tramosIda ?? 0) > k || (siguiente != null && e.ahoraMin >= siguiente), billete: b, tramo: k, ultimoTramo: ultimo })
+    })
+  } else crudos.push({ tipo: 'ida', titulo: tituloIda, sub: null, hecho: idaHecha, billete: ida, tramo: 0, ultimoTramo: true })
   crudos.push({ tipo: 'tiempo', titulo: `Tu tiempo en ${e.nombre}`, sub: 'Ideas para tu día, sin prisa:', hecho: vueltaHecha || vueltaToca })
   const tituloVuelta = vuelta ? `${nombreMedio} de vuelta · ${horaCorta(vuelta.time)}` : ultimaDato ? `${nombreMedio} de vuelta · último a las ${horaCorta(ultimaDato)}` : `${nombreMedio} de vuelta`
-  crudos.push({ tipo: 'vuelta', titulo: tituloVuelta, sub: null, hecho: vueltaHecha })
+  if (vueltas.length > 1) {
+    vueltas.forEach((b, k) => {
+      const ultimo = k === vueltas.length - 1
+      const siguiente = minutosDeLaHora(vueltas[k + 1]?.time)
+      crudos.push({ tipo: 'vuelta', titulo: `${nombreMedio} de vuelta · ${horaCorta(b.time)}${b.origen ? ` · ${b.origen}` : ''}`, sub: null, hecho: ultimo ? vueltaHecha : vueltaHecha || (e.estado.tramosVuelta ?? 0) > k || (idaHecha && siguiente != null && e.ahoraMin >= siguiente), billete: b, tramo: k, ultimoTramo: ultimo })
+    })
+  } else crudos.push({ tipo: 'vuelta', titulo: tituloVuelta, sub: null, hecho: vueltaHecha, billete: vuelta, tramo: 0, ultimoTramo: true })
   crudos.push({ tipo: 'casa', titulo: `Vuelta a tu alojamiento${e.coche?.activo && hasta ? ` · en coche desde ${hasta}${cocheVueltaMin ? `, ${duracionLegible(cocheVueltaMin)}` : ''}` : ''}`, sub: null, hecho: false })
 
   // «Ahora»: el primero que no está hecho.
@@ -306,8 +332,10 @@ export interface CajaDeExcursion {
 export function cajasPorTuCuenta(e: EntradaDePasos, r: ResultadoDePasos): CajaDeExcursion[] {
   const cajas: CajaDeExcursion[] = []
   const t = trasladosDelDia(e.dia)
+  const corte = indiceDeLaVuelta(e.unidas)
   const ida = e.unidas[0] ?? null
-  const vuelta = e.unidas[1] ?? null
+  const ultimaIda = e.unidas[corte - 1] ?? null
+  const vuelta = e.unidas[corte] ?? null
   const tipo = e.medio === 'barco' ? 'FERRY' : e.medio === 'tren' ? 'TREN' : 'AUTOBÚS'
   const ultimoNombre = e.medio === 'barco' ? 'barco' : e.medio === 'tren' ? 'tren' : 'autobús'
   const salirCoche = e.coche?.activo ? e.coche.ida?.salir : null
@@ -316,7 +344,7 @@ export function cajasPorTuCuenta(e: EntradaDePasos, r: ResultadoDePasos): CajaDe
   if (e.medio === 'barco' || !ida) {
     if (r.horaIda) cajas.push({ dato: 'transporte', etiqueta: tipo, grande: horaCorta(r.horaIda), sub: `${t.coche?.hasta ?? ida?.origen ?? ''}${ida ? '' : `${t.coche?.hasta ? ' · ' : ''}falta billete`}`, faltaBillete: !ida })
     else cajas.push({ dato: 'transporte', etiqueta: tipo, grande: 'Falta billete', sub: '', faltaBillete: true })
-  } else if (ida.returnTime) cajas.push({ dato: 'llegada', etiqueta: 'LLEGADA', grande: horaCorta(ida.returnTime), sub: ida.destinoDeViaje ?? '' })
+  } else if (ultimaIda?.returnTime) cajas.push({ dato: 'llegada', etiqueta: 'LLEGADA', grande: horaCorta(ultimaIda.returnTime), sub: ultimaIda.destinoDeViaje ?? '' })
   if (r.ultima) cajas.push({ dato: 'vuelta', etiqueta: 'VUELTA', grande: horaCorta(r.ultima), sub: vuelta ? `Tu ${ultimoNombre}` : `Último ${ultimoNombre}` })
   return cajas
 }

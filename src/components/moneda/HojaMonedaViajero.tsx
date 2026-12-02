@@ -30,7 +30,7 @@ export function HojaMonedaViajero({ etiqueta = 'Tu moneda', onCerrar, z = 100 }:
         <OpcionTarjeta
           key={codigo}
           tono="arena"
-          icono={<span style={{ font: "600 17px 'Geist Mono',monospace" }}>{simboloDe(codigo).slice(0, 4)}</span>}
+          icono={<span style={{ font: "600 13px 'Geist Mono',monospace" }}>{simboloDe(codigo).slice(0, 4)}</span>}
           titulo={nombreDeMoneda(codigo)}
           linea={codigo === 'EUR' ? 'La de siempre; los precios del viaje se guardan tal cual' : `${codigo} · se enseña con el cambio del día`}
           elegida={codigo === moneda}

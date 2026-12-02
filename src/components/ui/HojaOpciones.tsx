@@ -6,10 +6,11 @@ import { TiradorDeHoja } from './TiradorDeHoja'
 import { FONDO_DE_HOJA } from './fondoDeHoja'
 
 /**
- * LA HOJA DE OPCIONES, IGUAL EN TODA LA APP (Tanda 10N4 §3, `Piezas/Hojas Opciones` de Design, 01 a 04).
- * Cada vez que el viajero elige qué hacer (cambiar, añadir, mover, quitar…) las opciones salen así: hoja desde abajo con tirador y ✕, arriba pequeño qué es
- * («PARADA») y debajo grande su nombre; cada opción, una TARJETA blanca con su icono en un cuadrado de color suave, el nombre en la letra de los títulos y,
- * debajo en gris, una línea que explica qué hace; «›» si lleva a otra pantalla; la que no se puede, en gris diciendo por qué; la de quitar, la última y en rojo.
+ * LA HOJA DE OPCIONES, IGUAL EN TODA LA APP (V93a, Eric 2-dic; el aspecto de «Un descanso», Design «Anadir Descanso»; sustituye al de filas grandes con cuadrados de color de la 10N4).
+ * Hoja desde abajo con tirador y ✕, el título a la izquierda (y, si hace falta, arriba pequeño qué es). Filas compactas: icono pequeño en su círculo, título en negrita y una línea gris. Dos tipos con el MISMO aspecto:
+ *  · SELECTOR (las filas llevan `elegida`): la elegida en azul noche con ✓; el botón dorado abajo, si la hoja confirma.
+ *  · MENÚ (sin `elegida`): cada fila con su «›», sin botón dorado.
+ * La que no se puede, en gris diciendo por qué; borrar, SIEMPRE en rojo (`peligro`).
  *
  * USO
  *   <HojaOpciones etiqueta="Parada" titulo="Fontana di Trevi" onCerrar={cerrar} datos="parada">
@@ -20,21 +21,13 @@ import { FONDO_DE_HOJA } from './fondoDeHoja'
  *
  *   HojaOpciones:  `etiqueta` (pequeña, se pone en mayúsculas), `titulo` (grande), `onCerrar`, `z` (nivel, 94 por defecto), `datos` (data-hoja-opciones, para las pruebas),
  *                  `cabecera` (algo entre el título y las opciones: p. ej. la lista de personas de «Personas del viaje»). Los hijos son las tarjetas (o cualquier contenido).
- *   OpcionTarjeta: `tono` ('salvia' | 'arena' | 'azul' | 'gris' | 'rojo'), `icono` (el trazo SVG de 24×24: un `d` de ICONOS_OPCION, o un ReactNode), `titulo`, `linea`,
+ *   OpcionTarjeta: `tono` (se conserva por los que ya lo pasan; desde la V93a todos los círculos son iguales), `icono` (el trazo SVG de 24×24: un `d` de ICONOS_OPCION, o un ReactNode), `titulo`, `linea`,
  *                  `flecha` (el «›»), `peligro` (rojo: tarjeta rosa, título rojo), `deshabilitada` (gris claro; `linea` dice por qué), `elegida` (el estilo de elegir: azul oscuro, texto claro,
  *                  icono en oro), `discontinua` (borde de rayas: «Añadir a alguien»), `derecha` (algo a la derecha, antes del «›»), `href` (enlace que abre fuera), `datos` (data-opcion-hoja), `atributos` (data-* extra).
  *   `HojaOpciones` lleva su propia hoja (portal): no hace falta envolverla en `Hoja`.
  */
 
 export type TonoOpcion = 'salvia' | 'arena' | 'azul' | 'gris' | 'rojo'
-
-const TONOS: Record<TonoOpcion, { fondo: string; trazo: string }> = {
-  salvia: { fondo: '#DDE5D2', trazo: '#3E5A33' },
-  arena: { fondo: '#F3E3B2', trazo: '#6E5018' },
-  azul: { fondo: '#DCE4F2', trazo: '#2F4E86' },
-  gris: { fondo: '#ECE8DE', trazo: '#6B665A' },
-  rojo: { fondo: '#F7DCDC', trazo: '#B3262E' },
-}
 
 /** Los trazos de los iconos de Design (24×24, grosor 1.7), por si una opción nueva quiere el mismo. */
 export const ICONOS_OPCION = {
@@ -107,12 +100,12 @@ export function HojaOpciones({
           translate: arrastre.dy > 0 ? `0 ${arrastre.dy}px` : undefined,
           transition: arrastre.arrastrando ? 'none' : 'translate .2s ease-out',
           borderRadius: '32px 32px 0 0',
-          background: '#FDFBF4',
+          background: '#FBF3E2',
           color: '#1C2230',
-          padding: '10px 20px calc(34px + env(safe-area-inset-bottom))',
+          padding: '10px 18px calc(26px + env(safe-area-inset-bottom))',
           display: 'flex',
           flexDirection: 'column',
-          gap: 14,
+          gap: 12,
           boxShadow: '0 -20px 40px rgba(0,0,0,.25)',
           fontFamily: "'Geist',system-ui,sans-serif",
         }}
@@ -126,13 +119,13 @@ export function HojaOpciones({
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingTop: 6 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
               {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>}
-              <span data-hoja-opciones-titulo style={{ font: "400 32px/1.05 'Instrument Serif',serif", textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
+              <span data-hoja-opciones-titulo style={{ font: "400 30px/1.05 'Instrument Serif',serif", textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
             </div>
             <CruzDeHoja enLinea onCerrar={onCerrar} datos={{ 'data-hoja-cerrar': '1' }} />
           </div>
           {cabecera}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{children}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>{children}</div>
       </div>
     </div>,
     document.body,
@@ -140,14 +133,13 @@ export function HojaOpciones({
 }
 
 export function OpcionTarjeta({
-  tono = 'gris',
   icono,
   titulo,
   linea,
   flecha = false,
   peligro = false,
   deshabilitada = false,
-  elegida = false,
+  elegida,
   discontinua = false,
   derecha,
   onClick,
@@ -171,46 +163,59 @@ export function OpcionTarjeta({
   datos?: string
   atributos?: Record<string, string>
 }) {
-  const t = TONOS[peligro ? 'rojo' : deshabilitada ? 'gris' : tono]
-  const colorTitulo = elegida ? '#FBF3E2' : peligro ? '#B3262E' : '#1C2230'
+  const selector = elegida !== undefined
+  const marcada = elegida === true
+  const colorTitulo = marcada ? '#FFFDF8' : peligro ? '#B83A3A' : '#1C2230'
+  const lado = selector ? 40 : 34
+  // El «›» es del menú (la fila hace algo o lleva a otra pantalla); en un selector la señal es el ✓.
+  const conFlecha = !deshabilitada && (flecha || !selector)
   const estilo = {
     display: 'flex',
     alignItems: 'center',
-    gap: 14,
+    flex: 'none',
+    gap: 12,
     width: '100%',
-    padding: '11px 14px 11px 11px',
-    borderRadius: 22,
+    minHeight: 52,
+    padding: selector ? '11px 12px' : '9px 12px',
+    borderRadius: 18,
     textAlign: 'left' as const,
     textDecoration: 'none',
     color: '#1C2230',
-    background: elegida ? '#1C2230' : peligro ? '#FFF8F7' : '#FFFDF8',
-    border: elegida ? '1px solid #1C2230' : peligro ? '1px solid rgba(179,38,46,.25)' : discontinua ? '1.5px dashed rgba(28,34,48,.25)' : '1px solid rgba(28,34,48,.12)',
+    background: marcada ? '#1C2230' : '#fff',
+    border: marcada ? '1px solid #1C2230' : peligro ? '1px solid rgba(200,60,60,.3)' : discontinua ? '1.5px dashed rgba(181,138,46,.7)' : '1px solid rgba(181,138,46,.35)',
     opacity: deshabilitada ? 0.45 : 1,
     cursor: deshabilitada ? 'default' : 'pointer',
     boxSizing: 'border-box' as const,
   }
   const contenido = (
     <>
-      <span aria-hidden="true" style={{ width: 54, height: 54, flex: 'none', borderRadius: 16, background: elegida ? 'rgba(251,243,226,.1)' : t.fondo, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {typeof icono === 'string' ? (
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={elegida ? '#F3D88F' : t.trazo} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d={icono} />
-          </svg>
-        ) : (
-          <span style={{ display: 'inline-flex', color: elegida ? '#F3D88F' : t.trazo }}>{icono}</span>
-        )}
-      </span>
+      {icono && (
+        <span aria-hidden="true" data-opcion-icono="1" style={{ width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : peligro ? '#F6DCDA' : '#F3ECDD', color: marcada ? '#F3D88F' : peligro ? '#B83A3A' : '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {typeof icono === 'string' ? (
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d={icono} />
+            </svg>
+          ) : (
+            <span style={{ display: 'inline-flex' }}>{icono}</span>
+          )}
+        </span>
+      )}
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span data-opcion-titulo style={{ font: "400 23px/1.1 'Instrument Serif',serif", color: colorTitulo }}>{titulo}</span>
+        <span data-opcion-titulo style={{ font: "700 15px/1.2 'Geist'", color: colorTitulo }}>{titulo}</span>
         {linea && (
-          <span data-opcion-linea style={{ font: "400 14px/1.3 'Geist'", color: elegida ? 'rgba(251,243,226,.72)' : 'rgba(28,34,48,.58)' }}>
+          <span data-opcion-linea style={{ font: "500 12.5px/1.35 'Geist'", color: marcada ? 'rgba(255,253,248,.72)' : 'rgba(28,34,48,.6)' }}>
             {linea}
           </span>
         )}
       </span>
       {derecha}
-      {flecha && (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={elegida ? 'rgba(251,243,226,.6)' : 'rgba(28,34,48,.35)'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+      {marcada && (
+        <svg data-opcion-marca="1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3D88F" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      )}
+      {conFlecha && (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(28,34,48,.4)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
           <path d="M9 5l7 7-7 7" />
         </svg>
       )}

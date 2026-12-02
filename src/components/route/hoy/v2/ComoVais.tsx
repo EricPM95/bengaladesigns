@@ -10,14 +10,14 @@ import { alCambiarSugerencias, sugerenciasDelCompanero } from '../../../../lib/s
 import { AvisoDeHoy, CruzDeAviso } from './AvisosHoy'
 import { HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
 import { HojaV2 } from './HojasV2'
-import { AvisoMasTiempo } from './MasTiempo'
+import { DescansoDesdeHoy } from '../../../descanso/DescansoDesdeHoy'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { useModoCuentas } from '../../../../lib/modoCuentas'
 
 /**
  * (HOY2b, E, apartado 2) «¿CÓMO VAIS?» (16) Y «CANSADOS» (16b). UNA vez al día, después de comer, si quedan 2 paradas o más: [Con fuerzas] / [Cansados]. Se apaga con «Sugerencias del compañero».
  * Cansados nunca se queda sin respuesta (la cuenta, en `src/lib/hoyComoVais.ts`): «Vamos con calma» (quitar algo flexible u opcional y una pausa cerca), «Aguantad un poco» (una reserva cerca),
- * «¿Y si por hoy lo dejáis aquí?» (solo queda lo opcional) o «Tomaos un respiro» (+15 / +30, que no mueven la ruta). Todo es una propuesta con vista previa: nada se mueve sin [Aplicar] y después sale «Plan actualizado · Deshacer».
+ * «¿Y si por hoy lo dejáis aquí?» (solo queda lo opcional) o «un respiro» (V93a: solo la hoja «Un descanso», que lo pone ahora). Todo es una propuesta con vista previa: nada se mueve sin [Aplicar] y después sale «Plan actualizado · Deshacer».
  */
 const MARFIL = '#FBF3E2'
 const BOTON_BLANCO = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', color: '#1C2230', boxShadow: '0 4px 10px -6px rgba(110,80,24,.4)' }
@@ -31,7 +31,7 @@ const leer = (k: string): string | null => {
   }
 }
 
-export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia }: { route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean }) {
+export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia, llegadoA = null }: { llegadoA?: string | null; route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean }) {
   // (V56, 10) «¿Cómo vas?» si viaja solo; «¿Cómo vais?» si hay más personas UNIDAS al viaje (`modoCuentas`, no lo que dijo en el formulario).
   const grupo = useModoCuentas().modo !== 'solo'
   const [sugerencias, setSugerencias] = useState(sugerenciasDelCompanero())
@@ -41,7 +41,6 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
   useEffect(() => setRespondido(leer(k)), [k])
   const [hoja, setHoja] = useState<RespuestaCansados | null>(null)
   const [indice, setIndice] = useState(0)
-  const [minutos, setMinutos] = useState<15 | 30 | null>(null)
   const ctx = useContexto(route, enCoche)
   const { places } = useDestinationPool(route.destination, true)
   const responder = (v: 'fuerzas' | 'cansados' | 'cerrado') => {
@@ -63,11 +62,9 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
     responder('cansados')
     setHoja(responderCansados({ route, day, ctx, ahoraMin, ubicacion, enCoche, dateIso, lugares: places }))
     setIndice(0)
-    setMinutos(null)
   }
   const cerrarHoja = () => {
     setHoja(null)
-    setMinutos(null)
   }
   const toca = conPase && sugerencias && respondido == null && tocaComoVais({ day, ahoraMin, comidaPendiente })
   const pausa = hoja?.pausa ?? null
@@ -163,25 +160,8 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
           onCerrar={cerrarHoja}
         />
       )}
-      {hoja && hoja.caso === 'respiro' && (
-        <HojaV2 onCerrar={cerrarHoja} etiqueta={grupo ? 'Tomaos un respiro' : 'Tómate un respiro'} fondo={MARFIL}>
-          <div data-cansados-caso="respiro" className="flex flex-col gap-3">
-            <Titulo texto={grupo ? 'Tomaos un respiro' : 'Tómate un respiro'} onCerrar={cerrarHoja} />
-            <span className="text-[14.5px] font-medium leading-[1.4]">{grupo ? 'No hay nada que quitar, así que mejor paráis un rato. ¿Cuánto?' : 'No hay nada que quitar, así que mejor paras un rato. ¿Cuánto?'}</span>
-            <div className="flex gap-2">
-              {([15, 30] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setMinutos(m)} data-cansados-respiro={m} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-2xl text-[14px] font-bold" style={minutos === m ? BOTON_ORO : BOTON_BLANCO}>
-                  +{m} min
-                </button>
-              ))}
-            </div>
-            {minutos && <AvisoMasTiempo key={minutos} route={route} day={day} dateIso={dateIso} paradaId="" minutos={minutos} plural={grupo} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMin} onCerrar={() => undefined} fijo={false} autoCerrar={false} />}
-            <button type="button" onClick={cerrarHoja} className="flex h-11 items-center justify-center text-[13px] font-semibold underline underline-offset-[3px] text-[#1C2230]/65">
-              Vale, gracias
-            </button>
-          </div>
-        </HojaV2>
-      )}
+      {/* (V93a) «Un respiro»: solo la hoja «Un descanso», que lo pone ahora. */}
+      {hoja && hoja.caso === 'respiro' && <DescansoDesdeHoy route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMin} ubicacion={ubicacion} llegadoA={llegadoA} onCerrar={cerrarHoja} />}
     </>
   )
 }

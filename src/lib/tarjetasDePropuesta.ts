@@ -53,7 +53,7 @@ const hoyCuando = (parada: Stop | null, antes: string | undefined, despues: stri
 }
 const nombreDe = (s: Stop): string => s.name.replace(/\s*\([^)]*\)\s*$/, '')
 /** (V69) Un sitio de verdad que se visita: ni la llegada, ni un descanso, ni un «de camino» (una calle, un paseo libre: la Fuente de las Tortugas, el Elefantino). */
-const esVisita = (s: Stop): boolean => !s.isArrival && !s.isBreak && !s.passThrough && !s.isFreeWalk
+const esVisita = (s: Stop): boolean => !s.isArrival && (!s.isBreak || Boolean(s.descanso)) && !s.passThrough && !s.isFreeWalk
 /** (V69) La clave de «el mismo sitio»: sin paréntesis ni «de noche» («Piazza Navona» y «Piazza Navona de noche» son UNA tarjeta). */
 const claveDeSitio = (nombre: string): string =>
   nombre

@@ -1,7 +1,7 @@
 import { PendienteDeParada } from '../../logros/visto/PendienteDeParada'
 import { franjaMinimaPorHora, masTardia } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
@@ -95,6 +95,13 @@ import { avisoDeCierreAlAnadir, cierraEseDia } from '../../../lib/cierreAlAnadir
 import { AvisoDeCierreAlAnadir } from '../addStop/AvisoDeCierreAlAnadir'
 import { ocasoDelDia } from '../../../lib/avisoDeHorario'
 import { Icono } from '../../ui/Icono'
+import { BloqueDescanso } from '../../descanso/BloqueDescanso'
+import { opsDeQuitarDescanso } from '../../../lib/descanso'
+import type { HuecoDeDescanso, PlanAplicable } from '../../descanso/HojasDeDescanso'
+
+// (V93a) Las hojas de «Añadir» y «Un descanso» se bajan solo al abrirlas.
+const HojaAnadirEnHueco = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.HojaAnadirEnHueco })))
+const FlujoDeDescanso = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.FlujoDeDescanso })))
 
 /** Por debajo de esto, lo que queda antes de cenar es caminar tranquilo; por encima, tiempo libre que se dice. */
 const FREE_TIME_MIN_MINUTES = 45
@@ -292,6 +299,10 @@ export function DayDetailPanel({
 }: DayDetailPanelProps) {
   const seedDayStops = useRouteStore((state) => state.seedDayStops)
   const insertStopAt = useRouteStore((state) => state.insertStopAt)
+  const aplicarOpsDeDia = useRouteStore((state) => state.aplicarOpsDeDia)
+  // (V93a) «+ Añadir» entre dos paradas: primero se elige (parada o descanso). `flujo`: la hoja «Un descanso» abierta (para meter uno o cambiar el que hay).
+  const [huecoAbierto, setHuecoAbierto] = useState<{ indice: number; despuesDeCena: boolean; antesDe: NombreComida | null } | null>(null)
+  const [flujo, setFlujo] = useState<{ hueco: HuecoDeDescanso; cambiando?: string } | null>(null)
   const convertDayType = useRouteStore((state) => state.convertDayType)
   const openAddFlow = useAddFlowStore((state) => state.openAddFlow)
   // Modo recomendación (cuentas parte 3): las paradas cambiadas por otra se pintan como una pareja.
@@ -585,7 +596,10 @@ export function DayDetailPanel({
   const connectorEntries = stops.map((_stop, index) => {
     const connectorKey = pairConnectorKey(day.id, realStops, index)
     const connector = refinedConnectors[connectorKey] ?? buildConnectorInfo(day.id, index)
-    const fromName = index === 0 ? (arrivalDetail ? arrivalDetail.cityName : day.city) : stops[index - 1].name
+    // (V93a) De un café (sin sitio propio) no se sale: el tramo se cuenta desde la parada de antes.
+    let de = index - 1
+    while (de >= 0 && realStops[de]?.descanso?.sinSitio) de--
+    const fromName = de < 0 ? (arrivalDetail ? arrivalDetail.cityName : day.city) : stops[de].name
     return { connectorKey, connector, fromName }
   })
   const finalConnector: ConnectorInfo | null = stops.length > 0 ? { hasRealDisplacement: false, label: 'Fin del día.' } : null
@@ -625,8 +639,8 @@ export function DayDetailPanel({
   const mealWalkNote = (mealTime: 'lunch' | 'dinner', index: number): string | null => {
     const restaurant = restaurantOf(mealTime)
     if (!restaurant) return null
-    const before = realStops[index]
-    const after = realStops.slice(index + 1).find((candidate) => !candidate.isNightExperience)
+    const before = realStops.slice(0, index + 1).reverse().find((candidate) => !candidate.descanso?.sinSitio)
+    const after = realStops.slice(index + 1).find((candidate) => !candidate.isNightExperience && !candidate.descanso?.sinSitio)
     // Desde el sitio real de justo antes (nunca «desde el aperitivo»: ya no hay aperitivo, sino «Pasea y piérdete por…»); a
     // menos de 1 min, «Justo al lado».
     // (P2a, RETOQUES_TARJETAS §4) Los nombres que se ven son los cortos («Haría», «Playa Blanca»), nunca el de dentro del sitio.
@@ -704,6 +718,17 @@ export function DayDetailPanel({
       hours: null,
       isNightExperience: true,
     }
+  }
+
+  /** (V93a) El descanso elegido entra (o cambia) en DÍAS, con su aviso y [Deshacer]. */
+  const meterDescanso = (plan: PlanAplicable) => {
+    const cambiando = flujo?.cambiando
+    setFlujo(null)
+    withUndo(cambiando ? 'Descanso cambiado' : `Descanso añadido ${alDia(route, day.dayNumber)}`, () => {
+      if (day.stops.length === 0) seedDayStops(day.id, realStops)
+      aplicarOpsDeDia(day.id, plan.ops)
+    })
+    setFocusStopId(plan.stop.id)
   }
 
   const closeAddStop = () => {
@@ -825,11 +850,7 @@ export function DayDetailPanel({
           setDayDefaultMode(selected)
           setModeOverrides({})
         }}
-        onAddStop={() => {
-          setInsertAt(addStopIndex)
-          setInsertAfterDinner(afterDinner)
-          setInsertAntesDe(antesDe)
-        }}
+        onAddStop={() => setHuecoAbierto({ indice: addStopIndex, despuesDeCena: afterDinner, antesDe })}
       />
     )
   }
@@ -1166,7 +1187,7 @@ export function DayDetailPanel({
     // alojamiento de anoche. Al abrir franja tampoco (la cabecera ya separa). El paseo por barrio no
     // lleva conector: "6 min · 540 m" hasta un barrio entero no significa nada.
     // Día libre: siempre los minutos andando entre una parada y la siguiente (no hay franjas).
-    const showConnector = realStop?.isZoneWalk ? false : index === 0 ? false : freeDay || !firstInPeriod || stopBefore(index)
+    const showConnector = realStop?.isZoneWalk || realStop?.descanso?.sinSitio ? false : index === 0 ? false : freeDay || !firstInPeriod || stopBefore(index) || Boolean(realStops[index - 1]?.descanso)
     const walkDismissed = Boolean(realStop?.isZoneWalk) && dismissedWalks.has(stop.name)
     // (10S10, apartados 2 y 3) La hora de ESTA parada ahora y su sitio respecto a la cena (por posición en el día, no por la franja guardada): con ella se calcula el aviso de horario y la etiqueta de la hora del nombre.
     // Se recalcula en cada pintado: si el viajero mueve la parada, el aviso y la etiqueta se quitan (o salen) solos.
@@ -1188,7 +1209,17 @@ export function DayDetailPanel({
         gap={walkDismissed || omitGap ? null : transitMovedBeforeFree.has(index) ? null : renderGap(connectorKey, showConnector ? connector : null, fromName, stop.name, index, dinnerInsertionIndex !== null && index > dinnerInsertionIndex, realStop?.transitLabel ?? null, null, realStop?.trayectoCoche ?? null)}
       >
         <div data-stop-id={realStop?.id ?? stop.id} data-propuesta={realStop ? marcasDePropuesta.get(realStop.id) : undefined}>
-          {realStop?.isZoneWalk ? (
+          {realStop?.descanso && route ? (
+            <BloqueDescanso
+              stop={realStop}
+              route={route}
+              dateIso={dateIso}
+              horaMin={parseTimeToMinutes(realStop.time) || 12 * 60}
+              soloLectura={soloLectura}
+              onCambiar={() => setFlujo({ hueco: { indice: index, comidas: { lunch: lunchInsertionIndex, dinner: dinnerInsertionIndex } }, cambiando: realStop.id })}
+              onQuitar={() => withUndo('Descanso quitado', () => aplicarOpsDeDia(day.id, opsDeQuitarDescanso(day, realStop.id, { lunch: lunchInsertionIndex, dinner: dinnerInsertionIndex })))}
+            />
+          ) : realStop?.isZoneWalk ? (
             walkDismissed ? null : (
               <ZoneWalkCard stop={stop} startTime={freeDay ? (realStop && hasOwnTime(realStop) ? realStop.time : undefined) : day.untimed ? undefined : minutesToTime(startMinutes)} onDismiss={() => setDismissedWalks((prev) => new Set(prev).add(stop.name))} />
             )
@@ -1757,6 +1788,27 @@ export function DayDetailPanel({
               onQuickPick={(stop) => addPickedStop(stop)}
               onClose={closeAddStop}
             />
+          )}
+
+          {(huecoAbierto || flujo) && route && (
+            <Suspense fallback={null}>
+              {huecoAbierto && (
+                <HojaAnadirEnHueco
+                  onCerrar={() => setHuecoAbierto(null)}
+                  onParada={() => {
+                    setInsertAt(huecoAbierto.indice)
+                    setInsertAfterDinner(huecoAbierto.despuesDeCena)
+                    setInsertAntesDe(huecoAbierto.antesDe)
+                    setHuecoAbierto(null)
+                  }}
+                  onDescanso={() => {
+                    setFlujo({ hueco: { indice: huecoAbierto.indice, antesDe: huecoAbierto.antesDe, comidas: { lunch: lunchInsertionIndex, dinner: dinnerInsertionIndex } } })
+                    setHuecoAbierto(null)
+                  }}
+                />
+              )}
+              {flujo && <FlujoDeDescanso route={route} day={{ ...day, stops: realStops }} hueco={flujo.hueco} cambiando={flujo.cambiando} onHecho={meterDescanso} onCerrar={() => setFlujo(null)} />}
+            </Suspense>
           )}
 
           {avisoDeCierre && <AvisoDeCierreAlAnadir texto={avisoDeCierre} onIrse={() => setAvisoDeCierre(null)} />}

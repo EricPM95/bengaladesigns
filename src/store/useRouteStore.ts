@@ -102,6 +102,7 @@ function sinParadaYConComidas(day: DayPlan, stopId: string): DayPlan {
   return conComidas(sin, comidasTrasQuitar(guardadas, index))
 }
 import { CERRADO_ESTE_DIA } from '../lib/placeHoursOnDate'
+import { aplicarOps, type Op } from '../lib/hoyCambiarPlan'
 import { camposDelViajero, sellarVueltaAlAbrir } from '../lib/datosDelViajero'
 import { avisosDeFechaLeidos, dateNoticesKey } from '../lib/dateNotices'
 import { cardSeasonOfNote } from '../lib/seasonCard'
@@ -539,6 +540,10 @@ interface RouteStoreState {
   replaceStop: (dayId: string, stopId: string, updates: Partial<Stop>) => void
   /** Inserta `stop` en la posición `index` exacta de `day.stops` (a diferencia de `addStop`, que siempre añade al final) — para el "+" entre paradas de DIAS. */
   insertStopAt: (dayId: string, index: number, stop: Stop, opciones?: OpcionesDeInsercion) => void
+  /** (V93a) Aplica los cambios ya calculados de un día (el descanso: entra o sale y el resto se recalcula). El primer argumento es el día, para que un día pasado no se toque. */
+  aplicarOpsDeDia: (dayId: string, ops: Op[]) => void
+  /** (V93a) [Seguir] en HOY: el descanso se da por hecho. */
+  acabarDescanso: (dayId: string, stopId: string) => void
   /** Cuentas, parte 2: el administrador acepta una recomendación y la ruta cambia de verdad (usa las acciones de siempre, así «Recuperar este día» y «Recuperar mi ruta» siguen funcionando). Si ya no encaja, no cambia nada y devuelve el motivo. */
   aplicarRecomendacion: (recomendacion: Pick<Recomendacion, 'tipo' | 'payload'>, diaElegido?: string | null) => { ok: boolean; motivo?: string; nota?: string; necesitaDia?: boolean; diasPosibles?: DiaPosible[] }
   /** Cuentas, parte 2: la ruta entera recomendada. Los días que ya existían guardan su copia de antes (la varita los recupera); los nuevos son del viajero. */
@@ -1755,6 +1760,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       }
     }),
 
+  aplicarOpsDeDia: (_dayId, ops) => set((state) => (state.route ? { route: aplicarOps(state.route, ops, 'adelante') } : state)),
+  acabarDescanso: (dayId, stopId) =>
+    set((state) => (state.route ? { route: updateDay(state.route, dayId, (day) => ({ ...day, stops: day.stops.map((s) => (s.id === stopId && s.descanso ? { ...s, checkedInAt: new Date().toISOString() } : s)) })) } : state)),
+
   insertStopAt: (dayId, index, stop, opciones) =>
     set((state) => {
       if (!state.route) return state
@@ -2233,7 +2242,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 const MANUAL_EDIT_ACTIONS = [
   'convertDayType', 'selectDayExcursion', 'declineHalfDayExcursion', 'addBlankDayExcursion', 'placeExcursion', 'replaceDayExact', 'removeStop', 'reorderStops', 'reorderDays', 'deleteDay',
   'addFreeDay', 'removeFreeDay', 'renameDay', 'moveFreeDay',
-  'moveStopToDay', 'updateStopTime', 'addStop', 'replaceStop', 'insertStopAt', 'seedDayStops', 'colocarLinea',
+  'moveStopToDay', 'updateStopTime', 'addStop', 'replaceStop', 'insertStopAt', 'seedDayStops', 'colocarLinea', 'aplicarOpsDeDia',
   'addSuggestedStop', 'markDidntMakeCutAdded', 'addPlaceToDay', 'setMealRestaurant', 'aplicarRutaRecomendada',
 ] as const
 for (const name of MANUAL_EDIT_ACTIONS) {
@@ -2264,7 +2273,7 @@ for (const name of MANUAL_EDIT_ACTIONS) {
 // (V24) UN DÍA QUE YA PASÓ NO SE CAMBIA: no se borra, no se mueve, no se le añaden, quitan ni mueven paradas y ningún día se arrastra delante de él. Se envuelven las acciones que lo harían
 // (la pantalla ya esconde las herramientas; esto es la red de seguridad de verdad, para HOY, las propuestas y todo lo demás). Con otro día, o antes/sin fechas, todo igual que siempre.
 const DIA_PASADO_PRIMER_ARGUMENTO = [
-  'moveFreeDay', 'addPlaceToDay', 'removeStop', 'reorderStops', 'reorganizeDay', 'moveMeal', 'colocarLinea', 'updateStopTime', 'addStop', 'insertStopAt', 'addSpareStop', 'addSuggestedStop',
+  'moveFreeDay', 'addPlaceToDay', 'removeStop', 'reorderStops', 'reorganizeDay', 'moveMeal', 'colocarLinea', 'updateStopTime', 'addStop', 'insertStopAt', 'aplicarOpsDeDia', 'addSpareStop', 'addSuggestedStop',
 ] as const
 for (const name of DIA_PASADO_PRIMER_ARGUMENTO) {
   const original = useRouteStore.getState()[name] as (...args: unknown[]) => unknown

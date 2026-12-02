@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { useBilleteStore, excursionConCodigo } from '../../../store/useBilleteStore'
@@ -188,12 +188,17 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   )
 }
 
-function BloqueDeUnTipo({ route, tipo, reservas }: { route: Route; tipo: TipoExtra; reservas: ReservaExtra[] }) {
-  // Se abre con lo recién guardado (como en el dibujo); el viajero lo pliega y lo abre con su flecha.
-  const [abierto, setAbierto] = useState(true)
+function BloqueDeUnTipo({ route, tipo, reservas, abierto, onAbrir, onToggle }: { route: Route; tipo: TipoExtra; reservas: ReservaExtra[]; abierto: boolean; onAbrir: () => void; onToggle: () => void }) {
+  // (V93a) Cerrado al entrar, como los demás bloques. Solo se abre solo con lo recién guardado (como en el dibujo) o si alguien pide verlo.
+  const recien = useAnadirReservaStore((s) => s.recien)
+  useEffect(() => {
+    if (!recien || !reservas.some((r) => r.id === recien)) return
+    onAbrir()
+    useAnadirReservaStore.getState().guardada(null)
+  }, [recien, reservas]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <BloqueShell bloque={`extra-${tipo}`} className="p-3.5">
-      <div onClick={() => setAbierto(!abierto)} data-cabecera-bloque data-cabecera-extra={tipo} className="flex cursor-pointer items-center gap-3.5 px-0.5">
+      <div onClick={onToggle} data-cabecera-bloque data-cabecera-extra={tipo} className="flex cursor-pointer items-center gap-3.5 px-0.5">
         <IconoBloque nombre={iconoDelTipo(tipo)} />
         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <span data-titulo-bloque style={tituloBloqueStyle}>
@@ -215,7 +220,7 @@ function BloqueDeUnTipo({ route, tipo, reservas }: { route: Route; tipo: TipoExt
 }
 
 /** Los bloques de ferry, tren, autobús y otras reservas (solo los que tienen alguna guardada), al final de la lista y antes de «Útil para el viaje». */
-export function OtrasReservasDelViaje({ route }: { route: Route }) {
+export function OtrasReservasDelViaje({ route, abiertos, onAbrir, onToggle }: { route: Route; abiertos: Record<string, boolean>; onAbrir: (bloque: string) => void; onToggle: (bloque: string) => void }) {
   useMonedaViajero()
   const reservas = useReservasParaMi()
   // Vacío al abrir el viaje de otra persona sin nada: nada que pintar. (El almacén de la ruta se lee aquí solo para repintar al guardar.)
@@ -228,7 +233,7 @@ export function OtrasReservasDelViaje({ route }: { route: Route }) {
   return (
     <div className="flex flex-col gap-3.5" data-otras-reservas>
       {bloques.map((bloque) => (
-        <BloqueDeUnTipo key={bloque.tipo} route={route} tipo={bloque.tipo} reservas={bloque.reservas} />
+        <BloqueDeUnTipo key={bloque.tipo} route={route} tipo={bloque.tipo} reservas={bloque.reservas} abierto={Boolean(abiertos[`extra-${bloque.tipo}`])} onAbrir={() => onAbrir(`extra-${bloque.tipo}`)} onToggle={() => onToggle(`extra-${bloque.tipo}`)} />
       ))}
     </div>
   )

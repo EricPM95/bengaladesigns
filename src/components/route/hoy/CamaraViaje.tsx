@@ -1,3 +1,4 @@
+import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -108,24 +109,14 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
 
 /** (V5, 4) Con pase y durante el viaje, el botón ofrece [Hacer foto] y [Subir de la galería] (esta usa lo de «Reclamar con tus fotos»: varias a la vez, con su resumen). */
 function ElegirCamaraOGaleria({ onCamara, onGaleria, onCerrar }: { onCamara: () => void; onGaleria: () => void; onCerrar: () => void }) {
-  const BOTON = { height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' } as const
-  return createPortal(
-    <div data-camara-viaje="elegir" role="dialog" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
-      <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
-      <div className="relative mx-auto flex w-full max-w-[520px] flex-col gap-3 px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
-        <span className="self-center" style={{ width: 44, height: 4, borderRadius: 2, background: 'rgba(28,34,48,.25)' }} />
-        <span style={{ font: `400 28px/1 ${SERIF}` }}>Tu cámara de viaje</span>
-        <button type="button" onClick={onCamara} data-camara-viaje="hacer-foto" className="flex items-center justify-center gap-2" style={{ ...BOTON, background: DEGRADADO_ORO, color: '#4A3510' }}>
-          <Trazo d={CAMARA} tam={19} color="#4A3510" grosor={2} />
-          Hacer foto
-        </button>
-        <button type="button" onClick={onGaleria} data-camara-viaje="subir-galeria" className="flex items-center justify-center gap-2" style={{ ...BOTON, background: '#FFFDF8', color: TINTA, border: '1px solid rgba(28,34,48,.16)' }}>
-          <Trazo d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9.5h.01" tam={19} color={TINTA} grosor={1.9} />
-          Subir de la galería
-        </button>
+  // (V93a) El menú de siempre de la app (filas con su «›»).
+  return (
+    <HojaOpciones titulo="Tu cámara de viaje" onCerrar={onCerrar} datos="camara-viaje" z={80}>
+      <div data-camara-viaje="elegir" className="flex flex-col gap-[9px]">
+        <OpcionTarjeta icono={ICONOS_OPCION.camara} titulo="Hacer foto" atributos={{ 'data-camara-viaje': 'hacer-foto' }} onClick={onCamara} />
+        <OpcionTarjeta icono={ICONOS_OPCION.galeria} titulo="Subir de la galería" atributos={{ 'data-camara-viaje': 'subir-galeria' }} onClick={onGaleria} />
       </div>
-    </div>,
-    document.body,
+    </HojaOpciones>
   )
 }
 

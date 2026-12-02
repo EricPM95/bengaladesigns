@@ -1,3 +1,4 @@
+import { OpcionTarjeta } from '../ui/HojaOpciones'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCuentanosStore } from '../../store/useCuentanosStore'
@@ -241,17 +242,9 @@ function Menu(): ReactNode {
   const cerrar = useCuentanosStore((s) => s.cerrar)
   return (
     <Hoja titulo="¿Qué quieres contarnos?" onCerrar={cerrar} dato="menu">
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         {TIPOS.map((t) => (
-          <button key={t.id} type="button" data-tipo-cuentanos={t.id} onClick={() => ir({ t: 'form', tipo: t.id })} style={{ height: 112, borderRadius: 22, background: '#FFFFFF', border: '1px solid rgba(28,34,48,.1)', boxShadow: '0 10px 20px -16px rgba(28,34,48,.4)', padding: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start', textAlign: 'left', cursor: 'pointer' }}>
-            <span style={{ width: 46, height: 46, borderRadius: 15, background: t.fondo, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Trazo d={t.icono} tam={25} color={t.trazo} grosor={1.8} />
-            </span>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <span style={{ font: `600 14px/1.15 ${SANS}` }}>{t.boton}</span>
-              <span style={{ font: `400 11px/1.2 ${SANS}`, color: 'rgba(28,34,48,.5)' }}>{t.sub}</span>
-            </span>
-          </button>
+          <OpcionTarjeta key={t.id} icono={t.icono} titulo={t.boton} linea={t.sub} atributos={{ 'data-tipo-cuentanos': t.id }} onClick={() => ir({ t: 'form', tipo: t.id })} />
         ))}
       </div>
     </Hoja>

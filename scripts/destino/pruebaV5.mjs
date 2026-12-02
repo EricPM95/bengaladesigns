@@ -213,7 +213,7 @@ console.log('2. El código')
   const sinPaseBloque = hoja.slice(hoja.indexOf('if (!conAcceso) {'), hoja.indexOf('const r = await enviarFotoDeLaCamara'))
   debe(sinPaseBloque.length > 100 && !/enviarFotoDeLaCamara/.test(sinPaseBloque), 'sin_pase', 'sin pase, la foto NO se manda al servidor de los logros (nunca da pedazos ni emblemas)')
   debe(/modoDeFoto\(fotos, dayNumber, nombreParada\) === 'cambiar'/.test(hoja) && /limiteDeFotos/.test(leer('src/lib/fotosViaje.ts')) && /porParada: pagoActivo\(\) \? null : 1/.test(leer('src/lib/fotosViaje.ts')), 'sin_pase', 'la regla de una foto por parada es la que ya existía (`limiteDeFotos`), con pase sin límite')
-  debe(/data-camara-viaje="hacer-foto"/.test(hoja) && /data-camara-viaje="subir-galeria"/.test(hoja) && /abrirGaleriaDeReclamo()/.test(hoja) && /Subir de la galería/.test(hoja), 'camara', 'la cámara flotante ofrece [Hacer foto] y [Subir de la galería] (con pase, durante el viaje); la galería usa lo del reclamo')
+  debe(/'data-camara-viaje': 'hacer-foto'/.test(hoja) && /'data-camara-viaje': 'subir-galeria'/.test(hoja) && /abrirGaleriaDeReclamo()/.test(hoja) && /Subir de la galería/.test(hoja), 'camara', 'la cámara flotante ofrece [Hacer foto] y [Subir de la galería] (con pase, durante el viaje); la galería usa lo del reclamo')
   const logrosBtn = leer('src/components/logros/momentos/BotonFlotanteLogros.tsx')
   const flot = leer('src/components/flotantes/flotantes.ts')
   debe(/ESTILO_FLOTANTE/.test(logrosBtn) && /ESTILO_FLOTANTE/.test(hoja) && /LADO_DE_LOS_FLOTANTES = 44/.test(flot) && flot.includes("width: 44,"), 'flotantes', '(V18) la cámara y el botón de los logros miden lo mismo (44 px) y van uno encima del otro');

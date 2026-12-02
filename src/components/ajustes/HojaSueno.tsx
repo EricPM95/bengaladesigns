@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HojaOpciones, OpcionTarjeta } from '../ui/HojaOpciones'
+import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { BuscadorSueno } from '../primeraVez/BuscadorSueno'
 import type { Sueno } from '../../lib/suenos'
 
@@ -20,7 +20,7 @@ export function HojaSueno({ actual, onElegir, onCerrar, z = 90 }: { actual: Suen
           else setValor(null)
         }}
       />
-      {actual && <OpcionTarjeta tono="gris" titulo="Quitar mi viaje soñado" linea="Lo dejas sin contestar" datos="sueno-quitar" onClick={() => onElegir(null)} />}
+      {actual && <OpcionTarjeta peligro icono={ICONOS_OPCION.papelera} titulo="Quitar mi viaje soñado" linea="Lo dejas sin contestar" datos="sueno-quitar" onClick={() => onElegir(null)} />}
     </HojaOpciones>
   )
 }

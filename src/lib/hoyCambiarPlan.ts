@@ -5,7 +5,7 @@ import { displayStopName } from './format'
 import { enLista } from './nombresCortos'
 import { puntualidadDe } from './puntualidadEntradas'
 import { posicionDeMenosRodeo, primerHuecoLibre, pesoDe, type DatosDeImportancia } from './masVisitas'
-import { numberedStopsOf } from './stopKind'
+import { numberedStopsOf, paradasYDescansos } from './stopKind'
 import type { ChosenRestaurant, Coordinates, DayPlan, Route, Stop } from './types'
 
 /**
@@ -147,6 +147,7 @@ export interface Contexto {
 }
 
 export function claseDe(stop: Stop, fijas: Set<string>, datos: DatosDeImportancia): Clase {
+  if (stop.descanso) return 'opcional' // (V93a) un descanso es lo primero que se deja si no da tiempo
   if (fijas.has(stop.id) || stop.reservedId || stop.reservationTime || stop.isFreeTour) return 'fija'
   if (stop.isSunset) return 'imprescindible'
   if (stop.optional || stop.isZoneWalk || stop.isFreeWalk || stop.isFreeTime) return 'opcional'
@@ -285,7 +286,7 @@ export function minimoAQuitar(items: Item[], cur0: number, desde: Stop | null, e
 
 export interface Propuesta {
   id: string
-  tipo: 'retraso' | 'otro_dia' | 'anadir' | 'comer' | 'peligro' | 'lluvia' | 'vuelta_lluvia' | 'cansados'
+  tipo: 'retraso' | 'otro_dia' | 'anadir' | 'comer' | 'peligro' | 'lluvia' | 'vuelta_lluvia' | 'cansados' | 'descanso'
   /** La frase de arriba («Vas con algo de retraso. Buscamos…»). */
   intro: string
   /** «Cambia: …» */
@@ -658,7 +659,7 @@ interface DestinoRetraso { id: string; destino: 'sobra' | 'manana' | 'manana_sob
  */
 export function proponerRetraso(p: { route: Route; day: DayPlan; paradaId: string; minutos: number; ctx: Contexto; ahoraMin?: number }): Propuesta[] {
   const { route, day, ctx } = p
-  const orden = numberedStopsOf(day)
+  const orden = paradasYDescansos(day)
   const i = orden.findIndex((s) => s.id === p.paradaId)
   if (i < 0 || p.minutos <= 0) return []
   const actual = orden[i]
@@ -967,7 +968,7 @@ export function proponerAnadir(p: { route: Route; day: DayPlan; stop: Stop; ctx:
   const fijas = ctx.fijasDe(day)
   const hueco = posicionDeMenosRodeo(day.stops, p.stop.coordinates, primerHuecoLibre(day.stops))
   const antes = day.stops.slice(0, hueco).filter((s) => !s.saltada && !NO_ES_VISITA(s)).pop() ?? null
-  const despues = numberedStopsOf(day).filter((s) => day.stops.indexOf(s) >= hueco && !s.saltada && !s.checkedInAt)
+  const despues = paradasYDescansos(day).filter((s) => day.stops.indexOf(s) >= hueco && !s.saltada && !s.checkedInAt)
   const dur = p.stop.durationMinutes || 45
   const finAntes = antes ? (minDe(antes.time) ?? p.ahoraMin) + (antes.durationMinutes || 0) : p.ahoraMin
   const llegada = antes && antes.checkedInAt ? finAntes : Math.max(finAntes, p.ahoraMin)

@@ -8,7 +8,6 @@ import { useSyncStore } from '../../store/useSyncStore'
 import { usePersonasStore } from '../../store/usePersonasStore'
 import { inicialDe, nombreDe, useViajeCompartido, type Permiso, type Persona } from '../../store/useViajeCompartido'
 import { BotonHoja, Hoja } from '../ui/Hoja'
-import { Icono } from '../ui/Icono'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
@@ -89,10 +88,10 @@ function PersonasAbiertas() {
                   data-persona-fila={p.id}
                   disabled={!puedeTocar}
                   onClick={() => setAbierto(p.id)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 13, width: '100%', padding: '8px 10px', borderRadius: 20, border: '1px solid transparent', background: 'transparent', textAlign: 'left', cursor: puedeTocar ? 'pointer' : 'default', color: '#1C2230' }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', textAlign: 'left', cursor: puedeTocar ? 'pointer' : 'default', color: '#1C2230' }}
                 >
-                  <CaraDePersona persona={p} tam={52} tono={i} foto={p.foto ? (fotos[p.foto] ?? null) : null} borde="#FDFBF4" />
-                  <span style={{ flex: 1, minWidth: 0, font: "600 17px 'Geist'" }}>
+                  <CaraDePersona persona={p} tam={40} tono={i} foto={p.foto ? (fotos[p.foto] ?? null) : null} borde="#fff" />
+                  <span style={{ flex: 1, minWidth: 0, font: "700 15px/1.2 'Geist'" }}>
                     {nombreOInicial(p)}
                     {mio && <span style={{ fontWeight: 400, color: 'rgba(28,34,48,.5)' }}> · Tú</span>}
                   </span>
@@ -204,13 +203,6 @@ export function HojaPermiso({ persona, alCerrar, alGuardar, nombreAdmin = 'el ad
         elegida={marcado}
         onClick={() => setElegido(permiso)}
         atributos={{ 'data-opcion-permiso': permiso }}
-        derecha={
-          marcado ? (
-            <span style={{ color: '#F3D59A', display: 'flex' }}>
-              <Icono nombre="hecho" size={18} grosor={2.4} />
-            </span>
-          ) : undefined
-        }
       />
     )
   }

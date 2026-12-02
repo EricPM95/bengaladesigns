@@ -1,4 +1,6 @@
 import { contraer, lugarCon } from '../../../../lib/articulos'
+import { descansoDeHoy } from '../../../../lib/descanso'
+import { LineaDespues, TarjetaDescansoAhora } from '../../../descanso/DescansoEnHoy'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useEffect, useMemo, useState } from 'react'
 import { usePrevisionDeHoy } from '../../../../hooks/usePrevisionDeHoy'
@@ -300,6 +302,9 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const ventanasDeHoy = useMemo(() => ventanasTodas.filter((v) => !cerradas.has(v.stop.id) && !v.stop.saltada && !v.stop.checkedInAt), [ventanasTodas, claveCerradas]) // eslint-disable-line react-hooks/exhaustive-deps
   const vistas = vigentes.filter((s) => s.checkedInAt).length
   const siguiente = vigentes.find((s) => !s.checkedInAt) ?? null
+  // (V93a) El descanso de ahora (ocupa el sitio de la tarjeta) o el que viene justo después. `llegadoA`: la parada en la que ya está.
+  const descanso = descansoDeHoy(day, siguiente, ahoraMinHoy)
+  const [llegadoA, setLlegadoA] = useState<string | null>(null)
   // (HOY2, C) A la hora de comer, la tarjeta de arriba es «Tu restaurante está a N minutos» (Completa 4) hasta que se da por comido.
   const { meal: comidaDeAhora, marcarHecha: comidaHecha } = useComidaDeAhora(route, day, siguiente, ahoraMinHoy)
   // (HOY1) La parada de antes es la última que no se ha saltado: de una saltada no se sale.
@@ -605,7 +610,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       <AvisosDelTiempo route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} />
       <RainAlert day={day} dateIso={dateIso} when="hoy" />
       {/* HOY2b (E): «¿Cómo vais?» una vez al día, después de comer (prioridad 3, lo que sugiere el compañero) */}
-      {!bienvenida && !esVuelta && <ComoVais route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
+      {!bienvenida && !esVuelta && <ComoVais llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
       <AvisosDeCerca route={route} day={day} dateIso={dateIso} />
       {/* (HOY3) iPhone sin instalar, primer día: «Añade JUTRIP a tu pantalla de inicio para recibir los avisos del viaje». */}
       <TarjetaInstalarAvisos dateIso={dateIso} inicioDelViaje={route.answers.dateRange?.start} conPase={!sinPase || fila?.tipo === 'hoy_es_prueba'} />
@@ -740,11 +745,13 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {conPaseOPrueba0 && !esVuelta && ((!siguiente && !diaTerminado) || bienvenida) && <UbicacionDeHoy hay={Boolean(ubicacionReal)} zona={zonaUbi} destino={route.destination} estado={ubicacionEstado} pedir={pedirUbicacion} />}
 
       {/* HOY2 (Completa 4) + V59 §3: a la hora de comer o de cenar, la tarjeta de la comida (la misma que la de la parada, con la imagen fija) en lugar de la de la parada; ya lleva su recuadro de ubicación */}
-      {!sinParadasDeVuelta && !bienvenida && siguiente && comidaDeAhora && !esVuelta && (
+      {descanso.ahora && !bienvenida && <TarjetaDescansoAhora route={route} day={day} stop={descanso.ahora} siguiente={siguiente} dateIso={dateIso} ahoraMin={ahoraMinHoy} ubicacion={ubicacion} />}
+      {!descanso.ahora && !sinParadasDeVuelta && !bienvenida && siguiente && comidaDeAhora && !esVuelta && (
         <TarjetaDeComida route={route} day={day} dateIso={dateIso} meal={comidaDeAhora} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} onHecha={comidaHecha} zonaUbicacion={zonaUbi} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} hayUbicacion={Boolean(ubicacionReal)} onSaltar={() => saltar(siguiente)} />
       )}
-      {!sinParadasDeVuelta && !bienvenida && siguiente && !(comidaDeAhora && !esVuelta) && (
+      {!descanso.ahora && !sinParadasDeVuelta && !bienvenida && siguiente && !(comidaDeAhora && !esVuelta) && (
         <TarjetaParada
+          onAqui={setLlegadoA}
           route={route}
           day={day}
           dateIso={dateIso}
@@ -768,6 +775,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
           proximaApertura={proximaAperturaDe(siguiente)}
         />
       )}
+
+      {!descanso.ahora && descanso.luego && !bienvenida && <LineaDespues stop={descanso.luego} />}
 
       {/* (V76, R10) Lo que sale DESPUÉS de la próxima parada, debajo de su tarjeta. */}
       {siguiente &&
@@ -822,11 +831,11 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {/* HOY2b (E): el reto del día (todos, debajo de la tarjeta principal) y, justo debajo, [¿Qué hago ahora?] */}
       {!sinParadasDeVuelta && !esVuelta && !bienvenida && paradas.length > 0 && <RetoDelDia route={route} diaAcabado={diaTerminado} dateIso={dateIso} ahoraMin={ahoraMinHoy} vistos={vigentes.filter((s) => s.checkedInAt).map((s) => s.name)} />}
       <div data-hoy-hueco-que-hago-ahora className="flex flex-none flex-col empty:hidden">
-        {conPaseOPrueba && !sinParadasDeVuelta && !esVuelta && !bienvenida && !esDiaDeExcursion(day) && paradas.length > 0 && <QueHagoAhora route={route} day={day} dateIso={dateIso} siguiente={siguiente} anterior={anterior} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} comida={comidaDeAhora} fraseAtardecer={fraseAtardecer} casa={zonaCoords} />}
+        {conPaseOPrueba && !sinParadasDeVuelta && !esVuelta && !bienvenida && !esDiaDeExcursion(day) && paradas.length > 0 && <QueHagoAhora llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} siguiente={siguiente} anterior={anterior} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} comida={comidaDeAhora} fraseAtardecer={fraseAtardecer} casa={zonaCoords} />}
       </div>
 
       {/* 6 · «Tu día», por franjas y sin horas */}
-      {!sinParadasDeVuelta && paradas.length > 0 && <TuDia key={diaTerminado ? 'fin' : 'dia'} route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaSolHoy} inicialAbierta={!diaTerminado} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} />}
+      {!sinParadasDeVuelta && paradas.length > 0 && <TuDia key={diaTerminado ? 'fin' : 'dia'} route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaSolHoy} inicialAbierta={!diaTerminado} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} descansoAhoraId={descanso.ahora?.id ?? null} />}
 
       {/* HOY2 (Completa 7): «Hasta aquí, hoy» y lo de mañana, solo cuando no queda nada por hacer hoy */}
       {manana && (

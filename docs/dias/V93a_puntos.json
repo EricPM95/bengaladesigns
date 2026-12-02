@@ -1,0 +1,13 @@
+[
+ { "apartado": "1 · «+ Añadir» en DÍAS", "punto": "Texto «+ Añadir» entre dos paradas y hoja con «Añadir parada» y «Tomarse un descanso»", "estado": "hecho", "nota": "Solo cambia el texto de entre paradas.", "donde": "DÍAS, entre dos paradas." },
+ { "apartado": "2 · «Un descanso»", "punto": "Tres opciones como mucho, alojamiento siempre, «Cerca de ti», 30 min · 1 h · 2 h · 3 h, hoja «Así queda tu tarde» si algo cambia más de 15 min o no cabe, aviso con [Deshacer]", "estado": "hecho", "nota": "Regla de los 15 minutos añadida a CLAUDE.md.", "donde": "DÍAS › «+ Añadir» › Tomarse un descanso." },
+ { "apartado": "3 · Catálogo de descanso", "punto": "Lista propia por destino, sin fotos y fuera de EXPLORAR (Roma 8, Lanzarote 19)", "estado": "hecho", "nota": "Fuentes en cada archivo; horarios sin comprobar y Villa Doria Pamphilj sin segunda fuente.", "donde": "Hoja «Un descanso» › parque o playa." },
+ { "apartado": "4 · El bloque en DÍAS", "punto": "Un solo estilo claro con borde discontinuo; [Ir] y [···]; trayecto a la siguiente", "estado": "hecho", "nota": "Con un café (sin sitio) no hay trayecto de ida, solo el de la siguiente.", "donde": "DÍAS, con un descanso puesto." },
+ { "apartado": "5 · HOY", "punto": "«Después: …» solo texto; tarjeta «ahora» con [Ir] y [Seguir]; pasa solo; fila en «Tu día»", "estado": "hecho", "nota": "", "donde": "HOY." },
+ { "apartado": "6 · «¿Qué hago ahora?»", "punto": "Dos filas arriba; el descanso entra ahora; la parada, a continuación; guardado en DÍAS; aviso con [Deshacer]", "estado": "hecho", "nota": "La tarjeta de sugerencia que ya había se queda debajo.", "donde": "HOY › ¿Qué hago ahora?" },
+ { "apartado": "7 · «¿Cómo vais?»", "punto": "[Cansados] «Un respiro» abre solo «Un descanso»", "estado": "hecho", "nota": "", "donde": "HOY, por la tarde." },
+ { "apartado": "8 · Las hojas", "punto": "Hoja de elegir y hoja de menú con el mismo aspecto; borrar en rojo; lista en DECISIONES; norma en CLAUDE.md", "estado": "hecho", "nota": "Tres hojas se quedan como estaban, con su motivo.", "donde": "Menú de una parada, Cambiar plan, ¿Qué quieres contarnos?…" },
+ { "apartado": "9a · «Otras reservas»", "punto": "Entra cerrado", "estado": "hecho", "nota": "Solo se abre con lo recién guardado.", "donde": "RESERVAS." },
+ { "apartado": "9b · «Falta tu billete»", "punto": "Solo el «+»", "estado": "hecho", "nota": "Sin subir el billete no se puede cambiar ni borrar desde esa fila: Eric decide.", "donde": "RESERVAS › excursión con billetes." },
+ { "apartado": "9c · Pompeya con 4 billetes", "punto": "Salen por hora en RESERVAS, DÍAS y HOY, cada uno con su línea", "estado": "hecho", "nota": "Había un fallo (solo el primero era ida y HOY enseñaba dos); arreglado.", "donde": "Excursión de Pompeya por libre." }
+]

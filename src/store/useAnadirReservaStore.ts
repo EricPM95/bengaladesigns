@@ -12,6 +12,9 @@ export type HojaDeAnadir = { hoja: 'menu' } | { hoja: 'vuelos' } | { hoja: 'form
 
 interface AnadirReservaState {
   abierta: HojaDeAnadir | null
+  /** (V93a) La reserva de ferry, tren, autobús u «otra» recién guardada: su bloque de RESERVAS se abre una vez (los demás días entra cerrado, como todos). */
+  recien: string | null
+  guardada: (id: string | null) => void
   abrirMenu: () => void
   abrirVuelos: () => void
   abrirFormulario: (tipo: TipoExtra, editar?: string) => void
@@ -20,6 +23,8 @@ interface AnadirReservaState {
 
 export const useAnadirReservaStore = create<AnadirReservaState>((set) => ({
   abierta: null,
+  recien: null,
+  guardada: (recien) => set({ recien }),
   abrirMenu: () => set({ abierta: { hoja: 'menu' } }),
   abrirVuelos: () => set({ abierta: { hoja: 'vuelos' } }),
   abrirFormulario: (tipo, editar) => set({ abierta: { hoja: 'formulario', tipo, ...(editar ? { editar } : {}) } }),

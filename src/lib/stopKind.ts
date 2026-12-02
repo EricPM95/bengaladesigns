@@ -119,6 +119,17 @@ export function numberedStopsOf(day: DayPlan): Stop[] {
   return list.map((stop, index) => ({ stop, index, at: minutes[index] })).sort((a, b) => a.at - b.at || a.index - b.index).map((entry) => entry.stop)
 }
 
+/** (V93a) Las paradas con número y los descansos, en el orden del día: lo que hay que mover cuando cambian las horas. */
+export function paradasYDescansos(day: DayPlan): Stop[] {
+  const salida = [...numberedStopsOf(day)]
+  for (const d of day.stops.filter((stop) => stop.descanso)) {
+    const at = day.stops.indexOf(d)
+    const k = salida.findIndex((s) => day.stops.indexOf(s) > at)
+    salida.splice(k < 0 ? salida.length : k, 0, d)
+  }
+  return salida
+}
+
 /** id de parada → su número (1, 2, 3…), el mismo que su pin del mapa. */
 export function stopNumbersOf(day: DayPlan): Map<string, number> {
   return new Map(numberedStopsOf(day).map((stop, index) => [stop.id, index + 1]))

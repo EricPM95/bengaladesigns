@@ -9,7 +9,7 @@ import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { leerExcursion } from '../../../lib/billeteLeer'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
-import { horaSinCero, palabraDelMedio } from '../../../lib/reservasUnidas'
+import { horaSinCero, indiceDeLaVuelta, palabraDelMedio } from '../../../lib/reservasUnidas'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra, type ReservaExtra } from '../../../lib/reservasExtra'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { Icono } from '../../ui/Icono'
@@ -20,13 +20,13 @@ import { CodigoPantallaCompleta } from './TarjetaBillete'
 /**
  * (V89, Design «Añadir una reserva» R14, R14b y R15) LOS BILLETES UNIDOS A UNA EXCURSIÓN, EN FILAS PEQUEÑAS.
  *  · RESERVAS («Excursiones y actividades», R14 y R14b): dentro de la ficha de la excursión, una fila por billete: el círculo del medio, el nombre EN UNA LÍNEA («Ferry de las 10:00»), la compañía y el puerto debajo y, a la derecha,
- *    el QR (dorado si está subido, gris con «+» si falta: «Falta tu billete»), el lápiz y la papelera. `conAcciones`.
+ *    el QR (dorado si está subido), el lápiz y la papelera. `conAcciones`. (V93a) La fila a la que le falta el billete («Falta tu billete») lleva SOLO el «+».
  *  · DÍAS (R15): las mismas filas, solo con el QR (`conAcciones` apagado).
  * No guarda nada nuevo: lee la reserva y su billete (la clave es el id de la reserva), igual que `TarjetaDeReservaExtra`. Consultas a Supabase: ninguna.
  */
 const claveDelDocumento = (kind: string): ClaveDocumento => (kind === 'ferry' ? 'documento_barco' : 'documento_tren')
 
-/** El nombre en una línea: «Ferry de las 10:00»; el segundo billete, «Ferry de vuelta · 17:00». */
+/** El nombre en una línea: «Ferry de las 10:00» (ida); los de vuelta, «Ferry de vuelta · 17:00». */
 export const tituloDeLaFila = (r: ReservaExtra, esVuelta: boolean): string => `${palabraDelMedio(r)} ${esVuelta ? 'de vuelta' : `de las ${horaSinCero(r.time)}`}`
 
 export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva: ReservaExtra; esVuelta: boolean; conAcciones: boolean }) {
@@ -81,8 +81,8 @@ export function FilaDeBilleteUnido({ reserva, esVuelta, conAcciones }: { reserva
       <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => void alElegir(e.target.files?.[0])} />
       <span className="flex flex-none items-center">
         <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={subir} datos={`unido-${reserva.kind}`} />
-        {conAcciones && <LapizDeReserva onClick={() => abrirFormulario(reserva.kind, reserva.id)} etiqueta={`Cambiar ${palabra}`} datos={`unido-${reserva.kind}`} />}
-        {conAcciones && <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${palabra}`} que={queEliminarReservaExtra(reserva)} datos={`unido-${reserva.kind}`} />}
+        {conAcciones && hay && <LapizDeReserva onClick={() => abrirFormulario(reserva.kind, reserva.id)} etiqueta={`Cambiar ${palabra}`} datos={`unido-${reserva.kind}`} />}
+        {conAcciones && hay && <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${palabra}`} que={queEliminarReservaExtra(reserva)} datos={`unido-${reserva.kind}`} />}
       </span>
       {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
     </div>
@@ -95,7 +95,7 @@ export function FilasDeBilletesUnidos({ unidas, conAcciones }: { unidas: readonl
   return (
     <div data-billetes-unidos className="flex flex-col gap-2">
       {unidas.map((r, i) => (
-        <FilaDeBilleteUnido key={r.id} reserva={r} esVuelta={i > 0} conAcciones={conAcciones} />
+        <FilaDeBilleteUnido key={r.id} reserva={r} esVuelta={i >= indiceDeLaVuelta(unidas)} conAcciones={conAcciones} />
       ))}
     </div>
   )

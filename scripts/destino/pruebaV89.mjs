@@ -158,7 +158,7 @@ async function parteRoma() {
     debe(await hay('[data-excursion-unida]'), 'rm-reservas-unida', 'sale dentro de la ficha de la excursión en RESERVAS')
     const fila = await texto('[data-fila-billete-unido]')
     debe(/Tren de las [0-9]{1,2}:[0-9]{2}/.test(fila) && /Falta tu billete/.test(fila), 'rm-r14b', `R14b: «${fila}» (el que falta dice «Falta tu billete»)`)
-    debe((await hay('[data-fila-billete-unido] [data-lapiz]')) && (await hay('[data-fila-billete-unido] [data-papelera]')) && (await hay('[data-fila-billete-unido] [data-icono-documento]')), 'rm-r14-iconos', 'cada billete con QR, lápiz y papelera')
+    debe(!(await hay('[data-fila-billete-unido] [data-lapiz]')) && !(await hay('[data-fila-billete-unido] [data-papelera]')) && (await hay('[data-fila-billete-unido] [data-icono-documento]')), 'rm-r14-iconos', '(V93a) al que le falta el billete, solo el «+» (sin lápiz ni papelera)')
     debe(!(await hay('[data-extra-tarjeta]')) || !(await ev("document.querySelector('[data-excursion-unida] [data-extra-tarjeta]') !== null")), 'rm-r14-no-tarjeta-suelta', 'el billete unido no sale como tarjeta suelta')
     await sinEmpresa('rm-sin-civitatis-2')
     // R15 · DÍAS

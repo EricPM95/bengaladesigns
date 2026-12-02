@@ -151,6 +151,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)
     }
     onGuardada?.(reserva)
+    useAnadirReservaStore.getState().guardada(reserva.id)
     useAnadirReservaStore.getState().cerrar()
     onClose()
   }

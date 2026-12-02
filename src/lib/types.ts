@@ -310,7 +310,25 @@ export interface CenaCerca {
 export interface OpcionalQuitado { name: string; motivo?: string; texto?: string; duracion_minutos?: number }
 export interface SinCocheDelDia { excursion: string; deja_fuera?: string; civitatis?: { url?: string; titulo?: string; precio?: number | string } | null }
 
+/** (V93a) El descanso («Tomarse un descanso»): una parada sin número (`isBreak`) que dice de qué tipo es. */
+export type TipoDescanso = 'cafe' | 'alojamiento' | 'parque' | 'playa'
+export interface Descanso {
+  tipo: TipoDescanso
+  /** El parque o la playa elegidos (del catálogo de sitios de descanso del destino). */
+  sitio?: { id: string; nombre: string }
+  /** No tiene sitio propio (un café, o el alojamiento sin punto): sus coordenadas son las de la parada de antes y el tramo hasta él no se enseña. */
+  sinSitio?: boolean
+  /** El alojamiento está guardado: lleva su nombre (y [Ir]). */
+  conHotel?: boolean
+  /** Cuándo se puso (ISO): HOY lo usa para saber desde cuándo cuenta su rato. */
+  puesto?: string
+  /** Lo que se corrió de hora al meterlo: al quitarlo vuelve a su hora si nadie lo ha tocado. */
+  corridas?: { id: string; antes: string; despues: string; comida?: boolean }[]
+}
+
 export interface Stop {
+  /** (V93a) Si es un descanso: de qué tipo. */
+  descanso?: Descanso | null
   id: string
   time: string
   name: string

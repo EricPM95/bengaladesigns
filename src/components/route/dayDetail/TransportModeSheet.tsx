@@ -1,5 +1,6 @@
 import { TRANSPORT_MODE_LABEL, type TransportMode, type TransportModeOption } from '../../../lib/mockDayDetail'
-import { Modal } from '../../ui/Modal'
+import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
+import { EnlaceHoja } from '../../ui/Hoja'
 import { TransportModeIcon } from './TransportModeIcons'
 
 interface TransportModeSheetProps {
@@ -18,57 +19,39 @@ interface TransportModeSheetProps {
  * (aplica el modo elegido a todos los conectores del día, no solo este).
  */
 export function TransportModeSheet({ open, onClose, options, selectedMode, onSelectMode, onHide, onSetDefaultForDay }: TransportModeSheetProps) {
+  if (!open) return null
   return (
-    <Modal open={open} onClose={onClose}>
-      <div className="space-y-4">
-        <h2 className="font-display text-h2 font-semibold text-text">Modo de transporte</h2>
-
-        <div className="space-y-2">
-          {options.map((option) => (
-            <button
-              key={option.mode}
-              type="button"
-              onClick={() => {
-                onSelectMode(option.mode)
-                onClose()
-              }}
-              className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${
-                option.mode === selectedMode ? 'border-accent bg-accent-soft/40' : 'border-border hover:bg-bg-hover'
-              }`}
-            >
-              <TransportModeIcon mode={option.mode} className="h-5 w-5 shrink-0 text-text-muted" />
-              <span className="min-w-0 flex-1 text-small font-medium text-text">
-                {option.line ?? TRANSPORT_MODE_LABEL[option.mode]}
-              </span>
-              <span className="shrink-0 text-caption font-medium text-text-soft">
-                {option.durationLabel} · {option.distanceLabel}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
+    <HojaOpciones titulo="Modo de transporte" onCerrar={onClose} datos="modo-transporte" z={96}>
+      {options.map((option) => (
+        <OpcionTarjeta
+          key={option.mode}
+          icono={<TransportModeIcon mode={option.mode} className="h-5 w-5" />}
+          titulo={option.line ?? TRANSPORT_MODE_LABEL[option.mode]}
+          linea={`${option.durationLabel} · ${option.distanceLabel}`}
+          elegida={option.mode === selectedMode}
+          datos={`transporte-${option.mode}`}
           onClick={() => {
-            onHide()
+            onSelectMode(option.mode)
             onClose()
           }}
-          className="w-full text-left text-small font-medium text-text-muted hover:text-text-soft"
-        >
-          Ocultar rutas
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            onSetDefaultForDay(selectedMode)
-            onClose()
-          }}
-          className="w-full text-left text-small font-medium text-accent-hover underline underline-offset-2"
-        >
-          Cambiar predeterminado en todos los lugares
-        </button>
-      </div>
-    </Modal>
+        />
+      ))}
+      <EnlaceHoja
+        onClick={() => {
+          onHide()
+          onClose()
+        }}
+      >
+        Ocultar rutas
+      </EnlaceHoja>
+      <EnlaceHoja
+        onClick={() => {
+          onSetDefaultForDay(selectedMode)
+          onClose()
+        }}
+      >
+        Cambiar predeterminado en todos los lugares
+      </EnlaceHoja>
+    </HojaOpciones>
   )
 }

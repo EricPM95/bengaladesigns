@@ -25,3 +25,26 @@
 
 ### Vuelta
 - [ ] El día de la vuelta, tras «Ya en el aeropuerto», el resumen del viaje sale a las 2 horas.
+
+## V93a (el descanso, las hojas y tres cosas de RESERVAS)
+
+### El descanso
+- [ ] DÍAS, entre dos paradas: «+ Añadir». Al tocarlo, dos filas: «Añadir parada» y «Tomarse un descanso».
+- [ ] «Un descanso»: café, alojamiento (con tu hotel y los minutos si lo tienes guardado) y parque. 30 min, 1 h, 2 h y 3 h.
+- [ ] Al elegir el parque: «Cerca de ti» con 2 o 3 sitios; el más cercano, marcado. ¿Te cuadran los sitios y los minutos?
+- [ ] Un descanso largo antes de algo que cierra: sale «Así queda tu tarde» antes de guardar. Uno corto sin cambios grandes: se guarda sin preguntar.
+- [ ] El bloque en DÍAS: claro con borde discontinuo; [Ir] y [···] (cambiar, quitar). [Deshacer] devuelve las horas.
+- [ ] HOY: «Después: un café o una pausa · 30 min» debajo de la parada, sin botones.
+- [ ] Tras [He terminado]: el descanso es lo de ahora, con [Ir] y [Seguir] y «SIGUIENTE».
+- [ ] «¿Qué hago ahora?»: arriba «Tomarse un descanso» y «Añadir una parada». Aviso «Descanso añadido ahora · Deshacer» y está también en DÍAS.
+- [ ] «¿Cómo vais?» › [Cansados] (cuando no hay nada que quitar): solo «Un descanso».
+- [ ] Lanzarote: la tercera fila es «La playa», con minutos en coche.
+
+### Las hojas
+- [ ] Menú de una parada (···): filas compactas con ›, «Quitar parada» en rojo. Todo sigue haciendo lo de antes.
+- [ ] Cambiar plan, «¿Qué quieres contarnos?», «Cómo llegar», modo de transporte, la cámara del viaje, país y moneda: mismo aspecto.
+
+### RESERVAS
+- [ ] «Otras reservas» entra cerrado al volver a la pantalla.
+- [ ] En una excursión con billetes unidos, la fila «Falta tu billete» solo lleva el «+». (Ojo: sin subir el billete no se puede cambiar ni borrar desde ahí. ¿Te vale?)
+- [ ] Pompeya en tren con 2 billetes de ida y 2 de vuelta: en RESERVAS, DÍAS y HOY salen por hora, dos de ida y dos de vuelta.

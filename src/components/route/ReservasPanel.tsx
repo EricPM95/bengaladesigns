@@ -279,7 +279,7 @@ export function ReservasPanel({ route, onClose, onCambioDeVuelo }: ReservasPanel
               <div className={hayExcursiones ? 'flex min-w-0 flex-col gap-3.5' : 'flex flex-col gap-3.5 md:col-span-2'}>
                 {/* (V75, apartado 4) Los bloques de ferry, tren, autobús y otras reservas, al final de la lista y ANTES de «Útil para el viaje»; sin ninguna guardada no sale ninguno. */}
                 <PiezaSegura nombre="RESERVAS: Otras reservas">
-                  <OtrasReservasDelViaje route={route} />
+                  <OtrasReservasDelViaje route={route} abiertos={abiertos} onAbrir={abrir} onToggle={alternar} />
                 </PiezaSegura>
                 {/* (LZ2b1, V73) El bloque del coche ya no va aquí: está debajo de «Entradas y Free Tour», arriba. */}
                 <PiezaSegura nombre="RESERVAS: Útil para el viaje">

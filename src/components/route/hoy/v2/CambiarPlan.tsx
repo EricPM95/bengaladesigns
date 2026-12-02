@@ -110,24 +110,26 @@ export function Titulo({ texto, onCerrar }: { texto: string; onCerrar: () => voi
   )
 }
 
-/** (Noche 24-25 nov) LA FILA DE OPCIÓN de las hojas de HOY (Cambiar plan, «Más tiempo aquí»…): el icono en su cuadrado de oro, el título, la línea de debajo y la flecha. */
+/** (V93a) LA FILA DE OPCIÓN de las hojas de HOY (Cambiar plan, «Más tiempo aquí»…): el mismo aspecto que las de toda la app (Design «Anadir Descanso»): icono pequeño en su círculo, título en negrita, la línea gris y la «›». */
 export function Opcion({ dato, d, titulo, sub, onClick, datos }: { dato: string; d: string; titulo: string; sub: string; onClick: () => void; datos?: Record<string, string> }) {
   return (
-    <button type="button" onClick={onClick} data-cambiar-opcion={dato} {...datos} className="flex items-center gap-3.5 rounded-[22px] py-3 pl-3 pr-3.5 text-left" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.12)' }}>
-      <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl" style={{ background: '#F3E3B2' }}>
-        <Pic d={d} />
+    <button type="button" onClick={onClick} data-cambiar-opcion={dato} {...datos} className="flex min-h-[52px] flex-none items-center gap-3 rounded-[18px] px-3 py-[9px] text-left" style={{ background: '#fff', border: '1px solid rgba(181,138,46,.35)' }}>
+      <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full text-[#1C2230]" style={{ background: '#F3ECDD' }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d={d} />
+        </svg>
       </span>
-      <span className="flex flex-1 flex-col gap-0.5">
-        <span style={{ font: "400 22px/1.1 'Instrument Serif',serif" }}>{titulo}</span>
-        <span className="text-[13.5px] leading-[1.3] text-[#1C2230]/60">{sub}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-bold leading-[1.2]">{titulo}</span>
+        <span className="text-[12.5px] font-medium leading-[1.35] text-[#1C2230]/60">{sub}</span>
       </span>
-      <Icono nombre="adelante" size={16} grosor={2} />
+      <Icono nombre="adelante" size={16} grosor={2} style={{ color: 'rgba(28,34,48,.4)' }} />
     </button>
   )
 }
 
 /** Lo que dice el botón dorado si la propuesta no trae el suyo: SIEMPRE lo que hace, nunca «Aplicar» (V43 §1). */
-const BOTON_POR_TIPO: Record<Propuesta['tipo'], string> = { retraso: 'Ajustar mi día', otro_dia: 'Pasarlo a ese día', anadir: 'Añadirlo a mi día', comer: 'Cambiar mi comida', peligro: 'Hacerlo así', lluvia: 'Usar el plan de lluvia', vuelta_lluvia: 'Volver a mi plan', cansados: 'Hacerlo así' }
+const BOTON_POR_TIPO: Record<Propuesta['tipo'], string> = { retraso: 'Ajustar mi día', otro_dia: 'Pasarlo a ese día', anadir: 'Añadirlo a mi día', comer: 'Cambiar mi comida', peligro: 'Hacerlo así', lluvia: 'Usar el plan de lluvia', vuelta_lluvia: 'Volver a mi plan', cansados: 'Hacerlo así', descanso: 'Descansar' }
 
 /**
  * (V50; Design «Aviso Cierre» A2/A4) «Pasar a otro día»: LA TARJETA DEL SITIO (foto pequeña, nombre, cuándo en gris y la fecha en su cuadrado oscuro; no se pulsa) y la franja verde de lo que sigue igual.

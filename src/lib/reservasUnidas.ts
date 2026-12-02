@@ -52,6 +52,34 @@ export function excursionAlQueSeUne(route: Route, otras: readonly Reservation[],
 export const unidasAUnaExcursion = (reservas: readonly Reservation[], excursionId: string): ReservaExtra[] =>
   reservas.filter((r): r is ReservaExtra => esReservaExtra(r) && r.unidaA === excursionId).sort((a, b) => a.time.localeCompare(b.time))
 
+const sitio = (t: string | null | undefined): string => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+const mismoSitio = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  const x = sitio(a)
+  const y = sitio(b)
+  return Boolean(x && y) && (x === y || x.includes(y) || y.includes(x))
+}
+const mismaCiudad = (a: string | null | undefined, b: string | null | undefined): boolean => Boolean(sitio(a) && sitio(b)) && sitio(a).split(/\s+/)[0] === sitio(b).split(/\s+/)[0]
+/** Lo más que se espera en un transbordo para que el billete siguiente siga siendo de ida. */
+const TRANSBORDO_MAX_MIN = 4 * 60
+
+/**
+ * (V93a) Con los billetes unidos puestos por hora, dónde empieza la VUELTA (el índice del primer billete de vuelta; si no hay ninguno, el número de billetes). El primero es siempre de ida. Un billete es de vuelta si llega a la
+ * estación de la que salió el primero o deshace el trayecto de uno anterior; sigue siendo de ida si es un transbordo (sale de la ciudad a la que llegó el anterior, antes de 4 h: Roma → Nápoles Centrale, Nápoles Garibaldi → Pompeya).
+ * Cualquier otro caso (sin estaciones escritas…), de vuelta, como siempre.
+ */
+export function indiceDeLaVuelta(unidas: readonly Pick<ReservaExtra, 'time' | 'origen' | 'destinoDeViaje'>[]): number {
+  const casa = unidas[0]?.origen
+  for (let i = 1; i < unidas.length; i++) {
+    const b = unidas[i]
+    const antes = unidas.slice(0, i)
+    if (mismoSitio(b.destinoDeViaje, casa) || antes.some((a) => mismoSitio(b.origen, a.destinoDeViaje) && mismoSitio(b.destinoDeViaje, a.origen))) return i
+    const previo = antes[i - 1]
+    const espera = (minutosDeLaHora(b.time) ?? 0) - (minutosDeLaHora(previo.time) ?? 0)
+    if (!(mismaCiudad(b.origen, previo.destinoDeViaje) && espera <= TRANSBORDO_MAX_MIN)) return i
+  }
+  return unidas.length
+}
+
 /** Las reservas extra de un día que NO están unidas a una excursión, por hora (R10). */
 export function extrasSueltasDelDia(route: Route, reservas: readonly Reservation[], day: DayPlan): ReservaExtra[] {
   return reservas
@@ -71,12 +99,13 @@ export interface FilaDeBillete {
   esVuelta: boolean
 }
 
-/** Una fila por billete unido, por hora: el primero es la ida («Ferry de las 10:00 desde Órzola»); los siguientes, «Ferry de vuelta · 17:30». `tieneCodigo(reserva)` lo dice el billete guardado en RESERVAS. */
+/** Una fila por billete unido, por hora: los de ida («Ferry de las 10:00 desde Órzola») y los de vuelta («Ferry de vuelta · 17:30»), según `indiceDeLaVuelta`. `tieneCodigo(reserva)` lo dice el billete guardado en RESERVAS. */
 export function filasDeBilletes(unidas: readonly ReservaExtra[], tieneCodigo: (r: ReservaExtra) => boolean): FilaDeBillete[] {
+  const vuelta = indiceDeLaVuelta(unidas)
   return unidas.map((reserva, i) => {
     const medio = palabraDelMedio(reserva)
     const faltaElBillete = !tieneCodigo(reserva)
-    if (i === 0) return { reserva, esVuelta: false, titulo: `${medio} de las ${reserva.time}${reserva.origen ? ` desde ${reserva.origen}` : ''}`, sub: faltaElBillete ? 'Falta tu billete' : '' }
+    if (i < vuelta) return { reserva, esVuelta: false, titulo: `${medio} de las ${reserva.time}${reserva.origen ? ` desde ${reserva.origen}` : ''}`, sub: faltaElBillete ? 'Falta tu billete' : '' }
     return { reserva, esVuelta: true, titulo: `${medio} de vuelta · ${reserva.time}`, sub: faltaElBillete ? 'Falta tu billete' : trayectoDeLaReservaExtra(reserva) }
   })
 }

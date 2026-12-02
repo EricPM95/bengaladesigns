@@ -1,0 +1,111 @@
+{
+ "_que_es": "Sitios de descanso de roma (Parques y jardines). Catálogo APARTE: sin fotos y sin salir en EXPLORAR; solo lo usa el descanso (V93a).",
+ "tercera_opcion": "parque",
+ "comprobado": "2026-12-02",
+ "sitios": [
+  {
+   "id": "colle_oppio",
+   "nombre": "Colle Oppio",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.8919,
+    "lng": 12.49599
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/10646138/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 175 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q1036262.json"
+  },
+  {
+   "id": "villa_celimontana",
+   "nombre": "Villa Celimontana",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.88434,
+    "lng": 12.49416
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/1825719/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 20 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q3558489.json"
+  },
+  {
+   "id": "jardines_villa_aldobrandini",
+   "nombre": "Jardines de Villa Aldobrandini",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.89657,
+    "lng": 12.48789
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/way/23694978/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 11 m. Es la de Monti (Via Nazionale); no confundir con la Villa Aldobrandini de Frascati",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q4011748.json"
+  },
+  {
+   "id": "jardin_de_los_naranjos",
+   "nombre": "Jardín de los Naranjos",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.88506,
+    "lng": 12.48037
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/8437974/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 5 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q3763895.json"
+  },
+  {
+   "id": "terraza_del_pincio",
+   "nombre": "Terraza del Pincio",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.91109,
+    "lng": 12.47793
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/node/649529694.json",
+   "fuente_coords": "nodo de mirador en OpenStreetMap; segunda fuente a 160 m. Nodo \"Balconata del Pincio\"; la segunda fuente es el punto general del Pincio",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q550215.json"
+  },
+  {
+   "id": "janiculo",
+   "nombre": "Janículo",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.89105,
+    "lng": 12.46142
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/node/14405774016.json",
+   "fuente_coords": "nodo de mirador en OpenStreetMap; segunda fuente a 72 m. Nodo \"Terrazza del Gianicolo\", junto a Piazzale Garibaldi; la segunda fuente es el monumento a Garibaldi",
+   "comprobado_cruzado": true,
+   "fuente2": "https://en.wikipedia.org/wiki/Monument_to_Garibaldi_(Rome)"
+  },
+  {
+   "id": "villa_borghese",
+   "nombre": "Villa Borghese",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.9146,
+    "lng": 12.48488
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/2985896/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 108 m",
+   "comprobado_cruzado": true,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q678313.json"
+  },
+  {
+   "id": "villa_doria_pamphilj",
+   "nombre": "Villa Doria Pamphilj",
+   "tipo": "parque",
+   "coordinates": {
+    "lat": 41.88479,
+    "lng": 12.44769
+   },
+   "fuente": "https://api.openstreetmap.org/api/0.6/relation/2985897/full.json",
+   "fuente_coords": "centroide del polígono de OpenStreetMap; segunda fuente a 407 m. Parque muy grande: el punto cae en la zona de pinar y paseos; Wikidata/Wikipedia marcan la zona del Casino del Bel Respiro",
+   "comprobado_cruzado": false,
+   "fuente2": "https://www.wikidata.org/wiki/Special:EntityData/Q774654.json"
+  }
+ ]
+}

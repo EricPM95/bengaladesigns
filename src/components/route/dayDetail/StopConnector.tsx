@@ -19,7 +19,7 @@ interface StopConnectorProps {
   onSelectMode: (mode: TransportMode) => void
   onHide: () => void
   onSetDefaultForDay: (mode: TransportMode) => void
-  /** "+ Añadir parada" — en línea con el resto de la fila, pegado al extremo derecho. */
+  /** «+ Añadir» (V93a: parada o descanso) — en línea con el resto de la fila, pegado al extremo derecho. */
   onAddStop: () => void
   /** El tramo lo hace el día en bus o metro ("Bus 118, unos 25 min"): se enseña eso, no el paseo. */
   transitLabel?: string | null
@@ -46,7 +46,7 @@ export function AddStopButton({ onAddStop }: { onAddStop: () => void }) {
       data-edit-tool="1"
       className="zona-toque ml-auto shrink-0 py-2 text-[12.5px] font-medium text-text/50 transition-colors hover:text-text"
     >
-      + Añadir parada
+      + Añadir
     </button>
   )
 }

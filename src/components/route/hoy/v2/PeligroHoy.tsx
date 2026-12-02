@@ -10,7 +10,7 @@ import { numberedStopsOf } from '../../../../lib/stopKind'
 import { useRadioDeParada } from '../../../../lib/radiosDeHoy'
 import { useSyncStore } from '../../../../store/useSyncStore'
 import { AvisoDeHoy, D_AVISO, FilaDeAviso, avisoCerrado, cerrarAvisoDelDia } from './AvisosHoy'
-import { AvisoPlanActualizado, HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
+import { Opcion, AvisoPlanActualizado, HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
 import { HojaSolucion } from './HojaSolucion'
 import { HojaDeCierre, HojaVoyConRetraso, retrasoConHojaNueva } from './HojaDelDia'
 import { HojaV2 } from './HojasV2'
@@ -195,19 +195,15 @@ export function PreguntaParadaNoMarcada({ route, day, siguiente, ubicacion, onVi
   if (!pregunta) return null
   const nombre = displayStopName(pregunta.name)
   const cerrar = () => setPregunta(null)
-  const Fila = ({ dato, titulo, sub, onClick }: { dato: string; titulo: string; sub: string; onClick: () => void }) => (
-    <button type="button" onClick={onClick} data-no-marcada-opcion={dato} className="flex min-h-[60px] flex-col justify-center gap-0.5 rounded-[18px] px-4 py-2.5 text-left" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.12)' }}>
-      <b style={{ font: "400 21px/1.1 'Instrument Serif',serif" }}>{titulo}</b>
-      <span className="text-[12.5px] text-[#1C2230]/60">{sub}</span>
-    </button>
-  )
   return (
     <HojaV2 onCerrar={cerrar} etiqueta={`¿Qué hacemos con ${nombre}?`} fondo={MARFIL}>
       <div data-no-marcada className="flex flex-col gap-3">
         <Titulo texto={`¿Qué hacemos con ${nombre}?`} onCerrar={cerrar} />
         <span className="text-[13.5px] leading-[1.4] text-[#1C2230]/70">Parece que has pasado de largo sin marcarlo.</span>
-        <Fila
+        <Opcion
           dato="visite"
+          d="M5 12.5l4.5 4.5L19 7.5"
+          datos={{ 'data-no-marcada-opcion': 'visite' }}
           titulo="Ya lo visité"
           sub="Lo marcamos como visto"
           onClick={() => {
@@ -215,8 +211,8 @@ export function PreguntaParadaNoMarcada({ route, day, siguiente, ubicacion, onVi
             cerrar()
           }}
         />
-        <Fila dato="pendiente" titulo="Lo dejo pendiente" sub="Se queda en «Tu día»" onClick={cerrar} />
-        <Fila dato="ahora_no" titulo="Ahora no" sub="No volvemos a preguntar" onClick={cerrar} />
+        <Opcion dato="pendiente" d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8v3l2 1.5" datos={{ 'data-no-marcada-opcion': 'pendiente' }} titulo="Lo dejo pendiente" sub="Se queda en «Tu día»" onClick={cerrar} />
+        <Opcion dato="ahora_no" d="M6 6l12 12M18 6L6 18" datos={{ 'data-no-marcada-opcion': 'ahora_no' }} titulo="Ahora no" sub="No volvemos a preguntar" onClick={cerrar} />
       </div>
     </HojaV2>
   )
