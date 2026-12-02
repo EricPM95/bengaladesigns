@@ -212,6 +212,23 @@ export async function sonarApertura(): Promise<void> {
   intentar() // si el navegador deja sonar al abrir
 }
 
+/**
+ * (P2b, 2) Espera al PRIMER FOTOGRAMA PINTADO: dos `requestAnimationFrame` seguidos (el segundo corre cuando el primer fotograma ya se pintó). Con la pestaña en segundo plano no hay fotogramas: no se espera.
+ * Tope de 700 ms por si el navegador no pinta (nunca deja un sonido sin salir). Exportada para las pruebas.
+ */
+export function esperarPrimerFotograma(): Promise<void> {
+  if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function' || document.visibilityState === 'hidden') return Promise.resolve()
+  return new Promise<void>((listo) => {
+    const tope = window.setTimeout(listo, 700)
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        window.clearTimeout(tope)
+        listo()
+      }),
+    )
+  })
+}
+
 /** Hace sonar un momento. Llamarla dentro del toque del dedo (el primer toque desbloquea el audio). Nunca lanza. */
 export async function sonar(momento: string, extra: OpcionesDePartitura & { animacion?: string } = {}): Promise<void> {
   if (!sonidoActivado()) return
@@ -225,13 +242,23 @@ export async function sonar(momento: string, extra: OpcionesDePartitura & { anim
   }
   const ctx = contextoDeAudio()
   if (!ctx) return
+  // (P2b, 2) EL SONIDO EMPIEZA CUANDO LA PANTALLA YA SE VE, nunca antes (en «La vuelta al mundo» sonaba medio segundo antes de verse). Una pantalla que se abre con un toque monta su contenido y, en el iPhone, el primer pintado
+  // de algo pesado (la bola, las fotos) tarda: los efectos de React corren ANTES de ese pintado y el sonido salía ya. UNA sola espera para todas las pantallas con sonido: al primer fotograma pintado. El permiso del audio
+  // se pide ANTES de esperar (dentro del toque; en el iPhone, pasado el toque ya no vale).
+  const reanudando = ctx.state !== 'running' ? ctx.resume().catch(() => undefined) : null
+  if (!enElVisor()) await esperarPrimerFotograma()
+  try {
+    ;((window as unknown as { __sonidosEmpiezan?: { momento: string; t: number }[] }).__sonidosEmpiezan ??= []).push({ momento, t: performance.now() })
+  } catch {
+    /* nada */
+  }
   // (V30) El instante en que la animación empezó de verdad: si el archivo tarda en llegar, la partitura sigue alineada con la animación (el sonido arranca a mitad, nunca tarde).
   const inicio = ctx.currentTime
   try {
     // (10N10) No solo 'suspended': en el iPhone, al volver de segundo plano o tras una llamada, el audio queda en 'interrupted' y el sonido se «tocaba» sin salir. Se reanuda (sin esperar para siempre: sin un toque reciente la
     // reanudación no llega) y, si sigue sin sonar, se deja apuntado para el siguiente toque (prepararAudioAlPrimerToque lo reproduce si es reciente).
     if (ctx.state !== 'running') {
-      await Promise.race([ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 400))])
+      await Promise.race([reanudando ?? ctx.resume().catch(() => undefined), new Promise((r) => setTimeout(r, 400))])
     }
     // (V29) Si la animación tiene partitura, cada sonido suena en su instante exacto (lo que dura el giro, el golpe al parar…); si no, el archivo de siempre.
     if (partituraDe(momento)) {

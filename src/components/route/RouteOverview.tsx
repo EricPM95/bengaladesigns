@@ -7,6 +7,8 @@ import { PastillaPase } from '../pase/PastillaPase'
 import { dayCountryCode } from '../../lib/flagColors'
 import { addDaysToIso } from '../../lib/dateRange'
 import { useRouteStore } from '../../store/useRouteStore'
+import { faseDeEsteViaje } from '../../lib/fechasDelViaje'
+import { useModoPruebas } from '../../store/useModoPruebas'
 import { DestinationDistanceConnector } from './DestinationDistanceConnector'
 import { DestinationDetailModal } from './DestinationDetailModal'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -73,6 +75,10 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
   const tripStart = route.answers.dateRange?.start ?? null
   // La varita sale en cada destino y recupera solo los días de ese destino (la copia de la ruta inicial se filtra por destino).
   const canRestoreRoute = Boolean(route.originalRoute)
+  // (P2c) Con el viaje acabado no se recupera la ruta (cambiaría sus días y fechas). El administrador con el modo de pruebas, sí.
+  const modoPruebas = useModoPruebas((state) => state.activo)
+  const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
+  const viajeAcabado = !modoPruebas && faseDeEsteViaje(route, simulada) === 'acabado'
 
   // (V21) UNA sola cuenta de los días y las noches de cada tramo: la usan la tarjeta de RUTA y la página del destino («5 días · 4 noches · 25 – 29 nov»), así nunca dicen cosas distintas.
   const resumenDelTramo = (segment: (typeof segments)[number], index: number) => {
@@ -142,9 +148,9 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
             {/* La flecha de volver a la ruta de antes SIEMPRE a la vista (Tanda 10C): apagada si no hay una ruta anterior que recuperar o si no hay nada cambiado. */}
             <button
               type="button"
-              disabled={!canRestoreRoute || !cityChanged}
+              disabled={!canRestoreRoute || !cityChanged || viajeAcabado}
               onClick={() => setAskRestoreCity(segment.city)}
-              title={!canRestoreRoute ? 'Todavía no hay una ruta anterior que recuperar' : cityChanged ? 'Recuperar mi ruta' : 'Tu ruta está tal como te la preparamos'}
+              title={viajeAcabado ? 'El viaje ya ha terminado' : !canRestoreRoute ? 'Todavía no hay una ruta anterior que recuperar' : cityChanged ? 'Recuperar mi ruta' : 'Tu ruta está tal como te la preparamos'}
               data-edit-tool="1"
               aria-label="Recuperar mi ruta"
               className="zona-toque group flex h-8 w-8 shrink-0 items-center justify-center disabled:cursor-not-allowed"

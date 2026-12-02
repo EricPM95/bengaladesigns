@@ -4,6 +4,7 @@ import { canAddDay } from '../../../lib/freeDays'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { opcionesDeCambio, textoDeConfirmar } from '../../../lib/excursionSinHueco'
 import { elDia } from '../../../lib/nombreDeDia'
+import { sePuedeAnadirUnDia } from '../../../lib/fechasDelViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { anadirExcursionEnDiaNuevo, cambiarDiaPorExcursion } from '../../../store/excursionSinHuecoActions'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -16,6 +17,8 @@ import { HojaDia, filasDeDias } from '../../ui/HojaDia'
 export function ExcursionSinHueco({ route, excursion, onClose }: { route: Route; excursion: Excursion; onClose: () => void }) {
   const [cambiando, setCambiando] = useState(false)
   const nuevoDia = canAddDay(route)
+  // (P2c) Con el viaje acabado no se añaden días: la opción no sale.
+  const hayDiaNuevo = sePuedeAnadirUnDia(route, useRouteStore.getState().dev_simulated_today_iso)
 
   const enDiaNuevo = () => {
     if (anadirExcursionEnDiaNuevo(excursion)) onClose()
@@ -25,7 +28,7 @@ export function ExcursionSinHueco({ route, excursion, onClose }: { route: Route;
     <div className="mt-4 border-t border-text/[.1] pt-4" data-excursion-sin-hueco>
       <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.14em] text-text-muted">Si quieres la excursión igualmente</p>
       <div className="mt-2 flex flex-col gap-2">
-        <button
+        {hayDiaNuevo && <button
           type="button"
           disabled={!nuevoDia}
           onClick={enDiaNuevo}
@@ -33,7 +36,7 @@ export function ExcursionSinHueco({ route, excursion, onClose }: { route: Route;
         >
           <span className="text-[15px] font-medium text-text">Añadir en un día nuevo</span>
           <span className="text-[12.5px] text-text-muted">{nuevoDia ? 'Tu viaje gana un día al final' : 'Máximo 14 días'}</span>
-        </button>
+        </button>}
         <button
           type="button"
           onClick={() => setCambiando(true)}

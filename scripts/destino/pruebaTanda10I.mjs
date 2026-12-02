@@ -28,7 +28,9 @@ const ORO = ['rgb(111, 78, 55)', 'rgb(166, 124, 82)', 'rgb(233, 199, 122)']
   const dl = leer('src/components/pase/lista/disenoLista.ts')
   const dis = leer('docs/diseno/proyecto/Piezas/Pase Lista.dc.html')
   for (const t of ['Se paga una vez · No caduca', 'Elegir mi pase', 'Todo lo que incluye tu']) debe(dis.includes(t) && fuenteLista.includes(t), 'textos', `«${t}» sale tal cual de Design`)
-  debe([...dl.matchAll(/"titulo": "([^"]*)"/g)].every((m) => dis.includes(m[1])), 'textos', 'los títulos de la lista son los de Design')
+  // (P2c) El dibujo es anterior a la V37: en la app «sello» pasó a «medalla» (en el dibujo sigue escrito «sellos»). Es la única diferencia permitida.
+  const disAlDia = dis.replace(/Los sellos de Roma y del Vaticano/g, 'Las medallas de Roma y del Vaticano')
+  debe([...dl.matchAll(/"titulo": "([^"]*)"/g)].every((m) => disAlDia.includes(m[1])), 'textos', 'los títulos de la lista son los de Design (con «medallas» donde el dibujo aún dice «sellos», V37)')
 
   // La lista del final es UNA: la película, «Todo lo que incluye» y HOY la sacan del mismo sitio.
   const lista = leer('src/lib/listaDelPase.ts') // (la de Design, entera: la ajustada va encima, Tanda 10P)

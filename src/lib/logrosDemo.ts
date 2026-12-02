@@ -209,6 +209,8 @@ export async function responder(ruta: string, opciones: { metodo?: string; cuerp
     if (r !== undefined) return r
   }
   // (V86b) El viaje ha acabado: «La vuelta al mundo» (1.000 km) llega como su pantalla de logro, justo antes del resumen del viaje. Solo la primera vez (como el servidor, que no la repite).
+  // (P2b, 4) «Tu primer día» (solo desarrollo): lo que el servidor da al enseñarlo; así se puede probar con datos que tardan.
+  if (p === '/api/logros/primer-dia') return { ok: true, ciudad: 'Lanzarote', medalla: { id: 'lanzarote', grado: null }, colecciones: 6, secretos: 8, maravilla: null, patrimonios: [], pais: null, destino: null, km: null, viajero: { da: [], mas: 3 } }
   if (p === '/api/logros/viaje-acabado') {
     if (demo.vueltaAlMundoDada) return { ok: true, nuevos: [] }
     demo.vueltaAlMundoDada = true

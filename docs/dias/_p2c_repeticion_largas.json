@@ -1,0 +1,15 @@
+{
+ "pruebaTanda6h.mjs": {
+  "codigo": 0,
+  "fallos": null,
+  "seg": 1400,
+  "mal": [],
+  "cola": "jas\":27722,\"fallos\":6,\"porRegla\":{\"noche_vista_ese_dia\":6},\"info\":{\"orden_ok\":13095,\"orden_coliseo_vaticano\":45},\"nuevos\":{\"Da Lucia · D7 (comida)\":801,\"Checco er Carettiere · D7 (comida)\":161},\"usadas\":{\"Metro B\":1668,\"Bus 40 y 64\":3002,\"Tranvía 8\":3514,\"Bus 64\":2292,\"Bus 23\":1441,\"Metro A\":2582}}\n"
+ },
+ "pruebaListas.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 201,
+  "nota": "muestreo (muestra=1), sola: 25887 viajes en 12 fechas, 0 fallos"
+ }
+}

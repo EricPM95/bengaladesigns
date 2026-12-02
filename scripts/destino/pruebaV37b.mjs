@@ -155,6 +155,8 @@ try {
     salida.varitaPideUnaVez = pedidas.length === 1 && pedidas[0].metodo === 'GET' && /select=route_original/.test(pedidas[0].url) && /id=eq\\.viaje-prueba-1/.test(pedidas[0].url)
     const orig = store.getState().route
     salida.originalDeVerdadEnMemoria = orig.originalRoute && orig.originalRoute.days.find((d) => d.id === dia0.id).title === original.days.find((d) => d.id === dia0.id).title
+    // (P2c) El viaje de esta prueba tiene fechas fijas ya pasadas y un viaje acabado no deja recuperar la ruta: el «hoy» simulado se pone antes del viaje.
+    store.setState({ dev_simulated_today_iso: '2020-01-01' })
     store.getState().restoreOriginalRoute()
     salida.recuperaConLaOriginal = store.getState().route.days.find((d) => d.id === dia0.id).title === original.days.find((d) => d.id === dia0.id).title
     salida.esRealYSinPendiente = C.copiaEsReal(lz.id) === true && C.copiaPendienteDeSubir(lz.id) === null

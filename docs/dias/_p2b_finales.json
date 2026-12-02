@@ -1,0 +1,30 @@
+{
+ "pruebaP2b.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 117,
+  "mal": [],
+  "cola": ")\n  ok exp con 330 EXP en total (nivel 1): «330 de 500 EXP para el nivel 2» y «Te faltan 170 EXP · 330 EXP en total» (barra 330/500)\n  ok exp con 1730 EXP en total (nivel 3): «330 de 1.300 EXP para el nivel 4» y «Te faltan 970 EXP · 1.730 EXP en total» (barra 330/1300)\n\n74 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV92b.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 35,
+  "mal": [],
+  "cola": "  ok hoy con la fecha simulada dentro del viaje, HOY ya no dice que el viaje terminó\n  ok apagar apagado: la pastilla ya no está\n\n94 comprobaciones · 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaV91.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 81,
+  "mal": [],
+  "cola": "ciones · 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaJutrip.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 73,
+  "mal": [],
+  "cola": "1. El nombre y el logo\n2. El mapa de la primera pantalla\n3. El aviso de destinos nuevos\n4. Los 14 emblemas\n5. Los colores\n\nPrueba de JUTRIP: 130 comprobaciones · 0 fallos\n"
+ }
+}

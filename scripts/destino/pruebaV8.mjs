@@ -117,7 +117,7 @@ const foto = async (app, nombre) => {
     debe(Boolean(o.tarjeta) && /255, 253, 248/.test(o.fondo ?? '') && o.radio === '30px', 'viajero', `tarjeta blanca de 30 de radio (${o.fondo}, ${o.radio})`)
     debe(o.dentro.avatar && o.dentro.hola === 'Hola, Alice' && /^Nivel \d+ · \S+/.test(o.dentro.nivel ?? '') && o.dentro.barra, 'viajero', `dentro: avatar, «${o.dentro.hola}», «${o.dentro.nivel}» y la barra`)
     debe(Boolean(o.dentro.titulo) && !o.flechaTitulo, 'título', `el título como distintivo pequeño y sin flecha de desplegable («${o.dentro.titulo}»)`)
-    debe(/^[\d.]+ \/ [\d.]+$/.test(o.izq ?? '') && /^Te faltan [\d.]+ EXP para el nivel \d+$/.test(o.der ?? ''), 'barra', `«${o.izq}» a la izquierda y «${o.der}» a la derecha`)
+    debe(/^[\d.]+ de [\d.]+ EXP para el nivel \d+$/.test(o.izq ?? '') && /^Te faltan [\d.]+ EXP · [\d.]+ EXP en total$/.test(o.der ?? ''), 'barra', `(P2b) «${o.izq}» (lo que lleva en el nivel) y debajo «${o.der}»`)
     debe(o.viajes.t - o.tarjeta.b >= 32, 'aire', `entre el bloque del viajero y «Mis viajes» hay ${o.viajes.t - o.tarjeta.b} px (≥ 32; Design deja 14)`)
     debe(o.vitrina.t - o.filaViajes.b >= 32, 'aire', `entre «Mis viajes» y «Mi vitrina» hay ${o.vitrina.t - o.filaViajes.b} px (≥ 32; Design deja 14)`)
     debe(o.lapiz && o.lapiz.w === 34 && o.lapiz.h === 34 && o.lapizLabel === 'Editar' && !/Editar/.test(o.lapizTexto ?? ''), 'lápiz', `el lápiz redondo junto al título (${JSON.stringify(o.lapiz)}, «${o.lapizLabel}»)`)

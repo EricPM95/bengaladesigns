@@ -22,7 +22,7 @@ const poner = (a, js) => a.evaluar(`${store}.then((s) => { const e = s.useRouteS
 
 /** HOY en el día `i` del viaje (0 = llegada). */
 const hoyEnDia = async (a, i) => {
-  await poner(a, `const n = e.route.days.length; const d = (k) => { const f = new Date('${INICIO}T12:00:00Z'); f.setUTCDate(f.getUTCDate() + k); return f.toISOString().slice(0, 10) }; e.setRouteDateRange({ start: '${INICIO}', end: d(n - 1) }); e.setDevSimulatedTodayIso(d(${i} < 0 ? n - 1 : ${i})); e.setMode('today')`)
+  await poner(a, `const n = e.route.days.length; const d = (k) => { const f = new Date('${INICIO}T12:00:00Z'); f.setUTCDate(f.getUTCDate() + k); return f.toISOString().slice(0, 10) }; /* (P2c) un viaje en marcha no cambia su día de empezar: las fechas se mueven con el «hoy» simulado antes del viaje */ e.setDevSimulatedTodayIso('2020-01-01'); e.setRouteDateRange({ start: '${INICIO}', end: d(n - 1) }); e.setDevSimulatedTodayIso(d(${i} < 0 ? n - 1 : ${i})); e.setMode('today')`)
   await esp(2500)
 }
 const cama = (a) => a.evaluar(`(() => { const e = document.querySelector('[data-alojamiento-hoy]'); if (!e) return null; const r = e.getBoundingClientRect(); const v = e.getAttribute('data-alojamiento-hoy'); return { tipo: v === 'fila' ? 'camino' : 'hoja', href: e.querySelector('[data-alojamiento-hoy-como-llegar]')?.getAttribute('href') ?? null, x: r.x, y: r.y, w: r.width, h: r.height, redondo: getComputedStyle(e).borderRadius, ancho: innerWidth, hoy: document.querySelector('[data-hoy]')?.getAttribute('data-hoy') ?? null } })()`)

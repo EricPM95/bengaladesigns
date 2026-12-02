@@ -1,0 +1,25 @@
+{
+ "tanda": "P2c",
+ "puntos": {
+  "1_fechas_migracion": {
+   "estado": "verde",
+   "nota": "0096_fechas_del_viaje.sql + COMPROBAR_0096.sql, SIN aplicar en produccion. PGlite con todas las migraciones: 53/0."
+  },
+  "2_en_la_app": {
+   "estado": "verde",
+   "nota": "Durante: anadir dias y quitar futuros, inicio fijo; acabado: nada; modo de pruebas: todo. Hoy y los pasados no se tocan. pruebaP2b 94/0 (viaje a Lanzarote)."
+  },
+  "3_pruebas_10H_10I": {
+   "estado": "verde",
+   "nota": "51/0 y 59/0."
+  },
+  "4_un_solo_trayecto": {
+   "estado": "verde",
+   "nota": "La tarjeta y las 2 h del resumen usan trayectoHastaElSitio."
+  },
+  "5_pruebas_y_bateria": {
+   "estado": "verde",
+   "nota": "Bateria: 377 pruebas, 360 bien y 17 caidas, todas en 0 repetidas solas (9 puestas al dia por la regla nueva, 8 por carga). pruebaFotosLanzarote 238/0 con cierre libuv de Node en Windows. Sin probar en un iPhone real."
+  }
+ }
+}

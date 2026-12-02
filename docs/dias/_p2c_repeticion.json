@@ -1,0 +1,119 @@
+{
+ "pruebaTanda10N6_confirmar.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 81,
+  "mal": [],
+  "cola": "1. El código\n3. En la app\n1b. Quitar una parada normal\n1c. Parada con entrada\n1. El Free Tour\n1b. Eliminar un día\n\n61 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10N4_menus.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 50,
+  "mal": [],
+  "cola": "\nPrueba de los menús de opciones (Tanda 10N4): 64 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV37_viaje.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 6,
+  "mal": [],
+  "cola": "te subido por la app (cuerpo del PATCH): 96554 bytes (94.3 KB) frente a 96883 con la copia\n5. LIMPIAR_ORIGINALROUTE.sql en PGlite\n   PASO 1: {\"viajes_con_copia\":2,\"viajes_en_total\":3,\"bytes_route_antes\":260691,\"bytes_route_despues\":158601,\"porcentaje_que_queda\":\"60.8\"}\n\n44 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV37b.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 3,
+  "mal": [],
+  "cola": "iginalDeVerdadEnMemoria\":true,\"recuperaConLaOriginal\":true,\"esRealYSinPendiente\":true,\"noVuelveAPedir\":true,\"guardarNoLaSube\":true,\"sinCopiaEnNubePreguntaUnaVez\":true,\"sinColumnaGuardaIgual\":true,\"sinColumnaNoReintenta\":true,\"varitaSinColumnaNoFalla\":true}\n\nPrueba V37b: 26 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV37.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 37,
+  "mal": [],
+  "cola": "stino/pruebaV37_sello.mjs)\n1. El código\n2. En pantalla (móvil de 390 px, demo de logros)\n  (el navegador no dejó programar el audio sin un toque: se comprueba la petición, no el reloj)\n\nPrueba de la Tanda V37 (sello con sonido): 18 comprobaciones · 0 fallos\n\nPrueba V37: todas las partes en 0 fallos\n"
+ },
+ "pruebaTanda10N12_c.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "nota": "19 comprobaciones, 0 fallos (tras poner la prueba al dia)"
+ },
+ "pruebaV39B_coliseo.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 27,
+  "mal": [],
+  "cola": "estudio lo cuenta\n2. Lo guardado del Coliseo sigue cayendo en el mismo fotograma de la película\n3. En el estudio y en la app (1280 x 1000)\n4. En la app (390 x 844): la primera vez con suspense; al verlo otra vez, directo a la película\n\nPrueba de la Tanda V39B (Coliseo): 38 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV40B.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 31,
+  "mal": [],
+  "cola": "\nPrueba V40B: 39 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV7.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 33,
+  "mal": [],
+  "cola": "1. El servidor: un viaje compartido de 2\n2. El código y los textos\n3. En pantalla\n\nLa prueba V7: 45 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10F.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 97,
+  "mal": [],
+  "cola": "A. La base de datos y el código de la nube\n  (preparando la base de pruebas: las migraciones reales)\nB. La app en un Chrome\n\nLa prueba de la Tanda 10F: 88 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTandaHOY2b_E.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 150,
+  "mal": [],
+  "cola": "v 2026\",\"ciudad_estratificada_rofera_de_teseguite\":\"Visto · 8 nov 2026\"}\n6. Lanzarote sin Roma; Roma\n   Roma: Vas clavando la ruta: si sigues así, hoy lo ves todo. Ahora mismo no hay nada mejor que hacer. Ahora toca los Museos Vaticanos y Capilla Sixtina, a 10 minutos.\n\n95 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTandaHOY1_B.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 671,
+  "mal": [],
+  "cola": "197 comprobaciones · 0 fallos\n"
+ },
+ "pruebaFotosLanzarote.mjs": {
+  "codigo": 3221226505,
+  "fallos": "0",
+  "seg": 0,
+  "mal": [],
+  "cola": "  (paradas de Lanzarote sin foto, con fondo de color: )\n\nPrueba de las fotos de Lanzarote: 238 comprobaciones · 0 fallos\nAssertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\\win\\async.c, line 94\r\n"
+ },
+ "pruebaTanda7_reparto.mjs": {
+  "codigo": 0,
+  "fallos": null,
+  "seg": 19,
+  "mal": [],
+  "cola": "cargados 2 destinos con algoritmo JS puro: lanzarote, roma\n[0 s] sección 1.\n[0 s] sección 2.\n[1 s] sección 3.\n[4 s] sección 3b.\n[5 s] sección 4.\n[5 s] sección 5.\n[12 s] sección 6.\n[18 s] sección 7.\n[19 s] sección 8.\nComprobaciones: 2084\nTODO BIEN: el reparto por noches queda como dice el documento.\n"
+ },
+ "pruebaTanda7_conexion.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 4,
+  "mal": [],
+  "cola": "e se manda al servidor\n2. La hoja del resumen\n3. La hoja pintada\n4. Los avisos de la campana\n5. Quitar el vuelo, «Deshacer» y el rehacer\n6. Lo que sale del motor llega a la ruta\n7. [Añadir en un día nuevo] antes del día de vuelta\n8. Lo viejo, fuera\n9. Los textos nuevos\n\n200 comprobaciones, 0 fallos\n"
+ },
+ "pruebaFase6y_formulario.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 3,
+  "mal": [],
+  "cola": "\nPrueba 6y (A): 457 comprobaciones, 0 fallos\n[V68] «rehacer los días» no se guarda: dejaría «Parque de Villa Borghese» en el día 3 y el día 3 dos veces en el viaje.\n"
+ },
+ "pruebaFase6y3_formulario.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 1,
+  "mal": [],
+  "cola": "\nPrueba 6y3 (formulario): 2713 comprobaciones, 0 fallos\n"
+ }
+}

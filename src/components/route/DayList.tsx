@@ -29,6 +29,8 @@ import { nombrePropioDelDia, useNombreDeDias } from '../../lib/tituloDelDia'
 import { SaleCards } from './reservas/SaleCards'
 import { diaCorto, diaProsa, elDia, fichaDelDia } from '../../lib/nombreDeDia'
 import { canAddDay, canMoveDay, isFreeDay } from '../../lib/freeDays'
+import { sePuedeAnadirUnDia, sePuedeQuitarElDia } from '../../lib/fechasDelViaje'
+import { useModoPruebas } from '../../store/useModoPruebas'
 import { useAddFlowStore, withUndo } from '../../store/useAddFlowStore'
 import { DayCardSwitch } from './DayCardSwitch'
 import { useInterruptorUiStore } from '../../store/useInterruptorUiStore'
@@ -71,6 +73,8 @@ interface DayListProps {
  */
 export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDayOverlayChange, showAllDaysOnMap }: DayListProps) {
   const reorderDays = useRouteStore((state) => state.reorderDays)
+  // (P2c) Qué se puede añadir y quitar depende de en qué momento está el viaje (y del «Modo viajes de prueba» del administrador).
+  const modoPruebas = useModoPruebas((state) => state.activo)
   const setMode = useRouteStore((state) => state.setMode)
   const pedirReservas = useReservasFocusStore((state) => state.pedir)
   const listRef = useRef<HTMLDivElement>(null)
@@ -267,7 +271,10 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
             onToggle={toggle}
             onPonleNombre={() => setNameSheet({ dayId: day.id })}
             menu={
-              pasado && !hizoAlgo ? null : pasado ? (
+              pasado && modoPruebas ? (
+                // (P2c) El administrador con el modo de pruebas también quita un día pasado: en él, el menú solo trae eso.
+                <DayMenu soloEliminar titulo={[diaProsa(route, day.dayNumber).replace(/^./, (c) => c.toUpperCase()), title].filter(Boolean).join(' · ')} onDelete={isDayPinned(route, reservations, day) ? null : () => setRemoveDayId(day.id)} />
+              ) : pasado && !hizoAlgo ? null : pasado ? (
                 <span data-dia-hecho-marca="1" aria-label="Día hecho" role="img" className="flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: '#DCEBDD', color: '#2F6B43' }}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -279,7 +286,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
                   // «Recuperar este día»: solo en los días con cambios; nunca en uno del viajero (no hay ruta nuestra que recuperar) ni en uno fijado por una reserva.
                   onBackToProposed={day.interruptor && day.ownDay ? () => void volverAlDiaPropuesto(day.id) : undefined}
                   onRestoreDay={!isFreeDay(day) && !day.userAdded && !isDayPinned(route, reservations, day) && day.originalSnapshot ? () => setAskRestore({ dayId: day.id, dayNumber: day.dayNumber }) : undefined}
-                  onDelete={isDayPinned(route, reservations, day) ? null : () => setRemoveDayId(day.id)}
+                  // (P2c) Durante el viaje, «Eliminar día» solo en los días futuros; con el viaje acabado, en ninguno (la opción no sale).
+                  onDelete={!sePuedeQuitarElDia(route, day.id, simuladaIso, modoPruebas) ? undefined : isDayPinned(route, reservations, day) ? null : () => setRemoveDayId(day.id)}
                   onAddPlaces={() => openAddFlow(day.id)}
                   // (10S7) «Reorganizar este día»: solo con pase (sin pase no sale) y no para quien solo recomienda (ese menú ni se pinta).
                   onReorganize={conPase && sePuedeReorganizar(day) ? () => void reorganizarDias([day.id], { avisar: true }) : undefined}
@@ -339,7 +347,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
           <LugaresPendientes route={route} day={diaDeHoy(route, simuladaIso)} dateIso={null} pendientes={listaDePendientes} modo="dias" />
         </div>
       )}
-      <AddDayButton onClick={() => (excursionInfo.excursions.length > 0 ? setChooserOpen(true) : setNameSheet({ dayId: null }))} disabled={!canAddDay(route)} />
+      {/* (P2c) Con el viaje acabado no se añaden días: el botón no sale. */}
+      {sePuedeAnadirUnDia(route, simuladaIso, modoPruebas) && <AddDayButton onClick={() => (excursionInfo.excursions.length > 0 ? setChooserOpen(true) : setNameSheet({ dayId: null }))} disabled={!canAddDay(route)} />}
       <EspacioParaElLapiz />
       {/* El aviso de «más días que fechas» ahora sale en la campana de la cabecera (useAppNotices.ts). */}
       {chooserOpen && (

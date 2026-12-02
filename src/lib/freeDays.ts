@@ -95,16 +95,20 @@ function withDayCount(route: Route, days: DayPlan[]): Route {
  * paradas se quitan y el resto del viaje no cambia. Una de medio día solo ocupa la mañana (hasta las 14:00). Devuelve la ruta y el día, o null si ya
  * hay 14 días.
  */
-export function placeExcursionIn(route: Route, excursion: Excursion, target: { dayId: string } | { newDay: true; extendTrip?: true }): { route: Route; dayId: string } | null {
+export function placeExcursionIn(route: Route, excursion: Excursion, target: { dayId: string } | { newDay: true; extendTrip?: true }, intocables?: ReadonlySet<string>): { route: Route; dayId: string } | null {
   let next = route
   let dayId: string
   const isNew = 'newDay' in target
   if (isNew) {
-    const added = addFreeDay(route, excursion.title)
+    const added = addFreeDay(route, excursion.title, intocables)
     if (!added) return null
     next = withDayColors(added.route)
     // «Añadir en un día nuevo» con los días llenos (Tanda 6y10): el viaje gana de verdad un día (la duración y la fecha de vuelta pasan al día siguiente).
-    if (target.extendTrip) next = withOneMoreTripDay(next, route)
+    if (target.extendTrip) {
+      next = withOneMoreTripDay(next, route)
+      // (P2c) Si la vuelta era hoy y el viaje gana un día detrás, ese día deja de ser «el de la vuelta».
+      next = { ...next, days: next.days.map((day, i) => (day.isReturnLeg && intocables?.has(day.id) && i < next.days.length - 1 ? { ...day, isReturnLeg: undefined } : day)) }
+    }
     dayId = added.dayId
   } else dayId = target.dayId
   const half = excursion.length === 'half-day'
@@ -173,11 +177,14 @@ export function withOneMoreTripDay(route: Route, antes: Route): Route {
 /** ¿Se puede añadir otro día? */
 export const canAddDay = (route: Route): boolean => route.days.length < MAX_TRIP_DAYS
 
-/** Añade un día libre con ese nombre detrás del último día de ruta. Devuelve la ruta y el id del día, o null. */
-export function addFreeDay(route: Route, name: string): { route: Route; dayId: string } | null {
+/**
+ * Añade un día libre con ese nombre detrás del último día de ruta. Devuelve la ruta y el id del día, o null.
+ * (P2c) `intocables`: hoy y los días pasados. Si el día de la vuelta es uno de ellos, el nuevo va DETRÁS de él: hoy no se mueve.
+ */
+export function addFreeDay(route: Route, name: string, intocables?: ReadonlySet<string>): { route: Route; dayId: string } | null {
   if (!canAddDay(route)) return null
   const returnAt = route.days.findIndex((day) => day.isReturnLeg)
-  const at = returnAt >= 0 ? returnAt : route.days.length
+  const at = returnAt >= 0 && !intocables?.has(route.days[returnAt].id) ? returnAt : route.days.length
   const template = [...route.days.slice(0, at)].reverse()[0] ?? route.days[0]
   const title = name.trim().slice(0, FREE_DAY_NAME_MAX) || FREE_DAY_DEFAULT_NAME
   const day: DayPlan = {

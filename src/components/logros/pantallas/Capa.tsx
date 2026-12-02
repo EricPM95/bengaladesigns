@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { bloquearScroll } from '../../../lib/capasSeguras'
 
 /**
  * La capa de una pantalla completa de los logros (8C2): se pinta en el `body` por encima del Perfil (z-80) y de la barra de abajo, y por debajo de las películas y los avisos de lo ganado.
@@ -11,11 +12,8 @@ export const CapaOculta = createContext(false)
 export function Capa({ children, etiqueta, oscura = false, fondo }: { children: ReactNode; etiqueta: string; oscura?: boolean; fondo?: string }): ReactNode {
   const oculta_ = useContext(CapaOculta)
   useEffect(() => {
-    const previo = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previo
-    }
+    // (P2b) Con cuenta (`bloquearScroll`): dos pantallas abiertas a la vez ya no se pisan al soltar el bloqueo.
+    return bloquearScroll()
   }, [])
   return createPortal(
     <div

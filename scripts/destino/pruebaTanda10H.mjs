@@ -142,7 +142,8 @@ for (const c of casos) {
   const r = await leerHoy(g)
   // (Tanda 10N11, apartado 5) Sin pase, fuera del día de la prueba, HOY es la pantalla de Design (Piezas/Pase Lista 2 y 2b) con la caja de «sin usar» o «ya usado»; el día de la prueba, HOY entero con su franja.
   if (c.tipo === 'franja') {
-    debe(Boolean(r.franja) && /Hoy es tu día de prueba: tienes el Pase Roma completo, gratis, hasta medianoche\. Disfrútalo\./.test(r.franja), 'pantalla', `${c.titulo}: la franja arriba (${r.franja})`)
+    // (P2c) Desde la V66 la franja es una fila de aviso: el título «Hoy es tu día de prueba» y, debajo, el resto de la frase (sin los dos puntos).
+    debe(Boolean(r.franja) && /^Hoy es tu día de prueba\s+tienes el Pase Roma completo, gratis, hasta medianoche\. Disfrútalo\./i.test(r.franja), 'pantalla', `${c.titulo}: la franja arriba (${r.franja})`)
     debe(!/Con el pase tendrás/.test(r.cuerpo) && !r.sinPase, 'pantalla', `${c.titulo}: HOY entero, sin la pantalla de sin pase`)
   } else {
     const usada = c.p.estado === 'gastada'
@@ -151,12 +152,10 @@ for (const c of casos) {
     debe(!r.fila, 'pantalla', `${c.titulo}: ya no sale la fila vieja (${r.fila ?? 'ninguna'})`)
   }
   // El oro de HOY y de Pase Roma en el texto de la fila.
-  const oro = await g.evaluar(`Array.from(document.querySelectorAll('[data-hoy-prueba-fila] [data-marca], [data-franja-prueba] [data-marca]')).map((e) => ({ t: e.textContent, c: getComputedStyle(e).color }))`)
+  // (P2c) El oro dentro del texto era de la franja antigua; la fila de aviso de la V66 va en sus colores. La franja se comprueba como fila de aviso (con su icono) y sin las llaves de la marca.
   if (c.tipo === 'franja') {
-    debe(oro.length > 0 && oro.every((m) => COLORES_ORO.includes(m.c)), 'oro', `${c.titulo}: «${oro.map((m) => m.t).join('», «')}» en oro (${oro.map((m) => m.c).join(' ')})`)
-    const texto = r.filaTexto ?? r.franja ?? ''
-    const cuantosHoy = (texto.match(/\bHOY\b/g) ?? []).length
-    debe(oro.filter((m) => m.t === 'HOY').length >= cuantosHoy, 'oro', `${c.titulo}: todo «HOY» del texto va dentro de Marca`)
+    const fila = await g.evaluar("(() => { const f = document.querySelector('[data-franja-prueba]'); return { icono: Boolean(f?.querySelector('svg')), llaves: /[{}]/.test(f?.innerText ?? '') } })()")
+    debe(fila.icono && !fila.llaves, 'pantalla', `${c.titulo}: la franja es una fila de aviso, con su icono y sin llaves a la vista (${JSON.stringify(fila)})`)
   }
   await sacar(g, c.id, c.titulo, c.texto)
 }

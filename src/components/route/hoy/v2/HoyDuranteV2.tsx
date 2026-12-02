@@ -50,7 +50,7 @@ import { TarjetaDeLlegada } from './TarjetaDeLlegada'
 import { CabeceraParada, LineaDelLogro, TarjetaParada, TuDia, ojoDeParada, useAhoraMin, useUltimaSuma } from './ParadaHoy'
 import { HoyVuelvesH14, datosDeLaSalida } from './VueltaH14'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
-import { TarjetaDeVuelta, leerEnElSitio } from './TarjetaDeVuelta'
+import { TarjetaDeVuelta, leerEnElSitio, trayectoHastaElSitio } from './TarjetaDeVuelta'
 import { HoyDespuesV2 } from './HoyDespuesV2'
 import { abrirElResumenUnaVez, hoyYaEsDespues, useViajeCerrado } from '../../../../lib/cierreDelViaje'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
@@ -421,12 +421,13 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const usaTarjetaDeVuelta = pideVuelo || (vueloPuesto && Boolean(fichas.vuelta.hora))
   const vuelveH14 = (conPase: boolean) => (conPase && usaTarjetaDeVuelta ? <TarjetaDeVuelta route={route} day={day} dateIso={dateIso} mitad={fichas.vuelta} info={infoLlegada} paradas={vigentes} ubicacionReal={ubicacionReal} desde={ubicacion ?? zonaCoords ?? origenCerca ?? route.destinationCoordinates ?? null} ahoraMin={ahoraMinHoy} onVerComoIr={() => fichas.abrir('vuelta')} onVerExplorar={() => explorar('atracciones', null, true)} onAnadirVuelo={anadirVuelo} /> : vueloPuesto || pideVuelo ? <HoyVuelvesH14 route={route} day={day} tarjeta={tarjetaVuelve} mitad={fichas.vuelta} info={infoLlegada} conPase={conPase} onVerComoIr={() => fichas.abrir('vuelta')} onAnadirVuelo={pideVuelo && conPase ? anadirVuelo : undefined} /> : null)
   // (V57) Cuándo hay que salir hacia el aeropuerto (la misma cuenta de la tarjeta) y el estado del vuelo: ¿ya ha salido? ¿las paradas que quedan caben antes de salir?
-  const salidaVuelta = esVuelta && vueloPuesto ? datosDeLaSalida({ route, day, mitad: fichas.vuelta, info: infoLlegada, tren: trenDeLaVuelta }) : null
+  const salidaDeLaTarjeta = esVuelta ? datosDeLaSalida({ route, day, mitad: fichas.vuelta, info: infoLlegada, tren: trenDeLaVuelta }) : null
+  const salidaVuelta = vueloPuesto ? salidaDeLaTarjeta : null
   const vueloMin = minutosDe(salidaVuelta?.hora ?? null)
   const saleMin = minutosDe(salidaVuelta?.hasta ?? null)
   const vueloYaSalio = vueloMin != null && ahoraMinHoy >= vueloMin
   // (V86 §5) Las 2 h de «Ya en el aeropuerto» (o del vuelo) no pasan HOY a «después» mientras el vuelo NO haya salido: la tarjeta del vuelo y su QR siguen hasta su hora de salida. El Resumen del viaje sí sale a las 2 h, una sola vez (V79/V84), aunque HOY siga con el vuelo.
-  const pasaronLasDosHoras = esVuelta && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso), vueloMin })
+  const pasaronLasDosHoras = salidaDeLaTarjeta != null && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso, trayectoHastaElSitio(salidaDeLaTarjeta)), vueloMin })
   useEffect(() => {
     if (pasaronLasDosHoras && !vueloYaSalio && logrosActivos()) abrirElResumenUnaVez(route.id)
   }, [pasaronLasDosHoras, vueloYaSalio, route.id])

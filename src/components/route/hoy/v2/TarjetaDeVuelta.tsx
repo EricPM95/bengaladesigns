@@ -91,12 +91,15 @@ function leerSalida(route: Route, dateIso: string): number | null {
 
 /** (V74, 35) El minuto en que ya estabas EN EL AEROPUERTO (GPS, o pasado el trayecto desde [Salgo hacia…]): un recuerdo de este móvil, por viaje y día. El resumen del viaje sale 2 horas después. */
 const claveEnElSitio = (route: Route, dateIso: string) => `trazo:hoy:enaeropuerto:${route.id}:${dateIso}`
-export function leerEnElSitio(route: Route, dateIso: string): number | null {
+export const trayectoHastaElSitio = (salida: { trayectoMin: number | null }): number => salida.trayectoMin ?? 30
+
+/** (P2c, 4) `trayectoMin`: el MISMO trayecto que usa la tarjeta (`trayectoHastaElSitio`), para que el resumen salga 2 h después de llegar de verdad, en todos los destinos. */
+export function leerEnElSitio(route: Route, dateIso: string, trayectoMin: number): number | null {
   try {
     const v = localStorage.getItem(claveEnElSitio(route, dateIso))
     if (v != null) return Number(v)
     const s = leerSalida(route, dateIso)
-    return s == null ? null : s + 30 // el trayecto que la tarjeta da por defecto (`salida.trayectoMin ?? 30`)
+    return s == null ? null : s + trayectoMin
   } catch {
     return null
   }
@@ -150,7 +153,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const codigoDeHoy = escalaDeHoy ? (billeteDeEscala?.codigo ?? null) : (guardado?.codigo ?? null)
   const retraso = route.departureRetraso && route.departureRetraso.para === route.departureFlightTime && route.departureRetraso.antes && route.departureRetraso.antes !== route.departureRetraso.para ? route.departureRetraso.antes : null
   const dentroDelSitio = Boolean(ubicacionReal && mitad.point?.coordenadas && hasRealCoordinates(mitad.point.coordenadas) && haversineMeters(ubicacionReal, mitad.point.coordenadas) <= 1500)
-  const trayecto = salida.trayectoMin ?? 30
+  const trayecto = trayectoHastaElSitio(salida)
   const yaEnElSitio = dentroDelSitio || (salioMin != null && ahoraMin >= salioMin + trayecto)
   const decamino = salioMin != null && !yaEnElSitio
   // (V74, 35) Se apunta UNA vez el minuto en que ya estás en el aeropuerto (para sacar el resumen del viaje 2 h después, aunque la tarjeta ya no esté en pantalla).

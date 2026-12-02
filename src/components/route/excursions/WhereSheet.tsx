@@ -8,6 +8,7 @@ import { isDayPinned } from '../../../lib/bookings'
 import { HojaDia, filasDeDias } from '../../ui/HojaDia'
 import { ponerExcursionEnElDia } from '../../../lib/dayInterruptor'
 import { elDia } from '../../../lib/nombreDeDia'
+import { sePuedeAnadirUnDia } from '../../../lib/fechasDelViaje'
 
 /**
  * «¿Dónde la ponemos?» (PARA_CODE_EXCURSIONES, 3): sube desde abajo con su tirador y su cruz. Sin avisos: el viajero decide. Sustituir un
@@ -19,7 +20,9 @@ export function WhereSheet({ route, excursion, onClose }: { route: Route; excurs
   const reservations = useRouteStore((state) => state.reservations)
   // (Un día fijado por una excursión reservada no se ofrece: lo reservado no se sustituye.)
   const days = excursionTargetDays(route).filter((day) => !isDayPinned(route, reservations, day))
-  const newDayAllowed = canAddDay(route)
+  // (P2c) Con el viaje acabado no se añaden días: la opción del día nuevo no sale.
+  const hayDiaNuevo = sePuedeAnadirUnDia(route, useRouteStore.getState().dev_simulated_today_iso)
+  const newDayAllowed = hayDiaNuevo && canAddDay(route)
   const [choice, setChoice] = useState<string>(days[0]?.id ?? (newDayAllowed ? 'new' : ''))
   const chosenDay = days.find((day) => day.id === choice) ?? null
 
@@ -46,7 +49,7 @@ export function WhereSheet({ route, excursion, onClose }: { route: Route; excurs
       z={95}
       datos="where-excursion"
     >
-      <button
+      {hayDiaNuevo && <button
         type="button"
         disabled={!newDayAllowed}
         onClick={() => setChoice('new')}
@@ -54,7 +57,7 @@ export function WhereSheet({ route, excursion, onClose }: { route: Route; excurs
       >
         <span className="block text-[14px] font-semibold">{newDayAllowed ? 'O añádela en un día nuevo' : 'Máximo 14 días'}</span>
         <span className="block text-[12px] opacity-70">Se añade a tu viaje como «{excursion.title}»</span>
-      </button>
+      </button>}
     </HojaDia>
   )
 }

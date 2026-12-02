@@ -27,7 +27,7 @@ export function NivelYBarra({ exp }: { exp: ExpDelPerfil }): ReactNode {
 }
 
 /**
- * LA EXP EN PEQUEÑO, DEBAJO DE LA CABECERA (Tanda 10N5, apartado 4, `Piezas/Perfil Orden`, exactamente igual): una barra fina de 6 px y debajo «0 / 500 · Te faltan 500 para el nivel 2».
+ * LA EXP EN PEQUEÑO, DEBAJO DE LA CABECERA (Tanda 10N5, apartado 4, `Piezas/Perfil Orden`): una barra fina de 6 px y debajo (P2b, 5) «0 de 500 EXP para el nivel 2» y «Te faltan 500 EXP · 0 EXP en total» (antes «0 / 500»: no se sabía si era el total o lo del nivel).
  * Sustituye a la tarjeta oscura grande de antes (la EXP total, el sorteo y la vitrina siguen donde estaban). Los números salen del servidor, como siempre.
  */
 export function ExpEnPequeno({ exp }: { exp: ExpDelPerfil }): ReactNode {
@@ -37,12 +37,13 @@ export function ExpEnPequeno({ exp }: { exp: ExpDelPerfil }): ReactNode {
       <span role="progressbar" aria-valuemin={0} aria-valuemax={exp.exp_para_siguiente} aria-valuenow={exp.exp_en_nivel} style={{ display: 'block', height: 9, borderRadius: 5, background: 'rgba(28,34,48,.1)', overflow: 'hidden' }}>
         <span style={{ display: 'block', height: '100%', width: `${pct}%`, borderRadius: 5, background: 'linear-gradient(90deg,#C99A44,#F3D88F)' }} />
       </span>
-      <span data-exp-linea style={{ display: 'flex', justifyContent: 'space-between', gap: 8, font: "500 12px 'Geist'", color: 'rgba(28,34,48,.65)' }}>
-        <span data-exp-numeros style={{ whiteSpace: 'nowrap' }}>
-          {miles(exp.exp_en_nivel)} / {miles(exp.exp_para_siguiente)}
+      {/* (P2b, 5) Claro: lo que lleva DENTRO del nivel y lo que cuesta, con a dónde va («330 de 500 EXP para el nivel 2»); debajo, lo que falta y la EXP total (así no se confunde el total con lo del nivel). */}
+      <span data-exp-linea style={{ display: 'flex', flexDirection: 'column', gap: 2, font: "500 12px 'Geist'", color: 'rgba(28,34,48,.65)' }}>
+        <span data-exp-numeros style={{ color: '#1C2230', fontWeight: 700, font: "700 13.5px 'Geist'" }}>
+          {miles(exp.exp_en_nivel)} de {miles(exp.exp_para_siguiente)} EXP {exp.maximo ? 'para la siguiente estrella' : `para el nivel ${exp.nivel + 1}`}
         </span>
-        <span data-exp-falta style={{ color: '#6F4E37', fontWeight: 600, textAlign: 'right' }}>
-          {exp.maximo ? `Te faltan ${miles(exp.falta)} EXP para la siguiente estrella` : `Te faltan ${miles(exp.falta)} EXP para el nivel ${exp.nivel + 1}`}
+        <span data-exp-falta style={{ color: '#6F4E37', fontWeight: 600 }}>
+          Te faltan {miles(exp.falta)} EXP · <span data-exp-total-linea>{miles(exp.exp)} EXP en total</span>
         </span>
       </span>
     </div>

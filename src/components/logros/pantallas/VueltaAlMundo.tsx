@@ -43,9 +43,11 @@ function useConteo(total: number, quieto: boolean): number {
       return undefined
     }
     let raf = 0
-    const inicio = performance.now()
+    // (P2b, 2) La cuenta empieza en el PRIMER fotograma pintado (como el sonido, que espera al mismo): con un primer pintado pesado, el número ya no salta por delante de lo que se ve.
+    let inicio = -1
     const dura = 1400
     const paso = (ahora: number) => {
+      if (inicio < 0) inicio = ahora
       const t = Math.min(1, (ahora - inicio) / dura)
       setValor(total * (1 - Math.pow(1 - t, 3)))
       if (t < 1) raf = requestAnimationFrame(paso)

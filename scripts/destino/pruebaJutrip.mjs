@@ -317,7 +317,7 @@ console.log('4. Los 14 emblemas')
     await app.evaluar('window.__rutaPrueba().then(() => true)')
     await app.esp(6000)
     for (let i = 0; i < 4; i++) {
-      const cerrado = await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
+      const cerrado = await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale|Empezar mi día)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
       if (!cerrado) break
       await app.esp(600)
     }
@@ -327,7 +327,7 @@ console.log('4. Los 14 emblemas')
     for (let i = 0; i < 40 && !abierta; i++) {
       await app.esp(500)
       // (Y si sale el aviso de la temporada, se cierra.)
-      await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale)$/.test((x.textContent || '').trim())); b?.click(); return true })()")
+      await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale|Empezar mi día)$/.test((x.textContent || '').trim())); b?.click(); return true })()")
       abierta = await app.evaluar("Boolean(document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]'))")
     }
     debe(abierta, 'pelicula', `${id}: la película se abre`)
@@ -512,7 +512,7 @@ for (const f of ['src/lib/tagColors.ts', 'src/lib/dayColors.ts']) {
   await app.evaluar('window.__rutaPrueba().then(() => true)')
   await app.esp(6000)
   for (let i = 0; i < 4; i++) {
-    const cerrado = await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
+    const cerrado = await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Entendido|Vale|Empezar mi día)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
     if (!cerrado) break
     await app.esp(600)
   }

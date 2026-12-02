@@ -8,6 +8,7 @@ import { manualShrinkNotice, type ManualShrinkNotice } from '../../lib/manualDur
 import { useDestinationExcursions } from '../../lib/destinationExcursions'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
+import { cambianLasFechas, diasIntocables, inicioDelViajeFijo, puedeCambiarLasFechas } from '../../lib/fechasDelViaje'
 
 /**
  * Fechas puestas desde el botón del mapa (PROMPT_PENDIENTE G). En los destinos curados (horas del motor), la ruta se
@@ -56,8 +57,13 @@ export function useDatesChange(route: Route | null) {
 
   const onChangeDateRange = (dateRange: DateRange | undefined) => {
     if (!route) return
+    // (P2b, 3; P2c) La regla de las fechas (el calendario ya solo ofrece lo que se puede; esto es por si llega por otro camino): durante el viaje solo se mueve la vuelta; acabado, nada.
+    const simulada = useRouteStore.getState().dev_simulated_today_iso
+    if (!puedeCambiarLasFechas(route, dateRange, simulada)) return
+    // (P2c) Con el viaje en marcha, tocar la misma vuelta no rehace nada.
+    if (inicioDelViajeFijo(route, simulada) && !cambianLasFechas(route.answers.dateRange, dateRange)) return
     if (isManualRoute(route)) {
-      const notice = manualShrinkNotice(route, dateRange, reservations, nombresCortos)
+      const notice = manualShrinkNotice(route, dateRange, reservations, nombresCortos, diasIntocables(route, simulada))
       if (notice) setManualShrink(notice)
       else setRouteDateRange(dateRange)
       return
@@ -81,6 +87,10 @@ export function useDatesChange(route: Route | null) {
     setPending(null)
   }
 
+  // (P2c) Los días con cambios que se van a perder: hoy y los días pasados no se tocan.
+  const intocables = pending ? diasIntocables(route, useRouteStore.getState().dev_simulated_today_iso) : null
+  const conCambios = pending && route ? route.days.filter((day) => day.originalSnapshot && !intocables?.has(day.id)) : []
+
   const dialog = pending
     ? createPortal(
         <div className="fixed inset-0 z-[80] flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-labelledby="dates-change-heading">
@@ -91,8 +101,8 @@ export function useDatesChange(route: Route | null) {
             <h2 id="dates-change-heading" className="mt-2 font-display text-[24px] leading-[1.15] text-text">
               Vamos a ajustar tu ruta a estas fechas y algunos días pueden cambiar. ¿Seguimos?
             </h2>
-            {route && route.days.some((day) => day.originalSnapshot) && (
-              <p className="mt-3 text-[14.5px] leading-relaxed text-text-soft">Perderás los cambios que hiciste en {changedDaysText(route, route.days.filter((day) => day.originalSnapshot).map((day) => day.dayNumber))}.</p>
+            {route && conCambios.length > 0 && (
+              <p className="mt-3 text-[14.5px] leading-relaxed text-text-soft">Perderás los cambios que hiciste en {changedDaysText(route, conCambios.map((day) => day.dayNumber))}.</p>
             )}
             <div className="mt-5 flex gap-2">
               <button type="button" onClick={keep} disabled={saving} className="h-12 flex-1 rounded-full border border-text/15 text-[15px] font-medium text-text transition-colors hover:bg-bg-hover disabled:opacity-60">

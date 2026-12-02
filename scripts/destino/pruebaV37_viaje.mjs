@@ -167,6 +167,8 @@ try {
     salida.huellaIgnoraCopia = P.canonico({ a: 1, originalRoute: { x: 1 } }) === P.canonico({ a: 1 })
     // la varita: vuelve a la original aunque el viaje se subiera sin ella
     salida.cambiadoAntes = R.destinoCambiado(store.getState().route, dia.city)
+    // (P2c) El viaje de esta prueba tiene fechas fijas ya pasadas y un viaje acabado no deja recuperar la ruta: el «hoy» simulado se pone antes del viaje.
+    store.setState({ dev_simulated_today_iso: '2020-01-01' })
     store.getState().restoreOriginalRoute()
     const tras = store.getState().route
     salida.varitaRestaura = tras.days.find((d) => d.id === dia.id).title === original.days.find((d) => d.id === dia.id).title && !tras.editedManually

@@ -130,7 +130,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     debe(o.ajustes.w === 40 && o.cerrar.w === 40 && o.ajustes.x > 300 && o.cerrar.x > 360 && o.ajustes.y < 40 && o.cerrar.y < 40, 'arriba', `solo los ajustes y la ✕ arriba a la derecha (ajustes ${JSON.stringify(o.ajustes)}, ✕ ${JSON.stringify(o.cerrar)})`)
     debe(o.hola === 'Hola, Viajes', 'nombre', `«Hola, Viajes» con la primera en mayúscula (sale «${o.hola}»)`)
     debe(/^Nivel \d+ · \S+/.test(o.nivel ?? ''), 'cabecera', `«${o.nivel}» (nivel y rango de verdad)`)
-    debe(/^[\d.]+ \/ [\d.]+ Te faltan [\d.]+ EXP para el nivel \d+$/.test((o.expLinea ?? '').replace(/\s+/g, ' ')), 'EXP', `la EXP en pequeño (V8): «${o.expLinea}»`)
+    debe(/^[\d.]+ de [\d.]+ EXP para el nivel \d+ Te faltan [\d.]+ EXP · [\d.]+ EXP en total$/.test((o.expLinea ?? '').replace(/\s+/g, ' ')), 'EXP', `la EXP en pequeño (V8, P2b: «N de M EXP para el nivel X», lo que falta y la EXP en total): «${o.expLinea}»`)
     debe(o.cabecera < o.exp && o.exp < o.viajes && o.viajes < o.vitrina && o.vitrina < o.pasaporte && o.pasaporte < o.billete, 'orden', `orden de arriba abajo: cabecera ${o.cabecera} < EXP ${o.exp} < Mis viajes ${o.viajes} < vitrina ${o.vitrina} < pasaporte ${o.pasaporte} < sorteo ${o.billete}`)
     debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 26 && o.mas.bajo <= 30, '[+]', `el [+] mide 72 (V31), va en medio y a 28 del borde de abajo (${JSON.stringify(o.mas)})`)
     debe(o.fila.desborda && o.fila.overflow === 'auto', 'viajes', '«Mis viajes» se desliza de lado')

@@ -54,8 +54,8 @@ export interface ManualResizePlan {
 /** (10S5) Para la frase del aviso: «viernes 12» (el día entero, en minúscula) o «día 3». */
 const labelOf = (route: Route, dayNumber: number): string => diaProsa(route, dayNumber)
 
-/** Los días que dejan de estar, dado el rango nuevo. */
-export function planManualResize(route: Route, dateRange: DateRange | undefined): ManualResizePlan {
+/** Los días que dejan de estar, dado el rango nuevo. (P2c) `intocables`: hoy y los días pasados de un viaje en marcha, que nunca se quitan ni se mueven (son los primeros). */
+export function planManualResize(route: Route, dateRange: DateRange | undefined, intocables: ReadonlySet<string> = new Set()): ManualResizePlan {
   const current = route.days.length
   const span = dateRange ? daysBetweenInclusive(dateRange.start, dateRange.end) : null
   if (span == null) return { current, target: null, add: 0, remove: [], removed: [] }
@@ -72,6 +72,7 @@ export function planManualResize(route: Route, dateRange: DateRange | undefined)
   }
   const ordered = route.days
     .map((day, index) => ({ day, index, key: key(day, index) }))
+    .filter((entry) => !intocables.has(entry.day.id))
     .sort((a, b) => a.key - b.key)
     .slice(0, quitar)
   const remove = ordered.map((entry) => entry.day.id)
@@ -153,8 +154,8 @@ export interface ManualShrinkNotice {
   text: string
 }
 
-export function manualShrinkNotice(route: Route, dateRange: DateRange | undefined, reservations: Reservation[], nombresCortos?: Record<string, string>): ManualShrinkNotice | null {
-  const plan = planManualResize(route, dateRange)
+export function manualShrinkNotice(route: Route, dateRange: DateRange | undefined, reservations: Reservation[], nombresCortos?: Record<string, string>, intocables?: ReadonlySet<string>): ManualShrinkNotice | null {
+  const plan = planManualResize(route, dateRange, intocables)
   if (plan.removed.length === 0) return null
   const removedReservations = reservationsOfDays(route, reservations, new Set(plan.remove))
   return { dateRange, removed: plan.removed, removedReservations, text: manualRemovalText(plan.removed, removedReservations, route, nombresCortos) }
@@ -171,9 +172,9 @@ function freshDayId(days: DayPlan[], taken: Set<string>): string {
  * Pone las fechas nuevas en la ruta a mano y ajusta sus días: añade vacíos o quita los que `planManualResize` dice (con todo lo que tengan: quien llama ya preguntó).
  * Los días que aún se llaman como los puso la app («lun 13 oct», «Día 2») pasan a llamarse por las fechas nuevas; los que el viajero renombró se quedan.
  */
-export function resizeManualRoute(route: Route, dateRange: DateRange | undefined): Route {
+export function resizeManualRoute(route: Route, dateRange: DateRange | undefined, intocables: ReadonlySet<string> = new Set()): Route {
   const antes = route.answers
-  const plan = planManualResize(route, dateRange)
+  const plan = planManualResize(route, dateRange, intocables)
   // Qué días llevan todavía el nombre de la app (con el número que tenían, antes de renumerar).
   const nombreDeLaApp = new Set(route.days.filter((day) => !day.userAdded && !day.nameByUser && day.title === manualDayName({ answers: antes }, day.dayNumber)).map((day) => day.id))
   const quitar = new Set(plan.remove)
@@ -188,8 +189,8 @@ export function resizeManualRoute(route: Route, dateRange: DateRange | undefined
       nuevos.push(id)
       return { id, dayNumber: 0, city: template?.city ?? route.destination, countryCode: template?.countryCode ?? null, title: '', curatedTitle: '', stops: [], meals: [], dayType: 'manual' as const }
     })
-    // Delante del último día (la vuelta); con un solo día, detrás.
-    const at = days.length > 1 ? days.length - 1 : days.length
+    // Delante del último día (la vuelta); con un solo día, detrás. (P2c) Nunca delante de hoy ni de un día pasado.
+    const at = Math.max(days.length > 1 ? days.length - 1 : days.length, days.filter((day) => intocables.has(day.id)).length)
     days = [...days.slice(0, at), ...added, ...days.slice(at)]
   }
   days = days.map((day, index) => ({ ...day, dayNumber: index + 1 }))

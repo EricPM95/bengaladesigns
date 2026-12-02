@@ -20,6 +20,8 @@ interface TrazoCalendarProps {
   onSelect: (start: number | null, end: number | null) => void
   /** En cuanto se elige el día de llegada: su mes, para el ambiente de estación de fondo. */
   onPreviewMonth?: (month: number | null) => void
+  /** (P2c) Viaje en marcha: el día de empezar (el de `dateRange`) está fijo y solo se elige la vuelta, desde `desde` (hoy en el destino, AAAA-MM-DD). */
+  soloVuelta?: { desde: string }
 }
 
 /**
@@ -27,12 +29,14 @@ interface TrazoCalendarProps {
  * (StepDates) y los cambios de fechas de dentro de la app (DatesCalendarModal) usen el MISMO, sin duplicarlo. Rango de ida y
  * vuelta, de 21 días como mucho, sin días pasados, con el resumen «3 jun → 9 jun · 7 días» debajo.
  */
-export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCalendarProps) {
+export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth, soloVuelta }: TrazoCalendarProps) {
   // (V92b) Con el «Modo viajes de prueba» del administrador encendido, el calendario deja elegir días anteriores a hoy (un viaje pasado queda como viaje terminado). Apagado, y para cualquier viajero, como siempre.
   const pruebas = useModoPruebas((s) => s.activo)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const initial = dateRange ? isoToLocalDate(dateRange.start) : today
+  const desdeMs = soloVuelta ? isoToLocalDate(soloVuelta.desde).getTime() : null
+  // (P2c) Con el viaje en marcha se abre en el mes de hoy: es donde se puede elegir.
+  const initial = soloVuelta ? isoToLocalDate(soloVuelta.desde) : dateRange ? isoToLocalDate(dateRange.start) : today
   const [cy, setCy] = useState(initial.getFullYear())
   const [cm, setCm] = useState(initial.getMonth())
   const [start, setStart] = useState<number | null>(dateRange ? isoToLocalDate(dateRange.start).getTime() : null)
@@ -41,10 +45,15 @@ export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCale
   const first = new Date(cy, cm, 1)
   const offset = (first.getDay() + 6) % 7
   const daysInMonth = new Date(cy, cm + 1, 0).getDate()
-  const atMin = !pruebas && cy === today.getFullYear() && cm === today.getMonth()
+  const atMin = !pruebas && !soloVuelta && cy === today.getFullYear() && cm === today.getMonth()
   const maxEnd = start ? start + (CALENDAR_MAX_DAYS - 1) * 864e5 : null
 
   const clickDay = (ts: number) => {
+    if (soloVuelta) {
+      setEnd(ts)
+      onSelect(start, ts)
+      return
+    }
     const next = tocarDiaDelRango({ start, end }, ts, CALENDAR_MAX_DAYS)
     if (!next) return
     setStart(next.start)
@@ -110,8 +119,8 @@ export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCale
         {cells.map((cell) => {
           if (cell.ts == null) return <span key={cell.key} />
           const ts = cell.ts
-          const past = diaPasadoSinElegir(ts, today.getTime(), pruebas)
-          const tooFar = Boolean(start && !end && maxEnd && ts > maxEnd)
+          const past = desdeMs != null ? ts < desdeMs : diaPasadoSinElegir(ts, today.getTime(), pruebas)
+          const tooFar = Boolean(start && (soloVuelta || !end) && maxEnd && ts > maxEnd)
           const disabled = past || tooFar
           const isEdge = ts === start || ts === end
           const inRange = Boolean(start && end && ts > start && ts < end)
@@ -129,7 +138,7 @@ export function TrazoCalendar({ dateRange, onSelect, onPreviewMonth }: TrazoCale
                 color: isEdge ? '#FFFFFF' : INK,
                 font: `${isEdge ? 600 : 400} 14px 'Geist'`,
                 cursor: disabled ? 'default' : 'pointer',
-                opacity: disabled ? 0.28 : 1,
+                opacity: disabled && !(soloVuelta && isEdge) ? 0.28 : 1,
                 transition: 'background .25s,color .25s',
               }}
             >

@@ -20,13 +20,16 @@ anadir docs/dias/CHECKLIST_V68_V71.md docs/dias/REPASO_V68_V71.html docs/dias/_d
 anadir docs/dias/catalogo docs/dias/REPASO_V66_V67.html docs/dias/V6*_log_*.json
 anadir docs/civitatis docs/dias/PROMPT_SEGUIDO_V60_A_V65.md docs/dias/${T}_puntos.json
 anadir docs/dias/CHECKLIST_P2a_P2b.md docs/dias/_bateria_p2a.json docs/dias/_bateria_p2a.md docs/dias/PROMPT_SEGUIDO_P2a_P2b.md
+# (P2c) La P2b se sube junto a la P2c: sus informes, y la lista del iPhone de P2c/V93 y la comprobación de la migración.
+anadir docs/dias/REPASO_P2b.md docs/dias/DECISIONES_P2b.md docs/dias/P2b_puntos.json docs/dias/P2b_capturas docs/dias/P2b_PROPUESTA_MIGRACION_FECHAS.sql docs/dias/_bateria_p2b.json docs/dias/_p2b_finales.json docs/dias/_p2b_repeticion.json
+anadir docs/dias/CHECKLIST_P2c_V93.md docs/dias/COMPROBAR_0096.sql docs/dias/_bateria_p2c.json docs/dias/_bateria_p2c.md docs/dias/_p2c_repeticion.json docs/dias/_p2c_repeticion_largas.json
 anadir docs/diseno/proyecto docs/dias/capturas_jutrip/hoy2b_reto_3_4.jpg docs/dias/CHECKLIST_V82_V85.md docs/dias/CHECKLIST_V86b_V86g.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')
 [ -n "$SOBRA" ] && { echo "QUEDA CODIGO SIN SUBIR (añádelo al script o revísalo):"; echo "$SOBRA"; exit 6; }
 git diff --cached --name-only | grep -Ei '(^|/)\.env' && { echo ".ENV EN EL COMMIT"; exit 3; }
-git diff --cached -- . ':!scripts/destino/_subirTanda.sh' ':!supabase/migrations' ':!docs/dias/COMPROBAR_*.sql' ':!docs/dias/CATALOGO_AVISOS.html' ':!docs/dias/REPASO_V*.html' ':!docs/dias/REPASO_FINDE.html' ':!docs/dias/REPASO_V82_V85.html' ':!docs/dias/REPASO_V86_V88.html' ':!docs/dias/REPASO_V86b_V86g.html' ':!docs/dias/REPASO_V86h_V90.html' ':!docs/dias/catalogo' | grep -E '^\+' | grep -Ei '(sk-[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{30,}|service_role)' | head -n 2 | grep . && { echo "POSIBLE CLAVE"; exit 4; }
+git diff --cached -- . ':!scripts/destino/_subirTanda.sh' ':!supabase/migrations' ':!docs/dias/COMPROBAR_*.sql' ':!docs/dias/P2b_PROPUESTA_MIGRACION_FECHAS.sql' ':!docs/dias/CATALOGO_AVISOS.html' ':!docs/dias/REPASO_V*.html' ':!docs/dias/REPASO_FINDE.html' ':!docs/dias/REPASO_V82_V85.html' ':!docs/dias/REPASO_V86_V88.html' ':!docs/dias/REPASO_V86b_V86g.html' ':!docs/dias/REPASO_V86h_V90.html' ':!docs/dias/catalogo' | grep -E '^\+' | grep -Ei '(sk-[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{30,}|service_role)' | head -n 2 | grep . && { echo "POSIBLE CLAVE"; exit 4; }
 git commit -q -m "$MSG
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" || { echo "NADA QUE COMMITEAR"; }

@@ -70,7 +70,8 @@ export async function navegador(app, debe, { capturas = false, produccion = fals
   await ev(`${MODO}.getState().poner(false)`)
   await app.esp(800)
   const sinModo = await celdas()
-  debe(sinModo.length >= 28 && sinModo.every((c) => c.off === true), 'calendario', `APAGADO: los mismos días de noviembre están todos bloqueados (${sinModo.filter((c) => c.off).length} de ${sinModo.length})`)
+  // (P2b) Apagado, un viaje TERMINADO ya no enseña el calendario: enseña la línea «El viaje ya ha empezado: las fechas no se pueden cambiar.».
+  debe(sinModo.length === 0 && (await ev("Boolean(document.querySelector('[data-fechas-bloqueadas]'))")) === true, 'calendario', 'APAGADO: en vez del calendario sale la línea de fechas bloqueadas (P2b)')
   debe((await ev("Boolean(document.querySelector('[data-modo-pruebas]'))")) === false, 'pastilla', 'apagado, la pastilla desaparece')
   await foto('05_calendario_apagado')
   await ev(`${MODO}.getState().poner(true)`)

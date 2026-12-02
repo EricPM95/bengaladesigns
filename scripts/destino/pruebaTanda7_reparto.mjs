@@ -33,6 +33,9 @@ const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 864000
 
 const { M, ponerVersion, limpiar } = await prepararSSR('scripts/destino/_tanda7_reparto_entrada.tsx')
 const { runGeneration, useRouteStore, addFreeDay, tripModes, rehacerPorCambioDeVuelo, terminarRehacer, tarjetaHoyVuelvesDelDia, transportContextOf, buildManualRoute, anadirExcursionEnDiaNuevo, vueltaCambiada, datosParaMotor, fetchArrivalInfo } = M
+// (P2c) Los viajes de esta prueba tienen fechas fijas que ya han pasado y un viaje acabado ya no cambia sus fechas ni sus días: la prueba se coloca ANTES del viaje (el «hoy» simulado). `setRoute` lo borra, así que se vuelve a poner.
+const setRouteDeLaApp = useRouteStore.getState().setRoute
+useRouteStore.setState({ dev_simulated_today_iso: '2026-01-01', setRoute: (...a) => { setRouteDeLaApp(...a); useRouteStore.setState({ dev_simulated_today_iso: '2026-01-01' }) } })
 const consolaError = console.error
 console.error = (...a) => (/useLayoutEffect|Warning:|act\(/.test(String(a[0])) ? undefined : consolaError(...a))
 const info = await fetchArrivalInfo('Roma')

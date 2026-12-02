@@ -295,6 +295,9 @@ try {
 
   /* ── 1b · Las confirmaciones que se quedan, en la app ── */
   console.log('1b. Eliminar un día')
+  // (P2c) El viaje de pruebas tiene fechas fijas ya pasadas y un viaje acabado no deja quitar días: el «hoy» simulado se pone antes del viaje.
+  await store("s.setDevSimulatedTodayIso('2026-01-01'); return true")
+  await esp(600)
   await verDia(1)
   const abreDia = await ev(`(() => { const b = document.querySelector('[data-menu-hoja="dia"]') ?? Array.from(document.querySelectorAll('button')).find((x) => /Opciones del día/.test(x.getAttribute('aria-label') ?? '')); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true })()`)
   await esp(900)

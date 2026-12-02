@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { sonar } from '../../../lib/sonidos'
 import { ICONOS } from '../../../lib/iconos'
 import { datosDePrueba, pedirEstado } from './api'
+import { demoActivo } from '../../../lib/logros'
+import { hoyDelViaje } from '../../../lib/diasPasados'
 import { FONDO_NOCHE, ORO } from './base'
 import { Insignia, Sello, type GradoDeSello } from '../dibujos'
 import { llamar } from '../../../lib/logros'
@@ -35,14 +37,20 @@ export function yaVisto(): boolean {
  * Mira si hoy es un día del viaje y aún no se ha enseñado EN ESTE VIAJE; si toca, lo abre. (V86i) Una vez por viaje, apuntado dentro del viaje: el segundo viaje lo vuelve a enseñar.
  * Consulta: la de siempre (`pedirEstado`, una vez al abrir el viaje mientras no se haya enseñado); en cuanto sale, ninguna más.
  */
+/** (P2b, 4) Las fechas del viaje ABIERTO y el «hoy» de su destino (o el simulado del modo de pruebas), en el formato del estado del servidor. Sin fechas, null. */
+export function fechasDelViajeAbierto(): { viaje: { inicio: string; fin: string; hoy: string } } | null {
+  const ruta = useRouteStore.getState().route
+  const rango = ruta?.answers?.dateRange
+  return ruta && rango?.start && rango?.end ? { viaje: { inicio: rango.start, fin: rango.end, hoy: hoyDelViaje(ruta, useRouteStore.getState().dev_simulated_today_iso) } } : null
+}
+
 export async function comprobarPrimerDia(tripId: string, estadoDado?: { viaje: { inicio: string; fin: string; hoy: string } }): Promise<void> {
   if (yaVisto()) return
-  const idAlEmpezar = useRouteStore.getState().route?.id
-  // (`estadoDado` solo lo usan las pruebas: el estado del viaje sin preguntar al servidor.)
-  const e = estadoDado ?? (await pedirEstado(tripId))
+  // (P2b, 4) Las fechas son las del viaje ABIERTO y el «hoy» el de su destino (los mismos que usa DÍAS): ya no se espera a que el servidor pueda leer el viaje. Antes, al CREAR un viaje que empezaba hoy, la primera
+  // pregunta llegaba antes de que el viaje estuviera guardado, no contestaba y nadie volvía a preguntar: «Tu primer día» no salía. (`estadoDado` solo lo usan las pruebas.)
+  // (En el modo demo de desarrollo, que no tiene Supabase, se sigue usando el estado de mentira de la demo.)
+  const e = estadoDado ?? (demoActivo() ? await pedirEstado(tripId) : fechasDelViajeAbierto())
   if (!e) return
-  // Si mientras tanto se cambió de viaje, esta respuesta ya no es de este viaje.
-  if (useRouteStore.getState().route?.id !== idAlEmpezar) return
   const { inicio, fin, hoy } = e.viaje
   const d = decidirPrimerDia({ visto: yaVisto(), antiguoMarcado: leer(CLAVE_PRIMER_DIA_DE_ANTES), migrado: leer(CLAVE_PRIMER_DIA_MIGRADO), hoy, inicio, fin })
   if (d === 'migrar') {
@@ -163,24 +171,49 @@ export default function PrimerDia({ alCerrar, datos: datosDados }: { alCerrar?: 
   const tripId = useSyncStore((s) => s.activeTripId)
   // Los datos: los del estudio (ejemplo), los puestos a mano (pruebas y capturas) o los del servidor (una sola petición al abrir la pantalla).
   const [datos, setDatos] = useState<DatosDelPrimerDia | null>(datosDados ?? (alCerrar ? DATOS_DE_EJEMPLO : (datosDePrueba.primerDia ?? null)))
+  // (P2b, 4) La pantalla NO se pinta hasta tener sus datos (o saber que no van a llegar): antes salía ya con «Cómo funciona» arriba y, al llegar las filas, todo se corría hacia abajo y saltaba al principio.
+  const [sinDatos, setSinDatos] = useState(false)
   useEffect(() => {
-    if (datos || !tripId) return undefined
+    if (datos || !tripId) {
+      if (!datos) setSinDatos(true)
+      return undefined
+    }
     let vivo = true
-    // Consulta: UNA vez, al enseñar «Tu primer día» (una vez por viaje); baja ~1 KB.
-    void llamar<{ ok: boolean } & DatosDelPrimerDia>(`/api/logros/primer-dia?trip_id=${encodeURIComponent(tripId)}`).then((r) => {
+    // Consulta: al enseñar «Tu primer día» (una vez por viaje); baja ~1 KB. Si el viaje aún no se puede leer (acaba de crearse), una segunda vez a los 2,5 s y se acabó (nunca un bucle).
+    const pedir = async (): Promise<boolean> => {
+      const r = await llamar<{ ok: boolean } & DatosDelPrimerDia>(`/api/logros/primer-dia?trip_id=${encodeURIComponent(tripId)}`)
       if (vivo && r?.ok) setDatos(r)
+      return Boolean(r?.ok)
+    }
+    const espera = window.setTimeout(() => {
+      if (vivo) setSinDatos(true)
+    }, 6000)
+    void pedir().then((ok) => {
+      if (ok || !vivo) return
+      window.setTimeout(() => {
+        if (vivo) void pedir().then((ok2) => vivo && !ok2 && setSinDatos(true))
+      }, 2500)
     })
     return () => {
       vivo = false
+      window.clearTimeout(espera)
     }
   }, [datos, tripId])
+  const visible = Boolean(datos) || sinDatos || !tripId
+  // Abierta, siempre empieza ARRIBA (nunca a mitad de «Cómo funciona»).
+  const cuerpo = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (visible && cuerpo.current) cuerpo.current.scrollTop = 0
+  }, [visible])
   // (V86i) «Tu primer día en Lanzarote»: el destino del viaje abierto (en el estudio de sonidos, el de ejemplo).
   const destino = useRouteStore((s) => s.route?.destination)
   const ciudad = datos?.ciudad ?? (alCerrar ? 'Roma' : destino ? destino.split(',')[0]!.trim() : '')
   // (V35B) Suena al abrirse (un brillo, un clic por fila y un brillo al acabar), salvo dentro del visor de /admin/sonidos, que ya lo hace sonar él.
+  // (P2b, 2) Suena cuando la pantalla YA se ve (no mientras espera sus datos).
   useEffect(() => {
+    if (!visible) return
     if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('primer_dia')
-  }, [])
+  }, [visible])
   const cerrar = () => {
     // (V35B) Dentro del estudio de sonidos no se apunta que «ya se vio»: solo se cierra.
     if (alCerrar) return alCerrar()
@@ -190,9 +223,10 @@ export default function PrimerDia({ alCerrar, datos: datosDados }: { alCerrar?: 
   }
   const filas = datos ? filasDelPrimerDia(datos) : []
   const medalla = datos?.medalla ?? { id: 'roma', grado: null }
+  if (!visible) return null
   return (
     <div className="mo" role="dialog" aria-modal="true" aria-label="Hoy empiezas a ganar logros" data-primer-dia style={{ position: 'fixed', inset: 0, zIndex: 9000, background: FONDO_NOCHE, color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div data-primer-dia-cuerpo style={{ flex: 1, width: '100%', maxWidth: 440, overflowY: 'auto', padding: 'calc(env(safe-area-inset-top,0px) + 56px) 22px 130px', display: 'flex', flexDirection: 'column', gap: 11, textAlign: 'center' }}>
+      <div ref={cuerpo} data-primer-dia-cuerpo style={{ flex: 1, width: '100%', maxWidth: 440, overflowY: 'auto', padding: 'calc(env(safe-area-inset-top,0px) + 56px) 22px 130px', display: 'flex', flexDirection: 'column', gap: 11, textAlign: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, animation: 'moUp .6s .1s ease both' }}>
           <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: ORO }}>Tu primer día</span>
           <span style={{ font: "400 32px/1.05 'Instrument Serif',serif", textWrap: 'balance' }}>{ciudad ? `Tu primer día en ${ciudad}` : 'Tu primer día'}</span>

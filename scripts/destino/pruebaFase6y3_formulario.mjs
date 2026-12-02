@@ -138,7 +138,7 @@ ponerVersion('completa')
     const ventana = sinComentarios(fuente('src/components/route/DatesChangeDialog.tsx'))
     const gancho = ventana.slice(ventana.indexOf('export function useDatesChange'))
     debe(/onCancel=\{\(\) => setManualShrink\(null\)\}/.test(gancho), '2 no', '«Cancelar» no solo cierra la ventana')
-    debe(/const notice = manualShrinkNotice\(route, dateRange, reservations, nombresCortos\)\s*\n\s*if \(notice\) setManualShrink\(notice\)\s*\n\s*else setRouteDateRange\(dateRange\)/.test(gancho), '2 no', 'con días por quitar las fechas se guardan antes de contestar (o sin aviso)')
+    debe(/const notice = manualShrinkNotice\(route, dateRange, reservations, nombresCortos, diasIntocables\(route, simulada\)\)\s*\n\s*if \(notice\) setManualShrink\(notice\)\s*\n\s*else setRouteDateRange\(dateRange\)/.test(gancho), '2 no', 'con días por quitar las fechas se guardan antes de contestar (o sin aviso)')
     debe(/onConfirm=\{\(\) => \{\s*const next = manualShrink\.dateRange\s*\n\s*setManualShrink\(null\)\s*\n\s*setRouteDateRange\(next\)/.test(gancho), '2 sí', '«Eliminar» no guarda las fechas nuevas')
     debe(JSON.stringify(useRouteStore.getState().route) === antes && useRouteStore.getState().route.answers.dateRange.end === rango(5).end, '2 no', 'con «no» cambian las fechas o los días')
     // «Sí»: las fechas nuevas y los días fuera con todo lo suyo.

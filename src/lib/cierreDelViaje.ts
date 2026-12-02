@@ -7,6 +7,7 @@ import { useSyncStore } from '../store/useSyncStore'
 import { viajesDelPerfil } from './viajesPerfil'
 import { todayIso } from './dateRange'
 import { kmAlCerrar } from './vueltaDelViaje'
+import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -22,31 +23,8 @@ import { kmAlCerrar } from './vueltaDelViaje'
  *    Si el servidor da la meta nueva como una pantalla de logro, esa pantalla se quita de la ronda (la nueva pantalla ya enseña la medalla nueva); su EXP sigue saliendo. Con 0 km, directo al Resumen.
  * Consultas a Supabase: la de «viaje acabado», UNA vez por viaje (al cerrarlo o al salir el resumen), una carga de logros (~30-60 KB); lo demás, ninguna (todo es del móvil).
  */
-const claveCerrado = (id: string) => `trazo:hoy:viaje-cerrado:${id}`
-const claveSalio = (id: string) => `trazo:hoy:resumen-salio:${id}`
-/** Sin almacenamiento (modo privado): se recuerda mientras la página siga abierta. */
-const enMemoria = new Set<string>()
+export { resumenYaSalio, viajeCerrado }
 const oyentes = new Set<() => void>()
-
-function hay(clave: string): boolean {
-  try {
-    return window.localStorage.getItem(clave) === 'si'
-  } catch {
-    return enMemoria.has(clave)
-  }
-}
-function poner(clave: string): void {
-  try {
-    window.localStorage.setItem(clave, 'si')
-  } catch {
-    enMemoria.add(clave) // sin almacenamiento: queda en memoria
-  }
-}
-
-/** ¿La persona ya pulsó [Cerrar mi viaje]? */
-export const viajeCerrado = (tripId: string): boolean => hay(claveCerrado(tripId))
-/** ¿El resumen del viaje ya salió solo (o al cerrar el viaje)? */
-export const resumenYaSalio = (tripId: string): boolean => hay(claveSalio(tripId))
 
 const claveAvisado = (id: string) => `trazo:vuelta:acabado:${id}`
 /** Lo que se espera, como mucho, a la respuesta del servidor antes de abrir el resumen igualmente (sin cobertura, no se queda esperando). */

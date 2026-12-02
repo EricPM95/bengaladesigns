@@ -26,8 +26,10 @@ interface DayMenuProps {
   onRestoreDay?: () => void
   /** «Volver al día propuesto»: solo en el día 4 cuando es un día que montó el viajero con sus sitios (Tanda 6g). */
   onBackToProposed?: () => void
-  /** "Eliminar día": en todos los días, también el de llegada y el de vuelta (PROMPT_UI, Parte 1). */
-  onDelete: (() => void) | null
+  /** "Eliminar día": en todos los días, también el de llegada y el de vuelta (PROMPT_UI, Parte 1). `null`: sale en gris con el porqué; `undefined` (P2c: hoy, un día pasado o un viaje acabado): no sale. */
+  onDelete?: (() => void) | null
+  /** (P2c) Un día pasado en el «Modo viajes de prueba»: el menú solo trae «Eliminar día». */
+  soloEliminar?: boolean
   freeDay?: FreeDayMenuActions
   /** «Añadir lugares» en los días que no son libres (abre EXPLORAR para añadir a ese día). En un día libre es `freeDay.onAddPlaces`. */
   onAddPlaces?: () => void
@@ -44,7 +46,7 @@ interface DayMenuProps {
  * Menú "···" de CABECERA de un día completo (a diferencia de StopMenu.tsx, que es por parada), como el 02 de `Piezas/Hojas Opciones` de Design (Tanda 10N4 §3): «Añadir lugares», «Añadir una excursión»
  * y, la última y en rojo, «Eliminar día». En un día libre, además, cambiar el nombre y moverlo; en el que tiene cambios, recuperarlo.
  */
-export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDay, onBackToProposed, onReorganize, titulo = 'Este día', motivoNoEliminar = 'Está fijado por una reserva' }: DayMenuProps) {
+export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDay, onBackToProposed, onReorganize, titulo = 'Este día', motivoNoEliminar = 'Está fijado por una reserva', soloEliminar }: DayMenuProps) {
   const ciudad = useNombreDelDestino()
   // (LZ2b1) Ningún texto de Roma en un viaje a Lanzarote: los ejemplos de abajo son los de la isla.
   const deCoche = esDestinoDeCoche(ciudad)
@@ -70,6 +72,8 @@ export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDa
     <MenuHoja etiquetaBoton="Más opciones del día" etiqueta="Día" titulo={titulo} tam={38} datos="dia">
       {(cerrar) => (
         <>
+          {!soloEliminar && (
+            <>
           {onReorganize && extra(cerrar, 'arena', ICONOS_OPCION.reorganizar, 'Reorganizar este día', 'Tus paradas, en el mejor orden', onReorganize)}
           {alAnadir && extra(cerrar, 'salvia', ICONOS_OPCION.pin, 'Añadir lugares', deCoche ? 'Volcanes, playas, miradores…' : 'Monumentos, barrios, miradores…', alAnadir, true)}
           {excursion &&
@@ -85,17 +89,21 @@ export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDa
           )}
           {onBackToProposed && extra(cerrar, 'azul', ICONOS_OPCION.volver, 'Volver al día propuesto', 'Deja el día como te lo propusimos', onBackToProposed)}
           {onRestoreDay && extra(cerrar, 'azul', ICONOS_OPCION.volver, 'Recuperar este día', 'Vuelve a la ruta original de este día', onRestoreDay)}
-          <OpcionTarjeta
-            peligro
-            icono={ICONOS_OPCION.papelera}
-            titulo="Eliminar día"
-            linea={onDelete ? 'Se quitan el día y sus paradas' : motivoNoEliminar}
-            deshabilitada={onDelete === null}
-            onClick={() => {
-              cerrar()
-              onDelete?.()
-            }}
-          />
+            </>
+          )}
+          {onDelete !== undefined && (
+            <OpcionTarjeta
+              peligro
+              icono={ICONOS_OPCION.papelera}
+              titulo="Eliminar día"
+              linea={onDelete ? 'Se quitan el día y sus paradas' : motivoNoEliminar}
+              deshabilitada={onDelete === null}
+              onClick={() => {
+                cerrar()
+                onDelete?.()
+              }}
+            />
+          )}
         </>
       )}
     </MenuHoja>

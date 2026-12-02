@@ -162,6 +162,11 @@ const LEER_HOJA = (datos) => `(() => {
       // antes: «Añadir lugares» la primera → ahora: «Reorganizar este día» abre el menú (solo con pase, 10S7) y, si sale, va la primera → decisión de Eric (10S7). Misma fuerza: el resto del orden se comprueba igual.
       const todas = (d?.tarjetas ?? []).map((t) => t.titulo)
       const n = todas[0] === 'Reorganizar este día' ? todas.slice(1) : todas
+      // (P2c) El viaje de pruebas está en marcha y el día 1 es hoy: hoy no se puede eliminar; los días futuros, sí.
+      if (i === 0) {
+        debe(n[0] === 'Añadir lugares' && n[1] === 'Añadir una excursión' && !todas.includes('Eliminar día'), '02', `día 1 (hoy): Añadir lugares y Añadir una excursión, sin «Eliminar día» (${todas.join(', ')})`)
+        continue
+      }
       debe(n[0] === 'Añadir lugares' && n[1] === 'Añadir una excursión' && n[n.length - 1] === 'Eliminar día', '02', `día ${i + 1}: Añadir lugares, Añadir una excursión … y Eliminar día la última (${n.join(', ')})`)
       const el = d?.tarjetas.find((t) => t.titulo === 'Eliminar día')
       debe(el?.peligro && /Se quitan el día y sus paradas|fijado/.test(el.linea), '02', `día ${i + 1}: «Eliminar día» en rojo con su línea (${el?.linea})`)

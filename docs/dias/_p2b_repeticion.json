@@ -1,0 +1,259 @@
+{
+ "pruebaV25_congelado.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 471,
+  "mal": [],
+  "cola": "1. El código\n2. Una pieza de logros se rompe\n3. La hoja con una respuesta que no llega\n4. Abrir logros → «Yo también estaba» → cerrar → volver a abrir, 5 veces\n\nPrueba de los logros congelados: 19 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV86f.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 249,
+  "mal": [],
+  "cola": "ia: 3\n  ok pantalla-etiqueta la etiqueta de la pantalla dice «Gemas nuevas»\n  ok sin-hoja y no hay ninguna hoja del Visto encima\n\n76 comprobaciones · 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaV84.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 180,
+  "mal": [],
+  "cola": "io por cada uno y los dos botones\n  ok lanza-h6-lista la lista sitio a sitio y las tarjetas de H3 también en Lanzarote (en coche)\n\n76 comprobaciones, 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaTanda6k.mjs": {
+  "codigo": 0,
+  "fallos": null,
+  "seg": 213,
+  "mal": [],
+  "cola": "dos 2 destinos con algoritmo JS puro: lanzarote, roma\n{\"viajes\":4483,\"dias\":19744,\"fallos\":177,\"porRegla\":{\"cambio_de_mas_de_dos_dias_sin_cierre\":45,\"reserva_perdida\":132},\"info\":{\"d3_orden_ok\":26,\"cambio_de_dos_dias\":3195,\"cambio_de_mas_de_dos_dias_por_cierres\":471,\"reserva_sin_mover_el_dia\":132}}\n"
+ },
+ "pruebaTandaHOY2_A.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 203,
+  "mal": [],
+  "cola": "\n85 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10N3_editar.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 146,
+  "mal": [],
+  "cola": "ojamiento] sin «mandar la idea»\n2.8 [Proponer el cambio] / [Moverlo al viernes 27]\n3. «Eric ha cambiado el viaje.» y la propuesta a medias marcada\n3b. El lápiz no tapa la última parada ni el botón de los logros (390 px, día largo)\n\nPrueba de «Puede editar» (Tanda 10N3): 45 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10N_propuesta.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 133,
+  "mal": [],
+  "cola": "1. El invitado «Solo recomienda»: cambios directos, una línea por idea\n2. El administrador decide cambio a cambio\n3. La propuesta a medias cuando el dueño cambia el viaje\n4. Durante el viaje, Free Tour y permisos\n\nPrueba de la propuesta (Tanda 10N): 59 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10S5_J.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 108,
+  "mal": [],
+  "cola": "a 375 × 667 solo con los logros\n4. Los botones flotantes a 390 × 844 con el lápiz y los logros\n4. Los botones flotantes a 390 × 844 solo con los logros\n3. En la app: «Añadir parada», «Otros sitios» y la entrada dos veces\n   Una entrada, dos paradas\n   AttractionsFinder\n\n114 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda6r.mjs": {
+  "codigo": 0,
+  "fallos": null,
+  "seg": 124,
+  "mal": [],
+  "cola": "[pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma\n{\"viajes\":3289,\"dias\":14454,\"fallos\":0,\"porRegla\":{}}\n"
+ },
+ "pruebaTandaHOY2b_E.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 150,
+  "mal": [],
+  "cola": "v 2026\",\"ciudad_estratificada_rofera_de_teseguite\":\"Visto · 8 nov 2026\"}\n6. Lanzarote sin Roma; Roma\n   Roma: Vas clavando la ruta: si sigues así, hoy lo ves todo. Ahora mismo no hay nada mejor que hacer. Ahora toca los Museos Vaticanos y Capilla Sixtina, a 10 minutos.\n\n95 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV79_a.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 131,
+  "mal": [],
+  "cola": "la vez por viaje\n  ok solo-a-las-2h-del-vuelo sin pasar por el aeropuerto, 2 h después de la hora del vuelo el resumen sale solo\n\n80 comprobaciones · 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaTanda10N10_reservas.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 157,
+  "mal": [],
+  "cola": "7a. RESERVAS: título solo y tarjetas amplias\n7b. Vuelo: pestañas, dinero debajo, un solo botón\n7b. Tarjeta guardada\n7b. Vuelo viajando solo\n7b. Lo que ve otra persona\n7c. Alojamiento\n7c. Caja del pase con la zona elegida (versión gratis)\n7d/8. Entradas\n\n52 comprobaciones, 0 fallos\n"
+ },
+ "pruebaV86c.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 145,
+  "mal": [],
+  "cola": "ra sale «Activa tu ubicación» en unos segundos (6215 ms)\n5. [Volver a ver] suena (un Chrome)\n  ok ficha-tiene-volver-a-ver la ficha de un exclusivo tiene [Volver a ver]\n  ok volver-a-ver-suena al tocar [Volver a ver] se pide un sonido (viajero, viajero, exclusivo_holo)\n\n44 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV86d.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 135,
+  "mal": [],
+  "cola": "la: «Te queda 1 para el oro»\n  ok dia-lanzarote en Lanzarote el enlace del día dice «Tus logros en Lanzarote»\n  ok dia-abre-la-hoja el enlace abre «Tus logros en Lanzarote» (la hoja de logros del destino)\n  ok dia-roma en Roma el enlace del día dice «Tus logros en Roma»\n\n36 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10S8_C.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 132,
+  "mal": [],
+  "cola": "\n== sin pase ==\n\n== con pase ==\n\n106 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10N8_pantallas.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 126,
+  "mal": [],
+  "cola": "o\":\"Pase Roma\",\"w\":114,\"h\":30}\n   (no he podido dejar la pastilla en «esperando» en este viaje de pruebas; queda sin comprobar en pantalla)\nD0. Perfil con UN viaje (sin logros, sin tarjeta de «Antes de la app»)\n   un viaje solo: {\"modo\":\"100%\",\"n\":1,\"w\":[350],\"fila\":390}\n30 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10N5_pase.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 118,
+  "mal": [],
+  "cola": "ase)\n2b. Con el pase: ni cajas ni candados\n3. Candados sin pintar mientras no se sabe\n07:30:21 sin viaje listo\n07:30:24 sin en RESERVAS\n07:30:25 sin id de viaje puesto\n07:30:40 con viaje listo\n07:30:43 con en RESERVAS\n07:30:44 con id de viaje puesto\n4. La lista del pase\n\n56 comprobaciones, 0 fallos\n"
+ },
+ "pruebaFase6y7_pantallas.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 2,
+  "mal": [],
+  "cola": "1. El calendario, arriba\n2. Fuera la pantalla vieja\n3. La ficha\n4. Escuchar historia\n10. El pool con 1 día\n\n70 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV3.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 113,
+  "mal": [],
+  "cola": " Lanzarote\n2. La fila de momentos, de uno en uno\n2b. El resumen del día, una vez al final del día\n3. En el móvil: las escenas y la fila\n   (lo que se vio, en orden: Una gema nueva  →  +405 EXP  →  suspense  →  Emblema: Bajo una cúpula de casi 2.000 años)\n\nLa prueba V3: 193 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10S3_C.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 123,
+  "mal": [],
+  "cola": "1. El código\n2. La hoja del vuelo\n   (sin pase)\n   (con pase)\n3. El billete en DÍAS\n\n66 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10S.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 87,
+  "mal": [],
+  "cola": "n «N días»\n4b. Zona de toque de 44 × 44 sin cambiar lo que se ve (Ajustes y la cama de HOY)\n5. El peso de la descarga\n   (dist recién construido en C:\\Users\\ERIC\\AppData\\Local\\Temp\\app-rutas-dist-peso, 20 s)\n   al abrir: 274.0 KB comprimidos en 4 archivos (tope 340 KB)\n\n82 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10N4_flotantes.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 96,
+  "mal": [],
+  "cola": "1. El lápiz y los logros, en todas las pantallas\n2. La pastilla del pase no parpadea «comprado»\n3. Una sola letra en toda la app\n\n52 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10P_pase.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 90,
+  "mal": [],
+  "cola": "Tanda 10P (pase): 3515 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV41_globo.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 59,
+  "mal": [],
+  "cola": "1. La función pura de los nombres (sin navegador)\n2. El código\n3. En la app (390 x 844, Chrome con swiftshader)\n   (aviso: el toque de la tarjeta de Roma no la abrió a la primera; se prueba con el clic de la propia tarjeta)\n\nPrueba de la Tanda V41 (globo): 105 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10N8_reservas.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 88,
+  "mal": [],
+  "cola": "7b. Bloque único de vuelo y alojamiento\n7c/7d. Hoja del vuelo\n7e. Añadir gasto\n8b-d. Presupuesto con «Lo tuyo»\n0b-5. Presupuesto de quien viaja solo\n8. Comprar a la misma hora\n\n24 comprobaciones, 0 fallos\n"
+ },
+ "pruebaV80_b.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 88,
+  "mal": [],
+  "cola": "ok al volver · ideas cerca 3\n  ok al volver · [Ver en Explorar] \n  ok al volver · en lugar de «¿Qué hago ahora?», nunca con él \n\n108 comprobaciones · 0 fallos\nFaltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria.\n"
+ },
+ "pruebaTanda10N4_franja.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 93,
+  "mal": [],
+  "cola": "1. Los textos de los avisos (con la tabla de artículos del servidor)\n2. «Mañana empieza tu viaje» solo el día antes (servidor, con las fechas de hoy)\n3. «Sobre tu ruta» solo si es de este viaje\n4. La franja en la app (390 px)\n5. Capturas de Design al lado\n\n130 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10O_datos.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 83,
+  "mal": [],
+  "cola": "\nPrueba de los datos y la app de la Tanda 10O: 90 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10N3_perfil.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 57,
+  "mal": [],
+  "cola": "1. El código\n2. Pantalla: el perfil, el pasaporte, la foto y las portadas\n   (países pintados en el círculo del mapa: 6)\n   (países pintados con Italia: 0)\n  todo bien\n59 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV34.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 58,
+  "mal": [],
+  "cola": " logros: tres huecos iguales, sin «+»\n3. La tarjeta del destino con sus números a la primera, y la página sin viaje (390 x 844, 320 x 568 y 430 x 932)\n4. Todos los destinos tienen su foto de portada (la tarjeta del mapa y la página)\n5. El código\n\nPrueba de la Tanda V34: 78 comprobaciones · 0 fallos\n"
+ },
+ "pruebaTanda10P_sorteo.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 57,
+  "mal": [],
+  "cola": "reglas puras\n2. Los datos: data/logros/exp.json\n3. El servicio de verdad (PGlite, migraciones reales)\n   El cierre del 31 de agosto\n4. El código: nada escrito a mano\n5. La pantalla (móvil de 390 px, logros de mentira)\n\nLa prueba del sorteo, las invitaciones y el perfil: 88 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV39B_coliseo.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 27,
+  "mal": [],
+  "cola": "estudio lo cuenta\n2. Lo guardado del Coliseo sigue cayendo en el mismo fotograma de la película\n3. En el estudio y en la app (1280 x 1000)\n4. En la app (390 x 844): la primera vez con suspense; al verlo otra vez, directo a la película\n\nPrueba de la Tanda V39B (Coliseo): 38 comprobaciones · 0 fallos\n"
+ },
+ "pruebaV39.mjs": {
+  "codigo": 0,
+  "fallos": "0",
+  "seg": 137,
+  "mal": [],
+  "cola": " 0 fallos\n\n=== V39 · bola (scripts/destino/pruebaV39_bola.mjs)\n1. El Perfil manda lo que lleva en cada destino donde ya ha estado\n2. Cada destino dice lo suyo\n3. El código\n4. En la app (390 x 844)\n\nPrueba de la Tanda V39 (bola): 28 comprobaciones · 0 fallos\n\nPrueba V39: todas las partes en 0 fallos\n"
+ },
+ "pruebaFotosLanzarote.mjs": {
+  "codigo": 3221226505,
+  "fallos": "0",
+  "seg": 0,
+  "mal": [],
+  "cola": "  (paradas de Lanzarote sin foto, con fondo de color: )\n\nPrueba de las fotos de Lanzarote: 238 comprobaciones · 0 fallos\nAssertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\\win\\async.c, line 94\r\n"
+ },
+ "pruebaTanda10I.mjs": {
+  "codigo": 1,
+  "fallos": "0",
+  "seg": 60,
+  "mal": [
+   " ✗ [textos] los títulos de la lista son los de Design"
+  ],
+  "cola": "\n1 FALLOS de 59:\n ✗ [textos] los títulos de la lista son los de Design\nTanda 10I: 59 comprobaciones, 0 fallos\n"
+ },
+ "pruebaTanda10H.mjs": {
+  "codigo": 1,
+  "fallos": "0",
+  "seg": 68,
+  "mal": [
+   " ✗ [pantalla] HOY, el día de la prueba: la franja arriba (Hoy es tu día de prueba tienes el Pase Roma completo, gratis, hasta medianoche. Disfrútalo.)",
+   " ✗ [oro] HOY, el día de la prueba: «» en oro ()"
+  ],
+  "cola": "\n2 FALLOS de 52:\n ✗ [pantalla] HOY, el día de la prueba: la franja arriba (Hoy es tu día de prueba tienes el Pase Roma completo, gratis, hasta medianoche. Disfrútalo.)\n ✗ [oro] HOY, el día de la prueba: «» en oro ()\nTanda 10H: 52 comprobaciones, 0 fallos\n"
+ }
+}

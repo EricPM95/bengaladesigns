@@ -280,6 +280,20 @@ body:has(.map-cover-overlay) .mapboxgl-ctrl-bottom-right {
 @media (prefers-reduced-motion: reduce) {
   .actualizando-barra { animation: none; width: 100%; }
 }
+/* (P2b) La pastilla de «Actualizando tu ruta…»: entra con un deslizamiento suave y su aro gira. */
+@keyframes actualizando-entra {
+  from { opacity: 0; transform: translateY(-8px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes actualizando-aro {
+  to { transform: rotate(360deg); }
+}
+.actualizando-entra { animation: actualizando-entra .28s ease-out both; }
+.actualizando-aro { animation: actualizando-aro .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .actualizando-entra { animation: none; }
+  .actualizando-aro { animation: none; }
+}
 
 /* La tarjeta de temporada (SeasonCard.tsx): las ventanas y la guirnalda de Navidad laten; con «reducir movimiento», quietas. */
 @keyframes season-card-glow {

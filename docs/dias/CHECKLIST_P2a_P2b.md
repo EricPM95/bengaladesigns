@@ -21,3 +21,14 @@
 - Entregables: `REPASO_P2a.md`, `DECISIONES_P2a.md`, `P2a_puntos.json`, esta sección.
 
 ## P2b · (la añade el agente de la P2b)
+
+## P2b · Los fallos del iPhone (2-dic)
+- [x] 1. App pillada: red común `capasSeguras.ts` (sin causa única; sin probar en un iPhone de verdad).
+- [x] 2. Sonido antes que la pantalla: `sonar()` espera al primer fotograma.
+- [x] 3. Fechas: libres antes, bloqueadas durante y después (salvo administrador con modo de pruebas); «Actualizando tu ruta…» más visible. Servidor/base de datos: NO (hace falta una migración; la decide Eric: `P2b_PROPUESTA_MIGRACION_FECHAS.sql`, sin aplicar).
+- [x] 4. «Tu primer día»: sale al crear un viaje que empieza hoy, ya con todo puesto; ya no tapa otras pantallas en las demos.
+- [ ] 5. EXP de Eric: Perfil arreglado (330 de 1.300 · 1.730 en total); su cuenta real no se ha podido leer (Eric: mira `/admin` › Logros).
+- [x] Pruebas finales con el código final (sola cada una): pruebaP2b 0 · pruebaV92b 0 · pruebaV91 0 · pruebaJutrip 0.
+- [x] `npm run build` sin errores.
+- [x] Las 37 caídas de la batería, repetidas solas: 34 pasan en 0 (eran carga: Chrome compitiendo y esperas largas), 3 salen igual que ya salían antes de la P2b (OK* en la batería de la P2a, no son de la P2b: `pruebaFotosLanzarote` 238/0 con cierre raro de node; `pruebaTanda10H` y `pruebaTanda10I`, texto viejo de la V66 y de Design). 0 regresiones de la P2b. Detalle: `docs/dias/_p2b_repeticion.json`.
+- [ ] Eric: decidir la migración de fechas (DECISIONES_P2b 1 y 2).

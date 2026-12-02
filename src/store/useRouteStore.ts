@@ -67,6 +67,9 @@ import {
 import { guardarCopiaOriginal, leerCopiaOriginal } from '../lib/copiaOriginal'
 import { withManualDayNames } from '../lib/manualRoute'
 import { bookingsAfterRemovingDays, planManualResize, resizeManualRoute, reservationsOfDays } from '../lib/manualDuration'
+import { diasIntocables, faseDeEsteViaje, puedeCambiarLasFechas, sePuedeAnadirUnDia, sePuedeQuitarElDia } from '../lib/fechasDelViaje'
+import { conLosDiasIntocables } from '../lib/diasIntocables'
+import { modoPruebasActivo } from './useModoPruebas'
 import { recuperarDestino } from '../lib/recuperarDestino'
 import { conUltimoCambio } from '../lib/accionDeCambio'
 import { fechaDelDia } from '../lib/nombreDeDia'
@@ -982,7 +985,9 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     ),
   addFreeDay: (name) => {
     const route = get().route
-    const added = route ? addFreeDayTo(route, name) : null
+    const simulada = get().dev_simulated_today_iso
+    // (P2c) Con el viaje acabado no se añaden días; durante el viaje, el nuevo nunca se pone delante de hoy.
+    const added = route && sePuedeAnadirUnDia(route, simulada) ? addFreeDayTo(route, name, diasIntocables(route, simulada)) : null
     if (!added) return null
     set({ route: withDayColors(added.route) })
     return added.dayId
@@ -1198,7 +1203,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   placeExcursion: (excursion, target) => {
     const route = get().route
     if (!route) return null
-    const placed = placeExcursionIn(route, excursion, target)
+    const simulada = get().dev_simulated_today_iso
+    // (P2c) Un día nuevo de excursión, como «Añadir día»: no con el viaje acabado, y nunca delante de hoy.
+    if ('newDay' in target && !sePuedeAnadirUnDia(route, simulada)) return null
+    const placed = placeExcursionIn(route, excursion, target, diasIntocables(route, simulada))
     if (!placed) return null
     set({ route: placed.route, activeDayId: placed.dayId, mode: 'days' })
     return placed.dayId
@@ -1214,7 +1222,9 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const freeDays = state.keepBookingsOnNextRoute ? new Map((state.route?.days ?? []).filter((day) => (day.dayType ?? 'normal') === 'manual' && !day.userAdded).map((day) => [day.dayNumber, day])) : new Map<number, DayPlan>()
       const replanned = freeDays.size > 0 ? { ...incoming, days: incoming.days.map((day) => (freeDays.has(day.dayNumber) ? { ...freeDays.get(day.dayNumber)!, id: day.id } : day)) } : incoming
       // Los días añadidos ("+ Añadir día") no pasan por el motor: vuelven tal cual, con su número de día.
-      const rebuilt = state.keepBookingsOnNextRoute ? withUserDaysBack(replanned, userAddedDays(state.route)) : replanned
+      const conLosSuyos = state.keepBookingsOnNextRoute ? withUserDaysBack(replanned, userAddedDays(state.route)) : replanned
+      // (P2c) Al rehacer un viaje EN MARCHA (se añadieron o quitaron días), hoy y los días pasados se quedan tal como estaban: solo cambian los de después.
+      const rebuilt = state.keepBookingsOnNextRoute && state.route ? conLosDiasIntocables(conLosSuyos, state.route, diasIntocables(state.route, state.dev_simulated_today_iso), sinParadaYConComidas) : conLosSuyos
       // Cada día con su color, y la copia de la ruta tal como se crea ("Volver a mi ruta original").
       const colored = withDayColors(rebuilt)
       // (Tanda 7: al rehacer el viaje se queda lo que el viajero puso en RESERVAS —horas, puntos, casillas del billete, zona y dirección—, que el motor no trae.)
@@ -1322,13 +1332,15 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 
   setRouteDateRange: (dateRange) =>
     set((state) => {
-      if (!state.route) return state
+      // (P2c) La misma regla que la base de datos: durante el viaje solo se mueve la vuelta (nunca antes de hoy); acabado, nada.
+      if (!state.route || !puedeCambiarLasFechas(state.route, dateRange, state.dev_simulated_today_iso)) return state
+      const intocables = diasIntocables(state.route, state.dev_simulated_today_iso)
       // Ruta a mano (Tanda 6y3): otra duración añade días vacíos antes de la vuelta o quita los días que dice manualDuration.ts, con todo lo que tengan (quien llama ya preguntó con el
       // «¿Estás seguro?»). Tanda 6y4: un día con una excursión reservada se quita igual que los demás (nunca quedan días de más), y las reservas de los días quitados (entradas, Free Tour,
       // excursiones) se van con su día —también del presupuesto, que se calcula de ellas—, igual que el billete de transporte de ese día. Tras acortar no hay «Deshacer».
       if (isManualRoute(state.route)) {
         const route = state.route
-        const plan = planManualResize(route, dateRange)
+        const plan = planManualResize(route, dateRange, intocables)
         const quitados = new Set(plan.remove)
         const reservasQuitadas = reservationsOfDays(route, state.reservations, quitados)
         if (reservasQuitadas.length > 0) {
@@ -1339,7 +1351,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         }
         const sueltas = bookingsAfterRemovingDays(route, quitados, state.transportBookings, state.accommodationSelections)
         return {
-          route: resizeManualRoute(route, dateRange),
+          route: resizeManualRoute(route, dateRange, intocables),
           reservations: reservasQuitadas.length > 0 ? state.reservations.filter((reservation) => !reservasQuitadas.includes(reservation)) : state.reservations,
           ...(quitados.size > 0 ? sueltas : {}),
         }
@@ -1356,7 +1368,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     set((state) => {
       // La ruta a mano (Tanda 6y) nunca se rehace con el motor: nada de pantalla de carga ni de generación.
       // Si ya hay un rehacer en marcha, GANA EL ÚLTIMO (P7): `rehacerGeneracion` sube, `RehacerRuta` se vuelve a montar con otra `key` y el rehacer de antes se cancela (su resultado no llega nunca a `setRoute`).
-      if (!state.route || isManualRoute(state.route)) return state
+      if (!state.route || isManualRoute(state.route) || !puedeCambiarLasFechas(state.route, dateRange, state.dev_simulated_today_iso)) return state
       const route = state.route
       // Los días añadidos por el viajero no los planifica el motor: se quitan del final y vuelven en setRoute.
       const userDays = userAddedDays(route).length
@@ -1385,7 +1397,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     }),
   setRouteDatesKeepingRoute: (dateRange, closures) =>
     set((state) => {
-      if (!state.route) return state
+      if (!state.route || !puedeCambiarLasFechas(state.route, dateRange, state.dev_simulated_today_iso)) return state
+      const intocables = diasIntocables(state.route, state.dev_simulated_today_iso)
       const closed = new Set(closures.map((closure) => `${closure.dayNumber}|${closure.name}`))
       return {
         route: {
@@ -1393,7 +1406,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
           answers: { ...state.route.answers, dateRange },
           // Los avisos eran de las fechas de antes (o de solo el mes): con "Mejor no" no sale ninguno.
           dateNotices: [],
-          days: state.route.days.map((day) => ({
+          days: state.route.days.map((day) => (intocables.has(day.id) ? day : {
             ...day,
             // "Hoy cierra" en su línea de horario; el aviso de sin fechas ("cerrado los lunes a esta hora") ya no vale.
             stops: day.stops.map((stop) => ({ ...stop, hoursWarning: closed.has(`${day.dayNumber}|${stop.name}`) ? CERRADO_ESTE_DIA : null })),
@@ -2251,7 +2264,7 @@ for (const name of MANUAL_EDIT_ACTIONS) {
 // (V24) UN DÍA QUE YA PASÓ NO SE CAMBIA: no se borra, no se mueve, no se le añaden, quitan ni mueven paradas y ningún día se arrastra delante de él. Se envuelven las acciones que lo harían
 // (la pantalla ya esconde las herramientas; esto es la red de seguridad de verdad, para HOY, las propuestas y todo lo demás). Con otro día, o antes/sin fechas, todo igual que siempre.
 const DIA_PASADO_PRIMER_ARGUMENTO = [
-  'deleteDay', 'removeFreeDay', 'moveFreeDay', 'addPlaceToDay', 'removeStop', 'reorderStops', 'reorganizeDay', 'moveMeal', 'colocarLinea', 'updateStopTime', 'addStop', 'insertStopAt', 'addSpareStop', 'addSuggestedStop',
+  'moveFreeDay', 'addPlaceToDay', 'removeStop', 'reorderStops', 'reorganizeDay', 'moveMeal', 'colocarLinea', 'updateStopTime', 'addStop', 'insertStopAt', 'addSpareStop', 'addSuggestedStop',
 ] as const
 for (const name of DIA_PASADO_PRIMER_ARGUMENTO) {
   const original = useRouteStore.getState()[name] as (...args: unknown[]) => unknown
@@ -2280,6 +2293,42 @@ for (const name of DIA_PASADO_PRIMER_ARGUMENTO) {
       const estado = useRouteStore.getState()
       if (estado.route && Array.isArray(args[0]) && !ordenRespetaLosPasados(estado.route, args[0] as string[], estado.dev_simulated_today_iso)) return undefined
       return original(...args)
+    },
+  } as Partial<RouteStoreState>)
+}
+
+// (P2c) QUITAR UN DÍA: antes del viaje, cualquiera; durante, solo los FUTUROS (nunca hoy ni uno pasado); acabado, ninguno. El administrador con el «Modo viajes de prueba», cualquiera.
+for (const name of ['deleteDay', 'removeFreeDay'] as const) {
+  const original = useRouteStore.getState()[name] as (...args: unknown[]) => unknown
+  useRouteStore.setState({
+    [name]: (...args: unknown[]) => {
+      const estado = useRouteStore.getState()
+      if (typeof args[0] === 'string' && !sePuedeQuitarElDia(estado.route, args[0], estado.dev_simulated_today_iso)) return undefined
+      return original(...args)
+    },
+  } as Partial<RouteStoreState>)
+}
+
+// (P2c) «RECUPERAR MI RUTA» con el viaje en marcha: hoy y los días pasados se quedan como están y el día de empezar no se mueve; con el viaje acabado, nada cambia.
+{
+  const original = useRouteStore.getState().restoreOriginalRoute as (...args: unknown[]) => unknown
+  useRouteStore.setState({
+    restoreOriginalRoute: (...args: unknown[]) => {
+      const estado = useRouteStore.getState()
+      const antes = estado.route
+      const fase = faseDeEsteViaje(antes, estado.dev_simulated_today_iso)
+      if (!antes || modoPruebasActivo() || (fase !== 'durante' && fase !== 'acabado')) return original(...args)
+      if (fase === 'acabado') return undefined
+      const resultado = original(...args)
+      const despues = useRouteStore.getState()
+      if (!despues.route || despues.route === antes) return resultado
+      const intocables = diasIntocables(antes, estado.dev_simulated_today_iso)
+      const quedan = new Set(despues.reservations.map((r) => r.id))
+      const vivida: Route = { ...antes, days: antes.days.map((day) => ({ ...day, stops: day.stops.map((stop) => (stop.reservedId && !quedan.has(stop.reservedId) ? { ...stop, reservedId: null } : stop)) })) }
+      const fechas = despues.route.answers.dateRange
+      const answers = puedeCambiarLasFechas(antes, fechas, estado.dev_simulated_today_iso) ? despues.route.answers : antes.answers
+      useRouteStore.setState({ route: conLosDiasIntocables({ ...despues.route, answers }, vivida, intocables, sinParadaYConComidas, despues.route.days.filter((day) => !intocables.has(day.id))) })
+      return resultado
     },
   } as Partial<RouteStoreState>)
 }

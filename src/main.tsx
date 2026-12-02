@@ -9,11 +9,14 @@ import { lazy, Suspense } from 'react'
 import { precargarBanderas } from './lib/banderas.ts'
 import { instalarFetchConCuenta } from './lib/fetchConCuenta.ts'
 import { instalarTecladoDeHojas } from './lib/tecladoDeHojas.ts'
+import { instalarCapasSeguras } from './lib/capasSeguras.ts'
 
 // (Arreglo, 5-nov) Toda llamada a /api lleva la sesión del viajero: sin ella, el administrador no podía crear un viaje a un destino oculto (Lanzarote).
 instalarFetchConCuenta()
 // (V81) Las hojas con un campo de texto se colocan encima del teclado del iPhone (una sola pieza para todas).
 instalarTecladoDeHojas()
+// (P2b) Cuando se cierra la última hoja, la pantalla queda como estaba (nada de restos del teclado ni del bloqueo): una sola red de seguridad para todas las hojas.
+instalarCapasSeguras()
 
 // (V25) Si una parte de la app ya no existe porque se publicó una versión nueva con la app abierta, Vite avisa con este evento: NO se recarga sola (se perdería lo que se estuviera haciendo); sale «Hay una versión nueva · [Actualizar]».
 window.addEventListener('vite:preloadError', (evento) => {
@@ -26,6 +29,9 @@ if (import.meta.env.DEV) void import('./dev/rutaDePrueba.ts')
 
 // Solo en desarrollo (8C2): window.__escaparate abre cada pantalla de los logros en un estado conocido, para las capturas (src/dev/escaparate.ts).
 if (import.meta.env.DEV) void import('./dev/escaparate.ts')
+
+// Solo en desarrollo (P2b): window.__hojasPrueba abre una hoja de cada tipo para probar que cerrarlas nunca deja la app sin responder (src/dev/hojasPrueba.tsx).
+if (import.meta.env.DEV) void import('./dev/hojasPrueba.tsx')
 
 // Solo en desarrollo: ?dibujos=1 enseña todos los dibujos de los logros (src/dev/DibujosPrueba.tsx), cargado a demanda.
 const DibujosPrueba = import.meta.env.DEV && new URLSearchParams(window.location.search).get('dibujos') ? lazy(() => import('./dev/DibujosPrueba.tsx').then((m) => ({ default: m.DibujosPrueba }))) : null

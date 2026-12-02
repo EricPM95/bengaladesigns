@@ -24,6 +24,9 @@ const {
   PlaceExplorerScreen, FreeTourSheet, routeHasFreeTour, freeTourAvailable, useRouteStore, buildManualRoute, manualDayName, manualTripDays, transportContextOf, withManualDayNames, rehacerDiasSinTocar,
   rehacerDiaConReservas, aplicarFreeTour, fetchDestinationPlaces, fetchDestinationExcursions, fetchArrivalInfo, ICONOS,
 } = M
+// (P2c) Los viajes de esta prueba tienen fechas fijas que ya han pasado y un viaje acabado ya no cambia sus fechas ni sus días: la prueba se coloca ANTES del viaje (el «hoy» simulado). `setRoute` lo borra, así que se vuelve a poner.
+const setRouteDeLaApp = useRouteStore.getState().setRoute
+useRouteStore.setState({ dev_simulated_today_iso: '2025-01-01', setRoute: (...a) => { setRouteDeLaApp(...a); useRouteStore.setState({ dev_simulated_today_iso: '2025-01-01' }) } })
 globalThis.window.location.hostname = 'localhost'
 const consolaError = console.error
 console.error = (...a) => (/useLayoutEffect|Warning:/.test(String(a[0])) ? undefined : consolaError(...a))
@@ -136,7 +139,7 @@ const respuestas = (n, inicio, companion = 'couple') => ({
   // Lo que pudo quedar de haber pasado antes por el camino de siempre: la ruta a mano no se lo lleva.
   experiences: ['historia'], experiencesPositive: ['imprescindibles', 'arte_museos', 'free_tour'], experiencesNegative: ['naturaleza_vistas'], freeTourDespues: { franja: 'tarde', hora: '15:00' }, mediaJornada: { franja: 'tarde' },
 })
-const estadoBase = { screen: 'route', mode: 'days', reservations: [], accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, n26Added: false, rentalVehicleBooking: null, esimSelections: {}, esimPrecios: {}, dev_simulated_today_iso: null, activeDayId: null, wishlist: [], sales: [], keepBookingsOnNextRoute: false }
+const estadoBase = { screen: 'route', mode: 'days', reservations: [], accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, n26Added: false, rentalVehicleBooking: null, esimSelections: {}, esimPrecios: {}, dev_simulated_today_iso: '2025-01-01', activeDayId: null, wishlist: [], sales: [], keepBookingsOnNextRoute: false }
 const viajes = []
 for (const n of [2, 3, 4, 5]) {
   for (const inicio of ['2025-10-13', '2025-10-30', null]) {
@@ -254,7 +257,7 @@ for (const n of [2, 3, 4, 5]) {
   debe((fuente('src/lib/rebuildDay.ts').match(/isManualRoute\(route\)/g) ?? []).length === 2, '4 sin motor', 'rehacerDiasSinTocar o rehacerDiaConReservas no miran isManualRoute (la regla única)')
   debe(/!isManualRoute\(route\)/.test(fuente('src/components/route/reservas/AddReservationSheet.tsx')), '4 sin motor', 'AddReservationSheet pide el plan al motor en la ruta a mano')
   debe(/&& !isManualRoute\(route\)/.test(fuente('src/components/route/DatesChangeDialog.tsx')), '4 sin motor', 'DatesChangeDialog rehace la ruta a mano')
-  debe(/!state\.route \|\| isManualRoute\(state\.route\)\) return state/.test(fuente('src/store/useRouteStore.ts')), '4 sin motor', 'regenerateRouteForDates rehace la ruta a mano')
+  debe(/!state\.route \|\| isManualRoute\(state\.route\) \|\| !puedeCambiarLasFechas\(state\.route, dateRange, state\.dev_simulated_today_iso\)\) return state/.test(fuente('src/store/useRouteStore.ts')), '4 sin motor', 'regenerateRouteForDates rehace la ruta a mano')
 }
 
 // ── 5. Sin experiencias: DÍAS, RESERVAS, EXPLORAR y el Free Tour ──

@@ -1,0 +1,11 @@
+{
+  "tanda": "P2b",
+  "puntos": {
+    "1_app_pillada": { "estado": "amarillo", "nota": "Causa no reproducida en Chrome. Red comun en src/lib/capasSeguras.ts (restos del teclado, bloqueo de scroll con cuenta, capas fantasma de animaciones de salida). 8 piezas de hoja x 5 aperturas/cierres: el boton de debajo siempre responde. Sin probar en iPhone real." },
+    "2_sonido_con_pantalla": { "estado": "verde", "nota": "sonar() espera al primer fotograma pintado (un solo sitio). Probado en vuelta_mundo, primer_dia y resumen del dia con CPU x4 lenta." },
+    "3_fechas": { "estado": "amarillo", "nota": "App: libres antes, bloqueadas durante/despues, admin con modo pruebas si; Actualizando tu ruta con aro. Servidor/base de datos: SIN migracion no se puede; regla en shared/ y propuesta SQL sin aplicar." },
+    "4_primer_dia": { "estado": "verde", "nota": "Sale al crear un viaje que empieza hoy (decide con las fechas del viaje) y se abre arriba sin salto (no se pinta hasta tener datos)." },
+    "5_exp": { "estado": "amarillo", "nota": "Perfil: 'N de M EXP para el nivel X' + falta + total. EXP de Eric NO leida (sin ruta legitima sin claves): 330 total = nivel 1; 330 dentro del nivel 3 = 1.730 total." }
+  },
+  "pruebaP2b": "74 comprobaciones, 0 fallos"
+}

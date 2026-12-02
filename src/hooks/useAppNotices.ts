@@ -17,6 +17,7 @@ import { useReservasFocusStore } from '../store/useReservasFocusStore'
 import { elDia } from '../lib/nombreDeDia'
 import { nombreDe } from '../store/useViajeCompartido'
 import { vueltaCambiada } from '../lib/datosDelViajero'
+import { sePuedeAnadirUnDia } from '../lib/fechasDelViaje'
 import { useAvisosVueloStore } from '../store/useAvisosVueloStore'
 import { avisosParaLaCampana, bloqueDeReservasDelAviso, diaDelAviso } from '../lib/avisosDeVuelo'
 import { pasarDiaARoma } from '../lib/pasarDiaARoma'
@@ -137,7 +138,8 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
 
     if (route) {
       const tripDays = route.answers.days ?? route.days.length
-      if (route.days.length > tripDays) {
+      // (P2c) Con el viaje acabado las fechas ya no se cambian: el aviso (y su botón) no sale.
+      if (route.days.length > tripDays && sePuedeAnadirUnDia(route, useRouteStore.getState().dev_simulated_today_iso)) {
         items.push({
           id: 'days-over-dates',
           kind: 'warning',
