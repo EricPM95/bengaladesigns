@@ -45,6 +45,8 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
     // (V52 §5) La primera pantalla ya sonó al ganarla (`reproducirMomentos`); si la ronda llegó por otro camino y nadie pidió su sonido («Y además…» sin sonido), suena ahora, con su animación.
     if (i === 0 && p.momentos.some((m) => momentosConSonido.has(m))) return
     const so = sonidoDeLaPantalla(p)
+    // (P2a) En el estudio de sonidos, el visor ya hace sonar lo de la animación al empezarla (`__estudioYaSuena`): la primera pantalla no lo pide otra vez (el estallido del emblema se programaba el doble).
+    if (i === 0 && ((window as unknown as { __estudioYaSuena?: string[] }).__estudioYaSuena ?? []).includes(so)) return
     void sonar(so, { animacion: animacionDeLaPantalla(p) ?? undefined })
     vibrar(so)
     // (V29) Los archivos de la pantalla siguiente, listos antes de que llegue (V40: con lo de Eric para esa animación).

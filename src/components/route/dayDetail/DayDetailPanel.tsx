@@ -1,6 +1,5 @@
 import { PendienteDeParada } from '../../logros/visto/PendienteDeParada'
 import { franjaMinimaPorHora, masTardia } from '../../../lib/franjaDelDia'
-import { LineaReservaFueraDeFranja } from '../reservas/LineaReservaFueraDeFranja'
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
@@ -630,11 +629,12 @@ export function DayDetailPanel({
     const after = realStops.slice(index + 1).find((candidate) => !candidate.isNightExperience)
     // Desde el sitio real de justo antes (nunca «desde el aperitivo»: ya no hay aperitivo, sino «Pasea y piérdete por…»); a
     // menos de 1 min, «Justo al lado».
-    const fromName = before?.name
+    // (P2a, RETOQUES_TARJETAS §4) Los nombres que se ven son los cortos («Haría», «Playa Blanca»), nunca el de dentro del sitio.
+    const fromName = before?.name ? displayStopName(before.name) : before?.name
     const walkFrom = before ? estimatedWalkMinutes(before.coordinates, restaurant.coordinates) : null
     const parts = [
       before && fromName ? (walkFrom != null && walkFrom < 1 ? `Justo al lado de ${fromName}` : `${walkFrom} min andando desde ${fromName}`) : null,
-      after ? `${estimatedWalkMinutes(restaurant.coordinates, after.coordinates)} min hasta ${after.name}` : null,
+      after ? `${estimatedWalkMinutes(restaurant.coordinates, after.coordinates)} min hasta ${displayStopName(after.name)}` : null,
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' · ') : null
   }
@@ -1089,7 +1089,7 @@ export function DayDetailPanel({
     const at = placed.findIndex((entry) => entry.item.type === 'stop' && entry.item.index === index)
     return at > 0 && placed[at - 1].item.type === 'stop'
   }
-  const renderTimelineItem = ({ item, start, period }: PlacedItem, firstInPeriod: boolean, omitGap = false) => {
+  const renderTimelineItem = ({ item, start }: PlacedItem, firstInPeriod: boolean, omitGap = false) => {
     if (item.type === 'end') {
       return (
         <div key={`${day.id}-fin-del-dia`}>
@@ -1218,8 +1218,6 @@ export function DayDetailPanel({
               menu={soloLectura ? undefined : <StopMenu dayId={day.id} city={day.city} stop={realStop} index={index} realStops={realStops} otherDays={otherDays} freeDay={dayType === 'manual'} moverEnLaLinea={moverEnLaLinea} lugarEnLaLinea={lugarEnLaLinea(realStop?.id ?? stop.id)} onVerFicha={() => { setDetailTab(null); setDetailIndex(index) }} />}
             />
           )}
-          {/* (10S3, apartado 6) Sin pase, una reserva cuya hora no cuadra con la franja de la parada: la línea gris del pase. */}
-          {realStop?.reservedId && <LineaReservaFueraDeFranja reservedId={realStop.reservedId} periodo={period} />}
           {/* 8b, V6: lo que le falta a la parada ya vista (foto del pedazo, sorpresa o recuerdo). Con los logros apagados no pinta nada. */}
           {realStop && <PendienteDeParada dayId={day.id} stopId={realStop.id} visto={Boolean((realStop as { checkedInAt?: string | null }).checkedInAt)} />}
         </div>

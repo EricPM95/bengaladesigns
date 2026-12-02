@@ -9,6 +9,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
+import { FREE_TOUR_HORAS } from '../../shared/routeEngine/freeTourHoras.js'
+// (P2a, V77) El Free Tour va «solo a horas reales»: la hoja del Free Tour con fechas enseña las horas de `shared/routeEngine/freeTourHoras.js` como botones (ya no la rueda de 15 en 15 con 20:15 y 21:00).
+// La prueba lee de ahí una hora de la noche (la 1.ª) y una de la tarde, en vez de escribirlas a mano.
+const HORA_NOCHE = FREE_TOUR_HORAS.filter((h) => h.franja === 'noche').at(-1).hora
+const HORA_TARDE = FREE_TOUR_HORAS.find((h) => h.franja === 'tarde').hora
 
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const API = process.env.API_URL ?? 'http://localhost:8787'
@@ -40,27 +45,8 @@ console.log('1. El código')
   debe(/grande === destData\.default_free_tour\?\.name\) return base/.test(plan), 'ap5', 'el plan de reservas del servidor devuelve «sin cambios» para el Free Tour')
   const store = sinComentarios(leer('src/store/useRouteStore.ts'))
   debe(/reservation\.refId === FREE_TOUR_REF\) \{\s*(?:set\(\{ route: |guardar\()placeReservedEntrance/.test(store), 'ap5', 'el almacén no rehace días con la reserva del Free Tour')
-  const dp = sinComentarios(leer('src/components/route/dayDetail/DayDetailPanel.tsx'))
-  debe(/<LineaReservaFueraDeFranja reservedId=\{realStop\.reservedId\} periodo=\{period\}/.test(dp), 'ap6', 'DÍAS pinta la línea del pase bajo la parada reservada')
-  const lin = sinComentarios(leer('src/components/route/reservas/LineaReservaFueraDeFranja.tsx'))
-  debe(/Con el \{pase\}, tus reservas se colocan solas a su hora\./.test(lin) && /clave="reservas"/.test(lin), 'ap6', 'la línea dice «Con el Pase Roma, tus reservas se colocan solas a su hora.» y abre el aviso pequeño `reservas`')
-  const avi = sinComentarios(leer('src/lib/avisoPaseTextos.ts'))
-  debe(/reservas: \{\s*linea1: '',\s*linea2: 'Con el \{pase\}, tus reservas se colocan solas a su hora\.'/.test(avi), 'ap6', 'el aviso pequeño del pase trae el mismo texto')
   const reglas = leer('docs/REGLAS_DE_LA_APP.md')
   debe(/Elegir un día, en cuadrados/.test(reglas), 'ap7', 'la regla de elegir día en cuadrados está en REGLAS_DE_LA_APP.md')
-}
-
-/* ───────────── 2. Las franjas (puro) ───────────── */
-console.log('2. Los cortes de franja')
-{
-  const mod = await import('../../src/lib/reservaFueraDeFranja.ts').catch(() => null)
-  if (mod) {
-    const { franjaDeLaHoraDeReserva: f, reservaNoCuadraConSuFranja: n } = mod
-    debe(f('09:00') === 'manana' && f('13:59') === 'manana' && f('14:00') === 'tarde' && f('19:59') === 'tarde' && f('20:00') === 'noche' && f('21:00') === 'noche', 'ap6', 'Mañana hasta las 14:00, Tarde hasta las 20:00, Noche después')
-    debe(n('manana', '21:00') === true && n('manana', '10:00') === false && n('tarde', '15:00') === false && n('tarde', '21:00') === true && n('noche', '21:00') === false && n('comida', '21:00') === false, 'ap6', 'no cuadra solo si la hora cae en otra franja (la comida y la cena no cuentan)')
-  } else {
-    console.log('  (no se puede importar el .ts desde node: se prueba en el navegador)')
-  }
 }
 
 /* ───────────── 3. El servidor ───────────── */
@@ -158,17 +144,14 @@ try {
   }
   // El día elegido, el mismo donde está el Free Tour; la hora, 21:00.
   // antes → ahora → decisión de Eric (10S9b, 1-nov): antes la hora de la hoja «Añadir» se ponía sola (rueda siempre abierta) → ahora la casilla sale con un ejemplo en gris, la hora no cuenta hasta elegirla (se abre la hoja de la hora y el ✓ guarda lo que se ve).
-  await ev(`document.querySelector('[data-campo-de-hora="anadir"]')?.click(); return true`)
-  await app.esp(700)
-  const opcionesHoja = await ev(`return Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).map((x) => x.textContent.trim())`)
-  debe(opcionesHoja.includes('21:00') && opcionesHoja.includes('20:15') && opcionesHoja.length > 20, 'ap5', `la hoja de la hora del Free Tour tiene la rueda de las entradas (${opcionesHoja.length} horas, con 20:15 y 21:00)`)
-  await ev(`(() => { const o = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).find((x) => x.textContent.trim() === '21:00'); o?.click(); return true })()`)
-  await app.esp(500)
-  await ev(`document.querySelector('[data-hoja-de-hora-guardar]')?.click(); return true`)
+  const opcionesHoja = await ev(`return Array.from(document.querySelectorAll('[data-hora-boton]')).map((x) => x.getAttribute('data-hora-boton'))`)
+  debe(FREE_TOUR_HORAS.every((h) => opcionesHoja.includes(h.hora)) && opcionesHoja.length === FREE_TOUR_HORAS.length, 'ap5', `la hoja del Free Tour enseña solo las horas reales de freeTourHoras.js (${opcionesHoja.join(', ')})`)
+  await ev(`document.querySelector('[data-hora-boton="${HORA_NOCHE}"]')?.click(); return true`)
+  await app.esp(800)
   await app.esp(1500)
   const llamadasAntes = await ev("return performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/reservation-plan')).length")
   const listo = await ev(`return (() => { const d = document.querySelector('#add-reservation-heading')?.closest('[role="dialog"]'); const g = d?.querySelector('[data-guardar-reserva]'); return { activo: Boolean(g) && !g.disabled, dia: Array.from(d.querySelectorAll('[data-dia-cuadrado][data-elegida="1"]')).map((b) => b.textContent.trim()) } })()`)
-  debe(listo.activo, 'ap5', `el botón de guardar está activo con 21:00 (día ${listo.dia.join(',')})`)
+  debe(listo.activo, 'ap5', `el botón de guardar está activo con ${HORA_NOCHE} (día ${listo.dia.join(',')})`)
   await app.captura(jpg('02_free_tour_21'))
   await ev(`(async () => { const g = document.querySelector('#add-reservation-heading')?.closest('[role="dialog"]')?.querySelector('[data-guardar-reserva]'); g?.click(); await new Promise((r) => setTimeout(r, 1500)); return true })()`)
   await app.esp(2000)
@@ -183,7 +166,7 @@ try {
     const res = st().reservations.find((x) => x.refId === 'Free Tour')
     return { orden: d.stops.map((x) => x.name), idx: d.stops.indexOf(s), franja: s.franja ?? null, time: s.time, reservedId: s.reservedId ?? null, res: res ? { time: res.time, dateIso: res.dateIso } : null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
   `)
-  debe(despues.res?.time === '21:00' && despues.time === '21:00' && despues.reservedId, 'ap5', `la parada lleva la hora nueva y la marca de la reserva (${JSON.stringify(despues.res)}, ${despues.time})`)
+  debe(despues.res?.time === HORA_NOCHE && despues.time === HORA_NOCHE && despues.reservedId, 'ap5', `la parada lleva la hora nueva y la marca de la reserva (${JSON.stringify(despues.res)}, ${despues.time})`)
   debe(JSON.stringify(despues.orden) === JSON.stringify(antes.orden) && despues.idx === antes.idx, 'ap5', `la parada se queda donde está (${antes.idx} → ${despues.idx}; mismo orden de paradas)`)
   debe(despues.franja === antes.franja, 'ap5', `la franja no se mueve (${antes.franja} → ${despues.franja})`)
   debe(despues.dias === antes.dias, 'ap5', 'ningún día cambia de sitio ni de paradas')
@@ -201,11 +184,8 @@ try {
   debe(cambiar, 'ap5', 'con la reserva puesta, «Cambiar» abre la hoja del Free Tour')
   if (cambiar) {
     await app.esp(1500)
-    await ev(`document.querySelector('[data-campo-de-hora="anadir"]')?.click(); return true`)
-    await app.esp(700)
-    await ev(`(() => { const o = Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).find((x) => x.textContent.trim() === '15:00'); o?.click(); return true })()`)
-    await app.esp(400)
-    await ev(`document.querySelector('[data-hoja-de-hora-guardar]')?.click(); return true`)
+    await ev(`document.querySelector('[data-hora-boton="${HORA_TARDE}"]')?.click(); return true`)
+    await app.esp(800)
     await app.esp(1000)
     await ev(`(async () => { const g = document.querySelector('#add-reservation-heading')?.closest('[role="dialog"]')?.querySelector('[data-guardar-reserva]'); g?.click(); await new Promise((r) => setTimeout(r, 1500)); return true })()`)
     await app.esp(2000)
@@ -215,7 +195,7 @@ try {
       const r = route(); const d = r.days.find((x) => x.id === ${JSON.stringify(montado.dayId)}); const s = d.stops.find((x) => x.isFreeTour)
       return { orden: d.stops.map((x) => x.name), time: s.time, franja: s.franja ?? null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
     `)
-    debe(d2.time === '15:00' && JSON.stringify(d2.orden) === JSON.stringify(antes.orden) && d2.franja === antes.franja && d2.dias === antes.dias, 'ap5', `cambiar la hora a las 15:00: la parada sigue en su sitio y ningún día cambia (${d2.time})`)
+    debe(d2.time === HORA_TARDE && JSON.stringify(d2.orden) === JSON.stringify(antes.orden) && d2.franja === antes.franja && d2.dias === antes.dias, 'ap5', `cambiar la hora a las ${HORA_TARDE}: la parada sigue en su sitio y ningún día cambia (${d2.time})`)
   }
 
   // Una entrada reservada a las 21:00 en su mismo día: igual (la regla de la 10N10 no se rompe).
@@ -235,57 +215,7 @@ try {
     debe(ent.igualOrden && ent.diasIgual && ent.time === '21:00' && ent.franja === ent.franjaAntes, 'ap5', `una entrada a las 21:00 en su día: igual que el Free Tour, la parada no se mueve (${JSON.stringify(ent)})`)
   }
 
-  /* ───── 6 · con pase: nada nuevo ───── */
-  console.log('5. La línea del pase (con y sin pase)')
-  const verDia = async (dayId) => {
-    await ev(`st().setMode('days'); st().setActiveDayId(${JSON.stringify(dayId)}); return true`)
-    await app.esp(2500)
-  }
-  const linea = () => ev("return Array.from(document.querySelectorAll('[data-linea-pase=\"reserva-fuera-de-franja\"]')).map((e) => e.innerText.replace(/\\s+/g, ' ').trim())")
-  await verDia(montado.dayId)
-  debe((await linea()).length === 0, 'ap6', 'con pase: ninguna línea del pase bajo las paradas reservadas')
-  await app.captura(jpg('03_con_pase_sin_linea'))
-
-  // Sin pase.
-  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); (await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(true); return true") // (V92) además se avisa a los que pintan según el pase: fijarVersion no repinta
-  await ev("st().setMode('bookings'); setTimeout(() => { for (const f of document.querySelectorAll('[data-flecha-bloque=\"cerrada\"]')) f.closest('[data-cabecera-bloque]')?.click() }, 600); return true")
-  await app.esp(800)
-  // (V68) La reserva del Free Tour ya entra A SU HORA (en la tarde, la de las 15:00), así que ya no «cae en la mañana» sola: para comprobar la línea gris se deja la parada con la franja de MAÑANA y la parada en una hora de mañana mientras la RESERVA dice otra (la línea compara la hora de la reserva con la franja de la parada, que desde la V68 sale de la hora de la parada).
-  const forzar = (_hora) => ev(`const rt = route(); const dd = rt.days.find((d) => d.stops.some((x) => x.isFreeTour)); R.useRouteStore.setState({ route: { ...rt, days: rt.days.map((d) => (d.id !== dd.id ? d : { ...d, stops: d.stops.map((x) => (x.isFreeTour ? { ...x, time: '10:30', franja: 'manana' } : x)) })) } }); return true`)
-  await forzar('15:00')
-  await verDia(montado.dayId)
-  let lineas = await linea()
-  for (let i = 0; i < 6 && lineas.length === 0; i++) {
-    await app.esp(800)
-    lineas = await linea()
-  }
-  debe(lineas.length >= 1 && lineas.every((t) => t === 'Con el Pase Roma, tus reservas se colocan solas a su hora.'), 'ap6', `sin pase: la línea gris bajo el Free Tour de las 15:00 que cae en la mañana… (${JSON.stringify(lineas)})`)
-  // (Los avisos de cierre de otras pruebas de arriba, fuera de la captura.)
-  for (let i = 0; i < 4 && (await ev("return Boolean(document.querySelector('[role=dialog] button[aria-label=Cerrar], [role=dialog] [aria-label=Cerrar]'))")); i++) {
-    await ev("document.querySelector('[role=dialog] button[aria-label=Cerrar], [role=dialog] [aria-label=Cerrar]')?.click(); return true")
-    await app.esp(600)
-  }
-  await ev("document.querySelector('[data-linea-pase=\"reserva-fuera-de-franja\"]')?.scrollIntoView({ block: 'center' }); return true")
-  await app.esp(500)
-  await app.captura(jpg('04_sin_pase_linea'))
-  // Se pone a las 21:00 (no cuadra con Mañana) y a las 10:00 (sí cuadra): la línea sale y se va.
-  const fija = (hora) => ev(`const s = route().days.flatMap((d) => d.stops).find((x) => x.isFreeTour); st().addReservation({ ...st().reservations.find((x) => x.refId === 'Free Tour'), time: ${JSON.stringify(hora)} }); await new Promise((x) => setTimeout(x, 1800)); return true`)
-  await fija('10:00')
-  await verDia(montado.dayId)
-  await app.esp(1200)
-  debe((await linea()).length === 0, 'ap6', 'sin pase, una reserva a las 10:00 en la mañana: sin línea (cuadra)')
-  await fija('21:00')
-  await forzar('21:00')
-  await verDia(montado.dayId)
-  await app.esp(1200)
-  const l21 = await linea()
-  debe(l21.length === 1, 'ap6', `sin pase, a las 21:00 en la mañana: línea (${l21.length})`)
-  // Tocarla: el aviso pequeño del pase con el mismo texto.
-  await ev("document.querySelector('[data-linea-pase=\"reserva-fuera-de-franja\"]')?.click(); return true")
-  await app.esp(1200)
-  const aviso = await ev("return (document.querySelector('[data-aviso-pase=\"reservas\"]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-  debe(/Con el Pase Roma, tus reservas se colocan solas a su hora\./.test(aviso), 'ap6', `al tocarla sale el aviso pequeño con ese texto (${aviso.slice(0, 160)})`)
-  await app.captura(jpg('05_aviso_pequeno'))
+  // (P2a) La línea gris del pase bajo una parada reservada (10S3 ap6) ya no existe: desde la V68 la franja la decide la hora de la parada, y una reserva ya no cae en una franja que no es la suya. Ver DECISIONES_P2a.
 } catch (e) {
   fallos.push({ regla: 'error', texto: String(e?.stack ?? e) })
   console.log('ERROR', e)

@@ -1184,7 +1184,7 @@ export function planListasTrip(args) {
         }
         const aviso = horaAbre ? `Abre a las ${horaAbre}` : 'Hoy ya ha cerrado'
         // (V61) El día de llegada: lo que a su hora ya habrá cerrado NO se queda en la ruta ni «por fuera» ni «de camino»: sale del día (a «Si te sobra tiempo» = Lugares pendientes) y el viajero lo pasa a otro día.
-        if (draft.diaLlegada && abre == null && !esFijo(malo)) {
+        if (draft.diaLlegada && abre == null && !esFijo(malo) && !malo.llegada_bloque) {
           const { lista: nueva, caminos } = mandarASobra(out, malo)
           apuntarCaminos(caminos, malo)
           spare.push({ ...malo, razon: 'horario', spareReason: 'Hoy ya ha cerrado: para otro día', cerradoAlLlegar: true })
@@ -1356,7 +1356,8 @@ export function planListasTrip(args) {
         for (let k = g - 1; k >= 0; k--) {
           const it = base[k]
           if (it.hora || it.llegada || it.tipo === 'tour') break
-          if (it.kind === 'stop' && it.tipo !== 'desayuno') { c = k; break }
+          // (P2a, Eric: la reserva grande del viajero manda) lo que lleva el bloque de la reserva grande del día de llegada no pasa detrás de ella: se prueba con lo de antes del bloque.
+          if (it.kind === 'stop' && it.tipo !== 'desayuno' && !it.llegada_bloque) { c = k; break }
         }
         if (c < 0) return null
         const mover = base[c - 1]?.kind === 'traslado' ? [base[c - 1], base[c]] : [base[c]]

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { sonar } from '../../../lib/sonidos'
+import { ICONOS } from '../../../lib/iconos'
 import { datosDePrueba, pedirEstado } from './api'
 import { FONDO_NOCHE, ORO } from './base'
 import { Insignia, Sello, type GradoDeSello } from '../dibujos'
@@ -84,7 +85,7 @@ export interface FilaDeGanar {
 const plural = (n: number, uno: string, varios: string): string => `${n} ${n === 1 ? uno : varios}`
 const ICONOS_GANAR = {
   colecciones: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-  maravilla: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.8z',
+  maravilla: ICONOS.estrella,
   patrimonio: 'M3 9.5L12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M3 9.5h18',
   pais: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9S14.5 18.4 12 21c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z',
   destino: 'M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.2a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z',

@@ -55,6 +55,8 @@ try {
   await a.evaluar('window.__rutaPrueba().then(() => true)')
   for (let i = 0; i < 90 && !(await a.evaluar(s('return Boolean(st().route)'))); i++) await a.esp(1000)
   await a.esp(3000)
+  // (P2a) El viaje de prueba trae fechas fijas (17 al 20 de octubre de 2026) que, con el reloj de hoy, ya PASARON: Reorganizar no toca los días pasados (V86h) y con razón no propondría nada. Se pasan a dentro de 30 días, como un viaje de verdad.
+  await a.evaluar(s("const f = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10); R.setState({ route: { ...st().route, answers: { ...st().route.answers, dateRange: { start: f(30), end: f(33) } } } }); return true"))
   await a.evaluar(s("st().setMode('days'); st().setActiveDayId(st().route.days[1].id); return true"))
   await a.esp(2500)
 

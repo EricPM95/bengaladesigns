@@ -206,10 +206,11 @@ async function parteNavegador(lanza) {
     await poner(D)
 
     // Sin pulsar nada: el resumen sale SOLO, una vez, 2 h después de «Ya en el aeropuerto».
-    await montar({ ...base, min: 17 * 60 + 59 })
+    // (P2a) Las 2 h se cuentan desde el minuto en que ya estás en el aeropuerto (salida + trayecto de CADA destino: en Lanzarote el trayecto no es el de Roma). Aquí se fija ese minuto a las 16:00 para que la prueba mida solo la regla: 2 h, en todos los destinos.
+    await montar({ ...base, enElSitio: 16 * 60, min: 17 * 60 + 59 })
     await a.esp(1500)
     debe(!(await hay('[data-resumen-del-viaje]')) && (await hay('[data-hoy-vuelta-tarjeta]')), 'solo-no-antes-de-2h', 'a las 17:59 (1 h 59 min después de llegar al aeropuerto) NO sale el resumen y sigue la tarjeta de la vuelta')
-    await montar({ ...base, min: 18 * 60 + 5 })
+    await montar({ ...base, enElSitio: 16 * 60, min: 18 * 60 + 5 })
     await a.esp(3500)
     debe(await hastaElResumen(), 'solo-a-las-2h', 'a las 18:05 (más de 2 h después) el resumen sale solo')
     debe((await flag(`trazo:hoy:resumen-salio:${rid}`)) === 'si' && (await flag(`trazo:hoy:viaje-cerrado:${rid}`)) === null, 'solo-se-apunta', 'se apunta que el resumen ya salió (sin marcar el viaje como cerrado a mano)')

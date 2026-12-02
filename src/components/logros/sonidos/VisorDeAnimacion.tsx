@@ -205,6 +205,7 @@ export function VisorDeAnimacion(): ReactNode {
         // (V37C) El estado de ejemplo de esta tarjeta (la insignia con lo que ya tenías); las que no lo necesitan, ninguno. Nunca se pide a la cuenta ni a la base de datos.
         datosDePrueba.estado = ESTADO_DEL_ESTUDIO[a.momentos ?? a.id]?.() ?? null
         final.current = o.alFinal ?? (() => undefined)
+        ;(window as unknown as { __estudioYaSuena?: string[] }).__estudioYaSuena = [...a.suena] // (P2a) lo que el visor hace sonar al montar la animación: la pantalla de momentos no lo repite
         setActual(null)
         // (V35A2) El primer fotograma se fija en el reloj de audio: si un sonido de Eric tiene que sonar ANTES, se espera ese tiempo (el sonido no se recorta, se retrasa la animación).
         // (V38E) Con «▶ desde aquí» no hay espera previa: se empieza a oír ya, en el punto elegido.
@@ -219,6 +220,7 @@ export function VisorDeAnimacion(): ReactNode {
       parar: () => {
         const ctx = contextoDeAudioDeLaApp()
         if (ctx) cortar(ctx, 80)
+        ;(window as unknown as { __estudioYaSuena?: string[] }).__estudioYaSuena = []
         datosDePrueba.estado = null
         setActual(null)
       },

@@ -23,7 +23,7 @@ export const ABRIR = async (lanza, rutaApp = RUTA) => {
   console.log('viaje', await ev(`JSON.stringify(${R}.getState().route.days.map((d) => ({ n: d.dayNumber, ret: !!d.isReturnLeg, stops: d.stops.length })))`))
 
   /** El vuelo de vuelta como lo guarda el viajero en RESERVAS (la ruta + el billete guardado) y el día simulado a esa hora. `pos`: GPS; `salio`: minutos a los que «ya salió». */
-  const montar = async ({ hora = '19:30', min = 10 * 60, billete = { terminal: 'T3', asiento: '12A', localizador: 'K7M2QX', qr: true }, pos = null, salio = null, ruta = {}, coche = null, paradas = 0, sinPase = false }) => {
+  const montar = async ({ hora = '19:30', min = 10 * 60, billete = { terminal: 'T3', asiento: '12A', localizador: 'K7M2QX', qr: true }, pos = null, salio = null, enElSitio = null, ruta = {}, coche = null, paradas = 0, sinPase = false }) => {
     await a.evaluar(`(async () => {
       const st = ${R}
       try { sessionStorage.clear() } catch {}
@@ -45,6 +45,7 @@ export const ABRIR = async (lanza, rutaApp = RUTA) => {
       ${billete ? `b.getState().poner(tid ?? null, 'departure', { horaRoma: '${hora}', localizador: ${JSON.stringify(billete.localizador ?? null)}, terminal: ${JSON.stringify(billete.terminal ?? null)}, asiento: ${JSON.stringify(billete.asiento ?? null)}, coche: null, codigo: ${billete.qr ? `{ texto: 'M1', formato: 'qr', imagen: null, dibujo: ${JSON.stringify(QR)} }` : 'null'}, dueno: null })` : ''}
       window.__pruebaDelPase = ${sinPase ? "{ cobro: true, conPase: false, puede: false, pruebaGastada: true, prueba: { estado: 'gastada' } }" : 'undefined'}
       try { Object.keys(localStorage).filter((k) => k.startsWith('trazo:hoy') || k.startsWith('jutrip:avisos-dichos:')).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('trazo:logros:permisos-vistos', '1') } catch {}
+      ${enElSitio != null ? `try { localStorage.setItem('trazo:hoy:enaeropuerto:' + st.getState().route.id + ':${VUELTA}', '${enElSitio}') } catch {}` : ''}
       ${salio != null ? `try { localStorage.setItem('trazo:hoy:salio:' + st.getState().route.id + ':${VUELTA}', '${salio}') } catch {}` : ''}
       window.__horaFalsa = ${min}; window.__pos = ${pos ? JSON.stringify(pos) : 'null'}; window.__perm = ${pos ? "'granted'" : "'denied'"}
       st.getState().setActiveDayId(null); st.getState().setMode('explore')

@@ -1073,7 +1073,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       // (Tanda 10N10 §3d) El sitio ya está en el día de la fecha de la reserva: la parada se queda donde está (con la hora de su entrada) y no se pide al motor rehacer nada.
       {
         const dia = dayOfReservation(unpinned, reservation)
-        if (dia && dia.stops.some((parada) => reservation.placeNames.includes(parada.name))) {
+        // (P2a, Eric: la reserva del viajero manda) Si en ese día el sitio va solo POR FUERA (el Castillo de Sant'Angelo sin entrada), no basta con ponerle la hora: pasa al motor, que lo mete por dentro a su hora y con su marca.
+        if (dia && dia.stops.some((parada) => reservation.placeNames.includes(parada.name) && parada.visitMode !== 'fuera')) {
           guardar(placeReservedEntrance(unpinned, reservation))
           return
         }

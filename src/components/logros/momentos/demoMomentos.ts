@@ -3,6 +3,7 @@ import { useLogrosStore } from '../../../store/useLogrosStore'
 import { datosDePrueba, datosDePruebaViajero, type EstadoLogros, type ResumenLogros } from './api'
 import { filaVacia } from './fila'
 import { useMomentosUI } from './useMomentosUI'
+import { useRouteStore } from '../../../store/useRouteStore'
 import romaLogros from '../../../../data/logros/roma.json'
 import viajeroLogros from '../../../../data/logros/viajero.json'
 
@@ -128,6 +129,29 @@ for (const id of ['timanfaya', 'jameos', 'cueva_de_los_verdes', 'mirador_del_rio
 }
 const resumenExp = (nivel: number, en_nivel: number): import('../../../lib/logros').ResumenDeExpMovil => ({ exp: nivel * 1000 + en_nivel, nivel, rango: 'Explorador', rango_ix: 1, estrellas: 1, leyenda_estrellas: 0, exp_en_nivel: en_nivel, exp_para_siguiente: 1000, falta: 1000 - en_nivel })
 
+/**
+ * (P2a) El resumen del día y el del viaje SOLO se enseñan con un viaje abierto (V63 §5: nunca el de un viaje que no existe). Los atajos de desarrollo dejan un viaje de ejemplo (Roma, 4 días, una parada por día)
+ * si no hay ninguno, para que el resumen se abra y suene como en la app de verdad. Con un viaje ya abierto no toca nada.
+ */
+function ponerViajeDeEjemplo() {
+  if (useRouteStore.getState().route) return
+  if ((window as unknown as { __estudioVisor?: unknown }).__estudioVisor) return // dentro del estudio de sonidos (y sus pruebas) el resumen se enseña sin viaje, como siempre
+  const parada = (n: number, nombre: string) => ({ id: `demo-p${n}`, name: nombre, time: '10:00', durationMinutes: 60, checkedInAt: null })
+  const dia = (n: number, nombre: string) => ({ id: `demo-d${n}`, dayNumber: n, city: 'Roma', stops: [parada(n, nombre)], meals: [] })
+  useRouteStore.setState({
+    route: {
+      id: 'prueba-v38c',
+      destination: 'Roma',
+      country: 'Italia',
+      origin: 'Madrid',
+      createdAt: '2026-10-01',
+      intensity: 1,
+      answers: { origin: 'Madrid', days: 4, dateRange: { start: '2026-10-17', end: '2026-10-20' } },
+      days: [dia(1, 'Coliseo'), dia(2, 'Panteón'), dia(3, 'Fontana de Trevi'), dia(4, 'Piazza Navona')],
+    },
+  } as never)
+}
+
 function ponerDatos(acabado = false, tipo: 'wow' | 'con_ganas' = 'wow', escenario: Escenario = 'viaje') {
   datosDePrueba.estado = estadoBase(acabado, escenario)
   // El resumen del día sale de lo que se enseña en cada serie; solo el del viaje lleva el suyo hecho.
@@ -223,16 +247,19 @@ const api = {
     return todo.length
   },
   resumenDia: () => {
+    ponerViajeDeEjemplo()
     ponerDatos()
     useMomentosUI.getState().abrirResumenDia()
   },
   /** (V79) El resumen de un día en que se ganan países nuevos, cada uno con el TOTAL que llevaba (`n`): el 1.º y el 2.º, la medalla del nivel 1; el 3.º, la de Trotamundos. Ej.: resumenDiaPaises([['Italia', 4]]). */
   resumenDiaPaises: (paises: [string, number][]) => {
+    ponerViajeDeEjemplo()
     ponerDatos()
     datosDePrueba.resumen = { ...resumenBase('wow', false), ganado: paises.map(([pais, n]) => ({ clave: `*|pais|${pais}`, logro: 'pais', escalon: pais, destino: '*', en, n })), por_categoria: { pais: paises.length } }
     useMomentosUI.getState().abrirResumenDia()
   },
   resumenViaje: (tipo: 'wow' | 'con_ganas' = 'wow') => {
+    ponerViajeDeEjemplo()
     ponerDatos(true, tipo)
     useMomentosUI.getState().abrirResumenViaje()
   },

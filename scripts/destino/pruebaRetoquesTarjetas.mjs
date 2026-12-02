@@ -124,6 +124,17 @@ if (process.env.APP_URL) {
     for (let i = 0; i < 60 && !(await ev("typeof window.__rutaLanzarote === 'function'").catch(() => false)); i++) await a.esp(500)
     await ev("window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2026-11-08', vuelos: { llegada: '08:25', vuelta: '19:40' } }).then(() => true)")
     await cierraAvisos()
+    // (P2a) La adaptación a los vuelos (asíncrona) reordena los días un momento después de crear el viaje: se espera a que los días dejen de cambiar antes de mirar qué lleva cada uno.
+    {
+      let firma = ''
+      let quietos = 0
+      for (let i = 0; i < 60 && quietos < 4; i++) {
+        const ahora = await ev('JSON.stringify(window.__ruta.getState().route.days.map((d) => d.stops.map((x) => x.name)))')
+        quietos = ahora === firma ? quietos + 1 : 0
+        firma = ahora
+        await a.esp(1000)
+      }
+    }
     const dias = await ev('window.__ruta.getState().route.days.length')
     debe(dias >= 6, 'B0', `el viaje de prueba tiene ${dias} días`)
     // Martes 10 (día 3): trayectos en una línea, sin cena cerca ni vuelta a casa, nombres cortos, horario sin «Abre»
@@ -131,8 +142,9 @@ if (process.env.APP_URL) {
     let t = await texto()
     debe(!/Cena cerca de tu alojamiento|Vuelta a casa|Llegas hacia|De .* al aeropuerto|Abrir en Maps|minutos antes de tu hora/i.test(t), 'B1', 'el martes: sin «Cena cerca», «Vuelta a casa», «Llegas hacia» ni notas bajo el trayecto')
     debe(!/Abre \d|Última entrada/.test(t), 'B2', 'el martes: la tarjeta no dice «Abre» ni «Última entrada»')
-    const filas = await ev("Array.from(document.querySelectorAll('[data-trayecto-coche]')).map((e) => e.innerText.replace(/\\s+/g, ' ').trim())")
-    debe(filas.length > 0 && filas.every((f) => /^(En coche|A pie) · \d+ min( · \d+ km)? Rutas$/.test(f)), 'B3', `cada trayecto es «vehículo · minutos · km · Rutas»: ${JSON.stringify(filas)}`)
+    // (P2a; V67 T2) Una fila de trayecto va en UNA línea: «En coche · 3 min · 1 km» (forma 0) y, si no cabe, el icono del coche o del pie + «3 min · 1 km» (forma 1 y 2), sin la palabra: el vehículo se sigue viendo por el icono.
+    const filas = await ev("Array.from(document.querySelectorAll('[data-trayecto-coche]')).map((e) => ({ t: e.innerText.replace(/\\s+/g, ' ').trim(), forma: e.getAttribute('data-trayecto-forma'), icono: Boolean(e.querySelector('svg')) }))")
+    debe(filas.length > 0 && filas.every((f) => (f.forma === '0' ? /^(En coche|A pie) · \d+ min( · \d+ km)? Rutas$/.test(f.t) : f.icono && /^\d+ min( · \d+ km)? Rutas$/.test(f.t))), 'B3', `cada trayecto es «vehículo · minutos · km · Rutas» (o, si no cabe, el icono del vehículo + minutos · km · Rutas): ${JSON.stringify(filas)}`)
     debe(/Haría/.test(t) && !/Valle de las Mil Palmeras/.test(t.split('Qué vas a ver')[0] ?? t), 'B4', 'el martes enseña «Haría», no el título largo')
     await a.captura(path.join(SALIDA, 'retoques_dias_martes.jpg'))
     // La ficha de una parada: la foto en grande

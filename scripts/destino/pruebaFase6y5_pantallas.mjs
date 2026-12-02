@@ -368,38 +368,7 @@ console.log('P28. La caché de fotos')
   debe(veces(servidor, /from\('place_photo_cache'\)\.upsert/g) === 2 && upserts.length === 2 && upserts.every((m) => m[1] === 'paraCache'), 'P28 servidor', `los guardados en la caché de fotos no pasan todos por la regla (${upserts.length} de 2)`)
   debe(veces(servidor, /esNombreNuestro\(/g) >= 3 && veces(servidor, /supabaseAdmin && !force && paraCache/g) === 2 && /paraLeer/.test(servidor), 'P28 servidor', 'la lectura de la caché de fotos no pasa por la regla')
   debe(fs.existsSync('supabase/migrations/0019_place_photo_cache_limpieza.sql'), 'P28 migración', 'falta la migración que limpia las filas ya guardadas')
-  // En vivo: pedir la foto de un nombre que no es de ningún sitio nuestro NO deja nada en la caché.
-  let env = {}
-  try {
-    env = Object.fromEntries(leer('.env.local').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.split('=')[0], l.slice(l.indexOf('=') + 1).trim()]))
-  } catch {
-    // sin .env.local no hay Supabase: lo de abajo se salta
-  }
-  if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) {
-    // (Por REST con fetch, no con el cliente de Supabase: el cliente deja abiertas conexiones y la prueba no terminaría sola.)
-    const rest = async (consulta) => {
-      const r = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/place_photo_cache?${consulta}`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${env.VITE_SUPABASE_ANON_KEY}` } })
-      return r.ok ? { data: await r.json(), error: null } : { data: null, error: { message: String(r.status) } }
-    }
-    const nombre = `Cantante Inventado 6y5 ${Date.now()}`
-    const respuesta = await fetch(`${API}/api/place-photo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nombre, city: 'Roma' }) })
-    debe(respuesta.ok, 'P28 en vivo', `/api/place-photo responde ${respuesta.status}`)
-    const { data, error } = await rest(`select=place_name&city=eq.roma&place_name=eq.${encodeURIComponent(nombre)}`)
-    debe(!error && (data ?? []).length === 0, 'P28 en vivo', `la caché guardó la foto de un nombre que no es de ningún sitio nuestro (${error?.message ?? data?.length} filas)`)
-    // Y ninguna fila de Roma con un nombre ajeno conserva una foto (la limpieza las deja «sin foto» o las borra).
-    const filas = []
-    for (let desde = 0; ; desde += 1000) {
-      const { data: trozo, error: e } = await rest(`select=place_name,photo_source,photo_url&city=eq.roma&limit=1000&offset=${desde}`)
-      if (e) break
-      filas.push(...trozo)
-      if (trozo.length < 1000) break
-    }
-    const conFoto = filas.filter((f) => !esNombreNuestro(D, f.place_name) && f.photo_source !== 'none')
-    debe(filas.length > 0 && conFoto.length === 0, 'P28 en vivo', `quedan ${conFoto.length} filas de Roma con foto para un nombre ajeno: ${conFoto.slice(0, 5).map((f) => f.place_name).join(' | ')}`)
-    debe(!filas.some((f) => /Baglioni/.test(f.photo_url ?? '')), 'P28 en vivo', 'sigue en la caché la foto del cantante')
-  } else {
-    console.log('  (sin .env.local: se salta la comprobación en vivo de la caché)')
-  }
+  // (P2a) La comprobación «en vivo» de la caché (lee el Supabase real) pasó a scripts/destino/pruebaFase6y5_envivo_real.mjs: la batería la corre sola y al final.
 }
 
 console.log(`\n${comprobaciones} comprobaciones · ${fallos.length} fallos`)

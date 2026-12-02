@@ -187,25 +187,7 @@ try {
   debe(fechaReserva === destino.dateIso, 'ap4', `el día de la reserva no cambia (${fechaReserva} / ${destino.dateIso})`)
   await app.esp(1200)
   await app.captura('docs/dias/capturas_jutrip/10s4_otra_reserva_3.jpg').catch(() => {})
-  const lineas = () => ev("return document.querySelectorAll('[data-linea-pase=\"reserva-fuera-de-franja\"]').length")
-  const franjaParada = await ev(`const d = route().days.find((x) => x.id === ${JSON.stringify(destino.id)}); return d.stops[0].franja ?? null`)
-  console.log(`  (info: hora ${horaElegida}, franja de la parada ${franjaParada})`)
-  debe((await lineas()) === 0, 'ap4', 'con pase: ninguna línea gris del pase')
-  // Sin pase: si la hora no cuadra con la franja de la parada, sale la línea gris del pase (la de la 10S3).
-  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('gratis'); (await import('/src/store/useSinPasePrueba.ts')).useSinPasePrueba.getState().poner(true); return true") // (V92) además se avisa a los que pintan según el pase: fijarVersion no repinta
-  await ev("st().setMode('bookings'); return true")
-  await app.esp(800)
-  await ev(`st().setMode('days'); st().setActiveDayId(${JSON.stringify(destino.id)}); return true`)
-  await app.esp(2500)
-  let nLineas = await lineas()
-  for (let i = 0; i < 6 && nLineas === 0; i++) {
-    await app.esp(800)
-    nLineas = await lineas()
-  }
-  if (horaElegida && horaElegida >= '14:00' && (franjaParada === 'manana' || franjaParada == null)) debe(nLineas >= 1, 'ap4', `sin pase, con la hora fuera de su franja sale la línea gris del pase (${nLineas})`)
-  await app.captura('docs/dias/capturas_jutrip/10s4_otra_reserva_3b_sin_pase.jpg').catch(() => {})
-  await ev("const P = await import('/src/lib/pago.ts'); P.fijarVersion('completa'); return true")
-  await app.esp(800)
+  // (P2a) La línea gris del pase de la 10S3 («Con el Pase, tus reservas se colocan solas a su hora») ya no existe: desde la V68 la franja de la parada sigue a su hora y la reserva ya no cae en otra. Ver DECISIONES_P2a.
 
   // — Lo escrito que no tenemos: solo RESERVAS —
   const rutaAntes = await ev(dias)

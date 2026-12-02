@@ -115,7 +115,7 @@ export function cuantasCaben(total: number, ancho: number, lado = 56, hueco = 8)
 /** Una fila de miniaturas que se desliza hacia un lado (todas se ven, sin «+N» que esconda nada). */
 function FilaDeMiniaturas({ items }: { items: Miniatura[] }): ReactNode {
   return (
-    <div data-miniaturas-fila style={{ display: 'flex', alignItems: 'flex-start', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', minHeight: LADO, paddingTop: 6, margin: '0 -12px 0 0', paddingRight: 12 }}>
+    <div data-miniaturas-fila style={{ display: 'flex', alignItems: 'flex-start', gap: 10, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', minHeight: LADO, paddingTop: 6, margin: '0 -12px 0 0', paddingRight: 12 }}>
       {items.map((m) => {
         const cuerpo = (
           <>

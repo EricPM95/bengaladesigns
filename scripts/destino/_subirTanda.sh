@@ -19,6 +19,7 @@ anadir docs/dias/CHECKLIST_V72_V76.md docs/dias/REPASO_V72_V76.html docs/dias/_d
 anadir docs/dias/CHECKLIST_V68_V71.md docs/dias/REPASO_V68_V71.html docs/dias/_decisiones_V68_V71.md docs/dias/PROMPT_SEGUIDO_V68_A_V71.md
 anadir docs/dias/catalogo docs/dias/REPASO_V66_V67.html docs/dias/V6*_log_*.json
 anadir docs/civitatis docs/dias/PROMPT_SEGUIDO_V60_A_V65.md docs/dias/${T}_puntos.json
+anadir docs/dias/CHECKLIST_P2a_P2b.md docs/dias/_bateria_p2a.json docs/dias/_bateria_p2a.md docs/dias/PROMPT_SEGUIDO_P2a_P2b.md
 anadir docs/diseno/proyecto docs/dias/capturas_jutrip/hoy2b_reto_3_4.jpg docs/dias/CHECKLIST_V82_V85.md docs/dias/CHECKLIST_V86b_V86g.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
