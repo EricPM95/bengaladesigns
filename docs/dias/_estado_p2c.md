@@ -1,13 +1,13 @@
 # Estado de la tanda p2c
 
-**Última actualización: 2/12/26, 14:11**
+**Última actualización: 2/12/26, 14:21**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Puntos 1-4 hechos; migracion 0096 en 0; pruebaP2b puesta al dia en 0 (navegador 46/46); poniendo al dia 10H y 10I
+Pruebas de la tanda: V79_a, 10H, 10I, V92b, V91, Jutrip y migracion en 0; repasando pruebaP2b
 
 ## Qué falta
-Pasar pruebas de la tanda, build, bateria entera, informes y subida
+Build, bateria entera, informes y subida
 
 ## Procesos abiertos ahora mismo
 - node: 3
