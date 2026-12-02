@@ -5,6 +5,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { enlaceComoLlegarAlojamiento } from '../../../lib/direccionAlojamiento'
 import { CandadoRedondo } from '../../pase/Candado'
 import { useAlojamientoDelViaje } from '../alojamiento/useAlojamientoDelViaje'
+import { ICONOS } from '../../../lib/iconos'
 
 interface AccommodationBlockProps {
   city: string
@@ -51,7 +52,7 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
   )
   const svgIr = (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F6EFE0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 11l18-8-8 18-2-8z" />
+      <path d={ICONOS.comoIr} />
     </svg>
   )
 

@@ -10,6 +10,8 @@ import { HojaLlegadaOculta } from '../../route/hoy/JuegoCerca'
 import { Chapa } from '../dibujos'
 import { TarjetaBrilla } from '../../route/hoy/JuegoCerca'
 import { BilleteDelSorteo } from '../pantallas/sorteo/Billete'
+import { TarjetaDelTiempo, type TipoDeTiempo } from '../../route/hoy/v2/TarjetaDelTiempo'
+import { TIEMPO } from '../../../lib/textosCompanero'
 
 /**
  * (V86b) LAS ANIMACIONES DE VERDAD de las tarjetas del estudio de sonidos que hasta ahora eran «solo el sonido»: la vuelta al mundo (sube el número de km), el emblema oculto (al llegar al sitio), la barra de
@@ -196,6 +198,17 @@ export function ExclusivoDeEjemplo(): ReactNode {
         <Chapa logro="edicion_anio" tam={76} igual escalon="2026" ciudad="Roma" />
         <Chapa logro="probador" tam={76} igual />
       </div>
+    </div>
+  )
+}
+
+const VOZ_DE_EJEMPLO = { nombre: 'Eric', grupo: false }
+/** (V93b) Los avisos del tiempo, con su ambiente: la misma tarjeta de HOY, con un texto de ejemplo. */
+export function TiempoDeEjemplo({ tipo }: { tipo: TipoDeTiempo }): ReactNode {
+  const texto = tipo === 'lluvia' ? TIEMPO.puedeLlover(VOZ_DE_EJEMPLO, 'esta tarde')[0].texto : tipo === 'nubes' ? TIEMPO.nubes(VOZ_DE_EJEMPLO, 'La Graciosa', 'desde el Mirador del Río', 'el de Guinate') : TIEMPO.viento(VOZ_DE_EJEMPLO, 'en Famara', 'la Caleta de Famara')
+  return (
+    <div data-visor-tiempo={tipo} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 18 }}>
+      <TarjetaDelTiempo tipo={tipo} titulo={tipo === 'lluvia' ? TIEMPO.titulo.posible : tipo === 'nubes' ? TIEMPO.titulo.nubes : TIEMPO.titulo.viento} texto={texto} boton={{ texto: tipo === 'lluvia' ? TIEMPO.boton.lluvia : TIEMPO.boton.cambio, onClick: () => undefined }} />
     </div>
   )
 }

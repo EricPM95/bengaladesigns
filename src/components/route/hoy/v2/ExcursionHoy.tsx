@@ -172,9 +172,9 @@ function TarjetaDePaso({ paso, medio, children, derecha, subFijo }: { paso: Paso
   )
 }
 
-const BotonLink = ({ href, children, datos, flex = 1, conIcono = true }: { href: string; children: ReactNode; datos?: string; flex?: number; conIcono?: boolean }) => (
+const BotonLink = ({ href, children, datos, flex = 1 }: { href: string; children: ReactNode; datos?: string; flex?: number }) => (
   <a href={href} target="_blank" rel="noopener noreferrer" {...(datos ? { [datos]: '' } : {})} className="flex h-[52px] min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 text-center text-[13.5px] font-bold leading-[1.15] no-underline" style={{ ...BOTON_ORO, flex }}>
-    {conIcono && <Icono nombre="localizar" size={16} grosor={2} />}
+    <Icono nombre="comoIr" size={16} grosor={2} />
     {children}
   </a>
 )
@@ -237,7 +237,8 @@ function FilaDeIdea({ idea, foto }: { idea: { nombre: string; sub?: string; busc
         {idea.sub && <span className="text-[12px]" style={{ color: 'rgba(28,34,48,.6)' }}>{idea.sub}</span>}
       </span>
       {enlace && (
-        <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-idea-como-llegar className="flex h-9 flex-none items-center whitespace-nowrap rounded-xl px-3 text-[12.5px] font-bold no-underline" style={BOTON_CLARO}>
+        <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-idea-como-llegar className="flex h-9 flex-none items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[12.5px] font-bold no-underline" style={BOTON_CLARO}>
+          <Icono nombre="comoIr" size={14} grosor={2} />
           Cómo llegar
         </a>
       )}
@@ -392,7 +393,7 @@ function TarjetaComoVas({ route, day, dateIso, excursion, nombre, lugar, lugarId
         )}
         {forma === 'coche' && enlaceCoche && (
           <a href={enlaceCoche} target="_blank" rel="noopener noreferrer" data-hoy-como-llegar-coche className="flex h-[52px] items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold no-underline" style={BOTON_ORO}>
-            <Icono nombre="localizar" size={16} grosor={2} />
+            <Icono nombre="comoIr" size={16} grosor={2} />
             Cómo llegar
           </a>
         )}
@@ -536,7 +537,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
               icono={D_AVISO.reloj}
               titulo={r.ultimaEsBillete ? `${segunGrupo('Vuestro', 'Tu')} ${nombreMedio} de vuelta sale a las ${horaSinCero(r.ultima ?? '')}` : `El último ${nombreMedio} sale a las ${horaSinCero(r.ultima ?? '')}`}
               sub={aviso.quedan > 0 ? `${segunGrupo('Os quedan', 'Te quedan')} ${aviso.quedan} min` : 'Ya es la hora'}
-              boton={enlaceVuelta ? { texto: `Cómo llegar ${puntoDeVuelta}`, onClick: () => window.open(enlaceVuelta, '_blank', 'noopener'), datos: { 'data-hoy-ultimo-como-llegar': '1' } } : undefined}
+              boton={enlaceVuelta ? { icono: 'comoIr', texto: `Cómo llegar ${puntoDeVuelta}`, onClick: () => window.open(enlaceVuelta, '_blank', 'noopener'), datos: { 'data-hoy-ultimo-como-llegar': '1' } } : undefined}
               datos={{ 'data-hoy-aviso-ultimo': '1' }}
             />
           </AvisoDeHoy>
@@ -620,7 +621,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
             )}
             {p.tipo === 'vuelta' && p.ahora && (
               <div className="flex gap-[9px]">
-                {enlaceVuelta && <BotonLink href={enlaceVuelta} datos="data-hoy-vuelta-como-llegar" flex={1.3} conIcono={false}>Cómo llegar {puntoDeVuelta}</BotonLink>}
+                {enlaceVuelta && <BotonLink href={enlaceVuelta} datos="data-hoy-vuelta-como-llegar" flex={1.3}>Cómo llegar {puntoDeVuelta}</BotonLink>}
                 <button type="button" onClick={() => embarcar(p)} data-hoy-he-embarcado-vuelta className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2 text-[14px] font-bold" style={BOTON_VERDE}>
                   <Icono nombre="hecho" size={17} grosor={2.4} />
                   He embarcado

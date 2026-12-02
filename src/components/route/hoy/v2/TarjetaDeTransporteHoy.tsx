@@ -127,7 +127,7 @@ export function TarjetaDeExcursionConTransporte({ route, day, excursion, unidas,
         ))}
         {enlace && (
           <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-excursion-como-llegar className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
-            <Icono nombre="localizar" size={18} grosor={2} />
+            <Icono nombre="comoIr" size={18} grosor={2} />
             {segunGrupo('Cómo llegar', 'Cómo llegar')}
           </a>
         )}

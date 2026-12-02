@@ -240,8 +240,8 @@ export function FichaComoLlegar({ direccion, transporte, web, onComoLlegar }: { 
       )}
       {onComoLlegar ? (
         <button type="button" onClick={onComoLlegar} className="mx-3.5 mb-3.5 mt-1 flex h-[46px] w-[calc(100%-28px)] items-center justify-center gap-2 rounded-full btn-champan text-[14px] font-semibold ">
+          <Icono nombre="comoIr" size={15} grosor={2} />
           Cómo llegar
-          <Icono nombre="flecha" size={15} grosor={2} />
         </button>
       ) : (
         <span className="block pb-2" />

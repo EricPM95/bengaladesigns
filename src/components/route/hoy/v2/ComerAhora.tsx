@@ -321,7 +321,7 @@ function TarjetaDeComidaBase({ route, day, dateIso, meal, siguiente, ubicacion, 
               <div className="flex gap-[9px]">
                 {sitio && coordsSitio && !cerrado ? (
                   <a href={urlComoLlegar(coordsSitio, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-hoy-comida-como-llegar className="flex h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
-                    <Icono nombre="localizar" size={17} grosor={2} />
+                    <Icono nombre="comoIr" size={17} grosor={2} />
                     Cómo llegar
                   </a>
                 ) : (

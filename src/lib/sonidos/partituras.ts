@@ -197,6 +197,15 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'exclusivo_holo':
       // (V92) Un exclusivo holográfico (Fundador, Pionero, Edición del año, Probador) al abrir su ficha: un vuuush al girar y brillos de holograma. Provisional.
       return { id, dura: 2.8, premio: false, notas: [archivo('vuelo', 0.4, 0.5), archivo('brillo', 1.0, 0.7), archivo('brillo', 1.9, 0.45)] }
+    case 'tiempo_lluvia':
+      // (V93b) El aviso de lluvia: cuatro gotas suaves. Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 1.3, premio: false, notas: [sint('toque', 0.1, { vol: 0.22 }), sint('toque', 0.32, { vol: 0.16 }), sint('toque', 0.5, { vol: 0.2 }), sint('toque', 0.86, { vol: 0.14 })] }
+    case 'tiempo_nubes':
+      // (V93b) El aviso de las nubes: un vuuush muy suave. Provisional.
+      return { id, dura: 1.2, premio: false, notas: [archivo('vuelo', 0.4, 0.28)] }
+    case 'tiempo_viento':
+      // (V93b) El aviso del viento: un vuuush y, detrás, un brillo muy suave. Provisional.
+      return { id, dura: 1.8, premio: false, notas: [archivo('vuelo', 0.35, 0.4), archivo('brillo', 1.0, 0.22)] }
     case 'dinero':
       // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
@@ -238,7 +247,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -272,6 +281,9 @@ export const EN_PALABRAS: Record<string, string> = {
   hoja_visto: 'La hoja de abajo que sube (Visto, cámara): un vuuush corto (provisional). (V92) Suena al subir cualquier hoja de abajo del Visto y de la cámara.',
   sorteo: 'El billete del sorteo, que gira y brilla: un toque al abrir la página del sorteo y dos brillos (provisional).',
   exclusivo_holo: 'Un exclusivo holográfico al abrir su ficha: un vuuush y brillos de holograma (provisional).',
+  tiempo_lluvia: 'El aviso de lluvia: cuatro gotas suaves (provisional).',
+  tiempo_nubes: 'El aviso de las nubes: un vuuush muy suave (provisional).',
+  tiempo_viento: 'El aviso del viento: un vuuush y un brillo muy suave (provisional).',
   vuelo: 'Lo ganado que vuela al botón o al Perfil: un vuuush de lo que dura el vuelo.',
   escena: 'Las escenas de cada sitio (Roma y Lanzarote): un redoble que sube y el golpe del premio cuando estalla la luz, y un clic y un brillo cuando entran el emblema y su nombre.',
   fuegos: 'Los fuegos: el golpe del premio al estallar y dos brillos que caen detrás.',

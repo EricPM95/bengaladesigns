@@ -32,7 +32,7 @@
   },
   "lanzarote": {
     "miradores_de_nubes": [
-      { "clave": "mirador del rio", "nombre": "Mirador del Río", "solo_si_tapado": "mirador de guinate" },
+      { "clave": "mirador del rio", "nombre": "Mirador del Río", "solo_si_tapado": "mirador de guinate", "se_ve": "La Graciosa", "otro_dicho": "el de Guinate" },
       { "clave": "mirador de guinate", "nombre": "Mirador de Guinate" },
       { "clave": "bosquecillo", "nombre": "Mirador del Bosquecillo" },
       { "clave": "ermita de las nieves", "nombre": "Ermita de las Nieves" }
@@ -44,7 +44,7 @@
       { "clave": "mirador de guinate", "nombre": "Mirador de Guinate" },
       { "clave": "bosquecillo", "nombre": "Mirador del Bosquecillo" },
       { "clave": "ermita de las nieves", "nombre": "Ermita de las Nieves" },
-      { "clave": "famara", "nombre": "Famara" }
+      { "clave": "famara", "nombre": "Famara", "zona": "en Famara" }
     ],
     "ya_a_cubierto_si_el_nombre_contiene": ["museo", "cueva", "jameos", "fundacion", "castillo", "centro de interpretacion", "mercado"],
     "a_cubierto": [

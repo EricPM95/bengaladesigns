@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Icono } from '../../../ui/Icono'
 
 /**
  * LOS AVISOS DE ARRIBA DE HOY (HOY2 apartado 1, rehechos en la V54 con Design «Avisos Hoy Compactos» V1 a V6).
@@ -99,7 +100,7 @@ export const D_AVISO = {
 }
 
 /** Una fila de aviso: icono en su cuadro, título en negrita, el sitio en gris debajo y su botón a la derecha. Se va deslizándola hacia arriba (`onIrse`) o, el verde, solo a los 5 s (`autoIrse`). */
-export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse = false, datos }: { tono: TonoDeAviso; icono: string; titulo: string; sub?: string; boton?: { texto: string; onClick: () => void; datos?: Record<string, string> }; onIrse?: () => void; autoIrse?: boolean; datos?: Record<string, string> }) {
+export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse = false, datos }: { tono: TonoDeAviso; icono: string; titulo: string; sub?: string; boton?: { texto: string; onClick: () => void; datos?: Record<string, string>; icono?: 'comoIr' }; onIrse?: () => void; autoIrse?: boolean; datos?: Record<string, string> }) {
   const t = TONOS[tono]
   const inicio = useRef<{ x: number; y: number } | null>(null)
   const irse = useRef(onIrse)
@@ -135,6 +136,7 @@ export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse 
       </span>
       {boton && (
         <button type="button" onClick={boton.onClick} {...boton.datos} className="flex h-9 flex-none items-center whitespace-nowrap rounded-xl px-[13px] text-[12.5px] font-bold" style={{ background: t.bb, color: t.bf, border: `1px solid ${t.bbd}` }}>
+          {boton.icono && <span className="mr-1.5 flex flex-none"><Icono nombre={boton.icono} size={13} grosor={2} /></span>}
           {boton.texto}
         </button>
       )}

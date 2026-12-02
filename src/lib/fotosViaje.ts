@@ -532,6 +532,9 @@ const VALE_LA_LISTA_MS = 20_000
  * Ahora, aunque la pidan a la vez o en los siguientes 20 s, se hace UNA consulta; cualquier cambio de fotos (subir, borrar) la olvida. `fresco: true` se salta eso (para comprobar antes de subir o borrar).
  */
 export function listarFotos(tripId: string, opciones: { fresco?: boolean } = {}): Promise<FotoViaje[]> {
+  // Solo desarrollo (pruebas y capturas, V93b): `window.__listaDeFotosDePrueba = [...]` pone las fotos del viaje sin servidor.
+  const falsas = import.meta.env?.DEV ? (globalThis as { __listaDeFotosDePrueba?: FotoViaje[] }).__listaDeFotosDePrueba : undefined
+  if (falsas) return Promise.resolve(falsas)
   const ya = listasRecientes.get(tripId)
   if (!opciones.fresco && ya && Date.now() - ya.en < VALE_LA_LISTA_MS) return ya.p
   const p = listarFotosDeLaNube(tripId)

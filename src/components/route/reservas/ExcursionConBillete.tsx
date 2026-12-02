@@ -15,6 +15,7 @@ import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrad
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
 import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, nombresDeLasPersonas, type DocumentoDelBloque } from './DatosDeLaEntrada'
+import { Icono } from '../../ui/Icono'
 
 /**
  * (10R §4) LA EXCURSIÓN RESERVADA, COMO UNA ENTRADA (`Piezas/Entradas Billete` E1 a E5): la tarjeta crema con «Excursión» pequeño, el nombre grande y su lápiz (excursión, día y hora), el día y la hora en sus cajas,
@@ -41,7 +42,7 @@ export function BotonComoLlegarPuntoDeEncuentro({ punto, ciudad, className = '' 
   if (!pago) return <Candado datos="como-llegar-punto-encuentro" titulo="Cómo llegar al punto de encuentro" texto="Con el {pase}, llegas al punto de encuentro de tu excursión en un toque." />
   return (
     <a href={enlace} target="_blank" rel="noopener noreferrer" data-como-llegar-punto-encuentro className={`flex h-[46px] items-center justify-center gap-2 rounded-[14px] ${className}`} style={{ background: '#1C2230', color: '#F3D88F', font: "700 14.5px 'Geist'" }}>
-      <Trazo d="llegar" size={17} color="#F3D88F" grosor={2} />
+      <Icono nombre="comoIr" size={17} grosor={2} />
       Cómo llegar al punto de encuentro
     </a>
   )

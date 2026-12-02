@@ -3,7 +3,7 @@
 // Parte 1 (pura, SIN navegador): `src/lib/reservasUnidas.ts` y `excursionesDeLaRuta`, empaquetados con esbuild.
 // Parte 2 (Roma) y parte 3 (Lanzarote; exige la API normal): un Chrome de prueba cada una, por la cola. No toca el Supabase de producción (cuentas=off, sin sesión).
 //   · el ferry se guarda con la hoja de siempre; sale «¿Es para tu excursión a …?»; [Sí] lo une (cuenta como hecha, va dentro de la ficha, no en un bloque aparte); ida y vuelta, dos billetes; [No] lo guarda aparte;
-//   · HOY, la tarjeta de la excursión: SALIDA · puerto, una fila por billete con su QR (dorado / gris con «+»), [Cómo llegar]; MAÑANA dice «Sales a las 10:00 · Ferry desde Órzola»;
+//   · HOY, la tarjeta de la excursión: SALIDA · puerto, una fila por billete con su QR (dorado / gris con «+»), [Cómo llegar]; MAÑANA dice a qué hora se sale y desde qué puerto (V93b: «Sales a las 10:00.» en la frase y «Ferry desde Órzola» en su fila, sin repetir);
 //   · un ferry que no es de excursión sale en HOY y en DÍAS en su día; si choca con una parada, «Revisa las horas» al guardar y el aviso de arriba de HOY; el día NO se mueve.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -284,7 +284,8 @@ async function parteNavegador(lanza) {
       await a.evaluar("(() => { const c = document.querySelector('[data-hoy-manana]'); if (c) c.scrollIntoView({ block: 'end' }); return true })()")
       await a.esp(1200)
       const man = await texto('[data-hoy-manana]')
-      debe(new RegExp(`Sales a las 10:00 · Ferry desde ${lanza ? 'Órzola' : 'Formia'}`).test(man), `${NOM}·MAÑANA`, `la tarjeta «Al acabar el día» dice «Sales a las 10:00 · Ferry desde …» («${man.slice(0, 200)}»)`)
+      // (V93b, guía §2.5) La hora va en la frase y el puerto en su fila: cada cosa una vez.
+      debe(new RegExp(`Sales a las 10:00\. Ferry desde ${lanza ? 'Órzola' : 'Formia'}`).test(man) && (man.match(/10:00/g) ?? []).length === 1, `${NOM}·MAÑANA`, `la tarjeta «Al acabar el día» dice la hora de salida y el puerto, una vez cada uno («${man.slice(0, 200)}»)`)
       debe(!/Aún no tienes la reserva/.test(man), `${NOM}·MAÑANA-sin-falta`, 'con el ferry unido ya no dice «Aún no tienes la reserva»')
       await a.captura(path.resolve(`docs/dias/V76_capturas/${lanza ? 'L_' : ''}R5_manana_app.jpg`))
     }

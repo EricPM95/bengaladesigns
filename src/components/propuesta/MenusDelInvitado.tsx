@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { buildGoogleMapsUrlFromHere } from '../../lib/mapsLinks'
 import { ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { HojaDelMenu } from '../ui/MenuHoja'
+import { ICONOS } from '../../lib/iconos'
 
 /**
  * EL MENÚ «···» DE UNA PARADA PARA QUIEN SOLO RECOMIENDA, DURANTE EL VIAJE (Tanda 10N, apartado 6): desde el primer día del viaje ya no propone cambios, así que su menú solo deja [Ver la ficha] y [Cómo llegar].
@@ -52,7 +53,7 @@ export function MenuInvitadoParada({ nombre, ciudad, onVerFicha }: { nombre: str
               onVerFicha()
             }}
           />
-          <OpcionTarjeta tono="salvia" icono={ICONOS_OPCION.mapa} titulo="Cómo llegar" linea="Abre el mapa desde donde estás" href={buildGoogleMapsUrlFromHere(`${nombre}, ${ciudad}`)} onClick={cerrar} />
+          <OpcionTarjeta tono="salvia" icono={ICONOS.comoIr} titulo="Cómo llegar" linea="Abre el mapa desde donde estás" href={buildGoogleMapsUrlFromHere(`${nombre}, ${ciudad}`)} onClick={cerrar} />
         </>
       )}
     </Menu>

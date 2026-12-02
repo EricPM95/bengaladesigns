@@ -132,9 +132,10 @@ export function RestaurantDetailSheet({ restaurant, destino, onClose }: Restaura
               href={buildGoogleMapsUrlFromHere(`${restaurant.coordinates.lat},${restaurant.coordinates.lng}`)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex w-full items-center justify-center rounded-xl btn-champan px-4 py-3 text-body font-semibold transition-colors "
+              className="flex w-full items-center justify-center gap-2 rounded-xl btn-champan px-4 py-3 text-body font-semibold transition-colors "
             >
-              Cómo llegar →
+              <Icono nombre="comoIr" size={16} grosor={2} />
+              Cómo llegar
             </a>
           </div>
         </motion.div>

@@ -2,14 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Coordinates, DayPlan, Route } from '../../../lib/types'
 import { hasRealCoordinates } from '../../../lib/distanceMock'
 import { fetchHourlyRain, type HourlyRain } from '../../../lib/rainForecast'
-import { calcularAvisos, haParadoDeLlover, motivoDelCambio, normalizar, TEXTOS, volverAlPlan, type AvisoTiempo, type TipoAviso } from '../../../lib/avisosDelTiempo'
+import { calcularAvisos, haParadoDeLlover, horasDeParada, llueveEnHora, motivoDelCambio, normalizar, paradasQueQuedan, TEXTOS, UMBRALES, volverAlPlan, type AvisoTiempo, type TipoAviso } from '../../../lib/avisosDelTiempo'
+import { contraer, elSitio } from '../../../lib/articulos'
+import { displayStopName } from '../../../lib/format'
+import { viajeMin } from '../../../lib/hoyCambiarPlan'
+import { elegirVariante, LLUVIA_SEGURA_PCT, TIEMPO } from '../../../lib/textosCompanero'
+import { useVoz } from '../../../lib/useVoz'
+import { TarjetaDelTiempo } from './v2/TarjetaDelTiempo'
 import type { Propuesta } from '../../../lib/hoyCambiarPlan'
 import { aplicarPropuesta, deshacerUltimo, useCambiarPlanStore, volverALaRutaOriginal } from '../../../lib/hoyCambiarPlanAplicar'
 import { proponerAlternativaDelTiempo, proponerVolverAlPlan } from '../../../lib/hoyLluvia'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { HojaPropuesta, useContexto } from './v2/CambiarPlan'
-import { AvisoDeHoy, CruzDeAviso, D_AVISO, FilaDeAviso } from './v2/AvisosHoy'
+import { AvisoDeHoy, CruzDeAviso } from './v2/AvisosHoy'
 import { BOTON_AZUL, EnlaceDeAviso } from './piezas'
 
 /**
@@ -67,10 +73,49 @@ function Icono({ d }: { d: string }) {
   )
 }
 
-/** H12: el cartel de un aviso, con [Ver alternativa]. */
-function Cartel({ aviso, onVer, onCerrar }: { aviso: AvisoTiempo; onVer: () => void; onCerrar: () => void }) {
-  // (V66, 14) Viento y nubes (y la lluvia de Lanzarote), en la fila azul de aviso de siempre (`FilaDeAviso`, V54): el texto, su botón a la derecha y se va deslizándola hacia arriba.
-  return <FilaDeAviso tono="azul" icono={aviso.tipo === 'viento' ? ICONO.viento : D_AVISO.nube} titulo={aviso.texto} boton={{ texto: aviso.tipo === 'lluvia' ? 'Ver plan' : 'Ver cambio', onClick: onVer, datos: { 'data-ver-alternativa': '1' } }} onIrse={onCerrar} datos={{ 'data-aviso-tiempo': aviso.tipo }} />
+/** El porcentaje de lluvia más alto de las horas mojadas que quedan (para «es posible» o «la previsión marca»). */
+const probabilidadDe = (m: HourlyRain, horas: number[]): number => Math.max(0, ...horas.filter((h) => llueveEnHora(m, h)).map((h) => m.probability[h] ?? 0))
+
+/**
+ * (V93b §4) La tarjeta de un aviso (guía §3.2): la frase habla de lo que MARCA la previsión y pregunta; nunca como si fuera seguro. El botón abre la misma propuesta de siempre.
+ * Lluvia: con 50-69 %, «es posible»; con 70 % o más, «la previsión marca» (o, con un sitio de fuera y otro a cubierto abierto, el cambio); si ya llueve y sabemos dónde estás, dónde refugiarse.
+ */
+function Cartel({ aviso, day, meteo, tripId, dateIso, ubicacion, vientoYNubes, onVer, onCerrar }: { aviso: AvisoTiempo; day: DayPlan; meteo: HourlyRain; tripId: string; dateIso: string; ubicacion: Coordinates | null; vientoYNubes: boolean; onVer: () => void; onCerrar: () => void }) {
+  const voz = useVoz()
+  const sale = elSitio(displayStopName(aviso.salen[0]?.nombre ?? ''))
+  const entra = aviso.entra[0] ?? null
+  let titulo: string
+  let texto: string
+  if (aviso.tipo === 'lluvia') {
+    const ahora = horaDeAhora()
+    const horas = [...new Set(paradasQueQuedan(day).flatMap(horasDeParada))]
+    const segura = probabilidadDe(meteo, horas) >= LLUVIA_SEGURA_PCT
+    if (entra && ubicacion && hasRealCoordinates(ubicacion) && (meteo.precipitation[ahora] ?? 0) >= UMBRALES.lluvia.mm_por_hora) {
+      titulo = TIEMPO.titulo.ya
+      texto = TIEMPO.lloviendo(entra.dicho, viajeMin({ coordinates: ubicacion }, { coordinates: entra.coordenadas }, true))
+    } else {
+      titulo = segura ? TIEMPO.titulo.segura : TIEMPO.titulo.posible
+      const variantes = !entra ? [{ id: 'lluvia_sin_plan', texto: TIEMPO.sinPlan(aviso.cuando, segura) }] : segura ? TIEMPO.vaALlover(voz, aviso.cuando, { fuera: sale, cubierto: entra.dicho }) : TIEMPO.puedeLlover(voz, aviso.cuando)
+      texto = elegirVariante(tripId, `tiempo:${dateIso}:lluvia:${segura ? 'segura' : 'posible'}`, variantes).texto
+    }
+  } else if (aviso.tipo === 'nubes') {
+    titulo = TIEMPO.titulo.nubes
+    texto = aviso.seVe && aviso.otroDicho ? TIEMPO.nubes(voz, aviso.seVe, `desde ${sale}`, aviso.otroDicho) : aviso.texto
+  } else {
+    titulo = vientoYNubes ? TIEMPO.titulo.vientoYNubes : TIEMPO.titulo.viento
+    texto = vientoYNubes ? TIEMPO.vientoYNubes(voz, sale) : TIEMPO.viento(voz, aviso.zona ?? '', sale)
+  }
+  return (
+    <TarjetaDelTiempo
+      tipo={aviso.tipo}
+      titulo={titulo}
+      texto={contraer(texto)}
+      boton={{ texto: aviso.tipo === 'lluvia' ? TIEMPO.boton.lluvia : TIEMPO.boton.cambio, onClick: onVer, datos: { 'data-ver-alternativa': '1' } }}
+      onCerrar={onCerrar}
+      datos={{ 'data-aviso-tiempo': aviso.tipo }}
+      sonarClave={`${tripId}:${dateIso}:${aviso.id}`}
+    />
+  )
 }
 
 /** El aviso de «lo hemos cambiado», con [Deshacer]; y 32b «Ha parado de llover» con [Ver plan] (que abre «¿Volvemos al plan?»). */
@@ -106,7 +151,6 @@ function CambioHecho({ day, paro, onDeshacer, onVerPlan, onCerrarParo }: { day: 
 }
 
 export function AvisosDelTiempo({ route, day, dateIso, ubicacion = null, enCoche = true }: { route: Route; day: DayPlan; dateIso: string; ubicacion?: Coordinates | null; enCoche?: boolean }) {
-  void ubicacion
   const lanza = esDeLanzarote(route)
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const [meteo, setMeteo] = useState<HourlyRain | null>(null)
@@ -205,7 +249,11 @@ export function AvisosDelTiempo({ route, day, dateIso, ubicacion = null, enCoche
     )
   }
 
-  const visibles = avisos.filter((a) => !yaDescartado(clave(tripId, dateIso, a.id)))
+  const sinCerrar = avisos.filter((a) => !yaDescartado(clave(tripId, dateIso, a.id)))
+  // (V93b, guía §3.2) Viento y nubes a la vez sobre el MISMO sitio: una sola tarjeta (la del viento) que lo dice todo.
+  const viento = sinCerrar.find((a) => a.tipo === 'viento')
+  const dobles = Boolean(viento && sinCerrar.some((a) => a.tipo === 'nubes' && a.salen[0]?.id === viento.salen[0]?.id))
+  const visibles = dobles ? sinCerrar.filter((a) => a.tipo !== 'nubes') : sinCerrar
   if (visibles.length === 0) return null
   return (
     <div key={version} className="flex flex-none flex-col gap-2.5">
@@ -213,6 +261,12 @@ export function AvisosDelTiempo({ route, day, dateIso, ubicacion = null, enCoche
         <AvisoDeHoy key={a.id} id={`tiempo:${a.id}`} prio={2}>
           <Cartel
             aviso={a}
+            day={day}
+            meteo={meteo}
+            tripId={tripId}
+            dateIso={dateIso}
+            ubicacion={ubicacion}
+            vientoYNubes={a.tipo === 'viento' && dobles}
             onVer={() => {
               setPropuestas(proponerAlternativaDelTiempo({ day, aviso: a, ctx }))
               setIndice(0)
@@ -220,6 +274,7 @@ export function AvisosDelTiempo({ route, day, dateIso, ubicacion = null, enCoche
             }}
             onCerrar={() => {
               descartar(clave(tripId, dateIso, a.id))
+              if (a.tipo === 'viento' && dobles) descartar(clave(tripId, dateIso, 'nubes'))
               setVersion((v) => v + 1)
             }}
           />

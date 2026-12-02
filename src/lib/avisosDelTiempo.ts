@@ -11,7 +11,7 @@ import type { Coordinates, DayPlan, Stop } from './types'
  */
 export const UMBRALES = datos.umbrales
 export const TEXTOS = datos.lanzarote.textos
-type Sitio = { clave: string; nombre: string; solo_si_tapado?: string }
+type Sitio = { clave: string; nombre: string; solo_si_tapado?: string; /** (V93b) Lo que no se ve desde el sitio con nubes y cómo se dice el mirador que lo sustituye. */ se_ve?: string; otro_dicho?: string; /** (V93b) «en Famara»: la zona para la frase del viento. */ zona?: string }
 type SitioACubierto = { clave: string; nombre: string; dicho: string; lat: number; lng: number; minutos: number; abre: string; cierra: string; reserva: boolean }
 const MIRADORES: Sitio[] = datos.lanzarote.miradores_de_nubes
 const DE_VIENTO: Sitio[] = datos.lanzarote.sitios_de_viento
@@ -42,6 +42,10 @@ export interface AvisoTiempo {
   entra: Entra[]
   /** «Esta tarde», «esta mañana», «hoy». */
   cuando: string
+  /** (V93b) Para las frases del compañero: nubes con lo que no se ve y por qué mirador cambiarlo, y la zona del viento. */
+  seVe?: string
+  otroDicho?: string
+  zona?: string
 }
 
 export const normalizar = (texto: string): string =>
@@ -146,6 +150,7 @@ export function calcularAvisos(day: DayPlan, meteo: HourlyRain, esLanzarote: boo
       id: 'nubes',
       tipo: 'nubes',
       cuando: 'hoy',
+      ...(guinate && sitio.se_ve && sitio.otro_dicho ? { seVe: sitio.se_ve, otroDicho: sitio.otro_dicho } : {}),
       salen: [{ id: primero.id, nombre: primero.name }],
       entra,
       texto: entra.length > 0 ? rellena(TEXTOS.nubes_con_cambio, { sitio: sitio.nombre, nuevo: entra[0].nombre }) : rellena(TEXTOS.nubes, { sitio: sitio.nombre }),
@@ -158,7 +163,7 @@ export function calcularAvisos(day: DayPlan, meteo: HourlyRain, esLanzarote: boo
     const primero = ventosos[0]
     const sitio = DE_VIENTO.find((v) => cuenta(primero, v.clave))!
     const entra = aCubiertoPara(day, [primero], 1)
-    avisos.push({ id: 'viento', tipo: 'viento', cuando: 'hoy', salen: [{ id: primero.id, nombre: primero.name }], entra, texto: rellena(TEXTOS.viento, { sitio: sitio.nombre }) })
+    avisos.push({ id: 'viento', tipo: 'viento', cuando: 'hoy', ...(sitio.zona ? { zona: sitio.zona } : {}), salen: [{ id: primero.id, nombre: primero.name }], entra, texto: rellena(TEXTOS.viento, { sitio: sitio.nombre }) })
   }
   return avisos
 }

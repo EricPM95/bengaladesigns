@@ -19,6 +19,8 @@ export interface HourlyRain {
   cloud?: number[]
   /** (HOY1) Rachas de viento (km/h) por hora, si el servidor las da. */
   gust?: number[]
+  /** (V93b) Temperatura (°C) por hora, si el servidor la da (para «lleva agua» y «abrígate»). */
+  temp?: (number | null)[]
 }
 
 const cache = new Map<string, { at: number; value: Promise<HourlyRain | null> }>()
@@ -33,9 +35,9 @@ export function fetchHourlyRain(at: Coordinates, dateIso: string): Promise<Hourl
     try {
       const response = await fetch(`/api/tiempo/horas?lat=${at.lat.toFixed(2)}&lng=${at.lng.toFixed(2)}&fecha=${encodeURIComponent(dateIso)}`)
       if (!response.ok) return null
-      const data = (await response.json()) as { ok?: boolean; probability?: number[]; precipitation?: number[]; cloud?: number[]; gust?: number[] }
+      const data = (await response.json()) as { ok?: boolean; probability?: number[]; precipitation?: number[]; cloud?: number[]; gust?: number[]; temp?: (number | null)[] }
       if (!data.ok || !Array.isArray(data.probability) || !Array.isArray(data.precipitation)) return null
-      return { probability: data.probability, precipitation: data.precipitation, cloud: Array.isArray(data.cloud) ? data.cloud : undefined, gust: Array.isArray(data.gust) ? data.gust : undefined }
+      return { probability: data.probability, precipitation: data.precipitation, cloud: Array.isArray(data.cloud) ? data.cloud : undefined, gust: Array.isArray(data.gust) ? data.gust : undefined, temp: Array.isArray(data.temp) ? data.temp : undefined }
     } catch {
       return null
     }

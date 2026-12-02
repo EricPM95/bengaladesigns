@@ -401,22 +401,34 @@ export interface MananaH13 {
   esExcursion: boolean
   /** (V73) La id del día escrito (`DG`, `D2`…): con ella se leen del archivo del destino el traslado con hora y el consejo de la excursión. */
   diaEscritoId: string | null
-  /** (V73) La primera línea: «Sales a las 8:10» (excursión con reserva), «Aún no tienes la reserva de La Graciosa» (excursión por reservar) o «Empiezas por Timanfaya» (día normal). Null en una excursión por libre: la línea es «Ferry de las 10:00 desde Órzola», que sale de los datos del día (la pone la tarjeta al leerlos). */
+  /** (V93b) Mañana es el último día del viaje (el de la vuelta). */
+  esUltimo: boolean
+  /** (V93b) Mañana no tiene ninguna parada ni es excursión. */
+  libre: boolean
+  /** (V93b) La primera parada de mañana (null si no hay) y si es el Free Tour (entonces la frase no la dice: queda su fila). */
+  primeraParada: string | null
+  primeraEsFreeTour: boolean
+  /** (V93b) La entrada guardada que ABRE el día: con ella la frase lo dice todo («tenemos entrada a las 9:00, así que llega a las 8:30») y no hay fila de la reserva. */
+  reservaPrimera: { quien: string; hora: string; llegada: string } | null
+  /** (V93b) Mañana es excursión con hora de salida conocida (su reserva o el primer billete unido) y, si lo hay, desde dónde. */
+  salida: { hora: string; minutos: number; medio: string | null; origen: string | null } | null
+  /** (V73) La fila de siempre: «Aún no tienes la reserva de La Graciosa» (excursión por reservar) o «Empiezas por Timanfaya» (día normal). Null en una excursión por libre: la línea es «Ferry de las 10:00 desde Órzola», que sale de los datos del día (la pone la tarjeta al leerlos). */
   primera: LineaManana | null
   /** (V73) Con la excursión por reservar y aún sin reserva: [Añadir tu reserva] abre RESERVAS en esa excursión. */
   anadirReserva: { excursion: Excursion; dayId: string } | null
-  /** «Turno en la Cueva a las 11:30» (la entrada con hora de mañana). */
+  /** «Turno en la Cueva a las 11:30»: la entrada con hora de mañana que NO abre el día (la que lo abre ya la dice la frase). */
   turno: string | null
-  /** Un consejo, si lo hay («Lleva tu entrada», el de la primera parada). En una excursión lo pone la tarjeta desde los datos del día (la playa). */
-  consejo: string | null
+  /** (V93b) Los sitios con entrada guardada mañana, con su artículo («el Coliseo»): para «Lleva tu entrada». */
+  entradas: string[]
 }
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
+/** (V93b) Cuánto antes de la hora de la entrada hay que llegar. */
+const ANTES_DE_LA_ENTRADA_MIN = 30
+
 /**
- * (V73) Lo de mañana, con el formato de «Hoy Al Acabar» (AC1-AC3): el título del día y debajo sus líneas con icono. Nada inventado: si un dato no existe, su línea no sale. El último día no lleva.
- * Excursión con reserva en RESERVAS: «Sales a las 8:10» (la hora de la reserva). Excursión que RESERVAS cuenta como por reservar y sin reserva: «Aún no tienes la reserva de La Graciosa» y [Añadir tu reserva].
- * Excursión por libre: el traslado con hora de los datos del día. Día normal: «Empiezas por Timanfaya».
+ * (V73) Lo de mañana: el título del día y lo que la tarjeta necesita para su frase (V93b, guía §2.5), sus filas y sus consejos. Nada inventado: si un dato no existe, no sale. El último día no lleva.
  */
 export function mananaH13(p: { route: Route; day: DayPlan; reservations: Reservation[]; nombreDelDia: (d: DayPlan) => string; nombreCorto?: (r: Reservation) => string | null }): MananaH13 | null {
   const manana = diaSiguiente(p.route, p.day)
@@ -424,44 +436,47 @@ export function mananaH13(p: { route: Route; day: DayPlan; reservations: Reserva
   const esExcursion = esDiaDeExcursion(manana)
   const paradas = numberedStopsOf(manana).filter((s) => !s.saltada)
   const primera = paradas.find((s) => s.time) ?? paradas[0] ?? null
-  const entradas = esExcursion
-    ? []
-    : p.reservations
-        .filter((r) => r.kind === 'entrada' && !r.fueraDeRuta && r.time && dayOfReservation(p.route, r)?.id === manana.id)
-        .sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time))
-  const e = entradas[0]
-  const quien = e ? (p.nombreCorto?.(e) ?? displayStopName(e.placeNames[0] ?? e.name)) : null
-  const tip = primera?.insiderTip?.replace(/\s+/g, ' ').trim() ?? ''
-  const consejo = e ? 'lleva tu entrada' : !esExcursion && tip && tip.length <= 60 ? tip.replace(/^[A-ZÁÉÍÓÚ]/, (c) => c.toLowerCase()).replace(/\.$/, '') : null
+  const delDia = esExcursion ? [] : p.reservations.filter((r) => r.kind === 'entrada' && !r.fueraDeRuta && r.refId !== 'Free Tour' && dayOfReservation(p.route, r)?.id === manana.id)
+  const conHora = delDia.filter((r) => r.time).sort((a, b) => parseTimeToMinutes(a.time) - parseTimeToMinutes(b.time))
+  const quienEs = (r: Reservation) => elSitio(p.nombreCorto?.(r) ?? displayStopName(r.placeNames[0] ?? r.name))
+  const sencillo = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+  const abre = conHora[0] && primera && !primera.isFreeTour && (conHora[0].placeNames.some((n) => sencillo(n) === sencillo(primera.name)) || (primera.time != null && parseTimeToMinutes(conHora[0].time) <= parseTimeToMinutes(primera.time) + 15)) ? conHora[0] : null
   // El nombre del día sin «(excursión)» ni «(excursión, 7 días)»: la tarjeta ya dice que es mañana.
   const nombre = p.nombreDelDia(manana).replace(/\s*\((?:[^)]*\b)?excursi[oó]n\b[^)]*\)/i, '').trim() || p.nombreDelDia(manana)
   // Si el día aún no tiene nombre propio (solo la ciudad, «Lanzarote»), el título es su primera parada, como hasta ahora.
-  const solaCiudad = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() === `${p.route.destination ?? ''}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-  const titulo = !esExcursion && primera && solaCiudad(nombre) ? displayStopName(primera.name) : nombre
+  const titulo = !esExcursion && primera && sencillo(nombre) === sencillo(`${p.route.destination ?? ''}`) ? displayStopName(primera.name) : nombre
   let linea: LineaManana | null = null
   let anadirReserva: MananaH13['anadirReserva'] = null
+  let salida: MananaH13['salida'] = null
   if (esExcursion) {
     const fila = excursionesDeLaRuta(p.route, p.reservations).find((f) => f.day.id === manana.id)
-    // (V76) Con el ferry (o tren, autobús) unido a la excursión: «Sales a las 10:00 · Ferry desde Órzola» (la hora y el puerto del primer billete, de la MISMA reserva de RESERVAS).
-    if (fila?.unidas.length && !fila.reservation) {
-      const primero = fila.unidas[0]
-      const medio = primero.kind === 'tren' ? 'Tren' : primero.kind === 'bus' ? 'Autobús' : 'Ferry'
-      linea = { icono: 'reloj', texto: `Sales a las ${horaCorta(primero.time)} · ${medio}${primero.origen ? ` desde ${primero.origen}` : ''}` }
-    } else if (fila?.reservation?.time) linea = { icono: 'reloj', texto: `Sales a las ${horaCorta(fila.reservation.time)}` }
-    else if (fila && !fila.reservation) {
+    // (V76) Con el ferry (o tren, autobús) unido a la excursión: la hora y el puerto del primer billete, de la MISMA reserva de RESERVAS.
+    const unida = fila?.unidas.length && !fila.reservation ? fila.unidas[0] : null
+    const hora = unida?.time || fila?.reservation?.time || null
+    if (hora) salida = { hora: horaCorta(hora), minutos: parseTimeToMinutes(hora), medio: unida ? (unida.kind === 'tren' ? 'Tren' : unida.kind === 'bus' ? 'Autobús' : 'Ferry') : null, origen: unida?.origen ?? null }
+    if (unida?.origen) linea = { icono: 'reloj', texto: `${salida?.medio} desde ${unida.origen}` }
+    else if (fila && !fila.reservation && !unida) {
       linea = { icono: 'reservas', texto: `Aún no tienes la reserva de ${titulo}` }
       anadirReserva = { excursion: fila.excursion, dayId: manana.id }
     }
   } else if (primera) linea = { icono: 'ubicacion', texto: `Empiezas por ${elSitio(displayStopName(primera.name))}` }
+  const otra = conHora.find((r) => r !== abre)
+  const indice = p.route.days.findIndex((d) => d.id === manana.id)
   return {
     diaId: manana.id,
     titulo,
     esExcursion,
     diaEscritoId: manana.diaEscritoId ?? null,
+    esUltimo: Boolean(manana.isReturnLeg) || indice === p.route.days.length - 1,
+    libre: !esExcursion && paradas.length === 0,
+    primeraParada: primera ? displayStopName(primera.name) : null,
+    primeraEsFreeTour: Boolean(primera?.isFreeTour),
+    reservaPrimera: abre ? { quien: quienEs(abre), hora: horaCorta(abre.time), llegada: horaCorta(aHora(Math.max(0, parseTimeToMinutes(abre.time) - ANTES_DE_LA_ENTRADA_MIN), true)) } : null,
+    salida,
     primera: linea,
     anadirReserva,
-    turno: e && quien ? `Turno ${lugarCon('en', quien)} a las ${horaCorta(e.time)}` : null,
-    consejo: consejo ? cap(consejo) : null,
+    turno: otra ? cap(`turno ${lugarCon('en', quienEs(otra))} a las ${horaCorta(otra.time)}`) : null,
+    entradas: delDia.map(quienEs),
   }
 }
 

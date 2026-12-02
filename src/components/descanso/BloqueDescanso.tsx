@@ -10,13 +10,14 @@ import { useDestinationPool } from '../../lib/useDestinationPool'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { HojaDelMenu } from '../ui/MenuHoja'
+import { ICONOS } from '../../lib/iconos'
 
 /**
  * (V93a; Design «Anadir Descanso», D3) EL BLOQUE DEL DESCANSO: un solo estilo para todos (claro con borde discontinuo); cambia solo el icono (taza, cama, árbol, sombrilla) y el texto.
  * A la derecha, dos círculos blancos iguales: [Ir] y [···]. [Ir] en el café abre los cafés y heladerías cercanos; en el alojamiento, solo si está guardado.
  */
 
-export const NAVEGAR = 'M3 11l18-8-8 18-2-8z'
+export const NAVEGAR: string = ICONOS.comoIr
 export const CIRCULO_BLANCO = { background: '#FFFDF8', border: '1.5px solid rgba(181,138,46,.75)', color: '#4A3510' }
 
 export function CirculoDelDescanso({ stop, tam = 38 }: { stop: Pick<Stop, 'descanso'>; tam?: number }) {

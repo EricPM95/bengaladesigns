@@ -188,7 +188,8 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
   const enlaceCoche = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Alquiler de coches ${mitad.point?.nombre ?? `aeropuerto de ${route.destination}`}`)}`
   const textoCoche = `${segunGrupo('Primero, recoged vuestro coche', 'Primero, recoge tu coche')}: ${[coche?.provider?.trim() || 'alquiler', coche?.codigo?.trim() ? `Ref ${coche.codigo.trim()}` : ''].filter(Boolean).join(' · ')}`
   const enlaceAbajo = (
-    <button type="button" onClick={onAbrirFicha} data-hoy-llegada-como-llegar className="zona-toque -mt-0.5 flex min-h-11 items-center justify-center self-center text-[13px] font-semibold underline underline-offset-[3px]" style={{ color: '#6E5018' }}>
+    <button type="button" onClick={onAbrirFicha} data-hoy-llegada-como-llegar className="zona-toque -mt-0.5 flex min-h-11 items-center justify-center gap-1.5 self-center text-[13px] font-semibold underline underline-offset-[3px]" style={{ color: '#6E5018' }}>
+      <Icono nombre="comoIr" size={13} grosor={2} />
       Cómo llegar al centro
     </button>
   )
@@ -291,7 +292,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
               )}
               {enlaceAlojamiento && pagoActivo() ? (
                 <a href={enlaceAlojamiento} target="_blank" rel="noopener noreferrer" data-hoy-llegada-alojamiento className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
-                  <Icono nombre="localizar" size={18} grosor={2} />
+                  <Icono nombre="comoIr" size={18} grosor={2} />
                   {segunGrupo('Cómo llegar a vuestro alojamiento', 'Cómo llegar a tu alojamiento')}
                 </a>
               ) : (

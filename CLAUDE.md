@@ -253,3 +253,17 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Hoja «+ Añadir» y hoja «Un descanso» → `src/components/descanso/HojasDeDescanso.tsx` · `HojaAnadirEnHueco`, `HojaUnDescanso`, `FlujoDeDescanso` · los dos.
 - Bloque del descanso en DÍAS y sus botones → `src/components/descanso/BloqueDescanso.tsx` · `BloqueDescanso`, `CirculoDelDescanso`, `BotonIr`, `HojaCafesCerca` · resto.
 - Descanso en HOY → `src/components/descanso/DescansoEnHoy.tsx` · `TarjetaDescansoAhora`, `LineaDespues`; desde «¿Qué hago ahora?» y «¿Cómo vais?», `DescansoDesdeHoy.tsx` · HOY.
+
+## V93b (Eric, 2-dic): el final del día, las ideas para esta noche, «Mañana», los consejos, los avisos del tiempo y el icono de «Cómo llegar»
+
+- **Los textos del compañero salen de UN archivo**, `src/lib/textosCompanero.ts`, copiados de `docs/GUIA_DEL_COMPANERO.md` (revisada por Eric): nunca se inventa una frase. El nombre, como mucho una vez; en grupo, en plural; sin género; sin dato, no se dice; nunca la misma variante dos veces en un viaje (`elegirVariante`). La voz (nombre y grupo) la da `useVoz`.
+- **[Cómo llegar], [Ir], [Ir a…] y «Cómo ir» llevan SIEMPRE el icono `comoIr`** (la flecha de los mapas). **La diana (`localizar`) es solo para «dónde estoy»** ([Usar mi ubicación] y el botón del mapa de EXPLORAR). `pruebaV93b` falla si `localizar` aparece en otro archivo.
+- **Con el día acabado:** la tarjeta de cierre (cálida, con las fotos del viajero y, lo que falte, las de la app; sin nada visto, fondo liso; el atardecer, en naranja), [Ver resumen del día] claro, **[Volver al alojamiento] es el único dorado** y «¿Qué hago ahora?» pasa a ser «¿Te quedan ganas? Ideas para esta noche», **solo si hay algo real y antes de las 23:00**.
+- **Los consejos de un día salen de UNA función**, `consejosDelDia` (`src/lib/consejosDelDia.ts`): como mucho 3, obligatorio → tiempo → resto, mirando TODAS las paradas; los sitios que piden lo mismo, en una línea. **Un consejo de un sitio va en `data/dias/<destino>/_consejos.json` › `sitios`, con su fuente comprobada; sin fuente, no se pone.** Un destino nuevo añade los suyos (y `fuentes_de_agua` solo si las hay).
+- **Los avisos del tiempo** (lluvia, nubes, viento) son la tarjeta con ambiente `TarjetaDelTiempo`: icono dentro, un solo botón claro y la X; nunca «Ahora no»; con «reducir movimiento», quieta; su sonido, en el estudio (`tiempo_lluvia`, `tiempo_nubes`, `tiempo_viento`, provisionales). No dice «va a llover» como seguro por debajo del 70 %.
+
+### Piezas nuevas (V93b), elemento → archivo · nombre · mundo
+- Tarjeta de fin del día → `src/components/route/hoy/v2/TarjetaDeCierre.tsx` · `TarjetaDeCierre` · HOY.
+- Botón y hoja «Ideas para esta noche» → `src/components/route/hoy/v2/IdeasDeNoche.tsx` · `IdeasDeNoche` (lo que se propone: `src/lib/ideasDeNoche.ts`) · HOY.
+- Aviso del tiempo con ambiente → `src/components/route/hoy/v2/TarjetaDelTiempo.tsx` · `TarjetaDelTiempo` · HOY.
+- Icono de «Cómo llegar / Ir» → `src/lib/iconos.ts` · `comoIr` · los dos.

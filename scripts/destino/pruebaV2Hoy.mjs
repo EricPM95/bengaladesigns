@@ -280,7 +280,8 @@ for (const [destino, hoy, coche] of [['roma', '2026-10-17', false]]) {
 console.log('4. V2b')
 {
   // Código: el texto de fin de día y «Tus fotos de hoy».
-  const bloques = sinComentarios(leer('src/components/route/hoy/v2/BloquesHoy.tsx'))
+  // V93b (antes → ahora): la tarjeta de cierre vive en TarjetaDeCierre.tsx; el texto es el mismo.
+  const bloques = sinComentarios(leer('src/components/route/hoy/v2/TarjetaDeCierre.tsx'))
   debe(/Lo que dejaste para luego está abajo, en «Lugares pendientes»/.test(bloques) && !/Lo que dejaste para luego está abajo, en «Si te sobra/.test(bloques), 'textos', 'al acabar el día: «…está abajo, en «Lugares pendientes»»')
   const fotosCod = sinComentarios(leer('src/components/route/fotos/TusFotosDeHoy.tsx'))
   debe(/if \(deHoy\.length === 0\) return null/.test(fotosCod) && !/BotonFoto/.test(fotosCod), 'fotos de hoy', '«Tus fotos de hoy» solo sale con fotos de hoy y sin botón [+ Foto] (la cámara flotante ya está)')

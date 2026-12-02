@@ -502,7 +502,8 @@ export function BotonCambiarPlan(p: PropsCambiarPlan) {
               <div data-anadir-vacio className="flex flex-col gap-2.5">
                 <span className="text-[14.5px] font-medium leading-[1.4]">A esta hora no queda nada abierto cerca.</span>
                 {enlaceCasa && (
-                  <a href={enlaceCasa} target="_blank" rel="noopener noreferrer" onClick={cerrar} data-anadir-alojamiento className="flex h-12 items-center justify-center rounded-2xl text-[14px] font-bold no-underline" style={BOTON_ORO}>
+                  <a href={enlaceCasa} target="_blank" rel="noopener noreferrer" onClick={cerrar} data-anadir-alojamiento className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[14px] font-bold no-underline" style={BOTON_ORO}>
+                    <Icono nombre="cama" size={17} grosor={2} />
                     Volver al alojamiento
                   </a>
                 )}

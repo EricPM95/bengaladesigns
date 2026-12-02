@@ -103,7 +103,7 @@ export function HoyVuelvesH14({ route, day, tarjeta, mitad, info, conPase, onVer
         </button>
       ) : conPase ? (
         <button type="button" onClick={onVerComoIr} data-hoy-vuelves="ver-como-ir" className="flex h-12 items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_ORO}>
-          <Icono nombre="localizar" size={17} grosor={1.9} />
+          <Icono nombre="comoIr" size={17} grosor={1.9} />
           {sitio === 'estación' ? 'Cómo llegar a la estación' : sitio === 'puerto' ? 'Cómo llegar al puerto' : 'Cómo llegar al aeropuerto'}
         </button>
       ) : (

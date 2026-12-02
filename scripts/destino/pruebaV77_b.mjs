@@ -1,6 +1,6 @@
 // V77 (agente B) · nombres cortos, consejos de las excursiones, la escala. PRUEBA PURA (sin navegador, sin servidor, sin Supabase).
 //   node scripts/destino/pruebaV77_b.mjs
-// 1. `nombre_corto` en los datos de Lanzarote (los cuatro de Eric) y «Lo mejor:» (`fraseDeCierre`) los usa y pone primero a los imprescindibles.
+// 1. `nombre_corto` en los datos de Lanzarote (los cuatro de Eric) y «lo mejor» de la tarjeta de cierre los usa y pone primero a los imprescindibles.
 // 2. Los consejos (`data/dias/<destino>/_consejos.json`): 2 o 3 por grupo, icono válido, frase corta con su fuente, sin «protector» y «sombrero» a la vez, sin «abrigo» ni «documento» fijos; `consejosDe` los encuentra por id o por título.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -25,9 +25,9 @@ const roma = leer('data/pipeline_v2/roma.json')
 const cortoRoma = (nombre) => roma.places.find((p) => p.name === nombre)?.nombre_corto
 debe(cortoRoma('Foro Romano y Palatino') === 'el Foro Romano' && cortoRoma('Museos Vaticanos y Capilla Sixtina') === 'los Museos Vaticanos' && roma.places.filter((p) => p.nombre_corto).length === 18, 'roma-cortos', 'Roma lleva los 18 nombres cortos aprobados por Eric (V88): «el Foro Romano», «los Museos Vaticanos»…')
 
-// «Lo mejor:» (`fraseDeCierre`, BloquesHoy.tsx, arrastra media app: no se carga en Node): se comprueba su código y se ve en la captura de Lanzarote (capturasV77_b1.mjs).
-const bloques = fs.readFileSync('src/components/route/hoy/v2/BloquesHoy.tsx', 'utf8')
-debe(bloques.includes('nombreCorto?.(s.name) ?? elSitio(') && bloques.includes('imprescindibles = pesoDe ? visitas.filter'), 'lo-mejor-codigo', '«Lo mejor:» usa el nombre corto y pone primero a los imprescindibles')
+// (V93b) «Lo mejor» ya no es `fraseDeCierre` (BloquesHoy): lo dice la tarjeta de cierre (arrastra media app: no se carga en Node): se comprueba su código; en pantalla, en pruebaV93b.
+const cierre = fs.readFileSync('src/components/route/hoy/v2/TarjetaDeCierre.tsx', 'utf8')
+debe(cierre.includes('nombreCorto(s.name) ?? elSitio(') && cierre.includes('pesoDe(a.name, datosDeImportancia) - pesoDe(b.name, datosDeImportancia)'), 'lo-mejor-codigo', '«Lo mejor» usa el nombre corto y pone primero a los imprescindibles')
 debe(fs.readFileSync('server/index.js', 'utf8').includes('nombres_cortos_lista') && fs.readFileSync('src/components/route/hoy/v2/HoyDuranteV2.tsx', 'utf8').includes('info.nombresCortosLista[nombre]'), 'lo-mejor-cableado', 'el servidor da los nombres cortos y HOY se los pasa')
 
 // ═══ 2. Consejos ═══

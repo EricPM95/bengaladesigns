@@ -65,6 +65,9 @@ export const ICONOS = {
   parque: 'M12 22v-7M12 3c3.5 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6 2.5-6 6-6z',
   fuente: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
   casa: 'M3 11l9-7 9 7v10H3zM9 21v-6h6v6',
+  /** (V93b) La flecha de navegación (la de los mapas del móvil): TODOS los botones de «Cómo llegar», «Ir», «Ir a…» y «Cómo ir». La diana (`localizar`) queda solo para «dónde estoy». */
+  comoIr: 'M20.5 3.5L3.5 10.6l7.1 2.8 2.8 7.1z',
+  /** Solo [Usar mi ubicación] y «dónde estoy» (V93b). */
   localizar: 'M12 2v3M12 19v3M2 12h3M19 12h3M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12h.01',
   papelera: 'M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
   lapiz: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19l-4 1z',

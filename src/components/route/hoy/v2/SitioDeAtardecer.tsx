@@ -2,6 +2,7 @@ import type { Stop } from '../../../../lib/types'
 import { displayStopName } from '../../../../lib/format'
 import { ParadaFoto } from './ParadaFoto'
 import { useFotoDeParada } from './useFotoDeParada'
+import { Icono } from '../../../ui/Icono'
 
 /**
  * (HOY2b 6, 20b) Una fila de «Hoy el sol se pone a las 18:04»: SU FOTO (la del sitio, la propia del destino o ninguna: nunca la de otro), su tiempo y [Cómo llegar].
@@ -19,7 +20,8 @@ export function SitioDeAtardecer({ nombre, tiempo, ciudad, dateIso, enlace }: { 
         <b className="truncate text-[14.5px]">{displayStopName(nombre)}</b>
         <span className="text-[12.5px] opacity-90">{tiempo}</span>
       </span>
-      <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="flex h-11 flex-none items-center rounded-xl px-3.5 text-[12.5px] font-bold no-underline" style={{ background: 'rgba(255,255,255,.92)', color: '#7A3E78' }}>
+      <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="flex h-11 flex-none items-center gap-1.5 rounded-xl px-3.5 text-[12.5px] font-bold no-underline" style={{ background: 'rgba(255,255,255,.92)', color: '#7A3E78' }}>
+        <Icono nombre="comoIr" size={13} grosor={2} />
         Cómo llegar
       </a>
     </div>

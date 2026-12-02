@@ -275,7 +275,7 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
             <div className="grid gap-2" style={{ gridTemplateColumns: '1.25fr 1fr' }}>
               {comoLlegar ? (
                 <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-[7px] rounded-full text-[14px] font-bold no-underline" style={botonOro()}>
-                  <Icono nombre="explorar" size={16} grosor={1.8} />
+                  <Icono nombre="comoIr" size={16} grosor={1.8} />
                   Cómo llegar
                 </a>
               ) : (

@@ -463,3 +463,34 @@ html[data-teclado] [data-hoja-cabecera] {
     transition: none !important;
   }
 }
+
+/* (V93b §4) El ambiente de los avisos del tiempo (TarjetaDelTiempo): gotas, nubes y rachas. Con «reducir movimiento», quietos. */
+@keyframes tiempoGota {
+  0% { transform: translateY(-18px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateY(96px); opacity: 0; }
+}
+@keyframes tiempoNube {
+  from { transform: translateX(-16px); }
+  to { transform: translateX(22px); }
+}
+@keyframes tiempoRacha {
+  0% { stroke-dashoffset: 260; opacity: 0; }
+  25% { opacity: 1; }
+  100% { stroke-dashoffset: -260; opacity: 0; }
+}
+@keyframes tiempoHoja {
+  0% { transform: translate(-60px, 8px) rotate(-30deg); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translate(80px, -10px) rotate(120deg); opacity: 0; }
+}
+.tiempo-gota { animation: tiempoGota 1.6s linear infinite backwards; }
+.tiempo-nube { animation: tiempoNube 11s ease-in-out infinite alternate; }
+.tiempo-racha { stroke-dasharray: 130 130; animation: tiempoRacha 3.2s linear infinite; }
+.tiempo-hoja { transform-box: fill-box; transform-origin: center; animation: tiempoHoja 3.6s linear infinite; }
+/* La insignia «+x» de los avisos de arriba no tapa la X de la tarjeta del tiempo. */
+[data-hoy-aviso-id]:has(> [data-hoy-aviso-mas]) [data-tiempo-cerrar] { margin-right: 34px; }
+@media (prefers-reduced-motion: reduce) {
+  .tiempo-gota, .tiempo-nube, .tiempo-racha, .tiempo-hoja { animation: none !important; }
+  .tiempo-racha { stroke-dasharray: none; }
+}

@@ -148,7 +148,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
                   )}
                   <div className="flex gap-2">
                     <a href={urlComoLlegar(q.candidato.coordinates, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-que-hago-como-llegar className="flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[13.5px] font-bold no-underline" style={BOTON_ORO}>
-                      <Icono nombre="localizar" size={17} grosor={2} />
+                      <Icono nombre="comoIr" size={17} grosor={2} />
                       Cómo llegar
                     </a>
                     <button type="button" onClick={() => anadir(q.candidato)} data-que-hago-anadir className="flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_BLANCO}>
@@ -174,7 +174,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
                   <span data-que-hago-frase style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{q.frase}</span>
                   {q.siguiente && hasRealCoordinates(q.siguiente.coordinates) && (
                     <a href={urlComoLlegar(q.siguiente.coordinates, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-que-hago-como-llegar className="flex h-12 items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[13.5px] font-bold no-underline" style={BOTON_ORO}>
-                      <Icono nombre="localizar" size={17} grosor={2} />
+                      <Icono nombre="comoIr" size={17} grosor={2} />
                       Cómo llegar
                     </a>
                   )}
@@ -257,7 +257,8 @@ function ContenidoAtardecer({ route, day, frase, ubicacion, enCoche }: { route: 
                 <b className="text-[14px] leading-[1.2]">{displayStopName(c.nombre)}</b>
                 <span className="text-[12.5px] text-[#1C2230]/65">{c.modo === 'coche' ? `a ${c.minutos} min en coche` : `a ${c.minutos} min a pie`}</span>
               </span>
-              <a href={urlComoLlegar(c.coordinates, ubicacion, c.modo === 'coche')} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="flex h-11 flex-none items-center rounded-xl px-3 text-[12.5px] font-bold no-underline" style={BOTON_ORO}>
+              <a href={urlComoLlegar(c.coordinates, ubicacion, c.modo === 'coche')} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="flex h-11 flex-none items-center gap-1.5 rounded-xl px-3 text-[12.5px] font-bold no-underline" style={BOTON_ORO}>
+                <Icono nombre="comoIr" size={13} grosor={2} />
                 Cómo llegar
               </a>
             </div>
@@ -269,7 +270,7 @@ function ContenidoAtardecer({ route, day, frase, ubicacion, enCoche }: { route: 
       </span>
       {sitio && hasRealCoordinates(sitio.coordinates) && (
         <a href={urlComoLlegar(sitio.coordinates, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-que-hago-cena-como-llegar className="flex h-12 items-center justify-center gap-1.5 rounded-2xl px-2.5 text-[13.5px] font-bold no-underline" style={BOTON_ORO}>
-          <Icono nombre="localizar" size={17} grosor={2} />
+          <Icono nombre="comoIr" size={17} grosor={2} />
           Cómo llegar a la cena
         </a>
       )}

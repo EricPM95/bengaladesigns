@@ -29,6 +29,7 @@ import { BOTON_ORO } from '../../ui/botonesOro'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { etiquetaAhora, lineaSiguiente, siguienteConGema, textoDeHoy } from './hoja/ahoraEnElViaje'
+import { Icono } from '../../ui/Icono'
 
 const EscenaDeEmblema = lazyReintentable(() => import('./EscenaDeEmblema'))
 
@@ -384,7 +385,7 @@ function FilaDeColeccion({ c, i, fase, ciudad, destino, abierta, alternar, cerra
                   }}
                   style={{ flex: 'none', minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', height: 32, padding: '0 11px', borderRadius: 999, border: s.en_ruta ? '1px solid rgba(28,34,48,.16)' : 'none', background: s.en_ruta ? '#FFFFFF' : '#1C2230', color: s.en_ruta ? '#1C2230' : '#FFFDF8', font: "600 11.5px 'Geist'", whiteSpace: 'nowrap' }}>{s.en_ruta ? 'Cómo llegar' : 'Añadir a mi ruta'}</span>
+                  <span style={{ display: 'flex', alignItems: 'center', height: 32, padding: '0 11px', borderRadius: 999, border: s.en_ruta ? '1px solid rgba(28,34,48,.16)' : 'none', background: s.en_ruta ? '#FFFFFF' : '#1C2230', color: s.en_ruta ? '#1C2230' : '#FFFDF8', font: "600 11.5px 'Geist'", whiteSpace: 'nowrap', gap: 5 }}>{s.en_ruta && <Icono nombre="comoIr" size={12} grosor={2} />}{s.en_ruta ? 'Cómo llegar' : 'Añadir a mi ruta'}</span>
                 </button>
               )
             }}

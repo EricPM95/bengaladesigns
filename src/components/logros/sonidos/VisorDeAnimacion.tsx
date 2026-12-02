@@ -11,7 +11,7 @@ import { useEsAdministrador } from './useEsAdministrador'
 import { ejemploDelResumenDelViaje } from './ejemploResumenViaje'
 import { ESTADO_DEL_ESTUDIO } from '../../../lib/sonidos/ejemploEstado'
 import { datosDePrueba } from '../momentos/api'
-import { CercaDeEjemplo, DineroDeEjemplo, ExpDeEjemplo, NivelDeEjemplo, OcultoDeEjemplo, RangoDeEjemplo, SorteoDeEjemplo, ExclusivoDeEjemplo, VueloDeEjemplo, VueltaDelViajeDeEjemplo, VueltaDeEjemplo } from './AnimacionesSueltas'
+import { CercaDeEjemplo, DineroDeEjemplo, ExpDeEjemplo, NivelDeEjemplo, OcultoDeEjemplo, RangoDeEjemplo, SorteoDeEjemplo, ExclusivoDeEjemplo, VueloDeEjemplo, VueltaDelViajeDeEjemplo, VueltaDeEjemplo, TiempoDeEjemplo } from './AnimacionesSueltas'
 
 /**
  * (V34C) EL VISOR del estudio de sonidos: la propia app dentro de un marco de iPhone (393 x 852). `/admin/sonidos` lo mete en un `<iframe src="/?visor-sonidos=1">`; así cada animación se ve con el tamaño de pantalla, los
@@ -157,6 +157,7 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
   if (a.id === 'vuelta_viaje') return <VueltaDelViajeDeEjemplo alFinal={alFinal} />
   if (a.id === 'exp') return <ExpDeEjemplo alFinal={alFinal} />
   if (a.id === 'dinero') return <DineroDeEjemplo />
+  if (a.id === 'tiempo_lluvia' || a.id === 'tiempo_nubes' || a.id === 'tiempo_viento') return <TiempoDeEjemplo tipo={a.id.slice(7) as 'lluvia' | 'nubes' | 'viento'} />
   if (a.id === 'vuelo') return <VueloDeEjemplo />
   if (a.id === 'sorteo') return <SorteoDeEjemplo />
   if (a.id === 'exclusivo_holo') return <ExclusivoDeEjemplo />

@@ -13,6 +13,7 @@ import { HojaV2 } from './HojasV2'
 import { DescansoDesdeHoy } from '../../../descanso/DescansoDesdeHoy'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { useModoCuentas } from '../../../../lib/modoCuentas'
+import { Icono } from '../../../ui/Icono'
 
 /**
  * (HOY2b, E, apartado 2) «¿CÓMO VAIS?» (16) Y «CANSADOS» (16b). UNA vez al día, después de comer, si quedan 2 paradas o más: [Con fuerzas] / [Cansados]. Se apaga con «Sugerencias del compañero».
@@ -141,7 +142,8 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
                   <span className="text-[12.5px] leading-[1.35] text-[#1C2230]/65">{displayStopName(pausa.nombre)} · a {pausa.minutos} min {pausa.modo === 'coche' ? 'en coche' : 'a pie'}</span>
                 </span>
                 {hasRealCoordinates(pausa.coordinates) && (
-                  <a href={urlComoLlegar(pausa.coordinates, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-cansados-pausa-como-llegar className="flex h-11 flex-none items-center rounded-full px-3 text-[12px] font-bold no-underline" style={BOTON_BLANCO}>
+                  <a href={urlComoLlegar(pausa.coordinates, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-cansados-pausa-como-llegar className="flex h-11 flex-none items-center gap-1.5 rounded-full px-3 text-[12px] font-bold no-underline" style={BOTON_BLANCO}>
+                    <Icono nombre="comoIr" size={13} grosor={2} />
                     Cómo llegar
                   </a>
                 )}

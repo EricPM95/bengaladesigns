@@ -1,0 +1,26 @@
+[
+ {
+  "f": "pruebaV93a.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 213,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "  ok lz-playa Un descanso Un café o una pausa Tómate un café, un helado o algo rápido para coger fuerzas. Descansar en el alojamiento Relájate el tiempo que necesites en tu alojamiento. La playa Un rato de sol y mar antes de seguir. Playa de la Garita, a 15 min en coche. ¿C |   ok lz-cerca ✓ Playa de la Garita MÁS CERCA 15 min | Caletón Blanco (Órzola) 18 min | Playa de Famara 31 min |   ok lz-coche los minutos, en coche |   ok lz-bloque Playa de la Garita 1 h · un rato de sol y mar ··· |  | 84 ",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaJutrip.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 73,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "2. El mapa de la primera pantalla | 3. El aviso de destinos nuevos | 4. Los 14 emblemas | 5. Los colores |  | Prueba de JUTRIP: 130 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ }
+]

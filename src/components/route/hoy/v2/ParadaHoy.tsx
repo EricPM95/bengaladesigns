@@ -603,7 +603,7 @@ export function TarjetaParada(p: PropsParada) {
           <div className="flex gap-[9px]">
             {p.cerrada ? null : comoLlegar ? (
               <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="flex h-[52px] flex-[1.5] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO_A}>
-                <Icono nombre="localizar" size={17} grosor={2} />
+                <Icono nombre="comoIr" size={17} grosor={2} />
                 Cómo llegar
               </a>
             ) : (
@@ -655,7 +655,7 @@ export function TarjetaPorLaManana({ route, day, dateIso, primera, hora, trayect
       </div>
       {comoLlegar && (
         <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-1.5 rounded-2xl text-[13.5px] font-bold no-underline" style={BOTON_ORO}>
-          <Icono nombre="localizar" size={17} grosor={1.9} />
+          <Icono nombre="comoIr" size={17} grosor={1.9} />
           Cómo llegar
         </a>
       )}

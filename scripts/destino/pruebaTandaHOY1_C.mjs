@@ -97,7 +97,8 @@ if (PARTE === 'todas' || PARTE === '1') {
   debe(/volverAlPlan/.test(lib) && /checkedInAt/.test(lib.slice(lib.indexOf('export function volverAlPlan'))), 'avisosDelTiempo.ts: el [Deshacer] conserva lo que ya se ha visto')
   const comp = sinComentarios(leer('src/components/route/hoy/AvisosDelTiempo.tsx'))
   debe(/applyAdjustedDay/.test(comp) && !/useEffect\([^]*applyAdjustedDay[^]*\[\s*meteo/.test(comp), 'AvisosDelTiempo: el día solo cambia al tocar [Cambiar…] (nada se mueve solo)')
-  debe(/data-deshacer-tiempo/.test(comp) && /data-ver-plan/.test(comp) && /Ver plan/.test(comp) && /Ver cambio/.test(comp) && /HojaPropuesta/.test(comp), 'AvisosDelTiempo: [Ver alternativa] y 32b [Ver plan] abren una propuesta (HOY2 C; antes C14/C15 con [Cambiar al plan de lluvia], [Volver al plan], [Seguir así] y [Seguir igual]), y [Deshacer]')
+  // V93b (antes → ahora): los textos de los botones salen del compañero ([Ver otro plan] y [Ver el cambio]).
+  debe(/data-deshacer-tiempo/.test(comp) && /data-ver-plan/.test(comp) && /Ver plan/.test(comp) && /TIEMPO\.boton\.cambio/.test(comp) && /lluvia: 'Ver otro plan', cambio: 'Ver el cambio'/.test(leer('src/lib/textosCompanero.ts')) && /HojaPropuesta/.test(comp),'AvisosDelTiempo: [Ver alternativa] y 32b [Ver plan] abren una propuesta (HOY2 C; antes C14/C15 con [Cambiar al plan de lluvia], [Volver al plan], [Seguir así] y [Seguir igual]), y [Deshacer]')
   const hoy = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
   // HOY2 (C, 5-nov): antes → ahora → decisión de Eric: `<AvisosDelTiempo route day dateIso />` → lleva además `ubicacion` y `enCoche` (para la propuesta del plan de lluvia).
   debe(/<AvisosDelTiempo route=\{route\} day=\{day\} dateIso=\{dateIso\}[^>]*\/>/.test(hoy) && /<SinConexionHoy route=\{route\} day=\{day\} dateIso=\{dateIso\} \/>/.test(hoy), 'HoyDuranteV2: enganchados los avisos del tiempo y la línea sin conexión (una línea cada uno)')
@@ -177,7 +178,8 @@ if (PARTE === 'todas' || PARTE === '2') {
       await poner(e, lluviaTarde, 12)
       debe(await hay(ev, '[data-aviso-tiempo=lluvia]'), 'lanzarote: llueve esta tarde → sale el aviso de lluvia')
       const cartel = await texto(ev, '[data-aviso-tiempo=lluvia]')
-      debe(/Va a llover esta tarde: .+, a cubierto\./.test(cartel) && /Ver plan/.test(cartel), `lanzarote: H12 «Va a llover esta tarde: …, a cubierto.» + [Ver alternativa] (sale «${cartel}»)`)
+      // V93b (antes → ahora): los textos del compañero (guía §3.2) y su botón [Ver otro plan].
+      debe(/¿Cambiamos .+ por .+, que es a cubierto\?/.test(cartel) && /Ver otro plan/.test(cartel), `lanzarote: H12 «¿Cambiamos … por …, que es a cubierto?» + [Ver otro plan] (sale «${cartel}»)`)
       debe(!/Jameos|Cueva de los Verdes/.test(cartel.replace('Ver plan', '')), 'lanzarote: no propone sitios que ya están en el día (Jameos, Cueva)')
       debe(!NOMBRES_DE_ROMA.test(cartel), 'lanzarote: el aviso de lluvia no lleva nombres de Roma')
       debe(!(await hay(ev, '[data-cambiar-hoja=propuesta]')), 'lanzarote: la alternativa no se ve hasta tocar [Ver alternativa]')
@@ -273,7 +275,7 @@ if (PARTE === 'todas' || PARTE === '2') {
       await poner(e, { cloud: por((h) => (h >= 12 && h <= 13 ? 95 : 10)) }, 11)
       debe(await hay(ev, '[data-aviso-tiempo=nubes]'), 'lanzarote: nubes bajas ≥ 80 % a las 12-13 h sobre el Mirador del Río → aviso de nubes')
       const nubes = await texto(ev, '[data-aviso-tiempo=nubes]')
-      debe(/Hay nubes en el norte: cambiamos Mirador del Río por Mirador de Guinate\./.test(nubes), `lanzarote: si solo está tapado el Río, propone Guinate (sale «${nubes}»)`)
+      debe(/no se vea La Graciosa desde el Mirador del Río\. ¿Lo cambiamos por el de Guinate/.test(nubes), `lanzarote: si solo está tapado el Río, propone Guinate (sale «${nubes}»)`)
       await cap(a, 'lanzarote_h12_nubes')
       await clic(ev, '[data-ver-alternativa]')
       await a.esp(300)
@@ -309,7 +311,7 @@ if (PARTE === 'todas' || PARTE === '2') {
       await poner(v, { gust: por((h) => (h >= 15 ? 70 : 20)) }, 11)
       debe(await hay(v.ev, '[data-aviso-tiempo=viento]'), 'lanzarote: rachas de 70 km/h a las 15 h con Los Hervideros en el día → aviso de viento')
       const tv = await texto(v.ev, '[data-aviso-tiempo=viento]')
-      debe(/Viento fuerte en Los Hervideros/.test(tv) && !NOMBRES_DE_ROMA.test(tv), `lanzarote: «Viento fuerte en Los Hervideros…» (sale «${tv}»)`)
+      debe(/Viento fuerte/.test(tv) && /mucho viento/.test(tv) && /Los Hervideros/.test(tv) && !NOMBRES_DE_ROMA.test(tv), `lanzarote: «Viento fuerte» con Los Hervideros (guía §3.2) (sale «${tv}»)`)
       await cap(v.a, 'lanzarote_h12_viento')
       await clic(v.ev, '[data-ver-alternativa]')
       await v.a.esp(300)

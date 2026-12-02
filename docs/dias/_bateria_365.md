@@ -1582,3 +1582,95 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 2 | pruebaTanda10S5_J.mjs | ✅ | 110 |  |
 | 3 | pruebaTanda10S4_I.mjs | ✅ | 185 |  |
 | 4 | pruebaP2b.mjs | ✅ | 129 |  |
+| 1 | pruebaV30.mjs | ❌ | 379 | Error: TypeError: Cannot read properties of undefined (reading 'ver') / at <anonymous>:1:23 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43) / at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pru |
+| 2 | pruebaV36_cliente.mjs | ❌ | 380 |  1 x supabase:GET rest/trip_photos baja 3.4 KB / 3 x supabase:PATCH rest/trips baja 0.3 KB / / El contador de la página (consola de desarrollo): {"peticiones":577,"bytes":455959} / / Prueba de la Tanda V36 (cliente): 33 comprobaciones · 3 fallos |
+| 3 | pruebaV37.mjs | ✅ | 428 |  |
+| 4 | pruebaTanda6z3.mjs | ✅ | 28 |  |
+| 5 | pruebaV36_servidor.mjs | ✅ | 6 |  |
+| 6 | pruebaV86e.mjs | ✅ | 2 |  |
+| 7 | pruebaTanda6z6c.mjs | ✅ | 3 |  |
+| 8 | pruebaV86.mjs | ✅ | 1 |  |
+| 9 | pruebaV77_b.mjs | ❌ | 0 |  ok napoles Nápoles y Pompeya en tren: los de Pompeya / ok florencia-tivoli Florencia y Tívoli / ok lanzarote La Graciosa (DG) y Papagayo (D4) / ok sin-consejos un día normal o sin archivo: nada (la línea no sale) / / 47 comprobaciones, 1 fallos. |
+| 10 | pruebaFase6z6c.mjs | ✅ | 2 |  |
+| 11 | pruebaFase6z6d.mjs | ✅ | 3 |  |
+| 12 | pruebaFase6z6e.mjs | ✅ | 2 |  |
+| 13 | pruebaV86b.mjs | ✅ | 0 |  |
+| 14 | pruebaTanda6z2.mjs | ✅ | 1 |  |
+| 15 | pruebaV37_textos.mjs | ✅ | 0 |  |
+| 16 | pruebaV88.mjs | ✅ | 1 |  |
+| 17 | pruebaV90.mjs | ✅ | 0 |  |
+| 18 | pruebaFase6z6f.mjs | ✅ | 0 |  |
+| 19 | pruebaPantallas8b.mjs | ✅ | 480 |  |
+| 20 | pruebaTanda7_vuelta.mjs | ✅ | 503 |  |
+| 21 | pruebaV86c.mjs | ✅ | 227 |  |
+| 22 | pruebaV86f.mjs | ✅ | 318 |  |
+| 23 | pruebaV93a.mjs | ✅ | 238 |  |
+| 24 | pruebaTandaHOY2_A.mjs | ✅ | 219 |  |
+| 25 | pruebaV37C.mjs | ✅ | 187 |  |
+| 26 | pruebaV76_a.mjs | ❌ | 166 |  ok Lanzarote·R10-dias en DÍAS, el ferry sale en su día con su tarjeta (SALE / LLEGA y la fila con su QR) / ok Lanzarote·R10-dia-igual-al-final tras HOY y DÍAS, el día sigue sin moverse / / 113 comprobaciones · 2 fallos / ✗ [Roma·MAÑANA] la tarjeta «Al acabar el día» dice «Sales a las 10:00 · Ferry  |
+| 27 | pruebaTandaHOY2_C.mjs | ❌ | 170 | DEBUG 29b Pasar a otro día Para llegar a tu entrada de las 11:30 en la Cueva de los Verdes, hoy no te da tiempo de ver Jameos del Agua. Lo guardamos en Lugares pendientes y luego decides. Es de los lugares más importantes de tu viaje: solo lo hacemos si tú quieres. Jameos del Agua A Lugares pendient |
+| 28 | pruebaV80_a.mjs | ✅ | 161 |  |
+| 29 | pruebaTandaHOY2b_E.mjs | ❌ | 163 |  / 95 comprobaciones · 4 fallos / ✗ [1] [¿Qué hago ahora?] va en su hueco (`data-hoy-hueco-que-hago-ahora`) / ✗ [1] con el día acabado y aún con luz: iluminado (undefined) / ✗ [1] el atardecer cercano y la cena / ✗ [1] los sitios de atardecer, con su foto y su [Cómo llegar] |
+| 30 | pruebaP2b.mjs | ✅ | 157 |  |
+| 31 | pruebaTandaHOY1_A.mjs | ❌ | 133 | 116 comprobaciones · 2 fallos / ✗ [H13] y la hora de empezar o de salir (HOY2: «Sales a las…» con mayúscula en la tarjeta oscura) / ✗ [H13] con zona: «Empiezas por…» (MAÑANA Mañana, domingo 18 · Centro histórico y Villa Borghese Mañana empezamos visitando la Fontana de Trevi: cuanto antes lleguemos, |
+| 32 | pruebaV2Hoy.mjs | ❌ | 120 | 2b. El reto del día, uno solo / 3. En el móvil / 4. V2b / / La prueba V2 (HOY): 110 comprobaciones · 1 fallos / FALLO [textos] al acabar el día: «…está abajo, en «Lugares pendientes»» |
+| 33 | pruebaV79_a.mjs | ✅ | 145 |  |
+| 34 | pruebaTanda10S.mjs | ✅ | 170 |  |
+| 35 | pruebaTanda10P_hoy.mjs | ❌ | 105 | 39 comprobaciones · 1 fallos / ✗ [manana] al acabar el día: «MAÑANA Mañana, domingo 18 · Villa Borghese y Centro histórico Mañana empezamos visitando El Janículo: cuanto antes lleguemos, menos gente. Turno en Museos Vaticanos a las 10:00 CONSEJOS PARA MAÑANA Lleva tu entrada: la enseñas en la puerta |
+| 36 | pruebaV39B_maravilla.mjs | ✅ | 49 |  |
+| 37 | pruebaV36C.mjs | ✅ | 107 |  |
+| 38 | pruebaV86i.mjs | ✅ | 108 |  |
+| 39 | pruebaV80_b.mjs | ✅ | 109 |  |
+| 40 | pruebaV91.mjs | ✅ | 191 |  |
+| 41 | pruebaJutrip.mjs | ✅ | 206 |  |
+| 42 | pruebaV42.mjs | ✅ | 83 |  |
+| 43 | pruebaTandaHOY1_C.mjs | ❌ | 85 | [tiempo] proveedor: 29.01,-13.51 2031-05-05..2031-05-05 (horas) / ✗ AvisosDelTiempo: [Ver alternativa] y 32b [Ver plan] abren una propuesta (HOY2 C; antes C14/C15 con [Cambiar al plan de lluvia], [Volver al plan], [Seguir así] y [Seguir igual]), y [Deshacer] / 124 comprobaciones · 1 fallos / Fallos: |
+| 44 | pruebaV35A_logros.mjs | ✅ | 96 |  |
+| 45 | pruebaV92.mjs | ❌ | 85 | 6. Sonidos: el sorteo y los exclusivos, con su animación al lado / ok visor-sorteo la tarjeta «El sorteo» enseña el billete dorado de verdad / ok visor-exclusivo la tarjeta «Exclusivo holográfico» enseña los 4 exclusivos de verdad (4) / / 66 comprobaciones · 1 fallos / ✗ [estudio-43] 43 tarjetas (41 |
+| 46 | pruebaV44.mjs | ✅ | 79 |  |
+| 47 | pruebaV89.mjs | ✅ | 77 |  |
+| 48 | pruebaV38E.mjs | ✅ | 65 |  |
+| 49 | pruebaV45.mjs | ✅ | 64 |  |
+| 50 | pruebaV34C.mjs | ✅ | 58 |  |
+| 51 | pruebaV38B.mjs | ✅ | 67 |  |
+| 52 | pruebaTanda10N12_c.mjs | ✅ | 79 |  |
+| 53 | pruebaV12.mjs | ❌ | 88 | Error: TypeError: Cannot read properties of null (reading 'scrollIntoView') / at <anonymous>:1:50 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43) / at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/desti |
+| 54 | pruebaV35B_campana.mjs | ✅ | 69 |  |
+| 55 | pruebaTandaHOY3.mjs | ✅ | 94 |  |
+| 56 | pruebaV43.mjs | ✅ | 52 |  |
+| 57 | pruebaV35B2.mjs | ✅ | 49 |  |
+| 58 | pruebaV40B.mjs | ❌ | 55 | FALLO [iphone] tocando a los 0.8 s, el sonido que empieza a los 0.19 s entra por su segundo 1.08 (la animación va por el 0.8) / FALLO [iphone] tocando a los 0.8 s, el sonido que empieza a los 0.00 s entra por su segundo 1.27 (la animación va por el 0.8) / / Prueba V40B: 39 comprobaciones · 2 fallos |
+| 59 | pruebaTanda10M_app.mjs | ✅ | 61 |  |
+| 60 | pruebaV35A2.mjs | ✅ | 45 |  |
+| 61 | pruebaV15.mjs | ✅ | 54 |  |
+| 62 | pruebaV38D.mjs | ❌ | 42 |  FALLO [repetidos] ningún archivo repetido en dos momentos de una misma animación (tiempo_viento: «vuelo» 2 veces en «tiempo_viento») / 4. En el estudio (1280 x 1000) / FALLO [programado] el golpe del emblema se programa cuando aparece el emblema, en la escena (0) / FALLO [programado] cada uno una v |
+| 63 | pruebaTanda10N11_b.mjs | ✅ | 41 |  |
+| 64 | pruebaV39B_coliseo.mjs | ✅ | 62 |  |
+| 65 | pruebaV29.mjs | ✅ | 65 |  |
+| 66 | pruebaV36B.mjs | ✅ | 35 |  |
+| 67 | pruebaV37_sello.mjs | ✅ | 35 |  |
+| 68 | pruebaV40.mjs | ✅ | 48 |  |
+| 69 | pruebaV40D.mjs | ✅ | 42 |  |
+| 1 | pruebaV77_b.mjs | ✅ | 0 |  |
+| 2 | pruebaV36_cliente.mjs | ✅ | 358 |  |
+| 3 | pruebaV30.mjs | ✅ | 155 |  |
+| 4 | pruebaTandaHOY2_C.mjs | ✅ | 169 |  |
+| 5 | pruebaV76_a.mjs | ✅ | 163 |  |
+| 6 | pruebaTandaHOY2b_E.mjs | ❌ | 149 |  álbum: {"montanas_del_fuego":"Visto · 8 nov 2026","cueva_de_los_verdes":"Hoy en tu ruta","los_hervideros":"No está en tu ruta","volcan_del_cuervo":"En tu ruta el jueves","caldera_blanca":"En tu ruta el jueves","las_grietas_montana_blanca":"Visto · 8 nov 2026","ciudad_estratificada_rofera_de_tesegui |
+| 7 | pruebaTandaHOY1_A.mjs | ✅ | 120 |  |
+| 8 | pruebaV2Hoy.mjs | ✅ | 98 |  |
+| 9 | pruebaTanda10P_hoy.mjs | ✅ | 96 |  |
+| 10 | pruebaV12.mjs | ❌ | 67 | Error: TypeError: Cannot read properties of null (reading 'scrollIntoView') / at <anonymous>:1:50 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43) / at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/desti |
+| 11 | pruebaTandaHOY1_C.mjs | ✅ | 70 |  |
+| 12 | pruebaV92.mjs | ✅ | 65 |  |
+| 13 | pruebaV38B.mjs | ✅ | 55 |  |
+| 14 | pruebaV40B.mjs | ✅ | 31 |  |
+| 15 | pruebaV38D.mjs | ✅ | 37 |  |
+| 1 | pruebaV12.mjs | ✅ | 49 |  |
+| 2 | pruebaV14.mjs | ✅ | 58 |  |
+| 3 | pruebaTanda10N3_perfil.mjs | ✅ | 57 |  |
+| 4 | pruebaV15.mjs | ✅ | 40 |  |
+| 5 | pruebaEstabilidad.mjs | ✅ | 30 |  |
+| 6 | pruebaV1b.mjs | ✅ | 28 |  |
+| 1 | pruebaV93a.mjs | ✅ | 213 |  |
+| 2 | pruebaJutrip.mjs | ✅ | 73 |  |

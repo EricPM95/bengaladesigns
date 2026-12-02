@@ -82,8 +82,9 @@ function CuratedCard({ restaurant, selectable, active, justHighlighted, onSelect
           target="_blank"
           rel="noopener noreferrer"
           onClick={(event) => event.stopPropagation()}
-          className="inline-block text-caption font-medium text-accent-hover underline underline-offset-2"
+          className="inline-flex items-center gap-1 text-caption font-medium text-accent-hover underline underline-offset-2"
         >
+          <Icono nombre="comoIr" size={12} grosor={2} />
           Cómo llegar
         </a>
       </div>
@@ -116,8 +117,9 @@ function NearbyRow({ place }: { place: NearbyPlaceResult }) {
         href={buildGoogleMapsUrlFromHere(place.address || place.name)}
         target="_blank"
         rel="noopener noreferrer"
-        className="shrink-0 text-caption font-semibold text-accent-hover underline underline-offset-2"
+        className="inline-flex shrink-0 items-center gap-1 text-caption font-semibold text-accent-hover underline underline-offset-2"
       >
+        <Icono nombre="comoIr" size={12} grosor={2} />
         Ir
       </a>
     </div>

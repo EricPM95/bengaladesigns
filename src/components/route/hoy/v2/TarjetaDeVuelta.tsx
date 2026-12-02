@@ -356,7 +356,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
             </button>
           ) : decamino ? (
             <button type="button" onClick={onVerComoIr} data-hoy-vuelta-como-llegar className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-              <Icono nombre="localizar" size={18} grosor={2} />
+              <Icono nombre="comoIr" size={18} grosor={2} />
               {textoComoLlegar}
             </button>
           ) : (

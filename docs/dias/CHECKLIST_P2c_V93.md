@@ -48,3 +48,28 @@
 - [ ] «Otras reservas» entra cerrado al volver a la pantalla.
 - [ ] En una excursión con billetes unidos, la fila «Falta tu billete» solo lleva el «+». (Ojo: sin subir el billete no se puede cambiar ni borrar desde ahí. ¿Te vale?)
 - [ ] Pompeya en tren con 2 billetes de ida y 2 de vuelta: en RESERVAS, DÍAS y HOY salen por hora, dos de ida y dos de vuelta.
+
+## V93b (el final del día, las ideas para esta noche, «Mañana», los avisos del tiempo)
+
+### El día acabado
+- [ ] La tarjeta de fin del día con tus fotos de hoy («Tu foto»). Con una o ninguna, se completa con fotos de la app.
+- [ ] La frase: ¿te gusta? El número de paradas es el de verdad.
+- [ ] Con el atardecer visto: la tarjeta naranja.
+- [ ] [Ver resumen del día] abre el resumen. (Si ese día no ganaste nada nuevo, no sale: dime si prefieres que el botón se esconda.)
+- [ ] [Volver al alojamiento] dorado, con la cama (necesita la dirección guardada).
+
+### Ideas para esta noche
+- [ ] Antes de las 23:00: «¿Te quedan ganas? Ideas para esta noche». Después, no sale.
+- [ ] En la hoja: la cena, un paseo y un mirador, con sus minutos. ¿Tienen sentido desde donde estás?
+- [ ] [Añadir a esta noche]: las paradas salen al final del día en DÍAS y HOY las guía. [Deshacer] las quita.
+
+### «Mañana» y los consejos
+- [ ] La tarjeta «Mañana»: una frase, sin repetir lo de abajo. Con entrada a primera hora, dice la hora y a qué hora llegar.
+- [ ] Los consejos: revisa la lista de `DECISIONES_V93b.md` (sitios y fuentes).
+
+### El tiempo
+- [ ] Un aviso de lluvia, de nubes o de viento: fondo con ambiente, un solo botón y la X. Con «reducir movimiento», quieto.
+- [ ] Lanzarote: nubes sobre el Mirador del Río y viento.
+
+### El icono
+- [ ] [Cómo llegar] e [Ir] llevan la flecha; la diana solo en [Usar mi ubicación].

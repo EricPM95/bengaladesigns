@@ -26,6 +26,8 @@ anadir docs/dias/CHECKLIST_P2c_V93.md docs/dias/COMPROBAR_0096.sql docs/dias/_ba
 anadir docs/diseno/proyecto docs/dias/capturas_jutrip/hoy2b_reto_3_4.jpg docs/dias/CHECKLIST_V82_V85.md docs/dias/CHECKLIST_V86b_V86g.md
 # (V93a) La lista de lo que se copia de Design y la batería de la tanda.
 anadir docs/DISENO_QUE_SE_COPIA_V93_V94.md docs/dias/_bateria_v93a.json docs/dias/_bateria_v93a.md docs/dias/_v93a_repeticion.json
+# (V93b) La guía del compañero y la batería de la tanda.
+anadir docs/GUIA_DEL_COMPANERO.md docs/dias/_bateria_v93b.json docs/dias/_bateria_v93b.md docs/dias/_v93b_repeticion.json docs/dias/_v93b_repeticion.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')

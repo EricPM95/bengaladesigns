@@ -4,22 +4,198 @@
  "grupos": [
   {
    "id": "graciosa",
-   "ids": ["DG", "la_graciosa"],
-   "titulos": ["graciosa"],
+   "ids": [
+    "DG",
+    "la_graciosa"
+   ],
+   "titulos": [
+    "graciosa"
+   ],
    "consejos": [
-    { "icono": "calzado", "palabra": "Calzado cómodo", "frase": "sin calles asfaltadas, arena y tierra", "fuente": "Guías de La Graciosa (Ferryhopper, Viajeros Callejeros): la isla no tiene calles asfaltadas y las rutas a pie son de tierra y arena (27-nov-2026)" },
-    { "icono": "sombrero", "palabra": "Gorra y protector", "frase": "casi no hay sombra", "fuente": "Dato de Eric (V77): en La Graciosa casi no hay sombra. Ninguna guía consultada lo desmiente ni lo detalla" },
-    { "icono": "banador", "palabra": "Bañador", "frase": "hay playas de arena blanca", "fuente": "Guías de La Graciosa (Ferryhopper, Capture the Atlas): playas de arena blanca y aguas turquesa (27-nov-2026)" }
+    {
+     "icono": "calzado",
+     "palabra": "Calzado cómodo",
+     "frase": "sin calles asfaltadas, arena y tierra",
+     "fuente": "Guías de La Graciosa (Ferryhopper, Viajeros Callejeros): la isla no tiene calles asfaltadas y las rutas a pie son de tierra y arena (27-nov-2026)"
+    },
+    {
+     "icono": "sombrero",
+     "palabra": "Gorra y protector",
+     "frase": "casi no hay sombra",
+     "fuente": "Dato de Eric (V77): en La Graciosa casi no hay sombra. Ninguna guía consultada lo desmiente ni lo detalla"
+    },
+    {
+     "icono": "banador",
+     "palabra": "Bañador",
+     "frase": "hay playas de arena blanca",
+     "fuente": "Guías de La Graciosa (Ferryhopper, Capture the Atlas): playas de arena blanca y aguas turquesa (27-nov-2026)"
+    }
    ]
   },
   {
    "id": "papagayo",
-   "ids": ["D4"],
-   "titulos": ["papagayo"],
+   "ids": [
+    "D4"
+   ],
+   "titulos": [
+    "papagayo"
+   ],
    "consejos": [
-    { "icono": "protector", "palabra": "Sombrilla y protector", "frase": "casi no hay sombra", "fuente": "La Maleta Inquieta y Guide to Canary Islands (playas de Papagayo): muy poca sombra natural (27-nov-2026)" },
-    { "icono": "agua", "palabra": "Lleva agua", "frase": "la sombra es escasa", "fuente": "La Maleta Inquieta (guía de Papagayo 2026): recomienda llevar agua y sombrilla (27-nov-2026). No hay datos fiables de chiringuitos" },
-    { "icono": "coche", "palabra": "Pista de tierra", "frase": "mira si tu coche de alquiler la permite", "fuente": "La Maleta Inquieta (guía de Papagayo 2026): unos 6 km de pista sin asfaltar; los contratos de alquiler suelen prohibirlas (27-nov-2026)" }
+    {
+     "icono": "protector",
+     "palabra": "Sombrilla y protector",
+     "frase": "casi no hay sombra",
+     "fuente": "La Maleta Inquieta y Guide to Canary Islands (playas de Papagayo): muy poca sombra natural (27-nov-2026)"
+    },
+    {
+     "icono": "agua",
+     "palabra": "Lleva agua",
+     "frase": "la sombra es escasa",
+     "fuente": "La Maleta Inquieta (guía de Papagayo 2026): recomienda llevar agua y sombrilla (27-nov-2026). No hay datos fiables de chiringuitos"
+    },
+    {
+     "icono": "coche",
+     "palabra": "Pista de tierra",
+     "frase": "mira si tu coche de alquiler la permite",
+     "fuente": "La Maleta Inquieta (guía de Papagayo 2026): unos 6 km de pista sin asfaltar; los contratos de alquiler suelen prohibirlas (27-nov-2026)"
+    }
+   ]
+  }
+ ],
+ "sitios": [
+  {
+   "icono": "calzado",
+   "palabra": "Calzado cómodo",
+   "frase": "{sitios} hay escaleras y suelo irregular.",
+   "lugares": [
+    {
+     "paradas": [
+      "Cueva de los Verdes"
+     ],
+     "en": "en la Cueva de los Verdes",
+     "corto": "en la Cueva de los Verdes",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/cueva-de-los-verdes, 2-dic-2026: escaleras, suelo irregular y pasos estrechos; recomienda calzado que no resbale"
+    }
+   ]
+  },
+  {
+   "icono": "calzado",
+   "palabra": "Calzado cómodo",
+   "frase": "{sitios} el suelo es de piedra irregular.",
+   "lugares": [
+    {
+     "paradas": [
+      "Jardín de Cactus"
+     ],
+     "en": "en el Jardín de Cactus",
+     "corto": "en el Jardín de Cactus",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/jardin-de-cactus, 2-dic-2026: suelo de piedra irregular; en verano, sombrero"
+    }
+   ]
+  },
+  {
+   "icono": "sombrero",
+   "palabra": "Gorra y protector",
+   "si": "sol",
+   "meses": [
+    6,
+    7,
+    8,
+    9
+   ],
+   "frase": "{sitios} pega fuerte el sol.",
+   "lugares": [
+    {
+     "paradas": [
+      "Montañas del Fuego",
+      "Timanfaya"
+     ],
+     "en": "en las Montañas del Fuego",
+     "corto": "en las Montañas del Fuego",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/montanas-del-fuego, 2-dic-2026: de junio a septiembre, gorra y protector solar"
+    }
+   ]
+  },
+  {
+   "icono": "sombrero",
+   "palabra": "Gorra y protector",
+   "si": "sol",
+   "frase": "{sitios}, al aire libre, protégete del sol.",
+   "frase_grupo": "{sitios}, al aire libre, protegeos del sol.",
+   "lugares": [
+    {
+     "paradas": [
+      "Jameos del Agua"
+     ],
+     "en": "en los Jameos del Agua",
+     "corto": "en los Jameos del Agua",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/jameos-del-agua, 2-dic-2026: en verano, protección solar en la parte de fuera"
+    }
+   ]
+  },
+  {
+   "icono": "abrigo",
+   "palabra": "Algo de abrigo",
+   "meses": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+   ],
+   "frase": "{sitios} suele hacer viento.",
+   "lugares": [
+    {
+     "paradas": [
+      "Montañas del Fuego",
+      "Timanfaya"
+     ],
+     "en": "en las Montañas del Fuego",
+     "corto": "en las Montañas del Fuego",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/montanas-del-fuego, 2-dic-2026: de octubre a abril, una prenda de abrigo; es una zona de viento"
+    }
+   ]
+  },
+  {
+   "icono": "abrigo",
+   "palabra": "Algo de abrigo",
+   "meses": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "frase": "{sitios} suele hacer viento.",
+   "lugares": [
+    {
+     "paradas": [
+      "Mirador del Río"
+     ],
+     "en": "en el Mirador del Río",
+     "corto": "en el Mirador del Río",
+     "fuente": "CACT Lanzarote (web oficial de los Centros de Arte, Cultura y Turismo), https://cactlanzarote.com/en/visit/mirador-del-rio, 2-dic-2026: de octubre a mayo, algo de abrigo; hace viento"
+    }
+   ]
+  },
+  {
+   "icono": "abrigo",
+   "palabra": "Algo de abrigo",
+   "frase": "{sitios} suele hacer mucho viento.",
+   "lugares": [
+    {
+     "paradas": [
+      "Volcán del Cuervo"
+     ],
+     "en": "en el Volcán del Cuervo",
+     "corto": "en el Volcán del Cuervo",
+     "fuente": "Turismo Lanzarote, ruta del Volcán del Cuervo: viento fuerte (https://turismolanzarote.com/en/hike-the-volcano-el-cuervo-by-salvatore-lampreu/, 2-dic-2026)"
+    }
    ]
   }
  ]

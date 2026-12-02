@@ -1,32 +1,235 @@
 {
  "formato": "consejos/1",
- "_nota": "(V77, 13) Los consejos de cada excursión o día especial: 2 o 3 por grupo, cada uno con su tipo de icono (agua, calzado, banador, protector, sombrero, abrigo, efectivo, documento, ropa, coche) y su frase corta. Salen en MAÑANA («Consejos para mañana») y en la tarjeta de la excursión de HOY («Consejos para la excursión»). Un grupo se aplica a un día por su id (de excursión o de día escrito) o por una palabra de su título. SOLO consejos con fuente (campo `fuente`); lo que no se pudo confirmar no se pone. «abrigo» no va fijo: solo con pronóstico real de frío; «documento», solo si la web oficial lo pide. Se lee en carga perezosa (fuera del arranque).",
+ "_nota": "(V77, 13) Los consejos de cada excursión o día especial: 2 o 3 por grupo, cada uno con su tipo de icono (agua, calzado, banador, protector, sombrero, abrigo, efectivo, documento, ropa, coche) y su frase corta. Salen en MAÑANA («Consejos para mañana») y en la tarjeta de la excursión de HOY («Consejos para la excursión»). Un grupo se aplica a un día por su id (de excursión o de día escrito) o por una palabra de su título. SOLO consejos con fuente (campo `fuente`); lo que no se pudo confirmar no se pone. «abrigo» no va fijo: solo con pronóstico real de frío; «documento», solo si la web oficial lo pide. Se lee en carga perezosa (fuera del arranque). (V93b) `sitios`: consejos unidos a un SITIO del día (se miran TODAS las paradas). `obligatorio: true` = lo que te piden para entrar (va primero); los sitios que piden lo mismo salen en UNA línea (`{sitios}`). `si`: solo con ese tiempo («sol» = máxima de 25 °C o más y sin lluvia); `meses`: solo esos meses. `fuentes_de_agua`: cómo se llaman las fuentes de la calle (solo donde las hay, con su fuente).",
  "grupos": [
   {
    "id": "pompeya",
-   "ids": ["pompeya_sorrento", "napoles_pompeya_tren"],
-   "titulos": ["pompeya"],
+   "ids": [
+    "pompeya_sorrento",
+    "napoles_pompeya_tren"
+   ],
+   "titulos": [
+    "pompeya"
+   ],
    "consejos": [
-    { "icono": "agua", "palabra": "Lleva agua", "frase": "hay fuentes públicas dentro", "fuente": "Parco Archeologico di Pompei, «Visiting the excavations of Pompeii: useful tips to protect yourself against the heat»: hay varias fuentes de agua potable dentro de las excavaciones (mapa en las entradas) y recomienda llevar botellas pequeñas (https://pompeiisites.org/en/comunicati/visiting-the-excavations-of-pompeii-useful-tips-to-protect-yourself-against-the-heat/, 27-nov-2026)" },
-    { "icono": "calzado", "palabra": "Calzado cómodo", "frase": "se anda mucho por el yacimiento", "fuente": "Parco Archeologico di Pompei (pompeiisites.org, información al visitante): aconseja calzado cómodo (27-nov-2026)" },
-    { "icono": "sombrero", "palabra": "Gorra y protector", "frase": "hay muy poca sombra", "fuente": "Guías de viaje (Lonely Planet, Wikivoyage) y consejos contra el calor del propio parque: poca sombra en las excavaciones (27-nov-2026). La web oficial no habla de la sombra" }
+    {
+     "icono": "agua",
+     "palabra": "Lleva agua",
+     "frase": "hay fuentes públicas dentro",
+     "fuente": "Parco Archeologico di Pompei, «Visiting the excavations of Pompeii: useful tips to protect yourself against the heat»: hay varias fuentes de agua potable dentro de las excavaciones (mapa en las entradas) y recomienda llevar botellas pequeñas (https://pompeiisites.org/en/comunicati/visiting-the-excavations-of-pompeii-useful-tips-to-protect-yourself-against-the-heat/, 27-nov-2026)"
+    },
+    {
+     "icono": "calzado",
+     "palabra": "Calzado cómodo",
+     "frase": "se anda mucho por el yacimiento",
+     "fuente": "Parco Archeologico di Pompei (pompeiisites.org, información al visitante): aconseja calzado cómodo (27-nov-2026)"
+    },
+    {
+     "icono": "sombrero",
+     "palabra": "Gorra y protector",
+     "frase": "hay muy poca sombra",
+     "fuente": "Guías de viaje (Lonely Planet, Wikivoyage) y consejos contra el calor del propio parque: poca sombra en las excavaciones (27-nov-2026). La web oficial no habla de la sombra"
+    }
    ]
   },
   {
    "id": "florencia",
-   "ids": ["florencia", "florencia_pisa"],
-   "titulos": ["florencia"],
+   "ids": [
+    "florencia",
+    "florencia_pisa"
+   ],
+   "titulos": [
+    "florencia"
+   ],
    "consejos": [
-    { "icono": "ropa", "palabra": "Hombros y rodillas cubiertos", "frase": "para entrar en el Duomo", "fuente": "Sitios de venta de entradas del Duomo (tickets-florence.it, headout) y guías de vestimenta en iglesias: hombros y rodillas cubiertos para entrar en la catedral, el baptisterio, el campanario y la cúpula. La FAQ oficial (tickets.duomo.firenze.it, «Dress Code») tiene el apartado pero no se pudo leer su texto (27-nov-2026)" }
+    {
+     "icono": "ropa",
+     "palabra": "Hombros y rodillas cubiertos",
+     "frase": "para entrar en el Duomo",
+     "fuente": "Sitios de venta de entradas del Duomo (tickets-florence.it, headout) y guías de vestimenta en iglesias: hombros y rodillas cubiertos para entrar en la catedral, el baptisterio, el campanario y la cúpula. La FAQ oficial (tickets.duomo.firenze.it, «Dress Code») tiene el apartado pero no se pudo leer su texto (27-nov-2026)",
+     "obligatorio": true
+    }
    ]
   },
   {
    "id": "tivoli",
-   "ids": ["tivoli"],
-   "titulos": ["tivoli"],
+   "ids": [
+    "tivoli"
+   ],
+   "titulos": [
+    "tivoli"
+   ],
    "consejos": [
-    { "icono": "calzado", "palabra": "Calzado cómodo", "frase": "los jardines son amplios y con cuestas", "fuente": "Guía de reservas de Villa d'Este (jardines amplios y con colinas; fuente comercial, no oficial; 27-nov-2026)" },
-    { "icono": "agua", "palabra": "Lleva agua", "frase": "sobre todo en verano", "fuente": "La misma guía de reservas de Villa d'Este (27-nov-2026); no oficial" }
+    {
+     "icono": "calzado",
+     "palabra": "Calzado cómodo",
+     "frase": "los jardines son amplios y con cuestas",
+     "fuente": "Guía de reservas de Villa d'Este (jardines amplios y con colinas; fuente comercial, no oficial; 27-nov-2026)"
+    },
+    {
+     "icono": "agua",
+     "palabra": "Lleva agua",
+     "frase": "sobre todo en verano",
+     "fuente": "La misma guía de reservas de Villa d'Este (27-nov-2026); no oficial"
+    }
+   ]
+  },
+  {
+   "id": "ostia",
+   "ids": [
+    "ostia_antica"
+   ],
+   "titulos": [
+    "ostia antica"
+   ],
+   "consejos": [
+    {
+     "icono": "calzado",
+     "palabra": "Calzado cómodo",
+     "frase": "se anda mucho por el yacimiento",
+     "fuente": "Turismo Roma (web oficial), «Roman baths, temples and taverns: a day in ancient Ostia»: paseo largo; en verano, gorra y protector; hay fuentes (https://turismoroma.it/en/page/roman-baths-temples-and-taverns-day-ancient-ostia, 2-dic-2026)"
+    },
+    {
+     "icono": "agua",
+     "palabra": "Lleva agua",
+     "frase": "dentro hay fuentes para rellenar la botella",
+     "fuente": "Turismo Roma (web oficial), «Roman baths, temples and taverns: a day in ancient Ostia»: paseo largo; en verano, gorra y protector; hay fuentes (https://turismoroma.it/en/page/roman-baths-temples-and-taverns-day-ancient-ostia, 2-dic-2026)"
+    }
+   ]
+  }
+ ],
+ "fuentes_de_agua": {
+  "nombre": "nasoni",
+  "fuente": "Turismo Roma (web oficial de turismo de la ciudad), «I nasoni, le fontanelle di Roma»: unas 2.500 fuentes de agua potable por la calle (https://www.turismoroma.it/it/page/i-nasoni-le-fontanelle-di-roma, 2-dic-2026)"
+ },
+ "sitios": [
+  {
+   "icono": "ropa",
+   "palabra": "Hombros y rodillas cubiertos",
+   "palabra_grupo": "Hombros y rodillas cubiertos",
+   "obligatorio": true,
+   "frase": "te lo piden para entrar {sitios}.",
+   "frase_grupo": "os lo piden para entrar {sitios}.",
+   "lugares": [
+    {
+     "paradas": [
+      "Museos Vaticanos"
+     ],
+     "en": "en los Museos Vaticanos",
+     "corto": "en los Museos Vaticanos",
+     "fuente": "Museos Vaticanos, web oficial, «Useful tips»: no se entra con prendas sin mangas o escotadas, pantalón por encima de la rodilla, minifalda ni sombrero (https://www.museivaticani.va/content/museivaticani/en/organizza-visita/consigli-utili.html, 2-dic-2026)"
+    },
+    {
+     "paradas": [
+      "Basílica de San Pedro"
+     ],
+     "en": "en la Basílica de San Pedro",
+     "corto": "en San Pedro",
+     "fuente": "Museos Vaticanos, web oficial, «Useful tips» (la misma norma vale para la Basílica) (https://www.museivaticani.va/content/museivaticani/en/organizza-visita/consigli-utili.html, 2-dic-2026)"
+    },
+    {
+     "paradas": [
+      "Cúpula de San Pedro"
+     ],
+     "en": "en la Cúpula de San Pedro",
+     "corto": "en San Pedro",
+     "fuente": "Basílica de San Pedro, web oficial, «The dome» y «What should I wear to visit the dome»: hombros y rodillas cubiertos (https://www.basilicasanpietro.va/en/help/the-dome, 2-dic-2026)"
+    },
+    {
+     "paradas": [
+      "Basílica de Santa María la Mayor",
+      "Santa María la Mayor"
+     ],
+     "en": "en la Basílica de Santa María la Mayor",
+     "corto": "en Santa Maria Maggiore",
+     "fuente": "Basílica de Santa María la Mayor, web oficial, «Consigli utili» (https://www.basilicasantamariamaggiore.va/en/visite/consigli-utili.html, 2-dic-2026)"
+    }
+   ]
+  },
+  {
+   "icono": "documento",
+   "palabra": "Lleva tu documento",
+   "palabra_grupo": "Llevad vuestros documentos",
+   "obligatorio": true,
+   "frase": "te piden el documento para entrar {sitios}: la entrada va con tu nombre.",
+   "frase_grupo": "os piden el documento para entrar {sitios}: las entradas van con vuestro nombre.",
+   "lugares": [
+    {
+     "paradas": [
+      "Coliseo"
+     ],
+     "excepto": [
+      "Foro"
+     ],
+     "en": "en el Coliseo",
+     "corto": "en el Coliseo",
+     "fuente": "Parco archeologico del Colosseo, «Regolamento visitatori» (https://colosseo.it/sito/wp-content/uploads/2025/11/Regolamento-Visitatori-Parco-archeologico-del-Colosseo_rev.pdf; leído solo como extracto del buscador: la web no dejó abrirlo) y la guía Finestre sull'Arte sobre las entradas con nombre (https://www.finestresullarte.info/musei/colosseo-stop-bagarini-introduce-biglietto-nominale, 2-dic-2026)"
+    }
+   ]
+  },
+  {
+   "icono": "calzado",
+   "palabra": "Calzado cómodo",
+   "frase": "{sitios} recorrerás kilómetros de galerías.",
+   "frase_grupo": "{sitios} recorreréis kilómetros de galerías.",
+   "lugares": [
+    {
+     "paradas": [
+      "Museos Vaticanos"
+     ],
+     "en": "en los Museos Vaticanos",
+     "corto": "en los Museos Vaticanos",
+     "fuente": "Nostrofiglio (guía; no es la web oficial): el recorrido por los museos es de unos 7 km, por eso va sin cifra (https://www.nostrofiglio.it/famiglia/viaggi/musei-vaticani-con-i-bambini-come-affrontare-i-7-km-nel-palazzo-dove-vive-il-papa, 2-dic-2026)"
+    }
+   ]
+  },
+  {
+   "icono": "calzado",
+   "palabra": "Calzado cómodo",
+   "frase": "para subir {sitios} hay cientos de escalones.",
+   "lugares": [
+    {
+     "paradas": [
+      "Cúpula de San Pedro"
+     ],
+     "en": "a la Cúpula de San Pedro",
+     "corto": "a la Cúpula de San Pedro",
+     "fuente": "Basílica de San Pedro, web oficial, «The dome»: 551 escalones, o 320 subiendo en ascensor hasta la terraza (https://www.basilicasanpietro.va/en/help/the-dome, 2-dic-2026)"
+    }
+   ]
+  },
+  {
+   "icono": "sombrero",
+   "palabra": "Gorra y protector",
+   "si": "sol",
+   "frase": "{sitios} casi no hay sombra.",
+   "lugares": [
+    {
+     "paradas": [
+      "Foro Romano"
+     ],
+     "excepto": [
+      "Campidoglio"
+     ],
+     "en": "en el Foro Romano",
+     "corto": "en el Foro Romano",
+     "fuente": "Walks of Italy (guía), Foro Romano: casi no hay sombra y el suelo es irregular (https://www.walksofitaly.com/blog/travel-tips/virtual-tour-roman-forum, 2-dic-2026)"
+    }
+   ]
+  },
+  {
+   "icono": "abrigo",
+   "palabra": "Algo de abrigo",
+   "frase": "{sitios} hay unos 16 °C y humedad.",
+   "lugares": [
+    {
+     "paradas": [
+      "Catacumbas de San Calixto"
+     ],
+     "en": "en las Catacumbas de San Calixto",
+     "corto": "en las Catacumbas de San Calixto",
+     "fuente": "Catacumbas de San Calixto, web oficial, «Regolamento»: unos 16 °C, humedad y unos 50 escalones irregulares para bajar y subir (https://www.catacombesancallisto.it/en/regolamento.php, 2-dic-2026)"
+    }
    ]
   }
  ]

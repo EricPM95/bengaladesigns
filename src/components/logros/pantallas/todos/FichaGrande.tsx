@@ -21,6 +21,7 @@ import { COLOR_DE_GRADO, conDe } from '../destino/formato'
 import { CABEN_EN_BALDA, guardarBalda, useGanados, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { NOMBRE_DE_GRADO } from './formato'
 import './todos.css'
+import { Icono } from '../../../ui/Icono'
 
 const Repetir = lazy(() => import('./Repetir'))
 
@@ -235,7 +236,7 @@ function FilaQueFalta({ s, datos, alTocar }: { s: Sitio; datos: ColeccionDentroD
       </span>
       {esHoy && (
         <button type="button" data-como-llegar onClick={(e) => { e.stopPropagation(); comoLlegar(`${s.nombre}, ${datos.ciudad}`) }} style={BOTON_PEQUENO}>
-          <span style={{ height: 32, padding: '0 14px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', display: 'flex', alignItems: 'center', font: "600 12.5px 'Geist'", color: '#1C2230' }}>Cómo llegar</span>
+          <span style={{ height: 32, padding: '0 14px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', display: 'flex', alignItems: 'center', font: "600 12.5px 'Geist'", color: '#1C2230', gap: 6 }}><Icono nombre="comoIr" size={13} grosor={2} />Cómo llegar</span>
         </button>
       )}
       {abierto && !enRuta && (

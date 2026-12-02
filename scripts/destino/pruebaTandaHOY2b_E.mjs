@@ -127,7 +127,8 @@ console.log('0. Código y servidor')
 {
   const hoy = sinCom(L('src/components/route/hoy/v2/HoyDuranteV2.tsx'))
   debe(/<QueHagoAhora/.test(hoy) && /<ComoVais/.test(hoy) && /<RetoDelDia/.test(hoy), '1-4', 'HOY monta ¿Qué hago ahora?, ¿Cómo vais? y el reto del día')
-  debe(/data-hoy-hueco-que-hago-ahora[^>]*>\s*\{[^}]*QueHagoAhora/.test(hoy), '1', '[¿Qué hago ahora?] va en su hueco (`data-hoy-hueco-que-hago-ahora`)')
+  // V93b (antes → ahora): en ese hueco van las ideas para esta noche (día acabado) y, si no ha acabado, «¿Qué hago ahora?».
+  debe(/data-hoy-hueco-que-hago-ahora[\s\S]{0,1200}<IdeasDeNoche[\s\S]{0,900}!diaTerminado[^\n]*<QueHagoAhora/.test(hoy), '1','[¿Qué hago ahora?] va en su hueco (`data-hoy-hueco-que-hago-ahora`)')
   const cerca = sinCom(L('src/components/route/hoy/AvisosDeCerca.tsx'))
   debe(!/RetoDelDiaTarjeta/.test(cerca) && /useCompaneroStore/.test(cerca), '4', 'el reto ya no sale como aviso de la mañana: lo pinta RetoDelDia debajo de la tarjeta principal, todo el día')
   const parada = sinCom(L('src/components/route/hoy/v2/ParadaHoy.tsx'))
@@ -447,19 +448,13 @@ await sec('3. ¿Qué hago ahora?', async () => {
   await captura('quehago_comer_quiero_comer')
   await a.evaluar("(() => { const b = document.querySelector('[role=dialog] [aria-label=\"Cerrar\"]'); b?.click(); return true })()")
 
-  // Día acabado y con luz: el atardecer cercano y la cena.
+  // V93b (antes → ahora): con el día acabado ya no sale «¿Qué hago ahora?» (con su hoja del atardecer): sale la tarjeta del atardecer de HOY y, si hay algo real, «Ideas para esta noche».
   await ir({ min: 16 * 60 + 30, pos: { lat: 29.1157, lng: -13.5636 }, mut: vistas(6) })
-  const tipo5 = await a.evaluar("document.querySelector('[data-hoy-que-hago-ahora]')?.getAttribute('data-que-hago-tipo')")
-  debe(tipo5 === 'atardecer' && (await a.evaluar("document.querySelector('[data-hoy-que-hago-ahora]')?.getAttribute('data-iluminado')")) === '1', '1', `con el día acabado y aún con luz: iluminado (${tipo5})`)
+  debe(!(await hay('[data-hoy-que-hago-ahora]')), '1', 'con el día acabado no sale «¿Qué hago ahora?»')
+  const sol = await txt('[data-hoy-atardecer]')
+  console.log('   atardecer:', (sol ?? '').slice(0, 220))
+  debe(/ATARDECER/i.test(sol ?? ''), '1', 'con el día acabado y aún con luz, la tarjeta del atardecer sigue')
   await capturaCompleta('quehago_atardecer')
-  await clic('[data-hoy-que-hago-ahora]')
-  await a.esp(1000)
-  const f5 = await txt('[data-que-hago-hoja]')
-  console.log('   atardecer:', (f5 ?? '').slice(0, 220))
-  debe(/Todavía hay luz\. Hoy el sol se pone a las \d{1,2}:\d{2}\./.test(f5 ?? '') && /Y para cenar/.test(f5 ?? ''), '1', 'el atardecer cercano y la cena')
-  debe((await cuantos('[data-que-hago-atardecer-sitios] [data-hoy-atardecer-sitio]')) >= 1, '1', 'los sitios de atardecer, con su foto y su [Cómo llegar]')
-  await captura('quehago_atardecer_hoja')
-  await clic('[aria-label="Cerrar"]')
 
   // Con «Sugerencias del compañero» apagado, el botón sigue a la vista pero no se ilumina.
   await ir({ min: 9 * 60, pos: HARIA, sugerencias: false })

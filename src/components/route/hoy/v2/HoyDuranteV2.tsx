@@ -43,7 +43,7 @@ import { TodayExcursion } from '../../today/TodayExcursion'
 import { BilleteDeVuelo } from '../../dayDetail/BilleteDeVuelo'
 import { useFichasDeHoy, type MitadDeHoy } from '../llegadaVuelta'
 import { anadirMasVisita, useDatosDeImportancia, useMasVisitas } from '../masVisitas'
-import { pesoDe, type MasVisita } from '../../../../lib/masVisitas'
+import { type MasVisita } from '../../../../lib/masVisitas'
 import { AZUL, VERDE } from '../piezas'
 import { CabeceraHoy } from './HoyAntesV2'
 import { HojaMasParaTuDia } from './HojasV2'
@@ -103,10 +103,11 @@ import { AvisoDeHorarioEnDirecto, TarjetaDeHorariosDeHoy, useVentanasDeHoy } fro
 import { AvisoDeEntradas, PreguntaParadaNoMarcada } from './PeligroHoy'
 import { ComoVais } from './ComoVais'
 import { QueHagoAhora } from './QueHagoAhora'
+import { IdeasDeNoche } from './IdeasDeNoche'
 import { RetoDelDia } from './RetoDelDia'
 import { TarjetaDeCierre } from './TarjetaDeCierre'
-import { FichaCompletaDeHoy, HastaAquiHoy, TarjetaBienvenida, TarjetaMananaOscura, fraseDeCierre } from './BloquesHoy'
-import { DORADO } from '../../../ui/botonesOro'
+import { FichaCompletaDeHoy, HastaAquiHoy, TarjetaBienvenida, TarjetaMananaOscura } from './BloquesHoy'
+import { BOTON_CLARO, DORADO } from '../../../ui/botonesOro'
 
 
 /** Los avisos cerrados con la cruz: por viaje y día, en el móvil; no vuelven a salir ESE día. */
@@ -559,8 +560,6 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   // (HOY2b 5, pantalla 33) Un día sin ruta (ni de llegada ni de vuelta): «Hoy libre», a tu aire.
   const aTuAire = conPaseOPrueba && paradas.length === 0 && !esVuelta && !esLlegada
   const horaSolHoy = horaDelSol(day) ?? solDelDestino?.hora ?? null
-  // (V73 §2) «Lo mejor:» sale de lo visto, los imprescindibles primero (los datos de importancia del destino).
-  const cierre = fraseDeCierre(day, paradas, (nombre) => pesoDe(nombre, datosDeImportancia), (nombre) => info.nombresCortosLista[nombre] ?? null)
 
   // ── La cabecera (Completa 1 a 9): arriba de todo, sola ──
   const cabeceraDeHoy = aTuAire ? (
@@ -719,10 +718,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
             <b data-hoy-atardecer-titulo className="relative" style={{ font: "400 27px/1.12 'Instrument Serif',serif", textWrap: 'balance' as never }}>{fraseAtardecer.titulo}</b>
             {fraseAtardecer.detalle && <span data-hoy-atardecer-texto className="relative" style={{ font: "500 14px/1.45 'Geist'", opacity: 0.95 }}>{fraseAtardecer.detalle}</span>}
             {destinoDelBoton && (
-              <a href={urlComoLlegar(destinoDelBoton.coordinates, ubicacion, destinoDelBoton.coche)} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="relative flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl no-underline" style={{ ...BOTON_ORO, font: "700 15px 'Geist'", border: 'none' }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 2v4M12 18v4M2 12h4M18 12h4M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
-                </svg>
+              <a href={urlComoLlegar(destinoDelBoton.coordinates, ubicacion, destinoDelBoton.coche)} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="relative flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl no-underline" style={{ ...BOTON_CLARO, font: "700 15px 'Geist'" }}>
+                <Icono nombre="comoIr" size={18} grosor={2} />
                 {/* (V70, V66-3) Botón corto: el nombre corto del sitio («Ir a El Golfo», «Ir al Pincio»), sin «y el Charco de los Clicos». */}
                 Ir {fraseAtardecer.botonCorto ? contraer(`a ${fraseAtardecer.botonCorto}`) : lugarCon('a', destinoDelBoton.nombre)}
               </a>
@@ -786,11 +783,15 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
             <TarjetaDeReservaExtraHoy key={e.id} reserva={e} />
           ))}
       {/* HOY2 (Completa 7): el día acabado. El título de «Todo visto por hoy» está arriba; aquí, lo que has hecho (o «Hoy has visto el atardecer»). */}
-      {/* (V73 §2; Design «Hoy Al Acabar») La tarjeta de cierre: nunca vacía, con sus etiquetas y la franja «Ver el resumen del día ›» (el mismo `ResumenDia`). */}
+      {/* (V73 §2, V93b §1; Design «Hoy Al Acabar») La tarjeta de cierre: nunca vacía, con las fotos de hoy, la frase del compañero, sus pastillas y [Ver resumen del día] (el mismo `ResumenDia`). */}
       {diaTerminado && (
         <TarjetaDeCierre
           route={route}
-          datos={{ titulo: cierre.titulo, sub: cierre.sub, atardecer: cierre.atardecer, etiquetas: [cierre.hechas === 1 ? '1 parada' : `${cierre.hechas} paradas`, ...(cierre.sitioAtardecer ? [`Atardecer ${lugarCon('en', cierre.sitioAtardecer)}`] : [])] }}
+          day={day}
+          dateIso={dateIso}
+          paradas={paradas}
+          datosDeImportancia={datosDeImportancia}
+          nombreCorto={(nombre) => info.nombresCortosLista[nombre] ?? null}
           onResumen={logrosActivos() && cuentaApp.tipo === 'cuenta' ? () => useMomentosUI.getState().abrirResumenDia({ iso: dateIso, manana: false }) : null}
           onDeshacer={ultimoVisto ? deshacer : null}
           hayMasVisitas={masVisitas.length > 0}
@@ -825,13 +826,15 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {mostrarPrueba && <TarjetaDiaDePrueba dias={diasRestantes} fila={fila} destino={route.destination} />}
 
       {/* (V73 §1; Design «Hoy Al Acabar») El orden con el día acabado: cabecera · tarjeta de cierre · ALOJAMIENTO (lo que más se necesita ahora) · reto del día (solo si aún se puede hacer hoy) · ¿Qué hago ahora? · Tu día · Hasta aquí, hoy · MAÑANA · Si te sobra tiempo · Lugares pendientes. */}
-      {diaTerminado && !esVuelta && !sinPase && <VolverAlAlojamiento route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
+      {diaTerminado && !esVuelta && !sinPase && <VolverAlAlojamiento diaAcabado route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
 
       {/* 4 · el sitio de [¿Qué hago ahora?] (lo pone la HOY2b; vacío no ocupa nada) */}
       {/* HOY2b (E): el reto del día (todos, debajo de la tarjeta principal) y, justo debajo, [¿Qué hago ahora?] */}
       {!sinParadasDeVuelta && !esVuelta && !bienvenida && paradas.length > 0 && <RetoDelDia route={route} diaAcabado={diaTerminado} dateIso={dateIso} ahoraMin={ahoraMinHoy} vistos={vigentes.filter((s) => s.checkedInAt).map((s) => s.name)} />}
       <div data-hoy-hueco-que-hago-ahora className="flex flex-none flex-col empty:hidden">
-        {conPaseOPrueba && !sinParadasDeVuelta && !esVuelta && !bienvenida && !esDiaDeExcursion(day) && paradas.length > 0 && <QueHagoAhora llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} siguiente={siguiente} anterior={anterior} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} comida={comidaDeAhora} fraseAtardecer={fraseAtardecer} casa={zonaCoords} />}
+        {/* (V93b §2) Con el día acabado, su sitio es de las ideas para esta noche (si hay algo real y antes de las 23:00). */}
+        {conPaseOPrueba && diaTerminado && !esVuelta && !bienvenida && <IdeasDeNoche route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMinHoy} origen={ubicacion ?? [...vigentes].reverse().find((s) => s.checkedInAt && hasRealCoordinates(s.coordinates))?.coordinates ?? zonaCoords} ubicacion={ubicacion} enCoche={enCoche} />}
+        {conPaseOPrueba && !diaTerminado && !sinParadasDeVuelta && !esVuelta && !bienvenida && !esDiaDeExcursion(day) && paradas.length > 0 && <QueHagoAhora llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} siguiente={siguiente} anterior={anterior} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} comida={comidaDeAhora} fraseAtardecer={fraseAtardecer} casa={zonaCoords} />}
       </div>
 
       {/* 6 · «Tu día», por franjas y sin horas */}
@@ -905,7 +908,7 @@ function TarjetaVueltaV2({ route, mitad, onVerComoIr }: { route: Route; mitad: M
       <div data-hoy-vuelta="1" className="flex flex-none flex-col gap-2">
         <BilleteDeVuelo billete={mitad.billete} onOpen={onVerComoIr} />
         <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-vuelta-como-llegar className="flex h-11 items-center gap-[7px] self-start rounded-full pl-3 pr-4 text-[13px] font-semibold text-white no-underline" style={{ background: 'oklch(0.5 0.12 245)' }}>
-          <Icono nombre="explorar" size={14} grosor={1.8} />
+          <Icono nombre="comoIr" size={14} grosor={1.8} />
           Cómo llegar
         </a>
       </div>
@@ -922,7 +925,7 @@ function TarjetaVueltaV2({ route, mitad, onVerComoIr }: { route: Route; mitad: M
         </span>
       </span>
       <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-vuelta-como-llegar className="flex h-11 items-center gap-[7px] self-start rounded-full pl-3 pr-4 text-[13px] font-semibold text-white no-underline" style={{ background: 'oklch(0.5 0.12 245)' }}>
-        <Icono nombre="explorar" size={14} grosor={1.8} />
+        <Icono nombre="comoIr" size={14} grosor={1.8} />
         Cómo llegar
       </a>
       {mitad.billete && <BilleteDeVuelo billete={mitad.billete} onOpen={onVerComoIr} />}

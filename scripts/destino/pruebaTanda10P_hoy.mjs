@@ -251,7 +251,8 @@ const textoDe = (a, sel) => a.evaluar(`document.querySelector(${JSON.stringify(s
   await a.evaluar(PREPARAR('2026-10-17', "numberedStopsOf(r.days[0]).forEach((s) => { s.checkedInAt = new Date().toISOString() }); numberedStopsOf(r.days[1])[0].time = '09:00'; st.setState({ reservations: [{ id: 'r-vat', kind: 'entrada', refId: 'Museos Vaticanos', name: 'Museos Vaticanos', placeNames: ['Museos Vaticanos'], dateIso: '2026-10-18', dayNumber: 2, time: '10:00' }] })"))
   await a.esp(3500)
   t = await textoDe(a, '[data-hoy-manana]')
-  debe(Boolean(t) && /^MAÑANA .+ (empiezas|sales) (a las \d{1,2}:\d{2}|por )/i.test(t), 'manana', `al acabar el día: «${t}»`)
+  // V93b (antes → ahora): por dónde se empieza lo dice la frase de debajo del título (guía §2.5), no una fila «Empiezas por…».
+  debe(Boolean(t) && /^MAÑANA .+ (empezamos visitando |sales a las \d{1,2}:\d{2})/i.test(t), 'manana', `al acabar el día: «${t}»`)
   // HOY2 (5-nov; antes → ahora → decisión de Eric): lo de mañana es la tarjeta oscura «Mañana, jueves 22 · …» con cada línea empezando por mayúscula («Sales a las 8:40», «Turno en Museos Vaticanos a las 10:00»), y solo sale cuando no queda ninguna parada hoy (antes también a la hora de la cena).
   debe(Boolean(t) && /turno en Museos Vaticanos a las 10:00/i.test(t), 'manana', 'con la reserva con hora del día siguiente')
   const tarjeta = t

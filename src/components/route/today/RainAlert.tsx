@@ -11,6 +11,9 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { AvisoDeHoy, D_AVISO, FilaDeAviso, useAvisoCerrado } from '../hoy/v2/AvisosHoy'
 import { HojaPropuesta, useContexto } from '../hoy/v2/CambiarPlan'
 import { useAhoraMin } from '../hoy/v2/ParadaHoy'
+import { TarjetaDelTiempo } from '../hoy/v2/TarjetaDelTiempo'
+import { elegirVariante, LLUVIA_SEGURA_PCT, TIEMPO } from '../../../lib/textosCompanero'
+import { useVoz } from '../../../lib/useVoz'
 
 interface RainAlertProps {
   day: DayPlan
@@ -39,6 +42,8 @@ function hoursOf(stops: Stop[]): number[] {
 export function RainAlert({ day, dateIso, when }: RainAlertProps) {
   const route = useRouteStore((state) => state.route)
   const [part, setPart] = useState<'manana' | 'tarde' | 'noche' | 'dia' | null>(null)
+  const [segura, setSegura] = useState(false)
+  const voz = useVoz()
   const [rain, setRain] = useState<HourlyRain | null>(null)
   // (HOY2, C) [Ver alternativa] abre «Plan de lluvia» con el formato común de las propuestas (Cambia… / Se mantiene… / [Aplicar] / [Ver otra opción] / «Volver a mi ruta original»); al parar de llover, «¿Volvemos al plan?».
   const [hoja, setHoja] = useState<'plan' | 'vuelta' | null>(null)
@@ -72,6 +77,7 @@ export function RainAlert({ day, dateIso, when }: RainAlertProps) {
       if (!lluvia || hours.length === 0) return setPart(null)
       const wet = hours.filter((hour) => rainsInHours(lluvia, [hour]))
       if (wet.length === 0) return setPart(null)
+      setSegura(Math.max(...wet.map((hour) => lluvia.probability[hour] ?? 0)) >= LLUVIA_SEGURA_PCT)
       // (V66, 16) mañana hasta las 13:00, tarde hasta las 20:00, después noche.
       setPart(wet.every((hour) => hour < 13) ? 'manana' : wet.every((hour) => hour >= 13 && hour < 20) ? 'tarde' : wet.every((hour) => hour >= 20) ? 'noche' : 'dia')
     })
@@ -98,16 +104,28 @@ export function RainAlert({ day, dateIso, when }: RainAlertProps) {
 
   return (
     <AvisoDeHoy id="tiempo:lluvia" prio={1.5}>
-      {/* (V54; Design «Avisos Hoy Compactos» V1) La fila azul del tiempo: «Va a llover esta tarde · Tenemos un plan a cubierto» [Ver plan]. Solo si hay plan de verdad (si no, sin botón) y mientras «esta tarde» no haya pasado. */}
-      <FilaDeAviso
-        tono="azul"
-        icono={D_AVISO.nube}
-        titulo={applied ? (paro ? 'Ha parado de llover' : 'Estás usando el plan de lluvia') : `Va a llover ${when_}`}
-        sub={applied ? undefined : canApply ? 'Tenemos un plan a cubierto' : 'Lleva paraguas o chubasquero'}
-        boton={applied ? { texto: paro ? 'Ver plan' : 'Volver al plan', onClick: () => abrir('vuelta'), datos: { 'data-ver-plan': '1' } } : canApply ? { texto: 'Ver plan', onClick: () => abrir('plan'), datos: { 'data-ver-alternativa': '1' } } : undefined}
-        onIrse={applied ? (paro ? cerrarParo : undefined) : cerrar}
-        datos={{ 'data-aviso-lluvia': '1', 'data-aviso-lluvia-estado': applied ? (paro ? 'paro' : 'usando') : 'aviso' }}
-      />
+      {applied ? (
+        // Ya usando el plan de lluvia: la fila azul de siempre, con el camino de vuelta.
+        <FilaDeAviso
+          tono="azul"
+          icono={D_AVISO.nube}
+          titulo={paro ? 'Ha parado de llover' : 'Estás usando el plan de lluvia'}
+          boton={{ texto: paro ? 'Ver plan' : 'Volver al plan', onClick: () => abrir('vuelta'), datos: { 'data-ver-plan': '1' } }}
+          onIrse={paro ? cerrarParo : undefined}
+          datos={{ 'data-aviso-lluvia': '1', 'data-aviso-lluvia-estado': paro ? 'paro' : 'usando' }}
+        />
+      ) : (
+        // (V93b §4; guía §3.2) La tarjeta del compañero con su ambiente: habla de lo que marca la previsión y pregunta. Solo ofrece [Ver otro plan] si hay plan de verdad.
+        <TarjetaDelTiempo
+          tipo="lluvia"
+          titulo={segura ? TIEMPO.titulo.segura : TIEMPO.titulo.posible}
+          texto={elegirVariante(route.id, `tiempo:${dateIso}:${when}:${segura ? 'segura' : 'posible'}`, !canApply ? [{ id: 'lluvia_sin_plan', texto: TIEMPO.sinPlan(when_, segura) }] : segura ? TIEMPO.vaALlover(voz, when_, null) : TIEMPO.puedeLlover(voz, when_)).texto}
+          boton={canApply ? { texto: TIEMPO.boton.lluvia, onClick: () => abrir('plan'), datos: { 'data-ver-alternativa': '1' } } : undefined}
+          onCerrar={cerrar}
+          datos={{ 'data-aviso-lluvia': '1', 'data-aviso-lluvia-estado': 'aviso', 'data-aviso-tiempo-lluvia': segura ? 'segura' : 'posible' }}
+          sonarClave={`${route.id}:${dateIso}:lluvia-${when}`}
+        />
+      )}
       {hoja && (
         <HojaPropuesta
           titulo={hoja === 'plan' ? 'Plan de lluvia' : '¿Volvemos al plan?'}

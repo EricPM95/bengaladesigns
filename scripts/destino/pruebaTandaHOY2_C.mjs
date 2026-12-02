@@ -452,8 +452,9 @@ try {
     await a.esp(1200)
     debe(await hay(a, '[data-aviso-tiempo="lluvia"]'), '32 aviso', 'con lluvia por la tarde, aviso del tiempo')
     const av = (await txt(a, '[data-aviso-tiempo="lluvia"]')) ?? ''
-    debe(/Va a llover esta tarde/.test(av), '32 aviso', `«Va a llover esta tarde…» (${av})`)
-    debe(!(await hay(a, '[data-aviso-tiempo="lluvia"] [data-hoy-aviso-x]')), '32 X', 'sin X (V54): se va deslizándolo hacia arriba')
+    // V93b (antes → ahora): la tarjeta del tiempo con el texto del compañero (guía §3.2) y su X.
+    debe(/esta tarde va a llover|lluvia esta tarde|esta tarde llueva/.test(av), '32 aviso', `el aviso habla de la lluvia de esta tarde (${av})`)
+    debe(await hay(a, '[data-aviso-tiempo="lluvia"] [data-tiempo-cerrar]'), '32 X', 'con su X pequeña (V93b)')
     await capturaEntera(a, 'lluvia_32_aviso')
     const inicio = await snap()
     await clic(a, '[data-ver-alternativa]')
@@ -566,7 +567,7 @@ try {
     await a.esp(3200)
     const roma0 = await snap()
     debe(await hay(a, '[data-aviso-lluvia]'), 'roma lluvia', 'Roma con lluvia: el aviso de «Si llueve»')
-    debe(/Va a llover/.test((await txt(a, '[data-aviso-lluvia]')) ?? '') && !(await hay(a, '[data-aviso-lluvia] [data-hoy-aviso-x]')), 'roma lluvia', 'con su texto y su X')
+    debe(/lluvia|llueva|llover/.test((await txt(a, '[data-aviso-lluvia]')) ?? '') && (await hay(a, '[data-aviso-lluvia] [data-tiempo-cerrar]')), 'roma lluvia', 'con su texto y su X (V93b)')
     await clic(a, '[data-aviso-lluvia] [data-ver-alternativa]')
     await a.esp(700)
     const t = (await hojaSinRegistrar(a)) ?? ''

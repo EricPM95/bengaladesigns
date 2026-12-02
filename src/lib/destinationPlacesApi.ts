@@ -113,6 +113,26 @@ export interface DestinationCatalog {
   excursions: Excursion[]
   /** El Free Tour del destino como entrada del filtro «Entradas» de EXPLORAR (null si el destino no tiene). */
   freeTourEntry: DestinationPlace | null
+  /** (V93b) Lo que el compañero de HOY necesita del destino: sus imprescindibles y las ideas para esta noche (null sin catálogo). */
+  companero?: CompaneroDelDestino | null
+}
+
+export interface ExperienciaDeNoche {
+  /** «Fontana de Trevi (noche)». */
+  nombre: string
+  /** «Fontana de Trevi»: el sitio, para la frase y la foto. */
+  lugar: string
+  coordinates: { lat: number; lng: number }
+  duracion: number | null
+  descripcion: string
+  wikipedia_title?: string | null
+  solo_antes_de_cenar: boolean
+  mirador: boolean
+}
+
+export interface CompaneroDelDestino {
+  imprescindibles: string[]
+  noche: { sueltas: ExperienciaDeNoche[]; paseos: { id: string; nombre: string; recorrido: string[]; maximo: number | null }[] }
 }
 
 const EMPTY_CATALOG: DestinationCatalog = { places: [], excursions: [], freeTourEntry: null }
@@ -168,6 +188,7 @@ export async function fetchDestinationPlaces(destination: string): Promise<Desti
         places: found && Array.isArray(data.places) ? data.places : [],
         excursions: found && Array.isArray(data.excursions) ? mapExcursionList(data.excursions as GeneratedExcursion[]) : [],
         freeTourEntry: found && data.free_tour_entry ? (data.free_tour_entry as DestinationPlace) : null,
+        companero: found && data.companero ? (data.companero as CompaneroDelDestino) : null,
       }
       // Un destino sin catálogo curado devuelve vacío y no se cachea: si mañana lo tiene, se verá
       // sin tener que recargar la app.

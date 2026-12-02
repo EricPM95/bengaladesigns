@@ -4492,8 +4492,44 @@ app.post('/api/destination-places', (req, res) => {
           tip: ft.tip ?? null,
         }
       : null
-  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []) })
+  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []), companero: companeroDelDestino(data, findPipelineV2Key(destination)) })
 })
+
+/**
+ * (V93b) Lo que el compañero de HOY necesita del destino, de sus datos (archivos locales: ni Supabase ni red): los sitios de la colección «Los imprescindibles de {destino}» (para contar de verdad
+ * los de hoy) y las ideas para esta noche (las experiencias nocturnas y los paseos de varias paradas). Un destino sin experiencias nocturnas (Lanzarote) las lleva vacías. Va dentro de la respuesta del
+ * catálogo, que la app pide una vez por destino: ~3 KB más.
+ */
+function companeroDelDestino(data, destinationKey) {
+  const porId = new Map((data.places ?? []).map((p) => [p.id, p]))
+  let imprescindibles = []
+  try {
+    const logros = JSON.parse(readFileSync(join(__dirname, '../data/logros', `${destinationKey}.json`), 'utf8'))
+    const coleccion = (logros.colecciones ?? []).find((c) => /imprescindibles$/.test(c.id))
+    imprescindibles = (coleccion?.sitios ?? []).map((id) => porId.get(id)?.name).filter(Boolean)
+  } catch {
+    // Un destino sin logros: sin colección de imprescindibles.
+  }
+  const sueltas = (data.night_experiences ?? [])
+    .filter((n) => n.name && Array.isArray(n.coordinates) && n.coordinates.length === 2)
+    .map((n) => {
+      const lugar = porId.get(n.muestra?.[0]) ?? null
+      return {
+        nombre: n.name,
+        lugar: lugar?.name ?? n.name.replace(/\s*\(noche\)\s*$/i, ''),
+        coordinates: { lat: n.coordinates[0], lng: n.coordinates[1] },
+        duracion: Number.isFinite(n.duration) ? n.duration : null,
+        descripcion: n.description ?? '',
+        wikipedia_title: lugar?.wikipedia_title ?? null,
+        solo_antes_de_cenar: n.solo_antes_de_cenar === true,
+        mirador: lugar?.filter_category === 'miradores' || /^(Mirador|Terraza)\b/i.test(n.name),
+      }
+    })
+  const paseos = Object.entries(data.night_walks ?? {})
+    .filter(([, w]) => Array.isArray(w.recorrido) && w.recorrido.length >= 2)
+    .map(([id, w]) => ({ id, nombre: w.nombre, recorrido: w.recorrido, maximo: Number.isFinite(w.maximo) ? w.maximo : null }))
+  return { imprescindibles, noche: { sueltas, paseos } }
+}
 
 /**
  * (LZ2b1) «Cerca de ti» de los destinos de coche (Lanzarote): las gasolineras y los aparcamientos más cercanos al punto pedido (OpenStreetMap, descargados en la LZ1:

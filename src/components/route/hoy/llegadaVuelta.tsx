@@ -155,11 +155,12 @@ export function TarjetaVueltaHoy({ route, mitad, onVerComoIr }: { route: Route; 
         {titulo}
       </span>
       <a href={enlace} target="_blank" rel="noopener noreferrer" data-hoy-vuelta-como-llegar className="flex h-12 w-full items-center justify-center gap-[7px] rounded-2xl text-[14px] font-bold no-underline" style={BOTON_ORO}>
-        <Icono nombre="explorar" size={16} grosor={1.8} />
+        <Icono nombre="comoIr" size={16} grosor={1.8} />
         Cómo llegar
       </a>
       <BilleteEnHoy route={route} kind="vuelta" mitad={mitad} />
       <button type="button" onClick={onVerComoIr} data-hoy-ver-como-ir className="zona-toque -mt-0.5 flex h-9 items-center justify-center gap-1.5 self-center px-3 text-[12.5px] font-medium text-text/60 underline underline-offset-2">
+        <Icono nombre="comoIr" size={13} grosor={1.9} />
         Ver cómo ir
       </button>
     </CajaBlanca>

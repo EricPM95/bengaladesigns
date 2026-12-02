@@ -370,7 +370,8 @@ await sec(async () => {
   const siguientePrimera = await paradasDe(a, 1)
   const m = (await txt(a, '[data-hoy-manana]')) ?? ''
   debe(/MAÑANA/i.test(m) && m.includes(siguientePrimera[0].name.slice(0, 10)), 'H13', `con la primera parada de mañana (${m.slice(0, 80)})`)
-  debe(/empiezas (a las|por)|sales a las/i.test(m), 'H13', 'y la hora de empezar o de salir (HOY2: «Sales a las…» con mayúscula en la tarjeta oscura)')
+  // V93b (antes → ahora): «Empiezas por…» ya no es una fila; lo dice la frase de debajo del título (guía §2.5).
+  debe(/empezamos visitando|sales a las/i.test(m), 'H13', 'y por dónde se empieza o a qué hora se sale (V93b: la frase de «Mañana»)')
   await captura(a, 'H13_manana', '[data-hoy-manana]')
   // con zona: «sales a las…»; con una entrada de mañana: «turno en… a las…» y el consejo
   const zona = await a.evaluar(`(async () => {
@@ -379,7 +380,7 @@ await sec(async () => {
   })()`)
   await ir(a, { dia: 0, min: 21 * 60, mut: `r.accommodationZone = ${JSON.stringify(zona)}; numberedStopsOf(r.days[0]).forEach((s) => { s.checkedInAt = '2026-10-17T10:00:00Z' }); numberedStopsOf(r.days[1])[0].time = '09:00'` })
   // (V73) El día normal dice «Empiezas por X»; «Sales a las…» solo en una excursión con reserva.
-  debe(/Empiezas por .+|sales a las \d{1,2}:\d{2}/i.test((await txt(a, '[data-hoy-manana]')) ?? ''), 'H13', `con zona: «Empiezas por…» (${await txt(a, '[data-hoy-manana]')})`)
+  debe(/empezamos visitando .+|sales a las \d{1,2}:\d{2}/i.test((await txt(a, '[data-hoy-manana]')) ?? ''), 'H13', `con zona: «Mañana empezamos visitando…» (${await txt(a, '[data-hoy-manana]')})`)
 })
 
 /* ───────────── 6. H14 y H14b: hoy vuelves a casa (Roma) ───────────── */

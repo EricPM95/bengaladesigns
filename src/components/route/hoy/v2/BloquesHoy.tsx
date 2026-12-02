@@ -4,10 +4,7 @@ import type { DayPlan, Route, Stop } from '../../../../lib/types'
 import { shellFromStop } from '../../../../lib/mockDayDetail'
 import { buildCuratedStopDescription } from '../../../../lib/describeStopApi'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
-import { displayStopName } from '../../../../lib/format'
-import { elSitio } from '../../../../lib/articulos'
 import { StopDetailSheet, type DayStopRef } from '../../dayDetail/StopDetailSheet'
-
 
 /**
  * HOY2 (agente A): las piezas nuevas de HOY completa que no caben en los archivos de siempre.
@@ -74,22 +71,3 @@ export function HastaAquiHoy() {
 
 /** (V73) «Mañana, viernes 27 · La Graciosa» con sus líneas: la tarjeta vive en su archivo (TarjetaMananaOscura.tsx). */
 export { TarjetaMananaOscura } from './TarjetaMananaOscura'
-
-/** La frase de cierre de la tarjeta del día acabado: «Hoy has visto el atardecer» con su sitio, o «Has terminado tu día». */
-export function fraseDeCierre(day: DayPlan, paradas: Stop[], /** (V73) El peso del sitio (0 = imprescindible; ver `pesoDe` en lib/masVisitas): para «Lo mejor:» los imprescindibles primero. Sin él, las primeras paradas. */ pesoDe?: (nombre: string) => number, /** (V77 §2) El nombre corto del sitio para las frases que nombran varios (dato `nombre_corto`); null = sin nombre corto, va el entero. */ nombreCorto?: (nombre: string) => string | null): { titulo: string; sub: string | null; atardecer: boolean; sitioAtardecer: string | null; hechas: number } {
-  const sol = paradas.find((s) => s.isSunset && s.checkedInAt && !s.saltada)
-  const visitas = paradas.filter((s) => s.checkedInAt && !s.saltada && !(s.isBreak || s.isZoneWalk || s.isFreeWalk || s.isFreeTime || s.passThrough || s.isArrival))
-  const hechas = paradas.filter((s) => s.checkedInAt && !s.saltada).length
-  void day
-  if (sol) return { titulo: 'Hoy has visto el atardecer', sub: `Un cierre perfecto en ${displayStopName(sol.name)}.`, atardecer: true, sitioAtardecer: displayStopName(sol.name), hechas }
-  // (V73 §2) La tarjeta NUNCA vacía: «Lo mejor:» con hasta 3 sitios de lo visto, los imprescindibles primero y, si no hay, las primeras paradas (el orden de la ruta, que ya es el de las horas).
-  const imprescindibles = pesoDe ? visitas.filter((s) => pesoDe(s.name) === 0) : []
-  const mejores = [...imprescindibles, ...visitas.filter((s) => !imprescindibles.includes(s))].slice(0, 3)
-  const lomejor = mejores.length > 0 ? `Lo mejor: ${unirLista(mejores.map((s) => nombreCorto?.(s.name) ?? elSitio(displayStopName(s.name).replace(/\s*\([^)]*\)/g, '').trim())))}.` : null
-  const dejadas = paradas.some((s) => s.saltada) ? 'Lo que dejaste para luego está abajo, en «Lugares pendientes».' : null
-  return { titulo: hechas === 1 ? 'Has hecho 1 parada hoy' : `Has hecho ${hechas} paradas hoy`, sub: [lomejor, dejadas].filter(Boolean).join(' ') || null, atardecer: false, sitioAtardecer: null, hechas }
-}
-
-const unirLista = (lista: string[]): string => (lista.length <= 1 ? (lista[0] ?? '') : `${lista.slice(0, -1).join(', ')} y ${lista[lista.length - 1]}`)
-
-

@@ -13,11 +13,11 @@ import { RecuadroDePuntos } from '../piezas'
 
 /**
  * LA FILA «VOLVER AL ALOJAMIENTO» (V2, H4 y H4b). Sustituye al botón de la cama de arriba de HOY (fuera):
- *  · con dirección: el nombre, «25 min en coche» (o a pie) y [Cómo llegar];
+ *  · con dirección: el nombre, «25 min en coche» (o a pie) y [Cómo llegar]; con el día acabado (V93b), el botón dorado [Volver al alojamiento] con la cama y, pequeño, el nombre y los minutos;
  *  · sin dirección: «Pon tu alojamiento para volver con un toque» y [Añadir], que abre la hoja «Tu alojamiento».
  * Solo con el pase (sin él no hay dirección y llevaría a un candado).
  */
-export function VolverAlAlojamiento({ route, desde, casa, enCoche }: { route: Route; /** Dónde está el viajero (o la última parada). */ desde: Coordinates | null; /** El centro de la zona del alojamiento (para los minutos). */ casa: Coordinates | null; enCoche: boolean }) {
+export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = false }: { route: Route; /** Dónde está el viajero (o la última parada). */ desde: Coordinates | null; /** El centro de la zona del alojamiento (para los minutos). */ casa: Coordinates | null; enCoche: boolean; /** (V93b) Con el día acabado es lo que más se necesita: el botón dorado a lo ancho «Volver al alojamiento», con la cama. */ diaAcabado?: boolean }) {
   const viaje = useAlojamientoDelViaje()
   const abrirTuAlojamiento = useAlojamientoUi((s) => s.abrirTuAlojamiento)
   const selections = useRouteStore((s) => s.accommodationSelections)
@@ -35,6 +35,20 @@ export function VolverAlAlojamiento({ route, desde, casa, enCoche }: { route: Ro
       </svg>
     </span>
   )
+  if (diaAcabado && enlace) {
+    const sub = [viaje.nombre ?? direccion, minutos != null ? `${minutos} min ${enCoche ? 'en coche' : 'a pie'}` : null].filter(Boolean).join(' · ')
+    return (
+      <div data-alojamiento-hoy="fila" className="flex flex-none flex-col">
+        <a href={enlace} target="_blank" rel="noopener noreferrer" aria-label="Volver al alojamiento" data-alojamiento-hoy-como-llegar data-alojamiento-hoy-volver className="flex min-h-[56px] flex-col items-center justify-center rounded-2xl px-4 py-2 no-underline" style={BOTON_ORO}>
+          <span className="flex items-center gap-2 text-[15px] font-bold">
+            <Icono nombre="cama" size={18} grosor={2} />
+            Volver al alojamiento
+          </span>
+          {sub && <span data-alojamiento-hoy-sub className="max-w-full truncate text-[12px] font-medium opacity-80">{sub}</span>}
+        </a>
+      </div>
+    )
+  }
   if (tieneAloj || (direccion && enlace)) {
     return (
       <div data-alojamiento-hoy="fila" className="flex flex-none items-center gap-3 rounded-[22px] p-3.5" style={caja}>
@@ -45,7 +59,7 @@ export function VolverAlAlojamiento({ route, desde, casa, enCoche }: { route: Ro
           {minutos != null && <span className="text-[12.5px]" style={{ color: 'rgba(28,34,48,.55)' }}>{minutos} min {enCoche ? 'en coche' : 'a pie'}</span>}
         </span>
         {enlace && <a href={enlace} target="_blank" rel="noopener noreferrer" aria-label="Cómo llegar a tu alojamiento" data-alojamiento-hoy-como-llegar className="flex h-11 flex-none items-center gap-1.5 rounded-2xl px-3.5 text-[13px] font-bold no-underline" style={BOTON_ORO}>
-          <Icono nombre="localizar" size={15} grosor={1.9} />
+          <Icono nombre="comoIr" size={15} grosor={1.9} />
           Cómo llegar
         </a>}
       </div>

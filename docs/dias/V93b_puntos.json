@@ -1,0 +1,12 @@
+[
+ { "apartado": "1 · Fin del día", "punto": "Tarjeta cálida con mosaico de tus fotos (3, 1 o ninguna), frase de la guía, número real, pastillas y [Ver resumen del día]; con atardecer, naranja", "estado": "hecho", "nota": "Con el día acabado el dorado es [Volver al alojamiento], así que [Ver resumen del día] va claro.", "donde": "HOY, al acabar el día." },
+ { "apartado": "1 · Fin del día", "punto": "[Volver al alojamiento] con el icono de la cama", "estado": "parcial", "nota": "Dorado cuando hay dirección guardada; sin dirección sale la fila de siempre.", "donde": "HOY, al acabar el día." },
+ { "apartado": "1 · Fin del día", "punto": "[Ver resumen del día] abre el resumen", "estado": "parcial", "nota": "Si ese día no se ganó nada nuevo el resumen no sale (regla del 30-nov). Eric decide.", "donde": "HOY, al acabar el día." },
+ { "apartado": "1b · Icono", "punto": "Icono nuevo en todos los [Cómo llegar], [Ir] y «Cómo ir»; la diana solo en «dónde estoy»", "estado": "hecho", "nota": "Usos de la diana uno por uno en DECISIONES_V93b.", "donde": "Toda la app." },
+ { "apartado": "2 · Ideas para esta noche", "punto": "Botón solo si hay algo real y antes de las 23:00; hoja con cena, paseo o mirador; [Añadir a esta noche] con [Deshacer]", "estado": "hecho", "nota": "Sustituye a «¿Qué hago ahora?» con el día acabado, también a su hoja del atardecer.", "donde": "HOY, al acabar el día." },
+ { "apartado": "2 · Ideas para esta noche", "punto": "Lanzarote", "estado": "parcial", "nota": "Sus datos no tienen experiencias nocturnas: solo puede salir la cena.", "donde": "HOY, Lanzarote." },
+ { "apartado": "3 · Mañana", "punto": "Una frase que no repite el título, con reserva (llegada 30 min antes), sin filas repetidas, [Añadir tu reserva] claro", "estado": "hecho", "nota": "", "donde": "HOY, tarjeta «Mañana»." },
+ { "apartado": "3 · Consejos", "punto": "Máximo 3: obligatorio primero, tiempo y sitios; Roma y Lanzarote con fuentes", "estado": "parcial", "nota": "El reglamento del Coliseo solo se leyó como extracto del buscador, confirmado con una guía.", "donde": "HOY, «Mañana» y consejos del día." },
+ { "apartado": "4 · Avisos del tiempo", "punto": "Lluvia, nubes y viento con ambiente y animación, un botón claro y la X; quietos con «reducir movimiento»; tarjetas en el estudio", "estado": "hecho", "nota": "Sonido provisional.", "donde": "HOY, arriba; panel › estudio de sonidos." },
+ { "apartado": "5 · Pruebas", "punto": "pruebaV93b", "estado": "hecho", "nota": "", "donde": "scripts/destino/pruebaV93b.mjs" }
+]
