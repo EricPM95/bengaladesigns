@@ -1,13 +1,13 @@
 # Estado de la tanda v93a
 
-**Última actualización: 2/12/26, 18:58**
+**Última actualización: 2/12/26, 19:06**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pruebaV93a: pura, DIAS, HOY en 0; Pompeya con 4 billetes arreglada en HOY, DIAS y RESERVAS
+pruebaV93a 84/84 en 0; capturas hechas; ahora build y pruebas de lo tocado
 
 ## Qué falta
-Lanzarote, capturas, bateria, build, documentos y subida
+bateria de DIAS/HOY/hojas/RESERVAS, documentos y subida
 
 ## Procesos abiertos ahora mismo
 - node: 4
