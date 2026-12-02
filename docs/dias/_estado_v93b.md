@@ -1,13 +1,13 @@
-# Estado de la tanda v93a
+# Estado de la tanda v93b
 
-**Última actualización: 2/12/26, 20:59**
+**Última actualización: 2/12/26, 21:00**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-TERMINADA: subida f3490de3, jutrip.app comprobada, servidores de prueba apagados (queda solo la API reiniciada)
+Empiezo la V93b: leyendo el encargo y el codigo
 
 ## Qué falta
-Nada. Eric: mirar la lista V93a en el iPhone
+Todo
 
 ## Procesos abiertos ahora mismo
 - node: 2
