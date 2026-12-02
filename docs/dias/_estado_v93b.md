@@ -1,15 +1,15 @@
 # Estado de la tanda v93b
 
-**Última actualización: 2/12/26, 21:30**
+**Última actualización: 2/12/26, 21:43**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Hechas la tarjeta de fin del dia, ideas para esta noche, Manana, consejos y el icono Como llegar; empiezo los avisos del tiempo
+Código de la V93b hecho; pasando pruebaV93b en navegador
 
 ## Qué falta
-Avisos del tiempo con ambiente y sonidos, pruebaV93b, bateria, entregables y subida
+Prueba Roma y Lanzarote, pruebas relacionadas, build, repaso y subida
 
 ## Procesos abiertos ahora mismo
-- node: 2
-- esbuild: 0
+- node: 3
+- esbuild: 1
 - Chrome de prueba (con remote-debugging-port): 0
