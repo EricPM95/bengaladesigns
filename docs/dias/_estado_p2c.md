@@ -1,13 +1,13 @@
 # Estado de la tanda p2c
 
-**Última actualización: 2/12/26, 13:49**
+**Última actualización: 2/12/26, 14:01**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Empiezo: leyendo el prompt y el trabajo sin subir de la P2b
+Codigo de los puntos 1, 2 y 4 hecho (typecheck limpio) y migracion 0096 con su prueba PGlite en 0
 
 ## Qué falta
-Migracion de fechas, regla nueva en la app, pruebas 10H/10I, aeropuerto V79_a, pruebas, bateria y subida
+Poner al dia pruebaP2b, 10H y 10I; pruebas; build; bateria; informes y subida
 
 ## Procesos abiertos ahora mismo
 - node: 1
