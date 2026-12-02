@@ -1,13 +1,13 @@
-# Estado de la tanda p2c
+# Estado de la tanda v93a
 
-**Última actualización: 2/12/26, 17:54**
+**Última actualización: 2/12/26, 17:55**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-TERMINADA: P2b + P2c subidas (8365eff3), produccion comprobada en iPhone 375x812
+Empezando: leo el encargo y el codigo de DIAS, HOY y las hojas
 
 ## Qué falta
-Nada. Eric: aplicar la migracion 0096 cuando Claude la revise
+Todo: dibujos, descanso en DIAS y HOY, sitios de descanso, que hago ahora, hojas, RESERVAS, pruebas, subida
 
 ## Procesos abiertos ahora mismo
 - node: 2
