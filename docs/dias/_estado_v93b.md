@@ -1,15 +1,15 @@
 # Estado de la tanda v93b
 
-**Última actualización: 2/12/26, 21:49**
+**Última actualización: 2/12/26, 22:01**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pruebaV93b en 0 (Roma, Lanzarote, funciones) y tsc ok; pasando las 69 pruebas relacionadas
+pruebaV93b en 0; batería de 69 pruebas relacionadas en marcha; REPASO/DECISIONES/CLAUDE.md escritos
 
 ## Qué falta
-Arreglar pruebas que queden antiguas, build, repaso, subida
+Terminar batería, repetir solas las que fallen, ajustar pruebas antiguas, build, subida
 
 ## Procesos abiertos ahora mismo
-- node: 4
-- esbuild: 1
-- Chrome de prueba (con remote-debugging-port): 1
+- node: 6
+- esbuild: 3
+- Chrome de prueba (con remote-debugging-port): 2
