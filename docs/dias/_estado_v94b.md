@@ -1,13 +1,13 @@
 # Estado de la tanda v94b
 
-**Última actualización: 3/12/26, 23:55**
+**Última actualización: 4/12/26, 0:09**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Pasando pruebaV94b en el navegador (Roma casi en 0; ahora Lanzarote)
+Arreglando el descanso del calor (primero se come, luego se descansa) y repitiendo pruebaV94b
 
 ## Qué falta
-Pruebas relacionadas, jutrip, build, informes y subida
+Pruebas relacionadas, jutrip, build, informes, subida
 
 ## Procesos abiertos ahora mismo
 - node: 3
