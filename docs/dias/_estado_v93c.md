@@ -1,13 +1,13 @@
 # Estado de la tanda v93c
 
-**Última actualización: 3/12/26, 13:58**
+**Última actualización: 3/12/26, 14:03**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Hechos: fotos, fin del dia, un solo dorado, Guarda un recuerdo. Empiezo pantalla completa
+hechos puntos 1, 6 y 6b; empiezo el 2 (Perfil con menu)
 
 ## Qué falta
-Pantalla completa, Perfil, viajero sin viajes, meta vuelta al mundo, sonidos, pruebaV93c, pruebas de la tanda (1 Chrome), subida
+puntos 2, 3, 4, 5, CLAUDE.md, pruebaV93c, pruebas, capturas, informe y subida
 
 ## Procesos abiertos ahora mismo
 - node: 1
