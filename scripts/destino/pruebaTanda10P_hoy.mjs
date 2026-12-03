@@ -213,7 +213,9 @@ const PREPARAR = (hoy, extra = '') => `(async () => {
   st.getState().setMode('today')
   return true
 })()`
-const textoDe = (a, sel) => a.evaluar(`document.querySelector(${JSON.stringify(sel)})?.innerText.replace(/\\s+/g, ' ').trim() ?? null`)
+// (V94a, guía §5.7) El atardecer va ahora en la zona de avisos de arriba (uno a la vez): si va detrás de otro, se abre el «+N» antes de leerlo.
+const abrirZona = async (a) => { await a.evaluar("(() => { if (!document.querySelector('[data-hoy-avisos-desplegados]')) document.querySelector('[data-hoy-aviso-mas]')?.click(); return true })()"); await a.esp(700) }
+const textoDe = async (a, sel) => (sel.includes('atardecer') && (await abrirZona(a)), a.evaluar(`document.querySelector(${JSON.stringify(sel)})?.innerText.replace(/\\s+/g, ' ').trim() ?? null`))
 {
   const a = await conViaje(null, VOZ + RELOJ_FALSO + 'window.__horaFalsa = 15 * 60 + 30;')
   // HOY2b 6 (agente D; antes → ahora → decisión de Eric, 5-nov): ANTES «Hoy el sol se pone a las 17:02. Si te apetece verlo, estos sitios están cerca:»; AHORA «Hoy el sol se pone a las 17:02» y, debajo, «Si te apetece verlo, te recomendamos estos sitios:» con cada sitio con su foto (las expresiones de abajo ya lo admiten).

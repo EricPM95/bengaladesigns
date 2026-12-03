@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react'
 import type { DayPlan, Route } from '../../../lib/types'
-import { fetchDestinationPlaces } from '../../../lib/destinationPlacesApi'
+import { catalogoEnMemoria, fetchDestinationPlaces } from '../../../lib/destinationPlacesApi'
 import { fetchPlacePhoto } from '../../../lib/placePhoto'
-import { posicionDeMenosRodeo, primerHuecoLibre } from '../../../lib/masVisitas'
 import { useCamaraViajeStore } from '../../../lib/camaraViaje'
-import { alDia } from '../../../lib/nombreDeDia'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { withUndo } from '../../../store/useAddFlowStore'
+import { contraer } from '../../../lib/articulos'
+import { conSuEntradaReservada } from '../../../lib/bookings'
+import { huecoDeAhora, planearEnHueco } from '../../../lib/descanso'
+import { useDestinationExcursions } from '../../../lib/destinationExcursions'
+import { displayStopName } from '../../../lib/format'
+import { stopDeCandidato, type Propuesta } from '../../../lib/hoyCambiarPlan'
+import { aplicarPropuesta } from '../../../lib/hoyCambiarPlanAplicar'
+import { urlComoLlegar } from '../../../lib/hoyParada'
+import { ICONOS } from '../../../lib/iconos'
+import { abrirMapaEnOtraPestana } from '../../../lib/mapsLinks'
+import { apuntarGanchos, CERCA, ganchoLibre, nombrar } from '../../../lib/textosCompanero'
+import { useVoz } from '../../../lib/useVoz'
+import { HojaPropuesta, useContexto } from './v2/CambiarPlan'
 import type { SitioCerca } from './useCercaDeAqui'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 
 /**
  * «CERCA DE TI» FUERA DE RUTA (Tanda HOY1, H8 y H8b; Design «Hoy Estados»).
  *   - H8: estás DENTRO del radio de un sitio con algo por ganar que no está en tu ruta de hoy (La Graciosa, por ejemplo): «Estás en La Graciosa · Haz tu foto para ganar "La octava isla"» + [Hacer la foto].
- *   - H8b: pasas AL LADO de un sitio con un pedazo por ganar que no está en tu ruta: «Estás junto a… ¿Lo añadimos?» con [Añadir a mi ruta] y [Ahora no].
- * Nada se mueve solo: [Añadir a mi ruta] es lo único que toca el día, lo mete donde menos rodeo hace sin quitar nada y lleva su [Deshacer]. Las reservas no se tocan. Se apaga con «Sugerencias del compañero».
+ *   - H8b: pasas AL LADO de un sitio con una gema por ganar que no está en tu ruta: la frase del compañero (guía §3.6) con [Añadir a hoy] (claro) y la cruz.
+ * Nada se mueve solo: [Añadir a hoy] es lo único que toca el día, lo pone como lo siguiente y abre cómo llegar; lleva su [Deshacer]. Las reservas no se tocan. Se apaga con «Sugerencias del compañero».
  */
 const CLAVE_AHORA_NO = (tripId: string, fecha: string, sitio: string) => `trazo:hoy1:junto-ahora-no:${tripId}:${fecha}:${sitio}`
 
@@ -40,24 +50,25 @@ const GRADIENTE = (nombre: string) => {
   return `linear-gradient(150deg,oklch(0.72 0.07 ${hu}),oklch(0.46 0.06 ${Number(hu) + 25}))`
 }
 
-/** Mete el sitio en la ruta de hoy donde menos rodeo hace, sin quitar nada, con [Deshacer]. Devuelve false si el sitio no está en el catálogo de paradas. */
-export async function anadirSitioAHoy(route: Route, day: DayPlan, nombre: string): Promise<boolean> {
-  const catalogo = await fetchDestinationPlaces(route.destination)
-  const lugar = catalogo.places.find((p) => p.kind === 'place' && p.name === nombre)
-  if (!lugar) return false
-  const { stopFromPlace, placeholderPhoto } = await import('../placeExplorer/PlaceExplorerScreen')
-  const foto = await Promise.race([fetchPlacePhoto(lugar.photo_name ?? lugar.name, day.city || route.destination, lugar.wikipedia_title), new Promise<null>((r) => setTimeout(() => r(null), 1500))]).catch(() => null)
-  const parada = stopFromPlace(lugar, foto ?? placeholderPhoto(lugar.name))
-  const actual = useRouteStore.getState().route?.days.find((d) => d.id === day.id)
-  if (!actual) return false
-  const hueco = posicionDeMenosRodeo(actual.stops, parada.coordinates, primerHuecoLibre(actual.stops))
-  withUndo(`Añadido ${alDia(route, day.dayNumber)}`, () => useRouteStore.getState().insertStopAt(day.id, hueco, parada))
-  return true
-}
+/** A partir de este radio, el sitio es un lugar entero (una isla, un parque, un pueblo): se está «en» él, no «junto a» él. */
+const RADIO_DE_LUGAR_M = 500
+/** Andando, en línea casi recta. */
+const METROS_POR_MINUTO = 70
 
-export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar }: { sitio: SitioCerca; tipo: 'fuera' | 'junto'; route: Route; day: DayPlan; tripId: string; fecha: string; onCerrar: () => void }) {
+export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar, ahoraMin, llegadoA = null, enCoche = false }: { sitio: SitioCerca; tipo: 'fuera' | 'junto'; route: Route; day: DayPlan; tripId: string; fecha: string; onCerrar: () => void; ahoraMin: number; llegadoA?: string | null; enCoche?: boolean }) {
   const [foto, setFoto] = useState<string | null>(null)
-  const [anadiendo, setAnadiendo] = useState(false)
+  const [propuesta, setPropuesta] = useState<Propuesta | null>(null)
+  const voz = useVoz()
+  const ctx = useContexto(route, enCoche)
+  const ganchos = useDestinationExcursions(route.destination).ganchos
+  const [catalogo, setCatalogo] = useState(() => catalogoEnMemoria(route.destination))
+  useEffect(() => {
+    let vivo = true
+    void fetchDestinationPlaces(route.destination).then((c) => vivo && setCatalogo(c))
+    return () => {
+      vivo = false
+    }
+  }, [route.destination])
   useEffect(() => {
     let vivo = true
     void fetchPlacePhoto(sitio.nombre, route.destination, null).then((u) => vivo && u && setFoto(u))
@@ -66,12 +77,44 @@ export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar }
     }
   }, [sitio.nombre, route.destination])
   const esJunto = tipo === 'junto'
-  const titulo = esJunto ? `Estás junto ${sitio.a_sitio}` : `Estás ${sitio.en_sitio}`
-  const texto = esJunto
-    ? `Es una gema de la colección ${sitio.coleccion_nombre}. ¿Lo añadimos?`
-    : sitio.hay_emblema && sitio.emblema_nombre
-      ? `Haz tu foto para ganar «${sitio.emblema_nombre}».`
-      : `Haz tu foto para ganar tu gema de «${sitio.coleccion_nombre}».`
+  // (V94a, guía §3.6) La frase del compañero; el juego del emblema oculto conserva lo suyo.
+  const esEmblema = !esJunto && sitio.hay_emblema && Boolean(sitio.emblema_nombre)
+  const lugar = catalogo?.places.find((p) => p.kind === 'place' && p.name === sitio.nombre) ?? null
+  const conArticulo = sitio.en_sitio.replace(/^en /, '')
+  const momento = `cerca:${fecha}`
+  const gancho = esJunto ? ganchoLibre(route.id, momento, sitio.nombre, ganchos[sitio.nombre]) : null
+  useEffect(() => {
+    if (gancho) apuntarGanchos(route.id, momento, [sitio.nombre])
+  }, [route.id, momento, gancho, sitio.nombre])
+  const coleccion = sitio.coleccion_nombre
+  const frase = esEmblema
+    ? null
+    : contraer(
+        esJunto
+          ? CERCA.aMinutos(voz, nombrar(conArticulo, gancho), Math.max(1, Math.round(sitio.metros / METROS_POR_MINUTO)), lugar?.duration_min ?? null, coleccion)
+          : sitio.radio_m >= RADIO_DE_LUGAR_M
+            ? CERCA.lugar(voz, conArticulo, coleccion ?? sitio.nombre)
+            : CERCA.conGema(voz, conArticulo),
+      )
+  const titulo = `Estás ${sitio.en_sitio}`
+  const texto = `Haz tu foto para ganar «${sitio.emblema_nombre}».`
+  const irAlli = () => {
+    if (lugar) abrirMapaEnOtraPestana(urlComoLlegar(lugar.coordinates, null, enCoche))
+  }
+  const aplicar = (p: Propuesta) => {
+    aplicarPropuesta(route.id, fecha, p)
+    irAlli()
+    onCerrar()
+  }
+  /** Lo pone como lo siguiente y abre cómo llegar; si mueve el resto del día más de 15 min, antes la propuesta. Nada se mueve sin tocar. */
+  const anadir = () => {
+    if (!lugar) return
+    const stop = stopDeCandidato({ nombre: lugar.name, coordinates: lugar.coordinates, duracionMin: lugar.duration_min ?? 45, metros: 0, logro: true, lugar: { ...(lugar as { category_label?: string }), photoUrl: foto ?? undefined } })
+    const plan = planearEnHueco({ route, day, indice: huecoDeAhora(day, llegadoA), stop: conSuEntradaReservada(route, useRouteStore.getState().reservations, { ...stop, addedByUser: true }), ctx, ahoraMin })
+    const p = { ...plan.propuesta, avisoTexto: `${displayStopName(lugar.name)}, en tu día` }
+    if (plan.preguntar) setPropuesta(p)
+    else aplicar(p)
+  }
   const boton = 'flex h-[52px] min-h-[52px] flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 text-[13.5px] font-bold'
   const oro = BOTON_ORO
   return (
@@ -87,38 +130,21 @@ export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar }
         </span>
         <div className="flex flex-col gap-3 p-4">
           <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>CERCA DE TI</span>
-          <span style={{ font: "400 28px/1.1 'Instrument Serif',serif" }}>{titulo}</span>
-          <span style={{ font: "400 14px/1.4 'Geist'", color: 'rgba(251,243,226,.8)' }}>{texto}</span>
+          {frase ? (
+            <span data-fuera-de-ruta-frase style={{ font: "400 15.5px/1.45 'Geist'" }}>{frase}</span>
+          ) : (
+            <>
+              <span style={{ font: "400 28px/1.1 'Instrument Serif',serif" }}>{titulo}</span>
+              <span style={{ font: "400 14px/1.4 'Geist'", color: 'rgba(251,243,226,.8)' }}>{texto}</span>
+            </>
+          )}
           {esJunto ? (
-            <div data-dos-botones="1" className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={anadiendo}
-                data-fuera-de-ruta-boton="anadir"
-                onClick={async () => {
-                  setAnadiendo(true)
-                  const ok = await anadirSitioAHoy(route, day, sitio.nombre)
-                  setAnadiendo(false)
-                  if (ok) onCerrar()
-                }}
-                className={boton}
-                style={oro}
-              >
-                {anadiendo ? 'Añadiendo…' : 'Añadir a mi ruta'}
-              </button>
-              <button
-                type="button"
-                data-fuera-de-ruta-boton="ahora-no"
-                onClick={() => {
-                  anotarAhoraNo(tripId, fecha, sitio.sitio)
-                  onCerrar()
-                }}
-                className={boton}
-                style={BOTON_CLARO}
-              >
-                Ahora no
-              </button>
-            </div>
+            <button type="button" disabled={!lugar} data-fuera-de-ruta-boton="anadir" onClick={anadir} className={boton} style={BOTON_CLARO}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={ICONOS.comoIr} />
+              </svg>
+              {CERCA.anadir}
+            </button>
           ) : (
             <button type="button" data-fuera-de-ruta-boton="foto" onClick={() => useCamaraViajeStore.getState().abrir({ sitio: sitio.sitio, nombre: sitio.nombre, oculto: sitio.hay_emblema })} className={boton} style={oro}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -135,6 +161,7 @@ export function FueraDeRuta({ sitio, tipo, route, day, tripId, fecha, onCerrar }
         </svg>
         <span className="flex-1">También puedes hacerla desde el botón de la cámara.</span>
       </div>
+      {propuesta && <HojaPropuesta titulo={ahoraMin >= 14 * 60 ? 'Así queda tu tarde' : 'Así queda tu día'} propuestas={[propuesta]} indice={0} onOtra={() => undefined} onAplicar={(p) => { setPropuesta(null); aplicar(p) }} onCerrar={() => setPropuesta(null)} />}
     </>
   )
 }

@@ -141,7 +141,9 @@ if (PARTE === 'todas' || PARTE === '1') {
   // Los textos de Design (Hoy Estados y Companero), tal cual.
   for (const t of ['Tu cámara de viaje', 'Las fotos que hagas con ella se guardan en el álbum de tu viaje, día a día, para que tengas todos tus recuerdos juntos.', 'Una foto por cada lugar.', 'Abrir cámara', 'fotos sin límite', 'Podrás usarla durante tu viaje', 'Entendido', '¡Eh! Aquí hay', 'Tu foto ha desbloqueado un logro de este sitio.', 'Descubrirlo', 'Guardada en los recuerdos de hoy', 'La comprobamos cuando vuelvas a tener conexión']) debe(cam.includes(t), `CamaraViaje.tsx: falta el texto de Design «${t}»`)
   for (const t of ['CERCA DE TI', 'Baños', 'Fuentes', 'Comer', 'Gasolineras', 'Aparcar', 'Baños cerca', 'Gasolineras cerca', 'a pie', 'en coche', 'Maps']) debe(cerca.includes(t), `CercaDeTiFila.tsx: falta el texto de Design «${t}»`)
-  for (const t of ['CERCA DE TI', 'Estás junto', 'Estás ${sitio.en_sitio}', 'Haz tu foto para ganar «', '¿Lo añadimos?', 'Añadir a mi ruta', 'Ahora no', 'Hacer la foto', 'También puedes hacerla desde el botón de la cámara.']) debe(fuera.includes(t), `FueraDeRuta.tsx: falta el texto de Design «${t}»`)
+  // (V94a, guía §3.6) El «junto a» lo dice la frase del compañero (CERCA, en textosCompanero), con [Añadir a hoy] y la cruz; la tarjeta del emblema no cambia.
+  for (const t of ['CERCA DE TI', 'Estás ${sitio.en_sitio}', 'Haz tu foto para ganar «', 'CERCA.aMinutos(', 'CERCA.anadir', 'data-hoy-aviso-x', 'Hacer la foto', 'También puedes hacerla desde el botón de la cámara.']) debe(fuera.includes(t), `FueraDeRuta.tsx: falta «${t}»`)
+  debe(!sinComentarios(fuera).includes('Ahora no'), 'FueraDeRuta.tsx: nunca «Ahora no» (V94a): va la cruz')
   for (const t of ['Algo brilla cerca de aquí…', 'Hay un emblema secreto por esta zona.', 'Más cerca…', 'Sigue por aquí.', '¡Aquí se esconde un Emblema Oculto!', 'Reto del día', 'Hoy puedes completar']) debe(juego.includes(t), `JuegoCerca.tsx: falta el texto de Design «${t}»`)
 
   // Nada de Roma escrito a mano en lo que sirve a los dos destinos (el nombre del pase, los sitios y los textos salen de los datos).
@@ -164,8 +166,8 @@ if (PARTE === 'todas' || PARTE === '1') {
   debe((vista.match(/\{camara\}/g) ?? []).length >= 3, 'HoyView.tsx: HOY conserva su sitio para la cámara en los tres caminos (sin pase, HOY v2 y el de siempre)')
   debe(!/if \(!p\.conAcceso\) return 'sin_pase'/.test(lib) && /fase === 'during'/.test(lib), 'camaraViaje.ts: ya sin candado (V5): durante = cámara; antes y después = hoja con las fechas')
   debe(lib.includes('marcarCamaraExplicada') && cam.includes('marcarCamaraExplicada()') && /explicada: camaraExplicada\(\)/.test(cam), 'CamaraViaje.tsx: la hoja de explicación solo sale la primera vez')
-  debe(!/setStopVisto|addReservation|removeReservation|reservations/.test(sinComentarios(cam + fuera + juego + avisos.split('\n').filter((l) => !l.includes('onDesmarcar')).join('\n') + cerca)), 'las reservas y los vistos no se tocan desde la cámara, fuera de ruta, el juego ni Cerca de ti')
-  debe(/withUndo\(/.test(fuera) && /insertStopAt/.test(fuera) && !/\.setState\(/.test(sinComentarios(fuera)), 'FueraDeRuta.tsx: [Añadir a mi ruta] es lo único que cambia el día, solo al pulsarlo y con [Deshacer] (withUndo)')
+  debe(!/setStopVisto|addReservation|removeReservation|reservations/.test(sinComentarios(cam + fuera.replace('useRouteStore.getState().reservations', '[]') /* (V94a) solo LEE: la parada que se añade lleva la entrada que ya se tenía */ + juego + avisos.split('\n').filter((l) => !l.includes('onDesmarcar')).join('\n') + cerca)), 'las reservas y los vistos no se tocan desde la cámara, fuera de ruta, el juego ni Cerca de ti')
+  debe(/aplicarPropuesta\(/.test(fuera) && /planearEnHueco\(/.test(fuera) && !/\.setState\(/.test(sinComentarios(fuera)) && /aviso: entrada/.test(f('src/lib/hoyCambiarPlanAplicar.ts')), 'FueraDeRuta.tsx: [Añadir a hoy] es lo único que cambia el día, solo al pulsarlo y con [Deshacer] (aplicarPropuesta)')
   debe(/yaSalio\(tripId, dateIso, sitio, juego\)/.test(avisos) && avisos.includes('anotarQueSalio'), 'AvisosDeCerca.tsx: el juego sale una vez por sitio y por día (se anota en el móvil)')
   debe(/sugerenciasDelCompanero\(\)/.test(avisos) && avisos.includes('pagoActivo() && sugerencias'), 'AvisosDeCerca.tsx: solo con pase y con «Sugerencias del compañero» encendido')
   debe(durante.includes('<AvisosDeCerca ') && durante.includes('<CercaDeTiFila '), 'HoyDuranteV2.tsx: enganchados AvisosDeCerca y CercaDeTiFila (una línea cada uno)')
@@ -358,7 +360,7 @@ if (PARTE === 'todas' || PARTE === '2') {
       debe(/CERCA DE TI/.test(tf) && /Estás en La Graciosa/.test(tf) && /Haz tu foto para ganar «La octava isla»\./.test(tf) && /Hacer la foto/.test(tf), 'lanzarote: H8 «Estás en La Graciosa · Haz tu foto para ganar "La octava isla"» + [Hacer la foto]')
       debe(/También puedes hacerla desde el botón de la cámara\./.test(await ev('document.body.innerText')), 'lanzarote: H8 lleva «También puedes hacerla desde el botón de la cámara.»')
     } else {
-      debe(/Estás junto a la Bocca della Verità/.test(tf) && /Es una gema de la colección La Roma antigua\. ¿Lo añadimos\?/.test(tf) && /Añadir a mi ruta/.test(tf) && /Ahora no/.test(tf), 'roma: H8b «Estás junto a… ¿Lo añadimos?» con [Añadir a mi ruta] y [Ahora no]')
+      debe(/Estás a solo \d+ min de(l| la)? .*Verit/.test(tf) && /[Gg]anas una gema de «La Roma antigua»/.test(tf) && /¿Te desvías\?/.test(tf) && /Añadir a hoy/.test(tf) && !/Ahora no/.test(tf), `roma: (V94a) «Estás a solo N min de… ¿Te desvías?» con [Añadir a hoy] y sin «Ahora no» (${tf})`)
     }
     await ev("document.querySelector('[data-fuera-de-ruta]').scrollIntoView({ block: 'center' }); true")
     await a.esp(500)
@@ -373,12 +375,12 @@ if (PARTE === 'todas' || PARTE === '2') {
     } else {
       // [Ahora no]: se va y no vuelve en el día; el día no se movió.
       const antes = await ev("(async () => { const R = await import('/src/store/useRouteStore.ts'); return JSON.stringify(R.useRouteStore.getState().route.days.map((d) => d.stops.map((s) => s.id))) })()")
-      await clic(ev, '[data-fuera-de-ruta-boton=ahora-no]')
+      await clic(ev, '[data-fuera-de-ruta] [data-hoy-aviso-x]')
       await a.esp(500)
-      debe(!(await hay(ev, '[data-fuera-de-ruta]')), 'roma: [Ahora no] quita la tarjeta')
+      debe(!(await hay(ev, '[data-fuera-de-ruta]')), 'roma: la cruz quita la tarjeta')
       await ev("window.dispatchEvent(new Event('trazo:hoy1-repreguntar')); true")
       await a.esp(800)
-      debe(!(await hay(ev, '[data-fuera-de-ruta]')), 'roma: tras [Ahora no], no vuelve en el día')
+      debe(!(await hay(ev, '[data-fuera-de-ruta]')), 'roma: tras la cruz, no vuelve en el día')
       const despues = await ev("(async () => { const R = await import('/src/store/useRouteStore.ts'); return JSON.stringify(R.useRouteStore.getState().route.days.map((d) => d.stops.map((s) => s.id))) })()")
       debe(antes === despues, 'roma: nada se movió solo (las paradas son las mismas)')
     }

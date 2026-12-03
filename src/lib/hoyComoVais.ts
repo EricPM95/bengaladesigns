@@ -1,3 +1,5 @@
+import { contraer } from './articulos'
+import { COMO_VAIS } from './textosCompanero'
 import { segunGrupo } from './viajaEnGrupo'
 import { hasRealCoordinates } from './distanceMock'
 import type { DestinationPlace } from './destinationPlacesApi'
@@ -158,7 +160,9 @@ export function responderCansados(p: { route: Route; day: DayPlan; ctx: Contexto
   const k = vigentes.findIndex((s) => !s.checkedInAt)
   const restantes: Stop[] = k < 0 ? [] : vigentes.slice(k).filter((s) => !s.checkedInAt)
   const items = itemsDe(restantes, ctx.fijasDe(day), ctx.datos)
-  const sinNada = (): RespuestaCansados => ({ caso: 'respiro', propuesta: null, pausa: null, texto: segunGrupo('Tomaos un respiro.', 'Tómate un respiro.'), quita: [] })
+  // (V94a, guía §3.4) Las frases de [Cansados], de `textosCompanero`.
+  const voz = { nombre: null, grupo: segunGrupo('1', '') === '1' }
+  const sinNada = (): RespuestaCansados => ({ caso: 'respiro', propuesta: null, pausa: null, texto: COMO_VAIS.respiro(voz), quita: [] })
   if (items.length === 0) return sinNada()
 
   // Desde dónde se busca una pausa: donde estás; sin ubicación, tu siguiente parada.
@@ -171,7 +175,7 @@ export function responderCansados(p: { route: Route; day: DayPlan; ctx: Contexto
     const propuesta: Propuesta = {
       id: `cansados-opcional-${items.map((i) => i.stop.id).join('+')}`,
       tipo: 'cansados',
-      intro: segunGrupo('¿Y si por hoy lo dejáis aquí? Lo que queda no es imprescindible.', '¿Y si por hoy lo dejas aquí? Lo que queda no es imprescindible.'),
+      intro: COMO_VAIS.soloOpcional,
       cambia: { titulo: `${unir(nombres, true)} ${nombres.length > 1 ? 'pasan' : 'pasa'} a «Lugares pendientes»`, detalle: segunGrupo('Lo podéis recuperar cuando queráis.', 'Lo puedes recuperar cuando quieras.') },
       mantiene: { titulo: segunGrupo('todo lo que ya habéis visto', 'todo lo que ya has visto'), detalle: 'Nada se pierde.' },
       ops: q.ops,
@@ -193,7 +197,7 @@ export function responderCansados(p: { route: Route; day: DayPlan; ctx: Contexto
     const propuesta: Propuesta = {
       id: `cansados-calma-${elegido.stop.id}`,
       tipo: 'cansados',
-      intro: 'Os proponemos aflojar un poco el día.',
+      intro: COMO_VAIS.conCalma(unir(q.quitadas.map((x) => conArticuloDe(x.nombre)))),
       cambia: { titulo: frasePasa(q), detalle: pausa ? fraseDePausa(pausa) : 'Así el resto del día va más tranquilo.' },
       mantiene: mantieneDe(items, ctx),
       ops: q.ops,
@@ -214,7 +218,7 @@ export function responderCansados(p: { route: Route; day: DayPlan; ctx: Contexto
       const hora = aHora((ctx.horaFijaMin?.(fija.stop) ?? fija.t) as number, false)
       const sitio = conArticuloDe(fija.stop.name)
       const turno = Boolean(fija.stop.isFreeTour)
-      const texto = `${segunGrupo('Aguantad un poco', 'Aguanta un poco')}: a las ${hora} ${segunGrupo('tenéis', 'tienes')} ${sitio}. Lo que queda después, ¿lo dejamos para otro día?`
+      const texto = contraer(COMO_VAIS.reservaCerca(voz, hora, sitio))
       const propuesta: Propuesta = {
         id: `cansados-reserva-${fija.stop.id}`,
         tipo: 'cansados',

@@ -288,7 +288,8 @@ await sec(async () => {
   await ir(a, { dia: idxDomingo, min: 8 * 60 })
   debe(await hay(a, '[data-hoy-llegada-tarjeta]'), 'llegada', 'Completa 8 (V62): la tarjeta de llegada')
   const cab8 = (await txt(a, '[data-hoy-cabecera]')) ?? ''
-  debe(/Bienvenido a Lanzarote/.test(cab8) && /llegada a Lanzarote/i.test(cab8), 'llegada', `«Bienvenido a Lanzarote» (${cab8})`)
+  // (V94a) Sin género: la cabecera ya no dice «Bienvenido a …»; la línea pequeña sigue diciendo «llegada a …».
+  debe(!/Bienvenid/.test(cab8) && /llegada a Lanzarote/i.test(cab8), 'llegada', `la cabecera de la llegada, sin «Bienvenido» (${cab8})`)
   const b8 = (await txt(a, '[data-hoy-llegada-tarjeta]')) ?? ''
   debe(/VUELO[\s\S]*0?9:30/.test(b8), 'llegada', `con el vuelo: «VUELO … 09:30» (${b8.slice(0, 160)})`)
   debe(/COCHE[\s\S]*Recóge?lo al llegar/.test(b8), 'llegada', `COCHE · Recógelo al llegar (V62) (${b8.slice(0, 160)})`)
@@ -388,7 +389,7 @@ await sec(async () => {
   await ir(r, { dia: 0, min: 6 * 60, mut: `r.arrivalFlightTime = '09:30'; r.days[0].arrivalDay = { ...(r.days[0].arrivalDay ?? {}), es_dia_1: true }` })
   const bR = (await txt(r, '[data-hoy-llegada-tarjeta]')) ?? ''
   debe(/VUELO[\s\S]*0?9:30/.test(bR) && !/coche/i.test(bR) && !(await hay(r, '[data-hoy-llegada-coche]')), 'llegada', `Roma (V62): «VUELO … 09:30» y sin coche ni caja COCHE (${bR.slice(0, 120)})`)
-  debe(/Bienvenido a Roma/.test((await txt(r, '[data-hoy-cabecera]')) ?? ''), 'llegada', 'Roma: «Bienvenido a Roma»')
+  debe(/llegada a Roma/i.test((await txt(r, '[data-hoy-cabecera]')) ?? '') && !/Bienvenid/.test((await txt(r, '[data-hoy-cabecera]')) ?? ''), 'llegada', 'Roma: la cabecera de la llegada, sin «Bienvenido» (V94a)')
   await capturaEntera(r, '12_roma_llegada')
   r.cerrar()
 })

@@ -1,6 +1,6 @@
-import { contraer, lugarCon } from '../../../../lib/articulos'
+import { lugarCon } from '../../../../lib/articulos'
 import { descansoDeHoy } from '../../../../lib/descanso'
-import { LineaDespues, TarjetaDescansoAhora } from '../../../descanso/DescansoEnHoy'
+import { LineaDespues, LineaSeguimos, TarjetaDescansoAhora } from '../../../descanso/DescansoEnHoy'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useEffect, useMemo, useState } from 'react'
 import { usePrevisionDeHoy } from '../../../../hooks/usePrevisionDeHoy'
@@ -63,7 +63,7 @@ import { esDiaRecienReorganizado } from '../../../../lib/reorganizarDia'
 import { useReorganizarStore } from '../../../../store/useReorganizarStore'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { useUbicacionHoy } from './useUbicacionHoy'
-import { cuentaDelDia, horaCorta, mananaH13, minutosDe, salidaDeCasa, trayectoHasta, urlComoLlegar } from '../../../../lib/hoyParada'
+import { cuentaDelDia, horaCorta, mananaH13, minutosDe, salidaDeCasa, trayectoHasta } from '../../../../lib/hoyParada'
 import { esDestinoDeCoche } from '../../../../lib/experienceCategoryBank'
 import { abrirAvisoPase } from '../../../../lib/avisoPase'
 import { nombreDelPase } from '../../../../lib/nombrePase'
@@ -105,9 +105,13 @@ import { ComoVais } from './ComoVais'
 import { QueHagoAhora } from './QueHagoAhora'
 import { IdeasDeNoche } from './IdeasDeNoche'
 import { RetoDelDia } from './RetoDelDia'
+import { RetoAPuntoArriba } from './RetoAPunto'
 import { TarjetaDeCierre } from './TarjetaDeCierre'
 import { FichaCompletaDeHoy, HastaAquiHoy, TarjetaBienvenida, TarjetaMananaOscura } from './BloquesHoy'
-import { BOTON_CLARO, DORADO } from '../../../ui/botonesOro'
+import { BloqueBuenosDias } from './BloqueBuenosDias'
+import { BloqueAtardecer } from './BloqueAtardecer'
+import { tiempoDelDia } from '../../../../lib/consejosDelDia'
+import { DORADO } from '../../../ui/botonesOro'
 
 
 /** Los avisos cerrados con la cruz: por viaje y día, en el móvil; no vuelven a salir ESE día. */
@@ -493,6 +497,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     return (
       <>
         {cabecera}
+        {!sinPase && !canceladaHoy && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={false} conVuelo={false} soloExcursion />}
         {canceladaHoy ? (
           <DiaDeExcursionCancelada route={route} day={day} dateIso={dateIso} desde={ubicacion ?? zonaCoords} enCoche={enCoche} ahoraMin={ahoraMinHoy} />
         ) : (
@@ -559,6 +564,10 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   // ── HOY2 (Completa 9): el último día, «Hoy vuelves a casa» ──
   const tarjetaDeVuelta = esVuelta ? vuelveH14(true) : null
   const diaTerminado = !sinParadasDeVuelta && !siguiente && paradas.length > 0 && !mostrarPrueba
+  // (V94a, §3.10) El reto «a punto» va arriba, con los avisos: lo que hace falta para saber cuál es.
+  const argsDelReto = conPaseOPrueba && !diaTerminado && !esVuelta && !bienvenida && paradas.length > 0
+    ? { route, dateIso, origen: ubicacion ?? (siguiente && hasRealCoordinates(siguiente.coordinates) ? siguiente.coordinates : null) ?? ultimaHecha?.coordinates ?? null, enCoche, ahoraMin: ahoraMinHoy, vistos: vigentes.filter((s) => s.checkedInAt).map((s) => s.name) }
+    : null
   // (HOY2b 5, pantalla 33) Un día sin ruta (ni de llegada ni de vuelta): «Hoy libre», a tu aire.
   const aTuAire = conPaseOPrueba && paradas.length === 0 && !esVuelta && !esLlegada
   const horaSolHoy = horaDelSol(day) ?? solDelDestino?.hora ?? null
@@ -569,14 +578,15 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   ) : sinParadasDeVuelta ? (
     cabecera
   ) : bienvenida ? (
-    <CabeceraHoy ojo={`${ojo} · llegada a ${route.destination}`} titulo={`Bienvenido a ${route.destination}`} />
+    // (V94a, guía §5.2) Sin género: el «Llegas a …» ya lo dice la tarjeta; la cabecera lleva el nombre del día.
+    <CabeceraHoy ojo={`${ojo} · llegada a ${route.destination}`} titulo={tituloLimpio} />
   ) : esVuelta && tarjetaDeVuelta ? (
     // (V86g) La tarjeta de la vuelta ya dice «Hoy vuelves a casa»: la cabecera de la página no repite el título.
     <CabeceraHoy ojo={`${ojo} · último día`} titulo={usaTarjetaDeVuelta ? `Último día en ${route.destination}` : 'Hoy vuelves a casa'} />
   ) : comidaDeAhora && siguiente ? (
     <CabeceraHoy ojo={ojoDeParada(dateIso, tituloLimpio)} titulo={comidaDeAhora.mealTime === 'dinner' ? 'Hora de cenar' : 'Hora de comer'} />
   ) : paradas.length > 0 ? (
-    <CabeceraParada ojo={diaTerminado ? `${ojo} · al acabar el día` : ojoDeParada(dateIso, esPorLaManana ? 'Buenos días' : tituloLimpio)} ahora={cuenta.ahora} total={cuenta.total} hechas={cuenta.hechas} />
+    <CabeceraParada ojo={diaTerminado ? `${ojo} · al acabar el día` : ojoDeParada(dateIso, tituloLimpio)} ahora={cuenta.ahora} total={cuenta.total} hechas={cuenta.hechas} />
   ) : (
     cabecera
   )
@@ -603,7 +613,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         </AvisoDeHoy>
       )}
       {/* HOY2 (C): lo que corre peligro ya, el primero de los avisos (prioridad 1) */}
-      <AvisoDeEntradas route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} />
+      <AvisoDeEntradas route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} llegadoA={llegadoA} />
       {/* HOY2b (8b): los horarios, en HOY. Por la mañana, «Para hoy: … cierra a las …»; en directo, «A este ritmo llegarías a … cuando ya ha cerrado» */}
       <TarjetaDeHorariosDeHoy day={diaVivo} dateIso={dateIso} ventanas={ventanasDeHoy} visible={esPorLaManana} />
       <AvisoDeHorarioEnDirecto route={route} day={diaVivo} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} ventanas={ventanasDeHoy} />
@@ -611,8 +621,11 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       <AvisosDelTiempo route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} />
       <RainAlert day={day} dateIso={dateIso} when="hoy" />
       {/* HOY2b (E): «¿Cómo vais?» una vez al día, después de comer (prioridad 3, lo que sugiere el compañero) */}
-      {!bienvenida && !esVuelta && <ComoVais llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
-      <AvisosDeCerca route={route} day={day} dateIso={dateIso} />
+      {/* (V94a, guía §3.5 y §5.7) El atardecer, arriba, en la zona de avisos. */}
+      {fraseAtardecer && <BloqueAtardecer route={route} dateIso={dateIso} frase={fraseAtardecer} ganchos={info.ganchos} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} />}
+      {!bienvenida && !esVuelta && <ComoVais calor={(tiempoDelDia(previsionDeHoy)?.maxima ?? 0) >= 30} llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
+      {argsDelReto && <RetoAPuntoArriba {...argsDelReto} day={day} llegadoA={llegadoA} />}
+      <AvisosDeCerca route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMinHoy} llegadoA={llegadoA} />
       {/* (HOY3) iPhone sin instalar, primer día: «Añade JUTRIP a tu pantalla de inicio para recibir los avisos del viaje». */}
       <TarjetaInstalarAvisos dateIso={dateIso} inicioDelViaje={route.answers.dateRange?.start} conPase={!sinPase || fila?.tipo === 'hoy_es_prueba'} />
       {entradasDeHoy
@@ -647,7 +660,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {/* (V48) El billete de la llegada, arriba del día de llegada, antes de la primera parada (el mismo de DÍAS; al tocarlo, la ficha de llegada). */}
       {/* (V62) UNA sola tarjeta de llegada (la imagen, el billete, la fila del vuelo, AL CENTRO / HOTEL / TU DÍA y los botones) en lugar del billete y de «Aterrizas a las…». Sale hasta la primera parada hecha. */}
-      {tarjetaDeLlegada && <TarjetaDeLlegada route={route} day={day} dateIso={dateIso} mitad={llegadaMitad} paradas={vigentes} llegadoPorGps={zonaUbi === 'ruta' || zonaUbi === 'destino'} onAbrirFicha={() => fichas.abrir('llegada')} />}
+      {tarjetaDeLlegada && <TarjetaDeLlegada tarde={llegadaTarde} route={route} day={day} dateIso={dateIso} mitad={llegadaMitad} paradas={vigentes} llegadoPorGps={zonaUbi === 'ruta' || zonaUbi === 'destino'} onAbrirFicha={() => fichas.abrir('llegada')} />}
 
       {/* 5: el día de vuelta sin paradas, «Hoy vuelves a casa» */}
 
@@ -675,8 +688,9 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {/* HOY2 (Completa 8): el día de llegada. Sustituye a las viejas 3, 3b y 3c (billete, «comer al llegar» y «llegas tarde»). */}
       {bienvenida && (
         <TarjetaBienvenida
+          // (V94a, guía §2.2) Con la tarjeta de llegada, esto lo dice ya la frase del compañero (dentro de ella).
           aviso={
-            llegadaTarde ? (
+            tarjetaDeLlegada ? null : llegadaTarde ? (
               <span data-hoy-llegada-tarde className="flex items-center gap-2.5">
                 <Icono nombre="noche" size={17} grosor={1.8} style={{ color: '#F3D88F', flex: 'none' }} />
                 Llegas tarde: hoy no te hemos puesto paradas, descansa.
@@ -697,39 +711,6 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         </TarjetaBienvenida>
       )}
 
-      {/* HOY1 (H13) + LG1: el atardecer (Roma y Lanzarote), desde 2 horas antes de la puesta de sol */}
-      {fraseAtardecer && (() => {
-        // (V66 §2; Design «Atardecer Bloque», S1-S3) Arriba, pequeño, el icono y «ATARDECER · 18:26» (sin parada de atardecer, solo «ATARDECER»: la hora ya va en el título); debajo el título, el texto y, a lo ancho, el botón.
-        // S1 con parada: [Ir al {parada}]; S2 sin parada: SOLO el sitio más cercano y su botón; S3 sin ningún sitio cerca: solo la hora, sin texto ni botón.
-        const destinoDelBoton = fraseAtardecer.tipo === 'parada' && fraseAtardecer.parada && hasRealCoordinates(fraseAtardecer.parada.coordinates)
-          ? { nombre: fraseAtardecer.parada.name, coordinates: fraseAtardecer.parada.coordinates, coche: enCoche }
-          : fraseAtardecer.tipo === 'cerca' && fraseAtardecer.cerca[0]
-            ? { nombre: fraseAtardecer.cerca[0].nombre, coordinates: fraseAtardecer.cerca[0].coordinates, coche: fraseAtardecer.cerca[0].modo === 'coche' }
-            : null
-        return (
-          <div data-hoy-atardecer={fraseAtardecer.tipo} className="relative flex flex-none flex-col gap-3.5 overflow-hidden rounded-[26px] px-[18px] pb-4 pt-[18px] text-white" style={{ background: 'linear-gradient(160deg,#FBD59A 0%,#EC9468 48%,#8A4A82 100%)', boxShadow: '0 18px 30px -20px rgba(122,62,120,.8)' }}>
-            <span aria-hidden="true" className="pointer-events-none absolute" style={{ right: -30, top: -34, width: 150, height: 150, borderRadius: '50%', background: 'radial-gradient(circle,rgba(255,244,214,.55),rgba(255,244,214,0) 68%)' }} />
-            <span data-hoy-atardecer-etiqueta className="relative flex items-center gap-2" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', opacity: 0.95 }}>
-              <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full" style={{ background: 'rgba(255,255,255,.24)' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M17 18a5 5 0 0 0-10 0M12 9V4M4.2 11.2l1.4 1.4M19.8 11.2l-1.4 1.4M2 18h20M7 22h10M9 6l3-3 3 3" />
-                </svg>
-              </span>
-              {fraseAtardecer.tipo === 'parada' ? `ATARDECER · ${fraseAtardecer.hora}` : 'ATARDECER'}
-            </span>
-            <b data-hoy-atardecer-titulo className="relative" style={{ font: "400 27px/1.12 'Instrument Serif',serif", textWrap: 'balance' as never }}>{fraseAtardecer.titulo}</b>
-            {fraseAtardecer.detalle && <span data-hoy-atardecer-texto className="relative" style={{ font: "500 14px/1.45 'Geist'", opacity: 0.95 }}>{fraseAtardecer.detalle}</span>}
-            {destinoDelBoton && (
-              <a href={urlComoLlegar(destinoDelBoton.coordinates, ubicacion, destinoDelBoton.coche)} target="_blank" rel="noopener noreferrer" data-hoy-atardecer-como-llegar className="relative flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl no-underline" style={{ ...BOTON_CLARO, font: "700 15px 'Geist'" }}>
-                <Icono nombre="comoIr" size={18} grosor={2} />
-                {/* (V70, V66-3) Botón corto: el nombre corto del sitio («Ir a El Golfo», «Ir al Pincio»), sin «y el Charco de los Clicos». */}
-                Ir {fraseAtardecer.botonCorto ? contraer(`a ${fraseAtardecer.botonCorto}`) : lugarCon('a', destinoDelBoton.nombre)}
-              </a>
-            )}
-          </div>
-        )
-      })()}
-
       {/* (V76, R10) Lo que sale ANTES de la próxima parada (o con el día ya acabado), en su sitio por la hora. */}
       {extrasDeHoy
         .filter((e) => !siguiente || (minutosDe(e.time) ?? 0) <= horaDeLoQueViene)
@@ -745,6 +726,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {/* HOY2 (Completa 4) + V59 §3: a la hora de comer o de cenar, la tarjeta de la comida (la misma que la de la parada, con la imagen fija) en lugar de la de la parada; ya lleva su recuadro de ubicación */}
       {descanso.ahora && !bienvenida && <TarjetaDescansoAhora route={route} day={day} stop={descanso.ahora} siguiente={siguiente} dateIso={dateIso} ahoraMin={ahoraMinHoy} ubicacion={ubicacion} />}
+      {descanso.acabado && !bienvenida && siguiente && <LineaSeguimos siguiente={siguiente} />}
       {!descanso.ahora && !sinParadasDeVuelta && !bienvenida && siguiente && comidaDeAhora && !esVuelta && (
         <TarjetaDeComida route={route} day={day} dateIso={dateIso} meal={comidaDeAhora} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} onHecha={comidaHecha} zonaUbicacion={zonaUbi} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} hayUbicacion={Boolean(ubicacionReal)} onSaltar={() => saltar(siguiente)} />
       )}
@@ -808,6 +790,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <>
       {/* 1 · la cabecera */}
       {cabeceraDeHoy}
+      {/* (V94a, guía §2.1) «¡Buenos días!» (o «¡Hasta pronto!» el día de la vuelta): su bloque, debajo de la cabecera. El día de llegada, la tarjeta de llegada ya habla. */}
+      {conPaseOPrueba && !tarjetaDeLlegada && !bienvenida && !diaTerminado && !aTuAire && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={esVuelta} conVuelo={vueloPuesto && fichas.vuelta.mode === 'avion'} />}
       {/* 2 · los avisos del momento (y, siempre encima, la línea fina de «Sin conexión») */}
       {zonaDeAvisos}
 
@@ -833,7 +817,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {/* 4 · el sitio de [¿Qué hago ahora?] (lo pone la HOY2b; vacío no ocupa nada) */}
       {/* HOY2b (E): el reto del día (todos, debajo de la tarjeta principal) y, justo debajo, [¿Qué hago ahora?] */}
-      {!sinParadasDeVuelta && !esVuelta && !bienvenida && paradas.length > 0 && <RetoDelDia route={route} diaAcabado={diaTerminado} dateIso={dateIso} ahoraMin={ahoraMinHoy} vistos={vigentes.filter((s) => s.checkedInAt).map((s) => s.name)} />}
+      {!sinParadasDeVuelta && !esVuelta && !bienvenida && paradas.length > 0 && <RetoDelDia route={route} diaAcabado={diaTerminado} dateIso={dateIso} ahoraMin={ahoraMinHoy} vistos={vigentes.filter((s) => s.checkedInAt).map((s) => s.name)} arriba={argsDelReto} />}
       <div data-hoy-hueco-que-hago-ahora className="flex flex-none flex-col empty:hidden">
         {/* (V93b §2) Con el día acabado, su sitio es de las ideas para esta noche (si hay algo real y antes de las 23:00). */}
         {conPaseOPrueba && diaTerminado && !esVuelta && !bienvenida && <IdeasDeNoche route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMinHoy} origen={ubicacion ?? [...vigentes].reverse().find((s) => s.checkedInAt && hasRealCoordinates(s.coordinates))?.coordinates ?? zonaCoords} ubicacion={ubicacion} enCoche={enCoche} />}

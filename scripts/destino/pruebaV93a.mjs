@@ -265,7 +265,8 @@ async function parteHoy() {
     await clic('[data-hoy-que-hago-ahora]')
     await a.esp(1500)
     const q = await a.evaluar("document.querySelector('[data-que-hago-hoja]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
-    debe(/¿Qué hago ahora\? Tomarse un descanso Para un rato y coge fuerzas\..*Añadir una parada Elige un sitio y la añadimos a continuación\./.test(q), 'q-filas', q.slice(0, 220))
+    // (V94a, guía §4.1) El título de la hoja es el de la guía, según el momento.
+    debe(/¿Qué hacemos ahora(, [^?]+)?\? Tomarse un descanso Para un rato y coge fuerzas\..*Añadir una parada Elige un sitio y la añadimos a continuación\./.test(q), 'q-filas', q.slice(0, 220))
     debe((await hay('[data-que-hago-hoja] [data-hoy-ideas-pendientes]')), 'q-debajo', 'debajo, lugares pendientes e ideas cerca')
     await foto(a, 'app_Q1_que_hago_ahora')
     await clic('[data-que-hago-fila="descanso"]')

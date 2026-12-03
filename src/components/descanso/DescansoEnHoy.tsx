@@ -1,6 +1,9 @@
 import type { Coordinates, DayPlan, Route, Stop } from '../../lib/types'
 import { frasecitaDelDescanso, textoDuracion, tituloDelDescanso } from '../../lib/descanso'
 import { displayStopName } from '../../lib/format'
+import { contraer } from '../../lib/articulos'
+import { conArticuloDe } from '../../lib/hoyQueHago'
+import { DESCANSO } from '../../lib/textosCompanero'
 import { useRouteStore } from '../../store/useRouteStore'
 import { ParadaFotoDeParada } from '../route/hoy/v2/ParadaFoto'
 import { BotonIr, CirculoDelDescanso, NAVEGAR } from './BloqueDescanso'
@@ -53,6 +56,15 @@ export function TarjetaDescansoAhora({ route, day, stop, siguiente, dateIso, aho
         </div>
       )}
     </div>
+  )
+}
+
+/** (V94a, guía §4.3) Al acabar el descanso: «¿Seguimos? Ahora toca el Panteón.», solo texto, encima de la parada. */
+export function LineaSeguimos({ siguiente }: { siguiente: Stop }) {
+  return (
+    <p data-hoy-descanso-seguimos className="flex-none px-1" style={{ font: "400 18px/1.25 'Instrument Serif',serif", color: '#1C2230' }}>
+      {contraer(DESCANSO.seguimos(conArticuloDe(siguiente.name)))}
+    </p>
   )
 }
 

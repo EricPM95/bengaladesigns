@@ -19,6 +19,8 @@ import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { fraseDeManana, type CasoDeManana } from '../../../../lib/textosCompanero'
 import { useVoz } from '../../../../lib/useVoz'
+import { tripModes } from '../../../../lib/arrivalReturn'
+import { horaCorta, minutosDe } from '../../../../lib/hoyParada'
 
 /**
  * (V73, «Hoy Al Acabar» AC1-AC3; V93b) «Mañana, viernes 27 · La Graciosa»: la tarjeta de lo de mañana (solo cuando no queda nada por hacer hoy).
@@ -88,12 +90,20 @@ export function TarjetaMananaOscura({ route, cuando, manana, dateIso }: { route:
   const voz = useVoz()
   // (V93b, guía §2.5) La frase de debajo del título: no repite el día ni la zona. Con una entrada que abre el día lo dice todo; con el Free Tour de primera no hay frase y queda su fila.
   const lugar = manana.titulo.replace(/^excursi[oó]n (a|al) /i, '')
+  // (V94a, guía §2.5) El día de la vuelta: con paradas antes del vuelo, cuál da tiempo a ver; sin paradas, la despedida (nunca «Vamos a aprovecharlo»). Con otro medio no se dice «aeropuerto».
+  const vuelo = tripModes(route).departure === 'avion' && route.departureFlightTime ? horaCorta(route.departureFlightTime) : null
+  const diaEnteroAntes = Boolean(vuelo) && (minutosDe(route.departureFlightTime ?? null) ?? 0) >= 20 * 60 && (dia ? numberedStopsOf(dia).filter((x) => !x.saltada).length >= 3 : false)
+  const casoDeLaVuelta: CasoDeManana = diaEnteroAntes
+    ? { caso: 'ultimo' }
+    : { caso: 'vuelta', primera: manana.primeraParada ? elSitio(manana.primeraParada) : null, vuelo, destino: nombreDelDestino }
   const caso: CasoDeManana | null = manana.reservaPrimera
     ? { caso: 'reserva', sitio: manana.reservaPrimera.quien, hora: manana.reservaPrimera.hora, llegada: manana.reservaPrimera.llegada }
     : manana.esExcursion
       ? { caso: 'excursion', lugar, hora: manana.salida?.hora ?? null, madruga: (manana.salida?.minutos ?? 24 * 60) < 10 * 60 }
-      : manana.esUltimo
-        ? { caso: 'ultimo' }
+      : manana.esVuelta
+        ? casoDeLaVuelta
+        : manana.esUltimo
+          ? { caso: 'ultimo' }
         : manana.libre
           ? { caso: 'libre' }
           : manana.primeraParada && !manana.primeraEsFreeTour

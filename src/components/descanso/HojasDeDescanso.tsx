@@ -3,6 +3,9 @@ import type { Coordinates, DayPlan, Route, Stop, TipoDescanso } from '../../lib/
 import { catalogoDeDescanso, DURACIONES, ICONO_DESCANSO, minutosHasta, paradaDeDescanso, opsDeQuitarDescanso, planearEnHueco, sitiosCerca, textoDuracion, type CatalogoDeDescanso, type DatosDelDescanso, type PlanDeHueco, type SitioDeDescanso } from '../../lib/descanso'
 import { aplicarOps, type Op } from '../../lib/hoyCambiarPlan'
 import type { NombreComida } from '../../lib/lineaDelDia'
+import { DESCANSO } from '../../lib/textosCompanero'
+import { useVoz } from '../../lib/useVoz'
+import { segunGrupo } from '../../lib/viajaEnGrupo'
 import { puntoDelAlojamiento } from '../../lib/direccionAlojamiento'
 import { alojamientoCubierto, estanciasDelViaje } from '../../lib/tuAlojamiento'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
@@ -55,6 +58,7 @@ export function HojaUnDescanso({ route, day, desde, inicial, onElegir, onCerrar 
       vivo = false
     }
   }, [route.destination])
+  const voz = useVoz()
   const [tipo, setTipo] = useState<TipoDescanso>(inicial?.descanso?.tipo ?? 'cafe')
   const [sitioId, setSitioId] = useState<string | null>(inicial?.descanso?.sitio?.id ?? null)
   const [minutos, setMinutos] = useState<number>(inicial?.durationMinutes ?? 30)
@@ -66,13 +70,14 @@ export function HojaUnDescanso({ route, day, desde, inicial, onElegir, onCerrar 
   const tercera = catalogo?.tercera_opcion ?? null
   const deTercera = lista.find((c) => c.sitio.id === elegido?.id) ?? null
   const minHotel = punto ? minutosHasta(desde, punto, enCoche) : null
-  const lineaHotel = hotel ? `Relájate el tiempo que necesites. ${hotel}${minHotel != null ? `, ${aTantos(minHotel, enCoche)}` : ''}.` : 'Relájate el tiempo que necesites en tu alojamiento.'
-  const lineaTercera = `${tercera === 'playa' ? 'Un rato de sol y mar antes de seguir.' : 'Siéntate a la sombra y disfruta del ambiente.'}${elegido ? ` ${elegido.nombre}${deTercera?.min != null ? `, ${aTantos(deTercera.min, enCoche)}` : ''}.` : ''}`
+  // (V94a, guía §4.3) Las líneas de la guía, con su versión de grupo.
+  const lineaHotel = hotel ? `${segunGrupo('Relajaos el tiempo que necesitéis', 'Relájate el tiempo que necesites')}. ${hotel}${minHotel != null ? `, ${aTantos(minHotel, enCoche)}` : ''}.` : DESCANSO.alojamiento(voz)
+  const lineaTercera = `${tercera === 'playa' ? DESCANSO.playa : DESCANSO.sombra(voz)}${elegido ? ` ${elegido.nombre}${deTercera?.min != null ? `, ${aTantos(deTercera.min, enCoche)}` : ''}.` : ''}`
   const esDeSitio = tipo === 'parque' || tipo === 'playa'
   const listo = !esDeSitio || Boolean(elegido)
   return (
     <HojaOpciones titulo="Un descanso" onCerrar={onCerrar} datos="un-descanso">
-      <OpcionTarjeta icono={ICONO_DESCANSO.cafe} titulo="Un café o una pausa" linea="Tómate un café, un helado o algo rápido para coger fuerzas." elegida={tipo === 'cafe'} datos="cafe" onClick={() => setTipo('cafe')} />
+      <OpcionTarjeta icono={ICONO_DESCANSO.cafe} titulo="Un café o una pausa" linea={DESCANSO.cafe(voz)} elegida={tipo === 'cafe'} datos="cafe" onClick={() => setTipo('cafe')} />
       <OpcionTarjeta icono={ICONO_DESCANSO.alojamiento} titulo="Descansar en el alojamiento" linea={lineaHotel} elegida={tipo === 'alojamiento'} datos="alojamiento" onClick={() => setTipo('alojamiento')} />
       {tercera && lista.length > 0 && <OpcionTarjeta icono={ICONO_DESCANSO[tercera]} titulo={tercera === 'playa' ? 'La playa' : 'Un parque o un jardín'} linea={lineaTercera} elegida={esDeSitio} datos={tercera} onClick={() => setTipo(tercera)} />}
       {esDeSitio && lista.length > 0 && (

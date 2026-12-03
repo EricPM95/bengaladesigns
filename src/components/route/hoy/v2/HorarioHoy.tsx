@@ -7,9 +7,12 @@ import { aplicarPropuesta, volverALaRutaOriginal } from '../../../../lib/hoyCamb
 import { aHora, diaAdmite, mejorDiaPara, opcionesDeDia, proponerPasarADia, proponerPasarSitios, unir, type Propuesta } from '../../../../lib/hoyCambiarPlan'
 import { ListaDeDias } from '../../dayDetail/ListaDeDias'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
-import { conA, fraseCortaDeHoy, paradasJustasDeHoy, parrafoDeHoy, proponerAdelantar, quienesLlegaTarde, textoDelAviso, ventanaDeHorario, type VentanaDeHorario } from '../../../../lib/hoyHorarios'
+import { cierreDicho, conA, fraseCortaDeHoy, paradasJustasDeHoy, parrafoDeHoy, proponerAdelantar, quienesLlegaTarde, textoDelAviso, ventanaDeHorario, type SitioJusto, type VentanaDeHorario } from '../../../../lib/hoyHorarios'
+import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
+import { HORARIOS, type Voz } from '../../../../lib/textosCompanero'
+import { useVoz } from '../../../../lib/useVoz'
 import { useRouteStore } from '../../../../store/useRouteStore'
-import { AvisoDeHoy, D_AVISO, FilaDeAviso, useAvisoCerrado } from './AvisosHoy'
+import { AvisoDeHoy, D_AVISO, FilaDeAviso, TarjetaDelCompanero, useAvisoCerrado } from './AvisosHoy'
 import { HojaSolucion } from './HojaSolucion'
 import { HojaPropuesta, TarjetaDelSitio, Titulo, useContexto } from './CambiarPlan'
 import { HojaV2 } from './HojasV2'
@@ -42,6 +45,8 @@ export function useVentanasDeHoy(route: Route, day: DayPlan, dateIso: string): V
 /** Por la mañana: «Para hoy: … cierra a las …». */
 export function TarjetaDeHorariosDeHoy({ day, dateIso, ventanas, visible }: { day: DayPlan; dateIso: string; ventanas: VentanaDeHorario[]; visible: boolean }) {
   const justas = useMemo(() => paradasJustasDeHoy(ventanas), [ventanas])
+  const voz = useVoz()
+  const importancia = useDestinationExcursions(day.city).importanciaPorSitio
   const [cerrado, cerrar] = useAvisoCerrado(`${day.id}:${dateIso}`, 'horario-manana')
   // (Prioridad 5, como la lista de «cierra hoy a las…»; el id hace que sea la primera de las de su prioridad.)
   if (!visible || cerrado || justas.length === 0) return null
@@ -49,12 +54,27 @@ export function TarjetaDeHorariosDeHoy({ day, dateIso, ventanas, visible }: { da
     <AvisoDeHoy id="cierre:0-para-hoy" prio={5}>
       {/* (V66, 14) Los cierres de la mañana, en la fila de aviso de siempre (`FilaDeAviso`): uno solo, su frase y debajo el resto; varios, juntos en una frase. Se va deslizándola hacia arriba. */}
       {justas.length === 1 ? (
-        <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={cap(fraseCortaDeHoy(justas[0]))} sub={parrafoDeHoy(justas[0], false).replace(/^Y también: /, '').slice(fraseCortaDeHoy(justas[0]).length + 1).trim() || undefined} onIrse={cerrar} datos={{ 'data-hoy-horarios-manana': '1', 'data-hoy-horarios-parrafo': justas[0].tipo }} />
+        <TarjetaDelCompanero {...textoDeLaManana(justas[0], voz, importancia[justas[0].v.stop.name] === 'imprescindible')} onIrse={cerrar} datos={{ 'data-hoy-horarios-manana': '1', 'data-hoy-horarios-parrafo': justas[0].tipo }} />
       ) : (
         <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={`Hoy hay ${justas.length} sitios con horario justo`} sub={justas.map((j) => fraseCortaDeHoy(j)).join(' · ')} onIrse={cerrar} datos={{ 'data-hoy-horarios-manana': String(justas.length) }} />
       )}
     </AvisoDeHoy>
   )
+}
+
+/**
+ * (V94a, guía §3.2b) El aviso de la mañana de UN sitio con horario justo, con la voz del compañero: «… es un lugar que tenemos que ver sí o sí» (imprescindible) u «Hoy toca …».
+ * Arriba, «Para hoy» (y la última entrada, si es la que manda); lo de «se ve igual por fuera» se conserva. Si lo justo es la APERTURA, el texto de siempre (la guía no lo cuenta).
+ */
+function textoDeLaManana(j: SitioJusto, voz: Voz, imprescindible: boolean): { etiqueta: string; frase: string } {
+  const parrafo = parrafoDeHoy(j, false).replace(/^Y también: /, '')
+  if (j.tipo !== 'cierre') return { etiqueta: 'Para hoy', frase: `${cap(fraseCortaDeHoy(j))}. ${parrafo.slice(fraseCortaDeHoy(j).length + 1).trim()}`.trim() }
+  const cierra = aHora(cierreDicho(j), false)
+  const ultima = /la última entrada es a las (\d{1,2}:\d{2})/.exec(parrafo)?.[1] ?? null
+  let frase = (imprescindible ? HORARIOS.imprescindible : HORARIOS.otro)(voz, j.v.nombre, cierra)
+  if (j.v.plural) frase = frase.replace(' es un lugar que', ' son un lugar que').replace('. Cierra a las', '. Cierran a las')
+  const cola = /( Y si lleg[^.]*\.)$/.exec(parrafo)?.[1] ?? ''
+  return { etiqueta: ultima ? `Para hoy · última entrada a las ${ultima}` : 'Para hoy', frase: contraer(frase + cola) }
 }
 
 /** En directo: «A este ritmo llegarías a … cuando ya ha cerrado» con [Ver solución]. */
@@ -103,7 +123,10 @@ export function AvisoDeHorarioEnDirecto({ route, day, dateIso, ubicacion, enCoch
     )
   }
   if (!tarde) return null
-  const { titulo, hora } = textoDelAviso(tarde)
+  const delAviso = textoDelAviso(tarde)
+  // (V94a, guía §3.2b) En directo, la frase del compañero (si aún no ha cerrado: cerrado ya, el aviso de siempre).
+  const titulo = tarde.tipo === 'cerrado' && !tarde.ya ? contraer(HORARIOS.enDirecto(tarde.v.nombre)).replace('ya haya cerrado', tarde.v.plural ? 'ya hayan cerrado' : 'ya haya cerrado') : delAviso.titulo
+  const hora = delAviso.hora
   // (V50; Design «Aviso Cierre» A2) El texto de arriba de la hoja y el botón, en «tú», con el sitio de la última entrada: «Hoy ya no llegas a los Museos Vaticanos. Te los pasamos al jueves 26, que tiene hueco y está abierto.»
   const conTextoDeCierre = (p: Propuesta): Propuesta => {
     const t = p.tarjetaDia

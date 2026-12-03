@@ -3,15 +3,16 @@
 //   node scripts/destino/_hoy3_listaDeEric.mjs
 import fs from 'node:fs'
 import { horaCorta, planDelViaje } from '../../shared/avisos/avisosDelViaje.js'
+import { cargarDatosDeAvisos } from '../../server/avisosViaje.js'
 
 const { route } = JSON.parse(fs.readFileSync('docs/dias/_hoy3_ruta_eric.json', 'utf8'))
-const datos = { tiempo: JSON.parse(fs.readFileSync('data/hoy/avisos_tiempo.json', 'utf8')), atardecer: JSON.parse(fs.readFileSync('src/data/sitiosDeAtardecer.json', 'utf8')) }
+const datos = cargarDatosDeAvisos()
 const NOMBRE = { llegada: 'Llegada', manana: 'Mañana', turno: 'Turno', tiempo_noche: 'Tiempo (noche antes)', atardecer: 'Atardecer', vuelta_manana: 'Vuelta (mañana)', vuelta_salir: 'Vuelta (antes de salir)' }
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 const dia = (iso) => `${DIAS[new Date(`${iso}T12:00:00Z`).getUTCDay()]} ${Number(iso.slice(8, 10))}`
 const hh = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 const lista = (extra = {}) => planDelViaje({ route, reservations: [], zona: 'Atlantic/Canary', datos, ...extra })
-const tabla = (avisos) => avisos.map((a) => `| ${hh(a.min)} | ${NOMBRE[a.tipo]} | ${a.texto} |`).join('\n')
+const tabla = (avisos) => avisos.map((a) => `| ${hh(a.min)} | ${NOMBRE[a.tipo]} | ${a.titulo} · ${a.frase} |`).join('\n')
 
 const base = lista()
 const fechas = [...new Set(base.map((a) => a.fecha))].sort()
@@ -30,12 +31,12 @@ const ejemplos = [
 for (const [que, previsiones] of ejemplos) {
   const l = lista({ meteo: (f) => previsiones[f] ?? meteo({}) })
   const n = l.filter((a) => a.tipo === 'tiempo_noche')
-  const m = l.find((a) => a.tipo === 'manana' && a.texto.includes(' Hoy ') && /Hoy (hay|va)/.test(a.texto))
-  md += `- Si hay ${que}: ${n.map((a) => `${dia(a.fecha)} a las ${hh(a.min)}: «${a.texto}»`).join(' · ')}${m ? ` · y la mañana de ese día lleva el tiempo: «${m.texto}»` : ''}\n`
+  const m = l.find((a) => a.tipo === 'manana' && /llover|lluvia|nubes|viento/.test(a.frase))
+  md += `- Si hay ${que}: ${n.map((a) => `${dia(a.fecha)} a las ${hh(a.min)}: «${a.titulo} · ${a.frase}»`).join(' · ')}${m ? ` · y la mañana de ese día lleva el tiempo: «${m.frase}»` : ''}\n`
 }
-md += `\n**«Sal ahora para llegar a tu turno»:** solo si apuntas una reserva o un turno con hora. Ejemplo: si reservas la Cueva de los Verdes a las 11:30 del martes 10, a esa hora de salir llega:\n\n`
+md += `\n**Antes de una entrada o un turno:** solo si apuntas una reserva o un turno con hora. Ejemplo: si reservas la Cueva de los Verdes a las 11:30 del martes 10, a esa hora de salir llega:\n\n`
 const conTurno = lista({ reservations: [{ id: 'cueva', kind: 'entrada', name: 'Cueva de los Verdes', placeNames: ['Cueva de los Verdes'], dateIso: '2026-11-10', time: '11:30' }] }).filter((a) => a.tipo === 'turno')
-md += `| ${conTurno.map((a) => `${hh(a.min)} | Turno | ${a.texto}`).join('') } |\n`
+md += `| ${conTurno.map((a) => `${hh(a.min)} | Turno | ${a.titulo} · ${a.frase}`).join('') } |\n`
 md = md.replace(/\| (\d\d:\d\d) \| Turno \|/, '| Hora | Aviso | Texto |\n| --- | --- | --- |\n| $1 | Turno |')
 md += `\n## Cómo se cuentan\n\n- La mañana sale 30 min antes de la hora de salir de casa, nunca antes de las 7:30 (el lunes 9 se sale a las 7:51: el aviso llega a las 7:30). El domingo 8 no lleva «mañana»: ya vas de camino y el aviso es el de la llegada.\n- La llegada: aterrizas a las ${route.arrivalFlightTime} + 10 min; «empiezas hacia las 11:25» es la hora útil del primer día (la del motor de coche).\n- El atardecer, 1 hora antes de la puesta de sol (calculada para ese día); con la parada del día si la hay (El Golfo, el Faro de Pechiguera…) o, si no, el sitio de atardecer más cercano a la zona de hoy.\n- El viernes 13: por la mañana, la hora límite del coche en la T1 (17:10); y 30 min antes de salir hacia el aeropuerto (sales a las 15:47) → 15:17.\n- Como mucho 4 al día y ninguno entre las 22:00 y las 7:30 (salvo el de llegada).\n`
 fs.writeFileSync('docs/dias/HOY3_AVISOS_DE_ERIC.md', md)

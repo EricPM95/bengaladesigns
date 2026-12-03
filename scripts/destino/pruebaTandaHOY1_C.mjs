@@ -98,7 +98,7 @@ if (PARTE === 'todas' || PARTE === '1') {
   const comp = sinComentarios(leer('src/components/route/hoy/AvisosDelTiempo.tsx'))
   debe(/applyAdjustedDay/.test(comp) && !/useEffect\([^]*applyAdjustedDay[^]*\[\s*meteo/.test(comp), 'AvisosDelTiempo: el día solo cambia al tocar [Cambiar…] (nada se mueve solo)')
   // V93b (antes → ahora): los textos de los botones salen del compañero ([Ver otro plan] y [Ver el cambio]).
-  debe(/data-deshacer-tiempo/.test(comp) && /data-ver-plan/.test(comp) && /Ver plan/.test(comp) && /TIEMPO\.boton\.cambio/.test(comp) && /lluvia: 'Ver otro plan', cambio: 'Ver el cambio'/.test(leer('src/lib/textosCompanero.ts')) && /HojaPropuesta/.test(comp),'AvisosDelTiempo: [Ver alternativa] y 32b [Ver plan] abren una propuesta (HOY2 C; antes C14/C15 con [Cambiar al plan de lluvia], [Volver al plan], [Seguir así] y [Seguir igual]), y [Deshacer]')
+  debe(/data-deshacer-tiempo/.test(comp) && !/data-ver-plan|data-ha-parado/.test(comp) && /TIEMPO\.boton\.cambio/.test(comp) && /lluvia: 'Ver otro plan', cambio: 'Ver el cambio'/.test(leer('src/lib/textosCompanero.ts')) && /HojaPropuesta/.test(comp), 'AvisosDelTiempo: [Ver alternativa] abre una propuesta, con [Deshacer]; (V94a) sin «Ha parado de llover» ni [Ver plan]')
   const hoy = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
   // HOY2 (C, 5-nov): antes → ahora → decisión de Eric: `<AvisosDelTiempo route day dateIso />` → lleva además `ubicacion` y `enCoche` (para la propuesta del plan de lluvia).
   debe(/<AvisosDelTiempo route=\{route\} day=\{day\} dateIso=\{dateIso\}[^>]*\/>/.test(hoy) && /<SinConexionHoy route=\{route\} day=\{day\} dateIso=\{dateIso\} \/>/.test(hoy), 'HoyDuranteV2: enganchados los avisos del tiempo y la línea sin conexión (una línea cada uno)')
@@ -215,44 +215,22 @@ if (PARTE === 'todas' || PARTE === '2') {
       const vuelta = await dia(ev, 2)
       debe(JSON.stringify(vuelta.stops) === JSON.stringify(antes.stops) && !vuelta.backup, 'lanzarote: [Deshacer] deja el día EXACTAMENTE como estaba')
 
-      // ── C15: ha parado de llover
+      // ── (V94a, orden de Eric; antes C15) «Ha parado de llover» ya no existe: con el plan de lluvia puesto y deja de llover, no sale ningún aviso; queda el [Deshacer].
       await poner(e, lluviaTarde, 12)
       await clic(ev, '[data-ver-alternativa]')
       await a.esp(300)
       await clic(ev, '[data-propuesta-aplicar]')
       await a.esp(700)
-      await poner(e, lluviaTarde, 12)
-      debe(!(await hay(ev, '[data-ha-parado-de-llover]')) && (await hay(ev, '[data-tiempo-cambiado=lluvia]')), 'lanzarote: con el plan de lluvia y SIN haber llovido todavía, C15 no sale (sigue el [Deshacer])')
       const llovioA = { probability: por((h) => (h === 13 || h === 14 ? 90 : 0)), precipitation: por(() => 0) }
       await poner(e, llovioA, 16)
-      debe(await hay(ev, '[data-ha-parado-de-llover]'), 'lanzarote: usando el plan de lluvia, si llovió y deja de llover sale C15 «Ha parado de llover»')
-      const c15 = await texto(ev, '[data-ha-parado-de-llover]')
-      debe(/Ha parado de llover/.test(c15) && /Ver plan/.test(c15), 'lanzarote: 32b «Ha parado de llover.» + [Ver plan] (HOY2 C; antes C15 llevaba «¿Volvemos al plan de antes?» + [Volver al plan] [Seguir así])')
-      await cap(a, 'lanzarote_c15_ha_parado')
-      await poner(e, { probability: por((h) => (h === 13 || h === 14 ? 90 : h === 17 ? 60 : 0)), precipitation: por(() => 0) }, 16)
-      debe(!(await hay(ev, '[data-ha-parado-de-llover]')) && (await hay(ev, '[data-tiempo-cambiado]')), 'lanzarote: si va a volver a llover en la hora siguiente, C15 no sale (sigue el [Deshacer])')
-      await poner(e, llovioA, 16)
+      debe(!(await hay(ev, '[data-ha-parado-de-llover]')) && !/ha parado de llover/i.test(await ev('document.body.innerText')) && (await hay(ev, '[data-tiempo-cambiado=lluvia]')), 'lanzarote: llovió y deja de llover: no sale «Ha parado de llover»; sigue el [Deshacer] del plan de lluvia')
       await marcarVista(ev, 2, 'Jameos del Agua')
-      // HOY2 (C): antes [Volver al plan] volvía de golpe → ahora [Ver plan] abre «¿Volvemos al plan?» y vuelve con [Aplicar]
-      await clic(ev, '[data-ver-plan]')
-      await a.esp(500)
-      await clic(ev, '[data-propuesta-aplicar]')
+      await clic(ev, '[data-deshacer-tiempo]')
       await a.esp(700)
       const vuelto = await dia(ev, 2)
-      debe(!vuelto.backup && vuelto.stops.map((s) => s.n).join('|') === antes.stops.map((s) => s.n).join('|') && vuelto.stops.find((s) => s.n === 'Jameos del Agua').v === true, 'lanzarote: [Volver al plan] restaura el plan de antes y conserva lo ya visto')
-      // «Seguir así»
+      debe(!vuelto.backup && vuelto.stops.map((s) => s.n).join('|') === antes.stops.map((s) => s.n).join('|') && vuelto.stops.find((s) => s.n === 'Jameos del Agua').v === true, 'lanzarote: [Deshacer] restaura el plan de antes y conserva lo ya visto')
       await marcarVista(ev, 2, 'Jameos del Agua', false)
-      await poner(e, lluviaTarde, 12)
-      await clic(ev, '[data-ver-alternativa]')
       await a.esp(300)
-      await clic(ev, '[data-propuesta-aplicar]')
-      await a.esp(500)
-      await poner(e, llovioA, 16)
-      await clic(ev, '[data-ha-parado-de-llover] [data-hoy-aviso-x]')
-      await a.esp(500)
-      debe(!(await hay(ev, '[data-ha-parado-de-llover]')) && (await dia(ev, 2)).backup, 'lanzarote: [Seguir así] quita C15 y se queda el plan de lluvia (con su [Deshacer])')
-      await clic(ev, '[data-deshacer-tiempo]')
-      await a.esp(500)
 
       // «Hoy toca descansar»
       await ev("(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('trazo:hoy1:tiempo')) localStorage.removeItem(k); return true })()")

@@ -360,7 +360,10 @@ await sec(async () => {
   debe(!(await hay(a, '[data-hoy-atardecer]')), 'H13', 'a las 15:00 (más de 2 h antes de la puesta) todavía no sale el atardecer')
   await ir(a, { dia: 0, min: 16 * 60 + 45, mut })
   // (V66/V70) La tarjeta dice el título («Hoy ves el atardecer en el Pincio»), el detalle («Llega un cuarto de hora antes…») y, en su etiqueta, la hora del sol (18:26).
-  debe(/^Hoy ves el atardecer en el Pincio$/.test((await txt(a, '[data-hoy-atardecer-titulo]')) ?? '') && /Llega un cuarto de hora antes, que es cuando más bonito está\./.test((await txt(a, '[data-hoy-atardecer-texto]')) ?? '') && /18:26/.test((await txt(a, '[data-hoy-atardecer]')) ?? ''), 'H13', `el atardecer con su sitio (${await txt(a, '[data-hoy-atardecer]')})`)
+  // (V94a, guía §5.7) El atardecer va en la zona de avisos de arriba (uno a la vez): si va detrás de otro, se abre el «+N».
+  await a.evaluar("(() => { if (!document.querySelector('[data-hoy-avisos-desplegados]')) document.querySelector('[data-hoy-aviso-mas]')?.click(); return true })()")
+  await new Promise((r) => setTimeout(r, 800))
+  debe(/^Hoy ves el atardecer en el Pincio$/.test((await txt(a, '[data-hoy-atardecer-titulo]')) ?? '') && /Llega un cuarto de hora antes: es cuando más bonito está\./.test((await txt(a, '[data-hoy-atardecer-texto]')) ?? '') && /18:26/.test((await txt(a, '[data-hoy-atardecer]')) ?? ''), 'H13', `el atardecer con su sitio (${await txt(a, '[data-hoy-atardecer]')})`)
   const href = await atr(a, '[data-hoy-atardecer-como-llegar]', 'href')
   debe(/google\.com\/maps\/dir/.test(href ?? '') && /travelmode=walking/.test(href ?? ''), 'H13', '[Cómo llegar] al sitio, a pie')
   await captura(a, 'H13_atardecer', '[data-hoy-atardecer]')

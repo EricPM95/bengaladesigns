@@ -20,7 +20,7 @@ export function fraseDelPlanDeLluvia(texto: string | undefined | null): string {
   // (V70, V63-22) Los textos de Roma (`listas.json`) ya son frases completas escritas a mano («Si llueve, la Basílica y el Panteón ya van por dentro; …»): no se les pone nada delante.
   // Solo se limpia por si llegara uno antiguo («**🌧 Si llueve:** …») y se pone la mayúscula y el punto.
   const t = (texto ?? '').replace(/\*\*/g, '').replace(/^\s*🌧\s*/u, '').replace(/^Si llueve:\s*/i, '').trim()
-  if (!t) return 'Va a llover. Te proponemos un plan a cubierto.'
+  if (!t) return 'Parece que puede llover. ¿Miramos un plan a cubierto, por si acaso?'
   const cierre = /[.!?]$/.test(t) ? t : `${t}.`
   return cierre.charAt(0).toUpperCase() + cierre.slice(1)
 }
@@ -48,7 +48,7 @@ const mantieneReservas = (day: DayPlan, ctx: Contexto) => mantieneDe(itemsDe(num
 const intactas = (day: DayPlan, ctx: Contexto): string[] => numberedStopsOf(day).filter((s) => ctx.fijasDe(day).has(s.id)).map((s) => s.id)
 
 /** Las propuestas de un aviso del tiempo de Lanzarote: el cambio por lo de cubierto (o por otro mirador) y, en la lluvia, «Hoy toca descansar». */
-export function proponerAlternativaDelTiempo(p: { day: DayPlan; aviso: AvisoTiempo; ctx: Contexto }): Propuesta[] {
+export function proponerAlternativaDelTiempo(p: { day: DayPlan; aviso: AvisoTiempo; ctx: Contexto; /** (V94a, guía §3.2) La frase de la tarjeta de lluvia (según la probabilidad): la hoja dice lo mismo. */ intro?: string; /** La previsión marca 70 % o más. */ segura?: boolean }): Propuesta[] {
   const { day, aviso, ctx } = p
   const salida: Propuesta[] = []
   const salen = con(aviso.salen.map((s) => s.nombre))
@@ -62,7 +62,7 @@ export function proponerAlternativaDelTiempo(p: { day: DayPlan; aviso: AvisoTiem
       tipo: 'lluvia',
       // (V69) El botón dice lo que hace en cada caso: lluvia, el plan de lluvia; viento, cambiar de sitio; nubes, cambiar de mirador.
       boton: aviso.tipo === 'viento' ? 'Cambiar de sitio' : aviso.tipo === 'nubes' ? 'Cambiar de mirador' : 'Usar el plan de lluvia',
-      intro: aviso.tipo === 'lluvia' ? `Va a llover ${aviso.cuando}. Te proponemos un plan a cubierto.` : aviso.texto,
+      intro: aviso.tipo === 'lluvia' ? (p.intro ?? `Parece que ${aviso.cuando} puede llover. ¿Miramos un plan a cubierto, por si acaso?`) : aviso.texto,
       cambia: {
         titulo: `${cap(listaDeNombres(salen))} ${salen.length > 1 ? 'salen' : 'sale'}; ${entran.length > 1 ? 'entran' : 'entra'} ${listaDeNombres(entran)}`,
         detalle: aviso.tipo === 'lluvia' ? (reserva ? 'Es una visita a cubierto y pide reserva: mírala antes de ir.' : 'Es una visita a cubierto.') : aviso.tipo === 'nubes' ? 'Con mejor cielo que el mirador de antes.' : 'Es un sitio a resguardo del viento.',
@@ -80,7 +80,7 @@ export function proponerAlternativaDelTiempo(p: { day: DayPlan; aviso: AvisoTiem
     salida.push({
       id: 'tiempo-descansar',
       tipo: 'lluvia',
-      intro: `Va a llover ${aviso.cuando}. Si prefieres no mojarte, hoy toca descansar.`,
+      intro: `${p.segura ? `La previsión marca lluvia ${aviso.cuando}` : `Es posible que ${aviso.cuando} llueva`}. Si prefieres no mojarte, hoy toca descansar.`,
       cambia: { titulo: `${cap(listaDeNombres(todas))} ${todas.length > 1 ? 'salen' : 'sale'} de tu día`, detalle: 'Hoy toca descansar: quitamos lo que queda al aire libre.' },
       mantiene: { titulo: mantiene.titulo, detalle: 'Las reservas no se tocan.' },
       ops: [opParadas(day, despues)],
@@ -95,7 +95,7 @@ export function proponerAlternativaDelTiempo(p: { day: DayPlan; aviso: AvisoTiem
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
 
 /** Roma: «Si llueve» (la línea del día) como propuesta: lo que sale, lo que entra y el [Aplicar]. Sin cambio que hacer (nada sale ni entra): vacío. */
-export function proponerSiLlueveRoma(p: { day: DayPlan; ctx: Contexto }): Propuesta[] {
+export function proponerSiLlueveRoma(p: { day: DayPlan; ctx: Contexto; /** (V94a) La frase según la probabilidad, para un destino sin texto de lluvia escrito. */ intro?: string }): Propuesta[] {
   const { day, ctx } = p
   const plan = day.rainPlan
   if (!plan || day.rainBackup || (plan.remove.length === 0 && plan.add.length === 0)) return []
@@ -115,7 +115,7 @@ export function proponerSiLlueveRoma(p: { day: DayPlan; ctx: Contexto }): Propue
     {
       id: 'tiempo-si-llueve',
       tipo: 'lluvia',
-      intro: fraseDelPlanDeLluvia(plan.text),
+      intro: plan.text?.trim() ? fraseDelPlanDeLluvia(plan.text) : (p.intro ?? fraseDelPlanDeLluvia(null)),
       cambia: { titulo: partes.join('; ') || 'Tu día se ajusta a la lluvia', detalle: entran.length ? 'Es una visita a cubierto.' : 'Lo que queda al aire libre se acorta.' },
       mantiene: { titulo: mantiene.titulo, detalle: 'Las reservas no se tocan.' },
       ops: [opParadas(day, despues)],
@@ -126,7 +126,7 @@ export function proponerSiLlueveRoma(p: { day: DayPlan; ctx: Contexto }): Propue
   ]
 }
 
-/** «¿Volvemos al plan?»: la propuesta contraria, cuando ha parado de llover. Lo de la lluvia se va y vuelve lo de antes; lo que entró se queda para otro día. */
+/** «¿Volvemos al plan?»: la propuesta contraria, cuando el viajero pide volver (V94a: la app ya no dice que ha parado de llover). Lo de la lluvia se va y vuelve lo de antes; lo que entró se queda para otro día. */
 export function proponerVolverAlPlan(p: { day: DayPlan; ctx: Contexto }): Propuesta[] {
   const { day, ctx } = p
   if (!day.rainBackup) return []
@@ -138,7 +138,7 @@ export function proponerVolverAlPlan(p: { day: DayPlan; ctx: Contexto }): Propue
     {
       id: 'tiempo-volver',
       tipo: 'vuelta_lluvia',
-      intro: 'Ha parado de llover.',
+      intro: 'Volvemos a tu ruta de antes.',
       cambia: {
         titulo: vuelven.length ? `${cap(listaDeNombres(vuelven))} ${vuelven.length > 1 ? 'vuelven' : 'vuelve'} a tu ruta` : 'Tu ruta vuelve a ser la de antes',
         detalle: seQuedan.length ? `Y ${listaDeNombres(seQuedan)} se ${seQuedan.length > 1 ? 'quedan' : 'queda'} para otro día.` : 'Lo que cambió por la lluvia vuelve a su sitio.',

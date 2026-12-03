@@ -19,6 +19,8 @@ import { cobroActivo, cobroSoloAdmins } from './logros/pase.js'
 import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
+import { descodificarAviso, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
+import { nombreVisible } from '../shared/nombres/nombreVisible.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const leer = (ruta) => JSON.parse(readFileSync(join(AQUI, '..', ruta), 'utf8'))
@@ -33,7 +35,14 @@ const leerSiExiste = (ruta, porDefecto) => {
     return porDefecto
   }
 }
-export const cargarDatosDeAvisos = () => ({ tiempo: leer('data/hoy/avisos_tiempo.json'), atardecer: leerSiExiste('src/data/sitiosDeAtardecer.json', {}) })
+// (V94a) Los artículos y la puntualidad solo cambian cómo se dice: si faltaran, los avisos salen igual (sin afirmar que nadie es puntual).
+const DESTINOS_CON_PUNTUALIDAD = ['roma', 'lanzarote']
+export const cargarDatosDeAvisos = () => ({
+  tiempo: leer('data/hoy/avisos_tiempo.json'),
+  atardecer: leerSiExiste('src/data/sitiosDeAtardecer.json', {}),
+  articulos: leerSiExiste('data/logros/articulos.json', {}),
+  puntualidad: Object.fromEntries(DESTINOS_CON_PUNTUALIDAD.map((d) => [d, leerSiExiste(`data/dias/${d}/_puntualidad.json`, {})])),
+})
 
 /** Adónde mirar el tiempo de un día: la primera parada con coordenadas de verdad, adonde va el coche o el centro de la isla. */
 const CENTRO_POR_DESTINO = { lanzarote: { lat: 29.0, lng: -13.6 } }
@@ -68,12 +77,12 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
   }
 
   /** Manda un texto a todos los móviles de una persona. Devuelve a cuántos llegó. Una suscripción caducada se borra. */
-  async function mandar(webpush, subs, cuerpo, { tag, url = '/?hoy=1' } = {}) {
-    const titulo = marca().nombre
+  async function mandar(webpush, subs, cuerpo, { tag, url = '/?hoy=1', titulo = null } = {}) {
+    const encabezado = titulo || marca().nombre
     let llegados = 0
     for (const sub of subs) {
       try {
-        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.claves }, JSON.stringify({ titulo, cuerpo, url, tag }))
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.claves }, JSON.stringify({ titulo: encabezado, cuerpo, url, tag }))
         llegados++
       } catch (error) {
         if (error?.statusCode === 404 || error?.statusCode === 410) await rpc('borrar_suscripcion', { p_endpoint: sub.endpoint }).catch(() => undefined)
@@ -86,6 +95,25 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     const { data, error } = await admin.from('push_suscripciones').select('endpoint, claves').eq('user_id', uid)
     if (error) throw new Error(`push_suscripciones: ${error.message}`)
     return data ?? []
+  }
+
+  /**
+   * (V94a) El nombre de pila para «¡Buenos días, Eric!» (`travelers.nombre`). CADA CUÁNTO: solo al ir a mandar de verdad un aviso que lleva nombre (el buenos días: una vez por persona y día de viaje), una vez por persona y vuelta.
+   * CUÁNTO BAJA: 1 fila, 1 columna (menos de 0,1 KB). Sin nombre o con un fallo, el aviso sale igual sin él.
+   */
+  const nombreDePila = async (uid, caches) => {
+    if (!caches.nombres.has(uid)) {
+      let nombre = null
+      try {
+        const { data, error } = await admin.from('travelers').select('nombre').eq('id', uid).maybeSingle()
+        if (error) throw new Error(error.message)
+        nombre = nombreVisible(String(data?.nombre ?? '').trim().split(/\s+/)[0]) || null
+      } catch (error) {
+        log.warn?.('[avisos-viaje] no se pudo leer el nombre:', error.message)
+      }
+      caches.nombres.set(uid, nombre)
+    }
+    return caches.nombres.get(uid)
   }
 
   /** Los compañeros de cada viaje compartido (trip_id → [user_id]). Sin la tabla o con un fallo, nadie más: el dueño sigue recibiendo los suyos. */
@@ -163,7 +191,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     if (!envio.webpush) return { ok: true, enviados: 0, motivo: envio.motivo }
     const replanificados = await planificar(instante)
     const debidos = (await rpc('avisos_programados_debidos', { p_ahora: instante.toISOString(), p_retraso_min: MAX_RETRASO_MIN })) ?? []
-    const caches = { pases: new Map(), admins: new Map(), subs: new Map() }
+    const caches = { pases: new Map(), admins: new Map(), subs: new Map(), nombres: new Map() }
     let enviados = 0
     let revisados = 0
     // (Arreglo, 6-nov; decisión de Eric) Los compañeros de un viaje compartido reciben los avisos igual que el dueño, cada uno en su móvil, con su pase y con SU interruptor «Avisos en el móvil» (su suscripción): cada uno puede apagarlos en Ajustes.
@@ -185,7 +213,11 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
           const clave = `${aviso.trip_id}|${aviso.clave}`
           const nuevo = await rpc('avisos_viaje_reservar', { p_uid: uid, p_trip: aviso.trip_id, p_clave: clave, p_tipo: aviso.tipo, p_para: new Date(aviso.para).toISOString() })
           if (!nuevo) continue // ya se mandó (o lo está mandando otra vuelta de la tarea)
-          const llegados = await mandar(envio.webpush, subs, aviso.texto, { tag: clave })
+          // (V94a) El texto guardado trae el título y la frase, para una persona y en grupo (hay más personas unidas al viaje).
+          const grupo = (miembros.get(aviso.trip_id) ?? []).some((m) => m !== aviso.user_id)
+          const nombre = llevaNombre(aviso.texto) ? await nombreDePila(uid, caches) : null
+          const { titulo, cuerpo } = descodificarAviso(aviso.texto, { grupo, nombre })
+          const llegados = await mandar(envio.webpush, subs, cuerpo, { tag: clave, titulo })
           if (llegados > 0) enviados++
           else {
             await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave }) // no llegó a ningún móvil: se reintenta en la vuelta siguiente

@@ -10,7 +10,11 @@ import { estaAqui, urlComoLlegar } from '../../../../lib/hoyParada'
 import { proponerAnadir, stopDeCandidato, type Propuesta } from '../../../../lib/hoyCambiarPlan'
 import { aplicarPropuesta, volverALaRutaOriginal } from '../../../../lib/hoyCambiarPlanAplicar'
 import { useCompaneroStore } from '../../../../lib/hoyCompanero'
-import { decidirQueHago, estaIluminado, type QueHago } from '../../../../lib/hoyQueHago'
+import { conArticuloDe, decidirQueHago, estaIluminado, minutosTexto, type QueHago } from '../../../../lib/hoyQueHago'
+import { contraer } from '../../../../lib/articulos'
+import { QUE_HAGO } from '../../../../lib/textosCompanero'
+import { useVoz } from '../../../../lib/useVoz'
+import { CruzDeHoja } from '../../../ui/CruzDeHoja'
 import type { FraseDeAtardecer } from '../../../../lib/puestaDeSolYManana'
 import { alCambiarSugerencias, sugerenciasDelCompanero } from '../../../../lib/sugerenciasCompanero'
 import { Icono } from '../../../ui/Icono'
@@ -60,6 +64,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
   const ofrecido = useCompaneroStore((s) => s.ofrecido)
   const radio = useRadioDeParada(useSyncStore((s) => s.activeTripId) ?? route.id, siguiente?.name ?? '')
   const [abierta, setAbierta] = useState(false)
+  const voz = useVoz()
   const [paso, setPaso] = useState<'inicio' | 'comer' | 'anadir' | 'descanso' | 'parada' | 'parada-propuesta'>('inicio')
   // El catálogo de la ciudad del día (el de «Añadir parada» de DÍAS). /api/destination-places: una vez por destino y sesión, cacheado en el móvil.
   const pool = useDestinationPool(day.city, paso === 'parada')
@@ -76,7 +81,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
   const desde = ubicacion ?? (anterior && hasRealCoordinates(anterior.coordinates) ? anterior.coordinates : null) ?? casa ?? null
   const aqui = Boolean(siguiente && estaAqui(ubicacion, siguiente, radio))
   const q = useMemo(
-    () => (resolved ? decidirQueHago({ day, siguiente, desde, ahoraMin, enCoche, lugares: places, coleccionDe, ofrecido, comida, hayAtardecer: Boolean(fraseAtardecer), aqui, route }) : null),
+    () => (resolved ? decidirQueHago({ dateIso, day, siguiente, desde, ahoraMin, enCoche, lugares: places, coleccionDe, ofrecido, comida, hayAtardecer: Boolean(fraseAtardecer), aqui, route }) : null),
     [resolved, day, siguiente, desde?.lat, desde?.lng, ahoraMin, enCoche, places, coleccionDe, ofrecido, comida, fraseAtardecer, aqui, route], // eslint-disable-line react-hooks/exhaustive-deps
   )
   const aquiEn = llegadoA ?? (aqui ? (siguiente?.id ?? null) : null)
@@ -133,14 +138,21 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
       {abierta && paso === 'inicio' && (
         <HojaV2 onCerrar={cerrar} etiqueta="¿Qué hago ahora?" fondo={MARFIL}>
           <div data-que-hago-hoja={q.tipo} className="flex flex-col gap-3">
-            <Titulo texto="¿Qué hago ahora?" onCerrar={cerrar} />
+            {/* (V94a, guía §4.1) El título, según el momento. */}
+            {q.tipo === 'hueco' && siguiente ? (
+              <TituloLargo texto={contraer(QUE_HAGO.libre(voz, `${Math.floor(q.libreMin / 5) * 5} min`, conArticuloDe(siguiente.name)))} onCerrar={cerrar} />
+            ) : !siguiente ? (
+              <TituloLargo texto={QUE_HAGO.todoVisto(voz)} onCerrar={cerrar} />
+            ) : (
+              <Titulo texto={QUE_HAGO.normal(voz)} onCerrar={cerrar} />
+            )}
             {/* (V93a; Design «Que hago ahora», Q1) Arriba, siempre, las dos cosas que se pueden poner ahora. */}
-            <FilaDeArriba datos="descanso" titulo="Tomarse un descanso" linea="Para un rato y coge fuerzas." icono={ICONO_DESCANSO.cafe} dorada onClick={() => setPaso('descanso')} />
-            <FilaDeArriba datos="parada" titulo="Añadir una parada" linea="Elige un sitio y la añadimos a continuación." icono={ICONOS_OPCION.mas} onClick={() => setPaso('parada')} />
-            <div className="flex flex-col gap-3 rounded-[20px] p-4" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}>
+            <FilaDeArriba datos="descanso" titulo={QUE_HAGO.descanso} linea="Para un rato y coge fuerzas." icono={ICONO_DESCANSO.cafe} dorada onClick={() => setPaso('descanso')} />
+            <FilaDeArriba datos="parada" titulo={QUE_HAGO.parada} linea="Elige un sitio y la añadimos a continuación." icono={ICONOS_OPCION.mas} onClick={() => setPaso('parada')} />
+            {(siguiente || q.tipo === 'atardecer') && <div className="flex flex-col gap-3 rounded-[20px] p-4" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}>
               {q.tipo === 'hueco' && (
                 <>
-                  <span data-que-hago-frase style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{q.frase}</span>
+                  <span data-que-hago-frase style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{displayStopName(q.candidato.nombre)} · a {minutosTexto(q.ida)}</span>
                   {q.coleccion && (
                     <span data-que-hago-coleccion className="text-[12.5px] font-semibold" style={{ color: '#8E6820' }}>
                       Te da una gema de la colección «{q.coleccion}».
@@ -180,7 +192,7 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
                   )}
                 </>
               )}
-            </div>
+            </div>}
             <IdeasYPendientesHoy route={route} day={day} dateIso={dateIso} desde={ubicacion ?? casa ?? null} enCoche={enCoche} ahoraMin={ahoraMin} />
           </div>
         </HojaV2>
@@ -218,6 +230,16 @@ export function QueHagoAhora({ route, day, dateIso, siguiente, anterior, ubicaci
         />
       )}
     </>
+  )
+}
+
+/** (V94a) Un título que es una frase: la misma letra, más pequeña, con la cruz de siempre. */
+function TituloLargo({ texto, onCerrar }: { texto: string; onCerrar: () => void }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <span data-que-hago-titulo style={{ font: "400 23px/1.18 'Instrument Serif',serif", textWrap: 'balance' as never }}>{texto}</span>
+      <CruzDeHoja enLinea onCerrar={onCerrar} />
+    </div>
   )
 }
 

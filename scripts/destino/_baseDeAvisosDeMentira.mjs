@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 
 const huellaDe = (v) => createHash('md5').update(JSON.stringify(v.route ?? '') + '|' + JSON.stringify(v.bookings ?? '')).digest('hex')
 
-export function crearBaseDeAvisos({ viajes, pases = [{ estado: 'activo', destino: 'Lanzarote' }], subs = [{ endpoint: 'https://push.example.test/1', claves: { p256dh: 'a', auth: 'b' } }], prueba = null, miembros = [], usuarios = {} }) {
+export function crearBaseDeAvisos({ viajes, pases = [{ estado: 'activo', destino: 'Lanzarote' }], subs = [{ endpoint: 'https://push.example.test/1', claves: { p256dh: 'a', auth: 'b' } }], prueba = null, miembros = [], usuarios = {}, nombres = {} }) {
   const reservados = new Set()
   const borradas = []
   const planes = new Map() // trip_id → { huella, en }
@@ -76,11 +76,13 @@ export function crearBaseDeAvisos({ viajes, pases = [{ estado: 'activo', destino
     },
   }
   const builder = (tabla) => {
+    let id = null
     const b = {
       select: () => b,
-      eq: () => b,
+      eq: (columna, valor) => { if (columna === 'id') id = valor; return b },
       in: () => b,
-      maybeSingle: async () => ({ data: tabla === 'hoy_prueba' ? cuenta('hoy_prueba', prueba) : null, error: null }),
+      // (V94a) `travelers`: solo el nombre de quien va a recibir el «¡Buenos días, …!».
+      maybeSingle: async () => ({ data: tabla === 'hoy_prueba' ? cuenta('hoy_prueba', prueba) : tabla === 'travelers' ? cuenta('travelers', { nombre: nombres[id] ?? null }) : null, error: null }),
       then: (ok) => ok({ data: cuenta(tabla, tabla === 'push_suscripciones' ? subs : tabla === 'trip_members' ? miembros : []), error: null }),
     }
     return b

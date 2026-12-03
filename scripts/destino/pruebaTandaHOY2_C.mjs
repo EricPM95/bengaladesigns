@@ -461,7 +461,8 @@ try {
     await a.esp(700)
     const t = (await hoja(a)) ?? ''
     debe(/Plan de lluvia/.test(t), '32 titulo', '«Plan de lluvia»')
-    debe(/Va a llover esta tarde\. Te proponemos un plan a cubierto\./.test(t), '32 intro', `«Va a llover esta tarde. Te proponemos un plan a cubierto.» (${t.slice(0, 140)})`)
+    // (V94a, guía §3.2) La hoja dice la frase de la guía según la probabilidad (aquí, 90 %).
+    debe(/Parece que esta tarde va a llover\./.test(t) && !/Te proponemos un plan a cubierto/.test(t), '32 intro', `la hoja empieza con la frase de la guía (${t.slice(0, 160)})`)
     debe(!/Cambia:|Se mantiene:|Aplicar|Volver a mi ruta original/.test(t) && /Dejarlo como está/.test(t) && /Usar el plan de lluvia/.test(t) && /Ver otra opción/.test(t), '32 formato', 'formato nuevo: resumen / [Usar el plan de lluvia] / [Ver otra opción] / «Dejarlo como está» (V43)')
     debe(/Lugares pendientes/.test((await txt(a, '[data-cambiar-hoja=propuesta]')) ?? '') && /Hoy, en lugar de|Entra/.test((await txt(a, '[data-cambiar-hoja=propuesta]')) ?? ''), '32 cambia', `lo que sale y lo que entra (${await txt(a, '[data-cambiar-hoja=propuesta]')})`)
     debe(/Sigue igual/.test((await txt(a, '[data-cambiar-hoja=propuesta]')) ?? ''), '32 mantiene', 'lo que sigue igual (la franja verde; las reservas no se tocan)')
@@ -490,31 +491,11 @@ try {
     await a.esp(600)
     await clic(a, '[data-propuesta-aplicar]')
     await a.esp(900)
-    debe(!(await hay(a, '[data-ha-parado-de-llover]')), '32b aun', 'con lluvia por delante, no sale «Ha parado de llover»')
+    // (V94a, orden de Eric; antes 32b) «Ha parado de llover» ya no existe: deja de llover y no sale nada.
     const PARO = { probability: por((h) => (h >= 14 && h <= 16 ? 90 : 0)), precipitation: por((h) => (h >= 14 && h <= 16 ? 1.2 : 0)), cloud: por(() => 10), gust: por(() => 15) }
     await a.evaluar(`(() => { window.__hoy1Tiempo = ${JSON.stringify(PARO)}; window.__hoy1HoraLocal = 18; window.dispatchEvent(new Event('hoy1-tiempo')); return true })()`)
     await a.esp(1500)
-    debe(await hay(a, '[data-ha-parado-de-llover]'), '32b aviso', 'al parar de llover sale el aviso')
-    debe(/Ha parado de llover/.test((await txt(a, '[data-ha-parado-de-llover]')) ?? '') && (await hay(a, '[data-ver-plan]')), '32b aviso', '«Ha parado de llover.» con [Ver plan]')
-    debe(await hay(a, '[data-ha-parado-de-llover] [data-hoy-aviso-x]'), '32b X', 'lleva su X')
-    await capturaEntera(a, 'lluvia_32b_ha_parado')
-    const conLluvia = await snap()
-    await clic(a, '[data-ver-plan]')
-    await a.esp(700)
-    const v = (await hoja(a)) ?? ''
-    debe(/¿Volvemos al plan\?/.test(v), '32b titulo', '«¿Volvemos al plan?»')
-    debe(/Ha parado de llover\./.test(v) && /Lugares pendientes/.test(v) && /Hoy, en lugar de/.test(v), '32b texto', `lo que vuelve a tu ruta y lo que se queda para otro día (${v.slice(0, 220)})`)
-    debe(!/Cambia:|Se mantiene:|Aplicar|Volver a mi ruta original/.test(v) && /Sigue igual/.test(v) && /Volver a mi plan/.test(v) && /Dejarlo como está/.test(v), '32b formato', 'formato nuevo: [Volver a mi plan] / «Dejarlo como está» (V43)')
-    debe((await snap()) === conLluvia, '32b nada solo', 'ver el plan no mueve nada')
-    await capturaHoja(a, 'lluvia_32b_volvemos')
-    await clic(a, '[data-propuesta-aplicar]')
-    await a.esp(1000)
-    d = await dia3()
-    debe(d.backup === null && d.stops.some((s) => /Har[ií]a y el Valle/.test(s.n)), '32b aplicar', 'el plan de antes vuelve')
-    await clic(a, '[data-aviso-de-abajo-accion]')
-    await a.esp(800)
-    debe((await snap()) === conLluvia, '32b deshacer', '[Deshacer] vuelve al plan de lluvia')
-    // «Volver a mi ruta original» deja el día como estaba al empezar
+    debe(!(await hay(a, '[data-ha-parado-de-llover]')) && !/ha parado de llover/i.test(await a.evaluar('document.body.innerText')), '32b fuera', 'al parar de llover no sale ningún aviso')
     // V43 §1: sin botón «Volver a mi ruta original» en la hoja; se usa deshacer-todo del almacén.
     await a.evaluar("(async () => { (await import('/src/lib/hoyCambiarPlanAplicar.ts')).volverALaRutaOriginal(); return true })()")
     await a.esp(900)
@@ -604,7 +585,7 @@ try {
   })
 
   /* ───────────── 6. Sin textos de Roma en Lanzarote ───────────── */
-  debe(textosVistos.length >= 8, 'sin_roma', `se han leído ${textosVistos.length} hojas`)
+  debe(textosVistos.length >= 7, 'sin_roma', `se han leído ${textosVistos.length} hojas`)
   debe(!textosVistos.some((t) => ROMA.test(t)), 'sin_roma', `ninguna hoja de Lanzarote habla de Roma (${textosVistos.filter((t) => ROMA.test(t)).map((t) => (t.match(ROMA) ?? [''])[0]).join(',')})`)
 } finally {
   a.cerrar()

@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { lugarCon } from '../../../../lib/articulos'
+import { contraer, elSitio, lugarCon } from '../../../../lib/articulos'
+import { RETRASO, unirY, type Voz } from '../../../../lib/textosCompanero'
+import { useVoz } from '../../../../lib/useVoz'
 import { displayStopName } from '../../../../lib/format'
 import { aHora, claseDe, delDia, minDe, proponerPasarSitios, retrasoDeAhora, type Propuesta } from '../../../../lib/hoyCambiarPlan'
 import { aplicarPropuesta } from '../../../../lib/hoyCambiarPlanAplicar'
@@ -88,6 +90,9 @@ interface CuerpoProps {
   variante: string
   /** (V84, H6) Lo que va entre el texto y las tarjetas (la lista de «cuáles viste», con su botón de subir foto). */
   arriba?: React.ReactNode
+  /** (V94a) Los botones de la frase del retraso («Sí, a mañana» · «Sigo igual»). */
+  textoPasar?: string
+  textoDejar?: string
 }
 
 /** El cuerpo común de las cinco: título, texto, línea gris, tarjetas, franja verde y los botones. */
@@ -119,7 +124,7 @@ function CuerpoDeLaHoja(p: CuerpoProps) {
             ) : (
               <>
                 <button type="button" onClick={() => p.onElegir(p.pasar as Propuesta)} data-cierre-pasar className="mt-1 flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
-                  {uno ? 'Pasarlo a otro día' : 'Pasarlos a otros días'}
+                  {p.textoPasar ?? (uno ? 'Pasarlo a otro día' : 'Pasarlos a otros días')}
                 </button>
                 {p.pendientes && (
                   <button type="button" onClick={() => p.onElegir(p.pendientes as Propuesta)} data-cierre-pendientes className="flex min-h-12 items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold" style={BOTON_CLARO}>
@@ -128,12 +133,38 @@ function CuerpoDeLaHoja(p: CuerpoProps) {
                 )}
               </>
             )}
-            <EnlaceDejarlo onClick={p.onCerrar} datos={{ 'data-cierre-dejar': '1' }} />
+            <EnlaceDejarlo onClick={p.onCerrar} texto={p.textoDejar} datos={{ 'data-cierre-dejar': '1' }} />
           </>
         )}
       </div>
     </HojaV2>
   )
+}
+
+/**
+ * (V94a, guía §3.1) La frase de «Vas con retraso», según el caso: con una entrada por delante, «Para llegar a …»; si todo pasa a mañana, «¿Pasamos … a mañana?»; si no hay día libre, a «Lugares pendientes».
+ * Si lo movible va a días distintos, no hay frase de la guía que lo cuente: se queda el texto de siempre (las tarjetas ya dicen a dónde va cada uno).
+ */
+function fraseDeRetraso(p: { voz: Voz; route: Route; day: DayPlan; ahoraMin: number; ctx: ReturnType<typeof useContexto>; movibles: Stop[]; pasar: Propuesta | null; primeraPendiente: Stop | null }): { texto: string; aManana: boolean } | null {
+  const sitio = (s: Stop) => elSitio(displayStopName(s.name))
+  const quitadas = p.pasar?.quitadas ?? []
+  const conDia = quitadas.filter((q) => q.destino === 'manana')
+  // (Dos paradas del mismo sitio, como las dos de un parque, se dicen una vez.)
+  const nombres = [...new Set(p.movibles.map(sitio))]
+  const lista = unirY(nombres)
+  if (conDia.length === 0) return { texto: contraer(RETRASO.sinDia(p.voz, lista, nombres.length)), aManana: false }
+  if (conDia.length !== quitadas.length || new Set(conDia.map((q) => q.aDia)).size !== 1) return null
+  const i = p.route.days.findIndex((d) => d.id === p.day.id)
+  const manana = p.route.days[i + 1] ?? null
+  const aManana = Boolean(manana) && (p.pasar?.ops ?? []).filter((o) => o.t === 'meter').every((o) => o.dia === manana?.id)
+  const fijas = p.ctx.fijasDe(p.day)
+  const reserva = delDia(p.day).find((s) => !s.checkedInAt && claseDe(s, fijas, p.ctx.datos) === 'fija' && (p.ctx.horaFijaMin?.(s) ?? minDe(s.time) ?? 0) > p.ahoraMin) ?? null
+  if (reserva) {
+    const hora = aHora((p.ctx.horaFijaMin?.(reserva) ?? minDe(reserva.time)) as number, false)
+    return { texto: contraer(RETRASO.entrada(sitio(reserva), hora, lista, aManana ? 'mañana' : `el ${conDia[0].aDia}`, nombres.length)), aManana: false }
+  }
+  if (!aManana) return null
+  return { texto: contraer(RETRASO.aManana(p.voz, Math.round(retrasoDeAhora(p.ahoraMin, p.primeraPendiente?.time)), lista)), aManana: true }
 }
 
 /**
@@ -176,12 +207,18 @@ export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin,
           : null
   const gris = [...(n > 0 ? pasadas : []), ...(margen ? [margen] : [])]
   const franja = variante === 'h1' && movibles.length > 0 ? franjaDeLaTarde(ultimoHecho(day)) : null
+  // (V94a, guía §3.1) Lo que dice el compañero en H1: solo se propone mover lo que se puede mover; sin nada movible, se calla.
+  const voz = useVoz()
+  const retrasoH1 = variante === 'h1' && movibles.length > 0 ? fraseDeRetraso({ voz, route, day, ahoraMin, ctx, movibles, pasar, primeraPendiente: delDia(day).find((s) => !s.checkedInAt) ?? null }) : null
+  if (variante === 'h1' && movibles.length === 0) return null
 
   return (
     <CuerpoDeLaHoja
       variante={variante}
       titulo={titulo}
-      intro={intro}
+      intro={retrasoH1?.texto ?? intro}
+      textoPasar={retrasoH1?.aManana ? RETRASO.botonManana : undefined}
+      textoDejar={retrasoH1?.aManana ? RETRASO.botonSigo(voz) : undefined}
       gris={gris}
       tarjetas={tarjetas}
       franja={franja}

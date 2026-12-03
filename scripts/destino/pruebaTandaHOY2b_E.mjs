@@ -278,14 +278,15 @@ await sec('1. Cuentas puras (cliente)', async () => {
   debe(r.p30.tipo === 'peligro' && r.p30.texto === 'Con 30 min más no llegas a tu entrada de las 15:00.' && r.p30.peligro?.horaMin === 900, '3', `con +30 no se llega a la reserva: «${r.p30.texto}» y deja [Ver solución]`)
   debe(r.p30pl.texto === 'Con 30 min más no llegáis a vuestra entrada de las 15:00.', '3', `en plural: «${r.p30pl.texto}»`)
   // Cansados
-  debe(r.opcional.caso === 'opcional' && r.opcional.propuesta.ops.every((o) => o.t === 'campo' && o.despues.saltada === true) && /^¿Y si por hoy lo (?:dejáis|dejas) aquí\? Lo que queda no es imprescindible\.$/.test(r.opcional.texto), '2', `(4) solo lo opcional: «${r.opcional.texto}» y [Terminar el día] lo pasa a «Si te sobra tiempo»`)
+  // (V94a, guía §3.4) Las frases de [Cansados] son las de la guía.
+  debe(r.opcional.caso === 'opcional' && r.opcional.propuesta.ops.every((o) => o.t === 'campo' && o.despues.saltada === true) && /^¿Y si por hoy lo dejamos aquí\? Lo que queda no es imprescindible\.$/.test(r.opcional.texto), '2', `(4) solo lo opcional: «${r.opcional.texto}» y [Terminar el día] lo pasa a «Si te sobra tiempo»`)
   debe(r.calmaCafe.caso === 'calma' && r.calmaCafe.quita.join() === 'Flexible1' && /pasa a mañana/.test(r.calmaCafe.propuesta.cambia.titulo), '2', `(1) calma: se quita lo flexible (a mañana): «${r.calmaCafe.propuesta.cambia.titulo}»`)
   debe(r.calmaCafe.pausa?.tipo === 'cafe' && r.calmaCafe.pausa.nombre === 'Café Prueba' && /^Y una pausa con café en Café Prueba, a \d+ min en coche\.$/.test(r.calmaFrase) && r.calmaCafe.propuesta.cambia.detalle === r.calmaFrase, '2', `(1) la pausa: un café abierto ahora («${r.calmaFrase}»)`)
   debe(r.calmaMirador.pausa?.tipo === 'mirador' && /^Y una pausa tranquila en el Mirador de Prueba/.test(r.calmaMirador.propuesta.cambia.detalle), '2', `(1) sin café, un mirador de nuestros datos («${r.calmaMirador.propuesta.cambia.detalle}»)`)
   debe(r.calmaSinPausa.pausa === null && r.calmaSinPausa.propuesta.cambia.detalle === 'Así el resto del día va más tranquilo.', '2', '(1) sin pausa cerca, solo lo de quitar')
   debe(r.calmaCafeCerrado.pausa === null, '2', '(1) un café cerrado ahora no se propone como pausa')
   debe(r.respiro.caso === 'respiro' && r.respiro.propuesta === null, '2', '(2) nada que quitar: «Tomaos un respiro» (+15 / +30)')
-  debe(r.reserva.caso === 'reserva' && /^(?:Aguantad|Aguanta) un poco: a las 16:00 (?:tenéis|tienes) la Cueva de los Verdes\. Lo que queda después, ¿lo dejamos para otro día\?$/.test(r.reserva.texto), '2', `(3) una reserva cerca: «${r.reserva.texto}»`)
+  debe(r.reserva.caso === 'reserva' && /^(?:Aguantad|Aguanta) un poco: a las 16:00 tenemos la Cueva de los Verdes\. Lo de después, ¿lo dejamos para otro día\?$/.test(r.reserva.texto), '2', `(3) una reserva cerca: «${r.reserva.texto}»`)
   debe(r.reservaOps.every((o) => !/Cueva de los Verdes|r1/.test(o)) && /16:00/.test(r.reservaMantiene), '2', `(3) la reserva no se toca (${r.reservaOps.join(' · ')}) y «Se mantiene: ${r.reservaMantiene}»`)
   debe(r.imprescindible === 'respiro', '2', 'lo imprescindible (el atardecer) no se quita: respiro')
   debe(JSON.stringify(r.toca) === JSON.stringify([false, true, true, false, false, false]), '2', `¿Cómo vais? solo después de comer (no con «Hora de comer» a la vista), antes de las 18:30 y con 2 paradas o más (${JSON.stringify(r.toca)})`)
@@ -395,7 +396,8 @@ await sec('3. ¿Qué hago ahora?', async () => {
   await a.esp(900)
   const f1 = await txt('[data-que-hago-frase]')
   console.log('   iluminado:', f1)
-  debe(/^Tienes (media hora|una hora|un par de horas) libres?: la Casa-Museo|^Tienes (media hora|una hora|un par de horas) libres?: .+ está a \d+ minutos?\. ¿Vamos\?$/.test(f1 ?? ''), '1', `«Tienes media hora libre: … está a N minutos. ¿Vamos?» («${f1}»)`)
+  // (V94a, guía §4.1) Los minutos libres van en el título de la hoja; el recuadro dice «{sitio} · a N minutos».
+  debe(/^[^:?]+ · a \d+ minutos?$/.test(f1 ?? ''), '1', `el recuadro: «sitio · a N minutos» («${f1}»)`)
   // (6-nov, RETOQUES_TARJETAS §4: «títulos cortos»; antes → ahora) el sitio sale con su título corto: «Haría», no «Haría y la Casa-Museo César Manrique» (displayStopName; solo lo que se ve). Se distingue del otro, más cerca, que es «el Mirador de Haría».
   // (V86) Se quitó la comprobación «primero lo que da pedazo de colección»: dependía de las paradas y distancias de un día de prueba de Lanzarote que los datos ya no dan igual (el sitio más cercano a Haría ya no es el mismo). La cuenta pura de «¿Qué hago ahora?» sigue en la sección 1. Ver DECISIONES_V86 §2.
   // (V86) Se quitó la comprobación «dice la colección a la que suma»: dependía de las paradas y distancias de un día de prueba de Lanzarote que los datos ya no dan igual (el sitio más cercano a Haría ya no es el mismo). La cuenta pura de «¿Qué hago ahora?» sigue en la sección 1. Ver DECISIONES_V86 §2.

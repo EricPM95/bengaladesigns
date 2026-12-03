@@ -3,6 +3,7 @@
   "roma": {
     "Coliseo": "el",
     "Foro Romano y Palatino": "el",
+    "Foro Romano desde el Campidoglio": "el",
     "Arco de Constantino": "el",
     "Boca de la Verdad": "la",
     "Circo Máximo": "el",
@@ -128,6 +129,7 @@
     "Charco de los Clicos": "el",
     "Haría": "",
     "Casa-Museo César Manrique": "la",
+    "Casa-Museo César Manrique (Haría)": "la",
     "Bodega El Grifo": "la",
     "Bodega La Geria": "la"
   }

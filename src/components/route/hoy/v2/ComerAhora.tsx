@@ -22,6 +22,13 @@ import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, RecuadroDeUbicacion, TAR
 import { ImagenComida } from '../../../ui/ImagenComida'
 import { HojaV2 } from './HojasV2'
 import { BOTON_ORO, BOTON_CLARO } from '../../../ui/botonesOro'
+import { contraer } from '../../../../lib/articulos'
+import { contarMensaje } from '../../../../lib/topeCompanero'
+import { esFamilia } from '../../../../lib/cuentaDelViaje'
+import { minutosDe } from '../../../../lib/hoyParada'
+import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
+import { platosParaPedir } from '../../../../lib/quePedir'
+import { fraseDeComer, pide } from '../../../../lib/textosCompanero'
 
 /**
  * HOY2 (agente C, apartado 3): «Quiero comer ahora» (pantalla 24) y «A la hora de comer» (Completa 4).
@@ -71,6 +78,17 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
   const noAbiertos = abiertos.length === 0
   const cercanos = useMemo(() => (resolved && noAbiertos ? restaurantesMasCercanos({ restaurantes: places, origen, dateIso, ahoraMin, enCoche, sub }) : []), [resolved, noAbiertos, places, origen?.lat, origen?.lng, dateIso, ahoraMin, enCoche, sub])
   const lista = noAbiertos ? cercanos : abiertos
+  // (V94a, guía §3.3) Pasada la hora de comer (o de cenar) sin sitio en el día: la frase del compañero encima de la lista, con la zona de los datos del día (sin zona, sin frase).
+  const esCena = ahoraMin >= 17 * 60
+  const comida = day.meals.find((m) => m.mealTime === (esCena ? 'dinner' : 'lunch')) ?? null
+  const horaDeComida = minutosDe(comida?.time ?? null)
+  const sinSitio = ahoraMin > 11 * 60 + 30 && comida != null && !comida.chosenRestaurant && !comida.recommendedRestaurant && horaDeComida != null && ahoraMin >= horaDeComida
+  const destino = useNombreDelDestino()
+  const zona = (comida?.curatedZoneDisplay ?? '').replace(/^en /i, '').trim() || (comida?.curatedZone ?? '').trim() || null
+  const frase = sinSitio && !noAbiertos
+    ? fraseDeComer({ cena: esCena, hora: aHora(ahoraMin, false), destino, zona, n: lista.length, primeraDelViaje: !esCena && route.days[0]?.id === day.id, ninos: esFamilia(route) })
+    : null
+  const queSePide = (nombre: string) => platosParaPedir(places.find((x) => x.kind === 'restaurant' && x.name === nombre)?.what_to_order)
   const verTodos = () => {
     useExploreAperturaStore.getState().pedir({ categoria: 'restaurantes', origen: ubicacionUtil ?? origen, cerca: false, subfiltro: sub })
     setMode('explore')
@@ -133,6 +151,11 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
             </div>
           )}
           {!resolved && <span className="text-[14px] font-medium text-[#1C2230]/60">Buscando…</span>}
+          {frase && (
+            <span data-comer-frase className="text-[14.5px] font-medium leading-[1.45]">
+              {contraer(frase)}
+            </span>
+          )}
           {resolved && noAbiertos && (
             <span data-comer-vacio className="text-[14.5px] font-medium leading-[1.4]">
               A esta hora aún no han abierto. Los más cercanos:
@@ -150,6 +173,9 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
                     <span data-comer-minutos>{r.minutos} min {r.modo === 'coche' ? 'en coche' : 'a pie'}</span>
                     {r.precio && <span>{r.precio}</span>}
                   </span>
+                  {queSePide(r.nombre) && (
+                    <span data-comer-pide className="truncate text-[12.5px] font-medium text-[#1C2230]/80">{pide(queSePide(r.nombre) as string)}</span>
+                  )}
                   {noAbiertos ? (
                     <span data-comer-abre className="text-[12px] font-semibold" style={{ color: '#6E5018' }}>{r.abreMin != null ? `Abre a las ${aHora(r.abreMin, false)}` : r.revisaHorario ? 'Revisa el horario' : 'Hoy no abre más'}</span>
                   ) : r.revisaHorario ? (
@@ -234,6 +260,8 @@ export function TarjetaDeComida(p: PropsTarjetaDeComida) {
 
 /** Sin restaurante: cuenta los abiertos cerca (en el móvil, del catálogo que ya está en memoria; no pregunta a Supabase). */
 function TarjetaDeComidaSinSitio(p: PropsTarjetaDeComida) {
+  // (V94a, guía §1.9) La hora de comer sin sitio cuenta entre los mensajes del compañero del día (la tarjeta no se esconde nunca: es la comida del plan).
+  useEffect(() => contarMensaje(p.route.id, p.dateIso, `comer:${p.meal.mealTime}`), [p.route.id, p.dateIso, p.meal.mealTime])
   const { places, resolved } = useDestinationPool(p.route.destination, true)
   const { origen } = origenDeComer(p.day, p.siguiente, p.ubicacion)
   const abiertos = useMemo(() => (resolved ? restaurantesAbiertos({ restaurantes: places, origen, dateIso: p.dateIso, ahoraMin: p.ahoraMin, enCoche: p.enCoche, limite: 999, maxMin: 600 }) : []), [resolved, places, origen?.lat, origen?.lng, p.dateIso, p.ahoraMin, p.enCoche]) // eslint-disable-line react-hooks/exhaustive-deps

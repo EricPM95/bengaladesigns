@@ -44,6 +44,7 @@ import { useBilletesDeExcursiones } from '../../../../hooks/useBilleteExcursion'
 import { excursionConCodigo } from '../../../../store/useBilleteStore'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { lineasDeEscala, tramoQueToca, tramosDeLaMitad } from '../../../../lib/escalasYUnion'
+import { useFraseDeVuelta } from './useFraseDeVuelta'
 
 /**
  * (V70; Design «El día de la vuelta en HOY», VL1 a VL5) LA TARJETA DE LA VUELTA: la tarjeta de la llegada (V62, `TarjetaDeLlegada`) en versión vuelta. Sustituye a la tarjeta oscura «Hoy vuelves a casa» de la V57
@@ -259,6 +260,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const libreDesde = Math.max(ahoraMin, finDeLoQueFalta)
   const libreMin = saleMin != null ? saleMin - libreDesde : 0
   const conTiempoLibre = salioMin == null && libreMin >= MINUTOS_LIBRES_PARA_LA_TARJETA && horaDeSalir != null
+  // (V94a, guía §2.3) La frase del compañero.
+  const frase = useFraseDeVuelta({ route, dateIso, paradas, conVuelo: Boolean(billete) && modo === 'avion' && !salida.viaEstacion, horaVuelo: billete ? salida.hora : null, horaDeSalir: salida.hasta, ahoraMin, enCamino: salioMin != null || yaEnElSitio })
 
   return (
     <>
@@ -280,6 +283,11 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
           </span>
         </div>
         <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
+          {frase && (
+            <span data-hoy-vuelta-frase className="px-0.5 text-[14.5px] font-medium leading-[1.45]" style={{ textWrap: 'pretty' as never }}>
+              {frase}
+            </span>
+          )}
           {billete && (
             <div data-hoy-vuelta-billete className="flex flex-col gap-1.5 px-0.5 pb-1 pt-0.5">
               <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.55)', textTransform: 'uppercase' }}>{[encabezado, diaTexto].filter(Boolean).join(' · ')}</span>

@@ -282,3 +282,12 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - «Guarda un recuerdo» sale justo al tocar [He terminado] o no sale: nunca en cola; se descarta si ya se ha marcado otro sitio, ha pasado más de 1 minuto o el día está acabado; nunca dos seguidas y como mucho 2 al día (`logros/visto/decidir.ts`, `puedeSalirElRecuerdo`).
 - La tarjeta del fin del día: nada encima de las fotos (cada foto, su nombre una vez), sin pastillas; [Ver resumen del día] solo si ese día se ganó algo; debajo, «¿Aún no has acabado? Desmarcar {última parada}» en gris.
 - Mientras sale «Sin tu ubicación…», [Cómo llegar] va claro con borde (un solo dorado).
+
+## V94a (Eric, 3-dic): las frases del compañero y los ganchos
+
+- **La guía es la ley:** `docs/GUIA_DEL_COMPANERO.md`. Todas las frases del compañero viven en `src/lib/textosCompanero.ts` (las notificaciones, en `shared/avisos/textosDeNotificaciones.js`). Nunca una frase suelta en una pieza ni una que no esté en la guía. Si falta un dato, la frase que no lo necesita; sin ninguna, no se dice nada.
+- **Un destino nuevo lleva sus ganchos:** cada sitio, un campo `gancho` en sus datos (8 palabras como mucho, sacado de su `por_que_recomendamos`, sin decir nada que no diga: «donde luchaban los gladiadores»; si el dato no da para uno, sin gancho), y el destino, su `gancho_destino` («la capital de Italia»). El gancho de un sitio se dice UNA vez por viaje (`ganchoLibre` / `apuntarGanchos` / `nombrar`). Sus nombres, con su artículo en `data/logros/articulos.json`.
+- **El tope** (`src/lib/topeCompanero.ts`): el buenos días y 4 mensajes más al día; no cuentan lo urgente, «Mañana», el fin del día, la llegada ni la vuelta. Un mensaje nuevo del compañero va en la zona de avisos de arriba con `AvisoDelCompanero` (nunca debajo del reto), con su cruz (nunca «Ahora no») y botones claros.
+- **Piezas:** la tarjeta con la frase grande, la cruz y un botón claro → `hoy/v2/AvisosHoy.tsx` · `TarjetaDelCompanero`; el bloque de la mañana → `hoy/v2/BloqueBuenosDias.tsx`; el atardecer → `hoy/v2/BloqueAtardecer.tsx`; el reto «a punto» → `hoy/v2/RetoAPunto.tsx`. Lo urgente sigue en su fila de color (`FilaDeAviso`).
+- **«Ha parado de llover» no existe** (quitado por Eric). El tiempo se dice según la probabilidad: por debajo del 70 %, nunca «va a llover».
+- **Ideas para esta noche:** si el día ya tiene paseo de noche, no se propone otro; lo que se añade va siempre después de lo último de la noche.

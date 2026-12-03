@@ -100,11 +100,11 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
   const esperado = planDelViaje({ route: ERIC, reservations: RESERVAS_ERIC, zona: CANARIAS, datos: DATOS }).filter((a) => a.fecha === '2026-11-10')
   debe(esperado.length >= 1 && m.enviados.length === esperado.length, 'avisos', `el martes 10 salen los ${esperado.length} avisos del plan (${m.enviados.length})`)
   for (const a of esperado) {
-    const salio = m.enviados.find((e) => e.payload.cuerpo === a.texto)
+    const salio = m.enviados.find((e) => e.payload.cuerpo === a.frase)
     const retraso = salio ? (salio.en.getTime() - a.instante.getTime()) / 60000 : null
     debe(salio && retraso >= 0 && retraso <= 5, 'avisos', `«${a.texto.slice(0, 40)}…» sale a su hora (retraso ${retraso} min, tope 5)`)
   }
-  debe(new Set(m.enviados.map((e) => e.payload.cuerpo)).size === m.enviados.length, 'avisos', 'ninguno se repite')
+  debe(new Set(m.enviados.map((e) => e.payload.tag)).size === m.enviados.length, 'avisos', 'ninguno se repite')
   const filasDebidas = m.base.estado.bytesPorLlamada.get('avisos_programados_debidos') ?? 0
   debe(filasDebidas < 20 * 1024, 'egress', `lo que se lee de los avisos que tocan: ${filasDebidas} bytes en 24 h`)
 }
@@ -121,7 +121,7 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
     porFecha.set(f, (porFecha.get(f) ?? 0) + 1)
   }
   debe([...porFecha.values()].every((n) => n <= 4), 'avisos', 'como mucho 4 al día, igual que en la HOY3')
-  debe(m.enviados.every((e) => localDe(e.en, CANARIAS).min < 22 * 60 && localDe(e.en, CANARIAS).min >= 7 * 60 - 5 || /Bienvenido/.test(e.payload.cuerpo)), 'avisos', 'ninguno de noche (salvo la llegada), en la hora de Canarias')
+  debe(m.enviados.every((e) => localDe(e.en, CANARIAS).min < 22 * 60 && localDe(e.en, CANARIAS).min >= 7 * 60 - 5 || /^Llegas a/.test(e.payload.titulo)), 'avisos', 'ninguno de noche (salvo la llegada), en la hora de Canarias')
 }
 {
   // Si la ruta cambia, la huella cambia y el plan se rehace en la vuelta siguiente (con la hora nueva); si no cambia, no se vuelve a bajar.
@@ -132,7 +132,7 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
   }
   await tic(new Date(dia('2026-11-10') + 3 * 3600000))
   const antes = [...m.base.filas.values()].find((f) => f.tipo === 'manana' && f.dia_fecha === '2026-11-10')
-  debe(Boolean(antes) && /sal de casa a las 9:26/.test(antes.texto), 'cambio', `plan de hoy hecho: «${antes?.texto}»`)
+  debe(Boolean(antes) && antes.para.startsWith('2026-11-10T08:56'), 'cambio', `plan de hoy hecho: «${antes?.texto}»`)
   m.base.estado.llamadas.length = 0
   await tic(new Date(dia('2026-11-10') + 3 * 3600000 + 5 * 60000))
   debe(!m.base.estado.llamadas.includes('avisos_viaje_para_plan'), 'cambio', 'sin cambios y con el plan reciente, no se vuelve a bajar el viaje')
@@ -140,7 +140,7 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
   m.base.estado.llamadas.length = 0
   await tic(new Date(dia('2026-11-10') + 3 * 3600000 + 10 * 60000))
   const despues = [...m.base.filas.values()].find((f) => f.tipo === 'manana' && f.dia_fecha === '2026-11-10')
-  debe(m.base.estado.llamadas.includes('avisos_viaje_para_plan') && /sal de casa a las 10:15/.test(despues.texto), 'cambio', `la ruta cambió (salir a las 10:15): el plan se rehace en la vuelta siguiente («${despues?.texto}»)`)
+  debe(m.base.estado.llamadas.includes('avisos_viaje_para_plan') && despues.para.startsWith('2026-11-10T09:45'), 'cambio', `la ruta cambió (salir a las 10:15): el plan se rehace en la vuelta siguiente («${despues?.texto}»)`)
   m.base.estado.llamadas.length = 0
   await tic(new Date(dia('2026-11-10') + 10 * 3600000))
   debe(m.base.estado.llamadas.includes('avisos_viaje_para_plan'), 'cambio', 'pasadas 6 h se rehace igual (para refrescar el tiempo)')

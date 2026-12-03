@@ -7,12 +7,19 @@ import { responderCansados, tocaComoVais, type RespuestaCansados } from '../../.
 import { urlComoLlegar } from '../../../../lib/hoyParada'
 import { useDestinationPool } from '../../../../lib/useDestinationPool'
 import { alCambiarSugerencias, sugerenciasDelCompanero } from '../../../../lib/sugerenciasCompanero'
-import { AvisoDeHoy, CruzDeAviso } from './AvisosHoy'
+import { AvisoDelCompanero, CruzDeAviso } from './AvisosHoy'
+import { useVoz } from '../../../../lib/useVoz'
+import { COMO_VAIS, preguntaDeComoVais } from '../../../../lib/textosCompanero'
+import { esFamilia } from '../../../../lib/cuentaDelViaje'
+import { numberedStopsOf } from '../../../../lib/stopKind'
+import { minutosDe } from '../../../../lib/hoyParada'
+import { contraer, elSitio } from '../../../../lib/articulos'
+import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
 import { HojaV2 } from './HojasV2'
 import { DescansoDesdeHoy } from '../../../descanso/DescansoDesdeHoy'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
-import { useModoCuentas } from '../../../../lib/modoCuentas'
+
 import { Icono } from '../../../ui/Icono'
 
 /**
@@ -32,9 +39,9 @@ const leer = (k: string): string | null => {
   }
 }
 
-export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia, llegadoA = null }: { llegadoA?: string | null; route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean }) {
-  // (V56, 10) «¿Cómo vas?» si viaja solo; «¿Cómo vais?» si hay más personas UNIDAS al viaje (`modoCuentas`, no lo que dijo en el formulario).
-  const grupo = useModoCuentas().modo !== 'solo'
+export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia, llegadoA = null, calor = false }: { llegadoA?: string | null; route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean; /** (V94a) La previsión de hoy marca 30 °C o más. */ calor?: boolean }) {
+  // (V56, 10) «¿Cómo vas?» si viaja solo; «¿Cómo vais?» si hay más personas UNIDAS al viaje (`useVoz`, no lo que dijo en el formulario).
+  const grupo = useVoz().grupo
   const [sugerencias, setSugerencias] = useState(sugerenciasDelCompanero())
   useEffect(() => alCambiarSugerencias(() => setSugerencias(sugerenciasDelCompanero())), [])
   const k = clave(route.id, day.id)
@@ -69,26 +76,44 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
   }
   const toca = conPase && sugerencias && respondido == null && tocaComoVais({ day, ahoraMin, comidaPendiente })
   const pausa = hoja?.pausa ?? null
+  // (V94a, guía §3.4) La pregunta cambia según con quién se viaja y lo que se lleva hecho; en familia, con 4 paradas o más antes de comer, la propuesta de descansar sustituye a la pregunta.
+  const voz = useVoz()
+  const paradas = numberedStopsOf(day).filter((s) => !s.saltada)
+  const hechas = paradas.filter((s) => s.checkedInAt)
+  const siguiente = paradas.find((s) => !s.checkedInAt) ?? null
+  const primeraHecha = hechas.map((s) => Date.parse(s.checkedInAt as string)).filter((t) => Number.isFinite(t))
+  const horas = primeraHecha.length > 0 ? Math.floor((Date.now() - Math.min(...primeraHecha)) / 3600000) : null
+  const comidaMin = minutosDe(day.meals.find((m) => m.mealTime === 'lunch')?.time ?? null)
+  const antesDeComer = comidaMin == null ? 0 : hechas.filter((s) => (minutosDe(s.time ?? null) ?? 24 * 60) < comidaMin).length
+  const familiaDescansa = esFamilia(route) && antesDeComer >= 4
+  const pregunta = preguntaDeComoVais(voz, { con: route.answers.companion, horas, hechas: hechas.length, quedan: paradas.length - hechas.length, calor })
+  const [descansoFamilia, setDescansoFamilia] = useState(false)
+  const conFuerzas = () => {
+    responder('fuerzas')
+    avisarAbajo({ id: `como-vais:${dateIso}`, texto: contraer(COMO_VAIS.asiMeGusta(siguiente ? elSitio(displayStopName(siguiente.name)) : null)) })
+  }
 
   return (
     <>
       {toca && (
-        <AvisoDeHoy id="como-vais" prio={3}>
-          <div data-hoy-como-vais className="flex flex-none flex-col gap-3 rounded-[22px] p-4" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}>
-            <span className="flex items-start justify-between">
-              <b style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>{grupo ? '¿Cómo vais?' : '¿Cómo vas?'}</b>
+        <AvisoDelCompanero id="comoVais" tipo="comoVais" viaje={route.id} dateIso={dateIso}>
+          <div data-hoy-como-vais={familiaDescansa ? 'familia' : 'pregunta'} className="flex flex-none flex-col gap-3 rounded-[22px] p-4" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}>
+            <span className="flex items-start justify-between gap-2">
+              <b style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>{familiaDescansa ? COMO_VAIS.familiaTitulo : COMO_VAIS.titulo(voz)}</b>
               <CruzDeAviso onClick={() => responder('cerrado')} />
             </span>
+            <span data-como-vais-frase className="text-[14px] font-medium leading-[1.45]">{familiaDescansa ? COMO_VAIS.familia(antesDeComer) : pregunta}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={() => responder('fuerzas')} data-como-vais="fuerzas" className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_ORO}>
-                Con fuerzas
+              {/* (V94a, guía §5.6) Botones del compañero: claros con borde (el dorado es uno por pantalla). */}
+              <button type="button" onClick={familiaDescansa ? () => { responder('cerrado'); setDescansoFamilia(true) } : conFuerzas} data-como-vais={familiaDescansa ? 'descanso' : 'fuerzas'} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_CLARO}>
+                {familiaDescansa ? COMO_VAIS.siDescanso : COMO_VAIS.conFuerzas}
               </button>
-              <button type="button" onClick={preguntarFin} data-como-vais="cansados" className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_BLANCO}>
-                {grupo ? 'Cansados' : 'Sin fuerzas'}
+              <button type="button" onClick={familiaDescansa ? conFuerzas : preguntarFin} data-como-vais={familiaDescansa ? 'seguimos' : 'cansados'} className="flex h-[50px] min-w-0 flex-1 items-center justify-center rounded-2xl px-2.5 text-[13.5px] font-bold" style={BOTON_CLARO}>
+                {familiaDescansa ? COMO_VAIS.seguimos : COMO_VAIS.cansados(voz)}
               </button>
             </div>
           </div>
-        </AvisoDeHoy>
+        </AvisoDelCompanero>
       )}
       {preguntaFin && (
         <HojaV2 onCerrar={() => setPreguntaFin(false)} etiqueta="¿Acabamos aquí el día?" fondo={MARFIL}>
@@ -125,7 +150,7 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
       )}
       {hoja && (hoja.caso === 'calma' || hoja.caso === 'reserva' || hoja.caso === 'opcional') && hoja.propuesta && (
         <HojaPropuesta
-          titulo={hoja.caso === 'calma' ? 'Vamos con calma' : hoja.caso === 'opcional' ? 'Por hoy' : grupo ? 'Aguantad un poco' : 'Aguanta un poco'}
+          titulo={hoja.caso === 'opcional' ? 'Por hoy' : 'Cambiar plan'}
           propuestas={[hoja.propuesta]}
           indice={indice}
           etiquetaAplicar={hoja.caso === 'reserva' ? 'Pasar a otro día' : hoja.caso === 'opcional' ? 'Terminar el día' : 'Hacerlo así'}
@@ -163,6 +188,7 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
         />
       )}
       {/* (V93a) «Un respiro»: solo la hoja «Un descanso», que lo pone ahora. */}
+      {descansoFamilia && <DescansoDesdeHoy route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMin} ubicacion={ubicacion} llegadoA={llegadoA} onCerrar={() => setDescansoFamilia(false)} />}
       {hoja && hoja.caso === 'respiro' && <DescansoDesdeHoy route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMin} ubicacion={ubicacion} llegadoA={llegadoA} onCerrar={cerrarHoja} />}
     </>
   )

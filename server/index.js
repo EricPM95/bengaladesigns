@@ -4868,6 +4868,9 @@ app.post('/api/destination-excursions', async (req, res) => {
     // (V77 §2) El nombre corto de cada sitio con nombre largo (campo `nombre_corto` de sus datos), para las frases y listas que nombran varios sitios («Lo mejor: Timanfaya, los Jameos y…»). Las tarjetas y fichas siguen con el nombre entero.
     // Se pide con el resto de /api/destination-excursions: una vez al abrir el destino, ~0,3 KB.
     nombres_cortos_lista: Object.fromEntries((data?.places ?? []).filter((place) => typeof place.nombre_corto === 'string' && place.nombre_corto).map((place) => [place.name, place.nombre_corto])),
+    // (V94a, guía §1.11) El gancho de cada sitio y el del destino, para las frases del compañero. Va con esta misma petición (una vez al abrir el destino): ~3-5 KB más en Roma, ~2 KB en Lanzarote. Sin consultas nuevas.
+    ganchos: Object.fromEntries([...(data?.places ?? []), ...(data?.lugares_solo_lista ?? [])].filter((place) => typeof place.gancho === 'string' && place.gancho).map((place) => [place.name, place.gancho])),
+    gancho_destino: typeof data?.gancho_destino === 'string' ? data.gancho_destino : null,
     sin_entrada_por_sitio: sinEntradaPorSitio(data),
   }
   if (!data || (options.length === 0 && entradas.length === 0)) {

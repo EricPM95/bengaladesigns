@@ -4,12 +4,18 @@ import { hasRealCoordinates, haversineMeters } from '../../../../lib/distanceMoc
 import { displayStopName } from '../../../../lib/format'
 import { aplicarPropuesta } from '../../../../lib/hoyCambiarPlanAplicar'
 import { aHora, escalonDeRetraso, proponerRetraso, retrasoDeAhora, type Propuesta } from '../../../../lib/hoyCambiarPlan'
-import { conArticulo, proponerSolucion, revisarEntradas, type Peligro } from '../../../../lib/hoyPeligro'
+import { conArticulo, entradaParaSalirYa, proponerSolucion, revisarEntradas, type Peligro } from '../../../../lib/hoyPeligro'
+import { contraer } from '../../../../lib/articulos'
+import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
+import { urlComoLlegar } from '../../../../lib/hoyParada'
+import { abrirMapaEnOtraPestana } from '../../../../lib/mapsLinks'
+import { ANTES_DE_ENTRADA, apuntarGanchos, ganchoLibre, nombrar } from '../../../../lib/textosCompanero'
+import { useVoz } from '../../../../lib/useVoz'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { useRadioDeParada } from '../../../../lib/radiosDeHoy'
 import { useSyncStore } from '../../../../store/useSyncStore'
-import { AvisoDeHoy, D_AVISO, FilaDeAviso, avisoCerrado, cerrarAvisoDelDia } from './AvisosHoy'
+import { AvisoDeHoy, AvisoDelCompanero, TarjetaDelCompanero, D_AVISO, FilaDeAviso, avisoCerrado, cerrarAvisoDelDia } from './AvisosHoy'
 import { Opcion, AvisoPlanActualizado, HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
 import { HojaSolucion } from './HojaSolucion'
 import { HojaDeCierre, HojaVoyConRetraso, retrasoConHojaNueva } from './HojaDelDia'
@@ -29,14 +35,41 @@ const MARFIL = '#FBF3E2'
 /* Las entradas con hora                                                */
 /* ------------------------------------------------------------------ */
 
+/**
+ * (V94a, guía §3.9) «Se acerca uno de los grandes momentos del día: …» con [Cómo llegar]: sale cuando hay que salir ya para estar 30 min antes. Es un mensaje del compañero (cuenta para el tope, el primero en importancia);
+ * la entrada EN PELIGRO es otra cosa (el aviso rojo) y sale siempre.
+ */
+function AntesDeLaEntrada({ route, dateIso, entrada, enCoche, ubicacion, onCerrar }: { route: Route; dateIso: string; entrada: NonNullable<ReturnType<typeof entradaParaSalirYa>>; enCoche: boolean; ubicacion: Coordinates | null; onCerrar: () => void }) {
+  const voz = useVoz()
+  const ganchos = useDestinationExcursions(route.destination).ganchos
+  const momento = `entrada:${dateIso}`
+  const { stop } = entrada
+  const gancho = ganchoLibre(route.id, momento, stop.name, ganchos[stop.name])
+  useEffect(() => {
+    if (gancho) apuntarGanchos(route.id, momento, [stop.name])
+  }, [route.id, momento, gancho, stop.name])
+  const frase = contraer(ANTES_DE_ENTRADA.frase(voz, nombrar(conArticulo(stop), gancho), horaTexto(entrada.horaMin), entrada.estricta, entrada.minutos))
+  return (
+    <AvisoDelCompanero id={`antes-entrada:${stop.id}`} tipo="entrada" viaje={route.id} dateIso={dateIso}>
+      <TarjetaDelCompanero
+        frase={frase}
+        boton={{ texto: ANTES_DE_ENTRADA.boton, icono: 'comoIr', onClick: () => abrirMapaEnOtraPestana(urlComoLlegar(stop.coordinates, ubicacion, enCoche)), datos: { 'data-antes-entrada-ir': '1' } }}
+        onIrse={onCerrar}
+        datos={{ 'data-hoy-antes-entrada': stop.id }}
+      />
+    </AvisoDelCompanero>
+  )
+}
+
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const alSitio = (s: Stop): string => conArticulo(s).replace(/^el /, 'al ').replace(/^(?!al )/, 'a ')
 
 const horaTexto = (min: number) => aHora(min, false)
 const quita = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`
 
-export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahoraMin }: { route: Route; day: DayPlan; dateIso: string; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number }) {
+export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahoraMin, llegadoA = null }: { route: Route; day: DayPlan; dateIso: string; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; llegadoA?: string | null }) {
   const ctx = useContexto(route, enCoche)
+  const salirYa = useMemo(() => entradaParaSalirYa({ day, ctx, ahoraMin, ubicacion, enCoche, llegadoA }), [day, ctx, ahoraMin, ubicacion, enCoche, llegadoA])
   const rev = useMemo(() => revisarEntradas({ day, ctx, ahoraMin, ubicacion, enCoche }), [day, ctx, ahoraMin, ubicacion, enCoche])
   const dia = `${day.id}:${dateIso}`
   const [, repintar] = useState(0)
@@ -79,6 +112,7 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
   return (
     <>
       {textoVuelta && <AvisoPlanActualizado texto={textoVuelta} conDeshacer={false} />}
+      {salirYa && peligros.length === 0 && !avisoCerrado(dia, `antes-entrada-${salirYa.stop.id}`) && <AntesDeLaEntrada route={route} dateIso={dateIso} entrada={salirYa} enCoche={enCoche} ubicacion={ubicacion} onCerrar={() => cerrar(`antes-entrada-${salirYa.stop.id}`)} />}
       {peligros.length > 0 && !avisoCerrado(dia, claveP) && (
         <AvisoDeHoy id="peligro" prio={1}>
           <FilaDeAviso

@@ -15,6 +15,8 @@ import { fechaCorta } from '../../../logros/pantallas/destino/formato'
 import type { RetoDeHoy, SitioDeReto } from '../useCercaDeAqui'
 import { useFotoDeParada } from './useFotoDeParada'
 import { FONDO_DE_HOJA } from '../../../ui/fondoDeHoja'
+import { CruzDeAviso } from './AvisosHoy'
+import { useRetoAPunto, type ArgsRetoAPunto } from './useRetoAPunto'
 
 /**
  * (HOY2b, E, apartado 4; Eric, 5-nov) EL RETO DEL DÍA (5), MEJORADO, y el ÁLBUM DE CROMOS de cada colección (Mi Vitrina › ColeccionPorDentro, pantalla A), con la FOTO de cada sitio en lugar del icono.
@@ -66,10 +68,10 @@ export const textoDeCuentaDelReto = (tengo: number, total: number): string => {
  * (V86f, Design `Hoy Al Acabar` AC1) LA TARJETA DEL RETO DEL DÍA, con SU PROPIO aspecto: tarjeta azul noche, «RETO DEL DÍA» en verde, la insignia grande de la colección, «2 de 3 · te falta 1», su barra verde y, debajo, lo que dice del sitio
  * («Bodega La Geria está cerca»). Ya NO es dorada (se confundía con «Aquí ganas…», que es lo que ganas en ESE sitio: el reto es la meta del día) y su botón [Añadir a mi día] es el claro con borde (`BOTON_CLARO`): en HOY, un solo botón dorado por pantalla.
  */
-function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = null, onAnadir }: { reto: RetoDeHoy; ancho: 'completa' | 'fila'; onAbrir: () => void; faltaFoto?: string[]; /** (V73) Con el día acabado: el sitio cercano y abierto ahora que sumaría hoy. */ cercaYAbierto?: SitioDeReto | null; onAnadir?: () => void }) {
+export function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = null, onAnadir, frase = null, textoBoton = 'Añadir a mi día', onCerrar }: { reto: RetoDeHoy; ancho: 'completa' | 'fila'; onAbrir: () => void; faltaFoto?: string[]; /** (V73) Con el día acabado: el sitio cercano y abierto ahora que sumaría hoy. */ cercaYAbierto?: SitioDeReto | null; onAnadir?: () => void; /** (V94a, §3.10) La frase del compañero cuando está «a punto» (y entonces la tarjeta va arriba, con su cruz). */ frase?: string | null; textoBoton?: string; onCerrar?: () => void }) {
   const tengo = reto.total - reto.faltan
   const ganados = reto.sitios.filter((s) => s.ganado).map((s) => s.sitio)
-  const lineaDeAbajo = faltaFoto.length > 0 ? textoFaltaFoto(faltaFoto) : cercaYAbierto ? `${displayStopName(cercaYAbierto.nombre)} está cerca` : reto.faltan_fuera.length > 0 ? textoFueraDeRuta(reto.faltan_fuera) : null
+  const lineaDeAbajo = frase ? null : faltaFoto.length > 0 ? textoFaltaFoto(faltaFoto) : cercaYAbierto ? `${displayStopName(cercaYAbierto.nombre)} está cerca` : reto.faltan_fuera.length > 0 ? textoFueraDeRuta(reto.faltan_fuera) : null
   return (
     <div
       role="button"
@@ -81,7 +83,12 @@ function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = n
       className="relative flex flex-none cursor-pointer snap-start flex-col gap-3 overflow-hidden rounded-[24px] p-3.5 text-left"
       style={{ width: ancho === 'completa' ? '100%' : 'min(84%,310px)', background: 'radial-gradient(120% 140% at 0% 0%,#34406A 0%,#232840 48%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.32)', boxShadow: '0 14px 24px -16px rgba(28,34,48,.8)', color: '#FFFDF8' }}
     >
-      <span className="flex items-center gap-3">
+      {onCerrar && (
+        <span className="absolute right-2.5 top-1.5 z-10 flex" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <CruzDeAviso oscuro onClick={onCerrar} />
+        </span>
+      )}
+      <span className={`flex items-center gap-3 ${onCerrar ? 'pr-5' : ''}`}>
         {/* (V73 §3) El hueco del dibujo nunca vacío: la insignia de la colección con sus gemas, también con 0 de N. */}
         <span data-reto-dibujo className="flex flex-none items-center justify-center" style={{ width: 100, height: 100 }}>
           <Insignia coleccion={reto.coleccion} ganados={ganados} completa={false} tam={100} />
@@ -104,9 +111,14 @@ function TarjetaDeReto({ reto, ancho, onAbrir, faltaFoto = [], cercaYAbierto = n
           )}
         </span>
       </span>
-      {cercaYAbierto && onAnadir && (
+      {frase && (
+        <span data-reto-frase className="text-[13.5px] font-medium leading-[1.45]" style={{ color: 'rgba(255,253,248,.92)' }}>
+          {frase}
+        </span>
+      )}
+      {onAnadir && (cercaYAbierto || frase) && (
         <button type="button" data-reto-anadir onClick={(e) => { e.stopPropagation(); onAnadir() }} className="flex h-12 items-center justify-center rounded-[15px] text-[14.5px] font-bold" style={BOTON_CLARO}>
-          Añadir a mi día
+          {textoBoton}
         </button>
       )}
     </div>
@@ -120,8 +132,10 @@ export const textoColeccionesMas = (n: number): string => `Y ${n} ${n === 1 ? 'c
  * (Tanda V2, H3) UN SOLO reto a la vista: el primero de la lista (el servidor ya la manda ordenada y sin colecciones de menos de 3 sitios:
  * `elegirRetos` en server/logros/cerca.js). Debajo, «Y N colecciones más avanzan hoy ›» abre la lista de las demás; tocar una abre su álbum.
  */
-export function RetoDelDia({ route, diaAcabado = false, dateIso = null, ahoraMin = 0, vistos = [] }: { route: Route; /** (V73) Con el día acabado, el reto solo sale si aún se puede hacer hoy: un sitio cerca y abierto ahora, con [Añadir a mi día]. */ diaAcabado?: boolean; dateIso?: string | null; ahoraMin?: number; /** Los nombres de las paradas de hoy ya hechas (para «falta tu foto»). */ vistos?: string[] }) {
-  const retos = useCompaneroStore((s) => s.cerca?.retos) ?? []
+export function RetoDelDia({ route, diaAcabado = false, dateIso = null, ahoraMin = 0, vistos = [], arriba = null }: { route: Route; /** (V73) Con el día acabado, el reto solo sale si aún se puede hacer hoy: un sitio cerca y abierto ahora, con [Añadir a mi día]. */ diaAcabado?: boolean; dateIso?: string | null; ahoraMin?: number; /** Los nombres de las paradas de hoy ya hechas (para «falta tu foto»). */ vistos?: string[]; /** (V94a) Lo que hace falta para saber qué reto está «a punto»: ese va arriba y aquí no sale. */ arriba?: ArgsRetoAPunto | null }) {
+  const todos = useCompaneroStore((s) => s.cerca?.retos) ?? []
+  const aPunto = useRetoAPunto(arriba)
+  const retos = aPunto.arriba ? todos.filter((r) => r.coleccion !== aPunto.arriba) : todos
   const [abierto, setAbierto] = useState<string | null>(null)
   const [lista, setLista] = useState(false)
   const horarioDe = useHorarioDeParadas(route.destination, dateIso)

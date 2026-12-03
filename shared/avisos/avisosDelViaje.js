@@ -3,12 +3,13 @@
  * lo usa el servidor (server/avisosViaje.js) y lo prueba `scripts/destino/pruebaTandaHOY3.mjs` con un reloj de mentira.
  *
  * De la ruta de un viaje (y sus reservas) saca la LISTA de avisos del viaje, cada uno con su hora EN LA HORA DEL DESTINO (Lanzarote: Atlantic/Canary, una hora por detrás de la Península):
- *   1. `manana`         30 min antes de la hora de salir de casa, nunca antes de las 7:30: «Buenos días. Hoy toca El norte de Manrique: sal de casa a las 9:26.» (con el aviso del tiempo de hoy, si lo hay)
- *   2. `turno`          a la hora de salir hacia un turno o una reserva, solo si los hay: «Sal ahora para llegar a tu turno de las 11:30.»
+ * (V94a) Cada aviso es un TÍTULO con el dato y UNA frase corta (guía del compañero §1.16); los textos están TODOS en `textosDeNotificaciones.js`.
+ *   1. `manana`         30 min antes de la hora de salir de casa, nunca antes de las 7:30: «¡Buenos días, Eric!» (la frase, de la primera a la última parada; con aviso del tiempo hoy, la del tiempo)
+ *   2. `turno`          a la hora de salir hacia un turno o una reserva, solo si los hay: «Tu entrada al Coliseo, a las 11:00»
  *   3. `tiempo_noche`   la noche antes (21:00), solo si mañana toca (lluvia, nubes en los miradores del norte, viento fuerte: umbrales de data/hoy/avisos_tiempo.json)
  *   4. `atardecer`      1 h antes de la puesta de sol, con la parada del día o el sitio de atardecer más cercano a la zona de hoy
- *   5. `llegada`        aterrizaje + 10 min el primer día: «Bienvenido a Lanzarote. Cuando tengas el coche, empiezas hacia las 11:25.» (el único que puede salir de noche)
- *   6. `vuelta_manana` y `vuelta_salir`  el último día: «Hoy vuelves a casa. Devuelve el coche en la T1 antes de las 17:10.» y, media hora antes de salir hacia el aeropuerto, «En media hora tienes que salir hacia el aeropuerto.»
+ *   5. `llegada`        aterrizaje + 10 min el primer día: «Llegas a Lanzarote» (el único que puede salir de noche)
+ *   6. `vuelta_manana` y `vuelta_salir`  el último día: «Hoy vuelves a casa» y, media hora antes de dejar el coche o de salir hacia el aeropuerto, su recordatorio
  * Límites: como mucho 4 al día (los de menos prioridad se caen) y ninguno entre las 22:00 y las 7:30 (salvo el de llegada).
  *
  * Las cuentas de verdad no se duplican: la hora de salir de casa es la del motor de coche (`day.coche.ida.salir`, la misma de `salidaDeCasa` en src/lib/hoyParada.ts); el sol, `shared/routeEngine/sunset.js`
@@ -16,6 +17,8 @@
  * la cuenta de qué avisos del tiempo tocan (`avisosDelTiempoDeUnDia`, puerto de `calcularAvisos` de src/lib/avisosDelTiempo.ts, que es TypeScript y el servidor no lo puede leer): la prueba comprueba que dan lo mismo.
  */
 import { sunsetMinutesOn } from '../routeEngine/sunset.js'
+import { articuloDe, limpiarNombre } from '../logros/articulos.js'
+import { ATARDECER, BUENOS_DIAS, codificarAviso, LLEGADA, LLUVIA_SEGURA_PCT, ponerNombre, TIEMPO, TURNO, VUELTA } from './textosDeNotificaciones.js'
 
 /* ---------------------------------------------------------------- Las cifras (todas aquí) */
 export const MANANA_ANTES_MIN = 30
@@ -26,6 +29,10 @@ export const TIEMPO_NOCHE_MIN = 21 * 60
 export const ATARDECER_ANTES_MIN = 60
 export const LLEGADA_DESPUES_MIN = 10
 export const VUELTA_ANTES_MIN = 30
+/** (V94a, guía §2.2) Aterrizar a las 19:00 o más tarde = llegada tarde. */
+export const LLEGADA_TARDE_MIN = 19 * 60
+/** (V94a, guía §2.1) A una entrada se llega 30 min antes. */
+export const LLEGAR_ANTES_MIN = 30
 /** Un aviso que se ha quedado sin mandar (la tarea no corrió) deja de valer pasado este tiempo: «Sal ahora» dos horas tarde no sirve. */
 export const MAX_RETRASO_MIN = 30
 /** Si el trayecto hasta el turno no está en la ruta, se cuenta esto (min). */
@@ -147,14 +154,14 @@ export function avisosDelTiempoDeUnDia(day, meteo, tiempo) {
   const horasMojadas = [...new Set(paradas.flatMap(horasDeParada).filter((h) => llueve(meteo, h, u)))]
   if (horasMojadas.length > 0 && alAire.length > 0) {
     const salen = alAire.slice(0, 2)
-    avisos.push({ tipo: 'lluvia', sitio: null, cuando: cuandoLlueve(horasMojadas), hayAlternativa: hayAlternativaACubierto(salen), salen: salen.map((s) => s.name) })
+    avisos.push({ tipo: 'lluvia', sitio: null, probabilidad: Math.max(0, ...horasMojadas.map((h) => meteo.probability?.[h] ?? 0)), cuando: cuandoLlueve(horasMojadas), hayAlternativa: hayAlternativaACubierto(salen), salen: salen.map((s) => s.name) })
   }
   const tapados = quedan.filter((s) => lz.miradores_de_nubes.some((m) => cuenta(s, m.clave)) && horasDeParada(s).some((h) => nubes(meteo, h, u)))
   if (tapados.length > 0) {
     const primero = tapados[0]
     const sitio = lz.miradores_de_nubes.find((m) => cuenta(primero, m.clave))
     const soloElRio = tapados.length === 1 && sitio.solo_si_tapado && !(day.stops ?? []).some((s) => cuenta(s, sitio.solo_si_tapado))
-    avisos.push({ tipo: 'nubes', sitio: sitio.nombre, cuando: 'hoy', hayAlternativa: Boolean(soloElRio) || hayAlternativaACubierto([primero]), salen: [primero.name] })
+    avisos.push({ tipo: 'nubes', sitio: sitio.nombre, seVe: sitio.se_ve ?? null, otro: soloElRio ? sitio.otro_dicho ?? null : null, cuando: 'hoy', hayAlternativa: Boolean(soloElRio) || hayAlternativaACubierto([primero]), salen: [primero.name] })
   }
   const ventosos = quedan.filter((s) => lz.sitios_de_viento.some((v) => cuenta(s, v.clave)) && horasDeParada(s).some((h) => viento(meteo, h, u)))
   if (ventosos.length > 0) {
@@ -165,18 +172,52 @@ export function avisosDelTiempoDeUnDia(day, meteo, tiempo) {
   return avisos
 }
 
-/** «Mirador del Río» → «el Mirador del Río»; «Ermita de las Nieves» → «la Ermita de las Nieves»; «Las Grietas», «Famara»… tal cual. */
-const conArticulo = (nombre) => (/^(Mirador|Bosquecillo)/.test(nombre) ? `el ${nombre}` : /^Ermita/.test(nombre) ? `la ${nombre}` : nombre)
+/* ---------------------------------------------------------------- Los nombres de los sitios, con su artículo */
+/** Para lo que no está en `data/logros/articulos.json`: por la primera palabra («Museos Vaticanos» → «los»). Un nombre propio («Trastevere», «Teguise») va sin artículo. */
+const ARTICULO_POR_PALABRA = { el: ['mirador', 'museo', 'castillo', 'foro', 'coliseo', 'panteon', 'faro', 'jardin', 'puente', 'ponte', 'palazzo', 'palacio', 'altar', 'arco', 'circo', 'parque', 'volcan', 'barrio', 'campo'], la: ['terraza', 'basilica', 'galeria', 'cueva', 'fundacion', 'casa-museo', 'iglesia', 'ermita', 'playa', 'caleta', 'plaza', 'fontana', 'villa', 'cripta', 'cupula', 'bodega', 'catedral', 'boca', 'isla'], los: ['museos', 'mercados', 'jameos', 'jardines'], las: ['montanas', 'salinas', 'termas', 'catacumbas', 'playas', 'bodegas'] }
+const tablaDeArticulos = (datos) => Object.assign({}, ...Object.entries(datos?.articulos ?? {}).filter(([k]) => !k.startsWith('_')).map(([, t]) => t))
+/** El sitio con su artículo («el Coliseo», «la Cueva de los Verdes», «Teguise»), sin lo que va entre paréntesis ni detrás de los dos puntos. */
+export function sitioDicho(datos, nombre) {
+  const entero = limpiarNombre(nombre)
+  const corto = entero.replace(/\s*\([^)]*\)\s*/g, ' ').split(':')[0].replace(/\s+/g, ' ').trim()
+  if (!corto) return ''
+  const propio = /^(El|La|Los|Las) (.*)$/.exec(corto)
+  if (propio) return /^\p{Ll}/u.test(propio[2]) ? `${propio[1].toLowerCase()} ${propio[2]}` : corto
+  if (/^(el|la|los|las) /.test(corto)) return corto
+  const tabla = tablaDeArticulos(datos)
+  const estaEnLaTabla = (n) => Object.keys(tabla).some((k) => sinTildes(k) === sinTildes(n))
+  let art = estaEnLaTabla(entero) ? articuloDe(tabla, entero) : estaEnLaTabla(corto) ? articuloDe(tabla, corto) : null
+  if (art === null) {
+    const primera = sinTildes(corto).split(' ')[0]
+    art = Object.keys(ARTICULO_POR_PALABRA).find((a) => ARTICULO_POR_PALABRA[a].includes(primera)) ?? ''
+  }
+  return art ? `${art} ${corto}` : corto
+}
+const conPreposicion = (prep, dicho) => (dicho.startsWith('el ') && prep !== 'en' && prep !== 'por' ? `${prep === 'a' ? 'al' : 'del'} ${dicho.slice(3)}` : `${prep} ${dicho}`)
 
-/** La frase del tiempo para un aviso del móvil. `cuando`: 'hoy' (va dentro del aviso de la mañana) o 'manana' (el de las 21:00). Vacía si no hay nada que decir. */
-export function fraseDelTiempo(avisos, cuando) {
+/* ---------------------------------------------------------------- El tiempo, dicho */
+function datosDelTiempo(datos, avisos) {
   const a = avisos?.[0]
-  if (!a) return ''
-  const dia = cuando === 'manana' ? 'Mañana' : 'Hoy'
-  const alt = a.hayAlternativa ? 'Te hemos preparado una alternativa en HOY.' : 'Mira en HOY cómo organizar el día.'
-  const base = a.tipo === 'lluvia' ? `${dia} va a llover ${a.cuando}.` : a.tipo === 'nubes' ? `${dia} ${cuando === 'manana' ? 'habrá' : 'hay'} nubes en ${conArticulo(a.sitio)}.` : `${dia} ${cuando === 'manana' ? 'habrá' : 'hay'} viento fuerte en ${conArticulo(a.sitio)}.`
-  const mas = avisos.length > 1 ? ' Hay más avisos del tiempo en HOY.' : ''
-  return `${base} ${alt}${mas}`
+  if (!a) return null
+  const conNubes = a.tipo === 'nubes' && avisos.some((x) => x.tipo === 'viento') ? true : a.tipo === 'viento' && avisos.some((x) => x.tipo === 'nubes')
+  const tipo = conNubes ? 'viento' : a.tipo
+  return { tipo, conNubes, momento: a.cuando, segura: (a.probabilidad ?? 0) >= LLUVIA_SEGURA_PCT, hayAlternativa: a.hayAlternativa, sitio: a.sitio ? sitioDicho(datos, a.sitio) : '', seVe: a.seVe ?? null, otro: a.otro ?? null }
+}
+/** La frase del tiempo para un aviso del móvil. `cuando`: 'hoy' (va en el buenos días) o 'manana' (el de las 21:00). Vacía si no hay nada que decir. */
+export function fraseDelTiempo(avisos, cuando, { grupo = false, datos = {} } = {}) {
+  const a = datosDelTiempo(datos, avisos)
+  return a ? TIEMPO.frase(grupo, cuando, a.momento, a) : ''
+}
+
+/* ---------------------------------------------------------------- La puntualidad (data/dias/<destino>/_puntualidad.json) */
+/** ¿Es ESTRICTA? Solo si lo dicen los datos del destino (sin dato: con margen, como en la app). */
+export function entradaEstricta(datos, destino, nombre) {
+  const sitios = datos?.puntualidad?.[sinTildes(destino)]?.sitios ?? {}
+  const n = sinTildes(limpiarNombre(nombre))
+  if (!n) return false
+  const tabla = Object.entries(sitios).map(([k, f]) => ({ clave: sinTildes(k), f }))
+  const hit = tabla.find((t) => t.clave === n) ?? tabla.find((t) => n.length >= 5 && (t.clave.includes(n) || n.includes(t.clave)))
+  return hit?.f?.tipo === 'estricta'
 }
 
 /* ---------------------------------------------------------------- Las paradas fijas (turnos y reservas) */
@@ -191,7 +232,7 @@ function fijasDelDia(route, day, fecha, reservations) {
     const nombres = [r.name, ...(r.placeNames ?? [])].map(sinTildes).filter(Boolean)
     const parada = paradas.find((s) => aMin(s.time) === aMin(r.time) && !usadas.has(s.id)) ?? paradas.find((s) => !usadas.has(s.id) && nombres.some((n) => sinTildes(s.name).includes(n) || n.includes(sinTildes(s.name))))
     if (parada) usadas.add(parada.id)
-    salida.push({ min: aMin(r.time), parada })
+    salida.push({ min: aMin(r.time), parada, reserva: r })
   }
   for (const s of paradas) {
     if (usadas.has(s.id)) continue
@@ -213,6 +254,16 @@ function trayectoHasta(day, parada) {
   return TRAYECTO_POR_DEFECTO_MIN
 }
 
+/** El trayecto, solo si es un dato de verdad (nunca los 20 min por defecto). */
+function trayectoDeVerdad(day, parada) {
+  if (!parada) return null
+  if (Number.isFinite(parada.trayectoCoche?.minutos)) return trayectoHasta(day, parada)
+  const lista = paradasDelDia(day)
+  const i = lista.findIndex((s) => s.id === parada.id)
+  if (i === 0 && Number.isFinite(day.coche?.ida?.minutos)) return trayectoHasta(day, parada)
+  return i > 0 && day.coche?.activo && hayCoords(lista[i - 1].coordinates) && hayCoords(parada.coordinates) ? trayectoHasta(day, parada) : null
+}
+
 /* ---------------------------------------------------------------- El atardecer */
 const listaDeAtardecer = (datos, destino) => datos?.atardecer?.[String(destino ?? '').trim().toLowerCase()] ?? null
 function lugarDelAtardecer(day, lista) {
@@ -222,9 +273,9 @@ function lugarDelAtardecer(day, lista) {
   // La del atardecer es la última del día que está en la lista (la parada marcada por el motor, si la hay, va primero).
   for (const s of dePosta ? [dePosta, ...[...paradas].reverse()] : [...paradas].reverse()) {
     const x = delSitio(s)
-    if (x) return { nombre: x.corto, deLaRuta: true }
+    if (x) return { sitio: x, deLaRuta: true }
   }
-  if (dePosta) return { nombre: String(dePosta.name).replace(/^(El|La|Los|Las)\s/, (a) => a.toLowerCase()), deLaRuta: true }
+  if (dePosta) return { sitio: { nombre: dePosta.name }, deLaRuta: true }
   // Sin parada de atardecer: el sitio de atardecer más cercano a la zona de hoy (el centro de las paradas; sin paradas, adonde va el coche).
   const puntos = paradas.map((s) => s.coordinates).filter(hayCoords)
   const centro = puntos.length
@@ -237,10 +288,18 @@ function lugarDelAtardecer(day, lista) {
   for (const x of lista.sitios) {
     const d = km(centro, { lat: x.lat, lng: x.lng })
     const enCoche = Math.max(2, Math.round(((d * RODEO) / KM_H_COCHE) * 60))
-    if (enCoche <= MAX_EN_COCHE_AL_ATARDECER_MIN && (!mejor || d < mejor.d)) mejor = { d, nombre: x.corto }
+    if (enCoche <= MAX_EN_COCHE_AL_ATARDECER_MIN && (!mejor || d < mejor.d)) mejor = { d, sitio: x }
   }
-  return mejor ? { nombre: mejor.nombre, deLaRuta: false } : null
+  return mejor ? { sitio: mejor.sitio, deLaRuta: false } : null
 }
+/** El nombre completo si los datos le ponen artículo («la Terraza del Pincio»); si no, el corto de la lista («El Golfo»). */
+function nombreDelAtardecer(datos, sitio) {
+  if (!sitio.corto) return sitioDicho(datos, sitio.nombre)
+  return articuloDe(tablaDeArticulos(datos), sitio.nombre) ? sitioDicho(datos, sitio.nombre) : sitio.corto
+}
+
+/** La hora de salir hacia el aeropuerto que da el motor (en minutos), o null. */
+const saleAlAeropuerto = (v) => aMin(v?.sale) ?? (aMin(v?.limite_t1) != null && Number.isFinite(v?.minutos) ? aMin(v.limite_t1) - v.minutos : null)
 
 /* ---------------------------------------------------------------- La lista de avisos del viaje */
 const PRIORIDAD = { llegada: 0, vuelta_salir: 1, vuelta_manana: 1, turno: 2, manana: 3, tiempo_noche: 4, atardecer: 5 }
@@ -251,10 +310,11 @@ const PRIORIDAD = { llegada: 0, vuelta_salir: 1, vuelta_manana: 1, turno: 2, man
  * @param {object} p.route        la ruta (`trips.route`)
  * @param {object[]} [p.reservations]  las reservas del viaje (`trips.bookings.reservations`)
  * @param {string} [p.zona]       la zona horaria del destino («Atlantic/Canary»); sin ella, la del primer día o la de la Península
- * @param {{ tiempo?: object, atardecer?: object }} [p.datos]  `tiempo` = data/hoy/avisos_tiempo.json; `atardecer` = src/data/sitiosDeAtardecer.json
+ * @param {{ tiempo?: object, atardecer?: object, articulos?: object, puntualidad?: object }} [p.datos]  `tiempo` = data/hoy/avisos_tiempo.json; `atardecer` = src/data/sitiosDeAtardecer.json; `articulos` = data/logros/articulos.json; `puntualidad` = { <destino>: data/dias/<destino>/_puntualidad.json }
  * @param {(fecha: string) => ({probability:number[],precipitation:number[],cloud?:number[],gust?:number[]}|null|undefined)} [p.meteo]  la previsión por horas de un día (sin ella, no hay avisos del tiempo)
  * @param {string[]} [p.soloDias] solo los avisos de estos días del viaje (el día de prueba): el aviso de la noche antes cuenta para el día del que habla
- * @returns {{ clave: string, tipo: string, fecha: string, min: number, instante: Date, diaFecha: string, texto: string, prioridad: number }[]}
+ * @returns {{ clave: string, tipo: string, fecha: string, min: number, instante: Date, diaFecha: string, titulo: string, frase: string, grupo: {titulo:string, frase:string}, texto: string, prioridad: number }[]}
+ *   `titulo`/`frase` = para una persona (sin el nombre); `grupo` = en plural; `texto` = lo que se guarda (las dos, ver `codificarAviso`).
  *   `fecha`/`min` = cuándo sale (hora del destino); `diaFecha` = de qué día del viaje habla; `clave` = única por viaje (para no mandarlo dos veces).
  */
 export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo = () => null, soloDias = null }) {
@@ -269,28 +329,32 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
   const ordenados = [...dias].sort((a, b) => a.dayNumber - b.dayNumber)
   const ultimo = ordenados[ordenados.length - 1]
   const avisos = []
+  /** `texto(grupo)` → { titulo, frase }. */
   const poner = (tipo, fecha, min, diaFecha, texto, extra = '') => {
-    if (!texto) return
-    avisos.push({ clave: `${tipo}:${diaFecha}${extra ? `:${extra}` : ''}`, tipo, fecha, min, instante: instanteDe(fecha, min, tz), diaFecha, texto, prioridad: PRIORIDAD[tipo] })
+    const solo = texto(false)
+    const varios = texto(true)
+    avisos.push({ clave: `${tipo}:${diaFecha}${extra ? `:${extra}` : ''}`, tipo, fecha, min, instante: instanteDe(fecha, min, tz), diaFecha, titulo: ponerNombre(solo.titulo, null), frase: solo.frase, grupo: { titulo: ponerNombre(varios.titulo, null), frase: varios.frase }, texto: codificarAviso(solo, varios), prioridad: PRIORIDAD[tipo] })
   }
+  const pareja = route.answers?.companion === 'couple'
+  let normales = 0 // cuántos «buenos días» normales van ya (para no repetir la frase)
 
   for (const day of ordenados) {
     const fecha = addDias(inicio, day.dayNumber - 1)
     const esPrimero = day === ordenados[0]
     const esVuelta = day === ultimo && (day.isReturnLeg === true || route.departureFlightTime || day.coche?.vuelta?.limite_t1)
     const salida = salidaDeCasaDelDia(day)
-    const titulo = tituloDelDia(day)
     const coche = Boolean(day.coche?.activo || route.defaultTransport === 'car')
+    const fijas = fijasDelDia(route, day, fecha, reservations)
+    const visitas = paradasDelDia(day).filter((s) => !s.isArrival && !s.isMeal)
+    const dichas = visitas.map((s) => sitioDicho(datos, s.name)).filter(Boolean)
 
     // 5. La llegada: aterrizaje + 10 min (en la hora del destino). El día de llegada no lleva el aviso de la mañana: ya vas de camino.
     let hayLlegada = false
     if (esPrimero && aMin(route.arrivalFlightTime) != null) {
       hayLlegada = true
-      const util = aMin(day.coche?.ida?.salir) ?? aMin(paradasDelDia(day).find((s) => aMin(s.time) != null)?.time)
-      const cuando = coche ? 'Cuando tengas el coche' : 'Cuando llegues a tu alojamiento'
-      const min = aMin(route.arrivalFlightTime) + LLEGADA_DESPUES_MIN
-      const loc = localDe(instanteDe(fecha, min, tz), tz)
-      poner('llegada', loc.fecha, loc.min, fecha, util != null ? `Bienvenido a ${destino}. ${cuando}, empiezas hacia las ${horaCorta(util)}.` : `Bienvenido a ${destino}. Abre HOY para ver tu primer día.`)
+      const aterriza = aMin(route.arrivalFlightTime)
+      const loc = localDe(instanteDe(fecha, aterriza + LLEGADA_DESPUES_MIN, tz), tz)
+      poner('llegada', loc.fecha, loc.min, fecha, (grupo) => ({ titulo: LLEGADA.titulo(grupo, destino), frase: aterriza >= LLEGADA_TARDE_MIN ? LLEGADA.tarde(ordenados.length > 1) : LLEGADA.frase(grupo, { destino, primera: dichas[0] ?? null }) }))
     }
 
     // 1. La mañana (o, el último día, «Hoy vuelves a casa»).
@@ -299,32 +363,56 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
       const base = salir != null ? salir - MANANA_ANTES_MIN : 9 * 60
       const min = Math.max(NO_ANTES_DE_MIN, base)
       if (esVuelta) {
-        const limite = day.coche?.vuelta?.limite_t1
-        const vuelo = route.departureFlightTime
-        const texto = limite ? `Hoy vuelves a casa. Devuelve el coche en la T1 antes de las ${horaCorta(aMin(limite))}.` : vuelo ? `Hoy vuelves a casa. Tu vuelo sale a las ${horaCorta(aMin(vuelo))}.` : 'Hoy vuelves a casa. Mira en HOY lo que te queda por hacer.'
-        poner('vuelta_manana', fecha, min, fecha, texto)
+        const v = day.coche?.vuelta
+        const vuelo = aMin(route.departureFlightTime)
+        const limite = aMin(v?.limite_t1)
+        const sale = saleAlAeropuerto(v)
+        poner('vuelta_manana', fecha, min, fecha, (grupo) => ({ titulo: VUELTA.titulo(grupo), frase: VUELTA.frase(grupo, { vuelo: vuelo != null ? horaCorta(vuelo) : null, sale: sale != null ? horaCorta(sale) : null, limiteT1: limite != null ? horaCorta(limite) : null, destino }) }))
       } else if (salir != null) {
-        const tiempo = esLanzarote ? fraseDelTiempo(avisosDelTiempoDeUnDia(day, meteo(fecha), datos.tiempo), 'hoy') : ''
-        const yaEsHora = salir <= min
-        const que = yaEsHora ? 'es hora de salir de casa' : salida.enCoche ? `sal de casa a las ${horaCorta(salir)}` : `empiezas a las ${horaCorta(salir)}`
-        poner('manana', fecha, min, fecha, `Buenos días. Hoy toca ${titulo}: ${que}.${tiempo ? ` ${tiempo}` : ''}`)
+        const avisosDeHoy = esLanzarote ? avisosDelTiempoDeUnDia(day, meteo(fecha), datos.tiempo) : []
+        const excursion = day.dayType === 'excursion' || day.interruptor?.mode === 'excursion'
+        const primeraFija = fijas.find((f) => f.parada && f.parada.id === visitas[0]?.id && (!f.reserva || f.reserva.kind === 'entrada') && !f.parada.isFreeTour)
+        const tipoDeDia = avisosDeHoy.length ? 'tiempo' : excursion ? 'excursion' : primeraFija ? 'reserva' : esPrimero && dichas.length ? 'primero' : !dichas.length ? 'vacio' : dichas.length <= 3 ? 'tranquilo' : 'normal'
+        const n = tipoDeDia === 'normal' ? normales++ : 0
+        const de = dichas.length ? conPreposicion('de', dichas[0]) : ''
+        const a = dichas.length ? conPreposicion('a', dichas[dichas.length - 1]) : ''
+        poner('manana', fecha, min, fecha, (grupo) => {
+          const frases = {
+            tiempo: () => fraseDelTiempo(avisosDeHoy, 'hoy', { grupo, datos }),
+            excursion: () => BUENOS_DIAS.excursion(grupo, { lugar: tituloDelDia(day), hora: salir > min ? horaCorta(salir) : null }),
+            reserva: () => BUENOS_DIAS.reserva(grupo, { sitio: dichas[0], hora: horaCorta(primeraFija.min), llegada: horaCorta(primeraFija.min - LLEGAR_ANTES_MIN) }),
+            primero: () => BUENOS_DIAS.primerDia({ destino, primera: dichas[0] }),
+            vacio: () => BUENOS_DIAS.sinParadas(),
+            tranquilo: () => BUENOS_DIAS.pocas({ paradas: dichas, de, a }),
+            normal: () => BUENOS_DIAS.normal({ de, a, destino, n }),
+          }
+          return { titulo: BUENOS_DIAS.titulo(), frase: frases[tipoDeDia]() }
+        })
       }
     }
 
     // 6b. El último día: media hora antes de salir hacia el aeropuerto.
     if (esVuelta) {
       const v = day.coche?.vuelta
-      const sale = aMin(v?.sale) ?? (aMin(v?.limite_t1) != null && Number.isFinite(v?.minutos) ? aMin(v.limite_t1) - v.minutos : null)
-      // (Arreglo, 6-nov; decisión de Eric) Con la hora límite de la T1 (devolver el coche): a la hora de la T1 menos 30 min, «En media hora tienes que dejar el coche en la T1 (antes de las 17:10).»; fuera el de «salir hacia el aeropuerto» (era una hora antes y no servía). Sin esa hora (sin coche), el de siempre.
+      const sale = saleAlAeropuerto(v)
+      // (Arreglo, 6-nov; decisión de Eric) Con la hora límite de la T1 (devolver el coche): a la hora de la T1 menos 30 min; fuera el de «salir hacia el aeropuerto» (era una hora antes y no servía). Sin esa hora (sin coche), el de siempre.
       const limiteT1 = aMin(v?.limite_t1)
-      if (limiteT1 != null) poner('vuelta_salir', fecha, limiteT1 - VUELTA_ANTES_MIN, fecha, `En media hora tienes que dejar el coche en la T1 (antes de las ${horaCorta(limiteT1)}).`)
-      else if (sale != null) poner('vuelta_salir', fecha, sale - VUELTA_ANTES_MIN, fecha, 'En media hora tienes que salir hacia el aeropuerto.')
+      if (limiteT1 != null) poner('vuelta_salir', fecha, limiteT1 - VUELTA_ANTES_MIN, fecha, (grupo) => ({ titulo: VUELTA.cocheTitulo(horaCorta(limiteT1)), frase: VUELTA.cocheFrase(grupo) }))
+      else if (sale != null) poner('vuelta_salir', fecha, sale - VUELTA_ANTES_MIN, fecha, (grupo) => ({ titulo: VUELTA.salirTitulo(), frase: VUELTA.salirFrase(grupo, horaCorta(sale)) }))
     }
 
     // 2. Los turnos y las reservas: a la hora de salir hacia ellos.
-    for (const f of fijasDelDia(route, day, fecha, reservations)) {
+    for (const f of fijas) {
       const salir = f.min - trayectoHasta(day, f.parada)
-      poner('turno', fecha, Math.max(NO_ANTES_DE_MIN, salir), fecha, `Sal ahora para llegar a tu turno de las ${horaCorta(f.min)}.`, horaCorta(f.min))
+      const r = f.reserva
+      const nombre = r?.name || r?.placeNames?.[0] || f.parada?.name || ''
+      const esFreeTour = Boolean(f.parada?.isFreeTour) || /free ?tour/i.test(nombre)
+      const clase = esFreeTour ? 'freetour' : r ? r.kind ?? 'entrada' : 'entrada'
+      const dicho = clase === 'entrada' || clase === 'otra' ? sitioDicho(datos, nombre) : ''
+      const conEntrada = clase === 'entrada' || clase === 'freetour'
+      const estricta = conEntrada && entradaEstricta(datos, destino, clase === 'freetour' ? 'Free Tour' : nombre)
+      const trayecto = trayectoDeVerdad(day, f.parada)
+      poner('turno', fecha, Math.max(NO_ANTES_DE_MIN, salir), fecha, (grupo) => ({ titulo: TURNO.titulo(grupo, { clase, aSitio: dicho ? conPreposicion('a', dicho) : '', sitio: dicho, hora: horaCorta(f.min) }), frase: TURNO.frase(grupo, { estricta, min: trayecto, justo: salir < NO_ANTES_DE_MIN }) }), horaCorta(f.min))
     }
 
     // 4. El atardecer: 1 h antes de la puesta de sol (no el día que vuelves a casa).
@@ -333,14 +421,20 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
       const horaSol = delMotor ? Number(delMotor[1]) * 60 + Number(delMotor[2]) : sunsetMinutesOn(fecha, sol.centro, sol.zona)
       if (horaSol != null) {
         const lugar = lugarDelAtardecer(day, lista)
-        poner('atardecer', fecha, horaSol - ATARDECER_ANTES_MIN, fecha, `Hoy el sol se pone a las ${horaCorta(horaSol)}.${lugar ? ` Desde ${lugar.nombre} se ve precioso.` : ''}`)
+        const dicho = lugar ? nombreDelAtardecer(datos, lugar.sitio) : ''
+        poner('atardecer', fecha, horaSol - ATARDECER_ANTES_MIN, fecha, (grupo) =>
+          lugar?.deLaRuta
+            ? { titulo: ATARDECER.tituloEnRuta(grupo, conPreposicion('en', dicho), horaCorta(horaSol)), frase: ATARDECER.fraseEnRuta(grupo) }
+            : { titulo: ATARDECER.titulo(horaCorta(horaSol)), frase: ATARDECER.frase({ sitio: dicho, pareja }) },
+        )
       }
     }
 
     // 3. El tiempo, la noche antes (21:00).
     if (esLanzarote && !esVuelta) {
-      const frase = fraseDelTiempo(avisosDelTiempoDeUnDia(day, meteo(fecha), datos.tiempo), 'manana')
-      if (frase) poner('tiempo_noche', addDias(fecha, -1), TIEMPO_NOCHE_MIN, fecha, frase)
+      const avisosDeManana = avisosDelTiempoDeUnDia(day, meteo(fecha), datos.tiempo)
+      const a = datosDelTiempo(datos, avisosDeManana)
+      if (a) poner('tiempo_noche', addDias(fecha, -1), TIEMPO_NOCHE_MIN, fecha, (grupo) => ({ titulo: TIEMPO.titulo(a), frase: TIEMPO.frase(grupo, 'manana', a.momento, a) }))
     }
   }
 

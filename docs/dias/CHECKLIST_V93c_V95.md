@@ -42,7 +42,21 @@
 - [ ] Con el día acabado: «Lugares pendientes» encima de «Hasta aquí, hoy», y «Mañana» lo último.
 - [ ] El día de la vuelta, HOY sigue diciendo «Hoy vuelves a casa».
 
-## V94
+## V94a
+
+- [ ] Al abrir HOY por la mañana: el bloque «¡Buenos días!» con la frase (primera y última parada, con su gancho) y los consejos. La cruz lo cierra.
+- [ ] El día de llegada: la frase va dentro de la tarjeta «Llegas a Roma».
+- [ ] 30 minutos antes de salir hacia una entrada: tarjeta con la frase grande y [Cómo llegar] claro.
+- [ ] Por la tarde: «¿Cómo vas?» y el atardecer, arriba, en la zona de avisos; ninguno debajo del reto.
+- [ ] «¿Qué hago ahora?»: el título cambia según el momento y solo ofrece sitios abiertos.
+- [ ] Al acabar el día: la tarjeta de cierre con su frase y «Mañana» debajo de todo.
+- [ ] «Ideas para esta noche» › «El centro iluminado»: lo nuevo, al final en HOY, «Tu día» y DÍAS. Si el día ya tiene paseo de noche, no ofrece otro.
+- [ ] Con lluvia (mejor en Lanzarote): la frase no dice «va a llover» si la probabilidad es baja; ya no existe «Ha parado de llover».
+- [ ] El día de vuelta: «¡Hasta pronto!» por la mañana y la tarjeta de la vuelta sin repetir la despedida.
+- [ ] Las notificaciones del móvil: título corto con el dato y una frase.
+- [ ] Leer la lista de ganchos de `DECISIONES_V94a.md`.
+
+## V94b
 (pendiente)
 
 ## V95

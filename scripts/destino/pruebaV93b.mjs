@@ -161,6 +161,8 @@ async function parteRoma() {
   try {
     const n = 2
     await marcar(v, n)
+    // (V94a §2b) Si el día ya trae paseo de noche no se propone otro: aquí se prueba un día SIN paseo (se quitan sus paradas de noche).
+    await v.a.evaluar(`(async () => { const st = ${R}; const r = JSON.parse(JSON.stringify(st.getState().route)); const d = r.days.find((x) => x.dayNumber === ${n}); d.stops = d.stops.filter((s) => !s.isNightExperience); st.setState({ route: r }); return true })()`)
     await v.a.evaluar(`(async () => { const st = ${R}; st.setState({ route: { ...st.getState().route, accommodationAddress: 'Via Cavour 12' } }); return true })()`)
     const antes = await paradasDe(v, n)
     const ultima = await ev(`${R}.getState().route.days.find((d) => d.dayNumber === ${n}).stops.filter((s) => s.coordinates?.lat).at(-1).coordinates`)

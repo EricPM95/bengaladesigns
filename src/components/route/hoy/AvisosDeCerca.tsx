@@ -9,7 +9,8 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useVistoStore } from '../../logros/visto/vistoStore'
 import { FueraDeRuta, yaDijoAhoraNo } from './FueraDeRuta'
-import { AvisoDeHoy, avisoCerrado, cerrarAvisoDelDia } from './v2/AvisosHoy'
+import { AvisoDeHoy, AvisoDelCompanero, avisoCerrado, cerrarAvisoDelDia } from './v2/AvisosHoy'
+import { useAbiertoAhora } from './v2/useAbiertoAhora'
 import { HojaLlegadaOculta, TarjetaBrilla } from './JuegoCerca'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { useLogrosStore } from '../../../store/useLogrosStore'
@@ -32,7 +33,8 @@ const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 type Mostrando = { nivel: 'brilla' | 'mas_cerca'; sitio: string } | null
 
-export function AvisosDeCerca({ route, day, dateIso }: { route: Route; day: DayPlan; dateIso: string }) {
+export function AvisosDeCerca({ route, day, dateIso, ahoraMin, llegadoA = null }: { route: Route; day: DayPlan; dateIso: string; ahoraMin: number; llegadoA?: string | null }) {
+  const abierto = useAbiertoAhora(route.destination, dateIso)
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const [sugerencias, setSugerencias] = useState(sugerenciasDelCompanero())
   useEffect(() => alCambiarSugerencias(() => setSugerencias(sugerenciasDelCompanero())), [])
@@ -114,13 +116,17 @@ export function AvisosDeCerca({ route, day, dateIso }: { route: Route; day: DayP
   if (!activo || !tripId || !datos) return null
   const fuera = datos.fuera_de_ruta ? datos.cerca.find((s) => s.sitio === datos.fuera_de_ruta) : null
   const junto = !fuera && datos.junto_a && !yaDijoAhoraNo(tripId, dateIso, datos.junto_a) ? datos.cerca.find((s) => s.sitio === datos.junto_a) : null
-  const tarjetaFuera = fuera ?? junto ?? null
   const diaClave = `${tripId}:${dateIso}`
   const cerrar = (clave: string) => {
     cerrarAvisoDelDia(diaClave, clave)
     setCerradas((a) => new Set(a).add(clave))
   }
   const cerrada = (clave: string) => cerradas.has(clave) || avisoCerrado(diaClave, clave)
+  // (V94a, guía §3.6) Nunca un sitio cerrado ahora.
+  const candidato = fuera ?? junto ?? null
+  const tarjetaFuera = candidato && abierto(candidato.nombre, ahoraMin) !== 'cerrado' ? candidato : null
+  const esEmblema = Boolean(fuera && tarjetaFuera?.hay_emblema && tarjetaFuera.emblema_nombre)
+  const tarjetaDeCerca = tarjetaFuera && !cerrada(tarjetaFuera.sitio) ? <FueraDeRuta sitio={tarjetaFuera} tipo={fuera ? 'fuera' : 'junto'} route={route} day={day} tripId={tripId} fecha={dateIso} ahoraMin={ahoraMin} llegadoA={llegadoA} enCoche={esDestinoDeCoche(route.destination)} onCerrar={() => cerrar(tarjetaFuera.sitio)} /> : null
   return (
     <>
       {mostrando && (
@@ -128,11 +134,13 @@ export function AvisosDeCerca({ route, day, dateIso }: { route: Route; day: DayP
           <TarjetaBrilla nivel={mostrando.nivel} onAhoraNo={() => { actual.current = null; setMostrando(null) }} />
         </AvisoDeHoy>
       )}
-      {tarjetaFuera && !cerrada(tarjetaFuera.sitio) && (
-        <AvisoDeHoy id="cerca:fuera" prio={3}>
-          <FueraDeRuta sitio={tarjetaFuera} tipo={fuera ? 'fuera' : 'junto'} route={route} day={day} tripId={tripId} fecha={dateIso} onCerrar={() => cerrar(tarjetaFuera.sitio)} />
-        </AvisoDeHoy>
-      )}
+      {/* El juego del emblema oculto no cuenta para el tope; «cerca de aquí» es un mensaje del compañero. */}
+      {tarjetaDeCerca &&
+        (esEmblema ? (
+          <AvisoDeHoy id="cerca:fuera" prio={3}>{tarjetaDeCerca}</AvisoDeHoy>
+        ) : (
+          <AvisoDelCompanero id={`cerca:${tarjetaFuera?.sitio}`} tipo="cerca" viaje={route.id} dateIso={dateIso}>{tarjetaDeCerca}</AvisoDelCompanero>
+        ))}
       {llegada && <HojaLlegadaOculta sitio={llegada} stopId={numberedStopsOf(day).find((s) => sinAcentos(s.name) === sinAcentos(llegada.nombre))?.id} onCerrar={() => setLlegada(null)} onDesmarcar={() => { const p = numberedStopsOf(day).find((s) => sinAcentos(s.name) === sinAcentos(llegada.nombre)); if (p) { useRouteStore.getState().setStopVisto(day.id, p.id, false); useVistoStore.getState().quitarPendiente(p.id) } }} />}
     </>
   )

@@ -12,6 +12,7 @@ import { NOCHE } from './textosCompanero'
  *  · una experiencia nocturna: un paseo de varias paradas (con [Añadir a esta noche]) o, si no queda ninguno, una experiencia suelta;
  *  · un mirador iluminado que no vaya ya en el paseo.
  * Antes de las 23:00; a 30 min como mucho; sin repetir una nocturna que ya está en la ruta. Sin nada, lista vacía (y entonces no hay botón). Archivo puro: sin React ni red.
+ * (V94a §2b, Eric) Si el día YA tiene paseo de noche, no se propone otro paseo ni otra experiencia: solo la cena y un mirador que no esté.
  */
 export const HASTA_LAS_MIN = 23 * 60
 const CENAR_CERCA_DESDE = 18 * 60 + 30
@@ -56,7 +57,8 @@ export function ideasDeNoche(p: { route: Route; day: DayPlan; dateIso: string; a
     .map((x) => ({ ...x, minutos: a(x.paradas[0].coordinates) }))
     .filter((x) => cerca(x.minutos))
     .sort((x, y) => (x.minutos ?? 0) - (y.minutos ?? 0) || y.paradas.length - x.paradas.length)
-  const paseo = paseos[0] ?? null
+  const yaHayPaseo = tienePaseoDeNoche(p.day)
+  const paseo = yaHayPaseo ? null : (paseos[0] ?? null)
   const enElPaseo = new Set((paseo?.paradas ?? []).map((e) => e.nombre))
   const sobran = [...sueltas.values()]
     .filter((e) => vale(e) && !enElPaseo.has(e.nombre))
@@ -64,7 +66,7 @@ export function ideasDeNoche(p: { route: Route; day: DayPlan; dateIso: string; a
     .filter((x) => cerca(x.minutos))
     .sort((x, y) => (x.minutos ?? 0) - (y.minutos ?? 0))
   if (paseo) ideas.push({ tipo: 'paseo', id: paseo.w.id, nombre: paseo.w.nombre, paradas: paseo.paradas, minutos: paseo.minutos })
-  else {
+  else if (!yaHayPaseo) {
     const una = sobran.find((x) => !x.experiencia.mirador)
     if (una) ideas.push({ tipo: 'experiencia', ...una })
   }
@@ -73,19 +75,63 @@ export function ideasDeNoche(p: { route: Route; day: DayPlan; dateIso: string; a
   return ideas
 }
 
+/** (V94a §2b) El día ya trae su paseo de noche (o se le ha añadido uno). */
+export const tienePaseoDeNoche = (day: DayPlan): boolean => day.stops.some((s) => s.isNightExperience && !s.saltada)
+
 const sube10 = (m: number): number => Math.ceil(m / 10) * 10
 const hhmm = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
-/** [Añadir a esta noche]: las paradas del paseo entran AL FINAL del día (en DÍAS y en HOY, que las guía una a una). Nada de lo que ya hay se mueve; con [Deshacer]. */
+/** Dónde y cuándo acaba la noche que ya está en el día: lo último por la hora, sea una parada o la cena. */
+function finDeLaNoche(day: DayPlan): { min: number; coordinates: Coordinates | null } {
+  let fin: { min: number; coordinates: Coordinates | null } = { min: 0, coordinates: null }
+  for (const s of day.stops) {
+    const t = minutosDe(s.time)
+    if (s.saltada || t == null) continue
+    // Una hora de madrugada es el final de la noche, no el principio del día.
+    const m = (t < 4 * 60 ? t + 24 * 60 : t) + (s.durationMinutes || 30)
+    if (m >= fin.min) fin = { min: m, coordinates: hasRealCoordinates(s.coordinates) ? s.coordinates : fin.coordinates }
+  }
+  const cena = day.meals.find((m) => m.mealTime === 'dinner')
+  const horaCena = minutosDe(cena?.time)
+  const sitio = cena?.chosenRestaurant ?? cena?.recommendedRestaurant ?? null
+  if (horaCena != null && horaCena + 90 > fin.min) fin = { min: horaCena + 90, coordinates: sitio && hasRealCoordinates(sitio.coordinates) ? sitio.coordinates : fin.coordinates }
+  return fin
+}
+
+/** El orden que menos se anda saliendo de `desde` (los paseos tienen pocas paradas: se miran todos los órdenes). Sin punto de salida, el del paseo. */
+export function ordenQueMenosSeAnda<T extends { coordinates: Coordinates }>(paradas: T[], desde: Coordinates | null, enCoche: boolean): T[] {
+  if (!desde || paradas.length < 2 || paradas.length > 6) return paradas
+  let mejor = paradas
+  let coste = Number.POSITIVE_INFINITY
+  const probar = (puestas: T[], quedan: T[], anda: number, aqui: Coordinates) => {
+    if (anda >= coste) return
+    if (quedan.length === 0) {
+      coste = anda
+      mejor = puestas
+      return
+    }
+    quedan.forEach((e, i) => probar([...puestas, e], quedan.filter((_, j) => j !== i), anda + viajeMin({ coordinates: aqui }, { coordinates: e.coordinates }, enCoche), e.coordinates))
+  }
+  probar([], paradas, 0, desde)
+  return mejor
+}
+
+/**
+ * [Añadir a esta noche]: las paradas del paseo entran AL FINAL del día (en DÍAS y en HOY, que las guía una a una). Nada de lo que ya hay se mueve; con [Deshacer].
+ * (V94a §2b) Van DESPUÉS de lo último de la noche (la última parada o la cena), nunca entre medio, y en el orden que menos se anda desde donde se acaba: así la hora, «Tu día», HOY y DÍAS dicen el mismo orden.
+ */
 export function proponerNoche(p: { day: DayPlan; paseo: { id: string; nombre: string; paradas: ExperienciaDeNoche[] }; ahoraMin: number; origen: Coordinates | null; enCoche: boolean }): Propuesta {
   const cena = p.day.meals.find((m) => m.mealTime === 'dinner')
   const horaCena = minutosDe(cena?.time)
-  let desde: { coordinates: Coordinates } | null = p.origen ? { coordinates: p.origen } : null
-  let reloj = p.ahoraMin
-  const stops = p.paseo.paradas.map((e, i): Stop => {
+  const fin0 = finDeLaNoche(p.day)
+  const salida = fin0.coordinates ?? p.origen
+  let desde: { coordinates: Coordinates } | null = salida ? { coordinates: salida } : null
+  let reloj = Math.max(p.ahoraMin, fin0.min)
+  const stops = ordenQueMenosSeAnda(p.paseo.paradas, salida, p.enCoche).map((e, i): Stop => {
     reloj += viajeMin(desde, { coordinates: e.coordinates }, p.enCoche)
     if (i === 0) reloj = Math.max(reloj, NOCHE_DESDE_MIN, horaCena != null && p.ahoraMin < horaCena + 90 ? horaCena + 90 : 0)
-    reloj = sube10(reloj)
+    // Nunca pasada la medianoche: una hora «00:10» se leería como lo primero del día.
+    reloj = Math.min(sube10(reloj), 23 * 60 + 40 + i * 5)
     const stop: Stop = {
       id: `noche-${p.day.id}-${sinNoche(e.nombre).replace(/[^a-z0-9]+/g, '-')}`,
       time: hhmm(reloj),

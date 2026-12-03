@@ -468,6 +468,8 @@ export interface DescansoDeHoy {
   ahora: Stop | null
   /** El descanso que viene justo detrás de la parada de la tarjeta («Después: …»). */
   luego: Stop | null
+  /** (V94a) Hay un descanso recién acabado antes de la parada de la tarjeta: «¿Seguimos? Ahora toca…». */
+  acabado: boolean
 }
 
 /** Qué descanso toca en HOY. `siguiente`: la parada numerada por hacer (la de la tarjeta). Pasado su rato, sigue solo. */
@@ -476,9 +478,10 @@ export function descansoDeHoy(day: DayPlan, siguiente: Stop | null, ahoraMin: nu
   const iSig = siguiente ? stops.findIndex((s) => s.id === siguiente.id) : stops.length
   const numerada = (s: Stop) => !s.isBreak && !s.isZoneWalk && !s.passThrough && !s.isFreeTime
   let ahora: Stop | null = null
+  let terminado = false
   for (let i = 0; i < iSig; i++) {
     const s = stops[i]
-    if (!s.descanso || s.saltada || s.checkedInAt) continue
+    if (!s.descanso || s.saltada) continue
     // Solo cuenta si detrás de él no hay nada ya terminado (si lo hay, ese descanso quedó atrás).
     if (stops.slice(i + 1, iSig).some((x) => numerada(x) && x.checkedInAt)) continue
     const previo = [...stops.slice(0, i)].reverse().find((x) => numerada(x) && !x.saltada)
@@ -487,7 +490,8 @@ export function descansoDeHoy(day: DayPlan, siguiente: Stop | null, ahoraMin: nu
     // Su rato empieza al acabar la parada de antes; si se puso DESPUÉS de acabarla (desde HOY), cuando se puso.
     const puestoDespues = Boolean(s.descanso.puesto && previo?.checkedInAt && s.descanso.puesto > previo.checkedInAt)
     const desde = acabado == null ? (planeado ?? ahoraMin) : puestoDespues ? Math.max(acabado, horaDelCheck(s.descanso.puesto) ?? 0) : acabado
-    if (ahoraMin < desde + s.durationMinutes) ahora = s
+    if (!s.checkedInAt && ahoraMin < desde + s.durationMinutes) ahora = s
+    else terminado = Boolean(siguiente)
   }
   let luego: Stop | null = null
   if (siguiente) {
@@ -500,5 +504,5 @@ export function descansoDeHoy(day: DayPlan, siguiente: Stop | null, ahoraMin: nu
       }
     }
   }
-  return { ahora, luego }
+  return { ahora, luego, acabado: terminado && !ahora }
 }

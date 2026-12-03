@@ -1,0 +1,16 @@
+[
+ { "apartado": "1 · El compañero", "punto": "Habla dentro de las piezas de HOY, sin globo; la única pieza nueva es el bloque «¡Buenos días!»", "estado": "hecho", "nota": "El atardecer va en su bloque. El aviso antes de una entrada usa la tarjeta crema de «¿Cómo vais?».", "donde": "HOY." },
+ { "apartado": "1 · Orden", "punto": "Cabecera, buenos días, zona de avisos (uno a la vez), parada, reto, resto, cierre y «Mañana»", "estado": "hecho", "nota": "El reto «a punto» sube arriba y no sale abajo.", "donde": "HOY." },
+ { "apartado": "2 · Frases", "punto": "Todas las frases en un solo archivo, con versión de grupo y huecos con datos reales", "estado": "hecho", "nota": "Las del móvil bloqueado, en shared/avisos/textosDeNotificaciones.js.", "donde": "src/lib/textosCompanero.ts" },
+ { "apartado": "2 · Ganchos", "punto": "Ganchos de Roma y Lanzarote, regla en CLAUDE.md y lista en DECISIONES", "estado": "parcial", "nota": "Lo ya dicho se guarda en el móvil, no dentro del viaje. Dos ganchos tienen 9 palabras (los de la guía). Sin gancho: Charco del Palo y Museo Atlántico.", "donde": "data/pipeline_v2 y data/dias/lanzarote/_a_mano.json; DECISIONES_V94a §7." },
+ { "apartado": "2 · Variantes", "punto": "Variantes sin repetir en el viaje", "estado": "parcial", "nota": "Se guarda en el móvil (sin migración): dos móviles del mismo viaje pueden repetir.", "donde": "HOY." },
+ { "apartado": "2 · Tope", "punto": "Buenos días y 4 mensajes más al día; lo urgente no cuenta", "estado": "hecho", "nota": "Tampoco cuentan «Mañana», el fin del día, la llegada ni la vuelta.", "donde": "src/lib/topeCompanero.ts" },
+ { "apartado": "2 · Forma", "punto": "La cruz en vez de «Ahora no», sin género, sin repetir el título, botones claros", "estado": "hecho", "nota": "", "donde": "HOY." },
+ { "apartado": "2 · El tiempo", "punto": "La frase según la probabilidad, también en el plan de lluvia; «Ha parado de llover» quitado", "estado": "hecho", "nota": "", "donde": "HOY, avisos del tiempo." },
+ { "apartado": "2 · Retraso", "punto": "Solo mueve lo que se puede mover; si no hay nada, se calla", "estado": "hecho", "nota": "", "donde": "HOY, voy con retraso." },
+ { "apartado": "2 · Notificaciones", "punto": "Las notificaciones con las frases de la guía, sin añadir ninguna", "estado": "parcial", "nota": "6 dudas en DECISIONES §4. Sin probar la entrega en un móvil de verdad.", "donde": "Móvil bloqueado." },
+ { "apartado": "Guía 3.2b", "punto": "«Hoy está cerrado, lo hemos dejado para…»", "estado": "parcial", "nota": "La frase está escrita pero no conectada: la app no mueve sola un sitio cerrado.", "donde": "HOY." },
+ { "apartado": "Guía 2.3 y 3.3", "punto": "«Embarque en N min» y «Pide…»", "estado": "parcial", "nota": "Falta el dato (hora de embarque; qué pedir en los restaurantes de Lanzarote). No se dice.", "donde": "HOY." },
+ { "apartado": "2b · Ideas", "punto": "El fallo de «Ideas para esta noche», explicado y arreglado", "estado": "hecho", "nota": "", "donde": "HOY, al acabar el día; DECISIONES_V94a §1." },
+ { "apartado": "3 · Pruebas", "punto": "pruebaV94a y las de HOY en 0 fallos; capturas en modo iPhone", "estado": "hecho", "nota": "La batería entera no se pasa en esta tanda.", "donde": "docs/dias/V94a_capturas/" }
+]

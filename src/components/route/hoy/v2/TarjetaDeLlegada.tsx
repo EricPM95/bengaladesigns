@@ -28,6 +28,7 @@ import { lineasDeEscala, tramoQueToca, tramosDeLaMitad } from '../../../../lib/e
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
 import type { MitadDeHoy } from '../llegadaVuelta'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA, useAhoraMin } from './ParadaHoy'
+import { useFraseDeLlegada } from './useFraseDeLlegada'
 
 /**
  * (V62; Design «La llegada en HOY», L1 a L7) LA TARJETA DE LA LLEGADA: UNA sola tarjeta, con el formato de la tarjeta de la parada, que sustituye al billete y a la tarjeta de bienvenida del día de llegada.
@@ -88,7 +89,7 @@ function leerLlegado(route: Route, dateIso: string): boolean {
   }
 }
 
-export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoPorGps, onAbrirFicha }: { route: Route; day: DayPlan; dateIso: string; mitad: MitadDeHoy; /** Las paradas del día que siguen en pie (no saltadas). */ paradas: Stop[]; /** El GPS dice que ya estás en el destino (`zonaDeUbicacion` = ruta o destino). */ llegadoPorGps: boolean; onAbrirFicha: () => void }) {
+export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoPorGps, onAbrirFicha, tarde = false }: { /** El motor no ha puesto paradas porque se llega tarde. */ tarde?: boolean; route: Route; day: DayPlan; dateIso: string; mitad: MitadDeHoy; /** Las paradas del día que siguen en pie (no saltadas). */ paradas: Stop[]; /** El GPS dice que ya estás en el destino (`zonaDeUbicacion` = ruta o destino). */ llegadoPorGps: boolean; onAbrirFicha: () => void }) {
   const [llegadoAMano, setLlegadoAMano] = useState(() => leerLlegado(route, dateIso))
   const [hoja, setHoja] = useState(false)
   const [ampliado, setAmpliado] = useState(false)
@@ -100,6 +101,8 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
   const billete = mitad.billete
   const { billete: guardado, tripId } = useBillete('arrival', billete?.horaRoma ?? null)
   const llegado = llegadoAMano || llegadoPorGps
+  // (V94a, guía §2.2) La frase del compañero. En coche propio no hay hora de llegada.
+  const frase = useFraseDeLlegada({ route, day, dateIso, paradas, horaLlegada: mitad.billete ? (route.arrivalFlightTime ?? null) : null, tarde, enCoche: esDestinoDeCoche(route.destination) })
   const modo = mitad.mode
   const propio = modo === 'coche'
   const tipo: TipoDeLlegada = modo === 'avion' ? 'avion' : propio ? 'coche' : 'tren'
@@ -215,6 +218,11 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
           </span>
         </div>
         <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
+          {frase && (
+            <span data-hoy-llegada-frase={frase.id} className="px-0.5 text-[14.5px] font-medium leading-[1.45]" style={{ textWrap: 'pretty' as never }}>
+              {frase.texto}
+            </span>
+          )}
           {billete && (
             <div data-hoy-llegada-billete className="flex flex-col gap-1.5 px-0.5 pb-1 pt-0.5">
               <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.55)', textTransform: 'uppercase' }}>{[encabezado, diaTexto].filter(Boolean).join(' · ')}</span>

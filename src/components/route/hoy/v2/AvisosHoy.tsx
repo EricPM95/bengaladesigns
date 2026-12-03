@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono } from '../../../ui/Icono'
+import { alContarMensaje, cabeHoy, contarMensaje, PRIO_DEL_COMPANERO, type MensajeDelCompanero } from '../../../../lib/topeCompanero'
 
 /**
  * LOS AVISOS DE ARRIBA DE HOY (HOY2 apartado 1, rehechos en la V54 con Design «Avisos Hoy Compactos» V1 a V6).
@@ -84,6 +86,26 @@ export function AvisoDeHoy({ id, prio, children }: { id: string; prio: number; c
   )
 }
 
+/**
+ * (V94a, guía §1.9) Un aviso DEL COMPAÑERO en la zona de arriba: su lugar lo dice el orden de la guía y cuenta para el tope del día (el buenos días y 4 más). Cuenta cuando se ve de verdad.
+ * Lo urgente no usa esta pieza: usa `AvisoDeHoy` y sale siempre.
+ */
+export function AvisoDelCompanero({ id, tipo, viaje, dateIso, children }: { id: string; tipo: MensajeDelCompanero; viaje: string; dateIso: string; children: ReactNode }) {
+  const [, repintar] = useState(0)
+  useEffect(() => alContarMensaje(() => repintar((n) => n + 1)), [])
+  if (!cabeHoy(viaje, dateIso, id)) return null
+  return (
+    <AvisoDeHoy id={id} prio={PRIO_DEL_COMPANERO[tipo]}>
+      <Cuenta id={id} viaje={viaje} dateIso={dateIso} />
+      <div data-hoy-companero={tipo} className="contents">{children}</div>
+    </AvisoDeHoy>
+  )
+}
+function Cuenta({ id, viaje, dateIso }: { id: string; viaje: string; dateIso: string }) {
+  useEffect(() => contarMensaje(viaje, dateIso, id), [viaje, dateIso, id])
+  return null
+}
+
 /* ---- La fila compacta (Design «Avisos Hoy Compactos» V1, V3) ---- */
 export type TonoDeAviso = 'rojo' | 'amarillo' | 'azul' | 'verde'
 const TONOS: Record<TonoDeAviso, { bg: string; bd: string; tile: string; ic: string; tc: string; sc: string; bb: string; bf: string; bbd: string }> = {
@@ -137,6 +159,44 @@ export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse 
       {boton && (
         <button type="button" onClick={boton.onClick} {...boton.datos} className="flex h-9 flex-none items-center whitespace-nowrap rounded-xl px-[13px] text-[12.5px] font-bold" style={{ background: t.bb, color: t.bf, border: `1px solid ${t.bbd}` }}>
           {boton.icono && <span className="mr-1.5 flex flex-none"><Icono nombre={boton.icono} size={13} grosor={2} /></span>}
+          {boton.texto}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * (V94a; Design «HOY compañero antes y después», columna AHORA, 7 y 8) LA TARJETA DE UN MENSAJE DEL COMPAÑERO en la zona de avisos: la frase entera arriba (con su cruz) y, si hace algo, un botón claro debajo.
+ * Es la misma caja que «¿Cómo vais?». Se va con la cruz o deslizándola hacia arriba. Lo urgente sigue en su fila de color (`FilaDeAviso`).
+ */
+export function TarjetaDelCompanero({ etiqueta, frase, boton, onIrse, datos }: { /** Lo que va encima, en pequeño («Para hoy»). */ etiqueta?: string; frase: string; boton?: { texto: string; onClick: () => void; datos?: Record<string, string>; icono?: 'comoIr' }; onIrse: () => void; datos?: Record<string, string> }) {
+  const inicio = useRef<{ x: number; y: number } | null>(null)
+  return (
+    <div
+      data-hoy-tarjeta-companero
+      {...datos}
+      onTouchStart={(e) => {
+        inicio.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }
+      }}
+      onTouchEnd={(e) => {
+        const i = inicio.current
+        inicio.current = null
+        if (i && e.changedTouches[0].clientY - i.y < -30) onIrse()
+      }}
+      className="flex flex-none flex-col gap-3 rounded-[22px] p-4"
+      style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}
+    >
+      <span className="flex items-start justify-between gap-2">
+        <span className="flex min-w-0 flex-col gap-1">
+          {etiqueta && <span data-hoy-aviso-titulo className="text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: '#8A6420' }}>{etiqueta}</span>}
+          <span data-hoy-aviso-sub style={{ font: "400 20px/1.22 'Instrument Serif',serif", color: '#1C2230' }}>{frase}</span>
+        </span>
+        <CruzDeAviso onClick={onIrse} />
+      </span>
+      {boton && (
+        <button type="button" onClick={boton.onClick} {...boton.datos} className="flex h-11 flex-none items-center justify-center gap-1.5 self-start rounded-2xl px-5 text-[13.5px] font-bold" style={BOTON_CLARO}>
+          {boton.icono && <Icono nombre={boton.icono} size={14} grosor={2} />}
           {boton.texto}
         </button>
       )}

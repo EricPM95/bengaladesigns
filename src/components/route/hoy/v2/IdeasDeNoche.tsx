@@ -5,7 +5,8 @@ import { displayStopName } from '../../../../lib/format'
 import { aplicarPropuesta } from '../../../../lib/hoyCambiarPlanAplicar'
 import { urlComoLlegar } from '../../../../lib/hoyParada'
 import { ideasDeNoche, proponerNoche, type IdeaDeNoche } from '../../../../lib/ideasDeNoche'
-import { NOCHE } from '../../../../lib/textosCompanero'
+import { elegirVariante, NOCHE } from '../../../../lib/textosCompanero'
+import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { useCompaneroDelDestino } from '../../../../lib/useCompaneroDelDestino'
 import { useDestinationPool } from '../../../../lib/useDestinationPool'
 import { useVoz } from '../../../../lib/useVoz'
@@ -29,9 +30,12 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
   const voz = useVoz()
   const companero = useCompaneroDelDestino(route.destination)
   const { places, resolved } = useDestinationPool(route.destination, true)
+  const destino = useNombreDelDestino()
   const [abierta, setAbierta] = useState(false)
   const ideas = resolved ? ideasDeNoche({ route, day, dateIso, ahoraMin, origen, enCoche, lugares: places, companero }) : []
   if (ideas.length === 0) return null
+  // (V94a, guía §4.2) Una de las dos frases de la hoja, sin repetir en el viaje.
+  const intro = elegirVariante(route.id, `noche:${dateIso}`, NOCHE.intros(voz, destino)).texto
 
   const aTantos = (minutos: number | null): string | null => (minutos == null ? null : `${minutos} min ${enCoche ? 'en coche' : 'a pie'}`)
   const anadir = (paseo: Extract<IdeaDeNoche, { tipo: 'paseo' }>) => {
@@ -59,7 +63,7 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
           <div data-noche-hoja className="flex flex-col gap-3">
             {/* (V93d §1b, Eric) Sin la etiqueta «TU COMPAÑERO» (es fría): la frase ya habla. La etiqueta solo sale en la pantalla principal de HOY. */}
             <span className="flex items-start justify-between gap-3">
-              <span data-noche-intro className="min-w-0 flex-1" style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{NOCHE.intro(voz)}</span>
+              <span data-noche-intro className="min-w-0 flex-1" style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{intro}</span>
               <Cruz onClick={() => setAbierta(false)} />
             </span>
             {ideas.map((idea) => {

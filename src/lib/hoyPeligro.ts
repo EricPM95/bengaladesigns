@@ -1,3 +1,4 @@
+import { trayectoHasta } from './hoyParada'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { numberedStopsOf } from './stopKind'
 import { displayStopName } from './format'
@@ -118,6 +119,30 @@ export function revisarEntradas(p: { day: DayPlan; ctx: Contexto; ahoraMin: numb
     else if (tarde > pun.margenMin) salida.conMargen.push({ stop: it.stop, horaMin: hora, cabe: cabeElDia })
   }
   return salida
+}
+
+/** (V94a, guía §3.9) Los minutos de antelación con los que se quiere estar en la puerta. */
+export const ANTELACION_DE_ENTRADA_MIN = 30
+
+/**
+ * (V94a, guía §3.9) LA ENTRADA A LA QUE HAY QUE SALIR YA: lo siguiente que queda por ver tiene hora fija y salir ahora es llegar unos 30 min antes (ni antes de eso, ni cuando ya se llega tarde: eso es «peligro»).
+ * `minutos`: lo que se tarda desde donde se está. null si no toca.
+ */
+export function entradaParaSalirYa(p: { day: DayPlan; ctx: Contexto; ahoraMin: number; ubicacion: Coordinates | null; enCoche: boolean; llegadoA: string | null }): { stop: Stop; horaMin: number; minutos: number; estricta: boolean } | null {
+  const vigentes = numberedStopsOf(p.day).filter((s) => !s.saltada)
+  const k = vigentes.findIndex((s) => !s.checkedInAt && s.id !== p.llegadoA)
+  if (k < 0) return null
+  const stop = vigentes[k]
+  const [item] = itemsDe([stop], p.ctx.fijasDe(p.day), p.ctx.datos)
+  if (!item?.fija || !hasRealCoordinates(stop.coordinates)) return null
+  const horaMin = p.ctx.horaFijaMin?.(stop) ?? item.t
+  if (horaMin == null) return null
+  if (p.ubicacion && haversineMeters(p.ubicacion, stop.coordinates) < 150) return null
+  const minutos = trayectoHasta({ siguiente: stop, ubicacion: p.ubicacion, anterior: k > 0 ? vigentes[k - 1] : null, enCoche: p.enCoche })?.totalMin
+  if (minutos == null) return null
+  const salirA = horaMin - ANTELACION_DE_ENTRADA_MIN - minutos
+  if (p.ahoraMin < salirA || p.ahoraMin > horaMin - minutos) return null
+  return { stop, horaMin, minutos, estricta: puntualidadDe(stop.name).tipo === 'estricta' || Boolean(stop.isFreeTour) }
 }
 
 /** ¿Qué reserva o turno ESTRICTO de lo que queda corre peligro? (el primero; null si todo llega a tiempo). */

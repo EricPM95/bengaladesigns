@@ -209,7 +209,9 @@ try {
   const sit = json('src/data/sitiosDeAtardecer.json')
   debe(sit.roma.sitios.length >= 5 && sit.lanzarote.sitios.length >= 6 && sit.lanzarote.mar === true && sit.roma.mar === false, 'sitiosDeAtardecer.json no tiene los sitios de Roma y Lanzarote')
   const hy = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')
-  debe(/atardecerDelDestino\(route\.destination, dateIso\)/.test(hy) && /data-hoy-atardecer-como-llegar/.test(hy), 'HoyDuranteV2 no engancha el atardecer')
+  // V94a (antes: el bloque del atardecer se pintaba dentro de HoyDuranteV2; ahora es la pieza BloqueAtardecer.tsx).
+  const bloque = leer('src/components/route/hoy/v2/BloqueAtardecer.tsx')
+  debe(/atardecerDelDestino\(route\.destination, dateIso\)/.test(hy) && /<BloqueAtardecer/.test(hy) && /data-hoy-atardecer-como-llegar/.test(bloque), 'HoyDuranteV2 no engancha el atardecer')
 
   // ── 3c. La siguiente parada en cuanto acabas la anterior (H1) ──
   const pp = leer('src/components/route/hoy/v2/ParadaHoy.tsx')

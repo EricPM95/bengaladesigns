@@ -1,6 +1,6 @@
 import { hasRealCoordinates } from './distanceMock'
 import { displayStopName } from './format'
-import { candidatosParaAnadir, minDe, viajeMin, type Candidato } from './hoyCambiarPlan'
+import { candidatosParaAnadir, estadoAhora, minDe, viajeMin, type Candidato } from './hoyCambiarPlan'
 import type { DestinationPlace } from './destinationPlacesApi'
 import { numberedStopsOf } from './stopKind'
 import type { Coordinates, DayPlan, MealSlot, Stop } from './types'
@@ -70,6 +70,8 @@ export function decidirQueHago(p: {
   /** «Ya estás aquí» (estás en la siguiente parada). */
   aqui: boolean
   route: Parameters<typeof candidatosParaAnadir>[0]['route']
+  /** (V94a) El día de hoy: solo se ofrece lo que está abierto al llegar. */
+  dateIso?: string | null
 }): QueHago {
   const { siguiente } = p
   const paradas = numberedStopsOf(p.day)
@@ -88,6 +90,11 @@ export function decidirQueHago(p: {
         const elegido = cercanos
           .filter((c) => !p.ofrecido || norm(c.nombre) !== norm(p.ofrecido))
           .map((c) => ({ c, ida: viajeMin({ coordinates: origen }, c, p.enCoche), vuelta: viajeMin(c, siguiente, p.enCoche) }))
+          // (V94a, guía §4.1) «…está abierto»: nunca un sitio cerrado a la hora de llegar.
+          .filter((x) => {
+            const l = p.lugares.find((y) => y.name === x.c.nombre)
+            return !l || estadoAhora(l, p.ahoraMin + x.ida, p.dateIso ?? null, null) !== null
+          })
           .find((x) => x.ida + Math.min(x.c.duracionMin, 30) + x.vuelta <= libre + aSiguiente)
         if (elegido) {
           const coleccion = p.coleccionDe.get(norm(elegido.c.nombre)) ?? null

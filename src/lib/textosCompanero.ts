@@ -121,6 +121,8 @@ export type CasoDeManana =
   | { caso: 'reserva'; sitio: string; hora: string; llegada: string }
   | { caso: 'excursion'; lugar: string; hora: string | null; madruga: boolean }
   | { caso: 'ultimo' }
+  /** (V94a) El día de la vuelta: con `primera` (paradas antes de irse) y `vuelo` (la hora del vuelo guardado). Sin paradas nunca «Vamos a aprovecharlo». */
+  | { caso: 'vuelta'; primera: string | null; vuelo: string | null; destino: string }
   | { caso: 'libre' }
   | { caso: 'normal'; primera: string }
 
@@ -134,6 +136,11 @@ export function fraseDeManana(v: Voz, c: CasoDeManana): string {
       return `Mañana nos vamos a ${c.lugar}. ${g(v, 'Salís', 'Sales')} a las ${c.hora}${c.madruga ? ', así que hoy toca dormir pronto' : ''}.`
     case 'ultimo':
       return 'Mañana es el último día. Vamos a aprovecharlo.'
+    case 'vuelta': {
+      if (c.primera) return c.vuelo ? `Mañana nos da tiempo a ver ${c.primera} antes de ir al aeropuerto: tu vuelo sale a las ${c.vuelo}.` : 'Mañana es el último día. Vamos a aprovecharlo.'
+      const adios = `Mañana volvemos a casa. Esperamos que ${g(v, 'hayáis', 'hayas')} disfrutado de ${c.destino} tanto como nosotros de ${g(v, 'acompañaros', 'acompañarte')}.`
+      return c.vuelo ? `${adios} ${g(v, 'Vuestro', 'Tu')} vuelo sale a las ${c.vuelo}: ${g(v, 'dejad', 'deja')} la maleta hecha esta noche.` : adios
+    }
     case 'libre':
       return `Mañana, día libre. Si ${g(v, 'queréis', 'quieres')} ideas, aquí las ${g(v, 'tenéis', 'tienes')}.`
     default:
@@ -231,7 +238,392 @@ export const TIEMPO = {
 export const NOCHE = {
   boton: (v: Voz) => `¿${g(v, 'Os quedan', 'Te quedan')} ganas? Ideas para esta noche`,
   intro: (v: Voz) => `${v.nombre ? `Aún es pronto, ${v.nombre}.` : 'Aún es pronto.'} Para esta noche, esto está cerca y abierto:`,
+  /** Las dos frases de la hoja (§4.2), para no repetir en el viaje. */
+  intros(v: Voz, destino: string): Variante[] {
+    return [
+      { id: 'noche_pronto', texto: NOCHE.intro(v) },
+      { id: 'noche_ganas', texto: `¿${g(v, 'Os quedan', 'Te quedan')} ganas? ${destino} de noche merece la pena:` },
+    ]
+  },
   anadir: 'Añadir a esta noche',
   anadido: (nombre: string) => `${nombre}, en tu noche`,
   paseo: (paradas: number, minutos: number | null, enElSitio: string, enCoche: boolean) => `${paradas === 1 ? '1 parada' : `${paradas} paradas`} · empieza ${minutos != null ? `a ${minutos} min${enCoche ? ' en coche' : ''}, ` : ''}${enElSitio}`,
+} as const
+
+/* ================================================================== */
+/* V94a: el resto de momentos de la guía                                */
+/* ================================================================== */
+/*
+ * Las notificaciones con el móvil bloqueado (§1.16) están en `shared/avisos/textosDeNotificaciones.js`: las usa el servidor (que no puede leer este archivo) y son las mismas frases, en corto.
+ * En todas las funciones, los sitios llegan YA con su artículo («el Coliseo») y, si toca decirlo, con su gancho detrás (`nombrar`). `limpiar` quita la coma que sobra al final de un gancho.
+ */
+
+/* ------------------------------------------------------------------ */
+/* §1.11 y §1.13: los ganchos, una vez por viaje                        */
+/* ------------------------------------------------------------------ */
+
+const claveGanchos = (viaje: string) => `trazo:ganchos:${viaje}`
+function ganchosDichos(viaje: string): Record<string, string> {
+  try {
+    return JSON.parse(window.localStorage.getItem(claveGanchos(viaje)) ?? '{}') as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+/** El gancho de `sitio` (su nombre en los datos) si en este viaje aún no se ha dicho, o ya lo dijo este mismo momento. Solo mira: no apunta nada. */
+export function ganchoLibre(viaje: string, momento: string, sitio: string, gancho: string | null | undefined): string | null {
+  if (!gancho) return null
+  const quien = ganchosDichos(viaje)[sitio]
+  return quien == null || quien === momento ? gancho : null
+}
+
+/** Apunta los ganchos de los sitios que se acaban de decir en `momento`. Se guarda en el móvil, como las variantes: ni Supabase ni red. */
+export function apuntarGanchos(viaje: string, momento: string, sitios: string[]): void {
+  if (sitios.length === 0) return
+  const dichos = ganchosDichos(viaje)
+  let cambia = false
+  for (const s of sitios) {
+    if (dichos[s] == null) {
+      dichos[s] = momento
+      cambia = true
+    }
+  }
+  if (!cambia) return
+  try {
+    window.localStorage.setItem(claveGanchos(viaje), JSON.stringify(dichos))
+  } catch {
+    /* sin almacenamiento: vale para esta vez */
+  }
+}
+
+/** «el Coliseo, donde luchaban los gladiadores,» o, sin gancho, «el Coliseo». */
+export const nombrar = (sitio: string, gancho: string | null | undefined): string => (gancho ? `${sitio}, ${gancho},` : sitio)
+/** Quita la coma que sobra cuando el gancho cae al final de la frase (o delante de otra coma). */
+export const limpiar = (t: string): string => t.replace(/,(?=\s*[.:!?;»,])/g, '')
+const mayus = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+/** Detrás de un sitio que sigue: la coma, si el gancho no la trae ya. */
+const coma = (sitio: string) => (sitio.endsWith(',') ? '' : ',')
+
+/* ------------------------------------------------------------------ */
+/* §2.1 Buenos días                                                     */
+/* ------------------------------------------------------------------ */
+
+export const BUENOS_DIAS = {
+  titulo: (v: Voz) => conNombre(v, '¡Buenos días', '!'),
+  tituloUltimoDia: (v: Voz) => conNombre(v, '¡Hasta pronto', '!'),
+  /** El día normal: la primera y la última parada (`a` y `b` salen de `nombrar`). */
+  normales(destino: string, a: string, b: string): Variante[] {
+    return [
+      { id: 'dias_vaya', texto: limpiar(`¡Vaya día nos espera! Empezamos en ${a} y cerramos el día en ${b}.`) },
+      { id: 'dias_que_dia', texto: limpiar(`¡Qué día tenemos por delante! Arrancamos en ${a} y lo terminamos en ${b}.`) },
+      { id: 'dias_facil', texto: limpiar(`Hoy ${destino} nos lo pone fácil: ${a} para empezar, y ${b} para acabar.`) },
+    ]
+  },
+  reserva(v: Voz, sitio: string, hora: string, llegada: string): string {
+    return limpiar(`Hoy empezamos visitando ${sitio}: tenemos entrada a las ${hora}, así que ${g(v, 'llegad', 'llega')} a las ${llegada}.`)
+  },
+  primerDia: (destino: string, primera: string) => limpiar(`¡Primer día en ${destino}! Empezamos por ${primera}.`),
+  /** El día de la vuelta. `destinoNuevo`: solo si se sabe que no está ya en el pasaporte; `conVuelo`: con vuelo guardado. */
+  despedida(v: Voz, destinoNuevo: boolean, conVuelo: boolean): string {
+    return `Gracias por compartir este viaje con nosotros. Nos llevamos un montón de recuerdos${destinoNuevo ? ' y un destino más para tu pasaporte' : ''}. ${g(v, 'Os', 'Te')} deseamos ${conVuelo ? 'un buen vuelo' : 'un buen viaje de vuelta'} y esperamos ${g(v, 'veros', 'verte')} pronto.`
+  },
+  excursion(v: Voz, lugar: string, hora: string | null): string {
+    return hora ? `Hoy nos vamos a ${lugar}. ${g(v, 'Salís', 'Sales')} a las ${hora}.` : `Hoy nos vamos a ${lugar}.`
+  },
+  pocas: (sitios: string[]) => limpiar(`Hoy, sin prisas: ${unirY(sitios)}.`),
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §2.2 La llegada                                                      */
+/* ------------------------------------------------------------------ */
+
+export interface DatosDeLlegada {
+  destino: string
+  ganchoDestino: string | null
+  /** La primera parada de hoy en DÍAS, con su gancho (`nombrar`). */
+  primera: string | null
+  /** Minutos del alojamiento a la primera parada; null si no se saben o son más de 30. */
+  min: number | null
+  /** La hora de entrada al alojamiento guardada en RESERVAS (nunca el 15:00 de ejemplo). */
+  horaEntrada: string | null
+  /** La hora de llegada, en minutos; null sin vuelo guardado. */
+  llegaMin: number | null
+  llegaHora: string | null
+  /** Se come antes de la primera parada. */
+  aMediodia: boolean
+  /** Un sitio concreto que se ve de noche, a 15 min o menos del alojamiento guardado. */
+  deNoche: { sitio: string; min: number } | null
+}
+
+export const LLEGADA_TARDE_MIN = 19 * 60
+const minutosDeTexto = (h: string): number => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(h)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : 0
+}
+
+export function frasesDeLlegada(v: Voz, d: DatosDeLlegada): Variante[] {
+  if (d.llegaMin == null) {
+    return d.primera ? [{ id: 'llegada_sin_vuelo', texto: limpiar(`${g(v, 'Os', 'Te')} damos la bienvenida a ${d.destino}. Cuando ${g(v, 'queráis', 'quieras')}, empezamos por ${d.primera}.`) }] : []
+  }
+  if (d.llegaMin >= LLEGADA_TARDE_MIN) {
+    const s: Variante[] = []
+    if (d.deNoche) s.push({ id: 'llegada_tarde_sitio', texto: `Hoy ${g(v, 'llegáis', 'llegas')} tarde a ${d.destino}: lo mejor es descansar, que mañana es un día largo. Pero si no ${g(v, 'podéis', 'puedes')} esperar, ${d.deNoche.sitio} de noche está a ${d.deNoche.min} min de ${g(v, 'vuestro', 'tu')} alojamiento. No ${g(v, 'os arrepentiréis', 'te arrepentirás')}.` })
+    s.push({ id: 'llegada_tarde_1', texto: `Hoy ${g(v, 'llegáis', 'llegas')} tarde a ${d.destino}. Lo mejor es cenar algo cerca y descansar: mañana nos espera un día largo.` })
+    if (d.llegaHora) s.push({ id: 'llegada_tarde_2', texto: `${g(v, 'Llegáis', 'Llegas')} a ${d.destino} a las ${d.llegaHora}. Hoy toca cenar con calma y recargar pilas: mañana empezamos con fuerza.` })
+    return s
+  }
+  if (!d.primera) return []
+  const hola = limpiar(`¡Por fin! ${nombrar(d.destino, d.ganchoDestino)} ${g(v, 'os', 'te')} espera.`)
+  if (d.aMediodia) return [{ id: 'llegada_mediodia', texto: limpiar(`${hola} Primero, a comer cerca del alojamiento; por la tarde vamos a ver ${d.primera}.`) }]
+  const ver = limpiar(`vamos a ver ${d.primera}${d.min != null ? `${coma(d.primera)} a solo ${d.min} min` : ''}.`)
+  if (d.horaEntrada) {
+    return d.llegaMin < minutosDeTexto(d.horaEntrada)
+      ? [{ id: 'llegada_antes', texto: `${hola} Hasta las ${d.horaEntrada} no ${g(v, 'podéis', 'puedes')} entrar al alojamiento: ${g(v, 'dejad', 'deja')} las maletas y ${ver}` }]
+      : [{ id: 'llegada_pudiendo', texto: `${hola} ${g(v, 'Dejad', 'Deja')} las maletas en el alojamiento y, cuando ${g(v, 'queráis', 'quieras')}, ${ver}` }]
+  }
+  return [{ id: 'llegada_sin_hora', texto: `${hola} ${g(v, 'Dejad', 'Deja')} las maletas en el alojamiento y ${ver}` }]
+}
+
+/* ------------------------------------------------------------------ */
+/* §2.3 La vuelta                                                       */
+/* ------------------------------------------------------------------ */
+
+export const VUELTA = {
+  /** Solo si ese día no salió el bloque de la mañana. */
+  despedida: (v: Voz, destino: string, destinoNuevo: boolean) => (destinoNuevo ? `Se acaba el viaje, pero nos llevamos un montón de recuerdos y un destino más para ${g(v, 'vuestro', 'tu')} pasaporte.` : `Se acaba el viaje, pero nos llevamos un montón de recuerdos de ${destino}.`),
+  comer: (v: Voz, vuelo: string, salir: string) => `${g(v, 'Vuestro', 'Tu')} vuelo sale a las ${vuelo}: si ${g(v, 'salís', 'sales')} hacia el aeropuerto a las ${salir}, ${g(v, 'podréis', 'podrás')} comer con calma.`,
+  parada: (v: Voz, vuelo: string, salir: string, parada: string) => limpiar(`${g(v, 'Vuestro', 'Tu')} vuelo sale a las ${vuelo}. Si ${g(v, 'salís', 'sales')} hacia el aeropuerto a las ${salir}, aún ${g(v, 'os', 'te')} da tiempo a ver ${parada}.`),
+  sinPrisas: (v: Voz, vuelo: string, salir: string) => `${g(v, 'Vuestro', 'Tu')} vuelo sale a las ${vuelo}. Si ${g(v, 'salís', 'sales')} hacia el aeropuerto a las ${salir}, ${g(v, 'llegaréis', 'llegarás')} sin prisas.`,
+  embarque: (v: Voz, min: number) => `Embarque en ${min} min. ${g(v, 'Vuestra tarjeta', 'Tu tarjeta')} de embarque está aquí.`,
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.1 Vas con retraso                                                 */
+/* ------------------------------------------------------------------ */
+
+/** «lo», «la», «los» o «las»: el de la guía («lo»), concordado con el sitio («los Museos Vaticanos los…»). Con varios, «los». */
+const pronombre = (sitio: string, n: number) => (n > 1 ? 'los' : /^los /i.test(sitio) ? 'los' : /^las /i.test(sitio) ? 'las' : /^la /i.test(sitio) ? 'la' : 'lo')
+export const RETRASO = {
+  aManana: (v: Voz, min: number, sitio: string) => `${g(v, 'Vais', 'Vas')} con ${min} min de retraso. ¿Pasamos ${sitio} a mañana y seguimos con calma?`,
+  entrada: (reserva: string, hora: string, sitio: string, dia: string, n = 1) => `Para llegar a ${reserva} a las ${hora}, hoy no nos da tiempo a ${sitio}. ¿${mayus(pronombre(sitio, n))} pasamos a ${dia}?`,
+  /** `n`: cuántos sitios son (con varios, en plural). */
+  sinDia: (v: Voz, sitio: string, n = 1) => `Hoy no llegamos a todo. ${mayus(sitio)} ${pronombre(sitio, n)} dejamos en «Lugares pendientes» y, si ${g(v, 'os', 'te')} sobra un rato, ${pronombre(sitio, n)} ${g(v, 'recuperáis', 'recuperas')}.`,
+  botonManana: 'Sí, a mañana',
+  botonSigo: (v: Voz) => g(v, 'Seguimos igual', 'Sigo igual'),
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.2b Los horarios                                                   */
+/* ------------------------------------------------------------------ */
+
+export const HORARIOS = {
+  imprescindible: (v: Voz, sitio: string, hora: string) => `${mayus(sitio)} es un lugar que tenemos que ver sí o sí. Cierra a las ${hora} y vamos muy bien, pero si nos retrasamos, ${g(v, 'os', 'te')} avisaremos con tiempo.`,
+  otro: (v: Voz, sitio: string, hora: string) => `Hoy toca ${sitio}. Cierra a las ${hora} y vamos muy bien, pero si nos retrasamos, ${g(v, 'os', 'te')} avisaremos con tiempo.`,
+  cerradoHoy: (sitio: string, dia: string) => `Hoy ${sitio} está cerrado. Lo hemos dejado para ${dia}.`,
+  enDirecto: (sitio: string) => `A este ritmo llegaríamos a ${sitio} cuando ya haya cerrado. ¿Buscamos una solución?`,
+  boton: 'Ver solución',
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.3 Hora de comer o de cenar sin plan                               */
+/* ------------------------------------------------------------------ */
+
+export interface DatosDeComer {
+  cena: boolean
+  hora: string
+  destino: string
+  zona: string | null
+  /** Cuántos restaurantes se enseñan, cerca y abiertos ahora. */
+  n: number
+  primeraDelViaje: boolean
+  ninos: boolean
+}
+export function fraseDeComer(d: DatosDeComer): string | null {
+  if (!d.zona || d.n <= 0) return null
+  const estos = d.n === 1 ? 'este está cerca y abierto' : `estos ${d.n} están cerca y abiertos`
+  const pedir = d.n === 1 ? 'te decimos qué pedir' : 'en cada uno te decimos qué pedir'
+  if (d.ninos) return `Hora de reponer fuerzas. Estamos en ${d.zona} y ${estos} ahora:`
+  if (d.cena) return `Se acerca la hora de cenar. Estamos en ${d.zona} y ${estos}; ${pedir}:`
+  if (d.primeraDelViaje) return `Primera comida en ${d.destino}, ¡esto hay que celebrarlo! Estamos en ${d.zona} y ${estos} ahora; ${pedir}:`
+  return `¿Hambre? Son las ${d.hora} y aún no hemos comido. Estamos en ${d.zona} y ${estos} ahora; ${pedir}:`
+}
+export const pide = (plato: string) => `Pide ${plato}`
+
+/* ------------------------------------------------------------------ */
+/* §3.4 ¿Cómo vais?                                                     */
+/* ------------------------------------------------------------------ */
+
+export interface DatosDeComoVais {
+  con: 'solo' | 'couple' | 'family' | 'group'
+  /** Horas desde la primera parada hecha (null sin saberlo). */
+  horas: number | null
+  hechas: number
+  quedan: number
+  calor: boolean
+}
+const paradasQue = (n: number) => (n === 1 ? '1 parada' : `${n} paradas`)
+const quedanParadas = (n: number) => (n === 1 ? 'queda 1 parada' : `quedan ${n} paradas`)
+const sitiosVistos = (n: number) => (n === 1 ? '1 sitio visto' : `${n} sitios vistos`)
+
+/** La pregunta de debajo del título «¿Cómo vas?»/«¿Cómo vais?»: no repite el título. */
+export function preguntaDeComoVais(v: Voz, d: DatosDeComoVais): string {
+  if (d.calor) return `Hoy aprieta el calor. ${mayus(quedanParadas(d.quedan))}.`
+  const h = d.horas != null && d.horas >= 1 ? d.horas : null
+  if (d.con === 'family') {
+    if (h != null && h >= 5) return `Lleváis más de ${h} horas caminando con los niños, y sabemos que cansa.`
+    return `¿Cómo van los peques? ${g(v, 'Os', 'Te')} ${quedanParadas(d.quedan)}.`
+  }
+  if (d.con === 'group' && h != null) return `Lleváis ${h} h dándolo todo y ${quedanParadas(d.quedan)}.`
+  if (d.con === 'couple' || d.con === 'group') return `${g(v, 'Lleváis', 'Llevas')} ${sitiosVistos(d.hechas)} y ${d.quedan === 1 ? 'queda 1' : `quedan ${d.quedan}`}.`
+  if (h != null) return `${g(v, 'Lleváis', 'Llevas')} ${h} h de viaje y ${g(v, 'os', 'te')} ${quedanParadas(d.quedan)}.`
+  return `${g(v, 'Lleváis', 'Llevas')} ${sitiosVistos(d.hechas)} y ${g(v, 'os', 'te')} ${d.quedan === 1 ? 'queda 1 parada' : `quedan ${paradasQue(d.quedan)}`}.`
+}
+
+export const COMO_VAIS = {
+  titulo: (v: Voz) => conNombre(v, `¿Cómo ${g(v, 'vais', 'vas')}`, '?'),
+  conFuerzas: 'Con fuerzas',
+  cansados: (v: Voz) => g(v, 'Cansados', 'Sin fuerzas'),
+  asiMeGusta: (siguiente: string | null) => (siguiente ? `¡Así me gusta! Seguimos con ${siguiente}.` : '¡Así me gusta!'),
+  soloOpcional: '¿Y si por hoy lo dejamos aquí? Lo que queda no es imprescindible.',
+  terminar: 'Terminar el día',
+  seguimos: 'Seguimos',
+  conCalma: (sitio: string) => `Vamos con calma: quitamos ${sitio} y paramos un rato.`,
+  reservaCerca: (v: Voz, hora: string, sitio: string) => `${g(v, 'Aguantad', 'Aguanta')} un poco: a las ${hora} tenemos ${sitio}. Lo de después, ¿lo dejamos para otro día?`,
+  respiro: (v: Voz) => `${g(v, 'Tomaos', 'Tómate')} un respiro.`,
+  familiaTitulo: 'Vais muy bien',
+  familia: (n: number) => `Ya habéis visto ${n} sitios. ¿Descansáis un rato en el hotel después de comer y luego volvemos a por más?`,
+  siDescanso: 'Sí, un descanso',
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.5 El atardecer                                                    */
+/* ------------------------------------------------------------------ */
+
+export const ATARDECER = {
+  titulo: (hora: string) => `Hoy el sol se pone a las ${hora}`,
+  tituloEnRuta: (v: Voz, enElSitio: string) => `Hoy ${g(v, 'veis', 'ves')} el atardecer ${enElSitio}`,
+  enRuta: (v: Voz) => `${g(v, 'Llegad', 'Llega')} un cuarto de hora antes: es cuando más bonito está.`,
+  /** `sitio` con su gancho (`nombrar`). Sin los minutos, o sin hora de salida (ya pasó), la frase se queda en lo que se sabe. */
+  frase(sitio: string, d: { pareja: boolean; min: number | null; salir: string | null; enCoche: boolean }): string {
+    const pregunta = `¿Lo vemos ${d.pareja ? 'juntos ' : ''}desde ${sitio}?`
+    const como = d.min != null ? ` Está a ${d.min} min ${d.enCoche ? 'en coche' : 'andando'}${d.salir ? `: si salimos a las ${d.salir}, llegamos con tiempo` : ''}.` : ''
+    return limpiar(`${pregunta}${como}`)
+  },
+  boton: (aElSitio: string) => `Ir ${aElSitio}`,
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.6 Cerca de aquí                                                   */
+/* ------------------------------------------------------------------ */
+
+export const CERCA = {
+  /** `sitio` con su gancho; `visita` en minutos; `coleccion` solo si da gema. */
+  aMinutos(v: Voz, sitio: string, min: number, visita: number | null, coleccion: string | null): string {
+    const ver = visita ? ` Verlo ${g(v, 'os', 'te')} lleva unos ${visita} min${coleccion ? `, y ${g(v, 'ganáis', 'ganas')} una gema de «${coleccion}»` : ''}.` : coleccion ? ` ${g(v, 'Ganáis', 'Ganas')} una gema de «${coleccion}».` : ''
+    return limpiar(`${g(v, 'Estáis', 'Estás')} a solo ${min} min de ${sitio}.${ver} ¿${g(v, 'Os desviáis', 'Te desvías')}?`)
+  },
+  conGema: (v: Voz, sitio: string) => `${g(v, 'Estáis', 'Estás')} junto a ${sitio}: ${g(v, 'haced', 'haz')} la foto y ${g(v, 'ganáis', 'ganas')} una gema.`,
+  lugar: (v: Voz, lugar: string, coleccion: string) => `${g(v, 'Estáis', 'Estás')} en ${lugar}. ${g(v, 'Haced vuestra', 'Haz tu')} foto para ganar «${coleccion}».`,
+  anadir: 'Añadir a hoy',
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.7 La historia al llegar · §3.8 la mejor foto                      */
+/* ------------------------------------------------------------------ */
+
+export const HISTORIA = {
+  alLlegar: (v: Voz, sitio: string) => `Ya ${g(v, 'estáis', 'estás')} en ${sitio}. ¿${g(v, 'Os', 'Te')} cuento su historia mientras lo ${g(v, 'veis', 'ves')}?`,
+  vaticano: (v: Voz, sitio: string) => `Ya ${g(v, 'estáis', 'estás')} en el Vaticano: los Museos, la Basílica y la Plaza de San Pedro tienen cada uno su historia. ¿Empezamos por la de ${sitio}?`,
+  enCoche: (v: Voz, min: number, sitio: string) => `Nos quedan ${min} min de carretera hasta ${sitio}. ¿${g(v, 'Os', 'Te')} cuento su historia por el camino?`,
+  escuchar: 'Escuchar',
+} as const
+
+export const MEJOR_FOTO = {
+  frases: (v: Voz, punto: string, sitio: string): Variante[] => [
+    { id: 'foto_1', texto: `${g(v, 'Poneos', 'Ponte')} aquí: desde ${punto} sale la mejor foto de ${sitio}.` },
+    { id: 'foto_2', texto: `${g(v, 'Parad', 'Para')} un momento: desde ${punto} ${g(v, 'tenéis', 'tienes')} ${sitio} entero en la foto.` },
+  ],
+}
+
+/* ------------------------------------------------------------------ */
+/* §3.9 Antes de una entrada con hora                                   */
+/* ------------------------------------------------------------------ */
+
+export const ANTES_DE_ENTRADA = {
+  /** `sitio` con su gancho. «Muy puntuales» solo si lo dicen los datos de puntualidad; los minutos, solo si se saben. */
+  frase(v: Voz, sitio: string, hora: string, estricta: boolean, min: number | null): string {
+    const inicio = limpiar(`Se acerca uno de los grandes momentos del día: ${sitio}.`)
+    const sal = `si ${g(v, 'salís', 'sales')} ya, ${g(v, 'llegáis', 'llegas')} con calma.`
+    const tu = g(v, 'Vuestra', 'Tu')
+    if (estricta) return `${inicio} ${tu} entrada es a las ${hora} y allí son muy puntuales, así que ${sal}`
+    return min != null ? `${inicio} ${tu} entrada es a las ${hora} y está a ${min} min: ${sal}` : `${inicio} ${tu} entrada es a las ${hora}: ${sal}`
+  },
+  boton: 'Cómo llegar',
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.10 El reto del día, a punto                                       */
+/* ------------------------------------------------------------------ */
+
+export const RETO_A_PUNTO = {
+  /** `sitio` con su gancho. Sin los minutos de visita, sin esa coletilla. */
+  frases(v: Voz, coleccion: string, sitio: string, min: number, visita: number | null): Variante[] {
+    return [
+      { id: 'reto_paso', texto: limpiar(`¡${g(v, 'Estáis', 'Estás')} a un paso! La última gema de «${coleccion}» está en ${sitio}${coma(sitio)} a solo ${min} min.${visita ? ` Verla ${g(v, 'os', 'te')} lleva unos ${visita} min.` : ''}`) },
+      { id: 'reto_casi', texto: limpiar(`¡Casi lo ${g(v, 'tenéis', 'tienes')}! Con ${sitio} ${g(v, 'completáis', 'completas')} «${coleccion}». Está a ${min} min${visita ? ` y verla ${g(v, 'os', 'te')} lleva unos ${visita} min` : ''}.`) },
+    ]
+  },
+  anadir: 'Añadir a hoy',
+} as const
+
+/* ------------------------------------------------------------------ */
+/* §3.11 ¿Te ha gustado? · §3.12 el calor · §3.13 la última foto        */
+/* ------------------------------------------------------------------ */
+
+export const ME_GUSTA = {
+  sitio: (v: Voz, sitio: string): Variante[] => [
+    { id: 'gusta_parecido', texto: `¿Qué ${g(v, 'os', 'te')} ha parecido ${sitio}?` },
+    { id: 'gusta_gustado', texto: `¿${g(v, 'Os', 'Te')} ha gustado ${sitio}?` },
+  ],
+  restaurante: (v: Voz, r: string): Variante[] => [
+    { id: 'gusta_tal', texto: `¿Qué tal en ${r}?` },
+    { id: 'gusta_repetir', texto: `¿${g(v, 'Repetiríais', 'Repetirías')} en ${r}?` },
+  ],
+  apuntado: (v: Voz) => `¡Apuntado! ${g(v, 'Ayudáis', 'Ayudas')} a otros viajeros a elegir.`,
+}
+
+export const CALOR = {
+  normal: (t: number) => `Llevamos toda la mañana andando y a mediodía llegamos a ${t} °C. ¿Comemos y descansamos un par de horas en el alojamiento? Luego seguimos.`,
+  ninos: (t: number) => `Viajando con niños, mejor no arriesgar: a mediodía llegamos a ${t} °C. ¿Comemos y nos vamos al alojamiento a descansar unas horas? Luego seguimos.`,
+  sombra: (t: number) => `A mediodía llegamos a ${t} °C. ¿Comemos y buscamos un sitio a la sombra para descansar un rato?`,
+  boton: 'Sí, descansamos',
+} as const
+
+export const ULTIMA_FOTO = {
+  frases: (v: Voz, sitio: string): Variante[] => [
+    { id: 'ultima_1', texto: `${mayus(sitio)} es el último sitio del viaje. ¿${g(v, 'Os lo habéis', 'Te lo has')} pasado bien? ${g(v, 'Haced', 'Haz')} una última foto para el recuerdo.` },
+    { id: 'ultima_2', texto: `${conNombre(v, 'Último sitio del viaje', '.')} Qué viaje… ${g(v, 'Guardadlo', 'Guárdalo')} con una última foto.` },
+    { id: 'ultima_3', texto: `Se acaba el viaje en ${sitio}. Una última foto para no olvidarlo nunca.` },
+  ],
+}
+
+/* ------------------------------------------------------------------ */
+/* §4.1 ¿Qué hago ahora? · §4.3 Un descanso                             */
+/* ------------------------------------------------------------------ */
+
+export const QUE_HAGO = {
+  normal: (v: Voz) => conNombre(v, '¿Qué hacemos ahora', '?'),
+  libre: (v: Voz, tiempo: string, siguiente: string) => `${g(v, 'Tenéis', 'Tienes')} ${tiempo} libres hasta ${siguiente}. Esto ${g(v, 'os', 'te')} pilla cerca y está abierto:`,
+  todoVisto: (v: Voz) => `Ya lo ${g(v, 'habéis', 'has')} visto todo. Si ${g(v, 'os', 'te')} quedan ganas:`,
+  descanso: 'Tomarse un descanso',
+  parada: 'Añadir una parada',
+} as const
+
+export const DESCANSO = {
+  cafe: (v: Voz) => `${g(v, 'Tomaos', 'Tómate')} un café, un helado o algo rápido para coger fuerzas.`,
+  alojamiento: (v: Voz) => `${g(v, 'Relajaos el tiempo que necesitéis en vuestro', 'Relájate el tiempo que necesites en tu')} alojamiento.`,
+  sombra: (v: Voz) => `${g(v, 'Sentaos', 'Siéntate')} a la sombra y ${g(v, 'disfrutad', 'disfruta')} del ambiente.`,
+  playa: 'Un rato de sol y mar antes de seguir.',
+  seguimos: (siguiente: string) => `¿Seguimos? Ahora toca ${siguiente}.`,
 } as const

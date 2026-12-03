@@ -11,7 +11,7 @@
 //   7. Las piezas del móvil (service worker, abrir HOY, Ajustes) y, con navegador, la tarjeta de iPhone y que `calcularAvisos` (TypeScript) y el puerto del servidor dicen lo mismo.
 import fs from 'node:fs'
 import vm from 'node:vm'
-import { crearServicioAvisosViaje, registrarRutasAvisosViaje } from '../../server/avisosViaje.js'
+import { cargarDatosDeAvisos, crearServicioAvisosViaje, registrarRutasAvisosViaje } from '../../server/avisosViaje.js'
 import { addDias, avisosDebidos, avisosDelTiempoDeUnDia, fraseDelTiempo, horaCorta, instanteDe, localDe, MAX_AL_DIA, planDelViaje, tituloDelDia } from '../../shared/avisos/avisosDelViaje.js'
 import { crearBaseDeAvisos } from './_baseDeAvisosDeMentira.mjs'
 
@@ -29,7 +29,7 @@ if (!fs.existsSync(FIXTURE)) {
   process.exit(2)
 }
 const { route: ERIC, reservations: RESERVAS_ERIC } = JSON.parse(leer(FIXTURE))
-const DATOS = { tiempo: JSON.parse(leer('data/hoy/avisos_tiempo.json')), atardecer: JSON.parse(leer('src/data/sitiosDeAtardecer.json')) }
+const DATOS = cargarDatosDeAvisos() // (V94a: además del tiempo y el atardecer, los artículos y la puntualidad)
 const CANARIAS = 'Atlantic/Canary'
 const ROMA = /Roma|Fiumicino|Ciampino|Termini|Pante[óo]n|Trastevere|Vaticano|Coliseo|Trevi|Pincio|Jan[ií]culo|Cap[ií]tolio|Tiburtina|Civitavecchia/i
 
@@ -50,27 +50,28 @@ const LISTA = plan()
 {
   debe(ERIC.destination === 'Lanzarote' && ERIC.answers.dateRange.start === '2026-11-08' && ERIC.arrivalFlightTime === '08:25' && ERIC.departureFlightTime === '19:40', 'viaje', 'la ruta de la prueba es la de Eric: Lanzarote, 8 → 13 de noviembre, aterriza a las 8:25 y vuela de vuelta a las 19:40')
   const esperado = [
-    ['2026-11-08', 'llegada', '08:35', 'Bienvenido a Lanzarote. Cuando tengas el coche, empiezas hacia las 11:25.'],
-    ['2026-11-08', 'atardecer', '17:04', 'Hoy el sol se pone a las 18:04.'],
-    ['2026-11-09', 'manana', '07:30', 'Buenos días. Hoy toca Fuego y mar: sal de casa a las 7:51.'],
-    ['2026-11-09', 'atardecer', '17:04', 'Hoy el sol se pone a las 18:04. Desde El Golfo se ve precioso.'],
-    ['2026-11-10', 'manana', '08:56', 'Buenos días. Hoy toca El norte de Manrique: sal de casa a las 9:26.'],
-    ['2026-11-11', 'manana', '08:14', 'Buenos días. Hoy toca La Graciosa: sal de casa a las 8:44.'],
-    ['2026-11-12', 'manana', '08:17', 'Buenos días. Hoy toca Papagayo y Playa Blanca: sal de casa a las 8:47.'],
-    ['2026-11-12', 'atardecer', '17:02', 'Hoy el sol se pone a las 18:02. Desde el Faro de Pechiguera se ve precioso.'],
-    ['2026-11-13', 'vuelta_manana', '09:08', 'Hoy vuelves a casa. Devuelve el coche en la T1 antes de las 17:10.'],
-    ['2026-11-13', 'vuelta_salir', '16:40', 'En media hora tienes que dejar el coche en la T1 (antes de las 17:10).'],
+    // (V94a) Antes una sola frase larga; ahora título con el dato y una frase corta (guía del compañero §1.16).
+    ['2026-11-08', 'llegada', '08:35', 'Llegas a Lanzarote', '¡Por fin! Deja las maletas en el alojamiento y vamos a ver Teguise.'],
+    ['2026-11-08', 'atardecer', '17:04', 'Hoy el sol se pone a las 18:04', '¿Lo vemos juntos desde Famara?'],
+    ['2026-11-09', 'manana', '07:30', '¡Buenos días!', '¡Vaya día nos espera! Hoy, de las Montañas del Fuego a El Golfo y el Charco de los Clicos.'],
+    ['2026-11-09', 'atardecer', '17:04', 'Hoy ves el atardecer en El Golfo', 'Llega un cuarto de hora antes: es cuando más bonito está.'],
+    ['2026-11-10', 'manana', '08:56', '¡Buenos días!', '¡Qué día tenemos por delante! Hoy, de los Jameos del Agua al Mirador de los Helechos.'],
+    ['2026-11-11', 'manana', '08:14', '¡Buenos días!', 'Hoy nos vamos a La Graciosa. Sales a las 8:44.'],
+    ['2026-11-12', 'manana', '08:17', '¡Buenos días!', 'Hoy, sin prisas: las Playas de Papagayo, el paseo marítimo de Playa Blanca y el Faro de Pechiguera.'],
+    ['2026-11-12', 'atardecer', '17:02', 'Hoy ves el atardecer en el Faro de Pechiguera', 'Llega un cuarto de hora antes: es cuando más bonito está.'],
+    ['2026-11-13', 'vuelta_manana', '09:08', 'Hoy vuelves a casa', 'Tu vuelo sale a las 19:40. Si sales hacia el aeropuerto a las 15:47, llegarás sin prisas.'],
+    ['2026-11-13', 'vuelta_salir', '16:40', 'El coche, en la T1 antes de las 17:10', 'En media hora tienes que dejarlo allí.'],
   ]
-  for (const [fecha, tipo, hora, texto] of esperado) {
+  for (const [fecha, tipo, hora, titulo, frase] of esperado) {
     const a = LISTA.find((x) => x.tipo === tipo && x.fecha === fecha)
-    debe(a && hhmm(a) === hora && (a.texto === texto || a.texto.startsWith(texto)), 'lista', `${fecha} ${hora} ${tipo}: «${texto}» (sale: ${a ? `${hhmm(a)} «${a.texto}»` : 'nada'})`)
+    debe(a && hhmm(a) === hora && a.titulo === titulo && a.frase === frase, 'lista', `${fecha} ${hora} ${tipo}: «${titulo}» / «${frase}» (sale: ${a ? `${hhmm(a)} «${a.titulo}» / «${a.frase}»` : 'nada'})`)
   }
   debe(de(LISTA, 'turno').length === 0, 'turno', 'sin reservas apuntadas no hay ningún «Sal ahora para tu turno»')
   debe(de(LISTA, 'tiempo_noche').length === 0 && !LISTA.some((a) => /llover|nubes|viento/.test(a.texto)), 'tiempo', 'sin previsión no hay ningún aviso del tiempo (ni la noche antes ni en la mañana)')
   debe(de(LISTA, 'manana', '2026-11-08').length === 0, 'llegada', 'el día de llegada no lleva el aviso de la mañana (ya vas de camino): lleva el de la llegada')
   debe(de(LISTA, 'atardecer', '2026-11-13').length === 0, 'vuelta', 'el día que vuelves a casa no hay aviso del atardecer')
   debe(LISTA.every((a) => !ROMA.test(a.texto)), 'roma', 'ningún texto de Roma en el viaje de Lanzarote')
-  debe(LISTA.every((a) => a.texto.length <= 160 && /[.]$/.test(a.texto)), 'texto', 'todos son frases completas, con punto y que caben en un aviso del móvil (160 letras o menos)')
+  debe(LISTA.every((a) => a.titulo && a.frase.length <= 100 && /[.?]$/.test(a.frase)), 'texto', 'todos llevan título y una frase completa de 100 letras como mucho (guía §1.16)')
   debe(tituloDelDia({ title: 'La Graciosa (excursión)', curatedTitle: 'La Graciosa (excursión)' }) === 'La Graciosa' && tituloDelDia({ title: 'Fuego y mar: el sur volcánico' }) === 'Fuego y mar', 'texto', 'el título del día va sin paréntesis ni lo de detrás de los dos puntos')
   const claves = LISTA.map((a) => a.clave)
   debe(new Set(claves).size === claves.length, 'claves', 'cada aviso tiene su clave única (así no se manda dos veces)')
@@ -138,7 +139,7 @@ console.log('3. Como mucho 4 al día y nada de noche')
   const madruga = clonar(ERIC)
   madruga.days.find((d) => d.dayNumber === 4).coche.ida.salir = '07:00'
   const mm = de(plan(madruga), 'manana', '2026-11-11')[0]
-  debe(mm && mm.min === 7 * 60 + 30 && /es hora de salir de casa/.test(mm.texto) && !/7:00/.test(mm.texto), 'noche', 'salir a las 7:00 → el aviso sale a las 7:30 y dice «es hora de salir de casa» (no manda «sal a las 7:00» media hora tarde)')
+  debe(mm && mm.min === 7 * 60 + 30 && mm.frase === 'Hoy nos vamos a La Graciosa.' && !/7:00/.test(mm.texto), 'noche', 'salir a las 7:00 → el aviso sale a las 7:30 y no dice «sales a las 7:00» media hora tarde')
 }
 
 /* ─────────────────────────── 4. El turno y el tiempo, solo si tocan ─────────────────────────── */
@@ -150,7 +151,7 @@ console.log('4. El turno solo si lo hay; el tiempo solo si toca')
   const turno = de(con, 'turno', '2026-11-10')
   const cueva = ERIC.days[2].stops.find((s) => /Cueva de los Verdes/.test(s.name))
   const trayecto = cueva.trayectoCoche.minutos + (cueva.trayectoCoche.aparcar_min ?? 0)
-  debe(turno.length === 1 && turno[0].texto === 'Sal ahora para llegar a tu turno de las 11:30.' && turno[0].min === 11 * 60 + 30 - trayecto, 'turno', `con la reserva de las 11:30: «Sal ahora para llegar a tu turno de las 11:30.» a la hora de salir (11:30 − ${trayecto} min = ${turno[0] ? hhmm(turno[0]) : '—'})`)
+  debe(turno.length === 1 && turno[0].titulo === 'Tu entrada a la Cueva de los Verdes, a las 11:30' && turno[0].frase === 'Allí son muy puntuales: si sales ya, llegas con calma.' && turno[0].min === 11 * 60 + 30 - trayecto, 'turno', `con la reserva de las 11:30: «Tu entrada a la Cueva de los Verdes, a las 11:30» a la hora de salir (11:30 − ${trayecto} min = ${turno[0] ? hhmm(turno[0]) : '—'})`)
   debe(de(con, 'turno').length === 1 && de(plan(), 'turno').length === 0, 'turno', 'solo ese día y solo con la reserva: sin ella, ninguno')
   const otraFecha = planDelViaje({ route: ERIC, reservations: [{ ...res[0], dateIso: '2026-11-12', dayNumber: 5 }], zona: CANARIAS, datos: DATOS })
   debe(de(otraFecha, 'turno', '2026-11-10').length === 0 && de(otraFecha, 'turno', '2026-11-12').length === 1, 'turno', 'la reserva avisa el día de su fecha (no el de la parada que se llame igual)')
@@ -166,25 +167,25 @@ console.log('4. El turno solo si lo hay; el tiempo solo si toca')
   const nubes = planDelViaje({ route: ERIC, reservations: [], zona: CANARIAS, datos: DATOS, meteo: (f) => (f === '2026-11-10' ? meteoCon({ nubes: [12, 13] }) : meteoCon()) })
   const n = de(nubes, 'tiempo_noche')
   debe(n.length === 1 && n[0].fecha === '2026-11-09' && hhmm(n[0]) === '21:00' && n[0].diaFecha === '2026-11-10', 'tiempo', 'nubes en el Mirador del Río el martes → un solo aviso, el lunes a las 21:00')
-  debe(n[0].texto === 'Mañana habrá nubes en el Mirador del Río. Te hemos preparado una alternativa en HOY.', 'tiempo', `el texto: «${n[0]?.texto}»`)
+  debe(n[0].titulo === 'Mañana, muchas nubes' && n[0].frase === 'Es posible que no se vea La Graciosa desde el Mirador del Río. ¿Lo cambiamos por el de Guinate?', 'tiempo', `el texto: «${n[0]?.titulo}» / «${n[0]?.frase}»`)
   const bajas = planDelViaje({ route: ERIC, reservations: [], zona: CANARIAS, datos: DATOS, meteo: (f) => (f === '2026-11-10' ? { ...meteoCon({ nubes: [12, 13] }), cloud: Array(24).fill(79) } : meteoCon()) })
   debe(de(bajas, 'tiempo_noche').length === 0, 'tiempo', 'con el 79 % de nubes bajas (umbral 80) no avisa: el umbral sale de avisos_tiempo.json')
   const lluvia = planDelViaje({ route: ERIC, reservations: [], zona: CANARIAS, datos: DATOS, meteo: (f) => (f === '2026-11-12' ? meteoCon({ lluvia: [10, 11, 12, 13] }) : meteoCon()) })
   const ll = de(lluvia, 'tiempo_noche')
-  debe(ll.length === 1 && ll[0].fecha === '2026-11-11' && /^Mañana va a llover por la mañana\. Te hemos preparado una alternativa en HOY\.$/.test(ll[0].texto), 'tiempo', `lluvia por la mañana → «${ll[0]?.texto}»`)
+  debe(ll.length === 1 && ll[0].fecha === '2026-11-11' && ll[0].titulo === 'Mañana, previsión de lluvia' && ll[0].frase === 'La previsión marca lluvia mañana por la mañana. ¿Quieres que busquemos otros planes?', 'tiempo', `lluvia por la mañana → «${ll[0]?.frase}»`)
   const viento = planDelViaje({ route: ERIC, reservations: [], zona: CANARIAS, datos: DATOS, meteo: (f) => (f === '2026-11-09' ? meteoCon({ viento: [15, 16] }) : meteoCon()) })
   const v = de(viento, 'tiempo_noche')
-  debe(v.length === 1 && v[0].fecha === '2026-11-08' && /^Mañana habrá viento fuerte en Los Hervideros\./.test(v[0].texto), 'tiempo', `viento fuerte en Los Hervideros → «${v[0]?.texto}» (el domingo 8 a las 21:00, antes de empezar el viaje)`)
+  debe(v.length === 1 && v[0].fecha === '2026-11-08' && v[0].titulo === 'Mañana, mucho viento' && /^Tienes Los Hervideros en tu ruta/.test(v[0].frase), 'tiempo', `viento fuerte en Los Hervideros → «${v[0]?.frase}» (el domingo 8 a las 21:00, antes de empezar el viaje)`)
   // La mañana lleva el tiempo de HOY en el mismo mensaje.
   const hoyNubes = planDelViaje({ route: ERIC, reservations: [], zona: CANARIAS, datos: DATOS, meteo: (f) => (f === '2026-11-10' ? meteoCon({ nubes: [12, 13] }) : meteoCon()) })
   const m = de(hoyNubes, 'manana', '2026-11-10')[0]
-  debe(m.texto === 'Buenos días. Hoy toca El norte de Manrique: sal de casa a las 9:26. Hoy hay nubes en el Mirador del Río. Te hemos preparado una alternativa en HOY.', 'tiempo', `la mañana lleva el tiempo de hoy en el mismo mensaje: «${m.texto}»`)
-  debe(!de(hoyNubes, 'manana', '2026-11-09')[0].texto.includes('nubes'), 'tiempo', 'y los otros días, sin tiempo, no lo llevan')
+  debe(m.titulo === '¡Buenos días!' && m.frase === 'Hoy hay muchas nubes y es posible que no se vea La Graciosa desde el Mirador del Río.', 'tiempo', `la mañana lleva el tiempo de hoy como su frase: «${m.frase}»`)
+  debe(!de(hoyNubes, 'manana', '2026-11-09')[0].frase.includes('nubes'), 'tiempo', 'y los otros días, sin tiempo, no lo llevan')
   // Roma no lleva avisos del tiempo (el aviso de lluvia de Roma es el de la app).
   const roma = { destination: 'Roma', answers: { dateRange: { start: '2026-11-08', end: '2026-11-09' } }, defaultTransport: 'public', days: [{ id: 'd1', dayNumber: 1, title: 'Roma Antigua', stops: [{ id: 's1', time: '09:00', name: 'Coliseo', coordinates: { lat: 41.89, lng: 12.49 }, durationMinutes: 90 }] }] }
   const r = planDelViaje({ route: roma, reservations: [], zona: 'Europe/Rome', datos: DATOS, meteo: () => meteoCon({ lluvia: [9, 10], nubes: [9], viento: [9] }) })
   debe(de(r, 'tiempo_noche').length === 0 && r.every((a) => !/llover|nubes|viento/.test(a.texto)), 'roma', 'Roma no lleva avisos del tiempo en el móvil')
-  debe(de(r, 'manana')[0]?.texto === 'Buenos días. Hoy toca Roma Antigua: empiezas a las 9:00.', 'roma', `y su mañana, sin coche: «${de(r, 'manana')[0]?.texto}»`)
+  debe(de(r, 'manana')[0]?.frase === '¡Primer día en Roma! Empezamos por el Coliseo.', 'roma', `y su mañana, sin coche: «${de(r, 'manana')[0]?.frase}»`)
   debe(r.every((a) => !/Lanzarote|coche|T1|Papagayo|Timanfaya/i.test(a.texto)), 'roma', 'ni textos de Lanzarote en Roma')
   // El puerto de calcularAvisos: sitio y alternativa.
   const dia3 = ERIC.days[2]
@@ -200,12 +201,12 @@ console.log('5. Si la ruta cambia, los avisos del día se recalculan')
   const cambiada = clonar(ERIC)
   cambiada.days.find((d) => d.dayNumber === 3).coche.ida.salir = '10:15'
   const despues = plan(cambiada).find((a) => a.tipo === 'manana' && a.fecha === '2026-11-10')
-  debe(antes.min === 8 * 60 + 56 && despues.min === 9 * 60 + 45 && /sal de casa a las 10:15/.test(despues.texto), 'recalculo', `salir a las 10:15 en vez de a las 9:26 → el aviso pasa de las 8:56 a las 9:45 y lo dice («${despues.texto}»)`)
+  debe(antes.min === 8 * 60 + 56 && despues.min === 9 * 60 + 45, 'recalculo', `salir a las 10:15 en vez de a las 9:26 → el aviso pasa de las 8:56 a las 9:45 (${hhmm(despues)})`)
   debe(antes.clave === despues.clave, 'recalculo', 'es el MISMO aviso (misma clave): si ya se mandó con la hora vieja no se repite, y si no, sale con la nueva')
   const otroDia = clonar(ERIC)
   otroDia.answers.dateRange = { start: '2026-11-09', end: '2026-11-14' }
-  const movido = plan(otroDia).find((a) => a.tipo === 'manana' && a.fecha === '2026-11-11' && /norte de Manrique/.test(a.texto))
-  debe(Boolean(movido) && !plan(otroDia).some((a) => a.tipo === 'manana' && a.fecha === '2026-11-10' && /norte de Manrique/.test(a.texto)), 'recalculo', 'si el viaje se mueve un día (otras fechas), «El norte de Manrique» pasa al día nuevo y el aviso del día viejo desaparece')
+  const movido = plan(otroDia).find((a) => a.tipo === 'manana' && a.fecha === '2026-11-11' && /Jameos del Agua/.test(a.texto))
+  debe(Boolean(movido) && !plan(otroDia).some((a) => a.tipo === 'manana' && a.fecha === '2026-11-10' && /Jameos del Agua/.test(a.texto)), 'recalculo', 'si el viaje se mueve un día (otras fechas), «El norte de Manrique» pasa al día nuevo y el aviso del día viejo desaparece')
   const sinParada = clonar(ERIC)
   sinParada.days.find((d) => d.dayNumber === 3).stops.forEach((s) => {
     s.saltada = true
@@ -259,8 +260,8 @@ const en = (iso) => new Date(iso)
   const antes = await m.servicio.tick(en('2026-11-10T08:55:00Z'))
   debe(antes.enviados === 0 && m.enviados.length === 0, 'servicio', '08:55: todavía no se manda nada')
   const hora = await m.servicio.tick(en('2026-11-10T08:56:00Z'))
-  debe(hora.enviados === 1 && m.enviados.length === 1 && m.enviados[0].payload.cuerpo === 'Buenos días. Hoy toca El norte de Manrique: sal de casa a las 9:26.', 'servicio', `08:56 (hora de Canarias): se manda el de la mañana (${m.enviados[0]?.payload.cuerpo})`)
-  debe(m.enviados[0].payload.titulo === 'JUTRIP' && m.enviados[0].payload.url === '/?hoy=1', 'abre-hoy', 'el aviso lleva el nombre de la app y abre HOY (/?hoy=1)')
+  debe(hora.enviados === 1 && m.enviados.length === 1 && m.enviados[0].payload.cuerpo === '¡Qué día tenemos por delante! Hoy, de los Jameos del Agua al Mirador de los Helechos.', 'servicio', `08:56 (hora de Canarias): se manda el de la mañana (${m.enviados[0]?.payload.cuerpo})`)
+  debe(m.enviados[0].payload.titulo === '¡Buenos días!' && m.enviados[0].payload.url === '/?hoy=1', 'abre-hoy', 'el aviso lleva su título y abre HOY (/?hoy=1)')
   debe(typeof m.enviados[0].payload.tag === 'string' && m.enviados[0].payload.tag.includes('manana:2026-11-10'), 'servicio', 'lleva su etiqueta (si llegara dos veces, el móvil lo sustituye)')
   await m.servicio.tick(en('2026-11-10T08:56:30Z'))
   await m.servicio.tick(en('2026-11-10T08:57:00Z'))
@@ -268,15 +269,15 @@ const en = (iso) => new Date(iso)
   debe(m.enviados.length === 1, 'repetido', 'el minuto siguiente, y hasta 30 min después, NO se vuelve a mandar (el aviso ya está reservado)')
   const llegada = mundo()
   await llegada.servicio.tick(en('2026-11-08T08:35:00Z'))
-  debe(llegada.enviados.length === 1 && llegada.enviados[0].payload.cuerpo === 'Bienvenido a Lanzarote. Cuando tengas el coche, empiezas hacia las 11:25.', 'servicio', 'la llegada sale a las 8:35 de Lanzarote')
+  debe(llegada.enviados.length === 1 && llegada.enviados[0].payload.titulo === 'Llegas a Lanzarote', 'servicio', 'la llegada sale a las 8:35 de Lanzarote')
   const dia = mundo()
   const cuerpos = []
   for (let t = Date.parse('2026-11-12T07:00:00Z'); t < Date.parse('2026-11-12T23:00:00Z'); t += 60000) await dia.servicio.tick(new Date(t))
   for (const e of dia.enviados) cuerpos.push(e.payload.cuerpo)
-  debe(cuerpos.length === 2 && /Papagayo/.test(cuerpos[0]) && /18:02/.test(cuerpos[1]), 'servicio', `un día entero minuto a minuto (jueves 12): solo 2 avisos, mañana y atardecer (${cuerpos.length})`)
+  debe(cuerpos.length === 2 && /Papagayo/.test(cuerpos[0]) && /Faro de Pechiguera/.test(dia.enviados[1].payload.titulo), 'servicio', `un día entero minuto a minuto (jueves 12): solo 2 avisos, mañana y atardecer (${cuerpos.length})`)
   const viernes = mundo()
   for (let t = Date.parse('2026-11-13T06:00:00Z'); t < Date.parse('2026-11-13T22:00:00Z'); t += 60000) await viernes.servicio.tick(new Date(t))
-  debe(viernes.enviados.map((e) => e.payload.cuerpo).join('|') === 'Hoy vuelves a casa. Devuelve el coche en la T1 antes de las 17:10.|En media hora tienes que dejar el coche en la T1 (antes de las 17:10).', 'servicio', 'el último día, minuto a minuto: «Hoy vuelves a casa…» y «En media hora tienes que salir…», en ese orden y nada más')
+  debe(viernes.enviados.map((e) => e.payload.titulo).join('|') === 'Hoy vuelves a casa|El coche, en la T1 antes de las 17:10', 'servicio', 'el último día, minuto a minuto: «Hoy vuelves a casa» y el recordatorio del coche, en ese orden y nada más')
   debe(m.reservados.size >= 1 && [...m.reservados][0].startsWith('u1|t1|'), 'servicio', 'la clave reservada lleva la persona y el viaje (un aviso por viaje)')
 
   // (Arreglo, 6-nov; decisión de Eric) Los compañeros de un viaje compartido reciben los avisos, cada uno con su móvil, su pase y su interruptor.
@@ -310,7 +311,7 @@ const en = (iso) => new Date(iso)
   await prueba.servicio.tick(en('2026-11-09T07:30:00Z'))
   await prueba.servicio.tick(en('2026-11-10T08:56:00Z'))
   await prueba.servicio.tick(en('2026-11-11T08:14:00Z'))
-  debe(prueba.enviados.length === 1 && /norte de Manrique/.test(prueba.enviados[0].payload.cuerpo), 'prueba', 'sin pase pero con su día de prueba (martes 10): solo recibe los de ese día (ni el lunes ni el miércoles)')
+  debe(prueba.enviados.length === 1 && /Jameos del Agua/.test(prueba.enviados[0].payload.cuerpo), 'prueba', 'sin pase pero con su día de prueba (martes 10): solo recibe los de ese día (ni el lunes ni el miércoles)')
   const otraPrueba = mundo({ pases: [], prueba: { fecha: '2026-11-10', trip_id: 'otro-viaje' } })
   await otraPrueba.servicio.tick(en('2026-11-10T08:56:00Z'))
   debe(otraPrueba.enviados.length === 0, 'prueba', 'el día de prueba de otro viaje no vale')
@@ -346,13 +347,13 @@ const en = (iso) => new Date(iso)
   debe(sol.llamadasTiempo.length === 2, 'tiempo', `la previsión se pide al hacer el plan (hoy y mañana: 2 llamadas) y no se vuelve a pedir en las vueltas siguientes (${sol.llamadasTiempo.length})`)
   const lluvia = mundo({ meteos: { '2026-11-09': meteoCon(), '2026-11-10': meteoCon({ nubes: [12, 13] }) } })
   await lluvia.servicio.tick(en('2026-11-09T21:00:00Z'))
-  debe(lluvia.enviados.length === 1 && lluvia.enviados[0].payload.cuerpo === 'Mañana habrá nubes en el Mirador del Río. Te hemos preparado una alternativa en HOY.', 'tiempo', `a las 21:00 de Lanzarote del lunes sale el aviso del tiempo de mañana (${lluvia.enviados[0]?.payload.cuerpo})`)
+  debe(lluvia.enviados.length === 1 && lluvia.enviados[0].payload.titulo === 'Mañana, muchas nubes' && /desde el Mirador del Río/.test(lluvia.enviados[0].payload.cuerpo), 'tiempo', `a las 21:00 de Lanzarote del lunes sale el aviso del tiempo de mañana (${lluvia.enviados[0]?.payload.cuerpo})`)
   const tranquilo = mundo({ meteos: { '2026-11-09': meteoCon(), '2026-11-10': meteoCon() } })
   await tranquilo.servicio.tick(en('2026-11-09T21:00:00Z'))
   debe(tranquilo.enviados.length === 0 && tranquilo.llamadasTiempo.length > 0, 'tiempo', 'a las 21:00 se mira la previsión y, si mañana es normal, no se manda nada')
   const manana = mundo({ meteos: { '2026-11-10': meteoCon({ nubes: [12, 13] }) } })
   await manana.servicio.tick(en('2026-11-10T08:56:00Z'))
-  debe(/Hoy hay nubes en el Mirador del Río/.test(manana.enviados[0]?.payload.cuerpo ?? ''), 'tiempo', 'la mañana pide la previsión de hoy y la mete en el mismo mensaje')
+  debe(/Hoy hay muchas nubes.*Mirador del Río/.test(manana.enviados[0]?.payload.cuerpo ?? ''), 'tiempo', 'la mañana pide la previsión de hoy y la mete en el mismo mensaje')
   const sinPrevision = mundo({ meteos: {} })
   await sinPrevision.servicio.tick(en('2026-11-10T08:56:00Z'))
   debe(sinPrevision.enviados.length === 1 && !/llover|nubes|viento/.test(sinPrevision.enviados[0].payload.cuerpo), 'tiempo', 'si el proveedor del tiempo falla, el aviso de la mañana sale igual, sin la frase del tiempo')
@@ -363,10 +364,10 @@ const en = (iso) => new Date(iso)
   for (let t = Date.parse('2026-11-07T20:00:00Z'); t < Date.parse('2026-11-13T23:00:00Z'); t += 60000) {
     const antesN = viaje.enviados.length
     await viaje.servicio.tick(new Date(t))
-    if (viaje.enviados.length > antesN) marcas.push({ t, cuerpo: viaje.enviados.at(-1).payload.cuerpo })
+    if (viaje.enviados.length > antesN) marcas.push({ t, cuerpo: `${viaje.enviados.at(-1).payload.titulo} · ${viaje.enviados.at(-1).payload.cuerpo}`, tag: viaje.enviados.at(-1).payload.tag })
   }
   const cuerposViaje = marcas.map((x) => x.cuerpo)
-  debe(cuerposViaje.length > 10 && new Set(cuerposViaje).size === cuerposViaje.length, 'servicio', `el viaje entero minuto a minuto: ${cuerposViaje.length} avisos y ninguno repetido`)
+  debe(cuerposViaje.length > 10 && new Set(marcas.map((x) => x.tag)).size === cuerposViaje.length, 'servicio', `el viaje entero minuto a minuto: ${cuerposViaje.length} avisos y ninguno repetido`)
   debe(cuerposViaje.every((c) => !ROMA.test(c)), 'roma', 'ningún texto de Roma en todo el viaje de Lanzarote')
   const porFecha = new Map()
   for (const x of marcas) {
@@ -376,7 +377,7 @@ const en = (iso) => new Date(iso)
   debe([...porFecha.values()].every((n) => n <= 4), 'limite', `con tiempo malo cada día, ningún día pasa de 4 (máximo ${Math.max(...porFecha.values())})`)
   debe(marcas.every((x) => {
     const l = localDe(new Date(x.t), CANARIAS)
-    return /^Bienvenido/.test(x.cuerpo) || (l.min >= 7 * 60 + 30 && l.min < 22 * 60)
+    return /^Llegas a/.test(x.cuerpo) || (l.min >= 7 * 60 + 30 && l.min < 22 * 60)
   }), 'noche', 'y ninguno cae entre las 22:00 y las 7:30 de Lanzarote')
 
   // Las rutas.

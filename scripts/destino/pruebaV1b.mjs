@@ -51,7 +51,7 @@ async function avisosCon(env, { pases = [], esAdmin = false } = {}) {
 }
 {
   const apagado = await avisosCon({ PASES_COBRO_ACTIVO: 'false' })
-  debe(apagado.length === 1 && /norte de Manrique/.test(apagado[0].cuerpo), 'avisos', `con el cobro apagado, SIN pase y sin ser administrador, llega el aviso de la mañana (${apagado.length})`)
+  debe(apagado.length === 1 && /Jameos del Agua/.test(apagado[0].cuerpo), 'avisos', `con el cobro apagado, SIN pase y sin ser administrador, llega el aviso de la mañana (${apagado.length})`)
   const sinVariable = await avisosCon({})
   debe(sinVariable.length === 1, 'avisos', 'sin la variable PASES_COBRO_ACTIVO (apagado por defecto) también llega')
   const encendido = await avisosCon({ PASES_COBRO_ACTIVO: 'true' })
