@@ -1,5 +1,5 @@
 // Prueba pura de lo que decide el texto tras el Visto (Tanda 8B3): nunca un texto que luego cambia, y sin respuesta, nada.
-import { faltaDe, hojaSegunRespuesta, TEXTO_DE_FALTA, tiraDeParada } from '../../src/components/logros/visto/decidir.ts'
+import { faltaDe, hojaSegunRespuesta, tiraDeParada } from '../../src/components/logros/visto/decidir.ts'
 
 let fallos = 0
 const debe = (ok, que) => {
@@ -14,7 +14,8 @@ debe(tiraDeParada(undefined, undefined) === undefined, 'sin respuesta ni servido
 // 2. El Coliseo (con emblema): desde la PRIMERA respuesta es «Te espera una sorpresa», nunca «Guarda un recuerdo».
 const coliseo = hojaSegunRespuesta({ cuenta: true, ubic: 'cerca', hay_emblema: true, hay_pedazo: false, nuevos: [{ tipo: 'suma' }] }, 'Coliseo')
 debe(coliseo?.tipo === 'oculto', 'Coliseo: la hoja es la del Emblema Oculto (aunque el Visto también gane un pedazo)')
-debe(TEXTO_DE_FALTA[faltaDe(coliseo.tipo)] === 'Te espera una sorpresa: sube tu foto', 'Coliseo: la tira dice «Te espera una sorpresa» desde el primer momento')
+// (V93d) Ya no hay tira debajo de la parada: lo que falta se apunta igual y se reclama desde la ficha o el resumen.
+debe(faltaDe(coliseo.tipo) === 'sorpresa', 'Coliseo: lo que queda apuntado es la sorpresa, desde el primer momento')
 
 // 3. La tira sale de la misma decisión que la hoja: nunca se contradicen.
 for (const [r, tipo, falta] of [

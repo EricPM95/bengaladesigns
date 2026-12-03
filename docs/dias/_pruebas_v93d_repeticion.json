@@ -1,0 +1,26 @@
+[
+ {
+  "f": "pruebaV42.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 76,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "1. El código | 2. En la app (390 x 844) |  | Prueba de la Tanda V42: 64 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaTanda10S11_C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 66,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": " | == sin pase == |  | == con pase == |  | Prueba 10S11 C: 45 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ }
+]

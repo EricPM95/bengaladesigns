@@ -10,9 +10,11 @@ const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=pa
 const degradado = (a, b) => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="200" fill="url(#g)"/></svg>`).toString('base64')}`
 export const FOTO_DEL_VIAJERO = degradado('#6FA0C8', '#2E4E70')
 
-export async function abrirViaje(lanza, { rutaApp = RUTA } = {}) {
+// (V93d) `antes`: guion que se añade al arrancar la página (p. ej. cortar Supabase). `sorpresas`: si es true, lo ganado en la demo SÍ se recoge (pruebas de pantallas de premio).
+export async function abrirViaje(lanza, { rutaApp = RUTA, antes = '', sorpresas = false } = {}) {
   const IDA = lanza ? '2026-11-08' : '2026-10-17'
-  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: rutaApp, antes: ANTES, ancho: 390, alto: 844, escala: Number(process.env.ESCALA ?? 1) })
+  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: rutaApp, antes: `${ANTES}
+${antes}`, ancho: 390, alto: 844, escala: Number(process.env.ESCALA ?? 1) })
   const ev = (e) => a.evaluar('(async () => (' + e + '))()')
   for (let i = 0; i < 80 && !(await a.evaluar(`typeof window.${lanza ? '__rutaLanzarote' : '__rutaPrueba'} === 'function'`).catch(() => false)); i++) await a.esp(500)
   await a.evaluar(lanza ? "window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2026-11-08' }).then(() => true)" : 'window.__rutaPrueba().then(() => true)')
@@ -24,7 +26,7 @@ export async function abrirViaje(lanza, { rutaApp = RUTA } = {}) {
     await a.esp(600)
   }
   // Las sorpresas de ejemplo de la demo (cada Visto manda un hecho y la demo contesta con pedazos y emblemas) no son lo que se prueba aquí: no se recogen.
-  await a.evaluar("(async () => { (await import('/src/store/useLogrosStore.ts')).useLogrosStore.setState({ recibir: () => undefined }); return true })()")
+  if (!sorpresas) await a.evaluar("(async () => { (await import('/src/store/useLogrosStore.ts')).useLogrosStore.setState({ recibir: () => undefined }); return true })()")
   await a.evaluar(`(async () => { window.__base = JSON.stringify(${R}.getState().route); return true })()`)
   const dia = (n) => {
     const d = new Date(IDA + 'T12:00:00Z')

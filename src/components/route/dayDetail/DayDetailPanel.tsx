@@ -1,4 +1,3 @@
-import { PendienteDeParada } from '../../logros/visto/PendienteDeParada'
 import { franjaMinimaPorHora, masTardia } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
@@ -39,7 +38,8 @@ import { KIND_ICON, PERIOD_WITH_HEADER, stopNumbersOf, type DayPeriod } from '..
 import { OnTheWayGroupCard, PeriodHeader, TrazoCard } from './TrazoCards'
 import { hasRealCoordinates } from '../../../lib/distanceMock'
 import { searchPlaces } from '../../../lib/mapboxGeocoding'
-import { dinnerWindowFor } from '../../../lib/todayMode'
+import { dinnerWindowFor, getTodayTripContext } from '../../../lib/todayMode'
+import { tituloDeLaVuelta } from '../../../lib/tituloDelDia'
 import {
   CuratedAlternativeBanner,
   BlankDayFullExcursion,
@@ -449,6 +449,9 @@ export function DayDetailPanel({
   // La tarjeta «Hoy vuelves a casa» (de pago): la del día de vuelta sin paradas y, con salida de madrugada, la del final del último día de ruta. El motor la deja en `Route.planVuelta` (`tarjeta` y `tarjetaUltimoDia`); HOY la lee con la misma función.
   const tarjetaHoyVuelves = !pago || !route ? null : tarjetaHoyVuelvesDelDia(route, day)
   const tarjetaUltimoDia = Boolean(route) && day.isReturnLeg === true && !tarjetaHoyVuelves
+  // (V93d) Las dos tarjetas de la vuelta solo dicen «Hoy» cuando el día que se mira es hoy.
+  const diaSimuladoDeHoy = useRouteStore((state) => state.dev_simulated_today_iso)
+  const esElDiaDeHoy = Boolean(route) && getTodayTripContext(route!, diaSimuladoDeHoy ?? undefined)?.day.id === day.id
   const datosDeVueltaBase = tarjetaUltimoDia ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
   // (V87, 5) En un destino en coche, UNA sola cuenta (la de HOY, `datosDeLaSalida`): «hasta las …» es la hora de SALIR del motor de coche (`coche.vuelta.sale`), no la de la tabla del aeropuerto; así no se contradice con «devuelve el coche antes de las …».
   const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? String(day.coche.vuelta.sale) : null
@@ -1249,8 +1252,6 @@ export function DayDetailPanel({
               menu={soloLectura ? undefined : <StopMenu dayId={day.id} city={day.city} stop={realStop} index={index} realStops={realStops} otherDays={otherDays} freeDay={dayType === 'manual'} moverEnLaLinea={moverEnLaLinea} lugarEnLaLinea={lugarEnLaLinea(realStop?.id ?? stop.id)} onVerFicha={() => { setDetailTab(null); setDetailIndex(index) }} />}
             />
           )}
-          {/* 8b, V6: lo que le falta a la parada ya vista (foto del pedazo, sorpresa o recuerdo). Con los logros apagados no pinta nada. */}
-          {realStop && <PendienteDeParada dayId={day.id} stopId={realStop.id} visto={Boolean((realStop as { checkedInAt?: string | null }).checkedInAt)} />}
         </div>
       </SortableStop>
     )
@@ -1639,7 +1640,7 @@ export function DayDetailPanel({
           {/* Tanda 10B: la tarjeta del día de vuelta sin hora, con el pase y sin él; con ella, la barra de «+ AÑADIR VUELO» y «Fin del viaje» de abajo no salen (no estorban). */}
           {tarjetaUltimoDia && datosDeVuelta && (
             <TarjetaTuUltimoDia
-              textos={textosDelDiaDeVuelta(datosDeVuelta, pago)}
+              textos={((t) => ({ ...t, titulo: tituloDeLaVuelta(t.titulo, esElDiaDeHoy) }))(textosDelDiaDeVuelta(datosDeVuelta, pago))}
               conPase={pago}
               destino={route?.destination ?? day.city}
               onAnadirVuelo={() => goToBooking('vuelta')}
@@ -1660,7 +1661,7 @@ export function DayDetailPanel({
           {tarjetaHoyVuelves && (
             <TarjetaHoyVuelves
               className="mt-2"
-              tarjeta={tarjetaHoyVuelves}
+              tarjeta={{ ...tarjetaHoyVuelves, titulo: tituloDeLaVuelta(tarjetaHoyVuelves.titulo, esElDiaDeHoy) }}
               onVerComoIr={() => abrirFichaDeVuelta()}
               onExplorarMonumentos={() => abrirExplorar({ categoria: 'atracciones', origen: null, cerca: tarjetaHoyVuelves.explorar.cerca_de_mi })}
             />

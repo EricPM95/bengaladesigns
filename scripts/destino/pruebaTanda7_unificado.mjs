@@ -145,6 +145,8 @@ const LL = (hora) => ({ hora, medio: 'avion', puntoId: 'fco', zona: 'centro' })
 const VU = (hora) => ({ hora, modo: 'flight', puntoId: 'fco', zona: 'centro' })
 
 console.log('3. La misma tarjeta «Hoy vuelves a casa» en DÍAS y en HOY')
+// (V93d) DÍAS, mirando un día que no es hoy, titula «Vuelves a casa»; es la única diferencia con HOY.
+const sinHoy = (t) => t.replace(/Hoy vuelves a casa/g, 'Vuelves a casa')
 const casa = await viaje({ noches: 3, llegada: LL('08:30'), vuelta: VU('10:00'), horaLlegada: '08:30', horaVuelta: '10:00' })
 const madrugada = await viaje({ noches: 3, llegada: LL('08:30'), vuelta: VU('02:00'), horaLlegada: '08:30', horaVuelta: '02:00' })
 const recortada = await viaje({ noches: 4, llegada: LL('12:30'), vuelta: VU('15:00'), horaLlegada: '12:30', horaVuelta: '15:00' })
@@ -155,16 +157,16 @@ const recortada = await viaje({ noches: 4, llegada: LL('12:30'), vuelta: VU('15:
   const enDias = bloque(dias(casa, vuelta), 'data-tarjeta-hoy-vuelves')
   const enHoy = bloque(hoy(casa, 4), 'data-tarjeta-hoy-vuelves')
   debe(enDias !== '' && enHoy !== '', '3 sale', `la tarjeta sale en DÍAS (${enDias !== ''}) y en HOY (${enHoy !== ''})`)
-  debe(plano(aTexto(enDias)) === plano(aTexto(enHoy)) && enDias !== '', '3 mismo texto', 'el texto de la tarjeta de DÍAS y el de HOY no son el mismo')
+  debe(sinHoy(plano(aTexto(enDias))) === sinHoy(plano(aTexto(enHoy))) && enDias !== '', '3 mismo texto', 'el texto de la tarjeta de DÍAS y el de HOY no son el mismo')
   // (Solo cambia el margen de arriba que le pone cada pantalla.)
   const sinClaseExtra = (h) => h.replace(/ mt-2/g, '').replace(/ "/g, '"')
-  debe(sinClaseExtra(enDias) === sinClaseExtra(enHoy), '3 mismo componente', `el HTML de la tarjeta de DÍAS y el de HOY no es el mismo:\n${enDias.slice(0, 400)}\n${enHoy.slice(0, 400)}`)
+  debe(sinHoy(sinClaseExtra(enDias)) === sinHoy(sinClaseExtra(enHoy)), '3 mismo componente', `el HTML de la tarjeta de DÍAS y el de HOY no es el mismo:\n${enDias.slice(0, 400)}\n${enHoy.slice(0, 400)}`)
 
   // Madrugada: la misma tarjeta al final del último día de ruta, en las dos pantallas.
   const ultimo = madrugada.days.filter((d) => !d.isReturnLeg).at(-1)
   const mDias = bloque(dias(madrugada, ultimo), 'data-tarjeta-hoy-vuelves="madrugada"')
   const mHoy = bloque(hoy(madrugada, 3), 'data-tarjeta-hoy-vuelves="madrugada"')
-  debe(mDias !== '' && mHoy !== '' && plano(aTexto(mDias)) === plano(aTexto(mHoy)) && /Tu vuelo sale esta noche, a las 2:00/.test(plano(aTexto(mHoy))), '3 madrugada', 'la tarjeta de la madrugada no es la misma en DÍAS y en HOY')
+  debe(mDias !== '' && mHoy !== '' && sinHoy(plano(aTexto(mDias))) === sinHoy(plano(aTexto(mHoy))) && /Tu vuelo sale esta noche, a las 2:00/.test(plano(aTexto(mHoy))), '3 madrugada', 'la tarjeta de la madrugada no es la misma en DÍAS y en HOY')
   debe(!hoy(madrugada, 2).includes('data-tarjeta-hoy-vuelves'), '3 madrugada', 'la tarjeta de la madrugada sale en un día que no es el último de ruta')
 }
 

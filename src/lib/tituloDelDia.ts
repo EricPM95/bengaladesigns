@@ -46,8 +46,12 @@ export interface NombreDelDia {
 
 /** El título del día de vuelta sintético sin paradas. Con ese título, la etiqueta pequeña del trayecto no repite las palabras (ver `etiquetaDeViaje`). */
 export const DIA_DE_VIAJE = 'Día de viaje'
-/** El título del día de vuelta sin paradas (Tanda 10B): el mismo nombre que la tarjeta de ese día; debajo va «Roma → Barcelona · Día de viaje». */
-export const DIA_DE_VUELTA = 'Hoy vuelves a casa'
+/** El título del día de vuelta sin paradas (Tanda 10B); debajo va «Roma → Barcelona · Día de viaje». (V93d, Eric) Sin «Hoy»: el nombre de un día se lee en DÍAS y en «Mañana», que no son hoy. */
+export const DIA_DE_VUELTA = 'Vuelves a casa'
+/** El mismo título dicho el propio día de la vuelta (la pantalla de HOY y la tarjeta de ese día cuando es hoy). */
+export const HOY_VUELVES = 'Hoy vuelves a casa'
+/** (V93d) El título de la tarjeta de la vuelta según se mire ese día o cualquier otro: en otro día, nunca «Hoy». */
+export const tituloDeLaVuelta = (titulo: string, esHoy: boolean): string => (!esHoy && titulo === HOY_VUELVES ? DIA_DE_VUELTA : titulo)
 /** (V42 §5.1) El título de un día sin paradas de un viaje hecho a mano («lo hago yo»): con «Añade tus sitios» debajo. El de llegada y el de vuelta sin paradas se llaman «Día de viaje». */
 export const DIA_POR_ORGANIZAR = 'Día por organizar'
 /** La línea pequeña de debajo de «Día por organizar». */

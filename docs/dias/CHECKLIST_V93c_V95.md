@@ -31,6 +31,17 @@
 - [ ] En el estudio: escuchar las 6 tarjetas nuevas (todas con sonido provisional).
 - [ ] La bola de «La vuelta al mundo» gira bien y el número de km sube sin atascos.
 
+## V93d
+
+- [ ] DÍAS y HOY: debajo de las paradas vistas ya no sale ninguna tira («Guarda un recuerdo», «Te espera una sorpresa», «Haz una foto y gana tu gema»).
+- [ ] Parada vista con gema o emblema pendiente: ficha › «Tus recuerdos» › subir la foto: sale la pantalla de premio.
+- [ ] Resumen del viaje: «Te quedan N sorpresas por reclamar» › [Subir foto]: sale la pantalla de premio.
+- [ ] «Ideas para esta noche»: la hoja empieza por la frase, sin «TU COMPAÑERO».
+- [ ] La tarjeta «Mañana» es clara, con cielo y sol (como ML1, ML2 y ML3).
+- [ ] La víspera de la vuelta dice «Mañana, … · Vuelves a casa», sin «Hoy».
+- [ ] Con el día acabado: «Lugares pendientes» encima de «Hasta aquí, hoy», y «Mañana» lo último.
+- [ ] El día de la vuelta, HOY sigue diciendo «Hoy vuelves a casa».
+
 ## V94
 (pendiente)
 

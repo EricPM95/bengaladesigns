@@ -421,7 +421,7 @@ console.log('9. La tarjeta «Hoy vuelves a casa»')
     html(DayDetailPanel, { day: dia, travel: null, isLastDay: dia.isReturnLeg === true, origin: 'Barcelona', stay: null, allDays: ruta.days.filter((d) => !d.isReturnLeg).map((d) => ({ id: d.id, dayNumber: d.dayNumber, city: d.city })), isFirstDayOfTrip: dia.dayNumber === 1, showCamperBlock: false, showRentalCarBlock: false, ...extras })
   poner(ruta)
   const dv2 = panelDe(ruta.days[ruta.days.length - 1])
-  debe(/data-tarjeta-hoy-vuelves="dia"/.test(dv2) && /Hoy vuelves a casa/.test(aTexto(dv2)), '9 DÍAS: el día de vuelta lleva la tarjeta (de pago)', '')
+  debe(/data-tarjeta-hoy-vuelves="dia"/.test(dv2) && /Vuelves a casa/.test(aTexto(dv2)) && !/Hoy vuelves a casa/.test(aTexto(dv2)), '9 DÍAS: el día de vuelta lleva la tarjeta (de pago); mirado otro día, sin «Hoy» (V93d)', '')
   debe(!/Tu último día también cuenta/.test(aTexto(dv2)), '9 de pago no sale la tarjeta de la gratis', '')
   // Madrugada: al final del último día de ruta.
   const rutaM = viaje({ extra: { departureFlightTime: '02:00', departurePointId: 'fco' } })

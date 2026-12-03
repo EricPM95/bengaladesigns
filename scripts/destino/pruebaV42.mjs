@@ -187,7 +187,7 @@ try {
   await esperar("document.querySelectorAll('[data-day-id]').length === 4", 80)
   await a.esp(1200)
   const titulos = await J("Array.from(document.querySelectorAll('[data-day-id]')).map((d) => (d.querySelector('[data-titulo-del-dia]')?.textContent || '').trim())")
-  debe(titulos.join('|') === 'Día de viaje|Día por organizar|Día por organizar|Hoy vuelves a casa', 'dias', `viaje a mano de 4 días: ${titulos.join(' | ')}`) // (V86) el último día es el de la vuelta (V57/V58)
+  debe(titulos.join('|') === 'Día de viaje|Día por organizar|Día por organizar|Vuelves a casa' /* (V93d) en la lista de DÍAS, sin «Hoy» */, 'dias', `viaje a mano de 4 días: ${titulos.join(' | ')}`) // (V86) el último día es el de la vuelta (V57/V58)
   debe((await a.evaluar("document.querySelectorAll('[data-anade-tus-sitios]').length")) === 2, 'dias', 'los días por organizar dicen «Añade tus sitios» debajo')
   debe(!titulos.includes('Centro histórico') && !titulos.includes('Día libre'), 'dias', 'ningún día de un viaje a mano sale con un nombre que no puso el viajero («Centro histórico», «Día libre»)')
   await cap('5_1_dias_a_mano')

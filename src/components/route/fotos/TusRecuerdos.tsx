@@ -8,6 +8,7 @@ import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { FotoEnGrande } from './FotoEnGrande'
+import { fotoDeParada, paradaQueReclama, reclamarConRecuerdos } from '../../logros/visto/VistoFlujo'
 import { DORADO } from '../../ui/botonesOro'
 
 /**
@@ -16,6 +17,7 @@ import { DORADO } from '../../ui/botonesOro'
  * con fotos, sus miniaturas, «Tus recuerdos» + «3 fotos · También en tu álbum» y [Ver]. Al tocarlo se abre la hoja «Tus recuerdos»: las tarjetas «Hacer una foto» y «Elegir de la galería» y,
  * debajo, «Tus fotos · N». Las fotos van a la misma parada de ese día y al álbum del viaje (`subirFoto`, de `fotosViaje.ts`: nada cambia por dentro).
  * Sin pase, una foto por sitio: con una, «Cambiar la foto» sustituye a «Hacer una foto»; intentar guardar una segunda abre el aviso del pase (`abrirAvisoPase('segunda_foto')`).
+ * (V93d) Una foto subida aquí también reclama la gema o el emblema oculto que la parada tenga pendiente (`paradaQueReclama`).
  * Sale siempre (también antes del viaje). Sustituye a la cámara que iba encima de la foto (`BotonFotoParada` ya no se monta en la ficha).
  */
 
@@ -64,11 +66,26 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
     setError(null)
     let fallo: string | null = null
     for (const file of archivos) {
-      const { error: motivo } = await subirFoto({ tripId: route.id, dayId: dia.id, dayNumber: dia.dayNumber, stopName, file })
+      // Sin red el álbum puede fallar: la foto de los logros se manda igual (el álbum es aparte).
+      const { error: motivo } = await subirFoto({ tripId: route.id, dayId: dia.id, dayNumber: dia.dayNumber, stopName, file }).catch(() => ({ error: 'No hemos podido guardar la foto. Inténtalo de nuevo.' }))
       if (motivo) fallo = motivo
     }
+    // (V93d §1) La misma foto reclama la gema o el emblema oculto que la parada tenga esperando (antes se hacía desde la tira de debajo de la parada).
+    const reclama = paradaQueReclama(dia.dayNumber, stopName)
+    const logro = reclama ? await reclamarConRecuerdos(reclama, archivos) : null
     setSubiendo(false)
-    setError(fallo)
+    setError(logro?.mensaje ?? fallo)
+    // Lo ganado sale con su pantalla: la hoja se cierra para que no quede nada debajo ni encima.
+    if (logro?.gano) setAbierta(false)
+  }
+
+  /** «Hacer una foto»: si la parada espera una foto para su gema o su emblema, la cámara de la app (con la hora y el sitio de ahora, como hacía la tira); si no, la del móvil, como siempre. */
+  function hacerFoto() {
+    const reclama = dia ? paradaQueReclama(dia.dayNumber, stopName) : null
+    if (reclama && (reclama.falta === 'sorpresa' || reclama.falta === 'pedazo')) {
+      setAbierta(false)
+      fotoDeParada(reclama.parada, reclama.falta, reclama.fotoDentro)
+    } else camara.current?.click()
   }
 
   const miniaturas = delSitio.slice(0, 3)
@@ -126,7 +143,7 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
           {yaTieneLaSuya ? (
             <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.camara} titulo="Cambiar la foto" linea="Sustituye la que tienes de este sitio" datos="cambiar-foto" flecha onClick={() => cambiar.current?.click()} deshabilitada={subiendo} />
           ) : (
-            <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.camara} titulo="Hacer una foto" linea="Con la cámara de la app" datos="hacer-foto" flecha onClick={() => camara.current?.click()} deshabilitada={subiendo} />
+            <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.camara} titulo="Hacer una foto" linea="Con la cámara de la app" datos="hacer-foto" flecha onClick={hacerFoto} deshabilitada={subiendo} />
           )}
           <OpcionTarjeta
             tono="arena"

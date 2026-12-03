@@ -602,7 +602,7 @@ export function TarjetaParada(p: PropsParada) {
             {/* HOY2 (B): [Cambiar plan] sustituye a [No me da tiempo] (v2/CambiarPlan.tsx) */}
             <BotonCambiarPlan route={route} day={day} dateIso={dateIso} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMin} onSaltar={p.onSaltar} cerrada={p.cerrada} />
           </div>
-          <ExtraDeParada parada={siguiente} dayId={day.id} vista={false} contexto="tarjeta" route={route} reserva={reservaSiguiente} />
+          <ExtraDeParada route={route} reserva={reservaSiguiente} />
           {/* (V43 §8) Con ubicación: «¿Ya estás aquí?» y [Ya he llegado]; sin ella, el recuadro «Sin tu ubicación no sabemos cuándo llegas» con [Usar mi ubicación] y [Ya he llegado]. */}
           {/* (V46) «¿Ya estás aquí? Ya he llegado» (con ubicación en la ruta) se queda abajo, como en el dibujo (T1). */}
           {(zona === 'ruta' || zona === 'destino') && !p.cerrada && (

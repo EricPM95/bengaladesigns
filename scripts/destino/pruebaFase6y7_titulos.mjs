@@ -36,7 +36,7 @@ const FREE_TOUR = 'Free Tour'
 const EXCURSION = 'Excursión desde Roma'
 const LISTA = [...DE_ZONA, EXCURSION, FREE_TOUR]
 // (V88, al día con la tanda 10B / V56: el día de VUELTA sin paradas se llama «Hoy vuelves a casa», `DIA_DE_VUELTA`, no sale de la lista de grupos.)
-const PERMITIDOS = new Set([...LISTA, 'Día libre', 'Hoy vuelves a casa',...LISTA.flatMap((a) => LISTA.filter((b) => b !== a).map((b) => `${a} y ${b}`))])
+const PERMITIDOS = new Set([...LISTA, 'Día libre', 'Vuelves a casa' /* (V93d) el nombre del día de la vuelta, sin «Hoy» */, 'Hoy vuelves a casa',...LISTA.flatMap((a) => LISTA.filter((b) => b !== a).map((b) => `${a} y ${b}`))])
 const HORA = /\b([01]?\d|2[0-3]):[0-5]\d\b/
 
 // ── 1. Todo sitio tiene su grupo, y es de la lista ────────────────────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ igual(titulo([parada('Roma iluminada', { isNightExperience: true, name: 'Fontana
 igual(titulo(['Coliseo', 'Foro Romano y Palatino', parada('Roma iluminada', { isNightExperience: true, name: 'Fontana de Trevi' }), parada('Roma iluminada 2', { isNightExperience: true, name: 'Panteón' }), parada('Roma iluminada 3', { isNightExperience: true, name: 'Piazza Navona' })]), 'Roma antigua', 'tanda 6y9 P11: las nocturnas no cuentan, aunque sean tres de otro grupo')
 igual(titulo(['Coliseo', 'Foro Romano y Palatino', 'Circo Máximo', parada('Mirador de noche', { isNightView: true, name: 'Mirador del Janículo' }), parada('Mirador de noche 2', { isNightView: true, name: 'Terraza del Pincio' }), parada('Mirador de noche 3', { isNightView: true, name: 'Mirador del Janículo' })]), 'Roma antigua', 'tanda 6y9 P11: los miradores que llegan de noche tampoco cuentan')
 igual(titulo([parada('Roma iluminada', { isNightExperience: true, name: 'Fontana de Trevi' })]), 'Día libre', 'tanda 6y9 P11: un día con solo una nocturna se queda sin paradas')
-igual(titulo([], { isReturnLeg: true }), 'Hoy vuelves a casa', 'tanda 10B: el día de vuelta sintético sin paradas se llama «Hoy vuelves a casa» (antes «Día de viaje», tanda 6y9 P13)')
+igual(titulo([], { isReturnLeg: true }), 'Vuelves a casa', 'V93d: el día de vuelta sintético sin paradas se llama «Vuelves a casa» («Hoy…» solo en HOY el propio día)')
 igual(titulo([], { isReturnLeg: false }), 'Día libre', 'tanda 6y9 P13: cualquier otro día sin paradas sigue siendo «Día libre»')
 igual(titulo(['Fontana de Trevi', 'Panteón', 'Piazza Navona'], { halfDayExcursion: { id: 'e', startsAt: '08:00', endsAt: '14:00', routeStartsAt: '16:00' } }), `${EXCURSION} y Centro histórico`, 'excursión de medio día')
 igual(titulo(['Fontana de Trevi', 'Panteón', parada('Free Tour por Roma', { isFreeTour: true })], { halfDayExcursion: { id: 'e', startsAt: '08:00', endsAt: '14:00', routeStartsAt: '16:00' } }), `Free Tour y ${EXCURSION}`, 'Free Tour y excursión de medio día: solo dos nombres')
@@ -207,7 +207,8 @@ for (const v of [{ dias: 3, ft: true, inicio: '2027-03-10' }, { dias: 2, ft: fal
       const htmlHoy = pinta(HoyView, { route: ruta, onPonFechas() {} }, ruta, { version, hoy: add(v.inicio, i), mode: 'today' })
       pantallas++
       if (!/data-hoy="during"/.test(htmlHoy)) { debe(false, '4 HOY', `${t}, día ${d.dayNumber}: HOY no está en «durante»`); continue }
-      const hoyTitulo = titulosPintados(htmlHoy)
+      // (V93d) El día de la vuelta, en HOY, es hoy: «Hoy vuelves a casa»; su nombre en DÍAS, «Vuelves a casa».
+      const hoyTitulo = titulosPintados(htmlHoy).map((x) => (x === 'Hoy vuelves a casa' && esperados[i].titulo === 'Vuelves a casa' ? 'Vuelves a casa' : x))
       debe(hoyTitulo.length === 1 && hoyTitulo[0] === esperados[i].titulo, '4 HOY', `${t}, día ${d.dayNumber}: HOY pinta «${hoyTitulo.join(' | ')}» y DÍAS «${esperados[i].titulo}»`)
       debe(hoyTitulo[0] === pintados[i], '4 HOY', `${t}, día ${d.dayNumber}: HOY y DÍAS no son el mismo título`)
       const textoHoy = aTexto(htmlHoy)
@@ -224,7 +225,7 @@ for (const v of [{ dias: 3, ft: true, inicio: '2027-03-10' }, { dias: 2, ft: fal
   const html = pinta(DayList, { route: ruta, activeDayId: null, onSelectDay() {}, showAllDaysOnMap: false }, ruta, { version: 'completa' })
   pantallas++
   const pintados = titulosPintados(html)
-  igual(pintados[pintados.length - 1], 'Hoy vuelves a casa', 'la vuelta sintética en DÍAS (tanda 10B: «Hoy vuelves a casa»)')
+  igual(pintados[pintados.length - 1], 'Vuelves a casa', 'la vuelta sintética en DÍAS (V93d: «Vuelves a casa», sin «Hoy»)')
   const viajes = [...html.matchAll(/data-viaje-del-dia="1"[^>]*>([^<]*)</g)].map((m) => m[1].replace(/&gt;/g, '>'))
   igual(viajes[viajes.length - 1], 'Roma → Barcelona', 'el trayecto pequeño de la vuelta sintética')
   const trozoVuelta = aTexto(html).split('\nDía de viaje\n')

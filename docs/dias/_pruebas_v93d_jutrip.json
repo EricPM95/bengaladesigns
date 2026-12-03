@@ -1,0 +1,14 @@
+[
+ {
+  "f": "pruebaJutrip.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 95,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "2. El mapa de la primera pantalla | 3. El aviso de destinos nuevos | 4. Los 14 emblemas | 5. Los colores |  | Prueba de JUTRIP: 130 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ }
+]

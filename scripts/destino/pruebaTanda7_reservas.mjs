@@ -464,6 +464,8 @@ console.log('8. La tarjeta del día de vuelta sin hora')
     debe(false, '8 DÍAS', `no se pudo pintar el día de vuelta: ${error.message}`)
   }
   if (dv) {
+    // (V93d) Mirado un día que no es hoy, la tarjeta titula «Vuelves a casa» (sin «Hoy»).
+    TEXTOS.sin.titulo = TEXTOS.con.titulo = 'Vuelves a casa'
     const tv = plano(aTexto(dv))
     debe(/data-tarjeta-ultimo-dia="sin-pase"/.test(dv) && tv.includes(TEXTOS.sin.titulo) && tv.includes(TEXTOS.sin.boton) && tv.includes(TEXTOS.sin.lugares), '8 gratis', `en la gratis, el día de vuelta sin hora no trae la tarjeta sin pase: ${tv.slice(0, 300)}`)
     debe((tv.match(/Añadir lugares/g) ?? []).length === 1, '8 sin duplicar', 'con la tarjeta no debe salir además otro botón «Añadir lugares»')

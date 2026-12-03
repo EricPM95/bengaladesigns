@@ -10,7 +10,6 @@ import { useRouteStore } from '../../../../store/useRouteStore'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono, IconoRuta } from '../../../ui/Icono'
 import { ICONO as ICONO_TIEMPO, esDeLanzarote } from '../AvisosDelTiempo'
-import { TarjetaOscura } from '../piezas'
 import { BloqueDeConsejos } from './ConsejosDelDia'
 import { contraer, elSitio } from '../../../../lib/articulos'
 import { consejosDelDia, leerArchivoDeConsejos, tiempoDelDia, type ArchivoDeConsejos } from '../../../../lib/consejosDelDia'
@@ -22,14 +21,20 @@ import { fraseDeManana, type CasoDeManana } from '../../../../lib/textosCompaner
 import { useVoz } from '../../../../lib/useVoz'
 
 /**
- * (V73, «Hoy Al Acabar» AC1-AC3; V93b) «Mañana, viernes 27 · La Graciosa»: la tarjeta oscura de lo de mañana (solo cuando no queda nada por hacer hoy).
+ * (V73, «Hoy Al Acabar» AC1-AC3; V93b) «Mañana, viernes 27 · La Graciosa»: la tarjeta de lo de mañana (solo cuando no queda nada por hacer hoy).
+ *  · (V93d, Design «Mañana con luz» ML1-ML3) Ya no es oscura: fondo de mañana temprano (crema, rosa y dorado suave) con un sol que sube; los consejos en su caja clara. El archivo conserva su nombre.
+ *  · El día de la vuelta: el título es «· Vuelves a casa» (nunca «Hoy») y, sin paradas, no hay filas ni consejos.
  *  · Debajo del título, UNA frase de la guía §2.5 que no lo repite («Mañana empezamos visitando el Coliseo: cuanto antes lleguemos, menos gente.»; con entrada: «…tenemos entrada a las 9:00, así que llega a las 8:30.»).
  *  · Filas, solo lo que la frase no dice y falta o preocupa: «Aún no tienes la reserva de La Graciosa» con [Añadir tu reserva] (RESERVAS en esa excursión), el puerto del ferry, otra entrada con turno, el viento o las nubes.
  *  · Los consejos de mañana (`consejosDelDia`): lo obligatorio, el tiempo de mañana y los sitios del día. Sin nada nuevo, sin filas.
  * Al tocarla: DÍAS, abierto en mañana. Si un dato no existe, su línea no sale.
  */
-const ORO_CLARO = '#F3D88F'
-const MARFIL = '#FBF3E2'
+const TINTA_LUZ = '#2C2438'
+const TEXTO_LUZ = '#4A4058'
+const TEJA_LUZ = '#9A5A52'
+const CIRCULO_LUZ = 'linear-gradient(135deg,#FFE3D0,#F4B9A6 60%,#E39A8E)'
+const ESTILOS_LUZ = `@keyframes mlRise{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion: reduce){[data-manana-sol]{animation:none!important}}`
 /** Km andando de un día: en coche, los tramos que el motor marca «a pie»; si no, la línea recta entre paradas seguidas con el rodeo de la ciudad (la misma cuenta que `estimatedWalkMinutes`). */
 export function kmAPie(dia: DayPlan): number {
   const paradas = numberedStopsOf(dia).filter((s) => !s.saltada)
@@ -134,6 +139,9 @@ export function TarjetaMananaOscura({ route, cuando, manana, dateIso }: { route:
   })
   const consejos = obligatoriosYResto.slice(0, Math.max(3 - filas.length, Math.min(3, obligatoriosYResto.filter((c) => c.obligatorio).length)))
 
+  // (V93d, ML3) El día de la vuelta sin paradas: ni filas ni consejos, solo la frase.
+  const soloDespedida = manana.esVuelta && !manana.esExcursion && !manana.primeraParada
+
   const abrirDias = () => {
     setActiveDayId(manana.diaId)
     setMode('days')
@@ -154,33 +162,37 @@ export function TarjetaMananaOscura({ route, cuando, manana, dateIso }: { route:
 
   return (
     <div data-hoy-manana role="button" tabIndex={0} onClick={abrirDias} onKeyDown={alTeclear} aria-label={`${cuando} · ${manana.titulo}`} className="flex flex-none cursor-pointer flex-col text-left">
-      <TarjetaOscura brillo="rgba(243,216,143,.55)">
-        <div className="relative flex flex-col gap-2.5" style={{ color: MARFIL }}>
-          <span className="flex items-center gap-1.5" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: ORO_CLARO, textTransform: 'uppercase' }}>
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: ORO_CLARO }} />
+      <style>{ESTILOS_LUZ}</style>
+      <div data-manana-luz className="relative overflow-hidden" style={{ borderRadius: 30, background: 'linear-gradient(180deg,#D9E6F4 0%,#EADFF0 30%,#F8DCDC 62%,#FCE6CC 100%)', border: '1px solid rgba(255,255,255,.8)', boxShadow: '0 22px 34px -22px rgba(120,80,100,.5)' }}>
+        {/* El sol que sube y la bruma de abajo: son adorno (sin sonido; quietos con «reducir movimiento»). */}
+        <span aria-hidden="true" data-manana-sol className="pointer-events-none absolute rounded-full" style={{ right: -50, top: -60, width: 220, height: 220, background: 'radial-gradient(circle,rgba(255,250,240,1) 0%,rgba(255,214,190,.7) 34%,rgba(255,190,200,.25) 56%,transparent 70%)', animation: 'mlRise 5s ease-in-out infinite' }} />
+        <span aria-hidden="true" className="pointer-events-none absolute" style={{ left: -30, right: -30, bottom: -40, height: 90, borderRadius: '50%', background: 'rgba(255,255,255,.45)', filter: 'blur(14px)' }} />
+        <div className="relative flex flex-col gap-3 p-5" style={{ color: TINTA_LUZ }}>
+          <span className="flex items-center gap-2" style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: TEJA_LUZ, textTransform: 'uppercase' }}>
+            <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: '#E2907E' }} />
             Mañana
           </span>
-          <b data-hoy-manana-titulo style={{ font: "400 26px/1.12 'Instrument Serif',serif", textWrap: 'balance' as never }}>
+          <b data-hoy-manana-titulo style={{ font: "400 32px/1.08 'Instrument Serif',serif", textWrap: 'balance' as never }}>
             {cuando} · {manana.titulo}
           </b>
           {frase && (
-            <span data-hoy-manana-frase style={{ font: "500 14.5px/1.45 'Geist'", color: 'rgba(251,243,226,.86)', textWrap: 'pretty' as never }}>
+            <span data-hoy-manana-frase style={{ font: "500 15px/1.4 'Geist'", color: TEXTO_LUZ, textWrap: 'pretty' as never }}>
               {frase}
             </span>
           )}
-          {filas.length > 0 && (
-            <div data-hoy-manana-lineas className="mt-1 flex flex-col rounded-[20px] px-3" style={{ background: 'rgba(255,253,248,.06)', border: '1px solid rgba(251,243,226,.12)' }}>
+          {filas.length > 0 && !soloDespedida && (
+            <div data-hoy-manana-lineas className="flex flex-col rounded-[20px] px-3.5" style={{ background: 'rgba(255,255,255,.62)', border: '1px solid rgba(255,255,255,.9)' }}>
               {filas.map((f, i) => (
-                <span key={f.clave} data-hoy-manana-linea={f.clave} {...(f.clave === 'sales' ? { 'data-hoy-manana-sales': '' } : f.clave === 'reserva' ? { 'data-hoy-manana-reserva': '' } : {})} className="flex items-center gap-3 py-3 text-[14.5px] font-medium leading-[1.3]" style={i > 0 ? { borderTop: '1px solid rgba(251,243,226,.1)' } : undefined}>
-                  <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px]" style={{ background: ORO_CLARO, color: '#6E5018' }}>
-                    {f.icono === 'viento' || f.icono === 'lluvia' || f.icono === 'nubes' ? <IconoRuta d={ICONO_TIEMPO[f.icono]} size={19} grosor={1.8} /> : <Icono nombre={f.icono} size={19} grosor={1.8} />}
+                <span key={f.clave} data-hoy-manana-linea={f.clave} {...(f.clave === 'sales' ? { 'data-hoy-manana-sales': '' } : f.clave === 'reserva' ? { 'data-hoy-manana-reserva': '' } : {})} className="flex items-center gap-3 py-3 text-[14px] font-medium leading-[1.35]" style={i > 0 ? { borderTop: '1px solid rgba(154,90,82,.16)' } : undefined}>
+                  <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full" style={{ background: CIRCULO_LUZ, color: '#6A2F34', border: '1.5px solid rgba(255,255,255,.9)', boxShadow: '0 6px 10px -6px rgba(160,70,70,.5)' }}>
+                    {f.icono === 'viento' || f.icono === 'lluvia' || f.icono === 'nubes' ? <IconoRuta d={ICONO_TIEMPO[f.icono]} size={22} grosor={1.8} /> : <Icono nombre={f.icono} size={22} grosor={1.8} />}
                   </span>
                   <span className="min-w-0 flex-1">{f.texto}</span>
                 </span>
               ))}
             </div>
           )}
-          <BloqueDeConsejos consejos={consejos} cuando="mañana" tono="oscuro" />
+          {!soloDespedida && <BloqueDeConsejos consejos={consejos} cuando="mañana" tono="luz" />}
           {manana.anadirReserva && (
             <button type="button" onClick={anadirReserva} data-hoy-manana-anadir-reserva className="flex h-12 items-center justify-center gap-1.5 rounded-2xl text-[14px] font-bold" style={BOTON_CLARO}>
               <Icono nombre="anadir" size={15} grosor={2.2} />
@@ -188,7 +200,7 @@ export function TarjetaMananaOscura({ route, cuando, manana, dateIso }: { route:
             </button>
           )}
         </div>
-      </TarjetaOscura>
+      </div>
     </div>
   )
 }

@@ -2,9 +2,9 @@
  * LO QUE DECIDE EL TEXTO DEL VISTO (Tanda 8B3). Funciones PURAS, sin importar nada de la app (para poder probarlas en Node): `scripts/destino/pruebaVisto8b3.mjs` las vigila.
  *
  * Regla de Eric y de Claude: nunca un texto que luego cambia. Por eso:
- *   - mientras el servidor no ha contestado, NO se enseña ninguna hoja ni ninguna tira (ni «Guarda un recuerdo» ni nada): `hojaSegunRespuesta(null)` es `null`;
+ *   - mientras el servidor no ha contestado, NO se enseña ninguna hoja (ni «Guarda un recuerdo» ni nada): `hojaSegunRespuesta(null)` es `null`;
  *   - el móvil NO sabe qué sitios esconden un emblema (nunca se ve antes de ganarlo): solo lo dice la respuesta del servidor (`hay_emblema`); aquí no hay ningún catálogo;
- *   - lo que se decide con la respuesta es lo que se queda: la tira de la parada coge su texto de esa misma respuesta (`faltaDe`), y si el servidor repite lo mismo más tarde (`tiraDeParada`)
+ *   - lo que se decide con la respuesta es lo que se queda: lo que le falta a la parada sale de esa misma respuesta (`faltaDe`), y si el servidor repite lo mismo más tarde (`tiraDeParada`)
  *     manda el servidor, que es la misma fuente.
  */
 
@@ -64,19 +64,13 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
   return recuerdo
 }
 
-/** Lo que le falta a la parada según la tarjeta (la tira V6): sale de la MISMA decisión, así el texto de la tira nunca contradice al de la hoja. */
+/** Lo que le falta a la parada según la tarjeta: sale de la MISMA decisión que la hoja. (V93d: ya no hay tira debajo de la parada; sirve para saber qué reclama la foto de «Tus recuerdos».) */
 export function faltaDe(tipo: TipoDeHoja, _esImportante = true): QueFalta | null {
-  // (V86h, Eric) Tras ganar una gema ya NO sale la tira «Guarda un recuerdo»: solo sale en los imprescindibles y maravillas que no dan nada (la hoja `recuerdo`). (Antes, V70: también tras ganar.)
+  // (V86h, Eric) Tras ganar una gema ya NO queda «Guarda un recuerdo»: solo en los imprescindibles y maravillas que no dan nada (la hoja `recuerdo`). (Antes, V70: también tras ganar.)
   return { oculto: 'sorpresa', sin_ubicacion: 'pedazo', ganado: null, recuerdo: 'recuerdo', lejos: null }[tipo] as QueFalta | null
 }
 
-export const TEXTO_DE_FALTA: Record<QueFalta, string> = {
-  sorpresa: 'Te espera una sorpresa: sube tu foto',
-  pedazo: 'Haz una foto y gana tu gema',
-  recuerdo: 'Guarda un recuerdo',
-}
-
-/** La tira de una parada: manda lo que dice el servidor si lo dice; si no, lo decidido con la respuesta del Visto. Sin ninguno de los dos, no hay tira (nunca un texto de relleno). */
+/** Lo apuntado de una parada: manda lo que dice el servidor si lo dice; si no, lo decidido con la respuesta del Visto. Sin ninguno de los dos, nada. */
 export function tiraDeParada<T>(local: T | undefined, servidor: T | undefined): T | undefined {
   return servidor ?? local
 }

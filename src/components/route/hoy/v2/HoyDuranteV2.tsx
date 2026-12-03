@@ -13,7 +13,7 @@ import { choquesDelDia, extrasSueltasDelDia } from '../../../../lib/reservasUnid
 import { TarjetaDeReservaExtraHoy } from './TarjetaDeTransporteHoy'
 import { diaConLasReservas } from '../../../../lib/actividadDelDia'
 import { addDaysToIso, formatWeekdayAbbrEs, isoToLocalDate } from '../../../../lib/dateRange'
-import { esDiaDeExcursion, esDiaDeLlegada, nombreDelDia, tituloSinHorasSiYaNoEsVerdad, viajeDelDia } from '../../../../lib/tituloDelDia'
+import { DIA_DE_VUELTA, esDiaDeExcursion, esDiaDeLlegada, HOY_VUELVES, nombreDelDia, tituloSinHorasSiYaNoEsVerdad, viajeDelDia } from '../../../../lib/tituloDelDia'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { displayStopName } from '../../../../lib/format'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
@@ -468,7 +468,9 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
   // ── La cabecera: «jue 23» y el título del día (si es día de viaje, su trayecto al lado) ──
   const ojo = `${formatWeekdayAbbrEs(dateIso)} ${Number(dateIso.slice(8, 10))}`
-  const tituloLimpio = tituloDeHoy.titulo.includes('→') ? tituloSinHorasSiYaNoEsVerdad(day.curatedTitle ?? day.city, day, null) : tituloDeHoy.titulo
+  const tituloDelNombre = tituloDeHoy.titulo.includes('→') ? tituloSinHorasSiYaNoEsVerdad(day.curatedTitle ?? day.city, day, null) : tituloDeHoy.titulo
+  // (V93d) El nombre del día de la vuelta es «Vuelves a casa»; aquí, en HOY, es hoy.
+  const tituloLimpio = tituloDelNombre === DIA_DE_VUELTA ? HOY_VUELVES : tituloDelNombre
   // (HOY1, H14) El día de vuelta sin paradas lleva la tarjeta «Hoy vuelves a casa»: la cabecera no repite el título.
   const tituloCabecera = sinParadasDeVuelta && tarjetaVuelve ? `Último día en ${route.destination}` : tituloLimpio
   const cabecera = info.cargado || esVuelta ? <CabeceraHoy ojo={ojo} titulo={tituloCabecera} sub={tituloDeHoy.viaje ?? viajeDelDia(route, day)} /> : <CabeceraHoy ojo={ojo} titulo=" " />
@@ -826,7 +828,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {mostrarPrueba && <TarjetaDiaDePrueba dias={diasRestantes} fila={fila} destino={route.destination} />}
 
-      {/* (V73 §1; Design «Hoy Al Acabar») El orden con el día acabado: cabecera · tarjeta de cierre · ALOJAMIENTO (lo que más se necesita ahora) · reto del día (solo si aún se puede hacer hoy) · ¿Qué hago ahora? · Tu día · Hasta aquí, hoy · MAÑANA · Si te sobra tiempo · Lugares pendientes. */}
+      {/* (V73 §1; Design «Hoy Al Acabar») El orden con el día acabado: cabecera · tarjeta de cierre · ALOJAMIENTO (lo que más se necesita ahora) · reto del día (solo si aún se puede hacer hoy) · ¿Qué hago ahora? · Tu día · Lugares pendientes (V93d) · Hasta aquí, hoy · MAÑANA. */}
       {diaTerminado && !esVuelta && !sinPase && <VolverAlAlojamiento diaAcabado route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
 
       {/* 4 · el sitio de [¿Qué hago ahora?] (lo pone la HOY2b; vacío no ocupa nada) */}
@@ -840,14 +842,6 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {/* 6 · «Tu día», por franjas y sin horas */}
       {!sinParadasDeVuelta && paradas.length > 0 && <TuDia key={diaTerminado ? 'fin' : 'dia'} route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaSolHoy} inicialAbierta={!diaTerminado} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} descansoAhoraId={descanso.ahora?.id ?? null} />}
-
-      {/* HOY2 (Completa 7): «Hasta aquí, hoy» y lo de mañana, solo cuando no queda nada por hacer hoy */}
-      {manana && (
-        <>
-          <HastaAquiHoy />
-          <TarjetaMananaOscura route={route} cuando={`Mañana, ${diaDeManana}`} manana={manana} dateIso={addDaysToIso(dateIso, 1)} />
-        </>
-      )}
 
       {/* 7 · Cerca de ti (V2: debajo de «Tu día») */}
       {!sinParadasDeVuelta && paradas.length > 0 && !diaTerminado && <CercaDeTiFila route={route} origen={origenCerca} conPase={pagoActivo()} />}
@@ -869,6 +863,14 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
       {/* 7 · «Lugares pendientes», al final de HOY (solo si hay): desde V77 es la ÚNICA lista (ya no hay «Si te sobra tiempo») */}
       <LugaresPendientes route={route} day={day} dateIso={dateIso} pendientes={pendientes} />
+
+      {/* HOY2 (Completa 7): «Hasta aquí, hoy» y lo de mañana, solo cuando no queda nada por hacer hoy. (V93d §1b3) Van al final: «Lugares pendientes» es de hoy y queda encima; debajo de la línea solo «Mañana». */}
+      {manana && (
+        <>
+          <HastaAquiHoy />
+          <TarjetaMananaOscura route={route} cuando={`Mañana, ${diaDeManana}`} manana={manana} dateIso={addDaysToIso(dateIso, 1)} />
+        </>
+      )}
 
       {fichas.hoja}
       {/* HOY2 (C): «Plan actualizado · Deshacer» (uno solo para todo HOY) y «¿Qué hacemos con…?» de la parada que se dejó sin marcar */}

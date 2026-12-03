@@ -1,6 +1,6 @@
 import { dayOfReservation, excursionesDeLaRuta } from './bookings'
 import { elSitio, lugarCon } from './articulos'
-import { esDiaDeExcursion } from './tituloDelDia'
+import { DIA_DE_VUELTA, esDiaDeExcursion } from './tituloDelDia'
 import type { Reservation } from './bookings'
 import { hasRealCoordinates, haversineMeters, minutosEnCocheDeMetros, KM_POR_HORA_COCHE_APP, RODEO_COCHE_APP } from './distanceMock'
 import { displayStopName } from './format'
@@ -403,6 +403,8 @@ export interface MananaH13 {
   diaEscritoId: string | null
   /** (V93b) Mañana es el último día del viaje (el de la vuelta). */
   esUltimo: boolean
+  /** (V93d) Mañana es el día de la vuelta: su título es siempre «Vuelves a casa» (nunca «Hoy»). */
+  esVuelta: boolean
   /** (V93b) Mañana no tiene ninguna parada ni es excursión. */
   libre: boolean
   /** (V93b) La primera parada de mañana (null si no hay) y si es el Free Tour (entonces la frase no la dice: queda su fila). */
@@ -462,9 +464,12 @@ export function mananaH13(p: { route: Route; day: DayPlan; reservations: Reserva
   } else if (primera) linea = { icono: 'ubicacion', texto: `Empiezas por ${elSitio(displayStopName(primera.name))}` }
   const otra = conHora.find((r) => r !== abre)
   const indice = p.route.days.findIndex((d) => d.id === manana.id)
+  // (V93d, ML2 y ML3) El día de la vuelta (el marcado por el motor o, si no es una excursión, el último del viaje) siempre se titula «Vuelves a casa», con paradas o sin ellas.
+  const esVuelta = Boolean(manana.isReturnLeg) || (!esExcursion && p.route.days.length > 1 && indice === p.route.days.length - 1)
   return {
     diaId: manana.id,
-    titulo,
+    titulo: esVuelta ? DIA_DE_VUELTA : titulo,
+    esVuelta,
     esExcursion,
     diaEscritoId: manana.diaEscritoId ?? null,
     esUltimo: Boolean(manana.isReturnLeg) || indice === p.route.days.length - 1,

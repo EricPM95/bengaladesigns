@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { displayStopName } from '../../../lib/format'
 import { subirFoto, urlParaMostrar } from '../../../lib/fotosViaje'
-import { demoActivo, enviarDeshacerVisto, enviarFotoDeGaleria, enviarFotoDeLaCamara, enviarVisto, llamar, pedirUnirFotos, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
+import { demoActivo, logrosActivos, enviarDeshacerVisto, enviarFotoDeGaleria, enviarFotoDeLaCamara, enviarVisto, llamar, pedirUnirFotos, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
 import { listarFotos } from '../../../lib/fotosViaje'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -17,7 +17,7 @@ import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
-import { faltaDe, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
+import { faltaDe, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo, tiraDeParada } from './decidir'
 import { numberedStopsOf } from '../../../lib/stopKind'
 import { deSitio, enSitio } from '../../../lib/articulos'
 import { Suspense } from 'react'
@@ -143,7 +143,7 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
   const parada = paradaDe(p.dayId, p.stopId, p.tripId)
   if (!parada) return
   const { poner } = useVistoStore.getState()
-  // Desde el toque hasta la respuesta del servidor la parada NO enseña ninguna tira: se borra lo que hubiera de antes (de otra vez, o de la lista del servidor) para que nunca salga un texto que luego cambia.
+  // Desde el toque hasta la respuesta del servidor no se apunta nada de la parada: se borra lo que hubiera de antes (de otra vez, o de la lista del servidor) para que nunca salga un texto que luego cambia.
   useVistoStore.getState().quitarPendiente(p.stopId)
   const { [p.stopId]: _viejo, ...restoServidor } = useVistoStore.getState().servidor
   poner({ servidor: restoServidor })
@@ -172,7 +172,7 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
       const falta = faltaDe(hojaYa.tipo)
       if (falta) useVistoStore.getState().anotarPendiente(p.stopId, { tripId: p.tripId, falta, nombre: parada.nombre, fotoDentro: hojaYa.fotoDentro ?? null })
       recuerdoAbierto = true
-      // (V93c §6b) Si llega tarde, ya se ha marcado otro sitio, el día está acabado o ya han salido dos hoy, SE DESCARTA: nunca en cola (la tira de la parada se queda para hacer la foto luego).
+      // (V93c §6b) Si llega tarde, ya se ha marcado otro sitio, el día está acabado o ya han salido dos hoy, SE DESCARTA: nunca en cola (la foto se puede hacer luego desde «Tus recuerdos» de la ficha).
       const estado = useVistoStore.getState()
       const clave = claveDeRecuerdosDeHoy(p.tripId)
       const hoy = Number(leerMarca(clave) ?? 0) || 0
@@ -199,15 +199,15 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
   const hoja = hojaSegunRespuesta(r, parada)
   if (!hoja || p.sinHoja) return
   const falta = faltaDe(hoja.tipo, r?.es_importante === true)
-  // (V71 §1) Si la parada ya tiene su foto (hecha en la hoja de llegada o con la cámara), el emblema no espera otra: ni tira de «sube tu foto» ni hoja.
+  // (V71 §1) Si la parada ya tiene su foto (hecha en la hoja de llegada o con la cámara), el emblema no espera otra: ni queda apuntado ni sale la hoja.
   const yaTieneFoto = Boolean(useVistoStore.getState().conFoto[p.stopId])
   if (falta && !(yaTieneFoto && hoja.tipo === 'oculto')) useVistoStore.getState().anotarPendiente(p.stopId, { tripId: p.tripId, falta, nombre: parada.nombre, fotoDentro: hoja.fotoDentro ?? null })
-  // (V93c §6b) «Guarda un recuerdo» solo sale AL TOCAR [He terminado], en cuanto contesta el servidor (arriba). Aquí, pasados los 5 segundos, ya no se abre: nunca tarde ni en cola (la tira de la parada se queda).
+  // (V93c §6b) «Guarda un recuerdo» solo sale AL TOCAR [He terminado], en cuanto contesta el servidor (arriba). Aquí, pasados los 5 segundos, ya no se abre: nunca tarde ni en cola.
   if (hoja.tipo === 'recuerdo') return
   // (V71 §1) UNA hoja de foto por parada, nunca dos: con foto ya hecha no se pide otra; y cada hoja sale una sola vez por parada.
   if (yaTieneFoto) return
   if (hoja.tipo === 'oculto') {
-    // Si el emblema ya salió al llegar ([Ya he llegado] o el GPS), no vuelve a salir: la parada se queda con su tira. Si no salió, sale ahora (la misma hoja, una vez).
+    // Si el emblema ya salió al llegar ([Ya he llegado] o el GPS), no vuelve a salir: queda apuntado para reclamarlo desde la ficha o el resumen. Si no salió, sale ahora (la misma hoja, una vez).
     const sitioId = r?.sitio ?? null
     const ruta = useRouteStore.getState().route
     const fecha = (ruta ? getTodayTripContext(ruta, useRouteStore.getState().dev_simulated_today_iso ?? undefined)?.dateIso : null) ?? hoyLocal()
@@ -305,7 +305,77 @@ async function resolverFotoSinTurno(destino: DestinoDeFoto, archivo: File, orige
 }
 
 /* ------------------------------------------------------------------ */
-/* V6 y V8: lo que falta                                               */
+/* (V93d §1) «Tus recuerdos» de la ficha también reclama               */
+/* ------------------------------------------------------------------ */
+
+export interface ParadaQueReclama {
+  parada: ParadaVista
+  /** Lo que se sabe que le falta a la parada (apuntado en este móvil o dicho por el servidor); `null` = no se sabe, decide el servidor. */
+  falta: QueFalta | null
+  fotoDentro: string | null
+}
+
+/**
+ * Desde la V93d no hay tira debajo de las paradas: lo que una parada tenga pendiente se reclama subiendo la foto desde «Tus recuerdos» de su ficha. Aquí se decide si una foto de esa parada se manda
+ * a los logros: una parada ya vista, de un día que ya pasó, o con algo apuntado como pendiente; nunca antes de que empiece el viaje, ni una parada de hoy o de más adelante sin ver.
+ * Lo que se gana lo decide el servidor, con la regla de siempre (fecha de la foto dentro del viaje y, si trae ubicación, en el sitio).
+ */
+export function paradaQueReclama(dayNumber: number, stopName: string): ParadaQueReclama | null {
+  if (!logrosActivos()) return null
+  const route = useRouteStore.getState().route
+  const dia = route?.days.find((d) => d.dayNumber === dayNumber)
+  const stop = dia?.stops.find((x) => x.name === stopName && !x.isBreak)
+  const fechas = fechasDelViaje(route)
+  if (!route || !dia || !stop || !fechas) return null
+  const hoy = getTodayTripContext(route, useRouteStore.getState().dev_simulated_today_iso ?? undefined)?.dateIso ?? hoyLocal()
+  if (hoy < fechas.inicio) return null
+  const { pendientes, servidor } = useVistoStore.getState()
+  const pendiente = tiraDeParada(pendientes[stop.id], servidor[stop.id])
+  const fecha = new Date(Date.parse(`${fechas.inicio}T12:00:00Z`) + (dia.dayNumber - 1) * 86400000).toISOString().slice(0, 10)
+  if (!pendiente && !stop.checkedInAt && fecha >= hoy) return null
+  return { parada: { tripId: route.id, dayId: dia.id, dayNumber: dia.dayNumber, stopId: stop.id, nombre: stop.name }, falta: pendiente?.falta ?? null, fotoDentro: pendiente?.fotoDentro ?? null }
+}
+
+/**
+ * Las fotos recién subidas desde «Tus recuerdos» se mandan a los logros, una a una hasta que una cuenta.
+ * CADA CUÁNTO: solo cuando el viajero sube una foto desde la ficha de una parada que reclama. CUÁNTO: un POST por foto (~0,3 KB de ida, menos de 2 KB de vuelta); si cuenta, nada más. Nada en bucle.
+ * Lo ganado sale con su pantalla de premio. El motivo por el que una foto no vale solo se enseña si la parada tenía algo esperando esa foto (si no, la foto es un recuerdo y no se le dice nada).
+ */
+export async function reclamarConRecuerdos(r: ParadaQueReclama, archivos: Blob[]): Promise<{ gano: boolean; mensaje: string | null }> {
+  const { parada } = r
+  const esperaFoto = r.falta === 'sorpresa' || r.falta === 'pedazo'
+  const liberar = ocuparElVisto()
+  try {
+    let mensaje: string | null = null
+    for (const archivo of archivos) {
+      const res = await enviarFotoDeGaleria({ tripId: parada.tripId, stopId: parada.stopId, nombre: parada.nombre, archivo }).catch(() => null)
+      // Sin respuesta (sin señal) el envío queda en la cola y sale al volver: no se pierde.
+      if (!res) continue
+      if (res.valida === false) {
+        if (esperaFoto) mensaje = res.motivo === 'otro_sitio' ? `Esta foto no es ${deSitio(displayStopName(parada.nombre))}.` : (res.mensaje ?? 'Esta foto no vale. Elige otra.')
+        continue
+      }
+      if (res.cuenta === false) {
+        useLogrosStore.getState().recibir(res)
+        return { gano: false, mensaje: null }
+      }
+      useVistoStore.getState().quitarPendiente(parada.stopId)
+      const { [parada.stopId]: _ya, ...resto } = useVistoStore.getState().servidor
+      useVistoStore.getState().poner({ servidor: resto })
+      useVistoStore.getState().marcarConFoto(parada.stopId)
+      // La foto ya está en el álbum: se une al hecho que ganó (su `foto_id`).
+      void pedirUnirFotos(true)
+      useLogrosStore.getState().recibir(res)
+      return { gano: Boolean(res.nuevos?.length), mensaje: null }
+    }
+    return { gano: false, mensaje }
+  } finally {
+    liberar()
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* V8: lo que falta                                                    */
 /* ------------------------------------------------------------------ */
 
 interface Pendiente {

@@ -173,7 +173,8 @@ function loDeAyer() {
       const g = guionDe(stop.name)
       if (!g || demo.ganado.has(`foto|${g.sitio}`)) continue
       const falta = [(g.hay_pedazo || g.nuevosVisto) && !demo.ganado.has('pedazo|' + g.sitio) ? 'pedazo' : null, g.hay_emblema ? 'emblema' : null].filter(Boolean)
-      if (falta.length) lista.push({ fecha: viajeActual().inicio, dia: day.dayNumber, sitio: g.sitio, stop_id: stop.id, nombre: stop.name, foto_dentro: g.foto_dentro ?? null, falta })
+      // (V93d) Como el servidor, cada pendiente dice qué colecciones da (la hoja «Sorpresas por reclamar» lo escribe).
+      if (falta.length) lista.push({ fecha: viajeActual().inicio, dia: day.dayNumber, sitio: g.sitio, stop_id: stop.id, nombre: stop.name, foto_dentro: g.foto_dentro ?? null, falta, colecciones: falta.includes('pedazo') ? ['Los imprescindibles de Roma'] : [] })
     }
   }
   const sorpresas = lista.filter((x) => (x.falta as string[]).includes('emblema')).length

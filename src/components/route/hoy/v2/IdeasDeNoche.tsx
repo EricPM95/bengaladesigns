@@ -57,11 +57,11 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
       {abierta && (
         <HojaV2 onCerrar={() => setAbierta(false)} etiqueta="Ideas para esta noche" fondo="#FBF3E2">
           <div data-noche-hoja className="flex flex-col gap-3">
-            <span className="flex items-center justify-between gap-3">
-              <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }}>TU COMPAÑERO</span>
+            {/* (V93d §1b, Eric) Sin la etiqueta «TU COMPAÑERO» (es fría): la frase ya habla. La etiqueta solo sale en la pantalla principal de HOY. */}
+            <span className="flex items-start justify-between gap-3">
+              <span data-noche-intro className="min-w-0 flex-1" style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{NOCHE.intro(voz)}</span>
               <Cruz onClick={() => setAbierta(false)} />
             </span>
-            <span data-noche-intro style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{NOCHE.intro(voz)}</span>
             {ideas.map((idea) => {
               if (idea.tipo === 'tu_cena')
                 return (

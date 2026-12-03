@@ -1,0 +1,10 @@
+[
+ { "apartado": "1 · La tira", "punto": "Fuera las tres variantes de la tira en DÍAS y en HOY", "estado": "hecho", "nota": "Se va con ella la línea «Te quedan N días para reclamar tu premio». La hoja «Guarda un recuerdo» sigue igual.", "donde": "DÍAS y HOY, paradas vistas." },
+ { "apartado": "1 · Reclamar", "punto": "Una foto desde «Tus recuerdos» o desde el resumen gana la gema o el emblema pendiente, con su pantalla de premio", "estado": "hecho", "nota": "Desde «Tus recuerdos» no ganaba nada: se ha conectado. Probado con los logros de prueba y las reglas del servidor en memoria, no con un viaje real.", "donde": "Ficha de la parada › Tus recuerdos; Resumen del viaje." },
+ { "apartado": "1b · TU COMPAÑERO", "punto": "Fuera la etiqueta de «Ideas para esta noche», sin poner otra", "estado": "hecho", "nota": "La de la tarjeta del tiempo se queda.", "donde": "HOY, al acabar el día." },
+ { "apartado": "1b2 · Mañana", "punto": "En «Mañana», nunca «Hoy»", "estado": "parcial", "nota": "Títulos bien. La frase del día de la vuelta va en la V94a: sin paradas aún puede salir «Vamos a aprovecharlo».", "donde": "HOY, la víspera de la vuelta." },
+ { "apartado": "1b2 · Mañana con luz", "punto": "El diseño ML1, ML2 y ML3 en todas las tarjetas «Mañana»", "estado": "hecho", "nota": "Textos de la app, no los del dibujo. En ML2 el título es «Vuelves a casa».", "donde": "HOY, al acabar el día." },
+ { "apartado": "1b3 · Pendientes", "punto": "«Lugares pendientes» encima de «Hasta aquí, hoy»; debajo solo «Mañana»", "estado": "hecho", "nota": "Con el día abierto no se mueve.", "donde": "HOY." },
+ { "apartado": "1c · Capturas", "punto": "«Ideas para esta noche» con paseo y solo con sitios sueltos", "estado": "hecho", "nota": "Para la de sueltos se ha preparado un día de prueba con las paradas de los otros paseos ya puestas.", "donde": "docs/dias/V93d_capturas/." },
+ { "apartado": "2 · Pruebas", "punto": "pruebaV93d y las de la tanda en 0, build sin errores", "estado": "hecho", "nota": "La batería entera no se pasa en esta tanda.", "donde": "scripts/destino/" }
+]

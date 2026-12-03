@@ -20,20 +20,21 @@ const TRAZOS: Record<IconoDeConsejo, [string, string]> = {
 
 /**
  * (V77, 13) El bloque «CONSEJOS PARA MAÑANA / PARA LA EXCURSIÓN / PARA HOY» (Design «Consejos del día», C1-C3): cada consejo con su icono en su círculo, la palabra en negrita y la frase en gris.
- * `tono="claro"` (la tarjeta de la excursión de HOY): el recuadro marfil del dibujo, círculo azul oscuro con el icono dorado. `tono="oscuro"` (la tarjeta oscura de MAÑANA): el mismo bloque adaptado al fondo
- * (círculo dorado, texto marfil), como las demás líneas de esa tarjeta. Sin consejos, no se pinta nada.
+ * `tono="claro"` (la tarjeta de la excursión de HOY): el recuadro marfil del dibujo, círculo azul oscuro con el icono dorado. `tono="luz"` (la tarjeta «Mañana», Design «Mañana con luz», V93d): caja blanca
+ * translúcida sobre el fondo de amanecer, círculos rosados y texto morado oscuro. Sin consejos, no se pinta nada.
  */
-export function BloqueDeConsejos({ consejos, cuando, tono, onCerrar }: { consejos: ConsejoDelDia[]; cuando: string; tono: 'claro' | 'oscuro'; /** (V80) Con X (en la tarjeta de la excursión de HOY): al cerrarlos no vuelven ese día en ese viaje (`avisosUnaVez`). */ onCerrar?: () => void }) {
+export function BloqueDeConsejos({ consejos, cuando, tono, onCerrar }: { consejos: ConsejoDelDia[]; cuando: string; tono: 'claro' | 'luz'; /** (V80) Con X (en la tarjeta de la excursión de HOY): al cerrarlos no vuelven ese día en ese viaje (`avisosUnaVez`). */ onCerrar?: () => void }) {
   if (consejos.length === 0) return null
-  const oscuro = tono === 'oscuro'
+  const luz = tono === 'luz'
   return (
     <div
       data-consejos-del-dia={cuando}
-      className="flex flex-col gap-0.5 rounded-[20px] px-3 pb-2 pt-3"
-      style={oscuro ? { background: 'rgba(255,253,248,.06)', border: '1px solid rgba(251,243,226,.12)' } : { background: '#FBF3E2', border: '1px solid rgba(181,138,46,.4)' }}
+      data-consejos-tono={tono}
+      className={`flex flex-col rounded-[20px] ${luz ? 'gap-2.5 px-3.5 py-3' : 'gap-0.5 px-3 pb-2 pt-3'}`}
+      style={luz ? { background: 'rgba(255,255,255,.62)', border: '1px solid rgba(255,255,255,.9)' } : { background: '#FBF3E2', border: '1px solid rgba(181,138,46,.4)' }}
     >
-      <div className="flex items-center justify-between">
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: oscuro ? '#F3D88F' : '#6F4E37', padding: '0 2px 6px' }}>Consejos para {cuando}</span>
+      <div className="flex items-center justify-between" style={luz ? { borderBottom: '1px solid rgba(154,90,82,.25)', paddingBottom: 8 } : undefined}>
+        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: luz ? '.18em' : '.14em', textTransform: 'uppercase', color: luz ? '#9A5A52' : '#6F4E37', padding: luz ? 0 : '0 2px 6px' }}>Consejos para {cuando}</span>
         {onCerrar && (
           <button type="button" onClick={onCerrar} data-consejos-x aria-label="Cerrar los consejos" className="-mr-1.5 -mt-1.5 flex h-11 w-11 flex-none items-center justify-center">
             <span className="flex h-8 w-8 items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.1)', color: '#1C2230' }}>
@@ -47,16 +48,16 @@ export function BloqueDeConsejos({ consejos, cuando, tono, onCerrar }: { consejo
       {consejos.map((c, i) => {
         const [d, d2] = TRAZOS[c.icono] ?? TRAZOS.documento
         return (
-          <div key={`${c.icono}-${i}`} data-consejo={c.icono} className="flex items-center gap-3 py-2" style={{ borderTop: oscuro ? '1px solid rgba(251,243,226,.1)' : '1px solid rgba(28,34,48,.07)' }}>
-            <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full" style={{ background: oscuro ? '#F3D88F' : '#1C2230' }}>
-              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke={oscuro ? '#6E5018' : '#F3D88F'} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <div key={`${c.icono}-${i}`} data-consejo={c.icono} className={`flex items-center gap-3 ${luz ? '' : 'py-2'}`} style={luz ? undefined : { borderTop: '1px solid rgba(28,34,48,.07)' }}>
+            <span aria-hidden="true" className={`flex flex-none items-center justify-center rounded-full ${luz ? 'h-[42px] w-[42px]' : 'h-10 w-10'}`} style={luz ? { background: 'linear-gradient(135deg,#FFE3D0,#F4B9A6 60%,#E39A8E)', border: '1.5px solid rgba(255,255,255,.9)', boxShadow: '0 6px 10px -6px rgba(160,70,70,.5)' } : { background: '#1C2230' }}>
+              <svg width={luz ? 22 : 21} height={luz ? 22 : 21} viewBox="0 0 24 24" fill="none" stroke={luz ? '#6A2F34' : '#F3D88F'} strokeWidth={luz ? 1.8 : 1.7} strokeLinecap="round" strokeLinejoin="round">
                 <path d={d} />
                 <path d={d2} />
               </svg>
             </span>
-            <span style={{ font: "600 14px/1.3 'Geist'", color: oscuro ? '#FBF3E2' : '#1C2230' }}>
+            <span style={{ font: luz ? "600 14px/1.35 'Geist'" : "600 14px/1.3 'Geist'", color: luz ? '#2C2438' : '#1C2230' }}>
               {c.palabra}
-              <span style={{ fontWeight: 500, color: oscuro ? 'rgba(251,243,226,.7)' : 'rgba(28,34,48,.62)' }}>: {c.frase}</span>
+              <span style={{ fontWeight: 500, color: luz ? '#2C2438' : 'rgba(28,34,48,.62)' }}>: {c.frase}</span>
             </span>
           </div>
         )

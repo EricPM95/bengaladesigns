@@ -1,14 +1,13 @@
 import { lugarCon } from '../../../lib/articulos'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { useState } from 'react'
-import { PendienteDeParada } from '../../logros/visto/PendienteDeParada'
 import { logrosActivos } from '../../../lib/logros'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { moverParadaAOtroDia } from '../../../lib/cambiarParada'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { dayOfReservation, shortDateEs } from '../../../lib/bookings'
-import { esDiaDeLlegada, etiquetaDeViaje, nombreDelDia } from '../../../lib/tituloDelDia'
+import { DIA_DE_VUELTA, esDiaDeLlegada, etiquetaDeViaje, HOY_VUELVES, nombreDelDia } from '../../../lib/tituloDelDia'
 import { numberedStopsOf, stopNumbersOf } from '../../../lib/stopKind'
 import { displayStopName } from '../../../lib/format'
 import { hasRealCoordinates, haversineMeters } from '../../../lib/distanceMock'
@@ -114,7 +113,9 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
     )
   }
 
-  const tituloDeHoy = nombreDelDia(route, day, info.gruposDia)
+  const nombreDeHoy = nombreDelDia(route, day, info.gruposDia)
+  // (V93d) El nombre del día de la vuelta es «Vuelves a casa»; aquí, en HOY, es hoy.
+  const tituloDeHoy = nombreDeHoy.titulo === DIA_DE_VUELTA ? { ...nombreDeHoy, titulo: HOY_VUELVES } : nombreDeHoy
   const paradas = numberedStopsOf(day)
   const numeros = stopNumbersOf(day)
   // Las saltadas («No me da tiempo») ni se ven ni cuentan: «1 de 4 visto» si de 5 hay una saltada.
@@ -392,8 +393,6 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
                   </span>
                   {saltada ? <span className="text-[11px] leading-[1.3] text-text/40">Saltada</span> : <LineaDeHorario horario={horarioDe(stop)} cerradoEsteDia={Boolean(stop.closedThisDay)} />}
                   {!saltada && <EtiquetaBarrioDeSitio destination={route.destination} name={stop.name} className="self-start" />}
-                  {/* 8b, V6: lo que le falta a la parada ya vista (foto, sorpresa o recuerdo). Con los logros apagados no pinta nada. */}
-                  {!saltada && <PendienteDeParada dayId={day.id} stopId={stop.id} visto={vista} />}
                 </span>
                 {saltada && (
                   <button type="button" onClick={() => devolverALaRuta(stop)} className="zona-toque flex h-8 flex-none items-center gap-1 rounded-full border border-text/15 px-2.5 text-[11.5px] font-semibold text-text/70">
