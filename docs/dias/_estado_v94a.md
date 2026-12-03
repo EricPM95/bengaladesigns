@@ -1,13 +1,13 @@
 # Estado de la tanda v94a
 
-**Última actualización: 3/12/26, 20:31**
+**Última actualización: 3/12/26, 20:45**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pasando de una en una las 96 pruebas de HOY y de lo tocado; capturas y decisiones hechas
+pruebas de HOY una a una (van 5), poniendo al dia las antiguas que cambian a proposito
 
 ## Qué falta
-poner al dia las que caigan, REPASO, build, subida
+resto de la fila, repetir las puestas al dia, build, subida
 
 ## Procesos abiertos ahora mismo
 - node: 6
