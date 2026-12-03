@@ -1,13 +1,13 @@
 # Estado de la tanda v94a
 
-**Última actualización: 3/12/26, 19:21**
+**Última actualización: 3/12/26, 19:34**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Empiezo: leyendo el encargo, la guia nueva y el codigo del companero
+Ganchos puestos (Roma 94, Lanzarote 37) y notificaciones con la voz de la guia hechas (agente). Ahora: frases en un archivo, donde sale cada cosa en HOY y el fallo de Ideas para esta noche
 
 ## Qué falta
-Frases en un archivo, ganchos, orden en HOY, Ideas para esta noche, notificaciones, pruebaV94a, repaso y subida
+Frases en cada pieza, buenos dias, tope del companero, Ideas para esta noche, pruebaV94a, pruebas antiguas, capturas, repaso y subida
 
 ## Procesos abiertos ahora mismo
 - node: 2
