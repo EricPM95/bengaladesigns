@@ -1,13 +1,13 @@
-# Estado de la tanda v93c
+# Estado de la tanda v93d
 
-**Última actualización: 3/12/26, 17:22**
+**Última actualización: 3/12/26, 17:23**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-TERMINADA: V93c subida a main (3da53bfa) y en jutrip.app, que carga en modo iPhone. Pruebas de la tanda en 0, build bien, sin migracion
+Empiezo: leyendo el encargo, la guia nueva y el codigo
 
 ## Qué falta
-nada (la bateria entera, al final de la V95b)
+Todo: tira fuera, etiqueta TU COMPANERO, tarjeta Manana ML1-ML3, Lugares pendientes, pruebaV93d, capturas, subida
 
 ## Procesos abiertos ahora mismo
 - node: 2
