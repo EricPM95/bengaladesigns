@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useSyncStore } from '../../store/useSyncStore'
 import { usePerfilUi } from '../../store/usePerfilUi'
-import { useAjustesUi } from '../../store/useAjustesUi'
+import { BarraDelPerfil } from './BarraDelPerfil'
 import { useUnirseUi } from '../../store/useUnirseUi'
 import { useLogrosPantallas } from '../logros/pantallas/useLogrosPantallas'
 import { logrosActivos } from '../../lib/logros'
@@ -13,7 +13,6 @@ import { empezarViajeNuevo } from '../../lib/nuevoViaje'
 import { abrirViajeEnRuta } from '../../lib/abrirViaje'
 import { useNumeroFotos } from '../../lib/useNumeroFotos'
 import { viajePorId, viajesDelPerfil, type ResumenViaje } from '../../lib/viajesPerfil'
-import { Icono } from '../ui/Icono'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { Creditos } from '../perfil/Creditos'
 import { PerfilEsqueleto } from '../perfil/PerfilEsqueleto'
@@ -51,8 +50,8 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * El Perfil (Tanda 6z3, 6z6, 6z6b y 6y4, con el diseño «Perfil»; Tanda 10N4: UN solo Perfil, el nuevo, con y sin logros; Tanda 10N5: el orden nuevo, \`Piezas/Perfil Orden\`): una PANTALLA COMPLETA con, arriba a la derecha, los ajustes y la ✕
- * (ya no hay palabra «PERFIL»), el cuerpo (\`CuerpoConLogros\`: la cabecera con la EXP, «Mis viajes» en fila, vitrina, pasaporte y sorteo), «Créditos» al final y, flotante abajo en medio, el [+] que abre «¿Qué quieres hacer?»:
+ * El Perfil (Tanda 6z3, 6z6, 6z6b y 6y4, con el diseño «Perfil»; Tanda 10N4: UN solo Perfil, el nuevo, con y sin logros; Tanda 10N5: el orden nuevo, \`Piezas/Perfil Orden\`): una PANTALLA COMPLETA (V93c: sin cruz; los ajustes en la tarjeta «Hola»; el menú de abajo) con
+ * el cuerpo (\`CuerpoConLogros\`: la cabecera con la EXP, «Mis viajes» en fila, vitrina, pasaporte y sorteo), «Créditos» al final y, flotante abajo en medio, el [+] que abre «¿Qué quieres hacer?»:
  * crear un viaje nuevo, unirme con un código o añadir un viaje que ya hiciste. Tocar un viaje abre su álbum, también a pantalla completa y con [‹ Volver]; qué álbum está abierto lo dice \`usePerfilUi.albumDe\`.
  * Se pinta en el \`body\` (por encima de la barra de abajo, que así queda tapada). Mientras el álbum está abierto, la lista (y su mapa) no se monta: no queda un lienzo WebGL vivo bajo él.
  */
@@ -62,7 +61,6 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
   const albumDe = usePerfilUi((state) => state.albumDe)
   const abrirAlbum = usePerfilUi((state) => state.abrirAlbum)
   const cerrarAlbum = usePerfilUi((state) => state.cerrarAlbum)
-  const abrirAjustes = useAjustesUi((s) => s.abrir)
   const [newTripOpen, setNewTripOpen] = useState(false)
   const [anadirOpen, setAnadirOpen] = useState(false)
   const [creditosOpen, setCreditosOpen] = useState(false)
@@ -90,18 +88,8 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
         ) : (
           createPortal(
             <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
-              {/* Arriba, solo los ajustes y la ✕ (Tanda 10N5: fuera la palabra «PERFIL»). */}
-              <header className="flex shrink-0 items-center justify-end gap-2.5 px-5 pb-0 pt-[calc(env(safe-area-inset-top)+10px)]">
-                <button type="button" aria-label="Ajustes" data-ajustes onClick={() => abrirAjustes()} className="zona-toque flex h-10 w-10 items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.12)' }}>
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
-                    <path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6" />
-                  </svg>
-                </button>
-                <button type="button" onClick={onClose} aria-label="Cerrar el Perfil" title="Cerrar" className="zona-toque flex h-10 w-10 items-center justify-center rounded-full bg-[#EDE4D3] text-[#1C2230] transition-colors hover:bg-[#E4D9C4]">
-                  <Icono nombre="cerrar" size={18} />
-                </button>
-              </header>
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[150px]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
+              {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-6 pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
                 <Suspense fallback={<PerfilEsqueleto nombre={yo.tieneNombre ? yo.nombre : null} />}>
                   <CuerpoConLogros viajes={viajes} fotos={fotos} rutaAbiertaId={rutaAbierta?.id ?? null} onAbrirAlbum={abrirAlbum} onAbrirViaje={abrirViaje} />
                 </Suspense>
@@ -110,8 +98,9 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
                   Créditos
                 </button>
               </div>
-              {/* El [+] flotante (V31: la versión C de Design, con reflejo y chispa; sin texto; se esconde con la tarjeta de un destino o su página abiertas). */}
+              {/* El [+] (V31: la versión C de Design, con reflejo y chispa; sin texto). (V93c §2) En su propia franja, encima del menú: no tapa la vitrina ni nada del Perfil. */}
               <BotonMas onClick={() => setAnadirOpen(true)} />
+              <BarraDelPerfil />
             </div>,
             document.body,
           )

@@ -209,3 +209,9 @@ export function agruparFotos(fotos: FotoViaje[], route: Route): DiaDeFotos[] {
     return { dayNumber, grupos }
   })
 }
+
+/** (V93c §2) El viaje al que lleva el menú de abajo desde el Perfil: el último abierto; si no hay ninguno abierto, el que está en curso; si no, el próximo; si no, el primero. Los que aún se están generando no valen. */
+export function viajeDelMenu(viajes: ResumenViaje[], rutaAbiertaId: string | null, hoyIso?: string): ResumenViaje | null {
+  const listos = viajes.filter((v) => !v.guardado?.generationState)
+  return listos.find((v) => v.id === rutaAbiertaId) ?? listos.find((v) => getTodayTripStatus(v.route, hoyIso)?.phase === 'during') ?? listos.find((v) => v.fase === 'proximo') ?? listos[0] ?? null
+}

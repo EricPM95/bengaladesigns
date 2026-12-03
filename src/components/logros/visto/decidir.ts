@@ -80,3 +80,40 @@ export const TEXTO_DE_FALTA: Record<QueFalta, string> = {
 export function tiraDeParada<T>(local: T | undefined, servidor: T | undefined): T | undefined {
   return servidor ?? local
 }
+
+/* ------------------------------------------------------------------ */
+/* (V93c §6b) «Guarda un recuerdo»: nunca tarde, nunca en cola         */
+/* ------------------------------------------------------------------ */
+
+/** Cuánto puede tardar la respuesta, desde el toque, para que la hoja aún tenga sentido. */
+export const MS_DE_ESPERA_DEL_RECUERDO = 60_000
+/** Como mucho estas hojas «Guarda un recuerdo» en un día (Eric). */
+export const RECUERDOS_AL_DIA = 2
+
+export interface DatosDelRecuerdo {
+  /** El número de orden de este [Visto] (cada toque suma uno). */
+  toque: number
+  /** El número del último toque que ha habido. */
+  ultimoToque: number
+  /** El número del toque cuya hoja «Guarda un recuerdo» salió la última vez (0 = ninguna). */
+  toqueDelUltimoRecuerdo: number
+  /** Milisegundos desde el toque hasta ahora. */
+  desdeElToqueMs: number
+  /** El día ya está acabado. */
+  diaAcabado: boolean
+  /** Cuántas han salido ya hoy. */
+  hoy: number
+  /** Ya hay otra hoja del Visto abierta o esperando. */
+  hayOtraHoja: boolean
+}
+
+/** ¿Sale ahora la hoja? Si no, SE DESCARTA (no se guarda para luego): la foto se puede hacer después desde la parada. */
+export function puedeSalirElRecuerdo(d: DatosDelRecuerdo): boolean {
+  if (d.toque !== d.ultimoToque) return false // ya se ha marcado otro sitio
+  if (d.desdeElToqueMs > MS_DE_ESPERA_DEL_RECUERDO) return false
+  if (d.diaAcabado) return false
+  if (d.hayOtraHoja) return false // nunca en cola
+  if (d.hoy >= RECUERDOS_AL_DIA) return false
+  if (d.toqueDelUltimoRecuerdo > 0 && d.toque - d.toqueDelUltimoRecuerdo <= 1) return false // nunca en dos sitios seguidos
+  return true
+}

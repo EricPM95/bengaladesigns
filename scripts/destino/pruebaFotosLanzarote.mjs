@@ -43,7 +43,8 @@ const playaBlanca = ownPhotoFile(tabla, 'El paseo marítimo de Playa Blanca', nu
 const faro = ownPhotoFile(tabla, 'Faro de Pechiguera', null)
 debe(playaBlanca?.archivo.startsWith('paseo_maritimo_de_playa_blanca') && faro?.archivo.startsWith('faro_de_pechiguera') && playaBlanca.archivo !== faro.archivo, '1f', `el paseo marítimo (22) y el Faro (23) son dos tarjetas con dos fotos distintas (${playaBlanca?.archivo} / ${faro?.archivo})`)
 debe(Array.isArray(tabla.reserva) && tabla.reserva.length === 2 && tabla.reserva.every((r) => /^reserva\//.test(r.archivo) && fs.existsSync(path.join(CARPETA, r.archivo))), '1g', 'las 2 de reserva (X1, X2) están guardadas en reserva/')
-debe(!tabla.fotos.some((f) => /reserva/.test(f.archivo) || (f.lugares ?? []).some((l) => /atardecer/i.test(l))), '1h', 'las de reserva NO se usan en ninguna parada')
+// (V93c) Las paradas de atardecer tienen su propia foto (de Wikimedia Commons, con crédito); las de reserva siguen sin usarse.
+debe(!tabla.fotos.some((f) => /reserva/.test(f.archivo) || ((f.lugares ?? []).some((l) => /atardecer/i.test(l)) && !f.credito?.autor)), '1h', 'las de reserva NO se usan en ninguna parada')
 debe(!tabla.fotos.some((f) => f.cuando === 'noche'), '1i', 'ninguna foto de noche en la tabla de Lanzarote')
 
 // ── 2. Ninguna foto apunta a un archivo que no existe ──

@@ -66,7 +66,7 @@ try {
       // (V91) Una tarjeta con soloPantalla (el resumen del sitio) enseña solo esa pantalla del plan: su sonido es el de esa, no el de la primera del plan.
       const primera = (a.soloPantalla ? plan.find((p) => p.tipo === a.soloPantalla) : null) ?? plan[0]
       const grado = primera?.tipo === 'sello' ? String(primera.momentos[0]?.grado ?? '') : ''
-      const sonidoApp = primera ? (['bronce', 'plata', 'oro', 'diamante'].includes(grado) ? 'medalla_' + grado : Plan.sonidoDePantalla(primera.tipo)) : null
+      const sonidoApp = primera ? (['bronce', 'plata', 'oro', 'diamante'].includes(grado) ? 'medalla_' + grado : (Plan.sonidoDeLaPantalla ? Plan.sonidoDeLaPantalla(primera) : Plan.sonidoDePantalla(primera.tipo))) : null
       const archivos = E.archivosDeLaAnimacion(a)
       return {
         id: a.id, nombre: a.nombre, grupo: a.grupo, visor: a.visor, momentos: a.momentos ?? null, suena: a.suena, partituras: a.partituras,
@@ -87,6 +87,7 @@ try {
     medalla_bronce: ['sello'], medalla_plata: ['sello'], medalla_oro: ['sello'], medalla_diamante: ['sello'], coleccion: ['coleccion'], coleccion_imprescindibles: ['coleccion'],  emblema: ['emblema'], emblema_lanzarote: ['emblema'], emblema_maravilla: ['emblema'], maravilla: ['final7'], maravilla_nueva: ['maravilla_nueva'], maravilla_nueva_cuatro: ['maravilla_nueva'], pais: ['pais'],
     pedazo: ['pedazos'], patrimonio: ['patrimonio'], viajero: ['viajero'], resumen_dia: ['ademas'],
     pedazo_varias: ['pedazos'], resumen_sitio: ['emblema', 'pedazos', 'resumen_sitio'], // (V91)
+    vuelta_completa: ['viajero'], // (V93c §4) la meta de 40.075 km: la pantalla de logro de viajero con su sonido propio
   }
   for (const f of filas) {
     if (f.visor === 'momentos') {

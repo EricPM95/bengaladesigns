@@ -23,8 +23,7 @@ import { ListaDeColeccion } from '../ficha/ListaDeColeccion'
 import { SiluetaDeEmblema } from '../dibujos/SiluetaDeEmblema'
 import { BloqueDelPase, ColeccionesAntes, LoQueTePuedesLlevar } from './hoja/AntesDelViaje'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
-import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
+import { Repeticion } from './Repeticion'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripContext } from '../../../lib/todayMode'
@@ -121,11 +120,10 @@ export default function HojaLogros(): ReactNode {
 
   return (
     <div className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div onClick={cerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA, animation: 'moFade .3s ease both' }} />
-      <div role="dialog" aria-modal="true" aria-label="Tus logros" data-hoja-logros={fase} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 64, display: 'flex', flexDirection: 'column', borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', animation: 'moSube .45s cubic-bezier(.2,.8,.2,1) both' }}>
-        <TiradorDeHoja />
+      {/* (V93c §1) A pantalla completa; se cierra SOLO con la cruz de arriba a la derecha. */}
+      <div role="dialog" aria-modal="true" aria-label="Tus logros" data-hoja-logros={fase} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top,0px)', background: '#FFFDF8', color: '#1C2230', animation: 'moFade .25s ease both' }}>
         {/* (V14) Lo único fijo es una barra fina con el título y la X: la medalla y el botón de reclamar se mueven con el resto al bajar (antes la cabecera quedaba quieta y tapaba la tarjeta de la medalla). */}
-        <div data-barra-de-logros style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '0 10px 0 20px', borderBottom: '1px solid rgba(28,34,48,.06)' }}>
+        <div data-barra-de-logros style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 60, padding: '4px 10px 0 20px', borderBottom: '1px solid rgba(28,34,48,.06)' }}>
           <span data-titulo-de-logros style={{ flex: 1, minWidth: 0, font: "400 24px/1.05 'Instrument Serif',serif", letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {estado?.ciudad ? (
               <>
@@ -226,10 +224,13 @@ export default function HojaLogros(): ReactNode {
           )}
         </div>
       </div>
+      {/* (V93c §1) [Volver a ver] de un secreto: a pantalla completa, solo se cierra con la cruz. */}
       {escena && (
-        <Suspense fallback={null}>
-          <EscenaDeEmblema id={escena} primeraVez={false} nombre={escenaTexto?.nombre ?? null} linea={escenaTexto?.linea ?? null} onSeguir={() => { setEscena(null); setEscenaTexto(null) }} />
-        </Suspense>
+        <Repeticion alCerrar={() => { setEscena(null); setEscenaTexto(null) }}>
+          <Suspense fallback={null}>
+            <EscenaDeEmblema id={escena} primeraVez={false} nombre={escenaTexto?.nombre ?? null} linea={escenaTexto?.linea ?? null} onSeguir={() => { setEscena(null); setEscenaTexto(null) }} />
+          </Suspense>
+        </Repeticion>
       )}
     </div>
   )

@@ -156,7 +156,8 @@ async function parteHorizontal() {
     debe(/^\d+ países · \d+ destinos$/.test(linea), 'pasaporte-dice-destinos', `el pasaporte dice «${linea}»`)
     const ampliar = await ev("(() => { const r = document.querySelector('[data-ampliar-mapa]').getBoundingClientRect(); return JSON.stringify({ x: r.right, y: r.top, w: r.width, h: r.height, ancho: innerWidth }) })()")
     const a = JSON.parse(ampliar)
-    debe(a.w >= 44 && a.h >= 44 && a.ancho - a.x <= 16, 'ampliar-arriba-a-la-derecha', `la flecha mide ${a.w}×${a.h} y queda arriba a la derecha`)
+    // (V93c §1) La cruz de cerrar el pasaporte va arriba a la derecha: la flecha de ampliar pasa arriba a la IZQUIERDA.
+    debe(a.w >= 44 && a.h >= 44 && a.x - a.w <= 16, 'ampliar-arriba-a-la-izquierda', `la flecha mide ${a.w}×${a.h} y queda arriba a la izquierda (la cruz va a la derecha)`)
     await ev("document.querySelector('[data-ampliar-mapa]').click(); true")
     debe(await esperar(app, ev, "Boolean(document.querySelector('[data-mapa-mundo][data-pintado]'))", 120, 250), 'mapa-se-abre', 'al tocarla se abre el mapa plano')
     await app.esp(1200)

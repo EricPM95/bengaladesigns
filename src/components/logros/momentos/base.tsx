@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, useContext, type CSSProperties, type ReactNode } from 'react'
 import './momentos.css'
 import { BOTON_ORO } from '../../ui/botonesOro'
 
@@ -32,6 +32,9 @@ export function Rayos({ color = 'rgba(255,225,170,.2)', halo = 'rgba(255,215,160
 /** (V91 §4, Design «Final del Sitio») El [Saltar] pequeño de arriba a la derecha: una pastilla con borde fino. Lleva directo a la EXP (y, si toca, al nivel o rango); la EXP y el nivel no lo llevan. */
 export const PASTILLA_SALTAR: CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(255,253,248,.28)', background: 'rgba(255,253,248,.08)', color: 'rgba(255,253,248,.85)', font: "600 13px 'Geist'" }
 
+/** (V93c §1) true dentro de [Volver a ver] (`Repeticion`): sin [Seguir] ni [Saltar] y sin cerrarse al tocar; se cierra solo con la cruz. */
+export const EnRepeticion = createContext(false)
+
 interface PropsPantalla {
   fondo?: string
   /** Etiqueta para lectores de pantalla. */
@@ -46,14 +49,15 @@ interface PropsPantalla {
 }
 
 export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSaltarTodo, paso, cta = 'Seguir', ctaEn = '1.8s', children }: PropsPantalla): ReactNode {
+  const repeticion = useContext(EnRepeticion)
   return (
     <div
       role="dialog"
       aria-label={etiqueta}
       aria-modal="true"
-      onClick={onSeguir}
+      onClick={repeticion ? undefined : onSeguir}
       className="mo"
-      style={{ position: 'fixed', inset: 0, zIndex: 9000, background: fondo, color: '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 9000, background: fondo, color: '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: repeticion ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
     >
       {paso && paso.total > 1 && (
         <div style={{ position: 'absolute', left: 16, right: 96, top: 'calc(env(safe-area-inset-top,0px) + 30px)', display: 'flex', gap: 4 }} aria-hidden>
@@ -75,7 +79,7 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
         </button>
       )}
       {children}
-      {cta && (
+      {cta && !repeticion && (
         <button
           type="button"
           onClick={(e) => {

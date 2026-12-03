@@ -1,10 +1,22 @@
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CREDITOS } from '../../lib/creditos'
+
+type FotoCommons = { lugar: string; autor: string; licencia: string; enlace: string }
 
 /**
  * La página «Créditos» (Tanda 6z6d): pantalla completa con [‹ Volver], en pequeño, con lo que hay que citar (`src/lib/creditos.ts`). Se abre desde el final del Perfil; no sale en ninguna otra pantalla.
  */
 export function Creditos({ onVolver }: { onVolver: () => void }) {
+  // (V93c §6b) Las fotos de lugares de Wikimedia Commons que van guardadas en la app: su licencia pide citar al autor. La lista se baja solo al abrir «Créditos».
+  const [commons, setCommons] = useState<FotoCommons[]>([])
+  useEffect(() => {
+    let vivo = true
+    void import('../../../data/creditos/fotos_commons.json').then((m) => vivo && setCommons(m.default))
+    return () => {
+      vivo = false
+    }
+  }, [])
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-bg text-text">
       <header className="flex h-14 shrink-0 items-center gap-1 pl-2 pr-5 pt-[env(safe-area-inset-top)]">
@@ -29,6 +41,21 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
               </p>
             </section>
           ))}
+          {commons.length > 0 && (
+            <section data-credito="fotos_commons">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Fotos de Wikimedia Commons</h2>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">Recortadas y reducidas para la app. Toca cada una para ver su página y su licencia.</p>
+              <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45]">
+                {commons.map((foto) => (
+                  <li key={foto.enlace + foto.lugar}>
+                    <a href={foto.enlace} target="_blank" rel="noreferrer" className="text-text/70 underline underline-offset-2 hover:text-text">
+                      {foto.lugar}: {foto.autor}, {foto.licencia}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </div>
     </div>,

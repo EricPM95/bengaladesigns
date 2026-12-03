@@ -12,6 +12,7 @@ import { tituloSinHorasSiYaNoEsVerdad } from '../../../lib/tituloDelDia'
 import { FotoEnGrande } from '../../route/fotos/FotoEnGrande'
 import { Icono } from '../../ui/Icono'
 import { Capa } from './Capa'
+import { BarraDelPerfil } from '../../layout/BarraDelPerfil'
 import { pedirGanadoDelViaje } from './perfil/piezasDelViaje'
 import { Sello, type GradoDeSello } from '../dibujos'
 import { pedirEstado, type EstadoLogros } from '../momentos/api'
@@ -134,6 +135,7 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
         )}
 
       </main>
+      <BarraDelPerfil />
       <FotoEnGrande foto={grande} onCerrar={() => setGrande(null)} />
     </Capa>
   )

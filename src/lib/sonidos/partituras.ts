@@ -154,6 +154,26 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
       const t = TIEMPOS_DE_RESUMEN
       return { id, dura: t.golpe + 0.6, premio: false, notas: [...tics(0, t.sube, t.tic), archivo('brillo', t.golpe, 0.9)] }
     }
+    case 'vuelta_completa': {
+      // (V93c §4) La meta «La vuelta al mundo» (40.075 km): los tics de logro de viajero, un redoble que acaba en el golpe grande y un brillo detrás. Provisional: Eric pone el suyo en el estudio.
+      const t = TIEMPOS_DE_RESUMEN
+      return { id, dura: t.golpe + 2, premio: true, notas: [...tics(0, t.sube, t.tic), archivo('redoble', t.golpe, 0.55), archivo('maravilla', t.golpe), archivo('brillo', t.golpe + 0.25, 0.8)] }
+    }
+    case 'tu_mundo':
+      // (V93c §5) «Tu mundo» (al añadir los países de antes de la app): el globo entra (vuuush), el número de países (brillo) y los sellos de recuerdo (clic). Provisional.
+      return { id, dura: 3.4, premio: false, notas: [archivo('vuelo', 0.3, 0.7), archivo('brillo', 1.6, 0.85), archivo('clic', 2.35, 0.5)] }
+    case 'llega_destino':
+      // (V93c §5) Un destino nuevo que llega a la app (o una excursión que ahora cuenta): un latido suave y un brillo. Provisional.
+      return { id, dura: 1.6, premio: false, notas: [sint('toque', 0.1, { vol: 0.4 }), archivo('brillo', 0.5, 0.8)] }
+    case 'antes_viaje':
+      // (V93c §5) «Con tu ruta puedes completar…»: las colecciones van saliendo una a una (tics) y un brillo. Provisional.
+      return { id, dura: 2.2, premio: false, notas: [...tics(0.15, 1.1, 0.22), archivo('brillo', 1.45, 0.7)] }
+    case 'pasaporte_abre':
+      // (V93c §5) El pasaporte al abrirlo: los sellos que ya tienes van cayendo en la página, flojito. Provisional.
+      return { id, dura: 1.4, premio: false, notas: [sint('toque', 0.3, { vol: 0.35 }), sint('toque', 0.55, { vol: 0.3 }), sint('toque', 0.8, { vol: 0.25 })] }
+    case 'mapa_pins':
+      // (V93c §5) El mapa del pasaporte en grande: caen las chinchetas. Provisional.
+      return { id, dura: 1.3, premio: false, notas: [sint('toque', 0.2, { vol: 0.35 }), sint('toque', 0.4, { vol: 0.45 }), archivo('clic', 0.85, 0.5)] }
     case 'primer_dia': {
       // (V35B) «Tu primer día» («Hoy empiezas a ganar logros»): el título entra a los 0,1 s y cada fila de lo que hay que hacer sube a los 0,3, 0,45 y 0,6 s (`moUp` de PrimerDia.tsx): un clic suave por fila y un brillo al acabar. (V38D) El brillo del título y el del final son dos sonidos con su fila cada uno (`brillo_titulo` y `brillo`): antes compartían archivo y Eric no podía separarlos.
       return { id, dura: e(1.4) + 0.6, premio: false, notas: [archivo('brillo_titulo', e(0.3), 0.6), archivo('clic', e(0.5), 0.55), archivo('clic', e(0.65), 0.55), archivo('clic', e(0.8), 0.55), archivo('brillo', e(1.4), 0.9)] }
@@ -247,7 +267,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -270,6 +290,12 @@ export const EN_PALABRAS: Record<string, string> = {
   oculto: 'Emblema oculto, al llegar al sitio («¡Aquí se esconde un Emblema Oculto!»): dos latidos suaves y un brillo (provisional).',
   exp: 'La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse (provisional).',
   dinero: 'El dinero que vuela a la cartera del presupuesto: un vuuush corto (provisional).',
+  vuelta_completa: 'La meta «La vuelta al mundo» (40.075 km): los tics, un redoble, el golpe grande y un brillo (provisional).',
+  tu_mundo: '«Tu mundo», al añadir los países de antes de la app: un vuuush, un brillo y un clic (provisional).',
+  llega_destino: 'Un destino que llega a la app: un latido suave y un brillo (provisional).',
+  antes_viaje: 'Las colecciones que van saliendo antes del viaje: tics y un brillo (provisional).',
+  pasaporte_abre: 'El pasaporte al abrirlo: los sellos caen flojito en la página (provisional).',
+  mapa_pins: 'Las chinchetas que caen en el mapa grande del pasaporte (provisional).',
   vuelta_mundo: '«La vuelta al mundo» al abrirla: el número de km que sube hasta el total, con un tic cada vez y un brillo al llegar (provisional).',
   nivel: '«¡Subes de nivel!»: tics mientras la barra se llena, un vuuush cuando la estrella baja y un clic y un brillo cuando entra el nivel nuevo (provisional).',
   rango: '«Ahora eres…» (cambio de rango): tres latidos mientras el marco viejo tiembla, un vuuush al darse la vuelta, un estallido con el fogonazo y un brillo con el marco nuevo (provisional).',

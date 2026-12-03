@@ -1,10 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cortarSonidoDe, prepararSonido, sonar } from '../../../../lib/sonidos'
 import { Emblema } from '../../dibujos'
 import '../momentos.css'
 import './lanza/lanza.css'
 import { estiloBoton, estiloSaltar, Lienzo, sinMovimiento } from './cine'
-import { PASTILLA_SALTAR } from '../base'
+import { EnRepeticion, PASTILLA_SALTAR } from '../base'
 
 /**
  * EL CINE DE LOS EMBLEMAS DE LANZAROTE (Tanda V3, «Emblemas Lanza Cine» y «Piezas/Emblema Cine Lanza» de Design). Hermano de `cine.tsx` (el de Roma): el mismo lienzo de 390 × 844,
@@ -36,6 +36,8 @@ export const SEGUIR_S = 14.3
 const frase: CSSProperties = { position: 'absolute', left: 28, right: 28, top: 722, font: "italic 400 24px/1.25 'Instrument Serif',serif", color: '#F3E3B8', textShadow: '0 2px 12px rgba(0,0,0,.7)', textAlign: 'center', textWrap: 'balance', opacity: 0 }
 
 export default function CineLanza({ config, primeraVez = false, onSeguir, onSaltarTodo }: { config: ConfigLanza; primeraVez?: boolean; onSeguir: () => void; onSaltarTodo?: (() => void) | null }): ReactNode {
+  // (V93c §1) En [Volver a ver] no hay [Seguir]: se cierra con la cruz.
+  const repeticion = useContext(EnRepeticion)
   const t0 = primeraVez ? 0 : SUSPENSE_S
   const [fin, setFin] = useState(sinMovimiento())
   const [verBoton, setVerBoton] = useState(sinMovimiento())
@@ -115,7 +117,7 @@ export default function CineLanza({ config, primeraVez = false, onSeguir, onSalt
       {onSaltarTodo && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
-      {verBoton && (
+      {verBoton && !repeticion && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSeguir() }} style={{ ...estiloBoton, opacity: fin ? 1 : 0, animation: fin ? 'none' : 'ecUp .7s ease both' }}>Seguir</button>
       )}
     </div>

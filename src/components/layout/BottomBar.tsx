@@ -19,7 +19,7 @@ export const PESTANAS: { id: RouteMode; nombre: string; icono: NombreIcono }[] =
  * La barra de abajo (Tanda 6z3, diseño «La barra de abajo»): fija al borde, a todo el ancho, y respeta la zona de abajo del iPhone. Cuatro pestañas en la gratis y cinco en la de pago, con su icono y su nombre debajo; la activa, en una píldora de marfil con el icono y el nombre en oro oscuro (Tanda 10, «Marca JUTRIP 03 · La barra», la A).
  * Reservas lleva su «!» mientras falte algo. Nunca cambia ni se esconde según el momento del viaje. Sustituye a la barra de antes (Presupuesto · Perfil · Reservas) y a las pestañas de arriba.
  */
-export function BottomBar() {
+export function BottomBar({ sinActiva = false, alElegir }: { /** (V93c §2) En el Perfil y las pantallas por las que se navega: ninguna pestaña marcada. */ sinActiva?: boolean; /** (V93c §2) Qué hacer al tocar una pestaña (en vez de cambiar la del viaje que ya se ve). */ alElegir?: (pestana: RouteMode) => void } = {}) {
   const mode = modoVisible(useRouteStore((state) => state.mode))
   const pestanas = PESTANAS.filter((pestana) => pestana.id !== 'today' || hayPestanaHoy())
   const setMode = useRouteStore((state) => state.setMode)
@@ -30,7 +30,7 @@ export function BottomBar() {
   return (
     <nav aria-label="Barra del viaje" className="relative z-30 grid w-full shrink-0 gap-0.5 bg-[#1C2230] px-1.5 pt-2" style={{ gridTemplateColumns: `repeat(${pestanas.length}, minmax(0, 1fr))`, paddingBottom: 'max(0.625rem, env(safe-area-inset-bottom))' }}>
       {pestanas.map((pestana) => {
-        const activa = mode === pestana.id
+        const activa = !sinActiva && mode === pestana.id
         const alerta = pestana.id === 'bookings' && reservasAlert
         return (
           <button
@@ -39,6 +39,7 @@ export function BottomBar() {
             aria-current={activa ? 'page' : undefined}
             aria-label={alerta ? 'Reservas (falta algo por reservar)' : pestana.nombre}
             onClick={() => {
+              if (alElegir) return alElegir(pestana.id)
               // Al volver a Días desde otra pestaña, los días se ven siempre cerrados (la lista), nunca el que se había abierto.
               if (pestana.id === 'days' && mode !== 'days') setActiveDayId(null)
               setMode(pestana.id)

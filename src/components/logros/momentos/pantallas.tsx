@@ -180,7 +180,7 @@ function PantallaColeccion({ pantalla, estado, onSeguir, onSaltarTodo, paso }: P
           <InsigniaEncendiendo coleccion={id} vistos={vistos} nuevos={ultimo} completa tam={230} retraso={TIEMPOS_DE_COLECCION_PANTALLA.retraso} />
         </Vuelo>
         <Titulo en={`${TIEMPOS_DE_COLECCION_PANTALLA.titulo}s`}>{m.nombre}</Titulo>
-        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9FE0B4', opacity: 0, animation: 'moUp .7s 2.6s ease both' }}>{`${total || vistos.length} DE ${total || vistos.length} · COMPLETA`}</span>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9FE0B4', opacity: 0, animation: 'moUp .7s 2.6s ease both' }}>{total || vistos.length ? `${total || vistos.length} DE ${total || vistos.length} · COMPLETA` : 'COMPLETA'}</span>
         {m.linea && <Sub en="2.9s">{m.linea}</Sub>}
       </Centro>
     </PantallaOscura>

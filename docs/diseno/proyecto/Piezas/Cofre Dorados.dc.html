@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@keyframes cfDrop{0%{opacity:0;transform:translateY(-70px) scale(1.25)}65%{opacity:1}100%{opacity:1;transform:none}}@keyframes cfRay{0%,100%{opacity:.5}50%{opacity:1}}@keyframes cfGl{0%{transform:translateX(-120px)}60%,100%{transform:translateX(260px)}}</style>
+</helmet>
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 240 240" style="display:block;overflow:visible">
+<defs>
+<linearGradient id="{{ u }}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFBEA"></stop><stop offset=".38" stop-color="#F3D98F"></stop><stop offset=".7" stop-color="#D9A93E"></stop><stop offset="1" stop-color="#A57420"></stop></linearGradient>
+<linearGradient id="{{ u }}c2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"></stop><stop offset=".5" stop-color="#E7BE62"></stop><stop offset="1" stop-color="#B4812A"></stop></linearGradient>
+<linearGradient id="{{ u }}c3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF8DC"></stop><stop offset="1" stop-color="#E9C672"></stop></linearGradient>
+<radialGradient id="{{ u }}d" cx=".5" cy=".1" r=".95"><stop offset="0" stop-color="#6B4D1E"></stop><stop offset="1" stop-color="#1E1408"></stop></radialGradient>
+<linearGradient id="{{ u }}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"></stop><stop offset=".5" stop-color="#D9AE52"></stop><stop offset="1" stop-color="#8A6420"></stop></linearGradient>
+<linearGradient id="{{ u }}n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4E1DA"></stop><stop offset="1" stop-color="#8E8A80"></stop></linearGradient>
+<linearGradient id="{{ u }}r" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF3C0" stop-opacity=".95"></stop><stop offset="1" stop-color="#FFD66E" stop-opacity="0"></stop></linearGradient>
+<linearGradient id="{{ u }}sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".85"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+<clipPath id="{{ u }}k"><path d="M38 134Q120 150 202 134L196 208Q120 220 44 208Z"></path></clipPath>
+</defs>
+<ellipse cx="120" cy="218" rx="92" ry="10" fill="rgba(0,0,0,.35)"></ellipse>
+<sc-if value="{{ rays }}" hint-placeholder-val="{{ false }}"><g style="animation:cfRay 2.2s ease-in-out infinite"><path d="M120 134L40 -6L70 -10z M120 134L82 -14L110 -18z M120 134L120 -22L140 -20z M120 134L160 -14L186 -6z M120 134L200 -4L176 0z" fill="url(#{{ u }}r)"></path><ellipse cx="120" cy="132" rx="70" ry="16" fill="#FFE9A0" opacity=".55"></ellipse></g></sc-if>
+<path d="M42 134L56 60Q120 44 184 60L198 134Z" fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" stroke-linejoin="round"></path>
+<path d="M42 134L56 60L96 53L84 134Z" fill="#fff" opacity=".32"></path>
+<path d="M148 54Q166 56 184 60L198 134L172 134Z" fill="#7A5214" opacity=".28"></path>
+<path d="M54 128L66 70Q120 58 174 70L186 128Z" fill="url(#{{ u }}d)" stroke="#FFF1C2" stroke-width="1.4" stroke-linejoin="round"></path>
+<ellipse cx="120" cy="134" rx="78" ry="13" fill="url(#{{ u }}d)" stroke="#FFF1C2" stroke-width="1.4"></ellipse>
+<sc-for list="{{ shields }}" as="s" hint-placeholder-count="5"><g style="{{ s.anim }}"><g transform="{{ s.tf }}"><path d="M50 3l40 16v44c0 22-18 36-40 42C28 99 10 85 10 63V19z" fill="url(#{{ u }}{{ s.f }})" stroke="rgba(255,248,220,.9)" stroke-width="2.4"></path><path d="M50 3l40 16v44c0 22-18 36-40 42z" fill="#7A5214" opacity=".22"></path><path d="M50 12l32 13v38c0 16-14 27-32 33C32 90 18 79 18 63V25z" fill="{{ s.inner }}"></path><path d="M50 38l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="{{ s.star }}"></path><path d="M14 20L50 6L50 40L14 36Z" fill="#fff" opacity=".28"></path></g></g></sc-for>
+<path d="M38 134Q120 150 202 134L196 208Q120 220 44 208Z" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".85" stroke-width="2" stroke-linejoin="round"></path>
+<g clip-path="url(#{{ u }}k)"><path d="M38 134L84 144L80 212L44 208Z" fill="#fff" opacity=".34"></path><path d="M84 144L156 144L160 214L80 212Z" fill="#fff" opacity=".12"></path><path d="M156 144L202 134L196 208L160 214Z" fill="#7A5214" opacity=".3"></path><path d="M38 134Q120 150 202 134L202 141Q120 157 38 141Z" fill="#fff" opacity=".55"></path><g style="animation:cfGl 3.6s 1s ease-in-out infinite"><rect x="-30" y="120" width="34" height="110" fill="url(#{{ u }}sh)" transform="skewX(-18)" opacity=".7"></rect></g></g>
+<path d="M44 208Q120 220 196 208" fill="none" stroke="#8A5C16" stroke-width="2" opacity=".7"></path>
+<g transform="translate(120 177)" fill="none" stroke="#6E4C14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-32 24V-10Q0 -20 32 -10V24"></path><path d="M-32 -2Q0 -12 32 -2M-32 11Q0 1 32 11" opacity=".7"></path><path d="M-22 24v-14a5 5 0 0 1 10 0v14M-5 24v-14a5 5 0 0 1 10 0v14M12 24v-14a5 5 0 0 1 10 0v14" opacity=".9"></path><path d="M-22 -2v-6M-6 -4v-7M10 -4v-7M22 -2v-6" opacity=".6"></path></g>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:240},&quot;size&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:240,&quot;tsType&quot;:&quot;number&quot;},&quot;set&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;0,1,2,3,4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;rays&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;enter&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+let CU=0;
+class Component extends DCLogic {
+  u='cf'+(CU++);
+  renderVals(){
+    const p=this.props,S=Number(p.size)||240;
+    const lit=String(p.set==null?'0,1,2,3,4':p.set).split(',').filter(x=>x!=='').map(Number);
+    const cx=[62,91,120,149,178],top=[98,86,80,86,98],rot=[-14,-7,0,7,14];
+    const on=(p.enter===true||p.enter==='true');
+    return{u:this.u,size:S,rays:p.rays===true||p.rays==='true',
+      shields:cx.map((x,j)=>{const l=lit.includes(j);return{f:l?'g':'n',inner:l?'#2A1D0A':'#5E5B55',star:l?'#F3D88F':'#B8B4AA',tf:'translate('+x+' '+top[j]+') rotate('+rot[j]+') translate(-22 0) scale(.44)',anim:on?('opacity:0;animation:cfDrop .8s '+(0.2+j*0.4).toFixed(2)+'s cubic-bezier(.2,.8,.3,1) both'):''};})};
+  }
+}
+</script>
+</body>
+</html>

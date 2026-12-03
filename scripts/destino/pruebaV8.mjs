@@ -146,7 +146,8 @@ const foto = async (app, nombre) => {
     const tras = await ev(`({ hoja: Boolean(document.querySelector('[data-elegir-titulo]')), badge: document.querySelector('[data-titulo-del-perfil]').innerText.trim() })`)
     debe(!tras.hoja && tras.badge && tras.badge !== h.actual, 'hoja', `al elegir otro la hoja se cierra y el distintivo cambia («${h.actual}» → «${tras.badge}»)`)
     // Se guardó: cerrar y volver a abrir el Perfil.
-    await ev("document.querySelector('[aria-label=\"Cerrar el Perfil\"]').click(); true")
+    // (V93c §2) El Perfil ya no tiene cruz: se sale por el menú de abajo.
+    await ev("document.querySelector('[data-menu-del-perfil] button').click(); true")
     await app.esp(900)
     await abrirPerfil(P)
     const guardado = await ev("document.querySelector('[data-titulo-del-perfil]')?.innerText.trim()")

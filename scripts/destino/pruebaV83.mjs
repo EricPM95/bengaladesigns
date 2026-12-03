@@ -147,7 +147,8 @@ console.log('4. El código')
   debe(/'Mis logros'/.test(vit) && /Elige los logros que quieres presumir/.test(vit), 'textos-vitrina', '«Mis logros ›» con 0 logros y «Elige los logros que quieres presumir» en la vacía')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/bolaParaTodos/.test(cuerpo) && /FilaDeTarjetas|filaDeTarjetas/.test(cuerpo) && /comoTarjeta/.test(cuerpo), 'fuera-la-bola', 'fuera la bola grande del Perfil: una fila con dos tarjetas')
-  debe(/BOTON_ORO/.test(cuerpo) && !/linear-gradient\(135deg,#F3E2B0/.test(cuerpo), 'boton-dorado-unico', '[Crea tu primer viaje] usa el dorado único (BOTON_ORO)')
+  // (V93c §3) Sin viajes «Mis viajes» no sale: ya no hay [Crea tu primer viaje]; en este archivo, ningún degradado dorado a mano.
+  debe(!/data-sin-viajes|data-crear-primer-viaje/.test(cuerpo) && !/linear-gradient\(135deg,#F3E2B0/.test(cuerpo), 'boton-dorado-unico', 'sin «Mis viajes» vacío y sin dorados a mano')
   const tarj = leer('src/components/logros/pantallas/perfil/TarjetasDelPerfil.tsx')
   debe(['japon', 'capadocia', 'nueva_york'].every((f) => tarj.includes(`/fotos/entrada/${f}.webp`)) && ['japon', 'capadocia', 'nueva_york'].every((f) => fs.existsSync(`public/fotos/entrada/${f}.webp`)), 'postales', 'las 3 postales son Japón, Capadocia y Nueva York (nuestras fotos)')
   const nuevos = ['src/components/logros/pantallas/VueltaAlMundo.tsx', 'src/components/logros/pantallas/vuelta/GloboDeLaVuelta.tsx', 'src/components/logros/pantallas/vuelta/geometria.ts', 'src/components/logros/pantallas/vuelta/tramos.ts', 'src/components/logros/pantallas/perfil/TarjetasDelPerfil.tsx', 'src/lib/vueltaAlMundo.ts', 'shared/logros/kilometros.js']
@@ -223,6 +224,8 @@ try {
   debe(abierta, 'se-abre', 'tocar la tarjeta abre «La vuelta al mundo»')
   const t0 = await J("JSON.stringify({ n: document.querySelector('[data-vuelta-numero]').innerText.trim(), tramos: document.querySelector('[data-globo-vuelta]').dataset.tramos, marcas: document.querySelector('[data-globo-vuelta]').dataset.marcas })")
   await app.esp(2600)
+  // (V93c) En el Chrome de pruebas (que pinta sin tarjeta gráfica) el primer fotograma de la pantalla puede tardar bastantes segundos: se espera a que el número llegue (con tarjeta gráfica va a 60 por segundo; ver DECISIONES_V93c).
+  await esperar(`document.querySelector('[data-vuelta-numero]')?.innerText.trim().startsWith('${textoDeKm(total)}')`, 60, 500)
   const pant = await J(`JSON.stringify((() => {
     const n = document.querySelector('[data-vuelta-numero]')
     const filas = Array.from(document.querySelectorAll('[data-recorrido]')).map((f) => f.innerText.replace(/\\s+/g, ' ').trim())
@@ -261,7 +264,8 @@ try {
   await app.esp(1500)
   const r1 = await ev("document.querySelector('[data-tierra]').getAttribute('d')")
   await app.esp(1200)
-  const r2 = await ev("document.querySelector('[data-tierra]').getAttribute('d')")
+  let r2 = await ev("document.querySelector('[data-tierra]').getAttribute('d')")
+  for (let i = 0; i < 60 && r1 === r2; i++) { await app.esp(500); r2 = await ev("document.querySelector('[data-tierra]').getAttribute('d')") }
   debe(r1 !== r2, 'vuelve-a-girar', 'al volver a verse, la bola sigue girando')
   await ev("document.querySelector('[data-cerrar-vuelta]').click(); true")
   await app.esp(600)
@@ -278,13 +282,13 @@ try {
     const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
     const vit = d.querySelector('[data-vitrina-del-perfil]')
     return {
-      sinViajes: Boolean(d.querySelector('[data-sin-viajes]')), boton: d.querySelector('[data-crear-primer-viaje]')?.innerText.trim(), verTodos: Boolean(d.querySelector('[data-ver-todos]')), lapiz: Boolean(d.querySelector('[data-mis-viajes] button[aria-label*="ditar"]')),
+      misViajes: Boolean(d.querySelector('[data-mis-viajes]')), boton: Boolean(d.querySelector('[data-crear-primer-viaje]')), verTodos: Boolean(d.querySelector('[data-ver-todos]')), lapiz: Boolean(d.querySelector('[data-mis-viajes] button[aria-label*="ditar"]')),
       vitrina: vit.dataset.vitrinaVacia, boton2: Array.from(vit.querySelectorAll('button')).map((b) => b.innerText.trim()), luces: vit.querySelectorAll('[data-hueco-de-vitrina="vacio"]').length, elige: vit.querySelector('[data-elige-tus-logros]')?.innerText.trim(),
       elY: vit.querySelector('[data-elige-tus-logros]')?.getBoundingClientRect().top, lucesY: Math.max(...Array.from(vit.querySelectorAll('[data-hueco-de-vitrina="vacio"]')).map((h) => h.getBoundingClientRect().top + 130)),
       km: d.querySelector('[data-tarjeta-vuelta-mundo]')?.innerText.replace(/\\s+/g, ' ').trim(),
     }
   })())`)
-  debe(vacio.sinViajes && vacio.boton === 'Crea tu primer viaje' && !vacio.verTodos && !vacio.lapiz, 'pv3-sin-viajes', `«Mis viajes» vacío con [${vacio.boton}], sin «Ver todos» ni lápiz`)
+  debe(!vacio.misViajes && !vacio.boton && !vacio.verTodos && !vacio.lapiz, 'pv3-sin-viajes', '(V93c §3) sin viajes, «Mis viajes» no sale (ni «Ver todos» ni lápiz)')
   debe(vacio.vitrina === '1' && vacio.luces === 3 && vacio.boton2.join() === 'Mis logros' && vacio.elige === 'Elige los logros que quieres presumir', 'pv3-vitrina-vacia', `vitrina vacía: 3 luces, «${vacio.boton2}» y «${vacio.elige}», sin otro botón`)
   debe(vacio.elY >= vacio.lucesY - 20, 'pv3-texto-debajo', 'el texto va debajo de las luces')
   debe(/^La vuelta al mundo 0 km$/.test(vacio.km), 'pv3-cero-km', `«La vuelta al mundo» con 0 km: «${vacio.km}»`)

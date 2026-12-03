@@ -31,6 +31,12 @@ export function Vitrina({ g, abiertaInicial = null }: { g: Ganados; abiertaInici
   return (
     <>
       <main className="vt-oculto" data-vitrina style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {/* (V93c §3) Sin ningún logro todavía: las baldas vacías de siempre y, arriba, «Tu vitrina te espera». */}
+        {g.items.length === 0 && (
+          <span data-tu-vitrina-te-espera style={{ flex: 'none', textAlign: 'center', padding: '4px 12px 6px', font: "400 30px/1.1 'Instrument Serif',serif", color: '#FFFDF8' }}>
+            Tu vitrina te espera
+          </span>
+        )}
         {pedestal.length > 0 && (
           <div style={{ position: 'relative', flex: 'none', height: 300, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end' }}>
             <span aria-hidden style={{ position: 'absolute', left: '50%', top: -30, width: 300, height: 330, marginLeft: -150, background: 'radial-gradient(ellipse 50% 80% at 50% 0%,rgba(255,226,170,.42),rgba(255,226,170,.08) 60%,transparent 75%)', clipPath: 'polygon(38% 0,62% 0,100% 100%,0 100%)', animation: 'vtSpot 5s ease-in-out infinite' }} />

@@ -5,7 +5,8 @@ import { lineaDeSecretos } from '../momentos/textosResumen'
 import { pedirDestino, type ColeccionDePagina, type PaginaDeDestinoDatos, type SelloDePagina } from './destino/api'
 import { useFotoDeDestino } from './destino/useFotoDeDestino'
 import { COLOR_DE_GRADO, FONDO_DE_DESTINO, FONDO_POR_DEFECTO, conDe } from './destino/formato'
-import { BotonVolver, Esperando, FONDO_PAPEL, useCarga } from './destino/piezas'
+import { Esperando, FONDO_PAPEL, useCarga } from './destino/piezas'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import './destino/destino.css'
 import { Capa } from './Capa'
 import { useGanados } from './todos/api'
@@ -34,20 +35,21 @@ export default function PaginaDeDestino({ pantalla }: { pantalla: Pagina }): Rea
   return (
     <Capa etiqueta="Página de un destino" fondo={FONDO_PAPEL}>
       <div className="dst" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+        {/* (V93c §1) La página de un destino se cierra con la X de arriba a la derecha, siempre a la vista (sin flecha de volver). */}
+        <CruzDeHoja onCerrar={volver} sobreFoto={Boolean(datos)} datos={{ 'data-cerrar-destino': '' }} estilo={{ right: 8, top: 4 }} />
         {!datos ? (
-          <>
-            <div style={{ padding: '6px 16px' }}><BotonVolver onClick={volver} etiqueta="Volver a Todos mis logros" /></div>
+          <div style={{ paddingTop: 56 }}>
             <Esperando cargando={datos === null} />
-          </>
+          </div>
         ) : (
-          <Contenido datos={datos} resaltar={resaltar} volver={volver} />
+          <Contenido datos={datos} resaltar={resaltar} />
         )}
       </div>
     </Capa>
   )
 }
 
-function Contenido({ datos, resaltar, volver }: { datos: PaginaDeDestinoDatos; resaltar: string | null; volver: () => void }): ReactNode {
+function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar: string | null }): ReactNode {
   const foto = useFotoDeDestino(datos.destino, datos.ciudad)
   // (V72) Tocar una colección o una medalla sube su ficha en grande (la misma pieza de «Todos mis logros»).
   const abrirFicha = (clave: string) => useHojasDeLogros.getState().abrirFicha(clave)
@@ -65,14 +67,7 @@ function Contenido({ datos, resaltar, volver }: { datos: PaginaDeDestinoDatos; r
     <>
     <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* La cabecera: el color del destino y el sello principal en una tarjeta que sube sobre él. */}
-      <div data-foto-de-destino={foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 170, background: foto ? `center/cover url(${foto})` : (FONDO_DE_DESTINO[datos.destino] ?? FONDO_POR_DEFECTO) }}>
-        <div style={{ position: 'absolute', left: 8, top: 4 }}>
-          <button type="button" onClick={volver} style={{ height: 44, padding: '0 14px 0 12px', border: 'none', borderRadius: 999, background: 'rgba(28,34,48,.55)', color: '#FFFDF8', display: 'flex', alignItems: 'center', gap: 6, font: "600 12px 'Geist'", cursor: 'pointer' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-            Todos mis logros
-          </button>
-        </div>
-      </div>
+      <div data-foto-de-destino={foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 170, background: foto ? `center/cover url(${foto})` : (FONDO_DE_DESTINO[datos.destino] ?? FONDO_POR_DEFECTO) }} />
       <div style={{ margin: '-56px 16px 0', position: 'relative', borderRadius: 24, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', padding: '12px 14px 14px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 18px 30px -22px rgba(28,34,48,.6)' }}>
         {principal && <Sello id={principal.id} grado={(grado ?? 'bronce') as GradoDeSello} tam={84} apagado={!grado} animado={false} />}
         <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>

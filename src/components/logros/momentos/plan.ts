@@ -1,6 +1,10 @@
 import type { Momento } from '../../../lib/logros'
 import ajustes from '../../../../data/logros/ajustes.json'
 import { animacionDe } from '../../../lib/sonidos/animacionDe'
+import { VUELTA_COMPLETA_KM } from '../../../../shared/logros/kilometros.js'
+
+/** (V93c §4) ¿Es la meta «La vuelta al mundo», la de la vuelta entera (40.075 km)? */
+export const esLaVueltaEntera = (m: Momento | undefined): boolean => String(m?.logro ?? '') === 'vuelta_al_mundo' && Number(m?.escalon) === VUELTA_COMPLETA_KM
 
 /**
  * El reparto en pantallas de las sorpresas (Tanda 8B2). Pura: sin React. NO reordena: el orden lo manda el servidor (`ajustes.json › orden_momentos`, el único
@@ -126,6 +130,8 @@ export function gradoAnterior(m: Momento): string | null {
 
 /** El sonido de una pantalla: el de siempre por tipo, y para un sello que sube de grado, la medalla de ese grado (bronce < plata < oro < diamante). (V86c: antes vivía en `Reproductor`; ahora lo comparten el Reproductor y [Volver a ver].) */
 export function sonidoDeLaPantalla(p: { tipo: TipoPantalla; momentos: Momento[] }): string {
+  // (V93c §4) La meta «La vuelta al mundo» (la vuelta entera) tiene su sonido propio; las otras ocho, el de logro de viajero.
+  if (p.tipo === 'viajero' && esLaVueltaEntera(p.momentos[0])) return 'vuelta_completa'
   if (p.tipo === 'sello') {
     const g = String(p.momentos[0]?.grado ?? '')
     if (['bronce', 'plata', 'oro', 'diamante'].includes(g)) return `medalla_${g}`

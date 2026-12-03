@@ -88,9 +88,10 @@ async function partePura() {
     debe(v.cero === null, 'km-al-cerrar-0-km-directo-al-resumen', 'un viaje sin origen suma 0 km: no hay pantalla (directo al Resumen del viaje)')
     // El sonido de la vuelta y la pieza están conectados; la antigua pantalla de la meta ya no se cuela.
     const ci = leer('src/lib/cierreDelViaje.ts')
-    debe(/prepararLaVuelta\(tripId\)/.test(ci) && /abrirVueltaViaje\(km\)/.test(ci) && /vuelta_al_mundo/.test(ci), 'cierre-conectado', 'cierreDelViaje: antes del Resumen se prepara la vuelta y la meta del servidor no sale dos veces')
+    // (V93c §4) La meta cruzada ya NO se quita: primero la pantalla de los km y después la de logro de viajero, con su medalla.
+    debe(/prepararLaVuelta\(tripId\)/.test(ci) && /abrirVueltaViaje\(km\)/.test(ci) && !/filter\([^)]*vuelta_al_mundo/.test(ci) && ci.indexOf("pedir('vueltaViaje')") < ci.indexOf("pedir('ronda')"), 'cierre-conectado', 'cierreDelViaje: antes del Resumen se prepara la vuelta y después sale la meta cruzada como logro de viajero')
     const fila = leer('src/components/logros/momentos/fila.ts')
-    debe(/'resumenDia', 'vueltaViaje', 'exp', 'primerDia', 'resumenViaje'/.test(fila), 'fila-vuelta-antes-del-resumen', 'en la fila de los momentos la vuelta sale antes de la EXP y del Resumen del viaje')
+    debe(/'vueltaViaje', 'ronda', 'resumenDia', 'exp', 'primerDia', 'resumenViaje'/.test(fila), 'fila-vuelta-antes-del-resumen', 'en la fila de los momentos la vuelta sale antes de la meta, de la EXP y del Resumen del viaje')
 
     // «Tu primer día»: la decisión.
     const p = await ev(`(async () => { const m = await import('/src/lib/primerDia.ts'); const base = { visto: false, antiguoMarcado: false, migrado: false, hoy: '2026-12-02', inicio: '2026-12-01', fin: '2026-12-05' };

@@ -256,13 +256,18 @@ try {
   // (V35A) La hoja se desliza al abrirse: se espera a que el visor deje de moverse antes de tocarlo (si no, los dedos caen donde ya no está).
   const leerRect = () => E(`(() => { const r = document.querySelector('[data-visor-foto]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } })()`)
   for (let i = 0; i < 25 && !(await E(`Boolean(document.querySelector('[data-visor-foto]'))`)); i++) await esp(300)
+  // (V93c) En el Chrome sin tarjeta gráfica los fotogramas se atascan y dos lecturas seguidas salen iguales con la hoja aún a medio subir: se pide un fotograma pintado entre lectura y lectura,
+  // varias iguales seguidas, y que en el centro leído esté de verdad el visor.
+  const pintado = () => E(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))`)
   let rect = await leerRect()
-  for (let i = 0; i < 20; i++) {
-    await esp(200)
+  for (let i = 0, iguales = 0; i < 60; i++) {
+    await pintado()
+    await esp(250)
     const otro = await leerRect()
     const quieto = Math.abs(otro.x - rect.x) < 0.5 && Math.abs(otro.y - rect.y) < 0.5
     rect = otro
-    if (quieto) break
+    iguales = quieto && (await E(`Boolean(document.elementFromPoint(${otro.x}, ${otro.y})?.closest('[data-visor-foto]'))`)) ? iguales + 1 : 0
+    if (iguales >= 4) break
   }
   const toque = (tipo, pts) => app.cdp('Input.dispatchTouchEvent', { type: tipo, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) })
   const enc = () => E(`document.querySelector('[data-visor-foto] [data-foto-encuadrada]').getAttribute('data-encuadre')`)

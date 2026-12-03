@@ -4,6 +4,8 @@ import { avisarDeDestino, destinosDelMapa, usePrimeraVezUi } from '../../lib/pri
 import { useDestinosCurados, type DestinoCurado } from '../../lib/destinosCurados'
 import { empezarViajeNuevo } from '../../lib/nuevoViaje'
 import { usePerfilUi } from '../../store/usePerfilUi'
+import { useSyncStore } from '../../store/useSyncStore'
+import { useRouteStore } from '../../store/useRouteStore'
 import { NumerosDelDestino, useLoQueTePuedesLlevar } from './LoQueTePuedesLlevar'
 import { nDeTotal, useBola } from '../../lib/bolaDelMundo'
 import { useLogrosPantallas } from '../logros/pantallas/useLogrosPantallas'
@@ -39,10 +41,19 @@ export function TarjetaDeDestino(): ReactNode {
   // (V39) Donde ya ha estado, «Lo que llevas» sale del Perfil (ya cargado): no se pide nada más. Si no, «Lo que te puedes llevar» de siempre.
   const llevas = estadoBola?.estuvo ? estadoBola.llevas : null
   const datos = useLoQueTePuedesLlevar(destino?.listo && !llevas ? destino.clave : '')
+  // (V93c §3) El viajero sin NINGÚN viaje: al tocar un destino del mapa va directo a su página (fotos, qué hacer, lo que se puede ganar y [Crear mi viaje a …]). Un destino «Próximamente» no tiene página: su tarjeta, con [Avísame].
+  const sinNingunViaje = useSyncStore((s) => s.savedTrips !== null && s.savedTrips.length === 0)
+  const sinRuta = useRouteStore((s) => s.route === null)
+  const aSuPagina = Boolean(destino?.listo) && sinNingunViaje && sinRuta && !llevas
+  useEffect(() => {
+    if (!aSuPagina || !clave) return
+    abrirTarjeta(null)
+    abrirPagina(clave)
+  }, [aSuPagina, clave, abrirTarjeta, abrirPagina])
   const [avisados, setAvisados] = useState<string[]>(leerAvisados)
   const [error, setError] = useState(false)
   useEffect(() => setError(false), [clave])
-  if (!destino) return null
+  if (!destino || aSuPagina) return null
   const avisado = avisados.includes(destino.clave)
   const avisame = async () => {
     setError(false)

@@ -17,7 +17,8 @@ import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
-import { faltaDe, hojaSegunRespuesta as decidirHoja } from './decidir'
+import { faltaDe, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
+import { numberedStopsOf } from '../../../lib/stopKind'
 import { deSitio, enSitio } from '../../../lib/articulos'
 import { Suspense } from 'react'
 import { abrirHoja, cerrarHoja, ocuparElVisto, useVistoStore, type DestinoDeFoto, type Hoja, type ParadaVista, type QueFalta } from './vistoStore'
@@ -40,6 +41,21 @@ const esperar = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms
 // (V71 §2) Varios [Visto] seguidos pueden esperar a la vez a la pantalla de permisos: todos se reanudan al continuar (antes solo el último).
 const resolverPermisos: (() => void)[] = []
 let contadorDeAvisos = 0
+// (V93c §6b) «Guarda un recuerdo»: cada toque de [Visto] lleva su número y se apunta cuál fue el último que sacó la hoja (en memoria; el tope de 2 al día, en el móvil).
+let toques = 0
+let toqueDelUltimoRecuerdo = 0
+const claveDeRecuerdosDeHoy = (tripId: string) => {
+  const ruta = useRouteStore.getState().route
+  const fecha = (ruta ? getTodayTripContext(ruta, useRouteStore.getState().dev_simulated_today_iso ?? undefined)?.dateIso : null) ?? hoyLocal()
+  return `trazo:logros:recuerdos-al-dia:${tripId}:${fecha}`
+}
+/** ¿Están ya hechas (o saltadas) todas las paradas con número del día? */
+function elDiaEstaAcabado(dayId: string): boolean {
+  if (useVistoStore.getState().diaAcabado === dayId) return true
+  const dia = useRouteStore.getState().route?.days.find((d) => d.id === dayId)
+  const paradas = dia ? numberedStopsOf(dia) : []
+  return paradas.length > 0 && paradas.every((s) => s.checkedInAt || s.saltada)
+}
 const avisos = new Map<number, { deshacer: () => void }>()
 
 const leerMarca = (clave: string) => {
@@ -115,14 +131,15 @@ export function hojaSegunRespuesta(r: RespuestaDeHecho | null, parada: ParadaVis
 export async function procesarVisto(p: Parameters<typeof procesarVistoSinTurno>[0]): Promise<void> {
   // (V71 §2) Desde el toque hasta que sale su hoja (o se ve que no hay) la fila de momentos espera: no hay hueco entre el aviso y la hoja por el que se cuele el resumen del día.
   const liberar = ocuparElVisto()
+  const toque = { n: ++toques, en: Date.now() }
   try {
-    await procesarVistoSinTurno(p)
+    await procesarVistoSinTurno(p, toque)
   } finally {
     liberar()
   }
 }
 
-async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId: string; nombre: string; /** (V27) Viaje terminado: se manda el Visto pero no se abre ninguna hoja. */ sinHoja?: boolean }): Promise<void> {
+async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId: string; nombre: string; /** (V27) Viaje terminado: se manda el Visto pero no se abre ninguna hoja. */ sinHoja?: boolean }, toque: { n: number; en: number }): Promise<void> {
   const parada = paradaDe(p.dayId, p.stopId, p.tripId)
   if (!parada) return
   const { poner } = useVistoStore.getState()
@@ -155,7 +172,14 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
       const falta = faltaDe(hojaYa.tipo)
       if (falta) useVistoStore.getState().anotarPendiente(p.stopId, { tripId: p.tripId, falta, nombre: parada.nombre, fotoDentro: hojaYa.fotoDentro ?? null })
       recuerdoAbierto = true
-      if (!useVistoStore.getState().conFoto[p.stopId] && primeraVez(p.tripId, 'recuerdos', `recuerdo:${p.stopId}`)) {
+      // (V93c §6b) Si llega tarde, ya se ha marcado otro sitio, el día está acabado o ya han salido dos hoy, SE DESCARTA: nunca en cola (la tira de la parada se queda para hacer la foto luego).
+      const estado = useVistoStore.getState()
+      const clave = claveDeRecuerdosDeHoy(p.tripId)
+      const hoy = Number(leerMarca(clave) ?? 0) || 0
+      const puede = puedeSalirElRecuerdo({ toque: toque.n, ultimoToque: toques, toqueDelUltimoRecuerdo, desdeElToqueMs: Date.now() - toque.en, diaAcabado: elDiaEstaAcabado(p.dayId), hoy, hayOtraHoja: Boolean(estado.hoja || estado.cola.length) })
+      if (puede && !estado.conFoto[p.stopId] && primeraVez(p.tripId, 'recuerdos', `recuerdo:${p.stopId}`)) {
+        toqueDelUltimoRecuerdo = toque.n
+        ponerMarca(clave, String(hoy + 1))
         if (useVistoStore.getState().aviso?.id === id) poner({ aviso: null })
         abrirHoja(hojaYa)
       }
@@ -178,25 +202,20 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
   // (V71 §1) Si la parada ya tiene su foto (hecha en la hoja de llegada o con la cámara), el emblema no espera otra: ni tira de «sube tu foto» ni hoja.
   const yaTieneFoto = Boolean(useVistoStore.getState().conFoto[p.stopId])
   if (falta && !(yaTieneFoto && hoja.tipo === 'oculto')) useVistoStore.getState().anotarPendiente(p.stopId, { tripId: p.tripId, falta, nombre: parada.nombre, fotoDentro: hoja.fotoDentro ?? null })
-  // (V52 §3) «Guarda un recuerdo de {sitio}» sale SOLO en una parada sin foto y UNA vez por sitio (por viaje; guardado en el móvil, 0 KB de red). Con foto ya hecha, o si ya salió, no se vuelve a abrir (la tira de la parada sigue ahí).
-  if (hoja.tipo === 'recuerdo') {
-    if (useVistoStore.getState().conFoto[p.stopId]) return
-    if (!primeraVez(p.tripId, 'recuerdos', `recuerdo:${p.stopId}`)) return
-  }
+  // (V93c §6b) «Guarda un recuerdo» solo sale AL TOCAR [He terminado], en cuanto contesta el servidor (arriba). Aquí, pasados los 5 segundos, ya no se abre: nunca tarde ni en cola (la tira de la parada se queda).
+  if (hoja.tipo === 'recuerdo') return
   // (V71 §1) UNA hoja de foto por parada, nunca dos: con foto ya hecha no se pide otra; y cada hoja sale una sola vez por parada.
-  if (hoja.tipo !== 'recuerdo') {
-    if (yaTieneFoto) return
-    if (hoja.tipo === 'oculto') {
-      // Si el emblema ya salió al llegar ([Ya he llegado] o el GPS), no vuelve a salir: la parada se queda con su tira. Si no salió, sale ahora (la misma hoja, una vez).
-      const sitioId = r?.sitio ?? null
-      const ruta = useRouteStore.getState().route
-      const fecha = (ruta ? getTodayTripContext(ruta, useRouteStore.getState().dev_simulated_today_iso ?? undefined)?.dateIso : null) ?? hoyLocal()
-      if (sitioId && yaSalio(p.tripId, fecha, sitioId, 'llegada')) return
-      if (sitioId) anotarQueSalio(p.tripId, fecha, sitioId, 'llegada')
-      hoja.sitioId = sitioId
-    }
-    if (!primeraVez(p.tripId, 'hojafoto', `${hoja.tipo}:${p.stopId}`)) return
+  if (yaTieneFoto) return
+  if (hoja.tipo === 'oculto') {
+    // Si el emblema ya salió al llegar ([Ya he llegado] o el GPS), no vuelve a salir: la parada se queda con su tira. Si no salió, sale ahora (la misma hoja, una vez).
+    const sitioId = r?.sitio ?? null
+    const ruta = useRouteStore.getState().route
+    const fecha = (ruta ? getTodayTripContext(ruta, useRouteStore.getState().dev_simulated_today_iso ?? undefined)?.dateIso : null) ?? hoyLocal()
+    if (sitioId && yaSalio(p.tripId, fecha, sitioId, 'llegada')) return
+    if (sitioId) anotarQueSalio(p.tripId, fecha, sitioId, 'llegada')
+    hoja.sitioId = sitioId
   }
+  if (!primeraVez(p.tripId, 'hojafoto', `${hoja.tipo}:${p.stopId}`)) return
   abrirHoja(hoja)
 }
 

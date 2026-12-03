@@ -1,5 +1,6 @@
 import { useRouteStore } from '../store/useRouteStore'
 import { useSyncStore } from '../store/useSyncStore'
+import type { RouteMode } from './types'
 
 /**
  * Abre un viaje que ya está cargado en «Mis viajes» (los guardados y los compartidos): lo hace el viaje activo y pone RUTA. Devuelve false si ese viaje no está en la lista
@@ -42,14 +43,9 @@ export function abrirViajeEnRuta(viaje: { id: string; guardado: { id: string } |
   return abrirViajeGuardado(viaje.guardado.id)
 }
 
-/** (V12) Abre un viaje del Perfil EN ESE DÍA (DÍAS con el día abierto): se espera a que el viaje esté cargado (con la lista ligera llega un momento después). */
-export function abrirDiaDelViaje(viaje: { id: string; guardado: { id: string } | null }, diaId: string): boolean {
+/** (V12) Abre un viaje y, cuando ya está cargado (con la lista ligera llega un momento después), hace `poner`. */
+function abrirYDespues(viaje: { id: string; guardado: { id: string } | null }, poner: () => void): boolean {
   if (!abrirViajeEnRuta(viaje)) return false
-  const poner = () => {
-    const ruta = useRouteStore.getState()
-    ruta.setMode('days')
-    ruta.setActiveDayId(diaId)
-  }
   if (useRouteStore.getState().route?.id === viaje.id && !useSyncStore.getState().savedTrips?.find((v) => v.id === viaje.guardado?.id)?.ligero) {
     poner()
     return true
@@ -63,4 +59,22 @@ export function abrirDiaDelViaje(viaje: { id: string; guardado: { id: string } |
     }
   }, 150)
   return true
+}
+
+/** (V12) Abre un viaje del Perfil EN ESE DÍA (DÍAS con el día abierto). */
+export function abrirDiaDelViaje(viaje: { id: string; guardado: { id: string } | null }, diaId: string): boolean {
+  return abrirYDespues(viaje, () => {
+    const ruta = useRouteStore.getState()
+    ruta.setMode('days')
+    ruta.setActiveDayId(diaId)
+  })
+}
+
+/** (V93c §2) El menú de abajo desde el Perfil: abre ese viaje en la pestaña tocada (en DÍAS, la lista de días). */
+export function abrirViajeEnPestana(viaje: { id: string; guardado: { id: string } | null }, pestana: RouteMode): boolean {
+  return abrirYDespues(viaje, () => {
+    const ruta = useRouteStore.getState()
+    ruta.setMode(pestana)
+    if (pestana === 'days') ruta.setActiveDayId(null)
+  })
 }

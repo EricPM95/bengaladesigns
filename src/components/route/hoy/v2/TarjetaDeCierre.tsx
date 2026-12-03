@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import type { DayPlan, Route, Stop } from '../../../../lib/types'
 import { elSitio, lugarCon } from '../../../../lib/articulos'
 import { displayStopName } from '../../../../lib/format'
@@ -14,7 +14,8 @@ import { fotosSinRepetir } from '../../../logros/momentos/datosDelResumenViaje'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono } from '../../../ui/Icono'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
-import { AlbumDeColeccion, ListaDeColecciones } from './RetoDelDia'
+import { useSeGanoEseDia } from '../../../logros/momentos/ganadoEseDia'
+import { decirDiaAcabado } from '../../../logros/visto/vistoStore'
 import { useFotoDeParada } from './useFotoDeParada'
 
 /**
@@ -23,16 +24,16 @@ import { useFotoDeParada } from './useFotoDeParada'
  *  · sin atardecer: de fondo un MOSAICO con 3 de sus fotos de hoy («Tu foto»); con 1 o 2, se completa con la foto de la app de lo mejor del día; sin fotos, las de la app de los 3 sitios más
  *    importantes vistos hoy; sin nada visto, un fondo cálido liso;
  *  · encima, la frase de la guía §2.4 (`textosCompanero.ts`), con el número SIEMPRE real y los imprescindibles contados con la colección del destino y lo visto HOY;
- *  · las pastillas («5 paradas», «Todo visto», «Atardecer en El Golfo», «2 colecciones avanzan», tocable) y, abajo, [Ver resumen del día] (claro: el dorado de esta pantalla es [Volver al alojamiento]),
- *    que abre el MISMO `ResumenDia` de siempre (solo con logros y cuenta: sin ellos no sale).
- * Se mantienen [Deshacer] (la última parada) y [Más visitas] (los días recortados).
+ *  · las pastillas «Todo visto» y «Atardecer en El Golfo» (V93c, Eric: fuera «13 paradas», que la frase ya lo dice, y «X colecciones avanzan», que contaba las de los sitios del día y no lo ganado);
+ *  · abajo, [Ver resumen del día] (claro: el dorado de esta pantalla es [Volver al alojamiento]), que abre el MISMO `ResumenDia` de siempre y SOLO sale si ese día se ganó algo nuevo (V93c §6);
+ *  · (V93c §6b) NADA encima de las fotos: el mosaico va arriba, cada foto con su nombre una vez, y la frase debajo; «Deshacer» (la última parada) es un enlace gris debajo de la tarjeta.
+ * Se mantiene [Más visitas] (los días recortados).
  * Consultas: las fotos del viaje (la misma lista que ya piden «Tus fotos de hoy» y la cámara: al montar HOY, ~0,5 KB por foto; nunca en bucle) y el catálogo del destino (a nuestro servidor, una vez por destino). Nada nuevo en Supabase.
  */
 const SOL = 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5'
 const FONDO_ATARDECER = 'linear-gradient(160deg,#F9C98A,#E58A5E 55%,#7A3E78)'
 /** El fondo cálido liso de un día sin nada visto (y el hueco de las fotos mientras llegan). */
 const FONDO_CALIDO = '#6E4028'
-const VELO = 'linear-gradient(180deg,rgba(46,24,12,.12) 0%,rgba(40,20,10,.5) 45%,rgba(30,15,8,.86) 100%)'
 
 const sencillo = (t: string): string => t.replace(/\s*\([^)]*\)/g, '').normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().trim()
 const noEsVisita = (s: Stop): boolean => Boolean(s.isBreak || s.isZoneWalk || s.isFreeWalk || s.isFreeTime || s.passThrough || s.isArrival || s.descanso)
@@ -60,7 +61,7 @@ function FotoDeLaApp({ parada, ciudad, dateIso, etiqueta }: { parada: Stop; ciud
 /** Hasta 3 fotos: la primera, a la izquierda a toda la altura; las otras dos, a la derecha. */
 function Mosaico({ celdas, ciudad, dateIso }: { celdas: Celda[]; ciudad: string; dateIso: string }) {
   return (
-    <div data-hoy-cierre-mosaico aria-hidden="true" className="absolute inset-0 grid gap-[2px]" style={{ gridTemplateColumns: celdas.length > 1 ? '1.25fr 1fr' : '1fr', gridTemplateRows: celdas.length > 2 ? '1fr 1fr' : '1fr' }}>
+    <div data-hoy-cierre-mosaico aria-hidden="true" className="relative grid h-[196px] flex-none gap-[2px]" style={{ gridTemplateColumns: celdas.length > 1 ? '1.25fr 1fr' : '1fr', gridTemplateRows: celdas.length > 2 ? '1fr 1fr' : '1fr' }}>
       {celdas.map((c, i) => (
         <span key={c.clave} data-hoy-cierre-foto={c.tipo} className="relative min-h-0 overflow-hidden" style={{ background: FONDO_CALIDO, gridRow: i === 0 && celdas.length > 2 ? 'span 2' : undefined }}>
           {c.tipo === 'tuya' ? (
@@ -86,6 +87,7 @@ export function TarjetaDeCierre({
   nombreCorto,
   onResumen,
   onDeshacer,
+  ultima,
   onMasVisitas,
   hayMasVisitas,
 }: {
@@ -100,6 +102,8 @@ export function TarjetaDeCierre({
   nombreCorto: (nombre: string) => string | null
   onResumen: (() => void) | null
   onDeshacer: (() => void) | null
+  /** La parada que desmarca el enlace de abajo (la última vista). */
+  ultima: Stop | null
   onMasVisitas: () => void
   hayMasVisitas: boolean
 }): ReactNode {
@@ -107,11 +111,13 @@ export function TarjetaDeCierre({
   const destino = useNombreDelDestino()
   const { fotos } = useFotosViaje()
   const companero = useCompaneroDelDestino(route.destination)
-  // «2 colecciones avanzan» (una sola vez en todo HOY: aquí): las colecciones que avanzan hoy, con el número real; al tocarla, la lista y, al elegir una, su álbum.
+  // Las colecciones del destino (ya en memoria, las pide HOY): solo para elegir la frase («colección completa»).
   const retos = useCompaneroStore((s) => s.cerca?.retos) ?? []
-  const [lista, setLista] = useState(false)
-  const [abierto, setAbierto] = useState<string | null>(null)
-  const reto = retos.find((r) => r.coleccion === abierto) ?? null
+  // (V93c §6b) Con el día acabado no sale ningún «Guarda un recuerdo», tampoco encima de esta tarjeta.
+  useEffect(() => {
+    decirDiaAcabado(day.id)
+    return () => decirDiaAcabado(null)
+  }, [day.id])
 
   const hechas = paradas.filter((s) => s.checkedInAt && !s.saltada)
   const sol = hechas.find((s) => s.isSunset) ?? null
@@ -142,18 +148,17 @@ export function TarjetaDeCierre({
   // El mosaico: las fotos del viajero de hoy (hasta 3) y, lo que falte, la foto de la app de lo mejor visto hoy (de otro sitio).
   const propias = sol ? [] : fotosSinRepetir(fotos.filter((f) => f.dayNumber === day.dayNumber && Boolean(urlParaMostrar(f)))).slice(0, 3)
   const conFotoPropia = new Set(propias.map((f) => sencillo(f.stopName ?? '')))
-  const deLaApp = sol ? [] : visitas.filter((s) => !conFotoPropia.has(sencillo(s.name))).slice(0, 3 - propias.length)
+  // (V93c §6b) Cada nombre UNA vez: dos paradas que se llaman igual (el paseo y la visita de un mismo parque) dan una sola foto.
+  const deLaApp = sol ? [] : [...new Map(visitas.filter((s) => !conFotoPropia.has(sencillo(s.name))).reverse().map((s) => [sencillo(s.name), s])).values()].reverse().slice(0, 3 - propias.length)
   const celdas: Celda[] = [
     ...propias.map((f, i): Celda => ({ clave: `tuya-${i}-${f.storagePath ?? i}`, tipo: 'tuya', url: urlParaMostrar(f) })),
     ...deLaApp.map((s): Celda => ({ clave: `app-${s.id}`, tipo: 'app', parada: s, etiqueta: displayStopName(s.name).replace(/\s*\([^)]*\)/g, '').trim() })),
   ]
 
-  const etiquetas = [
-    ...(hechas.length > 0 ? [hechas.length === 1 ? '1 parada' : `${hechas.length} paradas`] : []),
-    ...(sol ? [`Atardecer ${lugarCon('en', displayStopName(sol.name))}`] : []),
-  ]
-  const etiquetaColecciones = retos.length > 0 ? `${retos.length} ${retos.length === 1 ? 'colección avanza' : 'colecciones avanzan'}` : null
-  const todoVisto = !sol && !etiquetaColecciones && hechas.length > 0 && !dejadas
+  const etiquetas = [...(sol ? [`Atardecer ${lugarCon('en', displayStopName(sol.name))}`] : []), ...(!sol && hechas.length > 0 && !dejadas ? ['Todo visto'] : [])]
+  // (V93c §6) [Ver resumen del día] solo si ese día se ganó algo nuevo.
+  const ganado = useSeGanoEseDia(dateIso, hechas.map((s) => s.id).join(','))
+  const conResumen = Boolean(onResumen) && ganado
   const etiqueta = { height: 28, padding: '0 12px', borderRadius: 999, background: 'rgba(255,255,255,.18)', border: '1px solid rgba(255,255,255,.35)', font: "600 12px 'Geist'" } as const
 
   return (
@@ -169,34 +174,18 @@ export function TarjetaDeCierre({
           ) : (
             celdas.length > 0 && <Mosaico celdas={celdas} ciudad={route.destination} dateIso={dateIso} />
           )}
-          {!sol && celdas.length > 0 && <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: VELO }} />}
-          {onDeshacer && (
-            <button type="button" onClick={onDeshacer} className="absolute right-3 top-3 z-[1] flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-white/40 px-3.5 text-[13px] font-semibold" style={{ background: 'rgba(40,20,10,.55)' }}>
-              <Icono nombre="recuperar" size={15} grosor={1.8} />
-              Deshacer
-            </button>
-          )}
-          <div className="relative flex flex-col gap-3 px-5 pb-4 pt-[64px]">
+          <div className={`relative flex flex-col gap-3 px-5 pb-4 ${!sol && celdas.length > 0 ? 'pt-4' : 'pt-[64px]'}`}>
             <span className="flex flex-col gap-[6px]" style={{ textShadow: '0 1px 10px rgba(30,15,8,.55)' }}>
               <b data-hoy-cierre-titulo style={{ font: "400 30px/1.08 'Instrument Serif',serif", textWrap: 'balance' as never }}>{titulo}</b>
               {frase && <span data-hoy-cierre-sub style={{ font: "600 14px/1.42 'Geist'", textWrap: 'pretty' as never }}>{frase}</span>}
               {cierre && <span data-hoy-cierre-atardecer style={{ font: "500 14px/1.42 'Geist'", textWrap: 'pretty' as never }}>{cierre}</span>}
               {dejadas && <span data-hoy-cierre-dejadas style={{ font: "500 12.5px/1.4 'Geist'", opacity: 0.92 }}>{dejadas}</span>}
             </span>
-            {(etiquetas.length > 0 || etiquetaColecciones) && (
+            {etiquetas.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {etiquetas.map((e) => (
                   <span key={e} data-hoy-cierre-etiqueta className="flex items-center" style={etiqueta}>{e}</span>
                 ))}
-                {todoVisto && <span data-hoy-cierre-etiqueta className="flex items-center" style={etiqueta}>Todo visto</span>}
-                {etiquetaColecciones && (
-                  <button type="button" onClick={() => setLista(true)} data-hoy-cierre-colecciones className="flex items-center gap-1" style={etiqueta}>
-                    {etiquetaColecciones}
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M9 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                )}
               </div>
             )}
             {hayMasVisitas && (
@@ -207,7 +196,7 @@ export function TarjetaDeCierre({
             )}
           </div>
         </div>
-        {onResumen && (
+        {conResumen && onResumen && (
           <button type="button" onClick={onResumen} data-hoy-cierre-resumen className="relative flex h-14 w-full items-center justify-center gap-2" style={{ ...BOTON_CLARO, borderRadius: '0 0 28px 28px', font: "700 15px 'Geist'" }}>
             {BOTON_VER_RESUMEN}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -216,8 +205,11 @@ export function TarjetaDeCierre({
           </button>
         )}
       </div>
-      {lista && <ListaDeColecciones retos={retos} onElegir={(c) => { setLista(false); setAbierto(c) }} onCerrar={() => setLista(false)} />}
-      {reto && <AlbumDeColeccion reto={reto} ciudad={route.destination} onCerrar={() => setAbierto(null)} />}
+      {onDeshacer && ultima && (
+        <button type="button" onClick={onDeshacer} data-hoy-cierre-desmarcar className="-mt-1 min-h-11 flex-none self-center px-3 text-center text-[12.5px] leading-[1.35] text-text/55 underline underline-offset-2">
+          ¿Aún no has acabado? Desmarcar {comoSeDice(ultima)}
+        </button>
+      )}
     </>
   )
 }

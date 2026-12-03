@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { nombreVisible } from '../../lib/nombrePersona'
+import { BotonAjustes } from './BotonAjustes'
 
 const GRIS = 'rgba(28,34,48,.07)'
 
@@ -30,6 +31,10 @@ export function PerfilEsqueleto({ nombre = null, titulo = true }: { nombre?: str
           )}
           <Hueco w="52%" h={14} r={7} />
         </div>
+        {/* (V93c §2) Los ajustes están desde el primer momento. */}
+        <span style={{ alignSelf: 'flex-start', margin: '-6px -6px 0 0', flex: 'none' }}>
+          <BotonAjustes />
+        </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
         <Hueco w="100%" h={9} r={5} />

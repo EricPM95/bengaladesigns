@@ -1,0 +1,655 @@
+[
+ {
+  "f": "pruebaTanda10F.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "seg": 231
+ },
+ {
+  "f": "pruebaV37.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "seg": 289
+ },
+ {
+  "f": "pruebaJutrip.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 86,
+  "ultimas": "Prueba de JUTRIP: 130 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV93a.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 213,
+  "ultimas": "84 de 84 comprobaciones bien · 0 fallos"
+ },
+ {
+  "f": "pruebaV93b.mjs",
+  "code": 1,
+  "fallos": 2,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 104,
+  "ultimas": "  ok lanza-sin-diana ninguno |   ok lanza-manana MAÑANA Mañana, martes 10 · Fundación César Manrique Mañana empezamos visitando la Fundación César Manrique: cuanto antes lleguemos, menos gente. CONSEJOS PARA MAÑANA Calzado cómodo: en el Jardín de Cactus el suelo es de piedra irregular. |  | 79 comprobaciones · 2 fallos |  - cierre-boton  |  - resumen-se-pide  · hoy 2026-10-18"
+ },
+ {
+  "f": "pruebaV83.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 52,
+  "ultimas": "92 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV85.mjs",
+  "code": 1,
+  "fallos": null,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 62,
+  "ultimas": "  ok vuelve-a-vertical y al volver a vertical, girado otra vez (una sola vez) |   ok vista-sana tras girar el móvil el mapa sigue con su vista |   ok tarjeta-perfil-destinos la tarjeta del pasaporte del Perfil dice «10 países · 12 destinos» (antes «ciudades») |  | 102 comprobaciones, 1 fallos |   FALLO ampliar-arriba-a-la-derecha - la flecha mide 44×44 y queda arriba a la derecha"
+ },
+ {
+  "f": "pruebaV86i.mjs",
+  "code": 1,
+  "fallos": 2,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 87,
+  "ultimas": "  ok primerdia-2-dentro-del-viaje viaje 2: también se apunta dentro de su viaje |   ok primerdia-2-una-vez viaje 2: tampoco vuelve a salir |  | 69 comprobaciones · 2 fallos | ✗ [cierre-conectado] cierreDelViaje: antes del Resumen se prepara la vuelta y la meta del servidor no sale dos veces | ✗ [fila-vuelta-antes-del-resumen] en la fila de los momentos la vuelta sale antes de la EXP y del Resumen del viaje"
+ },
+ {
+  "f": "pruebaLogros1.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 6,
+  "ultimas": "La prueba de los logros: 459 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaLogros2.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "La prueba de los logros en la app: 53 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36_cliente.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 357,
+  "ultimas": "Prueba de la Tanda V36 (cliente): 33 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36_servidor.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 3,
+  "ultimas": "La prueba de la V36 (servidor): 31 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 28,
+  "ultimas": "Prueba de la Tanda V36B: 41 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36C.mjs",
+  "code": 1,
+  "fallos": 2,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 115,
+  "ultimas": "2. Las 24 tarjetas, una a una (contra el plan de pantallas y la partitura de la app) |   FALLO [pantalla] vuelta_completa: el plan de la app la pone como [\"viajero\"] (esperado undefined) |   FALLO [sonido] vuelta_completa: suena «vuelta_completa» = lo que suena en la app para esa pantalla («viajero») | 3. En el marco de iPhone: cada tarjeta enseña lo suyo |  | Prueba de la Tanda V36C: 171 comprobaciones · 2 fallos"
+ },
+ {
+  "f": "pruebaV82.mjs",
+  "code": 0,
+  "fallos": 1,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 52,
+  "ultimas": "6. La vitrina solo en lo conseguido | 7. Vitrina llena | 8. La tarjeta para presumir |  | 56 comprobaciones, 1 fallos |  - [m-volver-a-ver] [Volver a ver] la repite cuando se pide"
+ },
+ {
+  "f": "pruebaV86.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "Prueba V86: 51 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV86b.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "61 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV86c.mjs",
+  "code": 1,
+  "fallos": 1,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 146,
+  "ultimas": "5. [Volver a ver] suena (un Chrome) |   ok ficha-tiene-volver-a-ver la ficha de un exclusivo tiene [Volver a ver] |   ok volver-a-ver-suena al tocar [Volver a ver] se pide un sonido (viajero, viajero, exclusivo_holo) |  | 44 comprobaciones · 1 fallos | ✗ [otros-volver-a-ver] volver a ver un emblema secreto y las 7 maravillas también suenan"
+ },
+ {
+  "f": "pruebaV86d.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 135,
+  "ultimas": "36 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV86e.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "22 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV86f.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 249,
+  "ultimas": "76 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV86g.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 82,
+  "ultimas": "21 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV86h.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 113,
+  "ultimas": "38 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV91.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 81,
+  "ultimas": "104 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV92.mjs",
+  "code": 1,
+  "fallos": 1,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 66,
+  "ultimas": "6. Sonidos: el sorteo y los exclusivos, con su animación al lado |   ok visor-sorteo la tarjeta «El sorteo» enseña el billete dorado de verdad |   ok visor-exclusivo la tarjeta «Exclusivo holográfico» enseña los 4 exclusivos de verdad (4) |  | 66 comprobaciones · 1 fallos |   ✗ [estudio-43] 46 tarjetas (41 + «El sorteo», «Exclusivo holográfico» y los 3 avisos del tiempo): 52"
+ },
+ {
+  "f": "pruebaV92b.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 35,
+  "ultimas": "94 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV3.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 113,
+  "ultimas": "La prueba V3: 193 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV5.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 44,
+  "ultimas": "La prueba V5: 88 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV6.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 70,
+  "ultimas": "La prueba V6: 30 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV8.mjs",
+  "code": 1,
+  "fallos": null,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 16,
+  "ultimas": "Error: TypeError: Cannot read properties of null (reading 'click')\r |     at <anonymous>:1:58\r |     at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43)\r |     at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaV8.mjs:149:5\r | \r | Node.js v24.19.0"
+ },
+ {
+  "f": "pruebaV29.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 31,
+  "ultimas": "Prueba de la Tanda V29: 46 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV30.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 144,
+  "ultimas": "Prueba de la Tanda V30: 532 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV31.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 51,
+  "ultimas": "Prueba de la Tanda V31: 64 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV35A_logros.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 77,
+  "ultimas": "Prueba de la V35A (logros): 126 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV35B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 5,
+  "ultimas": "Prueba de la Tanda V35B (servidor y base de datos): 73 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV35B_campana.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 48,
+  "ultimas": "Prueba V35B campana: 47 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV35B_pantalla.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 35,
+  "ultimas": "Prueba de la Tanda V35B (pantalla): 40 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV37_sello.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 26,
+  "ultimas": "Prueba de la Tanda V37 (sello con sonido): 18 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV37_textos.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "Prueba de la Tanda V37 (textos): 15 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV37b.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 4,
+  "ultimas": "Prueba V37b: 26 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV37C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 192,
+  "ultimas": "Prueba de la Tanda V37C: 35 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 79,
+  "ultimas": "Prueba V38: todas las partes en 0 fallos"
+ },
+ {
+  "f": "pruebaV38B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 55,
+  "ultimas": "Prueba de la Tanda V38B: 65 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38C.mjs",
+  "code": 1,
+  "fallos": 2,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 30,
+  "ultimas": "   · Resumen del viaje, la primera vez |    · Resumen del viaje, otra vez |    · Resumen del día (lo abre el anfitrión una vez al acabar el día) |    · Pantallas quietas: ficha, vitrina, hoja de logros, lista |  | Prueba de la Tanda V38C: 123 comprobaciones · 2 fallos"
+ },
+ {
+  "f": "pruebaV38D.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 37,
+  "ultimas": "Prueba de la Tanda V38D: 39 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38E.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 62,
+  "ultimas": "Prueba de la Tanda V38E: 187 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38_resumen.mjs",
+  "code": 1,
+  "fallos": null,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 96,
+  "ultimas": "    at useBoundStore.setState (http://localhost:5173/node_modules/.vite/deps/zustand.js?v=4fefe016:173:17)\r |     at <anonymous>:1:106\r |     at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43)\r |     at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaV38_resumen.mjs:88:3\r | \r | Node.js v24.19.0"
+ },
+ {
+  "f": "pruebaV39.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 140,
+  "ultimas": "Prueba V39: todas las partes en 0 fallos"
+ },
+ {
+  "f": "pruebaV39B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 73,
+  "ultimas": "Prueba V39B: todas las partes en 0 fallos"
+ },
+ {
+  "f": "pruebaV39B_coliseo.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 27,
+  "ultimas": "Prueba de la Tanda V39B (Coliseo): 38 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39B_maravilla.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 46,
+  "ultimas": "Prueba de la Tanda V39B (maravilla nueva): 77 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 15,
+  "ultimas": "Prueba V39C: 108 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39_bola.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 15,
+  "ultimas": "Prueba de la Tanda V39 (bola): 28 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39_pais.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 0,
+  "ultimas": "Prueba de la Tanda V39 (Tu país): 51 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39_suenos.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 123,
+  "ultimas": "Prueba de la Tanda V39 (suenos): 95 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV16.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 9,
+  "ultimas": "29 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV16b.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 2,
+  "ultimas": "109 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV23.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 28,
+  "ultimas": "Prueba de la Tanda V23: 26 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N3_perfil.mjs",
+  "code": 1,
+  "fallos": 4,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 89,
+  "ultimas": "   (países pintados con Italia: 0) |   FALLO [foto] con dos dedos se acerca la foto (zoom 1.00) |   FALLO [foto] con un dedo se mueve la foto (x 0.500 → 0.500) |   FALLO [foto] el emblema enseña lo ajustado () |   FALLO [foto] el encuadre queda guardado (la cuenta si hay; este móvil siempre) | 59 comprobaciones · 4 fallos"
+ },
+ {
+  "f": "pruebaTanda10N4_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 28,
+  "ultimas": "La prueba del perfil único y «Tu parte» (10N4): 27 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N5_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 213,
+  "ultimas": "La prueba del perfil con otro orden (10N5): 47 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N8_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 0,
+  "ultimas": "17 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N6_perfil118.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 20,
+  "ultimas": "pruebaTanda10N6_perfil118: 4 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaCorr6z6_perfil.mjs",
+  "code": 1,
+  "fallos": 3,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "Perfil 6z6b-3 (al día con la 10N4: sin mapa suelto): |   ✗ [P4] con 0 viajes falta el texto «Aún no tienes viajes» |   ✗ [P5] gratis: la ficha no deja relleno de abajo para la barra |   ✗ [P5] completa: la ficha no deja relleno de abajo para la barra |  | 3 fallos de 58."
+ },
+ {
+  "f": "pruebaFase6y4_perfil.mjs",
+  "code": 1,
+  "fallos": 3,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "Perfil 6y4 (punto 15, al día con la 10N4): 152 comprobaciones |   ✗ [A] con 0 viajes: faltan los Ajustes o el menú de abajo |   ✗ [A] con 0 viajes: «Mis viajes» no lleva su número (0) |   ✗ [A] con 0 viajes falta «Aún no tienes viajes guardados…» |  | 3 fallos de 152."
+ },
+ {
+  "f": "pruebaTanda10O_datos.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 83,
+  "ultimas": "Prueba de los datos y la app de la Tanda 10O: 90 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaArregloFotosViaje.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "23 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaFotosLanzarote.mjs",
+  "code": 3221226505,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\\win\\async.c, line 94"
+ },
+ {
+  "f": "pruebaFase6y2_fotos.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 3,
+  "ultimas": "6y2 (fotos): 102 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaFase6y3_fotos.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "6y3 (fotos): 51 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaFotos6z3.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "52 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaFase6z6d.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "6z6d: 21 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaTanda6z6d.mjs",
+  "code": 1,
+  "fallos": null,
+  "mal": true,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "    at src/lib/horarioDeParada.ts (C:\\Users\\ERIC\\AppData\\Local\\Temp\\trazo_unoauno_N8NHXs\\uno19736_71\\prueba-ssr-pfxszn\\panel.cjs:31645:5)\r |     at __init (C:\\Users\\ERIC\\AppData\\Local\\Temp\\trazo_unoauno_N8NHXs\\uno19736_71\\prueba-ssr-pfxszn\\panel.cjs:8:56)\r |     at Object.<anonymous> (C:\\Users\\ERIC\\AppData\\Local\\Temp\\trazo_unoauno_N8NHXs\\uno19736_71\\prueba-ssr-pfxszn\\panel.cjs:31673:1)\r |     at Module._compile (node:internal/modules/cjs/loader:1872:14)\r | \r | Node.js v24.19.0"
+ }
+]

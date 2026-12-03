@@ -24,8 +24,9 @@
 7. **Singular y plural, bien:** «Te queda 1», «Te quedan 2».
 8. **Variantes:** cada momento tiene su banco de frases. La app elige **la que encaja con el caso**; si encajan varias, cualquiera **que no haya salido antes en ese viaje**. Nunca la misma frase dos veces en un viaje.
 9. **Cuántas al día:**
-   - **Siempre, sin contar:** el buenos días, la llegada, la vuelta, el fin del día y «Mañana».
-   - **En medio del día, como mucho 5,** y una sola a la vez. Si hay que elegir, primero las que resuelven algo: retraso > antes de una entrada > tiempo > comer > «¿Cómo vais?» > reto a punto > atardecer > historia al llegar > mejor foto > cerca de aquí > horas de más calor > ¿te ha gustado? > última foto.
+   - **(Eric, 2-dic) Para que HOY no se vea lleno de avisos: el buenos días cuenta como 1, y como mucho 4 más en todo el día (5 en total).** Una sola a la vez, arriba.
+   - **Sin contar:** «Mañana» y el fin del día (van abajo, al acabar), la llegada y la vuelta (son la tarjeta de ese día) y **lo urgente** (retraso que pone en peligro algo, entrada en peligro, ya no llegas, el vuelo): eso sale siempre.
+   - **Si hay que elegir, primero lo imprescindible:** antes de una entrada > tiempo > descanso (horas de más calor) > comer > «¿Cómo vais?» > reto a punto > atardecer > cerca de aquí > historia en coche > mejor foto > ¿te ha gustado? > última foto. **Los juegos van aparte y no cuentan** (Eric): el emblema oculto y los Dorados. Tampoco la historia al llegar a un imprescindible (va con su parada).
    - **La cruz pequeña arriba a la derecha** (en vez de «Ahora no», decisión de Eric) la quita ese día y no vuelve.
    - **Cuando tú preguntas** («¿Qué hago ahora?», «Ideas para esta noche») no cuenta nunca.
 10. Todo se apaga con **«Sugerencias del compañero»** en Ajustes, como ahora (menos lo que siempre sale).
@@ -66,7 +67,7 @@
   - **Nunca la zona del día** («el centro histórico»): se queda corta. Siempre la primera y la última parada, con el nombre de DÍAS.
   - Con reserva temprano: «Hoy empezamos visitando {sitio_reserva}: tenemos entrada a las {hora}, así que llega a las {hora_llegada}.» (30 min antes)
   - Primer día: «¡Primer día en {destino}! Empezamos por {primera_parada}.»
-  - Último día con vuelo por la tarde: «Último día en {destino}: nos da tiempo a {paradas_mañana} antes de ir al aeropuerto.»
+  - **Último día (el de la vuelta): la despedida** (Eric, 3-dic). El bloque cambia de título: **«¡Hasta pronto, {nombre}!»** (en vez de «¡Buenos días…!»), con la cruz, y la frase: «Gracias por compartir este viaje con nosotros. Nos llevamos un montón de recuerdos{y_pasaporte}. Te deseamos {buen_trayecto} y esperamos verte pronto.» {y_pasaporte} = «y un destino más para tu pasaporte», solo si es destino nuevo. {buen_trayecto} = «un buen vuelo» con vuelo guardado; si no, «un buen viaje de vuelta». Los consejos del día, debajo, como siempre.
   - Día de excursión: «Hoy nos vamos a {lugar}. Sales a las {hora}.»
   - Día tranquilo (3 paradas o menos): «Hoy, sin prisas: {paradas_dia}.»
 - **Los consejos (Eric, 2-dic): cercanos y con su porqué real.** Los mismos en el buenos días («Consejos para hoy») y en «Mañana» («Consejos para mañana»). Como mucho 3, en negrita lo que hay que hacer y, detrás, **el porqué con el dato de ese día** (la temperatura de Open-Meteo, los km del día, los sitios del día). Sin dato, no sale.
@@ -100,10 +101,10 @@
 ### 2.3 La vuelta (tarjeta de la vuelta, la de siempre)
 - **Frases:**
   - (El título ya dice «Hoy vuelves a casa»: la frase no lo repite.)
-  - **Empieza siempre con la despedida** (Eric, 2-dic) y luego el dato:
+  - **La despedida ya la dice el bloque de la mañana (§2.1, «¡Hasta pronto…!»): la tarjeta de la vuelta NO la repite** y va directa al dato (Eric, 3-dic; sustituye a «empieza siempre con la despedida» del 2-dic). Estas dos frases de despedida se quedan SOLO si ese día no salió el bloque de la mañana:
     - Destino nuevo en su pasaporte: «Se acaba el viaje, pero nos llevamos un montón de recuerdos y un destino más para tu pasaporte.»
     - Destino repetido: «Se acaba el viaje, pero nos llevamos un montón de recuerdos de {destino}.»
-  - Con vuelo y tiempo para comer (Eric): «{despedida} Tu vuelo sale a las {hora}: si sales hacia el aeropuerto a las {hora_salir}, podrás comer con calma.»
+  - Con vuelo y tiempo para comer (Eric): «Tu vuelo sale a las {hora}: si sales hacia el aeropuerto a las {hora_salir}, podrás comer con calma.»
   - Con vuelo y tiempo para una parada: «Tu vuelo sale a las {hora}. Si sales hacia el aeropuerto a las {hora_salir}, aún te da tiempo a ver {parada}, {gancho_parada}.»
   - Con vuelo y poco tiempo: «Tu vuelo sale a las {hora}. Si sales hacia el aeropuerto a las {hora_salir}, llegarás sin prisas.»
   - Ya en el aeropuerto: «Embarque en {min} min. Tu tarjeta de embarque está aquí.»
@@ -137,14 +138,15 @@
   - Normal: «Mañana empezamos visitando {primera_parada}: cuanto antes lleguemos, menos gente.»
   - Con reserva: «Mañana empezamos visitando {sitio}: tenemos entrada a las {hora}, así que llega a las {hora_llegada}.» (y sin fila de la reserva: ya está dicha)
   - Excursión: «Mañana nos vamos a {lugar}. Sales a las {hora}, así que hoy toca dormir pronto.»
-  - Último día: «Mañana es el último día. Vamos a aprovecharlo.»
+  - Último día (sin vuelo guardado, o con el vuelo por la noche y el día entero): «Mañana es el último día. Vamos a aprovecharlo.»
+  - **Día de la vuelta con vuelo guardado** (Eric, 3-dic): el título dice «Mañana, viernes 4 · Vuelves a casa» (nunca «Hoy vuelves a casa»). Con paradas antes del aeropuerto: «Mañana nos da tiempo a ver {primera_parada} antes de ir al aeropuerto: tu vuelo sale a las {hora}.» Sin paradas: «Mañana volvemos a casa. Esperamos que hayas disfrutado de {destino} tanto como nosotros de acompañarte. Tu vuelo sale a las {hora}: deja la maleta hecha esta noche.» **El día de la vuelta sin paradas nunca dice «Vamos a aprovecharlo».** Sin vuelo guardado y sin paradas: «Mañana volvemos a casa. Esperamos que hayas disfrutado de {destino} tanto como nosotros de acompañarte.»
   - Día libre: «Mañana, día libre. Si quieres ideas, aquí las tienes.»
 - **Filas** (solo lo nuevo, como mucho 3): lo que falta o preocupa y los consejos (con sus iconos, V77).
 - **Nunca:** repetir en las filas lo que ya dice la frase.
 
 ---
 
-## 3. En medio del día (cuentan para el tope de 5)
+## 3. En medio del día (cuentan para el tope: buenos días + 4)
 
 ### 3.1 Vas con retraso (hoja «Hoy ya no da tiempo», H1)
 - **Cuándo:** como ahora: a este ritmo no llegas a una entrada con hora o a algo antes de que cierre.
@@ -224,7 +226,7 @@
 - **En cuanto empieza la historia, por donde sea** (tocando el mensaje o el botón de las ondas), **el mensaje se va solo, sin ruido ni animación**, y **el botón de las ondas se enciende como siempre que suena (su azul de «sonando»)**: así el viajero aprende que las historias están ahí. Tocar el mensaje = pulsar el botón de las ondas (el mismo reproductor de siempre). La cruz lo quita sin escuchar.
 - Frase: «Ya estás en {sitio}. ¿Te cuento su historia mientras lo ves?»
 - **Los sitios que van juntos, UN solo mensaje** (Eric, 2-dic): el Vaticano (Museos Vaticanos, Basílica de San Pedro y Plaza de San Pedro) cuenta como un imprescindible más, con un único mensaje al llegar al primero de los tres: «Ya estás en el Vaticano: los Museos, la Basílica y la Plaza de San Pedro tienen cada uno su historia. ¿Empezamos por la de {sitio}?». En los otros dos no vuelve a salir: son 3 historias distintas y las otras dos se escuchan desde el botón de las ondas de su parada. Otros conjuntos así, en los datos de cada destino.
-- **En coche** (solo en destinos de coche, con un trayecto de 15 min o más hasta un imprescindible con historia; una vez al día como mucho, y cuenta para el tope de 5), arriba, en la zona de avisos: «Nos quedan {min} min de carretera hasta {sitio}. ¿Te cuento su historia por el camino?» [Escuchar]. **A pie, nunca:** sería pesado.
+- **En coche** (solo en destinos de coche, con un trayecto de 15 min o más hasta un imprescindible con historia; una vez al día como mucho, y cuenta para el tope), arriba, en la zona de avisos: «Nos quedan {min} min de carretera hasta {sitio}. ¿Te cuento su historia por el camino?» [Escuchar]. **A pie, nunca:** sería pesado.
 
 ### 3.8 La mejor foto (puntos de foto, V78)
 - **Cuándo:** al pasar por un punto de foto de una parada del día.
@@ -269,7 +271,7 @@
 
 ### 3.14 El emblema oculto al acercarte (A1, A2)
 - Es parte del juego: **no cuenta para el tope** y no cambia.
-- «Algo brilla cerca de aquí… · Hay un emblema secreto por esta zona.» → «Más cerca… · Sigue por aquí.»
+- **(Eric, 2-dic) Ya no hay tarjetas «Algo brilla…» ni «Más cerca…»:** el emblema oculto sale solo al llegar (la hoja de la foto), esté o no en la ruta. Si pasas cerca de uno que no está en tu ruta, lo propone «Cerca de aquí» (§3.6) sin decir que hay emblema. El aviso de arriba para buscar algo es, desde ahora, el de los Dorados.
 
 ---
 

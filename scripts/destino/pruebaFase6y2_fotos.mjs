@@ -44,9 +44,9 @@ async function empaquetar(entrada, nombre, extra = {}) {
   return require(salida)
 }
 
+// (V93c) Borgo Pio tiene ya su foto propia (la que eligió Eric): salió de la lista de rechazadas.
 const OCHO = [
   'Trastevere al atardecer',
-  'Borgo Pio',
   'Excursión a Florencia y Pisa',
   'Excursión a Nápoles y Pompeya en tren',
   'Excursión a la Costa Amalfitana',
@@ -65,7 +65,7 @@ const tabla = JSON.parse(leer('data/dias/roma/_fotos.json'))
   ok(!OCHO.some((n) => (tabla.fotos ?? []).some((f) => (f.lugares ?? []).includes(n))), '1e un sitio rechazado tiene ya foto propia en `fotos` (entonces no hace falta rechazarlo)')
   const W = await import(new URL('../../server/engine/writtenDays.js', import.meta.url).href)
   ok(OCHO.every((n) => W.fotoOculta('roma', n)), `1f fotoOculta no oculta: ${OCHO.filter((n) => !W.fotoOculta('roma', n)).join(' | ')}`)
-  ok(W.fotoOculta('roma', 'Trastevere al atardecer (noche)') && W.fotoOculta('roma', 'Borgo Pio de noche'), '1g fotoOculta no oculta la versión de noche')
+  ok(W.fotoOculta('roma', 'Trastevere al atardecer (noche)') && W.fotoOculta('roma', 'Excursión a Florencia y Pisa de noche'), '1g fotoOculta no oculta la versión de noche')
   ok(!W.fotoOculta('roma', 'Plaza Colonna') && !W.fotoOculta('roma', 'Coliseo') && !W.fotoOculta('roma', 'Isla Tiberina') && !W.fotoOculta('roma', 'Excursión a Tívoli'), '1h fotoOculta oculta un sitio que no está en la lista')
   ok((tabla.sin_foto ?? []).every((n) => W.fotoOculta('roma', n)) && (tabla.sin_foto ?? []).length >= 2, '1i los de `sin_foto` han dejado de ocultarse')
   ok(!W.fotoOculta('noexiste', 'Borgo Pio') && !W.fotoOculta('roma', ''), '1j fotoOculta oculta sin destino o sin nombre')
@@ -96,15 +96,15 @@ if (!SERVIDOR) {
 } else {
   const pedir = async (name, extra = {}) => (await fetch(`${SERVIDOR}/api/place-photo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name, city: 'Roma', ...extra }) })).json()
   const sinFoto = []
-  for (const nombre of [...OCHO, 'Trastevere al atardecer (noche)', 'Borgo Pio de noche']) {
+  for (const nombre of [...OCHO, 'Trastevere al atardecer (noche)', 'Excursión a Florencia y Pisa de noche']) {
     const j = await pedir(nombre)
     if (j.photo_source !== 'none' || j.photo_url || j.unsplash_small || j.photo_zone) sinFoto.push(`${nombre} -> ${j.photo_source}`)
   }
   ok(sinFoto.length === 0, `3a sitios rechazados que responden con foto: ${sinFoto.join(' | ')}`)
   const lote = await (await fetch(`${SERVIDOR}/api/pool-photos`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ destination: 'Roma', names: OCHO }) })).json()
   ok(Object.keys(lote.photos ?? {}).length === 0, `3b /api/pool-photos da foto a: ${Object.keys(lote.photos ?? {}).join(' | ')}`)
-  const forzada = await pedir('Borgo Pio', { force: true, wikipedia_title: 'Passetto di Borgo' })
-  ok(forzada.photo_source === 'none', '3c con force y un título de Wikipedia, Borgo Pio sigue buscando')
+  const forzada = await pedir('Excursión a Florencia y Pisa', { force: true, wikipedia_title: 'Florence' })
+  ok(forzada.photo_source === 'none', '3c con force y un título de Wikipedia, un sitio rechazado sigue buscando')
   // Los demás siguen igual.
   const colonna = await pedir('Plaza Colonna')
   ok(colonna.photo_source === 'wikipedia' && colonna.photo_credit?.autor && colonna.photo_credit?.licencia, `3d Plaza Colonna ya no sale de Wikipedia con su crédito: ${JSON.stringify(colonna.photo_source)}`)

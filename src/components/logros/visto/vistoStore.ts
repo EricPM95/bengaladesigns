@@ -96,6 +96,8 @@ interface VistoState {
   ocupado: number
   /** (V71 §2) Otra cosa de la app que ocupa la pantalla del Visto (la cámara de viaje de HOY). */
   ocupadoFuera: boolean
+  /** (V93c §6b) El día que HOY enseña como acabado (su id), o null: mientras lo esté, no sale ningún «Guarda un recuerdo». */
+  diaAcabado: string | null
   poner: (parcial: Partial<VistoState>) => void
   anotarPendiente: (stopId: string, p: PendienteLocal) => void
   quitarPendiente: (stopId: string) => void
@@ -117,6 +119,7 @@ export const useVistoStore = create<VistoState>((set) => ({
   conFoto: typeof window === 'undefined' ? {} : leerConFoto(),
   ocupado: 0,
   ocupadoFuera: false,
+  diaAcabado: null,
   marcarConFoto: (stopId) =>
     set((s) => {
       const siguientes = { ...s.conFoto, [stopId]: true as const }
@@ -179,6 +182,16 @@ export function abrirHoja(h: Hoja) {
   const { hoja, cola, poner } = useVistoStore.getState()
   if (hoja) poner({ cola: [...cola, h] })
   else poner({ hoja: h })
+}
+
+/** (V93c §6b) HOY dice qué día está acabado: se cierra cualquier «Guarda un recuerdo» que estuviera abierto o esperando (nunca encima de la tarjeta del fin del día). */
+export function decirDiaAcabado(dayId: string | null) {
+  const { hoja, cola, diaAcabado, poner } = useVistoStore.getState()
+  const sin = cola.filter((h) => h.tipo !== 'recuerdo')
+  const fuera = Boolean(dayId) && hoja?.tipo === 'recuerdo' && hoja.parada.dayId === dayId
+  if (diaAcabado === dayId && !fuera && sin.length === cola.length) return
+  if (!dayId) return poner({ diaAcabado: null })
+  poner({ diaAcabado: dayId, cola: fuera ? sin.slice(1) : sin, hoja: fuera ? (sin[0] ?? null) : hoja })
 }
 
 /** Lo que gana la foto: se suma a lo que espera en el almacén de los momentos. */

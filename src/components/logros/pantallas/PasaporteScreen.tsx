@@ -5,6 +5,7 @@ import { mismaRespuesta } from '../../../lib/logrosEnCache'
 import { fechaLarga } from '../../../lib/reclamar'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { usePerfilUi } from '../../../store/usePerfilUi'
+import { useSonidoAlSalir } from '../../../lib/useSonidoAlSalir'
 import { Capa } from './Capa'
 import { Globo, type Marca, type Objetivo, type Relleno } from './mundo/Globo'
 import { pasaporteGuardado, pedirPasaporte, type PaginaDePasaporte, type RespuestaPasaporte, type SelloDePagina, type ViajeSinSello } from './mundo/api'
@@ -223,6 +224,8 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   const colocados = pagina ? colocar(pagina.sellos, sub, anchoDePagina) : []
   const estampando = estampar && !reducido ? colocados.find((c) => c.s.trip_id === estampar) : undefined
   const numeros = datos && datos !== 'error' ? datos.numeros : null
+  // (V93c §5) Al abrirlo, los sellos que ya tienes caen en la página: suena una vez (no cuando se está estampando uno, que tiene su sonido, ni sin ningún sello).
+  useSonidoAlSalir('pasaporte_abre', !ejemplo && !estampar && !pantalla.pagina && !cubierta && colocados.some((c) => !c.s.vacio))
   // (V37) El sello CON SONIDO: al montar el golpe (`Golpe`, que cae a los 2,05 s: `TIEMPOS_ESTAMPADO.golpe`) suena la partitura `sello_pasaporte`, que ya cuenta con 0,5 s de vuelo antes del golpe. UNA vez por estampado
   // (otra, solo si se toca [Repetir el golpe]); nada al volver a una página ya estampada ([Ver mi sello]: ahí `estampar` no se pone); nada en el estudio (`ejemplo` y `__estudioVisor`: el visor ya hace sonar la suya);
   // y con «reducir movimiento» no hay golpe (`estampando` vacío) y por tanto tampoco sonido: el sonido sigue a la animación.
@@ -241,17 +244,18 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   return (
     <Capa etiqueta="PasaporteScreen" fondo="#F1E8D6">
       <div data-mundo="" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {/* (V93c §1) La X, arriba a la DERECHA y siempre a la vista (aunque se baje por las páginas). */}
+        <button type="button" onClick={cerrar} aria-label="Cerrar" data-cerrar-pasaporte style={{ position: 'absolute', right: 10, top: 10, zIndex: 41, width: 44, height: 44, border: 'none', background: 'transparent', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+          <span style={{ width: 38, height: 38, borderRadius: '50%', background: 'rgba(86,20,34,.94)', border: '1px solid rgba(243,213,154,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </span>
+        </button>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 'calc(26px + env(safe-area-inset-bottom))' }}>
           <div style={{ position: 'relative', borderRadius: '0 0 26px 26px', background: BURDEOS, boxShadow: '0 18px 30px -16px rgba(54,16,26,.7)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 0 24px', color: '#F3D59A', zIndex: 2 }}>
-            <button type="button" onClick={cerrar} aria-label="Cerrar" style={{ position: 'absolute', left: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', color: '#F3D59A', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-              <span style={{ width: 36, height: 36, borderRadius: '50%', border: '1px solid rgba(243,213,154,.35)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </span>
-            </button>
-            {/* (V85, PM1) La flecha de ampliar, arriba a la derecha: abre el mapa plano a pantalla completa (siempre en horizontal). */}
-            <button type="button" data-ampliar-mapa onClick={() => useLogrosPantallas.getState().abrir({ t: 'mapa_plano' })} aria-label="Ampliar el mapa" style={{ position: 'absolute', right: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 3 }}>
+            {/* (V85, PM1; V93c: a la IZQUIERDA, la derecha es de la X) La flecha de ampliar: abre el mapa plano a pantalla completa (siempre en horizontal). */}
+            <button type="button" data-ampliar-mapa onClick={() => useLogrosPantallas.getState().abrir({ t: 'mapa_plano' })} aria-label="Ampliar el mapa" style={{ position: 'absolute', left: 10, top: 10, width: 44, height: 44, border: 'none', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 3 }}>
               <span style={{ width: 38, height: 38, borderRadius: '50%', background: '#FFFDF8', border: '1.5px solid #B58A2E', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 6px 12px -6px rgba(0,0,0,.5)' }}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />

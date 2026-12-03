@@ -1,14 +1,12 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Sello, type GradoDeSello } from '../dibujos'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
-import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
 
 /**
  * (V84; Design «Cierre del día», R1, R1b, R2 y R3) LA PIEZA DEL RESUMEN, UNA SOLA para el del DÍA (`ResumenDia`) y el del VIAJE (`ResumenViaje`): cambia lo que cuenta cada uno, no cómo se ve.
- * Sale como una hoja de abajo (marfil, esquinas de 32 px) con, de arriba abajo:
+ * (V93c §1) Sale a PANTALLA COMPLETA (marfil) y se cierra SOLO con la cruz de arriba a la derecha (fija, con el título); de arriba abajo:
  *   · «TU DÍA EN ROMA» (o «TU VIAJE A ROMA · 6 DÍAS») y el título;
  *   · la tarjeta oscura de la medalla del destino («TU MEDALLA», con su luz y sus estrellas), en gris si aún no hay ninguna;
  *   · la tira de las fotos (hasta 4 y «+N»; si no hay, no sale);
@@ -221,19 +219,17 @@ const ENLACE: CSSProperties = { flex: 'none', border: 'none', background: 'trans
 export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
   const cuenta = (n: number) => Math.max(1, Math.round(n * d.progreso))
   return (
-    <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div onClick={d.alCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
-      <div data-resumen-hoja style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top,0px) + 64px)', margin: '0 auto', maxWidth: 520, borderRadius: '32px 32px 0 0', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 -20px 40px rgba(0,0,0,.25)' }}>
-        {/* (V86d) Lo de arriba se desliza; el pie (los botones) va FUERA de lo que se desliza, pegado al borde de abajo: ya no tapa ninguna tarjeta. */}
-        <div data-resumen-cuerpo style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '10px 18px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <TiradorDeHoja />
-        <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+    <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', background: '#FBF3E2', fontFamily: "'Geist',system-ui,sans-serif" }}>
+      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, paddingTop: 'env(safe-area-inset-top,0px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '14px 18px 6px' }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <span data-resumen-ojo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#6F4E37', textTransform: 'uppercase' }}>{d.ojo}</span>
             <span data-resumen-titulo style={{ font: `400 30px/1.05 ${SERIF}`, textWrap: 'balance' as never }}>{d.titulo}</span>
           </span>
           <CruzDeHoja onCerrar={d.alCerrar} enLinea />
         </div>
+        {/* (V86d) Lo de en medio se desliza; el pie (los botones) va FUERA de lo que se desliza, pegado al borde de abajo: ya no tapa ninguna tarjeta. */}
+        <div data-resumen-cuerpo style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {d.medallas.map((m, i) => (
           <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} grande={i === 0} />
         ))}

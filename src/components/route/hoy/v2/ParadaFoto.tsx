@@ -47,6 +47,9 @@ export function ParadaFoto({ nombre, photoUrl, vista, size = 40, marca = vista, 
 
 /** La misma pieza para una parada de la ruta: pide su foto al servidor si viene sin ella. */
 export function ParadaFotoDeParada({ parada, ciudad, dateIso, vista, size = 40, marca, carga }: { parada: Stop; ciudad: string; dateIso: string | null; vista: boolean; size?: number; marca?: boolean; carga?: 'lazy' | 'eager' }) {
-  const url = useFotoDeParada(parada, ciudad, dateIso)
-  return <ParadaFoto nombre={parada.name} photoUrl={url} vista={vista} size={size} marca={marca} carga={carga} />
+  // (V93c §6b) Si la foto guardada no carga, antes del degradado se prueba la que diga el servidor por su nombre.
+  const [rota, setRota] = useState<string | null>(null)
+  const fallo = rota === parada.id
+  const url = useFotoDeParada(parada, ciudad, dateIso, fallo)
+  return <ParadaFoto nombre={parada.name} photoUrl={url} vista={vista} size={size} marca={marca} carga={carga} alFallar={fallo ? undefined : () => setRota(parada.id)} />
 }

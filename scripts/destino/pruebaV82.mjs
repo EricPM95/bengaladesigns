@@ -127,7 +127,12 @@ try {
   await a.captura('docs/dias/V82_capturas/P1c_app.jpg')
   await a.evaluar("document.querySelector('[data-volver-a-ver-maravillas]').click(); true")
   await a.esp(700)
-  debe(await a.evaluar("document.querySelector('[data-maravillas]')?.getAttribute('data-maravillas-modo') === 'final'"), 'm-volver-a-ver', '[Volver a ver] la repite cuando se pide')
+  // (V93c §1) [Volver a ver] la repite A PANTALLA COMPLETA y se cierra con la cruz.
+  await a.esp(5500)
+  debe(await a.evaluar("(() => { const p = document.querySelector('[data-volver-a-ver-pantalla]'); if (!p) return false; const b = p.getBoundingClientRect(); return b.width >= innerWidth - 1 && b.height >= innerHeight - 1 && /maravillas/i.test(p.innerText) && Boolean(p.querySelector('[data-cerrar-repeticion]')) })()"), 'm-volver-a-ver', '[Volver a ver] la repite cuando se pide, a pantalla completa')
+  await a.captura('docs/dias/V93c_capturas/3b_volver_a_ver_maravillas.jpg')
+  await a.evaluar("document.querySelector('[data-cerrar-repeticion]').click(); true")
+  await a.esp(700)
 
   /* 5. Los exclusivos */
   console.log('5. Los exclusivos')
@@ -152,8 +157,8 @@ try {
   const emblema = claves.find((i) => i.t === 'emblema')
   await ficha(viajeroGanado.c)
   debe((await pastillas()).length === 1 && (await J("JSON.stringify(!!document.querySelector('[data-ficha-grande]') && !document.querySelector('[data-ficha-azul]'))")), 'v-viajero-ganado', 'un logro de viajero ganado: ficha clara (FichaHoja) con su pastilla de vitrina')
-  const posicion = await J("JSON.stringify((() => { const p = document.querySelector('[data-vitrina-de-ficha]').getBoundingClientRect(); const f = document.querySelector('[data-ficha-grande]').getBoundingClientRect(); return { derecha: f.right - p.right, arriba: p.top - f.top } })())")
-  debe(posicion.derecha < 30 && posicion.arriba < 90, 'v-arriba-derecha', `la pastilla va arriba a la derecha (${JSON.stringify(posicion)})`)
+  const posicion = await J("JSON.stringify((() => { const p = document.querySelector('[data-vitrina-de-ficha]').getBoundingClientRect(); const f = document.querySelector('[data-ficha-grande]').getBoundingClientRect(); return { izquierda: p.left - f.left, arriba: p.top - f.top } })())")
+  debe(posicion.izquierda < 30 && posicion.arriba < 90, 'v-arriba-derecha', `(V93c) la pastilla va arriba a la izquierda; la derecha es de la X (${JSON.stringify(posicion)})`)
   await a.captura('docs/dias/V82_capturas/N2c_app.jpg')
   await cerrarFicha()
   await ficha('pendiente:cuatro_estaciones')

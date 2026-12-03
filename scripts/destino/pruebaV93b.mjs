@@ -189,8 +189,13 @@ async function parteRoma() {
     const visitas = antes.length
     const sub = await texto('[data-hoy-cierre-sub]')
     const etiquetas = await ev(`[...document.querySelectorAll('[data-hoy-cierre-etiqueta]')].map((x) => x.textContent.trim())`)
-    const num = Number((etiquetas.find((x) => /parada/.test(x)) ?? '0').split(' ')[0])
-    debe(num > 0 && num <= visitas && (!sub || !/^\d+ paradas?/.test(sub) || Number(sub.split(' ')[0]) === num), 'cierre-numero-real', `${etiquetas.join(' · ')} / ${sub}`)
+    // (V93c, Eric) Fuera las pastillas «13 paradas» y «X colecciones avanzan»; el número que quede en la frase sigue siendo real.
+    debe(!etiquetas.some((x) => /paradas?$|avanzan?$/.test(x)) && (!sub || !/^\d+ paradas?/.test(sub) || Number(sub.split(' ')[0]) <= visitas), 'cierre-numero-real', `${etiquetas.join(' · ') || 'sin pastillas'} / ${sub}`)
+    // (V93c §6) Sin nada nuevo ganado ese día, el botón NO sale; después se gana algo (el Coliseo en el modo demo) y sale.
+    debe(!(await hay('[data-hoy-cierre-resumen]')), 'cierre-sin-nada-sin-boton', 'sin nada ganado ese día no sale [Ver resumen del día]')
+    await a.evaluar("(async () => { const L = await import('/src/lib/logros.ts'); await L.llamar('/api/logros/visto', { metodo: 'POST', cuerpo: { stop_id: 'g1', nombre: 'Coliseo' } }); const S = (await import('/src/store/useLogrosStore.ts')).useLogrosStore; const V = (await import('/src/components/logros/visto/vistoStore.ts')).useVistoStore; S.setState({ momentos: [] }); V.getState().poner({ hoja: null, cola: [], aviso: null, permisos: false }); (await import('/src/components/logros/momentos/ganadoEseDia.ts')).olvidarLoGanadoDeLosDias(); return true })()")
+    await montar(v, { dia: n, min: 19 * 60, pos: ultima })
+    await a.esp(3500)
     debe(/Ver resumen del día/.test(await texto('[data-hoy-cierre-resumen]')), 'cierre-boton', await texto('[data-hoy-cierre-resumen]'))
     const oros = await ev(`(async () => { const O = (await import('/src/components/ui/botonesOro.ts')).BOTON_ORO; const p = document.createElement('div'); p.style.background = O.background; const g = p.style.backgroundImage; return [...document.querySelectorAll('[data-hoy] button, [data-hoy] a')].filter((b) => b.getClientRects().length && getComputedStyle(b).backgroundImage === g).map((b) => b.textContent.trim()) })()`)
     debe(oros.length <= 1, 'un-solo-dorado', oros.join(' · ') || 'ninguno')

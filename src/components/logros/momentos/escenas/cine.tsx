@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cortarSonidoDe, prepararSonido, sonar } from '../../../../lib/sonidos'
 import { Emblema } from '../../dibujos'
 import '../momentos.css'
 import './escenas.css'
 import { BOTON_ORO } from '../../../ui/botonesOro'
-import { PASTILLA_SALTAR } from '../base'
+import { EnRepeticion, PASTILLA_SALTAR } from '../base'
 
 /**
  * EL CINE DE LOS EMBLEMAS (Tanda 8B). Una escena de ~10 s por emblema, dibujada con SVG y CSS (sin vídeo ni GIF), sobre un lienzo de 390 × 844 que se ajusta
@@ -211,6 +211,8 @@ interface PropsCine {
 
 /** La escena de cine de un emblema (la del Coliseo tiene la suya, `coliseo.tsx`). */
 export default function CineEmblema({ id, config, nombre, linea, onSeguir, onSaltarTodo }: PropsCine): ReactNode {
+  // (V93c §1) En [Volver a ver] no hay [Seguir]: se cierra con la cruz.
+  const repeticion = useContext(EnRepeticion)
   const t = TEXTOS[id] ?? { nombre: nombre ?? '', linea: linea ?? '', lugar: '' }
   const fl = config.fl ?? 8
   const dim = config.dim ?? 7.6
@@ -265,7 +267,7 @@ export default function CineEmblema({ id, config, nombre, linea, onSeguir, onSal
       {onSaltarTodo && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
-      {verBoton && (
+      {verBoton && !repeticion && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSeguir() }} style={{ ...estiloBoton, opacity: fin ? 1 : 0, animation: fin ? 'none' : 'ecUp .7s ease both' }}>Seguir</button>
       )}
     </div>

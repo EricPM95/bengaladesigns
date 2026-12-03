@@ -32,7 +32,7 @@ async function una(modo) {
       await app.evaluar("document.querySelector('[data-boton-perfil]').click(); true")
       for (let i = 0; i < 40 && !(await app.evaluar("Boolean(document.querySelector('[data-nivel-y-rango]'))")); i++) await esp(500)
       await esp(500)
-      await app.evaluar("document.querySelector('[aria-label=\"Cerrar el Perfil\"]').click(); true")
+      await app.evaluar("document.querySelector('[data-menu-del-perfil] button').click(); true")
       await esp(800)
     }
     await app.cdp('Network.emulateNetworkConditions', { offline: false, latency: 170, downloadThroughput: (9 * 1024 * 1024) / 8, uploadThroughput: (3 * 1024 * 1024) / 8 })

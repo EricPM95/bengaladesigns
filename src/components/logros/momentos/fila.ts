@@ -10,9 +10,9 @@ export type PantallaDeMomentos = 'ronda' | 'resumenDia' | 'vueltaViaje' | 'exp' 
 
 /**
  * El orden en que salen los que esperan: primero las sorpresas de lo que se acaba de ganar (dentro de la ronda, lo del sitio —el pedazo, el emblema— y después lo general —la colección completa, el
- * sello, el reto—; eso lo ordena `plan.ts` con `ajustes.json › orden_momentos`), luego el resumen del día, la EXP (con la subida de nivel y el cambio de rango, que van pegadas) y lo demás.
+ * sello, el reto—. (V93c §4) Por delante de todo, la de los km al cerrar el viaje: la meta de «La vuelta al mundo» sale en la ronda, DESPUÉS de ella. Lo de dentro de la ronda lo ordena `plan.ts` con `ajustes.json › orden_momentos`), luego el resumen del día, la EXP (con la subida de nivel y el cambio de rango, que van pegadas) y lo demás.
  */
-export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['ronda', 'resumenDia', 'vueltaViaje', 'exp', 'primerDia', 'resumenViaje', 'hojaLogros', 'destinoNuevo']
+export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['vueltaViaje', 'ronda', 'resumenDia', 'exp', 'primerDia', 'resumenViaje', 'hojaLogros', 'destinoNuevo']
 
 export interface Fila {
   /** Lo que está en pantalla ahora (null = nada). */

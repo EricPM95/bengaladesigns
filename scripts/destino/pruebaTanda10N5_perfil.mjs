@@ -26,7 +26,8 @@ console.log('1. El código')
 {
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
   debe(!/>\s*Perfil\s*<\/h1>/.test(sheet) && !/<h1/.test(sheet), 'PERFIL', 'fuera la palabra «PERFIL» de arriba a la izquierda')
-  debe(/data-ajustes/.test(sheet) && /Cerrar el Perfil/.test(sheet), 'arriba', 'arriba quedan los ajustes y la ✕')
+  // (V93c §2) Fuera la ✕: los ajustes van en la tarjeta «Hola» y se sale con el menú de abajo.
+  debe(!/Cerrar el Perfil/.test(sheet) && /BarraDelPerfil/.test(sheet) && /BotonAjustes/.test(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')), 'arriba', 'sin ✕; los ajustes en la tarjeta y el menú abajo')
   // (V88, al día con la V31 «Boton Mas», Design C) El [+] flotante es oro, de 72 px, y vive en `primeraVez/BotonMas.tsx`; el Perfil lo monta.
   const botonMas = sinComentarios(leer('src/components/primeraVez/BotonMas.tsx'))
   debe(/data-anadir-viaje/.test(botonMas) && /width: 72, height: 72/.test(botonMas) && /BotonMas/.test(sheet) && !/Nuevo viaje\s*<\/button>/.test(sheet), '[+]', 'el [+] flotante de 72 px sustituye al botón «Nuevo viaje»')
@@ -109,12 +110,13 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
       const y = (sel) => { const e = d.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().top) : null }
       const texto = d.innerText
       const ajustes = d.querySelector('[data-ajustes]').getBoundingClientRect()
-      const cerrar = d.querySelector('[aria-label="Cerrar el Perfil"]').getBoundingClientRect()
+      const cerrar = d.querySelector('[aria-label="Cerrar el Perfil"]')
+      const menu = d.querySelector('[data-menu-del-perfil]')?.getBoundingClientRect()
       return {
         texto: texto.split(String.fromCharCode(10)).join(' | '),
         cabecera: y('[data-cabecera-con-marco]'), exp: y('[data-exp-pequena]'), viajes: y('[data-mis-viajes]'), vitrina: y('[data-vitrina-del-perfil]'), pasaporte: y('[data-abrir-pasaporte]'), billete: y('[data-billete-sorteo]'),
         palabraPerfil: /^PERFIL$/im.test(texto),
-        ajustes: { x: Math.round(ajustes.right), y: Math.round(ajustes.top), w: Math.round(ajustes.width) }, cerrar: { x: Math.round(cerrar.right), y: Math.round(cerrar.top), w: Math.round(cerrar.width) },
+        ajustes: { x: Math.round(ajustes.right), y: Math.round(ajustes.top), w: Math.round(ajustes.width) }, cerrar: Boolean(cerrar), enLaTarjeta: Boolean(d.querySelector('[data-cabecera-con-marco] [data-ajustes]')),
         hola: d.querySelector('[data-cabecera-con-marco] h2')?.innerText,
         nivel: d.querySelector('[data-nivel-y-rango]')?.innerText,
         expLinea: d.querySelector('[data-exp-linea]')?.innerText,
@@ -122,17 +124,17 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
         tarjetas: Array.from(d.querySelectorAll('[data-tarjeta-de-viaje]')).map((c) => ({ id: c.dataset.tarjetaDeViaje, etiqueta: c.querySelector('[data-etiqueta-texto]')?.innerText ?? null, destino: c.querySelector('[data-fechas-del-viaje]').previousElementSibling.innerText, fechas: c.querySelector('[data-fechas-del-viaje]').innerText, ancho: Math.round(c.getBoundingClientRect().width), x: Math.round(c.getBoundingClientRect().left), camara: c.querySelector('[data-cambiar-portada]')?.innerText, boton: c.querySelector('[data-abrir-este-viaje]')?.innerText })),
         fila: (() => { const f = d.querySelector('[data-fila-de-viajes]'); return { desborda: f.scrollWidth > f.clientWidth, overflow: getComputedStyle(f).overflowX } })(),
         antes: d.querySelector('[data-viajes-de-antes]')?.innerText.split(String.fromCharCode(10)).join(' | '),
-        mas: (() => { const b = d.querySelector('[data-anadir-viaje]').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), cx: Math.round(b.left + b.width / 2), bajo: Math.round(window.innerHeight - b.bottom) } })(),
+        mas: (() => { const b = d.querySelector('[data-anadir-viaje]').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), cx: Math.round(b.left + b.width / 2), bajo: menu ? Math.round(menu.top - b.bottom) : -999 } })(),
         horizontal: d.scrollWidth <= d.clientWidth + 1,
       }
     })()`)
     debe(!o.palabraPerfil, 'PERFIL', 'no sale la palabra «PERFIL»')
-    debe(o.ajustes.w === 40 && o.cerrar.w === 40 && o.ajustes.x > 300 && o.cerrar.x > 360 && o.ajustes.y < 40 && o.cerrar.y < 40, 'arriba', `solo los ajustes y la ✕ arriba a la derecha (ajustes ${JSON.stringify(o.ajustes)}, ✕ ${JSON.stringify(o.cerrar)})`)
+    debe(o.ajustes.w === 40 && !o.cerrar && o.enLaTarjeta && o.ajustes.x > 300 && o.ajustes.y < 120, 'arriba', `sin ✕; los ajustes en la tarjeta «Hola», arriba a la derecha (${JSON.stringify(o.ajustes)})`)
     debe(o.hola === 'Hola, Viajes', 'nombre', `«Hola, Viajes» con la primera en mayúscula (sale «${o.hola}»)`)
     debe(/^Nivel \d+ · \S+/.test(o.nivel ?? ''), 'cabecera', `«${o.nivel}» (nivel y rango de verdad)`)
     debe(/^[\d.]+ de [\d.]+ EXP para el nivel \d+ Te faltan [\d.]+ EXP · [\d.]+ EXP en total$/.test((o.expLinea ?? '').replace(/\s+/g, ' ')), 'EXP', `la EXP en pequeño (V8, P2b: «N de M EXP para el nivel X», lo que falta y la EXP en total): «${o.expLinea}»`)
     debe(o.cabecera < o.exp && o.exp < o.viajes && o.viajes < o.vitrina && o.vitrina < o.pasaporte && o.pasaporte < o.billete, 'orden', `orden de arriba abajo: cabecera ${o.cabecera} < EXP ${o.exp} < Mis viajes ${o.viajes} < vitrina ${o.vitrina} < pasaporte ${o.pasaporte} < sorteo ${o.billete}`)
-    debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 26 && o.mas.bajo <= 30, '[+]', `el [+] mide 72 (V31), va en medio y a 28 del borde de abajo (${JSON.stringify(o.mas)})`)
+    debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 0 && o.mas.bajo <= 20, '[+]', `el [+] mide 72 (V31), va en medio y justo encima del menú (V93c) (${JSON.stringify(o.mas)})`)
     debe(o.fila.desborda && o.fila.overflow === 'auto', 'viajes', '«Mis viajes» se desliza de lado')
     debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === 210), 'viajes', `4 tarjetas de 210 de ancho (10N8: con varios viajes, el 60 %) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
     debe(o.tarjetas[0]?.etiqueta === 'En curso' && /^(En \d+ días|Mañana|Hoy|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && o.tarjetas[2]?.etiqueta == null, 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)

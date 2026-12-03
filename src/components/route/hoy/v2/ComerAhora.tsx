@@ -320,12 +320,12 @@ function TarjetaDeComidaBase({ route, day, dateIso, meal, siguiente, ubicacion, 
               <RecuadroDeUbicacion zona={zonaUbicacion} destino={route.destination} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} onLlegado={sitio ? () => setForzada(true) : undefined} nombre={nombre ?? 'el restaurante'} textoSin={sitio ? undefined : 'Sin tu ubicación, te enseñamos los de cerca de tu última parada'} />
               <div className="flex gap-[9px]">
                 {sitio && coordsSitio && !cerrado ? (
-                  <a href={urlComoLlegar(coordsSitio, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-hoy-comida-como-llegar className="flex h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
+                  <a href={urlComoLlegar(coordsSitio, ubicacion, enCoche)} target="_blank" rel="noopener noreferrer" data-hoy-comida-como-llegar className="flex h-[52px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={zonaUbicacion === 'sin' ? BOTON_CLARO : BOTON_ORO}>
                     <Icono nombre="comoIr" size={17} grosor={2} />
                     Cómo llegar
                   </a>
                 ) : (
-                  <button type="button" onClick={() => setHoja(true)} data-hoy-comida-elegir className="flex h-[52px] flex-[1.5] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+                  <button type="button" onClick={() => setHoja(true)} data-hoy-comida-elegir className="flex h-[52px] flex-[1.5] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold" style={zonaUbicacion === 'sin' ? BOTON_CLARO : BOTON_ORO}>
                     <Icono nombre="comida" size={17} grosor={2} />
                     {sitio ? 'Elegir otro sitio' : 'Elegir sitio'}
                   </button>

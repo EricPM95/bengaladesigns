@@ -134,7 +134,7 @@ debe(!porId('emblema_maravilla')?.otrasEscenas, 'tarjetas', 'el Coliseo no tiene
 debe(porId('emblema')?.destinoDeEscenas === 'roma' && porId('emblema_lanzarote')?.destinoDeEscenas === 'lanzarote', 'tarjetas', 'cada tarjeta sabe de qué destino es')
 const nPedazos = (id) => (E.MOMENTOS_DEL_ESTUDIO[id]?.() ?? []).length
 debe(nPedazos('pedazo') === 1 && E.MOMENTOS_DEL_ESTUDIO.pedazo_dos === undefined && E.MOMENTOS_DEL_ESTUDIO.pedazo_tres === undefined, 'tarjetas', `tarjeta de una gema (${nPedazos('pedazo')}); ya no hay de dos ni de tres colecciones (V86f)`)
-debe(A.length === 46, 'tarjetas', `el estudio tiene sus 46 tarjetas (31 + 8 de la V86i + 2 de la V91 + 2 de la V92 + 3 de la V93b: los avisos del tiempo) (${A.length})`)
+debe(A.length === 52, 'tarjetas', `el estudio tiene sus 52 tarjetas (31 + 8 de la V86i + 2 de la V91 + 2 de la V92 + 3 de la V93b: los avisos del tiempo + 6 de la V93c) (${A.length})`)
 debe(sinComentarios(leer('src/components/logros/sonidos/VisorDeAnimacion.tsx')).includes('momentoDeEscena(a.destinoDeEscenas, escena)'), 'tarjetas', 'el visor sabe ver otra escena del destino')
 
 /* ───────── 4. El Coliseo por fuera en un día propio (motor, sin servidores) ───────── */
@@ -199,7 +199,7 @@ try {
   debe(await esperar(adm, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(adm, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')
   const ids = await J(adm, `JSON.stringify([...document.querySelectorAll('[data-animacion-tarjeta]')].map((e) => e.getAttribute('data-animacion-tarjeta')))`)
-  debe(ids.length === 46 && ids.includes('pedazo_varias') && ids.includes('resumen_sitio') && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 46 tarjetas con una de emblema por destino (${ids.length})`)
+  debe(ids.length === 52 && ids.includes('pedazo_varias') && ids.includes('resumen_sitio') && ids.includes('emblema') && ids.includes('emblema_lanzarote') && ids.includes('emblema_maravilla') && !ids.includes('pedazo_tres') && !ids.includes('escena_roma') && !ids.includes('escena_lanzarote'), 'tarjetas', `la página lista las 52 tarjetas con una de emblema por destino (${ids.length})`)
 
   // El registro de los fotogramas y de CUÁNDO se pide cada sonido, dentro del marco.
   const INSTALAR = `(() => { const w = ${IFR}.contentWindow; w.__reg = []; w.__t0 = null; w.__ped = []; if (w.__regVivo) return true; w.__regVivo = true; let ult = '';

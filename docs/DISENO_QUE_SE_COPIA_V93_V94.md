@@ -43,7 +43,20 @@
 
 ### «Hoy Al Acabar», «Avisos del tiempo», «Atardecer Bloque», «Consejos del día»
 - **Se copia:** el aspecto de cada pieza (V93b).
-- **NO se copia:** ningún texto (los de la guía y la V93b); el botón del atardecer va **claro**, con la flecha.
+- **NO se copia:** ningún texto (los de la guía y la V93b); el botón del atardecer va **claro**, con la flecha. En la tarjeta del fin del día, **[Deshacer] nunca encima de las fotos**: va como enlace gris debajo de [Ver resumen del día] («¿Aún no has acabado? Desmarcar…», V93c). Y **sin las pastillas** «13 paradas» y «X colecciones avanzan».
 
 ### Lo que Design aún no ha dibujado
 - **Las notificaciones con el móvil bloqueado** (guía §1.16): no hay dibujo; son las del móvil, con los textos cortos de la guía.
+
+### «Dorados de Roma», «Colección Dorados de Roma» y «Dorados de Lanzarote» (V95a)
+- **Lanzarote:** se copia su página entera (la tarjeta en km y su colección oculta); los nombres y textos, los que compruebe Code.
+- **Se copia:** DR1, DR1b, DR2, DR3, DR4, DR6, DR8a y DR10; de la colección, CD-ANIM y la A (corona de laurel).
+- **NO se copia:** DR7, DR8b, DR9a, DR9b ni la B (la loba). En DR4, la tarjeta de detrás va como DR1 (sin botón redondo del mapa). La tarjeta del Dorado nunca lleva «+1». **DR6 (y el de Lanzarote) sin cruz:** abajo, [Seguir] dorado como las demás pantallas de premio, y el botón de la flecha claro. **Fichas en grande de los Dorados y su colección (Pasquino, Fobos y la colección completa, versión del 3-dic: se copian, son lo que se abre al tocar un Dorado o la colección):** sin «Dónde está» ni flecha de volver (cruz a la derecha); la colección completa, con los 5 escudos, como la de Lanzarote; el Dorado suelto, sin [Volver a ver].
+
+### «Mapa de logros v2» (V95b)
+- **Se copia:** N1 a N8 y las dos entradas ([Ver en el mapa] en «Tus logros en…»; [Lo que te falta en Roma] en «Todos mis logros» › Roma).
+- **NO se copia:** los recuadros de color de las fichas (van las fotos reales). Con «Trofeos», nada en gris.
+
+### «Mañana con luz» (V93d)
+- **Se copia:** ML1, ML2 y ML3, para todas las tarjetas «Mañana».
+- **NO se copia:** en ML2, el título «· Fontana de Trevi»: el día de la vuelta siempre es «· Vuelves a casa». Los textos, los de la guía.

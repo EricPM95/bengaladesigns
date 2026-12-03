@@ -23,8 +23,12 @@ try {
   } catch { /* sin archivos: todo con margen de 15 min */ }
 }
 
-const TABLA: { clave: string; f: Ficha }[] = []
-for (const a of Object.values(ARCHIVOS)) for (const [k, f] of Object.entries(a.sitios ?? {})) TABLA.push({ clave: normalizaNombre(k), f })
+// (V93c) La tabla se arma la primera vez que se pregunta, no al cargar el archivo: este archivo y `horarioDeParada` se importan en círculo y, al cargar, `normalizaNombre` puede no existir todavía.
+let tabla: { clave: string; f: Ficha }[] | null = null
+function laTabla() {
+  if (!tabla) tabla = Object.values(ARCHIVOS).flatMap((a) => Object.entries(a.sitios ?? {}).map(([k, f]) => ({ clave: normalizaNombre(k), f })))
+  return tabla
+}
 
 const ESTRICTA: Puntualidad = { tipo: 'estricta', margenMin: 0 }
 const POR_DEFECTO: Puntualidad = { tipo: 'margen', margenMin: 15 }
@@ -33,6 +37,7 @@ const POR_DEFECTO: Puntualidad = { tipo: 'margen', margenMin: 15 }
 export function puntualidadDe(nombre: string | null | undefined): Puntualidad {
   const n = normalizaNombre(nombre ?? '')
   if (!n) return POR_DEFECTO
+  const TABLA = laTabla()
   const hit = TABLA.find((t) => t.clave === n) ?? TABLA.find((t) => n.length >= 5 && (t.clave.includes(n) || n.includes(t.clave)))
   if (!hit) return POR_DEFECTO
   if (hit.f.tipo === 'libre') return { tipo: 'libre', margenMin: 0 }

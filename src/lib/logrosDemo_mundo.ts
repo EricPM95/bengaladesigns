@@ -74,6 +74,9 @@ export function mapaDelPasaporte(): { paises_iso: string[]; sellos_recientes: { 
   return { paises_iso: [...new Set(iso)], sellos_recientes: reales.slice(0, 2).map((s) => ({ ciudad: s.ciudad, fecha: s.fecha as string, destino: s.destino })) }
 }
 
+/** (V93c) Solo para las pruebas y las capturas: `window.__demoMundo.cuentaVacia = true` es el pasaporte de quien no ha viajado nunca: sin países visitados ni recuerdos, solo las páginas por conseguir. */
+const cuentaVacia = (): boolean => (window as unknown as { __demoMundo?: { cuentaVacia?: boolean } }).__demoMundo?.cuentaVacia === true
+
 /** (V92) Solo para las pruebas y las capturas: `window.__demoMundo.puntosExtra = [{ pais, destino, ciudad, lat, lng }]` añade un destino visitado en una excursión (su punto y su bandera, sin sello) a la página de ese país. */
 const puntosDe = (pais: string): { destino: string; ciudad: string; lat: number; lng: number; fecha: string | null }[] =>
   ((window as unknown as { __demoMundo?: { puntosExtra?: { pais: string; destino: string; ciudad: string; lat: number; lng: number }[] } }).__demoMundo?.puntosExtra ?? []).filter((p) => p.pais === pais).map((p) => ({ destino: p.destino, ciudad: p.ciudad, lat: p.lat, lng: p.lng, fecha: null }))
@@ -105,8 +108,9 @@ export function responder(ruta: string, _url: URL, c: Record<string, unknown>, o
     }
   }
   if (ruta === '/api/logros/pasaporte2') {
-    const pgs = paginas()
-    const { previos: _previos, ...numeros } = numerosDelPasaporte()
+    const pgs = cuentaVacia() ? paginas().filter((x) => x.estado === 'por_conseguir') : paginas()
+    const { previos: _previos, ...conDatos } = numerosDelPasaporte()
+    const numeros = cuentaVacia() ? { paises: 0, ciudades: 0, dias_viajando: 0, sellos: 0 } : conDatos
     return {
       ok: true,
       tus_paises: [],

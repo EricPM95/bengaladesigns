@@ -112,7 +112,8 @@ async function partePura() {
   }
   debe(A.every((t) => t.partituras.every((x) => M.partituraDe(x)) && t.suena.every((x) => M.partituraDe(x))) && new Set(A.map((t) => t.id)).size === A.length, 'estudio-consistente', `las ${A.length} tarjetas del estudio tienen su partitura y ninguna se repite`)
   // V93b (antes → ahora): 3 tarjetas más, los avisos del tiempo con su ambiente (lluvia, nubes y viento).
-  debe(A.length === 46, 'estudio-43', `46 tarjetas (41 + «El sorteo», «Exclusivo holográfico» y los 3 avisos del tiempo): ${A.length}`)
+  // V93c (antes → ahora): 6 tarjetas más (tu mundo, destino nuevo, colecciones antes del viaje, abrir el pasaporte, mapa grande y la vuelta al mundo entera).
+  debe(A.length === 52, 'estudio-43', `52 tarjetas (las 46 de antes y las 6 de la V93c): ${A.length}`)
   debe(M.SONIDOS_EFIMEROS.includes('sorteo') && M.SONIDOS_EFIMEROS.includes('exclusivo_holo'), 'sonidos-efimeros', 'suenan sueltos, sin quedarse con la animación')
   const hojas = leer('src/components/logros/visto/Hojas.tsx')
   debe(/export function Capa[\s\S]{0,700}sonar\('hoja_visto'\)/.test(hojas) && /__estudioVisor/.test(hojas.slice(hojas.indexOf('export function Capa'), hojas.indexOf('export function Capa') + 900)), 'hoja-suena', 'la hoja de abajo que sube (Visto, cámara) suena «hoja_visto» una vez; dentro del estudio la hace sonar él')

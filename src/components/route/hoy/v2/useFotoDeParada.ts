@@ -14,6 +14,14 @@ export function useFotoDeParada(parada: Stop | null, ciudad: string, dateIso: st
   const [pedida, setPedida] = useState<{ id: string; url: string } | null>(null)
   const id = parada?.id ?? ''
   const sinFoto = Boolean(parada) && (!parada!.photoUrl || fallo)
+  // (V93c §6b) Si se pidió sin cobertura, al volver la red se vuelve a preguntar.
+  const [red, setRed] = useState(0)
+  useEffect(() => {
+    if (!sinFoto) return undefined
+    const volvio = () => setRed((n) => n + 1)
+    window.addEventListener('online', volvio)
+    return () => window.removeEventListener('online', volvio)
+  }, [sinFoto])
   useEffect(() => {
     if (!parada || !sinFoto || parada.isBreak || parada.isArrival || (parada.fixedPhotoUrl && !fallo)) return undefined
     let vivo = true
@@ -24,7 +32,7 @@ export function useFotoDeParada(parada: Stop | null, ciudad: string, dateIso: st
       vivo = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, sinFoto, ciudad, dateIso, fallo])
+  }, [id, sinFoto, ciudad, dateIso, fallo, red])
   if (!parada) return ''
   if (fallo) return pedida?.id === id ? pedida.url : ''
   return parada.photoUrl || (pedida?.id === id ? pedida.url : '')

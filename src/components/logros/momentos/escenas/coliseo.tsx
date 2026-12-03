@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { cortarSonidoDe, prepararSonido, sonar } from '../../../../lib/sonidos'
 import { Emblema } from '../../dibujos'
 import { Destellos, Fuegos } from '../Fuegos'
 import { estiloBoton, estiloSaltar, Lienzo, sinMovimiento, TEXTOS } from './cine'
-import { PASTILLA_SALTAR } from '../base'
+import { EnRepeticion, PASTILLA_SALTAR } from '../base'
 import '../momentos.css'
 
 /**
@@ -117,6 +117,8 @@ interface Props {
 }
 
 export default function PeliculaColiseo({ nombre, linea, onSeguir, onSaltarTodo }: Props): ReactNode {
+  // (V93c §1) En [Volver a ver] no hay [Seguir]: se cierra con la cruz.
+  const repeticion = useContext(EnRepeticion)
   const datos = useMemo(construir, [])
   const t = TEXTOS.coliseo
   const reducido = useMemo(sinMovimiento, [])
@@ -254,7 +256,7 @@ export default function PeliculaColiseo({ nombre, linea, onSeguir, onSaltarTodo 
         <button type="button" onClick={(e) => { e.stopPropagation(); onSaltarTodo() }} style={estiloSaltar}><span data-saltar style={PASTILLA_SALTAR}>Saltar</span></button>
       )}
       <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', left: 0, right: 0, bottom: 14, font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.4)', pointerEvents: 'none', opacity: verBoton ? 0 : 1 }}>Toca para ir al emblema</span>
-      {verBoton && (
+      {verBoton && !repeticion && (
         <button type="button" onClick={(e) => { e.stopPropagation(); onSeguir() }} style={{ ...estiloBoton, background: dorado, animation: 'ecUp .7s ease both' }}>Seguir</button>
       )}
     </div>

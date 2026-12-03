@@ -75,7 +75,7 @@ function parteCodigo() {
   console.log('2. El código')
   const rep = leer('src/components/logros/pantallas/todos/Repetir.tsx')
   debe(/sonarAlVolverAVer\(sonidoDeLaPantalla\(pantalla\), animacionDeLaPantalla\(pantalla\)\)/.test(rep), 'repetir-suena', '`Repetir` (el [Volver a ver] de las fichas y la vitrina) hace sonar su pantalla')
-  debe(/sonarAlVolverAVer/.test(leer('src/components/logros/momentos/HojaLogros.tsx')) && /sonarAlVolverAVer\('maravilla'/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')), 'otros-volver-a-ver', 'volver a ver un emblema secreto y las 7 maravillas también suenan')
+  debe(/sonarAlVolverAVer/.test(leer('src/components/logros/momentos/HojaLogros.tsx')) && /<Repetir momento=\{\{ tipo: 'maravilla', n: 7/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')) /* (V93c) las 7 maravillas se vuelven a ver con Repetir, que hace sonar su pantalla */, 'otros-volver-a-ver', 'volver a ver un emblema secreto y las 7 maravillas también suenan')
   const rp = leer('src/components/logros/momentos/Reproductor.tsx')
   debe(!/function sonidoDeLaPantalla/.test(rp) && /sonidoDeLaPantalla/.test(leer('src/components/logros/momentos/plan.ts')), 'una-sola-cuenta-del-sonido', 'el sonido de una pantalla se calcula en UN sitio (`plan.ts`), no copiado')
 

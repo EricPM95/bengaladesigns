@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Chapa, Emblema, MedallaDeSiete } from '../../dibujos'
 import { FinalSieteMaravillas } from '../../momentos/FinalSieteMaravillas'
 import { BOTON_ORO } from '../../../ui/botonesOro'
@@ -7,8 +7,9 @@ import { useHojasDeLogros, type ExclusivoAbierto, type Ganados, type ItemGanado 
 import { DibujoDeItem } from './dibujo'
 import { hastaDe } from './formato'
 import { cifrasDeColeccion, numerosDeColeccion } from './numeros'
-import { sonarAlVolverAVer } from '../../momentos/sonarAlVolverAVer'
-import { animacionDe } from '../../../../lib/sonidos/animacionDe'
+import type { Momento } from '../../../../lib/logros'
+
+const Repetir = lazy(() => import('./Repetir'))
 
 /**
  * (V82 §1, §4) LOS ESCAPARATES DE «TODOS MIS LOGROS» (N1, P1, P1b, P1c, P2, P2b): la cabecera «Mi colección» con [Presumir de mi colección], el escaparate de las 7 maravillas y el de los exclusivos
@@ -98,6 +99,8 @@ const apuntarQueSeVio = (): void => {
  * SOLO la primera vez que se ve este escaparate después de conseguir la séptima (se apunta en el móvil); las demás veces, un brillo suave y [Volver a ver] (P1c).
  */
 export function BloqueMaravillas({ g }: { g: Ganados }): ReactNode {
+  // (V93c §1) [Volver a ver] pone «El final de las 7 maravillas» a pantalla completa, con su sonido.
+  const [repetir, setRepetir] = useState(false)
   const ganadas = g.maravillas.filter((m) => m.ganada)
   const completa = g.maravillas.length > 0 && ganadas.length === g.maravillas.length
   const caja = useRef<HTMLDivElement>(null)
@@ -132,10 +135,15 @@ export function BloqueMaravillas({ g }: { g: Ganados }): ReactNode {
         {final > 0 ? <FinalSieteMaravillas key={final} tam={280} /> : <MedallaDeSiete encendidas={ganadas.map((m) => m.id)} tam={280} />}
       </span>
       {completa && (
-        <button type="button" data-volver-a-ver-maravillas onClick={() => { sonarAlVolverAVer('maravilla', animacionDe('maravilla')); setFinal((n) => n + 1) }} style={{ height: 44, padding: '0 22px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', background: 'rgba(255,253,248,.06)', color: ORO_CLARO, display: 'flex', alignItems: 'center', gap: 8, font: "700 14px 'Geist'", cursor: 'pointer' }}>
+        <button type="button" data-volver-a-ver-maravillas onClick={() => setRepetir(true)} style={{ height: 44, padding: '0 22px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', background: 'rgba(255,253,248,.06)', color: ORO_CLARO, display: 'flex', alignItems: 'center', gap: 8, font: "700 14px 'Geist'", cursor: 'pointer' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
           Volver a ver
         </button>
+      )}
+      {repetir && (
+        <Suspense fallback={null}>
+          <Repetir momento={{ tipo: 'maravilla', n: 7, nombre: 'Las 7 maravillas del mundo', primera_vez: false } as unknown as Momento} alCerrar={() => setRepetir(false)} />
+        </Suspense>
       )}
       <div style={{ alignSelf: 'stretch', marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {ORDEN_MARAVILLAS.map((id) => g.maravillas.find((x) => x.id === id)).filter((m): m is Ganados['maravillas'][number] => Boolean(m)).map((m) => {

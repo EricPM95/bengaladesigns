@@ -8,8 +8,6 @@ import './destino/destino.css'
 import { Capa } from './Capa'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
-import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 
 /**
  * «MI COLECCIÓN» (8C2; M1 y M2 de «Mi vitrina»): los logros de viajero, página a página (un grupo por página, con 9 huecos de 3 × 3; un grupo con más logros sigue en otra página).
@@ -135,10 +133,9 @@ function ComoConseguirlo({ logro, grupo, cerrar }: { logro: LogroDeColeccion; gr
   const nombre = logro.nombre_logro ?? NOMBRE_DE_FAMILIA[logro.id] ?? ''
   return (
     <>
-      <div className="dst-fondo" onClick={cerrar} style={{ position: 'absolute', inset: 0, zIndex: 40, background: FONDO_DE_HOJA }} />
-      <div role="dialog" aria-modal="true" aria-label={nombre} className="dst-hoja" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 41, borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 34px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
-        <CruzDeHoja onCerrar={cerrar} />
-        <TiradorDeHoja />
+      {/* (V93c §1) La ficha de lo que aún no se tiene, también a pantalla completa y con la X arriba a la derecha. */}
+      <div role="dialog" aria-modal="true" aria-label={nombre} data-como-conseguirlo style={{ position: 'fixed', inset: 0, zIndex: 41, background: '#FFFDF8', color: '#1C2230', padding: 'calc(env(safe-area-inset-top,0px) + 72px) 18px calc(env(safe-area-inset-bottom,0px) + 34px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', overflowY: 'auto' }}>
+        <CruzDeHoja onCerrar={cerrar} estilo={{ right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)' }} />
         <span style={{ marginTop: 8, display: 'flex', filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45 }}><ChapaDe l={logro} tam={130} /></span>
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: COLOR_DE_GRUPO[logro.grupo] ?? 'rgba(28,34,48,.55)' }}>{grupo}</span>
         <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>{nombre}</span>

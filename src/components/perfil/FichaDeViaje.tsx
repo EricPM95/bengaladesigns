@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
 import { AlbumDeViaje } from './AlbumDeViaje'
+import { BarraDelPerfil } from '../layout/BarraDelPerfil'
 
 /**
  * El álbum de un viaje del Perfil (Tanda 6z6, 6z6b y 6y4), a PANTALLA COMPLETA: arriba el botón [‹ Volver] (a la lista de «Mis viajes»); debajo SOLO el título («Roma»), su fecha («2 – 10 sep 2026») y el álbum
@@ -15,7 +16,7 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
           Volver
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10">
         <h2 className="font-display text-[34px] leading-none text-text">{viaje.destino}</h2>
         {viaje.cuando && (
           <p className="mt-1.5 text-text/55" style={{ font: "500 12px 'Geist Mono',monospace", letterSpacing: '.04em' }}>
@@ -26,6 +27,7 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
           <AlbumDeViaje viaje={viaje} />
         </div>
       </div>
+      <BarraDelPerfil />
     </div>,
     document.body,
   )

@@ -11,6 +11,7 @@ import {
 import { cajaDePaisPlano, pintarMapa, prepararTierraPlana, type CajaDeImagen, type TierraPlana } from './mundo/mapaPlano/rasterizar'
 import { GRANATE_PASAPORTE } from '../../ui/botonesOro'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
+import { useSonidoAlSalir } from '../../../lib/useSonidoAlSalir'
 
 /**
  * EL MAPA PLANO DEL PASAPORTE (V85, Design «Pasaporte Mapa Plano»: PM2, PM2b, PM3, PM4, PM6, PM7 y PM9). Se abre con la flecha de ampliar del pasaporte. El mapa del mundo con su relieve, los países visitados
@@ -170,6 +171,8 @@ export default function MapaPlano({ pantalla: _pantalla }: { pantalla: PantallaD
   }, [])
 
   const paises: PaisDelMapa[] = useMemo(() => (datos && catalogo ? paisesDelMapa(datos.paginas, catalogo) : []), [datos, catalogo])
+  // (V93c §5) Las chinchetas que caen al abrirlo.
+  useSonidoAlSalir('mapa_pins', entrada && paises.length > 0, 'abrir')
   const rellenos = useMemo(() => Object.fromEntries(paises.map((p) => [p.iso, p.color])) as Record<string, string>, [paises])
   const rellenosRef = useRef(rellenos)
   rellenosRef.current = rellenos

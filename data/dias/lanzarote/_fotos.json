@@ -628,6 +628,75 @@
       },
       "credito_texto": "Foto: Turismo de Haría",
       "solo_tarjetas": true
+    },
+    {
+      "archivo": "atardecer_en_el_golfo.jpg",
+      "lugares": [
+        "Atardecer en El Golfo"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Schertelk",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Lanzarote_Sundown_at_El_Golfo.jpg",
+      "credito": {
+        "autor": "Schertelk",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Lanzarote_Sundown_at_El_Golfo.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "atardecer_en_famara.jpg",
+      "lugares": [
+        "El atardecer en Famara"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY 4.0",
+      "autor": "Alberto-g-rovi",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Famara_(5).jpg",
+      "credito": {
+        "autor": "Alberto-g-rovi",
+        "licencia": "CC BY 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Famara_(5).jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "la_laja_o_el_salado.jpg",
+      "lugares": [
+        "La Laja o El Salado"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY 3.0",
+      "autor": "Marc Ryckaert",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Graciosa_R01.jpg",
+      "credito": {
+        "autor": "Marc Ryckaert",
+        "licencia": "CC BY 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Graciosa_R01.jpg"
+      },
+      "derechos": "libre (con crédito)",
+      "nota": "Vista de Caleta del Sebo, el pueblo y su orilla (La Laja y El Salado están junto al pueblo); no es un primer plano de la playa."
+    },
+    {
+      "archivo": "charco_del_palo.jpg",
+      "lugares": [
+        "Charco del Palo"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "H. Zell",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Coast_at_Charco_del_Palo_-_Lanzarote.JPG",
+      "credito": {
+        "autor": "H. Zell",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Coast_at_Charco_del_Palo_-_Lanzarote.JPG"
+      },
+      "derechos": "libre (con crédito)"
     }
   ],
   "huecos": [

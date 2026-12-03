@@ -67,13 +67,12 @@ const html1 = pinta({ n: 6 })
 const texto1 = aTexto(html1)
 debe(/role="dialog"[^>]*aria-label="Perfil"/.test(html1) && /class="fixed inset-0 /.test(html1), 'P1', 'el Perfil no es una pantalla completa (role="dialog" aria-label="Perfil" con fixed inset-0)')
 // 10N5: la cabecera ya no lleva un «Perfil» escrito: lleva los ajustes y la ✕ (el diálogo se llama «Perfil» por aria-label).
-debe(/<header/.test(html1) && /aria-label="Cerrar el Perfil"/.test(html1), 'P1', 'falta la cabecera del Perfil (con la ✕)')
-debe(/aria-label="Cerrar el Perfil"/.test(html1), 'P1', 'falta la ✕ para cerrar el Perfil')
+// (V93c §2, Eric) Sin cruz arriba: se sale con el menú de abajo; los Ajustes van en la tarjeta «Hola».
+debe(!/aria-label="Cerrar el Perfil"/.test(html1) && /data-ajustes/.test(html1), 'P1', 'sin ✕ y con los Ajustes dentro del Perfil')
+debe(/data-menu-del-perfil/.test(html1), 'P1', 'falta el menú de abajo en el Perfil')
 debe(!/HojaAbajo|items-end|rounded-t-|max-h-\[88vh\]/.test(html1) && !/HojaAbajo|AnimatePresence|rounded-t-\[/.test(fuentePerfil), 'P1', 'el Perfil sigue siendo una hoja que sube desde abajo')
-// 10N5: el relleno de abajo es fijo (pb-[150px]) para que el [+] flotante no tape lo último.
-const relleno = html1.match(/pb-\[(\d+)px\]/)
-// La barra de abajo mide h-14 (3,5 rem) + su relleno de arriba y de abajo: 5 rem es el mínimo para que lo último de la lista quede por encima.
-debe(relleno && Number(relleno[1]) >= 100, 'P1', `10N5: el pie del Perfil ([+] flotante) no deja relleno de abajo (${relleno ? relleno[0] : 'sin relleno'})`)
+// (V93c §2) El [+] ya no flota sobre el contenido: va en su franja, entre lo que se desliza y el menú, y no puede tapar lo último.
+debe(/data-franja-mas/.test(html1) && html1.indexOf('data-perfil-scroll') < html1.indexOf('data-franja-mas') && html1.indexOf('data-franja-mas') < html1.indexOf('data-menu-del-perfil'), 'P1', 'el [+] no va en su franja, entre el contenido y el menú')
 debe(/overflow-y-auto/.test(html1), 'P1', 'el Perfil no se puede bajar (falta overflow-y-auto en su contenido)')
 debe(/createPortal\(/.test(fuentePerfil), 'P1', 'el Perfil no se pinta en el body (la barra de abajo, de z-30, lo taparía desde dentro de la cabecera)')
 
@@ -93,7 +92,8 @@ for (const n of [0, 1, 6]) {
   const t = aTexto(renderToStaticMarkup(createElement(CuerpoConLogros, { viajes: lista, fotos: null, rutaAbiertaId: null, onAbrirAlbum() {}, onAbrirViaje() {} })))
   for (const v of lista) debe(t.includes(v.destino) && t.includes(v.cuando), 'P4', `con ${n} viajes, la lista no tiene «${v.rotulo}»`)
   debe(lista.length === n, 'P4', `el Perfil con ${n} viajes cuenta ${lista.length}`)
-  if (n === 0) debe(/Aún no tienes viajes/.test(t), 'P4', 'con 0 viajes falta el texto «Aún no tienes viajes»')
+  // (V93c §3, Eric) Sin ningún viaje, «Mis viajes» no sale (ni su hueco vacío).
+  if (n === 0) debe(!/Aún no tienes viajes|Mis viajes/.test(t), 'P4', 'con 0 viajes sigue saliendo «Mis viajes»')
   else debe(!/Aún no tienes viajes/.test(t), 'P4', `con ${n} viajes sale «Aún no tienes viajes»`)
   debe(/aria-label="Perfil"/.test(html) && /aria-label="Añadir un viaje"/.test(html), 'P4', `con ${n} viajes el Perfil no pinta su diálogo o el [+] Añadir un viaje (10N5)`)
 }
@@ -110,7 +110,8 @@ for (const version of ['gratis', 'completa']) {
   debe(/<header[\s\S]*?aria-label="Volver a mis viajes"[\s\S]*?‹[\s\S]*?Volver[\s\S]*?<\/header>/.test(html), 'P5', `${version}: la cabecera de la ficha no tiene [‹ Volver]`)
   debe(/Álbum del viaje/.test(html) && (version === 'completa' ? /Añadir fotos/.test(t) : !/Añadir foto/.test(t)), 'P5', `${version}: 6y4: el álbum debe llevar [Añadir fotos] solo en la de pago`)
   debe(!/aria-label="Perfil"/.test(html) && !/Mis viajes/.test(t.replace(/Volver a mis viajes/, '')), 'P5', `${version}: con la ficha abierta sigue pintada la lista (y su mapa)`)
-  debe(/pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/.test(html), 'P5', `${version}: la ficha no deja relleno de abajo para la barra`)
+  // (V93c §2) La ficha lleva el menú debajo de lo que se desliza (en su sitio, no encima): ya no hace falta relleno para la barra.
+  debe(/overflow-y-auto/.test(html) && html.indexOf('data-menu-del-perfil') > html.indexOf('overflow-y-auto'), 'P5', `${version}: la ficha no lleva el menú de abajo debajo de su contenido`)
   if (version === 'gratis') debe(!/Una foto por parada/.test(t), 'P5', '6y4: gratis: el álbum ya no dice «Una foto por parada» (no hay títulos ni notas por parada)')
 }
 const fuenteFicha = leer('src/components/perfil/FichaDeViaje.tsx')

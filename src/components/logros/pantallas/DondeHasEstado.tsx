@@ -9,6 +9,7 @@ import { buscarPaises, usePaisesYTierra, type Pais } from './mundo/paises'
 import './mundo/mundo.css'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { useSonidoAlSalir } from '../../../lib/useSonidoAlSalir'
 import { CampoDeBusqueda } from '../../ui/CampoDeBusqueda'
 
 const VERDE = 'oklch(0.55 0.11 150)'
@@ -164,6 +165,7 @@ function LoQueHasGanado({ tierra, marcados, resultado }: { tierra: Parameters<ty
   const rellenos: Record<string, Relleno> = {}
   for (const p of marcados) rellenos[p.i] = { f: MARCADO }
   const verMiMundo = () => useLogrosPantallas.getState().cambiar({ t: 'pasaporte' })
+  useSonidoAlSalir('tu_mundo', true)
   return (
     <Capa etiqueta="DondeHasEstado" oscura fondo="radial-gradient(circle at 50% 30%,#3A2A20 0%,#1A1410 70%)">
       <div data-mundo="" style={{ position: 'relative', flex: 1, color: '#FFFDF8', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '96px 26px calc(34px + env(safe-area-inset-bottom))', textAlign: 'center', overflow: 'hidden' }}>

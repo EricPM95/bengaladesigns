@@ -208,6 +208,19 @@ export function ownPhotoFile(table, name, dateIso) {
   return valid.find((candidate) => candidate.fechas) ?? valid[0] ?? null
 }
 
+/**
+ * (V93c §6b) La foto propia con la que sale una PARADA: la de su nombre; sin ella, la del sitio si el nombre lleva «(por fuera)» o «(por dentro)» (10S3 §9); y el Free Tour pedido por su nombre,
+ * la del lugar de su `photo_from` (Roma: la Plaza de España), como la pone el motor. La usan /api/place-photo y la prueba que mira que ninguna parada se quede sin foto.
+ */
+export function fotoPropiaDeParada(table, destData, name, dateIso) {
+  const texto = String(name)
+  const sinModo = texto.replace(/\s\((?:por fuera|por dentro)\)$/i, '')
+  const foto = ownPhotoFile(table, texto, dateIso) ?? (sinModo !== texto ? ownPhotoFile(table, sinModo, dateIso) : null)
+  if (foto) return foto
+  const tour = destData?.default_free_tour
+  return tour?.name === texto && tour.photo_from ? ownPhotoFile(table, tour.photo_from, dateIso) : null
+}
+
 /** «Teguise (villa)» → «teguise»; «Haría y el Valle…» → «haria y el valle…». Sin tildes, mayúsculas, paréntesis ni signos. */
 export function nombreNormalizado(nombre) {
   return String(nombre ?? '')

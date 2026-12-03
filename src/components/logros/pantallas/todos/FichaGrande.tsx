@@ -8,8 +8,6 @@ import { useAddFlowStore } from '../../../../store/useAddFlowStore'
 import { useSyncStore } from '../../../../store/useSyncStore'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
-import { TiradorDeHoja } from '../../../ui/TiradorDeHoja'
-import { FONDO_DE_HOJA } from '../../../ui/fondoDeHoja'
 import type { Momento } from '../../../../lib/logros'
 import { useMomentosUI } from '../../momentos/useMomentosUI'
 import { FotoDeSitioDeLista } from '../../ficha/ListaDeColeccion'
@@ -122,18 +120,14 @@ export function PastillaDeVitrina({ vitrina, fija = false }: { vitrina?: { enVit
   )
 }
 
-/** La hoja: fondo que oscurece, tirador, X a la izquierda, vitrina a la derecha, el cuerpo que se desliza y el pie fijo. */
-export function HojaGrande({ etiqueta, clave, cerrar, vitrina, alta = true, pie, children }: { etiqueta: string; clave: string; cerrar: () => void; vitrina?: { enVitrina: boolean; ocupado: boolean; alternar: () => void } | null; alta?: boolean; pie?: ReactNode; children: ReactNode }): ReactNode {
+/** (V93c §1) LA FICHA, A PANTALLA COMPLETA: la vitrina a la IZQUIERDA y la X a la DERECHA (se cierra solo con ella), el cuerpo que se desliza y el pie fijo. */
+export function HojaGrande({ etiqueta, clave, cerrar, vitrina, pie, children }: { etiqueta: string; clave: string; cerrar: () => void; vitrina?: { enVitrina: boolean; ocupado: boolean; alternar: () => void } | null; pie?: ReactNode; children: ReactNode }): ReactNode {
   return (
     <>
-      <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', inset: 0, zIndex: 40, border: 'none', padding: 0, background: FONDO_DE_HOJA, animation: 'vtFade .3s ease both', cursor: 'default' }} />
-      <div role="dialog" aria-modal="true" aria-label={etiqueta} data-ficha={clave} data-ficha-grande style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 41, ...(alta ? { height: 'calc(100% - 44px)' } : { maxHeight: 'calc(100% - 44px)' }), borderRadius: '32px 32px 0 0', background: FONDO_FICHA, color: '#1C2230', display: 'flex', flexDirection: 'column', animation: 'vtSheet .45s cubic-bezier(.2,.8,.2,1) both', overflow: 'hidden' }}>
-        <div style={{ flex: 'none', position: 'relative', paddingTop: 12 }}>
-          <TiradorDeHoja />
-          <div style={{ height: 52, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px 0 10px' }}>
-            <CruzDeHoja onCerrar={cerrar} enLinea estilo={{ marginRight: 0, marginTop: 0 }} />
-            {vitrina && <PastillaDeVitrina vitrina={vitrina} />}
-          </div>
+      <div role="dialog" aria-modal="true" aria-label={etiqueta} data-ficha={clave} data-ficha-grande style={{ position: 'fixed', inset: 0, zIndex: 41, paddingTop: 'env(safe-area-inset-top,0px)', background: FONDO_FICHA, color: '#1C2230', display: 'flex', flexDirection: 'column', animation: 'vtFade .25s ease both', overflow: 'hidden' }}>
+        <div style={{ flex: 'none', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '4px 12px 0 14px' }}>
+          {vitrina ? <PastillaDeVitrina vitrina={vitrina} /> : <span />}
+          <CruzDeHoja onCerrar={cerrar} enLinea estilo={{ marginRight: 0, marginTop: 0 }} />
         </div>
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 18px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>{children}</div>
         {pie && <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: FONDO_FICHA, boxShadow: '0 -10px 18px -12px rgba(28,34,48,.28)' }}>{pie}</div>}

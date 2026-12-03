@@ -794,6 +794,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
           nombreCorto={(nombre) => info.nombresCortosLista[nombre] ?? null}
           onResumen={logrosActivos() && cuentaApp.tipo === 'cuenta' ? () => useMomentosUI.getState().abrirResumenDia({ iso: dateIso, manana: false }) : null}
           onDeshacer={ultimoVisto ? deshacer : null}
+          ultima={ultimoVisto}
           hayMasVisitas={masVisitas.length > 0}
           onMasVisitas={() => setHojaMas(masVisitas)}
         />

@@ -108,6 +108,12 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
 
   return (
     <Capa etiqueta="La vuelta al mundo" oscura fondo={FONDO}>
+      {/* (V93c §1) La X, arriba a la DERECHA y siempre a la vista. */}
+      <button type="button" onClick={volver} aria-label="Cerrar" data-cerrar-vuelta className="zona-toque" style={{ position: 'absolute', right: 16, top: 'calc(env(safe-area-inset-top,0px) + 14px)', zIndex: 5, width: 44, height: 44, borderRadius: '50%', background: 'rgba(23,27,48,.9)', border: '1.5px solid rgba(243,213,154,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, cursor: 'pointer' }}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={DORADO_CLARO} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <div data-vuelta-pantalla data-km={Math.round(vuelta.km)} className="relative min-h-0 flex-1 overflow-y-auto" style={{ overscrollBehavior: 'contain' }}>
         <div style={{ position: 'relative', minHeight: '100%' }}>
           <span aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
@@ -117,12 +123,7 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
           </span>
         <div style={{ position: 'relative', padding: '14px 16px 36px', maxWidth: 440, margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button type="button" onClick={volver} aria-label="Cerrar" data-cerrar-vuelta className="zona-toque" style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(255,253,248,.08)', border: '1.5px solid rgba(243,213,154,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, flex: 'none', cursor: 'pointer' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={DORADO_CLARO} strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
-            <h2 style={{ margin: 0, flex: 1, font: "400 30px/1 'Instrument Serif',serif" }}>
+            <h2 style={{ margin: 0, flex: 1, minHeight: 44, display: 'block', paddingRight: 56, lineHeight: '44px', font: "400 30px/44px 'Instrument Serif',serif" }}>
               La vuelta al <em style={{ color: DORADO_CLARO }}>mundo</em>
             </h2>
           </div>

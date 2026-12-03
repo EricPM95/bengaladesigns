@@ -9,6 +9,7 @@ import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
 import { FlagIcon } from '../../ui/FlagIcon'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { useSonidoAlSalir } from '../../../lib/useSonidoAlSalir'
 import { Estrellas, FONDO_NOCHE, ORO } from './base'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -265,6 +266,7 @@ export default function DestinoNuevo({ lista: listaDada, alAcabar }: { lista?: P
   const [i, setI] = useState(0)
   const [mapa, setMapa] = useState<{ destino: string | null } | null>(null)
   const grupo = grupos[i]
+  useSonidoAlSalir('llega_destino', Boolean(grupo), i)
   // Se apunta que se enseñó (solo en la app de verdad: no en el estudio de sonidos ni en las pruebas con lista dada).
   useEffect(() => {
     if (!grupo || listaDada) return

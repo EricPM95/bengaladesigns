@@ -7,7 +7,7 @@ import { FREE_TOUR_HORAS } from '../shared/routeEngine/freeTourHoras.js'
 import { nombreParaAviso, verPorDeLugar } from '../shared/verPor.js'
 import { etiquetasDeBarrio, gruposDeDia, sinEntradaPorSitio } from '../shared/routeEngine/fichaLugar.js'
 import { importanciaDeSitios } from '../shared/routeEngine/importanciaDeSitios.js'
-import { arrivalInfoFor, entradasDe, fotoOculta, ownPhotoFile, photosFor, tipsFor, wikimediaCreditFor, writtenDaysFor } from './engine/writtenDays.js'
+import { arrivalInfoFor, entradasDe, fotoOculta, fotoPropiaDeParada, ownPhotoFile, photosFor, tipsFor, wikimediaCreditFor, writtenDaysFor } from './engine/writtenDays.js'
 import { esNombreNuestro } from './engine/nombresDeFoto.js'
 import { sitiosGrandesDe } from '../shared/routeEngine/listasReservas.js'
 import { diasDeRuta } from '../shared/routeEngine/tripSkeleton.js'
@@ -5767,7 +5767,8 @@ function ownPhotoFor(name, city, dateIso) {
   if (!table) return null
   // (Tanda 10S3 §9) «Castillo de Sant'Angelo (por fuera)» —el nombre con el que el motor pide la foto de su forma de visita— sin foto propia con ese nombre caía a una búsqueda de Unsplash, que trajo el Castillo DE NOCHE
   // en una parada de día. Sin foto propia con el sufijo, vale la propia del sitio (la de día de siempre).
-  const foto = ownPhotoFile(table, name, dateIso) ?? (/\s\((?:por fuera|por dentro)\)$/i.test(String(name)) ? ownPhotoFile(table, String(name).replace(/\s\((?:por fuera|por dentro)\)$/i, ''), dateIso) : null)
+  // (V93c) El Free Tour pedido por su nombre (puesto a mano) lleva también la suya: `fotoPropiaDeParada`.
+  const foto = fotoPropiaDeParada(table, findPipelineV2Data(city), name, dateIso)
   if (!foto) return null
   const base = `${table.carpeta}/${foto.archivo}`
   // El crédito (Tanda 6f): `credito` {autor, licencia, enlace}; sin autor, la foto va sin línea de crédito. (Los campos antiguos autor/enlace/fuente siguen valiendo.)

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useSonidoAlSalir } from '../../../../lib/useSonidoAlSalir'
 import { Insignia } from '../../dibujos'
 import { sitiosDeColeccion } from '../../dibujos/Insignia'
 import { configDelPase, eur } from '../../../../lib/pagoPase'
@@ -71,6 +72,8 @@ export function diaDelSitioEnLaRuta(route: Route | null, nombre: string): string
 export function ColeccionesAntes({ estado, sinPase, ciudad, destino, cerrarHoja }: { estado: { colecciones: ColeccionDeEstado[]; con_tu_ruta_puedes_completar?: number | null }; sinPase: boolean; ciudad: string; destino: string; cerrarHoja: () => void }): ReactNode {
   const [abierta, setAbierta] = useState(false)
   const [filas, setFilas] = useState<Set<string>>(new Set())
+  // (V93c §5) Al abrir la franja, las colecciones salen una a una: con su sonido.
+  useSonidoAlSalir('antes_viaje', abierta, 'abierta')
   const route = useRouteStore((s) => s.route)
   const orden = ordenAntes(estado.colecciones)
   const puede = estado.con_tu_ruta_puedes_completar ?? orden.filter((c) => c.en_tu_ruta).length

@@ -50,7 +50,7 @@ function FilaDeLista({ viaje, etiqueta, onAbrir, editando, onEliminar }: { viaje
   )
 }
 
-export function ListaDeViajes({ grupos, antesDeLaApp, onVolver, onAbrirViaje, onAbrirAntes, editando, onEliminar }: { grupos: GrupoDeViajes[]; antesDeLaApp: number; onVolver: () => void; onAbrirViaje: (v: ResumenViaje, etiqueta: EtiquetaDeViaje) => void; onAbrirAntes: () => void; editando: boolean; onEliminar: (v: ResumenViaje) => void }): ReactNode {
+export function ListaDeViajes({ grupos, antesDeLaApp, onVolver, onAbrirViaje, onAbrirAntes, editando, onEliminar, menu }: { /** (V93c §2) El menú de abajo del Perfil. */ menu?: ReactNode; grupos: GrupoDeViajes[]; antesDeLaApp: number; onVolver: () => void; onAbrirViaje: (v: ResumenViaje, etiqueta: EtiquetaDeViaje) => void; onAbrirAntes: () => void; editando: boolean; onEliminar: (v: ResumenViaje) => void }): ReactNode {
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Todos mis viajes" data-lista-de-viajes className="fixed inset-0 z-[75] flex flex-col bg-bg text-text">
       <div style={{ padding: 'calc(env(safe-area-inset-top) + 10px) 18px 0', display: 'flex', flexDirection: 'column', gap: 10, flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none' }}>
@@ -87,6 +87,7 @@ export function ListaDeViajes({ grupos, antesDeLaApp, onVolver, onAbrirViaje, on
         )}
         <div style={{ height: 40, flex: 'none' }} />
       </div>
+      {menu}
     </div>,
     document.body,
   )

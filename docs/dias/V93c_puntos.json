@@ -1,0 +1,14 @@
+[
+ { "apartado": "1 · Pantalla completa", "punto": "Resumen del día, del viaje, «Tus logros en…», «Todos mis logros», destinos, fichas, [Volver a ver], vuelta al mundo y pasaporte: pantalla completa y solo la cruz arriba a la derecha", "estado": "hecho", "nota": "Regla añadida a CLAUDE.md.", "donde": "Logros y resúmenes." },
+ { "apartado": "1 · Fichas", "punto": "Cruz a la derecha y «En tu vitrina» a la izquierda", "estado": "hecho", "nota": "Cambia la V82.", "donde": "Cualquier ficha de logro." },
+ { "apartado": "2 · Perfil", "punto": "Menú de abajo que lleva al último viaje; sin cruz; ajustes en la tarjeta «Hola»; «+» encima del menú", "estado": "hecho", "nota": "", "donde": "Perfil." },
+ { "apartado": "3 · Sin viajes", "punto": "Las pantallas de siempre a cero, sin «Mis viajes» ni menú; al tocar un destino, su página", "estado": "parcial", "nota": "Probado con datos de prueba a cero, no con una cuenta nueva en el servidor de verdad.", "donde": "Perfil de una cuenta sin viajes." },
+ { "apartado": "4 · La vuelta al mundo", "punto": "Meta cruzada: logro de viajero después de los km; la de 40.075 km con tarjeta y sonido propios", "estado": "hecho", "nota": "La EXP se comprobó en la tabla del servidor; no con un viaje real acabado.", "donde": "Al acabar un viaje; estudio de sonidos." },
+ { "apartado": "5 · Sonidos", "punto": "Tabla de lo que se mueve y tarjetas que faltaban; primeros logros de cada tipo", "estado": "hecho", "nota": "6 sonidos provisionales.", "donde": "Panel › estudio de sonidos; DECISIONES_V93c." },
+ { "apartado": "6 · Ver resumen", "punto": "[Ver resumen del día] solo si se ganó algo nuevo", "estado": "hecho", "nota": "", "donde": "HOY, al acabar el día." },
+ { "apartado": "6b · Fotos", "punto": "Toda parada de Roma y Lanzarote con foto guardada; carga por capas; regla y prueba", "estado": "parcial", "nota": "La causa se miró en el código, no en el iPhone. 67 fotos antiguas sin autor apuntado. Dos fotos de Lanzarote mejorables.", "donde": "HOY y DÍAS." },
+ { "apartado": "6b · Un solo dorado", "punto": "Sin ubicación, [Cómo llegar] claro", "estado": "hecho", "nota": "", "donde": "HOY, tarjeta de la parada." },
+ { "apartado": "6b · Guarda un recuerdo", "punto": "Nunca en cola, descarte si llega tarde, máximo 2 al día; causa averiguada", "estado": "hecho", "nota": "El servidor no se ha acelerado.", "donde": "HOY, al marcar [He terminado]." },
+ { "apartado": "6b · Fin del día", "punto": "Nada sobre las fotos, nombres una vez, «Desmarcar…» debajo, sin pastillas", "estado": "hecho", "nota": "El enlace sale si la última parada se marcó en esta sesión (como el [Deshacer] de antes).", "donde": "HOY, al acabar el día." },
+ { "apartado": "7 · Pruebas", "punto": "pruebaV93c y las de la tanda", "estado": "hecho", "nota": "La batería entera queda para el final de la V95b por orden de Eric.", "donde": "scripts/destino/" }
+]

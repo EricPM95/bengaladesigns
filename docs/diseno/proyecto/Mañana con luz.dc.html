@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}@keyframes mlRise{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-4px);opacity:1}}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">HOY · MAÑANA CON LUZ</span><span style="font:400 40px/1 'Instrument Serif',serif">La tarjeta «Mañana», más clara</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <sc-for list="{{ scr }}" as="s" hint-placeholder-count="3">
+      <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+        <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">{{ s.id }} · {{ s.cap }}</span>
+        <div style="position:relative;width:375px;height:640px;flex:none;border-radius:48px;overflow:hidden;background:#F8F1E2;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
+          <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:30"></span>
+          <div style="position:absolute;left:0;right:0;top:62px;text-align:center;font:italic 400 24px/1 'Instrument Serif',serif;color:rgba(28,34,48,.55)">Hasta aquí, hoy</div>
+          <div style="position:absolute;left:16px;right:16px;top:116px;border-radius:30px;overflow:hidden;background:linear-gradient(180deg,#D9E6F4 0%,#EADFF0 30%,#F8DCDC 62%,#FCE6CC 100%);border:1px solid rgba(255,255,255,.8);box-shadow:0 22px 34px -22px rgba(120,80,100,.5)">
+            <span style="position:absolute;right:-50px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,240,1) 0%,rgba(255,214,190,.7) 34%,rgba(255,190,200,.25) 56%,transparent 70%);animation:mlRise 5s ease-in-out infinite"></span>
+            <span style="position:absolute;left:-30px;right:-30px;bottom:-40px;height:90px;border-radius:50%;background:rgba(255,255,255,.45);filter:blur(14px)"></span>
+            <div style="position:relative;padding:20px 20px 20px;display:flex;flex-direction:column;gap:12px">
+              <span style="display:flex;align-items:center;gap:8px;font:600 11px 'Geist Mono',monospace;letter-spacing:.2em;color:#9A5A52"><span style="width:7px;height:7px;border-radius:50%;background:#E2907E"></span>MAÑANA</span>
+              <b style="font:400 32px/1.08 'Instrument Serif',serif;color:#2C2438;text-wrap:balance">{{ s.title }}</b>
+              <span style="font:500 15px/1.4 'Geist';color:#4A4058;text-wrap:pretty">{{ s.text }}</span>
+              <sc-if value="{{ s.tips }}" hint-placeholder-val="{{ true }}">
+                <div style="border-radius:20px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9);padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+                  <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.18em;color:#9A5A52;padding-bottom:8px;border-bottom:1px solid rgba(154,90,82,.25)">{{ s.tipsT }}</span>
+                  <sc-for list="{{ s.rows }}" as="r" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:12px"><span style="flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#FFE3D0,#F4B9A6 60%,#E39A8E);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 6px 10px -6px rgba(160,70,70,.5);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6A2F34" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg></span><span style="flex:1;font:500 14px/1.35 'Geist';color:#2C2438"><b style="font-weight:700">{{ r.b }}</b>{{ r.t }}</span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+        <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">{{ s.note }}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals(){
+    const SHIRT='M9 3L4 6l2 4 2-1v11h8V9l2 1 2-4-5-3a3 3 0 0 1-6 0z';
+    const SUN='M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4 4l1.5 1.5M18.5 18.5L20 20M2 12h2M20 12h2M4 20l1.5-1.5M18.5 5.5L20 4';
+    const SHOE='M3 17c0-3 2-4 4-5l3-5 3 3c1 1 3 2 6 3 2 .5 3 1.5 3 4v1H3z';
+    return{scr:[
+      {id:'ML1',cap:'Un día normal · «Consejos para mañana»',title:'Mañana, viernes 4 · Vaticano',text:'Mañana empezamos visitando los Museos Vaticanos: tenemos entrada a las 9:00, así que llega a las 8:30.',tips:true,tipsT:'CONSEJOS PARA MAÑANA',rows:[{d:SHIRT,b:'Abrígate',t:': a primera hora estaremos a 0 °C, aunque a mediodía subirá a 11 °C.'},{d:SHOE,b:'Calzado cómodo',t:': hoy se camina mucho.'}],note:'Fondo de mañana temprano: crema y dorado suave, con un sol que sube. Los consejos van en su caja clara, con sus iconos. Sin botones dorados.'},
+      {id:'ML2',cap:'La víspera de la vuelta, con paradas',title:'Mañana, viernes 4 · Fontana de Trevi',text:'Mañana nos da tiempo a ver la Fontana de Trevi antes de ir al aeropuerto: tu vuelo sale a las 18:30.',tips:true,tipsT:'CONSEJOS PARA MAÑANA',rows:[{d:SUN,b:'Ve temprano',t:': a primera hora la fuente está casi vacía.'}],note:'El último día todavía tiene paradas: la frase las nombra y recuerda la hora del vuelo.'},
+      {id:'ML3',cap:'La víspera de la vuelta, sin paradas',title:'Mañana, viernes 4 · Vuelves a casa',text:'Mañana volvemos a casa. Esperamos que hayas disfrutado de Roma tanto como nosotros de acompañarte. Tu vuelo sale a las 18:30: deja la maleta hecha esta noche.',tips:false,tipsT:'',rows:[],note:'Sin paradas no hay consejos ni filas: solo la frase de despedida.'}]};
+  }
+}
+</script>
+</body>
+</html>

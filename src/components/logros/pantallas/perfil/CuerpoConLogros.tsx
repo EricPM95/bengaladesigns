@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { MapaDeDestinos } from '../../../primeraVez/MapaDeDestinos'
 import { Chapa } from '../../dibujos'
 import { agruparViajes } from '../../../perfil/agruparViajes'
-import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useEliminarViaje } from '../../../../lib/eliminarViaje'
 import { guardarPerfil, leerPerfilGuardado, mismoPerfil, uidDeLaSesion } from '../../../../lib/perfilEnCache'
 import { nombreVisible } from '../../../../lib/nombrePersona'
 import { usePerfilUi } from '../../../../store/usePerfilUi'
 import { BotonEditarViajes } from '../../../perfil/BotonEditarViajes'
+import { BotonAjustes } from '../../../perfil/BotonAjustes'
+import { BarraDelPerfil } from '../../../layout/BarraDelPerfil'
 import { PerfilEsqueleto } from '../../../perfil/PerfilEsqueleto'
 import { plural, cifrasDelPerfil, type ResumenViaje } from '../../../../lib/viajesPerfil'
 import { logrosActivos } from '../../../../lib/logros'
@@ -35,10 +36,10 @@ import { useAjustesUi } from '../../../../store/useAjustesUi'
 /**
  * EL PERFIL (Tanda 10N5, apartado 4: el orden nuevo, `Piezas/Perfil Orden` y `Piezas/Mis Viajes Tarjeta` de Design, exactamente igual). De arriba abajo:
  *   1. UNA sola cabecera: la foto en su moneda con el marco de nivel, «Hola, {nombre}», «Nivel 1 · Soñador» y, debajo, la EXP en pequeño (la barra y «0 / 500 · Te faltan 500 para el nivel 2»).
- *      Los ajustes y la ✕ van arriba a la derecha (los pinta PerfilSheet); ya no hay palabra «PERFIL».
+ *      (V93c) Los ajustes van en esta tarjeta, arriba a la derecha; ya no hay cruz ni palabra «PERFIL».
  *   2. «Mis viajes» en fila para deslizar de lado (el en curso o el próximo, primero; el siguiente asoma), «Ver todos (N)» a la derecha del título y los de antes de la app («Antes de la app · 3 países») como una tarjeta más, al final.
  *   3. «Mi vitrina» y «Mi pasaporte», sin tocar.   4. El billete del sorteo, abajo del todo.
- * El [+] flotante lo pinta PerfilSheet. Sin los logros: la misma cabecera sin EXP, sus viajes y su pasaporte de este móvil (ni vitrina, ni sorteo).
+ * El [+] y el menú de abajo los pinta PerfilSheet. (V93c §3) Sin ningún viaje, «Mis viajes» no sale. Sin los logros: la misma cabecera sin EXP, sus viajes y su pasaporte de este móvil (ni vitrina, ni sorteo).
  * Se abre AL MOMENTO: lo último que se vio del Perfil se guarda en el móvil (`perfilEnCache`) y sale al instante; los datos nuevos llegan por detrás y solo cambian lo que cambie.
  * Tanda 10N4: es el ÚNICO Perfil de la app; sin logros no pide NADA de logros al servidor.
  */
@@ -128,8 +129,9 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const eliminar = (viaje: ResumenViaje) => pedirEliminar(viaje, fotos ? (fotos.get(viaje.id) ?? 0) : null)
   const abrirDentro = (viaje: ResumenViaje) => (conLogros ? abrir({ t: 'viaje', tripId: viaje.id }) : onAbrirAlbum(viaje.id))
 
-  // «Mis viajes»: sale igual con y sin los datos del servidor.
-  const misViajes = (
+  // «Mis viajes»: sale igual con y sin los datos del servidor. (V93c §3) El viajero sin ningún viaje (ni de antes de la app) es el ÚNICO bloque que no ve: lo demás del Perfil sale igual, a cero.
+  const hayViajes = viajes.length > 0 || antes > 0
+  const misViajes = !hayViajes ? null : (
     <section data-mis-viajes style={{ marginTop: 40 }}>
       <div style={{ padding: '0 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
@@ -146,21 +148,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         )}
       </div>
       {/* (V41 §5.1, Eric) Sin el botón grande «Crear un viaje» bajo «Mis viajes»: para crear viajes están el globo («¿A dónde te apetece ir?») y el botón +. */}
-      {/* (V83, PV3) Sin viajes todavía: la tarjeta vacía con [Crea tu primer viaje] (sin «Ver todos» ni lápiz). El botón hace lo mismo que el [+] de abajo: abre «¿Qué quieres hacer?». */}
-      {viajes.length === 0 && antes === 0 && (
-        <div data-sin-viajes style={{ margin: '14px 20px 0', borderRadius: 26, background: '#FFFDF8', border: '1.5px dashed rgba(181,138,46,.55)', padding: '20px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center' }}>
-          <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: '50%', background: '#F3E6C4', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15l-8-5V4a1 1 0 0 0-2 0v6l-8 5v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L13 19v-4.5l8 2.5z" />
-            </svg>
-          </span>
-          <span style={{ font: "400 22px/1.1 'Instrument Serif',serif" }}>Aún no tienes viajes</span>
-          <button type="button" data-crear-primer-viaje onClick={() => document.querySelector<HTMLButtonElement>('[data-anadir-viaje]')?.click()} className="zona-toque" style={{ ...BOTON_ORO, height: 46, padding: '0 24px', borderRadius: 999, border: 'none', font: "700 14.5px 'Geist'", cursor: 'pointer' }}>
-            Crea tu primer viaje
-          </button>
-        </div>
-      )}
-      {(viajes.length > 0 || antes > 0) && (
+      {(
         <div data-fila-de-viajes data-ancho-tarjeta={anchoDeTarjeta} className="trazo-noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollSnapType: 'x mandatory', scrollPaddingLeft: 20, padding: '14px 20px 6px 20px', scrollbarWidth: 'none' }}>
           {enFila.map(({ viaje, etiqueta }) => (
             <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} />
@@ -184,7 +172,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     </section>
   )
 
-  // (V83) Ya no hay un Perfil distinto para el viajero nuevo (el mapa en el sitio de «Mis viajes»): «Mis viajes» vacío con [Crea tu primer viaje], y debajo lo mismo de siempre (PV3).
+  // (V83, V93c) No hay un Perfil distinto para el viajero nuevo: el mismo, a cero, sin «Mis viajes».
   const vistaDeViajes = misViajes
   // (V83) «¿A dónde te apetece ir?» ya no es la bola grande del Perfil: es una tarjeta (tres postales) que, al tocarla, abre la MISMA pantalla en grande de siempre (el globo con lo suyo de cada destino:
   // ya has estado, tu viaje). Va con «La vuelta al mundo» en una fila de dos tarjetas del mismo tamaño, para todos (también quien aún no tiene viajes: 0 km).
@@ -200,6 +188,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     <ListaDeViajes
       grupos={grupos}
       antesDeLaApp={antes}
+      menu={<BarraDelPerfil />}
       onVolver={() => setVerTodos(false)}
       onAbrirViaje={(v) => onAbrirViaje(v)}
       onAbrirAntes={() => abrir({ t: 'previos' })}
@@ -220,6 +209,9 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
             <h2 style={{ margin: 0, minWidth: 0, flex: 1, font: "400 34px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
               Hola, <em>{nombre}</em>
             </h2>
+            <span className="flex-none self-start">
+              <BotonAjustes />
+            </span>
           </div>
         </div>
         {vistaDeViajes}
@@ -254,9 +246,15 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
               </MarcoDeRango>
             </button>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, flex: 1 }}>
-              <h2 style={{ margin: 0, font: "400 36px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
-                Hola, <em>{nombre}</em>
-              </h2>
+              {/* (V93c §2) Los ajustes, arriba a la derecha de la tarjeta, junto al nombre. */}
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }} data-nombre-y-ajustes>
+                <h2 style={{ margin: 0, minWidth: 0, flex: 1, font: "400 34px/1 'Instrument Serif',serif", overflowWrap: 'anywhere' }}>
+                  Hola, <em>{nombre}</em>
+                </h2>
+                <span style={{ flex: 'none', margin: '-6px -6px 0 0' }}>
+                  <BotonAjustes />
+                </span>
+              </div>
               <span data-nivel-y-rango style={{ font: "600 13px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
                 {textoDeNivel(exp)}
               </span>
@@ -278,7 +276,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
 
       <div style={{ margin: '40px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
         {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+» (se llena desde la ficha de cada logro). */}
-        <VitrinaDelPerfil logros={perfil.vitrina.logros} recientes={perfil.vitrina.recientes} onAbrir={() => abrir({ t: 'todos', pestana: 'todos' })} />
+        <VitrinaDelPerfil logros={perfil.vitrina.logros} recientes={perfil.vitrina.recientes} onAbrir={() => abrir({ t: 'todos', pestana: !hayViajes && perfil.vitrina.logros === 0 ? 'vitrina' : 'todos' })} />
 
         {/* (10P, 1.8) Un solo «Mi pasaporte»: lo visitado, con su mapa en el círculo. */}
         <TarjetaPasaporte pasaporte={perfil.pasaporte} onAbrir={() => abrir({ t: 'pasaporte' })} />

@@ -85,11 +85,12 @@ for (const n of [0, 1, 6]) {
   const t = aTexto(html)
   // La cáscara de la pantalla: «PERFIL» y la ✕, «Créditos» y [+ Nuevo viaje] al final del todo.
   // 10N5: sin título «PERFIL»; la cabecera lleva solo los Ajustes y la ✕.
-  debe(/<header/.test(marco) && /data-ajustes/.test(marco), 'A', `con ${n} viajes: falta la cabecera con los Ajustes`)
-  debe(/aria-label="Cerrar el Perfil"/.test(marco), 'A', `con ${n} viajes: falta la ✕ para cerrar`)
+  // (V93c §2) Sin cabecera ni ✕: los Ajustes van en la tarjeta «Hola» y se sale con el menú de abajo.
+  debe(/data-ajustes/.test(marco) && /data-menu-del-perfil/.test(marco) === n > 0, 'A', `con ${n} viajes: faltan los Ajustes, o el menú no está (con viajes) o sobra (sin viajes)`)
+  debe(!/aria-label="Cerrar el Perfil"/.test(marco), 'A', `con ${n} viajes: sigue saliendo la ✕ (V93c: fuera)`)
   const iCred = marco.indexOf('>Créditos<')
   const iNuevo = marco.indexOf('data-anadir-viaje')
-  debe(iCred > 0 && iNuevo > iCred && marco.indexOf('<button', iNuevo) === -1, 'A', `con ${n} viajes: «Créditos» y el [+] flotante no están al final del todo, en ese orden`)
+  debe(iCred > 0 && iNuevo > iCred && marco.slice(iNuevo, marco.indexOf('data-menu-del-perfil')).indexOf('<button') === -1, 'A', `con ${n} viajes: «Créditos» y el [+] flotante no están al final del todo, en ese orden`)
   // (V37) antes → ahora → decisión de Eric (V31, Design «Boton Mas» versión C): el círculo del [+] pasó de 64 a 72 px (`BotonMas.tsx`); la prueba seguía pidiendo 64.
   debe(/width:72px;height:72px/.test(marco.slice(iNuevo - 300, iNuevo + 800)), 'A', `con ${n} viajes: el [+] flotante no es el círculo de 72 px del diseño (V31)`)
   // El cuerpo SIN logros: el perfil nuevo sin EXP, vitrina ni billete.
@@ -99,14 +100,15 @@ for (const n of [0, 1, 6]) {
   debe(/data-abrir-pasaporte/.test(html) && /disabled/.test(html.match(/<button[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? html.match(/<button[^>]*disabled[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? ''), 'A', `con ${n} viajes y sin logros: falta «Mi pasaporte» (de este móvil, sin abrir el de los logros)`)
   const c = cifrasDelPerfil(viajesDelPerfil(TODOS.slice(0, n), null, '2031-01-01'))
   debe(new RegExp(`${c.paises} ${c.paises === 1 ? 'país' : 'países'} · ${c.lugares} ${c.lugares === 1 ? 'destino' : 'destinos'}`).test(t.replace(/\n/g, ' ')), 'A', `con ${n} viajes: el pasaporte no dice «${c.paises} países · ${c.lugares} destinos» de los viajes guardados`)
-  debe(/Mis viajes/.test(t) && (n === 0 || new RegExp(`data-numero-de-viajes[^>]*>Ver todos \\(${n}\\)<`).test(html)), 'A', `con ${n} viajes: «Mis viajes» no lleva su número (${n})`)
+  // (V93c §3) Sin ningún viaje, «Mis viajes» no sale.
+  debe((n === 0 ? !/Mis viajes/.test(t) : /Mis viajes/.test(t)) && (n === 0 || new RegExp(`data-numero-de-viajes[^>]*>Ver todos \\(${n}\\)<`).test(html)), 'A', `con ${n} viajes: «Mis viajes» no lleva su número (${n})`)
   debe(!/Pronto podrás/.test(html) && !/Pronto podrás/.test(fuentePerfil), 'A', `con ${n} viajes: sigue «Pronto podrás guardar tus viajes en tu cuenta»`)
   debe(!/>Abierto</.test(html), 'A', `con ${n} viajes: sale la pastilla «Abierto», que ya no existe`)
   const filas = html.match(/data-viaje-del-perfil="/g) ?? []
   debe(filas.length === n, 'A', `con ${n} viajes se pintan ${filas.length} tarjetas`)
   const lista = viajesDelPerfil(TODOS.slice(0, n), null, '2031-01-01')
   for (const v of lista) debe(t.includes(v.destino) && t.includes(v.cuando) && t.includes(`${v.dias} ${v.dias === 1 ? 'día' : 'días'}`) && !/\d fotos/.test(t), 'A', `con ${n} viajes: la tarjeta de «${v.rotulo}» no lleva el destino y su fecha (sin pastilla de fotos desde la 10N5)`)
-  if (n === 0) debe(/Aún no tienes viajes/.test(t), 'A', 'con 0 viajes falta «Aún no tienes viajes guardados…»')
+  if (n === 0) debe(!/Aún no tienes viajes/.test(t), 'A', 'con 0 viajes sigue el hueco «Aún no tienes viajes guardados…» (V93c: fuera)')
 }
 // Un solo Perfil: el código del viejo ya no existe.
 debe(!/cuerpoDeSiempre|CabeceraDeSiempre|FilaDeViaje|MapaMisViajes/.test(fuentePerfil), 'A', 'PerfilSheet todavía lleva código del Perfil viejo (cuerpoDeSiempre, CabeceraDeSiempre, FilaDeViaje, MapaMisViajes o una rama por logrosActivos)')

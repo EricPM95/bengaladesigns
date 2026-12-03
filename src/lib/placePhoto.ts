@@ -162,6 +162,8 @@ export async function fetchPlacePhotoDetail(name: string, city: string, wikipedi
   const pending = inFlight.get(key)
   if (pending) return pending
 
+  // (V93c §6b) Un fallo (sin cobertura, 6 s sin contestar, el servidor caído) NO es «sin foto»: no se apunta, y la próxima vez que se pida se vuelve a preguntar.
+  let fallo = false
   const job = (async () => {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS)
@@ -172,7 +174,10 @@ export async function fetchPlacePhotoDetail(name: string, city: string, wikipedi
         body: JSON.stringify({ name, city, wikipedia_title: wikipediaTitle ?? null, ...(dateIso ? { date: dateIso } : {}), ...(excludeOwn ? { exclude_own: true } : {}) }),
         signal: controller.signal,
       })
-      if (!response.ok) return null
+      if (!response.ok) {
+        fallo = true
+        return null
+      }
       const data = await response.json()
       if (data?.photo_source === 'unsplash') {
         const photo: PlacePhoto = {
@@ -229,6 +234,7 @@ export async function fetchPlacePhotoDetail(name: string, city: string, wikipedi
       }
       return null
     } catch {
+      fallo = true
       return null
     } finally {
       clearTimeout(timeout)
@@ -238,7 +244,7 @@ export async function fetchPlacePhotoDetail(name: string, city: string, wikipedi
   inFlight.set(key, job)
   const result = await job
   inFlight.delete(key)
-  cache.set(key, result)
+  if (!fallo) cache.set(key, result)
   if (result) writeStored(key, result)
   return result
 }

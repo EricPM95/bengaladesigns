@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { CirculoDelDescanso } from '../../../descanso/BloqueDescanso'
 import { textoDuracion, tituloDelDescanso } from '../../../../lib/descanso'
-import { ImagenConFundido } from '../../../ui/ImagenConFundido'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import type { Reservation } from '../../../../lib/bookings'
 import { displayStopName } from '../../../../lib/format'
@@ -41,7 +40,7 @@ import { fotoDeParada } from '../../../logros/visto/VistoFlujo'
 import { TuEntradaEnHoy } from '../TuEntradaEnHoy'
 import { Cruz, HojaV2 } from './HojasV2'
 import { ParadaFotoDeParada } from './ParadaFoto'
-import { useFotoDeParada } from './useFotoDeParada'
+import { FotoDeLaParada } from './FotoDeLaParada'
 import { ExtraDeParada } from './ExtraDeParada'
 import { BotonCambiarPlan, D_RELOJ, Opcion } from './CambiarPlan'
 import { AvisoMasTiempo } from './MasTiempo'
@@ -144,18 +143,7 @@ export function LineaDelLogro({ texto }: { texto: string }) {
 /* La tarjeta de la siguiente parada (V2: «Ya estás aquí» y «De camino») */
 /* ------------------------------------------------------------------ */
 
-/** La foto de la parada de arriba de la tarjeta (nunca el mapa; sin foto, el fondo de color de siempre) con su degradado. */
-function FotoDeLaParada({ parada, ciudad, dateIso, alto, children }: { parada: Stop; ciudad: string; dateIso: string; alto: number; children?: ReactNode }) {
-  const foto = useFotoDeParada(parada, ciudad, dateIso)
-  const [fallo, setFallo] = useState(false)
-  return (
-    <div data-hoy-foto-parada className="relative overflow-hidden" style={{ height: alto, background: 'linear-gradient(150deg,#6B5A44,#2A3141)' }}>
-      {foto && !fallo && <ImagenConFundido src={foto} fondo="transparent" onError={() => setFallo(true)} />}
-      <span className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(20,16,10,.4) 0%,rgba(20,16,10,0) 38%,rgba(20,16,10,.78) 100%)' }} />
-      {children}
-    </div>
-  )
-}
+/* La foto de arriba de la tarjeta: `FotoDeLaParada` (./FotoDeLaParada.tsx, V93c). */
 
 /** (Noche 24-25 nov; Design «Parada Tarjeta» T1-T3) La tarjeta de la parada: esquinas de 28, fondo marfil claro, filo finito y sombra suave. */
 export const TARJETA_PARADA = { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 20px 34px -24px rgba(28,34,48,.5)' } as const
@@ -538,6 +526,8 @@ export function TarjetaParada(p: PropsParada) {
   const origenDelPlan = anterior && !anterior.isBreak ? displayStopName(anterior.name) : null
   const minutosCaja = zona === 'fuera' || !trayecto ? '—' : `${trayecto.min} min`
   // (V63 §9) La tarjeta dice SIEMPRE desde dónde cuenta de verdad la cifra («13 min · Desde la Casa-Museo»): `trayecto.origenNombre` es la parada anterior (o el punto del que el motor la contó).
+  // (V93c §6b) Un solo dorado: mientras sale «Sin tu ubicación…» (con su [Usar mi ubicación] dorado), [Cómo llegar] va claro con borde.
+  const estiloComoLlegar = zona === 'sin' && !p.cerrada ? BOTON_CLARO : BOTON_ORO_A
   const subCaja = zona === 'fuera' ? 'Estás lejos' : zona === 'ruta' ? 'Desde ti' : trayecto?.origenNombre ? `Desde ${conArticulo(trayecto.origenNombre)}` : desdeDonde(origenDelPlan, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null)
   return (
     <>
@@ -602,12 +592,12 @@ export function TarjetaParada(p: PropsParada) {
           )}
           <div className="flex gap-[9px]">
             {p.cerrada ? null : comoLlegar ? (
-              <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="flex h-[52px] flex-[1.5] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO_A}>
+              <a href={comoLlegar} target="_blank" rel="noopener noreferrer" data-hoy-como-llegar className="flex h-[52px] flex-[1.5] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold no-underline" style={estiloComoLlegar}>
                 <Icono nombre="comoIr" size={17} grosor={2} />
                 Cómo llegar
               </a>
             ) : (
-              <span className="flex h-[52px] flex-[1.5] items-center justify-center rounded-2xl text-[15px] font-bold opacity-50" style={BOTON_ORO_A}>Cómo llegar</span>
+              <span className="flex h-[52px] flex-[1.5] items-center justify-center rounded-2xl text-[15px] font-bold opacity-50" style={estiloComoLlegar}>Cómo llegar</span>
             )}
             {/* HOY2 (B): [Cambiar plan] sustituye a [No me da tiempo] (v2/CambiarPlan.tsx) */}
             <BotonCambiarPlan route={route} day={day} dateIso={dateIso} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMin} onSaltar={p.onSaltar} cerrada={p.cerrada} />

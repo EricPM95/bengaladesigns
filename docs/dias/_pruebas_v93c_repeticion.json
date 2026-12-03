@@ -1,0 +1,245 @@
+[
+ {
+  "f": "pruebaV93b.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 122,
+  "ultimas": "80 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV85.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 60,
+  "ultimas": "102 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV86i.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 87,
+  "ultimas": "69 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 115,
+  "ultimas": "Prueba de la Tanda V36C: 171 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV82.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 54,
+  "ultimas": "56 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaV86c.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 146,
+  "ultimas": "44 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV92.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 64,
+  "ultimas": "66 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV8.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 32,
+  "ultimas": "35 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 30,
+  "ultimas": "Prueba de la Tanda V38C: 129 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV38_resumen.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 19,
+  "ultimas": "Prueba de la Tanda V38 (resumen): 28 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaCorr6z6_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "58 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaFase6y4_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "152 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaTanda6z6d.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "6z6d: 37 comprobaciones, 0 fallos."
+ },
+ {
+  "f": "pruebaTanda10N5_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 320,
+  "ultimas": "La prueba del perfil con otro orden (10N5): 47 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N4_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 28,
+  "ultimas": "La prueba del perfil único y «Tu parte» (10N4): 27 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV31.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 51,
+  "ultimas": "Prueba de la Tanda V31: 64 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV39_bola.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 15,
+  "ultimas": "Prueba de la Tanda V39 (bola): 28 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaJutrip.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 73,
+  "ultimas": "Prueba de JUTRIP: 130 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV83.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 54,
+  "ultimas": "92 comprobaciones, 0 fallos"
+ },
+ {
+  "f": "pruebaFotosLanzarote.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 0,
+  "ultimas": "Prueba de las fotos de Lanzarote: 246 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaTanda10N3_perfil.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 96,
+  "ultimas": "59 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV93a.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 213,
+  "ultimas": "84 de 84 comprobaciones bien · 0 fallos"
+ },
+ {
+  "f": "pruebaLogros1.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 6,
+  "ultimas": "La prueba de los logros: 459 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaLogros2.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 1,
+  "ultimas": "La prueba de los logros en la app: 53 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36_cliente.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 357,
+  "ultimas": "Prueba de la Tanda V36 (cliente): 33 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36_servidor.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 3,
+  "ultimas": "La prueba de la V36 (servidor): 31 comprobaciones · 0 fallos"
+ },
+ {
+  "f": "pruebaV36B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "mal": false,
+  "porTiempo": false,
+  "seg": 28,
+  "ultimas": "Prueba de la Tanda V36B: 41 comprobaciones · 0 fallos"
+ }
+]

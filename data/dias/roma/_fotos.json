@@ -13,10 +13,6 @@
       "motivo": "Wikipedia servía el reloj del Quirinal (6h-orologioQuirinale.jpg), que no es Trastevere."
     },
     {
-      "lugar": "Borgo Pio",
-      "motivo": "Compartía con Via dei Coronari la foto del Passetto di Borgo (Passetto_di_Borgo_from_Castel_Sant'Angelo…): no es la calle."
-    },
-    {
       "lugar": "Excursión a Florencia y Pisa",
       "motivo": "Wikipedia servía un manuscrito (MauriceManuscript.jpg), ni Florencia ni Pisa."
     },
@@ -1431,6 +1427,312 @@
         "autor": "Krzysztof Golik",
         "licencia": "CC BY-SA 4.0",
         "enlace": "https://commons.wikimedia.org/wiki/File:View_of_Rome_from_Piazza_San_Pietro_in_Montorio_(2).jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_isla_tiberina.jpg",
+      "lugares": [
+        "Isla Tiberina"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Livioandronico2013",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Isola_Tiberina_2014.JPG",
+      "credito": {
+        "autor": "Livioandronico2013",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Isola_Tiberina_2014.JPG"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_fuente_de_las_tortugas.jpg",
+      "lugares": [
+        "Fuente de las Tortugas"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Livioandronico2013",
+      "enlace": "https://commons.wikimedia.org/wiki/File:The_Turtle_Fountain.jpg",
+      "credito": {
+        "autor": "Livioandronico2013",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:The_Turtle_Fountain.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_largo_di_torre_argentina.jpg",
+      "lugares": [
+        "Largo di Torre Argentina"
+      ],
+      "cuando": "dia",
+      "ancho": 1280,
+      "fuente": "Wikimedia Commons · Dominio público",
+      "autor": "Adam Carr (Wikipedia en inglés)",
+      "enlace": "https://commons.wikimedia.org/wiki/File:PICT0510_-_Largo_di_Torre_Argentina.jpg",
+      "credito": {
+        "autor": "Adam Carr (Wikipedia en inglés)",
+        "licencia": "Dominio público",
+        "enlace": "https://commons.wikimedia.org/wiki/File:PICT0510_-_Largo_di_Torre_Argentina.jpg"
+      },
+      "derechos": "dominio público"
+    },
+    {
+      "archivo": "dia_elefantino_de_bernini.jpg",
+      "lugares": [
+        "Elefantino de Bernini"
+      ],
+      "cuando": "dia",
+      "ancho": 1473,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Petar Milošević",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Elephant_and_Obelisk_-_Bernini.jpg",
+      "credito": {
+        "autor": "Petar Milošević",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Elephant_and_Obelisk_-_Bernini.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_santa_maria_sopra_minerva.jpg",
+      "lugares": [
+        "Iglesia de Santa Maria sopra Minerva"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Merulana",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Santa_Maria_sopra_Minerva.jpg",
+      "credito": {
+        "autor": "Merulana",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Santa_Maria_sopra_Minerva.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_campo_de_fiori.jpg",
+      "lugares": [
+        "Campo de' Fiori"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Myrabella",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Campo_dei_Fiori.jpg",
+      "credito": {
+        "autor": "Myrabella",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Campo_dei_Fiori.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_san_luigi_dei_francesi.jpg",
+      "lugares": [
+        "Iglesia de San Luigi dei Francesi"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Chabe01",
+      "enlace": "https://commons.wikimedia.org/wiki/File:%C3%89glise_San_Luigi_Francesi_-_Rome_(IT62)_-_2021-08-28_-_2.jpg",
+      "credito": {
+        "autor": "Chabe01",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:%C3%89glise_San_Luigi_Francesi_-_Rome_(IT62)_-_2021-08-28_-_2.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_tempietto_de_bramante.jpg",
+      "lugares": [
+        "San Pietro in Montorio y Tempietto de Bramante"
+      ],
+      "cuando": "dia",
+      "ancho": 1323,
+      "fuente": "Wikimedia Commons · CC BY 4.0",
+      "autor": "Labicanense",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Tempietto_di_San_Pietro_in_Montorio.jpg",
+      "credito": {
+        "autor": "Labicanense",
+        "licencia": "CC BY 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Tempietto_di_San_Pietro_in_Montorio.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_monti.jpg",
+      "lugares": [
+        "Monti"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Lalupa",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Monti_-_via_Panisperna_1040339.JPG",
+      "credito": {
+        "autor": "Lalupa",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Monti_-_via_Panisperna_1040339.JPG"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_plaza_farnese.jpg",
+      "lugares": [
+        "Plaza Farnese"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · Dominio público",
+      "autor": "Jensens",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Piazza_Farnese_Rome.jpg",
+      "credito": {
+        "autor": "Jensens",
+        "licencia": "Dominio público",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Piazza_Farnese_Rome.jpg"
+      },
+      "derechos": "dominio público"
+    },
+    {
+      "archivo": "dia_via_del_corso.jpg",
+      "lugares": [
+        "Via del Corso"
+      ],
+      "cuando": "dia",
+      "ancho": 1165,
+      "fuente": "Wikimedia Commons · CC BY 2.0",
+      "autor": "Gil",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Via_del_Corso_(cropped).jpg",
+      "credito": {
+        "autor": "Gil",
+        "licencia": "CC BY 2.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Via_del_Corso_(cropped).jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_plaza_trilussa.jpg",
+      "lugares": [
+        "Plaza Trilussa"
+      ],
+      "cuando": "dia",
+      "ancho": 1331,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Peter1936F",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Fontana_di_Ponte_Sisto.jpg",
+      "credito": {
+        "autor": "Peter1936F",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Fontana_di_Ponte_Sisto.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_bioparco.jpg",
+      "lugares": [
+        "Bioparque de Roma"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Alinti",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Ingresso_bioparco_2.JPG",
+      "credito": {
+        "autor": "Alinti",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Ingresso_bioparco_2.JPG"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_santa_maria_della_vittoria.jpg",
+      "lugares": [
+        "Iglesia de Santa Maria della Vittoria"
+      ],
+      "cuando": "dia",
+      "ancho": 1404,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Architas",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Vittoria_in_Rome_-_Front.jpg",
+      "credito": {
+        "autor": "Architas",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Santa_Maria_della_Vittoria_in_Rome_-_Front.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_quartiere_coppede.jpg",
+      "lugares": [
+        "Quartiere Coppedè"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
+      "autor": "Andrea Bertozzi",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Quartiere_Copped%C3%A9_13.jpg",
+      "credito": {
+        "autor": "Andrea Bertozzi",
+        "licencia": "CC BY-SA 4.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Quartiere_Copped%C3%A9_13.jpg"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_borgo_pio.jpg",
+      "lugares": [
+        "Borgo Pio"
+      ],
+      "cuando": "dia",
+      "ancho": 1500,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Carlomorino",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Borgo_2947.JPG",
+      "credito": {
+        "autor": "Carlomorino",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Borgo_2947.JPG"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_colle_oppio.jpg",
+      "lugares": [
+        "Colle Oppio"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Shardan",
+      "enlace": "https://commons.wikimedia.org/wiki/File:Il_Colosseo_dal_parco_di_Colle_Oppio.JPG",
+      "credito": {
+        "autor": "Shardan",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:Il_Colosseo_dal_parco_di_Colle_Oppio.JPG"
+      },
+      "derechos": "libre (con crédito)"
+    },
+    {
+      "archivo": "dia_mercadillo_navidad_navona.jpg",
+      "lugares": [
+        "Mercadillo de Navidad de Piazza Navona"
+      ],
+      "cuando": "dia",
+      "ancho": 1600,
+      "fuente": "Wikimedia Commons · CC BY-SA 3.0",
+      "autor": "Mitravabanerjee",
+      "enlace": "https://commons.wikimedia.org/wiki/File:PIAZZA_DE_NAVONA,_ROME.JPG",
+      "credito": {
+        "autor": "Mitravabanerjee",
+        "licencia": "CC BY-SA 3.0",
+        "enlace": "https://commons.wikimedia.org/wiki/File:PIAZZA_DE_NAVONA,_ROME.JPG"
       },
       "derechos": "libre (con crédito)"
     }

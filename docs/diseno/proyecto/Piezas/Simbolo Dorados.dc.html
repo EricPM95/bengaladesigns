@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@keyframes sdDrop{0%{opacity:0;transform:translateY(-70px) scale(1.25)}65%{opacity:1}100%{opacity:1;transform:none}}@keyframes sdSpin{to{transform:rotate(360deg)}}@keyframes sdRay{0%,100%{opacity:.45}50%{opacity:1}}@keyframes sdGl{0%{transform:translateX(-140px)}60%,100%{transform:translateX(280px)}}</style>
+</helmet>
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 240 240" style="display:block;overflow:visible">
+<defs>
+<linearGradient id="{{ u }}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFBEA"></stop><stop offset=".38" stop-color="#F3D98F"></stop><stop offset=".7" stop-color="#D9A93E"></stop><stop offset="1" stop-color="#A57420"></stop></linearGradient>
+<linearGradient id="{{ u }}c2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"></stop><stop offset=".5" stop-color="#E7BE62"></stop><stop offset="1" stop-color="#B4812A"></stop></linearGradient>
+<linearGradient id="{{ u }}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"></stop><stop offset=".5" stop-color="#D9AE52"></stop><stop offset="1" stop-color="#8A6420"></stop></linearGradient>
+<linearGradient id="{{ u }}n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4E1DA"></stop><stop offset="1" stop-color="#8E8A80"></stop></linearGradient>
+<radialGradient id="{{ u }}h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".9"></stop><stop offset="1" stop-color="#FFE9A0" stop-opacity="0"></stop></radialGradient>
+<linearGradient id="{{ u }}sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"></stop><stop offset=".5" stop-color="#fff" stop-opacity=".8"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient>
+</defs>
+<ellipse cx="120" cy="226" rx="84" ry="8" fill="rgba(0,0,0,.3)"></ellipse>
+<sc-if value="{{ rays }}" hint-placeholder-val="{{ false }}"><g style="animation:sdRay 2.4s ease-in-out infinite"><ellipse cx="120" cy="112" rx="112" ry="100" fill="url(#{{ u }}h)"></ellipse></g></sc-if>
+<sc-if value="{{ isL }}" hint-placeholder-val="{{ true }}">
+<g><g transform="translate(0 -26)" fill="none" stroke="#C9972F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M40 152H200" stroke-width="1.4" opacity=".7"></path><path d="M46 152V126Q46 112 70 110Q94 112 94 126V152"></path><path d="M51 152v-9a3.5 3.5 0 0 1 7 0v9M51 134v-8a3.5 3.5 0 0 1 7 0v8M59.5 152v-9a3.5 3.5 0 0 1 7 0v9M59.5 134v-8a3.5 3.5 0 0 1 7 0v8M68 152v-9a3.5 3.5 0 0 1 7 0v9M68 134v-8a3.5 3.5 0 0 1 7 0v8M76.5 152v-9a3.5 3.5 0 0 1 7 0v9M76.5 134v-8a3.5 3.5 0 0 1 7 0v8M85 152v-9a3.5 3.5 0 0 1 7 0v9M85 134v-8a3.5 3.5 0 0 1 7 0v8" stroke-width="1.2" opacity=".75"></path><path d="M46 126H94" stroke-width="1.2" opacity=".75"></path><path d="M100 152V122Q100 90 118 84Q136 90 136 122V152"></path><path d="M113 84V74H123V84M118 74V64M114 68H122"></path><path d="M100 122H136M108 122V152M128 122V152" stroke-width="1.2" opacity=".7"></path><path d="M146 134Q146 104 166 102Q186 104 186 134" stroke-width="1.4"></path><path d="M140 152V134L166 119L192 134V152"></path><path d="M148 134V152M155 134V152M162 134V152M169 134V152M176 134V152M183 134V152" stroke-width="1.2" opacity=".75"></path></g>
+<path d="{{ ribbon }}" fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linejoin="round"></path>
+<sc-for list="{{ leaves }}" as="l" hint-placeholder-count="20"><g transform="{{ l.tf }}"><path d="M-12 0C-6 -6 6 -6 12 0C6 6 -6 6 -12 0Z" fill="url(#{{ u }}{{ l.f }})" stroke="#fff" stroke-opacity=".9" stroke-width="1.3"></path><path d="M-12 0C-6 -6 6 -6 12 0L-12 0Z" fill="#fff" opacity=".35"></path><path d="M-9 0H9" stroke="#8A5C16" stroke-width=".9" opacity=".55"></path></g></sc-for>
+<path d="M120 204Q118 218 108 226M120 204Q122 218 132 226" fill="none" stroke="#A57420" stroke-width="3" stroke-linecap="round"></path>
+</g>
+</sc-if>
+<sc-if value="{{ isV }}" hint-placeholder-val="{{ false }}"><g>
+<ellipse cx="120" cy="180" rx="98" ry="9" fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"></ellipse>
+<path d="M26 178L92 70Q120 56 148 70L214 178Z" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.8" stroke-linejoin="round"></path>
+<path d="M26 178L92 70Q106 63 120 62L120 178Z" fill="#fff" opacity=".3"></path>
+<path d="M148 70L214 178H170Z" fill="#8A5C16" opacity=".28"></path>
+<path d="M94 71Q120 82 146 71" fill="none" stroke="#8A5C16" stroke-width="1.8" opacity=".65" stroke-linecap="round"></path>
+<path d="M112 80C108 98 117 108 112 130M130 82C135 100 128 114 134 138" fill="none" stroke="#A57420" stroke-width="3" opacity=".6" stroke-linecap="round"></path>
+<path d="M120 62V30" stroke="#C9972F" stroke-width="3.6" stroke-linecap="round"></path>
+<g style="transform-box:fill-box;transform-origin:center;animation:sdSpin 7s linear infinite"><path d="M120 30C111 20 111 8 120 4C129 8 129 20 120 30Z" transform="rotate(0 120 30)" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" stroke-linejoin="round"></path><path d="M120 30C111 20 111 8 120 4C129 8 129 20 120 30Z" transform="rotate(90 120 30)" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" stroke-linejoin="round"></path><path d="M120 30C111 20 111 8 120 4C129 8 129 20 120 30Z" transform="rotate(180 120 30)" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" stroke-linejoin="round"></path><path d="M120 30C111 20 111 8 120 4C129 8 129 20 120 30Z" transform="rotate(270 120 30)" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.5" stroke-linejoin="round"></path></g>
+<circle cx="120" cy="30" r="4.2" fill="#fff" stroke="#C9972F" stroke-width="1.4"></circle>
+</g></sc-if>
+<sc-if value="{{ isW }}" hint-placeholder-val="{{ false }}">
+<ellipse cx="124" cy="136" rx="92" ry="8" fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"></ellipse>
+<path d="M188 86C204 90 210 104 206 120C199 110 193 102 185 98Z" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"></path>
+<path d="M64 76C80 66 120 70 150 68C170 66 184 72 188 86C190 98 186 104 180 108L184 130L174 130L170 112L160 112L160 130L150 130L148 112L106 114L104 130L94 130L92 112L78 112L78 130L68 130L70 108C62 100 58 88 64 76Z" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".95" stroke-width="1.8" stroke-linejoin="round"></path>
+<path d="M64 76C80 66 120 70 150 68L146 82C120 80 84 82 64 90Z" fill="#fff" opacity=".42"></path>
+<path d="M150 70C170 68 184 74 188 88C190 100 186 104 180 108L176 96C176 82 166 76 150 74Z" fill="#8A5C16" opacity=".3"></path>
+<path d="M70 70C66 60 58 54 46 52L30 60C25 64 29 69 36 69L47 71C52 77 60 83 72 86Z" fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".95" stroke-width="1.8" stroke-linejoin="round"></path>
+<path d="M60 54L57 38L71 50Z" fill="url(#{{ u }}c)" stroke="#fff" stroke-opacity=".9" stroke-width="1.4" stroke-linejoin="round"></path>
+<path d="M46 52L30 60C27 62 27 65 30 66L34 62Z" fill="#fff" opacity=".45"></path>
+<circle cx="50" cy="60" r="2.3" fill="#3A2A0C"></circle><circle cx="29" cy="64" r="2" fill="#3A2A0C"></circle>
+<path d="M72 72L66 80L74 78L68 88L78 82M82 70L76 80L86 76" fill="none" stroke="#8A5C16" stroke-width="1.5" opacity=".55" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M92 90C100 92 110 91 120 88M90 98C102 100 114 99 128 95" fill="none" stroke="#8A5C16" stroke-width="1.5" opacity=".5" stroke-linecap="round"></path>
+<g fill="url(#{{ u }}c2)" stroke="#fff" stroke-opacity=".9" stroke-width="1.4"><ellipse cx="118" cy="122" rx="9" ry="5"></ellipse><circle cx="108" cy="119" r="4.5"></circle><ellipse cx="136" cy="123" rx="9" ry="5"></ellipse><circle cx="146" cy="120" r="4.5"></circle></g>
+</sc-if>
+<sc-for list="{{ shields }}" as="s" hint-placeholder-count="5"><g style="{{ s.anim }}"><g transform="{{ s.tf }}"><path d="M50 3l40 16v44c0 22-18 36-40 42C28 99 10 85 10 63V19z" fill="url(#{{ u }}{{ s.f }})" stroke="rgba(255,248,220,.95)" stroke-width="2.6"></path><path d="M50 3l40 16v44c0 22-18 36-40 42z" fill="#7A5214" opacity=".2"></path><path d="M50 12l32 13v38c0 16-14 27-32 33C32 90 18 79 18 63V25z" fill="{{ s.inner }}"></path><sc-if value="{{ s.st }}" hint-placeholder-val="{{ true }}"><path d="M50 38l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="{{ s.star }}"></path></sc-if><sc-if value="{{ s.k0 }}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ s.star }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 5) scale(.9)"><path d="M50 90V44M36 90H64"/><ellipse cx="50" cy="22" rx="5.5" ry="13" transform="rotate(0 50 38)"/><ellipse cx="50" cy="22" rx="5.5" ry="13" transform="rotate(90 50 38)"/><ellipse cx="50" cy="22" rx="5.5" ry="13" transform="rotate(180 50 38)"/><ellipse cx="50" cy="22" rx="5.5" ry="13" transform="rotate(270 50 38)"/><circle cx="50" cy="38" r="3.4"/></g></sc-if><sc-if value="{{ s.k1 }}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ s.star }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 5) scale(.9)"><path d="M50 92V40M38 92H62"/><path d="M20 40H80M80 40L66 28M80 40L66 52M20 40L10 30M20 40L10 50"/></g></sc-if><sc-if value="{{ s.k2 }}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ s.star }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 5) scale(.9)"><path d="M50 94V30M38 94H62"/><g transform="translate(40 34) scale(1 1)"><path d="M-11 0C-6 -7 3 -7 8 0C3 7 -6 7 -11 0Z"/><path d="M8 0L15 -6V6Z"/><path d="M-1 -5.5L1 -9M-1 5.5L1 9"/></g><g transform="translate(60 50) scale(-1 1)"><path d="M-11 0C-6 -7 3 -7 8 0C3 7 -6 7 -11 0Z"/><path d="M8 0L15 -6V6Z"/><path d="M-1 -5.5L1 -9M-1 5.5L1 9"/></g><g transform="translate(40 66) scale(1 1)"><path d="M-11 0C-6 -7 3 -7 8 0C3 7 -6 7 -11 0Z"/><path d="M8 0L15 -6V6Z"/><path d="M-1 -5.5L1 -9M-1 5.5L1 9"/></g><g transform="translate(60 80) scale(-0.9 0.9)"><path d="M-11 0C-6 -7 3 -7 8 0C3 7 -6 7 -11 0Z"/><path d="M8 0L15 -6V6Z"/><path d="M-1 -5.5L1 -9M-1 5.5L1 9"/></g></g></sc-if><sc-if value="{{ s.k3 }}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ s.star }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 5) scale(.9)"><path d="M36 42C36 31 42 26 50 26S64 31 64 42C64 53 58 60 50 63C42 60 36 53 36 42Z"/><path d="M38 33L31 19L44 28M62 33L69 19L56 28M42 41l5 2M58 41l-5 2M44 52C47 55 53 55 56 52"/><path d="M50 66V92M41 72V62M59 72V62M41 72H59"/></g></sc-if><sc-if value="{{ s.k4 }}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="{{ s.star }}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(5 5) scale(.9)"><path d="M50 94V16M38 94H62"/><g transform="rotate(-14 50 30)"><rect x="43.5" y="23.5" width="13" height="13"/><path d="M43.5 23.5L47.14 20.64H60.14L56.5 23.5M56.5 23.5V36.5L60.14 33.64V20.64"/></g><g transform="rotate(10 50 50)"><rect x="42.5" y="42.5" width="15" height="15"/><path d="M42.5 42.5L46.7 39.2H61.7L57.5 42.5M57.5 42.5V57.5L61.7 54.2V39.2"/></g><g transform="rotate(-8 50 70)"><rect x="43.5" y="63.5" width="13" height="13"/><path d="M43.5 63.5L47.14 60.64H60.14L56.5 63.5M56.5 63.5V76.5L60.14 73.64V60.64"/></g></g></sc-if><path d="M14 20L50 6L50 40L14 36Z" fill="#fff" opacity=".3"></path></g></g></sc-for>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:240,&quot;height&quot;:240},&quot;kind&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;laurel&quot;,&quot;loba&quot;,&quot;volcan&quot;],&quot;default&quot;:&quot;laurel&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;size&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:240,&quot;tsType&quot;:&quot;number&quot;},&quot;set&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;0,1,2,3,4&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;rays&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;enter&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;}}">
+let SU=0;
+class Component extends DCLogic {
+  u='sd'+(SU++);
+  renderVals(){
+    const p=this.props,S=Number(p.size)||240,kind=p.kind==='loba'?'loba':p.kind==='volcan'?'volcan':'laurel';
+    const lit=String(p.set==null?'0,1,2,3,4':p.set).split(',').filter(x=>x!=='').map(Number);
+    const on=(p.enter===true||p.enter==='true'),L=kind==='laurel';
+    const pos=L?{x:[58,89,120,151,182],t:[130,120,116,120,130],r:[-10,-5,0,5,10],sc:.32}:kind==='volcan'?{x:[52,86,120,154,188],t:[146,152,154,152,146],r:[-6,-3,0,3,6],sc:.34}:{x:[50,85,120,155,190],t:[156,160,162,160,156],r:[-5,-2,0,2,5],sc:.36};
+    const leaves=[];
+    if(L){const cx=120,cy=112,R=92;
+      [[1,100,262],[-1,80,-82]].forEach(([d,a0,a1])=>{const n=11;for(let i=0;i<n;i++){const th=(a0+(a1-a0)*i/(n-1))*Math.PI/180;const x=cx+R*Math.cos(th),y=cy+R*Math.sin(th);const tan=(th*180/Math.PI)+(d===1?90:-90);
+        [[-1,26],[1,-26]].forEach(([side,tilt],k)=>{const nx=Math.cos(th)*side*5,ny=Math.sin(th)*side*5;const sc=.8+.5*Math.sin(Math.PI*(i+1)/(n+1));leaves.push({tf:'translate('+(x+nx).toFixed(1)+' '+(y+ny).toFixed(1)+') rotate('+(tan+tilt).toFixed(1)+') scale('+sc.toFixed(2)+')',f:(i+k)%2?'c':'c2'});});}});}
+    return{u:this.u,size:S,rays:p.rays===true||p.rays==='true',isL:L,isW:kind==='loba',isV:kind==='volcan',leaves,
+      ribbon:'M120 206L96 222L106 208L90 200L112 198ZM120 206L144 222L134 208L150 200L128 198Z',
+      shields:pos.x.map((x,j)=>{const l=lit.includes(j);return{st:true,k0:false,k1:false,k2:false,k3:false,k4:false,f:l?'g':'n',inner:l?'#2A1D0A':'#5E5B55',star:l?'#F3D88F':'#B8B4AA',tf:'translate('+x+' '+pos.t[j]+') rotate('+pos.r[j]+') translate(-'+(50*pos.sc).toFixed(1)+' 0) scale('+pos.sc+')',anim:on?('opacity:0;animation:sdDrop .8s '+(0.2+j*0.4).toFixed(2)+'s cubic-bezier(.2,.8,.3,1) both'):''};})};
+  }
+}
+</script>
+</body>
+</html>
