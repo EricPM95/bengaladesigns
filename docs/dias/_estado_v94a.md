@@ -1,13 +1,13 @@
 # Estado de la tanda v94a
 
-**Última actualización: 3/12/26, 19:38**
+**Última actualización: 3/12/26, 19:39**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-ganchos y notificaciones hechos; arreglando el orden de Ideas para esta noche y metiendo las frases de la guia en la app
+escribiendo las frases de la guia y el bloque de buenos dias
 
 ## Qué falta
-buenos dias, zona de avisos, tope, resto de piezas, pruebaV94a, pruebas, capturas, informe
+zona de avisos, tope, resto de piezas, pruebaV94a, pruebas, capturas, informe
 
 ## Procesos abiertos ahora mismo
 - node: 2
