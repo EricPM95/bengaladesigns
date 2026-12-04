@@ -11,6 +11,7 @@
 
 import { GLOBAL, clave, parteLocal } from '../motor.js'
 import { estadoDestino } from '../vistas.js'
+import { bloqueDeDorados } from '../dorados.js'
 import { sitiosDeLaParada } from '../sitios.js'
 
 /** La fecha (AAAA-MM-DD) de un instante, en la hora del sitio; si no hay hora de sitio, la del instante. */
@@ -47,7 +48,10 @@ export function paginaDeDestino({ datos, destino, items, viaje = null, hoy = nul
     }
   })
 
+  const dorados = bloqueDeDorados(datos, destino, items)
   const colecciones = e.colecciones.map((c) => {
+    // (V95a) La colección de los Dorados (solo está si ya se ha conseguido): sus cinco, todos vistos.
+    if (c.dorados) return { id: c.id, grupo: c.grupo, nombre: c.nombre, al_completar: c.al_completar, n: c.n, total: c.total, completa: true, en_tu_ruta: false, nuevo_hoy: c.nuevo_hoy, fecha: fechaDe(dorados.fecha_coleccion, tz), dorados: true, simbolo: c.simbolo, clave: dorados.clave_coleccion, sitios: c.sitios.map((s) => ({ sitio: s.sitio, nombre: s.nombre, visto: true, fecha: null })) }
     const def = d.colecciones.find((x) => x.id === c.id)
     return {
       id: c.id,
@@ -80,6 +84,8 @@ export function paginaDeDestino({ datos, destino, items, viaje = null, hoy = nul
     principal: principal ? { id: principal.id, grado: principal.grado, nombre_grado: principal.nombre_grado } : null,
     sellos,
     colecciones,
+    // (V95a) El bloque dorado de los Dorados (debajo de los emblemas).
+    dorados,
     // Los emblemas ocultos: solo los encontrados (con su fecha) y cuántos faltan. Nunca cuáles son ni dónde.
     emblemas: { total: e.secretos.total, encontrados: encontrados.length, faltan: e.secretos.total - encontrados.length, lista: encontrados, texto: e.secretos.texto },
     numeros: {

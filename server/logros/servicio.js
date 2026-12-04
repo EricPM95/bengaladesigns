@@ -22,6 +22,8 @@ import { sorteoVisible } from './sorteoVisible.js'
 import { armarMomentos } from './momentos.js'
 import { datosDelPrimerDia } from './primerDia.js'
 import { DESTINO_UNICOS, LOGRO_UNICO, infoDeUbicacion, unicoCercaDe, unicoDeNombre } from './unicos.js'
+import { DESTINO_DORADOS, LOGRO_DORADO, bloqueDeDorados, doradoDeClave, doradosParaElMovil, idDeColeccionDorada } from './dorados.js'
+import { buenaPrecision, metrosEntre, reglasDe, PRECISION_BUENA_M } from '../../shared/logros/dorados.js'
 import { textoQuedanDias } from './avisos.js'
 import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosConLogro, sitiosQueCuentaUnaFoto } from './cerca.js'
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
@@ -387,7 +389,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
         radios_hoy[String(n)] = Number.isFinite(r) && r > 0 ? r : null
       }
     }
-    return { ok: true, cerca: lista, radios_hoy, ...queEnsenar(lista), reto: retoDelDia({ datos, catalogos, destino: viaje.destino, items, sitiosHoy }), retos: elegirRetos(retosDelDia({ datos, catalogos, destino: viaje.destino, items, sitiosHoy, diasRuta: viaje.dias ?? [], hoyFecha: hoy, enCoche: Boolean(en_coche) })) }
+    // (V95a) Los Dorados del destino (≈ 0,5 KB; salen de los datos y de lo ganado que ya se ha leído: 0 consultas más).
+    return { ok: true, dorados: doradosParaElMovil(datos, viaje.destino, items), cerca: lista, radios_hoy, ...queEnsenar(lista), reto: retoDelDia({ datos, catalogos, destino: viaje.destino, items, sitiosHoy }), retos: elegirRetos(retosDelDia({ datos, catalogos, destino: viaje.destino, items, sitiosHoy, diasRuta: viaje.dias ?? [], hoyFecha: hoy, enCoche: Boolean(en_coche) })) }
   }
 
   /** Lo que tiene un sitio por ganar (sin decir qué emblema): para que la tarjeta del Visto sepa cuál enseñar. Solo se LEE; no cambia nada. */
@@ -527,6 +530,42 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const despues = calcularCon(c, hechos, await repo.ordenPionero(userId))
     const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, hechos)
     return { ok: true, cuenta: true, valida: true, ubic, unico: u.id, nuevos, exp, id: filaHecho.id }
+  }
+
+  /* ── (V95a) Los Dorados ── */
+
+  /**
+   * Encontrar un Dorado: solo (`modo: 'auto'`, a unos 25 m a pie o 30 en coche y con buena precisión) o con [¡Lo tengo delante!] / [¡Lo hemos visto al pasar!] (`modo: 'boton'`). Lo decide el servidor con la
+   * ubicación que manda el móvil (no se guarda: solo la decisión). El hecho va con `destino: '_dorados'` y `sitio: '<destino>:<id>'`. Una vez en la vida cada uno; uno pendiente de comprobar no se gana.
+   * CADA CUÁNTO: solo al encontrar un Dorado (como mucho 5 veces por destino en la vida de la cuenta). CUÁNTO: lo mismo que un Visto (una carga completa de la cuenta y un insert); la respuesta, ≈ 2 KB.
+   */
+  async function dorado(userId, { trip_id, id, ubicacion = null, modo = 'boton', instante = null, recibido_en = null, modo_pruebas = false }) {
+    const c = await cargar(userId)
+    const viaje = c.viajes[trip_id]
+    if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas', nuevos: [] }
+    const x = doradoDeClave(datos, `${viaje.destino}:${id}`)
+    if (!x || x.dorado.pendiente) return { ok: false, motivo: 'no_existe', nuevos: [] }
+    const sitio = `${viaje.destino}:${x.id}`
+    if (aItems(c.logros).has(clave('*', LOGRO_DORADO, sitio)) || c.hechos.some((h) => h.destino === DESTINO_DORADOS && h.sitio === sitio && !h.deshecho_en)) return { ok: true, cuenta: true, repetido: true, nuevos: [] }
+    const recibido = recibido_en ?? ahora().toISOString()
+    const cuando = instante ?? recibido
+    const loc = horaLocalDe(viaje.destino, cuando)
+    if (!loc) return { ok: false, motivo: 'faltan_datos', nuevos: [] }
+    if (modo_pruebas !== true && (loc.fecha < viaje.inicio || loc.fecha > viaje.fin)) return { ok: true, cuenta: false, motivo: 'fuera_de_fechas', nuevos: [] }
+    if (!ubicacion || !Number.isFinite(ubicacion.lat) || !Number.isFinite(ubicacion.lng)) return { ok: true, cuenta: false, motivo: 'sin_ubicacion', nuevos: [] }
+    const reglas = reglasDe(Boolean(x.conjunto.en_coche))
+    const m = metrosEntre(ubicacion, x.dorado)
+    // Solo: la distancia corta y buena precisión. Con el botón: la distancia del botón, con la holgura de lo que el móvil dice que se equivoca (como mucho la de una buena precisión).
+    const cerca = modo === 'auto' ? m <= reglas.solo_m && buenaPrecision(ubicacion.precision) : m <= reglas.boton_m + Math.min(PRECISION_BUENA_M, Math.max(0, Number(ubicacion.precision) || 0))
+    if (!cerca) return { ok: true, cuenta: false, motivo: 'lejos', nuevos: [] }
+    const pase = await puedeGanar(userId, c, viaje, loc.fecha)
+    if (!pase.puede) return { ok: true, cuenta: false, motivo: pase.motivo, nuevos: [] }
+    const antes = calcularCon(c)
+    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: DESTINO_DORADOS, tipo: 'visto', sitio, stop_id: null, instante: cuando, recibido_en: recibido, ubic: 'cerca', valido: true, motivo: modo_pruebas === true ? 'modo_pruebas' : null, inicio: viaje.inicio, fin: viaje.fin })
+    const hechos = [...c.hechos, fila]
+    const despues = calcularCon(c, hechos, await repo.ordenPionero(userId))
+    const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c, hechos)
+    return { ok: true, cuenta: true, nuevos, exp, id: fila.id }
   }
 
   /** Junta lo de un sitio único con lo del camino de siempre (un Visto a Pompeya desde un viaje de Roma puede dar las dos cosas): lo del sitio único va delante. */
@@ -1000,7 +1039,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const est = estadoDestino({ datos, destino: viaje.destino, items: itemsMapa, viaje, hoy })
     // (8C2) Cada sitio de cada colección, con su nombre y si está en la ruta del viaje y dónde (para «Cómo llegar» y «Añadir a mi ruta» de la hoja de logros).
     const enRuta = sitiosDeLaRuta(viaje)
-    const colecciones = est.colecciones.map((c) => ({
+    const colecciones = est.colecciones.map((c) => (c.dorados ? c : {
       ...c,
       sitios: c.sitios.map((s) => ({ ...s, nombre: nombreDeSitio(catalogos, viaje.destino, s.sitio), en_ruta: enRuta.has(s.sitio), ...(coordenadasDeSitio(catalogos, viaje.destino, s.sitio) ?? {}) })),
     }))
@@ -1008,6 +1047,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
       ok: true,
       ...est,
       colecciones,
+      // (V95a) El bloque dorado de «Tus logros en…» (DR10): sale siempre que el destino tenga Dorados.
+      dorados: bloqueDeDorados(datos, viaje.destino, itemsMapa),
       exp: resumenDeExp(expFinal(expCalculada(c, calcularCon(c), c.hechos).total, c.perfil?.exp_max ?? 0), datos.exp),
       pendiente: pendientes({ datos, destino: viaje.destino, viaje, items: itemsMapa, hoy, nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }),
       // El puntito del botón: algo ganado cuya animación no se vio (se saltó).
@@ -1190,7 +1231,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

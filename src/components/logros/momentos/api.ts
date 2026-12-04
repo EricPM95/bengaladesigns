@@ -16,6 +16,8 @@ export interface EstadoLogros {
   /** (V86f) Lo ganado HOY en el destino (el bloque «AHORA» de la hoja durante el viaje): null si hoy no se ha ganado nada. `ultimo`: lo último (la gema con su colección y sus gemas de hoy, o el emblema); `mas`: las cosas de hoy además de esa. */
   de_hoy?: { /** El día (AAAA-MM-DD) al que corresponde: un estado guardado de otro día no se enseña. */ fecha?: string; gemas: number; emblemas: number; mas: number; ultimo: { tipo: 'gema'; coleccion: string; nuevos: string[] } | { tipo: 'emblema'; id: string } } | null
   secretos: { total: number; encontrados: number; texto: string; encontrados_lista: { id: string; nombre: string; linea: string; en: string }[] }
+  /** (V95a) El bloque dorado del destino (null o ausente si no tiene Dorados). */
+  dorados?: import('../pantallas/todos/api').BloqueDeDorados | null
   pendiente: Pendiente
   puntito: boolean
   /** (8C1) EXP total, nivel, rango, EXP dentro del nivel y la que falta para el siguiente (la calcula siempre el servidor; nunca baja). */

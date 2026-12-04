@@ -1,3 +1,4 @@
+import { BloqueDorados } from '../dorados/BloqueDorados'
 import { useEffect, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
@@ -106,6 +107,7 @@ function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar:
           </div>
           {lineaSecretos && <span style={{ font: "italic 400 16px 'Instrument Serif',serif", color: 'rgba(255,253,248,.72)', textAlign: 'center' }}>{lineaSecretos}</span>}
         </div>
+        {datos.dorados && <BloqueDorados bloque={datos.dorados} forma="rejilla" abrir={abrirFicha} />}
       </div>
     </main>
     {ganados && <HojasDeLogros g={ganados} />}

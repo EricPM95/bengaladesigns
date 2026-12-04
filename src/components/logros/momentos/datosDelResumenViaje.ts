@@ -38,6 +38,9 @@ export interface DatosDelResumenViaje {
   /** (V90) Los sitios únicos (Pompeya) ganados en este viaje: salen en su propia fila. `emblema` es el id de su dibujo. */
   unicos: { clave: string; id: string; emblema: string; nombre: string }[]
   logros: TarjetaDeLogroDelViaje[]
+  /** (V95a) Los Dorados encontrados en este viaje y, si se completó en él, la colección oculta. */
+  dorados: { clave: string; dibujo: string; nombre: string }[]
+  coleccionDeDorados: { clave: string; destino: string; nombre: string } | null
   secretos: string | null
 }
 
@@ -155,6 +158,8 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
     emblemas,
     unicos,
     logros: [...logros, ...viajeros.values()],
+    dorados: ganado.filter((g) => g.logro === 'dorado').map((g) => ({ clave: g.clave, dibujo: g.escalon.split(':')[1] ?? '', nombre: g.nombre ?? humanizar(g.escalon.split(':')[1] ?? '') })),
+    coleccionDeDorados: ganado.filter((g) => g.logro === 'coleccion_dorados').map((g) => ({ clave: g.clave, destino: g.escalon, nombre: g.nombre ?? 'Dorados' }))[0] ?? null,
     secretos: lineaFinalDelViaje(ciudad, estado.secretos.total, estado.secretos.encontrados),
   }
 }

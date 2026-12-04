@@ -88,6 +88,8 @@ try {
     pedazo: ['pedazos'], patrimonio: ['patrimonio'], viajero: ['viajero'], resumen_dia: ['ademas'],
     pedazo_varias: ['pedazos'], resumen_sitio: ['emblema', 'pedazos', 'resumen_sitio'], // (V91)
     vuelta_completa: ['viajero'], // (V93c §4) la meta de 40.075 km: la pantalla de logro de viajero con su sonido propio
+    dorado: ['dorado'], // (V95a §7) «¡Has encontrado un Dorado!»
+    coleccion_dorados: ['coleccion_dorados'], // (V95a §7) la colección oculta de los Dorados
   }
   for (const f of filas) {
     if (f.visor === 'momentos') {

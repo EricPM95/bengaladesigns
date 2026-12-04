@@ -11,7 +11,7 @@ import { vueltaDeLosViajes } from '../../../lib/vueltaAlMundo'
 import { expDeEjemplo, expEnNivel } from '../../../lib/logrosDemo_perfil'
 import { HojaLlegadaOculta } from '../../route/hoy/JuegoCerca'
 import { Chapa } from '../dibujos'
-import { TarjetaBrilla } from '../../route/hoy/JuegoCerca'
+import { TarjetaDorado } from '../../route/hoy/dorados/TarjetaDorado'
 import { BilleteDelSorteo } from '../pantallas/sorteo/Billete'
 import { TarjetaDelTiempo, type TipoDeTiempo } from '../../route/hoy/v2/TarjetaDelTiempo'
 import { TIEMPO } from '../../../lib/textosCompanero'
@@ -156,11 +156,11 @@ export function RangoDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode 
   )
 }
 
-/** (V86i) El bloque de HOY «Algo brilla cerca de aquí…» (A1) o «Más cerca…» (A2) de verdad (TarjetaBrilla), sobre un fondo de HOY; el sonido en bucle lo pone el visor. */
+/** (V95a) La tarjeta dorada de HOY de verdad (TarjetaDorado), sobre un fondo de HOY: a 300 m (DR1) o «¡Está aquí al lado!» (DR3); el sonido lo pone el visor. */
 export function CercaDeEjemplo({ nivel }: { nivel: 'brilla' | 'mas_cerca' }): ReactNode {
   return (
     <div data-visor-cerca={nivel} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', padding: '110px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <TarjetaBrilla nivel={nivel} onAhoraNo={() => undefined} />
+      <TarjetaDorado conjunto="Dorados de Roma" metros={nivel === 'mas_cerca' ? 30 : 300} enCoche={false} onAbrir={() => undefined} onCerrar={() => undefined} onDelante={() => undefined} />
       <div style={{ height: 230, borderRadius: 26, background: 'linear-gradient(170deg,#C9B88A,#7A6A3A 55%,#3E3A2A)' }} />
     </div>
   )

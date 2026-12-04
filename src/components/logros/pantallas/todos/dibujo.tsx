@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Chapa, Emblema, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../../dibujos'
+import { EscudoDorado } from '../../dorados/Escudo'
 import type { FilaDeViajero, ItemGanado } from './api'
 
 /** El dibujo de una cosa ganada, con los dibujos que ya hay (`dibujos/`): ninguno se redibuja aquí. */
@@ -14,6 +15,8 @@ export function DibujoDeItem({ item, tam, apagado = false }: { item: ItemGanado;
     case 'emblema':
       // Solo se dibujan los emblemas ya encontrados (el servidor no manda los demás).
       return <Emblema id={item.emblema ?? ''} tam={tam} animado={false} fecha={item.fecha} />
+    case 'dorado':
+      return <EscudoDorado dibujo={item.dibujo} tam={Math.round(tam * 0.9)} />
     case 'maravilla':
       return <MedallaDeSiete encendidas={[item.maravilla ?? '']} tam={tam} />
     case 'viajero':

@@ -63,7 +63,7 @@ export function logrosActivos(): boolean {
 
 /** Un momento de lo que se gana tras un Visto o una foto (server/logros/momentos.js), ya en el orden en que se enseña. */
 export interface Momento {
-  tipo: 'emblema' | 'suma' | 'suma_sello' | 'coleccion' | 'sello' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'patrimonio' | 'viajero'
+  tipo: 'emblema' | 'suma' | 'suma_sello' | 'coleccion' | 'sello' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'patrimonio' | 'viajero' | 'dorado' | 'coleccion_dorados'
   nombre: string
   linea?: string | null
   primera_vez: boolean
@@ -240,12 +240,13 @@ export type HechoPendiente = (
   | { tipo: 'visto'; cuerpo: { trip_id: string; stop_id?: string | null; nombre?: string | null; sitio?: string | null; instante: string; ubicacion: Ubicacion | null } }
   | { tipo: 'deshacer'; cuerpo: { trip_id: string; stop_id?: string | null; nombre?: string | null } }
   | { tipo: 'foto'; cuerpo: Record<string, unknown> }
+  | { tipo: 'dorado'; cuerpo: { trip_id: string; id: string; modo: 'auto' | 'boton'; instante: string; ubicacion: { lat: number; lng: number; precision?: number } } }
 ) & {
   /** Esperando la respuesta a «Te queda medio día…»: no se vuelve a mandar hasta que conteste ([Hoy] lo manda; [Mañana] lo descarta: lo de hoy se gana mañana con «Lo de ayer también cuenta»). */
   enEspera?: boolean
 }
 
-const RUTA: Record<HechoPendiente['tipo'], string> = { visto: '/api/logros/visto', deshacer: '/api/logros/deshacer', foto: '/api/logros/foto' }
+const RUTA: Record<HechoPendiente['tipo'], string> = { visto: '/api/logros/visto', deshacer: '/api/logros/deshacer', foto: '/api/logros/foto', dorado: '/api/logros/dorado' }
 
 function leerCola(): HechoPendiente[] {
   try {

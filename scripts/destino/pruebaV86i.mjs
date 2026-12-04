@@ -43,8 +43,9 @@ async function partePura() {
         ids: e.ANIMACIONES.map((t) => t.id), sinRepetir: new Set(e.ANIMACIONES.map((t) => t.id)).size === e.ANIMACIONES.length, enLista: ['nivel','rango','oculto_brilla','oculto_mas_cerca','vuelta_viaje','aviso_abajo','aviso_arriba','hoja_visto'].every((s) => p.IDS_DE_PARTITURA.includes(s) && Boolean(p.EN_PALABRAS[s])) } })()`)
     debe(est.nivel && est.nivel.grupo === 'Logros' && est.nivel.hayPartitura && est.nivel.dura > 3, 'tarjeta-nivel', `«Subir de nivel»: tarjeta propia en Logros con su sonido (${JSON.stringify(est.nivel)})`)
     debe(est.rango && est.rango.grupo === 'Logros' && est.rango.hayPartitura && est.rango.dura > 3, 'tarjeta-rango', `«Cambio de rango»: tarjeta propia en Logros con su sonido (${JSON.stringify(est.rango)})`)
-    debe(est.brilla && est.brilla.bucle && est.brilla.hayPartitura && est.cerca && est.cerca.bucle && est.cerca.hayPartitura, 'tarjetas-oculto-bucle', 'A1 «Algo brilla cerca…» y A2 «Más cerca…»: tarjetas con sonido EN BUCLE')
-    debe(est.cerca && est.brilla && est.cerca.dura < est.brilla.dura, 'oculto-mas-cerca-mas-rapido', `el bucle de «Más cerca…» va más rápido (${est.cerca?.dura} s) que el de «Algo brilla…» (${est.brilla?.dura} s)`)
+    // (V95a §7, Eric) Esas dos tarjetas son ahora las de los Dorados («a 300 m» y «¡Está aquí al lado!»): un sonido que suena una vez, sin bucle.
+    debe(est.brilla && !est.brilla.bucle && est.brilla.hayPartitura && est.cerca && !est.cerca.bucle && est.cerca.hayPartitura, 'tarjetas-dorado', '«Dorado · a 300 m» y «Dorado · ¡Está aquí al lado!»: tarjetas con su sonido, sin bucle')
+    debe(est.cerca && est.brilla && est.cerca.dura < est.brilla.dura, 'oculto-mas-cerca-mas-rapido', `el sonido de «¡Está aquí al lado!» es más corto (${est.cerca?.dura} s) que el de «a 300 m» (${est.brilla?.dura} s)`)
     debe(est.vuelta && est.vuelta.grupo === 'Logros' && est.vuelta.hayPartitura, 'tarjeta-vuelta-viaje', '«La vuelta al mundo» al cerrar el viaje: tarjeta propia con su sonido')
     debe(est.avisoAbajo && est.avisoArriba && est.hoja, 'tarjetas-del-repaso', 'tarjetas creadas por el repaso: aviso de abajo, aviso de arriba y hoja de abajo')
     debe(est.mapa && est.enLista, 'mapa-de-sonidos', 'cada sonido nuevo está en `animacionDe`, en la lista de partituras y con su descripción')

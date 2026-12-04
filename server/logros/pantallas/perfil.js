@@ -19,9 +19,9 @@ import { catalogoDePaises, paginasDelPasaporte, paisesConocidos, recuerdosDe, re
 /** Los emblemas cuyo dibujo lleva una hora: no salen en ningún resumen. */
 const EMBLEMAS_CON_HORA = new Set(['madrugador', 'nocturno'])
 /** Lo que se dibuja en el resumen de la vitrina del Perfil (los tres últimos logros de estas clases). */
-const CLASES_DE_VITRINA = (it) => it.logro === 'sello' || it.logro === 'coleccion' || (it.logro === 'emblema' && !EMBLEMAS_CON_HORA.has(it.escalon)) || it.logro.startsWith('viajero:')
+const CLASES_DE_VITRINA = (it) => it.logro === 'sello' || it.logro === 'coleccion' || it.logro === 'dorado' || it.logro === 'coleccion_dorados' || (it.logro === 'emblema' && !EMBLEMAS_CON_HORA.has(it.escalon)) || it.logro.startsWith('viajero:')
 /** Lo que cuenta como «un logro» de la vitrina (las mismas clases que `vitrinaDeGanados`, más las maravillas). */
-const CUENTA_COMO_LOGRO = (it) => it.logro === 'sello' || it.logro === 'coleccion' || it.logro === 'emblema' || it.logro === 'maravilla' || it.logro.startsWith('viajero:')
+const CUENTA_COMO_LOGRO = (it) => it.logro === 'sello' || it.logro === 'coleccion' || it.logro === 'dorado' || it.logro === 'coleccion_dorados' || it.logro === 'emblema' || it.logro === 'maravilla' || it.logro.startsWith('viajero:')
 
 /**
  * Los títulos que se pueden elegir: de cada logro de viajero visible, el escalón MÁS ALTO que está ganado (o el logro, si no tiene escalones).
@@ -92,7 +92,8 @@ export function destinosDeLaPersona({ datos, items }) {
   const todos = [...items.values()]
   const salida = []
   for (const [claveDestino, d] of Object.entries(datos.destinos ?? {})) {
-    if (!(items.has(clave(GLOBAL, 'destino_nuevo', d.clave ?? claveDestino)) || todos.some((it) => it.destino === (d.clave ?? claveDestino)))) continue
+    const suDorado = (it) => (it.logro === 'dorado' && String(it.escalon).startsWith(`${d.clave ?? claveDestino}:`)) || (it.logro === 'coleccion_dorados' && it.escalon === (d.clave ?? claveDestino))
+    if (!(items.has(clave(GLOBAL, 'destino_nuevo', d.clave ?? claveDestino)) || todos.some((it) => it.destino === (d.clave ?? claveDestino) || suDorado(it)))) continue
     const id = d.clave ?? claveDestino
     const est = estadoDestino({ datos, destino: id, items })
     // (V86f) La medalla ACTUAL del destino (la del sello principal) para el icono de logros de «Mis viajes», y el nombre de la ciudad para ligar cada viaje con su destino.

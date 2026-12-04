@@ -1,3 +1,4 @@
+import { EscudoDorado } from '../dorados/Escudo'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -230,6 +231,23 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           datos: { 'data-emblema-del-resumen': e.id },
         })),
       })
+    // (V95a) Los Dorados de este viaje y, si se completó, la colección oculta.
+    if ((d.dorados ?? []).length > 0)
+      filas.push({
+        clave: 'dorado',
+        n: d.dorados.length,
+        etiqueta: fila('dorado', d.dorados.length),
+        items: d.dorados.map((x) => ({ clave: x.clave, dibujo: <EscudoDorado dibujo={x.dibujo} tam={LADO - 8} />, pie: x.nombre, alTocar: ejemplo ? undefined : () => abrirDeLogro(x.clave), datos: { 'data-dorado-del-resumen': x.dibujo } })),
+      })
+    if (d.coleccionDeDorados) {
+      const c = d.coleccionDeDorados
+      filas.push({
+        clave: 'coleccion_dorados',
+        n: 1,
+        etiqueta: fila('coleccion_dorados', 1),
+        items: [{ clave: c.clave, dibujo: <Insignia coleccion={`dorados_${c.destino}`} completa tam={LADO} />, pie: c.nombre, alTocar: ejemplo ? undefined : () => abrirDeLogro(c.clave), datos: { 'data-coleccion-dorada-del-resumen': c.destino } }],
+      })
+    }
     // (V90) Los sitios únicos de este viaje (Pompeya), en su propia fila: son emblemas del SITIO, no del destino.
     if ((d.unicos ?? []).length > 0)
       filas.push({

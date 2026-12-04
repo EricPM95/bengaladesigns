@@ -5,6 +5,7 @@ import type { EstadoLogros } from './api'
 import { Centro, FONDO_CALIDO, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo } from './base'
 import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
+import { PantallaColeccionDeDorados, PantallaDorado } from './PantallasDeDorados'
 import { finSonoroDelPedazo } from '../../../lib/sonidos'
 import { ctaDeLosPedazos, RETRASO_DEL_PEDAZO, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
 
@@ -368,6 +369,10 @@ function PantallaChapa({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
 
 export function PantallaDeMomento(p: PropsDePantalla): ReactNode {
   switch (p.pantalla.tipo) {
+    case 'dorado':
+      return <PantallaDorado {...p} />
+    case 'coleccion_dorados':
+      return <PantallaColeccionDeDorados {...p} />
     case 'sello':
       return <PantallaSello {...p} />
     case 'pedazos':

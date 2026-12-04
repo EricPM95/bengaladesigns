@@ -10,6 +10,7 @@
 import { textoDeKm } from '../../shared/logros/kilometros.js'
 import { GLOBAL, categoriaDe, clave, paisDeDestino } from './motor.js'
 import { nombreDeSitio } from './datos.js'
+import { doradoDeClave } from './dorados.js'
 
 const rellenar = (texto, v) => String(texto ?? '').replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`))
 /** (V90) El nombre de un lugar de excursión («florencia» → «Florencia»). */
@@ -63,7 +64,8 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
   const nombreDe = (destino, id) => (catalogos && id ? nombreDeSitio(catalogos, destino, id) : null)
   const salida = []
   const orden = (tipo) => {
-    const i = ajustes.orden_momentos.indexOf(tipo)
+    // (V95a) Los Dorados van los primeros (`orden_momentos_dorados`); lo demás, como siempre.
+    const i = [...(ajustes.orden_momentos_dorados ?? []), ...ajustes.orden_momentos].indexOf(tipo)
     return i < 0 ? 99 : i
   }
   const cuenta = (logro, hasta) => [...despues.values()].filter((it) => it.logro === logro && new Date(it.en) <= new Date(hasta.en)).length
@@ -86,6 +88,18 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const f = elegirFrase(ajustes.frases_suspense, frase, azar)
       frase = f
       salida.push({ tipo: 'emblema', cat: 'sitio_unico', clave: it.clave, id: u.emblema.id, destino: '*', unico: true, sitio_unico: it.escalon, nombre: u.emblema.nombre, linea: u.emblema.linea, lugar: u.emblema.lugar, momento: false, maravilla: null, primera_vez: true, frase: f, en: it.en })
+    } else if (cat === 'dorado') {
+      // (V95a) Un Dorado: su pantalla (DR6) lleva todo lo que se lee, la foto y el punto exacto.
+      const x = doradoDeClave(datos, it.escalon)
+      if (!x) continue
+      const hallados = [...despues.values()].filter((o) => o.logro === 'dorado' && o.escalon.startsWith(`${x.destino}:`) && new Date(o.en) <= new Date(it.en)).length
+      const s = x.dorado
+      salida.push({ tipo: 'dorado', cat: 'dorado', clave: it.clave, id: x.id, destino: x.destino, ciudad: datos.destinos[x.destino].ciudad, nombre: s.nombre, linea: s.linea, texto: s.texto, donde: s.donde, lat: s.lat, lng: s.lng, dibujo: s.dibujo, foto: s.foto ?? null, n: hallados, total: x.conjunto.sitios.length, conjunto: x.conjunto.nombre, en_coche: Boolean(x.conjunto.en_coche), primera_vez: true, en: it.en })
+    } else if (cat === 'coleccion_dorados') {
+      // (V95a) La colección oculta, al encontrar el quinto: su animación (CD-ANIM).
+      const conjunto = datos.destinos[it.escalon]?.dorados
+      if (!conjunto) continue
+      salida.push({ tipo: 'coleccion_dorados', cat: 'coleccion_dorados', clave: it.clave, destino: it.escalon, nombre: conjunto.nombre, linea: conjunto.linea_coleccion, simbolo: conjunto.simbolo, dibujos: conjunto.sitios.map((s) => s.dibujo), total: conjunto.sitios.length, primera_vez: true, en: it.en })
     } else if (cat === 'pedazo') {
       const [col, sitio] = it.escalon.split(':')
       if (!pedazosPorColeccion.has(col)) pedazosPorColeccion.set(col, { destino: it.destino, sitios: [] })

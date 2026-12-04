@@ -48,6 +48,8 @@ const POR_DEFECTO: Record<string, string> = {
   rango: 'rango',
   oculto_brilla: 'oculto_brilla',
   oculto_mas_cerca: 'oculto_mas_cerca',
+  dorado: 'dorado',
+  coleccion_dorados: 'coleccion_dorados',
   vuelta_viaje: 'vuelta_viaje',
   aviso_abajo: 'aviso_abajo',
   aviso_arriba: 'aviso_arriba',

@@ -12,7 +12,8 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
   const [commons, setCommons] = useState<FotoCommons[]>([])
   useEffect(() => {
     let vivo = true
-    void import('../../../data/creditos/fotos_commons.json').then((m) => vivo && setCommons(m.default))
+    // (V95a) Las de los Dorados van en su propia lista (la otra la vuelve a escribir su script).
+    void Promise.all([import('../../../data/creditos/fotos_commons.json'), import('../../../data/creditos/fotos_dorados.json')]).then(([m, d]) => vivo && setCommons([...m.default, ...d.default]))
     return () => {
       vivo = false
     }

@@ -862,5 +862,95 @@
       "minimo_colecciones": 3,
       "minimo_secretos": 2
     }
+  },
+  "dorados": {
+    "_nota": "(V95a) Los Dorados: 5 por destino, repartidos por zonas. Nunca son parada ni salen en EXPLORAR. Cada coordenada y cada dato, con su fuente en docs/dias/DECISIONES_V95a.md. Un Dorado con «pendiente» no se enseña ni se puede ganar hasta comprobarlo.",
+    "nombre": "Dorados de Roma",
+    "subtitulo": "Las estatuas parlantes",
+    "linea_coleccion": "Las cinco estatuas parlantes.",
+    "simbolo": "laurel",
+    "en_coche": false,
+    "sitios": [
+      {
+        "id": "pasquino",
+        "nombre": "Pasquino",
+        "linea": "La más famosa de las estatuas parlantes",
+        "texto": "En el siglo XVI, cuando criticar al Papa podía costar caro, los romanos empezaron a colgar de noche en esta estatua versos anónimos burlándose del poder. Pasquino fue el primer \"periódico\" de Roma, y de su nombre viene la palabra \"pasquín\".",
+        "donde": "En la Piazza di Pasquino, en una esquina del Palazzo Braschi, muy cerca de Piazza Navona.",
+        "lat": 41.897715,
+        "lng": 12.472308,
+        "dibujo": "pasquino",
+        "foto": {
+          "src": "/fotos/dorados/pasquino.jpg",
+          "autor": "Cruz.croce",
+          "licencia": "CC0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Pasquino2025_(2).jpg"
+        }
+      },
+      {
+        "id": "abate_luigi",
+        "nombre": "Abate Luigi",
+        "linea": "El romano de toga que perdió la cabeza",
+        "texto": "Un romano con toga al que el pueblo bautizó con el nombre de un sacristán de la iglesia de al lado, al que se parecía. También \"hablaba\": le colgaban versos contra el poder. Le han robado la cabeza varias veces.",
+        "donde": "En Piazza Vidoni, pegado a un lateral de la basílica de Sant'Andrea della Valle.",
+        "lat": 41.895968,
+        "lng": 12.474633,
+        "dibujo": "abate_luigi",
+        "foto": {
+          "src": "/fotos/dorados/abate_luigi.jpg",
+          "autor": "Lalupa",
+          "licencia": "dominio público",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Abate_luigi_1.JPG"
+        }
+      },
+      {
+        "id": "madama_lucrezia",
+        "nombre": "Madama Lucrezia",
+        "linea": "La única mujer de las estatuas parlantes",
+        "texto": "Un busto enorme, probablemente de la diosa Isis. Es la única mujer entre las estatuas parlantes, y \"contestaba\" con versos a Pasquino.",
+        "donde": "En Piazza di San Marco, en la esquina entre el Palazzo Venezia y la basílica de San Marco.",
+        "lat": 41.895677,
+        "lng": 12.481312,
+        "dibujo": "madama_lucrezia",
+        "foto": {
+          "src": "/fotos/dorados/madama_lucrezia.jpg",
+          "autor": "Albarubescens",
+          "licencia": "CC BY-SA 4.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Madama_Lugrezzia.jpg"
+        }
+      },
+      {
+        "id": "facchino",
+        "nombre": "Il Facchino",
+        "linea": "El aguador convertido en fuente",
+        "texto": "Un aguador con su barril, como los que vendían agua por las calles de Roma. Es fuente desde el siglo XVI, y también le pegaban versos contra el poder.",
+        "donde": "En Via Lata, en un lateral del Palazzo De Carolis, junto a Via del Corso.",
+        "lat": 41.898303,
+        "lng": 12.481382,
+        "dibujo": "facchino",
+        "foto": {
+          "src": "/fotos/dorados/facchino.jpg",
+          "autor": "Merulana",
+          "licencia": "CC BY-SA 4.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Fontana_del_Facchino.jpg"
+        }
+      },
+      {
+        "id": "babuino",
+        "nombre": "Il Babuino",
+        "linea": "El feo que dio nombre a una calle",
+        "texto": "Una estatua tan fea que los romanos la apodaron \"el babuino\". El mote gustó tanto que la calle entera cambió de nombre: hoy es la Via del Babuino.",
+        "donde": "En Via del Babuino, junto a la iglesia de Sant'Atanasio dei Greci.",
+        "lat": 41.907751,
+        "lng": 12.479661,
+        "dibujo": "babuino",
+        "foto": {
+          "src": "/fotos/dorados/babuino.jpg",
+          "autor": "Girolamo Cannatà",
+          "licencia": "CC BY-SA 4.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Wiki_media_2020_047.jpg"
+        }
+      }
+    ]
   }
 }

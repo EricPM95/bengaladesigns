@@ -15,6 +15,7 @@
  */
 
 import { calcularUnicos } from './unicos.js'
+import { calcularDorados } from './dorados.js'
 import { datosDeSitio, sitiosDeId } from './sitios.js'
 import { sunsetMinutesOn } from '../../shared/routeEngine/sunset.js'
 
@@ -330,6 +331,8 @@ export function calcular(e) {
   /* ── Lo de viajero ── */
   // (V90) Los sitios únicos (Pompeya): emblemas de un sitio, no de un destino.
   calcularUnicos({ datos, hechos: e.hechos ?? [], dar })
+  // (V95a) Los Dorados y, con los cinco de un destino, su colección oculta.
+  calcularDorados({ datos, hechos: e.hechos ?? [], dar })
   calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoDestino, ahora })
   return items
 }
@@ -778,7 +781,7 @@ function parteLocalFecha(fecha, tz) {
 export function diferencia(antes, despues, ajustes) {
   const nuevos = [...despues.values()].filter((it) => !antes.has(it.clave))
   const orden = (it) => {
-    const i = ajustes.orden_momentos.indexOf(categoriaDe(it.logro))
+    const i = [...(ajustes.orden_momentos_dorados ?? []), ...ajustes.orden_momentos].indexOf(categoriaDe(it.logro))
     return i < 0 ? 99 : i
   }
   return nuevos.sort((a, b) => orden(a) - orden(b) || new Date(a.en) - new Date(b.en) || a.clave.localeCompare(b.clave))

@@ -1,3 +1,4 @@
+import { EscudoDorado, SimboloDorado } from '../dorados/Escudo'
 import { firmarFotosDePerfil, fotoParaMostrar, inicialDeNombre } from '../../../lib/miPerfil'
 import { useMiPerfil } from '../../../store/useMiPerfil'
 import { marca } from '../../../lib/marca'
@@ -112,7 +113,7 @@ function pintarDibujo(ctx: CanvasRenderingContext2D, img: HTMLImageElement | nul
   texto(ctx, etiqueta, cx, cy + 12, "600 36px 'Geist Mono',monospace", '#1C2230', tam * 0.8)
 }
 
-const QUE_ES: Record<string, string> = { emblema: 'Emblema oculto', coleccion: 'Colección completada', sello: 'Medalla', pais: 'País nuevo', destino_nuevo: 'Destino nuevo', continente: 'Nuevo continente', maravilla: 'Maravilla del mundo', patrimonio: 'Patrimonio de la Humanidad', viajero: 'Logro de viajero' }
+const QUE_ES: Record<string, string> = { emblema: 'Emblema oculto', coleccion: 'Colección completada', sello: 'Medalla', pais: 'País nuevo', destino_nuevo: 'Destino nuevo', continente: 'Nuevo continente', maravilla: 'Maravilla del mundo', patrimonio: 'Patrimonio de la Humanidad', viajero: 'Logro de viajero', dorado: 'Dorado', coleccion_dorados: 'Colección oculta' }
 
 /** C1 · Compartir un logro. */
 export async function imagenDeLogro(m: Momento, fecha = new Date(), pie: DatosDelPie | null = null): Promise<Blob | null> {
@@ -129,6 +130,10 @@ export async function imagenDeLogro(m: Momento, fecha = new Date(), pie: DatosDe
   if (m.tipo === 'emblema') {
     dibujo = await dibujoAImagen(createElement(Emblema, { id, tam: 560 }), 560)
     etiqueta = id
+  } else if (m.tipo === 'dorado') {
+    dibujo = await dibujoAImagen(createElement(EscudoDorado, { dibujo: String(m.dibujo), tam: 500 }), 560)
+  } else if (m.tipo === 'coleccion_dorados') {
+    dibujo = await dibujoAImagen(createElement(SimboloDorado, { simbolo: String(m.simbolo), tam: 560 }), 560)
   } else if (m.tipo === 'sello') {
     dibujo = await dibujoAImagen(createElement(Sello, { id: String(m.sello), grado: String(m.grado) as GradoDeSello, tam: 560 }), 560)
     etiqueta = String(m.sello)

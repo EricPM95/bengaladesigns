@@ -70,5 +70,19 @@
 - [ ] Con los avisos activados en el móvil: llega el resumen del día si no lo has abierto, como mucho uno de estos al día.
 - [ ] La víspera del viaje, HOY dice «Mañana».
 
-## V95
+## V95a · Los Dorados (probar en el iPhone)
+
+- [ ] En Roma, a unos 300 m de una estatua parlante: la tarjeta dorada «Un Dorado de Roma anda cerca», con sonido y sin «+1».
+- [ ] Al acercarte, los metros bajan sin sonar. Tocar la tarjeta abre el mapa con un círculo (nunca el punto exacto).
+- [ ] La cruz lo esconde solo por hoy; [Deshacer] lo devuelve.
+- [ ] A unos 40 m, «¡Está aquí al lado!» y [¡Lo tengo delante!]. Al lado y con buen GPS, se gana solo.
+- [ ] En la pantalla del Dorado: la foto, «Dónde está», la flecha abre los mapas en el punto exacto, y [Seguir].
+- [ ] Al quinto: la animación de la colección oculta con el laurel y su sonido.
+- [ ] «Todos mis logros»: el bloque dorado «n de 5», los que faltan con «?». Tocar uno encontrado abre su ficha.
+- [ ] En Lanzarote, en coche: la tarjeta a unos 2 km; a menos de 100 m, [¡Lo hemos visto al pasar!]; se gana solo al pasar.
+- [ ] Con «Sugerencias del compañero» apagadas no sale ningún Dorado.
+- [ ] Estudio de sonidos: las 4 tarjetas de los Dorados (provisionales).
+- [ ] Revisar los textos de Lanzarote y decidir lo de la Veleta de Arrieta y el Diablo de Timanfaya.
+
+## V95b
 (pendiente)

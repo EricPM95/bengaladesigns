@@ -5,6 +5,7 @@
 
 import { GLOBAL, categoriaDe, clave, diasEntre, parteLocal, sumarDias } from './motor.js'
 import { paisesDelDestino, sitiosDeLaParada } from './sitios.js'
+import { coleccionDoradaGanada, doradoDeClave } from './dorados.js'
 
 const rellenar = (texto, valores) => String(texto).replace(/\{(\w+)\}/g, (_, k) => (valores[k] ?? `{${k}}`))
 const porEn = (a, b) => new Date(a.en) - new Date(b.en)
@@ -204,6 +205,9 @@ export function estadoDestino({ datos, destino, items, viaje = null, hoy = null 
       nuevo_hoy: c.sitios.some((s) => delHoy(tiene('pedazo', `${c.id}:${s}`))) || delHoy(tiene('coleccion', c.id)),
     }
   })
+  // (V95a) La colección OCULTA de los Dorados: solo existe cuando ya se ha conseguido (entonces cuenta como una colección más, en todos los sitios a la vez).
+  const dorada = coleccionDoradaGanada(datos, destino, items)
+  if (dorada) colecciones.push({ ...dorada, nuevo_hoy: Boolean(delHoy([...items.values()].find((it) => it.logro === 'coleccion_dorados' && it.escalon === destino))) })
   const rango = (c) => (c.nuevo_hoy ? 0 : c.completa ? 1 : c.en_tu_ruta ? 2 : 3)
   const ordenadas = [...colecciones].sort((a, b) => rango(a) - rango(b) || a.orden - b.orden)
 
@@ -328,7 +332,7 @@ export function resumen({ datos, destino, items, viaje, desde = null, hasta = nu
   return {
     // (V59) `nombre`: el nombre de un Patrimonio o de una maravilla, para la miniatura del resumen del día («Centro histórico de Roma»).
     ganado: ganado.map((it) => {
-      const nombre = it.logro === 'sitio_unico' ? datos.unicos?.sitios?.[it.escalon]?.nombre : it.logro === 'patrimonio' ? Object.values(datos.destinos).map((x) => x.patrimonios?.[it.escalon]).find(Boolean)?.nombre : it.logro === 'maravilla' ? datos.viajero?.maravillas?.[it.escalon]?.nombre : undefined
+      const nombre = it.logro === 'dorado' ? doradoDeClave(datos, it.escalon)?.dorado.nombre : it.logro === 'coleccion_dorados' ? datos.destinos[it.escalon]?.dorados?.nombre : it.logro === 'sitio_unico' ? datos.unicos?.sitios?.[it.escalon]?.nombre : it.logro === 'patrimonio' ? Object.values(datos.destinos).map((x) => x.patrimonios?.[it.escalon]).find(Boolean)?.nombre : it.logro === 'maravilla' ? datos.viajero?.maravillas?.[it.escalon]?.nombre : undefined
       // (V79) `n`: el TOTAL que llevaba de ese logro cuando lo ganó (los países, destinos, maravillas y patrimonios que ya tenía, contando este): de ahí sale la medalla «que toca» (el 2.º país, la misma del 1.º; el 3.º, la de Trotamundos). Es la misma cuenta de las pantallas grandes (momentos.js).
       const n = CUENTAN_POR_TOTAL.has(it.logro) ? [...items.values()].filter((x) => x.logro === it.logro && new Date(x.en) <= new Date(it.en)).length : undefined
       return { clave: it.clave, logro: it.logro, escalon: it.escalon, destino: it.destino, en: it.en, ...(n ? { n } : {}), ...(nombre ? { nombre } : {}) }

@@ -1,3 +1,4 @@
+import { BloqueDorados } from '../../dorados/BloqueDorados'
 import { useState, type ReactNode } from 'react'
 import { useFotoDeDestino } from '../destino/useFotoDeDestino'
 import { Sello, type GradoDeSello } from '../../dibujos'
@@ -51,6 +52,15 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
             </div>
           )}
         </>
+      )}
+
+      {/* (V95a §6) Los bloques dorados: uno por destino con Dorados, primero los destinos donde ya se ha estado. */}
+      {(g.dorados ?? []).length > 0 && (
+        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, padding: '0 16px' }}>
+          {(g.dorados ?? []).map((b) => (
+            <BloqueDorados key={b.destino} bloque={b} abrir={abrirFicha} />
+          ))}
+        </div>
       )}
 
       {g.viajero.length > 0 && <span style={{ padding: '8px 20px 0', ...TITULO }}>Logros de viajero</span>}

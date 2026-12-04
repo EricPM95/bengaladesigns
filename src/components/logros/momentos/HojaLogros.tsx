@@ -1,3 +1,7 @@
+import { BloqueDorados } from '../dorados/BloqueDorados'
+import { useGanados, useHojasDeLogros } from '../pantallas/todos/api'
+import { HojasDeLogros } from '../pantallas/todos/HojasDeLogros'
+import '../pantallas/todos/todos.css'
 import { Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -55,6 +59,14 @@ export default function HojaLogros(): ReactNode {
   const [cargado, setCargado] = useState(false)
   const [abiertas, setAbiertas] = useState<Set<string>>(new Set())
   const [escena, setEscena] = useState<string | null>(null)
+  // (V95a §6) Tocar un Dorado encontrado (o su colección completa) abre su ficha en grande: la misma pieza de «Todos mis logros». Consulta: GET /api/logros/ganados, UNA vez al tocar (si no se había pedido), unos 20-40 KB; sin bucles.
+  const ganados = useGanados((x) => x.datos)
+  const fichaAbierta = useHojasDeLogros((x) => x.ficha)
+  const abrirDorado = (clave: string) => {
+    void useGanados.getState().cargar()
+    useHojasDeLogros.getState().abrirFicha(clave)
+  }
+  useEffect(() => () => useHojasDeLogros.getState().limpiar(), [])
   // (LZ3b, V3) Al tocar un emblema de Lanzarote sale SU escena (la de Design, directo al sitio, sin frase de suspense) con SU nombre y SU línea, como en Roma.
   const [escenaTexto, setEscenaTexto] = useState<{ nombre: string; linea: string } | null>(null)
   // (V86c §1) Al volver a ver el emblema de un secreto, suena su sonido, como la primera vez (el de Lanzarote y el del Coliseo, con su animación).
@@ -110,13 +122,16 @@ export default function HojaLogros(): ReactNode {
   const conAlgo = estado ? estado.colecciones.filter((c) => c.n > 0 || c.completa) : []
   const aCero = estado ? estado.colecciones.filter((c) => !(c.n > 0 || c.completa)) : []
   const plegar = conAlgo.length > 0 && aCero.length > 0
-  const alternar = (id: string) =>
+  const alternar = (id: string) => {
+    // (V95a) La colección oculta (ya completa) no se despliega: abre su ficha.
+    if (id.startsWith('dorados_')) return estado?.dorados?.clave_coleccion ? abrirDorado(estado.dorados.clave_coleccion) : undefined
     setAbiertas((a) => {
       const n = new Set(a)
       if (n.has(id)) n.delete(id)
       else n.add(id)
       return n
     })
+  }
 
   return (
     <div className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, fontFamily: "'Geist',system-ui,sans-serif" }}>
@@ -175,6 +190,7 @@ export default function HojaLogros(): ReactNode {
               ))}
               {fase === 'antes' && <LoQueTePuedesLlevar ciudad={estado.ciudad} insignias={estado.colecciones.length} medallas={4} />}
               {fase === 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
+              {fase === 'antes' && estado.dorados && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               {fase === 'antes' && <ColeccionesAntes estado={estado} sinPase={sinPase} ciudad={estado.ciudad} destino={estado.destino} cerrarHoja={cerrar} />}
               {fase !== 'antes' && <Franja fase={fase} estado={estado} hayViaje={hayViaje} />}
               {fase !== 'antes' && <div data-colecciones-con-algo="1" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -196,6 +212,8 @@ export default function HojaLogros(): ReactNode {
                 </div>
               )}
               {fase !== 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
+              {/* (V95a §6) Debajo de los emblemas ocultos, el bloque dorado. */}
+              {estado.dorados && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               </div>
               {/* (V25) Sin pase y antes del viaje: la hoja vende el pase (el precio sale del servidor). Con pase, la misma hoja sin este bloque. */}
               {fase === 'antes' && sinPase && <BloqueDelPase ciudad={estado.ciudad} secretos={estado.secretos.total} />}
@@ -225,6 +243,11 @@ export default function HojaLogros(): ReactNode {
         </div>
       </div>
       {/* (V93c §1) [Volver a ver] de un secreto: a pantalla completa, solo se cierra con la cruz. */}
+      {fichaAbierta && ganados && ganados.items.some((i) => i.clave === fichaAbierta) && (
+        <div className="vt" data-ficha-de-la-hoja style={{ position: 'fixed', inset: 0, zIndex: 9060 }}>
+          <HojasDeLogros g={ganados} />
+        </div>
+      )}
       {escena && (
         <Repeticion alCerrar={() => { setEscena(null); setEscenaTexto(null) }}>
           <Suspense fallback={null}>

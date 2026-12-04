@@ -13,6 +13,7 @@ import { GLOBAL, clave, destinosDeSuPais, hechosQueCuentan, parteLocal } from '.
 import { armarMomentos } from '../momentos.js'
 import { datosDeSitio } from '../sitios.js'
 import { estadoDestino, logrosVisibles, pasaporte } from '../vistas.js'
+import { bloqueDeDorados, doradoDeClave, doradosDe, idDeColeccionDorada } from '../dorados.js'
 
 /** Los grupos de logros de viajero, en el orden del diseño (`viajero.json › logros[].grupo`). */
 export const GRUPOS_VIAJERO = [
@@ -70,8 +71,8 @@ export function codigoDePais(nombre) {
 export function baldaDe(it) {
   if (it.logro === 'maravilla') return 'maravillas'
   if (it.logro === 'sello') return 'sellos'
-  if (it.logro === 'coleccion') return 'colecciones'
-  if (it.logro === 'emblema' || it.logro === 'sitio_unico') return 'emblemas'
+  if (it.logro === 'coleccion' || it.logro === 'coleccion_dorados') return 'colecciones'
+  if (it.logro === 'emblema' || it.logro === 'sitio_unico' || it.logro === 'dorado') return 'emblemas'
   if (it.logro.startsWith('viajero:')) {
     const id = it.logro.slice('viajero:'.length)
     if (id === 'maravillas') return null
@@ -111,7 +112,7 @@ export const CABEN_EN_BALDA = { viajero: 4, sellos: 4, colecciones: 4, emblemas:
 export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null }, superadas = new Set() }) {
   const lista = [...items.values()].filter((it) => !superadas.has(it.clave)).sort((a, b) => new Date(b.en) - new Date(a.en))
   const de = (f) => lista.filter(f)
-  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => it.logro === 'coleccion'), emblemas: de((it) => baldaDe(it) === 'emblemas'), maravillas: de((it) => it.logro === 'maravilla'), exclusivos: de((it) => baldaDe(it) === 'exclusivos') }
+  const baldas = { viajero: de((it) => baldaDe(it) === 'viajero'), sellos: de((it) => it.logro === 'sello'), colecciones: de((it) => baldaDe(it) === 'colecciones'), emblemas: de((it) => baldaDe(it) === 'emblemas'), maravillas: de((it) => it.logro === 'maravilla'), exclusivos: de((it) => baldaDe(it) === 'exclusivos') }
   const salida = {}
   for (const [nombre, todos] of Object.entries(baldas)) {
     const guardadas = guardada.baldas?.[nombre]
@@ -187,7 +188,9 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
 export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [] }) {
   void catalogos
-  const destinoDe = (it) => (datos.destinos[it.destino] ? it.destino : (viajes[it.trip_id]?.destino ?? Object.keys(datos.destinos)[0]))
+  // (V95a) Un Dorado y su colección llevan el destino en el escalón («roma:pasquino», «roma»).
+  const doradoEn = (it) => (it.logro === 'dorado' ? String(it.escalon).split(':')[0] : it.logro === 'coleccion_dorados' ? it.escalon : null)
+  const destinoDe = (it) => (datos.destinos[doradoEn(it)] ? doradoEn(it) : datos.destinos[it.destino] ? it.destino : (viajes[it.trip_id]?.destino ?? Object.keys(datos.destinos)[0]))
   const fechaDe = (it) => parteLocal(it.en, datos.destinos[destinoDe(it)].timezone)?.fecha ?? String(it.en).slice(0, 10)
   const lugarDe = (it) => {
     const u = it.logro === 'sitio_unico' ? datos.unicos?.sitios?.[it.escalon] : null
@@ -211,7 +214,23 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     let nombre = ''
     let linea = null
     let extra = {}
-    if (it.logro === 'sello' && d) {
+    if (it.logro === 'dorado') {
+      // (V95a) Un Dorado encontrado (ficha propia, sin «Volver a ver»).
+      const x = doradoDeClave(datos, it.escalon)
+      if (!x) continue
+      tipo = 'dorado'
+      nombre = x.dorado.nombre
+      linea = x.dorado.linea
+      extra = { dorado: x.id, dibujo: x.dorado.dibujo, texto: x.dorado.texto }
+    } else if (it.logro === 'coleccion_dorados') {
+      // (V95a) La colección oculta, ya conseguida: una colección más, con su símbolo.
+      const conjunto = doradosDe(datos, it.escalon)
+      if (!conjunto) continue
+      tipo = 'coleccion'
+      nombre = conjunto.nombre
+      linea = conjunto.linea_coleccion
+      extra = { coleccion: idDeColeccionDorada(it.escalon), destino_grupo: 'dorados', dorados: true, simbolo: conjunto.simbolo }
+    } else if (it.logro === 'sello' && d) {
       const [sid, grado] = it.escalon.split(':')
       const s = d.sellos.find((x) => x.id === sid)
       const g = s?.grados.find((x) => x.grado === grado)
@@ -263,7 +282,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     salida.push({
       clave: it.clave,
       tipo,
-      destino: it.destino === GLOBAL ? null : it.destino,
+      destino: doradoEn(it) ?? (it.destino === GLOBAL ? null : it.destino),
       logro: it.logro,
       escalon: it.escalon,
       nombre,
@@ -343,18 +362,19 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   /* ── Por destino (y por países) ── */
   const vistos = datos.destinos
   const porDestino = Object.values(vistos)
-    .filter((d) => items.has(clave(GLOBAL, 'destino_nuevo', d.clave)) || todos.some((it) => it.destino === d.clave))
+    .filter((d) => items.has(clave(GLOBAL, 'destino_nuevo', d.clave)) || todos.some((it) => it.destino === d.clave || doradoEn(it) === d.clave))
     .map((d) => {
       const est = estadoDestino({ datos, destino: d.clave, items })
       const principal = est.sellos.find((s) => s.id === d.sello_principal) ?? est.sellos[0]
       const completas = est.colecciones.filter((c) => c.completa).length
       // (V10) Lo que lleva: colecciones empezadas, pedazos (ganados de los que hay) y emblemas; el % es del destino ENTERO (pedazos y emblemas ganados entre el total).
       const empezadas = est.colecciones.filter((c) => c.n > 0).length
-      const pedazosGanados = est.colecciones.reduce((n, c) => n + c.n, 0)
-      const pedazosTotal = est.colecciones.reduce((n, c) => n + c.total, 0)
+      // (V95a) La colección de los Dorados no se hace con gemas.
+      const pedazosGanados = est.colecciones.reduce((n, c) => n + (c.dorados ? 0 : c.n), 0)
+      const pedazosTotal = est.colecciones.reduce((n, c) => n + (c.dorados ? 0 : c.total), 0)
       const hechos = pedazosGanados + est.secretos.encontrados
       const posibles = pedazosTotal + (est.secretos.total ?? 0)
-      const primero = todos.filter((it) => it.destino === d.clave).map((it) => it.en).sort()[0] ?? null
+      const primero = todos.filter((it) => it.destino === d.clave || doradoEn(it) === d.clave).map((it) => it.en).sort()[0] ?? null
       return {
         destino: d.clave,
         ciudad: d.ciudad,
@@ -421,6 +441,11 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     exclusivos_abiertos: exclusivosAbiertos,
     por_destino: porDestino,
     sitios_unicos: sitiosUnicos,
+    // (V95a) El bloque dorado (DR10) de cada destino que tiene Dorados: sale siempre (lo secreto es la colección). Primero los destinos donde ya se ha estado.
+    dorados: [...new Set([...porDestino.map((p) => p.destino), ...Object.keys(datos.destinos)])]
+      .map((id) => bloqueDeDorados(datos, id, items))
+      .filter(Boolean)
+      .map((b) => ({ ...b, pais: datos.destinos[b.destino].pais_defecto ?? null })),
     paises,
     vitrina,
   }

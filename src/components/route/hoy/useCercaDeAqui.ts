@@ -60,6 +60,14 @@ export interface RetoDeHoy {
   sitios: SitioDeReto[]
 }
 
+export interface DoradosDelViaje {
+  destino: string
+  nombre: string
+  en_coche: boolean
+  total: number
+  lista: { id: string; nombre: string; lat: number; lng: number; hallado: boolean }[]
+}
+
 export interface RespuestaCerca {
   ok: boolean
   cerca: SitioCerca[]
@@ -68,6 +76,8 @@ export interface RespuestaCerca {
   fuera_de_ruta: string | null
   junto_a: string | null
   reto: RetoDelDia | null
+  /** (V95a) Los Dorados del destino del viaje, con su punto y si ya están encontrados (sin los pendientes de comprobar). */
+  dorados?: DoradosDelViaje | null
   /** (HOY2b, 4) Todos los retos del día. */
   retos?: RetoDeHoy[]
 }

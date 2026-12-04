@@ -1,3 +1,4 @@
+import { EscudoDorado } from '../dorados/Escudo'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { demoActivo, type Momento } from '../../../lib/logros'
 import { urlParaMostrar } from '../../../lib/fotosViaje'
@@ -192,6 +193,9 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
           ),
           pie: estado?.secretos.encontrados_lista.find((e) => e.id === g.escalon)?.nombre,
         }))
+    // (V95a) Los Dorados encontrados ese día (su escudo) y, si se completó, la colección oculta (su símbolo).
+    if (k === 'dorado') return ganados.filter((x) => x.logro === 'dorado').map((g) => ({ clave: `do-${g.escalon}`, dibujo: <EscudoDorado dibujo={String(g.escalon).split(':')[1]} tam={LADO - 8} />, pie: g.nombre }))
+    if (k === 'coleccion_dorados') return ganados.filter((x) => x.logro === 'coleccion_dorados').map((g) => ({ clave: `cd-${g.escalon}`, dibujo: <Insignia coleccion={`dorados_${g.escalon}`} completa tam={LADO} />, pie: g.nombre }))
     if (k === 'pais' || k === 'destino_nuevo') {
       // (V84) País y destino nuevos, en la misma fila: el país con su bandera redonda en la esquina y debajo solo «Italia» (sin emoji); el destino con su propio dibujo (el de los destinos, no el del país).
       const paises = ganados.filter((x) => x.logro === 'pais').map((g, i) => ({ clave: `pa-${g.escalon}`, dibujo: <Chapa logro="paises" escalon={totalDe(g, 'pais', i)} tam={LADO} igual />, esquina: <BanderaRedonda pais={g.escalon} tam={30} esquina="abajo-derecha" />, pie: g.escalon }))

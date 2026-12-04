@@ -137,24 +137,24 @@ export function HojaGrande({ etiqueta, clave, cerrar, vitrina, pie, children }: 
 }
 
 /** El pie de lo ganado: [Compartir] y [Volver a ver] lado a lado (F2b, F3b) y, si es un logro de viajero que se puede usar de título, «Es tu título» debajo (F5). */
-export function PieDeFicha({ momento, titulo, oscuro = false }: { momento: Momento | null; titulo?: { es: boolean; ocupado: boolean; alternar: () => void } | null; /** (V82) En la ficha azul (N2): los mismos botones con los mismos nombres, sobre fondo noche. */ oscuro?: boolean }): ReactNode {
+export function PieDeFicha({ momento, titulo, oscuro = false, sinRepetir = false }: { /** (V95a) Un Dorado suelto no tiene [Volver a ver]: [Compartir] solo. */ sinRepetir?: boolean; momento: Momento | null; titulo?: { es: boolean; ocupado: boolean; alternar: () => void } | null; /** (V82) En la ficha azul (N2): los mismos botones con los mismos nombres, sobre fondo noche. */ oscuro?: boolean }): ReactNode {
   const [repetir, setRepetir] = useState(false)
   return (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: sinRepetir ? '1fr' : '1fr 1fr', gap: 8 }}>
           <button type="button" data-compartir disabled={!momento} onClick={() => momento && useMomentosUI.getState().abrirCompartir({ tipo: 'logro', momento })} style={{ ...BOTON_ORO, height: 52, border: 'none', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, font: "700 15px 'Geist'", cursor: 'pointer', opacity: momento ? 1 : 0.5 }}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />
             </svg>
             Compartir
           </button>
-          <button type="button" data-volver-a-ver disabled={!momento} onClick={() => setRepetir(true)} style={{ ...BOTON_CLARO, ...(oscuro ? { background: 'rgba(255,253,248,.08)', border: '1px solid rgba(243,213,154,.4)', color: '#F3D59A', boxShadow: 'none' } : {}), height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, font: "700 15px 'Geist'", cursor: 'pointer', opacity: momento ? 1 : 0.5 }}>
+          {!sinRepetir && <button type="button" data-volver-a-ver disabled={!momento} onClick={() => setRepetir(true)} style={{ ...BOTON_CLARO, ...(oscuro ? { background: 'rgba(255,253,248,.08)', border: '1px solid rgba(243,213,154,.4)', color: '#F3D59A', boxShadow: 'none' } : {}), height: 52, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, font: "700 15px 'Geist'", cursor: 'pointer', opacity: momento ? 1 : 0.5 }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M7 5l12 7-12 7z" />
             </svg>
             Volver a ver
-          </button>
+          </button>}
         </div>
         {titulo && (
           <button type="button" data-es-tu-titulo={titulo.es ? '1' : '0'} disabled={titulo.ocupado} onClick={titulo.alternar} style={{ height: 44, borderRadius: 999, border: titulo.es ? 'none' : oscuro ? '1px solid rgba(255,253,248,.18)' : '1px solid rgba(28,34,48,.16)', background: titulo.es ? (oscuro ? '#F3D59A' : '#1C2230') : oscuro ? 'rgba(255,253,248,.1)' : '#FFFFFF', color: titulo.es ? (oscuro ? '#17120a' : '#F3D59A') : oscuro ? '#FFFDF8' : '#1C2230', font: "600 13px 'Geist'", cursor: 'pointer' }}>

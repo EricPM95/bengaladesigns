@@ -46,6 +46,8 @@ export function etiquetaDe(it: Pick<ItemGanado, 'tipo' | 'grupo' | 'grado'>): st
       return 'Sitio único'
     case 'exclusivo':
       return 'Exclusivo'
+    case 'dorado':
+      return 'Dorado'
   }
 }
 
@@ -58,6 +60,7 @@ export function cuandoDe(it: Pick<ItemGanado, 'tipo' | 'grado' | 'fecha'>): stri
     case 'coleccion':
       return `Completada el ${f}`
     case 'emblema':
+    case 'dorado':
       return `Encontrado el ${f}`
     case 'maravilla':
       return `Conseguida el ${f}`

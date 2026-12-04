@@ -7,6 +7,8 @@ export const FILAS: Record<string, [string, string]> = {
   pedazo: ['Gema nueva', 'Gemas nuevas'],
   coleccion: ['Colección completa', 'Colecciones completas'],
   emblema: ['Emblema Oculto', 'Emblemas Ocultos'],
+  dorado: ['Dorado encontrado', 'Dorados encontrados'],
+  coleccion_dorados: ['Colección oculta', 'Colecciones ocultas'],
   pais: ['País nuevo', 'Países nuevos'],
   destino_nuevo: ['Destino nuevo', 'Destinos nuevos'],
   continente: ['Continente nuevo', 'Continentes nuevos'],
@@ -14,7 +16,7 @@ export const FILAS: Record<string, [string, string]> = {
   patrimonio: ['Patrimonio de la Humanidad', 'Patrimonios de la Humanidad'],
   viajero: ['Logro de viajero', 'Logros de viajero'],
 }
-export const ORDEN_FILAS = ['pedazo', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'patrimonio', 'viajero']
+export const ORDEN_FILAS = ['pedazo', 'coleccion', 'emblema', 'dorado', 'coleccion_dorados', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'patrimonio', 'viajero']
 
 export const fila = (clave: string, n: number): string => FILAS[clave]?.[n === 1 ? 0 : 1] ?? ''
 

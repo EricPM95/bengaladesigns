@@ -17,7 +17,7 @@ export const esLaVueltaEntera = (m: Momento | undefined): boolean => String(m?.l
  *   5) (V71) país, destino, continente, Patrimonio y logros de viajero: CADA UNO su pantalla grande, de uno en uno y en el orden del servidor (se quitó «Y además…»);
  *   6) (V39B) cada maravilla de la 1.ª a la 6.ª tiene su pantalla «Una maravilla nueva» (de una en una, justo después del sello, ya NO dentro de «Y además…»); la SÉPTIMA tiene «El final de las 7 maravillas» (la animación grande de la medalla).
  */
-export type TipoPantalla = 'resumen_sitio' | 'sello' | 'pedazos' | 'coleccion' | 'emblema' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'maravilla_nueva' | 'final7' | 'patrimonio' | 'viajero'
+export type TipoPantalla = 'resumen_sitio' | 'sello' | 'pedazos' | 'coleccion' | 'emblema' | 'pais' | 'destino_nuevo' | 'continente' | 'maravilla' | 'maravilla_nueva' | 'final7' | 'patrimonio' | 'viajero' | 'dorado' | 'coleccion_dorados'
 
 export interface Pantalla {
   id: string
@@ -34,7 +34,7 @@ const texto = (m: Momento, k: string): string => String(m[k] ?? '')
  * siendo UNO solo, aquí se ordena el conjunto con la MISMA lista del servidor (`data/logros/ajustes.json › orden_momentos`, leída tal cual, no copiada). Con una sola respuesta no cambia nada.
  */
 export function ordenarComoElServidor(momentos: Momento[]): Momento[] {
-  const orden: string[] = ajustes.orden_momentos
+  const orden: string[] = [...ajustes.orden_momentos_dorados, ...ajustes.orden_momentos]
   const rango = (m: Momento) => {
     const i = orden.indexOf(String(m.cat ?? m.tipo))
     return i < 0 ? orden.length : i
@@ -47,7 +47,7 @@ export function ordenarComoElServidor(momentos: Momento[]): Momento[] {
  * (V91 §1, regla de Eric) El orden de las pantallas al ganar en un sitio: emblema oculto (responde a la foto que acabas de hacer) → maravilla nueva → gemas nuevas (todas a la vez) → colección completa (una por colección)
  * → el resumen del sitio → medalla → país, destino y patrimonio → logros de viajero → EXP → nivel o rango (la EXP y el nivel van aparte, en `ExpHost`). Lo de después de la medalla sigue el orden del servidor (`orden_momentos`).
  */
-const RANGO: Partial<Record<TipoPantalla, number>> = { emblema: 0, maravilla_nueva: 1, final7: 1, pedazos: 2, coleccion: 3, resumen_sitio: 4, sello: 5 }
+const RANGO: Partial<Record<TipoPantalla, number>> = { dorado: -2, coleccion_dorados: -1, emblema: 0, maravilla_nueva: 1, final7: 1, pedazos: 2, coleccion: 3, resumen_sitio: 4, sello: 5 }
 
 /**
  * (V91 §3) El resumen del sitio: solo si UN sitio dio más de un TIPO de cosa (gemas y emblema, gemas y maravilla, emblema y maravilla…). Si solo dio gemas (o solo un emblema), no sale. Una pantalla por sitio.
@@ -111,13 +111,13 @@ export function clavesDe(p: Pantalla): { destino: string; logro: string; escalon
 
 /** El sonido de la pantalla (los nombres de `sonidos.json`). */
 export function sonidoDePantalla(t: TipoPantalla): string {
-  const mapa: Record<TipoPantalla, string> = { resumen_sitio: 'resumen_sitio', sello: 'sello', pedazos: 'pedazo', coleccion: 'coleccion', emblema: 'emblema', pais: 'pais', destino_nuevo: 'pais', continente: 'pais', maravilla: 'maravilla', maravilla_nueva: 'maravilla_nueva', final7: 'maravilla', patrimonio: 'patrimonio', viajero: 'viajero' }
+  const mapa: Record<TipoPantalla, string> = { resumen_sitio: 'resumen_sitio', sello: 'sello', pedazos: 'pedazo', coleccion: 'coleccion', emblema: 'emblema', pais: 'pais', destino_nuevo: 'pais', continente: 'pais', maravilla: 'maravilla', maravilla_nueva: 'maravilla_nueva', final7: 'maravilla', patrimonio: 'patrimonio', viajero: 'viajero', dorado: 'dorado', coleccion_dorados: 'coleccion_dorados' }
   return mapa[t]
 }
 
 /** ¿A dónde vuela lo ganado? Lo del destino, al botón flotante; lo de viajero, al Perfil. */
 export function destinoDelVuelo(t: TipoPantalla): 'logros' | 'perfil' {
-  return t === 'sello' || t === 'pedazos' || t === 'coleccion' || t === 'emblema' ? 'logros' : 'perfil'
+  return t === 'sello' || t === 'pedazos' || t === 'coleccion' || t === 'emblema' || t === 'dorado' || t === 'coleccion_dorados' ? 'logros' : 'perfil'
 }
 
 export function gradoAnterior(m: Momento): string | null {

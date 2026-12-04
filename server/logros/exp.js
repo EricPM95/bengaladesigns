@@ -24,7 +24,9 @@ export function expDeItem(datos, item) {
   const logro = item.logro
   if (!logroActivo(datos, logro)) return 0
   if (logro === 'pedazo') return T.pedazo
-  if (logro === 'emblema' || logro === 'sitio_unico') return T.emblema
+  // (V95a) Un Dorado da lo mismo que un emblema oculto; su colección oculta, lo mismo que una colección completa.
+  if (logro === 'emblema' || logro === 'sitio_unico' || logro === 'dorado') return T.emblema
+  if (logro === 'coleccion_dorados') return T.coleccion_por_pedazo * (datos.destinos[item.escalon]?.dorados?.sitios.length ?? 0)
   if (logro === 'maravilla') return T.maravilla
   if (logro === 'pais') return T.pais
   if (logro === 'destino_nuevo') return T.destino_nuevo
@@ -58,7 +60,10 @@ export function expDeMomento(datos, m) {
     case 'coleccion':
       return expDeItem(datos, { logro: 'coleccion', destino: m.destino, escalon: m.id })
     case 'emblema':
+    case 'dorado':
       return T.emblema
+    case 'coleccion_dorados':
+      return expDeItem(datos, { logro: 'coleccion_dorados', escalon: m.destino })
     case 'sello':
       return expDeItem(datos, { logro: 'sello', escalon: `${m.sello}:${m.grado}` })
     case 'pais':

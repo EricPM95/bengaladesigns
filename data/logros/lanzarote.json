@@ -596,5 +596,91 @@
       "haria_pueblo",
       "casa_museo_cesar_manrique"
     ]
+  },
+  "dorados": {
+    "_nota": "(V95a) Los Dorados: 5 por destino, repartidos por zonas. Nunca son parada ni salen en EXPLORAR. Cada coordenada y cada dato, con su fuente en docs/dias/DECISIONES_V95a.md. Un Dorado con «pendiente» no se enseña ni se puede ganar hasta comprobarlo.",
+    "nombre": "Dorados de Lanzarote",
+    "subtitulo": "Los juguetes del viento",
+    "linea_coleccion": "Cuatro juguetes del viento y el diablo de Manrique.",
+    "simbolo": "volcan",
+    "en_coche": true,
+    "sitios": [
+      {
+        "id": "fobos",
+        "nombre": "Fobos",
+        "linea": "El más grande de los juguetes del viento",
+        "texto": "Con unos 13 metros, Fobos preside desde 1994 la rotonda de Tahíche, en el cruce donde César Manrique perdió la vida. Lleva el nombre de la mayor luna de Marte, y la pieza actual es una réplica de acero inoxidable estrenada en 2020.",
+        "donde": "En el centro de la rotonda de Tahíche (LZ-1), junto a la Fundación César Manrique.",
+        "lat": 29.001632,
+        "lng": -13.544625,
+        "dibujo": "fobos",
+        "foto": {
+          "src": "/fotos/dorados/fobos.jpg",
+          "autor": "H. Zell",
+          "licencia": "CC BY-SA 3.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Large_Wind_Toy_-_C%C3%A9sar_Manrique_-_Tahiche.JPG"
+        }
+      },
+      {
+        "id": "veleta_arrieta",
+        "nombre": "Veleta de Arrieta",
+        "linea": "La gran veleta roja de Arrieta",
+        "texto": "Una gran veleta roja recibe en la rotonda de Arrieta: César Manrique la ideó a comienzos de los noventa para que gire poco a poco y señale la dirección del viento. En su construcción ayudó el soldador Salvador Hernández.",
+        "donde": "En la rotonda de entrada a Arrieta (municipio de Haría).",
+        "lat": 29.13343,
+        "lng": -13.464463,
+        "dibujo": "veleta_arrieta",
+        "foto": {
+          "src": "/fotos/dorados/veleta_arrieta.jpg",
+          "autor": "H. Zell",
+          "licencia": "CC BY-SA 3.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Wind_Toy_-_C%C3%A9sar_Manrique_-_Arrieta.jpg"
+        },
+        "pendiente": "Se dañó hacia el 30-sep-2025 y no se ha encontrado ninguna noticia de que esté reparada. No se enseña ni se gana hasta que Eric lo confirme."
+      },
+      {
+        "id": "robalo",
+        "nombre": "El Róbalo",
+        "linea": "Un banco de peces que gira con el viento",
+        "texto": "César Manrique diseñó El Róbalo para un coleccionista de El Puerto de Santa María, en Cádiz, y en 2017 se inauguró en Puerto del Carmen, en los 50 años del turismo en La Tiñosa. Sus peces giran con el viento y el nombre es el de un pez de las aguas canarias.",
+        "donde": "En la rotonda de la playa de Los Pocillos, en la Avenida de las Playas de Puerto del Carmen.",
+        "lat": 28.929269,
+        "lng": -13.629763,
+        "dibujo": "robalo",
+        "foto": null
+      },
+      {
+        "id": "montana_blanca",
+        "nombre": "Montaña Blanca",
+        "linea": "Colores y ángulos rectos al viento",
+        "texto": "En la rotonda de Montaña Blanca, César Manrique puso al viento un juego de piezas de colores montadas en ángulo recto. La tormenta tropical Delta lo dañó en 2005, y en noviembre de 2026, ya restaurado, volvió a su sitio.",
+        "donde": "En la rotonda del cruce de la LZ-35 con la LZ-301, en Montaña Blanca (San Bartolomé).",
+        "lat": 28.983623,
+        "lng": -13.627766,
+        "dibujo": "montana_blanca",
+        "foto": {
+          "src": "/fotos/dorados/montana_blanca.jpg",
+          "autor": "MiguelAlanCS",
+          "licencia": "CC BY-SA 4.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:Juguete_del_viento_(Monta%C3%B1a_Blanca)_03.jpg"
+        }
+      },
+      {
+        "id": "diablo_timanfaya",
+        "nombre": "Diablo de Timanfaya",
+        "linea": "El diablillo que anuncia Timanfaya",
+        "texto": "El diablillo de Timanfaya es obra de César Manrique: una figura oscura, esquemática y con aire irónico que se ha convertido en emblema del parque y símbolo de la isla. Los carteles de los accesos que lo llevan se hicieron con madera de barcos desguazados.",
+        "donde": "Junto a la carretera LZ-67, en el desvío a las Montañas del Fuego (la entrada del parque).",
+        "lat": 29.010217,
+        "lng": -13.733944,
+        "dibujo": "diablo_timanfaya",
+        "foto": {
+          "src": "/fotos/dorados/diablo_timanfaya.jpg",
+          "autor": "H. Zell",
+          "licencia": "CC BY-SA 3.0",
+          "enlace": "https://commons.wikimedia.org/wiki/File:El_Diablo_by_C%C3%A9sar_Manrique_-_Timanfaya_-_Lanzarote.JPG"
+        }
+      }
+    ]
   }
 }

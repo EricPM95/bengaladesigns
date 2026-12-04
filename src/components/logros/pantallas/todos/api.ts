@@ -9,7 +9,24 @@ export type Balda = 'viajero' | 'sellos' | 'colecciones' | 'emblemas'
 /** (V86b) Las otras dos cosas que también se eligen: las maravillas (el pedestal, hasta 7) y los exclusivos (su balda, hasta 12). */
 export type BaldaCompleta = Balda | 'maravillas' | 'exclusivos'
 export const CABEN_EN_BALDA: Record<BaldaCompleta, number> = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
-export type TipoDeItem = 'viajero' | 'sello' | 'coleccion' | 'emblema' | 'maravilla' | 'exclusivo' | 'sitio_unico'
+export type TipoDeItem = 'viajero' | 'sello' | 'coleccion' | 'emblema' | 'maravilla' | 'exclusivo' | 'sitio_unico' | 'dorado'
+
+/** (V95a) El bloque dorado de un destino (DR10): sale siempre; de lo que aún no se ha encontrado no llega ni el nombre ni el dibujo. La colección es secreta hasta completarla. */
+export interface BloqueDeDorados {
+  destino: string
+  ciudad: string
+  nombre: string
+  subtitulo: string
+  linea_coleccion: string
+  simbolo: string
+  total: number
+  encontrados: number
+  completa: boolean
+  clave_coleccion: string | null
+  fecha_coleccion: string | null
+  pais?: string | null
+  lista: { id: string; hallado: boolean; clave?: string; dibujo: string | null; nombre: string | null; linea?: string; texto?: string; fecha?: string }[]
+}
 
 export interface ItemGanado {
   clave: string
@@ -40,6 +57,13 @@ export interface ItemGanado {
   sitio_unico?: string
   pais_unico?: string
   historia?: string
+  /** (V95a) Un Dorado: su id, su dibujo y su texto; su colección oculta (tipo `coleccion`) lleva `dorados` y su símbolo. */
+  dorado?: string
+  dibujo?: string
+  texto?: string
+  dorados?: boolean
+  simbolo?: string
+  destino_grupo?: string
 }
 
 export interface FilaDeViajero {
@@ -129,6 +153,8 @@ export interface Ganados {
   sitios_unicos?: SitiosUnicos
   paises: PaisGanado[]
   vitrina: VitrinaGanada
+  /** (V95a) Los bloques dorados. Falta en lo guardado en el móvil antes de la V95a: se trata como vacío. */
+  dorados?: BloqueDeDorados[]
 }
 
 interface Almacen {
