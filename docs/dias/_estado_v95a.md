@@ -1,13 +1,13 @@
 # Estado de la tanda v95a
 
-**Última actualización: 4/12/26, 1:44**
+**Última actualización: 4/12/26, 2:17**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Empiezo la V95a: leo el encargo, miro los dibujos y compruebo los datos de los Dorados
+Datos y fotos de los Dorados comprobados (Roma 5, Lanzarote 4; la Veleta de Arrieta sin confirmar que este entera). Empiezo el codigo
 
 ## Qué falta
-Datos con fuentes y fotos, juego en HOY, pantalla DR6, coleccion oculta, Todos mis logros, estudio, pruebas, capturas y subida
+Fotos, datos, servidor, juego en HOY, pantalla DR6, coleccion, Todos mis logros, estudio, pruebas, capturas, subida
 
 ## Procesos abiertos ahora mismo
 - node: 2
