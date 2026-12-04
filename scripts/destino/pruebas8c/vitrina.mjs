@@ -117,7 +117,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   // Zonas de toque de 44 px.
   const botonesBajos = Object.entries(codigo).flatMap(([f, c]) => (c.match(/<button[^>]*style=\{\{[^}]*\bheight: (\d+)/g) ?? []).map((b) => [f, Number(b.match(/\bheight: (\d+)/)[1])])).filter(([, h]) => h < 44)
   debe(botonesBajos.length === 0, 'toque', `todo botón mide 44 px o más de alto: ${JSON.stringify(botonesBajos)}`)
-  debe(/width: 48, height: 48/.test(codigo[`${PANTALLAS}/TodosMisLogros.tsx`]) && /height: 44, border: 'none', borderRadius: 999/.test(codigo[`${PANTALLAS}/TodosMisLogros.tsx`]), 'toque', 'el botón de volver y las pestañas llegan a 44 px')
+  // (V95b, al día con la V93c: el volver es la cruz «CruzDeHoja», de 48 de toque.)
+  debe(/<CruzDeHoja /.test(codigo[`${PANTALLAS}/TodosMisLogros.tsx`]) && /width: 48, height: 48/.test(leer('src/components/ui/CruzDeHoja.tsx')) && /height: 44, border: 'none', borderRadius: 999/.test(codigo[`${PANTALLAS}/TodosMisLogros.tsx`]), 'toque', 'el botón de volver y las pestañas llegan a 44 px')
   debe(/minHeight: 44/.test(codigo[`${PANTALLAS}/todos/TodosLista.tsx`]), 'toque', 'las vistas «Destinos · Países» y «Ver todo» llegan a 44 px')
 
   // Reducir movimiento.

@@ -602,7 +602,8 @@ function reservaVuelta(plan0, dias, inicio, sitio, hora) {
   const RUTA_DORADO = fileURLToPath(new URL('./_t7v_sinvuelos_dorado.json', import.meta.url))
   const dorado = existsSync(RUTA_DORADO) ? JSON.parse(readFileSync(RUTA_DORADO, 'utf8')) : {}
   const nuevoDorado = {}
-  const huella = (v) => createHash('sha1').update(serial(v)).digest('hex')
+  // (V95b) La huella no mira los ganchos del compañero (V94a: campo nuevo en los datos de cada sitio; no cambia ningún día).
+  const huella = (v) => createHash('sha1').update(serial(JSON.parse(serial(v), (k, x) => (k === 'gancho' || k === 'gancho_destino' ? undefined : x)))).digest('hex')
   const casos = [
     [1, '2027-07-13', null], [2, '2027-01-12', null], [3, '2027-05-05', null], [3, '2027-03-25', null], [4, '2026-12-22', null], [5, '2027-08-14', null], [6, '2027-10-25', null], [7, '2027-06-01', null], [3, '2027-03-09', 'ft'],
   ]

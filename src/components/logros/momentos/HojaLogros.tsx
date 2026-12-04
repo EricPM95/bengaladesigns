@@ -33,6 +33,8 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { etiquetaAhora, lineaSiguiente, siguienteConGema, textoDeHoy } from './hoja/ahoraEnElViaje'
 import { Icono } from '../../ui/Icono'
+import { BotonDelMapa } from '../mapa/BotonDelMapa'
+import { useMapaDeLogros } from '../mapa/useMapaDeLogros'
 
 const EscenaDeEmblema = lazyReintentable(() => import('./EscenaDeEmblema'))
 
@@ -188,6 +190,17 @@ export default function HojaLogros(): ReactNode {
               {estado.sellos.map((sello) => (
                 <TarjetaDeSello key={sello.id} sello={sello} fase={fase} />
               ))}
+              {/* (V95b §1) Durante el viaje, debajo de la tarjeta de la medalla, el mapa de logros. Al cerrarlo se vuelve aquí. */}
+              {fase === 'durante' && !cerrado && (
+                <BotonDelMapa
+                  entrada="hoja"
+                  texto="Ver en el mapa"
+                  onClick={() => {
+                    cerrar()
+                    useMapaDeLogros.getState().abrir({ modo: 'durante', destino: estado.destino, ciudad: estado.ciudad, tripId: tripId ?? estado.viaje?.id ?? null, alCerrar: () => useMomentosUI.getState().abrirHojaLogros() })
+                  }}
+                />
+              )}
               {fase === 'antes' && <LoQueTePuedesLlevar ciudad={estado.ciudad} insignias={estado.colecciones.length} medallas={4} />}
               {fase === 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
               {fase === 'antes' && estado.dorados && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}

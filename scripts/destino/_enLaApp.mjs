@@ -120,6 +120,8 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
     return r.result?.result?.value
   }
   await cdp('Page.enable')
+  // (V95b) Lo que una prueba descargue (el zip del estudio de sonidos) va a una carpeta temporal dentro del perfil de este Chrome, que se borra al cerrar: nunca a la carpeta Descargas de la persona.
+  await cdp('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.resolve(perfil, 'descargas') })
   await cdp('Network.enable')
   // (15-nov, limpieza de cuentas de prueba) Red de seguridad: este Chrome NO habla con Supabase de verdad (se crearían cuentas y viajes en producción). Con PERMITIR_SUPABASE_REAL=1 (a mano) sí.
   if (process.env.PERMITIR_SUPABASE_REAL !== '1') await cdp('Network.setBlockedURLs', { urls: ['*://*.supabase.co/*'] })

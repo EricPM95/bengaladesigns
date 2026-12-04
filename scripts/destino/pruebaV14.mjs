@@ -145,7 +145,8 @@ try {
     const r = (e) => e ? (({ top, bottom, height }) => ({ t: Math.round(top), b: Math.round(bottom), h: Math.round(height) }))(e.getBoundingClientRect()) : null
     return { barra: r(d.querySelector('[data-barra-de-logros]')), titulo: d.querySelector('[data-titulo-de-logros]')?.innerText, reclamar: r(d.querySelector('[data-reclamar="boton"]')), sello: r(d.querySelector('[data-sello]')), etiqueta: r(d.querySelector('[data-etiqueta-de-fase]')) }
   })()`)
-  debe(antes.barra && antes.barra.h <= 56 && /Tus logros en/.test(antes.titulo ?? ''), 'cabecera', `lo único fijo es una barra fina con el título y la X (${JSON.stringify(antes.barra)}; «${antes.titulo}»)`)
+  // (V95b, al día con la V93c: la barra mide 60 para que quepa la cruz de 48 de la pantalla completa; antes, 52.)
+  debe(antes.barra && antes.barra.h <= 60 && /Tus logros en/.test(antes.titulo ?? ''), 'cabecera', `lo único fijo es una barra fina con el título y la X (${JSON.stringify(antes.barra)}; «${antes.titulo}»)`)
   await app.captura(`${CAPTURAS}/hoja_arriba.jpg`)
   await ev("document.querySelector('[data-cuerpo-de-logros]').scrollTop = 320; true")
   await app.esp(500)

@@ -1,0 +1,10 @@
+[
+ { "apartado": "1 · Las entradas", "punto": "Durante el viaje, [Ver en el mapa] claro con el icono del mapa debajo de la tarjeta de la medalla en «Tus logros en…»; después, [Lo que te falta en Roma] en «Todos mis logros» › destino", "estado": "hecho", "nota": "", "donde": "Hoja de logros y página del destino." },
+ { "apartado": "2 · El mapa", "punto": "Pantalla completa con la cruz a la derecha, sin menú, mapa real, posición solo durante el viaje, filtros con su cuenta, nada abajo hasta tocar", "estado": "hecho", "nota": "", "donde": "Mapa de logros." },
+ { "apartado": "2 · Qué sale", "punto": "Gemas doradas o grises, emblemas y Dorados ya encontrados, círculo del Dorado que avisó, mismo tamaño; lo no encontrado y la colección oculta, nunca antes", "estado": "hecho", "nota": "El círculo tiene un tamaño mínimo en pantalla para que se vea.", "donde": "Mapa de logros." },
+ { "apartado": "2 · Filtros y reto", "punto": "Una gema de varias colecciones en todos sus filtros; «Trofeos» solo lo conseguido; «Reto de hoy» solo durante el viaje", "estado": "hecho", "nota": "La etiqueta del reto va debajo de la gema.", "donde": "Mapa de logros." },
+ { "apartado": "3 · Fichas", "punto": "Gema tuya, gris en ruta, de hoy, fuera de ruta, trofeo, círculo, reto y después del viaje, con sus botones", "estado": "hecho", "nota": "Fotos reales en vez de los recuadros de color.", "donde": "Mapa de logros." },
+ { "apartado": "3 · Añadir", "punto": "[Añadir a hoy] con la regla de los 15 minutos; [Añadir a mi viaje] con la elección del día de siempre", "estado": "hecho", "nota": "No sale en días de excursión ni en las dos bodegas, que no son parada.", "donde": "Ficha de una gema fuera de ruta." },
+ { "apartado": "4 · Trofeos quietos", "punto": "Dibujo real, quieto, en el momento final, imágenes guardadas, nada animado; hoja para el visto bueno", "estado": "parcial", "nota": "Falta tu visto bueno a cada uno.", "donde": "V95b_TROFEOS.html" },
+ { "apartado": "5 · Pruebas", "punto": "pruebaV95b y las pedidas en 0, build, batería entera", "estado": "hecho", "nota": "", "donde": "REPASO_V95b.md" }
+]

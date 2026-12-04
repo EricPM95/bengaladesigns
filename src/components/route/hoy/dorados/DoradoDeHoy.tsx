@@ -12,7 +12,7 @@ import type { Route } from '../../../../lib/types'
 import { HojaZonaDorado } from './HojaZonaDorado'
 import { TarjetaDorado } from './TarjetaDorado'
 import { usePosicionDorados } from './usePosicionDorados'
-import { doradosHallados, escondidosHoy, esconderDorado, recuperarDorado, apuntarHallado, sonarUnaVez } from './marcasDeDorados'
+import { doradosHallados, escondidosHoy, esconderDorado, recuperarDorado, apuntarHallado, apuntarAvisado, sonarUnaVez } from './marcasDeDorados'
 
 /**
  * (V95a §3 y §4) EL JUEGO DE LOS DORADOS EN HOY. Va solo, en su sitio (debajo de la zona de avisos, fuera de su cola: nunca «+1» y no cuenta para el tope del compañero). Solo el Dorado MÁS CERCANO.
@@ -83,6 +83,12 @@ export function DoradoDeHoy({ route, dateIso }: { route: Route; dateIso: string 
       sonarUnaVez(`${base}:al-lado`, () => void sonar('oculto_mas_cerca'))
     } else sonarUnaVez(`${base}:cerca`, () => void sonar('oculto_brilla'))
   }, [cerca?.dorado.id, alLado, enCoche, tripId, dateIso]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // (V95b) El que ya ha avisado queda apuntado para el mapa de logros (los metros redondeados: no se escribe a cada paso).
+  const metrosApuntados = cerca ? Math.max(25, Math.round(cerca.metros / 25) * 25) : null
+  useEffect(() => {
+    if (cerca && dorados && metrosApuntados != null) apuntarAvisado(dorados.destino, { id: cerca.dorado.id, lat: cerca.dorado.lat, lng: cerca.dorado.lng, metros: metrosApuntados })
+  }, [dorados?.destino, cerca?.dorado.id, metrosApuntados]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [hoja, setHoja] = useState<string | null>(null)
   if (!cerca || !dorados || !posicion) return null

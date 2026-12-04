@@ -59,6 +59,7 @@ function esTextoVisible(t) {
   if (/^[\w.|:\-]+$/.test(sin)) return false // clave sin espacios (ej|sello|roma:plata)
   if (/(^|[\s|])\|?sello\|/.test(t)) return false // clave con tubos (`${destino}|sello|${id}`, `sello|${destino}|${id}`)
   if (/^sello(:(\$\{[^}]*\}|[\w.-]*))+$/.test(t.trim())) return false // (V79) clave interna de ficha «sello:${destino}:${id}» (sin espacios); una frase con espacios sí cuenta
+  if (/^case '[\w.-]+':( return)?$/.test(sin)) return false // (V95b) un «case» de un switch que cae entre dos etiquetas JSX: es código, no un texto
   if (/^window\.__demo /.test(sin)) return false // la ayuda de la consola de desarrollo (window.__demo)
   if (/^\[[^\]]*\]/.test(sin)) return false // selector CSS ([data-balda="sellos"] button)
   if (/^[\w./:-]*\bSello\b[\w./:-]*$/.test(sin)) return false // ruta de import ('./Sello')

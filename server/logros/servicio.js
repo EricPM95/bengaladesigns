@@ -28,6 +28,7 @@ import { textoQuedanDias } from './avisos.js'
 import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosConLogro, sitiosQueCuentaUnaFoto } from './cerca.js'
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
 import { clavesSuperadas, vitrinaDeGanados } from './pantallas/ganados.js'
+import { mapaDeLogros } from './mapa.js'
 import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, resumen, sitiosDeLaRuta } from './vistas.js'
 
 const CON_QUIEN = { solo: 'solo', couple: 'pareja', group: 'amigos', family: 'familia' }
@@ -1099,6 +1100,24 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { ok: true, unidos, sin_unir: sinUnir }
   }
 
+  /**
+   * (V95b) EL MAPA DE LOGROS de un destino (ver `mapa.js`). Con el viaje (`trip_id`), además dónde está cada sitio en la ruta y el reto del día; sin él, el mapa del destino.
+   * CADA CUÁNTO / CUÁNTO BAJA: una vez al abrir el mapa (y otra al añadir un sitio desde él no: la app lo cruza con su ruta). Lee lo mismo que «Tus logros en…» (una carga, ~10-20 filas por tabla) y devuelve ~8-12 KB.
+   */
+  async function mapa(userId, { destino = '', trip_id = '', en_coche = false } = {}) {
+    const visibles = await datosParaCuenta(userId)
+    const c = await cargar(userId)
+    const delViaje = trip_id ? (c.viajes[trip_id] ?? null) : null
+    const cual = destino || delViaje?.destino
+    if (!cual || !visibles.destinos[cual]) return { ok: false, motivo: 'sin_logros' }
+    const viaje = delViaje && delViaje.destino === cual ? delViaje : null
+    const items = aItems(c.logros)
+    const hoy = viaje ? hoyEn(cual) : null
+    // El reto del día, con la misma cuenta que «cerca de aquí».
+    const retoDe = ({ sitiosHoy, diasRuta }) => elegirRetos(retosDelDia({ datos: visibles, catalogos, destino: cual, items, sitiosHoy, diasRuta, hoyFecha: hoy, enCoche: en_coche }))[0] ?? null
+    return mapaDeLogros({ datos: visibles, catalogos, destino: cual, items, hechos: c.hechos, viaje, hoy, retoDe })
+  }
+
   async function ficha(userId, tripId, sitio) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
@@ -1231,7 +1250,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

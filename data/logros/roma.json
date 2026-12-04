@@ -598,6 +598,7 @@
       "grupo": "principales",
       "orden": 1,
       "nombre": "Los imprescindibles de Roma",
+      "corto": "Imprescindibles",
       "al_completar": "Lo esencial, visto",
       "sitios": [
         "coliseo",
@@ -627,6 +628,7 @@
       "grupo": "de_empezar",
       "orden": 3,
       "nombre": "Las 4 joyas de Roma",
+      "corto": "4 joyas",
       "al_completar": "Las cuatro joyas, en tu mano",
       "sitios": [
         "coliseo",

@@ -391,6 +391,7 @@
       "grupo": "principales",
       "orden": 1,
       "nombre": "Los imprescindibles de Lanzarote",
+      "corto": "Imprescindibles",
       "al_completar": "Lo esencial, visto",
       "sitios": [
         "montanas_del_fuego",

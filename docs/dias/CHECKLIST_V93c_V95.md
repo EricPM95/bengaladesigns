@@ -84,5 +84,18 @@
 - [ ] Estudio de sonidos: las 4 tarjetas de los Dorados (provisionales).
 - [ ] Revisar los textos de Lanzarote y decidir lo de la Veleta de Arrieta y el Diablo de Timanfaya.
 
-## V95b
-(pendiente)
+## V95b · El mapa de logros (probar en el iPhone)
+
+- [ ] En un viaje: botón de logros, «Tus logros en…», [Ver en el mapa] debajo de la medalla.
+- [ ] El mapa a pantalla completa: la cruz arriba a la derecha, tu posición, nada abajo hasta tocar.
+- [ ] Los filtros se deslizan y llevan su cuenta. «Trofeos»: nada en gris.
+- [ ] Tocar una gema tuya: foto, colecciones y «Conseguida» con la fecha y la hora.
+- [ ] Tocar una gris de tu ruta: [Ver en DÍAS ›]; una de hoy: [Ver en HOY ›].
+- [ ] Una fuera de ruta: «a N min», [Añadir a hoy] (con la propuesta si mueve horas y [Deshacer] abajo) y [Añadir a mi viaje].
+- [ ] La gema del reto: «Reto de hoy» y la tarjeta oscura.
+- [ ] Un emblema y un Dorado encontrados: su dibujo quieto y «Encontrado».
+- [ ] Un Dorado que ya te avisó y no has encontrado: el círculo, y al tocarlo «Un Dorado de … anda cerca».
+- [ ] Acabado el viaje: «Todos mis logros», el destino, [Lo que te falta en …]; sin botones de añadir ni reto.
+- [ ] Cerrar con la cruz vuelve a donde estabas.
+- [ ] En Lanzarote: lo mismo, en coche.
+- [ ] Dar el visto bueno a los trofeos en `V95b_TROFEOS.html`.

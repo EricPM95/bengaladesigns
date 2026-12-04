@@ -15,6 +15,11 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 import { HojasDeLogros } from './todos/HojasDeLogros'
 import { useHojasDeLogros } from './todos/api'
 import './todos/todos.css'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { getTodayTripContext } from '../../../lib/todayMode'
+import { useViajeCerrado } from '../../../lib/cierreDelViaje'
+import { BotonDelMapa } from '../mapa/BotonDelMapa'
+import { useMapaDeLogros } from '../mapa/useMapaDeLogros'
 
 /**
  * LA PÁGINA DE UN DESTINO (8C2; G1, G2 y T3 de «Mi vitrina»): su cabecera con el sello principal, sus sellos de ciudad, sus colecciones y sus emblemas secretos.
@@ -79,6 +84,8 @@ function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar:
         </span>
       </div>
 
+      <EntradaAlMapa datos={datos} />
+
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Titulo>Medallas de ciudad</Titulo>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -112,6 +119,26 @@ function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar:
     </main>
     {ganados && <HojasDeLogros g={ganados} />}
     </>
+  )
+}
+
+/**
+ * (V95b §1) [Lo que te falta en Roma], debajo de la tarjeta de la medalla: el mapa de logros DESPUÉS del viaje. Sale en un destino donde ya tienes algo ganado; mientras haces un viaje allí, no
+ * (entonces se entra por [Ver en el mapa], desde «Tus logros en…»). Sin consultas: mira la ruta abierta en el móvil.
+ */
+function EntradaAlMapa({ datos }: { datos: PaginaDeDestinoDatos }): ReactNode {
+  const ruta = useRouteStore((s) => s.route)
+  const simulado = useRouteStore((s) => s.dev_simulated_today_iso)
+  const tripId = useSyncStore((s) => s.activeTripId) ?? null
+  const cerrado = useViajeCerrado(tripId ?? '')
+  const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+  const enViaje = Boolean(ruta && !cerrado && normal(ruta.destination ?? '') === normal(datos.ciudad) && getTodayTripContext(ruta, simulado ?? undefined))
+  const algo = datos.sellos.some((s) => s.n > 0) || datos.colecciones.some((c) => c.n > 0) || datos.emblemas.encontrados > 0
+  if (enViaje || !algo) return null
+  return (
+    <div data-entrada-al-mapa style={{ flex: 'none', padding: '0 16px' }}>
+      <BotonDelMapa entrada="destino" texto={`Lo que te falta en ${datos.ciudad}`} onClick={() => useMapaDeLogros.getState().abrir({ modo: 'despues', destino: datos.destino, ciudad: datos.ciudad, tripId: null })} />
+    </div>
   )
 }
 

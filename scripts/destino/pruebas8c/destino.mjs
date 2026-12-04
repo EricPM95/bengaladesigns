@@ -51,7 +51,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   for (const f of [ficheros.pagina, ficheros.mi]) debe(/className="dst"/.test(texto(f)), 'reducir_movimiento', `${f} cuelga de la clase .dst (la que apaga el movimiento)`)
   // Zonas de toque: todo botón es de 44 px como mínimo.
   debe(/width: 44, height: 44/.test(texto('src/components/logros/pantallas/destino/piezas.tsx')), '44px', 'el botón de volver mide 44 × 44')
-  debe(/height: 44, padding: '0 14px 0 12px'/.test(texto(ficheros.pagina)), '44px', '«Todos mis logros» mide 44 de alto')
+  // (V95b, al día con la V93c: a pantalla completa y se cierra SOLO con la cruz arriba a la derecha; la pastilla «‹ Todos mis logros» ya no existe.)
+  debe(/<CruzDeHoja onCerrar=\{volver\}/.test(texto(ficheros.pagina)) && /width: 48, height: 48/.test(texto('src/components/ui/CruzDeHoja.tsx')), '44px', 'la página del destino se cierra con la cruz, de 48 de toque')
   debe(/minHeight: 44, borderRadius: 22/.test(texto(ficheros.pagina)), '44px', 'cada colección de la página mide al menos 44')
   // (V88, V82) [Cómo llegar] vive en la ficha grande de «Todos mis logros» (`todos/FichaGrande.tsx`, `BOTON_PEQUENO`).
   debe(/height: 44, padding: 0, border: 'none'/.test(texto('src/components/logros/pantallas/todos/FichaGrande.tsx')), '44px', '[Cómo llegar] tiene 44 de zona de toque (el dibujo es de 28)')

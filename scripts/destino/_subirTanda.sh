@@ -36,6 +36,8 @@ anadir docs/dias/CHECKLIST_V93c_V95.md docs/diseno/proyecto docs/GUIA_DEL_COMPAN
 anadir docs/dias/_pruebas_v93d.json docs/dias/_pruebas_v93d.md docs/dias/_pruebas_v93d_repeticion.json docs/dias/_pruebas_v93d_repeticion.md docs/dias/_pruebas_v93d_jutrip.json
 # (V94b) Las pruebas de la tanda.
 anadir docs/dias/_pruebas_v94b.json docs/dias/_pruebas_v94b.md docs/dias/_pruebas_v94b_repeticion.json docs/dias/_pruebas_v94b_repeticion.md
+# (V95b) La hoja de los trofeos quietos y la batería entera de la tanda.
+anadir docs/dias/V95b_TROFEOS.html docs/dias/_bateria_v95b.json docs/dias/CHECKLIST_V93c_V95.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')

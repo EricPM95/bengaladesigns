@@ -111,6 +111,8 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.post('/api/logros/destinos-nuevos/visto', conUsuario(async (req, res, u) => res.json(await servicio.destinoVisto(u.id, String(req.body?.destino ?? '')))))
   app.post('/api/logros/destinos-nuevos/fotos', conUsuario(async (req, res, u) => res.json(await servicio.fotosDeExcursionSubidas(u.id, String(req.body?.destino ?? '')))))
   app.get('/api/logros/estado', conUsuario(async (req, res, u) => res.json(await servicio.estado(u.id, String(req.query.trip_id ?? ''), { modo_pruebas: modoPruebasDe(u, env) }))))
+  // (V95b) El mapa de logros. CADA CUÁNTO: una vez cada vez que se abre el mapa (lo abre la persona; nunca solo). CUÁNTO BAJA: ~8-12 KB; en la base, la misma carga que «Tus logros en…».
+  app.get('/api/logros/mapa', conUsuario(async (req, res, u) => res.json(await servicio.mapa(u.id, { destino: String(req.query.destino ?? ''), trip_id: String(req.query.trip_id ?? ''), en_coche: req.query.en_coche === '1' }))))
   app.get('/api/logros/ficha', conUsuario(async (req, res, u) => res.json(await servicio.ficha(u.id, String(req.query.trip_id ?? ''), String(req.query.sitio ?? '')))))
   // (V5) Los sitios con logro del destino del viaje, para elegir de qué sitio es una foto de la galería sin ubicación.
   app.get('/api/logros/sitios', conUsuario(async (req, res, u) => res.json(await servicio.sitiosParaReclamar(u.id, String(req.query.trip_id ?? '')))))

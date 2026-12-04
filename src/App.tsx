@@ -18,6 +18,7 @@ import { VistosPorPersona } from './components/cuenta/VistosPorPersona'
 import { LogrosPorVisto } from './components/logros/LogrosPorVisto'
 import { MomentosHost } from './components/logros/momentos/MomentosHost'
 import { PantallasHost } from './components/logros/pantallas/PantallasHost'
+import { MapaDeLogrosHost } from './components/logros/mapa/MapaDeLogrosHost'
 import { CampaignLinks } from './components/sync/CampaignLinks'
 import { PrecioVuela } from './components/route/presupuesto/PrecioVuela'
 import { PiezaSegura } from './components/PiezaSegura'
@@ -187,6 +188,9 @@ function App() {
       </PiezaSegura>
       <PiezaSegura nombre="PantallasHost" reintentable alReintentar={reintentarLogros}>
         <PantallasHost />
+      </PiezaSegura>
+      <PiezaSegura nombre="MapaDeLogrosHost" reintentable alReintentar={reintentarLogros}>
+        <MapaDeLogrosHost />
       </PiezaSegura>
       <PiezaSegura nombre="PrimeraVezArranque">
         <PrimeraVezArranque />

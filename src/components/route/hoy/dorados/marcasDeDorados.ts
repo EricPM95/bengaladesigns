@@ -23,6 +23,21 @@ export const recuperarDorado = (viaje: string, fecha: string, id: string) => gua
 export const doradosHallados = (viaje: string) => lee(claveHallados(viaje))
 export const apuntarHallado = (viaje: string, id: string) => guarda(claveHallados(viaje), [...new Set([...doradosHallados(viaje), id])])
 
+/** (V95b) Los Dorados que YA HAN AVISADO (ha salido su tarjeta): el mapa de logros pinta su círculo hasta que se encuentran. Se guarda en el móvil, por destino, con los metros de la última vez (el círculo se estrecha). */
+export interface DoradoAvisado {
+  id: string
+  lat: number
+  lng: number
+  metros: number
+}
+const claveAvisados = (destino: string) => `trazo:dorado:avisados:${destino}`
+export function doradosAvisados(destino: string): DoradoAvisado[] {
+  return (lee(claveAvisados(destino)) as unknown as DoradoAvisado[]).filter((x) => x && Number.isFinite(x.lat) && Number.isFinite(x.lng) && Number.isFinite(x.metros))
+}
+export function apuntarAvisado(destino: string, a: DoradoAvisado): void {
+  guarda(claveAvisados(destino), [...doradosAvisados(destino).filter((x) => x.id !== a.id), a] as unknown as string[])
+}
+
 /** Un sonido, una sola vez por clave y solo con la app a la vista. `sonido` null: solo se apunta. */
 export function sonarUnaVez(clave: string, sonido: (() => void) | null): void {
   if (typeof document === 'undefined' || document.visibilityState !== 'visible') return

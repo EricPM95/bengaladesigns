@@ -142,6 +142,8 @@ console.log('Stay22 y código')
       if (/importesTexto\.ts$/.test(archivo) || (/reservas[\\/]LlegadaYVuelta\.tsx$/.test(archivo) && /^\s*€\s*$/.test(linea))) return
       // (V92) El visor del estudio de sonidos (solo administradores) enseña una pantallita de mentira, «Guardar · 45 €», para oír el dinero que vuela: no es un precio del viajero.
       if (/logros[\\/]sonidos[\\/]AnimacionesSueltas\.tsx$/.test(archivo)) return
+      // (V95b) «quePedir.ts» (V94a) busca «€» dentro de un dato para no tomarlo por una lista de platos: no escribe ningún precio.
+      if (/quePedir\.ts$/.test(archivo) && linea.includes('/€|precio/i.test(')) return
       if (/^\s*(\/\/|\*|\/\*)/.test(linea)) return
       const sinSimbolosDeNivel = linea.replace(/['"]€{1,3}['"]/g, '').replace(/'€{1,3}'\s*\|/g, '')
       // los comentarios al final de la línea no cuentan
