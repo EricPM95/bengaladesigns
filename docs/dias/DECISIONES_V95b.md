@@ -65,3 +65,8 @@ El mapa de logros. Sin migración.
 
 ## 12. La hoja de los trofeos y la subida
 - La hoja llevaba las imágenes metidas dentro (en texto), y el aviso de «posible clave» del script de subida las confundía con una clave. Comprobé que la coincidencia solo estaba dentro de esas imágenes y cambié la hoja para que las lea de `public/trofeos/` (ábrela desde la carpeta del proyecto). El aviso de claves no se ha tocado.
+
+## 12. Dos trofeos cambiados (Eric, 4-dic)
+- Ningún momento de las escenas ni de los emblemas enseñaba la fachada de la Fontana de Trevi (la escena es bajo el agua y el emblema, solo la moneda y las ondas). Por eso la imagen quieta del mapa lleva un **dibujo nuevo**: fachada con su arco central y columnas, el agua y la moneda cayendo.
+- Museos Vaticanos: las manos del emblema eran dos rayas; la imagen quieta lleva las **dos manos dibujadas de contorno**, grandes, casi tocándose y sin la bola de luz.
+- Solo cambian las dos imágenes del mapa (`public/trofeos/roma/`). La escena, el emblema animado y los sonidos, igual. El antes y el después, arriba en `V95b_TROFEOS.html`.
