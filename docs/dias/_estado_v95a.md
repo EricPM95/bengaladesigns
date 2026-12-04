@@ -1,13 +1,13 @@
 # Estado de la tanda v95a
 
-**Última actualización: 4/12/26, 4:41**
+**Última actualización: 4/12/26, 4:42**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-TERMINADA: subida a main (952988e3) y comprobada en jutrip.app
+Terminado: V93c, V93d, V94a, V94b y V95a subidas. Informe en docs/dias/INFORME_V93c_V95a.md. Apagando el PC
 
 ## Qué falta
-Nada. La V95b y la bateria entera quedan para despues
+V95b y bateria entera, otro dia
 
 ## Procesos abiertos ahora mismo
 - node: 2
