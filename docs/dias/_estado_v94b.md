@@ -1,10 +1,10 @@
 # Estado de la tanda v94b
 
-**Última actualización: 4/12/26, 0:57**
+**Última actualización: 4/12/26, 1:07**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pasando las 46 pruebas relacionadas (27 hechas, 3 a repetir tras ponerlas al dia)
+pasando las 46 pruebas relacionadas; hay que repetir algunas ya puestas al dia
 
 ## Qué falta
 repetir las que fallan, build, REPASO, subida, produccion, cerrar procesos
