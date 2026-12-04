@@ -1,13 +1,13 @@
 # Estado de la tanda v95b
 
-**Última actualización: 4/12/26, 8:30**
+**Última actualización: 4/12/26, 8:45**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-pruebaV95b en verde (62/0); repasando capturas y pasando las pruebas relacionadas
+pruebas pedidas en 0 (V95b, V95a, Logros1, V36 x4, Jutrip); faltan V86f, V93a, build
 
 ## Qué falta
-pruebas relacionadas, build, bateria entera, REPASO y DECISIONES, subida
+build, bateria entera, REPASO, subida
 
 ## Procesos abiertos ahora mismo
 - node: 3
