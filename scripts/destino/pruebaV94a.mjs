@@ -145,7 +145,8 @@ async function partePura() {
   const P = m.PRIO_DEL_COMPANERO
   const orden = ['entrada', 'tiempo', 'calor', 'comer', 'comoVais', 'reto', 'atardecer', 'cerca', 'historiaCoche', 'foto', 'gusta', 'ultimaFoto']
   debe(orden.every((k, i) => i === 0 || P[orden[i - 1]] < P[k]), 'tope-orden', orden.map((k) => P[k]).join(' < '))
-  debe(/<AvisoDeHoy id="peligro" prio=\{1\}>/.test(leer('src/components/route/hoy/v2/PeligroHoy.tsx')), 'urgente-no-cuenta', 'la entrada en peligro no pasa por el tope')
+  // (V94b §5, Eric: lo urgente suena) El aviso lleva además su clave de sonido `urgente`; sigue sin pasar por el tope (AvisoDeHoy, no AvisoDelCompanero).
+  debe(/<AvisoDeHoy id="peligro" prio=\{1\}[^>]*>/.test(leer('src/components/route/hoy/v2/PeligroHoy.tsx')), 'urgente-no-cuenta', 'la entrada en peligro no pasa por el tope')
 
   // El día con paseo de noche no ofrece otro paseo.
   const c = await (await fetch(`${API}/api/destination-places`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ destination: 'roma' }) })).json()

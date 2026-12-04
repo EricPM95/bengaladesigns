@@ -47,7 +47,7 @@ export function useHotelDelDia(route: Route, day: DayPlan): { hotel: string | nu
 
 const aTantos = (min: number | null, enCoche: boolean): string => (min == null ? '' : `a ${min} min${enCoche ? ' en coche' : ''}`)
 
-export function HojaUnDescanso({ route, day, desde, inicial, onElegir, onCerrar }: { route: Route; day: DayPlan; /** Desde dónde se cuentan los minutos. */ desde: Coordinates | null; /** Al cambiar un descanso: lo que tenía. */ inicial?: Stop | null; onElegir: (d: DatosDelDescanso) => void; onCerrar: () => void }) {
+export function HojaUnDescanso({ route, day, desde, inicial, prefill, onElegir, onCerrar }: { route: Route; day: DayPlan; /** (V94b) La hoja ya rellena (las horas de calor). */ prefill?: { tipo: TipoDescanso; minutos: number }; /** Desde dónde se cuentan los minutos. */ desde: Coordinates | null; /** Al cambiar un descanso: lo que tenía. */ inicial?: Stop | null; onElegir: (d: DatosDelDescanso) => void; onCerrar: () => void }) {
   const enCoche = esDestinoDeCoche(route.destination)
   const { hotel, punto } = useHotelDelDia(route, day)
   const [catalogo, setCatalogo] = useState<CatalogoDeDescanso | null>(null)
@@ -59,9 +59,9 @@ export function HojaUnDescanso({ route, day, desde, inicial, onElegir, onCerrar 
     }
   }, [route.destination])
   const voz = useVoz()
-  const [tipo, setTipo] = useState<TipoDescanso>(inicial?.descanso?.tipo ?? 'cafe')
+  const [tipo, setTipo] = useState<TipoDescanso>(inicial?.descanso?.tipo ?? prefill?.tipo ?? 'cafe')
   const [sitioId, setSitioId] = useState<string | null>(inicial?.descanso?.sitio?.id ?? null)
-  const [minutos, setMinutos] = useState<number>(inicial?.durationMinutes ?? 30)
+  const [minutos, setMinutos] = useState<number>(inicial?.durationMinutes ?? prefill?.minutos ?? 30)
   const cerca = useMemo(() => sitiosCerca(catalogo, desde, enCoche), [catalogo, desde?.lat, desde?.lng, enCoche]) // eslint-disable-line react-hooks/exhaustive-deps
   // El sitio elegido (si ya no está entre los 3 de cerca —al cambiar un descanso—, se añade a la lista).
   const guardado = sitioId ? (catalogo?.sitios.find((s) => s.id === sitioId) ?? null) : null
@@ -127,7 +127,7 @@ export interface PlanAplicable extends PlanDeHueco {
  * «Un descanso» de principio a fin: elegir → (si cambian las horas) la propuesta → `onHecho`. Lo usan DÍAS, «¿Qué hago ahora?» y «¿Cómo vais?».
  * `cambiando`: el descanso que se cambia (sale el viejo y entra el nuevo en su hueco).
  */
-export function FlujoDeDescanso({ route, day, hueco, cambiando, ahoraMin, desde, onHecho, onCerrar }: { route: Route; day: DayPlan; hueco: HuecoDeDescanso; cambiando?: string | null; /** Desde HOY: la hora de ahora. */ ahoraMin?: number | null; /** La ubicación útil (HOY); sin ella, la parada de antes. */ desde?: Coordinates | null; onHecho: (p: PlanAplicable) => void; onCerrar: () => void }) {
+export function FlujoDeDescanso({ route, day, hueco, cambiando, ahoraMin, desde, prefill, aLaHora, tituloDePropuesta, introDePropuesta, onHecho, onCerrar }: { route: Route; day: DayPlan; hueco: HuecoDeDescanso; cambiando?: string | null; /** (V94b) La hoja ya rellena. */ prefill?: { tipo: TipoDescanso; minutos: number }; /** (V94b) El descanso es para más tarde: a qué hora y en qué hueco, según lo que dure. Antes de guardar SIEMPRE se enseña cómo queda. */ aLaHora?: (minutos: number) => { inicio: number; indice: number }; tituloDePropuesta?: string; introDePropuesta?: (intro: string) => string; /** Desde HOY: la hora de ahora. */ ahoraMin?: number | null; /** La ubicación útil (HOY); sin ella, la parada de antes. */ desde?: Coordinates | null; onHecho: (p: PlanAplicable) => void; onCerrar: () => void }) {
   const enCoche = esDestinoDeCoche(route.destination)
   const ctx = useContexto(route, enCoche)
   const [plan, setPlan] = useState<PlanAplicable | null>(null)
@@ -144,11 +144,13 @@ export function FlujoDeDescanso({ route, day, hueco, cambiando, ahoraMin, desde,
   const punto = desde ?? deAntes?.coordinates ?? null
   const elegir = (d: DatosDelDescanso) => {
     const parada = paradaDeDescanso({ ...d, desde: deAntes?.coordinates ?? punto })
-    const p = planearEnHueco({ route: base.route, day: base.day, indice: puesto, antesDe: (base.hueco as HuecoDeDescanso).antesDe, comidas: (base.hueco as HuecoDeDescanso).comidas, stop: parada, ctx, ahoraMin })
-    const listo: PlanAplicable = { ...p, ops: [...base.previas, ...p.propuesta.ops] }
-    if (p.preguntar) setPlan(listo)
+    const luego = aLaHora?.(d.minutos) ?? null
+    const p = planearEnHueco({ route: base.route, day: base.day, indice: luego ? luego.indice : puesto, antesDe: (base.hueco as HuecoDeDescanso).antesDe, comidas: (base.hueco as HuecoDeDescanso).comidas, stop: parada, ctx, ahoraMin, inicioFijo: luego?.inicio ?? null })
+    const propuesta = introDePropuesta ? { ...p.propuesta, intro: introDePropuesta(p.propuesta.intro) } : p.propuesta
+    const listo: PlanAplicable = { ...p, propuesta, ops: [...base.previas, ...p.propuesta.ops] }
+    if (p.preguntar || luego) setPlan(listo)
     else onHecho(listo)
   }
-  if (plan) return <HojaPropuesta titulo="Un descanso" propuestas={[plan.propuesta]} indice={0} onOtra={() => undefined} onAplicar={() => onHecho(plan)} onCerrar={onCerrar} />
-  return <HojaUnDescanso route={route} day={day} desde={punto} inicial={anterior} onElegir={elegir} onCerrar={onCerrar} />
+  if (plan) return <HojaPropuesta titulo={tituloDePropuesta ?? 'Un descanso'} propuestas={[plan.propuesta]} indice={0} onOtra={() => undefined} onAplicar={() => onHecho(plan)} onCerrar={onCerrar} />
+  return <HojaUnDescanso route={route} day={day} desde={punto} inicial={anterior} prefill={prefill} onElegir={elegir} onCerrar={onCerrar} />
 }

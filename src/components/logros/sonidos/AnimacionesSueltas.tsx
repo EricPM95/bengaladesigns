@@ -1,4 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { FilaMeGusta } from '../../route/hoy/v2/TarjetaMeGusta'
+import { D_AVISO, FilaDeAviso } from '../../route/hoy/v2/AvisosHoy'
+import { ME_GUSTA } from '../../../lib/textosCompanero'
 import { BotonCartera } from '../../presupuesto/BotonCartera'
 import { BotonVisual } from '../momentos/BotonFlotanteLogros'
 import { latir, volar } from '../momentos/vuelo'
@@ -209,6 +212,23 @@ export function TiempoDeEjemplo({ tipo }: { tipo: TipoDeTiempo }): ReactNode {
   return (
     <div data-visor-tiempo={tipo} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 18 }}>
       <TarjetaDelTiempo tipo={tipo} titulo={tipo === 'lluvia' ? TIEMPO.titulo.posible : tipo === 'nubes' ? TIEMPO.titulo.nubes : TIEMPO.titulo.viento} texto={texto} boton={{ texto: tipo === 'lluvia' ? TIEMPO.boton.lluvia : TIEMPO.boton.cambio, onClick: () => undefined }} />
+    </div>
+  )
+}
+
+/** (V94b §5) Los dos sonidos de los mensajes que salen solos y el de la notificación, con la pieza de verdad al lado (la notificación del móvil, de ejemplo). */
+export function MensajeDeEjemplo({ cual }: { cual: 'mensaje_suave' | 'mensaje_urgente' | 'notificacion' }): ReactNode {
+  return (
+    <div data-visor-mensaje={cual} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, padding: 18 }}>
+      {cual === 'mensaje_suave' && <FilaMeGusta frase={ME_GUSTA.sitio(VOZ_DE_EJEMPLO, 'el Panteón')[0].texto} gracias={null} onCorazon={() => undefined} onCerrar={() => undefined} />}
+      {cual === 'mensaje_urgente' && <FilaDeAviso tono="rojo" icono={D_AVISO.reloj} titulo="Si no sales ya, no llegas a tu entrada de las 11:00 en el Coliseo" boton={{ texto: 'Ver solución', onClick: () => undefined }} />}
+      {cual === 'notificacion' && (
+        <div style={{ borderRadius: 18, padding: '14px 16px', background: '#FFFDF8', boxShadow: '0 14px 26px -18px rgba(28,34,48,.6)', color: '#1C2230', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#6F4E37' }}>JUTRIP · ahora</span>
+          <b style={{ fontSize: 14.5 }}>Mañana empieza tu viaje a Roma</b>
+          <span style={{ fontSize: 13.5, lineHeight: 1.35 }}>Tu ruta, tus reservas y tu compañero ya están listos.</span>
+        </div>
+      )}
     </div>
   )
 }

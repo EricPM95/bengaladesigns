@@ -1,4 +1,7 @@
 import { useEffect } from 'react'
+import { useSyncStore } from '../store/useSyncStore'
+import { useRouteStore } from '../store/useRouteStore'
+import { apuntarOida } from './historiaAlLlegar'
 import { SEGUNDOS_PARA_GASTAR, sincronizarUnaVez, useHistoriaDePrueba } from './historiaDePrueba'
 import type { EstadoEscucha } from './useEscuchar'
 
@@ -8,6 +11,12 @@ import type { EstadoEscucha } from './useEscuchar'
  */
 export function useGastarHistoriaAl3s(destino: string | undefined, nombre: string | undefined, estado: EstadoEscucha, activo: boolean): void {
   const gastar = useHistoriaDePrueba((s) => s.gastar)
+  // (V94b §2) Las tres piezas que ponen una historia pasan por aquí: en cuanto empieza, por donde sea, se apunta (el mensaje de «¿Te cuento su historia?» se va solo).
+  useEffect(() => {
+    if (estado !== 'hablando' || !nombre) return
+    const viaje = useSyncStore.getState().activeTripId ?? useRouteStore.getState().route?.id
+    if (viaje) apuntarOida(viaje, nombre)
+  }, [estado, nombre])
   useEffect(() => {
     if (activo) sincronizarUnaVez()
   }, [activo])

@@ -168,3 +168,43 @@ export function descodificarAviso(texto, { grupo = false, nombre = null } = {}) 
   const [titulo, cuerpo] = grupo && partes.length >= 4 ? partes.slice(2, 4) : partes.slice(0, 2)
   return { titulo: ponerNombre(titulo, nombre), cuerpo }
 }
+
+/* ---------------------------------------------------------------- §1.16b (V94b) Lo que te espera, SOLO si no lo has visto. Los textos son los de la guía. */
+const listaCorta = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`)
+
+export const ESPERA = {
+  resumenDia: (loGanado) => ({ titulo: 'Ya tienes el resumen de tu día', cuerpo: cabe(loGanado ? `Hoy has conseguido ${loGanado}. ¿Lo vemos?` : null, 'Hoy has conseguido cosas nuevas. ¿Lo vemos?') }),
+  resumenViaje: (grupo, { destino, dias }) => ({
+    titulo: `El resumen de ${g(grupo, 'vuestro', 'tu')} viaje a ${destino} está listo`,
+    cuerpo: cabe(dias > 1 ? `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido en ${dias} días, en una sola pantalla.` : null, `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido, en una sola pantalla.`),
+  }),
+  sorpresas: ({ n, destino, quedan }) => ({
+    titulo: n === 1 ? `Te queda 1 sorpresa por reclamar en ${destino}` : `Te quedan ${n} sorpresas por reclamar en ${destino}`,
+    cuerpo: `Con tus fotos del viaje, en un momento. Quedan ${quedan} días.`,
+  }),
+  vispera: (grupo, destino) => ({
+    titulo: `Mañana empieza ${g(grupo, 'vuestro', 'tu')} viaje a ${destino}`,
+    cuerpo: g(grupo, 'Vuestra ruta, vuestras reservas y vuestro compañero ya están listos.', 'Tu ruta, tus reservas y tu compañero ya están listos.'),
+  }),
+  /** Vuelo y alojamiento (solo a quien hizo el viaje). */
+  vueloYAlojamiento({ vuelo, alojamiento, destino, dias }) {
+    if (!vuelo && !alojamiento) return null
+    const titulo = vuelo && alojamiento ? 'Aún no has guardado tu vuelo ni tu alojamiento' : vuelo ? 'Aún no has guardado tu vuelo' : 'Aún no has guardado tu alojamiento'
+    return { titulo, cuerpo: empiezaEn(destino, dias) }
+  },
+  /** Las entradas y excursiones de la ruta, todas en una. `faltan` = [{ clase: 'entrada'|'excursion', nombre, a }] (`a` = «al Coliseo», «a La Graciosa»). */
+  entradas({ faltan, destino, dias }) {
+    if (!faltan.length) return null
+    if (faltan.length === 1) {
+      const [uno] = faltan
+      return { titulo: uno.clase === 'excursion' ? `Aún no has guardado tu excursión ${uno.a}` : `Aún no has guardado tu entrada ${uno.a}`, cuerpo: empiezaEn(destino, dias) }
+    }
+    const nombres = faltan.map((f) => f.nombre)
+    return { titulo: `Aún no has guardado ${faltan.length} entradas`, cuerpo: cabe(`${listaCorta(nombres.slice(0, 3))}.`, `${listaCorta(nombres.slice(0, 2))}.`, empiezaEn(destino, dias)) }
+  },
+  aniversario: (grupo, destino) => ({ titulo: `Hace un año ${g(grupo, 'estabais', 'estabas')} en ${destino}`, cuerpo: `¿Volvemos a verlo? ${g(grupo, 'Vuestras fotos y lo que conseguisteis', 'Tus fotos y lo que conseguiste')}, aquí.` }),
+}
+
+function empiezaEn(destino, dias) {
+  return dias === 1 ? `Tu viaje a ${destino} empieza mañana.` : `Tu viaje a ${destino} empieza en ${dias} días.`
+}

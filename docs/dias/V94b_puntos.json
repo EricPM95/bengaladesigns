@@ -1,0 +1,12 @@
+[
+ { "apartado": "1 · Pastilla de la hora", "punto": "La hora y los grados con su icono bajo «Parada 2 de 4»; sin dato, solo la hora", "estado": "hecho", "nota": "Va debajo, como dice el encargo (el dibujo la pone al lado).", "donde": "HOY, cabecera." },
+ { "apartado": "2 · Historia al llegar", "punto": "A pie: mensaje sobre la foto, solo imprescindibles, una vez, sin empujar; el Vaticano uno solo", "estado": "hecho", "nota": "Lo ya ofrecido y escuchado se guarda en el móvil.", "donde": "HOY, «Ya estás aquí»." },
+ { "apartado": "2 · En coche", "punto": "Desde 15 min de carretera, una vez al día, en la zona de avisos", "estado": "hecho", "nota": "Probado en Lanzarote (25 min sí, 8 no).", "donde": "HOY, destinos en coche." },
+ { "apartado": "3 · ¿Te ha gustado?", "punto": "Tras [He terminado], con el corazón; como mucho 3 al día", "estado": "hecho", "nota": "Con los «me gusta» de siempre; sin migración. Falta probar el guardado con una cuenta real.", "donde": "HOY, zona de avisos." },
+ { "apartado": "4 · Calor", "punto": "30 °C o más: bloque del sol, «Un descanso» relleno y «Así queda tu tarde»", "estado": "hecho", "nota": "Primero se come y luego se descansa.", "donde": "HOY, antes de comer." },
+ { "apartado": "4b · Emblema oculto", "punto": "Fuera «Algo brilla» y «Más cerca…»; la hoja solo al llegar, también fuera de ruta", "estado": "hecho", "nota": "Quitado a propósito.", "donde": "HOY." },
+ { "apartado": "5 · Sonidos", "punto": "Suave para sugerencias, más notable para lo urgente, con su tarjeta en el estudio", "estado": "parcial", "nota": "Los tres sonidos son provisionales y no se han oído en un iPhone.", "donde": "HOY y estudio de sonidos." },
+ { "apartado": "6 · Notificaciones", "punto": "Título con el dato, una frase de 100 letras como mucho; las nuevas solo si no se han visto y nunca dos el mismo día", "estado": "parcial", "nota": "Probado con base de datos y envío de mentira; sin entrega en un móvil de verdad. Usa las migraciones 0074 a 0077 de siempre; ninguna nueva.", "donde": "Móvil bloqueado." },
+ { "apartado": "6 · «Mañana»", "punto": "La víspera del viaje, HOY dice «Mañana»", "estado": "hecho", "nota": "", "donde": "HOY antes del viaje." },
+ { "apartado": "7 · Pruebas", "punto": "pruebaV94b y las relacionadas en 0 fallos; capturas en modo iPhone", "estado": "hecho", "nota": "La batería entera no se pasa en esta tanda.", "donde": "docs/dias/V94b_capturas/" }
+]

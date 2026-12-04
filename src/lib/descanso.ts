@@ -195,6 +195,8 @@ export interface PeticionDeHueco {
   ctx: Contexto
   /** Desde HOY: la hora de ahora (lo nuevo empieza ahora, no antes). */
   ahoraMin?: number | null
+  /** (V94b) Desde HOY, para más tarde (el descanso de las horas de calor): no empieza antes de esta hora; las comidas de antes se quedan delante. */
+  inicioFijo?: number | null
 }
 
 export interface PlanDeHueco {
@@ -247,6 +249,11 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
     for (const { cual, m } of comidas) {
       const t = minDe(m.time)
       if (t == null || t < ahora) continue
+      if (p.inicioFijo != null && t < p.inicioFijo) {
+        const j = antes.findIndex((e) => (horaDe(e) ?? -1) > t)
+        antes.splice(j < 0 ? antes.length : j, 0, { k: 'm', m, cual })
+        continue
+      }
       const k = despues.findIndex((e) => (horaDe(e) ?? -1) > t)
       despues.splice(k < 0 ? despues.length : k, 0, { k: 'm', m, cual })
       if (pos[cual] === indice - 1 && !antesDe) antesDe = cual
@@ -261,7 +268,8 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
   const previoHecho = Boolean(previo && previo.k === 's' && previo.s.checkedInAt)
   const salgo = enHoy ? (previoHecho || finPrevio == null ? ahora : Math.max(ahora, finPrevio)) : finPrevio
   const primeraDespues = despues.map(horaDe).find((t) => t != null) ?? null
-  const inicio = salgo == null ? (primeraDespues ?? 10 * 60) : enHoy ? Math.ceil((salgo + alLlegar) / 5) * 5 : sube10(salgo + alLlegar)
+  const cuanto = salgo == null ? (primeraDespues ?? 10 * 60) : enHoy ? Math.ceil((salgo + alLlegar) / 5) * 5 : sube10(salgo + alLlegar)
+  const inicio = p.inicioFijo != null ? Math.max(cuanto, p.inicioFijo) : cuanto
   const dura = p.stop.durationMinutes || 45
   const fin = inicio + dura
 

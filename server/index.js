@@ -4503,10 +4503,13 @@ app.post('/api/destination-places', (req, res) => {
 function companeroDelDestino(data, destinationKey) {
   const porId = new Map((data.places ?? []).map((p) => [p.id, p]))
   let imprescindibles = []
+  let historiasJuntas = []
   try {
     const logros = JSON.parse(readFileSync(join(__dirname, '../data/logros', `${destinationKey}.json`), 'utf8'))
     const coleccion = (logros.colecciones ?? []).find((c) => /imprescindibles$/.test(c.id))
     imprescindibles = (coleccion?.sitios ?? []).map((id) => porId.get(id)?.name).filter(Boolean)
+    // (V94b) Los conjuntos con un solo mensaje de historia al llegar (el Vaticano).
+    historiasJuntas = (logros.historias_juntas ?? []).map((j) => ({ id: j.id, nombres: (j.sitios ?? []).map((id) => porId.get(id)?.name).filter(Boolean) })).filter((j) => j.nombres.length > 1)
   } catch {
     // Un destino sin logros: sin colección de imprescindibles.
   }
@@ -4528,7 +4531,7 @@ function companeroDelDestino(data, destinationKey) {
   const paseos = Object.entries(data.night_walks ?? {})
     .filter(([, w]) => Array.isArray(w.recorrido) && w.recorrido.length >= 2)
     .map(([id, w]) => ({ id, nombre: w.nombre, recorrido: w.recorrido, maximo: Number.isFinite(w.maximo) ? w.maximo : null }))
-  return { imprescindibles, noche: { sueltas, paseos } }
+  return { imprescindibles, historiasJuntas, noche: { sueltas, paseos } }
 }
 
 /**
@@ -4777,9 +4780,23 @@ registrarRutasPanel(app, { admin: salesAdmin })
 const servicioAvisos = salesAdmin ? crearServicioAvisos({ admin: salesAdmin, destinos: cargarDatosLogros().destinos }) : null
 if (salesAdmin) registrarRutasAvisos(app, { admin: salesAdmin, servicio: servicioAvisos })
 // (HOY3) Los avisos del viaje con el móvil bloqueado (la mañana, el turno, el tiempo de la noche antes, el atardecer, la llegada y la vuelta), a su hora en la hora del destino. Los dispara cada minuto pg_cron de Supabase (migración 0075) llamando a /api/cron/avisos-viaje con CRON_SECRET.
+// (V94b) Para «lo que falta en RESERVAS»: las entradas del destino, las mismas que da /api/destination-excursions (datos de los archivos, sin consultas).
+const entradasParaAvisos = (destination) => {
+  const data = findPipelineV2Data(destination)
+  if (!data) return null
+  const sinEntradaQueComprar = (name) => (data.places ?? []).some((place) => place.name === name && place.entrada_de_pago)
+  const lista = (nombres) => (nombres ?? []).filter((name) => !sinEntradaQueComprar(name))
+  return {
+    orden: { arriba: lista(data.entradas_reservas_orden?.arriba), mas: lista(data.entradas_reservas_orden?.mas) },
+    grupos: (data.entradas_reservas ?? []).map((entry) => ({ name: entry.nombre, places: entry.lugares ?? [] })),
+    sitios: lista(Object.keys(entradasDe(findPipelineV2Key(destination) ?? ''))),
+  }
+}
+const servicioAvisosViaje = salesAdmin ? crearServicioAvisosViaje({ admin: salesAdmin, destinos: cargarDatosLogros().destinos, esAdminDeCuenta: async (uid) => esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user), entradasDelDestino: entradasParaAvisos }) : null
 if (salesAdmin) {
-  const servicioAvisosViaje = crearServicioAvisosViaje({ admin: salesAdmin, destinos: cargarDatosLogros().destinos, esAdminDeCuenta: async (uid) => esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user) })
   registrarRutasAvisosViaje(app, { admin: salesAdmin, servicio: servicioAvisosViaje, esAdmin: esAdminLogros })
+  // (V94b) La tarea diaria planifica los viajes que se acercan (lo de RESERVAS, 7 días antes).
+  servicioAvisos?.enLaTareaDiaria((instante) => servicioAvisosViaje.planificarProximos(instante))
 }
 // La API de consulta (parte 1, sandbox): apagada salvo CIVITATIS_API_ACTIVA=true (para todos) o =admin (solo los emails de LOGROS_ADMIN_EMAILS, decidido aquí por petición, Tanda 10O). Todo pasa por aquí; el móvil nunca ve el usuario, la contraseña ni el token. La caché usa Supabase si está la clave (tabla `civitatis_cache`, migración 0022).
 const civitatis = crearServicioCivitatis({
@@ -4803,6 +4820,8 @@ if (logrosActivos() && salesAdmin) {
   const esAdminDeCuenta = async (uid) => esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user)
   const servicioLogros = crearServicioLogros({ repo: repoLogros, datos: datosLogros, catalogos: catalogosLogros, cobro: cobroListo(), cobroSoloAdmins: cobroSoloAdmins(), ocultos: DESTINOS_OCULTOS, esAdminDeCuenta })
   registrarRutasLogros(app, { admin: salesAdmin, repo: repoLogros, servicio: servicioLogros })
+  // (V94b) Los avisos de lo que te espera miran lo ganado y lo que queda por reclamar.
+  servicioAvisosViaje?.conLogros((uid, tripId, opciones) => servicioLogros.resumenDe(uid, tripId, opciones))
   // (Tanda 10P) Antes de leer la campanita se mira el sorteo y las invitaciones de esa cuenta: el aviso dorado («¡Ya estás en el sorteo de 2027!») sale el día que se entra, aunque no se abra el Perfil.
   servicioAvisos?.alListar((uid) => servicioLogros.sorteoDeCuenta(uid))
 }

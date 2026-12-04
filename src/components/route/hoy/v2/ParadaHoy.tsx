@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CirculoDelDescanso } from '../../../descanso/BloqueDescanso'
 import { textoDuracion, tituloDelDescanso } from '../../../../lib/descanso'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
@@ -40,6 +40,14 @@ import { fotoDeParada } from '../../../logros/visto/VistoFlujo'
 import { TuEntradaEnHoy } from '../TuEntradaEnHoy'
 import { Cruz, HojaV2 } from './HojasV2'
 import { ParadaFotoDeParada } from './ParadaFoto'
+import { MensajeDeHistoria } from './MensajeDeHistoria'
+import { useCompaneroDelDestino } from '../../../../lib/useCompaneroDelDestino'
+import { apuntarOfrecida, cerrarOfrecida, EVENTO_HISTORIA, historiaDelSitio, puedeOfrecerse } from '../../../../lib/historiaAlLlegar'
+import { useSonidoDeMensaje } from '../../../../lib/sonidoDeMensaje'
+import { HISTORIA } from '../../../../lib/textosCompanero'
+import { useVoz } from '../../../../lib/useVoz'
+import { contraer, elSitio } from '../../../../lib/articulos'
+import { BOTON_AZUL } from '../piezas'
 import { FotoDeLaParada } from './FotoDeLaParada'
 import { ExtraDeParada } from './ExtraDeParada'
 import { BotonCambiarPlan, D_RELOJ, Opcion } from './CambiarPlan'
@@ -81,7 +89,7 @@ export function useAhoraMin(): number {
 /* La cabecera: «JUE 26 · CENTRO HISTÓRICO», «Parada 2 de 4» y la barra */
 /* ------------------------------------------------------------------ */
 
-export function CabeceraParada({ ojo, ahora, total, hechas, derecha }: { ojo: string; ahora: number; total: number; hechas: number; derecha?: ReactNode }) {
+export function CabeceraParada({ ojo, ahora, total, hechas, derecha, pastilla }: { ojo: string; ahora: number; total: number; hechas: number; derecha?: ReactNode; /** (V94b) La hora y la temperatura, debajo de «Parada N de M». */ pastilla?: ReactNode }) {
   return (
     <>
       <div data-hoy-parada-cabecera className="flex flex-none items-end justify-between gap-3 px-1 pt-1">
@@ -98,6 +106,7 @@ export function CabeceraParada({ ojo, ahora, total, hechas, derecha }: { ojo: st
               </>
             )}
           </span>
+          {pastilla}
         </div>
         {/* HOY1-B: aquí van la cámara de viaje y la campana (los pone el agente B con UNA línea). */}
         {derecha}
@@ -146,6 +155,9 @@ export function LineaDelLogro({ texto }: { texto: string }) {
 /* La foto de arriba de la tarjeta: `FotoDeLaParada` (./FotoDeLaParada.tsx, V93c). */
 
 /** (Noche 24-25 nov; Design «Parada Tarjeta» T1-T3) La tarjeta de la parada: esquinas de 28, fondo marfil claro, filo finito y sombra suave. */
+/** (V94b) Pone la historia de la parada de la tarjeta (el `detail` es su id): lo usa el aviso de la historia en coche. */
+export const EVENTO_ESCUCHAR_PARADA = 'trazo:escuchar-parada'
+
 export const TARJETA_PARADA = { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 20px 34px -24px rgba(28,34,48,.5)' } as const
 export const PILDORA_FOTO = { background: 'rgba(28,34,48,.55)', color: '#FFFDF8' } as const
 export const NOMBRE_SOBRE_FOTO = { font: "400 34px/1 'Instrument Serif',serif", color: '#FFFDF8', textShadow: '0 2px 16px rgba(0,0,0,.55)', textWrap: 'balance' as never }
@@ -238,9 +250,9 @@ export function CajaDeParada({ icono, trazo, etiqueta, grande, tono = 'negro', s
   )
 }
 
-export function BotonIcono({ icono, etiqueta, dato, onClick, oro = false, candado = false, texto }: { icono: Parameters<typeof Icono>[0]['nombre']; etiqueta: string; dato: string; onClick: () => void; oro?: boolean; candado?: boolean; /** (V47) El nombre debajo del icono («Qué ver», «Escuchar historia», «Hacer foto»). */ texto?: string }) {
+export function BotonIcono({ icono, etiqueta, dato, onClick, oro = false, candado = false, texto, sonando = false }: { icono: Parameters<typeof Icono>[0]['nombre']; etiqueta: string; dato: string; onClick: () => void; oro?: boolean; candado?: boolean; /** (V47) El nombre debajo del icono («Qué ver», «Escuchar historia», «Hacer foto»). */ texto?: string; /** (V94b) La historia está puesta: el botón de las ondas se enciende en azul. */ sonando?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-label={etiqueta} data-hoy-icono={dato} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-[18px] ${texto ? 'h-[78px] flex-col gap-[7px]' : 'h-[60px]'}`} style={oro ? BOTON_ORO : BOTON_CLARO}>
+    <button type="button" onClick={onClick} aria-label={etiqueta} data-hoy-icono={dato} data-sonando={sonando ? '1' : undefined} className={`relative flex min-w-0 flex-1 items-center justify-center rounded-[18px] ${texto ? 'h-[78px] flex-col gap-[7px]' : 'h-[60px]'}`} style={sonando ? BOTON_AZUL : oro ? BOTON_ORO : BOTON_CLARO}>
       <Icono nombre={icono} size={texto ? 24 : 26} grosor={1.8} />
       {texto && <span data-boton-nombre className="px-1 text-center text-[12.5px] font-bold leading-[1.15]">{texto}</span>}
       {candado && (
@@ -446,6 +458,33 @@ export function TarjetaParada(p: PropsParada) {
     else if (historia.estado === 'hablando') historia.pausar()
     else historia.seguir()
   }
+  // (V94b §2) La historia al llegar: solo en los imprescindibles (y los conjuntos, como el Vaticano), una vez por sitio y viaje, y solo si se puede escuchar.
+  const companero = useCompaneroDelDestino(route.destination)
+  const voz = useVoz()
+  const [, setHistoriaCambia] = useState(0)
+  useEffect(() => {
+    const cambia = () => setHistoriaCambia((n) => n + 1)
+    window.addEventListener(EVENTO_HISTORIA, cambia)
+    return () => window.removeEventListener(EVENTO_HISTORIA, cambia)
+  }, [])
+  const deHistoria = historiaDelSitio(siguiente.name, companero)
+  const ofrecerHistoria = Boolean(deHistoria && aqui && sugerenciasDelCompanero() && historia.hay && !historia.candado && historia.estado === 'parado' && puedeOfrecerse(tripId, deHistoria, dateIso, siguiente.id))
+  useEffect(() => {
+    if (ofrecerHistoria && deHistoria) apuntarOfrecida(tripId, deHistoria, dateIso, siguiente.id)
+  }, [ofrecerHistoria, deHistoria?.clave, tripId, dateIso, siguiente.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useSonidoDeMensaje('suave', ofrecerHistoria && deHistoria ? `historia:${tripId}:${deHistoria.clave}` : null)
+  // El [Escuchar] de «Nos quedan N min de carretera…» (zona de avisos) pone la historia en ESTA tarjeta, con su botón de siempre.
+  const escucharRef = useRef<() => void>(() => undefined)
+  escucharRef.current = () => {
+    if (historia.estado !== 'hablando') alEscuchar()
+  }
+  useEffect(() => {
+    const oye = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === siguiente.id) escucharRef.current()
+    }
+    window.addEventListener(EVENTO_ESCUCHAR_PARADA, oye)
+    return () => window.removeEventListener(EVENTO_ESCUCHAR_PARADA, oye)
+  }, [siguiente.id])
   const cierraEn = aqui ? minutosParaCerrar(p.horario, ahoraMin) : null
   const nombre = displayStopName(siguiente.name)
 
@@ -468,14 +507,21 @@ export function TarjetaParada(p: PropsParada) {
       <>
         <div data-hoy-siguiente data-hoy-estado="aqui" data-tarjeta="clara" className="flex-none overflow-hidden rounded-[28px]" style={TARJETA_PARADA}>
           <FotoDeLaParada parada={siguiente} ciudad={day.city} dateIso={dateIso} alto={170}>
-            <div className="absolute inset-x-[18px] bottom-3.5 flex flex-col gap-[9px]">
+            <div className={`absolute flex flex-col ${ofrecerHistoria ? 'inset-x-2.5 bottom-2.5 gap-1.5' : 'inset-x-[18px] bottom-3.5 gap-[9px]'}`}>
               <span data-hoy-insignia className="flex h-7 items-center gap-2 self-start rounded-full px-[13px]" style={{ ...PILDORA_FOTO, font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#4CC46E', animation: 'hoyYaPulse 2s infinite' }} />
                 YA ESTÁS AQUÍ
               </span>
-              <button type="button" onClick={p.onQueVasAVer} data-hoy-titulo aria-label={`Qué vas a ver en ${nombre}`} className="text-left" style={NOMBRE_SOBRE_FOTO}>
+              <button type="button" onClick={p.onQueVasAVer} data-hoy-titulo aria-label={`Qué vas a ver en ${nombre}`} className={`text-left ${ofrecerHistoria ? 'truncate' : ''}`} style={ofrecerHistoria ? { ...NOMBRE_SOBRE_FOTO, fontSize: 25, lineHeight: 1.1 } : NOMBRE_SOBRE_FOTO}>
                 {nombre}
               </button>
+              {ofrecerHistoria && deHistoria && (
+                <MensajeDeHistoria
+                  frase={contraer(deHistoria.junto === 'vaticano' ? HISTORIA.vaticano(voz, elSitio(nombre)) : HISTORIA.alLlegar(voz, elSitio(nombre)))}
+                  onEscuchar={alEscuchar}
+                  onCerrar={() => cerrarOfrecida(tripId, deHistoria, dateIso, siguiente.id)}
+                />
+              )}
             </div>
           </FotoDeLaParada>
           <div className="flex flex-col gap-3 px-3.5 pb-[18px] pt-3.5">
@@ -495,7 +541,7 @@ export function TarjetaParada(p: PropsParada) {
             {historia.hay && !historia.candado && historia.estado !== 'parado' && <BarraDeHistoria h={historia} />}
             <div className="flex gap-[9px]">
               <BotonIcono icono="ojo" etiqueta="Qué vas a ver" dato="que-vas-a-ver" texto="Qué ver" onClick={p.onQueVasAVer} />
-              {historia.hay && <BotonIcono icono={historia.estado === 'hablando' ? 'pausa' : 'altavoz'} etiqueta={historia.estado === 'parado' ? 'Escuchar historia' : historia.estado === 'hablando' ? 'Pausar la historia' : 'Seguir con la historia'} dato="escuchar" texto={historia.estado === 'hablando' ? 'Pausar historia' : 'Escuchar historia'} candado={historia.candado} onClick={alEscuchar} />}
+              {historia.hay && <BotonIcono icono={historia.estado === 'hablando' ? 'pausa' : 'altavoz'} etiqueta={historia.estado === 'parado' ? 'Escuchar historia' : historia.estado === 'hablando' ? 'Pausar la historia' : 'Seguir con la historia'} dato="escuchar" texto={historia.estado === 'hablando' ? 'Pausar historia' : 'Escuchar historia'} candado={historia.candado} sonando={!historia.candado && historia.estado !== 'parado'} onClick={alEscuchar} />}
               {reservaSiguiente && <BotonIcono icono="reservas" etiqueta="Tu entrada" dato="entrada" texto="Tu entrada" onClick={() => setVerEntrada((v) => !v)} />}
               <BotonIcono icono="camara" etiqueta="Haz tu foto" dato="haz-tu-foto" texto="Hacer foto" oro onClick={hacerFoto} />
             </div>

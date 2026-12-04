@@ -1674,3 +1674,55 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 6 | pruebaV1b.mjs | ✅ | 28 |  |
 | 1 | pruebaV93a.mjs | ✅ | 213 |  |
 | 2 | pruebaJutrip.mjs | ✅ | 73 |  |
+| 1 | pruebaTanda6z6a.mjs | ✅ | 4 |  |
+| 2 | pruebaV20_servidor.mjs | ✅ | 6 |  |
+| 3 | pruebaV33_servidor.mjs | ✅ | 4 |  |
+| 4 | pruebaV36_servidor.mjs | ✅ | 5 |  |
+| 5 | pruebaTanda7_mover.mjs | ✅ | 3 |  |
+| 6 | pruebaTanda10N8_avisos.mjs | ✅ | 2 |  |
+| 7 | pruebaV19.mjs | ✅ | 4 |  |
+| 8 | pruebaV86e.mjs | ✅ | 3 |  |
+| 9 | pruebaV88.mjs | ✅ | 1 |  |
+| 10 | pruebaV78.mjs | ✅ | 0 |  |
+| 11 | pruebaV37_textos.mjs | ✅ | 1 |  |
+| 12 | pruebaV90.mjs | ✅ | 0 |  |
+| 13 | pruebaV36_cliente.mjs | ✅ | 356 |  |
+| 14 | pruebaV93c.mjs | ✅ | 252 |  |
+| 15 | pruebaV86c.mjs | ✅ | 146 |  |
+| 16 | pruebaV93a.mjs | ✅ | 213 |  |
+| 17 | pruebaTandaHOY2_A.mjs | ✅ | 203 |  |
+| 18 | pruebaV84.mjs | ✅ | 181 |  |
+| 19 | pruebaTandaHOY2_C.mjs | ❌ | 160 |  ✗ [32 aplicar] lo que estaba al aire libre sale / ✗ [30 aviso] «Plan actualizado · Deshacer» / ✗ [32 usando] y el aviso «Estás usando el plan de lluvia» / ✗ [31 nubes] con nubes en el norte, aviso de nubes (31) / ✗ [31 nubes] la alternativa de las nubes, con el formato común () / ✗ [sin_roma] se ha |
+| 20 | pruebaV80_a.mjs | ✅ | 153 |  |
+| 21 | pruebaTandaHOY2b_E.mjs | ✅ | 151 |  |
+| 22 | pruebaTandaHOY1_A.mjs | ✅ | 121 |  |
+| 23 | pruebaV93b.mjs | ✅ | 113 |  |
+| 24 | pruebaV86i.mjs | ❌ | 25 |  at <anonymous>:1:54 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43) / at async parteBucle (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaV86i.mjs:151:5) / at async file:///C:/Users/ERIC/Desktop |
+| 25 | pruebaV36C.mjs | ✅ | 121 |  |
+| 26 | pruebaTandaHOY1_B.mjs | ❌ | 191 |  at <anonymous>:1:46 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:119:43) / at async escenario (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaTandaHOY1_B.mjs:409:5) / at async file:///C:/Users/ERIC/D |
+| 27 | pruebaV2Hoy.mjs | ✅ | 96 |  |
+| 28 | pruebaTanda10P_hoy.mjs | ✅ | 99 |  |
+| 29 | pruebaJutrip.mjs | ✅ | 72 |  |
+| 30 | pruebaTanda10B.mjs | ✅ | 91 |  |
+| 31 | pruebaV44.mjs | ✅ | 67 |  |
+| 32 | pruebaTandaHOY1_C.mjs | ✅ | 61 |  |
+| 33 | pruebaV92.mjs | ❌ | 66 | 6. Sonidos: el sorteo y los exclusivos, con su animación al lado / ok visor-sorteo la tarjeta «El sorteo» enseña el billete dorado de verdad / ok visor-exclusivo la tarjeta «Exclusivo holográfico» enseña los 4 exclusivos de verdad (4) / / 66 comprobaciones · 1 fallos / ✗ [estudio-43] 52 tarjetas (la |
+| 34 | pruebaV93d.mjs | ✅ | 295 |  |
+| 35 | pruebaV94a.mjs | ❌ | 144 |  ok lanza-sin-ha-parado deja de llover y no sale nada / ok lanza-fin Jameos del Agua Cueva de los Verdes Mirador del Río ¡Qué día más completo! 5 paradas y lo mejor: los Jameos, la Cueva de los Verdes y el Mirador del Río, ¡tres imprescindibles de Lanzarote! Todo visto / ok lanza-manana Mañana empez |
+| 36 | pruebaV38B.mjs | ✅ | 55 |  |
+| 37 | pruebaV43.mjs | ✅ | 48 |  |
+| 38 | pruebaV46.mjs | ✅ | 47 |  |
+| 39 | pruebaV39B_maravilla.mjs | ✅ | 46 |  |
+| 40 | pruebaV40.mjs | ✅ | 12 |  |
+| 41 | pruebaTandaHOY3.mjs | ❌ | 45 | 7. El service worker, abrir HOY, Ajustes, la tarjeta de iPhone y las migraciones / 8. El navegador: la tarjeta de iPhone en HOY y calcularAvisos (TypeScript) = el puerto del servidor / / La prueba de la tanda HOY3: 126 comprobaciones · 2 fallos / FALLO [servicio] el último día, minuto a minuto: «Hoy |
+| 42 | pruebaV38C.mjs | ✅ | 30 |  |
+| 43 | pruebaEstabilidad.mjs | ✅ | 30 |  |
+| 44 | pruebaTandaLG1_B.mjs | ✅ | 28 |  |
+| 45 | pruebaV1b.mjs | ✅ | 28 |  |
+| 46 | pruebaV36B.mjs | ✅ | 28 |  |
+| 1 | pruebaTandaHOY1_B.mjs | ✅ | 427 |  |
+| 2 | pruebaTandaHOY2_C.mjs | ✅ | 161 |  |
+| 3 | pruebaV94a.mjs | ✅ | 145 |  |
+| 4 | pruebaV92.mjs | ✅ | 64 |  |
+| 5 | pruebaTandaHOY3.mjs | ✅ | 44 |  |
+| 6 | pruebaV86i.mjs | ✅ | 64 |  |

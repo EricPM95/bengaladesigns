@@ -33,6 +33,8 @@ anadir docs/dias/CHECKLIST_V93c_V95.md docs/dias/INFORME_P2c_V93.md docs/dias/_v
 # (V93d) La lista del iPhone (sección V93d), los dibujos nuevos («Mañana con luz») y las guías.
 anadir docs/dias/CHECKLIST_V93c_V95.md docs/diseno/proyecto docs/GUIA_DEL_COMPANERO.md docs/DISENO_QUE_SE_COPIA_V93_V94.md
 anadir docs/dias/_pruebas_v93d.json docs/dias/_pruebas_v93d.md docs/dias/_pruebas_v93d_repeticion.json docs/dias/_pruebas_v93d_repeticion.md docs/dias/_pruebas_v93d_jutrip.json
+# (V94b) Las pruebas de la tanda.
+anadir docs/dias/_pruebas_v94b.json docs/dias/_pruebas_v94b.md docs/dias/_pruebas_v94b_repeticion.json docs/dias/_pruebas_v94b_repeticion.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')

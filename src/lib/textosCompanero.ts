@@ -582,9 +582,10 @@ export const RETO_A_PUNTO = {
 /* ------------------------------------------------------------------ */
 
 export const ME_GUSTA = {
-  sitio: (v: Voz, sitio: string): Variante[] => [
-    { id: 'gusta_parecido', texto: `¿Qué ${g(v, 'os', 'te')} ha parecido ${sitio}?` },
-    { id: 'gusta_gustado', texto: `¿${g(v, 'Os', 'Te')} ha gustado ${sitio}?` },
+  /** `plural`: «los Jameos», «las Termas» (V94b: «¿Qué te han parecido…?»). */
+  sitio: (v: Voz, sitio: string, plural = false): Variante[] => [
+    { id: 'gusta_parecido', texto: `¿Qué ${g(v, 'os', 'te')} ${plural ? 'han' : 'ha'} parecido ${sitio}?` },
+    { id: 'gusta_gustado', texto: `¿${g(v, 'Os', 'Te')} ${plural ? 'han' : 'ha'} gustado ${sitio}?` },
   ],
   restaurante: (v: Voz, r: string): Variante[] => [
     { id: 'gusta_tal', texto: `¿Qué tal en ${r}?` },

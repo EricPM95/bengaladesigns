@@ -6,6 +6,11 @@
  *   GET|POST /api/cron/avisos-viaje     la tarea de CADA 5 MINUTOS (con CRON_SECRET en `Authorization: Bearer …`); la dispara `pg_cron` + `pg_net` de Supabase (migraciones 0075 y 0077), porque el plan gratis de Vercel solo deja un cron al día.
  *                                       (V1, 15-nov) Lee lo MÍNIMO: el plan de cada viaje vive en `avisos_programados` (0077) y solo se rehace cuando el viaje cambia o cada 6 h; cada vuelta lee solo los avisos que tocan (nunca la ruta entera).
  *   POST     /api/admin/avisos-viaje/prueba   [Enviarme un aviso de prueba] (Ajustes, solo el administrador): manda un aviso al móvil de quien lo pide.
+ *   POST     /api/avisos-viaje/visto    (V94b) la app dice que ya se ha visto un resumen (del día o del viaje): su notificación ya no sale.
+ *
+ * (V94b) LO QUE TE ESPERA (guía §1.16b; `shared/avisos/avisosDeEspera.js`): resumen del día o del viaje sin ver, sorpresas por reclamar, la víspera, lo que falta en RESERVAS y el año del viaje. En `avisos_programados` solo va el disparo:
+ * el texto se compone al mandarlo, con los datos de ese momento. Sin tablas ni columnas nuevas: «ya mandada o ya vista» y «una al día» son marcas en `avisos_viaje_enviados`. Los viajes que empiezan dentro de 8 días los planifica
+ * la tarea diaria de Vercel (`planificarProximos`), para que lo de RESERVAS salga 7 días antes.
  *
  * Cómo no se repite nada: cada aviso se «reserva» ANTES de mandarse en `avisos_viaje_enviados` (clave única por persona, viaje y aviso; migración 0074): si ya estaba, no se manda. Si no se pudo entregar a ningún móvil, se libera y se
  * reintenta al minuto siguiente (hasta 30 min tarde: pasado eso el aviso ya no vale). Si el viajero cambia la ruta, la huella del viaje cambia y la vuelta siguiente rehace su plan (V1: antes se recalculaba entero en cada minuto).
@@ -19,7 +24,8 @@ import { cobroActivo, cobroSoloAdmins } from './logros/pase.js'
 import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
-import { descodificarAviso, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
+import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
+import { descodificarAviso, ESPERA, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
 import { nombreVisible } from '../shared/nombres/nombreVisible.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -53,7 +59,9 @@ function coordenadasDelDia(day, destino) {
   return coordenadasValidas(...(parada ? [parada.lat, parada.lng] : real(ida) ? [ida.lat, ida.lng] : [CENTRO_POR_DESTINO[String(destino).toLowerCase()]?.lat, CENTRO_POR_DESTINO[String(destino).toLowerCase()]?.lng]))
 }
 
-export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => new Date(), env = process.env, cargarWebPush = () => import('web-push'), tiempo = tiempoPorHoras, datos = cargarDatosDeAvisos(), esAdminDeCuenta = async () => false, log = console, marca = marcaDe }) {
+export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => new Date(), env = process.env, cargarWebPush = () => import('web-push'), tiempo = tiempoPorHoras, datos = cargarDatosDeAvisos(), esAdminDeCuenta = async () => false, log = console, marca = marcaDe, entradasDelDestino = () => null, ganadoDe = null }) {
+  /** (V94b) El resumen de los logros de una persona (`servicioLogros.resumenDe`). Lo pone el servidor cuando los logros están encendidos; sin él, no hay avisos de lo ganado. */
+  let resumenDeLogros = ganadoDe
   const rpc = async (nombre, args = {}) => {
     const { data, error } = await admin.rpc(nombre, args)
     if (error) throw new Error(`${nombre}: ${error.message}`)
@@ -154,9 +162,9 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
    * (V1, 15-nov) Rehace el plan de los viajes que lo necesitan: los que han cambiado (huella distinta), los que no tienen plan y los que lo tienen de hace más de 6 h (el tiempo). Es lo ÚNICO que baja la ruta entera,
    * y solo la de ese viaje. El plan se guarda en `avisos_programados` (migración 0077): una fila pequeña por aviso, con su texto ya hecho (incluida la frase del tiempo de hoy y de mañana).
    */
-  async function planificar(instante) {
+  async function planificar(instante, desdeDias = -1, hastaDias = 1) {
     const hoyUtc = instante.toISOString().slice(0, 10)
-    const lista = (await rpc('avisos_viajes_por_planificar', { p_desde: addDias(hoyUtc, -1), p_hasta: addDias(hoyUtc, 1) })) ?? []
+    const lista = (await rpc('avisos_viajes_por_planificar', { p_desde: addDias(hoyUtc, desdeDias), p_hasta: addDias(hoyUtc, hastaDias) })) ?? []
     let replanificados = 0
     for (const item of lista) {
       try {
@@ -174,7 +182,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
             const coords = dia ? coordenadasDelDia(dia, route.destination) : null
             if (coords) previsiones.set(fecha, (await tiempo(coords, fecha).catch(() => null))?.value ?? null)
           }
-          filas = planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }).map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
+          filas = [...planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }), ...planDeEspera({ route, zona, ahora: instante })].map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
         }
         await rpc('avisos_programados_guardar', { p_trip: item.trip_id, p_huella: viaje?.huella ?? item.huella, p_filas: filas })
         replanificados++
@@ -185,13 +193,93 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     return replanificados
   }
 
+  /**
+   * (V94b) Una vez al día (la tarea diaria de Vercel): planifica los viajes que empiezan dentro de ${RESERVAS_DIAS_ANTES + 1} días y tienen a alguien con los avisos encendidos. CADA CUÁNTO: 1 vez al día.
+   * CUÁNTO BAJA: por cada uno de esos viajes, su ruta y sus reservas (100-300 KB); sin viajes cerca, menos de 0,1 KB.
+   */
+  const planificarProximos = (instante = ahora()) => planificar(instante, 2, RESERVAS_DIAS_ANTES + 1)
+
+  /**
+   * (V94b) El texto de un aviso de lo que te espera, con los datos de AHORA; null = no hay nada que decir (ya está guardado, no se ganó nada…).
+   * CADA CUÁNTO: solo cuando un disparo toca. CUÁNTO BAJA: la ruta del viaje una vez por vuelta (100-300 KB); para los resúmenes, además una carga de logros (30-60 KB); para RESERVAS, 1 fila de 1 columna.
+   */
+  async function textoDeEspera(aviso, uid, grupo, instante, zona, caches) {
+    if (!caches.viajes.has(aviso.trip_id)) caches.viajes.set(aviso.trip_id, await rpc('avisos_viaje_para_plan', { p_trip: aviso.trip_id }))
+    const viaje = caches.viajes.get(aviso.trip_id)
+    const route = viaje?.route
+    const inicio = route?.answers?.dateRange?.start
+    if (!route || !inicio) return null
+    const destino = route.destination ?? aviso.destino ?? ''
+    const diaFecha = String(aviso.dia_fecha).slice(0, 10)
+    const hoy = localDe(instante, zona).fecha
+    const faltan = Math.round((Date.parse(`${inicio}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86400000)
+    if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { destino, dias: route.days?.length ?? 0 })
+    if (aviso.tipo === 'espera_aniversario') return ESPERA.aniversario(grupo, destino)
+    if (aviso.tipo === 'espera_vispera') return faltan === 1 ? ESPERA.vispera(grupo, destino) : null
+    if (aviso.tipo === 'espera_dia' || aviso.tipo === 'espera_sorpresas') {
+      if (!resumenDeLogros) return null
+      const r = await resumenDeLogros(uid, aviso.trip_id, aviso.tipo === 'espera_dia' ? { dia: diaFecha } : {})
+      if (!r?.ok) return null
+      if (aviso.tipo === 'espera_dia') return r.ganado?.length ? ESPERA.resumenDia(loGanadoDicho(r.ganado, destino)) : null
+      const n = r.pendiente?.sorpresas ?? 0
+      return n > 0 ? ESPERA.sorpresas({ n, destino, quedan: SORPRESAS_ANTES_DIAS }) : null
+    }
+    // Lo que falta en RESERVAS: solo a quien hizo el viaje (lo de un invitado va aparte), nunca el día en que lo creó ni el día del viaje.
+    if (uid !== aviso.user_id || faltan < 1 || faltan > RESERVAS_DIAS_ANTES) return null
+    const { data: fila } = await admin.from('trips').select('created_at').eq('id', aviso.trip_id).maybeSingle()
+    if (fila?.created_at && localDe(new Date(fila.created_at), zona).fecha >= hoy) return null
+    const falta = loQueFaltaEnReservas({ route, bookings: viaje.bookings, entradas: entradasDelDestino(destino), datos })
+    if (aviso.tipo === 'espera_entradas') return ESPERA.entradas({ faltan: falta.entradas, destino, dias: faltan })
+    // El vuelo, solo si se puede poner (con el pase, o con todo abierto).
+    const acceso = await diasConAviso(uid, { route: { destination: destino }, trip_id: aviso.trip_id }, caches)
+    return ESPERA.vueloYAlojamiento({ vuelo: falta.vuelo && acceso !== null && acceso.length === 0, alojamiento: falta.alojamiento, destino, dias: faltan })
+  }
+
+  /**
+   * (V94b) Manda un aviso de lo que te espera a una persona. Devuelve 'enviado', 'nada' (no toca: ya visto, ya mandado, nada que decir o ya salió otro hoy) o 'reintentar' (no llegó a ningún móvil).
+   * Primero se compone, luego se marca (si la app ya lo vio, la marca existe y no sale) y después la marca del día: nunca más de una de estas al día.
+   */
+  async function mandarEspera(webpush, aviso, uid, subs, grupo, instante, caches) {
+    // La víspera habla del compañero: sigue la misma regla que los demás avisos del viaje (con el cobro encendido, con el pase).
+    if (aviso.tipo === 'espera_vispera' && (await diasConAviso(uid, { route: { destination: aviso.destino }, trip_id: aviso.trip_id }, caches)) === null) return 'nada'
+    const zona = zonaDelDestino(aviso.destino) ?? ZONA_POR_DEFECTO
+    const texto = await textoDeEspera(aviso, uid, grupo, instante, zona, caches)
+    if (!texto) return 'nada'
+    const para = new Date(aviso.para).toISOString()
+    const clave = claveDeEspera(aviso.trip_id, aviso.tipo, String(aviso.dia_fecha).slice(0, 10))
+    if (!(await rpc('avisos_viaje_reservar', { p_uid: uid, p_trip: aviso.trip_id, p_clave: clave, p_tipo: aviso.tipo, p_para: para }))) return 'nada'
+    const delDia = claveDelDiaDeEspera(localDe(instante, zona).fecha)
+    if (!(await rpc('avisos_viaje_reservar', { p_uid: uid, p_trip: aviso.trip_id, p_clave: delDia, p_tipo: 'espera_hoy', p_para: para }))) {
+      await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave })
+      return 'nada'
+    }
+    if ((await mandar(webpush, subs, texto.cuerpo, { tag: clave, titulo: texto.titulo })) > 0) return 'enviado'
+    await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave })
+    await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: delDia })
+    return 'reintentar'
+  }
+
+  /** (V94b) La app ha enseñado un resumen: su notificación ya no sale. Solo del viaje propio o de uno compartido. CADA CUÁNTO: una vez por resumen visto. CUÁNTO BAJA: 2 filas de 1 columna como mucho (menos de 0,1 KB). */
+  async function visto(uid, tripId, que, fecha = null) {
+    const tipo = que === 'viaje' ? 'espera_viaje' : que === 'dia' && /^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) ? 'espera_dia' : null
+    if (!tipo || !tripId) return { ok: false }
+    const { data: viaje } = await admin.from('trips').select('traveler_id').eq('id', tripId).maybeSingle()
+    if (!viaje) return { ok: false }
+    if (viaje.traveler_id !== uid) {
+      const { data: miembro } = await admin.from('trip_members').select('user_id').eq('trip_id', tripId).eq('user_id', uid).maybeSingle()
+      if (!miembro) return { ok: false }
+    }
+    await rpc('avisos_viaje_reservar', { p_uid: uid, p_trip: tripId, p_clave: claveDeEspera(tripId, tipo, fecha), p_tipo: 'visto', p_para: ahora().toISOString() })
+    return { ok: true }
+  }
+
   /** La tarea de cada 5 minutos: rehace los planes que toquen y manda los avisos que tocan ahora (leyendo solo esos avisos, nunca los viajes enteros). */
   async function tick(instante = ahora()) {
     const envio = await prepararEnvio()
     if (!envio.webpush) return { ok: true, enviados: 0, motivo: envio.motivo }
     const replanificados = await planificar(instante)
     const debidos = (await rpc('avisos_programados_debidos', { p_ahora: instante.toISOString(), p_retraso_min: MAX_RETRASO_MIN })) ?? []
-    const caches = { pases: new Map(), admins: new Map(), subs: new Map(), nombres: new Map() }
+    const caches = { pases: new Map(), admins: new Map(), subs: new Map(), nombres: new Map(), viajes: new Map() }
     let enviados = 0
     let revisados = 0
     // (Arreglo, 6-nov; decisión de Eric) Los compañeros de un viaje compartido reciben los avisos igual que el dueño, cada uno en su móvil, con su pase y con SU interruptor «Avisos en el móvil» (su suscripción): cada uno puede apagarlos en Ajustes.
@@ -206,6 +294,14 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
         try {
           const subs = await subsDe(uid)
           if (subs.length === 0) continue // el interruptor «Avisos en el móvil» está apagado (o nunca se encendió)
+          if (esDeEspera(aviso.tipo)) {
+            revisados++
+            const grupo = (miembros.get(aviso.trip_id) ?? []).some((m) => m !== aviso.user_id)
+            const resultado = await mandarEspera(envio.webpush, aviso, uid, subs, grupo, instante, caches)
+            if (resultado === 'enviado') enviados++
+            else if (resultado === 'reintentar') terminado = false
+            continue
+          }
           const soloDias = await diasConAviso(uid, { route: { destination: aviso.destino }, trip_id: aviso.trip_id }, caches)
           if (soloDias === null) continue // sin pase
           revisados++
@@ -243,7 +339,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     return { ok: llegados > 0, enviados: llegados, ...(llegados > 0 ? {} : { motivo: 'no_ha_llegado' }) }
   }
 
-  return { tick, prueba }
+  return { tick, prueba, visto, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn } }
 }
 
 export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env = process.env }) {
@@ -256,6 +352,17 @@ export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env =
       res.status(500).json({ ok: false })
     }
   }
+  app.post('/api/avisos-viaje/visto', async (req, res) => {
+    if (!admin) return res.status(503).json({ ok: false })
+    try {
+      const usuario = await quienEs(admin, tokenDe(req))
+      if (!usuario) return res.status(401).json({ ok: false })
+      res.json(await servicio.visto(usuario.id, String(req.body?.tripId ?? ''), String(req.body?.que ?? ''), req.body?.fecha ? String(req.body.fecha) : null))
+    } catch (error) {
+      console.error('[avisos-viaje/visto]', error)
+      res.status(500).json({ ok: false })
+    }
+  })
   app.get('/api/cron/avisos-viaje', cron)
   app.post('/api/cron/avisos-viaje', cron)
   app.post('/api/admin/avisos-viaje/prueba', async (req, res) => {

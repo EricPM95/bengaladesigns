@@ -77,7 +77,7 @@ async function ir(a, { min = 715, mut = '', pos = null, perm = 'denied', tiempo 
     r.days.forEach((d) => { delete d.sunsetText; delete d.rainBackup; numberedStopsOf(d).forEach((s) => { delete s.checkedInAt; delete s.saltada; delete s.isSunset; delete s.reservationTime }) })
     ${mut}
     st.setState({ route: r, screen: 'route' })
-    try { ${limpiar ? "Object.keys(localStorage).filter((k) => k.startsWith('trazo:hoy')).forEach((k) => localStorage.removeItem(k));" : ''} localStorage.setItem('trazo:logros:permisos-vistos', '1'); sessionStorage.setItem('trazo:logros:permisos-vistos', '1') } catch {}
+    try { ${limpiar ? "Object.keys(localStorage).filter((k) => /^trazo:(hoy|companero|historia)/.test(k)).forEach((k) => localStorage.removeItem(k));" : ''} localStorage.setItem('trazo:logros:permisos-vistos', '1'); sessionStorage.setItem('trazo:logros:permisos-vistos', '1') } catch {}
     try { (await import('/src/components/logros/visto/vistoStore.ts')).useVistoStore.getState().poner({ permisos: false }) } catch {}
     try { (await import('/src/lib/hoyCambiarPlanAplicar.ts')).useCambiarPlanStore.setState({ rutaId: null, fecha: null, historial: [], aviso: null }) } catch {}
     window.__horaFalsa = ${min}; window.__pos = ${JSON.stringify(pos)}; window.__perm = ${JSON.stringify(perm)}

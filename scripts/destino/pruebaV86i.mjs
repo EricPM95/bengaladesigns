@@ -109,7 +109,7 @@ async function partePura() {
 
 /* ═══ 2. El bucle del emblema oculto en HOY de verdad, y sus cuatro paradas ═══ */
 async function parteBucle() {
-  console.log('2. El bucle de «Algo brilla cerca de aquí…» en HOY (se para en los cuatro casos)')
+  console.log('2. El emblema oculto en HOY: sin los bloques de arriba (V94b), la hoja al llegar')
   const { a, ev } = await abrir()
   const hay = (sel) => ev(`Boolean(document.querySelector(${JSON.stringify(sel)}))`)
   const cuenta = () => ev(`(window.__sonidosPedidos ?? []).filter((x) => x === 'oculto_brilla' || x === 'oculto_mas_cerca').length`)
@@ -139,49 +139,20 @@ async function parteBucle() {
       const n2 = await cuenta()
       debe(n2 === n1, regla, `${texto} (vueltas ${n1} → ${n2} en 4,6 s)`)
     }
-    // Caso 0: «Algo brilla…» sale y el bucle suena y repite.
+    // (V94b §4b; antes: el bucle sonaba con «Algo brilla…» y se paraba en cuatro casos) Los dos bloques de arriba se quitaron a propósito: ni salen ni suenan.
     await ev('window.__sonidosPedidos = []')
     await poner(jugada('coliseo', 'Coliseo', 'brilla', 300))
-    debe(await hay('[data-juego=brilla]'), 'bucle-sale-el-bloque', 'sale «Algo brilla cerca de aquí…»')
-    const c0 = await cuenta()
-    debe(c0 >= 1 && (await ev("(window.__sonidosPedidos ?? []).includes('oculto_brilla')")), 'bucle-suena-al-salir', `al salir el bloque suena su bucle (${c0} vuelta)`)
-    await a.esp(4400)
-    debe((await cuenta()) > c0, 'bucle-repite-en-hoy', 'mientras el bloque sigue en pantalla, el bucle repite')
-    // Caso 1: la X.
-    await ev("document.querySelector('[data-juego-boton=ahora-no]').click(); true")
-    await a.esp(300)
-    debe(!(await hay('[data-juego=brilla]')), 'parada-1-x-quita-el-bloque', 'caso 1 · la X quita el bloque')
-    await siEstaParado('parada-1-x-silencio', 'caso 1 · con la X el bucle se para')
-    // Caso 2: se quita el bloque (el servidor ya no dice que haya juego).
-    await ev('window.__sonidosPedidos = []')
-    await poner(jugada('foro', 'Foro Romano', 'brilla', 300))
-    debe(await hay('[data-juego=brilla]'), 'parada-2-sale', 'sale el bloque (Foro Romano)')
-    await poner(vacia)
-    debe(!(await hay('[data-juego=brilla]')), 'parada-2-quita-el-bloque', 'caso 2 · al quitar el bloque, desaparece')
-    await siEstaParado('parada-2-silencio', 'caso 2 · al quitar el bloque el bucle se para')
-    // Caso 3: sale la hoja grande «¡Aquí se esconde un Emblema Oculto!».
-    await ev('window.__sonidosPedidos = []')
+    debe(!(await hay('[data-juego=brilla]')), 'sin-algo-brilla', 'ya no sale «Algo brilla cerca de aquí…»')
     await poner(jugada('panteon', 'Panteón', 'mas_cerca', 100))
-    debe(await hay('[data-juego=mas_cerca]') && (await ev("(window.__sonidosPedidos ?? []).includes('oculto_mas_cerca')")), 'parada-3-sale-mas-cerca', 'sale «Más cerca…» y suena su bucle (el más rápido)')
+    debe(!(await hay('[data-juego=mas_cerca]')), 'sin-mas-cerca', 'ya no sale «Más cerca…»')
+    await siEstaParado('sin-bucle', 'ningún bucle suena')
+    debe((await cuenta()) === 0, 'sin-sonido-de-brilla', 'no se ha pedido ningún sonido de los bloques quitados')
     await poner(jugada('panteon', 'Panteón', 'llegada', 0))
     await a.hasta("Boolean(document.querySelector('[data-juego=llegada]'))", { segundos: 10, lanzar: 'no sale la hoja grande' })
-    debe(!(await hay('[data-juego=mas_cerca]')) && !(await hay('[data-juego=brilla]')), 'parada-3-quita-el-bloque', 'caso 3 · al salir la hoja grande el bloque desaparece')
+    debe(await hay('[data-juego=llegada]'), 'hoja-al-llegar', 'al llegar sale la hoja del emblema oculto')
     await ev("document.querySelector('[data-juego=llegada] [data-juego-boton=cerrar]').click(); true")
     await a.esp(400)
-    const antes3 = await ev("(window.__sonidosPedidos ?? []).filter((x) => x === 'oculto_mas_cerca').length")
-    await siEstaParado('parada-3-silencio', 'caso 3 · al salir la hoja grande el bucle se para')
-    // Caso 4: se gana el emblema.
-    await ev('window.__sonidosPedidos = []')
-    await poner(jugada('trevi', 'Fontana di Trevi', 'brilla', 300))
-    debe(await hay('[data-juego=brilla]'), 'parada-4-sale', 'sale el bloque (Fontana di Trevi)')
-    await ev(`(async () => { const L = await import('/src/store/useLogrosStore.ts'); L.useLogrosStore.setState({ momentos: [{ tipo: 'emblema', cat: 'emblema', clave: 'demo|emblema|trevi', id: 'fontana_de_trevi', destino: 'roma', nombre: 'La Fontana de Trevi', linea: '', primera_vez: true, en: new Date().toISOString() }] }); return true })()`)
-    await a.esp(300)
-    debe(!(await hay('[data-juego=brilla]')), 'parada-4-quita-el-bloque', 'caso 4 · al ganar el emblema el bloque desaparece')
-    await siEstaParado('parada-4-silencio', 'caso 4 · al ganar el emblema el bucle se para')
-    void antes3
-    // Nada se queda sonando: ningún bucle activo al acabar.
-    const hayBloque = await hay('[data-juego=brilla],[data-juego=mas_cerca]')
-    debe(!hayBloque, 'sin-bloque-al-final', 'al final no queda ningún bloque en pantalla')
+    await poner(vacia)
   } finally {
     a.cerrar()
   }

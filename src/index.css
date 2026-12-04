@@ -485,12 +485,15 @@ html[data-teclado] [data-hoja-cabecera] {
   100% { transform: translate(80px, -10px) rotate(120deg); opacity: 0; }
 }
 .tiempo-gota { animation: tiempoGota 1.6s linear infinite backwards; }
+/* (V94b) El sol del bloque de las horas de calor: un latido muy suave. */
+.tiempo-sol { animation: tiempoSol 6s ease-in-out infinite alternate; }
+@keyframes tiempoSol { from { transform: scale(.94); opacity: .85; } to { transform: scale(1.06); opacity: 1; } }
 .tiempo-nube { animation: tiempoNube 11s ease-in-out infinite alternate; }
 .tiempo-racha { stroke-dasharray: 130 130; animation: tiempoRacha 3.2s linear infinite; }
 .tiempo-hoja { transform-box: fill-box; transform-origin: center; animation: tiempoHoja 3.6s linear infinite; }
 /* La insignia «+x» de los avisos de arriba no tapa la X de la tarjeta del tiempo. */
 [data-hoy-aviso-id]:has(> [data-hoy-aviso-mas]) [data-tiempo-cerrar] { margin-right: 34px; }
 @media (prefers-reduced-motion: reduce) {
-  .tiempo-gota, .tiempo-nube, .tiempo-racha, .tiempo-hoja { animation: none !important; }
+  .tiempo-gota, .tiempo-nube, .tiempo-racha, .tiempo-hoja, .tiempo-sol { animation: none !important; }
   .tiempo-racha { stroke-dasharray: none; }
 }

@@ -186,7 +186,7 @@ export function sitiosQueCuentaUnaFoto({ datos, catalogos, destino, ubicacion, i
  * Qué enseñar a partir de lo que hay cerca (lo decide el servidor para que móvil y prueba digan lo mismo):
  *   - `juego`: 'llegada' (dentro del radio de un sitio con emblema por ganar), 'mas_cerca' (a ≤150 m del borde), 'brilla' (a ≤500 m) o null.
  *   - `fuera_de_ruta`: el sitio con algo por ganar en cuyo radio estás y que no está en la ruta de hoy (H8).
- *   - `junto_a`: un sitio fuera de ruta con pedazo por ganar a ≤150 m del borde y aún no dentro (H8b).
+ *   - `junto_a`: un sitio fuera de ruta con pedazo o emblema por ganar a ≤150 m del borde y aún no dentro (H8b; V94b).
  */
 export function queEnsenar(cerca) {
   const conEmblema = cerca.filter((s) => s.hay_emblema)
@@ -194,7 +194,8 @@ export function queEnsenar(cerca) {
   let juego = null
   if (mejorEmblema) juego = mejorEmblema.dentro ? 'llegada' : mejorEmblema.al_borde_m <= METROS_MAS_CERCA ? 'mas_cerca' : mejorEmblema.al_borde_m <= METROS_BRILLA ? 'brilla' : null
   const fuera = cerca.find((s) => s.dentro && !s.en_ruta_hoy && (s.hay_emblema || s.hay_pedazo)) ?? null
-  const junto = cerca.find((s) => !s.dentro && !s.en_ruta_hoy && s.hay_pedazo && s.al_borde_m <= METROS_JUNTO_A) ?? null
+  // (V94b §4b) También los sitios con emblema oculto: «Cerca de aquí» los propone sin decir que lo hay (la app no lo nombra en `junto`).
+  const junto = cerca.find((s) => !s.dentro && !s.en_ruta_hoy && (s.hay_pedazo || s.hay_emblema) && s.al_borde_m <= METROS_JUNTO_A) ?? null
   return { juego, juego_sitio: mejorEmblema?.sitio ?? null, fuera_de_ruta: fuera?.sitio ?? null, junto_a: junto?.sitio ?? null }
 }
 

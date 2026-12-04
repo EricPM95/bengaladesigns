@@ -132,6 +132,8 @@ export interface ExperienciaDeNoche {
 
 export interface CompaneroDelDestino {
   imprescindibles: string[]
+  /** (V94b) Conjuntos con un solo mensaje de historia al llegar (de `historias_juntas` en los logros del destino). */
+  historiasJuntas?: { id: string; nombres: string[] }[]
   noche: { sueltas: ExperienciaDeNoche[]; paseos: { id: string; nombre: string; recorrido: string[]; maximo: number | null }[] }
 }
 

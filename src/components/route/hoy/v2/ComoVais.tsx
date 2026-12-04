@@ -39,7 +39,7 @@ const leer = (k: string): string | null => {
   }
 }
 
-export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia, llegadoA = null, calor = false }: { llegadoA?: string | null; route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean; /** (V94a) La previsión de hoy marca 30 °C o más. */ calor?: boolean }) {
+export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, conPase, comidaPendiente = false, onAcabarDia, llegadoA = null, calor = false, yaHayDescansoDeCalor = false }: { /** (V94b) Hoy ya ha salido el bloque del calor: en familia no se propone otro descanso. */ yaHayDescansoDeCalor?: boolean; llegadoA?: string | null; route: Route; onAcabarDia?: () => void; day: DayPlan; dateIso: string; comidaPendiente?: boolean; ubicacion: Coordinates | null; enCoche: boolean; ahoraMin: number; conPase: boolean; /** (V94a) La previsión de hoy marca 30 °C o más. */ calor?: boolean }) {
   // (V56, 10) «¿Cómo vas?» si viaja solo; «¿Cómo vais?» si hay más personas UNIDAS al viaje (`useVoz`, no lo que dijo en el formulario).
   const grupo = useVoz().grupo
   const [sugerencias, setSugerencias] = useState(sugerenciasDelCompanero())
@@ -85,7 +85,7 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
   const horas = primeraHecha.length > 0 ? Math.floor((Date.now() - Math.min(...primeraHecha)) / 3600000) : null
   const comidaMin = minutosDe(day.meals.find((m) => m.mealTime === 'lunch')?.time ?? null)
   const antesDeComer = comidaMin == null ? 0 : hechas.filter((s) => (minutosDe(s.time ?? null) ?? 24 * 60) < comidaMin).length
-  const familiaDescansa = esFamilia(route) && antesDeComer >= 4
+  const familiaDescansa = esFamilia(route) && antesDeComer >= 4 && !yaHayDescansoDeCalor
   const pregunta = preguntaDeComoVais(voz, { con: route.answers.companion, horas, hechas: hechas.length, quedan: paradas.length - hechas.length, calor })
   const [descansoFamilia, setDescansoFamilia] = useState(false)
   const conFuerzas = () => {

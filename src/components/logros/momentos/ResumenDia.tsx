@@ -8,6 +8,7 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { Chapa, Emblema, Insignia, type GradoDeSello } from '../dibujos'
 import { ORDEN_EMBLEMAS_LANZAROTE, idDeDibujoLanzarote } from '../dibujos/emblemasLanzarote'
 import { datosDePrueba, pedirEstado, pedirResumen, pedirViajero, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { fila, lineaDeSecretos, ORDEN_FILAS, textoDeSello } from './textosResumen'
 import { useMomentosUI } from './useMomentosUI'
@@ -146,6 +147,11 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   useEffect(() => {
     if (sinNadaQueEnseñar) alCerrar()
   }, [sinNadaQueEnseñar]) // eslint-disable-line react-hooks/exhaustive-deps
+  // (V94b) El resumen se ha visto: su notificación ya no sale.
+  const fechaVista = de?.iso ?? estado?.viaje?.hoy ?? null
+  useEffect(() => {
+    if (listo && hayAlgo && !dentroDelEstudio()) anotarResumenVisto(tripId, 'dia', fechaVista)
+  }, [listo, hayAlgo, tripId, fechaVista])
   // (V38C) Los números suben (y suena) solo la primera vez y solo si hay números que subir.
   const sube = (primeraVez || dentroDelEstudio()) && !movimientoReducido() && lineas.length > 0
   const progreso = useProgresoDeCifras(sube)

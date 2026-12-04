@@ -1,0 +1,74 @@
+[
+ {
+  "f": "pruebaTandaHOY1_B.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 427,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "188 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaTandaHOY2_C.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 161,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "DEBUG 29b Pasar a otro día Para llegar a tu entrada de las 11:30 en la Cueva de los Verdes, hoy no te da tiempo de ver Jameos del Agua. Lo guardamos en Lugares pendientes y luego decides. Es de los lugares más importantes de tu viaje: solo lo hacemos si tú quieres. Jameos del Agua A Lugares pendientes Llegas a tu entrada de las 11:30 Guardarlo en pendientes Dejarlo como está |  | 123 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaV94a.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 145,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "  ok lluvia-80 TU COMPAÑERO Previsión de lluvia Parece que esta tarde va a llover. ¿Cambiamos Haría por la Fundación César Manrique, que es a cubierto? Ver otro plan |   ok lanza-sin-ha-parado deja de llover y no sale nada |   ok lanza-fin Jameos del Agua Cueva de los Verdes Mirador del Río ¡Qué día más completo! 5 paradas y lo mejor: los Jameos, la Cueva de los Verdes y el Mirador del Río, ¡tres imprescindibles de Lanzarote! Todo visto |   ok lanza-manana Mañana empezamos visitando la Fundación",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaV92.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 64,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "  ok ficha-escuchar-lee al pulsarlo lee la historia con la voz del móvil (la síntesis de voz del navegador) | 6. Sonidos: el sorteo y los exclusivos, con su animación al lado |   ok visor-sorteo la tarjeta «El sorteo» enseña el billete dorado de verdad |   ok visor-exclusivo la tarjeta «Exclusivo holográfico» enseña los 4 exclusivos de verdad (4) |  | 66 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaTandaHOY3.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 44,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "5. Si la ruta cambia, los avisos del día se recalculan | 6. El servicio: pase, interruptor, nada repetido, reintentos, día de prueba, rutas | 7. El service worker, abrir HOY, Ajustes, la tarjeta de iPhone y las migraciones | 8. El navegador: la tarjeta de iPhone en HOY y calcularAvisos (TypeScript) = el puerto del servidor |  | La prueba de la tanda HOY3: 126 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ },
+ {
+  "f": "pruebaV86i.mjs",
+  "code": 0,
+  "fallos": 0,
+  "seg": 64,
+  "mal": false,
+  "raro": false,
+  "porTiempo": false,
+  "ultimas": "  ok primerdia-2-viaje-nuevo-sin-marca viaje 2 (Lanzarote): otro viaje, sin marca de «primer día visto» |   ok primerdia-2-sale-lanzarote viaje 2: sale «Tu primer día en Lanzarote» |   ok primerdia-2-dentro-del-viaje viaje 2: también se apunta dentro de su viaje |   ok primerdia-2-una-vez viaje 2: tampoco vuelve a salir |  | 59 comprobaciones · 0 fallos",
+  "pendientes": 0,
+  "motivos": []
+ }
+]

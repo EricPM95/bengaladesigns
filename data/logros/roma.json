@@ -589,6 +589,9 @@
       ]
     }
   ],
+  "historias_juntas": [
+    { "_nota": "(V94b, guía §3.7) Sitios que van juntos: UN solo mensaje de «¿Te cuento su historia?» al llegar al primero; cuentan como un imprescindible más.", "id": "vaticano", "sitios": ["museos_vaticanos_y_capilla_sixtina", "basilica_de_san_pedro", "plaza_de_san_pedro"] }
+  ],
   "colecciones": [
     {
       "id": "imprescindibles",

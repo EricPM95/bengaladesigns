@@ -82,7 +82,8 @@ export function crearBaseDeAvisos({ viajes, pases = [{ estado: 'activo', destino
       eq: (columna, valor) => { if (columna === 'id') id = valor; return b },
       in: () => b,
       // (V94a) `travelers`: solo el nombre de quien va a recibir el «¡Buenos días, …!».
-      maybeSingle: async () => ({ data: tabla === 'hoy_prueba' ? cuenta('hoy_prueba', prueba) : tabla === 'travelers' ? cuenta('travelers', { nombre: nombres[id] ?? null }) : null, error: null }),
+      // (V94b) `trips`: de quién es el viaje y cuándo se creó (avisos de lo que te espera y «visto»).
+      maybeSingle: async () => ({ data: tabla === 'hoy_prueba' ? cuenta('hoy_prueba', prueba) : tabla === 'travelers' ? cuenta('travelers', { nombre: nombres[id] ?? null }) : tabla === 'trips' ? cuenta('trips', (() => { const v = viajes.find((x) => x.trip_id === id); return v ? { traveler_id: v.user_id, created_at: v.creado ?? null } : null })()) : null, error: null }),
       then: (ok) => ok({ data: cuenta(tabla, tabla === 'push_suscripciones' ? subs : tabla === 'trip_members' ? miembros : []), error: null }),
     }
     return b

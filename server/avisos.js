@@ -284,6 +284,9 @@ export function crearServicioAvisos({ admin, destinos = {}, ahora = () => new Da
     return { enviados }
   }
 
+  /** (V94b) Lo que además hace la tarea diaria (planificar los viajes que se acercan). */
+  let ademasCadaDia = null
+
   /** La tarea programada: prepara los avisos con fecha de todas las personas a las que toca mirar y manda los pendientes. */
   async function tareaProgramada(instante = ahora()) {
     // (Tanda 10N5 §6e) Una vez al día: los avisos eliminados hace más de 30 días y los de más de un año se borran de verdad (sin la migración 0048 no pasa nada).
@@ -305,12 +308,17 @@ export function crearServicioAvisos({ admin, destinos = {}, ahora = () => new Da
       }
     }
     const push = await enviarPush({ instante })
+    try {
+      await ademasCadaDia?.(instante)
+    } catch (error) {
+      log.warn?.('[avisos] lo de cada día ha fallado:', error.message)
+    }
     return { ok: true, personas: personas.length, creados, ...(limpieza ? { limpieza } : {}), ...push }
   }
 
   const crearAviso = async (uid, tipo, claveDelAviso, payload) => Boolean(await rpc('crear_aviso', { p_uid: uid, p_tipo: tipo, p_clave: claveDelAviso, p_payload: payload }))
 
-  return { crearAviso, alListar: (fn) => { antesDeListar = fn }, prepararDeUsuario, listar, marcarLeidos, marcarNoLeidos, ocultar, enviarPush, tareaProgramada, clavePublica: () => (pushEncendido(env) && env.VAPID_PUBLIC_KEY ? env.VAPID_PUBLIC_KEY : null) }
+  return { crearAviso, enLaTareaDiaria: (fn) => { ademasCadaDia = fn }, alListar: (fn) => { antesDeListar = fn }, prepararDeUsuario, listar, marcarLeidos, marcarNoLeidos, ocultar, enviarPush, tareaProgramada, clavePublica: () => (pushEncendido(env) && env.VAPID_PUBLIC_KEY ? env.VAPID_PUBLIC_KEY : null) }
 }
 
 export function registrarRutasAvisos(app, { admin, servicio, env = process.env }) {

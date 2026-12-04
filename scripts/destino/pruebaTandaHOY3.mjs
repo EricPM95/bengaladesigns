@@ -277,7 +277,8 @@ const en = (iso) => new Date(iso)
   debe(cuerpos.length === 2 && /Papagayo/.test(cuerpos[0]) && /Faro de Pechiguera/.test(dia.enviados[1].payload.titulo), 'servicio', `un día entero minuto a minuto (jueves 12): solo 2 avisos, mañana y atardecer (${cuerpos.length})`)
   const viernes = mundo()
   for (let t = Date.parse('2026-11-13T06:00:00Z'); t < Date.parse('2026-11-13T22:00:00Z'); t += 60000) await viernes.servicio.tick(new Date(t))
-  debe(viernes.enviados.map((e) => e.payload.titulo).join('|') === 'Hoy vuelves a casa|El coche, en la T1 antes de las 17:10', 'servicio', 'el último día, minuto a minuto: «Hoy vuelves a casa» y el recordatorio del coche, en ese orden y nada más')
+// (V94b §6, guía §1.16b; antes: solo 2 avisos el último día) 2 horas después del vuelo sale además «El resumen de tu viaje… está listo», solo si no se ha visto en la app.
+  debe(viernes.enviados.map((e) => e.payload.titulo).join('|') === 'Hoy vuelves a casa|El coche, en la T1 antes de las 17:10|El resumen de tu viaje a Lanzarote está listo', 'servicio', `el último día, minuto a minuto: «Hoy vuelves a casa», el recordatorio del coche y, 2 h después del vuelo, el resumen del viaje (${viernes.enviados.map((e) => e.payload.titulo).join('|')})`)
   debe(m.reservados.size >= 1 && [...m.reservados][0].startsWith('u1|t1|'), 'servicio', 'la clave reservada lleva la persona y el viaje (un aviso por viaje)')
 
   // (Arreglo, 6-nov; decisión de Eric) Los compañeros de un viaje compartido reciben los avisos, cada uno con su móvil, su pase y su interruptor.
@@ -285,7 +286,7 @@ const en = (iso) => new Date(iso)
     const conCompi = mundo({ miembros: [{ trip_id: 't1', user_id: 'u2' }] })
     for (let t = Date.parse('2026-11-13T06:00:00Z'); t < Date.parse('2026-11-13T22:00:00Z'); t += 60000) await conCompi.servicio.tick(new Date(t))
     const porPersona = (u) => [...conCompi.reservados].filter((k) => k.startsWith(u + '|t1|')).length
-    debe(porPersona('u1') === 2 && porPersona('u2') === 2, 'compañeros', 'el dueño y el compañero reciben los mismos 2 avisos del último día, cada uno el suyo (' + porPersona('u1') + ' y ' + porPersona('u2') + ')')
+    debe(porPersona('u1') === 3 && porPersona('u2') === 3, 'compañeros', 'el dueño y el compañero reciben los mismos 3 avisos del último día (V94b: con el resumen del viaje), cada uno el suyo (' + porPersona('u1') + ' y ' + porPersona('u2') + ')')
     const sinInterruptor = mundo({ miembros: [{ trip_id: 't1', user_id: 'u2' }], subs: [] })
     await sinInterruptor.servicio.tick(new Date('2026-11-13T09:10:00Z'))
     debe(sinInterruptor.enviados.length === 0, 'compañeros', 'con el interruptor «Avisos en el móvil» apagado (sin suscripción) no se manda nada, ni al dueño ni al compañero')

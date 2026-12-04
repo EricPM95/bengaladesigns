@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useSonidoDeMensaje, type TipoDeSonidoDeMensaje } from '../../../../lib/sonidoDeMensaje'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono } from '../../../ui/Icono'
 import { alContarMensaje, cabeHoy, contarMensaje, PRIO_DEL_COMPANERO, type MensajeDelCompanero } from '../../../../lib/topeCompanero'
@@ -66,16 +67,18 @@ export function ZonaDeAvisos({ linea, children }: { linea?: ReactNode; children:
   )
 }
 
-export function AvisoDeHoy({ id, prio, children }: { id: string; prio: number; children: ReactNode }) {
+export function AvisoDeHoy({ id, prio, urgente, children }: { id: string; prio: number; /** (V94b §5) Lo urgente: con una clave (viaje, día y aviso) suena el sonido que se nota la primera vez que se ve. */ urgente?: string; children: ReactNode }) {
   const c = useContext(Ctx)
   const registrar = c?.registrar
   useEffect(() => registrar?.(id, prio), [registrar, id, prio])
-  if (!c) return <>{children}</>
+  const sonido = urgente ? <Sonido tipo="urgente" clave={urgente} /> : null
+  if (!c) return <>{sonido}{children}</>
   // Hasta que se anota (un instante), no se pinta: así nunca salen 2 a la vez ni un parpadeo de más.
   if (!c.visibles.has(id)) return null
   const insignia = c.insignia?.id === id ? c.insignia : null
   return (
     <div data-hoy-aviso-id={id} className={`flex flex-none flex-col gap-2.5 ${insignia ? 'relative pt-2' : ''}`} style={{ order: c.rango[id] ?? 0 }}>
+      {sonido}
       {children}
       {insignia && (
         <button type="button" onClick={insignia.abrir} data-hoy-aviso-mas aria-label={`${insignia.n} avisos más`} className="absolute -right-1.5 top-0 flex h-7 min-w-10 items-center justify-center rounded-full px-[11px] text-[13.5px] font-bold" style={{ background: '#1C2230', color: '#F3D88F', border: '2px solid #F5EFE4', boxShadow: '0 6px 12px -6px rgba(0,0,0,.5)' }}>
@@ -97,9 +100,15 @@ export function AvisoDelCompanero({ id, tipo, viaje, dateIso, children }: { id: 
   return (
     <AvisoDeHoy id={id} prio={PRIO_DEL_COMPANERO[tipo]}>
       <Cuenta id={id} viaje={viaje} dateIso={dateIso} />
+      {/* (V94b §5) Lo que sugiere suena suave al verse. El tiempo tiene sus sonidos y los horarios salen con la mañana (como el buenos días, sin sonido). */}
+      {tipo !== 'tiempo' && tipo !== 'horarios' && <Sonido tipo="suave" clave={`${viaje}:${dateIso}:${id}`} />}
       <div data-hoy-companero={tipo} className="contents">{children}</div>
     </AvisoDeHoy>
   )
+}
+function Sonido({ tipo, clave }: { tipo: TipoDeSonidoDeMensaje; clave: string }) {
+  useSonidoDeMensaje(tipo, clave)
+  return null
 }
 function Cuenta({ id, viaje, dateIso }: { id: string; viaje: string; dateIso: string }) {
   useEffect(() => contarMensaje(viaje, dateIso, id), [viaje, dateIso, id])

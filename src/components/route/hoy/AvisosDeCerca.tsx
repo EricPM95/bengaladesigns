@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { useCompaneroStore } from '../../../lib/hoyCompanero'
 import type { DayPlan, Route } from '../../../lib/types'
@@ -11,13 +11,12 @@ import { useVistoStore } from '../../logros/visto/vistoStore'
 import { FueraDeRuta, yaDijoAhoraNo } from './FueraDeRuta'
 import { AvisoDeHoy, AvisoDelCompanero, avisoCerrado, cerrarAvisoDelDia } from './v2/AvisosHoy'
 import { useAbiertoAhora } from './v2/useAbiertoAhora'
-import { HojaLlegadaOculta, TarjetaBrilla } from './JuegoCerca'
+import { HojaLlegadaOculta } from './JuegoCerca'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
-import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useCercaDeAqui, type SitioCerca } from './useCercaDeAqui'
 
 /**
- * LO QUE EL COMPAÑERO TE SUGIERE POR DONDE ESTÁS (Tanda HOY1, apartados 3-fuera de ruta y 5): el reto del día (C18), el juego de los emblemas ocultos (C16, C17 y la pantalla de llegada) y «Estás en… / Estás junto a…» (H8, H8b).
+ * LO QUE EL COMPAÑERO TE SUGIERE POR DONDE ESTÁS (Tanda HOY1, apartados 3-fuera de ruta y 5): el reto del día (C18), la hoja de llegada de los emblemas ocultos (V94b: solo al llegar; las tarjetas de arriba se quitaron) y «Estás en… / Estás junto a…» (H8, H8b).
  * Un solo componente para enganchar en HOY con UNA línea: `<AvisosDeCerca route={route} day={day} dateIso={dateIso} />`. No pinta nada si no hay nada que decir.
  * Solo con el pase (o en el día de prueba) y con «Sugerencias del compañero» encendido. Nada cambia el día salvo [Añadir a mi ruta], que lleva [Deshacer].
  */
@@ -30,8 +29,6 @@ export function esDeManana(): boolean {
 }
 
 const sinAcentos = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
-
-type Mostrando = { nivel: 'brilla' | 'mas_cerca'; sitio: string } | null
 
 export function AvisosDeCerca({ route, day, dateIso, ahoraMin, llegadoA = null }: { route: Route; day: DayPlan; dateIso: string; ahoraMin: number; llegadoA?: string | null }) {
   const abierto = useAbiertoAhora(route.destination, dateIso)
@@ -47,64 +44,18 @@ export function AvisosDeCerca({ route, day, dateIso, ahoraMin, llegadoA = null }
     const n = sinAcentos(nombre ?? '')
     return n.length >= 4 && saltadas.some((x) => x === n || x.includes(n) || n.includes(x))
   }
-  const [mostrando, setMostrando] = useState<Mostrando>(null)
   const [llegada, setLlegada] = useState<SitioCerca | null>(null)
   const [cerradas, setCerradas] = useState<Set<string>>(new Set())
-  const actual = useRef<Mostrando>(null)
-  useEffect(() => {
-    const alLlegar = () => {
-      actual.current = null
-      setMostrando(null)
-    }
-    window.addEventListener('trazo:hoy1-llegada', alLlegar)
-    return () => window.removeEventListener('trazo:hoy1-llegada', alLlegar)
-  }, [])
 
-  // (V86i) El bloque «Algo brilla…» / «Más cerca…» desaparece (y con él su sonido en bucle) en cuanto se gana el emblema (llega un momento de emblema) o sale la hoja grande «¡Aquí se esconde un Emblema Oculto!».
-  const emblemaGanado = useLogrosStore((e) => e.momentos.some((m) => (m as { tipo?: string }).tipo === 'emblema'))
+  // (V94b §4b; sustituye a las tarjetas de V86i) El emblema oculto SOLO sale al llegar: la hoja de siempre, esté o no el sitio en la ruta, una vez por sitio y día. Ya no hay «Algo brilla cerca de aquí…» ni «Más cerca…»
+  // (sus tarjetas y sonidos siguen en el estudio para los Dorados). Si el sitio no está en la ruta y se pasa cerca, lo propone «Cerca de aquí» sin decir que hay emblema.
   useEffect(() => {
-    if (emblemaGanado || llegada) {
-      actual.current = null
-      setMostrando(null)
-    }
-  }, [emblemaGanado, llegada])
-
-  // El juego, una vez por sitio y por día: cada paso (brilla → más cerca → llegada) sale una sola vez, y si ya no estás cerca, se va.
-  useEffect(() => {
-    if (!tripId || !datos?.juego || !datos.juego_sitio) {
-      actual.current = null
-      setMostrando(null)
-      return
-    }
-    const { juego, juego_sitio: sitio } = datos
-    if (esDeSaltada(datos.cerca.find((x) => x.sitio === sitio)?.nombre ?? sitio)) {
-      actual.current = null
-      setMostrando(null)
-      return
-    }
-    if (juego === 'llegada') {
-      actual.current = null
-      setMostrando(null)
-      if (!yaSalio(tripId, dateIso, sitio, 'llegada')) {
-        const s = datos.cerca.find((x) => x.sitio === sitio)
-        if (s) {
-          anotarQueSalio(tripId, dateIso, sitio, 'llegada')
-          setLlegada(s)
-        }
-      }
-      return
-    }
-    // (Sin efectos dentro de `setMostrando`: en desarrollo React lo ejecuta dos veces y la segunda ya vería el sitio como «enseñado».)
-    if (actual.current?.nivel === juego && actual.current.sitio === sitio) return
-    // (V71 §1) «Algo brilla…» y «Más cerca…» no salen nunca después de la hoja de llegada de ese sitio (ni con la marca de «llegada» ya puesta por [Ya he llegado] o por [He terminado]).
-    if (yaSalio(tripId, dateIso, sitio, juego) || yaSalio(tripId, dateIso, sitio, 'llegada')) {
-      actual.current = null
-      setMostrando(null)
-      return
-    }
-    anotarQueSalio(tripId, dateIso, sitio, juego)
-    actual.current = { nivel: juego, sitio }
-    setMostrando(actual.current)
+    if (!tripId || datos?.juego !== 'llegada' || !datos.juego_sitio) return
+    const sitio = datos.juego_sitio
+    const s = datos.cerca.find((x) => x.sitio === sitio)
+    if (!s || esDeSaltada(s.nombre) || yaSalio(tripId, dateIso, sitio, 'llegada')) return
+    anotarQueSalio(tripId, dateIso, sitio, 'llegada')
+    setLlegada(s)
   }, [datos?.juego, datos?.juego_sitio, tripId, dateIso, datos?.cerca, saltadas.join('|')]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // (HOY2b, E) Lo que sabe el compañero se comparte con el reto del día y con [¿Qué hago ahora?] (debajo de la tarjeta principal); aquí ya no sale el reto.
@@ -129,11 +80,6 @@ export function AvisosDeCerca({ route, day, dateIso, ahoraMin, llegadoA = null }
   const tarjetaDeCerca = tarjetaFuera && !cerrada(tarjetaFuera.sitio) ? <FueraDeRuta sitio={tarjetaFuera} tipo={fuera ? 'fuera' : 'junto'} route={route} day={day} tripId={tripId} fecha={dateIso} ahoraMin={ahoraMin} llegadoA={llegadoA} enCoche={esDestinoDeCoche(route.destination)} onCerrar={() => cerrar(tarjetaFuera.sitio)} /> : null
   return (
     <>
-      {mostrando && (
-        <AvisoDeHoy id="cerca:brilla" prio={3}>
-          <TarjetaBrilla nivel={mostrando.nivel} onAhoraNo={() => { actual.current = null; setMostrando(null) }} />
-        </AvisoDeHoy>
-      )}
       {/* El juego del emblema oculto no cuenta para el tope; «cerca de aquí» es un mensaje del compañero. */}
       {tarjetaDeCerca &&
         (esEmblema ? (

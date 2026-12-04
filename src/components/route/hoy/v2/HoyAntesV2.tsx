@@ -42,10 +42,15 @@ export function HoyAntesV2({ startIso, simulada, pase, destino, onPonFechas }: {
             <span className="relative" style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: 'rgba(255,253,248,.88)' }}>
               Tu modo <Marca oscuro>Hoy</Marca> se activa el <em style={{ color: '#E9C77A' }}>{FECHA_CORTA.format(isoToLocalDate(startIso)).replace(/\./g, '').replace(',', '')}</em>
             </span>
-            <span className="relative flex items-baseline gap-2.5">
-              <span style={{ font: "400 88px/.9 'Instrument Serif',serif" }}>{faltan}</span>
-              <em style={{ font: "italic 400 34px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{faltan === 1 ? 'día' : 'días'}</em>
-            </span>
+            {/* (V94b, guía §1.16b) Con 1 día se dice «Mañana», igual que la notificación. */}
+            {faltan === 1 ? (
+              <span className="relative" data-hoy-cuenta-atras="manana" style={{ font: "400 72px/1 'Instrument Serif',serif" }}>Mañana</span>
+            ) : (
+              <span className="relative flex items-baseline gap-2.5" data-hoy-cuenta-atras={faltan}>
+                <span style={{ font: "400 88px/.9 'Instrument Serif',serif" }}>{faltan}</span>
+                <em style={{ font: "italic 400 34px/1 'Instrument Serif',serif", color: '#E9C77A' }}>días</em>
+              </span>
+            )}
           </>
         ) : (
           <>

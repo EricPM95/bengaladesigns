@@ -57,7 +57,18 @@
 - [ ] Leer la lista de ganchos de `DECISIONES_V94a.md`.
 
 ## V94b
-(pendiente)
+
+- [ ] HOY, bajo «Parada 2 de 4»: la hora y los grados con su icono. Sin previsión, solo la hora.
+- [ ] Al llegar a un imprescindible de Roma (o con [Ya he llegado]): el mensaje «¿Te cuento su historia…?» sobre la foto; nada se mueve y siguen los tres botones.
+- [ ] Tocar el mensaje o el botón de las ondas: el mensaje se va y las ondas se encienden en azul.
+- [ ] En el Vaticano sale un solo mensaje. En el mismo sitio no vuelve a salir.
+- [ ] En Lanzarote, con 15 min o más de carretera hasta un imprescindible: «Nos quedan N min de carretera…» una vez al día.
+- [ ] Después de [He terminado]: «¿Qué te ha parecido…?» con el corazón; al tocarlo, «¡Apuntado!» y se va solo.
+- [ ] Un día de 30 °C o más: el bloque del sol antes de comer; [Sí, descansamos] abre «Un descanso» ya relleno y enseña «Así queda tu tarde».
+- [ ] Ya no salen «Algo brilla cerca de aquí…» ni «Más cerca…». La hoja del emblema oculto sale al llegar al sitio.
+- [ ] Escuchar en el estudio las 3 tarjetas nuevas: mensaje suave, mensaje urgente y «Notificación» (provisionales).
+- [ ] Con los avisos activados en el móvil: llega el resumen del día si no lo has abierto, como mucho uno de estos al día.
+- [ ] La víspera del viaje, HOY dice «Mañana».
 
 ## V95
 (pendiente)

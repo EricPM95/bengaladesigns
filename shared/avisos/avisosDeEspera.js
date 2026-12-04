@@ -1,0 +1,177 @@
+/**
+ * LO QUE TE ESPERA (V94b; guía del compañero §1.16b): notificaciones que SOLO salen si no se ha visto en la app. Módulo PURO (sin red, sin base de datos, sin reloj propio), como `avisosDelViaje.js`.
+ *
+ *   - `planDeEspera`: CUÁNDO toca cada una (hora del destino). Solo son disparos: el texto se compone AL MANDARLO, con los datos de ese momento (lo ganado, lo que falta en RESERVAS).
+ *   - `claveDeEspera`: la marca de «ya mandada o ya vista» (se guarda en `avisos_viaje_enviados`, la tabla de siempre: sin tablas ni columnas nuevas).
+ *   - `loQueFaltaEnReservas` y `loGanadoDicho`: las cuentas.
+ *
+ * No cuentan para el tope de 4 avisos del viaje al día ni para las horas de silencio (las horas las dice la guía). Nunca más de una de estas al día (lo aplica el servidor).
+ */
+import { arrivalModeOf } from '../arrival/arrivalRules.js'
+import { addDias, instanteDe, localDe, paradasDelDia, sitioDicho, tituloDelDia, ZONA_POR_DEFECTO } from './avisosDelViaje.js'
+
+export const RESUMEN_DIA_MIN = 22 * 60
+/** Con el día ya acabado (todo visto o saltado), el aviso sale este rato después de la última parada, nunca más tarde de las 22:00. */
+export const DESPUES_DEL_DIA_MIN = 30
+export const RESUMEN_VIAJE_TRAS_EL_VUELO_MIN = 120
+/** Sin hora de vuelta, el resumen del viaje se avisa al día siguiente. */
+export const RESUMEN_VIAJE_SIN_VUELO_MIN = 11 * 60
+export const PLAZO_DE_RECLAMAR_DIAS = 30
+export const SORPRESAS_ANTES_DIAS = 5
+export const SORPRESAS_MIN = 10 * 60
+export const VISPERA_MIN = 20 * 60
+export const RESERVAS_DIAS_ANTES = 7
+export const RESERVAS_MIN = 11 * 60
+export const ANIVERSARIO_MIN = 11 * 60
+/** Un disparo que se quedó atrás no se programa (la tarea tampoco lo mandaría pasados 30 min). */
+const MARGEN_MIN = 30
+
+export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario']
+export const esDeEspera = (tipo) => TIPOS_DE_ESPERA.includes(tipo)
+
+/** La marca de «mandada o vista», única por persona: el resumen del día es uno por día; las demás, una por viaje. */
+export const claveDeEspera = (tripId, tipo, diaFecha = null) => `${tripId}|espera:${String(tipo).replace('espera_', '')}${tipo === 'espera_dia' ? `:${diaFecha}` : ''}`
+/** «Nunca más de una de estas al día»: la marca del día (hora del destino), por persona. */
+export const claveDelDiaDeEspera = (fecha) => `espera-hoy:${fecha}`
+
+const unAnioDespues = (iso) => {
+  const d = new Date(`${iso}T12:00:00Z`)
+  d.setUTCFullYear(d.getUTCFullYear() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+const aMin = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm ?? ''))
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+/** A qué minuto se avisa del resumen de un día: las 22:00, o antes si ya se ha visto (o saltado) todo. */
+function minutoDelResumen(day, fecha, tz) {
+  const paradas = (day?.stops ?? []).filter((s) => !s.isZoneWalk && !s.isBreak && !s.passThrough && !s.isFreeTime && !s.isMeal && !s.isArrival)
+  if (!paradas.length || !paradas.every((s) => s.saltada || s.checkedInAt)) return RESUMEN_DIA_MIN
+  const vistas = paradasDelDia(day).map((s) => Date.parse(s.checkedInAt ?? '')).filter(Number.isFinite)
+  if (!vistas.length) return RESUMEN_DIA_MIN
+  const local = localDe(new Date(Math.max(...vistas)), tz)
+  return local.fecha === fecha ? Math.min(RESUMEN_DIA_MIN, local.min + DESPUES_DEL_DIA_MIN) : RESUMEN_DIA_MIN
+}
+
+/**
+ * Los disparos de un viaje que aún valen. `ahora` = instante: lo que ya quedó atrás (más de 30 min) no se programa.
+ * @returns {{ clave: string, tipo: string, fecha: string, min: number, instante: Date, diaFecha: string, texto: string }[]}
+ */
+export function planDeEspera({ route, zona, ahora }) {
+  const inicio = route?.answers?.dateRange?.start
+  const dias = [...(route?.days ?? [])].sort((a, b) => a.dayNumber - b.dayNumber)
+  if (!inicio || !dias.length) return []
+  const tz = zona || ZONA_POR_DEFECTO
+  const ultimo = dias[dias.length - 1]
+  const fin = addDias(inicio, ultimo.dayNumber - 1)
+  const hayVuelta = Boolean(ultimo.isReturnLeg === true || route.departureFlightTime || ultimo.coche?.vuelta?.limite_t1)
+  const filas = []
+  const poner = (tipo, fecha, min, diaFecha, extra = '') => {
+    const instante = instanteDe(fecha, min, tz)
+    filas.push({ clave: `${tipo}:${diaFecha}${extra ? `:${extra}` : ''}`, tipo, fecha, min, instante, diaFecha, texto: '' })
+  }
+  for (const day of dias) {
+    if (day === ultimo && hayVuelta) continue // el día de la vuelta no tiene resumen del día: tiene el del viaje
+    const fecha = addDias(inicio, day.dayNumber - 1)
+    poner('espera_dia', fecha, minutoDelResumen(day, fecha, tz), fecha)
+  }
+  const vuelo = aMin(route.departureFlightTime)
+  if (vuelo != null) {
+    const sale = localDe(instanteDe(fin, vuelo + RESUMEN_VIAJE_TRAS_EL_VUELO_MIN, tz), tz)
+    poner('espera_viaje', sale.fecha, sale.min, fin)
+  } else poner('espera_viaje', addDias(fin, 1), RESUMEN_VIAJE_SIN_VUELO_MIN, fin)
+  poner('espera_sorpresas', addDias(fin, PLAZO_DE_RECLAMAR_DIAS - SORPRESAS_ANTES_DIAS), SORPRESAS_MIN, fin)
+  poner('espera_vispera', addDias(inicio, -1), VISPERA_MIN, inicio)
+  // Lo que falta en RESERVAS: desde 7 días antes (si el viaje se crea más tarde, desde el día siguiente). Se repite el disparo hasta 2 días antes por si ese día no pudo ser; la marca impide que salga dos veces.
+  for (let antes = RESERVAS_DIAS_ANTES; antes >= 2; antes--) {
+    const fecha = addDias(inicio, -antes)
+    poner('espera_vuelo', fecha, RESERVAS_MIN, inicio, fecha)
+    poner('espera_entradas', fecha, RESERVAS_MIN + 5, inicio, fecha)
+  }
+  poner('espera_aniversario', unAnioDespues(inicio), ANIVERSARIO_MIN, inicio)
+  const desde = ahora ? ahora.getTime() - MARGEN_MIN * 60000 : -Infinity
+  return filas.filter((f) => f.instante.getTime() >= desde).sort((a, b) => a.instante - b.instante)
+}
+
+/* ---------------------------------------------------------------- Lo que falta en RESERVAS */
+const sinTildes = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+
+/** La misma regla que «una excursión por día» de RESERVAS (`excursionDeUnDia`, src/lib/bookings.ts). */
+function excursionDeUnDia(day) {
+  if (!(day.dayType === 'excursion' || day.halfDayExcursion)) return null
+  const opciones = day.excursions ?? []
+  if (day.selectedExcursionId) return opciones.find((o) => o.id === day.selectedExcursionId) ?? null
+  if (day.dayType !== 'excursion') return null
+  const nombre = sinTildes(day.curatedTitle ?? day.title ?? '')
+  return nombre ? opciones.find((o) => nombre.startsWith(sinTildes(String(o.title).replace(/\s*\(.*$/, '')))) ?? null : null
+}
+
+/**
+ * Lo que aún no está guardado, con las mismas reglas que las fichas de RESERVAS (`ReservasPanel` y `buildEntradasBloque`).
+ * @param {object} p.entradas `{ orden: {arriba, mas}, grupos: [{name, places}], sitios: string[] }` (los datos del destino, los mismos que da /api/destination-excursions)
+ * @param {object} p.datos    los datos de artículos de `avisosDelViaje` (`{ articulos }`)
+ */
+export function loQueFaltaEnReservas({ route, bookings, entradas, datos = {} }) {
+  const reservas = bookings?.reservations ?? []
+  const dias = route?.days ?? []
+  const contenido = dias.filter((d) => !d.isReturnLeg).length
+  const llegada = arrivalModeOf(route?.transportContext?.transport_option?.id, contenido)
+  const vuelta = route?.returnTransportOptionId ? arrivalModeOf(route.returnTransportOptionId, contenido) : llegada
+  const vuelo = (llegada === 'avion' && !route?.arrivalFlightTime) || (vuelta === 'avion' && !route?.departureFlightTime)
+  const primero = dias.find((d) => !d.isReturnLeg)
+  // Con un solo día no se duerme fuera: no hay alojamiento que guardar.
+  const noches = dias.filter((d) => !d.isReturnLeg).length > 1
+  const puesto = primero ? bookings?.accommodationSelections?.[primero.id] : null
+  const alojamiento = noches && !(puesto && (typeof puesto.name !== 'string' || puesto.name.trim() !== ''))
+
+  const faltan = []
+  const paradas = dias.flatMap((d) => (d.stops ?? []).filter((s) => !s.passThrough))
+  const orden = entradas?.orden ?? { arriba: [], mas: [] }
+  const grupos = entradas?.grupos ?? []
+  const cubiertos = new Set(grupos.flatMap((g) => g.places))
+  const extras = (entradas?.sitios ?? []).filter((n) => !orden.arriba.includes(n) && !orden.mas.includes(n) && !cubiertos.has(n) && !/^free tour\b/i.test(n))
+  const freeTour = paradas.find((s) => s.isFreeTour) ?? null
+  for (const nombre of [...orden.arriba, ...orden.mas, ...extras]) {
+    const esFreeTour = Boolean(freeTour) && nombre === freeTour.name
+    const lugares = esFreeTour ? [nombre] : grupos.find((g) => g.name === nombre)?.places ?? [nombre]
+    const enRuta = esFreeTour || paradas.some((s) => lugares.includes(s.name) && !s.isFreeTour && s.visitMode !== 'fuera')
+    if (!enRuta) continue
+    const tiene = reservas.some((r) => r.kind === 'entrada' && (esFreeTour ? r.refId === 'Free Tour' : r.refId === nombre || (r.placeNames ?? []).some((p) => lugares.includes(p))))
+    if (tiene) continue
+    // En una lista, «Coliseo, Foro y Palatino» se dice «Coliseo» (si no, no se entiende dónde acaba cada nombre).
+    const corto = nombre.split(',')[0].trim()
+    const dicho = esFreeTour ? 'el Free Tour' : sitioDicho(datos, corto)
+    faltan.push({ clase: 'entrada', nombre: esFreeTour ? 'Free Tour' : corto, a: dicho.startsWith('el ') ? `al ${dicho.slice(3)}` : `a ${dicho}` })
+  }
+  const vistas = new Set()
+  for (const day of dias) {
+    const excursion = excursionDeUnDia(day)
+    if (!excursion || vistas.has(excursion.id)) continue
+    vistas.add(excursion.id)
+    if (reservas.some((r) => (r.kind === 'excursion' && r.refId === excursion.id) || r.unidaA === excursion.id)) continue
+    const corto = tituloDelDia(day) || String(excursion.title).replace(/\s*\(.*$/, '')
+    faltan.push({ clase: 'excursion', nombre: corto, a: `a ${corto}` })
+  }
+  return { vuelo, alojamiento, entradas: faltan }
+}
+
+/* ---------------------------------------------------------------- Lo ganado, dicho */
+const unirY = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`)
+
+/** «3 gemas y la medalla de bronce de Roma». `ganado` = lo que devuelve el resumen del día (`{ logro, escalon }[]`). */
+export function loGanadoDicho(ganado, ciudad) {
+  const lista = ganado ?? []
+  if (!lista.length) return ''
+  const partes = []
+  const gemas = lista.filter((x) => x.logro === 'pedazo').length
+  const medallas = lista.filter((x) => x.logro === 'sello').map((x) => String(x.escalon ?? '').split(':')[1]).filter(Boolean)
+  const ocultos = lista.filter((x) => x.logro === 'emblema').length
+  if (gemas) partes.push(gemas === 1 ? '1 gema' : `${gemas} gemas`)
+  if (medallas.length === 1) partes.push(`la medalla de ${medallas[0]} de ${ciudad}`)
+  else if (medallas.length > 1) partes.push(`${medallas.length} medallas`)
+  if (ocultos) partes.push(ocultos === 1 ? '1 emblema' : `${ocultos} emblemas`)
+  if (!partes.length) partes.push(lista.length === 1 ? '1 logro' : `${lista.length} logros`)
+  return unirY(partes)
+}

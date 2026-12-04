@@ -114,7 +114,7 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
       {textoVuelta && <AvisoPlanActualizado texto={textoVuelta} conDeshacer={false} />}
       {salirYa && peligros.length === 0 && !avisoCerrado(dia, `antes-entrada-${salirYa.stop.id}`) && <AntesDeLaEntrada route={route} dateIso={dateIso} entrada={salirYa} enCoche={enCoche} ubicacion={ubicacion} onCerrar={() => cerrar(`antes-entrada-${salirYa.stop.id}`)} />}
       {peligros.length > 0 && !avisoCerrado(dia, claveP) && (
-        <AvisoDeHoy id="peligro" prio={1}>
+        <AvisoDeHoy id="peligro" prio={1} urgente={`${route.id}:${dia}:${claveP}`}>
           <FilaDeAviso
             tono="rojo"
             icono={D_AVISO.reloj}
@@ -127,7 +127,7 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
         </AvisoDeHoy>
       )}
       {pasadas.length > 0 && !avisoCerrado(dia, claveX) && (
-        <AvisoDeHoy id="pasada" prio={2}>
+        <AvisoDeHoy id="pasada" prio={2} urgente={`${route.id}:${dia}:${claveX}`}>
           <FilaDeAviso
             tono="amarillo"
             icono={D_AVISO.reloj}
@@ -140,7 +140,7 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
         </AvisoDeHoy>
       )}
       {margen && !avisoCerrado(dia, claveM) && (
-        <AvisoDeHoy id="margen" prio={margen.cabe ? 3.5 : 2}>
+        <AvisoDeHoy id="margen" prio={margen.cabe ? 3.5 : 2} urgente={margen.cabe ? undefined : `${route.id}:${dia}:${claveM}`}>
           {margen.cabe ? (
             <FilaDeAviso tono="verde" icono={D_AVISO.ok} titulo={`Tranquilo, tienes margen: ${alSitio(margen.stop)} puedes entrar más tarde y tu día sigue igual.`} autoIrse onIrse={() => cerrar(claveM)} datos={{ 'data-hoy-entrada-margen': 'cabe' }} />
           ) : (

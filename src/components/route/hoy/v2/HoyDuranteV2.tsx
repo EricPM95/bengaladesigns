@@ -49,6 +49,12 @@ import { CabeceraHoy } from './HoyAntesV2'
 import { HojaMasParaTuDia } from './HojasV2'
 import { TarjetaDiaDePrueba, TarjetaP3 } from './TarjetasPase'
 import { TarjetaDeLlegada } from './TarjetaDeLlegada'
+import { PastillaDeHora } from './PastillaDeHora'
+import { CalorDeHoy } from './CalorDeHoy'
+import { HistoriaEnCoche } from './HistoriaEnCoche'
+import { TarjetaMeGusta } from './TarjetaMeGusta'
+import { pedirOpinion, quitarOpinion } from '../../../../lib/opinionDeHoy'
+import { calorSalioHoy } from '../../../../lib/calorDeHoy'
 import { CabeceraParada, LineaDelLogro, TarjetaParada, TuDia, ojoDeParada, useAhoraMin, useUltimaSuma } from './ParadaHoy'
 import { HoyVuelvesH14, datosDeLaSalida } from './VueltaH14'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
@@ -462,10 +468,19 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     setStopVisto(day.id, siguiente.id, true)
     setUltimoVisto(siguiente)
     setOfrecerFoto(siguiente)
+    // (V94b §3) «¿Te ha gustado?», siempre por lo que se acaba de terminar.
+    pedirOpinion(route.id, { tipo: 'sitio', nombre: siguiente.name, fecha: dateIso })
+  }
+  /** (V94b §3) Acabar una comida o una cena en un restaurante también pregunta. */
+  const terminarComida = () => {
+    const sitio = comidaDeAhora?.chosenRestaurant ?? comidaDeAhora?.recommendedRestaurant ?? null
+    comidaHecha()
+    if (sitio?.name) pedirOpinion(route.id, { tipo: 'restaurante', nombre: sitio.name, fecha: dateIso })
   }
   const deshacer = () => {
     if (!ultimoVisto) return
     setStopVisto(day.id, ultimoVisto.id, false)
+    quitarOpinion(route.id, ultimoVisto.name)
     setUltimoVisto(null)
     setOfrecerFoto(null)
   }
@@ -586,7 +601,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   ) : comidaDeAhora && siguiente ? (
     <CabeceraHoy ojo={ojoDeParada(dateIso, tituloLimpio)} titulo={comidaDeAhora.mealTime === 'dinner' ? 'Hora de cenar' : 'Hora de comer'} />
   ) : paradas.length > 0 ? (
-    <CabeceraParada ojo={diaTerminado ? `${ojo} · al acabar el día` : ojoDeParada(dateIso, tituloLimpio)} ahora={cuenta.ahora} total={cuenta.total} hechas={cuenta.hechas} />
+    <CabeceraParada ojo={diaTerminado ? `${ojo} · al acabar el día` : ojoDeParada(dateIso, tituloLimpio)} ahora={cuenta.ahora} total={cuenta.total} hechas={cuenta.hechas} pastilla={<PastillaDeHora ahoraMin={ahoraMinHoy} prevision={previsionDeHoy} />} />
   ) : (
     cabecera
   )
@@ -602,7 +617,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       )}
       {/* (V57) Con vuelo y sin Reorganizar, si las paradas que quedan no caben antes de salir hacia el aeropuerto: aviso de arriba con [Adaptar mi día] (abre Reorganizar). Si ya reorganizó, no sale. */}
       {vueloNoCabe && !cerrados.includes('vuelo-no-cabe') && (
-        <AvisoDeHoy id="vuelo-no-cabe" prio={1.2}>
+        <AvisoDeHoy id="vuelo-no-cabe" prio={1.2} urgente={`${route.id}:${dateIso}:vuelo-no-cabe`}>
           <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={`Tu vuelo sale a las ${horaCorta(salidaVuelta?.hora ?? null)} y hoy no te da tiempo a todo`} boton={{ texto: 'Adaptar mi día', onClick: () => void adaptarMiDia(), datos: { 'data-hoy-adaptar-dia': '1' } }} onIrse={() => cerrarAviso('vuelo-no-cabe')} datos={{ 'data-hoy-aviso-vuelo': '1' }} />
         </AvisoDeHoy>
       )}
@@ -620,12 +635,21 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {/* (Arreglo, 6-nov; decisión de Eric) Fuera la lista roja «X cierra hoy a las…»: repite la tarjeta de horarios de la mañana y el aviso en directo. */}
       <AvisosDelTiempo route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} />
       <RainAlert day={day} dateIso={dateIso} when="hoy" />
+      {/* (V94b §4) Las horas de más calor: el bloque del sol, antes de comer, para descansar. */}
+      {conPaseOPrueba && !bienvenida && !esVuelta && !diaTerminado && <CalorDeHoy route={route} day={day} dateIso={dateIso} prevision={previsionDeHoy} ahoraMin={ahoraMinHoy} ubicacion={ubicacion} desde={(siguiente && hasRealCoordinates(siguiente.coordinates) ? siguiente.coordinates : null) ?? zonaCoords} entradas={entradasDeHoy} />}
       {/* HOY2b (E): «¿Cómo vais?» una vez al día, después de comer (prioridad 3, lo que sugiere el compañero) */}
       {/* (V94a, guía §3.5 y §5.7) El atardecer, arriba, en la zona de avisos. */}
       {fraseAtardecer && <BloqueAtardecer route={route} dateIso={dateIso} frase={fraseAtardecer} ganchos={info.ganchos} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} />}
-      {!bienvenida && !esVuelta && <ComoVais calor={(tiempoDelDia(previsionDeHoy)?.maxima ?? 0) >= 30} llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
+      {!bienvenida && !esVuelta && <ComoVais yaHayDescansoDeCalor={calorSalioHoy(route.id, dateIso)} calor={(tiempoDelDia(previsionDeHoy)?.maxima ?? 0) >= 30} llegadoA={llegadoA} route={route} day={day} dateIso={dateIso} comidaPendiente={Boolean(comidaDeAhora)} onAcabarDia={() => setCierreForzado(true)} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} conPase={conPaseOPrueba} />}
       {argsDelReto && <RetoAPuntoArriba {...argsDelReto} day={day} llegadoA={llegadoA} />}
       <AvisosDeCerca route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMinHoy} llegadoA={llegadoA} />
+      {/* (V94b §2) En coche: la historia del imprescindible al que se va, si quedan 15 min de carretera o más. Solo cuando abajo está la tarjeta de esa parada. */}
+      {enCoche && conPaseOPrueba0 && !bienvenida && !esVuelta && !descanso.ahora && !sinParadasDeVuelta && !comidaDeAhora && siguiente && llegadoA !== siguiente.id && (() => {
+        const t = trayectoHasta({ siguiente, ubicacion, anterior, enCoche, casa: zonaCoords ?? centroDelDia, ida: day.coche?.activo ? day.coche.ida : null })
+        return t && t.modo === 'coche' ? <HistoriaEnCoche route={route} dateIso={dateIso} siguiente={siguiente} minutos={t.min} /> : null
+      })()}
+      {/* (V94b §3) «¿Te ha gustado?» lo que se acaba de terminar. */}
+      {conPaseOPrueba && <TarjetaMeGusta route={route} day={day} dateIso={dateIso} />}
       {/* (HOY3) iPhone sin instalar, primer día: «Añade JUTRIP a tu pantalla de inicio para recibir los avisos del viaje». */}
       <TarjetaInstalarAvisos dateIso={dateIso} inicioDelViaje={route.answers.dateRange?.start} conPase={!sinPase || fila?.tipo === 'hoy_es_prueba'} />
       {entradasDeHoy
@@ -728,7 +752,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {descanso.ahora && !bienvenida && <TarjetaDescansoAhora route={route} day={day} stop={descanso.ahora} siguiente={siguiente} dateIso={dateIso} ahoraMin={ahoraMinHoy} ubicacion={ubicacion} />}
       {descanso.acabado && !bienvenida && siguiente && <LineaSeguimos siguiente={siguiente} />}
       {!descanso.ahora && !sinParadasDeVuelta && !bienvenida && siguiente && comidaDeAhora && !esVuelta && (
-        <TarjetaDeComida route={route} day={day} dateIso={dateIso} meal={comidaDeAhora} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} onHecha={comidaHecha} zonaUbicacion={zonaUbi} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} hayUbicacion={Boolean(ubicacionReal)} onSaltar={() => saltar(siguiente)} />
+        <TarjetaDeComida route={route} day={day} dateIso={dateIso} meal={comidaDeAhora} siguiente={siguiente} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} onHecha={terminarComida} zonaUbicacion={zonaUbi} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} hayUbicacion={Boolean(ubicacionReal)} onSaltar={() => saltar(siguiente)} />
       )}
       {!descanso.ahora && !sinParadasDeVuelta && !bienvenida && siguiente && !(comidaDeAhora && !esVuelta) && (
         <TarjetaParada

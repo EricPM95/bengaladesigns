@@ -226,6 +226,15 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'tiempo_viento':
       // (V93b) El aviso del viento: un vuuush y, detrás, un brillo muy suave. Provisional.
       return { id, dura: 1.8, premio: false, notas: [archivo('vuelo', 0.35, 0.4), archivo('brillo', 1.0, 0.22)] }
+    case 'mensaje_suave':
+      // (V94b §5) Un mensaje del compañero que SUGIERE y aparece solo en medio del día (calor, atardecer, cerca, historia, reto a punto, ¿cómo vais?, ¿te ha gustado?): un toque y un brillo muy suaves. Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 0.9, premio: false, notas: [sint('toque', 0.08, { vol: 0.22 }), archivo('brillo', 0.28, 0.25)] }
+    case 'mensaje_urgente':
+      // (V94b §5) Lo urgente (retraso, entrada en peligro, ya no llegas, el vuelo): se nota más, tres toques y un clic. Provisional.
+      return { id, dura: 1.1, premio: false, notas: [sint('toque', 0.05, { vol: 0.7 }), sint('toque', 0.27, { vol: 0.7 }), sint('toque', 0.55, { vol: 0.8 }), archivo('clic', 0.8, 0.9)] }
+    case 'notificacion':
+      // (V94b §6) La notificación con el móvil bloqueado, para la app de las tiendas (la web usa el sonido del móvil): un toque y un brillo. Provisional.
+      return { id, dura: 1, premio: false, notas: [sint('toque', 0.08, { vol: 0.5 }), archivo('brillo', 0.35, 0.6)] }
     case 'dinero':
       // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
@@ -267,7 +276,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -310,6 +319,9 @@ export const EN_PALABRAS: Record<string, string> = {
   tiempo_lluvia: 'El aviso de lluvia: cuatro gotas suaves (provisional).',
   tiempo_nubes: 'El aviso de las nubes: un vuuush muy suave (provisional).',
   tiempo_viento: 'El aviso del viento: un vuuush y un brillo muy suave (provisional).',
+  mensaje_suave: 'Un mensaje del compañero que sugiere algo en medio del día: un toque y un brillo muy suaves (provisional).',
+  mensaje_urgente: 'Un aviso urgente (retraso, entrada en peligro, ya no llegas, el vuelo): tres toques y un clic, se nota más (provisional).',
+  notificacion: 'La notificación con el móvil bloqueado (para la app de las tiendas; la web usa el sonido del móvil): un toque y un brillo (provisional).',
   vuelo: 'Lo ganado que vuela al botón o al Perfil: un vuuush de lo que dura el vuelo.',
   escena: 'Las escenas de cada sitio (Roma y Lanzarote): un redoble que sube y el golpe del premio cuando estalla la luz, y un clic y un brillo cuando entran el emblema y su nombre.',
   fuegos: 'Los fuegos: el golpe del premio al estallar y dos brillos que caen detrás.',

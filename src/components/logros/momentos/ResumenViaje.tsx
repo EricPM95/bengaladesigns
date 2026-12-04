@@ -21,6 +21,7 @@ import { datosDelResumenViaje, fotosSinRepetir, fotosSinRepetirPorUrl } from './
 import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
 import { fila } from './textosResumen'
 import { datosDePrueba, estadoGuardado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -136,6 +137,10 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
       vivo = false
     }
   }, [tripId])
+  // (V94b) El resumen del viaje se ha visto: su notificación ya no sale (el del estudio, no).
+  useEffect(() => {
+    if (!ejemplo) anotarResumenVisto(tripId, 'viaje')
+  }, [tripId, ejemplo])
   // (V14) Las fotos del viaje se cuentan y se buscan con el id de la RUTA (`route.id`), que es con el que se guardan (y con el que las cuenta el Perfil). (V79) Además se baja la lista (solo para las miniaturas de «Tus fotos del viaje»).
   const idDeFotos = ejemplo ? '' : (route?.id ?? tripId ?? '')
   const { fotos: listaDeFotos } = useFotosViaje(idDeFotos || null)

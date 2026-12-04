@@ -215,7 +215,7 @@ function ContenidoDelSitio({ route, day, dateIso, nombre, coords, id, conPedazos
       {hayBotones && (
         <div data-hoy-excursion-botones className="flex gap-[9px]">
           {queVer && <BotonIcono icono="ojo" etiqueta={`Qué ver en ${nombre}`} dato="que-vas-a-ver" texto="Qué ver" onClick={() => setFichaAbierta(true)} />}
-          {historia.hay && <BotonIcono icono={historia.estado === 'hablando' ? 'pausa' : 'altavoz'} etiqueta={historia.estado === 'parado' ? 'Escuchar historia' : historia.estado === 'hablando' ? 'Pausar la historia' : 'Seguir con la historia'} dato="escuchar" texto={historia.estado === 'hablando' ? 'Pausar historia' : 'Escuchar historia'} candado={historia.candado} onClick={alEscuchar} />}
+          {historia.hay && <BotonIcono icono={historia.estado === 'hablando' ? 'pausa' : 'altavoz'} etiqueta={historia.estado === 'parado' ? 'Escuchar historia' : historia.estado === 'hablando' ? 'Pausar la historia' : 'Seguir con la historia'} dato="escuchar" texto={historia.estado === 'hablando' ? 'Pausar historia' : 'Escuchar historia'} candado={historia.candado} sonando={!historia.candado && historia.estado !== 'parado'} onClick={alEscuchar} />}
           {camara && <BotonIcono icono="camara" etiqueta="Haz tu foto" dato="haz-tu-foto" texto="Hacer foto" oro onClick={hacerFoto} />}
         </div>
       )}
@@ -531,7 +531,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
     <div data-hoy-excursion="por-tu-cuenta" data-hoy-forma-activa={forma} className="flex flex-col gap-3">
       <ZonaDeAvisos>
         {aviso && (
-          <AvisoDeHoy id="ultimo-transporte" prio={1}>
+          <AvisoDeHoy id="ultimo-transporte" prio={1} urgente={`${route.id}:${day.id}:ultimo-transporte`}>
             <FilaDeAviso
               tono="rojo"
               icono={D_AVISO.reloj}

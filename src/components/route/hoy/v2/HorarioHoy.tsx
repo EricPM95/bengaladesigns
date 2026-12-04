@@ -100,7 +100,7 @@ export function AvisoDeHorarioEnDirecto({ route, day, dateIso, ubicacion, enCoch
     return (
       <>
         {!grupoCerrado && (
-          <AvisoDeHoy id="horario-vivo:grupo" prio={2}>
+          <AvisoDeHoy id="horario-vivo:grupo" prio={2} urgente={`${route.id}:${dateIso}:horario-grupo:${grupo.map((g) => g.v.stop.id).join('+')}`}>
             <FilaDeAviso tono="amarillo" icono={D_AVISO.pin} titulo={`Hoy ya no llegas a ${grupo.length} sitios`} sub={unir(nombres, true)} boton={{ texto: 'Ver', onClick: abrirGrupo, datos: { 'data-horario-ver-grupo': '1' } }} onIrse={cerrarGrupo} datos={{ 'data-hoy-horario-vivo-grupo': String(grupo.length) }} />
           </AvisoDeHoy>
         )}
@@ -156,7 +156,7 @@ export function AvisoDeHorarioEnDirecto({ route, day, dateIso, ubicacion, enCoch
   return (
     <>
       {!cerrado && (
-        <AvisoDeHoy id={`horario-vivo:${tarde.v.stop.id}`} prio={2}>
+        <AvisoDeHoy id={`horario-vivo:${tarde.v.stop.id}`} prio={2} urgente={`${route.id}:${dateIso}:horario:${tarde.v.stop.id}`}>
           {/* (V54; Design «Avisos Hoy Compactos» V3) La fila compacta: el título, el horario en gris y su botón. Se va al resolverse o deslizándola hacia arriba. */}
           <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={titulo} sub={hora || undefined} boton={{ texto: tarde.ya ? 'Pasarlo a otro día' : 'Ver solución', onClick: ver, datos: { 'data-horario-ver-solucion': '1' } }} onIrse={cerrar} datos={{ 'data-hoy-horario-vivo': tarde.v.stop.id, 'data-hoy-horario-vivo-tipo': tarde.tipo }} />
         </AvisoDeHoy>

@@ -118,3 +118,43 @@ export function TarjetaDelTiempo({ tipo, titulo, texto, boton, onCerrar, datos, 
     </div>
   )
 }
+
+/**
+ * (V94b §4; Design «HOY horas de calor», C1) EL BLOQUE DEL SOL: el ambiente cálido de los avisos del tiempo, la frase del compañero, un botón claro y la X. Sin título ni etiqueta (como el dibujo).
+ * Su sonido es el suave de los mensajes del compañero (lo pone la zona de avisos).
+ */
+export function TarjetaDelCalor({ frase, boton, onCerrar, datos }: { frase: string; boton: { texto: string; onClick: () => void; datos?: Record<string, string> }; onCerrar: () => void; datos?: Record<string, string> }) {
+  const inicio = useRef<number | null>(null)
+  return (
+    <div
+      data-tiempo-tarjeta="calor"
+      {...datos}
+      onTouchStart={(e) => {
+        inicio.current = e.touches[0].clientY
+      }}
+      onTouchEnd={(e) => {
+        const y = inicio.current
+        inicio.current = null
+        if (y != null && e.changedTouches[0].clientY - y < -30) onCerrar()
+      }}
+      className="relative flex flex-none flex-col gap-3 overflow-hidden rounded-[22px] px-4 pb-4 pt-3.5"
+      style={{ background: 'linear-gradient(180deg,#FFEFC9,#FCD08E)', border: '1px solid rgba(196,128,40,.35)', boxShadow: '0 12px 22px -16px rgba(150,90,20,.6)', color: '#1C2230' }}
+    >
+      <span aria-hidden="true" data-tiempo-ambiente="calor" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span className="tiempo-sol absolute block rounded-full" style={{ right: 14, top: -26, width: 130, height: 130, background: 'radial-gradient(circle,#FFFDF2 0%,rgba(255,226,150,.95) 22%,rgba(255,180,80,.45) 46%,transparent 70%)' }} />
+        <svg viewBox="0 0 340 22" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-[18px] w-full">
+          <path d="M0 12C60 2 110 20 170 12S280 2 340 12V22H0z" fill="rgba(240,150,70,.28)" />
+        </svg>
+      </span>
+      <span className="relative flex items-start gap-2">
+        <span data-tiempo-texto className="min-w-0 flex-1" style={{ font: "400 19px/1.28 'Instrument Serif',serif", textWrap: 'pretty' as never }}>{frase}</span>
+        <span data-tiempo-cerrar className="flex flex-none">
+          <CruzDeAviso onClick={onCerrar} />
+        </span>
+      </span>
+      <button type="button" onClick={boton.onClick} {...boton.datos} className="relative flex h-11 flex-none items-center self-start rounded-xl px-4 text-[13.5px] font-bold" style={BOTON_CLARO}>
+        {boton.texto}
+      </button>
+    </div>
+  )
+}
