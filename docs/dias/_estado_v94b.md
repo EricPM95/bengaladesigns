@@ -1,13 +1,13 @@
 # Estado de la tanda v94b
 
-**Última actualización: 4/12/26, 1:36**
+**Última actualización: 4/12/26, 1:43**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-todo en 0, build sin errores; subiendo
+TERMINADA: subida 0d58bf0a, produccion comprobada, API reiniciada
 
 ## Qué falta
-subida, produccion, cerrar procesos, informe
+nada
 
 ## Procesos abiertos ahora mismo
 - node: 2
