@@ -19,6 +19,8 @@ interface Foto {
   src: string
   autor: string
   licencia: string
+  /** (V95c) Qué parte se ve en el cuadrito, si recortando por el centro se corta lo importante. */
+  encuadre?: string
 }
 const entra = (en: string) => ({ opacity: 0, animation: `moUp .7s ${en} ease both` })
 
@@ -48,7 +50,7 @@ export function PantallaDorado({ pantalla, onSeguir, onSaltarTodo, paso }: Props
         <span data-dorado-nombre style={{ font: "400 25px/1.1 'Instrument Serif',serif", color: ORO_DORADO, ...entra('1.4s') }}>{m.nombre}</span>
         <span data-dorado-historia style={{ font: "500 13px/1.45 'Geist'", color: 'rgba(255,253,248,.86)', textWrap: 'pretty', ...entra('1.6s') }}>{s(m, 'texto')}</span>
         <div style={{ alignSelf: 'stretch', flex: 'none', display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', borderRadius: 20, background: 'rgba(255,253,248,.1)', border: '1px solid rgba(243,216,143,.35)', padding: 8, marginTop: 4, ...entra('1.9s') }}>
-          {foto && <img data-dorado-foto src={foto.src} alt={m.nombre} style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover', flex: 'none', background: '#3A2A12' }} />}
+          {foto && <img data-dorado-foto src={foto.src} alt={m.nombre} style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover', objectPosition: foto.encuadre ?? '50% 50%', flex: 'none', background: '#3A2A12' }} />}
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, paddingLeft: foto ? 0 : 6 }}>
             <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.14em', color: ORO_DORADO }}>DÓNDE ESTÁ</span>
             <span data-dorado-donde style={{ font: "500 13px/1.35 'Geist'", color: '#FFFDF8' }}>{s(m, 'donde')}</span>

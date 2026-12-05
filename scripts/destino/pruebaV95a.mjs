@@ -51,7 +51,7 @@ async function partePura() {
     const c = DEST[d].dorados
     debe(c?.sitios.length === 5 && c.sitios.map((s) => s.id).join() === NOMBRES[d].join() && c.sitios.every((s) => s.nombre && s.linea && s.texto && s.donde && Number.isFinite(s.lat) && Number.isFinite(s.lng)), `cinco-${d}`, c?.sitios.map((s) => s.nombre).join(' · '))
     const fotos = c.sitios.filter((s) => s.foto)
-    debe(fotos.every((s) => fs.existsSync(`public${s.foto.src}`) && s.foto.autor && s.foto.licencia && s.foto.enlace) && fotos.length >= 4, `fotos-${d}`, `${fotos.length} con foto, autor y licencia`)
+    debe(fotos.every((s) => fs.existsSync(`public${s.foto.src}`) && s.foto.autor && s.foto.licencia && (s.foto.enlace || s.foto.origen === 'Eric')) && fotos.length >= 4, `fotos-${d}`, `${fotos.length} con foto, autor y licencia`)
     const normal = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     const lugares = catalogos[d].places.map((p) => normal(p.name))
     const emblemas = new Set((DEST[d].emblemas ?? []).map((e) => e.id))
@@ -61,7 +61,8 @@ async function partePura() {
   const creditos = json('data/creditos/fotos_dorados.json')
   const lista = Array.isArray(creditos) ? creditos : (creditos.fotos ?? Object.values(creditos))
   debe(lista.length >= 9 && /fotos_dorados\.json/.test(leer('src/components/perfil/Creditos.tsx')), 'creditos', `${lista.length} fotos en «Créditos»`)
-  debe(dorado('lanzarote', 'veleta_arrieta').pendiente && !doradosParaElMovil(datos, 'lanzarote', new Map()).lista.some((x) => x.id === 'veleta_arrieta'), 'veleta-sin-comprobar', 'la Veleta de Arrieta (dañada) no sale ni se puede ganar')
+  // (V95c, Eric, 4-dic: la vio puesta en noviembre de 2026) La Veleta ya sale y se puede ganar.
+  debe(!dorado('lanzarote', 'veleta_arrieta').pendiente && doradosParaElMovil(datos, 'lanzarote', new Map()).lista.length === 5, 'veleta-en-su-sitio', 'los 5 Dorados de Lanzarote salen y se pueden ganar')
 
   // Las cuentas: a pie y en coche.
   const textos = [300, 250, 200, 150, 100, 80, 60, 40].map((m) => textoDeDistancia(m, false))

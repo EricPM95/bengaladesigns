@@ -99,3 +99,14 @@
 - [ ] Cerrar con la cruz vuelve a donde estabas.
 - [ ] En Lanzarote: lo mismo, en coche.
 - [ ] Dar el visto bueno a los trofeos en `V95b_TROFEOS.html`.
+
+## V95c · La Veleta, tus dos fotos y el tiempo (probar en el iPhone)
+
+- [ ] En Lanzarote, bloque dorado: «n de 5» y la Veleta de Arrieta entre ellos (con «?» hasta encontrarla).
+- [ ] Cerca de la rotonda de entrada a Arrieta: la tarjeta del Dorado; al pasar, se gana. Su foto, «Dónde está» y el texto.
+- [ ] Con los 5 de Lanzarote: la colección oculta del volcán.
+- [ ] Abate Luigi: tu foto (sin cabeza) en la pantalla del Dorado, en su ficha y en la ficha del mapa; no se corta.
+- [ ] El Róbalo: lo mismo; se ven los peces de arriba.
+- [ ] Perfil › Créditos › «Fotos cedidas»: tus dos fotos.
+- [ ] Un día con muchos mensajes del compañero: el aviso de lluvia, nubes, viento o calor sale igual.
+- [ ] Decidir: si tus fotos llevan o no la línea «Foto: Eric Peña», y si hay original más grande del Abate.

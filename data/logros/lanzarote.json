@@ -626,7 +626,7 @@
         "id": "veleta_arrieta",
         "nombre": "Veleta de Arrieta",
         "linea": "La gran veleta roja de Arrieta",
-        "texto": "Una gran veleta roja recibe en la rotonda de Arrieta: César Manrique la ideó a comienzos de los noventa para que gire poco a poco y señale la dirección del viento. En su construcción ayudó el soldador Salvador Hernández.",
+        "texto": "Fue el primer juguete del viento que se puso en la isla: en 1990, César Manrique levantó en Arrieta esta gran veleta roja de hierro, que gira despacio y señala la dirección del viento. A construirla le ayudó el soldador Salvador Hernández.",
         "donde": "En la rotonda de entrada a Arrieta (municipio de Haría).",
         "lat": 29.13343,
         "lng": -13.464463,
@@ -636,8 +636,7 @@
           "autor": "H. Zell",
           "licencia": "CC BY-SA 3.0",
           "enlace": "https://commons.wikimedia.org/wiki/File:Wind_Toy_-_C%C3%A9sar_Manrique_-_Arrieta.jpg"
-        },
-        "pendiente": "Se dañó hacia el 30-sep-2025 y no se ha encontrado ninguna noticia de que esté reparada. No se enseña ni se gana hasta que Eric lo confirme."
+        }
       },
       {
         "id": "robalo",
@@ -648,7 +647,13 @@
         "lat": 28.929269,
         "lng": -13.629763,
         "dibujo": "robalo",
-        "foto": null
+        "foto": {
+          "src": "/fotos/dorados/robalo.jpg",
+          "autor": "Eric Peña",
+          "licencia": "con permiso para Jutrip",
+          "origen": "Eric",
+          "encuadre": "50% 10%"
+        }
       },
       {
         "id": "montana_blanca",

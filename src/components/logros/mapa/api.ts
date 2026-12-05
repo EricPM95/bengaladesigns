@@ -1,6 +1,7 @@
 import { llamar } from '../../../lib/logros'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import type { RetoDeHoy } from '../../route/hoy/useCercaDeAqui'
+import type { FotoDeUnDorado } from '../dorados/FotoDorado'
 import type { FechaYHora } from './logica'
 
 /** (V95b) Lo que el servidor cuenta para el mapa de logros de un destino (`server/logros/mapa.js`). */
@@ -14,7 +15,7 @@ export interface GemaDelMapa {
   colecciones: ({ id: string; ganada: boolean; trip_id: string | null } & FechaYHora)[]
   paradas: { fecha: string | null; nombre: string | null }[]
 }
-export type TrofeoDelMapa = { id: string; titulo: string; linea: string; lat: number; lng: number; trip_id: string | null } & FechaYHora & ({ tipo: 'emblema' } | { tipo: 'dorado'; dibujo: string })
+export type TrofeoDelMapa = { id: string; titulo: string; linea: string; lat: number; lng: number; trip_id: string | null } & FechaYHora & ({ tipo: 'emblema' } | { tipo: 'dorado'; dibujo: string; foto?: FotoDeUnDorado | null })
 export interface DatosDelMapa {
   ok: boolean
   destino: string

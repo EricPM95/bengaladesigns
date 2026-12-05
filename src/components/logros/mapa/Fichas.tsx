@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react'
 import { Emblema, Insignia } from '../dibujos'
 import { EscudoDorado } from '../dorados/Escudo'
+import { FotoDorado } from '../dorados/FotoDorado'
 import { CuadradoFecha } from '../../ui/CuadradoFecha'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { FotoDeSitio } from '../../route/hoy/v2/RetoDelDia'
@@ -191,6 +192,7 @@ export function FichaDeTrofeo({ trofeo, destino, onCerrar }: { trofeo: TrofeoDel
           <span data-ficha-linea style={{ font: `400 13px/1.35 ${GEIST}`, color: 'rgba(28,34,48,.65)' }}>{trofeo.linea}</span>
         </span>
       </div>
+      {trofeo.tipo === 'dorado' && trofeo.foto && <FotoDorado foto={trofeo.foto} nombre={trofeo.titulo} alto={230} />}
       {trofeo.fecha && <Conseguido rotulo="ENCONTRADO" fecha={trofeo.fecha} titulo={diaYMes(trofeo.fecha)} />}
     </Ficha>
   )

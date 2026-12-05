@@ -51,7 +51,7 @@ function hoja(lista, dorados) {
 .grande{height:150px;display:flex;align-items:center;justify-content:center}.escudo svg{display:block}.escudo.p{display:flex;justify-content:center}.escudo.p svg{width:37px;height:40px}.escudo.g svg{width:120px;height:130px}
 figcaption{text-align:center;display:flex;flex-direction:column;gap:2px}figcaption span{font-size:11px;color:#6B6557}</style>
 <h1>V95b · los trofeos quietos del mapa de logros</h1>
-<p>Cada tarjeta: arriba, en pequeño como sale en el mapa (40 px); debajo, en grande, como en su ficha. Son el dibujo de cada uno, sin animación, parado en el momento final de su escena (la Fontana de Trevi y los Museos Vaticanos llevan un dibujo propio solo para el mapa). La Veleta de Arrieta no sale (está pendiente). Dime los que no te gusten y se elige otro momento solo para ese.</p>
+<p>Cada tarjeta: arriba, en pequeño como sale en el mapa (40 px); debajo, en grande, como en su ficha. Son el dibujo de cada uno, sin animación, parado en el momento final de su escena (la Fontana de Trevi y los Museos Vaticanos llevan un dibujo propio solo para el mapa). Dime los que no te gusten y se elige otro momento solo para ese.</p>
 ${trozos.join('')}</html>`)
   console.log('hoja: docs/dias/V95b_TROFEOS.html')
 }

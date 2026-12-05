@@ -25,7 +25,7 @@
 8. **Variantes:** cada momento tiene su banco de frases. La app elige **la que encaja con el caso**; si encajan varias, cualquiera **que no haya salido antes en ese viaje**. Nunca la misma frase dos veces en un viaje.
 9. **Cuántas al día:**
    - **(Eric, 2-dic) Para que HOY no se vea lleno de avisos: el buenos días cuenta como 1, y como mucho 4 más en todo el día (5 en total).** Una sola a la vez, arriba.
-   - **Sin contar:** «Mañana» y el fin del día (van abajo, al acabar), la llegada y la vuelta (son la tarjeta de ese día) y **lo urgente** (retraso que pone en peligro algo, entrada en peligro, ya no llegas, el vuelo): eso sale siempre.
+   - **Sin contar:** «Mañana» y el fin del día (van abajo, al acabar), la llegada y la vuelta (son la tarjeta de ese día) y **lo urgente** (retraso que pone en peligro algo, entrada en peligro, ya no llegas, el vuelo): eso sale siempre. **Tampoco los avisos del tiempo** (lluvia, nubes, viento y el calor; Eric, 4-dic): cambian el plan, así que salen aunque ya se haya llegado al tope.
    - **Si hay que elegir, primero lo imprescindible:** antes de una entrada > tiempo > descanso (horas de más calor) > comer > «¿Cómo vais?» > reto a punto > atardecer > cerca de aquí > historia en coche > mejor foto > ¿te ha gustado? > última foto. **Los juegos van aparte y no cuentan** (Eric): el emblema oculto y los Dorados. Tampoco la historia al llegar a un imprescindible (va con su parada).
    - **La cruz pequeña arriba a la derecha** (en vez de «Ahora no», decisión de Eric) la quita ese día y no vuelve.
    - **Cuando tú preguntas** («¿Qué hago ahora?», «Ideas para esta noche») no cuenta nunca.

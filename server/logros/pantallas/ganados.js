@@ -221,7 +221,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       tipo = 'dorado'
       nombre = x.dorado.nombre
       linea = x.dorado.linea
-      extra = { dorado: x.id, dibujo: x.dorado.dibujo, texto: x.dorado.texto }
+      extra = { dorado: x.id, dibujo: x.dorado.dibujo, texto: x.dorado.texto, foto_dorado: x.dorado.foto ?? null }
     } else if (it.logro === 'coleccion_dorados') {
       // (V95a) La colección oculta, ya conseguida: una colección más, con su símbolo.
       const conjunto = doradosDe(datos, it.escalon)

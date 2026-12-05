@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useSonidoDeMensaje, type TipoDeSonidoDeMensaje } from '../../../../lib/sonidoDeMensaje'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono } from '../../../ui/Icono'
-import { alContarMensaje, cabeHoy, contarMensaje, PRIO_DEL_COMPANERO, type MensajeDelCompanero } from '../../../../lib/topeCompanero'
+import { alContarMensaje, cabeHoy, contarMensaje, cuentaParaElTope, PRIO_DEL_COMPANERO, type MensajeDelCompanero } from '../../../../lib/topeCompanero'
 
 /**
  * LOS AVISOS DE ARRIBA DE HOY (HOY2 apartado 1, rehechos en la V54 con Design «Avisos Hoy Compactos» V1 a V6).
@@ -91,15 +91,16 @@ export function AvisoDeHoy({ id, prio, urgente, children }: { id: string; prio: 
 
 /**
  * (V94a, guía §1.9) Un aviso DEL COMPAÑERO en la zona de arriba: su lugar lo dice el orden de la guía y cuenta para el tope del día (el buenos días y 4 más). Cuenta cuando se ve de verdad.
- * Lo urgente no usa esta pieza: usa `AvisoDeHoy` y sale siempre.
+ * Lo urgente no usa esta pieza: usa `AvisoDeHoy` y sale siempre. (V95c) El tiempo y el calor sí la usan (su lugar y su marca), pero ni miran el tope ni cuentan.
  */
 export function AvisoDelCompanero({ id, tipo, viaje, dateIso, children }: { id: string; tipo: MensajeDelCompanero; viaje: string; dateIso: string; children: ReactNode }) {
   const [, repintar] = useState(0)
   useEffect(() => alContarMensaje(() => repintar((n) => n + 1)), [])
-  if (!cabeHoy(viaje, dateIso, id)) return null
+  const cuenta = cuentaParaElTope(tipo)
+  if (cuenta && !cabeHoy(viaje, dateIso, id)) return null
   return (
     <AvisoDeHoy id={id} prio={PRIO_DEL_COMPANERO[tipo]}>
-      <Cuenta id={id} viaje={viaje} dateIso={dateIso} />
+      {cuenta && <Cuenta id={id} viaje={viaje} dateIso={dateIso} />}
       {/* (V94b §5) Lo que sugiere suena suave al verse. El tiempo tiene sus sonidos y los horarios salen con la mañana (como el buenos días, sin sonido). */}
       {tipo !== 'tiempo' && tipo !== 'horarios' && <Sonido tipo="suave" clave={`${viaje}:${dateIso}:${id}`} />}
       <div data-hoy-companero={tipo} className="contents">{children}</div>

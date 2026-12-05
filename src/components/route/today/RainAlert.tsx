@@ -99,7 +99,7 @@ export function RainAlert({ day, dateIso, when }: RainAlertProps) {
     setHoja(cual)
   }
 
-  // El aviso es del compañero (cuenta para su tope); con el plan ya usado es solo el estado, con su camino de vuelta.
+  // El aviso es del compañero (V95c: el tiempo no cuenta para su tope, sale siempre); con el plan ya usado es solo el estado, con su camino de vuelta.
   const Envoltorio = ({ children }: { children: ReactNode }) => (applied || when === 'manana' ? <AvisoDeHoy id="tiempo:lluvia" prio={1.5}>{children}</AvisoDeHoy> : <AvisoDelCompanero id="tiempo:lluvia" tipo="tiempo" viaje={route.id} dateIso={dateIso}>{children}</AvisoDelCompanero>)
 
   const contenido = (

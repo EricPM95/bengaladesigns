@@ -2,6 +2,7 @@
  * (V94a, guía §1.9) EL TOPE DEL COMPAÑERO: «el buenos días cuenta como 1 y como mucho 4 más en todo el día». Puro (solo el almacenamiento del móvil): ni Supabase ni red.
  * NO cuentan (salen siempre y no pasan por aquí): lo urgente (retraso, entrada en peligro, ya no llegas, el vuelo), «Mañana», el fin del día, la llegada, la vuelta, los juegos (emblema oculto y Dorados)
  * y lo que el viajero pide él («¿Qué hago ahora?», «Ideas para esta noche»).
+ * (V95c, guía §1.9; Eric, 4-dic) TAMPOCO los avisos del tiempo (lluvia, nubes, viento y el calor): cambian el plan, así que salen aunque ya se haya llegado al tope, y no le quitan sitio a nadie.
  */
 export type MensajeDelCompanero = 'entrada' | 'tiempo' | 'calor' | 'comer' | 'comoVais' | 'reto' | 'atardecer' | 'cerca' | 'historiaCoche' | 'foto' | 'gusta' | 'ultimaFoto' | 'horarios'
 
@@ -11,6 +12,10 @@ export const PRIO_DEL_COMPANERO: Record<MensajeDelCompanero, number> = {
 }
 
 export const MAS_AL_DIA = 4
+
+/** (V95c) Los que salen siempre y no cuentan: el tiempo (lluvia, nubes, viento) y el calor. Siguen de uno en uno (la zona de avisos) y una vez cada uno (su cruz). */
+export const FUERA_DEL_TOPE: readonly MensajeDelCompanero[] = ['tiempo', 'calor']
+export const cuentaParaElTope = (tipo: MensajeDelCompanero): boolean => !FUERA_DEL_TOPE.includes(tipo)
 
 const clave = (viaje: string, dateIso: string) => `trazo:companero:${viaje}:${dateIso}`
 export function mensajesDeHoy(viaje: string, dateIso: string): string[] {

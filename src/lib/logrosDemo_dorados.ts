@@ -56,7 +56,7 @@ function conDorados(g: Record<string, unknown>): Record<string, unknown> {
     return {
       clave: it.clave, tipo: esUno ? 'dorado' : 'coleccion', destino, logro: it.logro, escalon: it.escalon, nombre: s?.nombre ?? c.nombre, linea: s?.linea ?? c.linea_coleccion, en: it.en, fecha: it.en.slice(0, 10), lugar: destino === 'roma' ? 'Roma, Italia' : 'Lanzarote, España',
       balda: esUno ? 'emblemas' : 'colecciones', titulable: false, momento: esUno ? momentoDelDorado(it.escalon, it.en) : momentoDeLaColeccion(destino, it.en),
-      ...(s ? { dorado: s.id, dibujo: s.dibujo, texto: s.texto } : { coleccion: idDeColeccionDorada(destino), destino_grupo: 'dorados', dorados: true, simbolo: c.simbolo }),
+      ...(s ? { dorado: s.id, dibujo: s.dibujo, texto: s.texto, foto_dorado: s.foto ?? null } : { coleccion: idDeColeccionDorada(destino), destino_grupo: 'dorados', dorados: true, simbolo: c.simbolo }),
     }
   })
   return { ...g, items: [...(g.items as { logro: string }[]).filter((i) => i.logro !== LOGRO_DORADO && i.logro !== LOGRO_COLECCION_DORADOS), ...nuevos], dorados: ['roma', 'lanzarote'].map((d) => ({ ...bloqueDeDorados(datos, d, todos), pais: d === 'roma' ? 'Italia' : 'España' })) }

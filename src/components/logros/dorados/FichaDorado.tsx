@@ -4,11 +4,12 @@ import type { Ganados, ItemGanado } from '../pantallas/todos/api'
 import { PastillaDeVitrina, PieDeFicha, useVitrinaDe } from '../pantallas/todos/FichaGrande'
 import { fechaCorta } from '../pantallas/todos/formato'
 import { EscudoDorado, SimboloDorado } from './Escudo'
+import { FotoDorado } from './FotoDorado'
 import '../pantallas/todos/todos.css'
 
 /**
  * (V95a; Design «Todos mis logros nuevo», N8-N11) LA FICHA DE UN DORADO (y la de su colección oculta, cuando ya se tiene). A pantalla completa, la vitrina a la izquierda y la cruz a la derecha (V93c).
- *  · Un Dorado: el escudo grande, su línea y su historia, «Conseguido» (dónde y cuándo, y cuántos van de su conjunto) y [Compartir]. Sin «Dónde está», sin [Volver a ver] y sin título.
+ *  · Un Dorado: el escudo grande, su línea, su foto real entera (V95c) y su historia, «Conseguido» (dónde y cuándo, y cuántos van de su conjunto) y [Compartir]. Sin «Dónde está», sin [Volver a ver] y sin título.
  *  · La colección: el símbolo del destino, los cinco escudos, cuándo se completó, [Compartir] y [Volver a ver].
  */
 const SERIF = "'Instrument Serif',serif"
@@ -40,6 +41,7 @@ export function FichaDorado({ g, item, cerrar }: { g: Ganados; item: ItemGanado;
           {item.linea && <span style={{ font: `italic 400 18px/1.3 ${SERIF}`, color: 'rgba(255,253,248,.82)', textWrap: 'balance' as never }}>{item.linea}</span>}
         </div>
         <div style={{ position: 'relative', flex: 'none', display: 'flex', flexDirection: 'column', gap: 11, padding: '16px 18px calc(env(safe-area-inset-bottom,0px) + 22px)', borderRadius: '32px 32px 0 0', background: 'linear-gradient(180deg,rgba(255,253,248,.1),rgba(255,253,248,.04))', borderTop: '1px solid rgba(243,213,154,.4)' }}>
+          {!coleccion && item.foto_dorado && <FotoDorado foto={item.foto_dorado} nombre={item.nombre} alto={250} oscura />}
           {!coleccion && item.texto && <span data-dorado-ficha-texto style={{ font: "500 12.5px/1.45 'Geist'", color: 'rgba(255,253,248,.82)', textWrap: 'pretty' as never }}>{item.texto}</span>}
           {coleccion && (
             <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>

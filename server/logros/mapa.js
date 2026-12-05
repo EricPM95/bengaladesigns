@@ -80,7 +80,7 @@ export function mapaDeLogros({ datos, catalogos, destino, items, hechos = [], vi
     const it = [...items.values()].find((x) => x.logro === LOGRO_DORADO && x.escalon === `${destino}:${s.id}`) ?? null
     if (!it) continue
     doradosHallados.push(s.id)
-    trofeos.push({ tipo: 'dorado', id: s.id, titulo: s.nombre, linea: s.linea, dibujo: s.dibujo, lat: s.lat, lng: s.lng, ...cuando(it.en), trip_id: it.trip_id ?? null })
+    trofeos.push({ tipo: 'dorado', id: s.id, titulo: s.nombre, linea: s.linea, dibujo: s.dibujo, foto: s.foto ?? null, lat: s.lat, lng: s.lng, ...cuando(it.en), trip_id: it.trip_id ?? null })
   }
   const completa = [...items.values()].some((x) => x.logro === LOGRO_COLECCION_DORADOS && x.escalon === destino)
 

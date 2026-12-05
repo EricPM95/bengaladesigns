@@ -1,0 +1,6 @@
+[
+ { "apartado": "1 · La Veleta", "punto": "La Veleta de Arrieta entra en los Dorados de Lanzarote con su historia y «Dónde está»; la colección se completa con 5; su trofeo quieto en el mapa como los demás", "estado": "hecho", "nota": "Casi todas las fuentes dicen 1990; una, 1992.", "donde": "HOY, Todos mis logros y mapa de logros." },
+ { "apartado": "2 · Tus fotos", "punto": "Abate Luigi (sin cabeza) y El Róbalo con tus fotos en la pantalla del Dorado, la ficha en grande y el mapa, con sus créditos; fuera la foto de 2005", "estado": "hecho", "nota": "La del Abate es pequeña (436 x 704). Las fichas no tenían foto: se les ha puesto.", "donde": "Pantalla del Dorado, ficha, mapa y Créditos." },
+ { "apartado": "3 · El tiempo", "punto": "Lluvia, nubes, viento y calor no cuentan para el tope del día; siguen de uno en uno y una vez cada uno; guía nueva en docs/", "estado": "hecho", "nota": "", "donde": "Zona de avisos de HOY." },
+ { "apartado": "4 · Pruebas", "punto": "pruebaV95c y las pedidas en 0, build sin errores, capturas", "estado": "hecho", "nota": "", "donde": "REPASO_V95c.md" }
+]

@@ -899,10 +899,11 @@
         "lng": 12.474633,
         "dibujo": "abate_luigi",
         "foto": {
-          "src": "/fotos/dorados/abate_luigi.jpg",
-          "autor": "Lalupa",
-          "licencia": "dominio público",
-          "enlace": "https://commons.wikimedia.org/wiki/File:Abate_luigi_1.JPG"
+          "src": "/fotos/dorados/abate_luigi_eric.jpg",
+          "autor": "Eric Peña",
+          "licencia": "con permiso para Jutrip",
+          "origen": "Eric",
+          "encuadre": "50% 25%"
         }
       },
       {

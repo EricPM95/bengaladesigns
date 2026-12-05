@@ -61,6 +61,8 @@ export interface ItemGanado {
   dorado?: string
   dibujo?: string
   texto?: string
+  /** (V95c) La foto real de un Dorado encontrado (null: no tiene foto libre). */
+  foto_dorado?: import('../../dorados/FotoDorado').FotoDeUnDorado | null
   dorados?: boolean
   simbolo?: string
   destino_grupo?: string
