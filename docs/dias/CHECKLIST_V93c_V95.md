@@ -107,6 +107,6 @@
 - [ ] Con los 5 de Lanzarote: la colección oculta del volcán.
 - [ ] Abate Luigi: tu foto (sin cabeza) en la pantalla del Dorado, en su ficha y en la ficha del mapa; no se corta.
 - [ ] El Róbalo: lo mismo; se ven los peces de arriba.
-- [ ] Perfil › Créditos › «Fotos cedidas»: tus dos fotos.
+- [ ] Tus dos fotos, sin línea de crédito (tampoco en Perfil › Créditos).
 - [ ] Un día con muchos mensajes del compañero: el aviso de lluvia, nubes, viento o calor sale igual.
-- [ ] Decidir: si tus fotos llevan o no la línea «Foto: Eric Peña», y si hay original más grande del Abate.
+- [ ] Decidir: si hay original más grande del Abate. (La línea «Foto: Eric Peña», quitada el 5-dic.)

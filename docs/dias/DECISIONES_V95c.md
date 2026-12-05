@@ -36,3 +36,8 @@ Fuentes:
 
 ## 5. Pruebas puestas al día
 - `pruebaV95a`: contaba la Veleta como pendiente (4 Dorados) y pedía enlace de Commons a todas las fotos. Ahora cuenta 5 y admite las tuyas.
+
+## Después de la tanda (Eric, 5-dic): fuera la línea de crédito de sus fotos
+- El Abate Luigi y El Róbalo ya no dicen «Foto: Eric Peña · con permiso para Jutrip» en la pantalla del Dorado, en la ficha en grande ni en la ficha del mapa.
+- Por la misma regla (6z6e), tampoco salen en «Créditos»: se quita el apartado «Fotos cedidas», que solo tenía esas dos.
+- Los datos siguen guardando autor y permiso. Las fotos de Wikimedia Commons llevan su crédito como siempre.

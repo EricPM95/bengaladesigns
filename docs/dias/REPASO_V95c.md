@@ -5,7 +5,7 @@ La Veleta de Arrieta, tus dos fotos y los avisos del tiempo fuera del tope. Sin 
 ## Punto por punto
 
 - ✅ §1 La Veleta de Arrieta entra en los Dorados de Lanzarote con su historia y «Dónde está»; la colección se completa con 5; en el mapa, su trofeo quieto como los demás. Fuentes en [DECISIONES_V95c.md](DECISIONES_V95c.md).
-- ✅ §2 Tus fotos del Abate Luigi (sin cabeza) y de El Róbalo en «¡Has encontrado un Dorado!», en la ficha en grande y en el mapa, con «Foto: Eric Peña · con permiso para Jutrip» y en Créditos. Fuera la foto de 2005 y su crédito. Copias sin metadatos.
+- ✅ §2 Tus fotos del Abate Luigi (sin cabeza) y de El Róbalo en «¡Has encontrado un Dorado!», en la ficha en grande y en el mapa, sin línea de crédito (quitada después, 5-dic, ni en Créditos). Fuera la foto de 2005 y su crédito. Copias sin metadatos.
 - 🟡 §2 La del Abate es pequeña (436 x 704): si tienes el original, mejor.
 - ✅ §3 Lluvia, nubes, viento y calor ya no cuentan para el tope: salen aunque esté lleno, de uno en uno y una vez cada uno. Guía copiada.
 - ✅ §4 `pruebaV95c` y las pedidas en 0 fallos; `npm run build` sin errores.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CREDITOS } from '../../lib/creditos'
 
-type FotoCommons = { lugar: string; autor: string; licencia: string; enlace?: string }
+type FotoCommons = { lugar: string; autor: string; licencia: string; enlace?: string; origen?: string }
 
 /**
  * La página «Créditos» (Tanda 6z6d): pantalla completa con [‹ Volver], en pequeño, con lo que hay que citar (`src/lib/creditos.ts`). Se abre desde el final del Perfil; no sale en ninguna otra pantalla.
@@ -18,9 +18,8 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
       vivo = false
     }
   }, [])
-  // (V95c) Las que no vienen de Commons (las de Eric para los Dorados) no tienen página que enlazar.
-  const deCommons = commons.filter((f) => f.enlace)
-  const otras = commons.filter((f) => !f.enlace)
+  // Las fotos de Eric no llevan crédito (6z6e; confirmado el 5-dic): aquí solo salen las de Commons.
+  const deCommons = commons.filter((f) => f.origen !== 'Eric')
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-bg text-text">
       <header className="flex h-14 shrink-0 items-center gap-1 pl-2 pr-5 pt-[env(safe-area-inset-top)]">
@@ -45,18 +44,6 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
               </p>
             </section>
           ))}
-          {otras.length > 0 && (
-            <section data-credito="fotos_cedidas">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Fotos cedidas</h2>
-              <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45] text-text/70">
-                {otras.map((foto) => (
-                  <li key={foto.lugar}>
-                    {foto.lugar}: {foto.autor}, {foto.licencia}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {deCommons.length > 0 && (
             <section data-credito="fotos_commons">
               <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Fotos de Wikimedia Commons</h2>

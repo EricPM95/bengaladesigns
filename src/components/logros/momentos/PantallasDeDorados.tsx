@@ -3,6 +3,7 @@ import type { Momento } from '../../../lib/logros'
 import { abrirComoLlegar } from '../../../lib/mapsLinks'
 import { Icono } from '../../ui/Icono'
 import { EscudoDorado, SimboloDorado } from '../dorados/Escudo'
+import { creditoDeFoto } from '../dorados/FotoDorado'
 import { Centro, FONDO_CALIDO, Ojo, PantallaOscura, Rayos, Estrellas, Titulo, Vuelo } from './base'
 import type { PropsDePantalla } from './pantallas'
 
@@ -21,12 +22,14 @@ interface Foto {
   licencia: string
   /** (V95c) Qué parte se ve en el cuadrito, si recortando por el centro se corta lo importante. */
   encuadre?: string
+  origen?: string
 }
 const entra = (en: string) => ({ opacity: 0, animation: `moUp .7s ${en} ease both` })
 
 export function PantallaDorado({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
   const m = pantalla.momentos[0]
   const foto = (m.foto ?? null) as Foto | null
+  const credito = foto ? creditoDeFoto(foto) : null
   const conjunto = s(m, 'conjunto')
   const un = conjunto.replace(/^Dorados\b/, 'un Dorado')
   const eyebrow = conjunto.replace(/^Dorados\b/, 'Dorado')
@@ -68,7 +71,7 @@ export function PantallaDorado({ pantalla, onSeguir, onSaltarTodo, paso }: Props
             <Icono nombre="comoIr" size={20} />
           </button>
         </div>
-        {foto && <span data-dorado-credito style={{ font: "400 10px/1.3 'Geist'", color: 'rgba(255,253,248,.5)', ...entra('2s') }}>{`Foto: ${foto.autor} · ${foto.licencia}`}</span>}
+        {credito && <span data-dorado-credito style={{ font: "400 10px/1.3 'Geist'", color: 'rgba(255,253,248,.5)', ...entra('2s') }}>{credito}</span>}
         <span data-dorado-cuenta style={{ marginTop: 'auto', paddingTop: 8, font: `600 12px ${MONO}`, letterSpacing: '.14em', textTransform: 'uppercase', color: ORO_DORADO, ...entra('2.2s') }}>{`${conjunto} · ${Number(m.n ?? 1)} de ${Number(m.total ?? 5)}`}</span>
       </div>
     </PantallaOscura>
