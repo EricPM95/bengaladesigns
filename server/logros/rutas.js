@@ -240,7 +240,21 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.get('/api/admin/exclusivos', conAdmin(async (_req, res) => {
     const ganados = await repo.exclusivosGanados(EXCLUSIVOS, MAXIMO_POR_EXCLUSIVO)
     const personas = await repo.personasDe(idsParaNombrar(ganados))
-    res.json(armarPanelDeExclusivos({ ganados, personas, apagados: await servicio.exclusivosApagados(), datos }))
+    const ediciones = await servicio.edicionesDelAnioActuales()
+    const año = ahora().getUTCFullYear()
+    res.json(armarPanelDeExclusivos({ ganados, personas, apagados: await servicio.exclusivosApagados(), datos, ediciones, anios: [Math.max(año, 2027), Math.max(año, 2027) + 1, Math.max(año, 2027) + 2] }))
+  }))
+  // (V96b) La edición del año es UN destino por año: Eric elige el de cada año (se guarda en app_config, sin migración). `destino: null` = ese año no hay edición.
+  app.post('/api/admin/exclusivos/edicion', conAdmin(async (req, res) => {
+    const anio = String(req.body?.anio ?? '')
+    const destino = req.body?.destino === null || req.body?.destino === '' ? null : String(req.body?.destino ?? '')
+    if (!/^20\d{2}$/.test(anio) || (destino !== null && !datos.destinos[destino])) return res.status(400).json({ ok: false, error: 'Falta el año y un destino que tenga logros.' })
+    try {
+      const ediciones = await servicio.ponerEdicionDelAnio(anio, destino)
+      return res.json({ ok: true, anio, destino, ediciones })
+    } catch {
+      return res.status(500).json({ ok: false, error: 'No se ha podido guardar. Todo queda como estaba.' })
+    }
   }))
   // (V96) El interruptor «Se puede ganar»: se guarda en `app_config` (sin migración) y vale ya para todos los destinos a la vez en Primeras huellas y la edición del año.
   app.post('/api/admin/exclusivos/interruptor', conAdmin(async (req, res) => {

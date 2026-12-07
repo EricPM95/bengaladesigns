@@ -56,6 +56,12 @@ for (;;) {
     fs.mkdirSync(candado)
     break
   } catch {
+    // (V96b) Un candado de una prueba que murió a medias (cortada por tiempo) se rompe a los 20 minutos; antes esperaba 15 min y salía sin decir nada.
+    try {
+      if (Date.now() - fs.statSync(candado).mtimeMs > 20 * 60 * 1000) fs.rmdirSync(candado)
+    } catch {
+      /* otro lo ha soltado */
+    }
     if (Date.now() > limite) {
       console.log('✗ no se pudo coger .chrome.lock en 15 minutos')
       process.exit(1)
@@ -77,6 +83,15 @@ const hostSupabase = 'sin-nube-de-pruebas.supabase.co'
 const ref = hostSupabase.split('.')[0]
 const base = process.env.APP_URL || 'http://localhost:5173'
 const origen = new URL(base).origin
+// (V96b) Esta prueba solo vale contra el Vite ESTABLE de pruebas (`_vite_estable.config.mjs`), que le da a la app el Supabase de MENTIRA. Con un Vite normal (con las claves de verdad en `.env.local`) la app hablaría con el Supabase real,
+// el Chrome no contestaría a esas peticiones y la prueba fallaría de formas raras (HOY sin abrir, barra sin pestañas, nada guardado) y, peor, tocaría producción. Si no es el estable, se para ANTES de abrir Chrome.
+{
+  const codigo = await fetch(`${origen}/src/lib/supabaseClient.ts`).then((r) => r.text()).catch(() => '')
+  if (process.env.PERMITIR_SUPABASE_REAL !== '1' && !codigo.includes(hostSupabase)) {
+    console.log(`✗ el Vite de ${origen} NO es el estable de pruebas (no lleva el Supabase de mentira ${hostSupabase}): arráncalo con «node node_modules/vite/bin/vite.js --port 5173 --strictPort --config scripts/destino/_vite_estable.config.mjs» (o usa la batería)`)
+    process.exit(1)
+  }
+}
 
 const K = 100 // el reloj de la página va 100 veces más deprisa
 let ahoraReal = Date.now() // se vuelve a poner justo antes de abrir la app (el reloj de la página arranca ahí)

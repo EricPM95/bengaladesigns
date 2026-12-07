@@ -179,9 +179,33 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
      * (V96) Los exclusivos apagados («Se puede ganar» en el Panel): una fila de `app_config` (key `exclusivos_apagados`, un JSON con los ids apagados). Sin migración (la tabla ya existe desde la 0020).
      * Cuándo: el servidor la guarda en memoria 5 minutos (la lee `cargar` de cada cuenta), así que son ~1 lectura cada 5 min por instancia. Baja 1 fila de ~60 bytes.
      */
+    /**
+     * (V96b) Las dos de arriba en UNA sola consulta (la primera vuelta de una cuenta no gasta una más): app_config, keys `exclusivos_apagados` y `edicion_del_anio`.
+     * Cuándo: ≈ 1 vez cada 5 min por instancia (memoria del servidor). Baja 2 filas de ~100 bytes en total.
+     */
+    async ajustesDeExclusivos() {
+      const filas = ok(await admin.from('app_config').select('key,value').in('key', ['exclusivos_apagados', 'edicion_del_anio']), 'ajustesDeExclusivos') ?? []
+      const v = (k) => filas.find((f) => f.key === k)?.value
+      return {
+        apagados: Array.isArray(v('exclusivos_apagados')) ? v('exclusivos_apagados').map(String) : [],
+        ediciones: v('edicion_del_anio') && typeof v('edicion_del_anio') === 'object' && !Array.isArray(v('edicion_del_anio')) ? v('edicion_del_anio') : {},
+      }
+    },
     async exclusivosApagados() {
       const fila = ok(await admin.from('app_config').select('value').eq('key', 'exclusivos_apagados').maybeSingle(), 'exclusivosApagados')
       return Array.isArray(fila?.value) ? fila.value.map(String) : []
+    },
+    /**
+     * (V96b) El destino de la edición de cada año (Panel › Exclusivos): una fila de `app_config` (key `edicion_del_anio`, JSON { "2027": "roma" }). Sin migración.
+     * Cuándo: junto a la de los apagados (memoria del servidor, 5 minutos): ≈ 1 lectura cada 5 min por instancia. Baja 1 fila de ~40 bytes.
+     */
+    async edicionesDelAnio() {
+      const fila = ok(await admin.from('app_config').select('value').eq('key', 'edicion_del_anio').maybeSingle(), 'edicionesDelAnio')
+      return fila?.value && typeof fila.value === 'object' && !Array.isArray(fila.value) ? fila.value : {}
+    },
+    /** (V96b) Guarda el destino de la edición de cada año. Solo la llama el Panel (administradores). */
+    async ponerEdicionesDelAnio(mapa) {
+      ok(await admin.from('app_config').upsert({ key: 'edicion_del_anio', value: mapa, updated_at: new Date().toISOString() }, { onConflict: 'key' }), 'ponerEdicionesDelAnio')
     },
     /** (V96) Guarda cuáles están apagados. Solo la llama el Panel (administradores). */
     async ponerExclusivosApagados(lista) {

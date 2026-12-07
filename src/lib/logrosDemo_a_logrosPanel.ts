@@ -84,6 +84,7 @@ function filasDeMentira(): FilaLogro[] {
  * El interruptor y «Dar Edición Cero» cambian este estado en memoria, como el servidor cambia la base de datos.
  */
 const apagadosDemo = new Set<string>()
+const edicionesDemo: Record<string, string | null> = { 2027: 'roma' }
 const GENTE = [
   { id: 'u1', nombre: 'Marina Soler', email: 'marina@example.com' },
   { id: 'u2', nombre: '', email: 'jorge@example.com' },
@@ -94,13 +95,13 @@ const ganadosDemo = (): Record<string, { filas: { user_id: string; destino: stri
   fundador: { filas: [{ user_id: 'u1', destino: '*', escalon: '', ganado_en: '2026-11-05T10:00:00Z' }, { user_id: 'u2', destino: '*', escalon: '', ganado_en: '2026-11-07T10:00:00Z' }, { user_id: 'u3', destino: '*', escalon: '', ganado_en: '2026-11-09T10:00:00Z' }], total: 3 },
   cero: { filas: [{ user_id: 'u1', destino: '*', escalon: '', ganado_en: '2026-10-12T09:00:00Z' }, { user_id: 'u3', destino: '*', escalon: '', ganado_en: '2026-10-14T09:00:00Z' }, ...cerosDados], total: 2 + cerosDados.length },
   huellas: { filas: [{ user_id: 'u1', destino: 'roma', escalon: '', ganado_en: '2026-11-06T10:00:00Z' }, { user_id: 'u4', destino: 'roma', escalon: '', ganado_en: '2026-11-08T10:00:00Z' }, { user_id: 'u2', destino: 'lanzarote', escalon: '', ganado_en: '2026-11-10T10:00:00Z' }], total: 3 },
-  anio: { filas: [{ user_id: 'u1', destino: 'roma', escalon: '2027', ganado_en: '2027-03-10T10:00:00Z' }], total: 1 },
+  anio: { filas: [{ user_id: 'u1', destino: 'roma', escalon: '2027', ganado_en: '2027-03-10T10:00:00Z' }, { user_id: 'u2', destino: 'lanzarote', escalon: '2027', ganado_en: '2027-04-10T10:00:00Z' }], total: 2 },
 })
 const gente2: { id: string; nombre: string; email: string }[] = []
 const cerosDados: { user_id: string; destino: string; escalon: string; ganado_en: string }[] = []
 
 export function responder(ruta: string, url: URL, c: Record<string, unknown>, opciones: { metodo?: string; cuerpo?: unknown }): unknown {
-  const propia = ruta.startsWith('/api/admin/logros-panel/') || ['/api/admin/logros/sorteo', '/api/admin/logros/probador', '/api/admin/exclusivos', '/api/admin/exclusivos/interruptor', '/api/admin/logros/reiniciar-mis-pruebas', '/api/admin/logros/sin-pase', '/api/admin/logros/datos', '/api/admin/logros/simular'].includes(ruta)
+  const propia = ruta.startsWith('/api/admin/logros-panel/') || ['/api/admin/logros/sorteo', '/api/admin/logros/probador', '/api/admin/exclusivos', '/api/admin/exclusivos/interruptor', '/api/admin/exclusivos/edicion', '/api/admin/logros/reiniciar-mis-pruebas', '/api/admin/logros/sin-pase', '/api/admin/logros/datos', '/api/admin/logros/simular'].includes(ruta)
   if (!propia) return undefined
   if (noEsAdmin()) return null
   const metodo = opciones.metodo ?? (opciones.cuerpo ? 'POST' : 'GET')
@@ -114,7 +115,12 @@ export function responder(ruta: string, url: URL, c: Record<string, unknown>, op
     const lista = Array.from({ length: 7 }, (_, i) => ({ user_id: `3f2a${i}c1e-demo-0000-0000-00000000000${i}`, exp: 900 + i * 40, nivel: 3 + (i % 3), viajes_con_hoy: 1 }))
     return { ok: true, anio: 2027, edicion: { anio: 2027, destino: 'Roma', premio: expJson.sorteo.edicion.premio, cierre: expJson.sorteo.edicion.cierre }, cuentas: 60, entran: lista.length, lista, regla: { nivel_minimo: 3, viajes_con_hoy_minimos: 1 } }
   }
-  if (ruta === '/api/admin/exclusivos' && metodo === 'GET') return armarPanelDeExclusivos({ ganados: ganadosDemo(), personas: [...GENTE, ...gente2], apagados: [...apagadosDemo], datos: datosDeLogros })
+  if (ruta === '/api/admin/exclusivos' && metodo === 'GET') return armarPanelDeExclusivos({ ganados: ganadosDemo(), personas: [...GENTE, ...gente2], apagados: [...apagadosDemo], datos: datosDeLogros, ediciones: edicionesDemo, anios: [2027, 2028, 2029] })
+  if (ruta === '/api/admin/exclusivos/edicion' && metodo === 'POST') {
+    if (!/^20\d{2}$/.test(String(c.anio))) return null
+    edicionesDemo[String(c.anio)] = c.destino ? String(c.destino) : null
+    return { ok: true, anio: c.anio, destino: c.destino ?? null }
+  }
   if (ruta === '/api/admin/exclusivos/interruptor' && metodo === 'POST') {
     if (!EXCLUSIVOS.some((e: { id: string }) => e.id === c.id) || typeof c.activo !== 'boolean') return null
     if (c.activo) apagadosDemo.delete(String(c.id))

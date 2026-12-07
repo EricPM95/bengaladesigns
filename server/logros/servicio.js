@@ -29,7 +29,7 @@ import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosCo
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
 import { clavesSuperadas, vitrinaDeGanados } from './pantallas/ganados.js'
 import { mapaDeLogros } from './mapa.js'
-import { sinExclusivosApagados } from './exclusivos.js'
+import { sinExclusivosApagados, edicionesDelAnio } from './exclusivos.js'
 import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, resumen, sitiosDeLaRuta } from './vistas.js'
 
 const CON_QUIEN = { solo: 'solo', couple: 'pareja', group: 'amigos', family: 'familia' }
@@ -168,9 +168,27 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
    */
   let apagadosEn = 0
   let apagadosLista = []
+  let edicionesEn = 0
+  let edicionesGuardadas = {}
+  // (V96b) Si el repo sabe, las dos cosas se leen en UNA consulta y las dos memorias se llenan a la vez.
+  async function leerAjustesJuntos() {
+    try {
+      const a = await repo.ajustesDeExclusivos()
+      apagadosLista = a.apagados
+      edicionesGuardadas = a.ediciones
+    } catch {
+      apagadosLista = []
+      edicionesGuardadas = {}
+    }
+    apagadosEn = edicionesEn = Date.now()
+  }
   async function exclusivosApagados() {
     if (typeof repo.exclusivosApagados !== 'function') return []
     if (Date.now() - apagadosEn < 5 * 60 * 1000) return apagadosLista
+    if (typeof repo.ajustesDeExclusivos === 'function') {
+      await leerAjustesJuntos()
+      return apagadosLista
+    }
     try {
       apagadosLista = await repo.exclusivosApagados()
     } catch {
@@ -178,6 +196,33 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     }
     apagadosEn = Date.now()
     return apagadosLista
+  }
+  /** (V96b) El destino de la edición de cada año, mezclado con el defecto (2027: Roma). Misma memoria de 5 minutos. */
+  async function edicionesDelAnioGuardadas() {
+    if (typeof repo.edicionesDelAnio !== 'function') return {}
+    if (Date.now() - edicionesEn < 5 * 60 * 1000) return edicionesGuardadas
+    if (typeof repo.ajustesDeExclusivos === 'function') {
+      await leerAjustesJuntos()
+      return edicionesGuardadas
+    }
+    try {
+      edicionesGuardadas = await repo.edicionesDelAnio()
+    } catch {
+      edicionesGuardadas = {}
+    }
+    edicionesEn = Date.now()
+    return edicionesGuardadas
+  }
+  async function edicionesDelAnioActuales() {
+    return edicionesDelAnio(await edicionesDelAnioGuardadas())
+  }
+  /** (V96b) Cambia el destino de la edición de un año (`null` = ninguno) y refresca la memoria al momento (el Panel). */
+  async function ponerEdicionDelAnio(anio, destino) {
+    const nuevo = { ...(await edicionesDelAnioGuardadas()), [String(anio)]: destino ?? null }
+    await repo.ponerEdicionesDelAnio(nuevo)
+    edicionesGuardadas = nuevo
+    edicionesEn = Date.now()
+    return edicionesDelAnio(nuevo)
   }
   /** (V96) Guarda cuáles están apagados y refresca la memoria al momento (el Panel). */
   async function ponerExclusivosApagados(lista) {
@@ -232,10 +277,10 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     // (V90) Los destinos visitados en excursiones de un día (de las rutas ya cargadas: 0 consultas nuevas).
     const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).map((x) => ({ ...x, trip_id: f.id })))
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados() }
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados(), ediciones_del_anio: await edicionesDelAnioActuales() }
   }
   // (V96) Un exclusivo apagado en el Panel no se gana nuevo (lo que la persona ya tenía guardado se queda).
-  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => sinExclusivosApagados(calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }), c.exclusivos_apagados, c.logros?.length ? new Set(aMapa(c.logros).keys()) : new Set())
+  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => sinExclusivosApagados(calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }), c.exclusivos_apagados, c.logros?.length ? new Set(aMapa(c.logros).keys()) : new Set(), c.ediciones_del_anio ?? edicionesDelAnio(null))
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
   const aIso = (v) => (v instanceof Date ? v.toISOString() : v)
   /** Lo ganado (filas de la base) como el cerebro lo entiende: clave → { logro, escalon, destino, trip_id, en }. */
@@ -1280,7 +1325,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

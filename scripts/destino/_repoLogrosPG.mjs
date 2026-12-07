@@ -101,6 +101,11 @@ const repoPG = {
     return Array.isArray(f?.value) ? f.value.map(String) : []
   },
   ponerExclusivosApagados: (lista) => S("insert into public.app_config (key, value) values ('exclusivos_apagados', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()", [JSON.stringify([...new Set(lista)])]),
+  edicionesDelAnio: async () => {
+    const f = (await S("select value from public.app_config where key = 'edicion_del_anio'", []))[0]
+    return f?.value && typeof f.value === 'object' && !Array.isArray(f.value) ? f.value : {}
+  },
+  ponerEdicionesDelAnio: (mapa) => S("insert into public.app_config (key, value) values ('edicion_del_anio', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()", [JSON.stringify(mapa)]),
   exclusivosGanados: async (logros, maximo) => {
     const salida = {}
     for (const e of logros) {
