@@ -1,13 +1,13 @@
 # Estado de la tanda v96c
 
-**Última actualización: 7/12/26, 22:50**
+**Última actualización: 7/12/26, 23:00**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Pruebas en 0; subiendo
+TERMINADA: subida 22dd18b9, jutrip.app carga en iPhone
 
 ## Qué falta
-push y comprobar jutrip.app
+nada
 
 ## Procesos abiertos ahora mismo
 - node: 2
