@@ -89,7 +89,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
           createPortal(
             <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-6 pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[132px] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
                 <Suspense fallback={<PerfilEsqueleto nombre={yo.tieneNombre ? yo.nombre : null} />}>
                   <CuerpoConLogros viajes={viajes} fotos={fotos} rutaAbiertaId={rutaAbierta?.id ?? null} onAbrirAlbum={abrirAlbum} onAbrirViaje={abrirViaje} />
                 </Suspense>
@@ -98,9 +98,12 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
                   Créditos
                 </button>
               </div>
-              {/* El [+] (V31: la versión C de Design, con reflejo y chispa; sin texto). (V93c §2) En su propia franja, encima del menú: no tapa la vitrina ni nada del Perfil. */}
-              <BotonMas onClick={() => setAnadirOpen(true)} />
-              <BarraDelPerfil />
+              {/* El [+] (V31: la versión C de Design, con reflejo y chispa; sin texto). (V96c) Vuelve a FLOTAR (sin la franja de la V93c): va encima del menú, centrado, y el Perfil deja un hueco al final (`pb-[132px]`)
+                  para que, al bajar del todo, lo último quede por encima del botón. */}
+              <div className="relative w-full shrink-0" style={{ minHeight: 'calc(16px + env(safe-area-inset-bottom))' }}>
+                <BotonMas onClick={() => setAnadirOpen(true)} />
+                <BarraDelPerfil />
+              </div>
             </div>,
             document.body,
           )

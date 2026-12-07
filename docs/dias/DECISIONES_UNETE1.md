@@ -28,3 +28,7 @@ Pública (sin sesión). Valida en el servidor: tipo `cero` o `lista`; correo con
 - **CSV:** escapa comillas, comas y saltos de línea; **prefija `'` a las celdas que empiezan por `= + - @`** (y tabulador o retorno), lleva BOM para que Excel lea las tildes, y trae hasta 5.000 filas: si hay más, el botón avisa («el CSV lleva solo las primeras 5.000»).
 - **Pasar a lista de espera:** la fila de lista lleva el destino de Edición Cero en `destinos`, su móvil, cómo nos conoció y origen; `cuando` = «Enero-marzo 2027» si su ida es antes de abril; si esa persona ya estaba en la lista, se le pone prioridad y se juntan los destinos sin perder lo que escribió.
 - Cambio hecho en dos pruebas viejas: `pruebaV33` y `pruebaV35A` comprueban el menú entero y ahora incluyen los dos apartados nuevos (entre «Usuarios» y «Logros y sonidos»).
+
+## Respuestas de Eric (7-dic)
+- «Empezar de cero» NO aplica a la tabla `inscripciones` (no apunta a una cuenta): confirmado.
+- Los «Fuera de fechas» se quedan en Edición Cero con su marca; Eric los pasa a mano con «Pasar a lista de espera». No se automatiza.

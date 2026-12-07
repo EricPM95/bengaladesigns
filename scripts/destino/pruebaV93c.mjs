@@ -215,15 +215,15 @@ async function partePerfil() {
     const p = await J(`JSON.stringify((() => {
       const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
       const r = (s) => d.querySelector(s)?.getBoundingClientRect()
-      const menu = r('[data-menu-del-perfil]'), mas = r('[data-anadir-viaje]'), franja = r('[data-franja-mas]'), scroll = r('[data-perfil-scroll]'), aj = r('[data-ajustes]'), cab = r('[data-nombre-y-ajustes]')
+      const menu = r('[data-menu-del-perfil]'), mas = r('[data-anadir-viaje]'), scroll = r('[data-perfil-scroll]'), aj = r('[data-ajustes]'), cab = r('[data-nombre-y-ajustes]')
       return { cruz: Boolean(d.querySelector('[aria-label="Cerrar el Perfil"]')), ajustesEnTarjeta: Boolean(d.querySelector('[data-nombre-y-ajustes] [data-ajustes]')), derecha: aj && cab ? aj.right >= cab.right - 6 : false,
         pestanas: [...d.querySelectorAll('[data-menu-del-perfil] button')].map((b) => b.innerText.trim().split(String.fromCharCode(10)).find((x) => x.trim().length > 2)?.trim()), menuAbajo: menu ? Math.round(innerHeight - menu.bottom) : null,
-        masEncima: Boolean(mas && menu && mas.bottom <= menu.top + 1), sinTapar: Boolean(franja && scroll && scroll.bottom <= franja.top + 1), id: d.querySelector('[data-menu-del-perfil]')?.dataset.menuDelPerfil }
+        masEncima: Boolean(mas && menu && mas.bottom <= menu.top + 1), sinTapar: !d.querySelector('[data-franja-mas]') && Boolean(mas && scroll && mas.top < scroll.bottom), id: d.querySelector('[data-menu-del-perfil]')?.dataset.menuDelPerfil }
     })())`)
     debe(!p.cruz, 'sin-cruz', 'el Perfil ya no tiene la cruz de arriba')
     debe(p.ajustesEnTarjeta && p.derecha, 'ajustes-en-la-tarjeta', 'los ajustes, en la tarjeta «Hola», arriba a la derecha')
     debe(p.pestanas.join(' ') === 'Hoy Ruta Días Explorar Reservas' && p.menuAbajo >= 0 && p.menuAbajo <= 2, 'menu-en-el-perfil', `${p.pestanas.join(' · ')} (a ${p.menuAbajo} px de abajo)`)
-    debe(p.masEncima && p.sinTapar, 'mas-encima-del-menu', 'el [+] dorado, encima del menú y en su franja: no tapa la vitrina ni nada')
+    debe(p.masEncima && p.sinTapar, 'mas-encima-del-menu', '(V96c) el [+] dorado flota encima del menú, sin franja (el hueco al final del Perfil lo prueba pruebaV96c)')
     await foto(app, '10_perfil_con_menu')
     await ev("(() => { [...document.querySelectorAll('[data-menu-del-perfil] button')].find((b) => /Días/.test(b.innerText)).click(); return true })()")
     await app.esp(3000)
@@ -259,7 +259,10 @@ async function partePerfil() {
     await limpio('vuelta')
     await foto(app, '12_sin_viajes_vuelta', 2500)
     await cerrarTodo(ev, app)
-    await ev("document.querySelector('[data-abrir-vitrina]').click(); true")
+    // (V96c) La vitrina del Perfil ya no lleva botón: «Todos mis logros» se abre con la tarjeta «Mis logros» y se pasa a la pestaña «Mi vitrina».
+    await ev("document.querySelector('[data-tarjeta-mis-logros]').click(); true")
+    await esperar("[...document.querySelectorAll('[role=tab]')].some((b) => /Mi vitrina/.test(b.innerText))", 40, 300)
+    await ev("[...document.querySelectorAll('[role=tab]')].find((b) => /Mi vitrina/.test(b.innerText)).click(); true")
     debe(await esperar("Boolean(document.querySelector('[data-tu-vitrina-te-espera]'))", 60, 400), 'cero-vitrina-te-espera', 'al abrir la vitrina: «Tu vitrina te espera»')
     await limpio('vitrina')
     await foto(app, '13_sin_viajes_vitrina')

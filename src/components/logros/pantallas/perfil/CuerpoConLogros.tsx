@@ -22,6 +22,8 @@ import { ElegirTitulo } from './ElegirTitulo'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
 import { ExpEnPequeno } from './NivelYBarra'
 import { VitrinaDelPerfil } from './VitrinaDelPerfil'
+import { TarjetaMisLogros } from './TarjetaMisLogros'
+import { useGanados } from '../todos/api'
 import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
 import { useLaVuelta } from '../../../../lib/vueltaAlMundo'
 import { TarjetaDeViaje, type EtiquetaDeViaje } from './TarjetaDeViaje'
@@ -70,6 +72,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const [perfil, setPerfil] = useState<PerfilLogros | null>(perfilInicial ?? guardado?.perfil ?? null)
   const [eligiendo, setEligiendo] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
+  // (V96c) Lo ganado (la MISMA fuente de «Todos mis logros»): de ahí salen las cifras de «Mis logros». Lo último que se vio sale al instante (guardado en el móvil).
+  const ganados = useGanados((s) => s.datos)
   const editando = usePerfilUi((s) => s.editando)
   const pedirEliminar = useEliminarViaje((s) => s.pedir)
   const pantallas = useLogrosPantallas((s) => s.pila.length)
@@ -96,6 +100,13 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       vivo = false
     }
   }, [conLogros, pantallas, perfilInicial, guardado])
+
+  // (V96c) Supabase: UNA petición a `/api/logros/ganados` cada vez que se abre el Perfil con los logros (la misma que hace «Todos mis logros» al abrirse, que deja el resultado en la memoria y en el móvil); no se repite
+  // al volver de una pantalla de logros, ni en bucle, ni en segundo plano. Baja lo ganado de la cuenta: unas decenas de filas (~15–40 KB). Sin logros o con datos de prueba (`perfilInicial`), no pide nada.
+  useEffect(() => {
+    if (!conLogros || perfilInicial) return
+    void useGanados.getState().cargar(true)
+  }, [conLogros, perfilInicial])
 
   // El pasaporte de este móvil (sin logros): lo que cuentan los viajes guardados; no abre el pasaporte por dentro, que es de los logros.
   const pasaporteLocal = useMemo(() => {
@@ -275,8 +286,11 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       {vistaDeViajes}
 
       <div style={{ margin: '40px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
-        {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+» (se llena desde la ficha de cada logro). */}
-        <VitrinaDelPerfil logros={perfil.vitrina.logros} recientes={perfil.vitrina.recientes} onAbrir={() => abrir({ t: 'todos', pestana: !hayViajes && perfil.vitrina.logros === 0 ? 'vitrina' : 'todos' })} />
+        {/* (V96c, PV1) «Mis logros»: entre «Mis viajes» y «Mi vitrina»; las cifras de la MISMA cuenta que «Todos mis logros». Sin los datos de lo ganado aún, no sale (nunca ceros falsos). */}
+        {ganados && <TarjetaMisLogros g={ganados} onAbrir={() => abrir({ t: 'todos', pestana: 'todos' })} />}
+
+        {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+». (V96c) Solo para mirar: al tocar una pieza, su ficha en grande. */}
+        <VitrinaDelPerfil recientes={perfil.vitrina.recientes} onAbrirPieza={(clave) => abrir({ t: 'ficha', clave })} />
 
         {/* (10P, 1.8) Un solo «Mi pasaporte»: lo visitado, con su mapa en el círculo. */}
         <TarjetaPasaporte pasaporte={perfil.pasaporte} onAbrir={() => abrir({ t: 'pasaporte' })} />

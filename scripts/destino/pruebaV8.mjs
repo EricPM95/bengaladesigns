@@ -194,13 +194,14 @@ const foto = async (app, nombre) => {
     debe(!n1.titulo, 'nivel 1', 'sin títulos ganados, no sale el distintivo')
     debe(/^Nivel 1 ·/.test(n1.nivel ?? ''), 'nivel 1', `«${n1.nivel}»`)
     debe(n1.huecos.join(',') === 'vacio,vacio,vacio' && !n1.mas, 'vitrina', `(V83) sin logros: tres huecos iguales (las 3 luces sin medalla) y sin [+] (${n1.huecos.join(',')})`)
-    debe(/^Mis logros/.test(n1.pill ?? ''), 'vitrina', `(V83) con 0 logros la esquina dice «Mis logros ›» (${n1.pill})`)
+    // (V96c) La vitrina ya no lleva botón: «Todos mis logros» se abre desde la tarjeta «Mis logros».
+    debe(!n1.pill, 'vitrina', `(V96c) la vitrina no lleva botón en la esquina (${n1.pill})`)
     await app.captura?.(`${CAPTURAS}/perfil_nivel_1.jpg`)
-    // «0 logros ›» lleva a la vitrina (V34: ya no hay [+] en el hueco del medio).
-    await ev("document.querySelector('[data-abrir-vitrina]').click(); true")
+    // (V96c) La tarjeta «Mis logros» lleva a «Todos mis logros».
+    await ev("document.querySelector('[data-tarjeta-mis-logros]').click(); true")
     await app.esp(1200)
     const pila = await ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => m.useLogrosPantallas.getState().pila.length)")
-    debe(pila >= 1, 'vitrina', `«0 logros ›» abre la pantalla de «Todos mis logros» (pila ${pila})`)
+    debe(pila >= 1, 'vitrina', `la tarjeta «Mis logros» abre la pantalla de «Todos mis logros» (pila ${pila})`)
   } finally {
     await app.cerrar()
   }

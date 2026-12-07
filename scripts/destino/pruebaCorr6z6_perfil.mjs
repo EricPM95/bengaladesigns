@@ -71,8 +71,8 @@ debe(/role="dialog"[^>]*aria-label="Perfil"/.test(html1) && /class="fixed inset-
 debe(!/aria-label="Cerrar el Perfil"/.test(html1) && /data-ajustes/.test(html1), 'P1', 'sin ✕ y con los Ajustes dentro del Perfil')
 debe(/data-menu-del-perfil/.test(html1), 'P1', 'falta el menú de abajo en el Perfil')
 debe(!/HojaAbajo|items-end|rounded-t-|max-h-\[88vh\]/.test(html1) && !/HojaAbajo|AnimatePresence|rounded-t-\[/.test(fuentePerfil), 'P1', 'el Perfil sigue siendo una hoja que sube desde abajo')
-// (V93c §2) El [+] ya no flota sobre el contenido: va en su franja, entre lo que se desliza y el menú, y no puede tapar lo último.
-debe(/data-franja-mas/.test(html1) && html1.indexOf('data-perfil-scroll') < html1.indexOf('data-franja-mas') && html1.indexOf('data-franja-mas') < html1.indexOf('data-menu-del-perfil'), 'P1', 'el [+] no va en su franja, entre el contenido y el menú')
+// (V96c) El [+] vuelve a FLOTAR (sin la franja de la V93c): va justo antes del menú, flotando encima, y el contenido deja un hueco al final.
+debe(!/data-franja-mas/.test(html1) && /data-boton-mas-flota/.test(html1) && html1.indexOf('data-perfil-scroll') < html1.indexOf('data-boton-mas-flota') && html1.indexOf('data-boton-mas-flota') < html1.indexOf('data-menu-del-perfil'), 'P1', 'el [+] no flota justo antes del menú, sin franja')
 debe(/overflow-y-auto/.test(html1), 'P1', 'el Perfil no se puede bajar (falta overflow-y-auto en su contenido)')
 debe(/createPortal\(/.test(fuentePerfil), 'P1', 'el Perfil no se pinta en el body (la barra de abajo, de z-30, lo taparía desde dentro de la cabecera)')
 

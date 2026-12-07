@@ -10,6 +10,8 @@ export interface NumerosDeColeccion {
   colecciones: number
   secretos: number
   paises: number
+  /** (V96c) Los exclusivos conseguidos (Edición Cero, Primeras huellas, Viajero fundador, la edición del año): los de la sala azul de «Todos mis logros». */
+  exclusivos: number
 }
 
 export function numerosDeColeccion(g: Ganados): NumerosDeColeccion {
@@ -20,6 +22,7 @@ export function numerosDeColeccion(g: Ganados): NumerosDeColeccion {
     colecciones: vivos.filter((i) => i.tipo === 'coleccion').length,
     secretos: vivos.filter((i) => i.tipo === 'emblema').length,
     paises: g.paises.length,
+    exclusivos: (g.exclusivos ?? []).length,
   }
 }
 
@@ -30,5 +33,15 @@ export function cifrasDeColeccion(n: NumerosDeColeccion): { n: number; etiqueta:
     { n: n.colecciones, etiqueta: 'Colec.' },
     { n: n.secretos, etiqueta: 'Secretos' },
     { n: n.paises, etiqueta: 'Países' },
+  ]
+}
+
+/** (V96c, Design «Perfil Vuelta Mundo» PV1) Las cuatro cifras de la tarjeta «Mis logros» del Perfil: medallas · colecciones · emblemas · exclusivos, de la MISMA cuenta de arriba (nunca otra). */
+export function cifrasDeMisLogros(n: NumerosDeColeccion): { n: number; etiqueta: string }[] {
+  return [
+    { n: n.medallas, etiqueta: 'medallas' },
+    { n: n.colecciones, etiqueta: 'colecciones' },
+    { n: n.secretos, etiqueta: 'emblemas' },
+    { n: n.exclusivos, etiqueta: 'exclusivos' },
   ]
 }

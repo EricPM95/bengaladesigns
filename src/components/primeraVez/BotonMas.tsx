@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { usePrimeraVezUi } from '../../lib/primeraVez'
 
 /**
- * (V31, Design «Boton Mas» versión C: «Oro con reflejo que pasa y una chispa») EL «+» del Perfil (V93c §2: ya no flota sobre el contenido; va en una franja encima del menú, para no tapar la vitrina): el de siempre, SIN texto (abre «¿Qué quieres hacer?»: crear un viaje, unirse con un código y lo demás), más
+ * (V31, Design «Boton Mas» versión C: «Oro con reflejo que pasa y una chispa») EL «+» FLOTANTE del Perfil (V96c, Eric: la franja de la V93c «parece un bloque»: vuelve a flotar sobre el contenido, encima del menú; para no tapar nada, el Perfil deja un hueco al final): el de siempre, SIN texto (abre «¿Qué quieres hacer?»: crear un viaje, unirse con un código y lo demás), más
  * vistoso: oro con un brillo arriba, un reflejo que lo cruza de vez en cuando (cada 4,5 s, no sin parar) y una chispa. Con «reducir movimiento», quieto. Se esconde con la tarjeta de un destino abierta y en la
  * página del destino (en el prototipo tapa los botones).
  */
@@ -16,7 +16,7 @@ export function BotonMas({ onClick }: { onClick: () => void }): ReactNode {
   const escondido = usePrimeraVezUi((s) => Boolean(s.tarjeta || s.pagina))
   if (escondido) return null
   return (
-    <div data-franja-mas className="pointer-events-none relative z-[5] flex h-[92px] w-full shrink-0 items-center justify-center bg-bg" style={{ borderTop: '1px solid rgba(28,34,48,.06)' }}>
+    <div data-boton-mas-flota className="pointer-events-none absolute inset-x-0 z-[5] flex justify-center" style={{ bottom: 'calc(100% + 14px)' }}>
       <style>{CSS}</style>
       <div data-boton-mas style={{ position: 'relative', width: 72, height: 72 }} className="pointer-events-none">
         <button

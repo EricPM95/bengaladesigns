@@ -144,7 +144,7 @@ console.log('4. El código')
 {
   const vit = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
   debe(!/data-mas-de-vitrina|Poner un logro|M12 5v14M5 12h14/.test(vit), 'sin-mas', 'la vitrina del Perfil no lleva «+»')
-  debe(/'Mis logros'/.test(vit) && /Elige los logros que quieres presumir/.test(vit), 'textos-vitrina', '«Mis logros ›» con 0 logros y «Elige los logros que quieres presumir» en la vacía')
+  debe(/Elige los logros que quieres presumir/.test(vit), 'textos-vitrina', '(V96c) «Elige los logros que quieres presumir» en la vacía (sin botón «Mis logros ›»: lo cubre la tarjeta «Mis logros»)')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/bolaParaTodos/.test(cuerpo) && /FilaDeTarjetas|filaDeTarjetas/.test(cuerpo) && /comoTarjeta/.test(cuerpo), 'fuera-la-bola', 'fuera la bola grande del Perfil: una fila con dos tarjetas')
   // (V93c §3) Sin viajes «Mis viajes» no sale: ya no hay [Crea tu primer viaje]; en este archivo, ningún degradado dorado a mano.
@@ -197,7 +197,7 @@ try {
       verTodos: d.querySelector('[data-ver-todos]')?.innerText.trim(),
     }
   })())`)
-  debe(!perfil.mas && perfil.piezas === 3 && perfil.vitrinaBotones.length === 1 && /^\d+ logros/.test(perfil.vitrinaBotones[0]), 'vitrina-sin-mas', `la vitrina: 3 medallas, sin «+», un solo botón «${perfil.vitrinaBotones[0]}»`)
+  debe(!perfil.mas && perfil.piezas === 3 && perfil.vitrinaBotones.every((t) => t === ''), 'vitrina-sin-mas', '(V96c) la vitrina: 3 medallas, sin «+» y sin botón de texto (cada pieza abre su ficha)')
   debe(!perfil.nombresDebajo, 'sin-nombre-debajo', 'las medallas van sin nombre debajo')
   debe(!perfil.bolaGrande, 'bola-grande-fuera', 'la bola grande ya no está en el Perfil')
   debe(perfil.tarjetas && perfil.tarjetas.vuelta.w === perfil.tarjetas.donde.w && perfil.tarjetas.vuelta.h === perfil.tarjetas.donde.h && perfil.tarjetas.vuelta.y === perfil.tarjetas.donde.y, 'dos-tarjetas-iguales', `las dos tarjetas del mismo tamaño: ${JSON.stringify(perfil.tarjetas?.vuelta)} y ${JSON.stringify(perfil.tarjetas?.donde)}`)
@@ -212,9 +212,9 @@ try {
   debe(globo, 'postales-abren-el-globo', 'tocar la tarjeta «¿A dónde te apetece ir?» abre el globo a pantalla completa de siempre')
   await ev("import('/src/components/primeraVez/../../lib/primeraVez.ts').then((m) => { m.usePrimeraVezUi.getState().abrirGlobo(false); return true })").catch(() => undefined)
   await app.esp(600)
-  await ev("document.querySelector('[data-abrir-vitrina]').click(); true")
+  await ev("document.querySelector('[data-tarjeta-mis-logros]').click(); true")
   const todos = await esperar("Boolean(document.querySelector('[data-pantalla-logros]'))", 40, 300)
-  debe(todos, 'vitrina-abre-todos-mis-logros', 'el botón «N logros ›» de la vitrina abre «Todos mis logros»')
+  debe(todos, 'vitrina-abre-todos-mis-logros', '(V96c) la tarjeta «Mis logros» abre «Todos mis logros»')
   await ev("import('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().cerrarTodo(); return true })")
   await app.esp(600)
 
@@ -289,7 +289,7 @@ try {
     }
   })())`)
   debe(!vacio.misViajes && !vacio.boton && !vacio.verTodos && !vacio.lapiz, 'pv3-sin-viajes', '(V93c §3) sin viajes, «Mis viajes» no sale (ni «Ver todos» ni lápiz)')
-  debe(vacio.vitrina === '1' && vacio.luces === 3 && vacio.boton2.join() === 'Mis logros' && vacio.elige === 'Elige los logros que quieres presumir', 'pv3-vitrina-vacia', `vitrina vacía: 3 luces, «${vacio.boton2}» y «${vacio.elige}», sin otro botón`)
+  debe(vacio.vitrina === '1' && vacio.luces === 3 && vacio.boton2.length === 0 && vacio.elige === 'Elige los logros que quieres presumir', 'pv3-vitrina-vacia', `vitrina vacía: 3 luces, «${vacio.boton2}» y «${vacio.elige}», sin otro botón`)
   debe(vacio.elY >= vacio.lucesY - 20, 'pv3-texto-debajo', 'el texto va debajo de las luces')
   debe(/^La vuelta al mundo 0 km$/.test(vacio.km), 'pv3-cero-km', `«La vuelta al mundo» con 0 km: «${vacio.km}»`)
 } finally {
