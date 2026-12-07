@@ -41,7 +41,7 @@ export function FichaHoja({ g, clave, cerrar }: { g: Ganados; clave: string; cer
 
   return (
     <HojaGrande etiqueta={nombre} clave={clave} cerrar={cerrar} vitrina={item?.balda ? vitrina : null} pie={ganado ? <PieDeFicha momento={momento} titulo={item?.titulable ? { es: esTitulo, ocupado, alternar: () => void ponerTitulo() } : null} /> : <button type="button" data-entendido onClick={cerrar} style={{ ...BOTON_ORO, width: '100%', height: 52, border: 'none', borderRadius: 999, font: "700 15px 'Geist'", cursor: 'pointer' }}>Entendido</button>}>
-      <span style={{ marginTop: 4, filter: ganado ? 'none' : 'grayscale(1)', opacity: ganado ? 1 : 0.5 }}>{item ? <DibujoDeItem item={item} tam={140} /> : fila ? <ChapaDeFila fila={fila} tam={140} /> : null}</span>
+      <span style={{ marginTop: 4, filter: ganado ? 'none' : 'grayscale(1)', opacity: ganado ? 1 : 0.5 }}>{item ? <DibujoDeItem item={item} tam={140} vivo={ganado} /> : fila ? <ChapaDeFila fila={fila} tam={140} /> : null}</span>
       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color }}>{eye}</span>
       <span style={{ font: "400 28px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>{nombre}</span>
       {ganado ? (

@@ -1,39 +1,132 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MedallaDeSiete } from '../dibujos'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMiNombreYFoto } from '../../../store/useMiPerfil'
+import { useLaVuelta, textoKm } from '../../../lib/vueltaAlMundo'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { Capa } from './Capa'
-import { BotonVolver } from './destino/piezas'
 import { Cifras } from './todos/Escaparates'
-import { useGanados } from './todos/api'
+import { guardarPresumir, useGanados, type Ganados, type ItemGanado } from './todos/api'
 import { DibujoDeItem } from './todos/dibujo'
+import { etiquetaDe } from './todos/formato'
 import { elementoAImagen } from './todos/imagenDeColeccion'
 import './todos/todos.css'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 
 /**
- * (V82 §5, P3 y P3b) LA TARJETA PARA PRESUMIR: una imagen vertical para redes con el nombre y el título, el número de logros, la medalla de las maravillas (la primera, solo si tienes al menos una), TODOS tus
- * exclusivos en filas de 3 o 4 (la tarjeta crece hacia abajo) y las cuatro cifras, que son LAS MISMAS de «Todos mis logros» (`todos/numeros.ts`, una sola cuenta). Solo lo conseguido: nada en silueta.
- * [Compartir mi colección] abre el menú de compartir del móvil con la imagen (si no se puede, la descarga). Todo sale de lo ya ganado; no pide nada nuevo.
+ * (V96e, P3 / P3b / P3c) «PRESUMIR DE MI COLECCIÓN»: pantalla completa y vertical (9:16), con la cruz arriba a la derecha. Arriba «NOMBRE · TÍTULO», «N logros» grande, hasta 4 emblemas de 2 en 2 y grandes, los meses
+ * en JUTRIP, «viajes · países · km» (los km, de `shared/logros/kilometros.js` vía `useLaVuelta`), las cuatro cifras (`numerosDeColeccion`) y «JUTRIP». Los 4 huecos se editan (− quita, + abre la hoja de ELEGIR con
+ * lo conseguido) y se guardan en el JSON de la vitrina (`vitrina.presumir`, sin migración). La imagen que se comparte es OTRA copia, limpia (sin −, +, huecos, cruz ni botón; con 1, 2 o 3 emblemas, centrados).
+ * Consultas (V36): una sola, al abrir (`useGanados.cargar`, ya cargado por «Todos mis logros»); guardar es un PUT de ~200 bytes solo cuando la persona quita o añade uno.
  */
 const SERIF = "'Instrument Serif',serif"
 const MONO = "'Geist Mono',monospace"
+const MAX = 4
 
-/** Filas de 3 o 4: hasta 4, todos en una fila; 5 o 6, de 3; 7 o más, de 4. */
+/** Filas de 3 o 4: hasta 4, todos en una fila; 5 o 6, de 3; 7 o más, de 4. (Se conserva para quien la use.) */
 export const columnasDeExclusivos = (n: number): number => (n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : 4)
+
+const GRADO: Record<string, number> = { diamante: 4, oro: 3, plata: 2, bronce: 1 }
+const puntosDe = (i: ItemGanado): number => (i.tipo === 'exclusivo' ? 1000 : i.tipo === 'maravilla' ? 900 : i.tipo === 'sello' ? 500 + (GRADO[i.grado ?? ''] ?? 0) * 10 : i.tipo === 'sitio_unico' ? 400 : 100)
+
+/** Lo que se ve al abrir por primera vez: los 4 primeros de la vitrina (pedestal, exclusivos y las baldas) o, si está vacía, lo más especial. */
+export function emblemasPorDefecto(g: Ganados): string[] {
+  const vivos = new Map(g.items.filter((i) => !i.superado).map((i) => [i.clave, i]))
+  const v = g.vitrina
+  const vitrina = [...v.pedestal, ...v.exclusivos, ...(['viajero', 'sellos', 'colecciones', 'emblemas'] as const).flatMap((b) => v.baldas[b]?.huecos ?? [])].filter((k, n, t) => vivos.has(k) && t.indexOf(k) === n)
+  if (vitrina.length) return vitrina.slice(0, MAX)
+  return [...vivos.values()].sort((a, b) => puntosDe(b) - puntosDe(a)).slice(0, MAX).map((i) => i.clave)
+}
+
+/** Los emblemas que de verdad se enseñan: lo guardado (solo lo que sigue ganado) o, si aún no se eligió, lo de por defecto. */
+export function emblemasElegidos(g: Ganados): string[] {
+  const vivos = new Set(g.items.filter((i) => !i.superado).map((i) => i.clave))
+  const guardado = g.vitrina.presumir
+  return (guardado ? guardado.filter((k) => vivos.has(k)) : emblemasPorDefecto(g)).slice(0, MAX)
+}
+
+/** «7 meses en JUTRIP», «2 años y 3 meses en JUTRIP»; con menos de un mes, «Acabas de llegar a JUTRIP». */
+export function textoDeMeses(alta: string | null | undefined, hoy: Date = new Date()): string | null {
+  if (!alta) return null
+  const [a, m, d] = alta.slice(0, 10).split('-').map(Number)
+  if (!a || !m) return null
+  let meses = (hoy.getFullYear() - a) * 12 + (hoy.getMonth() + 1 - m)
+  if (hoy.getDate() < (d || 1)) meses -= 1
+  if (meses < 1) return 'Acabas de llegar a JUTRIP'
+  if (meses < 12) return `${meses} ${meses === 1 ? 'mes' : 'meses'} en JUTRIP`
+  const años = Math.floor(meses / 12)
+  const resto = meses % 12
+  const a1 = `${años} ${años === 1 ? 'año' : 'años'}`
+  return `${resto ? `${a1} y ${resto} ${resto === 1 ? 'mes' : 'meses'}` : a1} en JUTRIP`
+}
+
+function Lamina({ g, items, quien, editable, onQuitar, onAnadir }: { g: Ganados; items: ItemGanado[]; quien: string; editable: boolean; onQuitar?: (clave: string) => void; onAnadir?: () => void }): ReactNode {
+  const vuelta = useLaVuelta()
+  const meses = textoDeMeses(g.alta)
+  const viajes = vuelta.viajes.length
+  const paises = g.paises.length
+  const linea = [`${viajes} ${viajes === 1 ? 'viaje' : 'viajes'}`, `${paises} ${paises === 1 ? 'país' : 'países'}`, `${textoKm(vuelta.km)} km recorridos`].join(' · ')
+  const huecos = editable ? Array.from({ length: MAX }, (_, n) => items[n] ?? null) : items
+  return (
+    <div style={{ width: '100%', height: editable ? undefined : '100%', justifyContent: editable ? undefined : 'center', borderRadius: editable ? 32 : 0, background: 'radial-gradient(circle at 80% 8%,#2E3668 0%,#171C3D 42%,#0F1329 100%)', border: editable ? '1px solid rgba(243,213,154,.2)' : 'none', color: '#FFFDF8', padding: '24px 18px 20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+      {quien && <span data-quien style={{ font: `600 11px ${MONO}`, letterSpacing: '.18em', color: '#F3D59A', textAlign: 'center' }}>{quien}</span>}
+      <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+        <span data-total-de-coleccion style={{ font: `400 84px/0.9 ${SERIF}`, color: '#F3D59A' }}>{g.total}</span>
+        <span style={{ font: `italic 400 28px/1 ${SERIF}` }}>{g.total === 1 ? 'logro' : 'logros'}</span>
+      </span>
+      <div data-emblemas-de-tarjeta={items.length} style={{ alignSelf: 'stretch', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px 14px', minHeight: editable ? undefined : 0 }}>
+        {huecos.map((x, n) =>
+          x ? (
+            <span key={x.clave} data-emblema-de-tarjeta={x.clave} style={{ position: 'relative', flex: 'none', width: 'calc(50% - 7px)', display: 'flex', justifyContent: 'center' }}>
+              <DibujoDeItem item={x} tam={124} vivo />
+              {editable && (
+                <button type="button" data-quitar-emblema={x.clave} aria-label={`Quitar ${x.nombre}`} onClick={() => onQuitar?.(x.clave)} style={{ position: 'absolute', top: 0, right: 8, width: 32, height: 32, borderRadius: 16, border: '1px solid rgba(243,213,154,.5)', background: 'rgba(15,19,41,.85)', color: '#F3D59A', font: "600 18px/1 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  −
+                </button>
+              )}
+            </span>
+          ) : (
+            <button key={`v${n}`} type="button" data-anadir-emblema onClick={onAnadir} aria-label="Añadir un logro" style={{ flex: 'none', width: 'calc(50% - 7px)', height: 124, borderRadius: 24, border: '1.5px dashed rgba(243,213,154,.5)', background: 'transparent', color: '#F3D59A', font: `300 40px/1 ${SERIF}`, cursor: 'pointer' }}>
+              +
+            </button>
+          ),
+        )}
+      </div>
+      {meses && <span data-meses style={{ font: `italic 400 22px/1.1 ${SERIF}`, textAlign: 'center' }}>{meses}</span>}
+      <span data-linea-de-viajes style={{ font: `600 11px ${MONO}`, letterSpacing: '.06em', color: 'rgba(243,213,154,.9)', textAlign: 'center' }}>{linea}</span>
+      <div style={{ alignSelf: 'stretch' }}>
+        <Cifras g={g} grande />
+      </div>
+      <span style={{ marginTop: 4, font: `600 12px ${MONO}`, letterSpacing: '.3em', color: '#F3D59A' }}>JUTRIP</span>
+    </div>
+  )
+}
 
 export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'> }): ReactNode {
   const g = useGanados((s) => s.datos)
   const cargar = useGanados((s) => s.cargar)
   const { nombre, tieneNombre } = useMiNombreYFoto()
-  const tarjeta = useRef<HTMLDivElement>(null)
+  const limpia = useRef<HTMLDivElement>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
+  const [eligiendo, setEligiendo] = useState(false)
+  const [claves, setClaves] = useState<string[] | null>(null)
   useEffect(() => void cargar(true), [cargar])
+  useEffect(() => {
+    if (g && claves === null) setClaves(emblemasElegidos(g))
+  }, [g, claves])
+  const porClave = useMemo(() => new Map((g?.items ?? []).map((i) => [i.clave, i])), [g])
+  const items = (claves ?? []).map((k) => porClave.get(k)).filter((x): x is ItemGanado => Boolean(x))
+  const guardar = (nuevas: string[]) => {
+    setClaves(nuevas)
+    void guardarPresumir(nuevas).then((v) => {
+      if (v && g) useGanados.setState({ datos: { ...g, vitrina: v } })
+    })
+  }
   const compartir = async () => {
-    if (!tarjeta.current || ocupado) return
+    if (!limpia.current || ocupado) return
     setOcupado(true)
-    const blob = await elementoAImagen(tarjeta.current)
+    const blob = await elementoAImagen(limpia.current)
     setOcupado(false)
     if (!blob) return setAviso('No hemos podido preparar la imagen. Vuelve a probar.')
     const archivo = new File([blob], 'mi-coleccion.png', { type: 'image/png' })
@@ -51,51 +144,56 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
       /* la persona cerró el menú de compartir */
     }
   }
-  const ganadas = g ? g.maravillas.filter((m) => m.ganada) : []
-  const cols = g ? columnasDeExclusivos(g.exclusivos.length) : 4
-  const quien = [tieneNombre ? nombre.toUpperCase() : '', g?.titulo?.nombre.toUpperCase() ?? ''].filter(Boolean).join(' · ')
+  const quien = [tieneNombre ? nombre.toUpperCase() : '', 'TODOS A BORDO'].filter(Boolean).join(' · ')
+  const candidatos = g ? g.items.filter((i) => !i.superado && !(claves ?? []).includes(i.clave)).sort((a, b) => puntosDe(b) - puntosDe(a)) : []
   return (
-    <Capa etiqueta="Tarjeta para presumir" fondo="#F5EFE4">
-      <div className="vt" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ flex: 'none', padding: '4px 16px 8px' }}>
-          <BotonVolver onClick={() => useLogrosPantallas.getState().volver()} />
-        </div>
-        {!g ? (
-          <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)', margin: '40px 24px' }}>Un momento…</p>
+    <Capa etiqueta="Tarjeta para presumir" fondo="#0F1329">
+      <div className="vt" data-tarjeta-para-presumir style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+        <CruzDeHoja oscura onCerrar={() => useLogrosPantallas.getState().volver()} estilo={{ position: 'absolute', top: 'calc(env(safe-area-inset-top,0px) + 12px)', right: 16, zIndex: 3 }} />
+        {!g || claves === null ? (
+          <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(255,253,248,.7)', margin: '80px 24px' }}>Un momento…</p>
         ) : (
-          <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '4px 20px calc(env(safe-area-inset-bottom,0px) + 28px)', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div ref={tarjeta} data-tarjeta-para-presumir style={{ flex: 'none', borderRadius: 32, background: 'radial-gradient(circle at 80% 8%,#2E3668 0%,#171C3D 42%,#0F1329 100%)', border: '1px solid rgba(243,213,154,.2)', color: '#FFFDF8', padding: '26px 18px 22px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, boxShadow: '0 26px 44px -26px rgba(10,13,28,.85)' }}>
-              {quien && <span data-quien style={{ font: `600 11px ${MONO}`, letterSpacing: '.18em', color: '#F3D59A', textAlign: 'center' }}>{quien}</span>}
-              <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-                <span data-total-de-coleccion style={{ font: `400 84px/0.9 ${SERIF}`, color: '#F3D59A' }}>{g.total}</span>
-                <span style={{ font: `italic 400 28px/1 ${SERIF}` }}>{g.total === 1 ? 'logro' : 'logros'}</span>
-              </span>
-              {ganadas.length > 0 && (
-                <span data-medalla-maravillas-de-tarjeta style={{ display: 'flex', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,.45))' }}>
-                  <MedallaDeSiete encendidas={ganadas.map((m) => m.id)} tam={170} />
-                </span>
-              )}
-              {g.exclusivos.length > 0 && (
-                <div data-exclusivos-de-tarjeta={g.exclusivos.length} style={{ alignSelf: 'stretch', display: 'grid', gridTemplateColumns: `repeat(${cols},1fr)`, gap: 8, justifyItems: 'center' }}>
-                  {g.exclusivos.map((x) => (
-                    <span key={x.clave} data-exclusivo-de-tarjeta={x.clave} style={{ display: 'flex' }}>
-                      <DibujoDeItem item={x} tam={cols === 4 ? 78 : cols === 3 ? 100 : 120} />
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div style={{ alignSelf: 'stretch' }}>
-                <Cifras g={g} grande />
+          <>
+            <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 'calc(env(safe-area-inset-top,0px) + 60px) 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              <div style={{ width: '100%', maxWidth: 380 }}>
+                <Lamina g={g} items={items} quien={quien} editable onQuitar={(k) => guardar((claves ?? []).filter((x) => x !== k))} onAnadir={() => setEligiendo(true)} />
               </div>
-              <span style={{ marginTop: 6, font: `600 12px ${MONO}`, letterSpacing: '.3em', color: '#F3D59A' }}>JUTRIP</span>
+              {aviso && <span role="status" style={{ marginTop: 10, font: "500 13px 'Geist'", color: '#F3B0B0', textAlign: 'center' }}>{aviso}</span>}
+            </main>
+            <div style={{ flex: 'none', padding: '8px 20px calc(env(safe-area-inset-bottom,0px) + 18px)' }}>
+              <button type="button" data-compartir-coleccion disabled={ocupado} onClick={() => void compartir()} style={{ ...BOTON_ORO, width: '100%', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
+                Compartir mi colección
+              </button>
             </div>
-            {aviso && <span role="status" style={{ font: "500 13px 'Geist'", color: '#8A2D2D', textAlign: 'center' }}>{aviso}</span>}
-            <button type="button" data-compartir-coleccion disabled={ocupado} onClick={() => void compartir()} style={{ ...BOTON_ORO, flex: 'none', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
-              Compartir mi colección
-            </button>
-          </main>
+            {/* La imagen que se comparte: otra copia, fuera de la pantalla, 9:16 y limpia (sin −, +, huecos, cruz ni botón). */}
+            <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+              <div ref={limpia} data-imagen-para-presumir style={{ width: 360, height: 640, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0F1329' }}>
+                <Lamina g={g} items={items} quien={quien} editable={false} />
+              </div>
+            </div>
+          </>
         )}
       </div>
+      {eligiendo && g && (
+        <HojaOpciones etiqueta="Presumir de mi colección" titulo="Elige un logro" datos="elegir-emblema" z={9100} onCerrar={() => setEligiendo(false)}>
+          {candidatos.length === 0 && <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No tienes más logros conseguidos para añadir.</span>}
+          {candidatos.map((i) => (
+            <OpcionTarjeta
+              key={i.clave}
+              elegida={false}
+              icono={<DibujoDeItem item={i} tam={36} />}
+              titulo={i.nombre}
+              linea={etiquetaDe(i)}
+              datos="elegir-emblema-fila"
+              atributos={{ 'data-clave': i.clave }}
+              onClick={() => {
+                setEligiendo(false)
+                guardar([...(claves ?? []), i.clave].slice(0, MAX))
+              }}
+            />
+          ))}
+        </HojaOpciones>
+      )}
     </Capa>
   )
 }

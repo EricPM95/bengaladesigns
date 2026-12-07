@@ -203,7 +203,7 @@ export default function HojaLogros(): ReactNode {
               )}
               {fase === 'antes' && <LoQueTePuedesLlevar ciudad={estado.ciudad} insignias={estado.colecciones.length} medallas={4} />}
               {fase === 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
-              {fase === 'antes' && estado.dorados && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
+              {fase === 'antes' && estado.dorados && estado.dorados.encontrados > 0 && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               {fase === 'antes' && <ColeccionesAntes estado={estado} sinPase={sinPase} ciudad={estado.ciudad} destino={estado.destino} cerrarHoja={cerrar} />}
               {fase !== 'antes' && <Franja fase={fase} estado={estado} hayViaje={hayViaje} />}
               {fase !== 'antes' && <div data-colecciones-con-algo="1" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -226,7 +226,7 @@ export default function HojaLogros(): ReactNode {
               )}
               {fase !== 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
               {/* (V95a §6) Debajo de los emblemas ocultos, el bloque dorado. */}
-              {estado.dorados && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
+              {estado.dorados && estado.dorados.encontrados > 0 && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               </div>
               {/* (V25) Sin pase y antes del viaje: la hoja vende el pase (el precio sale del servidor). Con pase, la misma hoja sin este bloque. */}
               {fase === 'antes' && sinPase && <BloqueDelPase ciudad={estado.ciudad} secretos={estado.secretos.total} />}

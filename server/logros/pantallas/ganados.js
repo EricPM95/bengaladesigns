@@ -108,6 +108,9 @@ export function clavesSuperadas(datos, items) {
 /** (V86b) Cuántos caben en cada balda: las cuatro de siempre, 4; el pedestal, las 7 maravillas; la balda de exclusivos corre de lado, hasta 12. */
 export const CABEN_EN_BALDA = { viajero: 4, sellos: 4, colecciones: 4, emblemas: 4, maravillas: 7, exclusivos: 12 }
 
+/** (V96e) Cuántos emblemas caben en la tarjeta de «Presumir de mi colección». */
+export const CABEN_PARA_PRESUMIR = 4
+
 /** La vitrina tal como la ve la persona. Es LA vitrina del servidor (la vieja `construirVitrina` de vistas.js se quitó: rellenaba sola una balda vaciada y metía el bronce de un sello ya en oro). Una balda que el viajero ha dejado vacía a propósito (lista vacía guardada) se queda vacía en vez de rellenarse sola, y lo superado (el bronce de un sello que ya es oro) no se pone solo. */
 export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null }, superadas = new Set() }) {
   const lista = [...items.values()].filter((it) => !superadas.has(it.clave)).sort((a, b) => new Date(b.en) - new Date(a.en))
@@ -127,11 +130,24 @@ export function vitrinaDeGanados({ items, guardada = { baldas: {}, titulo: null 
     exclusivos: salida.exclusivos.huecos,
     baldas: salida,
     titulo: guardada.titulo && items.get(guardada.titulo) ? guardada.titulo : null,
+    // (V96e) Los 4 emblemas de «Presumir de mi colección» que eligió la persona (claves de lo ganado, en su orden); `null` = aún no ha elegido (la app propone los 4 primeros de la vitrina o los más especiales). Vive en el mismo JSON de la vitrina (sin migración) y NO cuenta como «en la vitrina».
+    presumir: Array.isArray(guardada.presumir) ? guardada.presumir.filter((k) => items.has(k) && !superadas.has(k)).slice(0, CABEN_PARA_PRESUMIR) : null,
   }
 }
 
 /** Pura: pone una balda entera. Devuelve { ok, guardada } o { ok:false, motivo }. Solo vale lo ganado, de esa balda, sin repetir y con 4 como mucho. */
 export function ponerBalda({ items, guardada, balda, huecos, superadas = new Set() }) {
+  // (V96e) «Presumir de mi colección»: hasta 4 cosas ganadas CUALESQUIERA (de cualquier balda), sin repetir; se guardan aparte de las baldas.
+  if (balda === 'presumir') {
+    if (!Array.isArray(huecos) || huecos.length > CABEN_PARA_PRESUMIR) return { ok: false, motivo: 'demasiados' }
+    const unicos = [...new Set(huecos.map(String))]
+    if (unicos.length !== huecos.length) return { ok: false, motivo: 'repetidos' }
+    for (const k of unicos) {
+      if (!items.get(k)) return { ok: false, motivo: 'no_ganado' }
+      if (superadas.has(k)) return { ok: false, motivo: 'otra_balda' }
+    }
+    return { ok: true, guardada: { ...guardada, presumir: unicos } }
+  }
   if (!Object.keys(CABEN_EN_BALDA).includes(balda)) return { ok: false, motivo: 'balda_desconocida' }
   if (!Array.isArray(huecos) || huecos.length > CABEN_EN_BALDA[balda]) return { ok: false, motivo: 'demasiados' }
   const unicos = [...new Set(huecos.map(String))]
@@ -186,7 +202,7 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
 }
 
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
-export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [], numeros = {} }) {
+export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [], numeros = {}, altaCuenta = null }) {
   void catalogos
   // (V95a) Un Dorado y su colección llevan el destino en el escalón («roma:pasquino», «roma»).
   const doradoEn = (it) => (it.logro === 'dorado' ? String(it.escalon).split(':')[0] : it.logro === 'coleccion_dorados' ? it.escalon : null)
@@ -360,9 +376,11 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     .map((d) => {
       const est = estadoDestino({ datos, destino: d.clave, items })
       const principal = est.sellos.find((s) => s.id === d.sello_principal) ?? est.sellos[0]
-      const completas = est.colecciones.filter((c) => c.completa).length
+      // (V96e) La colección oculta de los Dorados no cuenta en los números del destino (ni en su porcentaje).
+      const normales = est.colecciones.filter((c) => !c.dorados)
+      const completas = normales.filter((c) => c.completa).length
       // (V10) Lo que lleva: colecciones empezadas, pedazos (ganados de los que hay) y emblemas; el % es del destino ENTERO (pedazos y emblemas ganados entre el total).
-      const empezadas = est.colecciones.filter((c) => c.n > 0).length
+      const empezadas = normales.filter((c) => c.n > 0).length
       // (V95a) La colección de los Dorados no se hace con gemas.
       const pedazosGanados = est.colecciones.reduce((n, c) => n + (c.dorados ? 0 : c.n), 0)
       const pedazosTotal = est.colecciones.reduce((n, c) => n + (c.dorados ? 0 : c.total), 0)
@@ -376,7 +394,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
         codigo_pais: codigoDePais(d.pais_defecto),
         sello: { id: principal.id, nombre: principal.nombre, grado: principal.grado, nombre_grado: principal.nombre_grado, linea: principal.linea },
         sellos: est.sellos.map((s) => ({ id: s.id, nombre: s.nombre, grado: s.grado })),
-        colecciones: { completas, total: est.colecciones.length, empezadas },
+        colecciones: { completas, total: normales.length, empezadas },
         pedazos: { ganados: pedazosGanados, total: pedazosTotal },
         secretos: { encontrados: est.secretos.encontrados, total: est.secretos.total },
         avance: posibles > 0 ? hechos / posibles : 0,
@@ -442,6 +460,8 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       .map((b) => ({ ...b, pais: datos.destinos[b.destino].pais_defecto ?? null })),
     paises,
     vitrina,
+    // (V96e) El día en que se creó la cuenta (ya cargado con lo demás: sin consulta nueva): «7 meses en JUTRIP» de la tarjeta de presumir. Solo la fecha.
+    alta: altaCuenta ? String(altaCuenta).slice(0, 10) : null,
   }
 }
 
@@ -478,7 +498,7 @@ export function registrar(app, { conUsuario, servicio, repo, datos, catalogos, a
     // (V96) El número de Primeras huellas ya viene en `c.pionero` (lo cargó `cargar`); el de Edición Cero se pide SOLO a quien lo tiene (≤ 50 filas de 2 columnas, ~3 KB, una vez al abrir «Todos mis logros»).
     const numeros = { pionero: c.pionero ?? {} }
     if (c.probador && typeof repo.ordenProbador === 'function') numeros.probador = await repo.ordenProbador(u.id).catch(() => null)
-    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [], numeros }))
+    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [], numeros, altaCuenta: c.cuenta?.alta_cuenta ?? null }))
   }))
   app.put('/api/logros/ganados/vitrina', conUsuario(async (req, res, u) => {
     const { perfil, items } = await cargarTodo(u.id)

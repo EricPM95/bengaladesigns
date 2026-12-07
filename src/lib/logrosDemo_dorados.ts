@@ -84,6 +84,9 @@ export function responder(ruta: string, url: URL, c: Record<string, unknown>, op
   return anotarExp({ ok: true, cuenta: true, nuevos })
 }
 
+/** (V96e) El bloque de Dorados de un destino con los encontrados del demo (la página del destino lo oculta hasta el primero). */
+export const doradosDelDemo = (destino: string): unknown => bloqueDeDorados(datos, destino, items())
+
 function poner(destino: string, ids: string[]): void {
   for (const k of [...hallados.keys()]) if (k.startsWith(`${destino}:`)) hallados.delete(k)
   for (const id of ids) hallados.set(`${destino}:${id}`, new Date().toISOString())

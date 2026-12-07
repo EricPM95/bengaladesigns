@@ -19,7 +19,7 @@ const MONO = "'Geist Mono',monospace"
 const ORO_CLARO = '#F3D59A'
 const NARANJA = 'oklch(0.8 0.14 70)'
 const VERDE = 'oklch(0.55 0.11 150)'
-const SALA = 'radial-gradient(ellipse 110% 60% at 50% 0%,#1F2750 0%,#12162E 55%,#0B0E1C 100%)'
+export const SALA = 'radial-gradient(ellipse 110% 60% at 50% 0%,#1F2750 0%,#12162E 55%,#0B0E1C 100%)'
 const ORDEN_MARAVILLAS = ['coliseo', 'gran_muralla', 'petra', 'cristo_redentor', 'machu_picchu', 'chichen_itza', 'taj_mahal']
 
 /** [Presumir de mi colección]: el MISMO botón y el MISMO nombre arriba y abajo. Abre la tarjeta para presumir (P3). */
@@ -124,7 +124,7 @@ export function BloqueMaravillas({ g }: { g: Ganados }): ReactNode {
   }, [completa])
   const alVerlo = (m: Ganados['maravillas'][number]) => m.clave && useHojasDeLogros.getState().abrirFicha(m.clave)
   return (
-    <div ref={caja} data-maravillas data-maravillas-ganadas={ganadas.length} data-maravillas-modo={final > 0 ? 'final' : completa ? 'brillo' : 'quieta'} style={{ flex: 'none', background: SALA, color: '#FFFDF8', padding: '34px 20px 30px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+    <div ref={caja} data-maravillas data-maravillas-ganadas={ganadas.length} data-maravillas-modo={final > 0 ? 'final' : completa ? 'brillo' : 'quieta'} style={{ flex: 'none', color: '#FFFDF8', padding: '34px 20px 30px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
       <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO_CLARO }}>LAS 7 MARAVILLAS DEL MUNDO</span>
       <span style={{ font: `400 34px/1.05 ${SERIF}`, textAlign: 'center' }}>
         Mi colección de <em style={{ color: ORO_CLARO }}>maravillas</em>
@@ -193,10 +193,11 @@ export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<
   const abrir = (clave: string) => useHojasDeLogros.getState().abrirFicha(clave)
   if (g.exclusivos.length === 0) return null
   return (
-    <div data-exclusivos style={{ flex: 'none', background: SALA, color: '#FFFDF8', padding: '30px 16px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div data-exclusivos style={{ flex: 'none', color: '#FFFDF8', padding: '30px 16px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <span style={{ padding: '0 4px', font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO_CLARO }}>EXCLUSIVOS</span>
-      <span style={{ padding: '0 4px 4px', font: `400 34px/1.05 ${SERIF}` }}>
-        Solo para quien <em style={{ color: ORO_CLARO }}>llegó primero</em>
+      {/* (V96e) El título de la parte de abajo de N1: «Solo se consiguen una vez». */}
+      <span data-titulo-exclusivos style={{ padding: '0 4px 4px', font: `400 34px/1.05 ${SERIF}` }}>
+        Solo se consiguen <em style={{ color: ORO_CLARO }}>una vez</em>
       </span>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {g.exclusivos.map((x: ItemGanado) => (
@@ -205,50 +206,61 @@ export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<
           </button>
         ))}
       </div>
-      <span data-solo-una-vez style={{ margin: '6px 0 4px', padding: '16px 18px', borderRadius: 20, border: '1px solid rgba(255,253,248,.14)', background: 'rgba(255,253,248,.06)', font: `400 22px/1.15 ${SERIF}` }}>Solo se consiguen una vez: son tuyos para siempre</span>
+      <span data-solo-una-vez style={{ padding: '0 4px', font: `italic 400 20px/1.2 ${SERIF}`, color: 'rgba(255,253,248,.72)' }}>Son tuyos para siempre</span>
       <BotonPresumir lugar="abajo" />
     </div>
   )
 }
 
-/* ── (V90) Sitios únicos ── */
-/**
- * «SITIOS ÚNICOS · 1 de N» (Design «Todos mis logros nuevo», cerca de las maravillas): un sitio que se visita de una vez y lleva su emblema propio (Pompeya). Agrupados por PAÍS («Italia · 1 de 1»), sin medalla de
- * completar, en filas de 3; los que aún no tienes salen en silueta con su nombre. No es de ningún destino. Tocar uno ganado abre su ficha (la azul, con «SITIO ÚNICO»). Sin sitios en los datos, no sale.
- */
-export function BloqueSitiosUnicos({ g }: { g: Ganados }): ReactNode {
-  const u = g.sitios_unicos
-  if (!u || u.total === 0) return null
+/* ── (V90, V96e) Sitios únicos ── */
+type SitioDeLista = NonNullable<Ganados['sitios_unicos']>['por_pais'][number]['sitios'][number]
+/** (V96e) Solo los CONSEGUIDOS, por país: sin «X de Y» (ni el del país ni el del total). */
+export function sitiosUnicosConseguidos(g: Ganados): { pais: string; sitios: (SitioDeLista & { clave: string })[] }[] {
+  return (g.sitios_unicos?.por_pais ?? [])
+    .map((p) => ({ pais: p.pais, sitios: p.sitios.filter((s): s is SitioDeLista & { clave: string } => Boolean(s.ganado && s.clave)) }))
+    .filter((p) => p.sitios.length > 0)
+}
+
+/** La tarjeta de un país (Design N5): el nombre del país centrado, sin «1 de 3», y debajo sus sitios conseguidos con su emblema; tocar uno abre su ficha en grande (N6). */
+export function TarjetaDePaisUnico({ pais, sitios, ancho }: { pais: string; sitios: (SitioDeLista & { clave: string })[]; ancho?: CSSProperties['width'] }): ReactNode {
   const abrir = (clave: string) => useHojasDeLogros.getState().abrirFicha(clave)
   return (
-    <div data-sitios-unicos data-sitios-ganados={u.ganados} style={{ flex: 'none', background: SALA, color: '#FFFDF8', padding: '30px 16px 26px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {/* Design N5: «Sitios únicos» y la píldora «1 de N» a la derecha. */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
-        <span style={{ font: `400 34px/1.05 ${SERIF}` }}>Sitios únicos</span>
-        <span data-sitios-contador style={{ height: 30, padding: '0 13px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', display: 'flex', alignItems: 'center', font: `600 12px ${MONO}`, color: ORO_CLARO }}>{u.ganados} de {u.total}</span>
-      </div>
-      {u.por_pais.map((p) => (
-        <div key={p.pais} data-sitios-pais={p.pais} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <span style={{ padding: '0 4px', font: `600 10.5px ${MONO}`, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(243,213,154,.8)' }}>{p.pais} · {p.ganados} de {p.total}</span>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, rowGap: 14 }}>
-            {p.sitios.map((s) => {
-              const dentro = (
-                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, width: '100%' }}>
-                  <span style={{ display: 'flex', justifyContent: 'center', height: 100, alignItems: 'center' }}>
-                    <Emblema id={s.emblema} tam={100} silueta={!s.ganado} animado={false} />
-                  </span>
-                  <span style={{ font: "600 11.5px/1.2 'Geist'", textAlign: 'center', color: s.ganado ? '#FFFDF8' : 'rgba(255,253,248,.55)' }}>{s.nombre}</span>
-                </span>
-              )
-              return s.ganado && s.clave ? (
-                <button key={s.id} type="button" data-sitio-unico={s.id} data-estado="tuyo" onClick={() => abrir(s.clave as string)} style={{ border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex' }}>{dentro}</button>
-              ) : (
-                <span key={s.id} data-sitio-unico={s.id} data-estado="por-ver" style={{ display: 'flex' }}>{dentro}</span>
-              )
-            })}
-          </div>
-        </div>
+    <div data-sitios-pais={pais} style={{ flex: ancho ? `0 0 ${String(ancho)}` : undefined, scrollSnapAlign: 'start', minWidth: 0, borderRadius: 22, border: '1px solid rgba(255,253,248,.16)', background: 'linear-gradient(180deg,rgba(200,210,255,.09),rgba(255,255,255,.02))', padding: '12px 4px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+      <span data-nombre-de-pais-unico style={{ font: `400 20px/1.05 ${SERIF}`, textAlign: 'center', textWrap: 'balance' as never, padding: '0 4px' }}>{pais}</span>
+      {sitios.map((s) => (
+        <button key={s.id} type="button" data-sitio-unico={s.id} data-estado="tuyo" onClick={() => abrir(s.clave)} style={{ border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: '100%' }}>
+          <Emblema id={s.emblema} tam={84} animado={false} />
+          <span style={{ font: "600 11px/1.2 'Geist'", textAlign: 'center', color: '#FFFDF8', padding: '0 2px' }}>{s.nombre}</span>
+        </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * «SITIOS ÚNICOS · 3» (Design «Todos mis logros nuevo», N1 de abajo y N5): un sitio que se visita de una vez y lleva su emblema propio (Pompeya). SOLO los conseguidos, agrupados por PAÍS (el nombre del país centrado, sin «1 de 3»),
+ * tres países por pantalla; sin «de 15». Con [Ver todos ›] abre la N5 a pantalla completa. Sin ninguno conseguido, la sección no sale. No es de ningún destino.
+ */
+export function BloqueSitiosUnicos({ g }: { g: Ganados }): ReactNode {
+  const paises = sitiosUnicosConseguidos(g)
+  const n = paises.reduce((t, p) => t + p.sitios.length, 0)
+  if (n === 0) return null
+  return (
+    <div data-sitios-unicos data-sitios-ganados={n} style={{ flex: 'none', color: '#FFFDF8', padding: '30px 16px 26px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '0 4px' }}>
+        <span data-sitios-titulo style={{ font: `400 34px/1.05 ${SERIF}` }}>Sitios únicos <em style={{ color: ORO_CLARO }}>· {n}</em></span>
+        <button type="button" data-ver-todos-sitios onClick={() => useLogrosPantallas.getState().abrir({ t: 'sitios_unicos' })} style={{ flex: 'none', minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+          <span style={{ height: 32, padding: '0 8px 0 14px', borderRadius: 999, border: '1px solid rgba(243,213,154,.45)', color: ORO_CLARO, display: 'flex', alignItems: 'center', gap: 4, font: "600 12.5px 'Geist'", whiteSpace: 'nowrap' }}>
+            Ver todos
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+          </span>
+        </button>
+      </div>
+      <div className="vt-oculto" data-fila-de-sitios-unicos style={{ display: 'flex', gap: 10, overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', overscrollBehaviorX: 'contain', alignItems: 'flex-start' }}>
+        {paises.map((p) => (
+          <TarjetaDePaisUnico key={p.pais} pais={p.pais} sitios={p.sitios} ancho="calc((100% - 20px) / 3)" />
+        ))}
+      </div>
     </div>
   )
 }

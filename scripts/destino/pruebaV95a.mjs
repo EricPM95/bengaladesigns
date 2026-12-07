@@ -259,10 +259,16 @@ async function parteRoma() {
     await a.esp(2000)
     await cerrarPantallas(v)
 
-    // «Todos mis logros» y la ficha.
+    // (V96e, a propósito) Los Dorados ya NO salen en la página principal de «Todos mis logros»: salen DENTRO del destino (Roma), y solo desde que se encuentra el primero.
+    // «Todos mis logros» (sin Dorados) y la página de Roma (con ellos) y la ficha.
     const abrir = (p2) => v.ev(`(async () => { (await import('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().abrir(${JSON.stringify(p2)}); return true })()`)
     await a.evaluar("(() => { window.__demoDorados.poner('roma', ['pasquino']); return true })()")
     await abrir({ t: 'todos', pestana: 'todos' })
+    await a.esp(2500)
+    debe(!(await v.hay('[data-bloque-dorados]')), 'dr10-fuera-de-la-principal', 'en la página principal de «Todos mis logros» no salen los Dorados')
+    await v.ev("(async () => { (await import('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().cerrarTodo(); return true })()")
+    await a.esp(500)
+    await abrir({ t: 'destino', destino: 'roma' })
     await esperar(v, hayDorada('[data-bloque-dorados=roma]'))
     await a.esp(1500)
     const bloque = await v.texto('[data-bloque-dorados=roma]')
@@ -278,7 +284,9 @@ async function parteRoma() {
     await v.ev("(async () => { (await import('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().cerrarTodo(); (await import('/src/components/logros/pantallas/todos/api.ts')).useHojasDeLogros.getState().cerrarFicha(); return true })()")
     await a.esp(800)
     await a.evaluar("(() => { window.__demoDorados.poner('roma', ['pasquino', 'abate_luigi', 'madama_lucrezia', 'facchino', 'babuino']); return true })()")
-    await abrir({ t: 'todos', pestana: 'todos' })
+    // (V96e) La página del destino usa lo ganado ya cargado (no lo vuelve a pedir): se refresca como lo hace «Todos mis logros» al abrirse.
+    await v.ev("(async () => { await (await import('/src/components/logros/pantallas/todos/api.ts')).useGanados.getState().cargar(true); return true })()")
+    await abrir({ t: 'destino', destino: 'roma' })
     await esperar(v, hayDorada('[data-bloque-dorados=roma][data-completa="1"] [data-dorados-coleccion]'))
     await a.esp(1200)
     await v.clic('[data-bloque-dorados=roma] [data-dorados-coleccion]')

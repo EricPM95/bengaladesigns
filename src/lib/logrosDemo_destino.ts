@@ -10,6 +10,7 @@
  *       vacio                   sin nada ganado
  *   window.__demoDestino.estado()                    lo que hay puesto
  */
+import { doradosDelDemo } from './logrosDemo_dorados'
 import roma from '../../data/logros/roma.json' with { type: 'json' }
 import lanzarote from '../../data/logros/lanzarote.json' with { type: 'json' }
 import { ponerLanzarote } from './logrosDemo_ganados'
@@ -248,7 +249,7 @@ export function responder(ruta: string, url: URL): unknown {
   const hoyLz = '2026-11-27'
   if (ruta === '/api/logros/destino') {
     const destino = url.searchParams.get('destino') ?? ''
-    return destino === 'roma' || esLz ? paginaDeDestino({ datos, destino, items: itemsDeEjemplo(), viaje, hoy: esLz ? hoyLz : estado.modo === 'completo' ? '2026-10-14' : '2026-10-12' }) : { ok: false, motivo: 'destino_sin_logros' }
+    return destino === 'roma' || esLz ? { ...paginaDeDestino({ datos, destino, items: itemsDeEjemplo(), viaje, hoy: esLz ? hoyLz : estado.modo === 'completo' ? '2026-10-14' : '2026-10-12' }), dorados: doradosDelDemo(destino) } : { ok: false, motivo: 'destino_sin_logros' }
   }
   if (ruta === '/api/logros/coleccion') {
     const destino = url.searchParams.get('destino') ?? ''

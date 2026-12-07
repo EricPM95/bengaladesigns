@@ -57,7 +57,7 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
       aria-modal="true"
       onClick={repeticion ? undefined : onSeguir}
       className="mo"
-      style={{ position: 'fixed', inset: 0, zIndex: 9000, background: fondo, color: '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: repeticion ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+      style={{ position: repeticion ? 'absolute' : 'fixed', inset: 0, zIndex: 9000, background: fondo, color: '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: repeticion ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
     >
       {paso && paso.total > 1 && (
         <div style={{ position: 'absolute', left: 16, right: 96, top: 'calc(env(safe-area-inset-top,0px) + 30px)', display: 'flex', gap: 4 }} aria-hidden>

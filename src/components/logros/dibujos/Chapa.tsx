@@ -97,7 +97,7 @@ export function nombreDeCiudadDeDestino(destino?: string | null): string {
 export const LLENADO_IGUAL = 0.9
 
 /** (V18) Lo que llena su caja el aro de «Las cuatro estaciones» (sus tics llegan a 96,5 de 100): no se mide por trazos porque sus copos, pétalos y destellos se salen de la caja y encogían el aro (salía pequeño en «Mi colección»). */
-export const LLENADO_CUATRO_ESTACIONES = 0.97
+export const LLENADO_CUATRO_ESTACIONES = 1.054 // (V96e) su aro se veía ~10 % más grande que el de las demás piezas (sus copos y pétalos se salen de la caja): ahora ocupa lo mismo
 
 /**
  * (V12) Los logros de viajero, todos del MISMO tamaño: una caja cuadrada de `tam` y, dentro, el dibujo, medido (la unión de sus trazos visibles, sin los brillos ni los textos) y escalado y centrado para que llene
@@ -190,6 +190,8 @@ export function ChapaDibujo({
   logro, escalon, tam = 88, bloqueado = false, animada = false, progreso, ciudad: ciudadDada, destino, igual = false, numero, de, formar = false,
 }: { numero?: number | string | null; de?: number | null; formar?: boolean; ciudad?: string; destino?: string; logro: string; escalon?: string | number | null; tam?: number; bloqueado?: boolean; animada?: boolean; progreso?: number | string; igual?: boolean }) {
   const n = escalon == null ? null : Number(escalon)
+  // (V96e) Los exclusivos SIEMPRE están vivos, como en Design (se balancean, el brillo los barre y las luces se mueven; con «reducir movimiento», quietos: `dib-mov` lo respeta). Con `dib-quieto` también se quedaba sin hacerse «por partes».
+  const viva = animada || Boolean(EXCLUSIVOS[logro])
   let dibujo: ReactNode = null
   let alto = tam
   let gradoDibujado: number | undefined
@@ -235,7 +237,7 @@ export function ChapaDibujo({
 
   if (igual) {
     return (
-      <span data-chapa-logro={logro} data-chapa-grado={gradoDibujado} className={animada ? 'dib-mov' : 'dib-quieto'} style={{ display: 'inline-block', width: tam, height: tam, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}>
+      <span data-chapa-logro={logro} data-chapa-grado={gradoDibujado} className={viva ? 'dib-mov' : 'dib-quieto'} style={{ display: 'inline-block', width: tam, height: tam, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}>
         <CajaIgual tam={tam} fijo={EXCLUSIVOS[logro] ? 1 : logro === 'cuatro_estaciones' ? LLENADO_CUATRO_ESTACIONES : undefined}>
           <span style={{ display: 'inline-block', width: tam, height: alto }}>
             <Suspense fallback={null}>{dibujo}</Suspense>
@@ -248,7 +250,7 @@ export function ChapaDibujo({
     <span
       data-chapa-logro={logro}
       data-chapa-grado={gradoDibujado}
-      className={animada ? 'dib-mov' : 'dib-quieto'}
+      className={viva ? 'dib-mov' : 'dib-quieto'}
       style={{ display: 'inline-block', width: tam, height: alto, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}
     >
       <Suspense fallback={null}>{dibujo}</Suspense>

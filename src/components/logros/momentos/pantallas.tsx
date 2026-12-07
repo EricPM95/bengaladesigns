@@ -347,8 +347,42 @@ function chapaDe(m: Momento): { logro: string; escalon: string | number | null }
   if (m.tipo === 'pais') return { logro: 'paises', escalon: Number(m.n ?? 1) }
   return { logro: 'continentes', escalon: null }
 }
+/** (V96e) Los cuatro exclusivos (Viajero fundador, Edición Cero, Primeras huellas, la edición del año): su pantalla es la de su ficha, en azul noche. */
+const EXCLUSIVOS_DE_VIAJERO = new Set(['fundador', 'probador', 'pionero', 'edicion_anio'])
+export const esMomentoExclusivo = (m: Momento): boolean => m.tipo === 'viajero' && EXCLUSIVOS_DE_VIAJERO.has(s(m, 'logro'))
+/** El fondo azul noche de la ficha en grande de un exclusivo (el mismo de `FichaAzul`). */
+const FONDO_EXCLUSIVO = 'radial-gradient(ellipse 120% 70% at 50% 0%,#232B52 0%,#10142A 55%,#0A0D1C 100%)'
+
+/**
+ * (V96e, Design «Emblemas Exclusivos») EL EXCLUSIVO, al ganarlo y en [Volver a ver]: la pieza se construye parte a parte («Se forman por partes», ~7,5 s) y sigue viva (balanceo, brillo y luces); la etiqueta dice «EXCLUSIVO» y el fondo
+ * es el azul noche de su ficha (nunca el marrón de los logros de viajero). Los textos entran cuando la pieza ya casi está formada; con «reducir movimiento», enseguida y sin construirse.
+ */
+function PantallaExclusivo({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
+  const m = pantalla.momentos[0]
+  const ch = chapaDe(m)
+  const reducido = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const t = reducido ? 0.6 : 6.4
+  return (
+    <PantallaOscura etiqueta={m.nombre} fondo={FONDO_EXCLUSIVO} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${t + 1}s`}>
+      <Estrellas n={18} />
+      <Centro>
+        <Vuelo estilo={{ marginBottom: 10 }}>
+          <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', inset: -30, borderRadius: '50%', background: 'radial-gradient(circle,rgba(255,226,170,.28),transparent 66%)', animation: 'moGlow 3.4s ease-in-out infinite' }} />
+          <div data-pieza-exclusivo={ch.logro} style={{ position: 'relative', opacity: 0, animation: 'moFade .5s .15s both' }}>
+            <Chapa logro={ch.logro} escalon={ch.escalon} destino={typeof m.destino === 'string' ? m.destino : undefined} numero={m.numero as number | undefined} de={m.de as number | undefined} formar tam={250} igual />
+          </div>
+        </Vuelo>
+        <Ojo en={`${t}s`}>Exclusivo</Ojo>
+        <Titulo en={`${t + 0.2}s`}>{tituloDeMomento(m)}</Titulo>
+        {m.linea && <Sub en={`${t + 0.4}s`}>{m.linea}</Sub>}
+      </Centro>
+    </PantallaOscura>
+  )
+}
+
 function PantallaChapa({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
   const m = pantalla.momentos[0]
+  if (esMomentoExclusivo(m)) return <PantallaExclusivo pantalla={pantalla} estado={null} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} />
   const ch = chapaDe(m)
   return (
     <PantallaOscura etiqueta={m.nombre} fondo={FONDO_CALIDO} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="2.6s">

@@ -4,24 +4,25 @@ import { EscudoDorado } from '../../dorados/Escudo'
 import type { FilaDeViajero, ItemGanado } from './api'
 
 /** El dibujo de una cosa ganada, con los dibujos que ya hay (`dibujos/`): ninguno se redibuja aquí. */
-export function DibujoDeItem({ item, tam, apagado = false }: { item: ItemGanado; tam: number; apagado?: boolean }): ReactNode {
+/** `vivo` (V96e): en la ficha en grande, lo que Design dibuja con movimiento se mueve (el emblema brilla, el logro de viajero se anima); con «reducir movimiento», quieto. Los exclusivos se mueven siempre. */
+export function DibujoDeItem({ item, tam, apagado = false, vivo = false }: { item: ItemGanado; tam: number; apagado?: boolean; vivo?: boolean }): ReactNode {
   switch (item.tipo) {
     case 'sello':
       return <Sello id={item.sello ?? 'roma'} grado={(item.grado ?? 'bronce') as GradoDeSello} tam={tam} apagado={apagado} animado={false} />
     case 'coleccion':
       return <Insignia coleccion={item.coleccion ?? ''} completa tam={tam} />
     case 'sitio_unico':
-      return <Emblema id={item.emblema ?? ''} tam={tam} animado={false} />
+      return <Emblema id={item.emblema ?? ''} tam={tam} animado={vivo} />
     case 'emblema':
       // Solo se dibujan los emblemas ya encontrados (el servidor no manda los demás).
-      return <Emblema id={item.emblema ?? ''} tam={tam} animado={false} fecha={item.fecha} />
+      return <Emblema id={item.emblema ?? ''} tam={tam} animado={vivo} fecha={item.fecha} />
     case 'dorado':
       return <EscudoDorado dibujo={item.dibujo} tam={Math.round(tam * 0.9)} />
     case 'maravilla':
       return <MedallaDeSiete encendidas={[item.maravilla ?? '']} tam={tam} />
     case 'viajero':
     case 'exclusivo':
-      return <Chapa logro={item.def ?? ''} escalon={item.escalon === '' ? null : item.escalon} tam={tam} bloqueado={apagado} ciudad={item.lugar?.split(',')[0]} destino={item.destino ?? undefined} numero={item.numero} de={item.de} igual />
+      return <Chapa logro={item.def ?? ''} escalon={item.escalon === '' ? null : item.escalon} tam={tam} bloqueado={apagado} ciudad={item.lugar?.split(',')[0]} destino={item.destino ?? undefined} numero={item.numero} de={item.de} animada={vivo} igual />
   }
 }
 

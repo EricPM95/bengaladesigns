@@ -59,6 +59,12 @@ export function responder(ruta: string, _url: URL, c: Record<string, unknown>, o
   if (ruta === '/api/logros/ganados/vitrina' && metodo === 'PUT') {
     const balda = String(c.balda ?? '') as (typeof BALDAS)[number]
     const huecos = Array.isArray(c.huecos) ? c.huecos.map(String) : null
+    // (V96e) «Presumir de mi colección»: hasta 4 cosas ganadas de cualquier balda.
+    if (balda === ('presumir' as never)) {
+      if (!huecos || huecos.length > 4 || new Set(huecos).size !== huecos.length || huecos.some((k) => !actual.items.some((i) => i.clave === k))) return null
+      actual.vitrina.presumir = huecos
+      return { ok: true, vitrina: JSON.parse(JSON.stringify(actual.vitrina)) }
+    }
     if (!BALDAS.includes(balda) || !huecos || huecos.length > CABEN[balda]) return null
     const porClave = new Map<string, ItemGanado>(actual.items.map((i) => [i.clave, i]))
     if (huecos.some((k) => porClave.get(k)?.balda !== balda)) return null

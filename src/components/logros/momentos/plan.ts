@@ -128,10 +128,18 @@ export function gradoAnterior(m: Momento): string | null {
   return GRADOS[i - 1]
 }
 
+/** (V96e) El sonido de cada exclusivo en el estudio (una tarjeta por cada uno; los mismos de la ficha). */
+const SONIDO_DE_EXCLUSIVO: Record<string, string> = { fundador: 'exclusivo_fundador', probador: 'exclusivo_cero', pionero: 'exclusivo_huellas', edicion_anio: 'exclusivo_anio' }
+
 /** El sonido de una pantalla: el de siempre por tipo, y para un sello que sube de grado, la medalla de ese grado (bronce < plata < oro < diamante). (V86c: antes vivía en `Reproductor`; ahora lo comparten el Reproductor y [Volver a ver].) */
 export function sonidoDeLaPantalla(p: { tipo: TipoPantalla; momentos: Momento[] }): string {
   // (V93c §4) La meta «La vuelta al mundo» (la vuelta entera) tiene su sonido propio; las otras ocho, el de logro de viajero.
   if (p.tipo === 'viajero' && esLaVueltaEntera(p.momentos[0])) return 'vuelta_completa'
+  // (V96e) Cada exclusivo suena con SU sonido del estudio (la misma tarjeta con su animación «Se forman por partes»), al ganarlo y en [Volver a ver].
+  if (p.tipo === 'viajero') {
+    const propio = SONIDO_DE_EXCLUSIVO[texto(p.momentos[0], 'logro')]
+    if (propio) return propio
+  }
   if (p.tipo === 'sello') {
     const g = String(p.momentos[0]?.grado ?? '')
     if (['bronce', 'plata', 'oro', 'diamante'].includes(g)) return `medalla_${g}`

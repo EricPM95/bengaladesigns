@@ -170,7 +170,7 @@ function PiezaAbierta({ g, abierta, cerrar }: { g: Ganados; abierta: Abierta; ce
             <span aria-hidden style={{ position: 'absolute', inset: 10, borderRadius: '50%', border: '2px solid #FFFFFF', opacity: 0, animation: 'vtBurst 1.6s .55s ease-out both' }} />
           </>
         )}
-        {item ? <DibujoDeItem item={item} tam={item.tipo === 'emblema' ? 170 : 180} /> : <MedallaDeSiete encendidas={pedestal.map((p) => p.maravilla ?? '')} tam={190} />}
+        {item ? <DibujoDeItem item={item} tam={item.tipo === 'emblema' ? 170 : 180} vivo /> : <MedallaDeSiete encendidas={pedestal.map((p) => p.maravilla ?? '')} tam={190} />}
       </div>
       <span style={{ marginTop: 14, ...ETIQUETA, color: '#F3D59A', animation: 'vtUp .5s .2s ease both' }}>{eye}</span>
       <span style={{ marginTop: 6, font: "400 30px/1.05 'Instrument Serif',serif", color: '#FFFDF8', textAlign: 'center', textWrap: 'balance' as never, animation: 'vtUp .5s .3s ease both' }}>{nombre}</span>

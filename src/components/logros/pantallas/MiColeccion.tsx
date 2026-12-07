@@ -94,7 +94,7 @@ function Hueco({ l, abrir }: { l: LogroDeColeccion; abrir: () => void }): ReactN
   const conPasos = pasos > 1 && hechos < pasos
   const pct = pasos > 0 ? Math.round((Math.min(hechos, pasos) / pasos) * 100) : 0
   return (
-    <button type="button" data-hueco-de-coleccion={l.id} data-con-barrita={conPasos ? '1' : '0'} onClick={abrir} style={{ minHeight: 190, border: '1px solid rgba(243,213,154,.16)', borderRadius: 22, background: hay ? 'linear-gradient(180deg,rgba(255,253,248,.08),rgba(255,253,248,.025))' : 'rgba(0,0,0,.18)', padding: '12px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'inherit' }}>
+    <button type="button" data-hueco-de-coleccion={l.id} data-con-barrita={conPasos ? '1' : '0'} onClick={abrir} style={{ height: 216, border: '1px solid rgba(243,213,154,.16)', borderRadius: 22, background: hay ? 'linear-gradient(180deg,rgba(255,253,248,.08),rgba(255,253,248,.025))' : 'rgba(0,0,0,.18)', padding: '12px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'inherit' }}>
       <span style={{ position: 'relative', width: 116, height: 116, borderRadius: '50%', background: 'radial-gradient(circle at 50% 60%,#080B1A,#12183A 70%)', boxShadow: 'inset 0 5px 10px rgba(0,0,0,.75),0 1px 0 rgba(243,213,154,.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {hay ? (
           <span style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.6))', display: 'flex' }}><ChapaDe l={l} tam={104} /></span>
@@ -104,17 +104,20 @@ function Hueco({ l, abrir }: { l: LogroDeColeccion; abrir: () => void }): ReactN
           </span>
         )}
       </span>
-      <span style={{ font: "400 17px/1.08 'Instrument Serif',serif", color: hay ? '#FFF3D6' : 'rgba(243,213,154,.55)', textWrap: 'balance', textAlign: 'center', padding: '0 4px' }}>{nombre}</span>
-      {conPasos && hay ? (
-        <>
-          <span aria-hidden data-barrita-de-coleccion style={{ width: '62%', height: 4, borderRadius: 4, background: 'rgba(255,253,248,.14)', overflow: 'hidden' }}>
-            <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#F3D59A' }} />
-          </span>
-          <span data-avance-de-coleccion style={{ font: "600 10px 'Geist Mono',monospace", color: 'rgba(243,213,154,.85)' }}>{`${hechos} de ${pasos}`}</span>
-        </>
-      ) : (
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', textTransform: 'uppercase', color: hay ? '#F3D59A' : 'rgba(243,213,154,.45)' }}>{hay ? 'Conseguido' : 'Por conseguir'}</span>
-      )}
+      {/* (V96e) Todas las piezas ocupan lo mismo: misma altura de hueco, el nombre en una caja de dos líneas y el pie en otra fija (con barrita o sin ella). */}
+      <span data-nombre-de-hueco style={{ minHeight: 37, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', font: "400 17px/1.08 'Instrument Serif',serif", color: hay ? '#FFF3D6' : 'rgba(243,213,154,.55)', textWrap: 'balance', textAlign: 'center', padding: '0 4px' }}>{nombre}</span>
+      <span data-pie-de-hueco style={{ minHeight: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 5, width: '100%' }}>
+        {conPasos && hay ? (
+          <>
+            <span aria-hidden data-barrita-de-coleccion style={{ width: '62%', height: 4, borderRadius: 4, background: 'rgba(255,253,248,.14)', overflow: 'hidden' }}>
+              <span style={{ display: 'block', height: '100%', width: `${pct}%`, background: '#F3D59A' }} />
+            </span>
+            <span data-avance-de-coleccion style={{ font: "600 10px 'Geist Mono',monospace", color: 'rgba(243,213,154,.85)' }}>{`${hechos} de ${pasos}`}</span>
+          </>
+        ) : (
+          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', textTransform: 'uppercase', color: hay ? '#F3D59A' : 'rgba(243,213,154,.45)' }}>{hay ? 'Conseguido' : 'Por conseguir'}</span>
+        )}
+        </span>
     </button>
   )
 }

@@ -95,7 +95,7 @@ export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cer
         <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', position: 'relative', padding: '0 18px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
           <span aria-hidden style={{ position: 'absolute', left: '50%', top: -20, width: 320, height: 330, marginLeft: -160, background: 'radial-gradient(ellipse 50% 80% at 50% 0%,rgba(255,226,170,.38),rgba(255,226,170,.06) 60%,transparent 75%)', clipPath: 'polygon(38% 0,62% 0,100% 100%,0 100%)', animation: 'vtSpot 5s ease-in-out infinite', pointerEvents: 'none' }} />
           <span data-dibujo-de-ficha-azul style={{ position: 'relative', marginTop: 10, display: 'flex', filter: 'drop-shadow(0 10px 22px rgba(0,0,0,.5))' }}>
-            <DibujoDeItem item={item} tam={esExclusivo ? 250 : 200} />
+            <DibujoDeItem item={item} tam={esExclusivo ? 250 : 200} vivo />
           </span>
           <span style={{ position: 'relative', font: `600 10.5px ${MONO}`, letterSpacing: '.18em', textTransform: 'uppercase', color: '#F3D59A' }}>{ojo}</span>
           <span style={{ position: 'relative', font: `400 38px/1.02 ${SERIF}`, textWrap: 'balance' as never }}>{nombre}</span>

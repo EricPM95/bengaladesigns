@@ -68,12 +68,14 @@ export function paginaDeDestino({ datos, destino, items, viaje = null, hoy = nul
     }
   })
 
-  const completas = colecciones.filter((c) => c.completa).length
+  // (V96e) La colección oculta de los Dorados no cuenta para el porcentaje del destino ni para sus números (el 100 % es lo de siempre).
+  const normales = colecciones.filter((c) => !c.dorados)
+  const completas = normales.filter((c) => c.completa).length
   const encontrados = e.secretos.encontrados_lista
     .map((x) => ({ id: x.id, nombre: x.nombre, linea: x.linea, fecha: fechaDe(x.en, tz), en: x.en }))
     .sort((a, b) => new Date(a.en) - new Date(b.en))
     .map(({ en: _en, ...resto }) => resto)
-  const totalPiezas = colecciones.length + e.secretos.total
+  const totalPiezas = normales.length + e.secretos.total
   const principal = sellos.find((s) => s.principal) ?? sellos[0] ?? null
 
   return {
@@ -90,7 +92,7 @@ export function paginaDeDestino({ datos, destino, items, viaje = null, hoy = nul
     emblemas: { total: e.secretos.total, encontrados: encontrados.length, faltan: e.secretos.total - encontrados.length, lista: encontrados, texto: e.secretos.texto },
     numeros: {
       colecciones_completas: completas,
-      colecciones_total: colecciones.length,
+      colecciones_total: normales.length,
       secretos_encontrados: encontrados.length,
       secretos_total: e.secretos.total,
       // La barra de la página: lo conseguido (colecciones completas + secretos) sobre lo que hay.

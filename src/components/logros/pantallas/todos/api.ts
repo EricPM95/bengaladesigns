@@ -129,6 +129,8 @@ export interface VitrinaGanada {
   exclusivos: string[]
   baldas: Record<BaldaCompleta, { huecos: string[]; elegida: boolean; hay_mas: boolean }>
   titulo: string | null
+  /** (V96e) Los emblemas que la persona eligió para «Presumir de mi colección» (claves, en orden); null = aún no ha elegido. */
+  presumir?: string[] | null
 }
 
 /** (V82) Un exclusivo que aún se puede ganar (P2b): cómo se consigue y hasta cuándo (AAAA-MM-DD). Los que ya no se pueden ganar no llegan nunca. */
@@ -158,6 +160,8 @@ export interface Ganados {
   sitios_unicos?: SitiosUnicos
   paises: PaisGanado[]
   vitrina: VitrinaGanada
+  /** (V96e) El día en que se creó la cuenta (AAAA-MM-DD): para «7 meses en JUTRIP». */
+  alta?: string | null
   /** (V95a) Los bloques dorados. Falta en lo guardado en el móvil antes de la V95a: se trata como vacío. */
   dorados?: BloqueDeDorados[]
 }
@@ -199,6 +203,14 @@ export const VACIA_DE_BALDA: Record<Balda, string> = { viajero: 'Tu primer logro
 /** Guarda una balda entera (hasta 4 claves). Devuelve la vitrina nueva o null si no se ha podido. */
 export async function guardarBalda(balda: BaldaCompleta, huecos: string[]): Promise<VitrinaGanada | null> {
   const r = await llamar<{ ok: boolean; vitrina?: VitrinaGanada }>('/api/logros/ganados/vitrina', { metodo: 'PUT', cuerpo: { balda, huecos } })
+  return r?.ok && r.vitrina ? r.vitrina : null
+}
+
+/**
+ * (V96e) Guarda los emblemas de «Presumir de mi colección» (hasta 4 cosas ganadas, en su orden), en el mismo JSON de la vitrina. Solo lo llama la persona al quitar o añadir uno (una petición PUT de ~200 bytes; devuelve la vitrina, ~1 KB).
+ */
+export async function guardarPresumir(claves: string[]): Promise<VitrinaGanada | null> {
+  const r = await llamar<{ ok: boolean; vitrina?: VitrinaGanada }>('/api/logros/ganados/vitrina', { metodo: 'PUT', cuerpo: { balda: 'presumir', huecos: claves } })
   return r?.ok && r.vitrina ? r.vitrina : null
 }
 

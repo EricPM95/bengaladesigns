@@ -21,6 +21,7 @@ const cargadores: { [T in Pantalla['t']]: Cargador<T> } = {
   mapa_plano: () => import('./MapaPlano'),
   sorteo: () => import('./sorteo/PaginaDelSorteo'),
   presumir: () => import('./TarjetaParaPresumir'),
+  sitios_unicos: () => import('./SitiosUnicos'),
   vuelta_mundo: () => import('./VueltaAlMundo'),
 }
 const perezosas = Object.fromEntries(Object.entries(cargadores).map(([t, c]) => [t, lazyReintentable(c as () => Promise<{ default: ComponentType<{ pantalla: Pantalla }> }>)])) as unknown as Record<Pantalla['t'], ComponentType<{ pantalla: Pantalla }>>

@@ -1,4 +1,3 @@
-import { BloqueDorados } from '../../dorados/BloqueDorados'
 import { useState, type ReactNode } from 'react'
 import { useFotoDeDestino } from '../destino/useFotoDeDestino'
 import { Sello, type GradoDeSello } from '../../dibujos'
@@ -7,7 +6,7 @@ import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type DestinoGanado, type FilaDeViajero, type Ganados, type PaisGanado } from './api'
 import { ChapaDeFila } from './dibujo'
 import { COLOR_DE_GRADO, FONDO_DE_GRADO, GRUPO, NOMBRE_DE_GRADO } from './formato'
-import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, CabeceraDeColeccion } from './Escaparates'
+import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, CabeceraDeColeccion, SALA } from './Escaparates'
 
 /**
  * «TODOS MIS LOGROS» (T1, T2): el resumen de arriba, «Por destino» con sus dos vistas (Destinos y Países), los logros de viajero por grupos con «Ver todo», Las 7 maravillas y los Exclusivos.
@@ -22,7 +21,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
   const abrirFicha = useHojasDeLogros((s) => s.abrirFicha)
   const enVitrina = new Set([...Object.values(g.vitrina.baldas).flatMap((b) => b.huecos)])
   return (
-    <main className="vt-oculto" data-todos style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 0 calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <main className="vt-oculto" data-todos style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
       <CabeceraDeColeccion g={g} />
 
       {g.por_destino.length > 0 && (
@@ -54,14 +53,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
         </>
       )}
 
-      {/* (V95a §6) Los bloques dorados: uno por destino con Dorados, primero los destinos donde ya se ha estado. */}
-      {(g.dorados ?? []).length > 0 && (
-        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10, padding: '0 16px' }}>
-          {(g.dorados ?? []).map((b) => (
-            <BloqueDorados key={b.destino} bloque={b} abrir={abrirFicha} />
-          ))}
-        </div>
-      )}
+      {/* (V96e) Los Dorados ya NO salen en la página principal de «Todos mis logros»: solo dentro de cada destino y, allí, desde que se encuentra el primero. */}
 
       {g.viajero.length > 0 && <span style={{ padding: '8px 20px 0', ...TITULO }}>Logros de viajero</span>}
       {g.viajero.map((grupo) => (
@@ -81,9 +73,12 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
         </div>
       ))}
 
-      <BloqueMaravillas g={g} />
-      <BloqueSitiosUnicos g={g} />
-      <BloqueExclusivos g={g} enVitrina={enVitrina} />
+      {/* (V96e) Las 7 maravillas, los sitios únicos y los exclusivos: UNA sola zona azul noche seguida, sin franjas crema entre ellas. */}
+      <div data-zona-azul style={{ flex: 'none', background: SALA, display: 'flex', flexDirection: 'column', paddingBottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)' }}>
+        <BloqueMaravillas g={g} />
+        <BloqueSitiosUnicos g={g} />
+        <BloqueExclusivos g={g} enVitrina={enVitrina} />
+      </div>
     </main>
   )
 }
@@ -191,10 +186,10 @@ function TarjetaDePais({ p, unicos = null }: { p: PaisGanado; unicos?: NonNullab
           )),
         )}
       </div>
-      {unicos && (
+      {/* (V96e) Solo lo conseguido, sin «X de Y». */}
+      {unicos && unicos.sitios.some((s) => s.ganado) && (
         <span data-unicos-del-pais={p.pais} style={{ font: "500 11px 'Geist Mono',monospace", color: 'rgba(28,34,48,.55)' }}>
-          Sitios únicos · {unicos.ganados} de {unicos.total}
-          {unicos.sitios.filter((s) => s.ganado).map((s) => ` · ${s.nombre}`).join('')}
+          Sitios únicos{unicos.sitios.filter((s) => s.ganado).map((s) => ` · ${s.nombre}`).join('')}
         </span>
       )}
     </div>
@@ -219,12 +214,12 @@ function TarjetaDeFila({ f, enVitrina, abrir }: { f: FilaDeViajero; enVitrina: b
   const conPasos = cuenta && !f.completo
   const p = f.objetivo > 0 ? Math.min(1, f.actual / f.objetivo) : 0
   return (
-    <button type="button" data-fila={f.id} data-ganado={f.ganado ? '1' : '0'} aria-label={`${f.nombre}${f.ganado ? '' : ' (por conseguir)'}`} onClick={abrir} data-tarjeta-de-viajero style={{ flex: 'none', width: 156, minHeight: 236, scrollSnapAlign: 'start', position: 'relative', border: 'none', borderRadius: 24, background: f.ganado ? '#FFFDF8' : '#F1EBDE', boxShadow: f.ganado ? '0 0 0 1.5px rgba(184,150,79,.55),0 16px 24px -18px rgba(110,80,24,.6)' : '0 0 0 1px rgba(28,34,48,.08)', padding: '16px 8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: '#1C2230' }}>
+    <button type="button" data-fila={f.id} data-ganado={f.ganado ? '1' : '0'} aria-label={`${f.nombre}${f.ganado ? '' : ' (por conseguir)'}`} onClick={abrir} data-tarjeta-de-viajero style={{ flex: 'none', width: 156, height: 240, scrollSnapAlign: 'start', position: 'relative', border: 'none', borderRadius: 24, background: f.ganado ? '#FFFDF8' : '#F1EBDE', boxShadow: f.ganado ? '0 0 0 1.5px rgba(184,150,79,.55),0 16px 24px -18px rgba(110,80,24,.6)' : '0 0 0 1px rgba(28,34,48,.08)', padding: '16px 8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: '#1C2230' }}>
       {f.ganado && <PinDeVitrinaLista enVitrina={enVitrina} />}
       <span data-medalla-de-viajero style={{ position: 'relative', width: 126, height: 126, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <ChapaDeFila fila={f} tam={126} />
       </span>
-      <span style={{ font: `400 19px/1.08 'Instrument Serif',serif`, color: f.ganado ? '#1C2230' : 'rgba(28,34,48,.5)', textWrap: 'balance' as never, textAlign: 'center' }}>{f.nombre}</span>
+      <span data-nombre-de-viajero style={{ minHeight: 41, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', font: `400 19px/1.08 'Instrument Serif',serif`, color: f.ganado ? '#1C2230' : 'rgba(28,34,48,.5)', textWrap: 'balance' as never, textAlign: 'center' }}>{f.nombre}</span>
       {conPasos ? (
         <>
           <span data-avance-de-viajero style={{ font: "600 10.5px 'Geist Mono',monospace", color: 'rgba(28,34,48,.6)' }}>{`${Math.min(f.actual, f.objetivo)} de ${f.objetivo}`}</span>
