@@ -1,15 +1,15 @@
 # Estado de la tanda V96
 
-**Última actualización: 7/12/26, 14:52**
+**Última actualización: 7/12/26, 16:12**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Parte 2: pestaña Exclusivos hecha, probando en pantalla
+Subiendo la tanda
 
 ## Qué falta
-pruebas, capturas, subida
+comprobar produccion
 
 ## Procesos abiertos ahora mismo
-- node: 4
-- esbuild: 1
+- node: 2
+- esbuild: 0
 - Chrome de prueba (con remote-debugging-port): 0
