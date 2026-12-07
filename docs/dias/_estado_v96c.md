@@ -1,13 +1,13 @@
-# Estado de la tanda unete1
+# Estado de la tanda v96c
 
-**Última actualización: 7/12/26, 20:47**
+**Última actualización: 7/12/26, 21:55**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-UNETE1 terminada y subida (3a465bb6); API reiniciada, Vite y Chrome de prueba cerrados
+Empezando: leyendo el prompt
 
 ## Qué falta
-Solo falta que Eric pegue MIGRACION_UNETE1.sql en Supabase
+Todo
 
 ## Procesos abiertos ahora mismo
 - node: 2
