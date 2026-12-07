@@ -110,3 +110,16 @@
 - [ ] Tus dos fotos, sin línea de crédito (tampoco en Perfil › Créditos).
 - [ ] Un día con muchos mensajes del compañero: el aviso de lluvia, nubes, viento o calor sale igual.
 - [ ] Decidir: si hay original más grande del Abate. (La línea «Foto: Eric Peña», quitada el 5-dic.)
+
+## V95d · El Dorado de prueba (probar en el iPhone, con tu cuenta de administrador)
+
+- [ ] Con el «Modo viajes de prueba» apagado, el botón «Pruebas» (o no existe en jutrip.app) no trae «Dorado de prueba».
+- [ ] Encender el modo, abrir «Pruebas»: abajo, «Dorado de prueba» con tres botones.
+- [ ] Con el móvil en la calle: «Poner un Dorado de prueba aquí cerca» (te pide la ubicación) → «Puesto a unos 300 m al norte de ti».
+- [ ] En HOY sale la tarjeta «Un Dorado de prueba anda cerca · A unos 300 m»; los metros bajan al caminar hacia el norte.
+- [ ] A 40 m, [¡Lo tengo delante!]; a unos 25 m con buena precisión se gana solo y sale «¡Has encontrado un Dorado de prueba!» con [Seguir].
+- [ ] La cruz lo esconde por hoy con [Deshacer].
+- [ ] «A 2 km, en coche»: tarjeta «A unos 2 km»; en el coche, [¡Lo hemos visto al pasar!] a menos de 100 m y se gana solo a unos 30 m.
+- [ ] «Quitar el Dorado de prueba» lo quita.
+- [ ] Al encontrarlo NO cambia nada: ni EXP, ni «Mi colección», ni la vitrina, ni el mapa de logros, ni el resumen del día.
+- [ ] Apagar el modo de pruebas: el Dorado de prueba desaparece de HOY.

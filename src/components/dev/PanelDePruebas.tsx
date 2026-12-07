@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { Route } from '../../lib/types'
 import { useRouteStore } from '../../store/useRouteStore'
 import { usePruebasUi } from '../../store/usePruebasUi'
 import { useModoPruebas } from '../../store/useModoPruebas'
+import { ponerDoradoDePrueba, quitarDoradoDePrueba, ubicacionAhora, useDoradoDePrueba } from '../../lib/doradoDePrueba'
 import { fijarVersion, pagoActivo } from '../../lib/pago'
 import { esEntornoDePrueba } from '../../lib/recomendaciones'
 import { fijarLluviaDePrueba, lluviaDePruebaActiva } from '../../lib/lluviaDePrueba'
@@ -57,6 +58,17 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
   const repintar = usePruebasUi((state) => state.repintar)
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
   const setSimulada = useRouteStore((state) => state.setDevSimulatedTodayIso)
+  // (V95d) El «Dorado de prueba»: solo con el modo de pruebas (administrador).
+  const modoPruebas = useModoPruebas((s) => s.activo)
+  const doradoDePrueba = useDoradoDePrueba()
+  const [avisoDorado, setAvisoDorado] = useState<string | null>(null)
+  const ponerDorado = async (enCoche: boolean) => {
+    setAvisoDorado('Buscando dónde estás…')
+    const donde = await ubicacionAhora()
+    if (!donde) return setAvisoDorado('No sé dónde estás: activa la ubicación del móvil y vuelve a probar.')
+    ponerDoradoDePrueba(donde, enCoche)
+    setAvisoDorado(enCoche ? 'Puesto a unos 2 km al norte de ti. Sale en HOY.' : 'Puesto a unos 300 m al norte de ti. Sale en HOY.')
+  }
 
   // La fecha elegida se recuerda mientras dure la sesión: al abrir un viaje (que la borra) se vuelve a poner.
   useEffect(() => {
@@ -146,6 +158,22 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
                   { clave: 'lluvia-no', texto: 'No', activa: !lluvia, onElegir: () => { fijarLluviaDePrueba(false); repintar() } },
                 ]}
               />
+            </div>
+          )}
+
+          {modoPruebas && (
+            <div data-dorado-prueba-panel className="mt-5 flex flex-col gap-2">
+              <span className="text-text/50" style={ojoStyle}>
+                Dorado de prueba
+              </span>
+              <Opciones
+                opciones={[
+                  { clave: 'dorado-pie', texto: 'Poner un Dorado de prueba aquí cerca', activa: Boolean(doradoDePrueba && !doradoDePrueba.en_coche), onElegir: () => void ponerDorado(false) },
+                  { clave: 'dorado-coche', texto: 'A 2 km, en coche', activa: Boolean(doradoDePrueba?.en_coche), onElegir: () => void ponerDorado(true) },
+                  { clave: 'dorado-quitar', texto: 'Quitar el Dorado de prueba', activa: false, onElegir: () => { quitarDoradoDePrueba(); setAvisoDorado('Quitado.') } },
+                ]}
+              />
+              <p className="text-[13px] text-text/60">{avisoDorado ?? 'Solo en este móvil: no suma nada.'}</p>
             </div>
           )}
         </HojaAbajo>
