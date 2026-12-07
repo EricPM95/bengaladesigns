@@ -14,11 +14,11 @@
 </helmet>
 <div style="min-height:100vh;background:radial-gradient(ellipse 70% 60% at 50% 20%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 24px 80px;font-family:'Geist',system-ui,sans-serif;color:#1C2230;display:flex;justify-content:center;gap:48px;flex-wrap:wrap;align-items:flex-start">
   <div style="position:relative;width:390px;height:844px;flex:none;border-radius:50px;overflow:hidden;background:#F6EFE0;color:#1C2230;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
-    <div onPointerDown="{{ pd }}" ref="{{ mref }}" style="position:absolute;left:0;top:0;width:390px;height:600px;touch-action:none;cursor:grab;background:#FFFDF8">{{ mapEl }}</div>
+    <div onPointerDown="{{ pd }}" ref="{{ mref }}" style="position:absolute;left:0;top:0;width:390px;height:600px;touch-action:none;cursor:grab;background:#BFD9E6">{{ mapEl }}</div>
     
-    <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:50%;top:420px;transform:translateX(-50%);font:500 11px 'Geist';letter-spacing:.04em;color:rgba(28,34,48,.5);pointer-events:none;white-space:nowrap">Arrastra y haz zoom</div></sc-if>
+    <sc-if value="{{ showHint }}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:50%;top:420px;transform:translateX(-50%);font:500 11px 'Geist';letter-spacing:.04em;color:rgba(28,34,48,.62);pointer-events:none;white-space:nowrap;text-shadow:0 0 6px rgba(255,255,255,.7)">Arrastra y haz zoom</div></sc-if>
     
-    <div style="position:absolute;left:0;right:0;top:0;height:210px;background:linear-gradient(180deg,#FFFDF8 30%,rgba(255,253,248,.75) 65%,rgba(255,253,248,0));pointer-events:none"></div>
+    <div style="position:absolute;left:0;right:0;top:0;height:200px;background:linear-gradient(180deg,#F6EFE0 34%,rgba(246,239,224,.82) 66%,rgba(246,239,224,0));pointer-events:none"></div>
     <div style="position:absolute;left:0;right:0;top:420px;height:200px;background:linear-gradient(180deg,rgba(246,239,224,0),#F6EFE0 85%);pointer-events:none"></div>
     <span style="position:absolute;left:22px;top:30px;z-index:3;display:flex;align-items:center;gap:9px"><svg width="26" height="22" viewBox="0 0 230 190" fill="none" style="overflow:visible"><defs><linearGradient id="fpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6DC"></stop><stop offset=".3" stop-color="#F3D88F"></stop><stop offset=".55" stop-color="#C99A44"></stop><stop offset=".8" stop-color="#8E6820"></stop><stop offset="1" stop-color="#E9C77A"></stop></linearGradient></defs><path d="M115 14L129 82L196 104L129 126L115 194L101 126L34 104L101 82Z" fill="url(#fpg)" stroke="#6E5018" stroke-width="5" stroke-linejoin="round"></path><circle cx="115" cy="104" r="15" fill="#FFF6DC" stroke="#6E5018" stroke-width="4"></circle></svg><span style="font:500 21px/1 'Bodoni Moda',serif;letter-spacing:.14em;color:#8E6820">JU<span style="font-weight:400">T</span><span style="font-weight:400">R</span>I<span style="font-weight:400">P</span></span></span>
     <div style="position:absolute;left:22px;right:22px;top:84px;display:flex;flex-direction:column;gap:12px">
@@ -60,7 +60,7 @@
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:500 9.5px 'Geist Mono',monospace;letter-spacing:.14em;color:rgba(28,34,48,.55)">ORIGEN</span><input value="{{ oVal }}" onFocus="{{ fo }}" onInput="{{ onOq }}" placeholder="¿Desde qué ciudad sales?" style="width:100%;border:0;background:transparent;color:#1C2230;font:500 17px 'Geist';padding:0"></div>
       </div>
       <div style="height:62px;border-radius:18px;background:rgba(28,34,48,.06);border:1px solid {{ dBd }};display:flex;align-items:center;gap:14px;padding:0 16px">
-        <span style="width:14px;height:14px;flex:none;border-radius:50%;background:#E4405F;box-shadow:0 0 12px #E4405F"></span>
+        <span style="width:14px;height:14px;flex:none;border-radius:50%;background:#1C2230;box-shadow:0 0 0 3px rgba(233,199,122,.7)"></span>
         <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:500 9.5px 'Geist Mono',monospace;letter-spacing:.14em;color:rgba(28,34,48,.55)">DESTINO</span><input value="{{ dVal }}" onFocus="{{ fd }}" onInput="{{ onDq }}" placeholder="Elige uno de nuestros destinos" style="width:100%;border:0;background:transparent;color:#1C2230;font:500 17px 'Geist';padding:0"></div>
       </div>
       <div style="height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;font:600 16px 'Geist';background:{{ btnBg }};color:{{ btnFg }}">Trazar ruta</div>
@@ -141,7 +141,7 @@ class Component extends DCLogic {
     const X=x=>(x-c.cx)*k+195,Y=y=>(y-c.cy)*k+AY;
     const cv=this.curve();
     const kids=[];
-    kids.push(E('path',{key:'l',d:LAND,fill:'#E6D9BC',stroke:'rgba(28,34,48,.2)',strokeWidth:.8,vectorEffect:'non-scaling-stroke',transform:`translate(195 ${AY}) scale(${k}) translate(${-c.cx} ${-c.cy})`}));
+    kids.push(E('path',{key:'l',d:LAND,fill:'#F1E6C8',stroke:'rgba(110,92,58,.55)',strokeWidth:.7,vectorEffect:'non-scaling-stroke',transform:`translate(195 ${AY}) scale(${k}) translate(${-c.cx} ${-c.cy})`}));
     if(cv){
       const px=[X(cv.ox),Y(cv.oy)],py=[X(cv.dx),Y(cv.dy)],pc=[X(cv.cx),Y(cv.cy)];
       kids.push(E('path',{key:'a',d:`M${px[0]} ${px[1]}Q${pc[0]} ${pc[1]} ${py[0]} ${py[1]}`,fill:'none',stroke:'#B58A2E',strokeWidth:2,strokeDasharray:'2 7',strokeLinecap:'round',opacity:.9}));
@@ -157,9 +157,9 @@ class Component extends DCLogic {
       const label=sel||d.major||k>1.45;
       kids.push(E('g',{key:'d'+d.n,transform:`translate(${x} ${y})`,style:{cursor:'pointer',opacity:dim?.42:1,transition:'opacity .5s'},onClick:()=>{if(this.moved>6)return;this.set({dest:d,focus:null,dq:''});}},
         E('circle',{r:24,fill:'transparent'}),
-        E('circle',{r:sel?9:6,fill:'#E4405F',opacity:sel?.4:.3},E('animate',{attributeName:'r',values:sel?'9;17;9':'6;12;6',dur:sel?'2.2s':'3.4s',repeatCount:'indefinite'}),E('animate',{attributeName:'opacity',values:sel?'.5;0;.5':'.35;0;.35',dur:sel?'2.2s':'3.4s',repeatCount:'indefinite'})),
-        E('circle',{r:sel?6:4.4,fill:sel?'#C9264A':'#E4405F',stroke:'#FFFDF8',strokeWidth:sel?2:1.6,style:{filter:'drop-shadow(0 1px 2px rgba(120,20,40,.45))'}}),
-        label?E('text',{x:sel?12:9,y:4,fill:sel?'#8A1C36':'rgba(28,34,48,.78)',fontSize:sel?12.5:10,fontWeight:sel?600:500,style:{fontFamily:'Geist,sans-serif',paintOrder:'stroke',stroke:'rgba(255,255,255,.75)',strokeWidth:3}},d.n):null));});
+        E('circle',{r:sel?9:6,fill:'#B58A2E',opacity:sel?.45:.3},E('animate',{attributeName:'r',values:sel?'9;17;9':'6;12;6',dur:sel?'2.2s':'3.4s',repeatCount:'indefinite'}),E('animate',{attributeName:'opacity',values:sel?'.5;0;.5':'.35;0;.35',dur:sel?'2.2s':'3.4s',repeatCount:'indefinite'})),
+        E('circle',{r:sel?6:4.4,fill:'#1C2230',stroke:sel?'#E9C77A':'#FFFDF8',strokeWidth:sel?2.6:1.6,style:{filter:'drop-shadow(0 1px 2px rgba(10,20,40,.5))'}}),
+        label?E('text',{x:sel?12:9,y:4,fill:sel?'#1C2230':'rgba(28,34,48,.82)',fontSize:sel?12.5:10,fontWeight:sel?600:500,style:{fontFamily:'Geist,sans-serif',paintOrder:'stroke',stroke:'rgba(255,255,255,.75)',strokeWidth:3}},d.n):null));});
     const mapEl=E('svg',{width:390,height:600,viewBox:'0 0 390 600',style:{display:'block'}},kids);
     const q=nz(s.dq),match=DEST.filter(d=>!q||nz(d.n).includes(q));
     const destList=match.map(d=>({n:d.n,g:d.g,bd:s.dest&&s.dest.n===d.n?'#B58A2E':'rgba(28,34,48,.14)',pick:()=>this.set({dest:d,focus:null,dq:''})}));

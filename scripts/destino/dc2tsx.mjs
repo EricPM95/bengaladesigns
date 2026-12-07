@@ -21,7 +21,8 @@ const helmet = entre(dc, '<helmet>', '</helmet>') ?? ''
 const css = [...helmet.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1].trim()).join('\n')
 const plantilla = dc.replace(/<helmet>[\s\S]*?<\/helmet>/, '').trim()
 const cabecera = /<script type="text\/x-dc"([^>]*)>/.exec(src)
-const js = entre(src, cabecera[0], '</script>') ?? ''
+// (V96) «Exclusivo Roma Gira» de Design llega sin el «</script>» del final: si falta, se coge hasta el final del archivo.
+const js = entre(src, cabecera[0], '</script>') ?? src.slice(src.indexOf(cabecera[0]) + cabecera[0].length)
 const propsAttr = /data-props="([^"]*)"/.exec(cabecera[1])
 const props = propsAttr ? JSON.parse(propsAttr[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')) : {}
 const defectos = Object.fromEntries(Object.entries(props).filter(([k, v]) => !k.startsWith('$') && v && 'default' in v).map(([k, v]) => [k, v.default]))

@@ -22,7 +22,13 @@ const DoceMeses = lazy(() => import('./piezas/DoceMeses'))
 const CuatroEstaciones = lazy(() => import('./piezas/CuatroEstaciones'))
 const Continentes = lazy(() => import('./piezas/Continentes'))
 const Microestados = lazy(() => import('./piezas/Microestados'))
+// (V96) Los exclusivos son las piezas de Design «Emblemas Exclusivos»; ExclusivoHolo solo queda para la edición del año de un destino sin dibujo propio (todos menos Roma).
 const ExclusivoHolo = lazy(() => import('./piezas/ExclusivoHolo'))
+const ExclusivoFundador = lazy(() => import('./piezas/ExclusivoFundador'))
+const ExclusivoCero = lazy(() => import('./piezas/ExclusivoCero'))
+const ExclusivoRomaGira = lazy(() => import('./piezas/ExclusivoRomaGira'))
+const ExclusivoRomaSiluetas = lazy(() => import('./piezas/ExclusivoRomaSiluetas'))
+const ExclusivoLanzaSiluetas = lazy(() => import('./piezas/ExclusivoLanzaSiluetas'))
 const MedallaSiete = lazy(() => import('./MedallaSiete').then((m) => ({ default: m.MedallaSiete })))
 
 /** Familias con escalones: icono ('globo' y 'pin' los dibuja la propia medalla; el resto, un trazo), los números de sus escalones (los de `escalones[].n` de viajero.json) y, si no es 1, 2, 3…, el grado de cada uno. */
@@ -160,9 +166,29 @@ function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; childr
   )
 }
 
+/**
+ * (V96, Design «Emblemas Exclusivos») El dibujo de cada exclusivo. Viajero fundador, Edición Cero y la edición del año de Roma son piezas propias; «Primeras huellas» lleva la silueta de SU destino
+ * (Roma: los imprescindibles; Lanzarote: Timanfaya, la Cueva de los Verdes y el Jardín de Cactus): un destino nuevo añade la suya en `SILUETA_DE_PRIMERAS_HUELLAS`.
+ * `formar`: la animación «Se forman por partes» (la pieza se construye parte a parte; solo al ganarlo y en [Volver a ver]).
+ */
+export const SILUETA_DE_PRIMERAS_HUELLAS: Record<string, ReturnType<typeof lazy>> = { roma: ExclusivoRomaSiluetas, lanzarote: ExclusivoLanzaSiluetas }
+function dibujoDeExclusivo({ logro, tam, escalon, ciudad, destino, numero, de, formar }: { logro: string; tam: number; escalon?: string | number | null; ciudad: string; destino?: string; numero?: number | string | null; de?: number | null; formar: boolean }): ReactNode {
+  const build = formar ? 1 : 0
+  if (logro === 'fundador') return <ExclusivoFundador size={tam} build={build} />
+  if (logro === 'probador') return <ExclusivoCero size={tam} build={build} />
+  if (logro === 'pionero') {
+    const Silueta = SILUETA_DE_PRIMERAS_HUELLAS[destino ?? ''] ?? ExclusivoRomaSiluetas
+    return <Silueta size={tam} build={build} n={numero ?? ''} de={de ?? 100} />
+  }
+  const anio = String(escalon ?? new Date().getFullYear())
+  // La edición del año: Roma tiene su dibujo en Design; los demás destinos usan, hasta que Design dibuje el suyo, la pieza anterior con su paisaje (DECISIONES_V96).
+  if (/^roma$/i.test(ciudad)) return <ExclusivoRomaGira size={tam} build={build} rotulo={`${ciudad.toUpperCase()} ${anio}`} />
+  return <ExclusivoHolo kind="roma" size={tam} anio={anio} ciudad={ciudad} />
+}
+
 export function ChapaDibujo({
-  logro, escalon, tam = 88, bloqueado = false, animada = false, progreso, ciudad: ciudadDada, destino, igual = false,
-}: { ciudad?: string; destino?: string; logro: string; escalon?: string | number | null; tam?: number; bloqueado?: boolean; animada?: boolean; progreso?: number | string; igual?: boolean }) {
+  logro, escalon, tam = 88, bloqueado = false, animada = false, progreso, ciudad: ciudadDada, destino, igual = false, numero, de, formar = false,
+}: { numero?: number | string | null; de?: number | null; formar?: boolean; ciudad?: string; destino?: string; logro: string; escalon?: string | number | null; tam?: number; bloqueado?: boolean; animada?: boolean; progreso?: number | string; igual?: boolean }) {
   const n = escalon == null ? null : Number(escalon)
   let dibujo: ReactNode = null
   let alto = tam
@@ -194,7 +220,7 @@ export function ChapaDibujo({
   } else if (logro === 'cuatro_estaciones') {
     dibujo = <CuatroEstaciones got={progreso != null ? Number(progreso) : 4} size={tam} />
   } else if (EXCLUSIVOS[logro]) {
-    dibujo = <ExclusivoHolo kind={EXCLUSIVOS[logro]} size={tam} anio={escalon ?? undefined} ciudad={ciudadDada ?? nombreDeCiudadDeDestino(destino)} />
+    dibujo = dibujoDeExclusivo({ logro, tam, escalon, ciudad: ciudadDada ?? nombreDeCiudadDeDestino(destino), destino, numero, de, formar })
   } else if (logro === 'continentes') {
     alto = (tam * 154) / 140
     dibujo = <Continentes got={progreso != null ? String(progreso) : 'eu,na,sa'} size={tam} anim={animada} />

@@ -161,7 +161,7 @@ function Animacion({ id, escena, desde = 0, alFinal }: { id: string; escena?: st
   if (a.id === 'mensaje_suave' || a.id === 'mensaje_urgente' || a.id === 'notificacion') return <MensajeDeEjemplo cual={a.id} />
   if (a.id === 'vuelo') return <VueloDeEjemplo />
   if (a.id === 'sorteo') return <SorteoDeEjemplo />
-  if (a.id === 'exclusivo_holo') return <ExclusivoDeEjemplo />
+  if (a.id.startsWith('exclusivo_')) return <ExclusivoDeEjemplo cual={a.id as 'exclusivo_fundador' | 'exclusivo_cero' | 'exclusivo_huellas' | 'exclusivo_anio'} />
   // `boton` y `solo`: una pantalla sencilla con el gesto donde suena (o solo el nombre).
   return (
     <div data-visor-gesto={a.id} style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 100% at 50% 20%,#2A3050,#12172A)', color: '#FFFDF8', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22, fontFamily: "'Geist',sans-serif", padding: 30, textAlign: 'center' }}>

@@ -123,3 +123,10 @@
 - [ ] «Quitar el Dorado de prueba» lo quita.
 - [ ] Al encontrarlo NO cambia nada: ni EXP, ni «Mi colección», ni la vitrina, ni el mapa de logros, ni el resumen del día.
 - [ ] Apagar el modo de pruebas: el Dorado de prueba desaparece de HOY.
+
+## V96 · Los exclusivos (probar en el iPhone)
+- [ ] «Todos mis logros» › Exclusivos: Viajero fundador, Edición Cero, Primeras huellas · Roma y Roma 2027 con los dibujos nuevos.
+- [ ] Tocar uno: ficha con Conseguido, Nº (Cero y Huellas), Destino, Edición, Solo para; sin «Usar como mi título».
+- [ ] [Volver a ver]: la pieza se forma por partes.
+- [ ] Panel › Logros y sonidos › Sonidos: cuatro tarjetas de exclusivos con [Repetir animación].
+- [ ] Panel › Logros y sonidos › Exclusivos: cuatro tarjetas con «Se puede ganar», lista por orden y clasificación abajo; apagar uno y comprobar que nadie nuevo lo gana; dar Edición Cero por correo pone el siguiente número; en Herramientas ya no está «Dar Probador».

@@ -134,11 +134,11 @@ console.log('1b. La pestaña «Logros»: números de la tabla de logros y el sor
 }
 
 /* ───────── 2. El código: lo viejo fuera, Sonidos tal cual ───────── */
-console.log('2. El código: las 4 pestañas, sin lo que ya tiene su sitio, Sonidos sin tocar')
+console.log('2. El código: las 5 pestañas (V96: + Exclusivos), sin lo que ya tiene su sitio, Sonidos sin tocar')
 const carpeta = fs.readdirSync('src/components/panel/logros').map((f) => `src/components/panel/logros/${f}`)
 const todo = carpeta.map(leer).join('\n')
 const shell = leer('src/components/panel/logros/LogrosYSonidos.tsx')
-debe(/id: 'logros', nombre: 'Logros'/.test(shell) && /nombre: 'Qué tiene cada destino'/.test(shell) && /nombre: 'Sonidos'/.test(shell) && /nombre: 'Herramientas'/.test(shell) && !/Elegir fotos'/.test(shell.split('\n').filter((l) => !l.startsWith(' *')).join('\n')), 'pestanas', 'el código tiene las 4 pestañas de Design y ninguna «Elegir fotos»')
+debe(/id: 'logros', nombre: 'Logros'/.test(shell) && /nombre: 'Qué tiene cada destino'/.test(shell) && /nombre: 'Exclusivos'/.test(shell) && /nombre: 'Sonidos'/.test(shell) && /nombre: 'Herramientas'/.test(shell) && !/Elegir fotos'/.test(shell.split('\n').filter((l) => !l.startsWith(' *')).join('\n')), 'pestanas', 'el código tiene las pestañas (las 4 de Design + Exclusivos de la V96) y ninguna «Elegir fotos»')
 debe(/<AdminSonidos embebido \/>/.test(shell), 'sonidos', 'la pestaña Sonidos monta <AdminSonidos embebido /> sin tocarlo')
 debe(!/AvisosDeViajeros|DestinosPedidos|Avisos de viajeros'/.test(todo.replace(/\/\*\*[\s\S]*?\*\//g, '')), 'quitado', 'no queda «Avisos de viajeros» ni «Destinos pedidos» en esta sección')
 debe(!fs.existsSync('src/components/logros/AdminLogros.tsx'), 'quitado', 'el panel viejo (AdminLogros.tsx) ya no existe: no hay dos versiones')
@@ -166,7 +166,7 @@ const reglaTexto = (txt, donde) => {
   try {
     debe(await esperar(a, "Boolean(document.querySelector('[data-pestanas]'))", 120), 'pestanas', 'el panel abre «Logros y sonidos»')
     const nombres = await J(a, "JSON.stringify([...document.querySelectorAll('[data-pestanas] [role=tab]')].map((x) => x.textContent.trim()))")
-    debe(nombres.join('|') === 'Logros|Qué tiene cada destino|Sonidos|Herramientas', 'pestanas', `las 4 pestañas con sus nombres: ${nombres.join(' · ')}`)
+    debe(nombres.join('|') === 'Logros|Qué tiene cada destino|Exclusivos|Sonidos|Herramientas', 'pestanas', `las 5 pestañas con sus nombres: ${nombres.join(' · ')}`)
     const textoSeccion = () => a.evaluar("document.querySelector('[data-logros-pestana]')?.parentElement?.innerText ?? ''")
 
     // — Logros
@@ -293,7 +293,7 @@ const reglaTexto = (txt, donde) => {
     debe(await esperar(a, "Boolean(document.querySelector('[data-herramienta=\"mis-pruebas\"]'))", 60), 'herramientas', 'la pestaña Herramientas sale')
     await esperar(a, "Boolean(document.querySelector('[data-empezar-de-cero-boton]'))", 40)
     const hr = await J(a, `JSON.stringify({
-      probador: document.querySelector('[data-herramienta="probador"]').innerText,
+      probador: document.querySelector('[data-herramienta="probador"]')?.innerText ?? '',
       botones: [...document.querySelectorAll('[data-herramienta="mis-pruebas"] button')].map((b) => b.innerText.trim()),
       cero: document.querySelector('[data-que-borra="cero"]')?.innerText ?? '',
       reinicio: document.querySelector('[data-que-borra="reinicio"]')?.innerText ?? '',
@@ -301,11 +301,11 @@ const reglaTexto = (txt, donde) => {
       codeContenido: Boolean(document.querySelector('[data-para-code-contenido]')),
       orden: [...document.querySelectorAll('[data-herramienta], [data-para-code]')].map((x) => x.getAttribute('data-herramienta') ?? 'para-code'),
     })`)
-    debe(/Dar «Probador»/.test(hr.probador) && /correo de la cuenta/.test(hr.probador) && /Dar insignia Probador/.test(hr.probador), 'herramientas', 'Dar «Probador»: correo e insignia')
+    debe(hr.probador === '', 'herramientas', '(V96) «Dar Probador» ya no está en Herramientas: pasó a la pestaña Exclusivos (Edición Cero), sin duplicar')
     debe(hr.botones.join('|') === 'Ver la app sin pase|Empezar de cero|Reiniciar mis pruebas', 'herramientas', `Mis pruebas: ${hr.botones.join(' · ')}`)
     debe(/viajes/.test(hr.cero) && /logros/.test(hr.cero) && /pases/.test(hr.cero) && /La cuenta se queda/.test(hr.cero), 'borra', `debajo de [Empezar de cero]: «${hr.cero.slice(0, 90)}…»`)
     debe(/día de prueba de HOY/.test(hr.reinicio) && /No toca tus viajes/.test(hr.reinicio), 'borra', `debajo de [Reiniciar mis pruebas]: «${hr.reinicio.slice(0, 90)}…»`)
-    debe(hr.orden.join('|') === 'probador|mis-pruebas|cuentas-que-no-cuentan|para-code' && hr.codePlegado === 'false' && !hr.codeContenido, 'herramientas', '«Para Code» está plegado y al final')
+    debe(hr.orden.join('|') === 'mis-pruebas|cuentas-que-no-cuentan|para-code' && hr.codePlegado === 'false' && !hr.codeContenido, 'herramientas', '«Para Code» está plegado y al final')
     // Los dos botones de borrar piden confirmar y [Cancelar] no borra
     await clic(a, '[data-reiniciar-boton]')
     await quieto(a, 300)

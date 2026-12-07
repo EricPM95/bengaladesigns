@@ -26,8 +26,9 @@ console.log('1. El servidor (exclusivos abiertos)')
   const ganados = (ahora) => construirGanados({ datos: e.datos, catalogos: e.catalogos, items: e.items, cuentan: e.cuentan, viajes: e.viajes, perfil: { vitrina: { baldas: {}, titulo: null } }, ahora: new Date(ahora) })
   const g26 = ganados('2026-10-20T10:00:00Z')
   const abiertos = g26.exclusivos_abiertos ?? []
-  debe(abiertos.length > 0 && abiertos.every((x) => x.anio === '2026' && x.hasta === '2026-12-31'), 'abiertos-este-anio', `solo salen las ediciones de este año con su fecha: ${JSON.stringify(abiertos.map((x) => x.clave))}`)
-  debe(abiertos.some((x) => x.destino === 'lanzarote') && !abiertos.some((x) => x.destino === 'roma'), 'lo-ganado-no-sale', 'Roma 2026 (ya ganada) no sale como «aún se puede ganar»; Lanzarote 2026 sí')
+  // (V96, Eric: «la ficha solo la ve quien ya lo tiene») ya no salen exclusivos por conseguir.
+  debe(abiertos.length === 0, 'abiertos-este-anio', `el servidor ya no manda exclusivos por conseguir: ${JSON.stringify(abiertos.map((x) => x.clave))}`)
+  debe(!abiertos.some((x) => x.destino === 'roma'), 'lo-ganado-no-sale', 'Roma 2026 (ya ganada) no sale como «aún se puede ganar»')
   debe(abiertos.every((x) => /^Visita .+ en 2026$/.test(x.como)), 'como-se-consigue', `lleva «Visita … en 2026»: ${abiertos[0]?.como}`)
   debe(!abiertos.some((x) => /probador|fundador|pionero/.test(x.clave)), 'solo-las-que-se-pueden-ganar', 'el Probador, el fundador y el pionero nunca salen como abiertos')
   const g27 = ganados('2027-02-03T10:00:00Z')
@@ -140,12 +141,12 @@ try {
   await a.esp(900)
   const ex = await J("JSON.stringify({ tuyos: [...document.querySelectorAll('[data-exclusivo][data-estado=tuyo]')].map((e) => e.getAttribute('data-exclusivo')), abiertos: [...document.querySelectorAll('[data-exclusivo][data-estado=se-puede-ganar]')].map((e) => e.getAttribute('data-exclusivo') + '|' + e.textContent), nota: document.querySelector('[data-solo-una-vez]')?.textContent, hasta: [...document.querySelectorAll('[data-hasta]')].map((e) => e.textContent) })")
   debe(ex.tuyos.length >= 2, 'ex-tuyos', `salen los tuyos: ${ex.tuyos.length}`)
-  debe(ex.abiertos.length === 1 && /lanzarote/.test(ex.abiertos[0]) && /Visita Lanzarote en 2026/.test(ex.abiertos[0]), 'ex-abierto-en-silueta', `sale el que aún se puede ganar, con cómo: ${ex.abiertos}`)
-  debe(ex.hasta.length === 1 && ex.hasta[0] === 'Hasta el 31 de diciembre', 'ex-hasta', `y hasta cuándo: ${ex.hasta}`)
+  debe(ex.abiertos.length === 0, 'ex-abierto-en-silueta', `ya no sale ninguno por conseguir (V96): ${ex.abiertos}`)
+  debe(ex.hasta.length === 0, 'ex-hasta', `ni «Hasta el 31 de diciembre»: ${ex.hasta}`)
   debe(!ex.abiertos.some((x) => /2025|probador/.test(x)) && !ex.tuyos.some((x) => /abierto:/.test(x)), 'ex-cerrado-no-sale', 'un exclusivo que ya no se puede ganar no sale')
   debe(/Solo se consiguen una vez: son tuyos para siempre/.test(ex.nota ?? ''), 'ex-texto', 'el texto «Solo se consiguen una vez: son tuyos para siempre»')
   const silueta = await a.evaluar("(() => { const c = document.querySelector('[data-exclusivo][data-estado=se-puede-ganar]'); return !!c && [...c.querySelectorAll('span')].some((e) => getComputedStyle(e).filter.includes('brightness(0)')) })()")
-  debe(silueta, 'ex-silueta', 'el que aún se puede ganar va en silueta')
+  debe(!silueta, 'ex-silueta', 'ninguno va en silueta')
   await a.captura('docs/dias/V82_capturas/P2b_app.jpg')
 
   /* 6. La vitrina solo en lo conseguido */
@@ -170,7 +171,7 @@ try {
   debe((await pastillas()).join() === 'puesto', 'v-exclusivo-pastilla', `el exclusivo ganado lleva la pastilla «En tu vitrina»: ${await pastillas()}`)
   await a.captura('docs/dias/V82_capturas/N2_app.jpg')
   const botonesAzul = await J("JSON.stringify([...document.querySelectorAll('[data-ficha-azul] button')].map((b) => b.textContent.trim()).filter(Boolean))")
-  debe(botonesAzul.includes('Compartir') && botonesAzul.includes('Volver a ver') && botonesAzul.some((t) => /título/.test(t)), 'v-mismos-botones', `los mismos botones con los mismos nombres: ${botonesAzul}`)
+  debe(botonesAzul.includes('Compartir') && botonesAzul.includes('Volver a ver') && !botonesAzul.some((t) => /título/.test(t)), 'v-mismos-botones', `[Compartir] y [Volver a ver], sin «Usar como mi título» (V96): ${botonesAzul}`)
   await cerrarFicha()
   await ficha(maravilla.c)
   debe(await a.evaluar("!!document.querySelector('[data-ficha-azul]')"), 'v-azul-maravilla', 'una maravilla abre la ficha azul')
@@ -178,8 +179,8 @@ try {
   await ficha(emblema.c)
   debe(await a.evaluar("!!document.querySelector('[data-ficha-azul]')"), 'v-azul-emblema', 'un emblema oculto abre la ficha azul')
   await cerrarFicha()
-  await ficha('abierto:edicion_anio:lanzarote:2026')
-  debe((await pastillas()).length === 0 && (await a.evaluar("!!document.querySelector('[data-entendido]') && /Visita Lanzarote en 2026/.test(document.querySelector('[data-ficha-azul]').textContent) && /Hasta el 31 de diciembre/.test(document.querySelector('[data-ficha-azul]').textContent)")), 'v-abierto-sin-vitrina', 'el exclusivo que aún no tienes: sin pastilla, con cómo y hasta cuándo')
+  // (V96) La ficha de un exclusivo por conseguir ya no existe.
+  debe((await pastillas()).length === 0, 'v-abierto-sin-vitrina', 'sin ficha de un exclusivo por conseguir')
   await cerrarFicha()
   // Una colección a medias (Lanzarote, 4 de 7) NO ofrece la vitrina; una conseguida sí.
   await a.evaluar("window.__demoDestino?.modo?.('parcial'); import('/src/lib/logrosDemo_ganados.ts').then((m) => { m.ponerLanzarote(4); return true })")

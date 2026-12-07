@@ -38,6 +38,12 @@ const repoPG = {
     return salida
   },
   probadorDe: async (u) => (await S("select ganado_en from public.achievements where user_id = $1 and logro = 'viajero:probador'", [u]))[0]?.ganado_en?.toISOString?.() ?? null,
+  // (V96) El número de Edición Cero: su puesto entre quienes lo tienen, por el orden en que se dio.
+  ordenProbador: async (u) => {
+    const f = await S("select user_id from public.achievements where logro = 'viajero:probador' order by ganado_en, user_id", [])
+    const i = f.findIndex((x) => x.user_id === u)
+    return i < 0 ? null : i + 1
+  },
   ultimaFrase: async (u) => (await S('select frase from public.achievements where user_id = $1 and frase is not null order by ganado_en desc limit 1', [u]))[0]?.frase ?? null,
   sinPaseDe: async (u) => Boolean((await S('select activo from public.admin_sin_pase where user_id = $1', [u]))[0]?.activo),
   ponerSinPase: async (u, activo) => {
@@ -88,6 +94,26 @@ const repoPG = {
   guardarSuscripcion: (u, e, c) => S('insert into public.push_suscripciones (user_id, endpoint, claves) values ($1,$2,$3::jsonb) on conflict (endpoint) do nothing', [u, e, JSON.stringify(c)]),
   contarLogros: () => S('select * from public.logro_contar()'),
   usuarioPorEmail: async (e) => (await S('select id, email from auth.users where email = $1', [e]))[0] ?? null,
+  // (V96) Lo del Panel › Exclusivos, con la misma forma que server/logros/repo.js.
+  contarProbadores: async () => Number((await S("select count(*)::int as n from public.achievements where logro = 'viajero:probador'", []))[0].n),
+  exclusivosApagados: async () => {
+    const f = (await S("select value from public.app_config where key = 'exclusivos_apagados'", []))[0]
+    return Array.isArray(f?.value) ? f.value.map(String) : []
+  },
+  ponerExclusivosApagados: (lista) => S("insert into public.app_config (key, value) values ('exclusivos_apagados', $1::jsonb) on conflict (key) do update set value = excluded.value, updated_at = now()", [JSON.stringify([...new Set(lista)])]),
+  exclusivosGanados: async (logros, maximo) => {
+    const salida = {}
+    for (const e of logros) {
+      const filas = await S('select user_id, destino, escalon, ganado_en from public.achievements where logro = $1 order by ganado_en, user_id limit $2', [e.logro, maximo])
+      const total = Number((await S('select count(*)::int as n from public.achievements where logro = $1', [e.logro]))[0].n)
+      salida[e.id] = { filas, total }
+    }
+    return salida
+  },
+  personasDe: async (ids) => {
+    const f = await S('select u.id, u.email, t.nombre from auth.users u left join public.travelers t on t.id = u.id where u.id = any($1::uuid[])', [ids])
+    return f.map((x) => ({ id: x.id, nombre: String(x.nombre ?? '').trim(), email: x.email ?? '' }))
+  },
   darProbador: (u, cuando) => S("insert into public.achievements (user_id, logro, escalon, destino, ganado_en) values ($1, 'viajero:probador', '', '*', $2) on conflict do nothing returning *", [u, cuando]),
 }
 function normalizarHecho(f) {

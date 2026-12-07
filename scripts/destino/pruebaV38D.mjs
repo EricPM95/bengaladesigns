@@ -84,7 +84,7 @@ for (const id of ['emblema', 'emblema_lanzarote', 'emblema_maravilla']) {
 console.log('3. Ningún archivo suena en dos momentos distintos de una misma animación sin fila propia')
 {
   // Lo que es el MISMO suceso repetido (no dos momentos): un clic por cada fila que aparece, los dos brillos que caen detrás de los fuegos. Se dice aquí, a la vista.
-  const MISMO_SUCESO = { primer_dia: ['clic'], fuegos: ['brillo'], sorteo: ['brillo'], exclusivo_holo: ['brillo'] } // V92: el sorteo y el holo de los exclusivos repiten el brillo a propósito (sonidos de Eric)
+  const MISMO_SUCESO = { primer_dia: ['clic'], fuegos: ['brillo'], sorteo: ['brillo'], exclusivo_fundador: ['brillo'], exclusivo_cero: ['brillo'], exclusivo_huellas: ['brillo'], exclusivo_anio: ['brillo'] } // V92: el sorteo y el holo de los exclusivos repiten el brillo a propósito (sonidos de Eric)
   const repetidos = []
   let animaciones = 0
   for (const a of E.ANIMACIONES) {

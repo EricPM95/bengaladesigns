@@ -34,6 +34,7 @@
 import { quienEs, archivosDe } from '../cuentas.js'
 import { cargarCatalogo, validarDatos } from './datos.js'
 import { simular } from './servicio.js'
+import { EXCLUSIVOS, IDS_DE_EXCLUSIVOS, MAXIMO_POR_EXCLUSIVO, armarPanelDeExclusivos, estaApagado, idsParaNombrar } from './exclusivos.js'
 import { edicionVigente } from './exp.js'
 import { logrosYVisibilidad, llevarAVitrina } from './vistas.js'
 import { enviarAvisosPendientes, pushActivo } from './avisos.js'
@@ -223,11 +224,36 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
     if (!datos.destinos[destino]) return res.status(400).json({ ok: false, error: 'Ese destino no tiene logros.' })
     res.json({ ok: true, pasos: simular({ datos, catalogos, destino, inicio: b.inicio, fin: b.fin, pasos: Array.isArray(b.pasos) ? b.pasos.slice(0, 200) : [], con_quien: b.con_quien ?? null, salida: b.salida ?? null, alta_cuenta: b.alta_cuenta ?? null }) })
   }))
+  // (V96) Edición Cero por correo (el botón vive en Panel › Logros y sonidos › Exclusivos). Con «Se puede ganar» apagado no se da; el número es el siguiente (se cuenta por el orden en que se dio). Máximo: el límite de Edición Cero (50).
   app.post('/api/admin/logros/probador', conAdmin(async (req, res) => {
     const objetivo = req.body?.user_id ? { id: String(req.body.user_id) } : await repo.usuarioPorEmail(String(req.body?.email ?? ''))
     if (!objetivo) return res.status(404).json({ ok: false, error: 'No hay ninguna cuenta con ese email.' })
+    if (estaApagado(await servicio.exclusivosApagados(), 'cero')) return res.status(409).json({ ok: false, apagado: true, error: 'Edición Cero está apagada: enciende «Se puede ganar» para darla.' })
+    const de = datos.ajustes?.probador?.limite ?? null
+    const antes = await repo.probadorDe(objetivo.id)
+    if (antes) return res.json({ ok: true, ya_lo_tenia: true, numero: await repo.ordenProbador(objetivo.id), de })
+    if (de != null && typeof repo.contarProbadores === 'function' && (await repo.contarProbadores()) >= de) return res.status(409).json({ ok: false, lleno: true, error: `Ya están los ${de} de Edición Cero.` })
     await repo.darProbador(objetivo.id, ahora().toISOString())
-    res.json({ ok: true })
+    res.json({ ok: true, ya_lo_tenia: false, numero: await repo.ordenProbador(objetivo.id), de })
+  }))
+  // (V96) La pestaña «Exclusivos» del Panel: las cuatro tarjetas (quién lo tiene, por orden; interruptor) y la clasificación. UNA lectura al abrir la pestaña (ver `exclusivosGanados` y `personasDe` en repo.js: ≤ ~60 KB).
+  app.get('/api/admin/exclusivos', conAdmin(async (_req, res) => {
+    const ganados = await repo.exclusivosGanados(EXCLUSIVOS, MAXIMO_POR_EXCLUSIVO)
+    const personas = await repo.personasDe(idsParaNombrar(ganados))
+    res.json(armarPanelDeExclusivos({ ganados, personas, apagados: await servicio.exclusivosApagados(), datos }))
+  }))
+  // (V96) El interruptor «Se puede ganar»: se guarda en `app_config` (sin migración) y vale ya para todos los destinos a la vez en Primeras huellas y la edición del año.
+  app.post('/api/admin/exclusivos/interruptor', conAdmin(async (req, res) => {
+    const id = String(req.body?.id ?? '')
+    if (!IDS_DE_EXCLUSIVOS.includes(id) || typeof req.body?.activo !== 'boolean') return res.status(400).json({ ok: false, error: 'Falta decir cuál y si se enciende o se apaga.' })
+    const ahoraApagados = await servicio.exclusivosApagados()
+    const nuevos = req.body.activo ? ahoraApagados.filter((x) => x !== id) : [...new Set([...ahoraApagados, id])]
+    try {
+      await servicio.ponerExclusivosApagados(nuevos)
+    } catch {
+      return res.status(500).json({ ok: false, error: 'No se ha podido guardar. Todo queda como estaba.' })
+    }
+    return res.json({ ok: true, id, se_puede_ganar: req.body.activo })
   }))
   // Reiniciar MIS pruebas (tanda 9): solo el administrador y solo su propia cuenta (el `uid` sale de la sesión; si el cuerpo trae otro, se ignora). Pide confirmar.
   app.post('/api/admin/logros/reiniciar-mis-pruebas', conAdmin(async (req, res, usuario) => {

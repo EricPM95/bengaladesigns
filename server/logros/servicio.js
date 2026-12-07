@@ -29,6 +29,7 @@ import { elegirRetos, queEnsenar, retoDelDia, retosDelDia, sitiosCerca, sitiosCo
 import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, tocaPreguntar } from './pase.js'
 import { clavesSuperadas, vitrinaDeGanados } from './pantallas/ganados.js'
 import { mapaDeLogros } from './mapa.js'
+import { sinExclusivosApagados } from './exclusivos.js'
 import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, resumen, sitiosDeLaRuta } from './vistas.js'
 
 const CON_QUIEN = { solo: 'solo', couple: 'pareja', group: 'amigos', family: 'familia' }
@@ -162,6 +163,29 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (lecturaLigera.size > 200) lecturaLigera.delete(lecturaLigera.keys().next().value)
     return c
   }
+  /**
+   * (V96) Los exclusivos apagados desde el Panel («Se puede ganar»): una lectura de app_config guardada 5 minutos en la memoria del servidor (≈ 1 lectura cada 5 min por instancia, ~60 bytes). Sin repo o sin la fila: ninguno apagado.
+   */
+  let apagadosEn = 0
+  let apagadosLista = []
+  async function exclusivosApagados() {
+    if (typeof repo.exclusivosApagados !== 'function') return []
+    if (Date.now() - apagadosEn < 5 * 60 * 1000) return apagadosLista
+    try {
+      apagadosLista = await repo.exclusivosApagados()
+    } catch {
+      apagadosLista = []
+    }
+    apagadosEn = Date.now()
+    return apagadosLista
+  }
+  /** (V96) Guarda cuáles están apagados y refresca la memoria al momento (el Panel). */
+  async function ponerExclusivosApagados(lista) {
+    await repo.ponerExclusivosApagados(lista)
+    apagadosLista = [...new Set(lista)]
+    apagadosEn = Date.now()
+    return apagadosLista
+  }
   async function cargar(userId, { ligero = false } = {}) {
     // (V9) TODAS las lecturas a la vez, en una sola ronda (antes el perfil y los referidos esperaban a las otras seis y la invitación, a todas): cada ronda al servidor de datos son ~150-300 ms.
     const [hechos, filas, logros, cuenta, pionero, probador, perfil, referidos, invitador, paisVive] = await Promise.all(ligero ? [[], repo.viajesDe(userId), repo.logrosDe(userId, { ligero: true }), null, {}, null, null, [], undefined, null] : [
@@ -208,9 +232,10 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     // (V90) Los destinos visitados en excursiones de un día (de las rutas ya cargadas: 0 consultas nuevas).
     const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).map((x) => ({ ...x, trip_id: f.id })))
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso }
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados() }
   }
-  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] })
+  // (V96) Un exclusivo apagado en el Panel no se gana nuevo (lo que la persona ya tenía guardado se queda).
+  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => sinExclusivosApagados(calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }), c.exclusivos_apagados, c.logros?.length ? new Set(aMapa(c.logros).keys()) : new Set())
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
   const aIso = (v) => (v instanceof Date ? v.toISOString() : v)
   /** Lo ganado (filas de la base) como el cerebro lo entiende: clave → { logro, escalon, destino, trip_id, en }. */
@@ -231,7 +256,12 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   async function respuestaDeNuevos(userId, antes, despues, c, hechosDespues = c.hechos, global = {}) {
     const nuevos = diferencia(antes, despues, datos.ajustes)
     const ultima = await repo.ultimaFrase(userId)
-    const momentos = armarMomentos({ datos, nuevos, despues, antes, ultimaFrase: ultima, azar, viajes: c.viajes, catalogos })
+    // (V96) El número de Primeras huellas y de Edición Cero, SOLO si lo nuevo los trae (casi nunca): el orden de llegada ya lo guarda `logro_orden_pionero`; el de Edición Cero sale del orden en que se dio (sin tabla nueva).
+    // Cuándo: solo al ganar uno de los dos. Cuánto baja: 1 llamada por destino con pionero (un número) y, para Edición Cero, ≤ 50 filas de 2 columnas (~3 KB).
+    const numeros = {}
+    if (nuevos.some((it) => it.logro === 'viajero:pionero')) numeros.pionero = await repo.ordenPionero(userId)
+    if (nuevos.some((it) => it.logro === 'viajero:probador') && typeof repo.ordenProbador === 'function') numeros.probador = await repo.ordenProbador(userId)
+    const momentos = armarMomentos({ datos, nuevos, despues, antes, ultimaFrase: ultima, azar, viajes: c.viajes, catalogos, numeros })
     const frases = Object.fromEntries(momentos.filter((m) => m.tipo === 'emblema').map((m) => [m.clave, { frase: m.frase }]))
     const concedidos = await conceder(userId, nuevos, frases, global)
     const claves = new Set(concedidos.map((it) => it.clave))
@@ -1250,7 +1280,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

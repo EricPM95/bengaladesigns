@@ -55,10 +55,11 @@ export function elegirFrase(frases, ultima, azar = Math.random) {
  * @param {Map}    e.antes       todo lo ganado antes
  * @param {string|null} e.ultimaFrase  la última frase de suspense que vio esta persona
  * @param {object} [e.viajes]    (V39) los viajes conocidos { [trip_id]: { destino… } }: de ahí sale el país de «Tu país» cuando lo ganado viene de la base (sin la marca del cálculo)
+ * @param {object} [e.numeros]   (V96) el número de orden de lo exclusivo: { pionero: { [destino]: n }, probador: n } (Primeras huellas «37 / 100», Edición Cero «Nº 07 / 50»); sin él, el momento no lleva número
  * @param {Function} [e.azar]
  * @returns {Array<object>} los momentos, en orden
  */
-export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = null, azar = Math.random, viajes = null, catalogos = null }) {
+export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = null, azar = Math.random, viajes = null, catalogos = null, numeros = null }) {
   const ajustes = datos.ajustes
   // (V91) El nombre del sitio («Panteón») para el resumen del sitio: del catálogo del destino; sin catálogo, no se pone (el resumen cae a «Este sitio»).
   const nombreDe = (destino, id) => (catalogos && id ? nombreDeSitio(catalogos, destino, id) : null)
@@ -144,7 +145,10 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const vals = { ciudad: dd?.ciudad ?? '', anio: it.escalon, total: dd?.emblemas?.length ?? '', limite: dd?.pionero?.limite ?? '', n: it.escalon, pais }
       const nombre = rellenar(esc?.nombre ?? def?.nombre ?? id, vals)
       const linea = esc?.linea ? rellenar(esc.linea, vals) : (loQueConsigues(def, it.escalon) ?? rellenar(def?.linea ?? '', vals))
-      salida.push({ tipo: 'viajero', cat: 'viajero', clave: it.clave, logro: id, escalon: it.escalon, destino: it.destino, nombre: MAYUS(nombre), linea, primera_vez: true, en: it.en })
+      // (V96) El número de orden de Primeras huellas (el puesto entre los viajeros de ese destino) y de Edición Cero (el orden en que se dio); sin saberlo, no se pone.
+      const numero = id === 'pionero' ? (numeros?.pionero?.[it.destino] ?? null) : id === 'probador' ? (numeros?.probador ?? null) : null
+      const de = id === 'pionero' ? (dd?.pionero?.limite ?? null) : id === 'probador' ? (ajustes.probador?.limite ?? null) : null
+      salida.push({ tipo: 'viajero', cat: 'viajero', clave: it.clave, logro: id, escalon: it.escalon, destino: it.destino, nombre: MAYUS(nombre), linea, ...(numero != null ? { numero, de } : {}), primera_vez: true, en: it.en })
     }
   }
 

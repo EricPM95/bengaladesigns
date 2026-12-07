@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Chapa, Emblema, MedallaDeSiete } from '../../dibujos'
+import { Emblema, MedallaDeSiete } from '../../dibujos'
 import { FinalSieteMaravillas } from '../../momentos/FinalSieteMaravillas'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useLogrosPantallas } from '../useLogrosPantallas'
-import { useHojasDeLogros, type ExclusivoAbierto, type Ganados, type ItemGanado } from './api'
+import { useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
-import { hastaDe } from './formato'
 import { cifrasDeColeccion, numerosDeColeccion } from './numeros'
 import type { Momento } from '../../../../lib/logros'
 
@@ -187,13 +186,12 @@ function PinMas({ puesto }: { puesto: boolean }): ReactNode {
 }
 
 /**
- * El escaparate de los exclusivos: salen TUS exclusivos (en color) y los que AÚN se pueden ganar (en silueta, con cómo se consiguen y hasta cuándo); NUNCA los que ya no se pueden ganar.
+ * El escaparate de los exclusivos: salen SOLO TUS exclusivos (V96, Eric: «la ficha solo la ve quien ya lo tiene»; ya no salen los que aún se pueden ganar en silueta ni «Hasta el 31 dic»).
  * Debajo, «Solo se consiguen una vez: son tuyos para siempre» y [Presumir de mi colección].
  */
 export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<string> }): ReactNode {
-  const abiertos: ExclusivoAbierto[] = g.exclusivos_abiertos ?? []
   const abrir = (clave: string) => useHojasDeLogros.getState().abrirFicha(clave)
-  if (g.exclusivos.length === 0 && abiertos.length === 0) return null
+  if (g.exclusivos.length === 0) return null
   return (
     <div data-exclusivos style={{ flex: 'none', background: SALA, color: '#FFFDF8', padding: '30px 16px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <span style={{ padding: '0 4px', font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO_CLARO }}>EXCLUSIVOS</span>
@@ -204,21 +202,6 @@ export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<
         {g.exclusivos.map((x: ItemGanado) => (
           <button key={x.clave} type="button" data-exclusivo={x.clave} data-estado="tuyo" onClick={() => abrir(x.clave)} style={{ position: 'relative', border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex' }}>
             <Hornacina ancho="100%" dentro={<><PinMas puesto={enVitrina.has(x.clave)} /><DibujoDeItem item={x} tam={124} /><span style={{ position: 'relative', font: `400 19px/1.1 ${SERIF}` }}>{x.nombre}</span></>} />
-          </button>
-        ))}
-        {abiertos.map((x) => (
-          <button key={x.clave} type="button" data-exclusivo={x.clave} data-estado="se-puede-ganar" onClick={() => abrir(x.clave)} style={{ position: 'relative', border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex' }}>
-            <Hornacina
-              ancho="100%"
-              dentro={
-                <>
-                  <span aria-hidden style={{ position: 'relative', display: 'flex', filter: 'brightness(0) opacity(.38)' }}><Chapa logro={x.def} escalon={x.anio} ciudad={x.ciudad} tam={124} igual /></span>
-                  <span style={{ position: 'relative', font: `400 19px/1.1 ${SERIF}` }}>{x.nombre}</span>
-                  <span data-hasta style={{ position: 'relative', font: `600 9.5px/1.3 ${MONO}`, letterSpacing: '.04em', color: ORO_CLARO }}>{hastaDe(x.hasta)}</span>
-                  <span style={{ position: 'relative', font: "500 12px/1.25 'Geist'", color: 'rgba(255,253,248,.72)' }}>{x.como}</span>
-                </>
-              }
-            />
           </button>
         ))}
       </div>

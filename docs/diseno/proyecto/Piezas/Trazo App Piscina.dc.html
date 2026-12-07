@@ -35,7 +35,7 @@ a:hover{color:#1C2230}
     <span style="font:400 30px/1 'Instrument Serif',serif">Trazo</span>
     <span style="font:500 10px/1 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2,rgba(28,34,48,.55))">rutas a medida</span>
   </div>
-  <h2 style="margin:0;font:400 50px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">Tu viaje se construye <em style="color:var(--acc,#0B2A5B)">mientras eliges.</em></h2>
+  <h2 style="margin:0;font:400 50px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">Tu viaje se construye <em style="color:var(--acc,#1C2230)">mientras eliges.</em></h2>
   <div style="display:flex;flex-direction:column;gap:2px">
     <sc-for list="{{ stepsList }}" as="s" hint-placeholder-count="6">
       <div style="display:flex;align-items:center;gap:14px;padding:9px 0;border-top:1px solid var(--track,rgba(28,34,48,.08))">
@@ -65,17 +65,17 @@ a:hover{color:#1C2230}
         <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}" fill="{{ p.f }}"></circle>
       </sc-for>
       <path d="{{ arcFull }}" fill="none" stroke="rgba(255,190,30,.4)" stroke-width="1" stroke-dasharray="2 5" vector-effect="non-scaling-stroke"></path>
-      <path d="{{ arcPart }}" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke:var(--acc,#0B2A5B)"></path>
+      <path d="{{ arcPart }}" fill="none" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" style="stroke:var(--acc,#1C2230)"></path>
       <sc-for list="{{ ends }}" as="c" hint-placeholder-count="0">
         <g>
-          <circle cx="{{ c.x }}" cy="{{ c.y }}" r="{{ c.halo }}" fill="#0B2A5B" opacity=".18"></circle>
-          <circle cx="{{ c.x }}" cy="{{ c.y }}" r="{{ c.r }}" fill="{{ c.fill }}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="stroke:var(--acc,#0B2A5B)"></circle>
+          <circle cx="{{ c.x }}" cy="{{ c.y }}" r="{{ c.halo }}" fill="#1C2230" opacity=".18"></circle>
+          <circle cx="{{ c.x }}" cy="{{ c.y }}" r="{{ c.r }}" fill="{{ c.fill }}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="stroke:var(--acc,#1C2230)"></circle>
           <text x="{{ c.x }}" y="{{ c.ty }}" font-size="{{ c.fs }}" text-anchor="middle" style="fill:var(--ink,#1C2230)" font-family="Geist Mono, monospace" letter-spacing=".08em">{{ c.code }}</text>
         </g>
       </sc-for>
       <sc-if value="{{ veh }}" hint-placeholder-val="{{ false }}">
         <g>
-          <circle cx="{{ veh.x }}" cy="{{ veh.y }}" r="{{ veh.halo }}" fill="#0B2A5B" opacity=".3"></circle>
+          <circle cx="{{ veh.x }}" cy="{{ veh.y }}" r="{{ veh.halo }}" fill="#1C2230" opacity=".3"></circle>
           <circle cx="{{ veh.x }}" cy="{{ veh.y }}" r="{{ veh.r }}" fill="#fff"></circle>
         </g>
       </sc-if>
@@ -106,7 +106,7 @@ a:hover{color:#1C2230}
       <button onClick="{{ back }}" aria-label="Atrás" style="width:36px;height:36px;flex:none;border-radius:50%;border:1px solid rgba(28,34,48,.14);background:rgba(255,255,255,0.80);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#1C2230;font-size:16px;cursor:pointer;opacity:{{ backO }};pointer-events:{{ backPe }};transition:opacity .4s">←</button>
       <div style="flex:1;display:flex;gap:4px">
         <sc-for list="{{ segs }}" as="sg" hint-placeholder-count="6">
-          <div style="flex:1;height:3px;border-radius:3px;background:var(--track,rgba(28,34,48,.14));overflow:hidden"><div style="height:100%;width:{{ sg.w }};background:#0B2A5B;border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)"></div></div>
+          <div style="flex:1;height:3px;border-radius:3px;background:var(--track,rgba(28,34,48,.14));overflow:hidden"><div style="height:100%;width:{{ sg.w }};background:#1C2230;border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)"></div></div>
         </sc-for>
       </div>
       <span style="font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;color:var(--ink2,rgba(28,34,48,.7));min-width:30px;text-align:right">{{ stepLabel }}</span>
@@ -116,15 +116,15 @@ a:hover{color:#1C2230}
         <span style="height:28px;display:inline-flex;align-items:center;font:400 12px 'Geist';color:var(--ink2,rgba(28,34,48,.5))">Tu viaje irá apareciendo aquí</span>
       </sc-if>
       <sc-for list="{{ chips }}" as="ch" hint-placeholder-count="0">
-        <span style="flex:none;height:28px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border-radius:999px;background:rgba(255,255,255,0.90);border:1px solid rgba(28,34,48,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font:500 12px 'Geist';color:#1C2230;white-space:nowrap;animation:chipIn .55s cubic-bezier(.2,.8,.2,1) both"><span style="width:5px;height:5px;border-radius:50%;background:#0B2A5B"></span>{{ ch }}</span>
+        <span style="flex:none;height:28px;padding:0 11px;display:inline-flex;align-items:center;gap:7px;border-radius:999px;background:rgba(255,255,255,0.90);border:1px solid rgba(28,34,48,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font:500 12px 'Geist';color:#1C2230;white-space:nowrap;animation:chipIn .55s cubic-bezier(.2,.8,.2,1) both"><span style="width:5px;height:5px;border-radius:50%;background:#1C2230"></span>{{ ch }}</span>
       </sc-for>
     </div>
   </div>
 
   <!-- 1 · Origen / destino -->
   <div data-screen-label="01 Ruta" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc0.o }};transform:{{ sc0.t }};filter:{{ sc0.f }};pointer-events:{{ sc0.pe }}">
-    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">01 — Ruta</div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">¿De dónde sales y <em style="color:var(--acc,#0B2A5B)">a dónde vas?</em></h1>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">01 — Ruta</div>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">¿De dónde sales y <em style="color:var(--acc,#1C2230)">a dónde vas?</em></h1>
     <div style="flex:1;position:relative;min-height:0">
       <sc-if value="{{ showSug }}" hint-placeholder-val="{{ false }}">
         <div style="position:absolute;left:0;right:0;bottom:10px;max-height:100%;overflow:auto;background:rgba(255,255,255,0.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(28,34,48,.09);border-radius:22px;padding:8px;display:flex;flex-direction:column;animation:chipIn .35s ease both">
@@ -161,7 +161,7 @@ a:hover{color:#1C2230}
       </label>
       <div style="height:1px;background:rgba(28,34,48,.08);margin:0 18px 0 46px"></div>
       <label style="display:flex;align-items:center;gap:16px;padding:16px 70px 16px 18px;cursor:text">
-        <span style="width:11px;height:11px;border-radius:50%;background:#0B2A5B;flex:none;box-shadow:0 0 0 4px rgba(255,190,30,.18)"></span>
+        <span style="width:11px;height:11px;border-radius:50%;background:#1C2230;flex:none;box-shadow:0 0 0 4px rgba(255,190,30,.18)"></span>
         <span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0">
           <span style="font:500 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">Destino</span>
           <input ref="{{ dRef }}" value="{{ dVal }}" placeholder="¿A dónde?" onFocus="{{ focusD }}" onBlur="{{ blur }}" onChange="{{ onQuery }}" style="background:transparent;border:none;outline:none;color:#1C2230;font:400 26px/1.1 'Instrument Serif',serif;padding:0;width:100%">
@@ -172,7 +172,7 @@ a:hover{color:#1C2230}
           <span style="position:absolute;left:23px;top:-22px;height:44px;border-left:1px dashed rgba(28,34,48,.3)"></span>
           <div style="height:1px;background:rgba(28,34,48,.08);margin:0 18px 0 46px"></div>
           <label style="display:flex;align-items:center;gap:16px;padding:14px 16px 14px 18px;cursor:text">
-            <span style="position:relative;width:11px;height:11px;border-radius:50%;background:#FFFFFF;border:2px solid #0B2A5B;flex:none;box-shadow:0 0 0 4px rgba(255,190,30,.18)"></span>
+            <span style="position:relative;width:11px;height:11px;border-radius:50%;background:#FFFFFF;border:2px solid #1C2230;flex:none;box-shadow:0 0 0 4px rgba(255,190,30,.18)"></span>
             <span style="display:flex;flex-direction:column;gap:4px;flex:1;min-width:0">
               <span style="font:500 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55)">{{ x.label }}</span>
               <input value="{{ x.v }}" placeholder="{{ x.ph }}" onChange="{{ x.set }}" style="background:transparent;border:none;outline:none;color:#1C2230;font:400 24px/1.1 'Instrument Serif',serif;padding:0;width:100%">
@@ -183,20 +183,20 @@ a:hover{color:#1C2230}
       </sc-for>
       <sc-if value="{{ canAddMore }}" hint-placeholder-val="{{ false }}">
         <div style="height:1px;background:rgba(28,34,48,.08);margin:0 18px 0 46px"></div>
-        <button onClick="{{ addStop }}" style="width:100%;min-height:52px;border:none;background:transparent;display:flex;align-items:center;gap:14px;padding:6px 18px 8px 12px;cursor:pointer;color:#0B2A5B;border-radius:0 0 24px 24px" style-hover="background:rgba(11,42,91,.04)">
-          <span style="width:24px;height:24px;flex:none;border-radius:50%;border:1.5px dashed rgba(11,42,91,.5);display:flex;align-items:center;justify-content:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
+        <button onClick="{{ addStop }}" style="width:100%;min-height:52px;border:none;background:transparent;display:flex;align-items:center;gap:14px;padding:6px 18px 8px 12px;cursor:pointer;color:#1C2230;border-radius:0 0 24px 24px" style-hover="background:rgba(28,34,48,.04)">
+          <span style="width:24px;height:24px;flex:none;border-radius:50%;border:1.5px dashed rgba(28,34,48,.5);display:flex;align-items:center;justify-content:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span>
           <span style="font:italic 400 19px 'Instrument Serif',serif">Añadir otra ciudad</span>
         </button>
       </sc-if>
       <button onClick="{{ swap }}" aria-label="Intercambiar" style="position:absolute;right:16px;top:{{ swapTop }};transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(28,34,48,.14);background:#FFFFFF;color:#1C2230;font-size:18px;cursor:pointer" style-hover="background:#EEF2FA">⇅</button>
     </div>
-    <button onClick="{{ toLoad }}" style="margin-top:12px;height:58px;flex:none;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ cta0.o }};pointer-events:{{ cta0.pe }};transition:opacity .35s,transform .2s" style-active="transform:scale(.98)">{{ ctaTxt }}</button>
+    <button onClick="{{ toLoad }}" style="margin-top:12px;height:58px;flex:none;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ cta0.o }};pointer-events:{{ cta0.pe }};transition:opacity .35s,transform .2s" style-active="transform:scale(.98)">{{ ctaTxt }}</button>
   </div>
 
   <!-- 2 · Calculando -->
   <div data-screen-label="02 Calculando" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc1.o }};transform:{{ sc1.t }};filter:{{ sc1.f }};pointer-events:{{ sc1.pe }}">
-    <div style="display:flex;align-items:center;gap:8px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">{{ loadEyebrow }}</div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 40px/1.02 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance"><sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">Conectando <em style="color:var(--acc,#0B2A5B)">{{ oName }}</em> con <em style="color:var(--acc,#0B2A5B)">{{ dName }}</em></sc-if><sc-if value="{{ loadDone }}" hint-placeholder-val="{{ false }}">¿Cómo quieres llegar a <em style="color:var(--acc,#0B2A5B)">{{ dName }}</em>?</sc-if></h1>
+    <div style="display:flex;align-items:center;gap:8px;font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">{{ loadEyebrow }}</div>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 40px/1.02 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance"><sc-if value="{{ notDone }}" hint-placeholder-val="{{ true }}">Conectando <em style="color:var(--acc,#1C2230)">{{ oName }}</em> con <em style="color:var(--acc,#1C2230)">{{ dName }}</em></sc-if><sc-if value="{{ loadDone }}" hint-placeholder-val="{{ false }}">¿Cómo quieres llegar a <em style="color:var(--acc,#1C2230)">{{ dName }}</em>?</sc-if></h1>
     <div style="flex:1"></div>
     <div style="background:rgba(255,255,255,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(28,34,48,.1);border-radius:24px;padding:18px 18px 12px;min-height:0;overflow:auto;scrollbar-width:none" ref="{{ mPanel }}">
       <div style="display:flex;justify-content:space-between;font:500 10px 'Geist Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:rgba(28,34,48,.55);padding-bottom:8px;border-bottom:1px solid rgba(28,34,48,.08)">
@@ -208,7 +208,7 @@ a:hover{color:#1C2230}
             <button onClick="{{ m.pick }}" disabled="{{ m.dis }}" style="width:calc(100% + 20px);margin:0 -10px;display:grid;grid-template-columns:112px minmax(0,1fr) 64px;align-items:center;gap:12px;padding:{{ m.pad }} 10px;min-height:44px;border:none;border-radius:14px;background:{{ m.bg }};color:#1C2230;text-align:left;cursor:{{ m.cur }};opacity:{{ m.op }};transition:opacity .4s,background .35s">
               <span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0">
                 <span style="font:500 15px 'Geist';color:{{ m.col }};transition:color .4s;white-space:nowrap">{{ m.k }}</span>
-                <sc-if value="{{ m.rec }}" hint-placeholder-val="{{ false }}"><span style="height:16px;padding:0 6px;display:inline-flex;align-items:center;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 9px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase">Recomendado</span><span style="font:400 11px/1.25 'Geist';color:rgba(28,34,48,.7);white-space:normal">{{ m.why }}</span></sc-if>
+                <sc-if value="{{ m.rec }}" hint-placeholder-val="{{ false }}"><span style="height:16px;padding:0 6px;display:inline-flex;align-items:center;border-radius:999px;background:#1C2230;color:#FFFFFF;font:600 9px 'Geist Mono',monospace;letter-spacing:.08em;text-transform:uppercase">Recomendado</span><span style="font:400 11px/1.25 'Geist';color:rgba(28,34,48,.7);white-space:normal">{{ m.why }}</span></sc-if>
               </span>
               <div style="height:4px;border-radius:4px;background:rgba(28,34,48,.08);overflow:hidden"><div style="height:100%;width:{{ m.w }};background:{{ m.bar }};border-radius:4px;transition:background .4s"></div></div>
               <span style="font:500 12px 'Geist Mono',monospace;text-align:right;color:{{ m.col }};transition:color .4s;white-space:nowrap">{{ m.st }}</span>
@@ -242,7 +242,7 @@ a:hover{color:#1C2230}
           <sc-if value="{{ camper }}" hint-placeholder-val="{{ false }}">
             <p style="margin:12px 4px 0;font:400 13px/1.45 'Geist';color:var(--ink,#1C2230);text-wrap:pretty;animation:chipIn .45s cubic-bezier(.2,.8,.2,1) both">{{ camperNote }}</p>
           </sc-if>
-          <button onClick="{{ toDates }}" style="height:58px;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ ctaM.o }};pointer-events:{{ ctaM.pe }};transition:opacity .35s" style-active="transform:scale(.98)">Ir en {{ ctaMode }} · Continuar</button>
+          <button onClick="{{ toDates }}" style="height:58px;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ ctaM.o }};pointer-events:{{ ctaM.pe }};transition:opacity .35s" style-active="transform:scale(.98)">Ir en {{ ctaMode }} · Continuar</button>
         </div>
       </sc-if>
     </div>
@@ -250,8 +250,8 @@ a:hover{color:#1C2230}
 
   <!-- 3 · Fechas -->
   <div data-screen-label="03 Fechas" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc2.o }};transform:{{ sc2.t }};filter:{{ sc2.f }};pointer-events:{{ sc2.pe }}">
-    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">03 — Fechas</div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 40px/1.02 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">¿Cuándo llegas a <em style="color:var(--acc,#0B2A5B)">{{ dName }}</em>?</h1>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">03 — Fechas</div>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 40px/1.02 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">¿Cuándo llegas a <em style="color:var(--acc,#1C2230)">{{ dName }}</em>?</h1>
     <div style="flex:1;min-height:12px"></div>
     <div style="background:rgba(255,255,255,0.90);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(28,34,48,.1);border-radius:24px;padding:16px 14px 14px">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px">
@@ -273,14 +273,14 @@ a:hover{color:#1C2230}
     </div>
     <div style="display:flex;gap:10px;margin-top:12px">
       <button onClick="{{ noDates }}" style="flex:1;height:58px;border-radius:999px;border:1px solid rgba(28,34,48,.2);background:rgba(255,255,255,0.80);color:#1C2230;font:500 15px 'Geist';cursor:pointer" style-hover="background:rgba(28,34,48,.08)">Aún no sé mis fechas</button>
-      <button onClick="{{ toSeason }}" style="flex:1;height:58px;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ cta2.o }};pointer-events:{{ cta2.pe }};transition:opacity .35s">Continuar</button>
+      <button onClick="{{ toSeason }}" style="flex:1;height:58px;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ cta2.o }};pointer-events:{{ cta2.pe }};transition:opacity .35s">Continuar</button>
     </div>
   </div>
 
   <!-- 5 · Compañía -->
   <div data-screen-label="04 Compañía" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc3.o }};transform:{{ sc3.t }};filter:{{ sc3.f }};pointer-events:{{ sc3.pe }}">
-    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">04 — Compañía</div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">¿Con quién <em style="color:var(--acc,#0B2A5B)">viajas?</em></h1>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">04 — Compañía</div>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">¿Con quién <em style="color:var(--acc,#1C2230)">viajas?</em></h1>
     <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:10px;margin:22px 0 12px">
       <sc-for list="{{ groupCards }}" as="g" hint-placeholder-count="4">
         <button onClick="{{ g.pick }}" style="min-height:0;border-radius:24px;border:1px solid {{ g.bd }};background:{{ g.bg }};backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;padding:16px;cursor:pointer;text-align:left;color:#1C2230;transition:border-color .3s,background .3s,transform .2s" style-active="transform:scale(.97)">
@@ -290,19 +290,19 @@ a:hover{color:#1C2230}
         </button>
       </sc-for>
     </div>
-    <button onClick="{{ toPace }}" style="height:58px;flex:none;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ cta4.o }};pointer-events:{{ cta4.pe }};transition:opacity .35s">Continuar</button>
+    <button onClick="{{ toPace }}" style="height:58px;flex:none;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ cta4.o }};pointer-events:{{ cta4.pe }};transition:opacity .35s">Continuar</button>
   </div>
 
   <!-- 6 · Ritmo -->
   <div data-screen-label="05 Ritmo" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc4.o }};transform:{{ sc4.t }};filter:{{ sc4.f }};pointer-events:{{ sc4.pe }}">
-    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">05 — Ritmo</div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">¿Qué <em style="color:var(--acc,#0B2A5B)">ritmo</em> quieres?</h1>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">05 — Ritmo</div>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">¿Qué <em style="color:var(--acc,#1C2230)">ritmo</em> quieres?</h1>
     <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;margin:22px 0 12px">
       <sc-for list="{{ paceCards }}" as="p" hint-placeholder-count="2">
         <button onClick="{{ p.pick }}" style="flex:{{ p.flex }};min-height:0;transition:flex .8s cubic-bezier(.2,.8,.2,1),box-shadow .3s;border-radius:26px;border:none;box-shadow:{{ p.ring }};background:{{ p.bg }};color:{{ p.fg }};padding:20px;text-align:left;position:relative;overflow:hidden;cursor:pointer;display:flex;flex-direction:column">
           {{ p.fx }}
           <div style="position:relative;display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-            <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font:400 40px/1 'Instrument Serif',serif">{{ p.n }}</span><sc-if value="{{ p.rec }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;background:#FFFFFF;color:#0B2A5B;font:600 10px 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase">★ Recomendado</span></sc-if></span>
+            <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font:400 40px/1 'Instrument Serif',serif">{{ p.n }}</span><sc-if value="{{ p.rec }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:999px;background:#FFFFFF;color:#1C2230;font:600 10px 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase">★ Recomendado</span></sc-if></span>
             <span style="font:500 10px 'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;opacity:.8">{{ p.tag }}</span>
           </div>
           <div style="position:relative;margin-top:6px;font:400 14px/1.4 'Geist';opacity:.85">{{ p.d }}</div>
@@ -328,14 +328,14 @@ a:hover{color:#1C2230}
   <!-- 7 · Experiencias -->
   <div data-screen-label="06 Experiencias" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc5.o }};transform:{{ sc5.t }};filter:{{ sc5.f }};pointer-events:{{ sc5.pe }}">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <span style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">06 — Experiencias</span>
+      <span style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">06 — Experiencias</span>
       <span style="font:500 11px 'Geist Mono',monospace;letter-spacing:.08em;color:var(--ink2,rgba(28,34,48,.7))">{{ expCount }}</span>
     </div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">Elige tus <em style="color:var(--acc,#0B2A5B)">3 favoritas</em></h1>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">Elige tus <em style="color:var(--acc,#1C2230)">3 favoritas</em></h1>
     <div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;margin:18px 0 12px">
       <sc-for list="{{ expRows }}" as="x" hint-placeholder-count="5">
         <button onClick="{{ x.pick }}" style="opacity:{{ x.op }};pointer-events:{{ x.pe }};position:relative;overflow:hidden;flex:1;min-height:64px;max-height:104px;border-radius:20px;border:1px solid {{ x.bd }};background:rgba(255,255,255,0.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;align-items:center;gap:14px;padding:0 16px;text-align:left;cursor:pointer;color:{{ x.fg }};transition:color .45s,border-color .45s,opacity .4s" style-active="transform:scale(.98)">
-          <span style="position:absolute;inset:0;background:#0B2A5B;transform-origin:left center;transform:{{ x.fill }};transition:transform .65s cubic-bezier(.2,.8,.2,1)"></span>
+          <span style="position:absolute;inset:0;background:#1C2230;transform-origin:left center;transform:{{ x.fill }};transition:transform .65s cubic-bezier(.2,.8,.2,1)"></span>
           <span style="position:relative;font:500 11px 'Geist Mono',monospace;opacity:.7;width:20px">{{ x.num }}</span>
           <span style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
             <span style="font:400 25px/1 'Instrument Serif',serif">{{ x.n }}</span>
@@ -345,16 +345,16 @@ a:hover{color:#1C2230}
         </button>
       </sc-for>
     </div>
-    <button onClick="{{ toMon }}" style="height:58px;flex:none;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ cta6.o }};pointer-events:{{ cta6.pe }};transition:opacity .35s">Continuar</button>
+    <button onClick="{{ toMon }}" style="height:58px;flex:none;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ cta6.o }};pointer-events:{{ cta6.pe }};transition:opacity .35s">Continuar</button>
   </div>
 
   <!-- 8 · Monumentos (pool) -->
   <div data-screen-label="07 Monumentos" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc6.o }};transform:{{ sc6.t }};filter:{{ sc6.f }};pointer-events:{{ sc6.pe }}">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <span style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">07 — Monumentos</span>
+      <span style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">07 — Monumentos</span>
       <button onClick="{{ monAll }}" style="border:none;background:transparent;padding:6px 0;font:500 12px 'Geist';color:var(--ink,#1C2230);text-decoration:underline;text-underline-offset:3px;cursor:pointer">{{ monAllLabel }}</button>
     </div>
-    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 42px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">Arma tu pool de <em style="color:var(--acc,#0B2A5B)">{{ dName }}</em></h1>
+    <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 42px/1 'Instrument Serif',serif;letter-spacing:-.01em;text-wrap:balance">Arma tu pool de <em style="color:var(--acc,#1C2230)">{{ dName }}</em></h1>
     <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:8px;margin:18px 0 10px">
       <sc-for list="{{ monTiles }}" as="m" hint-placeholder-count="6">
         <button onClick="{{ m.pick }}" style="position:relative;min-height:0;border-radius:20px;border:1px solid {{ m.bd }};background:{{ m.bg }};backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;justify-content:space-between;padding:12px 13px;text-align:left;cursor:pointer;color:#1C2230;transform:{{ m.sc }};transition:border-color .35s,background .35s,transform .35s cubic-bezier(.3,1.6,.5,1)">
@@ -374,19 +374,19 @@ a:hover{color:#1C2230}
     <div style="height:48px;flex:none;display:flex;align-items:center;gap:12px;padding:0 6px 0 4px">
       <div style="display:flex;align-items:center">
         <sc-for list="{{ tray }}" as="t" hint-placeholder-count="0">
-          <span style="width:34px;height:34px;border-radius:50%;margin-left:{{ t.ml }};background:#0B2A5B;color:#FFFFFF;border:2px solid var(--bg,#0A0D14);display:flex;align-items:center;justify-content:center;animation:chipIn .45s cubic-bezier(.2,.8,.2,1) both">
+          <span style="width:34px;height:34px;border-radius:50%;margin-left:{{ t.ml }};background:#1C2230;color:#FFFFFF;border:2px solid var(--bg,#0A0D14);display:flex;align-items:center;justify-content:center;animation:chipIn .45s cubic-bezier(.2,.8,.2,1) both">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ t.icon }}"></path></svg>
           </span>
         </sc-for>
       </div>
       <span style="font:400 13px 'Geist';color:var(--ink2,rgba(28,34,48,.75))">{{ trayLabel }}</span>
     </div>
-    <button onClick="{{ toFinal }}" style="height:58px;flex:none;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ cta7.o }};pointer-events:{{ cta7.pe }};transition:opacity .35s">Crear mi ruta</button>
+    <button onClick="{{ toFinal }}" style="height:58px;flex:none;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ cta7.o }};pointer-events:{{ cta7.pe }};transition:opacity .35s">Crear mi ruta</button>
   </div>
 
   <!-- 9 · Resumen -->
   <div data-screen-label="08 Tu viaje" style="position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;padding:{{ pt }} 20px 24px;transition:opacity .7s ease,transform .9s cubic-bezier(.2,.8,.2,1),filter .7s ease;opacity:{{ sc7.o }};transform:{{ sc7.t }};filter:{{ sc7.f }};pointer-events:{{ sc7.pe }}">
-    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">Tu viaje</div>
+    <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">Tu viaje</div>
     <h1 style="color:var(--ink,#1C2230);margin:12px 0 0;font:400 44px/1 'Instrument Serif',serif;letter-spacing:-.01em">{{ finTitle }}</h1>
     <div style="flex:1;min-height:12px"></div>
     <div style="background:rgba(255,255,255,0.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(28,34,48,.1);border-radius:26px;overflow:hidden">
@@ -401,7 +401,7 @@ a:hover{color:#1C2230}
         </sc-for>
       </div>
       <div style="padding:0 20px 18px;display:flex;flex-direction:column;gap:8px">
-        <div style="height:3px;border-radius:3px;background:rgba(28,34,48,.1);overflow:hidden"><div style="height:100%;width:{{ finW }};background:#0B2A5B"></div></div>
+        <div style="height:3px;border-radius:3px;background:rgba(28,34,48,.1);overflow:hidden"><div style="height:100%;width:{{ finW }};background:#1C2230"></div></div>
         <span style="font:500 11px 'Geist Mono',monospace;letter-spacing:.06em;color:rgba(28,34,48,.62)">{{ finStatus }}</span>
       </div>
     </div>
@@ -411,9 +411,9 @@ a:hover{color:#1C2230}
   <!-- Sheet · días flexibles -->
   <div style="position:absolute;inset:0;z-index:8;pointer-events:{{ sheetPe }}">
     <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;background:{{ sheetBd }};opacity:{{ sheetO }};transition:opacity .45s,background .8s;transition:opacity .45s"></div>
-    <div data-screen-label="03b Días flexibles" style="--ink:#1C2230;--ink2:rgba(28,34,48,.7);--acc:#0B2A5B;color:#1C2230;position:absolute;left:0;right:0;bottom:0;background:{{ sheetBg }};backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:30px 30px 0 0;border-top:1px solid rgba(28,34,48,.12);padding:12px 20px 24px;transform:{{ sheetT }};transition:transform .6s cubic-bezier(.2,.8,.2,1)">
+    <div data-screen-label="03b Días flexibles" style="--ink:#1C2230;--ink2:rgba(28,34,48,.7);--acc:#1C2230;color:#1C2230;position:absolute;left:0;right:0;bottom:0;background:{{ sheetBg }};backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:30px 30px 0 0;border-top:1px solid rgba(28,34,48,.12);padding:12px 20px 24px;transform:{{ sheetT }};transition:transform .6s cubic-bezier(.2,.8,.2,1)">
       <div style="width:40px;height:4px;border-radius:4px;background:rgba(28,34,48,.2);margin:0 auto 18px"></div>
-      <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#0B2A5B);text-transform:uppercase">Fechas flexibles</div>
+      <div style="font:500 11px/1 'Geist Mono',monospace;letter-spacing:.14em;color:var(--acc,#1C2230);text-transform:uppercase">Fechas flexibles</div>
       <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px">
         <h2 style="margin:0;font:400 32px/1.02 'Instrument Serif',serif;max-width:190px">¿Cuántos días?</h2>
         <div style="display:flex;align-items:baseline;gap:6px">
@@ -444,7 +444,7 @@ a:hover{color:#1C2230}
       </div>
       <div style="display:flex;gap:10px;margin-top:18px">
         <button onClick="{{ closeSheet }}" style="flex:1;height:56px;border-radius:999px;border:1px solid rgba(28,34,48,.2);background:transparent;color:#1C2230;font:500 15px 'Geist';cursor:pointer">Cancelar</button>
-        <button onClick="{{ confirmDays }}" style="flex:1.4;height:56px;border:none;border-radius:999px;background:#0B2A5B;color:#FFFFFF;font:600 16px 'Geist';cursor:pointer;opacity:{{ ctaFlex.o }};pointer-events:{{ ctaFlex.pe }};transition:opacity .35s">Continuar</button>
+        <button onClick="{{ confirmDays }}" style="flex:1.4;height:56px;border:none;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55);font:700 16px 'Geist';cursor:pointer;opacity:{{ ctaFlex.o }};pointer-events:{{ ctaFlex.pe }};transition:opacity .35s">Continuar</button>
       </div>
     </div>
   </div>
@@ -481,7 +481,7 @@ const CITIES=[
 const LIGHTS=[[48.2,16.4],[50.1,14.4],[47.5,19.0],[52.2,21.0],[59.3,18.1],[59.9,10.7],[55.7,12.6],[60.2,24.9],[53.3,-6.3],[55.9,-3.2],[45.5,9.2],[45.4,12.3],[40.9,14.3],[43.3,5.4],[45.8,4.8],[50.8,4.4],[48.1,11.6],[50.1,8.7],[53.6,10.0],[37.98,23.7],[41.0,28.9],[44.4,26.1],[42.7,23.3],[43.3,-2.9],[36.7,-4.4],[39.6,2.6],[28.1,-15.4],[42.9,-8.5],[41.6,-0.9],[37.2,-3.6],[30.0,31.2],[33.6,-7.6],[36.8,10.2],[36.7,3.1],[6.5,3.4],[-1.3,36.8],[-33.9,18.4],[25.2,55.3],[31.8,35.2],[42.4,-71.1],[38.9,-77.0],[41.9,-87.6],[34.0,-118.2],[37.8,-122.4],[25.8,-80.2],[45.5,-73.6],[43.7,-79.4],[-23.5,-46.6],[-22.9,-43.2],[-12.0,-77.0],[-33.4,-70.6],[10.5,-66.9],[28.6,77.2],[19.1,72.9],[39.9,116.4],[31.2,121.5],[37.6,127.0],[22.3,114.2],[1.35,103.8],[-6.2,106.8],[14.6,121.0],[34.7,135.5],[-33.9,151.2],[-37.8,145.0],[55.8,37.6],[59.9,30.3],[50.4,30.5]];
 const MONTHS=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const MS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const AMBER='#0B2A5B';
+const AMBER='#1C2230';
 const SEASONS=[
 {k:'primavera',n:'Primavera',m:'Mar — May',d:'Terrazas que despiertan, días cada vez más largos y ciudades en flor.',g:'linear-gradient(180deg,oklch(0.34 0.06 165) 0%,oklch(0.42 0.07 120) 45%,oklch(0.55 0.1 15) 100%)',sw:'linear-gradient(135deg,oklch(0.8 0.1 150),oklch(0.82 0.09 10))'},
 {k:'verano',n:'Verano',m:'Jun — Ago',d:'Luz hasta tarde, el mar cerca y noches al aire libre.',g:'linear-gradient(180deg,oklch(0.4 0.1 50) 0%,oklch(0.55 0.15 50) 50%,oklch(0.64 0.16 38) 100%)',sw:'linear-gradient(135deg,oklch(0.88 0.14 90),oklch(0.7 0.17 40))'},
@@ -537,9 +537,9 @@ TFN:[['Parque Nacional del Teide','park'],['Auditorio de Tenerife','museum'],['S
 LPA:[['Playa de Las Canteras','park'],['Barrio de Vegueta','plaza'],['Casa de Colón','museum'],['Catedral de Santa Ana','church'],['Roque Nublo','park'],['Jardín Canario','park']],
 LAX:[['Letrero de Hollywood','tower'],['Observatorio Griffith','museum'],['Getty Center','museum'],['Muelle de Santa Mónica','bridge'],['Paseo de la Fama','plaza'],['Venice Beach','park']]};
 const THEMES={
-'Noche':{k:'Noche',page1:'#152440',page2:'#0A1222',bg:'#0D1A2E',bgrgb:'13 26 46',ink:'#F3EEE4',inkrgb:'243,238,228',ink2:'rgba(243,238,228,.7)',acc:'#0B2A5B',track:'rgba(243,238,228,.14)',land:'oklch(0.34 0.055 240)',landS:'rgba(243,238,228,.2)',route:'rgba(255,190,30,.5)',dot:'rgba(243,238,228,.35)',dot2:'rgba(243,238,228,.75)',grat:false,map:true,amb:.5},
-'Día':{k:'Día',page1:'#E4FBFA',page2:'#B9E9EE',bg:'#BDEEF3',bgrgb:'189 238 243',ink:'#1C2230',inkrgb:'28,34,48',ink2:'rgba(28,34,48,.72)',acc:'oklch(0.5 0.13 225)',track:'rgba(28,34,48,.14)',land:'#FFFDF5',landS:'rgba(0,110,140,.25)',route:'oklch(0.78 0.16 80 / .85)',dot:'rgba(28,34,48,.28)',dot2:'rgba(28,34,48,.6)',grat:false,map:true,amb:.3},
-'Espacial':{k:'Espacial',page1:'#10141f',page2:'#07090E',bg:'#0A0D14',bgrgb:'10 13 20',ink:'#F3EEE4',inkrgb:'243,238,228',ink2:'rgba(243,238,228,.7)',acc:'#0B2A5B',track:'rgba(243,238,228,.14)',land:'transparent',landS:'transparent',route:'transparent',dot:'rgba(243,238,228,.3)',dot2:'rgba(243,238,228,.55)',grat:true,map:false,amb:.5}};
+'Noche':{k:'Noche',page1:'#152440',page2:'#0A1222',bg:'#0D1A2E',bgrgb:'13 26 46',ink:'#F3EEE4',inkrgb:'243,238,228',ink2:'rgba(243,238,228,.7)',acc:'#1C2230',track:'rgba(243,238,228,.14)',land:'oklch(0.34 0.055 240)',landS:'rgba(243,238,228,.2)',route:'rgba(255,190,30,.5)',dot:'rgba(243,238,228,.35)',dot2:'rgba(243,238,228,.75)',grat:false,map:true,amb:.5},
+'Día':{k:'Día',page1:'#F1E8D6',page2:'#E0D3BA',bg:'#E6EDEE',bgrgb:'230 237 238',ink:'#1C2230',inkrgb:'28,34,48',ink2:'rgba(28,34,48,.72)',acc:'#8E6820',track:'rgba(28,34,48,.14)',land:'#FBF3E2',landS:'rgba(110,80,24,.32)',route:'rgba(181,138,46,.9)',dot:'rgba(28,34,48,.28)',dot2:'rgba(28,34,48,.6)',grat:false,map:true,amb:.3},
+'Espacial':{k:'Espacial',page1:'#10141f',page2:'#07090E',bg:'#0A0D14',bgrgb:'10 13 20',ink:'#F3EEE4',inkrgb:'243,238,228',ink2:'rgba(243,238,228,.7)',acc:'#1C2230',track:'rgba(243,238,228,.14)',land:'transparent',landS:'transparent',route:'transparent',dot:'rgba(243,238,228,.3)',dot2:'rgba(243,238,228,.55)',grat:true,map:false,amb:.5}};
 let LAND='';
 function landPath(t){const[sx,sy]=t.transform.scale,[tx,ty]=t.transform.translate;
   const arcs=t.arcs.map(a=>{let x=0,y=0;return a.map(([dx,dy])=>{x+=dx;y+=dy;return P(y*sy+ty,x*sx+tx);});});
@@ -700,7 +700,7 @@ class Component extends DCLogic {
         set:ev=>{const val=ev.target.value;this.setState(st=>{const x=[...(st.extra||[])];x[i]=val;return{extra:x};});},
         del:ev=>{ev.preventDefault();this.setState(st=>({extra:(st.extra||[]).filter((_,j)=>j!==i)}));}})),
       canAddMore:!!s.multi&&(s.extra||[]).length<4,
-      modeTabs:[[false,'Un destino','M3 6 H17',[[3,6],[17,6]],20],[true,'Varias ciudades','M3 9 Q8 2 13 6 T23 3',[[3,9],[13,6],[23,3]],26]].map(([v,n,line,pts,w])=>{const on=!!s.multi===v;return{n,line,iw:w,vb:'0 0 '+w+' 12',dots:pts.map(([x,y])=>({x,y})),bg:on?'#0B2A5B':'transparent',fg:on?'#FFFFFF':'#0B2A5B',sh:on?'0 6px 14px -8px rgba(11,42,91,.7)':'none',
+      modeTabs:[[false,'Un destino','M3 6 H17',[[3,6],[17,6]],20],[true,'Varias ciudades','M3 9 Q8 2 13 6 T23 3',[[3,9],[13,6],[23,3]],26]].map(([v,n,line,pts,w])=>{const on=!!s.multi===v;return{n,line,iw:w,vb:'0 0 '+w+' 12',dots:pts.map(([x,y])=>({x,y})),bg:on?'#1C2230':'transparent',fg:on?'#F3D88F':'#1C2230',sh:on?'0 6px 14px -8px rgba(28,34,48,.7)':'none',
         pick:()=>this.setState(st=>v?{multi:true,extra:(st.extra&&st.extra.length)?st.extra:['']}:{multi:false,extra:[]})};}),
       addStop:()=>this.setState(st=>({extra:[...(st.extra||[]),'']})),
       swapTop:(s.extra||[]).length?'60px':'50%',

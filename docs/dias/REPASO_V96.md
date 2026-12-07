@@ -1,0 +1,13 @@
+# REPASO V96 · Los exclusivos (parte 1)
+- ✅ **§1 Nombres y números:** «Edición Cero» (Nº 07 / 50), «Primeras huellas · Roma» (37 / 100), «Viajero fundador» (sin número), «Roma 2027» («La edición del año»). Solo textos; id internos intactos. Ningún «Pionero», «Probador», «Conquistador» ni «KM 0» visible (`pruebaV96 pura`).
+- ✅ **Números sin tabla nueva:** el de Primeras huellas ya lo daba `logro_orden_pionero`; el de Edición Cero sale del orden en que se dio (≤ 50 filas, ~3 KB, solo a quien lo tiene).
+- ✅ **§2 Dibujos nuevos** en la chapa (vitrina, «Todos mis logros», resumen, pantalla al ganar). Primeras huellas con la silueta de su destino (Roma, Lanzarote); destino nuevo añade la suya (CLAUDE.md).
+- ✅ **Mapa de logros, trofeo quieto:** los exclusivos no tienen trofeo propio en el mapa, así que no había nada que regenerar.
+- ✅ **«Se forman por partes»** al ganar y en [Volver a ver] (capturas `docs/dias/V96_capturas/animacion_*.jpg`).
+- ✅ **Estudio de sonidos:** cuatro tarjetas (fundador, Edición Cero, Primeras huellas, edición del año) con su animación y [Repetir animación]; sonido provisional. Sustituyen a la holográfica.
+- ✅ **Fichas F1 a F5** (`ficha_F1..F5.jpg`): Conseguido · Nº · Destino · Edición · Solo para; sin «Se puede ganar», sin «Hasta el 31 dic», sin «Usar como mi título»; [Compartir] y [Volver a ver]. Pieza: `FichaAzul` (no hay una cuarta ficha).
+- 🟡 **Edición del año de Lanzarote:** Design solo dibuja Roma 2027; Lanzarote usa la pieza anterior.
+- **Lanzarote:** «Primeras huellas · Lanzarote» con su silueta (F5 y tarjeta del estudio) comprobado.
+- ✅ **§3 Panel › Logros y sonidos › Exclusivos** (nueva pestaña, entre «Qué tiene cada destino» y «Sonidos»; `src/components/panel/logros/Exclusivos.tsx`). Cuatro tarjetas (Viajero fundador, Edición Cero, Primeras huellas y La edición del año; las dos últimas, una para todos los destinos), cada una con «Se puede ganar», la lista por orden (1, 2, 3…) con nombre o correo, fecha, destino y número, y abajo la clasificación. Edición Cero lleva el botón «Dar Edición Cero» (el «Dar Probador» de Herramientas pasó aquí; en Herramientas ya no está). **Pieza copiada:** las tarjetas blancas y el botón dorado de «Herramientas» (y «Cuentas que no cuentan» para las filas), y el interruptor del «Modo viajes de prueba». Capturas: `docs/dias/V96_capturas/panel_exclusivos_*.jpg`.
+- ✅ **Interruptor guardado SIN migración:** en `app_config` (clave `exclusivos_apagados`), que ya existe. Apagado, nadie lo gana nuevo; quien ya lo tenía lo conserva. Dar Edición Cero por correo con el interruptor apagado se rechaza; máximo 50.
+- ✅ **Pruebas del Panel** en `pruebaV96` (servidor con Postgres de prueba y pantalla en iPhone).

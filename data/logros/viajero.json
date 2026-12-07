@@ -809,7 +809,7 @@
       "grupo": "exclusivos",
       "tipo": "fundador",
       "nombre": "Viajero fundador",
-      "linea": "Un viaje con la app durante su primer año."
+      "linea": "Estuviste aquí desde el primer año"
     },
     {
       "id": "pionero",
@@ -817,8 +817,8 @@
       "como": "Solo en ocasiones especiales: no se pueden buscar.",
       "grupo": "exclusivos",
       "tipo": "pionero",
-      "nombre": "Pionero",
-      "linea": "Entre los primeros {limite} viajeros de {ciudad}."
+      "nombre": "Primeras huellas · {ciudad}",
+      "linea": "Entre los primeros en pisar {ciudad}"
     },
     {
       "id": "edicion_anio",
@@ -827,7 +827,7 @@
       "grupo": "exclusivos",
       "tipo": "edicion",
       "nombre": "{ciudad} {anio}",
-      "linea": "La edición de {anio}."
+      "linea": "La edición del año"
     },
     {
       "id": "probador",
@@ -835,8 +835,8 @@
       "como": "Solo en ocasiones especiales: no se pueden buscar.",
       "grupo": "exclusivos",
       "tipo": "manual",
-      "nombre": "Probador",
-      "linea": "Probó la app antes de que saliera."
+      "nombre": "Edición Cero",
+      "linea": "Probaste JUTRIP antes que nadie"
     }
   ]
 }

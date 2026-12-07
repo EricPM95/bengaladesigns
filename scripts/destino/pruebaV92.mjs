@@ -102,26 +102,26 @@ async function partePura() {
   debe(M.formasDelLugar(lanza.lugares.la_graciosa).join() === 'barco,excursion', 'lanzarote-igual', 'Lanzarote no cambia: La Graciosa sigue con Ferry y Con una excursión')
   // — §3 La historia de Pompeya —
   const ficha = leer('src/components/logros/pantallas/todos/FichaAzul.tsx')
-  debe(/<Escuchar texto=\{item\.historia\}/.test(ficha) && /item\?\.tipo === 'sitio_unico' && item\.historia/.test(ficha) && /data-historia-del-sitio/.test(ficha), 'historia-ficha', 'la ficha de un sitio único lleva su historia y [Escuchar] (voz del móvil)')
+  debe(/<Escuchar texto=\{item\.historia\}/.test(ficha) && /item\.tipo === 'sitio_unico' && item\.historia/.test(ficha) && /data-historia-del-sitio/.test(ficha), 'historia-ficha', 'la ficha de un sitio único lleva su historia y [Escuchar] (voz del móvil)')
   // — §4 Sonidos —
   const A = M.ANIMACIONES
   const por2 = (id) => A.find((x) => x.id === id)
-  for (const id of ['sorteo', 'exclusivo_holo']) {
+  for (const id of ['sorteo', 'exclusivo_fundador']) {
     const t = por2(id)
     debe(t && t.grupo === 'Logros' && t.visor === 'solo' && t.suena.includes(id) && Boolean(M.partituraDe(id)) && M.animacionDe(id) === id && M.IDS_DE_PARTITURA.includes(id), `estudio-${id}`, `tarjeta propia «${t?.nombre}» con su sonido provisional`)
   }
   debe(A.every((t) => t.partituras.every((x) => M.partituraDe(x)) && t.suena.every((x) => M.partituraDe(x))) && new Set(A.map((t) => t.id)).size === A.length, 'estudio-consistente', `las ${A.length} tarjetas del estudio tienen su partitura y ninguna se repite`)
   // V93b (antes → ahora): 3 tarjetas más, los avisos del tiempo con su ambiente (lluvia, nubes y viento).
   // V93c (antes → ahora): 6 tarjetas más (tu mundo, destino nuevo, colecciones antes del viaje, abrir el pasaporte, mapa grande y la vuelta al mundo entera).
-  debe(A.length === 57, 'estudio-43', `57 tarjetas (las 55 de la V94b y las 2 de los Dorados de la V95a): ${A.length}`)
-  debe(M.SONIDOS_EFIMEROS.includes('sorteo') && M.SONIDOS_EFIMEROS.includes('exclusivo_holo'), 'sonidos-efimeros', 'suenan sueltos, sin quedarse con la animación')
+  debe(A.length === 60, 'estudio-43', `60 tarjetas (las 57 de la V95a, con la holográfica cambiada por las cuatro exclusivos de la V96): ${A.length}`)
+  debe(M.SONIDOS_EFIMEROS.includes('sorteo') && M.SONIDOS_EFIMEROS.includes('exclusivo_fundador'), 'sonidos-efimeros', 'suenan sueltos, sin quedarse con la animación')
   const hojas = leer('src/components/logros/visto/Hojas.tsx')
   debe(/export function Capa[\s\S]{0,700}sonar\('hoja_visto'\)/.test(hojas) && /__estudioVisor/.test(hojas.slice(hojas.indexOf('export function Capa'), hojas.indexOf('export function Capa') + 900)), 'hoja-suena', 'la hoja de abajo que sube (Visto, cámara) suena «hoja_visto» una vez; dentro del estudio la hace sonar él')
   const avisoAbajo = leer('src/components/ui/AvisoSobreLaBarra.tsx')
   const avisoArriba = leer('src/components/ui/AvisoArriba.tsx')
   debe(!/sonar\(/.test(avisoAbajo) && !/sonar\(/.test(avisoArriba), 'avisos-sin-sonido', 'el aviso de abajo con [Deshacer] y el de arriba NO suenan (salen demasiadas veces)')
   debe(/sonar\('sorteo'\)/.test(leer('src/components/logros/pantallas/sorteo/PaginaDelSorteo.tsx')), 'sorteo-suena', 'la página del sorteo suena «sorteo» al abrirse')
-  debe(/sonar\('exclusivo_holo'\)/.test(ficha) && /item\.tipo === 'exclusivo'/.test(ficha), 'exclusivo-suena', 'la ficha de un exclusivo suena «exclusivo_holo» al abrirse')
+  debe(/sonar\(sonidoDelExclusivo\)/.test(ficha) && /item\?\.tipo === 'exclusivo'/.test(ficha), 'exclusivo-suena', 'la ficha de un exclusivo suena el suyo del estudio al abrirse')
   const est = leer('src/lib/sonidos/estudio.ts')
   debe(/id: 'aviso_abajo'[^\n]*AÚN NO suena/.test(est) && /id: 'aviso_arriba'[^\n]*AÚN NO suena/.test(est) && !/id: 'hoja_visto'[^\n]*AÚN NO suena/.test(est), 'estudio-notas', 'las notas del estudio dicen la verdad: la hoja ya suena; los avisos, no')
   // — §0 Las 9 medallas —
@@ -304,10 +304,10 @@ async function parteSonidos() {
     for (let i = 0; i < 40 && !(await adm.evaluar("Boolean(document.querySelector('[data-visor-sorteo]'))").catch(() => false)); i++) await adm.esp(400)
     debe(await adm.evaluar("Boolean(document.querySelector('[data-visor-sorteo] [data-billete-sorteo]'))"), 'visor-sorteo', 'la tarjeta «El sorteo» enseña el billete dorado de verdad')
     await adm.evaluar('window.__estudioVisor.parar(); true')
-    await adm.evaluar("window.__estudioVisor.ver({ animacion: 'exclusivo_holo' }); true")
+    await adm.evaluar("window.__estudioVisor.ver({ animacion: 'exclusivo_fundador' }); true")
     for (let i = 0; i < 40 && !(await adm.evaluar("Boolean(document.querySelector('[data-visor-exclusivo]'))").catch(() => false)); i++) await adm.esp(400)
     const n = await adm.evaluar("document.querySelectorAll('[data-visor-exclusivo] [data-chapa-logro]').length")
-    debe(n === 4, 'visor-exclusivo', `la tarjeta «Exclusivo holográfico» enseña los 4 exclusivos de verdad (${n})`)
+    debe(n === 1, 'visor-exclusivo', `la tarjeta del exclusivo enseña su pieza de verdad (${n})`)
     await adm.evaluar('window.__estudioVisor.parar(); true')
   } finally {
     adm.cerrar()

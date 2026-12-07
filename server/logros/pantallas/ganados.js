@@ -186,7 +186,7 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
 }
 
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
-export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [] }) {
+export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [], numeros = {} }) {
   void catalogos
   // (V95a) Un Dorado y su colección llevan el destino en el escalón («roma:pasquino», «roma»).
   const doradoEn = (it) => (it.logro === 'dorado' ? String(it.escalon).split(':')[0] : it.logro === 'coleccion_dorados' ? it.escalon : null)
@@ -201,7 +201,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   const todos = [...items.values()]
   const visibles = logrosVisibles(datos, ahora)
   const momentoDe = (it) => {
-    const m = armarMomentos({ datos, nuevos: [it], despues: items, antes: new Map(), ultimaFrase: null, azar: () => 0, viajes }).find((x) => x.clave === it.clave) ?? null
+    const m = armarMomentos({ datos, nuevos: [it], despues: items, antes: new Map(), ultimaFrase: null, azar: () => 0, viajes, numeros }).find((x) => x.clave === it.clave) ?? null
     return m ? { ...m, primera_vez: false, frase: null } : null
   }
 
@@ -272,6 +272,9 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       if (!def) continue
       tipo = EXCLUSIVOS.has(id) ? 'exclusivo' : 'viajero'
       extra = { def: id, grupo: def.grupo, superado: superadas.has(it.clave) }
+      // (V96) El número de orden: Primeras huellas «37 / 100» y Edición Cero «Nº 07 / 50». Solo ellos dos; sin saberlo, sin número.
+      const numero = id === 'pionero' ? (numeros.pionero?.[it.destino] ?? null) : id === 'probador' ? (numeros.probador ?? null) : null
+      if (numero != null) extra = { ...extra, numero, de: id === 'pionero' ? (datos.destinos[it.destino]?.pionero?.limite ?? null) : (datos.ajustes.probador?.limite ?? null) }
     } else continue
     const m = momentoDe(it)
     if (tipo === 'viajero' || tipo === 'exclusivo' || tipo === 'sello') {
@@ -347,17 +350,8 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   })
   // (V86b) TODOS los exclusivos ganados (el escaparate de «Todos mis logros»); los que lleva a la vitrina están en `vitrina.exclusivos`.
   const exclusivos = salida.filter((x) => x.tipo === 'exclusivo' && !x.superado).sort((a, b) => new Date(b.en) - new Date(a.en))
-  // (V82) Los exclusivos que AÚN se pueden ganar (P2b): la edición de este año de cada destino que todavía no has visitado este año, con cómo y hasta cuándo. Los que ya no se pueden ganar (ediciones de años pasados, el Probador) NUNCA salen.
-  // Los de «solo en ocasiones especiales» (fundador, pionero) no tienen una fecha propia que enseñar, así que tampoco salen (DECISIONES_V82). Sin lecturas nuevas: sale de los datos y de lo ya ganado.
+  // (V96, Eric) «La ficha solo la ve quien ya lo tiene»: ya no salen los exclusivos que aún se pueden ganar (la silueta con «Hasta el 31 dic»). El campo se queda (vacío) para no romper lo guardado en el móvil.
   const exclusivosAbiertos = []
-  const defEdicion = visibles.find((x) => x.id === 'edicion_anio')
-  if (defEdicion) {
-    const anio = new Date(ahora).getUTCFullYear()
-    for (const d of Object.values(datos.destinos)) {
-      if (items.has(clave(d.clave, 'viajero:edicion_anio', String(anio)))) continue
-      exclusivosAbiertos.push({ clave: `abierto:edicion_anio:${d.clave}:${anio}`, def: 'edicion_anio', destino: d.clave, anio: String(anio), nombre: `${d.ciudad} ${anio}`, ciudad: d.ciudad, como: `Visita ${d.ciudad} en ${anio}`, hasta: `${anio}-12-31` })
-    }
-  }
 
   /* ── Por destino (y por países) ── */
   const vistos = datos.destinos
@@ -481,7 +475,10 @@ export function registrar(app, { conUsuario, servicio, repo, datos, catalogos, a
       if (hecho.length > 0) items = servicio.aItems(c.logros)
     }
     const cuentan = hechosQueCuentan(c.hechos, c.viajes, datos)
-    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }))
+    // (V96) El número de Primeras huellas ya viene en `c.pionero` (lo cargó `cargar`); el de Edición Cero se pide SOLO a quien lo tiene (≤ 50 filas de 2 columnas, ~3 KB, una vez al abrir «Todos mis logros»).
+    const numeros = { pionero: c.pionero ?? {} }
+    if (c.probador && typeof repo.ordenProbador === 'function') numeros.probador = await repo.ordenProbador(u.id).catch(() => null)
+    res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [], numeros }))
   }))
   app.put('/api/logros/ganados/vitrina', conUsuario(async (req, res, u) => {
     const { perfil, items } = await cargarTodo(u.id)

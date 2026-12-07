@@ -169,6 +169,57 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
       const fila = ok(await admin.from('achievements').select('ganado_en').eq('user_id', userId).eq('logro', 'viajero:probador').maybeSingle(), 'probadorDe')
       return fila?.ganado_en ?? null
     },
+    /** (V96) El número de Edición Cero de esta persona: su puesto entre las que lo tienen, por el orden en que se dio (la hora; el empate, por id). Sin tabla nueva. Cuándo: al abrir «Todos mis logros» de quien lo tiene y al ganarlo. Baja ≤ 50 filas de 2 columnas (~3 KB). */
+    async ordenProbador(userId) {
+      const filas = ok(await admin.from('achievements').select('user_id,ganado_en').eq('logro', 'viajero:probador').order('ganado_en', { ascending: true }).order('user_id', { ascending: true }).limit(500), 'ordenProbador')
+      const i = (filas ?? []).findIndex((f) => f.user_id === userId)
+      return i < 0 ? null : i + 1
+    },
+    /**
+     * (V96) Los exclusivos apagados («Se puede ganar» en el Panel): una fila de `app_config` (key `exclusivos_apagados`, un JSON con los ids apagados). Sin migración (la tabla ya existe desde la 0020).
+     * Cuándo: el servidor la guarda en memoria 5 minutos (la lee `cargar` de cada cuenta), así que son ~1 lectura cada 5 min por instancia. Baja 1 fila de ~60 bytes.
+     */
+    async exclusivosApagados() {
+      const fila = ok(await admin.from('app_config').select('value').eq('key', 'exclusivos_apagados').maybeSingle(), 'exclusivosApagados')
+      return Array.isArray(fila?.value) ? fila.value.map(String) : []
+    },
+    /** (V96) Guarda cuáles están apagados. Solo la llama el Panel (administradores). */
+    async ponerExclusivosApagados(lista) {
+      ok(await admin.from('app_config').upsert({ key: 'exclusivos_apagados', value: [...new Set(lista.map(String))], updated_at: new Date().toISOString() }, { onConflict: 'key' }), 'ponerExclusivosApagados')
+    },
+    /**
+     * (V96) Quién tiene cada exclusivo, por orden. Cuándo: SOLO al abrir la pestaña «Exclusivos» del Panel (un administrador, a mano). Baja como mucho 200 filas de 4 columnas por exclusivo
+     * (4 consultas, ~800 filas, ~60 KB en el peor caso; hoy unas decenas) y el total exacto de cada uno. Nada en bucle.
+     */
+    async exclusivosGanados(logros, maximo) {
+      const salida = {}
+      for (const e of logros) {
+        const r = await admin.from('achievements').select('user_id,destino,escalon,ganado_en', { count: 'exact' }).eq('logro', e.logro).order('ganado_en', { ascending: true }).order('user_id', { ascending: true }).limit(maximo)
+        if (r.error) throw new Error(`exclusivosGanados: ${r.error.message}`)
+        salida[e.id] = { filas: r.data ?? [], total: r.count ?? (r.data ?? []).length }
+      }
+      return salida
+    },
+    /** (V96) Nombre y correo de unas personas (las que salen en la pestaña). Cuándo: al abrir la pestaña. Baja ≤ 1 consulta de `travelers` (≤ 300 filas) y hasta 5 páginas de 1.000 cuentas de Auth (solo las que hacen falta). */
+    async personasDe(ids) {
+      const unicos = [...new Set(ids.filter(Boolean))].slice(0, 300)
+      if (!unicos.length) return []
+      const nombres = new Map((ok(await admin.from('travelers').select('id,nombre').in('id', unicos), 'personasDe(nombres)') ?? []).map((t) => [t.id, String(t.nombre ?? '').trim()]))
+      const correos = new Map()
+      for (let pagina = 1; pagina <= 5 && correos.size < unicos.length; pagina++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page: pagina, perPage: 1000 })
+        if (error) break
+        for (const u of data?.users ?? []) if (unicos.includes(u.id)) correos.set(u.id, u.email ?? '')
+        if ((data?.users ?? []).length < 1000) break
+      }
+      return unicos.map((id) => ({ id, nombre: nombres.get(id) ?? '', email: correos.get(id) ?? '' }))
+    },
+    /** (V96) Cuántas personas tienen Edición Cero (para el límite de 50 al darla por correo). Cuándo: solo al pulsar el botón del Panel. Baja 0 filas (solo el contador). */
+    async contarProbadores() {
+      const r = await admin.from('achievements').select('user_id', { count: 'exact', head: true }).eq('logro', 'viajero:probador')
+      if (r.error) throw new Error(`contarProbadores: ${r.error.message}`)
+      return r.count ?? 0
+    },
     async ultimaFrase(userId) {
       const fila = ok(await admin.from('achievements').select('frase').eq('user_id', userId).not('frase', 'is', null).order('ganado_en', { ascending: false }).limit(1).maybeSingle(), 'ultimaFrase')
       return fila?.frase ?? null

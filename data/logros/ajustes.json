@@ -32,6 +32,7 @@
     "fuera_de_fechas": "Fuera de las fechas del viaje, el Visto se marca para la ruta pero no da logros."
   },
   "pionero": { "dias_para_decidir": 0 },
+  "probador": { "limite": 50 },
   "avisos": { "resumen_viaje_dias_despues": 1, "quedan_dias_antes": 3 },
   "cobro": { "descripcion": "Con el cobro apagado todo está abierto. Se enciende con PASES_COBRO_ACTIVO=true en el servidor, cuando exista el cobro (cuentas, parte 3)." }
 }

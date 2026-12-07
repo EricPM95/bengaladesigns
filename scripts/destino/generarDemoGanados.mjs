@@ -33,7 +33,7 @@ export function escenario({ completo = true, sitios: soloEstos = null } = {}) {
 
 export function respuestaDelEscenario(opciones = {}) {
   const e = escenario(opciones)
-  return construirGanados({ datos: e.datos, catalogos: e.catalogos, items: e.items, cuentan: e.cuentan, viajes: e.viajes, perfil: { vitrina: { baldas: {}, titulo: null } }, ahora: new Date('2026-10-20T10:00:00Z') })
+  return construirGanados({ datos: e.datos, catalogos: e.catalogos, items: e.items, cuentan: e.cuentan, viajes: e.viajes, perfil: { vitrina: { baldas: {}, titulo: null } }, ahora: new Date('2026-10-20T10:00:00Z'), numeros: { pionero: { roma: 3 } } })
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

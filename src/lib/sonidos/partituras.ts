@@ -223,6 +223,19 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'exclusivo_holo':
       // (V92) Un exclusivo holográfico (Fundador, Pionero, Edición del año, Probador) al abrir su ficha: un vuuush al girar y brillos de holograma. Provisional.
       return { id, dura: 2.8, premio: false, notas: [archivo('vuelo', 0.4, 0.5), archivo('brillo', 1.0, 0.7), archivo('brillo', 1.9, 0.45)] }
+    // (V96) Los cuatro exclusivos, cada uno con su sonido (provisional; Eric elige el de cada uno en el estudio). Sustituyen a «exclusivo_holo» (el holográfico de la V92).
+    case 'exclusivo_fundador':
+      // Viajero fundador: el borde se completa y se enciende la estrella: un vuuush, un toque al cerrar el borde y un brillo.
+      return { id, dura: 3.4, premio: false, notas: [archivo('vuelo', 0.3, 0.45), sint('toque', 1.6, { vol: 0.35 }), archivo('brillo', 2.3, 0.7)] }
+    case 'exclusivo_cero':
+      // Edición Cero: el círculo, el 0, «EDICIÓN» y «CERO» y la estrella: tres toques seguidos y un brillo al final.
+      return { id, dura: 5.8, premio: false, notas: [sint('toque', 0.8, { vol: 0.3 }), sint('toque', 2.9, { vol: 0.3 }), sint('toque', 3.5, { vol: 0.3 }), archivo('brillo', 4.8, 0.7)] }
+    case 'exclusivo_huellas':
+      // Primeras huellas: la gema se forma por partes y se dibujan los monumentos; al final llega la chapa del número: toques cortos y un brillo.
+      return { id, dura: 7.6, premio: false, notas: [sint('toque', 0.4, { vol: 0.28 }), sint('toque', 1.2, { vol: 0.28 }), sint('toque', 2.4, { vol: 0.28 }), archivo('vuelo', 3.4, 0.35), sint('toque', 6.9, { vol: 0.4 }), archivo('brillo', 7.0, 0.65)] }
+    case 'exclusivo_anio':
+      // La edición del año: las 12 partes del borde se ponen uno a uno, se graba el destino con el año y aparece el icono central.
+      return { id, dura: 5.6, premio: false, notas: [archivo('vuelo', 0.2, 0.4), sint('toque', 2.9, { vol: 0.3 }), archivo('brillo', 4.5, 0.65), archivo('brillo', 5.0, 0.4)] }
     case 'tiempo_lluvia':
       // (V93b) El aviso de lluvia: cuatro gotas suaves. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.3, premio: false, notas: [sint('toque', 0.1, { vol: 0.22 }), sint('toque', 0.32, { vol: 0.16 }), sint('toque', 0.5, { vol: 0.2 }), sint('toque', 0.86, { vol: 0.14 })] }
@@ -282,7 +295,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'dorado', 'coleccion_dorados', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_holo', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'dorado', 'coleccion_dorados', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_fundador', 'exclusivo_cero', 'exclusivo_huellas', 'exclusivo_anio', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -323,7 +336,10 @@ export const EN_PALABRAS: Record<string, string> = {
   aviso_arriba: 'El aviso de arriba: un brillo pequeño (provisional; aún no suena en la app).',
   hoja_visto: 'La hoja de abajo que sube (Visto, cámara): un vuuush corto (provisional). (V92) Suena al subir cualquier hoja de abajo del Visto y de la cámara.',
   sorteo: 'El billete del sorteo, que gira y brilla: un toque al abrir la página del sorteo y dos brillos (provisional).',
-  exclusivo_holo: 'Un exclusivo holográfico al abrir su ficha: un vuuush y brillos de holograma (provisional).',
+  exclusivo_fundador: 'Viajero fundador: el borde se completa y se enciende la estrella: un vuuush, un toque y un brillo (provisional).',
+  exclusivo_cero: 'Edición Cero: el círculo, el 0, «EDICIÓN», «CERO» y la estrella: tres toques y un brillo (provisional).',
+  exclusivo_huellas: 'Primeras huellas: la gema se forma por partes y se dibujan los monumentos: toques cortos, un vuuush y un brillo con la chapa del número (provisional).',
+  exclusivo_anio: 'La edición del año: las partes del borde, el destino con su año grabado y el icono central: un vuuush, un toque y dos brillos (provisional).',
   tiempo_lluvia: 'El aviso de lluvia: cuatro gotas suaves (provisional).',
   tiempo_nubes: 'El aviso de las nubes: un vuuush muy suave (provisional).',
   tiempo_viento: 'El aviso del viento: un vuuush y un brillo muy suave (provisional).',

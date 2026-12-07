@@ -357,6 +357,12 @@ const repoPG = {
   guardarSuscripcion: (u, e, c) => S('insert into public.push_suscripciones (user_id, endpoint, claves) values ($1,$2,$3::jsonb) on conflict (endpoint) do nothing', [u, e, JSON.stringify(c)]),
   contarLogros: () => S('select * from public.logro_contar()'),
   usuarioPorEmail: async (e) => (await S('select id, email from auth.users where email = $1', [e]))[0] ?? null,
+  // (V96) el número de Edición Cero: el puesto por hora en que se dio
+  ordenProbador: async (u) => {
+    const f = await S("select user_id from public.achievements where logro = 'viajero:probador' order by ganado_en, user_id", [])
+    const i = f.findIndex((x) => x.user_id === u)
+    return i < 0 ? null : i + 1
+  },
   darProbador: (u, cuando) => S("insert into public.achievements (user_id, logro, escalon, destino, ganado_en) values ($1, 'viajero:probador', '', '*', $2) on conflict do nothing returning *", [u, cuando]),
 }
 function normalizarHecho(f) {

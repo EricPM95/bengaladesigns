@@ -356,7 +356,8 @@ function PantallaChapa({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
       <Centro>
         <Vuelo estilo={{ marginBottom: 10 }}>
           <div style={{ opacity: 0, animation: 'moDrop .9s .3s cubic-bezier(.2,.8,.2,1) both' }}>
-            <Chapa logro={ch.logro} escalon={ch.escalon} destino={typeof m.destino === 'string' ? m.destino : undefined} tam={220} igual />
+            {/* (V96) Los exclusivos se forman por partes al ganarlos y en [Volver a ver] (`formar`; los demás logros lo ignoran). */}
+            <Chapa logro={ch.logro} escalon={ch.escalon} destino={typeof m.destino === 'string' ? m.destino : undefined} numero={m.numero as number | undefined} de={m.de as number | undefined} formar tam={220} igual />
           </div>
         </Vuelo>
         <Ojo en="1.5s">{TITULO_CHAPA[m.tipo] ?? 'Logro'}</Ojo>

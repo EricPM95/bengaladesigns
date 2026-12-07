@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FilaMeGusta } from '../../route/hoy/v2/TarjetaMeGusta'
 import { D_AVISO, FilaDeAviso } from '../../route/hoy/v2/AvisosHoy'
 import { ME_GUSTA } from '../../../lib/textosCompanero'
@@ -191,16 +191,29 @@ export function SorteoDeEjemplo(): ReactNode {
   )
 }
 
-/** (V92) Los exclusivos holográficos de verdad (Fundador, Pionero, Edición del año y Probador: la pieza ExclusivoHolo, que se inclina y cambia de color), con el Fundador grande; el sonido lo pone el visor. */
-export function ExclusivoDeEjemplo(): ReactNode {
+/**
+ * (V96, Design «Emblemas Exclusivos») Cada exclusivo con su animación «Se forman por partes» en el móvil, con [Repetir animación] (como el dibujo); el sonido lo pone el visor.
+ * Primeras huellas se ve con la silueta de Roma y, debajo, la de Lanzarote (la misma animación, solo cambia la silueta).
+ */
+export function ExclusivoDeEjemplo({ cual }: { cual: 'exclusivo_fundador' | 'exclusivo_cero' | 'exclusivo_huellas' | 'exclusivo_anio' }): ReactNode {
+  const [vez, setVez] = useState(0)
+  const dibujo = (tam: number, destino?: string) =>
+    cual === 'exclusivo_fundador' ? <Chapa key={vez} logro="fundador" tam={tam} formar igual />
+      : cual === 'exclusivo_cero' ? <Chapa key={vez} logro="probador" tam={tam} formar igual />
+        : cual === 'exclusivo_huellas' ? <Chapa key={`${vez}${destino}`} logro="pionero" destino={destino} numero={37} de={100} tam={tam} formar igual />
+          : <Chapa key={vez} logro="edicion_anio" escalon="2027" ciudad="Roma" tam={tam} formar igual />
   return (
-    <div data-visor-exclusivo style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 70% at 50% 0%,#232B52 0%,#10142B 60%,#0A0D1A 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
-      <Chapa logro="fundador" tam={200} igual />
-      <div style={{ display: 'flex', gap: 14 }}>
-        <Chapa logro="pionero" tam={76} igual />
-        <Chapa logro="edicion_anio" tam={76} igual escalon="2026" ciudad="Roma" />
-        <Chapa logro="probador" tam={76} igual />
-      </div>
+    <div data-visor-exclusivo={cual} style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 70% at 50% 0%,#232B52 0%,#10142B 60%,#0A0D1A 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, color: '#FFFDF8' }}>
+      <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D59A' }}>SE FORMAN POR PARTES</span>
+      {cual === 'exclusivo_huellas' ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          {dibujo(190, 'roma')}
+          {dibujo(150, 'lanzarote')}
+        </div>
+      ) : dibujo(240)}
+      <button type="button" data-repetir-animacion onClick={() => setVez((v) => v + 1)} style={{ height: 40, padding: '0 20px', borderRadius: 999, border: '1px solid rgba(243,213,154,.6)', background: 'transparent', color: '#F3D59A', font: "700 13px 'Geist'", cursor: 'pointer' }}>
+        Repetir animación
+      </button>
     </div>
   )
 }
