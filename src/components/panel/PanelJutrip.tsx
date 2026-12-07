@@ -15,12 +15,15 @@ import { useMiNombreYFoto } from '../../store/useMiPerfil'
 
 /**
  * (V33, Design «Panel Jutrip») EL PANEL DE JUTRIP: una sola entrada, /admin, solo para administradores (la comprobación, SIEMPRE en el servidor: cada /api/admin/* responde 403 a quien no lo es; aquí, sin respuesta del servidor,
- * se ve «Esta página es solo para administradores.»). Con el menú de Design: Inicio · Reportes · Fotos · Destinos y «Avísame» · Ventas · Usuarios · Logros · Sonidos. Para ordenador (menú a la izquierda) y en el móvil
+ * se ve «Esta página es solo para administradores.»). Con el menú de Design: Inicio · Reportes · Fotos · Destinos y «Avísame» · Ventas · Usuarios · Edición Cero · Lista de espera (UNETE1) · Logros · Sonidos. Para ordenador (menú a la izquierda) y en el móvil
  * (menú de pastillas arriba). /admin/logros y /admin/sonidos llevan a su apartado. Logros y Sonidos son lo de siempre, dentro del panel. Se baja a demanda.
  */
 const LogrosYSonidos = lazy(() => import('./logros/LogrosYSonidos'))
 // (V57) «Probar Reorganizar»: el probador del motor para el administrador. Se baja solo al abrir ese apartado (ningún viajero lo descarga).
 const ProbarReorganizar = lazy(() => import('./reorganizar/ProbarReorganizar'))
+// (UNETE1) «Edición Cero» y «Lista de espera»: la gente que se apunta en jutrip.app/unete. Se bajan solo al abrir su apartado.
+const EdicionCero = lazy(() => import('./Inscripciones').then((m) => ({ default: m.EdicionCero })))
+const ListaDeEspera = lazy(() => import('./Inscripciones').then((m) => ({ default: m.ListaDeEspera })))
 
 export const SECCIONES = [
   { id: 'inicio', nombre: 'Inicio', icono: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
@@ -29,6 +32,8 @@ export const SECCIONES = [
   { id: 'destinos', nombre: 'Destinos pedidos', icono: 'M12 21s-6-5.6-6-10.5a6 6 0 0 1 12 0C18 15.4 12 21 12 21zM12 12.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
   { id: 'ventas', nombre: 'Ventas', icono: 'M17 6a6 6 0 1 0 0 12M5 10h9M5 14h9' },
   { id: 'usuarios', nombre: 'Usuarios', icono: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a2.5 2.5 0 1 0 0-5M21 19c0-2.4-1.6-4.4-4-5' },
+  { id: 'edicioncero', nombre: 'Edición Cero', icono: 'M12 3l2.4 5 5.6.8-4 3.9.9 5.6L12 15.6 7.1 18.3 8 12.7 4 8.8l5.6-.8z' },
+  { id: 'listaespera', nombre: 'Lista de espera', icono: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
   { id: 'logros', nombre: 'Logros y sonidos', icono: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z' },
   { id: 'reorganizar', nombre: 'Probar Reorganizar', icono: 'M4 7h12M4 12h8M4 17h12M18 5l2 2-2 2M16 15l4 2-4 2' },
 ] as const
@@ -93,6 +98,8 @@ export function PanelJutrip(): ReactNode {
       {seccion === 'destinos' && <Destinos movil={movil} />}
       {seccion === 'ventas' && <Ventas movil={movil} />}
       {seccion === 'usuarios' && <Usuarios movil={movil} />}
+      {seccion === 'edicioncero' && <EdicionCero movil={movil} />}
+      {seccion === 'listaespera' && <ListaDeEspera movil={movil} />}
       {seccion === 'reorganizar' && <ProbarReorganizar movil={movil} />}
       {seccion === 'logros' && <LogrosYSonidos movil={movil} pestana={window.location.pathname.includes('/sonidos') ? 'sonidos' : (parametros.get('pestana') ?? undefined)} />}
     </Suspense>

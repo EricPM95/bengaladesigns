@@ -40,6 +40,8 @@ anadir docs/dias/_pruebas_v94b.json docs/dias/_pruebas_v94b.md docs/dias/_prueba
 anadir docs/dias/V95b_TROFEOS.html docs/dias/_bateria_v95b.json docs/dias/CHECKLIST_V93c_V95.md
 # (V96) Los exclusivos: el informe, las decisiones, el prompt, las capturas (la lista del iPhone ya va en CHECKLIST_V93c_V95) y los dibujos de Design (docs/diseno/proyecto, arriba).
 anadir docs/dias/V96_capturas docs/dias/REPASO_V96.md docs/dias/DECISIONES_V96.md docs/dias/PROMPT_TANDA_V96.md docs/dias/CHECKLIST_V93c_V95.md
+# (UNETE1) La página /unete y los dos apartados del Panel: informe, decisiones, migración (SIN aplicar, a mano), su comprobación, el original de Eric y las capturas.
+anadir docs/dias/REPASO_UNETE1.md docs/dias/DECISIONES_UNETE1.md docs/dias/PROMPT_TANDA_UNETE1.md docs/dias/MIGRACION_UNETE1.sql docs/dias/COMPROBAR_UNETE1.sql docs/dias/UNETE_original.html docs/dias/UNETE1_capturas
 # (V96b) La edición del año: informe, decisiones, prompt y capturas.
 anadir docs/dias/V96b_capturas docs/dias/V96_capturas docs/dias/REPASO_V96b.md docs/dias/DECISIONES_V96b.md docs/dias/PROMPT_TANDA_V96b.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
@@ -47,7 +49,8 @@ for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/R
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')
 [ -n "$SOBRA" ] && { echo "QUEDA CODIGO SIN SUBIR (añádelo al script o revísalo):"; echo "$SOBRA"; exit 6; }
 git diff --cached --name-only | grep -Ei '(^|/)\.env' && { echo ".ENV EN EL COMMIT"; exit 3; }
-git diff --cached -- . ':!scripts/destino/_subirTanda.sh' ':!supabase/migrations' ':!docs/dias/COMPROBAR_*.sql' ':!docs/dias/P2b_PROPUESTA_MIGRACION_FECHAS.sql' ':!docs/dias/CATALOGO_AVISOS.html' ':!docs/dias/REPASO_V*.html' ':!docs/dias/REPASO_FINDE.html' ':!docs/dias/REPASO_V82_V85.html' ':!docs/dias/REPASO_V86_V88.html' ':!docs/dias/REPASO_V86b_V86g.html' ':!docs/dias/REPASO_V86h_V90.html' ':!docs/dias/catalogo' | grep -E '^\+' | grep -Ei '(sk-[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{30,}|service_role)' | head -n 2 | grep . && { echo "POSIBLE CLAVE"; exit 4; }
+# (UNETE1, Eric) El escaner ignora docs/dias/MIGRACION_*.sql (como supabase/migrations) y la palabra suelta «service_role» no cuenta: las claves de verdad (sk-… y eyJ…) siguen vigiladas.
+git diff --cached -- . ':!scripts/destino/_subirTanda.sh' ':!supabase/migrations' ':!docs/dias/COMPROBAR_*.sql' ':!docs/dias/MIGRACION_*.sql' ':!docs/dias/P2b_PROPUESTA_MIGRACION_FECHAS.sql' ':!docs/dias/CATALOGO_AVISOS.html' ':!docs/dias/REPASO_V*.html' ':!docs/dias/REPASO_FINDE.html' ':!docs/dias/REPASO_V82_V85.html' ':!docs/dias/REPASO_V86_V88.html' ':!docs/dias/REPASO_V86b_V86g.html' ':!docs/dias/REPASO_V86h_V90.html' ':!docs/dias/catalogo' | grep -E '^\+' | grep -Ei '(sk-[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{30,})' | head -n 2 | grep . && { echo "POSIBLE CLAVE"; exit 4; }
 git commit -q -m "$MSG
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" || { echo "NADA QUE COMMITEAR"; }

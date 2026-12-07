@@ -48,7 +48,7 @@ const MONO_CAB: CSSProperties = { font: `600 10.5px ${MONO}`, letterSpacing: '.1
 const COLUMNAS = '1.8fr 1fr .5fr 1.4fr .7fr 1.1fr .7fr 1.6fr'
 
 /** Un desplegable con forma de pastilla (Destino ⌄, Cada cuánto viaja ⌄…): oscura cuando hay algo elegido. */
-function Pastilla({ dato, etiqueta, valor, opciones, alCambiar }: { dato: string; etiqueta: string; valor: string; opciones: [string, string][]; alCambiar: (v: string) => void }): ReactNode {
+export function Pastilla({ dato, etiqueta, valor, opciones, alCambiar }: { dato: string; etiqueta: string; valor: string; opciones: [string, string][]; alCambiar: (v: string) => void }): ReactNode {
   const activa = Boolean(valor)
   return (
     <label data-filtro={dato} style={{ position: 'relative', height: 34, minHeight: 34, padding: '0 14px', borderRadius: 999, background: activa ? '#1C2230' : '#FFFFFF', color: activa ? '#F3D88F' : '#1C2230', border: `1px solid ${activa ? '#1C2230' : 'rgba(28,34,48,.14)'}`, display: 'flex', alignItems: 'center', gap: 6, font: "600 12.5px 'Geist'", whiteSpace: 'nowrap' }}>
@@ -62,7 +62,7 @@ function Pastilla({ dato, etiqueta, valor, opciones, alCambiar }: { dato: string
   )
 }
 
-const pildora = (activo: boolean): CSSProperties => ({ height: 34, minHeight: 34, padding: '0 14px', borderRadius: 999, background: activo ? '#1C2230' : '#FFFFFF', color: activo ? '#F3D88F' : '#1C2230', border: `1px solid ${activo ? '#1C2230' : 'rgba(28,34,48,.14)'}`, display: 'flex', alignItems: 'center', gap: 6, font: "600 12.5px 'Geist'", whiteSpace: 'nowrap', cursor: 'pointer' })
+export const pildora = (activo: boolean): CSSProperties => ({ height: 34, minHeight: 34, padding: '0 14px', borderRadius: 999, background: activo ? '#1C2230' : '#FFFFFF', color: activo ? '#F3D88F' : '#1C2230', border: `1px solid ${activo ? '#1C2230' : 'rgba(28,34,48,.14)'}`, display: 'flex', alignItems: 'center', gap: 6, font: "600 12.5px 'Geist'", whiteSpace: 'nowrap', cursor: 'pointer' })
 
 function PasePill({ u }: { u: UsuarioFila }): ReactNode {
   return <span data-pase-pastilla style={{ alignSelf: 'flex-start', height: 22, padding: '0 9px', borderRadius: 999, background: u.pase.tiene ? '#DCEBDD' : '#F1EADC', color: u.pase.tiene ? '#2F6B43' : 'rgba(28,34,48,.6)', display: 'flex', alignItems: 'center', font: "600 11px 'Geist'" }}>{u.pase.tiene ? 'Sí' : 'No'}</span>

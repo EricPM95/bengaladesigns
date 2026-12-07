@@ -63,7 +63,7 @@ console.log('3. El panel en ordenador: todos los apartados abren')
   try {
     debe(await esperar(a, "document.querySelector('[data-panel-jutrip]')?.getAttribute('data-movil') === '0' && Boolean(document.querySelector('[data-seccion=\"inicio\"] [data-cifra]'))"), 'inicio', 'el panel abre en Inicio con sus cifras')
     const menu = JSON.parse(await a.evaluar("JSON.stringify([...document.querySelectorAll('[data-nav]')].map((b) => b.getAttribute('data-nav')))"))
-    debe(menu.join() === 'inicio,reportes,fotos,destinos,ventas,usuarios,logros,reorganizar', 'menu', `el menú, en su orden (${menu.join(', ')})`)
+    debe(menu.join() === 'inicio,reportes,fotos,destinos,ventas,usuarios,edicioncero,listaespera,logros,reorganizar', 'menu', `el menú, en su orden (${menu.join(', ')})`)
     for (const id of ['reportes', 'fotos', 'destinos', 'ventas', 'usuarios', 'logros']) {
       await clic(a, `[data-nav="${id}"]`)
       await a.esp(900)

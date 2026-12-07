@@ -28,6 +28,7 @@ import { crearServicioDestinos } from './destinos.js'
 import { crearServicioProximamente } from './proximamente.js' // (V35B)
 import { crearServicioCuentasDePrueba } from './cuentasDePrueba.js' // (V35B)
 import { registrarRutasLogrosPanel } from './logrosPanel.js' // (V35A logros)
+import { registrarRutasInscripciones } from './inscripciones.js' // (UNETE1) Edición Cero y Lista de espera
 
 const leerProximamente = () => {
   try {
@@ -124,5 +125,6 @@ export function registrarRutasPanel(app, { admin, env = process.env, correo = cr
     return res.status(r.estado).json(r.cuerpo)
   }))
   registrarRutasLogrosPanel(app, { admin, conAdmin, ahora, env }) // (V35A logros)
+  registrarRutasInscripciones(app, { admin, conAdmin }) // (UNETE1)
   return { avisoInterno }
 }

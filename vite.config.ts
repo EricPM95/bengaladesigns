@@ -24,11 +24,24 @@ function marcaEnElHtml(): Plugin {
   }
 }
 
+/** (UNETE1) jutrip.app/unete es una página suelta (public/unete/index.html), no la app: en desarrollo, que /unete y /unete/ (con o sin ?r=) la sirvan a ella y no caigan en la app de React. En Vercel lo hace el rewrite de vercel.json. */
+function paginaUnete(): Plugin {
+  return {
+    name: 'pagina-unete',
+    configureServer(servidor) {
+      servidor.middlewares.use((req, _res, next) => {
+        if (req.url && /^\/unete\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/unete\/?/, '/unete/index.html')
+        next()
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // (V20) La versión de la app (el commit) para «Cuéntanos»: en Vercel, el commit del despliegue; en local, «local».
   define: { __COMMIT_APP__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 8)) },
-  plugins: [react(), marcaEnElHtml()],
+  plugins: [react(), marcaEnElHtml(), paginaUnete()],
   build: {
     rollupOptions: {
       output: {

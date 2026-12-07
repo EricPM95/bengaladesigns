@@ -5,6 +5,10 @@
       "destination": "/api"
     },
     {
+      "source": "/unete",
+      "destination": "/unete/index.html"
+    },
+    {
       "source": "/admin",
       "destination": "/index.html"
     },

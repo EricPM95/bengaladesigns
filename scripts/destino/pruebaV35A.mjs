@@ -130,7 +130,7 @@ console.log('3. El código')
   const quien = ['Inicio', 'Ventas', 'Destinos'].every((f) => /SelectorDePeriodo/.test(sec(`${f}.tsx`))) && /SelectorDePeriodo/.test(sec('Usuarios.tsx'))
   debe(quien, 'periodo', 'el MISMO selector arriba en Inicio, Ventas, Destinos pedidos y Usuarios')
   debe(/FlagIcon/.test(sec('banderas.tsx')) && !/linear-gradient\(90deg,#2E8B57/.test(sec('banderas.tsx')), 'banderas', 'las banderas son de verdad, de una sola pieza compartida (nada de degradados a mano)')
-  const nombres = ['Inicio', 'Reportes', 'Fotos de viajeros', 'Destinos pedidos', 'Ventas', 'Usuarios', 'Logros y sonidos', 'Probar Reorganizar'] // (V57) Probar Reorganizar es el probador del motor, solo administradores
+  const nombres = ['Inicio', 'Reportes', 'Fotos de viajeros', 'Destinos pedidos', 'Ventas', 'Usuarios', 'Edición Cero', 'Lista de espera', 'Logros y sonidos', 'Probar Reorganizar'] // (V57) Probar Reorganizar es el probador del motor, solo administradores
   const panel = sec('PanelJutrip.tsx')
   debe(nombres.every((n) => panel.includes(`nombre: '${n}'`)), 'menu', 'el menú de Design: Inicio · Reportes · Fotos de viajeros · Destinos pedidos · Ventas · Usuarios · Logros y sonidos')
   debe(!/\.\.\.\.|serie14/.test(sec('Inicio.tsx')), 'inicio', 'Inicio ya no usa el formato viejo')
@@ -163,7 +163,7 @@ console.log('4. Las pantallas: ordenador (1280) y móvil (390)')
       origenes: [...document.querySelectorAll('[data-origen]')].map((e) => e.getAttribute('data-origen')),
       pronto: Boolean(document.querySelector('[data-bloque="donde-viven"] [data-pronto]')), texto: document.querySelector('[data-seccion="inicio"]').innerText
     })`)
-    debe(JSON.stringify(m.menu) === JSON.stringify(['Inicio', 'Reportes', 'Fotos de viajeros', 'Destinos pedidos', 'Ventas', 'Usuarios', 'Logros y sonidos', 'Probar Reorganizar']), 'menu', `el menú de Design (${m.menu.join(' · ')})`)
+    debe(JSON.stringify(m.menu) === JSON.stringify(['Inicio', 'Reportes', 'Fotos de viajeros', 'Destinos pedidos', 'Ventas', 'Usuarios', 'Edición Cero', 'Lista de espera', 'Logros y sonidos', 'Probar Reorganizar']), 'menu', `el menú de Design (${m.menu.join(' · ')})`)
     debe(m.rojas.reportes === '3' && m.rojas.fotos === '12', 'menu', `las cifras rojas del menú son las del servidor (reportes ${m.rojas.reportes}, fotos ${m.rojas.fotos})`)
     debe(/^[A-Za-záéíóú]+ \d{1,2} (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic) \d{4}$/.test(m.fecha), 'fecha', `la fecha como Design («${m.fecha}»)`)
     debe(JSON.stringify(m.periodos.map((p) => p.replace(/\s+/g, ' '))) === JSON.stringify(['Últimos 7 días', 'Este mes', 'Últimos 30 días', 'Últimos 6 meses', 'Este año', 'Todo', 'Personalizado']), 'periodo', `el selector de periodo, con sus siete (${m.periodos.join(' · ')})`)

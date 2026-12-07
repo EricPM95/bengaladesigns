@@ -53,6 +53,7 @@ import { registrarRutasAvisosDestino } from './avisosDestino.js'
 import { registrarRutasPrimeraVez } from './primeraVez.js'
 import { registrarRutasUso } from './uso.js'
 import { registrarRutasPanel } from './panel/index.js'
+import { registrarRutasUnete } from './unete.js' // (UNETE1) jutrip.app/unete
 import { registrarRutasDestinosCurados, DESTINOS_OCULTOS } from './destinosCurados.js'
 import { crearGuardianDestinosOcultos } from './destinoOculto.js'
 import { crearServicioAvisos, registrarRutasAvisos } from './avisos.js'
@@ -148,6 +149,8 @@ const app = express()
 // (El aviso de Stripe lleva firma: se comprueba con el cuerpo TAL CUAL llegó, por eso se guarda aparte en `req.rawBody` solo para esa ruta.)
 const jsonGeneral = express.json({ limit: '6mb', verify: (req, _res, buf) => { if (req.originalUrl?.startsWith('/api/pago/webhook')) req.rawBody = buf } })
 // (10S8) `/api/read-ticket` lee su propio cuerpo (hasta 24 MB) DESPUÉS de comprobar sesión, pase y límite: server/billete/lectura.js.
+// (UNETE1) /api/unete es pública: su cuerpo, de 30 KB como mucho (el general es de 6 MB).
+app.use('/api/unete', express.json({ limit: '30kb' }))
 app.use((req, res, next) => (req.originalUrl?.startsWith('/api/read-ticket') ? next() : jsonGeneral(req, res, next)))
 // (LZ1) Los destinos ocultos (Lanzarote) solo para el administrador: en TODAS las rutas /api que traen un destino, 404 como si no existiera. `esAdminOculto` se define más abajo (mismo permiso que /api/destinos-curados).
 app.use('/api', crearGuardianDestinosOcultos({ ocultos: DESTINOS_OCULTOS, esAdminDe: (req) => esAdminOculto(req) }))
@@ -4776,6 +4779,8 @@ registrarRutasPrimeraVez(app, { admin: salesAdmin })
 registrarRutasUso(app, { admin: salesAdmin })
 // (V33) El Panel de Jutrip (/admin): inicio, usuarios, ventas, responder a reportes y destinos; solo administradores (migración 0090).
 registrarRutasPanel(app, { admin: salesAdmin })
+// (UNETE1) La página jutrip.app/unete (apuntarse antes del lanzamiento): POST /api/unete, público, con la clave de servicio.
+registrarRutasUnete(app, { admin: salesAdmin })
 // La campanita de avisos (cuentas parte 3): lista, leídos, avisos con fecha (nunca de noche), aviso al móvil (con PUSH_ACTIVO) y la tarea programada de Vercel (con CRON_SECRET).
 const servicioAvisos = salesAdmin ? crearServicioAvisos({ admin: salesAdmin, destinos: cargarDatosLogros().destinos }) : null
 if (salesAdmin) registrarRutasAvisos(app, { admin: salesAdmin, servicio: servicioAvisos })
