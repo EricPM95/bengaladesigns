@@ -1,13 +1,13 @@
 # Estado de la tanda v97a
 
-**Última actualización: 8/12/26, 12:42**
+**Última actualización: 8/12/26, 12:47**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Pruebas verdes (solo V12 roja por la vitrina de la V96c, ajena); subiendo
+V97a terminada y subida (8113c94c)
 
 ## Qué falta
-Subir, comprobar jutrip.app, reiniciar API
+Reiniciar API
 
 ## Procesos abiertos ahora mismo
 - node: 2
