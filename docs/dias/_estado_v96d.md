@@ -1,13 +1,13 @@
-# Estado de la tanda v96e
+# Estado de la tanda v96d
 
-**Última actualización: 8/12/26, 0:32**
+**Última actualización: 8/12/26, 1:37**
 (Se actualiza cada ~30 min mientras Claude está activo y se sube a la rama `estado` de GitHub. Si esta hora es de hace más de 40-50 minutos, Claude no está trabajando.)
 
 ## Qué está haciendo
-Todo probado en 0; subiendo con _subirTanda.sh
+Empezando: leyendo el codigo de logros
 
 ## Qué falta
-subida, comprobar jutrip.app, cerrar procesos, reiniciar API
+Tabla, revision, pruebaV96d, subida
 
 ## Procesos abiertos ahora mismo
 - node: 2
