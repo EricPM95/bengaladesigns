@@ -25,6 +25,32 @@ export const olvidarViajesEnMemoria = () => cacheDeViajes.clear()
 
 export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
   let sinFuncionDeTres = false // (V97a) la migración V97a aún no está aplicada
+  // (V97b) Los ids de las cuentas de administrador: `LOGROS_ADMIN_IDS` tal cual + los correos de `LOGROS_ADMIN_EMAILS` convertidos a id con Supabase Auth.
+  // CADA CUÁNTO: solo si hay correos en la variable, y la respuesta se guarda en la memoria del servidor 10 minutos (≈ 6 consultas por hora y instancia, y solo cuando alguien abre su lista de logros con Primeras huellas por mirar).
+  // CUÁNTO BAJA: 1 página de Auth (hasta 1.000 cuentas, ~0,3 KB cada una en la respuesta del servicio, entre servidor y Supabase; hasta 3 páginas, y se para en cuanto aparecen todos los correos). Al móvil no llega nada.
+  // Sin variables, no consulta nada; si Auth falla, usa solo los ids (y no rompe nada).
+  let adminsEnMemoria = null
+  const idsDeAdministradores = async () => {
+    const env = process.env
+    const ids = String(env.LOGROS_ADMIN_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+    const correos = String(env.LOGROS_ADMIN_EMAILS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)
+    if (correos.length === 0) return ids
+    const clave = correos.join(',')
+    if (adminsEnMemoria && adminsEnMemoria.clave === clave && Date.now() - adminsEnMemoria.en < 10 * 60 * 1000) return [...new Set([...ids, ...adminsEnMemoria.ids])]
+    const deCorreos = new Set()
+    try {
+      for (let pagina = 1; pagina <= 3 && deCorreos.size < correos.length; pagina++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page: pagina, perPage: 1000 })
+        if (error) throw new Error(error.message)
+        for (const u of data?.users ?? []) if (correos.includes(String(u.email ?? '').toLowerCase()) && u.is_anonymous !== true) deCorreos.add(u.id)
+        if ((data?.users ?? []).length < 1000) break
+      }
+      adminsEnMemoria = { clave, en: Date.now(), ids: [...deCorreos] }
+    } catch {
+      return ids // Auth no contesta: solo los ids, y se vuelve a intentar la próxima vez
+    }
+    return [...new Set([...ids, ...deCorreos])]
+  }
   return {
     async hechosDe(userId) {
       return ok(await admin.from('logro_hechos').select('*').eq('user_id', userId).is('deshecho_en', null), 'hechosDe')
@@ -159,9 +185,10 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
     },
     async ordenPionero(userId) {
       const salida = {}
-      // (V97a) Las cuentas de administrador no ocupan número. Con la migración V97a aplicada, la función acepta la lista de administradores (`LOGROS_ADMIN_IDS`); sin ella (no encuentra `logro_orden_pionero_sin_admins`) se usa la de siempre.
+      // (V97a) Las cuentas de administrador no ocupan número. Con la migración V97a aplicada, la función acepta la lista de administradores; sin ella (no encuentra `logro_orden_pionero_sin_admins`) se usa la de siempre.
       // El resultado es el mismo para quien no es administrador salvo en el puesto exacto: antes de aplicarla, un administrador delante cuenta; después, no.
-      const admins = String(process.env.LOGROS_ADMIN_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+      // (V97b) La lista sale de `LOGROS_ADMIN_EMAILS` (la de `rutas.js`, convertida a ids) y, si existe, de `LOGROS_ADMIN_IDS`; sin ninguna de las dos no se excluye a nadie.
+      const admins = await idsDeAdministradores()
       for (const d of destinosConPionero) {
         let r = admins.length > 0 && !sinFuncionDeTres ? await admin.rpc('logro_orden_pionero_sin_admins', { p_user: userId, p_destino: d, p_excluir: admins }) : null
         if (r?.error) {

@@ -9,6 +9,10 @@
       "destination": "/unete/index.html"
     },
     {
+      "source": "/privacidad",
+      "destination": "/privacidad/index.html"
+    },
+    {
       "source": "/admin",
       "destination": "/index.html"
     },

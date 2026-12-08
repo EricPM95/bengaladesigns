@@ -114,6 +114,7 @@ h2{font:400 34px/1.1 'Instrument Serif',serif;margin:0 0 12px;text-wrap:balance}
 .chips input:checked+span{background:#E2B969;border-color:#E2B969;color:#1C2230;font-weight:600}
 .chips input:focus-visible+span{outline:3px solid #C99A44;outline-offset:2px}
 .ok{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.4;margin:4px 0 14px;cursor:pointer}
+.ok a{color:inherit;text-decoration:underline}
 .ok input{width:22px;height:22px;flex:none;margin:0;accent-color:#C99A44}
 .trampa{position:absolute!important;left:-9999px;width:1px;height:1px}
 .err{min-height:0;margin:0 0 4px;font-size:14px;color:#E58A7A}
@@ -165,7 +166,7 @@ h2{font:400 34px/1.1 'Instrument Serif',serif;margin:0 0 12px;text-wrap:balance}
       <div class="cmp"><b>¿Con quién viajas?</b><div class="chips"><label><input type="radio" name="con_quien" value="Sin compañía"><span>Sin compañía</span></label><label><input type="radio" name="con_quien" value="En pareja"><span>En pareja</span></label><label><input type="radio" name="con_quien" value="Con amistades"><span>Con amistades</span></label><label><input type="radio" name="con_quien" value="En familia"><span>En familia</span></label></div></div>
       <div class="cmp"><b>¿Cómo nos has conocido?</b><div class="chips"><label><input type="radio" name="como" value="TikTok"><span>TikTok</span></label><label><input type="radio" name="como" value="Instagram"><span>Instagram</span></label><label><input type="radio" name="como" value="YouTube"><span>YouTube</span></label><label><input type="radio" name="como" value="Facebook"><span>Facebook</span></label><label><input type="radio" name="como" value="Me lo han contado"><span>Me lo han contado</span></label><label><input type="radio" name="como" value="Otro"><span>Otro</span></label></div></div>
       <label class="cmp"><b>¿Algo que quieras contarnos?</b><textarea name="comentario" rows="3" placeholder="Opcional"></textarea></label>
-      <label class="ok"><input type="checkbox" name="privacidad" required><span>Acepto que JUTRIP use mis datos para avisarme de la app. Puedo darme de baja cuando quiera.</span></label>
+      <label class="ok"><input type="checkbox" name="privacidad" required><span>Acepto que JUTRIP use mis datos para avisarme de la app. Puedo darme de baja cuando quiera. <a href="/privacidad" target="_blank">Privacidad</a></span></label>
       <input class="trampa" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="err" role="alert"></p>
       <button class="cta" type="submit">Enviar mi viaje</button>
@@ -195,7 +196,7 @@ h2{font:400 34px/1.1 'Instrument Serif',serif;margin:0 0 12px;text-wrap:balance}
       <div class="cmp"><b>¿Cuándo es tu próximo viaje?</b><div class="chips"><label><input type="radio" name="cuando" value="Enero-marzo 2027"><span>Enero-marzo 2027</span></label><label><input type="radio" name="cuando" value="Abril-junio"><span>Abril-junio</span></label><label><input type="radio" name="cuando" value="Julio-septiembre"><span>Julio-septiembre</span></label><label><input type="radio" name="cuando" value="Octubre-diciembre"><span>Octubre-diciembre</span></label><label><input type="radio" name="cuando" value="Aún no lo sé"><span>Aún no lo sé</span></label></div></div>
       <div class="cmp"><b>¿Qué móvil usas?</b><div class="chips"><label><input type="radio" name="movil" value="iPhone"><span>iPhone</span></label><label><input type="radio" name="movil" value="Android"><span>Android</span></label></div></div>
       <div class="cmp"><b>¿Cómo nos has conocido?</b><div class="chips"><label><input type="radio" name="como" value="TikTok"><span>TikTok</span></label><label><input type="radio" name="como" value="Instagram"><span>Instagram</span></label><label><input type="radio" name="como" value="YouTube"><span>YouTube</span></label><label><input type="radio" name="como" value="Facebook"><span>Facebook</span></label><label><input type="radio" name="como" value="Me lo han contado"><span>Me lo han contado</span></label><label><input type="radio" name="como" value="Otro"><span>Otro</span></label></div></div>
-      <label class="ok"><input type="checkbox" name="privacidad" required><span>Acepto que JUTRIP use mis datos para avisarme de la app. Puedo darme de baja cuando quiera.</span></label>
+      <label class="ok"><input type="checkbox" name="privacidad" required><span>Acepto que JUTRIP use mis datos para avisarme de la app. Puedo darme de baja cuando quiera. <a href="/privacidad" target="_blank">Privacidad</a></span></label>
       <input class="trampa" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
       <p class="err" role="alert"></p>
       <button class="cta" type="submit">Apuntarme</button>
@@ -226,7 +227,7 @@ footer{max-width:560px;margin:0 auto;padding:32px 22px 48px;font-size:14px;color
   <details><summary>¿Cómo se eligen las plazas de Edición Cero?</summary><p>Buscamos a quien vaya a viajar <strong>a uno de nuestros 11 destinos</strong>, porque JUTRIP se disfruta de verdad estando allí. Queremos gente de distintos países, <strong>con iPhone y con Android</strong>.<br><br>Si te eligen, te escribimos por correo. Si no, no te preocupes: estarás <strong>en la lista de espera con prioridad</strong> y te avisaremos el primer día.</p></details>
   <details><summary>¿Qué hacéis con mi correo?</summary><p>Solo lo usamos para avisarte de JUTRIP: si entras en Edición Cero y cuando salga la app. <strong>No lo compartimos con nadie</strong>, y puedes darte de baja cuando quieras <strong>con un clic</strong>.</p></details>
 </section>
-<footer>JUTRIP · De viajeros, para viajeros · admin@jutrip.app</footer>
+<footer>JUTRIP · De viajeros, para viajeros · admin@jutrip.app · <a href="/privacidad">Privacidad</a></footer>
 
 <script>
 {
@@ -299,6 +300,18 @@ const falta = (f, tipo) => {
   if (!d.privacidad) return 'Falta aceptar la casilla de privacidad.';
   return '';
 };
+// Una vez apuntado: se queda solo el «¡Gracias!» (también al volver a abrir la página en este móvil)
+const cerrar = (tipo, mover) => {
+  const [res, intro, form, gr, otro] = tipo === 'cero' ? ['rCero', 'iCero', 'fCero', 'gCero', 'rLista'] : ['rLista', 'iLista', 'fLista', 'gLista', 'rCero'];
+  document.querySelector('.preg').hidden = true;
+  $(otro).classList.remove('on');
+  $(res).classList.add('on');
+  $(intro).hidden = true; $(form).hidden = true; $(gr).hidden = false;
+  if (mover) $(gr).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  try { localStorage.setItem('jutrip_unete', tipo); } catch (e) {}
+};
+try { const ya = localStorage.getItem('jutrip_unete'); if (ya === 'cero' || ya === 'lista') cerrar(ya, false); } catch (e) {}
+
 for (const [fid, tipo, intro, gr] of [['fCero', 'cero', 'iCero', 'gCero'], ['fLista', 'lista', 'iLista', 'gLista']]) {
   const f = $(fid), err = f.querySelector('.err'), btn = f.querySelector('[type=submit]');
   f.addEventListener('submit', async (e) => {
@@ -309,7 +322,7 @@ for (const [fid, tipo, intro, gr] of [['fCero', 'cero', 'iCero', 'gCero'], ['fLi
     const ok = await enviarJutrip(tipo, { ...leer(f), origen });
     btn.disabled = false;
     if (!ok) { err.textContent = 'No se ha podido enviar. Prueba otra vez en un momento.'; return; }
-    f.hidden = true; $(gr).hidden = false; $(gr).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    cerrar(tipo, true);
   });
 }
 }

@@ -24,13 +24,14 @@ function marcaEnElHtml(): Plugin {
   }
 }
 
-/** (UNETE1) jutrip.app/unete es una página suelta (public/unete/index.html), no la app: en desarrollo, que /unete y /unete/ (con o sin ?r=) la sirvan a ella y no caigan en la app de React. En Vercel lo hace el rewrite de vercel.json. */
+/** (UNETE1, V97b) jutrip.app/unete y jutrip.app/privacidad son páginas sueltas (public/unete/index.html y public/privacidad/index.html), no la app: en desarrollo, que /unete y /privacidad (con o sin barra final, con o sin ?r=) las sirvan a ellas y no caigan en la app de React. En Vercel lo hace el rewrite de vercel.json. */
 function paginaUnete(): Plugin {
   return {
     name: 'pagina-unete',
     configureServer(servidor) {
       servidor.middlewares.use((req, _res, next) => {
-        if (req.url && /^\/unete\/?(\?|$)/.test(req.url)) req.url = req.url.replace(/^\/unete\/?/, '/unete/index.html')
+        const m = req.url ? /^\/(unete|privacidad)\/?(\?|$)/.exec(req.url) : null
+        if (req.url && m) req.url = req.url.replace(/^\/(unete|privacidad)\/?/, `/${m[1]}/index.html`)
         next()
       })
     },

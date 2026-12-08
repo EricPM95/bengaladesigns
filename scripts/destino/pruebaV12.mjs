@@ -285,9 +285,18 @@ const medirChapas = (raiz) => `(() => {
       const cruza = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t
       return { tipos: huecos.map((h) => h.dataset.huecoDeVitrina), masEnHueco: Boolean(d.querySelector('[data-mas-de-vitrina]')), cabecera: Boolean(m), tapa: m ? huecos.some((h) => cruza(m, r(h.querySelector('span.relative') ?? h))) : null, tam: m ? Math.round(m.r - m.l) : null, cab: d.firstElementChild?.innerText.split(String.fromCharCode(10)).join(' | ') }
     })()`)
-    // (V83, PV3) La vitrina del Perfil ya no lleva ningún «+» (ni en un hueco ni en la cabecera): tres huecos de pieza y el botón «N logros ›» arriba a la derecha.
-    debe(v.tipos.length === 3 && v.tipos.every((t) => t === 'pieza') && !v.masEnHueco && !v.cabecera && /logros/.test(v.cab ?? ''), 'vitrina', `con los 3 huecos llenos no hay «+» (ni en el hueco ni en la cabecera) y la cabecera dice «N logros» (${JSON.stringify(v)})`)
+    // (V83, PV3 · V96c) La vitrina del Perfil ya no lleva ningún «+» ni botón «N logros ›»: tres huecos de pieza y nada más; a «Todos mis logros» se entra por la tarjeta «Mis logros».
+    debe(v.tipos.length === 3 && v.tipos.every((t) => t === 'pieza') && !v.masEnHueco && !v.cabecera && !/logros ?›/.test(v.cab ?? ''), 'vitrina', `con los 3 huecos llenos no hay «+» ni botón «N logros ›» en la vitrina (${JSON.stringify(v)})`)
     await app.captura?.(`${CAPTURAS}/vitrina.jpg`)
+    await ev("document.querySelector('[data-perfil-scroll]').scrollTop = 0; true")
+    await app.esp(400)
+    const hayTarjeta = await ev("Boolean(document.querySelector('[data-tarjeta-mis-logros]'))")
+    debe(hayTarjeta, 'tarjeta mis logros', 'el Perfil tiene la tarjeta «Mis logros»')
+    await ev("document.querySelector('[data-tarjeta-mis-logros]')?.click(); true")
+    await esperar("Boolean(document.querySelector('[data-todos]'))", 40, 300)
+    debe(await ev("Boolean(document.querySelector('[data-todos]'))"), 'entrar por la tarjeta', 'al tocar la tarjeta «Mis logros» se abre «Todos mis logros»')
+    await ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().cerrarTodo(); return true })")
+    await app.esp(500)
     await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })")
     await app.esp(500)
 

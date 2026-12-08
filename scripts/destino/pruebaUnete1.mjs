@@ -348,7 +348,7 @@ async function parteServidor() {
 async function partePagina() {
   console.log('6. La página /unete (Chrome, iPhone 390×844)')
   // Los textos: el archivo es el de Eric y solo cambia el cuerpo de enviarJutrip.
-  const original = fs.readFileSync('docs/dias/UNETE_original.html', 'utf8')
+  const original = fs.readFileSync('docs/dias/UNETE_original2.html', 'utf8') // (V97b: la versión nueva de Eric, con «Privacidad» y el gracias que se queda; la de la UNETE1 sigue en UNETE_original.html)
   const nuestra = fs.readFileSync('public/unete/index.html', 'utf8')
   const ini = 'async function enviarJutrip(tipo, datos) {'
   const fin = '\n}\n\nconst $ = (id)'
@@ -357,7 +357,15 @@ async function partePagina() {
   debe(oa > 0 && na > 0 && original.slice(0, oa + ini.length) === nuestra.slice(0, na + ini.length), 'la página es idéntica a unete.html ANTES de enviarJutrip (ni un texto ni un estilo cambiado)')
   debe(ob > 0 && nb > 0 && original.slice(ob) === nuestra.slice(nb), 'la página es idéntica a unete.html DESPUÉS de enviarJutrip')
   debe(/fetch\('\/api\/unete'/.test(nuestra.slice(na, nb)) && /JSON\.stringify\(\{ tipo, \.\.\.datos \}\)/.test(nuestra.slice(na, nb)), 'enviarJutrip hace POST a /api/unete con { tipo, ...datos }')
+  debe(nuestra.includes("localStorage.setItem('jutrip_unete'") && nuestra.includes("localStorage.getItem('jutrip_unete')"), 'la página guarda y lee jutrip_unete (el gracias se queda al volver)')
+  const priv = fs.readFileSync('public/privacidad/index.html', 'utf8')
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
+  debe(nuestra.split('href="/privacidad"').length === 4 && /Volver a JUTRIP/.test(priv) && priv.includes('href="/unete"'), '/unete lleva 3 enlaces a /privacidad (2 casillas y el pie) y /privacidad vuelve a /unete')
+  const fechaDeSalida = /(sale|salimos|lanzamos|lanzamiento)[^<.]{0,40}(\d{1,2} de [a-z]+|\d{1,2}\/\d{1,2}\/20\d\d|(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) (de )?2027)/i
+  debe(!fechaDeSalida.test(nuestra) && !fechaDeSalida.test(priv), 'ninguna fecha de lanzamiento en /unete ni /privacidad (la palabra «lanzamiento» sí sale, sin fecha)')
+  debe(priv === fs.readFileSync('docs/dias/PRIVACIDAD_original.html', 'utf8'), '/privacidad es el archivo de Eric tal cual')
+  debe(!/<script|gtag|analytics|document.cookie/i.test(priv), '/privacidad: sin scripts, analítica ni cookies')
+  debe(JSON.parse(fs.readFileSync('vercel.json', 'utf8')).rewrites.some((x) => x.source === '/privacidad' && x.destination === '/privacidad/index.html'), 'vercel.json: /privacidad lleva a su página')
   const viejo = JSON.parse(execFileSync('git', ['show', 'HEAD:vercel.json'], { encoding: 'utf8' }))
   debe(vercel.rewrites.some((x) => x.source === '/unete' && x.destination === '/unete/index.html') && viejo.rewrites.every((x) => vercel.rewrites.some((y) => y.source === x.source && y.destination === x.destination)) && vercel.rewrites[0].source === '/api/:path*' && vercel.rewrites[0].destination === '/api', 'vercel.json: /unete va a su página, /api/* sigue a api/index.js y no se ha tocado ninguna otra regla')
   debe(JSON.stringify(vercel.headers) === JSON.stringify(viejo.headers) && JSON.stringify(vercel.functions) === JSON.stringify(viejo.functions) && JSON.stringify(vercel.crons) === JSON.stringify(viejo.crons), 'vercel.json: cabeceras, funciones y crons iguales')
@@ -403,6 +411,11 @@ async function partePagina() {
     await enviarForm('fCero')
     debe(await esperar("!document.getElementById('gCero').hidden && document.getElementById('fCero').hidden"), 'Edición Cero: sale «¡Gracias!»')
     debe(await a.evaluar("document.getElementById('gCero').innerText.includes('Gracias')"), 'el texto de gracias es el de siempre')
+    debe(await a.evaluar("document.querySelector('.preg').hidden && document.getElementById('fCero').hidden && localStorage.getItem('jutrip_unete') === 'cero'"), 'V97b: tras apuntarse se cierra todo (sin la pregunta ni el formulario) y se guarda jutrip_unete')
+    await a.evaluar('setTimeout(() => location.reload(), 50); true')
+    await a.esp(1500)
+    debe(await esperar("document.title === 'Únete a JUTRIP' && !document.getElementById('gCero').hidden && document.getElementById('fCero').hidden && document.querySelector('.preg').hidden"), 'V97b: al volver a entrar sigue solo el «¡Gracias!»')
+    await a.evaluar("localStorage.removeItem('jutrip_unete'); true")
     const c0 = (await q("select * from public.inscripciones where correo = 'paginacero@correo.es'"))[0]
     debe(c0 && c0.tipo === 'cero' && c0.nombre === 'Pagina Cero' && c0.destino === 'Roma' && c0.movil === 'iPhone' && c0.pais === 'España' && c0.con_quien === 'En pareja' && c0.como === 'TikTok' && c0.comentario === 'Ilusión, ¡mucha!' && c0.origen === 'tiktok' && c0.fuera_de_fechas === false && c0.estado === 'pendiente', `se guardó en la base con todos sus campos y el origen de ?r= (${JSON.stringify(c0 && { o: c0.origen, f: c0.fuera_de_fechas })})`)
     debe(peticiones.length === antes + 1 && peticiones[peticiones.length - 1] === '/api/unete', 'la página hizo UNA sola petición, a /api/unete')

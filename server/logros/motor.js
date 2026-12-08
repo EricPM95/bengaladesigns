@@ -536,8 +536,9 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         // Un logro por cada continente nuevo: ya están como `continente`; aquí se dan con su nombre.
         break
       case 'dos_paises_en_un_dia': {
+        // (V97b) Como «Estar allí»: cada país cuenta solo con un hecho con la ubicación cerca o una foto válida (`presentes`, `evPieza`).
         const porDia = new Map()
-        for (const h of cuentan) {
+        for (const h of presentes) {
           const pais = sitioDe(h)?.pais
           if (!pais) continue
           if (!porDia.has(h.loc.fecha)) porDia.set(h.loc.fecha, new Map())
@@ -559,7 +560,8 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         break
       }
       case 'hemisferio_sur': {
-        const h = cuentan.find((x) => sitioDe(x)?.hemisferio === 'sur')
+        // (V97b) Como «Estar allí»: solo un hecho con la ubicación cerca o una foto válida (`presentes`).
+        const h = presentes.find((x) => sitioDe(x)?.hemisferio === 'sur')
         if (h) dar(GLOBAL, `viajero:${def.id}`, '', h.trip_id, h.instante)
         break
       }
