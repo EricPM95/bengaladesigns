@@ -230,6 +230,10 @@ let servF
   // Servicio: el pasaporte y el logro de destinos.
   repoF = repoEnMemoria()
   repoF.e.viajes.push({ id: 'trip-f', traveler_id: 'dora', route: ruta })
+  // (V97a, cambiado a propósito) Las excursiones suman destino solo con la prueba de haber estado (ubicación cerca o foto ese día) y los km piden 3 paradas vistas: se siembran las dos cosas.
+  const base = { user_id: 'dora', trip_id: 'trip-f', tipo: 'visto', ubic: 'cerca', valido: true, inicio: '2026-03-10', fin: '2026-03-14', deshecho_en: null, motivo: null }
+  for (const [i, s] of ['coliseo', 'panteon', 'fontana_de_trevi'].entries()) repoF.e.hechos.push({ ...base, id: `ev${i}`, destino: 'roma', sitio: s, stop_id: `ev${i}`, instante: `2026-03-10T${String(9 + i).padStart(2, '0')}:00:00Z`, recibido_en: `2026-03-10T${String(9 + i).padStart(2, '0')}:00:00Z` })
+  for (const [lugar, fecha] of [['florencia', '2026-03-12'], ['venecia', '2026-03-13']]) repoF.e.hechos.push({ ...base, id: `ex-${lugar}`, destino: '_excursion', sitio: lugar, stop_id: `excursion:${lugar}:${fecha}`, instante: `${fecha}T12:00:00Z`, recibido_en: `${fecha}T12:00:00Z` })
   datosConFlorencia = datos0
   servF = crearServicioLogros({ repo: repoF, datos: datos0, catalogos, ahora: () => reloj, cobro: false, azar: () => 0 })
   const c = await servF.cargar('dora')
@@ -244,8 +248,8 @@ let servF
   // Terminar una excursión a un lugar lo cuenta al momento (sin esperar a que el viaje se sincronice).
   const r2 = repoEnMemoria()
   r2.e.viajes.push({ id: 'trip-g', traveler_id: 'gala', route: rutaRoma('trip-g') })
-  const s2 = crearServicioLogros({ repo: r2, datos: datos0, catalogos, ahora: () => reloj, cobro: false, azar: () => 0 })
-  const v = await s2.visto('gala', { trip_id: 'trip-g', nombre: 'Florencia', stop_id: 'excursion:florencia_tren:2026-03-12:0', instante: '2026-03-12T12:00:00Z', recibido_en: '2026-03-12T12:00:00Z' })
+  const s2 = crearServicioLogros({ repo: r2, datos: datos0, catalogos, ahora: () => new Date('2026-03-13T12:00:00Z'), cobro: false, azar: () => 0 }) // (V97a) el día siguiente a la excursión: dentro del plazo
+  const v = await s2.visto('gala', { trip_id: 'trip-g', nombre: 'Florencia', stop_id: 'excursion:florencia_tren:2026-03-12:0', instante: '2026-03-12T12:00:00Z', recibido_en: '2026-03-12T12:00:00Z', ubicacion: { lat: 43.7696, lng: 11.2558 } })
   const dn = (v.nuevos ?? []).find((m) => m.tipo === 'destino_nuevo' && /Florencia/.test(m.nombre))
   debe(dn && /Florencia/.test(dn.nombre), 'excursion-momento', `[He terminado] en Florencia da «${dn?.nombre}»`)
   const v2 = await s2.visto('gala', { trip_id: 'trip-g', nombre: 'Florencia', stop_id: 'excursion:florencia_tren:2026-03-12:0', instante: '2026-03-12T12:10:00Z', recibido_en: '2026-03-12T12:10:00Z' })
@@ -347,7 +351,8 @@ console.log('5. Los datos')
   debe(!/\bdim:|\bfl:|\bx:\s*\[/.test(escena), 'pompeya-tiempos', 'la escena de Pompeya no escribe dim, fl ni x: vale tiemposDeEscena()')
   const estudio = fs.readFileSync('src/lib/sonidos/estudio.ts', 'utf8')
   debe(/id: 'pompeya'/.test(estudio) && (estudio.match(/nombre: 'Emblema de /g) ?? []).length === 2, 'pompeya-estudio', 'Pompeya está en la tarjeta «Emblema de Roma» del estudio; no hay otra tarjeta')
-  const bloque = fs.readFileSync('src/components/logros/pantallas/todos/Escaparates.tsx', 'utf8').split('(V90) Sitios únicos')[1] ?? ''
+  // (V97a) La marca «(V90) Sitios únicos» ya no está en el archivo (V96e cambió ese bloque): se busca por el nombre de la pieza; la prueba fallaba sin que cambiaran los textos.
+  const bloque = fs.readFileSync('src/components/logros/pantallas/todos/Escaparates.tsx', 'utf8').split('BloqueSitiosUnicos')[1] ?? ''
   debe(bloque.length > 500 && !/pedazo|trozo/i.test(bloque), 'textos', 'sin «pedazo» ni «trozo» en los textos del bloque «Sitios únicos»')
 }
 

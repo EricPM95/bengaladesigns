@@ -79,10 +79,14 @@ export function avanceViajero({ datos, hechos, viajes }) {
   }
 }
 
+/** (V97a) ¿La hora está en la franja de Madrugador? Desde `madrugador_desde` (5:00) hasta antes de `madrugador_antes_de` (8:00). */
+export function esMadrugador(minutos, ajustes) {
+  return minutos >= aMinutos(ajustes.madrugador_desde ?? '05:00') && minutos < aMinutos(ajustes.madrugador_antes_de)
+}
+
 /** ¿La foto es de Madrugador o de Nocturno? (Solo por su hora local.) null si no es ninguna de las dos. */
 export function momentoDeLaHora(loc, ajustes) {
-  const antes = aMinutos(ajustes.madrugador_antes_de)
-  if (loc.minutos < antes) return 'madrugador'
+  if (esMadrugador(loc.minutos, ajustes)) return 'madrugador'
   const invierno = ajustes.meses_invierno.includes(loc.mes)
   const desde = aMinutos(invierno ? ajustes.nocturno_desde_invierno : ajustes.nocturno_desde)
   if (loc.minutos >= desde) return 'nocturno'
@@ -100,7 +104,7 @@ export function momentosDeLaFoto(h, d, ajustes) {
   const salida = []
   const cfg = d.momentos ?? {}
   const vale = (m) => (m.sitios === 'todos' ? true : Array.isArray(m.sitios) && sitiosDeId(d, h.sitio).some((s) => m.sitios.includes(s)))
-  if (cfg.madrugador && vale(cfg.madrugador) && h.loc.minutos < aMinutos(ajustes.madrugador_antes_de)) salida.push('madrugador')
+  if (cfg.madrugador && vale(cfg.madrugador) && esMadrugador(h.loc.minutos, ajustes)) salida.push('madrugador')
   const a = cfg.atardecer_atlantico
   if (a && vale(a)) {
     const sol = sunsetMinutesOn(h.loc.fecha, a.punto, d.timezone)
@@ -216,6 +220,42 @@ export function hechosQueCuentan(hechos, viajes, datos) {
     fuera.push({ ...h, loc, evPieza: h.tipo === 'foto' || h.ubic === 'cerca' })
   }
   return fuera.sort((a, b) => new Date(a.instante) - new Date(b.instante) || String(a.id ?? '').localeCompare(String(b.id ?? '')))
+}
+
+/**
+ * (V97a) Los viajes que cuentan para los logros DE VIAJE («Viajes», «con quién», «Escapada», «Gran viaje», «Nunca es la última vez», «Tres viajes en un año») y para los km de «La vuelta al mundo»:
+ * solo los viajes ACABADOS (su último día ya pasó; sin reloj no se mira) y con al menos 3 paradas distintas vistas «de verdad» (ubicación cerca o foto válida, como la gema). Devuelve el Set de trip_id.
+ */
+export function viajesQueCuentan({ datos, cuentan, viajes, ahora }) {
+  const minimas = datos.exp?.viaje_acabado?.paradas_minimas ?? 3
+  const paradas = new Map()
+  const fin = new Map()
+  for (const h of cuentan) {
+    fin.set(h.trip_id, viajes?.[h.trip_id]?.fin ?? h.fin ?? null)
+    if (!h.evPieza) continue
+    if (!paradas.has(h.trip_id)) paradas.set(h.trip_id, new Set())
+    paradas.get(h.trip_id).add(h.stop_id ?? h.sitio)
+  }
+  const salida = new Set()
+  for (const [trip, ps] of paradas) {
+    if (ps.size < minimas) continue
+    if (ahora) {
+      const destino = viajes?.[trip]?.destino ?? cuentan.find((h) => h.trip_id === trip)?.destino
+      const tz = datos.destinos[destino]?.timezone ?? 'UTC'
+      const hoy = parteLocal(ahora, tz)?.fecha
+      if (!hoy || !fin.get(trip) || !(hoy > fin.get(trip))) continue
+    }
+    salida.add(trip)
+  }
+  return salida
+}
+
+/** (V97a) Lo que pide «Conocedor» en una ciudad: los escalones (25 y 50) son los de Roma (`referencia_sitios`, 93 sitios); en otro destino se piden en proporción a sus sitios (Lanzarote, 40: 11 y 22). */
+export function umbralDeConocedor(def, esc, d) {
+  const cat = (d?.sitios_catalogo ?? Object.keys(d?.sitios ?? {})).length
+  const ref = def.referencia_sitios
+  if (!ref || !cat) return esc.n
+  return Math.max(1, Math.ceil((esc.n * cat) / ref))
 }
 
 /* ------------------------------------------------------------------ */
@@ -357,9 +397,11 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
     }
     return salida
   }
+  // (V97a) «Estar allí»: país, destino, capital, continente, maravilla y Patrimonio piden un Visto con la ubicación cerca o una foto válida (`evPieza`), igual que la gema; un Visto sin ubicación no basta.
+  const presentes = cuentan.filter((h) => h.evPieza)
   const primeras = (agrupar) => {
     const mapa = new Map()
-    for (const h of cuentan) {
+    for (const h of presentes) {
       const claveGrupo = agrupar(h)
       if (claveGrupo == null || mapa.has(claveGrupo)) continue
       mapa.set(claveGrupo, h)
@@ -410,6 +452,12 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
     v.origen_pais = viajes[v.trip_id]?.origen_pais ?? null
   }
 
+  // (V97a) Los viajes de verdad: acabados y con al menos 3 paradas vistas. Los logros de viaje usan SOLO estos; los días perfectos y demás siguen mirando todos.
+  const reales = viajesQueCuentan({ datos, cuentan, viajes, ahora })
+  const listaReales = listaViajes.filter((v) => reales.has(v.trip_id))
+  // (V97a) El modo de pruebas no da Viajero fundador, la edición del año ni Primeras huellas.
+  const sinPruebas = cuentan.filter((h) => h.motivo !== 'modo_pruebas')
+
   /* Cuenta de cosas ya dadas, para los escalones. */
   const conTiempos = (logro) => [...items.values()].filter((it) => it.logro === logro).sort((a, b) => new Date(a.en) - new Date(b.en))
   const escalonesDe = (def, lista) => {
@@ -439,7 +487,7 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
     capitales: capitalesLista,
     maravillas: conTiempos('maravilla'),
     patrimonios: conTiempos('patrimonio'),
-    viajes: listaViajes.map((v) => ({ trip_id: v.trip_id, en: v.primera })),
+    viajes: listaReales.map((v) => ({ trip_id: v.trip_id, en: v.primera })),
     emblemas: conTiempos('emblema'),
     colecciones: conTiempos('coleccion'),
   }
@@ -571,7 +619,7 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
       case 'viajes_en_un_ano': {
         // (V71) Los viajes que se PISAN en fechas cuentan como uno (crear el viaje dos veces no suma): se cuentan solo los que empiezan después de que acabe el anterior.
         const porAnio = new Map()
-        for (const v of viajesSinPisarse(listaViajes)) {
+        for (const v of viajesSinPisarse(listaReales)) {
           const anio = Number(v.inicio.slice(0, 4))
           if (!porAnio.has(anio)) porAnio.set(anio, [])
           porAnio.get(anio).push(v)
@@ -605,7 +653,7 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         break
       }
       case 'con_quien': {
-        const lista = listaViajes.filter((v) => v.con_quien === def.valor).map((v) => ({ trip_id: v.trip_id, en: v.primera }))
+        const lista = listaReales.filter((v) => v.con_quien === def.valor).map((v) => ({ trip_id: v.trip_id, en: v.primera }))
         escalonesDe(def, lista)
         break
       }
@@ -633,14 +681,14 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         break
       }
       case 'noches': {
-        const v = listaViajes.find((x) => x.noches >= def.min && x.noches <= def.max)
+        const v = listaReales.find((x) => x.noches >= def.min && x.noches <= def.max)
         if (v) dar(GLOBAL, `viajero:${def.id}`, '', v.trip_id, v.primera)
         break
       }
       case 'volver': {
         // (V71) El segundo viaje al destino tiene que EMPEZAR DESPUÉS de que acabe el primero: dos viajes con fechas que se pisan (el viaje creado dos veces) no cuentan.
         const porCiudad = new Map()
-        for (const v of listaViajes) {
+        for (const v of listaReales) {
           if (!porCiudad.has(v.destino)) porCiudad.set(v.destino, [])
           porCiudad.get(v.destino).push(v)
         }
@@ -674,7 +722,7 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         }
         for (const [d, sitios] of porCiudad) {
           const lista = [...sitios.values()].sort((a, b) => new Date(a.instante) - new Date(b.instante))
-          for (const esc of def.escalones) if (lista.length >= esc.n) dar(d, `viajero:${def.id}`, esc.n, lista[esc.n - 1].trip_id, lista[esc.n - 1].instante)
+          for (const esc of def.escalones) if (lista.length >= umbralDeConocedor(def, esc, datos.destinos[d])) dar(d, `viajero:${def.id}`, esc.n, lista[umbralDeConocedor(def, esc, datos.destinos[d]) - 1].trip_id, lista[umbralDeConocedor(def, esc, datos.destinos[d]) - 1].instante)
         }
         break
       }
@@ -735,7 +783,7 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         if (!alta || !salida) break
         const limite = sumarDias(salida, 365)
         if (new Date(alta).toISOString().slice(0, 10) >= limite) break
-        const h = cuentan.find((x) => x.loc.fecha >= salida && x.loc.fecha < limite)
+        const h = sinPruebas.find((x) => x.loc.fecha >= salida && x.loc.fecha < limite)
         if (h) dar(GLOBAL, `viajero:${def.id}`, '', h.trip_id, h.instante)
         break
       }
@@ -743,14 +791,14 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
         for (const [clavDestino, d] of Object.entries(datos.destinos)) {
           if (!d.pionero?.activo) continue
           const orden = e.pionero?.[clavDestino]
-          const primero = cuentan.find((h) => h.destino === clavDestino)
+          const primero = sinPruebas.find((h) => h.destino === clavDestino)
           if (primero && orden != null && orden <= d.pionero.limite) dar(clavDestino, `viajero:${def.id}`, '', primero.trip_id, primero.instante)
         }
         break
       }
       case 'edicion': {
         const vistos = new Map()
-        for (const h of cuentan) {
+        for (const h of sinPruebas) {
           const k = `${h.destino}|${h.loc.anio}`
           if (!vistos.has(k)) vistos.set(k, h)
         }

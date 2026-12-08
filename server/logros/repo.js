@@ -24,6 +24,7 @@ const EDAD_MAXIMA_DE_UN_VIAJE_MS = 3 * 60 * 60 * 1000
 export const olvidarViajesEnMemoria = () => cacheDeViajes.clear()
 
 export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
+  let sinFuncionDeTres = false // (V97a) la migración V97a aún no está aplicada
   return {
     async hechosDe(userId) {
       return ok(await admin.from('logro_hechos').select('*').eq('user_id', userId).is('deshecho_en', null), 'hechosDe')
@@ -158,10 +159,18 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
     },
     async ordenPionero(userId) {
       const salida = {}
+      // (V97a) Las cuentas de administrador no ocupan número. Con la migración V97a aplicada, la función acepta la lista de administradores (`LOGROS_ADMIN_IDS`); sin ella (no encuentra `logro_orden_pionero_sin_admins`) se usa la de siempre.
+      // El resultado es el mismo para quien no es administrador salvo en el puesto exacto: antes de aplicarla, un administrador delante cuenta; después, no.
+      const admins = String(process.env.LOGROS_ADMIN_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean)
       for (const d of destinosConPionero) {
-        const { data, error } = await admin.rpc('logro_orden_pionero', { p_user: userId, p_destino: d })
-        if (error) throw new Error(`ordenPionero: ${error.message}`)
-        if (data != null) salida[d] = data
+        let r = admins.length > 0 && !sinFuncionDeTres ? await admin.rpc('logro_orden_pionero_sin_admins', { p_user: userId, p_destino: d, p_excluir: admins }) : null
+        if (r?.error) {
+          sinFuncionDeTres = true
+          r = null
+        }
+        r ??= await admin.rpc('logro_orden_pionero', { p_user: userId, p_destino: d })
+        if (r.error) throw new Error(`ordenPionero: ${r.error.message}`)
+        if (r.data != null) salida[d] = r.data
       }
       return salida
     },

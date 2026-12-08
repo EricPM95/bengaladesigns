@@ -37,6 +37,8 @@ export async function pasaporteConFlorencia({ conExcursiones = true } = {}) {
   r.e.viajes.push({ id: 'trip-v92', traveler_id: 'u', route: rutaRoma('trip-v92', conExcursiones ? [FLORENCIA, POMPEYA] : []) })
   // Un sitio visto en Roma (el viaje cuenta como acabado) y la excursión a Florencia.
   const s = crearServicioLogros({ repo: r, datos: datos0, catalogos, ahora: () => reloj, cobro: false, azar: () => 0 })
+  // (V97a, cambiado a propósito) Florencia cuenta solo con la prueba de haber estado (ubicación cerca o foto ese día): se siembra la prueba de la excursión.
+  if (conExcursiones) r.e.hechos.push({ id: 'ex-florencia', user_id: 'u', trip_id: 'trip-v92', destino: '_excursion', tipo: 'visto', sitio: 'florencia', stop_id: 'excursion:florencia:2026-03-12', instante: '2026-03-12T12:00:00Z', recibido_en: '2026-03-12T12:00:00Z', ubic: 'cerca', valido: true, inicio: '2026-03-10', fin: '2026-03-14', deshecho_en: null, motivo: null })
   await s.visto('u', { trip_id: 'trip-v92', nombre: 'Coliseo', stop_id: 'p-Coliseo', instante: '2026-03-10T10:00:00Z', recibido_en: '2026-03-10T10:00:00Z', ubicacion: { lat: 41.8902, lng: 12.4922 } })
   const c = await s.cargar('u')
   const base = await s.pasaporteDe('u')

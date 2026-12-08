@@ -1,6 +1,7 @@
 {
   "_nota": "Los números y listas que se pueden cambiar sin tocar el código (Tanda 8A).",
   "plazo_reclamar_dias": 30,
+  "madrugador_desde": "05:00",
   "madrugador_antes_de": "08:00",
   "nocturno_desde": "22:00",
   "nocturno_desde_invierno": "19:00",

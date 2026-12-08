@@ -104,4 +104,4 @@ precargarBanderas()
 }
 
 // (V96d) Marca de versión (solo un dato en <html>, sin diseño): sirve para comprobar en producción que el despliegue es este.
-document.documentElement.dataset.build = 'v96d-revision-de-logros'
+document.documentElement.dataset.build = 'v97a-logros-solo-cuando-toca'

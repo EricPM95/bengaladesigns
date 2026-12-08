@@ -159,7 +159,8 @@ console.log('C. Lo que va por fecha mira la fecha buena')
   // Hasta la V96b el motor daba la edición a todos los destinos y años; el administrador, con el modo de pruebas, hacía Vistos «hoy» (2026) en un viaje de 2027 en Roma y en Lanzarote.
   const pruebasHoy = [hecho('p1', 'r27', 'roma', 'coliseo', '2026-12-08T10:00:00Z', { motivo: 'modo_pruebas' }), hecho('p2', 'l27', 'lanzarote', 'montanas_del_fuego', '2026-12-08T10:00:00Z', { motivo: 'modo_pruebas' })]
   const dePrueba = calc(pruebasHoy, { r27: vr27, l27: vl27 })
-  debe(claves(dePrueba, 'viajero:edicion_anio').join() === 'lanzarote|2026,roma|2026', 'C3b-como-se-ganaron', 'un Visto de hoy (2026) en el modo de pruebas, en un viaje de 2027, daba (el motor) «Roma 2026» y «Lanzarote 2026»')
+  // (V97a, cambiado a propósito) Así se ganaban «Roma 2026» y «Lanzarote 2026»; ahora el modo de pruebas NO da la edición del año (pruebaV97a, punto 4).
+  debe(claves(dePrueba, 'viajero:edicion_anio').join() === '', 'C3b-como-se-ganaron', '(V97a) un Visto de hoy (2026) en el modo de pruebas, en un viaje de 2027, ya no da la edición del año (antes daba «Roma 2026» y «Lanzarote 2026»)')
   debe(ed(dePrueba) === '', 'C3b-ya-no', 'hoy esas dos no se ganan nuevas: la edición de 2026 no existe (solo Roma 2027)')
   // C4. Primeras huellas: solo Roma (Lanzarote no tiene), y solo los primeros 100.
   const p = (orden, destino = 'roma') => tiene(calc([hecho('a', 't1', 'roma', 'coliseo', '2026-11-22T10:00:00Z')], { t1: v }, { pionero: { [destino]: orden } }), 'viajero:pionero', 'roma')
@@ -273,7 +274,8 @@ console.log('E. Nada se gana dos veces')
   debe(c.cuenta === true && repetidos.length === 0, 'E2-otro-viaje', `el mismo sitio en otro viaje no repite gema, maravilla, país ni destino (${repetidos.map((m) => m.tipo)})`)
   const claves = e.e.logros.map((l) => `${l.destino}|${l.logro}|${l.escalon}`)
   debe(new Set(claves).size === claves.length, 'E3-claves-unicas', 'en lo guardado no hay dos filas con la misma clave')
-  debe(claves.filter((k) => k.includes('viajero:viajes|')).length === 1, 'E3-viajes', 'el primer viaje se da una vez (el segundo viaje, 2 en total, no es un escalón nuevo)')
+  // (V97a, cambiado a propósito) Un viaje solo cuenta acabado y con 3 paradas vistas: aquí cada viaje tiene 1 parada vista, así que aún no hay «Viajes» (el caso de que sí se da una sola vez está en E6 y en pruebaV97a).
+  debe(claves.filter((k) => k.includes('viajero:viajes|')).length === 0, 'E3-viajes', '(V97a) con una sola parada vista el viaje todavía no cuenta')
   // Volver a calcular todo no da nada nuevo.
   const r = await servicio.recalcular('u1', { aplicar: true })
   debe(r.faltan.length === 0, 'E4-recalcular', `volver a calcular todo desde los hechos no añade nada (${r.faltan})`)
@@ -288,7 +290,7 @@ console.log('E. Nada se gana dos veces')
   const d2 = await s2.dorado('u1', pq)
   debe(d1.cuenta === true && d1.nuevos.some((m) => m.tipo === 'dorado') && d2.repetido === true && d2.nuevos.length === 0, 'E5-dorado', `un Dorado se gana una vez (la 2ª: repetido) (${d1.motivo ?? 'ok'})`)
   // Dos viajes a Roma en el mismo año: la edición del año, una sola; y los viajes que se pisan cuentan como uno.
-  const crudo = calcular({ datos, hechos: [hecho('a', 'r1', 'roma', 'coliseo', '2027-03-10T10:00:00Z'), hecho('b', 'r2', 'roma', 'coliseo', '2027-09-10T10:00:00Z')], viajes: { r1: viaje('r1', 'roma', '2027-03-10', '2027-03-14'), r2: viaje('r2', 'roma', '2027-09-10', '2027-09-14') }, cuenta: CUENTA, ahora: '2028-01-01T00:00:00Z' })
+  const crudo = calcular({ datos, hechos: [hecho('a', 'r1', 'roma', 'coliseo', '2027-03-10T10:00:00Z'), hecho('a2', 'r1', 'roma', 'foro_romano_y_palatino', '2027-03-10T11:00:00Z'), hecho('a3', 'r1', 'roma', 'fontana_de_trevi', '2027-03-10T12:00:00Z'), hecho('b', 'r2', 'roma', 'coliseo', '2027-09-10T10:00:00Z'), hecho('b2', 'r2', 'roma', 'foro_romano_y_palatino', '2027-09-10T11:00:00Z'), hecho('b3', 'r2', 'roma', 'fontana_de_trevi', '2027-09-10T12:00:00Z')], viajes: { r1: viaje('r1', 'roma', '2027-03-10', '2027-03-14'), r2: viaje('r2', 'roma', '2027-09-10', '2027-09-14') }, cuenta: CUENTA, ahora: '2028-01-01T00:00:00Z' })
   debe(claves_(crudo, 'viajero:edicion_anio') === 'roma|2027', 'E6-edicion-una', 'dos viajes a Roma en 2027: una sola edición del año')
   debe(tiene(crudo, 'viajero:nunca_ultima_vez', 'roma'), 'E6-volver', 'y el segundo viaje a Roma da «Nunca es la última vez» (una vez)')
   const pisan = calcular({ datos, hechos: [hecho('a', 'r1', 'roma', 'coliseo', '2027-03-10T10:00:00Z'), hecho('b', 'r2', 'roma', 'fontana_de_trevi', '2027-03-11T10:00:00Z')], viajes: { r1: viaje('r1', 'roma', '2027-03-10', '2027-03-14'), r2: viaje('r2', 'roma', '2027-03-11', '2027-03-15') }, cuenta: CUENTA, ahora: '2028-01-01T00:00:00Z' })

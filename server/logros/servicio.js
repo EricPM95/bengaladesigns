@@ -32,6 +32,11 @@ import { mapaDeLogros } from './mapa.js'
 import { sinExclusivosApagados, edicionesDelAnio } from './exclusivos.js'
 import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, resumen, sitiosDeLaRuta } from './vistas.js'
 
+/** (V97a) Los hechos que prueban que se estuvo en el lugar de una excursión (Florencia). Ningún destino los cuenta como suyos. */
+const DESTINO_EXCURSION = '_excursion'
+/** (V97a) A cuántos metros del centro del lugar vale la ubicación de una excursión (una ciudad, no un sitio). */
+const RADIO_DE_EXCURSION_M = 8000
+
 const CON_QUIEN = { solo: 'solo', couple: 'pareja', group: 'amigos', family: 'familia' }
 
 /** Una parada de la ruta cuenta para los logros si es una visita de verdad (no una pausa, un rato libre, un paseo ni una parada cerrada ese día). */
@@ -118,6 +123,13 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     get(objetivo, nombre) {
       const valor = objetivo[nombre]
       if (typeof valor !== 'function') return valor
+      // (V97a) Primeras huellas: una cuenta de administrador no cuenta ni ocupa número (en TODOS los sitios donde se pide su puesto). Solo se mira si hay algún puesto que quitar: sin él, ninguna consulta de más.
+      if (nombre === 'ordenPionero' && esAdminDeCuenta) {
+        return async (...args) => {
+          const puestos = await valor.apply(objetivo, args)
+          return Object.keys(puestos ?? {}).length > 0 && (await esAdminDeCuenta(args[0]).catch(() => false)) ? {} : puestos
+        }
+      }
       if (!MUTADORES_DEL_REPO.has(nombre)) return valor.bind(objetivo)
       return (...args) => {
         lecturaLigera.clear()
@@ -272,10 +284,15 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     // Sin leer nada nuevo: salen de las rutas que ya se han cargado arriba. La copia propia de un viaje compartido (`alias`) no cuenta dos veces.
     const hoyIso = ahora().toISOString().slice(0, 10)
     // (V86b) Cuentan los viajes ACABADOS (su último día ya pasó, o la persona lo cerró: `viajeAcabado`), no los empezados.
-    const filasKm = filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route }))
+    // (V97a) Los km de un viaje solo cuentan con al menos 3 paradas vistas «de verdad» (ubicación cerca o foto válida): `paradasVistas` va en cada fila y `kmPorViaje` la mira. En la lectura ligera (sin hechos) no se mira.
+    const vistasPorViaje = new Map()
+    if (!ligero) for (const h of hechosQueCuentan(hechosCanon, viajes, datos)) if (h.evPieza) { if (!vistasPorViaje.has(h.trip_id)) vistasPorViaje.set(h.trip_id, new Set()); vistasPorViaje.get(h.trip_id).add(h.stop_id ?? h.sitio) }
+    const filasKm = filas.filter((f) => !alias.has(f.id)).map((f) => ({ id: f.id, route: f.route, ...(ligero ? {} : { paradasVistas: vistasPorViaje.get(f.id)?.size ?? 0 }) }))
     const km = kmPorViaje(filasKm, hoyIso, datos.lugares ?? null)
     // (V90) Los destinos visitados en excursiones de un día (de las rutas ya cargadas: 0 consultas nuevas).
-    const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).map((x) => ({ ...x, trip_id: f.id })))
+    // (V97a) Con las reglas de siempre: la fecha dentro del viaje y nunca futura, y la prueba de haber estado (ubicación cerca o foto, guardada como un hecho `_excursion` al terminar la excursión o al subir la foto).
+    const pruebasDeExcursion = new Set(hechosCanon.filter((h) => h.destino === DESTINO_EXCURSION && !h.deshecho_en).map((h) => `${h.trip_id}|${h.sitio}|${String(h.stop_id).split(':')[2]}`))
+    const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).filter((x) => ligero || (viajes[f.id] && x.fecha >= viajes[f.id].inicio && x.fecha <= viajes[f.id].fin && x.fecha <= hoyIso && pruebasDeExcursion.has(`${f.id}|${x.lugar}|${x.fecha}`))).map((x) => ({ ...x, trip_id: f.id })))
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
     return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados(), ediciones_del_anio: await edicionesDelAnioActuales() }
   }
@@ -656,6 +673,48 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
    * Da el destino nuevo (y el país si es nuevo) y lo guarda. Un sitio (Pompeya) no entra aquí. Una sola vez por lugar (lo ya guardado no sale otra vez).
    * Consultas a Supabase: solo en el [He terminado] de una excursión a un lugar (una vez por excursión): una carga de la cuenta y, si hay algo nuevo, sus inserts.
    */
+  /**
+   * (V97a) ¿Se estuvo de verdad en el lugar de la excursión (Florencia)? Un Visto con la ubicación cerca del lugar o una foto hecha allí EL DÍA de la excursión. Fecha dentro del viaje y del plazo de 30 días, nunca futura
+   * (el administrador con el «Modo viajes de prueba» queda fuera de esas fechas, como en todo lo demás), y con pase o día de prueba de HOY. Si vale, se guarda como un hecho `_excursion` (ningún destino lo cuenta como suyo;
+   * es la prueba de que se estuvo) y `cargar` solo da el destino con esa prueba. Una sola prueba por viaje, lugar y día. Consultas: un insert, solo al terminar una excursión a un lugar o al subir una foto de allí.
+   */
+  async function pruebaDeExcursion(userId, c, { trip_id, lugar, fecha, tipo, ubicacion, instante, modo_pruebas = false }) {
+    const viaje = c.viajes[trip_id]
+    if (!viaje || !lugar) return false
+    const stop = `excursion:${lugar.id}:${fecha}`
+    if (c.hechos.some((h) => h.destino === DESTINO_EXCURSION && h.trip_id === trip_id && h.stop_id === stop && !h.deshecho_en)) return true
+    if (modo_pruebas !== true) {
+      if (fecha < viaje.inicio || fecha > viaje.fin || fecha > hoyEn(viaje.destino)) return false
+      if (horaLocalDe(viaje.destino).fecha > sumarDias(viaje.fin, datos.ajustes.plazo_reclamar_dias)) return false
+    }
+    if (!ubicacion || !Number.isFinite(Number(ubicacion.lat)) || !Number.isFinite(Number(ubicacion.lng)) || !Number.isFinite(lugar.lat)) return false
+    if (metros({ lat: Number(ubicacion.lat), lng: Number(ubicacion.lng) }, { lat: lugar.lat, lng: lugar.lng }) > RADIO_DE_EXCURSION_M) return false
+    const pase = await puedeGanar(userId, c, viaje, fecha)
+    if (!pase.puede) return false
+    const fila = await repo.insertarHecho({ user_id: userId, trip_id, destino: DESTINO_EXCURSION, tipo, sitio: lugar.id, stop_id: stop, instante: instante ?? ahora().toISOString(), recibido_en: ahora().toISOString(), ubic: 'cerca', valido: true, ...(modo_pruebas === true ? { motivo: 'modo_pruebas' } : {}), origen: 'app', inicio: viaje.inicio, fin: viaje.fin })
+    c.hechos = [...c.hechos, fila]
+    return true
+  }
+  /** (V97a) Una foto hecha en el lugar de una excursión guardada del viaje, ese mismo día, prueba la excursión (igual que un Visto cerca). */
+  async function excursionDeFoto(userId, p) {
+    if (!datos.lugares || !p.ubicacion || !p.trip_id) return null
+    const c = await cargar(userId)
+    const viaje = c.viajes[p.trip_id]
+    const fila = (c.filasKm ?? []).find((x) => x.id === p.trip_id)
+    if (!viaje || !fila) return null
+    const cuando = p.tomada_en ?? p.instante ?? ahora().toISOString()
+    const fecha = parteLocal(cuando, datos.destinos[viaje.destino].timezone)?.fecha
+    for (const x of visitasDeExcursion(fila.route, datos.lugares)) {
+      if (x.fecha !== fecha) continue
+      const lugar = lugarDeExcursion(datos.lugares, { id: x.lugar, sitios: [x.nombre] }) ?? { id: x.lugar, ...x }
+      if (!(await pruebaDeExcursion(userId, c, { trip_id: p.trip_id, lugar: { ...lugar, id: x.lugar, lat: x.lat, lng: x.lng }, fecha, tipo: 'foto', ubicacion: p.ubicacion, instante: new Date(cuando).toISOString(), modo_pruebas: p.modo_pruebas === true }))) continue
+      const sin = { ...c, excursiones: (c.excursiones ?? []).filter((e) => e.lugar !== x.lugar) }
+      const con = { ...c, excursiones: [...sin.excursiones, { trip_id: p.trip_id, lugar: x.lugar, nombre: x.nombre, pais: x.pais, fecha: x.fecha }] }
+      const { nuevos, exp } = await respuestaDeNuevos(userId, calcularCon(sin), calcularCon(con), con)
+      if (nuevos.length > 0) return { ok: true, cuenta: true, nuevos, exp }
+    }
+    return null
+  }
   async function excursionDeVisto(userId, p) {
     const m = /^excursion:([^:]+):(\d{4}-\d{2}-\d{2}):/.exec(p.stop_id ?? '')
     if (!m || !datos.lugares) return null
@@ -663,6 +722,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (!lugar || lugar.tipo !== 'lugar') return null
     const c = await cargar(userId)
     if (!c.filasKm?.some((x) => x.id === p.trip_id)) return null
+    // (V97a) Las reglas de siempre: durante la excursión, la ubicación cerca del lugar; la fecha dentro del viaje y nunca futura; con pase o día de prueba.
+    if (!(await pruebaDeExcursion(userId, c, { trip_id: p.trip_id, lugar, fecha: m[2], tipo: 'visto', ubicacion: p.ubicacion, instante: p.instante, modo_pruebas: p.modo_pruebas === true }))) return null
     const sin = { ...c, excursiones: (c.excursiones ?? []).filter((x) => x.lugar !== lugar.id) }
     const con = { ...c, excursiones: [...sin.excursiones, { trip_id: p.trip_id, lugar: lugar.id, nombre: lugar.nombre, pais: lugar.pais, fecha: m[2] }] }
     const { nuevos, exp } = await respuestaDeNuevos(userId, calcularCon(sin), calcularCon(con), con)
@@ -795,7 +856,9 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
   async function foto(userId, p) {
     const u = await ganarUnico(userId, { ...p, tipo: 'foto' })
-    return juntarConUnico(u, await fotoNormal(userId, p))
+    const r = juntarConUnico(u, await fotoNormal(userId, p))
+    const x = await excursionDeFoto(userId, p)
+    return x ? (r && r.ok !== false ? { ...r, nuevos: [...(r.nuevos ?? []), ...x.nuevos] } : x) : r
   }
 
   /* ── Una foto ── */

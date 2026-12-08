@@ -165,6 +165,8 @@ const rutaRoma = (id, { inicio = '2026-03-10', fin = '2026-03-14', excursiones =
   excursionesHechas: excursiones,
 })
 const reloj = new Date('2026-06-01T12:00:00Z')
+// (V97a, cambiado a propósito) Un destino visitado en una excursión cuenta solo con la prueba de haber estado (ubicación cerca o foto ese día): se siembra la prueba.
+const pruebaDeVenecia = (user, trip) => ({ id: `ex-${trip}`, user_id: user, trip_id: trip, destino: '_excursion', tipo: 'visto', sitio: 'venecia', stop_id: 'excursion:venecia:2026-03-12', instante: '2026-03-12T12:00:00Z', recibido_en: '2026-03-12T12:00:00Z', ubic: 'cerca', valido: true, inicio: '2026-03-10', fin: '2026-03-14', deshecho_en: null, motivo: null })
 
 async function parteServicio() {
   console.log('2. El servicio: emblema primero, «Tu primer día» y destinos nuevos')
@@ -265,6 +267,7 @@ async function parteServicio() {
       { user_id: 'beto', trip_id: 'trip-b', photo_id: 'f2', taken_at: '2026-03-12T11:00:00Z', lat: 45.434, lng: 12.339 },
       { user_id: 'beto', trip_id: 'trip-b', photo_id: 'f3', taken_at: '2026-03-12T12:00:00Z', lat: 45.4420, lng: 12.3500 },
     )
+    r2.e.hechos.push(pruebaDeVenecia('beto', 'trip-b'))
     const sB = crear(r2)
     const b1 = await sB.destinosNuevos('beto')
     const vb = b1.pantallas.find((p) => p.destino === 'venecia')
@@ -280,6 +283,7 @@ async function parteServicio() {
     const r3 = repoEnMemoria()
     r3.e.viajes.push({ id: 'trip-c', traveler_id: 'carla', route: rutaRoma('trip-c', { excursiones: exc }) })
     r3.e.fotos.push({ user_id: 'carla', trip_id: 'trip-c', photo_id: 'g1', taken_at: '2026-03-12T09:10:00Z', lat: null, lng: null })
+    r3.e.hechos.push(pruebaDeVenecia('carla', 'trip-c'))
     const sC = crear(r3)
     const c1 = (await sC.destinosNuevos('carla')).pantallas.find((p) => p.destino === 'venecia')
     debe(c1?.tipo === 'ex_sin_fotos' && c1.gemas === 0 && c1.dia_id === 'd3', 'ex13c', `EX13c: ya estuvo y no hay fotos con ubicación: ${c1?.tipo}`)

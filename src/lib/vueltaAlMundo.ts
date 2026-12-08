@@ -9,6 +9,7 @@ import {
   faltanParaLaVuelta,
   fraccionDeVuelta,
   kmTotales,
+  paradasVistasDeLaRuta,
   metasConseguidas,
   METAS_VUELTA,
   recorridosDe,
@@ -65,7 +66,7 @@ export const textoKm = textoDeKm as (km: number) => string
 /** Pura: la vuelta al mundo de una lista de viajes (los del Perfil) en el día `hoyIso`. */
 export function vueltaDeLosViajes(viajes: (Pick<ResumenViaje, 'id' | 'route'> & { cerrado?: boolean; paises?: string[] })[], hoyIso: string = todayIso()): LaVuelta {
   // (V90) Los destinos visitados en una excursión de un día suman como un recorrido más (Roma → Florencia).
-  const cuentan = viajesDeLaVuelta(viajes, hoyIso, lugaresDeExcursion) as ViajeDeLaVuelta[]
+  const cuentan = viajesDeLaVuelta(viajes.map((v) => ({ ...v, paradasVistas: paradasVistasDeLaRuta(v.route) })), hoyIso, lugaresDeExcursion) as ViajeDeLaVuelta[]
   const km = kmTotales(cuentan) as number
   const ids = new Set(cuentan.map((c) => c.id))
   return {

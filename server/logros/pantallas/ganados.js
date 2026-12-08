@@ -9,7 +9,7 @@
  * encontrado no aparecen en ningún sitio: aquí solo entran los encontrados.
  */
 
-import { GLOBAL, clave, destinosDeSuPais, hechosQueCuentan, parteLocal } from '../motor.js'
+import { GLOBAL, clave, destinosDeSuPais, hechosQueCuentan, parteLocal, viajesQueCuentan } from '../motor.js'
 import { armarMomentos } from '../momentos.js'
 import { datosDeSitio } from '../sitios.js'
 import { estadoDestino, logrosVisibles, pasaporte } from '../vistas.js'
@@ -165,16 +165,18 @@ export function ponerBalda({ items, guardada, balda, huecos, superadas = new Set
 /* ------------------------------------------------------------------ */
 
 /** Cuánto lleva la persona de cada familia con escalones (pura): de lo ganado y de los hechos que cuentan. */
-export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = null, km = [] }) {
+export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = null, km = [], ahora = null }) {
   const n = (logro) => [...items.values()].filter((it) => it.logro === logro).length
   const viajesHechos = new Map()
-  for (const h of cuentan) if (!viajesHechos.has(h.trip_id)) viajesHechos.set(h.trip_id, viajes[h.trip_id]?.con_quien ?? null)
+  // (V97a) Los viajes de verdad (acabados y con 3 paradas vistas), los mismos que suma el motor; sin reloj no se mira si acabaron.
+  const reales = viajesQueCuentan({ datos, cuentan, viajes, ahora })
+  for (const h of cuentan) if (reales.has(h.trip_id) && !viajesHechos.has(h.trip_id)) viajesHechos.set(h.trip_id, viajes[h.trip_id]?.con_quien ?? null)
   const capitales = new Set()
   const sitiosPorCiudad = new Map()
   for (const h of cuentan) {
     const d = datos.destinos[h.destino]
     const s = datosDeSitio(d, h.sitio)
-    if (s?.capital) capitales.add(`${s.pais}|${d.ciudad}`)
+    if (s?.capital && h.evPieza) capitales.add(`${s.pais}|${d.ciudad}`)
     if (h.sitio && (d.sitios_catalogo ?? Object.keys(d.sitios)).includes(h.sitio)) {
       if (!sitiosPorCiudad.has(h.destino)) sitiosPorCiudad.set(h.destino, new Set())
       sitiosPorCiudad.get(h.destino).add(h.sitio)
@@ -191,7 +193,12 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
     con_quien_pareja: conQuien('pareja'),
     con_quien_amigos: conQuien('amigos'),
     con_quien_familia: conQuien('familia'),
-    conocedor: Math.max(0, ...[...sitiosPorCiudad.values()].map((s) => s.size)),
+    // (V97a) Los escalones son los de Roma (93 sitios); en otro destino se cuentan en proporción a sus sitios (mismo reparto que el motor: `umbralDeConocedor`).
+    conocedor: Math.max(0, ...[...sitiosPorCiudad.entries()].map(([dest, s]) => {
+      const def = datos.viajero.logros.find((x) => x.id === 'conocedor')
+      const cat = (datos.destinos[dest].sitios_catalogo ?? Object.keys(datos.destinos[dest].sitios)).length
+      return def?.referencia_sitios && cat ? Math.floor((s.size * def.referencia_sitios) / cat) : s.size
+    })),
     cazador_emblemas: n('emblema'),
     coleccionista: n('coleccion'),
     // (V39) «Tu país»: los destinos DISTINTOS de su país (los mismos que suma el motor).
@@ -319,7 +326,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   const vitrina = vitrinaDeGanados({ items, guardada: perfil.vitrina ?? { baldas: {}, titulo: null }, superadas })
 
   /* ── Los logros de viajero, por grupos (también los que aún no se tienen, con cómo conseguirlos) ── */
-  const cuentas = cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive, km })
+  const cuentas = cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive, km, ahora })
   const avance = avanceDeTiempo({ datos, cuentan })
   const filas = []
   for (const def of visibles) {

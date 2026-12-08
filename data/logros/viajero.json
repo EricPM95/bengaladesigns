@@ -694,6 +694,7 @@
       "como": "Ve muchos sitios de una misma ciudad.",
       "grupo": "como_viajas",
       "tipo": "conocedor",
+      "referencia_sitios": 93,
       "linea": "Sitios distintos vistos en la misma ciudad, sumando viajes.",
       "escalones": [
         {

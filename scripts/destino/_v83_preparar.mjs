@@ -60,7 +60,7 @@ export async function ponerViajes({ ev, app }, lista = VIAJES_DE_EJEMPLO) {
     const mas = (n) => new Date(hoy.getTime() + n * 86400000)
     const crear = ([id, origen, destinos, ini, dias]) => {
       const dia0 = base.route.days[0]
-      const days = destinos.map((c, i) => ({ ...dia0, id: id + '-d' + i, dayNumber: i + 1, city: c, countryCode: CIUDADES[c].pais, stops: [{ ...dia0.stops[0], id: id + '-s' + i, name: c, coordinates: { lat: CIUDADES[c].lat, lng: CIUDADES[c].lng } }] }))
+      const days = destinos.map((c, i) => ({ ...dia0, id: id + '-d' + i, dayNumber: i + 1, city: c, countryCode: CIUDADES[c].pais, stops: [0, 1, 2].map((k) => ({ ...dia0.stops[0], id: id + '-s' + i + '-' + k, name: c, checkedInAt: '2026-01-01T10:00:00Z', coordinates: { lat: CIUDADES[c].lat, lng: CIUDADES[c].lng } })) })) // (V97a) 3 paradas vistas por viaje: los km de un viaje las piden
       const o = CIUDADES[origen]
       return { ...base, id, route: { ...base.route, id, destination: destinos[0], days, answers: { ...base.route.answers, dateRange: { start: iso(mas(ini)), end: iso(mas(ini + dias)) }, originPlace: { name: origen, fullName: origen + ', ' + o.pais, coordinates: { lat: o.lat, lng: o.lng }, countryCode: o.pais } }, ligero: undefined }, generationState: null }
     }

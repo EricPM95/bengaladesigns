@@ -2117,3 +2117,27 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 4 | pruebaJutrip.mjs | ✅ | 75 |  |
 | 5 | pruebaV96.mjs | ✅ | 104 |  |
 | 6 | pruebaV82.mjs | ✅ | 60 |  |
+| 1 | pruebaV97a.mjs | ✅ | 2 |  |
+| 2 | pruebaLogros1.mjs | ✅ | 9 |  |
+| 3 | pruebaLogros2.mjs | ✅ | 2 |  |
+| 4 | pruebaV86b.mjs | ❌ | 0 | 4. Cada país, del mismo color en todos los mapas / 5. El estudio: las animaciones de verdad / / 61 comprobaciones · 2 fallos / ✗ [servidor-cerrado] el servidor: al cerrar, sale la pantalla de logro de «La vuelta al mundo» () / ✗ [servidor-fecha-pasada] con el último día ya pasado, también sale (sin  |
+| 5 | pruebaV90.mjs | ❌ | 0 |  - [fotos-aviso] el aviso: «undefined» / - [fotos-aviso] la segunda vez no da ni avisa nada más (una sola vez) / - [n4] Florencia existe: su medalla y «Visitada en una excursión de un día desde Roma · 12 mar 2026» / - [n4] Venecia no existe: medalla vacía, «Llegará pronto a Jutrip» / - [n4] en la mi |
+| 6 | pruebaV96d.mjs | ✅ | 0 |  |
+| 7 | pruebaV84.mjs | ✅ | 183 |  |
+| 8 | pruebaV96.mjs | ✅ | 105 |  |
+| 9 | pruebaV91.mjs | ❌ | 82 | ✗ [ex13-subida] y trae el día de la excursión (para guardar las fotos que suba) / ✗ [ex13b] el texto: «Tus fotos del undefined de enero te dan » / ✗ [ex13b-campana] el aviso de la campana de la V90 sigue saliendo (una vez) / ✗ [ex13c] EX13c: ya estuvo y no hay fotos con ubicación: nd / ✗ [nd-nunca-c |
+| 10 | pruebaJutrip.mjs | ✅ | 73 |  |
+| 11 | pruebaV92.mjs | ❌ | 1 |  ✗ [srv-punto] la página de Italia trae el punto de Florencia: undefined / ✗ [srv-cuenta] sigue contando en el contador de destinos (1: Roma y Florencia) / ✗ [error] TypeError: Cannot read properties of undefined (reading 'length') / at parteServicio (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/ |
+| 12 | pruebaV85.mjs | ✅ | 63 |  |
+| 13 | pruebaV82.mjs | ✅ | 58 |  |
+| 14 | pruebaV96b.mjs | ✅ | 7 |  |
+| 15 | pruebaV12.mjs | ❌ | 50 | 3. En pantalla (móvil de 390 px, demo de logros) / FALLO [vitrina] con los 3 huecos llenos no hay «+» (ni en el hueco ni en la cabecera) y la cabecera dice «N logros» ({"tipos":["pieza","pieza","pieza"],"masEnHueco":false,"cabecera":false,"tapa":null,"tam":null,"cab":"Mi vitrina"}) / diag ruta: {"id |
+| 16 | pruebaV83.mjs | ❌ | 71 |  - [recorridos] «Tus recorridos»: una fila por recorrido, de más km a menos; Roma repetido en UNA fila: / - [metas-en-color-y-silueta] 9 metas (V90), las conseguidas en color y las demás en silueta: 1000:0,5000:0,10000:0,20000:0,40075:0,60113:0,80150:0,120225:0,384400:0 / - [textos-de-pantalla] «Has |
+| 17 | pruebaV13.mjs | ✅ | 47 |  |
+| 18 | pruebaV11.mjs | ✅ | 21 |  |
+| 1 | pruebaV86b.mjs | ✅ | 0 |  |
+| 2 | pruebaV90.mjs | ✅ | 0 |  |
+| 3 | pruebaV91.mjs | ✅ | 82 |  |
+| 4 | pruebaV83.mjs | ✅ | 41 |  |
+| 5 | pruebaV12.mjs | ❌ | 50 | 3. En pantalla (móvil de 390 px, demo de logros) / FALLO [vitrina] con los 3 huecos llenos no hay «+» (ni en el hueco ni en la cabecera) y la cabecera dice «N logros» ({"tipos":["pieza","pieza","pieza"],"masEnHueco":false,"cabecera":false,"tapa":null,"tam":null,"cab":"Mi vitrina"}) / diag ruta: {"id |
+| 6 | pruebaV92.mjs | ✅ | 65 |  |

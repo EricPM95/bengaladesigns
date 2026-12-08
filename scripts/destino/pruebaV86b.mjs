@@ -99,7 +99,8 @@ console.log('2. «La vuelta al mundo» se gana al acabar el viaje')
   const montar = (filas, ahoraIso) => crearServicioLogros({
     datos, catalogos, ahora: () => new Date(ahoraIso), azar: () => 0, cobro: false,
     repo: {
-      hechosDe: async () => [], viajesDe: async () => filas, logrosDe: async () => guardados, cuentaDe: async () => ({ alta_cuenta: '2026-01-01T00:00:00Z' }), ordenPionero: async () => ({}), probadorDe: async () => null,
+      // (V97a, cambiado a propósito) Los km de un viaje solo cuentan con 3 paradas vistas: cada viaje lleva 3 Vistos con ubicación (el primer día).
+      hechosDe: async () => filas.flatMap((f) => ['coliseo', 'panteon', 'fontana_de_trevi'].map((s, i) => { const t = `${f.route.answers.dateRange.start}T${String(9 + i).padStart(2, '0')}:00:00Z`; return { id: `${f.id}-${i}`, user_id: 'u1', trip_id: f.id, tipo: 'visto', destino: 'roma', sitio: s, stop_id: `${f.id}-${i}`, instante: t, recibido_en: t, ubic: 'cerca', valido: true, deshecho_en: null, motivo: null } })), viajesDe: async () => filas, logrosDe: async () => guardados, cuentaDe: async () => ({ alta_cuenta: '2026-01-01T00:00:00Z' }), ordenPionero: async () => ({}), probadorDe: async () => null,
       perfilDe: async () => ({ previos: { paises: [], dias: 0 }, vitrina: { baldas: {}, titulo: null }, exp_max: 0 }), referidosDe: async () => [], invitadorDe: async () => undefined, paisViveDe: async () => null,
       ultimaFrase: async () => null, guardarPerfil: async () => undefined,
       insertarLogros: async (_u, filas2) => { const nuevas = filas2.filter((f) => !guardados.some((g) => g.logro === f.logro && g.escalon === f.escalon && g.destino === f.destino)); guardados.push(...nuevas); return nuevas },

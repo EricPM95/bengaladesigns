@@ -1,6 +1,8 @@
-# Cómo se gana cada logro (V96d, 8-dic-2026)
+# Cómo se gana cada logro (V96d, 8-dic-2026; puesto al día con la V97a, 8-dic-2026)
 
 Hecha leyendo el código de verdad (`server/logros/motor.js`, `servicio.js`, `fotos.js`, `dorados.js`, `unicos.js`, `exp.js`, `pase.js`, `shared/logros/kilometros.js`) y los datos (`data/logros/*.json`). Lo que dice aquí es lo que hace la app HOY, no lo que debería hacer; lo dudoso está en la lista «Para Eric» de `DECISIONES_V96d.md`.
+
+**V97a (Eric, 8-dic): los logros, solo cuando toca.** Cambios respecto a la V96d: (1) los logros de viaje piden viaje ACABADO y con 3 paradas vistas; (2) «estar allí» (país, destino, capital, continente, Patrimonio, maravilla y viajes) pide ubicación cerca o foto válida, como la gema; (3) Primeras huellas no cuenta a los administradores ni a los hechos del modo de pruebas (migración lista en `MIGRACION_V97a_pionero.sql`, sin aplicar); (4) el modo de pruebas no da Viajero fundador, edición del año ni Primeras huellas; (5) «Conocedor» en proporción a los sitios del destino; (6) Madrugador de 5:00 a antes de las 8:00; (7) las excursiones a otro lugar piden estar allí; (8) los km de un viaje cuentan con 3 paradas vistas. Lo que cambió está marcado «V97a» abajo.
 
 ## 0. Lo que vale para TODOS los logros
 
@@ -8,7 +10,7 @@ Hecha leyendo el código de verdad (`server/logros/motor.js`, `servicio.js`, `fo
 |---|---|
 | **Solo en las fechas del viaje** | Un Visto o una foto solo cuenta si cae entre el primer y el último día del viaje (hora del destino). Fuera de fechas, el Visto se marca para la ruta pero no da nada. |
 | **Plazo de 30 días** | Las fotos de la galería se pueden reclamar hasta 30 días después del último día del viaje. Una foto de la cámara de la app solo vale hasta el último día. |
-| **Hace falta estar allí** | La **gema** (y con ella colección y medalla) pide un Visto con la ubicación CERCA del sitio, o una foto válida de ese sitio. Un Visto «lejos» no cuenta para nada. Un Visto **sin ubicación** se guarda: no da gema, pero sí cuenta para los logros de viajero (país, destino, maravilla, viajes…) — esto es una de las dudas para Eric. |
+| **Hace falta estar allí** | (V97a) La **gema** (y con ella colección y medalla) y TAMBIÉN los logros de «estar allí» (país, destino nuevo, capital, continente, maravilla, Patrimonio y los viajes) piden un Visto con la ubicación CERCA del sitio, o una foto válida de ese sitio. Un Visto «lejos» no cuenta para nada y un Visto **sin ubicación** se guarda (marca el sitio en la ruta) pero no da gema ni nada de estos logros. |
 | **Foto válida** | De la cámara de la app, o de la galería con fecha y cámara reales, hecha en las fechas del viaje y en el sitio (si trae ubicación, cerca del sitio). |
 | **Pase / día de prueba** | Con el cobro apagado (como hoy, si no se ha encendido) todo está abierto. Con el cobro encendido: hace falta el pase de ese destino, o ser el **día de prueba de HOY** (uno por cuenta, para siempre; se gasta con el primer Visto de ese día). Fuera de eso no se guarda ni el hecho. Vale para Vistos, fotos, Dorados y sitios únicos. |
 | **Una sola vez** | Cada cosa ganada tiene una clave única (`destino|logro|escalón`): el servidor nunca da dos veces lo mismo, aunque se repita el Visto, se vuelva a calcular todo o se haga el mismo sitio en otro viaje. |
@@ -37,7 +39,7 @@ Hecha leyendo el código de verdad (`server/logros/motor.js`, `servicio.js`, `fo
 | Emblema | Cómo se gana | Cuándo | Qué hace falta |
 |---|---|---|---|
 | **De sitio** (Roma: 12 · Lanzarote: 9) | Una FOTO válida de ese sitio (un Visto solo no vale) | En el momento de la foto; sale al LLEGAR al sitio la pantalla del emblema oculto | Foto válida en las fechas |
-| **Madrugador** (Roma y Lanzarote) | Una foto válida hecha antes de las 8:00 hora del destino. Roma: en uno de los 8 imprescindibles. Lanzarote: en cualquier sitio | Al hacer la foto | Foto válida |
+| **Madrugador** (Roma y Lanzarote) | Una foto válida hecha **desde las 5:00 hasta antes de las 8:00** hora del destino (V97a: antes valía cualquier hora de la madrugada, también las 2:00). Roma: en uno de los 8 imprescindibles. Lanzarote: en cualquier sitio | Al hacer la foto | Foto válida |
 | **Nocturno** (solo Roma) | Una foto válida en un imprescindible desde las 22:00 (de diciembre a febrero, desde las 19:00) | Al hacer la foto | Foto válida |
 | **Atardecer atlántico** (solo Lanzarote) | Una foto válida en uno de 6 sitios de la costa oeste, de una hora antes a 15 minutos después de la puesta de sol de ese día | Al hacer la foto | Foto válida |
 
@@ -60,18 +62,18 @@ Lanzarote: El calor de la tierra (Timanfaya) · El lago bajo el volcán (Jameos)
 
 ## 5. Logros de viajero: el mundo
 
-(Todos usan el primer Visto o foto válidos, de cualquier viaje, en las fechas. Un Visto sin ubicación cuenta, como se dice arriba.)
+(Todos usan el primer Visto cerca o foto válida, de cualquier viaje, en las fechas. V97a: un Visto sin ubicación ya no cuenta para estos.)
 
 | Logro | Cómo se gana | Cuándo | Qué hace falta |
 |---|---|---|---|
-| **País nuevo** → serie **Países** (1 Primera medalla · 3 Trotamundos · 5 Alma viajera · 8 Pasaporte en marcha · 10 Ciudadano del mundo · 15 Horizonte sin fin · 20 Veinte banderas · 25 Medio mundo en la maleta · 30 El mundo es tu casa) | Primer Visto/foto en un sitio de un país. Roma da dos (Italia y Vaticano); Lanzarote, uno (España). También una excursión de un día a otro país | En el primer hecho | Su PROPIO país cuenta para la serie pero no saca la pantalla «País nuevo»: en su lugar sale «Tu país» |
-| **Destino nuevo** → serie **Destinos** (1 Primera parada · 3 Ciudad tras ciudad · 5 Mapa en marcha · 10 Diez ciudades, diez historias · 15 Brújula incansable · 20 Sin fronteras · 25 Pasión por el mundo · 30 Alma de explorador) | Primer Visto/foto en un destino (Roma, Lanzarote…) o terminar ([He terminado]) una excursión a un LUGAR (Florencia, Venecia…) | En el primer hecho / al terminar la excursión | Un SITIO (Pompeya) no es destino |
-| **Capitales** (5 Ruta de capitales · 10 Corazón de naciones · 15 Capital de capitales · 25 Embajada del mundo) | Primer Visto/foto en una capital (Roma y el Vaticano cuentan como dos; Lanzarote no es capital) | En el primer hecho | Hoy solo se llega a 2 |
+| **País nuevo** → serie **Países** (1 Primera medalla · 3 Trotamundos · 5 Alma viajera · 8 Pasaporte en marcha · 10 Ciudadano del mundo · 15 Horizonte sin fin · 20 Veinte banderas · 25 Medio mundo en la maleta · 30 El mundo es tu casa) | Primer Visto con ubicación cerca o foto válida en un sitio de un país (V97a). Roma da dos (Italia y Vaticano); Lanzarote, uno (España). También una excursión de un día a otro país en la que se estuvo (V97a: ubicación cerca de allí o una foto de ese día) | En el primer hecho | Su PROPIO país cuenta para la serie pero no saca la pantalla «País nuevo»: en su lugar sale «Tu país» |
+| **Destino nuevo** → serie **Destinos** (1 Primera parada · 3 Ciudad tras ciudad · 5 Mapa en marcha · 10 Diez ciudades, diez historias · 15 Brújula incansable · 20 Sin fronteras · 25 Pasión por el mundo · 30 Alma de explorador) | Primer Visto cerca o foto válida en un destino (V97a) (Roma, Lanzarote…) o terminar ([He terminado]) una excursión a un LUGAR estando allí (V97a: ubicación cerca del lugar, o una foto hecha allí el día de la excursión; fecha dentro del viaje y del plazo, nunca futura; con pase o día de prueba) (Florencia, Venecia…) | En el primer hecho / al terminar la excursión | Un SITIO (Pompeya) no es destino |
+| **Capitales** (5 Ruta de capitales · 10 Corazón de naciones · 15 Capital de capitales · 25 Embajada del mundo) | Primer Visto cerca o foto válida en una capital (V97a) (Roma y el Vaticano cuentan como dos; Lanzarote no es capital) | En el primer hecho | Hoy solo se llega a 2 |
 | **Tu país** (1 Turista en tu país · 3 Viajero nacional; el 5, apagado) | Destinos DISTINTOS de tu propio país (el que contestaste en «¿En qué país vives?»; si no, el del origen del viaje) | En el primer hecho en cada destino de tu país | — |
-| **Maravillas** (1 Tu primera maravilla · 2 · 3 · 4 · 5 · 6 · 7 Las siete maravillas) | Primer Visto/foto en una de las 7 maravillas (hoy solo el Coliseo está en la app) | En el primer hecho | Hoy solo se puede llegar al escalón 1 |
-| **Patrimonios** (1 Testigo de la historia · 5 · 10 · 15 · 25) | Primer Visto/foto en un Patrimonio de la Humanidad (Centro histórico de Roma, Ciudad del Vaticano; la Vía Apia no tiene sitios) | En el primer hecho | Hoy solo hay 2 |
+| **Maravillas** (1 Tu primera maravilla · 2 · 3 · 4 · 5 · 6 · 7 Las siete maravillas) | Primer Visto cerca o foto válida en una de (V97a) las 7 maravillas (hoy solo el Coliseo está en la app) | En el primer hecho | Hoy solo se puede llegar al escalón 1 |
+| **Patrimonios** (1 Testigo de la historia · 5 · 10 · 15 · 25) | Primer Visto cerca o foto válida en un Patrimonio (V97a) de la Humanidad (Centro histórico de Roma, Ciudad del Vaticano; la Vía Apia no tiene sitios) | En el primer hecho | Hoy solo hay 2 |
 | **Dos países en un día** | Dos países distintos el mismo día local (Italia y el Vaticano) | En el segundo hecho de ese día | — |
-| **La vuelta al mundo** (1.000 km Los primeros mil · 5.000 Gran recorrido · 10.000 Un cuarto de vuelta al mundo · 20.000 Media vuelta al mundo · **40.075 La vuelta al mundo** · 60.113 Vuelta y media · 80.150 Dos vueltas al mundo · 120.225 Tres vueltas al mundo · 384.400 De la Tierra a la Luna) | Cada viaje ACABADO suma origen → destino → origen en línea recta (y cada excursión de un día a otro lugar, ida y vuelta) | **Al acabar el viaje**: su último día ya pasó, o la persona lo cierra con [Cerrar mi viaje] (o sale su resumen a las 2 h de la vuelta). Sale justo antes del Resumen del viaje | Viaje con origen y destino con coordenadas; no cuentan viajes sin empezar ni sin acabar |
+| **La vuelta al mundo** (1.000 km Los primeros mil · 5.000 Gran recorrido · 10.000 Un cuarto de vuelta al mundo · 20.000 Media vuelta al mundo · **40.075 La vuelta al mundo** · 60.113 Vuelta y media · 80.150 Dos vueltas al mundo · 120.225 Tres vueltas al mundo · 384.400 De la Tierra a la Luna) | Cada viaje ACABADO suma origen → destino → origen en línea recta (y cada excursión de un día a otro lugar, ida y vuelta) | **(V97a) Solo cuentan los viajes con al menos 3 paradas vistas.** **Al acabar el viaje**: su último día ya pasó, o la persona lo cierra con [Cerrar mi viaje] (o sale su resumen a las 2 h de la vuelta). Sale justo antes del Resumen del viaje | Viaje con origen y destino con coordenadas; no cuentan viajes sin empezar ni sin acabar |
 | Nuevo continente (Continentes) · Los pequeños gigantes · Al otro lado del ecuador | **Apagados** (no se ganan ni dan EXP) | — | — |
 
 ## 6. Logros de viajero: el tiempo
@@ -85,23 +87,23 @@ Lanzarote: El calor de la tierra (Timanfaya) · El lago bajo el volcán (Jameos)
 | **Nochevieja fuera de casa** | Un hecho el 31 de diciembre | Ese día | Idem |
 | **Tres viajes en un año** | 3 viajes que EMPIEZAN el mismo año y no se pisan en fechas (crear el viaje dos veces cuenta uno) | Al primer hecho del tercer viaje | — |
 | **De sol a sol** | Madrugador y Nocturno el mismo día | Al segundo de los dos | Hoy solo en Roma (Lanzarote no tiene Nocturno) |
-| **Alondra** | Madrugador (foto antes de las 8:00) en 10 días distintos del mismo destino | La décima mañana | — |
+| **Alondra** | Madrugador (foto de 5:00 a antes de las 8:00) en 10 días distintos del mismo destino | La décima mañana | — |
 | **Búho** | Nocturno en 10 días distintos del mismo destino | La décima noche | Hoy solo en Roma |
 
 ## 7. Logros de viajero: cómo viajas
 
 | Logro | Cómo se gana | Cuándo | Qué hace falta |
 |---|---|---|---|
-| **Viajes** (1 El primer viaje · 5 Cinco maletas · 10 Maleta siempre lista · 15 Viajero de ida y vuelta · 20 Veinte maletas · 25 Vida de viajero · 30 Treinta viajes, treinta recuerdos) | Viajes con al menos un Visto o foto válidos | **Al primer hecho válido del viaje** (no al acabarlo: duda para Eric) | Los viajes que se pisan en fechas cuentan como uno |
-| **Con quién viajas**: Solo (Mi propio rumbo · Alma libre · A solas con el mundo · El mundo, a tu ritmo), Pareja (Dos billetes · Mapa para dos · Cómplices de viaje · Contigo, a cualquier parte), Amigos (La pandilla viaja · Risas en ruta · Equipo viajero · Amigos para todos los viajes), Familia (Todos a bordo · Maletas para todos · Álbum de familia · Una familia viajera) — escalones 1 · 3 · 5 · 10 | Viajes con esa compañía (lo que se contesta al crear el viaje; con el Pase Dúo, pareja) | Al primer hecho válido de cada viaje | — |
+| **Viajes** (1 El primer viaje · 5 Cinco maletas · 10 Maleta siempre lista · 15 Viajero de ida y vuelta · 20 Veinte maletas · 25 Vida de viajero · 30 Treinta viajes, treinta recuerdos) | (V97a) Viajes ACABADOS (su último día ya pasó) y con al menos 3 paradas vistas (ubicación cerca o foto válida) | **Al acabar el viaje** (cuando el móvil avisa de que acabó, o al recalcular) | Los viajes que se pisan en fechas cuentan como uno |
+| **Con quién viajas**: Solo (Mi propio rumbo · Alma libre · A solas con el mundo · El mundo, a tu ritmo), Pareja (Dos billetes · Mapa para dos · Cómplices de viaje · Contigo, a cualquier parte), Amigos (La pandilla viaja · Risas en ruta · Equipo viajero · Amigos para todos los viajes), Familia (Todos a bordo · Maletas para todos · Álbum de familia · Una familia viajera) — escalones 1 · 3 · 5 · 10 | Viajes con esa compañía (lo que se contesta al crear el viaje; con el Pase Dúo, pareja), (V97a) acabados y con 3 paradas vistas | Al acabar cada viaje | — |
 | **Día perfecto** | Todas las paradas de un día de la ruta, vistas | Al ver la última | Un día con paradas |
 | **Viaje perfecto** | Todos los días con paradas del viaje, perfectos | Al ver la última del último día | — |
 | **Imparable** | 3 días perfectos seguidos en un viaje | Al completar el tercero | — |
-| **Escapada** | Un viaje de 1 o 2 noches | Al primer hecho | — |
-| **Gran viaje** | Un viaje de 10 noches o más | Al primer hecho | — |
-| **Nunca es la última vez** | Volver a un destino en un segundo viaje que EMPIEZA después de acabar el primero (dos viajes pisados no cuentan) | Al primer hecho del segundo viaje | — |
+| **Escapada** | Un viaje de 1 o 2 noches, (V97a) acabado y con 3 paradas vistas | Al acabar el viaje | — |
+| **Gran viaje** | Un viaje de 10 noches o más, (V97a) acabado y con 3 paradas vistas | Al acabar el viaje | — |
+| **Nunca es la última vez** | Volver a un destino en un segundo viaje que EMPIEZA después de acabar el primero (dos viajes pisados no cuentan); (V97a) los dos viajes acabados y con 3 paradas vistas | Al acabar el segundo viaje | — |
 | **El fotógrafo** | Foto en TODAS las paradas vistas de un viaje (mínimo 3) | **Al acabar el viaje** (su último día ya pasó); V96d: ahora sale al avisar de que el viaje ha acabado (antes no salía nunca) | Fotos válidas |
-| **Conocedor** (25 Conocedor de la ciudad · 50 Como en casa en la ciudad) | Sitios distintos vistos en la misma ciudad, sumando viajes | Al hecho que llega al número | Roma tiene 93 sitios, Lanzarote 40: el 50 de Lanzarote no se puede alcanzar (duda para Eric) |
+| **Conocedor** (25 Conocedor de la ciudad · 50 Como en casa en la ciudad) | Sitios distintos vistos en la misma ciudad, sumando viajes. (V97a) Los escalones son los de Roma (93 sitios): en otro destino se piden EN PROPORCIÓN a sus sitios (`referencia_sitios` 93 en `viajero.json`): **Roma 25 y 50; Lanzarote (40 sitios) 11 y 22** | Al hecho que llega al número | Propuesta en `DECISIONES_V97a.md` (Eric la revisa) |
 
 ## 8. Logros de viajero: colecciones y medallas, y los exclusivos
 
@@ -113,8 +115,8 @@ Lanzarote: El calor de la tierra (Timanfaya) · El lago bajo el volcán (Jameos)
 | **Diamante a la primera** | La medalla de diamante de una ciudad EN TU PRIMER VIAJE a ella | Al ganar el diamante | Roma: 8 imprescindibles en el primer viaje |
 | **Tres ciudades de oro** y **Tres ciudades de diamante** | Medalla de oro / de diamante en 3 ciudades | Al ganar la tercera | Hoy NO se puede: solo hay 2 destinos con medallas |
 | Todos los secretos de la ciudad | **Apagado** | — | — |
-| **Viajero fundador** (exclusivo) | Un Visto o foto válidos en el PRIMER AÑO desde la salida de la app (`salida_app`), con la cuenta creada dentro de ese año | Al primer hecho en ese año | Sin fecha de salida puesta, nadie |
-| **Primeras huellas · Roma** (exclusivo) | Ser de las 100 primeras personas con un hecho válido en Roma (por la hora del primer hecho) | Al primer hecho en Roma | Lanzarote no tiene (apagado). Cuentan también las cuentas de administrador (duda para Eric) |
+| **Viajero fundador** (exclusivo) | Un Visto o foto válidos en el PRIMER AÑO desde la salida de la app (`salida_app`), con la cuenta creada dentro de ese año | Al primer hecho en ese año | Sin fecha de salida puesta, nadie. (V97a) Un hecho del modo de pruebas no cuenta |
+| **Primeras huellas · Roma** (exclusivo) | Ser de las 100 primeras personas con un hecho válido en Roma (por la hora del primer hecho). (V97a) NO cuentan las cuentas de administrador ni los hechos del modo de pruebas, ni ocupan número | Al primer hecho en Roma | Lanzarote no tiene (apagado). El código ya no se lo da a un administrador ni a un hecho de pruebas; el número exacto de los demás se arregla al aplicar `MIGRACION_V97a_pionero.sql` (sin aplicar) |
 | **«Roma 2027»** (La edición del año, exclusivo) | Un hecho válido en Roma durante 2027 (por la fecha del hecho) | Al primer hecho del año | El destino de cada año lo elige Eric en el Panel (hoy 2027 = Roma); un año sin destino, nadie |
 | **Edición Cero** (exclusivo) | Solo a mano: Eric lo da por correo desde el Panel (límite 50) | — | Nunca se gana viajando |
 
@@ -126,3 +128,6 @@ Lanzarote: El calor de la tierra (Timanfaya) · El lago bajo el volcán (Jameos)
 3. **Edición Cero** si Eric se la dio, y los Dorados de prueba (que nunca cuentan).
 
 **Cómo se pudieron ganar «Roma 2026» y «Lanzarote 2026».** La edición del año usa el AÑO DE LA FECHA DEL HECHO (no el del viaje). Hasta la V96b (7-dic) el motor la daba a cualquier destino y cualquier año, a quien tuviera un hecho en él. Con el modo de pruebas, el hecho se registra con la hora de HOY (2026), aunque el viaje sea de 2027: así una cuenta de administrador, probando en un viaje de Roma y en uno de Lanzarote, ganó «Roma 2026» y «Lanzarote 2026». (Lanzarote solo la ve el administrador; Roma 2026 también pudo ganarla un viajero real con un viaje en 2026.) Está comprobado en `pruebaV96d` (C3b). Desde la V96b, solo gana la edición el destino que Eric elige para cada año (2027: Roma), así que **hoy esas dos ya no se ganan nuevas**; las que ya estaban guardadas se conservan (el Panel las cuenta aparte como «de otro destino»). Para quitarlas hay que borrarlas a mano en la base de datos (no lo hace nada solo).
+
+
+**V97a, el modo de pruebas y los exclusivos.** Con el «Modo viajes de prueba», los hechos llevan la marca `modo_pruebas` y desde la V97a NO dan Viajero fundador, la edición del año (por eso «Roma 2026» y «Lanzarote 2026» ya no se pueden ganar así) ni Primeras huellas; todo lo demás sí, para poder probar la app. Una cuenta de administrador tampoco ocupa número en Primeras huellas.

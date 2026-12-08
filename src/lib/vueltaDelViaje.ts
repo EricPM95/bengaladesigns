@@ -1,6 +1,6 @@
 import { etapaDeLaMetaN, metalDeLaMetaN } from './etapaDeMeta'
 import lugaresDeExcursion from '../../data/destinos/lugares_de_excursion.json'
-import { kmTotales, METAS_VUELTA, textoDeKm, viajesDeLaVuelta, VUELTA_COMPLETA_KM } from '../../shared/logros/kilometros.js'
+import { kmTotales, paradasVistasDeLaRuta, METAS_VUELTA, textoDeKm, viajesDeLaVuelta, VUELTA_COMPLETA_KM } from '../../shared/logros/kilometros.js'
 
 /**
  * (V86i; Design «Logro Vuelta Mundo», LV1 y LV2) «LA VUELTA AL MUNDO» AL CERRAR EL VIAJE: sale SIEMPRE que el viaje suma km (aunque sean 500), justo antes del Resumen del viaje.
@@ -132,8 +132,10 @@ export function vistaEnElInstante(c: CierreDeLaVuelta, t: number): VistaDeLaVuel
  * `antes` = los km SIN este viaje; el viaje se cuenta como cerrado (la persona lo acaba de cerrar o salió su resumen). Si el viaje no suma nada (0 km, sin origen o sin fechas), null: va directo al Resumen del viaje. Pura.
  */
 export function kmAlCerrar(viajes: { id: string; route: unknown; cerrado?: boolean }[], tripId: string, hoyIso: string): { antes: number; suma: number } | null {
-  const sin = kmTotales(viajesDeLaVuelta(viajes.filter((v) => v.id !== tripId), hoyIso, lugaresDeExcursion)) as number
-  const con = kmTotales(viajesDeLaVuelta(viajes.map((v) => (v.id === tripId ? { ...v, cerrado: true } : v)), hoyIso, lugaresDeExcursion)) as number
+  // (V97a) Solo cuentan los viajes con al menos 3 paradas vistas.
+  const vistas = viajes.map((v) => ({ ...v, paradasVistas: paradasVistasDeLaRuta(v.route) }))
+  const sin = kmTotales(viajesDeLaVuelta(vistas.filter((v) => v.id !== tripId), hoyIso, lugaresDeExcursion)) as number
+  const con = kmTotales(viajesDeLaVuelta(vistas.map((v) => (v.id === tripId ? { ...v, cerrado: true } : v)), hoyIso, lugaresDeExcursion)) as number
   const suma = con - sin
   return suma > 0 ? { antes: sin, suma } : null
 }

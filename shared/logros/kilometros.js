@@ -132,10 +132,22 @@ export function excursionesParaLaVuelta(route, hoyIso, cerrado, tabla) {
   return salida
 }
 
+/** (V97a) Los km de un viaje solo cuentan si se usó la app en él: al menos 3 paradas vistas (que se vea que se usó HOY). */
+export const PARADAS_MINIMAS_PARA_KM = 3
+
+/** (V97a) Las paradas distintas vistas de una ruta guardada en el móvil (`checkedInAt`). El servidor cuenta las suyas con los hechos (ubicación cerca o foto válida) y pasa `paradasVistas` ya contadas. */
+export function paradasVistasDeLaRuta(route) {
+  const ids = new Set()
+  for (const dia of route?.days ?? []) for (const s of dia.stops ?? []) if (s?.checkedInAt) ids.add(s.id ?? `${dia.id}:${s.name}`)
+  return ids.size
+}
+
 /** Los recorridos (uno por viaje que cuenta, y uno más por cada destino visitado en una excursión de un día si se pasa `tabla`) de una lista de viajes `{ id, route }`, en el orden en que acabaron. */
 export function viajesDeLaVuelta(viajes, hoyIso, tabla = null) {
   const salida = []
   for (const v of viajes ?? []) {
+    // (V97a) Un viaje sin al menos 3 paradas vistas no suma km (ni él ni sus excursiones). Sin `paradasVistas` (quien no sabe contarlas) no se mira.
+    if (v.paradasVistas != null && v.paradasVistas < PARADAS_MINIMAS_PARA_KM) continue
     const r = viajeParaLaVuelta(v.route, hoyIso, v.cerrado === true)
     if (r) salida.push({ id: v.id, ...r })
     for (const x of excursionesParaLaVuelta(v.route, hoyIso, v.cerrado === true, tabla)) salida.push({ id: v.id, ...x })
