@@ -44,6 +44,8 @@ anadir docs/dias/V96_capturas docs/dias/REPASO_V96.md docs/dias/DECISIONES_V96.m
 anadir docs/dias/REPASO_UNETE1.md docs/dias/DECISIONES_UNETE1.md docs/dias/PROMPT_TANDA_UNETE1.md docs/dias/MIGRACION_UNETE1.sql docs/dias/COMPROBAR_UNETE1.sql docs/dias/UNETE_original.html docs/dias/UNETE1_capturas
 # (V96b) La edición del año: informe, decisiones, prompt y capturas.
 anadir docs/dias/V96b_capturas docs/dias/V96_capturas docs/dias/REPASO_V96b.md docs/dias/DECISIONES_V96b.md docs/dias/PROMPT_TANDA_V96b.md
+# (V96d) La tabla de cómo se gana cada logro, la propuesta de Primeras huellas (SIN aplicar) y la batería de la tanda.
+anadir docs/dias/LOGROS_COMO_SE_GANAN.md docs/dias/PROPUESTA_V96d_pionero.sql docs/dias/_bateria_v96d.json docs/dias/REPASO_V96d.md docs/dias/DECISIONES_V96d.md docs/dias/PROMPT_TANDA_V96d.md
 for p in docs/dias/RUTAS_REVISION.html docs/dias/RUTAS_REVISION.json docs/dias/RUTAS_REVISION_LARGOS.html docs/dias/RUTAS_REVISION_LARGOS.json; do [ -e "$p" ] && git add -A -- "$p" 2>/dev/null; done
 # (V72) Antes del commit y del push: si queda CÓDIGO (todo lo que no sea docs/) modificado o nuevo sin subir, se para y se dice cuál.
 SOBRA=$(git status --short | grep -E '^(.[MDAT]|\?\?)' | grep -Ev '^.. "?docs/')

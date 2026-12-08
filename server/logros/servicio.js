@@ -280,7 +280,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados(), ediciones_del_anio: await edicionesDelAnioActuales() }
   }
   // (V96) Un exclusivo apagado en el Panel no se gana nuevo (lo que la persona ya tenía guardado se queda).
-  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero) => sinExclusivosApagados(calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }), c.exclusivos_apagados, c.logros?.length ? new Set(aMapa(c.logros).keys()) : new Set(), c.ediciones_del_anio ?? edicionesDelAnio(null))
+  // (V96d) `reloj`: la hora con la que se calcula lo que depende de que un viaje haya acabado («El fotógrafo»); sin él, la de ahora.
+  const calcularCon = (c, hechos = c.hechos, pionero = c.pionero, reloj = ahora()) => sinExclusivosApagados(calcular({ datos, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: reloj, pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [] }), c.exclusivos_apagados, c.logros?.length ? new Set(aMapa(c.logros).keys()) : new Set(), c.ediciones_del_anio ?? edicionesDelAnio(null))
   const aMapa = (filas) => new Map(filas.map((f) => [clave(f.destino, f.logro, escalonDe(f)), f]))
   const aIso = (v) => (v instanceof Date ? v.toISOString() : v)
   /** Lo ganado (filas de la base) como el cerebro lo entiende: clave → { logro, escalon, destino, trip_id, en }. */
@@ -1076,7 +1077,12 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (!c.viajes[trip_id]) return { ok: false, motivo: 'viaje_sin_fechas', nuevos: [] }
     const sinEste = kmPorViaje(c.filasKm.filter((f) => f.id !== trip_id), c.hoyIso)
     const conEste = kmPorViaje(c.filasKm.map((f) => (f.id === trip_id ? { ...f, cerrado: cerrado === true } : f)), c.hoyIso)
-    const antes = calcularCon({ ...c, km: sinEste })
+    // (V96d) «Antes» se calcula con el viaje TODAVÍA sin acabar (su último día a mediodía): lo que se gana al acabar el viaje («El fotógrafo», que mira que ya haya pasado su último día) sale ahora, en la diferencia.
+    // Antes salía en los dos cálculos y no era «nuevo» nunca: no se daba. Si el viaje se cerró a mano antes de su último día, los dos relojes coinciden y no cambia nada.
+    const viaje = c.viajes[trip_id]
+    const finDelViaje = new Date(`${viaje.fin}T12:00:00Z`)
+    const relojDeAntes = finDelViaje < ahora() ? finDelViaje : ahora()
+    const antes = calcularCon({ ...c, km: sinEste }, c.hechos, c.pionero, relojDeAntes)
     const despues = calcularCon({ ...c, km: conEste })
     const { nuevos, exp } = await respuestaDeNuevos(userId, antes, despues, c)
     return { ok: true, nuevos, exp }

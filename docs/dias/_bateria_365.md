@@ -2111,3 +2111,9 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 362 | pruebaTanda10N7_presupuesto.mjs | ✅ | 1 |  |
 | 363 | pruebaTanda10R_C.mjs | ✅ | 0 |  |
 | 364 | pruebaTanda10S8_B.mjs | ✅ | 0 |  |
+| 1 | pruebaV96d.mjs | ✅ | 0 |  |
+| 2 | pruebaLogros1.mjs | ✅ | 9 |  |
+| 3 | pruebaLogros2.mjs | ✅ | 4 |  |
+| 4 | pruebaJutrip.mjs | ✅ | 75 |  |
+| 5 | pruebaV96.mjs | ✅ | 104 |  |
+| 6 | pruebaV82.mjs | ✅ | 60 |  |
