@@ -57,7 +57,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   // (V88, V82) [Cómo llegar] vive en la ficha grande de «Todos mis logros» (`todos/FichaGrande.tsx`, `BOTON_PEQUENO`).
   debe(/height: 44, padding: 0, border: 'none'/.test(texto('src/components/logros/pantallas/todos/FichaGrande.tsx')), '44px', '[Cómo llegar] tiene 44 de zona de toque (el dibujo es de 28)')
   // (V88, V83) Cada hueco de Mi colección es una tarjeta alta (`minHeight: 190`), muy por encima de los 44 de zona de toque.
-  debe(/minHeight: (4[4-9]|[5-9]\d|\d{3,}), border:/.test(texto(ficheros.mi)), '44px', 'cada hueco de Mi colección mide al menos 44')
+  debe(/(minHeight|height): (4[4-9]|[5-9]\d|\d{3,}), border:/.test(texto(ficheros.mi)), '44px', 'cada hueco de Mi colección mide al menos 44')
   debe(/width: 48, height: 48/.test(texto(ficheros.mi)) || (/<CruzDeHoja /.test(texto(ficheros.mi)) && /width: 48, height: 48/.test(texto('src/components/ui/CruzDeHoja.tsx'))), '44px', 'cerrar la hoja de «cómo conseguirlo» mide 48')
   // Los emblemas ocultos que faltan: solo «?», nunca cuáles son.
   const pag = texto(ficheros.pagina)

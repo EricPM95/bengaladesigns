@@ -42,6 +42,11 @@ export function armarAvisoDeError(error: unknown, componentes: string | undefine
 }
 
 export function avisarDeError(error: unknown, componentes?: string, pieza?: string): void {
+  // (V97g) Desde desarrollo no se manda nada a producción: el error se queda en la consola. (Consulta a Supabase: ninguna.)
+  if (import.meta.env.DEV) {
+    console.warn('[error-pantalla] (desarrollo: no se envía)', error)
+    return
+  }
   try {
     const estado = useRouteStore.getState() as { screen?: unknown; mode?: unknown }
     const aviso = armarAvisoDeError(error, componentes, {

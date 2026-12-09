@@ -15,12 +15,16 @@ export const CORREO_SOPORTE = 'soporte@jutrip.app'
 const URL_RESEND = 'https://api.resend.com/emails'
 const CORREO_VALIDO = /^[^\s@<>]+@[^\s@.<>]+(\.[^\s@.<>]+)+$/
 
+import { enDesarrollo } from './sinEnvios.js'
+
 export function crearCorreo({ apiKey = null, fetchFn = globalThis.fetch } = {}) {
   const clave = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : null
   return {
     activo: Boolean(clave),
     async enviar({ de, para, asunto, html, texto } = {}) {
       if (!clave) return { enviado: false, motivo: 'sin_clave' }
+      // (V97g) Desde desarrollo no sale ningún correo de verdad (solo con un `fetchFn` de mentira, como en las pruebas).
+      if (fetchFn === globalThis.fetch && enDesarrollo()) return { enviado: false, motivo: 'desarrollo' }
       const destinatarios = (Array.isArray(para) ? para : [para]).map((x) => String(x ?? '').trim())
       if (!de || !asunto || destinatarios.length === 0 || !destinatarios.every((x) => CORREO_VALIDO.test(x)) || (!html && !texto)) return { enviado: false, motivo: 'datos' }
       try {

@@ -70,6 +70,7 @@ import { crearServicioLogros } from './logros/servicio.js'
 import { repoSupabase } from './logros/repo.js'
 import { registrarRutasLogros, logrosActivos, esAdmin as esAdminLogros } from './logros/rutas.js'
 import { registrarRutaErrores } from './errores.js'
+import { frenarEnviosEnDesarrollo } from './sinEnvios.js'
 import { registrarLeerBillete } from './billete/lectura.js'
 import { registrarRutaPropuestasSitio } from './propuestasSitio.js'
 import { registrarRutasAvisosViajeros } from './avisosViajeros.js'
@@ -1183,6 +1184,8 @@ const salesAdmin = supabaseUrl && process.env.SUPABASE_SERVICE_ROLE_KEY ? create
 registrarLeerBillete(app, { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta })
 const CAMPAIGN_PATTERN = /^(app|v)-[A-Z0-9]{5}$/
 
+// (V97g) Desde desarrollo no se manda nada a producción: errores de pantalla, /unete, uso, reportes, avisos, propuestas, correos, push y tareas programadas se frenan aquí (server/sinEnvios.js). Va ANTES de esas rutas.
+frenarEnviosEnDesarrollo(app)
 // (10S2) «Algo ha ido mal»: la app avisa de qué ha fallado y en qué pantalla (sin datos privados); ver server/errores.js y la migración 0068.
 registrarRutaErrores(app, { servicio: salesAdmin })
 // (10S5) «Propón un sitio»: el viajero propone un sitio que no está en JUTRIP; se guarda sin datos privados (server/propuestasSitio.js, migración 0069).

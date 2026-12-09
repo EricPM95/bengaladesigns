@@ -44,7 +44,7 @@ let pesoAntes = 0
 const recorre = (d) => { for (const n of fs.readdirSync(d)) { const r = path.join(d, n); if (fs.statSync(r).isDirectory()) { if (n !== 'estudio') recorre(r) } else pesoAntes += fs.statSync(r).size } }
 recorre('public/sonidos')
 console.log(`  Peso de los sonidos de la app: antes ${(pesoAntes / 1048576).toFixed(2)} MB (v30 y demás) · lo nuevo de Eric ${(pesoNuevo / 1048576).toFixed(2)} MB (${fs.readdirSync(dir).length} archivos, solo se bajan los de la animación que suena) · después ${((pesoAntes + pesoNuevo) / 1048576).toFixed(2)} MB`)
-debe(pesoNuevo < 10 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 10 MB: V97c, el zip nuevos_sonidos trae más sonidos) y se carga por animación, no al abrir la app`)
+debe(pesoNuevo < 4.7 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 4,7 MB: V97g los aligeró de 7,7 a 4,4 MB) y se carga por animación, no al abrir la app`)
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v40-'))
 const muestras = (f) => {
@@ -77,9 +77,16 @@ for (const [id, a] of Object.entries(json.animaciones)) {
       resumen.push({ id, archivo: c.archivo, snr, dd, maxd, pico, dRms })
       debe(tasaDe(ruta) === tasaDe(w) && dd < 25 && snr > 12 && Math.abs(dRms) < 0.5, 'archivos', `${c.archivo}: mismo sonido tras convertir a m4a (misma tasa y duración ±${dd.toFixed(1)} ms, volumen ${dRms >= 0 ? '+' : ''}${dRms.toFixed(2)} dB, señal/ruido ${snr.toFixed(1)} dB)`)
     } else {
-      // Un mp3/m4a/ogg del zip: va TAL CUAL (los mismos bytes).
-      const ok = Buffer.compare(fs.readFileSync(ruta), Buffer.from(dz)) === 0
-      debe(ok, 'archivos', `${c.archivo}: va tal cual (mismos bytes que en el zip)`)
+      // Un mp3/m4a/ogg del zip. (V97g) Desde que se aligeran (scripts/sonidos/aligerarEstudio.mjs, 112-224 kbps en su mismo formato) ya no son los mismos bytes: es el MISMO SONIDO
+      // (misma tasa, duración ±25 ms y volumen ±0,6 dB; el mismo nombre, así el estudio y lo que Eric eligió no cambian).
+      const o = path.join(tmp, 'zip_' + c.archivo)
+      fs.writeFileSync(o, dz)
+      const a1 = muestras(o), a2 = muestras(ruta)
+      let s2 = 0, r2 = 0
+      for (let k = 0; k < Math.min(a1.length, a2.length); k++) { s2 += a1[k] * a1[k]; r2 += a2[k] * a2[k] }
+      const dRms = 10 * Math.log10(Math.max(r2, 1e-20) / Math.max(s2, 1e-20))
+      const dd = Math.abs(a1.length - a2.length) / tasaDe(o) * 1000
+      debe(tasaDe(ruta) === tasaDe(o) && dd < 25 && Math.abs(dRms) < 0.6, 'archivos', `${c.archivo}: mismo sonido que el del zip tras aligerarlo (misma tasa, duración ±${dd.toFixed(1)} ms, volumen ${dRms.toFixed(2)} dB)`)
     }
   }
 }

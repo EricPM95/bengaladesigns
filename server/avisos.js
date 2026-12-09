@@ -15,6 +15,7 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { enDesarrollo } from './sinEnvios.js'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { quienEs, tokenDe } from './cuentas.js'
@@ -74,7 +75,7 @@ const marcaDe = () => JSON.parse(readFileSync(join(AQUI, '../data/marca.json'), 
  * @param {Record<string,{timezone?:string,destino?:string}>} [o.destinos]  los destinos con logros (la hora de cada uno, de data/logros)
  * @param {() => Date} [o.ahora]
  */
-export function crearServicioAvisos({ admin, destinos = {}, ahora = () => new Date(), env = process.env, cargarWebPush = () => import('web-push'), log = console, marca = marcaDe }) {
+export function crearServicioAvisos({ admin, destinos = {}, ahora = () => new Date(), env = process.env, cargarWebPush = () => (enDesarrollo(env) ? Promise.reject(new Error('desarrollo: no se manda nada a producción (V97g)')) : import('web-push')), log = console, marca = marcaDe }) {
   const rpc = async (nombre, args = {}) => {
     const { data, error } = await admin.rpc(nombre, args)
     if (error) throw new Error(`${nombre}: ${error.message}`)

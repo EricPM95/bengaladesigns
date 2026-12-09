@@ -68,6 +68,8 @@ const aBytes = (base64: string): Uint8Array => {
 
 /** Suscribe este móvil a los avisos y lo guarda en la cuenta. Devuelve false si no se pudo. */
 async function suscribir(clave: string): Promise<boolean> {
+  // (V97g) Desde desarrollo no se apunta ningún móvil a los avisos de producción.
+  if (import.meta.env.DEV) return false
   try {
     const registro = await navigator.serviceWorker.register('/sw.js')
     await navigator.serviceWorker.ready
