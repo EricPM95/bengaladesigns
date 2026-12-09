@@ -44,7 +44,7 @@ let pesoAntes = 0
 const recorre = (d) => { for (const n of fs.readdirSync(d)) { const r = path.join(d, n); if (fs.statSync(r).isDirectory()) { if (n !== 'estudio') recorre(r) } else pesoAntes += fs.statSync(r).size } }
 recorre('public/sonidos')
 console.log(`  Peso de los sonidos de la app: antes ${(pesoAntes / 1048576).toFixed(2)} MB (v30 y demás) · lo nuevo de Eric ${(pesoNuevo / 1048576).toFixed(2)} MB (${fs.readdirSync(dir).length} archivos, solo se bajan los de la animación que suena) · después ${((pesoAntes + pesoNuevo) / 1048576).toFixed(2)} MB`)
-debe(pesoNuevo < 6 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 6 MB) y se carga por animación, no al abrir la app`)
+debe(pesoNuevo < 10 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 10 MB: V97c, el zip nuevos_sonidos trae más sonidos) y se carga por animación, no al abrir la app`)
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v40-'))
 const muestras = (f) => {

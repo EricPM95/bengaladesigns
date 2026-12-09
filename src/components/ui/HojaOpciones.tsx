@@ -11,6 +11,9 @@ import { FONDO_DE_HOJA } from './fondoDeHoja'
  *  · SELECTOR (las filas llevan `elegida`): la elegida en azul noche con ✓; el botón dorado abajo, si la hoja confirma.
  *  · MENÚ (sin `elegida`): cada fila con su «›», sin botón dorado.
  * La que no se puede, en gris diciendo por qué; borrar, SIEMPRE en rojo (`peligro`).
+ * (V97c, Eric 9-dic; Design «Menu Parada») Aspecto nuevo de las filas, el mismo en TODAS las hojas de este tipo: cada fila con su borde dorado fino y su sombra suave; el icono en un círculo dorado de 44 px
+ * (es un ICONO, no un botón dorado); la flecha «›» en un círculo claro a la derecha; la que no se puede usar, con borde a rayas grises y apagada (dice por qué); «Quitar» en rojo suave (círculo rosado). Arriba, junto al
+ * título, la foto pequeña del sitio (`foto`: la dirección o, con `null`, el degradado; sin la prop, no sale). Mismos textos y mismas acciones: solo cambia el aspecto.
  *
  * USO
  *   <HojaOpciones etiqueta="Parada" titulo="Fontana di Trevi" onCerrar={cerrar} datos="parada">
@@ -20,6 +23,7 @@ import { FONDO_DE_HOJA } from './fondoDeHoja'
  *   </HojaOpciones>
  *
  *   HojaOpciones:  `etiqueta` (pequeña, se pone en mayúsculas), `titulo` (grande), `onCerrar`, `z` (nivel, 94 por defecto), `datos` (data-hoja-opciones, para las pruebas),
+ *                  `foto` (V97c: la foto pequeña del sitio, junto al título; `null` = el degradado; sin la prop, sin foto),
  *                  `cabecera` (algo entre el título y las opciones: p. ej. la lista de personas de «Personas del viaje»). Los hijos son las tarjetas (o cualquier contenido).
  *   OpcionTarjeta: `tono` (se conserva por los que ya lo pasan; desde la V93a todos los círculos son iguales), `icono` (el trazo SVG de 24×24: un `d` de ICONOS_OPCION, o un ReactNode), `titulo`, `linea`,
  *                  `flecha` (el «›»), `peligro` (rojo: tarjeta rosa, título rojo), `deshabilitada` (gris claro; `linea` dice por qué), `elegida` (el estilo de elegir: azul oscuro, texto claro,
@@ -63,6 +67,7 @@ export function HojaOpciones({
   cabecera,
   z = 94,
   datos,
+  foto,
 }: {
   etiqueta?: string
   titulo: ReactNode
@@ -71,6 +76,7 @@ export function HojaOpciones({
   cabecera?: ReactNode
   z?: number
   datos?: string
+  foto?: string | null
 }) {
   const arrastre = useArrastreParaCerrar(onCerrar)
   useEffect(() => {
@@ -100,7 +106,7 @@ export function HojaOpciones({
           translate: arrastre.dy > 0 ? `0 ${arrastre.dy}px` : undefined,
           transition: arrastre.arrastrando ? 'none' : 'translate .2s ease-out',
           borderRadius: '32px 32px 0 0',
-          background: '#FBF3E2',
+          background: 'linear-gradient(180deg,#FFFAEC,#F8F0DC)',
           color: '#1C2230',
           padding: '10px 18px calc(26px + env(safe-area-inset-bottom))',
           display: 'flex',
@@ -116,8 +122,13 @@ export function HojaOpciones({
         </span>
         {/* (V81) Título y cabecera juntos: con el teclado del iPhone abierto se quedan fijos arriba y la lista se desliza debajo (regla en index.css). */}
         <div data-hoja-cabecera="1" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingTop: 6 }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: foto !== undefined ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 6 }}>
+            {foto !== undefined && (
+              <span data-hoja-opciones-foto={foto ? 'foto' : 'sin'} aria-hidden="true" style={{ flex: 'none', width: 56, height: 56, borderRadius: 16, overflow: 'hidden', background: 'linear-gradient(160deg,#C8B79A,#8A7A5A)', boxShadow: '0 8px 14px -8px rgba(28,34,48,.6),0 0 0 2px #FFFDF8' }}>
+                {foto && <img src={foto} alt="" loading="lazy" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />}
+              </span>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1, textAlign: 'left' }}>
               {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>}
               <span data-hoja-opciones-titulo style={{ font: "400 30px/1.05 'Instrument Serif',serif", textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
             </div>
@@ -165,8 +176,8 @@ export function OpcionTarjeta({
 }) {
   const selector = elegida !== undefined
   const marcada = elegida === true
-  const colorTitulo = marcada ? '#FFFDF8' : peligro ? '#B83A3A' : '#1C2230'
-  const lado = selector ? 40 : 34
+  const colorTitulo = marcada ? '#FFFDF8' : deshabilitada ? 'rgba(28,34,48,.4)' : peligro ? '#B83A3A' : '#1C2230'
+  const lado = 44
   // El «›» es del menú (la fila hace algo o lleva a otra pantalla); en un selector la señal es el ✓.
   const conFlecha = !deshabilitada && (flecha || !selector)
   const estilo = {
@@ -176,23 +187,24 @@ export function OpcionTarjeta({
     gap: 12,
     width: '100%',
     minHeight: 52,
-    padding: selector ? '11px 12px' : '9px 12px',
-    borderRadius: 18,
+    padding: '11px 12px 11px 11px',
+    borderRadius: 20,
     textAlign: 'left' as const,
     textDecoration: 'none',
     color: '#1C2230',
-    background: marcada ? '#1C2230' : '#fff',
-    border: marcada ? '1px solid #1C2230' : peligro ? '1px solid rgba(200,60,60,.3)' : discontinua ? '1.5px dashed rgba(181,138,46,.7)' : '1px solid rgba(181,138,46,.35)',
-    opacity: deshabilitada ? 0.45 : 1,
+    background: marcada ? '#1C2230' : deshabilitada ? 'rgba(255,253,248,.45)' : '#FFFDF8',
+    border: marcada ? '1px solid #1C2230' : deshabilitada ? '1px dashed rgba(28,34,48,.18)' : peligro ? '1px solid rgba(200,70,70,.35)' : discontinua ? '1.5px dashed rgba(181,138,46,.7)' : '1px solid rgba(181,138,46,.45)',
+    boxShadow: marcada || deshabilitada ? 'none' : peligro ? '0 10px 18px -14px rgba(160,40,40,.5)' : '0 10px 18px -14px rgba(110,80,24,.6)',
+    opacity: deshabilitada ? 0.85 : 1,
     cursor: deshabilitada ? 'default' : 'pointer',
     boxSizing: 'border-box' as const,
   }
   const contenido = (
     <>
       {icono && (
-        <span aria-hidden="true" data-opcion-icono="1" style={{ width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : peligro ? '#F6DCDA' : '#F3ECDD', color: marcada ? '#F3D88F' : peligro ? '#B83A3A' : '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <span aria-hidden="true" data-opcion-icono="1" style={{ width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : deshabilitada ? 'rgba(28,34,48,.06)' : peligro ? 'linear-gradient(135deg,#FBE0DC,#F3B8B0)' : 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', boxShadow: marcada || deshabilitada ? 'none' : peligro ? 'inset 0 0 0 1px rgba(200,70,70,.3)' : 'inset 0 0 0 1px rgba(181,138,46,.5)', color: marcada ? '#F3D88F' : deshabilitada ? 'rgba(28,34,48,.35)' : peligro ? '#B83A3A' : '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {typeof icono === 'string' ? (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d={icono} />
             </svg>
           ) : (
@@ -201,9 +213,9 @@ export function OpcionTarjeta({
         </span>
       )}
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span data-opcion-titulo style={{ font: "700 15px/1.2 'Geist'", color: colorTitulo }}>{titulo}</span>
+        <span data-opcion-titulo style={{ font: "700 16px/1.25 'Geist'", color: colorTitulo }}>{titulo}</span>
         {linea && (
-          <span data-opcion-linea style={{ font: "500 12.5px/1.35 'Geist'", color: marcada ? 'rgba(255,253,248,.72)' : 'rgba(28,34,48,.6)' }}>
+          <span data-opcion-linea style={{ font: "500 13px/1.3 'Geist'", color: marcada ? 'rgba(255,253,248,.72)' : deshabilitada ? 'rgba(28,34,48,.38)' : 'rgba(28,34,48,.6)' }}>
             {linea}
           </span>
         )}
@@ -215,9 +227,11 @@ export function OpcionTarjeta({
         </svg>
       )}
       {conFlecha && (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(28,34,48,.4)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <span data-opcion-flecha="1" aria-hidden="true" style={{ flex: 'none', width: 28, height: 28, borderRadius: '50%', background: peligro ? '#FBE9E6' : '#F3ECDD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={peligro ? '#B83A3A' : '#8A6420'} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
       )}
     </>
   )

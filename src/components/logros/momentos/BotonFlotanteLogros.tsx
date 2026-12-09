@@ -7,7 +7,9 @@ import { Sello, type GradoDeSello } from '../dibujos'
 import { pedirEstado, type EstadoLogros } from './api'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
-import { ESTILO_FLOTANTE, useFlotantes } from '../../flotantes/flotantes'
+import { createPortal } from 'react-dom'
+import { useHuecoDePestana } from '../../flotantes/flotantes'
+import { BOTON_DE_PESTANA, ORO_CLARO_DE_PESTANA } from '../../flotantes/PestanaFlotante'
 import { abrirElResumenUnaVez, resumenYaSalio, useViajeCerrado } from '../../../lib/cierreDelViaje'
 import { faseDelViaje } from './hoja/textosHoja'
 
@@ -48,7 +50,7 @@ function useSoyElPrimero(): boolean {
  * (V18, Design B1; V86f, Design B2) El botón de los logros: el mismo botón que la cámara (crema con aro dorado). LA COPA (trofeo de trazo fino) hasta la primera medalla del destino; en cuanto se gana, el botón pasa a ser ESA medalla
  * (la del sello principal del destino) y sube de grado con ella (bronce, plata, oro, diamante). Si hay algo nuevo, el punto de aviso. Sin aro de avance: `fraccion` se acepta por las pantallas viejas y no se pinta.
  */
-export function BotonVisual({ puntito, sello, grado }: { sello?: string; grado?: GradoDeSello | null; fraccion?: number; puntito: boolean; animado?: boolean }): ReactNode {
+export function BotonVisual({ puntito, sello, grado, oscuro = false }: { sello?: string; grado?: GradoDeSello | null; fraccion?: number; puntito: boolean; animado?: boolean; oscuro?: boolean }): ReactNode {
   return (
     <>
       {grado && sello ? (
@@ -56,11 +58,11 @@ export function BotonVisual({ puntito, sello, grado }: { sello?: string; grado?:
           <Sello id={sello} grado={grado} tam={36} animado={false} etiqueta={false} />
         </span>
       ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden data-boton-logros-trofeo="1">
+        <svg width={oscuro ? 24 : 20} height={oscuro ? 24 : 20} viewBox="0 0 24 24" fill="none" stroke={oscuro ? ORO_CLARO_DE_PESTANA : '#7A5A1E'} strokeWidth={oscuro ? 1.9 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden data-boton-logros-trofeo="1">
           <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
         </svg>
       )}
-      {puntito && <span aria-hidden data-punto-de-aviso="1" style={{ position: 'absolute', right: -1, top: -1, width: 13, height: 13, borderRadius: '50%', background: 'oklch(0.55 0.17 5)', border: '2px solid #FFFDF8', animation: 'moPuntito 1.8s ease-in-out infinite' }} />}
+      {puntito && <span aria-hidden data-punto-de-aviso="1" style={{ position: 'absolute', right: oscuro ? 8 : -1, top: oscuro ? 5 : -1, width: 13, height: 13, borderRadius: '50%', background: 'oklch(0.55 0.17 5)', border: `2px solid ${oscuro ? '#1C2230' : '#FFFDF8'}`, animation: 'moPuntito 1.8s ease-in-out infinite' }} />}
     </>
   )
 }
@@ -89,8 +91,10 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
   }, [tripId, ronda, puntito])
 
   // (Tanda 10N4 §0b) Se ve en TODAS las pantallas del viaje; solo se queda debajo de una hoja abierta (y sube para no tapar los botones de abajo): ver flotantes.ts.
-  const { debajo, alto } = useFlotantes()
-  if (!primero || (soloEn !== null && !soloEn.includes(String(modo)))) return null
+  // (V97c) Ya no es un círculo suelto: se dibuja en el hueco de arriba de la pestaña oscura (`PestanaFlotante`).
+  const visible = primero && !(soloEn !== null && !soloEn.includes(String(modo)))
+  const hueco = useHuecoDePestana('logros', visible)
+  if (!visible || !hueco) return null
   const sello = estado?.sellos[0]
   const grado = (sello?.grado ?? null) as GradoDeSello | null
   // (V86d) El viaje ha acabado: su último día ya pasó (la fecha de hoy en el destino la da el servidor) o la persona lo cerró a mano.
@@ -101,7 +105,7 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
     if (!tripId || resumenYaSalio(tripId) || !abrirElResumenUnaVez(tripId)) useMomentosUI.getState().abrirResumenViaje()
   }
   const fraccion = sello && sello.total > 0 ? sello.n / sello.total : 0
-  return (
+  return createPortal(
     <button
       type="button"
       data-boton-logros="1"
@@ -111,10 +115,11 @@ function Boton({ soloEn }: { soloEn: string[] | null }): ReactNode {
       aria-label={`${acabado && estado?.ciudad ? `Resumen de tu viaje a ${estado.ciudad}` : estado?.ciudad ? `Tus logros en ${estado.ciudad}` : 'Tus logros'}${puntito ? ' (hay algo nuevo)' : ''}`}
       onClick={abrir}
       className="mo"
-      style={{ right: 21, bottom: alto !== null ? `${alto}px` : `calc(env(safe-area-inset-bottom,0px) + 88px)`, ...ESTILO_FLOTANTE, position: 'fixed', cursor: 'pointer', zIndex: debajo ? 30 : 99 }}
+      style={BOTON_DE_PESTANA}
     >
-      <BotonVisual sello={sello?.id ?? 'roma'} grado={grado} fraccion={fraccion} puntito={puntito} />
-    </button>
+      <BotonVisual sello={sello?.id ?? 'roma'} grado={grado} fraccion={fraccion} puntito={puntito} oscuro />
+    </button>,
+    hueco,
   )
 }
 

@@ -6,7 +6,9 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { useReorganizarStore } from '../../store/useReorganizarStore'
 import { useResumenVueloStore } from '../../store/useResumenVueloStore'
 import { adaptarLosDias } from '../../lib/adaptarVuelos'
-import { useFlotantes, useColumnaIzquierda, bottomDeLaFila, DERECHA_DE_LA_COLUMNA_IZQUIERDA } from '../flotantes/flotantes'
+import { createPortal } from 'react-dom'
+import { useHuecoDePestana } from '../flotantes/flotantes'
+import { BOTON_DE_PESTANA } from '../flotantes/PestanaFlotante'
 import { useBotonReorganizarVisible } from './useBotonReorganizarVisible'
 import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
 import { AvisoNoCabe } from './AvisoNoCabe'
@@ -58,11 +60,10 @@ export function ReorganizarHost(): ReactNode {
   const vuelos = useReorganizarStore((s) => s.vuelos)
   const conPase = usePagoActivo()
   const hojaAbierta = useResumenVueloStore((s) => s.hoja !== null)
-  const { debajo, alto } = useFlotantes()
-  const modo = useRouteStore((s) => s.mode)
   const { puedeEditar } = usePermisosDelViaje()
   const mostrar = visible && primero
-  const fila = useColumnaIzquierda('reorganizar', mostrar)
+  // (V97c) «Reorganizar» es el cuarto botón de la pestaña oscura (abajo del todo), solo cuando toca; nunca a la vez que el lápiz.
+  const hueco = useHuecoDePestana('reorganizar', mostrar)
 
   // La vigilancia de los cambios (solo el primero montado, solo con pase y solo si se puede editar).
   useEffect(() => {
@@ -153,36 +154,14 @@ export function ReorganizarHost(): ReactNode {
   if (!primero) return null
   return (
     <>
-      {mostrar && (
-        <button
-          type="button"
-          data-boton-reorganizar="1"
-          aria-label="Reorganizar tu día"
-          onClick={() => useReorganizarStore.getState().abrirAlerta()}
-          className="hoja-pop"
-          data-flotante="1"
-      data-flotante-izq="1"
-          style={{
-            position: 'fixed',
-            right: DERECHA_DE_LA_COLUMNA_IZQUIERDA,
-            bottom: bottomDeLaFila(fila, alto, modo),
-            width: 44,
-            height: 44,
-            padding: 0,
-            borderRadius: '50%',
-            background: '#1C2230',
-            border: '1.5px solid #B58A2E',
-            boxShadow: '0 10px 20px -8px rgba(0,0,0,.55)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            zIndex: debajo ? 31 : 100,
-          }}
-        >
-          <IconoReorganizar />
-        </button>
-      )}
+      {mostrar &&
+        hueco &&
+        createPortal(
+          <button type="button" data-boton-reorganizar="1" aria-label="Reorganizar tu día" onClick={() => useReorganizarStore.getState().abrirAlerta()} className="hoja-pop" data-flotante="1" style={BOTON_DE_PESTANA}>
+            <IconoReorganizar tam={26} />
+          </button>,
+          hueco,
+        )}
       {primero && puedeEditar && conPase && vuelos && !hojaAbierta && <AlertaAdaptarVuelos />}
       {primero && puedeEditar && conPase && <AvisoNoCabe />}
       {mostrar && alerta && <AlertaReorganizar trabajando={trabajando} onReorganizar={() => void reorganizar()} />}

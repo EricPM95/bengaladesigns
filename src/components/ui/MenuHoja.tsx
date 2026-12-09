@@ -64,10 +64,10 @@ export function BotonPuntitos({ etiqueta, tam = 28, datos, onClick }: { etiqueta
 /**
  * La hoja de un menú (Tanda 10N4 §3: el formato de «Hojas Opciones» de Design, `HojaOpciones`). Los hijos son `OpcionTarjeta`. `z`: por encima de otra hoja, si hace falta.
  */
-export function HojaDelMenu({ etiqueta, titulo, onCerrar, children, z, cabecera, datos }: { etiqueta?: string; titulo: ReactNode; onCerrar: () => void; children: ReactNode; z?: number; cabecera?: ReactNode; datos?: string }) {
+export function HojaDelMenu({ etiqueta, titulo, onCerrar, children, z, cabecera, datos, foto }: { /** (V97c) La foto pequeña del sitio junto al título (`null` = el degradado). */ foto?: string | null; etiqueta?: string; titulo: ReactNode; onCerrar: () => void; children: ReactNode; z?: number; cabecera?: ReactNode; datos?: string }) {
   return (
     <span data-hoja-menu="1">
-      <HojaOpciones etiqueta={etiqueta} titulo={titulo} onCerrar={onCerrar} z={z} cabecera={cabecera} datos={datos ?? 'menu'}>
+      <HojaOpciones etiqueta={etiqueta} titulo={titulo} onCerrar={onCerrar} z={z} cabecera={cabecera} datos={datos ?? 'menu'} foto={foto}>
         {children}
       </HojaOpciones>
     </span>

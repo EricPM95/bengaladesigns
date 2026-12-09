@@ -103,7 +103,7 @@ console.log('4. Los botones flotantes: un solo mecanismo')
   for (const f of ['src/components/logros/momentos/BotonFlotanteLogros.tsx', 'src/components/propuesta/BotonDePropuesta.tsx', 'src/components/reorganizar/ReorganizarHost.tsx']) {
     const s = sinComentarios(leer(f))
     // (10S9b) antes → ahora → decisión de Eric (1-nov): ya no se esconden; se comprueba que no queda rastro y que siguen usando useFlotantes.
-    debe(!/estiloEscondido|data-flotantes-escondidos/.test(s) && /useFlotantes/.test(s), `${path.basename(f)} usa useFlotantes y no se esconde`)
+    debe(!/estiloEscondido|data-flotantes-escondidos/.test(s) && /useFlotantes|useHuecoDePestana/.test(s), `${path.basename(f)} usa useFlotantes (o su hueco de la pestaña, V97c) y no se esconde`)
   }
   const reglas = leer('docs/REGLAS_DE_LA_APP.md')
   debe(/10S9b/.test(reglas) && /siempre visibles/i.test(reglas), 'la regla de los flotantes (siempre visibles) está en REGLAS_DE_LA_APP.md')

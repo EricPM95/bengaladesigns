@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">DÍAS · HOJAS DE MENÚ</span><span style="font:400 40px/1 'Instrument Serif',serif">Menús de una parada, más cuidados</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <sc-for list="{{ scr }}" as="s" hint-placeholder-count="3">
+      <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+        <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">{{ s.id }} · {{ s.cap }}</span>
+        <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:#F6EFDF;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
+          <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:40"></span>
+          <div style="position:absolute;left:0;right:0;top:56px;height:52px;padding:0 18px 0 20px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 26px/1 'Instrument Serif',serif;letter-spacing:.32em;color:#B58A2E">JUTRIP</span><span style="width:36px;height:36px;border-radius:50%;background:#1C2230;box-shadow:0 0 0 2px #FBF3E2,0 0 0 3.5px #B58A2E"></span></div>
+          <div style="position:absolute;left:16px;right:16px;top:124px;border-radius:26px;background:#FFFDF8;border:1px solid rgba(28,34,48,.06);padding:14px;display:flex;gap:12px;align-items:center"><span style="width:52px;height:52px;border-radius:14px;background:#1C2230;box-shadow:inset 0 0 0 2px #B58A2E;color:#F3D88F;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 8px 'Geist Mono',monospace"><span>MIÉ</span><span style="font:400 22px/1 'Instrument Serif',serif">9</span></span><span style="display:flex;flex-direction:column;gap:2px"><span style="font:400 24px/1 'Instrument Serif',serif">Roma antigua y Vaticano</span><span style="font:500 12px 'Geist';color:rgba(28,34,48,.5)">18 paradas · 11,5 km a pie</span></span></div>
+          <div style="position:absolute;inset:0;background:rgba(28,22,12,.5);z-index:10"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;z-index:20;border-radius:34px 34px 0 0;background:linear-gradient(180deg,#FFFAEC,#F8F0DC);padding:10px 16px 30px;box-shadow:0 -24px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px">
+            <span style="align-self:center;width:44px;height:4px;border-radius:2px;background:rgba(28,34,48,.22)"></span>
+            <div style="display:flex;align-items:center;gap:14px;padding:0 4px">
+              <span style="flex:none;width:56px;height:56px;border-radius:16px;background:{{ s.ph }};box-shadow:0 8px 14px -8px rgba(28,34,48,.6),0 0 0 2px #FFFDF8"></span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.2em;color:#8A6420">{{ s.eye }}</span><span style="font:400 30px/1.02 'Instrument Serif',serif;text-wrap:balance">{{ s.title }}</span></span>
+              <span style="flex:none;width:38px;height:38px;border-radius:50%;background:rgba(28,34,48,.07);display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2230" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:9px">
+              <sc-for list="{{ s.rows }}" as="r" hint-placeholder-count="5">
+                <div style="display:flex;align-items:center;gap:13px;padding:11px 12px 11px 11px;border-radius:20px;background:{{ r.bg }};border:{{ r.bd }};box-shadow:{{ r.sh }};opacity:{{ r.op }}">
+                  <span style="flex:none;width:44px;height:44px;border-radius:50%;background:{{ r.ib }};box-shadow:{{ r.ish }};display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{ r.ic }}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ r.d }}"></path></svg></span>
+                  <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font:700 16px/1.25 'Geist';color:{{ r.tc }}">{{ r.t }}</span><span style="font:500 13px/1.3 'Geist';color:{{ r.sc }}">{{ r.s }}</span></span>
+                  <sc-if value="{{ r.on }}" hint-placeholder-val="{{ true }}"><span style="flex:none;width:28px;height:28px;border-radius:50%;background:{{ r.cb }};display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{ r.cc }}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">{{ s.note }}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals(){
+    const P={swap:'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',cal:'M7 3v3M17 3v3M4 8h16v12H4zM8 13h3',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',trash:'M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3',plus:'M12 5v14M5 12h14',cup:'M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3'};
+    const on=(t,s,d)=>({t,s,d,on:true,bg:'#FFFDF8',bd:'1px solid rgba(181,138,46,.45)',sh:'0 10px 18px -14px rgba(110,80,24,.6)',op:1,ib:'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)',ish:'inset 0 0 0 1px rgba(181,138,46,.5)',ic:'#4A3510',tc:'#1C2230',sc:'rgba(28,34,48,.6)',cb:'#F3ECDD',cc:'#8A6420'});
+    const off=(t,s,d)=>({t,s,d,on:false,bg:'rgba(255,253,248,.45)',bd:'1px dashed rgba(28,34,48,.18)',sh:'none',op:.85,ib:'rgba(28,34,48,.06)',ish:'none',ic:'rgba(28,34,48,.35)',tc:'rgba(28,34,48,.4)',sc:'rgba(28,34,48,.38)',cb:'',cc:''});
+    const del=(t,s,d)=>({t,s,d,on:true,bg:'#FFFDF8',bd:'1px solid rgba(200,70,70,.35)',sh:'0 10px 18px -14px rgba(160,40,40,.5)',op:1,ib:'linear-gradient(135deg,#FBE0DC,#F3B8B0)',ish:'inset 0 0 0 1px rgba(200,70,70,.3)',ic:'#B83A3A',tc:'#B83A3A',sc:'rgba(28,34,48,.6)',cb:'#FBE9E6',cc:'#B83A3A'});
+    const ph='linear-gradient(160deg,#C8B79A,#8A7A5A)';
+    return{scr:[
+      {id:'M1',cap:'Menú de una parada · como en la app ahora',eye:'PARADA',title:'Plaza de San Pedro',ph,rows:[on('Cambiar parada','Elige otro sitio para este hueco',P.swap),off('Mover a otro día','No hay otro día al que pasarla',P.cal),off('Mover antes','Ya es la primera del día',P.up),on('Mover después','Una posición más tarde',P.down),del('Quitar parada','Sale de tu ruta. Puedes deshacerlo',P.trash)],note:'Las acciones que se pueden hacer llevan un círculo dorado y su flecha; las que no, quedan apagadas con borde discontinuo y el motivo. «Quitar parada» en rojo suave, con su círculo rosado.'},
+      {id:'M2',cap:'Una parada en medio del día',eye:'PARADA',title:'Panteón',ph:'linear-gradient(160deg,#D9B98A,#8A6A4A)',rows:[on('Cambiar parada','Elige otro sitio para este hueco',P.swap),on('Mover a otro día','Elige un día que te vaya bien',P.cal),on('Mover antes','Una posición más pronto',P.up),on('Mover después','Una posición más tarde',P.down),del('Quitar parada','Sale de tu ruta. Puedes deshacerlo',P.trash)],note:'Con todas las opciones disponibles. Cada fila tiene su icono en círculo, el título, una línea de ayuda y una flecha en círculo a la derecha.'},
+      {id:'M3',cap:'«+ Añadir» entre dos paradas',eye:'ENTRE DOS PARADAS',title:'Añadir',ph:'linear-gradient(160deg,#F3E2B0,#B58A2E)',rows:[on('Añadir parada','Elige un sitio para este hueco',P.plus),on('Tomarse un descanso','Para un rato y coge fuerzas',P.cup)],note:'La misma hoja para «+ Añadir»: dos filas, con el mismo estilo.'}]};
+  }
+}
+</script>
+</body>
+</html>

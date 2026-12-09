@@ -8,6 +8,7 @@ import { CamaraDeViajeGlobal } from './CamaraDeViajeGlobal'
 import { BotonCuentanos } from '../cuentanos/BotonCuentanos'
 import { PiezaSegura } from '../PiezaSegura'
 import { ReorganizarHost } from '../reorganizar/ReorganizarHost'
+import { PestanaFlotante } from '../flotantes/PestanaFlotante'
 import { PantallaPresupuesto } from './presupuesto/PantallaPresupuesto'
 
 /**
@@ -28,6 +29,8 @@ export default function RouteScreen() {
         <BotonCuentanos />
       </PiezaSegura>
       <ReorganizarHost />
+      {/* (V97c) La pestaña oscura de los botones flotantes: pone los huecos; cada botón se dibuja dentro del suyo. */}
+      <PestanaFlotante />
     </motion.div>
   )
 }

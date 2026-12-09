@@ -216,7 +216,7 @@ console.log('2. El código')
   debe(/'data-camara-viaje': 'hacer-foto'/.test(hoja) && /'data-camara-viaje': 'subir-galeria'/.test(hoja) && /abrirGaleriaDeReclamo()/.test(hoja) && /Subir de la galería/.test(hoja), 'camara', 'la cámara flotante ofrece [Hacer foto] y [Subir de la galería] (con pase, durante el viaje); la galería usa lo del reclamo')
   const logrosBtn = leer('src/components/logros/momentos/BotonFlotanteLogros.tsx')
   const flot = leer('src/components/flotantes/flotantes.ts')
-  debe(/ESTILO_FLOTANTE/.test(logrosBtn) && /ESTILO_FLOTANTE/.test(hoja) && /LADO_DE_LOS_FLOTANTES = 44/.test(flot) && flot.includes("width: 44,"), 'flotantes', '(V18) la cámara y el botón de los logros miden lo mismo (44 px) y van uno encima del otro');
+  debe(/BOTON_DE_PESTANA/.test(logrosBtn) && /BOTON_DE_PESTANA/.test(hoja) && /useHuecoDePestana[(]'camara'/.test(hoja), 'flotantes', '(V97c) la cámara y el botón de los logros usan el mismo estilo de la pestaña oscura y van uno encima del otro');
   debe(/data-boton-logros-trofeo/.test(logrosBtn) && /#7A5A1E/.test(logrosBtn) && flot.includes("radial-gradient(circle at 32% 26%"), 'flotantes', '(V18) el botón de logros lleva el trofeo sobre fondo crema con aro dorado');
 }
 
@@ -264,15 +264,15 @@ if (abrirApp && BASE) {
       const c = await rect('[data-camara-viaje=boton]')
       const l = await rect('[data-boton-logros]')
       rects[nombre] = { c, l }
-      debe(c && c.w === 44 && c.h === 44, 'camara_5', `${nombre}: sale la cámara de viaje (44×44)`)
-      debe(l && l.w === 44 && l.h === 44, 'flotantes', `${nombre}: el botón de logros mide 44×44, como la cámara`)
-      if (c && l) debe(c.x === l.x && l.y - c.y >= 44, 'flotantes', `${nombre}: la cámara va justo encima del botón de logros (misma columna)`)
+      debe(c && c.w >= 44 && c.h >= 44, 'camara_5', `${nombre}: sale la cámara de viaje (44 o más)`)
+      debe(l && l.w >= 44 && l.h >= 44, 'flotantes', `${nombre}: el botón de logros mide 44 o más, como la cámara`)
+      if (c && l) debe(c.x === l.x && c.y - l.y >= 44, 'flotantes', `${nombre}: (V97c) la cámara va justo DEBAJO de la medalla en la pestaña (misma columna)`)
       if (nombre === 'Ruta' || nombre === 'Hoy') await app.captura(`${CAPTURAS}/camara_${nombre.toLowerCase()}.jpg`)
     }
     const xs = new Set(Object.values(rects).map((r) => r.c && r.c.x))
     debe(xs.size === 1, 'camara_5', `la cámara está en el mismo sitio en todas las pestañas (x: ${[...xs]})`)
     // El botón de logros, sin nada ganado: con color (trofeo en oro).
-    const trofeo = await app.evaluar("Boolean(document.querySelector('[data-boton-logros-trofeo]')) && getComputedStyle(document.querySelector('[data-boton-logros]')).backgroundImage.includes('gradient')")
+    const trofeo = await app.evaluar("Boolean(document.querySelector('[data-boton-logros-trofeo]')) && getComputedStyle(document.querySelector('[data-boton-logros]').closest('[data-pestana-flotante]')).backgroundColor === 'rgb(28, 34, 48)'")
     debe(trofeo, 'flotantes', 'sin logros, el botón de logros lleva el trofeo en oro y un fondo crema (no un círculo blanco vacío)')
     await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => (x.textContent || '').trim() === 'Ruta'); if (b) b.click(); return true })()")
     await app.esp(1200)

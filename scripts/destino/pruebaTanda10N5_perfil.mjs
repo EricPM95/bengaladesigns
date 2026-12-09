@@ -173,7 +173,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
       return { titulo: h.querySelector('[data-hoja-opciones-titulo]').innerText, etiqueta: h.querySelector('[data-hoja-opciones-etiqueta]').innerText, tarjetas: Array.from(h.querySelectorAll('[data-opcion-hoja]')).map((b) => b.querySelector('[data-opcion-titulo]').innerText + ' · ' + b.querySelector('[data-opcion-linea]').innerText) }
     })()`)
     debe(hoja.titulo === '¿Qué quieres hacer?' && /AÑADIR/i.test(hoja.etiqueta), '[+]', `la hoja: «${hoja.etiqueta}» / «${hoja.titulo}»`)
-    debe(hoja.tarjetas.join(' || ') === 'Crear un viaje nuevo · Elige destino y fechas || Unirme con un código · El que te ha pasado quien organiza el viaje || Añade un viaje que ya hiciste · ¿Viajaste antes de tener JUTRIP? Añade tu destino y rellena tu mapa y tu pasaporte.', '[+]', `las tres tarjetas, en orden (${hoja.tarjetas.join(' || ')})`)
+    debe(hoja.tarjetas.join(' || ') === 'Crear un viaje nuevo · Elige destino y fechas || Unirme con un código · El que te ha pasado quien organiza el viaje', '[+]', `(V97c) las DOS tarjetas, en orden: la de «un viaje que ya hiciste» está escondida hasta multidestino (${hoja.tarjetas.join(' || ')})`)
     if (conDesign) await capturarPantallaDeDesign('Piezas/Perfil Orden.dc.html', 2, path.join(CAPTURAS, '10n5_perfil_03_hoja_mas_design.jpg'))
     await app.captura(path.join(CAPTURAS, '10n5_perfil_03_hoja_mas.jpg'), 82)
     await ev("document.querySelector('[data-hoja=\"anadir-viaje\"] [data-hoja-cerrar]').click(); true")

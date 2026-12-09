@@ -211,11 +211,11 @@ async function parteBoton() {
       await ev("(async () => { (await import('/src/store/useLogrosStore.ts')).useLogrosStore.setState({ puntito: true }); return true })()")
       for (let i = 0; i < 20 && !(await ev(`document.querySelector('[data-boton-logros]')?.dataset.grado === '${grado}'`)); i++) await a.esp(400)
       await despejar(2)
-      const b = await a.evaluar("JSON.stringify({ grado: document.querySelector('[data-boton-logros]')?.dataset.grado, medalla: document.querySelector('[data-boton-logros] [data-boton-logros-medalla]')?.dataset.botonLogrosMedalla ?? null, copa: Boolean(document.querySelector('[data-boton-logros] [data-boton-logros-trofeo]')), ancho: Math.round(document.querySelector('[data-boton-logros]').getBoundingClientRect().width) })").then(JSON.parse)
+      const b = await a.evaluar("JSON.stringify({ grado: document.querySelector('[data-boton-logros]')?.dataset.grado, medalla: document.querySelector('[data-boton-logros] [data-boton-logros-medalla]')?.dataset.botonLogrosMedalla ?? null, copa: Boolean(document.querySelector('[data-boton-logros] [data-boton-logros-trofeo]')), ancho: Math.round(document.querySelector('[data-boton-logros]').getBoundingClientRect().width), alto: Math.round(document.querySelector('[data-boton-logros]').getBoundingClientRect().height) })").then(JSON.parse)
       vistos.push(`${grado}:${b.medalla ?? 'copa'}`)
       if (grado === 'ninguno') debe(b.copa && b.medalla === null, 'boton-copa', 'sin ninguna medalla: la copa')
       else debe(!b.copa && b.medalla === grado, `boton-${grado}`, `con la medalla de ${grado}, el botón es esa medalla (${b.medalla})`)
-      debe(b.ancho === 44, `boton-tamano-${grado}`, `el botón mide siempre 44 px (${b.ancho})`)
+      debe(b.ancho >= 44 && b.alto >= 44 && b.ancho === 53, `boton-tamano-${grado}`, `(V97c) el botón (su hueco en la pestaña oscura) mide siempre lo mismo: 53 × 50 (${b.ancho}×${b.alto})`)
     }
     debe(vistos.join() === 'ninguno:copa,bronce:bronce,plata:plata,oro:oro,diamante:diamante', 'boton-sube-de-grado', `de la copa a la medalla y subiendo: ${vistos.join(' → ')}`)
     // Tocarlo sigue abriendo la hoja durante el viaje

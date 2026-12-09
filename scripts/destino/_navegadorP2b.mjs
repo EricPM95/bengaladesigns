@@ -212,8 +212,8 @@ export async function navegador(app, debe, { capturas = false, expDe } = {}) {
     await ev('window.__momentos.cerrar && window.__momentos.cerrar()')
     await app.esp(700)
     await app.evaluar(`(() => { window.__visible = []; window.__sonidosEmpiezan = []; true })()`)
-    // La vuelta al mundo solo suena si hay kilómetros: el viaje abierto lleva un origen (Madrid).
-    await ev(`${R}.setState((st) => ({ route: { ...st.route, answers: { ...st.route.answers, originPlace: { name: 'Madrid', fullName: 'Madrid, España', coordinates: { lat: 40.42, lng: -3.7 } } } } }))`)
+    // La vuelta al mundo solo suena si hay kilómetros: el viaje abierto lleva un origen (Madrid) y, desde la V97a, 3 paradas vistas (viaje acabado).
+    await ev(`${R}.setState((st) => ({ route: { ...st.route, days: (() => { let n = 0; return st.route.days.map((d) => ({ ...d, stops: (d.stops ?? []).map((x) => (n++ < 3 ? { ...x, checkedInAt: x.checkedInAt ?? '2026-10-17T10:00:00.000Z' } : x)) })) })(), answers: { ...st.route.answers, originPlace: { name: 'Madrid', fullName: 'Madrid, España', coordinates: { lat: 40.42, lng: -3.7 } } } } }))`)
     await app.evaluar(`${p.abrir}.then(() => true)`)
     const hayVisible = await hasta('window.__visible.length > 0', 60, 100)
     await app.esp(900)

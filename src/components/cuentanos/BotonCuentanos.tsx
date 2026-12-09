@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ESTILO_FLOTANTE, useFlotantes, bottomDeLaFila } from '../flotantes/flotantes'
+import { createPortal } from 'react-dom'
+import { useHuecoDePestana } from '../flotantes/flotantes'
+import { BOTON_DE_PESTANA, ORO_CLARO_DE_PESTANA } from '../flotantes/PestanaFlotante'
 import { abrirCuentanos, useCuentanosStore } from '../../store/useCuentanosStore'
 
 /**
@@ -10,7 +12,6 @@ import { abrirCuentanos, useCuentanosStore } from '../../store/useCuentanosStore
 const AVISO = 'M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17.2h.01'
 
 export function BotonCuentanos(): ReactNode {
-  const { debajo, alto } = useFlotantes()
   const abierto = useCuentanosStore((s) => s.abierto)
   // (V28b) Se esconde con la página del destino abierta (sale solo en las pantallas del viaje, no en esa).
   const [enPaginaDeDestino, setEnPaginaDeDestino] = useState(false)
@@ -25,8 +26,11 @@ export function BotonCuentanos(): ReactNode {
       window.removeEventListener('resize', medir)
     }
   }, [])
-  if (abierto || enPaginaDeDestino) return null
-  return (
+  // (V97c) Se dibuja en el tercer hueco de la pestaña oscura (el aviso ⚠); sale en las mismas pantallas de siempre.
+  const visible = !(abierto || enPaginaDeDestino)
+  const hueco = useHuecoDePestana('aviso', visible)
+  if (!visible || !hueco) return null
+  return createPortal(
     <button
       type="button"
       data-boton-cuentanos="1"
@@ -34,11 +38,12 @@ export function BotonCuentanos(): ReactNode {
       aria-label="Cuéntanos"
       onClick={() => abrirCuentanos()}
       className="zona-toque"
-      style={{ ...ESTILO_FLOTANTE, position: 'fixed', right: 21, bottom: bottomDeLaFila(2, alto), zIndex: debajo ? 30 : 99, cursor: 'pointer' }}
+      style={BOTON_DE_PESTANA}
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={ORO_CLARO_DE_PESTANA} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={AVISO} />
       </svg>
-    </button>
+    </button>,
+    hueco,
   )
 }

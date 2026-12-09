@@ -124,12 +124,12 @@ try {
   await a.evaluar(`document.querySelector('[role="dialog"][aria-label="Perfil"] [data-mas-viajes], [role="dialog"][aria-label="Perfil"] button[aria-label*="Añadir"], [role="dialog"][aria-label="Perfil"] button[aria-label*="Nuevo"]')?.click(); true`)
   await esp(900)
   let masTexto = await a.evaluar("document.body.innerText.replace(/\\s+/g, ' ')")
-  if (!/Añade un viaje que ya hiciste/.test(masTexto)) {
+  if (!/Crear un viaje nuevo/.test(masTexto)) {
     await a.evaluar(`(() => { const d = document.querySelector('[role="dialog"][aria-label="Perfil"]'); const bs = Array.from(d.querySelectorAll('button')).filter((b) => (b.textContent || '').trim() === '' || /^\\+$/.test((b.textContent || '').trim())); bs.reverse().find((b) => { b.click(); return true }); return true })()`)
     await esp(900)
     masTexto = await a.evaluar("document.body.innerText.replace(/\\s+/g, ' ')")
   }
-  debe(/Añade un viaje que ya hiciste/.test(masTexto) && /¿Viajaste antes de tener JUTRIP\? Añade tu destino y rellena tu mapa y tu pasaporte\./.test(masTexto), 'mas', `la tarjeta del [+]: «Añade un viaje que ya hiciste» con su línea (${(masTexto.match(/Añade un viaje[^]{0,80}/) ?? ['no sale'])[0]})`)
+  debe(!/Añade un viaje que ya hiciste/.test(masTexto) && /Crear un viaje nuevo/.test(masTexto), 'mas', '(V97c) el [+] ya no ofrece «Añade un viaje que ya hiciste» (escondida hasta multidestino)')
   await a.captura(foto('perfil_mas'))
   // Escribir el código
   await clicTexto(a, /Unirme con un código/)

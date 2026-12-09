@@ -1,4 +1,5 @@
-import { OpcionTarjeta } from '../ui/HojaOpciones'
+import { useMiNombreYFoto } from '../../store/useMiPerfil'
+import { nombreDePila } from '../../lib/miPerfil'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCuentanosStore } from '../../store/useCuentanosStore'
@@ -41,7 +42,7 @@ function Trazo({ d, tam = 20, color = 'currentColor', grosor = 1.9 }: { d: strin
 }
 
 /** La hoja de abajo de Design: fondo que oscurece, asa, cabecera con el icono del tipo y la equis de 44 px. */
-function Hoja({ titulo, tipo, onCerrar, children, dato }: { titulo: string; tipo?: TipoAviso; onCerrar: () => void; children: ReactNode; dato: string }): ReactNode {
+function Hoja({ titulo, subtitulo, tipo, onCerrar, children, dato }: { titulo: string; subtitulo?: string; tipo?: TipoAviso; onCerrar: () => void; children: ReactNode; dato: string }): ReactNode {
   const meta = tipo ? metaDe(tipo) : null
   return createPortal(
     <div data-cuentanos="hoja" data-hoja-cuentanos={dato} role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-[97]">
@@ -55,7 +56,10 @@ function Hoja({ titulo, tipo, onCerrar, children, dato }: { titulo: string; tipo
                 <Trazo d={meta.icono} color={meta.trazo} />
               </span>
             )}
-            <span data-titulo-cuentanos style={{ font: `400 27px/1.05 ${SERIE}` }}>{titulo}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
+              <span data-titulo-cuentanos style={{ font: `400 27px/1.05 ${SERIE}` }}>{titulo}</span>
+              {subtitulo && <span data-subtitulo-cuentanos style={{ font: `400 14px/1.3 ${SANS}`, color: 'rgba(28,34,48,.6)' }}>{subtitulo}</span>}
+            </span>
           </span>
           <button type="button" aria-label="Cerrar" onClick={onCerrar} style={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: 'none', background: '#F1EADC', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -240,11 +244,23 @@ function DondeEsta({ tipo }: { tipo: TipoAviso }): ReactNode {
 function Menu(): ReactNode {
   const ir = useCuentanosStore((s) => s.ir)
   const cerrar = useCuentanosStore((s) => s.cerrar)
+  // (V97c, Eric) «Hola, {nombre}» (solo el primer nombre del perfil; sin nombre, «Hola») y debajo «¿Nos ayudas a mejorar JUTRIP?». Sin consulta nueva: el nombre ya está en el móvil (useMiPerfil).
+  const { nombre, tieneNombre } = useMiNombreYFoto()
+  const pila = tieneNombre ? nombreDePila(nombre) : null
   return (
-    <Hoja titulo="¿Qué quieres contarnos?" onCerrar={cerrar} dato="menu">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+    <Hoja titulo={pila ? `Hola, ${pila}` : 'Hola'} subtitulo="¿Nos ayudas a mejorar JUTRIP?" onCerrar={cerrar} dato="menu">
+      {/* (V97c) Vuelve la elección del tipo de antes (V20, Design U1): rejilla de 2 columnas con el icono de cada tipo en su color. Mismas 8 opciones y mismas acciones. */}
+      <div data-menu-iconos style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {TIPOS.map((t) => (
-          <OpcionTarjeta key={t.id} icono={t.icono} titulo={t.boton} linea={t.sub} atributos={{ 'data-tipo-cuentanos': t.id }} onClick={() => ir({ t: 'form', tipo: t.id })} />
+          <button key={t.id} type="button" data-tipo-cuentanos={t.id} onClick={() => ir({ t: 'form', tipo: t.id })} style={{ height: 112, borderRadius: 22, background: '#FFFFFF', border: '1px solid rgba(28,34,48,.1)', boxShadow: '0 10px 20px -16px rgba(28,34,48,.4)', padding: 12, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-start', textAlign: 'left', cursor: 'pointer' }}>
+            <span data-icono-tipo style={{ width: 46, height: 46, borderRadius: 15, background: t.fondo, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Trazo d={t.icono} tam={25} color={t.trazo} grosor={1.8} />
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <span style={{ font: `600 14px/1.15 ${SANS}` }}>{t.boton}</span>
+              <span style={{ font: `400 11px/1.2 ${SANS}`, color: 'rgba(28,34,48,.5)' }}>{t.sub}</span>
+            </span>
+          </button>
         ))}
       </div>
     </Hoja>

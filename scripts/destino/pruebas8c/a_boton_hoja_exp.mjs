@@ -80,7 +80,7 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(/data-grado|moPop/.test(hoja + leer('src/components/logros/momentos/BotonFlotanteLogros.tsx')), 'hoja', 'sale con su animación')
   const boton = sinComentarios(leer('src/components/logros/momentos/BotonFlotanteLogros.tsx'))
   // (V42) la altura del botón la da la columna de flotantes (`useFlotantes`: `alto`, y 88 px si aún no hay), no un 120 / 88 escrito en el botón.
-  debe(/bottom: alto !== null/.test(boton) && /useFlotantes()/.test(boton), 'boton', 'en HOY el botón sube (su altura sale de la columna de flotantes)')
+  debe(/useHuecoDePestana/.test(boton) && !/bottom:/.test(boton), 'boton', '(V97c) la altura del botón la da la pestaña oscura (PestanaFlotante, con `alto` de useFlotantes), no un número escrito en el botón')
   // (V18, Design B1) el botón es un trofeo de trazo fino como la cámara: ya NO hay aro de avance, ni a rayas ni lleno.
   debe(/export function BotonVisual/.test(boton) && !/strokeDasharray/.test(boton), 'boton', 'el botón es un trofeo sin aro de avance (V18)')
   debe(/logrosActivos\(\)\) return null/.test(boton), 'boton', 'con los logros apagados no se monta')

@@ -117,7 +117,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
       </button>
 
       {open && !eligiendoDia && (
-        <HojaDelMenu etiqueta="Parada" titulo={stop.name} onCerrar={close}>
+        <HojaDelMenu etiqueta="Parada" titulo={stop.name} onCerrar={close} foto={stop.photoUrl || null}>
           {/* Una parada que se saltó en HOY («No me da tiempo»): vuelve a la ruta como no saltada (Tanda 6z6). */}
           {view === 'menu' && stop.saltada && (
             <OpcionTarjeta

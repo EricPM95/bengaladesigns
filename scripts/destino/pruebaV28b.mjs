@@ -61,7 +61,7 @@ try {
     if (!h) break
     await a.esp(600)
   }
-  const POS = `(() => { const c = document.querySelector('[data-boton-cuentanos]'); if (!c) return null; const rc = c.getBoundingClientRect(); const otros = Array.from(document.querySelectorAll('[data-flotante]')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < window.innerHeight); return { n: otros.length, encima: otros.length > 0 && otros.every((r) => rc.bottom <= r.top + 1), w: Math.round(rc.width) } })()`
+  const POS = `(() => { const c = document.querySelector('[data-boton-cuentanos]'); if (!c) return null; const rc = c.getBoundingClientRect(); const otros = Array.from(document.querySelectorAll('[data-flotante]:not([data-boton-reorganizar]):not([data-boton-propuesta])')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < window.innerHeight); return { n: otros.length, encima: otros.length > 0 && otros.every((r) => rc.top >= r.bottom - 1), w: Math.round(rc.width) } })()`
   for (const modo of ['route', 'days', 'explore', 'bookings', 'today']) {
     await ev(`import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setActiveDayId(null); m.useRouteStore.getState().setMode('${modo}'); return true })`)
     await a.esp(2500)
@@ -69,7 +69,7 @@ try {
     const dentro = await ev(VISIBLE)
     if (!dentro) console.log('   DBG', modo, await ev("(() => { const b = document.querySelector('[data-boton-cuentanos]'); if (!b) return 'no montado'; const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return JSON.stringify({ r: [r.left, r.top, r.width, r.height].map(Math.round), z: getComputedStyle(b).zIndex, encima: e ? e.tagName + ' ' + (e.getAttribute('data-flotante') ?? '') + ' ' + String(e.className).slice(0, 60) : null }) })()"))
     debe(dentro, 'viaje', `${modo.toUpperCase()}: dentro del viaje sale «Cuéntanos»`)
-    debe(p && p.n >= 2 && p.encima, 'viaje', `${modo.toUpperCase()}: encima de la cámara y del trofeo (${p?.n} flotantes debajo)`)
+    debe(p && p.n >= 2 && p.encima, 'viaje', `${modo.toUpperCase()}: (V97c) debajo de la medalla y de la cámara, en la misma pestaña (${p?.n} flotantes encima)`)
     if (modo === 'route') await a.captura(`${CAP}/ruta_con_tres_botones.jpg`)
   }
   // Fuera de las pantallas del viaje abiertas encima: el Perfil, la página del destino y el pasaporte lo tapan o lo quitan.

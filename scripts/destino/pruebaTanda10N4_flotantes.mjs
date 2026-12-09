@@ -112,7 +112,7 @@ const inv = await abrir({ invitado: true })
     const v = await vistos(app)
     debe(v.lapiz?.encima === true, 'lápiz', `${nombre}: se ve el lápiz (${JSON.stringify(v.lapiz)})`)
     debe(v.logros?.encima === true, 'logros', `${nombre}: se ve el botón de los logros (${JSON.stringify(v.logros)})`)
-    if (v.lapiz && v.logros) debe(v.lapiz.right <= v.logros.left && Math.abs(v.lapiz.bottom - v.logros.bottom) <= 1, 'solape', `${nombre}: (V42) el lápiz va a la izquierda del botón de los logros, sin pisarlo`)
+    if (v.lapiz && v.logros) debe(v.lapiz.top >= v.logros.bottom - 1 && Math.abs(v.lapiz.right - v.logros.right) <= 1, 'solape', `${nombre}: (V97c) el lápiz es el cuarto botón de la pestaña, debajo de la medalla y en su misma columna, sin pisarla`)
     await app.captura(jpg(id))
   }
 

@@ -29,6 +29,9 @@ const CuerpoConLogros = lazy(cargarCuerpo)
 
 let precargado = false
 /** Baja el código del Perfil y pide sus datos para dejarlos guardados en el móvil; una sola vez. Se llama en reposo (abajo) y al empezar a tocar el círculo del Perfil. */
+/** (V97c, Eric) La opción de añadir un destino que ya se visitó está ESCONDIDA del [+] («saldrá con multidestino»). Su código se conserva: poner a true para recuperarla. */
+const MOSTRAR_ANADIR_DESTINO = false
+
 export function precargarPerfil(): void {
   if (precargado) return
   precargado = true
@@ -136,7 +139,8 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
               useUnirseUi.getState().abrir()
             }}
           />
-          {logrosActivos() && (
+          {/* (V97c, Eric) «Añade un viaje que ya hiciste» NO se borra: se esconde hasta que salga con multidestino (pon MOSTRAR_ANADIR_DESTINO a true). */}
+          {MOSTRAR_ANADIR_DESTINO && logrosActivos() && (
             <OpcionTarjeta
               tono="salvia"
               icono="M6 3h12v18H6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM9 18h6"

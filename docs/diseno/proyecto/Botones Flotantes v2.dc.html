@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">BOTONES FLOTANTES · SIEMPRE A LA VISTA</span><span style="font:400 40px/1 'Instrument Serif',serif">Los tres siempre abiertos, y la copa cambia con la medalla</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <sc-for list="{{ scr }}" as="s" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+        <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">{{ s.id }} · {{ s.cap }}</span>
+        <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:#F6EFDF;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
+          <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:40"></span>
+          <div style="position:absolute;left:0;right:0;top:56px;height:52px;padding:0 18px 0 20px;display:flex;align-items:center;justify-content:space-between"><span style="font:400 26px/1 'Instrument Serif',serif;letter-spacing:.32em;color:#B58A2E">JUTRIP</span><span style="width:36px;height:36px;border-radius:50%;background:#1C2230;box-shadow:0 0 0 2px #FBF3E2,0 0 0 3.5px #B58A2E"></span></div>
+          <div style="position:absolute;left:0;right:0;top:110px;height:300px;background:linear-gradient(160deg,#E8E2D0,#DCE3CF 45%,#E9DFC8)"><span style="position:absolute;left:60px;top:80px;width:150px;height:90px;border-radius:50%;background:rgba(150,190,130,.35)"></span><span style="position:absolute;right:30px;top:40px;width:120px;height:70px;border-radius:50%;background:rgba(150,190,130,.3)"></span><span style="position:absolute;left:50%;top:130px;margin-left:-18px;width:36px;height:36px;border-radius:50%;background:#8E6B45;box-shadow:0 0 0 4px #fff"></span></div>
+          <div style="position:absolute;left:14px;right:14px;top:430px;border-radius:26px;background:#FFFDF8;border:1px solid rgba(28,34,48,.06);box-shadow:0 14px 24px -18px rgba(28,34,48,.5);padding:16px;display:flex;gap:14px;align-items:center"><span style="width:56px;height:56px;border-radius:16px;background:linear-gradient(90deg,#2E8B57 0 33%,#F4F1EA 33% 66%,#CE3B3B 66%)"></span><span style="display:flex;flex-direction:column;gap:2px"><span style="font:400 26px/1 'Instrument Serif',serif">Roma</span><span style="font:500 13px 'Geist';color:rgba(28,34,48,.55)">4 días · 3 noches</span></span></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;height:84px;background:#1C2230;display:flex;justify-content:space-around;align-items:center;padding:0 8px"><span style="width:60px;height:60px;border-radius:30px;background:#F6EFDF;display:flex;align-items:center;justify-content:center;font:600 12px 'Geist';color:#1C2230">Ruta</span><span style="font:500 12px 'Geist';color:rgba(255,253,248,.6)">Hoy</span><span style="font:500 12px 'Geist';color:rgba(255,253,248,.6)">Días</span><span style="font:500 12px 'Geist';color:rgba(255,253,248,.6)">Explorar</span><span style="font:500 12px 'Geist';color:rgba(255,253,248,.6)">Reservas</span></div>
+          <sc-if value="{{ s.isA }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;right:12px;bottom:108px;width:62px;border-radius:31px;background:linear-gradient(180deg,#FFFDF8,#F6EBD0);border:1.5px solid #C9A04A;box-shadow:0 16px 26px -10px rgba(60,40,10,.5),inset 0 1px 0 #fff;overflow:hidden;display:flex;flex-direction:column">
+              <span style="height:60px;display:flex;align-items:center;justify-content:center;background:{{ s.topBg }}"><sc-if value="{{ s.copa }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A3510" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"></path></svg></sc-if><sc-if value="{{ s.medal }}" hint-placeholder-val="{{ false }}"><dc-import name="Piezas/Sello Logro" grade="{{ s.grade }}" icon="coliseo" size="{{ 42 }}" label="" hint-size="42px,42px"></dc-import></sc-if></span>
+              <span style="height:58px;display:flex;align-items:center;justify-content:center;border-top:1px solid rgba(181,138,46,.35)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6E5018" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"></path></svg></span>
+              <span style="height:50px;display:flex;align-items:center;justify-content:center;border-top:1px solid rgba(181,138,46,.35)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6E5018" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ s.isC }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;right:0;bottom:112px;width:54px;border-radius:27px 0 0 27px;background:#1C2230;border:1px solid rgba(243,213,154,.5);border-right:none;box-shadow:-8px 12px 22px -10px rgba(10,14,24,.6);display:flex;flex-direction:column;align-items:center;padding:6px 0">
+              <span style="height:50px;display:flex;align-items:center;justify-content:center"><sc-if value="{{ s.copa }}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"></path></svg></sc-if><sc-if value="{{ s.medal }}" hint-placeholder-val="{{ false }}"><dc-import name="Piezas/Sello Logro" grade="{{ s.grade }}" icon="coliseo" size="{{ 36 }}" label="" hint-size="36px,36px"></dc-import></sc-if></span>
+              <span style="width:22px;height:1px;background:rgba(243,213,154,.3)"></span>
+              <span style="height:54px;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"></path></svg></span>
+              <span style="width:22px;height:1px;background:rgba(243,213,154,.3)"></span>
+              <span style="height:46px;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg></span>
+            <sc-if value="{{ s.extra }}" hint-placeholder-val="{{ false }}"><span style="width:22px;height:1px;background:rgba(243,213,154,.3)"></span><span style="height:50px;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3D59A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="{{ s.extraD }}"></path></svg></span></sc-if></div>
+          </sc-if>
+        </div>
+        <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px;text-wrap:pretty">{{ s.note }}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals(){
+    const G='linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E)';
+    const M=(id,cap,k,grade,note,ex)=>({id,cap,extra:!!ex,extraD:ex==='reorg'?'M16 3l4 4-4 4M20 7H8a4 4 0 0 0-4 4M8 21l-4-4 4-4M4 17h12a4 4 0 0 0 4-4':'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',isA:k==='A',isC:k==='C',copa:!grade,medal:!!grade,grade:grade||'bronce',topBg:grade?'#FFFDF8':G,note});
+    return{scr:[
+      M('A1','Cápsula · todavía sin medalla','A','','Al empezar, arriba va la copa dorada. Los tres botones están siempre a la vista.'),
+      M('A2','Cápsula · medalla de bronce','A','bronce','En cuanto se gana la primera medalla del destino, la copa pasa a ser esa medalla. Es el mismo botón, con otro dibujo.'),
+      M('A3','Cápsula · medalla de oro','A','oro','La medalla sube de grado durante el viaje, y el botón la sigue.'),
+      M('A4','Cápsula · medalla de diamante','A','diamante','El grado más alto. El resto de la cápsula no cambia.'),
+      M('C1','Pestaña · sin medalla','C','','La pestaña oscura pegada al borde, con la copa en dorado.'),
+      M('C2','Pestaña · medalla de oro','C','oro','Igual que la cápsula: arriba va la medalla del momento, y debajo la cámara y el aviso.'),
+      M('C3','Pestaña · con «Reorganizar» al final','C','oro','Cuando reorganizar mejoraría el día, aparece al final de todo, debajo del aviso, un cuarto botón con las dos flechas. Arriba, el mismo orden: medalla, cámara y aviso.','reorg'),
+      M('C4','Pestaña · con «Recomendar»','C','oro','Para quien recomienda cambios en un viaje compartido, el cuarto botón es el lápiz. Nunca salen los dos a la vez. Cuando no hace falta, la pestaña vuelve a tener tres botones.','rec')]};
+  }
+}
+</script>
+</body>
+</html>

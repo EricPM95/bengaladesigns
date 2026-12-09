@@ -22,7 +22,7 @@ console.log('1. Los botones flotantes: siempre visibles (código)')
   for (const f of ['src/components/logros/momentos/BotonFlotanteLogros.tsx', 'src/components/propuesta/BotonDePropuesta.tsx', 'src/components/reorganizar/ReorganizarHost.tsx']) {
     const s = sinComentarios(leer(f))
     debe(!/estiloEscondido|data-flotantes-escondidos|escondidos/.test(s), `${f.split('/').pop()}: sin esconderse al bajar`)
-    debe(/useFlotantes/.test(s), `${f.split('/').pop()}: sigue usando useFlotantes (hoja abierta y hueco)`)
+    debe(/useFlotantes|useHuecoDePestana/.test(s), `${f.split('/').pop()}: sigue usando useFlotantes (hoja abierta y hueco)`)
   }
   debe(!/mostrarLosFlotantes/.test(sinComentarios(leer('src/components/logros/momentos/vuelo.ts'))), 'el dibujo que vuela a los logros ya no necesita traerlos de vuelta')
   // Ningún otro archivo de src llama a lo que se quitó.

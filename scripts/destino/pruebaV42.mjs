@@ -24,15 +24,15 @@ console.log('1. El código')
 const mapa = leer('src/components/map/StopsMapView.tsx')
 debe(mapa.includes('agrupar?: boolean') && mapa.includes('data-cluster') && mapa.includes('const reagrupar'), 'filtros', 'StopsMapView: agrupa en burbujas con número los pines que se montan unos sobre otros')
 debe(/<StopsMapView[\s\S]{0,200}agrupar/.test(leer('src/components/route/placeExplorer/PlaceExplorerScreen.tsx')), 'filtros', 'EXPLORAR monta el mapa con `agrupar`')
+// (V97c) Los botones flotantes ya no son círculos con columna a la izquierda: son la PESTAÑA OSCURA (la V42 queda sustituida; la comprueba pruebaV97c a fondo). Aquí solo que sigan los 5 botones, cada uno en su hueco.
 const flot = leer('src/components/flotantes/flotantes.ts')
-debe(flot.includes('useColumnaIzquierda') && flot.includes('ORDEN_IZQUIERDA') && flot.includes('bottomDeLaFila'), 'flotantes', 'flotantes.ts: la columna de la izquierda (useColumnaIzquierda, ORDEN_IZQUIERDA, bottomDeLaFila)')
+debe(flot.includes('useHuecoDePestana') && flot.includes('ORDEN_IZQUIERDA') && flot.includes('ORDEN_BASE'), 'flotantes', 'flotantes.ts: los huecos de la pestaña (useHuecoDePestana, ORDEN_BASE, ORDEN_IZQUIERDA)')
 for (const f of ['src/components/reorganizar/ReorganizarHost.tsx', 'src/components/propuesta/BotonDePropuesta.tsx']) {
   const t = leer(f)
-  debe(t.includes('useColumnaIzquierda') && t.includes('data-flotante-izq') && t.includes('DERECHA_DE_LA_COLUMNA_IZQUIERDA'), 'flotantes', `${f}: va en la columna de la izquierda`)
-  debe(!/width: 56/.test(t) && !/right: 15,/.test(t), 'flotantes', `${f}: del mismo tamaño (44), sin el sitio de antes`)
+  debe(t.includes('useHuecoDePestana') && t.includes('data-flotante') && !t.includes('useColumnaIzquierda'), 'flotantes', `${f}: va en el cuarto hueco de la pestaña`)
 }
 debe(!/hayOtroFlotante/.test(leer('src/components/route/hoy/CamaraViaje.tsx')), 'flotantes', 'la cámara ya no sube por Reorganizar ni por el lápiz')
-debe(leer('CLAUDE.md').includes('la derecha es fija, los demás van a su izquierda'), 'flotantes', 'la regla está apuntada en CLAUDE.md')
+debe(leer('CLAUDE.md').includes('la derecha es fija, los demás van a su izquierda') && leer('CLAUDE.md').includes('pestaña oscura'), 'flotantes', 'la regla de la V42 sigue como historia y la de la V97c está apuntada en CLAUDE.md')
 const fotos = await import('../../src/lib/fotoCivitatis.ts').catch(() => null)
 // (El .ts no se importa desde Node: se prueba la regla con la misma expresión.)
 const grande = (u) => u.replace(/-(m|list|grid)(\.jpe?g)(\?.*)?$/i, '-grid$2$3')
@@ -238,37 +238,22 @@ try {
   await a.esp(900)
   debe((await a.evaluar("document.querySelectorAll('[data-alojamiento-dia-bloque] [data-alojamiento-dia^=\"ir\"]').length")) === 0, 'alojamiento', 'sin dirección, el botón de la flecha no sale')
 
-  // ── 6 · Botones flotantes: ninguno encima de otro ──
+  // ── 6 · Botones flotantes (V97c: la pestaña oscura; el detalle, en pruebaV97c) ──
   await avisos()
   await R("st().setMode('days'); Z.useReorganizarStore.setState({ dias: [{ dayId: st().route.days[0].id }] }); return 1")
   await a.esp(2500)
   const flo = await J(`(() => {
-    const cajas = []
-    for (const e of document.querySelectorAll('[data-flotante], [data-boton-cuentanos], [data-boton-logros], [data-camara-viaje="boton"]')) {
-      const b = e.getBoundingClientRect(); if (b.width === 0 || b.height === 0) continue
-      cajas.push({ k: e.getAttribute('data-boton-reorganizar') ? 'reorganizar' : e.getAttribute('data-boton-propuesta') ? 'lapiz' : e.getAttribute('data-boton-logros') ? 'logros' : e.getAttribute('data-boton-cuentanos') ? 'avisos' : 'camara', l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, izq: e.hasAttribute('data-flotante-izq') })
-    }
-    const unicas = cajas.filter((c, i) => cajas.findIndex((o) => o.k === c.k && Math.abs(o.l - c.l) < 1 && Math.abs(o.t - c.t) < 1) === i)
-    const pisa = []
-    for (let i = 0; i < unicas.length; i++) for (let j = i + 1; j < unicas.length; j++) { const x = unicas[i], y = unicas[j]; const dx = Math.min(x.r, y.r) - Math.max(x.l, y.l), dy = Math.min(x.b, y.b) - Math.max(x.t, y.t); if (dx > 1 && dy > 1) pisa.push(x.k + ' / ' + y.k) }
-    return { cajas: unicas, pisa }
+    const p = document.querySelector('[data-pestana-flotante]'); if (!p) return null
+    const r = p.getBoundingClientRect()
+    return { botones: p.getAttribute('data-pestana-botones'), r: Math.round(r.right), ancho: innerWidth, w: Math.round(r.width), fondo: getComputedStyle(p).backgroundColor }
   })()`)
-  const porNombre = Object.fromEntries(flo.cajas.map((c) => [c.k, c]))
-  debe(Boolean(porNombre.reorganizar) && Boolean(porNombre.logros), 'flotantes', `se ven Reorganizar y Logros (${flo.cajas.map((c) => c.k).join(', ')})`)
-  debe(flo.pisa.length === 0, 'flotantes', `ningún botón flotante encima de otro (${flo.pisa.join('; ') || 'ninguno'})`)
-  debe(flo.cajas.every((c) => Math.abs(c.w - 44) < 1.5 && Math.abs(c.h - 44) < 1.5), 'flotantes', `todos miden 44 (${flo.cajas.map((c) => `${c.k} ${Math.round(c.w)}x${Math.round(c.h)}`).join(', ')})`)
-  if (porNombre.reorganizar && porNombre.logros) {
-    debe(porNombre.reorganizar.r <= porNombre.logros.l + 0.5 && Math.abs(porNombre.reorganizar.b - porNombre.logros.b) < 1.5, 'flotantes', 'Reorganizar va a la izquierda de Logros, a su misma altura')
-    const der = flo.cajas.filter((c) => !c.izq && c.k !== 'reorganizar')
-    debe(der.every((c) => Math.abs(c.r - porNombre.logros.r) < 1.5), 'flotantes', 'la columna de la derecha (Logros, Cámara, Avisos) es una sola columna')
-  }
-  const colorReorg = await a.evaluar("(() => { const b = document.querySelector('[data-boton-reorganizar]'); return b ? getComputedStyle(b).backgroundColor : null })()")
-  debe(colorReorg === 'rgb(28, 34, 48)', 'flotantes', `el color no cambia: azul oscuro (${colorReorg})`)
+  debe(flo && flo.botones === 'logros,camara,aviso,reorganizar', 'flotantes', `se ven la medalla, la cámara, el aviso y Reorganizar en UNA pestaña (${flo?.botones})`)
+  debe(flo && flo.r === flo.ancho && flo.w === 54 && flo.fondo === 'rgb(28, 34, 48)', 'flotantes', `la pestaña va pegada al borde derecho, azul oscuro (${JSON.stringify(flo)})`)
   await cap('6_flotantes')
 
-  // ── 6b · La columna fija (Avisos, Cámara, Logros): misma altura en las cinco pestañas y quieta al cambiar ──
-  const posiciones = () => J("(() => { const o = {}; for (const [k, s] of [['logros', '[data-boton-logros]'], ['camara', '[data-camara-viaje=\"boton\"], button[aria-label=\"Tu cámara de viaje\"]'], ['avisos', '[data-boton-cuentanos]']]) { const e = document.querySelector(s); if (e) { const b = e.getBoundingClientRect(); o[k] = [Math.round(b.left), Math.round(b.top)] } } return o })()")
-  const refPos = {}
+  // ── 6b · La pestaña: misma altura en las cinco pestañas y quieta al cambiar ──
+  const posiciones = () => J("(() => { const p = document.querySelector('[data-pestana-flotante]'); if (!p) return null; const b = p.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.bottom)] })()")
+  let ref = null
   let quietas = true
   let detalleCol = ''
   for (const modo of ['route', 'days', 'explore', 'bookings', 'today', 'route', 'today', 'days']) {
@@ -276,16 +261,13 @@ try {
     for (let i = 0; i < 12; i++) {
       await a.esp(120)
       const p = await posiciones()
-      for (const k of ['logros', 'camara', 'avisos']) {
-        if (!p[k]) continue
-        if (!refPos[k]) refPos[k] = p[k]
-        else if (Math.abs(p[k][0] - refPos[k][0]) > 1 || Math.abs(p[k][1] - refPos[k][1]) > 1) { quietas = false; detalleCol += `${modo}/${k}:${p[k]} (ref ${refPos[k]}) ` }
-      }
+      if (!p) continue
+      if (!ref) ref = p
+      else if (Math.abs(p[0] - ref[0]) > 1 || Math.abs(p[1] - ref[1]) > 1) { quietas = false; detalleCol += `${modo}:${p} (ref ${ref}) ` }
     }
   }
-  debe(Boolean(refPos.logros) && Boolean(refPos.camara) && Boolean(refPos.avisos), 'flotantes', `los tres botones de la columna fija se ven (${Object.keys(refPos).join(', ')})`)
-  debe(quietas, 'flotantes', `Avisos, Cámara y Logros están exactamente en el mismo sitio en RUTA, DÍAS, EXPLORAR, RESERVAS y HOY y no se mueven al cambiar de pestaña (${detalleCol || 'quietos'})`)
-  debe(refPos.avisos && refPos.camara && refPos.logros && refPos.camara[1] - refPos.avisos[1] === refPos.logros[1] - refPos.camara[1] && refPos.logros[1] - refPos.camara[1] === 56, 'flotantes', `la columna va a 56 px de paso (${JSON.stringify(refPos)})`)
+  debe(Boolean(ref), 'flotantes', 'la pestaña se ve')
+  debe(quietas, 'flotantes', `la pestaña está exactamente en el mismo sitio en RUTA, DÍAS, EXPLORAR, RESERVAS y HOY y no se mueve al cambiar de pestaña (${detalleCol || 'quieta'})`)
 } finally {
   await a.cerrar?.()
 }

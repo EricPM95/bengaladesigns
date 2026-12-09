@@ -40,6 +40,33 @@ export const ESTILO_FLOTANTE = {
 export const LADO_DEL_LAPIZ = 56
 export const AIRE_BAJO_LOS_BOTONES = 16
 
+// ── (V97c) LA PESTAÑA OSCURA: medidas de Design «Botones Flotantes v2» (C1 a C4) ──────────────────────────────────────────────────────────────────────────────────────────────
+/** Ancho de la pestaña (px): pegada al borde derecho. */
+export const ANCHO_DE_LA_PESTANA = 54
+/** Lo que mide cada hueco de la pestaña (px), en el orden de arriba abajo; el cuarto es el de «Reorganizar» o el lápiz. */
+export const ALTO_DEL_HUECO: Record<string, number> = { logros: 50, camara: 54, aviso: 46, reorganizar: 50, propuesta: 50 }
+const ORDEN_BASE = ['logros', 'camara', 'aviso']
+/** El cuarto botón: el primero de esta lista que esté a la vista (nunca salen dos). */
+const ORDEN_IZQUIERDA = ['reorganizar', 'propuesta']
+const PADDING_DE_LA_PESTANA = 6
+const PIE_DE_LA_PESTANA = 6
+
+const presentes = new Set<string>()
+const huecos = new Map<string, HTMLElement>()
+let versionPestana = 0
+const cuartoActual = (): string | null => ORDEN_IZQUIERDA.find((c) => presentes.has(c)) ?? null
+/** Las claves que se pintan ahora en la pestaña, de arriba abajo (las tres de siempre que estén a la vista y, si toca, el cuarto). */
+export function clavesDeLaPestana(): string[] {
+  const cuarto = cuartoActual()
+  return [...ORDEN_BASE.filter((c) => presentes.has(c)), ...(cuarto ? [cuarto] : [])]
+}
+/** Lo que mide la pestaña ahora (px): el relleno de arriba y de abajo, cada hueco y su rayita de separación (1 px). */
+export function altoDeLaPestana(): number {
+  const claves = clavesDeLaPestana()
+  if (claves.length === 0) return 0
+  return PADDING_DE_LA_PESTANA + PIE_DE_LA_PESTANA + claves.reduce((t, c) => t + (ALTO_DEL_HUECO[c] ?? 50), 0) + (claves.length - 1)
+}
+
 interface Estado {
   debajo: boolean
   /** `bottom` en px del botón de los logros cuando hay que subirlo para no tapar nada; null = su sitio de siempre. */
@@ -84,13 +111,14 @@ function medir(): void {
     .filter(visible)
     .map((e) => e.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.height > 0)
-  const lado = LADO // (V42 §6) los botones de la columna izquierda ya no apilan encima: la columna de la derecha no crece por ellos
+  // (V97c) La pestaña mide lo que mide ahora (3 o 4 botones): se sube si TODA ella taparía un botón de abajo de la pantalla.
+  const lado = Math.max(LADO, altoDeLaPestana())
   let bottom = base + safe
   const inicio = bottom
   for (let i = 0; i < 3; i++) {
     const arriba = vh - bottom - lado
     const abajo = vh - bottom
-    const pisan = botones.filter((r) => r.bottom > arriba - 6 && r.top < abajo + 6 && r.right > window.innerWidth - 15 - LADO - 6)
+    const pisan = botones.filter((r) => r.bottom > arriba - 6 && r.top < abajo + 6 && r.right > window.innerWidth - ANCHO_DE_LA_PESTANA - 6)
     if (pisan.length === 0) break
     bottom = vh - Math.min(...pisan.map((r) => r.top)) + 10
   }
@@ -165,37 +193,51 @@ export function useReorganizarALaVista(visibleAhora: boolean): void {
   }, [visibleAhora])
 }
 
-// ── (V42 §6, Eric 23-nov) LA COLUMNA DE LA IZQUIERDA DE LOS BOTONES FLOTANTES ──────────────────────────────────────────────────────────────────────────────────────────────────
-// REGLA PARA TODA LA APP (también en CLAUDE.md): la columna de la derecha es FIJA (Avisos, Cámara y Logros). Cualquier otro botón flotante (Reorganizar, el lápiz de la propuesta y los que vengan) va DEL MISMO TAMAÑO (44 px), EN UNA COLUMNA A SU IZQUIERDA:
-// el primero a la izquierda de Logros, el segundo a la de la Cámara, el tercero a la de Avisos. Nunca uno encima de otro. El color no cambia (azul oscuro con dorado). Cada botón nuevo se apunta aquí en `ORDEN_IZQUIERDA` y usa `useColumnaIzquierda`.
-/** El orden de los botones de la columna izquierda (el primero que esté a la vista ocupa el sitio de la izquierda de Logros). */
-const ORDEN_IZQUIERDA = ['reorganizar', 'propuesta']
-const izquierda = new Set<string>()
-let versionIzquierda = 0
-/** Lo que se aparta a la izquierda de la columna de la derecha: 44 de botón + 12 de aire entre columnas. */
-export const DERECHA_DE_LA_COLUMNA_IZQUIERDA = 21 + LADO + 12
-
+// ── (V97c) LOS HUECOS DE LA PESTAÑA ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// REGLA PARA TODA LA APP (también en CLAUDE.md, sección V97c; sustituye a la columna de la izquierda de la V42): un botón flotante NUEVO no es un círculo suelto: se apunta aquí con su clave en `ALTO_DEL_HUECO` (y en `ORDEN_BASE` si es de los tres de siempre, o en
+// `ORDEN_IZQUIERDA` si es un cuarto que solo sale a veces) y se dibuja dentro de su hueco con `useHuecoDePestana`. La pestaña es la de Design: oscura, pegada al borde derecho, con los iconos en dorado claro.
 /**
- * Un botón flotante de la columna izquierda: dice si está a la vista y recibe su FILA (0 = a la izquierda de Logros, 1 = de la Cámara, 2 = de Avisos). Con `modo` y `alto` (de `useFlotantes`) sale el `bottom` (`bottomDeLaFila`).
+ * Un botón flotante dice si está a la vista y recibe el hueco de la pestaña donde dibujarse (con `createPortal`), o null mientras la pestaña aún no lo ha preparado (o si es un cuarto y ya hay otro).
+ * Con `visibleAhora` falso no ocupa sitio: la pestaña vuelve a tener los botones que quedan.
  */
-export function useColumnaIzquierda(clave: string, visibleAhora: boolean): number {
+export function useHuecoDePestana(clave: string, visibleAhora: boolean): HTMLElement | null {
   useEffect(() => {
     if (!visibleAhora) return undefined
-    izquierda.add(clave)
-    versionIzquierda++
+    presentes.add(clave)
+    versionPestana++
     avisar()
+    pedir()
     return () => {
-      izquierda.delete(clave)
-      versionIzquierda++
+      presentes.delete(clave)
+      versionPestana++
       avisar()
+      pedir()
     }
   }, [clave, visibleAhora])
-  useSyncExternalStore(suscribir, () => versionIzquierda, () => versionIzquierda)
-  const fila = ORDEN_IZQUIERDA.filter((c) => izquierda.has(c) || (c === clave && visibleAhora)).indexOf(clave)
-  return Math.max(0, fila)
+  useSyncExternalStore(suscribir, () => versionPestana, () => versionPestana)
+  if (!visibleAhora) return null
+  if (ORDEN_IZQUIERDA.includes(clave) && cuartoActual() !== clave) return null
+  return huecos.get(clave) ?? null
 }
 
-/** El `bottom` (CSS) de la fila `fila` de la columna: la misma altura que su vecino de la derecha (Logros en la fila 0, la Cámara en la 1, Avisos en la 2). */
-export function bottomDeLaFila(fila: number, alto: number | null, _modo?: string): string {
-  return alto !== null ? `${alto + fila * SOBRE_LOS_LOGROS}px` : `calc(env(safe-area-inset-bottom,0px) + ${88 + fila * SOBRE_LOS_LOGROS}px)`
+/** La pestaña pone aquí el hueco de cada botón (y lo quita al desmontarse). */
+export function ponerHuecoDePestana(clave: string, el: HTMLElement | null): void {
+  if (el) {
+    if (huecos.get(clave) === el) return
+    huecos.set(clave, el)
+  } else if (huecos.has(clave)) huecos.delete(clave)
+  else return
+  versionPestana++
+  avisar()
+}
+
+/** La pestaña lee de aquí qué botones hay (se repinta cuando cambian). */
+export function usePestanaPresentes(): string[] {
+  useSyncExternalStore(suscribir, () => versionPestana, () => versionPestana)
+  return clavesDeLaPestana()
+}
+
+/** (V97c) El `bottom` (CSS) de la pestaña: el mismo de siempre del botón de los logros (con la barra de abajo del móvil y lo que haya subido para no tapar nada). */
+export function bottomDeLaPestana(alto: number | null): string {
+  return alto !== null ? `${alto}px` : 'calc(env(safe-area-inset-bottom,0px) + 88px)'
 }

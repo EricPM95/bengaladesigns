@@ -23,7 +23,7 @@ import { HojaPropuesta, useContexto } from '../route/hoy/v2/CambiarPlan'
 
 export function HojaAnadirEnHueco({ onParada, onDescanso, onCerrar }: { onParada: () => void; onDescanso: () => void; onCerrar: () => void }) {
   return (
-    <HojaOpciones titulo="Añadir" onCerrar={onCerrar} datos="anadir-en-hueco">
+    <HojaOpciones etiqueta="Entre dos paradas" titulo="Añadir" onCerrar={onCerrar} datos="anadir-en-hueco" foto={null}>
       <OpcionTarjeta icono={ICONOS_OPCION.mas} titulo="Añadir parada" linea="Elige un sitio para este hueco." flecha datos="anadir-parada" onClick={onParada} />
       <OpcionTarjeta icono={ICONO_DESCANSO.cafe} titulo="Tomarse un descanso" linea="Para un rato y coge fuerzas." flecha datos="tomarse-descanso" onClick={onDescanso} />
     </HojaOpciones>
