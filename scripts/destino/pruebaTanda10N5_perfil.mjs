@@ -151,6 +151,9 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     // 2b. Entero, hasta abajo (390 x 1700; V88: con las dos tarjetas de la V83 el Perfil mide ~1470): el sorteo es lo último y el [+] no tapa nada.
     await app.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 1700, deviceScaleFactor: 1, mobile: true })
     await app.esp(900)
+    // (V97f) El [+] FLOTA (V96c): se mide con el Perfil bajado del todo (lo último, «Créditos» o el sorteo, queda por encima del [+]); sin bajar, el [+] flotante puede caer sobre contenido que queda más abajo.
+    await ev(`(() => { const d = document.querySelector('[role="dialog"][aria-label="Perfil"]'); for (const e of [d, ...d.querySelectorAll('*')]) if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop = e.scrollHeight; return true })()`)
+    await app.esp(400)
     const fin = await ev(`(() => {
       const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
       const r = (s) => d.querySelector(s)?.getBoundingClientRect()

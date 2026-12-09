@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useHuecoDePestana } from '../flotantes/flotantes'
 import { BOTON_DE_PESTANA, ORO_CLARO_DE_PESTANA } from '../flotantes/PestanaFlotante'
@@ -13,21 +13,9 @@ const AVISO = 'M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 
 
 export function BotonCuentanos(): ReactNode {
   const abierto = useCuentanosStore((s) => s.abierto)
-  // (V28b) Se esconde con la página del destino abierta (sale solo en las pantallas del viaje, no en esa).
-  const [enPaginaDeDestino, setEnPaginaDeDestino] = useState(false)
-  useEffect(() => {
-    // (V42 §6) Avisos va en su sitio FIJO (fila 3 de la columna de la derecha: encima de Logros y de la Cámara): no se mide ni se mueve al cambiar de pestaña.
-    const medir = () => setEnPaginaDeDestino(Boolean(document.querySelector('[data-pagina-destino]')))
-    medir()
-    const reloj = window.setInterval(medir, 400)
-    window.addEventListener('resize', medir)
-    return () => {
-      window.clearInterval(reloj)
-      window.removeEventListener('resize', medir)
-    }
-  }, [])
+  // (V97f, Eric) Antes se escondía con la página del destino abierta (V28b): ya no. Donde salga la pestaña oscura salen SIEMPRE los tres botones (medalla, cámara y ⚠); solo se esconde mientras el propio reporte está abierto.
   // (V97c) Se dibuja en el tercer hueco de la pestaña oscura (el aviso ⚠); sale en las mismas pantallas de siempre.
-  const visible = !(abierto || enPaginaDeDestino)
+  const visible = !abierto
   const hueco = useHuecoDePestana('aviso', visible)
   if (!visible || !hueco) return null
   return createPortal(

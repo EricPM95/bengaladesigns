@@ -203,7 +203,8 @@ const medirChapas = (raiz) => `(() => {
     const prox = o.find((t) => t.id === 't-prox')
     debe(/^6 días · \d+ paradas?$/.test(lz?.chips ?? '') && !/noche|foto/.test(lz?.chips ?? ''), 'días', `Lanzarote, del 8 al 13: «${lz?.chips}» (6 días, una sola línea; sin noches ni fotos)`)
     debe(prox?.etiqueta === 'En 7 días', 'tarjeta', `la etiqueta del que empieza en 7 días: «${prox?.etiqueta}»`)
-    debe(prox?.credito && prox.credito.t - prox.tarjeta.t < 60 && prox.credito.b < prox.fechas.t, 'tarjeta', `el crédito de la foto va arriba, pequeño, sin tapar las fechas (${JSON.stringify(prox?.credito)} frente a fechas ${JSON.stringify(prox?.fechas)})`)
+    // (V97f) El crédito ya no va sobre la foto: línea pequeña DEBAJO de la foto, dentro de la tarjeta, sin tapar las fechas.
+    debe(prox?.credito && prox.credito.t >= prox.fechas.b - 1 && prox.credito.b <= prox.tarjeta.b + 1 && prox.credito.h <= 24, 'tarjeta', `el crédito de la foto va debajo de la foto, pequeño, sin tapar las fechas (${JSON.stringify(prox?.credito)} frente a fechas ${JSON.stringify(prox?.fechas)})`)
     await app.captura?.(`${CAPTURAS}/perfil_tarjetas.jpg`)
 
     for (const id of ['t-hecho', 't-curso', 't-prox']) {

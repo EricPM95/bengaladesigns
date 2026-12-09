@@ -103,11 +103,6 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
             </svg>
           </button>
         )}
-        {portada.credito && !portada.cargando && (!portada.url || estadoFoto === 'lista') && (
-          <span data-credito-portada style={{ ...(portada.url ? CREDITO_DE_FOTO_ENTRA : null), position: 'absolute', left: 14, top: hecho ? 16 : 44, maxWidth: 'calc(100% - 70px)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', font: "400 8.5px 'Geist Mono',monospace", letterSpacing: '.04em', color: 'rgba(255,253,248,.65)', pointerEvents: 'none' }}>
-            {portada.credito}
-          </span>
-        )}
         <span style={{ position: 'absolute', left: 16, bottom: 12, right: 14, display: 'flex', flexDirection: 'column', gap: 3, color: '#fff', pointerEvents: 'none' }}>
           <span style={{ font: "400 34px/1 'Instrument Serif',serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viaje.destino}</span>
           <span data-fechas-del-viaje style={{ font: "500 12px 'Geist Mono',monospace", opacity: 0.9 }}>{fechas}</span>
@@ -143,6 +138,12 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
           </svg>
         </button>
       </div>
+      {/* (V97f, Eric) El crédito de la foto del destino (las de Unsplash piden citar a su autor) ya NO va sobre la foto: línea pequeña y discreta DEBAJO, dentro de la tarjeta, sin pisar la etiqueta, la cámara ni el nombre. */}
+      {portada.credito && !portada.cargando && (!portada.url || estadoFoto === 'lista') && (
+        <p data-credito-portada style={{ ...(portada.url ? CREDITO_DE_FOTO_ENTRA : null), margin: 0, padding: '0 16px 9px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', font: "400 9px 'Geist Mono',monospace", letterSpacing: '.03em', color: 'rgba(28,34,48,.45)' }}>
+          {portada.credito}
+        </p>
+      )}
       {cambiandoPortada && <HojaPortada tripId={viaje.id} destino={viaje.destino} onCerrar={() => setCambiandoPortada(false)} />}
     </div>
   )

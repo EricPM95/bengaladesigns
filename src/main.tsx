@@ -84,10 +84,22 @@ precargarBanderas()
   if (apertura) void import('./lib/sonidos').then((m) => m.sonarApertura())
   if (apertura && !dejar) {
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    const quitar = () => {
+    const quitarYa = () => {
       ;(window as unknown as { __ap?: { fin: boolean } }).__ap && ((window as unknown as { __ap: { fin: boolean } }).__ap.fin = true) // (V40B) la apertura acabó: ya no suena nada
       apertura.style.opacity = '0'
       window.setTimeout(() => apertura.remove(), reducir ? 0 : 380)
+    }
+    // (V97f) La animación acaba, pero se queda en su final (`animation … both`) hasta que la app tiene lista la pantalla que viene después (`data-app-lista`, lo pone App.tsx): nunca «CARGANDO…» justo después. Tope de 8 s por si la app no contesta.
+    const quitar = () => {
+      const lista = () => document.documentElement.dataset.appLista === '1'
+      if (import.meta.env.DEV || lista()) return quitarYa()
+      const desde = Date.now()
+      const espera = window.setInterval(() => {
+        if (lista() || Date.now() - desde > 8000) {
+          window.clearInterval(espera)
+          quitarYa()
+        }
+      }, 100)
     }
     if (import.meta.env.DEV) quitar()
     else {

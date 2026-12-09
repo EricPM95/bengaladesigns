@@ -45,7 +45,8 @@ const SinPasePrueba = hostPerezoso(() => import('./components/pase/SinPasePrueba
 const AvisoInstalar = hostPerezoso(() => import('./components/logros/AvisoInstalar'), 'AvisoInstalar')
 const UnirseHost = hostPerezoso(() => import('./components/cuenta/HojaUnirse'), 'UnirseHost')
 
-const TrazoFlow = pantallaPerezosa(() => import('./components/trazo/TrazoFlow').then((m) => ({ default: m.TrazoFlow })))
+const cargarTrazoFlow = () => import('./components/trazo/TrazoFlow').then((m) => ({ default: m.TrazoFlow }))
+const TrazoFlow = pantallaPerezosa(cargarTrazoFlow)
 const cargarRouteScreen = () => import('./components/route/RouteScreen')
 const RouteScreen = pantallaPerezosa(cargarRouteScreen)
 const PreparandoViaje = pantallaPerezosa(() => import('./components/loading/PreparandoViaje').then((m) => ({ default: m.PreparandoViaje })))
@@ -108,6 +109,27 @@ function App() {
   useEffect(() => {
     if (screen === 'loading') void cargarRouteScreen()
   }, [screen])
+
+  // (V97f, Eric) La animación de entrada TAPA la espera: main.tsx no la quita hasta que `data-app-lista` está puesto en <html>, que es cuando ya está bajada la pantalla que viene después (la ruta con sus 5 pestañas, o el formulario de crear viaje). Nunca «CARGANDO…» justo detrás de la animación.
+  useEffect(() => {
+    if (!cargaHecha) return
+    const ponerla = () => {
+      document.documentElement.dataset.appLista = '1'
+    }
+    const bajar = screen === 'route' ? cargarRouteScreen() : screen === 'destination' || screen === 'questionnaire' ? cargarTrazoFlow() : Promise.resolve()
+    void bajar.then(ponerla, ponerla)
+  }, [cargaHecha, screen])
+
+  // (V97f, Eric) Con la app abierta y quieta se bajan POR DETRÁS (en reposo) los archivos de las 5 pestañas (RouteScreen: Hoy, Ruta, Días, Explorar y Reservas) y del formulario; el Perfil ya se baja solo en reposo (`precargarPerfil`). Son archivos de la app: 0 peticiones a Supabase.
+  useEffect(() => {
+    const w = window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }
+    const bajar = () => {
+      void cargarRouteScreen().catch(() => undefined)
+      void cargarTrazoFlow().catch(() => undefined)
+    }
+    if (w.requestIdleCallback) w.requestIdleCallback(bajar, { timeout: 3000 })
+    else window.setTimeout(bajar, 1500)
+  }, [])
 
   useEffect(() => {
     const sharedTrip = decodeTripFromUrl()
