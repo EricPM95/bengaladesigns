@@ -84,7 +84,14 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   terminarRonda: () => set({ ronda: null, rondaExp: null }),
   abrirResumenDia: (de) => set({ resumenDia: true, resumenDe: de ?? null }),
   cerrarResumenDia: () => set({ resumenDia: false, resumenDe: null }),
-  abrirResumenViaje: (de) => set({ resumenViaje: true, resumenViajeDe: de ?? null }),
+  // (V97e) Con `de` (la persona toca el icono de logros de un viaje en «Mis viajes»): es un toque a propósito, así que el resumen sale AHORA aunque otra pantalla de la fila esté ocupando el turno
+  // (esa vuelve a esperar y sale después). Sin `de` (el de siempre, p. ej. al acabar el viaje), pide turno como todo lo demás.
+  abrirResumenViaje: (de) =>
+    set((e) => {
+      if (!de || e.fila.mostrando === null || e.fila.mostrando === 'resumenViaje') return { resumenViaje: true, resumenViajeDe: de ?? null }
+      const desplazada = e.fila.mostrando
+      return { resumenViaje: true, resumenViajeDe: de, fila: { mostrando: 'resumenViaje', esperan: [...e.fila.esperan.filter((k) => k !== 'resumenViaje' && k !== desplazada), desplazada] } }
+    }),
   cerrarResumenViaje: () => set({ resumenViaje: false, resumenViajeDe: null }),
   abrirHojaLogros: () => set({ hojaLogros: true }),
   cerrarHojaLogros: () => set({ hojaLogros: false }),

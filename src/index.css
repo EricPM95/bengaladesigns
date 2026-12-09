@@ -497,3 +497,9 @@ html[data-teclado] [data-hoja-cabecera] {
   .tiempo-gota, .tiempo-nube, .tiempo-racha, .tiempo-hoja, .tiempo-sol { animation: none !important; }
   .tiempo-racha { stroke-dasharray: none; }
 }
+
+/* (V97e) La pestaña oscura de los botones flotantes NO sale sobre las pantallas completas de logros (Resumen del día y del viaje, «Tus logros en…», «Todos mis logros», fichas, [Volver a ver], «La vuelta al mundo», pasaporte…):
+   se esconde en cuanto la pantalla está en el árbol (sin esperar a la medición de `flotantes.ts`, que va por intervalos y no veía una pantalla que entra con fundido). La pestaña en sí no se toca. */
+body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-resumen-sin-logros], [data-hoja-logros], [data-ficha-del-resumen], [data-ficha-de-la-hoja], [data-volver-a-ver-pantalla]) [data-pestana-flotante] {
+  display: none !important;
+}

@@ -121,7 +121,7 @@ async function partePura() {
   const avisoArriba = leer('src/components/ui/AvisoArriba.tsx')
   debe(!/sonar\(/.test(avisoAbajo) && !/sonar\(/.test(avisoArriba), 'avisos-sin-sonido', 'el aviso de abajo con [Deshacer] y el de arriba NO suenan (salen demasiadas veces)')
   debe(/sonar\('sorteo'\)/.test(leer('src/components/logros/pantallas/sorteo/PaginaDelSorteo.tsx')), 'sorteo-suena', 'la página del sorteo suena «sorteo» al abrirse')
-  debe(/sonar\(sonidoDelExclusivo\)/.test(ficha) && /item\?\.tipo === 'exclusivo'/.test(ficha), 'exclusivo-suena', 'la ficha de un exclusivo suena el suyo del estudio al abrirse')
+  debe(!/sonar\(/.test(ficha), 'ficha-sin-sonido', 'la ficha de un exclusivo NO suena al abrirse (V97e: el sonido es solo al ganarlo y en [Volver a ver])')
   const est = leer('src/lib/sonidos/estudio.ts')
   debe(/id: 'aviso_abajo'[^\n]*AÚN NO suena/.test(est) && /id: 'aviso_arriba'[^\n]*AÚN NO suena/.test(est) && !/id: 'hoja_visto'[^\n]*AÚN NO suena/.test(est), 'estudio-notas', 'las notas del estudio dicen la verdad: la hoja ya suena; los avisos, no')
   // — §0 Las 9 medallas —

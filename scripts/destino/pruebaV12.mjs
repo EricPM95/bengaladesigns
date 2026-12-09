@@ -359,8 +359,9 @@ const medirChapas = (raiz) => `(() => {
     const ch = await ev(medirChapas('[data-resumen-del-viaje] [data-logro-de-viajero]'))
     debe(ch.length >= 5, 'viajero', `salen ${ch.length} logros de viajero en el resumen`)
     debe(ch.length > 0 && ch.every((c) => c.w === ch[0].w && c.h === ch[0].h), 'viajero', `todos en una caja del mismo tamaño (${ch.map((c) => c.w + 'x' + c.h).join(', ')})`)
-    const llenas = ch.map((c) => c.circulo).filter((x) => x != null)
-    debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.01, 'viajero', `el CÍRCULO del dibujo de cada uno mide lo mismo (V97d: ${llenas.join(', ')})`)
+    // (V97e) El resumen NO es una lista: sus piezas se miden como antes de la V97d (el dibujo llena su caja igual); el círculo igualado es solo de las listas.
+    const llenas = ch.map((c) => c.llena).filter((x) => x != null)
+    debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.09 && Math.min(...llenas) >= 0.8 && Math.max(...llenas) <= 1.0, 'viajero', `el dibujo de cada uno llena su caja igual (${llenas.join(', ')}), sin que el marco de los exclusivos los agrande`)
     await ev("document.querySelector('[data-logro-de-viajero]').scrollIntoView({ block: 'center' }); true")
     await app.esp(600)
     await app.captura?.(`${CAPTURAS}/resumen_viajero.jpg`)

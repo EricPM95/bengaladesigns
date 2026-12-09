@@ -217,7 +217,7 @@ function TarjetaDeFila({ f, enVitrina, abrir }: { f: FilaDeViajero; enVitrina: b
     <button type="button" data-fila={f.id} data-ganado={f.ganado ? '1' : '0'} aria-label={`${f.nombre}${f.ganado ? '' : ' (por conseguir)'}`} onClick={abrir} data-tarjeta-de-viajero style={{ flex: 'none', width: 156, height: 240, scrollSnapAlign: 'start', position: 'relative', border: 'none', borderRadius: 24, background: f.ganado ? '#FFFDF8' : '#F1EBDE', boxShadow: f.ganado ? '0 0 0 1.5px rgba(184,150,79,.55),0 16px 24px -18px rgba(110,80,24,.6)' : '0 0 0 1px rgba(28,34,48,.08)', padding: '16px 8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: '#1C2230' }}>
       {f.ganado && <PinDeVitrinaLista enVitrina={enVitrina} />}
       <span data-medalla-de-viajero style={{ position: 'relative', width: 126, height: 126, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <ChapaDeFila fila={f} tam={126} />
+        <ChapaDeFila fila={f} tam={126} lista />
       </span>
       <span data-nombre-de-viajero style={{ minHeight: 41, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', font: `400 19px/1.08 'Instrument Serif',serif`, color: f.ganado ? '#1C2230' : 'rgba(28,34,48,.5)', textWrap: 'balance' as never, textAlign: 'center' }}>{f.nombre}</span>
       {conPasos ? (

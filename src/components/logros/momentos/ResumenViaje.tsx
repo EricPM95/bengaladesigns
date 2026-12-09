@@ -175,7 +175,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const { fotos: listaDeFotos } = useFotosViaje(idDeFotos || null)
   const cuentaDeFotos = useNumeroFotos(idDeFotos ? [idDeFotos] : []) // la misma cuenta que el Perfil (≈0,1 KB, una vez al abrir)
   const fotos = ejemplo ? ejemplo.fotos : (cuentaDeFotos?.get(idDeFotos) ?? listaDeFotos.length)
-  const ciudad = estado?.ciudad ?? ''
+  // (V97e) Un viaje abierto desde «Mis viajes» sin el nombre del servidor todavía: el destino de su propia ruta, no «tu destino».
+  const ciudad = estado?.ciudad || (deOtroViaje ? String(route?.destination ?? '').split(',')[0].trim() : '')
   const cerrar = () => useMomentosUI.getState().cerrarResumenViaje()
   // (V14) Estampar solo UNA vez: con el sello ya estampado, el pasaporte se abre en su página sin estampar.
   const yaEstampado = selloYaEstampado(tripId)

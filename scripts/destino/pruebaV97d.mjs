@@ -20,6 +20,7 @@ const leer = (f) => fs.readFileSync(f, 'utf8')
 const APP = process.env.APP_URL ?? 'http://localhost:5199'
 const CAP = process.env.CAPTURAS ? 'docs/dias/V97d_capturas' : null
 if (CAP) fs.mkdirSync(CAP, { recursive: true })
+const CIRCULO = Number(/export const CIRCULO_IGUAL = ([0-9.]+)/.exec(fs.readFileSync('src/components/logros/dibujos/Chapa.tsx', 'utf8'))?.[1]) // (V97e) el círculo de las listas
 const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&version=pago&apertura=0'
 
 /* ───────── 0. El código ───────── */
@@ -164,7 +165,7 @@ console.log('5. «Mi colección» y «Todos mis logros»: el círculo de cada pi
     debe(new Set(piezas.map((p) => p.caja)).size === 1, '5-cajas-iguales', `las cajas miden lo mismo (${[...new Set(piezas.map((p) => p.caja))].join(', ')})`)
     // Las cuatro estaciones es la referencia: su círculo es el de siempre (0,8365 de la caja).
     const cuatro = piezas.find((p) => p.logro === 'cuatro_estaciones')
-    debe(cuatro && Math.abs(cuatro.circulo - 0.8365) < 0.01, '5-referencia', `«Las cuatro estaciones» (la referencia) mantiene su círculo: ${cuatro?.circulo}`)
+    debe(cuatro && Math.abs(cuatro.circulo - CIRCULO) < 0.01, '5-referencia', `«Las cuatro estaciones» (la referencia) mantiene su círculo: ${cuatro?.circulo}`)
     // Tarjetas de la misma altura (aunque el nombre ocupe dos líneas) en cada página.
     const alturas = await J(a)("JSON.stringify([...document.querySelectorAll('[data-pagina-de-coleccion]')].map((p) => [...new Set([...p.querySelectorAll('[data-hueco-de-coleccion]')].map((h) => Math.round(h.getBoundingClientRect().height)))]))")
     debe(alturas.every((x) => x.length === 1) && new Set(alturas.flat()).size === 1, '5-tarjetas-misma-altura', `todas las tarjetas de «Mi colección» miden lo mismo (${JSON.stringify(alturas)})`)

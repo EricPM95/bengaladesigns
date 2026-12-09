@@ -26,10 +26,11 @@ export function DibujoDeItem({ item, tam, apagado = false, vivo = false }: { ite
   }
 }
 
+/** (V97e) `lista`: solo en las filas de «Todos mis logros» el círculo mide `CIRCULO_IGUAL`; en cualquier otro sitio (ficha, vitrina), como antes de la V97d. */
 /** La chapa de una fila de logro de viajero: la del escalón más alto que tiene (o la primera, en gris, si aún no tiene ninguno). */
-export function ChapaDeFila({ fila, tam }: { fila: FilaDeViajero; tam: number }): ReactNode {
+export function ChapaDeFila({ fila, tam, lista = false }: { fila: FilaDeViajero; tam: number; lista?: boolean }): ReactNode {
   const progreso = fila.id === 'cuatro_estaciones' || fila.id === 'doce_meses' ? (fila.progreso ?? (fila.id === 'doce_meses' ? '' : 0)) : undefined
-  return <Chapa logro={fila.id} escalon={fila.escalon} tam={tam} bloqueado={!fila.ganado} progreso={progreso} igual />
+  return <Chapa logro={fila.id} escalon={fila.escalon} tam={tam} bloqueado={!fila.ganado} progreso={progreso} {...(lista ? { circulo: true } : { igual: true })} />
 }
 
 /** La caja que da el alto verdadero de un dibujo (las medallas de las 7 maravillas son más altas que anchas). */

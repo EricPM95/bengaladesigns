@@ -1,5 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { sonar } from '../../../../lib/sonidos'
+import { useState, type ReactNode } from 'react'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
 import { guardarTitulo, useGanados, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
@@ -22,7 +21,6 @@ const MONO = "'Geist Mono',monospace"
 const VERDE_CLARO = '#8FD7A8'
 
 /** (V96) El sonido de cada exclusivo en el estudio (una tarjeta por cada uno). */
-const SONIDO_DE_EXCLUSIVO: Record<string, string> = { fundador: 'exclusivo_fundador', probador: 'exclusivo_cero', pionero: 'exclusivo_huellas', edicion_anio: 'exclusivo_anio' }
 const dosCifras = (n: number): string => String(n).padStart(2, '0')
 
 /**
@@ -65,11 +63,7 @@ export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cer
   const [ocupado, setOcupado] = useState(false)
   const item: ItemGanado | null = g.items.find((i) => i.clave === clave) ?? null
   const vitrina = useVitrinaDe(g, item)
-  // (V96) Un exclusivo suena UNA vez al abrir su ficha, con SU sonido del estudio (fundador, cero, huellas o año; provisionales). Las maravillas, los emblemas y los sitios únicos no.
-  const sonidoDelExclusivo = item?.tipo === 'exclusivo' ? (SONIDO_DE_EXCLUSIVO[item.def ?? ''] ?? null) : null
-  useEffect(() => {
-    if (sonidoDelExclusivo && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar(sonidoDelExclusivo)
-  }, [sonidoDelExclusivo, clave])
+  // (V97e) Abrir una ficha NO suena (tampoco la de un exclusivo): el sonido es solo de la animación, al ganarlo y en [Volver a ver] (`plan.ts`, `sonarAlVolverAVer`).
   if (!item) return null
   const esTitulo = g.titulo?.clave === item.clave
   const ponerTitulo = async () => {

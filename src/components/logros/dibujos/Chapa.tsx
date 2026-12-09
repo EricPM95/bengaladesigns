@@ -101,8 +101,8 @@ export const LLENADO_IGUAL = 0.9
  * laureles ni puntas que sobresalen: antes se medía la unión de todos los trazos (V12/V96e) y las piezas con puntas o laureles quedaban con el círculo pequeño (el bronce, 0,77 frente a 0,84) y «Los 12 meses», más grande (0,90).
  * Las piezas se agrandan (o achican hasta igualarse) para que su círculo valga `CIRCULO_IGUAL` × la caja; los adornos pueden sobresalir de la caja (quien las pinta les deja sitio).
  */
-export const CIRCULO_IGUAL = 0.8365
-/** (V18, V96e) Ya no se usa: «Las cuatro estaciones» se mide como las demás (su aro es la referencia, `CIRCULO_IGUAL`). Se conserva el nombre porque `pruebaV18` lo busca. */
+export const CIRCULO_IGUAL = 0.735
+/** (V18, V96e) Lo que llena su caja el aro de «Las cuatro estaciones» al pintarlo `igual` SIN `circulo` (como antes de la V97d); en las listas (`circulo`) se mide como las demás. `pruebaV18` lo busca. */
 export const LLENADO_CUATRO_ESTACIONES = 1.054
 
 /**
@@ -110,7 +110,7 @@ export const LLENADO_CUATRO_ESTACIONES = 1.054
  * `LLENADO_IGUAL` de la caja, sea una medalla de bronce, un exclusivo con su marco o «Día perfecto». Cada uno conserva su dibujo y su marco. Si la medida no vale (un dibujo hecho con otras cosas), se deja como está.
  * Las piezas se cargan a demanda, así que se vuelve a medir cuando llegan (el escalado es relativo a la caja: no le afecta ninguna animación de quien la contiene).
  */
-function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; children: ReactNode }): ReactNode {
+function CajaIgual({ tam, fijo, circulo = false, children }: { tam: number; fijo?: number; circulo?: boolean; children: ReactNode }): ReactNode {
   const caja = useRef<HTMLSpanElement>(null)
   const dentro = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
@@ -120,15 +120,16 @@ function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; childr
     const medir = () => {
       // Los exclusivos se dibujan con capas de CSS y giran en 3D: no se pueden medir por sus trazos; su marco llena toda la caja (`fijo`).
       if (fijo) {
-        d.style.transform = `scale(${(CIRCULO_IGUAL / fijo).toFixed(3)})`
+        d.style.transform = `scale(${((circulo ? CIRCULO_IGUAL : LLENADO_IGUAL) / fijo).toFixed(3)})`
         c.dataset.llenadoFijo = String(fijo)
         return
       }
       d.style.transform = 'none'
       const b = c.getBoundingClientRect()
       if (b.width < 1) return
-      // (V97d §5) El círculo de la pieza: el primer aro visible, redondo y grande (al menos el 40 % de la caja). Si hay uno, se iguala a `CIRCULO_IGUAL` y se centra EL CÍRCULO (no los adornos).
-      for (const e of Array.from(d.querySelectorAll('circle,ellipse'))) {
+      // (V97d §5, V97e) SOLO en las listas (`circulo`): el círculo de la pieza (el primer aro visible, redondo y grande, al menos el 40 % de la caja) se iguala a `CIRCULO_IGUAL` y se centra EL CÍRCULO (no los adornos).
+      // Sin `circulo` (vitrina del Perfil, resúmenes, pantallas de logro…) se mide como antes de la V97d: la unión de los trazos llena `LLENADO_IGUAL`.
+      for (const e of circulo ? Array.from(d.querySelectorAll('circle,ellipse')) : []) {
         const cs = getComputedStyle(e)
         if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.5) continue
         const fill = e.getAttribute('fill') ?? cs.fill
@@ -180,7 +181,7 @@ function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; childr
       mo.disconnect()
       tardes.forEach((t) => window.clearTimeout(t))
     }
-  }, [tam, fijo])
+  }, [tam, fijo, circulo])
   return (
     <span ref={caja} data-chapa-igual style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: tam, height: tam }}>
       <span ref={dentro} style={{ display: 'block', flex: 'none', transformOrigin: 'center' }}>
@@ -211,8 +212,8 @@ function dibujoDeExclusivo({ logro, tam, escalon, ciudad, destino, numero, de, f
 }
 
 export function ChapaDibujo({
-  logro, escalon, tam = 88, bloqueado = false, animada = false, progreso, ciudad: ciudadDada, destino, igual = false, numero, de, formar = false,
-}: { numero?: number | string | null; de?: number | null; formar?: boolean; ciudad?: string; destino?: string; logro: string; escalon?: string | number | null; tam?: number; bloqueado?: boolean; animada?: boolean; progreso?: number | string; igual?: boolean }) {
+  logro, escalon, tam = 88, bloqueado = false, animada = false, progreso, ciudad: ciudadDada, destino, igual = false, circulo = false, numero, de, formar = false,
+}: { circulo?: boolean; numero?: number | string | null; de?: number | null; formar?: boolean; ciudad?: string; destino?: string; logro: string; escalon?: string | number | null; tam?: number; bloqueado?: boolean; animada?: boolean; progreso?: number | string; igual?: boolean }) {
   const n = escalon == null ? null : Number(escalon)
   // (V96e) Los exclusivos SIEMPRE están vivos, como en Design (se balancean, el brillo los barre y las luces se mueven; con «reducir movimiento», quietos: `dib-mov` lo respeta). Con `dib-quieto` también se quedaba sin hacerse «por partes».
   const viva = animada || Boolean(EXCLUSIVOS[logro])
@@ -259,10 +260,10 @@ export function ChapaDibujo({
     dibujo = <Microestados got={progreso != null ? Number(progreso) : 2} size={tam} anim={animada} />
   }
 
-  if (igual) {
+  if (igual || circulo) {
     return (
       <span data-chapa-logro={logro} data-chapa-grado={gradoDibujado} className={viva ? 'dib-mov' : 'dib-quieto'} style={{ display: 'inline-block', width: tam, height: tam, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}>
-        <CajaIgual tam={tam} fijo={EXCLUSIVOS[logro] ? 1 : undefined}>
+        <CajaIgual tam={tam} circulo={circulo} fijo={EXCLUSIVOS[logro] ? 1 : !circulo && logro === 'cuatro_estaciones' ? LLENADO_CUATRO_ESTACIONES : undefined}>
           <span style={{ display: 'inline-block', width: tam, height: alto }}>
             <Suspense fallback={null}>{dibujo}</Suspense>
           </span>

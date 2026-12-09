@@ -221,7 +221,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
       // (V92) El billete del sorteo que gira y brilla: un toque al abrirlo y dos brillos que pasan por encima. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 2.6, premio: false, notas: [sint('toque', 0.1, { vol: 0.4 }), archivo('brillo', 0.7, 0.6), archivo('brillo', 1.7, 0.45)] }
     case 'exclusivo_holo':
-      // (V92) Un exclusivo holográfico (Fundador, Pionero, Edición del año, Probador) al abrir su ficha: un vuuush al girar y brillos de holograma. Provisional.
+      // (V92) Un exclusivo holográfico (Fundador, Pionero, Edición del año, Probador) en [Volver a ver]: un vuuush al girar y brillos de holograma. Provisional.
       return { id, dura: 2.8, premio: false, notas: [archivo('vuelo', 0.4, 0.5), archivo('brillo', 1.0, 0.7), archivo('brillo', 1.9, 0.45)] }
     // (V96) Los cuatro exclusivos, cada uno con su sonido (provisional; Eric elige el de cada uno en el estudio). Sustituyen a «exclusivo_holo» (el holográfico de la V92).
     case 'exclusivo_fundador':
