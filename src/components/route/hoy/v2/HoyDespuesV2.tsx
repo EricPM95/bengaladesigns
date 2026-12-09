@@ -1,4 +1,4 @@
-import { BOTON_ORO } from '../../../ui/botonesOro'
+import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { useEffect, useState } from 'react'
 import type { Route } from '../../../../lib/types'
 import { addDaysToIso, formatHeaderDateRangeShortEs } from '../../../../lib/dateRange'
@@ -47,11 +47,11 @@ function ConResumen({ route, startIso }: { route: Route; startIso: string }) {
 
       <TarjetaRecuerdos route={route} />
 
-      <div className="flex flex-none items-center gap-3 rounded-[22px] bg-[#FFFDF8] py-3.5 pl-[18px] pr-3.5" style={{ border: '1px dashed rgba(28,34,48,.22)' }}>
+      <div className="mt-3 flex flex-none items-center gap-3 rounded-[22px] bg-[#FFFDF8] py-3.5 pl-[18px] pr-3.5" style={{ border: '1px dashed rgba(28,34,48,.22)' }}>
         <span className="min-w-0 flex-1" style={{ font: "400 22px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>
           ¿A dónde vamos <em style={{ color: '#E9C77A' }}>ahora</em>?
         </span>
-        <button type="button" onClick={() => setNuevoViaje(true)} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={BOTON_ORO}>
+        <button type="button" onClick={() => setNuevoViaje(true)} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={{ ...BOTON_CLARO, border: '1.5px solid #D9B66A' }}>
           <Icono nombre="anadir" size={15} grosor={2.2} />
           Nuevo viaje
         </button>

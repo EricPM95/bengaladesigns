@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../../ui/PantallaDeCarga'
 import { useEffect, useState, type ReactNode } from 'react'
 import './destino.css'
 import { guardarEnCache, leerEnCache, mismaRespuesta } from '../../../../lib/logrosEnCache'
@@ -43,7 +44,7 @@ export function useCarga<T>(pedir: () => Promise<T | null>, claves: unknown[], c
 /** Lo que se ve mientras llegan los datos o si no han podido llegar. */
 export function Esperando({ cargando }: { cargando: boolean }): ReactNode {
   return (
-    <p style={{ margin: '40px 24px', textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{cargando ? 'Un momento…' : 'No se ha podido cargar. Vuelve a probar.'}</p>
+    cargando ? <EsperandoCarga /> : <p style={{ margin: '40px 24px', textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No se ha podido cargar. Vuelve a probar.</p>
   )
 }
 

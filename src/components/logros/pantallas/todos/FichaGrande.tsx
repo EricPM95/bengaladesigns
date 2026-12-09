@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../../ui/PantallaDeCarga'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Insignia, Sello, type GradoDeSello } from '../../dibujos'
 import { todayIso } from '../../../../lib/dateRange'
@@ -261,7 +262,7 @@ function useDatosDeColeccion(destino: string, coleccion: string): ColeccionDentr
   return useCarga(() => pedirColeccion(destino, coleccion, tripId), [destino, coleccion, tripId], `pantalla:coleccion:${destino}:${coleccion}:${tripId ?? ''}`)
 }
 
-const Cargando = ({ hecho }: { hecho: boolean }): ReactNode => <span style={{ margin: '40px 0', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{hecho ? 'Un momento…' : 'No se ha podido cargar. Vuelve a probar.'}</span>
+const Cargando = ({ hecho }: { hecho: boolean }): ReactNode => hecho ? <EsperandoCarga /> : <span style={{ margin: '40px 0', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No se ha podido cargar. Vuelve a probar.</span>
 
 /** F1, F2, F2b y F4: una colección. */
 function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: string; id: string; cerrar: () => void }): ReactNode {

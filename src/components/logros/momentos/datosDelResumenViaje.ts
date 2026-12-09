@@ -163,3 +163,12 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
     secretos: lineaFinalDelViaje(ciudad, estado.secretos.total, estado.secretos.encontrados),
   }
 }
+
+/**
+ * (V97d §1) ¿En este viaje no se ha ganado NADA? (ni la medalla del destino, ni otra, ni gemas, emblemas, sitios únicos, Dorados ni logros). Entonces el resumen es VL7c (Design «La vuelta en HOY»).
+ * Pura. Con `d` null (aún sin datos) devuelve false: nunca se decide «no hay nada» por datos que no han llegado.
+ */
+export function viajeSinNadaGanado(d: DatosDelResumenViaje | null): boolean {
+  if (!d) return false
+  return !d.medalla?.ganadaEnElViaje && d.masMedallas.length === 0 && d.colecciones.length === 0 && d.emblemas.length === 0 && d.unicos.length === 0 && d.logros.length === 0 && d.dorados.length === 0 && !d.coleccionDeDorados
+}

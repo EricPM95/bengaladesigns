@@ -96,8 +96,14 @@ export function nombreDeCiudadDeDestino(destino?: string | null): string {
 /** (V12) Cuánto de su caja llena el DIBUJO de cada logro de viajero cuando se pintan todos «del mismo tamaño» (el bronce llenaba el 74 %, los exclusivos más del 100 %). */
 export const LLENADO_IGUAL = 0.9
 
-/** (V18) Lo que llena su caja el aro de «Las cuatro estaciones» (sus tics llegan a 96,5 de 100): no se mide por trazos porque sus copos, pétalos y destellos se salen de la caja y encogían el aro (salía pequeño en «Mi colección»). */
-export const LLENADO_CUATRO_ESTACIONES = 1.054 // (V96e) su aro se veía ~10 % más grande que el de las demás piezas (sus copos y pétalos se salen de la caja): ahora ocupa lo mismo
+/**
+ * (V97d §5) EL CÍRCULO DE LA PIEZA mide lo mismo en todas: el de «Las cuatro estaciones» (su aro llena 0,8365 de la caja; la pieza de referencia de Eric). Se mide el círculo de verdad (el primer aro visible de su dibujo), SIN las alas,
+ * laureles ni puntas que sobresalen: antes se medía la unión de todos los trazos (V12/V96e) y las piezas con puntas o laureles quedaban con el círculo pequeño (el bronce, 0,77 frente a 0,84) y «Los 12 meses», más grande (0,90).
+ * Las piezas se agrandan (o achican hasta igualarse) para que su círculo valga `CIRCULO_IGUAL` × la caja; los adornos pueden sobresalir de la caja (quien las pinta les deja sitio).
+ */
+export const CIRCULO_IGUAL = 0.8365
+/** (V18, V96e) Ya no se usa: «Las cuatro estaciones» se mide como las demás (su aro es la referencia, `CIRCULO_IGUAL`). Se conserva el nombre porque `pruebaV18` lo busca. */
+export const LLENADO_CUATRO_ESTACIONES = 1.054
 
 /**
  * (V12) Los logros de viajero, todos del MISMO tamaño: una caja cuadrada de `tam` y, dentro, el dibujo, medido (la unión de sus trazos visibles, sin los brillos ni los textos) y escalado y centrado para que llene
@@ -114,13 +120,30 @@ function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; childr
     const medir = () => {
       // Los exclusivos se dibujan con capas de CSS y giran en 3D: no se pueden medir por sus trazos; su marco llena toda la caja (`fijo`).
       if (fijo) {
-        d.style.transform = `scale(${(LLENADO_IGUAL / fijo).toFixed(3)})`
+        d.style.transform = `scale(${(CIRCULO_IGUAL / fijo).toFixed(3)})`
         c.dataset.llenadoFijo = String(fijo)
         return
       }
       d.style.transform = 'none'
       const b = c.getBoundingClientRect()
       if (b.width < 1) return
+      // (V97d §5) El círculo de la pieza: el primer aro visible, redondo y grande (al menos el 40 % de la caja). Si hay uno, se iguala a `CIRCULO_IGUAL` y se centra EL CÍRCULO (no los adornos).
+      for (const e of Array.from(d.querySelectorAll('circle,ellipse'))) {
+        const cs = getComputedStyle(e)
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.5) continue
+        const fill = e.getAttribute('fill') ?? cs.fill
+        const stroke = e.getAttribute('stroke') ?? cs.stroke
+        if ((fill === 'none' || fill === 'rgba(0, 0, 0, 0)') && (!stroke || stroke === 'none')) continue
+        const q = e.getBoundingClientRect()
+        if (Math.abs(q.width - q.height) > 1.5 || q.width < 0.4 * b.width) continue
+        const s = Math.min(2, Math.max(0.5, (CIRCULO_IGUAL * b.width) / q.width))
+        const k = b.width / tam
+        const dx = (q.left + q.width / 2 - (b.left + b.width / 2)) / k
+        const dy = (q.top + q.height / 2 - (b.top + b.height / 2)) / k
+        d.style.transform = `translate(${(-dx * s).toFixed(2)}px,${(-dy * s).toFixed(2)}px) scale(${s.toFixed(3)})`
+        c.dataset.circulo = (q.width * s / b.width).toFixed(3)
+        return
+      }
       let l = 1e9
       let t = 1e9
       let r = -1e9
@@ -151,10 +174,11 @@ function CajaIgual({ tam, fijo, children }: { tam: number; fijo?: number; childr
     medir()
     const mo = new MutationObserver(medir)
     mo.observe(d, { childList: true, subtree: true })
-    const tarde = window.setTimeout(medir, 600)
+    // (V97d) Algunas piezas se «revelan» con una animación (sus aros empiezan transparentes): se vuelve a medir cuando ya se ven.
+    const tardes = [600, 1600, 3200].map((ms) => window.setTimeout(medir, ms))
     return () => {
       mo.disconnect()
-      window.clearTimeout(tarde)
+      tardes.forEach((t) => window.clearTimeout(t))
     }
   }, [tam, fijo])
   return (
@@ -238,7 +262,7 @@ export function ChapaDibujo({
   if (igual) {
     return (
       <span data-chapa-logro={logro} data-chapa-grado={gradoDibujado} className={viva ? 'dib-mov' : 'dib-quieto'} style={{ display: 'inline-block', width: tam, height: tam, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}>
-        <CajaIgual tam={tam} fijo={EXCLUSIVOS[logro] ? 1 : logro === 'cuatro_estaciones' ? LLENADO_CUATRO_ESTACIONES : undefined}>
+        <CajaIgual tam={tam} fijo={EXCLUSIVOS[logro] ? 1 : undefined}>
           <span style={{ display: 'inline-block', width: tam, height: alto }}>
             <Suspense fallback={null}>{dibujo}</Suspense>
           </span>

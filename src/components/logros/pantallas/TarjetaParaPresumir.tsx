@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMiNombreYFoto } from '../../../store/useMiPerfil'
 import { useLaVuelta, textoKm } from '../../../lib/vueltaAlMundo'
@@ -151,7 +152,7 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
       <div className="vt" data-tarjeta-para-presumir style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         <CruzDeHoja oscura onCerrar={() => useLogrosPantallas.getState().volver()} estilo={{ position: 'absolute', top: 'calc(env(safe-area-inset-top,0px) + 12px)', right: 16, zIndex: 3 }} />
         {!g || claves === null ? (
-          <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(255,253,248,.7)', margin: '80px 24px' }}>Un momento…</p>
+          <EsperandoCarga tono="marino" />
         ) : (
           <>
             <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 'calc(env(safe-area-inset-top,0px) + 60px) 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

@@ -1,4 +1,4 @@
-import { LogoJutrip } from '../ui/LogoJutrip'
+import { PantallaDeCarga } from '../ui/PantallaDeCarga'
 import { useSyncStore } from '../../store/useSyncStore'
 
 /**
@@ -9,10 +9,11 @@ export function CargandoApp() {
   // (V1, 15-nov) Si el servidor no contesta, lo dice con palabras sencillas y reintenta solo.
   const sinServidor = useSyncStore((s) => s.sinServidor)
   return (
-    <div data-cargando-app role="status" aria-label="Cargando" className="flex h-dvh w-full flex-col items-center justify-center gap-4 bg-bg">
-      <LogoJutrip tam={44} tono="claro" />
+    // (V97d) La MISMA pantalla de carga de toda la app (`PantallaDeCarga`: logo con su estrella, círculo dorado y «CARGANDO…»), a pantalla completa; sale ya, sin esperar medio segundo (es el arranque).
+    <div data-cargando-app className="relative h-dvh w-full bg-bg">
+      <PantallaDeCarga tono="crema" />
       {sinServidor && (
-        <p data-sin-servidor className="max-w-[280px] px-6 text-center text-[13px] font-medium" style={{ color: 'rgba(28,34,48,.7)' }}>
+        <p data-sin-servidor className="absolute inset-x-0 bottom-24 z-10 mx-auto max-w-[280px] px-6 text-center text-[13px] font-medium" style={{ color: 'rgba(28,34,48,.7)' }}>
           No llegamos al servidor. Reintentando…
         </p>
       )}

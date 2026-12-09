@@ -2,6 +2,7 @@ import { Suspense, type ComponentType, type ReactNode } from 'react'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { logrosActivos } from '../../../lib/logros'
 import { CapaOculta } from './Capa'
+import { PantallaDeCarga, useEsperaLarga } from '../../ui/PantallaDeCarga'
 import { useLogrosPantallas, type Pantalla } from './useLogrosPantallas'
 
 /**
@@ -34,7 +35,7 @@ export function PantallasHost(): ReactNode {
 function Encendido(): ReactNode {
   const pila = useLogrosPantallas((s) => s.pila)
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<EsperaDePantalla />}>
       {pila.map((p, i) => {
         const Pantalla = perezosas[p.t]
         // Solo la de arriba está a la vista; las de debajo se quedan montadas (guardan su sitio en la lista) pero ocultas.
@@ -46,4 +47,34 @@ function Encendido(): ReactNode {
       })}
     </Suspense>
   )
+}
+
+/** (V97d) Mientras se baja el archivo de la pantalla que se abre: nada los primeros ~0,5 s (si baja antes, no se ve nada) y después la pantalla de carga, en marino en las zonas azules (vitrina, sitios únicos, presumir). */
+const AZULES = new Set<Pantalla['t']>(['sitios_unicos', 'presumir'])
+function EsperaDePantalla(): ReactNode {
+  const arriba = useLogrosPantallas((s) => s.pila[s.pila.length - 1])
+  const larga = useEsperaLarga(true)
+  if (!larga || !arriba) return null
+  const marino = AZULES.has(arriba.t) || (arriba.t === 'todos' && (arriba.pestana ?? 'vitrina') === 'vitrina')
+  return (
+    <div data-espera-de-pantalla className="fixed inset-0 z-[80]">
+      <PantallaDeCarga tono={marino ? 'marino' : 'crema'} />
+    </div>
+  )
+}
+
+/**
+ * (V97d) Baja en reposo los archivos de las pantallas que se abren desde el Perfil (Mis logros, ficha, pasaporte, vuelta al mundo, destino, viaje) para que al tocarlas salgan sin hueco.
+ * Son archivos de la app (nada de Supabase), una sola vez por sesión.
+ */
+let precalentadas = false
+export function precargarPantallasDeLogros(): void {
+  if (precalentadas || !logrosActivos()) return
+  precalentadas = true
+  const pedir = () => {
+    for (const t of ['todos', 'ficha', 'pasaporte', 'vuelta_mundo', 'destino', 'viaje'] as const) void cargadores[t]().catch(() => undefined)
+  }
+  const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback
+  if (ric) ric(pedir)
+  else window.setTimeout(pedir, 1500)
 }

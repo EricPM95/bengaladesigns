@@ -22,7 +22,8 @@ console.log('1. El código')
   debe(!/['"`]Abierto['"`]/.test(tarjeta) && !/>\s*Abierto\s*</.test(tarjeta), 'abierto', 'la tarjeta del viaje de «Mis viajes» ya no escribe «Abierto»')
   for (const f of ['src/components/ajustes/Avatar.tsx', 'src/components/compartir/CarasDelViaje.tsx', 'src/components/logros/pantallas/perfil/MarcoDeRango.tsx', 'src/components/ajustes/AjustarFoto.tsx']) debe(/FotoEncuadrada/.test(sinComentarios(leer(f))), 'avatar', `${path.basename(f)} pinta la foto con el componente único FotoEncuadrada`)
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
-  debe(/<Suspense fallback=\{<PerfilEsqueleto/.test(sheet) && !/<Suspense fallback=\{cuerpoDeSiempre/.test(sheet), 'viejo', 'mientras baja el cuerpo con logros se ve el perfil nuevo vacío, no el viejo')
+  // V97d: mientras baja el archivo, la pantalla de carga (tras 0,5 s), ya no el esqueleto.
+  debe(/<Suspense fallback=\{<EsperandoCarga/.test(sheet) && !/<Suspense fallback=\{cuerpoDeSiempre/.test(sheet), 'viejo', 'mientras baja el cuerpo con logros se ve el perfil nuevo vacío, no el viejo')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/return cuerpoDeSiempre/.test(cuerpo) && /PerfilEsqueleto/.test(cuerpo), 'viejo', 'CuerpoConLogros sin datos pinta el esqueleto nuevo, no el viejo')
   const mig = leer('supabase/migrations/0044_perfil_foto_portadas.sql')
@@ -74,6 +75,7 @@ try {
         abierto: Boolean(d),
         viejo: Boolean(d && (d.querySelector('[data-fila-de-viaje],[data-cifras-del-mapa],[data-chincheta]') || /\\bAbierto\\b/.test(t) || /\\d+ (país|países) · \\d+ (lugar|lugares)/.test(t))),
         esqueleto: Boolean(d && d.querySelector('[data-perfil-cargando]')),
+        carga: Boolean(d && d.querySelector('[data-pantalla-de-carga]')),
         nuevo: Boolean(d && d.querySelector('[data-cabecera-con-marco]')),
       })
     }
@@ -88,16 +90,18 @@ try {
   const vistas = muestras.filter((m) => m.abierto)
   debe(vistas.length > 20, 'viejo', `se tomaron ${vistas.length} muestras con el perfil abierto`)
   debe(vistas.every((m) => !m.viejo), 'viejo', 'en NINGUNA muestra (cada 60 ms, con la respuesta retrasada 3,5 s) salió el perfil viejo (mapa grande, «1 país · 1 lugar», «Abierto»)')
-  debe(vistas.some((m) => m.esqueleto && !m.nuevo), 'viejo', 'mientras llegan los datos se ve el perfil nuevo vacío (huecos grises)')
+  // V97d (Eric, 9-dic): antes salía el perfil vacío (huecos grises); ahora, nada y, pasado 0,5 s, la pantalla de carga: nunca un perfil de mentira.
+  debe(vistas.some((m) => m.carga && !m.nuevo) && vistas.every((m) => !m.esqueleto), 'viejo', 'mientras llegan los datos sale la pantalla de carga (y nunca el perfil vacío de mentira)')
   debe(vistas.at(-1).nuevo && !vistas.at(-1).esqueleto, 'viejo', 'al llegar los datos sale el perfil nuevo con ellos')
   // Y con el servidor caído (la respuesta nunca llega): tampoco el viejo.
   await E(`window.__perfilUi.getState().cerrar(); localStorage.removeItem('trazo:perfil:ultimo:v1'); window.__retrasoDemo = { '/api/logros/perfil': 600000 }; true`)
   await esp(400)
   await E(`window.__perfilUi.getState().abrir(); true`)
   await esp(1500)
-  const sinServidor = await E(`(() => { const d = document.querySelector('[role="dialog"][aria-label="Perfil"]'); return { esqueleto: Boolean(d?.querySelector('[data-perfil-cargando]')), viejo: Boolean(d?.querySelector('[data-fila-de-viaje],[data-cifras-del-mapa],[data-chincheta]')), viajes: d?.querySelectorAll('[data-tarjeta-de-viaje]').length ?? 0 } })()`)
-  debe(sinServidor.esqueleto && !sinServidor.viejo, 'viejo', 'si los datos tardan o no llegan, sigue el perfil nuevo vacío (nunca el viejo)')
-  debe(sinServidor.viajes >= 1, 'viejo', 'y «Mis viajes» de este móvil sale ya, con el viaje de pruebas')
+  const sinServidor = await E(`(() => { const d = document.querySelector('[role="dialog"][aria-label="Perfil"]'); return { carga: Boolean(d?.querySelector('[data-pantalla-de-carga]')), esqueleto: Boolean(d?.querySelector('[data-perfil-cargando]')), viejo: Boolean(d?.querySelector('[data-fila-de-viaje],[data-cifras-del-mapa],[data-chincheta]')), viajes: d?.querySelectorAll('[data-tarjeta-de-viaje]').length ?? 0 } })()`)
+  debe(sinServidor.carga && !sinServidor.viejo, 'viejo', 'si los datos tardan, sigue la pantalla de carga (nunca el viejo)')
+  // V97d: «Mis viajes» ya no sale a medias mientras espera; si el perfil nunca llega (falla), el esqueleto de siempre con los viajes (lo cubre el código de CuerpoConLogros).
+  debe(!sinServidor.esqueleto, 'viejo', 'mientras espera no sale el esqueleto de mentira')
   await E(`window.__perfilUi.getState().cerrar(); window.__retrasoDemo = {}; true`)
   await esp(400)
   await E(`window.__perfilUi.getState().abrir(); true`)

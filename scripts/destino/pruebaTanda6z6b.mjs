@@ -310,7 +310,8 @@ debe(verTarjetaRecuerdosEnRuta(R3, HOY) === true && verTarjetaRecuerdosEnRuta(R1
 useRouteStore.setState({ ...estadoBase, route: R3 })
 const htmlTarjeta = renderToStaticMarkup(createElement(TarjetaRecuerdos, { route: R3 }))
 debe((htmlTarjeta.match(/aria-label="Subir mis fotos"/g) ?? []).length === 3 && /dashed/.test(htmlTarjeta), 'C9', '6z6c: con 0 fotos no salen tres cuadros vacíos de rayas que abren subir')
-debe(/Sube tus fotos y Madrid queda en tu mapa de viajes, en tu perfil\./.test(aTexto(despues).replace(/\n/g, ' ')), 'C9', '6z6c: falta la línea del mapa de viajes con el destino')
+// V97d: la línea cambia (el mapa de viajes no existe).
+debe(/Sube tus fotos del viaje y guárdalas en tu perfil/.test(aTexto(despues).replace(/\n/g, ' ')), 'C9', '6z6c: falta la línea de subir las fotos')
 debe(!/Ver mis recuerdos/.test(despues), 'C9', '6z6c: con 0 fotos sale [Ver mis recuerdos]')
 const fx = (id, dayNumber, createdAt) => ({ id, dayNumber, createdAt })
 debe(ultimasTresFotos([]).length === 0 && ultimasTresFotos([fx('a', 1, '2026-10-01')]).length === 1, 'C9', '6z6c: ultimasTresFotos con 0 o 1 foto')

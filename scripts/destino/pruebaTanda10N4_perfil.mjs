@@ -25,7 +25,7 @@ console.log('1. El código')
 {
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
   debe(!/cuerpoDeSiempre|CabeceraDeSiempre|MapaMisViajes/.test(sheet), 'viejo', 'PerfilSheet ya no lleva el cuerpo de siempre ni decide entre dos perfiles')
-  debe(/<CuerpoConLogros /.test(sheet) && /<PerfilEsqueleto/.test(sheet), 'viejo', 'PerfilSheet pinta el cuerpo único (con el esqueleto mientras baja)')
+  debe(/<CuerpoConLogros /.test(sheet) && /<EsperandoCarga/.test(sheet), 'viejo', 'PerfilSheet pinta el cuerpo único (con la pantalla de carga mientras baja, V97d)')
   for (const f of ['CabeceraDeSiempre', 'FilaDeViaje', 'MapaMisViajes', 'CifrasDelMapa']) debe(!fs.existsSync(`src/components/perfil/${f}.tsx`), 'viejo', `${f}.tsx ya no existe`)
   // Nada de «Abierto» como pastilla de un viaje, ni del Perfil viejo, en ningún sitio de src.
   const quedan = []

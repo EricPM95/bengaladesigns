@@ -13,15 +13,18 @@ import { fraseDelPlazo } from '../../../lib/reclamar'
 import { subirMiFoto } from '../../../lib/companero'
 import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
 import { Chapa, Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
+import { BOTON_ORO } from '../../ui/botonesOro'
 import { ORDEN_EMBLEMAS_LANZAROTE, idDeDibujoLanzarote } from '../dibujos/emblemasLanzarote'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { BanderaRedonda } from '../../ui/BanderaRedonda'
 import { BTN_CAM_ORO } from '../visto/Hojas'
 import { conDe } from '../pantallas/destino/formato'
-import { datosDelResumenViaje, fotosSinRepetir, fotosSinRepetirPorUrl } from './datosDelResumenViaje'
+import { datosDelResumenViaje, fotosSinRepetir, fotosSinRepetirPorUrl, viajeSinNadaGanado } from './datosDelResumenViaje'
+import { PantallaDeCarga, useEsperaLarga } from '../../ui/PantallaDeCarga'
+import { useFotoDeDestino } from '../pantallas/destino/useFotoDeDestino'
 import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
 import { fila } from './textosResumen'
-import { datosDePrueba, estadoGuardado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { datosDePrueba, estadoGuardado, olvidarPeticionDelEstado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
 import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -109,7 +112,9 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const [estado, setEstado] = useState<EstadoLogros | null>(() => ejemplo?.estado ?? estadoGuardado(tripId))
   const [resumen, setResumen] = useState<ResumenLogros | null>(() => ejemplo?.resumen ?? resumenGuardado(tripId))
   const [viajero, setViajero] = useState<LogrosViajero | null>(() => ejemplo?.viajero ?? viajeroGuardado())
-  const [cargado, setCargado] = useState(Boolean(ejemplo))
+  // (V97d §6) «cargando» (esperando, también los reintentos), «listo» o «fallo» (tres intentos sin respuesta: [Reintentar]). Nunca «no hay nada» por datos que no han llegado.
+  const [fase, setFase] = useState<'cargando' | 'listo' | 'fallo'>(ejemplo ? 'listo' : 'cargando')
+  const [intento, setIntento] = useState(0)
   const [hojaSorpresas, setHojaSorpresas] = useState(false)
   const [album, setAlbum] = useState(false)
   // (V38, V79) Tocar un logro de viajero, una medalla o una colección abre SU ficha: la misma pieza de la pestaña Logros (`FichaHoja` / `FichaGrande`, dentro de HojasDeLogros), no una copia. Lo ganado (`useGanados`) es lo mismo que enseña esa pestaña.
@@ -127,17 +132,40 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   useEffect(() => {
     if (ejemplo) return undefined
     let vivo = true
-    void Promise.all([pedirEstado(tripId), pedirResumen(tripId, null), pedirViajero()]).then(([e, r, v]) => {
-      if (!vivo) return
-      setEstado((p) => e ?? p)
-      setResumen((p) => r ?? p)
-      setViajero((p) => v ?? p)
-      setCargado(true)
-    })
+    let reloj: number | undefined
+    // Sin viaje elegido todavía (la cuenta aún carga el viaje): se espera, no se dice «no hay nada». Si no aparece en 8 s, [Reintentar].
+    if (!tripId) {
+      setFase((f) => (f === 'listo' ? f : 'cargando'))
+      reloj = window.setTimeout(() => vivo && setFase('fallo'), 8000)
+      return () => {
+        vivo = false
+        window.clearTimeout(reloj)
+      }
+    }
+    // Consulta: el estado, el resumen y el viajero (≈30-60 KB en total) al abrir; si el estado no llega, se repite hasta 3 veces (a 1,5 s y a 3 s) y luego sale [Reintentar]: nunca en bucle.
+    const pedir = (n: number): void => {
+      void Promise.all([pedirEstado(tripId), pedirResumen(tripId, null), pedirViajero()]).then(([e, r, v]) => {
+        if (!vivo) return
+        setResumen((p) => r ?? p)
+        setViajero((p) => v ?? p)
+        if (e) {
+          setEstado((p) => e ?? p)
+          setFase('listo')
+        } else if (n < 3) {
+          olvidarPeticionDelEstado(tripId)
+          reloj = window.setTimeout(() => vivo && pedir(n + 1), n * 1500)
+        } else {
+          setFase((f) => (estadoGuardado(tripId) ? 'listo' : f === 'listo' ? f : 'fallo'))
+        }
+      })
+    }
+    setFase((f) => (f === 'fallo' ? 'cargando' : f))
+    pedir(1)
     return () => {
       vivo = false
+      window.clearTimeout(reloj)
     }
-  }, [tripId])
+  }, [tripId, intento])
   // (V94b) El resumen del viaje se ha visto: su notificación ya no sale (el del estudio, no).
   useEffect(() => {
     if (!ejemplo) anotarResumenVisto(tripId, 'viaje')
@@ -186,6 +214,10 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V86d) Nunca la misma foto dos veces en la tira (la misma foto guardada dos veces, o con dos direcciones firmadas distintas).
   const miniaturas = fotosSinRepetir(listaDeFotos).filter((f) => urlParaMostrar(f)).slice(0, 4)
   const medalla = d?.medalla ?? null
+  const sinNada = !ejemplo && viajeSinNadaGanado(d)
+  const esperando = (!estado || !d) && fase !== 'fallo'
+  const esperaLarga = useEsperaLarga(esperando)
+  const fotoDelDestino = useFotoDeDestino(estado?.destino ?? '', ciudad)
   const abrirDeLogro = (clave: string) => !ejemplo && abrirFicha(clave)
   // (V84) LA MISMA PIEZA que el resumen del día (`CuerpoDeResumen`): lo de todo el viaje, ordenado en filas.
   const pedazosTotal = d ? d.colecciones.reduce((n, c) => n + c.mas, 0) : 0
@@ -326,12 +358,20 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   return (
     <>
       {!estado || !d ? (
-        <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-          <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)', width: 48, height: 48, border: 'none', background: 'transparent', color: '#1C2230', cursor: 'pointer' }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-          <div style={{ margin: 'auto', font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)', textAlign: 'center', padding: 24 }}>{cargado ? 'Todavía no hay nada que enseñar de este viaje.' : 'Preparando tu resumen…'}</div>
-        </div>
+        // (V97d §6) Sin datos: nada los primeros ~0,5 s y luego la pantalla de carga (la misma de toda la app); solo con tres intentos fallidos sale el aviso con [Reintentar]. Nunca «Todavía no hay nada que enseñar».
+        fase === 'fallo' ? (
+          <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-sin-conexion style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
+            <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
+            <span style={{ font: "400 26px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>No se ha podido cargar tu resumen</span>
+            <span style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Comprueba la conexión e inténtalo de nuevo.</span>
+            <button type="button" data-reintentar-resumen onClick={() => setIntento((n) => n + 1)} style={{ ...BOTON_ORO, height: 52, padding: '0 28px', border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>Reintentar</button>
+          </div>
+        ) : esperaLarga ? (
+          <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-cargando style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4' }}>
+            <PantallaDeCarga tono="crema" />
+            <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)', zIndex: 6 }} />
+          </div>
+        ) : null
       ) : (
         <CuerpoDeResumen
           tipo="viaje"
@@ -347,6 +387,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           extra={extra}
           secretos={d.secretos && secretos ? d.secretos : null}
           compartir={{ texto: 'Compartir mi viaje', alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' }), datos: { 'data-resumen-compartir': '' } }}
+          vacio={sinNada ? { foto: fotoDelDestino, ciudad, medalla: medalla?.id ?? estado.sellos[0]?.id ?? estado.destino, grado: (medalla?.grado ?? null) as GradoDeSello | null, cifras: (hayCifras ? cifras : []).map((c) => ({ n: String(cifraQueSube(Number(c.n), progreso)), l: c.l })), sorpresas: hayPlazo && lista.length > 0 ? { titulo: `${lista.length === 1 ? 'Te queda 1 sorpresa' : `Te quedan ${lista.length} sorpresas`} por reclamar`, detalle: hastaCuando ?? null, alTocar: () => setHojaSorpresas(true) } : null } : null}
           granate={tripId ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': yaEstampado ? 'ver' : 'estampar' } } : null}
           // (V86d) Fuera «Ver todos mis logros» del pie del viaje (abría «Tus logros en…» y ya no hace falta): el pie queda con [Compartir mi viaje] y [Ver mi pasaporte].
           enlaces={[]}

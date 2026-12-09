@@ -17,6 +17,8 @@ import { BilleteDelSorteo } from '../sorteo/Billete'
 import { SORTEO_VISIBLE } from '../../../../lib/sorteo'
 import { TarjetaPasaporte } from './TarjetaPasaporte'
 import { useLogrosPantallas } from '../useLogrosPantallas'
+import { precargarPantallasDeLogros } from '../PantallasHost'
+import { ConCarga } from '../../../ui/PantallaDeCarga'
 import { elegirTitulo, pedirPerfil, type PerfilLogros } from './api'
 import { ElegirTitulo } from './ElegirTitulo'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
@@ -74,6 +76,9 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const [verTodos, setVerTodos] = useState(false)
   // (V96c) Lo ganado (la MISMA fuente de «Todos mis logros»): de ahí salen las cifras de «Mis logros». Lo último que se vio sale al instante (guardado en el móvil).
   const ganados = useGanados((s) => s.datos)
+  const estadoDeGanados = useGanados((s) => s.estado)
+  // (V97d) El perfil no ha podido llegar y no había nada guardado: solo entonces se enseña el esqueleto de siempre (con los viajes de este móvil); mientras tanto, la pantalla de carga.
+  const [falloElPerfil, setFalloElPerfil] = useState(false)
   const editando = usePerfilUi((s) => s.editando)
   const pedirEliminar = useEliminarViaje((s) => s.pedir)
   const pantallas = useLogrosPantallas((s) => s.pila.length)
@@ -92,7 +97,11 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       if (!vivo) return
       // Lo guardado era de otra cuenta: fuera.
       if (guardado && uid && guardado.uid !== uid) setPerfil((prev) => (prev === guardado.perfil ? null : prev))
-      if (!p) return
+      if (!p) {
+        setFalloElPerfil(true)
+        return
+      }
+      setFalloElPerfil(false)
       guardarPerfil(uid, p)
       setPerfil((prev) => (mismoPerfil(prev, p) ? prev : p))
     })()
@@ -107,6 +116,11 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     if (!conLogros || perfilInicial) return
     void useGanados.getState().cargar(true)
   }, [conLogros, perfilInicial])
+
+  // (V97d) En reposo, baja los archivos de las pantallas que se abren desde aquí (sin Supabase: son archivos de la app) para que al tocarlas no se vea el Perfil un momento.
+  useEffect(() => {
+    if (conLogros) precargarPantallasDeLogros()
+  }, [conLogros])
 
   // El pasaporte de este móvil (sin logros): lo que cuentan los viajes guardados; no abre el pasaporte por dentro, que es de los logros.
   const pasaporteLocal = useMemo(() => {
@@ -235,7 +249,10 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     )
   }
 
-  // Sin nada guardado y mientras llegan los datos: el perfil nuevo vacío y, debajo, los viajes de este móvil.
+  // (V97d) NUNCA un Perfil a medias que luego salta: sin nada guardado, ni el perfil vacío de mentira ni la tarjeta «Mis logros» apareciendo después. Se espera (con la pantalla de carga si pasa de ~0,5 s) hasta tener el perfil y lo ganado;
+  // si lo ganado no puede llegar, el Perfil sale sin esa tarjeta; si el perfil no puede llegar, el esqueleto de siempre con los viajes de este móvil.
+  const esperandoGanados = !perfilInicial && !ganados && estadoDeGanados !== 'error'
+  if ((!perfil && !falloElPerfil) || (perfil && esperandoGanados)) return <ConCarga cargando cubre={false} tono="crema">{null}</ConCarga>
   if (!perfil) {
     return (
       <>

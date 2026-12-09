@@ -73,8 +73,9 @@ async function pruebaPiezas(version) {
       await a.evaluar(`window.__pruebaFallo = ${JSON.stringify(nombre)}; true`)
       await modo(a, 'bookings')
       debe(!(await hayAlgoHaIdoMal(a)), 'reservas', `con «${nombre}» roto NO sale «Algo ha ido mal»`)
-      const cabecera = await a.evaluar("Boolean(document.querySelector('[data-titulo-reservas]')) && /Reservas/.test(document.querySelector('[data-titulo-reservas]').innerText)")
-      debe(cabecera, 'reservas', `con «${nombre}» roto la pantalla RESERVAS sigue (su título está)`)
+      // V97d: sin título «Reservas»; la pantalla sigue si está su botón [+ Añadir una reserva].
+      const cabecera = await a.evaluar("Boolean(document.querySelector('[data-anadir-una-reserva]')) || Boolean(document.querySelector('[data-blk]'))")
+      debe(cabecera, 'reservas', `con «${nombre}» roto la pantalla RESERVAS sigue (su pantalla está)`)
       const otros = await a.evaluar("document.querySelectorAll('[data-blk]').length")
       debe(otros >= 1, 'reservas', `con «${nombre}» roto los demás bloques siguen (${otros} bloques)`)
       await a.evaluar('window.__pruebaFallo = undefined; true')

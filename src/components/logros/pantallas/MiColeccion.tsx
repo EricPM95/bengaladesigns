@@ -94,12 +94,12 @@ function Hueco({ l, abrir }: { l: LogroDeColeccion; abrir: () => void }): ReactN
   const conPasos = pasos > 1 && hechos < pasos
   const pct = pasos > 0 ? Math.round((Math.min(hechos, pasos) / pasos) * 100) : 0
   return (
-    <button type="button" data-hueco-de-coleccion={l.id} data-con-barrita={conPasos ? '1' : '0'} onClick={abrir} style={{ height: 216, border: '1px solid rgba(243,213,154,.16)', borderRadius: 22, background: hay ? 'linear-gradient(180deg,rgba(255,253,248,.08),rgba(255,253,248,.025))' : 'rgba(0,0,0,.18)', padding: '12px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'inherit' }}>
-      <span style={{ position: 'relative', width: 116, height: 116, borderRadius: '50%', background: 'radial-gradient(circle at 50% 60%,#080B1A,#12183A 70%)', boxShadow: 'inset 0 5px 10px rgba(0,0,0,.75),0 1px 0 rgba(243,213,154,.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <button type="button" data-hueco-de-coleccion={l.id} data-con-barrita={conPasos ? '1' : '0'} onClick={abrir} style={{ height: 236, border: '1px solid rgba(243,213,154,.16)', borderRadius: 22, background: hay ? 'linear-gradient(180deg,rgba(255,253,248,.08),rgba(255,253,248,.025))' : 'rgba(0,0,0,.18)', padding: '12px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'inherit' }}>
+      <span style={{ position: 'relative', width: 132, height: 132, borderRadius: '50%', background: 'radial-gradient(circle at 50% 60%,#080B1A,#12183A 70%)', boxShadow: 'inset 0 5px 10px rgba(0,0,0,.75),0 1px 0 rgba(243,213,154,.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {hay ? (
           <span style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.6))', display: 'flex' }}><ChapaDe l={l} tam={104} /></span>
         ) : (
-          <span style={{ width: 92, height: 92, borderRadius: '50%', border: '1.5px dashed rgba(243,213,154,.3)', boxShadow: 'inset 0 2px 4px rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(243,213,154,.4)' }}>
+          <span style={{ width: 87, height: 87, borderRadius: '50%', border: '1.5px dashed rgba(243,213,154,.3)', boxShadow: 'inset 0 2px 4px rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(243,213,154,.4)' }}>
             <IconoDeHueco id={l.id} />
           </span>
         )}

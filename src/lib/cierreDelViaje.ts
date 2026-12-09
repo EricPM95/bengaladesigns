@@ -64,6 +64,34 @@ export function prepararLaVuelta(tripId: string, abrir = true): boolean {
   }
 }
 
+/**
+ * (V97d §6) Los datos del resumen, LISTOS antes de abrirlo: se pide el estado del viaje (el que usa el resumen; la misma petición, sin duplicar: `pedirEstado` la comparte) con un tope de 4 s.
+ * Si llega, el resumen abre con todo puesto; si no llega, abre igualmente y él mismo enseña la pantalla de carga y reintenta (nunca «Todavía no hay nada que enseñar»).
+ * Consulta: GET /api/logros/estado, una vez por viaje al abrir el resumen (≈30-60 KB; la misma que haría el resumen).
+ */
+async function tenerListosLosDatos(tripId: string): Promise<void> {
+  try {
+    const { pedirEstado } = await import('../components/logros/momentos/api')
+    await Promise.race([pedirEstado(tripId), new Promise<void>((f) => window.setTimeout(f, 4000))])
+  } catch {
+    /* sin datos: el resumen reintenta por su cuenta */
+  }
+}
+
+/** (V97d §6) Los viajes cuyo resumen se está preparando ahora mismo: aunque lo pidan dos piezas a la vez (HOY y el botón, o dos montajes de HOY), se abre UNA vez. */
+const enMarcha = new Set<string>()
+
+function abrirCuandoEstenLosDatos(tripId: string): void {
+  if (enMarcha.has(tripId)) return
+  enMarcha.add(tripId)
+  void avisarViajeAcabado(tripId, true)
+    .then(() => tenerListosLosDatos(tripId))
+    .finally(() => {
+      enMarcha.delete(tripId)
+      abrirElResumenConLoGanado(tripId)
+    })
+}
+
 /** (V86b, V93c §4) Abre el resumen del viaje. Antes que él: la pantalla de los km (pide su turno la primera) y, después, la ronda de lo ganado (la meta de «La vuelta al mundo», logro de viajero). */
 function abrirElResumenConLoGanado(tripId?: string): void {
   const ui = useMomentosUI.getState()
@@ -78,14 +106,14 @@ export function cerrarMiViaje(tripId: string): void {
   poner(claveCerrado(tripId))
   poner(claveSalio(tripId))
   oyentes.forEach((f) => f())
-  void avisarViajeAcabado(tripId, true).finally(() => abrirElResumenConLoGanado(tripId))
+  abrirCuandoEstenLosDatos(tripId)
 }
 
 /** El resumen que sale solo, UNA vez por viaje: si aún no había salido, se apunta y se abre (devuelve true); si ya salió, no hace nada (false). */
 export function abrirElResumenUnaVez(tripId: string): boolean {
-  if (resumenYaSalio(tripId)) return false
+  if (resumenYaSalio(tripId) || enMarcha.has(tripId)) return false
   poner(claveSalio(tripId))
-  void avisarViajeAcabado(tripId, true).finally(() => abrirElResumenConLoGanado(tripId))
+  abrirCuandoEstenLosDatos(tripId)
   return true
 }
 

@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { useEffect, type ReactNode } from 'react'
 import { Capa } from './Capa'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -36,7 +37,7 @@ export default function SitiosUnicos(_: { pantalla: PantallaDe<'sitios_unicos'> 
         </div>
         <main className="vt-oculto" data-sitios-unicos-pantalla style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '12px 16px calc(env(safe-area-inset-bottom,0px) + 32px)' }}>
           {!g ? (
-            <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(255,253,248,.6)', margin: '40px 24px' }}>Un momento…</p>
+            <EsperandoCarga tono="marino" />
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10, alignItems: 'start' }}>
               {paises.map((p) => (

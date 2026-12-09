@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Capa } from './Capa'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -52,7 +53,7 @@ export default function TodosMisLogros({ pantalla }: { pantalla: PantallaDe<'tod
             <TodosLista g={datos} />
           )
         ) : (
-          <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: oscura ? 'rgba(255,253,248,.6)' : 'rgba(28,34,48,.6)', margin: '40px 24px' }}>{estado === 'error' ? 'Todavía no hay logros que enseñar.' : 'Un momento…'}</p>
+          estado === 'error' ? <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: oscura ? 'rgba(255,253,248,.6)' : 'rgba(28,34,48,.6)', margin: '40px 24px' }}>Todavía no hay logros que enseñar.</p> : <EsperandoCarga tono={oscura ? 'marino' : 'crema'} />
         )}
         {datos && <HojasDeLogros g={datos} />}
       </div>

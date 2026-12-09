@@ -130,7 +130,8 @@ console.log('Recuerdos')
 {
   const t = leer('src/components/route/fotos/TarjetaRecuerdos.tsx')
   ok(/\[0, 1, 2\]/.test(t) && /dashed/.test(t) && /nombre="camara"/.test(t), '5a no hay tres cuadros con borde de rayas y cámara')
-  ok(/en tu mapa de viajes, en tu perfil\./.test(t) && /nombresDeDestinos/.test(t) && /nombre="mapa"/.test(t), '5b falta la línea del mapa')
+  // V97d (Eric, 9-dic): la línea del «mapa de viajes» pasa a «Sube tus fotos del viaje y guárdalas en tu perfil».
+  ok(/Sube tus fotos del viaje y guárdalas en tu perfil/.test(t) && /nombre="mapa"/.test(t), '5b falta la línea de subir las fotos')
   ok(/Subir mis fotos/.test(t) && /fotos\.length > 0/.test(t) && /Ver mis recuerdos/.test(t), '5c faltan [Subir mis fotos] o [Ver mis recuerdos] con fotos')
   ok(/Una foto por parada/.test(t), '5d falta «Una foto por parada» en la gratis')
   ok(/<TarjetaRecuerdos /.test(leer('src/components/route/hoy/HoyDespues.tsx')), '5e HOY después no usa la misma tarjeta')

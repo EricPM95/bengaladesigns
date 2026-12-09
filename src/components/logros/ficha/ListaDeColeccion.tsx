@@ -1,3 +1,4 @@
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchPlacePhoto } from '../../../lib/placePhoto'
 import { urlEstable } from '../../../lib/urlsFirmadas'
@@ -176,6 +177,6 @@ export function ListaDeColeccionPedida({ destino, coleccion, ciudad, tripId }: {
       vivo = false
     }
   }, [destino, coleccion, id])
-  if (!datos) return <span style={{ display: 'block', padding: '14px 4px', font: "400 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>Un momento…</span>
+  if (!datos) return <EsperandoCarga />
   return <ListaDeColeccion destino={destino} coleccion={coleccion} ciudad={ciudad || datos.ciudad} tripId={id} sitios={datos.sitios.map((x) => ({ sitio: x.sitio, nombre: x.nombre, visto: x.visto }))} />
 }

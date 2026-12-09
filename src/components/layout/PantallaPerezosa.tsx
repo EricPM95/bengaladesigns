@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode } from 'react'
-import { useRouteStore } from '../../store/useRouteStore'
+import { PantallaDeCarga, useEsperaLarga } from '../ui/PantallaDeCarga'
 
 /**
  * MIENTRAS LLEGA UNA PANTALLA (Tanda 8B, 4b). La primera vez que se abre una pantalla partida (la ruta, Mis viajes…) se baja en ese momento; mientras llega se ve el mismo fondo de la app
@@ -7,23 +7,12 @@ import { useRouteStore } from '../../store/useRouteStore'
  * que vuelve a pedirla (una carga fallida no se puede reintentar con `lazy` tal cual, así que cada reintento crea una nueva).
  */
 
-/** El fondo de espera: la cabecera de la app (solo el destino) y unas barras. Sin textos de carga: es un instante. */
+/** (V97d) El fondo de espera: nada los primeros ~0,5 s (si la pantalla llega antes, no se ve nada) y después la pantalla de carga de toda la app (antes, la cabecera con barras grises que luego saltaban). */
 export function Cargando() {
-  const destino = useRouteStore((s) => s.route?.destination)
+  const larga = useEsperaLarga(true)
   return (
-    <div className="flex h-dvh flex-col bg-bg" role="status" aria-label="Cargando">
-      <div className="flex shrink-0 items-center gap-1 pb-2.5 pl-5 pr-2.5 pt-1">
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          {destino ? <span className="truncate font-display text-[30px] leading-none text-text">{destino}</span> : <span className="h-[30px] w-40 animate-pulse rounded-lg bg-text/[.07]" />}
-          <span className="h-[11px] w-28 animate-pulse rounded bg-text/[.07]" />
-        </span>
-        <span className="h-11 w-11 shrink-0" />
-      </div>
-      <div className="flex flex-col gap-3 px-4 pt-2" aria-hidden="true">
-        <span className="h-36 animate-pulse rounded-[28px] bg-text/[.06]" />
-        <span className="h-20 animate-pulse rounded-[22px] bg-text/[.05]" />
-        <span className="h-20 animate-pulse rounded-[22px] bg-text/[.05]" />
-      </div>
+    <div className="relative h-dvh w-full bg-bg" role="status" aria-label="Cargando">
+      {larga && <PantallaDeCarga tono="crema" />}
     </div>
   )
 }

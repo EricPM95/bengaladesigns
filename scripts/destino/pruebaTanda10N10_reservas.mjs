@@ -106,7 +106,8 @@ try {
   await ev("window.__ruta.setState((s) => ({ route: { ...s.route, arrivalFlightTime: null, departureFlightTime: null, arrivalPointId: null, departurePointId: null, arrivalPrecio: null, departurePrecio: null, cuentasEntre: undefined, pagadoPorDe: undefined, accommodationZone: null } })); true")
   await irAReservas()
   const titulo = await ev("document.querySelector('[data-titulo-reservas]')?.innerText.replace(/\\s+/g, ' ') ?? null")
-  debe(titulo === 'Reservas', '7a', `el título es «Reservas» solo, sin línea debajo (${titulo})`)
+  // V97d (Eric, 9-dic): antes el título era «Reservas» solo; ahora RESERVAS no lleva título ni cruz.
+  debe(titulo === null, '7a', `RESERVAS ya no lleva título (${titulo})`)
   const alturas = await ev("['llegada', 'aloj', 'entradas'].map((b) => Math.round(document.querySelector('[data-blk=\"' + b + '\"]')?.getBoundingClientRect().height ?? 0))")
   // 10S6 (antes → ahora → decisión de Eric, 31-oct: bloque como Design): antes las tres ≥ 76 px; ahora Llegada y Alojamiento siguen ≥ 76 y la de Entradas mide lo que la cabecera oscura de Design (14 + 46 + 14 = 74 px), así que ≥ 72.
   // antes → ahora → decisión de Eric (10S8, 31-oct): Alojamiento también mide lo que su cabecera de Design (14 + 44 + 14 = 72-74 px): antes ≥ 76, ahora ≥ 72 como Entradas; Llegada y vuelta sigue ≥ 76.

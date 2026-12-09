@@ -1,4 +1,4 @@
-import { botonChampan } from '../../../lib/marcaBoton'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { limiteDeFotos, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
 import { pagoActivo } from '../../../lib/pago'
@@ -50,12 +50,11 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
         {hijos}
       </button>
     )
-  const destinos = nombresDeDestinos(route.destination)
   const cuadros = [0, 1, 2].map((i) => ultimas[i] ?? null)
   return (
     <CajaBlanca>
       <CabeceraCaja icono="camara" titulo="Guarda tus recuerdos" />
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: '1.4fr 1fr', gridTemplateRows: '64px 64px' }}>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: '1.55fr 1fr', gridTemplateRows: '60px 60px' }}>
         {cuadros.map((foto, i) => {
           const grande = i === 0
           const forma = `${grande ? 'row-span-2 rounded-2xl' : 'rounded-[14px]'} relative overflow-hidden`
@@ -80,24 +79,20 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
         <span className="mt-px flex-none" style={{ color: 'rgb(var(--accent-hover))' }}>
           <Icono nombre="mapa" size={16} />
         </span>
-        Sube tus fotos y {destinos.texto} {destinos.varios ? 'quedan' : 'queda'} en tu mapa de viajes, en tu perfil.
+        Sube tus fotos del viaje y guárdalas en tu perfil
       </span>
       {subirFotos(
         'Subir mis fotos del viaje',
-        'flex h-[50px] w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98]',
+        'flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold transition-transform active:scale-[.98]',
         <>
           <Icono nombre="camara" size={18} />
           Subir mis fotos
         </>,
-        { claseContenedor: 'flex w-full flex-col', style: botonChampan() },
+        { claseContenedor: 'flex w-full flex-col', style: { ...BOTON_CLARO, border: '1.5px solid #D9B66A' } },
       )}
       {fotos.length > 0 && (
-        <button
-          type="button"
-          onClick={() => abrirAlbum(route.id)}
-          className="flex h-11 items-center justify-center rounded-full border border-text/15 text-[14px] font-medium text-text transition-transform active:scale-[.98]"
-        >
-          Ver mis recuerdos
+        <button type="button" onClick={() => abrirAlbum(route.id)} className="flex h-9 items-center justify-center text-[13px] font-semibold" style={{ color: '#7A5200' }}>
+          Ver mis recuerdos ›
         </button>
       )}
       {unaPorParada && <p className="text-[12.5px] text-text-soft">Una foto por parada</p>}

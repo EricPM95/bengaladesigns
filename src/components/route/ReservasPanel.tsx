@@ -28,7 +28,6 @@ import { CocheDeViaje } from './reservas/CocheDeViaje'
 import { AnadirReservaHost, BotonAnadirUnaReserva } from './reservas/AnadirReserva'
 import { OtrasReservasDelViaje } from './reservas/OtrasReservas'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
-import { Icono } from '../ui/Icono'
 import { PiezaSegura } from '../PiezaSegura'
 import { diasDelViaje, textoDeDuracion } from '../../lib/duracionViaje'
 import { useEntradasDelGrupo, useReservasParaMi } from '../../hooks/useEntradasDelGrupo'
@@ -63,7 +62,7 @@ export function rangoDelViaje(route: Route): string {
  * Entradas y Free Tour, Excursiones y Útil para el viaje. El presupuesto NO se abre desde aquí abajo: solo desde la cartera de la cabecera (la de esta pantalla, `BotonCartera`). Todo lo de pago va detrás del mismo interruptor (`pagoActivo`, src/lib/pago.ts). En el ordenador, en dos columnas. Los viajes de varios
  * destinos conservan además el acordeón de cada destino. El % de «viaje listo» (useTripReadiness.ts) ya no sale en esta cabecera; solo queda el «!» de Reservas en la barra de abajo.
  */
-export function ReservasPanel({ route, onClose, onCambioDeVuelo }: ReservasPanelProps) {
+export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   const pago = usePagoActivo()
   // Tanda 10N §8: quien mira el viaje de otra persona ve ESTA MISMA pantalla; lo que comparte el grupo (llegada, vuelta, alojamiento) sale en gris y sin tocar; las entradas, cada uno las suyas.
   const grupo = useEntradasDelGrupo()
@@ -176,38 +175,10 @@ export function ReservasPanel({ route, onClose, onCambioDeVuelo }: ReservasPanel
   return (
     <AnimatePresence>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-10 flex flex-col overflow-hidden overflow-x-hidden bg-bg">
-        <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-4 md:px-8">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            title="Cerrar"
-            className="zona-toque flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full bg-bg-card text-accent"
-            style={{ border: '1.5px solid rgb(var(--accent))' }}
-          >
-            <Icono nombre="cerrar" size={18} />
-          </button>
-          <span className="flex min-w-0 flex-1 flex-col" data-titulo-reservas>
-            <span className="font-display" style={{ fontSize: 30, lineHeight: 1 }}>
-              Reservas
-            </span>
-          </span>
-          {/* (Tanda 10N §2: la cartera, la campana y el perfil están ya en la cabecera de arriba, la misma de todas las pestañas.) */}
-        </div>
-
-        <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-10 pt-2 md:px-8">
+        {/* (V97d) Sin título «Reservas» ni cruz: la barra del logo de arriba ya dice dónde estás y las pestañas de abajo sirven para salir. Lo primero es el contenido (la cuenta atrás, X de N y [+ Añadir una reserva]). */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-10 pt-4 md:px-8">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-3.5 md:max-w-[1120px]">
-            {/* Arriba del todo (Tanda 6z6b): la tarjeta oscura con SOLO la cuenta atrás (después del viaje no sale) y, aparte y debajo, la clara con lo que falta por reservar (solo con un destino). */}
-            <PiezaSegura nombre="RESERVAS: cuenta atrás">
-              <TarjetaCuentaAtras route={route} onPonFechas={abrirFechas} />
-            </PiezaSegura>
-            {unDestino && !viajeAcabado && (
-              <PiezaSegura nombre="RESERVAS: resumen del viaje">
-                <ResumenViaje fichas={fichas} onFicha={(bloque, ficha) => pedir(bloque, undefined, undefined, ficha.tarjeta)} />
-              </PiezaSegura>
-            )}
-
-            {/* (V75, R1a) El botón ancho «+ Añadir una reserva», justo debajo de «X de N reservas listas»; su hoja solo reparte (cada tipo abre SU hoja). */}
+            {/* (V75, R1a) El botón ancho «+ Añadir una reserva», LO PRIMERO bajo la barra del logo (V97d, Eric: manda sobre R1a, que lo ponía debajo de «X de N»); su hoja solo reparte (cada tipo abre SU hoja). */}
             <PiezaSegura nombre="RESERVAS: Añadir una reserva">
               <BotonAnadirUnaReserva />
               <AnadirReservaHost
@@ -219,6 +190,16 @@ export function ReservasPanel({ route, onClose, onCambioDeVuelo }: ReservasPanel
                 }}
               />
             </PiezaSegura>
+
+            {/* Arriba del todo (Tanda 6z6b): la tarjeta oscura con SOLO la cuenta atrás (después del viaje no sale) y, aparte y debajo, la clara con lo que falta por reservar (solo con un destino). */}
+            <PiezaSegura nombre="RESERVAS: cuenta atrás">
+              <TarjetaCuentaAtras route={route} onPonFechas={abrirFechas} />
+            </PiezaSegura>
+            {unDestino && !viajeAcabado && (
+              <PiezaSegura nombre="RESERVAS: resumen del viaje">
+                <ResumenViaje fichas={fichas} onFicha={(bloque, ficha) => pedir(bloque, undefined, undefined, ficha.tarjeta)} />
+              </PiezaSegura>
+            )}
 
             <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div className="flex min-w-0 flex-col gap-3.5">

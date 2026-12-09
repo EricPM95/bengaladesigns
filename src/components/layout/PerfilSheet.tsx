@@ -15,8 +15,7 @@ import { useNumeroFotos } from '../../lib/useNumeroFotos'
 import { viajePorId, viajesDelPerfil, type ResumenViaje } from '../../lib/viajesPerfil'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { Creditos } from '../perfil/Creditos'
-import { PerfilEsqueleto } from '../perfil/PerfilEsqueleto'
-import { useMiNombreYFoto } from '../../store/useMiPerfil'
+import { EsperandoCarga } from '../ui/PantallaDeCarga'
 import { FichaDeViaje } from '../perfil/FichaDeViaje'
 import { NewTripSheet } from './NewTripSheet'
 
@@ -72,7 +71,6 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
   const fotos = useNumeroFotos(useMemo(() => viajes.map((v) => v.id), [viajes]))
   const ficha = viajePorId(viajes, albumDe)
   const hydrateTrip = useRouteStore((state) => state.hydrateTrip)
-  const yo = useMiNombreYFoto()
 
   // (Tanda 6y5) [Abrir este viaje]: carga el viaje guardado en la app y cierra el Perfil. El que ya está abierto, solo cierra el Perfil.
   const abrirViaje = (viaje: ResumenViaje) => {
@@ -93,7 +91,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
             <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[132px] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
-                <Suspense fallback={<PerfilEsqueleto nombre={yo.tieneNombre ? yo.nombre : null} />}>
+                <Suspense fallback={<EsperandoCarga />}>
                   <CuerpoConLogros viajes={viajes} fotos={fotos} rutaAbiertaId={rutaAbierta?.id ?? null} onAbrirAlbum={abrirAlbum} onAbrirViaje={abrirViaje} />
                 </Suspense>
                 {/* Tanda 10N4: un solo Perfil para todos; los logros apagados solo le quitan lo de los logros. */}

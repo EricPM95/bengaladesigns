@@ -179,7 +179,7 @@ const medirChapas = (raiz) => `(() => {
       l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); bo = Math.max(bo, q.bottom)
     })
     // Los exclusivos (capas de CSS en 3D) no se miden por trazos: su marco llena la caja y se escala a mano.
-    return { w: Math.round(b.width), h: Math.round(b.height), llena: c.dataset.llenadoFijo ? +(0.9 / Number(c.dataset.llenadoFijo)).toFixed(2) * Number(c.dataset.llenadoFijo) : r > l ? +(Math.max(r - l, bo - t) / b.width).toFixed(2) : null, fijo: Boolean(c.dataset.llenadoFijo), medido: c.dataset.llenado ?? null }
+    return { w: Math.round(b.width), h: Math.round(b.height), circulo: c.dataset.circulo ? Number(c.dataset.circulo) : null, llena: c.dataset.llenadoFijo ? +(0.9 / Number(c.dataset.llenadoFijo)).toFixed(2) * Number(c.dataset.llenadoFijo) : r > l ? +(Math.max(r - l, bo - t) / b.width).toFixed(2) : null, fijo: Boolean(c.dataset.llenadoFijo), medido: c.dataset.llenado ?? null }
   })
 })()`
 
@@ -359,8 +359,8 @@ const medirChapas = (raiz) => `(() => {
     const ch = await ev(medirChapas('[data-resumen-del-viaje] [data-logro-de-viajero]'))
     debe(ch.length >= 5, 'viajero', `salen ${ch.length} logros de viajero en el resumen`)
     debe(ch.length > 0 && ch.every((c) => c.w === ch[0].w && c.h === ch[0].h), 'viajero', `todos en una caja del mismo tamaño (${ch.map((c) => c.w + 'x' + c.h).join(', ')})`)
-    const llenas = ch.map((c) => c.llena).filter((x) => x != null)
-    debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.09 && Math.min(...llenas) >= 0.8 && Math.max(...llenas) <= 1.0, 'viajero', `el dibujo de cada uno llena su caja igual (${llenas.join(', ')}), sin que el marco de los exclusivos los agrande`)
+    const llenas = ch.map((c) => c.circulo).filter((x) => x != null)
+    debe(llenas.length >= 4 && Math.max(...llenas) - Math.min(...llenas) <= 0.01, 'viajero', `el CÍRCULO del dibujo de cada uno mide lo mismo (V97d: ${llenas.join(', ')})`)
     await ev("document.querySelector('[data-logro-de-viajero]').scrollIntoView({ block: 'center' }); true")
     await app.esp(600)
     await app.captura?.(`${CAPTURAS}/resumen_viajero.jpg`)
@@ -383,8 +383,8 @@ const medirChapas = (raiz) => `(() => {
     await app.esp(2500)
     const t = await ev(medirChapas('[data-todos] [data-tarjeta-de-viajero]'))
     debe(t.length >= 4 && t.every((c) => c.w === t[0].w && c.h === t[0].h), 'viajero', `en «Todos mis logros», todos los de viajero en una caja del mismo tamaño (${[...new Set(t.map((c) => c.w + 'x' + c.h))]}; ${t.length} logros)`)
-    const llenasT = t.map((c) => c.llena).filter((x) => x != null)
-    debe(llenasT.length >= 4 && Math.max(...llenasT) - Math.min(...llenasT) <= 0.09, 'viajero', `y el dibujo llena su caja igual (${[...new Set(llenasT)].join(', ')})`)
+    const llenasT = t.map((c) => c.circulo).filter((x) => x != null)
+    debe(llenasT.length >= 4 && Math.max(...llenasT) - Math.min(...llenasT) <= 0.01, 'viajero', `y el círculo del dibujo mide lo mismo (V97d: ${[...new Set(llenasT)].join(', ')})`)
     const llavesT = await ev('/\\{[a-z_]+\\}/i.test(document.body.innerText)')
     debe(!llavesT, 'llaves', 'ningún texto con {…} en «Todos mis logros»')
     await app.captura?.(`${CAPTURAS}/todos_viajero.jpg`)
