@@ -13,6 +13,11 @@ import {
 import { LogoPequeno } from '../ui/LogoJutrip'
 import { useUnirseUi } from '../../store/useUnirseUi'
 import { botonChampan } from '../../lib/marcaBoton'
+import { BOTON_ORO } from '../ui/botonesOro'
+import { MAPA_FIJO } from './mapaFijo'
+import { tiempoDeViaje } from './tiempoDeViaje'
+import { useTransportFeasibility } from '../../hooks/useTransportFeasibility'
+import { useRouteStore } from '../../store/useRouteStore'
 import { cityCode, countryOf } from './cityCode'
 import { aPantalla, cargarTierraDelMapa, curvaEntre, encuadrar, proyectar, type Camara } from './mapaMundo'
 import { buscar } from '../../lib/busqueda'
@@ -27,16 +32,22 @@ import { buscar } from '../../lib/busqueda'
 const CREMA = '#F6EFE0'
 const TARJETA = '#FFFDF8'
 const TINTA = '#1C2230'
-const ORO_CLARO = '#D8B98E'
 /** Tanda 10E: el oro oscuro #A67C52 solo en títulos grandes, bordes y rellenos sin letra pequeña; la letra pequeña va en el oro profundo. */
 const ORO_OSCURO = '#A67C52'
 const ORO_TEXTO = '#6F4E37'
-const MAR = '#BCD8EC'
-const PIN = '#D8B98E'
+/** (V98, Design «Origen Destino») El cielo del mapa se funde con el crema de la app; la tierra, en arena con su filo dorado. */
+const FONDO_MAPA = 'linear-gradient(180deg,#FFFFFF 0%,#F4F1E7 14%,#DCE6E4 34%,#E6EBE3 62%,#F6EFDF 84%)'
+const TIERRA = '#F3EAD2'
+const FILO_TIERRA = '#CDB57A'
+const ORO_ARCO = '#B58A2E'
+const ORO_PUNTO = '#A97C4E'
+const DORADO_CLARO = '#F3D59A'
+const DEGRADADO_ORIGEN = 'linear-gradient(160deg,#9CC8E4,#F0C98A 60%,#C46A4A)'
 const MONO = "'Geist Mono',monospace"
 const SERIF = "'Instrument Serif',serif"
-/** La Europa del principio: el centro del mapa antes de elegir nada (más cerca de Europa, a petición de Eric). */
-const EUROPA = proyectar(-8, 33)
+/** La Europa del principio: el centro del mapa antes de elegir nada. Es la vista de la imagen fija (`mapaFijo.ts`): la misma cámara, para que el cambio al mapa de verdad no se note. */
+const EUROPA: [number, number] = [MAPA_FIJO.cx, MAPA_FIJO.cy]
+const SPAN_INICIAL = MAPA_FIJO.span
 
 export interface InicialPrimeraPantalla {
   focus?: 'o' | 'd' | null
@@ -73,7 +84,7 @@ const reducirMovimiento = (): boolean => typeof window !== 'undefined' && Boolea
 
 export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, onNext, ancho, alto, totalPasos, onVolverAMiViaje, inicial, fase = 'elegir', transporte, progreso = 0, cargado = false, onCambiar }: Props) {
   const enTransporte = fase === 'transporte'
-  const destinos = useDestinosCurados()
+  const destinos = useDestinosCurados(false)
   const lista = useMemo<DestinoCurado[]>(() => destinos ?? [], [destinos])
   const [tierra, setTierra] = useState('')
   const [foco, setFoco] = useState<'o' | 'd' | null>(inicial?.focus ?? null)
@@ -83,12 +94,16 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
   const [buscando, setBuscando] = useState(false)
   const [email, setEmail] = useState('')
   const [aviso, setAviso] = useState<{ destino: string; estado: 'enviando' | 'hecho' | 'error'; texto?: string } | null>(null)
-  const [tocado, setTocado] = useState(false)
   const [, setCuadro] = useState(0)
   const reducir = useMemo(reducirMovimiento, [])
+  // (V98 b) El tiempo de viaje del primer paso («≈ 1 h 50 en avión»): de la MISMA respuesta que usa la pantalla de transporte (`useTransportFeasibility` la guarda por pareja: una sola pregunta) y de la MISMA cuenta (`tiempoDeViaje.ts`).
+  // Sin dato fiable, no se pone nada (ver `tiempoDeViaje`).
+  const arquetipo = useRouteStore((st) => st.archetype)
+  const { feasibility } = useTransportFeasibility(!enTransporte && origin && destination ? origin : null, !enTransporte && origin && destination ? destination : null)
+  const tiempo = useMemo(() => (origin && destination ? tiempoDeViaje(feasibility, arquetipo, origin, destination.name) : null), [feasibility, arquetipo, origin, destination])
 
   // --- el mapa: la cámara y los gestos ---
-  const cam = useRef<Camara>({ cx: EUROPA[0], cy: EUROPA[1], span: 900 })
+  const cam = useRef<Camara>({ cx: EUROPA[0], cy: EUROPA[1], span: SPAN_INICIAL })
   const usuario = useRef<Camara | null>(null)
   const cerca = useRef(false)
   const t0 = useRef(typeof performance !== 'undefined' ? performance.now() : 0)
@@ -99,12 +114,19 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
   const lienzo = useRef<HTMLDivElement>(null)
   const origenRef = useRef<HTMLInputElement>(null)
   const destinoRef = useRef<HTMLInputElement>(null)
-  const alto600 = Math.round(alto * 0.71)
-  const anclaY = Math.round(alto * 0.355)
+  // (V98) El mapa llena la pantalla. `anclaY` = a qué altura cae el centro de la cámara: en la imagen fija de Design (alto × 0,406); al trazar la ruta sube (la tarjeta de transportes es más alta). Se mueve suave, como la cámara.
+  const anclaObjetivo = Math.round(alto * (enTransporte ? 0.36 : 0.406))
+  const ancla = useRef(Math.round(alto * 0.406))
+  const [fijo, setFijo] = useState(true)
 
   useEffect(() => {
     let vivo = true
-    void cargarTierraDelMapa().then((d) => vivo && setTierra(d))
+    void cargarTierraDelMapa().then((d) => {
+      if (!vivo) return
+      setTierra(d)
+      // La imagen fija se queda un instante encima (el mapa de verdad se pinta debajo, igual) y se quita: el cambio no se nota.
+      setTimeout(() => vivo && setFijo(false), 350)
+    })
     void emailDeMiCuenta().then((e) => vivo && e && setEmail((actual) => actual || e))
     return () => {
       vivo = false
@@ -114,6 +136,21 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
   const xyO = origin ? proyectar(origin.coordinates.lng, origin.coordinates.lat) : null
   const xyD = destination ? proyectar(destination.coordinates.lng, destination.coordinates.lat) : null
 
+  // (V98) La vista de arriba del todo: la de la imagen fija (Europa, el Mediterráneo y el norte de África). Los destinos salen de los datos: si uno nuevo no cabe en esa vista (Tokio, Nueva York), la cámara se aleja
+  // lo justo para que quepan todos (con muchos destinos, las pantallas 04 y 05 de Design —agrupar por zonas— irán aquí; hoy no se hacen).
+  const vistaDeTodos = useMemo<Camara>(() => {
+    const base: Camara = { cx: EUROPA[0], cy: EUROPA[1], span: SPAN_INICIAL }
+    if (lista.length === 0) return base
+    const pts = lista.map((d) => proyectar(d.lng, d.lat))
+    const x0 = Math.min(...pts.map((p) => p[0]))
+    const x1 = Math.max(...pts.map((p) => p[0]))
+    const y0 = Math.min(...pts.map((p) => p[1]))
+    const y1 = Math.max(...pts.map((p) => p[1]))
+    const cabe = (p: [number, number]) => Math.abs(p[0] - base.cx) < SPAN_INICIAL * 0.42 && p[1] > base.cy - SPAN_INICIAL * 0.2 && p[1] < base.cy + SPAN_INICIAL * 0.5
+    if (pts.every(cabe)) return base
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 + 20, span: Math.min(2400, Math.max(SPAN_INICIAL, (x1 - x0) * 1.5 + 90, ((y1 - y0) * 1.5 + 90) * (ancho / (alto * 0.4)))) }
+  }, [lista, ancho, alto])
+
   const objetivo = useCallback((): Camara => {
     if (usuario.current) return usuario.current
     if (xyO && xyD) {
@@ -122,8 +159,8 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
       return f
     }
     if (xyD) return { cx: xyD[0], cy: xyD[1] - 10, span: 210 }
-    return { cx: EUROPA[0], cy: EUROPA[1], span: 760 }
-  }, [xyO, xyD, ancho, alto, enTransporte])
+    return vistaDeTodos
+  }, [xyO, xyD, ancho, alto, enTransporte, vistaDeTodos])
 
   // Al cambiar origen o destino, se suelta lo que el viajero había arrastrado y la cámara va hacia el encuadre nuevo; con los dos puestos y lejos, a los 3,6 s se acerca al destino.
   const claveDeLugares = `${origin?.coordinates.lat},${origin?.coordinates.lng}|${destination?.coordinates.lat},${destination?.coordinates.lng}`
@@ -148,7 +185,6 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [claveDeLugares])
 
-  const hayCurva = Boolean(xyO && xyD)
   useEffect(() => {
     let raf = 0
     const bucle = () => {
@@ -157,25 +193,26 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
       const dx = t.cx - c.cx
       const dy = t.cy - c.cy
       const ds = t.span - c.span
-      const moviendo = Math.abs(dx) + Math.abs(dy) + Math.abs(ds) > 0.3
+      const da = anclaObjetivo - ancla.current
+      const moviendo = Math.abs(dx) + Math.abs(dy) + Math.abs(ds) + Math.abs(da) > 0.3
       if (moviendo) {
         const k = reducir ? 1 : 0.07
         c.cx += dx * k
         c.cy += dy * k
         c.span += ds * k
+        ancla.current += da * k
       }
-      if (moviendo || (hayCurva && !reducir)) setCuadro((n) => (n + 1) % 1_000_000)
+      if (moviendo) setCuadro((n) => (n + 1) % 1_000_000)
       raf = requestAnimationFrame(bucle)
     }
     raf = requestAnimationFrame(bucle)
     return () => cancelAnimationFrame(raf)
-  }, [objetivo, hayCurva, reducir])
+  }, [objetivo, reducir, anclaObjetivo])
 
   const zoom = useCallback((f: number) => {
     const c = cam.current
     c.span = Math.max(70, Math.min(2600, c.span * f))
     usuario.current = { ...c }
-    setTocado(true)
     setCuadro((n) => n + 1)
   }, [])
 
@@ -222,8 +259,7 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
         pinza0.current = d
       }
       usuario.current = { ...c }
-      setTocado(true)
-      setCuadro((n) => n + 1)
+        setCuadro((n) => n + 1)
     }
     const soltar = (e: PointerEvent) => {
       punteros.current.delete(e.pointerId)
@@ -337,81 +373,112 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
   // --- el dibujo ---
   const c = cam.current
   const k = ancho / c.span
+  const anclaY = Math.round(ancla.current)
   const listo = Boolean(origin && destination)
   const curva = xyO && xyD ? curvaEntre(xyO, xyD) : null
   const pO = xyO ? aPantalla(xyO, c, ancho, anclaY) : null
   const pD = xyD ? aPantalla(xyD, c, ancho, anclaY) : null
   const pC = curva ? aPantalla(curva.c, c, ancho, anclaY) : null
+  // (V98) El avión va en el punto medio del arco (Design 03), mirando hacia donde va.
   let avion: { x: number; y: number; ang: number } | null = null
-  if (pO && pD && pC) {
-    const tt = reducir ? 1 : Math.min(1, ((performance.now() - t0.current) % 5600) / 3000)
-    const e = tt < 0.5 ? 2 * tt * tt : 1 - Math.pow(-2 * tt + 2, 2) / 2
-    const bx = (1 - e) * (1 - e) * pO[0] + 2 * (1 - e) * e * pC[0] + e * e * pD[0]
-    const by = (1 - e) * (1 - e) * pO[1] + 2 * (1 - e) * e * pC[1] + e * e * pD[1]
-    const tx = 2 * (1 - e) * (pC[0] - pO[0]) + 2 * e * (pD[0] - pC[0])
-    const ty = 2 * (1 - e) * (pC[1] - pO[1]) + 2 * e * (pD[1] - pC[1])
-    avion = { x: bx, y: by, ang: (Math.atan2(ty, tx) * 180) / Math.PI + 90 }
-  }
+  if (pO && pD && pC) avion = { x: 0.25 * pO[0] + 0.5 * pC[0] + 0.25 * pD[0], y: 0.25 * pO[1] + 0.5 * pC[1] + 0.25 * pD[1], ang: (Math.atan2(pD[1] - pO[1], pD[0] - pO[0]) * 180) / Math.PI }
+  const transformaMapa = `translate(${ancho / 2} ${anclaY}) scale(${k}) translate(${-c.cx} ${-c.cy})`
+  const arco = pO && pD && pC ? `M${pO[0]} ${pO[1]}Q${pC[0]} ${pC[1]} ${pD[0]} ${pD[1]}` : null
 
-  const bordeO = foco === 'o' ? ORO_OSCURO : 'rgba(166,124,82,.24)'
-  const bordeD = foco === 'd' ? ORO_OSCURO : 'rgba(166,124,82,.24)'
+  const bordeO = foco === 'o' ? ORO_OSCURO : 'rgba(28,34,48,.08)'
+  const bordeD = foco === 'd' ? ORO_OSCURO : 'rgba(28,34,48,.08)'
   const sugerenciasO = foco === 'o' && oq.trim().length >= 2
+  const altoCampo = escribiendo ? 54 : 62
+  const visibleEnPantalla = (p: [number, number]) => p[0] > -60 && p[0] < ancho + 60 && p[1] > -60 && p[1] < alto + 60
+
+  /** Una burbuja con foto (Design «Origen Destino»): el círculo de 52 px con borde blanco y, debajo, su nombre. */
+  const burbuja = (clave: string, p: [number, number], nombre: string, foto: string | null | undefined, fondo: string, opciones: { atenuado?: boolean; alPulsar?: () => void; origen?: boolean } = {}) => (
+    <div
+      key={clave}
+      data-pin={opciones.origen ? undefined : nombre}
+      data-burbuja={opciones.origen ? 'origen' : 'destino'}
+      role={opciones.alPulsar ? 'button' : undefined}
+      aria-label={opciones.alPulsar ? nombre : undefined}
+      onClick={
+        opciones.alPulsar
+          ? () => {
+              if (movido.current > 6) return
+              opciones.alPulsar?.()
+            }
+          : undefined
+      }
+      style={{ position: 'absolute', left: p[0], top: p[1], width: 0, height: 0, opacity: opciones.atenuado ? 0.42 : 1, transition: 'opacity .5s', cursor: opciones.alPulsar ? 'pointer' : 'default' }}
+    >
+      <span
+        data-burbuja-foto={foto ?? undefined}
+        style={{ position: 'absolute', left: -26, top: -26, width: 52, height: 52, borderRadius: '50%', background: foto ? `center / cover no-repeat url(${foto}), ${fondo}` : fondo, border: '3px solid #fff', boxShadow: '0 8px 14px -6px rgba(28,34,48,.55)', animation: reducir ? 'none' : 'odFlota 4s ease-in-out infinite' }}
+      />
+      <span style={{ position: 'absolute', left: -50, top: 32, width: 100, display: 'flex', justifyContent: 'center' }}>
+        <span style={{ height: 22, padding: '0 9px', borderRadius: 999, background: '#FFFDF8', boxShadow: '0 4px 8px -4px rgba(28,34,48,.5)', display: 'flex', alignItems: 'center', font: "700 11.5px 'Geist'", color: TINTA, whiteSpace: 'nowrap' }}>{nombre}</span>
+      </span>
+    </div>
+  )
+  /** Al trazar la ruta (pantalla de transporte): un punto pequeño y, ENCIMA, el nombre del lugar (el origen también lleva el suyo). */
+  const puntoConNombre = (clave: string, p: [number, number], nombre: string, esOrigen: boolean) => (
+    <div key={clave} data-punto={esOrigen ? 'origen' : 'destino'} style={{ position: 'absolute', left: p[0], top: p[1], width: 0, height: 0 }}>
+      <span style={{ position: 'absolute', left: -9, top: -9, width: 18, height: 18, borderRadius: '50%', background: esOrigen ? TARJETA : ORO_PUNTO, border: `3px solid ${esOrigen ? ORO_PUNTO : '#fff'}`, boxShadow: '0 6px 10px -5px rgba(28,34,48,.55)' }} />
+      <span style={{ position: 'absolute', left: -60, top: -42, width: 120, display: 'flex', justifyContent: 'center' }}>
+        <span data-etiqueta-punto={esOrigen ? 'origen' : 'destino'} style={{ height: 22, padding: '0 9px', borderRadius: 999, background: '#FFFDF8', boxShadow: '0 4px 8px -4px rgba(28,34,48,.5)', display: 'flex', alignItems: 'center', font: "700 11.5px 'Geist'", color: TINTA, whiteSpace: 'nowrap' }}>{nombre}</span>
+      </span>
+    </div>
+  )
 
   return (
-    <div data-primera-pantalla style={{ position: 'absolute', inset: 0, background: CREMA, color: TINTA, overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif" }}>
+    <div data-primera-pantalla style={{ position: 'absolute', inset: 0, background: escribiendo ? CREMA : FONDO_MAPA, color: TINTA, overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif" }}>
+      <style>{`@keyframes odDibuja{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes odFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}[data-primera-pantalla] input::placeholder{color:rgba(28,34,48,.38);opacity:1}`}</style>
       <div
         ref={lienzo}
         data-mapa-primera
         onPointerDown={alBajar}
-        style={{ position: 'absolute', left: 0, top: 0, width: ancho, height: alto600, touchAction: 'none', cursor: 'grab', background: MAR, ...(escribiendo ? { visibility: 'hidden' as const } : null) }}
+        style={{ position: 'absolute', left: 0, top: 0, width: ancho, height: alto, touchAction: 'none', cursor: 'grab', ...(escribiendo ? { visibility: 'hidden' as const } : null) }}
       >
-        <svg width={ancho} height={alto600} viewBox={`0 0 ${ancho} ${alto600}`} style={{ display: 'block' }} role="img" aria-label="Mapa del mundo con nuestros destinos">
-          {tierra && <path d={tierra} fill="#FBF3E2" stroke="rgba(166,124,82,.4)" strokeWidth={0.8} vectorEffect="non-scaling-stroke" transform={`translate(${ancho / 2} ${anclaY}) scale(${k}) translate(${-c.cx} ${-c.cy})`} />}
-          {pO && pD && pC && (
+        <svg width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} style={{ display: 'block' }} role="img" aria-label="Mapa del mundo con nuestros destinos">
+          {tierra && <path d={tierra} fill={TIERRA} stroke={FILO_TIERRA} strokeWidth={0.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" transform={transformaMapa} />}
+          {/* (V98 a) La imagen fija: el mismo mapa, ya trazado, desde el primer fotograma. Se quita cuando el de verdad está pintado debajo. */}
+          {fijo && <path data-mapa-fijo d={MAPA_FIJO.d} fill={TIERRA} stroke={FILO_TIERRA} strokeWidth={0.6} strokeLinejoin="round" vectorEffect="non-scaling-stroke" transform={transformaMapa} />}
+          {arco && avion && (
             <>
-              <path d={`M${pO[0]} ${pO[1]}Q${pC[0]} ${pC[1]} ${pD[0]} ${pD[1]}`} fill="none" stroke={ORO_CLARO} strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" opacity={enTransporte ? 0.45 : 0.9} data-curva />
+              <path d={arco} fill="none" stroke="#fff" strokeWidth={6} strokeLinecap="round" opacity={0.7} />
+              <path key={claveDeLugares} d={arco} pathLength={1} fill="none" stroke={ORO_ARCO} strokeWidth={3} strokeLinecap="round" strokeDasharray={1} data-curva style={{ animation: reducir || enTransporte ? 'none' : 'odDibuja 2.4s ease-out both' }} />
               {/* (Tanda 10G) Al trazar la ruta, la línea de origen a destino se dibuja entera, a la vez que se calculan los transportes. */}
-              {enTransporte && <path d={`M${pO[0]} ${pO[1]}Q${pC[0]} ${pC[1]} ${pD[0]} ${pD[1]}`} pathLength={1} fill="none" stroke={ORO_OSCURO} strokeWidth={2.6} strokeLinecap="round" strokeDasharray={`${Math.max(0.001, Math.min(1, progreso))} 1`} data-linea-trazada />}
-              <circle cx={pO[0]} cy={pO[1]} r={7} fill={CREMA} stroke={TINTA} strokeWidth={2.5} />
-              {avion && <path d="M0 -10L3 -3L11 2L11 4L3 2L2 7L5 9L5 10L0 9L-5 10L-5 9L-2 7L-3 2L-11 4L-11 2L-3 -3Z" fill={TINTA} transform={`translate(${avion.x} ${avion.y}) rotate(${avion.ang}) scale(1.05)`} style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,.5))' }} data-avion />}
+              {enTransporte && <path d={arco} pathLength={1} fill="none" stroke={ORO_OSCURO} strokeWidth={2.6} strokeLinecap="round" strokeDasharray={`${Math.max(0.001, Math.min(1, progreso))} 1`} data-linea-trazada />}
+              <g transform={`translate(${avion.x} ${avion.y}) rotate(${avion.ang})`} data-avion>
+                <circle r={20} fill={TINTA} stroke="#fff" strokeWidth={3} style={{ filter: 'drop-shadow(0 6px 7px rgba(28,34,48,.5))' }} />
+                <g transform="scale(.833) translate(-12 -12)">
+                  <path d="M21 15l-8-5V4a1 1 0 0 0-2 0v6l-8 5v2l8-2.5V19l-2 1.5V22l3-1 3 1v-1.5L13 19v-4.5l8 2.5z" transform="rotate(90 12 12)" fill={DORADO_CLARO} />
+                </g>
+              </g>
             </>
           )}
-          {pO && !pD && <circle cx={pO[0]} cy={pO[1]} r={6} fill={CREMA} stroke={TINTA} strokeWidth={2.5} />}
-          {lista.map((d) => {
-            const p = aPantalla(proyectar(d.lng, d.lat), c, ancho, anclaY)
-            if (p[0] < -30 || p[0] > ancho + 30 || p[1] < -30 || p[1] > alto600 + 30) return null
-            const sel = destination?.name === d.nombre
-            const atenuado = Boolean(destination) && !sel
-            return (
-              <g
-                key={d.clave}
-                data-pin={d.nombre}
-                transform={`translate(${p[0]} ${p[1]})`}
-                style={{ cursor: 'pointer', opacity: atenuado ? 0.42 : 1, transition: 'opacity .5s' }}
-                onClick={() => {
-                  if (movido.current > 6) return
-                  elegirDestino(d)
-                }}
-              >
-                <circle r={24} fill="transparent" />
-                <circle r={sel ? 9 : 6} fill={PIN} opacity={sel ? 0.4 : 0.3}>
-                  {!reducir && <animate attributeName="r" values={sel ? '9;17;9' : '6;12;6'} dur={sel ? '2.2s' : '3.4s'} repeatCount="indefinite" />}
-                  {!reducir && <animate attributeName="opacity" values={sel ? '.5;0;.5' : '.35;0;.35'} dur={sel ? '2.2s' : '3.4s'} repeatCount="indefinite" />}
-                </circle>
-                <circle r={sel ? 6 : 4.4} fill={sel ? '#A67C52' : PIN} stroke={TARJETA} strokeWidth={sel ? 2 : 1.6} style={{ filter: 'drop-shadow(0 1px 2px rgba(111,78,55,.45))' }} />
-                <text x={sel ? 12 : 9} y={4} fill={sel ? '#7A3F0E' : 'rgba(28,34,48,.78)'} fontSize={sel ? 12.5 : 10} fontWeight={sel ? 600 : 500} style={{ fontFamily: 'Geist,sans-serif', paintOrder: 'stroke', stroke: 'rgba(255,255,255,.75)', strokeWidth: 3 }}>
-                  {d.nombre}
-                </text>
-              </g>
-            )
-          })}
         </svg>
+        {/* (V98) Los destinos como burbujas con foto, de los datos (uno nuevo sale solo con su foto y su punto); con el destino elegido, los demás se apagan. En la pantalla de transporte, solo el origen y el destino, con su nombre. */}
+        {enTransporte ? (
+          <>
+            {pO && origin && visibleEnPantalla(pO) && puntoConNombre('o', pO, origin.name, true)}
+            {pD && destination && visibleEnPantalla(pD) && puntoConNombre('d', pD, destination.name, false)}
+          </>
+        ) : (
+          <>
+            {lista.map((d, i) => {
+              const p = aPantalla(proyectar(d.lng, d.lat), c, ancho, anclaY)
+              if (!visibleEnPantalla(p)) return null
+              const sel = destination?.name === d.nombre
+              // Con origen y destino, los otros destinos se quitan (Design 03); con solo el destino, se apagan.
+              if (listo && !sel) return null
+              return burbuja(d.clave, p, d.nombre, d.portada_pequena ?? d.portada, `linear-gradient(160deg,oklch(0.7 0.07 ${(i * 53 + 210) % 360}),oklch(0.5 0.07 ${(i * 53 + 250) % 360}))`, { atenuado: Boolean(destination) && !sel, alPulsar: () => elegirDestino(d) })
+            })}
+            {pO && origin && !(destination && lista.some((d) => d.nombre === origin.name)) && visibleEnPantalla(pO) && burbuja('origen', pO, origin.name, null, DEGRADADO_ORIGEN, { origen: true })}
+          </>
+        )}
       </div>
 
-      {!tocado && !foco && <div style={{ position: 'absolute', left: '50%', top: Math.round(alto * 0.5), transform: 'translateX(-50%)', font: "500 11px 'Geist'", letterSpacing: '.04em', color: 'rgba(28,34,48,.6)', pointerEvents: 'none', whiteSpace: 'nowrap' }}>Arrastra y haz zoom</div>}
-
-      {!escribiendo && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 250, background: 'linear-gradient(180deg,#FFFFFF 0%,#FFFFFF 16%,#BCD8EC 72%,rgba(188,216,236,0) 100%)', pointerEvents: 'none' }} />}
-      {!escribiendo && <div style={{ position: 'absolute', left: 0, right: 0, top: Math.round(alto * 0.5), height: Math.round(alto * 0.24), background: `linear-gradient(180deg,rgba(246,239,224,0),${CREMA} 85%)`, pointerEvents: 'none' }} />}
+      {!escribiendo && <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 250, background: 'linear-gradient(180deg,#FFFFFF 0%,rgba(255,255,255,.92) 22%,rgba(244,241,231,.5) 62%,rgba(244,241,231,0) 100%)', pointerEvents: 'none' }} />}
+      {!escribiendo && <div style={{ position: 'absolute', left: 0, right: 0, top: Math.round(alto * 0.56), bottom: 0, background: 'linear-gradient(180deg,rgba(246,239,224,0),rgba(246,239,224,.88) 70%)', pointerEvents: 'none' }} />}
       {/* (10S3) Tocar fuera, con el teclado abierto, lo cierra y todo vuelve. */}
       {escribiendo && <div data-fondo-escribir onPointerDown={() => (document.activeElement as HTMLElement | null)?.blur?.()} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
 
@@ -425,7 +492,7 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
           type="button"
           onClick={onCambiar}
           data-cambiar-ruta
-          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 36, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(28,34,48,.14)', background: 'rgba(255,253,248,.9)', color: TINTA, font: "600 13px 'Geist'", cursor: 'pointer' }}
+          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #D9B66A', background: 'rgba(255,253,248,.9)', color: TINTA, font: "700 13px 'Geist'", cursor: 'pointer' }}
         >
           Cambiar ruta
         </button>
@@ -434,33 +501,45 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
         <button className="zona-toque"
           type="button"
           onClick={onVolverAMiViaje}
-          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 36, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(28,34,48,.14)', background: 'rgba(255,253,248,.9)', color: TINTA, font: '600 13px Geist, sans-serif', cursor: 'pointer' }}
+          data-volver-a-mi-viaje
+          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #D9B66A', background: 'rgba(255,253,248,.9)', color: TINTA, font: '700 13px Geist, sans-serif', cursor: 'pointer' }}
         >
           Volver a mi viaje
         </button>
       )}
       <div style={{ position: 'absolute', left: 22, right: 22, top: 'max(84px, calc(env(safe-area-inset-top) + 68px))', display: escribiendo ? 'none' : 'flex', flexDirection: 'column', gap: 12, pointerEvents: 'none' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', font: `500 10px ${MONO}`, letterSpacing: '.14em', color: 'rgba(28,34,48,.68)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 10.5px ${MONO}`, letterSpacing: '.16em', color: 'rgba(28,34,48,.6)' }}>
           <span>01 — RUTA</span>
           <span>1/{totalPasos}</span>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 5 }}>
           {Array.from({ length: totalPasos }, (_, i) => (
-            <span key={i} style={{ flex: 1, height: 3, borderRadius: 2, background: i === 0 ? ORO_CLARO : 'rgba(28,34,48,.16)' }} />
+            <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i === 0 ? 'linear-gradient(90deg,#D9B66A,#B58A2E)' : 'rgba(28,34,48,.14)' }} />
           ))}
         </div>
-        <h1 data-titulo-paso style={{ margin: '6px 0 0', font: `400 38px/1.02 ${SERIF}`, textWrap: 'balance', letterSpacing: 0 }}>
-          {!enTransporte ? (
+        <h1 data-titulo-paso style={{ margin: '6px 0 0', font: `400 40px/1.04 ${SERIF}`, textWrap: 'balance', letterSpacing: 0 }}>
+          {enTransporte ? (
+            cargado ? (
+              <>
+                ¿Cómo quieres llegar a <em style={{ color: ORO_TEXTO }}>{destination?.name ?? ''}</em>?
+              </>
+            ) : (
+              <>
+                Conectando <em style={{ color: ORO_TEXTO }}>{origin?.name ?? ''}</em> con <em style={{ color: ORO_TEXTO }}>{destination?.name ?? ''}</em>
+              </>
+            )
+          ) : listo ? (
+            // (V98, Design 03) Con origen y destino, el título los nombra: «Barcelona → Roma».
             <>
-              ¿De dónde sales y <em style={{ color: ORO_TEXTO }}>a dónde vas?</em>
-            </>
-          ) : cargado ? (
-            <>
-              ¿Cómo quieres llegar a <em style={{ color: ORO_TEXTO }}>{destination?.name ?? ''}</em>?
+              {origin?.name}
+              <br />
+              <em style={{ color: ORO_TEXTO }}>→ {destination?.name}</em>
             </>
           ) : (
             <>
-              Conectando <em style={{ color: ORO_TEXTO }}>{origin?.name ?? ''}</em> con <em style={{ color: ORO_TEXTO }}>{destination?.name ?? ''}</em>
+              ¿De dónde sales
+              <br />
+              <em style={{ color: ORO_TEXTO }}>y a dónde vas?</em>
             </>
           )}
         </h1>
@@ -549,14 +628,14 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
         </div>
       )}
 
-      <div data-tarjeta-origen-destino style={{ ...(escribiendo ? { order: 0, position: 'relative' as const, flex: 'none' } : { position: 'absolute' as const, left: 14, right: 14, bottom: enTransporte ? 'max(26px, env(safe-area-inset-bottom))' : 'max(66px, calc(env(safe-area-inset-bottom) + 40px))' }), padding: escribiendo ? 8 : 14, borderRadius: escribiendo ? 24 : 28, background: 'linear-gradient(180deg,rgba(255,253,248,.96),rgba(251,243,226,.94))', border: '1px solid #E4D2A4', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', display: 'flex', flexDirection: 'column', gap: escribiendo ? 6 : 10, boxShadow: '0 20px 40px -16px rgba(111,78,55,.4),inset 0 1px 0 rgba(255,255,255,.8)' }}>
+      <div data-tarjeta-origen-destino style={{ ...(escribiendo ? { order: 0, position: 'relative' as const, flex: 'none' } : { position: 'absolute' as const, left: 14, right: 14, bottom: enTransporte ? 'max(26px, env(safe-area-inset-bottom))' : 'max(66px, calc(env(safe-area-inset-bottom) + 40px))' }), padding: escribiendo ? 8 : 14, borderRadius: escribiendo ? 26 : 32, background: 'linear-gradient(180deg,rgba(255,252,243,.97),rgba(250,241,220,.97))', border: '1px solid #E6D3A4', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', display: 'flex', flexDirection: 'column', gap: escribiendo ? 8 : 10, boxShadow: '0 26px 40px -22px rgba(60,40,10,.55)' }}>
         {enTransporte ? (
           transporte
         ) : (
           <>
-        {/* (Tanda 10C: las fotos de los destinos curados van pegadas a la tarjeta de ORIGEN, 8 px por encima, no a una altura fija.) */}
+        {/* (Tanda 10C: las fotos de los destinos curados van pegadas a la tarjeta de ORIGEN, 8 px por encima, no a una altura fija.) (V98, Design 02) Al tocar «Destino» suben las tarjetas con foto de NUESTROS destinos (de los datos), para elegir de un toque. */}
         {foco === 'd' && coinciden.length > 0 && (
-          <div className="trazo-noscroll" data-destinos-fila onMouseDown={(e) => e.preventDefault()} style={{ order: 5, margin: '0 -8px', padding: '0 8px', display: 'flex', gap: 8, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollbarWidth: 'none' }}>
+          <div className="trazo-noscroll" data-destinos-fila onMouseDown={(e) => e.preventDefault()} style={{ order: 5, margin: '0 -8px', padding: '0 8px 2px', display: 'flex', gap: 10, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollbarWidth: 'none' }}>
             {coinciden.map((d, i) => (
               <div
                 key={d.clave}
@@ -565,21 +644,24 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
                 tabIndex={0}
                 onClick={() => elegirDestino(d)}
                 onKeyDown={(e) => e.key === 'Enter' && elegirDestino(d)}
-                style={{ flex: 'none', width: 76, borderRadius: 14, background: 'rgba(255,253,248,.82)', border: `1px solid ${destination?.name === d.nombre ? ORO_CLARO : 'rgba(28,34,48,.14)'}`, overflow: 'hidden', cursor: 'pointer' }}
+                style={{ flex: 'none', width: 104, borderRadius: 20, background: TARJETA, border: `1px solid ${destination?.name === d.nombre ? ORO_ARCO : '#E6D3A4'}`, overflow: 'hidden', cursor: 'pointer', boxShadow: '0 10px 16px -12px rgba(60,40,10,.5)' }}
               >
                 {/* (Tanda 10G: la tarjeta lleva la foto de portada del destino, de sus datos —en Roma, el Coliseo—; sin ella, las rayas de siempre.) */}
-                <div data-destino-foto={d.portada_pequena ?? undefined} style={{ height: 54, background: d.portada_pequena ? `center / cover no-repeat url(${d.portada_pequena}), #E9DFC8` : `linear-gradient(150deg,oklch(0.55 0.08 ${(i * 37 + 70) % 360}),oklch(0.28 0.05 ${(i * 37 + 100) % 360}))`, position: 'relative' }}>
+                <div data-destino-foto={d.portada_pequena ?? undefined} style={{ height: 70, background: d.portada_pequena ? `center / cover no-repeat url(${d.portada_pequena}), #E9DFC8` : `linear-gradient(150deg,oklch(0.55 0.08 ${(i * 37 + 70) % 360}),oklch(0.28 0.05 ${(i * 37 + 100) % 360}))`, position: 'relative' }}>
                   {!d.portada_pequena && <span style={{ position: 'absolute', inset: 0, background: 'repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 2px,transparent 2px 12px)' }} />}
                 </div>
-                <div style={{ padding: '7px 8px 8px', font: `400 15px/1 ${SERIF}` }}>{d.nombre}</div>
+                <div style={{ padding: '8px 10px 9px', font: `400 19px/1 ${SERIF}` }}>{d.nombre}</div>
               </div>
             ))}
           </div>
         )}
-        <label style={{ height: escribiendo ? 54 : 62, borderRadius: 18, background: TARJETA, border: `1px solid ${bordeO}`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', cursor: 'text' }}>
-          <span style={{ width: 14, height: 14, flex: 'none', borderRadius: '50%', border: `2px solid ${ORO_OSCURO}` }} />
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ font: `500 9.5px ${MONO}`, letterSpacing: '.14em', color: 'rgba(28,34,48,.66)' }}>ORIGEN</span>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: escribiendo ? 8 : 10 }}>
+          {/* La línea de puntos que une el origen con el destino (Design). */}
+          <span aria-hidden="true" style={{ position: 'absolute', left: 25, top: altoCampo / 2 + 10, bottom: altoCampo / 2 + 10, borderLeft: '2px dotted #C9A862' }} />
+        <label style={{ height: altoCampo, borderRadius: 22, background: TARJETA, border: `${foco === 'o' ? 1.5 : 1}px solid ${bordeO}`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', cursor: 'text', position: 'relative' }}>
+          <span style={{ width: 20, height: 20, flex: 'none', borderRadius: '50%', border: `3px solid ${ORO_PUNTO}`, background: TARJETA }} />
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.2em', color: 'rgba(28,34,48,.5)' }}>ORIGEN</span>
             <input
               ref={origenRef}
               data-campo-origen
@@ -595,14 +677,14 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
                 if (origin) onOrigin(null)
               }}
               placeholder="¿Desde qué ciudad sales?"
-              style={{ width: '100%', border: 0, background: 'transparent', color: TINTA, font: "500 17px 'Geist'", padding: 0, outline: 'none' }}
+              style={{ width: '100%', border: 0, background: 'transparent', color: TINTA, font: "600 18px/1.2 'Geist'", padding: 0, outline: 'none' }}
             />
           </span>
         </label>
-        <label style={{ height: escribiendo ? 54 : 62, borderRadius: 18, background: TARJETA, border: `1px solid ${bordeD}`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', cursor: 'text' }}>
-          <span style={{ width: 14, height: 14, flex: 'none', borderRadius: '50%', background: ORO_OSCURO, boxShadow: '0 0 12px rgba(166,124,82,.55)' }} />
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span style={{ font: `500 9.5px ${MONO}`, letterSpacing: '.14em', color: 'rgba(28,34,48,.66)' }}>DESTINO</span>
+        <label style={{ height: altoCampo, borderRadius: 22, background: TARJETA, border: `${foco === 'd' ? 1.5 : 1}px solid ${bordeD}`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 16px', cursor: 'text', position: 'relative' }}>
+          <span style={{ width: 20, height: 20, flex: 'none', borderRadius: '50%', background: ORO_PUNTO, boxShadow: '0 0 0 4px rgba(169,124,78,.2)' }} />
+          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.2em', color: 'rgba(28,34,48,.5)' }}>DESTINO</span>
             <input
               ref={destinoRef}
               data-campo-destino
@@ -622,34 +704,48 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
                 if (e.key === 'Enter' && coinciden.length > 0 && q) elegirDestino(coinciden[0])
               }}
               placeholder="Elige uno de nuestros destinos"
-              style={{ width: '100%', border: 0, background: 'transparent', color: TINTA, font: "500 17px 'Geist'", padding: 0, outline: 'none' }}
+              style={{ width: '100%', border: 0, background: 'transparent', color: TINTA, font: "600 18px/1.2 'Geist'", padding: 0, outline: 'none' }}
             />
           </span>
         </label>
+        </div>
         <button
           type="button"
           data-trazar-ruta
           onClick={listo ? onNext : undefined}
           aria-disabled={!listo}
-          style={{ height: 54, borderRadius: 18, border: 0, display: escribiendo ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', font: "600 16px 'Geist'", ...(listo ? botonChampan() : { background: '#F1E8D4', color: 'rgba(28,34,48,.5)' }), cursor: listo ? 'pointer' : 'default' }}
+          style={{ height: 54, borderRadius: 19, border: 0, display: escribiendo ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center', font: "700 16px 'Geist'", ...(listo ? BOTON_ORO : { background: '#EFE6D2', color: 'rgba(28,34,48,.4)' }), cursor: listo ? 'pointer' : 'default' }}
         >
           Trazar ruta
         </button>
+        {/* (V98 b, Design 03) Con origen y destino: la ruta en una pastilla y el tiempo de viaje, el MISMO que enseña la pantalla de transporte (`tiempoDeViaje.ts`); sin dato fiable, solo la ruta. */}
+        {listo && !escribiendo && (
+          <div data-chips-ruta style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <span style={{ height: 28, padding: '0 12px', borderRadius: 999, background: '#F3ECDD', display: 'flex', alignItems: 'center', font: "600 12px 'Geist'", color: '#6E5018' }}>
+              {origin?.name} → {destination?.name}
+            </span>
+            {tiempo && (
+              <span data-tiempo-de-viaje={tiempo.texto} style={{ height: 28, padding: '0 12px', borderRadius: 999, background: '#F3ECDD', display: 'flex', alignItems: 'center', font: "600 12px 'Geist'", color: '#6E5018' }}>
+                {tiempo.texto}
+              </span>
+            )}
+          </div>
+        )}
           </>
         )}
       </div>
       </div>
 
-      {/* (Tanda 10N5, `Piezas/Unirse Codigo` 04) Debajo de la caja, en pequeño y siempre visible: donde llega el amigo que abre la app por primera vez con un código. */}
+      {/* (Tanda 10N5, `Piezas/Unirse Codigo` 04) Debajo de la caja, en pequeño y siempre visible: donde llega el amigo que abre la app por primera vez con un código. (V98) Dice «Unirme con un código», como el [+] del Perfil. */}
       {!enTransporte && !escribiendo && (
         <button className="zona-toque"
           type="button"
           data-unirme-con-codigo
           onClick={() => useUnirseUi.getState().abrir()}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 'max(26px, env(safe-area-inset-bottom))', margin: '0 auto', width: 'fit-content', minHeight: 36, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: 0, font: "500 13.5px 'Geist'", color: TINTA, textShadow: '0 1px 0 rgba(255,255,255,.6)', cursor: 'pointer' }}
+          style={{ position: 'absolute', left: 0, right: 0, bottom: 'max(26px, env(safe-area-inset-bottom))', margin: '0 auto', width: 'fit-content', minHeight: 36, display: 'flex', alignItems: 'center', gap: 6, border: 0, background: 'transparent', padding: 0, font: "500 14px 'Geist'", color: '#3E2A0C', textShadow: '0 1px 0 rgba(255,255,255,.6)', cursor: 'pointer' }}
         >
-          ¿Te han invitado? <u style={{ fontWeight: 700, color: '#6E5018', textUnderlineOffset: 3 }}>Únete con un código</u>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+          ¿Te han invitado? <u style={{ fontWeight: 700, color: '#7A5200', textDecoration: 'none', borderBottom: '1.5px solid #B58A2E' }}>Unirme con un código</u>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7A5200" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
             <path d="M9 5l7 7-7 7" />
           </svg>
         </button>

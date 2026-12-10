@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7DCC6}*{box-sizing:border-box}@keyframes pgSpin{to{transform:rotate(360deg)}}@keyframes pgStar{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:26px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:rgba(28,34,48,.55)">APP · PANTALLA DE CARGA</span><span style="font:400 40px/1 'Instrument Serif',serif">Solo el logo y «Cargando…»</span></div>
+  <div style="display:flex;gap:44px;flex-wrap:wrap;align-items:flex-start">
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">C4 · Marfil</span>
+      <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:radial-gradient(ellipse 80% 50% at 50% 42%,#FFFBF0 0%,#F6EFDF 60%,#EADFC6 100%);box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
+        <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:40"></span>
+        <div style="position:absolute;left:0;right:0;top:50%;margin-top:-76px;display:flex;flex-direction:column;align-items:center;gap:30px">
+          <span style="font:400 46px/1 'Instrument Serif',serif;letter-spacing:.34em;padding-left:.34em;color:#B58A2E">JUTRIP</span>
+          <span style="position:relative;width:46px;height:46px;display:block"><svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute;inset:0"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(181,138,46,.2)" stroke-width="3"></circle></svg><svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute;inset:0;animation:pgSpin 1s linear infinite"><defs><linearGradient id="pgG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3D88F"></stop><stop offset="1" stop-color="#B58A2E"></stop></linearGradient></defs><path d="M23 4a19 19 0 0 1 19 19" fill="none" stroke="url(#pgG1)" stroke-width="3.4" stroke-linecap="round"></path></svg></span>
+          <span style="font:600 12px 'Geist Mono',monospace;letter-spacing:.26em;color:rgba(28,34,48,.55);padding-left:.26em">CARGANDO…</span>
+        </div>
+      </div>
+      <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px">Fondo marfil con un resplandor suave en el centro, el logo en dorado y una rueda dorada que gira.</span>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">C5 · Azul noche</span>
+      <div style="position:relative;width:375px;height:812px;flex:none;border-radius:48px;overflow:hidden;background:radial-gradient(ellipse 80% 50% at 50% 42%,#2B3158 0%,#171B30 60%,#0E1120 100%);box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45)">
+        <span style="position:absolute;top:10px;left:50%;transform:translateX(-50%);width:112px;height:32px;border-radius:20px;background:#0E1118;z-index:40"></span>
+        <div style="position:absolute;left:0;right:0;top:50%;margin-top:-76px;display:flex;flex-direction:column;align-items:center;gap:30px">
+          <span style="font:400 46px/1 'Instrument Serif',serif;letter-spacing:.34em;padding-left:.34em;color:#F3D59A">JUTRIP</span>
+          <span style="position:relative;width:46px;height:46px;display:block"><svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute;inset:0"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(243,213,154,.18)" stroke-width="3"></circle></svg><svg width="46" height="46" viewBox="0 0 46 46" style="position:absolute;inset:0;animation:pgSpin 1s linear infinite"><path d="M23 4a19 19 0 0 1 19 19" fill="none" stroke="#F3D59A" stroke-width="3.4" stroke-linecap="round"></path></svg></span>
+          <span style="font:600 12px 'Geist Mono',monospace;letter-spacing:.26em;color:rgba(255,253,248,.6);padding-left:.26em">CARGANDO…</span>
+        </div>
+      </div>
+      <span style="font:400 14px/1.45 'Geist';color:rgba(28,34,48,.72);max-width:375px">La misma pantalla en azul noche, con el logo y la rueda en dorado claro.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+</body>
+</html>

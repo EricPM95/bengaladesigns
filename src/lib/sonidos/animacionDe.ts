@@ -73,8 +73,9 @@ export function animacionDe(sonido: string, momentos: MomentoMinimo[] = []): str
     return 'emblema'
   }
   if (sonido === 'coleccion') return momentos.some((m) => m.tipo === 'coleccion' && m.id === 'imprescindibles') ? 'coleccion_imprescindibles' : 'coleccion'
-  // (V86f) Una gema que suma en varias colecciones ya no es una animación aparte (sale UNA vez, con «También suma en…»): las tarjetas «dos / tres colecciones a la vez» del estudio se quitaron. Siempre la de una gema.
-  if (sonido === 'pedazo') return 'pedazo'
+  // (V86f) Las tarjetas «dos / tres colecciones a la vez» del estudio se quitaron; queda UNA, «Gemas nuevas (varias a la vez)» (V91).
+  // (V98) Varias gemas a la vez (la pantalla de gemas con más de una colección que suma) suenan con SU sonido, el de «Gemas nuevas (varias a la vez)»; la gema sola sigue con «Gema que entra en su círculo».
+  if (sonido === 'pedazo') return momentos.filter((m) => m.tipo === 'suma').length > 1 ? 'pedazo_varias' : 'pedazo'
   if (sonido === 'maravilla_nueva') return momentos.some((m) => m.tipo === 'maravilla' && Number(m.n ?? 0) === 4) ? 'maravilla_nueva_cuatro' : 'maravilla_nueva'
   return POR_DEFECTO[sonido] ?? null
 }

@@ -7,7 +7,7 @@ import { buildCarAccommodationMessage } from '../../lib/accommodationCopy'
 import { classifyInBackground } from '../../lib/classifyInBackground'
 import { buildTransportRows, type TransportRow } from './transportRows'
 import { followUp, type VehiclePatch } from './vehicleFlow'
-import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
+import { filaPorDefecto } from './tiempoDeViaje'
 import { kmBetween } from './cityCode'
 import { ACCENT, AMBER, ConfirmedCard, Cta, Em, INK, MONO, RadioRow, Title, panelStyle } from './trazoUi'
 
@@ -117,7 +117,6 @@ export function StepTransport({ active, origin, destination, destinationName, on
     return rows.map((row) => (row.id === 'flight' ? { ...row, apt: true, option: flightFallback() } : row))
   }, [rows, error])
   const aptRows = effectiveRows.filter((row) => row.apt)
-  const recommended = aptRows.find((row) => row.recommended) ?? null
   const onlyOne = aptRows.length === 1
 
   const chooseRow = (row: TransportRow) => {
@@ -131,7 +130,8 @@ export function StepTransport({ active, origin, destination, destinationName, on
   useEffect(() => {
     if (!loadDone || transportOption) return
     // (Arreglo, 5-nov) Un destino en coche (Lanzarote): desde la Península, el avión.
-    const target = esDestinoDeCoche(destinationName) ? aptRows.find((row) => row.id === 'flight') ?? aptRows[0] : onlyOne ? aptRows[0] : recommended ?? aptRows[0]
+    // (V98) La misma función que usa el primer paso para decir «≈ 1 h 50 en avión» (`tiempoDeViaje.ts`): las dos pantallas no pueden dar números distintos.
+    const target = filaPorDefecto(aptRows, destinationName)
     if (target) chooseRow(target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadDone])

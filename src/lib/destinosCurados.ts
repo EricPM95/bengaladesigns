@@ -63,12 +63,13 @@ export const olvidarDestinosCurados = (): void => {
   lista = null
 }
 
-export function useDestinosCurados(): DestinoCurado[] | null {
+/** `esperarProximamente` (por defecto sí): el mapa de «¿A dónde te apetece ir?» pinta también los Próximamente y espera a que lleguen. (V98) El primer paso de crear el viaje solo pinta los NUESTROS: no espera (sus burbujas salen en cuanto llegan los curados). */
+export function useDestinosCurados(esperarProximamente = true): DestinoCurado[] | null {
   const [destinos, setDestinos] = useState<DestinoCurado[] | null>(null)
   useEffect(() => {
     let vivo = true
     // (V35B) Se espera también a los Próximamente (de la base de datos, o el JSON si no hay): el mapa sale una sola vez.
-    void Promise.all([cargarDestinosCurados(), cargarProximamente()]).then(([d]) => vivo && setDestinos(d))
+    void Promise.all([cargarDestinosCurados(), esperarProximamente ? cargarProximamente() : Promise.resolve()]).then(([d]) => vivo && setDestinos(d))
     return () => {
       vivo = false
     }

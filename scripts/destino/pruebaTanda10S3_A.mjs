@@ -148,7 +148,7 @@ for (const t of tamanos) {
       await app.esp(400)
       m = await app.evaluar(MIDE)
       debe(m.n === n, 'teclado', `${et}: salen ${n} resultados (${m.n})`)
-      debe(m.escribiendo && !m.tituloVisible && !m.mapaVisible && !m.trazarVisible && !m.unirmeVisible, 'teclado', `${et}: mientras se escribe se esconde el título, el mapa, [Trazar ruta] y «Únete con un código» (escribiendo=${m.escribiendo} título=${m.tituloVisible} mapa=${m.mapaVisible})`)
+      debe(m.escribiendo && !m.tituloVisible && !m.mapaVisible && !m.trazarVisible && !m.unirmeVisible, 'teclado', `${et}: mientras se escribe se esconde el título, el mapa, [Trazar ruta] y «Unirme con un código» (escribiendo=${m.escribiendo} título=${m.tituloVisible} mapa=${m.mapaVisible})`)
       debe(m.tarjeta && m.tarjeta.t <= 20, 'teclado', `${et}: la tarjeta sube arriba del todo (top ${m.tarjeta?.t})`)
       debe(m.cajas.every((c) => c && c.t >= m.campo.b - 1), 'teclado', `${et}: los resultados salen debajo del campo (campo acaba en ${m.campo.b}; el primero empieza en ${m.cajas[0]?.t})`)
       debe(m.cajas.every((c) => c && c.t >= 0 && c.b <= m.alto && c.l >= 0 && c.r <= m.ancho), 'teclado', `${et}: ninguno se sale de la zona que deja el teclado (${m.alto} px): el último acaba en ${m.cajas[m.cajas.length - 1]?.b}`)

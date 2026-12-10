@@ -5,7 +5,6 @@ import { mismaRespuesta } from '../../../lib/logrosEnCache'
 import { fechaLarga } from '../../../lib/reclamar'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { usePerfilUi } from '../../../store/usePerfilUi'
-import { useSonidoAlSalir } from '../../../lib/useSonidoAlSalir'
 import { Capa } from './Capa'
 import { Globo, type Marca, type Objetivo, type Relleno } from './mundo/Globo'
 import { pasaporteGuardado, pedirPasaporte, type PaginaDePasaporte, type RespuestaPasaporte, type SelloDePagina, type ViajeSinSello } from './mundo/api'
@@ -224,8 +223,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   const colocados = pagina ? colocar(pagina.sellos, sub, anchoDePagina) : []
   const estampando = estampar && !reducido ? colocados.find((c) => c.s.trip_id === estampar) : undefined
   const numeros = datos && datos !== 'error' ? datos.numeros : null
-  // (V93c §5) Al abrirlo, los sellos que ya tienes caen en la página: suena una vez (no cuando se está estampando uno, que tiene su sonido, ni sin ningún sello).
-  useSonidoAlSalir('pasaporte_abre', !ejemplo && !estampar && !pantalla.pagina && !cubierta && colocados.some((c) => !c.s.vacio))
+  // (V98, Eric) Abrir el pasaporte NO suena: solo suena al estampar (más abajo). La partitura `pasaporte_abre` sigue en el estudio, pero la app ya no la pide.
   // (V37) El sello CON SONIDO: al montar el golpe (`Golpe`, que cae a los 2,05 s: `TIEMPOS_ESTAMPADO.golpe`) suena la partitura `sello_pasaporte`, que ya cuenta con 0,5 s de vuelo antes del golpe. UNA vez por estampado
   // (otra, solo si se toca [Repetir el golpe]); nada al volver a una página ya estampada ([Ver mi sello]: ahí `estampar` no se pone); nada en el estudio (`ejemplo` y `__estudioVisor`: el visor ya hace sonar la suya);
   // y con «reducir movimiento» no hay golpe (`estampando` vacío) y por tanto tampoco sonido: el sonido sigue a la animación.

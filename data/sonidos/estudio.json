@@ -2092,6 +2092,92 @@
         }
       ]
     },
+    "pedazo_varias": {
+      "capas": [
+        {
+          "archivo": "pedazo_varias_1.wav",
+          "empieza": "principio",
+          "ms": 2110,
+          "nombre": "mixkit-happy-bell-alert-601.wav",
+          "origen": "archivo",
+          "volumen": 0.85
+        },
+        {
+          "archivo": "pedazo_varias_2.wav",
+          "empieza": "principio",
+          "ms": 0,
+          "muestras": 242016,
+          "nombre": "mixkit-shot-light-energy-flowing-2589 (1).wav",
+          "origen": "archivo",
+          "original": "pedazo_varias_2_original.wav",
+          "pico": 0.8921,
+          "retoques": {
+            "brillo_db": 0,
+            "eco_pct": 0,
+            "entrada_ms": 10,
+            "fin": 5.042,
+            "igualar": false,
+            "ini": 0,
+            "salida_ms": 300,
+            "semitonos": 0,
+            "sin_graves": false
+          },
+          "tasa": 48000,
+          "volumen": 0.3
+        }
+      ],
+      "duracion": 3.3,
+      "golpe": 2.1,
+      "nombre": "Gemas nuevas (varias a la vez)",
+      "sonidos_de_code": [
+        {
+          "clave": "archivo:clic",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "clic",
+          "tipo": "archivo",
+          "version": "C",
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:vuelo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "vuelo",
+          "tipo": "archivo",
+          "version": "C",
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "C",
+          "volumen": 1
+        },
+        {
+          "clave": "sint:tic",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "tic",
+          "tipo": "sint",
+          "version": null,
+          "volumen": 1
+        }
+      ],
+      "tramos": [
+        {
+          "empieza": 0,
+          "partitura": "pedazo"
+        }
+      ]
+    },
     "primer_dia": {
       "capas": [
         {
