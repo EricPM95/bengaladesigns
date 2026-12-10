@@ -1,3 +1,4 @@
+import { geo } from './ubicacionDelMovil'
 import type { Coordinates } from './types'
 import { getRoutedDistance } from './mapboxDirections'
 
@@ -44,11 +45,11 @@ const GEOLOCATION_TIMEOUT_MS = 6000
 
 function getCurrentPositionSafe(): Promise<Coordinates | null> {
   return new Promise((resolve) => {
-    if (!('geolocation' in navigator)) {
+    if (!geo.hay()) {
       resolve(null)
       return
     }
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (position) => resolve({ lat: position.coords.latitude, lng: position.coords.longitude }),
       () => resolve(null),
       { enableHighAccuracy: false, timeout: GEOLOCATION_TIMEOUT_MS, maximumAge: 60_000 },

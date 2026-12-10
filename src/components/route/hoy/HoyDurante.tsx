@@ -1,3 +1,4 @@
+import { geo } from '../../../lib/ubicacionDelMovil'
 import { lugarCon } from '../../../lib/articulos'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { useState } from 'react'
@@ -128,9 +129,9 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
   const entradasDeHoy = reservations.filter((reserva) => dayOfReservation(route, reserva)?.id === day.id && reserva.kind === 'entrada' && !reserva.fueraDeRuta)
 
   const pedirUbicacion = () => {
-    if (!('geolocation' in navigator)) return setUbicacionEstado('no')
+    if (!geo.hay()) return setUbicacionEstado('no')
     setUbicacionEstado('pidiendo')
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (posicion) => {
         setUbicacion({ lat: posicion.coords.latitude, lng: posicion.coords.longitude })
         setUbicacionEstado('libre')

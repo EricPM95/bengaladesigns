@@ -66,6 +66,20 @@ export function esAdmin(usuario, env = process.env) {
  */
 export const modoPruebasDe = (usuario, env = process.env) => esAdmin(usuario, env) && usuario?.app_metadata?.modo_pruebas === true
 
+/**
+ * (V101) UNA UBICACIÓN SIMULADA (el móvil la declara con `ubicacion_simulada`) SOLO se admite de un administrador con el «Modo viajes de prueba» encendido: lo decide aquí el servidor, con la cuenta de la
+ * sesión. Devuelve lo que se le pasa al servicio (con `modo_pruebas` y `ubicacion_simulada` puestos por el servidor, nunca por el móvil) o null si se rechaza.
+ * (Lo que el servidor no puede saber es si un móvil miente con unas coordenadas que no declara como simuladas: eso es así con cualquier GPS, desde antes.)
+ */
+export function loDelMovil(cuerpo, usuario, env = process.env) {
+  const simulada = Boolean(cuerpo?.ubicacion_simulada) || Boolean(cuerpo?.ubicacion?.simulada)
+  const modo_pruebas = modoPruebasDe(usuario, env)
+  if (simulada && !modo_pruebas) return null
+  return { ...(cuerpo ?? {}), modo_pruebas, ubicacion_simulada: simulada }
+}
+// 200 a propósito: así el móvil no lo guarda en la cola para volver a mandarlo.
+const SIMULADA_NO_ADMITIDA = { ok: false, cuenta: false, valida: false, motivo: 'ubicacion_simulada', mensaje: null, nuevos: [], cerca: [] }
+
 export function registrarRutasLogros(app, { admin, servicio, repo, env = process.env, ahora = () => new Date() }) {
   if (!logrosActivos(env)) return false
   const { datos, catalogos } = servicio
@@ -96,12 +110,16 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.get('/api/logros/push/clave', (_req, res) => res.json({ ok: pushActivo(env) && Boolean(env.VAPID_PUBLIC_KEY), clave: pushActivo(env) ? (env.VAPID_PUBLIC_KEY ?? null) : null }))
 
   // (V92b) `modo_pruebas` NUNCA viene del móvil: se pisa con lo que dice la cuenta (administrador con el modo encendido); para cualquier otra, siempre false.
-  app.post('/api/logros/visto', conUsuario(async (req, res, u) => res.json(await servicio.visto(u.id, { ...(req.body ?? {}), modo_pruebas: modoPruebasDe(u, env) }))))
-  app.post('/api/logros/foto', conUsuario(async (req, res, u) => res.json(await servicio.foto(u.id, { ...(req.body ?? {}), modo_pruebas: modoPruebasDe(u, env) }))))
+  const conUbicacion = (manejar) => conUsuario(async (req, res, u) => {
+    const p = loDelMovil(req.body, u, env)
+    return res.json(p ? await manejar(u, p) : SIMULADA_NO_ADMITIDA)
+  })
+  app.post('/api/logros/visto', conUbicacion((u, p) => servicio.visto(u.id, p)))
+  app.post('/api/logros/foto', conUbicacion((u, p) => servicio.foto(u.id, p)))
   // (HOY1) Lo que hay cerca del viajero: el juego (C16/C17), «Estás en…» (H8) y «Estás junto a…» (H8b). Solo se LEE; la ubicación no se guarda.
   // (V95a) Encontrar un Dorado (la ubicación no se guarda: solo la decisión).
-  app.post('/api/logros/dorado', conUsuario(async (req, res, u) => res.json(await servicio.dorado(u.id, { ...(req.body ?? {}), modo_pruebas: modoPruebasDe(u, env) }))))
-  app.post('/api/logros/cerca', conUsuario(async (req, res, u) => res.json(await servicio.cerca(u.id, req.body ?? {}))))
+  app.post('/api/logros/dorado', conUbicacion((u, p) => servicio.dorado(u.id, p)))
+  app.post('/api/logros/cerca', conUbicacion((u, p) => servicio.cerca(u.id, p)))
   // (V86b) El viaje ha acabado: se cuentan sus km para «La vuelta al mundo». Se pide UNA vez por viaje (el móvil lo apunta); lee lo mismo que un Visto (una carga de logros).
   app.post('/api/logros/viaje-acabado', conUsuario(async (req, res, u) => res.json(await servicio.viajeAcabado(u.id, { trip_id: String(req.body?.trip_id ?? ''), cerrado: req.body?.cerrado === true }))))
   app.post('/api/logros/deshacer', conUsuario(async (req, res, u) => res.json(await servicio.deshacer(u.id, req.body ?? {}))))

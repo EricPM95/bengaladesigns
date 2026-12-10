@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Coordinates } from '../../../../lib/types'
+import { alCambiarLaUbicacion, geo, posicionSimulada } from '../../../../lib/ubicacionDelMovil'
 
 /** Cada cuánto se vuelve a mirar dónde está el viajero, mientras HOY está abierto y ya hay permiso (ms). */
 export const REFRESCO_UBICACION_MS = 45000
@@ -23,7 +24,7 @@ export function useUbicacionHoy(): { ubicacion: Coordinates | null; estado: 'lib
 
   const pedir = useCallback((alNoPoder?: () => void) => {
     const aviso = typeof alNoPoder === 'function' ? alNoPoder : null
-    if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    if (!geo.hay()) {
       setEstado('no')
       aviso?.()
       return
@@ -40,7 +41,7 @@ export function useUbicacionHoy(): { ubicacion: Coordinates | null; estado: 'lib
       aviso?.()
     }
     const reloj = window.setTimeout(sinRespuesta, ESPERA_MAXIMA_UBICACION_MS)
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (p) => {
         if (contestado) return
         contestado = true
@@ -68,23 +69,35 @@ export function useUbicacionHoy(): { ubicacion: Coordinates | null; estado: 'lib
     viva.current = true
     let reloj: number | undefined
     const mirar = () => {
-      if (typeof navigator === 'undefined' || !('geolocation' in navigator)) return
-      navigator.geolocation.getCurrentPosition(
+      if (!geo.hay()) return
+      geo.getCurrentPosition(
         (p) => viva.current && setUbicacion({ lat: p.coords.latitude, lng: p.coords.longitude }),
         () => undefined,
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 20000 },
       )
     }
-    const permisos = typeof navigator !== 'undefined' ? navigator.permissions : undefined
-    permisos
-      ?.query({ name: 'geolocation' as PermissionName })
-      .then((r) => {
-        if (!viva.current || r.state !== 'granted') return
-        mirar()
-        reloj = window.setInterval(mirar, REFRESCO_UBICACION_MS)
-      })
-      .catch(() => undefined)
+    // Sin permiso nunca se pide sola: también el reloj y el volver de la simulación lo miran antes.
+    const mirarConPermiso = () =>
+      geo
+        .permiso()
+        .then((r) => {
+          if (!viva.current || r?.state !== 'granted') return false
+          mirar()
+          return true
+        })
+        .catch(() => false)
+    void mirarConPermiso().then((hay) => {
+      if (hay && viva.current) reloj = window.setInterval(() => void mirarConPermiso(), REFRESCO_UBICACION_MS)
+    })
+    // (V101) La ubicación simulada se pone, cambia o se quita: al momento (nunca se queda la de antes).
+    const quitar = alCambiarLaUbicacion(() => {
+      const s = posicionSimulada()
+      setEstado('libre')
+      setUbicacion(s ? { lat: s.lat, lng: s.lng } : null)
+      if (!s) void mirarConPermiso()
+    })
     return () => {
+      quitar()
       viva.current = false
       if (reloj) window.clearInterval(reloj)
     }

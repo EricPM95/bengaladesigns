@@ -328,7 +328,8 @@ function parteCodigo() {
   const rutas = sinComentarios(leer('server/logros/rutas.js'))
   const store = sinComentarios(leer('src/store/useModoPruebas.ts'))
   debe(/app_metadata/.test(rutas) && !/user_metadata[^\n]*modo_pruebas|modo_pruebas[^\n]*user_metadata/.test(rutas), 'codigo', 'el modo se guarda en `app_metadata` y no se lee de `user_metadata`')
-  debe(/modoPruebasDe\(u, env\)/.test(rutas) && !/req\.body\??\.modo_pruebas/.test(rutas) && /\.\.\.\(req\.body \?\? \{\}\), modo_pruebas: modoPruebasDe\(u, env\)/.test(rutas), 'codigo', 'las rutas de visto y foto PISAN `modo_pruebas` con lo que dice la cuenta: nunca se lee del cuerpo de la petición')
+  // (V101) Pasan por `loDelMovil`, que pisa lo que diga el cuerpo con lo que dice la cuenta.
+  debe(/const modo_pruebas = modoPruebasDe\(usuario, env\)/.test(rutas) && /\.\.\.\(cuerpo \?\? \{\}\), modo_pruebas,/.test(rutas) && /loDelMovil\(req\.body, u, env\)/.test(rutas) && !/req\.body\??\.modo_pruebas|cuerpo\??\.modo_pruebas/.test(rutas), 'codigo', 'las rutas de visto y foto PISAN `modo_pruebas` con lo que dice la cuenta: nunca se lee del cuerpo de la petición')
   debe(/'\/api\/admin\/modo-pruebas', conAdmin\(/.test(rutas), 'codigo', 'encender el modo pasa por `conAdmin` (403 a quien no es administrador)')
   debe(!/dev_simulated|fetch\(|llamar\(/.test(store) && /useModoPruebas = create/.test(store), 'codigo', 'el almacén del móvil solo recuerda lo que dijo el servidor')
   debe(!fs.readdirSync('supabase/migrations').some((f) => /modo_pruebas|modo-pruebas/i.test(f)), 'sin-migracion', 'sin migración de Supabase')

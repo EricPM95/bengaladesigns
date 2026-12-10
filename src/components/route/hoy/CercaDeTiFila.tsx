@@ -1,3 +1,4 @@
+import { geo } from '../../../lib/ubicacionDelMovil'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -96,12 +97,12 @@ function usePosicion(activo: boolean): { posicion: Coordinates | null; buscando:
       setEstado({ posicion: dev, buscando: false })
       return undefined
     }
-    if (!('geolocation' in navigator)) {
+    if (!geo.hay()) {
       setEstado({ posicion: null, buscando: false })
       return undefined
     }
     setEstado({ posicion: null, buscando: true })
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (p) => vivo && setEstado({ posicion: { lat: p.coords.latitude, lng: p.coords.longitude }, buscando: false }),
       () => vivo && setEstado({ posicion: null, buscando: false }),
       { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 },

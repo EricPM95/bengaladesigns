@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { unaSolaVez } from '../../../lib/sondeo'
+import { alCambiarLaUbicacion, geo } from '../../../lib/ubicacionDelMovil'
 import { llamar, logrosActivos, type Ubicacion } from '../../../lib/logros'
 
 /**
@@ -105,15 +106,15 @@ async function ubicacionConPermiso(): Promise<Ubicacion | null> {
     const falsa = (window as unknown as VentanaDePrueba).__hoy1Ubicacion
     if (falsa) return falsa
   }
-  if (!('geolocation' in navigator)) return null
+  if (!geo.hay()) return null
   try {
-    const permiso = await navigator.permissions?.query({ name: 'geolocation' as PermissionName })
+    const permiso = await geo.permiso()
     if (permiso?.state !== 'granted') return null
   } catch {
     return null
   }
   return new Promise((resolver) => {
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (p) => resolver({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => resolver(null),
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 },
@@ -158,11 +159,14 @@ export function useCercaDeAqui({ tripId, sitiosHoy, activo, enCoche = false, sit
       if (!document.hidden && Date.now() - ultima.current > CADA_MS / 2) void preguntar(true)
     }
     document.addEventListener('visibilitychange', alVolver)
+    // (V101) Solo con la ubicación simulada del administrador (al ponerla, quitarla o pasar de parada): una pregunta más de POST /api/logros/cerca (~1-3 KB). A un viajero esto no le pasa nunca.
+    const quitarSimulada = alCambiarLaUbicacion(() => void preguntar())
     // Solo desarrollo: las pruebas piden otra vez lo de ahora sin esperar a los 45 segundos.
     const pedirYa = () => void preguntar()
     if (import.meta.env.DEV) window.addEventListener('trazo:hoy1-repreguntar', pedirYa)
     return () => {
       vivo = false
+      quitarSimulada()
       if (import.meta.env.DEV) window.removeEventListener('trazo:hoy1-repreguntar', pedirYa)
       window.clearInterval(t)
       document.removeEventListener('visibilitychange', alVolver)

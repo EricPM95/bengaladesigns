@@ -12,6 +12,7 @@ import { addDaysToIso } from '../../lib/dateRange'
 import { diaCorto } from '../../lib/nombreDeDia'
 import { HojaAbajo, ojoStyle } from '../route/reservas/HojaAbajo'
 import { DevDateSimulator } from '../route/today/DevDateSimulator'
+import { SeccionUbicacionSimulada } from './SeccionUbicacionSimulada'
 
 const CLAVE_FECHA = 'trazo:fecha-simulada'
 
@@ -33,7 +34,7 @@ function guardarFecha(iso: string | null) {
 }
 
 /** Un grupo de botones de los que se elige uno. */
-function Opciones({ opciones }: { opciones: { clave: string; texto: string; activa: boolean; onElegir: () => void }[] }) {
+export function Opciones({ opciones }: { opciones: { clave: string; texto: string; activa: boolean; onElegir: () => void }[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {opciones.map((opcion) => (
@@ -161,6 +162,8 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
             </div>
           )}
 
+          {modoPruebas && <SeccionUbicacionSimulada route={route} />}
+
           {modoPruebas && (
             <div data-dorado-prueba-panel className="mt-5 flex flex-col gap-2">
               <span className="text-text/50" style={ojoStyle}>
@@ -183,11 +186,11 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
 }
 
 /**
- * EL PANEL DE PRUEBAS (Tanda 6z6; V92b: también en producción, solo para el administrador con el «Modo viajes de prueba» encendido y solo con «Momento del viaje»): un botón «Pruebas» abajo a la izquierda, por encima de la barra, que abre una hoja con la versión (gratis o de pago), el momento del viaje (con el simulador de fecha) y, desde la 6z6d, la «lluvia de prueba» (la app se porta como si el servidor dijera que llueve). (Los números de «me gusta» de prueba se quitaron en la 6y10: los de partida son datos reales.) SOLO en local y en las vistas previas (`esEntornoDePrueba`, src/lib/recomendaciones.ts); en producción no se pinta nada.
+ * EL PANEL DE PRUEBAS (Tanda 6z6; V92b: también en producción, solo para el administrador con el «Modo viajes de prueba» encendido y solo con «Momento del viaje»): un botón «Pruebas» abajo a la izquierda, por encima de la barra, que abre una hoja con la versión (gratis o de pago), la ubicación simulada (V101, solo con el modo de pruebas), el momento del viaje (con el simulador de fecha) y, desde la 6z6d, la «lluvia de prueba» (la app se porta como si el servidor dijera que llueve). (Los números de «me gusta» de prueba se quitaron en la 6y10: los de partida son datos reales.) SOLO en local y en las vistas previas (`esEntornoDePrueba`, src/lib/recomendaciones.ts); en producción no se pinta nada.
  */
 export function PanelDePruebas({ route }: { route: Route }) {
   // (V92b) En producción (jutrip.app) el panel NO existe para nadie, salvo para el administrador con el «Modo viajes de prueba» encendido (lo decide el servidor, `useModoPruebas`): entonces solo trae «Momento del viaje»
-  // (la fecha simulada, para ponerse en cualquier día del viaje y ver HOY como si estuviera allí). La versión gratis/de pago y la lluvia de prueba siguen siendo solo de local y de las vistas previas.
+  // (la fecha simulada, para ponerse en cualquier día del viaje y ver HOY como si estuviera allí; la «Ubicación simulada», V101, y el Dorado de prueba). La versión gratis/de pago y la lluvia de prueba siguen siendo solo de local y de las vistas previas.
   const modo = useModoPruebas((s) => s.activo)
   const entorno = esEntornoDePrueba()
   if (!entorno && !modo) return null

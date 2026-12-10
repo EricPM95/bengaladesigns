@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { DayPlan, Route } from '../../../lib/types'
 import { enviarFotoDeLaCamara, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
+import { esSimulada } from '../../../lib/ubicacionDelMovil'
 import { fotosDelSitio, listarFotos, modoDeFoto } from '../../../lib/fotosViaje'
 import { haversineMeters } from '../../../lib/distanceMock'
 import { abrirPase } from '../../../lib/pago'
@@ -293,8 +294,10 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     if (!ped || !tripId) return
     setPensando(true)
     // (V90 §4) Dónde está el móvil AHORA, al hacer la foto (con permiso; sin él, null): se guarda con la foto en el mismo guardado de siempre (`trip_photo_meta`), para que la foto sepa su sitio aunque no lo traiga.
-    const dondeLaFoto = await ubicacionDeAhora(2500).catch(() => null)
+    const dondeLaFoto = await ubicacionDeAhora(2500, ped.stopId ?? null).catch(() => null)
     const ubicacionDeLaFoto = dondeLaFoto ? { lat: dondeLaFoto.lat, lng: dondeLaFoto.lng } : null
+    // (V101) Una ubicación simulada sirve para probar el logro, pero no se guarda con la foto del álbum (de ahí salen recompensas más tarde).
+    const ubicacionDelAlbum = esSimulada(ubicacionDeLaFoto) ? null : ubicacionDeLaFoto
     const tomadaEn = new Date().toISOString()
     const url = URL.createObjectURL(archivo)
     urls.current.push(url)
@@ -312,7 +315,7 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
         setPreguntaDeCambio(null)
         if (!cambiar) return
       }
-      void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayId: day?.id ?? '', dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDeLaFoto, tomadaEn }).then(() => subirFotosPendientes())
+      void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayId: day?.id ?? '', dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
       void anotarFotoDeLaParada()
       setResultado({ tipo: 'recuerdo', url, sub: nombreParada ? `Guardada en ${nombreParada}` : null })
       return
@@ -322,7 +325,7 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     setPensando(false)
     // El álbum: la foto va a «los recuerdos de hoy». Se guarda PRIMERO en el móvil (así sin conexión no se pierde) y de ahí se sube al álbum; se quita del móvil cuando ya está arriba.
     const datosAlbum = { tripId, dayId: day?.id ?? '', dayNumber: day?.dayNumber ?? 1, stopName: ped.nombre ?? null }
-    void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...datosAlbum, blob: archivo, ubicacion: ubicacionDeLaFoto, tomadaEn }).then(() => subirFotosPendientes())
+    void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...datosAlbum, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
     if (!r) return setResultado({ tipo: 'sin_conexion', url })
     if (r.valida !== false) {
       // (V71 §1) Con la parada conocida (la hoja de llegada del emblema) la foto es la de ESA parada, esté el GPS o no: ya no se pide otra al pulsar [He terminado].

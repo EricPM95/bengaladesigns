@@ -1,3 +1,4 @@
+import { geo } from '../../../lib/ubicacionDelMovil'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
@@ -491,12 +492,12 @@ export function PlaceExplorerScreen({
   // que hace que lo deniegue para siempre.
   useEffect(() => {
     if (!open || (tab !== 'nearby' && !locateRequested) || position || geoStatus === 'asking' || geoStatus === 'denied') return
-    if (!navigator.geolocation) {
+    if (!geo.hay()) {
       setGeoStatus('denied')
       return
     }
     setGeoStatus('asking')
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (result) => {
         setPosition({ lat: result.coords.latitude, lng: result.coords.longitude })
         setGeoStatus('ready')

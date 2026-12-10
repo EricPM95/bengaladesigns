@@ -96,6 +96,14 @@ function MisPruebas({ movil }: { movil: boolean }): ReactNode {
     const r = await llamar<{ ok: boolean; borrados?: Record<string, number>; error?: string }>('/api/admin/logros/reiniciar-mis-pruebas', { cuerpo: { confirmar: true } })
     setOcupado(false)
     setConfirmando(null)
+    // (V101) Lo que este móvil recuerda de los Dorados ya encontrados también se quita: si no, no volverían a salir en ese viaje.
+    if (r?.ok) {
+      try {
+        Object.keys(window.localStorage).filter((k) => /^trazo:dorado:(hallados|avisados|escondidos|sonado):/.test(k)).forEach((k) => window.localStorage.removeItem(k))
+      } catch {
+        /* sin almacenamiento */
+      }
+    }
     setResultado(r?.ok ? 'Hecho: tu día de prueba, tus logros, tu EXP, tus pases de prueba y tus avisos están a cero. Cierra la app y vuelve a abrirla.' : 'No se ha podido reiniciar. Vuelve a probar.')
   }
   const caja = { display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, background: '#FFFBF0', border: '1.5px solid #D8BE84', flexWrap: 'wrap' } as const

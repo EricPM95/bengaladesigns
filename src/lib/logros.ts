@@ -2,6 +2,7 @@ import { cuentasActivas } from './cuentas'
 import { conLimite } from './cargaSegura'
 import { supabase } from './supabaseClient'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
+import { geo, marcarSiEsSimulada, posicionSimulada } from './ubicacionDelMovil'
 
 /**
  * LOS LOGROS EN LA APP (Tanda 8A: solo el cerebro; las pantallas llegan en la 8b y la 8c). Todo detrás de un interruptor, apagado en producción: con él apagado
@@ -192,7 +193,8 @@ function conElIdDelServidor(ruta: string, cuerpo: unknown): { ruta: string; cuer
 }
 
 export async function llamar<T = unknown>(rutaPedida: string, opcionesPedidas: { metodo?: string; cuerpo?: unknown } = {}): Promise<T | null> {
-  const traducida = conElIdDelServidor(rutaPedida, opcionesPedidas.cuerpo)
+  // (V101) Lo que lleve una ubicación simulada lo dice; el servidor decide si la admite.
+  const traducida = conElIdDelServidor(rutaPedida, marcarSiEsSimulada(opcionesPedidas.cuerpo))
   const ruta = traducida.ruta
   const opciones = { ...opcionesPedidas, cuerpo: traducida.cuerpo }
   if (import.meta.env.DEV && demoActivo()) {
@@ -235,12 +237,14 @@ export interface Ubicacion {
   lng: number
 }
 
-/** La ubicación de ahora, o null si no dio permiso o no hay señal. Se usa solo para decidir; no se guarda. */
-export function ubicacionDeAhora(esperaMs = 4000): Promise<Ubicacion | null> {
+/** La ubicación de ahora, o null si no dio permiso o no hay señal. Se usa solo para decidir; no se guarda. (V101) `paraParada`: la parada del Visto o de la foto (solo lo mira la ubicación simulada). */
+export function ubicacionDeAhora(esperaMs = 4000, paraParada: string | null = null): Promise<Ubicacion | null> {
+  const simulada = posicionSimulada(paraParada)
+  if (simulada) return Promise.resolve({ lat: simulada.lat, lng: simulada.lng })
   return new Promise((resolver) => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) return resolver(null)
+    if (!geo.hay()) return resolver(null)
     const fin = setTimeout(() => resolver(null), esperaMs + 500)
-    navigator.geolocation.getCurrentPosition(
+    geo.getCurrentPosition(
       (p) => {
         clearTimeout(fin)
         resolver({ lat: p.coords.latitude, lng: p.coords.longitude })
@@ -288,7 +292,9 @@ function guardarCola(cola: HechoPendiente[]) {
 }
 
 /** Manda un hecho. Si no hay cobertura (o el servidor no responde), se guarda en el móvil y se manda después, con la hora de cuando pasó. */
-export async function mandarHecho(hecho: HechoPendiente): Promise<RespuestaDeHecho | null> {
+export async function mandarHecho(pedido: HechoPendiente): Promise<RespuestaDeHecho | null> {
+  // (V101) La marca de «simulada» se pone ya, para que también la lleve lo que se quede en la cola sin cobertura.
+  const hecho = { ...pedido, cuerpo: marcarSiEsSimulada(pedido.cuerpo) } as HechoPendiente
   const r = await llamar<RespuestaDeHecho>(RUTA[hecho.tipo], { cuerpo: hecho.cuerpo })
   if (r) {
     // La pregunta de las 12:00: el Visto no se ha guardado; se queda aquí hasta que conteste.
@@ -349,7 +355,7 @@ export async function responderPregunta(tripId: string, respuesta: 'hoy' | 'mana
 /** Un Visto: con la hora de ahora y la ubicación de este momento. */
 export async function enviarVisto(p: { tripId: string; stopId: string; nombre: string }): Promise<RespuestaDeHecho | null> {
   const instante = new Date().toISOString()
-  const ubicacion = await ubicacionDeAhora()
+  const ubicacion = await ubicacionDeAhora(4000, p.stopId)
   return mandarHecho({ tipo: 'visto', cuerpo: { trip_id: p.tripId, stop_id: p.stopId, nombre: p.nombre, instante, ubicacion } })
 }
 
@@ -394,6 +400,6 @@ export async function enviarFotoDelAlbum(p: { tripId: string; stopId: string; no
 
 /** (HOY1) `sitio`: el id del sitio del catálogo cuando se sabe (la tarjeta «Estás en…» y el juego); `libre`: foto SIN parada (la cámara de viaje): el servidor mira la ubicación y busca el sitio con logro donde estás. */
 export async function enviarFotoDeLaCamara(p: { tripId: string; stopId?: string | null; nombre?: string | null; fotoId?: string | null; sitio?: string | null; libre?: boolean; ubicacion?: Ubicacion | null; paradaHoy?: ParadaDeAhora | null }): Promise<RespuestaDeHecho | null> {
-  const ubicacion = p.ubicacion !== undefined ? p.ubicacion : await ubicacionDeAhora()
+  const ubicacion = p.ubicacion !== undefined ? p.ubicacion : await ubicacionDeAhora(4000, p.stopId ?? null)
   return mandarHecho({ tipo: 'foto', cuerpo: { trip_id: p.tripId, stop_id: p.stopId ?? null, nombre: p.nombre ?? null, sitio: p.sitio ?? null, libre: p.libre ?? false, origen: 'app', tomada_en: new Date().toISOString(), con_camara: true, ubicacion, foto_id: p.fotoId ?? null, parada_hoy: p.libre ? (p.paradaHoy ?? null) : null } })
 }

@@ -398,3 +398,6 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Un viaje tiene dos ids:** `route.id` (móvil: fotos y marcas) y el de su fila guardada, el único que conoce el servidor. La traducción es UNA (`src/lib/idDeViajeEnLaNube.ts`, dentro de `llamar`): una llamada de logros nueva va por `llamar`. Si el servidor contesta `ok: false` con motivo, no se reintenta: se dice qué pasa.
 - **La chapa de un exclusivo numerado** lleva su número; en una cuenta de administrador sin número, «PRUEBA» (`numeroDeExclusivo`, `server/logros/momentos.js`).
 - **Lo que falle solo en iPhone se prueba con WebKit** (`scripts/destino/_webkit.mjs`; Playwright fuera de `package.json`). `pruebaV99b` lo vigila.
+
+## V101 (Eric, 10-dic): la «Ubicación simulada»
+- **El GPS se pide SOLO a `src/lib/ubicacionDelMovil.ts`, nunca a `navigator.geolocation`** (excepción: «Cuéntanos»): así vale la «Ubicación simulada» del administrador con el «Modo viajes de prueba», que el servidor solo admite de él y guarda como `modo_pruebas`. `pruebaV101` lo vigila.

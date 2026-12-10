@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { REGLAS_DORADO } from '../../shared/logros/dorados.js'
 import { useModoPruebas } from '../store/useModoPruebas'
+import { geo } from './ubicacionDelMovil'
 import type { Momento } from './logros'
 
 /**
@@ -110,6 +111,6 @@ export function useDoradoDePrueba(): DoradoDePrueba | null {
 export function ubicacionAhora(): Promise<{ lat: number; lng: number } | null> {
   const falsa = import.meta.env.DEV ? (window as unknown as { __hoy1Ubicacion?: { lat: number; lng: number } | null }).__hoy1Ubicacion : null
   if (falsa) return Promise.resolve({ lat: falsa.lat, lng: falsa.lng })
-  if (!('geolocation' in navigator)) return Promise.resolve(null)
-  return new Promise((ok) => navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }))
+  if (!geo.hay()) return Promise.resolve(null)
+  return new Promise((ok) => geo.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }))
 }
