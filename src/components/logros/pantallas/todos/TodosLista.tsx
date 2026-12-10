@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useFotoDeDestino } from '../destino/useFotoDeDestino'
 import { Sello, type GradoDeSello } from '../../dibujos'
+import { CUERPO_PX, tamDeSelloEnLista } from '../../dibujos/cuerpos'
 import { flagStripesGradient } from '../../../../lib/flagColors'
 import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type DestinoGanado, type FilaDeViajero, type Ganados, type PaisGanado } from './api'
@@ -136,10 +137,10 @@ function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolea
       <span data-foto-de-destino={foto ? '1' : '0'} style={{ display: 'block', position: 'relative', height: sola ? 170 : 120, background: foto ? `center/cover url(${foto})` : FONDO_DE_GRADO[grado] }}>
         <span aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.35),transparent 55%),linear-gradient(to top,rgba(20,16,26,.5),transparent 60%)' }} />
       </span>
-      <span style={{ position: 'absolute', left: 14, top: sola ? 130 : 80, filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.35))' }}>
-        {d.sello ? <Sello id={d.sello.id} grado={grado as GradoDeSello} tam={70} animado={false} /> : <MedallaVacia />}
+      <span style={{ position: 'absolute', left: 12, top: sola ? 122 : 72, filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.35))' }}>
+        {d.sello ? <Sello id={d.sello.id} grado={grado as GradoDeSello} tam={tamDeSelloEnLista()} animado={false} /> : <MedallaVacia />}
       </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px 14px 94px' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px 14px 108px' }}>
         <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <span style={{ font: "400 24px/1 'Instrument Serif',serif" }}>{d.ciudad}</span>
           <span data-medalla-del-destino style={{ font: "600 10.5px/1.25 'Geist Mono',monospace", color }}>{sinDestino ? 'Aún sin medalla · Llegará pronto a Jutrip' : medalla}</span>
@@ -159,7 +160,7 @@ function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolea
 
 /** (V90) La medalla vacía de un destino que aún no existe en la app: el aro de la medalla, sin nada dentro. */
 function MedallaVacia(): ReactNode {
-  return <span aria-hidden data-medalla-vacia style={{ display: 'block', width: 70, height: 70, borderRadius: '50%', border: '2px dashed rgba(255,253,248,.85)', background: 'rgba(20,16,26,.35)' }} />
+  return <span aria-hidden data-medalla-vacia style={{ display: 'block', width: CUERPO_PX, height: CUERPO_PX, borderRadius: '50%', border: '2px dashed rgba(255,253,248,.85)', background: 'rgba(20,16,26,.35)' }} />
 }
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']

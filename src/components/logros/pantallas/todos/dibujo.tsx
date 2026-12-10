@@ -5,7 +5,7 @@ import type { FilaDeViajero, ItemGanado } from './api'
 
 /** El dibujo de una cosa ganada, con los dibujos que ya hay (`dibujos/`): ninguno se redibuja aquí. */
 /** `vivo` (V96e): en la ficha en grande, lo que Design dibuja con movimiento se mueve (el emblema brilla, el logro de viajero se anima); con «reducir movimiento», quieto. Los exclusivos se mueven siempre. */
-export function DibujoDeItem({ item, tam, apagado = false, vivo = false }: { item: ItemGanado; tam: number; apagado?: boolean; vivo?: boolean }): ReactNode {
+export function DibujoDeItem({ item, tam, apagado = false, vivo = false, lista = false }: { item: ItemGanado; tam: number; apagado?: boolean; vivo?: boolean; lista?: boolean }): ReactNode {
   switch (item.tipo) {
     case 'sello':
       return <Sello id={item.sello ?? 'roma'} grado={(item.grado ?? 'bronce') as GradoDeSello} tam={tam} apagado={apagado} animado={false} />
@@ -22,7 +22,7 @@ export function DibujoDeItem({ item, tam, apagado = false, vivo = false }: { ite
       return <MedallaDeSiete encendidas={[item.maravilla ?? '']} tam={tam} />
     case 'viajero':
     case 'exclusivo':
-      return <Chapa logro={item.def ?? ''} escalon={item.escalon === '' ? null : item.escalon} tam={tam} bloqueado={apagado} ciudad={item.lugar?.split(',')[0]} destino={item.destino ?? undefined} numero={item.numero} de={item.de} animada={vivo} igual />
+      return <Chapa logro={item.def ?? ''} escalon={item.escalon === '' ? null : item.escalon} tam={tam} bloqueado={apagado} ciudad={item.lugar?.split(',')[0]} destino={item.destino ?? undefined} numero={item.numero} de={item.de} animada={vivo} {...(lista ? { circulo: true } : { igual: true })} />
   }
 }
 

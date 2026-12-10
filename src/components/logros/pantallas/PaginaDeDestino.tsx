@@ -2,6 +2,7 @@ import { BloqueDorados } from '../dorados/BloqueDorados'
 import { useEffect, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
+import { CUERPO_PX, tamDeEmblemaEnLista, tamDeInsigniaEnLista, tamDeSelloEnLista } from '../dibujos/cuerpos'
 import { lineaDeSecretos } from '../momentos/textosResumen'
 import { pedirDestino, type ColeccionDePagina, type PaginaDeDestinoDatos, type SelloDePagina } from './destino/api'
 import { useFotoDeDestino } from './destino/useFotoDeDestino'
@@ -102,13 +103,13 @@ function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar:
           <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, justifyItems: 'center' }}>
             {datos.emblemas.lista.map((e) => (
               <span key={e.id} role="listitem" aria-label={e.nombre} style={{ position: 'relative', width: 96, height: 96, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Emblema id={e.id} tam={88} />
+                <span style={{ flex: 'none', display: 'flex' }}><Emblema id={e.id} tam={tamDeEmblemaEnLista(e.id)} /></span>
                 <PinDeVitrina puesto={enVitrina(`${datos.destino}|emblema|${e.id}`) === null ? null : Boolean(enVitrina(`${datos.destino}|emblema|${e.id}`) || (e.id === 'coliseo' && enVitrina('*|maravilla|coliseo')))} arriba={-4} derecha={-4} />
               </span>
             ))}
             {Array.from({ length: datos.emblemas.faltan }, (_, i) => (
               <span key={`f${i}`} role="listitem" aria-label="Un secreto por encontrar" style={{ width: 96, height: 96, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ width: 74, height: 74, borderRadius: '50%', background: 'rgba(255,253,248,.06)', border: '1.5px dashed rgba(243,213,154,.38)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 22px/1 'Instrument Serif',serif", color: 'rgba(243,213,154,.6)' }}>?</span>
+                <span data-secreto-por-encontrar style={{ flex: 'none', width: CUERPO_PX, height: CUERPO_PX, borderRadius: '50%', background: 'rgba(255,253,248,.06)', border: '1.5px dashed rgba(243,213,154,.38)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 22px/1 'Instrument Serif',serif", color: 'rgba(243,213,154,.6)' }}>?</span>
               </span>
             ))}
           </div>
@@ -172,7 +173,7 @@ function TarjetaDeSello({ s, aqui, pin, abrir }: { s: SelloDePagina; aqui: boole
   return (
     <button type="button" data-medalla-de-ciudad={s.id} onClick={abrir} style={{ position: 'relative', minHeight: 44, cursor: 'pointer', color: 'inherit', font: 'inherit', borderRadius: 20, background: '#FFFDF8', border: `1px solid ${aqui ? 'oklch(0.8 0.14 70)' : 'rgba(28,34,48,.07)'}`, boxShadow: aqui ? '0 0 0 3px oklch(0.8 0.14 70 / .35)' : 'none', padding: 12, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
       {/* (V86 §7, D1/D2) La medalla de ciudad ocupa la mitad de la tarjeta, como el dibujo de las colecciones. */}
-      <Sello id={s.id} grado={(s.grado ?? 'bronce') as GradoDeSello} tam={118} apagado={!s.grado} animado={false} />
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 100 }}><Sello id={s.id} grado={(s.grado ?? 'bronce') as GradoDeSello} tam={tamDeSelloEnLista()} apagado={!s.grado} animado={false} /></span>
       <span style={{ font: "400 15px/1.1 'Instrument Serif',serif" }}>{`Medalla ${conDe(s.nombre)}`}</span>
       <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.08em', color, textTransform: 'uppercase' }}>{s.grado ?? 'Por conseguir'}</span>
       {aqui && <span style={{ height: 22, padding: '0 9px', borderRadius: 999, background: '#F1E3BF', color: '#6F4E37', font: "700 10.5px/22px 'Geist'" }}>Estás aquí</span>}
@@ -190,8 +191,8 @@ function TarjetaDeColeccion({ c, abrir, pin }: { c: ColeccionDePagina; abrir: ()
       data-coleccion-de-pagina={c.id}
       style={{ position: 'relative', minHeight: 44, borderRadius: 22, background: c.completa ? '#FFFDF8' : '#F8F3EA', border: '1px solid rgba(28,34,48,.07)', padding: '14px 8px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', cursor: 'pointer', color: 'inherit' }}
     >
-      <span style={{ filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45, display: 'flex' }}>
-        <Insignia coleccion={c.id} ganados={c.sitios.filter((x) => x.visto).map((x) => x.sitio)} completa={c.completa} tam={132} />
+      <span style={{ filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 100 }}>
+        <Insignia coleccion={c.id} ganados={c.sitios.filter((x) => x.visto).map((x) => x.sitio)} completa={c.completa} tam={tamDeInsigniaEnLista(c.id)} />
       </span>
       <span style={{ font: "400 18px/1.08 'Instrument Serif',serif", textWrap: 'balance' }}>{c.nombre}</span>
       <span style={{ font: "600 11px 'Geist Mono',monospace", color: c.completa ? 'oklch(0.42 0.09 150)' : hay ? 'oklch(0.48 0.17 5)' : 'rgba(28,34,48,.45)' }}>{c.completa ? '✓ Completa' : hay ? `${c.n} de ${c.total}` : 'Sin empezar'}</span>

@@ -97,7 +97,7 @@ function Hueco({ l, abrir }: { l: LogroDeColeccion; abrir: () => void }): ReactN
     <button type="button" data-hueco-de-coleccion={l.id} data-con-barrita={conPasos ? '1' : '0'} onClick={abrir} style={{ height: 236, border: '1px solid rgba(243,213,154,.16)', borderRadius: 22, background: hay ? 'linear-gradient(180deg,rgba(255,253,248,.08),rgba(255,253,248,.025))' : 'rgba(0,0,0,.18)', padding: '12px 6px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'inherit' }}>
       <span style={{ position: 'relative', width: 132, height: 132, borderRadius: '50%', background: 'radial-gradient(circle at 50% 60%,#080B1A,#12183A 70%)', boxShadow: 'inset 0 5px 10px rgba(0,0,0,.75),0 1px 0 rgba(243,213,154,.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {hay ? (
-          <span style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.6))', display: 'flex' }}><ChapaDe l={l} tam={104} /></span>
+          <span style={{ filter: 'drop-shadow(0 4px 6px rgba(0,0,0,.6))', display: 'flex' }}><ChapaDe l={l} tam={126} /></span>
         ) : (
           <span style={{ width: 87, height: 87, borderRadius: '50%', border: '1.5px dashed rgba(243,213,154,.3)', boxShadow: 'inset 0 2px 4px rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(243,213,154,.4)' }}>
             <IconoDeHueco id={l.id} />
@@ -139,7 +139,7 @@ function ComoConseguirlo({ logro, grupo, cerrar }: { logro: LogroDeColeccion; gr
       {/* (V93c §1) La ficha de lo que aún no se tiene, también a pantalla completa y con la X arriba a la derecha. */}
       <div role="dialog" aria-modal="true" aria-label={nombre} data-como-conseguirlo style={{ position: 'fixed', inset: 0, zIndex: 41, background: '#FFFDF8', color: '#1C2230', padding: 'calc(env(safe-area-inset-top,0px) + 72px) 18px calc(env(safe-area-inset-bottom,0px) + 34px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', overflowY: 'auto' }}>
         <CruzDeHoja onCerrar={cerrar} estilo={{ right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)' }} />
-        <span style={{ marginTop: 8, display: 'flex', filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45 }}><ChapaDe l={logro} tam={130} /></span>
+        <span style={{ marginTop: 8, display: 'flex', filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45 }}>{/* (V98b) La ficha no cambia de tamaño: 138 × CIRCULO_IGUAL = los mismos 95 px de cuerpo que antes. */}<ChapaDe l={logro} tam={138} /></span>
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: COLOR_DE_GRUPO[logro.grupo] ?? 'rgba(28,34,48,.55)' }}>{grupo}</span>
         <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>{nombre}</span>
         {logro.como && <span style={{ font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.68)' }}>{logro.como}</span>}

@@ -11,6 +11,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { IC_ESCALONES, IC_UNICOS } from './iconosDashboard'
+import { cuerpoDeChapa } from './cuerpos'
 import { gradoDeLaMedalla, PASOS_DE_LOGRO } from '../../../lib/nivelDelLogro'
 import { METAS_VUELTA } from '../../../../shared/logros/kilometros.js'
 import { etapaDeLaMetaN, metalDeLaMetaN } from '../../../lib/etapaDeMeta'
@@ -97,11 +98,10 @@ export function nombreDeCiudadDeDestino(destino?: string | null): string {
 export const LLENADO_IGUAL = 0.9
 
 /**
- * (V97d §5) EL CÍRCULO DE LA PIEZA mide lo mismo en todas: el de «Las cuatro estaciones» (su aro llena 0,8365 de la caja; la pieza de referencia de Eric). Se mide el círculo de verdad (el primer aro visible de su dibujo), SIN las alas,
- * laureles ni puntas que sobresalen: antes se medía la unión de todos los trazos (V12/V96e) y las piezas con puntas o laureles quedaban con el círculo pequeño (el bronce, 0,77 frente a 0,84) y «Los 12 meses», más grande (0,90).
- * Las piezas se agrandan (o achican hasta igualarse) para que su círculo valga `CIRCULO_IGUAL` × la caja; los adornos pueden sobresalir de la caja (quien las pinta les deja sitio).
+ * (V97d §5, V98b) EL CÍRCULO DE LA PIEZA mide lo mismo en todas las listas: `CIRCULO_IGUAL` × la caja (en las listas, 126 px → 87 px). El círculo es el cuerpo con su borde de metal, SIN laureles, puntas, alas, avión ni halos.
+ * Cuánto ocupa el cuerpo de cada dibujo está apuntado PIEZA A PIEZA en `cuerpos.ts` (antes se adivinaba buscando «el primer aro visible», y en unas piezas era el halo y en otras el borde). Los adornos pueden sobresalir de la caja.
  */
-export const CIRCULO_IGUAL = 0.735
+export const CIRCULO_IGUAL = 0.69
 /** (V18, V96e) Lo que llena su caja el aro de «Las cuatro estaciones» al pintarlo `igual` SIN `circulo` (como antes de la V97d); en las listas (`circulo`) se mide como las demás. `pruebaV18` lo busca. */
 export const LLENADO_CUATRO_ESTACIONES = 1.054
 
@@ -110,41 +110,33 @@ export const LLENADO_CUATRO_ESTACIONES = 1.054
  * `LLENADO_IGUAL` de la caja, sea una medalla de bronce, un exclusivo con su marco o «Día perfecto». Cada uno conserva su dibujo y su marco. Si la medida no vale (un dibujo hecho con otras cosas), se deja como está.
  * Las piezas se cargan a demanda, así que se vuelve a medir cuando llegan (el escalado es relativo a la caja: no le afecta ninguna animación de quien la contiene).
  */
-function CajaIgual({ tam, fijo, circulo = false, children }: { tam: number; fijo?: number; circulo?: boolean; children: ReactNode }): ReactNode {
+function CajaIgual({ tam, fijo, circulo, children }: { tam: number; fijo?: number; /** (V98b) Solo en las listas: el cuerpo de esa pieza (`cuerpos.ts`). */ circulo?: { cuerpo: number; baja: number }; children: ReactNode }): ReactNode {
   const caja = useRef<HTMLSpanElement>(null)
   const dentro = useRef<HTMLSpanElement>(null)
+  const cuerpo = circulo?.cuerpo
+  const baja = circulo?.baja ?? 0
   useLayoutEffect(() => {
     const c = caja.current
     const d = dentro.current
     if (!c || !d) return undefined
+    // (V98b) En las listas no se mide nada: se sabe cuánto ocupa el cuerpo de cada pieza y se escala para que valga `CIRCULO_IGUAL` de la caja.
+    if (cuerpo) {
+      const s = CIRCULO_IGUAL / cuerpo
+      d.style.transform = `translate(0px,${(baja * tam * s).toFixed(2)}px) scale(${s.toFixed(4)})`
+      c.dataset.circulo = CIRCULO_IGUAL.toFixed(3)
+      return undefined
+    }
     const medir = () => {
       // Los exclusivos se dibujan con capas de CSS y giran en 3D: no se pueden medir por sus trazos; su marco llena toda la caja (`fijo`).
       if (fijo) {
-        d.style.transform = `scale(${((circulo ? CIRCULO_IGUAL : LLENADO_IGUAL) / fijo).toFixed(3)})`
+        d.style.transform = `scale(${(LLENADO_IGUAL / fijo).toFixed(3)})`
         c.dataset.llenadoFijo = String(fijo)
         return
       }
       d.style.transform = 'none'
       const b = c.getBoundingClientRect()
       if (b.width < 1) return
-      // (V97d §5, V97e) SOLO en las listas (`circulo`): el círculo de la pieza (el primer aro visible, redondo y grande, al menos el 40 % de la caja) se iguala a `CIRCULO_IGUAL` y se centra EL CÍRCULO (no los adornos).
-      // Sin `circulo` (vitrina del Perfil, resúmenes, pantallas de logro…) se mide como antes de la V97d: la unión de los trazos llena `LLENADO_IGUAL`.
-      for (const e of circulo ? Array.from(d.querySelectorAll('circle,ellipse')) : []) {
-        const cs = getComputedStyle(e)
-        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.5) continue
-        const fill = e.getAttribute('fill') ?? cs.fill
-        const stroke = e.getAttribute('stroke') ?? cs.stroke
-        if ((fill === 'none' || fill === 'rgba(0, 0, 0, 0)') && (!stroke || stroke === 'none')) continue
-        const q = e.getBoundingClientRect()
-        if (Math.abs(q.width - q.height) > 1.5 || q.width < 0.4 * b.width) continue
-        const s = Math.min(2, Math.max(0.5, (CIRCULO_IGUAL * b.width) / q.width))
-        const k = b.width / tam
-        const dx = (q.left + q.width / 2 - (b.left + b.width / 2)) / k
-        const dy = (q.top + q.height / 2 - (b.top + b.height / 2)) / k
-        d.style.transform = `translate(${(-dx * s).toFixed(2)}px,${(-dy * s).toFixed(2)}px) scale(${s.toFixed(3)})`
-        c.dataset.circulo = (q.width * s / b.width).toFixed(3)
-        return
-      }
+      // La unión de los trazos llena `LLENADO_IGUAL` (vitrina del Perfil, fichas, resúmenes, pantallas de logro…).
       let l = 1e9
       let t = 1e9
       let r = -1e9
@@ -181,7 +173,7 @@ function CajaIgual({ tam, fijo, circulo = false, children }: { tam: number; fijo
       mo.disconnect()
       tardes.forEach((t) => window.clearTimeout(t))
     }
-  }, [tam, fijo, circulo])
+  }, [tam, fijo, cuerpo, baja])
   return (
     <span ref={caja} data-chapa-igual style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', width: tam, height: tam }}>
       <span ref={dentro} style={{ display: 'block', flex: 'none', transformOrigin: 'center' }}>
@@ -263,7 +255,7 @@ export function ChapaDibujo({
   if (igual || circulo) {
     return (
       <span data-chapa-logro={logro} data-chapa-grado={gradoDibujado} className={viva ? 'dib-mov' : 'dib-quieto'} style={{ display: 'inline-block', width: tam, height: tam, flex: 'none', filter: bloqueado ? 'grayscale(1)' : undefined, opacity: bloqueado ? 0.5 : undefined }}>
-        <CajaIgual tam={tam} circulo={circulo} fijo={EXCLUSIVOS[logro] ? 1 : !circulo && logro === 'cuatro_estaciones' ? LLENADO_CUATRO_ESTACIONES : undefined}>
+        <CajaIgual tam={tam} circulo={circulo ? cuerpoDeChapa(logro, { progreso, ciudad: ciudadDada ?? nombreDeCiudadDeDestino(destino) }) : undefined} fijo={EXCLUSIVOS[logro] ? 1 : logro === 'cuatro_estaciones' ? LLENADO_CUATRO_ESTACIONES : undefined}>
           <span style={{ display: 'inline-block', width: tam, height: alto }}>
             <Suspense fallback={null}>{dibujo}</Suspense>
           </span>

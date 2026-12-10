@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Emblema, MedallaDeSiete } from '../../dibujos'
+import { tamDeEmblemaEnLista } from '../../dibujos/cuerpos'
 import { FinalSieteMaravillas } from '../../momentos/FinalSieteMaravillas'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useLogrosPantallas } from '../useLogrosPantallas'
@@ -202,7 +203,7 @@ export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         {g.exclusivos.map((x: ItemGanado) => (
           <button key={x.clave} type="button" data-exclusivo={x.clave} data-estado="tuyo" onClick={() => abrir(x.clave)} style={{ position: 'relative', border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex' }}>
-            <Hornacina ancho="100%" dentro={<><PinMas puesto={enVitrina.has(x.clave)} /><DibujoDeItem item={x} tam={124} /><span style={{ position: 'relative', font: `400 19px/1.1 ${SERIF}` }}>{x.nombre}</span></>} />
+            <Hornacina ancho="100%" dentro={<><PinMas puesto={enVitrina.has(x.clave)} /><DibujoDeItem item={x} tam={126} lista /><span style={{ position: 'relative', font: `400 19px/1.1 ${SERIF}` }}>{x.nombre}</span></>} />
           </button>
         ))}
       </div>
@@ -229,7 +230,7 @@ export function TarjetaDePaisUnico({ pais, sitios, ancho }: { pais: string; siti
       <span data-nombre-de-pais-unico style={{ font: `400 20px/1.05 ${SERIF}`, textAlign: 'center', textWrap: 'balance' as never, padding: '0 4px' }}>{pais}</span>
       {sitios.map((s) => (
         <button key={s.id} type="button" data-sitio-unico={s.id} data-estado="tuyo" onClick={() => abrir(s.clave)} style={{ border: 'none', padding: 0, background: 'transparent', cursor: 'pointer', color: 'inherit', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, width: '100%' }}>
-          <Emblema id={s.emblema} tam={84} animado={false} />
+          <Emblema id={s.emblema} tam={tamDeEmblemaEnLista(s.emblema)} animado={false} />
           <span style={{ font: "600 11px/1.2 'Geist'", textAlign: 'center', color: '#FFFDF8', padding: '0 2px' }}>{s.nombre}</span>
         </button>
       ))}

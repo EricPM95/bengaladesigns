@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { BloqueDeDorados } from '../pantallas/todos/api'
+import { TAM_DE_ESCUDO_EN_LISTA } from '../dibujos/cuerpos'
 import { EscudoDorado } from './Escudo'
 
 /**
@@ -26,10 +27,10 @@ export function BloqueDorados({ bloque, forma = 'fila', abrir, estilo }: { bloqu
           <span key={x.id} role="listitem" data-dorado-hueco={x.hallado ? x.id : 'oculto'} style={{ flex: 'none', width: lado, height: lado, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {x.hallado && x.clave ? (
               <button type="button" aria-label={x.nombre ?? 'Un Dorado'} onClick={() => abrir(x.clave!)} style={{ width: '100%', height: '100%', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', filter: 'drop-shadow(0 8px 10px rgba(90,56,0,.45))' }}>
-                <EscudoDorado dibujo={x.dibujo} tam={Math.round(lado * 0.78)} />
+                <EscudoDorado dibujo={x.dibujo} tam={rejilla ? TAM_DE_ESCUDO_EN_LISTA : Math.round(lado * 0.78)} />
               </button>
             ) : (
-              <span aria-label="Un Dorado por encontrar" style={{ display: 'flex' }}><EscudoDorado tam={Math.round(lado * 0.78)} /></span>
+              <span aria-label="Un Dorado por encontrar" style={{ display: 'flex' }}><EscudoDorado tam={rejilla ? TAM_DE_ESCUDO_EN_LISTA : Math.round(lado * 0.78)} /></span>
             )}
           </span>
         ))}
