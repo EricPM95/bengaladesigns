@@ -42,6 +42,8 @@ export function horaRealDelFreeTour(min: number): number | null {
 /** El nombre de un sitio sin la nota entre paréntesis del final («Piazza Navona (noche)» = «Piazza Navona»): con él se emparejan los sitios de antes y de después. */
 export const claveDeSitio = (name: string): string => normalizaNombre(name.replace(/\s*\([^)]*\)\s*$/, ''))
 const esSitio = (stop: Stop): boolean => !stop.isArrival && !stop.isBreak
+/** (V100) El sitio y si es de día o de noche: «Plaza de España (noche)» no es la visita de «Plaza de España». */
+const claveConHora = (stop: Stop): string => `${stop.isNightExperience || stop.isNightView ? 'noche:' : ''}${claveDeSitio(stop.name)}`
 const esFijo = (stop: Stop): boolean => Boolean(stop.reservedId || stop.reservationTime || stop.isFreeTour)
 /** Una reserva con su fecha y hora (entrada, turno): no se manda a otro día sola, porque la entrada es para ese día. El Free Tour SIN hora sí puede cambiar de día (V74). */
 // (El Free Tour que trae el motor lleva una hora por defecto en `reservationTime` aunque el viajero no haya reservado: solo cuenta como reserva si tiene `reservedId`.)
@@ -120,10 +122,14 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
     // 1. Lo que el motor pone el día 1 y estaba en otro día: sale de ese día (no se repite).
     const sitiosDeR1 = new Set(r1.stops.filter(esSitio).map((stop) => claveDeSitio(stop.name)))
     const antesEnPrimero = new Set(original.stops.filter(esSitio).map((stop) => claveDeSitio(stop.name)))
+    // (V100) Y por separado de día y de noche: si el día 1 original solo tenía la nocturna, la visita de día que ahora llega al día 1 tiene que salir de su otro día (si no, sale dos veces).
+    const r1ConHora = new Set(r1.stops.filter(esSitio).map(claveConHora))
+    const antesConHora = new Set(original.stops.filter(esSitio).map(claveConHora))
+    const llegaAlPrimero = (stop: Stop): boolean => (sitiosDeR1.has(claveDeSitio(stop.name)) && !antesEnPrimero.has(claveDeSitio(stop.name))) || (r1ConHora.has(claveConHora(stop)) && !antesConHora.has(claveConHora(stop)))
     for (const day of route.days) {
       if (day.id === primero.id || diaBloqueado(route, day, hoy)) continue
       const actual = trabajo.get(day.id) as DayPlan
-      const sobran = actual.stops.filter((stop) => esSitio(stop) && sitiosDeR1.has(claveDeSitio(stop.name)) && !antesEnPrimero.has(claveDeSitio(stop.name)) && !stop.reservedId)
+      const sobran = actual.stops.filter((stop) => esSitio(stop) && llegaAlPrimero(stop) && !stop.reservedId)
       if (sobran.length > 0) trabajo.set(day.id, { ...actual, stops: actual.stops.filter((stop) => !sobran.includes(stop)) })
     }
     // 2. Lo que no cabe el día de la llegada: al día posterior donde mejor quepa; si no, a pendientes.
@@ -194,6 +200,17 @@ function finDelDia(day: DayPlan): number {
   return ultima ? (minDe(ultima.time) as number) + (ultima.durationMinutes || 0) : 0
 }
 
+/** (V100) El primer momento desde `desde` en que la visita cabe entera en un tramo abierto; sin tramos, o si no cabe en ninguno, el mismo `desde`. */
+export function enUnTramo(horario: { tramos?: { abre: string; cierra: string }[] } | null | undefined, desde: number, duracion: number): number {
+  for (const tramo of horario?.tramos ?? []) {
+    const abre = minDe(tramo.abre)
+    const cierra = minDe(tramo.cierra)
+    if (abre == null || cierra == null) continue
+    if (Math.max(desde, abre) + duracion <= cierra) return Math.max(desde, abre)
+  }
+  return desde
+}
+
 /**
  * (V74) Tapa el hueco que deja lo que se saca de un día: cada parada de día, en orden, se corre hacia ATRÁS (nunca hacia delante) hasta pegarse a la anterior (más el trayecto y 5 minutos de margen), sin pasar de la hora a la que
  * abre su sitio ni, si va después de la comida, de cuando acaba la comida. Lo fijo (reservas, el Free Tour, el atardecer) y la primera parada no se mueven. Pura salvo los horarios que ya están en memoria.
@@ -207,20 +224,26 @@ function compactar(route: Route, day: DayPlan, enCoche: boolean, horarios: Map<s
   let finAnterior = 0
   const hh = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
   const stops = day.stops.map((s, i) => {
+    // (V100) El desayuno también ocupa su rato: nada se adelanta hasta pisarlo.
+    if (s.isBreak && minDe(s.time) != null) finAnterior = Math.max(finAnterior, (minDe(s.time) as number) + (s.durationMinutes || 0))
     if (!esSitio(s) || s.saltada || s.isNightExperience || s.isNightView || minDe(s.time) == null) return s
     const origen = minDe(s.time) as number
     const dur = s.durationMinutes || 0
-    if (!anterior || esFijo(s) || s.isSunset || s.checkedInAt) {
+    if (esFijo(s) || s.isSunset || s.checkedInAt || (!anterior && finAnterior === 0)) {
       anterior = s
       finAnterior = origen + dur
       return s
     }
-    let piso = finAnterior + viajeMin(anterior, s, enCoche) + 5
+    if (!anterior) anterior = s
+    let piso = finAnterior + (anterior === s ? 0 : viajeMin(anterior, s, enCoche) + 5)
     // (Con el sitio de la comida en el día, o, si no lo trae, por la hora: lo que empezaba después de empezar la comida va después de acabarla.)
     if (finComida != null && (trasLaComida != null ? i > trasLaComida : origen >= (minDe(comida?.time) as number))) piso = Math.max(piso, finComida)
     const datos = (s.hoursData as Record<string, unknown> | null | undefined) ?? horarios.get(normalizaNombre(s.name)) ?? null
-    const abre = datos ? minDe(horarioDeParada({ hoursData: datos }, fecha, route.answers.month ?? null)?.abre) : null
+    const horario = datos ? horarioDeParada({ hoursData: datos }, fecha, route.answers.month ?? null) : null
+    const abre = minDe(horario?.abre)
     if (abre != null) piso = Math.max(piso, abre)
+    // (V100) Con horario partido (cierra a mediodía), la visita entra entera en un tramo: si no cabe antes de cerrar, espera a que vuelva a abrir.
+    piso = enUnTramo(horario, piso, dur)
     const nuevo = Math.min(origen, Math.ceil(piso / 5) * 5)
     anterior = s
     finAnterior = nuevo + dur
@@ -254,14 +277,19 @@ function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, s
       if (!ultima) return null
       const llega = sube10((minDe(ultima.time) as number) + (ultima.durationMinutes || 0) + viajeMin(ultima, stop, enCoche))
       // (V77, 17) El Free Tour va a una de sus horas reales, no a la que sale por hueco.
-      const inicio = stop.isFreeTour ? horaRealDelFreeTour(llega) : llega
+      const inicio = stop.isFreeTour ? horaRealDelFreeTour(llega) : sube10(enUnTramo(horario, llega, duracion))
       if (inicio == null) return null
-      const cabe = inicio + duracion <= limiteDelDia(d) && !((abre != null && inicio < abre) || (cierra != null && inicio + duracion > cierra)) && !(sol != null && inicio + duracion > sol)
+      const cabe = inicio + duracion <= antesDeLaNoche(d) && !((abre != null && inicio < abre) || (cierra != null && inicio + duracion > cierra)) && !(sol != null && inicio + duracion > sol)
       return cabe ? { ultima, inicio } : null
     }
     const sacarDe = (d: DayPlan, sale: Stop): DayPlan => {
       const i = d.stops.findIndex((x) => x.id === sale.id)
       return aplicarOpADia(d, { t: 'sacar', dia: d.id, stop: sale, indice: i, ...conMeal(d, i, false) }, 'adelante')
+    }
+    // (V100) La tarde acaba antes de la cena y antes de la primera nocturna del día.
+    const antesDeLaNoche = (d: DayPlan): number => {
+      const noche = d.stops.filter((x) => (x.isNightExperience || x.isNightView) && (minDe(x.time) ?? 0) >= 16 * 60).map((x) => minDe(x.time) as number)
+      return Math.min(limiteDelDia(d), ...noche)
     }
     const sacados: Stop[] = []
     let hecho = dia
@@ -299,11 +327,14 @@ function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, s
         let d = dia
         for (const s of fuera) d = sacarDe(d, s)
         const ds = diurnas(d)
-        const primera = modo === 'inicio' ? ds[0] : ds.find((x) => (minDe(x.time) as number) >= finComida - 30)
+        // (V100) «Al principio» es después del desayuno: la visita de primera hora y su desayuno no se mueven.
+        const desayuno = d.stops.findIndex((x) => x.isBreak && !x.descanso && (minDe(x.time) ?? 24 * 60) < 12 * 60)
+        const finDesayuno = desayuno >= 0 ? (minDe(d.stops[desayuno].time) as number) + (d.stops[desayuno].durationMinutes || 0) : 0
+        const primera = modo === 'inicio' ? ds.find((x) => d.stops.indexOf(x) > desayuno) : ds.find((x) => (minDe(x.time) as number) >= finComida - 30)
         if (!primera) return null
         const previa = ds[ds.indexOf(primera) - 1] ?? null
         const finPrevia = previa ? (minDe(previa.time) as number) + (previa.durationMinutes || 0) + viajeMin(previa, stop, enCoche) : 0
-        const inicioBruto = modo === 'inicio' ? Math.max(minDe(primera.time) as number, abre ?? 0) : sube10(Math.max(finComida, finPrevia))
+        const inicioBruto = enUnTramo(horario, modo === 'inicio' ? Math.max(minDe(primera.time) as number, abre ?? 0, finDesayuno) : sube10(Math.max(finComida, finPrevia)), duracion)
         const inicioX = stop.isFreeTour ? horaRealDelFreeTour(inicioBruto) : inicioBruto
         if (inicioX == null) return null
         if ((cierra != null && inicioX + duracion > cierra) || (abre != null && inicioX < abre) || (sol != null && inicioX + duracion > sol)) return null
@@ -336,7 +367,7 @@ function mejorDia(route: Route, trabajo: Map<string, DayPlan>, desde: DayPlan, s
         const nuevo: Stop = { ...stop, checkedInAt: undefined, saltada: false, time: `${String(Math.floor(inicioX / 60)).padStart(2, '0')}:${String(inicioX % 60).padStart(2, '0')}`, nextLegPending: true }
         const stopsConX = [...nuevos.slice(0, empezada), nuevo, ...nuevos.slice(empezada)]
         const mealAfter = d.mealAfter ? { ...d.mealAfter, ...(d.mealAfter.dinner != null && d.mealAfter.dinner >= empezada ? { dinner: d.mealAfter.dinner + 1 } : {}) } : d.mealAfter
-        return { dia: { ...d, stops: stopsConX, mealAfter }, rotas, exceso: finAnterior > limiteDelDia(d), vecina: previa ?? primera, inicioX }
+        return { dia: { ...d, stops: stopsConX, mealAfter }, rotas, exceso: finAnterior > antesDeLaNoche(d), vecina: previa ?? primera, inicioX }
       }
       for (const modo of ['tarde', 'inicio'] as const) {
         const fuera: Stop[] = []

@@ -62,11 +62,14 @@ function ultimoHecho(day: DayPlan): string | null {
   const hechas = numberedStopsOf(day).filter((s) => s.checkedInAt)
   if (hechas.length === 0) return null
   hechas.sort((a, b) => new Date(b.checkedInAt as string).getTime() - new Date(a.checkedInAt as string).getTime())
-  return displayStopName(hechas[0].name)
+  return elSitio(displayStopName(hechas[0].name))
 }
 
 /** La frase de la franja verde de H1/H5. */
 const franjaDeLaTarde = (desde: string | null): string => (desde ? `La tarde sigue igual, desde ${desde}` : 'La tarde sigue igual')
+
+/** (V100) ¿Queda algo del día además de lo que se mueve? Si se va todo lo que faltaba, no hay «sigue igual» que decir. */
+const quedaAlgoDelDia = (day: DayPlan, seVan: Set<string>): boolean => delDia(day).some((s) => !s.checkedInAt && !seVan.has(s.id))
 
 /** Las tarjetas de «a dónde iría» sin el «, por la mañana» de las otras hojas: «Al jueves 26». */
 const sinFranjaHoraria = (t: TarjetaDePropuesta): TarjetaDePropuesta => ({ ...t, cuando: t.cuando.replace(/, por la (mañana|tarde)$/, '') })
@@ -206,7 +209,7 @@ export function HojaDeCierre({ variante, route, day, dateIso, enCoche, ahoraMin,
           ? `${segunGrupo('Os', 'Te')} ${n === 1 ? 'ha quedado' : 'han quedado'} ${sitios(n)} sin ver.`
           : null
   const gris = [...(n > 0 ? pasadas : []), ...(margen ? [margen] : [])]
-  const franja = variante === 'h1' && movibles.length > 0 ? franjaDeLaTarde(ultimoHecho(day)) : null
+  const franja = variante === 'h1' && movibles.length > 0 && quedaAlgoDelDia(day, new Set(movibles.map((s) => s.id))) ? franjaDeLaTarde(ultimoHecho(day)) : null
   // (V94a, guía §3.1) Lo que dice el compañero en H1: solo se propone mover lo que se puede mover; sin nada movible, se calla.
   const voz = useVoz()
   const retrasoH1 = variante === 'h1' && movibles.length > 0 ? fraseDeRetraso({ voz, route, day, ahoraMin, ctx, movibles, pasar, primeraPendiente: delDia(day).find((s) => !s.checkedInAt) ?? null }) : null
@@ -293,7 +296,7 @@ export function HojaVoyConRetraso({ route, day, dateIso, enCoche, propuestas, ah
       intro={`${segunGrupo('Vais', 'Vas')} tarde: hoy no ${segunGrupo('os', 'te')} da tiempo a ver ${sitios(primera.quitadas.length)}.`}
       gris={margen ? [margen] : []}
       tarjetas={tarjetas}
-      franja={franjaDeLaTarde(ultimoHecho(day))}
+      franja={quedaAlgoDelDia(day, ids) ? franjaDeLaTarde(ultimoHecho(day)) : null}
       pasar={pasar}
       pendientes={pendientes}
       n={primera.quitadas.length}

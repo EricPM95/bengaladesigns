@@ -291,7 +291,7 @@ export function MealCard({ label, reservedTime, name, sub, iconPath, onOpen, onC
           {reservedTime ? ` · ${reservedTime}` : ''}
         </span>
         <span className={small ? 'text-[14px] font-medium leading-[1.25] text-text [overflow-wrap:anywhere]' : 'line-clamp-2 font-display text-[22px] leading-[1.1] text-text [overflow-wrap:anywhere] max-[479px]:text-[18px]'}>{name}</span>
-        {sub && <span className="line-clamp-2 text-[12px] leading-[1.3] text-text/60">{sub}</span>}
+        {sub && <span className="line-clamp-3 text-[12px] leading-[1.3] text-text/60">{sub}</span>}
       </span>
     </>
   )

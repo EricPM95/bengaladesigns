@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { useRouteStore } from '../../../store/useRouteStore'
+import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { queEliminarCoche } from '../../../lib/queEliminar'
 import { leerReservaCoche, type DatosReservaCocheLeida } from '../../../lib/billeteLeer'
@@ -114,6 +116,9 @@ export function HojaReservaCoche({
   onClose: () => void
 }) {
   const base = leidos?.leida ? leidos : null
+  // (V100) El ejemplo gris habla del destino del viaje: el de Lanzarote, solo en Lanzarote.
+  const destino = useRouteStore((state) => state.route?.destination ?? '')
+  const ejemploDeLugar = esDestinoDeCoche(destino) ? 'Aeropuerto de Lanzarote' : 'El aeropuerto'
   const [c, setC] = useState<Campos>(() => ({
     compania: base?.compania ?? reserva?.provider ?? '',
     coche: base?.coche ?? reserva?.coche ?? '',
@@ -188,7 +193,7 @@ export function HojaReservaCoche({
         {cuadro('coche', 'Coche', 'Fiat 500 o similar', { ancho: true })}
         <div className="flex flex-col gap-[7px]">
           <span style={TITULO_FILA}>Recogida</span>
-          {cuadro('lugarRecogida', 'Dónde', 'Aeropuerto de Lanzarote', { ancho: true, max: 120 })}
+          {cuadro('lugarRecogida', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
           <div className="flex gap-2">
             {fecha('fechaRecogida', 'Día de recogida')}
             {hora('horaRecogida', 'A las', '10:00', 'Hora de recogida')}
@@ -196,7 +201,7 @@ export function HojaReservaCoche({
         </div>
         <div className="flex flex-col gap-[7px]">
           <span style={TITULO_FILA}>Devolución</span>
-          {cuadro('lugarDevolucion', 'Dónde', 'Aeropuerto de Lanzarote', { ancho: true, max: 120 })}
+          {cuadro('lugarDevolucion', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
           <div className="flex gap-2">
             {fecha('fechaDevolucion', 'Día de devolución')}
             {hora('horaDevolucion', 'Antes de las', '17:00', 'Hora de devolución')}

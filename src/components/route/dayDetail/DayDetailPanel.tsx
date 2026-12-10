@@ -36,7 +36,8 @@ import { FreeTourSheet, freeTourAvailable } from '../reservas/FreeTourSheet'
 import { dayColorIndex, dayColorPastel, dayColorStrong } from '../../../lib/dayColors'
 import { KIND_ICON, PERIOD_WITH_HEADER, stopNumbersOf, type DayPeriod } from '../../../lib/stopKind'
 import { OnTheWayGroupCard, PeriodHeader, TrazoCard } from './TrazoCards'
-import { hasRealCoordinates } from '../../../lib/distanceMock'
+import { hasRealCoordinates, haversineMeters, minutosEnCocheDeMetros } from '../../../lib/distanceMock'
+import { elSitio, lugarCon } from '../../../lib/articulos'
 import { searchPlaces } from '../../../lib/mapboxGeocoding'
 import { dinnerWindowFor, getTodayTripContext } from '../../../lib/todayMode'
 import { tituloDeLaVuelta } from '../../../lib/tituloDelDia'
@@ -638,7 +639,7 @@ export function DayDetailPanel({
     const meal = day.meals.find((candidate) => candidate.mealTime === mealTime)
     return meal?.chosenRestaurant ?? meal?.recommendedRestaurant ?? null
   }
-  /** Los minutos andando que se enseñan, medidos desde el restaurante: ninguna hora se mueve al cambiarlo. */
+  /** Los minutos que se enseñan, medidos desde el restaurante: ninguna hora se mueve al cambiarlo. (V100) En un día en coche, lo que no se hace andando (más de 15 min a pie) se dice en coche. */
   const mealWalkNote = (mealTime: 'lunch' | 'dinner', index: number): string | null => {
     const restaurant = restaurantOf(mealTime)
     if (!restaurant) return null
@@ -649,9 +650,15 @@ export function DayDetailPanel({
     // (P2a, RETOQUES_TARJETAS §4) Los nombres que se ven son los cortos («Haría», «Playa Blanca»), nunca el de dentro del sitio.
     const fromName = before?.name ? displayStopName(before.name) : before?.name
     const walkFrom = before ? estimatedWalkMinutes(before.coordinates, restaurant.coordinates) : null
+    const tramo = (desde: Coordinates | undefined, hasta: Coordinates | undefined) => {
+      const aPie = estimatedWalkMinutes(desde, hasta)
+      return diaEnCoche && aPie > 15 && hasRealCoordinates(desde) && hasRealCoordinates(hasta) ? { texto: `${minutosEnCocheDeMetros(haversineMeters(desde, hasta))} min`, enCoche: true } : { texto: `${aPie} min`, enCoche: false }
+    }
+    const ida = before ? tramo(before.coordinates, restaurant.coordinates) : null
+    const vuelta = after ? tramo(restaurant.coordinates, after.coordinates) : null
     const parts = [
-      before && fromName ? (walkFrom != null && walkFrom < 1 ? `Justo al lado de ${fromName}` : `${walkFrom} min andando desde ${fromName}`) : null,
-      after ? `${estimatedWalkMinutes(restaurant.coordinates, after.coordinates)} min hasta ${displayStopName(after.name)}` : null,
+      ida && fromName ? (walkFrom != null && walkFrom < 1 ? `Justo al lado ${lugarCon('de', fromName)}` : `${ida.texto} ${ida.enCoche ? 'en coche' : 'andando'} desde ${elSitio(fromName)}`) : null,
+      after && vuelta ? `${vuelta.texto}${vuelta.enCoche && !ida?.enCoche ? ' en coche' : !vuelta.enCoche && ida?.enCoche ? ' andando' : ''} hasta ${elSitio(displayStopName(after.name))}` : null,
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' · ') : null
   }

@@ -696,7 +696,7 @@ function buildCityDayV3(destData, trip, tripDay, options) {
   if (process.env.FREE_DEBUG) day.free_report = freeReport
   // Nunca la misma foto propia en dos tarjetas del mismo día (PARA_CODE_TODO_2026-10-01, 5.2): la segunda pide la suya de siempre (la de
   // Unsplash o Wikipedia) en vez de la propia.
-  markRepeatedOwnPhotos(day, photosFor(findPipelineV2Key(destData.destination ?? options.city ?? '') ?? ''), tripDay.hours?.dateIso ?? null)
+  markRepeatedOwnPhotos(day, photosFor(findPipelineV2Key(destData.destination ?? options.city ?? '') ?? ''), tripDay.hours?.dateIso ?? null, destData.default_free_tour?.covers ?? [])
   // Un id por sitio y lo que enseña cada parada (reglas 0 y 5): lo escribe el motor, la prueba compara por ahí.
   // El título solo nombra lo que sale ese día (REGLAS_RUTAS 4 y «Cómo se comprueba»): un trozo del título que nombra un sitio y ese sitio no está en el día, se quita.
   if (day.curated_day?.name) {
@@ -855,18 +855,23 @@ export function experiencesInSeason(destData, experiencesPositive, { dateRangeSt
 /**
  * Las fotos propias del destino (`_fotos.json`) que dos paradas del día compartirían: la primera la lleva; la otra, `no_own_photo`, y
  * el cliente le pide la de siempre. La parada con otro nombre de foto (`photo_name`) cuenta con ese nombre.
+ * (V100) La foto es de la parada del sitio: el Free Tour (que lleva la de donde empieza) va el último y, si ya está cogida, usa la de otro sitio de los que enseña.
  */
-function markRepeatedOwnPhotos(day, table, dateIso) {
+function markRepeatedOwnPhotos(day, table, dateIso, tourCovers = []) {
   if (!table) return
   const used = new Set()
-  for (const stop of day.stops ?? []) {
+  for (const stop of [...(day.stops ?? [])].sort((a, b) => Number(Boolean(a.is_free_tour)) - Number(Boolean(b.is_free_tour)))) {
     if (stop.is_break || (stop.is_free_walk && !stop.photo_name)) continue
+    // (Y se le dan al cliente, por si al reorganizar el día coincide con la parada de ese sitio.)
+    if (stop.is_free_tour && tourCovers.length) stop.photo_alternatives = tourCovers
     const base = stop.photo_name ?? stop.name
     const asked = stop.is_night_experience && !/(\(noche\)|\sde noche)$/i.test(base) ? `${base} (noche)` : base
     const file = ownPhotoFile(table, asked, dateIso)?.archivo
     if (!file) continue
-    if (used.has(file)) stop.no_own_photo = true
-    else used.add(file)
+    if (!used.has(file)) { used.add(file); continue }
+    const otra = stop.is_free_tour ? tourCovers.find((name) => { const libre = ownPhotoFile(table, name, dateIso)?.archivo; return libre && !used.has(libre) }) : null
+    if (otra) { stop.photo_name = otra; used.add(ownPhotoFile(table, otra, dateIso).archivo) }
+    else stop.no_own_photo = true
   }
 }
 

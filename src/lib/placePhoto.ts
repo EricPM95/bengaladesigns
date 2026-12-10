@@ -1,4 +1,4 @@
-import type { Route } from './types'
+import type { Route, Stop } from './types'
 import { addDaysToIso } from './dateRange'
 
 /**
@@ -306,11 +306,14 @@ export async function enrichRoutePhotos(route: Route): Promise<Route> {
   for (const day of route.days) {
     const used = new Set<string>()
     const dayIso = startIso ? addDaysToIso(startIso, day.dayNumber - 1) : null
-    for (const stop of day.stops) {
+    // (V100) El Free Tour va el último: la foto es de la parada del sitio, y el tour prueba con otra de lo que enseña (antes la parada de la Plaza de España se quedaba sin foto).
+    // Lo mismo con una parada que toma prestada la foto de otro sitio («El Coliseo desde la terraza…»): cede y usa la suya.
+    const prestada = (stop: Stop): boolean => Boolean(stop.isFreeTour || (stop.photoName && stop.photoName !== stop.name))
+    for (const stop of [...day.stops].sort((a, b) => Number(prestada(a)) - Number(prestada(b)))) {
       if (!stop.photoUrl) continue
       if (used.has(stop.photoUrl)) {
         stop.photoUrl = ''
-        for (const alternative of stop.isFreeWalk ? (stop.photoAlternatives ?? []) : []) {
+        for (const alternative of stop.isFreeWalk || stop.isFreeTour ? (stop.photoAlternatives ?? []) : prestada(stop) ? [stop.name] : []) {
           const photo = await fetchPlacePhoto(alternative, day.city, null, 'regular', dayIso)
           if (photo && !used.has(photo)) {
             stop.photoUrl = photo

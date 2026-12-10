@@ -5,6 +5,7 @@ import { useMisReservas } from '../../../store/useMisReservas'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { BloqueDinero, textoDelBoton } from '../presupuesto/BloqueDinero'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
@@ -84,6 +85,8 @@ export interface UnirAExcursion { excursionId: string; dateIso: string; dayNumbe
 
 export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada }: { tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
   const route = useRouteStore((state) => state.route)
+  // (V100) Los ejemplos grises con sitios de Lanzarote, solo en Lanzarote.
+  const esLanzarote = esDestinoDeCoche(route?.destination ?? '')
   const reservations = useRouteStore((state) => state.reservations)
   const misReservas = useMisReservas((state) => state.lista)
   const addReservation = useRouteStore((state) => state.addReservation)
@@ -200,8 +203,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               <>
                 <CampoTexto etiqueta={compania} opcional valor={b.compania} onChange={(v) => set({ compania: v })} ejemplo={tipo === 'ferry' ? 'Fred. Olsen' : tipo === 'tren' ? 'Iryo' : 'Alsa'} datos="compania" />
                 <div className="flex gap-3">
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'De' : 'Estación de salida'} valor={b.origen} onChange={(v) => set({ origen: v })} ejemplo={tipo === 'ferry' ? 'Órzola' : tipo === 'tren' ? 'Sants' : 'Sur'} datos="origen" />
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'A' : 'Estación de llegada'} valor={b.destino} onChange={(v) => set({ destino: v })} ejemplo={tipo === 'ferry' ? 'La Graciosa' : tipo === 'tren' ? 'Atocha' : 'Aeropuerto'} datos="destino" />
+                  <CampoTexto etiqueta={tipo === 'ferry' ? 'De' : 'Estación de salida'} valor={b.origen} onChange={(v) => set({ origen: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'Órzola' : 'Puerto de salida') : tipo === 'tren' ? 'Sants' : 'Sur'} datos="origen" />
+                  <CampoTexto etiqueta={tipo === 'ferry' ? 'A' : 'Estación de llegada'} valor={b.destino} onChange={(v) => set({ destino: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'La Graciosa' : 'Puerto de llegada') : tipo === 'tren' ? 'Atocha' : 'Aeropuerto'} datos="destino" />
                 </div>
               </>
             )}
@@ -252,7 +255,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               )}
             </div>
 
-            {tipo === 'otra' && <CampoTexto etiqueta="Lugar" opcional valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo="Playa de Famara" datos="lugar" />}
+            {tipo === 'otra' && <CampoTexto etiqueta="Lugar" opcional valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
             {tipo === 'tren' && (
               <div className="flex gap-3">
                 <CampoTexto etiqueta="Coche" opcional valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" datos="coche" />

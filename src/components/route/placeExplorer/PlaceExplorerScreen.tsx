@@ -862,7 +862,7 @@ export function PlaceExplorerScreen({
             <Icono nombre="cerrar" size={18} />
           </button>
           <div className="flex min-w-0 flex-col items-center gap-[3px]">
-            <span className={cambiarParada ? 'line-clamp-2 max-w-full text-center font-display text-text' : 'max-w-full truncate font-display text-text'} data-titulo-explorador="1" style={cambiarParada ? { fontSize: 23, lineHeight: 1.08 } : { fontSize: 28, lineHeight: 1 }}>
+            <span className={cambiarParada || title.includes(' — ') ? 'line-clamp-2 max-w-full text-center font-display text-text' : 'max-w-full truncate font-display text-text'} data-titulo-explorador="1" style={cambiarParada || title.includes(' — ') ? { fontSize: 23, lineHeight: 1.08 } : { fontSize: 28, lineHeight: 1 }}>
               {titleMatch ? (
                 <>
                   {titleMatch[1]}

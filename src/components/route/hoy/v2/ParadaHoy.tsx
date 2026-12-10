@@ -487,6 +487,8 @@ export function TarjetaParada(p: PropsParada) {
   }, [siguiente.id])
   const cierraEn = aqui ? minutosParaCerrar(p.horario, ahoraMin) : null
   const nombre = displayStopName(siguiente.name)
+  // (V100) El título que se ve, el mismo que en DÍAS («Reloj de agua del Pincio», no otra vez «Parque de Villa Borghese»).
+  const tituloVisible = displayStopName(siguiente.nightViewTitle ?? siguiente.name)
 
   // (V47) Las tres cajas (HORARIO, A PIE / EN COCHE, VISITA): lo que dice cada una según la hora real y el sitio de salida.
   const estadoBase = estadoDelHorario(p.horario, ahoraMin, p.proximaApertura ?? null)
@@ -513,7 +515,7 @@ export function TarjetaParada(p: PropsParada) {
                 YA ESTÁS AQUÍ
               </span>
               <button type="button" onClick={p.onQueVasAVer} data-hoy-titulo aria-label={`Qué vas a ver en ${nombre}`} className={`text-left ${ofrecerHistoria ? 'truncate' : ''}`} style={ofrecerHistoria ? { ...NOMBRE_SOBRE_FOTO, fontSize: 25, lineHeight: 1.1 } : NOMBRE_SOBRE_FOTO}>
-                {nombre}
+                {tituloVisible}
               </button>
               {ofrecerHistoria && deHistoria && (
                 <MensajeDeHistoria
@@ -581,7 +583,7 @@ export function TarjetaParada(p: PropsParada) {
         <div onClick={p.onQueVasAVer} data-hoy-abrir-ficha="1">
           <FotoDeLaParada parada={siguiente} ciudad={day.city} dateIso={dateIso} alto={140}>
             <span data-hoy-insignia className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-full px-[13px]" style={{ ...PILDORA_FOTO, font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>{etiqueta}</span>
-            <span data-hoy-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>{nombre}</span>
+            <span data-hoy-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>{tituloVisible}</span>
           </FotoDeLaParada>
         </div>
         <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
@@ -681,7 +683,7 @@ export function TarjetaPorLaManana({ route, day, dateIso, primera, hora, trayect
       <div className="flex items-center gap-3 rounded-[18px] p-2.5" style={{ background: '#F5EFE4' }}>
         <ParadaFotoDeParada parada={primera} ciudad={day.city} dateIso={dateIso} vista marca={false} size={56} />
         <span className="flex flex-1 flex-col gap-[3px]">
-          <b style={{ font: "600 16px 'Geist'" }}>{displayStopName(primera.name)}</b>
+          <b style={{ font: "600 16px 'Geist'" }}>{displayStopName(primera.nightViewTitle ?? primera.name)}</b>
           <span className="flex items-center gap-1.5 text-[13px] text-[#1C2230]/60">
             <Icono nombre={trayecto.modo === 'coche' ? 'coche' : 'andando'} size={14} grosor={1.8} />
             {trayecto.titulo}
@@ -847,7 +849,7 @@ export function TuDia({ route, day, dateIso, paradas, siguienteId, reservaDe, ho
                     <ParadaFotoDeParada parada={s} ciudad={day.city} dateIso={dateIso} vista marca={false} size={46} carga="eager" />
                   </span>
                   <span className="min-w-0 flex-1 truncate" style={{ font: ahora ? "700 14.5px 'Geist'" : "600 14.5px 'Geist'", color: hecha ? 'rgba(28,34,48,.5)' : TINTA }}>
-                    {displayStopName(s.name)}
+                    {displayStopName(s.nightViewTitle ?? s.name)}
                   </span>
                   {/* Solo llevan hora lo fijo (un turno o una reserva) y el atardecer. */}
                   {hora && <Etiqueta tono="verde" datos={{ 'data-hoy-fila-hora': 'reserva' }}>{hora}</Etiqueta>}
