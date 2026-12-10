@@ -12,6 +12,7 @@
 import { GLOBAL, clave, destinosDeSuPais, hechosQueCuentan, parteLocal, viajesQueCuentan } from '../motor.js'
 import { armarMomentos } from '../momentos.js'
 import { datosDeSitio } from '../sitios.js'
+import { nombreDeSitio } from '../datos.js'
 import { estadoDestino, logrosVisibles, pasaporte } from '../vistas.js'
 import { bloqueDeDorados, doradoDeClave, doradosDe, idDeColeccionDorada } from '../dorados.js'
 
@@ -208,9 +209,106 @@ export function cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive = nu
   }
 }
 
+/** (V99) La unidad corta de cada familia («Faltan 2 países para Alma viajera»). */
+export const UNIDAD_CORTA = {
+  paises: ['país', 'países'],
+  destinos: ['destino', 'destinos'],
+  capitales: ['capital', 'capitales'],
+  patrimonios: ['Patrimonio', 'Patrimonios'],
+  viajes: ['viaje', 'viajes'],
+  con_quien_solo: ['viaje a tu aire', 'viajes a tu aire'],
+  con_quien_pareja: ['viaje en pareja', 'viajes en pareja'],
+  con_quien_amigos: ['viaje con amigos', 'viajes con amigos'],
+  con_quien_familia: ['viaje en familia', 'viajes en familia'],
+  conocedor: ['sitio', 'sitios'],
+  cazador_emblemas: ['emblema', 'emblemas'],
+  coleccionista: ['colección', 'colecciones'],
+  viajero_nacional: ['destino de tu país', 'destinos de tu país'],
+  vuelta_al_mundo: ['km', 'km'],
+}
+
+/**
+ * (V99) «TU HISTORIA» de la ficha de un logro con niveles: UNA fila por cada cosa que cuenta (cada país, cada destino, cada viaje…), con su bandera, su línea y su fecha.
+ * Pura: sale de lo ya cargado para «Todos mis logros» (lo ganado, los hechos que cuentan, los viajes y los km): ninguna consulta nueva.
+ */
+export function historiasDeFamilias({ datos, catalogos, items, cuentan = [], viajes = {}, paisVive = null, km = [], excursiones = [], ahora = null }) {
+  const diaDe = (en, destino) => parteLocal(en, datos.destinos[destino]?.timezone ?? 'UTC')?.fecha ?? String(en).slice(0, 10)
+  const destinoDelViaje = (trip) => viajes[trip]?.destino ?? cuentan.find((h) => h.trip_id === trip)?.destino ?? null
+  const ciudadDe = (k) => datos.destinos[k]?.ciudad ?? excursiones.find((x) => x.lugar === k)?.nombre ?? MAYUS(String(k ?? '').replace(/_/g, ' '))
+  const paisDe = (k) => datos.destinos[k]?.pais_defecto ?? excursiones.find((x) => x.lugar === k)?.pais ?? null
+  const fila = (titulo, linea, pais, fecha) => ({ titulo, linea: linea || null, codigo_pais: codigoDePais(pais), fecha: fecha ?? null })
+  const deItems = (logro) => [...items.values()].filter((it) => it.logro === logro).sort((a, b) => new Date(a.en) - new Date(b.en))
+  const reales = viajesQueCuentan({ datos, cuentan, viajes, ahora })
+  const listaViajes = [...reales]
+    .map((trip) => {
+      const destino = destinoDelViaje(trip)
+      return { trip, destino, con_quien: viajes[trip]?.con_quien ?? null, fecha: viajes[trip]?.inicio ?? cuentan.find((h) => h.trip_id === trip)?.inicio ?? null }
+    })
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)))
+  const deViajes = (f) => listaViajes.filter(f).map((v) => fila(ciudadDe(v.destino), paisDe(v.destino), paisDe(v.destino), v.fecha))
+
+  const capitales = new Map()
+  const sitios = new Map() // destino → Map(sitio → hecho)
+  for (const h of cuentan) {
+    const d = datos.destinos[h.destino]
+    const s = datosDeSitio(d, h.sitio)
+    const k = `${s?.pais}|${d?.ciudad}`
+    if (s?.capital && h.evPieza && !capitales.has(k)) capitales.set(k, fila(d.ciudad, s.pais, s.pais, h.loc.fecha))
+    if (h.sitio && (d.sitios_catalogo ?? Object.keys(d.sitios)).includes(h.sitio)) {
+      if (!sitios.has(h.destino)) sitios.set(h.destino, new Map())
+      if (!sitios.get(h.destino).has(h.sitio)) sitios.get(h.destino).set(h.sitio, h)
+    }
+  }
+  const mejor = [...sitios.entries()].sort((a, b) => b[1].size / (datos.destinos[b[0]].sitios_catalogo?.length || 1) - a[1].size / (datos.destinos[a[0]].sitios_catalogo?.length || 1))[0] ?? null
+
+  return {
+    paises: deItems('pais').map((it) => {
+      const destino = destinoDelViaje(it.trip_id)
+      return fila(it.escalon, destino ? ciudadDe(destino) : null, it.escalon, diaDe(it.en, destino))
+    }),
+    destinos: deItems('destino_nuevo').map((it) => fila(ciudadDe(it.escalon), paisDe(it.escalon), paisDe(it.escalon), diaDe(it.en, it.escalon))),
+    capitales: [...capitales.values()],
+    patrimonios: deItems('patrimonio').map((it) => {
+      const [destino, d] = Object.entries(datos.destinos).find(([, x]) => x.patrimonios?.[it.escalon]) ?? [destinoDelViaje(it.trip_id), null]
+      const p = d?.patrimonios?.[it.escalon]
+      return fila(p?.nombre ?? MAYUS(it.escalon.replace(/_/g, ' ')), destino ? ciudadDe(destino) : null, paisDe(destino), diaDe(it.en, destino))
+    }),
+    viajes: deViajes(() => true),
+    con_quien_solo: deViajes((v) => v.con_quien === 'solo'),
+    con_quien_pareja: deViajes((v) => v.con_quien === 'pareja'),
+    con_quien_amigos: deViajes((v) => v.con_quien === 'amigos'),
+    con_quien_familia: deViajes((v) => v.con_quien === 'familia'),
+    conocedor: mejor ? [...mejor[1].values()].sort((a, b) => new Date(a.instante) - new Date(b.instante)).map((h) => fila(nombreDeSitio(catalogos ?? {}, mejor[0], h.sitio), ciudadDe(mejor[0]), paisDe(mejor[0]), h.loc.fecha)) : [],
+    cazador_emblemas: deItems('emblema').map((it) => fila(datos.destinos[it.destino]?.emblemas.find((x) => x.id === it.escalon)?.nombre ?? it.escalon, ciudadDe(it.destino), paisDe(it.destino), diaDe(it.en, it.destino))),
+    coleccionista: deItems('coleccion').map((it) => fila(datos.destinos[it.destino]?.colecciones.find((x) => x.id === it.escalon)?.nombre ?? it.escalon, ciudadDe(it.destino), paisDe(it.destino), diaDe(it.en, it.destino))),
+    viajero_nacional: destinosDeSuPais({ datos, cuentan, viajes, paisVive }).map((x) => fila(ciudadDe(x.destino), paisDe(x.destino), paisDe(x.destino), diaDe(x.en, x.destino))),
+    vuelta_al_mundo: [...km].sort((a, b) => String(a.inicio).localeCompare(String(b.inicio))).map((v) => {
+      const destino = destinoDelViaje(v.trip_id)
+      return fila(destino ? ciudadDe(destino) : 'Viaje', `${Math.round(v.km).toLocaleString('es-ES')} km`, paisDe(destino), v.fin ?? v.inicio)
+    }),
+  }
+}
+
+/** (V99) «Lo que hace falta»: solo en los logros que piden VARIAS cosas a la vez, cada una con su marca. Pura. */
+export function haceFaltaDe({ datos, id, items, cuentan, ganado }) {
+  if (id === 'de_sol_a_sol') {
+    const tiene = (momento) => ganado || [...items.values()].some((it) => it.logro === 'emblema' && (it.escalon === momento || datos.destinos[it.destino]?.emblemas.find((x) => x.id === it.escalon)?.momento === momento))
+    return [{ texto: 'Madrugador', hecho: tiene('madrugador') }, { texto: 'Nocturno', hecho: tiene('nocturno') }, { texto: 'Los dos el mismo día', hecho: Boolean(ganado) }]
+  }
+  if (id === 'cuatro_estaciones') {
+    const vistas = new Set(cuentan.map((h) => Object.entries(datos.ajustes.estaciones).find(([, ms]) => ms.includes(h.loc.mes))?.[0]))
+    const nombres = { primavera: 'Primavera', verano: 'Verano', otono: 'Otoño', invierno: 'Invierno' }
+    return Object.keys(datos.ajustes.estaciones).map((e) => ({ texto: nombres[e] ?? MAYUS(e), hecho: Boolean(ganado) || vistas.has(e) }))
+  }
+  if (id === 'doce_meses') {
+    const meses = new Set(cuentan.map((h) => h.loc.mes))
+    return ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'].map((texto, i) => ({ texto, hecho: Boolean(ganado) || meses.has(i + 1) }))
+  }
+  return null
+}
+
 /** Pura: todo lo que enseñan «Mi vitrina» y «Todos mis logros». `items` ya sin lo apagado; `cuentan` = hechosQueCuentan(...); `viajes` = los viajes conocidos. */
 export function construirGanados({ datos, catalogos, items, cuentan = [], viajes = {}, perfil = {}, ahora = new Date(), paisVive = null, km = [], excursiones = [], numeros = {}, altaCuenta = null }) {
-  void catalogos
   // (V95a) Un Dorado y su colección llevan el destino en el escalón («roma:pasquino», «roma»).
   const doradoEn = (it) => (it.logro === 'dorado' ? String(it.escalon).split(':')[0] : it.logro === 'coleccion_dorados' ? it.escalon : null)
   const destinoDe = (it) => (datos.destinos[doradoEn(it)] ? doradoEn(it) : datos.destinos[it.destino] ? it.destino : (viajes[it.trip_id]?.destino ?? Object.keys(datos.destinos)[0]))
@@ -328,6 +426,8 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
   /* ── Los logros de viajero, por grupos (también los que aún no se tienen, con cómo conseguirlos) ── */
   const cuentas = cuentasDeFamilias({ datos, items, cuentan, viajes, paisVive, km, ahora })
   const avance = avanceDeTiempo({ datos, cuentan })
+  const historias = historiasDeFamilias({ datos, catalogos, items, cuentan, viajes, paisVive, km, excursiones, ahora })
+  const expDe = datos.exp?.viajero ?? {}
   const filas = []
   for (const def of visibles) {
     if (def.id === 'maravillas' || EXCLUSIVOS.has(def.id) || !GRUPOS_VIAJERO.some((g) => g.id === def.grupo)) continue
@@ -362,6 +462,14 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       siguiente: sig ? { n: sig.n, nombre: sig.nombre, faltan: sig.n - (cur ?? 0) } : null,
       progreso: avance[def.id]?.valor ?? null,
       nuevo: def.nuevo ?? false,
+      // (V99) La ficha (`FichaHoja`): TODOS los niveles de `viajero.json` (también los que hoy no se pueden alcanzar), cada uno con su EXP de `exp.json`; la historia, lo que hace falta y el consejo aprobado.
+      niveles: def.escalones ? nivelesDe(datos, def.id, historias.conocedor?.[0]?.linea ?? null, expDe[def.id]) : null,
+      unidad: def.escalones ? (UNIDAD_CORTA[def.id] ?? null) : null,
+      exp: def.escalones ? null : (Number(expDe[def.id]) || null),
+      historia: def.escalones ? (historias[def.id] ?? []) : [],
+      codigo_pais: alto && !def.escalones ? codigoDePais(String(alto.lugar ?? '').split(', ').pop()) : null,
+      hace_falta: haceFaltaDe({ datos, id: def.id, items, cuentan, ganado: Boolean(alto) }),
+      consejo: def.consejo ?? null,
     })
   }
   const viajero = GRUPOS_VIAJERO.map((g) => ({ ...g, filas: filas.filter((f) => f.grupo === g.id) })).filter((g) => g.filas.length > 0)
@@ -470,6 +578,14 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
     // (V96e) El día en que se creó la cuenta (ya cargado con lo demás: sin consulta nueva): «7 meses en JUTRIP» de la tarjeta de presumir. Solo la fecha.
     alta: altaCuenta ? String(altaCuenta).slice(0, 10) : null,
   }
+}
+
+/** (V99) Los niveles encendidos de un logro, tal como están en `viajero.json`, con su EXP. El «{ciudad}» del nombre, la de la historia (o fuera, si aún no hay). */
+export function nivelesDe(datos, id, ciudad, exp) {
+  const def = datos.viajero.logros.find((x) => x.id === id)
+  return (def?.escalones ?? [])
+    .filter((e) => e.activo !== false)
+    .map((e) => ({ n: e.n, nombre: ciudad ? e.nombre.replace('{ciudad}', ciudad) : e.nombre.replace(/ (de|en) \{ciudad\}/, ''), exp: Number(exp?.[e.n]) || null }))
 }
 
 /** El avance de «Las cuatro estaciones» y «Los 12 meses» (para dibujar su chapa poco a poco). */

@@ -157,7 +157,10 @@ export function OpcionTarjeta({
   href,
   datos,
   atributos,
+  sinCirculo = false,
 }: {
+  /** (V99) El icono es una pieza (un logro): sin el círculo dorado detrás, y ocupa lo que ocupaba el círculo. Solo en «Elige un logro» de «Presumir de mi colección». */
+  sinCirculo?: boolean
   tono?: TonoOpcion
   icono?: string | ReactNode
   titulo: ReactNode
@@ -202,7 +205,7 @@ export function OpcionTarjeta({
   const contenido = (
     <>
       {icono && (
-        <span aria-hidden="true" data-opcion-icono="1" style={{ width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : deshabilitada ? 'rgba(28,34,48,.06)' : peligro ? 'linear-gradient(135deg,#FBE0DC,#F3B8B0)' : 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', boxShadow: marcada || deshabilitada ? 'none' : peligro ? 'inset 0 0 0 1px rgba(200,70,70,.3)' : 'inset 0 0 0 1px rgba(181,138,46,.5)', color: marcada ? '#F3D88F' : deshabilitada ? 'rgba(28,34,48,.35)' : peligro ? '#B83A3A' : '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <span aria-hidden="true" data-opcion-icono="1" data-sin-circulo={sinCirculo ? '1' : undefined} style={sinCirculo ? { width: lado, height: lado, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' } : { width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : deshabilitada ? 'rgba(28,34,48,.06)' : peligro ? 'linear-gradient(135deg,#FBE0DC,#F3B8B0)' : 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', boxShadow: marcada || deshabilitada ? 'none' : peligro ? 'inset 0 0 0 1px rgba(200,70,70,.3)' : 'inset 0 0 0 1px rgba(181,138,46,.5)', color: marcada ? '#F3D88F' : deshabilitada ? 'rgba(28,34,48,.35)' : peligro ? '#B83A3A' : '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {typeof icono === 'string' ? (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d={icono} />

@@ -164,7 +164,7 @@ try {
   await a.captura('docs/dias/V82_capturas/N2c_app.jpg')
   await cerrarFicha()
   await ficha('pendiente:cuatro_estaciones')
-  debe((await pastillas()).length === 0 && (await a.evaluar("!!document.querySelector('[data-por-conseguir-de-ficha]') && !!document.querySelector('[data-entendido]')")), 'v-sin-ganar', 'un logro sin ganar: sin pastilla, con «Por conseguir» y [Entendido]')
+  debe((await pastillas()).length === 0 && (await a.evaluar("!!document.querySelector('[data-por-conseguir-de-ficha]') && !document.querySelector('[data-entendido]')")), 'v-sin-ganar', '(V99) un logro sin ganar: sin pastilla y sin botón, se cierra con la cruz')
   await a.captura('docs/dias/V82_capturas/N2b_app.jpg')
   await cerrarFicha()
   await ficha(exclusivo.c)

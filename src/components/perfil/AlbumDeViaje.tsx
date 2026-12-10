@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { avisarFallo } from '../../lib/avisoDeFallo'
 import { ImagenConFundido } from '../ui/ImagenConFundido'
 import { borrarFoto, limiteDeFotos, urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
 import { useFotosViaje } from '../../lib/useFotosViaje'
@@ -21,17 +22,19 @@ export function ordenDelAlbum(fotos: FotoViaje[]): FotoViaje[] {
 /** La cuadrícula del álbum: todas las fotos juntas, sin títulos ni agrupar; tocar una la abre en grande y «Eliminar» la quita de verdad (con confirmación de una línea). */
 export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoViaje[]; conMargen?: boolean }) {
   const [confirmando, setConfirmando] = useState<string | null>(null)
-  const [borrando, setBorrando] = useState<string | null>(null)
+  // (V99) La foto desaparece en el toque; se borra por detrás y, si no se puede, vuelve.
+  const [quitadas, setQuitadas] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [grande, setGrande] = useState<FotoViaje | null>(null)
 
   async function eliminar(foto: FotoViaje) {
-    setBorrando(foto.id)
     setError(null)
-    const motivo = await borrarFoto(foto)
-    setBorrando(null)
     setConfirmando(null)
-    setError(motivo)
+    setQuitadas((q) => [...q, foto.id])
+    const motivo = await borrarFoto(foto)
+    if (!motivo) return
+    setQuitadas((q) => q.filter((id) => id !== foto.id))
+    avisarFallo(motivo)
   }
 
   return (
@@ -43,15 +46,15 @@ export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoVia
       )}
       {fotos.length > 0 && (
         <ul className={`grid grid-cols-3 gap-1.5 ${conMargen ? 'mt-4' : ''}`} data-cuadricula-album>
-          {ordenDelAlbum(fotos).map((foto) => (
+          {ordenDelAlbum(fotos).filter((f) => !quitadas.includes(f.id)).map((foto) => (
             <li key={foto.id} className="relative overflow-hidden rounded-xl bg-bg-hover">
               {urlParaMostrar(foto) ? <div onClick={() => setGrande(foto)} role="img" aria-label={foto.stopName ?? 'Foto del viaje'} className="relative aspect-square w-full cursor-zoom-in"><ImagenConFundido src={urlParaMostrar(foto)} loading="lazy" fondo="transparent" /></div> : <div className="aspect-square w-full" />}
               {confirmando === foto.id ? (
                 <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-bg-card/95 px-2 py-1.5 text-[11.5px] leading-tight text-text">
                   <span>¿Quitamos esta foto?</span>
                   <span className="flex gap-3">
-                    <button type="button" onClick={() => void eliminar(foto)} disabled={borrando === foto.id} className="font-medium text-text underline underline-offset-2">
-                      {borrando === foto.id ? 'Eliminando…' : 'Sí'}
+                    <button type="button" onClick={() => void eliminar(foto)} className="font-medium text-text underline underline-offset-2">
+                      Sí
                     </button>
                     <button type="button" onClick={() => setConfirmando(null)} className="text-text-soft">
                       No

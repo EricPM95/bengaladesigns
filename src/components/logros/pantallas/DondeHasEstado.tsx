@@ -1,4 +1,5 @@
 import { botonChampan } from '../../../lib/marcaBoton'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flagDots } from '../../../lib/flagColors'
 import { Capa } from './Capa'
@@ -77,13 +78,20 @@ export default function DondeHasEstado({ pantalla: _pantalla }: { pantalla: Pant
     setGuardando(true)
     setError(false)
     const nombres = paises.filter((p) => sel.has(p.i)).map((p) => p.n)
+    // (V99) Sin ningún país no hay nada que enseñar: se cierra en el toque y se guarda por detrás.
+    if (!nombres.length) {
+      volver()
+      void guardarPrevios(nombres, dias).then((r) => {
+        if (!r?.ok) avisarFallo()
+      })
+      return
+    }
     const guardado = await guardarPrevios(nombres, dias)
     if (!guardado?.ok) {
       setGuardando(false)
       setError(true)
       return
     }
-    if (!nombres.length) return volver()
     const nuevo = await pedirPrevios()
     setResultado(nuevo)
     setFase('ganado')

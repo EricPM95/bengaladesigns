@@ -12,3 +12,13 @@
 .vt button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 .vt-oculto::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion: reduce){.vt *,.vt{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.001s!important}}
+
+/* (V99, Design «Ficha de logro de viajero») El brillo de detrás de la pieza, el barrido y los destellos de «Lo que ganas». */
+@keyframes flGlow{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes flShine{0%{transform:translateX(-160%) skewX(-18deg)}45%,100%{transform:translateX(520%) skewX(-18deg)}}
+@keyframes flTw{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+.fl-glow{animation:flGlow 4s ease-in-out infinite}
+.fl-shine{animation:flShine 4.5s ease-in-out infinite}
+.fl-tw{animation:flTw 2.4s ease-in-out infinite}
+.fl-fila::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion: reduce){.fl-glow,.fl-shine,.fl-tw{animation:none!important}.fl-shine{display:none}}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { guardarBalda, TITULO_DE_BALDA, useGanados, useHojasDeLogros, type Ganados } from './api'
+import { ponerBaldaYa, TITULO_DE_BALDA, useHojasDeLogros, type Ganados } from './api'
 import { DibujoDeItem } from './dibujo'
 import { TiradorDeHoja } from '../../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../../ui/fondoDeHoja'
@@ -11,7 +11,6 @@ import { FONDO_DE_HOJA } from '../../../ui/fondoDeHoja'
 const ORO = 'oklch(0.8 0.14 70)'
 
 export function ElegirHueco({ g, clave, inicial, cerrar }: { g: Ganados; clave: string; inicial?: number; cerrar: () => void }): ReactNode {
-  const poner = useGanados((s) => s.poner)
   const avisar = useHojasDeLogros((s) => s.avisar)
   const item = g.items.find((i) => i.clave === clave)
   const balda = item?.balda ?? null
@@ -19,18 +18,13 @@ export function ElegirHueco({ g, clave, inicial, cerrar }: { g: Ganados; clave: 
   const huecos = [0, 1, 2, 3].map((i) => actuales[i] ?? null)
   const primeroLibre = huecos.findIndex((h) => h == null)
   const [elegido, setElegido] = useState(inicial ?? (primeroLibre >= 0 ? primeroLibre : 0))
-  const [ocupado, setOcupado] = useState(false)
   if (!item || !balda) return null
   const sale = huecos[elegido]
-  const colocar = async () => {
-    if (ocupado) return
-    setOcupado(true)
+  // (V99) La hoja se cierra y la vitrina cambia en el toque; se guarda por detrás.
+  const colocar = () => {
     const lista = huecos.map((h) => h?.clave ?? null)
     lista[elegido] = item.clave
-    const v = await guardarBalda(balda, lista.filter((k): k is string => k != null))
-    setOcupado(false)
-    if (!v) return avisar('No se ha podido guardar. Vuelve a probar.')
-    poner({ ...g, vitrina: v })
+    void ponerBaldaYa(balda, lista.filter((k): k is string => k != null))
     cerrar()
     if (sale) avisar(`«${sale.nombre}» vuelve a Todos mis logros`)
   }
@@ -64,7 +58,7 @@ export function ElegirHueco({ g, clave, inicial, cerrar }: { g: Ganados; clave: 
             «{sale.nombre}» vuelve a Todos mis logros
           </span>
         )}
-        <button type="button" disabled={ocupado} onClick={() => void colocar()} style={{ height: 52, border: 'none', borderRadius: 999, background: ORO, color: '#17120a', font: "700 15px 'Geist'", cursor: 'pointer' }}>
+        <button type="button" data-colocar-aqui onClick={colocar} style={{ height: 52, border: 'none', borderRadius: 999, background: ORO, color: '#17120a', font: "700 15px 'Geist'", cursor: 'pointer' }}>
           Colocar aquí
         </button>
       </div>

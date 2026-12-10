@@ -55,10 +55,12 @@ export const useMiPerfil = create<MiPerfilState>((set, get) => ({
   },
   poner: (datos) => set((s) => ({ ...s, ...datos, cargado: true })),
   cambiarNombre: async (texto) => {
-    const { uid } = get()
+    const { uid, nombre: antes } = get()
     if (!uid) return 'Entra en tu cuenta para cambiarlo.'
+    // (V99) Se ve en el toque; si no se puede guardar, vuelve el de antes.
+    set({ nombre: nombreDePila(texto) })
     const error = await guardarMiNombre(uid, texto)
-    if (!error) set({ nombre: nombreDePila(texto) })
+    if (error) set({ nombre: antes })
     return error
   },
   cambiarFoto: async (archivo) => {

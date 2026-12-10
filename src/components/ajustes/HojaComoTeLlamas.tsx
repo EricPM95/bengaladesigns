@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMiPerfil } from '../../store/useMiPerfil'
 import { usePedirNombre } from '../../store/usePedirNombre'
 import { BotonHoja, DosBotonesHoja, Hoja } from '../ui/Hoja'
+import { avisarFallo } from '../../lib/avisoDeFallo'
 
 /**
  * «¿CÓMO TE LLAMAS?» (cuentas parte 3B, punto 5; sin pantalla de Design, hecha con las piezas de las hojas de siempre). Se pide una sola vez, cuando hace falta (al compartir un viaje, al unirse a
@@ -11,17 +12,11 @@ export function HojaComoTeLlamas() {
   const cerrar = usePedirNombre((s) => s.cerrar)
   const cambiarNombre = useMiPerfil((s) => s.cambiarNombre)
   const [texto, setTexto] = useState('')
-  const [ocupado, setOcupado] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const seguir = async () => {
+  // (V99) Se cierra en el toque; el nombre se guarda por detrás.
+  const seguir = () => {
     if (!texto.trim()) return
-    setOcupado(true)
-    setError(null)
-    const e = await cambiarNombre(texto)
-    setOcupado(false)
-    if (e) setError(e)
-    else cerrar()
+    cerrar()
+    void cambiarNombre(texto).then((e) => e && avisarFallo(e))
   }
 
   return (
@@ -31,7 +26,7 @@ export function HojaComoTeLlamas() {
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') void seguir()
+          if (e.key === 'Enter') seguir()
         }}
         placeholder="Tu nombre"
         maxLength={40}
@@ -40,16 +35,11 @@ export function HojaComoTeLlamas() {
         data-nombre-campo
         className="h-[52px] rounded-[14px] border-[1.5px] border-text/20 bg-white px-3.5 text-[16px] outline-none"
       />
-      {error && (
-        <p role="alert" className="m-0 text-[13px]" style={{ color: 'rgb(var(--accent-red))' }}>
-          {error}
-        </p>
-      )}
       <DosBotonesHoja>
-        <BotonHoja tipo="oscuro" disabled={ocupado || !texto.trim()} onClick={() => void seguir()} datos="nombre-seguir">
+        <BotonHoja tipo="oscuro" disabled={!texto.trim()} onClick={seguir} datos="nombre-seguir">
           Seguir
         </BotonHoja>
-        <BotonHoja tipo="secundario" disabled={ocupado} onClick={cerrar} datos="nombre-ahora-no">
+        <BotonHoja tipo="secundario" onClick={cerrar} datos="nombre-ahora-no">
           Ahora no
         </BotonHoja>
       </DosBotonesHoja>

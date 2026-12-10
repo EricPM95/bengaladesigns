@@ -33,6 +33,14 @@ const ExclusivoLanzaSiluetas = lazy(() => import('./piezas/ExclusivoLanzaSilueta
 const MedallaSiete = lazy(() => import('./MedallaSiete').then((m) => ({ default: m.MedallaSiete })))
 
 /** Familias con escalones: icono ('globo' y 'pin' los dibuja la propia medalla; el resto, un trazo), los números de sus escalones (los de `escalones[].n` de viajero.json) y, si no es 1, 2, 3…, el grado de cada uno. */
+/**
+ * (V99) Los niveles que se dibujan distinto de lo que da su número. «El mundo es tu casa» (30 países, nivel 9): en «Medalla Destino» las etapas 8 y 9 son idénticas, así que lleva el dibujo de la medalla
+ * tornasolada de los 384.400 km, con el globo. COPIADO aquí a propósito (no enlazado a `etapaDeMeta`): las medallas de «La vuelta al mundo» no son definitivas y esta no debe cambiar con ellas.
+ */
+const MEDALLA_PROPIA: Record<string, Record<number, { stage: number; metal: 'lila' }>> = {
+  paises: { 9: { stage: 10, metal: 'lila' } },
+}
+
 const ESCALONADOS: Record<string, { icono: string }> = {
   paises: { icono: 'globo' },
   destinos: { icono: 'pin' },
@@ -217,10 +225,11 @@ export function ChapaDibujo({
   if (esc) {
     // El escalón de ese número, o el más alto que ya se haya pasado (el país 2 se dibuja como el escalón del país 1).
     // (V79) Una sola cuenta: `gradoDeLaMedalla` (src/lib/nivelDelLogro.ts).
-    const grado = gradoDeLaMedalla(logro, n ?? 0)
+    const propio = MEDALLA_PROPIA[logro]?.[gradoDeLaMedalla(logro, n ?? 0)]
+    const grado = propio?.stage ?? gradoDeLaMedalla(logro, n ?? 0)
     gradoDibujado = grado
     dibujo = esc.icono === 'globo' || esc.icono === 'pin'
-      ? <MedallaDestino stage={grado} icon={esc.icono} size={tam} />
+      ? <MedallaDestino stage={grado} icon={esc.icono} metal={propio?.metal ?? ''} size={tam} />
       : <MedallaDestino stage={grado} icon="path" icd={IC_ESCALONES[esc.icono]} size={tam} />
   } else if (logro === 'viajero_nacional') {
     dibujo = <MedallaDestino stage={10} icon="path" icd={ICONO_TU_PAIS} size={tam} gems={n != null && n < 3 ? '0' : '1'} />

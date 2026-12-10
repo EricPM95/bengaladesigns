@@ -19,13 +19,14 @@ import { TarjetaPasaporte } from './TarjetaPasaporte'
 import { useLogrosPantallas } from '../useLogrosPantallas'
 import { precargarPantallasDeLogros } from '../PantallasHost'
 import { ConCarga } from '../../../ui/PantallaDeCarga'
-import { elegirTitulo, pedirPerfil, type PerfilLogros } from './api'
+import { pedirPerfil, type PerfilLogros } from './api'
 import { ElegirTitulo } from './ElegirTitulo'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
 import { ExpEnPequeno } from './NivelYBarra'
 import { VitrinaDelPerfil } from './VitrinaDelPerfil'
 import { TarjetaMisLogros } from './TarjetaMisLogros'
-import { useGanados } from '../todos/api'
+import { ponerTituloYa, useGanados, useTituloElegido } from '../todos/api'
+import { trasGuardar } from '../../../../lib/avisoDeFallo'
 import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
 import { useLaVuelta } from '../../../../lib/vueltaAlMundo'
 import { TarjetaDeViaje, type EtiquetaDeViaje } from './TarjetaDeViaje'
@@ -93,6 +94,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     if (!conLogros || perfilInicial || pantallas > 0) return
     let vivo = true
     void (async () => {
+      // (V99) Si hay algo guardándose (un título, la vitrina), se pide después: así no llega lo de antes del toque.
+      await trasGuardar()
       const [p, uid] = await Promise.all([pedirPerfil(), uidDeLaSesion()])
       if (!vivo) return
       // Lo guardado era de otra cuenta: fuera.
@@ -104,6 +107,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       setFalloElPerfil(false)
       guardarPerfil(uid, p)
       setPerfil((prev) => (mismoPerfil(prev, p) ? prev : p))
+      useTituloElegido.setState({ clave: undefined })
     })()
     return () => {
       vivo = false
@@ -131,19 +135,21 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const grupos = useMemo(() => agruparViajes(viajes), [viajes])
   // La fila de Mis viajes: el en curso, luego los próximos y al final los ya hechos (con su etiqueta).
   const enFila = useMemo(() => grupos.flatMap((g) => g.viajes.map((v) => ({ viaje: v, etiqueta: g.clave as EtiquetaDeViaje }))), [grupos])
+  // (V99) El título cambia en el toque (aquí o en la ficha de un logro) y se guarda por detrás.
+  const tituloElegido = useTituloElegido((s) => s.clave)
+  const tituloVisto = !perfil ? null : tituloElegido === undefined ? perfil.titulo : tituloElegido === null ? null : (perfil.titulos.find((t) => t.clave === tituloElegido) ?? perfil.titulo)
   const elegir = useCallback(
-    async (clave: string | null) => {
+    (clave: string | null) => {
       setEligiendo(false)
       if (!perfil) return
       const nuevo = clave ? (perfil.titulos.find((t) => t.clave === clave) ?? null) : null
       const cambiado = { ...perfil, titulo: nuevo }
       setPerfil(cambiado)
-      if (!(await elegirTitulo(clave))) {
-        setPerfil(perfil)
-        return
-      }
-      // (V8) Se guarda también en lo último que se vio, para que al volver a abrir el Perfil salga ya el título nuevo (y no el viejo hasta que llegan los datos).
-      guardarPerfil(await uidDeLaSesion(), cambiado)
+      void ponerTituloYa(nuevo ? { clave: nuevo.clave, nombre: nuevo.nombre } : null).then(async (ok) => {
+        if (!ok) return setPerfil(perfil)
+        // (V8) Se guarda también en lo último que se vio, para que al volver a abrir el Perfil salga ya el título nuevo (y no el viejo hasta que llegan los datos).
+        guardarPerfil(await uidDeLaSesion(), cambiado)
+      })
     },
     [perfil],
   )
@@ -289,8 +295,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
               {perfil.titulos.length > 0 && (
                 <button type="button" onClick={() => setEligiendo(true)} data-titulo-del-perfil className="-my-2 flex min-h-[44px] items-center self-start">
                   <span className="flex h-[26px] items-center gap-1.5 rounded-full py-0 pl-[5px] pr-[11px]" style={{ background: 'rgba(201,154,68,.16)', color: '#6F4E37', font: "italic 400 15px/1 'Instrument Serif',serif" }}>
-                    {perfil.titulo ? <Chapa logro={perfil.titulo.id} escalon={perfil.titulo.escalon ?? undefined} tam={18} /> : <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px dashed rgba(111,78,55,.5)' }} />}
-                    {perfil.titulo ? perfil.titulo.nombre : 'Elige tu título'}
+                    {tituloVisto ? <Chapa logro={tituloVisto.id} escalon={tituloVisto.escalon ?? undefined} tam={18} /> : <span aria-hidden="true" style={{ width: 16, height: 16, borderRadius: '50%', border: '1.5px dashed rgba(111,78,55,.5)' }} />}
+                    {tituloVisto ? tituloVisto.nombre : 'Elige tu título'}
                   </span>
                 </button>
               )}
@@ -306,8 +312,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         {/* (V96c, PV1) «Mis logros»: entre «Mis viajes» y «Mi vitrina»; las cifras de la MISMA cuenta que «Todos mis logros». Sin los datos de lo ganado aún, no sale (nunca ceros falsos). */}
         {ganados && <TarjetaMisLogros g={ganados} onAbrir={() => abrir({ t: 'todos', pestana: 'todos' })} />}
 
-        {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+». (V96c) Solo para mirar: al tocar una pieza, su ficha en grande. */}
-        <VitrinaDelPerfil recientes={perfil.vitrina.recientes} onAbrirPieza={(clave) => abrir({ t: 'ficha', clave })} />
+        {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+». (V96c) Al tocar una pieza, su ficha en grande; el título o la flecha (V99), «Todos mis logros» en «Mi vitrina». */}
+        <VitrinaDelPerfil recientes={perfil.vitrina.recientes} onAbrirPieza={(clave) => abrir({ t: 'ficha', clave })} onAbrir={() => abrir({ t: 'todos', pestana: 'vitrina' })} />
 
         {/* (10P, 1.8) Un solo «Mi pasaporte»: lo visitado, con su mapa en el círculo. */}
         <TarjetaPasaporte pasaporte={perfil.pasaporte} onAbrir={() => abrir({ t: 'pasaporte' })} />
@@ -319,7 +325,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
         {SORTEO_VISIBLE && perfil.sorteo && <BilleteDelSorteo sorteo={perfil.sorteo} onAbrir={() => abrir({ t: 'sorteo' })} />}
       </div>
 
-      {eligiendo && <ElegirTitulo titulos={perfil.titulos} elegido={perfil.titulo?.clave ?? null} onElegir={(c) => void elegir(c)} onCerrar={() => setEligiendo(false)} />}
+      {eligiendo && <ElegirTitulo titulos={perfil.titulos} elegido={tituloVisto?.clave ?? null} onElegir={elegir} onCerrar={() => setEligiendo(false)} />}
       {lista}
     </>
   )

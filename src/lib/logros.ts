@@ -185,6 +185,8 @@ export async function llamar<T = unknown>(ruta: string, opciones: { metodo?: str
     // Solo desarrollo (Tanda 10N3): `window.__retrasoDemo = { '/api/logros/perfil': 3000 }` retrasa la respuesta de esa ruta, para ver cómo se ve el Perfil mientras llegan los datos.
     const retraso = (window as unknown as { __retrasoDemo?: Record<string, number> }).__retrasoDemo?.[ruta]
     if (retraso) await new Promise((r) => setTimeout(r, retraso))
+    // Solo desarrollo (V99): `window.__falloDemo = { ruta: true }` hace que guardar en esa ruta falle, para ver que la pantalla vuelve atras.
+    if ((window as unknown as { __falloDemo?: Record<string, boolean> }).__falloDemo?.[ruta]) return null
     return (await demo.responder(ruta, opciones)) as T | null
   }
   try {

@@ -84,13 +84,13 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   terminarRonda: () => set({ ronda: null, rondaExp: null }),
   abrirResumenDia: (de) => set({ resumenDia: true, resumenDe: de ?? null }),
   cerrarResumenDia: () => set({ resumenDia: false, resumenDe: null }),
-  // (V97e) Con `de` (la persona toca el icono de logros de un viaje en «Mis viajes»): es un toque a propósito, así que el resumen sale AHORA aunque otra pantalla de la fila esté ocupando el turno
-  // (esa vuelve a esperar y sale después). Sin `de` (el de siempre, p. ej. al acabar el viaje), pide turno como todo lo demás.
+  // (V97e) Con `de` (la persona toca el icono de logros de un viaje en «Mis viajes», o [Ver el resumen] de un viaje): es un toque a propósito, así que el resumen sale AHORA y la que ocupara el turno vuelve a esperar.
+  // (V99) También sale con la fila BLOQUEADA (algo del Visto o un «Compartir» que se quedó apuntado como abierto): antes, con el turno libre pero bloqueado, el toque no hacía nada. Sin `de` (el de siempre, al acabar el viaje), pide turno como todo lo demás.
   abrirResumenViaje: (de) =>
     set((e) => {
-      if (!de || e.fila.mostrando === null || e.fila.mostrando === 'resumenViaje') return { resumenViaje: true, resumenViajeDe: de ?? null }
-      const desplazada = e.fila.mostrando
-      return { resumenViaje: true, resumenViajeDe: de, fila: { mostrando: 'resumenViaje', esperan: [...e.fila.esperan.filter((k) => k !== 'resumenViaje' && k !== desplazada), desplazada] } }
+      if (!de) return { resumenViaje: true, resumenViajeDe: null }
+      const desplazada = e.fila.mostrando && e.fila.mostrando !== 'resumenViaje' ? [e.fila.mostrando] : []
+      return { resumenViaje: true, resumenViajeDe: de, fila: { mostrando: 'resumenViaje', esperan: [...e.fila.esperan.filter((k) => k !== 'resumenViaje' && k !== e.fila.mostrando), ...desplazada] } }
     }),
   cerrarResumenViaje: () => set({ resumenViaje: false, resumenViajeDe: null }),
   abrirHojaLogros: () => set({ hojaLogros: true }),

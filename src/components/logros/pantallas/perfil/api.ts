@@ -50,12 +50,6 @@ export async function pedirPerfil(): Promise<PerfilLogros | null> {
   return r?.ok ? r : null
 }
 
-/** Elige el título (la clave del logro) o lo quita (`null`). Devuelve true si el servidor lo guardó. Reutiliza `PUT /api/logros/vitrina`. */
-export async function elegirTitulo(clave: string | null): Promise<boolean> {
-  const r = await llamar<{ ok: boolean }>('/api/logros/vitrina', { metodo: 'PUT', cuerpo: { titulo: clave } })
-  return Boolean(r?.ok)
-}
-
 /** El nombre de cada grupo de logros de viajero (los textos de Design en «Mi Vitrina» y en el Perfil: «El mundo · …», «Cómo viajas · …»). */
 export const NOMBRE_DE_GRUPO: Record<string, string> = {
   mundo: 'El mundo',

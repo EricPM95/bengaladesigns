@@ -51,8 +51,8 @@ console.log('2. El código')
   const hoja = leer('src/components/logros/momentos/HojaLogros.tsx')
   debe((hoja.match(/dorados\.encontrados > 0/g) ?? []).length >= 2, 'dorados-ocultos-en-tus-logros', '«Tus logros en…» tampoco lo pinta hasta el primero')
   const pres = leer('src/components/logros/pantallas/TarjetaParaPresumir.tsx')
-  debe(/V36|Consultas/.test(pres) && /guardarPresumir/.test(pres) && /CruzDeHoja/.test(pres) && !/BotonVolver/.test(pres), 'presumir-pieza', 'presumir: cruz de hoja, sin flecha, con el comentario de consultas')
-  debe(/Consulta|PUT|petición/i.test(leer('src/components/logros/pantallas/todos/api.ts').split('guardarPresumir')[0].slice(-600)), 'v36-comentario', 'guardarPresumir dice cada cuánto y cuánto baja')
+  debe(/V36|Consultas/.test(pres) && /guardarPresumir|ponerPresumirYa/.test(pres) && /CruzDeHoja/.test(pres) && !/BotonVolver/.test(pres), 'presumir-pieza', 'presumir: cruz de hoja, sin flecha, con el comentario de consultas')
+  debe(/Consulta|PUT|petición/i.test(leer('src/components/logros/pantallas/todos/api.ts').split('function guardarPresumir')[0].slice(-600)), 'v36-comentario', 'guardarPresumir dice cada cuánto y cuánto baja')
 }
 
 const esperar = async (a, js, n = 60, ms = 250) => {

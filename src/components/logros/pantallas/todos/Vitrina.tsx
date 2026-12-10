@@ -2,7 +2,7 @@ import { botonChampan } from '../../../../lib/marcaBoton'
 import { useMemo, useState, type ReactNode } from 'react'
 import { MedallaDeSiete } from '../../dibujos'
 import { useMomentosUI } from '../../momentos/useMomentosUI'
-import { guardarBalda, ORDEN_BALDAS, TITULO_DE_BALDA, useGanados, useHojasDeLogros, VACIA_DE_BALDA, type Balda, type Ganados, type ItemGanado } from './api'
+import { ponerBaldaYa, ORDEN_BALDAS, TITULO_DE_BALDA, useHojasDeLogros, VACIA_DE_BALDA, type Balda, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
 import { cuandoDe, etiquetaDe } from './formato'
 
@@ -117,9 +117,7 @@ function BaldaDeVitrina({ balda, huecos, abrir }: { balda: Balda; huecos: ItemGa
 
 /** Una pieza a pantalla grande: su dibujo con rayos, su nombre, su línea y cuándo se consiguió, con [Compartir] y [Quitar de mi vitrina]. */
 function PiezaAbierta({ g, abierta, cerrar }: { g: Ganados; abierta: Abierta; cerrar: () => void }): ReactNode {
-  const poner = useGanados((s) => s.poner)
   const avisar = useHojasDeLogros((s) => s.avisar)
-  const [ocupado, setOcupado] = useState(false)
   const item = abierta.clave ? g.items.find((i) => i.clave === abierta.clave) : null
   const pedestal = g.vitrina.pedestal.map((k) => g.items.find((i) => i.clave === k)).filter((x): x is ItemGanado => Boolean(x))
   const ultimaMaravilla = [...pedestal].sort((a, b) => b.en.localeCompare(a.en))[0]
@@ -142,14 +140,10 @@ function PiezaAbierta({ g, abierta, cerrar }: { g: Ganados; abierta: Abierta; ce
     momento = ultimaMaravilla.momento
   }
   const puedeQuitar = Boolean(item?.balda && g.vitrina.baldas[item.balda].huecos.includes(item.clave))
-  const quitar = async () => {
-    if (!item?.balda || ocupado) return
-    setOcupado(true)
-    const huecos = g.vitrina.baldas[item.balda].huecos.filter((k) => k !== item.clave)
-    const v = await guardarBalda(item.balda, huecos)
-    setOcupado(false)
-    if (!v) return avisar('No se ha podido quitar. Vuelve a probar.')
-    poner({ ...g, vitrina: v })
+  // (V99) Se quita en el toque y se guarda por detrás.
+  const quitar = () => {
+    if (!item?.balda) return
+    void ponerBaldaYa(item.balda, g.vitrina.baldas[item.balda].huecos.filter((k) => k !== item.clave))
     cerrar()
     avisar(`«${item.nombre}» vuelve a Todos mis logros`)
   }
@@ -185,7 +179,7 @@ function PiezaAbierta({ g, abierta, cerrar }: { g: Ganados; abierta: Abierta; ce
           Compartir
         </button>
         {puedeQuitar && (
-          <button type="button" disabled={ocupado} onClick={() => void quitar()} style={{ height: 44, border: '1px solid rgba(255,253,248,.22)', borderRadius: 999, background: 'transparent', color: '#FFFDF8', font: "600 13.5px 'Geist'", cursor: 'pointer' }}>
+          <button type="button" onClick={quitar} style={{ height: 44, border: '1px solid rgba(255,253,248,.22)', borderRadius: 999, background: 'transparent', color: '#FFFDF8', font: "600 13.5px 'Geist'", cursor: 'pointer' }}>
             Quitar de mi vitrina
           </button>
         )}

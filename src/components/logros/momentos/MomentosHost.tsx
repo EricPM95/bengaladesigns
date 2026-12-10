@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { demoActivo, logrosActivos } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
@@ -7,6 +8,7 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { useCuenta } from '../../cuenta/useCuenta'
 import { ExpHost } from './ExpHost'
+import { AvisoDeFalloAlGuardar } from '../../ui/AvisoDeFalloAlGuardar'
 import type { PantallaDeMomentos } from './fila'
 import { abrirElResumenDeUnDia, claveDelResumen, diaCompleto, diaPendienteDeResumen } from './resumenDelDia'
 import { CLAVE_DEL_CIERRE, sinVerDelDia } from '../../../lib/cierreDelDia'
@@ -160,7 +162,8 @@ function Encendido() {
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
 
-  return (
+  // (V99) En el `body`, como todas las pantallas encima de otra (el Perfil y las de logros ya van ahí): dentro de `#root` (que hace scroll) una pantalla fija puede quedarse DEBAJO del Perfil en Safari.
+  return createPortal(
     <Suspense fallback={null}>
       {ronda && mostrando === 'ronda' && <Reproductor momentos={ronda} exp={rondaExp} onTerminar={() => {
         // Si la EXP de la ronda subía de nivel o de rango, eso sale después (sin el cartel «+EXP»: ya se vio como línea).
@@ -178,6 +181,8 @@ function Encendido() {
       {tocaDestinoNuevo && <DestinoNuevo />}
       {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
       <ExpHost />
-    </Suspense>
+      <AvisoDeFalloAlGuardar />
+    </Suspense>,
+    document.body,
   )
 }

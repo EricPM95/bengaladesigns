@@ -36,7 +36,8 @@ if (va('codigo')) {
   debe(/pb-\[1[0-9]{2}px\]/.test(sheet) && !/overflow-y-auto pb-6\b/.test(sheet), 'hueco-al-final', 'el Perfil deja un hueco al final (≥ 100 px) para que el [+] no tape lo último')
 
   const vit = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
-  debe(!/data-abrir-vitrina|plural\(|'Mis logros'|onAbrir\b/.test(vit) && /onAbrirPieza/.test(vit), 'vitrina-sin-boton', '«Mi vitrina» sin el botón «19 logros ›»; cada pieza abre su ficha')
+  // (V99, cambia la V96c a propósito) El título y su flecha abren «Mi vitrina»; sigue sin contar logros.
+  debe(!/plural\(|'Mis logros'/.test(vit) && /data-abrir-vitrina/.test(vit) && /onAbrirPieza/.test(vit), 'vitrina-con-su-flecha', '«Mi vitrina» sin «19 logros ›»; con su flecha; cada pieza abre su ficha')
   debe(!/onClick=\{undefined\}|=> undefined/.test(vit), 'sin-boton-que-no-hace-nada', 'ningún botón vacío en la vitrina (V69)')
 
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
@@ -152,7 +153,8 @@ if (va('app')) {
     /* §3 La vitrina, solo para mirar */
     const vit = await J(`JSON.stringify((() => {
       const v = document.querySelector('[role="dialog"][aria-label="Perfil"] [data-vitrina-del-perfil]')
-      return { botones: [...v.querySelectorAll('button')].map((b) => b.dataset.claveDePieza ?? '?'), textos: [...v.querySelectorAll('button')].map((b) => b.innerText.trim()), cabecera: v.querySelector('span')?.innerText, logrosN: /\\d+ logros|Mis logros/.test(v.innerText), huecos: v.querySelectorAll('[data-hueco-de-vitrina="pieza"]').length }
+      const piezas = [...v.querySelectorAll('button:not([data-abrir-vitrina])')]
+      return { botones: piezas.map((b) => b.dataset.claveDePieza ?? '?'), textos: piezas.map((b) => b.innerText.trim()), cabecera: v.querySelector('span')?.innerText, logrosN: /\\d+ logros|Mis logros/.test(v.innerText), huecos: v.querySelectorAll('[data-hueco-de-vitrina="pieza"]').length }
     })())`)
     debe(!vit.logrosN && vit.cabecera === 'Mi vitrina', 'vitrina-sin-el-boton', `«Mi vitrina» sin «19 logros ›» ni «Mis logros ›»: «${vit.cabecera}»`)
     debe(vit.huecos > 0 && vit.botones.length === vit.huecos && vit.textos.every((t) => t === ''), 'vitrina-piezas-son-botones', `${vit.huecos} piezas, cada una un botón sin texto: ${vit.botones.join(' | ')}`)
@@ -188,7 +190,7 @@ if (va('app')) {
     await abrirPerfilSiHaceFalta(P)
 
     // Sin ninguna medalla (vitrina vacía): sin botón ni «Mis logros ›»; los huecos no son botones.
-    const vacio = await J(`JSON.stringify((() => { const v = document.querySelector('[data-vitrina-del-perfil]'); return { boton: v.querySelectorAll('button').length, vacia: v.dataset.vitrinaVacia } })())`)
+    const vacio = await J(`JSON.stringify((() => { const v = document.querySelector('[data-vitrina-del-perfil]'); return { boton: v.querySelectorAll('button:not([data-abrir-vitrina])').length, vacia: v.dataset.vitrinaVacia } })())`)
     debe(vacio.vacia === '1' || vacio.boton > 0, 'vitrina-vacia-sin-botones', `(con piezas: ${vacio.boton} botones; vacía: ninguno)`)
   } finally {
     app.cerrar()

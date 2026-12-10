@@ -153,7 +153,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
     const hoja = get().hoja
     if (!hoja) return
     // Si había otro eliminado esperando su plazo, se remata ya: solo se puede deshacer el último.
-    await get().rematar()
+    // (V99) Sin esperar a la nube: la hoja se cierra y la tarjeta se va en el toque.
+    void get().rematar()
     const viaje = hoja.viaje
     const sync = useSyncStore.getState()
     const rutaStore = useRouteStore.getState()
@@ -210,7 +211,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
     if (p.temporizador !== null) window.clearTimeout(p.temporizador)
     set({ pendiente: null, aviso: get().aviso?.deshacer ? null : get().aviso })
     const error = await nube.eliminar({ rutaId: p.viaje.id, filaId: p.filaId, esInvitado: p.esInvitado })
-    apuntarPendiente(null)
+    // Solo se borra el apunte si sigue siendo el de este viaje (mientras tanto se puede haber eliminado otro).
+    if (leerPendiente()?.rutaId === p.viaje.id) apuntarPendiente(null)
     if (error) {
       // No se pudo: el viaje vuelve a su sitio (ni fotos sin viaje ni viaje perdido a medias) y se dice.
       const sync = useSyncStore.getState()

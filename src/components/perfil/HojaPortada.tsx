@@ -26,8 +26,9 @@ export function HojaPortada({ tripId, destino, onCerrar }: { tripId: string; des
     }
   }, [tripId])
 
-  const poner = async (portada: Parameters<typeof elegir>[1]) => {
-    await elegir(tripId, portada)
+  // (V99) La tarjeta cambia y la hoja se cierra en el toque; se guarda por detrás (siempre queda en el móvil).
+  const poner = (portada: Parameters<typeof elegir>[1]) => {
+    void elegir(tripId, portada)
     onCerrar()
   }
   const alElegirArchivo = async (archivo: File | undefined) => {
@@ -36,7 +37,7 @@ export function HojaPortada({ tripId, destino, onCerrar }: { tripId: string; des
     setError(null)
     const r = await subirPortadaDeGaleria(tripId, archivo)
     setOcupado(false)
-    if (r.portada) await poner(r.portada)
+    if (r.portada) poner(r.portada)
     else setError(r.error)
   }
 
@@ -54,7 +55,7 @@ export function HojaPortada({ tripId, destino, onCerrar }: { tripId: string; des
           <ul className="m-0 grid list-none grid-cols-3 gap-1.5 p-0" data-portada-cuadricula>
             {fotos.map((f) => (
               <li key={f.id}>
-                <button type="button" data-portada-foto={f.id} aria-label={f.stopName ? `Usar la foto de ${f.stopName}` : 'Usar esta foto'} onClick={() => void poner({ f: 'viaje', id: f.id, ruta: f.storagePath })} className="block aspect-square w-full overflow-hidden rounded-xl bg-bg-hover">
+                <button type="button" data-portada-foto={f.id} aria-label={f.stopName ? `Usar la foto de ${f.stopName}` : 'Usar esta foto'} onClick={() => poner({ f: 'viaje', id: f.id, ruta: f.storagePath })} className="block aspect-square w-full overflow-hidden rounded-xl bg-bg-hover">
                   {urlParaMostrar(f) && <span className="relative block h-full w-full"><ImagenConFundido src={urlParaMostrar(f)} loading="lazy" fondo="transparent" /></span>}
                 </button>
               </li>
@@ -63,7 +64,7 @@ export function HojaPortada({ tripId, destino, onCerrar }: { tripId: string; des
         ))}
       <OpcionTarjeta tono="salvia" icono={ICONOS_OPCION.galeria} titulo={ocupado ? 'Subiendo la foto…' : 'Una foto de mi galería'} linea="Elige una del móvil" deshabilitada={ocupado} onClick={() => galeria.current?.click()} atributos={{ 'data-portada-galeria': '' }} />
       <input ref={galeria} type="file" accept="image/*" hidden onChange={(e) => void alElegirArchivo(e.target.files?.[0])} />
-      <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.volver} titulo="Volver a la del destino" linea={actual?.f === 'destino' ? 'Ya tienes la del destino' : 'La foto de siempre del sitio'} deshabilitada={ocupado || actual?.f === 'destino'} onClick={() => void poner({ f: 'destino' })} atributos={{ 'data-portada-destino': '' }} />
+      <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.volver} titulo="Volver a la del destino" linea={actual?.f === 'destino' ? 'Ya tienes la del destino' : 'La foto de siempre del sitio'} deshabilitada={ocupado || actual?.f === 'destino'} onClick={() => poner({ f: 'destino' })} atributos={{ 'data-portada-destino': '' }} />
       {error && (
         <p role="alert" className="m-0 text-[13px]" style={{ color: 'rgb(var(--accent-red))' }}>
           {error}

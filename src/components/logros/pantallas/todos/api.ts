@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { llamar, type Momento } from '../../../../lib/logros'
 import { guardarEnCache, leerEnCache, mismaRespuesta } from '../../../../lib/logrosEnCache'
+import { avisarFallo, cuantosToques, enCola, hayGuardados } from '../../../../lib/avisoDeFallo'
 
 /**
  * Lo que devuelve `GET /api/logros/ganados` (server/logros/pantallas/ganados.js): todo lo que se ve en «Mi vitrina» y «Todos mis logros». Los números y los textos los pone el servidor.
@@ -71,7 +72,23 @@ export interface ItemGanado {
   destino_grupo?: string
 }
 
+/** (V99) Una cosa que cuenta para un logro con niveles («Tu historia»): un país, un destino, un viaje… */
+export interface HistoriaDeFila {
+  titulo: string
+  linea: string | null
+  codigo_pais: string | null
+  fecha: string | null
+}
+
 export interface FilaDeViajero {
+  /** (V99) Para la ficha. Faltan en lo guardado en el móvil antes de la V99. */
+  niveles?: { n: number; nombre: string; exp: number | null }[] | null
+  unidad?: [string, string] | null
+  exp?: number | null
+  historia?: HistoriaDeFila[]
+  codigo_pais?: string | null
+  hace_falta?: { texto: string; hecho: boolean }[] | null
+  consejo?: string | null
   id: string
   grupo: string
   familia: string
@@ -184,8 +201,11 @@ export const useGanados = create<Almacen>((set, get) => ({
   cargar: async (forzar = false) => {
     if (get().estado === 'cargando' || (!forzar && get().estado === 'listo')) return
     set({ estado: 'cargando' })
+    const antes = cuantosToques()
     const r = await llamar<Ganados>('/api/logros/ganados')
-    if (r?.ok) {
+    // (V99) Si mientras llegaba se ha tocado algo que se guarda, esta respuesta puede ser de ANTES del toque: no pisa lo que se ve.
+    if (r?.ok && (hayGuardados() || antes !== cuantosToques()) && get().datos) set({ estado: 'listo' })
+    else if (r?.ok) {
       guardarEnCache('ganados', r)
       set((s) => ({ datos: mismaRespuesta(s.datos, r) ? s.datos : r, estado: 'listo' }))
     } else set({ estado: get().datos ? 'listo' : 'error' })
@@ -199,6 +219,57 @@ export const useGanados = create<Almacen>((set, get) => ({
 export const ORDEN_BALDAS: Balda[] = ['viajero', 'sellos', 'colecciones', 'emblemas']
 export const TITULO_DE_BALDA: Record<BaldaCompleta, string> = { viajero: 'Logros de viajero', sellos: 'Medallas de ciudad', colecciones: 'Colecciones completadas', emblemas: 'Emblemas secretos', maravillas: 'Las 7 maravillas', exclusivos: 'Exclusivos' }
 export const VACIA_DE_BALDA: Record<Balda, string> = { viajero: 'Tu primer logro de viajero irá aquí', sellos: 'Tu primera medalla de ciudad irá aquí', colecciones: 'Tu primera colección completada irá aquí', emblemas: 'Tu primer emblema secreto irá aquí' }
+
+/** Cambia lo ganado que se ve (y lo guardado en el móvil). */
+const cambiar = (f: (g: Ganados) => Ganados): void => {
+  const g = useGanados.getState().datos
+  if (g) useGanados.getState().poner(f(g))
+}
+const conBalda = (g: Ganados, balda: BaldaCompleta, b: VitrinaGanada['baldas'][BaldaCompleta]): Ganados => ({
+  ...g,
+  vitrina: { ...g.vitrina, baldas: { ...g.vitrina.baldas, [balda]: b }, ...(balda === 'maravillas' ? { pedestal: b.huecos } : {}), ...(balda === 'exclusivos' ? { exclusivos: b.huecos } : {}) },
+})
+
+/** (V99) Poner o quitar en la vitrina: se ve YA y se guarda por detrás; si no se puede, vuelve como estaba y sale el aviso de arriba. */
+export async function ponerBaldaYa(balda: BaldaCompleta, huecos: string[]): Promise<boolean> {
+  const antes = useGanados.getState().datos?.vitrina.baldas[balda]
+  if (!antes) return false
+  cambiar((g) => conBalda(g, balda, { ...antes, huecos, elegida: true }))
+  const v = await enCola(() => guardarBalda(balda, huecos))
+  if (v) return true
+  cambiar((g) => conBalda(g, balda, antes))
+  avisarFallo()
+  return false
+}
+
+/** (V99) Lo mismo con los emblemas de «Presumir de mi colección». Solo al quitar o añadir uno: la misma petición PUT de ~200 bytes de `guardarPresumir` (devuelve ~1 KB). */
+export async function ponerPresumirYa(claves: string[]): Promise<boolean> {
+  const antes = useGanados.getState().datos?.vitrina.presumir ?? null
+  cambiar((g) => ({ ...g, vitrina: { ...g.vitrina, presumir: claves } }))
+  const v = await enCola(() => guardarPresumir(claves))
+  if (v) return true
+  cambiar((g) => ({ ...g, vitrina: { ...g.vitrina, presumir: antes } }))
+  avisarFallo()
+  return false
+}
+
+/** (V99) El título elegido en este móvil, para que el Perfil lo enseñe ya (`undefined`: el que diga el servidor). */
+export const useTituloElegido = create<{ clave: string | null | undefined }>(() => ({ clave: undefined }))
+
+/** (V99) Usar (o dejar de usar) un logro como título: la ficha y el Perfil cambian en el toque. */
+export async function ponerTituloYa(titulo: { clave: string; nombre: string } | null): Promise<boolean> {
+  const antes = useGanados.getState().datos?.titulo ?? null
+  const elegidoAntes = useTituloElegido.getState().clave
+  const aplicar = (t: Ganados['titulo']) => cambiar((g) => ({ ...g, titulo: t, vitrina: { ...g.vitrina, titulo: t?.clave ?? null } }))
+  aplicar(titulo)
+  useTituloElegido.setState({ clave: titulo?.clave ?? null })
+  const ok = await enCola(() => guardarTitulo(titulo?.clave ?? null))
+  if (ok) return true
+  aplicar(antes)
+  useTituloElegido.setState({ clave: elegidoAntes })
+  avisarFallo()
+  return false
+}
 
 /** Guarda una balda entera (hasta 4 claves). Devuelve la vitrina nueva o null si no se ha podido. */
 export async function guardarBalda(balda: BaldaCompleta, huecos: string[]): Promise<VitrinaGanada | null> {

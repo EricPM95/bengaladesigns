@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
-import { guardarTitulo, useGanados, type Ganados, type ItemGanado } from './api'
+import { ponerTituloYa, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
 import { Escuchar } from '../../../route/hoy/Escuchar'
 import { cuandoDe, etiquetaDe, fechaCorta } from './formato'
@@ -59,20 +59,13 @@ export const esFichaAzul = (g: Ganados, clave: string): boolean => {
 }
 
 export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cerrar: () => void }): ReactNode {
-  const cargar = useGanados((s) => s.cargar)
-  const [ocupado, setOcupado] = useState(false)
   const item: ItemGanado | null = g.items.find((i) => i.clave === clave) ?? null
   const vitrina = useVitrinaDe(g, item)
   // (V97e) Abrir una ficha NO suena (tampoco la de un exclusivo): el sonido es solo de la animación, al ganarlo y en [Volver a ver] (`plan.ts`, `sonarAlVolverAVer`).
   if (!item) return null
   const esTitulo = g.titulo?.clave === item.clave
-  const ponerTitulo = async () => {
-    if (ocupado) return
-    setOcupado(true)
-    const ok = await guardarTitulo(esTitulo ? null : item.clave)
-    if (ok) await cargar(true)
-    setOcupado(false)
-  }
+  // (V99) Cambia en el toque y se guarda por detrás.
+  const ponerTitulo = () => void ponerTituloYa(esTitulo ? null : { clave: item.clave, nombre: item.nombre })
   const nombre = item.nombre
   const ojo = etiquetaDe(item)
   const esExclusivo = item.tipo === 'exclusivo'
@@ -119,7 +112,7 @@ export function FichaAzul({ g, clave, cerrar }: { g: Ganados; clave: string; cer
           )}
         </div>
         <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: 'rgba(10,13,28,.9)', boxShadow: '0 -10px 18px -12px rgba(0,0,0,.6)' }}>
-          <PieDeFicha oscuro momento={item.momento} titulo={item.titulable && !esExclusivo ? { es: esTitulo, ocupado, alternar: () => void ponerTitulo() } : null} />
+          <PieDeFicha oscuro momento={item.momento} titulo={item.titulable && !esExclusivo ? { es: esTitulo, ocupado: false, alternar: ponerTitulo } : null} />
         </div>
       </div>
     </>

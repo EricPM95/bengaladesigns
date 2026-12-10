@@ -5,6 +5,7 @@ import { BotonHoja, Hoja } from '../ui/Hoja'
 import { Avatar } from './Avatar'
 import { AjustarFoto } from './AjustarFoto'
 import { mismoEncuadre, type Encuadre } from '../../lib/encuadreFoto'
+import { avisarFallo } from '../../lib/avisoDeFallo'
 
 /**
  * EDITAR MI PERFIL (cuentas parte 3, punto 6; sin pantalla de Design, hecho con las piezas que ya hay): al tocar el círculo del Perfil, la hoja con la foto (hacer una foto o elegirla de la
@@ -35,22 +36,20 @@ export function EditarPerfil({ onCerrar }: { onCerrar: () => void }) {
     if (!fallo) setEncuadre(null)
     setOcupado(false)
   }
-  const guardar = async () => {
-    setOcupado(true)
-    setError(null)
+  // (V99) La hoja se cierra en el toque; el nombre y el ajuste de la foto se ven ya y se guardan por detrás. Si no se puede, el aviso de arriba.
+  const guardar = () => {
     // (10N3) El nombre solo se guarda si ha cambiado: ajustar la foto no tiene por qué tocarlo.
-    const e = texto.trim() && texto.trim() !== (tieneNombre ? nombre : '') ? await cambiarNombre(texto) : null
+    const nombreNuevo = Boolean(texto.trim()) && texto.trim() !== (tieneNombre ? nombre : '')
     // La foto ajustada se guarda en la cuenta (y en este móvil); si la nube no la admite (aún sin la migración 0044), queda en este móvil.
-    if (!e && foto && !mismoEncuadre(encuadre, encuadreGuardado)) {
-      if ((await cambiarEncuadre(encuadre)) === 'error') {
-        setOcupado(false)
-        setError('No se ha podido guardar el ajuste de la foto. Inténtalo de nuevo.')
-        return
-      }
-    }
-    setOcupado(false)
-    if (e) setError(e)
-    else onCerrar()
+    const encuadreNuevo = Boolean(foto) && !mismoEncuadre(encuadre, encuadreGuardado)
+    onCerrar()
+    if (nombreNuevo) void cambiarNombre(texto).then((e) => e && avisarFallo(e))
+    if (encuadreNuevo)
+      void cambiarEncuadre(encuadre).then((r) => {
+        if (r !== 'error') return
+        useMiPerfil.getState().poner({ fotoEncuadre: encuadreGuardado })
+        avisarFallo('No se ha podido guardar el ajuste de la foto. Inténtalo de nuevo.')
+      })
   }
 
   return (
@@ -88,7 +87,7 @@ export function EditarPerfil({ onCerrar }: { onCerrar: () => void }) {
           {error}
         </p>
       )}
-      <BotonHoja tipo="oscuro" disabled={ocupado} onClick={() => void guardar()} datos="guardar-perfil">
+      <BotonHoja tipo="oscuro" disabled={ocupado} onClick={guardar} datos="guardar-perfil">
         Guardar
       </BotonHoja>
     </Hoja>

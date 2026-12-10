@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ficha de logro de viajero</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E7DCC6;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+button{font-family:inherit;margin:0;cursor:pointer}
+@keyframes flShine{0%{transform:translateX(-120%) skewX(-20deg)}55%,100%{transform:translateX(420%) skewX(-20deg)}}
+@keyframes flTw{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes flGlow{0%,100%{opacity:.55;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="min-height:100vh;background:radial-gradient(ellipse 70% 30% at 50% 0%,#F1E8D6 0%,#E0D3BA 75%);padding:40px 48px 80px;font-family:'Geist',sans-serif;color:#1C2230;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;flex-direction:column;gap:6px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#5F6470">LOGROS · FICHA DE VIAJERO</span><span style="font:400 40px/1 'Instrument Serif',serif">Ficha de logro de viajero</span></div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:52px 44px;align-items:flex-start">
+
+    <!-- ============ CONSEGUIDO ============ -->
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">A · CONSEGUIDO</span>
+      <div style="position:relative;width:375px;height:900px;border-radius:40px;overflow:hidden;background:#FBF3E2;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);display:flex;flex-direction:column">
+
+        <div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:18px 16px 0">
+          <button type="button" style="display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 5px;border-radius:999px;background:#FFFDF8;border:1px solid rgba(28,34,48,.12);box-shadow:0 8px 18px -12px rgba(28,34,48,.4)"><span style="width:30px;height:30px;border-radius:50%;background:#F29A2E;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="font:700 13px 'Geist';color:#1C2230">Llevar a mi vitrina</span></button>
+          <button type="button" aria-label="Cerrar" style="width:40px;height:40px;border-radius:50%;background:rgba(28,34,48,.08);border:0;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2230" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+
+        <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:34px 18px 24px;display:flex;flex-direction:column;gap:22px">
+          <div style="flex:none;display:flex;flex-direction:column;align-items:center;text-align:center">
+            <div style="position:relative;width:300px;height:290px;display:flex;align-items:center;justify-content:center">
+              <span style="position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(243,216,143,.7),rgba(243,216,143,0) 66%);animation:flGlow 4s ease-in-out infinite"></span>
+              <dc-import name="Piezas/Medalla Destino" stage="{{ 2 }}" icon="globo" gems="1" size="{{ 270 }}" hint-size="270px,270px"></dc-import>
+            </div>
+            <span style="font:600 10.5px 'Geist Mono',monospace;letter-spacing:.16em;color:#A2472F">EL MUNDO · PAÍSES</span>
+            <span style="margin-top:6px;font:400 40px/1 'Instrument Serif',serif">Trotamundos</span>
+            <span style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="font:600 14px 'Geist';color:#1C2230">3 países</span><span style="height:26px;padding:0 10px;border-radius:999px;background:linear-gradient(135deg,#F3E2B0,#D2B67A);color:#4A3510;font:700 12px 'Geist';display:flex;align-items:center;gap:5px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#4A3510"><path d="M12 2.5l2.6 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.8l-5.8 3.5 1.6-6.6-5.1-4.4 6.7-.6z"></path></svg>+50 EXP</span></span>
+          </div>
+
+          <div style="flex:none;border-radius:20px;background:#FFFDF8;border:1px solid rgba(28,34,48,.1);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <dc-import name="Piezas/Medalla Destino" stage="{{ 2 }}" icon="globo" gems="1" size="{{ 40 }}" hint-size="40px,40px"></dc-import>
+              <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;color:#5F6470">NIVEL</span><span style="font:400 22px/1.05 'Instrument Serif',serif">Trotamundos</span></span>
+              <span style="font:700 15px 'Geist'">3 <span style="color:#5F6470;font-weight:500">/ 5</span></span>
+            </div>
+            <span style="height:8px;border-radius:8px;background:rgba(28,34,48,.1);overflow:hidden"><span style="display:block;width:60%;height:100%;border-radius:8px;background:linear-gradient(90deg,#D2B67A,#B58A2E)"></span></span>
+            <span style="font:500 13px 'Geist';color:#5F6470">Faltan <b style="color:#1C2230">2 países</b> para Alma viajera</span>
+            <div ref="{{ rowRef }}" style="overflow-x:auto;scrollbar-width:none;margin:2px 0 0;padding:6px 0 2px">
+              <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:4px">
+                <span aria-hidden="true" style="position:absolute;left:15px;right:15px;top:20px;height:1.5px;background:rgba(28,34,48,.15)"></span>
+                <span aria-hidden="true" style="position:absolute;left:15px;top:20px;height:1.5px;width:calc((100% - 30px) * {{ doneF }});background:linear-gradient(90deg,#D2B67A,#B58A2E)"></span>
+                <sc-for list="{{ lv }}" as="l" hint-placeholder-count="9">
+                  <button type="button" aria-label="{{ l.aria }}" onClick="{{ l.pick }}" style="position:relative;flex:none;width:30px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px">
+                    <span style="width:30px;height:40px;display:flex;align-items:center;justify-content:center"><span style="display:flex;border-radius:50%;padding:1px;border:2px solid {{ l.bc }};background:#FFFDF8;filter:{{ l.f }};opacity:{{ l.o }}"><dc-import name="Piezas/Medalla Destino" stage="{{ l.st }}" icon="globo" gems="1" size="{{ l.sz }}" hint-size="34px,34px"></dc-import></span></span>
+                    <span style="font:{{ l.fw }} 11px 'Geist';color:{{ l.nc }};border-bottom:2px solid {{ l.ul }};padding-bottom:1px">{{ l.n }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:center"><span style="padding:8px 14px;border-radius:12px;background:#1C2230;color:#FFFDF8;font:600 13px 'Geist'">{{ selName }} <span style="color:#F3D88F">· {{ selReq }}</span></span></div></sc-if>
+          </div>
+
+          <div style="flex:none;display:flex;flex-direction:column;gap:8px">
+            <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.18em;color:#2F6B43">TU HISTORIA</span>
+            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:#FFFDF8;border:1px solid rgba(43,127,69,.3)">
+              <span aria-hidden="true" style="flex:none;width:36px;height:26px;border-radius:5px;overflow:hidden;display:flex;box-shadow:0 0 0 1px rgba(28,34,48,.12)"><span style="flex:1;background:#00209F"></span><span style="flex:1;background:#FFFFFF"></span><span style="flex:1;background:#EF4135"></span></span>
+              <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:400 19px/1.1 'Instrument Serif',serif">Francia</span><span style="font:500 12px 'Geist';color:#5F6470">París · 12 mar 2025</span></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:#FFFDF8;border:1px solid rgba(43,127,69,.3)">
+              <span aria-hidden="true" style="flex:none;width:36px;height:26px;border-radius:5px;overflow:hidden;display:flex;box-shadow:0 0 0 1px rgba(28,34,48,.12)"><span style="flex:2;background:#046A38"></span><span style="flex:3;background:#DA291C"></span></span>
+              <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:400 19px/1.1 'Instrument Serif',serif">Portugal</span><span style="font:500 12px 'Geist';color:#5F6470">Lisboa · 3 ago 2025</span></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:18px;background:#FFFDF8;border:1px solid rgba(43,127,69,.3)">
+              <span aria-hidden="true" style="flex:none;width:36px;height:26px;border-radius:5px;overflow:hidden;display:flex;box-shadow:0 0 0 1px rgba(28,34,48,.12)"><span style="flex:1;background:#009246"></span><span style="flex:1;background:#FFFFFF"></span><span style="flex:1;background:#CE2B37"></span></span>
+              <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:400 19px/1.1 'Instrument Serif',serif">Italia</span><span style="font:500 12px 'Geist';color:#5F6470">Roma · 24 nov 2026</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:none;padding:12px 18px 26px;border-top:1px solid rgba(28,34,48,.08);background:#FBF3E2;display:flex;flex-direction:column;gap:10px;box-shadow:0 -12px 20px -16px rgba(28,34,48,.35)">
+          <div style="display:flex;gap:10px">
+            <button type="button" style="flex:1;height:52px;border-radius:16px;border:0;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px 'Geist';background:linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E);color:#4A3510;box-shadow:0 10px 20px -14px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.55)"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"></path></svg>Compartir</button>
+            <button type="button" style="flex:1;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px 'Geist';background:#FFFDF8;border:1px solid rgba(181,138,46,.6);color:#4A3510"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l14 8-14 8z"></path></svg>Volver a ver</button>
+          </div>
+          <button type="button" style="height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;font:700 14.5px 'Geist';background:#FFFDF8;color:#1C2230;border:1px solid rgba(28,34,48,.25)">Usar como mi título</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ POR CONSEGUIR ============ -->
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">B · POR CONSEGUIR</span>
+      <div style="position:relative;width:375px;height:900px;border-radius:40px;overflow:hidden;background:#FBF3E2;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);display:flex;flex-direction:column">
+
+        <div style="flex:none;display:flex;align-items:center;justify-content:flex-end;padding:18px 16px 0">
+          <button type="button" aria-label="Cerrar" style="width:40px;height:40px;border-radius:50%;background:rgba(28,34,48,.08);border:0;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2230" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+
+        <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 18px 32px;display:flex;flex-direction:column;gap:22px">
+          <div style="flex:none;display:flex;flex-direction:column;align-items:center;text-align:center">
+            <div style="position:relative;width:300px;height:290px;display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.5">
+              <dc-import name="Piezas/Logro Unico" kind="solasol" anim="{{ false }}" size="{{ 250 }}" hint-size="250px,275px"></dc-import>
+            </div>
+            <span style="font:600 10.5px 'Geist Mono',monospace;letter-spacing:.16em;color:#8E6820">EL TIEMPO</span>
+            <span style="margin-top:6px;font:400 40px/1 'Instrument Serif',serif">De sol a sol</span>
+            <span style="margin-top:10px;font:500 14px/1.35 'Geist';color:#5F6470">Madrugador y Nocturno el mismo día.</span>
+          </div>
+
+          <div style="flex:none;display:flex;flex-direction:column;gap:8px">
+            <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.18em;color:#5F6470">LO QUE HACE FALTA</span>
+            <div style="border-radius:20px;background:#FFFDF8;border:1px solid rgba(28,34,48,.1);padding:4px 16px">
+              <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(28,34,48,.08)">
+                <span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;background:#2B7F45;display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+                <span style="flex:1;font:400 19px/1.1 'Instrument Serif',serif">Madrugador</span>
+                <span style="font:600 12px 'Geist';color:#2F6B43">Ya lo tienes</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(28,34,48,.08)">
+                <span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(28,34,48,.35)"></span>
+                <span style="flex:1;font:400 19px/1.1 'Instrument Serif',serif">Nocturno</span>
+                <span style="font:500 12px 'Geist';color:#5F6470">Te falta</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:14px;padding:12px 0">
+                <span aria-hidden="true" style="flex:none;width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(28,34,48,.35)"></span>
+                <span style="flex:1;font:400 19px/1.1 'Instrument Serif',serif">Los dos el mismo día</span>
+                <span style="font:500 12px 'Geist';color:#5F6470">Te falta</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="flex:none;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:#F4ECDC;border:1px solid rgba(181,138,46,.3)">
+            <span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:50%;background:#FFFDF8;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8E6820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></span>
+            <span style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#6F4E37">CONSEJO</span><span style="font:500 14px/1.4 'Geist';color:#1C2230">Sal temprano y acaba el día con un paseo de noche.</span></span>
+          </div>
+
+          <div style="flex:none;display:flex;flex-direction:column;gap:8px">
+            <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.18em;color:#5F6470">LO QUE GANAS</span>
+            <div style="display:flex;gap:10px">
+              <div style="position:relative;flex:1;height:104px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 140% at 20% 50%,#FFF7E2 0%,#F6E6BC 55%,#E9D29A 100%);border:1px solid rgba(181,138,46,.55);box-shadow:0 14px 26px -18px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.7);display:flex;align-items:center;gap:18px;padding:0 22px">
+                <span aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;width:60px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.65),rgba(255,255,255,0));animation:flShine 4.5s ease-in-out infinite"></span>
+                <span aria-hidden="true" style="position:relative;flex:none;width:64px;height:64px;display:flex;align-items:center;justify-content:center">
+                  <span style="position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.95),rgba(255,236,170,0) 68%);animation:flGlow 3s ease-in-out infinite"></span>
+                  <span style="position:relative;width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#FBEFC8,#D9B866 50%,#A97E26);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 6px rgba(90,60,10,.35),0 6px 12px -6px rgba(90,60,10,.6);display:flex;align-items:center;justify-content:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="#FFF6DA" stroke="#7A5716" stroke-width=".8" stroke-linejoin="round"><path d="M12 2.5l2.6 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.8l-5.8 3.5 1.6-6.6-5.1-4.4 6.7-.6z"></path></svg></span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;top:-4px;right:-2px;animation:flTw 2.4s ease-in-out infinite"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"></path></svg>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;bottom:0;left:-4px;animation:flTw 2.4s 1.2s ease-in-out infinite"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"></path></svg>
+                </span>
+                <span style="position:relative;display:flex;align-items:baseline;gap:8px"><span style="font:400 48px/1 'Instrument Serif',serif;color:#4A3510">+100</span><span style="font:700 13px 'Geist Mono',monospace;letter-spacing:.16em;color:#6F4E1A">EXP</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ============ POR CONSEGUIR · CON NIVELES ============ -->
+    <div style="display:flex;flex-direction:column;gap:12px;width:390px">
+      <span style="font:600 11px 'Geist Mono',monospace;letter-spacing:.08em;color:#6F4E37">C · POR CONSEGUIR · CON NIVELES</span>
+      <div style="position:relative;width:375px;height:900px;border-radius:40px;overflow:hidden;background:#FBF3E2;box-shadow:0 0 0 10px #1C2230,0 0 0 11px #3a3f4a,0 40px 100px -20px rgba(60,40,10,.45);display:flex;flex-direction:column">
+
+        <div style="flex:none;display:flex;align-items:center;justify-content:flex-end;padding:18px 16px 0">
+          <button type="button" aria-label="Cerrar" style="width:40px;height:40px;border-radius:50%;background:rgba(28,34,48,.08);border:0;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C2230" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
+
+        <div style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 18px 32px;display:flex;flex-direction:column;gap:22px">
+          <div style="flex:none;display:flex;flex-direction:column;align-items:center;text-align:center">
+            <div style="position:relative;width:300px;height:290px;display:flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.5">
+              <dc-import name="Piezas/Medalla Destino" stage="{{ 1 }}" icon="pin" gems="1" size="{{ 250 }}" hint-size="250px,250px"></dc-import>
+            </div>
+            <span style="font:600 10.5px 'Geist Mono',monospace;letter-spacing:.16em;color:#A2472F">EL MUNDO · DESTINOS</span>
+            <span style="margin-top:6px;font:400 40px/1 'Instrument Serif',serif">Primera parada</span>
+            <span style="margin-top:10px;font:500 14px/1.35 'Geist';color:#5F6470">Tu primer destino con Jutrip.</span>
+          </div>
+
+          <div style="flex:none;border-radius:20px;background:#FFFDF8;border:1px solid rgba(28,34,48,.1);padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span style="display:flex;filter:grayscale(1);opacity:.5"><dc-import name="Piezas/Medalla Destino" stage="{{ 1 }}" icon="pin" gems="1" size="{{ 40 }}" hint-size="40px,40px"></dc-import></span>
+              <span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.14em;color:#5F6470">NIVEL</span><span style="font:400 22px/1.05 'Instrument Serif',serif">Sin empezar</span></span>
+              <span style="font:700 15px 'Geist'">0 <span style="color:#5F6470;font-weight:500">/ 1</span></span>
+            </div>
+            <span style="height:8px;border-radius:8px;background:rgba(28,34,48,.1);overflow:hidden"><span style="display:block;width:0%;height:100%;border-radius:8px;background:linear-gradient(90deg,#D2B67A,#B58A2E)"></span></span>
+            <span style="font:500 13px 'Geist';color:#5F6470">Te falta <b style="color:#1C2230">1 destino</b> para Primera parada</span>
+            <div ref="{{ rowRefD }}" style="overflow-x:auto;scrollbar-width:none;margin:2px 0 0;padding:6px 0 2px">
+              <div style="position:relative;display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:4px">
+                <span aria-hidden="true" style="position:absolute;left:15px;right:15px;top:20px;height:1.5px;background:rgba(28,34,48,.15)"></span>
+                <span aria-hidden="true" style="position:absolute;left:15px;top:20px;height:1.5px;width:calc((100% - 30px) * {{ doneFD }});background:linear-gradient(90deg,#D2B67A,#B58A2E)"></span>
+                <sc-for list="{{ lvD }}" as="l" hint-placeholder-count="8">
+                  <button type="button" aria-label="{{ l.aria }}" onClick="{{ l.pick }}" style="position:relative;flex:none;width:30px;padding:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:5px">
+                    <span style="width:30px;height:40px;display:flex;align-items:center;justify-content:center"><span style="display:flex;border-radius:50%;padding:1px;border:2px solid {{ l.bc }};background:#FFFDF8;filter:{{ l.f }};opacity:{{ l.o }}"><dc-import name="Piezas/Medalla Destino" stage="{{ l.st }}" icon="pin" gems="1" size="{{ l.sz }}" hint-size="34px,34px"></dc-import></span></span>
+                    <span style="font:{{ l.fw }} 11px 'Geist';color:{{ l.nc }};border-bottom:2px solid {{ l.ul }};padding-bottom:1px">{{ l.n }}</span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{ hasSelD }}" hint-placeholder-val="{{ true }}"><div style="display:flex;justify-content:center"><span style="padding:8px 14px;border-radius:12px;background:#1C2230;color:#FFFDF8;font:600 13px 'Geist'">{{ selNameD }} <span style="color:#F3D88F">· {{ selReqD }}</span></span></div></sc-if>
+          </div>
+
+          <div style="flex:none;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:#F4ECDC;border:1px solid rgba(181,138,46,.3)">
+            <span aria-hidden="true" style="flex:none;width:32px;height:32px;border-radius:50%;background:#FFFDF8;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#8E6820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg></span>
+            <span style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#6F4E37">CONSEJO</span><span style="font:500 14px/1.4 'Geist';color:#1C2230">Haz viajes a ciudades nuevas.</span></span>
+          </div>
+
+          <div style="flex:none;display:flex;flex-direction:column;gap:8px">
+            <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:.18em;color:#5F6470">LO QUE GANAS</span>
+            <div style="display:flex;gap:10px">
+              <div style="position:relative;flex:1;height:104px;border-radius:22px;overflow:hidden;background:radial-gradient(120% 140% at 20% 50%,#FFF7E2 0%,#F6E6BC 55%,#E9D29A 100%);border:1px solid rgba(181,138,46,.55);box-shadow:0 14px 26px -18px rgba(110,80,24,.7),inset 0 1px 0 rgba(255,255,255,.7);display:flex;align-items:center;gap:18px;padding:0 22px">
+                <span aria-hidden="true" style="position:absolute;top:0;bottom:0;left:0;width:60px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.65),rgba(255,255,255,0));animation:flShine 4.5s ease-in-out infinite"></span>
+                <span aria-hidden="true" style="position:relative;flex:none;width:64px;height:64px;display:flex;align-items:center;justify-content:center">
+                  <span style="position:absolute;inset:-10px;border-radius:50%;background:radial-gradient(circle,rgba(255,236,170,.95),rgba(255,236,170,0) 68%);animation:flGlow 3s ease-in-out infinite"></span>
+                  <span style="position:relative;width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#FBEFC8,#D9B866 50%,#A97E26);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -3px 6px rgba(90,60,10,.35),0 6px 12px -6px rgba(90,60,10,.6);display:flex;align-items:center;justify-content:center"><svg width="30" height="30" viewBox="0 0 24 24" fill="#FFF6DA" stroke="#7A5716" stroke-width=".8" stroke-linejoin="round"><path d="M12 2.5l2.6 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.8l-5.8 3.5 1.6-6.6-5.1-4.4 6.7-.6z"></path></svg></span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;top:-4px;right:-2px;animation:flTw 2.4s ease-in-out infinite"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"></path></svg>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="#FFFFFF" style="position:absolute;bottom:0;left:-4px;animation:flTw 2.4s 1.2s ease-in-out infinite"><path d="M12 0l2.5 9.5L24 12l-9.5 2.5L12 24l-2.5-9.5L0 12l9.5-2.5z"></path></svg>
+                </span>
+                <span style="position:relative;display:flex;align-items:baseline;gap:8px"><span style="font:400 48px/1 'Instrument Serif',serif;color:#4A3510">+25</span><span style="font:700 13px 'Geist Mono',monospace;letter-spacing:.16em;color:#6F4E1A">EXP</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PAISES={lv:[[1,'Primera medalla'],[3,'Trotamundos'],[5,'Alma viajera'],[8,'Pasaporte en marcha'],[10,'Ciudadano del mundo'],[15,'Horizonte sin fin'],[20,'Veinte banderas'],[25,'Medio mundo en la maleta'],[30,'El mundo es tu casa']],have:3,one:'país',many:'países'};
+const DESTINOS={lv:[[1,'Primera parada'],[3,'Ciudad tras ciudad'],[5,'Mapa en marcha'],[10,'Diez ciudades, diez historias'],[15,'Brújula incansable'],[20,'Sin fronteras'],[25,'Pasión por el mundo'],[30,'Alma de explorador']],have:0,one:'destino',many:'destinos'};
+const curOf=(L)=>{let c=-1;L.lv.forEach(([n],i)=>{if(L.have>=n)c=i;});return c;};
+const centre=(el,i)=>{if(!el)return;const b=el.querySelectorAll('button')[Math.max(0,i)];if(b)el.scrollLeft=Math.max(0,b.offsetLeft+b.offsetWidth/2-el.clientWidth/2);};
+class Component extends DCLogic {
+  constructor(p){super(p);this.state={sel:4,selD:null};this.rowRef=(el)=>{this.row=el;};this.rowRefD=(el)=>{this.rowD=el;};}
+  componentDidMount(){centre(this.row,curOf(PAISES));centre(this.rowD,curOf(DESTINOS));}
+  build(L,sel,key){
+    const cur=curOf(L);
+    const lv=L.lv.map(([n,name],i)=>{
+      const done=i<=cur,isCur=i===cur,next=i===cur+1,on=sel===i;
+      return{st:i+1,n:String(n),aria:name+', '+n+' '+(n===1?L.one:L.many),sz:isCur?32:24,
+        bc:next?'#C9A04A':'transparent',f:done?'none':'grayscale(1)',o:done?'1':(next?'.8':'.45'),
+        fw:isCur||on?'700':'500',nc:done?'#1C2230':(next?'#8E6820':'#5F6470'),ul:on?'#B58A2E':'transparent',
+        pick:()=>this.setState({[key]:sel===i?null:i})};
+    });
+    const s=sel==null?null:L.lv[sel];
+    return{lv,doneF:(Math.max(cur,0)/(L.lv.length-1)).toFixed(4),hasSel:!!s,selName:s?s[1]:'',selReq:s?(s[0]+' '+(s[0]===1?L.one:L.many)):''};
+  }
+  renderVals(){
+    const a=this.build(PAISES,this.state.sel,'sel'),d=this.build(DESTINOS,this.state.selD,'selD');
+    return{rowRef:this.rowRef,rowRefD:this.rowRefD,lv:a.lv,doneF:a.doneF,hasSel:a.hasSel,selName:a.selName,selReq:a.selReq,
+      lvD:d.lv,doneFD:d.doneF,hasSelD:d.hasSel,selNameD:d.selName,selReqD:d.selReq};
+  }
+}
+</script>
+</body>
+</html>

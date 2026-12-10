@@ -444,7 +444,8 @@
       "grupo": "tiempo",
       "tipo": "sol_a_sol",
       "nombre": "De sol a sol",
-      "linea": "Madrugador y Nocturno, el mismo día."
+      "linea": "Madrugador y Nocturno, el mismo día.",
+      "consejo": "Sal temprano y acaba el día con un paseo de noche."
     },
     {
       "id": "alondra",

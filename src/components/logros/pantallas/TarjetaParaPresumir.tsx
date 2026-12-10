@@ -7,7 +7,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { Capa } from './Capa'
 import { Cifras } from './todos/Escaparates'
-import { guardarPresumir, useGanados, type Ganados, type ItemGanado } from './todos/api'
+import { ponerPresumirYa, useGanados, type Ganados, type ItemGanado } from './todos/api'
 import { DibujoDeItem } from './todos/dibujo'
 import { etiquetaDe } from './todos/formato'
 import { elementoAImagen } from './todos/imagenDeColeccion'
@@ -23,6 +23,26 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 const SERIF = "'Instrument Serif',serif"
 const MONO = "'Geist Mono',monospace"
 const MAX = 4
+
+/** (V99) Las pastillas de «Elige un logro» (como las de EXPLORAR): solo las que tengan algo que elegir. */
+const PASTILLAS: [ItemGanado['tipo'], string][] = [['sello', 'Medallas'], ['coleccion', 'Colecciones'], ['viajero', 'Viajero'], ['emblema', 'Emblemas secretos'], ['maravilla', 'Maravillas'], ['sitio_unico', 'Sitios únicos'], ['exclusivo', 'Exclusivos'], ['dorado', 'Dorados']]
+
+function Pastillas({ candidatos, elegida, onElegir }: { candidatos: ItemGanado[]; elegida: string; onElegir: (id: string) => void }): ReactNode {
+  const lista: [string, string, number][] = [['todos', 'Todos', candidatos.length], ...PASTILLAS.map(([t, n]): [string, string, number] => [t, n, candidatos.filter((i) => i.tipo === t).length]).filter((x) => x[2] > 0)]
+  return (
+    <div data-pastillas-de-logros style={{ display: 'flex', gap: 6, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollbarWidth: 'none', margin: '0 -18px', padding: '0 18px' }}>
+      {lista.map(([id, nombre, n]) => {
+        const activa = elegida === id
+        return (
+          <button key={id} type="button" data-pastilla-de-logro={id} aria-pressed={activa} onClick={() => onElegir(id)} className="zona-toque" style={{ flex: 'none', height: 38, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', whiteSpace: 'nowrap', border: `1px solid ${activa ? '#1C2230' : 'rgba(28,34,48,.12)'}`, background: activa ? '#1C2230' : '#FFFDF8', color: activa ? '#FFFDF8' : '#1C2230', font: "500 14px 'Geist'" }}>
+            {nombre}
+            <span style={{ font: `500 11px ${MONO}`, opacity: 0.6 }}>{n}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 /** Filas de 3 o 4: hasta 4, todos en una fila; 5 o 6, de 3; 7 o más, de 4. (Se conserva para quien la use.) */
 export const columnasDeExclusivos = (n: number): number => (n <= 4 ? Math.max(1, n) : n <= 6 ? 3 : 4)
@@ -111,6 +131,7 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [eligiendo, setEligiendo] = useState(false)
+  const [pastilla, setPastilla] = useState('todos')
   const [claves, setClaves] = useState<string[] | null>(null)
   useEffect(() => void cargar(true), [cargar])
   useEffect(() => {
@@ -118,10 +139,12 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
   }, [g, claves])
   const porClave = useMemo(() => new Map((g?.items ?? []).map((i) => [i.clave, i])), [g])
   const items = (claves ?? []).map((k) => porClave.get(k)).filter((x): x is ItemGanado => Boolean(x))
+  // (V99) Se ve en el toque; si no se puede guardar, vuelve a como estaba (con el aviso de arriba).
   const guardar = (nuevas: string[]) => {
+    const antes = claves
     setClaves(nuevas)
-    void guardarPresumir(nuevas).then((v) => {
-      if (v && g) useGanados.setState({ datos: { ...g, vitrina: v } })
+    void ponerPresumirYa(nuevas).then((ok) => {
+      if (!ok) setClaves(antes)
     })
   }
   const compartir = async () => {
@@ -157,7 +180,7 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
           <>
             <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 'calc(env(safe-area-inset-top,0px) + 60px) 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <div style={{ width: '100%', maxWidth: 380 }}>
-                <Lamina g={g} items={items} quien={quien} editable onQuitar={(k) => guardar((claves ?? []).filter((x) => x !== k))} onAnadir={() => setEligiendo(true)} />
+                <Lamina g={g} items={items} quien={quien} editable onQuitar={(k) => guardar((claves ?? []).filter((x) => x !== k))} onAnadir={() => { setPastilla('todos'); setEligiendo(true) }} />
               </div>
               {aviso && <span role="status" style={{ marginTop: 10, font: "500 13px 'Geist'", color: '#F3B0B0', textAlign: 'center' }}>{aviso}</span>}
             </main>
@@ -176,13 +199,14 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
         )}
       </div>
       {eligiendo && g && (
-        <HojaOpciones etiqueta="Presumir de mi colección" titulo="Elige un logro" datos="elegir-emblema" z={9100} onCerrar={() => setEligiendo(false)}>
+        <HojaOpciones etiqueta="Presumir de mi colección" titulo="Elige un logro" datos="elegir-emblema" z={9100} onCerrar={() => setEligiendo(false)} cabecera={candidatos.length > 0 ? <Pastillas candidatos={candidatos} elegida={pastilla} onElegir={setPastilla} /> : null}>
           {candidatos.length === 0 && <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No tienes más logros conseguidos para añadir.</span>}
-          {candidatos.map((i) => (
+          {candidatos.filter((i) => pastilla === 'todos' || i.tipo === pastilla).map((i) => (
             <OpcionTarjeta
               key={i.clave}
               elegida={false}
-              icono={<DibujoDeItem item={i} tam={36} />}
+              sinCirculo
+              icono={<DibujoDeItem item={i} tam={46} />}
               titulo={i.nombre}
               linea={etiquetaDe(i)}
               datos="elegir-emblema-fila"

@@ -1,5 +1,5 @@
 import { EsperandoCarga } from '../../../ui/PantallaDeCarga'
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { Insignia, Sello, type GradoDeSello } from '../../dibujos'
 import { todayIso } from '../../../../lib/dateRange'
 import { zonaDelDestino } from '../../../../lib/zonaHoraria'
@@ -17,7 +17,7 @@ import { pedirColeccion, pedirDestino, type ColeccionDentroDatos, type PaginaDeD
 import { geometriaDeBaldosa } from '../destino/baldosa'
 import { useCarga } from '../destino/piezas'
 import { COLOR_DE_GRADO, conDe } from '../destino/formato'
-import { CABEN_EN_BALDA, guardarBalda, useGanados, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
+import { CABEN_EN_BALDA, ponerBaldaYa, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { NOMBRE_DE_GRADO } from './formato'
 import './todos.css'
 import { Icono } from '../../../ui/Icono'
@@ -67,33 +67,22 @@ export function queFichaEs(g: Ganados, clave: string): { tipo: 'coleccion' | 'se
 export function useVitrinaDe(g: Ganados, item: ItemGanado | null): { enVitrina: boolean; ocupado: boolean; alternar: () => void } {
   const avisar = useHojasDeLogros((s) => s.avisar)
   const abrirHueco = useHojasDeLogros((s) => s.abrirHueco)
-  const poner = useGanados((s) => s.poner)
-  const [ocupado, setOcupado] = useState(false)
   const enVitrina = Boolean(item?.balda && g.vitrina.baldas[item.balda].huecos.includes(item.clave))
+  // (V99) La pastilla cambia en el mismo toque; se guarda por detrás (`ponerBaldaYa`).
   const alternar = () => {
-    if (!item?.balda || ocupado) return
+    if (!item?.balda) return
     // (V86b) El pedestal de las maravillas y la balda de exclusivos no tienen huecos que elegir: se añade directo (si no caben más, se dice).
     if (!enVitrina && (item.balda === 'maravillas' || item.balda === 'exclusivos')) {
       const ya = g.vitrina.baldas[item.balda].huecos
       if (ya.length >= CABEN_EN_BALDA[item.balda]) return avisar('Tu balda de exclusivos está llena. Quita uno de la vitrina para poner este.')
-      setOcupado(true)
-      void guardarBalda(item.balda, [...ya, item.clave]).then((v) => {
-        setOcupado(false)
-        if (!v) return avisar('No se ha podido guardar. Vuelve a probar.')
-        poner({ ...g, vitrina: v })
-      })
+      void ponerBaldaYa(item.balda, [...ya, item.clave])
       return
     }
     if (!enVitrina) return abrirHueco(item.clave)
-    setOcupado(true)
-    void guardarBalda(item.balda, g.vitrina.baldas[item.balda].huecos.filter((k) => k !== item.clave)).then((v) => {
-      setOcupado(false)
-      if (!v) return avisar('No se ha podido quitar. Vuelve a probar.')
-      poner({ ...g, vitrina: v })
-      avisar(`«${item.nombre}» vuelve a Todos mis logros`)
-    })
+    void ponerBaldaYa(item.balda, g.vitrina.baldas[item.balda].huecos.filter((k) => k !== item.clave))
+    avisar(`«${item.nombre}» vuelve a Todos mis logros`)
   }
-  return { enVitrina, ocupado, alternar }
+  return { enVitrina, ocupado: false, alternar }
 }
 
 /**
@@ -122,16 +111,16 @@ export function PastillaDeVitrina({ vitrina, fija = false }: { vitrina?: { enVit
 }
 
 /** (V93c §1) LA FICHA, A PANTALLA COMPLETA: la vitrina a la IZQUIERDA y la X a la DERECHA (se cierra solo con ella), el cuerpo que se desliza y el pie fijo. */
-export function HojaGrande({ etiqueta, clave, cerrar, vitrina, pie, children }: { etiqueta: string; clave: string; cerrar: () => void; vitrina?: { enVitrina: boolean; ocupado: boolean; alternar: () => void } | null; pie?: ReactNode; children: ReactNode }): ReactNode {
+export function HojaGrande({ etiqueta, clave, cerrar, vitrina, pie, children, fondo = FONDO_FICHA, cuerpo }: { /** (V99) El fondo y los márgenes del cuerpo, para la ficha de un logro de viajero. */ fondo?: string; cuerpo?: CSSProperties; etiqueta: string; clave: string; cerrar: () => void; vitrina?: { enVitrina: boolean; ocupado: boolean; alternar: () => void } | null; pie?: ReactNode; children: ReactNode }): ReactNode {
   return (
     <>
-      <div role="dialog" aria-modal="true" aria-label={etiqueta} data-ficha={clave} data-ficha-grande style={{ position: 'fixed', inset: 0, zIndex: 41, paddingTop: 'env(safe-area-inset-top,0px)', background: FONDO_FICHA, color: '#1C2230', display: 'flex', flexDirection: 'column', animation: 'vtFade .25s ease both', overflow: 'hidden' }}>
+      <div role="dialog" aria-modal="true" aria-label={etiqueta} data-ficha={clave} data-ficha-grande style={{ position: 'fixed', inset: 0, zIndex: 41, paddingTop: 'env(safe-area-inset-top,0px)', background: fondo, color: '#1C2230', display: 'flex', flexDirection: 'column', animation: 'vtFade .25s ease both', overflow: 'hidden' }}>
         <div style={{ flex: 'none', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '4px 12px 0 14px' }}>
           {vitrina ? <PastillaDeVitrina vitrina={vitrina} /> : <span />}
           <CruzDeHoja onCerrar={cerrar} enLinea estilo={{ marginRight: 0, marginTop: 0 }} />
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 18px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>{children}</div>
-        {pie && <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: FONDO_FICHA, boxShadow: '0 -10px 18px -12px rgba(28,34,48,.28)' }}>{pie}</div>}
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 18px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', ...cuerpo }}>{children}</div>
+        {pie && <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: fondo, boxShadow: '0 -10px 18px -12px rgba(28,34,48,.28)' }}>{pie}</div>}
       </div>
     </>
   )
