@@ -148,9 +148,10 @@ for (const [clave, route] of Object.entries(rutas)) {
       debe(!/\d+\s*%/.test(aTexto(cabecera)) && !/Ver resumen de tu viaje listo/.test(html), '1c sin %', `${nombre}: queda el % en la cabecera (${plano(aTexto(cabecera))})`)
 
       // 2b. La cartera en la cabecera de RESERVAS.
-      // Tanda 10N §2: la cartera vive UNA sola vez en la cabecera común (logo a la izquierda; cartera, campana y perfil a la derecha); RESERVAS ya no tiene cabecera propia con cartera: su fila ✕ + «Reservas» queda debajo.
+      // Tanda 10N §2: la cartera vive UNA sola vez en la cabecera común (logo a la izquierda; cartera, campana y perfil a la derecha); RESERVAS ya no tiene cabecera propia con cartera.
       debe((html.match(/data-cartera/g) ?? []).length === 0 && !/aria-label="Presupuesto"/.test(html), '2b cartera', `${nombre}: RESERVAS pinta su propia cartera (debe ser solo la de la cabecera común)`)
-      debe(cabecera.includes('aria-label="Cerrar"'), '2b cartera', `${nombre}: la fila de RESERVAS no tiene su ✕`)
+      // (V97d, Eric, 9-dic) RESERVAS no lleva título «Reservas» ni cruz: la barra del logo ya dice dónde estás. Antes: se exigía su ✕.
+      debe(!cabecera.includes('aria-label="Cerrar"') && !/^Reservas$/m.test(aTexto(cabecera)), '2b cartera', `${nombre}: RESERVAS vuelve a tener su ✕ o el título «Reservas»`)
       // 2a. Sin la fila «Presupuesto».
       debe(!/data-blk="presupuesto"/.test(html) && !/^Presupuesto$/m.test(texto), '2a sin fila', `${nombre}: queda la fila «Presupuesto» en RESERVAS`)
 

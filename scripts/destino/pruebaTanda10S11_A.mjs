@@ -31,7 +31,8 @@ for (let i = 0; i < 365; i++) {
     if (p.days.some((d) => (D.destination_config?.noche_especial ?? {})[String(d.hours?.dateIso ?? '').slice(5)])) continue
     d5Revisados++
     const d5 = p.days.find((d) => d.curatedDay?.id === 'D5')
-    debe(nochesDe(d5) === PANTEON, 'd5_panteon_navona', `${dias} días (${dc}) · inicio ${inicio}: el D5 lleva «${nochesDe(d5) || 'ninguna'}»`)
+    // (V100b, decisión 1 de Eric) El mismo sitio, de día y de noche, en días distintos: el D2 pasea Trastevere de día, así que su noche es el Panteón y Navona, y el D5 se queda con «Trastevere de noche».
+    debe((nochesDe(d5) === PANTEON || (nochesDe(d5) === 'Trastevere de noche' && p.days.some((d) => nochesDe(d) === PANTEON))) && !nochesDe(d5).includes(JANICULO), 'd5_panteon_navona', `${dias} días (${dc}) · inicio ${inicio}: el D5 lleva «${nochesDe(d5) || 'ninguna'}»`)
   }
   // Ningún viaje sin Free Tour de 3 a 6 días lleva el Janículo de noche en ningún día (nadie lo escribe).
   for (const dias of [3, 4, 5, 6]) for (const dc of dias >= 4 ? ['roma', 'excursion'] : ['roma']) {

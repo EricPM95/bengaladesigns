@@ -655,6 +655,16 @@ function decidirConFreeTour(x) {
   }
 
   publico.free_tour = { hora, sin_hora: sinHora, dia: 1 }
+  // (V100b, decisión 6 de Eric) Nada empieza antes de que se pueda estar allí: si al aterrizar ya ha pasado la hora a la que el día del Free Tour empieza (la fuente «sin gente»), ese día no lleva ni esa visita de
+  // primera hora ni el desayuno, y lo demás empieza en la hora útil.
+  const manana = dias[ft.dia]?.partes?.unica?.manana ?? []
+  const primeraHora = manana.find((stop) => stop.empieza_dia)
+  const tardeParaMadrugar = !esMadrugada && primeraHora && libre > aMin(primeraHora.empieza_dia)
+  // Y con el tour de tarde llegando pasado el mediodía (o llegando ya a media tarde), la visita grande (los Museos) no cabe en este día: sale de él y la app la pasa a otro. Una reservada se queda.
+  const reservados = new Set([...(x.reservasGrandes ?? []).map((r) => r?.name), ...Object.keys(x.entradas ?? {})])
+  const sinSitioParaLoGrande = (aMin(hora) >= 15 * 60 && libre > 12 * 60) || libre > 15 * 60 + 30
+  const grandesQueNoDan = sinSitioParaLoGrande ? (x.destData.sitios_grandes?.lugares ?? []).map((sitio) => sitio.nombre ?? sitio).filter((lugar) => lugar !== x.tourName && !reservados.has(lugar)) : []
+  const sinMadrugon = tardeParaMadrugar ? { dia_llegada: true, empieza: empiezaDesde(libre), quitar: [primeraHora.lugar, ...manana.filter((stop) => stop.tipo === 'desayuno').map((stop) => stop.lugar), ...(x.destData.default_free_tour?.covers ?? []), ...grandesQueNoDan] } : null
   const aviso = (tipo, texto, extra = {}) => avisos.push({ tipo, campana: true, botones: ['ver_reserva'], texto, ...extra })
   const dia3 = ft.dia
   if (esMadrugada || entero(hora)) {
@@ -662,7 +672,7 @@ function decidirConFreeTour(x) {
     publico.caso = `${base}_entero`
     const entradasApp = sinHora && hora !== x.destData.default_free_tour?.default_time ? { 0: { [x.tourName]: hora } } : null
     if (sinHora) avisos.push({ tipo: 'free_tour_puesto_al_llegar', dayNumber: 1, campana: false, botones: ['ver_disponibilidad'], texto: 'Hemos puesto el Free Tour el {dia:1}, nada más llegar. Al reservarlo, elige la hora que te encaje.' })
-    if (dias[dia3]) conOps(dias, extraDays, dia3, { dia_llegada: true })
+    if (dias[dia3]) conOps(dias, extraDays, dia3, sinMadrugon ?? { dia_llegada: true })
     publico.dia1 = { lista: dia3, nombre: dias[dia3]?.nombre ?? null, variante: null, comida_al_llegar: false, sin_paradas: false, texto: null, inicio_ruta: null, de_noche: false }
     publico.orden = chosen0
     return finalizar({ ...x, chosen: chosen0, fijoPrimero: null, diaCaido: null, entradasApp })
@@ -672,6 +682,7 @@ function decidirConFreeTour(x) {
   const otrasGrandes = (x.reservasGrandes ?? []).some((r) => r && r.name !== x.tourName && (r.dateIso || Number.isInteger(Number(r.dayNumber)))) || Object.keys(x.entradas ?? {}).some((nombre) => nombre !== x.tourName && x.sitioDe(nombre))
   if (libre <= aMin(hora) - margen && otrasGrandes) {
     publico.caso = `${base}_con_otras_reservas`
+    if (sinMadrugon) conOps(dias, extraDays, dia3, sinMadrugon)
     publico.dia1 = { lista: dia3, nombre: dias[dia3]?.nombre ?? null, variante: null, comida_al_llegar: false, sin_paradas: false, texto: null, inicio_ruta: null, de_noche: false, sin_cambios: true }
     publico.orden = chosen0
     return finalizar({ ...x, chosen: chosen0, fijoPrimero: null, diaCaido: null, entradasApp: null })
@@ -717,6 +728,9 @@ function decidirConFreeTour(x) {
   }
   // El tour ya ha empezado cuando está libre: no se reorganiza nada. El Free Tour con su hora es una reserva del viajero: no se mueve y sale el aviso (campana).
   publico.caso = `${base}_ya_empezado`
+  // (V100b, decisión 6) Llegando a media tarde (libre desde las 17:00) no se puede estar en nada de ese día antes de cenar: sale lo que no esté reservado y la app lo pasa a otro día (el tour, con su reserva, se queda).
+  const nadaCabe = libre >= 17 * 60 ? [...manana, ...(dias[dia3]?.partes?.unica?.tarde ?? [])].filter((stop) => stop.tipo === 'parada' && stop.lugar !== x.tourName && !reservados.has(stop.lugar)).map((stop) => stop.lugar) : []
+  if (sinMadrugon) conOps(dias, extraDays, dia3, { ...sinMadrugon, quitar: [...sinMadrugon.quitar, ...nadaCabe], ...(nadaCabe.length ? { sin_comida: true } : {}) })
   aviso('free_tour_antes_de_llegar', `Tu Free Tour es a las ${horaEnTexto(hora)} y ${verboMinusculas(medio)} a las ${horaEnTexto(entrada.hora)}: no te da tiempo. Revisa tu reserva.`, { sitio: x.tourName, hora_reserva: horaEnTexto(hora), hora_llegada: horaEnTexto(entrada.hora) })
   publico.dia1 = { lista: dia3, nombre: dias[dia3]?.nombre ?? null, variante: null, comida_al_llegar: false, sin_paradas: false, texto: null, inicio_ruta: null, de_noche: false, sin_cambios: true }
   publico.orden = chosen0

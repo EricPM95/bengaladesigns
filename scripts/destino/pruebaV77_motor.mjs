@@ -99,7 +99,7 @@ for (const inicio of ['2027-03-02', '2027-03-06', '2027-06-05', '2027-10-12']) {
       const antes = filas.slice(0, iT).filter((r) => r.tipo !== 'traslado' && !(r.tipo === 'tour' && r.llegada))
       const iComida = filas.findIndex((r) => r.tipo === 'comida')
       // (V87, 1; Eric 29-nov, sustituye a «solo un desayuno antes») Lo que iba antes del tour se queda antes, en su orden de siempre, si cabe: Trevi temprano, desayuno, Panteón a las 9:00.
-      if (hora === '10:00') debe(antes.map((r) => r.lugar).join('|') === 'Fontana de Trevi|Desayuno romano|Panteón', 'freetour', `${et}: Trevi, desayuno y Panteón siguen delante del tour de las 10:00 (${antes.map((r) => r.tipo + ':' + (r.lugar ?? '')).join(' | ')})`)
+      if (hora === '10:00') debe(antes.map((r) => r.lugar).join('|') === 'Fontana de Trevi|Desayuno romano', 'freetour', `${et}: Trevi y desayuno siguen delante del tour de las 10:00; el Panteón tiene su parada otro día (V100b) (${antes.map((r) => r.tipo + ':' + (r.lugar ?? '')).join(' | ')})`)
       if (hora === '12:00') debe(iComida > iT, 'freetour', `${et}: a las 12:00 el tour va antes de comer`)
       if (hora === '15:00') debe(iComida >= 0 && iComida < iT && toMin(t.hora) >= 15 * 60, 'freetour', `${et}: a las 15:00 va después de comer, primera hora de la tarde`)
       if (hora === '17:00') debe(toMin(t.hora) === 17 * 60 && (iComida < 0 || iComida < iT), 'freetour', `${et}: a las 17:00, media tarde`)

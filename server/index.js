@@ -4526,6 +4526,8 @@ function companeroDelDestino(data, destinationKey) {
       return {
         nombre: n.name,
         lugar: lugar?.name ?? n.name.replace(/\s*\(noche\)\s*$/i, ''),
+        // (V100b) Todos los sitios que enseña (el Coliseo de noche, también el Arco): para no ponerlos de día el mismo día al reorganizar.
+        ensena: (n.muestra ?? []).map((id) => porId.get(id)?.name).filter(Boolean),
         coordinates: { lat: n.coordinates[0], lng: n.coordinates[1] },
         duracion: Number.isFinite(n.duration) ? n.duration : null,
         descripcion: n.description ?? '',

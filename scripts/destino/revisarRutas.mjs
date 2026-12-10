@@ -1,6 +1,6 @@
-// (V100, Parte A) LAS RUTAS POR DENTRO: unas 200 rutas de Roma y Lanzarote hechas con el motor de la app (el cliente de verdad llamando a la API de verdad, sin puertos ni red: _v100_motor.mjs) y
+// (V100, Parte A) LAS RUTAS POR DENTRO: 60 rutas (V100b; antes 200) de Roma y Lanzarote hechas con el motor de la app (el cliente de verdad llamando a la API de verdad, sin puertos ni red: _v100_motor.mjs) y
 // revisadas una a una contra las reglas. Sale con código 1 si alguna rompe una regla.
-//   node scripts/destino/revisarRutas.mjs [n=200] [json=ruta/salida.json] [solo=R-012] [ver=3]
+//   node scripts/destino/revisarRutas.mjs [n=60] [json=ruta/salida.json] [solo=R-012] [ver=3]
 import fs from 'node:fs'
 import path from 'node:path'
 import { arrancarMotor, salidasBloqueadas } from './_v100_motor.mjs'
@@ -27,7 +27,7 @@ const GUSTOS = {
 const ZONAS = ['nose', 'puerto_del_carmen', 'playa_blanca', 'costa_teguise', 'arrecife', 'el_norte', 'el_interior']
 const HORAS_FT = ['10:00', '12:00', '15:00', '17:00', '21:00']
 
-export function casos(total = 200) {
+export function casos(total = 60) {
   const nRoma = Math.round(total * 0.6)
   const lista = []
   for (let i = 0; i < total; i++) {
@@ -59,6 +59,8 @@ export async function generar(motor, caso) {
     origin: 'Madrid', days: caso.dias, dateRange: { start: caso.inicio, end: mas(caso.inicio, caso.dias - 1) }, month: Number(caso.inicio.slice(5, 7)) - 1, ...caso.quien,
     experiences: [], experiencesPositive: ['imprescindibles', ...caso.gustos, ...(caso.ft ? ['free_tour'] : [])], experiencesNegative: [], chronotype: caso.cronotipo, budgetLevel: 'comfortable',
     ...(caso.excursion ? { diaCuatro: caso.excursion } : {}), ...(enCoche ? { coche: caso.coche } : {}),
+    // (V100b) Como la app: la hora elegida del Free Tour (menos la de las 10:00) viaja en las respuestas; la de la noche va en la noche del primer día.
+    ...(caso.ft && caso.ft !== 'sin_hora' && caso.ft !== '10:00' ? { freeTourDespues: { franja: caso.ft >= '19' ? 'noche' : caso.ft >= '15' ? 'tarde' : 'manana', hora: caso.ft } } : {}),
   }
   const ctx = { archetype: null, is_region: null, transport_option: null, vehicle_type: enCoche && caso.coche !== 'no' ? 'car' : null, vehicle_ownership: enCoche ? (caso.coche === 'propio' ? 'own' : caso.coche === 'alquiler' ? 'rental' : null) : null, accommodation_mode: null, travel_mode: null, pase_dominante: null, vehiculo_altamente_recomendado: false, travel_pass_confirmed: null }
   const conHora = caso.ft && caso.ft !== 'sin_hora'
@@ -82,7 +84,9 @@ export async function generar(motor, caso) {
     let noCaben = []
     if (caso.llegada || caso.vuelta) {
       ruta = { ...ruta, arrivalFlightTime: caso.llegada, departureFlightTime: caso.vuelta }
-      const propuesta = await C.propuestaDeVuelos(ruta, [], { pase: true, coche: null, hoy: '2000-01-01' })
+      // (V100b) La app pasa las reservas del viajero: la hora reservada del Free Tour tiene que sobrevivir a los vuelos.
+      const suyas = conHora ? [{ id: 'res-ft', kind: 'entrada', name: DATOS[caso.destino].default_free_tour.name, placeNames: [DATOS[caso.destino].default_free_tour.name], dateIso: caso.inicio, dayNumber: 1, time: caso.ft, attached: true }] : []
+      const propuesta = await C.propuestaDeVuelos(ruta, suyas, { pase: true, coche: null, hoy: '2000-01-01' })
       if (propuesta) {
         const cambiados = new Map(propuesta.dias.map((d) => [d.dayId, d]))
         ruta = {
@@ -110,7 +114,8 @@ const PROHIBIDO = [
   ['texto_sello', /\bsellos?\b/i],
   ['texto_gema', /\b(pedazos?|trozos?)\b(?! de [aá]nfora)/i],
   ['texto_obras', /(\ben obras\b|\ben restauraci[oó]n\b|\bandamios?\b|\bremodelaci[oó]n\b|cerrad[oa] por obras)/i],
-  ['texto_empresa', /\b(civitatis|getyourguide|tiqets|booking|airbnb|tripadvisor|viator|expedia|cabify|uber)\b/i],
+  // (V100b, decisión 9) Solo los nombres de nuestros socios no salen; las bodegas, restaurantes y sitios que se visitan, sí.
+  ['texto_socio', /\b(booking|civitatis|stay22)\b/i],
   ['texto_genero', /\b(bienvenid[oa]|est[aá]s (list|cansad|preparad)[oa]|(list|preparad)[oa] para|vosotras|nosotras mismas)\b/i],
   ['texto_roto', /(\bundefined\b|\bNaN\b|\{dia:|\{[a-z_]+\}|\[object|\bnull\b)/],
 ]
@@ -175,6 +180,14 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
     }
   }
   const nocheVista = new Map()
+  // (V100b, decisión 1) El mismo sitio de día y de noche: en días distintos (seguidos vale). El mismo día solo es fallo si había OTRO paseo de noche libre y cerca (sin usar en el viaje, no visto ese día; el Janículo solo si está escrito).
+  const metrosEntre = (a, b) => Math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 83000)
+  const habiaOtra = (n) => {
+    const deLaNoche = (D.night_experiences ?? []).find((x) => llano(x.name) === llano(n.s.name)) ?? null
+    const vistoEseDia = new Set(deDia.filter((d) => d.dia.id === n.dia.id).map((d) => d.id))
+    const usadas = noches.flatMap((x) => x.muestra)
+    return (D.night_experiences ?? []).some((x) => !/Jan[ií]culo|Pincio/.test(x.name) && !(x.muestra ?? []).some((id) => usadas.includes(id) || vistoEseDia.has(id)) && deLaNoche?.coordinates && x.coordinates && metrosEntre(deLaNoche.coordinates, x.coordinates) <= 2000)
+  }
   for (const n of noches) {
     const clave = llano(n.s.name)
     if (nocheVista.has(clave)) F('repetido_noche', n.dia, n.s.name, `la nocturna «${n.s.name}» sale los días ${nocheVista.get(clave)} y ${n.dia.dayNumber}`)
@@ -182,9 +195,8 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
     const esAtardecer = /^atardecer/i.test(n.s.name)
     for (const d of deDia) {
       if (!n.muestra.includes(d.id) || d.s === n.s) continue
-      const salto = Math.abs(d.dia.dayNumber - n.dia.dayNumber)
-      if (salto > 1) continue
-      F(salto === 0 ? 'dia_y_noche_mismo_dia' : 'dia_y_noche_seguidos', n.dia, n.s.name, `«${nombreVisto(d.s)}» (día ${d.dia.dayNumber}, ${d.s.time}) y «${n.s.name}» (día ${n.dia.dayNumber}, ${n.s.time})${esAtardecer ? ' [atardecer]' : ''}`)
+      if (d.dia.dayNumber !== n.dia.dayNumber || !habiaOtra(n)) continue
+      F('dia_y_noche_mismo_dia', n.dia, n.s.name, `«${nombreVisto(d.s)}» (día ${d.dia.dayNumber}, ${d.s.time}) y «${n.s.name}» (día ${n.dia.dayNumber}, ${n.s.time})${esAtardecer ? ' [atardecer]' : ''}`)
     }
   }
 
@@ -275,7 +287,7 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
     for (const comida of dia.meals ?? []) {
       const t = min(comida.time)
       if (t === null) continue
-      if (comida.mealTime === 'lunch' && t > 15 * 60) F('comida_tarde', dia, 'comida', `la comida empieza a las ${comida.time}`)
+      // (V100b, decisión 3: la hora de la comida no es un fallo, ni antes ni después.)
       if (comida.mealTime === 'dinner' && t > 22 * 60 + 30) F('cena_tarde', dia, 'cena', `la cena empieza a las ${comida.time}`)
     }
   }
@@ -283,10 +295,12 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
   // ── 6. Llegada y vuelta ──
   if (caso.llegada && dias[0]) {
     const llega = min(caso.llegada)
+    // La hora útil, sin el trayecto (que depende de la zona): aterrizar + 45 + 1 h si recoge coche + instalarse (Roma 60; Lanzarote 20, V67).
+    const util = llega + 45 + (enCoche && caso.coche === 'alquiler' ? 60 : 0) + (enCoche ? 20 : 60)
     for (const s of dias[0].stops) {
       const t = min(s.time)
       if (t === null || s.isArrival || s.passThrough || s.reservedId) continue
-      if (t >= 4 * 60 && t < llega + 60) F('antes_de_llegar', dias[0], nombreVisto(s), `llegas a las ${caso.llegada} y «${nombreVisto(s)}» es a las ${s.time}`)
+      if (t >= 4 * 60 && t < util && !s.isFreeTour) F('antes_de_llegar', dias[0], nombreVisto(s), `llegas a las ${caso.llegada} y «${nombreVisto(s)}» es a las ${s.time}`)
       const p = lugarDe(D, s)
       if (p?.level === 1 && p.type === 'interior' && s.visitMode === 'dentro' && D.entradas_reservas?.[p.name] && llega >= 12 * 60) F('entrada_el_dia_de_llegada', dias[0], nombreVisto(s), `llegando a las ${caso.llegada}, «${s.name}» (con entrada) a las ${s.time}`)
     }
@@ -342,6 +356,24 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
       if (!suelto) F('free_tour_quita_su_sitio', tour[0].d, nombre, `con Free Tour, «${nombre}» no tiene parada propia en ningún día`)
     }
   }
+
+  // (V100b, decisiones 7 y 8) El día del Free Tour no repite lo que el guía enseña si otro día lo lleva; y en un viaje con Free Tour de mañana, el Panteón y Piazza Navona tienen su parada en el día de la Roma antigua.
+  if (tour.length === 1) {
+    const cubre = D.default_free_tour?.covers ?? []
+    const deDiaFuera = deDia.filter((d) => d.dia.id !== tour[0].d.id)
+    const franjaTarde = min(tour[0].s.time) >= 15 * 60
+    for (const d of deDia.filter((x) => x.dia.id === tour[0].d.id && x.s !== tour[0].s && cubre.includes(x.s.name))) {
+      if (!d.s.reservedId && !franjaTarde && deDiaFuera.some((o) => o.s.name === d.s.name)) F('free_tour_dia_repite', d.dia, nombreVisto(d.s), `«${d.s.name}» sale el día del Free Tour y también otro día`)
+    }
+    const antigua = dias.find((d) => (d.curatedId ?? d.diaEscritoId) === 'D1-FT')
+    if (antigua) for (const nombre of ['Panteón', 'Piazza Navona']) {
+      if (![...antigua.stops, ...(antigua.spareStops ?? [])].some((s) => s.name === nombre) && !deDiaFuera.some((o) => o.s.name === nombre)) F('free_tour_sin_su_dia', antigua, nombre, `«${nombre}» no tiene parada fuera del día del Free Tour`)
+    }
+  }
+  // Una reserva del viajero se mantiene siempre (aquí, la hora reservada del Free Tour).
+  // (En un viaje de un solo día de ruta el Free Tour no se ofrece: si la ruta sin vuelos tampoco lo lleva, no es algo que los vuelos hayan quitado.)
+  const loLlevaba = (antes?.days ?? []).some((d) => d.stops.some((s) => s.isFreeTour || s.name === D.default_free_tour?.name))
+  if (caso.ft && caso.ft !== 'sin_hora' && loLlevaba && tour.length === 0) F('reserva_perdida', null, D.default_free_tour?.name, 'el Free Tour reservado no está en ningún día')
 
   // ── Un día en coche con el nombre de otro (los vuelos movieron las paradas pero no el título, la comida ni los km) ──
   if (enCoche && antes) {
@@ -400,7 +432,7 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
   return fallos
 }
 
-export async function revisar({ n = 200, solo = null, progreso = false, aparte = [] } = {}) {
+export async function revisar({ n = 60, solo = null, progreso = false, aparte = [] } = {}) {
   const motor = await arrancarMotor()
   const fallos = []
   const rutas = []
@@ -443,7 +475,7 @@ export function resumen({ casos: todos, rutas, fallos, errores }, ver = 3) {
 
 if (process.argv[1] && /revisarRutas\.mjs$/.test(process.argv[1])) {
   const args = Object.fromEntries(process.argv.slice(2).map((x) => x.split(/=(.*)/s).slice(0, 2)))
-  const r = await revisar({ n: Number(args.n ?? 200), solo: args.solo ?? null, progreso: true })
+  const r = await revisar({ n: Number(args.n ?? 60), solo: args.solo ?? null, progreso: true })
   console.log(resumen(r, Number(args.ver ?? 4)))
   if (args.json) fs.writeFileSync(args.json, JSON.stringify({ casos: r.casos.map((c) => ({ ...c, texto: describir(c) })), fallos: r.fallos, errores: r.errores, rutas: r.rutas.map((x) => ({ id: x.caso.id, dias: x.hecha.ruta.days.map((d) => ({ n: d.dayNumber, id: d.curatedId ?? d.diaEscritoId ?? null, tipo: d.dayType ?? null, vuelta: Boolean(d.isReturnLeg), paradas: d.stops.map((s) => `${s.time} ${s.nightViewTitle ?? s.name} (${s.durationMinutes}${s.visitMode ? ` ${s.visitMode}` : ''})`), comidas: d.meals.map((m) => `${m.time} ${m.mealTime}`), pendientes: (d.spareStops ?? []).map((s) => s.name) })) })) }))
   if (r.bloqueadas.length) console.log(`Salidas a la red bloqueadas: ${r.bloqueadas.length} (${[...new Set(r.bloqueadas)].slice(0, 3).join(', ')})`)

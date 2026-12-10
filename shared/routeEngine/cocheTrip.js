@@ -337,10 +337,11 @@ const QUITAR_PRIMERO = {
  *  experiences, zona (id o null), pase (bool), cocheModo ('alquiler'|'propio'|'no'), opciones ({ nochesJameos, cuevaPrimero })
  * @returns {object|null} { dia, stops, meals, coche, cena_cerca, opcionales_quitados, variante, avisos, sin_coche, title }
  */
-export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, dateIso, season = null, experiences = [], zona = null, pase = false, cocheModo = 'alquiler', opciones = {}, llegadaMin = null, recogerMin = 0, ll = null, vl = null, d3Vuelta = false, vistosLL = new Set() }) {
+export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, dateIso, season = null, experiences = [], zona = null, pase = false, cocheModo = 'alquiler', opciones = {}, llegadaMin = null, recogerMin = 0, ll = null, vl = null, d3Vuelta = false, vistosLL = new Set(), vueltaConOtros = false }) {
+  const argumentos = arguments[0]
   const esLL = dayId === 'LL', esV = dayId === 'V'
   const fechaD = dateIso ? new Date(`${dateIso}T12:00:00Z`) : null
-  let dia = esLL ? diaDeLlegada({ datos, ll, semana: fechaD ? fechaD.getUTCDay() : null, verano: temporadaDe(destData, dateIso) === 'verano' }) : esV ? diaDeVuelta({ datos, vl, d3Vuelta, vistos: vistosLL }) : datos.listas?.dias?.[dayId]
+  let dia = esLL ? diaDeLlegada({ datos, ll, semana: fechaD ? fechaD.getUTCDay() : null, verano: temporadaDe(destData, dateIso) === 'verano' }) : esV ? diaDeVuelta({ datos, vl, d3Vuelta, vistos: vistosLL, conOtros: vueltaConOtros, destData }) : datos.listas?.dias?.[dayId]
   if (!dia) return null
   const coche = datos._coche ?? (datos._coche = crearCoche({ matriz: datos.matriz, paradas: datos.paradas }))
   const cfg = destData.destination_config ?? {}
@@ -389,7 +390,8 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   let pasos = reales
   const quitados = []
   const zonaDe = (ps) => (zonaLL ?? (zonaConocida ? zona : zonaMasLejana(ps)))
-  const malo = (r) => r.problemas.filter((p) => p.tipo !== 'salida').length > 0 || r.coche_min > tope
+  // (V100b, decisión 3: la hora de la comida nunca quita nada del día.)
+  const malo = (r) => r.problemas.filter((p) => p.tipo !== 'salida' && p.tipo !== 'comida').length > 0 || r.coche_min > tope
   let zonaUsada = zonaDe(pasos)
   let r = medir(pasos, zonaUsada)
   if (!sinCoche) {
@@ -555,6 +557,12 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
     salir_aeropuerto_min: datos.ll?.constantes?.salir_aeropuerto_min ?? 45, recoger_coche_min: recoger, instalarse_min: datos.ll?.constantes?.instalarse_min ?? 20,
     aeropuerto_a_zona_min: coche.min('aeropuerto_ace', ll.zona), comida_cerca: r.comidaInicial, sin_ruta: stops.length === 0,
   } : null
+  // (V100b, decisión 5) Con horas antes del aeropuerto, la vuelta nunca se queda sin nada: se vuelve a montar con las demás paradas escritas que no se hayan visto.
+  if (esV && !vueltaConOtros && stops.length === 0 && !['V0', 'V1'].includes(vl.fila)) {
+    const otro = planCocheDia({ ...argumentos, vueltaConOtros: true })
+    if (otro?.stops?.length) return otro
+  }
+
   const salirZona = esV && !stops.length ? vl.salirMin : r.finDia
   const return_day = esV ? {
     activo: true, medio: 'avion', hora: fh(vl.vueloMin), lleva: stops.length ? 'manana' : 'solo_traslado', madrugada: false, fila: vl.fila,
@@ -606,7 +614,16 @@ function diaDeLlegada({ datos, ll, semana, verano }) {
 }
 
 /** El día de vuelta (V): de `_ll.json` por fila y zona; con el vuelo a las 17:00 o más tarde y el D3 aún en el viaje, la mañana es el D3 corto. Nunca lleva cena. */
-function diaDeVuelta({ datos, vl, d3Vuelta, vistos = new Set() }) {
+/** (V100b) Toda parada escrita del destino (llegada, vuelta y días), para el día de vuelta que se quedaría vacío. */
+function todasLasParadasEscritas(nodo, salida = new Map()) {
+  if (Array.isArray(nodo)) { for (const x of nodo) todasLasParadasEscritas(x, salida); return salida }
+  if (!nodo || typeof nodo !== 'object') return salida
+  if (nodo.tipo === 'parada' && nodo.lugar && !salida.has(nodo.lugar)) salida.set(nodo.lugar, nodo)
+  for (const x of Object.values(nodo)) todasLasParadasEscritas(x, salida)
+  return salida
+}
+
+function diaDeVuelta({ datos, vl, d3Vuelta, vistos = new Set(), conOtros = false, destData = null }) {
   const tabla = datos.ll?.vuelta?.[vl?.zona] ?? datos.ll?.vuelta?.nose
   const f = d3Vuelta ? { ...datos.ll.d3_corto, tarde: [...datos.ll.d3_corto.tarde, ...(tabla?.[vl.fila]?.tarde ?? []).filter((s) => vl.fila === 'V4' || vl.fila === 'V5')] } : tabla?.[vl?.fila]
   if (!f) return null
@@ -623,6 +640,25 @@ function diaDeVuelta({ datos, vl, d3Vuelta, vistos = new Set() }) {
       ya.add(x.lugar)
       manana.push({ ...x, opcional: true })
     }
+  }
+  // (V100b, decisión 5 de Eric) Con tiempo antes del aeropuerto, el día de vuelta NUNCA sale vacío: si de lo suyo no queda nada (visto en otro día o no cabe), valen las demás paradas escritas del destino que no se hayan
+  // visto, las más cercanas al alojamiento primero (no hace falta que pillen de camino al aeropuerto).
+  if (conOtros) {
+    const coche = datos._coche ?? (datos._coche = crearCoche({ matriz: datos.matriz, paradas: datos.paradas }))
+    const idDe = (x) => x.parada ?? (destData?.places ?? []).find((p) => p.name === x.lugar)?.id ?? null
+    const libres = [...todasLasParadasEscritas([datos.ll, datos.listas]).values()]
+      .filter((x) => !vistos.has(x.lugar) && !vistos.has(x.titulo) && (destData?.places ?? []).some((p) => p.name === x.lugar) && !x.al_caer_la_tarde && x.llegar_sol_menos == null && x.hora == null && x.hora_tipo == null && idDe(x) && coche.tiene(idDe(x)))
+    // (Encadenadas: desde el alojamiento la más cercana, y desde ella la siguiente más cercana: sin ir y volver por la isla.)
+    manana = []
+    let desde = vl.zona
+    while (libres.length && manana.length < 4) {
+      let mejor = 0
+      for (let i = 1; i < libres.length; i++) if (coche.min(desde, idDe(libres[i])) < coche.min(desde, idDe(libres[mejor]))) mejor = i
+      const [x] = libres.splice(mejor, 1)
+      desde = idDe(x)
+      manana.push({ ...x, opcional: true })
+    }
+    return { id: 'V', nombre: 'Vuelta desde Lanzarote', partes: { unica: { manana, comida: f.comida, tarde: [], cena: null } } }
   }
   return { id: 'V', nombre: 'Vuelta desde Lanzarote', partes: { unica: { manana, comida: f.comida, tarde, cena: null } } }
 }

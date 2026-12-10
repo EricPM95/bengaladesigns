@@ -201,7 +201,7 @@ if (quiere('filas')) {
         debe(comidas.length === (listaLleva || alLlegar ? 1 : 0), 'comida_en_su_fila', `${etiqueta}: ${id} debería llevar ${listaLleva || alLlegar ? 1 : 0} comida y lleva ${comidas.length}`)
         if (alLlegar) debe(comidas[0] && comidas[0].restaurante == null, 'comida_al_llegar_sin_restaurante', `${etiqueta}: la comida al llegar lleva restaurante ${comidas[0]?.restaurante}`)
         for (const c of comidas) {
-          debe(c.t0 >= 12 * 60 && c.t0 <= 15 * 60, 'comida_hora', `${etiqueta}: la comida empieza a las ${toHHMM(c.t0)} (tiene que estar entre las 12:00 y las 15:00)`)
+          debe(c.t0 >= 12 * 60, 'comida_hora', `${etiqueta}: la comida empieza a las ${toHHMM(c.t0)} (no antes de las 12:00; V100b: que se retrase no es un fallo)`)
         }
         // La cena: la que escribe la lista
         const cenaEsc = written.days[id].partes.unica.cena
@@ -587,7 +587,7 @@ function revisarViaje(plan, esc, hora, etiqueta, poolNames = []) {
     if (filasDe(d).filter((f) => f.hora_fija && !f.llegada).length >= 2) continue
     for (const c of filasDe(d).filter((f) => f.tipo === 'comida')) {
       const conMuseos = filasDe(d).some((f) => f.lugar === MUSEOS && f.hora_tipo === 'reserva' && f.hora_fija >= '12:00' && f.hora_fija <= '13:00')
-      debe((c.t0 >= 12 * 60 || (conMuseos && c.t0 >= 11 * 60 + 15)) && c.t0 <= 15 * 60, 'comida_hora', `${etiqueta}: ${d.curatedDay.id} comida a las ${toHHMM(c.t0)}`)
+      debe((c.t0 >= 12 * 60 || (conMuseos && c.t0 >= 11 * 60 + 15)), 'comida_hora', `${etiqueta}: ${d.curatedDay.id} comida a las ${toHHMM(c.t0)}`)
     }
     // «Cerrado este día» sin tiempo
     for (const f of filasDe(d).filter((x) => x.cerrado_este_dia)) debe(f.min === 0 && f.t1 === f.t0, 'cerrado_sin_tiempo', `${etiqueta}: «Cerrado este día» con tiempo`)

@@ -139,7 +139,7 @@ for (const [etq0, inicio] of INICIOS) {
       const id = d1.curatedDay.id
       debe(id.endsWith(`-${INICIO_POR_ZONA[zona] === 'plaza_de_espana' ? 'espana' : INICIO_POR_ZONA[zona]}`) || id === 'D1' || id === 'D1-sin-ruta', `${etq}: la lista ${id} no es de su zona (${INICIO_POR_ZONA[zona]})`)
       debe(nocheDe(d1).length <= 1 && !nocheDe(d1).some((n) => /Coliseo/.test(n)), `${etq}: más de una nocturna o el Coliseo (${nocheDe(d1).join()})`)
-      if (NOCHE_DE_ZONA[zona] && id.startsWith('D1-') && id !== 'D1-sin-ruta' && nocheDe(d1).length) debe(nocheDe(d1)[0] === NOCHE_DE_ZONA[zona] || zona === 'prati' && hora === '09:00', `${etq}: la noche debería ser ${NOCHE_DE_ZONA[zona]} y es ${nocheDe(d1)[0]}`)
+      if (NOCHE_DE_ZONA[zona] && id.startsWith('D1-') && id !== 'D1-sin-ruta' && nocheDe(d1).length) debe(nocheDe(d1)[0] === NOCHE_DE_ZONA[zona] || zona === 'prati' && hora === '09:00' || (d1.escritoRows ?? []).some((r) => (D.night_experiences.find((n) => n.name === NOCHE_DE_ZONA[zona])?.conflicts_with ?? []).concat(NOCHE_DE_ZONA[zona].replace(/ \(noche\)$| de noche$/, ''), zona === 'trastevere' ? ['Trastevere', 'Iglesia de Santa Maria in Trastevere', 'Paseo por Trastevere'] : ['Castillo de Sant\'Angelo']).some((lugar) => (r.lugar ?? '') === lugar || (r.titulo ?? '') === lugar)), `${etq}: la noche debería ser ${NOCHE_DE_ZONA[zona]} y es ${nocheDe(d1)[0]}`)
     }
   }
   // La Trastevere y Prati no repiten la ruta del centro: las tres nuevas tienen su propia lista y su propio primer sitio.

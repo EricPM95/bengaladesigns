@@ -284,20 +284,18 @@
       }
     },
     {
-      "cuando": "dia",
+      "cuando": "noche",
       "fuente": "propia",
       "autor": "",
       "enlace": "",
       "archivo": "navidad_noche_piazza_navona_desde_arriba.jpg",
-      "lugares": [
-        "Piazza Navona"
-      ],
+      "lugares": [],
       "ancho": 1200,
       "fechas": {
         "desde": "12-01",
         "hasta": "01-05"
       },
-      "nota": "La foto principal de «Piazza Navona y su mercadillo navideño»: la plaza desde arriba, con los puestos y el tiovivo. Solo en las fechas del mercadillo (turismoroma.it, «Festa di Piazza Navona 2025»: del 1 de diciembre al 6 de enero; el 6 cierra a las 14:00). Sustituye a la de Wikimedia.",
+      "nota": "(V100b, Eric: es de noche; de día no va. Sin uso: la parada de noche lleva navidad_noche_piazza_navona_mercadillo.jpg.) La foto principal de «Piazza Navona y su mercadillo navideño»: la plaza desde arriba, con los puestos y el tiovivo. Solo en las fechas del mercadillo (turismoroma.it, «Festa di Piazza Navona 2025»: del 1 de diciembre al 6 de enero; el 6 cierra a las 14:00). Sustituye a la de Wikimedia.",
       "credito": {
         "autor": "",
         "licencia": "",
@@ -410,15 +408,15 @@
     {
       "archivo": "navidad_noche_plaza_san_pedro.jpg",
       "lugares": [
-        "Plaza de San Pedro"
+        "Plaza de San Pedro (noche)"
       ],
-      "cuando": "dia",
+      "cuando": "noche",
       "ancho": 1500,
       "fechas": {
         "desde": "12-08",
         "hasta": "01-06"
       },
-      "verificar_fechas": "Ventana de Navidad (8 dic–6 ene): el árbol y el belén de la plaza. Revisar cada diciembre en turismoroma.it. Aunque la parada sea de día, en Navidad va esta (como en Plaza de España).",
+      "verificar_fechas": "Ventana de Navidad (8 dic–6 ene): el árbol y el belén de la plaza. Revisar cada diciembre en turismoroma.it. (V100b, Eric) Es de noche: solo en una parada de noche de esas fechas; de día va la foto de día.",
       "nota": "Mide 1.500 px: tal cual, sin ampliarla.",
       "fuente": "",
       "autor": "",

@@ -20,6 +20,7 @@
 //   · LA TARDE LIBRE: antes la fila de las 17:00 a las 22:59 llevaba «La tarde es tuya hasta que te vayas»; ahora lleva paradas ligeras cerca hasta la hora de irse y la frase solo sale si no cabe ninguna. Decisión de Eric (punto 7).
 //   · LAS HORAS DE LOS CASOS: los vuelos de 13:30, 15:00 y 17:00 que elegían cada fila pasan a 14:30, 16:30 y 18:30 (la misma fila con la cuenta nueva).
 // CAMBIOS DE LA 10S (antes -> ahora -> decision de Eric que lo justifica):
+//   · (V100b, 10-dic-2026) La huella se ha vuelto a guardar: las rutas sin vuelos cambian a propósito (decisiones 1, 7 y 8 de Eric: noches en días distintos del sitio; Panteón y Navona en su día, no en el del Free Tour).
 //   · «igual_que_antes» (9 viajes sin vuelos): antes se comparaba la salida sin vuelos con la del motor del 14-oct (`git show cf67f11:shared/routeEngine/listasTrip.js`, «el de antes de esta tanda»). Ahora se compara con la huella
 //     guardada de la salida actual (scripts/destino/_t7v_sinvuelos_dorado.json, hecha el 30-oct-2026 con `node scripts/destino/pruebaTanda7_vuelta.mjs dorado=1`). Motivo: los dias «sin vuelos» cambiaron A PROPOSITO despues del 14-oct
 //     (Tanda 11 y 11b, Eric 22 y 23-oct-2026: imprescindibles intocables, Cupula+Basilica una visita, orden de dias, Janiculo de noche, Roma 5 dias curados). Desde ahora cualquier cambio de esos 9 viajes sin vuelos vuelve a ser un fallo.

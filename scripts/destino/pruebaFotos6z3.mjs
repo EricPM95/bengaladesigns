@@ -25,7 +25,8 @@ const falsos = {
   setup(b) {
     b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
     b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); ', loader: 'js' }))
+    // (V97g2) La falsa también exporta `fetchDeDesarrollo` (lo importa cuentas.ts): sin él no se monta el paquete. Aquí no se usa.
+    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const fetchDeDesarrollo = undefined', loader: 'js' }))
     b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => "u-1"', loader: 'js' }))
   },
 }
@@ -38,7 +39,7 @@ const sinCliente = {
   setup(b) {
     b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
     b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = null', loader: 'js' }))
+    b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = null; export const fetchDeDesarrollo = undefined', loader: 'js' }))
     b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => { throw new Error("sin supabase") }', loader: 'js' }))
   },
 }

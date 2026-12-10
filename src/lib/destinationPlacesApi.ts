@@ -126,6 +126,8 @@ export interface ExperienciaDeNoche {
   duracion: number | null
   descripcion: string
   wikipedia_title?: string | null
+  /** (V100b) Los sitios que enseña. */
+  ensena?: string[]
   solo_antes_de_cenar: boolean
   mirador: boolean
 }

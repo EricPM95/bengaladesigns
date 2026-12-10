@@ -151,7 +151,7 @@ export function ordenarDias(env) {
     fixedWhy = new Map()
     for (const id of chosen) {
       const dia = written.days[id]
-      const entries = [...new Set(paradasDe(dia).filter((stop) => stop.modo === 'dentro' || stop.hora_tipo).map((stop) => stop.lugar))]
+      const entries = [...new Set(paradasDe(dia).filter((stop) => (stop.modo === 'dentro' && !stop.no_decide_orden) || stop.hora_tipo).map((stop) => stop.lugar))]
       const porFuera = [...new Set(paradasDe(dia).filter((stop) => stop.modo === 'fuera').map((stop) => stop.lugar))]
       const whyByDay = []
       fixedWhy.set(id, whyByDay)

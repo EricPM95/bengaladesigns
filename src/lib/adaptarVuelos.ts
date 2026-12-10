@@ -197,14 +197,25 @@ function sinComidasDeLaVuelta(mapeado: DayPlan, generado: GeneratedDay, route: R
   return { ...mapeado, meals: comidas, mealAfter: despuesDe ? { ...(sigue('lunch') && despuesDe.lunch !== undefined ? { lunch: despuesDe.lunch } : {}), ...(sigue('dinner') && despuesDe.dinner !== undefined ? { dinner: despuesDe.dinner } : {}) } : undefined }
 }
 
-/** El día de vuelta rehecho por el motor con la hora de la vuelta; null si no cambia nada o repetiría un sitio que ya está en otro día. */
+/** (V100b) El día sin las paradas que se repiten; la comida sigue detrás de la misma parada. */
+function quitarDelDia(day: DayPlan, sobra: (stop: DayPlan['stops'][number]) => boolean): DayPlan {
+  const stops = day.stops.filter((stop) => !sobra(stop))
+  if (stops.length === day.stops.length) return day
+  const mealAfter = day.mealAfter
+    ? Object.fromEntries(Object.entries(day.mealAfter).map(([comida, i]) => [comida, day.stops.slice(0, (i as number) + 1).filter((stop) => !sobra(stop)).length - 1]))
+    : undefined
+  return { ...day, stops, mealAfter }
+}
+
+/** El día de vuelta rehecho por el motor con la hora de la vuelta, sin los sitios que ya están en otro día; null si no cambia nada. */
 async function diaDeVueltaNuevo(route: Route, day: DayPlan, generado: GeneratedDay): Promise<DiaAdaptado | null> {
-  const next = sinComidasDeLaVuelta(mapSingleGeneratedDay(route.destination, generado, day), generado, route)
+  const montado = sinComidasDeLaVuelta(mapSingleGeneratedDay(route.destination, generado, day), generado, route)
+  // (V100b) Antes, un solo sitio repetido tiraba el día entero y la vuelta se quedaba vacía: ahora se quita solo lo repetido (una reserva nunca).
+  const propios = new Set(day.stops.map((stop) => claveDeSitio(stop.name)))
+  const deOtros = new Set(route.days.filter((other) => other.id !== day.id).flatMap((other) => other.stops.filter((stop) => !stop.isArrival && !stop.isBreak).map((stop) => claveDeSitio(stop.name))))
+  const next = quitarDelDia(montado, (stop) => !stop.isArrival && !stop.isBreak && !stop.reservedId && !propios.has(claveDeSitio(stop.name)) && deOtros.has(claveDeSitio(stop.name)))
   await enrichRoutePhotos({ ...route, days: [next] }).catch(() => {})
   if (firmaDelDia(next) === firmaDelDia(day)) return null
-  const propios = new Set(day.stops.map((stop) => stop.name))
-  const deOtros = new Set(route.days.filter((other) => other.id !== day.id).flatMap((other) => other.stops.map((stop) => stop.name)))
-  if (next.stops.some((stop) => !propios.has(stop.name) && deOtros.has(stop.name))) return null
   return { dayId: day.id, dayNumber: day.dayNumber, next, movidas: movidasDe(day, next) }
 }
 
@@ -421,7 +432,8 @@ export async function propuestaDeVuelos(route: Route, reservations: Reservation[
   const vueltaPropuesta = dias.find((dia) => route.days.find((other) => other.id === dia.dayId)?.isReturnLeg)
   const hayOtrosCambios = dias.some((dia) => !route.days.find((other) => other.id === dia.dayId)?.isReturnLeg)
   const vueltaActual = route.days.find((day) => day.isReturnLeg)
-  if (conPase && !esDestinoDeCoche(route.destination) && vuelo.vuelta && vueltaActual && hayOtrosCambios) {
+  // (V100b) También en coche: la vuelta se pide con lo que de verdad queda en los otros días (si no, perdía la versión corta del día que se movió a ella, con sus imprescindibles).
+  if (conPase && vuelo.vuelta && vueltaActual && hayOtrosCambios) {
     const nueva: Route = { ...route, days: route.days.map((other) => dias.find((dia) => dia.dayId === other.id)?.next ?? other) }
     const segunda = await adaptarUnDiaDeCoche(nueva, nueva.days.find((day) => day.isReturnLeg) ?? vueltaActual, vuelo, reservations)
     const resto = dias.filter((dia) => dia !== vueltaPropuesta)
@@ -429,7 +441,9 @@ export async function propuestaDeVuelos(route: Route, reservations: Reservation[
     // (V74) El día de vuelta que vuelve a montar el motor no repite lo que ya está en otro día (el guardián de sitios repetidos no guardaría el cambio entero): lo repetido se queda solo en su día.
     const enOtrosDias = new Set(nueva.days.filter((other) => !other.isReturnLeg).flatMap((other) => other.stops.filter((stop) => !stop.isArrival && !stop.isBreak).map((stop) => claveDeSitio(stop.name))))
     const eranDeLaVuelta = new Set(vueltaActual.stops.map((stop) => claveDeSitio(stop.name)))
-    const vueltaSinRepetidos = segunda ? { ...segunda, dayId: vueltaActual.id, next: { ...segunda.next, stops: segunda.next.stops.filter((stop) => stop.isArrival || stop.isBreak || eranDeLaVuelta.has(claveDeSitio(stop.name)) || !enOtrosDias.has(claveDeSitio(stop.name))) } } : null
+    // (V100b) Si la segunda vez sale igual que la primera (null: «no cambia nada»), vale la primera: antes se perdía y el día de vuelta se quedaba vacío.
+    const elegida = segunda ?? vueltaPropuesta ?? null
+    const vueltaSinRepetidos = elegida ? { ...elegida, dayId: vueltaActual.id, next: quitarDelDia(elegida.next, (stop) => !stop.isArrival && !stop.isBreak && !stop.reservedId && !eranDeLaVuelta.has(claveDeSitio(stop.name)) && enOtrosDias.has(claveDeSitio(stop.name))) } : null
     dias.push(...resto, ...(vueltaSinRepetidos ? [vueltaSinRepetidos] : []))
   }
   return { dias, planes }

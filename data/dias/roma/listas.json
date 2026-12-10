@@ -9221,6 +9221,8 @@
       "doc": "Giggetto al Portico d'Ottavia (o Nonna Betta)"
      },
      "tarde": [
+      {"tipo":"parada","lugar":"Panteón","modo":"dentro","no_decide_orden":true,"doc":"Panteón, por dentro ~30 (V100b: su día cuando hay Free Tour)","min":30},
+      {"tipo":"parada","lugar":"Piazza Navona","modo":null,"doc":"Piazza Navona ~30 (V100b: su día cuando hay Free Tour)","min":30},
       {
        "tipo": "parada",
        "lugar": "Barrio Judío",

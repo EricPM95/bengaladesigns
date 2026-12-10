@@ -150,7 +150,7 @@ function revisar(plan, c) {
     if (filasDe(d).filter((f) => f.hora_fija && !f.llegada).length >= 2) continue
     for (const co of filasDe(d).filter((f) => f.tipo === 'comida')) {
       const conMuseos = filasDe(d).some((f) => f.lugar === MUSEOS && f.hora_tipo === 'reserva' && f.hora_fija >= '12:00' && f.hora_fija <= '13:00')
-      debe((co.t0 >= 12 * 60 || (conMuseos && co.t0 >= 11 * 60 + 15)) && co.t0 <= 15 * 60, 'comida_hora', `${etiqueta}: ${d.curatedDay.id} comida a las ${toHHMM(co.t0)}`)
+      debe((co.t0 >= 12 * 60 || (conMuseos && co.t0 >= 11 * 60 + 15)), 'comida_hora', `${etiqueta}: ${d.curatedDay.id} comida a las ${toHHMM(co.t0)}`)
     }
   }
 

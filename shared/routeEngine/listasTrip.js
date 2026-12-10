@@ -712,6 +712,17 @@ export function planListasTrip(args) {
       })
     }
 
+    // 5.2a (V100b, decisiones 7 y 8 de Eric) El día del Free Tour no repite lo que el guía enseña si ese sitio tiene su parada en OTRO día del viaje (el Panteón y Piazza Navona, en el de la Roma antigua): se quita del
+    // día del tour y se queda en su día. Si ningún otro día lo lleva, se queda aquí (nada desaparece). Una reserva o algo marcado por el viajero no se toca, ni la visita de primera hora («Trevi sin gente»), que es de este día.
+    if (tour && hasFreeTour && items.some((item) => item.tipo === 'tour' || item.lugar === tour.name)) {
+      const enOtroDia = new Set(order.flatMap((otroId, k) => (k === draft.index ? [] : Object.values(written.days[otroId]?.partes ?? {}).flatMap((parte) => [...(parte.manana ?? []), ...(parte.tarde ?? [])]).filter((stop) => stop.tipo === 'parada' && stop.modo !== 'camino').map((stop) => stop.lugar))))
+      items = items.filter((item) => {
+        if (item.kind !== 'stop' || item.tipo === 'tour' || item.lugar === tour.name || !tourCovers.has(item.lugar) || !enOtroDia.has(item.lugar) || item.modo === 'camino' || item.empieza_dia || item.hora || item.llegada || poolNames.includes(item.lugar)) return true
+        log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'quitada', causa: 'Lo ves en el Free Tour y tiene su parada otro día' })
+        return false
+      })
+    }
+
     // 5.2b Lo que NUNCA se quita y ese día cierra (Tanda 6y10, 1b): se saca de la secuencia del día —no lleva «Llegada a…», no ocupa tiempo ni cuenta para nada— y vuelve al final en su puesto como
     // parada «Cerrado este día», con su aviso (se queda, no se quita: decide el viajero). El resto del día es la versión «sin él» del documento. (Una reserva del viajero con el sitio cerrado sigue su camino: se queda y avisa.)
     const cerradosEseDia = []
@@ -948,9 +959,8 @@ export function planListasTrip(args) {
       // eso no es tiempo que sobre de la tarde: no hay nada que quitar para arreglarlo. Se cuenta solo lo que sí se puede mover; la tarde se mide hasta su última parada que no es el tour, y la cena que va detrás
       // del tour (regla 4) cae donde acaba el tour.)
       const tarde = sim.filter((it) => it.franja === 'tarde' && it.kind === 'stop' && it.tipo !== 'tour')
-      // (Un solo límite para todos los días, con o sin hora fija: la comida no empieza después de las 15:00; solo se toca si pasa de ahí.)
-      const limiteComida = toMin(cfg.comida_hasta)
-      const maniana = comida ? comida.llegaA - limiteComida : manana.length ? manana.at(-1).t1 - limiteComida : 0
+      // (V100b, decisión 3 de Eric: la hora de la comida no es un problema —en vacaciones es normal que se retrase—: no se quita, acorta ni mueve nada por ella. Antes, lo que pasaba de las 15:00 recortaba la mañana.)
+      const maniana = 0
       // La tarde acaba como tarde a la hora de la cena más el margen; si no hay cena, a esa hora.
       const finTarde = tarde.length ? tarde.at(-1).t1 : 0
       const sinCena = finTarde - tardeHasta
@@ -1785,18 +1795,24 @@ export function planListasTrip(args) {
     const origen = cena ?? ultimo
     const origenC = opts.origenC ?? (origen ? endCoordsOf(origen) : null)
     // Todo lo visto ese día, de cualquier forma (por dentro, por fuera, de camino, «sin gente»): una nocturna no puede ser un sitio de esos en un viaje de 2,5 días o más (regla 11c).
-    const vistoHoy = new Set(final.filter((it) => it.kind === 'stop' && !it.llegada && !it.no_quita_noche).flatMap((it) => [it.lugar, it.titulo].filter(Boolean)))
+    const nombresDe = (items) => new Set(items.flatMap((it) => [it.lugar, it.titulo].filter(Boolean)))
+    const paradasDeHoy = final.filter((it) => it.kind === 'stop' && !it.llegada)
+    const vistoDeVerdad = nombresDe(paradasDeHoy)
+    const vistoHoy = nombresDe(paradasDeHoy.filter((it) => !it.no_quita_noche))
     const especial = destData.destination_config?.noche_especial?.[String(fecha ?? '').slice(5)] ?? null
     const usadasHoy = new Set()
     const larga = cityDays.length >= 3
     const sitioDeLaNoche = (name) => [name.replace(/ \(noche\)$/, '').replace(/ de noche$/, ''), ...(catalogueByName.get(name)?.conflicts_with ?? [])]
+    // (V100b, decisión 1 de Eric) El mismo sitio de día y de noche: se intenta SIEMPRE en días distintos. Primera vuelta: nada de lo visto hoy (ni el «Paseo por Trastevere»). Solo si así no sale ninguna noche, la segunda:
+    // el mismo día como ÚLTIMO recurso, con las reglas de antes (viajes de 2 días o menos y la noche de la llegada pueden repetir; los largos, solo lo marcado `no_quita_noche`).
+    let ultimoRecurso = false
+    const repetido = (name, vistos) => sitioDeLaNoche(name).some((lugar) => vistos.has(lugar))
     const vale = (name, repite = false) => {
       const entrada = catalogueByName.get(name)
       if (!entrada || estado.noches.has(name) || usadasHoy.has(name)) return false
-      // (Tanda LL: la noche escrita de un día de llegada puede repetir lo visto ese día —`repite`—: de noche es otra cosa, y es UN paseo corto cerca de la cena.)
+      if (!ultimoRecurso) return !repetido(name, vistoDeVerdad)
       if (repite) return true
-      // (Viajes de 2 días o menos: sí se puede repetir de noche lo visto ese día, hay poco tiempo. De 2,5 días o más, no.)
-      return !larga || !sitioDeLaNoche(name).some((lugar) => vistoHoy.has(lugar))
+      return !larga || !repetido(name, vistoHoy)
     }
     const distancia = (name) => (origenC && catalogueByName.get(name)?.coordinates ? meters(origenC, catalogueByName.get(name).coordinates) : 0)
     const cercaDeLaCena = (name) => {
@@ -1823,33 +1839,43 @@ export function planListasTrip(args) {
     const salida = []
     let elegidos = []
     let causa = null
-    if (especial && escrita && escrita === especial.noche) { elegidos = [escrita]; usadasHoy.add(escrita) } // (Nochebuena: solo Trevi, y esa noche puede repetir.)
-    // (Tanda 11, punto 3: una noche escrita con `fija` —el Janículo del viaje de 2 días con Free Tour— es la que sale, sin ceder su sitio a la primera imprescindible.)
-    else if (nocheDef.fija && escrita && vale(escrita, nocheDef.repite === true)) { elegidos = [escrita]; usadasHoy.add(escrita); causa = `${escrita}: la noche escrita del día, que el documento fija` }
-    else {
-      // 1. La primera pareja imprescindible que aún no ha salido y queda a 15 min en taxi o menos de la cena. «La imprescindible que falte»: la que ningún día de después del viaje lleve como su
-      //    noche escrita (Tanda 6g: el D4 escribe el Coliseo, así que en un viaje con el D4 el D2 se queda con su Trastevere de noche y no le quita el Coliseo).
-      const escritasDespues = new Set(drafts.filter((other) => other.index > draft.index).flatMap((other) => { const e = other.trabajo.noche?.lista?.[0]; return e ? parejaDe(e) : [] }))
-      // (Tanda 11: primero una pareja que no repita lo visto ese día; solo si no queda otra, la que repite —en los viajes de 2 días o menos, que pueden repetir—.)
-      for (const name of [...imprescindiblesNoche.filter((n) => !sitioDeLaNoche(n).some((lugar) => vistoHoy.has(lugar))), ...imprescindiblesNoche.filter((n) => sitioDeLaNoche(n).some((lugar) => vistoHoy.has(lugar)))]) {
-        if (escritasDespues.has(name)) continue
-        const m = miembros(parejaDe(name))
-        if (m.length > 0 && cercaDeLaCena(m[0])) { elegidos = m; causa = `${m.join(' y ')}: la primera pareja de nocturnas imprescindible que aún no ha salido de noche en el viaje`; break }
+    const elegir = () => {
+      if (especial && escrita && escrita === especial.noche) { elegidos = [escrita]; usadasHoy.add(escrita) } // (Nochebuena: solo Trevi, y esa noche puede repetir.)
+      // (Tanda 11, punto 3: una noche escrita con `fija` —el Janículo del viaje de 2 días con Free Tour— es la que sale, sin ceder su sitio a la primera imprescindible.)
+      else if (nocheDef.fija && escrita && vale(escrita, nocheDef.repite === true)) { elegidos = [escrita]; usadasHoy.add(escrita); causa = `${escrita}: la noche escrita del día, que el documento fija` }
+      // (La noche de la llegada es UN paseo corto cerca de la cena, nunca el Coliseo: si el escrito repite lo de hoy, otro; sin ninguno, la segunda vuelta deja el escrito.)
+      else if (nocheDef.repite === true) {
+        const luego = new Set(drafts.filter((other) => other.index > draft.index).flatMap((other) => other.trabajo.noche?.lista ?? []))
+        const otro = [...new Set(todasLasParejas.flat())].filter((name) => !/Coliseo|Foro|Janículo/.test(name) && !luego.has(name) && vale(name) && cercaDeLaCena(name)).sort((a, b) => distancia(a) - distancia(b))[0]
+        if (otro) { elegidos = [otro]; usadasHoy.add(otro); causa = `${escrita} es de un sitio visto hoy: la noche pasa a ${otro}` }
       }
-      // 2. La escrita del día (su pareja entera, o la que quede).
-      if (elegidos.length === 0 && escrita) {
-        const m = miembros(parejaDe(escrita))
-        if (m.length > 0 && cercaDeLaCena(m[0])) elegidos = m
-      }
-      // 3. Su alternativa escrita, y si no, la pareja más cercana a la cena que no haya salido (y a 15 min en taxi o menos).
-      if (elegidos.length === 0) {
-        for (const alternativa of nocheDef.alternativa ?? []) { const m = miembros(parejaDe(alternativa)); if (m.length > 0 && cercaDeLaCena(m[0])) { elegidos = m; break } }
-      }
-      if (elegidos.length === 0) {
-        const mejor = todasLasParejas.map((pareja) => miembros(pareja)).filter((m) => m.length > 0 && cercaDeLaCena(m[0])).sort((a, b) => distancia(a[0]) - distancia(b[0]))[0]
-        if (mejor) { elegidos = mejor; causa = `${escrita ?? 'la nocturna escrita'} no vale hoy o ya salió: la noche pasa a ${mejor.join(' y ')}, la pareja más cercana a la cena que no ha salido` }
+      else {
+        // 1. La primera pareja imprescindible que aún no ha salido y queda a 15 min en taxi o menos de la cena. «La imprescindible que falte»: la que ningún día de después del viaje lleve como su
+        //    noche escrita (Tanda 6g: el D4 escribe el Coliseo, así que en un viaje con el D4 el D2 se queda con su Trastevere de noche y no le quita el Coliseo).
+        const escritasDespues = new Set(drafts.filter((other) => other.index > draft.index).flatMap((other) => { const e = other.trabajo.noche?.lista?.[0]; return e ? parejaDe(e) : [] }))
+        for (const name of imprescindiblesNoche) {
+          if (escritasDespues.has(name)) continue
+          const m = miembros(parejaDe(name))
+          if (m.length > 0 && cercaDeLaCena(m[0])) { elegidos = m; causa = `${m.join(' y ')}: la primera pareja de nocturnas imprescindible que aún no ha salido de noche en el viaje`; break }
+        }
+        // 2. La escrita del día (su pareja entera, o la que quede).
+        if (elegidos.length === 0 && escrita) {
+          const m = miembros(parejaDe(escrita))
+          if (m.length > 0 && cercaDeLaCena(m[0])) elegidos = m
+        }
+        // 3. Su alternativa escrita, y si no, la pareja más cercana a la cena que no haya salido (y a 15 min en taxi o menos).
+        if (elegidos.length === 0) {
+          for (const alternativa of nocheDef.alternativa ?? []) { const m = miembros(parejaDe(alternativa)); if (m.length > 0 && cercaDeLaCena(m[0])) { elegidos = m; break } }
+        }
+        if (elegidos.length === 0) {
+          // (V100b: en la primera vuelta no se le quita a un día de después la noche que lleva escrita.)
+          const mejor = todasLasParejas.map((pareja) => miembros(pareja)).filter((m) => m.length > 0 && cercaDeLaCena(m[0]) && (ultimoRecurso || !escritasDespues.has(m[0]))).sort((a, b) => distancia(a[0]) - distancia(b[0]))[0]
+          if (mejor) { elegidos = mejor; causa = `${escrita ?? 'la nocturna escrita'} no vale hoy o ya salió: la noche pasa a ${mejor.join(' y ')}, la pareja más cercana a la cena que no ha salido` }
+        }
       }
     }
+    elegir()
+    if (elegidos.length === 0) { ultimoRecurso = true; elegir() }
     if (elegidos.length === 0) log.push({ id: `noche_${slug(escrita ?? 'libre')}`, lugar: escrita, sitio: null, que: 'quitada', causa: 'ya salió de noche en el viaje, o es un sitio visto hoy, y no queda otra pareja de nocturnas cerca de la cena: sin nocturna' })
     for (const elegida of elegidos) {
       usadasHoy.add(elegida)
