@@ -58,7 +58,6 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(/height: 44, padding: 0, border: 'none'/.test(texto('src/components/logros/pantallas/todos/FichaGrande.tsx')), '44px', '[Cómo llegar] tiene 44 de zona de toque (el dibujo es de 28)')
   // (V88, V83) Cada hueco de Mi colección es una tarjeta alta (`minHeight: 190`), muy por encima de los 44 de zona de toque.
   debe(/(minHeight|height): (4[4-9]|[5-9]\d|\d{3,}), border:/.test(texto(ficheros.mi)), '44px', 'cada hueco de Mi colección mide al menos 44')
-  debe(/width: 48, height: 48/.test(texto(ficheros.mi)) || (/<CruzDeHoja /.test(texto(ficheros.mi)) && /width: 48, height: 48/.test(texto('src/components/ui/CruzDeHoja.tsx'))), '44px', 'cerrar la hoja de «cómo conseguirlo» mide 48')
   // Los emblemas ocultos que faltan: solo «?», nunca cuáles son.
   const pag = texto(ficheros.pagina)
   debe(/faltan/.test(pag) && />\?<\/span>/.test(pag), 'secretos', 'los emblemas que faltan se pintan como «?»')
@@ -68,9 +67,8 @@ export default async function ({ debe, leer, archivos, sinComentarios }) {
   debe(!/\b(de 11|de 12|de 8)\b/.test(visible), 'numeros', 'ningún «N de 11/12/8» escrito a mano en el código')
   // Los demás nombres de pantalla del encargo (se abren con las firmas de la base).
   debe(/abrir\(\{ t: 'coleccion'/.test(pag + fs.readFileSync('src/components/logros/ficha/ListaDeColeccion.tsx', 'utf8')), 'navegacion', 'cada colección abre su álbum con abrir({ t: «coleccion», … })')
-  debe(/abrir\(\{ t: 'ficha', clave: l\.clave/.test(texto(ficheros.mi)), 'navegacion', 'tocar un logro ganado abre su ficha con su clave')
-  debe(/setAbierto\(l\)/.test(texto(ficheros.mi)), 'navegacion', 'tocar un hueco abre la hoja de «cómo conseguirlo»')
-  debe(/como/.test(texto(ficheros.mi)) && !/linea}/.test(texto(ficheros.mi).split('ComoConseguirlo')[2] ?? ''), 'como', 'la hoja de un hueco solo dice la línea «como»')
+  // (V99b) Un logro tiene UNA ficha: se tenga o no, se abre la de «Todos mis logros».
+  debe(/abrir\(\{ t: 'ficha', clave: l\.ganado && l\.clave \? l\.clave : `pendiente:/.test(texto(ficheros.mi)), 'navegacion', 'tocar un logro (ganado o no) abre su ficha de siempre')
   // El Vaticano dentro de Roma.
   debe(/Estás aquí/.test(pag) && /vaticano/.test(pag), 'vaticano', 'el sello del Vaticano sale marcado «Estás aquí» dentro de Roma')
 

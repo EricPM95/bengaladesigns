@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { EsperandoCarga } from '../../ui/PantallaDeCarga'
 import { Capa } from './Capa'
 import { useGanados, useHojasDeLogros } from './todos/api'
 import { HojasDeLogros } from './todos/HojasDeLogros'
@@ -12,6 +13,11 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 export default function FichaDeLogro({ pantalla }: { pantalla: PantallaDe<'ficha'> }): ReactNode {
   const datos = useGanados((s) => s.datos)
   const cargar = useGanados((s) => s.cargar)
+  // (V99b) Si lo guardado en el móvil aún no tiene este logro (se acaba de ganar), se pide de nuevo: nunca una pantalla vacía.
+  const falta = Boolean(datos) && !/^(pendiente|coleccion|sello):/.test(pantalla.clave) && !datos?.items.some((i) => i.clave === pantalla.clave)
+  useEffect(() => {
+    if (falta) void cargar(true)
+  }, [cargar, falta])
   useEffect(() => {
     void cargar()
     useHojasDeLogros.getState().abrirFicha(pantalla.clave)
@@ -26,7 +32,7 @@ export default function FichaDeLogro({ pantalla }: { pantalla: PantallaDe<'ficha
   }, [cargar, pantalla.clave])
   return (
     <Capa etiqueta="FichaDeLogro" fondo="rgba(28,34,48,.45)">
-      <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0 }}>{datos && <HojasDeLogros g={datos} />}</div>
+      <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0 }}>{datos ? <HojasDeLogros g={datos} /> : <EsperandoCarga />}</div>
     </Capa>
   )
 }

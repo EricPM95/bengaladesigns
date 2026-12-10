@@ -315,6 +315,16 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return nuevos.filter((it) => claves.has(it.clave))
   }
 
+  /**
+   * (V99b) Si entre `items` hay un exclusivo numerado SIN número y la cuenta es de administrador, `numeros.admin` = true (su chapa dice «PRUEBA»).
+   * Cuándo: solo con un Primeras huellas o una Edición Cero sin número (en la práctica, administradores), al ganarlo y al abrir «Todos mis logros». Cuánto baja: 1 lectura de la cuenta en Auth (~1 KB); sin ese caso, ninguna.
+   */
+  async function marcarSiEsDePrueba(userId, items, numeros) {
+    const sinNumero = items.some((it) => (it.logro === 'viajero:pionero' && numeros.pionero?.[it.destino] == null) || (it.logro === 'viajero:probador' && numeros.probador == null))
+    if (sinNumero && esAdminDeCuenta && (await esAdminDeCuenta(userId).catch(() => false))) numeros.admin = true
+    return numeros
+  }
+
   /** Lo que hay que enseñar tras un hecho: lo nuevo, con su frase de suspense (solo la primera vez). */
   async function respuestaDeNuevos(userId, antes, despues, c, hechosDespues = c.hechos, global = {}) {
     const nuevos = diferencia(antes, despues, datos.ajustes)
@@ -324,6 +334,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const numeros = {}
     if (nuevos.some((it) => it.logro === 'viajero:pionero')) numeros.pionero = await repo.ordenPionero(userId)
     if (nuevos.some((it) => it.logro === 'viajero:probador') && typeof repo.ordenProbador === 'function') numeros.probador = await repo.ordenProbador(userId)
+    await marcarSiEsDePrueba(userId, nuevos, numeros)
     const momentos = armarMomentos({ datos, nuevos, despues, antes, ultimaFrase: ultima, azar, viajes: c.viajes, catalogos, numeros })
     const frases = Object.fromEntries(momentos.filter((m) => m.tipo === 'emblema').map((m) => [m.clave, { frase: m.frase }]))
     const concedidos = await conceder(userId, nuevos, frases, global)
@@ -1174,10 +1185,18 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const r = datosDelPrimerDia({ datos, viaje, items: aItems(c.logros), route: fila?.route ?? null, kmAntes, paisVive: c.pais_vive ?? null, hoyIso: c.hoyIso })
     return r ? { ok: true, ...r } : { ok: false, motivo: 'sin_logros' }
   }
+  /** (V99b) Por qué no hay viaje con ese id: no es de esta cuenta (o no es el id de su fila guardada), no tiene fechas o su destino no tiene logros. */
+  const motivoSinViaje = (c, tripId) => {
+    const fila = (c.filasKm ?? []).find((f) => f.id === tripId)
+    if (!fila) return 'viaje_no_encontrado'
+    const rango = fila.route?.answers?.dateRange
+    return rango?.start && rango?.end ? 'destino_sin_logros' : 'viaje_sin_fechas'
+  }
+
   async function estado(userId, tripId, { modo_pruebas = false } = {}) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
-    if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
+    if (!viaje) return { ok: false, motivo: motivoSinViaje(c, tripId) }
     await resolverSinRomper(userId, c)
     const itemsMapa = aItems(c.logros)
     const hoy = hoyEn(viaje.destino)
@@ -1300,7 +1319,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   async function resumenDe(userId, tripId, { dia = null, modo_pruebas = false } = {}) {
     const c = await cargar(userId)
     const viaje = c.viajes[tripId]
-    if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
+    if (!viaje) return { ok: false, motivo: motivoSinViaje(c, tripId) }
     const items = aItems(c.logros)
     return { ok: true, ...resumen({ datos, destino: viaje.destino, items, viaje, desde: dia ?? viaje.inicio, hasta: dia ?? viaje.fin, hoy: hoyEn(viaje.destino), nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }) }
   }
@@ -1394,7 +1413,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

@@ -42,17 +42,17 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
 
   useEffect(() => {
     let vivo = true
-    void pedirGanadoDelViaje(viaje?.id ?? pantalla.tripId).then((g) => {
+    void pedirGanadoDelViaje(viaje?.guardado?.id ?? viaje?.id ?? pantalla.tripId).then((g) => {
       if (!vivo || !g) return
       setGanado(g)
       setDestinoClave(g.find((x) => x.logro === 'sello')?.destino ?? g[0]?.destino ?? null)
       // (V86 §6) Solo si ganó algo: el nombre de su medalla («Primeros pasos en Lanzarote»). GET /api/logros/estado?trip_id= (la misma que abre el Resumen del viaje; se guarda en el móvil): UNA vez al abrir esta pantalla, ~10 KB, y nada si no ganó nada.
-      if (g.length > 0) void pedirEstado(viaje?.id ?? pantalla.tripId).then((e) => vivo && setEstado(e))
+      if (g.length > 0) void pedirEstado(viaje?.guardado?.id ?? viaje?.id ?? pantalla.tripId).then((e) => vivo && setEstado(e))
     })
     return () => {
       vivo = false
     }
-  }, [viaje?.id, pantalla.tripId])
+  }, [viaje?.id, viaje?.guardado?.id, pantalla.tripId])
 
   const dias = (viaje?.route.days ?? []).filter((d) => !d.isReturnLeg)
   // (V15) La misma regla de portada que el Perfil y el resumen: lo que eligió el viajero; si no, una foto hecha en el destino (mejor de un sitio con logro); si no, la del destino. La foto, en grande.
@@ -92,7 +92,7 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
               <Icono nombre="adelante" size={16} grosor={2.2} />
             </button>
             {/* (V86 §6, Design P2 y P2b) SIEMPRE, haya ganado algo o no: abre el Resumen del viaje de ESTE viaje (V84: lo ganado en ese viaje). Botón claro con borde, del mismo ancho. */}
-            <button type="button" onClick={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.id, route: viaje.route })} data-ver-resumen-del-viaje className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-full text-[15px] font-semibold" style={BOTON_CLARO}>
+            <button type="button" onClick={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} data-ver-resumen-del-viaje className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-full text-[15px] font-semibold" style={BOTON_CLARO}>
               Ver el resumen del viaje
             </button>
           </div>

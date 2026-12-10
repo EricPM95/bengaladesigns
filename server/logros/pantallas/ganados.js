@@ -10,7 +10,7 @@
  */
 
 import { GLOBAL, clave, destinosDeSuPais, hechosQueCuentan, parteLocal, viajesQueCuentan } from '../motor.js'
-import { armarMomentos } from '../momentos.js'
+import { armarMomentos, numeroDeExclusivo } from '../momentos.js'
 import { datosDeSitio } from '../sitios.js'
 import { nombreDeSitio } from '../datos.js'
 import { estadoDestino, logrosVisibles, pasaporte } from '../vistas.js'
@@ -394,7 +394,7 @@ export function construirGanados({ datos, catalogos, items, cuentan = [], viajes
       tipo = EXCLUSIVOS.has(id) ? 'exclusivo' : 'viajero'
       extra = { def: id, grupo: def.grupo, superado: superadas.has(it.clave) }
       // (V96) El número de orden: Primeras huellas «37 / 100» y Edición Cero «Nº 07 / 50». Solo ellos dos; sin saberlo, sin número.
-      const numero = id === 'pionero' ? (numeros.pionero?.[it.destino] ?? null) : id === 'probador' ? (numeros.probador ?? null) : null
+      const numero = numeroDeExclusivo(id, it.destino, numeros)
       if (numero != null) extra = { ...extra, numero, de: id === 'pionero' ? (datos.destinos[it.destino]?.pionero?.limite ?? null) : (datos.ajustes.probador?.limite ?? null) }
     } else continue
     const m = momentoDe(it)
@@ -621,6 +621,7 @@ export function registrar(app, { conUsuario, servicio, repo, datos, catalogos, a
     // (V96) El número de Primeras huellas ya viene en `c.pionero` (lo cargó `cargar`); el de Edición Cero se pide SOLO a quien lo tiene (≤ 50 filas de 2 columnas, ~3 KB, una vez al abrir «Todos mis logros»).
     const numeros = { pionero: c.pionero ?? {} }
     if (c.probador && typeof repo.ordenProbador === 'function') numeros.probador = await repo.ordenProbador(u.id).catch(() => null)
+    await servicio.marcarSiEsDePrueba(u.id, [...items.values()], numeros)
     res.json(construirGanados({ datos, catalogos, items, cuentan, viajes: c.viajes, perfil, ahora: ahora(), paisVive: c.pais_vive ?? null, km: c.km ?? [], excursiones: c.excursiones ?? [], numeros, altaCuenta: c.cuenta?.alta_cuenta ?? null }))
   }))
   app.put('/api/logros/ganados/vitrina', conUsuario(async (req, res, u) => {

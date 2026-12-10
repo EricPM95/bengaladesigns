@@ -59,6 +59,16 @@ export function elegirFrase(frases, ultima, azar = Math.random) {
  * @param {Function} [e.azar]
  * @returns {Array<object>} los momentos, en orden
  */
+/**
+ * El número que lleva un exclusivo: el puesto de Primeras huellas en su destino y el de Edición Cero. (V99b) Una cuenta de administrador no ocupa número (V97a): con `numeros.admin` y sin número, la chapa dice «PRUEBA»
+ * en vez de salir vacía. Sin saberlo (y sin ser administrador), null: no se pone.
+ */
+export const numeroDeExclusivo = (id, destino, numeros) => {
+  if (id !== 'pionero' && id !== 'probador') return null
+  const n = id === 'pionero' ? (numeros?.pionero?.[destino] ?? null) : (numeros?.probador ?? null)
+  return n ?? (numeros?.admin ? 'PRUEBA' : null)
+}
+
 export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = null, azar = Math.random, viajes = null, catalogos = null, numeros = null }) {
   const ajustes = datos.ajustes
   // (V91) El nombre del sitio («Panteón») para el resumen del sitio: del catálogo del destino; sin catálogo, no se pone (el resumen cae a «Este sitio»).
@@ -146,7 +156,7 @@ export function armarMomentos({ datos, nuevos, despues, antes, ultimaFrase = nul
       const nombre = rellenar(esc?.nombre ?? def?.nombre ?? id, vals)
       const linea = esc?.linea ? rellenar(esc.linea, vals) : (loQueConsigues(def, it.escalon) ?? rellenar(def?.linea ?? '', vals))
       // (V96) El número de orden de Primeras huellas (el puesto entre los viajeros de ese destino) y de Edición Cero (el orden en que se dio); sin saberlo, no se pone.
-      const numero = id === 'pionero' ? (numeros?.pionero?.[it.destino] ?? null) : id === 'probador' ? (numeros?.probador ?? null) : null
+      const numero = numeroDeExclusivo(id, it.destino, numeros)
       const de = id === 'pionero' ? (dd?.pionero?.limite ?? null) : id === 'probador' ? (ajustes.probador?.limite ?? null) : null
       salida.push({ tipo: 'viajero', cat: 'viajero', clave: it.clave, logro: id, escalon: it.escalon, destino: it.destino, nombre: MAYUS(nombre), linea, ...(numero != null ? { numero, de } : {}), primera_vez: true, en: it.en })
     }

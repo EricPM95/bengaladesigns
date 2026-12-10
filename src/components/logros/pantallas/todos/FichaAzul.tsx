@@ -45,7 +45,7 @@ export function FilasDeExclusivo({ item }: { item: ItemGanado }): ReactNode {
   return (
     <div data-filas-de-exclusivo={def} style={{ position: 'relative', alignSelf: 'stretch', textAlign: 'left', margin: '14px 0 0' }}>
       {fila('conseguido', 'Conseguido', fechaCorta(item.fecha))}
-      {conNumero && fila('numero', 'Nº', def === 'probador' ? `${dosCifras(item.numero as number)} / ${item.de ?? 50}` : `${item.numero} / ${item.de ?? 100}`, def === 'probador')}
+      {conNumero && fila('numero', 'Nº', item.numero === 'PRUEBA' ? 'PRUEBA' : def === 'probador' ? `${dosCifras(item.numero as number)} / ${item.de ?? 50}` : `${item.numero} / ${item.de ?? 100}`, def === 'probador')}
       {(def === 'pionero' || def === 'edicion_anio') && fila('destino', 'Destino', item.lugar)}
       {def === 'edicion_anio' && fila('edicion', 'Edición', item.escalon)}
       {fila('solo-para', 'Solo para', soloPara)}

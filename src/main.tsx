@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { avisarVersionNueva } from './lib/cargaSegura.ts'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+// (V99b) Las llamadas de logros llevan el id del viaje que conoce el servidor.
+import './lib/idDeViajeEnLaNube'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { logrosActivos } from './lib/logros.ts'

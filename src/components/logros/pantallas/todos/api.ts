@@ -59,7 +59,8 @@ export interface ItemGanado {
   pais_unico?: string
   historia?: string
   /** (V96) El número de orden de Primeras huellas («37 / 100») y de Edición Cero («Nº 07 / 50»); `de` es el total. Los demás no lo llevan. */
-  numero?: number | null
+  /** (V99b) «PRUEBA» en una cuenta de administrador, que no ocupa número. */
+  numero?: number | string | null
   de?: number | null
   /** (V95a) Un Dorado: su id, su dibujo y su texto; su colección oculta (tipo `coleccion`) lleva `dorados` y su símbolo. */
   dorado?: string

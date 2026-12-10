@@ -179,8 +179,28 @@ export async function llamarCrudo(ruta: string): Promise<{ estado: number | null
   }
 }
 
-export async function llamar<T = unknown>(ruta: string, opciones: { metodo?: string; cuerpo?: unknown } = {}): Promise<T | null> {
+/** (V99b) Del id del viaje en el móvil (`route.id`) al de su fila guardada, que es el que conoce el servidor. Lo pone `lib/idDeViajeEnLaNube.ts` al arrancar la app. */
+let traductorDeViaje: (id: string) => string | null = () => null
+export const ponerTraductorDeViaje = (f: (id: string) => string | null): void => {
+  traductorDeViaje = f
+}
+function conElIdDelServidor(ruta: string, cuerpo: unknown): { ruta: string; cuerpo: unknown } {
+  const nuevaRuta = ruta.replace(/([?&]trip_id=)([^&]+)/, (_t, antes: string, id: string) => antes + encodeURIComponent(traductorDeViaje(decodeURIComponent(id)) ?? decodeURIComponent(id)))
+  const tripId = (cuerpo as { trip_id?: unknown } | null | undefined)?.trip_id
+  const nuevo = typeof tripId === 'string' ? traductorDeViaje(tripId) : null
+  return { ruta: nuevaRuta, cuerpo: nuevo ? { ...(cuerpo as object), trip_id: nuevo } : cuerpo }
+}
+
+export async function llamar<T = unknown>(rutaPedida: string, opcionesPedidas: { metodo?: string; cuerpo?: unknown } = {}): Promise<T | null> {
+  const traducida = conElIdDelServidor(rutaPedida, opcionesPedidas.cuerpo)
+  const ruta = traducida.ruta
+  const opciones = { ...opcionesPedidas, cuerpo: traducida.cuerpo }
   if (import.meta.env.DEV && demoActivo()) {
+    // Solo desarrollo (V99b): `window.__llamadasDemo` apunta lo que se pide (con el id que llega al servidor) y `window.__servidorDemo(ruta, opciones)` contesta como el de verdad.
+    const w = window as unknown as { __llamadasDemo?: { ruta: string; cuerpo: unknown }[]; __servidorDemo?: (r: string, o: unknown) => unknown }
+    w.__llamadasDemo?.push({ ruta, cuerpo: opciones.cuerpo ?? null })
+    const propia = w.__servidorDemo?.(ruta, opciones)
+    if (propia !== undefined) return propia as T | null
     const demo = await import('./logrosDemo')
     // Solo desarrollo (Tanda 10N3): `window.__retrasoDemo = { '/api/logros/perfil': 3000 }` retrasa la respuesta de esa ruta, para ver cómo se ve el Perfil mientras llegan los datos.
     const retraso = (window as unknown as { __retrasoDemo?: Record<string, number> }).__retrasoDemo?.[ruta]

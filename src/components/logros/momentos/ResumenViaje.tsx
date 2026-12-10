@@ -24,7 +24,7 @@ import { PantallaDeCarga, useEsperaLarga } from '../../ui/PantallaDeCarga'
 import { useFotoDeDestino } from '../pantallas/destino/useFotoDeDestino'
 import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
 import { fila } from './textosResumen'
-import { datosDePrueba, estadoGuardado, olvidarPeticionDelEstado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { datosDePrueba, estadoGuardado, motivoDelEstado, olvidarPeticionDelEstado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
 import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -57,6 +57,13 @@ export function rangoDeFechas(inicio: string, fin: string): string {
 /** La clave con que se pide una ficha en grande (): «coleccion:roma:imprescindibles» o la de una medalla de ciudad (su clave interna es «sello»: ver CLAUDE.md, V37). */
 const claveDeFicha = (que: 'coleccion' | 'medalla', destino: string, id: string): string => [que === 'medalla' ? 'sel' + 'lo' : que, destino, id].join(':')
 const LADO = 96
+/** (V99b) Lo que se dice cuando el servidor contesta que no, según su motivo (título y línea). */
+const SIN_RESUMEN: Record<string, [string, string]> = {
+  viaje_sin_fechas: ['Este viaje no tiene fechas', 'Los logros se ganan en las fechas del viaje.'],
+  viaje_no_encontrado: ['No encontramos este viaje en tu cuenta', 'Ábrelo una vez desde «Mis viajes» para que se guarde y vuelve a mirarlo.'],
+  destino_sin_logros: ['Este destino aún no tiene logros', 'Tu viaje y tus fotos siguen guardados.'],
+  otro: ['No podemos enseñar este resumen', 'Tu viaje y tus fotos siguen guardados.'],
+}
 
 /** «{ciudad} {anio}» → «Lanzarote 2026»: los nombres de los logros llevan huecos que se rellenan con el destino y el año del escalón. Nunca sale una llave suelta. */
 export function rellenarNombre(nombre: string | null | undefined, ciudad: string, anio: string | number | null | undefined): string | null {
@@ -115,6 +122,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V97d §6) «cargando» (esperando, también los reintentos), «listo» o «fallo» (tres intentos sin respuesta: [Reintentar]). Nunca «no hay nada» por datos que no han llegado.
   const [fase, setFase] = useState<'cargando' | 'listo' | 'fallo'>(ejemplo ? 'listo' : 'cargando')
   const [intento, setIntento] = useState(0)
+  const [sinResumen, setSinResumen] = useState<string | null>(null)
   const [hojaSorpresas, setHojaSorpresas] = useState(false)
   const [album, setAlbum] = useState(false)
   // (V38, V79) Tocar un logro de viajero, una medalla o una colección abre SU ficha: la misma pieza de la pestaña Logros (`FichaHoja` / `FichaGrande`, dentro de HojasDeLogros), no una copia. Lo ganado (`useGanados`) es lo mismo que enseña esa pestaña.
@@ -148,9 +156,14 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         if (!vivo) return
         setResumen((p) => r ?? p)
         setViajero((p) => v ?? p)
+        const motivo = e ? null : motivoDelEstado(tripId)
         if (e) {
           setEstado((p) => e ?? p)
           setFase('listo')
+        } else if (motivo) {
+          // (V99b) El servidor ha contestado que no, con su motivo: repetir no cambia nada; se dice qué pasa.
+          setSinResumen(motivo)
+          setFase((f) => (estadoGuardado(tripId) ? 'listo' : f === 'listo' ? f : 'fallo'))
         } else if (n < 3) {
           olvidarPeticionDelEstado(tripId)
           reloj = window.setTimeout(() => vivo && pedir(n + 1), n * 1500)
@@ -160,6 +173,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
       })
     }
     setFase((f) => (f === 'fallo' ? 'cargando' : f))
+    setSinResumen(null)
     pedir(1)
     return () => {
       vivo = false
@@ -363,9 +377,9 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         fase === 'fallo' ? (
           <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-sin-conexion style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
             <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
-            <span style={{ font: "400 26px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>No se ha podido cargar tu resumen</span>
-            <span style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Comprueba la conexión e inténtalo de nuevo.</span>
-            <button type="button" data-reintentar-resumen onClick={() => setIntento((n) => n + 1)} style={{ ...BOTON_ORO, height: 52, padding: '0 28px', border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>Reintentar</button>
+            <span data-motivo-del-resumen={sinResumen ?? undefined} style={{ font: "400 26px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>{sinResumen ? (SIN_RESUMEN[sinResumen] ?? SIN_RESUMEN.otro)[0] : 'No se ha podido cargar tu resumen'}</span>
+            <span style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)', textWrap: 'balance' as never }}>{sinResumen ? (SIN_RESUMEN[sinResumen] ?? SIN_RESUMEN.otro)[1] : 'Comprueba la conexión e inténtalo de nuevo.'}</span>
+            {!sinResumen && <button type="button" data-reintentar-resumen onClick={() => setIntento((n) => n + 1)} style={{ ...BOTON_ORO, height: 52, padding: '0 28px', border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>Reintentar</button>}
           </div>
         ) : esperaLarga ? (
           <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-cargando style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4' }}>

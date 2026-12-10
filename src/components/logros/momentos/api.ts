@@ -98,6 +98,10 @@ export function olvidarPeticionDelEstado(tripId: string | null): void {
   if (tripId) enVuelo.delete(tripId)
 }
 
+/** (V99b) Por qué el servidor dijo que no a este viaje (`ok: false` con motivo): no se reintenta a ciegas, se enseña. Null = contestó bien o no contestó. */
+const motivos = new Map<string, string>()
+export const motivoDelEstado = (tripId: string | null): string | null => (tripId ? (motivos.get(tripId) ?? null) : null)
+
 export async function pedirEstado(tripId: string | null): Promise<EstadoLogros | null> {
   if (datosDePrueba.estado) return completar(datosDePrueba.estado, true)
   if (!tripId) return null
@@ -107,6 +111,9 @@ export async function pedirEstado(tripId: string | null): Promise<EstadoLogros |
   const p = conLimite(
     (async () => {
       const r = await llamar<EstadoLogros>(`/api/logros/estado?trip_id=${encodeURIComponent(tripId)}`)
+      const motivo = r && !r.ok ? (r as { motivo?: string }).motivo : undefined
+      if (motivo) motivos.set(tripId, motivo)
+      else motivos.delete(tripId)
       if (!r?.ok) return null
       guardarEnCache(`estado:${tripId}`, r)
       return completar(r)

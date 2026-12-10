@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Chapa } from '../dibujos'
 import { IC_ESCALONES, IC_UNICOS } from '../dibujos/iconosDashboard'
 import { pedirMiColeccion, type LogroDeColeccion, type MiColeccionDatos } from './destino/api'
@@ -7,12 +7,11 @@ import { BotonVolver, Esperando, FONDO_PAPEL, useCarga } from './destino/piezas'
 import './destino/destino.css'
 import { Capa } from './Capa'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
-import { CruzDeHoja } from '../../ui/CruzDeHoja'
 
 /**
  * «MI COLECCIÓN» (8C2; M1 y M2 de «Mi vitrina»): los logros de viajero, página a página (un grupo por página, con 9 huecos de 3 × 3; un grupo con más logros sigue en otra página).
- * Lo que ya tienes sale con su chapa del Dashboard y sus puntitos de avance; lo que falta, como un hueco con su icono. Tocar uno que ya tienes abre su ficha;
- * tocar un hueco dice cómo conseguirlo (solo la línea `como` de data/logros/viajero.json). El aro de arriba es lo conseguido sobre todo lo que se ve hoy.
+ * Lo que ya tienes sale con su chapa del Dashboard y sus puntitos de avance; lo que falta, como un hueco con su icono. El aro de arriba es lo conseguido sobre todo lo que se ve hoy.
+ * (V99b) Un logro tiene UNA ficha, se abra desde donde se abra: tocar uno (lo tengas o no) abre la MISMA de «Todos mis logros» (`FichaHoja`), con su camino de niveles, «Lo que hace falta», «Lo que ganas» y «Tu historia».
  * Solo salen los logros encendidos de la Versión 1: el servidor ya los filtra (GET /api/logros/mi-coleccion).
  */
 /** ¿Tiene algo que enseñar en su chapa (ganado, o avanzado a poco a poco como los 12 meses)? */
@@ -21,7 +20,6 @@ const conAvance = (l: LogroDeColeccion): boolean => l.ganado || (l.avance != nul
 export default function MiColeccion({ pantalla }: { pantalla: PantallaDe<'mi_coleccion'> }): ReactNode {
   const datos = useCarga(pedirMiColeccion, [], 'pantalla:mi_coleccion')
   const volver = () => useLogrosPantallas.getState().volver()
-  const [abierto, setAbierto] = useState<LogroDeColeccion | null>(null)
   return (
     <Capa etiqueta="Mi colección" fondo={FONDO_PAPEL}>
       <div className="dst" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -33,8 +31,7 @@ export default function MiColeccion({ pantalla }: { pantalla: PantallaDe<'mi_col
           </span>
           {datos && <Aro avance={datos.numeros.avance} texto={`${datos.numeros.ganados} de ${datos.numeros.total}`} />}
         </div>
-        {!datos ? <Esperando cargando={datos === null} /> : <Paginas datos={datos} grupo={pantalla.grupo} abrir={(l) => (l.ganado && l.clave ? useLogrosPantallas.getState().abrir({ t: 'ficha', clave: l.clave }) : setAbierto(l))} />}
-        {abierto && <ComoConseguirlo logro={abierto} grupo={datos ? (datos.grupos.find((g) => g.id === abierto.grupo)?.nombre ?? '') : ''} cerrar={() => setAbierto(null)} />}
+        {!datos ? <Esperando cargando={datos === null} /> : <Paginas datos={datos} grupo={pantalla.grupo} abrir={(l) => useLogrosPantallas.getState().abrir({ t: 'ficha', clave: l.ganado && l.clave ? l.clave : `pendiente:${l.id}` })} />}
       </div>
     </Capa>
   )
@@ -130,21 +127,3 @@ function IconoDeHueco({ id }: { id: string }): ReactNode {
   )
 }
 
-/** La hoja de un hueco que aún no tienes: su chapa apagada, el grupo, el nombre y solo la línea de «cómo conseguirlo». */
-function ComoConseguirlo({ logro, grupo, cerrar }: { logro: LogroDeColeccion; grupo: string; cerrar: () => void }): ReactNode {
-  const hay = conAvance(logro)
-  const nombre = logro.nombre_logro ?? NOMBRE_DE_FAMILIA[logro.id] ?? ''
-  return (
-    <>
-      {/* (V93c §1) La ficha de lo que aún no se tiene, también a pantalla completa y con la X arriba a la derecha. */}
-      <div role="dialog" aria-modal="true" aria-label={nombre} data-como-conseguirlo style={{ position: 'fixed', inset: 0, zIndex: 41, background: '#FFFDF8', color: '#1C2230', padding: 'calc(env(safe-area-inset-top,0px) + 72px) 18px calc(env(safe-area-inset-bottom,0px) + 34px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', overflowY: 'auto' }}>
-        <CruzDeHoja onCerrar={cerrar} estilo={{ right: 8, top: 'calc(env(safe-area-inset-top,0px) + 8px)' }} />
-        <span style={{ marginTop: 8, display: 'flex', filter: hay ? 'none' : 'grayscale(1)', opacity: hay ? 1 : 0.45 }}>{/* (V98b) La ficha no cambia de tamaño: 138 × CIRCULO_IGUAL = los mismos 95 px de cuerpo que antes. */}<ChapaDe l={logro} tam={138} /></span>
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: COLOR_DE_GRUPO[logro.grupo] ?? 'rgba(28,34,48,.55)' }}>{grupo}</span>
-        <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>{nombre}</span>
-        {logro.como && <span style={{ font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.68)' }}>{logro.como}</span>}
-        {logro.avance && logro.avance.n > 0 && <span style={{ font: "600 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.6)' }}>{`${logro.avance.n} de ${logro.avance.total}`}</span>}
-      </div>
-    </>
-  )
-}
