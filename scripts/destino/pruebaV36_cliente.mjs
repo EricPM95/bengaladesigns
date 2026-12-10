@@ -28,7 +28,7 @@ console.log('1. Lo que se lee en el código')
   const contador = leer('src/dev/contadorSupabase.ts')
   debe(/__supabaseContador/.test(contador) && /console\.error/.test(contador) && /60_000/.test(contador), 'el contador existe, avisa en rojo y mira cada minuto')
   const cliente = sinComentarios(leer('src/lib/supabaseClient.ts'))
-  debe(/import\.meta\.env\.DEV \? crearFetchContado\(\)/.test(cliente) && /if \(import\.meta\.env\.DEV\) contarLlamadasAlServidor\(\)/.test(cliente), 'el cliente de Supabase solo usa el contador con `import.meta.env.DEV`')
+  debe(/import\.meta\.env\.DEV \? crearFetchContado\([^)]*\)/.test(cliente) && /if \(import\.meta\.env\.DEV\) contarLlamadasAlServidor\(\)/.test(cliente), 'el cliente de Supabase solo usa el contador con `import.meta.env.DEV`')
   for (const [f, re, texto] of [
     ['src/components/compartir/CompartidoHost.tsx', /CADA_MS = 300_000/, 'viaje compartido: respaldo cada 5 min'],
     ['src/components/presupuesto/GastosCompartidosHost.tsx', /CADA_MS = 600_000/, 'gastos: cada 10 min'],

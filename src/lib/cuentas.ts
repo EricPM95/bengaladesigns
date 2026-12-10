@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Session, User } from '@supabase/supabase-js'
-import { supabase } from './supabaseClient'
+import { supabase, fetchDeDesarrollo } from './supabaseClient'
 import { amigoPendiente, canjearInvitacion, codigoDeAmigoDeLaDireccion, codigoDeLaDireccion, guardarAmigoPendiente, guardarInvitacionPendiente, invitacionAceptada, invitacionPendiente, olvidarAmigoPendiente, olvidarInvitacionPendiente, registrarInvitado, verInvitacion } from './invitaciones'
 import { guardarFranjaDeUnion } from './franjaDeUnion'
 import { recargarSinApertura } from './recargarSinApertura'
@@ -344,7 +344,7 @@ async function tokenDeLaAnonima(anonima: AnonimaGuardada): Promise<string | null
   const url = import.meta.env.VITE_SUPABASE_URL
   const clave = import.meta.env.VITE_SUPABASE_ANON_KEY
   if (!url || !clave) return null
-  const aparte = createClient(url, clave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
+  const aparte = createClient(url, clave, { ...(fetchDeDesarrollo ? { global: { fetch: fetchDeDesarrollo } } : {}), auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
   const { data, error } = await aparte.auth.refreshSession({ refresh_token: anonima.refreshToken })
   return error ? null : (data.session?.access_token ?? null)
 }

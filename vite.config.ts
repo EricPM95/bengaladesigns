@@ -38,6 +38,9 @@ function paginaUnete(): Plugin {
   }
 }
 
+// (V97g2) El interruptor del servidor (PERMITIR_SUPABASE_REAL=1) también abre el del cliente.
+if (process.env.PERMITIR_SUPABASE_REAL === '1') process.env.VITE_PERMITIR_SUPABASE_REAL = '1'
+
 // https://vite.dev/config/
 export default defineConfig({
   // (V20) La versión de la app (el commit) para «Cuéntanos»: en Vercel, el commit del despliegue; en local, «local».

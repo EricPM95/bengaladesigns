@@ -7,6 +7,8 @@
  *
  * Uso: `createClient(url, clave, { ...medirSupabase('admin') })` → `{ global: { fetch } }` o nada.
  */
+import { enDesarrolloServidor, fetchSinSupabaseReal, interruptorPuesto } from '../shared/dev/sinSupabaseReal.js'
+
 const ROJO = '\x1b[31m'
 const SIN_COLOR = '\x1b[0m'
 const MINUTO_MS = 60000
@@ -86,9 +88,13 @@ const medidores = new Map()
  * Un solo temporizador por cliente, sin mantener vivo el proceso.
  */
 export function medirSupabase(nombre = 'servidor', env = process.env) {
-  if (!esDesarrollo(env)) return {}
+  // (V97g2) En desarrollo y sin PERMITIR_SUPABASE_REAL=1 el cliente no sale al Supabase de verdad (rechaza `*.supabase.co`); en producción, nada cambia.
+  const sinReal = enDesarrolloServidor(env) && !interruptorPuesto(env.PERMITIR_SUPABASE_REAL)
+  const base = (...a) => globalThis.fetch(...a)
+  if (!esDesarrollo(env)) return sinReal ? { global: { fetch: fetchSinSupabaseReal(base, { activo: true, aviso: (t) => console.warn(`[supabase] ${t}`) }) } } : {}
   if (!medidores.has(nombre)) {
     const m = crearMedidor({
+      fetchBase: fetchSinSupabaseReal(base, { activo: sinReal, aviso: (t) => console.warn(`[supabase] ${t}`) }),
       escribir: (linea) => console.log(nombre === 'servidor' ? linea : linea.replace('(servidor)', `(servidor · ${nombre})`)),
       limiteKb: Number(env.SUPABASE_MEDIDOR_KB_MIN) || 2048,
       limitePeticiones: Number(env.SUPABASE_MEDIDOR_PETICIONES_MIN) || 120,
