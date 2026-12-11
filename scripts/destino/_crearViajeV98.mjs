@@ -53,7 +53,7 @@ export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaF
   await app.esp(5200)
   await foto('01_origen_destino')
   anota('con los dos puestos, [Trazar ruta] está activo y sale el arco', (await ev("document.querySelector('[data-trazar-ruta]')?.getAttribute('aria-disabled') === 'false'")) && (await ev("Boolean(document.querySelector('[data-curva]'))")))
-  const chip = await ev("document.querySelector('[data-tiempo-de-viaje]')?.getAttribute('data-tiempo-de-viaje') ?? null")
+  const chip = null // (V102c) el primer paso ya no enseña el tiempo
   await ev("document.querySelector('[data-trazar-ruta]').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
   // 2. El transporte.
   anota('salen los transportes con su tiempo', await esperar("/≈\\s*\\d/.test(document.querySelector('[data-transportes]')?.innerText ?? '') && /Cómo quieres llegar/.test(document.querySelector('[data-titulo-paso]')?.innerText ?? '')", 120))

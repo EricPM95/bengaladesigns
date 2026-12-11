@@ -82,7 +82,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
           )}
           {title === DIA_POR_ORGANIZAR ? (
             <>
-              <p data-titulo-del-dia="1" className="min-h-[20px] font-display text-[18px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
+              <p data-titulo-del-dia="1" className="line-clamp-2 min-h-[22px] font-display text-[20px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
               <p data-anade-tus-sitios="1" className="text-[12.5px] leading-snug text-text/55">{AÑADE_TUS_SITIOS}</p>
             </>
           ) : sinNombre ? (
@@ -93,12 +93,12 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
                 event.stopPropagation()
                 onPonleNombre()
               }}
-              className="self-start text-left font-display text-[18px] italic leading-[1.08] text-text/45"
+              className="self-start text-left font-display text-[20px] italic leading-[1.08] text-text/45"
             >
               Ponle nombre
             </button>
           ) : (
-            <p data-titulo-del-dia="1" className="min-h-[20px] font-display text-[18px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
+            <p data-titulo-del-dia="1" className="line-clamp-2 min-h-[22px] font-display text-[20px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
           )}
           {pasado && (
             <p data-dia-hecho={hizoAlgo ? '1' : undefined} data-dia-ya-paso={hizoAlgo ? undefined : '1'} className="text-[11.5px] font-medium leading-snug text-text/60">

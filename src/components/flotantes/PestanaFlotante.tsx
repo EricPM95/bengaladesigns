@@ -77,6 +77,8 @@ export function PestanaFlotante(): ReactNode {
         alignItems: 'center',
         padding: '6px 0',
         zIndex: debajo ? 30 : 99,
+        // (V102c) Con una ventana, hoja o aviso encima, la pestaña NO SE VE: el z-index solo no basta (la ventana dibujada dentro de la pantalla del viaje queda encerrada en su capa mientras esta se funde y la pestaña, que cuelga del body, salía por encima).
+        visibility: debajo ? 'hidden' : 'visible',
         touchAction: 'manipulation',
         overscrollBehavior: 'none',
         color: ORO_CLARO,

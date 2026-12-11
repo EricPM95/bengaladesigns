@@ -489,11 +489,13 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
   // ── La cabecera: «jue 23» y el título del día (si es día de viaje, su trayecto al lado) ──
   const ojo = `${formatWeekdayAbbrEs(dateIso)} ${Number(dateIso.slice(8, 10))}`
-  const tituloDelNombre = tituloDeHoy.titulo.includes('→') ? tituloSinHorasSiYaNoEsVerdad(day.curatedTitle ?? day.city, day, null) : tituloDeHoy.titulo
+  // (V102c) El nombre que la persona le puso al día manda también aquí (y no se recorta ni se cambia).
+  const puesto = route.nombresDeDias?.[day.id]
+  const tituloDelNombre = !puesto && tituloDeHoy.titulo.includes('→') ? tituloSinHorasSiYaNoEsVerdad(day.curatedTitle ?? day.city, day, null) : tituloDeHoy.titulo
   // (V93d) El nombre del día de la vuelta es «Vuelves a casa»; aquí, en HOY, es hoy.
   const tituloLimpio = tituloDelNombre === DIA_DE_VUELTA ? HOY_VUELVES : tituloDelNombre
   // (HOY1, H14) El día de vuelta sin paradas lleva la tarjeta «Hoy vuelves a casa»: la cabecera no repite el título.
-  const tituloCabecera = sinParadasDeVuelta && tarjetaVuelve ? `Último día en ${route.destination}` : tituloLimpio
+  const tituloCabecera = !puesto && sinParadasDeVuelta && tarjetaVuelve ? `Último día en ${route.destination}` : tituloLimpio
   const cabecera = info.cargado || esVuelta ? <CabeceraHoy ojo={ojo} titulo={tituloCabecera} sub={tituloDeHoy.viaje ?? viajeDelDia(route, day)} /> : <CabeceraHoy ojo={ojo} titulo=" " />
 
   // ── El pase: con cobro y sin pase, el día de llegada es la tarjeta P3 y, si la prueba ya se gastó, solo la tarjeta de la 12 ──
@@ -591,7 +593,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
   // ── La cabecera (Completa 1 a 9): arriba de todo, sola ──
   const cabeceraDeHoy = aTuAire ? (
-    <CabeceraHoy ojo={`${ojo} · a tu aire`} titulo="Hoy libre" />
+    <CabeceraHoy ojo={`${ojo} · a tu aire`} titulo={puesto ?? 'Hoy libre'} />
   ) : sinParadasDeVuelta ? (
     cabecera
   ) : bienvenida ? (
@@ -599,7 +601,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <CabeceraHoy ojo={`${ojo} · llegada a ${route.destination}`} titulo={tituloLimpio} />
   ) : esVuelta && tarjetaDeVuelta ? (
     // (V86g) La tarjeta de la vuelta ya dice «Hoy vuelves a casa»: la cabecera de la página no repite el título.
-    <CabeceraHoy ojo={`${ojo} · último día`} titulo={usaTarjetaDeVuelta ? `Último día en ${route.destination}` : 'Hoy vuelves a casa'} />
+    <CabeceraHoy ojo={`${ojo} · último día`} titulo={puesto ?? (usaTarjetaDeVuelta ? `Último día en ${route.destination}` : 'Hoy vuelves a casa')} />
   ) : comidaDeAhora && siguiente ? (
     <CabeceraHoy ojo={ojoDeParada(dateIso, tituloLimpio)} titulo={comidaDeAhora.mealTime === 'dinner' ? 'Hora de cenar' : 'Hora de comer'} />
   ) : paradas.length > 0 ? (

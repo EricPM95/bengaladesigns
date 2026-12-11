@@ -15,9 +15,7 @@ import { useUnirseUi } from '../../store/useUnirseUi'
 import { botonChampan } from '../../lib/marcaBoton'
 import { BOTON_ORO } from '../ui/botonesOro'
 import { MAPA_FIJO } from './mapaFijo'
-import { tiempoDeViaje } from './tiempoDeViaje'
 import { useTransportFeasibility } from '../../hooks/useTransportFeasibility'
-import { useRouteStore } from '../../store/useRouteStore'
 import { cityCode, countryOf } from './cityCode'
 import { aPantalla, cargarTierraDelMapa, curvaEntre, encuadrar, proyectar, type Camara } from './mapaMundo'
 import { buscar } from '../../lib/busqueda'
@@ -96,11 +94,8 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
   const [aviso, setAviso] = useState<{ destino: string; estado: 'enviando' | 'hecho' | 'error'; texto?: string } | null>(null)
   const [, setCuadro] = useState(0)
   const reducir = useMemo(reducirMovimiento, [])
-  // (V98 b) El tiempo de viaje del primer paso («≈ 1 h 50 en avión»): de la MISMA respuesta que usa la pantalla de transporte (`useTransportFeasibility` la guarda por pareja: una sola pregunta) y de la MISMA cuenta (`tiempoDeViaje.ts`).
-  // Sin dato fiable, no se pone nada (ver `tiempoDeViaje`).
-  const arquetipo = useRouteStore((st) => st.archetype)
-  const { feasibility } = useTransportFeasibility(!enTransporte && origin && destination ? origin : null, !enTransporte && origin && destination ? destination : null)
-  const tiempo = useMemo(() => (origin && destination ? tiempoDeViaje(feasibility, arquetipo, origin, destination.name) : null), [feasibility, arquetipo, origin, destination])
+  // (V102c) La fila pequeña de debajo de [Trazar ruta] se quitó (repetía el título; el tiempo sale en el transporte). Esta pregunta se queda: adelanta la respuesta (guardada por pareja) y el transporte sale al momento.
+  useTransportFeasibility(!enTransporte && origin && destination ? origin : null, !enTransporte && origin && destination ? destination : null)
 
   // --- el mapa: la cámara y los gestos ---
   const cam = useRef<Camara>({ cx: EUROPA[0], cy: EUROPA[1], span: SPAN_INICIAL })
@@ -718,19 +713,6 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
         >
           Trazar ruta
         </button>
-        {/* (V98 b, Design 03) Con origen y destino: la ruta en una pastilla y el tiempo de viaje, el MISMO que enseña la pantalla de transporte (`tiempoDeViaje.ts`); sin dato fiable, solo la ruta. */}
-        {listo && !escribiendo && (
-          <div data-chips-ruta style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <span style={{ height: 28, padding: '0 12px', borderRadius: 999, background: '#F3ECDD', display: 'flex', alignItems: 'center', font: "600 12px 'Geist'", color: '#6E5018' }}>
-              {origin?.name} → {destination?.name}
-            </span>
-            {tiempo && (
-              <span data-tiempo-de-viaje={tiempo.texto} style={{ height: 28, padding: '0 12px', borderRadius: 999, background: '#F3ECDD', display: 'flex', alignItems: 'center', font: "600 12px 'Geist'", color: '#6E5018' }}>
-                {tiempo.texto}
-              </span>
-            )}
-          </div>
-        )}
           </>
         )}
       </div>

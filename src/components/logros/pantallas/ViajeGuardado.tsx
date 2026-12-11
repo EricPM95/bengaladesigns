@@ -110,7 +110,7 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
                 <button key={d.id} type="button" onClick={() => viaje && salirAlViaje(() => abrirDiaDelViaje(viaje, d.id))} data-dia-del-viaje={d.dayNumber} className="flex h-[92px] w-[150px] flex-none flex-col items-start gap-1.5 rounded-[20px] bg-[#FFFDF8] px-3.5 py-3 text-left" style={{ boxShadow: '0 8px 18px -14px rgba(28,34,48,.45)' }}>
                   <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#8A6A2C' }}>DÍA {d.dayNumber}</span>
                   <span className="overflow-hidden" style={{ font: "400 17px/1.1 'Instrument Serif',serif", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                    {tituloSinHorasSiYaNoEsVerdad(d.curatedTitle ?? d.title, d, null)}
+                    {viaje?.route.nombresDeDias?.[d.id] ?? tituloSinHorasSiYaNoEsVerdad(d.curatedTitle ?? d.title, d, null)}
                   </span>
                 </button>
               ))}

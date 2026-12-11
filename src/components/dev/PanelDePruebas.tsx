@@ -3,6 +3,7 @@ import type { Route } from '../../lib/types'
 import { useRouteStore } from '../../store/useRouteStore'
 import { usePruebasUi } from '../../store/usePruebasUi'
 import { useModoPruebas } from '../../store/useModoPruebas'
+import { useFlotantes } from '../flotantes/flotantes'
 import { ponerDoradoDePrueba, quitarDoradoDePrueba, ubicacionAhora, useDoradoDePrueba } from '../../lib/doradoDePrueba'
 import { fijarVersion, pagoActivo } from '../../lib/pago'
 import { esEntornoDePrueba } from '../../lib/recomendaciones'
@@ -84,6 +85,7 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
 
   const pago = pagoActivo()
   const lluvia = lluviaDePruebaActiva()
+  const { debajo } = useFlotantes()
   const inicio = route.answers.dateRange?.start ?? null
   const estado = getTodayTripStatus(route, simulada ?? undefined)
   const ultimo = route.days[route.days.length - 1]
@@ -95,6 +97,8 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
         type="button"
         onClick={abrir}
         data-panel-pruebas="1"
+        // (V102c) Con una ventana, hoja o aviso encima, no se ve (la misma condición que la pestaña flotante).
+        style={{ visibility: debajo ? 'hidden' : 'visible' }}
         className="fixed bottom-[92px] left-3 z-40 h-8 rounded-full border border-dashed border-text/35 bg-bg-card/95 px-3 text-[12px] font-medium text-text/70 shadow-sm backdrop-blur-sm"
       >
         Pruebas

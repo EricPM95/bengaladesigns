@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react'
  * LOS BOTONES FLOTANTES (Tanda 10N4 §0b): el lápiz de la propuesta y el botón de los logros se ven en TODAS las pantallas del viaje (RUTA, DÍAS, EXPLORAR también
  * a pantalla completa, las fichas, RESERVAS, el presupuesto, HOY…). Un solo sitio decide dos cosas:
  *
- *  1. SI SE VEN O SE QUEDAN DEBAJO. Solo se quedan debajo (`debajo`) mientras haya una HOJA o una ventana abierta que los taparía mal: cualquier `role="dialog"`
+ *  1. SI SE VEN O NO (V102c: con `debajo`, la pestaña y el botón «Pruebas» se ESCONDEN). Solo se esconden (`debajo`) mientras haya una HOJA o una ventana abierta que los taparía mal: cualquier `role="dialog"`
  *     que no sea una pantalla entera marcada con `data-flotantes` (EXPLORAR a pantalla completa, el presupuesto, las cuentas, el alojamiento…), los `alertdialog`,
  *     `[data-hoja]` y el `Modal`. En cuanto se cierra, vuelven.
  *  2. CUÁNTO SUBEN para no tapar los botones de abajo de la pantalla en la que están (`alto`): HOY ya marcaba los suyos; cualquier pantalla marca los suyos con
@@ -96,9 +96,19 @@ function visible(e: Element): boolean {
   return c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.02
 }
 
+/** (V102c) Una hoja que está ENTRANDO (aún transparente o fuera de la pantalla) no cuenta todavía: se vuelve a mirar en cada fotograma un rato, para que la pestaña no se quede encima hasta el siguiente medio segundo. */
+let fotogramasEntrando = 0
+const FOTOGRAMAS_DE_ENTRADA = 60
+
 function medir(): void {
   if (typeof document === 'undefined') return
-  const debajo = Array.from(document.querySelectorAll(HOJAS)).some(visible)
+  const hojas = Array.from(document.querySelectorAll(HOJAS))
+  const debajo = hojas.some(visible)
+  if (debajo || !hojas.some((e) => e.getClientRects().length > 0)) fotogramasEntrando = 0
+  else if (fotogramasEntrando < FOTOGRAMAS_DE_ENTRADA) {
+    fotogramasEntrando++
+    window.requestAnimationFrame(pedir)
+  }
   const base = 88 // (V42) la misma altura en todas las pestañas (HOY ya no sube la columna)
   const vh = window.innerHeight
   const sonda = document.createElement('div')

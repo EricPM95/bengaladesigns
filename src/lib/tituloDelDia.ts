@@ -12,6 +12,7 @@ import type { DayPlan, Route, Stop } from './types'
  * Se calcula al enseñarlo, con las paradas que el día YA tiene (no cambia qué paradas van en cada día) y no se guarda en el viaje. Sin horas.
  *
  * LA REGLA (los nombres salen del dato del destino: `grupos_dia` y el `grupo_dia` de cada sitio, nunca del código):
+ *  0. (V102c) Si la persona cambió el nombre del día («···» › «Cambiar el nombre», `route.nombresDeDias`), manda ese en cualquier día; y ese sí se guarda en el viaje.
  *  1. Si el viajero le puso nombre al día (`nameByUser`), manda el suyo. Un día que añadió él con «+ Añadir día» se llama como lo escribió.
  *  2. Un día de excursión (de día entero) se llama «Excursión desde Roma»; sus paradas no se cuentan.
  *  3. Se cuenta cuántas paradas del día hay de cada grupo. Cuentan los sitios, los paseos por barrio y los paseos libres; no cuentan la comida y la cena, las pausas, los «pasas por…»,
@@ -166,6 +167,8 @@ export function esNombreDeLaExcursionDeOtroDia(route: Pick<Route, 'days'>, day: 
 
 /** El nombre de un día (título y trayecto). `grupos` null: el destino no los trae y todo queda como siempre. */
 export function nombreDelDia(route: Route, diaGuardado: DayPlan, grupos: GruposDelDestino | null): NombreDelDia {
+  const puesto = route.nombresDeDias?.[diaGuardado.id]
+  if (puesto) return { titulo: puesto, viaje: viajeDelDia(route, diaGuardado), ponleNombre: false }
   // (V18) Un nombre que es de OTRO día («Dia 2 Lunes» en el jueves 12) no se enseña: el día se nombra como si no tuviera nombre propio. Los que el viajero escribió no se tocan.
   const day: DayPlan = esNombreDeOtroDia(route, diaGuardado) ? { ...diaGuardado, curatedTitle: undefined, title: diaGuardado.ownDay ? `Tu día en ${diaGuardado.city || route.destination}` : diaGuardado.userAdded ? FREE_DAY_DEFAULT_NAME : diaGuardado.city } : diaGuardado
   if (esNombreDeLaExcursionDeOtroDia(route, diaGuardado)) return { titulo: `Excursión desde ${diaGuardado.city}`, viaje: grupos ? viajeDelDia(route, diaGuardado) : null, ponleNombre: false }
@@ -212,7 +215,9 @@ export function useNombreDeDias(route: Route): (day: DayPlan) => NombreDelDia {
 }
 
 /** El nombre que el viajero le dio a un día (para empezar «Cambiar el nombre» con él); vacío si el título lo calcula la app. */
-export function nombrePropioDelDia(day: DayPlan | undefined): string {
+export function nombrePropioDelDia(day: DayPlan | undefined, route?: Pick<Route, 'nombresDeDias'>): string {
+  const puesto = day ? route?.nombresDeDias?.[day.id] : undefined
+  if (puesto) return puesto
   return day && (day.nameByUser || day.userAdded) ? (day.curatedTitle ?? day.title ?? '') : ''
 }
 

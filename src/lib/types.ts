@@ -1009,6 +1009,9 @@ export interface Route {
   isPreview?: boolean
   /** true para rutas creadas desde la pantalla de acceso rápido de desarrollo (sin Claude) — DIAS/RESERVAS muestran un estado vacío. */
   isDevQuickRoute?: boolean
+  /** (V102c) El nombre que la persona le ha puesto a un día («···» › «Cambiar el nombre»), por `day.id`. Va aparte del título del motor (`title` / `curatedTitle`, que usa la lógica de excursiones y reservas):
+   * manda al enseñarlo (`nombreDelDia`) y se queda al reorganizar, recuperar o rehacer el viaje. Sin entrada, el nombre de siempre. */
+  nombresDeDias?: Record<string, string>
   /** Tanda 6y: `manual` = la ruta que monta el viajero («Quiero hacerla yo»): días vacíos, la app no mete nada sola y nunca pasa por la caché de rutas. Ausente o `auto` = la nuestra. */
   planMode?: 'auto' | 'manual'
   /** El centro de la ciudad de destino (Tanda 6y): lo pone la ruta a mano, que no tiene paradas de las que sacarlo, para que el mapa de RUTA, DÍAS y EXPLORAR salga centrado en la ciudad. */

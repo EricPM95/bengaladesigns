@@ -289,6 +289,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
                   // (P2c) Durante el viaje, «Eliminar día» solo en los días futuros; con el viaje acabado, en ninguno (la opción no sale).
                   onDelete={!sePuedeQuitarElDia(route, day.id, simuladaIso, modoPruebas) ? undefined : isDayPinned(route, reservations, day) ? null : () => setRemoveDayId(day.id)}
                   onAddPlaces={() => openAddFlow(day.id)}
+                  // (V102c) «Cambiar el nombre», en todos los días.
+                  onRename={() => setNameSheet({ dayId: day.id })}
                   // (10S7) «Reorganizar este día»: solo con pase (sin pase no sale) y no para quien solo recomienda (ese menú ni se pinta).
                   onReorganize={conPase && sePuedeReorganizar(day) ? () => void reorganizarDias([day.id], { avisar: true }) : undefined}
                   // (Tanda 10N4 §3) «Añadir una excursión» hace lo mismo que el interruptor [Roma | Excursión]: solo cabe donde el día lleva interruptor (no en el de llegada ni en el de vuelta).
@@ -302,7 +304,6 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
                     isFreeDay(day) || day.userAdded
                       ? {
                           onAddPlaces: () => openAddFlow(day.id),
-                          onRename: () => setNameSheet({ dayId: day.id }),
                           onMoveBefore: canMoveDay(route, day.id, -1) && !isDayPinned(route, reservations, day) ? () => moveFreeDay(day.id, -1) : null,
                           onMoveAfter: canMoveDay(route, day.id, 1) && !isDayPinned(route, reservations, day) ? () => moveFreeDay(day.id, 1) : null,
                         }
@@ -370,7 +371,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         <DayNameSheet
           title={nameSheet.dayId ? 'Cambiar el nombre' : 'Añadir un día'}
           example={excursionInfo.dayNameExample}
-          initialName={nameSheet.dayId ? nombrePropioDelDia(route.days.find((day) => day.id === nameSheet.dayId)) : ''}
+          initialName={nameSheet.dayId ? nombrePropioDelDia(route.days.find((day) => day.id === nameSheet.dayId), route) : ''}
           confirmLabel={nameSheet.dayId ? 'Guardar' : 'Crear día'}
           onClose={() => setNameSheet(null)}
           onConfirm={(name) => {

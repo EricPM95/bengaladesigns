@@ -6,7 +6,6 @@ import { ICONOS_OPCION, OpcionTarjeta, type TonoOpcion } from '../../ui/HojaOpci
 /** Las acciones de un día libre (decisión del usuario, 2026-09-28). */
 export interface FreeDayMenuActions {
   onAddPlaces: () => void
-  onRename: () => void
   onMoveBefore: (() => void) | null
   onMoveAfter: (() => void) | null
 }
@@ -33,6 +32,8 @@ interface DayMenuProps {
   freeDay?: FreeDayMenuActions
   /** «Añadir lugares» en los días que no son libres (abre EXPLORAR para añadir a ese día). En un día libre es `freeDay.onAddPlaces`. */
   onAddPlaces?: () => void
+  /** (V102c) «Cambiar el nombre»: en TODOS los días (con ruta, de viaje, de excursión o libre). */
+  onRename?: () => void
   excursion?: DayMenuExcursion
   /** (10S7) «Reorganizar este día»: solo con pase y para quien puede editar (undefined: la opción no sale). */
   onReorganize?: () => void
@@ -44,9 +45,9 @@ interface DayMenuProps {
 
 /**
  * Menú "···" de CABECERA de un día completo (a diferencia de StopMenu.tsx, que es por parada), como el 02 de `Piezas/Hojas Opciones` de Design (Tanda 10N4 §3): «Añadir lugares», «Añadir una excursión»
- * y, la última y en rojo, «Eliminar día». En un día libre, además, cambiar el nombre y moverlo; en el que tiene cambios, recuperarlo.
+ * «Cambiar el nombre» (V102c, en todos) y, la última y en rojo, «Eliminar día». En un día libre, además, moverlo; en el que tiene cambios, recuperarlo.
  */
-export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDay, onBackToProposed, onReorganize, titulo = 'Este día', motivoNoEliminar = 'Está fijado por una reserva', soloEliminar }: DayMenuProps) {
+export function DayMenu({ onDelete, freeDay, onAddPlaces, onRename, excursion, onRestoreDay, onBackToProposed, onReorganize, titulo = 'Este día', motivoNoEliminar = 'Está fijado por una reserva', soloEliminar }: DayMenuProps) {
   const ciudad = useNombreDelDestino()
   // (LZ2b1) Ningún texto de Roma en un viaje a Lanzarote: los ejemplos de abajo son los de la isla.
   const deCoche = esDestinoDeCoche(ciudad)
@@ -80,9 +81,9 @@ export function DayMenu({ onDelete, freeDay, onAddPlaces, excursion, onRestoreDa
             (excursion.cabe
               ? extra(cerrar, 'arena', ICONOS_OPCION.mochila, excursion.modo === 'excursion' ? `Volver a ${ciudad}` : 'Añadir una excursión', excursion.modo === 'excursion' ? 'Deja la excursión y vuelve al plan de la ciudad' : deCoche ? 'La Graciosa, Fuerteventura…' : 'Pompeya, Florencia, la Costa Amalfitana…', excursion.onCambiar, true)
               : extra(cerrar, 'arena', ICONOS_OPCION.mochila, 'Añadir una excursión', excursion.motivo, null))}
+          {onRename && extra(cerrar, 'azul', ICONOS_OPCION.cambiar, 'Cambiar el nombre', 'Ponle el nombre que quieras', onRename)}
           {freeDay && (
             <>
-              {extra(cerrar, 'azul', ICONOS_OPCION.cambiar, 'Cambiar el nombre', 'Ponle el nombre que quieras', freeDay.onRename)}
               {extra(cerrar, 'gris', ICONOS_OPCION.arriba, 'Mover el día antes', freeDay.onMoveBefore ? 'Un día antes en el viaje' : 'Ya es el primero', freeDay.onMoveBefore)}
               {extra(cerrar, 'gris', ICONOS_OPCION.abajo, 'Mover el día después', freeDay.onMoveAfter ? 'Un día más tarde en el viaje' : 'Ya es el último', freeDay.onMoveAfter)}
             </>

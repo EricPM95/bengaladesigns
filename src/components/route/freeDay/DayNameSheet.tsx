@@ -5,8 +5,8 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 
 /**
- * La ventana del nombre del día (decisión del usuario, 2026-09-28): solo el título, el campo y el botón. Vacío, el día se
- * llama "Día libre". La misma ventana cambia el nombre de un día libre.
+ * La ventana del nombre del día (decisión del usuario, 2026-09-28): solo el título, el campo y el botón. Sirve para añadir
+ * un día y (V102c) para cambiar el nombre de cualquiera; vacío, vuelve el nombre de siempre (un día añadido, "Día libre").
  */
 export function DayNameSheet({ title, initialName = '', example, confirmLabel, onConfirm, onClose }: { title: string; initialName?: string; example?: string | null; confirmLabel: string; onConfirm: (name: string) => void; onClose: () => void }) {
   const [name, setName] = useState(initialName)

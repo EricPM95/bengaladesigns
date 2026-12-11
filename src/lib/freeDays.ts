@@ -271,12 +271,43 @@ export function originalRouteOf(route: Route): NonNullable<Route['originalRoute'
   return JSON.parse(JSON.stringify({ days, answers: route.answers })) as NonNullable<Route['originalRoute']>
 }
 
+/** (V102c) Los nombres puestos por la persona sin el de `dayId` (o con él cambiado); sin ninguno, el campo desaparece. */
+function conNombrePuesto(route: Route, dayId: string, nombre: string): Route {
+  const { [dayId]: _antes, ...resto } = route.nombresDeDias ?? {}
+  void _antes
+  const nombres = nombre ? { ...resto, [dayId]: nombre } : resto
+  const { nombresDeDias: _todos, ...sin } = route
+  void _todos
+  return Object.keys(nombres).length > 0 ? { ...sin, nombresDeDias: nombres } : sin
+}
+
+/** (V102c) Al rehacer el viaje (cambio de fechas o de vuelo) los días son nuevos: cada nombre puesto va al día del mismo número (el de la vuelta, al de la vuelta); un día añadido por la persona conserva su id. */
+export function nombresTrasRehacer(antes: Route, despues: Route): Route['nombresDeDias'] {
+  const salida: Record<string, string> = {}
+  for (const [id, nombre] of Object.entries(antes.nombresDeDias ?? {})) {
+    const viejo = antes.days.find((day) => day.id === id)
+    if (!viejo) continue
+    const nuevo =
+      despues.days.find((day) => day.id === id && day.userAdded) ??
+      (viejo.isReturnLeg ? despues.days.find((day) => day.isReturnLeg) : despues.days.find((day) => day.dayNumber === viejo.dayNumber && !day.isReturnLeg))
+    if (nuevo) salida[nuevo.id] = nombre
+  }
+  return Object.keys(salida).length > 0 ? salida : undefined
+}
+
 export function renameDay(route: Route, dayId: string, name: string): Route {
   const typed = name.trim().slice(0, FREE_DAY_NAME_MAX)
+  const dia = route.days.find((day) => day.id === dayId)
+  if (!dia) return route
+  // (V102c) «Cambiar el nombre» sale en TODOS los días. En un día del motor (con ruta, de viaje o de excursión) el nombre se guarda aparte y el título del motor no se toca; vacío, vuelve el de siempre.
+  // Los días que ya eran del viajero (añadidos, de una ruta a mano o ya bautizados) siguen como antes, salvo si son de excursión (su título es el que dice qué excursión es).
+  const suyo = (dia.userAdded || dia.nameByUser || isManualRoute(route)) && dia.dayType !== 'excursion' && dia.interruptor?.mode !== 'excursion'
+  if (!suyo) return conNombrePuesto(route, dayId, typed)
+  const base = conNombrePuesto(route, dayId, '')
   const title = typed || FREE_DAY_DEFAULT_NAME
   // Ruta a mano: dejar el nombre vacío devuelve el día a su nombre por fecha («lun 13 oct») o «Día 1» (manualDayTitle).
-  if (!typed && isManualRoute(route)) return { ...route, days: route.days.map((day) => (day.id === dayId ? { ...day, nameByUser: false } : day)) }
-  return { ...route, days: route.days.map((day) => (day.id === dayId ? { ...day, title, curatedTitle: title, nameByUser: true } : day)) }
+  if (!typed && isManualRoute(base)) return { ...base, days: base.days.map((day) => (day.id === dayId ? { ...day, nameByUser: false } : day)) }
+  return { ...base, days: base.days.map((day) => (day.id === dayId ? { ...day, title, curatedTitle: title, nameByUser: true } : day)) }
 }
 
 /** ¿Se puede mover el día libre un puesto antes / después? Nunca al sitio del Día 1 ni al del día de vuelta. */

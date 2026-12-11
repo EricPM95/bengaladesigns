@@ -57,6 +57,7 @@ import {
   withDayColors,
   originalRouteOf,
   renameDay as renameDayIn,
+  nombresTrasRehacer,
   suggestedTimeFor,
   timeForStopAfter,
   userAddedDays,
@@ -1250,7 +1251,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       // (10N5) Cambiar las fechas rehace la ruta: el aviso de los demás dice «ha cambiado las fechas del viaje (del 11 al 15 de noviembre)», no la lista de lo que se movió.
       // (Tanda 10N9) Si lo que rehace los días es «Guardar el vuelo» del administrador (mismas fechas), el aviso sigue siendo ese: UNO, con la ida y la vuelta juntas, no un «ha rehecho la ruta» aparte.
       const sigueElVuelo = Boolean(state.keepBookingsOnNextRoute && state.route && (state.route.ultimoCambio as { accion?: { tipo?: string } } | null | undefined)?.accion?.tipo === 'vuelo' && JSON.stringify(state.route.answers.dateRange ?? null) === JSON.stringify(colored.answers?.dateRange ?? state.route.answers.dateRange ?? null))
-      const route = conUltimoCambio(state.route, { ...colored, ...avisosHeredados, ...(sigueElVuelo ? { ultimoCambio: state.route!.ultimoCambio } : {}), ...(state.keepBookingsOnNextRoute ? camposDelViajero(state.route) : {}), editedManually: false, originalRoute: originalRouteOf(colored) }, state.keepBookingsOnNextRoute && state.route && !sigueElVuelo ? { tipo: 'fechas' } : null)
+      const route = conUltimoCambio(state.route, { ...colored, ...avisosHeredados, ...(sigueElVuelo ? { ultimoCambio: state.route!.ultimoCambio } : {}), ...(state.keepBookingsOnNextRoute ? camposDelViajero(state.route) : {}), ...(state.keepBookingsOnNextRoute && state.route?.nombresDeDias ? { nombresDeDias: nombresTrasRehacer(state.route, colored) } : {}), editedManually: false, originalRoute: originalRouteOf(colored) }, state.keepBookingsOnNextRoute && state.route && !sigueElVuelo ? { tipo: 'fechas' } : null)
       // (V37) La copia original se guarda aparte, en este móvil (no viaja dentro del viaje): ver copiaOriginal.ts.
       guardarCopiaOriginal(route.id, route.originalRoute, true, true) // (V37b) la original de verdad: se sube una vez con el próximo guardado
       return {
@@ -2243,7 +2244,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 // antes de rehacerla se le pregunta. Se envuelven las acciones en vez de marcarlo en cada una.
 const MANUAL_EDIT_ACTIONS = [
   'convertDayType', 'selectDayExcursion', 'declineHalfDayExcursion', 'addBlankDayExcursion', 'placeExcursion', 'replaceDayExact', 'removeStop', 'reorderStops', 'reorderDays', 'deleteDay',
-  'addFreeDay', 'removeFreeDay', 'renameDay', 'moveFreeDay',
+  // (V102c: cambiar el nombre de un día NO es tocar la ruta: sin copia del día, sin «Recuperar este día» y sin preguntar al rehacerla.)
+  'addFreeDay', 'removeFreeDay', 'moveFreeDay',
   'moveStopToDay', 'updateStopTime', 'addStop', 'replaceStop', 'insertStopAt', 'seedDayStops', 'colocarLinea', 'aplicarOpsDeDia',
   'addSuggestedStop', 'markDidntMakeCutAdded', 'addPlaceToDay', 'setMealRestaurant', 'aplicarRutaRecomendada',
 ] as const

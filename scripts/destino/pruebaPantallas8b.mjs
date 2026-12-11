@@ -344,7 +344,7 @@ console.log('8. Tanda 8B5: fotos elegidas, medalla nueva, Patrimonio con número
   debe((rv5 + leer('src/components/logros/momentos/datosDelResumenViaje.ts')).includes('lineaDeSecretos') && !/secretos encontrados`/.test(rv5), 'resumen', 'el resumen del viaje usa la misma línea de secretos')
   // Las fotos elegidas
   const tabla = JSON.parse(leer('data/dias/roma/_fotos.json'))
-  const nuevas = { 'Foro Romano y Palatino': 'dia_foro_romano_y_palatino.jpg', 'Arco de Constantino': 'dia_arco_de_constantino.jpg', Panteón: 'dia_panteon.jpg', 'Piazza Navona': 'dia_piazza_navona.jpg', 'Museos Vaticanos y Capilla Sixtina': 'dia_museos_vaticanos.jpg', 'Columna de Trajano': 'dia_columna_de_trajano.jpg' }
+  const nuevas = { 'Foro Romano y Palatino': 'dia_foro_romano_y_palatino.jpg', 'Arco de Constantino': 'dia_arco_de_constantino.jpg', Panteón: 'dia_panteon.jpg', 'Piazza Navona': 'dia_piazza_navona.jpg', 'Museos Vaticanos y Capilla Sixtina': 'dia_museos_vaticanos_escalera.jpg', 'Columna de Trajano': 'dia_columna_de_trajano.jpg' }
   for (const [lugar, archivo] of Object.entries(nuevas)) {
     const f = tabla.fotos.find((x) => x.archivo === archivo)
     debe(f && f.lugares.includes(lugar) && f.fuente === 'Unsplash' && f.autor && f.enlace && f.credito?.autor && !f.fechas, 'fotos', `${lugar}: foto propia con autor, enlace y licencia, sin fechas`)
