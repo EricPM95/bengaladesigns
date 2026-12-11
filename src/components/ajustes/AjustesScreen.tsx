@@ -281,9 +281,9 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
       )}
       {hojaMoneda && <HojaMonedaViajero etiqueta="Ajustes" onCerrar={() => setHojaMoneda(false)} z={90} />}
       {borrando && (
-        <div className="fixed inset-0 z-[90]" role="alertdialog" aria-modal="true" aria-label="Borrar la cuenta" data-borrar-dialogo>
+        <div className="fixed inset-0 z-[90] flex items-center justify-center px-[22px] py-4" role="dialog" aria-modal="true" aria-label="Borrar la cuenta" data-borrar-dialogo>
           <div className="hoja-fondo absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={() => setBorrando(false)} />
-          <div className="absolute left-[22px] right-[22px] top-[250px] mx-auto flex max-w-[420px] flex-col items-center gap-2.5 rounded-[26px] bg-[#FFFDF8] px-5 pb-[18px] pt-[22px] text-center">
+          <div className="relative flex max-h-full w-full max-w-[420px] flex-col items-center overflow-y-auto gap-2.5 rounded-[26px] bg-[#FFFDF8] px-5 pb-[18px] pt-[22px] text-center">
             <span aria-hidden="true" className="flex h-[52px] w-[52px] items-center justify-center rounded-full" style={{ background: 'oklch(0.52 0.19 25 / .12)', color: ROJO }}>
               <Icono nombre="papelera" size={24} grosor={1.8} />
             </span>

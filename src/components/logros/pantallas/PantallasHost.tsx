@@ -2,7 +2,7 @@ import { Suspense, type ComponentType, type ReactNode } from 'react'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { logrosActivos } from '../../../lib/logros'
 import { CapaOculta } from './Capa'
-import { PantallaDeCarga, useEsperaLarga } from '../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { useLogrosPantallas, type Pantalla } from './useLogrosPantallas'
 
 /**
@@ -35,30 +35,30 @@ export function PantallasHost(): ReactNode {
 function Encendido(): ReactNode {
   const pila = useLogrosPantallas((s) => s.pila)
   return (
-    <Suspense fallback={<EsperaDePantalla />}>
+    <>
       {pila.map((p, i) => {
         const Pantalla = perezosas[p.t]
         // Solo la de arriba está a la vista; las de debajo se quedan montadas (guardan su sitio en la lista) pero ocultas.
+        // (V102b §4) Cada pantalla espera SU archivo: antes un solo `Suspense` quitaba toda la pila y se veía el Perfil de debajo.
         return (
           <CapaOculta.Provider key={`${i}-${p.t}`} value={i !== pila.length - 1}>
-            <Pantalla pantalla={p} />
+            <Suspense fallback={i === pila.length - 1 ? <EsperaDePantalla pantalla={p} /> : null}>
+              <Pantalla pantalla={p} />
+            </Suspense>
           </CapaOculta.Provider>
         )
       })}
-    </Suspense>
+    </>
   )
 }
 
-/** (V97d) Mientras se baja el archivo de la pantalla que se abre: nada los primeros ~0,5 s (si baja antes, no se ve nada) y después la pantalla de carga, en marino en las zonas azules (vitrina, sitios únicos, presumir). */
+/** Mientras se baja el archivo de la pantalla que se abre: tapa desde el primer fotograma (V102b §4) y, pasados ~0,5 s, la pantalla de carga (V97d); en marino en las zonas azules. */
 const AZULES = new Set<Pantalla['t']>(['sitios_unicos', 'presumir'])
-function EsperaDePantalla(): ReactNode {
-  const arriba = useLogrosPantallas((s) => s.pila[s.pila.length - 1])
-  const larga = useEsperaLarga(true)
-  if (!larga || !arriba) return null
-  const marino = AZULES.has(arriba.t) || (arriba.t === 'todos' && (arriba.pestana ?? 'vitrina') === 'vitrina')
+function EsperaDePantalla({ pantalla }: { pantalla: Pantalla }): ReactNode {
+  const marino = AZULES.has(pantalla.t) || (pantalla.t === 'todos' && (pantalla.pestana ?? 'vitrina') === 'vitrina')
   return (
-    <div data-espera-de-pantalla className="fixed inset-0 z-[80]">
-      <PantallaDeCarga tono={marino ? 'marino' : 'crema'} />
+    <div data-espera-de-pantalla>
+      <EsperaCompleta tono={marino ? 'marino' : 'crema'} onCerrar={() => useLogrosPantallas.getState().volver()} />
     </div>
   )
 }
@@ -72,7 +72,7 @@ export function precargarPantallasDeLogros(): void {
   if (precalentadas || !logrosActivos()) return
   precalentadas = true
   const pedir = () => {
-    for (const t of ['todos', 'ficha', 'pasaporte', 'vuelta_mundo', 'destino', 'viaje'] as const) void cargadores[t]().catch(() => undefined)
+    for (const t of ['todos', 'ficha', 'pasaporte', 'vuelta_mundo', 'destino', 'viaje', 'mi_coleccion', 'coleccion', 'sitios_unicos', 'presumir', 'previos', 'mapa_plano'] as const) void cargadores[t]().catch(() => undefined)
   }
   const ric = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback
   if (ric) ric(pedir)

@@ -1,4 +1,5 @@
 import { llamar } from '../../../../lib/logros'
+import { conReintentos } from '../../../../lib/conReintentos'
 import { guardarEnCache, leerEnCache } from '../../../../lib/logrosEnCache'
 
 /** Lo que devuelve `GET /api/logros/previos` (server/logros/pantallas/previos.js). */
@@ -58,8 +59,13 @@ export const pasaporteGuardado = (): RespuestaPasaporte | null => {
   const g = leerEnCache<RespuestaPasaporte>('pasaporte2')
   return g?.ok ? g : null
 }
-export const pedirPasaporte = async (): Promise<RespuestaPasaporte | null> => {
-  const r = await llamar<RespuestaPasaporte>('/api/logros/pasaporte2')
+/**
+ * CADA CUÁNTO: una vez al abrir el pasaporte (o su mapa grande). (V102b) Si falla y NO hay nada guardado que enseñar, se reintenta solo como mucho 3 veces (a 1,5, 4 y 8 s) y se para; con algo guardado, un solo intento.
+ * CUÁNTO BAJA: ~3-15 KB por intento. `sigue` deja de insistir si la pantalla ya se ha cerrado.
+ */
+export const pedirPasaporte = async (sigue?: () => boolean): Promise<RespuestaPasaporte | null> => {
+  const pedir = () => llamar<RespuestaPasaporte>('/api/logros/pasaporte2')
+  const r = pasaporteGuardado() ? await pedir() : await conReintentos(pedir, sigue)
   if (r?.ok) guardarEnCache('pasaporte2', r)
   return r
 }

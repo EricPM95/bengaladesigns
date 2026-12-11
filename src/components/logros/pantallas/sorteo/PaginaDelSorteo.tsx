@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Capa } from '../Capa'
+import { EsperaCompleta } from '../../../ui/EsperaCompleta'
 import { useLogrosPantallas, type PantallaDe } from '../useLogrosPantallas'
 import { miles } from '../perfil/util'
 import { pedirSorteo, type EstadoDelSorteo } from './api'
@@ -95,7 +96,7 @@ export default function PaginaDelSorteo({ pantalla: _pantalla }: { pantalla: Pan
           </div>
 
           {s === 'error' && <p className="px-6 pt-10 text-center text-[15px] text-text/65">No se ha podido abrir el sorteo. Vuelve a probar.</p>}
-          {s === null && <p className="px-6 pt-10 text-center text-[15px] text-text/55">Un momento…</p>}
+          {s === null && <EsperaCompleta onCerrar={() => useLogrosPantallas.getState().volver()} />}
           {datos && (
             <div className="flex flex-col gap-3 px-4 pt-3.5">
               <div className="flex items-center gap-3.5 rounded-[22px] bg-[#FFFDF8] px-4 py-3.5" style={{ border: '1.5px solid #D2A845', boxShadow: '0 12px 22px -16px rgba(139,101,24,.7)' }}>

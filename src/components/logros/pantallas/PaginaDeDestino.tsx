@@ -1,5 +1,6 @@
 import { BloqueDorados } from '../dorados/BloqueDorados'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
 import { CUERPO_PX, tamDeEmblemaEnLista, tamDeInsigniaEnLista, tamDeSelloEnLista } from '../dibujos/cuerpos'
@@ -7,7 +8,7 @@ import { lineaDeSecretos } from '../momentos/textosResumen'
 import { pedirDestino, type ColeccionDePagina, type PaginaDeDestinoDatos, type SelloDePagina } from './destino/api'
 import { useFotoDeDestino } from './destino/useFotoDeDestino'
 import { COLOR_DE_GRADO, FONDO_DE_DESTINO, FONDO_POR_DEFECTO, conDe } from './destino/formato'
-import { Esperando, FONDO_PAPEL, useCarga } from './destino/piezas'
+import { FONDO_PAPEL, useCarga } from './destino/piezas'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import './destino/destino.css'
 import { Capa } from './Capa'
@@ -37,20 +38,23 @@ export default function PaginaDeDestino({ pantalla }: { pantalla: Pagina }): Rea
   const destino = alias?.destino ?? pantalla.destino
   const resaltar = pantalla.resaltar ?? alias?.resaltar ?? null
   const tripId = useSyncStore((s) => s.activeTripId) ?? null
-  const datos = useCarga(() => pedirDestino(destino, tripId), [destino, tripId], `pantalla:destino:${destino}:${tripId ?? ''}`)
+  const [intento, setIntento] = useState(0)
+  const datos = useCarga(() => pedirDestino(destino, tripId), [destino, tripId, intento], `pantalla:destino:${destino}:${tripId ?? ''}`)
   const volver = () => useLogrosPantallas.getState().volver()
+  // (V102b §4) Mientras carga, solo la pantalla de carga.
+  if (!datos) {
+    return (
+      <Capa etiqueta="Página de un destino" fondo={FONDO_PAPEL}>
+        <EsperaCompleta onCerrar={volver} onReintentar={datos === false ? () => setIntento((n) => n + 1) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="Página de un destino" fondo={FONDO_PAPEL}>
       <div className="dst" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         {/* (V93c §1) La página de un destino se cierra con la X de arriba a la derecha, siempre a la vista (sin flecha de volver). */}
-        <CruzDeHoja onCerrar={volver} sobreFoto={Boolean(datos)} datos={{ 'data-cerrar-destino': '' }} estilo={{ right: 8, top: 4 }} />
-        {!datos ? (
-          <div style={{ paddingTop: 56 }}>
-            <Esperando cargando={datos === null} />
-          </div>
-        ) : (
-          <Contenido datos={datos} resaltar={resaltar} />
-        )}
+        <CruzDeHoja onCerrar={volver} sobreFoto datos={{ 'data-cerrar-destino': '' }} estilo={{ right: 8, top: 4 }} />
+        <Contenido datos={datos} resaltar={resaltar} />
       </div>
     </Capa>
   )

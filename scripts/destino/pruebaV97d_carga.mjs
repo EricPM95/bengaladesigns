@@ -53,9 +53,9 @@ if (va('codigo')) {
   const host = leer('src/components/logros/pantallas/PantallasHost.tsx')
   debe(!/Suspense fallback=\{null\}/.test(host) && /EsperaDePantalla/.test(host) && /precargarPantallasDeLogros/.test(host), 'carga-host', 'las pantallas de logros ya no se abren con un hueco (fallback null): carga tras 0,5 s y precarga en reposo')
   const perfil = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
-  debe(/esperandoGanados/.test(perfil) && /<ConCarga cargando cubre=\{false\}/.test(perfil), 'carga-perfil', 'el Perfil espera al perfil y a lo ganado antes de pintarse (nunca la tarjeta «Mis logros» apareciendo después)')
-  for (const f of ['src/components/logros/pantallas/TodosMisLogros.tsx', 'src/components/logros/pantallas/SitiosUnicos.tsx', 'src/components/logros/pantallas/TarjetaParaPresumir.tsx', 'src/components/logros/ficha/ListaDeColeccion.tsx', 'src/components/logros/pantallas/todos/FichaGrande.tsx', 'src/components/logros/pantallas/destino/piezas.tsx']) {
-    debe(/EsperandoCarga/.test(leer(f)) && !/Un momento…/.test(sinCom(leer(f))), `carga-${f.split('/').pop()}`, `${f.split('/').pop()}: sin «Un momento…», con la pantalla de carga`)
+  debe(/esperandoGanados/.test(perfil) && /<EsperaCompleta /.test(perfil), 'carga-perfil', 'el Perfil espera al perfil y a lo ganado antes de pintarse (nunca la tarjeta «Mis logros» apareciendo después)')
+  for (const f of ['src/components/logros/pantallas/TodosMisLogros.tsx', 'src/components/logros/pantallas/SitiosUnicos.tsx', 'src/components/logros/pantallas/TarjetaParaPresumir.tsx', 'src/components/logros/ficha/ListaDeColeccion.tsx', 'src/components/logros/pantallas/todos/FichaGrande.tsx']) {
+    debe(/EsperandoCarga|EsperaCompleta/.test(leer(f)) /* (V102b) las pantallas enteras usan EsperaCompleta */ && !/Un momento…/.test(sinCom(leer(f))), `carga-${f.split('/').pop()}`, `${f.split('/').pop()}: sin «Un momento…», con la pantalla de carga`)
   }
   const cargando = leer('src/components/layout/CargandoApp.tsx')
   debe(/PantallaDeCarga/.test(cargando), 'carga-arranque', 'al abrir la app sale la misma pantalla de carga')

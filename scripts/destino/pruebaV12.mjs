@@ -106,7 +106,7 @@ console.log('2. El código')
   const guardado = leer('src/components/logros/pantallas/ViajeGuardado.tsx')
   debe(/usePortadaDeViaje\(/.test(guardado) && !/urlParaMostrar\(fotos\[0\]\)/.test(guardado), 'portada', 'la portada de los recuerdos sigue la regla única de portada (V15), no la miniatura de la primera foto')
   const conX = [
-    'src/components/layout/NewTripSheet.tsx', 'src/components/route/dayDetail/WantInsideDialog.tsx', 'src/components/route/freeDay/DayNameSheet.tsx', 'src/components/route/DatesChangeDialog.tsx',
+    'src/components/route/dayDetail/WantInsideDialog.tsx', 'src/components/route/freeDay/DayNameSheet.tsx', 'src/components/route/DatesChangeDialog.tsx',
     'src/components/route/reservas/ReservedMarks.tsx', 'src/components/route/DateNoticesModal.tsx', 'src/components/route/SeasonCard.tsx',
     'src/components/propuesta/PropuestaEnviada.tsx', 'src/components/logros/momentos/CuerpoDeResumen.tsx' /* (V84) el resumen del día y el del viaje son UNA pieza, con su X */, 'src/components/logros/pantallas/PasaporteScreen.tsx',
     'src/components/logros/momentos/ResumenViaje.tsx',

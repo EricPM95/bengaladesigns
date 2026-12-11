@@ -24,6 +24,9 @@ export function Modal({ open, onClose, children }: ModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
+          // (V102b §5) Es una hoja como las demás: así `tecladoDeHojas` la sube por encima del teclado.
+          role="dialog"
+          aria-modal="true"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

@@ -18,13 +18,16 @@ import { SORTEO_VISIBLE } from '../../../../lib/sorteo'
 import { TarjetaPasaporte } from './TarjetaPasaporte'
 import { useLogrosPantallas } from '../useLogrosPantallas'
 import { precargarPantallasDeLogros } from '../PantallasHost'
-import { ConCarga } from '../../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../../ui/EsperaCompleta'
+import { conReintentos } from '../../../../lib/conReintentos'
 import { pedirPerfil, type PerfilLogros } from './api'
 import { ElegirTitulo } from './ElegirTitulo'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
 import { ExpEnPequeno } from './NivelYBarra'
 import { VitrinaDelPerfil } from './VitrinaDelPerfil'
 import { TarjetaMisLogros } from './TarjetaMisLogros'
+import { TarjetaPrimerViaje } from './TarjetaPrimerViaje'
+import { empezarViajeNuevo } from '../../../../lib/nuevoViaje'
 import { ponerTituloYa, useGanados, useTituloElegido } from '../todos/api'
 import { trasGuardar } from '../../../../lib/avisoDeFallo'
 import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
@@ -96,7 +99,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     void (async () => {
       // (V99) Si hay algo guardándose (un título, la vitrina), se pide después: así no llega lo de antes del toque.
       await trasGuardar()
-      const [p, uid] = await Promise.all([pedirPerfil(), uidDeLaSesion()])
+      // (V102b) Sin nada guardado que enseñar, un fallo se reintenta solo (como mucho 3 veces y se para); con el Perfil ya a la vista, un intento. ~5 KB por intento.
+      const [p, uid] = await Promise.all([leerPerfilGuardado() ? pedirPerfil() : conReintentos(pedirPerfil, () => vivo), uidDeLaSesion()])
       if (!vivo) return
       // Lo guardado era de otra cuenta: fuera.
       if (guardado && uid && guardado.uid !== uid) setPerfil((prev) => (prev === guardado.perfil ? null : prev))
@@ -159,6 +163,12 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const anchoDeTarjeta = enFila.length + (antes > 0 ? 1 : 0) <= 1 ? '100%' : '60%'
   const eliminar = (viaje: ResumenViaje) => pedirEliminar(viaje, fotos ? (fotos.get(viaje.id) ?? 0) : null)
   const abrirDentro = (viaje: ResumenViaje) => (conLogros ? abrir({ t: 'viaje', tripId: viaje.id }) : onAbrirAlbum(viaje.id))
+
+  // (V102b §3) La tarjeta del primer viaje: directo a «Origen Destino».
+  const crearViaje = () => {
+    usePerfilUi.getState().cerrar()
+    empezarViajeNuevo()
+  }
 
   // «Mis viajes»: sale igual con y sin los datos del servidor. (V93c §3) El viajero sin ningún viaje (ni de antes de la app) es el ÚNICO bloque que no ve: lo demás del Perfil sale igual, a cero.
   const hayViajes = viajes.length > 0 || antes > 0
@@ -258,7 +268,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   // (V97d) NUNCA un Perfil a medias que luego salta: sin nada guardado, ni el perfil vacío de mentira ni la tarjeta «Mis logros» apareciendo después. Se espera (con la pantalla de carga si pasa de ~0,5 s) hasta tener el perfil y lo ganado;
   // si lo ganado no puede llegar, el Perfil sale sin esa tarjeta; si el perfil no puede llegar, el esqueleto de siempre con los viajes de este móvil.
   const esperandoGanados = !perfilInicial && !ganados && estadoDeGanados !== 'error'
-  if ((!perfil && !falloElPerfil) || (perfil && esperandoGanados)) return <ConCarga cargando cubre={false} tono="crema">{null}</ConCarga>
+  if ((!perfil && !falloElPerfil) || (perfil && esperandoGanados)) return <EsperaCompleta onCerrar={() => usePerfilUi.getState().cerrar()} />
   if (!perfil) {
     return (
       <>
@@ -308,18 +318,22 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
 
       {vistaDeViajes}
 
-      <div style={{ margin: '40px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ margin: hayViajes ? '40px 20px 0' : '22px 20px 0', display: 'flex', flexDirection: 'column', gap: 22 }}>
+        {/* (V102b §2, pantalla A) Sin ningún viaje: «Tu primer viaje empieza aquí» y las dos tarjetas de destinos van primero; con un viaje, el orden de siempre. */}
+        {!hayViajes && <TarjetaPrimerViaje onCrear={crearViaje} />}
+        {!hayViajes && filaDeTarjetas}
+
         {/* (V96c, PV1) «Mis logros»: entre «Mis viajes» y «Mi vitrina»; las cifras de la MISMA cuenta que «Todos mis logros». Sin los datos de lo ganado aún, no sale (nunca ceros falsos). */}
         {ganados && <TarjetaMisLogros g={ganados} onAbrir={() => abrir({ t: 'todos', pestana: 'todos' })} />}
 
         {/* (V83, PV1) «Mi vitrina» mucho más grande: las 3 medallas reales de los logros elegidos sobre su peana; sin «+». (V96c) Al tocar una pieza, su ficha en grande; el título o la flecha (V99), «Todos mis logros» en «Mi vitrina». */}
-        <VitrinaDelPerfil recientes={perfil.vitrina.recientes} onAbrirPieza={(clave) => abrir({ t: 'ficha', clave })} onAbrir={() => abrir({ t: 'todos', pestana: 'vitrina' })} />
+        <VitrinaDelPerfil recientes={perfil.vitrina.recientes} nueva={ganados?.total === 0} onAbrirPieza={(clave) => abrir({ t: 'ficha', clave })} onAbrir={() => abrir({ t: 'todos', pestana: 'vitrina' })} />
 
         {/* (10P, 1.8) Un solo «Mi pasaporte»: lo visitado, con su mapa en el círculo. */}
         <TarjetaPasaporte pasaporte={perfil.pasaporte} onAbrir={() => abrir({ t: 'pasaporte' })} />
 
         {/* (V83, PV1) Fuera la bola grande: una fila con DOS tarjetas del mismo tamaño, «¿A dónde te apetece ir?» y «La vuelta al mundo». */}
-        {filaDeTarjetas}
+        {hayViajes && filaDeTarjetas}
 
         {/* El billete del sorteo, abajo del todo. */}
         {SORTEO_VISIBLE && perfil.sorteo && <BilleteDelSorteo sorteo={perfil.sorteo} onAbrir={() => abrir({ t: 'sorteo' })} />}

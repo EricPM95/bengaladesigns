@@ -1,4 +1,4 @@
-import { EsperandoCarga } from '../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Capa } from './Capa'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -29,6 +29,14 @@ export default function TodosMisLogros({ pantalla }: { pantalla: PantallaDe<'tod
     return () => useHojasDeLogros.getState().limpiar()
   }, [cargar])
   const oscura = pestana === 'vitrina'
+  // (V102b §4) Mientras carga, solo la pantalla de carga: ni pestañas ni cabecera.
+  if (!datos) {
+    return (
+      <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? '#1C2230' : '#F5EFE4'}>
+        <EsperaCompleta tono={oscura ? 'marino' : 'crema'} onCerrar={() => useLogrosPantallas.getState().volver()} onReintentar={estado === 'error' ? () => void cargar(true) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 62%)' : '#F5EFE4'}>
       <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', color: oscura ? '#FFFDF8' : '#1C2230' }}>
@@ -46,16 +54,8 @@ export default function TodosMisLogros({ pantalla }: { pantalla: PantallaDe<'tod
           {/* (V93c §1) Se cierra con la X de arriba a la derecha (sin flecha de volver). */}
           <CruzDeHoja enLinea oscura={oscura} onCerrar={() => useLogrosPantallas.getState().volver()} estilo={{ marginRight: 0, marginTop: 0 }} />
         </div>
-        {datos ? (
-          pestana === 'vitrina' ? (
-            <Vitrina g={datos} />
-          ) : (
-            <TodosLista g={datos} />
-          )
-        ) : (
-          estado === 'error' ? <p style={{ textAlign: 'center', font: "400 13.5px 'Geist'", color: oscura ? 'rgba(255,253,248,.6)' : 'rgba(28,34,48,.6)', margin: '40px 24px' }}>Todavía no hay logros que enseñar.</p> : <EsperandoCarga tono={oscura ? 'marino' : 'crema'} />
-        )}
-        {datos && <HojasDeLogros g={datos} />}
+        {pestana === 'vitrina' ? <Vitrina g={datos} /> : <TodosLista g={datos} />}
+        <HojasDeLogros g={datos} />
       </div>
     </Capa>
   )

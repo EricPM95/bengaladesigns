@@ -37,26 +37,11 @@ export function HojaUnirse({ onCerrar }: { onCerrar: () => void }): ReactNode {
   const [ocupado, setOcupado] = useState(false)
   const entrada = useRef<HTMLInputElement>(null)
   const arrastre = useArrastreParaCerrar(onCerrar)
-  const [subir, setSubir] = useState(0)
   const codigo = normalizarCodigo(texto).slice(0, LARGO)
   const completo = codigo.length === LARGO
 
-  useEffect(() => {
-    entrada.current?.focus()
-  }, [])
-  // Con el teclado abierto en el iPhone, la hoja sube con él (el botón [Unirme] nunca queda tapado).
-  useEffect(() => {
-    const vv = window.visualViewport
-    if (!vv) return undefined
-    const mirar = () => setSubir(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
-    mirar()
-    vv.addEventListener('resize', mirar)
-    vv.addEventListener('scroll', mirar)
-    return () => {
-      vv.removeEventListener('resize', mirar)
-      vv.removeEventListener('scroll', mirar)
-    }
-  }, [])
+  // (V102b §5) Primero sube la hoja; el teclado sale al tocar la casilla (sin foco solo al abrir). Con el teclado abierto la coloca `tecladoDeHojas` (toda hoja con `role=dialog aria-modal`):
+  // antes la hoja se subía ADEMÁS ella sola y, sumadas las dos subidas, el título y la casilla quedaban fuera de la pantalla.
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCerrar()
@@ -96,7 +81,7 @@ export function HojaUnirse({ onCerrar }: { onCerrar: () => void }): ReactNode {
           position: 'absolute',
           left: 0,
           right: 0,
-          bottom: subir,
+          bottom: 0,
           maxHeight: '92%',
           margin: '0 auto',
           maxWidth: 520,

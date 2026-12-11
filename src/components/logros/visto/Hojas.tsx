@@ -46,7 +46,7 @@ export function Capa({ children, onCerrar, etiqueta, z = 80 }: { children: React
     if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('hoja_visto')
   }, [])
   return createPortal(
-    <div data-visto="capa" role="dialog" aria-label={etiqueta} className="fixed inset-0 flex flex-col justify-end" style={{ zIndex: z }}>
+    <div data-visto="capa" role="dialog" aria-modal="true" aria-label={etiqueta} className="fixed inset-0 flex flex-col justify-end" style={{ zIndex: z }}>
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
       <div className="relative mx-auto flex w-full max-w-[520px] flex-col gap-2.5" style={{ animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both' }}>
         {children}

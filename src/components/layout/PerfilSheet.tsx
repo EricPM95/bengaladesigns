@@ -15,9 +15,8 @@ import { useNumeroFotos } from '../../lib/useNumeroFotos'
 import { viajePorId, viajesDelPerfil, type ResumenViaje } from '../../lib/viajesPerfil'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { Creditos } from '../perfil/Creditos'
-import { EsperandoCarga } from '../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../ui/EsperaCompleta'
 import { FichaDeViaje } from '../perfil/FichaDeViaje'
-import { NewTripSheet } from './NewTripSheet'
 
 /**
  * (8C2, Tanda 10N4) El cuerpo del Perfil —el único que hay—: con los logros encendidos lleva marco, EXP, vitrina, billete y pasaporte; apagados, solo su foto, su pasaporte de este móvil y sus viajes.
@@ -63,7 +62,6 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
   const albumDe = usePerfilUi((state) => state.albumDe)
   const abrirAlbum = usePerfilUi((state) => state.abrirAlbum)
   const cerrarAlbum = usePerfilUi((state) => state.cerrarAlbum)
-  const [newTripOpen, setNewTripOpen] = useState(false)
   const [anadirOpen, setAnadirOpen] = useState(false)
   const [creditosOpen, setCreditosOpen] = useState(false)
 
@@ -91,7 +89,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
             <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[132px] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
-                <Suspense fallback={<EsperandoCarga />}>
+                <Suspense fallback={<EsperaCompleta onCerrar={onClose} />}>
                   <CuerpoConLogros viajes={viajes} fotos={fotos} rutaAbiertaId={rutaAbierta?.id ?? null} onAbrirAlbum={abrirAlbum} onAbrirViaje={abrirViaje} />
                 </Suspense>
                 {/* Tanda 10N4: un solo Perfil para todos; los logros apagados solo le quitan lo de los logros. */}
@@ -121,8 +119,10 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
             flecha
             datos="crear-viaje"
             onClick={() => {
+              // (V102b §3) Directo a «Origen Destino», sin preguntar: el viaje de ahora se guarda igual (`empezarViajeNuevo`).
               setAnadirOpen(false)
-              setNewTripOpen(true)
+              onClose()
+              empezarViajeNuevo()
             }}
           />
           <OpcionTarjeta
@@ -153,16 +153,6 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
             />
           )}
         </HojaOpciones>
-      )}
-      {newTripOpen && (
-        <NewTripSheet
-          onConfirm={() => {
-            setNewTripOpen(false)
-            onClose()
-            empezarViajeNuevo()
-          }}
-          onCancel={() => setNewTripOpen(false)}
-        />
       )}
     </>
   )

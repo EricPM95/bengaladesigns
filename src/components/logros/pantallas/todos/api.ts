@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { llamar, type Momento } from '../../../../lib/logros'
+import { conReintentos } from '../../../../lib/conReintentos'
 import { guardarEnCache, leerEnCache, mismaRespuesta } from '../../../../lib/logrosEnCache'
 import { avisarFallo, cuantosToques, enCola, hayGuardados } from '../../../../lib/avisoDeFallo'
 
@@ -203,7 +204,9 @@ export const useGanados = create<Almacen>((set, get) => ({
     if (get().estado === 'cargando' || (!forzar && get().estado === 'listo')) return
     set({ estado: 'cargando' })
     const antes = cuantosToques()
-    const r = await llamar<Ganados>('/api/logros/ganados')
+    // (V102b) Sin nada guardado que enseñar, un fallo se reintenta solo (como mucho 3 veces, a 1,5, 4 y 8 s, y se para); con algo guardado, un intento. ~15-40 KB por intento.
+    const pedir = () => llamar<Ganados>('/api/logros/ganados')
+    const r = get().datos ? await pedir() : await conReintentos(pedir)
     // (V99) Si mientras llegaba se ha tocado algo que se guarda, esta respuesta puede ser de ANTES del toque: no pisa lo que se ve.
     if (r?.ok && (hayGuardados() || antes !== cuantosToques()) && get().datos) set({ estado: 'listo' })
     else if (r?.ok) {

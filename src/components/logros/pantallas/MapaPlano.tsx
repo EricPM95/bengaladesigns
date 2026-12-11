@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type Poi
 import { cargarBanderas } from '../../../lib/banderas'
 import { mismaRespuesta } from '../../../lib/logrosEnCache'
 import { Capa } from './Capa'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { pasaporteGuardado, pedirPasaporte, type RespuestaPasaporte } from './mundo/api'
 import { cargarPaises, reducirMovimiento, type Pais } from './mundo/paises'
 import {
@@ -114,6 +115,8 @@ function Recuadro({ iso, grupo, tierra, rellenos, abajo }: { iso: string; grupo:
 export default function MapaPlano({ pantalla: _pantalla }: { pantalla: PantallaDe<'mapa_plano'> }): ReactNode {
   const [datos, setDatos] = useState<RespuestaPasaporte | null>(() => pasaporteGuardado())
   const [catalogo, setCatalogo] = useState<Pais[] | null>(null)
+  const [fallo, setFallo] = useState(false)
+  const [intento, setIntento] = useState(0)
   const [t110, setT110] = useState<TierraPlana | null>(null)
   const [t50, setT50] = useState<TierraPlana | null>(null)
   const [dim, setDim] = useState(() => ({ vw: typeof window !== 'undefined' ? window.innerWidth : 844, vh: typeof window !== 'undefined' ? window.innerHeight : 390 }))
@@ -145,13 +148,18 @@ export default function MapaPlano({ pantalla: _pantalla }: { pantalla: PantallaD
   // Los datos: los del pasaporte (al instante lo último que se vio; por detrás, lo nuevo, una sola vez).
   useEffect(() => {
     let vivo = true
-    void pedirPasaporte().then((r) => vivo && r?.ok && setDatos((prev) => (prev && mismaRespuesta(prev, r) ? prev : r)))
+    void pedirPasaporte(() => vivo).then((r) => {
+      if (!vivo) return
+      if (!r?.ok) return setFallo(true)
+      setFallo(false)
+      setDatos((prev) => (prev && mismaRespuesta(prev, r) ? prev : r))
+    })
     void cargarPaises().then((p) => vivo && setCatalogo(p))
     void cargarBanderas()
     return () => {
       vivo = false
     }
-  }, [])
+  }, [intento])
   // Las costas: las de siempre al abrir y las de más detalle con un hueco libre.
   useEffect(() => {
     let vivo = true
@@ -447,6 +455,12 @@ export default function MapaPlano({ pantalla: _pantalla }: { pantalla: PantallaD
 
   return (
     <Capa etiqueta="MapaPlano" fondo={MAR}>
+      {(!datos || !t110) && (
+        <EsperaCompleta
+          onCerrar={() => useLogrosPantallas.getState().volver()}
+          onReintentar={!datos && fallo ? () => { setFallo(false); setIntento((n) => n + 1) } : undefined}
+        />
+      )}
       <style>{`@keyframes pmDrop{0%{transform:translateY(-14px);opacity:0}100%{transform:translateY(0);opacity:1}}`}</style>
       <div
         ref={raiz}

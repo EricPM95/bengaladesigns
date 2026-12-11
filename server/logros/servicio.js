@@ -1328,10 +1328,11 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   /** (LZ3) Los datos de logros que ve esta cuenta: sin los destinos ocultos (Lanzarote) si no es administrador. Sin `esAdminDeCuenta` o sin ocultos, todo igual que antes. */
   const datosParaCuenta = async (userId) => (ocultos.size === 0 ? datos : datosVisiblesPara(datos, ocultos, esAdminDeCuenta ? await esAdminDeCuenta(userId).catch(() => false) : false))
 
-  async function pasaporteDe(userId) {
+  // (V102b) `cargado`: lo que quien llama ya ha leído de la cuenta, para no leerlo dos veces (antes /pasaporte2 y /perfil hacían la carga entera dos veces: menos consultas = menos espera y menos sitios donde fallar).
+  async function pasaporteDe(userId, cargado = null) {
     const datos = await datosParaCuenta(userId)
-    const c = await cargar(userId)
-    const perfil = await repo.perfilDe(userId)
+    const c = cargado ? { ...cargado } : await cargar(userId)
+    const perfil = c.perfil ?? (await repo.perfilDe(userId))
     // (V90) Los destinos visitados en excursiones (de las rutas ya guardadas) que aún no están apuntados se apuntan aquí, para que el pasaporte los cuente.
     const deExcursiones = new Set((c.excursiones ?? []).flatMap((x) => [x.lugar, x.pais]))
     if (deExcursiones.size > 0) {

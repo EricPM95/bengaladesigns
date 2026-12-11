@@ -1,4 +1,4 @@
-import { EsperandoCarga } from '../../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../../ui/EsperaCompleta'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { Insignia, Sello, type GradoDeSello } from '../../dibujos'
 import { todayIso } from '../../../../lib/dateRange'
@@ -248,10 +248,11 @@ function ListasDeSitios({ datos, tituloConseguido, alTocar }: { datos: Coleccion
 function useDatosDeColeccion(destino: string, coleccion: string): ColeccionDentroDatos | null | false {
   const tripId = useSyncStore((s) => s.activeTripId) ?? null
   // Una vez al abrir la ficha (la misma clave de memoria que usaba «la colección por dentro»); lo último que se vio sale al instante.
-  return useCarga(() => pedirColeccion(destino, coleccion, tripId), [destino, coleccion, tripId], `pantalla:coleccion:${destino}:${coleccion}:${tripId ?? ''}`)
+  return useCarga(() => (coleccion ? pedirColeccion(destino, coleccion, tripId) : Promise.resolve(null)), [destino, coleccion, tripId], `pantalla:coleccion:${destino}:${coleccion}:${tripId ?? ''}`)
 }
 
-const Cargando = ({ hecho }: { hecho: boolean }): ReactNode => hecho ? <EsperandoCarga /> : <span style={{ margin: '40px 0', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No se ha podido cargar. Vuelve a probar.</span>
+/** Lo que se ve dentro de la ficha si no ha podido llegar (mientras llega, la ficha no se pinta: solo la pantalla de carga, V102b §4). */
+const NoLlego = (): ReactNode => <span style={{ margin: '40px 0', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No se ha podido cargar. Vuelve a probar.</span>
 
 /** F1, F2, F2b y F4: una colección. */
 function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: string; id: string; cerrar: () => void }): ReactNode {
@@ -272,10 +273,11 @@ function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: str
   const trozo = datos && tocado ? (() => { const k = datos.sitios.findIndex((x) => x.sitio === tocado); return k >= 0 ? geometriaDeBaldosa(id, datos.sitios.length, k) : null })() : null
   const completa = Boolean(c?.completa)
   const sub = c ? `${c.n} DE ${c.total}${completa ? ' · COMPLETA' : c.n === 0 ? ' · SIN EMPEZAR' : ''}` : ''
+  if (datos === null) return <EsperaCompleta onCerrar={cerrar} />
   return (
     <HojaGrande etiqueta={c?.nombre ?? 'Colección'} clave={`coleccion:${destino}:${id}`} cerrar={cerrar} vitrina={item?.balda ? vitrina : null} pie={item ? <PieDeFicha momento={item.momento} /> : null}>
       {!datos || !c ? (
-        <Cargando hecho={datos === null} />
+        <NoLlego />
       ) : (
         <>
           <span data-insignia-grande style={{ position: 'relative', margin: '4px 0 2px', display: 'flex', width: TAM, height: TAM, filter: c.n === 0 ? 'grayscale(1)' : 'none', opacity: c.n === 0 ? 0.55 : 1 }}>
@@ -316,10 +318,11 @@ function FichaDeMedalla({ g, destino, id, cerrar }: { g: Ganados; destino: strin
   const color = s?.grado ? COLOR_DE_GRADO[s.grado] : OCRE
   const sub = s ? (s.grado ? `${NOMBRE_DE_GRADO[s.grado] ?? s.grado} · ${s.nombre_grado ?? ''}`.toUpperCase() : 'POR CONSEGUIR') : ''
   const falta = s?.siguiente ? `Te faltan ${s.siguiente.faltan} ${s.siguiente.faltan === 1 ? u.uno : u.varios} para ${ARTICULO_DE_GRADO[s.siguiente.grado] ?? 'el'} ${s.siguiente.grado}` : s?.grado ? 'Has conseguido el grado más alto' : ''
+  if (pagina === null || (s && datos === null)) return <EsperaCompleta onCerrar={cerrar} />
   return (
     <HojaGrande etiqueta={s ? `Medalla ${s.nombre}` : 'Medalla'} clave={`sello:${destino}:${id}`} cerrar={cerrar} vitrina={item?.balda ? vitrina : null} pie={item ? <PieDeFicha momento={item.momento} /> : null}>
       {!s ? (
-        <Cargando hecho={pagina === null} />
+        <NoLlego />
       ) : (
         <>
           <span data-medalla-grande style={{ margin: '4px 0 2px', display: 'flex' }}>

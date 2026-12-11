@@ -23,7 +23,7 @@ console.log('1. El código')
   for (const f of ['src/components/ajustes/Avatar.tsx', 'src/components/compartir/CarasDelViaje.tsx', 'src/components/logros/pantallas/perfil/MarcoDeRango.tsx', 'src/components/ajustes/AjustarFoto.tsx']) debe(/FotoEncuadrada/.test(sinComentarios(leer(f))), 'avatar', `${path.basename(f)} pinta la foto con el componente único FotoEncuadrada`)
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
   // V97d: mientras baja el archivo, la pantalla de carga (tras 0,5 s), ya no el esqueleto.
-  debe(/<Suspense fallback=\{<EsperandoCarga/.test(sheet) && !/<Suspense fallback=\{cuerpoDeSiempre/.test(sheet), 'viejo', 'mientras baja el cuerpo con logros se ve el perfil nuevo vacío, no el viejo')
+  debe(/<Suspense fallback=\{<EsperaCompleta/.test(sheet) /* (V102b) */ && !/<Suspense fallback=\{cuerpoDeSiempre/.test(sheet), 'viejo', 'mientras baja el cuerpo con logros se ve el perfil nuevo vacío, no el viejo')
   const cuerpo = sinComentarios(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx'))
   debe(!/return cuerpoDeSiempre/.test(cuerpo) && /PerfilEsqueleto/.test(cuerpo), 'viejo', 'CuerpoConLogros sin datos pinta el esqueleto nuevo, no el viejo')
   const mig = leer('supabase/migrations/0044_perfil_foto_portadas.sql')
@@ -63,6 +63,9 @@ try {
 
   // 2.2 El perfil al abrirse NUNCA enseña el viejo (respuesta retrasada).
   // 10N5: con lo último guardado en el móvil el Perfil sale entero al instante (sin esqueleto): para ver el esqueleto hay que partir de un móvil sin nada guardado.
+  // Si la app ha arrancado en el Perfil (primera vez), se cierra: la medida empieza con el Perfil cerrado.
+  await E(`import('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })`)
+  await esp(600)
   await E(`localStorage.removeItem('trazo:perfil:ultimo:v1'); window.__retrasoDemo = { '/api/logros/perfil': 3500 }; true`)
   await E(`import('/src/store/usePerfilUi.ts').then((m) => { window.__perfilUi = m.usePerfilUi; m.usePerfilUi.getState().abrir(); return true })`)
   await E(`(() => {

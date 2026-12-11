@@ -6,6 +6,7 @@ import { fechaLarga } from '../../../lib/reclamar'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { usePerfilUi } from '../../../store/usePerfilUi'
 import { Capa } from './Capa'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { Globo, type Marca, type Objetivo, type Relleno } from './mundo/Globo'
 import { pasaporteGuardado, pedirPasaporte, type PaginaDePasaporte, type RespuestaPasaporte, type SelloDePagina, type ViajeSinSello } from './mundo/api'
 import { zoomParaPais } from './mundo/proyeccion'
@@ -106,19 +107,33 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   const yo = useMiNombreYFoto()
   const lado = Math.max(220, Math.min(322, (typeof window !== 'undefined' ? window.innerWidth : 390) - 44))
 
+  // (V102b §1) Un fallo se reintenta solo (`pedirPasaporte`: como mucho 3 veces) con la pantalla de carga; si aun así no llega, [Reintentar] (`intento`).
+  const [intento, setIntento] = useState(0)
   useEffect(() => {
     if (ejemplo) return undefined
     let vivo = true
-    void pedirPasaporte().then((r) => vivo && setDatos((prev) => (r?.ok ? (prev && prev !== 'error' && mismaRespuesta(prev, r) ? prev : r) : prev && prev !== 'error' ? prev : 'error')))
+    void pedirPasaporte(() => vivo).then((r) => vivo && setDatos((prev) => (r?.ok ? (prev && prev !== 'error' && mismaRespuesta(prev, r) ? prev : r) : prev && prev !== 'error' ? prev : 'error')))
     return () => {
       vivo = false
     }
-  }, [])
+  }, [intento])
+  const reintentar = () => {
+    setDatos(null)
+    setIntento((n) => n + 1)
+  }
+  // Solo estando en el fallo: al volver la red o a la app, se prueba otra vez.
   useEffect(() => {
-    if (!cubierta) return
-    const t = setTimeout(() => setCubierta(false), 2700)
-    return () => clearTimeout(t)
-  }, [cubierta])
+    if (datos !== 'error') return undefined
+    const otra = () => {
+      if (document.visibilityState === 'visible') reintentar()
+    }
+    window.addEventListener('online', otra)
+    document.addEventListener('visibilitychange', otra)
+    return () => {
+      window.removeEventListener('online', otra)
+      document.removeEventListener('visibilitychange', otra)
+    }
+  }, [datos])
 
   const paginas = useMemo(() => (datos && datos !== 'error' ? datos.paginas : []), [datos])
   const porIso = useMemo(() => new Map((catalogo ?? []).map((p) => [p.i, p])), [catalogo])
@@ -138,7 +153,12 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   // Cuando llegan los datos y el catálogo, se abre donde pide `pagina` (una sola vez).
   const [inicial, setInicial] = useState<{ lat: number; lng: number; z: number } | null>(null)
   useEffect(() => {
-    if (sembrado.current || !catalogo || !paginas.length) return
+    if (sembrado.current || !catalogo || !datos || datos === 'error') return
+    // Sin ninguna página (nada que visitar todavía): el globo, en Europa.
+    if (!paginas.length) {
+      setInicial((v) => v ?? { lat: 36, lng: 8, z: 1 })
+      return
+    }
     sembrado.current = true
     const pedida = pantalla.pagina
     let i = 0
@@ -156,7 +176,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         s = Math.floor(paginas[k].sellos.findIndex((x) => x.trip_id === trip) / SELLOS_POR_PAGINA)
       } else {
         // (V11) Ese viaje aún no tiene sello: se abre la página de su país y se dice qué hace falta (no se deja el sello «Por conseguir» sin explicación).
-        const falta = (datos && datos !== 'error' ? datos.viajes_sin_sello : undefined)?.find((v) => v.trip_id === trip)
+        const falta = datos.viajes_sin_sello?.find((v) => v.trip_id === trip)
         if (falta) {
           const kk = paginas.findIndex((p) => p.sellos.some((x) => x.destino === falta.destino))
           if (kk >= 0) i = kk
@@ -179,6 +199,15 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
     else if (c) setInicial(puntoDeLaPagina(paginas[i], c))
     else setInicial({ lat: 36, lng: 8, z: 1 })
   }, [catalogo, paginas, porIso, pantalla.pagina])
+
+  // (V102b §4) La pantalla sale entera de golpe: con sus datos, el globo colocado y las costas.
+  const listo = Boolean(datos && datos !== 'error' && inicial && tierra)
+  // La tapa del pasaporte empieza a abrirse cuando ya hay algo debajo (no mientras carga).
+  useEffect(() => {
+    if (!cubierta || !listo) return
+    const t = setTimeout(() => setCubierta(false), 2700)
+    return () => clearTimeout(t)
+  }, [cubierta, listo])
 
   const pagina = paginas[idx]
   const reales = pagina ? realesDe(pagina) : []
@@ -228,7 +257,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   // (otra, solo si se toca [Repetir el golpe]); nada al volver a una página ya estampada ([Ver mi sello]: ahí `estampar` no se pone); nada en el estudio (`ejemplo` y `__estudioVisor`: el visor ya hace sonar la suya);
   // y con «reducir movimiento» no hay golpe (`estampando` vacío) y por tanto tampoco sonido: el sonido sigue a la animación.
   const sonoPara = useRef('')
-  const hayGolpe = Boolean(estampando)
+  const hayGolpe = Boolean(estampando) && listo
   useEffect(() => {
     if (!estampar || ejemplo || (window as unknown as { __estudioVisor?: unknown }).__estudioVisor) return
     prepararSonido('sello_pasaporte') // los archivos listos antes de que caiga el sello
@@ -238,6 +267,14 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
     sonoPara.current = k
     void sonar('sello_pasaporte')
   }, [estampar, golpe, hayGolpe, ejemplo])
+
+  if (!listo) {
+    return (
+      <Capa etiqueta="PasaporteScreen" fondo="#F1E8D6">
+        <EsperaCompleta onCerrar={cerrar} onReintentar={datos === 'error' ? reintentar : undefined} mensaje="No se ha podido abrir tu pasaporte." />
+      </Capa>
+    )
+  }
 
   return (
     <Capa etiqueta="PasaporteScreen" fondo="#F1E8D6">
@@ -265,10 +302,8 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
               {yo.tieneNombre && <span style={{ font: "italic 400 24px/1 'Instrument Serif',serif", color: '#FFF1D6' }}>de {yo.nombre}</span>}
             </span>
             <div data-mapa-grande style={{ position: 'relative', marginTop: 8, width: lado + 18, height: lado + 18, borderRadius: '50%', padding: 9, background: 'conic-gradient(from 200deg,#F6E3A8,#B8903E,#F3D59A,#8E6A26,#F6E3A8)', boxShadow: '0 10px 24px -10px rgba(0,0,0,.6)' }}>
-              {inicial ? (
+              {inicial && (
                 <Globo tierra={tierra} rellenos={rellenos} marcas={marcas} objetivo={objetivo} inicial={inicial} estilo="papel" lado={lado} zoomMax={9} onPais={alPais} onMarca={(c) => { const k = Number(String(c).split('|')[0]); if (Number.isFinite(k) && k >= 0) ir(k) }} etiqueta="El globo de tu pasaporte" />
-              ) : (
-                <div data-globo-esqueleto aria-hidden="true" style={{ width: lado, height: lado, borderRadius: '50%', background: 'radial-gradient(circle at 38% 32%,#FBF6EA 0%,#EADFC6 55%,#D9CBAB 100%)', boxShadow: 'inset 0 0 0 1px rgba(28,34,48,.08)', animation: 'muFade 1.2s ease-in-out infinite alternate' }} />
               )}
             </div>
             {numeros && (
@@ -281,7 +316,6 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
           <div style={{ position: 'relative', margin: '-14px 18px 0', zIndex: 1 }}>
             <span style={{ position: 'absolute', left: -6, right: -6, top: 0, bottom: -8, borderRadius: '0 0 22px 22px', background: 'linear-gradient(150deg,#6A1A2C,#4A1220)', boxShadow: '0 22px 36px -20px rgba(28,34,48,.7)' }} />
             <div style={{ position: 'relative', marginTop: 14, minHeight: 440, borderRadius: '4px 4px 16px 16px', background: '#F3EBDB', overflow: 'hidden', boxShadow: 'inset 0 8px 10px -8px rgba(0,0,0,.3)', padding: '12px 18px' }}>
-              {datos === 'error' && <span style={{ display: 'block', paddingTop: 40, textAlign: 'center', font: "italic 400 18px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.65)' }}>No se ha podido abrir tu pasaporte. Vuelve a probar.</span>}
               {datos && datos !== 'error' && !pagina && <span style={{ display: 'block', paddingTop: 60, textAlign: 'center', font: "italic 400 20px/1.3 'Instrument Serif',serif", color: 'rgba(28,34,48,.65)' }}>Tu primer sello llega al acabar un viaje</span>}
               {pagina && (
                 <>

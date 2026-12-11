@@ -1,12 +1,11 @@
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import type { Route } from '../../../../lib/types'
 import { addDaysToIso, formatHeaderDateRangeShortEs } from '../../../../lib/dateRange'
 import { diasDelViaje, textoDeDuracion } from '../../../../lib/duracionViaje'
 import { logrosActivos } from '../../../../lib/logros'
 import { empezarViajeNuevo } from '../../../../lib/nuevoViaje'
 import { Icono } from '../../../ui/Icono'
-import { NewTripSheet } from '../../../layout/NewTripSheet'
 import { useMomentosUI } from '../../../logros/momentos/useMomentosUI'
 import { abrirElResumenUnaVez } from '../../../../lib/cierreDelViaje'
 import { TarjetaRecuerdos } from '../../fotos/TarjetaRecuerdos'
@@ -23,7 +22,6 @@ export function HoyDespuesV2({ route, startIso }: { route: Route; startIso: stri
 }
 
 function ConResumen({ route, startIso }: { route: Route; startIso: string }) {
-  const [nuevoViaje, setNuevoViaje] = useState(false)
   const totalDias = diasDelViaje(route)
   const finIso = route.answers.dateRange?.end ?? addDaysToIso(startIso, Math.max(0, totalDias - 1))
   // (V79, V74) El resumen sale solo UNA vez por viaje (ya no «una vez por sesión»): si ya salió (solo, o al pulsar [Cerrar mi viaje]), aquí queda [Ver el resumen de mi viaje].
@@ -51,20 +49,11 @@ function ConResumen({ route, startIso }: { route: Route; startIso: string }) {
         <span className="min-w-0 flex-1" style={{ font: "400 22px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>
           ¿A dónde vamos <em style={{ color: '#E9C77A' }}>ahora</em>?
         </span>
-        <button type="button" onClick={() => setNuevoViaje(true)} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={{ ...BOTON_CLARO, border: '1.5px solid #D9B66A' }}>
+        <button type="button" onClick={() => empezarViajeNuevo()} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={{ ...BOTON_CLARO, border: '1.5px solid #D9B66A' }}>
           <Icono nombre="anadir" size={15} grosor={2.2} />
           Nuevo viaje
         </button>
       </div>
-      {nuevoViaje && (
-        <NewTripSheet
-          onConfirm={() => {
-            setNuevoViaje(false)
-            empezarViajeNuevo()
-          }}
-          onCancel={() => setNuevoViaje(false)}
-        />
-      )}
     </>
   )
 }

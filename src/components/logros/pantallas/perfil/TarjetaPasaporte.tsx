@@ -19,10 +19,10 @@ const COLOCACION = [
   { left: 40, top: 20, giro: 7 },
 ]
 const TAM_SELLO = 46
-/** (V34) Los dos sellos de EJEMPLO (los del diseño P1: el redondo azul y el cuadrado verde de Roma): los de ejemplo salen SOLO cuando no hay ningún sello propio (apagados y con la palabra «Ejemplo»). */
+/** (V34, V102b §2) Los dos sellos de EJEMPLO, iguales para todos: París y Nueva York. Salen SOLO cuando no hay ningún sello propio, un poco más claros que uno de verdad y sin ninguna palabra encima. */
 const SELLOS_DE_EJEMPLO: { ciudad: string; fecha: string; forma: FormaDeSello; tinta: string }[] = [
-  { ciudad: 'Roma', fecha: '2025-03-14', forma: 'round', tinta: TINTAS[0] },
-  { ciudad: 'Roma', fecha: '2026-10-13', forma: 'rect', tinta: TINTAS[1] },
+  { ciudad: 'París', fecha: '2025-03-14', forma: 'round', tinta: TINTAS[3] },
+  { ciudad: 'Nueva York', fecha: '2025-09-02', forma: 'rect', tinta: TINTAS[0] },
 ]
 
 /**
@@ -55,6 +55,8 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
   // (V34) En móviles estrechos (320) todo se encoge un poco para que el texto no quede bajo la hoja.
   const estrecho = typeof window !== 'undefined' && window.innerWidth < 350
   const lado = estrecho ? 76 : 104
+  // (V102b) A 360 px «0 destinos» quedaba encima de la hoja de los sellos: en dos líneas.
+  const enDosLineas = typeof window !== 'undefined' && window.innerWidth < 380
   const tamSello = estrecho ? 40 : TAM_SELLO
   const colocacion = estrecho ? [{ left: 2, top: 0, giro: -9 }, { left: 34, top: 16, giro: 7 }] : COLOCACION
   const inicial = guardada ? { lat: guardada.lat, lng: guardada.lng, z: vista.inicial.z } : vista.inicial
@@ -74,9 +76,8 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
       </span>
       <span aria-hidden="true" className="absolute" style={{ right: estrecho ? -12 : -14, bottom: estrecho ? -14 : -16, width: estrecho ? 92 : 108, height: estrecho ? 72 : 84, borderRadius: 8, background: '#F3EBDB', transform: 'rotate(-8deg)', boxShadow: '-6px 6px 16px -6px rgba(0,0,0,.5)' }}>
         {sellos.map((s, i) => (
-          <span key={`${s.ciudad}-${s.fecha}-${i}`} data-sello-asomando={s.ejemplo ? 'ejemplo' : 'suyo'} className="absolute" style={{ left: colocacion[i].left, top: colocacion[i].top, transform: `rotate(${colocacion[i].giro}deg)`, ...(s.ejemplo ? { opacity: 0.5, filter: 'grayscale(.5)' } : {}) }}>
+          <span key={`${s.ciudad}-${s.fecha}-${i}`} data-sello-asomando={s.ejemplo ? 'ejemplo' : 'suyo'} className="absolute" style={{ left: colocacion[i].left, top: colocacion[i].top, transform: `rotate(${colocacion[i].giro}deg)`, ...(s.ejemplo ? { opacity: 0.65 } : {}) }}>
             <SelloPasaporte forma={s.forma} sitio={s.ciudad} fecha={fechaDeSello(s.fecha)} tinta={s.tinta} tam={tamSello} />
-            {s.ejemplo && <span data-palabra-ejemplo style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%) rotate(-12deg)', padding: '1px 5px', borderRadius: 4, background: 'rgba(243,235,219,.92)', color: '#5A4A32', font: "700 8.5px 'Geist Mono',monospace", letterSpacing: '.12em', textTransform: 'uppercase' }}>Ejemplo</span>}
           </span>
         ))}
       </span>
@@ -84,7 +85,7 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
         <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: 'rgba(243,213,154,.7)' }}>PASAPORTE</span>
         <span style={{ font: `400 ${estrecho ? 21 : 24}px/1 'Instrument Serif',serif` }}>Mi pasaporte</span>
         <span data-numeros-pasaporte style={{ font: "500 12px/1.4 'Geist'", color: 'rgba(255,241,214,.85)' }}>
-          {plural(pasaporte.paises, 'país', 'países')}{estrecho ? <br /> : ' · '}{plural(pasaporte.ciudades, 'destino', 'destinos')}
+          {plural(pasaporte.paises, 'país', 'países')}{enDosLineas ? <br /> : ' · '}{plural(pasaporte.ciudades, 'destino', 'destinos')}
         </span>
       </span>
     </button>

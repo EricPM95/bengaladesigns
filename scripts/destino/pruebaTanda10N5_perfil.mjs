@@ -80,6 +80,8 @@ const preparar = async (ruta) => {
     await app.esp(700)
   }
   await ev("window.__miPerfil.getState().poner({ nombre: 'VIAJES' }); true")
+  // Sin viajes y con cuenta, la app arranca en el Perfil (primera vez): se cierra, para que la prueba lo abra de cero con sus datos.
+  await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })")
   return { app, ev, esperar }
 }
 const abrirPerfil = async ({ ev, esperar, app }, ancla = '[data-fila-de-viajes]') => {

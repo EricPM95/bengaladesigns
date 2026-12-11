@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { EsperandoCarga } from '../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { Capa } from './Capa'
 import { useGanados, useHojasDeLogros } from './todos/api'
 import { HojasDeLogros } from './todos/HojasDeLogros'
@@ -30,9 +30,17 @@ export default function FichaDeLogro({ pantalla }: { pantalla: PantallaDe<'ficha
       useHojasDeLogros.getState().limpiar()
     }
   }, [cargar, pantalla.clave])
+  const estado = useGanados((s) => s.estado)
+  if (!datos) {
+    return (
+      <Capa etiqueta="FichaDeLogro" fondo="#F6EFDF">
+        <EsperaCompleta onCerrar={() => useLogrosPantallas.getState().volver()} onReintentar={estado === 'error' ? () => void cargar(true) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="FichaDeLogro" fondo="rgba(28,34,48,.45)">
-      <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0 }}>{datos ? <HojasDeLogros g={datos} /> : <EsperandoCarga />}</div>
+      <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0 }}><HojasDeLogros g={datos} /></div>
     </Capa>
   )
 }

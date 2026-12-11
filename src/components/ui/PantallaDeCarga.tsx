@@ -9,7 +9,7 @@ import { LogoJutrip } from './LogoJutrip'
  */
 export const ESPERA_MINIMA_MS = 500
 
-const FONDO = { crema: '#F6EFDF', marino: '#1C2230' } as const
+export const FONDO_DE_CARGA = { crema: '#F6EFDF', marino: '#1C2230' } as const
 
 export function PantallaDeCarga({ tono = 'crema', cubre = true, style }: { tono?: 'crema' | 'marino'; cubre?: boolean; style?: CSSProperties }) {
   const marino = tono === 'marino'
@@ -22,7 +22,7 @@ export function PantallaDeCarga({ tono = 'crema', cubre = true, style }: { tono?
       aria-label="Cargando"
       style={{
         ...(cubre ? { position: 'absolute', inset: 0, zIndex: 5 } : { width: '100%', minHeight: 320 }),
-        background: cubre ? FONDO[tono] : 'transparent',
+        background: cubre ? FONDO_DE_CARGA[tono] : 'transparent',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',

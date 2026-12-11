@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { Chapa } from '../dibujos'
 import { IC_ESCALONES, IC_UNICOS } from '../dibujos/iconosDashboard'
 import { pedirMiColeccion, type LogroDeColeccion, type MiColeccionDatos } from './destino/api'
 import { COLOR_DE_GRUPO, ICONO_DE_LOGRO, NOMBRE_DE_FAMILIA, paginasDe } from './destino/formato'
-import { BotonVolver, Esperando, FONDO_PAPEL, useCarga } from './destino/piezas'
+import { BotonVolver, FONDO_PAPEL, useCarga } from './destino/piezas'
 import './destino/destino.css'
 import { Capa } from './Capa'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
@@ -18,8 +19,17 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 const conAvance = (l: LogroDeColeccion): boolean => l.ganado || (l.avance != null && l.avance.n > 0)
 
 export default function MiColeccion({ pantalla }: { pantalla: PantallaDe<'mi_coleccion'> }): ReactNode {
-  const datos = useCarga(pedirMiColeccion, [], 'pantalla:mi_coleccion')
+  const [intento, setIntento] = useState(0)
+  const datos = useCarga(pedirMiColeccion, [intento], 'pantalla:mi_coleccion')
   const volver = () => useLogrosPantallas.getState().volver()
+  // (V102b §4) Mientras carga, solo la pantalla de carga: ni título, ni aro, ni huecos.
+  if (!datos) {
+    return (
+      <Capa etiqueta="Mi colección" fondo={FONDO_PAPEL}>
+        <EsperaCompleta onCerrar={volver} onReintentar={datos === false ? () => setIntento((n) => n + 1) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="Mi colección" fondo={FONDO_PAPEL}>
       <div className="dst" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
@@ -29,9 +39,9 @@ export default function MiColeccion({ pantalla }: { pantalla: PantallaDe<'mi_col
             <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>Mi colección</span>
             <span style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Desliza para pasar de página</span>
           </span>
-          {datos && <Aro avance={datos.numeros.avance} texto={`${datos.numeros.ganados} de ${datos.numeros.total}`} />}
+          <Aro avance={datos.numeros.avance} texto={`${datos.numeros.ganados} de ${datos.numeros.total}`} />
         </div>
-        {!datos ? <Esperando cargando={datos === null} /> : <Paginas datos={datos} grupo={pantalla.grupo} abrir={(l) => useLogrosPantallas.getState().abrir({ t: 'ficha', clave: l.ganado && l.clave ? l.clave : `pendiente:${l.id}` })} />}
+        <Paginas datos={datos} grupo={pantalla.grupo} abrir={(l) => useLogrosPantallas.getState().abrir({ t: 'ficha', clave: l.ganado && l.clave ? l.clave : `pendiente:${l.id}` })} />
       </div>
     </Capa>
   )

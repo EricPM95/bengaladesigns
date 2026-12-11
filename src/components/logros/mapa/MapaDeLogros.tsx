@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { metrosEntre, reglasDe, textoDeDistancia, zonaDeBusqueda } from '../../../../shared/logros/dorados.js'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
@@ -128,7 +129,7 @@ export default function MapaDeLogros({ abierto }: { abierto: MapaAbierto }): Rea
         <span data-mapa-titulo style={{ flex: 1, minWidth: 0, font: "400 26px/1.1 'Instrument Serif',serif", letterSpacing: '-.01em', textWrap: 'balance' as never }}>{titulo}</span>
         <CruzDeHoja enLinea onCerrar={() => useMapaDeLogros.getState().cerrar()} />
       </div>
-      <div style={{ flex: 1, minHeight: 0, position: 'relative', isolation: 'isolate' }}>
+      <div style={{ flex: 1, minHeight: 0, position: 'relative', isolation: datos ? 'isolate' : undefined }}>
         {datos && <MapaConPines marcas={marcas} circulos={circulosVistos} encuadre={encuadre} onCirculo={(id) => elegir({ t: 'circulo', id })} onFondo={cerrarFicha} />}
         {datos && (
           <div data-mapa-filtros style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 20, display: 'flex', gap: 8, overflowX: 'auto', overflowY: 'hidden', touchAction: 'pan-x', scrollbarWidth: 'none', padding: '10px 14px 12px' }}>
@@ -146,13 +147,16 @@ export default function MapaDeLogros({ abierto }: { abierto: MapaAbierto }): Rea
             })}
           </div>
         )}
-        {!datos && (
-          <div role={fallo ? 'alert' : 'status'} data-mapa-cargando={fallo ? 'fallo' : '1'} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 30, textAlign: 'center' }}>
-            <p style={{ margin: 0, font: `400 15px/1.35 ${GEIST}`, color: 'rgba(28,34,48,.7)' }}>{fallo ? 'No se ha podido cargar, vuelve a probar.' : 'Cargando…'}</p>
-            {fallo && (
-              <button type="button" data-reintentar-mapa onClick={() => setIntento((n) => n + 1)} style={{ height: 48, padding: '0 24px', borderRadius: 999, cursor: 'pointer', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8', color: '#1C2230', font: `700 15px ${GEIST}` }}>Reintentar</button>
-            )}
+        {!datos && fallo && (
+          <div role="alert" data-mapa-cargando="fallo" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 30, textAlign: 'center' }}>
+            <p style={{ margin: 0, font: `400 15px/1.35 ${GEIST}`, color: 'rgba(28,34,48,.7)' }}>No se ha podido cargar, vuelve a probar.</p>
+            <button type="button" data-reintentar-mapa onClick={() => setIntento((n) => n + 1)} style={{ height: 48, padding: '0 24px', borderRadius: 999, cursor: 'pointer', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8', color: '#1C2230', font: `700 15px ${GEIST}` }}>Reintentar</button>
           </div>
+        )}
+        {!datos && !fallo && (
+          <span data-mapa-cargando="1">
+            <EsperaCompleta onCerrar={() => useMapaDeLogros.getState().cerrar()} />
+          </span>
         )}
         {datos && elegida?.que.tipo === 'trofeo' && <FichaDeTrofeo trofeo={elegida.que.trofeo} destino={datos.destino} onCerrar={cerrarFicha} />}
         {datos && elegida?.que.tipo === 'gema' && (() => {

@@ -21,6 +21,8 @@ export async function navegador(app, debe, { capturas = false, expDe } = {}) {
   }
   const base = '&cuentas=on&logros=on&logrosDemo=1&version=pago&apertura=0'
   const quitarAvisos = async () => {
+    // El Perfil con el que arranca una cuenta sin viajes se cierra: si se queda debajo, parece que ninguna hoja se cierra.
+    await ev("(await import('/src/store/usePerfilUi.ts')).usePerfilUi.getState().cerrar()")
     // Lo que la app saca sola al abrir un viaje (el resumen, «Tu primer día»…) se quita: la prueba necesita la pantalla limpia.
     await app.evaluar('(() => { try { window.__momentos && window.__momentos.cerrar() } catch (e) {} return true })()')
     for (let i = 0; i < 5; i++) {
@@ -28,6 +30,8 @@ export async function navegador(app, debe, { capturas = false, expDe } = {}) {
       if (!h) break
       await app.esp(600)
     }
+    // El aviso de abajo con [Deshacer] (al crear el viaje) tapa unos segundos la cruz de una hoja baja: se espera a que se vaya.
+    await hasta("!Array.from(document.querySelectorAll('button')).some((b) => (b.textContent || '').trim() === 'Deshacer')", 80, 250)
   }
   // Un clic de verdad (el ratón del navegador: pasa por la misma prueba de «qué hay debajo del dedo» que un toque).
   const clicEn = async (x, y) => {

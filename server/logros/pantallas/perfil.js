@@ -152,7 +152,7 @@ export function registrar(app, ctx) {
       const previos = perfil.previos ?? { paises: [], dias: 0 }
       const json = construirPerfil({ datos, items: servicio.aItems(c.logros), exp, guardada: perfil.vitrina, previos, ahora: ahora(), catalogo })
       // (10P, 1.8) El pasaporte sale de UN solo sitio —el mismo que `/api/logros/pasaporte2`—: países, ciudades, días viajando, sellos y el mapa de lo visitado, nunca el viaje planeado.
-      const base = await servicio.pasaporteDe(u.id)
+      const base = await servicio.pasaporteDe(u.id, c)
       const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
       const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })
       json.pasaporte = resumenDePasaporte({ base, paginas })

@@ -34,7 +34,7 @@ console.log('1. El código')
   debe(!/Abrir este viaje\s*$/m.test(tarjeta.replace(/aria-label[^\n]*/g, '')) && /data-recuerdos-del-viaje/.test(tarjeta), 'tarjeta', '(V12) el botón redondo de recuerdos sustituye a la flecha')
   const vitrinaCodigo = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
   debe(!/data-mas-de-vitrina(?!-cabecera)/.test(vitrinaCodigo) && /Elige los logros que quieres presumir/.test(vitrinaCodigo) && /data-hueco-de-vitrina/.test(vitrinaCodigo), 'vitrina', '(V83) vitrina vacía: tres huecos iguales, sin [+] del medio y con «Elige los logros que quieres presumir»')
-  debe(/marginTop: 40/.test(cuerpo) && /margin: '40px 20px 0'/.test(cuerpo), 'aire', 'más aire entre bloques que en Design (40 px; Design deja 14)')
+  debe(/marginTop: 40/.test(cuerpo) && /margin: hayViajes \? '40px 20px 0'/.test(cuerpo) /* (V102b) sin viajes, la tarjeta nueva lleva menos aire */, 'aire', 'más aire entre bloques que en Design (40 px; Design deja 14)')
 }
 
 /* ───────── 2. La pantalla ───────── */
@@ -195,7 +195,7 @@ const foto = async (app, nombre) => {
     debe(/^Nivel 1 ·/.test(n1.nivel ?? ''), 'nivel 1', `«${n1.nivel}»`)
     debe(n1.huecos.join(',') === 'vacio,vacio,vacio' && !n1.mas, 'vitrina', `(V83) sin logros: tres huecos iguales (las 3 luces sin medalla) y sin [+] (${n1.huecos.join(',')})`)
     // (V96c) La vitrina ya no lleva botón: «Todos mis logros» se abre desde la tarjeta «Mis logros».
-    debe(!n1.pill, 'vitrina', `(V96c) la vitrina no lleva botón en la esquina (${n1.pill})`)
+    debe(n1.pill === 'Mi vitrina', 'vitrina', `(V99) el único botón de la vitrina vacía es su título (${n1.pill})`)
     await app.captura?.(`${CAPTURAS}/perfil_nivel_1.jpg`)
     // (V96c) La tarjeta «Mis logros» lleva a «Todos mis logros».
     await ev("document.querySelector('[data-tarjeta-mis-logros]').click(); true")

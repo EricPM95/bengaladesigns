@@ -1,4 +1,4 @@
-import { EsperandoCarga } from '../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { useEffect, type ReactNode } from 'react'
 import { Capa } from './Capa'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
@@ -25,6 +25,14 @@ export default function SitiosUnicos(_: { pantalla: PantallaDe<'sitios_unicos'> 
   }, [cargar])
   const paises = g ? sitiosUnicosConseguidos(g) : []
   const n = paises.reduce((t, p) => t + p.sitios.length, 0)
+  const estado = useGanados((s) => s.estado)
+  if (!g) {
+    return (
+      <Capa etiqueta="SitiosUnicos" oscura fondo="#1C2230">
+        <EsperaCompleta tono="marino" onCerrar={() => useLogrosPantallas.getState().volver()} onReintentar={estado === 'error' ? () => void cargar(true) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="SitiosUnicos" oscura fondo={SALA}>
       <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', color: '#FFFDF8' }}>
@@ -36,17 +44,13 @@ export default function SitiosUnicos(_: { pantalla: PantallaDe<'sitios_unicos'> 
           <CruzDeHoja enLinea oscura onCerrar={() => useLogrosPantallas.getState().volver()} estilo={{ marginRight: 0, marginTop: 0 }} />
         </div>
         <main className="vt-oculto" data-sitios-unicos-pantalla style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '12px 16px calc(env(safe-area-inset-bottom,0px) + 32px)' }}>
-          {!g ? (
-            <EsperandoCarga tono="marino" />
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10, alignItems: 'start' }}>
-              {paises.map((p) => (
-                <TarjetaDePaisUnico key={p.pais} pais={p.pais} sitios={p.sitios} />
-              ))}
-            </div>
-          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 10, alignItems: 'start' }}>
+            {paises.map((p) => (
+              <TarjetaDePaisUnico key={p.pais} pais={p.pais} sitios={p.sitios} />
+            ))}
+          </div>
         </main>
-        {g && <HojasDeLogros g={g} />}
+        <HojasDeLogros g={g} />
       </div>
     </Capa>
   )

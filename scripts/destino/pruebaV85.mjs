@@ -134,7 +134,7 @@ function partePura() {
   debe(!/feTurbulence|feDiffuseLighting|<filter/.test(comp + ras), 'sin-filtros', 'el relieve NO es un filtro de SVG (feTurbulence / feDiffuseLighting): se pinta una vez como imagen')
   debe(/getContext\('2d'\)/.test(ras) && /createPattern/.test(ras) && /<canvas/.test(comp) && /translate\(\$\{mx\}px/.test(comp), 'imagen-y-transform', 'el mapa es un canvas pintado una vez y se mueve y amplía con transform')
   debe(!/supabase|from\('|\.rpc\(|fetch\(|setInterval/.test(comp + ras), 'sin-consultas-nuevas', 'el mapa no hace consultas nuevas (solo el pasaporte de siempre) y no hay nada en bucle')
-  debe(/pedirPasaporte\(\)/.test(comp) && /pasaporteGuardado\(\)/.test(comp), 'mismos-datos', 'los datos son los mismos que los del pasaporte')
+  debe(/pedirPasaporte\(\(\) => vivo\)/.test(comp) /* (V102b) con reintentos */ && /pasaporteGuardado\(\)/.test(comp), 'mismos-datos', 'los datos son los mismos que los del pasaporte')
   debe(!/Gira el móvil|Gira tu móvil|Gira el telefono/i.test(comp), 'sin-aviso-de-girar', 'sin versión vertical ni aviso «Gira el móvil»')
   debe(!/screen\.orientation|window\.orientation|deviceorientation|matchMedia\([^)]*orientation/.test(comp), 'solo-el-tamano', 'se decide por el tamaño de la ventana, no por el sensor (`orientationchange` solo sirve para volver a leer el tamaño): nunca girado dos veces')
   debe(/GRANATE_PASAPORTE/.test(comp) && !/background:\s*'?#?(DORADO|linear-gradient\(135deg,#F3E2B0)/.test(comp), 'granate', 'la flecha de volver va en el granate del pasaporte (`GRANATE_PASAPORTE`)')

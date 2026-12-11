@@ -186,7 +186,7 @@ try {
     const td = d.querySelector('[data-tarjeta-donde-ir]')
     const r = (e) => { const b = e.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), y: Math.round(b.top) } }
     return {
-      vitrinaBotones: Array.from(vit.querySelectorAll('button')).map((b) => b.innerText.trim()),
+      vitrinaBotones: Array.from(vit.querySelectorAll('button:not([data-abrir-vitrina])')).map((b) => b.innerText.trim()),
       mas: Boolean(d.querySelector('[data-mas-de-vitrina-cabecera]')) || Boolean(vit.querySelector('[aria-label*="Poner un logro"]')),
       piezas: vit.querySelectorAll('[data-hueco-de-vitrina="pieza"]').length,
       nombresDebajo: Array.from(vit.querySelectorAll('[data-hueco-de-vitrina="pieza"]')).some((h) => h.innerText.trim().length > 0),
@@ -282,14 +282,15 @@ try {
     const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
     const vit = d.querySelector('[data-vitrina-del-perfil]')
     return {
+      sinNada: Boolean(vit.querySelector('[data-silueta-de-vitrina]')), // (V102b) sin ningún logro ganado: siluetas y otro texto
       misViajes: Boolean(d.querySelector('[data-mis-viajes]')), boton: Boolean(d.querySelector('[data-crear-primer-viaje]')), verTodos: Boolean(d.querySelector('[data-ver-todos]')), lapiz: Boolean(d.querySelector('[data-mis-viajes] button[aria-label*="ditar"]')),
-      vitrina: vit.dataset.vitrinaVacia, boton2: Array.from(vit.querySelectorAll('button')).map((b) => b.innerText.trim()), luces: vit.querySelectorAll('[data-hueco-de-vitrina="vacio"]').length, elige: vit.querySelector('[data-elige-tus-logros]')?.innerText.trim(),
+      vitrina: vit.dataset.vitrinaVacia, boton2: Array.from(vit.querySelectorAll('button:not([data-abrir-vitrina])')).map((b) => b.innerText.trim()), luces: vit.querySelectorAll('[data-hueco-de-vitrina="vacio"]').length, elige: vit.querySelector('[data-elige-tus-logros]')?.innerText.trim(),
       elY: vit.querySelector('[data-elige-tus-logros]')?.getBoundingClientRect().top, lucesY: Math.max(...Array.from(vit.querySelectorAll('[data-hueco-de-vitrina="vacio"]')).map((h) => h.getBoundingClientRect().top + 130)),
       km: d.querySelector('[data-tarjeta-vuelta-mundo]')?.innerText.replace(/\\s+/g, ' ').trim(),
     }
   })())`)
   debe(!vacio.misViajes && !vacio.boton && !vacio.verTodos && !vacio.lapiz, 'pv3-sin-viajes', '(V93c §3) sin viajes, «Mis viajes» no sale (ni «Ver todos» ni lápiz)')
-  debe(vacio.vitrina === '1' && vacio.luces === 3 && vacio.boton2.length === 0 && vacio.elige === 'Elige los logros que quieres presumir', 'pv3-vitrina-vacia', `vitrina vacía: 3 luces, «${vacio.boton2}» y «${vacio.elige}», sin otro botón`)
+  debe(vacio.vitrina === '1' && vacio.luces === 3 && vacio.boton2.length === 0 && vacio.elige === (vacio.sinNada ? 'Tus primeros logros brillarán aquí' : 'Elige los logros que quieres presumir'), 'pv3-vitrina-vacia', `vitrina vacía: 3 luces, «${vacio.boton2}» y «${vacio.elige}», sin otro botón`)
   debe(vacio.elY >= vacio.lucesY - 20, 'pv3-texto-debajo', 'el texto va debajo de las luces')
   debe(/^La vuelta al mundo 0 km$/.test(vacio.km), 'pv3-cero-km', `«La vuelta al mundo» con 0 km: «${vacio.km}»`)
 } finally {

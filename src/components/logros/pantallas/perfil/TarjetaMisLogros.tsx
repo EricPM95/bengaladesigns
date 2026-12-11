@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { LogrosPorEmpezar } from './LogrosPorEmpezar'
 import type { Ganados } from '../todos/api'
 import { cifrasDeMisLogros, numerosDeColeccion } from '../todos/numeros'
 
@@ -22,6 +23,10 @@ export function TarjetaMisLogros({ g, onAbrir }: { g: Ganados; onAbrir: () => vo
           </svg>
         </span>
       </span>
+      {/* (V102b §2) Con todo a cero, los tres primeros logros en gris en lugar de cuatro ceros; en cuanto gana el primero, las cifras. */}
+      {g.total === 0 ? (
+        <LogrosPorEmpezar g={g} />
+      ) : (
       <span style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderTop: '1px solid rgba(28,34,48,.1)', paddingTop: 12 }}>
         {cifras.map((c, i) => (
           <span key={c.etiqueta} data-cifra-mis-logros={c.etiqueta} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, borderLeft: i === 0 ? undefined : '1px solid rgba(28,34,48,.1)' }}>
@@ -30,6 +35,7 @@ export function TarjetaMisLogros({ g, onAbrir }: { g: Ganados; onAbrir: () => vo
           </span>
         ))}
       </span>
+      )}
     </button>
   )
 }

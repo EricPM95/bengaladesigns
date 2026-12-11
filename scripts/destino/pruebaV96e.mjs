@@ -73,6 +73,9 @@ const abrir = (p) => a.evaluar(`${AP}.then((m) => { m.useLogrosPantallas.getStat
 const cerrarTodo = async () => { await a.evaluar(`${AP}.then((m) => { m.useLogrosPantallas.getState().cerrarTodo(); return true })`); await a.esp(400) }
 try {
   await esperar(a, "typeof window.__rutaPrueba === 'function' && typeof window.__demoDorados === 'object'", 120, 500)
+  // (V102b) La demo (cuenta sin viajes) arranca en el Perfil: se cierra, para que no quede debajo de lo que se mide.
+  await a.esp(4000)
+  await a.evaluar("import('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })")
 
   /* 3a. Los Dorados */
   console.log('3a. Los Dorados')

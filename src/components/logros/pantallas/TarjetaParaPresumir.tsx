@@ -1,4 +1,4 @@
-import { EsperandoCarga } from '../../ui/PantallaDeCarga'
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useMiNombreYFoto } from '../../../store/useMiPerfil'
 import { useLaVuelta, textoKm } from '../../../lib/vueltaAlMundo'
@@ -126,6 +126,7 @@ function Lamina({ g, items, quien, editable, onQuitar, onAnadir }: { g: Ganados;
 export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'> }): ReactNode {
   const g = useGanados((s) => s.datos)
   const cargar = useGanados((s) => s.cargar)
+  const estado = useGanados((s) => s.estado)
   const { nombre, tieneNombre } = useMiNombreYFoto()
   const limpia = useRef<HTMLDivElement>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -170,33 +171,34 @@ export default function TarjetaParaPresumir(_: { pantalla: PantallaDe<'presumir'
   }
   const quien = [tieneNombre ? nombre.toUpperCase() : '', 'TODOS A BORDO'].filter(Boolean).join(' · ')
   const candidatos = g ? g.items.filter((i) => !i.superado && !(claves ?? []).includes(i.clave)).sort((a, b) => puntosDe(b) - puntosDe(a)) : []
+  if (!g || claves === null) {
+    return (
+      <Capa etiqueta="Tarjeta para presumir" fondo="#1C2230">
+        <EsperaCompleta tono="marino" onCerrar={() => useLogrosPantallas.getState().volver()} onReintentar={estado === 'error' ? () => void cargar(true) : undefined} />
+      </Capa>
+    )
+  }
   return (
     <Capa etiqueta="Tarjeta para presumir" fondo="#0F1329">
       <div className="vt" data-tarjeta-para-presumir style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative' }}>
         <CruzDeHoja oscura onCerrar={() => useLogrosPantallas.getState().volver()} estilo={{ position: 'absolute', top: 'calc(env(safe-area-inset-top,0px) + 12px)', right: 16, zIndex: 3 }} />
-        {!g || claves === null ? (
-          <EsperandoCarga tono="marino" />
-        ) : (
-          <>
-            <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 'calc(env(safe-area-inset-top,0px) + 60px) 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ width: '100%', maxWidth: 380 }}>
-                <Lamina g={g} items={items} quien={quien} editable onQuitar={(k) => guardar((claves ?? []).filter((x) => x !== k))} onAnadir={() => { setPastilla('todos'); setEligiendo(true) }} />
-              </div>
-              {aviso && <span role="status" style={{ marginTop: 10, font: "500 13px 'Geist'", color: '#F3B0B0', textAlign: 'center' }}>{aviso}</span>}
-            </main>
-            <div style={{ flex: 'none', padding: '8px 20px calc(env(safe-area-inset-bottom,0px) + 18px)' }}>
-              <button type="button" data-compartir-coleccion disabled={ocupado} onClick={() => void compartir()} style={{ ...BOTON_ORO, width: '100%', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
-                Compartir mi colección
-              </button>
-            </div>
-            {/* La imagen que se comparte: otra copia, fuera de la pantalla, 9:16 y limpia (sin −, +, huecos, cruz ni botón). */}
-            <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
-              <div ref={limpia} data-imagen-para-presumir style={{ width: 360, height: 640, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0F1329' }}>
-                <Lamina g={g} items={items} quien={quien} editable={false} />
-              </div>
-            </div>
-          </>
-        )}
+        <main className="vt-oculto" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 'calc(env(safe-area-inset-top,0px) + 60px) 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <div style={{ width: '100%', maxWidth: 380 }}>
+            <Lamina g={g} items={items} quien={quien} editable onQuitar={(k) => guardar((claves ?? []).filter((x) => x !== k))} onAnadir={() => { setPastilla('todos'); setEligiendo(true) }} />
+          </div>
+          {aviso && <span role="status" style={{ marginTop: 10, font: "500 13px 'Geist'", color: '#F3B0B0', textAlign: 'center' }}>{aviso}</span>}
+        </main>
+        <div style={{ flex: 'none', padding: '8px 20px calc(env(safe-area-inset-bottom,0px) + 18px)' }}>
+          <button type="button" data-compartir-coleccion disabled={ocupado} onClick={() => void compartir()} style={{ ...BOTON_ORO, width: '100%', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
+            Compartir mi colección
+          </button>
+        </div>
+        {/* La imagen que se comparte: otra copia, fuera de la pantalla, 9:16 y limpia (sin −, +, huecos, cruz ni botón). */}
+        <div aria-hidden="true" style={{ position: 'fixed', left: -10000, top: 0, pointerEvents: 'none' }}>
+          <div ref={limpia} data-imagen-para-presumir style={{ width: 360, height: 640, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0F1329' }}>
+            <Lamina g={g} items={items} quien={quien} editable={false} />
+          </div>
+        </div>
       </div>
       {eligiendo && g && (
         <HojaOpciones etiqueta="Presumir de mi colección" titulo="Elige un logro" datos="elegir-emblema" z={9100} onCerrar={() => setEligiendo(false)} cabecera={candidatos.length > 0 ? <Pastillas candidatos={candidatos} elegida={pastilla} onElegir={setPastilla} /> : null}>

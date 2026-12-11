@@ -150,7 +150,8 @@ for (const ancho of [320, 375, 430]) {
       return { tipos: sellos.map((s) => s.dataset.selloAsomando), palabras: t.querySelectorAll('[data-palabra-ejemplo]').length, apagados: sellos.every((s) => parseFloat(getComputedStyle(s).opacity) < 0.7), dentro, ancho: Math.round(c.width), tapa: tit.right > h.left + 18 || num.right > h.left + 18, solape: Math.round(Math.max(tit.right, num.right) - h.left) }
     })()`))
     debe(p.tipos.length === 2 && p.tipos.every((x) => x === 'ejemplo'), 'pasaporte', `[${ancho}] sin ningún sello propio, la tarjeta lleva los dos de ejemplo (${p.tipos.join()})`)
-    debe(p.palabras === 2 && p.apagados, 'pasaporte', `[${ancho}] los dos de ejemplo llevan la palabra «Ejemplo» y van apagados`)
+    // (V102b, cambia a propósito) París y Nueva York, sin la palabra «Ejemplo», un poco más claros que uno de verdad.
+    debe(p.palabras === 0 && p.apagados, 'pasaporte', `[${ancho}] los dos de ejemplo van más claros y sin ninguna palabra encima`)
     debe(p.dentro.every(Boolean), 'pasaporte', `[${ancho}] los dos sellos caben enteros dentro de la tarjeta (no se cortan) (${p.dentro.join()})`)
     debe(!p.tapa, 'pasaporte', `[${ancho}] la hoja de la derecha no tapa «Mi pasaporte» ni los números (solape ${p.solape} px)`)
     if (ancho === 375) {
@@ -171,14 +172,15 @@ console.log('2b. El mismo Perfil con 1, 2 y 3 logros: tres huecos iguales, sin �
     // (V83, PV3) La vitrina del Perfil es `VitrinaDelPerfil`: siempre tres luces; lo ganado primero y el resto vacío con la misma caja (TAM_MEDALLA_DE_VITRINA), sin «+».
     const fuente = leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx')
     debe(!/data-mas-de-vitrina/.test(fuente) && /Array\.from\(\{ length: 3 \}, \(_, i\) => recientes\[i\] \?\? null\)/.test(fuente), 'vitrina', 'con 0, 1, 2 o 3 logros se usan siempre tres huecos y no existe el «+» del medio (lo ganado primero, el resto vacío del mismo tamaño)')
-    debe(/width: TAM_MEDALLA_DE_VITRINA, height: TAM_MEDALLA_DE_VITRINA/.test(fuente) && /data-hueco-de-vitrina=\{p \? 'pieza' : 'vacio'\}/.test(fuente), 'vitrina', 'el hueco vacío lleva la misma caja que una pieza ganada (TAM_MEDALLA_DE_VITRINA)')
+    // (V99, a propósito) La caja se mide con la pantalla (`tam`, como mucho TAM_MEDALLA_DE_VITRINA).
+    debe(/width: tam, height: tam/.test(fuente) && /data-hueco-de-vitrina=\{p \? 'pieza' : 'vacio'\}/.test(fuente), 'vitrina', 'el hueco vacío lleva la misma caja que una pieza ganada (TAM_MEDALLA_DE_VITRINA)')
   } finally {
     a.cerrar()
   }
 }
 {
   const t = leer('src/components/logros/pantallas/perfil/TarjetaPasaporte.tsx')
-  debe(/SELLOS_DE_EJEMPLO/.test(t) && t.includes('if (suyos.length > 0) return suyos') && /data-palabra-ejemplo/.test(t), 'pasaporte', '(V34B) los de ejemplo solo sin ningún sello propio, apagados y con la palabra «Ejemplo»')
+  debe(/SELLOS_DE_EJEMPLO/.test(t) && t.includes('if (suyos.length > 0) return suyos') && !/data-palabra-ejemplo/.test(t) && /'París'/.test(t) && /'Nueva York'/.test(t), 'pasaporte', '(V34B, V102b) los de ejemplo (París y Nueva York) solo sin ningún sello propio y sin la palabra «Ejemplo»')
 }
 
 /* ───────── 3. La tarjeta y la página del destino ───────── */

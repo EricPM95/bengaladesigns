@@ -1,3 +1,4 @@
+import { EsperaCompleta } from '../../ui/EsperaCompleta'
 import { BloqueDorados } from '../dorados/BloqueDorados'
 import { useGanados, useHojasDeLogros } from '../pantallas/todos/api'
 import { HojasDeLogros } from '../pantallas/todos/HojasDeLogros'
@@ -179,7 +180,9 @@ export default function HojaLogros(): ReactNode {
                 </button>
               </div>
             ) : (
-              <EsqueletoDeLogros />
+              <span data-logros-cargando="1" aria-busy="true">
+                <EsperaCompleta onCerrar={cerrar} />
+              </span>
             )
           ) : (
             <>
@@ -273,19 +276,6 @@ export default function HojaLogros(): ReactNode {
 }
 
 /* ------------------------------------------------------------------ */
-
-/** (V9) El esqueleto gris de siempre (sin texto) para la primera vez en un móvil nuevo: la forma de la hoja con los huecos en gris claro. */
-function EsqueletoDeLogros(): ReactNode {
-  const hueco = (h: number, r = 18): ReactNode => <span aria-hidden="true" style={{ display: 'block', height: h, borderRadius: r, background: 'rgba(28,34,48,.07)' }} />
-  return (
-    <div data-logros-cargando="1" aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {hueco(150, 22)}
-      {hueco(64, 20)}
-      {hueco(64, 20)}
-      {hueco(64, 20)}
-    </div>
-  )
-}
 
 /**
  * (V86f, Design `Hoja Logros Destino` H1 y H1b) «AHORA · DÍA 3 DE 6»: solo durante el viaje y solo si hoy ya se ha ganado algo (la primera vez que se gana algo en el día, aparece). A la izquierda, el dibujo de lo ÚLTIMO ganado hoy

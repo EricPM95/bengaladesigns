@@ -1,4 +1,4 @@
-import { EsperandoCarga } from '../../../ui/PantallaDeCarga'
+import { conReintentos } from '../../../../lib/conReintentos'
 import { useEffect, useState, type ReactNode } from 'react'
 import './destino.css'
 import { guardarEnCache, leerEnCache, mismaRespuesta } from '../../../../lib/logrosEnCache'
@@ -20,7 +20,7 @@ export function BotonVolver({ onClick, etiqueta = 'Volver', sobreFoto = false }:
 /**
  * Pide unos datos al abrir la pantalla (y otra vez si cambian `claves`). `null` = todavía no ha llegado; `false` = no se ha podido.
  * (V18) Con `claveEnCache`: lo último que se vio de esta pantalla (en memoria y en el móvil, como la hoja de logros de la V9) sale AL INSTANTE, sin «Un momento…»; lo nuevo llega por detrás y solo se repinta si cambia.
- * «Un momento…» solo la primera vez en un móvil. Si no se ha podido pedir y ya había algo guardado, se queda lo guardado.
+ * La pantalla de carga solo la primera vez en un móvil. Si no se ha podido pedir y ya había algo guardado, se queda lo guardado.
  */
 export function useCarga<T>(pedir: () => Promise<T | null>, claves: unknown[], claveEnCache?: string): T | null | false {
   const [datos, setDatos] = useState<T | null | false>(() => (claveEnCache ? (leerEnCache<T>(claveEnCache) ?? null) : null))
@@ -28,7 +28,8 @@ export function useCarga<T>(pedir: () => Promise<T | null>, claves: unknown[], c
     let vivo = true
     const guardado = claveEnCache ? leerEnCache<T>(claveEnCache) : null
     setDatos(guardado)
-    void pedir().then((r) => {
+    // (V102b) Sin nada guardado que enseñar, un fallo se reintenta solo (como mucho 3 veces y se para); con algo guardado, un intento.
+    void (guardado ? pedir() : conReintentos(pedir, () => vivo)).then((r) => {
       if (!vivo) return
       if (r && claveEnCache) guardarEnCache(claveEnCache, r)
       setDatos((antes) => (r ? (antes && mismaRespuesta(antes, r) ? antes : r) : (antes || false)))
@@ -39,13 +40,6 @@ export function useCarga<T>(pedir: () => Promise<T | null>, claves: unknown[], c
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, claves)
   return datos
-}
-
-/** Lo que se ve mientras llegan los datos o si no han podido llegar. */
-export function Esperando({ cargando }: { cargando: boolean }): ReactNode {
-  return (
-    cargando ? <EsperandoCarga /> : <p style={{ margin: '40px 24px', textAlign: 'center', font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>No se ha podido cargar. Vuelve a probar.</p>
-  )
 }
 
 export const FONDO_PAPEL = '#F5EFE4'

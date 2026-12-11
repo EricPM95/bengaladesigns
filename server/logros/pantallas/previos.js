@@ -183,7 +183,8 @@ export function registrar(app, ctx) {
   app.get(
     '/api/logros/pasaporte2',
     conUsuario(async (_req, res, u) => {
-      const [c, base] = await Promise.all([servicio.cargar(u.id), servicio.pasaporteDe(u.id)])
+      const c = await servicio.cargar(u.id)
+      const base = await servicio.pasaporteDe(u.id, c)
       const previos = c.perfil?.previos ?? { paises: [], dias: 0 }
       const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
       const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })

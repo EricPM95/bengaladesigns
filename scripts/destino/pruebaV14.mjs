@@ -105,6 +105,8 @@ const preparar = async () => {
     if (!hecho) break
     await app.esp(700)
   }
+  // (V102b) La demo (cuenta sin viajes) arranca en el Perfil: se cierra, para que no quede debajo de lo que se mide.
+  await ev("__imp('/src/store/usePerfilUi.ts').then((m) => { m.usePerfilUi.getState().cerrar(); return true })")
   return { app, ev, esperar }
 }
 const quitarPantallas = (ev) => ev("__imp('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().cerrarTodo(); return true })")

@@ -1,10 +1,8 @@
 import { BOTON_CLARO } from '../../ui/botonesOro'
-import { useState } from 'react'
 import type { Route } from '../../../lib/types'
 import { addDaysToIso, formatHeaderDateRangeShortEs, formatWeekdayAbbrEs } from '../../../lib/dateRange'
 import { empezarViajeNuevo } from '../../../lib/nuevoViaje'
 import { Icono } from '../../ui/Icono'
-import { NewTripSheet } from '../../layout/NewTripSheet'
 import { TarjetaRecuerdos } from '../fotos/TarjetaRecuerdos'
 import { TarjetaOscura } from './piezas'
 import { diasDelViaje, textoDeDuracion } from '../../../lib/duracionViaje'
@@ -14,7 +12,6 @@ import { diasDelViaje, textoDeDuracion } from '../../../lib/duracionViaje'
  * (por días) y [Subir mis fotos], y «¿A dónde vamos ahora?» con [+ Nuevo viaje]. (El mapa de viajes del Perfil, con la chincheta de cada viaje, no va todavía.)
  */
 export function HoyDespues({ route, startIso }: { route: Route; startIso: string }) {
-  const [nuevoViaje, setNuevoViaje] = useState(false)
   const dias = route.days.filter((day) => !day.isReturnLeg)
   // El texto de arriba cuenta el viaje entero («5 días · 4 noches», con el día de vuelta); las fichas de abajo, los días de ruta.
   const totalDias = diasDelViaje(route)
@@ -49,20 +46,11 @@ export function HoyDespues({ route, startIso }: { route: Route; startIso: string
         <span className="min-w-0 flex-1" style={{ font: "400 22px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>
           ¿A dónde vamos <em style={{ color: '#E9C77A' }}>ahora</em>?
         </span>
-        <button type="button" onClick={() => setNuevoViaje(true)} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={{ ...BOTON_CLARO, border: '1.5px solid #D9B66A' }}>
+        <button type="button" onClick={() => empezarViajeNuevo()} className="flex h-11 flex-none items-center gap-1.5 rounded-2xl pl-3 pr-4 text-[13.5px] font-bold" style={{ ...BOTON_CLARO, border: '1.5px solid #D9B66A' }}>
           <Icono nombre="anadir" size={15} grosor={2.2} />
           Nuevo viaje
         </button>
       </div>
-      {nuevoViaje && (
-        <NewTripSheet
-          onConfirm={() => {
-            setNuevoViaje(false)
-            empezarViajeNuevo()
-          }}
-          onCancel={() => setNuevoViaje(false)}
-        />
-      )}
     </>
   )
 }
