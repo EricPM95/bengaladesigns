@@ -240,9 +240,7 @@ export function TripSync() {
             useRouteStore.getState().setMode('route')
             useRouteStore.getState().setActiveDayId(null)
             usePerfilUi.getState().abrir()
-          } else if (donde.tipo === 'nada' && cuentasActivas()) {
-            // (V41 §2, Eric) Sin ningún viaje: se abre el PERFIL, con «¿A dónde te apetece ir?» (el globo) en el sitio de «Mis viajes»; antes salía el formulario de crear viaje. Con un viaje de hoy sale HOY y con uno próximo, ese viaje (arriba).
-            usePerfilUi.getState().abrir()
+          // (V102a) Sin ningún viaje, quien decide si sale la bienvenida o el Perfil es PrimeraVezArranque: antes se abría aquí el Perfil y se colaba un instante.
           }
         }
 

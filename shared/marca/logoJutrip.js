@@ -78,7 +78,7 @@ export function palabraJutripHtml({ tam = 50, tono = 'claro', anim = 0, id = 'jt
   const sombra = tono === 'oscuro' ? 'none' : 'drop-shadow(0 2px 3px rgba(110,80,24,.25))'
   return (
     (T ? `<style>${keyframesDelLogo()}</style>` : '') +
-    `<span data-palabra-jutrip data-logo-jutrip style="display:inline-block;font-family:'Italiana',serif;font-size:${tam}px;letter-spacing:.28em;padding-left:.28em;line-height:1.25;white-space:nowrap;filter:${sombra}">${letras}</span>`
+    `<span data-palabra-jutrip data-logo-jutrip translate="no" class="notranslate" style="display:inline-block;font-family:'Italiana',serif;font-size:${tam}px;letter-spacing:.28em;padding-left:.28em;line-height:1.25;white-space:nowrap;filter:${sombra}">${letras}</span>`
   )
 }
 

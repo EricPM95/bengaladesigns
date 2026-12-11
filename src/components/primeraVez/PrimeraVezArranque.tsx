@@ -1,66 +1,114 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cuentasActivas } from '../../lib/cuentas'
-import { LogoJutrip } from '../ui/LogoJutrip'
+import { supabase } from '../../lib/supabaseClient'
 import { debeEnseñarPreguntas, pedirEstadoPrimeraVez, usePrimeraVezUi } from '../../lib/primeraVez'
+import { apuntarContestado, decidirArranque, esCuentaRecienCreada, preguntasEmpezadas, yaContestoAqui, type Arranque } from '../../lib/arranquePrimeraVez'
+import { quitarCortina } from '../../lib/cortinaDeEntrada'
+import { invitacionPendiente } from '../../lib/invitaciones'
 import { avisarDeUsoUnaVezAlDia } from '../../lib/usoDiario'
 import { useRouteStore } from '../../store/useRouteStore'
 import { usePerfilUi } from '../../store/usePerfilUi'
 import { useSyncStore } from '../../store/useSyncStore'
 import { useCuenta } from '../cuenta/useCuenta'
+import { ConCarga, PantallaDeCarga } from '../ui/PantallaDeCarga'
 // (Cada una en su archivo: no pesan al abrir la app; solo se bajan cuando hacen falta.)
 const PerfilSheet = lazy(() => import('../layout/PerfilSheet').then((m) => ({ default: m.PerfilSheet })))
-const PreguntasPrimeraVez = lazy(() => import('./PreguntasPrimeraVez').then((m) => ({ default: m.PreguntasPrimeraVez })))
+const cargarPreguntas = () => import('./PreguntasPrimeraVez').then((m) => ({ default: m.PreguntasPrimeraVez }))
+const PreguntasPrimeraVez = lazy(cargarPreguntas)
 
-/** (V34) La cortina neutra: el logo sobre el marfil de la marca, por encima de la app y por debajo del Perfil (z 70) y de las preguntas (z 90). */
-function Cortina(): ReactNode {
+/**
+ * Liso desde el primer instante; la pantalla de carga solo si pasa de 0,5 s. Encima de la app y del Perfil (z 70), debajo de entrar y de las preguntas (z 90).
+ * `seguida`: viene detrás de la pantalla de carga del arranque, así que el logo sale ya (si no, parpadearía).
+ */
+function Cortina({ seguida = false }: { seguida?: boolean }): ReactNode {
   return (
-    <div data-cortina-primera-vez role="status" aria-label="Cargando" className="fixed inset-0 z-[65] flex flex-col items-center justify-center bg-bg">
-      <LogoJutrip tam={44} tono="claro" />
+    <div data-cortina-primera-vez className="fixed inset-0 z-[85] bg-bg">
+      {seguida ? <PantallaDeCarga /> : <ConCarga cargando>{null}</ConCarga>}
     </div>
   )
 }
 
 /**
- * (V31) LA PRIMERA VEZ al abrir la app: solo para el viajero NUEVO (una cuenta, no anónima, sin ningún viaje, ni propio ni compartido). Cuando ya se sabe que no tiene viajes, se pregunta al servidor si ya contestó (o saltó) las
- * preguntas; si no, salen UNA vez y, al acabar la última, directo al Perfil (con el mapa). Si el servidor no contesta (sin red, migración sin aplicar), no sale nada y la app sigue como siempre. Quien ya tiene viajes no ve nada nuevo.
+ * (V31; V102a) LA PRIMERA VEZ al abrir la app o al entrar: se sabe ANTES de pintar si toca la bienvenida (`decidirArranque`). Cuenta recién creada: la bienvenida al momento, sin esperar al servidor. Cuenta de antes sin viajes: se pregunta
+ * al servidor con la cortina puesta; nunca se cuela el Perfil. Va en el paquete principal (no perezoso): tiene que estar desde el primer fotograma.
  */
 export function PrimeraVezArranque(): ReactNode {
   const cuenta = useCuenta()
   const cargaHecha = useSyncStore((s) => s.cargaInicialHecha)
+  const sinServidor = useSyncStore((s) => s.sinServidor)
   const viajes = useSyncStore((s) => s.savedTrips)
   const idActivo = useSyncStore((s) => s.activeTripId)
   const ruta = useRouteStore((s) => s.route)
   const preguntas = usePrimeraVezUi((s) => s.preguntas)
-  const comprobado = useRef(false)
-  // (V34) `decidido`: ya se sabe adónde llevar a la persona (preguntas, Perfil o la pantalla de crear viaje de siempre). Hasta entonces, una cortina neutra (nunca se ve la pantalla de ORIGEN/DESTINO un segundo).
-  const [decidido, setDecidido] = useState(false)
-  const sinViajes = (viajes ?? []).length === 0 && !idActivo && !ruta
-  const decidiendo = !decidido && cargaHecha && cuenta.tipo === 'cuenta' && cuentasActivas() && sinViajes
+  const conViajes = (viajes ?? []).length > 0 || Boolean(idActivo) || Boolean(ruta)
+  const activas = cuentasActivas()
+
+  /** Lo de la sesión, leído del móvil (sin red). */
+  const [quien, setQuien] = useState<{ uid: string; recienCreada: boolean } | null>(null)
+  const [enServidor, setEnServidor] = useState<boolean | null | undefined>(undefined)
+  const resuelto = useRef<string | null>(null)
+  const uid = cuenta.tipo === 'cuenta' ? cuenta.uid : null
+  const sinEntrar = cuenta.tipo === 'anonima' || cuenta.tipo === 'sin_sesion'
+  const vinoDeEntrar = useRef(false)
+  if (sinEntrar) vinoDeEntrar.current = true
 
   useEffect(() => {
-    if (comprobado.current || !cargaHecha || cuenta.tipo !== 'cuenta' || !cuentasActivas()) return
-    // Con viajes (o con uno abierto) no se mira nada más: no se vuelve a comprobar en esta sesión.
-    if (!sinViajes) {
-      comprobado.current = true
-      return
+    setEnServidor(undefined)
+    setQuien(null)
+    if (!uid) return undefined
+    let vivo = true
+    const leer = supabase ? supabase.auth.getSession().then((r) => r.data.session?.user ?? null) : Promise.resolve(null)
+    void leer.catch(() => null).then((u) => {
+      const recienCreada = esCuentaRecienCreada(u?.created_at, u?.email_confirmed_at)
+      if (recienCreada) void cargarPreguntas().catch(() => undefined)
+      if (vivo) setQuien({ uid, recienCreada })
+    })
+    return () => {
+      vivo = false
     }
-    comprobado.current = true
-    // Tope de seguridad: si el servidor no contesta, la cortina se quita a los 6 s y la app sigue como siempre.
-    const tope = window.setTimeout(() => setDecidido(true), 6000)
-    void pedirEstadoPrimeraVez()
-      .then((e) => {
-        if (!e) return
-        if (debeEnseñarPreguntas({ nuevo: true, hecho: e.hecho })) usePrimeraVezUi.getState().abrirPreguntas(e.suenos_disponibles)
-        // Ya contestó (o saltó) y sigue sin viajes: el Perfil con el mapa es su casa (desde la pantalla de crear viaje no hay otra puerta).
-        else usePerfilUi.getState().abrir()
-      })
-      .finally(() => {
-        window.clearTimeout(tope)
-        setDecidido(true)
-      })
-  }, [cargaHecha, cuenta.tipo, sinViajes])
+  }, [uid])
 
-  // (V35B) Una vez al día, la app avisa de que esta cuenta ha estado activa (aparato e instalada; sin IP ni ubicación). Solo cuentas de verdad.
+  let arranque: Arranque = 'nada'
+  if (activas && !sinServidor && !(uid && resuelto.current === uid)) {
+    arranque =
+      uid && !quien
+        ? conViajes ? 'nada' : 'tapar'
+        : decidirArranque({ cuenta: cuenta.tipo, recienCreada: quien?.recienCreada ?? false, hechoAqui: uid ? yaContestoAqui(uid) : false, invitacion: Boolean(invitacionPendiente()), cargaHecha, conViajes, hechoEnServidor: enServidor, empezadas: preguntasEmpezadas() })
+  }
+
+  // Se pregunta al servidor UNA vez por cuenta (1 fila, ~150 bytes). A la recién creada también, solo para saber si sale la pregunta del sueño; no se espera.
+  const preguntado = useRef<string | null>(null)
+  useEffect(() => {
+    if (!activas || !uid || !quien || conViajes || preguntado.current === uid || (!quien.recienCreada && !cargaHecha)) return
+    preguntado.current = uid
+    const tope = window.setTimeout(() => setEnServidor((v) => (v === undefined ? null : v)), 6000)
+    void pedirEstadoPrimeraVez().then((e) => {
+      window.clearTimeout(tope)
+      if (e) {
+        usePrimeraVezUi.setState({ suenos: e.suenos_disponibles })
+        if (!debeEnseñarPreguntas({ nuevo: true, hecho: e.hecho })) apuntarContestado(uid)
+      }
+      setEnServidor(e ? e.hecho : null)
+    })
+  }, [activas, uid, quien, conViajes, cargaHecha])
+
+  useEffect(() => {
+    if (arranque === 'tapar') return
+    if (uid && quien && !sinServidor) resuelto.current = uid
+    if (arranque === 'preguntas') usePrimeraVezUi.getState().abrirPreguntas(usePrimeraVezUi.getState().suenos)
+    else if (cuenta.tipo === 'cuenta') {
+      if (arranque === 'perfil') usePerfilUi.getState().abrir()
+      // Con las preguntas ya pedidas, la cortina la quitan ellas al pintarse (si no, se vería otra carga mientras baja su archivo).
+      if (!usePrimeraVezUi.getState().preguntas) quitarCortina()
+    }
+  }, [arranque, uid, quien, cuenta.tipo, sinServidor])
+
+  // El archivo de las preguntas se baja por adelantado mientras se está en la pantalla de entrar.
+  useEffect(() => {
+    if (activas && (cuenta.tipo === 'anonima' || cuenta.tipo === 'sin_sesion')) void cargarPreguntas().catch(() => undefined)
+  }, [activas, cuenta.tipo])
+
+  // (V35B) Una vez al día, la app avisa de que esta cuenta ha estado activa.
   useEffect(() => {
     if (cuenta.tipo !== 'cuenta' || !cuentasActivas()) return
     void avisarDeUsoUnaVezAlDia()
@@ -69,8 +117,9 @@ export function PrimeraVezArranque(): ReactNode {
   const perfilAbierto = usePerfilUi((s) => s.abierto)
   return (
     <>
-      {decidiendo && <Cortina />}
-      {/* Sin ningún viaje no hay cabecera (que es donde vive el Perfil): aquí se monta el Perfil del viajero nuevo. Con un viaje abierto lo monta la cabecera de siempre. */}
+      {/* Mientras la app aún carga los viajes ya está la pantalla de carga del arranque debajo: no hace falta otra. */}
+      {((arranque === 'tapar' && (cargaHecha || sinEntrar)) || (arranque === 'preguntas' && !preguntas)) && <Cortina seguida={!vinoDeEntrar.current && arranque === 'tapar'} />}
+      {/* Sin ningún viaje no hay cabecera (que es donde vive el Perfil): aquí se monta el Perfil del viajero nuevo. */}
       {!ruta && perfilAbierto && (
         <Suspense fallback={<Cortina />}>
           <PerfilSheet open onClose={() => usePerfilUi.getState().cerrar()} />
@@ -80,6 +129,7 @@ export function PrimeraVezArranque(): ReactNode {
         <Suspense fallback={<Cortina />}>
           <PreguntasPrimeraVez
             onTerminar={() => {
+              if (uid) apuntarContestado(uid)
               usePrimeraVezUi.getState().cerrarPreguntas()
               usePerfilUi.getState().abrir()
             }}

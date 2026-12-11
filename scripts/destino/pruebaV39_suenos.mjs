@@ -351,11 +351,11 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
     await a.esp(300)
     await clic(a, '[data-continuar]')
     await a.esp(400)
-    const q = await J(a, `JSON.stringify({ n: document.querySelector('[data-pregunta]').getAttribute('data-pregunta'), texto: document.body.innerText.replace(/\\s+/g, ' '), progreso: document.querySelector('[aria-label^="Pregunta "]')?.getAttribute('aria-label'), barras: document.querySelector('[aria-label^="Pregunta "]').children.length, caja: Boolean(document.querySelector('[data-sueno-buscador]')),
+    const q = await J(a, `JSON.stringify({ n: document.querySelector('[data-pregunta]').getAttribute('data-pregunta'), texto: document.body.innerText.replace(/\\s+/g, ' '), progreso: document.querySelector('[aria-label^="Pregunta "]')?.getAttribute('aria-label'), barras: document.querySelectorAll('[data-franja-ruta] svg[role=img] circle:not(.bv-pulso)').length, caja: Boolean(document.querySelector('[data-sueno-buscador]')),
       ideas: [...document.querySelectorAll('[data-sueno-sugerencia]')].map((e) => e.getAttribute('data-sueno-sugerencia') + ':' + Boolean(e.querySelector('.fi'))), saltar: Boolean(document.querySelector('[data-saltar]')), viejo: /Cómo te gusta viajar|Tranquilo|Qué te gusta ver/.test(document.body.innerText) })`)
     debe(q.n === '3' && /¿Cuál es el viaje de tus sueños\?/.test(q.texto) && /Un país o una ciudad que te encantaría visitar\./.test(q.texto) && !q.viejo, 'pregunta3', 'la pregunta 3 es «¿Cuál es el viaje de tus sueños?» con «Un país o una ciudad que te encantaría visitar.» (y ya no la de «¿Cómo te gusta viajar?»)')
-    debe(q.progreso === 'Pregunta 3 de 5' && q.barras === 5, 'cinco', `siguen siendo 5 preguntas: «${q.progreso}» y ${q.barras} barras`)
-    debe(q.caja && /ALGUNAS IDEAS/.test(q.texto) && q.ideas.join() === 'Japón:true,Nueva York:true,Islandia:true,Maldivas:true,Perú:true,Tailandia:true,Australia:true,Bali:true' && q.saltar, 'ideas', `buscador, «ALGUNAS IDEAS» con las 8 (cada una con su bandera) y «Saltar» (${q.ideas})`)
+    debe(q.progreso === 'Pregunta 3 de 5' && q.barras === 5, 'cinco', `siguen siendo 5 preguntas: «${q.progreso}» y ${q.barras} paradas en la ruta`)
+    debe(q.caja && /ALGUNAS IDEAS/.test(q.texto) && q.ideas.join() === 'Japón:true,Nueva York:true,Islandia:true,Maldivas:true,Perú:true,Tailandia:true,Australia:true,Bali:true' && !q.saltar, 'ideas', `buscador, «ALGUNAS IDEAS» con las 8 (cada una con su bandera), sin «Saltar» (V102a) (${q.ideas})`)
     // Escribe «japon»: Japón (País) y los destinos de Japón, cada uno con su bandera y su etiqueta.
     await escribirBuscador(a, 'japon')
     const r = await resultados(a)
@@ -403,7 +403,7 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
   }
 }
 {
-  // «Saltar» en la pregunta 3 con uno elegido NO lo guarda.
+  // (V102a, sin «Saltar») Elegir una idea, quitarla con «Cambiar» y [Continuar]: no se guarda.
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: NUEVA + CON_SUENOS + CURADOS })
   try {
     await pasarBienvenida(a)
@@ -416,15 +416,15 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
     await clic(a, '[data-sueno-sugerencia="Bali"]')
     await a.esp(300)
     debe((await a.evaluar("document.querySelector('[data-sueno-elegido]')?.innerText.replace(/\\s+/g, ' ')")) === 'Bali Destino · Indonesia Cambiar', 'ideas', 'tocar una idea («Bali») la elige: «Destino · Indonesia»')
-    await clic(a, '[data-saltar]')
+    await clic(a, '[data-sueno-cambiar]')
     await a.esp(300)
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       await clic(a, '[data-continuar]')
       await a.esp(300)
     }
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
     const g = await J(a, 'JSON.stringify(window.__demoPrimeraVez)')
-    debe(g.guardados === 1 && g.sueno === null && g.ultimo.sueno === null, 'saltar', '«Saltar» en la pregunta 3 no guarda nada (aunque hubiera uno elegido)')
+    debe(g.guardados === 1 && g.sueno === null && g.ultimo.sueno === null, 'saltar', 'sin ninguno elegido en la pregunta 3, [Continuar] no guarda nada')
   } finally {
     a.cerrar()
   }

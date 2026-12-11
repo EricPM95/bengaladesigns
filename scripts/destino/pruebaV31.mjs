@@ -244,14 +244,14 @@ console.log('7. Lanzarote (solo administradores): su tarjeta, [Crear viaje] y su
   try {
     await pasarBienvenida(a)
     await esperar(a, "Boolean(document.querySelector('[data-preguntas-primera-vez]'))")
-    await clic(a, '[data-saltar]')
-    for (let i = 0; i < 4; i++) {
-      await a.esp(200)
-      await clic(a, '[data-saltar]')
+    // (V102a) Ya no hay «Saltar»: ninguna es obligatoria, [Continuar] sin marcar nada.
+    for (let i = 0; i < 5; i++) {
+      await a.esp(300)
+      await clic(a, '[data-continuar]')
     }
     await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     const g = JSON.parse(await a.evaluar('JSON.stringify(window.__demoPrimeraVez)'))
-    debe(g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'una_vez', 'saltando todas las preguntas queda «hecho» sin guardar ningún dato')
+    debe(g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'una_vez', 'pasando todas las preguntas sin contestar queda «hecho» sin guardar ningún dato')
     const lista = (await pinesDelGlobo(a)).join()
     debe(/(^|,)lanzarote:1/.test(lista), 'ocultos', `para el administrador sale también Lanzarote (${lista})`)
     await irA(a, 'lanzarote')
@@ -271,8 +271,8 @@ console.log('7. Lanzarote (solo administradores): su tarjeta, [Crear viaje] y su
     await pasarBienvenida(a)
     await esperar(a, "Boolean(document.querySelector('[data-preguntas-primera-vez]'))")
     for (let i = 0; i < 5; i++) {
-      await clic(a, '[data-saltar]')
-      await a.esp(250)
+      await clic(a, '[data-continuar]')
+      await a.esp(300)
     }
     await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     await irA(a, 'lanzarote')

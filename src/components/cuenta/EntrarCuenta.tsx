@@ -4,7 +4,7 @@ import { entrarConCodigo, entrarConEmail, entrarConGoogle, errorDeEntradaPendien
 import { enlaceDeCorreo, emailResumido, esperaRestante, textoDeEspera } from '../../lib/entrarCuenta'
 import { marca } from '../../lib/marca'
 import { BotonHoja, EnlaceHoja, Hoja } from '../ui/Hoja'
-import { PalabraJutrip } from '../ui/LogoJutrip'
+import { LogoJutripSvg } from '../ui/LogoJutripSvg'
 import { MosaicoDeDestinos } from './MosaicoDeDestinos'
 import { PrivacidadScreen } from './PrivacidadScreen'
 import { BOTON_ORO } from '../ui/botonesOro'
@@ -92,7 +92,7 @@ export function EntrarCuenta({ pasoInicial = 'inicio', emailInicial = '', aviso 
       {/* (V39C) El mosaico de destinos que se mueve despacio, arriba, detrás del logo. */}
       <MosaicoDeDestinos />
       <h1 data-nombre-app aria-label={marca.nombre} style={{ margin: 0, lineHeight: 1, position: 'relative' }}>
-        <PalabraJutrip tam={46} />
+        <LogoJutripSvg tam={46} />
       </h1>
       <p style={{ margin: '0 0 8px', position: 'relative', font: "400 15px/1.45 'Geist'", color: 'rgba(28,34,48,.72)' }} data-entrar-para-unirte={paraUnirte ? "1" : undefined}>{paraUnirte ? "Entra o crea tu cuenta para unirte." : "Guarda tus viajes, tus fotos y tus logros."}</p>
       {mensaje && paso === 'inicio' && (

@@ -46,13 +46,13 @@ console.log('1. Una cuenta nueva nunca ve ORIGEN/DESTINO antes de las preguntas 
     debe(sale, 'bienvenida', 'sale la bienvenida ANTES de la primera pregunta')
     const b = (await J(a, `JSON.stringify({ texto: document.querySelector('[data-bienvenida-primera-vez]').innerText.replace(/\\s+/g, ' '), logo: Boolean(document.querySelector('[data-bienvenida-primera-vez] svg')), empezar: Boolean(document.querySelector('[data-empezar]')), saltar: Boolean(document.querySelector('[data-saltar-bienvenida]')), preguntas: Boolean(document.querySelector('[data-preguntas-primera-vez]')) })`))
     debe(/Bienvenido a JUTRIP/.test(b.texto) && /De viajeros, para viajeros/i.test(b.texto) && /Cinco preguntas rápidas para conocerte y empezamos/.test(b.texto), 'bienvenida', `la bienvenida dice «Bienvenido a JUTRIP», el lema y «Cinco preguntas rápidas para conocerte y empezamos» (${b.texto})`)
-    debe(b.logo && b.empezar && b.saltar && !b.preguntas, 'bienvenida', 'lleva el logo con su estrella, [Empezar] y «Saltar»; todavía no hay ninguna pregunta')
+    debe(b.logo && b.empezar && !b.saltar && !b.preguntas, 'bienvenida', 'lleva el logo con su estrella y [Empezar], sin «Saltar» (V102a); todavía no hay ninguna pregunta')
     await clic(a, '[data-empezar]')
     await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
     debe(/Cada cuánto viajas/.test(await a.evaluar('document.body.innerText')), 'bienvenida', 'tras [Empezar], la pregunta 1')
     for (let i = 0; i < 5; i++) {
-      await clic(a, '[data-saltar]')
-      await a.esp(250)
+      await clic(a, '[data-continuar]')
+      await a.esp(300)
     }
     await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     await a.esp(800)
@@ -62,17 +62,22 @@ console.log('1. Una cuenta nueva nunca ve ORIGEN/DESTINO antes de las preguntas 
     a.cerrar()
   }
 }
-console.log('1b. «Saltar» en la bienvenida salta las cinco preguntas')
+console.log('1b. (V102a, sin «Saltar») las cinco preguntas se pueden pasar sin contestar')
 {
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: `${NUEVA}${CURADOS}${VIGILA}` })
   try {
     await esperar(a, "Boolean(document.querySelector('[data-bienvenida-primera-vez]'))")
-    await clic(a, '[data-saltar-bienvenida]')
+    await clic(a, '[data-empezar]')
+    await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
+    for (let i = 0; i < 5; i++) {
+      await clic(a, '[data-continuar]')
+      await a.esp(300)
+    }
     const llega = await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
     const g = (await J(a, 'JSON.stringify(window.__demoPrimeraVez)'))
-    debe(llega && g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'bienvenida', '«Saltar» en la bienvenida: queda «hecho» sin guardar ningún dato y va al Perfil')
+    debe(llega && g.guardados === 1 && g.frecuencia === null && g.compania === null && g.franja_edad === null, 'bienvenida', 'sin contestar nada: queda «hecho» sin guardar la frecuencia, la compañía ni la edad, y va al Perfil')
     const f = (await J(a, 'JSON.stringify({ fuga: window.__fuga })'))
-    debe(f.fuga === 0, 'sin_origen_destino', 'tampoco se ve ORIGEN/DESTINO al saltar')
+    debe(f.fuga === 0, 'sin_origen_destino', 'tampoco se ve ORIGEN/DESTINO al pasar sin contestar')
   } finally {
     a.cerrar()
   }
@@ -90,14 +95,14 @@ console.log('1c. Quien ya contestó va directo al Perfil, también sin ver ORIGE
 }
 
 /* ───────── 1d. Al entrar con una cuenta (vuelta de Google / enlace): la cortina desde el primer instante ───────── */
-console.log('1d. La vuelta de Google con una sesión anónima guardada: la cortina «Entrando…» está desde el primer fotograma')
+console.log('1d. La vuelta de Google con una sesión anónima guardada: la cortina de entrada está desde el primer fotograma (V102a: sin «Entrando…»)')
 {
   const a = await abrirApp(APP, { ruta: '/?cuentas=on&logros=on&logrosDemo=1&apertura=0#access_token=prueba&token_type=bearer', ancho: 390, alto: 844, sinEsperarRuta: true, antes: "try{localStorage.setItem('trazo:cuenta:anonima', JSON.stringify({ uid: 'anon-1', refreshToken: 'r' }))}catch(e){} window.__cortinaFotogramas = 0; window.__antes = 0; window.__texto = null; (function f(){ if (document.body) { const c = document.querySelector('[data-entrando]'); if (c) { window.__cortinaFotogramas++; window.__texto = c.textContent } else if (document.querySelector('#root > *') && !window.__cortinaFotogramas) window.__antes++ } requestAnimationFrame(f) })();" })
   try {
     await a.esp(2500)
     const c = await J(a, 'JSON.stringify({ con: window.__cortinaFotogramas, sin: window.__antes, texto: window.__texto })')
     debe(c.con >= 1 && c.sin === 0, 'cortina_temprana', `con la vuelta de Google y una sesión anónima guardada, la cortina se pone antes de que la app se vea ni un fotograma (fotogramas con cortina ${c.con}; con la app a la vista antes de la cortina ${c.sin})`)
-    debe(c.texto === 'Entrando…', 'cortina_temprana', 'la cortina dice «Entrando…»')
+    debe(c.texto !== null && !/Entrando/.test(c.texto), 'cortina_temprana', '(V102a) la cortina no dice «Entrando…»')
   } finally {
     a.cerrar()
   }

@@ -188,8 +188,10 @@ const raizDatos = 'data'
   await app.evaluar("import('/src/dev/escaparate.ts').then(() => window.__escaparate.abrir('c3-A1'))")
   await app.esp(1500)
   const entrar = await app.evaluar("document.querySelector('[data-entrar]')?.innerText ?? ''")
-  debe(/JUTRIP/.test(entrar.replace(/[^A-Za-z]/g, '')) && !/\b(Routy|Trazo)\b/.test(entrar), 'entrar', 'la pantalla de entrar lleva JUTRIP (letra a letra: el innerText parte la palabra al llegar a la estrella de la I)')
-  debe((await app.evaluar("document.querySelectorAll('[data-entrar] [data-nombre-app] svg').length")) === 1 && !(await app.evaluar("Boolean(document.querySelector('[data-entrar] [data-logo-hueco]'))")) && (await app.evaluar("getComputedStyle(document.querySelector('[data-entrar] [data-palabra-jutrip]')).fontFamily")).includes('Italiana'), 'entrar', 'arriba, el logo nuevo: la palabra en Italiana con su estrella sobre la I y nada más (sin recuadro)')
+  // (V102a, pedido por Eric: sin traductor) el logo de entrar ya no son letras sino su dibujo (SVG): se lee en su `aria-label`.
+  const logoDeEntrar = await app.evaluar("document.querySelector('[data-entrar] [data-nombre-app] svg[data-logo-jutrip]')?.getAttribute('aria-label') ?? ''")
+  debe(logoDeEntrar === 'JUTRIP' && !/\b(Routy|Trazo)\b/.test(entrar), 'entrar', 'la pantalla de entrar lleva JUTRIP (V102a: en dibujo, que el traductor no cambia)')
+  debe((await app.evaluar("document.querySelectorAll('[data-entrar] [data-nombre-app] svg').length")) === 1 && !(await app.evaluar("Boolean(document.querySelector('[data-entrar] [data-logo-hueco]'))")) && (await app.evaluar("document.querySelectorAll('[data-entrar] [data-logo-jutrip] path').length")) === 7, 'entrar', 'arriba, el logo nuevo: las seis letras de Italiana dibujadas y su estrella sobre la I, y nada más (sin recuadro)')
   debe((await app.evaluar("getComputedStyle(document.querySelector('[data-entrar]')).backgroundImage")).includes('radial-gradient'), 'entrar', 'el fondo de la pantalla de entrar es el degradado crema del diseño nuevo (V39C)')
   await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('[data-entrar] button')).find((x) => /Privacidad/.test(x.textContent)); b.click(); return true })()")
   await app.esp(800)

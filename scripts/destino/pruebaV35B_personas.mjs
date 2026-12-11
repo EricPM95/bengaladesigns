@@ -231,11 +231,11 @@ console.log('6. La pregunta del país en la primera vez: sale ya marcada con el 
   try {
     const llega = await hastaElPais(a)
     debe(llega, 'pais', 'la quinta pantalla (la cuarta pregunta guardada, tras el año) existe')
-    const q = await J(a, "JSON.stringify({ texto: document.body.innerText.replace(/\\s+/g, ' '), marcado: [...document.querySelectorAll('[data-pais][aria-pressed=\"true\"]')].map((e) => e.getAttribute('data-pais')), primero: document.querySelector('[data-pais]')?.getAttribute('data-pais'), n: document.querySelectorAll('[data-pais]').length, banderas: document.querySelectorAll('[data-pais] .fi').length, saltar: Boolean(document.querySelector('[data-saltar]')), progreso: document.querySelector('[aria-label^=\"Pregunta \"]')?.getAttribute('aria-label'), geo: window.__geo })")
+    const q = await J(a, "JSON.stringify({ texto: document.body.innerText.replace(/\\s+/g, ' '), marcado: [...document.querySelectorAll('[data-pais][aria-pressed=\"true\"]')].map((e) => e.getAttribute('data-pais')), primero: document.querySelector('[data-pais]')?.getAttribute('data-pais'), n: document.querySelectorAll('[data-pais]').length, banderas: document.querySelectorAll('[data-pais] .fi').length, saltar: Boolean(document.querySelector('[data-saltar]')), atras: Boolean(document.querySelector('[data-atras]')), progreso: document.querySelector('[aria-label^=\"Pregunta \"]')?.getAttribute('aria-label'), geo: window.__geo })")
     debe(/En qué país vives/.test(q.texto) && /Opcional/.test(q.texto) && /Ajustes/.test(q.texto), 'pais', `título «¿En qué país vives?» y la nota «Opcional… lo puedes cambiar en Ajustes» (${q.texto.slice(0, 160)})`)
     debe(q.marcado.join() === 'ES' && q.primero === 'ES', 'idioma', `con el idioma del móvil «es-ES» sale marcado España, arriba del todo (${q.marcado})`)
     debe(q.n > 150 && q.banderas === q.n && /España/.test(q.texto) && /México/.test(q.texto), 'pais', `lista de países en español con su bandera cada uno (${q.n} países, ${q.banderas} banderas)`)
-    debe(q.saltar && q.progreso === 'Pregunta 5 de 5', 'pais', `lleva «Saltar» y la barra dice «${q.progreso}»`)
+    debe(!q.saltar && q.atras && q.progreso === 'Pregunta 5 de 5', 'pais', `(V102a) sin «Saltar», con la flecha, y la ruta dice «${q.progreso}»`)
     debe(q.geo === 0 && !hayPeticionDeIp(a), 'sin_ip', `no se pide la ubicación (${q.geo} veces) ni se consulta ninguna IP`)
     await clic(a, '[data-continuar]')
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
@@ -265,14 +265,16 @@ console.log('6. La pregunta del país en la primera vez: sale ya marcada con el 
   }
 }
 {
-  // Opcional: [Saltar] con uno ya marcado NO lo guarda.
+  // Opcional (V102a, sin «Saltar»): se quita el marcado y [Continuar] no guarda ninguno.
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: NUEVA + CURADOS + IDIOMA(['es-ES']) })
   try {
     await hastaElPais(a)
-    await clic(a, '[data-saltar]')
+    await clic(a, '[data-pais="ES"]')
+    await a.esp(200)
+    await clic(a, '[data-continuar]')
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
     const g = await J(a, 'JSON.stringify(window.__demoPrimeraVez)')
-    debe(g.guardados === 1 && g.pais_vive === null && g.ultimo.pais_vive === null, 'saltar', '«Saltar» en la pregunta del país no guarda nada (aunque saliera marcado): queda «hecho» y no vuelve')
+    debe(g.guardados === 1 && g.pais_vive === null && g.ultimo.pais_vive === null, 'saltar', 'quitando el país marcado y con [Continuar] no se guarda ninguno: queda «hecho» y no vuelve')
     const salen = await a.evaluar("Boolean(document.querySelector('[data-preguntas-primera-vez]'))")
     debe(!salen, 'saltar', 'las preguntas se cierran (sin bucle)')
   } finally {

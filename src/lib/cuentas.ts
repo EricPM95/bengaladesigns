@@ -4,6 +4,8 @@ import { supabase, fetchDeDesarrollo } from './supabaseClient'
 import { amigoPendiente, canjearInvitacion, codigoDeAmigoDeLaDireccion, codigoDeLaDireccion, guardarAmigoPendiente, guardarInvitacionPendiente, invitacionAceptada, invitacionPendiente, olvidarAmigoPendiente, olvidarInvitacionPendiente, registrarInvitado, verInvitacion } from './invitaciones'
 import { guardarFranjaDeUnion } from './franjaDeUnion'
 import { recargarSinApertura } from './recargarSinApertura'
+import { ponerCortina, quitarCortina, soltarCortina, sujetarCortina } from './cortinaDeEntrada'
+import { esCuentaRecienCreada } from './arranquePrimeraVez'
 import { codigoValido } from './entrarCuenta'
 
 /**
@@ -262,7 +264,7 @@ export async function entrarConGoogle(): Promise<Resultado> {
     escribirSesionStorage(CLAVE_ERROR_ENTRAR, null)
     const { data } = await supabase.auth.getSession()
     guardarAnonima(data.session)
-    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA() } })
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volverA(), queryParams: { prompt: 'select_account' } } })
     return error ? { error: MENSAJE_NO_ENTRA } : { error: null }
   } catch {
     return { error: MENSAJE_NO_ENTRA }
@@ -391,35 +393,6 @@ async function reclamarLoDelMovil(sesion: Session): Promise<ResultadoReclamar> {
 }
 
 /**
- * ENTRAR SIN QUE SE VEA LA APP DOS VECES. Al abrir con una cuenta, la app arranca y enseña todo mientras `completarEntrada` hace sus gestiones (pasar lo del móvil, fecha de alta…) y, si algo cambia, recarga.
- * Eso es lo que se veía: la app entera un segundo y luego «otra carga». Aquí se pone una cortina del color de la app (con «Entrando…») mientras dura esa gestión; si se recarga, la cortina sigue hasta la recarga
- * (y la pantalla de apertura no sale otra vez), y si no hace falta recargar, se quita. Con tope de seguridad.
- */
-const ID_CORTINA = 'jutrip-entrando'
-function ponerCortina(): void {
-  try {
-    if (typeof document === 'undefined' || document.getElementById(ID_CORTINA)) return
-    const c = document.createElement('div')
-    c.id = ID_CORTINA
-    c.setAttribute('data-entrando', '')
-    c.setAttribute('role', 'status')
-    c.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:#FBF6EC;color:#1C2230;display:flex;align-items:center;justify-content:center;font:500 15px 'Geist',system-ui,sans-serif"
-    c.textContent = 'Entrando…'
-    document.body.appendChild(c)
-    window.setTimeout(quitarCortina, 12000)
-  } catch {
-    /* sin documento: nada que tapar */
-  }
-}
-function quitarCortina(): void {
-  try {
-    document.getElementById(ID_CORTINA)?.remove()
-  } catch {
-    /* nada que quitar */
-  }
-}
-
-/**
  * (V34) LA CORTINA, DESDE EL PRIMER INSTANTE: si al abrir la app se ve que va a haber que pasar lo del móvil a una cuenta (hay una sesión anónima guardada Y la dirección trae la vuelta de Google / del enlace, o ya hay una sesión de
  * cuenta distinta), la cortina se pone YA, al cargar este archivo, antes de que la app pinte nada. Se quita sola si al final no hay cuenta (o a los 12 s).
  */
@@ -507,8 +480,13 @@ let entradaEnCurso: Promise<void> | null = null
 export function completarEntrada(sesion: Session): Promise<void> {
   if (!supabase || esAnonimo(sesion.user)) return Promise.resolve()
   if (!entradaEnCurso) {
-    const tapar = hayQueReclamar(sesion) || !!invitacionPendiente()
-    if (tapar) ponerCortina()
+    // (V102a) Una cuenta recién creada no se tapa: va directa a las preguntas (que quitan la cortina del arranque, si la hubo) y lo de la cuenta se hace por detrás.
+    const nueva = esCuentaRecienCreada(sesion.user.created_at, sesion.user.email_confirmed_at) && !invitacionPendiente()
+    const tapar = !nueva && (hayQueReclamar(sesion) || !!invitacionPendiente())
+    if (tapar) {
+      ponerCortina()
+      sujetarCortina()
+    }
     let recargando = false
     entradaEnCurso = (async () => {
       const reclamado = await reclamarLoDelMovil(sesion)
@@ -564,7 +542,7 @@ export function completarEntrada(sesion: Session): Promise<void> {
       }
     })().finally(() => {
       entradaEnCurso = null
-      if (tapar && !recargando) quitarCortina()
+      if (tapar && !recargando) soltarCortina()
     })
   }
   return entradaEnCurso
@@ -674,6 +652,16 @@ function limpiarElMovil(): void {
   }
 }
 
+/** (V102a) La sesión que guarda Supabase en el móvil (y lo contestado a medias de las preguntas). */
+function quitarSesionDelMovil(): void {
+  try {
+    for (const clave of Object.keys(window.localStorage)) if (/^sb-.*-auth-token/.test(clave)) window.localStorage.removeItem(clave)
+    window.sessionStorage.removeItem('trazo:primera-vez:avance')
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 export async function cerrarSesion(): Promise<void> {
   olvidarRespaldoDeSesion() // (V1) a propósito: sin respaldo, la app no la recupera
   await import('./sinConexion').then((m) => m.borrarListaDeViajes()).catch(() => undefined) // (V1b) la lista de viajes del móvil es de esta cuenta
@@ -681,6 +669,9 @@ export async function cerrarSesion(): Promise<void> {
   try {
     await supabase?.auth.signOut()
   } finally {
+    // (V102a) Cerrar sesión cierra DE VERDAD: aunque signOut falle (sin red con el permiso caducado), no queda nada en el móvil que vuelva a entrar solo.
+    olvidarRespaldoDeSesion()
+    quitarSesionDelMovil()
     olvidarAnonima()
     try {
       window.localStorage.removeItem('trazo:perfil:ultimo:v1') // (Tanda 10N5) lo último que se vio del Perfil es de la cuenta que sale

@@ -349,7 +349,11 @@ async function partePagina() {
   console.log('6. La página /unete (Chrome, iPhone 390×844)')
   // Los textos: el archivo es el de Eric y solo cambia el cuerpo de enviarJutrip.
   const original = fs.readFileSync('docs/dias/UNETE_original2.html', 'utf8') // (V97b: la versión nueva de Eric, con «Privacidad» y el gracias que se queda; la de la UNETE1 sigue en UNETE_original.html)
-  const nuestra = fs.readFileSync('public/unete/index.html', 'utf8')
+  // (V102a, pedido por Eric: sin traductor) lo único añadido a las dos páginas es translate="no" en el logo y en la palabra JUTRIP; se quita antes de comparar.
+  const sinNoTraducir = (t) => t.replace(/<jt-marca translate="no" class="notranslate">JUTRIP<\/jt-marca>/g, 'JUTRIP').replace(/<\/?jt-texto>/g, '').replace(/<div class="logo notranslate" translate="no">/g, '<div class="logo">')
+  const conMarca = fs.readFileSync('public/unete/index.html', 'utf8')
+  debe(/<div class="logo notranslate" translate="no">/.test(conMarca) && !/>[^<]*JUTRIP[^<]*<\/footer>/.test(conMarca), '/unete: el logo y la palabra JUTRIP no se traducen (V102a)')
+  const nuestra = sinNoTraducir(conMarca)
   const ini = 'async function enviarJutrip(tipo, datos) {'
   const fin = '\n}\n\nconst $ = (id)'
   const [oa, ob] = [original.indexOf(ini), original.indexOf(fin)]
@@ -358,7 +362,7 @@ async function partePagina() {
   debe(ob > 0 && nb > 0 && original.slice(ob) === nuestra.slice(nb), 'la página es idéntica a unete.html DESPUÉS de enviarJutrip')
   debe(/fetch\('\/api\/unete'/.test(nuestra.slice(na, nb)) && /JSON\.stringify\(\{ tipo, \.\.\.datos \}\)/.test(nuestra.slice(na, nb)), 'enviarJutrip hace POST a /api/unete con { tipo, ...datos }')
   debe(nuestra.includes("localStorage.setItem('jutrip_unete'") && nuestra.includes("localStorage.getItem('jutrip_unete')"), 'la página guarda y lee jutrip_unete (el gracias se queda al volver)')
-  const priv = fs.readFileSync('public/privacidad/index.html', 'utf8')
+  const priv = sinNoTraducir(fs.readFileSync('public/privacidad/index.html', 'utf8'))
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
   debe(nuestra.split('href="/privacidad"').length === 4 && /Volver a JUTRIP/.test(priv) && priv.includes('href="/unete"'), '/unete lleva 3 enlaces a /privacidad (2 casillas y el pie) y /privacidad vuelve a /unete')
   const fechaDeSalida = /(sale|salimos|lanzamos|lanzamiento)[^<.]{0,40}(\d{1,2} de [a-z]+|\d{1,2}\/\d{1,2}\/20\d\d|(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) (de )?2027)/i
@@ -388,7 +392,7 @@ async function partePagina() {
   })
   const base = `http://127.0.0.1:${s.address().port}`
   const servida = await (await fetch(`${base}/unete?r=tiktok`)).text()
-  debe(servida === nuestra, 'el servidor de pruebas sirve el archivo tal cual')
+  debe(servida === conMarca, 'el servidor de pruebas sirve el archivo tal cual')
   await q("delete from public.inscripciones where correo like 'pagina%'")
   const a = await abrirApp(base, { baseFija: true, ruta: '/unete?r=TikTok', ancho: 390, alto: 844, sinEsperarRoot: true, sinEsperarRuta: true, esperaFija: 2 })
   try {

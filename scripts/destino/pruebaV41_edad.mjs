@@ -235,7 +235,7 @@ const hastaLaEdad = async (a) => {
     debe(info.marcadas === 0, 'pregunta', 'empieza SIN ninguna franja marcada (una sola, opcional)')
     debe(!/En qué año naciste/.test(info.texto) && info.anios === 0, 'pregunta', 'la rueda de años ya no está')
     debe(info.ancho <= 390, 'diseno', `sin scroll horizontal (${info.ancho})`)
-    debe((await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 4 de 5' && Boolean(await a.evaluar("!!(document.querySelector('[data-saltar]') && document.querySelector('[data-continuar]'))")), 'pregunta', 'sigue siendo la 4 de 5, con «Saltar» y [Continuar]')
+    debe((await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 4 de 5' && Boolean(await a.evaluar("!!(!document.querySelector('[data-saltar]') && document.querySelector('[data-atras]') && document.querySelector('[data-continuar]'))")), 'pregunta', 'sigue siendo la 4 de 5, con la flecha y [Continuar] (V102a: sin «Saltar»)')
     // Una sola a la vez: elegir otra quita la anterior; tocar la misma la quita.
     await clic(a, '[data-opcion="35-44"]')
     await clic(a, '[data-opcion="45-54"]')
@@ -256,17 +256,18 @@ const hastaLaEdad = async (a) => {
   }
 }
 {
-  // «Saltar» en la pregunta de la edad no guarda nada de ella (aunque haya algo marcado).
+  // (V102a, sin «Saltar») Tocar otra vez la marcada la quita: [Continuar] no guarda ninguna franja.
   const a = await abrirApp(APP, { ruta: RUTA, ancho: 390, alto: 844, antes: NUEVA })
   try {
     debe(await hastaLaEdad(a), 'saltar', 'otra vez en la pregunta de la edad')
     await clic(a, '[data-opcion="65+"]')
-    await clic(a, '[data-saltar]')
+    await clic(a, '[data-opcion="65+"]')
+    await clic(a, '[data-continuar]')
     await a.esp(300)
     await clic(a, '[data-continuar]')
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
     const g = JSON.parse(await a.evaluar('JSON.stringify(window.__demoPrimeraVez)'))
-    debe(g.guardados === 1 && g.franja_edad === null, 'saltar', '«Saltar» quita lo marcado y no se guarda ninguna franja')
+    debe(g.guardados === 1 && g.franja_edad === null, 'saltar', 'quitando lo marcado no se guarda ninguna franja')
   } finally {
     a.cerrar()
   }

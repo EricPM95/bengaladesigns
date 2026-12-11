@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { Companion, QuestionnaireAnswers } from '../../lib/types'
 import { useRouteStore } from '../../store/useRouteStore'
+import { ICONOS_COMPANIA } from '../../lib/iconosCompania'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { getCapacityWarning, isCompanionFullyResolved, totalCompanionPeople } from '../../lib/companionFlow'
-import { ACCENT, AMBER, Cta, Em, Figures, INK, MONO, RadioRow, SERIF, Sheet, Stepper, Title } from './trazoUi'
+import { ACCENT, AMBER, Cta, Em, INK, MONO, RadioRow, SERIF, Sheet, Stepper, Title } from './trazoUi'
 
-const GROUPS: { k: Companion; n: string; d: string; f: number[]; gap: number }[] = [
-  { k: 'solo', n: 'Solo', d: 'Tu ritmo, tus reglas', f: [74], gap: 0 },
-  { k: 'couple', n: 'En pareja', d: 'Planes para dos', f: [70, 64], gap: 3 },
-  { k: 'group', n: 'Con amigos', d: 'Planes compartidos', f: [60, 70, 56], gap: 7 },
-  { k: 'family', n: 'En familia', d: 'Todos a bordo', f: [72, 66, 42, 34], gap: 4 },
+const GROUPS: { k: Companion; n: string; d: string; i: string }[] = [
+  { k: 'solo', n: 'Solo', d: 'Tu ritmo, tus reglas', i: ICONOS_COMPANIA.a_mi_aire },
+  { k: 'couple', n: 'En pareja', d: 'Planes para dos', i: ICONOS_COMPANIA.pareja },
+  { k: 'group', n: 'Con amigos', d: 'Planes compartidos', i: ICONOS_COMPANIA.amigos },
+  { k: 'family', n: 'En familia', d: 'Todos a bordo', i: ICONOS_COMPANIA.familia },
 ]
 
 interface StepCompanionProps {
@@ -107,7 +108,9 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
               }}
             >
               <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 12 }}>
-                <Figures heights={g.f} gap={g.gap} active={active} together={g.k === 'couple'} />
+                <svg data-icono-compania={g.k} viewBox="0 0 24 24" fill="none" stroke={active ? ACCENT : INK} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ height: 'min(100%, 76px)', width: 'auto', aspectRatio: '1' }}>
+                  <path d={g.i} />
+                </svg>
               </div>
               <div style={{ font: `400 26px/1 ${SERIF}` }}>{g.n}</div>
               <div style={{ marginTop: 5, font: "400 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.68)' }}>{summary ?? g.d}</div>

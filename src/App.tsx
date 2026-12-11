@@ -8,6 +8,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useRouteStore } from './store/useRouteStore'
 import { useRouteGeneration } from './lib/useRouteGeneration'
 import { Layout } from './components/layout/Layout'
+import { PrimeraVezArranque } from './components/primeraVez/PrimeraVezArranque'
 import { decodeTripFromUrl } from './lib/shareUrl'
 import { TripSync } from './components/sync/TripSync'
 import { PuertaDeCuenta } from './components/cuenta/PuertaDeCuenta'
@@ -31,7 +32,6 @@ const PropuestaHost = hostPerezoso(() => import('./components/propuesta/Propuest
 const GastosCompartidosHost = hostPerezoso(() => import('./components/presupuesto/GastosCompartidosHost'), 'GastosCompartidosHost')
 const ModoCuentasHost = hostPerezoso(() => import('./components/route/presupuesto/CuentaModo'), 'ModoCuentasHost')
 const AjustesHosts = hostPerezoso(() => import('./components/ajustes/AjustesHosts'), 'AjustesHosts')
-const PrimeraVezArranque = hostPerezoso(() => import('./components/primeraVez/PrimeraVezArranque'), 'PrimeraVezArranque')
 const EliminarViajeHost = hostPerezoso(() => import('./components/perfil/EliminarViajeHost'), 'EliminarViajeHost')
 const JuntarViajeHost = hostPerezoso(() => import('./components/perfil/JuntarViajeHost'), 'JuntarViajeHost')
 const ListaDelPaseHost = hostPerezoso(() => import('./components/pase/ListaDelPaseHost'), 'ListaDelPaseHost')
