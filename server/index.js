@@ -59,6 +59,7 @@ import { crearGuardianDestinosOcultos } from './destinoOculto.js'
 import { crearServicioAvisos, registrarRutasAvisos } from './avisos.js'
 import { crearServicioAvisosViaje, registrarRutasAvisosViaje } from './avisosViaje.js'
 import { cocheDataFor } from './engine/cocheData.js'
+import { crearCoche } from '../shared/routeEngine/cocheTrip.js'
 import { registrarRutaPaginaDestino } from './paginaDestino.js'
 import { crearClienteCivitatis, modoDeCivitatis } from './civitatis/cliente.js'
 import { crearPermisoAdminCivitatis } from './civitatis/permiso.js'
@@ -4508,8 +4509,29 @@ app.post('/api/destination-places', (req, res) => {
   const freeTourStop = lugarDelTour && Array.isArray(lugarDelTour.coordinates)
     ? { name: ft.name, photo_name: lugarDelTour.name, wikipedia_title: lugarDelTour.wikipedia_title ?? null, coordinates: { lat: lugarDelTour.coordinates[0], lng: lugarDelTour.coordinates[1] }, duration_min: Number.isFinite(ft.duration_minutes) ? ft.duration_minutes : null, meeting_point: ft.meeting_point ?? null, covers: Array.isArray(ft.covers) ? ft.covers : [], tip: ft.tip ?? null }
     : null
-  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, free_tour_stop: freeTourStop, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []), companero: companeroDelDestino(data, findPipelineV2Key(destination)) })
+  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, free_tour_stop: freeTourStop, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []), companero: companeroDelDestino(data, findPipelineV2Key(destination)), colocacion: colocacionDelDestino(data, findPipelineV2Key(destination)) })
 })
+
+/**
+ * (V100e) Lo que la app necesita para ordenar un día alrededor de una reserva (src/lib/reordenarReservas.ts): los grupos y los accesos del destino, lo que enseña su Free Tour y, si se recorre en coche, la tabla
+ * de tiempos. Todo de archivos locales (ni Supabase ni red); va con el catálogo, que la app pide una vez por destino: ~2 KB en una ciudad, ~20 KB en un destino de coche.
+ */
+function colocacionDelDestino(data, destinationKey) {
+  const grupos = Object.values(data.groups ?? {})
+    .map((g) => ({ order: g.order ?? g.places ?? [], ...(g.order_evening ? { order_evening: g.order_evening } : {}) }))
+    .filter((g) => g.order.length > 1)
+  // (Un acceso que solo vale llegando por un lado —el Puente Sant'Angelo— no se fuerza.)
+  const accesos = (data.places ?? []).flatMap((p) => [p.approach_to ?? []].flat().filter((m) => !p.approach_lado?.[m]).map((m) => [p.name, m]))
+  let coche = null
+  const datos = data.destination_config?.medio === 'coche' ? cocheDataFor(destinationKey) : null
+  if (datos) {
+    const t = crearCoche(datos)
+    const zonas = new Set((datos.paradas.zonas_alojamiento ?? []).map((z) => z.id))
+    const puntos = datos.matriz.points.map((p) => p.refs[0].id).filter((id) => t.punto(id)).map((id) => ({ id, ...t.punto(id), aparcar: t.aparcar(id, false), zona: zonas.has(id) }))
+    coche = { puntos, min: puntos.map((a) => puntos.map((b) => t.min(a.id, b.id))), km: puntos.map((a) => puntos.map((b) => t.km(a.id, b.id))) }
+  }
+  return { grupos, accesos, cubre: data.default_free_tour?.covers ?? [], coche }
+}
 
 /**
  * (V93b) Lo que el compañero de HOY necesita del destino, de sus datos (archivos locales: ni Supabase ni red): los sitios de la colección «Los imprescindibles de {destino}» (para contar de verdad

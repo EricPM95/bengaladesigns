@@ -41,7 +41,7 @@ console.log('1. Los hoteles: los 5 de Lanzarote, sin etiqueta, los 12 con foto')
     for (const h of arch.hoteles) {
       const ok = h.foto && fs.existsSync(`public${h.foto}`) && h.foto_pequena && fs.existsSync(`public${h.foto_pequena}`) && fs.statSync(`public${h.foto}`).size > 8000
       if (ok) con++
-      debe(ok && h.foto_origen && h.permiso === 'pendiente', 'fotos', `${h.nombre}: foto y foto pequeña en public/fotos/${destino}/hoteles/, de dónde sale y «permiso: pendiente»`)
+      debe(ok && h.foto_origen && h.permiso === 'con permiso', 'fotos', `${h.nombre}: foto y foto pequeña en public/fotos/${destino}/hoteles/, de dónde sale y «con permiso» (V100e)`)
     }
   }
   debe(con === 12, 'fotos', `los 12 hoteles con foto (${con})`)

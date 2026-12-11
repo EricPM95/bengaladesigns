@@ -228,10 +228,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   // («Reservar la mía a la misma hora»: la rueda parte de la hora del dueño; mientras la lista de horas se acomoda, los saltos de la rueda no la cambian. Los gestos de después, sí.)
   const sitiosGrandes = fichasSitiosGrandes.map((sitio) => sitio.nombre)
   const { freeTourEntry } = useDestinationPool(route.destination, target.refId === 'Free Tour')
-  // (V100d) La parada del Free Tour reservado se coloca al guardar: los datos del destino y sus horarios, ya cargados.
+  // (V100d, V100e) La reserva se coloca al guardar y su día se ordena alrededor de su hora: los datos del destino (horarios, grupos, accesos, tiempos en coche) ya cargados. Es el catálogo de siempre, una vez por destino.
   useEffect(() => {
-    if (target.refId === 'Free Tour') void cargaDatosDeHorario(route.destination).catch(() => undefined)
-  }, [route.destination, target.refId])
+    if (target.kind === 'entrada') void cargaDatosDeHorario(route.destination).catch(() => undefined)
+  }, [route.destination, target.kind])
   const hasDates = Boolean(route.answers.dateRange)
   const days = useMemo(() => route.days.filter((day) => !day.isReturnLeg), [route.days])
   const isExcursion = target.kind === 'excursion'

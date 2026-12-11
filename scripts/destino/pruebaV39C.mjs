@@ -48,7 +48,10 @@ console.log(`  Peso total de las fotos del mosaico: ${(peso / 1024).toFixed(1)} 
 debe(peso < 450 * 1024, 'fotos', `las fotos pesan poco en total (${(peso / 1024).toFixed(0)} KB < 450 KB)`)
 const docs = fs.existsSync('docs/dias/FOTOS_ENTRADA.md') ? leer('docs/dias/FOTOS_ENTRADA.md') : ''
 const DE_ERIC = ['londres', 'madrid', 'lisboa', 'nueva_york', 'maldivas', 'shanghai', 'islandia', 'japon', 'estambul', 'capadocia']
-debe(DE_ERIC.every((c) => fotos[c]?.tipo === 'unsplash' && fotos[c]?.licencia === 'Unsplash License') && docs.split('Unsplash (licencia Unsplash), elegida por Eric').length - 1 >= 10, 'fotos', 'las 10 fotos de Eric dicen «Unsplash (licencia Unsplash), elegida por Eric» en FOTOS_ENTRADA.md')
+// (V100e, Eric, 11-dic) Las 10 son SUYAS: autor, licencia y origen, y sin línea en «Créditos»; las de otros siguen citadas.
+debe(DE_ERIC.every((c) => fotos[c]?.autor === 'Eric Peña' && fotos[c]?.licencia === 'con permiso para Jutrip' && fotos[c]?.origen === 'Eric' && !/unsplash/i.test(JSON.stringify(fotos[c]))) && docs.split('Foto de Eric (sin línea de crédito)').length - 1 === 10, 'fotos', 'las 10 fotos de la entrada son de Eric, en los datos y en FOTOS_ENTRADA.md')
+debe(/filter\(\(f\) => !\('origen' in f && f\.origen === 'Eric'\)\)/.test(leer('src/lib/creditos.ts')) && !/Fotos de Unsplash|Licencia de Unsplash', url/.test(leer('src/lib/creditos.ts').split("clave: 'fotos_entrada'")[1]), 'fotos', '«Créditos» no cita las de Eric ni nombra Unsplash en las fotos de la entrada')
+debe(['paris', 'barcelona', 'amsterdam'].every((c) => !fotos[c]?.origen && fotos[c]?.autor && fotos[c]?.licencia === 'CC0'), 'fotos', 'las tres de Wikimedia Commons conservan su autor')
 debe(docs.length > 200 && [...new Set(claves)].filter((c) => c !== 'roma').every((c) => new RegExp(c.replace(/_/g, '[ _]'), 'i').test(docs)), 'fotos', 'docs/dias/FOTOS_ENTRADA.md apunta de dónde sale cada foto y su licencia')
 debe(/Cr[eé]ditos/.test(leer('src/components/perfil/Creditos.tsx')) || fs.existsSync('src/components/perfil/Creditos.tsx'), 'fotos', 'existe la pantalla de Créditos')
 debe(/loading="lazy"/.test(mosaico) && /decoding="async"/.test(mosaico) && /prefers-reduced-motion:reduce/.test(mosaico), 'mosaico', 'fotos con carga perezosa y regla de «Reducir movimiento» en el propio CSS')

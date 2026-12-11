@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 
 const json = (f) => JSON.parse(fs.readFileSync(f, 'utf8'))
 /** Nombres internos que no se enseñan tal cual. */
-const NOMBRE_EN_CREDITOS = { 'Naples Italy': 'Nápoles' }
+const NOMBRE_EN_CREDITOS = { 'Naples Italy': 'Nápoles', 'portada_lanzarote.jpg': 'Volcanes de Timanfaya' }
 export const esDeCommons =(c) => /wikimedia|wikipedia/i.test(`${c.enlace} ${c.fuente}`)
 
 /** Autor, licencia y página de una entrada: lo de `credito` y, si está vacío, sus campos `autor`, `fuente` y `enlace`. */

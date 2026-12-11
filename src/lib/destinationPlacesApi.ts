@@ -117,6 +117,18 @@ export interface DestinationCatalog {
   freeTourStop?: DestinationPlace | null
   /** (V93b) Lo que el compañero de HOY necesita del destino: sus imprescindibles y las ideas para esta noche (null sin catálogo). */
   companero?: CompaneroDelDestino | null
+  /** (V100e) null sin catálogo. */
+  colocacion?: DatosDeColocacion | null
+}
+
+/** (V100e) Lo que hace falta para ordenar un día alrededor de una reserva: grupos, accesos, lo que enseña el Free Tour y, en los destinos de coche, la tabla de tiempos. */
+export interface DatosDeColocacion {
+  grupos: { order: string[]; order_evening?: string[] }[]
+  /** [la plaza o parque de acceso, su monumento] */
+  accesos: [string, string][]
+  /** Los sitios que enseña el Free Tour (vacío si el destino no lo dice). */
+  cubre: string[]
+  coche: { puntos: { id: string; nombre: string; lat: number; lng: number; aparcar: number; zona: boolean }[]; min: number[][]; km: number[][] } | null
 }
 
 export interface ExperienciaDeNoche {
@@ -196,6 +208,7 @@ export async function fetchDestinationPlaces(destination: string): Promise<Desti
         freeTourEntry: found && data.free_tour_entry ? (data.free_tour_entry as DestinationPlace) : null,
         freeTourStop: found && data.free_tour_stop ? (data.free_tour_stop as DestinationPlace) : null,
         companero: found && data.companero ? (data.companero as CompaneroDelDestino) : null,
+        colocacion: found && data.colocacion ? (data.colocacion as DatosDeColocacion) : null,
       }
       // Un destino sin catálogo curado devuelve vacío y no se cachea: si mañana lo tiene, se verá
       // sin tener que recargar la app.

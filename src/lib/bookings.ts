@@ -10,10 +10,11 @@ import type { DayPlan, Excursion, Route, Stop } from './types'
 import { addDaysToIso } from './dateRange'
 import { isEmptyDay, placeExcursionIn, withExcursionOnSwitchDay } from './freeDays'
 import { isManualRoute } from './manualPlan'
+import { conSuDiaReordenado } from './reordenarReservas'
+import { sinSitiosRepetidosDeNoche } from './reorganizarMinimo'
 import { claveDeSitio } from './sinSitiosRepetidos'
 import { catalogoEnMemoria } from './destinationPlacesApi'
 import { FREE_TOUR_REF, freeTourStopFrom } from './freeTourManual'
-import { datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre } from './horarioDeParada'
 
 /** Lo que el viajero ha reservado. Fijado: tiene fecha y hora, y nada del motor ni del viajero lo mueve (se quita y se vuelve a crear). */
 export interface Reservation {
@@ -319,7 +320,19 @@ export function newCampaignCode(): string {
  * saliendo en Reservas.
  */
 export function placeReservedEntrance(route: Route, reservation: Reservation): Route {
-  return conRepetidasMarcadas(placeReservedEntranceUna(route, reservation), reservation)
+  const puesta = placeReservedEntranceUna(route, reservation)
+  return conRepetidasMarcadas(conElDiaEnOrden(route, puesta, reservation), reservation)
+}
+
+/** (V100e) El día de la reserva se ordena alrededor de su hora y, si así queda un sitio visto de día y de noche, los paseos de noche se cambian. En una ruta a mano manda el orden del viajero. */
+function conElDiaEnOrden(antes: Route, puesta: Route, reservation: Reservation): Route {
+  if (reservation.kind !== 'entrada' || reservation.fueraDeRuta || reservation.revisarHoras || isManualRoute(puesta)) return puesta
+  const dia = dayOfReservation(puesta, reservation)
+  if (!dia) return puesta
+  const ordenada = conSuDiaReordenado(antes, puesta, reservation, dia.id)
+  const habia = new Set(antes.days.find((otro) => otro.id === dia.id)?.stops.map((stop) => stop.name) ?? [])
+  const llegaOtro = ordenada.days.find((otro) => otro.id === dia.id)?.stops.some((stop) => !habia.has(stop.name))
+  return llegaOtro ? sinSitiosRepetidosDeNoche(ordenada) : ordenada
 }
 
 /**
@@ -493,26 +506,16 @@ function conSuFreeTour(route: Route, reservation: Reservation, target: DayPlan):
     ? { ...guardada, spareReason: undefined, isFreeTour: true }
     : freeTourStopFrom(catalogoEnMemoria(route.destination)?.freeTourEntry ?? catalogoEnMemoria(route.destination)?.freeTourStop ?? null, reservation)
   const conParada = colocarEntradaConSusSitios(route, reservation, target, parada)
-  // Lo que al correrse acabaría con su sitio ya cerrado no se queda con una hora imposible: pasa a «Lugares pendientes» de ese día.
-  const antes = new Map(target.stops.map((stop) => [stop.id, stop.time]))
-  const fecha = dateOfDay(route, target)
-  const yaCerrado = (stop: Stop): boolean => {
-    if (stop.reservedId || stop.isFreeTour || stop.passThrough || stop.visitMode === 'fuera' || stop.isNightExperience || stop.isNightView || stop.time === antes.get(stop.id)) return false
-    const empieza = minDeHora(stop.time)
-    const datos = stop.hoursData ?? datosDeHorarioEnMemoria(route.destination).get(normalizaNombre(stop.name)) ?? null
-    const cierra = minDeHora(datos ? horarioDeParada({ hoursData: datos }, fecha, route.answers.month ?? null)?.cierra : null)
-    return empieza != null && cierra != null && empieza + (stop.durationMinutes || 0) > cierra
-  }
+  // (V100e, 8: ninguna parada de ese día desaparece; el día se ordena alrededor del tour en `conSuDiaReordenado`.)
   return {
     ...conParada,
     days: conParada.days.map((day) => {
-      const fuera = day.id === target.id ? day.stops.filter(yaCerrado) : []
       const pendientes = (day.spareStops ?? []).filter((stop) => stop.name !== nombre)
       if (day.id !== target.id && pendientes.length === (day.spareStops ?? []).length) return day
-      const quedan = day.stops.filter((stop) => !fuera.includes(stop))
+      const quedan = day.stops
       // (Los tramos hasta el tour y desde él se calculan de nuevo, como al añadir cualquier parada.)
       const stops = day.id !== target.id ? quedan : quedan.map((stop, at) => (stop.id === parada.id || quedan[at + 1]?.id === parada.id ? { ...stop, walkingTimeToNextMinutes: undefined, nextStopNote: undefined, nextLegPending: at < quedan.length - 1 || undefined } : stop))
-      return { ...day, stops, spareStops: [...pendientes, ...fuera.map((stop) => ({ ...stop, spareReason: 'Con tu Free Tour no te da tiempo ese día.' }))] }
+      return { ...day, stops, spareStops: pendientes }
     }),
   }
 }

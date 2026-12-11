@@ -56,13 +56,12 @@ export const CREDITOS: Credito[] = [
   {
     clave: 'fotos_entrada',
     titulo: 'Fotos de la pantalla de entrada',
-    // Se lee de data/entrada/fotos.json (autor y licencia de cada foto del mosaico). Las CC0 no exigen cita; se listan igualmente.
+    // Se lee de data/entrada/fotos.json (autor y licencia de cada foto del mosaico). Las de Eric (origen "Eric") no llevan crédito (V100e). Las CC0 no exigen cita; se listan igualmente.
     texto: Object.values(fotosEntrada)
+      .filter((f) => !('origen' in f && f.origen === 'Eric'))
       .map((f) => `${f.nombre}: ${f.autor}, ${f.licencia}`)
       .join('. ') + '.',
     enlaces: [
-      { texto: 'Fotos de Unsplash', url: 'https://unsplash.com/' },
-      { texto: 'Licencia de Unsplash', url: 'https://unsplash.com/license' },
       { texto: 'Wikimedia Commons', url: 'https://commons.wikimedia.org/' },
     ],
   },

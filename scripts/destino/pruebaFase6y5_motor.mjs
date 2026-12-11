@@ -27,7 +27,8 @@ const debe = (cond, regla, texto) => {
 }
 
 const { M } = PARTES.has('p1') ? await prepararSSR('scripts/destino/_6y5_motor_entrada.tsx') : { M: {} }
-const { useRouteStore, mapGeneratedRouteToRoute } = M
+const { useRouteStore, mapGeneratedRouteToRoute, cargaDatosDeHorario } = M
+if (cargaDatosDeHorario) await cargaDatosDeHorario('Roma')
 const consolaError = console.error
 console.error = (...a) => (/useLayoutEffect|Warning:/.test(String(a[0])) ? undefined : consolaError(...a))
 
@@ -334,3 +335,6 @@ if (fallos.length > 0) {
   console.log(fallos.filter((f) => !vistas.has(f.regla) || vistas.size < 0 ? (vistas.add(f.regla), true) : fallos.filter((g) => g.regla === f.regla).indexOf(f) < 6).slice(0, 40).map((f) => `[${f.regla}] ${f.texto}`).join('\n'))
   process.exitCode = 1
 }
+// (V100e) La app empaquetada deja temporizadores vivos y p1 no se cerraba solo: se sale al terminar, con la salida ya escrita.
+await new Promise((resolve) => process.stdout.write('', resolve))
+process.exit(fallos.length > 0 ? 1 : 0)

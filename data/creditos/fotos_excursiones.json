@@ -1,0 +1,56 @@
+[
+ {
+  "lugar": "Pompeya",
+  "archivo": "/fotos/roma/pompeya.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Florencia",
+  "archivo": "/fotos/roma/florencia.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Pisa",
+  "archivo": "/fotos/roma/pisa.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Venecia",
+  "archivo": "/fotos/roma/venecia.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Sorrento",
+  "archivo": "/fotos/roma/sorrento.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Costa Amalfitana",
+  "archivo": "/fotos/roma/costa_amalfitana.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Tívoli",
+  "archivo": "/fotos/roma/tivoli.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Fuerteventura",
+  "archivo": "/fotos/lanzarote/fuerteventura.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ },
+ {
+  "lugar": "Isla de Lobos",
+  "archivo": "/fotos/lanzarote/isla_de_lobos.jpg",
+  "origen": "Civitatis",
+  "licencia": "con permiso de Civitatis"
+ }
+]

@@ -13,23 +13,19 @@
     "archivo": "/fotos/entrada/londres.webp",
     "nombre": "Londres",
     "pais": "Reino Unido",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "madrid": {
     "archivo": "/fotos/entrada/madrid.webp",
     "nombre": "Madrid",
     "pais": "España",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "barcelona": {
     "archivo": "/fotos/entrada/barcelona.webp",
@@ -45,12 +41,10 @@
     "archivo": "/fotos/entrada/lisboa.webp",
     "nombre": "Lisboa",
     "pais": "Portugal",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "amsterdam": {
     "archivo": "/fotos/entrada/amsterdam.webp",
@@ -60,83 +54,69 @@
     "licencia": "CC0",
     "url_fuente": "https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg",
     "url_licencia": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "tipo": "unsplash"
+    "tipo": "wikimedia"
   },
   "nueva_york": {
     "archivo": "/fotos/entrada/nueva_york.webp",
     "nombre": "Nueva York",
     "pais": "Estados Unidos",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "maldivas": {
     "archivo": "/fotos/entrada/maldivas.webp",
     "nombre": "Maldivas",
     "pais": "Maldivas",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "shanghai": {
     "archivo": "/fotos/entrada/shanghai.webp",
     "nombre": "Shanghái",
     "pais": "China",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "islandia": {
     "archivo": "/fotos/entrada/islandia.webp",
     "nombre": "Islandia",
     "pais": "Islandia",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "japon": {
     "archivo": "/fotos/entrada/japon.webp",
     "nombre": "Japón",
     "pais": "Japón",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "estambul": {
     "archivo": "/fotos/entrada/estambul.webp",
     "nombre": "Estambul",
     "pais": "Turquía",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   },
   "capadocia": {
     "archivo": "/fotos/entrada/capadocia.webp",
     "nombre": "Capadocia",
     "pais": "Turquía",
-    "autor": "Unsplash",
-    "licencia": "Unsplash License",
-    "url_fuente": "https://unsplash.com/",
-    "url_licencia": "https://unsplash.com/license",
-    "tipo": "unsplash",
-    "nota": "Unsplash (licencia Unsplash), elegida por Eric"
+    "autor": "Eric Peña",
+    "licencia": "con permiso para Jutrip",
+    "origen": "Eric",
+    "tipo": "eric"
   }
 }

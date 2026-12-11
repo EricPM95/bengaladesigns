@@ -1,7 +1,8 @@
 // (V100 y V100b) 60 rutas de Roma y Lanzarote de 2 a 6 días (revisarRutas.mjs, el motor de la app sin red ni puertos), con las reglas de la V100b, y los arreglos de las dos tandas.
 // Lo que queda sin arreglar está en PENDIENTES, ruta a ruta: se enseña SIEMPRE en la salida y no tapa nada nuevo (una ruta que no esté en la lista hace fallar la prueba).
 //   node scripts/destino/pruebaV100_rutas.mjs
-import { revisar, describir, casos } from './revisarRutas.mjs'
+import { revisar, describir, casos, generar } from './revisarRutas.mjs'
+import { arrancarMotor } from './_v100_motor.mjs'
 
 // regla -> [qué es, rutas conocidas (número de caso, con xN si falla N veces en esa ruta)]
 const PENDIENTES = {
@@ -100,6 +101,80 @@ for (const c of V100D) {
   if (c.id.endsWith('instalarse')) comprueba(dia1 && dia1.stops.every((x) => x.time >= (c.coche ? '11:20' : '10:20')), `V100d: 1 h para instalarse: ${c.id} (primera parada ${dia1?.stops[0]?.time})`)
 }
 for (const f of todo.fallos.filter((x) => x.caso.startsWith('D-'))) console.log(`  (aviso en ${f.caso}) ${f.regla}: ${f.texto}`)
+
+// ── La V100e (respuestas 5, 6, 8 y 9 de Eric): la reserva se pone como en RESERVAS sobre una ruta del motor, en Roma y en Lanzarote ──
+{
+  const motor = await arrancarMotor()
+  const C = motor.cliente
+  const copia = (x) => JSON.parse(JSON.stringify(x))
+  const base = new Map()
+  const rutaBase = async (destino, dias, extra = {}) => {
+    const k = JSON.stringify([destino, dias, extra])
+    if (!base.has(k)) base.set(k, (await generar(motor, caso100d('E', destino, dias, extra))).ruta)
+    await C.cargaDatosDeHorario(destino)
+    return copia(base.get(k))
+  }
+  const fechaDe = (n) => new Date(Date.parse('2027-05-03T12:00:00Z') + (n - 1) * 86400000).toISOString().slice(0, 10)
+  let n = 0
+  const reservar = async (ruta, sitio, dia, hora) => {
+    C.useRouteStore.setState({ destination: ruta.destination, route: ruta, reservations: [], rentalVehicleBooking: null })
+    const tour = /^Free Tour/.test(sitio)
+    C.useRouteStore.getState().addReservation({ id: `v100e-${n++}`, kind: 'entrada', refId: tour ? 'Free Tour' : sitio, name: sitio, placeNames: [sitio], dateIso: fechaDe(dia), dayNumber: dia, time: hora, attached: true })
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    return C.useRouteStore.getState().route
+  }
+  const deDia = (d) => d.stops.filter((x) => !x.isNightExperience && !x.isNightView)
+  const enOrden = (d) => deDia(d).filter((x) => x.time && !x.passThrough).every((x, i, a) => i === 0 || x.time >= a[i - 1].time)
+  const sinTarde = (d) => !deDia(d).some((x) => x.franja === 'tarde' && x.time < '12:00')
+  const resumenDe = (d) => d.stops.map((x) => `${x.time} ${x.name}`).join(' | ')
+  const sigueTodo = (antes, despues, salvo = []) => antes.stops.filter((x) => !salvo.includes(x.name) && !despues.stops.some((y) => y.name === x.name)).map((x) => x.name)
+  const reservaBien = async (destino, dias, sitio, dia, hora, que) => {
+    const ruta = await rutaBase(destino, dias)
+    const antes = copia(ruta.days[dia - 1])
+    const queda = (await reservar(ruta, sitio, dia, hora)).days[dia - 1]
+    const x = queda.stops.find((y) => y.name === sitio)
+    comprueba(x && x.time === hora && enOrden(queda) && sinTarde(queda) && sigueTodo(antes, queda).length === 0, `${que} (${destino}): «${sitio}» a las ${hora}, horas en orden, sin «Tarde» por la mañana y nada se pierde (faltan: ${sigueTodo(antes, queda).join(', ')}) · ${resumenDe(queda)}`)
+    return { antes, queda }
+  }
+  // 8
+  const altar = await reservaBien('Roma', 3, 'Altar de la Patria', 1, '10:00', 'V100e 8')
+  const iAltar = altar.queda.stops.findIndex((x) => x.name === 'Altar de la Patria')
+  comprueba(altar.queda.stops[iAltar - 1]?.name === 'Plaza Venecia' && ['09:45', '09:50'].includes(altar.queda.stops[iAltar - 1].time), `V100e 8: «Primero el acceso», Piazza Venezia justo antes del Altar (${altar.queda.stops[iAltar - 1]?.time} ${altar.queda.stops[iAltar - 1]?.name})`)
+  await reservaBien('Roma', 3, 'Altar de la Patria', 1, '16:00', 'V100e 8')
+  const coliseo = await reservaBien('Roma', 3, 'Coliseo', 1, '17:00', 'V100e 8')
+  const roma = ['Foro Romano y Palatino', 'Coliseo', 'Arco de Constantino'].map((x) => coliseo.queda.stops.findIndex((y) => y.name === x)).sort((a, b) => a - b)
+  comprueba(roma[2] - roma[0] === 2, 'V100e 8: el grupo de la Roma antigua va junto al reservar el Coliseo a las 17:00')
+  const lz = await reservaBien('Lanzarote', 3, 'Fundación César Manrique', 2, '10:00', 'V100e 8')
+  comprueba(lz.queda.stops.slice(1).filter((x) => x.trayectoCoche).every((x) => /^En coche · \d+ min · \d+ km$|^A pie/.test(x.trayectoCoche.texto)) && lz.queda.stops.slice(1).filter((x) => x.trayectoCoche).length >= 3 && !lz.queda.stops[0].trayectoCoche, 'V100e 8 (Lanzarote): las líneas «En coche» van con el orden nuevo')
+  // 5
+  for (const [dia, hora] of [[1, '10:00'], [2, '17:00']]) {
+    const t = await reservaBien('Lanzarote', 3, 'Free Tour por Teguise', dia, hora, 'V100e 5')
+    const tour = t.queda.stops.find((x) => x.isFreeTour)
+    const i = t.queda.stops.indexOf(tour)
+    const c = t.queda.coche
+    const siguiente = t.queda.stops[i + 1]
+    comprueba(c?.ida && c.vuelta && (i === 0 ? c.salir_texto.endsWith(c.ida.salir) && c.ida.salir < hora && Math.abs(c.ida.destino.lat - tour.coordinates.lat) < 0.05 : tour.trayectoCoche?.minutos > 0) && (!siguiente || siguiente.trayectoCoche?.minutos > 0), `V100e 5: el día se rehace alrededor del tour a las ${hora}, con el coche hasta él y desde él (${c?.salir_texto}; vuelta ${c?.vuelta?.minutos} min)`)
+  }
+  // 6
+  const conTour = await rutaBase('Roma', 3)
+  const cubre = ['Plaza de España', 'Via Condotti', 'Fontana de Trevi', 'Iglesia de San Ignacio de Loyola', 'Panteón', 'Piazza Navona']
+  const diaCentro = conTour.days.find((d) => d.stops.some((x) => x.name === 'Panteón'))
+  const antes6 = copia(diaCentro)
+  const queda6 = (await reservar(conTour, 'Free Tour por Roma', diaCentro.dayNumber, '10:00')).days[diaCentro.dayNumber - 1]
+  const repetidos = deDia(queda6).filter((x) => cubre.includes(x.name) && x.visitMode !== 'dentro').map((x) => x.name)
+  comprueba(repetidos.length === 0 && sigueTodo(antes6, queda6, cubre).length === 0 && queda6.stops.some((x) => x.isFreeTour && x.time === '10:00') && enOrden(queda6), `V100e 6 (Roma): lo que el tour enseña sale de su día (quedan: ${repetidos.join(', ')}; faltan otras: ${sigueTodo(antes6, queda6, cubre).join(', ')}) · ${resumenDe(queda6)}`)
+  // (Lanzarote no dice qué cubre su Free Tour: no se quita nada; ver PREGUNTAS V100e.)
+  // 9
+  const ensena = { 'Coliseo (noche)': ['Coliseo', 'Arco de Constantino'], 'Foro Romano desde el Campidoglio (noche)': ['Foro Romano y Palatino'], 'Fontana de Trevi (noche)': ['Fontana de Trevi'], 'Plaza de España (noche)': ['Plaza de España'], 'Panteón (noche)': ['Panteón'], 'Piazza Navona (noche)': ['Piazza Navona'] }
+  const choques = (ruta) => ruta.days.flatMap((d) => d.stops.filter((x) => x.isNightExperience && (ensena[x.name] ?? []).some((s) => deDia(d).some((y) => y.name === s && !y.isFreeTour && !y.passThrough))).map((x) => `día ${d.dayNumber} ${x.name}`))
+  for (const destino of ['Roma', 'Lanzarote']) {
+    for (const [dias, llegada] of [[3, '22:30'], [4, '19:30']]) {
+      const ruta = await rutaBase(destino, dias, { llegada })
+      comprueba(choques(ruta).length === 0, `V100e 9 (${destino}, ${dias} días llegando a las ${llegada}): ningún sitio de día y de noche el mismo día (${choques(ruta).join(', ')})`)
+    }
+  }
+  motor.limpiar()
+}
 
 const reglas = new Set([...r.fallos.map((f) => f.regla), ...Object.keys(PENDIENTES)])
 console.log('\nPENDIENTES (conocidos, sin arreglar; ver docs/dias/REVISION_RUTAS_V100b.md):')

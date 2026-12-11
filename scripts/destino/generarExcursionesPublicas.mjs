@@ -10,7 +10,7 @@ const redondea = (n) => (typeof n === 'number' ? n : null)
 const lz = leer('data/pipeline_v2/lanzarote.json')
 const civ = leer('data/dias/lanzarote/_civitatis.json').excursiones
 const PROPIA_LZ = { la_graciosa: '/fotos/lanzarote/la_graciosa.jpg', fuerteventura: '/fotos/lanzarote/fuerteventura.jpg', isla_de_lobos: '/fotos/lanzarote/isla_de_lobos.jpg' }
-// (V89) Las fotos propias de las excursiones de Roma (public/fotos/roma/); la que no tiene, sigue con la del operador.
+// (V89) Las fotos guardadas de las excursiones de Roma (public/fotos/roma/); la que no tiene, sigue con la del operador. (V100e) NO son de Eric: son de Civitatis, con permiso (data/creditos/fotos_excursiones.json); sin línea de crédito.
 const PROPIA_ROMA = { pompeya_sorrento: '/fotos/roma/pompeya.jpg', napoles_pompeya_tren: '/fotos/roma/pompeya.jpg', florencia_pisa: '/fotos/roma/florencia.jpg', florencia_tren: '/fotos/roma/florencia.jpg', venecia_tren: '/fotos/roma/venecia.jpg', costa_amalfitana: '/fotos/roma/costa_amalfitana.jpg', tivoli_villas: '/fotos/roma/tivoli.jpg' }
 for (const o of lz.excursions.options) {
   const c = civ.find((x) => x.id === o.civitatis_id)

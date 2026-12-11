@@ -399,5 +399,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **La chapa de un exclusivo numerado** lleva su número; en una cuenta de administrador sin número, «PRUEBA» (`numeroDeExclusivo`, `server/logros/momentos.js`).
 - **Lo que falle solo en iPhone se prueba con WebKit** (`scripts/destino/_webkit.mjs`; Playwright fuera de `package.json`). `pruebaV99b` lo vigila.
 
+## V100e (Eric, 11-dic): el motor es común y el día se ordena alrededor de la reserva
+- **Regla de fondo:** todo lo del motor (dónde va una reserva, el Free Tour, acortar o adelantar la comida, día y noche del mismo sitio…) es UNA regla para TODOS los destinos, en el código común; cada destino pone solo sus paradas y datos. **Cada arreglo de motor se comprueba en Roma y en Lanzarote.**
+- **Con una reserva con hora, el día se reorganiza** (nada desaparece, grupos juntos, «Primero el acceso», en coche con sus tramos): `shared/viaje/reordenarConReservas.js` y `src/lib/reordenarReservas.ts`. Al reservar el Free Tour, lo que cubre sale de ese día. Detalle en `docs/REGLAS_RUTAS.md` y `docs/dias/DECISIONES_V100e.md`.
+
 ## V101 (Eric, 10-dic): la «Ubicación simulada»
 - **El GPS se pide SOLO a `src/lib/ubicacionDelMovil.ts`, nunca a `navigator.geolocation`** (excepción: «Cuéntanos»): así vale la «Ubicación simulada» del administrador con el «Modo viajes de prueba», que el servidor solo admite de él y guarda como `modo_pruebas`. `pruebaV101` lo vigila.

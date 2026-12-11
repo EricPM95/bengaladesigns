@@ -1,6 +1,7 @@
 // Tanda 10S3 (agente D): apartados 5, 6 y 7.
 // antes → ahora → decisión de Eric (10S10, 1-nov): los bloques de RESERVAS entraban abiertos si faltaba algo → ahora entran CERRADOS siempre; esta prueba los abre al entrar (a los 600 ms) para seguir comprobando lo de dentro.
-//   5 · reservar el Free Tour (o cambiarle la hora) funciona como una entrada: la parada se queda donde está con su hora nueva, ningún día se mueve, ningún mensaje de mover días, la franja no cambia;
+// antes → ahora → decisión de Eric (V100e, 11-dic, respuestas 6 y 8): la parada reservada se quedaba donde estaba → ahora el DÍA se ordena alrededor de su hora (horas en orden, nada se pierde), y lo que el Free Tour ya enseña sale de ese día.
+//   5 · reservar el Free Tour (o cambiarle la hora) funciona como una entrada: su día se ordena alrededor de la hora nueva, ningún otro día se toca, ningún mensaje de mover días;
 //       la hoja del Free Tour lleva la rueda de la hora de las entradas (no las seis horas fijas).
 //   6 · sin pase, la reserva que no cuadra con la franja (Mañana hasta 14:00, Tarde hasta 20:00, Noche después) lleva debajo la línea gris del pase; con pase, nada.
 //   7 · elegir día, en cuadrados (el elegido azul oscuro con ✓ dorado), no en pastillas redondas.
@@ -30,6 +31,10 @@ const debe = (cond, regla, texto) => {
   }
 }
 const leer = (f) => fs.readFileSync(f, 'utf8')
+const CUBRE = JSON.parse(leer('data/pipeline_v2/roma.json')).default_free_tour.covers
+/** Las horas de las paradas de día van de menor a mayor. */
+const enOrden = (horas) => horas.every((h, i) => i === 0 || h >= horas[i - 1])
+const DIA_EN_PAGINA = "const deDia = (x) => x.stops.filter((y) => !y.isNightExperience && !y.isNightView && !y.passThrough);"
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
 
 /* ───────────── 1. El código ───────────── */
@@ -164,12 +169,16 @@ try {
     const r = route(); const d = r.days.find((x) => x.id === ${JSON.stringify(montado.dayId)})
     const s = d.stops.find((x) => x.isFreeTour)
     const res = st().reservations.find((x) => x.refId === 'Free Tour')
-    return { orden: d.stops.map((x) => x.name), idx: d.stops.indexOf(s), franja: s.franja ?? null, time: s.time, reservedId: s.reservedId ?? null, res: res ? { time: res.time, dateIso: res.dateIso } : null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
+    ${DIA_EN_PAGINA}
+    return { horas: deDia(d).map((x) => x.time), ultima: deDia(d).at(-1)?.name, tour: s.name, orden: d.stops.map((x) => x.name), idx: d.stops.indexOf(s), franja: s.franja ?? null, time: s.time, reservedId: s.reservedId ?? null, res: res ? { time: res.time, dateIso: res.dateIso } : null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
   `)
   debe(despues.res?.time === HORA_NOCHE && despues.time === HORA_NOCHE && despues.reservedId, 'ap5', `la parada lleva la hora nueva y la marca de la reserva (${JSON.stringify(despues.res)}, ${despues.time})`)
-  debe(JSON.stringify(despues.orden) === JSON.stringify(antes.orden) && despues.idx === antes.idx, 'ap5', `la parada se queda donde está (${antes.idx} → ${despues.idx}; mismo orden de paradas)`)
-  debe(despues.franja === antes.franja, 'ap5', `la franja no se mueve (${antes.franja} → ${despues.franja})`)
-  debe(despues.dias === antes.dias, 'ap5', 'ningún día cambia de sitio ni de paradas')
+  const faltan = antes.orden.filter((n) => !despues.orden.includes(n))
+  const otros = (dias) => JSON.stringify(JSON.parse(dias).filter((x) => x.id !== montado.dayId))
+  debe(enOrden(despues.horas), 'ap5', `el día se lee por orden de hora (${despues.horas.join(' ')})`)
+  debe(despues.ultima === despues.tour, 'ap5', `a las ${HORA_NOCHE} el tour es lo último del día (${despues.ultima})`)
+  debe(faltan.every((n) => CUBRE.includes(n) || / \(noche\)$| de noche$/.test(n)), 'ap5', `del día solo sale lo que el tour enseña y, de noche, la nocturna (faltan: ${faltan.join(', ') || 'nada'})`)
+  debe(otros(despues.dias) === otros(antes.dias), 'ap5', 'ningún otro día cambia')
 
   // Cambiar la hora (la hoja sale con la reserva puesta): 15:00, misma regla.
   await ev("st().setMode('bookings'); setTimeout(() => { for (const f of document.querySelectorAll('[data-flecha-bloque=\"cerrada\"]')) f.closest('[data-cabecera-bloque]')?.click() }, 600); return true")
@@ -193,12 +202,13 @@ try {
     debe(!m2.dialogo && !m2.texto, 'ap5', 'cambiar la hora tampoco saca el mensaje de mover días')
     const d2 = await ev(`
       const r = route(); const d = r.days.find((x) => x.id === ${JSON.stringify(montado.dayId)}); const s = d.stops.find((x) => x.isFreeTour)
-      return { orden: d.stops.map((x) => x.name), time: s.time, franja: s.franja ?? null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
+      ${DIA_EN_PAGINA}
+      return { horas: deDia(d).map((x) => x.time), tarde: deDia(d).filter((x) => x.franja === 'tarde' && x.time < '12:00').length, orden: d.stops.map((x) => x.name), time: s.time, franja: s.franja ?? null, dias: JSON.stringify(r.days.map((x) => ({ id: x.id, n: x.dayNumber, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) }
     `)
-    debe(d2.time === HORA_TARDE && JSON.stringify(d2.orden) === JSON.stringify(antes.orden) && d2.franja === antes.franja && d2.dias === antes.dias, 'ap5', `cambiar la hora a las ${HORA_TARDE}: la parada sigue en su sitio y ningún día cambia (${d2.time})`)
+    debe(d2.time === HORA_TARDE && enOrden(d2.horas) && d2.tarde === 0 && despues.orden.every((n) => d2.orden.includes(n)) && otros(d2.dias) === otros(antes.dias), 'ap5', `cambiar la hora a las ${HORA_TARDE}: el día se ordena, no se pierde nada y ningún otro día cambia (${d2.time}; ${d2.horas.join(' ')})`)
   }
 
-  // Una entrada reservada a las 21:00 en su mismo día: igual (la regla de la 10N10 no se rompe).
+  // Una entrada reservada a las 21:00 en su mismo día: el día se ordena alrededor (V100e) y no se toca ningún otro (10N10: no se mueven días).
   const ent = await ev(`
     const r = route(); const d = r.days.find((x) => !x.isReturnLeg && x.stops.filter((s) => !s.isArrival && !s.isFreeTour && !s.isNightExperience && !s.passThrough).length >= 3 && B.dateOfDay(r, x) && x.id !== ${JSON.stringify(montado.dayId)})
     if (!d) return null
@@ -208,11 +218,13 @@ try {
     st().addReservation({ id: 'res-10s3-entrada', kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: B.dateOfDay(r, d), dayNumber: null, time: '21:00' })
     await new Promise((x) => setTimeout(x, 2500))
     const r2 = route(); const d2 = r2.days.find((x) => x.id === d.id); const s2 = d2.stops.find((x) => x.name === s.name)
-    return { dayId: d.id, stop: s.name, stopId: s.id, igualOrden: JSON.stringify(d2.stops.map((x) => x.name)) === JSON.stringify(orden), time: s2.time, franjaAntes: s.franja ?? null, franja: s2.franja ?? null, diasIgual: JSON.stringify(r2.days.map((x) => ({ id: x.id, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) === diasAntes }
+    ${DIA_EN_PAGINA}
+    const otros = (dias) => JSON.stringify(dias.filter((x) => x.id !== d.id))
+    return { dayId: d.id, stop: s.name, stopId: s.id, faltan: orden.filter((n) => !d2.stops.some((y) => y.name === n)), horas: deDia(d2).map((x) => x.time), ultima: deDia(d2).at(-1)?.name, time: s2.time, diasIgual: otros(r2.days.map((x) => ({ id: x.id, c: x.curatedId ?? null, stops: x.stops.map((y) => y.name) }))) === otros(JSON.parse(diasAntes)) }
   `)
   debe(Boolean(ent), 'ap5', 'hay un día con paradas para probar una entrada')
   if (ent) {
-    debe(ent.igualOrden && ent.diasIgual && ent.time === '21:00' && ent.franja === ent.franjaAntes, 'ap5', `una entrada a las 21:00 en su día: igual que el Free Tour, la parada no se mueve (${JSON.stringify(ent)})`)
+    debe(ent.faltan.length === 0 && ent.diasIgual && ent.time === '21:00' && enOrden(ent.horas) && ent.ultima === ent.stop, 'ap5', `una entrada a las 21:00 en su día: pasa al final, por orden de hora, sin perder nada ni tocar otros días (${JSON.stringify(ent)})`)
   }
 
   // (P2a) La línea gris del pase bajo una parada reservada (10S3 ap6) ya no existe: desde la V68 la franja la decide la hora de la parada, y una reserva ya no cae en una franja que no es la suya. Ver DECISIONES_P2a.

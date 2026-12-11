@@ -17,11 +17,12 @@ import type { DayPlan, Route, Stop } from './types'
 import type { DiaAdaptado } from './adaptarVuelos'
 import { aplicarOpADia, claseDe, conMeal, delDia, limiteDelDia, minDe, sube10, viajeMin, type Op } from './hoyCambiarPlan'
 import type { DatosDeImportancia } from './masVisitas'
-import { catalogoEnMemoria, fetchDestinationPlaces } from './destinationPlacesApi'
+import { catalogoEnMemoria, fetchDestinationPlaces, type DestinationCatalog, type ExperienciaDeNoche } from './destinationPlacesApi'
 import { displayStopName } from './format'
 import { cargaDatosDeHorario, datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre } from './horarioDeParada'
 import { fechaDelDia } from './nombreDeDia'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
+import { enrichRoutePhotos } from './placePhoto'
 import { esSoloDeDia, minutosDeLaHora } from './sitiosDeDia'
 import { atardecerDelDestino, horaDelSol } from './puestaDeSolYManana'
 import { FREE_TOUR_HORAS } from '../../shared/routeEngine/freeTourHoras.js'
@@ -223,7 +224,10 @@ export async function cambioMinimo(route: Route, propuestos: DiaAdaptado[], opci
   }
 
   // (V100b, decisión 1) Si una visita movida ha dejado un día con el mismo sitio de día y de noche, sus paseos de noche se cambian por los de otro día (si así no choca ninguno de los dos).
-  if (!opciones.enCoche) cambiarNochesQueChocan(route, trabajo, hoy)
+  // (V100e, respuesta 9) La misma regla en todos los destinos; si no hay día con quien cambiarlos, entra otro paseo que no se haya usado.
+  cambiarNochesQueChocan(route, trabajo, hoy)
+  const sinFoto = [...trabajo.values()].filter((day) => day.stops.some((stop) => stop.isNightExperience && !stop.photoUrl))
+  if (sinFoto.length > 0) await enrichRoutePhotos({ ...route, days: sinFoto }).catch(() => undefined)
 
   // 3. La red de seguridad: nada desaparece y nada se repite.
   const salida = garantizarNadaSeQuita(route, trabajo, await sitiosDelFreeTour(route.destination))
@@ -297,14 +301,64 @@ function cambiarNochesQueChocan(route: Route, trabajo: Map<string, DayPlan>, hoy
       break
     }
   }
+  for (const day of route.days) if (libre(day)) traerOtroPaseo(route, trabajo, day)
+}
+
+/**
+ * (V100e, respuesta 9) El día que aún enseña de noche algo que ya visita (no había con quién cambiarlo): ese paseo se sustituye por otro que ningún día lleva y que no choca; primero los que se quedaron en «Lugares
+ * pendientes» (el del día de la llegada sin ruta) y luego los del destino. El mismo sitio de día y de noche el mismo día queda solo si no hay ninguno. Un paseo reservado no se toca.
+ */
+function traerOtroPaseo(route: Route, trabajo: Map<string, DayPlan>, day: DayPlan): void {
+  for (const mala of (trabajo.get(day.id) as DayPlan).stops.filter(esNoche)) {
+    const dia = trabajo.get(day.id) as DayPlan
+    if (mala.reservedId || !chocan([mala], dia)) continue
+    const todos = route.days.map((d) => trabajo.get(d.id) as DayPlan)
+    const usados = new Set(todos.flatMap((d) => d.stops.filter(esNoche).map((x) => enLlano(x.name))))
+    const cerca = (x: Stop) => (hasRealCoordinates(x.coordinates) && hasRealCoordinates(mala.coordinates) ? haversineMeters(x.coordinates, mala.coordinates) : 0)
+    const vale = (x: Stop) => !usados.has(enLlano(x.name)) && !chocan([x], dia)
+    const pendientes = todos.flatMap((d) => (d.spareStops ?? []).filter(esNoche)).filter(vale).sort((a, b) => cerca(a) - cerca(b))
+    const delDestino = paseosDelDestino
+      .filter((e) => !e.mirador && !e.solo_antes_de_cenar)
+      .map((e): Stop => ({ id: `noche-${day.id}-${enLlano(e.nombre).replace(/[^a-z0-9]+/g, '-')}`, time: mala.time, name: e.nombre, description: e.descripcion, durationMinutes: e.duracion ?? 20, coordinates: e.coordinates, photoUrl: '', isNightExperience: true }))
+      .filter(vale)
+      .sort((a, b) => cerca(a) - cerca(b))
+    const otra = pendientes[0] ?? delDestino[0]
+    if (!otra) continue
+    // (A su hora y sin pasar de lo que duraba el que sale: no pisa el paseo siguiente.)
+    const nueva: Stop = { ...otra, time: mala.time, durationMinutes: Math.min(otra.durationMinutes || 20, mala.durationMinutes || 30), spareReason: undefined, nextLegPending: true }
+    for (const d of todos) {
+      const actual = trabajo.get(d.id) as DayPlan
+      if (actual.spareStops?.some((x) => esNoche(x) && enLlano(x.name) === enLlano(otra.name))) trabajo.set(d.id, { ...actual, spareStops: actual.spareStops.filter((x) => !(esNoche(x) && enLlano(x.name) === enLlano(otra.name))) })
+    }
+    const actual = trabajo.get(day.id) as DayPlan
+    trabajo.set(day.id, { ...actual, stops: actual.stops.map((x) => (x.id === mala.id ? nueva : x)) })
+  }
+}
+
+/**
+ * (V100e, 9) Lo mismo para un viaje ya montado (al poner una reserva que trae un sitio a un día que lo enseñaba de noche). Devuelve el mismo viaje si no hay nada que cambiar.
+ * Usa el catálogo del destino que ya esté en memoria.
+ */
+export function sinSitiosRepetidosDeNoche(route: Route, hoy: string = hoyIso()): Route {
+  const catalogo = catalogoEnMemoria(route.destination)
+  if (!catalogo) return route
+  ponerPaseos(catalogo)
+  const trabajo = new Map<string, DayPlan>(route.days.map((day) => [day.id, day]))
+  cambiarNochesQueChocan(route, trabajo, hoy)
+  return route.days.every((day) => trabajo.get(day.id) === day) ? route : { ...route, days: route.days.map((day) => trabajo.get(day.id) as DayPlan) }
 }
 
 /** Nombre de cada paseo de noche del destino -> los sitios que enseña (del catálogo, que ya se pide una vez por destino). */
 let loQueEnsenanLasNoches = new Map<string, string[]>()
+let paseosDelDestino: ExperienciaDeNoche[] = []
 const enLlano = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-async function cargarLoQueEnsenanLasNoches(destino: string): Promise<void> {
+export async function cargarLoQueEnsenanLasNoches(destino: string): Promise<void> {
   const catalogo = catalogoEnMemoria(destino) ?? (await fetchDestinationPlaces(destino).catch(() => null))
-  loQueEnsenanLasNoches = new Map((catalogo?.companero?.noche?.sueltas ?? []).map((n) => [enLlano(n.nombre), (n.ensena ?? []).map(enLlano)]))
+  ponerPaseos(catalogo)
+}
+function ponerPaseos(catalogo: DestinationCatalog | null): void {
+  paseosDelDestino = catalogo?.companero?.noche?.sueltas ?? []
+  loQueEnsenanLasNoches = new Map(paseosDelDestino.map((n) => [enLlano(n.nombre), (n.ensena ?? []).map(enLlano)]))
 }
 
 /** (V100b) true si el día ya lleva ese sitio en un paseo de noche. */

@@ -133,6 +133,13 @@ export async function probarFotos(comprueba) {
   const creditos = json('data/creditos/fotos_commons.json')
   const otras = json('data/creditos/fotos_otras.json')
   const dorados = json('data/creditos/fotos_dorados.json')
+  // (V100e, Eric, 11-dic) Las fotos guardadas de las excursiones son de Civitatis, con permiso: apuntadas aparte, sin línea de crédito (la app no importa esa lista ni dice su nombre).
+  const deExcursion = json('data/creditos/fotos_excursiones.json')
+  const lugaresExc = Object.entries(json('data/destinos/lugares_de_excursion.json')).filter(([k]) => !k.startsWith('_')).flatMap(([, l]) => Object.values(l)).map((l) => l?.foto).filter(Boolean)
+  // Las que ya están en las fotos del destino (Nápoles, Ostia, La Graciosa: de Wikimedia Commons) llevan su propio crédito, no el de Civitatis.
+  const conSuCredito = new Set(['roma', 'lanzarote'].flatMap((d) => json(`data/dias/${d}/_fotos.json`).fotos.map((x) => `/fotos/${d}/${x.archivo}`)))
+  const excSinApuntar = lugaresExc.filter((f) => !deExcursion.some((e) => e.archivo === f && e.origen === 'Civitatis' && e.licencia === 'con permiso de Civitatis') && !conSuCredito.has(f))
+  comprueba('fotos-creditos', lugaresExc.length >= 7 && excSinApuntar.length === 0 && deExcursion.every((e) => fs.existsSync(`public${e.archivo}`)) && !/fotos_excursiones|civitatis/i.test(fs.readFileSync('src/components/perfil/Creditos.tsx', 'utf8')), `las de las excursiones constan como de Civitatis, con permiso, y no salen en «Créditos»${excSinApuntar.length ? ` — SIN APUNTAR: ${excSinApuntar.join(' · ')}` : ''}`)
   const igual = (a, b) => decodeURIComponent(a ?? '') === decodeURIComponent(b ?? '')
   const citada = (lista, f) => Boolean(f.autor && f.licencia && f.enlace) && lista.some((c) => igual(c.enlace, f.enlace) && c.autor === f.autor && c.licencia === f.licencia)
   const deFuera = fotosDeFuera()

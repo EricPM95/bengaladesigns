@@ -2,4 +2,7 @@
 import { useRouteStore } from '../../src/store/useRouteStore'
 import { mapGeneratedRouteToRoute } from '../../src/lib/mapGeneratedRoute'
 
-export { useRouteStore, mapGeneratedRouteToRoute }
+// (V100e) Los datos del destino con los que el día se ordena alrededor de una reserva: la app los tiene cargados al guardar.
+import { cargaDatosDeHorario } from '../../src/lib/horarioDeParada'
+
+export { useRouteStore, mapGeneratedRouteToRoute, cargaDatosDeHorario }
