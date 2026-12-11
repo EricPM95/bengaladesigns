@@ -133,3 +133,19 @@ Pedido por el usuario a partir de `docs/INFORME_REGLAS_RUTAS.md`. La hoja es `do
 - **Cada cambio lleva su causa:** el motor apunta en `day.engine_log` qué fila ha cambiado y por qué (cierre de X, atardecer, pool Y, experiencia Z, reserva, Free Tour, salida, noche especial, hora límite de la noche). La prueba contra el documento solo da por buena una diferencia con su causa apuntada.
 - **Reservas:** el cliente manda `reservas` (hora de cada entrada), `answers.freeTourDespues` y `answers.mediaJornada`; el servidor las pasa a `entradas`, `freeTourDespues` y `mediaJornada`; al añadir o quitar una reserva se rehace ese día (`POST /api/rebuild-day`). Con una hora distinta a la del ejemplo, el motor corre las horas con los márgenes.
 - **La prueba antigua de 365 fechas** ya no mide los seis días escritos.
+
+## 2026-12-10 · V100b (decisiones de Eric sobre las rutas)
+- Día y noche del mismo sitio, en días distintos (regla 3; antes la nocturna podía repetir lo de la mañana).
+- La hora de la comida ya no es un límite que recorte nada (regla 7).
+- Un imprescindible nunca desaparece; una reserva manda siempre; en ruta a mano no se añade comida ni cena (reglas 1 y 2).
+- Destinos en coche: al reorganizar se mueven días enteros (regla 4).
+- Free Tour: el Panteón y Navona en su día; nada repetido entre el día del tour y otro; sin madrugón si no se ha aterrizado (regla 10).
+- Solo Booking, Civitatis y Stay22 no salen (regla 11).
+- Foto de Navidad solo en la parada de noche (regla 14).
+- Hora útil de llegada y día de vuelta como día normal (regla 15).
+
+## 11-dic-2026 (V100e)
+- Regla de fondo: el motor es común a todos los destinos; cada arreglo se comprueba en Roma y en Lanzarote.
+- Con una reserva con hora el día se reorganiza alrededor de ella, sin perder paradas, con grupos juntos y «Primero el acceso» (regla 2; sustituye a «la parada no se mueve» de la 10N10 y la 10S3).
+- Al reservar el Free Tour, lo que enseña sale de ese día; en coche cuenta la ida y la vuelta (reglas 10 y 2).
+- Día y noche del mismo sitio: si no hay con quién cambiar el paseo, entra otro que nadie lleve (regla 3).

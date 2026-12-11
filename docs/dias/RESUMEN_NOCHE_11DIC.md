@@ -49,3 +49,20 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 **Pasan, con 0 fallos:** `pruebaV100c_a` 21 · `pruebaV100c_b` 30 · `pruebaV100_pantallas` 17 · `pruebaJutrip` 130, y las de lo tocado.
 **Queda en rojo:** `pruebaV83`, 2 fallos: es una prueba vieja (cambió en la V99); va a la batería.
 **Commit:** 22b511e2. No se usó el Supabase real.
+
+## V100e · Tus 9 respuestas
+
+- Regla de fondo: lo del motor vale para todos los destinos — ✅ HECHO. Apuntada en `REGLAS_RUTAS` y `CLAUDE.md`.
+1. «Otras fotos de los lugares», vale — ✅ HECHO. Mirada en pantalla (capturas `V100e_capturas/creditos_*`).
+2. Las 10 fotos de la entrada son tuyas — ✅ HECHO. `pruebaV39C` 110.
+3. Fotos de hoteles con permiso — ✅ HECHO. Los 12 hoteles. `pruebaV28` 58.
+4. Fotos de excursiones de Civitatis, con permiso, sin nombrarlo — ✅ HECHO. `pruebaV93c` 120. El nombre sigue en `/privacidad` y en tu panel.
+5. Free Tour en coche: cuenta ida y vuelta y rehace el día — ✅ HECHO. `pruebaV100_rutas` (Lanzarote).
+6. Lo que el tour enseña se quita ese día — 🟡 A MEDIAS. Hecho en Roma. En Lanzarote no hay datos de qué enseña el tour de Teguise, así que no se quita nada (❓ pregunta 1 de V100e). `pruebaV100_rutas`.
+7. 22:30 o más tarde — ✅ HECHO (ya estaba en la V100d).
+8. El día se reorganiza para que la reserva quede a su hora — 🟡 A MEDIAS. Hecho: orden por hora, sin etiqueta «Tarde», grupos juntos, el acceso justo antes, ninguna parada desaparece; en Roma y Lanzarote. **Falta:** en un día muy lleno una visita puede quedar demasiado tarde, incluso con el sitio ya cerrado (❓ pregunta 2 de V100e). `pruebaFase6y5_motor` 142.221 y `pruebaV100_rutas` 70, en 0. No se ha mirado en pantalla un día reorganizado.
+9. Día y noche del mismo sitio en días distintos — ✅ HECHO. En 68 rutas de Roma: de 10 choques a 0. `pruebaV100_rutas`.
+- Prueba de la 10S3 al día y apuntado en DECISIONES y REGLAS_RUTAS — ✅ HECHO.
+
+**Pasan, con 0 fallos:** `pruebaV100_rutas` 70 (1 aviso ya conocido) · `pruebaFase6y5_motor` 142.221 · `pruebaTandaLL_LZ` 2.116 · `pruebaV93c` 120 · `pruebaJutrip` 130 · `pruebaTanda10S3_D` 33 · `pruebaV36` (4 pruebas).
+**Commit:** 5fee6c3d. No se usó el Supabase real.

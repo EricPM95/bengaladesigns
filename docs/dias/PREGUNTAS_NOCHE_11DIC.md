@@ -20,3 +20,11 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 4. **Las dos fotos nuevas de EXPLORAR en Lanzarote** (un plato y la piscina de un hotel de Playa Blanca, de Wikimedia Commons). Capturas en `docs/dias/V100c_capturas/explorar_lanzarote.jpg`. ¿Te valen o prefieres fotos tuyas?
 5. **RESERVAS con varios bloques abiertos tiene más de un dorado:** [Buscar vuelos], [Buscar alojamiento], la primera [Reservar entrada] y la primera [Reservar excursión], cada uno en su bloque (entran cerrados). *Hice:* dejar uno por bloque. ¿Quieres uno solo en toda la pantalla? ¿Cuál manda?
 6. **«Sal de casa a las…»** (DÍAS en coche, Lanzarote día 1): estando de viaje, «casa» suena raro. *Hice:* no tocarlo. ¿«Sal a las…»?
+
+## V100e (tanda de las respuestas; se ha tomado la opción prudente)
+
+1. **Free Tour por Teguise: ¿qué sitios enseña?** Los datos no lo dicen, así que al reservarlo no se quita nada y «Teguise (villa)» puede quedar el mismo día junto al tour. Si me dices lo que recorre, se apunta en sus datos y sale solo.
+2. **Reservas que no caben en un día lleno** (el Free Tour a las 10:00 el día del Vaticano; el Free Tour de Teguise el día de la Fundación y las casas-museo): como no puede desaparecer ninguna parada, las visitas se acortan y alguna queda tarde (en Lanzarote puede salir un sitio sin horario conocido después de las 20:00). **Ojo:** en un día muy lleno una visita puede quedar incluso después de su hora de cierre (visto: el Altar de la Patria hacia las 22:40 en un día de Roma). ¿Prefieres que lo que no quepa vaya a «Lugares pendientes»? (es lo que recomiendo).
+3. **El acceso de un monumento que viene de otro día:** al reservar el Altar en un día que no es el suyo, la Piazza Venezia no se va con él (se queda en su día). ¿Debe ir también?
+4. **Rutas a mano:** la reserva sigue poniendo solo la hora, sin reordenar (manda el orden del viajero). ¿Bien así?
+5. **Quitar la reserva del Free Tour** no devuelve lo que se quitó de ese día (quitar una reserva no rehace nada, 10S7b); el tour sigue en el día. ¿Bien así?
