@@ -1092,8 +1092,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       // Una reserva grande (Coliseo, Museos, Galería) con otra fecha mueve el día ENTERO a esa fecha (Tanda 6j, 9): el motor ordena todos los días con ella fija. Se piden todos los días
       // y solo si llegan todos se cambian (todo o nada). Nada se arranca antes: una parada sola que se va de su día dejaba el día a medias (Tanda 6k, punto 2).
       // (Tanda 10S3, apartado 5) El Free Tour es una parada más y no mueve días ni rehace el motor: va a su fecha como cualquier parada, con su hora, y nada más.
+      // (V100d) Si la ruta no llevaba Free Tour, la reserva crea su parada (`placeReservedEntrance`) y se pide su foto.
       if (reservation.refId === FREE_TOUR_REF) {
         guardar(placeReservedEntrance(unpinned, reservation))
+        if (!unpinned.days.some((day) => day.stops.some((stop) => stop.isFreeTour))) void pedirFotoDelFreeTour()
         return
       }
       // (V69, apartado 2) [Solo mover la entrada]: se mueven SOLO los sitios de esta reserva, cada uno a su hora (V68: todos juntos, nada repetido), sin pedir nada al motor y sin tocar los demás días. Con [Deshacer] abajo.

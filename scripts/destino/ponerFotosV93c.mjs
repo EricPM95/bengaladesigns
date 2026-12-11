@@ -1,11 +1,12 @@
 // (V93c §6b) Las fotos de las paradas de Roma y Lanzarote que no tenían ninguna guardada, de Wikimedia Commons (licencia libre), cada una mirada una a una: se dejan a 1600 px (ficha) y
 // 640 px en Roma / 960 en Lanzarote (_p, tarjeta), con su miniatura de 144 px, y se apuntan en data/dias/<destino>/_fotos.json con autor, licencia y enlace. Borgo Pio y Colle Oppio son las
-// que Eric eligió el 19-nov (scripts/destino/ponerFotosRoma4.mjs, que no llegó a bajarlas). Además escribe data/creditos/fotos_commons.json (la lista de «Créditos»).
+// que Eric eligió el 19-nov (scripts/destino/ponerFotosRoma4.mjs, que no llegó a bajarlas). Además escribe las listas de «Créditos» (data/creditos/).
 //   node scripts/destino/ponerFotosV93c.mjs [carpeta con las ya bajadas: <clave>.jpg]
 // Se puede repetir (idempotente). Cliente genérico, sin datos de nadie.
 import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
+import { escribirCreditos } from './_creditosDeFotos.mjs'
 
 const BAJADAS = process.argv[2] ?? null
 const FOTOS = {
@@ -85,14 +86,5 @@ for (const [destino, lista] of Object.entries(FOTOS)) {
   fs.writeFileSync(ruta, JSON.stringify(tabla, null, 2).replace(/\n/g, crlf ? '\r\n' : '\n') + (texto.endsWith('\n') ? (crlf ? '\r\n' : '\n') : ''))
 }
 
-// «Créditos»: todas las fotos guardadas que vienen de Wikimedia Commons, con su autor, su licencia y su página.
-const creditos = []
-for (const destino of Object.keys(FOTOS)) {
-  for (const f of JSON.parse(fs.readFileSync(`data/dias/${destino}/_fotos.json`, 'utf8')).fotos) {
-    const c = f.credito
-    if (c?.autor && /commons\.wikimedia\.org/.test(c.enlace ?? '')) creditos.push({ lugar: f.lugares?.[0] ?? f.archivo, autor: c.autor, licencia: c.licencia, enlace: c.enlace })
-  }
-}
-fs.mkdirSync('data/creditos', { recursive: true })
-fs.writeFileSync('data/creditos/fotos_commons.json', JSON.stringify(creditos, null, 1) + '\n')
-console.log('Créditos:', creditos.length)
+// «Créditos»: todas las fotos guardadas que vienen de fuera (V100d: una sola cuenta, `_creditosDeFotos.mjs`).
+console.log('Créditos:', escribirCreditos())

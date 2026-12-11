@@ -10,15 +10,21 @@ type FotoCommons = { lugar: string; autor: string; licencia: string; enlace?: st
 export function Creditos({ onVolver }: { onVolver: () => void }) {
   // (V93c §6b) Las fotos de lugares de Wikimedia Commons que van guardadas en la app: su licencia pide citar al autor. La lista se baja solo al abrir «Créditos».
   const [commons, setCommons] = useState<FotoCommons[]>([])
+  // (V100d) Las demás fotos de fuera que van guardadas (Unsplash y cedidas): tampoco llevan línea bajo la foto, así que su autor sale aquí.
+  const [otras, setOtras] = useState<FotoCommons[]>([])
   useEffect(() => {
     let vivo = true
     // (V95a) Las de los Dorados van en su propia lista (la otra la vuelve a escribir su script).
-    void Promise.all([import('../../../data/creditos/fotos_commons.json'), import('../../../data/creditos/fotos_dorados.json')]).then(([m, d]) => vivo && setCommons([...m.default, ...d.default]))
+    void Promise.all([import('../../../data/creditos/fotos_commons.json'), import('../../../data/creditos/fotos_dorados.json'), import('../../../data/creditos/fotos_otras.json')]).then(([m, d, o]) => {
+      if (!vivo) return
+      setCommons([...m.default, ...d.default])
+      setOtras(o.default)
+    })
     return () => {
       vivo = false
     }
   }, [])
-  // Las fotos de Eric no llevan crédito (6z6e; confirmado el 5-dic): aquí solo salen las de Commons.
+  // Las fotos de Eric no llevan crédito (6z6e; confirmado el 5-dic).
   const deCommons = commons.filter((f) => f.origen !== 'Eric')
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-bg text-text">
@@ -50,6 +56,21 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
               <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">Recortadas y reducidas para la app. Toca cada una para ver su página y su licencia.</p>
               <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45]">
                 {deCommons.map((foto) => (
+                  <li key={foto.enlace + foto.lugar}>
+                    <a href={foto.enlace} target="_blank" rel="noreferrer" className="text-text/70 underline underline-offset-2 hover:text-text">
+                      {foto.lugar}: {foto.autor}, {foto.licencia}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {otras.length > 0 && (
+            <section data-credito="fotos_otras">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[.1em] text-text/55">Otras fotos de los lugares</h2>
+              <p className="mt-1.5 text-[12.5px] leading-[1.5] text-text/70">Recortadas y reducidas para la app. Toca cada una para ver de dónde viene.</p>
+              <ul className="mt-1.5 flex flex-col gap-1 text-[12.5px] leading-[1.45]">
+                {otras.map((foto) => (
                   <li key={foto.enlace + foto.lugar}>
                     <a href={foto.enlace} target="_blank" rel="noreferrer" className="text-text/70 underline underline-offset-2 hover:text-text">
                       {foto.lugar}: {foto.autor}, {foto.licencia}

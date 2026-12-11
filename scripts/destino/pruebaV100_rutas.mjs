@@ -41,13 +41,27 @@ const FIJOS = [
   {"id":"F-034","destino":"Roma","dias":4,"inicio":"2027-03-28","llegada":"17:00","vuelta":null,"quien":{"companion":"couple"},"gustos":["barrios_sabores","arte_museos"],"ft":"sin_hora","excursion":"excursion","cronotipo":"early","zona":null,"coche":null},
   { ...casos(200).find((c) => c.id === 'R-095'), id: 'F-095b' },
 ]
+// (V100d, Eric 11-dic) Las tres respuestas, en Roma y Lanzarote: instalarse 1 h; llegando a las 22:30 o más tarde, solo la llegada y las reservas; el Free Tour reservado, siempre en su día y a su hora.
+const caso100d = (id, destino, dias, extra) => ({ id, destino, dias, inicio: '2027-05-03', llegada: null, vuelta: null, quien: { companion: 'couple' }, gustos: [], ft: null, excursion: null, cronotipo: 'normal', zona: destino === 'Lanzarote' ? 'arrecife' : null, coche: destino === 'Lanzarote' ? 'alquiler' : null, ...extra })
+const V100D = ['Roma', 'Lanzarote'].flatMap((destino) => {
+  const p = destino[0]
+  return [
+    caso100d(`D-${p}-ft-1d`, destino, 1, { ft: '10:00' }),
+    caso100d(`D-${p}-ft-2d`, destino, 2, { ft: '17:00' }),
+    caso100d(`D-${p}-ft-2d-vuelos`, destino, 2, { ft: '10:00', llegada: '08:30', vuelta: '20:30' }),
+    caso100d(`D-${p}-ft-4d`, destino, 4, { ft: '12:00' }),
+    caso100d(`D-${p}-tarde`, destino, 3, { llegada: '22:30', vuelta: '20:30' }),
+    caso100d(`D-${p}-tarde-ft`, destino, 4, { llegada: '23:40', vuelta: '20:30', ft: '10:00' }),
+    caso100d(`D-${p}-instalarse`, destino, 4, { llegada: '08:30' }),
+  ]
+})
 const conocidas = (texto) => new Map(texto.split(' ').map((x) => { const [id, n] = x.split('x'); return [`R-${id}`, Number(n ?? 1)] }))
 let bien = 0
 const mal = []
 const comprueba = (ok, que) => { if (ok) bien++; else { mal.push(que); console.log(`  FALLA ${que}`) } }
 
-const todo = await revisar({ n: 60, progreso: true, aparte: [...FIJOS, ...V100B] })
-const esFijo = (id) => id.startsWith('F-') || id.startsWith('G-')
+const todo = await revisar({ n: 60, progreso: true, aparte: [...FIJOS, ...V100B, ...V100D] })
+const esFijo = (id) => id.startsWith('F-') || id.startsWith('G-') || id.startsWith('D-')
 const r = { ...todo, casos: todo.casos.filter((c) => !esFijo(c.id)), rutas: todo.rutas.filter((x) => !esFijo(x.caso.id)), fallos: todo.fallos.filter((f) => !esFijo(f.caso)) }
 const casoDe = new Map(todo.casos.map((c) => [c.id, c]))
 const de = (regla, id) => (id ? todo : r).fallos.filter((f) => f.regla === regla && (!id || f.caso === id))
@@ -75,6 +89,17 @@ comprueba(['Panteón', 'Piazza Navona'].every((n) => (rutaDe('G-012')?.days ?? [
 comprueba(paradas('G-025', 6).length >= 3, `decisión 5: el día de vuelta con vuelo a las 20:30 no sale vacío, Roma (${paradas('G-025', 6).length} paradas)`)
 comprueba(paradas('G-041', 6).length >= 3, `decisión 5: lo mismo en Lanzarote (${paradas('G-041', 6).length} paradas)`)
 comprueba(paradas('G-020', 1).some((x) => x.isFreeTour) && !paradas('G-020', 1).some((x) => /^Museos/.test(x.name)) && dondeEsta('G-020', /^Museos Vaticanos/).length === 1, 'tour a las 15:00 recién llegado: los Museos no van después, ya cerrados, sino otro día')
+
+// ── La V100d ──
+for (const c of V100D) {
+  const dia1 = rutaDe(c.id)?.days[0]
+  const tour = (rutaDe(c.id)?.days ?? []).flatMap((d) => d.stops.filter((x) => x.isFreeTour).map((x) => ({ n: d.dayNumber, x })))
+  if (c.ft) comprueba(tour.length === 1 && tour[0].n === 1 && tour[0].x.time === c.ft, `V100d: Free Tour reservado a las ${c.ft}, en su día y a su hora: ${c.id} (${tour.map((t) => `día ${t.n} ${t.x.time}`).join(', ') || 'no está'})`)
+  if (c.llegada >= '22:30') comprueba(dia1 && dia1.stops.length === (c.ft ? 1 : 0) && dia1.meals.length === 0, `V100d: llegando a las ${c.llegada} el día 1 solo lleva la llegada${c.ft ? ' y la reserva' : ''}: ${c.id} (${[...(dia1?.stops ?? []).map((x) => x.name), ...(dia1?.meals ?? []).map((m) => m.mealTime)].join(', ') || 'vacío'})`)
+  // 08:30 + 45 al salir (+ 1 h de coche) + trayecto + 1 h para instalarse.
+  if (c.id.endsWith('instalarse')) comprueba(dia1 && dia1.stops.every((x) => x.time >= (c.coche ? '11:20' : '10:20')), `V100d: 1 h para instalarse: ${c.id} (primera parada ${dia1?.stops[0]?.time})`)
+}
+for (const f of todo.fallos.filter((x) => x.caso.startsWith('D-'))) console.log(`  (aviso en ${f.caso}) ${f.regla}: ${f.texto}`)
 
 const reglas = new Set([...r.fallos.map((f) => f.regla), ...Object.keys(PENDIENTES)])
 console.log('\nPENDIENTES (conocidos, sin arreglar; ver docs/dias/REVISION_RUTAS_V100b.md):')

@@ -9,6 +9,7 @@ import { build } from 'esbuild'
 import { photosFor, fotoPropiaDeParada } from '../../server/engine/writtenDays.js'
 import { buildDayBlockV3 } from '../../server/engine/index.js'
 import { findPipelineV2Data } from '../../server/routeAlgorithm.js'
+import { fotosDeFuera, esDeCommons } from './_creditosDeFotos.mjs'
 
 const leer = (f) => fs.readFileSync(f, 'utf8')
 const json = (f) => JSON.parse(leer(f))
@@ -127,10 +128,22 @@ export async function probarFotos(comprueba) {
     comprueba('fotos-las-dos', Boolean(foto) && foto.cuando === 'dia' && fs.existsSync(`public/fotos/roma/${foto.archivo}`) && fs.existsSync(tarjeta) && fs.statSync(tarjeta).size < 150000, `${nombre}: foto de día guardada (${foto?.archivo}) y de tarjeta ligera`)
   }
 
-  // Las de Wikimedia Commons, citadas en «Créditos».
+  // (V100d) TODA foto de fuera guardada, citada en «Créditos»: las de las paradas, las que no usa ninguna, la portada del destino y los Dorados (antes solo las de las paradas con `credito` relleno:
+  // 18 fotos de Commons con el autor en sus otros campos se quedaban sin citar).
   const creditos = json('data/creditos/fotos_commons.json')
-  const sinCitar = [...usadas.values()].filter(({ foto }) => /commons\.wikimedia\.org/.test(foto.credito?.enlace ?? '') && !creditos.some((c) => c.enlace === foto.credito.enlace && c.autor === foto.credito.autor && c.licencia === foto.credito.licencia))
-  comprueba('fotos-creditos', creditos.length >= 20 && sinCitar.length === 0 && /fotos_commons\.json/.test(leer('src/components/perfil/Creditos.tsx')), `las de Wikimedia Commons salen en «Créditos» (${creditos.length})${sinCitar.length ? ` — SIN CITAR: ${sinCitar.map((x) => x.foto.archivo).join(', ')}` : ''}`)
+  const otras = json('data/creditos/fotos_otras.json')
+  const dorados = json('data/creditos/fotos_dorados.json')
+  const igual = (a, b) => decodeURIComponent(a ?? '') === decodeURIComponent(b ?? '')
+  const citada = (lista, f) => Boolean(f.autor && f.licencia && f.enlace) && lista.some((c) => igual(c.enlace, f.enlace) && c.autor === f.autor && c.licencia === f.licencia)
+  const deFuera = fotosDeFuera()
+  const sinCitar = deFuera.filter((f) => esDeCommons(f) && !citada(creditos, f))
+  const pantalla = leer('src/components/perfil/Creditos.tsx')
+  comprueba('fotos-creditos', deFuera.filter(esDeCommons).length >= 50 && sinCitar.length === 0 && /fotos_commons\.json/.test(pantalla), `las de Wikimedia Commons salen en «Créditos» (${creditos.length})${sinCitar.length ? ` — SIN CITAR: ${sinCitar.map((f) => `${f.destino}/${f.archivo}`).join(', ')}` : ''}`)
+  const otrasSinCitar = deFuera.filter((f) => !esDeCommons(f) && !citada(otras, f))
+  comprueba('fotos-creditos', otrasSinCitar.length === 0 && /fotos_otras\.json/.test(pantalla), `las de Unsplash y las cedidas salen en «Créditos» (${otras.length})${otrasSinCitar.length ? ` — SIN CITAR: ${otrasSinCitar.map((f) => `${f.destino}/${f.archivo}`).join(', ')}` : ''}`)
+  const doradosSinCitar = fs.readdirSync('data/logros').filter((a) => a.endsWith('.json')).flatMap((a) => json(`data/logros/${a}`).dorados?.sitios ?? [])
+    .filter((d) => d.foto && d.foto.origen !== 'Eric' && !citada(dorados, { autor: d.foto.autor, licencia: d.foto.licencia, enlace: d.foto.enlace ?? d.foto.fuente }))
+  comprueba('fotos-creditos', dorados.length >= 9 && doradosSinCitar.length === 0 && /fotos_dorados\.json/.test(pantalla), `las de los Dorados salen en «Créditos»${doradosSinCitar.length ? ` — SIN CITAR: ${doradosSinCitar.map((d) => d.nombre).join(', ')}` : ''}`)
 
   // La pieza que las pinta: capas, otra foto antes que el degradado, y un fallo de red no se apunta como «sin foto».
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v93cfotos-'))

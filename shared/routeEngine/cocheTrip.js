@@ -554,7 +554,7 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   // LL: el plan de la llegada (qué fila, la hora útil, qué día de la tabla cuenta como hecho) y, el último día, el de la vuelta con su hora límite.
   const llegada_ll = esLL ? {
     aterriza: fh(ll.aterrizaMin), hora_util: fh(ll.horaUtil), fila: ll.fila, zona: ll.zona, absorbe: ll.absorbe ?? null, de_noche: ll.nocheLlegada,
-    salir_aeropuerto_min: datos.ll?.constantes?.salir_aeropuerto_min ?? 45, recoger_coche_min: recoger, instalarse_min: datos.ll?.constantes?.instalarse_min ?? 20,
+    salir_aeropuerto_min: datos.ll?.constantes?.salir_aeropuerto_min ?? 45, recoger_coche_min: recoger, instalarse_min: datos.ll?.constantes?.instalarse_min ?? 60,
     aeropuerto_a_zona_min: coche.min('aeropuerto_ace', ll.zona), comida_cerca: r.comidaInicial, sin_ruta: stops.length === 0,
   } : null
   // (V100b, decisión 5) Con horas antes del aeropuerto, la vuelta nunca se queda sin nada: se vuelve a montar con las demás paradas escritas que no se hayan visto.

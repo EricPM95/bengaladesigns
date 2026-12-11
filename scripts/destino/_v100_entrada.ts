@@ -5,3 +5,6 @@ export { propuestaDeVuelos, adaptarDiasDeCoche } from '../../src/lib/adaptarVuel
 export { enrichRoutePhotos } from '../../src/lib/placePhoto'
 export { sitiosRepetidos } from '../../src/lib/sinSitiosRepetidos'
 export { useRouteStore } from '../../src/store/useRouteStore'
+// (V100d) Para reservar como el viajero en RESERVAS y volver a poner lo reservado tras «mis vuelos».
+export { reapplyReservations } from '../../src/lib/bookings'
+export { cargaDatosDeHorario } from '../../src/lib/horarioDeParada'

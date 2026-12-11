@@ -42,6 +42,8 @@ export function freeTourStopFrom(entry: DestinationPlace | null, reservation: Pi
     isFreeTour: true,
     ...(punto ? { freeTourMeetingPoint: punto } : {}),
     freeTourHighlights: entry?.covers ?? [],
+    // (V100d) Si su foto ya la lleva otra parada del día, la de otro sitio que enseña (como en la ruta del motor).
+    ...(entry?.covers?.length ? { photoAlternatives: entry.covers } : {}),
     freeTourTips: [consejo, punto ? `Punto de encuentro: ${punto}.` : null, 'Llega 10 minutos antes — los grupos se llenan rápido.'].filter((tip): tip is string => Boolean(tip)),
     addedByUser: true,
   }
@@ -114,7 +116,7 @@ export async function pedirFotoDelFreeTour(): Promise<void> {
   try {
     const { useRouteStore } = await import('../store/useRouteStore')
     const route = useRouteStore.getState().route
-    if (!route || !isManualRoute(route)) return
+    if (!route) return
     const { fetchPlacePhoto, photoNameOf } = await import('./placePhoto')
     const { addDaysToIso } = await import('./dateRange')
     const startIso = route.answers.dateRange?.start ?? null

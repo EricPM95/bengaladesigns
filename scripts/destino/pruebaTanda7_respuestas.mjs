@@ -1,5 +1,5 @@
 // La prueba de la Tanda 7, parte RESPUESTAS A LA 6Y10 (punto 17 de PARA_CODE_TANDA7_v3.md) y los 3 viajes del punto 23:
-//   SERVIDOR=http://localhost:8883 node scripts/destino/pruebaTanda7_respuestas.mjs
+//   node scripts/destino/pruebaTanda7_respuestas.mjs        (busca sola el servidor encendido: 8787, el de siempre; con SERVIDOR=http://localhost:<puerto> se le dice cuál)
 // Da fallo si:
 //   1. EL 1 DE ENERO (P1): el Coliseo o el Foro no cierran el 1 de enero; queda un horario corto de Año Nuevo para ellos en `fechas_especiales` o su texto («abren con horario corto»), en
 //      su auditoría (`closed_dates_audit`) o en cualquier dato; el aviso de Año Nuevo no dice que cierran (con los viajes 3 y 13 de la revisión, que pasan por el 1 de enero), o pasa de 35 palabras;
@@ -31,7 +31,24 @@ import { writtenDaysFor } from '../../server/engine/writtenDays.js'
 import { VIAJES, planViaje, D as DV } from './viajes20Lib.mjs'
 import { FIJAS, ORDEN_NIVEL_1, ORDEN_NIVEL_2 } from './megustaInicial6y10.mjs'
 
-const API = process.env.SERVIDOR ?? process.env.API_URL ?? 'http://localhost:8883'
+/** El servidor de la app encendido: el que se le diga y, si no, el primero que conteste (V100d: antes buscaba solo el 8883 y fallaba con la API en su puerto de siempre). No arranca ninguno. */
+async function buscarServidor() {
+  const dicho = process.env.SERVIDOR ?? process.env.API_URL
+  if (dicho) return dicho
+  const puertos = [...new Set([process.env.SERVER_PORT, 8787, 8883].filter(Boolean).map(Number))]
+  for (const puerto of puertos) {
+    try {
+      // Cualquier respuesta vale: solo se mira que haya alguien escuchando (20 s por si está ocupado con otra prueba).
+      await fetch(`http://localhost:${puerto}/api/destination-places`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"destination":"Roma"}', signal: AbortSignal.timeout(20000) })
+      return `http://localhost:${puerto}`
+    } catch {
+      // Nadie en ese puerto: el siguiente.
+    }
+  }
+  return `http://localhost:${puertos[0]}`
+}
+const API = await buscarServidor()
+console.log(`servidor: ${API}`)
 const fallos = []
 let comprobaciones = 0
 const debe = (cond, regla, texto) => {

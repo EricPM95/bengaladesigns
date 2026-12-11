@@ -53,7 +53,11 @@ console.log('1. Los interruptores y la carga de pantallas')
   debe(/pantallaPerezosa\(cargarRouteScreen\)/.test(app) && !/\blazy\(/.test(app), 'carga', 'las cuatro pantallas partidas van con «No se ha podido cargar. [Reintentar]»')
   const pp = leer('src/components/layout/PantallaPerezosa.tsx')
   debe(pp.includes('No se ha podido cargar.') && pp.includes('Reintentar') && pp.includes('role="alert"'), 'carga', 'el mensaje del reintento está')
-  debe(/destination/.test(pp) && /bg-bg/.test(pp), 'carga', 'la espera lleva el fondo y la cabecera de la app')
+  // (V97d, Eric, 9-dic; antes: la espera llevaba el fondo y una cabecera con el destino y barras grises) Una sola pantalla de carga para toda la app, sobre el fondo de la app y solo si tarda.
+  const espera = pp.match(/export function Cargando\(\)[\s\S]*?\n\}/)?.[0] ?? ''
+  debe(/bg-bg/.test(espera) && /useEsperaLarga\(true\)/.test(espera) && /larga && <PantallaDeCarga tono="crema"/.test(espera) && /<Suspense key="route" fallback=\{<Cargando \/>\}>/.test(app), 'carga', 'la espera de la ruta lleva el fondo de la app y, si tarda, la pantalla de carga única (nunca barras grises ni un hueco blanco)')
+  const carga = leer('src/components/ui/PantallaDeCarga.tsx')
+  debe(/ESPERA_MINIMA_MS = 500/.test(carga) && /<LogoJutrip /.test(carga) && carga.includes('CARGANDO…'), 'carga', 'la pantalla de carga lleva el logo y «CARGANDO…», y espera medio segundo antes de salir')
 }
 
 console.log('2. Apagado, la app es la de hoy')

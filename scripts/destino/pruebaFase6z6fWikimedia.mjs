@@ -3,7 +3,7 @@
 //   SERVIDOR=http://localhost:8787 node scripts/destino/pruebaFase6z6fWikimedia.mjs   (con un servidor encendido, comprueba también eso)
 // Da fallo si:
 //   1. data/dias/roma/_fotos_wikimedia.json no existe o no tiene la forma dicha, o una foto que no es de dominio público no trae autor y licencia;
-//   2. (con servidor) un lugar del JSON ya no se sirve desde Wikipedia, o una foto de Wikipedia que se sirve no está en el JSON ni en «sin_autor»;
+//   2. (con servidor) un lugar del JSON con foto guardada (V93c: toda parada lleva la suya) no sirve la guardada o, si es de Commons, no sale en «Créditos»; uno sin guardada ya no se sirve desde Wikipedia con su archivo y su crédito;
 //   3. el servidor no pone `photo_credit` a una foto de Wikipedia con crédito completo (o se lo pone a una de dominio público / sin datos);
 //   4. el cliente no construye `attribution` para Wikipedia con photo_credit, o la construye sin crédito, o una foto propia lleva crédito;
 //   5. la ficha pinta una línea vacía o a medias; «Créditos» no cuenta lo de Wikipedia o habla de las fotos propias;
@@ -72,16 +72,32 @@ if (!SERVIDOR) {
   }
   let noWiki = []
   let sinCredito = []
+  const sinGuardada = []
+  const guardadaSinCitar = []
+  let guardadas = 0
+  // (V93c, 3-dic) Toda parada lleva su foto guardada en el proyecto: donde la hay, ya no se pide a Wikipedia. Su autor (si es de Commons) va en «Créditos».
+  const { photosFor, fotoPropiaDeParada } = await import(new URL('../../server/engine/writtenDays.js', import.meta.url).href)
+  const { findPipelineV2Data } = await import(new URL('../../server/routeAlgorithm.js', import.meta.url).href)
+  const citadas = JSON.parse(leer('data/creditos/fotos_commons.json')).map((c) => decodeURIComponent(c.enlace))
   // (Tanda 6y2: los lugares de `fotos_rechazadas` ya no se sirven de Wikipedia a propósito —su foto era de otro sitio—; los comprueba pruebaFase6y2_fotos.mjs.)
   const rechazados = new Set((JSON.parse(leer('data/dias/roma/_fotos.json')).fotos_rechazadas ?? []).map((r) => r.lugar))
   for (const f of tabla.fotos) {
     for (const lugar of f.lugares.filter((l) => !rechazados.has(l))) {
       const j = await (await fetch(`${SERVIDOR}/api/place-photo`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: lugar, city: 'Roma' }) })).json()
-      if (j.photo_source !== 'wikipedia' || archivoDe(j.photo_url) !== f.archivo) noWiki.push(lugar)
+      const guardada = fotoPropiaDeParada(photosFor('roma'), findPipelineV2Data('Roma'), lugar)
+      if (guardada) {
+        guardadas++
+        const enlace = guardada.credito?.enlace || guardada.enlace || ''
+        if (j.photo_source !== 'propia' || !j.photo_url.includes(guardada.archivo)) sinGuardada.push(lugar)
+        else if (/commons\.wikimedia\.org/.test(enlace) && !citadas.includes(decodeURIComponent(enlace))) guardadaSinCitar.push(lugar)
+      } else if (j.photo_source !== 'wikipedia' || archivoDe(j.photo_url) !== f.archivo) noWiki.push(lugar)
       else if (!f.dominio_publico && !(j.photo_credit && j.photo_credit.autor === f.autor && j.photo_credit.licencia === f.licencia && j.photo_credit.enlace === f.pagina)) sinCredito.push(lugar)
       else if (f.dominio_publico && j.photo_credit) sinCredito.push(`${lugar} (dominio público con crédito)`)
     }
   }
+  console.log(`  (${guardadas} lugares del JSON llevan ya su foto guardada)`)
+  ok(sinGuardada.length === 0, `2c lugares con foto guardada que no la sirven: ${sinGuardada.join(' | ')}`)
+  ok(guardadaSinCitar.length === 0, `2d foto guardada de Commons sin citar en «Créditos»: ${guardadaSinCitar.join(' | ')}`)
   ok(noWiki.length === 0, `2a lugares del JSON que ya no se sirven desde Wikipedia con ese archivo: ${noWiki.join(' | ')}`)
   ok(sinCredito.length === 0, `2b el servidor no responde con el crédito esperado en: ${sinCredito.join(' | ')}`)
 }
@@ -139,8 +155,9 @@ console.log('El cliente')
   ok(unsplash && unsplash.attribution && unsplash.attribution.photographer === 'Ana' && unsplash.attribution.license === undefined, '4g Unsplash pierde su autor o recibe una licencia')
   // El guardado del navegador: la clave antigua (sin crédito) ya no vale y se limpia; la nueva guarda el crédito.
   ok(!almacen.has('photo:v1:viejo|roma|'), '4h la foto de Wikipedia guardada con la clave antigua sigue ahí (se quedaría sin crédito)')
-  const nuevas = [...almacen.keys()].filter((k) => k.startsWith('photo:v3:'))
-  ok(nuevas.length >= 4 && [...almacen.keys()].every((k) => !k.startsWith('photo:v1:')), `4i el guardado no usa la clave nueva (v3): ${[...almacen.keys()].join(', ')}`)
+  // (6-nov: la clave pasó a v4 con las fotos nuevas de Lanzarote; lo guardado con las anteriores se descarta.)
+  const nuevas = [...almacen.keys()].filter((k) => k.startsWith('photo:v4:'))
+  ok(nuevas.length >= 4 && [...almacen.keys()].every((k) => !/^photo:v[123]:/.test(k)), `4i el guardado no usa la clave nueva (v4): ${[...almacen.keys()].join(', ')}`)
   const guardada = JSON.parse(almacen.get([...almacen.keys()].find((k) => k.includes('isla tiberina'))))
   ok(guardada.photo.attribution && guardada.photo.attribution.license === 'CC BY-SA 3.0', '4j lo guardado en el navegador pierde el crédito')
 }
@@ -162,7 +179,8 @@ console.log('La ficha y Créditos')
   ok(fotos && /Wikipedia/.test(fotos.texto) && /autor/.test(fotos.texto) && /licencia/.test(fotos.texto) && /dominio público/.test(fotos.texto), '5f «Créditos» no dice que las de Wikipedia llevan autor y licencia (las de dominio público no)')
   ok(fotos && /Unsplash/.test(fotos.texto) && fotos.enlaces.some((e) => /commons\.wikimedia\.org/.test(e.url)) && fotos.enlaces.some((e) => /unsplash\.com/.test(e.url)), '5g «Créditos» ha perdido el enlace a Wikimedia Commons o a Unsplash')
   ok(fotos && !/propias|nuestras|Eric/i.test(fotos.texto), '5h «Créditos» habla de las fotos propias')
-  ok(['tiempo', 'mapas'].every((k) => CREDITOS.some((c) => c.clave === k)) && CREDITOS.length === 3, '5i han cambiado las otras entradas de «Créditos»')
+  // (V39C añadió las fotos de la pantalla de entrada y V40 los sonidos: son 5 apartados.)
+  ok(CREDITOS.map((c) => c.clave).join() === 'tiempo,mapas,fotos,sonidos,fotos_entrada', `5i han cambiado las entradas de «Créditos»: ${CREDITOS.map((c) => c.clave).join()}`)
 }
 
 console.log(`\n6z6f (Wikimedia): ${comprobaciones} comprobaciones, ${fallos} fallos.`)

@@ -113,6 +113,8 @@ export interface DestinationCatalog {
   excursions: Excursion[]
   /** El Free Tour del destino como entrada del filtro «Entradas» de EXPLORAR (null si el destino no tiene). */
   freeTourEntry: DestinationPlace | null
+  /** (V100d) El Free Tour de un destino sin punto de encuentro: solo para la parada de un tour reservado (no sale en EXPLORAR). */
+  freeTourStop?: DestinationPlace | null
   /** (V93b) Lo que el compañero de HOY necesita del destino: sus imprescindibles y las ideas para esta noche (null sin catálogo). */
   companero?: CompaneroDelDestino | null
 }
@@ -192,6 +194,7 @@ export async function fetchDestinationPlaces(destination: string): Promise<Desti
         places: found && Array.isArray(data.places) ? data.places : [],
         excursions: found && Array.isArray(data.excursions) ? mapExcursionList(data.excursions as GeneratedExcursion[]) : [],
         freeTourEntry: found && data.free_tour_entry ? (data.free_tour_entry as DestinationPlace) : null,
+        freeTourStop: found && data.free_tour_stop ? (data.free_tour_stop as DestinationPlace) : null,
         companero: found && data.companero ? (data.companero as CompaneroDelDestino) : null,
       }
       // Un destino sin catálogo curado devuelve vacío y no se cachea: si mañana lo tiene, se verá

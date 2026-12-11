@@ -2657,6 +2657,11 @@ function engineExtrasFromRequest(body, answers, dayNumber, destData) {
     const time = String(reserva.time).length === 4 ? `0${reserva.time}` : String(reserva.time)
     for (const name of nombres) reservasViaje.push({ name, dateIso: reserva.dateIso ?? null, dayNumber: reserva.dayNumber ?? null, time })
   }
+  // (V100d) Lo que el viajero tiene reservado ESE día, con o sin hora: es lo único que lleva el día 1 si aterriza muy tarde.
+  const reservadosHoy = (Array.isArray(body?.reservas) ? body.reservas : [])
+    .filter((reserva) => reserva && (reserva.dateIso ? reserva.dateIso === dayIso : Number(reserva.dayNumber) === Number(dayNumber)))
+    .flatMap((reserva) => (Array.isArray(reserva.placeNames) ? reserva.placeNames : []))
+    .filter((name) => typeof name === 'string')
   const ft = answers?.freeTourDespues
   const ftValido = ft && typeof ft.hora === 'string' && /^\d{1,2}:\d{2}$/.test(ft.hora)
   // El Free Tour de la noche (21:00) va en el D1; los demás (10:00, 12:00, 15:00, 17:00) son el día D3 de su hora: su hora entra como la de una reserva (Tanda 6u).
@@ -2693,7 +2698,7 @@ function engineExtrasFromRequest(body, answers, dayNumber, destData) {
   const extrasCoche = enCoche ? { zona: zonaCoche, pase: (body?.pase ?? answers?.pase) === true, ...(cocheModo ? { coche: cocheModo } : {}), ...(answers?.nochesJameos === true ? { nochesJameos: true } : {}), ...(answers?.cuevaPrimero === true ? { cuevaPrimero: true } : {}), ...(answers?.kayak === true ? { kayak: true } : {}) } : {}
   // (V87, 5) Los sitios que ya van en OTROS días del viaje montado (nombres tal como salen en la app): el día de vuelta de un destino en coche no los repite (`cocheDay.js`). Una lista pequeña de textos; sin ella, nada cambia.
   const vistos = Array.isArray(body?.vistos) ? body.vistos.filter((nombre) => typeof nombre === 'string' && nombre.length < 120).slice(0, 300) : []
-  return { entradas, freeTourDespues, mediaJornada, diaCuatro, reservasGrandes, reservasViaje, forceOrder, vistos, llegada, ...(vuelta ? { vuelta } : {}), ...extrasCoche }
+  return { entradas, reservadosHoy, freeTourDespues, mediaJornada, diaCuatro, reservasGrandes, reservasViaje, forceOrder, vistos, llegada, ...(vuelta ? { vuelta } : {}), ...extrasCoche }
 }
 
 function hasRequiredAnswers(answers) {
@@ -4498,7 +4503,12 @@ app.post('/api/destination-places', (req, res) => {
           tip: ft.tip ?? null,
         }
       : null
-  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []), companero: companeroDelDestino(data, findPipelineV2Key(destination)) })
+  // (V100d) Un Free Tour sin punto de encuentro (Teguise) no sale en EXPLORAR, pero si el viajero lo reserva su parada necesita sitio y foto: los del lugar de `photo_from` (nada inventado).
+  const lugarDelTour = !freeTourEntry && ft?.name ? (data.places ?? []).find((candidate) => candidate.name === ft.photo_from) ?? null : null
+  const freeTourStop = lugarDelTour && Array.isArray(lugarDelTour.coordinates)
+    ? { name: ft.name, photo_name: lugarDelTour.name, wikipedia_title: lugarDelTour.wikipedia_title ?? null, coordinates: { lat: lugarDelTour.coordinates[0], lng: lugarDelTour.coordinates[1] }, duration_min: Number.isFinite(ft.duration_minutes) ? ft.duration_minutes : null, meeting_point: ft.meeting_point ?? null, covers: Array.isArray(ft.covers) ? ft.covers : [], tip: ft.tip ?? null }
+    : null
+  res.json({ found: true, places: [...places, ...restaurants, ...toilets, ...fountains], free_tour_entry: freeTourEntry, free_tour_stop: freeTourStop, excursions: excursionsAvailablePayload(data, null, data.excursions?.options ?? []), companero: companeroDelDestino(data, findPipelineV2Key(destination)) })
 })
 
 /**

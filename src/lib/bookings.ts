@@ -11,6 +11,9 @@ import { addDaysToIso } from './dateRange'
 import { isEmptyDay, placeExcursionIn, withExcursionOnSwitchDay } from './freeDays'
 import { isManualRoute } from './manualPlan'
 import { claveDeSitio } from './sinSitiosRepetidos'
+import { catalogoEnMemoria } from './destinationPlacesApi'
+import { FREE_TOUR_REF, freeTourStopFrom } from './freeTourManual'
+import { datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre } from './horarioDeParada'
 
 /** Lo que el viajero ha reservado. Fijado: tiene fecha y hora, y nada del motor ni del viajero lo mueve (se quita y se vuelve a crear). */
 export interface Reservation {
@@ -361,7 +364,7 @@ const aHora = (min: number): string => `${String(Math.floor(min / 60)).padStart(
  *   · Ninguna parada queda atrás: los sitios que viajan salen de su día de antes. Las visitas nocturnas (`isNightExperience`, «Coliseo (noche)») son otra visita y no se tocan.
  * `noMueve`: solo se marcan las paradas que ya están en su día (nunca trae nada de otro).
  */
-export function colocarEntradaConSusSitios(route: Route, reservation: Reservation, target: DayPlan): Route {
+export function colocarEntradaConSusSitios(route: Route, reservation: Reservation, target: DayPlan, nueva: Stop | null = null): Route {
   const esVisita = (stop: Stop) => claveDeSitio(stop) != null && !stop.passThrough
   const partes: Stop[] = []
   for (const name of reservation.placeNames) {
@@ -374,6 +377,8 @@ export function colocarEntradaConSusSitios(route: Route, reservation: Reservatio
     }
     if (stop && !partes.some((parte) => parte.id === stop!.id)) partes.push(stop)
   }
+  // (V100d) Una parada que aún no está en la ruta (el Free Tour reservado): entra como la que viene de otro día, a su hora.
+  if (partes.length === 0 && nueva) partes.push(nueva)
   if (partes.length === 0) return route
   const primario = partes[0]
   const posicionDelPrimario = target.stops.findIndex((candidate) => candidate.id === primario.id)
@@ -407,12 +412,14 @@ export function colocarEntradaConSusSitios(route: Route, reservation: Reservatio
     const franja = vecina?.franja ?? target.stops[0]?.franja
     return franja ? { ...resto, franja } : resto
   }
+  // (V100d) Una reserva de por la mañana que viaja a otro puesto no llega con la etiqueta «Tarde» de su vecina.
+  const deManana = (stop: Stop): Stop => (stop.franja === 'tarde' && (minDeHora(stop.time) ?? 24 * 60) < 12 * 60 ? { ...stop, franja: 'manana' } : stop)
   let reloj = primarioEnSuDia ? (horaDeLaReserva != null ? horaDeLaReserva + duracion(primario) + 10 : null) : horaDeLaReserva
   const bloque: Stop[] = []
   for (const parte of seMueven) {
     const esElDeLaEntrada = parte.id === primario.id
     let hecha: Stop = conFranja(parte)
-    if (esElDeLaEntrada) hecha = { ...hecha, time: reservation.time, reservedId: reservation.id }
+    if (esElDeLaEntrada) hecha = deManana({ ...hecha, time: reservation.time, reservedId: reservation.id })
     else if (reloj != null) hecha = { ...hecha, time: aHora(reloj) }
     if (reloj != null) reloj += duracion(parte) + 10
     bloque.push(hecha)
@@ -421,21 +428,35 @@ export function colocarEntradaConSusSitios(route: Route, reservation: Reservatio
   const base = primarioEnSuDia ? sin.map((candidate) => (candidate.id === primario.id ? { ...candidate, time: reservation.time, reservedId: reservation.id } : candidate)) : sin
   const unidas = [...base.slice(0, indice), ...bloque, ...base.slice(indice)]
   // Lo que cae detrás del bloque y se pisaría se empuja lo justo; lo de hora fija no.
-  let fin = reloj
+  // (V100d) Y si al empujar una parada pasaría de la hora de otra fija que va detrás, la fija va delante: el día sigue por orden de hora.
+  const cuentaParaElOrden = (stop: Stop) => !stop.passThrough && !stop.isNightExperience && !stop.isNightView && minDeHora(stop.time) != null
+  const esFija = (stop: Stop) => Boolean(stop.reservedId || stop.isFreeTour || stop.reservationTime)
+  let reloj2 = reloj
   const desde = indice + bloque.length
-  const empujadas = unidas.map((candidate, at) => {
-    if (at < desde || fin == null) return candidate
+  const empujadas = unidas.slice(0, desde)
+  const cola = unidas.slice(desde)
+  while (cola.length > 0) {
+    const candidate = cola.shift() as Stop
     const t = minDeHora(candidate.time)
-    if (t == null) return candidate
-    const fija = Boolean(candidate.reservedId || candidate.isFreeTour || candidate.reservationTime)
-    if (fija || t >= fin) {
-      fin = Math.max(fin, t + duracion(candidate))
-      return candidate
+    if (reloj2 == null || t == null) {
+      empujadas.push(candidate)
+      continue
     }
-    const nueva = { ...candidate, time: aHora(fin) }
-    fin += duracion(candidate)
-    return nueva
-  })
+    if (esFija(candidate)) {
+      reloj2 = Math.max(reloj2, t + duracion(candidate))
+      empujadas.push(candidate)
+      continue
+    }
+    const hora = Math.max(t, reloj2)
+    const antesVa = cuentaParaElOrden(candidate) ? cola.findIndex((otra) => esFija(otra) && cuentaParaElOrden(otra) && (minDeHora(otra.time) as number) < hora) : -1
+    if (antesVa >= 0) {
+      const [fija] = cola.splice(antesVa, 1)
+      cola.unshift(fija, candidate)
+      continue
+    }
+    reloj2 = hora + duracion(candidate)
+    empujadas.push(hora === t ? candidate : { ...candidate, time: aHora(hora) })
+  }
   return {
     ...route,
     days: route.days.map((day) => {
@@ -454,7 +475,46 @@ function placeReservedEntranceUna(route: Route, reservation: Reservation): Route
   if (!target || reservation.kind !== 'entrada') return route
   // (V68) Todos los sitios que cubre la entrada, a su hora y en su día (ver `colocarEntradaConSusSitios`). Antes la parada de otro día llegaba «de PRIMERA» (10S7) y solo viajaba la primera de la lista:
   // «Coliseo, Foro y Palatino» dejaba el Coliseo y el Foro en su día y se llevaba el Foro (con el 4 encima del 1). (10N10 §3d: si el día de la reserva ya lleva el sitio, no cambia de sitio.)
+  if (reservation.refId === FREE_TOUR_REF) return conSuFreeTour(route, reservation, target)
   return colocarEntradaConSusSitios(route, reservation, target)
+}
+
+/**
+ * (V100d, Eric 11-dic) Un Free Tour reservado por el viajero sale SIEMPRE como parada en su día y a su hora, en viajes de cualquier duración y en todos los destinos: la reserva del viajero manda.
+ * Si la ruta no lleva ninguno (el motor no lo ofrece en viajes cortos; el motor de coche no lo pone), la parada se crea con los datos del destino. Un día de excursión no lleva paradas: la reserva queda en RESERVAS.
+ */
+function conSuFreeTour(route: Route, reservation: Reservation, target: DayPlan): Route {
+  if (route.days.some((day) => day.stops.some((stop) => stop.isFreeTour))) return colocarEntradaConSusSitios(route, reservation, target)
+  if (target.dayType === 'excursion') return route
+  const nombre = reservation.placeNames[0]
+  // (Si estaba en «Lugares pendientes» o en «Si te sobra tiempo», vuelve esa misma parada.)
+  const guardada = route.days.flatMap((day) => day.spareStops ?? []).find((stop) => stop.name === nombre)
+  const parada: Stop = guardada
+    ? { ...guardada, spareReason: undefined, isFreeTour: true }
+    : freeTourStopFrom(catalogoEnMemoria(route.destination)?.freeTourEntry ?? catalogoEnMemoria(route.destination)?.freeTourStop ?? null, reservation)
+  const conParada = colocarEntradaConSusSitios(route, reservation, target, parada)
+  // Lo que al correrse acabaría con su sitio ya cerrado no se queda con una hora imposible: pasa a «Lugares pendientes» de ese día.
+  const antes = new Map(target.stops.map((stop) => [stop.id, stop.time]))
+  const fecha = dateOfDay(route, target)
+  const yaCerrado = (stop: Stop): boolean => {
+    if (stop.reservedId || stop.isFreeTour || stop.passThrough || stop.visitMode === 'fuera' || stop.isNightExperience || stop.isNightView || stop.time === antes.get(stop.id)) return false
+    const empieza = minDeHora(stop.time)
+    const datos = stop.hoursData ?? datosDeHorarioEnMemoria(route.destination).get(normalizaNombre(stop.name)) ?? null
+    const cierra = minDeHora(datos ? horarioDeParada({ hoursData: datos }, fecha, route.answers.month ?? null)?.cierra : null)
+    return empieza != null && cierra != null && empieza + (stop.durationMinutes || 0) > cierra
+  }
+  return {
+    ...conParada,
+    days: conParada.days.map((day) => {
+      const fuera = day.id === target.id ? day.stops.filter(yaCerrado) : []
+      const pendientes = (day.spareStops ?? []).filter((stop) => stop.name !== nombre)
+      if (day.id !== target.id && pendientes.length === (day.spareStops ?? []).length) return day
+      const quedan = day.stops.filter((stop) => !fuera.includes(stop))
+      // (Los tramos hasta el tour y desde él se calculan de nuevo, como al añadir cualquier parada.)
+      const stops = day.id !== target.id ? quedan : quedan.map((stop, at) => (stop.id === parada.id || quedan[at + 1]?.id === parada.id ? { ...stop, walkingTimeToNextMinutes: undefined, nextStopNote: undefined, nextLegPending: at < quedan.length - 1 || undefined } : stop))
+      return { ...day, stops, spareStops: [...pendientes, ...fuera.map((stop) => ({ ...stop, spareReason: 'Con tu Free Tour no te da tiempo ese día.' }))] }
+    }),
+  }
 }
 
 /**

@@ -32,6 +32,7 @@ import { HorasDeInicio } from './HorasDeInicio'
 import { horasDeInicio, sePuedeElegir } from '../../../lib/horasDeInicio'
 import { useLlegadaUtil } from '../../../lib/horaUtilDeLlegada'
 import { lugarCon } from '../../../lib/articulos'
+import { cargaDatosDeHorario } from '../../../lib/horarioDeParada'
 import { ponerAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -226,7 +227,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }, [compraAbierta])
   // («Reservar la mía a la misma hora»: la rueda parte de la hora del dueño; mientras la lista de horas se acomoda, los saltos de la rueda no la cambian. Los gestos de después, sí.)
   const sitiosGrandes = fichasSitiosGrandes.map((sitio) => sitio.nombre)
-  const { freeTourEntry } = useDestinationPool(route.destination, target.refId === 'Free Tour' && isManualRoute(route))
+  const { freeTourEntry } = useDestinationPool(route.destination, target.refId === 'Free Tour')
+  // (V100d) La parada del Free Tour reservado se coloca al guardar: los datos del destino y sus horarios, ya cargados.
+  useEffect(() => {
+    if (target.refId === 'Free Tour') void cargaDatosDeHorario(route.destination).catch(() => undefined)
+  }, [route.destination, target.refId])
   const hasDates = Boolean(route.answers.dateRange)
   const days = useMemo(() => route.days.filter((day) => !day.isReturnLeg), [route.days])
   const isExcursion = target.kind === 'excursion'

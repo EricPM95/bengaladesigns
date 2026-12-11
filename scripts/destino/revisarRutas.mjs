@@ -80,12 +80,20 @@ export async function generar(motor, caso) {
       await C.adaptarDiasDeCoche()
       ruta = C.useRouteStore.getState().route ?? ruta
     }
+    // (V100d) La hora del Free Tour es una reserva: se guarda en RESERVAS como lo hace el viajero (crea la parada si la ruta no la lleva).
+    const suyas = conHora ? [{ id: 'res-ft', kind: 'entrada', refId: 'Free Tour', name: DATOS[caso.destino].default_free_tour.name, placeNames: [DATOS[caso.destino].default_free_tour.name], dateIso: caso.inicio, dayNumber: 1, time: caso.ft, attached: true }] : []
+    if (suyas.length) {
+      await C.cargaDatosDeHorario(caso.destino)
+      C.useRouteStore.setState({ destination: caso.destino, route: ruta, reservations: [], rentalVehicleBooking: null })
+      for (const reserva of suyas) C.useRouteStore.getState().addReservation(reserva)
+      ruta = C.useRouteStore.getState().route ?? ruta
+      await C.enrichRoutePhotos(ruta)
+    }
     const antes = ruta
     let noCaben = []
     if (caso.llegada || caso.vuelta) {
       ruta = { ...ruta, arrivalFlightTime: caso.llegada, departureFlightTime: caso.vuelta }
       // (V100b) La app pasa las reservas del viajero: la hora reservada del Free Tour tiene que sobrevivir a los vuelos.
-      const suyas = conHora ? [{ id: 'res-ft', kind: 'entrada', name: DATOS[caso.destino].default_free_tour.name, placeNames: [DATOS[caso.destino].default_free_tour.name], dateIso: caso.inicio, dayNumber: 1, time: caso.ft, attached: true }] : []
       const propuesta = await C.propuestaDeVuelos(ruta, suyas, { pase: true, coche: null, hoy: '2000-01-01' })
       if (propuesta) {
         const cambiados = new Map(propuesta.dias.map((d) => [d.dayId, d]))
@@ -95,6 +103,7 @@ export async function generar(motor, caso) {
           ...(propuesta.planes.llegada !== undefined ? { planLlegada: propuesta.planes.llegada } : {}),
           ...(propuesta.planes.vuelta !== undefined ? { planVuelta: propuesta.planes.vuelta } : {}),
         }
+        ruta = C.reapplyReservations(ruta, suyas)
         noCaben = propuesta.dias.flatMap((d) => d.noCaben ?? [])
         await C.enrichRoutePhotos(ruta)
       }
@@ -295,8 +304,8 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
   // ── 6. Llegada y vuelta ──
   if (caso.llegada && dias[0]) {
     const llega = min(caso.llegada)
-    // La hora útil, sin el trayecto (que depende de la zona): aterrizar + 45 + 1 h si recoge coche + instalarse (Roma 60; Lanzarote 20, V67).
-    const util = llega + 45 + (enCoche && caso.coche === 'alquiler' ? 60 : 0) + (enCoche ? 20 : 60)
+    // La hora útil, sin el trayecto (que depende de la zona): aterrizar + 45 + 1 h si recoge coche + instalarse (60 en todos los destinos: V100d).
+    const util = llega + 45 + (enCoche && caso.coche === 'alquiler' ? 60 : 0) + 60
     for (const s of dias[0].stops) {
       const t = min(s.time)
       if (t === null || s.isArrival || s.passThrough || s.reservedId) continue
@@ -371,9 +380,16 @@ export function revisarRuta(caso, { ruta, antes, noCaben }) {
     }
   }
   // Una reserva del viajero se mantiene siempre (aquí, la hora reservada del Free Tour).
-  // (En un viaje de un solo día de ruta el Free Tour no se ofrece: si la ruta sin vuelos tampoco lo lleva, no es algo que los vuelos hayan quitado.)
-  const loLlevaba = (antes?.days ?? []).some((d) => d.stops.some((s) => s.isFreeTour || s.name === D.default_free_tour?.name))
-  if (caso.ft && caso.ft !== 'sin_hora' && loLlevaba && tour.length === 0) F('reserva_perdida', null, D.default_free_tour?.name, 'el Free Tour reservado no está en ningún día')
+  // (V100d, Eric 11-dic) Un Free Tour reservado sale SIEMPRE como parada, en su día (aquí, el primero) y a su hora, en cualquier duración y destino.
+  if (caso.ft && caso.ft !== 'sin_hora') {
+    const suyo = dias[0]?.stops.find((s) => s.isFreeTour)
+    if (!suyo || suyo.time !== caso.ft) F('reserva_perdida', dias[0] ?? null, D.default_free_tour?.name, `el Free Tour reservado a las ${caso.ft} no está en su día a su hora (${suyo ? suyo.time : 'no está'})`)
+  }
+  // (V100d) Aterrizando a las 22:30 o más tarde, el día 1 lleva solo la llegada y las reservas: ni paradas, ni comidas, ni paseo de noche.
+  if (caso.llegada && caso.llegada >= '22:30' && dias[0]) {
+    const sobran = [...dias[0].stops.filter((s) => !s.reservedId && !(caso.ft && s.isFreeTour)).map((s) => s.name), ...(dias[0].meals ?? []).map((m) => m.mealTime)]
+    if (sobran.length) F('llegada_muy_tarde', dias[0], null, `llegando a las ${caso.llegada} el día 1 lleva ${sobran.join(', ')}`)
+  }
 
   // ── Un día en coche con el nombre de otro (los vuelos movieron las paradas pero no el título, la comida ni los km) ──
   if (enCoche && antes) {

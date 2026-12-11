@@ -232,7 +232,23 @@ export async function buildDayBlockV3(...args) {
     day.not_included = tidyNotIncluded({ ...day, date_iso: dateIso ? dateIso.toISOString().slice(0, 10) : null, weekday_name: dateIso ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dateIso.getUTCDay()] : null }, { contentDays: diasDeRuta(totalDays), destData, tripDays: dateRangeStartIso ? Array.from({ length: diasDeRuta(totalDays) }, (_, index) => new Date(Date.parse(`${dateRangeStartIso}T12:00:00Z`) + index * 86400000).toISOString().slice(0, 10)) : [] })
   }
   delete day?.trip_engine_log
-  return day
+  const [, , , numeroDeDia] = args
+  return conLlegadaMuyTarde(day, Number(numeroDeDia), args[8] ?? {})
+}
+
+/** (V100d, Eric 11-dic) Desde esta hora de aterrizaje el día 1 es solo la llegada. */
+const LLEGADA_MUY_TARDE = '22:30'
+
+/**
+ * (V100d, Eric 11-dic) Aterrizando a las 22:30 o más tarde, el día 1 lleva solo la llegada y las reservas del viajero si las hay: ni paradas, ni comida, ni cena, ni paseo de noche. Vale para todos los destinos
+ * (los dos motores pasan por aquí). Lo que se quita del día no se pierde: la app lo pasa a otro día o a «Lugares pendientes» (`cambioMinimo`).
+ */
+function conLlegadaMuyTarde(day, dayNumber, options) {
+  const hora = String(options.llegada?.hora ?? '')
+  if (!day || dayNumber !== 1 || !/^\d{2}:\d{2}$/.test(hora) || hora < LLEGADA_MUY_TARDE) return day
+  const suyas = new Set(options.reservadosHoy ?? [])
+  const stops = (day.stops ?? []).filter((stop) => suyas.has(stop.name))
+  return { ...day, stops, meals: [], night_hint: null, free_times: [], spare_stops: (day.spare_stops ?? []).filter((stop) => !suyas.has(stop.name)) }
 }
 
 /** Todas las fechas del viaje (también el día de vuelta): de la de salida, tantos días como tenga el viaje. Sin fechas, vacío. */
