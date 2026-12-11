@@ -24,3 +24,28 @@
 **Pasan:** `pruebaV100_rutas` 54 · `pruebaV100_pantallas` 17 · `pruebaV93c` 119 · `pruebaPantallas8b` 173 · `pruebaFase6z6fWikimedia` 42 · `pruebaTanda7_respuestas` 264 · `pruebaJutrip` 130, todas con 0 fallos.
 **Commit:** 158b9132. No se usó el Supabase real.
 **Sin comprobar:** el apartado «Otras fotos de los lugares» no se ha mirado en pantalla.
+
+## Aviso: por qué se paró la noche
+Windows reinició el PC solo a las 06:35 para instalar una actualización. Cortó a los dos agentes de la V100c. Se reanudó a las 12:20.
+
+## V100c · Pantallas: lo que quedó de la V100
+
+1. Entradas, un solo botón dorado — ✅ HECHO. Solo la primera [Reservar entrada] que falta; en Excursiones igual. Comprobado con: `pruebaV100c_a` (Roma y Lanzarote) y captura `1_entradas_*`.
+2. Botón del mapa del alojamiento en claro — ✅ HECHO. `pruebaV100c_a`, `pruebaV45_mapa`, captura `2_alojamiento_*`.
+3. «Presumir de mi colección» solo abajo — ✅ HECHO. `pruebaV100c_a`, `pruebaV82`, `pruebaV96e`, capturas `3_presumir_*`.
+4. «La vuelta al mundo» sin km, con la frase nueva — ✅ HECHO. `pruebaV100c_a`, captura `4_vuelta_roma`.
+5. Fuera solo Booking, Civitatis y Stay22 — ✅ HECHO. Quedaba un texto en Lanzarote (kayak en Papagayo). `/privacidad` y el panel los conservan (❓ pregunta 3 de V100c). `pruebaV100c_b`.
+6. «Toca para añadirlo a tu viaje» y buscar «pool» — ✅ HECHO. No había otro «pool» visible. `pruebaV100c_a`.
+7. Aviso largo: 3 sitios y «y N más» — ✅ HECHO. `pruebaV100c_a`, captura `7_aviso_largo_roma`.
+8. Lanzarote: «Desde el alojamiento» / «Desde Costa Teguise» / «Desde Arrecife» — ✅ HECHO. `pruebaV100c_b`, capturas `hoy_desde_*`. ❓ 1 y 2 de V100c: sin zona, las horas de DÍAS no salen aún de Arrecife; Roma sigue con «Desde el centro».
+
+**Lo que quedó sin mirar en la V100**
+- Botones dorados de más — 🟡 A MEDIAS. Entradas, alojamiento y «Presumir» hechos. En RESERVAS queda uno por cada bloque abierto (❓ pregunta 5 de V100c).
+- Los textos apuntados — 🟡 A MEDIAS. Quitado «4 países» repetido en «Mis viajes». «Sal de casa a las…» no se ha tocado (❓ pregunta 6).
+- Las dos fotos de EXPLORAR de Lanzarote — ✅ HECHO. De Wikimedia Commons, con su crédito. `pruebaV93c`, captura `explorar_lanzarote`. ❓ 4: ¿te valen?
+- Título «Navidad en Roma» — ✅ HECHO. Capturas `titulo_navidad_390` y `_360`.
+
+**Apuntar:** `DECISIONES_V100c.md` — ✅ HECHO.
+**Pasan, con 0 fallos:** `pruebaV100c_a` 21 · `pruebaV100c_b` 30 · `pruebaV100_pantallas` 17 · `pruebaJutrip` 130, y las de lo tocado.
+**Queda en rojo:** `pruebaV83`, 2 fallos: es una prueba vieja (cambió en la V99); va a la batería.
+**Commit:** 22b511e2. No se usó el Supabase real.
