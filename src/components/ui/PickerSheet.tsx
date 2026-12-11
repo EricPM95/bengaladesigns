@@ -27,7 +27,7 @@ export function PickerSheet({ title, children, onClose, onDone, doneLabel = 'Lis
         </div>
         <CruzDeHoja onCerrar={onClose} estilo={{ right: 12, top: 12 }} />
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-2 pt-4">
-          <h2 className="max-w-[calc(100%-2.5rem)] font-display text-[24px] leading-[1.15] text-text">{title}</h2>
+          <h2 data-titulo-de-hoja="1" className="titulo-de-hoja max-w-[calc(100%-2.5rem)] text-[21px] leading-[1.15] text-text">{title}</h2>
           <div className="mt-4">{children}</div>
         </div>
         <div className="px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">

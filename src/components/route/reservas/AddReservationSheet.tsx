@@ -741,7 +741,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {!soloDatos && <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                 {lectura ? target.name : isExcursion ? (target.paso2 ? 'Añadir una excursión · 2 de 2' : 'Excursión · elige día y hora') : esLibre ? 'Reserva · elige día y hora' : isFreeTour ? 'Free Tour · elige día y hora' : 'Entrada · elige día y hora'}
               </p>}
-              <h2 id="add-reservation-heading" className={soloDatos ? "mt-1.5 font-display text-[30px] leading-none text-text" : "mt-1.5 font-display text-[28px] leading-[1.05] text-text"} data-hoja-titulo={soloDatos ? "datos-entrada" : undefined}>
+              <h2 data-titulo-de-hoja="1" id="add-reservation-heading" className={soloDatos ? "mt-1.5 titulo-de-hoja text-[26px] leading-none text-text" : "mt-1.5 titulo-de-hoja text-[25px] leading-[1.05] text-text"} data-hoja-titulo={soloDatos ? "datos-entrada" : undefined}>
                 {lectura && !soloDatos ? "Revisa los datos" : soloDatos ? "Datos de la entrada" : target.name}
               </h2>
               {/* (V64 §1) Tras subir el documento, siempre «Revisa los datos»: los campos ya rellenos con lo leído y [Guardar]. */}
@@ -899,7 +899,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {enDosPasos && pasoGrupo === 2 && (
                 <div className="flex flex-col gap-5" data-casi-lista>
                   <div className="flex flex-col gap-1.5">
-                    <h3 className="font-display text-[26px] leading-none text-text" data-casi-lista-titulo>Casi lista</h3>
+                    <h3 data-titulo-de-hoja="1" className="titulo-de-hoja text-[23px] leading-none text-text" data-casi-lista-titulo>Casi lista</h3>
                     {resolvedDay && (
                       <span data-casi-lista-cuando className="text-[15px] font-semibold text-text/70">
                         {chipText(resolvedDay)} · {validTime ? fields.time : ''}
@@ -1054,7 +1054,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
           ) : (
           <>
           <p className="max-w-[calc(100%-2.5rem)] font-mono text-[10.5px] font-medium uppercase tracking-[.12em] text-accent">{target.name}</p>
-          <h2 id="add-reservation-heading" className="mt-1.5 font-display text-[26px] leading-[1.15] text-text">
+          <h2 data-titulo-de-hoja="1" id="add-reservation-heading" className="mt-1.5 titulo-de-hoja text-[23px] leading-[1.15] text-text">
             Añade tu reserva
           </h2>
 

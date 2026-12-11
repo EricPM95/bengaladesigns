@@ -33,7 +33,7 @@ export function HojaZonaDelAlojamiento(): ReactNode {
   }
   return (
     <HojaAbajo titleId="hoja-zona-alojamiento" onClose={cerrar} capa={140}>
-      <h2 id="hoja-zona-alojamiento" className="max-w-[calc(100%-3rem)] font-display text-[30px] leading-[1.05] text-text [text-wrap:balance]" data-hoja-titulo="zona-alojamiento">
+      <h2 data-titulo-de-hoja="1" id="hoja-zona-alojamiento" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text [text-wrap:balance]" data-hoja-titulo="zona-alojamiento">
         Tu alojamiento está en {nueva}
       </h2>
       <p className="mb-5 mt-3 text-[14.5px] font-medium leading-[1.5] text-text" data-zona-alojamiento-texto>

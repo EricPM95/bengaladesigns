@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
@@ -39,7 +40,7 @@ export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabaja
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <IconoReorganizar circulo={44} />
-            <span style={{ font: "400 28px/1.1 'Instrument Serif',serif" }}>{titulo}</span>
+            <span data-titulo-de-hoja="1" style={tituloDeHoja(28)}>{titulo}</span>
           </div>
           <CruzDeHoja enLinea onCerrar={onNo} />
         </div>

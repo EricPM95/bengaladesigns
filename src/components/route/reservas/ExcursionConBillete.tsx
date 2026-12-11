@@ -294,7 +294,7 @@ export function HojaDatosDeLaExcursion({ billete, puntoActual, horaActual, leida
         </button>
       }
     >
-      <h2 id="hoja-datos-excursion" className="max-w-[calc(100%-3rem)] font-display text-[30px] leading-[1.05] text-text" data-hoja-titulo="datos-excursion">
+      <h2 data-titulo-de-hoja="1" id="hoja-datos-excursion" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text" data-hoja-titulo="datos-excursion">
         {leida ? 'Revisa los datos' : 'Datos de la excursión'}
       </h2>
       {leida && (

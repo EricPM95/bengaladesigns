@@ -63,7 +63,7 @@ function HojaQueExcursion({ excursions, onPick, onClose }: { excursions: Excursi
       <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
         Añadir una excursión · 1 de 2
       </p>
-      <h2 id="hoja-que-excursion" className="mt-1 font-display text-[24px] leading-[1.05] text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-que-excursion" className="mt-1 titulo-de-hoja text-[21px] leading-[1.05] text-text">
         ¿Qué excursión tienes?
       </h2>
       <div className="mt-3.5 flex flex-col gap-1.5">

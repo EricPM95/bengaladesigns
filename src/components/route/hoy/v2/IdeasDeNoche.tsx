@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { useState, type ReactNode } from 'react'
 import type { Coordinates, DayPlan, Route } from '../../../../lib/types'
 import { lugarCon } from '../../../../lib/articulos'
@@ -63,7 +64,7 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
           <div data-noche-hoja className="flex flex-col gap-3">
             {/* (V93d §1b, Eric) Sin la etiqueta «TU COMPAÑERO» (es fría): la frase ya habla. La etiqueta solo sale en la pantalla principal de HOY. */}
             <span className="flex items-start justify-between gap-3">
-              <span data-noche-intro className="min-w-0 flex-1" style={{ font: "400 24px/1.2 'Instrument Serif',serif", textWrap: 'balance' as never }}>{intro}</span>
+              <span data-noche-intro className="min-w-0 flex-1" data-titulo-de-hoja="1" style={{ ...tituloDeHoja(24), textWrap: 'balance' as never }}>{intro}</span>
               <Cruz onClick={() => setAbierta(false)} />
             </span>
             {ideas.map((idea) => {

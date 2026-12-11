@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { geo } from '../../../lib/ubicacionDelMovil'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { useEffect, useState } from 'react'
@@ -20,7 +21,6 @@ import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
  */
 const TINTA = '#1C2230'
 const ORO = '#B58A2E'
-const SERIF = "'Instrument Serif',serif"
 
 const ICONOS = {
   banos: 'M9 3.5a1.8 1.8 0 1 0 .01 0M15.5 3.5a1.8 1.8 0 1 0 .01 0M7 8.5h4l-1 5.5v7M13.5 8.5h4l-1 5.5v7',
@@ -172,7 +172,7 @@ function HojaCerca({ clave, route, origenRespaldo, onCerrar }: { clave: ClaveCer
             <span className="flex items-center justify-center" style={{ width: 40, height: 40, borderRadius: 12, background: '#F3E3B2', color: '#6E5018' }}>
               <Trazo d={icono} tam={20} />
             </span>
-            <span style={{ font: `400 28px/1 ${SERIF}` }}>{TITULO[clave]}</span>
+            <span data-titulo-de-hoja="1" style={tituloDeHoja(28)}>{TITULO[clave]}</span>
           </span>
           <CruzDeHoja onCerrar={onCerrar} enLinea />
         </div>

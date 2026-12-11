@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -180,7 +181,7 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
               <path d="M19 12H5M11 6l-6 6 6 6" />
             </svg>
           </button>
-          <h2 style={{ font: "400 28px/1 'Instrument Serif',serif", margin: 0, textShadow: '0 1px 6px rgba(255,253,248,.9)' }}>¿Dónde te alojas?</h2>
+          <h2 data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28), margin: 0, textShadow: '0 1px 6px rgba(255,253,248,.9)' }}>¿Dónde te alojas?</h2>
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 10, height: 48, borderRadius: 999, background: '#FFFDF8', boxShadow: sombra, border: '1px solid rgba(181,138,46,.45)', padding: '0 16px' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7A5A1E" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

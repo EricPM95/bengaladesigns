@@ -1,3 +1,4 @@
+import { tituloDeHoja } from './tituloDeHoja'
 import { BOTON_CLARO, BOTON_ORO } from './botonesOro'
 import { useEffect, useRef, useState, type PointerEvent as EventoPuntero, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -75,7 +76,7 @@ export function Hoja({
           <CruzDeHoja onCerrar={onCerrar} oscura={oscura} estilo={{ right: 8, top: 8 }} />
         )}
         {etiqueta && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: oscura ? '#F3D59A' : 'rgb(var(--accent-hover))' }}>{etiqueta}</span>}
-        {titulo && <span style={{ paddingRight: 34, font: baja ? "400 21px/1.15 'Instrument Serif',serif" : "400 25px/1.12 'Instrument Serif',serif", textWrap: 'pretty' }}>{titulo}</span>}
+        {titulo && <span data-titulo-de-hoja="1" style={{ paddingRight: 34, ...tituloDeHoja(baja ? 21 : 25), textWrap: 'pretty' }}>{titulo}</span>}
         {children}
       </div>
     </div>,

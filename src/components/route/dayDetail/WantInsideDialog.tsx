@@ -91,7 +91,7 @@ export function WantInsideDialog({ route, day, state, onClose, onAccepted }: { r
       <div className="trazo-notice-panel relative w-full rounded-t-[32px] bg-bg-card px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-6 shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[420px] md:rounded-[28px]">
         <CruzDeHoja onCerrar={onClose} />
         <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.16em] text-accent">Quiero entrar</p>
-        <h2 id="want-inside-heading" className="mt-2 font-display text-[26px] leading-[1.1] text-text">
+        <h2 data-titulo-de-hoja="1" id="want-inside-heading" className="mt-2 titulo-de-hoja text-[23px] leading-[1.1] text-text">
           {state.stopName}
         </h2>
         <p className="mt-3 text-[14.5px] leading-relaxed text-text-soft">{text}</p>

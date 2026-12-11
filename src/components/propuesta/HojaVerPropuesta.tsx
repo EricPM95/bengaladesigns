@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { useEffect, useMemo } from 'react'
 import { useLaPropuesta } from '../../hooks/useLaPropuesta'
 import { useModoInvitado } from '../../hooks/useModoInvitado'
@@ -78,7 +79,7 @@ export function HojaVerPropuesta() {
     <>
       <Hoja onCerrar={cerrar} etiqueta="Tu propuesta" datos="propuesta" z={95}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 3, paddingRight: 34 }}>
-          <span data-propuesta-titulo style={{ font: "400 28px/1 'Instrument Serif',serif" }}>
+          <span data-propuesta-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28) }}>
             {titulo}
           </span>
           <span data-propuesta-quien style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>

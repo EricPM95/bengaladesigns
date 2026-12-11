@@ -1,3 +1,4 @@
+import { tituloDeHoja } from './tituloDeHoja'
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useArrastreParaCerrar } from './Hoja'
@@ -130,7 +131,7 @@ export function HojaOpciones({
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1, textAlign: 'left' }}>
               {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>}
-              <span data-hoja-opciones-titulo style={{ font: "400 30px/1.05 'Instrument Serif',serif", textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
+              <span data-hoja-opciones-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(30), textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
             </div>
             <CruzDeHoja enLinea onCerrar={onCerrar} datos={{ 'data-hoja-cerrar': '1' }} />
           </div>

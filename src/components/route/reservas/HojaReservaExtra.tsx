@@ -185,7 +185,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
           <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
             {dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
           </p>
-          <h2 id="hoja-reserva-extra" className="font-display text-[28px] leading-[1.05] text-text" data-extra-titulo>
+          <h2 data-titulo-de-hoja="1" id="hoja-reserva-extra" className="titulo-de-hoja text-[25px] leading-[1.05] text-text" data-extra-titulo>
             {dosPasos && paso === 2 ? 'Casi lista' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
           </h2>
           {dosPasos && paso === 2 && diaElegido && (

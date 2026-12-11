@@ -112,7 +112,7 @@ export function HojaDeHora({
           <TiradorDeHoja />
         </div>
         <div className="flex items-center justify-between gap-3 px-6 pt-3">
-          <h2 className="min-w-0 flex-1 font-display text-[24px] leading-[1.15] text-text">{titulo}</h2>
+          <h2 data-titulo-de-hoja="1" className="titulo-de-hoja min-w-0 flex-1 text-[21px] leading-[1.15] text-text">{titulo}</h2>
           <div className="flex shrink-0 items-center gap-2">
             {quitable && (
               <PapeleraRoja enLinea sinHoja onClick={quitar} etiqueta="Quitar la hora" datos="hora" atributos={{ 'data-hoja-de-hora-quitar': '1' }} />

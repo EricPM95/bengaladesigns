@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { useEffect, useState } from 'react'
 import type { Coordinates, DayPlan, Route } from '../../../../lib/types'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
@@ -99,7 +100,7 @@ export function ComoVais({ route, day, dateIso, ubicacion, enCoche, ahoraMin, co
         <AvisoDelCompanero id="comoVais" tipo="comoVais" viaje={route.id} dateIso={dateIso}>
           <div data-hoy-como-vais={familiaDescansa ? 'familia' : 'pregunta'} className="flex flex-none flex-col gap-3 rounded-[22px] p-4" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)' }}>
             <span className="flex items-start justify-between gap-2">
-              <b style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>{familiaDescansa ? COMO_VAIS.familiaTitulo : COMO_VAIS.titulo(voz)}</b>
+              <b data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26) }}>{familiaDescansa ? COMO_VAIS.familiaTitulo : COMO_VAIS.titulo(voz)}</b>
               <CruzDeAviso onClick={() => responder('cerrado')} />
             </span>
             <span data-como-vais-frase className="text-[14px] font-medium leading-[1.45]">{familiaDescansa ? COMO_VAIS.familia(antesDeComer) : pregunta}</span>

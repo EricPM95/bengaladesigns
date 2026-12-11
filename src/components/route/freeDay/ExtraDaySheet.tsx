@@ -18,7 +18,7 @@ export function ExtraDaySheet({ destination, onChoose, onClose }: { destination:
           <Icono nombre="cerrar" className="h-5 w-5" />
         </button>
         <div className="overflow-y-auto px-6 pt-5">
-          <h2 id="extra-day-heading" className="max-w-[calc(100%-2.5rem)] font-display text-[32px] leading-[1.1] text-text">
+          <h2 data-titulo-de-hoja="1" id="extra-day-heading" className="max-w-[calc(100%-2.5rem)] titulo-de-hoja text-[28px] leading-[1.1] text-text">
             Ya has visto lo mejor de {destination}
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-text-soft">

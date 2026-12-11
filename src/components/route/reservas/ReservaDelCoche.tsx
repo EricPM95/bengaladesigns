@@ -182,7 +182,7 @@ export function HojaReservaCoche({
         </button>
       }
     >
-      <h2 id="hoja-reserva-coche" className="max-w-[calc(100%-3rem)] font-display text-[28px] leading-[1.05] text-text" data-hoja-titulo="reserva-coche">
+      <h2 data-titulo-de-hoja="1" id="hoja-reserva-coche" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text" data-hoja-titulo="reserva-coche">
         {leidos?.leida ? 'Revisa los datos' : 'Tu reserva del coche'}
       </h2>
       <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-coche-aviso>

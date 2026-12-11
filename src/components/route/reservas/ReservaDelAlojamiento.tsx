@@ -242,7 +242,7 @@ export function HojaReservaAlojamiento({
         </button>
       }
     >
-      <h2 id="hoja-reserva-alojamiento" className={`max-w-[calc(100%-3rem)] font-display leading-[1.05] text-text ${modo === 'datos' ? 'text-[30px]' : 'text-[28px]'}`} data-hoja-titulo={modo === 'datos' ? 'datos-reserva' : 'reserva'}>
+      <h2 data-titulo-de-hoja="1" id="hoja-reserva-alojamiento" className={`max-w-[calc(100%-3rem)] titulo-de-hoja leading-[1.05] text-text ${modo === 'datos' ? 'text-[26px]' : 'text-[25px]'}`} data-hoja-titulo={modo === 'datos' ? 'datos-reserva' : 'reserva'}>
         {modo === 'datos' ? 'Datos de la reserva' : leidos?.leida ? 'Revisa los datos' : 'Tu reserva'}
       </h2>
       {modo !== 'datos' && (

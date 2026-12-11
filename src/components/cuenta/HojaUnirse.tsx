@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useUnirseUi } from '../../store/useUnirseUi'
@@ -106,7 +107,7 @@ export function HojaUnirse({ onCerrar }: { onCerrar: () => void }): ReactNode {
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, paddingTop: 6 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
             <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37' }}>UNIRME A UN VIAJE</span>
-            <span data-unirse-titulo style={{ font: "400 32px/1.05 'Instrument Serif',serif" }}>Escribe el código</span>
+            <span data-unirse-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(32) }}>Escribe el código</span>
           </div>
           <button className="zona-toque" type="button" onClick={onCerrar} aria-label="Cerrar" data-hoja-cerrar style={{ width: 40, height: 40, flex: 'none', borderRadius: '50%', border: 'none', background: '#EEEAE0', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={OSCURO} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

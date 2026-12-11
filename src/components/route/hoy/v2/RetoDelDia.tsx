@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
 import { BOTON_AZUL } from '../piezas'
@@ -182,7 +183,7 @@ export function ListaDeColecciones({ retos, onElegir, onCerrar }: { retos: RetoD
       <div className="relative flex max-h-[80dvh] w-full max-w-[520px] flex-col gap-2.5 overflow-y-auto rounded-t-[32px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3" style={{ background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
         <span className="h-1 w-[44px] flex-none self-center rounded-sm bg-[rgba(28,34,48,.25)]" aria-hidden="true" />
         <CruzDeHoja onCerrar={onCerrar} />
-        <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }} className="pr-12 pt-1">{textoColeccionesMas(retos.length)}</span>
+        <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26) }} className="pr-12 pt-1">{textoColeccionesMas(retos.length)}</span>
         {retos.map((r) => (
           <button key={r.coleccion} type="button" data-reto-lista-item={r.coleccion} onClick={() => onElegir(r.coleccion)} className="flex min-h-14 items-center gap-3 rounded-[20px] p-2.5 text-left" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.12)' }}>
             <span className="flex flex-none items-center justify-center" style={{ width: 48, height: 48 }}>

@@ -24,7 +24,7 @@ export function HojaAnadirDocumento({ clave, titulo, onSubir, onEscribir, onClos
   return (
     <HojaAbajo titleId="hoja-anadir-documento" onClose={onClose} capa={118}>
       <div data-hoja-anadir-documento={clave} className="flex flex-col gap-3">
-        <h2 id="hoja-anadir-documento" className="max-w-[calc(100%-3rem)] font-display text-[28px] leading-[1.05] text-text">
+        <h2 data-titulo-de-hoja="1" id="hoja-anadir-documento" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">
           {titulo ?? t.titulo}
         </h2>
         <button

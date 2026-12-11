@@ -56,7 +56,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
         <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />
         </button>
-        <h1 className="m-0 font-display text-[30px] leading-none">Mis pases</h1>
+        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">Mis pases</h1>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-10 pt-0.5" style={{ scrollbarWidth: 'none' }}>
         {pases && pases.length === 0 && <p className="m-0 px-1 text-[14px] text-text/60">Todavía no tienes ningún pase.</p>}

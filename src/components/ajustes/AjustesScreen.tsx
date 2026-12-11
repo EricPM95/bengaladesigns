@@ -180,7 +180,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
         <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />
         </button>
-        <h1 className="m-0 font-display text-[30px] leading-none">Ajustes</h1>
+        <h1 data-titulo-de-hoja="1" className="m-0 titulo-de-hoja text-[26px] leading-none">Ajustes</h1>
       </header>
       <main className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-4 pb-10 pt-0.5" style={{ scrollbarWidth: 'none' }}>
         <Grupo titulo="Mi cuenta">
@@ -287,7 +287,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
             <span aria-hidden="true" className="flex h-[52px] w-[52px] items-center justify-center rounded-full" style={{ background: 'oklch(0.52 0.19 25 / .12)', color: ROJO }}>
               <Icono nombre="papelera" size={24} grosor={1.8} />
             </span>
-            <span className="font-display text-[26px] leading-[1.05]">¿Borrar tu cuenta?</span>
+            <span data-titulo-de-hoja="1" className="titulo-de-hoja text-[23px] leading-[1.05]">¿Borrar tu cuenta?</span>
             {noPuedeBorrar ? (
               // (V37) Un administrador no se borra solo (lo hace otro administrador) y una sesión sin cuenta no tiene nada que borrar.
               <span data-borrar-no-puede className="text-[14px] leading-[1.5] text-text/75">

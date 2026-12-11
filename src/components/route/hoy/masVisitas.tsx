@@ -70,7 +70,7 @@ export function HojaMasVisitas({ visitas, onAnadir, onCerrar }: { visitas: MasVi
     <HojaAbajo titleId="mas-para-tu-dia" onClose={onCerrar} capa={90}>
       <div data-hoja-mas-visitas className="flex flex-col gap-3 pb-1">
         <div className="flex flex-col gap-1.5 pr-10">
-          <h2 id="mas-para-tu-dia" className="font-display text-[26px] leading-[1.1] text-text">
+          <h2 data-titulo-de-hoja="1" id="mas-para-tu-dia" className="titulo-de-hoja text-[23px] leading-[1.1] text-text">
             Más para tu día
           </h2>
           <p className="text-[13.5px] leading-[1.4] text-text/65">Estas visitas son de la ruta completa de hoy. Si vas bien, añade las que quieras.</p>

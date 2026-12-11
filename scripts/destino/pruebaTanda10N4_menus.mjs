@@ -23,7 +23,7 @@ fs.mkdirSync(SALIDA, { recursive: true })
   debe(/editar: 'Editar'/.test(per) && /recomendar: 'Recomendar'/.test(per) && /admin: 'Administrador'/.test(per), '4', 'los nombres cortos de los permisos: Administrador, Editar, Recomendar')
   debe(/editar: 'Cambia la ruta\.'/.test(per) && /recomendar: 'Propone cambios\.'/.test(per) && /admin: ''/.test(per), '4', 'sus líneas: «Cambia la ruta.», «Propone cambios.» y Administrador sin texto')
   const hoja = leer('src/components/ui/HojaOpciones.tsx')
-  debe(/export function HojaOpciones/.test(hoja) && /export function OpcionTarjeta/.test(hoja) && /#F8F0DC/.test(hoja) && /Instrument Serif/.test(hoja) && /borderRadius: 20/.test(hoja), '3', '(V93a) el componente compartido HojaOpciones con el aspecto de «Un descanso»')
+  debe(/export function HojaOpciones/.test(hoja) && /export function OpcionTarjeta/.test(hoja) && /#F8F0DC/.test(hoja) && /tituloDeHoja/.test(hoja) && /borderRadius: 20/.test(hoja), '3', '(V93a) el componente compartido HojaOpciones con el aspecto de «Un descanso»') // (V102e) el título de la hoja es Geist (tituloDeHoja), a propósito: la letra de revista ya no va en las hojas
   const usan = ['src/components/route/dayDetail/StopMenu.tsx', 'src/components/route/dayDetail/DayMenu.tsx', 'src/components/propuesta/MenusDelInvitado.tsx', 'src/components/compartir/PersonasDelViaje.tsx', 'src/components/perfil/HojaPortada.tsx', 'src/components/route/freeDay/AddDayChooser.tsx', 'src/components/route/dayDetail/OpenInMapsSheet.tsx']
   for (const f of usan) debe(/OpcionTarjeta/.test(leer(f)), '3', `${path.basename(f)} usa las tarjetas de opción`)
   debe(!/OpcionHoja\b/.test(leer('src/components/ui/MenuHoja.tsx')), '3', 'ya no queda la fila suelta con raya (OpcionHoja)')

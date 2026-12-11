@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { useEffect, useRef, useState } from 'react'
@@ -61,7 +62,7 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
       <div className="relative mx-auto flex w-full max-w-[520px] flex-col gap-3.5 px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
         <span className="self-center" style={{ width: 44, height: 4, borderRadius: 2, background: 'rgba(28,34,48,.25)' }} />
         <div className="flex items-center justify-between">
-          <span style={{ font: `400 30px/1 ${SERIF}` }}>Tu cámara de viaje</span>
+          <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>Tu cámara de viaje</span>
           <CruzDeHoja onCerrar={onCerrar} enLinea />
         </div>
         <div className="flex items-start gap-3.5">

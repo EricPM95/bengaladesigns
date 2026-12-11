@@ -259,7 +259,7 @@ export function HojaDelVuelo({
   )
   return (
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
-      <h2 id="hoja-mi-vuelo" className="max-w-[calc(100%-3rem)] font-display text-[32px] leading-[1.05] text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-mi-vuelo" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[28px] leading-[1.05] text-text">
         {titulo}
       </h2>
       {aviso}

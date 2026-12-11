@@ -179,7 +179,7 @@ export function HojaTuAlojamiento({
         </>
       }
     >
-      <h2 id="hoja-tu-alojamiento" className="max-w-[calc(100%-3rem)] font-display text-[30px] leading-none text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-tu-alojamiento" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-none text-text">
         Tu alojamiento
       </h2>
       <label className="mt-5 flex flex-col gap-1.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5">

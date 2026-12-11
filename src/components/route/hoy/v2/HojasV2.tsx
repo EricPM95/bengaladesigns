@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Route, Stop } from '../../../../lib/types'
@@ -84,7 +85,7 @@ export function HojaMasParaTuDia({ visitas, anadidas, onAnadir, onCerrar }: { vi
     <HojaV2 onCerrar={onCerrar} etiqueta="Más para tu día">
       <div className="flex items-start gap-3">
         <span className="flex flex-1 flex-col gap-1.5">
-          <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>
+          <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28) }}>
             Más para <em style={{ color: 'rgb(var(--accent))' }}>tu día</em>
           </span>
           <span className="text-[13px] leading-[1.5] text-[#1C2230]/70">Estas visitas son de la ruta completa de hoy. Si vas bien, añade las que quieras.</span>

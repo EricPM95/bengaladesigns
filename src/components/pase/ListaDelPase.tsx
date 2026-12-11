@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -164,7 +165,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
           <div data-hoja-cuantos-sois="1" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 16, maxWidth: 480, margin: '0 auto', borderRadius: '32px 32px 0 0', background: CREMA, color: '#1C2230', padding: '14px 20px max(26px, env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -20px 40px rgba(0,0,0,.35)', maxHeight: '88%', overflowY: 'auto' }}>
             <TiradorDeHoja />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ font: `400 28px/1 ${SERIF}` }}>{hoja === 'cur' ? 'Moneda' : '¿Cuántos sois?'}</span>
+              <span data-titulo-de-hoja="1" style={tituloDeHoja(28)}>{hoja === 'cur' ? 'Moneda' : '¿Cuántos sois?'}</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 {hoja === 'buy' && (
                   <span className="zona-toque" role="button" onClick={() => setHoja('cur')} style={{ height: 32, padding: '0 11px 0 13px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.5)', display: 'flex', alignItems: 'center', gap: 5, font: `700 12.5px ${MONO}`, letterSpacing: '.04em', color: '#6E5018', cursor: 'pointer' }}>

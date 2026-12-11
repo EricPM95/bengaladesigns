@@ -49,7 +49,7 @@ export function HojaPrecio({
       <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
         {eyebrow}
       </p>
-      <h2 id="hoja-precio" className="mt-1.5 max-w-[calc(100%-3rem)] font-display text-[24px] leading-[1.05] text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-precio" className="mt-1.5 max-w-[calc(100%-3rem)] titulo-de-hoja text-[21px] leading-[1.05] text-text">
         {titulo}
       </h2>
       {!sinPrecio && (

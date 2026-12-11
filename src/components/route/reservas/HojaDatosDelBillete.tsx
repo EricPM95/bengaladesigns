@@ -121,7 +121,7 @@ export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, le
         </button>
       }
     >
-      <h2 id="hoja-datos-billete" className="max-w-[calc(100%-3rem)] font-display text-[28px] leading-[1.05] text-text" data-hoja-titulo={leido ? 'revisa-los-datos' : 'datos-billete'}>
+      <h2 data-titulo-de-hoja="1" id="hoja-datos-billete" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text" data-hoja-titulo={leido ? 'revisa-los-datos' : 'datos-billete'}>
         {leido ? 'Revisa los datos' : `Datos del ${word.noun}`}
       </h2>
       {leido && (

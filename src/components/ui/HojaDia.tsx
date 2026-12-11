@@ -1,3 +1,4 @@
+import { tituloDeHoja } from './tituloDeHoja'
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { DayPlan, Route } from '../../lib/types'
@@ -102,7 +103,7 @@ export function HojaDia({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>
-            <span data-hoja-dia-titulo="1" style={{ font: "400 34px/1.05 'Instrument Serif',serif" }}>
+            <span data-hoja-dia-titulo="1" data-titulo-de-hoja="1" style={tituloDeHoja(34)}>
               {titulo}
             </span>
           </span>

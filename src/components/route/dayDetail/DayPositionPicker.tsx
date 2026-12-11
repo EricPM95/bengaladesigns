@@ -94,7 +94,7 @@ export function DayPositionPicker({ route, stop, onClose, onInserted }: DayPosit
   return (
     <Modal open={stop !== null} onClose={handleClose}>
       <div className="space-y-4">
-        <h2 className="font-display text-h2 font-semibold text-text">¿Dónde añadimos "{stop?.name}"?</h2>
+        <h2 data-titulo-de-hoja="1" className="titulo-de-hoja text-[21px] text-text">¿Dónde añadimos "{stop?.name}"?</h2>
 
         {!selectedDay ? (
           <div className="space-y-1.5">

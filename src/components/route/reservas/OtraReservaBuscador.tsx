@@ -73,7 +73,7 @@ export function OtraReservaBuscador({ route, sitiosConEntrada, enRuta, onElegir,
           <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
             Reserva · ¿de qué es?
           </p>
-          <h2 id="otra-reserva-titulo" className="mt-1.5 font-display text-[24px] leading-[1.05] text-text">
+          <h2 data-titulo-de-hoja="1" id="otra-reserva-titulo" className="mt-1.5 titulo-de-hoja text-[21px] leading-[1.05] text-text">
             Añadir otra reserva
           </h2>
           <label className="mt-5 block">

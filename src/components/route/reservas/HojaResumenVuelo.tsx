@@ -36,7 +36,7 @@ function HojaResumenAbierta({ items, destination }: { items: { id: string; texto
       <p className="text-accent" style={ojoStyle}>
         Tus vuelos
       </p>
-      <h2 id="resumen-vuelo-titulo" className="mt-1.5 max-w-[calc(100%-2.5rem)] font-display text-[26px] leading-[1.15] text-text">
+      <h2 data-titulo-de-hoja="1" id="resumen-vuelo-titulo" className="mt-1.5 max-w-[calc(100%-2.5rem)] titulo-de-hoja text-[23px] leading-[1.15] text-text">
         Hemos ajustado tu ruta
       </h2>
       <div className="mt-4 flex flex-col gap-3.5" data-hoja="resumen-vuelo">

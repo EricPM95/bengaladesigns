@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { lugarCon } from '../../../../lib/articulos'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CuadradoPendientes, CuadradoQuitar, IconoPendientes } from './IconoPendientes'
@@ -104,7 +105,7 @@ export function useContexto(route: Route, enCoche: boolean): Contexto {
 export function Titulo({ texto, onCerrar }: { texto: string; onCerrar: () => void }) {
   return (
     <div className="flex items-center justify-between">
-      <span style={{ font: "400 30px/1 'Instrument Serif',serif" }}>{texto}</span>
+      <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>{texto}</span>
       <Cruz onClick={onCerrar} />
     </div>
   )

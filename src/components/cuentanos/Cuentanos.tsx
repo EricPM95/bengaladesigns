@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { useMiNombreYFoto } from '../../store/useMiPerfil'
 import { nombreDePila } from '../../lib/miPerfil'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -57,7 +58,7 @@ function Hoja({ titulo, subtitulo, tipo, onCerrar, children, dato }: { titulo: s
               </span>
             )}
             <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-              <span data-titulo-cuentanos style={{ font: `400 27px/1.05 ${SERIE}` }}>{titulo}</span>
+              <span data-titulo-cuentanos data-titulo-de-hoja="1" style={tituloDeHoja(27)}>{titulo}</span>
               {subtitulo && <span data-subtitulo-cuentanos style={{ font: `400 14px/1.3 ${SANS}`, color: 'rgba(28,34,48,.6)' }}>{subtitulo}</span>}
             </span>
           </span>
@@ -460,7 +461,7 @@ function Gracias({ tipo, enCola }: { tipo: TipoAviso; enCola: boolean }): ReactN
         <span style={{ width: 74, height: 74, borderRadius: '50%', background: 'radial-gradient(circle at 32% 26%,#FFFFFF,#F0DEB0)', border: '1.5px solid #C9A45A', boxShadow: '0 14px 24px -12px rgba(90,64,16,.55),inset 0 0 0 5px rgba(255,253,246,.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Trazo d={ICONOS_CUENTANOS.check} tam={34} color="#7A5A1E" grosor={2.6} />
         </span>
-        <span data-gracias style={{ font: `400 28px/1.1 ${SERIE}`, textWrap: 'balance' }}>{t.titulo}</span>
+        <span data-gracias data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28), textWrap: 'balance' }}>{t.titulo}</span>
         {(t.sub || enCola) && <span style={{ font: `italic 400 17px ${SERIE}`, color: '#8E6820' }}>{enCola ? 'Lo mandamos en cuanto vuelva la conexión.' : t.sub}</span>}
       </div>
       <button type="button" onClick={cerrar} data-cerrar-gracias style={{ height: 50, borderRadius: 16, border: 'none', cursor: 'pointer', background: '#1C2230', color: '#F3EEE4', font: `700 15px ${SANS}` }}>Cerrar</button>

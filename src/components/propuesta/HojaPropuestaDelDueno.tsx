@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 import { useEffect, useMemo, useState } from 'react'
 import { cambiosDeUnaPropuesta, textoDeCuantos, textoDeDecididos, titularDeLaPropuesta } from '../../lib/propuesta'
 import type { Recomendacion } from '../../lib/aplicarRecomendacion'
@@ -69,7 +70,7 @@ export function HojaPropuestaDelDueno({ rec: inicial, onCerrar }: { rec: Recomen
     <>
       <Hoja onCerrar={onCerrar} etiqueta={`Propuesta de ${autor || 'un invitado'}`} datos="propuesta-dueno" z={96}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 3, paddingRight: 34 }}>
-          <span data-propuesta-titulo style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>
+          <span data-propuesta-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28) }}>
             {titulo}
           </span>
           <span data-propuesta-quien style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>

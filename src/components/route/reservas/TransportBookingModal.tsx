@@ -37,7 +37,7 @@ export function TransportBookingModal({ open, label, itemLabel, initial, onSave,
   return (
     <Modal open={open} onClose={onClose}>
       <div className="space-y-4">
-        <h2 className="font-display text-h2 font-semibold text-text">Transporte: {label}</h2>
+        <h2 data-titulo-de-hoja="1" className="titulo-de-hoja text-[21px] text-text">Transporte: {label}</h2>
 
         <div className="space-y-3">
           <label className="block space-y-1.5">

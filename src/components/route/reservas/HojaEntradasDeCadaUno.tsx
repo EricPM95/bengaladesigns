@@ -139,7 +139,7 @@ export function HojaEntradasDeCadaUno({ reserva, tipo = 'entrada', año, onClose
     <>
       <HojaAbajo titleId="hoja-entradas-de-cada-uno" onClose={onClose} capa={116}>
         <div data-hoja-entradas-de-cada-uno={tipo} className="flex flex-col gap-3">
-          <h2 id="hoja-entradas-de-cada-uno" className="max-w-[calc(100%-3rem)] font-display text-[30px] leading-[1.05] text-text">
+          <h2 data-titulo-de-hoja="1" id="hoja-entradas-de-cada-uno" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
             Las entradas de cada uno
           </h2>
           <input ref={archivoUno} type="file" accept="application/pdf,image/*" hidden data-entradas-archivo="uno" onChange={(e) => void alElegirUno(e.target.files?.[0])} />
@@ -235,7 +235,7 @@ function HojaRevisaLosDatos({ r, nombrePersona, onChange, onGuardar, onClose }: 
         </button>
       }
     >
-      <h2 id="hoja-entradas-revisa" className="max-w-[calc(100%-3rem)] font-display text-[28px] leading-[1.05] text-text" data-hoja-titulo={r.leido ? 'revisa-los-datos' : 'datos-de-la-persona'}>
+      <h2 data-titulo-de-hoja="1" id="hoja-entradas-revisa" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text" data-hoja-titulo={r.leido ? 'revisa-los-datos' : 'datos-de-la-persona'}>
         {r.leido ? 'Revisa los datos' : `Datos de ${nombrePersona || 'la entrada'}`}
       </h2>
       <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-entradas-leida={hayCodigo ? 'si' : 'no'}>

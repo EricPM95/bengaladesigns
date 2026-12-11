@@ -161,7 +161,7 @@ export function HojaParaQuienEsLoDelAdmin({ titulo, tipo, gente, marcadas, admin
   const alternar = (id: string) => setIds((previo) => (previo.includes(id) ? previo.filter((x) => x !== id) : [...previo, id]))
   return (
     <HojaAbajo titleId="hoja-para-quien-lo-suyo" onClose={onClose} capa={110}>
-      <h2 id="hoja-para-quien-lo-suyo" className="max-w-[calc(100%-3rem)] font-display text-[26px] leading-none text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-para-quien-lo-suyo" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[23px] leading-none text-text">
         {titulo}
       </h2>
       <div className="mt-5" data-para-quien-lo-suyo>

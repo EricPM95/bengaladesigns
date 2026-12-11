@@ -1,3 +1,4 @@
+import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { useEffect, useRef, useState } from 'react'
 import { HojaV2, Cruz } from '../v2/HojasV2'
 
@@ -101,7 +102,7 @@ export function HojaZonaDorado({ titulo, zona, tu, onCerrar }: { /** Los metros:
   return (
     <HojaV2 onCerrar={onCerrar} etiqueta="Buscar el Dorado" fondo="#FBF3E2">
       <div data-dorado-hoja className="flex items-start justify-between gap-2.5">
-        <span data-dorado-hoja-titulo style={{ font: "400 28px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>{titulo}</span>
+        <span data-dorado-hoja-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(28), textWrap: 'balance' as never }}>{titulo}</span>
         <Cruz onClick={onCerrar} />
       </div>
       <div data-dorado-mapa={conMapa ? 'mapa' : 'esquema'} data-dorado-zona-radio={zona.radio_m} className="relative flex-none overflow-hidden" style={{ height: 240, borderRadius: 18, background: '#EFE6D2' }}>

@@ -36,7 +36,7 @@ export function HojaZona({ zonas, actual, onGuardar, onClose }: { zonas: Destina
       <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
         Alojamiento
       </p>
-      <h2 id="hoja-zona" className="mt-1 max-w-[calc(100%-3rem)] font-display text-[26px] leading-none text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-zona" className="mt-1 max-w-[calc(100%-3rem)] titulo-de-hoja text-[23px] leading-none text-text">
         ¿En qué zona te alojas?
       </h2>
       <div className="mt-4">

@@ -38,7 +38,7 @@ export function AvisoSolape() {
   if (!aviso) return null
   return (
     <HojaAbajo titleId="aviso-solape" onClose={() => setAviso(null)}>
-      <h2 id="aviso-solape" className="max-w-[calc(100%-3rem)] font-display text-[24px] leading-[1.15] text-text">
+      <h2 data-titulo-de-hoja="1" id="aviso-solape" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[21px] leading-[1.15] text-text">
         {aviso.text}
       </h2>
       <button

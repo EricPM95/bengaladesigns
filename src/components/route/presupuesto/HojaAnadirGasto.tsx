@@ -109,7 +109,7 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
 
   return (
     <HojaAbajo titleId="hoja-anadir-gasto" onClose={onClose} capa={100}>
-      <h2 id="hoja-anadir-gasto" data-titulo-hoja-gasto className="max-w-[calc(100%-3rem)] font-display text-[28px] leading-[1.05] text-text">
+      <h2 data-titulo-de-hoja="1" id="hoja-anadir-gasto" data-titulo-hoja-gasto className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">
         {titulo}
       </h2>
       <div className="mt-4 flex flex-col gap-5">
