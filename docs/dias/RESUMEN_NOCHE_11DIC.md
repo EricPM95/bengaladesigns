@@ -126,3 +126,17 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 **Pasan, con 0 fallos:** `pruebaV102c` 54 · `pruebaJutrip` 130 · `pruebaV93c` 120 · `pruebaV97c_hojas` 20 · `pruebaV98` 92 · `pruebaP2b` y otras.
 **En rojo (van a la batería):** `pruebaTanda10N4_flotantes` 17 · `pruebaV97f` 1 · `pruebaV97c` 1 o 2 · `pruebaV18` 1 · `pruebaTanda6z6a` 1.
 **Commit:** deef92e7. Comprobado en producción. No se usó el Supabase real.
+
+## V102d · «¿Cómo llegar?» y buscador de origen
+
+1. **«En coche» sin más preguntas**
+   - «En tu coche» pasa a «En coche», de un toque, sin preguntar el tipo de vehículo — ✅ HECHO. `pruebaV102d` recorre todas las llegadas y crea 5 viajes enteros (Roma y Lanzarote).
+   - El ferry no pregunta el vehículo — ✅ HECHO.
+   - Escondido, no borrado: todo queda detrás de `PREGUNTAR_VEHICULO = false` (lista en `DECISIONES_V102d.md`) — ✅ HECHO. ❓ 6.
+   - Lanzarote: antes ponía siempre «coche de alquiler», aunque llevaras el tuyo. Ahora «En coche» = coche propio — ✅ HECHO (fallo real, arreglado). Los viajes ya creados no cambian.
+   - Roma por ferry sin coche, y Lanzarote en ferry con «Mi coche» después — ✅ HECHO. En Roma no existe «Mi coche» en RESERVAS (❓ 1).
+2. **Buscador de origen** — ✅ HECHO. Solo ciudades, con país y bandera, la más importante primero. «barce», «roma», «madr», «las pal», «méxi» salen bien (probado con respuestas guardadas de Mapbox y escribiendo en la app). «Barceloneta» era la región de Puerto Rico, ya no sale. Puerto Rico lleva su bandera. «tenerife» sale primero Santa Cruz de Tenerife (regla general, sin listas; ❓ 3). Los demás buscadores no cambian.
+
+**Pasan, con 0 fallos:** `pruebaV102d` 136 · `pruebaJutrip` 130 · `pruebaV98` 92 · `pruebaArregloCrearLanzarote` 41 · `pruebaFase6y_formulario` 457 · `pruebaV102c` 54 · `pruebaTanda10G` 78.
+**Commit:** fa769b7d. Comprobado en producción. No se usó el Supabase real.
+**Ojo:** en producción, que «En coche» salga hacia Lanzarote depende de lo que conteste la consulta de transportes; la prueba solo comprueba que, si sale, todo funciona.

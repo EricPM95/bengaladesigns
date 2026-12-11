@@ -51,3 +51,11 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 3. **RUTA no enseña nombres de días**, así que el nombre nuevo se ve en DÍAS y HOY. ¿Esperabas verlo en algún sitio de RUTA?
 4. **El menú «···» de un día** tiene ahora una fila más: en algunos días «Eliminar día» queda más abajo y hay que deslizar. ¿Vale?
 5. **Pantallas completas con la pestaña** (alojamiento, excursiones, cuentas, presupuesto, todas las actividades, consejos): las he dejado con ella, como estaban. ¿También se esconde ahí?
+
+## V102d (En coche y el buscador de origen; se ha tomado la opción prudente)
+1. **«Mi coche» solo existe en Lanzarote.** En RESERVAS el interruptor «Coche de alquiler | Mi coche» es de los destinos de coche. En Roma, quien va en ferry con su coche solo puede añadirlo como una reserva más; antes lo decía en la pregunta del ferry (que ya no sale). En Roma no cambia ninguna ruta. *Hice:* no inventar nada en Roma. ¿Quieres un «Mi coche» también en Roma (por ejemplo para el parking)?
+2. **Aviso de más de 5 personas.** Era «un coche de alquiler llega hasta 5» y salía también con tu coche. *Hice:* solo con coche de alquiler; con el tuyo, nada (no sabemos sus plazas). ¿Vale?
+3. **«tenerife»** daba primero un pueblo de Colombia. *Hice:* una regla común (si lo escrito es el nombre exacto del primero y detrás hay una capital de provincia que lo contiene, esa va delante), sin listas. Solo mira lo que Mapbox ya devuelve. Si prefieres no tener ninguna excepción, se quita y vuelve el pueblo de Colombia primero.
+4. **El «Barceloneta» de antes** era la región de Puerto Rico que daba la consulta de regiones, no el barrio de Barcelona. Un pueblo «Barceloneta» de Puerto Rico sigue existiendo como ciudad, pero sale sexto y no se enseña.
+5. **En el resumen del viaje** el transporte dice «En coche» (antes «Tu coche»); en la cabecera del formulario sigue «Coche». ¿Lo igualamos?
+6. **El Camper queda escondido, no borrado** (`PREGUNTAR_VEHICULO` en `vehicleFlow.ts`). Los viajes antiguos con camper siguen igual. ¿Se borra del todo más adelante?
