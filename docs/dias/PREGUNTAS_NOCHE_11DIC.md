@@ -28,3 +28,12 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 3. **El acceso de un monumento que viene de otro día:** al reservar el Altar en un día que no es el suyo, la Piazza Venezia no se va con él (se queda en su día). ¿Debe ir también?
 4. **Rutas a mano:** la reserva sigue poniendo solo la hora, sin reordenar (manda el orden del viajero). ¿Bien así?
 5. **Quitar la reserva del Free Tour** no devuelve lo que se quitó de ese día (quitar una reserva no rehace nada, 10S7b); el tour sigue en el día. ¿Bien así?
+
+## V102a (la primera vez; se ha tomado la opción prudente)
+
+1. **En «Crear viaje» la primera opción se llama «Solo» y en la primera vez «A mi aire».** *Hice:* no cambié textos; las dos llevan la mochila. ¿Quieres que «Crear viaje» diga también «A mi aire»?
+2. **Las medallas «con quién»** (logros) tienen sus propios dibujos. *Hice:* no tocarlas. ¿Quieres que lleven estos iconos (mochila, adulto con niño, copas)?
+3. **«Reducir movimiento» en la bienvenida:** los países salen puestos, la ruta quieta y el avión parado. ¿Vale?
+4. **El traductor está bloqueado en toda la app** (no solo en el logo), porque la app está en español. En `/unete` y `/privacidad` solo en JUTRIP. ¿De acuerdo?
+5. **La bienvenida lleva el logo en letras** (sin traducir); el dibujo está en la pantalla de entrada. ¿Lo quieres en dibujo también ahí?
+6. **Una cuenta de antes que entra con Google** sigue esperando unos segundos (con la pantalla del logo) mientras se pasa lo del móvil. Quitarlo pide cambiar el servidor. ¿Lo miramos en otra tanda?

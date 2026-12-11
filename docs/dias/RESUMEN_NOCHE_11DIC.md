@@ -66,3 +66,29 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 
 **Pasan, con 0 fallos:** `pruebaV100_rutas` 70 (1 aviso ya conocido) · `pruebaFase6y5_motor` 142.221 · `pruebaTandaLL_LZ` 2.116 · `pruebaV93c` 120 · `pruebaJutrip` 130 · `pruebaTanda10S3_D` 33 · `pruebaV36` (4 pruebas).
 **Commit:** 5fee6c3d. No se usó el Supabase real.
+
+## V102a · La primera vez: bienvenida, preguntas y entrada
+
+1. **Bienvenida y las 5 preguntas**
+   - Bienvenida con mapa, ruta y avión, textos de siempre, un solo dorado y sin flecha — ✅ HECHO. Captura `390_1_bienvenida`.
+   - Franja con 5 paradas y el avión avanzando, cinta de monumentos — ✅ HECHO. Capturas `390_2` a `390_6`.
+   - Las 5 preguntas con sus textos de siempre — ✅ HECHO.
+   - Respuestas y [Continuar] sin bajar, también a 360 px — ✅ HECHO. Capturas `360_*`.
+   - Con «reducir movimiento», quietos — ✅ HECHO. `pruebaV102a`.
+   - Ligero y sin cargar nada de fuera — ✅ HECHO. Al abrir pesa 317 KB (tope 340).
+2. Fuera «Saltar», flecha ‹ que conserva lo marcado, y se puede seguir sin contestar — ✅ HECHO. `pruebaV102a`.
+3. Iconos de «¿Con quién sueles viajar?» (mochila, corazón, adulto con niño, copas) — ✅ HECHO en la primera vez y en «Crear viaje» (allí mirado con la pieza suelta). Antes eran: estrella, corazón, dos cabezas y torre; en «Crear viaje», siluetas. Perfil y Ajustes no tienen estas opciones. ❓ 1: «Crear viaje» dice «Solo», no «A mi aire».
+4. **«¿En qué país vives?»**
+   - Lista a todo el alto, buscador «Busca tu país», sin cinta — ✅ HECHO. Captura `390_7_buscador_Me`.
+   - Lo mismo en Ajustes — ✅ no hacía falta: usa otra pieza que ya tenía buscador.
+5. **Entrar**
+   - Sin «Entrando…», con Google y con correo — ✅ HECHO. Cuenta nueva con Google: de 2,6 s a 1,1–1,7 s. Tardaba porque se esperaba a pasar «lo del móvil» aunque estuviera vacío. ❓ 6: las cuentas de antes aún esperan.
+   - El Perfil no se cuela — ✅ HECHO. Grabado cada 100 ms: `grabacion_google_cuenta_nueva`, `grabacion_correo_cuenta_nueva`.
+   - Google enseña la lista de cuentas — ✅ HECHO en el código (comprobado en la petición simulada; míralo en tu iPhone).
+   - «Cerrar sesión» cierra de verdad — ✅ HECHO. `pruebaV102a`.
+   - Sin traductor del navegador y logo de entrada en dibujo — ✅ HECHO. ❓ 4 y 5.
+
+**Comprobar:** capturas a 390 y 360 ✅ · cuenta nueva con Google simulado y correo ✅ · `pruebaV102a` 61 ✅
+**Pasan, con 0 fallos:** `pruebaV102a` 61 · `pruebaJutrip` 130 · `pruebaUnete1` 197 · `pruebaCuentas1` 314 · `pruebaCuentas3` 473 · `pruebaV39C` 110 y otras de la primera vez.
+**En rojo (ya fallaban antes de esta tanda; van a la batería):** `pruebaV31` 5 (el globo de destinos) y `pruebaV34` 1.
+**Commit:** 143d6875. No se usó el Supabase real.
