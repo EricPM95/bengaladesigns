@@ -113,3 +113,16 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 **Pasan, con 0 fallos:** `pruebaV102b` 55 · `pruebaJutrip` 130 (falló una vez al crear el viaje de pruebas; repetida, bien) · `pruebaP2b` 94 (la prueba ahora espera a que se vaya el aviso de abajo) · V99, V96c, V36 y otras del Perfil y logros.
 **En rojo (va a la batería):** `pruebaV9` 1 fallo de velocidad.
 **Commit:** 87acec5e. No se usó el Supabase real.
+
+## V102c · Foto del Vaticano, títulos de DÍAS y nombre de los días
+
+1. Foto nueva de los Museos Vaticanos (DÍAS, ficha y HOY, con crédito) — ✅ HECHO. `pruebaV102c` y capturas. La fuente de Unsplash se comparó a la vista, no punto por punto.
+2. Títulos de DÍAS más grandes (+2), máximo dos líneas — ✅ HECHO. A 390 se corta 1 nombre de Roma; a 360, 7 de Roma y 5 de Lanzarote (❓).
+3. «Cambiar el nombre» en todos los días — ✅ HECHO. Probado en Roma y Lanzarote: se ve en DÍAS y HOY y aguanta reorganizar. RUTA no enseña nombres de día. En un viaje compartido no se ha probado con dos cuentas.
+4. Lista de fotos de Roma que no son tuyas — ✅ HECHO. En `DECISIONES_V102c.md`.
+5. Quitada la fila bajo [Trazar ruta] — ✅ HECHO.
+6. La pestaña ya no queda encima de las ventanas — ✅ HECHO. Reproducido con la ventana de Navidad en el motor de Safari y arreglado.
+
+**Pasan, con 0 fallos:** `pruebaV102c` 54 · `pruebaJutrip` 130 · `pruebaV93c` 120 · `pruebaV97c_hojas` 20 · `pruebaV98` 92 · `pruebaP2b` y otras.
+**En rojo (van a la batería):** `pruebaTanda10N4_flotantes` 17 · `pruebaV97f` 1 · `pruebaV97c` 1 o 2 · `pruebaV18` 1 · `pruebaTanda6z6a` 1.
+**Commit:** deef92e7. Comprobado en producción. No se usó el Supabase real.

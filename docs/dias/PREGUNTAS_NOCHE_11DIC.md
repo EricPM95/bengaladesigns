@@ -44,3 +44,10 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 3. **Con un logro de viajero, «Mis logros» enseña 0 · 0 · 0 · 0** (esas cuatro cifras son medallas, colecciones, emblemas y exclusivos; es como está hoy). ¿Lo dejamos?
 4. **«Mi colección».** Lo que describes (título, círculo vacío y huecos de rayas) se parece a la pantalla YA cargada de una cuenta nueva, que has pedido dejar como está. Lo he arreglado para el rato de carga; si lo que te molesta es la pantalla cargada, dímelo y se cambia.
 5. **El sorteo.** Su página también usa ya la pantalla de carga (está escondido).
+
+## V102c (foto, títulos, nombre del día; se ha tomado la opción prudente)
+1. **Nombres largos con «…».** A 390 px solo uno de Roma (San Pietro in Montorio…); a 360 px, 7 de Roma y 5 de Lanzarote. *Hice:* 2 px más y dos líneas con «…», como pediste. Si no quieres ningún corte en móviles estrechos, habría que estrechar la foto de la tarjeta. ¿Lo dejamos?
+2. **Los días que ya pasaron** no tienen «···», así que tampoco «Cambiar el nombre» (regla de no tocar días pasados). ¿Quieres poder renombrarlos?
+3. **RUTA no enseña nombres de días**, así que el nombre nuevo se ve en DÍAS y HOY. ¿Esperabas verlo en algún sitio de RUTA?
+4. **El menú «···» de un día** tiene ahora una fila más: en algunos días «Eliminar día» queda más abajo y hay que deslizar. ¿Vale?
+5. **Pantallas completas con la pestaña** (alojamiento, excursiones, cuentas, presupuesto, todas las actividades, consejos): las he dejado con ella, como estaban. ¿También se esconde ahí?
