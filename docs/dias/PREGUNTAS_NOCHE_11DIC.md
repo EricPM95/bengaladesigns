@@ -37,3 +37,10 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 4. **El traductor está bloqueado en toda la app** (no solo en el logo), porque la app está en español. En `/unete` y `/privacidad` solo en JUTRIP. ¿De acuerdo?
 5. **La bienvenida lleva el logo en letras** (sin traducir); el dibujo está en la pantalla de entrada. ¿Lo quieres en dibujo también ahí?
 6. **Una cuenta de antes que entra con Google** sigue esperando unos segundos (con la pantalla del logo) mientras se pasa lo del móvil. Quitarlo pide cambiar el servidor. ¿Lo miramos en otra tanda?
+
+## V102b (el Perfil de alguien nuevo; se ha tomado la opción prudente)
+1. **El pasaporte de aquel día.** No sé qué falló en tu iPhone (no tengo los registros). En Vercel › Logs, busca «[logros]» a la hora en que te pasó: si sale algo, dímelo. Mientras: la app reintenta sola (3 veces) y, si no llega, deja [Reintentar].
+2. **El Perfil la primerísima vez.** Mientras llegan sus datos, la pantalla de carga tapa todo el Perfil, también el menú de abajo y el [+] (a los 4 s sale una cruz). Prudente: así, por tu regla «solo la pantalla de carga». ¿O prefieres que el menú siga a la vista?
+3. **Con un logro de viajero, «Mis logros» enseña 0 · 0 · 0 · 0** (esas cuatro cifras son medallas, colecciones, emblemas y exclusivos; es como está hoy). ¿Lo dejamos?
+4. **«Mi colección».** Lo que describes (título, círculo vacío y huecos de rayas) se parece a la pantalla YA cargada de una cuenta nueva, que has pedido dejar como está. Lo he arreglado para el rato de carga; si lo que te molesta es la pantalla cargada, dímelo y se cambia.
+5. **El sorteo.** Su página también usa ya la pantalla de carga (está escondido).

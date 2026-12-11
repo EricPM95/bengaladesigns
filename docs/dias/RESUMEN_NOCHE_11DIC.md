@@ -92,3 +92,24 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 **Pasan, con 0 fallos:** `pruebaV102a` 61 · `pruebaJutrip` 130 · `pruebaUnete1` 197 · `pruebaCuentas1` 314 · `pruebaCuentas3` 473 · `pruebaV39C` 110 y otras de la primera vez.
 **En rojo (ya fallaban antes de esta tanda; van a la batería):** `pruebaV31` 5 (el globo de destinos) y `pruebaV34` 1.
 **Commit:** 143d6875. No se usó el Supabase real.
+
+## V102b · El Perfil de alguien nuevo
+
+1. **El pasaporte no abre**
+   - Reproducirlo — 🟡 A MEDIAS. Con una cuenta nueva y tras «Empezar de cero» (base de pruebas) abre a la primera: tu fallo no se ha podido repetir.
+   - Abre vacío, con pantalla de carga y reintento solo (3 veces y luego [Reintentar]) — ✅ HECHO. `pruebaV102b`.
+   - Decir qué fallaba — 🟡 A MEDIAS. Probado: si una sola consulta tropieza, el pasaporte daba error y la app no volvía a intentarlo. Que fuera eso aquel día es una suposición; por qué duró 20 minutos no se sabe (❓ 1).
+   - Mirar los demás sitios con cuenta vacía — ✅ HECHO. Contestan bien y llevan los mismos reintentos.
+2. **El Perfil de alguien nuevo**
+   - Orden sin viajes, tarjeta «Tu primer viaje empieza aquí», 3 logros en gris, siluetas en la vitrina — ✅ HECHO. Capturas `V102b_capturas` a 390 y 360.
+   - Con un viaje, el orden de siempre — ✅ HECHO.
+   - Sellos de ejemplo París y Nueva York, sin «Ejemplo», que se van con el primero de verdad — ✅ HECHO.
+3. **Crear un viaje:** el [+] y la tarjeta van directos, sin la hoja de confirmar; el [+] no se ha movido — ✅ HECHO.
+4. **Cargas:** solo pantalla completa, nunca a trozos — ✅ HECHO (pasaba en 13 pantallas). ❓ 4: si lo que viste en «Mi colección» era la pantalla ya cargada, se ha dejado igual.
+5. **El teclado**
+   - «Unirme con un código» se ve sobre el teclado — ✅ HECHO (probado con el motor de Safari y teclado simulado).
+   - Las demás hojas con casilla — 🟡 A MEDIAS. Arreglados las reservas, el Visto y «¿Borrar tu cuenta?», pero esas dos últimas no se han probado con teclado.
+
+**Pasan, con 0 fallos:** `pruebaV102b` 55 · `pruebaJutrip` 130 (falló una vez al crear el viaje de pruebas; repetida, bien) · `pruebaP2b` 94 (la prueba ahora espera a que se vaya el aviso de abajo) · V99, V96c, V36 y otras del Perfil y logros.
+**En rojo (va a la batería):** `pruebaV9` 1 fallo de velocidad.
+**Commit:** 87acec5e. No se usó el Supabase real.
