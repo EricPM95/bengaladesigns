@@ -4,7 +4,7 @@ import { Icono } from '../../ui/Icono'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
 import type { Stop } from '../../../lib/types'
 import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
-import { DORADO } from '../../ui/botonesOro'
+import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 
 /**
  * (10S6) Las tarjetas del bloque «Entradas y Free Tour», exactamente como Design `Piezas/Entradas Lista` (L1 y L2):
@@ -96,7 +96,10 @@ export function TarjetaPorReservar({
   freeTour = false,
   parada,
   ciudad,
+  principal = false,
 }: {
+  /** (V100c) La única con el botón dorado (la primera que falta): las demás, en claro. */
+  principal?: boolean
   parada?: Stop | null
   ciudad?: string
   eyebrow: string
@@ -132,11 +135,12 @@ export function TarjetaPorReservar({
           <button
             type="button"
             onClick={onBuy}
-            className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-2 text-center active:scale-[.98]"
+            data-reservar={delGrupo ? 'grupo' : principal ? 'dorado' : 'claro'}
+            className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]"
             style={
               delGrupo
                 ? { background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.2px rgba(233,199,122,.6)', font: "700 13px/1.1 'Geist'" }
-                : { background: DORADO, color: '#4A3510', font: "700 14px 'Geist'", boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55),0 8px 16px -12px rgba(110,80,24,.7)' }
+                : { ...(principal ? BOTON_ORO : BOTON_CLARO), font: "700 13px/1.1 'Geist'" }
             }
           >
             {buyLabel}

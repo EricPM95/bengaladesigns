@@ -7,7 +7,7 @@ import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type DestinoGanado, type FilaDeViajero, type Ganados, type PaisGanado } from './api'
 import { ChapaDeFila } from './dibujo'
 import { COLOR_DE_GRADO, FONDO_DE_GRADO, GRUPO, NOMBRE_DE_GRADO } from './formato'
-import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, CabeceraDeColeccion, SALA } from './Escaparates'
+import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, BotonPresumir, CabeceraDeColeccion, SALA } from './Escaparates'
 
 /**
  * «TODOS MIS LOGROS» (T1, T2): el resumen de arriba, «Por destino» con sus dos vistas (Destinos y Países), los logros de viajero por grupos con «Ver todo», Las 7 maravillas y los Exclusivos.
@@ -79,6 +79,12 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
         <BloqueMaravillas g={g} />
         <BloqueSitiosUnicos g={g} />
         <BloqueExclusivos g={g} enVitrina={enVitrina} />
+        {/* (V100c) Sin ningún exclusivo no hay bloque de exclusivos: el botón sigue abajo del todo, para que no se pierda. */}
+        {g.exclusivos.length === 0 && (
+          <div style={{ flex: 'none', padding: '30px 16px 0' }}>
+            <BotonPresumir />
+          </div>
+        )}
       </div>
     </main>
   )

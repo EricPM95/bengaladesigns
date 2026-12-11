@@ -81,7 +81,7 @@ export function StepPool({ destinationName, days, curatedPool, experiences, onNe
   }, [namesKey, destinationName])
 
   const nameOf = (key: string) => tiles.find((tile) => tile.key === key)?.name ?? key
-  const trayLabel = selected.length ? `${selected.length} ${selected.length === 1 ? 'lugar elegido' : 'lugares elegidos'} de ${limit}` : 'Toca para añadir a tu pool'
+  const trayLabel = selected.length ? `${selected.length} ${selected.length === 1 ? 'lugar elegido' : 'lugares elegidos'} de ${limit}` : 'Toca para añadirlo a tu viaje'
   const waiting = curatedPool === null || (!curated && suggested.length === 0 && suggestedLoading)
   // Curado: siempre se puede crear, marque o no. No curado: basta con que haya algún lugar donde elegir.
   const canCreate = curated || (curatedPool === false && (suggested.length > 0 || !(suggestedLoading || suggestedFailed)))

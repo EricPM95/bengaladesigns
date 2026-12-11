@@ -176,7 +176,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         </span>
         {desplegado && (
           <>
-        {pendientes.map(({ day, excursion }) => {
+        {pendientes.map(({ day, excursion }, i) => {
           const delGrupo = grupo.esInvitado ? (grupo.reservasDelDueno.find((r) => r.kind === 'excursion' && r.refId === excursion.id) ?? null) : null
           return (
             <EntradaCard
@@ -185,6 +185,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
               when={enTuRuta(route, day)}
               name={excursion.title}
               delGrupo={Boolean(delGrupo)}
+              claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}
               notes={delGrupo ? [{ text: textoQuienVa(grupo.nombreAdmin, route, delGrupo) }] : []}
               buyLabel={delGrupo ? 'Reservar la mía' : 'Reservar excursión'}
               botonYaLaTengo

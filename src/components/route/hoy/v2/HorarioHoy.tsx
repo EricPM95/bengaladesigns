@@ -4,7 +4,7 @@ import type { Coordinates, DayPlan, Route } from '../../../../lib/types'
 import { useDatosDeHorario } from '../../../../lib/horarioDeParada'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { aplicarPropuesta, volverALaRutaOriginal } from '../../../../lib/hoyCambiarPlanAplicar'
-import { aHora, diaAdmite, mejorDiaPara, opcionesDeDia, proponerPasarADia, proponerPasarSitios, unir, type Propuesta } from '../../../../lib/hoyCambiarPlan'
+import { aHora, diaAdmite, mejorDiaPara, opcionesDeDia, proponerPasarADia, proponerPasarSitios, unirCorto, type Propuesta } from '../../../../lib/hoyCambiarPlan'
 import { ListaDeDias } from '../../dayDetail/ListaDeDias'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { cierreDicho, conA, fraseCortaDeHoy, paradasJustasDeHoy, parrafoDeHoy, proponerAdelantar, quienesLlegaTarde, textoDelAviso, ventanaDeHorario, type SitioJusto, type VentanaDeHorario } from '../../../../lib/hoyHorarios'
@@ -96,12 +96,12 @@ export function AvisoDeHorarioEnDirecto({ route, day, dateIso, ubicacion, enCoch
   const [eligiendo, setEligiendo] = useState(false)
   if (grupo) {
     const nombres = grupo.map((g) => displayStopName(g.v.stop.name))
-    const abrirGrupo = () => setHojaGrupo(proponerPasarSitios({ route, day, ctx, stops: grupo.map((g) => g.v.stop), intro: `Hoy ya no llegas ${contraer(`a ${unir(nombres)}`)}. Los pasamos a otros días, cada uno donde mejor encaja.` }))
+    const abrirGrupo = () => setHojaGrupo(proponerPasarSitios({ route, day, ctx, stops: grupo.map((g) => g.v.stop), intro: `Hoy ya no llegas ${contraer(`a ${unirCorto(nombres)}`)}. Los pasamos a otros días, cada uno donde mejor encaja.` }))
     return (
       <>
         {!grupoCerrado && (
           <AvisoDeHoy id="horario-vivo:grupo" prio={2} urgente={`${route.id}:${dateIso}:horario-grupo:${grupo.map((g) => g.v.stop.id).join('+')}`}>
-            <FilaDeAviso tono="amarillo" icono={D_AVISO.pin} titulo={`Hoy ya no llegas a ${grupo.length} sitios`} sub={unir(nombres, true)} boton={{ texto: 'Ver', onClick: abrirGrupo, datos: { 'data-horario-ver-grupo': '1' } }} onIrse={cerrarGrupo} datos={{ 'data-hoy-horario-vivo-grupo': String(grupo.length) }} />
+            <FilaDeAviso tono="amarillo" icono={D_AVISO.pin} titulo={`Hoy ya no llegas a ${grupo.length} sitios`} sub={unirCorto(nombres, true)} boton={{ texto: 'Ver', onClick: abrirGrupo, datos: { 'data-horario-ver-grupo': '1' } }} onIrse={cerrarGrupo} datos={{ 'data-hoy-horario-vivo-grupo': String(grupo.length) }} />
           </AvisoDeHoy>
         )}
         {hojaGrupo !== undefined && (

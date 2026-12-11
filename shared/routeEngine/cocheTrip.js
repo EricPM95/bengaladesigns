@@ -220,7 +220,7 @@ function pasosDelDia({ dia, variantes, ctx, datos, coche, placeByName, placeById
   // D4 con kayak y snorkel (Civitatis, 9:45-14:00, sale de Playa Blanca) en lugar de la playa por libre.
   if (dia.id === 'D4' && esVar('kayak_snorkel') && manana.length) {
     const pb = placeByName.get('Playa Blanca y el Faro de Pechiguera')
-    manana = [{ lugar: 'Kayak y snorkel en Papagayo (Civitatis)', p: pb?.id ?? null, place: null, m: 255, opc: false, modo: 'dentro', doc: 'Kayak y snorkel en Papagayo con Civitatis (9:45-14:00): sale de Playa Blanca, sin recogida.', notas: [], fijo: hm('09:45'), abre: null, ult: null, sol: false, llegadaAntes: 0, row: {} }]
+    manana = [{ lugar: 'Kayak y snorkel en Papagayo', p: pb?.id ?? null, place: null, m: 255, opc: false, modo: 'dentro', doc: 'Kayak y snorkel en Papagayo (9:45-14:00): sale de Playa Blanca, sin recogida.', notas: [], fijo: hm('09:45'), abre: null, ult: null, sol: false, llegadaAntes: 0, row: {} }]
   }
   // sin_ruta de una parada (Caleta de Famara, Haría: dos filas seguidas en el mismo sitio) se queda como está: el motor las ve en el mismo sitio y las va a pie.
   for (const s of manana) pasos.push({ ...s, franja: 'manana' })

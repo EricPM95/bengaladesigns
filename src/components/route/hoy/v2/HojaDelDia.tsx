@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { contraer, elSitio, lugarCon } from '../../../../lib/articulos'
-import { RETRASO, unirY, type Voz } from '../../../../lib/textosCompanero'
+import { RETRASO, unirConMas, type Voz } from '../../../../lib/textosCompanero'
 import { useVoz } from '../../../../lib/useVoz'
 import { displayStopName } from '../../../../lib/format'
 import { aHora, claseDe, delDia, minDe, proponerPasarSitios, retrasoDeAhora, type Propuesta } from '../../../../lib/hoyCambiarPlan'
@@ -154,7 +154,7 @@ function fraseDeRetraso(p: { voz: Voz; route: Route; day: DayPlan; ahoraMin: num
   const conDia = quitadas.filter((q) => q.destino === 'manana')
   // (Dos paradas del mismo sitio, como las dos de un parque, se dicen una vez.)
   const nombres = [...new Set(p.movibles.map(sitio))]
-  const lista = unirY(nombres)
+  const lista = unirConMas(nombres)
   if (conDia.length === 0) return { texto: contraer(RETRASO.sinDia(p.voz, lista, nombres.length)), aManana: false }
   if (conDia.length !== quitadas.length || new Set(conDia.map((q) => q.aDia)).size !== 1) return null
   const i = p.route.days.findIndex((d) => d.id === p.day.id)

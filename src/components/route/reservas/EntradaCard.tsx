@@ -1,4 +1,5 @@
 import { botonChampan } from '../../../lib/marcaBoton'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 import { withCampaign } from '../../../lib/affiliateLinks'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -44,7 +45,10 @@ export function EntradaCard({
   onChange,
   notes = [],
   delGrupo = false,
+  claro = false,
 }: {
+  /** (V100c) [Reservar …] en claro: solo una tarjeta de la lista lleva el dorado. */
+  claro?: boolean
   /** La etiqueta de arriba: «Entrada», «Free Tour» o «Excursión». */
   eyebrow?: string
   /** «Día 1» o «Mar 12 ene» (en RESERVAS, «En tu ruta el mié 11»). Sin él (las de «Ver más», que no están en la ruta), no sale. */
@@ -126,8 +130,9 @@ export function EntradaCard({
             <button
               type="button"
               onClick={buy}
-              className="zona-toque h-8 whitespace-nowrap rounded-full px-3.5 text-white transition-transform active:scale-[.97]"
-              style={delGrupo ? { background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.2px rgba(233,199,122,.6)', font: "600 12.5px 'Geist'" } : { ...botonChampan(), font: "600 12.5px 'Geist'" }}
+              data-reservar={delGrupo ? 'grupo' : claro ? 'claro' : 'dorado'}
+              className="zona-toque h-8 whitespace-nowrap rounded-full px-3.5 transition-transform active:scale-[.97]"
+              style={delGrupo ? { background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.2px rgba(233,199,122,.6)', font: "600 12.5px 'Geist'" } : { ...(claro ? BOTON_CLARO : botonChampan()), font: "600 12.5px 'Geist'" }}
             >
               {buyLabel}
             </button>

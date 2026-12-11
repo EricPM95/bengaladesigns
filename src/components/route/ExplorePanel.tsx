@@ -127,13 +127,17 @@ function ExploreCard({ id, estilo, icono, label, sub, photo, delay, wide, onClic
   )
 }
 
+/** (V100c) «Restaurantes» y «Hoteles» no son categorías de sitios, pero sus tarjetas llevan su foto guardada (`data/dias/lanzarote/_fotos.json`), como las demás (V93c). */
+const FOTOS_DE_LAS_TARJETAS_FIJAS: Record<'restaurantes' | 'hoteles', string> = { restaurantes: 'Restaurantes de Lanzarote', hoteles: 'Hoteles de Lanzarote' }
+
 /** (6-nov, RETOQUES §5b) La foto de cada categoría de un destino de coche: la foto PROPIA del sitio más conocido de la categoría (el servidor da la de Eric; nunca la de Wikipedia). */
 function useFotosCategoriasCoche(city: string, activo: boolean): Record<string, string> {
   const [fotos, setFotos] = useState<Record<string, string>>({})
   useEffect(() => {
     if (!activo) return
     let cancelled = false
-    for (const categoria of CATEGORIAS_EXPLORAR_LANZAROTE) {
+    const fijas = Object.entries(FOTOS_DE_LAS_TARJETAS_FIJAS).map(([id, foto]) => ({ id, foto }))
+    for (const categoria of [...CATEGORIAS_EXPLORAR_LANZAROTE, ...fijas]) {
       if (!categoria.foto) continue
       fetchPlacePhoto(categoria.foto, city, null, 'small').then((url) => {
         if (!cancelled && url) setFotos((prev) => (prev[categoria.id] === url ? prev : { ...prev, [categoria.id]: url }))
@@ -462,7 +466,7 @@ export function ExplorePanel({ route, defaultCity, onMarkersChange, activeResult
                   id={esRestaurantes ? 'restaurantes' : 'hoteles'}
                   label={esRestaurantes ? 'Restaurantes' : 'Hoteles'}
                   sub={esRestaurantes ? countLabel('restaurantes') : 'Dónde dormir'}
-                  photo={null}
+                  photo={fotosCategorias[esRestaurantes ? 'restaurantes' : 'hoteles'] ?? null}
                   delay={index * 40}
                   wide={false}
                   onClick={() => (esRestaurantes ? setActiveCard('restaurantes') : useAlojamientoUi.getState().abrirMapa())}

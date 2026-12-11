@@ -103,6 +103,7 @@ import { abrirElResumenDeUnDia, claveDelResumen, resumenDeAyerPorEnseñar } from
 import { useCuenta } from '../../../cuenta/useCuenta'
 import { UbicacionDeHoy } from './UbicacionDeHoy'
 import { zonaDeUbicacion } from '../../../../lib/ubicacionHoy'
+import { paradaDesdeLaSalida, salidaSinAlojamiento } from '../../../../lib/salidaSinAlojamiento'
 import { yaNoDaTiempo } from '../../../../lib/hoyCambiarPlan'
 import { TarjetaDeComida, useComidaDeAhora } from './ComerAhora'
 import { ATuAire } from './ATuAire'
@@ -646,7 +647,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       <AvisosDeCerca route={route} day={day} dateIso={dateIso} ahoraMin={ahoraMinHoy} llegadoA={llegadoA} />
       {/* (V94b §2) En coche: la historia del imprescindible al que se va, si quedan 15 min de carretera o más. Solo cuando abajo está la tarjeta de esa parada. */}
       {enCoche && conPaseOPrueba0 && !bienvenida && !esVuelta && !descanso.ahora && !sinParadasDeVuelta && !comidaDeAhora && siguiente && llegadoA !== siguiente.id && (() => {
-        const t = trayectoHasta({ siguiente, ubicacion, anterior, enCoche, casa: zonaCoords ?? centroDelDia, ida: day.coche?.activo ? day.coche.ida : null })
+        const salidaBase = !anterior && !zonaCoords ? salidaSinAlojamiento(route, useRouteStore.getState().accommodationSelections) : null
+        const t = trayectoHasta({ siguiente: salidaBase ? paradaDesdeLaSalida(salidaBase, siguiente) : siguiente, ubicacion, anterior, enCoche, casa: zonaCoords ?? salidaBase?.coordinates ?? centroDelDia, ida: !salidaBase && day.coche?.activo ? day.coche.ida : null })
         return t && t.modo === 'coche' ? <HistoriaEnCoche route={route} dateIso={dateIso} siguiente={siguiente} minutos={t.min} /> : null
       })()}
       {/* (V94b §3) «¿Te ha gustado?» lo que se acaba de terminar. */}

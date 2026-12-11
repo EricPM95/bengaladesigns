@@ -169,6 +169,8 @@ export const unir = (lista: string[], inicio = false): string => {
   const cortos = lista.map((n, i) => enLista(n, inicio && i === 0))
   return `${cortos.slice(0, -1).join(', ')} y ${cortos[cortos.length - 1]}`
 }
+/** (V100c, Eric) Como `unir`, pero en un aviso o en el texto de arriba de una hoja no se nombran más de 3 sitios: «A, B, C y 13 más». */
+export const unirCorto = (lista: string[], inicio = false): string => (lista.length > 3 ? `${lista.slice(0, 3).map((n, i) => enLista(n, inicio && i === 0)).join(', ')} y ${lista.length - 3} más` : unir(lista, inicio))
 export const nombre = (s: Stop) => displayStopName(s.name)
 
 /** Minutos de ir de un sitio a otro (con 5 mínimo; en coche, con la curva de la carretera y +5 de aparcar). */
@@ -798,9 +800,9 @@ export function proponerRetraso(p: { route: Route; day: DayPlan; paradaId: strin
       id: `retraso-${p.minutos}-${k}`,
       tipo: 'retraso',
       intro: pregunta
-        ? `Para no perder lo que tienes fijo tendríamos que quitar ${unir(quitadas.map((q) => q.nombre))}, que es de lo más importante.`
+        ? `Para no perder lo que tienes fijo tendríamos que quitar ${unirCorto(quitadas.map((q) => q.nombre))}, que es de lo más importante.`
         : aDiaQ.length
-          ? `Con el retraso, ${unir(aDiaQ.map((q) => q.nombre))} ya no cabe hoy. Lo pasamos al día donde mejor encaja.`
+          ? `Con el retraso, ${unirCorto(aDiaQ.map((q) => q.nombre))} ya no cabe hoy. Lo pasamos al día donde mejor encaja.`
           : INTRO_RETRASO,
       cambia: { titulo: cambiaTitulo, detalle },
       mantiene,

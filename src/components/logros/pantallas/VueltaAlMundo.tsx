@@ -174,7 +174,7 @@ export default function VueltaAlMundo({ ejemplo }: { ejemplo?: LaVuelta; pantall
 
           <section data-tus-recorridos style={{ marginTop: 34, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h3 style={{ margin: 0, font: "400 24px/1 'Instrument Serif',serif" }}>Tus recorridos</h3>
-            {vuelta.recorridos.length === 0 && <p style={{ margin: 0, font: "500 13px/1.4 'Geist'", color: 'rgba(255,253,248,.7)' }}>Aquí saldrán los recorridos de tus viajes en cuanto empieces el primero.</p>}
+            {vuelta.recorridos.length === 0 && <p style={{ margin: 0, font: "500 13px/1.4 'Geist'", color: 'rgba(255,253,248,.7)' }}>Tus kilómetros empiezan a sumar en cuanto acabes tu primer viaje.</p>}
             {vuelta.recorridos.map((r) => (
               <div key={r.nombre} data-recorrido={r.nombre} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 18, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.22)' }}>
                 <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: coloresDeOrigen.get(r.origen.nombre), flex: 'none' }} />

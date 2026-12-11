@@ -55,6 +55,7 @@ import { AvisoMasTiempo } from './MasTiempo'
 import { BOTON_CLARO, BOTON_ORO, DORADO } from '../../../ui/botonesOro'
 import { HojaActivaUbicacion } from './HojaActivaUbicacion'
 import { origenDelAlojamiento } from '../../../../lib/tuAlojamiento'
+import { paradaDesdeLaSalida, salidaSinAlojamiento } from '../../../../lib/salidaSinAlojamiento'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
 import { zonaCorta } from '../../dayDetail/AccommodationBlock'
 import { conArticulo, desdeDonde, type ZonaUbicacion } from '../../../../lib/ubicacionHoy'
@@ -416,7 +417,9 @@ export function TarjetaParada(p: PropsParada) {
   // (V93a) HOY necesita saber si ya está en la parada: lo que se pone «ahora» (un descanso, una parada) entra detrás.
   const { onAqui } = p
   useEffect(() => onAqui?.(aqui ? siguiente.id : null), [aqui, siguiente.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const trayecto: TrayectoDeParada | null = trayectoHasta({ siguiente, ubicacion, anterior, enCoche, casa: p.casa ?? p.centroDelDia, ida: day.coche?.activo ? day.coche.ida : null })
+  // (V100c) La primera parada sin alojamiento ni zona: desde la ciudad que dice el destino («Desde Arrecife»).
+  const salidaBase = !anterior && !p.casa ? salidaSinAlojamiento(route, seleccionesAloj) : null
+  const trayecto: TrayectoDeParada | null = trayectoHasta({ siguiente: salidaBase ? paradaDesdeLaSalida(salidaBase, siguiente) : siguiente, ubicacion, anterior, enCoche, casa: p.casa ?? salidaBase?.coordinates ?? p.centroDelDia, ida: !salidaBase && day.coche?.activo ? day.coche.ida : null })
   const fija = horaFijaDe(siguiente, reservaSiguiente)
   const salida = aqui ? null : avisoDeSalida(ahoraMin, fija, trayecto?.totalMin ?? null)
   const desde = ubicacion ?? (anterior && hasRealCoordinates(anterior.coordinates) ? anterior.coordinates : null) ?? p.casa ?? null
@@ -576,7 +579,7 @@ export function TarjetaParada(p: PropsParada) {
   // (V63 §9) La tarjeta dice SIEMPRE desde dónde cuenta de verdad la cifra («13 min · Desde la Casa-Museo»): `trayecto.origenNombre` es la parada anterior (o el punto del que el motor la contó).
   // (V93c §6b) Un solo dorado: mientras sale «Sin tu ubicación…» (con su [Usar mi ubicación] dorado), [Cómo llegar] va claro con borde.
   const estiloComoLlegar = zona === 'sin' && !p.cerrada ? BOTON_CLARO : BOTON_ORO_A
-  const subCaja = zona === 'fuera' ? 'Estás lejos' : zona === 'ruta' ? 'Desde ti' : trayecto?.origenNombre ? `Desde ${conArticulo(trayecto.origenNombre)}` : desdeDonde(origenDelPlan, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null)
+  const subCaja = zona === 'fuera' ? 'Estás lejos' : zona === 'ruta' ? 'Desde ti' : trayecto?.origenNombre ? `Desde ${conArticulo(trayecto.origenNombre)}` : salidaBase ? `Desde ${salidaBase.nombre}` : desdeDonde(origenDelPlan, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null)
   return (
     <>
       <div data-hoy-siguiente data-hoy-estado={p.cerrada ? 'cerrada' : 'llegar'} data-tarjeta="clara" className="flex-none overflow-hidden rounded-[28px]" style={TARJETA_PARADA}>

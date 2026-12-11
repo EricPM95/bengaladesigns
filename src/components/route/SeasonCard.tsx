@@ -319,7 +319,7 @@ export function SeasonCard({ route }: { route: Route }) {
       <div className="trazo-notice-backdrop absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={dismissSeasonNote} />
       <div className="trazo-notice-panel relative w-full max-w-[390px] overflow-hidden rounded-[30px] bg-[#FFFDF8] shadow-[0_30px_70px_-30px_rgba(40,25,5,.45)]">
         <CruzDeHoja onCerrar={dismissSeasonNote} oscura />
-        <div className="relative h-[300px]" style={{ background: scene.sky }}>
+        <div className="relative h-[300px]" style={{ background: scene.sky, containerType: 'inline-size' }}>
           <div
             className="absolute left-1/2 rounded-full"
             style={{ top: scene.glowTop, width: scene.glowSize, height: scene.glowSize, marginLeft: -scene.glowSize / 2, background: scene.glow }}
@@ -368,10 +368,12 @@ export function SeasonCard({ route }: { route: Route }) {
           <p data-titulo-fechas className="absolute inset-x-0 top-[58px] px-14 text-center font-mono text-[10.5px] font-medium uppercase leading-[14px] tracking-[.14em] [text-wrap:balance] max-[420px]:text-[10px] max-[420px]:tracking-[.08em]" style={{ color: scene.eyebrow }}>
             Hemos preparado tu viaje para estas fechas
           </p>
+          {/* (V100c) El título siempre deja aire a los lados: nunca más ancho que la tarjeta menos 24 px por lado (0,42 em por letra, medido en Instrument Serif cursiva). */}
           <h2
             id="season-card-title"
+            data-tarjeta-titulo
             className="absolute inset-x-0 top-[92px] whitespace-nowrap text-center font-display italic leading-none"
-            style={{ fontSize: title.length > 18 ? Math.min(48, Math.floor(340 / (title.length * 0.4))) : scene.titleSize, color: scene.title, textShadow: scene.titleShadow }}
+            style={{ fontSize: `min(${scene.titleSize}px, calc((100cqw - 48px) / ${(title.length * 0.42).toFixed(2)}))`, color: scene.title, textShadow: scene.titleShadow }}
           >
             {title}
           </h2>

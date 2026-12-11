@@ -8,6 +8,7 @@ import { ciudadDeSalida, codigoDeRoma, codigoDelOtroLado, diaEntero, ladoDeFuera
 import { medioOf, puntoCorto, puntoPorDefecto, type ArrivalInfo, type ArrivalPoint } from '../../../../lib/arrivalReturn'
 import { trayectoDesdeSuZonaMin } from '../../../../lib/diaDeVuelta'
 import { desdeDonde } from '../../../../lib/ubicacionHoy'
+import { salidaSinAlojamiento, trayectoDesdeLaSalida } from '../../../../lib/salidaSinAlojamiento'
 import { origenDelAlojamiento } from '../../../../lib/tuAlojamiento'
 import { cityCode } from '../../../trazo/cityCode'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
@@ -234,8 +235,12 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const origenAloj = origenDelAlojamiento(route, seleccionesAloj, aloj.zonaNombre ? zonaCorta(aloj.zonaNombre) : null)
   const minutosDeSuZona = salida.trayectoMin ?? trayectoDesdeSuZonaMin(info, route.accommodationZone ?? null, puntoSin)
   const trasladoSin = trasladoDe(puntoSin)
-  const textoSin = minutosDeSuZona != null ? `${minutosDeSuZona} min` : trasladoSin?.grande || (puntoSin?.al_centro_min ? `${puntoSin.al_centro_min} min` : '')
-  const cajaSinVuelo = sinVuelo && textoSin ? { dato: 'aeropuerto', trazo: TRAZO.centro, etiqueta: sitio === 'aeropuerto' ? 'AEROPUERTO' : sitio === 'puerto' ? 'PUERTO' : 'ESTACIÓN', grande: textoSin, sub: minutosDeSuZona != null ? desdeDonde(null, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null) : 'Desde el centro' } : null
+  // (V100c) Sin alojamiento ni zona: los minutos desde la ciudad que dice el destino hasta el punto de salida («Desde Arrecife»).
+  const salidaBase = salidaSinAlojamiento(route, seleccionesAloj)
+  const alPunto = salidaBase && puntoSin?.coordenadas && hasRealCoordinates(puntoSin.coordenadas) ? puntoSin.coordenadas : null
+  const desdeLaCiudad = salidaBase && alPunto ? { nombre: salidaBase.nombre, min: trayectoDesdeLaSalida(salidaBase, alPunto)?.minutos ?? minutosEnCocheDeMetros(haversineMeters(salidaBase.coordinates, alPunto)) } : null
+  const textoSin = desdeLaCiudad ? `${desdeLaCiudad.min} min` : minutosDeSuZona != null ? `${minutosDeSuZona} min` : trasladoSin?.grande || (puntoSin?.al_centro_min ? `${puntoSin.al_centro_min} min` : '')
+  const cajaSinVuelo = sinVuelo && textoSin ? { dato: 'aeropuerto', trazo: TRAZO.centro, etiqueta: sitio === 'aeropuerto' ? 'AEROPUERTO' : sitio === 'puerto' ? 'PUERTO' : 'ESTACIÓN', grande: textoSin, sub: desdeLaCiudad ? `Desde ${desdeLaCiudad.nombre}` : minutosDeSuZona != null ? desdeDonde(null, origenAloj.tipo !== 'alojamiento', origenAloj.tipo === 'zona' ? origenAloj.zonaNombre : null) : 'Desde el centro' } : null
   // Los dos puntos en grande («ACE ✈ BCN»; en tren o ferry, la estación o el puerto): el del destino (el punto elegido o el de siempre) y el de la ciudad de salida del viaje.
   const codigoDestino = puntoSin ? codigoDeRoma(puntoSin) : cityCode({ name: mitad.destino || route.destination }) || route.destination.toUpperCase()
   const codigoOrigen = codigoDelOtroLado(route.departureOtroPunto, ciudadDeSalida(route)) ?? ''

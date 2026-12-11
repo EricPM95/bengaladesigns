@@ -16,6 +16,9 @@ const g = (v: Voz, plural: string, singular: string): string => (v.grupo ? plura
 /** «¡Menudo día, Eric!» o, sin nombre, «¡Menudo día!». */
 const conNombre = (v: Voz, antes: string, despues: string): string => (v.nombre ? `${antes}, ${v.nombre}${despues}` : `${antes}${despues}`)
 export const unirY = (n: string[]): string => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`)
+/** (V100c, Eric) Una lista de sitios que puede ser muy larga: 3 y «y 13 más», como las tarjetas de las hojas. */
+export const SITIOS_QUE_SE_NOMBRAN = 3
+export const unirConMas = (n: string[]): string => (n.length > SITIOS_QUE_SE_NOMBRAN ? `${n.slice(0, SITIOS_QUE_SE_NOMBRAN).join(', ')} y ${n.length - SITIOS_QUE_SE_NOMBRAN} más` : unirY(n))
 
 /* ------------------------------------------------------------------ */
 /* Las variantes: nunca la misma frase dos veces en un viaje (§1.8)      */

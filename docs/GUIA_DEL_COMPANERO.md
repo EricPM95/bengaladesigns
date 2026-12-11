@@ -155,6 +155,7 @@
   - «Vas con {min} min de retraso. ¿Pasamos {sitio} a mañana y seguimos con calma?» [Sí, a mañana] · [Sigo igual]
   - Con entrada pronto: «Para llegar a {sitio_reserva} a las {hora}, hoy no nos da tiempo a {sitio}. ¿Lo pasamos a {dia}?»
   - Sin día libre para moverlo: «Hoy no llegamos a todo. {sitio} lo dejamos en «Lugares pendientes» y, si te sobra un rato, lo recuperas.»
+- **Con muchos sitios** (Eric, 11-dic): se nombran 3 y «y 13 más» («La Plaza de San Pedro, la Basílica de San Pedro, la Via della Conciliazione y 13 más…»); las tarjetas de debajo los enseñan todos.
 
 ### 3.2 El tiempo (avisos del tiempo) — decidido por Eric (2-dic)
 - **Nunca como si fuera seguro:** la previsión falla. Se habla de lo que «marca la previsión» y se pregunta. Según la probabilidad de Open-Meteo:

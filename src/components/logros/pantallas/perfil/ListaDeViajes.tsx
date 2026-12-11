@@ -81,7 +81,6 @@ export function ListaDeViajes({ grupos, antesDeLaApp, onVolver, onAbrirViaje, on
                 <span style={{ font: "400 24px/1 'Instrument Serif',serif" }}>Antes de la app</span>
                 <span style={{ font: "500 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.6)' }}>{plural(antesDeLaApp, 'país', 'países')}</span>
               </span>
-              <span style={{ height: 26, padding: '0 10px', borderRadius: 999, background: '#E9E3D6', color: '#4A3C28', display: 'flex', alignItems: 'center', font: "600 11.5px 'Geist'", flex: 'none' }}>{plural(antesDeLaApp, 'país', 'países')}</span>
             </button>
           </div>
         )}

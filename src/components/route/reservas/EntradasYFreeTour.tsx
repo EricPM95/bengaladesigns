@@ -226,6 +226,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     )
   }
 
+  // (V100c, Eric) UN solo botón dorado: el de la primera que falta (las del grupo van en su azul); las demás, en claro.
+  const doradaClave = sinReservar.find((item) => !delDuenoDe(item))?.clave ?? null
+
   /** Una por reservar (Design L1): miniatura con la entrada, «En tu ruta · Jueves 26», nombre, [Reservar entrada] y «¿Ya la tienes? Añádela». */
   const filaPorReservar = (item: BloqueEntrada) => {
     const delDueno = delDuenoDe(item)
@@ -233,6 +236,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     return (
       <TarjetaPorReservar
         key={item.clave}
+        principal={item.clave === doradaClave}
         eyebrow={[item.isFreeTour ? 'Free Tour' : '', cuando].filter(Boolean).join(' · ') || etiquetaDe(item)}
         name={item.name}
         delGrupo={!!delDueno}

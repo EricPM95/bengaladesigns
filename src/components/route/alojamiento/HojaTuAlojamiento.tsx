@@ -15,7 +15,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { CandadoRedondo, LineaDelPase } from '../../pase/Candado'
 import { BotonComoLlegarAlojamiento } from './BotonComoLlegarAlojamiento'
 import { MapaDelAlojamiento, MapaPequenoDelAlojamiento, ListaDeSugerencias, useBusquedaDeLugares, type PuntoAlojamiento } from '../reservas/MapaDelAlojamiento'
-import { BOTON_ORO } from '../../ui/botonesOro'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 
 export interface ZonaParaElegir {
   id: string
@@ -271,7 +271,7 @@ export function HojaTuAlojamiento({
               {punto ? (
                 <MapaPequenoDelAlojamiento punto={punto} onCambiar={() => setMapaAbierto(true)} />
               ) : (
-                <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
+                <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-bold transition-transform active:scale-[.98]" style={BOTON_CLARO /* (V100c, Eric) en claro: el dorado de la hoja es [Guardar el alojamiento] */}>
                   <Icono nombre="ubicacion" size={17} />
                   Pon tu alojamiento en el mapa
                 </button>

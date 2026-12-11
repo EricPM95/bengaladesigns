@@ -12,7 +12,7 @@ import type { Momento } from '../../../../lib/logros'
 const Repetir = lazy(() => import('./Repetir'))
 
 /**
- * (V82 §1, §4) LOS ESCAPARATES DE «TODOS MIS LOGROS» (N1, P1, P1b, P1c, P2, P2b): la cabecera «Mi colección» con [Presumir de mi colección], el escaparate de las 7 maravillas y el de los exclusivos
+ * (V82 §1, §4) LOS ESCAPARATES DE «TODOS MIS LOGROS» (N1, P1, P1b, P1c, P2, P2b): la cabecera «Mi colección», el escaparate de las 7 maravillas y el de los exclusivos
  * (la sala azul, de lado a lado). Todo sale de lo ya ganado (`GET /api/logros/ganados`); no pide nada más.
  */
 const SERIF = "'Instrument Serif',serif"
@@ -23,10 +23,10 @@ const VERDE = 'oklch(0.55 0.11 150)'
 export const SALA = 'radial-gradient(ellipse 110% 60% at 50% 0%,#1F2750 0%,#12162E 55%,#0B0E1C 100%)'
 const ORDEN_MARAVILLAS = ['coliseo', 'gran_muralla', 'petra', 'cristo_redentor', 'machu_picchu', 'chichen_itza', 'taj_mahal']
 
-/** [Presumir de mi colección]: el MISMO botón y el MISMO nombre arriba y abajo. Abre la tarjeta para presumir (P3). */
-export function BotonPresumir({ lugar }: { lugar: 'arriba' | 'abajo' }): ReactNode {
+/** [Presumir de mi colección]: (V100c, Eric) UNO solo y abajo, al final de «Todos mis logros» (arriba ya no va). Abre la tarjeta para presumir (P3). */
+export function BotonPresumir(): ReactNode {
   return (
-    <button type="button" data-presumir={lugar} onClick={() => useLogrosPantallas.getState().abrir({ t: 'presumir' })} style={{ ...BOTON_ORO, width: '100%', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer' }}>
+    <button type="button" data-presumir="abajo" onClick={() => useLogrosPantallas.getState().abrir({ t: 'presumir' })} style={{ ...BOTON_ORO, width: '100%', height: 56, border: 'none', borderRadius: 20, font: "700 16px 'Geist'", cursor: 'pointer' }}>
       Presumir de mi colección
     </button>
   )
@@ -58,7 +58,6 @@ export function CabeceraDeColeccion({ g }: { g: Ganados }): ReactNode {
         </span>
       </div>
       <Cifras g={g} />
-      <BotonPresumir lugar="arriba" />
     </div>
   )
 }
@@ -208,7 +207,7 @@ export function BloqueExclusivos({ g, enVitrina }: { g: Ganados; enVitrina: Set<
         ))}
       </div>
       <span data-solo-una-vez style={{ padding: '0 4px', font: `italic 400 20px/1.2 ${SERIF}`, color: 'rgba(255,253,248,.72)' }}>Son tuyos para siempre</span>
-      <BotonPresumir lugar="abajo" />
+      <BotonPresumir />
     </div>
   )
 }
