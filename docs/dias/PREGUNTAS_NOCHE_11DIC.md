@@ -59,3 +59,10 @@ Lo que no pude preguntarte. En cada una digo qué hice mientras tanto.
 4. **El «Barceloneta» de antes** era la región de Puerto Rico que daba la consulta de regiones, no el barrio de Barcelona. Un pueblo «Barceloneta» de Puerto Rico sigue existiendo como ciudad, pero sale sexto y no se enseña.
 5. **En el resumen del viaje** el transporte dice «En coche» (antes «Tu coche»); en la cabecera del formulario sigue «Coche». ¿Lo igualamos?
 6. **El Camper queda escondido, no borrado** (`PREGUNTAR_VEHICULO` en `vehicleFlow.ts`). Los viajes antiguos con camper siguen igual. ¿Se borra del todo más adelante?
+
+## V102e (la letra de los títulos de las hojas; se ha tomado la opción prudente)
+1. **Hojas de opciones con el nombre de un sitio o de un día como título** (el menú de una parada «Museos Vaticanos y Capilla Sixtina» y el menú de un día «Sábado 17 · Vaticano y Trastevere»). Salen de la pieza común `HojaOpciones`, así que ahora van en Geist como el resto de hojas. *Hice:* dejarlo así (es una hoja de acciones, no el nombre grande del sitio en DÍAS/HOY, que sigue en la letra de revista). ¿Prefieres que el nombre del sitio en esa hoja vuelva a la letra de revista?
+2. **Hojas dentro de «logros» y avisos con título** (`logros/visto/Hojas.tsx`, `logros/AvisoInstalar`, `pase/AvisoPase`, «Avisos» en `NoticesSheet`, `ArrivalReturnSheet`, `TripTipsSheet`). Son hojas, pero también «logros» o pantallas. *Hice:* NO tocarlas (siguen en la letra de revista). ¿Las pasamos a Geist?
+3. **Pantallas completas con cabecera grande** (Presupuesto, «¿Quién debe a quién?», Créditos, Privacidad, «Excursiones desde…», «Todas las actividades»). *Hice:* no tocarlas (no son hojas ni formularios). ¿Vale?
+4. **Tamaño:** Geist es más ancha, así que bajé cada título un 12 % (34→30, 30→26, 28→25, 24→21) para que las hojas no cambien de alto. Mira las capturas de `docs/dias/V102e_capturas/`. ¿Más grande o más pequeño?
+5. **«¿A dónde te apetece ir?»** (la hoja del globo en el Perfil) la dejé en la letra de revista: es un titular de marca con una palabra en cursiva. ¿Lo dejamos?

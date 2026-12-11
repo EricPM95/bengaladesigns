@@ -140,3 +140,38 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 **Pasan, con 0 fallos:** `pruebaV102d` 136 · `pruebaJutrip` 130 · `pruebaV98` 92 · `pruebaArregloCrearLanzarote` 41 · `pruebaFase6y_formulario` 457 · `pruebaV102c` 54 · `pruebaTanda10G` 78.
 **Commit:** fa769b7d. Comprobado en producción. No se usó el Supabase real.
 **Ojo:** en producción, que «En coche» salga hacia Lanzarote depende de lo que conteste la consulta de transportes; la prueba solo comprueba que, si sale, todo funciona.
+
+## V102e · La letra de los títulos de las hojas
+
+- Títulos de hojas y formularios en Geist semibold — ✅ HECHO. Cambian 7 piezas comunes (unas 100 hojas) y 45 títulos propios en 41 archivos. El tamaño baja un 12 % para que las hojas no cambien de alto. Capturas antes/después a 390 px de 11 hojas (coche, seguro, vuelo, alojamiento, entrada, «Añade una reserva», «Cambiar el nombre», dos de HOY, menú de parada y de día), miradas.
+- Títulos grandes de marca (Perfil, Origen Destino, logros, resúmenes, pasaporte, nombres de sitio y de día, pase) — ✅ siguen en letra de revista. `pruebaV102e` lo comprueba.
+- Dudosas, sin tocar y apuntadas en `DECISIONES_V102e.md` — 🟡 (❓ 2 y 3).
+- «Vehículo de alquiler» — 🟡 no sale en ninguna pantalla de la app; su ficha es la misma que «Seguro de viaje», que sí se capturó. «Añadir un documento» está cambiado pero no capturado (solo sale con una reserva guardada).
+- ❓ 1: los menús de parada y de día usan el nombre como título y ahora van en Geist. ❓ 4: ¿el −12 % es el tamaño bueno?
+
+**Pasan, con 0 fallos:** `pruebaV102e` 63 · `pruebaJutrip` 130 · `pruebaP2b` 94 · `pruebaV97c_hojas` 20 · `pruebaTanda10N4_menus` 64 · `pruebaTanda10N8_paradas` 32 (estas dos exigían la letra antigua: puestas al día a propósito).
+**No corre:** `pruebaV93a` (error de carga de módulos; falla igual con el código de antes de la V102e).
+**Commit:** 7c0ed6d7. Comprobado en producción. No se usó el Supabase real.
+
+---
+# CIERRE DE LA NOCHE (11-dic)
+
+**Subidas y en producción:** V100d, V100c, V100e, V102a, V102b, V102c, V102d, V102e. **La batería completa NO se ha pasado** (la dejas para mañana).
+
+**Rojas conocidas, para la batería** (no se han podido atribuir a una tanda, salvo lo dicho): `pruebaV93a` (no arranca) · `pruebaV31` 5 · `pruebaV34` 1 · `pruebaV9` 1 · `pruebaV18` 1 · `pruebaTanda6z6a` 1 · `pruebaV97f` 1 · `pruebaV97c` 1-2 · `pruebaTanda10N4_flotantes` 17 · `pruebaV83` 2 (prueba vieja).
+
+**Migraciones:** ninguna. **`PERMITIR_SUPABASE_REAL`:** no se usó en ninguna tanda.
+
+## Lo que tienes que mirar con tus ojos en el iPhone
+1. **Entrar con Google** (nueva y de antes): que salga la lista de cuentas, sin «Entrando…» y sin que se cuele el Perfil. Toca [Continuar con Google] en la pantalla de entrada.
+2. **Traductor de Safari:** que ya no salte en la app, /unete y /privacidad.
+3. **Bienvenida y 5 preguntas:** el avión avanza, [Continuar] se ve sin bajar, el buscador «Busca tu país» con el teclado puesto, y con «Reducir movimiento».
+4. **Perfil con una cuenta nueva:** el orden (Hola → «Tu primer viaje empieza aquí» → logros en gris → vitrina → pasaporte) y que el pasaporte abre a la primera. Toca la tarjeta del pasaporte.
+5. **«Unirme con un código»** (botón [+] del Perfil): que la casilla y el botón se vean sobre el teclado. Lo mismo en «¿Borrar tu cuenta?» (Ajustes, al final).
+6. **Roma en Navidad:** que la pestaña oscura ya no queda encima de la ventana.
+7. **DÍAS:** títulos más grandes (¿se cortan demasiado?) y «Cambiar el nombre» de un día (menú «···»).
+8. **Crear viaje:** «En coche» a un toque y el buscador de origen con banderas (escribe «barce», «tenerife»).
+9. **Hojas con Geist:** abre «Tu vuelo», «Tu alojamiento» y el menú de una parada: ¿se leen bien y no cambian de alto?
+10. **Iconos de «¿Con quién viajas?»** (mochila, corazón, adulto con niño, copas).
+
+Las preguntas para ti, por tanda, en `PREGUNTAS_NOCHE_11DIC.md`.
