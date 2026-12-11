@@ -1,4 +1,4 @@
-import type { Companion, DestinationArchetype, VehicleType } from './types'
+import type { Companion, DestinationArchetype, VehicleOwnership, VehicleType } from './types'
 
 /**
  * Arquetipos donde el vehículo (Coche/Camper/Autocaravana) ya se conoce ANTES del paso de
@@ -42,16 +42,18 @@ export interface CapacityWarning {
  * ya garantiza que `vehicleType` está en su estado final — que sea no-null ya basta como señal de
  * "hay un vehículo elegido", sin más comprobación.
  *
+ * - (V102d) Con SU coche no se avisa: la app no sabe cuántas plazas tiene (el aviso habla de «un coche de alquiler»).
  * - Coche: hasta 5 personas cómodas. Más de 5 → aviso bloqueante (car_over), el usuario debe
  *   elegir explícitamente cómo seguir (varios coches / cambiar de vehículo / ajustar respuesta).
  * - Camper/Autocaravana: 4 personas por unidad (conservador). 5-8 → recomendación automática de
  *   cuántas unidades (Math.ceil(N/4)), informativa, no bloquea. Más de 8 → grupo grande para este
  *   tipo de vehículo, se sugiere revisar la elección a mano en vez de calcular un número.
  */
-export function getCapacityWarning(archetype: DestinationArchetype | null, vehicleType: VehicleType | null, total: number): CapacityWarning | null {
+export function getCapacityWarning(archetype: DestinationArchetype | null, vehicleType: VehicleType | null, total: number, vehicleOwnership: VehicleOwnership | null = null): CapacityWarning | null {
   if (!archetype || !VEHICLE_KNOWN_ARCHETYPES.includes(archetype) || !vehicleType || total === 0) return null
 
   if (vehicleType === 'car') {
+    if (vehicleOwnership === 'own') return null
     return total > 5 ? { level: 'car_over' } : null
   }
 
@@ -76,13 +78,14 @@ export function isCompanionFullyResolved(
   archetype: DestinationArchetype | null,
   vehicleType: VehicleType | null,
   capacityAcknowledged: boolean,
+  vehicleOwnership: VehicleOwnership | null = null,
 ): boolean {
   if (!companion) return false
   if (companion === 'family' && (companionAdults === undefined || companionChildrenAges === undefined)) return false
   if (companion === 'group' && companionGroupSize === undefined) return false
 
   const total = totalCompanionPeople(companion, companionAdults, companionChildrenAges, companionGroupSize)
-  const warning = getCapacityWarning(archetype, vehicleType, total)
+  const warning = getCapacityWarning(archetype, vehicleType, total, vehicleOwnership)
   if (warning?.level === 'car_over' && !capacityAcknowledged) return false
   return true
 }

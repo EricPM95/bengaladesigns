@@ -1,7 +1,8 @@
 // (V98) Crea un viaje ENTERO desde la primera pantalla, como lo haría una persona: toca la burbuja del destino, escribe el origen, [Trazar ruta], el transporte, las fechas, la compañía, «hazla por mí», las experiencias,
 // los lugares y el resumen, y abre la ruta. Lo usan pruebaV98 y las capturas. Nunca toca el Supabase de producción (el Chrome de prueba lo tiene bloqueado).
 //   const r = await crearViajeEntero(app, { destino: 'Roma', origen: 'Barcelona', diaIni: 15, diaFin: 18, log, captura })
-export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaFin = 18, log = () => undefined, captura = null } = {}) {
+// (V102d) `transporte`: el texto de la fila que se toca en el transporte («En coche», «Ferry»); sin él, la que se marca sola.
+export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaFin = 18, log = () => undefined, captura = null, transporte = null } = {}) {
   const ev = (js) => app.evaluar(js)
   const esperar = async (cond, veces = 120, ms = 500) => {
     for (let i = 0; i < veces; i++) {
@@ -58,6 +59,11 @@ export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaF
   // 2. El transporte.
   anota('salen los transportes con su tiempo', await esperar("/≈\\s*\\d/.test(document.querySelector('[data-transportes]')?.innerText ?? '') && /Cómo quieres llegar/.test(document.querySelector('[data-titulo-paso]')?.innerText ?? '')", 120))
   await app.esp(4200)
+  if (transporte) {
+    anota(`se elige «${transporte}»`, await ev(`(() => { const b = Array.from(document.querySelectorAll('[data-transportes] button')).find((x) => (x.innerText || '').trim().startsWith(${JSON.stringify(transporte)}) && !x.disabled); if (!b) return false; b.click(); return true })()`))
+    await app.esp(1500)
+  }
+  const textoTransporte = await ev("(document.querySelector('[data-transportes]')?.innerText ?? '') + ' || ' + Array.from(document.querySelectorAll('button')).map((b) => b.innerText.trim()).filter((t) => /Continuar/.test(t)).join(' | ')")
   await foto('02_transporte')
   const filaAvion = await ev("(() => { const t = document.querySelector('[data-transportes]')?.innerText ?? ''; const m = /Avión[\\s\\S]*?(≈ [^\\n]+)/.exec(t); return m ? m[1].trim() : null })()")
   const etiquetaOrigen = await ev("document.querySelector('[data-etiqueta-punto=\"origen\"]')?.innerText ?? null")
@@ -93,5 +99,5 @@ export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaF
   await app.esp(3500)
   const ruta = await ev(`import('/src/store/useRouteStore.ts').then((m) => { const r = m.useRouteStore.getState().route; return r ? { dias: r.days.length, paradas: r.days.map((d) => d.stops.length), destino: r.destination ?? null, origen: r.origin ?? null } : null })`)
   anota('la ruta existe, con días y paradas', Boolean(ruta) && ruta.dias >= 1 && ruta.paradas.some((n) => n > 0))
-  return { ok: pasos.every((p) => p.ok), pasos, chip, filaAvion, etiquetaOrigen, ruta }
+  return { ok: pasos.every((p) => p.ok), pasos, chip, filaAvion, etiquetaOrigen, ruta, textoTransporte }
 }

@@ -6,7 +6,7 @@ import { isTransportFullyResolved } from '../../lib/transportFlow'
 import { buildCarAccommodationMessage } from '../../lib/accommodationCopy'
 import { classifyInBackground } from '../../lib/classifyInBackground'
 import { buildTransportRows, type TransportRow } from './transportRows'
-import { followUp, type VehiclePatch } from './vehicleFlow'
+import { followUp, PREGUNTAR_VEHICULO, type VehiclePatch } from './vehicleFlow'
 import { filaPorDefecto } from './tiempoDeViaje'
 import { kmBetween } from './cityCode'
 import { ACCENT, AMBER, ConfirmedCard, Cta, Em, INK, MONO, RadioRow, Title, panelStyle } from './trazoUi'
@@ -39,10 +39,10 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t 
 const prefersReducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 /**
- * 02 — Transporte. Siempre las cinco filas (Avión, Tren, Autobús, Ferry, En tu coche): activas solo las
+ * 02 — Transporte. Siempre las cinco filas (Avión, Tren, Autobús, Ferry, En coche): activas solo las
  * aptas (Paso A + filtro por tipo de destino, ver transportRows.ts), el resto en gris con "Sin ruta".
  * Tiempos con "≈", distancia en km calculada con las coordenadas y nunca precios. Si solo hay una apta,
- * se marca sola. Después, las preguntas de vehículo de cada tipo de destino (vehicleFlow.ts).
+ * se marca sola. Después, las preguntas de cada tipo de destino (vehicleFlow.ts; desde la V102d, «En coche» y el ferry no preguntan nada).
  */
 export function StepTransport({ active, origin, destination, destinationName, onProgress, onNext, modo = 'pantalla', onCargado }: StepTransportProps) {
   const archetype = useRouteStore((state) => state.archetype)
@@ -157,7 +157,7 @@ export function StepTransport({ active, origin, destination, destinationName, on
     if ('travel_mode' in patch) setTravelMode(patch.travel_mode ?? null)
     if ('travel_pass_confirmed' in patch) setTravelPassConfirmed(patch.travel_pass_confirmed ?? null)
   }
-  // Destino no apto para camper: coche directamente, sin preguntar.
+  // Lo que se da por hecho sin preguntar (vehicleFlow.ts).
   const autoKey = flow.auto ? JSON.stringify(flow.auto) : null
   useEffect(() => {
     if (flow.auto && loadDone) applyPatch(flow.auto)
@@ -355,7 +355,8 @@ export function StepTransport({ active, origin, destination, destinationName, on
                 En {destinationName} tu camper se quedará aparcada en una zona periférica con buena conexión — te recomendamos moverte por el centro a pie o en transporte público.
               </p>
             )}
-            {vehicleType === 'car' && !camperOk && (
+            {/* (V102d) Esta frase habla del camper: escondida con él. */}
+            {PREGUNTAR_VEHICULO && vehicleType === 'car' && !camperOk && (
               <p style={{ margin: '12px 4px 0', font: "400 13px/1.45 'Geist'", color: INK, textWrap: 'pretty' }}>{buildCarAccommodationMessage(destinationName, true)}</p>
             )}
             <Cta onClick={onNext} enabled={resolved}>

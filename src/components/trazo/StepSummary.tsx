@@ -33,7 +33,7 @@ function progressOf(status: GenerationStatus, checkpoint: GenerationResumeState 
   }
 }
 
-/** El medio de transporte como se lee en el resumen («Avión + coche», «Tu coche», «Camper»); «—» si aún no se ha elegido. Lo usan los dos resúmenes (el de siempre y el de la ruta a mano). */
+/** El medio de transporte como se lee en el resumen («Avión + coche», «En coche», «Camper»); «—» si aún no se ha elegido. Lo usan los dos resúmenes (el de siempre y el de la ruta a mano). */
 export function transportModeLabel(
   transportOption: TransportOption | null,
   vehicleType: VehicleType | null,
@@ -43,7 +43,7 @@ export function transportModeLabel(
     ? transportOption.id === 'own_vehicle' || transportOption.includes_vehicle
       ? vehicleType === 'camper'
         ? 'Camper'
-        : 'Tu coche'
+        : 'En coche'
       : `${transportOption.title}${vehicleType === 'car' && vehicleOwnership === 'rental' ? ' + coche' : vehicleType === 'camper' ? ' + camper' : ''}`
     : '—'
 }

@@ -67,11 +67,11 @@ interface MapboxGeocodingResponse {
   features?: MapboxFeature[]
 }
 
-async function fetchMapboxFeatures(query: string, types: string, signal?: AbortSignal): Promise<MapboxFeature[]> {
+async function fetchMapboxFeatures(query: string, types: string, signal?: AbortSignal, limit = 4): Promise<MapboxFeature[]> {
   const url = new URL(`https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json`)
   url.searchParams.set('access_token', MAPBOX_TOKEN)
   url.searchParams.set('autocomplete', 'true')
-  url.searchParams.set('limit', '4')
+  url.searchParams.set('limit', String(limit))
   url.searchParams.set('types', types)
   url.searchParams.set('language', 'es')
 
@@ -171,6 +171,76 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
       fullName: cleanDisplayName(feature, needsRegion),
       coordinates: { lat: feature.center[1], lng: feature.center[0] },
       countryCode: countryCode(feature),
+    }
+  })
+}
+
+/** El código de país de un nombre en español («Puerto Rico» → «pr»), con los nombres que ya trae el navegador (`Intl.DisplayNames`): sin lista propia. */
+let codigosPorNombre: Map<string, string> | null = null
+function codigoPorNombre(nombre: string): string | null {
+  if (!codigosPorNombre) {
+    codigosPorNombre = new Map()
+    const estilos = (['long', 'short'] as const).map((style) => new Intl.DisplayNames(['es'], { type: 'region', style, fallback: 'none' }))
+    const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+    for (const a of letras) {
+      for (const b of letras) {
+        for (const nombres of estilos) {
+          const propio = nombres.of(a + b)
+          if (propio && !codigosPorNombre.has(normalize(propio))) codigosPorNombre.set(normalize(propio), (a + b).toLowerCase())
+        }
+      }
+    }
+  }
+  return codigosPorNombre.get(normalize(nombre)) ?? null
+}
+
+/**
+ * El país de una ciudad. Casi siempre viene en `context`. Mapbox no lo da en dos casos (comprobado el 11-dic): los territorios como Puerto Rico o Guam (solo traen la «región», que es el territorio) y las
+ * ciudades-estado como Singapur, Hong Kong o Mónaco (no traen nada: el nombre de la ciudad es el del país).
+ */
+function paisDeCiudad(feature: MapboxFeature): { codigo: string; nombre: string } | null {
+  const pais = contextEntry(feature, 'country.')
+  if (pais?.short_code) return { codigo: pais.short_code.toLowerCase(), nombre: pais.text }
+  const nombre = regionName(feature) ?? (feature.context?.length ? null : feature.text)
+  const codigo = nombre ? codigoPorNombre(nombre) : null
+  return nombre && codigo ? { codigo, nombre } : null
+}
+
+/**
+ * La ciudad normal antes que su tocaya. Mapbox pone primero el nombre exacto: «tenerife» da un pueblo de Colombia y después Santa Cruz de Tenerife. Cuando lo escrito es EXACTAMENTE el nombre del primero,
+ * ese no es capital de su provincia y detrás hay una ciudad que contiene lo escrito y SÍ lo es (su provincia lleva su nombre), esa pasa delante. Solo con lo que ya trae la respuesta, sin listas.
+ */
+function laCapitalPrimero(ciudades: MapboxFeature[], escrito: string): MapboxFeature[] {
+  const primera = ciudades[0]
+  const buscado = normalize(escrito)
+  const esCapital = (f: MapboxFeature) => normalize(regionName(f) ?? '').includes(normalize(f.text))
+  if (!primera || normalize(primera.text) !== buscado || esCapital(primera)) return ciudades
+  const capital = ciudades.find((f) => normalize(f.text) !== buscado && ` ${normalize(f.text)} `.includes(` ${buscado} `) && esCapital(f))
+  return capital ? [capital, ...ciudades.filter((f) => f !== capital)] : ciudades
+}
+
+/**
+ * El buscador del ORIGEN (V102d): SOLO ciudades y pueblos (`place`), nunca barrios, zonas, regiones ni países; cada uno con su país y su bandera (el que no se sepa de qué país es, no sale). El orden es el
+ * de Mapbox (la más importante primero), con la excepción de `laCapitalPrimero`. Una sola petición por búsqueda. `searchPlaces` (destinos, Cuéntanos, mapas) no cambia.
+ */
+export async function searchCities(query: string, signal?: AbortSignal): Promise<Place[]> {
+  const trimmed = query.trim()
+  if (!trimmed || !MAPBOX_TOKEN) return []
+
+  const features = await fetchMapboxFeatures(trimmed, 'place', signal, 10)
+  const ciudades = features.filter((f) => f.place_type.includes('place') && !/^aeropuerto\b/i.test(f.text) && paisDeCiudad(f))
+  const cinco = laCapitalPrimero(ciudades, trimmed).slice(0, 5)
+
+  // Dos con el mismo nombre y país en la misma lista: se les pone la provincia para distinguirlas.
+  const clave = (f: MapboxFeature) => `${normalize(f.text)}|${paisDeCiudad(f)?.codigo}`
+  return cinco.map((feature) => {
+    const pais = paisDeCiudad(feature) as { codigo: string; nombre: string }
+    const repetida = cinco.filter((otra) => clave(otra) === clave(feature)).length > 1
+    return {
+      name: feature.text,
+      fullName: [feature.text, repetida ? regionName(feature) : null, pais.nombre].filter(Boolean).join(', '),
+      coordinates: { lat: feature.center[1], lng: feature.center[0] },
+      countryCode: pais.codigo,
     }
   })
 }

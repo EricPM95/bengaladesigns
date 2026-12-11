@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Place } from '../../lib/types'
-import { searchPlaces } from '../../lib/mapboxGeocoding'
+import { searchCities } from '../../lib/mapboxGeocoding'
 import {
   emailDeMiCuenta,
   lugarDeDestino,
@@ -270,7 +270,7 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
     }
   }, [ancho])
 
-  // --- el buscador del origen (cualquier ciudad, como siempre) ---
+  // --- el buscador del origen (V102d: solo ciudades y pueblos, con su país y su bandera) ---
   useEffect(() => {
     const texto = oq.trim()
     if (foco !== 'o' || texto.length < 2) {
@@ -281,9 +281,9 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
     const control = new AbortController()
     setBuscando(true)
     const espera = setTimeout(() => {
-      searchPlaces(texto, control.signal)
+      searchCities(texto, control.signal)
         .then((lugares) => {
-          setResultados(lugares.slice(0, 5))
+          setResultados(lugares)
           setBuscando(false)
         })
         .catch(() => setBuscando(false))

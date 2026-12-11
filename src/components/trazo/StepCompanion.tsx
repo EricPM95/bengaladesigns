@@ -5,6 +5,7 @@ import { ICONOS_COMPANIA } from '../../lib/iconosCompania'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { getCapacityWarning, isCompanionFullyResolved, totalCompanionPeople } from '../../lib/companionFlow'
 import { ACCENT, AMBER, Cta, Em, INK, MONO, RadioRow, SERIF, Sheet, Stepper, Title } from './trazoUi'
+import { PREGUNTAR_VEHICULO } from './vehicleFlow'
 
 const GROUPS: { k: Companion; n: string; d: string; i: string }[] = [
   { k: 'solo', n: 'Solo', d: 'Tu ritmo, tus reglas', i: ICONOS_COMPANIA.a_mi_aire },
@@ -29,6 +30,7 @@ interface StepCompanionProps {
 export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: StepCompanionProps) {
   const archetype = useRouteStore((state) => state.archetype)
   const vehicleType = useRouteStore((state) => state.vehicle_type)
+  const vehicleOwnership = useRouteStore((state) => state.vehicle_ownership)
   const acknowledged = useRouteStore((state) => state.companion_capacity_acknowledged)
   const setAcknowledged = useRouteStore((state) => state.setCompanionCapacityAcknowledged)
 
@@ -37,14 +39,17 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
   const setVehicleType = useRouteStore((state) => state.setVehicleType)
   // (LZ2a §4 → LZ2b1) Lanzarote: ya no se pregunta por el coche en esta pantalla.
   const pideCoche = esDestinoDeCoche(destino)
-  // (LZ2b1, Eric 4-nov) Ya no se pregunta: en Lanzarote se da por hecho que hay coche y la ruta es siempre la misma. «Coche de alquiler | Mi coche» es un interruptor de RESERVAS (por defecto, alquiler).
+  // (LZ2b1, Eric 4-nov) Ya no se pregunta: en Lanzarote se da por hecho que hay coche y la ruta es siempre la misma. «Coche de alquiler | Mi coche» es un interruptor de RESERVAS.
+  // (V102d) Quien llega «En coche» va con SU coche; en avión o ferry, de alquiler (como hasta ahora). Se vuelve a mirar si se cambia el transporte al volver atrás.
+  const llegaEnSuCoche = useRouteStore((state) => state.transport_option?.id === 'own_vehicle')
   useEffect(() => {
-    if (!pideCoche || answers.coche) return
-    onChange({ coche: 'alquiler' })
+    if (!pideCoche) return
+    const coche = llegaEnSuCoche ? 'propio' : 'alquiler'
+    if (answers.coche !== coche) onChange({ coche })
     setVehicleType('car')
-    setVehicleOwnership('rental')
+    setVehicleOwnership(llegaEnSuCoche ? 'own' : 'rental')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pideCoche])
+  }, [pideCoche, llegaEnSuCoche])
 
   const [sheet, setSheet] = useState<'family' | 'group' | null>(null)
   const [adults, setAdults] = useState(answers.companionAdults ?? 2)
@@ -61,9 +66,9 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
     setSheet(k)
   }
 
-  const resolved = isCompanionFullyResolved(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize, archetype, vehicleType, acknowledged)
+  const resolved = isCompanionFullyResolved(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize, archetype, vehicleType, acknowledged, vehicleOwnership)
   const total = totalCompanionPeople(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize)
-  const warning = getCapacityWarning(archetype, vehicleType, total)
+  const warning = getCapacityWarning(archetype, vehicleType, total, vehicleOwnership)
 
   const summaryOf = (k: Companion) => {
     if (answers.companion !== k) return null
@@ -132,10 +137,10 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
       {warning?.level === 'car_over' && !acknowledged && answers.companion && (answers.companionGroupSize !== undefined || answers.companionChildrenAges !== undefined) && (
         <div style={{ margin: '0 0 10px', padding: 14, borderRadius: 18, background: 'rgba(166,124,82,.1)', border: '1px solid rgba(166,124,82,.35)' }}>
           <p style={{ margin: '0 0 6px', font: "400 14px/1.4 'Geist'", color: INK }}>
-            Sois {total} — un coche de alquiler estándar llega hasta 5 personas. ¿Alquilamos más de un coche, o prefieres cambiar de vehículo?
+            Sois {total} — un coche de alquiler estándar llega hasta 5 personas. ¿Alquilamos más de un coche?
           </p>
           <RadioRow label="Varios coches" active={false} onClick={() => setAcknowledged(true)} />
-          <RadioRow label="Cambiar a Camper o Autocaravana" active={false} onClick={onChangeVehicle} />
+          {PREGUNTAR_VEHICULO && <RadioRow label="Cambiar a Camper o Autocaravana" active={false} onClick={onChangeVehicle} />}
           <RadioRow label="Ajustar el número de personas" active={false} onClick={() => setSheet(answers.companion === 'family' ? 'family' : 'group')} />
         </div>
       )}

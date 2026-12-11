@@ -22,7 +22,7 @@ const ROWS: { id: ModeId; key: 'flight' | 'train' | 'bus' | 'ferry' | 'roadtrip'
   { id: 'train', key: 'train', label: 'Tren', en: 'tren' },
   { id: 'bus', key: 'bus', label: 'Autobús', en: 'autobús' },
   { id: 'ferry', key: 'ferry', label: 'Ferry', en: 'ferry' },
-  { id: 'own_vehicle', key: 'roadtrip', label: 'En tu coche', en: 'tu coche' },
+  { id: 'own_vehicle', key: 'roadtrip', label: 'En coche', en: 'coche' },
 ]
 
 /**
