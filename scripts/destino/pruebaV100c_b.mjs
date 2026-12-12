@@ -111,14 +111,15 @@ console.log('\n== desde dónde')
 
 // ── 3. Las dos fotos de EXPLORAR ──
 console.log('\n== fotos')
-for (const [id, lugar] of [['categoria_restaurantes', 'Restaurantes de Lanzarote'], ['categoria_hoteles', 'Hoteles de Lanzarote']]) {
+for (const [id, lugar] of [['categoria_restaurantes_mesa', 'Restaurantes de Lanzarote'], ['categoria_alojamiento_piscina', 'Hoteles de Lanzarote']]) {
   const foto = fotoPropiaDeParada(photosFor('lanzarote'), findPipelineV2Data('Lanzarote'), lugar, '2027-06-15')
   const archivos = [`public/fotos/lanzarote/${id}.jpg`, `public/fotos/lanzarote/${id}_p.jpg`, `public/fotos/lanzarote/mini/${id}.webp`]
   debe(foto?.archivo === `${id}.jpg` && archivos.every((f) => fs.existsSync(f)), 'fotos/guardada', `${lugar}: ${foto?.archivo}, con grande, tarjeta y miniatura`)
   const metas = await Promise.all(archivos.map((f) => sharp(f).metadata()))
   debe(metas.every((m) => !m.exif && !m.xmp && !m.iptc), 'fotos/metadatos', `${id}: sin metadatos`)
   const enDatos = json('data/dias/lanzarote/_fotos.json').fotos.find((f) => f.archivo === `${id}.jpg`)
-  debe(Boolean(enDatos?.autor && enDatos?.enlace) && /^CC /.test(enDatos?.credito?.licencia ?? '') && json('data/creditos/fotos_commons.json').some((c) => c.enlace === enDatos.enlace && c.autor === enDatos.autor), 'fotos/creditos', `${id}: ${enDatos?.autor}, ${enDatos?.credito?.licencia}, en «Créditos»`)
+  // (V103a, cambia a propósito) Ahora son dos fotos de Eric: sin crédito y fuera de «Créditos».
+  debe(enDatos?.origen === 'Eric' && enDatos?.autor === 'Eric Peña' && !enDatos?.credito && !/GerritR|Hotel_Volcan/.test(fs.readFileSync('data/creditos/fotos_commons.json', 'utf8')), 'fotos/creditos', `${id}: ${enDatos?.autor}, ${enDatos?.licencia}, sin línea de crédito`)
 }
 
 // ── 4. En la app ──
@@ -177,7 +178,7 @@ if (!process.env.SOLO_DATOS) {
         fondos = await a.evaluar("Array.from(document.querySelectorAll('[data-explorar-categorias=lanzarote] button')).map((b) => ({ n: b.innerText.split('\\n')[0].trim(), f: b.querySelector('[aria-hidden=true]')?.getAttribute('style') ?? '' }))")
         if (['Restaurantes', 'Hoteles'].every((n) => /url\(/.test(fondos.find((x) => x.n === n)?.f ?? ''))) break
       }
-      for (const [nombre, id] of [['Restaurantes', 'categoria_restaurantes'], ['Hoteles', 'categoria_hoteles']]) {
+      for (const [nombre, id] of [['Restaurantes', 'categoria_restaurantes_mesa'], ['Hoteles', 'categoria_alojamiento_piscina']]) {
         const f = fondos.find((x) => x.n === nombre)?.f ?? ''
         debe(f.includes(`/fotos/lanzarote/${id}_p.jpg`), `explorar/${nombre}`, `la tarjeta «${nombre}» lleva su foto guardada`)
       }

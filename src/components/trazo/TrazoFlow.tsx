@@ -36,7 +36,7 @@ const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct'
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 /** Posiciones y ritmos al azar de las partículas de estación (una vez por carga). */
 const PARTS = Array.from({ length: 26 }, () => [Math.random(), Math.random(), Math.random(), Math.random()])
-const COMPANION: Record<string, string> = { solo: 'Solo', couple: 'En pareja', group: 'Con amigos', family: 'En familia' }
+const COMPANION: Record<string, string> = { solo: 'A mi aire', couple: 'En pareja', group: 'Con amigos', family: 'En familia' }
 const samePlace = (a: Place | null | undefined, b: Place | null | undefined) =>
   Boolean(a && b && a.name === b.name && Math.abs(a.coordinates.lat - b.coordinates.lat) < 1e-4 && Math.abs(a.coordinates.lng - b.coordinates.lng) < 1e-4)
 
@@ -259,7 +259,7 @@ export function TrazoFlow() {
     ? transportOption.id === 'own_vehicle' || transportOption.includes_vehicle
       ? vehicleType === 'camper'
         ? 'Camper'
-        : 'Coche'
+        : 'En coche'
       : transportOption.title
     : ''
   const datesV = answers.dateRange

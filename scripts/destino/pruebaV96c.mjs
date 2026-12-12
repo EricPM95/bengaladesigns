@@ -44,7 +44,7 @@ if (va('codigo')) {
   const iMis = cuerpo.indexOf('<TarjetaMisLogros'), iVit = cuerpo.indexOf('<VitrinaDelPerfil'), iViajes = cuerpo.indexOf('{vistaDeViajes}')
   debe(iViajes > 0 && iMis > iViajes && iVit > iMis, 'orden-en-el-codigo', 'Mis viajes → Mis logros → Mi vitrina')
   const tar = sinComentarios(leer('src/components/logros/pantallas/perfil/TarjetaMisLogros.tsx'))
-  debe(/numerosDeColeccion/.test(tar) && /cifrasDeMisLogros/.test(tar) && !/\.filter\(/.test(tar) && !/exp\b|nivel/i.test(tar.replace(/aria-label/g, '')), 'misma-cuenta-sin-nivel', 'la tarjeta usa numerosDeColeccion (nunca otra cuenta) y no lleva nivel ni EXP')
+  debe(/numerosDeColeccion/.test(tar) && /cifrasDeLogros/.test(tar) && !/\.filter\(/.test(tar) && !/exp\b|nivel/i.test(tar.replace(/aria-label/g, '')), 'misma-cuenta-sin-nivel', 'la tarjeta usa numerosDeColeccion (nunca otra cuenta) y no lleva nivel ni EXP')
   debe(!/\bsello\b/i.test(tar), 'sin-sello', 'ningún «sello» en sus textos (medalla)')
   debe(!/fetch\(|supabase|\/api\//.test(tar + sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))), 'sin-consultas-en-las-piezas', 'las dos piezas no preguntan nada (la única petición, comentada con su cadencia, está en CuerpoConLogros)')
   debe(/Supabase: UNA petición/.test(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')), 'v36-comentada', 'la consulta nueva dice cada cuánto se hace y cuánto baja (V36)')
@@ -60,14 +60,15 @@ if (va('codigo')) {
   }
   const n = N.numerosDeColeccion(g)
   debe(n.medallas === 2 && n.colecciones === 1 && n.secretos === 3 && n.exclusivos === 2 && n.paises === 2, 'cuenta-numerosDeColeccion', `medallas 2, colecciones 1, emblemas 3, exclusivos 2: ${JSON.stringify(n)}`)
-  const c = N.cifrasDeMisLogros(n)
-  debe(c.map((x) => `${x.etiqueta}:${x.n}`).join() === 'medallas:2,colecciones:1,emblemas:3,exclusivos:2', 'cifras-del-perfil', c.map((x) => `${x.etiqueta}:${x.n}`).join(' '))
+  // (V103a, cambia a propósito) «Mis logros» cuenta todo: de 5 a 8 cifras, con viajero y Dorados (la demo de arriba: 1 de viajero y 1 Dorado).
+  const c = N.cifrasDeLogros(n)
+  debe(n.total === 10 && c.map((x) => `${x.etiqueta}:${x.n}`).join() === 'Medallas:2,Colecciones:1,Emblemas:3,Exclusivos:2,Viajero:1,Sitios únicos:0,Dorados:1', 'cifras-del-perfil', c.map((x) => `${x.etiqueta}:${x.n}`).join(' '))
   debe(N.numerosDeColeccion({ ...g, exclusivos: undefined }).exclusivos === 0, 'cache-vieja', 'lo guardado en el móvil antes de la V96c (sin `exclusivos`) no rompe: 0')
   // La colección oculta de los Dorados no cuenta hasta tenerla: sin el item `coleccion` de dorados no suma (solo suma si está ganada, como cualquier colección).
   const sinOculta = N.numerosDeColeccion({ ...g, items: g.items.filter((x) => x.tipo !== 'coleccion') })
   debe(sinOculta.colecciones === 0, 'oculta-no-cuenta', 'sin haber ganado la colección oculta, no suma: la cuenta solo mira lo ganado')
   const todos = sinComentarios(leer('src/components/logros/pantallas/todos/Escaparates.tsx'))
-  debe(/cifrasDeColeccion\(numerosDeColeccion\(g\)\)/.test(todos), 'todos-sigue-igual', '«Todos mis logros» sigue con su cuenta de siempre')
+  debe(/cifrasDeLogros\(n\)/.test(todos) && /const n = numerosDeColeccion\(g\)/.test(todos), 'todos-la-misma-cuenta', '«Todos mis logros» usa la misma cuenta que el Perfil (V103a)')
 }
 
 /* ═══ 2. En la app ═══ */
@@ -124,14 +125,14 @@ if (va('app')) {
     await app.esp(500)
 
     /* §2 «Mis logros» */
-    const g = await J(`import('/src/components/logros/pantallas/todos/api.ts').then(async (a) => { const n = await import('/src/components/logros/pantallas/todos/numeros.ts'); const d = a.useGanados.getState().datos; return JSON.stringify({ hay: Boolean(d), cifras: d ? n.cifrasDeMisLogros(n.numerosDeColeccion(d)) : null, todos: d ? n.numerosDeColeccion(d) : null, exclusivos: d?.exclusivos?.length ?? 0 }) })`)
+    const g = await J(`import('/src/components/logros/pantallas/todos/api.ts').then(async (a) => { const n = await import('/src/components/logros/pantallas/todos/numeros.ts'); const d = a.useGanados.getState().datos; return JSON.stringify({ hay: Boolean(d), cifras: d ? n.cifrasDeLogros(n.numerosDeColeccion(d)) : null, todos: d ? n.numerosDeColeccion(d) : null, exclusivos: d?.exclusivos?.length ?? 0 }) })`)
     const tarjeta = await J(`JSON.stringify((() => {
       const d = document.querySelector('[role="dialog"][aria-label="Perfil"]')
       const t = d.querySelector('[data-tarjeta-mis-logros]'), v = d.querySelector('[data-vitrina-del-perfil]'), m = d.querySelector('[data-mis-viajes]')
       return { cifras: [...t.querySelectorAll('[data-cifra-mis-logros]')].map((c) => c.dataset.cifraMisLogros + ':' + c.innerText.split(String.fromCharCode(10))[0].trim()), texto: t.innerText.replace(/\\s+/g, ' ').trim(), y: [m, t, v].map((e) => Math.round(e.getBoundingClientRect().top)), nivel: /nivel|EXP/i.test(t.innerText) }
     })())`)
     debe(g.hay, 'hay-ganados', 'la demo de logros da lo ganado')
-    debe(tarjeta.cifras.join() === g.cifras.map((x) => `${x.etiqueta}:${x.n}`).join(), 'mismas-cifras', `la tarjeta dice lo mismo que numerosDeColeccion: ${tarjeta.cifras.join(' ')}`)
+    debe(tarjeta.cifras.join() === g.cifras.map((x) => `${x.etiqueta.toLowerCase()}:${x.n}`).join(), 'mismas-cifras', `la tarjeta dice lo mismo que numerosDeColeccion: ${tarjeta.cifras.join(' ')}`)
     debe(/^Mis logros /.test(tarjeta.texto) && !tarjeta.nivel, 'titulo-y-sin-nivel', `«${tarjeta.texto}»: título, sin nivel ni EXP`)
     debe(tarjeta.y[0] < tarjeta.y[1] && tarjeta.y[1] < tarjeta.y[2], 'orden', `Mis viajes (${tarjeta.y[0]}) → Mis logros (${tarjeta.y[1]}) → Mi vitrina (${tarjeta.y[2]})`)
     await foto('perfil_arriba')
@@ -145,8 +146,8 @@ if (va('app')) {
     await ev("(() => { const t = [...document.querySelectorAll('[role=tab]')].find((b) => /Todos mis logros/.test(b.innerText)); t?.click(); return true })()")
     await esperar("Boolean(document.querySelector('[data-cifras-de-coleccion]'))", 40, 300)
     const todos = await J(`JSON.stringify([...document.querySelectorAll('[data-cifra]')].map((c) => c.dataset.cifra + ':' + c.innerText.split(String.fromCharCode(10))[0].trim()))`)
-    const esperadas = [`medallas:${g.todos.medallas}`, `colec.:${g.todos.colecciones}`, `secretos:${g.todos.secretos}`]
-    debe(esperadas.every((x) => todos.includes(x)), 'todos-dice-lo-mismo', `«Todos mis logros»: ${todos.join(' ')} · la tarjeta: ${esperadas.join(' ')}`)
+    const esperadas = g.cifras.map((x) => `${x.etiqueta.toLowerCase()}:${x.n}`)
+    debe(todos.join() === esperadas.join(), 'todos-dice-lo-mismo', `«Todos mis logros»: ${todos.join(' ')} · la tarjeta: ${esperadas.join(' ')}`)
     await cerrarPantallas()
     await abrirPerfilSiHaceFalta(P)
 

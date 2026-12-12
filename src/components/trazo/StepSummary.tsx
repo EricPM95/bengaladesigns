@@ -10,7 +10,7 @@ import { ACCENT, ACCENT_GRANDE, AMBER, Cta, GhostButton, INK, MONO, SEASON_FX, S
 
 const MS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
-export const COMPANION: Record<string, string> = { solo: 'Solo', couple: 'En pareja', group: 'Con amigos', family: 'En familia' }
+export const COMPANION: Record<string, string> = { solo: 'A mi aire', couple: 'En pareja', group: 'Con amigos', family: 'En familia' }
 
 /** Las paradas "de verdad" de la ruta: sin las de paso, sin las nocturnas y sin las pausas. */
 export function countRealStops(route: Route): number {

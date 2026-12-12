@@ -13,6 +13,7 @@ import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { sonar } from '../../../lib/sonidos'
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 
 /**
  * LAS PANTALLAS DEL VISTO Y LAS FOTOS (Tanda 8b), dibujadas como en «Visto Fotos» y «Ayudas» (docs/diseno/proyecto/Piezas/). Solo pintan: lo que hacen lo decide `VistoFlujo.tsx`.
@@ -150,7 +151,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
             <Trazo d={icono} tam={22} grosor={1.7} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span style={{ font: `400 22px/1.1 ${SERIF}`, textWrap: 'balance' as never }}>{titulo}</span>
+            <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(22), textWrap: 'balance' as never }}>{titulo}</span>
             {subtitulo && <span style={{ font: "400 13px/1.45 'Geist'", color: acciones.errorUbicacion && tipo === 'sin_ubicacion' ? ROJO : sub, textWrap: 'pretty' as never }}>{subtitulo}</span>}
           </span>
         </div>
@@ -209,7 +210,7 @@ export function HojaDePermisos({ onContinuar }: { onContinuar: () => void }) {
             </span>
           ))}
         </div>
-        <span style={{ font: `400 24px/1.15 ${SERIF}`, textWrap: 'pretty' as never }}>Para darte tus logros, necesitamos la cámara y saber dónde estás. Solo mientras usas la app.</span>
+        <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(24), textWrap: 'pretty' as never }}>Para darte tus logros, necesitamos la cámara y saber dónde estás. Solo mientras usas la app.</span>
         <button type="button" onClick={onContinuar} className="h-[52px] rounded-full border-0 btn-champan " style={{ font: "600 15px 'Geist'" }}>
           Continuar
         </button>
@@ -245,7 +246,7 @@ export function HojaFotoDentro({ destino, onSeguir, onCerrar }: { destino: Desti
           </span>
           <span className="flex flex-col gap-1">
             <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Antes de la foto · {destino.nombreSitio}</span>
-            <span style={{ font: `400 20px/1.2 ${SERIF}`, textWrap: 'pretty' as never }}>{destino.fotoDentro}</span>
+            <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(20), textWrap: 'pretty' as never }}>{destino.fotoDentro}</span>
           </span>
         </div>
         <button type="button" onClick={onSeguir} className="flex h-12 items-center justify-center gap-[7px] rounded-full border-0 btn-champan " style={{ font: "600 13.5px 'Geist'" }}>
@@ -265,7 +266,7 @@ export function HojaGaleria({ nombreSitio, linea, error, subiendo, onElegir, onC
         <TiradorDeHoja />
         <Cruz onCerrar={onCerrar} />
         <span className="mt-1 pr-11" style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Tu galería</span>
-        <span className="pr-11" style={{ font: `400 24px/1 ${SERIF}` }}>{nombreSitio}</span>
+        <span data-titulo-de-hoja="1" className="pr-11" style={tituloDeHoja(24)}>{nombreSitio}</span>
         {linea && (
           <div className="flex items-center gap-2.5 rounded-[14px] bg-[#F5EFE4] px-3 py-2.5">
             <Trazo d={TRAZO.gal} tam={16} />
@@ -306,7 +307,7 @@ export function HojaLoDeAyer({ paradas, plazo, miniaturas, texto, onReclamar, on
     <Capa onCerrar={onCerrar} etiqueta="Lo de ayer también cuenta" z={82}>
       <div data-visto="lo-de-ayer" ref={arriba} className="relative mx-3 mb-6 flex max-h-[80vh] flex-col gap-3 overflow-y-auto rounded-[28px] px-5 pb-[18px] pt-[22px] text-[#FFFDF8]" style={{ background: 'radial-gradient(120% 80% at 50% 0%,#3A3550 0%,#1C2230 65%)' }}>
         <Cruz onCerrar={onCerrar} oscura />
-        <span className="pr-10" style={{ font: `400 30px/1.05 ${SERIF}` }}>Lo de ayer también cuenta.</span>
+        <span data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(30)}>Lo de ayer también cuenta.</span>
         {!lista ? (
           <>
             <span data-visto="lo-de-ayer-texto" style={{ font: "400 14px/1.5 'Geist'", color: 'rgba(255,253,248,.8)' }}>

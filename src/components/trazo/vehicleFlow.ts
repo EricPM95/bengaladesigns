@@ -39,7 +39,8 @@ interface FollowUpInput extends VehicleState {
   camperOk: boolean
 }
 
-const TYPE_LABEL: Record<VehicleType, string> = { car: 'Coche', camper: 'Camper' }
+// (V103a) Como transporte se dice «En coche».
+const TYPE_LABEL: Record<VehicleType, string> = { car: 'En coche', camper: 'Camper' }
 
 /**
  * (V102d, Eric) «En coche» y el ferry se eligen con un toque, como el avión: NO se pregunta el tipo de vehículo (Coche / Camper) ni si se lleva en el ferry. Las preguntas se ESCONDEN, no se borran: con `true`

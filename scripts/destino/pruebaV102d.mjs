@@ -164,11 +164,10 @@ if (va('flujo')) {
   // La fila se llama «En coche».
   const filas = M.buildTransportRows(null, 'urbano_clasico', null)
   debe(filas.find((f) => f.id === 'own_vehicle')?.label === 'En coche' && filas.find((f) => f.id === 'own_vehicle')?.en === 'coche', 'fila-en-coche', JSON.stringify(filas.find((f) => f.id === 'own_vehicle')))
-  // Aviso de más de 5 personas: con SU coche no (no sabemos sus plazas); con el de alquiler sí; sin cambios para el camper de viajes antiguos.
-  debe(M.getCapacityWarning('urbano_clasico', 'car', 6, 'own') === null, 'sin-aviso-con-su-coche', 'coche propio, 6 personas')
-  debe(M.getCapacityWarning('base_y_excursiones', 'car', 6, 'rental')?.level === 'car_over' && M.getCapacityWarning('base_y_excursiones', 'car', 6)?.level === 'car_over', 'aviso-con-coche-de-alquiler', 'alquiler, 6 personas')
-  debe(M.getCapacityWarning('roadtrip_exclusivo', 'camper', 9, 'rental')?.level === 'camper_over', 'camper-antiguo-igual', 'camper, 9 personas')
-  debe(M.isCompanionFullyResolved('group', undefined, undefined, 6, 'urbano_clasico', 'car', false, 'own') === true && M.isCompanionFullyResolved('group', undefined, undefined, 6, 'urbano_clasico', 'car', false, 'rental') === false, 'compania-con-su-coche-no-bloquea', 'el aviso solo bloquea con coche de alquiler')
+  // (V103a, cambia a propósito) Sin aviso de «las personas y el coche», ni con alquiler ni con coche propio; sin cambios para el camper de viajes antiguos.
+  debe(M.getCapacityWarning('urbano_clasico', 'car', 6) === null && M.getCapacityWarning('base_y_excursiones', 'car', 12) === null, 'sin-aviso-del-coche', '6 y 12 personas en coche')
+  debe(M.getCapacityWarning('roadtrip_exclusivo', 'camper', 9)?.level === 'camper_over', 'camper-antiguo-igual', 'camper, 9 personas')
+  debe(M.isCompanionFullyResolved('group', undefined, undefined, 6) === true && M.isCompanionFullyResolved('group', undefined, undefined, undefined) === false, 'compania-no-bloquea', 'con amigos: basta decir cuántos')
   limpiar()
 }
 
@@ -178,7 +177,7 @@ if (va('codigo')) {
   const vf = leer('src/components/trazo/vehicleFlow.ts')
   debe(/'¿Qué tipo de vehículo tienes\?'/.test(vf) && /¿Te llevas tu vehículo en el ferry\?/.test(vf) && /'Camper'/.test(vf), 'escondido-no-borrado-texto', 'las preguntas siguen escritas dentro del archivo (solo se saltan)')
   const sc = leer('src/components/trazo/StepCompanion.tsx')
-  debe(/Cambiar a Camper o Autocaravana/.test(sc) && /PREGUNTAR_VEHICULO && <RadioRow label="Cambiar a Camper/.test(sc), 'camper-de-compania-escondido', 'la fila «Cambiar a Camper» sigue escrita, tras PREGUNTAR_VEHICULO')
+  debe(!/car_over|un coche de alquiler estándar/.test(sc), 'sin-aviso-en-la-pantalla', '(V103a) StepCompanion ya no enseña el aviso del coche')
   debe(/llegaEnSuCoche \? 'propio' : 'alquiler'/.test(sc) && /llegaEnSuCoche\]/.test(sc), 'lanzarote-coche-segun-el-transporte', 'StepCompanion pone coche propio o de alquiler según «En coche»')
   debe(/En coche/.test(leer('src/components/trazo/StepSummary.tsx')) && !/'Tu coche'/.test(leer('src/components/trazo/StepSummary.tsx')), 'resumen-en-coche', 'el resumen dice «En coche»')
   const todo = []

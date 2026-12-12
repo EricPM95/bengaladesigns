@@ -72,7 +72,7 @@ export function TripTipsSheet({ open, destination, onClose }: TripTipsSheetProps
                 {eyebrow}
               </p>
             )}
-            <h1 id="trip-tips-title" className="mt-2 font-display text-[34px] leading-[1.05]">
+            <h1 id="trip-tips-title" data-titulo-de-hoja="1" className="titulo-de-hoja mt-2 text-[30px] leading-[1.15]">
               Lo que ojalá te hubieran contado
             </h1>
           </header>

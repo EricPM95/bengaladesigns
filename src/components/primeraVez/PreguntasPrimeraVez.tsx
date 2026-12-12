@@ -8,7 +8,7 @@ import { BuscadorSueno } from './BuscadorSueno'
 import { marca } from '../../lib/marca'
 import { useDestinosCurados } from '../../lib/destinosCurados'
 import { precargarDestinos } from './LoQueTePuedesLlevar'
-import { PalabraJutrip } from '../ui/LogoJutrip'
+import { LogoJutripSvg } from '../ui/LogoJutripSvg'
 import { BOTON_ORO } from '../ui/botonesOro'
 import { ICONOS_COMPANIA } from '../../lib/iconosCompania'
 import { MapaDeBienvenida } from './MapaDeBienvenida'
@@ -168,7 +168,7 @@ export function PreguntasPrimeraVez({ onTerminar }: { onTerminar: () => void }):
           <MapaDeBienvenida ancho={ancho} />
         </div>
         <div className="flex flex-none flex-col items-center px-7 text-center" style={{ gap: 'clamp(9px, 1.8dvh, 16px)', paddingTop: 'clamp(16px, 7dvh, 60px)', paddingBottom: 'clamp(8px, 4dvh, 44px)' }}>
-          <PalabraJutrip tam={46} tono="claro" />
+          <LogoJutripSvg tam={46} />
           <h1 style={{ margin: 0, font: `400 clamp(32px, 5dvh, 40px)/1.05 ${SERIE}`, textWrap: 'balance' }}>Bienvenido a JUTRIP</h1>
           <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#8E6820' }}>{marca.lema}</span>
           <p style={{ margin: 0, maxWidth: 300, font: "400 16px/1.45 'Geist'", color: '#5F6470' }}>{conSuenos ? 'Cinco' : 'Cuatro'} preguntas rápidas para conocerte y empezamos</p>

@@ -17,6 +17,7 @@ import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../ui/TiradorDeHoja'
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 
 const ETIQUETA: Record<AppNotice['kind'], string> = { error: 'Error', warning: 'Aviso', info: 'Información', friend: 'Amigos' }
 const ICONO_DE_TIPO: Record<AppNotice['kind'], NombreIcono> = { error: 'error', warning: 'alerta', info: 'info', friend: 'compartido' }
@@ -231,7 +232,7 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
         <div style={{ flex: 'none', padding: '14px 20px 8px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
             <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37' }}>TUS AVISOS</span>
-            <h2 id="notices-heading" style={{ font: "400 34px/1.05 'Instrument Serif',serif", margin: 0 }}>
+            <h2 id="notices-heading" data-titulo-de-hoja="1" style={{ ...tituloDeHoja(34), margin: 0 }}>
               Avisos
             </h2>
           </div>

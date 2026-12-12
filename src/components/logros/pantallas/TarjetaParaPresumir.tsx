@@ -7,6 +7,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { Capa } from './Capa'
 import { Cifras } from './todos/Escaparates'
+import { numerosDeColeccion } from './todos/numeros'
 import { ponerPresumirYa, useGanados, type Ganados, type ItemGanado } from './todos/api'
 import { DibujoDeItem } from './todos/dibujo'
 import { etiquetaDe } from './todos/formato'
@@ -83,6 +84,8 @@ export function textoDeMeses(alta: string | null | undefined, hoy: Date = new Da
 
 function Lamina({ g, items, quien, editable, onQuitar, onAnadir }: { g: Ganados; items: ItemGanado[]; quien: string; editable: boolean; onQuitar?: (clave: string) => void; onAnadir?: () => void }): ReactNode {
   const vuelta = useLaVuelta()
+  // (V103a) El mismo total que la cabecera de «Todos mis logros».
+  const { total } = numerosDeColeccion(g)
   const meses = textoDeMeses(g.alta)
   const viajes = vuelta.viajes.length
   const paises = g.paises.length
@@ -92,8 +95,8 @@ function Lamina({ g, items, quien, editable, onQuitar, onAnadir }: { g: Ganados;
     <div style={{ width: '100%', height: editable ? undefined : '100%', justifyContent: editable ? undefined : 'center', borderRadius: editable ? 32 : 0, background: 'radial-gradient(circle at 80% 8%,#2E3668 0%,#171C3D 42%,#0F1329 100%)', border: editable ? '1px solid rgba(243,213,154,.2)' : 'none', color: '#FFFDF8', padding: '24px 18px 20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
       {quien && <span data-quien style={{ font: `600 11px ${MONO}`, letterSpacing: '.18em', color: '#F3D59A', textAlign: 'center' }}>{quien}</span>}
       <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-        <span data-total-de-coleccion style={{ font: `400 84px/0.9 ${SERIF}`, color: '#F3D59A' }}>{g.total}</span>
-        <span style={{ font: `italic 400 28px/1 ${SERIF}` }}>{g.total === 1 ? 'logro' : 'logros'}</span>
+        <span data-total-de-coleccion style={{ font: `400 84px/0.9 ${SERIF}`, color: '#F3D59A' }}>{total}</span>
+        <span style={{ font: `italic 400 28px/1 ${SERIF}` }}>{total === 1 ? 'logro' : 'logros'}</span>
       </span>
       <div data-emblemas-de-tarjeta={items.length} style={{ alignSelf: 'stretch', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px 14px', minHeight: editable ? undefined : 0 }}>
         {huecos.map((x, n) =>

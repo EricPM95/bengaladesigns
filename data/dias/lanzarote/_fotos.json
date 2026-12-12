@@ -699,38 +699,32 @@
       "derechos": "libre (con crédito)"
     },
     {
-      "archivo": "categoria_restaurantes.jpg",
+      "archivo": "categoria_restaurantes_mesa.jpg",
       "lugares": [
         "Restaurantes de Lanzarote"
       ],
       "cuando": "dia",
-      "ancho": 1600,
-      "fuente": "Wikimedia Commons · CC BY-SA 4.0",
-      "autor": "GerritR",
-      "enlace": "https://commons.wikimedia.org/wiki/File:Kleine_Mittagsmahlzeit_auf_Lanzarote.jpg",
-      "nota": "(V100c) La tarjeta de EXPLORAR. Un plato servido en un restaurante de Lanzarote.",
-      "credito": {
-        "autor": "GerritR",
-        "licencia": "CC BY-SA 4.0",
-        "enlace": "https://commons.wikimedia.org/wiki/File:Kleine_Mittagsmahlzeit_auf_Lanzarote.jpg"
-      }
+      "ancho": 1333,
+      "fuente": "Eric",
+      "autor": "Eric Peña",
+      "licencia": "con permiso para Jutrip",
+      "origen": "Eric",
+      "derechos": "libre",
+      "nota": "(V103a) La tarjeta de EXPLORAR. Una mesa en una cueva de lava. Foto de Eric."
     },
     {
-      "archivo": "categoria_hoteles.jpg",
+      "archivo": "categoria_alojamiento_piscina.jpg",
       "lugares": [
         "Hoteles de Lanzarote"
       ],
       "cuando": "dia",
       "ancho": 1600,
-      "fuente": "Wikimedia Commons · CC BY 2.0",
-      "autor": "Mark",
-      "enlace": "https://commons.wikimedia.org/wiki/File:Hotel_Volcan_in_Playa_Blanca,_Lanzarote_1.jpg",
-      "nota": "(V100c) La tarjeta de EXPLORAR. Piscina y edificios de un hotel en Playa Blanca, sin personas ni rótulos.",
-      "credito": {
-        "autor": "Mark",
-        "licencia": "CC BY 2.0",
-        "enlace": "https://commons.wikimedia.org/wiki/File:Hotel_Volcan_in_Playa_Blanca,_Lanzarote_1.jpg"
-      }
+      "fuente": "Eric",
+      "autor": "Eric Peña",
+      "licencia": "con permiso para Jutrip",
+      "origen": "Eric",
+      "derechos": "libre",
+      "nota": "(V103a) La tarjeta de EXPLORAR. Una piscina con palmeras. Foto de Eric."
     }
   ],
   "huecos": [

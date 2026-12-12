@@ -77,7 +77,7 @@ export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaF
   anota('[Continuar] de las fechas y llega a «con quién»', await avanzar('/^Continuar$/', "/¿Con quién/i.test(document.body.innerText)"))
   await app.esp(1200)
   await foto('04_companhia')
-  anota('se elige «Solo»', await pulsar('/^Solo\\n/'))
+  anota('se elige «A mi aire»', await pulsar('/^A mi aire\\n/'))
   await app.esp(600)
   anota('[Continuar] de la compañía y llega a «día a día»', await avanzar('/^Continuar$/', "/día a día/i.test(document.body.innerText)"))
   await app.esp(900)

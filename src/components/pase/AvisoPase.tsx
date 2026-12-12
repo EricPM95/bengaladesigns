@@ -5,6 +5,7 @@ import { textoDelAviso } from '../../lib/avisoPaseTextos'
 import { useRouteStore } from '../../store/useRouteStore'
 import { Hoja } from '../ui/Hoja'
 import { AZUL_PASE, ORO_PASE } from './Candado'
+import { tituloDeHoja } from '../ui/tituloDeHoja'
 
 /**
  * EL AVISO PEQUEÑO DEL PASE (Tanda 10N6 §1g; `Piezas/Pase Estilo` 04): una hoja desde abajo con la tarjeta azul oscuro con dorado.
@@ -44,8 +45,8 @@ export function AvisoPase({ clave, destino, onCerrar }: { clave: string; destino
         style={{ borderRadius: 26, background: AZUL_PASE, boxShadow: '0 18px 30px -16px rgba(14,21,48,.8),inset 0 0 0 1.5px rgba(233,199,122,.55)', color: '#FBF3E2', padding: '22px 20px', gap: 14 }}
       >
         <span aria-hidden="true" className="pointer-events-none absolute" style={{ left: '50%', top: -50, marginLeft: -110, width: 220, height: 140, borderRadius: '50%', background: 'radial-gradient(circle,rgba(233,199,122,.3),transparent 70%)' }} />
-        <span data-aviso-pase-titulo="1" className="relative" style={{ font: "400 25px/1.1 'Instrument Serif',serif" }}>
-          Desbloquéalo con el <em style={{ color: '#F3D88F' }}>{nombre}</em>
+        <span data-aviso-pase-titulo="1" data-titulo-de-hoja="1" className="relative" style={tituloDeHoja(25)}>
+          Desbloquéalo con el <em style={{ color: '#F3D88F', fontStyle: 'normal' }}>{nombre}</em>
         </span>
         <span className="relative flex flex-col" style={{ gap: 5 }}>
           {t.linea1 && (

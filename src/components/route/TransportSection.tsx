@@ -10,7 +10,7 @@ interface TransportSectionProps {
 
 const MODE_LABEL: Record<TransportSegment['mode'], string> = {
   flight: 'Vuelo',
-  car: 'Coche',
+  car: 'En coche',
   train: 'Tren',
   bus: 'Autobús',
   ferry: 'Ferry',

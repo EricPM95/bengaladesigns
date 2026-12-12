@@ -6,6 +6,9 @@
 @keyframes vtRays{to{transform:rotate(360deg)}}
 @keyframes vtBurst{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:scale(2.4)}}
 @keyframes vtSpot{0%,100%{opacity:.75}50%{opacity:1}}
+/* (V103a, Design «Mis logros 8 cifras») Los rayos que giran despacio detrás de la medalla de la cabecera de «Todos mis logros». */
+.vt-halo{position:absolute;right:-50px;top:-60px;width:260px;height:260px;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,rgba(243,213,154,0),rgba(243,213,154,.22),rgba(243,213,154,0) 18%,rgba(243,213,154,.18) 36%,rgba(243,213,154,0) 54%,rgba(243,213,154,.2) 72%,rgba(243,213,154,0));-webkit-mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);mask:radial-gradient(circle,transparent 30%,#000 31%,transparent 70%);animation:vtRays 50s linear infinite}
+@media (prefers-reduced-motion: reduce){.vt-halo{animation:none!important}}
 @keyframes vtToast{0%{opacity:0;transform:translate(-50%,10px)}12%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 .vt{font-family:'Geist',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .vt *{box-sizing:border-box}

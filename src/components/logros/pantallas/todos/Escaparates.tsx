@@ -6,7 +6,7 @@ import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
-import { cifrasDeColeccion, numerosDeColeccion } from './numeros'
+import { cifrasDeColeccion, cifrasDeLogros, filasDeCifras, numerosDeColeccion } from './numeros'
 import type { Momento } from '../../../../lib/logros'
 
 const Repetir = lazy(() => import('./Repetir'))
@@ -40,29 +40,43 @@ export function MedallaDeCabecera({ g, tam }: { g: Ganados; tam: number }): Reac
   return x ? <DibujoDeItem item={x} tam={tam} /> : null
 }
 
+/** (V103a, Design «Mis logros 8 cifras» C y D) La cabecera: «N logros conseguidos» (la suma de las cifras) y, debajo, de 5 a 8 cifras en dos filas. [Presumir] NO va aquí (V100c): solo abajo. */
 export function CabeceraDeColeccion({ g }: { g: Ganados }): ReactNode {
   const n = numerosDeColeccion(g)
+  const { porFila, filas } = filasDeCifras(cifrasDeLogros(n))
   return (
-    <div data-cabecera-de-coleccion style={{ margin: '0 16px', flex: 'none', position: 'relative', overflow: 'hidden', borderRadius: 28, background: 'radial-gradient(circle at 80% 10%,#2E3668 0%,#171C3D 45%,#0F1329 100%)', border: '1px solid rgba(243,213,154,.18)', color: '#FFFDF8', padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 22px 36px -24px rgba(10,13,28,.8)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div data-cabecera-de-coleccion style={{ margin: '0 16px', flex: 'none', position: 'relative', overflow: 'hidden', borderRadius: 30, background: 'radial-gradient(120% 110% at 85% 0%,#3A3F66 0%,#232846 45%,#161A2C 100%)', color: '#FFFDF8', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 26px 40px -26px rgba(22,26,44,.9),inset 0 0 0 1px rgba(243,213,154,.28)' }}>
+      <span aria-hidden="true" className="vt-halo" />
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-          <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO_CLARO }}>MI COLECCIÓN</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span data-total-de-coleccion style={{ font: `400 64px/0.9 ${SERIF}`, color: ORO_CLARO }}>{n.total}</span>
-            <span style={{ font: `italic 400 22px/1.05 ${SERIF}`, color: 'rgba(255,253,248,.9)' }}>{n.total === 1 ? 'logro' : 'logros'}<br />{n.total === 1 ? 'conseguido' : 'conseguidos'}</span>
+          <span style={{ font: `600 9.5px ${MONO}`, letterSpacing: '.18em', color: ORO_CLARO }}>MI COLECCIÓN</span>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+            <span data-total-de-coleccion style={{ font: `400 64px/.9 ${SERIF}`, background: 'linear-gradient(180deg,#FFF6D8,#E8C27A 70%,#C99A44)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{n.total}</span>
+            <span style={{ font: `italic 400 22px/1.05 ${SERIF}`, color: 'rgba(255,253,248,.85)' }}>{n.total === 1 ? 'logro' : 'logros'}<br />{n.total === 1 ? 'conseguido' : 'conseguidos'}</span>
           </span>
-          {g.titulo && <span data-titulo-del-resumen style={{ marginTop: 2, padding: '6px 12px', borderRadius: 999, background: 'linear-gradient(135deg,#F6E3B0,#D9B867)', color: '#3A2A08', font: "700 12.5px 'Geist'" }}>{g.titulo.nombre}</span>}
+          {g.titulo && <span data-titulo-del-resumen style={{ minHeight: 26, padding: '4px 12px', borderRadius: 999, background: 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', color: '#4A3510', display: 'flex', alignItems: 'center', font: "700 12px 'Geist'" }}>{g.titulo.nombre}</span>}
         </div>
         <span style={{ flex: 'none', display: 'flex', filter: 'drop-shadow(0 8px 16px rgba(0,0,0,.45))' }}>
-          <MedallaDeCabecera g={g} tam={112} />
+          <MedallaDeCabecera g={g} tam={84} />
         </span>
       </div>
-      <Cifras g={g} />
+      <div data-cifras-de-coleccion={filas.map((f) => f.length).join('+')} style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {filas.map((fila, f) => (
+          <div key={f} data-fila-de-cifras style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+            {fila.map((c) => (
+              <span key={c.etiqueta} data-cifra={c.etiqueta.toLowerCase()} data-cifra-a-cero={c.n === 0 ? '1' : undefined} style={{ flex: `0 0 calc(${100 / porFila}% - 6px)`, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '9px 0', borderRadius: 14, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.22)' }}>
+                <span style={{ font: `400 24px/1 ${SERIF}`, color: c.n === 0 ? 'rgba(255,253,248,.4)' : '#FFFDF8' }}>{c.n}</span>
+                <span style={{ font: `600 7.5px ${MONO}`, letterSpacing: '.03em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: c.n === 0 ? 'rgba(243,213,154,.5)' : 'rgba(243,213,154,.9)' }}>{c.etiqueta}</span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
 
-/** Las cuatro cifras (MEDALLAS, COLEC., SECRETOS, PAÍSES), las mismas de la tarjeta para presumir. */
+/** Las cuatro cifras de la tarjeta para presumir (MEDALLAS, COLEC., SECRETOS, PAÍSES), de la misma cuenta. */
 export function Cifras({ g, grande = false }: { g: Ganados; grande?: boolean }): ReactNode {
   return (
     <div data-cifras-de-coleccion style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>

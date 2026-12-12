@@ -322,7 +322,7 @@ if (va('app')) {
     await app.esp(1500)
     await cerrarAvisos()
     const uno = await J(MIRAR_PERFIL)
-    debe(L['/api/logros/ganados'].cuerpo.total >= 1 && uno.cifras === 4 && uno.porEmpezar.length === 0 && uno.siluetas === 0, 'con-un-logro', `total ${L['/api/logros/ganados'].cuerpo.total}, ${uno.cifras} cifras`)
+    debe(L['/api/logros/ganados'].cuerpo.total >= 1 && uno.cifras >= 5 /* (V103a, cambia a propósito) de 5 a 8 cifras */ && uno.porEmpezar.length === 0 && uno.siluetas === 0, 'con-un-logro', `total ${L['/api/logros/ganados'].cuerpo.total}, ${uno.cifras} cifras`)
     debe(uno.sellos.length === 1 && uno.sellos[0].startsWith('suyo'), 'el-primer-sello-quita-los-de-ejemplo', uno.sellos.join(' | '))
     if (CAPTURAS) await fotosDelPerfil('perfil_con_un_logro')
     await cerrarPerfil()

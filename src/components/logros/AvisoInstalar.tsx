@@ -38,7 +38,7 @@ function Encendido() {
   const pasos = pasosParaInstalar(plataforma, marca.nombre, aviso != null)
   return (
     <div role="dialog" aria-label="Añadir a la pantalla de inicio" data-aviso-instalar className="fixed inset-x-4 bottom-4 z-[80] rounded-2xl border border-text/10 bg-bg-card p-4 shadow-lg">
-      <p className="font-display text-[19px] leading-tight text-text">Añádela a tu pantalla de inicio</p>
+      <p data-titulo-de-hoja="1" className="titulo-de-hoja text-[17px] leading-tight text-text">Añádela a tu pantalla de inicio</p>
       <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13.5px] leading-snug text-text/75">
         {pasos.map((p) => (
           <li key={p}>{p}</li>

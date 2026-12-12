@@ -18,7 +18,7 @@ export type MedioDeExcursion = 'barco' | 'tren' | 'autobus'
 /** (V89) Cómo se va a un lugar: los cuatro medios y «Con una excursión». */
 export type FormaDeIr = MedioDeExcursion | 'coche' | 'excursion'
 export const ORDEN_DE_FORMAS: FormaDeIr[] = ['tren', 'autobus', 'coche', 'barco', 'excursion']
-export const NOMBRE_DE_FORMA: Record<FormaDeIr, string> = { tren: 'Tren', autobus: 'Autobús', coche: 'Coche', barco: 'Ferry', excursion: 'Con una excursión' }
+export const NOMBRE_DE_FORMA: Record<FormaDeIr, string> = { tren: 'Tren', autobus: 'Autobús', coche: 'En coche', barco: 'Ferry', excursion: 'Con una excursión' }
 export interface PuntoDeLlegada { nombre: string; buscar?: string; lat?: number; lng?: number }
 export interface DatosDeUnaForma { salida?: PuntoDeLlegada; llegada?: PuntoDeLlegada; tramos?: { titulo: string; desde: string; hasta: string }[]; fuente?: string }
 /** El lugar de una excursión (Florencia es uno aunque haya dos tours): sus formas reales de llegar y sus imprescindibles. */

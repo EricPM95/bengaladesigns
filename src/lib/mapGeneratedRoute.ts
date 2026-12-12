@@ -457,7 +457,7 @@ const TRAVEL_METHOD_META: Record<string, { label: string }> = {
   train: { label: 'Tren' },
   bus: { label: 'Autobús' },
   taxi: { label: 'Taxi' },
-  car: { label: 'Coche' },
+  car: { label: 'En coche' },
   ferry: { label: 'Ferry' },
 }
 

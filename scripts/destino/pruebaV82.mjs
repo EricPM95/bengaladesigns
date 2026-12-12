@@ -87,7 +87,8 @@ try {
 
   /* N1: la cabecera, los botones y los números */
   const n1 = await J("JSON.stringify({ cifras: [...document.querySelectorAll('[data-cabecera-de-coleccion] [data-cifra]')].map((e) => e.getAttribute('data-cifra') + '=' + e.firstElementChild.textContent), total: document.querySelector('[data-cabecera-de-coleccion] [data-total-de-coleccion]')?.textContent, botones: [...document.querySelectorAll('[data-presumir]')].map((b) => b.getAttribute('data-presumir') + ':' + b.textContent.trim()), tarjetasViajero: document.querySelectorAll('[data-tarjeta-de-viajero]').length, anchoTarjeta: document.querySelector('[data-tarjeta-de-viajero]')?.getBoundingClientRect().width, conBarrita: document.querySelectorAll('[data-tarjeta-de-viajero] [data-barrita-de-viajero]').length })")
-  debe(n1.cifras.length === 4, 'n1-cifras', `las 4 cifras: ${n1.cifras}`)
+  // (V103a, cambia a propósito) De 5 a 8 cifras; las cinco fijas, siempre; y el total es su suma.
+  debe(n1.cifras.length >= 5 && n1.cifras.length <= 8 && ['medallas', 'colecciones', 'emblemas', 'viajero', 'sitios únicos'].every((c) => n1.cifras.some((x) => x.startsWith(c + '='))) && Number(n1.total) === n1.cifras.reduce((t, x) => t + Number(x.split('=')[1]), 0), 'n1-cifras', `de 5 a 8 cifras que suman el total (${n1.total}): ${n1.cifras}`)
   debe(n1.botones.length === 1 && n1.botones[0] === 'abajo:Presumir de mi colección', 'n1-presumir-uno', `(V100c, Eric) [Presumir de mi colección] solo abajo: ${n1.botones}`)
   debe(n1.anchoTarjeta >= 150, 'n1-grandes', `los logros de viajero son más grandes (${n1.anchoTarjeta} px)`)
   debe(n1.conBarrita > 0, 'n1-barrita', `los logros que cuentan llevan su barrita (${n1.conBarrita})`)
@@ -224,7 +225,9 @@ try {
   debe(await esperar("!!document.querySelector('[data-tarjeta-para-presumir]')"), 'p3-abre', '[Presumir de mi colección] abre la tarjeta')
   await a.esp(1200)
   const p3 = await J("JSON.stringify({ cifras: [...document.querySelectorAll('[data-tarjeta-para-presumir] main [data-cifra]')].map((e) => e.getAttribute('data-cifra') + '=' + e.firstElementChild.textContent), total: document.querySelector('[data-tarjeta-para-presumir] [data-total-de-coleccion]')?.textContent, medalla: !!document.querySelector('main [data-emblema-de-tarjeta*=maravilla]'), exclusivos: document.querySelectorAll('main [data-emblema-de-tarjeta]').length, boton: document.querySelector('[data-compartir-coleccion]')?.textContent, orden: true })")
-  debe(JSON.stringify(p3.cifras) === JSON.stringify(n1b.cifras) && p3.total === n1b.total, 'mismos-numeros', `los mismos números en N1 y en la tarjeta: ${n1b.total} ${n1b.cifras} / ${p3.total} ${p3.cifras}`)
+  // (V103a) La tarjeta para presumir sigue con sus cuatro cifras de siempre, de la misma cuenta: mismo total, y medallas y emblemas («secretos») iguales.
+  const valor = (lista, c) => lista.find((x) => x.startsWith(c + '='))?.split('=')[1]
+  debe(p3.total === n1b.total && valor(p3.cifras, 'medallas') === valor(n1b.cifras, 'medallas') && valor(p3.cifras, 'secretos') === valor(n1b.cifras, 'emblemas'), 'mismos-numeros', `los mismos números en N1 y en la tarjeta: ${n1b.total} ${n1b.cifras} / ${p3.total} ${p3.cifras}`)
   const nEx = await J(`${API}.then((m) => JSON.stringify(m.useGanados.getState().datos.exclusivos.length))`)
   // (V96e, a propósito) Ya no salen todos los exclusivos: hasta 4 emblemas, los 4 primeros de la vitrina (o los más especiales).
   debe(p3.exclusivos === 4 && Number(nEx) >= 2, 'p3-cuatro-emblemas', `salen 4 emblemas (${p3.exclusivos}); exclusivos ganados ${nEx}`)

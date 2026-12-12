@@ -4,11 +4,10 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { ICONOS_COMPANIA } from '../../lib/iconosCompania'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { getCapacityWarning, isCompanionFullyResolved, totalCompanionPeople } from '../../lib/companionFlow'
-import { ACCENT, AMBER, Cta, Em, INK, MONO, RadioRow, SERIF, Sheet, Stepper, Title } from './trazoUi'
-import { PREGUNTAR_VEHICULO } from './vehicleFlow'
+import { ACCENT, AMBER, Cta, Em, INK, MONO, SERIF, Sheet, Stepper, Title } from './trazoUi'
 
 const GROUPS: { k: Companion; n: string; d: string; i: string }[] = [
-  { k: 'solo', n: 'Solo', d: 'Tu ritmo, tus reglas', i: ICONOS_COMPANIA.a_mi_aire },
+  { k: 'solo', n: 'A mi aire', d: 'Tu ritmo, tus reglas', i: ICONOS_COMPANIA.a_mi_aire },
   { k: 'couple', n: 'En pareja', d: 'Planes para dos', i: ICONOS_COMPANIA.pareja },
   { k: 'group', n: 'Con amigos', d: 'Planes compartidos', i: ICONOS_COMPANIA.amigos },
   { k: 'family', n: 'En familia', d: 'Todos a bordo', i: ICONOS_COMPANIA.familia },
@@ -24,16 +23,12 @@ interface StepCompanionProps {
 
 /**
  * 04 — Compañía, conectado a lo de siempre: solo y en pareja se resuelven al tocar; en familia (adultos +
- * edad de cada niño) y con amigos (cuántos sois) abren una hoja. Si el vehículo ya elegido se queda
- * pequeño, el mismo aviso de capacidad que antes (companionFlow.ts).
+ * edad de cada niño) y con amigos (cuántos sois) abren una hoja. Con un camper antiguo pequeño, el aviso
+ * de siempre (companionFlow.ts); con coche, ninguno (V103a).
  */
 export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: StepCompanionProps) {
   const archetype = useRouteStore((state) => state.archetype)
   const vehicleType = useRouteStore((state) => state.vehicle_type)
-  const vehicleOwnership = useRouteStore((state) => state.vehicle_ownership)
-  const acknowledged = useRouteStore((state) => state.companion_capacity_acknowledged)
-  const setAcknowledged = useRouteStore((state) => state.setCompanionCapacityAcknowledged)
-
   const destino = useRouteStore((state) => state.destination)
   const setVehicleOwnership = useRouteStore((state) => state.setVehicleOwnership)
   const setVehicleType = useRouteStore((state) => state.setVehicleType)
@@ -57,7 +52,6 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
   const [groupSize, setGroupSize] = useState(answers.companionGroupSize ?? 4)
 
   const pick = (k: Companion) => {
-    setAcknowledged(false)
     if (k === 'solo' || k === 'couple') {
       onChange({ companion: k, companionAdults: undefined, companionChildrenAges: undefined, companionGroupSize: undefined })
       return
@@ -66,9 +60,9 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
     setSheet(k)
   }
 
-  const resolved = isCompanionFullyResolved(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize, archetype, vehicleType, acknowledged, vehicleOwnership)
+  const resolved = isCompanionFullyResolved(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize)
   const total = totalCompanionPeople(answers.companion, answers.companionAdults, answers.companionChildrenAges, answers.companionGroupSize)
-  const warning = getCapacityWarning(archetype, vehicleType, total, vehicleOwnership)
+  const warning = getCapacityWarning(archetype, vehicleType, total)
 
   const summaryOf = (k: Companion) => {
     if (answers.companion !== k) return null
@@ -134,16 +128,7 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
           </button>
         </p>
       )}
-      {warning?.level === 'car_over' && !acknowledged && answers.companion && (answers.companionGroupSize !== undefined || answers.companionChildrenAges !== undefined) && (
-        <div style={{ margin: '0 0 10px', padding: 14, borderRadius: 18, background: 'rgba(166,124,82,.1)', border: '1px solid rgba(166,124,82,.35)' }}>
-          <p style={{ margin: '0 0 6px', font: "400 14px/1.4 'Geist'", color: INK }}>
-            Sois {total} — un coche de alquiler estándar llega hasta 5 personas. ¿Alquilamos más de un coche?
-          </p>
-          <RadioRow label="Varios coches" active={false} onClick={() => setAcknowledged(true)} />
-          {PREGUNTAR_VEHICULO && <RadioRow label="Cambiar a Camper o Autocaravana" active={false} onClick={onChangeVehicle} />}
-          <RadioRow label="Ajustar el número de personas" active={false} onClick={() => setSheet(answers.companion === 'family' ? 'family' : 'group')} />
-        </div>
-      )}
+      {/* (V103a) Sin aviso de «las personas y el coche» (alquiler o propio): cada uno reserva los coches que quiera, como cualquier reserva. */}
       <Cta onClick={onNext} enabled={resolved}>
         Continuar
       </Cta>
@@ -173,7 +158,6 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
             onClick={() => {
               if (sheet === 'family') onChange({ companion: 'family', companionAdults: adults, companionChildrenAges: ages })
               if (sheet === 'group') onChange({ companion: 'group', companionGroupSize: groupSize })
-              setAcknowledged(false)
               setSheet(null)
             }}
           >

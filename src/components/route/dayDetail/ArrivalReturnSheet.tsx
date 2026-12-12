@@ -290,7 +290,7 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
                     <ModeIcon mode={mode} size={20} />
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <h1 className="font-display text-[28px] leading-[1.05] text-text">{title}</h1>
+                    <h1 data-titulo-de-hoja="1" className="titulo-de-hoja text-[25px] leading-[1.15] text-text">{title}</h1>
                     <p className="text-[13px] text-text/60">{arrival ? medio.textos.llegada_sub : medio.textos.vuelta_sub}</p>
                     {/* (LL parte 2) Sin pase la tarjeta de llegada solo INFORMA, sin mover nada: «Con tu vuelo estarás libre hacia las 17:30». */}
                     {arrival && !pago && time && mode === 'avion' && fraseLibre && <p className="text-[13px] text-text/70" data-libre-hacia>{fraseLibre}</p>}

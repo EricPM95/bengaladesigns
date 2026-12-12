@@ -24,7 +24,7 @@ console.log('1. El servidor y el código')
   debe(/empezadas/.test(gan) && /pedazos: \{ ganados: pedazosGanados/.test(gan) && /avance: posibles > 0 \? hechos \/ posibles : 0/.test(gan), 'números', 'cada destino manda sus colecciones empezadas, sus pedazos y el % del destino ENTERO (pedazos y emblemas ganados entre el total)')
   const lista = leer('src/components/logros/pantallas/todos/TodosLista.tsx')
   debe(!/Sello de \$\{NOMBRE_DE_GRADO/.test(lista) && /nombre_grado/.test(lista), 'medalla', 'la tarjeta dice la medalla del destino como la hoja de logros (nombre y grado), no «Sello de plata»')
-  debe(/data-selector-destinos-paises/.test(lista) && /data-cabecera-de-coleccion/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')) && /#171C3D/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')), 'diseño', '(V82) el selector pequeño «Destinos / Países» y la tarjeta oscura de arriba (CabeceraDeColeccion, azul noche)')
+  debe(/data-selector-destinos-paises/.test(lista) && /data-cabecera-de-coleccion/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')) && /#232846/.test(leer('src/components/logros/pantallas/todos/Escaparates.tsx')), 'diseño', '(V82) el selector pequeño «Destinos / Países» y la tarjeta oscura de arriba (CabeceraDeColeccion, azul noche)')
 }
 
 /* ───────── 2. En pantalla ───────── */
@@ -85,7 +85,7 @@ try {
     const llaves = /\\{[a-z_]+\\}/i.test(d.innerText)
     return { fondo: cs.backgroundColor + ' ' + cs.backgroundImage, texto: caja.innerText.split(String.fromCharCode(10)).join(' | '), tiles, selector: sel?.innerText.split(String.fromCharCode(10)).join(' · '), llaves, maravillas: Boolean(d.querySelector('[data-maravillas]')) }
   })()`)
-  debe(/(28, 34, 48|23, 28, 61)/.test(resto.fondo) && /logros?\s*\|?\s*conseguidos?/.test(resto.texto), 'arriba', `la tarjeta oscura con «N logros conseguidos» (${resto.texto})`)
+  debe(/(28, 34, 48|23, 28, 61|35, 40, 70)/.test(resto.fondo) /* (V103a) el azul noche de «Mis logros 8 cifras» */ && /logros?\s*\|?\s*conseguidos?/.test(resto.texto), 'arriba', `la tarjeta oscura con «N logros conseguidos» (${resto.texto})`)
   debe(resto.selector === 'Destinos · Países', 'selector', `el selector de dos opciones (${resto.selector})`)
   debe(resto.tiles.length >= 4 && resto.tiles.every((t) => t[0] === resto.tiles[0][0] && t[1] >= 236) && resto.tiles[0][0] >= 120, 'viajero', `(V82) los logros de viajero, todos del mismo ancho (156) y de al menos 236 de alto (la altura es un mínimo: si el nombre es largo, la tarjeta crece) (${resto.tiles.length}: ${JSON.stringify(resto.tiles.slice(0, 3))}, altos ${[...new Set(resto.tiles.map((t) => t[1]))].join('/')})`)
   debe(resto.maravillas && !resto.llaves, 'resto', 'las 7 maravillas y ningún texto con {…}')
