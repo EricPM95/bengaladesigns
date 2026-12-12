@@ -175,3 +175,21 @@ Windows reinició el PC solo a las 06:35 para instalar una actualización. Cort�
 10. **Iconos de «¿Con quién viajas?»** (mochila, corazón, adulto con niño, copas).
 
 Las preguntas para ti, por tanda, en `PREGUNTAS_NOCHE_11DIC.md`.
+
+---
+# V103a · «Mis logros» con todo contado (12-dic)
+
+1. **«Mis logros» cuenta TODO**
+   - Las 8 cifras en su orden, 5 siempre y 3 solo cuando hay alguno, filas automáticas, ceros apagados, sin iconos — ✅ HECHO. `pruebaV103a` y capturas con 0, 1, 5 y 8 a 390 y 360.
+   - La misma cuenta en el Perfil y en «Todos mis logros», con el total; «Presumir» solo abajo — ✅ HECHO. ❓ 1: «Presumir de mi colección» sigue con sus cuatro cifras.
+   - `pruebaV82` y `pruebaV96c` al día — ✅ HECHO.
+2. **Tus respuestas**
+   - «Solo» → «A mi aire» — ✅ HECHO.
+   - Logo dibujado en la bienvenida — ✅ HECHO (captura).
+   - Fuera el aviso de personas y coche — ✅ HECHO.
+   - «En coche» donde decía «Coche» o «Tu coche» para el transporte — ✅ HECHO. El bloque «Coche» de RESERVAS no se ha cambiado (❓ 3).
+   - Hojas de logros y avisos en Geist — ✅ HECHO (comprobado en el código; no capturada cada hoja). ❓ 4.
+3. **Fotos de Lanzarote en EXPLORAR** — ✅ HECHO. Sin crédito ni metadatos; las de Wikimedia fuera de «Créditos». ❓ 2: la tarjeta de la piscina se llama «Hoteles».
+
+**Pasan, con 0 fallos:** `pruebaV103a` 71 · `pruebaJutrip` 130 · `pruebaV82` 55 · `pruebaV96c` 38 · `pruebaV93c` 120 · `pruebaV102e` 66.
+**Commit:** el de «V103a». No se usó el Supabase real. Preguntas en `PREGUNTAS_V103.md`.
