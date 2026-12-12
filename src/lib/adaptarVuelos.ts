@@ -537,7 +537,7 @@ export async function alCambiarElVuelo(cambio: CambioDeVuelo): Promise<void> {
   acumulados = []
   const inicial = useRouteStore.getState().route
   if (!inicial) return
-  // (LZ2a) Lanzarote: elegir la zona rehace cada día desde la zona del viajero (solo con pase; lo gratis usa la zona más lejana).
+  // (LZ2a) Lanzarote: elegir la zona rehace cada día desde la zona del viajero (solo con pase; lo gratis usa la salida por defecto del destino, V103b).
   // (V86h) En fila: primero la zona y DESPUÉS los vuelos, sobre la ruta ya adaptada (se lee cuando le toca).
   if (esDestinoDeCoche(inicial.destination) && cambios.some((otro) => otro.que === 'zona')) await adaptarDiasDeCoche()
   if (mia !== ultimaPeticion) return
@@ -631,7 +631,7 @@ let adaptandoCoche = false
 
 /**
  * Lanzarote con pase: rehace CADA día con `zona`+`pase`+`coche` (contrato `docs/dias/_estado_lz2a_contrato.md`, cambio 1) por `/api/rebuild-day`: la ida, la vuelta, la hora de salir y la cena cerca
- * (con restaurantes) salen de la zona del viajero. Sin pase o sin zona no hace nada (la ruta de todos, desde la zona más lejana). Un solo `[Deshacer]`; lo que el viajero cambió a mano no se pisa.
+ * (con restaurantes) salen de la zona del viajero. Sin pase o sin zona no hace nada (la ruta de todos, desde la salida por defecto del destino: Arrecife en Lanzarote). Un solo `[Deshacer]`; lo que el viajero cambió a mano no se pisa.
  * Devuelve cuántos días ha cambiado.
  */
 export function adaptarDiasDeCoche(opciones: { cambioDeCoche?: boolean } = {}): Promise<number> {

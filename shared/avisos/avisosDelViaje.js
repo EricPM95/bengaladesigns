@@ -17,6 +17,7 @@
  * la cuenta de qué avisos del tiempo tocan (`avisosDelTiempoDeUnDia`, puerto de `calcularAvisos` de src/lib/avisosDelTiempo.ts, que es TypeScript y el servidor no lo puede leer): la prueba comprueba que dan lo mismo.
  */
 import { sunsetMinutesOn } from '../routeEngine/sunset.js'
+import { alCuarto } from '../viaje/horaDeSalir.js'
 import { articuloDe, limpiarNombre } from '../logros/articulos.js'
 import { ATARDECER, BUENOS_DIAS, codificarAviso, LLEGADA, LLUVIA_SEGURA_PCT, ponerNombre, TIEMPO, TURNO, VUELTA } from './textosDeNotificaciones.js'
 
@@ -108,7 +109,7 @@ export function paradasDelDia(day) {
 /** «La Graciosa (excursión)» → «La Graciosa»; «Fuego y mar: el sur volcánico» → «Fuego y mar» (sin lo que va entre paréntesis ni detrás de los dos puntos: la frase ya lleva los suyos). */
 export const tituloDelDia = (day) => String(day?.curatedTitle || day?.title || '').replace(/\s*\([^)]*\)\s*/g, ' ').split(':')[0].replace(/\s+/g, ' ').trim()
 
-/** La hora de salir de casa del día, en minutos: la del motor de coche (`coche.ida.salir`, o «Sal de casa a las…» del texto); sin coche, la de la primera parada. */
+/** La hora de salir de casa del día, en minutos: la del motor de coche (`coche.ida.salir`, o «Sal del alojamiento a las…» del texto); sin coche, la de la primera parada. */
 export function salidaDeCasaDelDia(day) {
   const ida = day?.coche?.activo !== false ? day?.coche?.ida : null
   const delMotor = aMin(ida?.salir) ?? aMin(/(\d{1,2}:\d{2})/.exec(day?.coche?.salir_texto ?? '')?.[1])
@@ -299,7 +300,11 @@ function nombreDelAtardecer(datos, sitio) {
 }
 
 /** La hora de salir hacia el aeropuerto que da el motor (en minutos), o null. */
-const saleAlAeropuerto = (v) => aMin(v?.sale) ?? (aMin(v?.limite_t1) != null && Number.isFinite(v?.minutos) ? aMin(v.limite_t1) - v.minutos : null)
+// (V103b) Al cuarto de hora hacia abajo, la misma hora que dicen HOY y DÍAS.
+const saleAlAeropuerto = (v) => {
+  const sale = aMin(v?.sale) ?? (aMin(v?.limite_t1) != null && Number.isFinite(v?.minutos) ? aMin(v.limite_t1) - v.minutos : null)
+  return sale == null ? null : alCuarto(sale)
+}
 
 /* ---------------------------------------------------------------- La lista de avisos del viaje */
 const PRIORIDAD = { llegada: 0, vuelta_salir: 1, vuelta_manana: 1, turno: 2, manana: 3, tiempo_noche: 4, atardecer: 5 }
@@ -379,7 +384,7 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
         poner('manana', fecha, min, fecha, (grupo) => {
           const frases = {
             tiempo: () => fraseDelTiempo(avisosDeHoy, 'hoy', { grupo, datos }),
-            excursion: () => BUENOS_DIAS.excursion(grupo, { lugar: tituloDelDia(day), hora: salir > min ? horaCorta(salir) : null }),
+            excursion: () => BUENOS_DIAS.excursion(grupo, { lugar: tituloDelDia(day), hora: salir > min ? horaCorta(alCuarto(salir)) : null }),
             reserva: () => BUENOS_DIAS.reserva(grupo, { sitio: dichas[0], hora: horaCorta(primeraFija.min), llegada: horaCorta(primeraFija.min - LLEGAR_ANTES_MIN) }),
             primero: () => BUENOS_DIAS.primerDia({ destino, primera: dichas[0] }),
             vacio: () => BUENOS_DIAS.sinParadas(),

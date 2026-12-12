@@ -8,9 +8,10 @@
 const hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m }
 export const CONSTANTES_LL = { salir_aeropuerto_min: 45, recoger_coche_min: 60, instalarse_min: 60, devolver_coche_min: 30, aeropuerto_min: 120 }
 
-/** La zona de la que se cuenta: la del viajero; sin zona, la que tiene el trayecto más largo desde el aeropuerto. */
-export function zonaParaLlegada({ coche, zona, zonas }) {
+/** La zona de la que se cuenta: la del viajero; sin zona, la de salida por defecto del destino (V103b); solo si no la dice, la del trayecto más largo desde el aeropuerto. */
+export function zonaParaLlegada({ coche, zona, zonas, porDefecto = null }) {
   if (zona && coche.tiene(zona)) return zona
+  if (porDefecto && coche.tiene(porDefecto)) return porDefecto
   return [...zonas].filter((z) => coche.tiene(z)).sort((a, b) => coche.min('aeropuerto_ace', b) - coche.min('aeropuerto_ace', a))[0] ?? null
 }
 
@@ -48,9 +49,9 @@ export function filaDeVueltaLL(vueloMin) {
  * El plan de la llegada: { aterrizaMin, horaUtil, fila, zona, absorbe ('D3'|'D4'|null), nocheLlegada }.
  * `aterriza` 'HH:MM'. null si no hay hora.
  */
-export function planDeLlegadaLL({ aterriza, alquiler = true, coche, zona, zonas, sol, k = CONSTANTES_LL, recogida = null }) {
+export function planDeLlegadaLL({ aterriza, alquiler = true, coche, zona, zonas, sol, k = CONSTANTES_LL, recogida = null, porDefecto = null }) {
   if (!/^\d{1,2}:\d{2}$/.test(String(aterriza ?? ''))) return null
-  const z = zonaParaLlegada({ coche, zona, zonas })
+  const z = zonaParaLlegada({ coche, zona, zonas, porDefecto })
   if (!z) return null
   const aterrizaMin = hm(aterriza)
   const recogidaMin = /^\d{1,2}:\d{2}$/.test(String(recogida ?? '')) ? hm(recogida) : null
@@ -64,9 +65,9 @@ export function planDeLlegadaLL({ aterriza, alquiler = true, coche, zona, zonas,
  * El plan de la vuelta: { vueloMin, fila, zona, salirAntesMin, salirMin, limiteT1 (hora tope de estar con el coche devuelto en la T1), d3Corto }.
  * `d3Corto`: con el vuelo a las 17:00 o más tarde y el D3 aún dentro del viaje, su versión corta va el día de vuelta.
  */
-export function planDeVueltaLL({ vuelo, coche, zona, zonas, salirAntesPorZona = {}, salirAntesDefecto = 165, k = CONSTANTES_LL, devolucion = null }) {
+export function planDeVueltaLL({ vuelo, coche, zona, zonas, salirAntesPorZona = {}, salirAntesDefecto = 165, k = CONSTANTES_LL, devolucion = null, porDefecto = null }) {
   if (!/^\d{1,2}:\d{2}$/.test(String(vuelo ?? ''))) return null
-  const z = zonaParaLlegada({ coche, zona, zonas })
+  const z = zonaParaLlegada({ coche, zona, zonas, porDefecto })
   const vueloMin = hm(vuelo)
   const salirAntesMin = (z && salirAntesPorZona[z]) ?? salirAntesDefecto
   // (6-nov) Con la hora de devolución de la reserva del coche, el coche tiene que estar devuelto ANTES de esa hora: si es más temprana que la que sale del vuelo, manda la de la reserva.

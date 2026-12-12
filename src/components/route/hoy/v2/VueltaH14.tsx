@@ -11,6 +11,7 @@ import type { MitadDeHoy } from '../llegadaVuelta'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 import type { Reservation } from '../../../../lib/bookings'
 import { puntoDeEstacion } from '../../../../lib/escalasYUnion'
+import { horaAlCuarto } from '../../../../../shared/viaje/horaDeSalir.js'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useBillete } from '../../../../hooks/useBillete'
@@ -18,29 +19,30 @@ import { useBillete } from '../../../../hooks/useBillete'
 const ORO_CLARO = '#F3D88F'
 
 /** Lo que Lanzarote trae del motor en `planVuelta` (la hora del vuelo, la hora límite del coche en la T1, a qué hora se sale de la zona y a cuál se llega a la T1). */
-function datosDeCoche(route: Route, day: DayPlan): { hora: string | null; hasta: string | null; trayectoMin: number | null; limiteT1: string | null } {
+function datosDeCoche(route: Route, day: DayPlan): { hora: string | null; hasta: string | null; hastaExacta: string | null; trayectoMin: number | null; limiteT1: string | null } {
   const texto = (x: unknown): string | null => (typeof x === 'string' && /^\d{1,2}:\d{2}/.test(x) ? x : null)
   // El día de vuelta del motor de coche trae lo suyo en `day.coche.vuelta` (sale de la zona, minutos hasta la T1 y hora límite); si no, lo del plan de la vuelta.
   const dv = day.coche?.activo ? day.coche.vuelta : null
-  if (dv?.al_aeropuerto) return { hora: texto(route.departureFlightTime), hasta: texto(dv.sale), trayectoMin: Number.isFinite(dv.minutos) ? dv.minutos : null, limiteT1: texto(dv.limite_t1) }
+  // (V103b) La hora de salir, al cuarto de hora hacia abajo (`hastaExacta` es la del motor, para saber si las paradas caben). Los minutos de trayecto se cuentan antes de redondear.
+  if (dv?.al_aeropuerto) return { hora: texto(route.departureFlightTime), hasta: horaAlCuarto(texto(dv.sale)), hastaExacta: texto(dv.sale), trayectoMin: Number.isFinite(dv.minutos) ? dv.minutos : null, limiteT1: texto(dv.limite_t1) }
   const v = (route.planVuelta ?? {}) as Record<string, unknown>
   const sale = texto(v.salir_de_la_zona)
   const llega = texto(v.llegas_t1)
   const a = minutosDe(sale)
   const b = minutosDe(llega)
-  return { hora: texto(v.hora), hasta: sale, trayectoMin: a != null && b != null && b > a ? b - a : null, limiteT1: texto(v.limite_t1) }
+  return { hora: texto(v.hora), hasta: horaAlCuarto(sale), hastaExacta: sale, trayectoMin: a != null && b != null && b > a ? b - a : null, limiteT1: texto(v.limite_t1) }
 }
 
 /**
  * (V57) La hora del vuelo y a qué hora hay que salir hacia el aeropuerto/estación/puerto (`hasta`), con el trayecto y el margen. UNA sola cuenta para la tarjeta, el aviso de «hoy no te da tiempo» y el «Buen viaje».
  * Sin consultas a Supabase: todo sale del viaje y de los datos del destino en memoria.
  */
-export function datosDeLaSalida({ route, day, mitad, info, tren }: { route: Route; day: DayPlan; mitad: MitadDeHoy; info: ArrivalInfo; /** (V76) El tren o autobús UNIDO a la vuelta (de RESERVAS): la hora de salir sale de la hora de ese tren (del alojamiento a la ESTACIÓN), no de la del vuelo. */ tren?: Pick<Reservation, 'time' | 'origen' | 'kind'> | null }): { hora: string | null; hasta: string | null; trayectoMin: number | null; sitio: string | null; margen: string | null; limiteT1: string | null; sinTiempo: boolean; /** (V76) true = `hasta` y `trayectoMin` cuentan hasta la estación del tren unido. */ viaEstacion?: boolean } {
+export function datosDeLaSalida({ route, day, mitad, info, tren }: { route: Route; day: DayPlan; mitad: MitadDeHoy; info: ArrivalInfo; /** (V76) El tren o autobús UNIDO a la vuelta (de RESERVAS): la hora de salir sale de la hora de ese tren (del alojamiento a la ESTACIÓN), no de la del vuelo. */ tren?: Pick<Reservation, 'time' | 'origen' | 'kind'> | null }): { hora: string | null; hasta: string | null; trayectoMin: number | null; sitio: string | null; margen: string | null; limiteT1: string | null; sinTiempo: boolean; /** (V103b) La del motor sin redondear (solo en coche). */ hastaExacta?: string | null; /** (V76) true = `hasta` y `trayectoMin` cuentan hasta la estación del tren unido. */ viaEstacion?: boolean } {
   const d = datosDelDiaDeVuelta({ modo: (mitad.mode === 'coche' ? 'avion' : mitad.mode) as MedioDeLaVuelta, hora: mitad.hora, punto: mitad.point, medio: medioOf(info, mitad.mode), info, zonaId: route.accommodationZone ?? null })
   if (esDestinoDeCoche(route.destination)) {
     // Con el día de vuelta del motor (tras Reorganizar) manda su hora y su límite del coche; sin él NO se inventa la hora de salir (el motor de coche cuenta distinto: carretera, devolver el coche, T1): hasta que reorganice, solo «Devuelve el coche en la T1».
     const c = datosDeCoche(route, day)
-    return { hora: c.hora ?? mitad.hora, hasta: c.hasta, trayectoMin: c.trayectoMin, sitio: 'aeropuerto', margen: textoDelMargen(120), limiteT1: c.limiteT1, sinTiempo: false }
+    return { hora: c.hora ?? mitad.hora, hasta: c.hasta, hastaExacta: c.hastaExacta, trayectoMin: c.trayectoMin, sitio: 'aeropuerto', margen: textoDelMargen(120), limiteT1: c.limiteT1, sinTiempo: false }
   }
   // (V76) Con un tren o autobús unido a la vuelta, se sale para coger el tren: lo que cuenta es el trayecto del alojamiento a su estación y la hora de ese tren (con sus 30 min de margen); el margen que se dice del vuelo sigue siendo el del vuelo.
   if (tren && minutosDeUnaHora(tren.time) != null && mitad.mode !== 'coche') {

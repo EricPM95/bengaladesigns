@@ -284,7 +284,8 @@ export interface TrayectoCoche {
 export interface CocheDelDia {
   activo: boolean
   pase?: boolean
-  desde?: 'zona' | 'zona_mas_lejana'
+  /** 'zona_mas_lejana' solo lo llevan los viajes creados antes de la V103b (ver `migrarSalidaPorDefecto.ts`). */
+  desde?: 'zona' | 'zona_mas_lejana' | 'zona_por_defecto'
   zona?: { id: string; nombre: string }
   ida?: { minutos: number; km: number; aparcar_min?: number; salir?: string; destino?: PuntoDeTrayecto; maps_url?: string } | null
   vuelta?: { minutos: number; km: number; sale?: string; llegas?: string; origen?: PuntoDeTrayecto; maps_url?: string; al_aeropuerto?: boolean; limite_t1?: string } | null

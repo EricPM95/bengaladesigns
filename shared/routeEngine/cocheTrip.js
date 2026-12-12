@@ -9,6 +9,7 @@
  * del alojamiento. Roma no pasa por aquí.
  */
 import { sunsetFor } from './sunset.js'
+import { alCuarto } from '../viaje/horaDeSalir.js'
 
 const hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m }
 const fh = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`
@@ -48,6 +49,9 @@ export function crearCoche({ matriz, paradas }) {
   }
   return { min, km, aparcar, punto, tiene, park, zonas }
 }
+
+/** (V103b) El punto de salida por defecto de un destino en coche, o null si no lo dice (o no está en su tabla). */
+export const zonaPorDefecto = (cfg, coche) => (cfg?.zona_salida_por_defecto && coche.tiene(cfg.zona_salida_por_defecto) ? cfg.zona_salida_por_defecto : null)
 
 const mapsUrl = (p) => (p ? `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving` : null)
 
@@ -378,7 +382,7 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   const reales = pasosTodos.filter((s) => s.comida || s.p)
   if (!reales.some((s) => !s.comida) && !(esLL || esV)) return null
 
-  // La zona de salida: con pase, la del viajero; sin pase (o «no sé»), la que más coche suma ese día (la ruta es igual para todos).
+  // La zona de salida: con pase, la del viajero; sin pase (o «no sé»), la de salida por defecto del destino (V103b).
   const ZONAS = ZONAS_COCHE.filter((z) => coche.tiene(z))
   const desdeMin = esLL ? ll.horaUtil : esV ? 9 * 60 : null
   const medir = (pasos, z) => medirDia({ pasos, zona: z, coche, domingo, sol, margenTurno, llegadaMin, origenLlegada: llegadaMin != null && coche.tiene('aeropuerto_ace') ? 'aeropuerto_ace' : null, desdeMin, destinoFinal: esV ? 'aeropuerto_ace' : null, limiteFin: esV ? vl.limiteT1 : null })
@@ -389,7 +393,10 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   // Los opcionales salen solos si no caben.
   let pasos = reales
   const quitados = []
-  const zonaDe = (ps) => (zonaLL ?? (zonaConocida ? zona : zonaMasLejana(ps)))
+  // (V103b) Sin zona (o sin pase) se cuenta TODO desde el punto de salida por defecto del destino (`destination_config.zona_salida_por_defecto`; Lanzarote: Arrecife): las horas, las líneas «En coche» y la hora de salir.
+  // La zona más lejana del día queda solo como red para un destino que no diga la suya.
+  const porDefecto = zonaPorDefecto(cfg, coche)
+  const zonaDe = (ps) => (zonaLL ?? (zonaConocida ? zona : (porDefecto ?? zonaMasLejana(ps))))
   // (V100b, decisión 3: la hora de la comida nunca quita nada del día.)
   const malo = (r) => r.problemas.filter((p) => p.tipo !== 'salida' && p.tipo !== 'comida').length > 0 || r.coche_min > tope
   let zonaUsada = zonaDe(pasos)
@@ -534,12 +541,12 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   const cocheDia = sinCoche
     ? { activo: false, modo: null, pase: Boolean(pase), desde: null, zona: null, ida: null, vuelta: null, coche_min: 0, coche_con_aparcar_min: 0, tope_min: tope, aviso_tope: null }
     : {
-      activo: true, modo: 'car', pase: Boolean(pase), desde: zonaConocida || zonaLL ? 'zona' : 'zona_mas_lejana', zona: { id: zonaUsada, nombre: zonaNombre },
+      activo: true, modo: 'car', pase: Boolean(pase), desde: zonaConocida ? 'zona' : 'zona_por_defecto', zona: { id: zonaUsada, nombre: zonaNombre },
       ida: { minutos: r.ida, km: r.kmIda, aparcar_min: r.ap0, salir: fh(r.salir), desde_aeropuerto: r.desdeAeropuerto, destino: p0, maps_url: mapsUrl(p0) },
       vuelta: { minutos: r.vuelta, km: r.kmVuelta, sale: fh(r.finDia), llegas: fh(r.finDia + r.vuelta), origen: vueltaPunto, maps_url: mapsUrl(vueltaPunto), ...(esV ? { al_aeropuerto: true, limite_t1: fh(vl.limiteT1) } : {}) },
       coche_min: r.coche_min, coche_con_aparcar_min: r.con_aparcar_min, tope_min: tope,
       aviso_tope: r.coche_min > tope ? { minutos_de_mas: r.coche_min - tope, texto: `Hoy conduces unas ${Math.floor(r.coche_min / 60)} h ${String(r.coche_min % 60).padStart(2, '0')} min: pasa ${r.coche_min - tope} min de las 3 h.` } : null,
-      salir_texto: r.desdeAeropuerto ? `Sales del aeropuerto a las ${fh(r.salir)}` : `Sal de casa a las ${fh(r.salir)}`,
+      salir_texto: r.desdeAeropuerto ? `Sales del aeropuerto a las ${fh(r.salir)}` : `Sal del alojamiento a las ${fh(r.salir)}`,
     }
   const coche_zonas = Object.fromEntries(ZONAS.map((z) => { const m = medir(pasos, z); return [z, { salir: fh(m.salir), coche_min: m.coche_min, llegas: fh(m.regreso) }] }))
 
@@ -571,7 +578,7 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
     d3_corto: Boolean(d3Vuelta), avisos: avisos.map((a) => ({ id: `vuelo_${a.tipo}`, texto: a.texto })),
     tarjeta: stops.length ? null : {
       titulo: 'Hoy vuelves a casa',
-      texto: `Tu vuelo sale a las ${fh(vl.vueloMin)}. Sal de tu alojamiento a las ${fh(vl.salirMin)} y ten el coche en la T1 antes de las ${fh(vl.limiteT1 + (datos.ll?.constantes?.devolver_coche_min ?? 30))}.`,
+      texto: `Tu vuelo sale a las ${fh(vl.vueloMin)}. Sal de tu alojamiento a las ${fh(alCuarto(vl.salirMin))} y ten el coche en la T1 antes de las ${fh(vl.limiteT1 + (datos.ll?.constantes?.devolver_coche_min ?? 30))}.`,
       desde_tu_zona: { texto: `Desde ${zonaNombre}: ${coche.min(zonaUsada, 'aeropuerto_ace')} min en coche hasta el aeropuerto, más 30 min para repostar y devolver el coche y 2 h de margen.`, zona: zonaUsada, zona_nombre: zonaNombre, sin_zona: !zonaConocida },
       ver_como_ir: { texto: 'Cómo llegar al aeropuerto', abre: 'ficha_de_vuelta' },
       explorar: { texto: 'Si te sobra tiempo antes de salir', boton: 'Ver qué hay cerca', abre: 'explorar_monumentos', cerca_de_mi: true },
@@ -685,14 +692,14 @@ function civitatisDe(civ, nombre, dayId) {
 
 function excursionDia({ base, dia, coche, zona, pase, sinCoche, sin_coche, datos, destData, semana = null }) {
   const destinoId = dia.id === 'DG' ? 'orzola_puerto_de_la_graciosa' : 'puerto_de_playa_blanca'
-  const z = pase && zona && coche.tiene(zona) ? zona : 'costa_teguise'
+  const z = pase && zona && coche.tiene(zona) ? zona : (zonaPorDefecto(destData.destination_config ?? {}, coche) ?? 'costa_teguise')
   const un = dia.partes?.unica ?? {}
   const p = coche.punto(destinoId)
   const ida = coche.min(z, destinoId), vuelta = ida
   const cocheDia = sinCoche
     ? { activo: false, modo: null, pase: Boolean(pase), ida: null, vuelta: null, coche_min: 0, coche_con_aparcar_min: 0, tope_min: destData.destination_config?.tope_coche_dia_min ?? 180, aviso_tope: null }
     : {
-      activo: true, modo: 'car', pase: Boolean(pase), desde: pase && zona ? 'zona' : 'zona_mas_lejana', zona: { id: z, nombre: coche.zonas.get(z)?.nombre ?? z },
+      activo: true, modo: 'car', pase: Boolean(pase), desde: pase && zona && coche.tiene(zona) ? 'zona' : 'zona_por_defecto', zona: { id: z, nombre: coche.zonas.get(z)?.nombre ?? z },
       ida: { minutos: ida, km: coche.km(z, destinoId), aparcar_min: coche.aparcar(destinoId, false), salir: dia.id === 'DG' ? fh(hm('10:00') - 30 - ida - coche.aparcar(destinoId, false)) : null, destino: p, maps_url: mapsUrl(p) },
       vuelta: { minutos: vuelta, km: coche.km(destinoId, z), sale: dia.id === 'DG' ? '17:30' : null, llegas: dia.id === 'DG' ? fh(hm('17:30') + vuelta) : null, origen: coche.punto(z), maps_url: mapsUrl(coche.punto(z)) },
       coche_min: ida + vuelta, coche_con_aparcar_min: ida + vuelta + coche.aparcar(destinoId, false), tope_min: destData.destination_config?.tope_coche_dia_min ?? 180, aviso_tope: null,

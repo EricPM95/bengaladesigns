@@ -4,6 +4,8 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
+import { LineaDeSalida } from '../LineaDeSalida'
+import { horaAlCuarto } from '../../../../shared/viaje/horaDeSalir.js'
 import type { DayTravelInfo } from '../../../lib/dayTravelInfo'
 import type { ConnectorInfo, TransportMode } from '../../../lib/mockDayDetail'
 import { addDaysToIso } from '../../../lib/dateRange'
@@ -455,7 +457,7 @@ export function DayDetailPanel({
   const esElDiaDeHoy = Boolean(route) && getTodayTripContext(route!, diaSimuladoDeHoy ?? undefined)?.day.id === day.id
   const datosDeVueltaBase = tarjetaUltimoDia ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
   // (V87, 5) En un destino en coche, UNA sola cuenta (la de HOY, `datosDeLaSalida`): «hasta las …» es la hora de SALIR del motor de coche (`coche.vuelta.sale`), no la de la tabla del aeropuerto; así no se contradice con «devuelve el coche antes de las …».
-  const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? String(day.coche.vuelta.sale) : null
+  const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? horaAlCuarto(String(day.coche.vuelta.sale)) : null
   const datosDeVuelta = datosDeVueltaBase && salidaDelCoche ? { ...datosDeVueltaBase, hasta: datosDeVueltaBase.sinTiempo ? null : salidaDelCoche, sale: salidaDelCoche, margen: datosDeVueltaBase.margen } : datosDeVueltaBase
   /** «+ AÑADIR VUELO» y «Editar»: a Reservas, al bloque «Llegada y vuelta» (de pago), con la mitad que se pide abierta. */
   const goToBooking = (which: 'llegada' | 'vuelta') => {
@@ -1323,7 +1325,9 @@ export function DayDetailPanel({
         {/* Por qué hoy se madruga: una línea discreta, no un banner — es una explicación, no una
             decisión que haya que tomar. */}
         {showsRoute && day.dayNotice && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{day.dayNotice}</p>}
-        {/* (LZ2a) Destinos de coche: salir de casa, el aviso de 3 h, «¿Sin coche?» y los opcionales quitados. */}
+        {/* (V103b) «Sal del alojamiento a las…», la misma línea que en HOY. */}
+        {showsRoute && !enExcursion && <LineaDeSalida route={route} day={day} />}
+        {/* (LZ2a) Destinos de coche: la ida, el aviso de 3 h y los opcionales quitados. */}
         {showsRoute && <CabeceraDelDiaCoche day={day} />}
         {/* (Tanda 10M: «Hoy el sol se pone a las…» ya no sale en la cabecera del día de DÍAS; la puesta de sol queda para HOY.) */}
         {/* "Volver al día original" va en el menú "···" del día (PROMPT_UI, Parte 2). */}

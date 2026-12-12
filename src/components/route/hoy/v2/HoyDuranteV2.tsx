@@ -69,7 +69,7 @@ import { esDiaRecienReorganizado } from '../../../../lib/reorganizarDia'
 import { useReorganizarStore } from '../../../../store/useReorganizarStore'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { useUbicacionHoy } from './useUbicacionHoy'
-import { cuentaDelDia, horaCorta, mananaH13, minutosDe, salidaDeCasa, trayectoHasta } from '../../../../lib/hoyParada'
+import { cuentaDelDia, horaCorta, mananaH13, minutosDe, trayectoHasta } from '../../../../lib/hoyParada'
 import { esDestinoDeCoche } from '../../../../lib/experienceCategoryBank'
 import { abrirAvisoPase } from '../../../../lib/avisoPase'
 import { nombreDelPase } from '../../../../lib/nombrePase'
@@ -88,6 +88,9 @@ import { AvisoDeAbajoHost } from './AvisoDeAbajo'
 import { LugaresPendientes } from './LugaresPendientes'
 import { VolverAlAlojamiento } from './VolverAlAlojamiento'
 import { puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { salidaDelDia } from '../../../../lib/horaDeSalir'
+import { catalogoEnMemoria } from '../../../../lib/destinationPlacesApi'
+import { LineaDeSalida } from '../../LineaDeSalida'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { marcarDicho, yaDicho } from '../../../../lib/avisosUnaVez'
 import { AVISO_SALTADA, cerradasDeHoy, pendientesDelViaje } from '../../../../lib/hoyPendientes'
@@ -420,10 +423,9 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const diaDeManana = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric' }).format(isoToLocalDate(addDaysToIso(dateIso, 1)))
   const reservaSiguiente = siguiente ? reservaDe(siguiente) : null
   const cuenta = cuentaDelDia(paradas)
-  // H6 (por la mañana): con el pase y la zona (o el coche), antes de la hora de salir y sin nada hecho aún.
-  const salidaManana = conPaseOPrueba && siguiente && vistas === 0 && !esLlegada && !esVuelta ? salidaDeCasa({ day, primera: siguiente, zona: zonaCoords, enCoche }) : null
-  const minSalida = salidaManana ? minutosDe(salidaManana.hora) : null
-  const esPorLaManana = Boolean(salidaManana && minSalida != null && ahoraMinHoy < minSalida)
+  // H6 (por la mañana): con el pase, antes de la hora de salir y sin nada hecho aún. (V103b) La hora es la misma de la línea «Sal del alojamiento a las…».
+  const minSalida = conPaseOPrueba && siguiente && vistas === 0 && !esLlegada && !esVuelta ? (salidaDelDia({ route, day, selections: useRouteStore.getState().accommodationSelections, zonas: info.zonasAlojamiento, coche: catalogoEnMemoria(route.destination)?.colocacion?.coche ?? null })?.min ?? null) : null
+  const esPorLaManana = minSalida != null && ahoraMinHoy < minSalida
   // (V57) El día de vuelta NUNCA sale vacío: con vuelo, su tarjeta (con «Sal hacia el aeropuerto a las …»); sin vuelo (avión), «Añade tu vuelo de vuelta…» con [Añadir mi vuelo] (la hoja «Tu vuelo» de RESERVAS).
   const vueloPuesto = Boolean(tarjetaVuelve || fichas.vuelta.hora || route.planVuelta?.hora)
   // (V74, 34) Lanzarote sin Reorganizar: la hora de salir y el aviso «hoy no te da tiempo» salen del motor de coche. Se calcula UNA vez por (vuelo, zona, coche): solo se repite si cambia alguno, nunca a cada minuto.
@@ -442,7 +444,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const salidaDeLaTarjeta = esVuelta ? datosDeLaSalida({ route, day, mitad: fichas.vuelta, info: infoLlegada, tren: trenDeLaVuelta }) : null
   const salidaVuelta = vueloPuesto ? salidaDeLaTarjeta : null
   const vueloMin = minutosDe(salidaVuelta?.hora ?? null)
-  const saleMin = minutosDe(salidaVuelta?.hasta ?? null)
+  // (V103b) Para saber si caben, la hora del motor sin redondear: el redondeo al cuarto es margen, no una parada que se cae.
+  const saleMin = minutosDe(salidaVuelta?.hastaExacta ?? salidaVuelta?.hasta ?? null)
   const vueloYaSalio = vueloMin != null && ahoraMinHoy >= vueloMin
   // (V86 §5) Las 2 h de «Ya en el aeropuerto» (o del vuelo) no pasan HOY a «después» mientras el vuelo NO haya salido: la tarjeta del vuelo y su QR siguen hasta su hora de salida. El Resumen del viaje sí sale a las 2 h, una sola vez (V79/V84), aunque HOY siga con el vuelo.
   const pasaronLasDosHoras = salidaDeLaTarjeta != null && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso, trayectoHastaElSitio(salidaDeLaTarjeta)), vueloMin })
@@ -819,6 +822,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <>
       {/* 1 · la cabecera */}
       {cabeceraDeHoy}
+      {/* (V103b) «Sal del alojamiento a las…», la misma línea y la misma hora que en DÍAS. */}
+      <LineaDeSalida route={route} day={day} />
       {/* (V94a, guía §2.1) «¡Buenos días!» (o «¡Hasta pronto!» el día de la vuelta): su bloque, debajo de la cabecera. El día de llegada, la tarjeta de llegada ya habla. */}
       {conPaseOPrueba && !tarjetaDeLlegada && !bienvenida && !diaTerminado && !aTuAire && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={esVuelta} conVuelo={vueloPuesto && fichas.vuelta.mode === 'avion'} />}
       {/* 2 · los avisos del momento (y, siempre encima, la línea fina de «Sin conexión») */}

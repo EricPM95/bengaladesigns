@@ -466,7 +466,9 @@ const salida = {
   destination_config: {
     medio: 'coche',
     tope_coche_dia_min: 180,
-    _tope_coche: 'Eric, 2-nov: el tope de coche es de 3 h al día en la prueba, desde el alojamiento más lejano.',
+    _tope_coche: 'Eric, 2-nov: el tope de coche es de 3 h al día en la prueba. (V103b) Sin zona se cuenta desde la salida por defecto (zona_salida_por_defecto); con zona, desde ella.',
+    // (V103b) Sin alojamiento ni zona, TODO se cuenta desde aquí (el mismo sitio que data/destinos/salida_sin_alojamiento.json).
+    zona_salida_por_defecto: 'arrecife',
     sin_paseo_nocturno: true,
     cena_cerca_del_alojamiento: true,
     sin_free_tour_ni_eje_free_tour: true,

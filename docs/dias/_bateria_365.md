@@ -2141,3 +2141,209 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 4 | pruebaV83.mjs | ✅ | 41 |  |
 | 5 | pruebaV12.mjs | ❌ | 50 | 3. En pantalla (móvil de 390 px, demo de logros) / FALLO [vitrina] con los 3 huecos llenos no hay «+» (ni en el hueco ni en la cabecera) y la cabecera dice «N logros» ({"tipos":["pieza","pieza","pieza"],"masEnHueco":false,"cabecera":false,"tapa":null,"tam":null,"cab":"Mi vitrina"}) / diag ruta: {"id |
 | 6 | pruebaV92.mjs | ✅ | 65 |  |
+| 1 | pruebaTanda10F.mjs | ✅ | 621 |  |
+| 2 | pruebaTandaHOY1_B.mjs | ❌ | 124 |  at Object.hasta (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:223:23) / at async disparar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaTandaHOY1_B.mjs:224:5) / at async escenario (file:///C:/Users/ERIC/Desktop/CLAUDE% |
+| 3 | pruebaV36_cliente.mjs | ✅ | 357 |  |
+| 4 | pruebaFase6y7_motor.mjs | ✅ | 1244 |  |
+| 5 | pruebaTanda6h.mjs | ✅ | 1382 |  |
+| 6 | pruebaListas.mjs | ✅ | 1412 |  |
+| 7 | pruebaTanda7_vuelta.mjs | ✅ | 106 |  |
+| 8 | pruebaV93d.mjs | ✅ | 421 |  |
+| 9 | pruebaPantallas8b.mjs | ✅ | 80 |  |
+| 10 | pruebaV93c.mjs | ✅ | 355 |  |
+| 11 | pruebaV39.mjs | ❌ | 455 |  FALLO [perfil] la fila de tarjetas (¿A dónde te apetece ir? y La vuelta al mundo) va DEBAJO del pasaporte / 4. En la app (390 x 844) / / Prueba de la Tanda V39 (bola): 28 comprobaciones · 1 fallos / / Prueba V39: FALLAN bola |
+| 12 | pruebaV37.mjs | ✅ | 129 |  |
+| 13 | pruebaTanda6g.mjs | ✅ | 855 |  |
+| 14 | pruebaV86f.mjs | ❌ | 372 |  ok pantalla-tres-insignias las tres colecciones salen, cada una con su insignia: 3 / ok pantalla-etiqueta la etiqueta de la pantalla dice «Gemas nuevas» / ok sin-hoja y no hay ninguna hoja del Visto encima / / 76 comprobaciones · 1 fallos / ✗ [animacion-pedazo] con varias colecciones, la animación  |
+| 15 | pruebaTanda6k.mjs | ✅ | 1073 |  |
+| 16 | pruebaTanda10S11_A.mjs | ✅ | 295 |  |
+| 17 | pruebaTanda10N5_perfil.mjs | ✅ | 296 |  |
+| 18 | pruebaFase6y6_cierre.mjs | ✅ | 250 |  |
+| 19 | pruebaTanda6r.mjs | ✅ | 330 |  |
+| 20 | pruebaFase6y4_listas.mjs | ✅ | 215 |  |
+| 21 | pruebaTanda6j.mjs | ✅ | 173 |  |
+| 22 | pruebaV25_congelado.mjs | ✅ | 290 |  |
+| 23 | pruebaV38.mjs | ✅ | 218 |  |
+| 24 | pruebaTanda7_llegada.mjs | ✅ | 513 |  |
+| 25 | pruebaV94b.mjs | ✅ | 316 |  |
+| 26 | pruebaV93a.mjs | ❌ | 1 |  at src/lib/excursionMove.ts (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_29/v93a-WHQyv8/puras.mjs:27728:5) / at __init (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_29/v93a-WHQyv8/puras.mjs:8:56) / at src/store/useRouteStore.ts (file:///C:/Users/ |
+| 27 | pruebaV39B.mjs | ❌ | 209 |  FALLO [final7] la 7.ª sigue siendo «El final de las 7 maravillas» (Perfil) / 3. En el estudio (1280 x 1000): la tarjeta suena al encajar / / Prueba de la Tanda V39B (maravilla nueva): 77 comprobaciones · 2 fallos / / Prueba V39B: FALLAN coliseo, maravilla |
+| 28 | pruebaTanda7_integracion.mjs | ✅ | 483 |  |
+| 29 | pruebaNavidad.mjs | ✅ | 124 |  |
+| 30 | pruebaCuentas3.mjs | ✅ | 36 |  |
+| 31 | pruebaFase6y10_comida.mjs | ✅ | 60 |  |
+| 32 | pruebaV102e.mjs | ✅ | 0 |  |
+| 33 | pruebaV97b.mjs | ✅ | 0 |  |
+| 34 | pruebaV100_rutas.mjs | ✅ | 22 |  |
+| 35 | pruebaFase6y9_freetour.mjs | ✅ | 15 |  |
+| 36 | pruebaTanda7_reparto.mjs | ✅ | 23 |  |
+| 37 | pruebaTanda6u.mjs | ✅ | 50 |  |
+| 38 | pruebaCuentas1.mjs | ✅ | 13 |  |
+| 39 | pruebaFase6y7_titulos.mjs | ✅ | 11 |  |
+| 40 | pruebaTanda6s.mjs | ✅ | 22 |  |
+| 41 | pruebaTanda10L.mjs | ✅ | 9 |  |
+| 42 | pruebaTanda6l.mjs | ✅ | 9 |  |
+| 43 | pruebaTanda10S2.mjs | ✅ | 6 |  |
+| 44 | pruebaFase6y10_sitiosgrandes.mjs | ✅ | 11 |  |
+| 45 | pruebaFase6y10_ficha.mjs | ✅ | 10 |  |
+| 46 | pruebaV35B.mjs | ✅ | 5 |  |
+| 47 | pruebaTanda7_conexion.mjs | ✅ | 6 |  |
+| 48 | pruebaTanda6i.mjs | ✅ | 8 |  |
+| 49 | pruebaFase6y9_audios.mjs | ✅ | 5 |  |
+| 50 | pruebaLogros1.mjs | ✅ | 8 |  |
+| 51 | pruebaSugerencias.mjs | ✅ | 7 |  |
+| 52 | pruebaTanda10N10_avisos.mjs | ✅ | 6 |  |
+| 53 | pruebaTanda7_hoy.mjs | ✅ | 3 |  |
+| 54 | pruebaV77_motor.mjs | ✅ | 6 |  |
+| 55 | pruebaTandaLL_ROMA.mjs | ✅ | 9 |  |
+| 56 | pruebaV87.mjs | ❌ | 5 |  ok regenerar una fila nueva hecha a mano y sin registrar NO se borra: el script se para y lo dice / ok regenerar y el archivo se queda como estaba / ok regenerar con --registrar, la fila nueva queda apuntada en _a_mano.json y sobrevive a regenerar / / V87: 119 comprobaciones · 1 fallos / ✗ [regener |
+| 57 | pruebaCivitatis1.mjs | ✅ | 4 |  |
+| 58 | pruebaFase6y9_pantallas.mjs | ✅ | 3 |  |
+| 59 | pruebaTanda6z6a.mjs | ❌ | 3 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / 6z6a: 401 comprobaciones, 1 fallos / - [6 panel] el panel se monta en src/components/dev/SeccionUbicacionSimulada.tsx, src/components/route/RouteView.tsx y debería estar solo en RouteView |
+| 60 | pruebaSalida.mjs | ✅ | 6 |  |
+| 61 | pruebaV35B2_zip.mjs | ✅ | 36 |  |
+| 62 | pruebaFase6y_manual.mjs | ✅ | 3 |  |
+| 63 | pruebaV20_servidor.mjs | ✅ | 5 |  |
+| 64 | pruebaFase6y3_reservas.mjs | ✅ | 4 |  |
+| 65 | pruebaFase6y4_ficha.mjs | ✅ | 3 |  |
+| 66 | pruebaFase6y7_historias.mjs | ✅ | 4 |  |
+| 67 | pruebaTanda10N5_cadauno.mjs | ✅ | 3 |  |
+| 68 | pruebaTanda10N3_reservas.mjs | ✅ | 4 |  |
+| 69 | pruebaTanda6z5.mjs | ❌ | 3 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / 6z5: 115 comprobaciones, 1 fallos / - [C rueda] la rueda de la hora o las hojas de reserva usan el horario para quitar horas |
+| 70 | pruebaTanda6z6c.mjs | ✅ | 3 |  |
+| 71 | pruebaTanda7_mover.mjs | ✅ | 3 |  |
+| 72 | pruebaTanda7_respuestas.mjs | ✅ | 2 |  |
+| 73 | pruebaCorr6z6_reservas.mjs | ✅ | 2 |  |
+| 74 | pruebaV33_servidor.mjs | ✅ | 4 |  |
+| 75 | pruebaV36_servidor.mjs | ✅ | 3 |  |
+| 76 | pruebaFase6y7_pantallas.mjs | ✅ | 3 |  |
+| 77 | pruebaFase6y_reorganizar.mjs | ✅ | 3 |  |
+| 78 | pruebaFase6y4_reservas.mjs | ✅ | 4 |  |
+| 79 | pruebaP2c_fechas_sql.mjs | ✅ | 2 |  |
+| 80 | pruebaTanda10M_motor.mjs | ✅ | 2 |  |
+| 81 | pruebaTanda10N3_avisos.mjs | ✅ | 2 |  |
+| 82 | pruebaTanda10S4_F.mjs | ✅ | 2 |  |
+| 83 | pruebaTanda10N8_cuentas.mjs | ✅ | 4 |  |
+| 84 | pruebaTanda10N9_cuentas.mjs | ✅ | 4 |  |
+| 85 | pruebaTanda6x_franjas.mjs | ✅ | 3 |  |
+| 86 | pruebaTanda6z3_dias.mjs | ✅ | 3 |  |
+| 87 | pruebaTanda6z3.mjs | ✅ | 4 |  |
+| 88 | pruebaTanda7_unificado.mjs | ✅ | 4 |  |
+| 89 | pruebaV19.mjs | ✅ | 4 |  |
+| 90 | pruebaV37_cuenta.mjs | ✅ | 3 |  |
+| 91 | pruebaV68.mjs | ✅ | 2 |  |
+| 92 | pruebaFase6y2_formulario.mjs | ✅ | 2 |  |
+| 93 | pruebaFase6y_formulario.mjs | ✅ | 3 |  |
+| 94 | pruebaFase6y4_presupuesto.mjs | ✅ | 3 |  |
+| 95 | pruebaFase6y2_reservas.mjs | ❌ | 3 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / / 6y2 (reservas): 128 comprobaciones, 2 fallos. / ✗ [1 free tour] con fechas: en la ruta nuestra la reserva del Free Tour crea una parada / ✗ [1 free tour] sin fechas: en la ruta nuestra la reserva del Free Tour crea una para |
+| 96 | pruebaFase6y5_pantallas.mjs | ✅ | 4 |  |
+| 97 | pruebaPantallas8c.mjs | ✅ | 2 |  |
+| 98 | pruebaTanda10N5_aviso_sql.mjs | ✅ | 2 |  |
+| 99 | pruebaTanda10N5_avisos.mjs | ✅ | 2 |  |
+| 100 | pruebaTanda10N7_privacidad.mjs | ✅ | 3 |  |
+| 101 | pruebaTanda10S8_A.mjs | ✅ | 2 |  |
+| 102 | pruebaV76_b.mjs | ✅ | 210 |  |
+| 103 | pruebaTanda10N8_avisos.mjs | ✅ | 3 |  |
+| 104 | pruebaTanda6v.mjs | ✅ | 3 |  |
+| 105 | pruebaTanda7_ficha.mjs | ✅ | 3 |  |
+| 106 | pruebaTanda7_reservas.mjs | ✅ | 3 |  |
+| 107 | pruebaCorr6z6_perfil.mjs | ❌ | 2 | Perfil 6z6b-3 (al día con la 10N4: sin mapa suelto): / ✗ [P1] sin ✕ y con los Ajustes dentro del Perfil / / 1 fallos de 58. |
+| 108 | pruebaFase6y10_excursion.mjs | ✅ | 3 |  |
+| 109 | pruebaFase6y4_perfil.mjs | ❌ | 2 |  at addChunk (node:internal/streams/readable:563:12) { / errors: [Getter/Setter], / warnings: [Getter/Setter] / } / / Node.js v24.19.0 |
+| 110 | pruebaFase6y9_horarios.mjs | ✅ | 5 |  |
+| 111 | pruebaTanda10S7b_W.mjs | ✅ | 5 |  |
+| 112 | pruebaTanda6t.mjs | ✅ | 5 |  |
+| 113 | pruebaFase6y2_fotos.mjs | ❌ | 14 | El cliente / El crédito en la cabecera de las excursiones / Las fotos pequeñas / La página de candidatas / / 6y2 (fotos): 102 comprobaciones, 1 fallos. |
+| 114 | pruebaTanda6z6b.mjs | ❌ | 7 |  at addChunk (node:internal/streams/readable:563:12) { / errors: [Getter/Setter], / warnings: [Getter/Setter] / } / / Node.js v24.19.0 |
+| 115 | pruebaV32.mjs | ❌ | 4 | 2. Los enlaces salen de UN sitio (la dirección de la app) y no de un texto fijo / 3. La redirección de la dirección vieja a jutrip.app (solo cuando Eric la enciende) / 4. El correo de la marca / FALLO [correos] ningún otro correo de contacto escrito a mano en la app (src\lib\logrosDemo_unete.ts:mart |
+| 116 | pruebaV86e.mjs | ✅ | 6 |  |
+| 117 | pruebaFase6y10_audios.mjs | ✅ | 5 |  |
+| 118 | pruebaFase6y10_horarios.mjs | ✅ | 5 |  |
+| 119 | pruebaFase6y3_formulario.mjs | ✅ | 3 |  |
+| 120 | pruebaFase6y10_viajes.mjs | ✅ | 3 |  |
+| 121 | pruebaFase6y2_reorganizar.mjs | ✅ | 3 |  |
+| 122 | pruebaFase6z6c.mjs | ✅ | 2 |  |
+| 123 | pruebaFase6y4_formulario.mjs | ✅ | 3 |  |
+| 124 | pruebaFase6y3_fotos.mjs | ❌ | 4 |  ✗ 2d Plaza Colonna ya no sale de Wikipedia con su crédito (none) / _fotos_wikimedia.json / creditosWikimedia.mjs / La página de candidatas / / 6y3 (fotos): 51 comprobaciones, 1 fallos. |
+| 125 | pruebaFotos6z3.mjs | ✅ | 3 |  |
+| 126 | pruebaFase6z6d.mjs | ✅ | 5 |  |
+| 127 | pruebaTanda10N5_gastos.mjs | ✅ | 6 |  |
+| 128 | pruebaLogros2.mjs | ✅ | 10 |  |
+| 129 | pruebaTanda6z.mjs | ✅ | 3 |  |
+| 130 | pruebaTanda10S7_Q.mjs | ❌ | 7 | Tanda 10S7 Q (toda parada nueva la primera del día; miniaturas con foto): 46 comprobaciones, 1 fallos. / ✗ [5 ya en su día] la parada que ya está en su día se ha movido (s1-3,s1-1,s1-2) |
+| 131 | pruebaTanda6z6d.mjs | ❌ | 3 |  at src/lib/excursionMove.ts (C:\Users\ERIC\AppData\Local\Temp\trazo_bateria_mwxP5m\bat16016_132\prueba-ssr-lEQU35\panel.cjs:27687:5) / at __init (C:\Users\ERIC\AppData\Local\Temp\trazo_bateria_mwxP5m\bat16016_132\prueba-ssr-lEQU35\panel.cjs:8:56) / at src/store/useRouteStore.ts (C:\Users\ERIC\AppDa |
+| 132 | pruebaTandaLZ1_A.mjs | ❌ | 4 |  at src/lib/excursionMove.ts (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_133/lz1a-KsSU7v/sal.mjs:27823:5) / at __init (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_133/lz1a-KsSU7v/sal.mjs:8:56) / at src/store/useRouteStore.ts (file:///C:/Users/ER |
+| 133 | pruebaTandaLZ2a_A.mjs | ✅ | 4 |  |
+| 134 | pruebaV16b.mjs | ✅ | 3 |  |
+| 135 | pruebaArregloFotosViaje.mjs | ✅ | 1 |  |
+| 136 | pruebaCorr6z6_efecto.mjs | ✅ | 2 |  |
+| 137 | pruebaV38_avisos.mjs | ✅ | 3 |  |
+| 138 | pruebaFase6y4_iconos.mjs | ❌ | 1 | 10393 comprobaciones / FALLO [4 svg suelto] src/components/primeraVez/FranjaDeRuta.tsx: un <svg> suelto parece de transporte / 1 fallos |
+| 139 | pruebaFase6z6e.mjs | ✅ | 1 |  |
+| 140 | pruebaEntrar.mjs | ✅ | 2 |  |
+| 141 | pruebaV97a.mjs | ✅ | 5 |  |
+| 142 | pruebaFotosLanzarote.mjs | ❌ | 1 | FALLO [1a] 31 fotos de Eric en la tabla (las 28 del paquete y las 3 de la V16b; hay 33, el paquete trae 28) / FALLO [1b] cada una con su archivo, sin repetir / (paradas de Lanzarote sin foto, con fondo de color: ) / / Prueba de las fotos de Lanzarote: 250 comprobaciones · 2 fallos / Assertion failed |
+| 143 | pruebaFase6z6f.mjs | ✅ | 1 |  |
+| 144 | pruebaTanda10K.mjs | ✅ | 2 |  |
+| 145 | pruebaTanda6o.mjs | ✅ | 2 |  |
+| 146 | pruebaTanda10S7c_X.mjs | ✅ | 2 |  |
+| 147 | pruebaTanda6z2.mjs | ✅ | 3 |  |
+| 148 | pruebaTandaLL_LZ.mjs | ✅ | 2 |  |
+| 149 | pruebaTandaLZ2b1_A.mjs | ✅ | 2 |  |
+| 150 | pruebaV26.mjs | ❌ | 1 | 5. Los números / por persona y día en HOY (10 h): antes ~130 MB (840 llamadas × 158 KB) · ahora ~1.4 MB (520 llamadas × 2.77 KB) / 100 personas, cada una con un viaje de 5 días al mes: antes ~63 GB al mes · ahora ~0.7 GB al mes (el plan Pro de Supabase incluye 250 GB) / 1000 personas, cada una con u |
+| 151 | pruebaV37_textos.mjs | ✅ | 1 |  |
+| 152 | pruebaV74.mjs | ✅ | 3 |  |
+| 153 | pruebaV86.mjs | ❌ | 4 | 6. Los recuerdos de un viaje / FALLO [recuerdos] el botón del resumen sale SIEMPRE; la tarjeta de la medalla solo si ganó algo; el resumen es el de ESE viaje / Otros de la V86 / FALLO [destino] emblemas en filas de 3 y medalla de ciudad grande / / Prueba V86: 51 comprobaciones, 2 fallos |
+| 154 | pruebaV88.mjs | ❌ | 3 |  at src/lib/excursionMove.ts (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/node_modules/.v88/frases.mjs:27670:5) / at __init (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/node_modules/.v88/frases.mjs:8:56) / at src/store/useRouteStore.ts (file:///C:/Users/ERIC/Desktop/C |
+| 155 | pruebaArregloReservas.mjs | ✅ | 1 |  |
+| 156 | pruebaEntrarUnaVez.mjs | ✅ | 0 |  |
+| 157 | pruebaTanda10N7_modo.mjs | ✅ | 0 |  |
+| 158 | pruebaPorQueRoma.mjs | ✅ | 1 |  |
+| 159 | pruebaTanda10N8_perfil.mjs | ✅ | 0 |  |
+| 160 | pruebaFase6y9_fichas.mjs | ✅ | 1 |  |
+| 161 | pruebaTanda10O_api.mjs | ✅ | 1 |  |
+| 162 | pruebaTanda7_datosllegada.mjs | ✅ | 0 |  |
+| 163 | pruebaTanda10S9b_D.mjs | ✅ | 1 |  |
+| 164 | pruebaTanda11.mjs | ✅ | 1 |  |
+| 165 | pruebaTanda7_documento.mjs | ✅ | 0 |  |
+| 166 | pruebaTanda7_reorganizar.mjs | ✅ | 0 |  |
+| 167 | pruebaTandaLZ1_B.mjs | ✅ | 0 |  |
+| 168 | pruebaTandaLZ1_C.mjs | ✅ | 0 |  |
+| 169 | pruebaTandaLZ1_D.mjs | ✅ | 0 |  |
+| 170 | pruebaTandaLZ2a_B.mjs | ❌ | 1 | pruebaTandaLZ2a_B: 63 comprobaciones, 1 fallos / FALLO 4j: por defecto, coche de alquiler (enciende el bloque del coche de alquiler: RESERVAS y día 1) |
+| 171 | pruebaTandaLZ2b1_B.mjs | ❌ | 1 | pruebaTandaLZ2b1_B: 162 comprobaciones, 1 fallos / FALLO 5b: por defecto, «Coche de alquiler» |
+| 172 | pruebaTandaLZ3_A.mjs | ✅ | 1 |  |
+| 173 | pruebaV39_pais.mjs | ✅ | 0 |  |
+| 174 | pruebaV77_b.mjs | ✅ | 0 |  |
+| 175 | pruebaV78.mjs | ❌ | 0 | 3. El servicio (cámara y galería) / 4. En el código / ✗ la ubicación se mira al HACER la foto (dentro de enviarFotoDeLaCamara) / / pruebaV78: 67 comprobaciones · 1 fallos / FALLO la ubicación se mira al HACER la foto (dentro de enviarFotoDeLaCamara) |
+| 176 | pruebaV86b.mjs | ✅ | 1 |  |
+| 177 | pruebaV96d.mjs | ✅ | 1 |  |
+| 178 | pruebaVarita.mjs | ✅ | 0 |  |
+| 179 | pruebaV90.mjs | ✅ | 1 |  |
+| 180 | pruebaVisto8b3.mjs | ✅ | 0 |  |
+| 181 | pruebaTandaHOY2_A.mjs | ✅ | 280 |  |
+| 182 | pruebaV37C.mjs | ✅ | 209 |  |
+| 183 | pruebaTanda10S4_I.mjs | ✅ | 196 |  |
+| 184 | pruebaV84.mjs | ✅ | 187 |  |
+| 185 | pruebaTandaHOY2_C.mjs | ✅ | 161 |  |
+| 186 | pruebaV76_a.mjs | ✅ | 161 |  |
+| 187 | pruebaTanda10N10_reservas.mjs | ❌ | 177 |  ✗ [7b] solo: el precio y nada más (05b) V Hola, Viajero Nivel 8 · Explorador Cazador de emblemas 220 de 1.500 EXP para el nivel 9 Te faltan 1.280 EXP · 9.720 EXP en total Mis viajes Ver todos (1) Roma 17 – 20 oct 2026 4 días · 44 paradas Fo / ✗ [7b] la hoja del invitado lleva también «¿Cuánto ha co |
+| 188 | pruebaV80_a.mjs | ✅ | 153 |  |
+| 189 | pruebaTandaHOY2b_E.mjs | ❌ | 188 | 94 comprobaciones · 5 fallos / ✗ [-] sin textos de Roma en Lanzarote (HOY con el reto): ROMA / ✗ [-] sin textos de Roma en Lanzarote (sin iluminar): ROMA / ✗ [-] sin textos de Roma en Lanzarote (iluminado): ROMA / ✗ [-] sin textos de Roma en Lanzarote (comida): ROMA / ✗ [-] sin textos de Roma en Lan |
+| 190 | pruebaV75.mjs | ✅ | 152 |  |
+| 191 | pruebaV86c.mjs | ✅ | 150 |  |
+| 192 | pruebaTanda10N3_editar.mjs | ❌ | 166 | 3. «Eric ha cambiado el viaje.» y la propuesta a medias marcada / 3b. El lápiz no tapa la última parada ni el botón de los logros (390 px, día largo) / ✗ [3b] en RESERVAS, con el final a la vista, el lápiz no tapa ningún botón (["Mis logros2Medallas11Coleccion"]) / / Prueba de «Puede editar» (Tanda  |
+| 193 | pruebaV35B_personas.mjs | ✅ | 147 |  |
+| 194 | pruebaV94a.mjs | ❌ | 1 |  at src/lib/excursionMove.ts (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_194/v94a-5aqCbA/puras.mjs:27664:5) / at __init (file:///C:/Users/ERIC/AppData/Local/Temp/trazo_bateria_mwxP5m/bat16016_194/v94a-5aqCbA/puras.mjs:8:56) / at src/store/useRouteStore.ts (file:///C:/User |
+| 195 | pruebaV30.mjs | ✅ | 145 |  |
+| 196 | pruebaV86d.mjs | ✅ | 134 |  |
+| 197 | pruebaTanda10N_propuesta.mjs | ✅ | 145 |  |
+| 198 | pruebaTanda10S8_C.mjs | ❌ | 228 | ❌ [b2b] (sin pase) y la hoja del vuelo enseña la misma hora (11:25) / ❌ [aviso] (sin pase) tren: «tu billete», «en la estación» (V Hola, Viajero Nivel 8 · Explorador Cazador de emblemas 220 de 1.500 EXP para el nivel 9 Te faltan 1.280 EXP · 9.720 EXP en total Mis viajes Ver todos (1) En 82 días Roma |
+| 199 | pruebaV79_a.mjs | ✅ | 136 |  |
+| 200 | pruebaTanda10N8_pantallas.mjs | ❌ | 139 |  MAL [flotantes] categoría «Restaurantes» a pantalla completa: se ve el botón de los logros ({"logros":false,"lapiz":null}) / MAL [flotantes] al cerrar «Restaurantes» y volver a las tarjetas: se ve el botón de los logros / MAL [flotantes] categoría «Baños» a pantalla completa: se ve el botón de los  |
+| 201 | pruebaP2b.mjs | ✅ | 142 |  |
+| 202 | pruebaV36C.mjs | ✅ | 132 |  |
+| 203 | pruebaTanda10S3_C.mjs | ❌ | 126 |  FALLO [2 pago ida horas] las dos horas se ven (null / null) / FALLO [2 pago vuelta textos] faltan textos de la vuelta: V Hola, Viajero Nivel 8 · Explorador Cazador de emblemas 220 de 1.500 EXP para el nivel 9 Te faltan 1.280 EXP · 9.720 EXP en total Mis viajes Ver todos (1) Roma 17 – 20 oct 2026 4  |
+| 204 | pruebaV39_suenos.mjs | ✅ | 125 |  |
+| 205 | pruebaTandaHOY1_A.mjs | ✅ | 160 |  |
+| 206 | pruebaTanda10N5_pase.mjs | ✅ | 134 |  |

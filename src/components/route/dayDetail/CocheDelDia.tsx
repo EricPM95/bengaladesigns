@@ -74,7 +74,7 @@ export function trayectoDeVuelta(day: DayPlan): TrayectoCoche | null {
   return null
 }
 
-/** La cabecera del día en coche: salir de casa, el aviso de más de 3 h, y lo que se quitó (LZ2b1: ya no hay «¿Sin coche?»; en Lanzarote se da por hecho que hay coche) para que el día quepa. */
+/** La cabecera del día en coche: la ida, el aviso de más de 3 h, y lo que se quitó (LZ2b1: ya no hay «¿Sin coche?»; en Lanzarote se da por hecho que hay coche) para que el día quepa. */
 export function CabeceraDelDiaCoche({ day }: { day: DayPlan }) {
   const coche = day.coche
   // (V87, 5) Un día SIN paradas (que no sea de excursión) no lleva la cabecera de la ida: «Sal de casa a las 09:10 · 45 min · 43 km» era de una parada que ya no está (se quitó o pasó a otro día).
@@ -85,7 +85,8 @@ export function CabeceraDelDiaCoche({ day }: { day: DayPlan }) {
     <div className="flex flex-col gap-2 px-1" data-coche-cabecera>
       {ida && (
         <div className="flex flex-col gap-1">
-          <span className="text-[13px] font-medium text-text/80">{coche?.salir_texto ?? (ida.salir ? `Sal de casa a las ${ida.salir}` : '')}</span>
+          {/* (V103b) La hora de salir ya la dice la línea de arriba (`LineaDeSalida`). Aquí solo queda «Sales del aeropuerto a las…» (el día que se llega, sin pase), que viene en `salir_texto`. */}
+          {/^Sales del aeropuerto/.test(coche?.salir_texto ?? '') && <span className="text-[13px] font-medium text-text/80">{coche?.salir_texto}</span>}
           <FilaCoche texto={`En coche · ${min1(ida.minutos)} · ${km1(ida.km)}`} aparcar={ida.aparcar_min} desde={coche?.zona?.nombre ?? null} hasta={ida.destino?.nombre ?? null} ciudad={day.city} />
         </div>
       )}

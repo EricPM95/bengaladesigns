@@ -29,7 +29,8 @@ const abiertoEseDia = (nombre, semana) => {
   const propio = dia(6, 1, '2026-11-08', opt('costa_teguise', '08:25', '19:40', { coche: 'propio' }))
   debe(propio?.llegada_ll?.hora_util === '10:25', `con coche propio, 1 h menos (${propio?.llegada_ll?.hora_util})`)
   const sinZona = dia(6, 1, '2026-11-08', opt(null, '10:00', '19:40'))
-  debe(sinZona?.llegada_ll?.zona === 'playa_blanca', `sin zona se cuenta la más lejana del aeropuerto (${sinZona?.llegada_ll?.zona})`)
+  // (V103b, Eric) Antes: la zona más lejana del aeropuerto (Playa Blanca). Ahora, la salida por defecto del destino: Arrecife.
+  debe(sinZona?.llegada_ll?.zona === 'arrecife', `sin zona se cuenta desde la salida por defecto, Arrecife (${sinZona?.llegada_ll?.zona})`)
   const sinPase = dia(6, 1, '2026-11-08', { ...opt('costa_teguise', '08:25', '19:40'), pase: false })
   debe(sinPase?.dia_id === 'D1' && !sinPase.llegada_ll, 'sin pase el día 1 es el D1 de siempre (la adaptación a los vuelos es del pase)')
 }

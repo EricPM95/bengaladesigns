@@ -1,3 +1,4 @@
+import { horaAlCuarto } from '../../shared/viaje/horaDeSalir.js'
 import type { CocheDelDia } from './types'
 import type { Reservation } from './bookings'
 import type { ReservaExtra } from './reservasExtra'
@@ -196,6 +197,8 @@ export interface EntradaDePasos {
   /** El GPS lo pone cerca del punto de salida (el puerto de Órzola, la estación). */
   gpsEnSalida: boolean
   estado: EstadoDeExcursion
+  /** (V103b) La ciudad de salida del destino, solo sin alojamiento ni zona: la caja SALIDA dice «Desde Arrecife». */
+  desdeNombre?: string | null
 }
 
 /** Lo que dicen los traslados del día escrito: el de coche (a dónde) y el del ferry (hora y empresa). */
@@ -339,7 +342,8 @@ export function cajasPorTuCuenta(e: EntradaDePasos, r: ResultadoDePasos): CajaDe
   const tipo = e.medio === 'barco' ? 'FERRY' : e.medio === 'tren' ? 'TREN' : 'AUTOBÚS'
   const ultimoNombre = e.medio === 'barco' ? 'barco' : e.medio === 'tren' ? 'tren' : 'autobús'
   const salirCoche = e.coche?.activo ? e.coche.ida?.salir : null
-  if (salirCoche) cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaCorta(salirCoche), sub: 'Desde tu alojamiento' })
+  // (V103b) La hora de salir, al cuarto de hora hacia abajo; y desde donde de verdad se cuenta (sin alojamiento ni zona, la ciudad de salida del destino).
+  if (salirCoche) cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaAlCuarto(salirCoche) as string, sub: e.desdeNombre ? `Desde ${e.desdeNombre}` : 'Desde tu alojamiento' })
   else if (ida && e.medio !== 'barco') cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaCorta(ida.time), sub: ida.origen ?? '' })
   if (e.medio === 'barco' || !ida) {
     if (r.horaIda) cajas.push({ dato: 'transporte', etiqueta: tipo, grande: horaCorta(r.horaIda), sub: `${t.coche?.hasta ?? ida?.origen ?? ''}${ida ? '' : `${t.coche?.hasta ? ' · ' : ''}falta billete`}`, faltaBillete: !ida })

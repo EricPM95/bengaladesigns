@@ -76,7 +76,7 @@ function conSusTrayectos(day: DayPlan, antes: DayPlan, stops: Stop[], coche: Coc
     const aparcar = coche.puntos[p0].aparcar ?? 0
     const salir = aHora(Math.max(0, Math.floor((empieza - coche.min[o][p0] - aparcar) / 5) * 5))
     ida = { ...ida, minutos: coche.min[o][p0], km: coche.km[o][p0], aparcar_min: aparcar, salir, destino: punto(p0), maps_url: maps(punto(p0)) }
-    salirTexto = desdeAeropuerto ? `Sales del aeropuerto a las ${salir}` : `Sal de casa a las ${salir}`
+    salirTexto = desdeAeropuerto ? `Sales del aeropuerto a las ${salir}` : `Sal del alojamiento a las ${salir}`
   }
   const fin = enMin(ultima.time)
   if (vuelta && pn >= 0 && fin != null) {

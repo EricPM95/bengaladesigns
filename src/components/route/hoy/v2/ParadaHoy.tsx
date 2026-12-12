@@ -672,39 +672,6 @@ export function TarjetaParada(p: PropsParada) {
 }
 
 /* ------------------------------------------------------------------ */
-/* H6: por la mañana                                                    */
-/* ------------------------------------------------------------------ */
-
-export function TarjetaPorLaManana({ route, day, dateIso, primera, hora, trayecto, comoLlegar }: { route: Route; day: DayPlan; dateIso: string; primera: Stop; hora: string; trayecto: TrayectoDeParada; comoLlegar: string | null }) {
-  void route
-  return (
-    <div data-hoy-por-la-manana className="flex flex-none flex-col gap-3.5 rounded-[26px] p-[18px]" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.4)' }}>
-      <span style={OJO_MONO}>Primera parada</span>
-      <span data-hoy-sal-de-casa style={{ font: "400 36px/1.05 'Instrument Serif',serif" }}>
-        Sal de casa a las <em style={{ color: ORO_TEXTO }}>{hora}</em>
-      </span>
-      <div className="flex items-center gap-3 rounded-[18px] p-2.5" style={{ background: '#F5EFE4' }}>
-        <ParadaFotoDeParada parada={primera} ciudad={day.city} dateIso={dateIso} vista marca={false} size={56} />
-        <span className="flex flex-1 flex-col gap-[3px]">
-          <b style={{ font: "600 16px 'Geist'" }}>{displayStopName(primera.nightViewTitle ?? primera.name)}</b>
-          <span className="flex items-center gap-1.5 text-[13px] text-[#1C2230]/60">
-            <Icono nombre={trayecto.modo === 'coche' ? 'coche' : 'andando'} size={14} grosor={1.8} />
-            {trayecto.titulo}
-            {trayecto.detalle ? ` · ${trayecto.detalle}` : ''}
-          </span>
-        </span>
-      </div>
-      {comoLlegar && (
-        <a href={comoLlegar} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center justify-center gap-1.5 rounded-2xl text-[13.5px] font-bold no-underline" style={BOTON_ORO}>
-          <Icono nombre="comoIr" size={17} grosor={1.9} />
-          Cómo llegar
-        </a>
-      )}
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* «Tu día»: la lista que se cierra y se abre                           */
 /* ------------------------------------------------------------------ */
 

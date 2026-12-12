@@ -353,37 +353,6 @@ export function fijasDelDia(route: Route, day: DayPlan, reservations: Reservatio
 }
 
 /* ------------------------------------------------------------------ */
-/* H6: «Sal de casa a las…»                                             */
-/* ------------------------------------------------------------------ */
-
-export interface SalidaDeCasa {
-  /** «9:26». */
-  hora: string
-  trayecto: TrayectoDeParada
-}
-
-/**
- * La mañana (H6): la hora de salir de casa para llegar a la primera parada a su hora. En coche, la del motor (`day.coche.ida.salir`); a pie, la hora de la parada − el paseo desde la zona del alojamiento
- * (con pase y zona: sin esas coordenadas no se dice ninguna hora). Redondea hacia abajo de 1 en 1 (nunca se llega tarde).
- */
-export function salidaDeCasa(p: { day: DayPlan; primera: Stop; zona: Coordinates | null; enCoche: boolean }): SalidaDeCasa | null {
-  const { day, primera, zona, enCoche } = p
-  if (enCoche) {
-    const ida = day.coche?.activo ? day.coche.ida : null
-    const t = primera.trayectoCoche ?? (ida ? { minutos: ida.minutos, km: ida.km, aparcar_min: ida.aparcar_min } : null)
-    const hora = ida?.salir ?? /(\d{1,2}:\d{2})/.exec(day.coche?.salir_texto ?? '')?.[1] ?? null
-    if (!hora || !t) return null
-    const aparcar = t.aparcar_min ?? 0
-    const km = Number.isFinite(t.km) ? Math.round(t.km) : null
-    return { hora: horaCorta(hora), trayecto: { modo: 'coche', min: t.minutos, km, aparcar, titulo: `En coche · ${t.minutos} min`, detalle: [km != null ? `${km} km` : null].filter(Boolean).join(' · ') || null, totalMin: t.minutos + aparcar, desdeUbicacion: false, origen: 'casa', origenNombre: null } }
-  }
-  const inicio = minutosDe(primera.time)
-  if (inicio == null || !zona || !hasRealCoordinates(zona) || !hasRealCoordinates(primera.coordinates)) return null
-  const min = Math.max(1, Math.round(haversineMeters(zona, primera.coordinates) / METROS_POR_MINUTO_A_PIE))
-  return { hora: aHora(inicio - min, false), trayecto: { modo: 'pie', min, km: null, aparcar: 0, titulo: `A pie · ${min} min`, detalle: null, totalMin: min, desdeUbicacion: false, origen: 'casa', origenNombre: null } }
-}
-
-/* ------------------------------------------------------------------ */
 /* H13: el atardecer y lo de mañana                                     */
 /* ------------------------------------------------------------------ */
 

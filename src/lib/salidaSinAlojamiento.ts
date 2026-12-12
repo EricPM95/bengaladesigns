@@ -9,6 +9,8 @@ import { origenDelAlojamiento, zonaDeAlojamientoElegida } from './tuAlojamiento'
  */
 export interface SalidaSinAlojamiento {
   nombre: string
+  /** (V103b) El mismo punto en la tabla de coche del motor (`destination_config.zona_salida_por_defecto`). */
+  zona: string
   coordinates: Coordinates
   /** La tabla en coche desde ahí: [lat, lng, minutos, km] (la del motor del destino). */
   trayectos: number[][]
@@ -18,8 +20,13 @@ export interface SalidaSinAlojamiento {
 export function salidaSinAlojamiento(route: Route, selections: Record<string, unknown>): SalidaSinAlojamiento | null {
   // (La zona elegida manda aunque su nombre aún no haya cargado: así nunca sale un momento la ciudad en lugar de la zona.)
   if (zonaDeAlojamientoElegida(route.accommodationZone) || origenDelAlojamiento(route, selections, null).tipo === 'alojamiento') return null
-  const dato = (datos as Record<string, unknown>)[route.destination.trim().toLowerCase()] as { nombre: string; lat: number; lng: number; trayectos?: number[][] } | undefined
-  return dato ? { nombre: dato.nombre, coordinates: { lat: dato.lat, lng: dato.lng }, trayectos: dato.trayectos ?? [] } : null
+  return salidaPorDefecto(route.destination)
+}
+
+/** (V103b) El punto de salida por defecto del destino, tenga o no el viaje alojamiento; null si el destino no lo dice. */
+export function salidaPorDefecto(destino: string): SalidaSinAlojamiento | null {
+  const dato = (datos as Record<string, unknown>)[destino.trim().toLowerCase()] as { nombre: string; zona: string; lat: number; lng: number; trayectos?: number[][] } | undefined
+  return dato ? { nombre: dato.nombre, zona: dato.zona, coordinates: { lat: dato.lat, lng: dato.lng }, trayectos: dato.trayectos ?? [] } : null
 }
 
 /** El punto de la tabla más cercano al sitio (a 3 km como mucho): sus minutos y km desde la ciudad de salida, o null. */

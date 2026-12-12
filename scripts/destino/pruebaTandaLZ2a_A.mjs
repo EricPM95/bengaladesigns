@@ -75,7 +75,7 @@ function revisaDia(d, etiqueta, { pase, cocheModo, zona }) {
       else eq(tr.modo === 'car' && /^En coche · \d+ min · \d+ km$/.test(tr.texto) && /destination=-?\d/.test(tr.maps_url ?? '') && tr.destino?.lat != null, `${etiqueta}: ${d.dia_id} trayecto mal formado en ${s.name}`)
     }
     eq(d.coche.ida?.salir && d.coche.vuelta?.llegas && d.coche.ida.maps_url && d.coche.vuelta.maps_url, `${etiqueta}: ${d.dia_id} sin ida o vuelta`)
-    eq(d.coche.desde === (pase && zona && zona !== 'nose' ? 'zona' : 'zona_mas_lejana'), `${etiqueta}: ${d.dia_id} «desde» mal`)
+    eq(d.coche.desde === (pase && zona && zona !== 'nose' ? 'zona' : 'zona_por_defecto'), `${etiqueta}: ${d.dia_id} «desde» mal`)
   }
   eq(d.sin_coche === null || typeof d.sin_coche.excursion === 'string' || (d.sin_coche.excursion === null && typeof d.sin_coche.deja_fuera === 'string'), `${etiqueta}: ${d.dia_id} sin_coche mal formado`)
   eq(d.timezone === 'Atlantic/Canary', `${etiqueta}: ${d.dia_id} sin hora de Canarias`)
@@ -192,8 +192,8 @@ for (const [nombre, fecha] of Object.entries(FECHAS)) {
 // ───────────── la llegada en avión (día 1) ─────────────
 {
   const [a] = await dias('2026-11-08', 2, { zona: 'costa_teguise', pase: true, coche: 'alquiler', llegada: { hora: '11:00', medio: 'avion' } })
-  // (V88, al día con la V74: «Instalarse» de Lanzarote = 20 min, no 60 → hora útil 13:20 y fila B.) LL (Eric, 4-nov). Antes: la llegada con pase sacaba el día 1 (Timanfaya) del aeropuerto y movía su turno (a las 11:00, a las 11:45+). Ahora: el día 1 es el de llegada (LL), con la hora útil = aterrizaje + 45 + 60 (alquiler) + trayecto a la zona + 60, y Timanfaya va el primer día entero. Decisión de Eric (4-nov, tanda LL).
-  eq(a.dia_id === 'LL' && a.llegada_ll?.aterriza === '11:00' && a.llegada_ll?.hora_util === '13:20' && a.llegada_ll?.fila === 'B', `llegada a las 11:00 (Costa Teguise, alquiler): día de llegada, hora útil ${a.llegada_ll?.hora_util}, fila ${a.llegada_ll?.fila}`)
+  // (V103b, al día con la V100b/V100d: instalarse es 1 h en todos los destinos → hora útil 14:00 y fila C; antes 13:20 y B, de cuando eran 20 min.) LL (Eric, 4-nov). Antes: la llegada con pase sacaba el día 1 (Timanfaya) del aeropuerto y movía su turno (a las 11:00, a las 11:45+). Ahora: el día 1 es el de llegada (LL), con la hora útil = aterrizaje + 45 + 60 (alquiler) + trayecto a la zona + 60, y Timanfaya va el primer día entero. Decisión de Eric (4-nov, tanda LL).
+  eq(a.dia_id === 'LL' && a.llegada_ll?.aterriza === '11:00' && a.llegada_ll?.hora_util === '14:00' && a.llegada_ll?.fila === 'C', `llegada a las 11:00 (Costa Teguise, alquiler): día de llegada, hora útil ${a.llegada_ll?.hora_util}, fila ${a.llegada_ll?.fila}`)
   eq(!a.stops.some((s) => /Monta.as del Fuego/.test(s.name)), 'llegada: Timanfaya ya no se mueve de turno el día de llegada')
   eq(a.aeropuerto && a.aeropuerto.zona_a_aeropuerto.minutos > 0, 'el día lleva el trayecto a/desde el aeropuerto')
 }

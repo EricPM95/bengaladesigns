@@ -9,6 +9,7 @@ import { dateOfDay, excursionDeUnDia, type Reservation } from '../../../../lib/b
 import { nombreDeLaExcursion, unidasAUnaExcursion, filasDeBilletes, horaSinCero, indiceDeLaVuelta } from '../../../../lib/reservasUnidas'
 import { trayectoDeLaReservaExtra, type ReservaExtra } from '../../../../lib/reservasExtra'
 import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
+import { salidaSinAlojamiento } from '../../../../lib/salidaSinAlojamiento'
 import { precioEnVista } from '../../../../lib/moneda'
 import { fechaCorta } from '../../../../lib/nombreDeDia'
 import { openTicketShop } from '../../reservas/EntradaCard'
@@ -488,7 +489,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
     if (excursionHechaDe(useRouteStore.getState().route, day.id, dateIso)) return
     alTerminarLaExcursion({ route, dayId: day.id, fecha: dateIso, excursion: excursion ?? null, nombre })
   }, [gps]) // eslint-disable-line react-hooks/exhaustive-deps
-  const entrada = { nombre, medio, dia, coche: day.coche ?? null, unidas, dateIso, ahoraMin, gps, gpsEnSalida, estado: guardado as EstadoDeExcursion }
+  const entrada = { nombre, medio, dia, coche: day.coche ?? null, unidas, dateIso, ahoraMin, gps, gpsEnSalida, estado: guardado as EstadoDeExcursion, desdeNombre: salidaSinAlojamiento(route, useRouteStore.getState().accommodationSelections)?.nombre ?? null }
   const r = pasosDeLaExcursion(entrada)
   // Las cajas: con billete o con el día escrito (La Graciosa), las de siempre; sin ninguno, solo los nombres reales de la estación o el puerto (nada de horas inventadas).
   const cajas = unidas.length === 0 && !dia ? cajasDeLaForma(forma, lugar) : cajasPorTuCuenta(entrada, r)
