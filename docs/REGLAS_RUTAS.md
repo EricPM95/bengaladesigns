@@ -126,10 +126,10 @@
 - **Datos:** `data/dias/<destino>/_llegada.json`, `excursion_fechas_no`.
 - **Comprobación:** SIN COMPROBACIÓN en `prueba365`. La miran `scripts/destino/llegadas.mjs` y `scripts/destino/revisarRutas.mjs` (60 rutas con vuelos; con él también las reglas 1, 3, 4, 10, 11 y 14 de la V100b), dentro de `pruebaV100_rutas`.
 
-### La hora de salir y desde dónde (V103b, Eric)
-- **Texto:** arriba de cada día, la MISMA hora en DÍAS y en HOY: «Sal del alojamiento a las 9:15» = hora de la primera parada menos lo que se tarda desde donde se sale, **siempre hacia abajo al cuarto de hora**. No sale el día de llegada ni el de excursión; el de vuelta, solo si hay paradas antes del aeropuerto. Sin saber desde dónde, no sale. **Cada destino en coche tiene su punto de salida por defecto en sus datos (Lanzarote: Arrecife)** y sin alojamiento ni zona TODO se cuenta desde él. «Sal hacia el aeropuerto a las…», también al cuarto, con sus 2 h de margen.
+### La hora de salir y desde dónde (V103b; cambiada en la V103d, Eric)
+- **Texto:** arriba de cada día, la MISMA hora en DÍAS y en HOY: «Sal de tu alojamiento a las 9:15» = hora de la primera parada menos lo que se tarda desde el alojamiento, **siempre hacia abajo al cuarto de hora**. **SOLO sale si el viajero ha puesto su alojamiento: sin él no sale nada, en ningún destino** (tampoco «Sal de Arrecife…» ni desde la zona). **Nunca el día de llegada** (el primero de cada estancia, tenga o no puesta la hora del vuelo) **ni el de excursión**; el de vuelta, solo si hay paradas antes de salir hacia el aeropuerto. Por dentro el motor y HOY siguen contando desde la zona o desde la salida por defecto del destino. **Cada destino en coche tiene su punto de salida por defecto en sus datos (Lanzarote: Arrecife)** y sin alojamiento ni zona TODO se cuenta desde él. «Sal hacia el aeropuerto a las…», también al cuarto, con sus 2 h de margen.
 - **Datos:** `destination_config.zona_salida_por_defecto`, `data/destinos/salida_sin_alojamiento.json` (`zona`).
-- **Comprobación:** `scripts/destino/pruebaV103b.mjs` (Roma y Lanzarote).
+- **Comprobación:** `scripts/destino/pruebaV103d.mjs` y `pruebaV103b.mjs` (Roma y Lanzarote).
 
 ---
 
