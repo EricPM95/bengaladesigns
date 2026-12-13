@@ -14,6 +14,7 @@ import { METROS_EN_LA_PARADA, camaraExplicada, paradaDeAhora, guardarFotoSinSubi
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useMomentosUI } from '../../logros/momentos/useMomentosUI'
 import { useSyncStore } from '../../../store/useSyncStore'
+import { accesoLibreSabido } from '../../../lib/paseEstado'
 import { useVistoStore } from '../../logros/visto/vistoStore'
 import { CamaraApp } from '../../logros/visto/CamaraApp'
 import { abrirGaleriaDeReclamo } from '../../logros/reclamar/Reclamar'
@@ -73,7 +74,12 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
             Las fotos que hagas con ella se guardan en el álbum de tu viaje, día a día, para que tengas todos tus recuerdos juntos.{conAcceso ? '' : ' Una foto por cada lugar.'}
           </span>
         </div>
-        {conAcceso ? (
+        {conAcceso && accesoLibreSabido() ? (
+          // (V103c) Cobro apagado: sin nombre de pase (nadie lo ha comprado).
+          <span data-camara-viaje="pase" style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.78)', marginTop: 4 }}>
+            Con tu <b style={{ color: '#8E6820' }}>acceso completo</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
+          </span>
+        ) : conAcceso ? (
           <span data-camara-viaje="pase" style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.78)', marginTop: 4 }}>
             Con tu <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
           </span>

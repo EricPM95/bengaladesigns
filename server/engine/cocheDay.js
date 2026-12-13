@@ -8,12 +8,14 @@ import { crearCoche, repartoLL, planCocheDia, ZONAS_COCHE } from '../../shared/r
 import { planDeLlegadaLL, planDeVueltaLL, CONSTANTES_LL } from '../../shared/routeEngine/cocheLlegada.js'
 import { sunsetFor } from '../../shared/routeEngine/sunset.js'
 import { diasDeRuta } from '../../shared/routeEngine/tripSkeleton.js'
+import { closedOnDay } from '../../shared/routeEngine/openingHours.js'
 
 export function esDestinoEnCoche(destData) {
   return destData?.destination_config?.medio === 'coche'
 }
 
 const hmACoche = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m }
+const SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 const horaValida = (h) => /^\d{1,2}:\d{2}$/.test(String(h ?? ''))
 const sumaDias = (iso, n) => (iso ? new Date(Date.parse(`${String(iso).slice(0, 10)}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10) : null)
 
@@ -47,7 +49,7 @@ export function diasCoche(destData, destKey, { totalDays, dateRangeStartIso = nu
 }
 
 /** @returns el día, o null si el destino no tiene los datos (el motor sigue por el camino de siempre). */
-export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRangeStartIso = null, experiencesPositive = [], options = {}, buildManualDay }) {
+export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRangeStartIso = null, experiencesPositive = [], poolNames = [], options = {}, buildManualDay }) {
   const datos = cocheDataFor(destKey)
   if (!datos) return null
   const contentDays = diasDeRuta(totalDays)
@@ -84,7 +86,35 @@ export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRan
     }
     return vistos
   }
-  const plan = planCocheDia({ ...base, vistosLL: dayId === 'V' ? vistosDelViaje() : new Set(), dayId, ll: dayId === 'LL' ? ll : null, vl: dayId === 'V' ? vl : null, d3Vuelta, opciones: { nochesJameos: options.nochesJameos === true, cuevaPrimero: options.cuevaPrimero === true, kayak: options.kayak === true } })
+  // (V103c) Lo elegido en el pool va SIEMPRE a un día: lo que ningún día lleva se reparte entre los días de ruta abiertos, cada cosa al día que pasa más cerca. Se calcula con el viaje entero,
+  // así cada día que se pide por separado ve el mismo reparto.
+  const extrasDelDia = () => {
+    if (poolNames.length === 0 || dayId === 'V' || dayId === 'LL') return []
+    const coche = datos._coche ?? (datos._coche = crearCoche({ matriz: datos.matriz, paradas: datos.paradas }))
+    const orden = Array.isArray(options.forceOrder) && options.forceOrder.length > 0 ? options.forceOrder : ids
+    const dias = []
+    for (let n = 1; n <= contentDays; n++) {
+      const id = orden[n - 1]
+      if (!id || id === 'BLANCO' || id === 'V' || id === 'LL') continue
+      const iso = dateRangeStartIso ? sumaDias(dateRangeStartIso, n - 1) : null
+      const otro = planCocheDia({ ...base, dayNumber: n, dateIso: iso, dayId: id, ll: null, d3Vuelta: false })
+      if (otro && otro.tipo_dia !== 'excursion') dias.push({ n, iso, stops: otro.stops ?? [], nuevos: [] })
+    }
+    const vistos = new Set(dias.flatMap((d) => d.stops.map((s) => s.place_name)))
+    for (const nombre of poolNames) {
+      const place = (destData.places ?? []).find((p) => p.name === nombre)
+      if (!place || vistos.has(nombre)) continue
+      const abiertos = dias.filter((d) => !d.iso || !closedOnDay(place, SEMANA[new Date(`${d.iso}T12:00:00Z`).getUTCDay()], d.iso))
+      const lejos = (d) => {
+        const min = d.stops.map((s) => (destData.places ?? []).find((p) => p.name === s.place_name)?.id).filter((id) => id && coche.tiene(id)).map((id) => coche.min(id, place.id))
+        return (min.length ? Math.min(...min) : 60) + 25 * d.nuevos.length
+      }
+      const destino = [...abiertos].sort((a, b) => lejos(a) - lejos(b))[0]
+      destino?.nuevos.push(nombre)
+    }
+    return dias.find((d) => d.n === dayNumber)?.nuevos ?? []
+  }
+  const plan = planCocheDia({ ...base, elegidos: poolNames, extras: extrasDelDia(), vistosLL: dayId === 'V' ? vistosDelViaje() : new Set(), dayId, ll: dayId === 'LL' ? ll : null, vl: dayId === 'V' ? vl : null, d3Vuelta, opciones: { nochesJameos: options.nochesJameos === true, cuevaPrimero: options.cuevaPrimero === true, kayak: options.kayak === true } })
   if (!plan) return null
   const { stops, meals, title, ...resto } = plan
   const quitados = plan.opcionales_quitados ?? []

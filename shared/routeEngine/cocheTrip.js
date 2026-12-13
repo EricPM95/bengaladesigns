@@ -232,6 +232,11 @@ function pasosDelDia({ dia, variantes, ctx, datos, coche, placeByName, placeById
   if (comidaRow?.cerca) pasos.unshift({ lugar: 'Comida', comida: true, alLlegar: true, p: null, m: 75, desde: 0, row: comidaRow })
   else if (comidaRow || comidaP) pasos.push({ lugar: 'Comida', comida: true, p: comidaP ?? pasos.at(-1)?.p ?? null, m: 75, desde: comidaHora, row: comidaRow, adelantable: dia.id === 'D1' || dia.id === 'V' })
   for (const s of tarde) pasos.push({ ...s, franja: 'tarde' })
+  // (V103c) Lo elegido en el pool que ningún día llevaba (ver cocheDay.js): `nuevo`, para que el día le busque su hueco.
+  for (const nombre of ctx.extras ?? []) {
+    const paso = pasos.some((s) => s.lugar === nombre) ? null : nombreDe(nombre)
+    if (paso) pasos.push({ ...paso, franja: 'tarde', nuevo: true })
+  }
   return pasos
 }
 
@@ -341,7 +346,7 @@ const QUITAR_PRIMERO = {
  *  experiences, zona (id o null), pase (bool), cocheModo ('alquiler'|'propio'|'no'), opciones ({ nochesJameos, cuevaPrimero })
  * @returns {object|null} { dia, stops, meals, coche, cena_cerca, opcionales_quitados, variante, avisos, sin_coche, title }
  */
-export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, dateIso, season = null, experiences = [], zona = null, pase = false, cocheModo = 'alquiler', opciones = {}, llegadaMin = null, recogerMin = 0, ll = null, vl = null, d3Vuelta = false, vistosLL = new Set(), vueltaConOtros = false }) {
+export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, dateIso, season = null, experiences = [], zona = null, pase = false, cocheModo = 'alquiler', opciones = {}, llegadaMin = null, recogerMin = 0, ll = null, vl = null, d3Vuelta = false, vistosLL = new Set(), vueltaConOtros = false, extras = [], elegidos = [] }) {
   const argumentos = arguments[0]
   const esLL = dayId === 'LL', esV = dayId === 'V'
   const fechaD = dateIso ? new Date(`${dateIso}T12:00:00Z`) : null
@@ -360,7 +365,7 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   const margenTurno = datos.destino?.llegadas?.turno?.min ?? MARGEN_TURNO_DEFECTO
   // LZ2b-1 (Eric, 4-nov): en un destino en coche se da por hecho que hay coche; la ruta es siempre la misma. `cocheModo` solo cambia el rato de recoger el coche el día 1 (alquiler / propio). 'no' ya no existe (se trata como 'alquiler').
   const sinCoche = false
-  const ctx = { semana, mmdd, contentDays, experiences, opciones, verano: temporadaDe(destData, dateIso) === 'verano', invierno: temporadaDe(destData, dateIso) === 'invierno', solMin: sol }
+  const ctx = { semana, mmdd, contentDays, experiences, opciones, extras, verano: temporadaDe(destData, dateIso) === 'verano', invierno: temporadaDe(destData, dateIso) === 'invierno', solMin: sol }
   const variantes = variantesDelDia(dayId, ctx)
   const variante = variantes[0] ?? null
   // LL: si con la comida en su sitio (Teguise, Marina Rubicón…) acabaría pasadas las 15:00, se come primero cerca del alojamiento.
@@ -379,7 +384,11 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
   if (dia.tipo_dia === 'excursion') return excursionDia({ base, dia, coche, zona, pase, sinCoche, sin_coche, datos, destData, semana })
 
   const pasosTodos = pasosDelDia({ dia, variantes, ctx, datos, coche, placeByName, placeById })
-  const reales = pasosTodos.filter((s) => s.comida || s.p)
+  // (V103c) Lo que el viajero eligió en el pool nunca sale del día. Lo que ningún día llevaba (`extras`, ver cocheDay.js) entra aquí; para hacerle sitio salen las paradas que la app pone sola.
+  const elegido = new Set([...elegidos, ...extras])
+  const marcados = pasosTodos.filter((s) => s.comida || s.p).map((s) => (elegido.has(s.lugar) ? { ...s, pick: true, opc: false } : s))
+  const reales = marcados.filter((s) => !s.nuevo)
+  const extraPasos = marcados.filter((s) => s.nuevo)
   if (!reales.some((s) => !s.comida) && !(esLL || esV)) return null
 
   // La zona de salida: con pase, la del viajero; sin pase (o «no sé»), la de salida por defecto del destino (V103b).
@@ -429,11 +438,43 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
     }
   }
 
+  // (V103c) Lo elegido que faltaba, cada cosa en el hueco que menos estorba; y si el día no sale, fuera paradas que la app pone sola (nunca lo elegido, un imprescindible, la comida ni un turno).
+  if (extraPasos.length > 0) {
+    // `grave`: lo que hace que el día no salga (problemas, minutos de coche de más y minutos de visitas ya sin luz); `nota` lo ordena (con la comida tarde de por medio) y, a igualdad, el que menos conduce.
+    const medida = (ps) => {
+      const x = medir(ps, zonaDe(ps))
+      const noche = sol == null ? 0 : x.lineas.reduce((n, l) => n + (l.paso.comida || l.paso.sol || l.paso.fijo != null ? 0 : Math.max(0, l.fin - sol)), 0)
+      const comidaTarde = x.lineas.reduce((n, l) => n + (l.paso.comida ? Math.max(0, l.entra - 15 * 60) : 0), 0)
+      return { grave: x.problemas.filter((p) => p.tipo !== 'salida' && p.tipo !== 'comida').length * 1000 + Math.max(0, x.coche_min - tope) + noche, coche: x.coche_min + comidaTarde }
+    }
+    const nota = (ps) => { const m = medida(ps); return m.grave * 10000 + m.coche }
+    const grave = (ps) => medida(ps).grave
+    const meter = (ps, paso) => {
+      let mejor = null
+      for (let i = 0; i <= ps.length; i++) {
+        const intento = [...ps.slice(0, i), { ...paso, franja: (ps[i - 1] ?? ps[i])?.franja ?? paso.franja }, ...ps.slice(i)]
+        const n = nota(intento)
+        if (!mejor || n < mejor.n) mejor = { n, ps: intento }
+      }
+      return mejor.ps
+    }
+    for (const paso of extraPasos) pasos = meter(pasos, paso)
+    for (let guard = 0; guard < 12 && grave(pasos) > 0; guard++) {
+      const antes = grave(pasos)
+      const candidatos = pasos.filter((s) => !s.pick && !s.comida && s.fijo == null && s.place?.level !== 1).sort((a, b) => (b.place?.level ?? 3) - (a.place?.level ?? 3) || pasos.indexOf(b) - pasos.indexOf(a))
+      const fuera = candidatos.find((c) => grave(pasos.filter((s) => s !== c)) < antes)
+      if (!fuera) break
+      pasos = pasos.filter((s) => s !== fuera)
+    }
+    zonaUsada = zonaDe(pasos)
+    r = medir(pasos, zonaUsada)
+  }
+
   // (V74, 42) Una visita que se quedaría con la mitad de su tiempo o menos antes de que cierre el sitio (o que ya llegaría con el sitio cerrado) no se hace hoy: sale del día y va a «Lugares pendientes» (`spare_stops`)
   // para hacerla otro día. (Los turnos con hora fija y la comida no.) El reparto a otro día concreto lo hace la app al adaptar el viaje; aquí el motor solo la saca del día.
   const aOtroDia = []
   for (let guard = 0; guard < 6; guard++) {
-    const sale = r.problemas.find((p) => (p.tipo === 'cierre_corto' || (p.tipo === 'cierre' && p.paso.fijo == null)) && p.paso && !p.paso.comida && pasos.some((x) => x.lugar === p.paso.lugar && x.p === p.paso.p && x.titulo === p.paso.titulo))
+    const sale = r.problemas.find((p) => (p.tipo === 'cierre_corto' || (p.tipo === 'cierre' && p.paso.fijo == null)) && p.paso && !p.paso.comida && !p.paso.pick && pasos.some((x) => x.lugar === p.paso.lugar && x.p === p.paso.p && x.titulo === p.paso.titulo))
     if (!sale || pasos.filter((x) => !x.comida).length <= 1) break
     const fuera = pasos.find((x) => x.lugar === sale.paso.lugar && x.p === sale.paso.p && x.titulo === sale.paso.titulo)
     pasos = pasos.filter((x) => x !== fuera)

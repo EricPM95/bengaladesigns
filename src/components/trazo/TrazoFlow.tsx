@@ -636,6 +636,7 @@ export function TrazoFlow() {
                 errorMessage={generation.errorMessage}
                 onRetry={generation.retry}
                 onOpen={openRoute}
+                onBack={() => go(withPool ? STEP.lugares : STEP.experiencias)}
               />,
             )}
           {plan === 'manual' && screen(STEP.resumenCorto, <StepManualSummary origin={origin} destination={dest} onStart={startManualRoute} />)}

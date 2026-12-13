@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import textos from '../../../data/pase/textos.json'
 import { configDelPase, crearPagoDelPase, irAPagar, type ConfigPase } from '../../lib/pagoPase'
-import { usePaseEstado } from '../../lib/paseEstado'
+import { accesoLibre, usePaseEstado } from '../../lib/paseEstado'
 import { nombreDeMoneda } from '../../lib/dinero'
 import { guardarMoneda, monedaGuardada, monedaUsable } from '../../lib/precioMoneda'
 import { hojaCuantosSois } from '../../lib/precioPelicula'
@@ -64,7 +64,9 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
 
   const planes = config?.precios?.planes ?? []
   const nombre = nombreDelPase(destino)
-  const conPase = pase.conPase
+  // (V103c) Con el cobro apagado (Edición Cero) no hay nada que comprar ni pase comprado: «Acceso completo».
+  const libre = accesoLibre(pase)
+  const conPase = pase.conPase || libre
 
   const comprar = async (plan: 'uno' | 'duo' | 'grupo', personas: number) => {
     if (ocupado.current || planes.length === 0) return
@@ -90,7 +92,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const redondo: CSSProperties = { width: 42, height: 42, borderRadius: '50%', background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "500 24px/1 'Geist'", cursor: 'pointer', color: '#1C2230' }
 
   return createPortal(
-    <div data-lista-del-pase={desde} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={nombre} style={{ position: 'fixed', inset: 0, zIndex: 400, color: CREMA, fontFamily: "'Geist',sans-serif" }}>
+    <div data-lista-del-pase={desde} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, zIndex: 400, color: CREMA, fontFamily: "'Geist',sans-serif" }}>
       {/* El fondo de Design: degradado azul oscuro con el halo de oro arriba a la izquierda. */}
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#1B2240 0%,#12172D 38%,#0C1020 100%)' }} />
       <span aria-hidden="true" style={{ position: 'absolute', left: -60, top: -80, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle,rgba(233,199,122,.22),transparent 68%)' }} />
@@ -98,7 +100,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
         <div style={{ position: 'relative', maxWidth: 480, margin: '0 auto', paddingBottom: 'max(34px, env(safe-area-inset-bottom))' }}>
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '4px 26px 14px', textAlign: 'center' }}>
             <span style={{ font: `400 35px/1.04 ${SERIF}`, color: CREMA, textShadow: '0 0 24px rgba(233,199,122,.28)' }}>
-              Todo lo que incluye tu <span style={{ color: ORO }}>{`Pase ${destino}`}</span>
+              Todo lo que incluye tu <span style={{ color: ORO }}>{libre ? 'acceso completo' : `Pase ${destino}`}</span>
             </span>
             {!conPase && <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.7)' }}>Se paga una vez · No caduca</span>}
             <span style={{ width: 70, height: 1, marginTop: 4, background: `linear-gradient(90deg,transparent,${ORO},transparent)` }} />
@@ -112,7 +114,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
                   <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO, whiteSpace: 'nowrap' }}>{s.titulo}</span>
                   <span style={{ flex: 1, height: 1, background: 'linear-gradient(270deg,transparent,rgba(233,199,122,.55))' }} />
                 </div>
-                {s.filas.map((f) => (
+                {s.filas.filter((f) => !libre || !f.linea.startsWith('Un pase para todos')).map((f) => (
                   <div key={f.titulo} data-lista-punto={f.titulo} style={{ display: 'flex', gap: 16, alignItems: 'center', padding: '15px 0', borderTop: `1px solid ${FILETE}` }}>
                     <span style={{ width: 66, height: 66, flex: 'none', borderRadius: '50%', background: 'radial-gradient(circle at 35% 28%,#FFFDF8,#F3E3B2 70%,#E3C77E)', boxShadow: '0 0 0 1.5px #E9C77A,0 0 0 6px rgba(233,199,122,.16),0 10px 18px -8px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <Dibujo svg={f.icono} />
@@ -131,7 +133,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
             ))}
 
             {conPase ? (
-              <span data-pase-activo="1" style={{ marginTop: 22, minHeight: 58, borderRadius: 18, background: 'rgba(43,127,69,.2)', border: '1px solid #4FAE6B', color: '#8EDBA3', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 14px', font: "600 15px 'Geist'" }}>{`✓ Tu ${nombre} está activo`}</span>
+              <span data-pase-activo="1" style={{ marginTop: 22, minHeight: 58, borderRadius: 18, background: 'rgba(43,127,69,.2)', border: '1px solid #4FAE6B', color: '#8EDBA3', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 14px', font: "600 15px 'Geist'" }}>{libre ? '✓ Tienes acceso completo' : `✓ Tu ${nombre} está activo`}</span>
             ) : (
               <span aria-hidden="true" data-lista-espacio-boton="1" style={{ height: 'calc(58px + 28px + env(safe-area-inset-bottom, 0px))', flex: 'none' }} />
             )}

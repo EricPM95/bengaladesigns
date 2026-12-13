@@ -1,12 +1,12 @@
 import { abrirPase, pagoActivo } from '../../lib/pago'
-import { usePaseEstado } from '../../lib/paseEstado'
+import { accesoLibre, usePaseEstado } from '../../lib/paseEstado'
 import { useSyncStore } from '../../store/useSyncStore'
 import { Icono } from '../ui/Icono'
 
 /**
  * LA PASTILLA DEL PASE (Tanda 10G; «Piezas/Pase Incluye», P0c y P0d, con los colores de Marca JUTRIP), en la tarjeta de cada destino de RUTA:
  *  - sin el pase (10N8 §2b): fondo azul oscuro con el candado dorado; mientras no se sabe, el hueco en gris claro sin texto (del mismo tamaño);
- *  - con el pase (V18, Design P1): «✓ Pase Roma» en VERDE pastel (el pase de ese destino está comprado).
+ *  - con el pase (V18, Design P1): «✓ Pase Roma» en VERDE pastel (el pase de ese destino está comprado); con el cobro apagado (V103c), «✓ Acceso completo».
  * Al tocarla se abre `abrirPase()` (la misma función de todos los candados y de [Ver el Pase Roma]). Con varios destinos, cada tarjeta lleva la suya («Pase Florencia»…): el nombre sale de los datos del tramo.
  * `conPase` solo lo usan las capturas y la prueba (por defecto, la versión que se está viendo, `pagoActivo()`).
  */
@@ -16,12 +16,14 @@ export function PastillaPase({ destino, conPase: aMano }: { destino: string; con
   const conPase = aMano ?? (pagoActivo() && !(pase.cobro && !pase.conPase))
   // (Tanda 10N4 §1) Mientras no se sabe lo del pase, ni «comprado» ni «bloqueado»: el sitio reservado, sin pintar (así la tarjeta no salta cuando llega la respuesta).
   if (aMano === undefined && pase.sabido === false) return <div data-pastilla-pase="cargando" aria-hidden className="h-[30px] w-[118px] rounded-full" style={{ background: 'rgba(28,34,48,.08)' }} />
+  // (V103c) Con el cobro apagado nadie ha comprado el pase: «✓ Acceso completo», sin nombre de destino.
+  const libre = conPase && aMano === undefined && accesoLibre(pase)
   return (
     <button
       type="button"
       onClick={abrirPase}
       data-pastilla-pase={conPase ? 'con' : 'sin'}
-      aria-label={conPase ? `Tienes el Pase ${destino}` : `Ver el Pase ${destino}`}
+      aria-label={libre ? 'Tienes acceso completo' : conPase ? `Tienes el Pase ${destino}` : `Ver el Pase ${destino}`}
       className="zona-toque flex h-[30px] w-fit items-center gap-1.5 rounded-full pl-2.5 pr-3"
       style={
         conPase
@@ -32,7 +34,7 @@ export function PastillaPase({ destino, conPase: aMano }: { destino: string; con
       <span style={{ display: 'flex', color: conPase ? '#2F6B43' : '#D2B67A' }}>
         <Icono nombre={conPase ? 'hecho' : 'candado'} size={13} grosor={conPase ? 3 : 2} />
       </span>
-      <span style={{ font: "700 13px 'Geist'", letterSpacing: '.005em', whiteSpace: 'nowrap' }}>Pase {destino}</span>
+      <span style={{ font: "700 13px 'Geist'", letterSpacing: '.005em', whiteSpace: 'nowrap' }}>{libre ? 'Acceso completo' : `Pase ${destino}`}</span>
     </button>
   )
 }

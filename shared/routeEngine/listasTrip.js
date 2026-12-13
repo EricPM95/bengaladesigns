@@ -62,9 +62,9 @@ const FRANJAS = {
   rodeo_max_min: 10, llegada: { reserva: 30, turno: 15, tour: 15 }, excursion_tarde_desde: '16:00', hueco_para_parada_corta: 20, cerca_m: 450, andar_max_min: 25, comida_junto_min: 12, taxi_max_min: 15, manana_hasta: '14:00', vas_bien_min: 45, espera_max_min: 15, espera_plaza_max_min: 40, espera_plaza_cerca_min: 5, cerca_max_min: 30, tarde_medio_desde: '16:00', comida_antes_desde: '12:00', hueco_llenar_min: 60, cerca_andar_min: 15, hueco_reserva_min: 30, sugerencia_cerca_min: 10, sugerencia_lejos_min: 90, sugerencia_lejos_andar_min: 20, sugerencia_lejos_transporte_min: 15,
 }
 
-/** Cuántos extras del pool se pueden elegir: 2 días, 2; 3, 3; 4, 4; 5 o más, 5. */
+/** Cuántos extras del pool caben: los mismos que deja elegir el formulario (V103c): 3 con 2 días (un día de ruta y el de vuelta) y 6 con 3 o más. Lo elegido entra SIEMPRE. */
 export function poolExtrasLimit(contentDays) {
-  return Math.max(2, Math.min(5, contentDays))
+  return contentDays <= 1 ? 3 : 6
 }
 
 /** Qué lugares de `pool_lista` ya van en la ruta de ese viaje (sin elegir nada) y cuáles son extras. */
@@ -457,17 +457,14 @@ export function planListasTrip(args) {
       .map((d, position) => ({ d, position, def: d.dia.pool?.[name] ?? null }))
       .filter((c) => c.def && cumple(c.def.cuando, c.d.ctx))
     candidatos.sort((x, y) => Number(closedThatDay(name, x.d.day)) - Number(closedThatDay(name, y.d.day)) || (y.def.prioridad ?? 0) - (x.def.prioridad ?? 0) || x.position - y.position)
-    const elegido = candidatos[0]
+    // (V103c) Nunca en un día en que el sitio cierra: si el único sitio escrito es un día cerrado (o no tiene sitio escrito), lo coloca el paso 4b en otro día abierto.
+    const elegido = candidatos.find((c) => !closedThatDay(name, c.d.day)) ?? (noSeQuitan.has(name) ? candidatos[0] : null)
     if (!elegido) {
-      unplacedPool.push({ unitId: name, name, reason: 'no_room', dayNumber: null })
-      continue
+      continue // (V103c) se le busca sitio en «4b»
     }
     elegido.d.trabajo = aplicarOps(elegido.d.trabajo, elegido.def.ops)
     elegido.d.aplicadas.push(`pool:${name}`)
     elegido.d.pooled.push(name)
-    if (closedThatDay(name, elegido.d.day) && !noSeQuitan.has(name)) {
-      unplacedPool.push({ unitId: name, name, reason: 'closed_on_day', dayNumber: elegido.d.day.dayNumber, closed: { dateIso: realDateIso(elegido.d.day), weekday: hoursOf(elegido.d.day).weekday }, closedWeekly: (place?.closed_on ?? []).length > 0 })
-    }
   }
 
   // ── 4. Experiencias: lo que cada una añade o cambia, una vez por viaje, en el primer día que lo trae ─────────────
@@ -486,6 +483,58 @@ export function planListasTrip(args) {
         hechasExp.add(clave)
       }
     }
+  }
+
+  // ── 4b. (V103c) Lo que el viajero eligió en el pool y todavía no sale (sin sitio escrito, su sitio cae en un día cerrado, o una variante lo quitó): a otro día abierto, el de al lado. ───
+  // Entra protegido: para hacerle sitio salen las paradas que la app pone sola (`reducir`), nunca lo elegido ni un imprescindible. Sin ningún día abierto, se dice (no va a «pendientes»).
+  for (const name of orderedPool) {
+    const place = placeByName.get(name)
+    if (!place) continue
+    const interior = place.type === 'interior'
+    const esEl = (x) => x.lugar === name && x.tipo !== 'traslado'
+    if (drafts.some((d) => !closedThatDay(name, d.day) && stopsOfTrabajo(d.trabajo).some((x) => esEl(x) && x.modo !== 'camino'))) continue
+    if (noSeQuitan.has(name) && drafts.some((d) => stopsOfTrabajo(d.trabajo).some(esEl))) continue
+    if (hasFreeTour && tourCovers.has(name) && !interior) continue
+    const abiertos = drafts.filter((d) => !closedThatDay(name, d.day))
+    if (abiertos.length === 0) {
+      const d = drafts[0]
+      if (d) unplacedPool.push({ unitId: name, name, reason: 'closed_on_day', dayNumber: d.day.dayNumber, closed: { dateIso: realDateIso(d.day), weekday: hoursOf(d.day).weekday }, closedWeekly: (place.closed_on ?? []).length > 0 })
+      continue
+    }
+    const visita = { tipo: 'parada', lugar: name, modo: interior ? 'dentro' : null, min: interior ? minutosDentro[name] ?? Math.min(place.duration_minutes ?? 60, 60) : Math.min(place.duration_minutes ?? 30, 45), protegido: true }
+    // Si un día abierto ya pasa por delante («de camino»), se para ahí.
+    const deCamino = abiertos.find((d) => stopsOfTrabajo(d.trabajo).some(esEl))
+    if (deCamino) {
+      for (const key of ['manana', 'tarde']) deCamino.trabajo[key] = deCamino.trabajo[key].map((x) => (esEl(x) ? { ...x, modo: visita.modo, min: visita.min, protegido: true, titulo: undefined } : x))
+      deCamino.pooled.push(name)
+      continue
+    }
+    const aqui = place.coordinates ?? null
+    const puntosDe = (d) => stopsOfTrabajo(d.trabajo).filter((x) => x.tipo !== 'traslado').map((x) => placeByName.get(x.lugar)?.coordinates).filter(Array.isArray)
+    const lejania = (d) => {
+      if (!aqui) return 0
+      const cerca = puntosDe(d).map((p) => meters(p, aqui)).sort((a, b) => a - b).slice(0, 3)
+      return (cerca.length ? cerca.reduce((t, x) => t + x, 0) / cerca.length : 5000) + 700 * d.pooled.length
+    }
+    const destino = [...abiertos].sort((a, b) => lejania(a) - lejania(b))[0]
+    // Lo que cierra pronto, por la mañana; lo demás, donde menos rodeo sea.
+    const abreTarde = openCheck(place, toMin('16:00'), visita.min, hoursOf(destino.day)).ok === true
+    const franjas = destino.soloTarde ? ['tarde'] : !abreTarde && destino.trabajo.manana.length > 0 ? ['manana'] : destino.trabajo.manana.length > 0 ? ['manana', 'tarde'] : ['tarde']
+    let mejor = null
+    for (const key of franjas) {
+      const lista = destino.trabajo[key]
+      for (let at = lista.length ? 1 : 0; at <= lista.length; at++) {
+        if (lista[at - 1]?.tipo === 'traslado') continue
+        const de = placeByName.get(lista[at - 1]?.lugar)?.coordinates
+        const a = placeByName.get(lista[at]?.lugar)?.coordinates
+        const rodeo = !aqui ? 0 : (de ? meters(de, aqui) : 0) + (a ? meters(aqui, a) : 0) - (de && a ? meters(de, a) : 0)
+        if (!mejor || rodeo < mejor.rodeo) mejor = { key, at, rodeo }
+      }
+    }
+    const lista = destino.trabajo[mejor?.key ?? 'tarde']
+    destino.trabajo[mejor?.key ?? 'tarde'] = [...lista.slice(0, mejor?.at ?? lista.length), visita, ...lista.slice(mejor?.at ?? lista.length)]
+    destino.aplicadas.push(`pool:${name}`)
+    destino.pooled.push(name)
   }
 
   // ── 5. Reservas del viajero: la hora que él eligió manda ─────────────────────────────────────────────────────
@@ -999,7 +1048,7 @@ export function planListasTrip(args) {
     const reducir = (lista, franja) => {
       const antes = baseReglas(lista)
       const candidatos = lista
-        .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo !== 'camino' && !esFijo(it) && !esPrimeraVez(lista, it) && !(it.cubre ?? []).some((name) => (nivelDe(name) ?? 3) === 1) && it.tipo !== 'desayuno' && !it.relleno_no_quitar)
+        .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo !== 'camino' && !esFijo(it) && !esPrimeraVez(lista, it) && !poolNames.includes(it.lugar) && !(it.cubre ?? []).some((name) => (nivelDe(name) ?? 3) === 1) && it.tipo !== 'desayuno' && !it.relleno_no_quitar)
         .sort((a, b) => valorDe(a, nivelDe) - valorDe(b, nivelDe) || b.n - a.n)
       // Mañana: antes de quitar, se acorta lo de menos (por dentro → por fuera, y lo de por fuera se queda de camino).
       const excesoAntes = exceso(lista).manana
@@ -1007,7 +1056,7 @@ export function planListasTrip(args) {
         // (Pasar de por dentro a por fuera no quita nada: vale también para un imprescindible la primera vez, que se sigue viendo.)
         const diaConReserva = lista.some((it) => it.kind === 'stop' && it.hora && !it.llegada)
         const dentroAcortables = lista
-          .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo === 'dentro' && !esFijo(it) && !it.protegido && !intocable(it) && it.tipo !== 'desayuno' && !it.relleno_no_quitar && !(diaConReserva && protegidaPorReserva(lista, it)))
+          .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo === 'dentro' && !esFijo(it) && !it.protegido && !poolNames.includes(it.lugar) && !intocable(it) && it.tipo !== 'desayuno' && !it.relleno_no_quitar && !(diaConReserva && protegidaPorReserva(lista, it)))
           .sort((a, b) => valorDe(a, nivelDe) - valorDe(b, nivelDe) || b.n - a.n)
         for (const item of dentroAcortables) {
           {
@@ -1021,7 +1070,7 @@ export function planListasTrip(args) {
         }
         // (Lo de por fuera se queda de camino: se sigue viendo, solo se tarda menos; por eso vale también para un imprescindible la primera vez, empezando por lo de menos.)
         const fueraAcortables = lista
-          .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo === 'fuera' && !esFijo(it) && !it.protegido && !intocable(it) && it.tipo !== 'desayuno' && !it.relleno_no_quitar)
+          .filter((it) => it.kind === 'stop' && it.franja === franja && it.modo === 'fuera' && !esFijo(it) && !it.protegido && !poolNames.includes(it.lugar) && !intocable(it) && it.tipo !== 'desayuno' && !it.relleno_no_quitar)
           .sort((a, b) => valorDe(a, nivelDe) - valorDe(b, nivelDe) || b.n - a.n)
         for (const item of fueraAcortables) {
           if (item.min > 5) {
@@ -1213,7 +1262,7 @@ export function planListasTrip(args) {
         const conReserva = conReservaDelViajero(out)
         if (conReserva && !esPrimeraVez(out, malo)) continue
         // 3. «Si te sobra tiempo» (si no es un imprescindible la primera vez)
-        if (!esPrimeraVez(out, malo) && !esFijo(malo)) {
+        if (!esPrimeraVez(out, malo) && !esFijo(malo) && !poolNames.includes(malo.lugar)) {
           const { lista: nueva, caminos } = mandarASobra(out, malo)
           apuntarCaminos(caminos, malo)
           spare.push({ ...malo, razon: 'horario', spareReason: horaAbre ? `Para cuando abra (a las ${horaAbre})` : 'Para otro momento' })

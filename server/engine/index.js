@@ -271,7 +271,7 @@ async function buildDayBlockV3Inner(
   if (!destData) return null
   // (LZ2a) Un destino que se recorre en coche (`destination_config.medio === 'coche'`, Lanzarote) monta sus días con su propio motor (shared/routeEngine/cocheTrip.js). Roma no pasa por aquí.
   if (esDestinoEnCoche(destData)) {
-    const cocheDay = buildCocheDay(destData, findPipelineV2Key(destData.destination ?? options.city ?? ''), { totalDays, dayNumber, dateRangeStartIso, experiencesPositive: experiencesPositive ?? [], options, buildManualDay: buildManualDayV2 })
+    const cocheDay = buildCocheDay(destData, findPipelineV2Key(destData.destination ?? options.city ?? ''), { totalDays, dayNumber, dateRangeStartIso, experiencesPositive: experiencesPositive ?? [], poolNames: mustIncludePlaces ?? [], options, buildManualDay: buildManualDayV2 })
     if (cocheDay) return cocheDay
   }
   // Experiencias de temporada fuera de su ventana: fuera de la selección (Estaciones, Parte 4).

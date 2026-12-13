@@ -995,6 +995,17 @@ function dedupeUnaVez(days: DayPlan[]): void {
   }
 }
 
+/**
+ * (V103c, Eric) AL CREAR LA RUTA (o rehacerla desde el formulario) NADA VA A «LUGARES PENDIENTES», en ningún destino: lo que la app puso sola y no cabe, desaparece; tampoco salen las líneas de «lo quitamos»
+ * ni el aviso de día lleno. Lo elegido por el viajero no llega aquí: los motores lo meten siempre en un día. El bloque sale después, cuando tiene algo (durante el viaje o movido por el viajero).
+ */
+function sinPendientesAlCrear(day: DayPlan): DayPlan {
+  const { spareStops: _sobran, opcionalesQuitados: _quitados, ...resto } = day
+  void _sobran
+  void _quitados
+  return resto.coche?.aviso_tope ? { ...resto, coche: { ...resto.coche, aviso_tope: null } } : resto
+}
+
 export function mapGeneratedRouteToRoute(
   generated: GeneratedRouteResponse,
   destination: string,
@@ -1061,7 +1072,7 @@ export function mapGeneratedRouteToRoute(
     destination,
     country: '',
     origin: answers.origin,
-    days,
+    days: days.map(sinPendientesAlCrear),
     answers,
     transportContext,
     intensity: 5,

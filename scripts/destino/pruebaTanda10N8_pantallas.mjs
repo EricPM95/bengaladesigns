@@ -60,7 +60,7 @@ try {
   await a.evaluar(`${store}.then((s) => { s.useRouteStore.getState().setMode('route'); return true })`)
   await esp(2000)
   const con = await a.evaluar(`(() => { const e = document.querySelector('[data-pastilla-pase]'); if (!e) return null; const c = getComputedStyle(e); return { estado: e.dataset.pastillaPase, texto: e.innerText.trim(), fondo: c.backgroundColor + ' ' + c.backgroundImage.slice(0, 60), w: Math.round(e.getBoundingClientRect().width), h: Math.round(e.getBoundingClientRect().height) } })()`)
-  debe(con && con.estado === 'con' && /^Pase /.test(con.texto), 'pastilla', `con pase: «${con?.texto}» (${con?.estado})`)
+  debe(con && con.estado === 'con' && /^Acceso completo$/.test(con.texto), 'pastilla', `(V103c) cobro apagado: «${con?.texto}» (${con?.estado})`)
   await a.evaluar('window.scrollTo(0, 0); true')
   await a.captura(foto('pastilla_con_pase'))
   a.cerrar()

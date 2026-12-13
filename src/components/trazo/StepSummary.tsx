@@ -66,13 +66,15 @@ interface StepSummaryProps {
   errorMessage: string | undefined
   onRetry: () => void
   onOpen: () => void
+  /** (V103c) Si la ruta no se ha podido montar, se puede volver al paso de antes (no quedarse solo con «Reintentar»). */
+  onBack?: () => void
 }
 
 /**
  * Tu viaje: el resumen con los datos reales mientras la ruta se genera (fases reales, no una animación
  * inventada). Al terminar, el número real de paradas de la ruta generada y "VER MI RUTA" para abrirla.
  */
-export function StepSummary({ origin, destination, status, checkpoint, route, errorMessage, onRetry, onOpen }: StepSummaryProps) {
+export function StepSummary({ origin, destination, status, checkpoint, route, errorMessage, onRetry, onOpen, onBack }: StepSummaryProps) {
   const answers = useRouteStore((state) => state.answers)
   const transportOption = useRouteStore((state) => state.transport_option)
   const vehicleType = useRouteStore((state) => state.vehicle_type)
@@ -145,9 +147,16 @@ export function StepSummary({ origin, destination, status, checkpoint, route, er
         </div>
       </div>
       {status === 'error' ? (
-        <GhostButton onClick={onRetry} style={{ marginTop: 12 }}>
-          Reintentar
-        </GhostButton>
+        <>
+          <GhostButton onClick={onRetry} style={{ marginTop: 12 }}>
+            Reintentar
+          </GhostButton>
+          {onBack && (
+            <button type="button" data-volver-del-resumen onClick={onBack} className="zona-toque" style={{ marginTop: 10, border: 'none', background: 'transparent', color: INK, textDecoration: 'underline', cursor: 'pointer', font: "500 13.5px 'Geist'" }}>
+              Volver
+            </button>
+          )}
+        </>
       ) : (
         <Cta onClick={onOpen} enabled={status === 'done' && Boolean(route)} style={{ marginTop: 12, letterSpacing: '.08em' }}>
           VER MI RUTA

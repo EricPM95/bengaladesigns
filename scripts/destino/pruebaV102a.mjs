@@ -308,9 +308,9 @@ if (toca('quieto')) {
   }
 }
 
-/* ───────── 8. Crear viaje: los mismos iconos ───────── */
+/* ───────── 8. Crear viaje: las siluetas de siempre y las copas ───────── */
 if (toca('crear')) {
-  console.log('8. «Crear viaje» usa los mismos iconos')
+  console.log('8. «Crear viaje»: las siluetas de siempre; en «Con amigos», las copas (V103c)')
   const a = await abrirApp(APP, { ruta: '/?cuentas=off&apertura=0' })
   try {
     // La pantalla de «quién viaja» solo se monta al llegar a ella: aquí se monta la pieza de verdad (con el mismo React de la app) en una capa encima.
@@ -326,9 +326,9 @@ if (toca('crear')) {
       ;(Dom.createRoot ?? Dom.default.createRoot)(caja).render(React.createElement(StepCompanion, { answers: { companion: 'couple' }, onChange() {}, onChangeVehicle() {}, onNext() {} }))
     })()`)
     await a.esp(1500)
-    const v = await J(a, `[...document.querySelectorAll('[data-icono-compania]')].map((e) => [e.dataset.iconoCompania, e.querySelector('path').getAttribute('d'), e.closest('button')?.textContent.trim()])`)
-    const CLAVE = { solo: 'a_mi_aire', couple: 'pareja', group: 'amigos', family: 'familia' }
-    debe(v.length === 4 && v.every(([k, d]) => d === ICONOS_COMPANIA[CLAVE[k]]), `crear viaje: mochila, corazón, copas y adulto con niño (${v.map((x) => x[2]).join(' · ')})`)
+    const v = await J(a, `[...document.querySelectorAll('#banco-compania button')].filter((b) => /A mi aire|En pareja|Con amigos|En familia/.test(b.textContent)).map((b) => [b.textContent.trim(), b.firstElementChild.querySelectorAll('svg path').length, b.firstElementChild.firstElementChild.children.length, Array.from(b.firstElementChild.querySelectorAll('svg path')).map((p) => p.getAttribute('d')).join('')])`)
+    // (V103c, Eric) Lo de la V102a se deshizo en este formulario: siluetas en tres opciones y las copas solo en «Con amigos».
+    debe(v.length === 4 && v[0][1] === 0 && v[0][2] === 1 && v[1][2] === 2 && v[3][2] === 4 && v[2][3] === ICONOS_COMPANIA.amigos, `crear viaje: 1, 2 y 4 siluetas, y las dos copas en «Con amigos» (${v.map((x) => x[0]).join(' · ')})`)
     await a.captura(`${CAP}/390_crear_viaje_iconos.jpg`)
   } finally {
     a.cerrar()

@@ -43,10 +43,26 @@ function leerCache(tripId: string | null): EstadoPase | null {
 function guardarCache(tripId: string, e: EstadoPase): void {
   try {
     window.localStorage.setItem(claveCache(tripId), JSON.stringify(e))
+    window.localStorage.setItem(CLAVE_COBRO, e.cobro ? '1' : '0')
   } catch {
     /* sin almacenamiento: se pinta al llegar la respuesta, como siempre */
   }
 }
+/** (V103c) Lo último que dijo el servidor del COBRO (no depende del viaje). */
+const CLAVE_COBRO = 'trazo:pase:cobro'
+/** (V103c, Eric) Con el cobro apagado (Edición Cero) nadie ha comprado nada: donde salía «Pase {Destino}» como comprado, se dice «Acceso completo». */
+export const accesoLibre = (p: EstadoPase): boolean => p.sabido !== false && !p.cobro
+/** Lo mismo para las piezas que no tienen el estado a mano: sale de lo ya guardado en el móvil, SIN preguntar nada al servidor. */
+export function accesoLibreSabido(): boolean {
+  if (paseForzado()) return false
+  if (!logrosActivos()) return true
+  try {
+    return window.localStorage.getItem(CLAVE_COBRO) === '0'
+  } catch {
+    return false
+  }
+}
+
 /** Pone el estado del pase pendiente de este viaje: si hay uno guardado, lo pinta al momento; si no, sin pintar. */
 function pendienteOCache(tripId: string): void {
   const c = leerCache(tripId)

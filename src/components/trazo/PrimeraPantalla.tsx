@@ -14,6 +14,8 @@ import { LogoPequeno } from '../ui/LogoJutrip'
 import { useUnirseUi } from '../../store/useUnirseUi'
 import { botonChampan } from '../../lib/marcaBoton'
 import { BOTON_ORO } from '../ui/botonesOro'
+import { CruzDeHoja } from '../ui/CruzDeHoja'
+import { usePerfilUi } from '../../store/usePerfilUi'
 import { MAPA_FIJO } from './mapaFijo'
 import { useTransportFeasibility } from '../../hooks/useTransportFeasibility'
 import { cityCode, countryOf } from './cityCode'
@@ -501,6 +503,16 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
         >
           Volver a mi viaje
         </button>
+      )}
+      {/* (V103c, Eric) Sin viaje al que volver, de aquí se sale al Perfil: la X arriba a la derecha. */}
+      {!onVolverAMiViaje && !enTransporte && !escribiendo && (
+        <CruzDeHoja
+          onCerrar={() => usePerfilUi.getState().abrir()}
+          fuerte
+          datos={{ 'data-salir-sin-viaje': '' }}
+          etiqueta="Volver a mi perfil"
+          estilo={{ right: 16, top: 'max(22px, calc(env(safe-area-inset-top) + 6px))', zIndex: 4 }}
+        />
       )}
       <div style={{ position: 'absolute', left: 22, right: 22, top: 'max(84px, calc(env(safe-area-inset-top) + 68px))', display: escribiendo ? 'none' : 'flex', flexDirection: 'column', gap: 12, pointerEvents: 'none' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 10.5px ${MONO}`, letterSpacing: '.16em', color: 'rgba(28,34,48,.6)' }}>

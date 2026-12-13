@@ -115,12 +115,14 @@ export function PrimeraVezArranque(): ReactNode {
   }, [cuenta.tipo])
 
   const perfilAbierto = usePerfilUi((s) => s.abierto)
+  // (V103c) En «Origen Destino» no hay cabecera: su X abre el Perfil, que se monta aquí.
+  const enElFormulario = useRouteStore((s) => s.screen === 'destination')
   return (
     <>
       {/* Mientras la app aún carga los viajes ya está la pantalla de carga del arranque debajo: no hace falta otra. */}
       {((arranque === 'tapar' && (cargaHecha || sinEntrar)) || (arranque === 'preguntas' && !preguntas)) && <Cortina seguida={!vinoDeEntrar.current && arranque === 'tapar'} />}
       {/* Sin ningún viaje no hay cabecera (que es donde vive el Perfil): aquí se monta el Perfil del viajero nuevo. */}
-      {!ruta && perfilAbierto && (
+      {(!ruta || enElFormulario) && perfilAbierto && (
         <Suspense fallback={<Cortina />}>
           <PerfilSheet open onClose={() => usePerfilUi.getState().cerrar()} />
         </Suspense>

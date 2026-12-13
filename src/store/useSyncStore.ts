@@ -45,6 +45,8 @@ interface SyncStoreState {
   /** El viaje que estaba abierto cuando se pulsó «+» (nuevo viaje): su copia exacta y su fila, para «Volver a mi viaje» desde el formulario. Null = no hay a dónde volver. */
   resumeTrip: { payload: TripPayload; tripId: string | null } | null
   setResumeTrip: (value: { payload: TripPayload; tripId: string | null } | null) => void
+  /** (V103c) Cuántas veces se ha empezado un viaje nuevo: es la `key` del formulario, para que arranque limpio (con su destino y su origen) aunque ya estuviera abierto debajo del Perfil. */
+  vezDeCrear: number
 }
 
 /**
@@ -74,4 +76,5 @@ export const useSyncStore = create<SyncStoreState>((set) => ({
   setGenerationComplete: (value) => set({ generationComplete: value }),
   resumeTrip: null,
   setResumeTrip: (value) => set({ resumeTrip: value }),
+  vezDeCrear: 0,
 }))

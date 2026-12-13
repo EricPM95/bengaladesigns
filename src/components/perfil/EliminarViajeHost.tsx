@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { guardarTodasMisFotos, SEGUNDOS_PARA_DESHACER, useEliminarViaje, type DatosDeLaHoja } from '../../lib/eliminarViaje'
+import { accesoLibreSabido } from '../../lib/paseEstado'
 import { textoDeFotos } from '../../lib/viajesPerfil'
 import { Hoja, BotonHoja } from '../ui/Hoja'
 import { AvisoSobreLaBarra } from '../ui/AvisoSobreLaBarra'
@@ -76,7 +77,7 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
 
       <div data-se-queda style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Se queda</span>
-        <p style={{ ...linea, margin: 0 }}>Tus logros, medallas y EXP, y tu Pase {viaje.destino}, si lo tienes: se paga por destino, no por viaje.</p>
+        <p style={{ ...linea, margin: 0 }}>{accesoLibreSabido() ? 'Tus logros, medallas y EXP.' : `Tus logros, medallas y EXP, y tu Pase ${viaje.destino}, si lo tienes: se paga por destino, no por viaje.`}</p>
       </div>
 
       <button

@@ -4,14 +4,28 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { ICONOS_COMPANIA } from '../../lib/iconosCompania'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { getCapacityWarning, isCompanionFullyResolved, totalCompanionPeople } from '../../lib/companionFlow'
-import { ACCENT, AMBER, Cta, Em, INK, MONO, SERIF, Sheet, Stepper, Title } from './trazoUi'
+import { ACCENT, AMBER, Cta, Em, Figures, INK, MONO, SERIF, Sheet, Stepper, Title } from './trazoUi'
 
-const GROUPS: { k: Companion; n: string; d: string; i: string }[] = [
-  { k: 'solo', n: 'A mi aire', d: 'Tu ritmo, tus reglas', i: ICONOS_COMPANIA.a_mi_aire },
-  { k: 'couple', n: 'En pareja', d: 'Planes para dos', i: ICONOS_COMPANIA.pareja },
-  { k: 'group', n: 'Con amigos', d: 'Planes compartidos', i: ICONOS_COMPANIA.amigos },
-  { k: 'family', n: 'En familia', d: 'Todos a bordo', i: ICONOS_COMPANIA.familia },
+// (V103c, Eric) Las siluetas de siempre (como antes de la V102a); solo «Con amigos» lleva, en su lugar, las dos copas brindando.
+const GROUPS: { k: Companion; n: string; d: string; f: number[]; gap: number }[] = [
+  { k: 'solo', n: 'A mi aire', d: 'Tu ritmo, tus reglas', f: [74], gap: 0 },
+  { k: 'couple', n: 'En pareja', d: 'Planes para dos', f: [70, 64], gap: 3 },
+  { k: 'group', n: 'Con amigos', d: 'Planes compartidos', f: [60, 70, 56], gap: 7 },
+  { k: 'family', n: 'En familia', d: 'Todos a bordo', f: [72, 66, 42, 34], gap: 4 },
 ]
+
+/** Las dos copas, con el alto de las siluetas del grupo (69 px) y sus mismos tres colores (copa, copa, brillo), su transparencia y su vaivén. */
+function Copas({ active }: { active: boolean }) {
+  const trazos = ICONOS_COMPANIA.amigos.split(/(?=M18\.2 )|(?=M12 )/)
+  const colores = [INK, AMBER, 'oklch(0.78 0.08 230)']
+  return (
+    <svg data-copas viewBox="1.4 1 21.2 20" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ height: 69, maxHeight: '100%', width: 'auto', aspectRatio: '21.2 / 20', opacity: active ? 1 : 0.55, transition: 'opacity .4s', animation: active ? 'trazo-bob 1.1s ease-in-out infinite' : 'none' }}>
+      {trazos.map((d, i) => (
+        <path key={i} d={d} stroke={colores[i % colores.length]} />
+      ))}
+    </svg>
+  )
+}
 
 interface StepCompanionProps {
   answers: Partial<QuestionnaireAnswers>
@@ -107,9 +121,7 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
               }}
             >
               <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 12 }}>
-                <svg data-icono-compania={g.k} viewBox="0 0 24 24" fill="none" stroke={active ? ACCENT : INK} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ height: 'min(100%, 76px)', width: 'auto', aspectRatio: '1' }}>
-                  <path d={g.i} />
-                </svg>
+                {g.k === 'group' ? <Copas active={active} /> : <Figures heights={g.f} gap={g.gap} active={active} together={g.k === 'couple'} />}
               </div>
               <div style={{ font: `400 26px/1 ${SERIF}` }}>{g.n}</div>
               <div style={{ marginTop: 5, font: "400 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.68)' }}>{summary ?? g.d}</div>

@@ -56,20 +56,21 @@ export async function generar(motor, caso) {
   const C = motor.cliente
   const enCoche = caso.destino === 'Lanzarote'
   const answers = {
-    origin: 'Madrid', days: caso.dias, dateRange: { start: caso.inicio, end: mas(caso.inicio, caso.dias - 1) }, month: Number(caso.inicio.slice(5, 7)) - 1, ...caso.quien,
+    origin: caso.origen ?? 'Madrid', days: caso.dias, dateRange: { start: caso.inicio, end: mas(caso.inicio, caso.dias - 1) }, month: Number(caso.inicio.slice(5, 7)) - 1, ...caso.quien,
     experiences: [], experiencesPositive: ['imprescindibles', ...caso.gustos, ...(caso.ft ? ['free_tour'] : [])], experiencesNegative: [], chronotype: caso.cronotipo, budgetLevel: 'comfortable',
     ...(caso.excursion ? { diaCuatro: caso.excursion } : {}), ...(enCoche ? { coche: caso.coche } : {}),
     // (V100b) Como la app: la hora elegida del Free Tour (menos la de las 10:00) viaja en las respuestas; la de la noche va en la noche del primer día.
     ...(caso.ft && caso.ft !== 'sin_hora' && caso.ft !== '10:00' ? { freeTourDespues: { franja: caso.ft >= '19' ? 'noche' : caso.ft >= '15' ? 'tarde' : 'manana', hora: caso.ft } } : {}),
   }
-  const ctx = { archetype: null, is_region: null, transport_option: null, vehicle_type: enCoche && caso.coche !== 'no' ? 'car' : null, vehicle_ownership: enCoche ? (caso.coche === 'propio' ? 'own' : caso.coche === 'alquiler' ? 'rental' : null) : null, accommodation_mode: null, travel_mode: null, pase_dominante: null, vehiculo_altamente_recomendado: false, travel_pass_confirmed: null }
+  const ctx = { archetype: null, is_region: null, transport_option: caso.transporte ? { id: caso.transporte, title: caso.transporte, includes_vehicle: caso.transporte === 'own_vehicle' } : null, vehicle_type: enCoche && caso.coche !== 'no' ? 'car' : null, vehicle_ownership: enCoche ? (caso.coche === 'propio' ? 'own' : caso.coche === 'alquiler' ? 'rental' : null) : null, accommodation_mode: null, travel_mode: null, pase_dominante: null, vehiculo_altamente_recomendado: false, travel_pass_confirmed: null }
   const conHora = caso.ft && caso.ft !== 'sin_hora'
   const reservas = conHora ? [{ placeNames: [DATOS[caso.destino].default_free_tour.name], dateIso: caso.inicio, dayNumber: null, time: caso.ft }] : []
   motor.callar()
   try {
     let fin = null
-    await C.runGeneration({ destination: caso.destino, answers, transportContext: ctx, mustIncludePlaces: [], aislado: { reservas, vuelo: {} } }, null, async (cp) => { if (cp.phase === 'done') fin = cp })
+    await C.runGeneration({ destination: caso.destino, answers, transportContext: ctx, mustIncludePlaces: caso.pool ?? [], aislado: { reservas, vuelo: {} } }, null, async (cp) => { if (cp.phase === 'done') fin = cp })
     let ruta = C.mapGeneratedRouteToRoute(fin.generated, caso.destino, answers, ctx)
+    ruta.mustIncludePlaces = caso.pool ?? [] // (V103c) como la app (useRouteGeneration): al rehacer un día, lo elegido sigue elegido
     ruta.id = `v100-${caso.id}`
     ruta.createdAt = '2026-12-10T10:00:00.000Z'
     if (caso.zona && caso.zona !== 'nose') ruta.accommodationZone = caso.zona

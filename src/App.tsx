@@ -81,6 +81,8 @@ function App() {
   const screen = useRouteStore((state) => state.screen)
   // (10S10 §8) Mientras no se sabe si hay viaje guardado, la pantalla de carga (el logo), nunca la de crear viaje. Tope de seguridad: si la lectura se cuelga, a los 12 s se enseña la de siempre.
   const cargaHecha = useSyncStore((state) => state.cargaInicialHecha)
+  // (V103c) Cada «crear viaje» es un formulario nuevo.
+  const vezDeCrear = useSyncStore((state) => state.vezDeCrear)
   useEffect(() => {
     if (cargaHecha) return
     // (V1, 15-nov) Con el servidor sin contestar y una cuenta, NO se saca el formulario a los 12 s: el logo se queda y TripSync reintenta (o abre lo guardado en el móvil).
@@ -250,7 +252,7 @@ function App() {
         {(screen === 'destination' || screen === 'questionnaire') && !invitacionEnMarcha && !cargaHecha && <CargandoApp key="cargando-app" />}
         {(screen === 'destination' || screen === 'questionnaire') && !invitacionEnMarcha && cargaHecha && (
           <Suspense key="trazo" fallback={<CargandoApp />}>
-            <TrazoFlow />
+            <TrazoFlow key={vezDeCrear} />
           </Suspense>
         )}
         {screen === 'loading' && (

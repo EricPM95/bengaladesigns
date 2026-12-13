@@ -244,7 +244,7 @@ console.log('4. Logros, flotantes, pase y nombres de día (demo)')
     await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setMode('route'); return true })")
     await a.esp(2500)
     const pase = await ev(`(() => { const p = document.querySelector('[data-pastilla-pase]'); if (!p) return null; const cs = getComputedStyle(p); return { estado: p.getAttribute('data-pastilla-pase'), color: cs.color, fondo: cs.backgroundImage, texto: p.innerText.replace(/\\s+/g, ' ').trim(), alto: Math.round(p.getBoundingClientRect().height) } })()`)
-    debe(pase && pase.estado === 'con' && /Pase Roma/.test(pase.texto) && pase.color === 'rgb(47, 107, 67)' && /228, 245, 227/.test(pase.fondo), 'pase', `con el pase comprado: «✓ Pase Roma» en verde pastel (${JSON.stringify(pase)})`)
+    debe(pase && pase.estado === 'con' && /Acceso completo/.test(pase.texto) && pase.color === 'rgb(47, 107, 67)' && /228, 245, 227/.test(pase.fondo), 'pase', `(V103c) cobro apagado: «✓ Acceso completo» en verde pastel (${JSON.stringify(pase)})`)
     await a.captura(`${CAP}/pase_verde.jpg`)
     // Nombres de día
     const nombres = await ev(`import('/src/lib/nombreDeDia.ts').then((m) => {
