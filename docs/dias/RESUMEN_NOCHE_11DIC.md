@@ -193,3 +193,30 @@ Las preguntas para ti, por tanda, en `PREGUNTAS_NOCHE_11DIC.md`.
 
 **Pasan, con 0 fallos:** `pruebaV103a` 71 · `pruebaJutrip` 130 · `pruebaV82` 55 · `pruebaV96c` 38 · `pruebaV93c` 120 · `pruebaV102e` 66.
 **Commit:** el de «V103a». No se usó el Supabase real. Preguntas en `PREGUNTAS_V103.md`.
+
+---
+# V103b · La hora de salir (12-dic)
+
+1. **«Sal del alojamiento a las…» en cada día** (DÍAS y HOY), al cuarto de hora hacia abajo — ✅ HECHO. `pruebaV103b`.
+2. **Sin alojamiento ni zona, en Lanzarote se sale desde Arrecife** — ✅ HECHO. ❓ En viajes NUEVOS con vuelos pueden salir otras paradas los días de llegada y de vuelta.
+3. **Roma sin hotel ni zona: no sale la línea** — ✅ HECHO (no se inventa). ❓ Con zona y sin hotel sale «Sal de {zona}».
+
+Detalle en `DECISIONES_V103b.md`; preguntas en `PREGUNTAS_V103.md` (sección V103b).
+
+---
+# Batería completa (12 y 13-dic)
+
+- **419 pruebas:** 323 en verde a la primera y 96 en rojo. Las 96 están ahora en verde.
+- **Qué eran:** 10 por fallos de la app, 57 por pruebas viejas y 29 por la carga del PC. La tabla, una a una, en `DECISIONES_BATERIA_13DIC.md`.
+- **Tiempo:** unos 303 minutos, más las repeticiones de la noche (el PC se reinició a las 00:09 y la cortó).
+- **Fallos de la app arreglados (subidos):**
+  1. Error interno al cargar los sitios de un día (dos archivos se llamaban entre sí).
+  2. Con una reserva a primera hora, lo de la mañana se iba a la tarde.
+  3. El mismo vuelo puesto dos veces volvía a proponer un cambio.
+  4. Los logros tardaban de más en abrirse.
+  5. La fila de niveles de la ficha de un logro se movía en vertical.
+- **Antes de subir:** 15 pruebas de vuelos y reservas y `pruebaJutrip` en verde. No se usó el Supabase real.
+
+**Dudas nuevas:**
+1. Cúpula reservada a las 18:00 en un día del centro: la app va al Vaticano a media tarde y vuelve. ¿Vale así, o ese día se reordena para empezar o acabar en el Vaticano?
+2. Free Tour reservado a otra hora: los sitios sin reserva cambian de hora (la Galería Borghese pasa de las 12:00 a las 9:00 o a las 12:55). ¿Te parece bien?

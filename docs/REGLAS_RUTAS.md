@@ -125,6 +125,11 @@
 - **Datos:** `data/dias/<destino>/_llegada.json`, `excursion_fechas_no`.
 - **Comprobación:** SIN COMPROBACIÓN en `prueba365`. La miran `scripts/destino/llegadas.mjs` y `scripts/destino/revisarRutas.mjs` (60 rutas con vuelos; con él también las reglas 1, 3, 4, 10, 11 y 14 de la V100b), dentro de `pruebaV100_rutas`.
 
+### La hora de salir y desde dónde (V103b, Eric)
+- **Texto:** arriba de cada día, la MISMA hora en DÍAS y en HOY: «Sal del alojamiento a las 9:15» = hora de la primera parada menos lo que se tarda desde donde se sale, **siempre hacia abajo al cuarto de hora**. No sale el día de llegada ni el de excursión; el de vuelta, solo si hay paradas antes del aeropuerto. Sin saber desde dónde, no sale. **Cada destino en coche tiene su punto de salida por defecto en sus datos (Lanzarote: Arrecife)** y sin alojamiento ni zona TODO se cuenta desde él. «Sal hacia el aeropuerto a las…», también al cuarto, con sus 2 h de margen.
+- **Datos:** `destination_config.zona_salida_por_defecto`, `data/destinos/salida_sin_alojamiento.json` (`zona`).
+- **Comprobación:** `scripts/destino/pruebaV103b.mjs` (Roma y Lanzarote).
+
 ---
 
 ## Cómo se comprueba (no cuenta como regla)
