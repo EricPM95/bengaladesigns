@@ -95,7 +95,7 @@ function CaminoDeNiveles({ id, niveles, n, unidad }: { id: string; niveles: Nive
   const elegido = tocado == null ? null : niveles[tocado]
   return (
     <div data-camino-de-niveles style={{ alignSelf: 'stretch', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, minWidth: 0 }}>
-      <div ref={fila} className="fl-fila" style={{ alignSelf: 'stretch', overflowX: 'auto', scrollbarWidth: 'none', padding: '2px 0' }}>
+      <div ref={fila} className="fl-fila" style={{ alignSelf: 'stretch', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', padding: '2px 0' }}>
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 12, minWidth: 'max-content', width: '100%', padding: '0 4px', boxSizing: 'border-box' }}>
           <span aria-hidden="true" style={{ position: 'absolute', left: 19, right: 19, top: 20, height: 1.5, background: `linear-gradient(90deg,#B58A2E ${hecho * 100}%,rgba(28,34,48,.16) ${hecho * 100}%)` }} />
           {niveles.map((v, i) => {

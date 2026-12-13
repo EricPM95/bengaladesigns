@@ -245,6 +245,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   }
   async function cargar(userId, { ligero = false } = {}) {
     // (V9) TODAS las lecturas a la vez, en una sola ronda (antes el perfil y los referidos esperaban a las otras seis y la invitación, a todas): cada ronda al servidor de datos son ~150-300 ms.
+    // Los ajustes de los exclusivos (V96; en memoria 5 min) se piden YA, a la vez que lo demás: esperarlos al final añadía una ronda entera.
+    const ajustes = (async () => [await exclusivosApagados(), await edicionesDelAnioActuales()])()
     const [hechos, filas, logros, cuenta, pionero, probador, perfil, referidos, invitador, paisVive] = await Promise.all(ligero ? [[], repo.viajesDe(userId), repo.logrosDe(userId, { ligero: true }), null, {}, null, null, [], undefined, null] : [
       repo.hechosDe(userId),
       repo.viajesDe(userId),
@@ -294,7 +296,8 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     const pruebasDeExcursion = new Set(hechosCanon.filter((h) => h.destino === DESTINO_EXCURSION && !h.deshecho_en).map((h) => `${h.trip_id}|${h.sitio}|${String(h.stop_id).split(':')[2]}`))
     const excursiones = filasKm.flatMap((f) => visitasDeExcursion(f.route, datos.lugares ?? null).filter((x) => ligero || (viajes[f.id] && x.fecha >= viajes[f.id].inicio && x.fecha <= viajes[f.id].fin && x.fecha <= hoyIso && pruebasDeExcursion.has(`${f.id}|${x.lugar}|${x.fecha}`))).map((x) => ({ ...x, trip_id: f.id })))
     // (8C1) La EXP que ya tenía (nunca baja) y los amigos que ha invitado; (V9) y quién le invitó, ya leído.
-    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: await exclusivosApagados(), ediciones_del_anio: await edicionesDelAnioActuales() }
+    const [apagados, ediciones] = await ajustes
+    return { hechos: hechosCanon, viajes, logros: logrosCanon, cuenta, pionero, probador, perfil, referidos, invitador, pais_vive: paisVive ?? null, km, excursiones, filasKm, hoyIso, exclusivos_apagados: apagados, ediciones_del_anio: ediciones }
   }
   // (V96) Un exclusivo apagado en el Panel no se gana nuevo (lo que la persona ya tenía guardado se queda).
   // (V96d) `reloj`: la hora con la que se calcula lo que depende de que un viaje haya acabado («El fotógrafo»); sin él, la de ahora.

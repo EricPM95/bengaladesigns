@@ -95,9 +95,9 @@ try {
   await a.esp(1200)
   const rect = await a.evaluar("(() => { const r = document.querySelector('[data-boton-reorganizar]')?.getBoundingClientRect(); const l = document.querySelector('[data-boton-logros]')?.getBoundingClientRect(); return JSON.stringify({ r: r && { t: r.top, b: r.bottom, l: r.left, w: r.width }, l: l && { t: l.top, b: l.bottom, l: l.left, w: l.width }, ancho: innerWidth }) })()").then(JSON.parse)
   if (rect.r && rect.l) {
-    debe(rect.l && rect.r.l + rect.r.w <= rect.l.l + 0.5 && Math.abs(rect.r.b - rect.l.b) < 1.5, `(V42) el botón no va a la izquierda del de logros (${JSON.stringify(rect)})`)
-    debe(Math.abs(rect.r.w - 44) < 1, `(V42) el botón no mide 44 px (${rect.r.w})`)
-    debe(true, '(V42) ya no va en columna con el de logros: va a su izquierda')
+    // (V97c) Ya no va en columna a la izquierda (V42): es el cuarto botón de la pestaña oscura, debajo del de logros y en la misma columna.
+    debe(Math.abs(rect.r.l - rect.l.l) < 1.5 && rect.r.b > rect.l.b, `(V97c) el botón va en la misma pestaña que el de logros, debajo (${JSON.stringify(rect)})`)
+    debe(rect.r.w >= 44, `(V97c) el botón mide al menos 44 px (${rect.r.w})`)
   }
   await a.captura(path.join(SALIDA, '10s7_reorganizar_R1_boton.jpg'))
 
@@ -186,7 +186,8 @@ try {
   // (f) Sin pase, nada: ni botón ni opción en el menú.
   await a.evaluar("history.replaceState(null, '', '/?cuentas=off&logros=on&version=gratis&apertura=0'); sessionStorage.setItem('trazo:version','gratis'); true")
   await a.evaluar(s("const d = st().route.days[1]; R.setState({ route: { ...st().route, days: st().route.days.map((x) => (x.id === d.id ? { ...x, stops: [...x.stops].reverse() } : x)) } }); const o = st().route.days.find((x) => x.id !== d.id && x.stops.length > 1); st().moveStopToDay(o.stops[0].id, o.id, d.id); return true"))
-  // (Cambiar de pestaña repinta: en la app el pase llega por el aviso de `usePagoActivo`; aquí se cambió por la dirección y hay que repintar a mano.)
+  // (Cambiar de pestaña repinta: en la app el pase llega por el aviso de `usePagoActivo`; aquí se cambió por la dirección y hay que avisar a mano: la pestaña de los botones no se vuelve a montar al cambiar de pestaña.)
+  await a.evaluar("import('/src/lib/pago.ts').then((m) => { m.fijarPaseDeLaCache(true); return true })")
   await a.evaluar(s("st().setMode('explore'); return true"))
   await a.esp(1500)
   await a.evaluar(s("st().setMode('days'); return true"))

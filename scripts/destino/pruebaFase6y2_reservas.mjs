@@ -124,7 +124,8 @@ for (const fechas of [true, false]) {
   // Reservas de nuestra ruta: el Free Tour sigue como siempre (la reserva sola no crea ninguna parada).
   const nuestra = montar(rutaMano(3, { fechas, manual: false }), [])
   useRouteStore.getState().addReservation(r1, null, freeTourEntry)
-  debe(ahora().days.every((d) => d.stops.every((s) => !s.isFreeTour)), '1 free tour', `${nombre}: en la ruta nuestra la reserva del Free Tour crea una parada`)
+  // (V100d, decisión de Eric) Si la ruta no llevaba el Free Tour, la app lo pone en su día y a su hora: una sola parada, en el día de la reserva.
+  debe(JSON.stringify(ahora().days.map((d) => d.stops.filter((s) => s.isFreeTour).length)) === '[0,1,0]' && ahora().days[1].stops.find((s) => s.isFreeTour)?.time === '12:00', '1 free tour', `${nombre}: en la ruta nuestra la reserva del Free Tour no pone el tour en su día y a su hora (${JSON.stringify(ahora().days.map((d) => d.stops.filter((s) => s.isFreeTour).map((s) => s.time)))})`)
   void nuestra
 }
 // El camino de la pantalla: «Free Tour» abre la hoja de reserva (no el motor) en una ruta a mano. La hoja es de navegador (efectos): se comprueba el cableado en el código.

@@ -69,7 +69,8 @@ debe(!(D.places ?? []).some((p) => p.id === 'charco_del_palo' || p.id === 'museo
 // ── 5. El formulario y el coche en RESERVAS ──────────────────────
 const comp = sinComentarios(crudo('src/components/trazo/StepCompanion.tsx'))
 debe(!/¿Vas a moverte en coche\?|data-pregunta-coche|Sí, de alquiler|Sí, el mío/.test(comp), '5a', 'el formulario ya no pregunta «¿Vas a moverte en coche?»')
-debe(/onChange\(\{ coche: 'alquiler' \}\)/.test(comp), '5b', 'por defecto, «Coche de alquiler»')
+// (V102d) Quien llega «En coche» va con SU coche; en avión o ferry, «Coche de alquiler» (como antes).
+debe(/const coche = llegaEnSuCoche \? 'propio' : 'alquiler'/.test(comp) && /onChange\(\{ coche \}\)/.test(comp), '5b', 'por defecto, «Coche de alquiler», salvo quien llega en su coche (V102d)')
 const cocheDia = sinComentarios(crudo('src/components/route/dayDetail/CocheDelDia.tsx'))
 debe(!/¿Sin coche\?|data-sin-coche|sinCoche/.test(cocheDia), '5c', 'fuera el aviso «sin coche» y la línea «¿Sin coche?» de cada día')
 const bloque = crudo('src/components/route/reservas/CocheDeViaje.tsx')

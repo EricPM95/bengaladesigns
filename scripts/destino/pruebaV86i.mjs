@@ -67,7 +67,7 @@ async function partePura() {
       const t = m.TIEMPOS_DE_LA_VUELTA; const fin = t.fin + 3;
       const a1 = m.vistaEnElInstante(c1, 0); const f1 = m.vistaEnElInstante(c1, fin); const a2 = m.vistaEnElInstante(c2, 0); const f2 = m.vistaEnElInstante(c2, fin);
       const m3a = m.vistaEnElInstante(c3, 0.5); const m3b = m.vistaEnElInstante(c3, fin); const f4 = m.vistaEnElInstante(c4, fin);
-      const km = m.kmAlCerrar([{ id: 'x', route: { answers: { dateRange: { start: '2026-10-01', end: '2026-10-05' }, originPlace: { name: 'Madrid', coordinates: { lat: 40.4, lng: -3.7 } } }, days: [{ dayNumber: 1, city: 'Roma', stops: [{ coordinates: { lat: 41.9, lng: 12.5 } }] }] } }], 'x', '2026-12-01');
+      const km = m.kmAlCerrar([{ id: 'x', route: { answers: { dateRange: { start: '2026-10-01', end: '2026-10-05' }, originPlace: { name: 'Madrid', coordinates: { lat: 40.4, lng: -3.7 } } }, days: [{ dayNumber: 1, city: 'Roma', stops: [1, 2, 3].map((n) => ({ id: 's' + n, checkedInAt: '2026-10-02T10:00:00Z', coordinates: { lat: 41.9, lng: 12.5 } })) }] } }], 'x', '2026-12-01'); // (V97a: los km piden 3 paradas vistas)
       const cero = m.kmAlCerrar([{ id: 'y', route: { answers: { dateRange: { start: '2026-10-01', end: '2026-10-05' } }, days: [] } }], 'y', '2026-12-01');
       return { c1: { cruza: c1.cruza, ma: c1.metaAntes, md: c1.metaDespues }, a1: { s: a1.sumaN, t: a1.totalN, b: a1.barra }, f1: { s: f1.sumaN, t: f1.totalN, b: f1.barra, d: f1.desde, h: f1.hasta, pct: f1.pct, linea: f1.linea, nueva: f1.nueva },
         a2: { t: a2.totalN, d: a2.desde, h: a2.hasta }, f2: { t: f2.totalN, b: f2.barra, d: f2.desde, h: f2.hasta },
@@ -198,7 +198,9 @@ async function parteVuelta() {
     const flujo = await ev(`(async () => { const R = ${R}; const U = (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI; const c = await import('/src/lib/cierreDelViaje.ts');
       U.getState().cerrarVueltaViaje(); U.getState().soltar('vueltaViaje');
       const r = R.getState().route; const id = r.id;
-      R.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: '2026-10-10', end: '2026-10-14' }, originPlace: { name: 'Madrid', fullName: 'Madrid, España', coordinates: { lat: 40.42, lng: -3.7 } } } } });
+      // (V97a: los km piden al menos 3 paradas vistas.)
+      let vistas = 0
+      R.setState({ route: { ...r, days: r.days.map((d) => ({ ...d, stops: d.stops.map((s) => (vistas < 3 && !s.isArrival && !s.isBreak && ++vistas ? { ...s, checkedInAt: '2026-10-11T10:00:00Z' } : s)) })), answers: { ...r.answers, dateRange: { start: '2026-10-10', end: '2026-10-14' }, originPlace: { name: 'Madrid', fullName: 'Madrid, España', coordinates: { lat: 40.42, lng: -3.7 } } } } });
       const hay1 = c.prepararLaVuelta(id); const abierta1 = U.getState().vueltaViaje; U.getState().cerrarVueltaViaje(); U.getState().soltar('vueltaViaje');
       const hay2 = c.prepararLaVuelta(id); const abierta2 = U.getState().vueltaViaje;
       R.setState({ route: { ...R.getState().route, id: id + '-sin-origen', answers: { ...R.getState().route.answers, originPlace: null } } });

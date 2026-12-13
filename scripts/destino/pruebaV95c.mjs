@@ -148,10 +148,10 @@ async function encontrar(v, destino, id, metros) {
 
 const importador = (a) => a.evaluar("window.__imp = (p) => { const e = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes(p)); return import(e ?? p) }; true")
 
-/** La ficha en grande de un Dorado ya encontrado, desde «Todos mis logros». */
+/** La ficha en grande de un Dorado ya encontrado, desde la página de su destino en «Todos mis logros» (V96e: en la página principal los Dorados ya no salen). */
 async function fichaEnGrande(v, destino, id) {
   await importador(v.a)
-  await v.a.evaluar(`(async () => { window.__demoDorados.poner('${destino}', ['${id}']); const t = await window.__imp('/src/components/logros/pantallas/todos/api.ts'); await t.useGanados.getState().cargar(true); (await window.__imp('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().abrir({ t: 'todos', pestana: 'todos' }); return true })()`)
+  await v.a.evaluar(`(async () => { window.__demoDorados.poner('${destino}', ['${id}']); const t = await window.__imp('/src/components/logros/pantallas/todos/api.ts'); await t.useGanados.getState().cargar(true); (await window.__imp('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().abrir({ t: 'destino', destino: '${destino}' }); return true })()`)
   await esperar(v, hay(`[data-bloque-dorados=${destino}] [data-dorado-hueco=${id}] button`))
   await v.a.esp(900)
   await v.clic(`[data-bloque-dorados=${destino}] [data-dorado-hueco=${id}] button`)

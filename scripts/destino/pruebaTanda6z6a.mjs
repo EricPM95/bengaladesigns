@@ -341,7 +341,7 @@ for (const [clave, route] of Object.entries(rutas)) {
   function archivos(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? archivos(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []))
   }
-  const usan = archivos('src').filter((f) => /PanelDePruebas'/.test(fs.readFileSync(f, 'utf8')) && !/PanelDePruebas\.tsx$/.test(f))
+  const usan = archivos('src').filter((f) => /<PanelDePruebas\b/.test(fs.readFileSync(f, 'utf8')) && !/PanelDePruebas\.tsx$/.test(f))
   debe(usan.length === 1 && /RouteView\.tsx$/.test(usan[0]), '6 panel', `el panel se monta en ${usan.join(', ')} y debería estar solo en RouteView`)
   const simuladores = archivos('src').filter((f) => /<DevDateSimulator/.test(fs.readFileSync(f, 'utf8')))
   debe(simuladores.length === 1 && /PanelDePruebas\.tsx$/.test(simuladores[0]), '6 panel', `el simulador de fecha está en ${simuladores.join(', ')} y debería estar solo en el panel`)

@@ -68,7 +68,8 @@ const texto1 = aTexto(html1)
 debe(/role="dialog"[^>]*aria-label="Perfil"/.test(html1) && /class="fixed inset-0 /.test(html1), 'P1', 'el Perfil no es una pantalla completa (role="dialog" aria-label="Perfil" con fixed inset-0)')
 // 10N5: la cabecera ya no lleva un «Perfil» escrito: lleva los ajustes y la ✕ (el diálogo se llama «Perfil» por aria-label).
 // (V93c §2, Eric) Sin cruz arriba: se sale con el menú de abajo; los Ajustes van en la tarjeta «Hola».
-debe(!/aria-label="Cerrar el Perfil"/.test(html1) && /data-ajustes/.test(html1), 'P1', 'sin ✕ y con los Ajustes dentro del Perfil')
+// (V97d: mientras carga, la hoja enseña la pantalla de carga: los Ajustes se miran en el cuerpo, donde van desde la V93c.)
+debe(!/aria-label="Cerrar el Perfil"/.test(html1) && /<BotonAjustes \/>/.test(leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')), 'P1', 'sin ✕ y con los Ajustes dentro del Perfil')
 debe(/data-menu-del-perfil/.test(html1), 'P1', 'falta el menú de abajo en el Perfil')
 debe(!/HojaAbajo|items-end|rounded-t-|max-h-\[88vh\]/.test(html1) && !/HojaAbajo|AnimatePresence|rounded-t-\[/.test(fuentePerfil), 'P1', 'el Perfil sigue siendo una hoja que sube desde abajo')
 // (V96c) El [+] vuelve a FLOTAR (sin la franja de la V93c): va justo antes del menú, flotando encima, y el contenido deja un hueco al final.

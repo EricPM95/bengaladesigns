@@ -148,7 +148,7 @@ async function partePura() {
   const ids = M.ANIMACIONES.map((a) => a.id)
   debe(ids.includes('pedazo_varias') && ids.includes('resumen_sitio') && ids.includes('pedazo'), 'estudio-tarjetas', 'el estudio tiene «Gemas nuevas (varias a la vez)» y «Resumen del sitio» (y la de una gema)')
   debe(!ids.includes('pedazo_dos') && !ids.includes('pedazo_tres'), 'estudio-sin-viejas', 'siguen fuera las tarjetas de dos y tres colecciones una detrás de otra (no suenan nunca desde la V86f)')
-  debe(M.IDS_DE_PARTITURA.includes('resumen_sitio') && M.animacionDe('resumen_sitio') === 'resumen_sitio' && M.animacionDe('pedazo', [{ tipo: 'suma' }, { tipo: 'suma' }]) === 'pedazo', 'estudio-sonido', 'el resumen tiene su sonido; varias gemas suenan con el de una gema')
+  debe(M.IDS_DE_PARTITURA.includes('resumen_sitio') && M.animacionDe('resumen_sitio') === 'resumen_sitio' && M.animacionDe('pedazo', [{ tipo: 'suma' }, { tipo: 'suma' }]) === 'pedazo_varias' /* (V98) */, 'estudio-sonido', 'el resumen tiene su sonido; varias gemas suenan con el de una gema')
   const resumenEstudio = M.planificar(M.MOMENTOS_DEL_ESTUDIO.resumen_sitio()).map((p) => p.tipo)
   debe(resumenEstudio.includes('resumen_sitio'), 'estudio-momentos', `los momentos de ejemplo del estudio sacan el resumen: ${resumenEstudio}`)
   debe(M.planificar(M.MOMENTOS_DEL_ESTUDIO.pedazo_varias()).filter((p) => p.tipo === 'pedazos')[0]?.momentos.length === 3, 'estudio-momentos', 'y las tres gemas a la vez')

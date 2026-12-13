@@ -56,10 +56,11 @@ const LISTA = plan()
     ['2026-11-09', 'manana', '07:30', '¡Buenos días!', '¡Vaya día nos espera! Hoy, de las Montañas del Fuego a El Golfo y el Charco de los Clicos.'],
     ['2026-11-09', 'atardecer', '17:04', 'Hoy ves el atardecer en El Golfo', 'Llega un cuarto de hora antes: es cuando más bonito está.'],
     ['2026-11-10', 'manana', '08:56', '¡Buenos días!', '¡Qué día tenemos por delante! Hoy, de los Jameos del Agua al Mirador de los Helechos.'],
-    ['2026-11-11', 'manana', '08:14', '¡Buenos días!', 'Hoy nos vamos a La Graciosa. Sales a las 8:44.'],
+    ['2026-11-11', 'manana', '08:14', '¡Buenos días!', 'Hoy nos vamos a La Graciosa. Sales a las 8:30.'],
     ['2026-11-12', 'manana', '08:17', '¡Buenos días!', 'Hoy, sin prisas: las Playas de Papagayo, el paseo marítimo de Playa Blanca y el Faro de Pechiguera.'],
     ['2026-11-12', 'atardecer', '17:02', 'Hoy ves el atardecer en el Faro de Pechiguera', 'Llega un cuarto de hora antes: es cuando más bonito está.'],
-    ['2026-11-13', 'vuelta_manana', '09:08', 'Hoy vuelves a casa', 'Tu vuelo sale a las 19:40. Si sales hacia el aeropuerto a las 15:47, llegarás sin prisas.'],
+    ['2026-11-13', 'vuelta_manana', '09:08', 'Hoy vuelves a casa', 'Tu vuelo sale a las 19:40. Si sales hacia el aeropuerto a las 15:45, llegarás sin prisas.'],
+    // (V103b: las horas de salir se redondean hacia abajo al cuarto: antes 8:44 y 15:47.)
     ['2026-11-13', 'vuelta_salir', '16:40', 'El coche, en la T1 antes de las 17:10', 'En media hora tienes que dejarlo allí.'],
   ]
   for (const [fecha, tipo, hora, titulo, frase] of esperado) {

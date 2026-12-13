@@ -91,14 +91,28 @@ try {
     st().addReservation(res, null, null)
     return true
   `)
+  // (V100e, respuestas 5 y 8 de Eric) Al reservar el Free Tour, lo que cubre sale de SU día y ese día se vuelve a ordenar alrededor de la hora. Los demás días no se tocan y nada más desaparece.
+  const cubre = await ev(`const D = await import('/src/lib/destinationPlacesApi.ts'); const N = await import('/src/lib/horarioDeParada.ts'); return (D.catalogoEnMemoria('Roma')?.colocacion?.cubre ?? []).map(N.normalizaNombre)`)
+  const soloSuDia = (foto2) => {
+    const antes = JSON.parse(base)
+    const luego = JSON.parse(foto2)
+    const llano = (n) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const tapados = new Set(cubre.map(llano))
+    return luego.length === antes.length && antes.every((dia, i) => {
+      if (!dia.stops.includes('Free Tour por Roma')) return JSON.stringify(dia) === JSON.stringify(luego[i])
+      const quedan = [...luego[i].stops]
+      const faltan = dia.stops.filter((n) => { const at = quedan.indexOf(n); if (at < 0) return true; quedan.splice(at, 1); return false })
+      return quedan.length === 0 && faltan.every((n) => tapados.has(llano(n)))
+    })
+  }
   await reservar('10:00')
   await app.esp(3000)
   const tras1 = await ev(foto)
-  debe(tras1 === base, 'ft', 'reservar el Free Tour a las 10:00 en su día: ningún día cambia (mismas paradas y orden en todos)')
+  debe(soloSuDia(tras1), 'ft', 'reservar el Free Tour a las 10:00 en su día: solo cambia su día (sale lo que el tour cubre, nada más desaparece; V100e)')
   await reservar('17:00')
   await app.esp(3000)
   const tras2 = await ev(foto)
-  debe(tras2 === base, 'ft', 'cambiarle la hora (17:00): ningún día cambia')
+  debe(soloSuDia(tras2), 'ft', 'cambiarle la hora (17:00): igual, solo se reordena su día (V100e)')
   const peticiones = await ev('return window.__espia.length')
   debe(peticiones === 0, 'ft', `reservar o cambiar la hora del Free Tour no pide nada al motor (${peticiones} peticiones)`)
   const avisosDespues = await ev('const N = await import("/src/store/useNoticesStore.ts"); return N.useNoticesStore.getState().pushed.length')

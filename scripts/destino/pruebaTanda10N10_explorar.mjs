@@ -173,14 +173,15 @@ try {
   await app.captura(jpg('anadir_entre_dos_marcada'))
 
   // ---------------------------------------------------------------------------------------------------------------------------------------------------
-  console.log('3. Una entrada con hora no mueve la parada')
+  console.log('3. Una entrada con hora: la parada queda a su hora y el día se ordena alrededor')
   const antesR = await ev(`const B = await import('/src/lib/bookings.ts'); const r = route(); const d = r.days.find((x) => !x.isReturnLeg && x.stops.filter((s) => !s.isArrival && !s.isNightExperience).length >= 3 && B.dateOfDay(r, x)); if (!d) return null; const s = d.stops.find((x) => !x.isArrival && !x.isNightExperience); return { dayId: d.id, dateIso: B.dateOfDay(r, d), stop: s.name, time: s.time, orden: d.stops.map((x) => x.name) }`)
   debe(Boolean(antesR), 'entrada', 'hay un día con paradas y fecha')
   if (antesR) {
     await ev(`st().addReservation({ id: 'res-10n10', kind: 'entrada', refId: ${JSON.stringify(antesR.stop)}, name: ${JSON.stringify(antesR.stop)}, placeNames: [${JSON.stringify(antesR.stop)}], dateIso: ${JSON.stringify(antesR.dateIso)}, dayNumber: null, time: '17:30' }); return 1`)
     await app.esp(2500)
     const despuesR = await ev(`const d = route().days.find((x) => x.id === ${JSON.stringify(antesR.dayId)}); const s = d.stops.find((x) => x.name === ${JSON.stringify(antesR.stop)}); return { orden: d.stops.map((x) => x.name), time: s?.time, reservedId: s?.reservedId }`)
-    debe(JSON.stringify(despuesR.orden) === JSON.stringify(antesR.orden), 'entrada', `la parada se queda donde estaba (${antesR.orden.indexOf(antesR.stop)} → ${despuesR.orden.indexOf(antesR.stop)}; mismo día y mismo orden)`)
+    // (V100e, decisión de Eric: la entrada con hora reorganiza el día alrededor de su hora. Antes: «la parada se queda donde estaba».)
+    debe(JSON.stringify([...despuesR.orden].sort()) === JSON.stringify([...antesR.orden].sort()), 'entrada', `no desaparece ni aparece ninguna parada del día (${antesR.orden.length} → ${despuesR.orden.length}; la reservada pasa del puesto ${antesR.orden.indexOf(antesR.stop)} al ${despuesR.orden.indexOf(antesR.stop)})`)
     debe(despuesR.reservedId === 'res-10n10' && despuesR.time === '17:30', 'entrada', `sigue diciendo la hora de su entrada (${despuesR.time}, reservedId ${despuesR.reservedId})`)
     await app.captura(jpg('entrada_no_mueve'))
   }

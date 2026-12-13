@@ -87,7 +87,8 @@ const abrirGlobo = async (a) => {
   if (await a.evaluar("Boolean(document.querySelector('[data-globo-destinos]'))")) return
   await esperar(a, "Boolean(document.querySelector('[data-tarjeta-donde-ir]'))")
   await a.evaluar("document.querySelector('[data-tarjeta-donde-ir]').click(); true")
-  await esperar(a, "Boolean(document.querySelector('[data-globo-tarjeta]'))", 200)
+  // (V97g2) En desarrollo la API no habla con el Supabase de verdad y la lista de «Próximamente» tarda ~7 s en caer al archivo: los destinos listos salen con ella. Se espera a que esté Roma.
+  await esperar(a, "Boolean(document.querySelector('[data-globo-tarjeta][data-listo=\"1\"]'))", 200)
   await a.esp(600)
 }
 const irA = async (a, clave) => {

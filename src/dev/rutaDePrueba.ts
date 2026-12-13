@@ -8,6 +8,7 @@
  * Si una serie necesita un caso especial (un sitio que el motor no ha puesto ese día), se hace APARTE y a la vista con `__rutaPrueba.conParada('Coliseo', 1)`.
  */
 import { useRouteStore } from '../store/useRouteStore'
+import { usePerfilUi } from '../store/usePerfilUi'
 import { enrichRoutePhotos } from '../lib/placePhoto'
 import { runGeneration } from '../lib/routeGenerationOrchestrator'
 import { mapGeneratedRouteToRoute } from '../lib/mapGeneratedRoute'
@@ -102,6 +103,8 @@ async function crear(): Promise<Route> {
   // Las fotos, como en un viaje de verdad: las pide la app al servidor por el nombre de cada parada (8B3).
   await enrichRoutePhotos(ruta)
   useRouteStore.setState({ route: ruta, dev_simulated_today_iso: '2026-10-17' } as never)
+  // (Desde la V102a, la cuenta de demostración sin viajes abre el Perfil al arrancar: con el viaje recién creado hay que cerrarlo o taparía todas las pantallas de las pruebas.)
+  usePerfilUi.getState().cerrar()
   await espera(800)
   return ruta
 }
@@ -158,6 +161,7 @@ export async function crearRutaLanzarote(opciones: { zona?: string; coche?: 'alq
   // (V86h) Con vuelos, el viaje YA los trae al abrirse (como el viajero que los puso antes de elegir la zona): lo que rehace los días desde la zona los usa y no hay dos repartos distintos según quién llegue antes.
   if (opciones.vuelos) Object.assign(ruta, { arrivalFlightTime: opciones.vuelos.llegada ?? ruta.arrivalFlightTime, departureFlightTime: opciones.vuelos.vuelta ?? ruta.departureFlightTime })
   useRouteStore.setState({ destination: 'Lanzarote', route: ruta, screen: 'route', dev_simulated_today_iso: opciones.hoy ?? '2026-11-08' } as never)
+  usePerfilUi.getState().cerrar()
   await espera(800)
   // (LL) Con `vuelos`: pone las horas del vuelo (llegada y vuelta) y adapta los días como «Sí, adaptarlos» (día de llegada, reparto y día de vuelta del motor en coche). Hace falta el pase (`?version=completa`).
   if (opciones.vuelos) {

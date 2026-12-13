@@ -31,8 +31,9 @@ const ruta = JSON.parse(leer('docs/dias/_hoy3_ruta_eric.json')).route
 const deEric = tabla.fotos.filter((f) => f.origen === 'Eric')
 const numeradas = paquete.filter((f) => /^\d+$/.test(f.n))
 // (V16b) +3 de Eric (El Grifo, La Geria, Bosquecillo): 31; la de La Garita es de Turismo de Haría (con permiso), no de Eric.
-debe(numeradas.length === 28 && deEric.length === 31, '1a', `31 fotos de Eric en la tabla (las 28 del paquete y las 3 de la V16b; hay ${deEric.length}, el paquete trae ${numeradas.length})`)
-debe(new Set(deEric.map((f) => f.archivo)).size === 31, '1b', 'cada una con su archivo, sin repetir')
+// (V103a) +2 de Eric para las tarjetas de EXPLORAR (la mesa en la cueva y la piscina): 33.
+debe(numeradas.length === 28 && deEric.length === 33, '1a', `33 fotos de Eric en la tabla (las 28 del paquete, las 3 de la V16b y las 2 de EXPLORAR de la V103a; hay ${deEric.length}, el paquete trae ${numeradas.length})`)
+debe(new Set(deEric.map((f) => f.archivo)).size === 33, '1b', 'cada una con su archivo, sin repetir')
 for (const p of numeradas) {
   const f = ownPhotoFile(tabla, p.parada, null)
   debe(f && f.origen === 'Eric', '1c', `«${p.parada}» lleva la foto de Eric (${f?.archivo ?? 'ninguna'})`)

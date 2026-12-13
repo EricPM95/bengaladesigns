@@ -43,7 +43,8 @@ debe(exps.includes('esDestinoDeCoche(destinationName)') && exps.includes('EXPERI
 const comp = crudo('src/components/trazo/StepCompanion.tsx')
 // (LZ2b1) antes: la pregunta «¿Vas a moverte en coche?» (3 respuestas, obligatoria) y el aviso «sin coche» -> ahora: sin pregunta; «Coche de alquiler | Mi coche» es un interruptor de RESERVAS -> decisión de Eric (LZ2b1, 4-nov). Lo cubre pruebaTandaLZ2b1_B.
 debe(!comp.includes('¿Vas a moverte en coche?') && !comp.includes('data-pregunta-coche'), '4h', 'el formulario ya no pregunta por el coche (LZ2b1)')
-debe(/answers\.coche/.test(comp) && /setVehicleOwnership\('rental'\)/.test(comp), '4j', 'por defecto, coche de alquiler (enciende el bloque del coche de alquiler: RESERVAS y día 1)')
+// (V102d) Quien llega «En coche» va con SU coche; en avión o ferry, de alquiler (como antes).
+debe(/const coche = llegaEnSuCoche \? 'propio' : 'alquiler'/.test(comp) && /setVehicleOwnership\(llegaEnSuCoche \? 'own' : 'rental'\)/.test(comp), '4j', 'por defecto, coche de alquiler, salvo quien llega en su coche (V102d)')
 debe(/export const esDestinoDeCoche = \(destino[^)]*\): boolean => \/\^lanzarote\$\/i/.test(banco), '4l', 'Roma no pregunta lo del coche (solo Lanzarote)')
 
 // ── 5. Lo que se pinta del motor de coche ────────────────────────

@@ -38,7 +38,8 @@ const sync = leer('src/components/sync/TripSync.tsx')
 debe(sync.includes('apuntarViajeEnLaLista(savedId, payload)') && sync.includes('refrescarListaDeViajes()'), 'viajes', 'TripSync apunta cada guardado en la lista y la vuelve a pedir al volver a la app')
 
 // ───────── 2. Qué sale al abrir la app ─────────
-debe(sync.includes("donde.tipo === 'nada' && cuentasActivas()") && sync.includes("setMode('today')") && sync.includes("donde.tipo === 'ruta'"), 'abrir', 'al abrir: de viaje HOY, con un viaje próximo ese viaje, sin ningún viaje el Perfil (con «¿A dónde te apetece ir?»)')
+// (V102a: sin ningún viaje, quien abre el Perfil es PrimeraVezArranque, no TripSync: antes se colaba un instante.)
+debe(/if \(arranque === 'perfil'\) usePerfilUi\.getState\(\)\.abrir\(\)/.test(leer('src/components/primeraVez/PrimeraVezArranque.tsx')) && sync.includes("setMode('today')") && sync.includes("donde.tipo === 'ruta'"), 'abrir', 'al abrir: de viaje HOY, con un viaje próximo ese viaje, sin ningún viaje el Perfil (con «¿A dónde te apetece ir?»)')
 const dondeAbrir = leer('src/lib/dondeAbrir.ts')
 debe(dondeAbrir.includes("tipo: 'hoy'") && dondeAbrir.includes("tipo: 'ruta'") && dondeAbrir.includes("{ tipo: 'nada' }"), 'abrir', 'dondeAbrir decide: hoy → HOY, por delante → ese viaje, ninguno → nada (el Perfil)')
 

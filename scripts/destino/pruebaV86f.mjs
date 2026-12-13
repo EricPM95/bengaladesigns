@@ -108,7 +108,8 @@ async function partePura() {
   // La ronda de pantallas grandes: UNA sola pantalla de gemas (no una por colección)
   const plan = m.planificar([suma('imprescindibles', tresN[0]), suma('cuatro_joyas', tresN[1]), suma('roma_antigua', tresN[2])])
   debe(plan.filter((p) => p.tipo === 'pedazos').length === 1, 'ronda-una-pantalla', 'las gemas de varias colecciones van en UNA sola pantalla de la ronda')
-  debe(['pedazo', 'pedazo_dos'].every((k) => m.animacionDe('pedazo', [suma('a', 'A'), suma('b', 'B'), suma('c', 'C')]) === 'pedazo'), 'animacion-pedazo', 'con varias colecciones, la animación es siempre la de una gema (ya no existen dos / tres)')
+  // (V98: varias gemas a la vez tienen su propia animación y sonido, pedazo_varias.)
+  debe(m.animacionDe('pedazo', [suma('a', 'A'), suma('b', 'B'), suma('c', 'C')]) === 'pedazo_varias' && m.animacionDe('pedazo', [suma('a', 'A')]) === 'pedazo', 'animacion-pedazo', 'con varias colecciones, la animación es pedazo_varias; con una, la de la gema')
 
   // — El Reto del día —
   debe(m.textoDeCuentaDelReto(2, 3) === '2 de 3 · te falta 1' && m.textoDeCuentaDelReto(1, 4) === '1 de 4 · te faltan 3', 'reto-cuenta', `«${m.textoDeCuentaDelReto(2, 3)}» / «${m.textoDeCuentaDelReto(1, 4)}»`)

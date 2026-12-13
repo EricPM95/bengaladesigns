@@ -124,7 +124,8 @@ console.log('2. Logros de viajero conseguidos: la ficha nunca dice «0» ni «te
     const viajes = { t1: { id: 't1', destino: 'roma', inicio: '2026-10-10', fin: '2026-10-14', con_quien: 'familia', dias: [] } }
     const roma = datos.destinos.roma
     const sitio = roma.colecciones[0].sitios[0]
-    const hechos = [{ id: 'v1', tipo: 'visto', trip_id: 't1', destino: 'roma', sitio, stop_id: 's1', instante: '2026-10-11T10:00:00Z', ubic: 'cerca', valido: true, recibido_en: '2026-10-11T10:01:00Z' }]
+    // (V97a: los logros de viaje piden al menos 3 paradas vistas.)
+    const hechos = [1, 2, 3].map((n) => ({ id: `v${n}`, tipo: 'visto', trip_id: 't1', destino: 'roma', sitio: roma.colecciones[0].sitios[n - 1] ?? sitio, stop_id: `s${n}`, instante: `2026-10-11T1${n}:00:00Z`, ubic: 'cerca', valido: true, recibido_en: `2026-10-11T1${n}:01:00Z` }))
     const items = calcular({ datos, hechos, viajes, cuenta: { alta_cuenta: '2026-01-01T00:00:00Z', salida: '2026-09-01' }, ahora: '2026-10-20T10:00:00Z', pionero: { roma: 3 }, probador: null })
     const cuentan = hechosQueCuentan(hechos, viajes, datos)
     const r = construirGanados({ datos, catalogos: {}, items, cuentan, viajes, perfil: { vitrina: { baldas: {}, titulo: null } }, ahora: new Date('2026-10-20T10:00:00Z') })

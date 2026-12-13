@@ -326,7 +326,7 @@ const cerrarTodo = async (app) => {
     debe(await visto("document.body.innerText.includes('Resumen del día') || document.body.innerText.includes('Aún no has ganado nada hoy')", 20), 'resumen', 'al SALTAR la última parada sale el resumen del día')
     if (!(await app.evaluar("document.body.innerText.includes('Aún no has ganado nada hoy') || document.body.innerText.includes('Resumen del día')"))) console.log('   (DEBUG)', await app.evaluar("import('/src/components/logros/momentos/useMomentosUI.ts').then((u) => JSON.stringify({ f: u.useMomentosUI.getState().fila, r: u.useMomentosUI.getState().resumenDia, c: u.useMomentosUI.getState().compartir !== null }) + ' ' + Object.keys(localStorage).filter((k) => k.includes('resumendia')).join())"))
     await app.captura(`${CAPTURAS}/resumen_del_dia_al_saltar.jpg`)
-    await app.evaluar("(() => { const b = document.querySelector('[aria-label=\"Cerrar\"]') || Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
+    await app.evaluar("(() => { const b = document.querySelector('[role=dialog][aria-label=\"Resumen del día\"] [aria-label=\"Cerrar\"]') || Array.from(document.querySelectorAll('button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()")
     await app.esp(1500)
     await app.evaluar(marcar('todas'))
     await app.esp(2500)

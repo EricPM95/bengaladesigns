@@ -388,6 +388,13 @@ function diasDeVuelo(route: Route): DayPlan[] {
   return lista.filter((day, i) => lista.findIndex((other) => other.id === day.id) === i)
 }
 
+/** (V74) El día de vuelta que vuelve a montar el motor no repite lo que ya está en otro día (el guardián de sitios repetidos no guardaría el cambio entero): lo repetido se queda solo en su día. */
+function sinRepetirLoDeOtrosDias(route: Route, vueltaActual: DayPlan, next: DayPlan): DayPlan {
+  const enOtrosDias = new Set(route.days.filter((other) => !other.isReturnLeg).flatMap((other) => other.stops.filter((stop) => !stop.isArrival && !stop.isBreak).map((stop) => claveDeSitio(stop.name))))
+  const eranDeLaVuelta = new Set(vueltaActual.stops.map((stop) => claveDeSitio(stop.name)))
+  return quitarDelDia(next, (stop) => !stop.isArrival && !stop.isBreak && !stop.reservedId && !eranDeLaVuelta.has(claveDeSitio(stop.name)) && enOtrosDias.has(claveDeSitio(stop.name)))
+}
+
 /**
  * Pide al motor lo que cambia con los vuelos de ahora: los planes (siempre) y los días que cambiarían (primero, último y vuelta; solo los que se pueden adaptar). No toca la ruta.
  * Devuelve null si la ruta no es de las que rehace el motor.
@@ -432,18 +439,21 @@ export async function propuestaDeVuelos(route: Route, reservations: Reservation[
   const vueltaPropuesta = dias.find((dia) => route.days.find((other) => other.id === dia.dayId)?.isReturnLeg)
   const hayOtrosCambios = dias.some((dia) => !route.days.find((other) => other.id === dia.dayId)?.isReturnLeg)
   const vueltaActual = route.days.find((day) => day.isReturnLeg)
+  // (Batería del 13-dic) Si SOLO cambiaría el día de vuelta, se comprueba por el mismo camino con el que se guardó la vez anterior (con lo que ya llevan los otros días): si por ahí no cambia nada, ya está bien.
+  // Sin esto, poner dos veces el mismo vuelo proponía quitar del día de vuelta la visita que la primera vez se había dejado.
+  if (conPase && vuelo.vuelta && vueltaActual && !hayOtrosCambios && vueltaPropuesta) {
+    const comprobada = await adaptarUnDiaDeCoche(route, vueltaActual, vuelo, reservations)
+    if (!comprobada || firmaDelDia(sinRepetirLoDeOtrosDias(route, vueltaActual, comprobada.next)) === firmaDelDia(vueltaActual)) dias.splice(dias.indexOf(vueltaPropuesta), 1)
+  }
   // (V100b) También en coche: la vuelta se pide con lo que de verdad queda en los otros días (si no, perdía la versión corta del día que se movió a ella, con sus imprescindibles).
   if (conPase && vuelo.vuelta && vueltaActual && hayOtrosCambios) {
     const nueva: Route = { ...route, days: route.days.map((other) => dias.find((dia) => dia.dayId === other.id)?.next ?? other) }
     const segunda = await adaptarUnDiaDeCoche(nueva, nueva.days.find((day) => day.isReturnLeg) ?? vueltaActual, vuelo, reservations)
     const resto = dias.filter((dia) => dia !== vueltaPropuesta)
     dias.length = 0
-    // (V74) El día de vuelta que vuelve a montar el motor no repite lo que ya está en otro día (el guardián de sitios repetidos no guardaría el cambio entero): lo repetido se queda solo en su día.
-    const enOtrosDias = new Set(nueva.days.filter((other) => !other.isReturnLeg).flatMap((other) => other.stops.filter((stop) => !stop.isArrival && !stop.isBreak).map((stop) => claveDeSitio(stop.name))))
-    const eranDeLaVuelta = new Set(vueltaActual.stops.map((stop) => claveDeSitio(stop.name)))
     // (V100b) Si la segunda vez sale igual que la primera (null: «no cambia nada»), vale la primera: antes se perdía y el día de vuelta se quedaba vacío.
     const elegida = segunda ?? vueltaPropuesta ?? null
-    const vueltaSinRepetidos = elegida ? { ...elegida, dayId: vueltaActual.id, next: quitarDelDia(elegida.next, (stop) => !stop.isArrival && !stop.isBreak && !stop.reservedId && !eranDeLaVuelta.has(claveDeSitio(stop.name)) && enOtrosDias.has(claveDeSitio(stop.name))) } : null
+    const vueltaSinRepetidos = elegida ? { ...elegida, dayId: vueltaActual.id, next: sinRepetirLoDeOtrosDias(nueva, vueltaActual, elegida.next) } : null
     dias.push(...resto, ...(vueltaSinRepetidos ? [vueltaSinRepetidos] : []))
   }
   return { dias, planes }

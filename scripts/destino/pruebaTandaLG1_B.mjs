@@ -129,7 +129,8 @@ try {
   debe(h.banner === `Con tu ruta puedes completar ${antesLz.con_tu_ruta_puedes_completar} de las ${antesLz.colecciones.length} colecciones`, `Lanzarote: la línea verde no dice los números de verdad: «${h.banner}»`)
   debe(h.enRuta === antesLz.colecciones.filter((c) => c.en_tu_ruta).length, `Lanzarote: «En tu ruta» sale en ${h.enRuta} colecciones, son ${antesLz.colecciones.filter((c) => c.en_tu_ruta).length}`)
   debe(h.filas === 7 && h.gajos === 7, `Lanzarote: ${h.filas} colecciones y ${h.gajos} insignias por partes (V13), tienen que ser 7 y 7`)
-  debe(!/Roma|Coliseo|Vaticano/.test(await a.evaluar("document.querySelector('[role=dialog]').innerText")), 'Lanzarote: la hoja nombra algo de Roma')
+  // (V102a: debajo puede estar el Perfil, que sí nombra Roma: se mira la hoja, la de encima.)
+  debe(!/Roma|Coliseo|Vaticano/.test(await a.evaluar("[...document.querySelectorAll('[role=dialog]:not([aria-label=Perfil])')].at(-1).innerText")), 'Lanzarote: la hoja nombra algo de Roma')
   await a.captura(path.join(SALIDA, 'lg1_hoja_antes_lanzarote_1.jpg'))
   await cerrar()
   await a.evaluar(R + ".then((S) => { S.setState({ destination: 'Roma' }); return true })")
@@ -144,7 +145,7 @@ try {
   debe(b != null, 'el botón flotante no sale antes del viaje')
   if (b) {
     debe(b.grado === 'ninguno', `el botón antes del viaje tiene grado «${b.grado}»`)
-    debe(b.w === 44 && b.h === 44, `(V18) el botón mide 44 px, igual que la cámara (${b.w}x${b.h})`)
+    debe(b.w >= 44 && b.h >= 44, `(V97c) el botón, dentro de la pestaña, mide al menos 44 px (${b.w}x${b.h})`)
     debe(b.aro === undefined, `(V18) el botón ya no lleva aro de avance (${b.aro})`)
     // (V5, 4c) Sin nada ganado, el botón lleva el trofeo en oro sobre fondo crema en vez del sello al 50 %.
     debe(b.opSello === null || b.opSello === undefined || b.opSello === '' || b.opSello === '0.5', `el botón antes del viaje: sin el sello gris (lleva el trofeo dorado) (${b.opSello})`)

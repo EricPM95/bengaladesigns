@@ -170,14 +170,15 @@ try {
   await app.esp(1500)
   const despues = await ev(`
     const r = route(); const d = r.days.find((x) => x.id === ${JSON.stringify(destino.id)})
-    const s = d.stops[0]
+    const s = d.stops.find((x) => x.name === 'Cúpula de San Pedro') ?? d.stops[0]
     const A = await import('/src/store/useAddFlowStore.ts')
     return { primera: s.name, reservedId: s.reservedId ?? null, time: s.time, nombres: d.stops.map((x) => x.name), enFoco: A.useAddFlowStore.getState().focusStopId === s.id, modo: st().mode, dia: st().activeDayId, reservas: st().reservations.map((x) => [x.refId, x.time]) }
   `)
-  debe(despues.primera === 'Cúpula de San Pedro', 'ap4', `la Cúpula entra en la ruta de primera en su día (${JSON.stringify(despues.nombres)})`)
+  // (V100e, decisión de Eric: con una reserva con hora el día se ordena alrededor de ella. Antes: «la Cúpula entra de primera».)
+  debe(despues.nombres.filter((n) => n === 'Cúpula de San Pedro').length === 1, 'ap4', `la Cúpula entra una vez en su día, a la hora de su reserva (${JSON.stringify(despues.nombres)})`)
   debe(Boolean(despues.reservedId), 'ap4', 'la parada nueva queda marcada con su reserva')
   debe(horaElegida == null || despues.time === horaElegida, 'ap4', `lleva la hora de la reserva (${despues.time} / ${horaElegida})`)
-  debe(JSON.stringify(despues.nombres.slice(1)) === JSON.stringify(destino.antes), 'ap4', 'no se quita nada del día: las paradas de antes siguen, en su orden, detrás')
+  debe(JSON.stringify(despues.nombres.filter((n) => n !== 'Cúpula de San Pedro').sort()) === JSON.stringify([...destino.antes].sort()), 'ap4', 'no se quita nada del día: las paradas de antes siguen (V100e: se pueden reordenar alrededor de la hora reservada)')
   const fotoDespues = JSON.parse(await ev(dias))
   const fotoPrevia = JSON.parse(fotoAntes)
   const otrosIguales = fotoPrevia.every((d, i) => d.n === destino.n || JSON.stringify(d) === JSON.stringify(fotoDespues[i]))

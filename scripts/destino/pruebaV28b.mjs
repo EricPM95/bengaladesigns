@@ -25,7 +25,8 @@ console.log('1. El código: montado junto a la cámara y el trofeo, no en toda l
   debe(!app.includes('<BotonCuentanos />') && app.includes('<CuentanosHost />'), 'montaje', 'App ya no monta el botón flotante (sí la hoja «¿Qué quieres contarnos?»)')
   debe(/<CamaraDeViajeGlobal \/>[\s\S]*<BotonCuentanos \/>/.test(ruta) && /<BotonFlotanteLogros \/>[\s\S]*<CamaraDeViajeGlobal \/>/.test(ruta), 'montaje', 'RouteScreen lo monta justo después de la cámara y del trofeo')
   const boton = leer('src/components/cuentanos/BotonCuentanos.tsx')
-  debe(/setInterval\(medir, 400\)/.test(boton) && /clearInterval/.test(boton), 'reloj', 'el reloj de 400 ms vive dentro del botón: solo corre mientras el botón está montado (dentro del viaje) y se para al irse')
+  // (V97c: ya no hay reloj propio; el botón va dentro de la pestaña oscura y solo existe mientras está montado, dentro del viaje.)
+  debe(!/setInterval/.test(boton) && /useHuecoDePestana\(/.test(boton), 'reloj', 'sin reloj propio: el botón vive en su hueco de la pestaña (solo mientras está montado, dentro del viaje)')
 }
 
 console.log('2. En la app (iPhone 390 px)')
@@ -83,7 +84,8 @@ try {
   await ev("(() => { const b = document.querySelector('[data-duracion-del-viaje]')?.closest('button'); if (b) b.click(); return !!b })()")
   for (let i = 0; i < 30 && !(await ev("Boolean(document.querySelector('[data-pagina-destino]'))")); i++) await a.esp(300)
   await a.esp(1200)
-  debe(!(await ev(VISIBLE)), 'destino', 'en la página del destino: no se ve')
+  // (V97f, Eric: el ⚠ faltaba en la página del destino; desde entonces salen los tres botones ahí, lo mismo que comprueba pruebaV97f.)
+  debe(await ev(VISIBLE), 'destino', 'en la página del destino: se ve (V97f)')
   await ev("(() => { const b = document.querySelector('[data-pagina-destino] button[aria-label=Cerrar]'); if (b) b.click(); return !!b })()")
   await a.esp(900)
   await ev("import('/src/components/logros/pantallas/useLogrosPantallas.ts').then((m) => { m.useLogrosPantallas.getState().abrir({ t: 'pasaporte' }); return true })")

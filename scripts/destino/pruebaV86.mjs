@@ -138,7 +138,7 @@ console.log('6. Los recuerdos de un viaje')
   const iMedalla = vg.indexOf('<TarjetaDeLaMedalla ganado')
   const iDias = vg.indexOf('data-titulo-tus-dias')
   debe(iAbrir > 0 && iResumen > iAbrir && iMedalla > iResumen && iDias > iMedalla, 'recuerdos', 'orden: [Abrir el viaje], [Ver el resumen del viaje], la medalla, Tus días')
-  debe(/ganado\.length > 0 && <TarjetaDeLaMedalla/.test(vg) && /abrirResumenViaje\(\{ tripId: viaje\.id, route: viaje\.route \}\)/.test(vg), 'recuerdos', 'el botón del resumen sale SIEMPRE; la tarjeta de la medalla solo si ganó algo; el resumen es el de ESE viaje')
+  debe(/ganado\.length > 0 && <TarjetaDeLaMedalla/.test(vg) && /abrirResumenViaje\(\{ tripId: viaje\.guardado\?\.id \?\? viaje\.id, route: viaje\.route \}\)/.test(vg), 'recuerdos', 'el botón del resumen sale SIEMPRE; la tarjeta de la medalla solo si ganó algo; el resumen es el de ESE viaje')
   debe(/t: 'destino', destino: destinoClave/.test(vg), 'recuerdos', 'al tocar la tarjeta, la página del destino')
   debe(/resumenViajeDe/.test(codigo('src/components/logros/momentos/ResumenViaje.tsx')), 'recuerdos', 'el resumen abre el viaje que se le pide, no solo el abierto')
 }
@@ -149,7 +149,8 @@ console.log('Otros de la V86')
   debe(!/'Ver mi viaje'/.test(codigo('src/components/logros/momentos/ResumenViaje.tsx')), 'resumen', 'fuera «Ver mi viaje» del Resumen del viaje')
   debe(/buscar\(\) \{/.test(leer('scripts/destino/_subirTanda.sh')), 'subida', 'el script de subida sigue los trozos que citan otros trozos')
   const pd = codigo('src/components/logros/pantallas/PaginaDeDestino.tsx')
-  debe(/repeat\(3,1fr\)/.test(pd) && /tam=\{118\}/.test(pd), 'destino', 'emblemas en filas de 3 y medalla de ciudad grande')
+  // (V98b: cada pieza de una lista se escala por su cuerpo, `tamDeEmblemaEnLista`; ya no un tamaño fijo.)
+  debe(/repeat\(3,1fr\)/.test(pd) && /tam=\{tamDeEmblemaEnLista\(/.test(pd), 'destino', 'emblemas en filas de 3 y medalla de ciudad grande')
 }
 
 console.log(`\nPrueba V86: ${comprobaciones} comprobaciones, ${fallos.length} fallos`)

@@ -284,6 +284,8 @@ try {
   // (Se prueba al final del HOY, para no perder el código.)
 
   // — E4: HOY, la parada con «Tu entrada» (solo con pase) —
+  // (V100e: con la reserva el día se reorganiza alrededor de su hora: lo que va antes se mira AHORA, no al empezar.)
+  base.antes = await R(`const d = route().days.find((x) => x.id === ${JSON.stringify(base.dayId)}); return d.stops.slice(0, d.stops.findIndex((p) => p.name === ${JSON.stringify(base.nombre)})).map((p) => p.id)`)
   await R(`for (const id of ${JSON.stringify(base.antes)}) st().setStopVisto(${JSON.stringify(base.dayId)}, id, true); st().setActiveDayId(null); R.useRouteStore.setState({ dev_simulated_today_iso: ${JSON.stringify(base.dateIso)} }); st().setMode('today'); return true`)
   await a.esp(3500)
   await cerrarAvisos()

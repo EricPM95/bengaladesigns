@@ -18,11 +18,12 @@ try {
     if (fs) for (const d of fs.readdirSync(raiz)) { const f = `${raiz}/${d}/_de_dia.json`; if (fs.existsSync(f)) ARCHIVOS[f] = JSON.parse(fs.readFileSync(f, 'utf8')) }
   } catch { /* sin archivos: ningún sitio es «solo de día» */ }
 }
-const SITIOS = new Set<string>()
-for (const a of Object.values(ARCHIVOS)) for (const n of a.sitios ?? []) SITIOS.add(normalizaNombre(n))
+// La lista se arma la primera vez que se pregunta, no al cargar el archivo: este archivo y `horarioDeParada` se importan en círculo y, al cargar, `normalizaNombre` puede no existir todavía (como `puntualidadEntradas`).
+let sitios: Set<string> | null = null
+const losSitios = (): Set<string> => (sitios ??= new Set(Object.values(ARCHIVOS).flatMap((a) => (a.sitios ?? []).map(normalizaNombre))))
 
 /** ¿Es un sitio que solo se ve de día? (por el nombre de la parada). */
-export const esSoloDeDia = (nombre: string | null | undefined): boolean => SITIOS.has(normalizaNombre(nombre ?? ''))
+export const esSoloDeDia = (nombre: string | null | undefined): boolean => losSitios().has(normalizaNombre(nombre ?? ''))
 
 const aTexto = (min: number) => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`
 

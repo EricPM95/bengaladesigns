@@ -91,13 +91,12 @@ const circulos = (app) =>
   app.evaluar(`(() => {
     const vh = window.innerHeight
     const lista = []
-    for (const e of document.querySelectorAll('body *')) {
+    // (V97c) Los botones ya no son círculos sueltos fijos: van dentro de UNA pestaña pegada al borde; cada uno lleva data-flotante.
+    for (const e of document.querySelectorAll('[data-flotante]')) {
       const c = getComputedStyle(e)
-      if (c.position !== 'fixed') continue
       const r = e.getBoundingClientRect()
-      if (r.width < 30 || r.width > 100 || r.height < 30 || r.height > 100 || r.bottom < vh - 330 || r.top > vh || c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) continue
+      if (r.width < 30 || r.height < 30 || r.bottom < vh - 420 || r.top > vh || c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) < 0.05) continue
       if (e.closest('[aria-hidden="true"]')) continue
-      if (!/BUTTON|A/.test(e.tagName) && !e.querySelector('button')) continue
       lista.push({ q: e.getAttribute('data-boton-propuesta') ? 'lapiz' : e.getAttribute('data-boton-logros') !== null ? 'logros' : (e.getAttribute('aria-label') || e.tagName).slice(0, 30), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) })
     }
     const pisan = []
@@ -124,7 +123,7 @@ const ultimoLibre = (app) =>
     const tapados = []
     const fijoArriba = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) if (getComputedStyle(x).position === 'fixed' && x.getBoundingClientRect().height < 120 && x.getBoundingClientRect().width < 120) return true; return false }
     for (const e of document.querySelectorAll('body *')) {
-      if (e.closest('[aria-hidden="true"]') || e.hasAttribute('data-espacio-lapiz') || e.closest('[data-boton-propuesta], [data-boton-logros]')) continue
+      if (e.closest('[aria-hidden="true"]') || e.hasAttribute('data-espacio-lapiz') || e.closest('[data-pestana-flotante], [data-boton-propuesta], [data-boton-logros]')) continue
       const r = e.getBoundingClientRect()
       if (r.width === 0 || r.height === 0 || r.bottom <= 0 || r.top >= window.innerHeight) continue
       const c = getComputedStyle(e)
@@ -176,8 +175,7 @@ async function pasadaFlotantes(ancho, alto, conLapiz) {
       const l = c.lista.find((x) => x.q === 'lapiz')
       const g = c.lista.find((x) => x.q === 'logros')
       if (l && g) {
-        debe(l.right <= g.left - 4 && Math.abs(l.bottom - g.bottom) <= 2, 'columna', `${ancho}×${alto} ${nombre}: (V42) el lápiz va a la IZQUIERDA del de logros, a su altura (${g.left - l.right} px de aire)`)
-        debe(true, 'columna', `${ancho}×${alto} ${nombre}: los dos van alineados a la derecha`)
+        debe(Math.abs((l.left + l.right) - (g.left + g.right)) <= 2 && l.top >= g.bottom - 1, 'columna', `${ancho}×${alto} ${nombre}: (V97c) el lápiz va en la misma pestaña, debajo del de logros (${JSON.stringify([g, l])})`)
         debe(g.bottom <= alto, 'dentro', `${ancho}×${alto} ${nombre}: el de logros está dentro de la pantalla`)
       }
       const u = await ultimoLibre(app)

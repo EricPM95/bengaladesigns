@@ -299,7 +299,8 @@ debe(/<MoverADia /.test(menuFuente) && /ListaDeDias/.test(hoyFuente) && !/diaCor
   debe(reservationOverlaps(route, [reserva('c7', INICIO, '10:00')]).length === 0, 'C coinciden', 'un solo aviso de cierre cuenta como solape')
   // 5. No se prohíbe ninguna hora: nada en el código de las horas filtra por el cierre (la rueda ofrece todas).
   const codigoHora = fs.readdirSync('src/components/route/reservas').filter((f) => /Modal|Hora|Time|Rueda|Wheel|Sheet/i.test(f)).map((f) => fs.readFileSync(`src/components/route/reservas/${f}`, 'utf8')).join('\n')
-  debe(!/horarioDeParada|reservasEnCierre/.test(codigoHora), 'C rueda', 'la rueda de la hora o las hojas de reserva usan el horario para quitar horas')
+  // (Las hojas pueden pedir por adelantado los datos de horario, `cargaDatosDeHorario`; lo que no pueden es preguntar por el horario o el cierre para quitar horas.)
+  debe(!/\b(horarioDeParada|reservasEnCierre)\s*\(/.test(codigoHora), 'C rueda', 'la rueda de la hora o las hojas de reserva usan el horario para quitar horas')
 }
 
 console.error = consolaError

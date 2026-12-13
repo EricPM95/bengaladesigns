@@ -86,7 +86,7 @@ for (const n of [0, 1, 6]) {
   // La cáscara de la pantalla: «PERFIL» y la ✕, «Créditos» y [+ Nuevo viaje] al final del todo.
   // 10N5: sin título «PERFIL»; la cabecera lleva solo los Ajustes y la ✕.
   // (V93c §2) Sin cabecera ni ✕: los Ajustes van en la tarjeta «Hola» y se sale con el menú de abajo.
-  debe(/data-ajustes/.test(marco) && /data-menu-del-perfil/.test(marco) === n > 0, 'A', `con ${n} viajes: faltan los Ajustes, o el menú no está (con viajes) o sobra (sin viajes)`)
+  debe(/data-ajustes/.test(html) && /data-menu-del-perfil/.test(marco) === n > 0, 'A', `con ${n} viajes: faltan los Ajustes, o el menú no está (con viajes) o sobra (sin viajes)`)
   debe(!/aria-label="Cerrar el Perfil"/.test(marco), 'A', `con ${n} viajes: sigue saliendo la ✕ (V93c: fuera)`)
   const iCred = marco.indexOf('>Créditos<')
   const iNuevo = marco.indexOf('data-anadir-viaje')
@@ -95,7 +95,8 @@ for (const n of [0, 1, 6]) {
   debe(/width:72px;height:72px/.test(marco.slice(iNuevo - 300, iNuevo + 800)), 'A', `con ${n} viajes: el [+] flotante no es el círculo de 72 px del diseño (V31)`)
   // El cuerpo SIN logros: el perfil nuevo sin EXP, vitrina ni billete.
   debe(/data-cabecera-sin-logros/.test(html) && /Hola, <em>Viajero<\/em>/.test(html), 'A', `con ${n} viajes y sin logros: falta «Hola, <em>Viajero</em>» en la cabecera del perfil nuevo`)
-  debe(/data-editar-perfil/.test(html) && /data-ajustes/.test(marco), 'A', `con ${n} viajes y sin logros: faltan la foto que se toca y los Ajustes`)
+  // (V97d: mientras carga, la hoja enseña la pantalla de carga; los Ajustes se miran en el cuerpo, donde van desde la V93c.)
+  debe(/data-editar-perfil/.test(html) && /data-ajustes/.test(html), 'A', `con ${n} viajes y sin logros: faltan la foto que se toca y los Ajustes`)
   debe(!/data-vitrina-del-perfil|data-nivel-y-rango|data-titulo-del-perfil|data-cabecera-con-marco|Mi vitrina|Nivel \d|billete|sorteo|data-abrir-vitrina|data-anadir-viaje-previo|data-viajes-de-antes/i.test(html), 'A', `con ${n} viajes y sin logros: sale algo de los logros (EXP, vitrina, billete, título o «Añadir un viaje que ya hiciste»)`)
   debe(/data-abrir-pasaporte/.test(html) && /disabled/.test(html.match(/<button[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? html.match(/<button[^>]*disabled[^>]*data-abrir-pasaporte[^>]*>/)?.[0] ?? ''), 'A', `con ${n} viajes y sin logros: falta «Mi pasaporte» (de este móvil, sin abrir el de los logros)`)
   const c = cifrasDelPerfil(viajesDelPerfil(TODOS.slice(0, n), null, '2031-01-01'))
@@ -348,7 +349,7 @@ debe(/if \(!conLogros \|\| perfilInicial/.test(fuenteCuerpo) && /logrosActivos\(
     setup(b) {
       b.onResolve({ filter: /supabaseClient$/ }, () => ({ path: 'sb', namespace: 'falso' }))
       b.onResolve({ filter: /tripPersistence$/ }, () => ({ path: 'tp', namespace: 'falso' }))
-      b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); ', loader: 'js' }))
+      b.onLoad({ filter: /^sb$/, namespace: 'falso' }, () => ({ contents: 'export const supabase = new Proxy({}, { get: (_, k) => globalThis.__sb[k] }); export const fetchDeDesarrollo = (...a) => fetch(...a); ', loader: 'js' }))
       b.onLoad({ filter: /^tp$/, namespace: 'falso' }, () => ({ contents: 'export const bootstrapTraveler = async () => "u-1"', loader: 'js' }))
       b.onResolve({ filter: /\/pago$/ }, () => ({ path: 'pago', namespace: 'falso' }))
       b.onLoad({ filter: /^pago$/, namespace: 'falso' }, () => ({ contents: 'export const pagoActivo = () => globalThis.__pago === true', loader: 'js' }))

@@ -144,7 +144,8 @@ function simular(secuencia, { traslado, inicio, comida, fin, base }) {
         // No se llega: la hora reservada no se mueve; lo de delante se lee antes y cuesta mucho.
         if (previa) retraso += llega - necesita
         coste += (llega - necesita) * 100
-      } else if (previa) coste += Math.max(0, necesita - llega) * 0.3
+      // (También si la hora reservada abre el día: si no, ponerla la primera salía gratis y lo que cabía por la mañana se iba a la tarde.)
+      } else coste += Math.max(0, necesita - llega) * 0.3
       for (let i = 0; i < bloque.fija; i++) {
         const p = bloque.items[i]
         if (i > 0) cursor += traslado(bloque.items[i - 1], p)

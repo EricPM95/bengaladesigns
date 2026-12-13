@@ -81,6 +81,8 @@ for (const archivo of archivos) {
   if (nombre.endsWith('dibujos/iconosDashboard.ts')) continue
   // (V88) Las piezas de Design de los logros (`logros/dibujos/piezas/…`, p. ej. la medalla de «La vuelta al mundo», V83) son ilustraciones suyas, no iconos de la interfaz: llevan su propio avión (igual que `pruebaTanda6z3`, que deja fuera todos los `dibujos`).
   if (/components\/logros\/dibujos\//.test(nombre)) continue
+  // (V102a) La franja de la bienvenida es una ilustración de Design (la ruta con el avión que vuela de pregunta en pregunta), no un icono de la interfaz.
+  if (/primeraVez\/FranjaDeRuta\.tsx$/.test(nombre)) continue
   for (const viejo of VIEJOS) debe(!texto.includes(viejo), '4 viejo', `${nombre}: aún lleva un trazo de transporte antiguo`)
   // Las líneas de vuelo de «Lo de cada uno» («✈ Ida · mar 10 · 13:40 · Ciampino») llevan el ✈ como signo de texto, tal cual el diseño (decisión de diseño de las cuentas, no un icono): solo ese signo y solo en esos dos ficheros.
   const textoSinGlifoDeVuelo = /(loSuyo\.ts|LoDeCadaUno\.tsx)$/.test(nombre) ? texto.replace(/✈/g, '') : texto

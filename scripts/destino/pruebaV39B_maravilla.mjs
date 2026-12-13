@@ -214,20 +214,21 @@ try {
   v = await vista()
   debe(!v.abierta, 'cierra', '[Seguir] cierra la pantalla (era la única de la ronda)')
 
+  // (V102a: una cuenta sin viajes, como la de esta prueba, abre en el Perfil, que queda debajo de los momentos: se mira el momento, no el Perfil.)
   // La 2.ª maravilla (Petra) seguida del Patrimonio: primero «Una maravilla nueva» y ya no «Y además…» con ella.
   await b.evaluar("window.__momentos.serieSegundaMaravilla(); true")
-  await esperar(b, "Boolean(document.querySelector('[role=dialog]'))", 60)
+  await esperar(b, "Boolean(document.querySelector('[role=dialog]:not([aria-label=Perfil])'))", 60)
   await b.esp(800)
-  const abre = await J(b, "JSON.stringify({ a: document.querySelector('[role=dialog]')?.getAttribute('aria-label'), t: document.querySelector('[role=dialog]')?.innerText.replace(/\\s+/g, ' ') })")
+  const abre = await J(b, "JSON.stringify({ a: document.querySelector('[role=dialog]:not([aria-label=Perfil])')?.getAttribute('aria-label'), t: document.querySelector('[role=dialog]:not([aria-label=Perfil])')?.innerText.replace(/\\s+/g, ' ') })")
   debe(abre.a === 'Una maravilla nueva' && !/Y además/.test(abre.t), 'serie', `la serie «segunda maravilla» abre con «Una maravilla nueva», no con «Y además…» (${abre.a})`)
   await b.evaluar("window.__momentos.cerrar(); true")
   await b.esp(500)
 
   // La 7.ª: su final de siempre.
   await b.evaluar("window.__momentos.lanzar('final7'); true")
-  await esperar(b, "Boolean(document.querySelector('[role=dialog]'))", 40)
+  await esperar(b, "Boolean(document.querySelector('[role=dialog]:not([aria-label=Perfil])'))", 40)
   await b.esp(800)
-  const f7 = await J(b, "JSON.stringify({ a: document.querySelector('[role=dialog]')?.getAttribute('aria-label'), una: Boolean(document.querySelector('[role=dialog][aria-label=\"Una maravilla nueva\"]')), fin: Boolean(document.querySelector('[data-final7]')) })")
+  const f7 = await J(b, "JSON.stringify({ a: document.querySelector('[role=dialog]:not([aria-label=Perfil])')?.getAttribute('aria-label'), una: Boolean(document.querySelector('[role=dialog][aria-label=\"Una maravilla nueva\"]')), fin: Boolean(document.querySelector('[data-final7]')) })")
   debe(f7.a === 'El final de las 7 maravillas' && !f7.una && f7.fin, 'final7', `la 7.ª sigue siendo «El final de las 7 maravillas» (${f7.a})`)
   await b.evaluar("window.__momentos.cerrar(); true")
   await b.esp(500)

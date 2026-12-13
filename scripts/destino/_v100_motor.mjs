@@ -70,6 +70,8 @@ export async function arrancarMotor() {
       req.complete = true
     })
 
+  // (Se devuelve al limpiar: las pruebas que después abren un Chrome necesitan el `fetch` de verdad.)
+  const fetchDeVerdad = globalThis.fetch
   globalThis.fetch = async (entrada, init = {}) => {
     const url = typeof entrada === 'string' ? entrada : entrada.url ?? String(entrada)
     if (url.startsWith('/api/')) {
@@ -95,7 +97,7 @@ export async function arrancarMotor() {
       banner: { js: `import { createRequire as __cr } from 'node:module'; const require = __cr(${JSON.stringify(pathToFileURL(path.join(raiz, 'package.json')).href)});` },
     })
     const cliente = await import(pathToFileURL(salida).href)
-    return { cliente, registro, callar, hablar, llamar, raiz, limpiar: () => fs.rmSync(path.dirname(salida), { recursive: true, force: true }) }
+    return { cliente, registro, callar, hablar, llamar, raiz, limpiar: () => { globalThis.fetch = fetchDeVerdad; fs.rmSync(path.dirname(salida), { recursive: true, force: true }) } }
   } finally {
     hablar()
   }

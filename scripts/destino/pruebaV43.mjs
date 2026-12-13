@@ -32,7 +32,8 @@ function ficheros(dir, ext, salida = []) {
 }
 {
   const todos = ficheros('src', ['.ts', '.tsx'])
-  const con9A = todos.filter((f) => !f.endsWith('botonesOro.ts') && fs.readFileSync(f, 'utf8').split(/\r?\n/).some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /#9A7228/i.test(l)))
+  // (V103a: el logo dibujado, LogoJutripSvg, lleva ese tono en su degradado; no es un botón.)
+  const con9A = todos.filter((f) => !f.endsWith('botonesOro.ts') && !f.endsWith('LogoJutripSvg.tsx') && fs.readFileSync(f, 'utf8').split(/\r?\n/).some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && /#9A7228/i.test(l)))
   debe(con9A.length === 0, 'boton_dorado', `un solo botón dorado: ningún #9A7228 en el código (salen en: ${con9A.join(', ')})`)
   const botones = fs.readFileSync('src/components/ui/botonesOro.ts', 'utf8')
   debe(/135deg/.test(botones) && !/#9A7228/i.test(botones.replace(/\/\*[\s\S]*?\*\//g, '')), 'boton_dorado', 'el dorado se escribe una vez, a 135° y sin borde, en botonesOro.ts')
