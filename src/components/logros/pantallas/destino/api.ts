@@ -39,6 +39,8 @@ export interface PaginaDeDestinoDatos {
   numeros: { colecciones_completas: number; colecciones_total: number; secretos_encontrados: number; secretos_total: number; avance: number }
   con_tu_ruta_puedes_completar: number | null
   con_ruta: boolean
+  /** (V103d) La maravilla del mundo que hay en este destino (la tarjeta de la página del destino); null o ausente si no tiene. */
+  maravilla?: { id: string; nombre: string } | null
   /** (V95a) El bloque dorado del destino (debajo de los emblemas secretos). */
   dorados?: import('../todos/api').BloqueDeDorados | null
 }

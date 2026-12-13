@@ -7,12 +7,11 @@ import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
 import { PantallaColeccionDeDorados, PantallaDorado } from './PantallasDeDorados'
 import { finSonoroDelPedazo } from '../../../lib/sonidos'
+import { MONEDA_DE_MARAVILLA } from '../dibujos/monedaDeMaravilla'
 import { ctaDeLosPedazos, RETRASO_DEL_PEDAZO, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
 
 const EscenaDeEmblema = lazy(() => import('./EscenaDeEmblema'))
 const EmblemaOro = lazy(() => import('../dibujos/piezas/EmblemaOro'))
-/** La moneda de oro de cada maravilla (las mismas claves que `MedallaSiete`). */
-const MONEDA_DE_MARAVILLA: Record<string, string> = { coliseo: 'coliseo', gran_muralla: 'muralla', petra: 'petra', cristo_redentor: 'cristo', machu_picchu: 'machu', chichen_itza: 'chichen', taj_mahal: 'taj' }
 
 export interface PropsDePantalla {
   pantalla: Pantalla

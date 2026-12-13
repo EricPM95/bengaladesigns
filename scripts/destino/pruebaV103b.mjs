@@ -1,3 +1,4 @@
+// (V103d, Eric: ahora «Sal de tu alojamiento a las…», SOLO con el alojamiento puesto y nunca el día de llegada; sin él se sigue contando por dentro y eso es lo que aquí se mide.)
 // V103b: «Sal del alojamiento a las…» en todos los días (al cuarto de hora hacia abajo, la misma en DÍAS y en HOY) y Lanzarote sin alojamiento ni zona, TODO desde Arrecife. Sin Supabase real.
 //   APP_URL=http://localhost:5173 node scripts/destino/_conCola.mjs node scripts/destino/pruebaV103b.mjs
 //   PARTES=datos,motor,linea,app   CAPTURAS=1 deja las capturas en docs/dias/V103b_capturas/.
@@ -71,7 +72,7 @@ if (PARTES.includes('motor')) {
       debe(huella(sin) === huella(con), 'igual-que-arrecife', `${c.nombre} día ${n} (${sin.dia_id}): sin zona = zona Arrecife`, true)
       const primera = idDe.get(sin.stops[0]?.place_name)
       if (primera && !sin.coche.ida.desde_aeropuerto && coche.tiene(primera)) debe(sin.coche.ida.minutos === coche.min('arrecife', primera), 'ida-desde-arrecife', `${c.nombre} día ${n} (${sin.dia_id}): ida ${sin.coche.ida.minutos} min = tabla ${coche.min('arrecife', primera)}`, true)
-      if (sin.return_day?.tarjeta) debe(/Sal de tu alojamiento a las \d{2}:(00|15|30|45) /.test(sin.return_day.tarjeta.texto), 'vuelta-al-cuarto', sin.return_day.tarjeta.texto)
+      if (sin.return_day?.tarjeta) debe(/Sal hacia el aeropuerto a las \d{2}:(00|15|30|45) /.test(sin.return_day.tarjeta.texto), 'vuelta-al-cuarto', sin.return_day.tarjeta.texto)
     }
     debe(dias > 0, 'hay-dias', `${c.nombre}: ${dias} días en coche comprobados (${diasCoche(lanza, 'lanzarote', { totalDays: c.total, dateRangeStartIso: c.inicio, options: { coche: 'alquiler', ...c.extra } }).join(',')})`)
   }
@@ -100,6 +101,7 @@ if (PARTES.includes('linea')) {
   const metros = (a, b) => { const r = Math.PI / 180; const x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r); const y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371000 }
   const caso = (destino, extra = {}) => ({ id: `v103b-${destino}`, destino, dias: 6, inicio: '2027-05-03', llegada: null, vuelta: null, quien: { companion: 'couple' }, gustos: [], ft: null, excursion: null, cronotipo: 'normal', zona: null, coche: destino === 'Lanzarote' ? 'alquiler' : null, ...extra })
   const linea = (ruta, day, selections = {}, z = null) => M.salidaDelDia({ route: ruta, day, selections, zonas: zonas(ruta.destination === 'Roma' ? roma : lanza), coche: z })
+  const cuenta = (ruta, day, selections = {}, z = null) => M.cuentaDeSalida({ route: ruta, day, selections, zonas: zonas(ruta.destination === 'Roma' ? roma : lanza), coche: z })
   const conHotel = (ruta) => ({ [ruta.days[0].id]: { name: 'Hotel de prueba' } })
 
   // ── Roma, andando ──
@@ -118,7 +120,7 @@ if (PARTES.includes('linea')) {
     else {
       conLinea++
       const paseo = Math.max(1, Math.round(metros({ lat: 41.8896, lng: 12.4698 }, primera.coordinates) / 80))
-      debe(s?.min === alCuarto(hm(primera.time) - paseo) && s.min % 15 === 0 && s.texto === `Sal del alojamiento a las ${s.hora}`, `roma-D${i + 1}`, `«${s?.texto}» (primera ${primera.time} ${primera.name}, ${paseo} min a pie)`)
+      debe(s?.min === alCuarto(hm(primera.time) - paseo) && s.min % 15 === 0 && s.texto === `Sal de tu alojamiento a las ${s.hora}`, `roma-D${i + 1}`, `«${s?.texto}» (primera ${primera.time} ${primera.name}, ${paseo} min a pie)`)
     }
   }
   debe(conLinea >= 2 && hotel.days.some((d) => d.dayType === 'excursion' || d.interruptor?.mode === 'excursion'), 'roma-casos', tabla2.join(' · '))
@@ -129,10 +131,10 @@ if (PARTES.includes('linea')) {
     debe(linea({ ...hotel, departureFlightTime: '09:00' }, { ...ultimo, stops: hotel.days[1].stops }, conHotel(hotel)) === null, 'vuelta-ya-en-el-aeropuerto', 'con el vuelo a las 9:00 las paradas de después ya no dan línea')
   }
   debe(hotel.days.slice(1).every((d) => linea(r, d) === null), 'roma-sin-alojamiento', 'sin alojamiento ni zona en Roma, ningún día lleva línea')
-  const soloZona = linea(hotel, hotel.days[1])
-  debe(soloZona?.texto === `Sal de Trastevere a las ${soloZona.hora}`, 'roma-solo-zona', `solo con zona: «${soloZona?.texto}»`)
-  const centro = linea({ ...r, accommodationZone: 'centro' }, r.days[1])
-  debe(centro?.texto.startsWith('Sal del centro a las '), 'roma-zona-centro', `«${centro?.texto}»`)
+  const soloZona = cuenta(hotel, hotel.days[1])
+  debe(linea(hotel, hotel.days[1]) === null && soloZona?.origen.de === 'de Trastevere', 'roma-solo-zona', `solo con zona: sin línea; por dentro ${soloZona?.origen.de} a las ${soloZona?.hora}`)
+  const centro = cuenta({ ...r, accommodationZone: 'centro' }, r.days[1])
+  debe(linea({ ...r, accommodationZone: 'centro' }, r.days[1]) === null && centro?.origen.de === 'del centro', 'roma-zona-centro', `sin línea; por dentro ${centro?.origen.de}`)
 
   // ── Lanzarote, en coche ──
   for (const [nombre, zona, pase] of [['sin nada', null, false], ['con zona y hotel', 'costa_teguise', true]]) {
@@ -143,7 +145,10 @@ if (PARTES.includes('linea')) {
     let n = 0
     const resumen = []
     for (const [i, day] of l.days.entries()) {
-      const s = linea(l, day, sel, tabla)
+      // Con alojamiento, la línea (menos el día de llegada); sin él, ninguna y se mide la cuenta por dentro.
+      const vista = linea(l, day, sel, tabla)
+      const s = cuenta(l, day, sel, tabla)
+      debe(pase && i > 0 && s ? vista?.hora === s.hora && vista.texto === `Sal de tu alojamiento a las ${s.hora}` : vista === null, `lanza-${nombre}-linea`, `D${i + 1}: «${vista?.texto ?? 'sin línea'}»`, true)
       const primera = M.primeraParadaDelDia(day)
       if (day.dayType === 'excursion') { debe(s === null, `lanza-${nombre}-excursion`, `D${i + 1} de excursión, sin línea`); continue }
       if (!primera) continue
@@ -151,7 +156,7 @@ if (PARTES.includes('linea')) {
       resumen.push(`D${i + 1} ${primera.time}→${s?.hora}`)
       const ida = day.coche.ida
       debe(day.coche.zona.id === (zona ?? 'arrecife'), `lanza-${nombre}-zona`, `D${i + 1}: coche desde ${day.coche.zona.id}`, true)
-      debe(Boolean(s) && s.texto === `Sal ${de} a las ${s.hora}` && s.min % 15 === 0 && s.min <= hm(primera.time) - ida.minutos && s.min >= alCuarto(hm(ida.salir)) - 15, `lanza-${nombre}-D${i + 1}`, `«${s?.texto}» (primera ${primera.time}, ${ida.minutos} min en coche, el motor ${ida.salir})`, true)
+      debe(Boolean(s) && s.origen.de === de && s.min % 15 === 0 && s.min <= hm(primera.time) - ida.minutos && s.min >= alCuarto(hm(ida.salir)) - 15, `lanza-${nombre}-D${i + 1}`, `«${s?.texto}» (primera ${primera.time}, ${ida.minutos} min en coche, el motor ${ida.salir})`, true)
       debe(tabla.min[origen][tabla.puntos.findIndex((p) => !p.zona && metros(p, ida.destino) < 5)] === ida.minutos, `lanza-${nombre}-ida`, `D${i + 1}: la línea «En coche» sale de ${zona ?? 'arrecife'} (${ida.minutos} min)`, true)
     }
     debe(n >= 3, `lanza-${nombre}`, `${de}: ${resumen.join(' · ')}`)
@@ -187,22 +192,22 @@ if (PARTES.includes('app')) {
     const { a, ev, montar, dia } = v
     try {
       await ev(`(async () => { const st = ${R}; const r = JSON.parse(window.__base); r.accommodationZone = ${zona ? `'${zona}'` : 'undefined'}; window.__base = JSON.stringify(r); return true })()`)
-      await montar({ iso: dia(2), min: 7 * 60, setup: "st.setState({ accommodationSelections: {} })" })
+      const conAloj = nombre !== 'lanzarote_sin_nada'
+      await montar({ iso: dia(2), min: 7 * 60, setup: conAloj ? "st.setState({ accommodationSelections: { [r.days[0].id]: { name: 'Hotel de prueba' } } })" : "st.setState({ accommodationSelections: {} })" })
       await ev("(async () => { (await import('/src/store/usePerfilUi.ts')).usePerfilUi.getState().cerrar(); return true })()")
       const leerLinea = () => a.evaluar("(() => { const l = [...document.querySelectorAll('[data-sal-del-alojamiento]')].filter((e) => e.offsetParent); return { n: l.length, t: l[0]?.innerText ?? '', casa: /Sal de casa/i.test(document.body.innerText), dorados: 0 } })()")
       let hoy = await leerLinea()
-      for (let i = 0; i < 15 && hoy.n === 0; i++) { await a.esp(700); hoy = await leerLinea() }
+      for (let i = 0; i < (conAloj ? 15 : 3) && hoy.n === 0; i++) { await a.esp(700); hoy = await leerLinea() }
       await a.esp(1500)
       hoy = await leerLinea()
-      const espera = zona === 'trastevere' ? /^Sal de Trastevere a las \d{1,2}:(00|15|30|45)$/ : zona ? /^Sal de Costa Teguise a las \d{1,2}:(00|15|30|45)$/ : /^Sal de Arrecife a las \d{1,2}:(00|15|30|45)$/
-      debe(hoy.n === 1 && espera.test(hoy.t) && !hoy.casa, `hoy-${nombre}`, `HOY: «${hoy.t}» (líneas ${hoy.n}, «Sal de casa» ${hoy.casa})`)
+      debe((conAloj ? hoy.n === 1 && /^Sal de tu alojamiento a las \d{1,2}:(00|15|30|45)$/.test(hoy.t) : hoy.n === 0) && !hoy.casa, `hoy-${nombre}`, `HOY: «${hoy.t}» (líneas ${hoy.n}, «Sal de casa» ${hoy.casa})`)
       if (CAPTURAS) await a.captura(`${DIR}/hoy_${nombre}.jpg`, 80)
       const id = await ev(`${R}.getState().route.days[1].id`)
       await ev(`(${R}.getState().setActiveDayId('${id}'), ${R}.getState().setMode('days'), true)`)
       await a.esp(2500)
       let dias = await leerLinea()
-      for (let i = 0; i < 15 && dias.n === 0; i++) { await a.esp(700); dias = await leerLinea() }
-      debe(dias.n === 1 && dias.t === hoy.t && !dias.casa, `dias-${nombre}`, `DÍAS: «${dias.t}», la misma que en HOY`)
+      for (let i = 0; i < (conAloj ? 15 : 3) && dias.n === 0; i++) { await a.esp(700); dias = await leerLinea() }
+      debe(dias.n === hoy.n && dias.t === hoy.t && !dias.casa, `dias-${nombre}`, `DÍAS: «${dias.t}», la misma que en HOY`)
       await a.evaluar("(() => { document.querySelector('[data-sal-del-alojamiento]')?.scrollIntoView({ block: 'center' }); return true })()")
       await a.esp(900)
       if (CAPTURAS) await a.captura(`${DIR}/dias_${nombre}.jpg`, 80)

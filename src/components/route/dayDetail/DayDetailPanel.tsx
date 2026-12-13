@@ -14,8 +14,8 @@ import { displayStopName } from '../../../lib/format'
 import {
   buildCombinedDaysLines,
   buildCombinedDaysMarkers,
-  buildExcursionDayLines,
   buildExcursionDayMarkers,
+  buildExcursionPins,
   buildSingleDayLine,
   buildSingleDayMarkers,
 } from '../../../lib/routeMapMarkers'
@@ -35,7 +35,8 @@ import { isManualRoute } from '../../../lib/manualPlan'
 import { ManualDayFooter } from '../manualRoute/ManualDayFooter'
 import type { StopsMapMarker, StopsMapMarkerLine } from '../../map/StopsMapView'
 import { FreeTourSheet, freeTourAvailable } from '../reservas/FreeTourSheet'
-import { dayColorIndex, dayColorPastel, dayColorStrong } from '../../../lib/dayColors'
+import { dayColor, dayColorIndex, dayColorPastel, dayColorStrong } from '../../../lib/dayColors'
+import { useDatosDeExcursiones } from '../../../lib/excursionesDatos'
 import { KIND_ICON, PERIOD_WITH_HEADER, stopNumbersOf, type DayPeriod } from '../../../lib/stopKind'
 import { OnTheWayGroupCard, PeriodHeader, TrazoCard } from './TrazoCards'
 import { hasRealCoordinates, haversineMeters, minutosEnCocheDeMetros } from '../../../lib/distanceMock'
@@ -337,6 +338,7 @@ export function DayDetailPanel({
   // propone, el viajero dispone". Vive en el panel y no en el store porque el paseo tampoco es una
   // parada real: no está en day.stops del store, lo añade el servidor al generar.
   const [dismissedWalks, setDismissedWalks] = useState<Set<string>>(new Set())
+  const datosDeExcursiones = useDatosDeExcursiones()
   /** Aviso tras arrastrar una parada a un hueco en el que su sitio todavía está cerrado. */
   const [reorderWarning, setReorderWarning] = useState<string | null>(null)
   const selectDayExcursion = useRouteStore((state) => state.selectDayExcursion)
@@ -908,7 +910,6 @@ export function DayDetailPanel({
       .flatMap((candidate) => candidate.stops)
       .find((stop) => hasRealCoordinates(stop.coordinates))?.coordinates ?? route?.destinationCoordinates ?? null
 
-  const selectedExcursion = dayType === 'excursion' ? (excursionOptions.find((option) => option.id === day.selectedExcursionId) ?? null) : null
   // La de medio día no vive en `selectedExcursionId` (ese es el día de excursión entero): el día
   // sigue siendo un día de ciudad y la excursión solo le ocupa la mañana.
   const halfDayExcursion =
@@ -931,15 +932,14 @@ export function DayDetailPanel({
   const halfDayLunchCoordinates = realStops.find((realStop) => hasRealCoordinates(realStop.coordinates))?.coordinates ?? cityCenter
   /** ¿Está el día enseñando su lista de paradas? Lo comparten la lista y el hueco de fin de día. */
   const muestraParadas = showsRoute || (dayType === 'manual' && stops.length > 0)
-  const excursionTarget =
-    selectedExcursion?.destinationCoords && hasRealCoordinates(selectedExcursion.destinationCoords)
-      ? { name: selectedExcursion.title, coordinates: selectedExcursion.destinationCoords }
-      : null
 
+  // (V103d) El sitio de cada excursión: un pin del color de su día, sin nombre y sin línea (también en «Ver todo»). Solo un día de excursión sin sitio conocido sigue con el pin de la ciudad.
+  const pinesDeExcursion = buildExcursionPins(showAllDaysOnMap ? (route?.days ?? [day]) : [day], datosDeExcursiones, showAllDaysOnMap ? day.id : null, excursionOptions)
+    .map((pin) => (!showAllDaysOnMap ? { ...pin, bg: dayColor(dayIndex) } : pin))
+  const conSitio = pinesDeExcursion.some((pin) => pin.id === `${day.id}-excursion`)
   const dayMarkers =
-    dayType === 'excursion' ? buildExcursionDayMarkers(day.id, dayIndex, cityBaseCoords, excursionTarget) : routeDayMarkers
-  const dayMapLines =
-    dayType === 'excursion' ? buildExcursionDayLines(day.id, dayIndex, cityBaseCoords, excursionTarget?.coordinates ?? null) : routeDayLines
+    dayType === 'excursion' && !conSitio && !showAllDaysOnMap ? buildExcursionDayMarkers(day.id, dayIndex, cityBaseCoords) : [...routeDayMarkers, ...pinesDeExcursion]
+  const dayMapLines = routeDayLines
   // Tanda 6f, 4n: el mapa de «+ Añadir parada» es el mismo de la ruta (pines numerados + líneas) con el hueco marcado:
   // el tramo entre la parada de antes y la de después, más grueso y del color del día, y un «+» en medio.
   const gapBefore = insertAt !== null && insertAt > 0 ? realStops[insertAt - 1]?.coordinates : undefined
@@ -1325,7 +1325,7 @@ export function DayDetailPanel({
         {/* Por qué hoy se madruga: una línea discreta, no un banner — es una explicación, no una
             decisión que haya que tomar. */}
         {showsRoute && day.dayNotice && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{day.dayNotice}</p>}
-        {/* (V103b) «Sal del alojamiento a las…», la misma línea que en HOY. */}
+        {/* (V103b) «Sal de tu alojamiento a las…», la misma línea que en HOY. */}
         {showsRoute && !enExcursion && <LineaDeSalida route={route} day={day} />}
         {/* (LZ2a) Destinos de coche: la ida, el aviso de 3 h y los opcionales quitados. */}
         {showsRoute && <CabeceraDelDiaCoche day={day} />}

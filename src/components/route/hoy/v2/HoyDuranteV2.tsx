@@ -88,7 +88,7 @@ import { AvisoDeAbajoHost } from './AvisoDeAbajo'
 import { LugaresPendientes } from './LugaresPendientes'
 import { VolverAlAlojamiento } from './VolverAlAlojamiento'
 import { puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
-import { salidaDelDia } from '../../../../lib/horaDeSalir'
+import { cuentaDeSalida } from '../../../../lib/horaDeSalir'
 import { catalogoEnMemoria } from '../../../../lib/destinationPlacesApi'
 import { LineaDeSalida } from '../../LineaDeSalida'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
@@ -423,8 +423,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const diaDeManana = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric' }).format(isoToLocalDate(addDaysToIso(dateIso, 1)))
   const reservaSiguiente = siguiente ? reservaDe(siguiente) : null
   const cuenta = cuentaDelDia(paradas)
-  // H6 (por la mañana): con el pase, antes de la hora de salir y sin nada hecho aún. (V103b) La hora es la misma de la línea «Sal del alojamiento a las…».
-  const minSalida = conPaseOPrueba && siguiente && vistas === 0 && !esLlegada && !esVuelta ? (salidaDelDia({ route, day, selections: useRouteStore.getState().accommodationSelections, zonas: info.zonasAlojamiento, coche: catalogoEnMemoria(route.destination)?.colocacion?.coche ?? null })?.min ?? null) : null
+  // H6 (por la mañana): con el pase, antes de la hora de salir y sin nada hecho aún. (V103b) La hora es la misma cuenta que la de la línea «Sal de tu alojamiento a las…» (V103d: la cuenta por dentro, también sin alojamiento).
+  const minSalida = conPaseOPrueba && siguiente && vistas === 0 && !esLlegada && !esVuelta ? (cuentaDeSalida({ route, day, selections: useRouteStore.getState().accommodationSelections, zonas: info.zonasAlojamiento, coche: catalogoEnMemoria(route.destination)?.colocacion?.coche ?? null })?.min ?? null) : null
   const esPorLaManana = minSalida != null && ahoraMinHoy < minSalida
   // (V57) El día de vuelta NUNCA sale vacío: con vuelo, su tarjeta (con «Sal hacia el aeropuerto a las …»); sin vuelo (avión), «Añade tu vuelo de vuelta…» con [Añadir mi vuelo] (la hoja «Tu vuelo» de RESERVAS).
   const vueloPuesto = Boolean(tarjetaVuelve || fichas.vuelta.hora || route.planVuelta?.hora)
@@ -822,7 +822,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <>
       {/* 1 · la cabecera */}
       {cabeceraDeHoy}
-      {/* (V103b) «Sal del alojamiento a las…», la misma línea y la misma hora que en DÍAS. */}
+      {/* (V103b) «Sal de tu alojamiento a las…», la misma línea y la misma hora que en DÍAS. */}
       <LineaDeSalida route={route} day={day} />
       {/* (V94a, guía §2.1) «¡Buenos días!» (o «¡Hasta pronto!» el día de la vuelta): su bloque, debajo de la cabecera. El día de llegada, la tarjeta de llegada ya habla. */}
       {conPaseOPrueba && !tarjetaDeLlegada && !bienvenida && !diaTerminado && !aTuAire && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={esVuelta} conVuelo={vueloPuesto && fichas.vuelta.mode === 'avion'} />}

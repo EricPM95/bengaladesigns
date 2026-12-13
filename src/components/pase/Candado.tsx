@@ -139,13 +139,13 @@ export function CandadoRedondo({ tamano = 'pequeno', diametro, esquina = false, 
 /**
  * LA LINEA DEL PASE (Tanda 10N11 §1): la frase en gris de Design con su `CandadoRedondo` pequeño a la izquierda.
  * «Con el {pase}, adaptamos tu primer y tu último día a tus vuelos.» Solo se pinta a quien NO tiene el pase
- * (con pase, fuera: «con el pase, sin frases del pase») y no mientras no se sabe. Al tocarla se abre el aviso pequeño (`abrirAvisoPase(clave)`).
+ * (con pase, fuera: «con el pase, sin frases del pase») y no mientras no se sabe. Al tocarla se abre el aviso pequeño (`abrirAvisoPase(clave)`); con `abreLaLista`, la lista del pase (`abrirPase()`).
  */
-export function LineaDelPase({ texto, datos = 'linea-pase', className = '', destino, estilo, clave = 'generico' }: { texto: string; /** La clave del aviso pequeño que abre al tocarla (`avisoPaseTextos.ts`): lo bloqueado abre el aviso, no la lista. */ clave?: string; datos?: string; className?: string; destino?: string; estilo?: CSSProperties }) {
+export function LineaDelPase({ texto, datos = 'linea-pase', className = '', destino, estilo, clave = 'generico', abreLaLista = false }: { texto: string; /** La clave del aviso pequeño que abre al tocarla (`avisoPaseTextos.ts`): lo bloqueado abre el aviso, no la lista. */ clave?: string; /** (V103d) Al tocarla se abre directamente la lista del pase (la página del destino). */ abreLaLista?: boolean; datos?: string; className?: string; destino?: string; estilo?: CSSProperties }) {
   const estado = usePasePintable()
   const deLaRuta = useDestinoDelPase()
   if (estado !== 'sin') return null
-  const abrir = () => abrirAvisoPase(clave, { destino: destino ?? (deLaRuta || undefined) })
+  const abrir = () => (abreLaLista ? abrirPase() : abrirAvisoPase(clave, { destino: destino ?? (deLaRuta || undefined) }))
   // (LZ2a §3) El texto propio del destino (Lanzarote: la zona adapta cada día); Roma y los demás, el de siempre.
   texto = AVISO_PASE_TEXTOS_POR_DESTINO[destino ?? deLaRuta]?.[clave]?.linea2 ?? texto
   return (

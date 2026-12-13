@@ -9,7 +9,7 @@ import type { DayPlan, Route } from '../../lib/types'
 import { useRouteStore } from '../../store/useRouteStore'
 
 /**
- * (V103b) «Sal del alojamiento a las 9:15» arriba de cada día: UNA pieza para DÍAS y HOY (la cuenta, `salidaDelDia`). Sin línea cuando no toca (llegada, excursión, sin saber desde dónde).
+ * (V103b, V103d) «Sal de tu alojamiento a las 9:15» arriba de cada día: UNA pieza para DÍAS y HOY (la cuenta, `salidaDelDia`). Sin línea cuando no toca (sin alojamiento puesto, llegada, excursión).
  * Sin consultas a Supabase (0 KB): las zonas y la tabla de coche van con los datos del destino que la app ya pide una vez.
  */
 export function LineaDeSalida({ route, day }: { route: Route; day: DayPlan }) {

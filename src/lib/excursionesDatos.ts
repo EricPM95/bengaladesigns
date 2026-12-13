@@ -20,6 +20,8 @@ export interface DatosDeExcursion {
   recogida?: string | null
   /** Nuestra foto del sitio (`public/fotos/…`): la de respaldo si el operador no tiene. */
   fotoPropia?: string | null
+  /** (V103d) El sitio de la excursión [lat, lng], para su pin del mapa. */
+  coords?: [number, number] | null
 }
 
 let cache: Record<string, DatosDeExcursion> | null = null
@@ -52,6 +54,7 @@ export function completarExcursion(e: Excursion, datos: Record<string, DatosDeEx
     cancellation: e.cancellation ?? d.cancellation ?? null,
     durationText: e.durationText ?? d.durationText ?? null,
     bookUrl: e.bookUrl && !/\/buscar\?q=/.test(e.bookUrl) ? e.bookUrl : (d.bookUrl ?? e.bookUrl),
+    destinationCoords: e.destinationCoords ?? (d.coords ? { lat: d.coords[0], lng: d.coords[1] } : null),
     incluye: e.incluye ?? d.incluye ?? null,
     recogida: e.recogida ?? d.recogida ?? null,
     photoUrl: d.fotoPropia || e.photoUrl || foto,
@@ -61,8 +64,8 @@ export function completarExcursion(e: Excursion, datos: Record<string, DatosDeEx
   }
 }
 
-/** Las excursiones completadas; mientras llegan los datos, tal cual. */
-export function useExcursionesCompletas(lista: Excursion[]): Excursion[] {
+/** Los datos de las excursiones (archivo de la app, una vez); null mientras llegan. */
+export function useDatosDeExcursiones(): Record<string, DatosDeExcursion> | null {
   const [datos, setDatos] = useState<Record<string, DatosDeExcursion> | null>(cache)
   useEffect(() => {
     if (cache) return undefined
@@ -72,5 +75,11 @@ export function useExcursionesCompletas(lista: Excursion[]): Excursion[] {
       vivo = false
     }
   }, [])
+  return datos
+}
+
+/** Las excursiones completadas; mientras llegan los datos, tal cual. */
+export function useExcursionesCompletas(lista: Excursion[]): Excursion[] {
+  const datos = useDatosDeExcursiones()
   return lista.map((e) => completarExcursion(e, datos))
 }

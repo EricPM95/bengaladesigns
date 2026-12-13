@@ -509,3 +509,8 @@ html[data-teclado] [data-hoja-cabecera] {
 body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-resumen-sin-logros], [data-hoja-logros], [data-ficha-del-resumen], [data-ficha-de-la-hoja], [data-volver-a-ver-pantalla]) [data-pestana-flotante] {
   display: none !important;
 }
+
+/* (V103d) Las estrellitas de la tarjeta de la maravilla (Design «Maravilla en el destino»). */
+@keyframes estrella-titila { 0%, 100% { opacity: .1; } 50% { opacity: .9; } }
+.estrella-titila { opacity: .5; animation: estrella-titila 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .estrella-titila { animation: none !important; } }

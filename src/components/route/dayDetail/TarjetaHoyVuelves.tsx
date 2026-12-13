@@ -23,7 +23,8 @@ export function TarjetaHoyVuelves({ tarjeta, onVerComoIr, onExplorarMonumentos, 
         {tarjeta.titulo}
       </h3>
       <p data-hoy-vuelves-texto className="text-[13.5px] leading-[1.45] text-text/75">
-        {tarjeta.texto}
+        {/* (V103d) Los viajes ya guardados traen «Sal de tu alojamiento…» (la hora de salir hacia el aeropuerto): se dice así, haya o no alojamiento puesto. */}
+        {tarjeta.texto.replace('Sal de tu alojamiento a las', 'Sal hacia el aeropuerto a las')}
       </p>
       {tarjeta.desde_tu_zona && (
         <div data-hoy-vuelves-zona className="flex flex-col gap-2 rounded-xl border border-text/[.08] bg-bg p-3">

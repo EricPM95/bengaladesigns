@@ -1,8 +1,11 @@
-import type { Coordinates, DayPlan } from './types'
+import type { Coordinates, DayPlan, Excursion } from './types'
 import type { StopsMapMarker, StopsMapMarkerLine } from '../components/map/StopsMapView'
 import { dayColor, dayColorIndex, dayColorPastel, dayColorStrong } from './dayColors'
 import { hasRealCoordinates } from './distanceMock'
 import { numberedStopsOf } from './stopKind'
+import { excursionDeUnDia } from './bookings'
+import { completarExcursion, type DatosDeExcursion } from './excursionesDatos'
+import { esDiaDeExcursion } from './tituloDelDia'
 
 
 /** Opacidad de los PINES de un día NO activo en "Ver todo" (Ronda 9, Mejora 1C) — atenuado, nunca
@@ -86,42 +89,42 @@ export function buildSingleDayMarkers(day: DayPlan, dayIndex = 0): StopsMapMarke
 }
 
 /**
- * Prompt 4 — mapa de un día de EXCURSIÓN. Sin excursión elegida, un único pin genérico sobre la
- * ciudad base: el día todavía no va a ninguna parte concreta. Con una elegida, el pin del destino
- * real (Pompeya, Tívoli…) además del de la ciudad, para que se vea de un vistazo lo lejos que cae.
+ * El mapa de un día de excursión del que NO se sabe el sitio (sin excursión elegida): un único pin sobre la ciudad base. Con sitio conocido, `buildExcursionPins` (V103d).
  */
-export function buildExcursionDayMarkers(dayId: string, dayIndex: number, base: Coordinates | null, destination: { name: string; coordinates: Coordinates } | null): StopsMapMarker[] {
-  const markers: StopsMapMarker[] = []
-  if (base) {
-    markers.push({
-      id: `${dayId}-base`,
-      name: 'Punto de partida',
-      coordinates: base,
-      number: 0,
-      icon: destination ? 'casa' : 'excursion',
-      bg: dayColorPastel(dayIndex),
-      text: dayColorStrong(dayIndex),
-      small: true,
-    })
-  }
-  if (destination) {
-    markers.push({
-      id: `${dayId}-excursion`,
-      name: destination.name,
-      coordinates: destination.coordinates,
-      number: 0,
-      icon: 'ubicacion',
-      bg: dayColor(dayIndex),
-      text: '#FFFFFF',
-    })
-  }
-  return markers
+export function buildExcursionDayMarkers(dayId: string, dayIndex: number, base: Coordinates | null): StopsMapMarker[] {
+  if (!base) return []
+  return [{ id: `${dayId}-base`, name: 'Punto de partida', coordinates: base, number: 0, icon: 'excursion', bg: dayColorPastel(dayIndex), text: dayColorStrong(dayIndex), small: true }]
 }
 
-/** El trayecto de ida a la excursión, punteado: no es un recorrido a pie, es un desplazamiento. */
-export function buildExcursionDayLines(dayId: string, dayIndex: number, base: Coordinates | null, destinationCoords: Coordinates | null): StopsMapMarkerLine[] {
-  if (!base || !destinationCoords) return []
-  return [{ id: `${dayId}-excursion-line`, coordinates: [base, destinationCoords], color: dayColor(dayIndex), width: 2, dashed: true }]
+/**
+ * (V103d, Eric) EL PIN DE CADA DÍA DE EXCURSIÓN, en todos los destinos: uno, en el sitio de la excursión, del color de su día, con el icono «excursión», sin nombre y sin línea. Sin saber el sitio, ninguno.
+ * `otras`: las excursiones del destino, por si el día no lleva la suya en su lista; `datos`: los de `public/datos/excursiones.json` (los viajes guardados sin coordenadas).
+ */
+export function buildExcursionPins(days: DayPlan[], datos: Record<string, DatosDeExcursion> | null, highlightDayId?: string | null, otras: Excursion[] = []): StopsMapMarker[] {
+  return days
+    .filter((day) => !day.isReturnLeg)
+    .flatMap((day, position) => {
+      if (!esDiaDeExcursion(day)) return []
+      const elegida = day.interruptor?.mode === 'excursion' ? day.interruptor.excursionId : day.selectedExcursionId
+      const opciones = [...(day.excursions ?? []), ...otras]
+      const suya = (elegida ? opciones.find((o) => o.id === elegida) : null) ?? excursionDeUnDia(day)
+      const sitio = suya ? completarExcursion(suya, datos).destinationCoords : null
+      if (!suya || !sitio || !hasRealCoordinates(sitio)) return []
+      const resaltado = !highlightDayId || day.id === highlightDayId
+      const pin: StopsMapMarker = {
+        id: `${day.id}-excursion`,
+        name: suya.title,
+        coordinates: sitio,
+        number: 0,
+        icon: 'excursion',
+        bg: dayColor(dayColorIndex(day, position)),
+        text: '#FFFFFF',
+        opacity: resaltado ? 1 : DIMMED_MARKER_OPACITY,
+        small: !resaltado,
+        sinNombre: true,
+      }
+      return [pin]
+    })
 }
 
 /** Línea recta uniendo las paradas de un día en orden — ver `buildSingleDayMarkers`. */

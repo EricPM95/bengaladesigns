@@ -2274,6 +2274,10 @@
   "options": [
    {
     "id": "la_graciosa",
+    "destination_coords": [
+     29.2308,
+     -13.5031
+    ],
     "name": "La Graciosa",
     "civitatis_id": "graciosa_velero",
     "tipo": "ferry_o_excursion",
@@ -2330,6 +2334,10 @@
    },
    {
     "id": "fuerteventura",
+    "destination_coords": [
+     28.7315,
+     -13.8688
+    ],
     "name": "Fuerteventura (Corralejo y dunas)",
     "civitatis_id": "fuerteventura",
     "tipo": "ferry_o_excursion",
@@ -2349,6 +2357,10 @@
    },
    {
     "id": "isla_de_lobos",
+    "destination_coords": [
+     28.748,
+     -13.822
+    ],
     "name": "Isla de Lobos",
     "civitatis_id": "isla_lobos",
     "tipo": "excursion",

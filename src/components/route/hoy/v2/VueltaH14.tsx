@@ -87,7 +87,7 @@ export function HoyVuelvesH14({ route, day, tarjeta, mitad, info, conPase, onVer
         {sinHora ? (
           <span data-hoy-vuelves-texto className="flex items-center gap-2.5">
             <Icono nombre="reloj" size={17} grosor={1.8} style={{ color: ORO_CLARO }} />
-            {onAnadirVuelo ? 'Añade tu vuelo de vuelta para saber a qué hora salir.' : (tarjeta?.texto ?? 'Aún no sabemos a qué hora sale tu vuelo.')}
+            {onAnadirVuelo ? 'Añade tu vuelo de vuelta para saber a qué hora salir.' : (tarjeta?.texto.replace('Sal de tu alojamiento a las', 'Sal hacia el aeropuerto a las') ?? 'Aún no sabemos a qué hora sale tu vuelo.')}
           </span>
         ) : (
           t.lineas.map((l, i) => (

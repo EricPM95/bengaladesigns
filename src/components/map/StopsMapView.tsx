@@ -49,6 +49,8 @@ export interface StopsMapMarker {
   /** Diseño «Trazo Explorar» (3-oct-2026): un pin con un icono de trazo fino (el `d` de un <path> de 24x24) en vez de número o emoji, de `size` px. */
   iconPath?: string
   size?: number
+  /** (V103d) Pin sin nombre: al tocarlo no sale la tarjetita (el de una excursión). */
+  sinNombre?: boolean
 }
 
 /** Ronda 9 (Mejora 1A): línea recta uniendo las paradas de un día en orden — un `StopsMapMarkerLine`
@@ -276,7 +278,7 @@ export function StopsMapView({ markers, lines = [], activeStopId, onSelectStop, 
           // otro pin reemplaza el contenido y lo mueve ahí, nunca se apilan dos popups.
           const alreadyOpenHere = popup.isOpen() && openPinId === marker.id
           popup.remove()
-          if (alreadyOpenHere) return
+          if (alreadyOpenHere || marker.sinNombre) return
           const card = document.createElement('div')
           card.className = 'w-40 overflow-hidden rounded-xl bg-bg-card shadow-lg'
           if (marker.photoUrl) {

@@ -11,6 +11,8 @@ import { Icono } from '../ui/Icono'
 import { fetchPlacePhoto } from '../../lib/placePhoto'
 import { addDaysToIso } from '../../lib/dateRange'
 import { LoQueTePuedesLlevar, useLoQueTePuedesLlevar } from '../primeraVez/LoQueTePuedesLlevar'
+import { claveDeDestino } from '../../lib/historiaDePrueba'
+import { LineaDelPase } from '../pase/Candado'
 import { desdeTexto, enlaceDeHotel, notaTexto, opinionesTexto, paginaEnMemoria, pedirPaginaDeDestino, type ActividadDeDestino, type HotelDeDestino, type PaginaDeDestino } from '../../lib/paginaDestino'
 import { BOTON_ORO } from '../ui/botonesOro'
 import { useMonedaViajero } from '../../lib/moneda'
@@ -26,7 +28,7 @@ interface DestinationDetailModalProps {
   onClose: () => void
   /**
    * (V31, Design «Primera Vez» D1 y D2) La página del destino SIN viaje, desde el mapa del Perfil del viajero nuevo: la portada sin fechas (con el país y una línea corta), las mismas actividades y alojamientos, SIN «Tu alojamiento»
-   * y SIN «Ver todos en el mapa», «Lo que te puedes llevar» de ESE destino y [Crear mi viaje a …] fijo abajo. Dentro de un viaje la página es la de siempre.
+   * y SIN «Ver todos en el mapa» y [Crear mi viaje a …] fijo abajo. Dentro de un viaje la página es la de siempre.
    */
   sinViaje?: { clave: string; pais: string; linea: string | null; iso: string | null; /** (V34) la foto de portada del destino (la misma de la tarjeta del mapa): sin viaje no hay paradas de donde sacar otra. */ portada?: string | null; alCrear: () => void }
 }
@@ -36,6 +38,7 @@ interface DestinationDetailModalProps {
  * con su foto, nota, opiniones, duración y «desde X €» o «Gratis»; toda la tarjeta se toca y abre la actividad en Civitatis con nuestro enlace de afiliado); y «Alojamientos en …» (tu alojamiento si ya lo tienes y los hoteles
  * elegidos, uno por zona, con zona, nota, opiniones y etiqueta; sin precio; toda la tarjeta abre ese hotel en Stay22). Se hunde un poco al tocar y se abre fuera de la app sin perder la página.
  * Sin los botones azul Booking ni rojo Civitatis: todo con el estilo de la app.
+ * (V103d) «Actividades», «Alojamientos» y «Lo que te puedes llevar» salen SIEMPRE los tres, en ese orden, desde RUTA y desde «¿A dónde te apetece ir?».
  */
 const CORTE = 'polygon(0 0,100% 0,100% 100%,0 86%)'
 const SERIE = { fontFamily: "'Instrument Serif',serif" } as const
@@ -123,7 +126,8 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
   const selecciones = useRouteStore((s) => s.accommodationSelections)
   const cityDays = city ? days.filter((day) => day.city === city) : []
   const countryCode = cityDays[0]?.countryCode ?? sinViaje?.iso ?? null
-  const llevar = useLoQueTePuedesLlevar(sinViaje ? sinViaje.clave : '')
+  // (V103d) La página va SIEMPRE completa, se abra desde donde se abra. GET /api/logros/destino: una vez por destino y sesión (queda en memoria), ~5-7 KB de respuesta (medido: Roma 6,4 KB, Lanzarote 5,1 KB); el servidor lee lo ganado y los viajes de la cuenta.
+  const llevar = useLoQueTePuedesLlevar(sinViaje ? sinViaje.clave : city ? claveDeDestino(city) : '')
   const [bajado, setBajado] = useState(false)
   const [pagina, setPagina] = useState<PaginaDeDestino | null>(() => (city ? paginaEnMemoria(city) : null))
   const [foto, setFoto] = useState<string | null>(() => sinViaje?.portada ?? null)
@@ -248,7 +252,13 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
                   </div>
                 </section>
               )}
-              {sinViaje && <LoQueTePuedesLlevar datos={llevar} />}
+              {llevar && (
+                <div className="flex flex-col gap-4">
+                  <LoQueTePuedesLlevar datos={llevar} />
+                  {/* (V103d) Solo desde RUTA y sin pase: los logros van con el pase; al tocarla, la lista del pase. */}
+                  {!sinViaje && city && <LineaDelPase datos="destino-logros" destino={city} texto="Los logros vienen con el {pase}: cada sitio que ves suma." abreLaLista className="px-6" />}
+                </div>
+              )}
             </div>
           </div>
           {sinViaje && (

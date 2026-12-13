@@ -619,7 +619,7 @@ export function planCocheDia({ destData, datos, dayId, dayNumber, contentDays, d
     d3_corto: Boolean(d3Vuelta), avisos: avisos.map((a) => ({ id: `vuelo_${a.tipo}`, texto: a.texto })),
     tarjeta: stops.length ? null : {
       titulo: 'Hoy vuelves a casa',
-      texto: `Tu vuelo sale a las ${fh(vl.vueloMin)}. Sal de tu alojamiento a las ${fh(alCuarto(vl.salirMin))} y ten el coche en la T1 antes de las ${fh(vl.limiteT1 + (datos.ll?.constantes?.devolver_coche_min ?? 30))}.`,
+      texto: `Tu vuelo sale a las ${fh(vl.vueloMin)}. Sal hacia el aeropuerto a las ${fh(alCuarto(vl.salirMin))} y ten el coche en la T1 antes de las ${fh(vl.limiteT1 + (datos.ll?.constantes?.devolver_coche_min ?? 30))}.`,
       desde_tu_zona: { texto: `Desde ${zonaNombre}: ${coche.min(zonaUsada, 'aeropuerto_ace')} min en coche hasta el aeropuerto, más 30 min para repostar y devolver el coche y 2 h de margen.`, zona: zonaUsada, zona_nombre: zonaNombre, sin_zona: !zonaConocida },
       ver_como_ir: { texto: 'Cómo llegar al aeropuerto', abre: 'ficha_de_vuelta' },
       explorar: { texto: 'Si te sobra tiempo antes de salir', boton: 'Ver qué hay cerca', abre: 'explorar_monumentos', cerca_de_mi: true },

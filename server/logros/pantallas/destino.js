@@ -77,9 +77,13 @@ export function paginaDeDestino({ datos, destino, items, viaje = null, hoy = nul
     .map(({ en: _en, ...resto }) => resto)
   const totalPiezas = normales.length + e.secretos.total
   const principal = sellos.find((s) => s.principal) ?? sellos[0] ?? null
+  // (V103d) La maravilla del mundo del destino (la del sitio que la lleva en sus datos), o null.
+  const conMaravilla = Object.values(d.sitios ?? {}).find((s) => s?.maravilla)?.maravilla ?? null
+  const maravilla = conMaravilla ? { id: conMaravilla, nombre: datos.viajero?.maravillas?.[conMaravilla]?.nombre ?? conMaravilla } : null
 
   return {
     ok: true,
+    maravilla,
     destino,
     ciudad: d.ciudad,
     pais: d.pais_defecto ?? null,

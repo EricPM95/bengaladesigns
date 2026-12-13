@@ -14,7 +14,7 @@ import { alojamientoCubierto, zonaDeAlojamientoElegida } from './tuAlojamiento'
 import type { Coordinates, DayPlan, Route, Stop } from './types'
 
 /**
- * (V103b) «Sal del alojamiento a las 9:15»: LA ÚNICA cuenta de la hora de salir de un día, para DÍAS y HOY (la misma hora en los dos). La hora de la primera parada menos lo que se tarda en llegar desde donde
+ * (V103b, cambiado en V103d) «Sal de tu alojamiento a las 9:15»: LA ÚNICA cuenta de la hora de salir de un día, para DÍAS y HOY (la misma hora en los dos). La hora de la primera parada menos lo que se tarda en llegar desde donde
  * se sale, redondeada hacia abajo al cuarto de hora. Vale para todos los destinos: andando (la misma cuenta que la tarjeta de HOY) o en coche (la tabla de coche del destino).
  * Sin consultas a Supabase: todo sale del viaje y de datos que la app ya tiene (0 KB).
  */
@@ -124,14 +124,17 @@ export interface SalidaDelDia {
   /** «9:15». */
   hora: string
   min: number
-  /** «Sal del alojamiento a las 9:15». */
-  texto: string
+  /** Desde dónde se ha contado. */
+  origen: OrigenDeSalida
 }
 
+type DatosDeSalida = { route: Route; day: DayPlan; selections: Record<string, unknown>; zonas: ZonaConSitio[]; coche: CocheDeColocacion | null }
+
 /**
- * La línea de un día, o null: nunca el día de llegada (manda el vuelo), ni el de excursión (tiene su hora), ni sin paradas, ni sin saber desde dónde. El día de vuelta, solo si le quedan paradas.
+ * La cuenta POR DENTRO (no se enseña): a qué hora habría que salir, desde el alojamiento, la zona o la salida por defecto del destino. Null el día de llegada con hora puesta, el de excursión,
+ * sin paradas o sin saber desde dónde; el día de vuelta, solo si le quedan paradas.
  */
-export function salidaDelDia(p: { route: Route; day: DayPlan; selections: Record<string, unknown>; zonas: ZonaConSitio[]; coche: CocheDeColocacion | null }): SalidaDelDia | null {
+export function cuentaDeSalida(p: DatosDeSalida): SalidaDelDia | null {
   const { route, day, selections, zonas, coche } = p
   if (esDiaDeLlegada(route, day) || esDiaDeExcursion(day) || day.dayType === 'excursion') return null
   const primera = primeraParadaDelDia(day)
@@ -149,5 +152,20 @@ export function salidaDelDia(p: { route: Route; day: DayPlan; selections: Record
   }
   if (sale == null || sale < 0) return null
   const min = alCuarto(sale)
-  return { hora: horaEscrita(min), min, texto: `Sal ${origen.de} a las ${horaEscrita(min)}` }
+  return { hora: horaEscrita(min), min, origen }
+}
+
+/** ¿El día en que se llega a un destino? El primero de cada estancia (también el primero del viaje), tenga o no puesta la hora de llegada. */
+function seLlegaEseDia(route: Route, day: DayPlan): boolean {
+  return esDiaDeLlegada(route, day) || route.days[0]?.id === day.id || buildDestinationSegments(route.days).some((s) => s.dayIds[0] === day.id)
+}
+
+/**
+ * (V103d, Eric) LA LÍNEA que se ve: SOLO con el alojamiento puesto por el viajero (sin él no sale nada, en ningún destino) y NUNCA el día de llegada ni el de excursión.
+ */
+export function salidaDelDia(p: DatosDeSalida): (SalidaDelDia & { texto: string }) | null {
+  if (seLlegaEseDia(p.route, p.day)) return null
+  const cuenta = cuentaDeSalida(p)
+  if (!cuenta || cuenta.origen.tipo !== 'alojamiento') return null
+  return { ...cuenta, texto: `Sal de tu alojamiento a las ${cuenta.hora}` }
 }

@@ -1,5 +1,5 @@
 // La prueba de la Tanda 10N12, agente C (apartado 4): el botón redondo de la cama, siempre en HOY con el pase.
-// V2 (15-nov; antes → ahora → Design «Hoy Entero»): el botón redondo de la cama de ARRIBA (BotonCamaHoy, data-boton-cama-hoy) está BORRADO; ahora es la fila «Volver al alojamiento» de ABAJO (VolverAlAlojamiento, data-alojamiento-hoy: «fila» con dirección y [Cómo llegar], «sin-direccion» con [Añadir] que abre la hoja «Tu alojamiento»). Solo con pase; el día de vuelta no sale.
+// V2 (15-nov; antes → ahora → Design «Hoy Entero»): el botón redondo de la cama de ARRIBA (BotonCamaHoy, data-boton-cama-hoy) está BORRADO; ahora es la fila «Volver al alojamiento» de ABAJO (VolverAlAlojamiento, data-alojamiento-hoy: «fila» con dirección y [Cómo llegar], «sin-direccion» con [Añadir] que lleva a RESERVAS › Alojamiento (V103d)). Solo con pase; el día de vuelta no sale.
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10N12_c.mjs
 // Acaba imprimiendo «N comprobaciones · M fallos». Capturas en docs/dias/capturas_jutrip/10n12_cama_hoy_*.jpg
 import fs from 'node:fs'
@@ -31,7 +31,7 @@ const cama = (a) => a.evaluar(`(() => { const e = document.querySelector('[data-
 console.log('1. El código')
 {
   const c = leer('src/components/route/hoy/v2/VolverAlAlojamiento.tsx')
-  debe(/enlaceComoLlegarAlojamiento/.test(c) && /abrirTuAlojamiento/.test(c) && /pagoActivo\(\)/.test(c), 'codigo', 'la fila «Volver al alojamiento» usa el enlace compartido, abre «Tu alojamiento» y solo sale con pase')
+  debe(/enlaceComoLlegarAlojamiento/.test(c) && /pedir\('aloj'\)/.test(c) && /pagoActivo\(\)/.test(c), 'codigo', 'la fila «Volver al alojamiento» usa el enlace compartido, lleva a RESERVAS › Alojamiento (V103d) y solo sale con pase')
   debe(/<VolverAlAlojamiento/.test(leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')), 'codigo', 'HoyDuranteV2 pinta la fila «Volver al alojamiento»')
   debe(!fs.existsSync('src/components/route/hoy/BotonCamaHoy.tsx') && !/BotonCamaHoy/.test(leer('src/components/route/hoy/HoyView.tsx')), 'codigo', 'el botón de la cama de arriba (BotonCamaHoy) ya no existe (V2)')
 }
@@ -46,7 +46,7 @@ for (const [ancho, alto] of [[390, 844], [375, 667]]) {
     const dias = [0, Math.max(1, Math.floor(n / 2)), -1]
     for (const [k, i] of dias.entries()) {
       const nombre = ['llegada', 'medio', 'vuelta'][k]
-      // sin dirección: abre la hoja «Tu alojamiento»
+      // sin dirección: [Añadir] lleva a RESERVAS (V103d)
       await poner(a, `e.setAccommodationAddress('')`)
       await hoyEnDia(a, i)
       let b = await cama(a)
@@ -54,7 +54,7 @@ for (const [ancho, alto] of [[390, 844], [375, 667]]) {
         debe(b === null, `sin dirección ${nombre}`, `el día de vuelta no sale la fila «Volver al alojamiento» (${JSON.stringify(b)})`)
         continue
       }
-      debe(b && b.hoy === 'during' && b.tipo === 'hoja', `sin dirección ${nombre}`, `HOY ${nombre} con pase y sin dirección: fila «Pon tu alojamiento» con [Añadir] que abre la hoja (${JSON.stringify(b)})`)
+      debe(b && b.hoy === 'during' && b.tipo === 'hoja', `sin dirección ${nombre}`, `HOY ${nombre} con pase y sin dirección: fila «Pon tu alojamiento» con [Añadir] (${JSON.stringify(b)})`)
       if (b) {
         debe(b.x >= 0 && b.x + b.w <= b.ancho + 1 && b.h >= 44 && b.y > 120, `forma ${nombre}`, `fila a todo lo ancho, dentro de la pantalla y ABAJO, no arriba como la cama de antes (${JSON.stringify(b)})`)
       }
@@ -63,11 +63,12 @@ for (const [ancho, alto] of [[390, 844], [375, 667]]) {
       if (k === 0 && ancho === 390) {
         await a.evaluar("document.querySelector('[data-alojamiento-hoy-anadir]').click(); true")
         await esp(1200)
-        const hoja = await a.evaluar("Boolean(document.querySelector('[data-guardar-alojamiento]')) && /Tu alojamiento/.test(document.body.innerText)")
-        debe(hoja, 'hoja', 'sin dirección, al tocar la cama se abre la hoja «Tu alojamiento»')
-        await a.captura(foto('cama_hoy_hoja'))
-        await a.evaluar(`${modulo('/src/store/useAlojamientoUi.ts')}.then((m) => { m.useAlojamientoUi.getState().cerrarHoja(); return true })`)
-        await esp(500)
+        // (V103d) Antes: abría la hoja «Tu alojamiento». Ahora lleva a RESERVAS, a su bloque «Alojamiento» (como en DÍAS).
+        const enReservas = await a.evaluar("Boolean(document.querySelector('[data-blk=aloj]')) && !document.querySelector('[data-guardar-alojamiento]')")
+        debe(enReservas, 'reservas', 'sin dirección, [Añadir] lleva a RESERVAS › Alojamiento')
+        await a.captura(foto('cama_hoy_reservas'))
+        await a.evaluar(`${modulo('/src/store/useRouteStore.ts')}.then((m) => { m.useRouteStore.getState().setMode('today'); return true })`)
+        await esp(1500)
       }
       // con dirección: el camino
       await poner(a, `e.setAccommodationAddress(${JSON.stringify(DIR)})`)

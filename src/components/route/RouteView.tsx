@@ -3,7 +3,8 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { useAddFlowStore } from '../../store/useAddFlowStore'
 import type { Route } from '../../lib/types'
 import { buildDestinationSegments } from '../../lib/destinationSegments'
-import { buildCombinedDaysLines, buildCombinedDaysMarkers } from '../../lib/routeMapMarkers'
+import { buildCombinedDaysLines, buildCombinedDaysMarkers, buildExcursionPins } from '../../lib/routeMapMarkers'
+import { useDatosDeExcursiones } from '../../lib/excursionesDatos'
 import { getTodayTripContext } from '../../lib/todayMode'
 import { Header } from '../layout/Header'
 import { BottomBar } from '../layout/BottomBar'
@@ -69,6 +70,7 @@ export function RouteView() {
   // El botón flotante de las excursiones: solo si el destino las tiene y el viaje llega a los días que marca (PARA_CODE_EXCURSIONES, 1).
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const datosDeExcursiones = useDatosDeExcursiones()
   const [activeStopId, setActiveStopId] = useState<string | null>(null)
   const [mapCollapsed, setMapCollapsed] = useState(false)
   // Publicado por ExplorePanel mientras "Comer y beber"/"Miradores y fotos" está activo — sustituye
@@ -245,7 +247,7 @@ export function RouteView() {
             ) : (
               <>
                 <StopsMapView
-                  markers={buildCombinedDaysMarkers(route.days, activeDayId)}
+                  markers={[...buildCombinedDaysMarkers(route.days, activeDayId), ...buildExcursionPins(route.days, datosDeExcursiones, activeDayId)]}
                   lines={buildCombinedDaysLines(route.days, activeDayId)}
                   center={cityCenter}
                   activeStopId={activeStopId}

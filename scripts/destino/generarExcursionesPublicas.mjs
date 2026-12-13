@@ -19,13 +19,14 @@ for (const o of lz.excursions.options) {
   salida[o.id] = {
     ...(c ? { price: redondea(c.price_from_eur), rating: redondea(c.rating), ratingMax: c.rating_max === 10 ? 10 : 5, reviewCount: redondea(c.review_count), cancellation: c.cancellation ?? null, durationText: c.duration_label ?? null, bookUrl: c.url ?? null, photoUrl: c.photo_url ?? null, incluye: c.incluye ?? null, recogida: c.recogida_o_punto ?? null } : {}),
     fotoPropia: propia,
+    coords: o.destination_coords ?? null,
   }
 }
 // Roma (y cualquier destino cuyas excursiones ya traen sus datos): se copian tal cual.
 for (const f of ['roma']) {
   const d = leer(`data/pipeline_v2/${f}.json`)
   for (const o of d.excursions?.options ?? []) {
-    salida[o.id] = { price: redondea(o.price_from_eur), rating: redondea(o.rating), ratingMax: o.rating_max === 10 ? 10 : 5, reviewCount: redondea(o.review_count), cancellation: o.cancellation ?? null, durationText: o.duration_label ?? null, photoUrl: o.photo_url ?? null, photoUrlBig: o.photo_url_big ?? o.photo_url ?? null, fotoPropia: PROPIA_ROMA[o.id] ?? null }
+    salida[o.id] = { price: redondea(o.price_from_eur), rating: redondea(o.rating), ratingMax: o.rating_max === 10 ? 10 : 5, reviewCount: redondea(o.review_count), cancellation: o.cancellation ?? null, durationText: o.duration_label ?? null, photoUrl: o.photo_url ?? null, photoUrlBig: o.photo_url_big ?? o.photo_url ?? null, fotoPropia: PROPIA_ROMA[o.id] ?? null, coords: o.destination_coords ?? null }
   }
 }
 fs.writeFileSync('public/datos/excursiones.json', JSON.stringify(salida))

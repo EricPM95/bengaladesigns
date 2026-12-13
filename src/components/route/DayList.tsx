@@ -15,6 +15,9 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { DayDetailPanel, type DayMapView } from './dayDetail/DayDetailPanel'
 import { DayMenu } from './dayDetail/DayMenu'
 import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
+import { useViajeCompartido } from '../../store/useViajeCompartido'
+import { esViajeCompartido } from '../../lib/reservasGrupo'
+import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { EspacioParaElLapiz } from '../propuesta/BotonDePropuesta'
 import { TarjetaDeDia } from './TarjetaDeDia'
 import { MissingAccommodationBanner } from './MissingAccommodationBanner'
@@ -103,7 +106,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   const deleteDay = useRouteStore((state) => state.deleteDay)
   const openAddFlow = useAddFlowStore((state) => state.openAddFlow)
   // Tanda 10N §6b: quien solo recomienda no tiene los tres puntitos del día ni las rayitas para arrastrar días (no mueve días enteros; sí propone mover paradas).
-  const { soloRecomienda } = usePermisosDelViaje()
+  const { soloRecomienda, esInvitado } = usePermisosDelViaje()
+  const compartido = esViajeCompartido(useViajeCompartido((s) => s.gente))
   const conPase = usePagoActivo()
   /** La ventana del nombre: crear un día o cambiar el de uno libre. */
   const [nameSheet, setNameSheet] = useState<{ dayId: string | null } | null>(null)
@@ -140,6 +144,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   const tripStartIso = route.answers.dateRange?.start
   const isCamper = route.transportContext.vehicle_type === 'camper'
   const hasRentalVehicle = route.transportContext.vehicle_ownership === 'rental'
+  // (V103d) ¿Tiene este viaje el bloque «Coche» en RESERVAS? (la misma condición que allí).
+  const cocheEnReservas = esDestinoDeCoche(route.destination) && buildDestinationSegments(route.days).length <= 1 && !(esInvitado && compartido)
   const segments = buildDestinationSegments(route.days)
   const stayByFirstDayId = new Map(segments.map((segment) => [segment.dayIds[0], segment]))
   const nonReturnIndex = new Map(route.days.filter((candidate) => !candidate.isReturnLeg).map((candidate, position) => [candidate.id, position]))
@@ -246,9 +252,9 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         return (
           <Fragment key={day.id}>
           {(conAlojamiento || conVehiculo) && (
-            <div data-bloques-del-viaje={day.id} className="space-y-2">
+            <div data-bloques-del-viaje={day.id} className="ml-2.5 space-y-2">
               {conAlojamiento && <AccommodationBlock city={day.city} segmentDayId={day.id} totalNights={estancia?.nights ?? 0} onAnadir={() => { setMode('bookings'); pedirReservas('aloj') }} />}
-              {conVehiculo && <VehicleBlock kind={isCamper ? 'camper' : 'rental-car'} />}
+              {conVehiculo && <VehicleBlock kind={isCamper ? 'camper' : 'rental-car'} onAnadir={cocheEnReservas ? () => { setMode('bookings'); pedirReservas('coche') } : undefined} />}
             </div>
           )}
           <SortableDay id={day.id} disabled={soloRecomienda || pasado || !isMovableDay(day, index) || isDayPinned(route, reservations, day)}>
@@ -349,7 +355,11 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         </div>
       )}
       {/* (P2c) Con el viaje acabado no se añaden días: el botón no sale. */}
-      {sePuedeAnadirUnDia(route, simuladaIso, modoPruebas) && <AddDayButton onClick={() => (excursionInfo.excursions.length > 0 ? setChooserOpen(true) : setNameSheet({ dayId: null }))} disabled={!canAddDay(route)} />}
+      {sePuedeAnadirUnDia(route, simuladaIso, modoPruebas) && (
+        <div className="ml-2.5">
+          <AddDayButton onClick={() => (excursionInfo.excursions.length > 0 ? setChooserOpen(true) : setNameSheet({ dayId: null }))} disabled={!canAddDay(route)} />
+        </div>
+      )}
       <EspacioParaElLapiz />
       {/* El aviso de «más días que fechas» ahora sale en la campana de la cabecera (useAppNotices.ts). */}
       {chooserOpen && (

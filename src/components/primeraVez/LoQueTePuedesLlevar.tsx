@@ -1,7 +1,41 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Insignia, Sello } from '../logros/dibujos'
 import { SiluetaDeEmblema } from '../logros/dibujos/SiluetaDeEmblema'
 import { pedirDestino, type PaginaDeDestinoDatos } from '../logros/pantallas/destino/api'
+import { MONEDA_DE_MARAVILLA } from '../logros/dibujos/monedaDeMaravilla'
+
+/** La moneda de oro de la maravilla: la MISMA pieza que la de «Una maravilla nueva». */
+const EmblemaOro = lazy(() => import('../logros/dibujos/piezas/EmblemaOro'))
+
+/**
+ * (V103d, Design «Maravilla en el destino») LA MARAVILLA DEL MUNDO del destino, entre las medallas y las colecciones: solo si el destino tiene una (sus datos). No es un botón.
+ */
+function TarjetaMaravilla({ maravilla }: { maravilla: { id: string; nombre: string } }) {
+  return (
+    <div data-llevar-maravilla={maravilla.id} style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, background: 'radial-gradient(120% 140% at 100% 0%,#3A3F5C 0%,#232840 45%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.55)', boxShadow: '0 16px 30px -18px rgba(22,26,44,.8),inset 0 0 0 1px rgba(243,213,154,.12)', padding: '16px 16px 16px 10px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span aria-hidden="true" style={{ position: 'absolute', inset: 0 }}>
+        {Array.from({ length: 24 }, (_, i) => (
+          <span key={i} className="estrella-titila" style={{ position: 'absolute', left: `${(11 + i * 37) % 97}%`, top: `${(7 + i * 53) % 98}%`, width: (i % 2) + 1, height: (i % 2) + 1, borderRadius: '50%', background: '#FFF3D0', animationDuration: `${2 + (i % 4)}s`, animationDelay: `${((i * 4) % 31) / 10}s` }} />
+        ))}
+      </span>
+      <span style={{ position: 'relative', flex: 'none', width: 136, height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '50%', width: 170, height: 170, margin: '-85px 0 0 -85px', borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.42),rgba(243,213,154,0) 68%)' }} />
+        <span style={{ position: 'relative', display: 'flex', filter: 'drop-shadow(0 0 14px rgba(243,213,154,.45))' }}>
+          <Suspense fallback={null}>
+            <EmblemaOro won kind={MONEDA_DE_MARAVILLA[maravilla.id] ?? 'coliseo'} size={120} interactive={false} tilt={false} flippable={false} />
+          </Suspense>
+        </span>
+      </span>
+      <span style={{ position: 'relative', flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D59A' }}>MARAVILLA DEL MUNDO</span>
+        <span data-maravilla-nombre style={{ font: "400 30px/1 'Instrument Serif',serif", color: '#FFFDF8' }}>{maravilla.nombre}</span>
+        <span style={{ font: "500 13px/1.35 'Geist'", color: 'rgba(255,253,248,.78)' }}>
+          Una de las 7 maravillas del mundo · <em style={{ font: "italic 400 15px 'Instrument Serif',serif", color: '#F3D59A' }}>Solo aquí</em>
+        </span>
+      </span>
+    </div>
+  )
+}
 
 /**
  * (V31, Design «Primera Vez» P2 y D1/D2) «LO QUE TE PUEDES LLEVAR» de un destino, SIEMPRE con los datos de ESE destino (los de la app, de `GET /api/logros/destino`): sus sellos de ciudad (la medalla: Roma, con el
@@ -93,6 +127,7 @@ export function LoQueTePuedesLlevar({ datos }: { datos: PaginaDeDestinoDatos | n
           </div>
         ))}
       </div>
+      {datos.maravilla && <TarjetaMaravilla maravilla={datos.maravilla} />}
       <div className="flex flex-col gap-2.5">
         <span data-llevar-colecciones-titulo className="font-mono text-[10px] font-semibold tracking-[.14em] text-text/50">
           {datos.colecciones.length > colecciones.length ? `${datos.colecciones.length} COLECCIONES · ESTAS SON ALGUNAS` : `${datos.colecciones.length} ${datos.colecciones.length === 1 ? 'COLECCIÓN' : 'COLECCIONES'}`}

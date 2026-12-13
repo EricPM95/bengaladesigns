@@ -3,7 +3,7 @@ import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento, puntoDelAlojamien
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
 import { viajeMin } from '../../../../lib/hoyCambiarPlan'
 import { pagoActivo } from '../../../../lib/pago'
-import { useAlojamientoUi } from '../../../../store/useAlojamientoUi'
+import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { Icono } from '../../../ui/Icono'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
 import { useRouteStore } from '../../../../store/useRouteStore'
@@ -14,12 +14,12 @@ import { RecuadroDePuntos } from '../piezas'
 /**
  * LA FILA «VOLVER AL ALOJAMIENTO» (V2, H4 y H4b). Sustituye al botón de la cama de arriba de HOY (fuera):
  *  · con dirección: el nombre, «25 min en coche» (o a pie) y [Cómo llegar]; con el día acabado (V93b), el botón dorado [Volver al alojamiento] con la cama y, pequeño, el nombre y los minutos;
- *  · sin dirección: «Pon tu alojamiento para volver con un toque» y [Añadir], que abre la hoja «Tu alojamiento».
+ *  · sin dirección: «Pon tu alojamiento para volver con un toque» y [Añadir], que lleva a RESERVAS, a su bloque «Alojamiento» (V103d; como en DÍAS).
  * Solo con el pase (sin él no hay dirección y llevaría a un candado).
  */
 export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = false }: { route: Route; /** Dónde está el viajero (o la última parada). */ desde: Coordinates | null; /** El centro de la zona del alojamiento (para los minutos). */ casa: Coordinates | null; enCoche: boolean; /** (V93b) Con el día acabado es lo que más se necesita: el botón dorado a lo ancho «Volver al alojamiento», con la cama. */ diaAcabado?: boolean }) {
   const viaje = useAlojamientoDelViaje()
-  const abrirTuAlojamiento = useAlojamientoUi((s) => s.abrirTuAlojamiento)
+  const setMode = useRouteStore((s) => s.setMode)
   const selections = useRouteStore((s) => s.accommodationSelections)
   if (!pagoActivo()) return null
   // (V58 §1) La misma respuesta que RESERVAS y DÍAS: con el hotel puesto (aunque sin dirección) HOY no lo pide; solo falta la dirección para [Cómo llegar].
@@ -69,7 +69,7 @@ export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = 
     <RecuadroDePuntos data-alojamiento-hoy="sin-direccion" className="items-center gap-3">
       {cama}
       <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-[1.3]">Pon tu alojamiento para volver con un toque</span>
-      <button type="button" onClick={() => viaje.primeraEstanciaId && abrirTuAlojamiento(viaje.primeraEstanciaId)} data-alojamiento-hoy-anadir className="flex h-11 flex-none items-center gap-1.5 rounded-2xl px-3.5 text-[13px] font-bold" style={BOTON_CLARO}>
+      <button type="button" onClick={() => { setMode('bookings'); useReservasFocusStore.getState().pedir('aloj') }} data-alojamiento-hoy-anadir className="flex h-11 flex-none items-center gap-1.5 rounded-2xl px-3.5 text-[13px] font-bold" style={BOTON_CLARO}>
         <Icono nombre="anadir" size={13} grosor={2.4} />
         Añadir
       </button>
