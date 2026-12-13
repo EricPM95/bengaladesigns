@@ -298,7 +298,7 @@ console.log('3. La pantalla (hace falta Vite; sin él se salta)')
       await ev(gente('e'))
       await a.esp(700)
       debe(!(await hay('[data-compartir-viaje]')) && (await ev("document.querySelector('[data-numero-de-personas]')?.innerText")) === '4' && (await ev("document.querySelectorAll('[data-cara-persona]').length")) === 4, '4a', 'ya compartido: las 4 caras con el número 4 y sin [Compartir]')
-      debe((await ev("document.querySelector('[data-pastilla-pase]')?.innerText.trim()")) === 'Pase Roma', '4a', 'la pastilla de RUTA dice solo «Pase Roma»')
+      debe((await ev("document.querySelector('[data-pastilla-pase]')?.innerText.trim()")) === 'Acceso completo', '4a', '(V103c) con el cobro apagado la pastilla de RUTA dice solo «Acceso completo»')
       debe(await ev("(() => { const p = document.querySelector('[data-pastilla-pase]').getBoundingClientRect(); const c = document.querySelector('[data-caras-del-viaje-boton]').getBoundingClientRect(); const t = document.querySelector('[aria-label^=\"Tips\"],[aria-label=\"Recuperar mi ruta\"]').getBoundingClientRect(); return p.right <= c.left + 1 && c.right < t.left + 200 && p.top < c.bottom })()"), '4a', 'el orden: pastilla, caras a su lado, y bombilla y flecha a la derecha')
       await foto('02_tarjeta_compartida')
       // 02 · Personas del viaje (administrador).

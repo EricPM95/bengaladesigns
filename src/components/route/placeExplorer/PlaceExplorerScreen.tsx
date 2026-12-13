@@ -98,7 +98,7 @@ interface PlaceExplorerScreenProps {
   /** Modo añadir del viaje ("+ Añadir día", Explorar): cada sitio lleva su "+ Añadir", que abre la ventana del día. */
   onQuickAdd?: (place: DestinationPlace) => void
   onQuickAddExcursion?: (excursion: Excursion) => void
-  /** Con él, el botón "Hoteles" de la fila de filtros: no filtra, abre la pantalla del mapa de alojamientos (Tanda 6z). */
+  /** Con él, el botón «Alojamientos» de la fila de filtros: no filtra, abre la pantalla del mapa de alojamientos (Tanda 6z). */
   onHotels?: () => void
   /** (V18) Los TEMAS de las tarjetas de EXPLORAR como botones de arriba (los mismos, en el mismo orden, con su icono y su color; sin «Hoteles»): uno marcado, y al tocar otro cambian el mapa, la lista y el subtítulo sin salir. Sin esto, la fila de filtros de siempre (el «+» de DÍAS). */
   temas?: TemaDeExplorar[]
@@ -961,7 +961,7 @@ export function PlaceExplorerScreen({
                 >
                   {iconBox('hotel')}
                 </span>
-                Hoteles
+                Alojamientos
               </button>
             )}
           </div>

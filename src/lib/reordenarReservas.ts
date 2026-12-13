@@ -145,8 +145,12 @@ export function conSuDiaReordenado(antes: Route, route: Route, reservation: Rese
     // El atardecer se queda a su hora (media hora de holgura).
     const sol = !fija && t != null && (s.isSunset || /^Atardecer/i.test(s.name))
     return {
-      id: s.id, nombre: s.name, dur: dura(s), fija, llegada: Boolean(s.isArrival), t,
+      id: s.id, nombre: s.name, dur: dura(s), fija, sol: Boolean(sol), llegada: Boolean(s.isArrival), t,
+      // (V103f) Una entrada (no un tour) a partir de las 17:00 remata el día si está apartada: ver `reordenarAlrededorDeReservas`.
+      remata: fija && !s.isFreeTour && t != null && t >= 17 * 60,
       abre: sol ? t - 30 : abre, cierra: sol ? t + dura(s) + 30 : cierra != null && abre != null && cierra <= abre ? null : cierra, stop: s,
+      // (V103f) Los tramos del día, para no meter una visita en el cierre de mediodía (los que pasan de medianoche no se miran).
+      tramos: sol ? null : (horario?.tramos ?? []).map((x) => ({ abre: enMin(x.abre) ?? 0, cierra: enMin(x.cierra) ?? 0 })).filter((x) => x.cierra > x.abre),
     }
   }).filter((p) => !p.fija || p.t != null)
   if (paradas.length !== deDia.length) return route

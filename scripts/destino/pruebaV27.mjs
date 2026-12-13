@@ -244,7 +244,7 @@ try {
   console.log('  ', medidas.slice(0, 600))
   debe(m.n >= 4 && m.pasados === 2, 'hecho', `con hoy = 19 oct, los días 1 y 2 salen «Hecho» (${m.pasados} de ${m.n})`)
   debe(new Set(m.izq).size === 1 && new Set(m.anch).size === 1, 'alineado', `todos los días (con asa o sin ella, «Hecho» o no) tienen el mismo borde izquierdo y el mismo ancho (${[...new Set(m.izq)].join('/')} · ${[...new Set(m.anch)].join('/')})`)
-  debe(m.bloqueIzq === null || m.bloqueIzq + 10 === m.izq[0], 'alineado', `(V38) y solo se desplaza los 10 px del asa respecto al bloque del alojamiento o del vehículo (${m.bloqueIzq} + 10 = ${m.izq[0]})`)
+  debe(m.bloqueIzq === null || m.bloqueIzq === m.izq[0], 'alineado', `(V103d) los días van alineados con el bloque del alojamiento o del vehículo (${m.bloqueIzq} = ${m.izq[0]})`)
   debe(m.fondo.length > 0 && m.fondo.every((f) => f === m.normal[0]), 'gris', `un día «Hecho» tiene el fondo de un día normal, sin gris (${m.fondo[0]} · ${m.normal[0]})`)
   debe(m.sinReservar.every((x) => x === false), 'reservar', 'ningún día «Hecho» dice «Sin reservar»')
   debe(!(m.titulos[3] === m.titulos[2] && /Graciosa/.test(m.titulos[2])), 'nombre', `el día 4 no lleva el nombre de la excursión del día 3 (${m.titulos[2]} · ${m.titulos[3]})`)

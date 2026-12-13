@@ -43,7 +43,7 @@ interface ExplorePanelProps {
 /**
  * Las tarjetas de EXPLORAR. Todas abren la pantalla de lugares con su filtro ya puesto — el mismo componente
  * y el mismo catálogo que el "+" de DIAS, para que el viajero vea exactamente los mismos sitios busque desde
- * donde busque. Los hoteles no son una tarjeta (3-oct-2026): el botón «Hoteles» de la fila de filtros abre el mapa de alojamientos (Tanda 6z). Baños y Fuentes solo salen si el destino
+ * donde busque. Los hoteles no son una tarjeta (3-oct-2026): el botón «Alojamientos» de la fila de filtros abre el mapa de alojamientos (Tanda 6z). Baños y Fuentes solo salen si el destino
  * tiene su descarga de OpenStreetMap.
  */
 const EXPLORE_CARDS: { id: TarjetaDeExplorar; label: string }[] = [
@@ -52,8 +52,8 @@ const EXPLORE_CARDS: { id: TarjetaDeExplorar; label: string }[] = [
   { id: 'restaurantes', label: 'Restaurantes' },
   { id: 'entradas', label: 'Entradas' },
   { id: 'excursiones', label: 'Excursiones' },
-  // Tanda 10O: «Hoteles» vuelve a la pantalla, antes de Baños y Fuentes; abre el mapa de alojamientos (para todos, con pase y sin pase).
-  { id: 'hoteles', label: 'Hoteles' },
+  // Tanda 10O: «Alojamientos» (antes «Hoteles»; V103f) vuelve a la pantalla, antes de Baños y Fuentes; abre el mapa de alojamientos (para todos, con pase y sin pase).
+  { id: 'hoteles', label: 'Alojamientos' },
   // Nueva (3-oct-2026): los baños públicos de OpenStreetMap, solo si el destino los tiene descargados.
   { id: 'banos', label: 'Baños' },
   { id: 'fuentes', label: 'Fuentes' },
@@ -464,7 +464,7 @@ export function ExplorePanel({ route, defaultCity, onMarkersChange, activeResult
                 <ExploreCard
                   key={esRestaurantes ? 'restaurantes' : 'hoteles'}
                   id={esRestaurantes ? 'restaurantes' : 'hoteles'}
-                  label={esRestaurantes ? 'Restaurantes' : 'Hoteles'}
+                  label={esRestaurantes ? 'Restaurantes' : 'Alojamientos'}
                   sub={esRestaurantes ? countLabel('restaurantes') : 'Dónde dormir'}
                   photo={fotosCategorias[esRestaurantes ? 'restaurantes' : 'hoteles'] ?? null}
                   delay={index * 40}

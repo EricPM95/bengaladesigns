@@ -100,8 +100,8 @@ for (const [f, que] of MARCA) {
 // «¿Cómo quieres llegar a…?» y el resto del cuestionario (trazo/): ninguna línea tocada.
 const trazo = todos.filter((f) => f.startsWith('src/components/trazo/') || f.startsWith('src/components/questionnaire/'))
 debe(trazo.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'trazo-sin-tocar', 'el cuestionario y «Origen Destino» no llevan la marca nueva')
-// (V103a) Las hojas de logros con título (`visto/Hojas.tsx` y `AvisoInstalar`) pasan también a Geist; lo demás de logros, igual.
-const logros = todos.filter((f) => f.startsWith('src/components/logros/') && !/logros\/(visto\/Hojas|AvisoInstalar)\.tsx$/.test(f))
+// (V103a) Las hojas de logros con título (`visto/Hojas.tsx` y `AvisoInstalar`) pasan también a Geist; (V103f, Eric) y las del compañero y la de reclamar con fotos. Lo demás de logros, igual.
+const logros = todos.filter((f) => f.startsWith('src/components/logros/') && !/logros\/(visto\/Hojas|AvisoInstalar|companero\/Companero|reclamar\/Reclamar)\.tsx$/.test(f))
 debe(logros.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'logros-sin-tocar', 'logros y resúmenes no llevan la marca nueva')
 
 console.log('6. Medida: la pieza da Geist 600 y baja el tamaño un 12 %')

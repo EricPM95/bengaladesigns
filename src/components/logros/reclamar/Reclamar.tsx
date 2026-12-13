@@ -4,7 +4,8 @@ import { usePasePintable } from '../../../lib/pago'
 import { cerrarResumen, fraseDelPlazo, fraseDelResumen, hayBotonDeReclamar, reclamarConFotos, responderPregunta, useReclamarStore, type FotoDelReclamo } from '../../../lib/reclamar'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
-import { BTN_CAM_ORO, Capa, Cruz, EstilosDelVisto, MONO, SERIF, TINTA } from '../visto/Hojas'
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
+import { BTN_CAM_ORO, Capa, Cruz, EstilosDelVisto, MONO, TINTA } from '../visto/Hojas'
 import { TRAZO, Trazo } from '../visto/trazos'
 import { CandadoRedondo } from '../../pase/Candado'
 
@@ -59,7 +60,7 @@ function Subiendo({ hechas, total }: { hechas: number; total: number }) {
     <Capa onCerrar={() => undefined} etiqueta="Comprobando tus fotos" z={90}>
       <div data-reclamar="subiendo" className="relative flex flex-col gap-3 rounded-t-[32px] bg-[#FFFDF8] px-[18px] pb-[34px] pt-5" style={{ color: TINTA }}>
         <span style={ETIQUETA}>Reclamar con tus fotos</span>
-        <span data-reclamar="progreso" style={{ font: `400 28px/1.05 ${SERIF}` }}>
+        <span data-reclamar="progreso" data-titulo-de-hoja="1" style={tituloDeHoja(28)}>
           Comprobando {Math.min(hechas + 1, total)} de {total}…
         </span>
         <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: 'rgba(28,34,48,.1)' }}>
@@ -97,7 +98,7 @@ function Pregunta({ foto, tripId }: { foto: FotoDelReclamo; tripId: string }) {
         <span style={ETIQUETA}>{quedan > 1 ? `${quedan} fotos sin ubicación` : 'Una foto sin ubicación'}</span>
         <div className="flex items-center gap-3">
           <Miniatura url={foto.url} tam={64} />
-          <span className="pr-10" style={{ font: `400 26px/1.05 ${SERIF}` }}>¿De qué sitio es esta foto?</span>
+          <span data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(26)}>¿De qué sitio es esta foto?</span>
         </div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar un sitio" data-reclamar="buscador" className="h-11 rounded-full border px-4" style={{ borderColor: 'rgba(28,34,48,.16)', font: "400 14px 'Geist'" }} />
         {delDia.length > 0 && (
@@ -122,7 +123,7 @@ function Resumen() {
     <Capa onCerrar={cerrarResumen} etiqueta="Resumen de tus fotos" z={90}>
       <div data-reclamar="resumen" className="relative flex max-h-[88vh] flex-col gap-3 overflow-y-auto rounded-t-[32px] px-[18px] pb-[26px] pt-5 text-[#FFFDF8]" style={{ background: 'radial-gradient(120% 80% at 50% 0%,#3A3550 0%,#1C2230 65%)' }}>
         <Cruz onCerrar={cerrarResumen} oscura />
-        <span data-reclamar="titulo" className="pr-10" style={{ font: `400 30px/1.05 ${SERIF}` }}>{s.sinPase && s.sitios.length === 0 ? 'Tus fotos están guardadas' : fraseDelResumen(s.pedazos, s.emblemas)}</span>
+        <span data-reclamar="titulo" data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(30)}>{s.sinPase && s.sitios.length === 0 ? 'Tus fotos están guardadas' : fraseDelResumen(s.pedazos, s.emblemas)}</span>
         {s.sinPase && <span style={{ font: "400 13.5px/1.45 'Geist'", color: 'rgba(255,253,248,.8)' }}>Sin el pase no se gana nada con las fotos; van a tus recuerdos.</span>}
         {s.sitios.length > 0 && (
           <div data-reclamar="sitios" className="flex flex-col gap-2">

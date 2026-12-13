@@ -131,15 +131,15 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
 
   // Las tarjetas: Hoteles antes de Baños y Fuentes.
   const textos = await a.evaluar("Array.from(document.querySelectorAll('button.rounded-\\\\[20px\\\\]')).map((b) => (b.textContent || '').trim().replace(/\\s+/g, ' '))")
-  const nombres = textos.map((t) => ['Atracciones', 'Miradores', 'Restaurantes', 'Entradas', 'Excursiones', 'Hoteles', 'Baños', 'Fuentes'].find((n) => t.startsWith(n)) ?? t)
-  debe(nombres.indexOf('Hoteles') > 0 && nombres.indexOf('Hoteles') < nombres.indexOf('Baños') && nombres.indexOf('Baños') < nombres.indexOf('Fuentes'), 'hoteles', `las tarjetas salen en este orden: ${nombres.join(', ')}`)
+  const nombres = textos.map((t) => ['Atracciones', 'Miradores', 'Restaurantes', 'Entradas', 'Excursiones', 'Alojamientos', 'Baños', 'Fuentes'].find((n) => t.startsWith(n)) ?? t)
+  debe(nombres.indexOf('Alojamientos') > 0 && nombres.indexOf('Alojamientos') < nombres.indexOf('Baños') && nombres.indexOf('Baños') < nombres.indexOf('Fuentes'), 'hoteles', `las tarjetas salen en este orden: ${nombres.join(', ')}`)
   // (V67) Se quitó el belén «100 Presepi» de Roma: Atracciones pasa de 81 a 80 lugares (Miradores sigue en 6).
   debe(/Atracciones.*80 lugares/.test(textos.join('|')) && /Miradores.*6 lugares/.test(textos.join('|')), 'listas', 'los contadores de las tarjetas no cuentan lo que está fuera de la lista (80 y 6)')
   await a.captura(path.join(SALIDA, '10o_explorar_tarjetas.jpg'))
   // Se abre el mapa de alojamientos.
-  await a.evaluar(tarjeta('Hoteles'))
+  await a.evaluar(tarjeta('Alojamientos'))
   await a.esp(1500)
-  debe(await a.evaluar("import('/src/store/useAlojamientoUi.ts').then((m) => Boolean(m.useAlojamientoUi.getState().mapa))"), 'hoteles', 'tocar Hoteles abre la pantalla de alojamientos de Roma')
+  debe(await a.evaluar("import('/src/store/useAlojamientoUi.ts').then((m) => Boolean(m.useAlojamientoUi.getState().mapa))"), 'hoteles', 'tocar Alojamientos abre la pantalla de alojamientos de Roma')
   await a.captura(path.join(SALIDA, '10o_hoteles_alojamientos.jpg'))
   await a.evaluar("import('/src/store/useAlojamientoUi.ts').then((m) => { m.useAlojamientoUi.getState().cerrarMapa(); return true })")
   await a.esp(800)

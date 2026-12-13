@@ -17,7 +17,7 @@ NO apagar el PC al acabar una tanda, salvo que Eric lo pida en ese mismo prompt 
 ## Cómo probar (Eric, 29-oct) — para ir más rápido
 (10S: la guía paso a paso, con comandos y qué hacer si una falla, está en `docs/dias/COMO_CORRER_LAS_PRUEBAS.md`.)
 - **En cada tanda, NO la batería completa:** solo las pruebas de lo que se ha tocado en esa tanda, más `pruebaJutrip`. En el informe se dice cuáles se han pasado.
-- **La batería completa, solo cuando Eric lo pida o antes de una tanda grande** (lo dirá en el prompt).
+- **La batería completa, cuando Eric lo pida, antes de una tanda grande y siempre según «La batería al final del día» (V103f, más abajo).**
 - **Hasta 2 Chrome de prueba a la vez.** Las pruebas que usan el Supabase real o las mismas cuentas de prueba, **siempre solas**. Si una falla con 2 a la vez, se repite sola antes de darla por mala.
 - **La batería (10S):** `node scripts/destino/bateriaParalela.mjs navegador=2 conc=3 salida=docs/dias/_bateria.json`. Coge todas las `prueba*.mjs` menos los envoltorios (se detectan por contenido), arranca su Vite estable calentado en 5199 y lo cierra, coge la cola de Chrome, da a cada prueba su carpeta de temporales, corre las del Supabase real solas al final y no repite nada. `listar=1` enseña el reparto sin correr. Detalle en `docs/dias/COMO_CORRER_LAS_PRUEBAS.md`.
 - Si una batería completa sigue sin terminar, se corta y se pasan solo las de la tanda y `pruebaJutrip`.
@@ -405,3 +405,7 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 
 ## V101 (Eric, 10-dic): la «Ubicación simulada»
 - **El GPS se pide SOLO a `src/lib/ubicacionDelMovil.ts`, nunca a `navigator.geolocation`** (excepción: «Cuéntanos»): así vale la «Ubicación simulada» del administrador con el «Modo viajes de prueba», que el servidor solo admite de él y guarda como `modo_pruebas`. `pruebaV101` lo vigila.
+
+## La batería al final del día y las pruebas del motor (Eric, 13-dic, V103f)
+- **Batería completa al final de cada día de trabajo** (o cada 2-3 tandas seguidas), con su tabla de fallos: prueba · nº de fallos · ¿fallo de la app o prueba vieja? · qué es.
+- **Toda tanda que toque el motor** (`shared/viaje/`, `server/*Trip*.js`, reorganizar, reservas, vuelos) pasa siempre `pruebaV100_rutas` (Roma y Lanzarote), aunque parezca pequeña.

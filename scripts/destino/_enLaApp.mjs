@@ -17,6 +17,8 @@ const esperaGlobal = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // --- El cierre limpio de node (libuv en Windows se cae si se sale con un WebSocket y un hijo cerrándose) ---------------------------------------------------------------------------------------------
 const abiertas = new Set()
+// (V103f) Los Chrome de esta prueba que se están cerrando: `kill` tarda un momento, y abrir el siguiente antes dejaba dos a la vez (con otra prueba al lado, tres). `abrirApp` espera a que hayan salido.
+const muriendo = new Set()
 let usada = false
 const salirDeVerdad = process.exit.bind(process)
 process.exit = (codigo) => {
@@ -51,6 +53,7 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   const base = opciones.baseFija ? baseIn : process.env.APP_URL || baseIn
   const CHROME = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((f) => fs.existsSync(f))
   if (!CHROME) throw new Error('No encuentro Chrome.')
+  if (muriendo.size) await Promise.race([Promise.all([...muriendo]), esperaGlobal(10000)])
   const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'enLaApp-'))
   // Puerto 0: lo elige Chrome (nunca choca con otro Chrome de prueba) y lo escribe en <perfil>/DevToolsActivePort.
   const chrome = spawn(CHROME, ['--remote-debugging-port=0', `--user-data-dir=${perfil}`, '--headless=new', '--mute-audio', '--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' })
@@ -141,6 +144,10 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
       ws.close()
     } catch {
       /* ya cerrado */
+    }
+    if (chrome.exitCode === null && chrome.signalCode === null) {
+      const salida = new Promise((res) => chrome.once('exit', res)).then(() => muriendo.delete(salida))
+      muriendo.add(salida)
     }
     try {
       chrome.kill()

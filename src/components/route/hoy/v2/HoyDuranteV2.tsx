@@ -822,8 +822,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <>
       {/* 1 · la cabecera */}
       {cabeceraDeHoy}
-      {/* (V103b) «Sal de tu alojamiento a las…», la misma línea y la misma hora que en DÍAS. */}
-      <LineaDeSalida route={route} day={day} />
+      {/* (V103b) «Sal de tu alojamiento a las…», la misma línea y la misma hora que en DÍAS. (V103f) En HOY, con la primera parada ya marcada, ya no sale; en DÍAS se queda (es el plan del día). */}
+      {!day.stops.some((s) => s.checkedInAt) && <LineaDeSalida route={route} day={day} />}
       {/* (V94a, guía §2.1) «¡Buenos días!» (o «¡Hasta pronto!» el día de la vuelta): su bloque, debajo de la cabecera. El día de llegada, la tarjeta de llegada ya habla. */}
       {conPaseOPrueba && !tarjetaDeLlegada && !bienvenida && !diaTerminado && !aTuAire && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={esVuelta} conVuelo={vueloPuesto && fichas.vuelta.mode === 'avion'} />}
       {/* 2 · los avisos del momento (y, siempre encima, la línea fina de «Sin conexión») */}

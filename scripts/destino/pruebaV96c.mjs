@@ -68,7 +68,7 @@ if (va('codigo')) {
   const sinOculta = N.numerosDeColeccion({ ...g, items: g.items.filter((x) => x.tipo !== 'coleccion') })
   debe(sinOculta.colecciones === 0, 'oculta-no-cuenta', 'sin haber ganado la colección oculta, no suma: la cuenta solo mira lo ganado')
   const todos = sinComentarios(leer('src/components/logros/pantallas/todos/Escaparates.tsx'))
-  debe(/cifrasDeLogros\(n\)/.test(todos) && /const n = numerosDeColeccion\(g\)/.test(todos), 'todos-la-misma-cuenta', '«Todos mis logros» usa la misma cuenta que el Perfil (V103a)')
+  debe(/cifrasDeLogros\(numerosDeColeccion\(g\)\)/.test(todos) && /const n = numerosDeColeccion\(g\)/.test(todos), 'todos-la-misma-cuenta', '«Todos mis logros» usa la misma cuenta que el Perfil (V103a)')
 }
 
 /* ═══ 2. En la app ═══ */

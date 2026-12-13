@@ -86,6 +86,10 @@ function usaChrome(f, visitando = new Set()) {
   if (!r) {
     for (const m of txt.matchAll(/(?:from\s+|import\(\s*)['"`]\.\/([\w.-]+\.mjs)['"`]/g)) if (usaChrome(m[1], visitando)) r = true
   }
+  // (V103f) También el que abre Chrome por un HIJO: una prueba que LANZA otro script (pruebaV38, V39, V39B…) contaba como «de Node» y corría a la vez que las de Chrome: salían 3 Chromes con navegador=2.
+  if (!r && /(spawn|spawnSync|execFile|execFileSync|fork)\(\s*(process\.execPath|'node')/.test(txt)) {
+    for (const m of txt.matchAll(/(?:scripts\/destino\/|['"`])(_?\w+\.mjs)/g)) if (usaChrome(m[1], visitando)) r = true
+  }
   memoChrome.set(f, r)
   return r
 }

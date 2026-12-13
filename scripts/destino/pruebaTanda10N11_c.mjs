@@ -152,7 +152,7 @@ const store = "import('/src/store/useRouteStore.ts').then((m) => m.useRouteStore
 
 // 2b. La lista, con pase.
 {
-  const a = await conViaje({ cobro: false, conPase: true, puede: true, pruebaGastada: false })
+  const a = await conViaje({ cobro: true, conPase: true, puede: true, pruebaGastada: false })
   try {
     await abrirLista(a)
     const t = await texto(a, '[data-lista-del-pase]')

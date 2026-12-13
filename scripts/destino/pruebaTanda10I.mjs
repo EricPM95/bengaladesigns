@@ -65,7 +65,7 @@ app0.cerrar()
 
 /* ───────────────────────── 3. La app ───────────────────────── */
 async function conViaje(opciones = {}) {
-  const a = await abrirApp('http://localhost:5173', { ruta: `/?cuentas=off&logros=on&logrosDemo=1&version=${opciones.version ?? 'gratis'}`, antes: opciones.antes })
+  const a = await abrirApp('http://localhost:5173', { ruta: `/?cuentas=off&logros=on&logrosDemo=1&version=${opciones.version ?? 'gratis'}`, antes: opciones.antes ?? 'window.__pruebaDelPase = { cobro: true, conPase: false, puede: false, pruebaGastada: false }' }) // (V103f) con el cobro apagado (V103c) no hay pase que comprar: se mira con el cobro encendido
   for (let i = 0; i < 120 && !(await a.evaluar("Boolean(document.querySelector('[data-primera-pantalla]'))").catch(() => false)); i++) await a.esp(500)
   for (let i = 0; i < 60 && !(await a.evaluar("typeof window.__rutaPrueba === 'function'")); i++) await a.esp(500)
   await a.evaluar('window.__rutaPrueba().then(() => true)')

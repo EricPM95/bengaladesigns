@@ -4,6 +4,9 @@
 
 const COMIDA_MIN = 75
 const REDONDEO = 5
+// (V103f, Eric) Una entrada reservada a última hora de la tarde y apartada de lo demás REMATA el día: nada de ir a media tarde y volver a donde se estaba.
+const LEJOS_MIN = 10
+const VOLVER_COSTE = 400
 const arriba = (m) => Math.ceil(m / REDONDEO) * REDONDEO
 const cerca = (m) => Math.round(m / REDONDEO) * REDONDEO
 
@@ -123,6 +126,12 @@ function simular(secuencia, { traslado, inicio, comida, fin, base }) {
   const poner = (p, leg) => {
     let empieza = arriba(t + leg)
     if (p.abre != null && empieza < p.abre) { coste += (p.abre - empieza) * 0.5; empieza = p.abre }
+    // (V103f) Con el horario partido (una iglesia que cierra a mediodía), la visita cabe entera en uno de sus tramos: se espera al siguiente.
+    if (p.tramos?.length > 1) {
+      const tramo = p.tramos.find((x) => Math.max(empieza, x.abre) + p.dur <= x.cierra)
+      if (!tramo) cerradas++, coste += 3000
+      else if (tramo.abre > empieza) { coste += (tramo.abre - empieza) * 0.5; empieza = tramo.abre }
+    }
     if (p.cierra != null && empieza + p.dur > p.cierra) { cerradas++; coste += 3000 + (empieza + p.dur - p.cierra) * 10 }
     // De noche, mejor nada de lo que se visita de día.
     coste += Math.max(0, empieza + p.dur - (20 * 60 + 30)) * 4
@@ -177,18 +186,31 @@ function simular(secuencia, { traslado, inicio, comida, fin, base }) {
     previa = bloque.items[bloque.items.length - 1]
   }
   if (!comido) comer(t)
+  // (V103f) Lo que, después de la reserva que remata el día, obliga a volver a la zona de antes (a LEJOS_MIN o más de la reserva y más cerca de algo ya visto que de ella).
+  let vueltas = 0
+  const seguidas = secuencia.flatMap((b) => b.items)
+  for (const [i, f] of seguidas.entries()) {
+    if (!f.remata) continue
+    for (const p of seguidas.slice(i + 1)) {
+      const hasta = traslado(f, p)
+      // (El atardecer va a la hora del sol: ese no se puede adelantar.)
+      if (!p.fija && !p.sol && hasta >= LEJOS_MIN && seguidas.slice(0, i).some((antes) => !antes.fija && traslado(antes, p) < hasta)) vueltas++
+    }
+  }
+  coste += vueltas * VOLVER_COSTE
   if (comida) coste += Math.max(0, comidaT - (15 * 60)) * 15 + Math.max(0, 12 * 60 - comidaT) * 5
   coste += andado * 3 + Math.max(0, t - fin) * 20
   // Lo que ya estaba en un orden se queda en ese orden si da igual.
   const orden = secuencia.flatMap((b) => b.items.map((p) => base.get(p.id)))
   for (let i = 0; i < orden.length; i++) for (let j = i + 1; j < orden.length; j++) if (orden[i] > orden[j]) coste += 1
-  return { coste, horas, comidaT, acaba: t, cerradas, retraso }
+  return { coste, horas, comidaT, acaba: t, cerradas, retraso, vueltas }
 }
 
 /**
  * Reordena un día alrededor de sus horas fijas.
  * paradas: [{ id, nombre, t, dur, fija, abre, cierra, llegada, punto }] en el orden que tenía el día; `t` de una fija es su hora reservada.
  * traslado(a, b): minutos de una parada a la siguiente (a pie o en coche, según el destino).
+ * `remata` en una fija (V103f): el día acaba ahí; lo que obligaría a volver a la zona de antes va delante de ella.
  * juntas: sitios que cubre una misma entrada ([{ order: [nombres] }]).
  * Devuelve { orden: [ids], horas: Map(id → min), comidaT } o null si no hay ninguna hora fija.
  */
@@ -204,7 +226,8 @@ export function reordenarAlrededorDeReservas(datos) {
     const plan = ordenar({ ...datos, paradas: cortas, inicio, fin })
     const ultimaFija = Math.max(...paradas.filter((p) => p.fija).map((p) => p.t + p.dur))
     const sobra = Math.max(0, plan.acaba - Math.max(20 * 60 + 45, ultimaFija, (datos.acababa ?? 0) + 30))
-    const nota = plan.cerradas * 100000 + plan.retraso * 100 + sobra
+    // (V103f) Si con las visitas enteras no cabe todo antes de la reserva que remata el día, también se prueba acortando.
+    const nota = plan.cerradas * 100000 + plan.retraso * 100 + plan.vueltas * VOLVER_COSTE + sobra
     if (!mejor || nota < mejor.nota) mejor = { ...plan, nota, duraciones: new Map(cortas.map((p) => [p.id, p.dur])) }
     if (nota === 0) break
   }
@@ -263,5 +286,5 @@ function ordenar({ paradas, grupos = [], accesos = [], juntas = [], traslado, di
   const final = simular([...llegada, ...secuencia], ctx)
   // Dos horas fijas que se montan: se leen por orden de hora.
   const orden = [...llegada, ...secuencia].flatMap((b) => b.items.map((p) => p.id)).sort((a, b) => final.horas.get(a) - final.horas.get(b))
-  return { orden, horas: final.horas, comidaT: final.comidaT, acaba: final.acaba, cerradas: final.cerradas, retraso: final.retraso }
+  return { orden, horas: final.horas, comidaT: final.comidaT, acaba: final.acaba, cerradas: final.cerradas, retraso: final.retraso, vueltas: final.vueltas }
 }

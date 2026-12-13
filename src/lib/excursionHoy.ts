@@ -343,7 +343,12 @@ export function cajasPorTuCuenta(e: EntradaDePasos, r: ResultadoDePasos): CajaDe
   const ultimoNombre = e.medio === 'barco' ? 'barco' : e.medio === 'tren' ? 'tren' : 'autobús'
   const salirCoche = e.coche?.activo ? e.coche.ida?.salir : null
   // (V103b) La hora de salir, al cuarto de hora hacia abajo; y desde donde de verdad se cuenta (sin alojamiento ni zona, la ciudad de salida del destino).
-  if (salirCoche) cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaAlCuarto(salirCoche) as string, sub: e.desdeNombre ? `Desde ${e.desdeNombre}` : 'Desde tu alojamiento' })
+  // (V103f, Eric) La hora de la excursión no se toca NUNCA (FERRY/TREN, exacta); lo único que se redondea es cuándo salir para llegar a ella. Si el billete (o la hora cambiada) no es el de la hora escrita del día, la salida se corre lo mismo.
+  const escritaMin = minutosDeLaHora(t.barco?.hora)
+  const salirMin = minutosDeLaHora(salirCoche)
+  const salirReal = salirMin != null && escritaMin != null && r.horaIdaMin != null ? Math.max(0, salirMin + r.horaIdaMin - escritaMin) : salirMin
+  const salir = salirReal != null ? `${Math.floor(salirReal / 60)}:${String(salirReal % 60).padStart(2, '0')}` : salirCoche
+  if (salirCoche) cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaAlCuarto(salir) as string, sub: e.desdeNombre ? `Desde ${e.desdeNombre}` : 'Desde tu alojamiento' })
   else if (ida && e.medio !== 'barco') cajas.push({ dato: 'salida', etiqueta: 'SALIDA', grande: horaCorta(ida.time), sub: ida.origen ?? '' })
   if (e.medio === 'barco' || !ida) {
     if (r.horaIda) cajas.push({ dato: 'transporte', etiqueta: tipo, grande: horaCorta(r.horaIda), sub: `${t.coche?.hasta ?? ida?.origen ?? ''}${ida ? '' : `${t.coche?.hasta ? ' · ' : ''}falta billete`}`, faltaBillete: !ida })

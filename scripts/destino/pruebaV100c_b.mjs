@@ -176,9 +176,9 @@ if (!process.env.SOLO_DATOS) {
       for (let i = 0; i < 30; i++) {
         await a.esp(700)
         fondos = await a.evaluar("Array.from(document.querySelectorAll('[data-explorar-categorias=lanzarote] button')).map((b) => ({ n: b.innerText.split('\\n')[0].trim(), f: b.querySelector('[aria-hidden=true]')?.getAttribute('style') ?? '' }))")
-        if (['Restaurantes', 'Hoteles'].every((n) => /url\(/.test(fondos.find((x) => x.n === n)?.f ?? ''))) break
+        if (['Restaurantes', 'Alojamientos'].every((n) => /url\(/.test(fondos.find((x) => x.n === n)?.f ?? ''))) break
       }
-      for (const [nombre, id] of [['Restaurantes', 'categoria_restaurantes_mesa'], ['Hoteles', 'categoria_alojamiento_piscina']]) {
+      for (const [nombre, id] of [['Restaurantes', 'categoria_restaurantes_mesa'], ['Alojamientos', 'categoria_alojamiento_piscina']]) {
         const f = fondos.find((x) => x.n === nombre)?.f ?? ''
         debe(f.includes(`/fotos/lanzarote/${id}_p.jpg`), `explorar/${nombre}`, `la tarjeta «${nombre}» lleva su foto guardada`)
       }

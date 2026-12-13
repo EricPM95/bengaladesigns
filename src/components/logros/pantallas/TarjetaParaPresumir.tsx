@@ -6,7 +6,7 @@ import { BOTON_ORO } from '../../ui/botonesOro'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { Capa } from './Capa'
-import { Cifras } from './todos/Escaparates'
+import { RejillaDeCifras } from './todos/Escaparates'
 import { numerosDeColeccion } from './todos/numeros'
 import { ponerPresumirYa, useGanados, type Ganados, type ItemGanado } from './todos/api'
 import { DibujoDeItem } from './todos/dibujo'
@@ -17,7 +17,7 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 
 /**
  * (V96e, P3 / P3b / P3c) «PRESUMIR DE MI COLECCIÓN»: pantalla completa y vertical (9:16), con la cruz arriba a la derecha. Arriba «NOMBRE · TÍTULO», «N logros» grande, hasta 4 emblemas de 2 en 2 y grandes, los meses
- * en JUTRIP, «viajes · países · km» (los km, de `shared/logros/kilometros.js` vía `useLaVuelta`), las cuatro cifras (`numerosDeColeccion`) y «JUTRIP». Los 4 huecos se editan (− quita, + abre la hoja de ELEGIR con
+ * en JUTRIP, «viajes · países · km» (los km, de `shared/logros/kilometros.js` vía `useLaVuelta`), las mismas cifras que «Mis logros» (`RejillaDeCifras`, V103f) y «JUTRIP». Los 4 huecos se editan (− quita, + abre la hoja de ELEGIR con
  * lo conseguido) y se guardan en el JSON de la vitrina (`vitrina.presumir`, sin migración). La imagen que se comparte es OTRA copia, limpia (sin −, +, huecos, cruz ni botón; con 1, 2 o 3 emblemas, centrados).
  * Consultas (V36): una sola, al abrir (`useGanados.cargar`, ya cargado por «Todos mis logros»); guardar es un PUT de ~200 bytes solo cuando la persona quita o añade uno.
  */
@@ -119,7 +119,7 @@ function Lamina({ g, items, quien, editable, onQuitar, onAnadir }: { g: Ganados;
       {meses && <span data-meses style={{ font: `italic 400 22px/1.1 ${SERIF}`, textAlign: 'center' }}>{meses}</span>}
       <span data-linea-de-viajes style={{ font: `600 11px ${MONO}`, letterSpacing: '.06em', color: 'rgba(243,213,154,.9)', textAlign: 'center' }}>{linea}</span>
       <div style={{ alignSelf: 'stretch' }}>
-        <Cifras g={g} grande />
+        <RejillaDeCifras g={g} />
       </div>
       <span style={{ marginTop: 4, font: `600 12px ${MONO}`, letterSpacing: '.3em', color: '#F3D59A' }}>JUTRIP</span>
     </div>

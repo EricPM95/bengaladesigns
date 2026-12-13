@@ -8,8 +8,9 @@ import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { CandadoRedondo } from '../../pase/Candado'
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
-import { BTN_CAM_ORO, Capa, Cruz, EstilosDelVisto, SERIF, TINTA } from '../visto/Hojas'
+import { BTN_CAM_ORO, Capa, Cruz, EstilosDelVisto, TINTA } from '../visto/Hojas'
 import { TRAZO, Trazo } from '../visto/trazos'
 
 /**
@@ -91,7 +92,7 @@ function HojaDeUnSitio({ p, tripId }: { p: PendienteDeCompanero; tripId: string 
           <FotoDelSitio p={p} grande style={{ width: '100%', height: '100%' }} />
         </div>
         <div className="flex flex-col gap-3 px-[18px]">
-          <span style={{ font: `400 26px/1.1 ${SERIF}`, textWrap: 'balance' as never }}>{quien} lo consiguió {enSitio(p.nombre)}. ¿Estabais juntos?</span>
+          <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26), textWrap: 'balance' as never }}>{quien} lo consiguió {enSitio(p.nombre)}. ¿Estabais juntos?</span>
           {error && <span role="alert" data-companero="error" style={{ font: "500 13px/1.4 'Geist'", color: 'rgb(var(--accent-red))' }}>{error}</span>}
           <button type="button" data-companero="yo-tambien" disabled={ocupado} onClick={gana} className="flex h-[52px] items-center justify-center gap-2 rounded-full border-0 disabled:opacity-60" style={{ ...BTN_CAM_ORO, font: "700 15px 'Geist'" }}>
             Yo también estaba
@@ -118,7 +119,7 @@ function HojaDeVarios({ pendientes, tripId }: { pendientes: PendienteDeCompanero
     <Capa onCerrar={cerrar} etiqueta="Lo que conseguisteis juntos" z={90}>
       <div data-companero="lista" className="relative flex max-h-[88vh] flex-col gap-3 overflow-y-auto rounded-t-[32px] bg-[#FFFDF8] px-[18px] pb-[26px] pt-5" style={{ color: TINTA }}>
         <Cruz onCerrar={cerrar} />
-        <span className="pr-10" style={{ font: `400 28px/1.05 ${SERIF}` }}>Lo que conseguisteis juntos</span>
+        <span data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(28)}>Lo que conseguisteis juntos</span>
         <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(28,34,48,.65)' }}>{quienEs(pendientes)} los consiguió y tú aún no. Si estabais juntos, gánalos tú también.</span>
         {error && <span role="alert" data-companero="error" style={{ font: "500 13px/1.4 'Geist'", color: 'rgb(var(--accent-red))' }}>{error}</span>}
         <button type="button" data-companero="en-todos" disabled={ocupado} onClick={() => gana('todos')} className="flex h-[52px] items-center justify-center gap-2 rounded-full border-0 disabled:opacity-60" style={{ ...BTN_CAM_ORO, font: "700 15px 'Geist'" }}>

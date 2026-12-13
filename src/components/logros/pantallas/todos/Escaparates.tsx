@@ -6,7 +6,7 @@ import { BOTON_ORO } from '../../../ui/botonesOro'
 import { useLogrosPantallas } from '../useLogrosPantallas'
 import { useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { DibujoDeItem } from './dibujo'
-import { cifrasDeColeccion, cifrasDeLogros, filasDeCifras, numerosDeColeccion } from './numeros'
+import { cifrasDeLogros, filasDeCifras, numerosDeColeccion } from './numeros'
 import type { Momento } from '../../../../lib/logros'
 
 const Repetir = lazy(() => import('./Repetir'))
@@ -43,7 +43,6 @@ export function MedallaDeCabecera({ g, tam }: { g: Ganados; tam: number }): Reac
 /** (V103a, Design «Mis logros 8 cifras» C y D) La cabecera: «N logros conseguidos» (la suma de las cifras) y, debajo, de 5 a 8 cifras en dos filas. [Presumir] NO va aquí (V100c): solo abajo. */
 export function CabeceraDeColeccion({ g }: { g: Ganados }): ReactNode {
   const n = numerosDeColeccion(g)
-  const { porFila, filas } = filasDeCifras(cifrasDeLogros(n))
   return (
     <div data-cabecera-de-coleccion style={{ margin: '0 16px', flex: 'none', position: 'relative', overflow: 'hidden', borderRadius: 30, background: 'radial-gradient(120% 110% at 85% 0%,#3A3F66 0%,#232846 45%,#161A2C 100%)', color: '#FFFDF8', padding: '20px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 26px 40px -26px rgba(22,26,44,.9),inset 0 0 0 1px rgba(243,213,154,.28)' }}>
       <span aria-hidden="true" className="vt-halo" />
@@ -60,31 +59,28 @@ export function CabeceraDeColeccion({ g }: { g: Ganados }): ReactNode {
           <MedallaDeCabecera g={g} tam={84} />
         </span>
       </div>
-      <div data-cifras-de-coleccion={filas.map((f) => f.length).join('+')} style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {filas.map((fila, f) => (
-          <div key={f} data-fila-de-cifras style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
-            {fila.map((c) => (
-              <span key={c.etiqueta} data-cifra={c.etiqueta.toLowerCase()} data-cifra-a-cero={c.n === 0 ? '1' : undefined} style={{ flex: `0 0 calc(${100 / porFila}% - 6px)`, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '9px 0', borderRadius: 14, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.22)' }}>
-                <span style={{ font: `400 24px/1 ${SERIF}`, color: c.n === 0 ? 'rgba(255,253,248,.4)' : '#FFFDF8' }}>{c.n}</span>
-                <span style={{ font: `600 7.5px ${MONO}`, letterSpacing: '.03em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: c.n === 0 ? 'rgba(243,213,154,.5)' : 'rgba(243,213,154,.9)' }}>{c.etiqueta}</span>
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
+      <RejillaDeCifras g={g} />
     </div>
   )
 }
 
-/** Las cuatro cifras de la tarjeta para presumir (MEDALLAS, COLEC., SECRETOS, PAÍSES), de la misma cuenta. */
-export function Cifras({ g, grande = false }: { g: Ganados; grande?: boolean }): ReactNode {
+/**
+ * (V103a; V103f, Eric) LAS CIFRAS DE «MIS LOGROS», UNA sola pieza para la cabecera de «Todos mis logros» y la tarjeta para presumir (pantalla e imagen): la misma cuenta (`numerosDeColeccion`) y la misma regla de qué
+ * sale (`cifrasDeLogros`: de 5 a 8, en dos filas). Sin consultas.
+ */
+export function RejillaDeCifras({ g }: { g: Ganados }): ReactNode {
+  const { porFila, filas } = filasDeCifras(cifrasDeLogros(numerosDeColeccion(g)))
   return (
-    <div data-cifras-de-coleccion style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8 }}>
-      {cifrasDeColeccion(numerosDeColeccion(g)).map((c) => (
-        <span key={c.etiqueta} data-cifra={c.etiqueta.toLowerCase()} style={{ borderRadius: 16, border: '1px solid rgba(255,253,248,.16)', background: 'rgba(255,253,248,.06)', padding: grande ? '12px 4px 10px' : '10px 4px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-          <span style={{ font: `400 ${grande ? 34 : 28}px/1 ${SERIF}`, color: '#FFFDF8' }}>{c.n}</span>
-          <span style={{ font: `600 8.5px ${MONO}`, letterSpacing: '.12em', textTransform: 'uppercase', color: ORO_CLARO }}>{c.etiqueta}</span>
-        </span>
+    <div data-cifras-de-coleccion={filas.map((f) => f.length).join('+')} style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {filas.map((fila, f) => (
+        <div key={f} data-fila-de-cifras style={{ display: 'flex', gap: 6, justifyContent: 'center' }}>
+          {fila.map((c) => (
+            <span key={c.etiqueta} data-cifra={c.etiqueta.toLowerCase()} data-cifra-a-cero={c.n === 0 ? '1' : undefined} style={{ flex: `0 0 calc(${100 / porFila}% - 6px)`, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, padding: '9px 0', borderRadius: 14, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.22)' }}>
+              <span style={{ font: `400 24px/1 ${SERIF}`, color: c.n === 0 ? 'rgba(255,253,248,.4)' : '#FFFDF8' }}>{c.n}</span>
+              <span style={{ font: `600 7.5px ${MONO}`, letterSpacing: '.03em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: c.n === 0 ? 'rgba(243,213,154,.5)' : 'rgba(243,213,154,.9)' }}>{c.etiqueta}</span>
+            </span>
+          ))}
+        </div>
       ))}
     </div>
   )

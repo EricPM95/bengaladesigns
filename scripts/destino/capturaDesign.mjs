@@ -12,6 +12,8 @@ const RAIZ = path.resolve('docs/diseno/proyecto')
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2' }
 
 export async function capturarDesign(pieza, salida, { ancho = 390, alto = 844, despues = '', espera = 6 } = {}) {
+  // (V103f) En la batería NO se hace: la captura del dibujo abre un SEGUNDO Chrome con el de la prueba todavía abierto (salían 3 con navegador=2). No comprueba nada; fuera de la batería, como siempre.
+  if (process.env.TRAZO_BATERIA === '1') return
   const servidor = http.createServer((req, res) => {
     const ruta = path.join(RAIZ, decodeURIComponent((req.url ?? '/').split('?')[0]))
     if (!ruta.startsWith(RAIZ) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) {

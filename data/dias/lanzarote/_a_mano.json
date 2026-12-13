@@ -2136,6 +2136,18 @@
     "excursions",
     "options",
     0,
+    "destination_coords"
+   ],
+   "valor": [
+    29.2308,
+    -13.5031
+   ]
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    0,
     "civitatis_id"
    ],
    "valor": "graciosa_velero"
@@ -2145,9 +2157,33 @@
     "excursions",
     "options",
     1,
+    "destination_coords"
+   ],
+   "valor": [
+    28.7315,
+    -13.8688
+   ]
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    1,
     "civitatis_id"
    ],
    "valor": "fuerteventura"
+  },
+  {
+   "ruta": [
+    "excursions",
+    "options",
+    2,
+    "destination_coords"
+   ],
+   "valor": [
+    28.748,
+    -13.822
+   ]
   },
   {
    "ruta": [

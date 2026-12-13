@@ -150,7 +150,7 @@ try {
   debe(p3.visibles.length === 4 && JSON.stringify(p3.visibles) === JSON.stringify(defecto), 'p3-relleno', `viene relleno con los 4 primeros de la vitrina: ${p3.visibles.join(' ')}`)
   debe(p3.quitar === 4 && p3.cruz && !p3.flecha && p3.boton === 'Compartir mi colección', 'p3-cruz-y-boton', `${p3.quitar} «−», cruz ${p3.cruz}, sin flecha ${!p3.flecha}, «${p3.boton}»`)
   debe(/^TODOS A BORDO$|· TODOS A BORDO$/.test(p3.quien ?? '') && /^\d+ viajes? · \d+ países? · .+ km recorridos$/.test(p3.linea ?? ''), 'p3-textos', `«${p3.quien}» «${p3.linea}»`)
-  const nums = await J(`${API}.then(async (a) => { const n = await import('/src/components/logros/pantallas/todos/numeros.ts'); const g = a.useGanados.getState().datos; return JSON.stringify({ total: String(g.total), cifras: n.cifrasDeColeccion(n.numerosDeColeccion(g)).map((c) => c.etiqueta.toLowerCase() + '=' + c.n) }) })`)
+  const nums = await J(`${API}.then(async (a) => { const n = await import('/src/components/logros/pantallas/todos/numeros.ts'); const g = a.useGanados.getState().datos; return JSON.stringify({ total: String(g.total), cifras: n.cifrasDeLogros(n.numerosDeColeccion(g)).map((c) => c.etiqueta.toLowerCase() + '=' + c.n) }) })`)
   debe(p3.total === nums.total && JSON.stringify(p3.cifras) === JSON.stringify(nums.cifras), 'p3-mismos-numeros', `${p3.total} ${p3.cifras} / ${nums.total} ${nums.cifras}`)
   if (CAPTURAS) await a.captura(`${DIR}/P3_presumir.jpg`)
   // La imagen limpia, con 4, 3, 2 y 1 emblemas centrados.

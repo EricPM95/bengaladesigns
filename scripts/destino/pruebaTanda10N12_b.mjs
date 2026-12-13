@@ -109,7 +109,7 @@ for (const [w, h] of [[390, 844], [375, 667]]) {
 
 // 2b. La lista con pase: sin botón.
 {
-  const a = await conViaje({ cobro: false, conPase: true, puede: true, pruebaGastada: false })
+  const a = await conViaje({ cobro: true, conPase: true, puede: true, pruebaGastada: false })
   try {
     await abrirLista(a)
     const t = await texto(a, '[data-lista-del-pase]')

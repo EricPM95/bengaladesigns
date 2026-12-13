@@ -8,3 +8,6 @@ export { useRouteStore } from '../../src/store/useRouteStore'
 // (V100d) Para reservar como el viajero en RESERVAS y volver a poner lo reservado tras «mis vuelos».
 export { reapplyReservations } from '../../src/lib/bookings'
 export { cargaDatosDeHorario } from '../../src/lib/horarioDeParada'
+// (V103f) «Añadir otra reserva» como en la app: el sitio entra en el día elegido ANTES de guardar la reserva.
+export { anadirComoPrimeraParada } from '../../src/lib/otraReserva'
+export { fetchDestinationPlaces, catalogoEnMemoria } from '../../src/lib/destinationPlacesApi'

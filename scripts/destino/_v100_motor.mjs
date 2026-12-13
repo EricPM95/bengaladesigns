@@ -93,7 +93,7 @@ export async function arrancarMotor() {
     await build({
       entryPoints: [path.join(raiz, 'scripts/destino/_v100_entrada.ts')], bundle: true, format: 'esm', platform: 'node', outfile: salida, logLevel: 'error', jsx: 'automatic', absWorkingDir: raiz,
       define: { 'import.meta.env': JSON.stringify({ DEV: false, PROD: true, MODE: 'production', BASE_URL: '/', VITE_SUPABASE_URL: 'http://sin-red.invalid', VITE_SUPABASE_ANON_KEY: 'sin-clave', VITE_MAPBOX_TOKEN: '' }) },
-      loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.svg': 'text', '.mp3': 'empty', '.woff2': 'empty' },
+      loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.svg': 'text', '.mp3': 'empty', '.woff2': 'empty', '.wasm': 'empty' },
       banner: { js: `import { createRequire as __cr } from 'node:module'; const require = __cr(${JSON.stringify(pathToFileURL(path.join(raiz, 'package.json')).href)});` },
     })
     const cliente = await import(pathToFileURL(salida).href)

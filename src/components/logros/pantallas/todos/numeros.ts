@@ -38,17 +38,7 @@ export function numerosDeColeccion(g: Ganados): NumerosDeColeccion {
   return { ...cifras, total: Object.values(cifras).reduce((a, b) => a + b, 0), paises: g.paises.length }
 }
 
-/** Las cuatro cifras de la tarjeta para presumir, con su etiqueta, en el orden de Design (MEDALLAS, COLEC., SECRETOS, PAÍSES). */
-export function cifrasDeColeccion(n: NumerosDeColeccion): { n: number; etiqueta: string }[] {
-  return [
-    { n: n.medallas, etiqueta: 'Medallas' },
-    { n: n.colecciones, etiqueta: 'Colec.' },
-    { n: n.secretos, etiqueta: 'Secretos' },
-    { n: n.paises, etiqueta: 'Países' },
-  ]
-}
-
-/** El orden fijo de las cifras de «Mis logros» y de la cabecera de «Todos mis logros». `soloSiHay`: no sale nunca a cero. */
+/** El orden fijo de las cifras de «Mis logros», de la cabecera de «Todos mis logros» y (V103f) de la tarjeta para presumir. `soloSiHay`: no sale nunca a cero. */
 const ORDEN_DE_LOGROS: { clave: Exclude<keyof NumerosDeColeccion, 'total' | 'paises'>; etiqueta: string; soloSiHay?: true }[] = [
   { clave: 'medallas', etiqueta: 'Medallas' },
   { clave: 'colecciones', etiqueta: 'Colecciones' },

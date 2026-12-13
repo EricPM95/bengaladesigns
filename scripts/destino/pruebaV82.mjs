@@ -225,9 +225,8 @@ try {
   debe(await esperar("!!document.querySelector('[data-tarjeta-para-presumir]')"), 'p3-abre', '[Presumir de mi colección] abre la tarjeta')
   await a.esp(1200)
   const p3 = await J("JSON.stringify({ cifras: [...document.querySelectorAll('[data-tarjeta-para-presumir] main [data-cifra]')].map((e) => e.getAttribute('data-cifra') + '=' + e.firstElementChild.textContent), total: document.querySelector('[data-tarjeta-para-presumir] [data-total-de-coleccion]')?.textContent, medalla: !!document.querySelector('main [data-emblema-de-tarjeta*=maravilla]'), exclusivos: document.querySelectorAll('main [data-emblema-de-tarjeta]').length, boton: document.querySelector('[data-compartir-coleccion]')?.textContent, orden: true })")
-  // (V103a) La tarjeta para presumir sigue con sus cuatro cifras de siempre, de la misma cuenta: mismo total, y medallas y emblemas («secretos») iguales.
-  const valor = (lista, c) => lista.find((x) => x.startsWith(c + '='))?.split('=')[1]
-  debe(p3.total === n1b.total && valor(p3.cifras, 'medallas') === valor(n1b.cifras, 'medallas') && valor(p3.cifras, 'secretos') === valor(n1b.cifras, 'emblemas'), 'mismos-numeros', `los mismos números en N1 y en la tarjeta: ${n1b.total} ${n1b.cifras} / ${p3.total} ${p3.cifras}`)
+  // (V103f, Eric) La tarjeta para presumir lleva las MISMAS cifras que la cabecera (la misma cuenta y la misma regla de qué sale).
+  debe(p3.total === n1b.total && JSON.stringify(p3.cifras) === JSON.stringify(n1b.cifras), 'mismos-numeros', `los mismos números en N1 y en la tarjeta: ${n1b.total} ${n1b.cifras} / ${p3.total} ${p3.cifras}`)
   const nEx = await J(`${API}.then((m) => JSON.stringify(m.useGanados.getState().datos.exclusivos.length))`)
   // (V96e, a propósito) Ya no salen todos los exclusivos: hasta 4 emblemas, los 4 primeros de la vitrina (o los más especiales).
   debe(p3.exclusivos === 4 && Number(nEx) >= 2, 'p3-cuatro-emblemas', `salen 4 emblemas (${p3.exclusivos}); exclusivos ganados ${nEx}`)

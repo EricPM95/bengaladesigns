@@ -45,7 +45,8 @@ console.log('1. El código')
   }
   const cand = sinCom(leer('src/components/pase/Candado.tsx'))
   const linea = cand.slice(cand.indexOf('export function LineaDelPase'))
-  debe(/abrirAvisoPase/.test(linea) && !/abrirPase\b/.test(linea), '1', 'LineaDelPase abre el aviso pequeño (RESERVAS, hoja del vuelo, hoja del alojamiento)')
+  debe(/abreLaLista \? abrirPase\(\) : abrirAvisoPase/.test(linea), '1', // (V103d) salvo la línea de la página del destino, que pide la lista
+    'LineaDelPase abre el aviso pequeño (RESERVAS, hoja del vuelo, hoja del alojamiento)')
   debe(/clave="vuelo"/.test(leer('src/components/route/reservas/HojaDelVuelo.tsx')) && /clave="alojamiento"/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), '1', 'la línea de la hoja del vuelo y de la tarjeta de RESERVAS llevan su clave')
 }
 
