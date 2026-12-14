@@ -43,6 +43,14 @@ export function ultimoDiaDeReclamo(route: Route | null | undefined): string | nu
   return f && !modoPruebasActivo() ? deDias(aDias(f.fin) + PLAZO_DIAS) : null
 }
 
+/** (V103i) Días que quedan para reclamar contando hoy (1 = hoy es el último); null si no hay plazo (sin fechas o «Modo viajes de prueba») o ya ha pasado. */
+export function diasQueQuedanParaReclamar(route: Route | null | undefined, hoy = hoyIso()): number | null {
+  const u = ultimoDiaDeReclamo(route)
+  if (!u) return null
+  const n = aDias(u) - aDias(hoy) + 1
+  return n >= 1 ? n : null
+}
+
 /** «Puedes reclamar hasta el 13 de diciembre». */
 export function fraseDelPlazo(route: Route | null | undefined): string | null {
   const u = ultimoDiaDeReclamo(route)

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { subirFoto } from './fotosViaje'
+import { cambiarSitioDeFoto, subirFoto, type FotoViaje } from './fotosViaje'
 import { pedirUnirFotos } from './logros'
 import { getTodayTripStatus } from './todayMode'
 import type { DayPlan, Route } from './types'
@@ -12,10 +12,10 @@ import type { DayPlan, Route } from './types'
 export type FaseDelViaje = 'before' | 'during' | 'after' | null
 
 /**
- * Qué hace el botón de la cámara al tocarlo. Se ve SIEMPRE en HOY (antes, durante y después, con y sin pase):
+ * Qué hace el botón de la cámara al tocarlo. Se ve antes, durante y, después del viaje, mientras dure el plazo para reclamar (V103i; pasado el plazo, no sale), con y sin pase:
  *   - `sin_pase`: candado y «Solo disponible con el Pase {destino}» + [Ver el pase];
- *   - `antes`: «Podrás usarla durante tu viaje, del … al …» + [Entendido];
- *   - `despues`: lo mismo en pasado, [Entendido] (la cámara de la app solo vale durante el viaje: «desde casa» no cuenta);
+ *   - `antes`: «Se activa el {día}, cuando empiece tu viaje» + [Entendido];
+ *   - `despues`: «¿Te falta algo?», los días que quedan y [Subir de la galería] = «Reclamar con tus fotos» (la cámara de la app solo vale durante el viaje: «desde casa» no cuenta);
  *   - `primera_vez`: la hoja «Tu cámara de viaje» con [Abrir cámara] (solo la primera vez);
  *   - `abrir`: directa a la cámara.
  */
@@ -45,18 +45,6 @@ export function marcarCamaraExplicada(): void {
 export function modoDeCamara(p: { conAcceso: boolean; fase: FaseDelViaje; explicada: boolean }): ModoDeCamara {
   if (p.fase === 'during') return p.explicada ? 'abrir' : 'primera_vez'
   return p.fase === 'after' ? 'despues' : 'antes'
-}
-
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
-const partes = (iso: string) => ({ d: Number(iso.slice(8, 10)), m: Number(iso.slice(5, 7)) - 1 })
-
-/** «del 8 al 13 de noviembre» / «del 30 de octubre al 2 de noviembre» / «el 8 de noviembre» (un solo día). */
-export function rangoDelViaje(inicioIso: string | null | undefined, finIso: string | null | undefined): string | null {
-  if (!inicioIso || !finIso) return null
-  const a = partes(inicioIso)
-  const b = partes(finIso)
-  if (inicioIso === finIso) return `el ${a.d} de ${MESES[a.m]}`
-  return a.m === b.m ? `del ${a.d} al ${b.d} de ${MESES[b.m]}` : `del ${a.d} de ${MESES[a.m]} al ${b.d} de ${MESES[b.m]}`
 }
 
 /* ------------------------------------------------------------------ */
@@ -165,6 +153,50 @@ async function quitarFotoSinSubir(id: string): Promise<void> {
   }
 }
 
+/* (V103i) «Cambiar» / «Elegir parada»: la foto puede estar todavía en la cola del móvil, subiéndose, o ya arriba. */
+const subidasDeLaCamara = new Map<string, FotoViaje>()
+const sitiosCambiados = new Map<string, string | null>()
+
+/** El id que tiene en el álbum una foto de la cámara ya subida (para no contarla como «la que ya había»). */
+export const idDeFotoSubida = (idLocal: string): string | null => subidasDeLaCamara.get(idLocal)?.id ?? null
+
+function cambiarEnLaCola(id: string, stopName: string | null): Promise<void> {
+  return abrirBase().then(
+    (bd) =>
+      new Promise<void>((resolver) => {
+        if (!bd) return resolver()
+        // Leer y escribir en la MISMA transacción: si ya se subió y se quitó de la cola, no vuelve.
+        const tx = bd.transaction(TABLA, 'readwrite')
+        const tabla = tx.objectStore(TABLA)
+        const pet = tabla.get(id)
+        pet.onsuccess = () => {
+          const foto = pet.result as FotoSinSubir | undefined
+          if (foto) tabla.put({ ...foto, stopName })
+        }
+        const fin = () => {
+          bd.close()
+          resolver()
+        }
+        tx.oncomplete = fin
+        tx.onerror = fin
+        tx.onabort = fin
+      }),
+  )
+}
+
+/** La foto de la cámara `idLocal` pasa a otra parada (`null`: sin parada, solo en el álbum). Devuelve el error en palabras sencillas, o null. */
+export async function moverFotoDeCamara(idLocal: string, stopName: string | null): Promise<string | null> {
+  sitiosCambiados.set(idLocal, stopName)
+  const ya = subidasDeLaCamara.get(idLocal)
+  if (!ya) {
+    await cambiarEnLaCola(idLocal, stopName)
+    return null
+  }
+  const r = await cambiarSitioDeFoto(ya, stopName)
+  if (r.foto) subidasDeLaCamara.set(idLocal, r.foto)
+  return r.error
+}
+
 let subiendo = false
 let otraVuelta = false
 const esperarComo = <T,>(p: Promise<T>, ms: number): Promise<T | 'tarde'> => Promise.race([p, new Promise<'tarde'>((r) => setTimeout(() => r('tarde'), ms))])
@@ -187,8 +219,12 @@ export async function subirFotosPendientes(): Promise<number> {
     do {
       otraVuelta = false
       for (const f of await fotosSinSubir()) {
-        const r = await esperarComo(subirFoto({ tripId: f.tripId, dayId: f.dayId, dayNumber: f.dayNumber, stopName: f.stopName, file: f.blob, ubicacion: f.ubicacion ?? null, tomadaEn: f.tomadaEn ?? null, deLaCamaraDeLaApp: true }).catch(() => ({ foto: null, error: 'sin red' })), 60000)
+        const sitio = sitiosCambiados.has(f.id) ? (sitiosCambiados.get(f.id) ?? null) : f.stopName
+        const r = await esperarComo(subirFoto({ tripId: f.tripId, dayId: f.dayId, dayNumber: f.dayNumber, stopName: sitio, file: f.blob, ubicacion: f.ubicacion ?? null, tomadaEn: f.tomadaEn ?? null, deLaCamaraDeLaApp: true }).catch(() => ({ foto: null, error: 'sin red' })), 60000)
         if (r !== 'tarde' && r.foto) {
+          subidasDeLaCamara.set(f.id, r.foto)
+          // (V103i) Cambiada de parada mientras subía: se mueve ya.
+          if (sitiosCambiados.has(f.id) && (sitiosCambiados.get(f.id) ?? null) !== r.foto.stopName) await moverFotoDeCamara(f.id, sitiosCambiados.get(f.id) ?? null)
           await quitarFotoSinSubir(f.id)
           subidas++
         }
@@ -224,24 +260,53 @@ export function urlDeCamino(p: { lat: number; lng: number; consulta?: string | n
 /** Hasta dónde se cree que alguien «está en» una parada (metros). */
 export const METROS_EN_LA_PARADA = 400
 
+export interface ParadaDeFoto {
+  stopId: string
+  nombre: string
+  foto: string | null
+  /** Metros desde donde se hizo la foto; null si no se sabe. */
+  metros: number | null
+}
+
+interface ParadaDeDia {
+  id: string
+  name: string
+  coordinates?: { lat: number; lng: number }
+  photoUrl?: string | null
+  isBreak?: boolean
+  isFreeTime?: boolean
+  isFreeWalk?: boolean
+  isZoneWalk?: boolean
+  passThrough?: boolean
+}
+
 /**
- * (V5, 4b) A qué parada va una foto de la cámara de viaje: la del día de hoy donde estás (la más cercana a menos de 400 m) o, si no se sabe dónde estás, la del momento del día (la primera de hoy
- * que aún no está hecha ni saltada). Sin día de hoy en la ruta, null: la foto va a «el día» (una sola por día en la gratis).
+ * (V103i, «¿De qué sitio es esta foto?») Las paradas de ese día, de la más cercana a la más lejana de donde se hizo la foto; sin ubicación (o sin coordenadas), en el orden del día.
  */
-export function paradaDeLaFoto(dia: { stops: { id: string; name: string; coordinates?: { lat: number; lng: number }; checkedInAt?: string | null; saltada?: boolean; isBreak?: boolean; isFreeTime?: boolean; isFreeWalk?: boolean; isZoneWalk?: boolean; passThrough?: boolean }[] } | null, donde: { lat: number; lng: number } | null, distancia: (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => number): { stopId: string; nombre: string } | null {
-  if (!dia) return null
-  const reales = dia.stops.filter((s) => !s.isBreak && !s.isFreeTime && !s.isFreeWalk && !s.isZoneWalk && !s.passThrough)
-  if (donde) {
-    let mejor: { s: (typeof reales)[number]; m: number } | null = null
-    for (const s of reales) {
-      if (!s.coordinates || (s.coordinates.lat === 0 && s.coordinates.lng === 0)) continue
-      const m = distancia(donde, s.coordinates)
-      if (m <= METROS_EN_LA_PARADA && (!mejor || m < mejor.m)) mejor = { s, m }
-    }
-    if (mejor) return { stopId: mejor.s.id, nombre: mejor.s.name }
-  }
-  const siguiente = reales.find((s) => !s.checkedInAt && !s.saltada) ?? null
-  return siguiente ? { stopId: siguiente.id, nombre: siguiente.name } : null
+export function paradasParaLaFoto(dia: { stops: ParadaDeDia[] } | null, donde: { lat: number; lng: number } | null, distancia: (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => number): ParadaDeFoto[] {
+  if (!dia) return []
+  const lista = dia.stops
+    .filter((s) => !s.isBreak && !s.isFreeTime && !s.isFreeWalk && !s.isZoneWalk && !s.passThrough)
+    .map((s) => ({ stopId: s.id, nombre: s.name, foto: s.photoUrl || null, metros: donde && s.coordinates && !(s.coordinates.lat === 0 && s.coordinates.lng === 0) ? distancia(donde, s.coordinates) : null }))
+  const ordenadas = donde ? [...lista].sort((a, b) => (a.metros ?? Infinity) - (b.metros ?? Infinity)) : lista
+  // La foto se guarda por el NOMBRE de la parada: una repetida el mismo día sale una sola vez.
+  return ordenadas.filter((p, i) => ordenadas.findIndex((x) => x.nombre === p.nombre) === i)
+}
+
+/**
+ * (V103i; antes V5, 4b) A qué parada va sola una foto de la cámara de viaje: la del día más cercana a menos de 400 m de donde se hizo. Sin ninguna (o sin ubicación), null: la foto va al álbum del día
+ * («Guardada en tu álbum · Día 2») y ahí se puede [Elegir parada]. Ya no se adivina «la del momento del día».
+ */
+export function paradaDeLaFoto(dia: { stops: ParadaDeDia[] } | null, donde: { lat: number; lng: number } | null, distancia: (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => number): ParadaDeFoto | null {
+  const primera = donde ? paradasParaLaFoto(dia, donde, distancia)[0] : undefined
+  return primera && primera.metros !== null && primera.metros <= METROS_EN_LA_PARADA ? primera : null
+}
+
+/** «Aquí mismo» / «a 250 m» / «a 1,1 km». */
+export function textoDeDistancia(metros: number | null): string | null {
+  if (metros === null) return null
+  if (metros < 60) return 'Aquí mismo'
+  return metros < 995 ? `a ${Math.round(metros / 10) * 10} m` : `a ${(metros / 1000).toFixed(1).replace('.', ',')} km`
 }
 
 /**

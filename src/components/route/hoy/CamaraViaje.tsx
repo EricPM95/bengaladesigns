@@ -1,16 +1,16 @@
-import { tituloDeHoja } from '../../ui/tituloDeHoja'
-import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
-import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { DayPlan, Route } from '../../../lib/types'
 import { enviarFotoDeLaCamara, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
 import { esSimulada } from '../../../lib/ubicacionDelMovil'
-import { fotosDelSitio, listarFotos, modoDeFoto } from '../../../lib/fotosViaje'
+import { borrarFoto, fotosDelSitio, listarFotos, modoDeFoto, type FotoViaje } from '../../../lib/fotosViaje'
 import { haversineMeters } from '../../../lib/distanceMock'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { displayStopName } from '../../../lib/format'
+import { diasQueQuedanParaReclamar, faseDeReclamo, fechaLarga, fechasDe } from '../../../lib/reclamar'
 import { abrirPase } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
-import { METROS_EN_LA_PARADA, camaraExplicada, paradaDeAhora, guardarFotoSinSubir, marcarCamaraExplicada, modoDeCamara, paradaDeLaFoto, rangoDelViaje, subirFotosPendientes, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type PedidoDeFoto } from '../../../lib/camaraViaje'
+import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, idDeFotoSubida, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto } from '../../../lib/camaraViaje'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useMomentosUI } from '../../logros/momentos/useMomentosUI'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -19,17 +19,22 @@ import { useVistoStore } from '../../logros/visto/vistoStore'
 import { CamaraApp } from '../../logros/visto/CamaraApp'
 import { abrirGaleriaDeReclamo } from '../../logros/reclamar/Reclamar'
 import { EstilosDelVisto } from '../../logros/visto/Hojas'
-import { AvisoSobreLaBarra } from '../../ui/AvisoSobreLaBarra'
-import { BotonGuardarEnGaleria } from '../fotos/BotonGuardarEnGaleria'
+import { AvisoArriba } from '../../ui/AvisoArriba'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
+import { tituloDeHoja } from '../../ui/tituloDeHoja'
+import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
+import { CandadoRedondo } from '../../pase/Candado'
+import { FotoEnGrande } from '../fotos/FotoEnGrande'
 import { useHuecoDePestana } from '../../flotantes/flotantes'
 import { BOTON_DE_PESTANA } from '../../flotantes/PestanaFlotante'
-import { DORADO } from '../../ui/botonesOro'
+import { BOTON_ORO, DORADO } from '../../ui/botonesOro'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 
 /**
- * LA CÁMARA DE VIAJE EN HOY (Tanda HOY1, K1 a K4; Design «Hoy Estados», apartado 04). El botón redondo de la cabecera de HOY se ve SIEMPRE (antes, durante y después del viaje, con y sin pase);
- * lo que hace al tocarlo depende del momento (`modoDeCamara`). Haces la foto y el servidor mira dónde estás: en un sitio con logro (esté o no en tu ruta, también La Graciosa) sale «¡Eh! Aquí hay algo…» y
- * el logro de siempre; si no, «Guardada en los recuerdos de hoy»; sin conexión, la foto se guarda en el móvil y se comprueba al volver la señal. Nada se mueve solo: la foto nunca cambia el día.
+ * LA CÁMARA DE VIAJE EN HOY (Tanda HOY1, K1 a K4; V103i: Design «Ficha de parada» › «CÁMARA DE VIAJE» y «AVISO DE FOTO»). El botón de la pestaña se ve antes y durante el viaje y, después, mientras dure el plazo para
+ * reclamar; lo que hace al tocarlo depende del momento (`modoDeCamara`). Haces la foto y el servidor mira dónde estás: en un sitio con logro (esté o no en tu ruta, también La Graciosa) sale «¡Eh! Aquí hay algo…» y
+ * el logro de siempre; si no, el aviso de arriba «Guardada en {parada}» (o «Guardada en tu álbum · Día N») con [Cambiar] / [Elegir parada]; sin conexión, la foto se guarda en el móvil y se comprueba al volver la señal.
  */
 const TINTA = '#1C2230'
 const ORO = '#B58A2E'
@@ -38,10 +43,7 @@ const SERIF = "'Instrument Serif',serif"
 const MONO = "'Geist Mono',monospace"
 const DEGRADADO_ORO = DORADO
 const CAMARA = 'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'
-const CANDADO = 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z'
 const CALENDARIO = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
-const SIN_SENAL = 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M9 16a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18'
-const CHECK = 'M5 12.5l4.5 4.5L19 7'
 
 function Trazo({ d, tam, color = 'currentColor', grosor = 1.9 }: { d: string; tam: number; color?: string; grosor?: number }) {
   return (
@@ -51,52 +53,113 @@ function Trazo({ d, tam, color = 'currentColor', grosor = 1.9 }: { d: string; ta
   )
 }
 
-type Resultado = { tipo: 'logro'; respuesta: RespuestaDeHecho } | { tipo: 'recuerdo'; url: string; sub: string | null } | { tipo: 'sin_conexion'; url: string }
+type Resultado = { tipo: 'logro'; respuesta: RespuestaDeHecho } | { tipo: 'recuerdo'; mensaje: string | null } | { tipo: 'sin_conexion' }
 
-/** La hoja de abajo: «Tu cámara de viaje» (V5, 4b): el mismo texto para todos («Una foto por cada lugar» sin pase) y, debajo, lo del pase; antes y después del viaje, además, las fechas. */
-function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerPase }: { modo: ModoDeCamara; conAcceso: boolean; destino: string; rango: string | null; onCerrar: () => void; onAbrir: () => void; onVerPase: () => void }) {
+const LINEAS = [
+  'Haz una foto en cada parada y gana sus gemas y sus emblemas ocultos.',
+  '¿Pasaste por un sitio sin hacer la foto? Súbela después desde tu galería y gana su recompensa.',
+  'Y todas se guardan en tu álbum, día a día.',
+]
+const RELOJ = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2'
+
+/** La caja de «Cada foto suma.» con sus tres dibujos (la cámara, la gema y el emblema oculto), como en Design. */
+function CajaDeLaCamara({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3" style={{ padding: 18, borderRadius: 24, background: 'linear-gradient(160deg,#FFFDF8,#FBF0D8)', border: '1.5px solid #D9BC7C', boxShadow: '0 0 0 4px rgba(243,216,143,.22)' }}>
+      <div className="flex items-center gap-2.5" aria-hidden="true">
+        <span className="flex flex-none items-center justify-center" style={{ width: 50, height: 50, borderRadius: 16, background: 'linear-gradient(135deg,#F6E7BE,#E2C887)', border: '1px solid #C9A04A' }}>
+          <Trazo d={CAMARA} tam={22} color="#3B2A0C" />
+        </span>
+        <span className="flex-1" />
+        <svg width="34" height="34" viewBox="0 0 40 40">
+          <defs>
+            <linearGradient id="camara-gema" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#F7B6C8" />
+              <stop offset=".5" stopColor="#C2325A" />
+              <stop offset="1" stopColor="#6E1430" />
+            </linearGradient>
+            <linearGradient id="camara-emblema" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#F3E2B0" />
+              <stop offset=".55" stopColor="#D2B67A" />
+              <stop offset="1" stopColor="#8E6820" />
+            </linearGradient>
+          </defs>
+          <path d="M12 6h16l8 10-16 19L4 16z" fill="url(#camara-gema)" />
+          <path d="M4 16h32M12 6l4 10 4 19 4-19 4-10M16 16l4-10 4 10" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1" />
+        </svg>
+        <svg width="34" height="34" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="17" fill="url(#camara-emblema)" />
+          <circle cx="20" cy="20" r="13" fill="none" stroke="#FFF4D6" strokeWidth="1.2" opacity=".8" />
+          <text x="20" y="26.5" textAnchor="middle" fontFamily="Instrument Serif,serif" fontSize="19" fill="#4A3510">
+            ?
+          </text>
+        </svg>
+      </div>
+      <span data-camara-viaje="titular" style={{ font: `400 34px/1 ${SERIF}` }}>{titulo}</span>
+      {children}
+    </div>
+  )
+}
+
+/**
+ * La hoja de abajo «Tu cámara de viaje» (V103i): antes del viaje (cuándo se activa + [Entendido]), la primera vez durante el viaje ([Abrir cámara]) y después, en los 30 días para reclamar (cuántos quedan + [Subir de la galería]).
+ * Sin pase, la línea con candado (lleva a la página del pase); con el cobro apagado, «Con tu acceso completo, sin límite». El día de prueba no se menciona.
+ */
+function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbrir, onSubir, onVerPase }: { modo: ModoDeCamara; conAcceso: boolean; destino: string; inicio: string | null; quedan: number | null; onCerrar: () => void; onAbrir: () => void; onSubir: () => void; onVerPase: () => void }) {
   const pase = nombreDelPase(destino)
-  const BOTON = { height: 54, borderRadius: 16, font: "700 16px 'Geist'", background: DEGRADADO_ORO, color: '#4A3510', border: 'none', cursor: 'pointer' } as const
+  const BOTON = { ...BOTON_ORO, height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' } as const
+  const PASTILLA = { padding: '13px 14px', borderRadius: 18, background: '#F3E6C8', font: "600 14.5px/1.35 'Geist'" } as const
+  const despues = modo === 'despues'
   return createPortal(
-    <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
+    <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-modal="true" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
-      <div className="relative mx-auto flex w-full max-w-[520px] flex-col gap-3.5 px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
-        <span className="self-center" style={{ width: 44, height: 4, borderRadius: 2, background: 'rgba(28,34,48,.25)' }} />
+      <div className="relative mx-auto flex max-h-[92vh] w-full max-w-[520px] flex-col gap-4 overflow-y-auto px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
+        <span className="flex justify-center">
+          <TiradorDeHoja />
+        </span>
         <div className="flex items-center justify-between">
           <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>Tu cámara de viaje</span>
           <CruzDeHoja onCerrar={onCerrar} enLinea />
         </div>
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-[52px] w-[52px] flex-none items-center justify-center" style={{ borderRadius: 16, background: '#F3E3B2', color: '#6E5018' }}>
-            <Trazo d={CAMARA} tam={26} grosor={1.7} />
-          </span>
-          <span data-camara-viaje="texto" style={{ font: "400 15px/1.45 'Geist'", color: 'rgba(28,34,48,.78)' }}>
-            Las fotos que hagas con ella se guardan en el álbum de tu viaje, día a día, para que tengas todos tus recuerdos juntos.{conAcceso ? '' : ' Una foto por cada lugar.'}
-          </span>
-        </div>
-        {conAcceso && accesoLibreSabido() ? (
-          // (V103c) Cobro apagado: sin nombre de pase (nadie lo ha comprado).
-          <span data-camara-viaje="pase" style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.78)', marginTop: 4 }}>
-            Con tu <b style={{ color: '#8E6820' }}>acceso completo</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
-          </span>
-        ) : conAcceso ? (
-          <span data-camara-viaje="pase" style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.78)', marginTop: 4 }}>
-            Con tu <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
-          </span>
-        ) : (
-          <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" className="flex items-start gap-2.5 text-left" style={{ marginTop: 4, padding: '11px 14px', borderRadius: 16, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.45)', font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.82)', cursor: 'pointer' }}>
-            <span className="flex flex-none items-center justify-center" style={{ width: 22, height: 22, marginTop: 1, borderRadius: '50%', background: TINTA, border: `1.5px solid ${ORO}`, boxSizing: 'border-box' }}>
-              <Trazo d={CANDADO} tam={11} color={ORO_CLARO} grosor={2.4} />
+        <CajaDeLaCamara titulo={despues ? '¿Te falta algo?' : 'Cada foto suma.'}>
+          {despues ? (
+            <span data-camara-viaje="texto" style={{ font: "500 16px/1.4 'Geist'", color: '#3A3F4A' }}>
+              Sube tus fotos del viaje y reclámalo.
             </span>
+          ) : (
+            <span data-camara-viaje="texto" className="flex flex-col gap-2.5">
+              {LINEAS.map((l) => (
+                <span key={l} className="flex gap-2.5" style={{ font: "500 16px/1.4 'Geist'", color: '#3A3F4A' }}>
+                  <span aria-hidden="true" className="flex-none" style={{ width: 7, height: 7, marginTop: 8, borderRadius: '50%', background: '#C99A44' }} />
+                  <span>{l}</span>
+                </span>
+              ))}
+            </span>
+          )}
+        </CajaDeLaCamara>
+        {!conAcceso ? (
+          <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" className="flex items-start gap-2.5 text-left" style={{ padding: '12px 14px', borderRadius: 18, background: '#FFFDF8', border: '1px solid #DCC38C', font: "500 14px/1.4 'Geist'", color: '#3A3F4A', cursor: 'pointer' }}>
+            <CandadoRedondo diametro={22} />
             <span>
-              Con el <b style={{ color: '#8E6820' }}>{pase}</b>, fotos sin límite. Y además, podrás coleccionar recompensas: gemas de colección y emblemas ocultos.
+              Sin pase, una foto por sitio y solo para tu álbum. Las recompensas, con el <u style={{ color: '#8E6820', fontWeight: 700 }}>{pase}</u>.
             </span>
           </button>
+        ) : accesoLibreSabido() ? (
+          // (V103c) Cobro apagado: sin nombre de pase (nadie lo ha comprado).
+          <span data-camara-viaje="pase" style={{ font: "500 14px/1.45 'Geist'", color: '#3A3F4A', paddingInline: 4 }}>
+            Con tu <b style={{ color: '#8E6820' }}>acceso completo</b>, sin límite
+          </span>
+        ) : null}
+        {modo === 'antes' && (
+          <div data-camara-viaje="fechas" className="flex items-center gap-2.5" style={PASTILLA}>
+            <Trazo d={CALENDARIO} tam={18} color="#6E5018" grosor={1.9} />
+            <span>{inicio ? `Se activa el ${fechaLarga(inicio)}, cuando empiece tu viaje` : 'Se activa cuando empiece tu viaje'}</span>
+          </div>
         )}
-        {(modo === 'antes' || modo === 'despues') && (
-          <div data-camara-viaje="fechas" className="flex items-center gap-2.5" style={{ padding: '11px 14px', borderRadius: 16, background: '#F3E3B2', font: "500 14px/1.35 'Geist'" }}>
-            <Trazo d={CALENDARIO} tam={18} color="#6E5018" grosor={1.8} />
-            <span>{modo === 'antes' ? (rango ? `Podrás usarla durante tu viaje, ${rango}` : 'Podrás usarla durante tu viaje') : rango ? `Se usa durante el viaje, ${rango}` : 'Se usa durante el viaje'}</span>
+        {despues && quedan !== null && (
+          <div data-camara-viaje="quedan" className="flex items-center gap-2.5" style={PASTILLA}>
+            <Trazo d={RELOJ} tam={18} color="#6E5018" grosor={1.9} />
+            <span>{quedan === 1 ? 'Te queda 1 día' : `Te quedan ${quedan} días`}</span>
           </div>
         )}
         {modo === 'primera_vez' && (
@@ -105,9 +168,14 @@ function HojaCamara({ modo, conAcceso, destino, rango, onCerrar, onAbrir, onVerP
             Abrir cámara
           </button>
         )}
-        {(modo === 'antes' || modo === 'despues') && (
-          <button type="button" onClick={onCerrar} data-camara-viaje="entendido" className="flex items-center justify-center" style={{ ...BOTON, background: '#FBF3E2', border: '1px solid rgba(18,22,32,.16)', color: TINTA }}>
+        {modo === 'antes' && (
+          <button type="button" onClick={onCerrar} data-camara-viaje="entendido" className="flex items-center justify-center" style={BOTON}>
             Entendido
+          </button>
+        )}
+        {despues && (
+          <button type="button" onClick={onSubir} data-camara-viaje="subir" className="flex items-center justify-center" style={BOTON}>
+            Subir de la galería
           </button>
         )}
       </div>
@@ -166,32 +234,67 @@ function PantallaAlgo({ onDescubrir }: { onDescubrir: () => void }) {
   )
 }
 
-/** K3 y K4: el aviso de abajo (sobre el menú, como todos los avisos de abajo de la app). */
-function AvisoDeFoto({ resultado, archivo, onFin }: { resultado: Extract<Resultado, { tipo: 'recuerdo' | 'sin_conexion' }>; archivo: Blob | null; onFin: () => void }) {
-  // (HOY2b 7) Con [Guardar en mi galería] a la vista, el aviso dura más (8 s): da tiempo a tocarlo.
-  // (Noche final) `onFin` por una ref: si el padre lo pasa nuevo en cada pintado (HOY se repinta cada poco), el temporizador no se reinicia y el aviso se va de verdad a los 8 s.
+/** Lo que se sabe de la foto recién hecha, para el aviso y para «¿De qué sitio es esta foto?». */
+interface FotoHecha {
+  /** El id de la foto en la cola del móvil. */
+  idLocal: string
+  tripId: string
+  dayNumber: number
+  /** La parada donde se ha guardado; null = solo en el álbum del día. */
+  stopName: string | null
+  /** Dónde estaba el móvil al hacerla. */
+  donde: { lat: number; lng: number } | null
+  url: string
+}
+
+const MS_DEL_AVISO_DE_FOTO = 3000
+
+/** (V103i, Design «AVISO DE FOTO» 1 y 3) Arriba, encima de la pantalla donde se estaba: miniatura, dónde se ha guardado y [Cambiar] / [Elegir parada]. Se va solo a los 3 segundos. La miniatura abre la foto en grande (con [Guardar en mi galería]). */
+function AvisoDeFoto({ foto, sinRed, mensaje, onElegir, onVer, onFin }: { foto: FotoHecha; sinRed: boolean; mensaje: string | null; onElegir: () => void; onVer: () => void; onFin: () => void }) {
+  // `onFin` por una ref: si el padre lo pasa nuevo en cada pintado, el temporizador no se reinicia.
   const finRef = useRef(onFin)
   finRef.current = onFin
   useEffect(() => {
-    const t = window.setTimeout(() => finRef.current(), archivo ? 8000 : 5000)
+    const t = window.setTimeout(() => finRef.current(), MS_DEL_AVISO_DE_FOTO)
     return () => window.clearTimeout(t)
-  }, [archivo])
-  const sinRed = resultado.tipo === 'sin_conexion'
+  }, [foto.idLocal, foto.stopName])
+  const linea = sinRed ? 'La comprobamos cuando vuelvas a tener conexión' : mensaje
   return createPortal(
-    <AvisoSobreLaBarra z={86} linea={{ total: archivo ? 8000 : 5000 }} datos={{ 'data-camara-viaje': sinRed ? 'sin-conexion' : 'recuerdo' }} className="!gap-3" estilo={{ animation: 'vistoToast .35s ease both', boxShadow: '0 0 0 1px rgba(243,216,143,.35)' }}>
-      <span className="flex-none overflow-hidden" style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(150deg,oklch(0.72 0.07 30),oklch(0.46 0.06 55))' }}>
-        {resultado.url && <img src={resultado.url} alt="" className="h-full w-full object-cover" />}
-      </span>
+    <AvisoArriba z={86} onIrse={onFin} datos={{ 'data-camara-viaje': sinRed ? 'sin-conexion' : 'recuerdo' }} estilo={{ background: TINTA, color: '#FFFDF8', border: '1px solid rgba(243,216,143,.35)', borderRadius: 20, padding: '8px 14px 8px 8px', boxShadow: '0 16px 30px -14px rgba(14,21,48,.75)', animation: 'vistoToast .35s ease both' }}>
+      <button type="button" onClick={onVer} data-camara-viaje="miniatura" aria-label="Ver la foto en grande" className="zona-toque flex-none overflow-hidden p-0" style={{ width: 44, height: 44, borderRadius: 12, border: '1.5px solid rgba(255,253,248,.85)', background: '#3E2E2A' }}>
+        <img src={foto.url} alt="" className="h-full w-full object-cover" />
+      </button>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <b style={{ font: "700 14.5px 'Geist'" }}>{sinRed ? 'Guardada' : 'Guardada en los recuerdos de hoy'}</b>
-        {(sinRed || resultado.sub) && <span style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(251,243,226,.7)' }}>{sinRed ? 'La comprobamos cuando vuelvas a tener conexión' : resultado.sub}</span>}
-        {!sinRed && !resultado.sub && archivo && <BotonGuardarEnGaleria foto={archivo} className="-ml-3 !min-h-[30px] !border-0 !pl-3 !pr-0 underline underline-offset-[3px]" />}
+        <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.14em', color: '#E9C77A' }}>FOTO GUARDADA</span>
+        <b data-camara-viaje="donde" style={{ font: "600 14.5px/1.25 'Geist'" }}>{foto.stopName ? `Guardada en ${displayStopName(foto.stopName)}` : `Guardada en tu álbum · Día ${foto.dayNumber}`}</b>
+        {linea && <span style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(251,243,226,.7)' }}>{linea}</span>}
       </span>
-      <span className="flex flex-none items-center justify-center" style={{ width: 34, height: 34, borderRadius: '50%', background: TINTA, border: `1.5px solid ${ORO}`, color: ORO_CLARO }}>
-        <Trazo d={sinRed ? SIN_SENAL : CHECK} tam={16} grosor={2} />
-      </span>
-    </AvisoSobreLaBarra>,
+      <button type="button" onClick={onElegir} data-camara-viaje="cambiar-parada" className="zona-toque flex-none border-0 bg-transparent" style={{ padding: '6px 2px', font: "600 13.5px 'Geist'", color: '#F3D88F', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+        {foto.stopName ? 'Cambiar' : 'Elegir parada'}
+      </button>
+    </AvisoArriba>,
     document.body,
+  )
+}
+
+const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+/** (V103i, Design «AVISO DE FOTO» 2) «¿De qué sitio es esta foto?»: las paradas del día, de la más cercana a la más lejana (sin ubicación, en el orden del día), la actual marcada y, al final, «Sin parada, solo en el álbum». */
+function HojaDeParadas({ foto, paradas, inicio, onElegir, onCerrar }: { foto: FotoHecha; paradas: ParadaDeFoto[]; inicio: string | null; onElegir: (p: ParadaDeFoto | null) => void; onCerrar: () => void }) {
+  const fecha = inicio ? new Date(Date.parse(`${inicio}T12:00:00Z`) + (foto.dayNumber - 1) * 86400000) : null
+  const hoy = fecha ? `hoy ${DIAS_DE_LA_SEMANA[fecha.getUTCDay()]} ${fecha.getUTCDate()}` : 'hoy'
+  const miniatura = (url: string | null) => (
+    <span className="block flex-none overflow-hidden" style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(160deg,#E8D8B8,#A88A5E 55%,#5A4630)' }}>
+      {url && <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
+    </span>
+  )
+  return (
+    <HojaOpciones titulo="¿De qué sitio es esta foto?" etiqueta={foto.donde ? `Cerca, ${hoy}` : hoy} foto={foto.url} onCerrar={onCerrar} datos="foto-parada" z={90}>
+      {paradas.map((p) => (
+        <OpcionTarjeta key={p.stopId} sinCirculo icono={miniatura(p.foto)} titulo={displayStopName(p.nombre)} linea={textoDeDistancia(p.metros) ?? undefined} elegida={p.nombre === foto.stopName} atributos={{ 'data-foto-parada': p.nombre }} onClick={() => onElegir(p)} />
+      ))}
+      <OpcionTarjeta icono={ICONOS_OPCION.galeria} titulo="Sin parada, solo en el álbum" linea={`En tu álbum · Día ${foto.dayNumber}`} elegida={foto.stopName === null} discontinua atributos={{ 'data-foto-parada': '' }} onClick={() => onElegir(null)} />
+    </HojaOpciones>
   )
 }
 
@@ -210,8 +313,8 @@ export interface PropsBotonCamara {
 export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCamara) {
   // (V2) FLOTANTE: la cámara de viaje es uno de los DOS botones flotantes de HOY (el otro es el de los logros, debajo). Va encima del de los logros (y de «Reorganizar» o el lápiz, si salen).
   // (V97c) La cámara es el segundo botón de la pestaña oscura (entre la medalla y el aviso): se dibuja en su hueco.
-  const hueco = useHuecoDePestana('camara', true)
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
+  const hueco = useHuecoDePestana('camara', !(fase === 'after' && faseDeReclamo(route) === 'cerrado'))
   const [hoja, setHoja] = useState<ModoDeCamara | null>(null)
   const [camara, setCamara] = useState<PedidoDeFoto | null>(null)
   // (V72 §3b) La cámara (y su hoja de explicación) NUNCA se queda debajo de «Tus logros»: si la persona la abre, la hoja de logros se cierra y no vuelve a abrirse sola (antes, «Saltar todo» la abría 2,6 s después y tapaba la cámara y HOY).
@@ -225,11 +328,15 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [elegir, setElegir] = useState(false)
   const [preguntaDeCambio, setPreguntaDeCambio] = useState<((cambiar: boolean) => void) | null>(null)
-  const [archivoDeLaFoto, setArchivoDeLaFoto] = useState<Blob | null>(null)
+  const [fotoHecha, setFotoHecha] = useState<FotoHecha | null>(null)
+  const [eligiendo, setEligiendo] = useState<FotoHecha | null>(null)
+  const [verFoto, setVerFoto] = useState<FotoViaje | null>(null)
   const urls = useRef<string[]>([])
   const pedido = useCamaraViajeStore((s) => s.pedido)
   const modo = modoDeCamara({ conAcceso, fase, explicada: camaraExplicada() })
-  const rango = rangoDelViaje(route.answers?.dateRange?.start, route.answers?.dateRange?.end)
+  const inicio = fechasDe(route)?.inicio ?? null
+  // (V103i) Pasados los 30 días para reclamar, la cámara no sale.
+  const cerrada = fase === 'after' && faseDeReclamo(route) === 'cerrado'
 
   // Las sorpresas esperan mientras la cámara o «¡Eh! Aquí hay algo…» están abiertas.
   const bloquea = Boolean(camara) || resultado?.tipo === 'logro'
@@ -282,23 +389,16 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   }
 
   // (V66, 2) Una foto hecha con la cámara flotante ESTANDO en una parada de hoy (a menos de 400 m) cuenta como la foto de esa parada: «Guarda un recuerdo» ya no le sale al pulsar [He terminado]. Solo se mira el GPS de ahora (0 consultas a Supabase).
-  const anotarFotoDeLaParada = async () => {
-    if (!day) return
-    const donde = await ubicacionDeAhora(2500).catch(() => null)
-    if (!donde) return
-    let mejor: { id: string; m: number } | null = null
-    for (const s of day.stops) {
-      if (s.isBreak || !s.coordinates || (s.coordinates.lat === 0 && s.coordinates.lng === 0)) continue
-      const m = haversineMeters(donde as never, s.coordinates as never)
-      if (m <= METROS_EN_LA_PARADA && (!mejor || m < mejor.m)) mejor = { id: s.id, m }
-    }
-    if (mejor) useVistoStore.getState().marcarConFoto(mejor.id)
+  const anotarFotoDeLaParada = async (donde: { lat: number; lng: number } | null) => {
+    const parada = paradaDeLaFoto(day, donde, (a, b) => haversineMeters(a as never, b as never))
+    if (parada) useVistoStore.getState().marcarConFoto(parada.stopId)
   }
 
   const hacerFoto = async (archivo: File, pedidoDirecto?: PedidoDeFoto) => {
     const ped = pedidoDirecto ?? camara
     setCamara(null)
     if (!ped || !tripId) return
+    setResultado(null)
     setPensando(true)
     // (V90 §4) Dónde está el móvil AHORA, al hacer la foto (con permiso; sin él, null): se guarda con la foto en el mismo guardado de siempre (`trip_photo_meta`), para que la foto sepa su sitio aunque no lo traiga.
     const dondeLaFoto = await ubicacionDeAhora(2500, ped.stopId ?? null).catch(() => null)
@@ -308,39 +408,77 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     const tomadaEn = new Date().toISOString()
     const url = URL.createObjectURL(archivo)
     urls.current.push(url)
-    setArchivoDeLaFoto(archivo)
-    // (V5, 4b) SIN PASE: la cámara solo hace fotos. Una por parada (donde estás o la del momento del día), al álbum, y NUNCA da pedazos ni emblemas (no se manda nada al servidor de los logros).
+    // (V103i) La parada de la foto: la que se ha pedido o la de hoy más cercana a menos de 400 m; sin ninguna, solo el álbum del día.
+    const cercana = paradaDeLaFoto(day, dondeLaFoto, (a, b) => haversineMeters(a as never, b as never))
+    const nombreParada = day?.stops.find((s) => s.id === ped.stopId)?.name ?? ped.nombre ?? cercana?.nombre ?? null
+    const hecha: FotoHecha = { idLocal: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayNumber: day?.dayNumber ?? 1, stopName: nombreParada, donde: dondeLaFoto ?? null, url }
+    // El álbum: la foto se guarda PRIMERO en el móvil (así sin conexión no se pierde) y de ahí se sube; se quita del móvil cuando ya está arriba.
+    const alAlbum = () => void guardarFotoSinSubir({ id: hecha.idLocal, tripId, dayId: day?.id ?? '', dayNumber: hecha.dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
+    // (V5, 4b) SIN PASE: la cámara solo hace fotos. Una por sitio, al álbum, y NUNCA da pedazos ni emblemas (no se manda nada al servidor de los logros).
     if (!conAcceso) {
-      const donde = day ? dondeLaFoto : null
-      const parada = paradaDeLaFoto(day, donde, (a, b) => haversineMeters(a as never, b as never))
-      const nombreParada = ped.nombre ?? parada?.nombre ?? null
-      const dayNumber = day?.dayNumber ?? 1
       setPensando(false)
       const fotos = await listarFotos(tripId).catch(() => [])
-      if (modoDeFoto(fotos, dayNumber, nombreParada) === 'cambiar' && fotosDelSitio(fotos, dayNumber, nombreParada).length > 0) {
-        const cambiar = await new Promise<boolean>((resolver) => setPreguntaDeCambio(() => (c: boolean) => resolver(c)))
-        setPreguntaDeCambio(null)
-        if (!cambiar) return
+      if (modoDeFoto(fotos, hecha.dayNumber, nombreParada) === 'cambiar' && fotosDelSitio(fotos, hecha.dayNumber, nombreParada).length > 0) {
+        if (!(await preguntarSiCambiarla())) return
       }
-      void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayId: day?.id ?? '', dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
-      void anotarFotoDeLaParada()
-      setResultado({ tipo: 'recuerdo', url, sub: nombreParada ? `Guardada en ${nombreParada}` : null })
+      alAlbum()
+      void anotarFotoDeLaParada(dondeLaFoto)
+      setFotoHecha(hecha)
+      setResultado({ tipo: 'recuerdo', mensaje: null })
       return
     }
     // (V78) La ubicación se mira AHORA, al hacer la foto (al mandar la foto), no al abrir la cámara; con ella va la parada que le toca ahora en HOY (la de hoy: `day` es null fuera del viaje).
     const r = await enviarFotoDeLaCamara({ tripId, stopId: null, nombre: ped.nombre, sitio: ped.sitio, libre: !ped.sitio, paradaHoy: paradaDeAhora(day), ubicacion: ubicacionDeLaFoto })
     setPensando(false)
-    // El álbum: la foto va a «los recuerdos de hoy». Se guarda PRIMERO en el móvil (así sin conexión no se pierde) y de ahí se sube al álbum; se quita del móvil cuando ya está arriba.
-    const datosAlbum = { tripId, dayId: day?.id ?? '', dayNumber: day?.dayNumber ?? 1, stopName: ped.nombre ?? null }
-    void guardarFotoSinSubir({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, ...datosAlbum, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
-    if (!r) return setResultado({ tipo: 'sin_conexion', url })
+    alAlbum()
+    setFotoHecha(hecha)
+    if (!r) return setResultado({ tipo: 'sin_conexion' })
     if (r.valida !== false) {
       // (V71 §1) Con la parada conocida (la hoja de llegada del emblema) la foto es la de ESA parada, esté el GPS o no: ya no se pide otra al pulsar [He terminado].
       if (ped.stopId) useVistoStore.getState().marcarConFoto(ped.stopId)
-      else void anotarFotoDeLaParada()
+      else void anotarFotoDeLaParada(dondeLaFoto)
     }
     if (r.valida !== false && r.nuevos?.length) return setResultado({ tipo: 'logro', respuesta: r })
-    setResultado({ tipo: 'recuerdo', url, sub: r.valida === false ? (r.mensaje ?? null) : null })
+    setResultado({ tipo: 'recuerdo', mensaje: r.valida === false ? (r.mensaje ?? null) : null })
+  }
+
+  function preguntarSiCambiarla(): Promise<boolean> {
+    return new Promise<boolean>((resolver) =>
+      setPreguntaDeCambio(() => (c: boolean) => {
+        setPreguntaDeCambio(null)
+        resolver(c)
+      }),
+    )
+  }
+
+  // (V103i) La foto pasa a la parada elegida (o a ninguna) y su recompensa, si la hay, se mira para la nueva parada.
+  const cambiarDeParada = async (nueva: ParadaDeFoto | null) => {
+    const f = eligiendo
+    setEligiendo(null)
+    const nombre = nueva?.nombre ?? null
+    if (!f || nombre === f.stopName) return
+    // Sin pase, una foto por sitio: si el nuevo ya tiene la suya, se pregunta antes de cambiarla.
+    let viejas: FotoViaje[] = []
+    if (!conAcceso) {
+      const fotos = await listarFotos(f.tripId, { fresco: true }).catch(() => [])
+      viejas = fotosDelSitio(fotos, f.dayNumber, nombre).filter((x) => x.id !== idDeFotoSubida(f.idLocal))
+      if (viejas.length > 0 && !(await preguntarSiCambiarla())) return
+    }
+    setFotoHecha({ ...f, stopName: nombre })
+    setResultado({ tipo: 'recuerdo', mensaje: null })
+    void moverFotoDeCamara(f.idLocal, nombre).then(async (error) => {
+      if (error) {
+        setResultado(null)
+        return avisarFallo(error)
+      }
+      for (const v of viejas) await borrarFoto(v)
+    })
+    if (!nueva) return
+    useVistoStore.getState().marcarConFoto(nueva.stopId)
+    // Solo con ubicación: es el servidor quien comprueba que la foto se hizo de verdad en el sitio elegido.
+    if (!conAcceso || !f.donde) return
+    const r = await enviarFotoDeLaCamara({ tripId: f.tripId, stopId: nueva.stopId, nombre: nueva.nombre, ubicacion: f.donde })
+    if (r && r.valida !== false && r.nuevos?.length) setResultado({ tipo: 'logro', respuesta: r })
   }
 
   const descubrir = () => {
@@ -361,7 +499,27 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
           </button>,
           hueco,
         )}
-      {hoja && <HojaCamara modo={hoja} conAcceso={conAcceso} destino={route.destination} rango={rango} onCerrar={() => setHoja(null)} onAbrir={abrirDesdeLaHoja} onVerPase={() => { setHoja(null); abrirPase() }} />}
+      {hoja && !cerrada && (
+        <HojaCamara
+          modo={hoja}
+          conAcceso={conAcceso}
+          destino={route.destination}
+          inicio={inicio}
+          quedan={diasQueQuedanParaReclamar(route)}
+          onCerrar={() => setHoja(null)}
+          onAbrir={abrirDesdeLaHoja}
+          onSubir={() => {
+            setHoja(null)
+            // Sin pase, las fotos no dan nada: a la página del pase (como [Reclamar con tus fotos]).
+            if (conAcceso) abrirGaleriaDeReclamo()
+            else abrirPase(route.destination)
+          }}
+          onVerPase={() => {
+            setHoja(null)
+            abrirPase(route.destination)
+          }}
+        />
+      )}
       {camara && <CamaraApp nombre={camara.nombre ?? 'Tu recuerdo de hoy'} oculto={camara.oculto} alFoto={(f) => void hacerFoto(f)} alCerrar={() => setCamara(null)} />}
       {pensando && (
         <span data-camara-viaje="mirando" className="pointer-events-none fixed inset-x-0 bottom-24 z-[86] mx-auto w-fit rounded-full px-4 py-2" style={{ background: TINTA, color: '#FBF3E2', font: `600 10.5px ${MONO}`, letterSpacing: '.14em' }}>
@@ -383,7 +541,24 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
       )}
       {preguntaDeCambio && <PreguntaDeCambio onCambiar={() => preguntaDeCambio(true)} onDejar={() => preguntaDeCambio(false)} />}
       {resultado?.tipo === 'logro' && <PantallaAlgo onDescubrir={descubrir} />}
-      {resultado && resultado.tipo !== 'logro' && <AvisoDeFoto resultado={resultado} archivo={archivoDeLaFoto} onFin={() => setResultado(null)} />}
+      {resultado && resultado.tipo !== 'logro' && fotoHecha && (
+        <AvisoDeFoto
+          foto={fotoHecha}
+          sinRed={resultado.tipo === 'sin_conexion'}
+          mensaje={resultado.tipo === 'recuerdo' ? resultado.mensaje : null}
+          onElegir={() => {
+            setResultado(null)
+            setEligiendo(fotoHecha)
+          }}
+          onVer={() => {
+            setResultado(null)
+            setVerFoto({ id: fotoHecha.idLocal, tripId: fotoHecha.tripId, dayId: day?.id ?? '', dayNumber: fotoHecha.dayNumber, stopName: fotoHecha.stopName, storagePath: '', width: 0, height: 0, bytes: 0, createdAt: '', url: fotoHecha.url, urlMin: '' })
+          }}
+          onFin={() => setResultado(null)}
+        />
+      )}
+      {eligiendo && <HojaDeParadas foto={eligiendo} paradas={paradasParaLaFoto(day, eligiendo.donde, (a, b) => haversineMeters(a as never, b as never))} inicio={inicio} onElegir={(p) => void cambiarDeParada(p)} onCerrar={() => setEligiendo(null)} />}
+      <FotoEnGrande foto={verFoto} onCerrar={() => setVerFoto(null)} />
     </>
   )
 }

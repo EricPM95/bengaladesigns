@@ -36,14 +36,15 @@ async function partePura() {
     debe(!/PendienteDeParada/.test(t) && !TIRA.test(t), 'tira-fuera', `${f}: ni la pieza ni sus tres textos`)
   }
   const recuerdos = sinComentarios(leer('src/components/route/fotos/TusRecuerdos.tsx'))
-  debe(/paradaQueReclama\(/.test(recuerdos) && /reclamarConRecuerdos\(/.test(recuerdos) && /fotoDeParada\(/.test(recuerdos), 'recuerdos-reclaman', '«Tus recuerdos» manda la foto a los logros y, si la parada espera foto, abre la cámara de la app')
+  // (V103i, Eric, 14-dic: cambia la V93d) «Tus recuerdos» ya no da recompensas: solo guarda fotos.
+  debe(!/paradaQueReclama|reclamarConRecuerdos|enviarFoto|fotoDeParada/.test(recuerdos), 'recuerdos-no-reclaman', '(V103i) «Tus recuerdos» no manda nada a los logros ni abre la cámara de la app')
   const noche = sinComentarios(leer('src/components/route/hoy/v2/IdeasDeNoche.tsx'))
   debe(!/TU COMPAÑERO/i.test(noche), 'sin-tu-companero', 'la hoja «Ideas para esta noche» ya no lleva la etiqueta')
   debe(/TU COMPAÑERO/.test(sinComentarios(leer('src/components/route/hoy/v2/TarjetaDelTiempo.tsx'))), 'tarjeta-del-tiempo', 'la tarjeta del tiempo (pantalla principal de HOY) se queda como estaba')
   const titulos = leer('src/lib/tituloDelDia.ts')
   debe(/DIA_DE_VUELTA = 'Vuelves a casa'/.test(titulos), 'sin-hoy', 'el nombre del día de la vuelta ya no dice «Hoy»')
 
-  console.log('2. El servidor de logros: la foto de «Tus recuerdos» y la del resumen ganan de verdad (repo en memoria, reglas reales)')
+  console.log('2. El servidor de logros: la foto de la galería (con parada o desde el resumen) gana de verdad (repo en memoria, reglas reales)')
   const datos = cargarDatos()
   const catalogos = { roma: cargarCatalogo('roma'), lanzarote: cargarCatalogo('lanzarote') }
   const casos = [
@@ -60,11 +61,11 @@ async function partePura() {
     const callado = async (f) => { const log = console.log; console.log = () => {}; try { return await f() } finally { console.log = log } }
     const manana = `${c.ini.slice(0, 8)}${String(Number(c.ini.slice(8)) + 1).padStart(2, '0')}T10:00:00Z`
     const enSitio = (s) => coordenadasDeSitio(catalogos, c.destino, s)
-    // Los cuerpos son los que manda la app: `reclamarConRecuerdos` (parada y nombre, galería) y `subirMiFoto` del resumen (sitio, sin nombre).
+    // Los dos cuerpos que admite el servidor con una foto de la galería: con parada y nombre, y `subirMiFoto` del resumen (sitio, sin nombre).
     const deRecuerdos = (stop, s, ubic) => ({ trip_id: 'v', stop_id: stop, nombre: nombre(s), sitio: null, libre: false, origen: 'galeria', tomada_en: `${c.ini}T10:30:15`, con_camara: true, ubicacion: ubic, foto_id: null, parada_hoy: null })
     const delResumen = (s, ubic) => ({ trip_id: 'v', stop_id: null, nombre: null, sitio: s, libre: false, origen: 'galeria', tomada_en: `${c.ini}T10:30:15`, con_camara: true, ubicacion: ubic, foto_id: null, parada_hoy: null })
     for (const [via, cuerpoG, cuerpoE] of [
-      ['Tus recuerdos', deRecuerdos('g', c.gema, null), deRecuerdos('e', c.emblema, enSitio(c.emblema))],
+      ['una parada', deRecuerdos('g', c.gema, null), deRecuerdos('e', c.emblema, enSitio(c.emblema))],
       ['el resumen', delResumen(c.gema, null), delResumen(c.emblema, enSitio(c.emblema))],
     ]) {
       const { servicio } = nuevo(manana)
@@ -182,62 +183,25 @@ async function parteRoma() {
     await v.a.evaluar(`(() => { const n = ${JSON.stringify(vistas[1])}; Array.from(document.querySelectorAll('span.font-display')).find((x) => (x.textContent || '').trim() === n)?.scrollIntoView({ block: 'center' }); return true })()`)
     await foto(v.a, 'roma_dias_paradas_vistas_sin_tira')
 
-    console.log('4. «Tus recuerdos» de la ficha gana lo pendiente, con su pantalla de premio')
+    console.log('4. (V103i) «Tus recuerdos» de la ficha guarda la foto y NO reclama nada')
     const col = await parada(v, /Coliseo/i)
     const gem = (await parada(v, /Navona/i)) ?? (await parada(v, /Pante/i))
     debe(Boolean(col && gem), 'montaje', `el Coliseo (${col?.nombre}) y un sitio con gema (${gem?.nombre}) están en la ruta`)
     const hoyN = Math.min(3, Math.max(col.dia, gem.dia) + 1)
-    const prepararFicha = async (p, falta) => {
-      await limpiar(v)
-      await v.montar({ iso: v.dia(hoyN), min: 11 * 60, setup: marcarVista(p.nombre, v.dia(p.dia)) })
-      await limpiar(v)
-      await v.a.evaluar(`(async () => { const vs = (await import('/src/components/logros/visto/vistoStore.ts')).useVistoStore; vs.getState().anotarPendiente(${JSON.stringify(p.id)}, { tripId: ${R}.getState().route.id, falta: '${falta}', nombre: ${JSON.stringify(p.nombre)} }); vs.setState({ conFoto: {} }); window.__demo.reiniciar(); window.__demo.dia(${hoyN}); return true })()`)
-      await verDias(v, p.dia)
-      return abrirFicha(v, p.nombre)
-    }
-    // El emblema oculto del Coliseo: primero «Hacer una foto» (cámara de la app) y después una foto de la galería.
-    debe(await prepararFicha(col, 'sorpresa'), 'ficha', 'la ficha del Coliseo abre con «Tus recuerdos»')
-    await foto(v.a, 'roma_ficha_coliseo_tus_recuerdos', 1800)
-    await v.a.evaluar("(() => { document.querySelector('[data-recuerdos-abrir]')?.click(); return true })()")
-    await v.a.esp(900)
-    await v.a.evaluar("(() => { document.querySelector('[data-opcion-hoja=\"hacer-foto\"], [data-hoja-opciones=\"tus-recuerdos\"] [data-opcion-hoja]')?.click(); return true })()")
-    for (let i = 0; i < 20 && !(await v.hay('[data-visto="camara"], [data-visto="capa"]')); i++) await v.a.esp(400)
-    debe(await v.hay('[data-visto="camara"], [data-visto="capa"]'), 'camara-de-la-app', '«Hacer una foto» con el emblema esperando abre la cámara de la app (con su hora y su sitio)')
-    await v.a.evaluar("(async () => { (await import('/src/components/logros/visto/vistoStore.ts')).useVistoStore.getState().poner({ camara: null, avisoDentro: null }); return true })()")
-    await v.a.esp(600)
-    await v.a.evaluar("(() => { document.querySelector('[data-recuerdos-abrir]')?.click(); return true })()")
-    await v.a.esp(900)
-    await subir(v, '[data-recuerdos-entrada="galeria"]', jpeg(v.dia(col.dia), col.c))
-    const p1 = await esperarPremio(v, /maravilla del mundo|emblema/i)
-    debe(Boolean(p1) && /maravilla del mundo|emblema/i.test(p1), 'premio-emblema', `sale la pantalla de premio del emblema oculto (${p1?.slice(0, 120)})`)
-    debe((await pendienteDe(v, col.id)) === null, 'emblema-cobrado', 'la parada deja de esperar la foto')
-    await foto(v.a, 'roma_premio_emblema_desde_tus_recuerdos', 14000) // la película del Coliseo empieza a oscuras
     await limpiar(v)
-    await cerrarFicha(v)
-    // La gema.
-    debe(await prepararFicha(gem, 'pedazo'), 'ficha', `la ficha de ${gem.nombre} abre con «Tus recuerdos»`)
+    await v.montar({ iso: v.dia(hoyN), min: 11 * 60, setup: marcarVista(col.nombre, v.dia(col.dia)) })
+    await limpiar(v)
+    await v.a.evaluar(`(async () => { const vs = (await import('/src/components/logros/visto/vistoStore.ts')).useVistoStore; vs.getState().anotarPendiente(${JSON.stringify(col.id)}, { tripId: ${R}.getState().route.id, falta: 'sorpresa', nombre: ${JSON.stringify(col.nombre)} }); vs.setState({ conFoto: {} }); return true })()`)
+    await verDias(v, col.dia)
+    debe(await abrirFicha(v, col.nombre), 'ficha', 'la ficha del Coliseo abre con «Tus recuerdos»')
     await v.a.evaluar("(() => { document.querySelector('[data-recuerdos-abrir]')?.click(); return true })()")
     await v.a.esp(900)
-    await subir(v, '[data-recuerdos-entrada="galeria"]', jpeg(v.dia(gem.dia)))
-    const p2 = await esperarPremio(v, /gema|imprescindibles/i)
-    debe(Boolean(p2) && /gema|imprescindibles/i.test(p2), 'premio-gema', `sale la pantalla de premio de la gema (${p2?.slice(0, 120)})`)
-    debe((await pendienteDe(v, gem.id)) === null, 'gema-cobrada', 'la parada deja de esperar la foto')
-    await foto(v.a, 'roma_premio_gema_desde_tus_recuerdos', 5000)
-    await limpiar(v)
+    debe(await v.hay('[data-recuerdos-entrada="foto"]') && !(await v.hay('[data-recuerdos-entrada="galeria"], [data-recuerdos-entrada="camara"]')), 'un-solo-selector', 'un solo selector de fotos (sin las tarjetas de cámara y galería)')
+    await subir(v, '[data-recuerdos-entrada="foto"]', jpeg(v.dia(col.dia), col.c))
+    await v.a.esp(3000)
+    debe((await v.a.evaluar(PREMIO)) === null, 'sin-premio', 'no sale ninguna pantalla de premio')
+    debe((await pendienteDe(v, col.id)) !== null, 'sigue-esperando', 'y la parada sigue esperando su foto (se gana desde HOY, la cámara o «Reclamar»)')
     await cerrarFicha(v)
-    // Una foto que no vale: se dice por qué (con el mensaje del servidor) y la parada sigue esperando.
-    debe(await prepararFicha(gem, 'pedazo'), 'ficha', 'la ficha vuelve a abrir')
-    await v.a.evaluar("(() => { window.__demo.siguienteFoto('otro_sitio'); document.querySelector('[data-recuerdos-abrir]')?.click(); return true })()")
-    await v.a.esp(900)
-    await subir(v, '[data-recuerdos-entrada="galeria"]', jpeg(v.dia(gem.dia)))
-    let error = null
-    for (let i = 0; i < 30; i++) { error = await v.texto('[data-recuerdos-error]'); if (/Esta foto no es/.test(error)) break; await v.a.esp(400) }
-    debe(/Esta foto no es/.test(error ?? ''), 'foto-que-no-vale', `si la foto no vale, se dice (${error})`)
-    debe((await pendienteDe(v, gem.id)) !== null, 'sigue-esperando', 'y la parada sigue esperando su foto')
-    await cerrarFicha(v)
-    // Lo que NO reclama: una parada de más adelante sin ver, o de antes del viaje.
-    const quien = await v.a.evaluar(`(async () => { const m = await import('/src/components/logros/visto/VistoFlujo.tsx'); const st = ${R}; const r = st.getState().route; st.getState().setDevSimulatedTodayIso('${v.dia(1)}'); const d = r.days.find((x) => x.dayNumber === 3); const s = d.stops.find((x) => !x.isBreak && !x.checkedInAt); const futura = m.paradaQueReclama(3, s.name); st.getState().setDevSimulatedTodayIso('2026-10-01'); const antes = m.paradaQueReclama(1, r.days[0].stops.find((x) => !x.isBreak).name); return { futura: futura === null, antes: antes === null } })()`)
-    debe(quien.futura && quien.antes, 'no-reclama', `una parada de otro día sin ver, o antes del viaje, no manda nada a los logros (${JSON.stringify(quien)})`)
 
     console.log('5. Desde el resumen del viaje')
     await limpiar(v)

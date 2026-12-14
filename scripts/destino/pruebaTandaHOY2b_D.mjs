@@ -174,7 +174,7 @@ await sec('6. Guardar en mi galería', async () => {
   const boton = fs.readFileSync('src/components/route/fotos/BotonGuardarEnGaleria.tsx', 'utf8')
   debe(/<BotonGuardarEnGaleria foto={foto.url}/.test(grande) && /Guardar en mi galería/.test(boton), '7', 'la foto en grande del álbum (FotoEnGrande, la de todos los álbumes) lleva [Guardar en mi galería] con la copia grande')
   const cam = fs.readFileSync('src/components/route/hoy/CamaraViaje.tsx', 'utf8')
-  debe(/BotonGuardarEnGaleria foto=\{archivo\}/.test(cam) && /Guardada en los recuerdos de hoy/.test(cam), '7', 'junto a «Guardada en los recuerdos de hoy» sale el botón')
+  debe(/data-camara-viaje="miniatura"/.test(cam) && /<FotoEnGrande foto=\{verFoto\}/.test(cam), '7', '(V103i) la miniatura del aviso de la cámara abre la foto en grande, que lleva [Guardar en mi galería]')
 })
 
 /* ───────────── 7. El Tempietto cerrado pasa a su mirador (motor) ───────────── */

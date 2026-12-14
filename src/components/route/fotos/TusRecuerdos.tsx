@@ -1,28 +1,33 @@
 import { useRef, useState } from 'react'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { fotosDelSitio, limiteDeFotos, subirFoto, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
+import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { abrirPase } from '../../../lib/pago'
+import { nombreDelPase } from '../../../lib/nombrePase'
+import { borrarFoto, fotosDelSitio, limiteDeFotos, subirFoto, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
 import { displayStopName } from '../../../lib/format'
 import { usePagoActivo } from '../../../lib/pago'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
+import { HojaOpciones } from '../../ui/HojaOpciones'
+import { CandadoRedondo } from '../../pase/Candado'
 import { FotoEnGrande } from './FotoEnGrande'
-import { fotoDeParada, paradaQueReclama, reclamarConRecuerdos } from '../../logros/visto/VistoFlujo'
 import { DORADO } from '../../ui/botonesOro'
 
 /**
  * «TUS RECUERDOS» EN LA FICHA DE UN SITIO (Tanda 10N6 §1f; `Piezas/Recuerdos Ficha`, propuesta A, con los textos de Eric del 27-oct).
  * Un bloque entre la cabecera de la ficha y las pestañas: sin fotos, «Tus recuerdos» + «Guarda tus fotos. Las verás también en tu álbum.» y el botón dorado [+ Añadir];
- * con fotos, sus miniaturas, «Tus recuerdos» + «3 fotos · También en tu álbum» y [Ver]. Al tocarlo se abre la hoja «Tus recuerdos»: las tarjetas «Hacer una foto» y «Elegir de la galería» y,
- * debajo, «Tus fotos · N». Las fotos van a la misma parada de ese día y al álbum del viaje (`subirFoto`, de `fotosViaje.ts`: nada cambia por dentro).
- * Sin pase, una foto por sitio: con una, «Cambiar la foto» sustituye a «Hacer una foto»; intentar guardar una segunda abre el aviso del pase (`abrirAvisoPase('segunda_foto')`).
- * (V93d) Una foto subida aquí también reclama la gema o el emblema oculto que la parada tenga pendiente (`paradaQueReclama`).
- * Sale siempre (también antes del viaje). Sustituye a la cámara que iba encima de la foto (`BotonFotoParada` ya no se monta en la ficha).
+ * con fotos, sus miniaturas, «Tus recuerdos» + «3 fotos · También en tu álbum» y [Ver]. Al tocarlo se abre la hoja «Tus recuerdos».
+ * (V103i, Design «Ficha de parada» › «TUS RECUERDOS») LA HOJA SOLO GUARDA FOTOS: «Tus fotos», las fotos en cuadritos y un cuadrito con «+» que abre el menú propio del móvil (Fototeca, Hacer foto, Seleccionar archivo: un selector de
+ * imagen sin forzar la cámara). Se puede subir cualquier foto: no se mira ni el sitio ni la fecha, y NO da gemas ni emblemas (se ganan en HOY, con la cámara de viaje y con «Reclamar con tus fotos»).
+ * Sin pase, una foto por sitio («Tus fotos · 0/1» y, con 1/1, un cuadrito con candado en lugar del «+»). En grande, papelera y cruz: borrar la quita también del álbum (son la misma foto, `trip_photos`).
+ * Sale siempre (también antes del viaje).
  */
 
 const ORO = DORADO
 const ICONO_FOTOS = 'M8 8h12v12H8zM4 16V4h12M11 17l3-3.5 2.5 2.5 1.5-2 2 2.5'
+/** Los cuadritos de la hoja (Design: 104×104, esquinas de 18). */
+const CUADRITO = { width: 104, height: 104, borderRadius: 18 } as const
+const CUADRITO_DE_RAYAS = { ...CUADRITO, border: '1.5px dashed rgba(142,104,32,.45)', background: '#FBF3E2' } as const
 
 /** «1 foto» / «3 fotos». */
 export const cuantasFotos = (n: number): string => `${n} ${n === 1 ? 'foto' : 'fotos'}`
@@ -37,9 +42,9 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
   const [subiendo, setSubiendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [grande, setGrande] = useState<FotoViaje | null>(null)
-  const camara = useRef<HTMLInputElement>(null)
-  const galeria = useRef<HTMLInputElement>(null)
-  const cambiar = useRef<HTMLInputElement>(null)
+  // (V99) Lo que se borra desaparece en el toque; se borra por detrás y, si no se puede, vuelve.
+  const [borradas, setBorradas] = useState<string[]>([])
+  const selector = useRef<HTMLInputElement>(null)
 
   if (!route) return null
   // El día de las fotos: el de la ficha; si la ficha se abre fuera de un día (EXPLORAR), el día de la ruta donde ya está este sitio, o el primero.
@@ -50,42 +55,44 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
   if (!dia) return null
   void conPase
   const sinPase = limiteDeFotos().porParada !== null
-  const delSitio = fotosDelSitio(fotos, dia.dayNumber, stopName)
+  const delSitio = fotosDelSitio(fotos, dia.dayNumber, stopName).filter((f) => !borradas.includes(f.id))
   const n = delSitio.length
-  const yaTieneLaSuya = sinPase && n >= 1
+  const llena = sinPase && n >= 1
   const destino = route.destination
+  const pase = nombreDelPase(destino)
 
   async function alElegir(event: React.ChangeEvent<HTMLInputElement>) {
     const elegidas = Array.from(event.target.files ?? [])
     event.target.value = ''
     if (elegidas.length === 0 || !route || !dia) return
-    // Sin pase, una sola por sitio: de varias se guarda la primera y las demás piden el pase.
+    // Sin pase, una sola por sitio (el selector ya no deja varias; por si el móvil las da igual, se guarda la primera).
     const archivos = sinPase ? elegidas.slice(0, 1) : elegidas
-    if (sinPase && elegidas.length > 1) abrirAvisoPase('segunda_foto', { destino })
     setSubiendo(true)
     setError(null)
     let fallo: string | null = null
     for (const file of archivos) {
-      // Sin red el álbum puede fallar: la foto de los logros se manda igual (el álbum es aparte).
+      // (V103i) Solo se guarda: ni se mira el sitio ni la fecha, ni se manda nada al servidor de los logros.
       const { error: motivo } = await subirFoto({ tripId: route.id, dayId: dia.id, dayNumber: dia.dayNumber, stopName, file }).catch(() => ({ error: 'No hemos podido guardar la foto. Inténtalo de nuevo.' }))
       if (motivo) fallo = motivo
     }
-    // (V93d §1) La misma foto reclama la gema o el emblema oculto que la parada tenga esperando (antes se hacía desde la tira de debajo de la parada).
-    const reclama = paradaQueReclama(dia.dayNumber, stopName)
-    const logro = reclama ? await reclamarConRecuerdos(reclama, archivos) : null
     setSubiendo(false)
-    setError(logro?.mensaje ?? fallo)
-    // Lo ganado sale con su pantalla: la hoja se cierra para que no quede nada debajo ni encima.
-    if (logro?.gano) setAbierta(false)
+    setError(fallo)
   }
 
-  /** «Hacer una foto»: si la parada espera una foto para su gema o su emblema, la cámara de la app (con la hora y el sitio de ahora, como hacía la tira); si no, la del móvil, como siempre. */
-  function hacerFoto() {
-    const reclama = dia ? paradaQueReclama(dia.dayNumber, stopName) : null
-    if (reclama && (reclama.falta === 'sorpresa' || reclama.falta === 'pedazo')) {
-      setAbierta(false)
-      fotoDeParada(reclama.parada, reclama.falta, reclama.fotoDentro)
-    } else camara.current?.click()
+  // Borrar es borrar la foto del viaje (`trip_photos`): desaparece de aquí y del álbum. Lo que ya se ganó con ella se queda.
+  async function borrar(foto: FotoViaje) {
+    setGrande(null)
+    setBorradas((q) => [...q, foto.id])
+    const motivo = await borrarFoto(foto)
+    if (!motivo) return
+    setBorradas((q) => q.filter((id) => id !== foto.id))
+    avisarFallo(motivo)
+  }
+
+  // La página del pase se abre debajo de las hojas: se cierra la hoja antes.
+  function verElPase() {
+    setAbierta(false)
+    abrirPase(destino)
   }
 
   const miniaturas = delSitio.slice(0, 3)
@@ -140,25 +147,40 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
 
       {abierta && (
         <HojaOpciones etiqueta={displayStopName(stopName)} titulo="Tus recuerdos" onCerrar={() => setAbierta(false)} datos="tus-recuerdos">
-          {yaTieneLaSuya ? (
-            <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.camara} titulo="Cambiar la foto" linea="Sustituye la que tienes de este sitio" datos="cambiar-foto" flecha onClick={() => cambiar.current?.click()} deshabilitada={subiendo} />
-          ) : (
-            <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.camara} titulo="Hacer una foto" linea="Con la cámara de la app" datos="hacer-foto" flecha onClick={hacerFoto} deshabilitada={subiendo} />
-          )}
-          <OpcionTarjeta
-            tono="arena"
-            icono={ICONOS_OPCION.galeria}
-            titulo="Elegir de la galería"
-            linea={yaTieneLaSuya ? `Una segunda foto, con el Pase ${destino}` : 'Solo fotos de tu viaje'}
-            datos="elegir-galeria"
-            flecha
-            deshabilitada={subiendo}
-            onClick={() => {
-              // Sin pase y con su foto, otra sería la segunda: el aviso del pase (para cambiarla por la nueva está «Cambiar la foto»).
-              if (yaTieneLaSuya) abrirAvisoPase('segunda_foto', { destino })
-              else galeria.current?.click()
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            <span data-recuerdos-cuenta style={{ font: "600 12px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#6F4E37', textTransform: 'uppercase' }}>
+              Tus fotos · {sinPase ? `${Math.min(n, 1)}/1` : n}
+            </span>
+            {sinPase && n === 0 && (
+              <button type="button" onClick={verElPase} data-recuerdos-pase="linea" className="zona-toque flex items-center gap-[7px] self-start border-0 bg-transparent p-0 text-left" style={{ font: "600 13.5px/1.35 'Geist'", color: '#8E6820' }}>
+                <CandadoRedondo diametro={20} />
+                <span>
+                  Guarda recuerdos ilimitados con el <u>{pase}</u>
+                </span>
+              </button>
+            )}
+          </div>
+          <div data-recuerdos-rejilla className="flex flex-wrap gap-2.5">
+            {delSitio.map((foto) => (
+              <button key={foto.id} type="button" data-foto-recuerdo onClick={() => setGrande(foto)} aria-label="Ver la foto en grande" className="relative block flex-none overflow-hidden bg-bg-hover" style={{ ...CUADRITO, border: 0, boxShadow: '0 8px 16px -12px rgba(28,34,48,.5)' }}>
+                {urlParaMostrar(foto) ? <ImagenConFundido src={urlParaMostrar(foto)} fondo="transparent" loading="lazy" /> : null}
+              </button>
+            ))}
+            {llena ? (
+              <button type="button" onClick={verElPase} data-recuerdos-pase="cuadrito" className="flex flex-none flex-col items-center justify-center gap-[7px] px-2 text-center" style={{ ...CUADRITO_DE_RAYAS, font: "600 12px/1.25 'Geist'", color: '#8E6820' }}>
+                <CandadoRedondo diametro={30} />
+                <span>
+                  Más fotos con el <u>{pase}</u>
+                </span>
+              </button>
+            ) : (
+              <button type="button" onClick={() => selector.current?.click()} data-recuerdos-mas aria-label="Añadir una foto" disabled={subiendo} className="flex flex-none items-center justify-center disabled:opacity-60" style={CUADRITO_DE_RAYAS}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            )}
+          </div>
           {subiendo && (
             <p data-recuerdos-subiendo className="px-1 text-[13px] text-text-soft">
               Subiendo…
@@ -169,24 +191,11 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
               {error}
             </p>
           )}
-          {n > 0 && (
-            <div className="mt-1 flex flex-col gap-2">
-              <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37', textTransform: 'uppercase' }}>Tus fotos · {n}</span>
-              <div className="grid grid-cols-3 gap-2">
-                {delSitio.map((foto) => (
-                  <button key={foto.id} type="button" data-foto-recuerdo onClick={() => setGrande(foto)} aria-label="Ver la foto en grande" className="relative block aspect-square w-full overflow-hidden bg-bg-hover" style={{ borderRadius: 16 }}>
-                    {urlParaMostrar(foto) ? <ImagenConFundido src={urlParaMostrar(foto)} fondo="transparent" loading="lazy" /> : null}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </HojaOpciones>
       )}
-      <input ref={camara} type="file" accept="image/*" capture="environment" onChange={alElegir} className="hidden" data-recuerdos-entrada="camara" />
-      <input ref={galeria} type="file" accept="image/*" multiple onChange={alElegir} className="hidden" data-recuerdos-entrada="galeria" />
-      <input ref={cambiar} type="file" accept="image/*" onChange={alElegir} className="hidden" data-recuerdos-entrada="cambiar" />
-      <FotoEnGrande foto={grande} onCerrar={() => setGrande(null)} />
+      {/* El menú propio del móvil (sin `capture`): Fototeca, Hacer foto o Seleccionar archivo. */}
+      <input ref={selector} type="file" accept="image/*" multiple={!sinPase} onChange={alElegir} className="hidden" data-recuerdos-entrada="foto" />
+      <FotoEnGrande foto={grande} onCerrar={() => setGrande(null)} onBorrar={(f) => void borrar(f)} />
     </>
   )
 }

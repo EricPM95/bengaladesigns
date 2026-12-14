@@ -565,6 +565,45 @@ async function listarFotosDeLaNube(tripId: string): Promise<FotoViaje[]> {
 }
 
 /**
+ * (V103i, «Cambiar» / «Elegir parada» del aviso de la cámara) LA FOTO PASA A OTRA PARADA DEL MISMO DÍA (o a ninguna). La tabla `trip_photos` no deja modificar filas (0018: solo leer, crear y borrar), así que sin migración se
+ * hace así: se crea la fila nueva (el MISMO archivo, la misma hora) con sus datos (`trip_photo_meta`) y después se borra la fila vieja. En ese orden: si algo falla, la foto no se pierde. El archivo no se toca.
+ * Consultas a Supabase: SOLO cuando la persona cambia una foto de parada: 1 lectura de sus datos, 1-2 altas y 1 borrado (menos de 1 KB en total). Nada en bucle.
+ */
+export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | null): Promise<ResultadoSubida> {
+  const ERROR = 'No se ha podido cambiar la foto de sitio. Inténtalo de nuevo.'
+  if (!supabase) return { foto: null, error: SIN_CUENTA }
+  try {
+    const userId = await bootstrapTraveler()
+    const { data: meta } = await supabase.from('trip_photo_meta').select('taken_at, lat, lng, con_camara').eq('photo_id', foto.id).maybeSingle()
+    const { data, error } = await supabase
+      .from('trip_photos')
+      .insert({ user_id: userId, trip_id: foto.tripId, day_id: foto.dayId, day_number: foto.dayNumber, stop_name: stopName, storage_path: foto.storagePath, width: foto.width, height: foto.height, bytes: foto.bytes, created_at: foto.createdAt })
+      .select(COLUMNAS)
+      .single()
+    if (error || !data) {
+      console.warn('[fotos] no se pudo cambiar de sitio:', error?.message)
+      return { foto: null, error: ERROR }
+    }
+    if (meta) {
+      const { error: errorDatos } = await supabase.from('trip_photo_meta').insert({ photo_id: (data as Fila).id, user_id: userId, ...(meta as object) })
+      if (errorDatos) console.warn('[fotos] no se pudieron guardar los datos de la foto:', errorDatos.message)
+    }
+    const { error: errorBorrado } = await supabase.from('trip_photos').delete().eq('id', foto.id)
+    if (errorBorrado) {
+      console.warn('[fotos] no se pudo quitar la fila vieja:', errorBorrado.message)
+      // Mejor la foto donde estaba que dos veces: se quita la nueva.
+      await supabase.from('trip_photos').delete().eq('id', (data as Fila).id)
+      return { foto: null, error: ERROR }
+    }
+    avisarCambio()
+    return { foto: deFila(data as Fila, foto.url, foto.urlMin), error: null }
+  } catch (error) {
+    console.warn('[fotos] fallo cambiando la foto de sitio:', error)
+    return { foto: null, error: ERROR }
+  }
+}
+
+/**
  * Borra DE VERDAD la foto: primero el objeto del almacén y después la fila. Si falla el objeto, no
  * se toca la fila (la foto sigue ahí y se puede reintentar); si falla la fila, el reintento vuelve
  * a pedir el borrado del objeto, que es inocuo si ya no existe. Nunca queda una foto a medias sin

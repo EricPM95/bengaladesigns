@@ -323,7 +323,8 @@ const hojaSimple = (stop, { version = 'completa', extra = {}, voces } = {}) => {
 {
   const entradas = plano(aTexto(hojaSimple(fontana, { extra: { initialTab: 'tickets' } })))
   debe(/No necesitas entrada/.test(entradas) && /Bajar junto al agua/.test(entradas) && /2 €/.test(entradas), '5 fontana', `la pestaña Entradas de la Fontana no dice «No necesitas entrada · Bajar junto al agua · 2 €» (${entradas.slice(0, 500)})`)
-  debe(!/Reservar|Añádela|Desde \d|Zona junto a la fuente|Tu entrada/.test(entradas), '5 fontana', `la pestaña Entradas de la Fontana lleva [Reservar], «Añádela» o una entrada (${entradas.slice(0, 500)})`)
+  // (V103h) El Free Tour por Roma sale como una entrada más (con su «¿Ya la tienes? Añádela»): es de otra cosa y se aparta antes de mirar la Fontana.
+  debe(!/Reservar|Añádela|Desde \d|Zona junto a la fuente|Tu entrada/.test(entradas.replace(/Free Tour por[\s\S]*?Añádela/, '')), '5 fontana', `la pestaña Entradas de la Fontana lleva [Reservar], «Añádela» o una entrada (${entradas.slice(0, 500)})`)
   const resumen = plano(aTexto(hojaSimple(fontana)))
   debe(/Entradas/.test(resumen), '5 fontana', 'la ficha de la Fontana no tiene la pestaña «Entradas»')
   const coliseoTickets = plano(aTexto(hojaSimple(coliseoCat, { extra: { initialTab: 'tickets' } })))
