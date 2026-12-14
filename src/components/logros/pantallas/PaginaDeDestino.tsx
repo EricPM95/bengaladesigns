@@ -76,7 +76,7 @@ function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar:
   const lineaSecretos = lineaDeSecretos(datos.ciudad, datos.emblemas.total, datos.emblemas.encontrados, !grado)
   return (
     <>
-    <main style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <main className="sin-encoger" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', paddingBottom: 'calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* La cabecera: el color del destino y el sello principal en una tarjeta que sube sobre él. */}
       <div data-foto-de-destino={foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 170, background: foto ? `center/cover url(${foto})` : (FONDO_DE_DESTINO[datos.destino] ?? FONDO_POR_DEFECTO) }} />
       <div style={{ margin: '-56px 16px 0', position: 'relative', borderRadius: 24, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', padding: '12px 14px 14px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 18px 30px -22px rgba(28,34,48,.6)' }}>

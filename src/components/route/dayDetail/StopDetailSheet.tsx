@@ -18,13 +18,13 @@ import { aparcarDe, catalogoEnMemoria, fetchDestinationPlaces, mapsConsultaDe, p
 import { StopsMapView, type StopsMapMarker } from '../../map/StopsMapView'
 import { HowToGetThereSheet } from '../today/HowToGetThereSheet'
 import { Spinner } from '../../ui/Spinner'
-import { createPortal } from 'react-dom'
 import { PestanaLogros, useLogrosDeLaFicha } from '../../logros/ficha/PestanaLogros'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { FreeTourIcon, MoonIcon } from '../../ui/TimeIcons'
 import { withoutLeadingEmoji } from '../../../lib/stopKind'
 import { DateNoticeSmallIcon } from '../DateNoticeIcons'
 import { StopEntradasTab } from '../reservas/StopReservation'
+import { FreeTourEnEntradas, freeTourDelSitio } from '../reservas/FreeTourEnEntradas'
 import { useStopEntradas } from '../reservas/useStopEntradas'
 import { ActividadesDelSitio } from '../reservas/ActividadesDelSitio'
 import { useActividadesCerca } from '../../../lib/civitatis'
@@ -127,10 +127,17 @@ function lineasDe(texto: string | null | undefined): string[] {
 export function StopDetailSheet({ stop, initialTab = null, visitTime = null, city, dayNumber, dateIso, dayStops, isAnchor, onClose, externalContent, footerAction, onWantInside }: StopDetailSheetProps) {
   const huecoAlFinal = useHuecoAlFinal(32) // (Tanda 10N4 §0b) hueco para el lápiz y los logros
   const [tab, setTab] = useState<Tab>(initialTab ?? 'resumen')
-  // (LG1 §1) La pestaña «Logros»: las colecciones en las que está este sitio (sale solo si hay alguna) y, al tocar otro sitio de la lista, su ficha encima de esta.
+  // (LG1 §1) La pestaña «Logros»: las colecciones en las que está este sitio (sale solo si hay alguna).
   const tripIdLogros = useSyncStore((state) => state.activeTripId) ?? null
   const logros = useLogrosDeLaFicha(tripIdLogros, stop && !stop.isBreak ? stop.name : null)
-  const [sitioDeLogros, setSitioDeLogros] = useState<string | null>(null)
+  // (V103h) [+ Añadir] desde la colección abierta desde aquí: la ficha se cierra para que se vea la pantalla de añadir.
+  const cerrarFicha = useRef(onClose)
+  cerrarFicha.current = onClose
+  useEffect(() => {
+    const cerrar = () => cerrarFicha.current()
+    window.addEventListener('trazo:cerrar-ficha', cerrar)
+    return () => window.removeEventListener('trazo:cerrar-ficha', cerrar)
+  }, [])
   // Prompt 5: la foto real del lugar y su procedencia. Unsplash exige atribución visible allí donde
   // se muestra la foto; las de Wikipedia no la necesitan, por eso hace falta saber de cuál viene.
   const [photo, setPhoto] = useState<PlacePhoto | null>(null)
@@ -394,7 +401,10 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   }, [entradasDelSitio])
   // La API de consulta (parte 1, con el interruptor encendido): las actividades cerca del sitio, si no tiene entradas escritas a mano ni «No necesitas entrada». Nuestros sitios no traen el número de lugar de Google: se busca por coordenadas.
   const coordenadasDelSitio = dayStops.find((dayStop) => dayStop.id === stop?.id)?.coordinates
-  const actividadesCerca = useActividadesCerca(coordenadasDelSitio?.lat, coordenadasDelSitio?.lng, Boolean(stop) && !stop?.isFreeTour && !hasEntradas && sinEntrada == null)
+  const actividadesDeCerca = useActividadesCerca(coordenadasDelSitio?.lat, coordenadasDelSitio?.lng, Boolean(stop) && !stop?.isFreeTour && !hasEntradas && sinEntrada == null)
+  // (V103h) El Free Tour que pasa por este sitio es una opción más de «Entradas» (la última). Si entre las actividades de cerca viene un free tour, sobra: ya está.
+  const freeTour = freeTourDelSitio(infoDestino, stop)
+  const actividadesCerca = freeTour ? actividadesDeCerca.filter((a) => !/free ?tour/i.test(a.nombre)) : actividadesDeCerca
   const hasTickets = hasEntradas || ticketInfo.length > 0 || sinEntrada != null || actividadesCerca.length > 0
   // Free Tour: 3 tips nativos del pipeline (persuasivo/propina/práctico), nunca bajo demanda.
   // Ancla: tips reales con búsqueda web (0-3, práctico/secreto), ver anchorTipsApi.ts. Parada
@@ -422,8 +432,8 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   // sale con su texto de "todavía no". El Free Tour sigue con las suyas.
   // «Entradas» (PARA_CODE_NAVONA 6) nunca sale en un sitio de acceso libre, salvo que esté en el recorrido de un Free
   // Tour, una visita guiada o una actividad: entonces sí, y en ella va ese tour o esa visita.
-  // La pestaña «Entradas» solo sale en sitios con entradas en los datos (o en el recorrido de un Free Tour), o con su «No necesitas entrada» (la tasa de la Fontana de Trevi).
-  const showTickets = hasEntradas || Boolean(stop?.inFreeTour) || sinEntrada != null || actividadesCerca.length > 0
+  // La pestaña «Entradas» sale en sitios con entradas en los datos o que se ven en el Free Tour (V103h: aunque no tengan entradas propias), o con su «No necesitas entrada» (la tasa de la Fontana de Trevi).
+  const showTickets = hasEntradas || freeTour != null || sinEntrada != null || actividadesCerca.length > 0
   const hayLogros = logros.tarjetas.length > 0
   const visibleTabs: Tab[] = stop?.isFreeTour ? ['resumen', ...(hasTickets ? (['tickets'] as const) : []), ...(hasTips ? (['tips'] as const) : [])] : ['resumen', ...(showTickets ? (['tickets'] as const) : []), 'tips', ...(hayLogros ? (['logros'] as const) : [])]
   // Si el tab guardado quedó en uno que ya no está visible (p.ej. se abrió otro lugar sin ese
@@ -568,7 +578,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                 {!stop.isBreak && <TusRecuerdos stopName={stop.name} dayNumber={dayNumber} />}
   
                 <FichaPestanas<Tab>
-                  pestanas={([{ id: 'resumen', label: 'Resumen' }, { id: 'tickets', label: 'Entradas' }, { id: 'tips', label: 'Tips' }, { id: 'logros', label: 'Logros' }] as const).filter((item) => visibleTabs.includes(item.id)).map((item) => ({ id: item.id as Tab, label: item.label, numero: item.id === 'tickets' ? (entradasDelSitio?.entradas.length ?? 0) + actividadesCerca.length : undefined }))}
+                  pestanas={([{ id: 'resumen', label: 'Resumen' }, { id: 'tickets', label: 'Entradas' }, { id: 'tips', label: 'Tips' }, { id: 'logros', label: 'Logros' }] as const).filter((item) => visibleTabs.includes(item.id)).map((item) => ({ id: item.id as Tab, label: item.label, numero: item.id === 'tickets' ? (entradasDelSitio?.entradas.length ?? 0) + actividadesCerca.length + (freeTour ? 1 : 0) : undefined }))}
                   activa={activeTab}
                   onPick={setTab}
                 />
@@ -714,25 +724,11 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   
                 {activeTab === 'tickets' && (
                   <div className="flex flex-col gap-3">
-                    {/* El Free Tour que recorre este sitio. */}
-                    {stop.inFreeTour && (
-                      <div className={`${TARJETA_DE_FICHA} p-4`}>
-                        <p className="font-display text-[19px] leading-[1.1] text-text">{stop.inFreeTour.name}</p>
-                        <p className="mt-1.5 text-[13px] leading-[1.5] text-text/72">
-                          Este sitio forma parte de su recorrido
-                          {stop.inFreeTour.durationMinutes ? `, de ${formatDuration(stop.inFreeTour.durationMinutes)}` : ''}
-                          {stop.inFreeTour.meetingPoint ? `. Sale de ${stop.inFreeTour.meetingPoint}` : ''}.
-                        </p>
-                        {stop.inFreeTour.url && (
-                          <a href={stop.inFreeTour.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-small font-semibold text-accent underline">
-                            Ver el Free Tour
-                          </a>
-                        )}
-                      </div>
-                    )}
                     {/* Las entradas de los datos (Tanda 6n): una debajo de otra, con [Reservar] y «¿Ya la tienes? Añádela». Un sitio con tasa en vez de entrada lleva «No necesitas entrada» (Tanda 6y4). */}
                     {(hasEntradas || sinEntrada) && <StopEntradasTab stop={stop} sinEntrada={sinEntrada} />}
                     {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} />}
+                    {/* (V103h) El Free Tour, al final del todo (si no hay nada más, solo); reservado, «Tu entrada» arriba. */}
+                    {freeTour && <FreeTourEnEntradas tour={freeTour} info={infoDestino} ciudad={city} />}
                     {/* El Free Tour de la ruta: su ticketInfo, como hasta ahora. */}
                     {stop.isFreeTour && ticketInfo.length > 0 && (
                       <div className={`${TARJETA_DE_FICHA} p-4`}>
@@ -749,7 +745,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                   </div>
                 )}
   
-                {activeTab === 'logros' && hayLogros && <PestanaLogros datos={logros} nombreDelSitio={stop.name} abrirSitio={setSitioDeLogros} />}
+                {activeTab === 'logros' && hayLogros && <PestanaLogros datos={logros} nombreDelSitio={stop.name} />}
 
                 {activeTab === 'tips' && (
                   <div className="space-y-2">
@@ -779,20 +775,6 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                 {footerAction.label}
               </button>
             </div>
-          )}
-
-          {/* (LG1 §1) Al tocar un sitio de la pestaña «Logros», su ficha encima de esta (con su botón Volver). */}
-          {sitioDeLogros && createPortal(
-            <StopDetailSheet
-              stop={{ id: `logros-${sitioDeLogros}`, name: sitioDeLogros, category: 'Lugar', hours: null, durationMinutes: 60, photoUrl: '', description: '', tips: [], purchase: null }}
-              city={city}
-              dayNumber={null}
-              dateIso={null}
-              dayStops={[]}
-              isAnchor={false}
-              onClose={() => setSitioDeLogros(null)}
-            />,
-            document.body,
           )}
 
           {/* (V20) «Un dato está mal» desde la ficha: «Cuéntanos» se abre con el sitio ya puesto. */}

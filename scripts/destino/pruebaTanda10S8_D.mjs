@@ -116,11 +116,9 @@ async function pasada(version) {
     if (sin) {
       await ev(`document.querySelector(${JSON.stringify(fila(base.nombre) + ' [data-anadir-doc]')})?.click(); true`)
       await a.esp(900)
-      const aviso = await ev("(document.querySelector('[data-aviso-pase]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/guardas tu entrada y la tienes a mano en la puerta, aunque no haya internet/.test(aviso) && /Pase Roma/.test(aviso), 'aviso entrada', `el aviso de la entrada dice lo que toca (${aviso.slice(0, 160)})`)
-      debe(/Ver el Pase Roma/.test(aviso), 'aviso entrada', '…con su botón para ver el pase')
-      await a.captura(path.join(SALIDA, `10s8_d_aviso_entrada_375.jpg`)).catch(() => {})
-      await ev("(() => { const d = document.querySelector('[data-aviso-pase]')?.closest('[role=dialog]'); d?.querySelector('button[aria-label=Cerrar]')?.click(); return true })()")
+      // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+      debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'aviso', 'sin pase, el botón abre directamente la página del pase (V103h)')
+      await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
       await a.esp(500)
     }
 
@@ -188,10 +186,9 @@ async function pasada(version) {
     if (sin) {
       await ev(`document.querySelector('[data-blk="aloj"] [data-anadir-doc]')?.click(); true`)
       await a.esp(900)
-      const aviso = await ev("(document.querySelector('[data-aviso-pase]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/guardas tu reserva y tienes la dirección, las horas y el teléfono a mano, aunque no haya internet/.test(aviso) && /Pase Roma/.test(aviso), 'aviso aloj', `el aviso del alojamiento dice lo que toca (${aviso.slice(0, 170)})`)
-      await a.captura(path.join(SALIDA, `10s8_d_aviso_alojamiento_375.jpg`)).catch(() => {})
-      await ev("(() => { const d = document.querySelector('[data-aviso-pase]')?.closest('[role=dialog]'); d?.querySelector('button[aria-label=Cerrar]')?.click(); return true })()")
+      // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+      debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'aviso', 'sin pase, el botón abre directamente la página del pase (V103h)')
+      await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
       await a.esp(500)
     }
 

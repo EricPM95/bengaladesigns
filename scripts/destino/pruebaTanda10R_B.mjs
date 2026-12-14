@@ -119,11 +119,9 @@ async function pasada(version) {
     if (sin) {
       await ev(`document.querySelector(${JSON.stringify(fila + ' [data-anadir-doc]')})?.click(); true`)
       await a.esp(900)
-      const aviso = await ev("(document.querySelector('[data-aviso-pase]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/guardas el billete de tu excursión y lo tienes a mano en el punto de encuentro, aunque no haya internet/.test(aviso) && /Pase Roma/.test(aviso), 'aviso', `el aviso dice lo que toca (${aviso.slice(0, 170)})`)
-      debe(/Ver el Pase Roma/.test(aviso), 'aviso', '…con [Ver el Pase Roma]')
-      await a.captura(path.join(SALIDA, `10r_reservas_excursion_aviso_375.jpg`)).catch(() => {})
-      await ev("(() => { const d = document.querySelector('[data-aviso-pase]')?.closest('[role=dialog]'); d?.querySelector('button[aria-label=Cerrar]')?.click(); return true })()")
+      // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+      debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'aviso', 'sin pase, el botón abre directamente la página del pase (V103h)')
+      await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
       await a.esp(500)
     }
 

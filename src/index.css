@@ -514,3 +514,6 @@ body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia
 @keyframes estrella-titila { 0%, 100% { opacity: .1; } 50% { opacity: .9; } }
 .estrella-titila { opacity: .5; animation: estrella-titila 3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .estrella-titila { animation: none !important; } }
+
+/* (V103h §4) En una columna que se desliza, ningún bloque se encoge: uno con `overflow: hidden` se aplastaba y salía cortado (la tarjeta del pase al final de «Tus logros en Roma», en el iPhone). */
+.sin-encoger > * { flex-shrink: 0; }

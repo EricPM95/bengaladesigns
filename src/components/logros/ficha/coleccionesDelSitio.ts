@@ -28,7 +28,7 @@ export interface TarjetaDeColeccion {
   sitios: SitioDeTarjeta[]
 }
 
-const norma = (s: string): string => limpiarNombre(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const norma = (s: string): string => limpiarNombre(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Las colecciones en las que está el sitio de la ficha, con el estado de cada sitio. Vacío (la pestaña no sale) si el sitio no está en ninguna. */
 export function coleccionesDelSitio(estado: EstadoLogros | null, nombreDelSitio: string): TarjetaDeColeccion[] {

@@ -22,7 +22,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
   const abrirFicha = useHojasDeLogros((s) => s.abrirFicha)
   const enVitrina = new Set([...Object.values(g.vitrina.baldas).flatMap((b) => b.huecos)])
   return (
-    <main className="vt-oculto" data-todos style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <main className="vt-oculto sin-encoger" data-todos style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
       <CabeceraDeColeccion g={g} />
 
       {g.por_destino.length > 0 && (

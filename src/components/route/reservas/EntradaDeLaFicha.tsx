@@ -30,7 +30,7 @@ export function banderasDeIdiomas(idiomas: readonly string[] | null | undefined)
   return { banderas: paises.slice(0, 3), mas: Math.max(0, paises.length - 3) + sinBandera }
 }
 
-function BanderasDeIdioma({ idiomas }: { idiomas: readonly string[] | null | undefined }) {
+export function BanderasDeIdioma({ idiomas }: { idiomas: readonly string[] | null | undefined }) {
   const { banderas, mas } = banderasDeIdiomas(idiomas)
   if (banderas.length === 0) return null
   return (
@@ -153,7 +153,7 @@ export function HoraQueTeRecomendamos({ recomendada }: { recomendada: HoraRecome
 
 const TONOS_DE_CAJA = { verde: { fondo: '#E8F3EA', titulo: '#1F6B3A', texto: '#3F6B4E' }, oro: { fondo: '#F3E6C8', titulo: '#6E5018', texto: '#6E5018' }, gris: { fondo: '#F7F1E4', titulo: '#1C2230', texto: '#5F6470' } } as const
 
-const Estrella = () => (
+export const Estrella = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="#C99A44" aria-hidden="true">
     <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />
   </svg>

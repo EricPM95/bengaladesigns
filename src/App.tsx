@@ -40,7 +40,6 @@ const CompartidoHost = hostPerezoso(() => import('./components/compartir/Compart
 const HojaResumenVuelo = hostPerezoso(() => import('./components/route/reservas/HojaResumenVuelo'), 'HojaResumenVuelo')
 const RehacerRuta = hostPerezoso(() => import('./components/route/RehacerRuta'), 'RehacerRuta')
 const AvisosHost = hostPerezoso(() => import('./components/avisos/AvisosHost'), 'AvisosHost')
-const AvisoPaseHost = hostPerezoso(() => import('./components/pase/AvisoPase'), 'AvisoPaseHost')
 const SinPasePrueba = hostPerezoso(() => import('./components/pase/SinPasePrueba'), 'SinPasePrueba')
 const AvisoInstalar = hostPerezoso(() => import('./components/logros/AvisoInstalar'), 'AvisoInstalar')
 const UnirseHost = hostPerezoso(() => import('./components/cuenta/HojaUnirse'), 'UnirseHost')
@@ -174,9 +173,6 @@ function App() {
       </PiezaSegura>
       <PiezaSegura nombre="ListaDelPaseHost">
         <ListaDelPaseHost />
-      </PiezaSegura>
-      <PiezaSegura nombre="AvisoPaseHost">
-        <AvisoPaseHost />
       </PiezaSegura>
       <PiezaSegura nombre="SinPasePrueba">
         <SinPasePrueba />

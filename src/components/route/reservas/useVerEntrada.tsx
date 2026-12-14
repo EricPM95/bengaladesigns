@@ -112,5 +112,6 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno }
   )
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.
   const sinNadaQueHacer = docs.length === 0 && (cubiertaPorElDueno || !mia)
-  return { texto: sinNadaQueHacer ? null : docs.length > 0 ? 'Ver entrada' : '+ Subir tu entrada', alPulsar, nodos }
+  // (V103h) Sin pase, el propio botón dice por qué lleva a la página del pase.
+  return { texto: sinNadaQueHacer ? null : docs.length > 0 ? 'Ver entrada' : estadoDelPaseParaDocumentos() === 'sin' ? '+ Subir tu entrada · con el Pase' : '+ Subir tu entrada', alPulsar, nodos }
 }

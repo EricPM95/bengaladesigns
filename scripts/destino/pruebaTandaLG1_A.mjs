@@ -26,9 +26,10 @@ const API = modulo('/src/components/logros/momentos/api.ts')
   const f = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
   debe(/type Tab = 'resumen' \| 'tickets' \| 'tips' \| 'logros'/.test(f), 'StopDetailSheet: el tipo de pestaña no incluye «logros»')
   debe(/\{ id: 'logros', label: 'Logros' \}/.test(f) && /\(hayLogros \? \(\['logros'\] as const\) : \[\]\)/.test(f), 'StopDetailSheet: «Logros» tiene que ser la cuarta pestaña y salir solo si hay colecciones')
-  debe(/<PestanaLogros /.test(f) && /sitioDeLogros/.test(f), 'StopDetailSheet: falta montar PestanaLogros o la ficha del sitio tocado')
+  debe(/<PestanaLogros /.test(f), 'StopDetailSheet: falta montar PestanaLogros')
   const p = leer('src/components/logros/ficha/PestanaLogros.tsx')
-  debe(/usePasePintable/.test(p) && /abrirAvisoPase\('logros'/.test(p) && /grayscale\(1\)/.test(p), 'PestanaLogros: la regla de gratis o pase tiene que ser la de la hoja de logros')
+  // (V103h, Design «Ficha de parada») Las colecciones son tarjetas que abren la pantalla grande; sin pase, la tarjeta del pase debajo.
+  debe(/usePasePintable/.test(p) && /data-logros-pase/.test(p), 'PestanaLogros: sin pase, la tarjeta del pase')
   debe(/pedirEstado\(/.test(p) && !/fetch\(/.test(p), 'PestanaLogros: los datos tienen que salir de pedirEstado (los mismos que la hoja)')
   debe(/<Insignia coleccion=\{t\.id\}/.test(p), 'PestanaLogros: la insignia con sus pedazos (Insignia, que en Lanzarote es la pieza de gajos)')
   const h = leer('src/components/logros/momentos/HojaLogros.tsx')
@@ -96,10 +97,8 @@ const pestanas = (a) => a.evaluar("Array.from(document.querySelectorAll('[data-f
 const cerrarFicha = async (a) => { await a.evaluar("(() => { const f = Array.from(document.querySelectorAll('[data-ficha-panel]')).map((p) => p.closest('.fixed')).filter(Boolean); const v = f.at(-1)?.querySelector('[aria-label=Volver]'); v?.click(); return true })()"); await esp(900) }
 const leerPestana = (a) => a.evaluar(`(() => {
   const r = document.querySelector('[data-pestana-logros]'); if (!r) return null
-  return { titulo: r.querySelector('[data-logros-titulo]')?.textContent ?? null, cerrada: Boolean(r.querySelector('[data-logros-cerrados]')),
-    tarjetas: Array.from(r.querySelectorAll('[data-logros-coleccion]')).map((c) => ({ id: c.dataset.logrosColeccion, abierta: c.dataset.abierta === '1', nombre: c.querySelector('[data-logros-nombre]')?.textContent, cuenta: c.querySelector('[data-logros-cuenta]')?.textContent, faltan: c.querySelector('[data-logros-faltan]')?.textContent ?? null,
-      insignia: Boolean(c.querySelector('svg, img, canvas, [data-gajos], [data-insignia], [data-hueco-insignia]')),
-      sitios: Array.from(c.querySelectorAll('[data-sitio-de-lista]')).map((s) => ({ id: s.dataset.sitioDeLista, estado: s.dataset.estado, texto: s.innerText.replace(/\\s+/g, ' ').trim() })) })) }
+  return { titulo: r.querySelector('[data-logros-titulo]')?.textContent ?? null, pase: Boolean(r.querySelector('[data-logros-pase]')),
+    tarjetas: Array.from(r.querySelectorAll('[data-logros-coleccion]')).map((c) => ({ id: c.dataset.logrosColeccion, gema: c.dataset.gema, nombre: c.querySelector('[data-logros-nombre]')?.textContent, cuenta: c.querySelector('[data-logros-cuenta]')?.textContent, insignia: Boolean(c.querySelector('svg, img, canvas, [data-gajos], [data-insignia], [data-hueco-insignia]')) })) }
 })()`)
 
 async function pasada(destino, sitio, imagen) {
@@ -129,74 +128,32 @@ async function pasada(destino, sitio, imagen) {
       if (!t) continue
       const ganados = c.sitios.filter((s) => vistos(c.id, s)).length
       debe(t.nombre === c.nombre, `${destino}/${c.id}: nombre «${t.nombre}» ≠ «${c.nombre}»`)
-      debe(t.cuenta === `${ganados} de ${c.sitios.length}`, `${destino}/${c.id}: «${t.cuenta}» ≠ «${ganados} de ${c.sitios.length}»`)
-      debe(t.insignia, `${destino}/${c.id}: la tarjeta no lleva la insignia`)
-      // (LG1: la primera tarjeta salía abierta → HOY2b 8c: TODAS cerradas al abrir → decisión de Eric, 5-nov.) Se abre al tocarla y entonces se comprueba por dentro.
-      debe(t.abierta === false && t.sitios.length === 0, `${destino}/${c.id}: al abrir la pestaña TODAS las tarjetas salen cerradas (decisión de Eric, 5-nov)`)
-      await a.evaluar(`document.querySelector('[data-logros-coleccion="${c.id}"] > button')?.click(); true`)
-      await esp(500)
-      const pa = await leerPestana(a)
-      const ta = pa.tarjetas.find((x) => x.id === c.id)
-      if (ta?.abierta) {
-        const t = ta
-        const faltan = c.sitios.length - ganados
-        debe(t.faltan === (faltan === 1 ? 'Te falta 1 sitio' : `Te faltan ${faltan} sitios`), `${destino}/${c.id}: etiqueta «${t.faltan}»`)
-        debe(t.sitios.length === c.sitios.length, `${destino}/${c.id}: ${t.sitios.length} sitios en la lista, ${c.sitios.length} en los datos`)
-        debe(t.sitios.filter((s) => s.estado === 'visto').length === ganados && t.sitios.every((s) => s.estado !== 'visto' || /Visto/.test(s.texto)), `${destino}/${c.id}: los «Visto» no cuadran`)
-        const este = t.sitios.filter((s) => s.estado === 'este')
-        debe(este.length === 1 && este[0].id === sitio.id && /Estás aquí · te falta este/.test(este[0].texto), `${destino}/${c.id}: tiene que haber un solo «Estás aquí · te falta este» y ser ${sitio.id}`)
-        debe(t.sitios.filter((s) => s.estado === 'pendiente').every((s) => /Por ver/.test(s.texto)) && t.sitios.filter((s) => s.estado === 'pendiente').length === faltan - 1, `${destino}/${c.id}: los «Por ver» no cuadran`)
-        await a.evaluar(`document.querySelector('[data-logros-coleccion="${c.id}"] > button')?.click(); true`)
-        await esp(300)
-      } else debe(false, `${destino}/${c.id}: al tocar la tarjeta no se abre`)
+      debe(t.cuenta === `${ganados} DE ${c.sitios.length}`, `${destino}/${c.id}: «${t.cuenta}» ≠ «${ganados} DE ${c.sitios.length}»`)
+      debe(t.insignia && t.gema === 'por-ganar', `${destino}/${c.id}: la tarjeta lleva la insignia y «+1 gema» (${t.gema})`)
     }
-    // Las otras tarjetas se abren y se cierran.
-    if (n > 1) {
-      await a.evaluar("document.querySelectorAll('[data-logros-coleccion] > button')[1]?.click(); true")
-      await esp(500)
-      p = await leerPestana(a)
-      debe(p.tarjetas[1].abierta && p.tarjetas[1].faltan && p.tarjetas[1].sitios.length > 0, `${destino}: la segunda tarjeta no se abre al tocarla`)
-      await a.evaluar("document.querySelectorAll('[data-logros-coleccion] > button')[1]?.click(); true")
-      await esp(400)
-      p = await leerPestana(a)
-      debe(!p.tarjetas[1].abierta && p.tarjetas[1].sitios.length === 0, `${destino}: la segunda tarjeta no se pliega al volver a tocarla`)
-    }
-    // Captura de la pestaña (tarjeta primera abierta, bien a la vista).
-    await a.evaluar("(() => { const e = document.querySelector('[data-pestana-logros]'); e?.scrollIntoView({ block: 'start' }); let s = e?.parentElement; while (s && s.scrollHeight <= s.clientHeight + 2) s = s.parentElement; s?.scrollBy(0, -78); return true })()")
+    // Captura de la pestaña.
+    await a.evaluar("document.querySelector('[data-pestana-logros]')?.scrollIntoView({ block: 'start' }); true")
     await esp(900)
     await a.captura(path.join(SALIDA, `lg1_${imagen}_1.jpg`))
-
-    // 3b. Tocar un sitio de la lista abre SU ficha.
-    const otro = cols[0].sitios.find((s) => s !== sitio.id)
-    const nombreOtro = d.places.find((x) => x.id === otro).name
-    // (Al día con HOY2b 8c, decisión de Eric del 5-nov: las tarjetas salen TODAS cerradas, así que para tocar un sitio de la lista hay que abrir antes su tarjeta.)
-    await a.evaluar(`document.querySelector('[data-logros-coleccion="${cols[0].id}"]')?.dataset.abierta !== '1' && document.querySelector('[data-logros-coleccion="${cols[0].id}"] > button')?.click(); true`)
-    await esp(500)
-    await a.evaluar(`document.querySelector('[data-sitio-de-lista="${otro}"] button')?.click(); true`)
-    let abierta = false
-    for (let i = 0; i < 40 && !abierta; i++) {
+    // 3b. (V103h) Tocar una colección abre la pantalla grande, con este sitio marcado «Estás aquí».
+    await a.evaluar(`document.querySelector('[data-logros-coleccion="${cols[0].id}"]')?.click(); true`)
+    let aqui = null
+    for (let i = 0; i < 30 && !aqui; i++) {
       await esp(500)
-      abierta = await a.evaluar(`document.querySelectorAll('[data-ficha-panel] h1').length === 2 && Array.from(document.querySelectorAll('[data-ficha-panel] h1')).some((h) => h.textContent.trim().startsWith(${JSON.stringify(nombreOtro.slice(0, 12))}))`)
+      aqui = await a.evaluar("document.querySelector('[data-estas-aqui]')?.dataset.sitioDeFicha ?? null")
     }
-    debe(abierta, `${destino}: al tocar «${nombreOtro}» en la lista no se abre su ficha`)
-    await cerrarFicha(a) // vuelve a la ficha de antes
-    const sigue = await a.evaluar("document.querySelectorAll('[data-ficha-panel] h1').length")
-    debe(sigue === 1, `${destino}: tras volver de la ficha tocada tiene que quedar la de ${sitio.nombre} (${sigue} fichas abiertas)`)
+    debe(aqui === sitio.id, `${destino}: al tocar la colección se abre en grande con «Estás aquí» en ${sitio.id} (${aqui})`)
+    await a.evaluar("(() => { document.querySelector('[data-ficha-cuerpo]')?.closest('[role=dialog]')?.querySelector('[aria-label=Cerrar]')?.click(); return true })()")
+    await esp(900)
     await cerrarFicha(a)
 
-    // 3c. Con el sitio YA visto: «Visto» (verde con ✓) y ningún «Estás aquí».
+    // 3c. Con el sitio YA visto: «✓ Ya la tienes».
     const estadoVisto = estadoDe(d, (c, s) => s === sitio.id || unoDeTres(c, s))
     await abrirFicha(a, sitio.nombre, estadoVisto)
     await a.evaluar("Array.from(document.querySelectorAll('[data-ficha-pestanas] button')).find((b) => b.textContent.trim() === 'Logros')?.click(); true")
     await esp(1200)
-    // (HOY2b 8c: tarjetas cerradas al entrar) se abre la primera para ver sus sitios.
-    await a.evaluar("document.querySelector('[data-logros-coleccion] > button')?.click(); true")
-    await esp(500)
     p = await leerPestana(a)
-    const filaYo =p?.tarjetas[0]?.sitios.find((s) => s.id === sitio.id)
-    debe(filaYo?.estado === 'visto' && /Visto/.test(filaYo.texto) && !p.tarjetas.some((t) => t.sitios.some((s) => s.estado === 'este')), `${destino}: con ${sitio.nombre} ya visto tiene que decir «Visto» y no «Estás aquí» (${JSON.stringify(filaYo)})`)
-    const verde = await a.evaluar(`(() => { const e = document.querySelector('[data-sitio-de-lista="${sitio.id}"]'); if (!e) return null; const marca = e.lastElementChild; return { marca: marca.textContent.trim(), fondo: getComputedStyle(marca).backgroundColor, texto: getComputedStyle(e.querySelector('span:nth-child(2) span:nth-child(2)') ?? e).color } })()`)
-    debe(verde?.marca === '✓', `${destino}: la marca de «Visto» tiene que ser ✓ (${JSON.stringify(verde)})`)
+    debe(p?.tarjetas.length === n && p.tarjetas.every((t) => t.gema === 'tuya'), `${destino}: con ${sitio.nombre} ya visto, todas «ya la tienes» (${JSON.stringify(p?.tarjetas.map((t) => t.gema))})`)
     await cerrarFicha(a)
 
     // 3d. Un sitio que NO está en ninguna colección: la pestaña no sale.
@@ -242,7 +199,7 @@ await pasada('roma', { id: 'fontana_de_trevi', nombre: 'Fontana de Trevi' }, 'tr
 console.log('Lanzarote')
 await pasada('lanzarote', { id: 'jameos_del_agua', nombre: 'Jameos del Agua' }, 'jameos')
 
-// ── 4. Sin pase: la pestaña sale, cerrada y en gris, y tocarla abre el aviso del pase (la regla de la hoja de logros) ──
+// ── 4. Sin pase: la pestaña enseña las colecciones y, debajo, la tarjeta del pase, que lleva directamente a su página (V103h) ──
 console.log('Sin pase')
 {
   const d = DESTINOS.roma
@@ -253,13 +210,14 @@ console.log('Sin pase')
     await a.evaluar("Array.from(document.querySelectorAll('[data-ficha-pestanas] button')).find((b) => b.textContent.trim() === 'Logros')?.click(); true")
     await esp(1500)
     const p = await leerPestana(a)
-    debe(p?.cerrada === true && p.tarjetas.length === 3, `sin pase: la pestaña tiene que salir cerrada (en gris) con sus 3 colecciones (${JSON.stringify(p && { cerrada: p.cerrada, n: p.tarjetas.length })})`)
-    const gris = await a.evaluar("getComputedStyle(document.querySelector('[data-logros-cerrados]')).filter")
-    debe(/grayscale/.test(gris), `sin pase: no está en gris (${gris})`)
-    await a.evaluar("document.querySelector('[data-logros-cerrados] [data-logros-coleccion] > button')?.click(); true")
-    await esp(1500)
-    const aviso = await a.evaluar("document.body.innerText")
-    debe(/pase/i.test(aviso) && (await a.evaluar("document.querySelectorAll('[data-ficha-panel] h1').length")) === 1, 'sin pase: al tocarla tiene que salir el aviso del pase (y no abrirse otra ficha)')
+    debe(p?.pase === true && p.tarjetas.length === 3, `sin pase: las 3 colecciones y la tarjeta del pase (${JSON.stringify(p && { pase: p.pase, n: p.tarjetas.length })})`)
+    await a.evaluar("document.querySelector('[data-logros-ver-el-pase]')?.click(); true")
+    let pagina = false
+    for (let i = 0; i < 20 && !pagina; i++) {
+      await esp(500)
+      pagina = await a.evaluar("Boolean(document.querySelector('[data-lista-del-pase]'))")
+    }
+    debe(pagina, 'sin pase: [Ver el Pase Roma] abre la página del pase')
   } finally {
     a.cerrar()
   }

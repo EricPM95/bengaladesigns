@@ -29,7 +29,7 @@ import { useHorarioDeParadas, useProximaApertura } from '../../../../lib/horario
 import { textoResumenDeParada, useEscuchar } from '../../../../lib/useEscuchar'
 import { useAudioDeHistoria } from '../../../../lib/escucharAudio'
 import { accesoHistoria, textoHistoria, useFichaDeSitio } from '../../../../lib/historia'
-import { useHistoriaDePrueba } from '../../../../lib/historiaDePrueba'
+import { PRUEBA_GASTADA, useHistoriaDePrueba } from '../../../../lib/historiaDePrueba'
 import { atardecerDelDestino, fraseDeAtardecer, horaDelSol } from '../../../../lib/puestaDeSolYManana'
 import { esSoloDeDia, horarioDeLuz, minutosDeLaHora } from '../../../../lib/sitiosDeDia'
 import { useGastarHistoriaAl3s } from '../../../../lib/useGastarHistoria'
@@ -160,12 +160,13 @@ export function EscucharHistoria({ destino, parada, variante = 'boton' }: { dest
   if (acceso === 'candado') {
     return (
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => abrirAvisoPase('escuchar_historia', { destino })} data-escuchar="candado" className="flex h-[50px] min-w-0 flex-1 items-center justify-center gap-3 rounded-full pl-2 pr-2" style={{ background: 'rgba(166,124,82,.1)' }}>
+        <button type="button" onClick={() => abrirAvisoPase('escuchar_historia', { destino })} data-escuchar="candado" className="flex min-h-[50px] py-2 min-w-0 flex-1 items-center justify-center gap-3 rounded-full pl-2 pr-2" style={{ background: 'rgba(166,124,82,.1)' }}>
           <span className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ background: 'rgb(var(--accent))' }}>
             <Icono nombre="seguir" size={13} relleno grosor={1.6} />
           </span>
           <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
             <span className="whitespace-nowrap text-[13.5px] font-semibold">Escuchar historia</span>
+            <span data-escuchar-gastada className="text-[11px] font-medium text-[#1C2230]/75">{PRUEBA_GASTADA} · 1/1</span>
             {pidioPase ? (
               <span data-escuchar-incluido className="text-[11px] font-medium">
                 Incluido con el <Marca>{nombreDelPase(destino)}</Marca>
@@ -225,7 +226,7 @@ function EscucharCompacta({ variante, candado, destino, estado, hayVoz, escuchar
   if (variante === 'linea') {
     return (
       <div data-hoy-escuchar-linea data-escuchar={candado ? 'candado' : estado} className="flex items-center gap-2 text-[13px] leading-[1.3]" style={{ color: 'rgba(251,243,226,.85)' }}>
-        <span className="flex-1">¿Te cuento la historia mientras llegas?</span>
+        <span className="flex-1">{candado ? `${PRUEBA_GASTADA} · 1/1. Todas, con el Pase ${destino}.` : '¿Te cuento la historia mientras llegas?'}</span>
         <button type="button" onClick={alPulsar} className="flex h-11 flex-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold" style={{ background: 'rgba(243,216,143,.16)', border: '1px solid rgba(243,216,143,.4)', color: '#F3D88F' }}>
           <Icono nombre={estado === 'hablando' ? 'pausa' : candado ? 'candado' : 'seguir'} size={13} grosor={1.8} />
           {etiqueta}
@@ -243,7 +244,12 @@ function EscucharCompacta({ variante, candado, destino, estado, hayVoz, escuchar
       <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: DORADO, color: '#4A3510' }}>
         <Icono nombre={estado === 'hablando' ? 'pausa' : candado ? 'candado' : 'altavoz'} size={16} grosor={1.9} />
       </span>
-      {estado === 'parado' ? 'Escuchar historia' : estado === 'hablando' ? 'Pausar' : 'Seguir escuchando'}
+      {candado ? (
+        <span className="flex flex-col gap-0.5">
+          Escuchar historia
+          <span data-escuchar-con-pase style={{ font: "500 11px 'Geist'", opacity: 0.8 }}>{`Con el Pase ${destino}`}</span>
+        </span>
+      ) : estado === 'parado' ? 'Escuchar historia' : estado === 'hablando' ? 'Pausar' : 'Seguir escuchando'}
     </button>
   )
 }

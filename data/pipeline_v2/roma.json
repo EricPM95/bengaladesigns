@@ -7,6 +7,7 @@
   "default_transport": "public",
   "default_free_tour": {
     "name": "Free Tour por Roma",
+    "en_ficha": { "valoracion": 8.9, "opiniones": 52607, "idiomas": ["español"], "_fuente": "civitatis.com/es/roma/free-tour-roma/ (nota y opiniones: data/dias/roma/_enlaces_civitatis.json, 2026-11-19; idioma: la web, 2026-12-14). Lo que recorre, en covers." },
     "megusta_inicial": 978,
     "meeting_point": "Piazza di Spagna",
     "coordinates": [

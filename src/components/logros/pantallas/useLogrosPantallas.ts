@@ -15,7 +15,7 @@ export type Pantalla =
   /** La página de un destino (sus sellos, sus colecciones, sus emblemas). */
   | { t: 'destino'; destino: string; /** El sello que sale marcado «Estás aquí» (p. ej. el del Vaticano dentro de Roma). */ resaltar?: string }
   /** Una colección por dentro (el álbum). */
-  | { t: 'coleccion'; destino: string; coleccion: string }
+  | { t: 'coleccion'; destino: string; coleccion: string; /** (V103h) El sitio desde cuya ficha se abre: su fila lleva «Estás aquí». */ aqui?: string }
   /** Un viaje guardado (Mis viajes → un viaje). */
   | { t: 'viaje'; tripId: string }
   /** «¿Dónde has estado ya?» (J1, J2, J3). */

@@ -206,9 +206,8 @@ const cerrarPago = async (a) => {
   debe(await g.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-linea-pase=\"alojamiento-tarjeta\"]'))"), 'gratis', '(10N11) RESERVAS: el alojamiento lleva la línea gris del pase con su candado (ya no la caja de la zona)')
   await g.evaluar("(() => { const c = document.querySelector('[data-linea-pase=\"alojamiento-tarjeta\"]'); if (c) c.click(); return true })()")
   await g.esp(1200)
-  debe(await g.evaluar("Boolean(document.querySelector('[data-aviso-pase=\"alojamiento\"]'))"), 'gratis', '(10N12) al tocar la línea del pase sale el aviso pequeño del alojamiento')
-  await g.evaluar("(() => { const c = document.querySelector('[data-aviso-pase-ver]'); if (c) c.click(); return true })()")
-  debe(await hayPago(g), 'gratis', 'y su [Ver el Pase Roma] abre la lista del pase')
+  // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+  debe(await hayPago(g), 'gratis', 'al tocar la línea del pase se abre directamente la lista del pase')
   await cerrarPago(g)
   // DÍAS: la barra de llegada con [+ Vuelo] abierto y el ajuste cerrado.
   await g.evaluar(`${store}.then((s) => { s.setActiveDayId(s.route.days[0].id); s.setMode('days'); return true })`)
@@ -232,7 +231,7 @@ const cerrarPago = async (a) => {
   debe(cerradas.join() === 'explorar-banos,explorar-fuentes', 'gratis', `EXPLORAR: Baños y Fuentes salen cerrados, no escondidos (${cerradas.join()})`)
   await g.evaluar("document.querySelector('[data-candado=\"explorar-banos\"]').click()")
   await g.esp(1200)
-  debe(await g.evaluar("Boolean(document.querySelector('[data-aviso-pase]'))"), 'gratis', 'y al tocarlos sale el aviso pequeño del pase (10N6), con [Ver el Pase] que lleva al pase')
+  debe(await hayPago(g), 'gratis', 'y al tocarlos se abre directamente el pase (V103h)')
   g.cerrar()
 }
 {
@@ -255,7 +254,7 @@ const cerrarPago = async (a) => {
 // Una sola función para abrir el pase.
 {
   const pago = leer('src/lib/pago.ts')
-  debe(/export function abrirPase\(\)/.test(pago) && /export const pedirPago = abrirPase/.test(pago), 'pase', 'hay UNA función para abrir el pase (abrirPase) y pedirPago es la misma')
+  debe(/export function abrirPase\(destino\?: unknown\)/.test(pago) && /export const pedirPago = abrirPase/.test(pago), 'pase', 'hay UNA función para abrir el pase (abrirPase) y pedirPago es la misma')
   for (const f of ['src/components/pase/Candado.tsx', 'src/components/pase/PastillaPase.tsx']) debe(/abrirPase/.test(leer(f)) && !/usePagoStore/.test(leer(f)), 'pase', `${f} abre el pase con abrirPase`)
   debe(/abrirAvisoPase/.test(leer('src/components/route/ExplorePanel.tsx')), 'pase', 'las tarjetas cerradas de EXPLORAR también')
   debe(/data-hoy-ver-pase/.test(leer('src/components/route/hoy/TarjetaDeLaPrueba.tsx')) && /fila\.verElPase/.test(leer('src/components/route/hoy/TarjetaDeLaPrueba.tsx')) && /tipo: 'prueba_otro_dia'[\s\S]{0,400}verElPase: false/.test(leer('src/lib/diaDePrueba.ts')), 'pase', 'HOY antes del viaje: el [Ver el Pase Roma] de la tarjeta del día de prueba ya no se repite')

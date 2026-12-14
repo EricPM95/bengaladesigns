@@ -80,7 +80,7 @@ debe(fTerraza.photo_credit?.autor === 'Eric', 'terraza', 'y la foto de la Terraz
   debe(/data-pestanas-explorar/.test(ex) && /!trimmedQuery && \(\s*(\/\*[^]*?\*\/)?\s*<InterruptorElegir/.test(ex), 'pestanas', 'las dos pestañas salen para todos (no dependen del pase, del dueño ni del invitado)')
   debe(!/soloVer|modoInvitado/.test(ex), 'pestanas', 'la pantalla de EXPLORAR no distingue al invitado: las pestañas son iguales para el dueño y el invitado')
   debe(/abrirAvisoPase\('cerca_de_ti', \{ destino: destination \}\)/.test(ex) && /descubre todo lo que tienes cerca, estés donde estés\./.test(leer('src/lib/avisoPaseTextos.ts')), 'pestanas', 'el texto del aviso (10N6: aviso pequeño del pase), con el nombre del destino del dato')
-  debe(/abrirPase\(\)/.test(leer('src/components/pase/AvisoPase.tsx')) && /data-aviso-pase-ver/.test(leer('src/components/pase/AvisoPase.tsx')), 'pestanas', '[Ver el Pase] del aviso abre el pase')
+  debe(/abrirPase\(opciones\?\.destino\)/.test(leer('src/lib/avisoPase.ts')), 'pestanas', 'sin pase, el candado abre directamente la página del pase (V103h)')
   const add = sinComentarios(leer('src/components/route/freeDay/AddToDaySheet.tsx'))
   debe(!/TimeField|Hora de la parada|suggestedTimeFor/.test(add), 'sin_hora', 'añadir un sitio ya no pide la hora')
   debe(/mejorHuecoEnElDia/.test(add) && /ponerParadaEnElDia/.test(add) && /insertStopAt/.test(leer('src/lib/cambiarParada.ts')), 'sin_hora', 'lo coloca donde mejor encaje (mejorHuecoEnElDia + ponerParadaEnElDia → insertStopAt; 10N8)')
@@ -153,12 +153,11 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   await a.captura(path.join(SALIDA, '10o_pestanas_sin_pase.jpg'))
   await a.evaluar("document.querySelector('[data-pestana=\"nearby\"]').click(); true")
   await a.esp(1200)
-  // (Tanda 10N6 §1g) Sin pase, «Cerca de ti» abre el aviso pequeño del pase (ya no la hoja suelta de la 10O).
-  const hoja = await a.evaluar("(() => { const h = document.querySelector('[data-aviso-pase=\"cerca_de_ti\"]'); if (!h) return null; return { texto: h.innerText.replace(/\\s+/g, ' ').trim(), boton: h.querySelector('[data-aviso-pase-ver]')?.textContent ?? null } })()")
-  debe(hoja && /^Desbloquéalo con el Pase Roma /.test(hoja.texto) && hoja.boton === 'Ver el Pase Roma', 'pestanas', `sin pase, «Cerca de ti» abre el aviso del pase (${hoja?.texto})`)
+  // (V103h) Sin pase, «Cerca de ti» abre directamente la página del pase.
+  debe(await a.evaluar("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'pestanas', 'sin pase, «Cerca de ti» abre la página del pase')
   debe(await a.evaluar("document.querySelector('[data-pestana=\"recommended\"]').getAttribute('data-elegida') === '1'"), 'pestanas', 'y la pestaña de «Recomendados» sigue elegida (no cambia de pestaña)')
   await a.captura(path.join(SALIDA, '10o_hoja_cerca_de_ti.jpg'))
-  await a.evaluar("document.querySelector('[data-hoja=\"aviso-pase\"] [aria-label=\"Cerrar\"]').click(); true")
+  await a.evaluar("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
   await a.esp(600)
 
   // Las listas: lo que sale en pantalla coincide con la lista del servidor (el orden de «Recomendados»).

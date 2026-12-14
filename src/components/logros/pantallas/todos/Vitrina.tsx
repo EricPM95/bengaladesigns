@@ -30,7 +30,7 @@ export function Vitrina({ g, abiertaInicial = null }: { g: Ganados; abiertaInici
   const exclusivos = g.vitrina.exclusivos.map((k) => porClave.get(k)).filter((x): x is ItemGanado => Boolean(x))
   return (
     <>
-      <main className="vt-oculto" data-vitrina style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <main className="vt-oculto sin-encoger" data-vitrina style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 16px calc(env(safe-area-inset-bottom,0px) + 40px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
         {/* (V93c §3) Sin ningún logro todavía: las baldas vacías de siempre y, arriba, «Tu vitrina te espera». */}
         {g.items.length === 0 && (
           <span data-tu-vitrina-te-espera style={{ flex: 'none', textAlign: 'center', padding: '4px 12px 6px', font: "400 30px/1.1 'Instrument Serif',serif", color: '#FFFDF8' }}>

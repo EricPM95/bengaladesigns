@@ -92,7 +92,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const redondo: CSSProperties = { width: 42, height: 42, borderRadius: '50%', background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "500 24px/1 'Geist'", cursor: 'pointer', color: '#1C2230' }
 
   return createPortal(
-    <div data-lista-del-pase={desde} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, zIndex: 400, color: CREMA, fontFamily: "'Geist',sans-serif" }}>
+    <div data-lista-del-pase={desde} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, /* (V103h) Por encima de las pantallas de logros (9000-9100): los candados de dentro abren esta página directamente. */ zIndex: 9400, color: CREMA, fontFamily: "'Geist',sans-serif" }}>
       {/* El fondo de Design: degradado azul oscuro con el halo de oro arriba a la izquierda. */}
       <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#1B2240 0%,#12172D 38%,#0C1020 100%)' }} />
       <span aria-hidden="true" style={{ position: 'absolute', left: -60, top: -80, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle,rgba(233,199,122,.22),transparent 68%)' }} />

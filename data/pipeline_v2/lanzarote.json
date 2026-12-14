@@ -8,6 +8,7 @@
  "default_transport": "car",
  "default_free_tour": {
   "name": "Free Tour por Teguise",
+  "en_ficha": { "se_ve_en": ["Teguise (villa)"], "opiniones": 1196, "idiomas": ["español"], "url": "https://www.civitatis.com/es/teguise/free-tour-teguise/", "_fuente": "data/dias/lanzarote/_civitatis.json (free_tour_teguise). se_ve_en no es covers: no cambia nada del motor." },
   "photo_from": "Teguise (villa)",
   "duration_minutes": 120,
   "rating": 9.3,

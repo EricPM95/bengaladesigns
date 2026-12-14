@@ -149,7 +149,7 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
             tono="arena"
             icono={ICONOS_OPCION.galeria}
             titulo="Elegir de la galería"
-            linea="Solo fotos de tu viaje"
+            linea={yaTieneLaSuya ? `Una segunda foto, con el Pase ${destino}` : 'Solo fotos de tu viaje'}
             datos="elegir-galeria"
             flecha
             deshabilitada={subiendo}

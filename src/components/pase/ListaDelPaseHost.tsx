@@ -16,8 +16,9 @@ export function ListaDelPaseHost() {
   const [abierta, setAbierta] = useState<{ destino: string; tripId: string | null } | null>(null)
 
   useEffect(() => {
-    const alPedir = () => {
-      const destino = useRouteStore.getState().route?.destination ?? null
+    const alPedir = (e: Event) => {
+      // (V103h) Un candado puede ser de otro destino que el del viaje abierto (lo dice quien lo abre).
+      const destino = (e as CustomEvent<{ destino?: string }>).detail?.destino || (useRouteStore.getState().route?.destination ?? null)
       if (!destino) return
       const tripId = useSyncStore.getState().activeTripId
       setAbierta((ya) => ya ?? { destino, tripId })

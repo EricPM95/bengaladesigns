@@ -145,10 +145,9 @@ try {
   debe(sinPase && sinPase.candado === '1', '3a', `cobro apagado y sin pase: [Añadir tu entrada] con el candado (${JSON.stringify(sinPase)})`)
   await ev("document.querySelector('[data-blk=\"entradas\"] [data-anadir-doc]')?.click(); true")
   await a.esp(900)
-  const avisoTexto = await ev("(document.querySelector('[data-aviso-pase]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-  debe(/Pase Roma/.test(avisoTexto) && /entrada/i.test(avisoTexto), '3b', `y al tocarlo sale el aviso pequeño del pase, no el selector de archivos (${avisoTexto.slice(0, 120)})`)
-  await a.captura(path.join(SALIDA, '10r_candado_documentos_1.jpg')).catch(() => {})
-  await ev("(() => { const d = document.querySelector('[data-aviso-pase]')?.closest('[role=dialog]'); d?.querySelector('button[aria-label=Cerrar]')?.click(); return true })()")
+  // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+  debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), '3b', 'y al tocarlo se abre la página del pase, no el selector de archivos')
+  await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
   await a.esp(500)
   const general = await R('return { activo: P.pagoActivo(), estado: P.estadoDelPaseParaPintar() }')
   debe(general.activo === true && general.estado === 'con', '3c', `el resto de la app sigue como estaba con el cobro apagado (${JSON.stringify(general)})`)

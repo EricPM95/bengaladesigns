@@ -172,9 +172,10 @@ export const EVENTO_PAGAR = 'trazo:pagar'
  * ABRIR EL PASE (Tanda 10G): la UNA función que usan todos los candados, la pastilla «Pase Roma» de RUTA y todos los [Ver el Pase Roma]: abre la hoja de compra («¿Cuántos sois?»). Cuando llegue la película del pase
  * (Design la está haciendo), solo hay que cambiar ESTA función para que abra primero la película. `pedirPago` es el mismo nombre de antes (no se rompe nada de lo que ya lo llamaba).
  */
-export function abrirPase(): void {
+/** `destino` (opcional): el pase de ese destino; sin él, el del viaje abierto. (Si llega otra cosa —el evento de un `onClick={abrirPase}`— no cuenta.) */
+export function abrirPase(destino?: unknown): void {
   try {
-    window.dispatchEvent(new CustomEvent(EVENTO_PAGAR))
+    window.dispatchEvent(new CustomEvent(EVENTO_PAGAR, { detail: { destino: typeof destino === 'string' ? destino : undefined } }))
   } catch {
     /* sin ventana (pruebas en el servidor): nada que avisar */
   }

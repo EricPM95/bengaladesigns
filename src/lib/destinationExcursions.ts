@@ -42,6 +42,8 @@ export interface DestinationExcursions {
   etiquetasPorSitio: Record<string, string>
   /** El bloque «No necesitas entrada» de los sitios que no venden entrada pero cobran por acercarse (la tasa de la Fontana de Trevi), por nombre de lugar (Tanda 6y4; dato `entrada_de_pago`). */
   sinEntradaPorSitio: Record<string, SinEntrada>
+  /** (V103h) El Free Tour como opción de la pestaña «Entradas» de los sitios que se ven en él (dato del destino); null = no tiene. */
+  freeTourEnFicha: FreeTourEnFicha | null
   /** Con qué grupos se nombra un día de este destino (Tanda 6y7, ver src/lib/tituloDelDia.ts); null = el destino no los trae y los días se llaman como siempre. */
   gruposDia: GruposDelDestino | null
   /** Los sitios grandes del destino (Tanda 6y10; dato `sitios_grandes`): una reserva de uno de ellos mueve el día entero. Vacío = el destino no tiene. */
@@ -55,6 +57,18 @@ export interface DestinationExcursions {
   ganchoDestino: string | null
   /** Ya han llegado los datos (o ha fallado la petición): hasta entonces el título del día no se pinta, para que no salte de un nombre a otro. */
   cargado: boolean
+}
+
+export interface FreeTourEnFicha {
+  nombre: string
+  se_ve_en: string[]
+  duracion_min: number | null
+  /** El sitio del que se toma la foto. */
+  foto_de: string | null
+  valoracion: number | null
+  opiniones: number | null
+  idiomas: string[]
+  url: string | null
 }
 
 /** Un sitio grande del destino (Tanda 6y10): su nombre de lugar y cómo se dice en los avisos («del Coliseo», «el Coliseo»). */
@@ -73,7 +87,7 @@ export interface SinEntrada {
   detalle: string | null
 }
 
-const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas: [], entradasPorSitio: {}, coloresDeMetro: null, entradasOrden: { arriba: [], mas: [] }, nombresCortos: {}, zonasAlojamiento: [], mapaAlojamiento: null, moneda: null, examples: null, dayNameExample: null, rating: null, etiquetasPorSitio: {}, sinEntradaPorSitio: {}, gruposDia: null, sitiosGrandes: [], importanciaPorSitio: {}, nombresCortosLista: {}, ganchos: {}, ganchoDestino: null, cargado: false }
+const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas: [], entradasPorSitio: {}, coloresDeMetro: null, entradasOrden: { arriba: [], mas: [] }, nombresCortos: {}, zonasAlojamiento: [], mapaAlojamiento: null, moneda: null, examples: null, dayNameExample: null, rating: null, etiquetasPorSitio: {}, sinEntradaPorSitio: {}, gruposDia: null, sitiosGrandes: [], importanciaPorSitio: {}, nombresCortosLista: {}, ganchos: {}, ganchoDestino: null, freeTourEnFicha: null, cargado: false }
 const cache = new Map<string, DestinationExcursions>()
 const inFlight = new Map<string, Promise<DestinationExcursions>>()
 
@@ -95,10 +109,10 @@ export function fetchDestinationExcursions(destination: string): Promise<Destina
   const job = (conCivitatis ? cabecerasConSesion() : Promise.resolve({ 'Content-Type': 'application/json' }))
     .then((headers) => fetch('/api/destination-excursions', { method: 'POST', headers, body: JSON.stringify({ destination, ...(conCivitatis ? { civitatis: true } : {}) }) }))
     .then((response) => (response.ok ? response.json() : null))
-    .then((data: { found?: boolean; from_days?: number | null; examples?: string | null; day_name_example?: string | null; entradas?: EssentialEntry[]; entradas_por_sitio?: Record<string, StopEntrada[]>; metro_colores?: Record<string, string> | null; entradas_orden?: { arriba: string[]; mas: string[] }; nombres_cortos?: Record<string, string>; zonas_alojamiento?: DestinationExcursions['zonasAlojamiento']; mapa_alojamiento?: DestinationExcursions['mapaAlojamiento']; moneda?: string | null; excursions?: GeneratedExcursion[]; rating?: DestinationExcursions['rating']; etiquetas_por_sitio?: Record<string, string>; sin_entrada_por_sitio?: Record<string, SinEntrada>; grupos_dia?: GruposDelDestino | null; sitios_grandes?: SitioGrande[]; importancia_por_sitio?: Record<string, 'imprescindible' | 'nivel1'>; nombres_cortos_lista?: Record<string, string>; ganchos?: Record<string, string>; gancho_destino?: string | null } | null) => {
+    .then((data: { found?: boolean; from_days?: number | null; examples?: string | null; day_name_example?: string | null; entradas?: EssentialEntry[]; entradas_por_sitio?: Record<string, StopEntrada[]>; metro_colores?: Record<string, string> | null; entradas_orden?: { arriba: string[]; mas: string[] }; nombres_cortos?: Record<string, string>; zonas_alojamiento?: DestinationExcursions['zonasAlojamiento']; mapa_alojamiento?: DestinationExcursions['mapaAlojamiento']; moneda?: string | null; excursions?: GeneratedExcursion[]; rating?: DestinationExcursions['rating']; etiquetas_por_sitio?: Record<string, string>; sin_entrada_por_sitio?: Record<string, SinEntrada>; grupos_dia?: GruposDelDestino | null; sitios_grandes?: SitioGrande[]; importancia_por_sitio?: Record<string, 'imprescindible' | 'nivel1'>; nombres_cortos_lista?: Record<string, string>; ganchos?: Record<string, string>; gancho_destino?: string | null; free_tour_en_ficha?: FreeTourEnFicha | null } | null) => {
       const result: DestinationExcursions = data?.found
-        ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, cargado: true }
-        : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, cargado: true }
+        ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, freeTourEnFicha: data.free_tour_en_ficha ?? null, cargado: true }
+        : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, freeTourEnFicha: data?.free_tour_en_ficha ?? null, cargado: true }
       // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
       registrarNombresCortos(result.nombresCortosLista)
       cache.set(key, result)

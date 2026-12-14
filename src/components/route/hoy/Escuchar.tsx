@@ -4,7 +4,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { Marca, ORO_PALIDO, ORO_PEQUENO } from '../../pase/Marca'
 import { CandadoRedondo } from '../../pase/Candado'
-import { accesoDePrueba, useHistoriaDePrueba } from '../../../lib/historiaDePrueba'
+import { accesoDePrueba, PRUEBA_GASTADA, useHistoriaDePrueba } from '../../../lib/historiaDePrueba'
 import { useGastarHistoriaAl3s } from '../../../lib/useGastarHistoria'
 import { useEscuchar } from '../../../lib/useEscuchar'
 import { useAudioDeHistoria } from '../../../lib/escucharAudio'
@@ -44,20 +44,28 @@ export function Escuchar({ texto, clave, oscuro = false, barra = false, abajo = 
     // (Tanda 10N6 §1g) Sin pase y con la historia de prueba ya gastada: el aviso pequeño del pase (el [Ver] lleva a la película).
     abrirAvisoPase('escuchar_historia', { destino: sitio?.destino ?? destino ?? undefined })
   }
+  // (V103h) La de prueba ya se gastó en otro sitio: se dice en el propio botón.
+  const gastada = pruebaDelSitio === 'cerrada'
   if (!permitido && barra) {
     return (
       <div data-escuchar="candado" data-escuchar-barra className={`pointer-events-auto z-[6] ${enFlujo ? 'relative mx-3 mb-2 shrink-0' : `absolute inset-x-3 ${abajo ? 'bottom-[76px]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]'}`}`}>
         <button
           type="button"
           onClick={alTocarCerrado}
-          aria-label={`Escuchar historia, incluido con el ${nombreDelPaseDelSitio}`}
-          className="flex h-[62px] w-full items-center gap-3 rounded-full bg-[#1C2230] pl-2 pr-3 text-left text-[#FFFDF8] shadow-[0_16px_30px_-14px_rgba(28,34,48,.7)]"
+          aria-label={`Escuchar historia${gastada ? `. ${PRUEBA_GASTADA}` : ''}. Todas las historias, con el ${nombreDelPaseDelSitio}`}
+          className="flex min-h-[62px] py-2 w-full items-center gap-3 rounded-full bg-[#1C2230] pl-2 pr-3 text-left text-[#FFFDF8] shadow-[0_16px_30px_-14px_rgba(28,34,48,.7)]"
         >
           <span className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full text-[#4A3510]" style={{ background: 'linear-gradient(135deg,#F6E8BE,#D8BE84 55%,#BE9440)' }}>
             <Icono nombre="seguir" size={17} grosor={2} relleno />
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-[5px]">
             <span className="font-display text-[21px] leading-none">Escuchar historia</span>
+            {gastada && (
+              <span data-escuchar-gastada className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium leading-tight text-[#FFFDF8]/85">
+                {PRUEBA_GASTADA}
+                <span className="rounded-[6px] px-1.5 py-0.5 font-mono text-[10.5px]" style={{ background: 'rgba(233,199,122,.16)', color: '#F3D88F' }}>1/1</span>
+              </span>
+            )}
             {pidioPago ? (
               <span data-escuchar-incluido className="font-mono text-[11px] font-medium leading-none">
                 Incluido con el <Marca oscuro>{nombreDelPaseDelSitio}</Marca>
@@ -79,7 +87,7 @@ export function Escuchar({ texto, clave, oscuro = false, barra = false, abajo = 
         <button
           type="button"
           onClick={alTocarCerrado}
-          aria-label={`${nombreBoton}, incluido con el ${nombreDelPaseDelSitio}`}
+          aria-label={`${nombreBoton}${gastada ? `. ${PRUEBA_GASTADA}` : ''}, incluido con el ${nombreDelPaseDelSitio}`}
           className={`${oscuro ? 'zona-toque flex h-9 flex-none items-center gap-1.5 rounded-full pl-3 pr-1.5 text-[12.5px] font-semibold text-[#FFFDF8] hover:bg-[#FFFDF8]/20' : 'zona-toque flex h-9 flex-none items-center gap-1.5 rounded-full border border-text/15 bg-white pl-3 pr-1.5 text-[12.5px] font-semibold text-text hover:bg-bg-hover'}`}
           style={oscuro ? { background: 'rgba(255,253,248,.12)' } : undefined}
         >
@@ -89,7 +97,12 @@ export function Escuchar({ texto, clave, oscuro = false, barra = false, abajo = 
               Incluido con el <Marca oscuro={oscuro}>{nombreDelPaseDelSitio}</Marca>
             </span>
           ) : (
-            nombreBoton
+            <>
+              {nombreBoton}
+              <span data-escuchar-con-pase className="text-[11px] font-medium opacity-80">
+                · {gastada ? '1/1 · ' : ''}con el Pase
+              </span>
+            </>
           )}
           {candadoDentro}
         </button>

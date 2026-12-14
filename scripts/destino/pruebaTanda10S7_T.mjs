@@ -252,10 +252,10 @@ async function pasada(version) {
     if (sin) {
       await ev("document.querySelector('[data-blk=\"aloj\"] [data-anadir-doc]')?.click(); true")
       await a.esp(900)
-      const aviso = await ev("(document.querySelector('[data-aviso-pase]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/guardas tu reserva y tienes la dirección, las horas y el teléfono a mano, aunque no haya internet/.test(aviso), 'leer', 'sin pase, [Añadir tu reserva] abre el aviso del pase y no el selector de archivos')
+      // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+      debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'aviso', 'sin pase, el botón abre directamente la página del pase (V103h)')
       debe((await ev('window.__peticiones')).length === 0, 'leer', 'y no se lee nada (no se llama a la IA)')
-      await ev("document.querySelector('[data-aviso-pase]')?.closest('[role=dialog]')?.querySelector('button[aria-label=Cerrar]')?.click(); true")
+      await ev("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
       await a.esp(500)
       await ruta("const id = st.route.days[0].id; const h = st.accommodationSelections[id]; window.__ruta.getState().setAccommodationHotel(id, { ...h, reserva: { direccion: 'Via Cavour 12, Roma', entrada: '2026-11-26', salida: '2026-11-29', noches: 3, horaEntrada: '15:00', horaSalida: '11:00', telefono: '+39 06 1234 5678', localizador: null } }); import('/src/store/useBilleteStore.ts').then((m) => m.useBilleteStore.getState().ponerAlojamiento(m.useBilleteStore.getState().tripId, id, 'HX48K2'))")
       await a.esp(1200)

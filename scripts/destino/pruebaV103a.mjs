@@ -75,7 +75,6 @@ if (PARTES.includes('datos')) {
   for (const [f, veces] of [
     ['src/components/logros/visto/Hojas.tsx', 5],
     ['src/components/logros/AvisoInstalar.tsx', 1],
-    ['src/components/pase/AvisoPase.tsx', 1],
     ['src/components/layout/NoticesSheet.tsx', 1],
     ['src/components/route/dayDetail/ArrivalReturnSheet.tsx', 1],
     ['src/components/route/TripTipsSheet.tsx', 1],

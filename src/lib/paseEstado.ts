@@ -72,6 +72,13 @@ function pendienteOCache(tripId: string): void {
   } else fijarPaseDesconocido(tripId)
 }
 
+/** (V103h) El día de prueba de este viaje, de lo que el servidor ya dijo (guardado en el móvil): SIN preguntar nada. null = no hay o no se sabe. */
+export function fechaDeLaPrueba(tripId: string | null): string | null {
+  const aMano = import.meta.env.DEV ? (window as unknown as { __pruebaDelPase?: EstadoPase }).__pruebaDelPase : undefined
+  const p = (aMano ?? leerCache(tripId))?.prueba
+  return p?.fecha && (!p.tripId || p.tripId === tripId) ? p.fecha.slice(0, 10) : null
+}
+
 export function paseForzado(): 'sin' | 'prueba' | 'con' | 'pregunta' | null {
   if (!import.meta.env.DEV) return null
   try {

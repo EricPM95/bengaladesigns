@@ -104,7 +104,7 @@ console.log('0. Código y datos')
   const L = (f) => fs.readFileSync(f, 'utf8')
   const sinCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   const logros = sinCom(L('src/components/logros/ficha/PestanaLogros.tsx'))
-  debe(!/k === 0/.test(logros) && /abiertas\[t\.id\] \?\? false/.test(logros), '8c', 'la pestaña Logros: todas cerradas al abrir (antes la primera salía abierta)')
+  debe(/t: 'coleccion'/.test(logros) && !/abiertas\[/.test(logros), '8c', '(V103h) la pestaña Logros: tarjetas que abren la colección en grande, sin desplegables')
   const panel = sinCom(L('src/components/route/dayDetail/DayDetailPanel.tsx'))
   debe(!/avisoHorario=\{/.test(panel) && !/avisoDeHorario\(/.test(panel), '8b', 'DÍAS ya no pinta el aviso gris de horario')
   const listas = sinCom(L('shared/routeEngine/listasTrip.js'))
@@ -257,30 +257,30 @@ const fichaLogros = async (destino) => {
   if (!tabs.some((t) => /^Logros/.test(t))) return { r, tabs, tarjetas: null }
   await a.evaluar("Array.from(document.querySelectorAll('[data-ficha-pestanas] button')).find((b) => /^Logros/.test(b.textContent.trim()))?.click(); true")
   await a.esp(1200)
-  const leer = () => a.evaluar("Array.from(document.querySelectorAll('[data-logros-coleccion]')).map((c) => ({ id: c.dataset.logrosColeccion, abierta: c.dataset.abierta === '1', sitios: c.querySelectorAll('[data-sitio-de-lista]').length }))")
-  const antes = await leer()
-  let despues = null, vuelta = null
-  if (antes.length > 0) {
-    await a.evaluar("document.querySelector('[data-logros-coleccion] > button')?.click(); true")
+  const tarjetas = await a.evaluar("Array.from(document.querySelectorAll('[data-logros-coleccion]')).map((c) => c.dataset.logrosColeccion)")
+  await a.captura(path.join(SALIDA, `hoy2b_logros_${destino}_abierta_1.jpg`))
+  // El aviso «Hemos preparado tu viaje para estas fechas» (si ha salido) se cierra antes, como haría la persona.
+  await a.evaluar("(() => { const d = Array.from(document.querySelectorAll('[role=dialog]')).find((x) => /Hemos preparado tu viaje/.test(x.textContent)); const b = d ? Array.from(d.querySelectorAll('button')).pop() : null; b?.click(); return true })()")
+  await a.esp(1500)
+  await a.evaluar("document.querySelector('[data-logros-coleccion]')?.click(); true")
+  let grande = false
+  for (let k = 0; k < 30 && !grande; k++) {
     await a.esp(500)
-    despues = await leer()
-    await a.captura(path.join(SALIDA, `hoy2b_logros_${destino}_abierta_1.jpg`))
-    await a.evaluar("document.querySelector('[data-logros-coleccion] > button')?.click(); true")
-    await a.esp(500)
-    vuelta = await leer()
+    grande = await a.evaluar("(async () => { const n = performance.getEntriesByType('resource').map((r) => r.name).find((x) => x.includes('/pantallas/useLogrosPantallas.ts')); return (await import(n ?? '/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().pila.some((p) => p.t === 'coleccion' && Boolean(p.aqui)) })()")
   }
-  return { r, tabs, tarjetas: antes, despues, vuelta }
+  // La colección grande se cierra antes de seguir, como haría la persona con su cruz (si se deja abierta, la del otro destino se apila encima).
+  await a.evaluar("(async () => { (await import('/src/components/logros/pantallas/useLogrosPantallas.ts')).useLogrosPantallas.getState().cerrarTodo(); return true })()")
+  await a.esp(800)
+  return { r, tabs, tarjetas, grande }
 }
 await sec('9. La pestaña Logros (Lanzarote)', async () => {
   await ir({ dia: 2, min: 11 * 60 })
   await ev(`${R}.getState().setMode('days')`)
   const f = await fichaLogros('lanzarote')
-  console.log('   Logros (Lanzarote):', JSON.stringify({ ficha: f.r.nombre, tabs: f.tabs, antes: f.tarjetas?.map((t) => t.abierta), despues: f.despues?.map((t) => t.abierta) }))
+  console.log('   Logros (Lanzarote):', JSON.stringify({ ficha: f.r.nombre, tabs: f.tabs, tarjetas: f.tarjetas, grande: f.grande }))
   debe(Boolean(f.tarjetas), '8c', `la ficha de ${f.r.nombre} (Lanzarote) tiene la pestaña Logros (${f.tabs.join(' · ')})`)
   if (f.tarjetas) {
-    debe(f.tarjetas.length >= 1 && f.tarjetas.every((t) => t.abierta === false && t.sitios === 0), '8c', 'al abrir la pestaña, TODAS las colecciones cerradas (antes la primera salía abierta)')
-    debe(f.despues?.[0]?.abierta === true && f.despues[0].sitios > 0, '8c', 'se abre al tocarla')
-    debe(f.vuelta?.[0]?.abierta === false, '8c', 'y se vuelve a cerrar al tocarla otra vez')
+    debe(f.tarjetas.length >= 1 && f.grande, '8c', '(V103h) las colecciones salen en tarjetas y al tocar una se abre en grande')
   }
 })
 await sec('9b. La pestaña Logros (Roma)', async () => {
@@ -288,11 +288,10 @@ await sec('9b. La pestaña Logros (Roma)', async () => {
   for (let k = 0; k < 60 && !(await ev(`${R}.getState().route?.destination === 'Roma'`).catch(() => false)); k++) await a.esp(1000)
   await a.esp(2500)
   const f = await fichaLogros('roma')
-  console.log('   Logros (Roma):', JSON.stringify({ ficha: f.r.nombre, tabs: f.tabs, antes: f.tarjetas?.map((t) => t.abierta), despues: f.despues?.map((t) => t.abierta) }))
+  console.log('   Logros (Roma):', JSON.stringify({ ficha: f.r.nombre, tabs: f.tabs, tarjetas: f.tarjetas, grande: f.grande }))
   debe(Boolean(f.tarjetas), '8c', `la ficha de ${f.r.nombre} (Roma) tiene la pestaña Logros (${f.tabs.join(' · ')})`)
   if (f.tarjetas) {
-    debe(f.tarjetas.length >= 1 && f.tarjetas.every((t) => t.abierta === false && t.sitios === 0), '8c', 'Roma: al abrir la pestaña, TODAS las colecciones cerradas')
-    debe(f.despues?.[0]?.abierta === true && f.despues[0].sitios > 0, '8c', 'Roma: se abre al tocarla')
+    debe(f.tarjetas.length >= 1 && f.grande, '8c', 'Roma: (V103h) las tarjetas y, al tocar, la colección en grande')
   }
 })
 

@@ -192,9 +192,8 @@ try {
   await a.captura(foto('05_hoja_sin_pase'))
   await clic('[data-alojamiento-bloque-pase]')
   await a.esp(900)
-  const aviso = await ev("Boolean(document.querySelector('[data-aviso-pase=\"alojamiento\"]')) && !document.querySelector('[data-lista-del-pase]')")
-  debe(aviso, 'A4', '(10N12) al tocar el bloque, sale el aviso pequeño (no la lista)')
-  await clic('[data-aviso-pase-ver]')
+  // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
+  debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'A4', '(V103h) al tocar el bloque, se abre directamente la página del pase')
   await a.esp(900)
   await clic('[data-pelicula-cerrar]')
   await a.esp(600)

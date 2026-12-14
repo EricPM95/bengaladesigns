@@ -7,6 +7,7 @@ import { urlEstable } from '../../../../lib/urlsFirmadas'
 import { abrirMapaEnOtraPestana, buildAppleMapsUrlFromHere, buildGoogleMapsUrlFromHere } from '../../../../lib/mapsLinks'
 import { useAddFlowStore } from '../../../../store/useAddFlowStore'
 import { useSyncStore } from '../../../../store/useSyncStore'
+import { useRouteStore } from '../../../../store/useRouteStore'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { CruzDeHoja } from '../../../ui/CruzDeHoja'
 import type { Momento } from '../../../../lib/logros'
@@ -20,6 +21,12 @@ import { COLOR_DE_GRADO, conDe } from '../destino/formato'
 import { CABEN_EN_BALDA, ponerBaldaYa, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { NOMBRE_DE_GRADO } from './formato'
 import './todos.css'
+import { abrirPase, usePasePintable } from '../../../../lib/pago'
+import { fechaDeLaPrueba } from '../../../../lib/paseEstado'
+import { nombreDelPase } from '../../../../lib/nombrePase'
+import { norma } from '../../ficha/coleccionesDelSitio'
+import { lineaDeAqui } from '../../ficha/lineaDeAqui'
+import BrilloDeGema from '../../dibujos/BrilloDeGema'
 import { Icono } from '../../../ui/Icono'
 
 const Repetir = lazy(() => import('./Repetir'))
@@ -119,7 +126,7 @@ export function HojaGrande({ etiqueta, clave, cerrar, vitrina, pie, children, fo
           {vitrina ? <PastillaDeVitrina vitrina={vitrina} /> : <span />}
           <CruzDeHoja onCerrar={cerrar} enLinea estilo={{ marginRight: 0, marginTop: 0 }} />
         </div>
-        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 18px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', ...cuerpo }}>{children}</div>
+        <div data-ficha-cuerpo className="sin-encoger" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '0 18px calc(env(safe-area-inset-bottom,0px) + 28px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', ...cuerpo }}>{children}</div>
         {pie && <div style={{ flex: 'none', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', background: fondo, boxShadow: '0 -10px 18px -12px rgba(28,34,48,.28)' }}>{pie}</div>}
       </div>
     </>
@@ -175,6 +182,8 @@ function anadirAMiViaje(nombre: string): void {
   useLogrosPantallas.getState().cerrarTodo()
   useMomentosUI.getState().cerrarHojaLogros()
   useHojasDeLogros.getState().limpiar()
+  // (V103h) Si se abrió desde la ficha de una parada, la ficha se cierra para que se vea dónde se añade.
+  window.dispatchEvent(new Event('trazo:cerrar-ficha'))
   useAddFlowStore.getState().openAddFlow(null, nombre)
 }
 
@@ -232,15 +241,68 @@ function FilaQueFalta({ s, datos, alTocar }: { s: Sitio; datos: ColeccionDentroD
   )
 }
 
-function ListasDeSitios({ datos, tituloConseguido, alTocar }: { datos: ColeccionDentroDatos; tituloConseguido: string; alTocar?: (sitio: string) => void }): ReactNode {
-  const ganados = datos.sitios.filter((x) => x.visto)
-  const faltan = datos.sitios.filter((x) => !x.visto)
+/**
+ * (V103h, Design «Estás aquí» 1-6) La fila del sitio desde cuya ficha se abrió la colección: la primera de su bloque, con borde dorado, «Estás aquí» y, debajo del nombre, lo que toca de verdad (`lineaDeAqui`).
+ * El día de prueba sale de lo ya guardado en el móvil (no pregunta nada).
+ */
+function FilaDeAqui({ s, datos }: { s: Sitio; datos: ColeccionDentroDatos }): ReactNode {
+  const tripId = useSyncStore((x) => x.activeTripId) ?? null
+  const pase = usePasePintable()
+  // El día de hoy es el de la app (también el simulado de las pruebas); nunca el de una respuesta guardada: «hoy» no se dice si no lo es.
+  const simulado = useRouteStore((x) => x.dev_simulated_today_iso)
+  const hoy = simulado ?? todayIso(zonaDelDestino(datos.destino) ?? zonaDelDestino(datos.ciudad))
+  const l = lineaDeAqui(s, { hoy, fin: datos.viaje?.fin ?? null, sinPase: pase === 'sin', fechaDePrueba: fechaDeLaPrueba(tripId), ciudad: datos.ciudad })
+  const abierto = Boolean(datos.viaje) && l.tipo === 'sin_ruta'
+  // Mientras no se sabe si hay pase, la línea no se pinta (ni «hoy» ni el candado).
+  const sinSaber = pase === 'pendiente' && l.tipo !== 'conseguida' && l.tipo !== 'despues'
+  return (
+    <div data-sitio-de-ficha={s.sitio} data-ganado={s.visto ? '1' : '0'} data-estas-aqui={l.tipo} style={{ alignSelf: 'stretch', display: 'flex', alignItems: 'center', gap: 12, padding: 6, paddingRight: 10, borderRadius: 16, background: '#FFFDF8', border: '1.5px solid #C9A04A', boxShadow: '0 0 0 4px rgba(243,216,143,.3),0 10px 20px -14px rgba(110,80,24,.6)', minHeight: 60, textAlign: 'left' }}>
+      <span style={{ position: 'relative', flex: 'none', display: 'flex' }}>
+        <FotoDeSitioDeLista url={urlEstable(s.foto_url ?? null)} nombre={s.nombre} ciudad={datos.ciudad} visto tam={48} />
+        {s.visto && (
+          <span aria-hidden="true" style={{ position: 'absolute', right: -5, bottom: -5, width: 22, height: 22, borderRadius: '50%', background: '#2B7F45', color: '#fff', border: '2px solid #FFFDF8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+        )}
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, visibility: sinSaber ? 'hidden' : 'visible' }}>
+        <span style={{ font: `400 18px/1.1 ${SERIF}`, color: '#1C2230' }}>{s.nombre}</span>
+        {l.tipo === 'sin_pase' ? (
+          <button type="button" data-linea-de-aqui data-ganala-con-el-pase onClick={() => abrirPase(datos.ciudad)} aria-label={`Gánala con el ${nombreDelPase(datos.ciudad)}`} style={{ alignSelf: 'flex-start', minHeight: 32, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, textAlign: 'left', font: "600 13px 'Geist'", color: OCRE }}>
+            <span aria-hidden="true" style={{ flex: 'none', width: 20, height: 20, borderRadius: '50%', background: '#1C2230', boxShadow: 'inset 0 0 0 1px #E9C77A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#E9C77A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" /></svg>
+            </span>
+            <span style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>{l.texto}</span>
+          </button>
+        ) : (
+          <span data-linea-de-aqui style={{ font: l.tipo === 'conseguida' ? "600 13.5px 'Geist'" : "500 13px 'Geist'", color: l.tipo === 'conseguida' ? '#1F6B3A' : l.tipo === 'despues' ? 'rgba(95,100,112,.75)' : OCRE }}>{l.texto}</span>
+        )}
+      </span>
+      <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+        <span data-pastilla-estas-aqui style={{ height: 26, padding: '0 10px', borderRadius: 999, background: 'linear-gradient(135deg,#F3E2B0,#C99A44)', color: '#3B2A0C', display: 'flex', alignItems: 'center', gap: 5, font: "700 11.5px 'Geist'", whiteSpace: 'nowrap' }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="#3B2A0C" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /></svg>
+          Estás aquí
+        </span>
+        {abierto && (
+          <button type="button" data-anadir-a-mi-viaje onClick={() => anadirAMiViaje(s.nombre)} style={{ height: 30, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.25)', font: "600 12.5px 'Geist'", color: '#1C2230', cursor: 'pointer', whiteSpace: 'nowrap' }}>+ Añadir</button>
+        )}
+      </span>
+    </div>
+  )
+}
+
+function ListasDeSitios({ datos, tituloConseguido, alTocar, aqui }: { datos: ColeccionDentroDatos; tituloConseguido: string; alTocar?: (sitio: string) => void; /** El sitio desde cuya ficha se abrió. */ aqui?: string }): ReactNode {
+  const esAqui = (x: Sitio) => Boolean(aqui) && norma(x.nombre) === norma(aqui ?? '')
+  // La fila de «aquí», la primera de su bloque.
+  const primero = (lista: Sitio[]) => [...lista].sort((a, b) => Number(esAqui(b)) - Number(esAqui(a)))
+  const ganados = primero(datos.sitios.filter((x) => x.visto))
+  const faltan = primero(datos.sitios.filter((x) => !x.visto))
   return (
     <>
       {ganados.length > 0 && <Etiqueta color={VERDE_TEXTO}>{tituloConseguido}</Etiqueta>}
-      {ganados.map((s) => <FilaConseguida key={s.sitio} s={s} ciudad={datos.ciudad} alTocar={alTocar && (() => alTocar(s.sitio))} />)}
+      {ganados.map((s) => (esAqui(s) ? <FilaDeAqui key={s.sitio} s={s} datos={datos} /> : <FilaConseguida key={s.sitio} s={s} ciudad={datos.ciudad} alTocar={alTocar && (() => alTocar(s.sitio))} />))}
       {faltan.length > 0 && <Etiqueta color="rgba(28,34,48,.55)">Lo que falta</Etiqueta>}
-      {faltan.map((s) => <FilaQueFalta key={s.sitio} s={s} datos={datos} alTocar={alTocar && (() => alTocar(s.sitio))} />)}
+      {faltan.map((s) => (esAqui(s) ? <FilaDeAqui key={s.sitio} s={s} datos={datos} /> : <FilaQueFalta key={s.sitio} s={s} datos={datos} alTocar={alTocar && (() => alTocar(s.sitio))} />))}
     </>
   )
 }
@@ -270,6 +332,12 @@ function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: str
   }
   const c = datos ? datos.coleccion : null
   const TAM = 170
+  // (V103h) Abierta desde la ficha de una parada: ese sitio lleva «Estás aquí» y, si aún no lo tiene, su gema brilla en la insignia.
+  const aqui = useLogrosPantallas((s) => {
+    const p = [...s.pila].reverse().find((x) => x.t === 'coleccion' && x.destino === destino && x.coleccion === id)
+    return p && p.t === 'coleccion' ? p.aqui : undefined
+  })
+  const kAqui = datos && aqui ? datos.sitios.findIndex((x) => !x.visto && norma(x.nombre) === norma(aqui)) : -1
   const trozo = datos && tocado ? (() => { const k = datos.sitios.findIndex((x) => x.sitio === tocado); return k >= 0 ? geometriaDeBaldosa(id, datos.sitios.length, k) : null })() : null
   const completa = Boolean(c?.completa)
   const sub = c ? `${c.n} DE ${c.total}${completa ? ' · COMPLETA' : c.n === 0 ? ' · SIN EMPEZAR' : ''}` : ''
@@ -282,6 +350,7 @@ function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: str
         <>
           <span data-insignia-grande style={{ position: 'relative', margin: '4px 0 2px', display: 'flex', width: TAM, height: TAM, filter: c.n === 0 ? 'grayscale(1)' : 'none', opacity: c.n === 0 ? 0.55 : 1 }}>
             <Insignia coleccion={id} ganados={datos.sitios.filter((x) => x.visto).map((x) => x.sitio)} completa={completa} tam={TAM} />
+            {datos && kAqui >= 0 && <BrilloDeGema coleccion={id} total={datos.sitios.length} k={kAqui} tam={TAM} />}
             {trozo && tocado && (
               <span data-trozo-iluminado={tocado} aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', filter: 'drop-shadow(0 0 10px #F3D59A) drop-shadow(0 0 4px #FFF1C8)', animation: 'clPulso 1.3s ease-in-out infinite' }}>
                 <span style={{ position: 'absolute', inset: 0, clipPath: `polygon(${trozo.puntos.map(([x, y]) => `${(x * TAM).toFixed(1)}px ${(y * TAM).toFixed(1)}px`).join(',')})` }}>
@@ -294,7 +363,7 @@ function FichaDeColeccion({ g, destino, id, cerrar }: { g: Ganados; destino: str
           <span style={{ font: `400 30px/1.05 ${SERIF}`, textWrap: 'balance' as never }}>{c.nombre}</span>
           <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.14em', color: OCRE }}>{sub}</span>
           {completa && c.al_completar && <span style={{ font: `italic 400 17px ${SERIF}`, color: 'rgba(28,34,48,.7)' }}>{c.al_completar}</span>}
-          <ListasDeSitios datos={datos} tituloConseguido="Lo conseguido" alTocar={tocar} />
+          <ListasDeSitios datos={datos} tituloConseguido="Lo conseguido" alTocar={tocar} aqui={aqui} />
         </>
       )}
     </HojaGrande>

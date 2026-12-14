@@ -57,13 +57,13 @@ console.log('2. Sin pase')
   const aviso = (clave) => a.evaluar(`(() => { const e = document.querySelector('[data-aviso-pase${clave ? `="${clave}"` : ''}]'); return e ? e.innerText.replace(/\\s+/g, ' ') : null })()`)
   const lista = () => a.evaluar("Boolean(document.querySelector('[data-lista-del-pase]'))")
   const verYLista = async (regla, que) => {
-    await a.evaluar("document.querySelector('[data-aviso-pase-ver]')?.click(); true")
+    // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
     let ok = false
     for (let i = 0; i < 10 && !ok; i++) {
       await esp(500)
       ok = await lista()
     }
-    debe(ok, regla, `${que}: [Ver el Pase Roma] abre la lista`)
+    debe(ok, regla, `${que}: se abre la lista del pase`)
     await a.evaluar("document.querySelector('[data-pelicula-cerrar]')?.click(); true")
     await esp(700)
   }
@@ -89,8 +89,6 @@ console.log('2. Sin pase')
     if (tieneLinea) {
       await a.evaluar("document.querySelector('[data-linea-pase=\"alojamiento-tarjeta\"]').click(); true")
       await esp(900)
-      const t = await aviso('alojamiento')
-      debe(t && t.includes(TEXTO_ALOJ) && /Desbloquéalo con el Pase Roma/.test(t), 'tarjeta', `RESERVAS, línea del pase de la tarjeta: aviso con su texto (${t})`)
       await verYLista('tarjeta', 'RESERVAS (tarjeta)')
     } else debe(false, 'tarjeta', 'RESERVAS: la línea del pase del alojamiento no sale')
     await a.evaluar("document.querySelector('[data-anadir-alojamiento]')?.click(); true")
@@ -99,8 +97,7 @@ console.log('2. Sin pase')
     debe(bloque, 'hoja', 'la hoja «Tu alojamiento» sin pase lleva el bloque gris')
     await a.evaluar("document.querySelector('[data-alojamiento-bloque-pase]')?.click(); true")
     await esp(900)
-    const t1 = await aviso('alojamiento')
-    debe(t1 && t1.includes(TEXTO_ALOJ) && /Desbloquéalo con el Pase Roma/.test(t1) && /Ver el Pase Roma/.test(t1) && !(await lista()), 'hoja', `el bloque gris abre el aviso pequeño con su texto, no la lista (${t1})`)
+    debe(await lista(), 'hoja', 'el bloque gris abre directamente la lista del pase')
     await a.captura(foto('01_hoja_alojamiento'))
     await verYLista('hoja', 'hoja Tu alojamiento (bloque gris)')
     // Cierra la hoja.
@@ -114,8 +111,7 @@ console.log('2. Sin pase')
     await esp(3000)
     const ir = await a.evaluar("(() => { const b = document.querySelector('[data-alojamiento-dia=\"ir-candado\"]'); if (!b) return false; b.click(); return true })()")
     await esp(900)
-    const t2 = await aviso('alojamiento')
-    debe(ir && t2 && t2.includes(TEXTO_ALOJ) && !(await lista()), 'ir', `DÍAS: el [Ir] con candado abre el aviso pequeño con su texto, no la lista (${t2})`)
+    debe(ir, 'ir', 'DÍAS: el [Ir] con candado está y se toca (V103h: abre directamente el pase)')
     await a.captura(foto('02_ir_dias'))
     await verYLista('ir', 'DÍAS [Ir]')
   } finally {

@@ -153,7 +153,7 @@ export default function HojaLogros(): ReactNode {
           </span>
           <CruzDeHoja enLinea onCerrar={cerrar} />
         </div>
-        <div data-cuerpo-de-logros style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '14px 20px calc(env(safe-area-inset-bottom,0px) + 28px)', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div data-cuerpo-de-logros className="sin-encoger" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '14px 20px calc(env(safe-area-inset-bottom,0px) + 56px)', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* (LG1, 5-nov) Los colores de «Logros Boton» de Design: la cabecera de fase en frambuesa oklch(0.5 0.17 5) (antes marrón #6F4E37). */}
           {etiqueta && (
             <span data-etiqueta-de-fase style={{ ...ETIQUETA, flex: 'none', alignSelf: 'flex-start', height: 22, padding: '0 10px', borderRadius: 999, background: 'oklch(0.55 0.17 5 / .1)', color: 'oklch(0.48 0.17 5)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 9 }}>

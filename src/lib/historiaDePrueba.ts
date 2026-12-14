@@ -16,6 +16,8 @@ export type MapaDeHistorias = Record<string, HistoriaGastada>
 export type AccesoDePrueba = 'abierta' | 'suya' | 'cerrada'
 
 const CLAVE_LOCAL = 'trazo:historia-prueba:v1'
+/** (V103h) Lo que dice el botón cerrado cuando la historia de prueba del destino ya se gastó en otro sitio. */
+export const PRUEBA_GASTADA = 'Ya has escuchado tu historia de prueba'
 /** Segundos escuchando antes de que la historia de prueba se gaste. */
 export const SEGUNDOS_PARA_GASTAR = 3
 

@@ -4513,6 +4513,26 @@ app.post('/api/destination-places', (req, res) => {
 })
 
 /**
+ * (V103h) El Free Tour tal como sale en la pestaña «Entradas» de un sitio que se ve en él: nombre, en qué sitios (`en_ficha.se_ve_en` o lo que cubre), duración, de qué sitio es la foto y, solo si se tienen,
+ * nota, opiniones e idiomas. Sin Free Tour o sin sitios, null.
+ */
+function freeTourEnFicha(data) {
+  const ft = data?.default_free_tour
+  const seVeEn = ft?.en_ficha?.se_ve_en ?? ft?.covers ?? []
+  if (!ft?.name || seVeEn.length === 0) return null
+  return {
+    nombre: ft.name,
+    se_ve_en: seVeEn,
+    duracion_min: Number.isFinite(ft.duration_minutes) ? ft.duration_minutes : null,
+    foto_de: ft.photo_from ?? null,
+    valoracion: ft.en_ficha?.valoracion ?? ft.rating ?? null,
+    opiniones: ft.en_ficha?.opiniones ?? null,
+    idiomas: ft.en_ficha?.idiomas ?? [],
+    url: ft.en_ficha?.url ?? ft.url ?? null,
+  }
+}
+
+/**
  * (V100e) Lo que la app necesita para ordenar un día alrededor de una reserva (src/lib/reordenarReservas.ts): los grupos y los accesos del destino, lo que enseña su Free Tour y, si se recorre en coche, la tabla
  * de tiempos. Todo de archivos locales (ni Supabase ni red); va con el catálogo, que la app pide una vez por destino: ~2 KB en una ciudad, ~20 KB en un destino de coche.
  */
@@ -4935,6 +4955,8 @@ app.post('/api/destination-excursions', async (req, res) => {
     ganchos: Object.fromEntries([...(data?.places ?? []), ...(data?.lugares_solo_lista ?? [])].filter((place) => typeof place.gancho === 'string' && place.gancho).map((place) => [place.name, place.gancho])),
     gancho_destino: typeof data?.gancho_destino === 'string' ? data.gancho_destino : null,
     sin_entrada_por_sitio: sinEntradaPorSitio(data),
+    // (V103h) La tarjeta del Free Tour en la pestaña «Entradas» de los sitios que se ven en él (datos del destino). Va con esta misma petición (una vez al abrir el destino), ~0,4 KB. Sin Free Tour, null.
+    free_tour_en_ficha: freeTourEnFicha(data),
   }
   if (!data || (options.length === 0 && entradas.length === 0)) {
     res.json({ found: false, from_days: null, excursions: [], entradas: [], entradas_por_sitio: entradasPorSitio, ...reservasExtra, day_name_example: dayNameExample })
