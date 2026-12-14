@@ -1,37 +1,83 @@
-import { botonOro, clasesBotonBorde } from '../hoy/piezas'
-import type { TextosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
-import { CandadoDeDesign, LineaConPase } from '../../pase/Candado'
+import { clasesBotonBorde } from '../hoy/piezas'
+import type { MedioDeLaVuelta, TextosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
+import { usePasePintable } from '../../../lib/pago'
+import { AZUL_PASE, CandadoDeDesign, CandadoRedondo, LineaConPase, SOMBRA_PASE } from '../../pase/Candado'
+import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
+import { Icono } from '../../ui/Icono'
 
 /**
- * LA TARJETA «HOY VUELVES A CASA» DEL DÍA DE VUELTA (10S11 §4, Eric 1-nov; antes «El último día, a la medida de tu vuelo» y la franja oscura «Tu día de vuelta · Con el Pase Roma…»). Con y sin pase, con la hora
- * del vuelo (tren, autobús, barco) o sin ella. Los textos salen de `src/lib/diaDeVuelta.ts`.
- * De arriba abajo: el título, el texto (hasta qué hora es suyo el día, o «Aún no sabemos…» con [Añadir tu vuelo]), la invitación con [+ Añadir lugares] y [Explorar] y la línea del pase
- * (sin pase, con su candado y tocándola se abre el pase; con pase, sin candado).
+ * LA TARJETA DEL DÍA DE VUELTA DE DÍAS (10S11 §4; V103e, Design «Día de vuelta»). Los textos salen de `src/lib/diaDeVuelta.ts`. Dos formas:
+ *  · SIN la hora del vuelo (tren, autobús, barco): el bloque «Falta tu vuelo de vuelta» con [Añadir tu vuelo] (el único dorado), «¿Aún te queda algo por ver?» con [+ Añadir lugares] y [Explorar] y, solo sin pase,
+ *    la tarjeta azul noche del pase (abre la lista del pase). Con el cobro apagado nadie está sin pase: no sale.
+ *  · CON la hora (o en coche): la tarjeta de siempre (hasta qué hora es suyo el día, la invitación y los dos botones).
  * Conserva `data-tarjeta-ultimo-dia` (con-pase / sin-pase), el mismo gancho de siempre.
  */
-export function TarjetaTuUltimoDia({ textos, conPase, destino, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase }: { textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
+export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase }: { textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
+  const pase = usePasePintable()
+  const sinVuelo = Boolean(textos.botonAnadirVuelo)
+  const icono = modo === 'tren' ? 'tren' : modo === 'bus' ? 'bus' : modo === 'ferry' ? 'barco' : 'avion'
+  // Sin el vuelo, el botón claro de toda la app; con él, el de borde de siempre.
+  const claseDeBoton = `zona-toque flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] ${sinVuelo ? '' : clasesBotonBorde()}`
+  const estiloDeBoton = sinVuelo ? BOTON_CLARO : undefined
+  const botones = textos.conLugares && (
+    <div className="flex gap-2.5">
+      <button type="button" onClick={onAnadirLugares} data-ultimo-dia="lugares" className={claseDeBoton} style={estiloDeBoton}>
+        + Añadir lugares
+      </button>
+      <button type="button" onClick={onExplorar} data-ultimo-dia="explorar" className={claseDeBoton} style={estiloDeBoton}>
+        Explorar
+      </button>
+    </div>
+  )
+
+  if (sinVuelo) {
+    return (
+      <div data-tarjeta-ultimo-dia={conPase ? 'con-pase' : 'sin-pase'} data-falta-vuelo className="flex flex-col gap-[18px] text-[#1C2230]">
+        <div className="flex flex-col gap-3.5 rounded-[20px] border-[1.5px] border-dashed border-[rgba(28,90,150,.45)] p-3.5" style={{ background: 'linear-gradient(180deg,#EEF5FB,#F7FAFD)' }}>
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full border border-dashed border-[rgba(28,90,150,.55)] bg-white text-[#1C5A96]">
+              <Icono nombre={icono} size={20} />
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <h3 data-ultimo-dia-titulo className="font-display text-[22px] leading-[1.05]">{textos.titulo}</h3>
+              <p data-ultimo-dia-texto className="text-[13.5px] leading-[1.3] text-[#5F6470]">{textos.texto}</p>
+            </span>
+          </div>
+          <button type="button" onClick={onAnadirVuelo} data-ultimo-dia="anadir-vuelo" className="zona-toque flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl text-[15.5px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
+            <Icono nombre={icono} size={18} />
+            {textos.botonAnadirVuelo}
+          </button>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {textos.invitacion && <p data-ultimo-dia-invitacion className="text-[14px] font-medium leading-[1.35] text-[#5F6470]">{textos.invitacion}</p>}
+          {botones}
+        </div>
+        {textos.lineaPase && pase === 'sin' && (
+          <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] py-3 pl-3.5 pr-3 text-left" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FBF3E2' }}>
+            <CandadoRedondo diametro={34} datos="dia-de-vuelta" />
+            <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-[#FBF3E2]/85">
+              <LineaConPase texto={textos.lineaPase} destino={destino} />
+            </span>
+            <span className="flex-none text-[#F3D88F]">
+              <Icono nombre="adelante" size={16} />
+            </span>
+            <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: 'inherit' }}>
+              <span className="absolute" style={{ top: '-20%', bottom: '-20%', left: 0, width: '22%', background: 'linear-gradient(90deg,transparent,rgba(255,236,170,.2),transparent)', animation: 'pase-brillo 5.5s ease-in-out infinite' }} />
+            </span>
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div data-tarjeta-ultimo-dia={conPase ? 'con-pase' : 'sin-pase'} className="mt-2 flex flex-col gap-3 rounded-2xl border border-[rgba(166,124,82,.22)] bg-[#FFFDF8] p-4 text-[#1C2230]">
       <h3 data-ultimo-dia-titulo className="font-display text-[24px] leading-[1.1]">{textos.titulo}</h3>
       <p data-ultimo-dia-texto className="text-[14.5px] leading-[1.45] text-[#1C2230]">{textos.texto}</p>
-      {textos.botonAnadirVuelo && (
-        <button type="button" onClick={onAnadirVuelo} data-ultimo-dia="anadir-vuelo" className="zona-toque flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98]" style={botonOro()}>
-          {textos.botonAnadirVuelo}
-        </button>
-      )}
       {textos.invitacion && (
         <p data-ultimo-dia-invitacion className="text-[14.5px] leading-[1.45] text-[#1C2230]">{textos.invitacion}</p>
       )}
-      {textos.conLugares && (
-        <div className="flex gap-2">
-          <button type="button" onClick={onAnadirLugares} data-ultimo-dia="lugares" className={`zona-toque flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-colors ${clasesBotonBorde()}`}>
-            + Añadir lugares
-          </button>
-          <button type="button" onClick={onExplorar} data-ultimo-dia="explorar" className={`zona-toque flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-colors ${clasesBotonBorde()}`}>
-            Explorar
-          </button>
-        </div>
-      )}
+      {botones}
       {textos.lineaPase &&
         (conPase ? (
           <p data-ultimo-dia-pase="con-pase" className="text-[13px] leading-[1.4] text-[#1C2230]/70">{textos.lineaPase}</p>

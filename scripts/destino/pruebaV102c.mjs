@@ -92,7 +92,7 @@ if (va('app')) {
           const cortados = []; let maximo = 0
           for (const n of ${JSON.stringify(nombres)}) { e.textContent = n; const l = Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)); maximo = Math.max(maximo, l); if (e.scrollHeight > e.clientHeight + 2) cortados.push(n) }
           e.textContent = antes; return { px, maximo, ancho: Math.round(e.getBoundingClientRect().width), cortados } })()`)
-        debe(s && s.px === 18 && s.maximo <= 2, `nombre-de-parada-${que}-${w}`, `18 px, como mucho ${s?.maximo} líneas, ${s?.ancho} px de ancho`)
+        debe(s && s.px === 22 && s.maximo <= 2, `nombre-de-parada-${que}-${w}`, `22 px (V103e), como mucho ${s?.maximo} líneas, ${s?.ancho} px de ancho`)
         console.log(`     cortados con «…» a ${w} px: ${s?.cortados.length} de ${nombres.length}: ${s?.cortados.join(' | ')}`)
       }
       await a.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })

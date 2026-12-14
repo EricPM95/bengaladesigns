@@ -69,9 +69,9 @@ async function modoProbador() {
           debe(d.length > 80, caso, 'DESPUÉS: el último día no sale vacío')
           debe(info.billete, caso, 'DESPUÉS: el billete de la vuelta está DENTRO de la tarjeta del último día (data-billete=vuelta)')
           debe(/Hoy vuelves a casa|Sal de casa|Sales del|Fin del viaje/i.test(d), caso, 'DESPUÉS: sale «Hoy vuelves a casa» o el cierre del viaje')
-          debe(/Aún no sabemos a qué hora sale tu vuelo/.test(info.antes), caso, 'ANTES (sin vuelos): pide el vuelo («Aún no sabemos a qué hora sale tu vuelo»)')
+          debe(/Falta tu vuelo de vuelta/.test(info.antes), caso, 'ANTES (sin vuelos): pide el vuelo («Falta tu vuelo de vuelta», V103e)')
           // El día de vuelta con vuelo no puede pedir el vuelo ni sacar «Cena» después del vuelo.
-          debe(!/Aún no sabemos a qué hora sale tu vuelo/.test(d), caso, 'DESPUÉS: ya no pide el vuelo')
+          debe(!/Falta tu vuelo de vuelta/.test(d), caso, 'DESPUÉS: ya no pide el vuelo')
           debe(!/Hora de cenar/.test(d), caso, 'DESPUÉS: el día de vuelta no lleva «Hora de cenar» (el vuelo sale antes de las 21:00)')
           if (/sin comida/.test(linea)) debe(!/Hora de comer/.test(d), caso, 'DESPUÉS: si el motor dice «mañana sin comida», el día no lleva «Hora de comer»')
           resumen.push({ caso, linea, antes: info.antes.slice(0, 700), despues: info.despues.slice(0, 1100) })

@@ -436,11 +436,12 @@ console.log('8. La tarjeta del día de vuelta sin hora')
 {
   // (10S11) antes: «El último día, a la medida de tu vuelo» / «Tu último día…» con [Ver el Pase Roma] o [+ Vuelo] y [+ Añadir mis lugares] → ahora «Hoy vuelves a casa» con [Añadir tu vuelo], [+ Añadir lugares], [Explorar] y la línea del pase (con candado sin pase) → decisión de Eric (10S11, 2-nov).
   const TEXTOS = {
-    sin: { titulo: 'Hoy vuelves a casa', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
-    con: { titulo: 'Hoy vuelves a casa', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
+    sin: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
+    con: { titulo: 'Falta tu vuelo de vuelta', boton: 'Añadir tu vuelo', lugares: '+ Añadir lugares' },
   }
   // La pieza sola: con los textos que le da el panel.
-  const textosPieza = { titulo: 'Hoy vuelves a casa', texto: 'Aún no sabemos a qué hora sale tu vuelo.', botonAnadirVuelo: 'Añadir tu vuelo', invitacion: 'Mientras tanto, añade lo que te quedó por ver.', conLugares: true, lineaPase: 'Con el {pase}, al poner tu vuelo te preparamos este día.' }
+  const textosPieza = { titulo: 'Falta tu vuelo de vuelta', texto: 'Con él te diremos a qué hora salir hacia el aeropuerto, sin prisas.', botonAnadirVuelo: 'Añadir tu vuelo', invitacion: '¿Aún te queda algo por ver? Añádelo a tu último día.', conLugares: true, lineaPase: 'Con el {pase}: añade tu vuelo y te damos el día preparado.' }
+  ponerVersion('gratis') // (V103e) la tarjeta del pase se pinta solo sin pase (usePasePintable).
   const sin = html(TarjetaTuUltimoDia, { textos: textosPieza, conPase: false, destino: 'Roma', onAnadirVuelo() {}, onAnadirLugares() {}, onExplorar() {}, onVerPase() {} })
   const ts = plano(aTexto(sin))
   debe(/data-tarjeta-ultimo-dia="sin-pase"/.test(sin) && ts.includes(TEXTOS.sin.titulo) && ts.includes(TEXTOS.sin.boton) && ts.includes(TEXTOS.sin.lugares), '8 pieza sin pase', `la tarjeta sin pase no trae sus textos: ${ts}`)
@@ -464,8 +465,7 @@ console.log('8. La tarjeta del día de vuelta sin hora')
     debe(false, '8 DÍAS', `no se pudo pintar el día de vuelta: ${error.message}`)
   }
   if (dv) {
-    // (V93d) Mirado un día que no es hoy, la tarjeta titula «Vuelves a casa» (sin «Hoy»).
-    TEXTOS.sin.titulo = TEXTOS.con.titulo = 'Vuelves a casa'
+    // (V103e) Sin la hora del vuelo, el bloque se titula «Falta tu vuelo de vuelta» («Vuelves a casa» es la cabecera del día).
     const tv = plano(aTexto(dv))
     debe(/data-tarjeta-ultimo-dia="sin-pase"/.test(dv) && tv.includes(TEXTOS.sin.titulo) && tv.includes(TEXTOS.sin.boton) && tv.includes(TEXTOS.sin.lugares), '8 gratis', `en la gratis, el día de vuelta sin hora no trae la tarjeta sin pase: ${tv.slice(0, 300)}`)
     debe((tv.match(/Añadir lugares/g) ?? []).length === 1, '8 sin duplicar', 'con la tarjeta no debe salir además otro botón «Añadir lugares»')

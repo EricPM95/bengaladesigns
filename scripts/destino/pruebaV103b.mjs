@@ -195,7 +195,7 @@ if (PARTES.includes('app')) {
       const conAloj = nombre !== 'lanzarote_sin_nada'
       await montar({ iso: dia(2), min: 7 * 60, setup: conAloj ? "st.setState({ accommodationSelections: { [r.days[0].id]: { name: 'Hotel de prueba' } } })" : "st.setState({ accommodationSelections: {} })" })
       await ev("(async () => { (await import('/src/store/usePerfilUi.ts')).usePerfilUi.getState().cerrar(); return true })()")
-      const leerLinea = () => a.evaluar("(() => { const l = [...document.querySelectorAll('[data-sal-del-alojamiento]')].filter((e) => e.offsetParent); return { n: l.length, t: l[0]?.innerText ?? '', casa: /Sal de casa/i.test(document.body.innerText), dorados: 0 } })()")
+      const leerLinea = () => a.evaluar("(() => { const l = [...document.querySelectorAll('[data-sal-del-alojamiento]')].filter((e) => e.offsetParent); return { n: l.length, t: l[0] ? (l[0].querySelector('[data-sal-texto]') ? l[0].querySelector('[data-sal-texto]').innerText.trim() + ' ' + l[0].getAttribute('data-sal-del-alojamiento') : l[0].innerText) : '', casa: /Sal de casa/i.test(document.body.innerText), dorados: 0 } })()")
       let hoy = await leerLinea()
       for (let i = 0; i < (conAloj ? 15 : 3) && hoy.n === 0; i++) { await a.esp(700); hoy = await leerLinea() }
       await a.esp(1500)

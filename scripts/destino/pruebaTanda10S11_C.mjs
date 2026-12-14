@@ -28,7 +28,7 @@ console.log('A. El código y el cálculo')
   debe(/onAnadirLugares=\{\(\) => openAddFlow\(day\.id\)\}/.test(dia) && /abrirExplorar\(\{ categoria: 'atracciones'/.test(dia), 'apartado 4', '[+ Añadir lugares] añade al día de vuelta; [Explorar] abre EXPLORAR')
   const lib = leer('src/lib/diaDeVuelta.ts')
   debe(/Math\.floor\(limite \/ 15\) \* 15/.test(lib), 'apartado 4', 'la hora se redondea hacia abajo al cuarto de hora')
-  debe(/Hoy vuelves a casa/.test(lib) && /Aún no sabemos a qué hora sale/.test(lib) && /Añádelo y te diremos hasta qué hora tienes el día libre\./.test(lib) && /Mientras tanto, añade lo que te quedó por ver\./.test(lib), 'apartado 4', 'los textos del prompt, tal cual')
+  debe(/Hoy vuelves a casa/.test(lib) && /Falta \$\{tuMedio\} de vuelta/.test(lib) && /Con él te diremos a qué hora salir \$\{hacia\}, sin prisas\./.test(lib) && /¿Aún te queda algo por ver\? Añádelo a tu último día\./.test(lib), 'apartado 4', 'los textos del prompt, tal cual (V103e)')
 }
 
 /* ───────────────────────── B. La pantalla ───────────────────────── */
@@ -112,10 +112,11 @@ async function pasada(version) {
     // 3. Sin la hora del vuelo.
     await poner({ medio: 'flight', hora: null, punto: null, zona: null })
     d = await leer()
-    debe(d.texto === 'Aún no sabemos a qué hora sale tu vuelo. Añádelo y te diremos hasta qué hora tienes el día libre.' && d.anadirVuelo === 'Añadir tu vuelo', 'apartado 4', `sin hora: «Aún no sabemos…» y [Añadir tu vuelo] (${d.texto} | ${d.anadirVuelo})`)
-    debe(d.invitacion === 'Mientras tanto, añade lo que te quedó por ver.' && d.lugares === '+ Añadir lugares' && d.explorar === 'Explorar', 'apartado 4', `«Mientras tanto…» con los dos botones (${d.invitacion})`)
-    if (sin) debe(/Con el Pase Roma, al poner tu vuelo te preparamos este día con lo que te queda por ver\./.test(d.paseSin ?? '') && d.candado, 'apartado 4', `sin pase y sin hora, la línea con candado (${d.paseSin})`)
-    else debe(d.paseCon === 'Pon tu vuelo y te preparamos este día con lo que te queda por ver.' && !d.candado, 'apartado 4', `con pase y sin hora, la línea sin candado (${d.paseCon})`)
+    // (V103e) antes «Aún no sabemos a qué hora sale tu vuelo…» → ahora «Falta tu vuelo de vuelta» (encargo de Eric, V103e).
+    debe(d.titulo === 'Falta tu vuelo de vuelta' && d.texto === (sin ? 'Con él te diremos a qué hora salir hacia el aeropuerto, sin prisas.' : 'Con él te diremos a qué hora salir hacia el aeropuerto y, si te da tiempo, te llenamos el día con lo que te queda por ver.') && d.anadirVuelo === 'Añadir tu vuelo', 'apartado 4', `sin hora: «Falta tu vuelo de vuelta» y [Añadir tu vuelo] (${d.texto} | ${d.anadirVuelo})`)
+    debe(d.invitacion === '¿Aún te queda algo por ver? Añádelo a tu último día.' && d.lugares === '+ Añadir lugares' && d.explorar === 'Explorar', 'apartado 4', `«¿Aún te queda algo por ver?» con los dos botones (${d.invitacion})`)
+    if (sin) debe(/Con el Pase Roma: añade tu vuelo y nosotros nos encargamos de darte un día preparado minuto a minuto con lo que te queda por ver\./.test(d.paseSin ?? '') && d.candado, 'apartado 4', `sin pase y sin hora, la línea con candado (${d.paseSin})`)
+    else debe(d.paseCon === null && !d.paseSin && !d.candado, 'apartado 4', `con pase y sin hora, sin línea ni tarjeta del pase (${d.paseCon})`)
     debe(!d.viejoBarra && !d.franja, 'apartado 4', 'sin hora tampoco sale «Añade tu vuelo de vuelta y ajustamos tu día»')
     await a.captura(foto(`vuelta_sin_hora_${version}`, '02'))
     await click('[data-ultimo-dia="anadir-vuelo"]')
@@ -139,7 +140,7 @@ async function pasada(version) {
     await a.captura(foto(`vuelta_tren_${version}`, '05'))
     await poner({ medio: 'train', hora: null, punto: null, zona: null })
     d = await leer()
-    debe(/sale tu tren\./.test(d.texto ?? '') && d.anadirVuelo === 'Añadir tu tren', 'apartado 4', `en tren y sin hora: [Añadir tu tren] (${d.texto} | ${d.anadirVuelo})`)
+    debe(d.titulo === 'Falta tu tren de vuelta' && /hacia la estación/.test(d.texto ?? '') && d.anadirVuelo === 'Añadir tu tren', 'apartado 4', `en tren y sin hora: [Añadir tu tren] (${d.texto} | ${d.anadirVuelo})`)
 
     // 6. En coche: sin la parte del vuelo.
     await poner({ medio: 'car', hora: null, punto: null, zona: null })

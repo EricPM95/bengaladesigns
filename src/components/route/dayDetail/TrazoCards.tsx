@@ -124,8 +124,8 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
             {time}
           </span>
         )}
-        {/* (V102c, Eric) 2 px más grande; como mucho dos líneas y, si no cabe, «…» en la segunda (el nombre entero está en la ficha). */}
-        <span data-nombre-de-parada className="line-clamp-2 font-display text-[19px] leading-[1.12] max-[479px]:text-[18px] [overflow-wrap:anywhere]">{name}</span>
+        {/* (V102c; V103e: 22 px en el móvil) Como mucho dos líneas y, si no cabe, «…» en la segunda (el nombre entero está en la ficha). */}
+        <span data-nombre-de-parada className="line-clamp-2 font-display text-[23px] leading-[1.08] max-[479px]:text-[22px] [overflow-wrap:anywhere]">{name}</span>
         {sub && (
           <span title={sub} className={`line-clamp-2 text-[11px] leading-[1.3] max-[479px]:text-[11px] ${night ? '' : 'text-text/60'}`} style={{ color: ink2 }}>
             {sub}
@@ -322,7 +322,7 @@ export function OnTheWayCard({ name, onOpen, menu }: { name: string; onOpen?: ()
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="whitespace-nowrap font-mono text-[9.5px] font-semibold uppercase tracking-[.12em] text-text/50 max-[479px]:tracking-[.06em]">De camino · sin desvío</span>
-          <span data-nombre-de-parada className="line-clamp-2 font-display text-[19px] leading-[1.15] text-text max-[479px]:text-[18px]">{name}</span>
+          <span data-nombre-de-parada className="line-clamp-2 font-display text-[23px] leading-[1.1] text-text max-[479px]:text-[22px]">{name}</span>
         </span>
         <span className="shrink-0 pr-1 text-[12.5px] font-semibold text-accent">Ver ›</span>
       </button>
@@ -361,7 +361,7 @@ export function OnTheWayGroupCard({ toName, lines }: { toName: string | null; li
             <li key={line.id} data-stop-id={line.id}>
               <button type="button" onClick={line.onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-[12px] px-1 py-1.5 text-left">
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span data-nombre-de-parada className="line-clamp-1 font-display text-[18px] leading-[1.15] text-text">{line.name}</span>
+                  <span data-nombre-de-parada className="line-clamp-2 font-display text-[23px] leading-[1.1] text-text max-[479px]:text-[22px]">{line.name}</span>
                   {line.phrase && <span className="line-clamp-2 text-[12.5px] leading-[1.35] text-text/60">{line.phrase}</span>}
                 </span>
                 <span className="shrink-0 pr-1 text-[12.5px] font-semibold text-accent">Ver ›</span>

@@ -146,7 +146,7 @@ if (PARTES.includes('app')) {
     const { a, ev, montar, dia } = v
     try {
       await ev(`(async () => { const st = ${R}; const r = JSON.parse(window.__base); r.accommodationZone = '${zona}'; window.__base = JSON.stringify(r); return true })()`)
-      const leerLinea = () => a.evaluar("(() => { const l = [...document.querySelectorAll('[data-sal-del-alojamiento]')].filter((e) => e.offsetParent); return { n: l.length, t: l[0]?.innerText ?? '' } })()")
+      const leerLinea = () => a.evaluar("(() => { const l = [...document.querySelectorAll('[data-sal-del-alojamiento]')].filter((e) => e.offsetParent); return { n: l.length, t: l[0] ? (l[0].querySelector('[data-sal-texto]') ? l[0].querySelector('[data-sal-texto]').innerText.trim() + ' ' + l[0].getAttribute('data-sal-del-alojamiento') : l[0].innerText) : '' } })()")
       const hoy = async (espera) => {
         let l = await leerLinea()
         for (let i = 0; i < 15 && l.n !== espera; i++) { await a.esp(700); l = await leerLinea() }

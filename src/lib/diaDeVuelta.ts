@@ -126,13 +126,15 @@ export function textosDelDiaDeVuelta(d: DatosDelDiaDeVuelta, conPase: boolean): 
     }
   }
   if (!d.conHora) {
+    // (V103e, Design «Día de vuelta» A y B) El bloque «Falta tu vuelo de vuelta»; la tarjeta azul del pase, solo sin él.
+    const hacia = d.sitio === 'estación' ? 'hacia la estación' : `hacia el ${d.sitio}`
     return {
-      titulo,
-      texto: `Aún no sabemos a qué hora sale ${tuMedio}. Añádelo y te diremos hasta qué hora tienes el día libre.`,
+      titulo: `Falta ${tuMedio} de vuelta`,
+      texto: conPase ? `Con él te diremos a qué hora salir ${hacia} y, si te da tiempo, te llenamos el día con lo que te queda por ver.` : `Con él te diremos a qué hora salir ${hacia}, sin prisas.`,
       botonAnadirVuelo: `Añadir tu ${d.palabra}`,
-      invitacion: 'Mientras tanto, añade lo que te quedó por ver.',
+      invitacion: '¿Aún te queda algo por ver? Añádelo a tu último día.',
       conLugares: true,
-      lineaPase: conPase ? `Pon tu ${d.palabra} y te preparamos este día con lo que te queda por ver.` : `Con el {pase}, al poner tu ${d.palabra} te preparamos este día con lo que te queda por ver.`,
+      lineaPase: conPase ? null : `Con el {pase}: añade tu ${d.palabra} y nosotros nos encargamos de darte un día preparado minuto a minuto con lo que te queda por ver.`,
     }
   }
   const de = d.lugar ? ` de ${d.lugar}` : ''

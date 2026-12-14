@@ -409,3 +409,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ## La batería al final del día y las pruebas del motor (Eric, 13-dic, V103f)
 - **Batería completa al final de cada día de trabajo** (o cada 2-3 tandas seguidas), con su tabla de fallos: prueba · nº de fallos · ¿fallo de la app o prueba vieja? · qué es.
 - **Toda tanda que toque el motor** (`shared/viaje/`, `server/*Trip*.js`, reorganizar, reservas, vuelos) pasa siempre `pruebaV100_rutas` (Roma y Lanzarote), aunque parezca pequeña.
+
+## V103e (Eric, 14-dic): la cabecera del día en DÍAS y el día de vuelta sin vuelo
+- **El día abierto lleva UNA tarjeta crema de cabecera** (`TarjetaDeDia`: fecha · título · [···] · plegar y, debajo, **tres cifras**, ni una más: paradas · km a pie (o km en coche) · de actividad; el día de vuelta: paradas · vuelo · libre hasta, con «—» sin dato). Las cifras las calcula `DayDetailPanel` y entran por `CifrasDelDia` (hueco `HuecoDeCifras`). Los días plegados no cambian.
+- **Orden dentro del día:** cabecera → vuelo (solo si ese día lo hay) → hora de salir → «Mañana» y las paradas. La hora de salir es el bloque suave con el sol (`LineaDeSalida` con `bloque`; en HOY sigue siendo la línea).
+- **El día de vuelta sin la hora del vuelo** es el bloque «Falta tu vuelo de vuelta» (`TarjetaTuUltimoDia`): [Añadir tu vuelo] es el único dorado; la tarjeta azul del pase solo sin pase (nunca con el cobro apagado).
+- **El nombre de las paradas en DÍAS, 22 px en el móvil**, dos líneas como mucho.

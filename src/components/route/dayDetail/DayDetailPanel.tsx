@@ -5,6 +5,7 @@ import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
 import { LineaDeSalida } from '../LineaDeSalida'
+import { CifrasDelDia, type CifraDelDia } from './CifrasDelDia'
 import { horaAlCuarto } from '../../../../shared/viaje/horaDeSalir.js'
 import type { DayTravelInfo } from '../../../lib/dayTravelInfo'
 import type { ConnectorInfo, TransportMode } from '../../../lib/mockDayDetail'
@@ -457,10 +458,12 @@ export function DayDetailPanel({
   // (V93d) Las dos tarjetas de la vuelta solo dicen «Hoy» cuando el día que se mira es hoy.
   const diaSimuladoDeHoy = useRouteStore((state) => state.dev_simulated_today_iso)
   const esElDiaDeHoy = Boolean(route) && getTodayTripContext(route!, diaSimuladoDeHoy ?? undefined)?.day.id === day.id
-  const datosDeVueltaBase = tarjetaUltimoDia ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
+  const datosDeVueltaBase = route && day.isReturnLeg === true ? datosDelDiaDeVuelta({ modo: modes.departure, hora: modes.departure === 'coche' ? null : departureTime, punto: departureChosen, medio: departureMedio, info: arrivalInfo, zonaId: route?.accommodationZone ?? null }) : null
   // (V87, 5) En un destino en coche, UNA sola cuenta (la de HOY, `datosDeLaSalida`): «hasta las …» es la hora de SALIR del motor de coche (`coche.vuelta.sale`), no la de la tabla del aeropuerto; así no se contradice con «devuelve el coche antes de las …».
   const salidaDelCoche = datosDeVueltaBase && day.coche?.activo && day.coche.vuelta?.al_aeropuerto && /^\d{1,2}:\d{2}/.test(String(day.coche.vuelta.sale ?? '')) ? horaAlCuarto(String(day.coche.vuelta.sale)) : null
   const datosDeVuelta = datosDeVueltaBase && salidaDelCoche ? { ...datosDeVueltaBase, hasta: datosDeVueltaBase.sinTiempo ? null : salidaDelCoche, sale: salidaDelCoche, margen: datosDeVueltaBase.margen } : datosDeVueltaBase
+  // (V103e) El día de vuelta sin la hora de su vuelo (tren, autobús, barco): el bloque «Falta tu vuelo de vuelta» va arriba, donde iría el vuelo, y no salen ni la tarjeta del motor ni la barra del final.
+  const faltaElVuelo = Boolean(datosDeVuelta && datosDeVuelta.modo !== 'coche' && !datosDeVuelta.conHora)
   /** «+ AÑADIR VUELO» y «Editar»: a Reservas, al bloque «Llegada y vuelta» (de pago), con la mitad que se pide abierta. */
   const goToBooking = (which: 'llegada' | 'vuelta') => {
     setArrivalSheet(null)
@@ -1315,42 +1318,77 @@ export function DayDetailPanel({
     return salida
   }
 
+  // ── (V103e, Design «Cabecera del día») Las tres cifras de la cabecera: las mismas cuentas de siempre. El día de vuelta: paradas · vuelo · libre hasta («—» sin dato). ──
+  const cifras: CifraDelDia[] | null =
+    datosDeVuelta && datosDeVuelta.modo !== 'coche' && !enExcursion
+      ? [
+          { valor: String(visitCount), etiqueta: visitCount === 1 ? 'parada' : 'paradas', apagada: visitCount === 0 },
+          { valor: datosDeVuelta.hora ?? '—', etiqueta: datosDeVuelta.palabra ?? 'vuelo', apagada: !datosDeVuelta.hora },
+          { valor: datosDeVuelta.hasta ?? '—', etiqueta: 'libre hasta', apagada: !datosDeVuelta.hasta },
+        ]
+      : showsRoute && !enExcursion && stops.length > 0
+        ? [
+            { valor: String(visitCount), etiqueta: visitCount === 1 ? 'parada' : 'paradas' },
+            // (V58 §6) Día en coche: «km en coche»; en los demás, «km a pie».
+            diaEnCoche && totalCarKm > 0 ? { valor: String(Math.round(totalCarKm * 10) / 10).replace('.', ','), etiqueta: 'km en coche' } : { valor: formatWalkKm(totalWalkMeters).replace(' km', ''), etiqueta: 'km a pie' },
+            { valor: formatActivityDuration(totalActivityMinutes), etiqueta: 'de actividad' },
+          ]
+        : null
+  // El día de vuelta con su vuelo, debajo de la hora de salir: hasta cuándo está libre (Design «Día de vuelta» C).
+  const subDeLaSalida = datosDeVuelta?.hasta && datosDeVuelta.sitio ? `Libre hasta las ${datosDeVuelta.hasta}, luego ${datosDeVuelta.sitio === 'estación' ? 'a la estación' : `al ${datosDeVuelta.sitio}`}` : undefined
+  const tarjetaDelUltimoDia = (tarjetaUltimoDia || faltaElVuelo) && datosDeVuelta && (
+    <TarjetaTuUltimoDia
+      textos={((t) => ({ ...t, titulo: tituloDeLaVuelta(t.titulo, esElDiaDeHoy) }))(textosDelDiaDeVuelta(datosDeVuelta, pago))}
+      conPase={pago}
+      destino={route?.destination ?? day.city}
+      modo={datosDeVuelta.modo}
+      onAnadirVuelo={() => goToBooking('vuelta')}
+      onAnadirLugares={() => openAddFlow(day.id)}
+      onExplorar={() => abrirExplorar({ categoria: 'atracciones', origen: null })}
+      onVerPase={pedirPago}
+    />
+  )
+
   return (
     // Acordeón dentro de la tarjeta del día (diseño "Trazo Itinerario"): sin mapa propio (el de arriba
     // enseña este día) ni cabecera propia (ya la lleva la tarjeta del día en DayList).
-    <div ref={panelRef} className="border-t border-dashed border-text/[.12] px-3 pb-4" style={{ animation: 'trazo-pop .45s cubic-bezier(.2,.8,.2,1) backwards' }}>
+    <div ref={panelRef} className="px-3 pb-4" style={{ animation: 'trazo-pop .45s cubic-bezier(.2,.8,.2,1) backwards' }}>
       {extraSheet && <ExtraDaySheet destination={day.city} onClose={() => setExtraSheet(false)} onChoose={() => { setExtraSheet(false); openOwnDayFlow(day.id) }} />}
       <WantInsideDialog route={route} day={day} state={wantInside.state} onClose={wantInside.close} onAccepted={() => setDetailIndex(null)} />
-      <div className="pt-3">
+      {/* (V103e, Eric) El orden dentro del día: la cabecera con sus cifras (arriba, en `TarjetaDeDia`) → el vuelo (solo si ese día lo hay) → la hora de salir → lo demás y las paradas. */}
+      {cifras && <CifrasDelDia cifras={cifras} />}
+      <div className="flex flex-col gap-3 pt-3 empty:pt-0">
+        {/* La llegada: el primer día. */}
+        {isFirstDayOfTrip && route &&
+          (billeteLlegada ? (
+            // (V48; Design «Billete QR» Q1-Q4) El billete blanco con su QR; al tocar el resto se abre la ficha de llegada de siempre (con «Cómo llegar desde el aeropuerto»).
+            <BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} />
+          ) : (
+            <ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} />
+          ))}
+        {/* Un cambio de ciudad a mitad del viaje: la tarjeta de siempre. */}
+        {arrivalDetail && !isFirstDayOfTrip && !isLastDay && (
+          <TrazoCard kind="transporte" iconPath={KIND_ICON.plane} name={arrivalDetail.headline} sub={arrivalDetail.subtitle} noPhoto onOpen={() => setArrivalSheetOpen(true)} />
+        )}
+        {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
+        {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
+          (billeteVuelta ? (
+            <BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} />
+          ) : (
+            <ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} />
+          ))}
+        {faltaElVuelo && tarjetaDelUltimoDia}
+        {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
+        {showsRoute && !enExcursion && route && <LineaDeSalida route={route} day={day} bloque sub={subDeLaSalida} />}
         {/* Por qué hoy se madruga: una línea discreta, no un banner — es una explicación, no una
             decisión que haya que tomar. */}
         {showsRoute && day.dayNotice && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{day.dayNotice}</p>}
-        {/* (V103b) «Sal de tu alojamiento a las…», la misma línea que en HOY. */}
-        {showsRoute && !enExcursion && <LineaDeSalida route={route} day={day} />}
         {/* (LZ2a) Destinos de coche: la ida, el aviso de 3 h y los opcionales quitados. */}
         {showsRoute && <CabeceraDelDiaCoche day={day} />}
         {/* (Tanda 10M: «Hoy el sol se pone a las…» ya no sale en la cabecera del día de DÍAS; la puesta de sol queda para HOY.) */}
         {/* "Volver al día original" va en el menú "···" del día (PROMPT_UI, Parte 2). */}
         {/* Día libre: con horas sugeridas o "Sin hora" (las paradas en orden, con el paseo entre ellas). */}
         {showsRoute && day.transferNotice && <p className="whitespace-pre-line px-1 text-[12.5px] leading-[1.4] text-text/55">{day.transferNotice}</p>}
-        {/* El resumen del día (Tanda 6g, 3b): a todo el ancho del bloque, con el mismo margen que «Hoy el sol se pone…», con su fondo beige y las esquinas redondeadas, tres columnas iguales
-            separadas por una línea fina; el número en Instrument Serif y debajo la palabra en mono y en mayúsculas, centrados. Con el interruptor en Excursión no sale: ya está la línea de horas. */}
-        {showsRoute && !enExcursion && stops.length > 0 && (
-          <div className="mx-1 mb-5 mt-3 grid rounded-2xl bg-bg-hover py-3.5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(0,1fr))', gridAutoFlow: 'column' }}>
-            {[
-              { value: String(visitCount), label: visitCount === 1 ? 'parada' : 'paradas' },
-              // (V58 §6) Día en coche: «23,8 km en coche» (y los de a pie, aparte, solo si los hay).
-              ...(diaEnCoche && totalCarKm > 0 ? [{ value: String(Math.round(totalCarKm * 10) / 10).replace('.', ','), label: 'km en coche' }] : []),
-              ...(!diaEnCoche || totalWalkMeters > 0 ? [{ value: formatWalkKm(totalWalkMeters).replace(' km', ''), label: 'km a pie' }] : []),
-              { value: formatActivityDuration(totalActivityMinutes), label: 'de actividad' },
-            ].map((figure, index) => (
-              <div key={figure.label} className={`flex min-w-0 flex-col items-center justify-center px-1 ${index > 0 ? 'border-l border-text/[.12]' : ''}`}>
-                <span className="font-display text-[24px] leading-none text-text">{figure.value}</span>
-                <span className="mt-1.5 whitespace-nowrap font-mono text-[9px] font-semibold uppercase tracking-[.08em] text-text/50 max-[359px]:text-[8.5px] max-[359px]:tracking-[.04em]">{figure.label}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
         <div className="space-y-2 pt-1">
@@ -1478,28 +1516,6 @@ export function DayDetailPanel({
           )}
 
           {/* (V24) El alojamiento y el vehículo ya no van dentro del día: van arriba de la lista de días (DayList › BloquesDelViaje). El día 1 se queda con «Cómo llegar». */}
-          {/* Llegada o vuelta: la misma tarjeta, en azul petróleo, sin número (no es una parada). */}
-          {/* La llegada: el primer día, después del alojamiento y antes del primer tramo. */}
-          {isFirstDayOfTrip && route && (
-            // (Hasta «MAÑANA», los 28 px de la cabecera: PROMPT_UI_REPASO_3, 2.)
-            <div className="space-y-1.5 pt-2">
-              {billeteLlegada ? (
-                // (V48; Design «Billete QR» Q1-Q4) El billete blanco con su QR; al tocar el resto se abre la ficha de llegada de siempre (con «Cómo llegar desde el aeropuerto»).
-                <BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} />
-              ) : (
-                <ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} />
-              )}
-              {/* (10S10 §6) antes: franja oscura «Tu día de llegada · Con el Pase Roma, tu día se ajusta…» sin pase → ahora fuera (decisión de Eric, 1-nov). */}
-            </div>
-          )}
-
-          {/* Un cambio de ciudad a mitad del viaje: la tarjeta de siempre. */}
-          {arrivalDetail && !isFirstDayOfTrip && !isLastDay && (
-            <div className="pt-2">
-              <TrazoCard kind="transporte" iconPath={KIND_ICON.plane} name={arrivalDetail.headline} sub={arrivalDetail.subtitle} noPhoto onOpen={() => setArrivalSheetOpen(true)} />
-            </div>
-          )}
-
           {/* Un día de EXCURSIÓN guarda su ruta para poder volver a ella, pero no la enseña. Un día
               LIBRE sí enseña lo que el viajero ya haya montado. */}
           {reorderWarning && (
@@ -1649,17 +1665,7 @@ export function DayDetailPanel({
           {/* Ruta a mano (Tanda 6y): [Añadir parada] (y [Añadir excursión] en un día en blanco) en lugar de «Añadir lugares». */}
           {dayType === 'manual' && route && isManualRoute(route) && <ManualDayFooter route={route} day={day} />}
           {/* Tanda 10B: la tarjeta del día de vuelta sin hora, con el pase y sin él; con ella, la barra de «+ AÑADIR VUELO» y «Fin del viaje» de abajo no salen (no estorban). */}
-          {tarjetaUltimoDia && datosDeVuelta && (
-            <TarjetaTuUltimoDia
-              textos={((t) => ({ ...t, titulo: tituloDeLaVuelta(t.titulo, esElDiaDeHoy) }))(textosDelDiaDeVuelta(datosDeVuelta, pago))}
-              conPase={pago}
-              destino={route?.destination ?? day.city}
-              onAnadirVuelo={() => goToBooking('vuelta')}
-              onAnadirLugares={() => openAddFlow(day.id)}
-              onExplorar={() => abrirExplorar({ categoria: 'atracciones', origen: null })}
-              onVerPase={pedirPago}
-            />
-          )}
+          {!faltaElVuelo && tarjetaDelUltimoDia}
           {/* Tanda 7: «Hoy vuelves a casa» (de pago): el día de vuelta sin paradas y, con una salida de madrugada, el final del último día de ruta. */}
           {/* (LZ2a) Destinos de coche: el trayecto al aeropuerto desde la zona del último día. */}
           {route && (() => {
@@ -1669,7 +1675,7 @@ export function DayDetailPanel({
             const aero = ultimo && day.isReturnLeg ? (day.aeropuerto ?? ultimo.aeropuerto) : null
             return aero ? <VueltaEnCoche aeropuerto={aero} zona={ultimo.coche?.zona?.nombre ?? null} limiteT1={day.coche?.vuelta?.limite_t1 ?? null} ciudad={day.city} sinTrayecto={Boolean(trayectoDeVuelta(day)) && day.stops.length > 0} /> : null
           })()}
-          {tarjetaHoyVuelves && (
+          {tarjetaHoyVuelves && !faltaElVuelo && (
             <TarjetaHoyVuelves
               className="mt-2"
               tarjeta={{ ...tarjetaHoyVuelves, titulo: tituloDeLaVuelta(tarjetaHoyVuelves.titulo, esElDiaDeHoy) }}
@@ -1733,19 +1739,11 @@ export function DayDetailPanel({
             </div>
           )}
 
-          {/* La vuelta: el último día, al final del todo, y la despedida en el idioma del destino. */}
-          {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && (
-            <div className="space-y-1.5 pt-6">
-              {billeteVuelta ? (
-                <BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} />
-              ) : (
-                <ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} />
-              )}
-              {/* (10S11 §4) antes: franja oscura «Tu día de vuelta · Con el Pase Roma…» sin pase → ahora fuera; la línea del pase va en la tarjeta «Hoy vuelves a casa» (decisión de Eric, 1-nov). */}
-              <p className="pt-4 text-center font-display text-[19px] italic text-text/60">
-                Fin del viaje.{arrivalInfo.despedida ? ` ${arrivalInfo.despedida}` : ''}
-              </p>
-            </div>
+          {/* La despedida: el último día, al final del todo. (V103e) El bloque del vuelo va arriba. */}
+          {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo && (
+            <p className="pt-10 text-center font-display text-[19px] italic text-text/60">
+              Fin del viaje.{arrivalInfo.despedida ? ` ${arrivalInfo.despedida}` : ''}
+            </p>
           )}
 
           {/* En el body: la animación del panel del día hace de caja de los position: fixed. */}

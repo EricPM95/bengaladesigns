@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { DayPlan, Route } from '../../lib/types'
 import type { Reservation } from '../../lib/bookings'
 import type { DayTravelInfo } from '../../lib/dayTravelInfo'
@@ -12,6 +12,7 @@ import { ExcursionCardMeta } from './dayDetail/excursion/ExcursionCardMeta'
 import { ExcursionEstadoDelDia } from './dayDetail/ExcursionBloque'
 import { Icono } from '../ui/Icono'
 import { CuadradoFecha } from '../ui/CuadradoFecha'
+import { HuecoDeCifras } from './dayDetail/huecoDeCifras'
 
 interface TarjetaDeDiaProps {
   route: Route
@@ -44,6 +45,9 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
   const title = nombre.titulo
   const sinNombre = nombre.ponleNombre
   const enExcursion = day.interruptor?.mode === 'excursion'
+  // (V103e) Donde el día abierto pinta sus tres cifras, dentro de la cabecera.
+  const [huecoDeCifras, setHuecoDeCifras] = useState<HTMLElement | null>(null)
+  const tamDelTitulo = expanded ? 'text-[26px] max-[379px]:text-[23px]' : 'text-[20px]'
   return (
     <div
       data-day-id={day.id}
@@ -69,8 +73,12 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
             onToggle()
           }
         }}
-        className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 py-2 pl-3.5 pr-2.5 text-left"
+        data-cabecera-del-dia={expanded ? 'abierta' : 'plegada'}
+        // (V103e, Design «Cabecera del día») Abierto, el título del día y sus cifras van en UNA tarjeta crema con filo dorado.
+        className={expanded ? 'mx-2 mt-2 cursor-pointer rounded-3xl px-3 py-3.5 text-left' : 'flex min-h-[60px] w-full cursor-pointer items-center gap-3 py-2 pl-3.5 pr-2.5 text-left'}
+        style={expanded ? { background: 'linear-gradient(180deg,#F7EFDD,#F1E6CF)', border: '1.5px solid rgba(181,138,46,.6)', boxShadow: '0 10px 18px -14px rgba(110,80,24,.55),inset 0 1px 0 rgba(255,255,255,.7)' } : undefined}
       >
+        <div className={expanded ? 'flex items-center gap-2.5' : 'contents'}>
         {/* (Noche 24-25 nov) El cuadrado de la fecha de toda la app (CuadradoFecha: azul oscuro, día y número en dorado); el día abierto lleva el borde dorado. Sin fechas, el número del día en el mismo cuadrado. */}
         <CuadradoFecha semana={ficha?.semana ?? 'DÍA'} numero={ficha?.numero ?? day.dayNumber} marcado={expanded} datos={{ 'data-dia-cuadrado': day.id }} />
 
@@ -82,7 +90,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
           )}
           {title === DIA_POR_ORGANIZAR ? (
             <>
-              <p data-titulo-del-dia="1" className="line-clamp-2 min-h-[22px] font-display text-[20px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
+              <p data-titulo-del-dia="1" className={`line-clamp-2 min-h-[22px] font-display leading-[1.1] text-text [overflow-wrap:anywhere] ${tamDelTitulo}`}>{title}</p>
               <p data-anade-tus-sitios="1" className="text-[12.5px] leading-snug text-text/55">{AÑADE_TUS_SITIOS}</p>
             </>
           ) : sinNombre ? (
@@ -98,7 +106,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
               Ponle nombre
             </button>
           ) : (
-            <p data-titulo-del-dia="1" className="line-clamp-2 min-h-[22px] font-display text-[20px] leading-[1.1] text-text [overflow-wrap:anywhere]">{title}</p>
+            <p data-titulo-del-dia="1" className={`line-clamp-2 min-h-[22px] font-display leading-[1.1] text-text [overflow-wrap:anywhere] ${tamDelTitulo}`}>{title}</p>
           )}
           {pasado && (
             <p data-dia-hecho={hizoAlgo ? '1' : undefined} data-dia-ya-paso={hizoAlgo ? undefined : '1'} className="text-[11.5px] font-medium leading-snug text-text/60">
@@ -135,9 +143,11 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
         <span className="flex w-[22px] justify-center text-text/45 transition-transform duration-[400ms]" style={{ transform: expanded ? 'rotate(90deg)' : 'none' }}>
           <Icono nombre="adelante" className="h-[18px] w-[18px] shrink-0" />
         </span>
+        </div>
+        {expanded && <div ref={setHuecoDeCifras} data-hueco-de-cifras />}
       </div>
 
-      {children}
+      <HuecoDeCifras.Provider value={huecoDeCifras}>{children}</HuecoDeCifras.Provider>
     </div>
   )
 }
