@@ -31,7 +31,8 @@ import { useActividadesCerca } from '../../../lib/civitatis'
 import { Icono } from '../../ui/Icono'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { MeGusta } from '../../ui/MeGusta'
-import { useAbierto24h, useHorarioDeParadas } from '../../../lib/horarioDeParada'
+import { horarioDeParada, normalizaNombre, textoDelSitio, useAbierto24h, useDatosDeHorario, useHorarioDeParadas } from '../../../lib/horarioDeParada'
+import { textoDeLaOtraTemporada } from '../../../../shared/routeEngine/horarioDeLaFecha.js'
 import { etiquetaDeHorario } from '../../../lib/etiquetaHorario'
 import { FotoCredito } from '../../ui/FotoCredito'
 import { VisorDeFotos } from '../fotos/VisorDeFotos'
@@ -379,7 +380,13 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
     return () => ro?.disconnect()
   }, [stop?.name, stop?.nightViewTitle])
   // El horario auditado (texto largo con días, épocas y festivos) manda sobre el de la ficha curada.
-  const hoursDetail = stop?.hoursCard || description?.hoursDetail || null
+  const hoursDetail = (stop && textoDelSitio(city, stop.name)) || stop?.hoursCard || description?.hoursDetail || null
+  // (V103k, Design «Ficha de parada» › HORARIO) Un sitio con horario de verano y de invierno: la caja dice el del día de la parada y debajo, en gris y sin fecha, el de la otra temporada.
+  const datosDelSitio = useDatosDeHorario(city).get(normalizaNombre(stop?.name ?? '')) ?? null
+  const mesDelViaje = useRouteStore((state) => state.route?.answers.month ?? null)
+  const fechaDelHorario = dateIso ?? (mesDelViaje != null ? `2027-${String(mesDelViaje + 1).padStart(2, '0')}-15` : null)
+  const lineaDeOtraTemporada = stop && !stop.isFreeWalk && !stop.isBreak && !stop.isFreeTour && datosDelSitio ? textoDeLaOtraTemporada(datosDelSitio, fechaDelHorario) : null
+  const horarioDeSuDia = lineaDeOtraTemporada ? horarioDeParada({ hoursData: datosDelSitio }, dateIso, mesDelViaje) : null
   // Solo los lugares con afiliación de tours (ver mockDayDetail.ts) tienen sentido con
   // Civitatis/GetYourGuide — un mercado local con solo entrada libre (afiliacion_disponible:false)
   // no debe mostrar tarjetas de tours inventadas. En real, esto será "la API de afiliación devolvió
@@ -445,8 +452,13 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const dayPillLabel = dayNumber === null ? null : (dateIso ? formatShortDateEs(dateIso) : `Día ${dayNumber}`)
 
   // ── «Horario» (diseño nuevo): lo que dicen los datos, repartido en el aviso de ese día, las filas de días y horas, y los párrafos ──
-  const filasHorario: FilaHorario[] =
-    !stop?.hoursCard && curated?.schedule?.periods?.length
+  const filasHorario: FilaHorario[] = horarioDeSuDia
+    ? [{
+        d: datosDelSitio?.closed_on == null || (datosDelSitio.closed_on as unknown[]).length === 0 ? 'Todos los días' : 'Ese día',
+        h: horarioDeSuDia.cerrado ? 'Cerrado' : horarioDeSuDia.tramos.map((t) => `${t.abre.padStart(5, '0')} – ${t.cierra.padStart(5, '0')}`).join(' y '),
+        l: horarioDeSuDia.ultimaEntrada ? `Última entrada ${horarioDeSuDia.ultimaEntrada}` : null,
+      }]
+    : !stop?.hoursCard && curated?.schedule?.periods?.length
       ? curated.schedule.periods.filter((period) => period?.hours).map((period) => ({ d: period.dates, h: period.hours.replace(/\s*[–-]\s*/, ' – '), l: period.last_entry ? `Última entrada ${period.last_entry}` : null }))
       : []
   const parrafosHorario: string[] = [
@@ -709,6 +721,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                         avisosRojos={[stop.hoursWarning, stop.seasonNotice].filter((texto): texto is string => Boolean(texto))}
                         avisoGris={stop.closedNotice ?? null}
                         filas={filasHorario}
+                        otraTemporada={lineaDeOtraTemporada}
                         parrafos={parrafosHorario}
                         pie={pieHorario}
                       />

@@ -12,7 +12,7 @@ import { Icono } from '../../ui/Icono'
  *  · CON la hora (o en coche): la tarjeta de siempre (hasta qué hora es suyo el día, la invitación y los dos botones).
  * Conserva `data-tarjeta-ultimo-dia` (con-pase / sin-pase), el mismo gancho de siempre.
  */
-export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase }: { textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
+export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase, sinTitulo = false }: { /** (V103k) La cabecera del día ya dice «Vuelves a casa»: la tarjeta no lo repite. */ sinTitulo?: boolean; textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
   const pase = usePasePintable()
   const sinVuelo = Boolean(textos.botonAnadirVuelo)
   const icono = modo === 'tren' ? 'tren' : modo === 'bus' ? 'bus' : modo === 'ferry' ? 'barco' : 'avion'
@@ -72,7 +72,7 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
 
   return (
     <div data-tarjeta-ultimo-dia={conPase ? 'con-pase' : 'sin-pase'} className="mt-2 flex flex-col gap-3 rounded-2xl border border-[rgba(166,124,82,.22)] bg-[#FFFDF8] p-4 text-[#1C2230]">
-      <h3 data-ultimo-dia-titulo className="font-display text-[24px] leading-[1.1]">{textos.titulo}</h3>
+      {!sinTitulo && <h3 data-ultimo-dia-titulo className="font-display text-[24px] leading-[1.1]">{textos.titulo}</h3>}
       <p data-ultimo-dia-texto className="text-[14.5px] leading-[1.45] text-[#1C2230]">{textos.texto}</p>
       {textos.invitacion && (
         <p data-ultimo-dia-invitacion className="text-[14.5px] leading-[1.45] text-[#1C2230]">{textos.invitacion}</p>

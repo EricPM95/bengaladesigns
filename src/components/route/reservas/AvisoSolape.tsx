@@ -18,7 +18,7 @@ export function AvisoSolape() {
   const nombresCortos = useDestinationExcursions(route?.destination).nombresCortos
   const datosDeHorario = useDatosDeHorario(route?.destination)
   // (Los que se pisan, y las reservas cuya hora cae con el sitio cerrado ese día: los dos avisan igual, en la hoja y en la campana.)
-  const solapes = useMemo<(ReservationOverlap | ReservaEnCierre)[]>(() => (route ? [...reservationOverlaps(route, reservations, nombresCortos), ...reservasEnCierre(route, reservations, datosDeHorario, nombresCortos)] : []), [route, reservations, nombresCortos, datosDeHorario])
+  const solapes = useMemo<(ReservationOverlap | ReservaEnCierre)[]>(() => (route ? [...reservationOverlaps(route, reservations, nombresCortos), ...reservasEnCierre(route, reservations, datosDeHorario, nombresCortos).filter((c) => !c.reservation.revisarHoras)] : []), [route, reservations, nombresCortos, datosDeHorario])
   const vistos = useRef<{ viaje: string | null; ids: Set<string> }>({ viaje: null, ids: new Set() })
   const [aviso, setAviso] = useState<ReservationOverlap | ReservaEnCierre | null>(null)
 

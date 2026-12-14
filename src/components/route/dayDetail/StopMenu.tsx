@@ -10,6 +10,7 @@ import { MoverADia } from './MoverADia'
 import { CambiarParada } from './CambiarParada'
 import { withUndo } from '../../../store/useAddFlowStore'
 import { moverParadaAOtroDia } from '../../../lib/cambiarParada'
+import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { cuandoEsLaEntrada, quitarParadaConEntrada, reservaDeLaParada } from '../../../lib/quitarConEntrada'
 import { limpiarFreeTourSiYaNoHay } from '../../../lib/freeTourEnDia'
 import { horaCorta } from '../../../lib/reservasGrupo'
@@ -94,6 +95,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
     ensureSeeded()
     // Con «Deshacer» en todos los días (Tanda 7, punto 16): la parada pasa a ese día, más o menos a su hora, y no se quita nada.
     moverParadaAOtroDia(stop.id, dayId, targetDayId, { llevar: true })
+    avisarSiCierra(targetDayId, stop)
     close()
   }
 

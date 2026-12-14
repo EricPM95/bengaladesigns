@@ -5,7 +5,7 @@
  * y las opiniones salen de ahí sin cambiar el diseño.
  */
 import { registrarNombresCortos } from './nombresCortos'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Excursion, StopEntrada } from './types'
 import { mapExcursionList, type GeneratedExcursion } from './mapGeneratedRoute'
 import type { EssentialEntry } from './bookings'
@@ -55,8 +55,10 @@ export interface DestinationExcursions {
   /** (V94a) El gancho de cada sitio («donde luchaban los gladiadores»), por nombre de lugar, y el del destino. Un sitio sin gancho se nombra solo. */
   ganchos: Record<string, string>
   ganchoDestino: string | null
-  /** Ya han llegado los datos (o ha fallado la petición): hasta entonces el título del día no se pinta, para que no salte de un nombre a otro. */
+  /** Ya han llegado los datos (o ha fallado la petición). Mientras tanto, `gruposDia` es el último guardado en el móvil (ver `gruposGuardados`). */
   cargado: boolean
+  /** (V103k) La petición ha fallado: lo demás va vacío y no se guarda en memoria (la próxima vez se vuelve a pedir). */
+  fallo?: boolean
 }
 
 export interface FreeTourEnFicha {
@@ -91,6 +93,37 @@ const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas:
 const cache = new Map<string, DestinationExcursions>()
 const inFlight = new Map<string, Promise<DestinationExcursions>>()
 
+// (V103k, Eric: «los títulos de los días no deben verse nunca en blanco») Con qué grupos se nombra un día, guardado en el móvil por destino (~3 KB): así, al abrir la app, los títulos salen al momento
+// con lo último conocido y se actualizan solos cuando llegan los datos. No pide nada nuevo ni escribe en Supabase ni en el viaje: se apunta cuando llega la respuesta de siempre.
+const CLAVE_GRUPOS = 'jutrip:grupos-del-dia:'
+const gruposEnMemoria = new Map<string, GruposDelDestino | null>()
+
+/** Los últimos grupos conocidos del destino: null = el destino no los tiene; undefined = nunca se han sabido en este móvil. */
+export function gruposGuardados(destination: string | null | undefined): GruposDelDestino | null | undefined {
+  const clave = destination?.trim().toLowerCase()
+  if (!clave) return undefined
+  if (gruposEnMemoria.has(clave)) return gruposEnMemoria.get(clave)
+  let grupos: GruposDelDestino | null | undefined
+  try {
+    const texto = window.localStorage.getItem(CLAVE_GRUPOS + clave)
+    grupos = texto == null ? undefined : (JSON.parse(texto) as GruposDelDestino | null)
+  } catch {
+    grupos = undefined
+  }
+  if (grupos !== undefined) gruposEnMemoria.set(clave, grupos)
+  return grupos
+}
+
+function guardarGrupos(destination: string, grupos: GruposDelDestino | null): void {
+  const clave = destination.trim().toLowerCase()
+  gruposEnMemoria.set(clave, grupos)
+  try {
+    window.localStorage.setItem(CLAVE_GRUPOS + clave, JSON.stringify(grupos))
+  } catch {
+    /* sin almacenamiento: vale hasta cerrar */
+  }
+}
+
 /** Lo que ya se sabe del destino, sin esperar nada (null si aún no ha llegado): para los textos que se calculan fuera de un componente (el título de un día en una hoja o en el PDF). */
 export function destinoYaCargado(destination: string | null | undefined): DestinationExcursions | null {
   // (V69) Con la API de consulta encendida los datos se guardan con la clave `…|civitatis` (ver `fetchDestinationExcursions`): también se buscan ahí, o con ella encendida los sitios grandes salían vacíos y una reserva del Coliseo no movía el día.
@@ -98,6 +131,7 @@ export function destinoYaCargado(destination: string | null | undefined): Destin
   return clave ? (cache.get(clave) ?? cache.get(`${clave}|civitatis`) ?? null) : null
 }
 
+// Cada cuánto y cuánto baja: UNA vez por destino y apertura de la app (luego, de memoria), a NUESTRA API (no a Supabase); ~30 KB sin comprimir (Roma). Si falla, se vuelve a pedir al volver a entrar en la pantalla.
 export function fetchDestinationExcursions(destination: string): Promise<DestinationExcursions> {
   // (Con la API de consulta encendida, el servidor devuelve las entradas y las excursiones con datos reales: otra clave, para no mezclar lo uno con lo otro.)
   const conCivitatis = civitatisActiva()
@@ -113,12 +147,15 @@ export function fetchDestinationExcursions(destination: string): Promise<Destina
       const result: DestinationExcursions = data?.found
         ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, freeTourEnFicha: data.free_tour_en_ficha ?? null, cargado: true }
         : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, freeTourEnFicha: data?.free_tour_en_ficha ?? null, cargado: true }
+      // Sin respuesta del servidor no hay nada que recordar: ni se guarda en memoria ni se pisan los grupos del móvil.
+      if (!data) return { ...result, fallo: true }
+      guardarGrupos(destination, result.gruposDia)
       // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
       registrarNombresCortos(result.nombresCortosLista)
       cache.set(key, result)
       return result
     })
-    .catch(() => ({ ...EMPTY, cargado: true }))
+    .catch(() => ({ ...EMPTY, cargado: true, fallo: true }))
     .finally(() => inFlight.delete(key))
   inFlight.set(key, job)
   return job
@@ -126,7 +163,8 @@ export function fetchDestinationExcursions(destination: string): Promise<Destina
 
 /** Las excursiones del destino, cuando llegan (vacías mientras tanto). */
 export function useDestinationExcursions(destination: string | null | undefined): DestinationExcursions {
-  const [state, setState] = useState<DestinationExcursions>(() => (destination ? cache.get(destination.trim().toLowerCase()) ?? EMPTY : EMPTY))
+  // (V103k) Lo que ya se sabe (con la clave de siempre o la de la API de consulta): antes solo se miraba la de siempre y, con la API encendida, cada vuelta a la pantalla empezaba en blanco.
+  const [state, setState] = useState<DestinationExcursions>(() => destinoYaCargado(destination) ?? EMPTY)
   useEffect(() => {
     if (!destination) {
       setState(EMPTY)
@@ -138,7 +176,9 @@ export function useDestinationExcursions(destination: string | null | undefined)
       alive = false
     }
   }, [destination])
-  return state
+  // Mientras llegan los datos (o si fallan), los días se siguen llamando como la última vez.
+  const provisionales = !state.cargado || state.fallo ? gruposGuardados(destination) : undefined
+  return useMemo(() => (provisionales ? { ...state, gruposDia: provisionales } : state), [state, provisionales])
 }
 
 /**

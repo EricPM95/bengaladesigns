@@ -1,3 +1,4 @@
+import { lineaDeCierre } from '../../../lib/lineaDeCierre'
 import type { ReactNode } from 'react'
 import type { MockStopDetail } from '../../../lib/mockDayDetail'
 import { displayStopName, formatDuration } from '../../../lib/format'
@@ -42,6 +43,10 @@ interface StopAccordionProps {
   horaDeParada?: HoraDeParada
   /** (V63 §11) El sitio no tiene horario y no cierra (plaza, mirador, barrio, pueblo): la tarjeta dice «Abierto siempre». */
   abiertoSiempre?: boolean
+  /** (V103k) Con el pase (o con el cobro apagado) sale la línea naranja de cierre; sin él, nunca. */
+  conPase?: boolean
+  /** (V103k) A qué hora (minutos) se calcula que se llega; null = sin horas en el día. */
+  llegadaMin?: number | null
 }
 
 /** El motivo corto de "Por fuera", en la línea de la tarjeta. */
@@ -57,7 +62,7 @@ const OUTSIDE_SHORT: Record<string, string> = {
  * (StopDetailSheet). Sin texto descriptivo (decisión del usuario, 2026-09-28): hora, nombre, foto, horario,
  * duración, por dentro / por fuera con su motivo corto, avisos en rojo y etiquetas. El "Por qué aquí" va en la ficha.
  */
-export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, startTime, addedByUser = false, freeDayWarning, numberColors, tripWarning, horario, avisoHorario, horaDeParada, abiertoSiempre }: StopAccordionProps) {
+export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, startTime, addedByUser = false, freeDayWarning, numberColors, tripWarning, horario, avisoHorario, horaDeParada, abiertoSiempre, conPase = false, llegadaMin = null }: StopAccordionProps) {
   const freeDay = freeDayWarning !== undefined
   // La etiqueta de barrio («Trastevere», en lila; Tanda 6y4): la de la zona del lugar en los datos del destino.
   const barrio = useEtiquetaBarrio(useRouteStore((state) => state.route?.destination), stop.name)
@@ -100,19 +105,24 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   const meta: CardMeta[] = []
   // (V63 §11) De los avisos calculados, solo «Cerrado este día» (un dato): «Cerrado a esa hora» y parecidos ya no salen en DÍAS.
   const soloElDato = (texto?: string | null) => (texto === CERRADO_ESTE_DIA ? texto : null)
-  if (soloElDato(tripWarning)) meta.push({ text: CERRADO_ESTE_DIA, warn: true })
   // El horario de ese día, en pequeño (Tanda 6z5): «Abre 9:00 – 19:15 · Última entrada 18:15»; cerrado, «Cerrado hoy» en rojo. Plazas, fuentes y
   // calles (sin horario en los datos) no llevan nada. Por fuera solo se dice si está cerrado. (Un paseo libre no tiene horario: es la calle.)
-  // La parada que se queda en su día cerrada (no hay otro día en el viaje; Tanda 7, punto 15) lleva una sola marca, «Cerrado este día», en lugar del «Cerrado hoy» / «Hoy cierra» rojo.
+  // La parada que se queda en su día cerrada (no hay otro día en el viaje; Tanda 7, punto 15).
   const cerradoEsteDia = Boolean(stop.closedThisDay)
+  // (V103k) Sin pase, ninguna marca de cierre en la tarjeta (el horario se ve como dato). Con pase, la línea naranja: «Cerrado ese día» o «Puede que llegues con el sitio cerrado».
+  const cerradaEseDia = cerradoEsteDia || Boolean(horario?.cerrado) || Boolean(soloElDato(tripWarning) || soloElDato(freeDayWarning) || soloElDato(stop.hoursWarning))
+  const seVisita = stop.visitMode !== 'fuera' && !stop.isNightExperience && !stop.isFreeWalk && !stop.isFreeTour
+  const cierre = conPase && seVisita ? lineaDeCierre(horario, cerradaEseDia, llegadaMin) : null
   // (Tanda 11, punto 4: el mirador que sustituye al Tempietto cerrado no está «cerrado»: es un mirador abierto; sin aviso en rojo.)
   // (V63 §11, Eric 25-nov) Primero el tiempo de visita y, a su lado, el horario de ese día («⏳ 15 min · 🕘 9:00–19:00»; con dos tramos, «7:45–13:30 · 16:30–20:00»); lo que no tiene horario (plazas, miradores, barrios, pueblos), «Abierto siempre»; sin dato, nada.
   // «A esta hora ya ha cerrado», «A esta hora no abre» y «Cerrado a esa hora» ya NO salen en DÍAS (no se recalculaban y liaban): «Cerrado este día» se queda (es un dato).
-  if (cerradoEsteDia) meta.push({ text: 'Cerrado este día', warn: true })
+  if (cerradoEsteDia && !cierre) meta.push({ icon: 'clock', text: CERRADO_ESTE_DIA })
   else if (stop.durationMinutes > 0) meta.push({ icon: 'hour', text: formatDuration(stop.durationMinutes) })
-  const muestraHorario = !cerradoEsteDia && !stop.isNightExperience && !stop.isFreeWalk && stop.outsideKind !== 'al_lado' && (stop.visitMode !== 'fuera' || (Boolean(horario?.cerrado) && !['cerrado', 'ya_cerrado', 'no_abre'].includes(stop.outsideKind ?? '')))
-  if (horario && muestraHorario) meta.push({ icon: 'clock', text: horarioDeLaTarjeta(horario, ' · ') ?? horario.texto, warn: horario.cerrado })
+  const muestraHorario = !cerradoEsteDia && !(cierre && horario?.cerrado) && !stop.isNightExperience && !stop.isFreeWalk && stop.outsideKind !== 'al_lado' && (stop.visitMode !== 'fuera' || (Boolean(horario?.cerrado) && !['cerrado', 'ya_cerrado', 'no_abre'].includes(stop.outsideKind ?? '')))
+  if (horario && muestraHorario) meta.push({ icon: 'clock', text: horarioDeLaTarjeta(horario, ' · ') ?? horario.texto })
   else if (!horario && abiertoSiempre && muestraHorario) meta.push({ icon: 'clock', text: 'Abierto siempre' })
+  // (V103k) Sin la línea naranja (sin pase), un sitio cerrado ese día lo sigue diciendo como dato, en gris y una sola vez, aunque solo lo sepa el aviso del motor.
+  if (cerradaEseDia && !cierre && seVisita && !meta.some((item) => item.text === CERRADO_ESTE_DIA)) meta.push({ icon: 'clock', text: CERRADO_ESTE_DIA })
   // Por fuera porque cierra: el motivo, en rojo (si cierra ese día ya lo dice «Cerrado hoy», una sola vez). (Por falta de tiempo no es un problema: va en la ficha.)
   if (stop.visitMode === 'fuera' && !cerradoEsteDia) {
     const closed = stop.outsideKind === 'cerrado'
@@ -122,14 +132,8 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   }
   // (V38B) Por fuera porque el viaje ya lo lleva por dentro otro día: la tarjeta lo dice claro («Por fuera · ya lo ves por dentro el día 2»), sin rojo (no es un problema).
   if (stop.visitMode === 'fuera' && !cerradoEsteDia && /^ya lo ves por dentro el día \d+/i.test(stop.outsideReason ?? '')) meta.push({ text: `Por fuera · ${stop.outsideReason}` })
-  // Viaje sin fechas: los días que a esta hora está cerrado; de temporada: puede que aún no haya abierto.
-  if (freeDay) {
-    // («Cerrado este día» ya lo dice la línea del horario o la propia parada: una sola vez.)
-    if (soloElDato(freeDayWarning) && !cerradoEsteDia && !horario?.cerrado && !meta.some((item) => item.text === CERRADO_ESTE_DIA)) meta.push({ text: CERRADO_ESTE_DIA, warn: true })
-  } else {
-    if (soloElDato(stop.hoursWarning) && !meta.some((item) => item.text === CERRADO_ESTE_DIA)) meta.push({ text: CERRADO_ESTE_DIA, warn: true })
-    if (stop.seasonNotice) meta.push({ text: stop.seasonNotice, warn: true })
-  }
+  // De temporada: puede que aún no haya abierto.
+  if (!freeDay && stop.seasonNotice) meta.push({ text: stop.seasonNotice, warn: true })
   // «Añadida por ti», fuera de la tarjeta (PROMPT_UI_REPASO_2, 5).
   void addedByUser
 
@@ -165,6 +169,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
       // Tanda 6b: sin hora por parada; solo la fija (reserva, turno, Free Tour). La franja lleva su hora en la cabecera.
       name={displayStopName(stop.nightViewTitle ?? stop.name)}
       aviso={avisoHorario}
+      cierre={cierre}
       meta={meta}
       tags={tags}
       barrio={stop.isFreeTour ? null : barrio}

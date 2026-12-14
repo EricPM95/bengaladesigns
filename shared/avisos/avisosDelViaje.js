@@ -109,6 +109,26 @@ export function paradasDelDia(day) {
 /** «La Graciosa (excursión)» → «La Graciosa»; «Fuego y mar: el sur volcánico» → «Fuego y mar» (sin lo que va entre paréntesis ni detrás de los dos puntos: la frase ya lleva los suyos). */
 export const tituloDelDia = (day) => String(day?.curatedTitle || day?.title || '').replace(/\s*\([^)]*\)\s*/g, ' ').split(':')[0].replace(/\s+/g, ' ').trim()
 
+/**
+ * (V103k, Eric) La Graciosa (y cualquier excursión por tu cuenta): la hora de salir de casa sale del BILLETE que puso el viajero (el primero de ida unido a la excursión, por hora), no del barco de siempre.
+ * El motor cuenta la salida para el barco escrito del día (salir = barco − 30 − trayecto − aparcar): con otro billete, la salida se corre lo mismo. Sin billete (o sin esa hora del motor), la de siempre.
+ */
+export function salidaConElBillete(day, salida, reservations, fecha) {
+  const ida = day?.coche?.ida
+  const esExcursion = day?.dayType === 'excursion' || day?.interruptor?.mode === 'excursion'
+  if (!esExcursion || !salida?.enCoche || !ida || aMin(ida.salir) == null || !Number.isFinite(ida.minutos)) return salida
+  const billete = billeteDeIda(reservations, fecha)
+  if (!billete) return salida
+  const barcoDeSiempre = aMin(ida.salir) + 30 + ida.minutos + (ida.aparcar_min ?? 0)
+  return { ...salida, min: Math.max(0, salida.min + aMin(billete.time) - barcoDeSiempre) }
+}
+
+/** El billete de ida de la excursión de ese día: el primer ferry, tren o autobús unido a ella. */
+const billeteDeIda = (reservations, fecha) =>
+  (reservations ?? [])
+    .filter((r) => r && ['ferry', 'tren', 'bus'].includes(r.kind) && r.unidaA && !r.fueraDeRuta && r.dateIso === fecha && aMin(r.time) != null)
+    .sort((a, b) => aMin(a.time) - aMin(b.time))[0] ?? null
+
 /** La hora de salir de casa del día, en minutos: la del motor de coche (`coche.ida.salir`, o «Sal del alojamiento a las…» del texto); sin coche, la de la primera parada. */
 export function salidaDeCasaDelDia(day) {
   const ida = day?.coche?.activo !== false ? day?.coche?.ida : null
@@ -347,7 +367,7 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
     const fecha = addDias(inicio, day.dayNumber - 1)
     const esPrimero = day === ordenados[0]
     const esVuelta = day === ultimo && (day.isReturnLeg === true || route.departureFlightTime || day.coche?.vuelta?.limite_t1)
-    const salida = salidaDeCasaDelDia(day)
+    const salida = salidaConElBillete(day, salidaDeCasaDelDia(day), reservations, fecha)
     const coche = Boolean(day.coche?.activo || route.defaultTransport === 'car')
     const fijas = fijasDelDia(route, day, fecha, reservations)
     const visitas = paradasDelDia(day).filter((s) => !s.isArrival && !s.isMeal)
@@ -408,15 +428,17 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
 
     // 2. Los turnos y las reservas: a la hora de salir hacia ellos.
     for (const f of fijas) {
-      const salir = f.min - trayectoHasta(day, f.parada)
       const r = f.reserva
+      // (V103k) El barco de la excursión: el aviso de «sal ya» va a la hora de salir de casa (la misma que el de la mañana), no 20 min antes del barco.
+      const haciaElBarco = Boolean(r && salida?.enCoche && day.coche?.ida && (day.dayType === 'excursion' || day.interruptor?.mode === 'excursion') && r === billeteDeIda(reservations, fecha))
+      const salir = haciaElBarco ? salida.min : f.min - trayectoHasta(day, f.parada)
       const nombre = r?.name || r?.placeNames?.[0] || f.parada?.name || ''
       const esFreeTour = Boolean(f.parada?.isFreeTour) || /free ?tour/i.test(nombre)
       const clase = esFreeTour ? 'freetour' : r ? r.kind ?? 'entrada' : 'entrada'
       const dicho = clase === 'entrada' || clase === 'otra' ? sitioDicho(datos, nombre) : ''
       const conEntrada = clase === 'entrada' || clase === 'freetour'
       const estricta = conEntrada && entradaEstricta(datos, destino, clase === 'freetour' ? 'Free Tour' : nombre)
-      const trayecto = trayectoDeVerdad(day, f.parada)
+      const trayecto = haciaElBarco ? Math.round(day.coche.ida.minutos + (day.coche.ida.aparcar_min ?? 0)) : trayectoDeVerdad(day, f.parada)
       poner('turno', fecha, Math.max(NO_ANTES_DE_MIN, salir), fecha, (grupo) => ({ titulo: TURNO.titulo(grupo, { clase, aSitio: dicho ? conPreposicion('a', dicho) : '', sitio: dicho, hora: horaCorta(f.min) }), frase: TURNO.frase(grupo, { estricta, min: trayecto, justo: salir < NO_ANTES_DE_MIN }) }), horaCorta(f.min))
     }
 

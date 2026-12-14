@@ -1861,25 +1861,34 @@
       "last_entry": "19:15",
       "closed_on": [],
       "reservation": "no",
-      "card_text": "Todos los días de 07:00 a 20:00. La última entrada depende de la cola del control de seguridad. Los miércoles por la mañana, con audiencia papal en la plaza, el acceso suele estar restringido hasta mediodía. Puede cerrar por celebraciones.",
+      "card_text": "La última entrada depende de la cola del control de seguridad. Los miércoles por la mañana, con audiencia papal en la plaza, el acceso suele estar restringido hasta mediodía. Puede cerrar por celebraciones.",
       "ticket_info": [
         "La entrada a la Basílica es libre.",
         "Solo se paga la subida a la cúpula."
       ],
       "by_period": [
         {
-          "from": "01-01",
-          "to": "12-31",
+          "from": "ultimo_domingo:3",
+          "to": "ultimo_domingo:10",
           "windows": [
             "07:00-20:00"
           ],
           "last_entry": "19:15"
+        },
+        {
+          "from": "ultimo_domingo:10+1",
+          "to": "ultimo_domingo:3-1",
+          "windows": [
+            "07:00-19:00"
+          ],
+          "last_entry": "18:00"
         }
       ],
       "hours_audit": {
         "confianza": "alta",
+        "comprobado_web": "2026-12-14: https://www.basilicasanpietro.va/it/orari dice «Dal 1° giugno 2026 al 25 Ottobre 2026: dalle 07.00 alle 20:00» y «Dal 26 ottobre 2026 al 28 marzo 2027: dalle 07.00 alle 19:00». La última entrada de invierno (18:00) no la publica: una hora antes del cierre, como en verano.",
         "fuente": "https://www.basilicasanpietro.va/en/news/new-opening-hours-for-st-peters-basilica («From 1 June 2026 … open from 7:00 a.m. to 8:00 p.m. Last entry will be permitted by 7:15 p.m., subject to visitor flow and waiting times for security checks») y https://www.basilicasanpietro.va/it/orari",
-        "nota": "Los miércoles con audiencia general del Papa, la Basílica cierra a los turistas por la mañana y abre hacia las 12:30. La audiencia se suspende algunas semanas (en julio suele no haberla): se deja el cierre todo el año, que es lo prudente. Desde junio de 2026 el horario es el mismo todo el año (antes: 7:00-19:10). Última entrada que usa el motor: 19:00, una hora antes del cierre contando el control (decisión del usuario, PROMPT_REPASO_LOCAL_ROMA, 7).",
+        "nota": "Los miércoles con audiencia general del Papa, la Basílica cierra a los turistas por la mañana y abre hacia las 12:30. La audiencia se suspende algunas semanas (en julio suele no haberla): se deja el cierre todo el año, que es lo prudente. Verano 7:00-20:00 e invierno 7:00-19:00 (V103k; abril y mayo de 2027 no los publica la web: van con el de verano). Última entrada que usa el motor: 19:00, una hora antes del cierre contando el control (decisión del usuario, PROMPT_REPASO_LOCAL_ROMA, 7).",
         "fecha": "2026-09-30"
       },
       "restriccion_dia": {
@@ -2943,7 +2952,7 @@
       ],
       "closed_on": [],
       "reservation": "recomendada",
-      "card_text": "Horario de verano 07:00-18:00 (del cambio de hora de finales de marzo al de finales de octubre); horario de invierno 07:30-17:00. La última subida suele ser 1 h antes del cierre. Puede cerrar por celebraciones o mal tiempo.",
+      "card_text": "La última subida suele ser 1 h antes del cierre. Puede cerrar por celebraciones o mal tiempo.",
       "ticket_info": [
         "De pago.",
         "Reserva recomendada.",

@@ -88,7 +88,12 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
           {!ficha && (
             <p className="flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-[.14em] text-text/50">{diaCorto(route, day.dayNumber)}</p>
           )}
-          {title === DIA_POR_ORGANIZAR ? (
+          {nombre.enEspera ? (
+            // (V103k) Solo la primera vez, sin ningún título guardado: una línea gris en su sitio, nunca la tarjeta vacía.
+            <p data-titulo-en-espera="1" aria-label="Cargando el nombre del día" className="flex min-h-[22px] items-center">
+              <span aria-hidden="true" className={`block w-3/5 rounded-full bg-text/10 ${expanded ? 'h-[18px]' : 'h-[14px]'}`} />
+            </p>
+          ) : title === DIA_POR_ORGANIZAR ? (
             <>
               <p data-titulo-del-dia="1" className={`line-clamp-2 min-h-[22px] font-display leading-[1.1] text-text [overflow-wrap:anywhere] ${tamDelTitulo}`}>{title}</p>
               <p data-anade-tus-sitios="1" className="text-[12.5px] leading-snug text-text/55">{AÑADE_TUS_SITIOS}</p>

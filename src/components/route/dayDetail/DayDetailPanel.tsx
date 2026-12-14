@@ -21,7 +21,6 @@ import {
   buildSingleDayMarkers,
 } from '../../../lib/routeMapMarkers'
 import { minutesToTime, parseTimeToMinutes, roundToNearestQuarterHour, roundUpToQuarterHour } from '../../../lib/time'
-import { parseOpeningMinutes } from '../../../lib/stopHoursTag'
 import { buildCuratedStopDescription } from '../../../lib/describeStopApi'
 import {
   buildArrivalDepartureDetail,
@@ -31,7 +30,7 @@ import {
   seedStopsFromTemplate,
 } from '../../../lib/mockDayDetail'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { arrastrarAlSitioDe, cambiarConElVecino, mismoItem, type ItemLinea, type NombreComida } from '../../../lib/lineaDelDia'
+import { arrastrarAlSitioDe, cambiarConElVecino, type ItemLinea, type NombreComida } from '../../../lib/lineaDelDia'
 import { isManualRoute } from '../../../lib/manualPlan'
 import { ManualDayFooter } from '../manualRoute/ManualDayFooter'
 import type { StopsMapMarker, StopsMapMarkerLine } from '../../map/StopsMapView'
@@ -44,7 +43,7 @@ import { hasRealCoordinates, haversineMeters, minutosEnCocheDeMetros } from '../
 import { elSitio, lugarCon } from '../../../lib/articulos'
 import { searchPlaces } from '../../../lib/mapboxGeocoding'
 import { dinnerWindowFor, getTodayTripContext } from '../../../lib/todayMode'
-import { tituloDeLaVuelta } from '../../../lib/tituloDelDia'
+import { esDiaDeExcursion, tituloDeLaVuelta } from '../../../lib/tituloDelDia'
 import {
   CuratedAlternativeBanner,
   BlankDayFullExcursion,
@@ -96,8 +95,7 @@ import { useAddFlowStore, withUndo } from '../../../store/useAddFlowStore'
 import { estimatedWalkMinutes, hasOwnTime } from '../../../lib/freeDays'
 import { freeDayStopWarning, placeHoursOnDate } from '../../../lib/placeHoursOnDate'
 import { useAbiertoSiempre, useHorarioDeParadas } from '../../../lib/horarioDeParada'
-import { avisoDeCierreAlAnadir, cierraEseDia } from '../../../lib/cierreAlAnadir'
-import { AvisoDeCierreAlAnadir } from '../addStop/AvisoDeCierreAlAnadir'
+import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { ocasoDelDia } from '../../../lib/avisoDeHorario'
 import { Icono } from '../../ui/Icono'
 import { BloqueDescanso } from '../../descanso/BloqueDescanso'
@@ -340,8 +338,6 @@ export function DayDetailPanel({
   // parada real: no está en day.stops del store, lo añade el servidor al generar.
   const [dismissedWalks, setDismissedWalks] = useState<Set<string>>(new Set())
   const datosDeExcursiones = useDatosDeExcursiones()
-  /** Aviso tras arrastrar una parada a un hueco en el que su sitio todavía está cerrado. */
-  const [reorderWarning, setReorderWarning] = useState<string | null>(null)
   const selectDayExcursion = useRouteStore((state) => state.selectDayExcursion)
   const declineHalfDayExcursion = useRouteStore((state) => state.declineHalfDayExcursion)
   const addBlankDayExcursion = useRouteStore((state) => state.addBlankDayExcursion)
@@ -567,17 +563,7 @@ export function DayDetailPanel({
     if (!moviendo || !sobre) return
     const nueva = arrastrarAlSitioDe(lineaVisible, moviendo, sobre)
     if (!nueva) return
-    // Mover una parada puede dejarla antes de que su sitio abra. No se impide —el viajero manda— pero se dice, porque es justo lo que no se ve a simple vista al arrastrar.
-    setReorderWarning(null)
-    if (moviendo.tipo === 'stop') {
-      const from = realStops.findIndex((realStop) => realStop.id === moviendo.id)
-      const posicionNueva = nueva.findIndex((item) => mismoItem(item, moviendo))
-      const horaDelHueco = placed.filter((entry) => entry.item.type === 'stop' || entry.item.type === 'lunch' || entry.item.type === 'dinner')[posicionNueva]?.start
-      const mostrada = stops[from]
-      const movedStop = realStops[from]
-      const abreA = parseOpeningMinutes(mostrada?.scheduleText ?? mostrada?.hours ?? movedStop?.scheduleText ?? movedStop?.hours ?? null)
-      if (movedStop && horaDelHueco != null && abreA !== null && horaDelHueco < abreA) setReorderWarning(`${movedStop.name} abre a las ${minutesToTime(abreA)} — en ese hueco todavía está cerrado.`)
-    }
+    // (V103k) Ya no se avisa de la hora al arrastrar: con pase, la tarjeta lleva su línea naranja si de verdad no cabe; sin pase, el horario se ve como dato.
     aplicarLinea(nueva)
   }
   // El número de cada tarjeta es el de su pin en el mapa: misma lista y mismo orden de hora (stopNumbersOf).
@@ -682,10 +668,9 @@ export function DayDetailPanel({
   const addStopAfter = insertAt !== null && insertAt < realStops.length ? (realStops[insertAt]?.name ?? null) : null
   const addStopSubtitle = addStopBefore && addStopAfter ? `Entre ${addStopBefore} y ${addStopAfter}` : addStopBefore ? `Después de ${addStopBefore}` : addStopAfter ? `Antes de ${addStopAfter}` : day.city
 
-  // (V63 §12) Se añade un sitio a un día en que cierra: se añade igual y sale el aviso de arriba (no obliga a nada).
-  const [avisoDeCierre, setAvisoDeCierre] = useState<string | null>(null)
   const addPickedStop = (picked: Stop, { keepOpen = false } = {}) => {
-    if (route && cierraEseDia(route, day.dayNumber, { hoursData: picked.hoursData ?? curatedPool.find((c) => c.name === picked.name)?.hours_data ?? null, scheduleText: picked.scheduleText, hours: picked.hours })) setAvisoDeCierre(avisoDeCierreAlAnadir(route, day.dayNumber, picked.name))
+    // (V63 §12; V103k) Se añade un sitio a un día en que cierra: se añade igual y sale el aviso de arriba, una vez (no obliga a nada).
+    avisarSiCierra(day.id, { name: picked.name, hoursData: picked.hoursData ?? curatedPool.find((c) => c.name === picked.name)?.hours_data ?? null, scheduleText: picked.scheduleText, hours: picked.hours })
     if (day.stops.length === 0) seedDayStops(day.id, realStops)
     // (10S10, 1) Dónde se veían la comida y la cena, para que cada una siga detrás de SU parada, y si entra justo antes de una de ellas.
     const opcionesDeInsercion = { comidas: { lunch: hasLunch ? lunchInsertionIndex : null, dinner: hasDinner ? dinnerInsertionIndex : null }, antesDe: insertAntesDe }
@@ -1251,6 +1236,8 @@ export function DayDetailPanel({
               horario={horarioDeLaParada}
               abiertoSiempre={!horarioDeLaParada && esAbiertoSiempre(stop)}
               horaDeParada={horaDeLaParada}
+              conPase={pago}
+              llegadaMin={freeDay ? (realStop && hasOwnTime(realStop) ? parseTimeToMinutes(realStop.time) : null) : day.untimed ? null : startMinutes}
               tripWarning={(movedDay && realStop && stop.visitMode !== 'fuera' ? freeDayStopWarning({ ...realStop, time: minutesToTime(startMinutes) }, dateIso) : null)}
               addedByUser={Boolean(realStop?.addedByUser)}
               onOpen={() => {
@@ -1336,8 +1323,11 @@ export function DayDetailPanel({
         : null
   // El día de vuelta con su vuelo, debajo de la hora de salir: hasta cuándo está libre (Design «Día de vuelta» C).
   const subDeLaSalida = datosDeVuelta?.hasta && datosDeVuelta.sitio ? `Libre hasta las ${datosDeVuelta.hasta}, luego ${datosDeVuelta.sitio === 'estación' ? 'a la estación' : `al ${datosDeVuelta.sitio}`}` : undefined
+  // (V103k, Eric) La cabecera del día de la vuelta ya dice «Vuelves a casa»: la tarjeta de debajo no repite el título (salvo que el viajero le haya puesto otro nombre al día).
+  const cabeceraDiceQueVuelves = day.isReturnLeg === true && !route?.nombresDeDias?.[day.id] && !day.nameByUser && !day.userAdded && !esDiaDeExcursion(day)
   const tarjetaDelUltimoDia = (tarjetaUltimoDia || faltaElVuelo) && datosDeVuelta && (
     <TarjetaTuUltimoDia
+      sinTitulo={cabeceraDiceQueVuelves}
       textos={((t) => ({ ...t, titulo: tituloDeLaVuelta(t.titulo, esElDiaDeHoy) }))(textosDelDiaDeVuelta(datosDeVuelta, pago))}
       conPase={pago}
       destino={route?.destination ?? day.city}
@@ -1518,16 +1508,6 @@ export function DayDetailPanel({
           {/* (V24) El alojamiento y el vehículo ya no van dentro del día: van arriba de la lista de días (DayList › BloquesDelViaje). El día 1 se queda con «Cómo llegar». */}
           {/* Un día de EXCURSIÓN guarda su ruta para poder volver a ella, pero no la enseña. Un día
               LIBRE sí enseña lo que el viajero ya haya montado. */}
-          {reorderWarning && (
-            <div className="flex items-start gap-2 rounded-xl border border-accent-gold/40 bg-accent-gold/10 px-3 py-2.5">
-              <Icono nombre="alerta" size={16} className="mt-0.5 shrink-0 text-accent-gold" />
-              <p className="min-w-0 flex-1 text-caption leading-relaxed text-text-soft">{reorderWarning}</p>
-              <button type="button" onClick={() => setReorderWarning(null)} aria-label="Cerrar aviso" className="shrink-0 text-caption text-text-muted hover:text-text">
-                <Icono nombre="cerrar" size={14} />
-              </button>
-            </div>
-          )}
-
           {/* La excursión de medio día ocupa la mañana de este día y las paradas de abajo empiezan
               a las 16:00. Entre las dos va SIEMPRE la comida (Paso 2, 2026-09-24): no se sabe si la
               excursión la incluye, así que se pregunta y se ofrecen restaurantes donde empieza la
@@ -1678,6 +1658,7 @@ export function DayDetailPanel({
           {tarjetaHoyVuelves && !faltaElVuelo && (
             <TarjetaHoyVuelves
               className="mt-2"
+              sinTitulo={cabeceraDiceQueVuelves}
               tarjeta={{ ...tarjetaHoyVuelves, titulo: tituloDeLaVuelta(tarjetaHoyVuelves.titulo, esElDiaDeHoy) }}
               onVerComoIr={() => abrirFichaDeVuelta()}
               onExplorarMonumentos={() => abrirExplorar({ categoria: 'atracciones', origen: null, cerca: tarjetaHoyVuelves.explorar.cerca_de_mi })}
@@ -1821,7 +1802,6 @@ export function DayDetailPanel({
             </Suspense>
           )}
 
-          {avisoDeCierre && <AvisoDeCierreAlAnadir texto={avisoDeCierre} onIrse={() => setAvisoDeCierre(null)} />}
           {route && freeTourOpen && <FreeTourSheet route={route} onClose={() => { setFreeTourOpen(false); closeAddStop() }} />}
 
           {route && curatedPoolResolved && curatedPool.length === 0 && (

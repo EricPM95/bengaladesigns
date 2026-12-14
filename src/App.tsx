@@ -18,6 +18,7 @@ import { encenderLaCola, instalarRegistroDeErrores } from './lib/cuentanos/envio
 import { VistosPorPersona } from './components/cuenta/VistosPorPersona'
 import { LogrosPorVisto } from './components/logros/LogrosPorVisto'
 import { MomentosHost } from './components/logros/momentos/MomentosHost'
+import { AvisoDeCierreAlAnadir } from './components/route/addStop/AvisoDeCierreAlAnadir'
 import { PantallasHost } from './components/logros/pantallas/PantallasHost'
 import { MapaDeLogrosHost } from './components/logros/mapa/MapaDeLogrosHost'
 import { CampaignLinks } from './components/sync/CampaignLinks'
@@ -203,6 +204,7 @@ function App() {
         <LogrosPorVisto />
       </PiezaSegura>
       <AvisoDeVersionNueva />
+      <AvisoDeCierreAlAnadir />
       <PiezaSegura nombre="MomentosHost" reintentable alReintentar={reintentarLogros} alFallar={soltarLaFilaDeLogros}>
         <MomentosHost />
       </PiezaSegura>

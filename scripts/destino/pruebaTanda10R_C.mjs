@@ -56,7 +56,7 @@ const llegada = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
 const flujo = leer('src/components/route/reservas/FlujoDelBillete.tsx')
 debe(/estadoDelPaseParaDocumentos\(\) === 'sin'/.test(flujo) && !/estadoDelPaseParaPintar/.test(flujo) && !/estadoDelPaseParaPintar/.test(llegada) && /Cambiar el archivo/.test(llegada), '1h', '«Cambiar el archivo» del vuelo mira lo mismo')
 const estado = leer('src/lib/paseEstado.ts')
-debe((estado.match(/fijarSinPaseParaDocumentos\(/g) ?? []).length >= 5 && /fijarSinPaseParaDocumentos\(r\.pases\.length === 0\)/.test(estado), '1i', 'el estado del pase del servidor alimenta el candado de los documentos (respuesta, caché, sin respuesta, forzado)')
+debe((estado.match(/fijarSinPaseParaDocumentos\(/g) ?? []).length >= 5 && /fijarSinPaseParaDocumentos\(r\.cobro && r\.pases\.length === 0\)/.test(estado), '1i', 'el estado del pase del servidor alimenta el candado de los documentos (respuesta, caché, sin respuesta, forzado)')
 const general = leer('src/lib/pago.ts')
 debe(/export function pagoActivo\(\)[\s\S]*?PAGO_ACTIVO && !servidorDiceSinPase/.test(general), '1j', '`pagoActivo()` no se ha tocado (el resto de la app, igual)')
 

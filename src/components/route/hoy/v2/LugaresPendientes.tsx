@@ -10,6 +10,7 @@ import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { Icono } from '../../../ui/Icono'
 import { HojaPasarAOtroDia } from '../saltar'
+import { avisarSiCierra } from '../../../../lib/avisoDeCierre'
 import { HojaV2 } from './HojasV2'
 import { HojaDelMenu } from '../../../ui/MenuHoja'
 import { ICONOS_OPCION, OpcionTarjeta } from '../../../ui/HojaOpciones'
@@ -99,6 +100,7 @@ export function LugaresPendientes({ route, day, dateIso, pendientes, modo = 'hoy
     const estabaSaltada = Boolean(p.stop.saltada)
     if (deOtroDia) moveStopToDay(p.stop.id, p.dayId, day.id)
     setStopSaltada(day.id, p.stop.id, false)
+    avisarSiCierra(day.id, p.stop)
     conDeshacer(`recuperar:${p.stop.id}`, `${displayStopName(p.stop.name)}, de vuelta en tu día`, () => {
       setStopSaltada(day.id, p.stop.id, true)
       if (deOtroDia) {
@@ -118,6 +120,7 @@ export function LugaresPendientes({ route, day, dateIso, pendientes, modo = 'hoy
     const estabaSaltada = Boolean(p.stop.saltada)
     useRouteStore.setState((actual) => (actual.route ? { route: { ...actual.route, days: actual.route.days.map((d) => (d.id === p.dayId ? { ...d, stops: d.stops.filter((s) => s.id !== p.stop.id) } : d)) } } : actual))
     useRouteStore.getState().addStop(day.id, { ...p.stop, saltada: false, addedByUser: true })
+    avisarSiCierra(day.id, p.stop)
     conDeshacer(`a-hoy:${p.stop.id}`, `${displayStopName(p.stop.name)}, añadida a tu día`, () => {
       removeStop(day.id, p.stop.id)
       useRouteStore.setState((actual) => (actual.route ? { route: { ...actual.route, days: actual.route.days.map((d) => (d.id === p.dayId ? { ...d, stops: [...d.stops.slice(0, Math.max(indice, 0)), { ...p.stop, saltada: estabaSaltada }, ...d.stops.slice(Math.max(indice, 0))] } : d)) } } : actual))
@@ -135,6 +138,7 @@ export function LugaresPendientes({ route, day, dateIso, pendientes, modo = 'hoy
       moveStopToDay(p.stop.id, p.dayId, aDayId)
       setStopSaltada(aDayId, p.stop.id, false)
     }
+    avisarSiCierra(aDayId, p.stop)
     setPasando(null)
     conDeshacer(`pasar:${p.stop.id}`, `${displayStopName(p.stop.name)}, pasada al ${aDia ? etiquetaConNumero(ctx, aDia) : 'otro día'}`, () => {
       if (p.origen === 'sobra') diaASobra(p, aDayId)
@@ -292,7 +296,7 @@ export function LugaresPendientes({ route, day, dateIso, pendientes, modo = 'hoy
           </div>
         </HojaV2>
       )}
-      {pasando && <HojaPasarAOtroDia dias={diasPara(pasando)} ahora={hoyNum} onElegir={(id) => pasar(pasando, id)} onCerrar={() => setPasando(null)} />}
+      {pasando && <HojaPasarAOtroDia dias={diasPara(pasando)} ahora={hoyNum} parada={pasando.stop} onElegir={(id) => pasar(pasando, id)} onCerrar={() => setPasando(null)} />}
     </div>
   )
 }

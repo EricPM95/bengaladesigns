@@ -24,6 +24,18 @@ export function HojaRevisaLasHoras({ revision, onOtro, onEsta, onGuardarIgualmen
         <span data-revisa-texto className="px-1 text-center text-[15px] font-medium leading-[1.45] [text-wrap:balance]">
           {revision.texto}
         </span>
+        {/* (V103k) La entrada con el sitio cerrado: dos opciones, lado a lado: [Revisar la hora] y «Guardarla igualmente». */}
+        {revision.caso === 'cerrado' ? (
+          <DosBotonesHoja>
+            <button type="button" onClick={onEsta} data-revisa-esta className="flex min-h-[54px] items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold leading-[1.15]" style={BOTON_ORO}>
+              {revision.esta}
+            </button>
+            <button type="button" onClick={onGuardarIgualmente} data-hoja-enlace="guardarla-igualmente" data-revisa-guardar className="flex min-h-[54px] items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold leading-[1.15]" style={BOTON_CLARO}>
+              Guardarla igualmente
+            </button>
+          </DosBotonesHoja>
+        ) : (
+          <>
         <DosBotonesHoja>
           <button type="button" onClick={onOtro} data-revisa-otro className="flex min-h-[54px] items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold leading-[1.15]" style={BOTON_ORO}>
             {revision.otro.etiqueta}
@@ -35,6 +47,8 @@ export function HojaRevisaLasHoras({ revision, onOtro, onEsta, onGuardarIgualmen
         <EnlaceHoja onClick={onGuardarIgualmente} datos="guardarla-igualmente">
           Guardarla igualmente
         </EnlaceHoja>
+          </>
+        )}
       </div>
     </HojaV2>
   )

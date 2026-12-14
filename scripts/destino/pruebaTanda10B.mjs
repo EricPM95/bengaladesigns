@@ -230,10 +230,11 @@ console.log('4. RUTA y DÍAS en la app')
   await app.esp(1500)
   debe((await app.evaluar("import('/src/lib/pago.ts').then((m) => m.pagoActivo())")) === true && (await app.evaluar("document.querySelector('[data-sin-pase-prueba]') === null")) === true, 'sin_pase', 'apagado, vuelve el pase y desaparece la etiqueta')
   // (V103e) Sin la hora, el bloque «Falta tu … de vuelta» (la cabecera del día sigue siendo «Vuelves a casa»); en coche, la tarjeta de siempre.
-  for (const [id, h] of [['train', 'Falta tu tren de vuelta'], ['bus', 'Falta tu autobús de vuelta'], ['ferry', 'Falta tu barco de vuelta'], ['car', 'Vuelves a casa']]) {
+  for (const [id, h] of [['train', 'Falta tu tren de vuelta'], ['bus', 'Falta tu autobús de vuelta'], ['ferry', 'Falta tu barco de vuelta'], ['car', null]]) {
     await medio(id, null)
     const r = await abrirVuelta()
-    debe(r.h === h, 'vuelta', `${id}: «${h}»`)
+    // (V103k) En coche la cabecera del día ya dice «Vuelves a casa»: la tarjeta de debajo no repite el título.
+    debe(h === null ? r.tarjeta !== null && r.h === null && r.titulo === true : r.h === h, 'vuelta', `${id}: «${h ?? 'Vuelves a casa, una sola vez'}»`)
   }
   app.cerrar()
 }

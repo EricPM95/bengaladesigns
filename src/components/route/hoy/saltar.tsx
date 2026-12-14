@@ -1,3 +1,6 @@
+import { cierraEseDia } from '../../../lib/cierreAlAnadir'
+import type { Stop } from '../../../lib/types'
+import { useRouteStore } from '../../../store/useRouteStore'
 import { Icono } from '../../ui/Icono'
 import { HojaV2 } from './v2/HojasV2'
 import { Titulo } from './v2/CambiarPlan'
@@ -61,13 +64,15 @@ export function AvisoSaltada({ nombre, onDeshacer, onOtroDia }: { nombre: string
 }
 
 /** La hoja con los días a los que pasar la parada: la misma lista que «Mover a otro día» del menú de cada parada en DÍAS (ListaDeDias). */
-export function HojaPasarAOtroDia({ dias, ahora, onElegir, onCerrar }: { dias: { id: string; dayNumber: number; city: string }[]; ahora?: number; onElegir: (dayId: string) => void; onCerrar: () => void }) {
+export function HojaPasarAOtroDia({ dias, ahora, parada, onElegir, onCerrar }: { dias: { id: string; dayNumber: number; city: string }[]; ahora?: number; /** (V103k) La parada que se pasa: los días en que cierra lo dicen («Cerrado ese día») y se pueden elegir igual. */ parada?: Stop | null; onElegir: (dayId: string) => void; onCerrar: () => void }) {
+  const route = useRouteStore((state) => state.route)
+  const cerrados = new Set(route && parada ? dias.filter((d) => cierraEseDia(route, d.dayNumber, parada)).map((d) => d.id) : [])
   return (
     // (Noche 24-25 nov) La MISMA hoja que «Cambiar plan › Pasar a otro día»: HojaV2 + título con su X + la lista de días.
     <HojaV2 onCerrar={onCerrar} etiqueta="Pasar a otro día" fondo="#FBF3E2">
       <div data-hoja-pasar-a-otro-dia className="flex flex-col gap-2">
         <Titulo texto="Pasar a otro día" onCerrar={onCerrar} />
-        <ListaDeDias dias={dias} ahora={ahora} onElegir={onElegir} />
+        <ListaDeDias dias={dias} ahora={ahora} onElegir={onElegir} cerrados={cerrados} />
       </div>
     </HojaV2>
   )

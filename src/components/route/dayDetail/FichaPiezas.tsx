@@ -170,6 +170,7 @@ export function FichaHorario({
   avisosRojos = [],
   avisoGris = null,
   filas = [],
+  otraTemporada = null,
   parrafos = [],
   pie,
 }: {
@@ -177,6 +178,8 @@ export function FichaHorario({
   avisosRojos?: string[]
   avisoGris?: string | null
   filas?: FilaHorario[]
+  /** (V103k) La línea gris de la otra temporada, sin fecha («En verano, de 7:00 a 18:00»). */
+  otraTemporada?: string | null
   parrafos?: string[]
   pie: string | null
 }) {
@@ -211,6 +214,11 @@ export function FichaHorario({
             </div>
           ))}
         </div>
+      )}
+      {otraTemporada && (
+        <p data-otra-temporada="1" className="-mt-1.5 m-0 text-[12.5px] leading-[1.4] text-[#8A8F98]">
+          {otraTemporada}
+        </p>
       )}
       {parrafos.map((texto, indice) => (
         <p key={indice} className="m-0 text-[14.5px] leading-[1.5] text-[#3A3F4A] [text-wrap:pretty]">

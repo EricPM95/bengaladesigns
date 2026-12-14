@@ -120,7 +120,8 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       debe(l?.sal && /^Sal de tu alojamiento a las$/.test(l.sal.frase) && /^\d{1,2}:(00|15|30|45)$/.test(l.sal.hora) && l.sal.unaLinea && l.sal.sub === 'Para disfrutar de tu día sin prisas', `${de}-sal`, `«${l?.sal?.frase} ${l?.sal?.hora}» en una línea (${l?.sal?.unaLinea}) · «${l?.sal?.sub}»`)
       debe(l?.ySal > l?.yCab && l?.yManana > l?.ySal && l?.yVuelo == null, `${de}-normal-orden`, `cabecera ${l?.yCab} → hora de salir ${l?.ySal} → paradas ${l?.yManana}; sin vuelo`)
       debe(l?.cifras.length === 3 && l.cifras[1].etiqueta === km, `${de}-normal-cifras`, `${l?.cifras.map((c) => `${c.valor} ${c.etiqueta}`).join(' · ')}`)
-      debe(l?.nombres.length > 0 && l.nombres.every((n) => n.px === 22 && n.lineas <= 2), `${de}-nombres`, `${l?.nombres.length} nombres a ${l?.nombres[0]?.px} px, como mucho 2 líneas`)
+      // (V103k) A 360 px, 21 px; y solo ahí un nombre larguísimo puede usar una tercera línea antes que cortarse.
+      debe(l?.nombres.length > 0 && l.nombres.every((n) => n.px === (ancho < 380 ? 21 : 22) && n.lineas <= (ancho < 380 ? 3 : 2)) && l.nombres.filter((n) => n.lineas > 2).length <= 1, `${de}-nombres`, `${l?.nombres.length} nombres a ${l?.nombres[0]?.px} px, en dos líneas (a 360, uno larguísimo en tres)`)
       debe(l?.nombres.every((n) => n.partidas.length === 0), `${de}-nombres-sin-partir`, `ninguna palabra partida (${l?.nombres.flatMap((n) => n.partidas).join(', ') || 'ninguna'}); con «…»: ${l?.nombres.filter((n) => n.cortado).map((n) => n.t).join(' | ') || 'ninguno'}`)
       debe(l && !l.desborda, `${de}-ancho`, 'nada se sale por los lados', true)
       await foto('2_normal_con_alojamiento', ancho)

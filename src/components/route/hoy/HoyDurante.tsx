@@ -6,6 +6,7 @@ import { logrosActivos } from '../../../lib/logros'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { moverParadaAOtroDia } from '../../../lib/cambiarParada'
+import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { dayOfReservation, shortDateEs } from '../../../lib/bookings'
 import { DIA_DE_VUELTA, esDiaDeLlegada, etiquetaDeViaje, HOY_VUELVES, nombreDelDia } from '../../../lib/tituloDelDia'
@@ -194,6 +195,7 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
     if (!saltadaAviso) return
     // Con «Deshacer», como en el menú «···» de DÍAS (Tanda 7, punto 16): sin quitar nada, la parada pasa a ese día.
     moverParadaAOtroDia(saltadaAviso.id, day.id, otroDiaId)
+    avisarSiCierra(otroDiaId, saltadaAviso)
     setSaltadaAviso(null)
     setHojaOtroDia(false)
   }
@@ -323,7 +325,7 @@ export function HoyDurante({ route, day, dateIso }: { route: Route; day: DayPlan
       )}
 
       {saltadaAviso && <AvisoSaltada nombre={displayStopName(saltadaAviso.name)} onDeshacer={deshacerSaltada} onOtroDia={saltadaEsReservada || otrosDias.length === 0 ? null : () => setHojaOtroDia(true)} />}
-      {hojaOtroDia && <HojaPasarAOtroDia dias={otrosDias} ahora={day.dayNumber} onElegir={pasarAOtroDia} onCerrar={() => setHojaOtroDia(false)} />}
+      {hojaOtroDia && <HojaPasarAOtroDia dias={otrosDias} ahora={day.dayNumber} parada={saltadaAviso ? day.stops.find((s) => s.id === saltadaAviso.id) : null} onElegir={pasarAOtroDia} onCerrar={() => setHojaOtroDia(false)} />}
 
       {ofrecerFoto && !logrosActivos() && (
         <div className="flex flex-none items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5" style={{ border: '1px solid rgba(28,34,48,.08)' }}>

@@ -43,9 +43,9 @@ function ListaDeDiasDeLaRuta({ route, dias, onElegir, ahora, recomendado, cerrad
         const day = route.days.find((candidate) => candidate.id === dia.id)
         // El día de vuelta no sale (no lleva paradas).
         if (day?.isReturnLeg) return null
-        // (V43 §4) «Cerrado ese día»: en gris y sin poder elegirlo; el mejor día va con «Te lo recomendamos».
+        // (V43 §4; V103k) «Cerrado ese día»: en gris suave pero SE PUEDE elegir (como al añadir; luego sale el aviso de arriba); el mejor día va con «Te lo recomendamos». Solo un día de excursión no se elige.
         const cerrado = Boolean(cerrados?.has(dia.id))
-        const excursion = (day ? esDiaDeExcursion(day) : false) || cerrado
+        const excursion = day ? esDiaDeExcursion(day) : false
         const ficha = fichaDelDia(route, dia.dayNumber)
         const titulo = day ? nombreDe(day).titulo || tituloSimpleDelDia(route, day) : dia.city
         // (V46, dibujo 26a) El día recomendado, en su PROPIA tarjeta destacada (borde dorado), con «Te lo recomendamos» encima del nombre y su flecha.
@@ -64,30 +64,30 @@ function ListaDeDiasDeLaRuta({ route, dias, onElegir, ahora, recomendado, cerrad
             className={`flex w-full items-center gap-3 text-left ${destacado ? 'mb-1.5 min-h-[72px] rounded-[18px] px-3 py-2.5' : 'min-h-[58px] rounded-2xl px-2 py-[7px]'} ${excursion ? 'cursor-not-allowed' : destacado ? '' : 'hover:bg-bg-hover'}`}
             style={destacado ? { background: MARFIL, border: `1.5px solid ${ORO_BORDE}` } : undefined}
           >
-            <span className={excursion ? 'opacity-50' : ''}>
+            <span className={excursion || cerrado ? 'opacity-50' : ''}>
               {/* (Noche 24-25 nov) El cuadrado de la fecha de toda la app: azul oscuro con el día y el número en dorado. */}
               <CuadradoFecha semana={ficha?.semana ?? 'DÍA'} numero={ficha?.numero ?? dia.dayNumber} />
             </span>
-            <span className={`flex min-w-0 flex-1 flex-col gap-0.5 ${excursion ? 'opacity-60' : ''}`}>
+            <span className={`flex min-w-0 flex-1 flex-col gap-0.5 ${excursion || cerrado ? 'opacity-60' : ''}`}>
               {destacado && (
                 <Etiqueta tono="destacada" datos={{ 'data-dia-recomendado': '1' }}>Te lo recomendamos</Etiqueta>
               )}
               {/* Tanda 10O: «Jue 26 Nov · Roma antigua y Centro histórico» (la fecha en negrita, el nombre del día detrás). */}
               <span data-dia-etiqueta="1" className="flex items-start gap-[5px] text-[13.5px] leading-[1.3]">
-                {excursion && !cerrado && <Icono nombre="montana" size={12} className="mt-[3px] shrink-0" />}
+                {excursion && <Icono nombre="montana" size={12} className="mt-[3px] shrink-0" />}
                 <span className="min-w-0">
                   <span className="font-semibold">{diaConFecha(route, dia.dayNumber)}</span>
                   {titulo && <span className="text-text/60"> · {titulo}</span>}
                 </span>
               </span>
               {cerrado && (
-                <span data-dia-cerrado-texto="1" className="text-[11.5px] leading-none text-accent-warm">
+                <span data-dia-cerrado-texto="1" className="text-[11.5px] leading-none text-text/60">
                   Cerrado ese día
                 </span>
               )}
             </span>
             {excursion ? (
-              cerrado ? null : <Etiqueta tono="gris">{ETIQUETA_DIA_DE_EXCURSION}</Etiqueta>
+              <Etiqueta tono="gris">{ETIQUETA_DIA_DE_EXCURSION}</Etiqueta>
             ) : (
               <Icono nombre="adelante" size={14} className={`shrink-0 ${destacado ? 'text-accent' : 'text-text/35'}`} />
             )}

@@ -2,6 +2,8 @@ import type { TarjetaHoyVuelvesDato } from '../../../lib/types'
 import { Icono } from '../../ui/Icono'
 
 export interface TarjetaHoyVuelvesProps {
+  /** (V103k) En DÍAS, el día de la vuelta: la cabecera ya dice «Vuelves a casa» y la tarjeta no lo repite. */
+  sinTitulo?: boolean
   /** La tarjeta tal cual la da el motor (`Route.planVuelta.tarjeta`; con salida de madrugada, `Route.planVuelta.tarjetaUltimoDia`; ver `tarjetaHoyVuelvesDelDia`). Todos los textos vienen hechos: aquí solo se dibujan. */
   tarjeta: TarjetaHoyVuelvesDato
   /** [Ver cómo ir]: abre la ficha de vuelta. */
@@ -16,12 +18,14 @@ export interface TarjetaHoyVuelvesProps {
  * al final del último día de ruta («Tu vuelo sale esta noche…»). De arriba abajo: el título, el texto de su medio (avión, tren, autobús o barco), «Desde tu zona ({zona}): {su mejor opción}» con el tiempo de CADA tramo
  * (nunca un total) y [Ver cómo ir], «¿Crees que te da tiempo a ver algo?…» con [Explorar monumentos] y la despedida. Ninguna hora que calcule la app: solo la del viajero.
  */
-export function TarjetaHoyVuelves({ tarjeta, onVerComoIr, onExplorarMonumentos, className = '' }: TarjetaHoyVuelvesProps) {
+export function TarjetaHoyVuelves({ tarjeta, onVerComoIr, onExplorarMonumentos, className = '', sinTitulo = false }: TarjetaHoyVuelvesProps) {
   return (
     <div data-tarjeta-hoy-vuelves={tarjeta.madrugada ? 'madrugada' : 'dia'} className={`flex flex-col gap-3 rounded-2xl border border-text/10 bg-bg-card p-4 ${className}`}>
-      <h3 data-hoy-vuelves-titulo className="font-display text-[24px] leading-[1.1] text-text">
-        {tarjeta.titulo}
-      </h3>
+      {!sinTitulo && (
+        <h3 data-hoy-vuelves-titulo className="font-display text-[24px] leading-[1.1] text-text">
+          {tarjeta.titulo}
+        </h3>
+      )}
       <p data-hoy-vuelves-texto className="text-[13.5px] leading-[1.45] text-text/75">
         {/* (V103d) Los viajes ya guardados traen «Sal de tu alojamiento…» (la hora de salir hacia el aeropuerto): se dice así, haya o no alojamiento puesto. */}
         {tarjeta.texto.replace('Sal de tu alojamiento a las', 'Sal hacia el aeropuerto a las')}

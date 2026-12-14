@@ -264,7 +264,7 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   const sinBotones = await a.evaluar("(() => { const p = document.querySelector('[data-aviso-cierra]'); const hoja = document.querySelector('[role=dialog]'); return { botonesDentro: p ? p.querySelectorAll('button').length : -1, ponerOtro: document.querySelectorAll('[data-poner-otro-dia], [data-dejarlo-igual]').length, rojo: p ? getComputedStyle(p).color : null, debajoDeLaLista: p ? p.getBoundingClientRect().top >= Array.from(hoja.querySelectorAll('button')).filter((b) => /^LUN/.test((b.textContent || '').trim()))[0].getBoundingClientRect().bottom : false, lunes: Array.from(hoja.querySelectorAll('button')).find((b) => /^LUN/.test((b.textContent || '').trim()))?.innerText.replace(/\\s+/g, ' ') } })()")
   debe(sinBotones.botonesDentro === 0 && sinBotones.ponerOtro === 0, 'cierra', 'el aviso de cierre no lleva botones (ni [Ponerlo el …] ni [Dejarlo … igual])')
   debe(/^rgb\(/.test(sinBotones.rojo ?? '') && sinBotones.debajoDeLaLista, 'cierra', `en rojo (${sinBotones.rojo}) y debajo de la lista de días`)
-  debe(sinBotones.lunes && !/cierra|cerrad/i.test(sinBotones.lunes), 'cierra', `y el día que cierra sale en la lista sin etiqueta ni marca (${sinBotones.lunes})`)
+  debe(sinBotones.lunes && /Cerrado ese día/.test(sinBotones.lunes), 'cierra', `(V103k) y el día que cierra lo dice en gris en la lista, «Cerrado ese día», y se puede elegir (${sinBotones.lunes})`)
   await a.captura(path.join(SALIDA, '10o_anadir_cierra.jpg'))
   await a.captura(path.join(SALIDA, '10n4_cierra_aviso.jpg'))
   // Nunca se niega nada: [Añadir …] sigue activo con ese día y lo añade a ese día.

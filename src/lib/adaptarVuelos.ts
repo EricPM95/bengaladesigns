@@ -1,3 +1,4 @@
+import { todayIso } from './dateRange'
 /**
  * (Tanda 10S7b, apartado 1) LOS VUELOS: LO QUE INFORMA SE ACTUALIZA SOLO, LO QUE MUEVE PARADAS SE PREGUNTA.
  *
@@ -639,6 +640,21 @@ export async function asegurarElPlanDeVuelta(): Promise<void> {
 
 let adaptandoCoche = false
 
+/** (V103k) El día rehecho sin lo que la app habría mandado a «Lugares pendientes» ni sus avisos (lo que ya estaba ahí y lo que añadió el viajero se quedan). */
+function sinPendientesDeLaApp(antes: DayPlan, rehecho: DayPlan): DayPlan {
+  const ya = new Set((antes.spareStops ?? []).map((stop) => stop.name))
+  const spare = (rehecho.spareStops ?? []).filter((stop) => ya.has(stop.name) || stop.addedByUser)
+  const { spareStops: _sobran, opcionalesQuitados: _quitados, ...resto } = rehecho
+  void _sobran
+  void _quitados
+  return {
+    ...resto,
+    ...(spare.length > 0 ? { spareStops: spare } : {}),
+    ...(antes.opcionalesQuitados ? { opcionalesQuitados: antes.opcionalesQuitados } : {}),
+    ...(resto.coche?.aviso_tope ? { coche: { ...resto.coche, aviso_tope: null } } : {}),
+  }
+}
+
 /**
  * Lanzarote con pase: rehace CADA día con `zona`+`pase`+`coche` (contrato `docs/dias/_estado_lz2a_contrato.md`, cambio 1) por `/api/rebuild-day`: la ida, la vuelta, la hora de salir y la cena cerca
  * (con restaurantes) salen de la zona del viajero. Sin pase o sin zona no hace nada (la ruta de todos, desde la salida por defecto del destino: Arrecife en Lanzarote). Un solo `[Deshacer]`; lo que el viajero cambió a mano no se pisa.
@@ -659,6 +675,9 @@ async function adaptarDiasDeCocheYa(opciones: { cambioDeCoche?: boolean }): Prom
     ? route.days.filter((day) => !day.isReturnLeg && sePuedeRehacer(day)).slice(0, 1)
     : route.days.filter((day) => !day.isReturnLeg && sePuedeRehacer(day) && !(day.coche?.pase === true && day.coche.zona?.id === zona))
   if (pendientes.length === 0) return 0
+  // (V103k) Antes de que empiece el viaje, nada de lo que la app quita va a «Lugares pendientes».
+  const inicio = route.answers.dateRange?.start
+  const antesDelViaje = !inicio || todayIso() < inicio
   adaptandoCoche = true
   try {
     const { vuelo } = await datosDelVuelo(route, reservations)
@@ -686,7 +705,8 @@ async function adaptarDiasDeCocheYa(opciones: { cambioDeCoche?: boolean }): Prom
         if (!response.ok) continue
         const generado = ((await response.json()) as { day?: GeneratedDay }).day
         if (!generado) continue
-        const next = mapSingleGeneratedDay(route.destination, generado, day)
+        const rehecho = mapSingleGeneratedDay(route.destination, generado, day)
+        const next = antesDelViaje ? sinPendientesDeLaApp(day, rehecho) : rehecho
         await enrichRoutePhotos({ ...route, days: [next] }).catch(() => {})
         dias.push({ dayId: day.id, dayNumber: day.dayNumber, next, movidas: movidasDe(day, next) })
       } catch {

@@ -275,11 +275,11 @@ async function parteRoma() {
     await v.a.esp(1200)
     t = await v.a.evaluar('document.body.innerText')
     // (V103h) Desde la V103e (Design «Día de vuelta»), sin la hora del vuelo la tarjeta dice «Falta tu vuelo de vuelta», también el propio día; «Hoy vuelves a casa», con la hora puesta.
-    debe(/Falta tu (vuelo|tren|autobús|barco) de vuelta|Hoy vuelves a casa/.test(t), 'dias-hoy', 'y el propio día, sin la hora de vuelta, su tarjeta dice que falta (V103e)')
+    debe(/Falta tu (vuelo|tren|autobús|barco) de vuelta|Vuelves a casa/.test(t), 'dias-hoy', 'y el propio día, sin la hora de vuelta, su tarjeta dice que falta (V103e)')
     await v.a.evaluar(`(async () => { const st = ${R}; st.setState({ route: { ...st.getState().route, departureFlightTime: '19:30' } }); return true })()`)
     await v.a.esp(1200)
     t = await v.a.evaluar('document.body.innerText')
-    debe(/Hoy vuelves a casa/.test(t), 'dias-hoy-con-vuelo', 'y con la hora del vuelo, su tarjeta sigue diciendo «Hoy vuelves a casa»')
+    debe(/Vuelves a casa/.test(t) && !/Hoy vuelves a casa/.test(t), 'dias-hoy-con-vuelo', 'y con la hora del vuelo, «Vuelves a casa» sale una vez, en la cabecera: la tarjeta de debajo no lo repite (V103k)')
 
     console.log('7. «Ideas para esta noche», sin «TU COMPAÑERO»')
     const sinPaseo = await v.ev(`(() => { const d = JSON.parse(window.__base).days.slice(0, 3).find((x) => !x.stops.some((s) => s.isNightExperience)); return d ? d.dayNumber : null })()`)

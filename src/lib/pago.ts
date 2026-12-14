@@ -106,8 +106,8 @@ export function usePasePintable(): 'con' | 'sin' | 'pendiente' {
 }
 
 /**
- * (Tanda 10R §0b) LOS DOCUMENTOS (tarjeta de embarque, billetes, entradas, reserva del alojamiento) son del pase SIEMPRE, también con el cobro apagado (el servidor ya lo exige): su candado mira solo
- * «¿tiene esta cuenta un pase?», no el cobro. El resto de la app sigue con `pagoActivo()`. `fijarSinPaseParaDocumentos(true)` = el servidor dice que la cuenta no tiene pase (sea cual sea el cobro).
+ * (Tanda 10R §0b; V103k) LOS DOCUMENTOS (tarjeta de embarque, billetes, entradas, reserva del alojamiento) tienen su propio candado. Con el cobro APAGADO el acceso es completo y se pueden subir (Eric, V103k; el servidor hace lo mismo);
+ * `fijarSinPaseParaDocumentos(true)` = el servidor dice que el cobro está encendido y la cuenta no tiene pase. (El día de prueba no los abre: siguen siendo del pase.)
  */
 let sinPaseParaDocumentos = false
 export const fijarSinPaseParaDocumentos = (sinPase: boolean): void => {

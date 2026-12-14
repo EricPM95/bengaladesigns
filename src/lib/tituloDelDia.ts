@@ -1,4 +1,4 @@
-import { useDestinationExcursions, destinoYaCargado } from './destinationExcursions'
+import { useDestinationExcursions, destinoYaCargado, gruposGuardados } from './destinationExcursions'
 import { computeDayTravelInfo } from './dayTravelInfo'
 import { FREE_DAY_DEFAULT_NAME } from './freeDays'
 import { isManualRoute } from './manualPlan'
@@ -43,6 +43,8 @@ export interface NombreDelDia {
   viaje: string | null
   /** Solo el nombre de siempre de una ruta a mano sin nombre (destinos sin grupos): el título pide «Ponle nombre». */
   ponleNombre: boolean
+  /** (V103k) La primera vez que se abre un destino, mientras llegan sus datos: no hay título que enseñar todavía y en su sitio va una línea gris de espera. */
+  enEspera?: boolean
 }
 
 /** El título del día de vuelta sintético sin paradas. Con ese título, la etiqueta pequeña del trayecto no repite las palabras (ver `etiquetaDeViaje`). */
@@ -200,18 +202,29 @@ export function nombreDelDia(route: Route, diaGuardado: DayPlan, grupos: GruposD
   return sinTrayecto(nombreDeSiempre(route, day, false).titulo)
 }
 
-/** El nombre de un día con lo que ya se sabe del destino, fuera de un componente. null = los datos del destino aún no han llegado. */
+/**
+ * El nombre de un día con lo que ya se sabe (V103k): con los datos del destino; mientras llegan, con los últimos guardados en el móvil; sin ninguno, solo si el nombre no depende de ellos
+ * (el que puso el viajero). null = todavía no se puede saber.
+ */
+function nombreConLoQueSeSabe(route: Route, day: DayPlan, grupos: GruposDelDestino | null | undefined): NombreDelDia | null {
+  if (grupos !== undefined) return nombreDelDia(route, day, grupos)
+  return route.nombresDeDias?.[day.id] || day.nameByUser || day.userAdded ? nombreDelDia(route, day, null) : null
+}
+
+/** Lo mismo, fuera de un componente. null = los datos del destino aún no han llegado y no se sabe nada de antes. */
 export function nombreDelDiaYaCargado(route: Route, day: DayPlan): NombreDelDia | null {
   const destino = destinoYaCargado(route.destination)
-  return destino?.cargado ? nombreDelDia(route, day, destino.gruposDia) : null
+  return nombreConLoQueSeSabe(route, day, destino?.cargado && !destino.fallo ? destino.gruposDia : (gruposGuardados(route.destination) ?? (destino?.cargado ? null : undefined)))
 }
 
 /**
- * El gancho para los componentes: devuelve la función que da el nombre de un día. Mientras llegan los datos del destino el título va vacío (así no salta de un nombre a otro).
+ * El gancho para los componentes: devuelve la función que da el nombre de un día. (V103k) Nunca en blanco: mientras llegan los datos sale el último conocido (guardado en el móvil) y se actualiza solo;
+ * solo la primera vez de un destino, sin nada guardado, `enEspera` (línea gris).
  */
 export function useNombreDeDias(route: Route): (day: DayPlan) => NombreDelDia {
   const destino = useDestinationExcursions(route.destination)
-  return (day) => (destino.cargado ? nombreDelDia(route, day, destino.gruposDia) : { titulo: '', viaje: viajeDelDia(route, day), ponleNombre: false })
+  const grupos = destino.cargado && !destino.fallo ? destino.gruposDia : (gruposGuardados(route.destination) ?? (destino.cargado ? null : undefined))
+  return (day) => nombreConLoQueSeSabe(route, day, grupos) ?? { titulo: '', viaje: viajeDelDia(route, day), ponleNombre: false, enEspera: true }
 }
 
 /** El nombre que el viajero le dio a un día (para empezar «Cambiar el nombre» con él); vacío si el título lo calcula la app. */

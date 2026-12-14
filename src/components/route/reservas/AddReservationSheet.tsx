@@ -28,12 +28,12 @@ import { FREE_TOUR_RUEDA } from '../../../lib/freeTourHoras'
 import { avisoDeLaHora, civitatisActiva, recomendarHora, ruedaConHorasLibres, useHorasEnRango, useHorasLibres } from '../../../lib/civitatis'
 import { HojaMoverDias, tarjetasDeLosDias } from './HojaMoverDias'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
-import { revisarLasHoras, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
+import { revisarCierre, revisarLasHoras, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
 import { HorasDeInicio } from './HorasDeInicio'
 import { horasDeInicio, sePuedeElegir } from '../../../lib/horasDeInicio'
 import { useLlegadaUtil } from '../../../lib/horaUtilDeLlegada'
 import { lugarCon } from '../../../lib/articulos'
-import { cargaDatosDeHorario } from '../../../lib/horarioDeParada'
+import { cargaDatosDeHorario, useDatosDeHorario } from '../../../lib/horarioDeParada'
 import { ponerAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -201,6 +201,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [read, setRead] = useState(false)
   // Los datos del Free Tour del destino (Tanda 6y2): en una ruta a mano, la reserva del Free Tour crea su parada con ellos.
   const { sitiosGrandes: fichasSitiosGrandes, entradasPorSitio, nombresCortos } = useDestinationExcursions(route.destination)
+  const datosDeHorario = useDatosDeHorario(route.destination)
   // (V89, §6b) Lo que incluye la actividad: su ficha de la API de consulta (o, en una excursión, el `incluye` de sus datos).
   const incluyeDeLaActividad: string[] | null = (() => {
     const lista = entradasPorSitio?.[target.placeNames[0] ?? target.refId]?.[0]?.civitatis?.incluye ?? null
@@ -609,7 +610,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     // (V69, apartado 3) «Revisa las horas»: una reserva imposible (antes de aterrizar, después de salir el vuelo de vuelta, a la vez que otra) avisa ANTES de meterla en la ruta.
     if (stage === 'inicio' && !forzada) {
       const borrador = draftReservation()
-      const revision = borrador ? revisarLasHoras(route, borrador, reservations) : null
+      // (V103k) Y la entrada a una hora en la que el sitio está cerrado ese día (con el horario de su fecha).
+      const revision = borrador ? (revisarLasHoras(route, borrador, reservations) ?? revisarCierre(borrador, datosDeHorario)) : null
       if (revision) {
         setRevision(revision)
         return

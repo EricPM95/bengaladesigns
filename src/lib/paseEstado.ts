@@ -68,7 +68,7 @@ function pendienteOCache(tripId: string): void {
   const c = leerCache(tripId)
   if (c) {
     fijarPaseDeLaCache(c.cobro && !c.conPase)
-    fijarSinPaseParaDocumentos(!c.conPase)
+    fijarSinPaseParaDocumentos(c.cobro && !c.conPase)
   } else fijarPaseDesconocido(tripId)
 }
 
@@ -156,7 +156,8 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
         return
       }
       fijarServidorDiceSinPase(r.cobro && r.pases.length === 0, tripId)
-      fijarSinPaseParaDocumentos(r.pases.length === 0)
+      // (V103k) Con el cobro apagado el acceso es completo: también subir documentos.
+      fijarSinPaseParaDocumentos(r.cobro && r.pases.length === 0)
       const nuevo: EstadoPase = { cobro: r.cobro, conPase: r.pases.length > 0, puede: !r.cobro || r.hoy.puede, pruebaGastada: r.prueba.ya_usada, sabido: true, prueba: { estado: r.prueba.estado ?? null, tripId: r.prueba.trip_id ?? null, fecha: r.prueba.fecha ?? null } }
       guardarCache(tripId, nuevo)
       setReal(nuevo)
@@ -172,7 +173,7 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
       if (c) {
         // Con lo último que se sabía de este viaje se pinta al momento; el servidor lo confirma en cuanto contesta.
         fijarPaseDeLaCache(c.cobro && !c.conPase)
-        fijarSinPaseParaDocumentos(!c.conPase)
+        fijarSinPaseParaDocumentos(c.cobro && !c.conPase)
         setReal((r) => (r.sabido === true && r.conPase === c.conPase && r.cobro === c.cobro ? r : c))
       } else {
         fijarPaseDesconocido(tripId)

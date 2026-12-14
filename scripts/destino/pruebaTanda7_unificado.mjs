@@ -146,7 +146,8 @@ const VU = (hora) => ({ hora, modo: 'flight', puntoId: 'fco', zona: 'centro' })
 
 console.log('3. La misma tarjeta «Hoy vuelves a casa» en DÍAS y en HOY')
 // (V93d) DÍAS, mirando un día que no es hoy, titula «Vuelves a casa»; es la única diferencia con HOY.
-const sinHoy = (t) => t.replace(/Hoy vuelves a casa/g, 'Vuelves a casa')
+// (V103k) En DÍAS la cabecera del día ya dice «Vuelves a casa»: la tarjeta de debajo no repite el título; en HOY sí lo lleva.
+const sinHoy = (t) => t.replace(/<h3 data-hoy-vuelves-titulo[^>]*>[^<]*<\/h3>/g, '').replace(/(Hoy v|V)uelves a casa\s*/g, '')
 const casa = await viaje({ noches: 3, llegada: LL('08:30'), vuelta: VU('10:00'), horaLlegada: '08:30', horaVuelta: '10:00' })
 const madrugada = await viaje({ noches: 3, llegada: LL('08:30'), vuelta: VU('02:00'), horaLlegada: '08:30', horaVuelta: '02:00' })
 const recortada = await viaje({ noches: 4, llegada: LL('12:30'), vuelta: VU('15:00'), horaLlegada: '12:30', horaVuelta: '15:00' })

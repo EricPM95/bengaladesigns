@@ -43,6 +43,8 @@ interface TrazoCardProps {
   meta?: CardMeta[]
   /** (10S10, apartado 2) El aviso de horario: una línea pequeña y gris, con «posiblemente», que solo está mientras sea verdad (src/lib/avisoDeHorario.ts). */
   aviso?: string | null
+  /** (V103k; Design «Cabecera del día» E) La línea naranja de cierre, dentro de la tarjeta y fija mientras sea verdad. */
+  cierre?: string | null
   /** Píldoras de tipo de lugar (del JSON curado). */
   /** `green`: lo reservado (Reservada ✓ / Fijada), en verde. */
   tags?: { label: string; kind: StopKind; green?: boolean }[]
@@ -85,7 +87,7 @@ function FotoDeTarjeta({ url }: { url: string }) {
   return <ImagenConFundido src={src} fondo="transparent" loading="lazy" onError={() => { if (src !== url) setSrc(url) }} />
 }
 
-export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, topNote, meta = [], aviso = null, tags = [], barrio = null, photoUrl, noPhoto, iconPath, dashed, onOpen, menu, children, action, numberColors, edgeTab, conBotonEntrada = false }: TrazoCardProps) {
+export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, topNote, meta = [], aviso = null, cierre = null, tags = [], barrio = null, photoUrl, noPhoto, iconPath, dashed, onOpen, menu, children, action, numberColors, edgeTab, conBotonEntrada = false }: TrazoCardProps) {
   const style = KIND_STYLE[kind]
   const hasPhoto = Boolean(photoUrl) && !noPhoto
   const night = variant === 'night'
@@ -105,7 +107,7 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
     <>
       {/* Franja de color con el icono + la foto en paralelogramo (diseño "Trazo Itinerario"). */}
       {/* (La zona de la foto, el doble de ancha: 208 px, 168 en el móvil. PROMPT_UI_REPASO_4, 3.) */}
-      <div className={`relative shrink-0 overflow-hidden rounded-l-[17px] ${hasPhoto ? 'w-[208px] max-[479px]:w-[168px] max-[430px]:w-[142px]' : 'w-[64px] max-[430px]:w-[52px]'}`} style={hasPhoto ? { marginRight: -14 } : undefined}>
+      <div className={`relative shrink-0 overflow-hidden rounded-l-[17px] ${hasPhoto ? 'w-[208px] max-[479px]:w-[168px] max-[430px]:w-[142px] max-[379px]:w-[112px]' : 'w-[64px] max-[430px]:w-[52px]'}`} style={hasPhoto ? { marginRight: -14 } : undefined}>
         <div className="absolute inset-0 [clip-path:polygon(0_0,58px_0,32px_100%,0_100%)] max-[430px]:[clip-path:polygon(0_0,46px_0,24px_100%,0_100%)]" style={{ background: panel }} />
         <span className="absolute bottom-0 left-0 top-0 flex w-9 items-center justify-center text-white max-[430px]:w-7">
           <Icon d={iconPath ?? style.icon} size={20} className="max-[430px]:h-4 max-[430px]:w-4" />
@@ -117,15 +119,15 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
           </div>
         )}
       </div>
-      <div className={`flex min-w-0 flex-1 flex-col justify-center gap-[3px] pl-[18px] pr-10 pt-[11px] text-left max-[430px]:pl-[14px] max-[479px]:gap-[2px] max-[479px]:pt-2 ${action ? 'pb-10' : 'pb-[11px] max-[479px]:pb-2'}`}>
+      <div className={`flex min-w-0 flex-1 flex-col justify-center gap-[3px] pl-[18px] pr-10 pt-[11px] text-left max-[379px]:pr-8 max-[430px]:pl-[14px] max-[479px]:gap-[2px] max-[479px]:pt-2 ${action ? 'pb-10' : 'pb-[11px] max-[479px]:pb-2'}`}>
         {topNote && <span className={`text-[11.5px] font-medium leading-[1.3] ${night ? '' : 'text-text/75'}`} style={{ color: ink2 }}>{topNote}</span>}
         {time && (
           <span className="whitespace-nowrap font-mono text-[10.5px] font-semibold tracking-[.04em] max-[479px]:text-[10.5px] max-[479px]:tracking-normal" style={{ color: timeColor }}>
             {time}
           </span>
         )}
-        {/* (V102c; V103e: 22 px en el móvil) Como mucho dos líneas y, si no cabe, «…» en la segunda (el nombre entero está en la ficha). */}
-        <span data-nombre-de-parada className="line-clamp-2 font-display text-[23px] leading-[1.08] max-[479px]:text-[22px] [overflow-wrap:anywhere]">{name}</span>
+        {/* (V102c; V103e: 22 px en el móvil) Dos líneas. (V103k, Eric) A 360 px la foto se estrecha para que el nombre quepa sin «…» y la letra baja 1 px; solo ahí, un nombre larguísimo usa una tercera línea antes que cortarse. */}
+        <span data-nombre-de-parada className="line-clamp-2 font-display text-[23px] leading-[1.08] max-[479px]:text-[22px] max-[379px]:line-clamp-3 max-[379px]:text-[21px] [overflow-wrap:anywhere]">{name}</span>
         {sub && (
           <span title={sub} className={`line-clamp-2 text-[11px] leading-[1.3] max-[479px]:text-[11px] ${night ? '' : 'text-text/60'}`} style={{ color: ink2 }}>
             {sub}
@@ -143,6 +145,15 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
                 {item.text}
               </span>
             ))}
+          </span>
+        )}
+        {cierre && (
+          <span data-linea-de-cierre="1" className={`mt-0.5 flex w-fit max-w-full items-center gap-[5px] rounded-lg bg-[#FDEBD8] px-[9px] py-1 text-[12px] font-semibold leading-[1.25] text-[#B4570F] ${conBotonEntrada ? 'mr-[22px]' : ''}`}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            {cierre}
           </span>
         )}
         {aviso && (
@@ -176,7 +187,7 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
       style={{
         background: night ? NIGHT_CARD : sunset ? SUNSET_CARD : undefined,
         color: ink,
-        boxShadow: night ? '0 14px 30px -16px rgba(30,20,80,.6)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 24px -18px rgba(28,34,48,.35)',
+        boxShadow: (cierre ? '0 0 0 1.5px #F2B27A, ' : '') + (night ? '0 14px 30px -16px rgba(30,20,80,.6)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 24px -18px rgba(28,34,48,.35)'),
       }}
     >
       {onOpen ? (

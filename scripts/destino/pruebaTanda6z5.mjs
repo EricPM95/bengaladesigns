@@ -170,7 +170,8 @@ if (cierraMiercoles) {
 }
 const nombreCerrada = stopCerrada.name
 const diasCerrada = aTexto(pinta(DayList, { route: rutaCerrada, activeDayId: 'd1', onSelectDay() {}, showAllDaysOnMap: false }, rutaCerrada, { mode: 'days' }))
-const veces = (diasCerrada.match(/Cerrado este día/g) ?? []).length
+// (V103k) Con pase, la tarjeta lo dice con la línea naranja «Cerrado ese día»; sin pase, el dato «Cerrado este día».
+const veces = (diasCerrada.match(/Cerrado (este|ese) día/g) ?? []).length
 debe(veces === 1, 'A5 cerrado', `una parada cerrada ese día debería decir «Cerrado este día» UNA vez en DÍAS y lo dice ${veces} (${(trozo(diasCerrada, nombreCerrada) ?? '').slice(0, 200)})`)
 debe(!/Hoy cierra/.test(trozo(diasCerrada, nombreCerrada) ?? ''), 'A5 cerrado', 'la tarjeta cerrada repite «Hoy cierra»')
 const hoyCerrada = aTexto(pinta(HoyView, { route: rutaCerrada, onPonFechas() {} }, rutaCerrada, { hoy: INICIO }))

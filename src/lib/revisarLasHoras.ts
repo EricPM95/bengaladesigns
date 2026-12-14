@@ -1,6 +1,7 @@
 import type { Route } from './types'
 import { dateOfDay, type Reservation } from './bookings'
-import { lugarCon } from './articulos'
+import { elSitio, lugarCon } from './articulos'
+import { horarioDeParada, normalizaNombre } from './horarioDeParada'
 import { reservationOverlaps } from './reservationOverlaps'
 import { tripModes } from './arrivalReturn'
 
@@ -12,10 +13,10 @@ import { tripModes } from './arrivalReturn'
  * No es para Reorganizar: la hoja solo sale al guardar. «Guardarla igualmente» no se prohíbe (la app avisa, no prohíbe).
  */
 export interface RevisionDeHoras {
-  caso: 'vuelo' | 'reservas' | 'parada'
+  caso: 'vuelo' | 'reservas' | 'parada' | 'cerrado'
   texto: string
   /** El botón de la IZQUIERDA (dorado): lleva a lo OTRO (el vuelo; la otra reserva). */
-  otro: { etiqueta: string } & ({ tipo: 'vuelo'; mitad: 'arrival' | 'departure' } | { tipo: 'reserva'; reserva: Reservation } | { tipo: 'dia'; dayId: string })
+  otro: { etiqueta: string } & ({ tipo: 'vuelo'; mitad: 'arrival' | 'departure' } | { tipo: 'reserva'; reserva: Reservation } | { tipo: 'dia'; dayId: string } | { tipo: 'hora' })
   /** El botón de la derecha (blanco): vuelve a la hoja para cambiar la reserva que se estaba guardando. */
   esta: string
 }
@@ -97,4 +98,34 @@ export function revisarLasHoras(
     }
   }
   return null
+}
+
+/**
+ * (V103k) La entrada cae a una hora en la que el sitio está CERRADO ese día (con el horario de su fecha: invierno o verano): «La Cúpula cierra a las 17:00 ese día y tu entrada es a las 18:00.»
+ * Misma hoja «Revisa las horas», con [Revisar la hora] y [Guardarla igualmente]. Solo mira el primer sitio de la entrada que tenga horario; sin horario o sin datos, no dice nada. Pura, sin red.
+ */
+export function revisarCierre(reserva: Reservation, datos: Map<string, Record<string, unknown>>): RevisionDeHoras | null {
+  const hora = aMin(reserva.time)
+  if (reserva.kind !== 'entrada' || esFreeTour(reserva) || reserva.fueraDeRuta || !reserva.dateIso || hora == null) return null
+  const nombres = reserva.placeNames.length > 0 ? reserva.placeNames : [reserva.refId]
+  const nombre = nombres.find((n) => datos.has(normalizaNombre(n)))
+  const horario = nombre ? horarioDeParada({ hoursData: datos.get(normalizaNombre(nombre)) }, reserva.dateIso) : null
+  if (!horario || horario.luz) return null
+  // El sitio, como se dice: con una entrada de un solo sitio, su nombre corto («la Cúpula»); con varios, el del sitio que se mira.
+  const sitio = (nombres.length === 1 && reserva.shortName?.trim()) || elSitio(nombre as string)
+  const verbo = /^(los|las) /i.test(sitio) ? { cierra: 'cierran', abre: 'abren', vuelve: 'no vuelven' } : { cierra: 'cierra', abre: 'abre', vuelve: 'no vuelve' }
+  const tuya = `tu entrada es a las ${horaCorta(reserva.time)}`
+  let texto: string | null = null
+  if (horario.cerrado) texto = `${conMayuscula(sitio)} no ${verbo.abre} ese día y ${tuya}.`
+  else {
+    const tramos = horario.tramos.map((t) => ({ ...t, desde: aMin(t.abre) ?? 0, hasta: aMin(t.cierra) ?? 24 * 60 })).map((t) => ({ ...t, hasta: t.hasta <= t.desde ? 24 * 60 : t.hasta }))
+    if (tramos.length === 0 || tramos.some((t) => hora >= t.desde && hora < t.hasta)) return null
+    const siguiente = tramos.find((t) => t.desde > hora)
+    const anterior = [...tramos].reverse().find((t) => t.hasta <= hora)
+    if (siguiente && !anterior) texto = `${conMayuscula(sitio)} ${verbo.abre} a las ${siguiente.abre} ese día y ${tuya}.`
+    else if (siguiente && anterior) texto = `${conMayuscula(sitio)} ${verbo.cierra} a las ${anterior.cierra} ese día y ${verbo.vuelve} a abrir hasta las ${siguiente.abre}, y ${tuya}.`
+    else texto = `${conMayuscula(sitio)} ${verbo.cierra} a las ${tramos[tramos.length - 1].cierra} ese día y ${tuya}.`
+  }
+  // (`otro` no se pinta en este caso: la hoja solo enseña [Revisar la hora] y «Guardarla igualmente».)
+  return { caso: 'cerrado', texto, otro: { tipo: 'hora', etiqueta: 'Revisar la hora' }, esta: 'Revisar la hora' }
 }

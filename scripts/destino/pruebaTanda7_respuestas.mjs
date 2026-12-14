@@ -268,7 +268,7 @@ const recorrer = (carpeta, salida = []) => {
 // ═══════════ 8. «Cerrado este día», la invariante 593 y la guía ═══════════
 {
   const acordeon = leer('src/components/route/dayDetail/StopAccordion.tsx')
-  debe(/closedThisDay/.test(acordeon) && /'Cerrado este día'/.test(acordeon), '8 etiqueta', 'la tarjeta de la parada (StopAccordion) no dice «Cerrado este día»')
+  debe(/closedThisDay/.test(acordeon) && /CERRADO_ESTE_DIA/.test(acordeon), '8 etiqueta', 'la tarjeta de la parada (StopAccordion) no dice «Cerrado este día»')
   debe(/closed_this_day/.test(leer('server/engine/buildDayV3.js')) && /closedThisDay/.test(leer('src/lib/mapGeneratedRoute.ts')) && /closedThisDay/.test(leer('src/lib/types.ts')), '8 etiqueta', 'la marca «cerrado este día» no llega del servidor a la tarjeta')
   const inv = leer('docs/INVARIANTES_PANTALLA.md')
   debe(!/Un cierre nunca quita un sitio\*\*/.test(inv) && /\n593\. \*\*Un cierre no quita el sitio/.test(inv) && /Cerrado este día/.test(inv.split('\n').find((l) => l.startsWith('593.')) ?? ''), '8 invariante', 'la invariante 593 sigue diciendo que un cierre nunca quita un sitio')

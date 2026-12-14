@@ -12,6 +12,8 @@ import { todayIso } from '../../../lib/dateRange'
 import { placeholderPhoto, stopFromPlace } from '../placeExplorer/PlaceExplorerScreen'
 import { HojaDia, filasDeDias } from '../../ui/HojaDia'
 import { ponerParadaEnElDia } from '../../../lib/cambiarParada'
+import { cierraEseDia } from '../../../lib/cierreAlAnadir'
+import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { ExcursionSinHueco } from '../excursions/ExcursionSinHueco'
 
 /** Lo que se añade: un lugar, un restaurante (va como comida o cena) o una excursión. */
@@ -126,6 +128,7 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
     const stop = { ...draft, durationMinutes: minutes, addedByUser: true }
     // (V9) En el mejor hueco del día (menor rodeo, abierto), ya no «de primera».
     ponerParadaEnElDia(destino.id, stop, { mejorHueco: true })
+    avisarSiCierra(destino.id, stop)
     onAdded({ dayId: destino.id, stopId: stop.id })
   }
 
@@ -133,7 +136,7 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
     <HojaDia
       etiqueta={name}
       titulo={item.kind === 'excursion' ? '¿A qué día la añadimos?' : '¿A qué día lo añadimos?'}
-      filas={filasDeDias(route, days, (candidate) => blockedReason(route, item, candidate) ?? pasado(candidate), (candidate) => (deCamino?.dayId === candidate.id ? 'Te pilla de camino' : null))}
+      filas={filasDeDias(route, days, (candidate) => blockedReason(route, item, candidate) ?? pasado(candidate), (candidate) => [draft && cierraEseDia(route, candidate.dayNumber, draft) ? 'Cerrado ese día' : null, deCamino?.dayId === candidate.id ? 'Te pilla de camino' : null].filter(Boolean).join(' · ') || null)}
       elegido={dayId}
       onElegir={setDayId}
       boton={day ? `Añadir ${alDia(route, day.dayNumber)}` : 'Ningún día libre para esto'}

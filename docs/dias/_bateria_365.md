@@ -2875,3 +2875,136 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 8 | pruebaTanda10S3_D.mjs | ✅ | 28 |  |
 | 1 | pruebaV100c_a.mjs | ✅ | 163 |  |
 | 2 | pruebaV100c_b.mjs | ✅ | 87 |  |
+| 1 | pruebaV102e.mjs | ✅ | 0 |  |
+| 2 | pruebaTanda7_reparto.mjs | ✅ | 32 |  |
+| 3 | pruebaPantallas8b.mjs | ✅ | 52 |  |
+| 4 | pruebaV100_rutas.mjs | ✅ | 36 |  |
+| 5 | pruebaFase6y7_titulos.mjs | ✅ | 19 |  |
+| 6 | pruebaTanda7_conexion.mjs | ✅ | 10 |  |
+| 7 | pruebaTanda6i.mjs | ✅ | 14 |  |
+| 8 | pruebaTanda7_hoy.mjs | ✅ | 5 |  |
+| 9 | pruebaV87.mjs | ❌ | 8 |  ok regenerar una fila nueva hecha a mano y sin registrar NO se borra: el script se para y lo dice / ok regenerar y el archivo se queda como estaba / ok regenerar con --registrar, la fila nueva queda apuntada en _a_mano.json y sobrevive a regenerar / / V87: 119 comprobaciones · 1 fallos / ✗ [regener |
+| 10 | pruebaCivitatis1.mjs | ❌ | 4 | Faltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria. / 7. Las claves no salen del servidor y el motor no se toca / 8. El sandbox de verdad (si estás dentro de su horario) / / Prueba de la API de consulta, parte 1 |
+| 11 | pruebaFase6y9_pantallas.mjs | ✅ | 5 |  |
+| 12 | pruebaV77_motor.mjs | ✅ | 9 |  |
+| 13 | pruebaFase6y4_ficha.mjs | ✅ | 5 |  |
+| 14 | pruebaTanda6z5.mjs | ❌ | 5 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / 6z5: 115 comprobaciones, 1 fallos / - [A5 cerrado] una parada cerrada ese día debería decir «Cerrado este día» UNA vez en DÍAS y lo dice 0 () |
+| 15 | pruebaTanda7_mover.mjs | ❌ | 4 | Tanda 7 (mover, cambiar parada, días · noches, cerrado este día): 142 comprobaciones, 3 fallos. / ✗ [C11 sueltos] quedan textos «{n} días» sueltos en: src\components\route\hoy\CamaraViaje.tsx / ✗ [D13 una vez] con el aviso de fechas, sin horario: la tarjeta dice «Cerrado este día» 0 veces ( / Galerí |
+| 16 | pruebaTanda7_respuestas.mjs | ❌ | 3 | Tanda 7 (respuestas): 264 comprobaciones, 1 fallos. / FALLO [8 etiqueta] la tarjeta de la parada (StopAccordion) no dice «Cerrado este día» / / [33mPENDIENTE DEL MOTOR [viaje_11_no_cabe] 1 caso: desde la Tanda 11 el D1 con Free Tour a las 19:00 lleva la Iglesia del Gesù (antes pasaba a «Si te sobra |
+| 17 | pruebaTanda6x_franjas.mjs | ✅ | 4 |  |
+| 18 | pruebaTanda6z3_dias.mjs | ✅ | 4 |  |
+| 19 | pruebaTanda6z3.mjs | ❌ | 6 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / 6z3: 105414 comprobaciones, 1 fallos / - [6 iconos] src/components/route/dayDetail/FichaPiezas.tsx: copia un trazo de la familia en vez de usar src/lib/iconos.ts |
+| 20 | pruebaTanda7_unificado.mjs | ❌ | 6 |  / 1362 comprobaciones, 2 fallos / ✗ [3 mismo texto] el texto de la tarjeta de DÍAS y el de HOY no son el mismo / ✗ [3 mismo componente] el HTML de la tarjeta de DÍAS y el de HOY no es el mismo: / <div data-tarjeta-hoy-vuelves="dia" class="flex flex-col gap-3 rounded-2xl border border-text/10 bg-bg- |
+| 21 | pruebaFase6y5_pantallas.mjs | ✅ | 4 |  |
+| 22 | pruebaTanda10S8_A.mjs | ❌ | 2 | [read-ticket] sin la tabla de lecturas (¿falta aplicar la 0073?): contador en memoria. rpc desconocida / 2. El código / 3. La API de verdad (solo sin sesión: no gasta nada) / / 40 comprobaciones, 1 fallos / FALLO 2a: index.js le pasa la clave de servicio, quién es y el token (sin depender del cobro) |
+| 23 | pruebaFase6y10_excursion.mjs | ✅ | 3 |  |
+| 24 | pruebaTanda7_ficha.mjs | ❌ | 4 | 10. «Día de viaje» / 11. Lo que abren los botones / 6. Los textos del código / / 1295 comprobaciones, 1 fallos / ✗ [9 DÍAS: el día de vuelta lleva la tarjeta (de pago); mirado otro día, sin «Hoy» (V93d)] |
+| 25 | pruebaFase6y3_reservas.mjs | ✅ | 5 |  |
+| 26 | pruebaFase6y9_horarios.mjs | ✅ | 2 |  |
+| 27 | pruebaFase6y2_fotos.mjs | ✅ | 11 |  |
+| 28 | pruebaTanda7_reservas.mjs | ✅ | 3 |  |
+| 29 | pruebaFase6y10_horarios.mjs | ✅ | 2 |  |
+| 30 | pruebaTandaLZ2a_A.mjs | ✅ | 2 |  |
+| 31 | pruebaV16b.mjs | ✅ | 2 |  |
+| 32 | pruebaV68.mjs | ✅ | 3 |  |
+| 33 | pruebaTanda10S7_Q.mjs | ✅ | 1 |  |
+| 34 | pruebaTandaLZ2b1_A.mjs | ✅ | 0 |  |
+| 35 | pruebaTandaLL_LZ.mjs | ✅ | 0 |  |
+| 36 | pruebaV86.mjs | ✅ | 1 |  |
+| 37 | pruebaV88.mjs | ✅ | 1 |  |
+| 38 | pruebaArregloReservas.mjs | ✅ | 0 |  |
+| 39 | pruebaTandaLZ1_B.mjs | ✅ | 0 |  |
+| 40 | pruebaTandaLZ1_D.mjs | ✅ | 0 |  |
+| 41 | pruebaTandaLZ2a_B.mjs | ✅ | 0 |  |
+| 42 | pruebaTandaLZ2b1_B.mjs | ✅ | 0 |  |
+| 43 | pruebaTandaLZ3_A.mjs | ✅ | 0 |  |
+| 44 | pruebaV77_b.mjs | ✅ | 0 |  |
+| 45 | pruebaV78.mjs | ✅ | 0 |  |
+| 46 | pruebaV90.mjs | ✅ | 0 |  |
+| 47 | pruebaTanda6r.mjs | ✅ | 255 |  |
+| 48 | pruebaV93d.mjs | ❌ | 268 |  ok lanzarote-vispera la víspera de la vuelta (Mañana, viernes 13 · Vuelves a casa) / ok lanzarote-manana-lo-ultimo «Mañana» lo último () / ok lanzarote-manana un día normal (Mañana, lunes 9 · Jameos del Agua) / ok lanzarote-ideas la hoja de ideas, sin la etiqueta (tu_cena) / / 53 comprobaciones, 1  |
+| 49 | pruebaV2Hoy.mjs | ✅ | 103 |  |
+| 50 | pruebaV93a.mjs | ✅ | 224 |  |
+| 51 | pruebaTandaHOY1_B.mjs | ✅ | 685 |  |
+| 52 | pruebaV76_b.mjs | ✅ | 208 |  |
+| 53 | pruebaTandaHOY2_A.mjs | ✅ | 209 |  |
+| 54 | pruebaV102d.mjs | ✅ | 185 |  |
+| 55 | pruebaTanda10S7_T.mjs | ✅ | 35 |  |
+| 56 | pruebaV102c.mjs | ❌ | 174 |  / 54 comprobaciones, 4 fallos / ✗ [nombre-de-parada-roma-390] 22 px (V103e), como mucho 3 líneas, 143 px de ancho / ✗ [nombre-de-parada-roma-360] 22 px (V103e), como mucho 3 líneas, 151 px de ancho / ✗ [nombre-de-parada-lanza-390] 22 px (V103e), como mucho 3 líneas, 143 px de ancho / ✗ [nombre-de-p |
+| 57 | pruebaV103d.mjs | ✅ | 167 |  |
+| 58 | pruebaV76_a.mjs | ✅ | 163 |  |
+| 59 | pruebaV80_a.mjs | ✅ | 154 |  |
+| 60 | pruebaV75.mjs | ✅ | 153 |  |
+| 61 | pruebaV44.mjs | ✅ | 69 |  |
+| 62 | pruebaTanda10N6_entradas.mjs | ✅ | 61 |  |
+| 63 | pruebaV86h.mjs | ✅ | 124 |  |
+| 64 | pruebaV81.mjs | ✅ | 115 |  |
+| 65 | pruebaTanda10N5_pase.mjs | ❌ | 118 | 13:45:09 con en RESERVAS / 13:45:10 con id de viaje puesto / 4. La lista del pase / / 55 comprobaciones, 1 fallos / ✗ [caja] la caja del pase está en 3 sitios |
+| 66 | pruebaV93b.mjs | ✅ | 114 |  |
+| 67 | pruebaV103c.mjs | ✅ | 107 |  |
+| 68 | pruebaV80_b.mjs | ✅ | 94 |  |
+| 69 | pruebaV42.mjs | ❌ | 80 | 1. El código / 2. En la app (390 x 844) / FALLO [flotantes] se ven la medalla, la cámara, el aviso y Reorganizar en UNA pestaña (logros,aviso,reorganizar) / / Prueba de la Tanda V42: 57 comprobaciones · 1 fallos |
+| 70 | pruebaV102a.mjs | ✅ | 111 |  |
+| 71 | pruebaTanda10S9_D.mjs | ✅ | 99 |  |
+| 72 | pruebaTanda10B.mjs | ❌ | 91 | 3. El mapa de RUTA / 4. RUTA y DÍAS en la app / 5. «Verme como viajero sin pase» / / La prueba de la Tanda 10B: 141 comprobaciones · 1 fallos / ✗ [vuelta] car: «Vuelves a casa» |
+| 73 | pruebaV102b.mjs | ❌ | 80 |  ok con-un-logro total 1, 5 cifras / ok el-primer-sello-quita-los-de-ejemplo suyo ROMA13 OCT 2026 / ok sin-errores / / pruebaV102b: 52 comprobaciones, 1 fallos / - solo-la-carga Tarjeta para presumir: {"hay":false,"logo":false,"tapado":false,"texto":""} |
+| 74 | pruebaTanda10O_datos.mjs | ❌ | 86 | ✗ [cierra] y el día que cierra sale en la lista sin etiqueta ni marca (LUN 19 Roma antigua y Centro histórico Cerrado ese día) / / Prueba de los datos y la app de la Tanda 10O: 90 comprobaciones · 1 fallos |
+| 75 | pruebaV103b.mjs | ✅ | 86 |  |
+| 76 | pruebaTandaHOY1_C.mjs | ✅ | 67 |  |
+| 77 | pruebaTanda10N11_g.mjs | ✅ | 56 |  |
+| 78 | pruebaV103a.mjs | ✅ | 82 |  |
+| 79 | pruebaV103f.mjs | ✅ | 82 |  |
+| 80 | pruebaJutrip.mjs | ✅ | 78 |  |
+| 81 | pruebaTanda10S7b_U.mjs | ✅ | 69 |  |
+| 82 | pruebaV89.mjs | ✅ | 63 |  |
+| 83 | pruebaV92.mjs | ✅ | 69 |  |
+| 84 | pruebaTanda10N_reservas.mjs | ✅ | 61 |  |
+| 85 | pruebaV103g.mjs | ✅ | 41 |  |
+| 86 | pruebaV103e.mjs | ❌ | 176 |  ok [lanzarote-360-con-vuelo-y-paradas] vuelo 485 → «Sal de tu alojamiento a las 9:15» (Libre hasta las 16:15, luego al aeropuerto) 692 → paradas 814 / / pruebaV103e: 81 bien, 3 fallos / - roma-390-nombres: 17 nombres a 22 px, como mucho 2 líneas / - roma-360-nombres: 17 nombres a 21 px, como mucho  |
+| 87 | pruebaV103h.mjs | ✅ | 160 |  |
+| 88 | pruebaV103j.mjs | ✅ | 132 |  |
+| 89 | pruebaV103k.mjs | ✅ | 43 |  |
+| 90 | pruebaTandaHOY3.mjs | ✅ | 51 |  |
+| 91 | pruebaV45.mjs | ✅ | 58 |  |
+| 92 | pruebaV103i.mjs | ✅ | 327 |  |
+| 93 | pruebaV18.mjs | ✅ | 58 |  |
+| 94 | pruebaV38B.mjs | ✅ | 57 |  |
+| 95 | pruebaV46.mjs | ✅ | 49 |  |
+| 96 | pruebaTanda10N4_entradas.mjs | ✅ | 56 |  |
+| 97 | pruebaTanda10S7c_Y.mjs | ✅ | 36 |  |
+| 98 | pruebaV43.mjs | ✅ | 49 |  |
+| 99 | pruebaTanda10S7_S.mjs | ✅ | 36 |  |
+| 100 | pruebaV9.mjs | ✅ | 32 |  |
+| 101 | pruebaEstabilidad.mjs | ✅ | 33 |  |
+| 102 | pruebaTandaLG1_B.mjs | ✅ | 28 |  |
+| 103 | pruebaTanda10R_D.mjs | ✅ | 25 |  |
+| 104 | pruebaRetoquesReservas.mjs | ✅ | 24 |  |
+| 105 | pruebaTanda10N8_paradas.mjs | ✅ | 24 |  |
+| 106 | pruebaRetoquesTarjetas.mjs | ✅ | 23 |  |
+| 107 | pruebaV41_viajes.mjs | ✅ | 19 |  |
+| 108 | pruebaV27.mjs | ✅ | 23 |  |
+| 109 | pruebaV75_lectura.mjs | ✅ | 8 |  |
+| 110 | pruebaTanda10R_C.mjs | ✅ | 0 |  |
+| 111 | pruebaTanda10S8_B.mjs | ✅ | 0 |  |
+| 112 | pruebaTanda10S5_M.mjs | ✅ | 7 |  |
+| 1 | pruebaTanda6z5.mjs | ✅ | 7 |  |
+| 2 | pruebaTanda7_ficha.mjs | ✅ | 7 |  |
+| 3 | pruebaTanda7_unificado.mjs | ✅ | 9 |  |
+| 4 | pruebaTanda7_mover.mjs | ❌ | 4 | Tanda 7 (mover, cambiar parada, días · noches, cerrado este día): 142 comprobaciones, 1 fallos. / ✗ [C11 sueltos] quedan textos «{n} días» sueltos en: src\components\route\hoy\CamaraViaje.tsx |
+| 5 | pruebaTanda7_respuestas.mjs | ✅ | 4 |  |
+| 6 | pruebaTanda10S8_A.mjs | ✅ | 2 |  |
+| 7 | pruebaV103e.mjs | ✅ | 172 |  |
+| 8 | pruebaV93d.mjs | ✅ | 266 |  |
+| 9 | pruebaV102c.mjs | ✅ | 172 |  |
+| 10 | pruebaTanda10N5_pase.mjs | ❌ | 117 | 14:18:13 con en RESERVAS / 14:18:14 con id de viaje puesto / 4. La lista del pase / / 55 comprobaciones, 1 fallos / ✗ [caja] la caja del pase está en 3 sitios |
+| 11 | pruebaTanda10B.mjs | ✅ | 92 |  |
+| 12 | pruebaTanda10O_datos.mjs | ✅ | 88 |  |
+| 13 | pruebaV102b.mjs | ❌ | 80 |  ok con-un-logro total 1, 5 cifras / ok el-primer-sello-quita-los-de-ejemplo suyo ROMA13 OCT 2026 / ok sin-errores / / pruebaV102b: 52 comprobaciones, 1 fallos / - solo-la-carga Tarjeta para presumir: {"hay":false,"logo":false,"tapado":false,"texto":""} |
+| 14 | pruebaV42.mjs | ❌ | 79 | 1. El código / 2. En la app (390 x 844) / FALLO [flotantes] se ven la medalla, la cámara, el aviso y Reorganizar en UNA pestaña (logros,aviso,reorganizar) / / Prueba de la Tanda V42: 57 comprobaciones · 1 fallos |
+| 15 | pruebaV103k.mjs | ✅ | 45 |  |
+| 1 | pruebaV102b.mjs | ✅ | 82 |  |
+| 2 | pruebaV42.mjs | ❌ | 76 | 1. El código / 2. En la app (390 x 844) / FALLO [flotantes] se ven la medalla, la cámara, el aviso y Reorganizar en UNA pestaña (logros,aviso,reorganizar) / / Prueba de la Tanda V42: 57 comprobaciones · 1 fallos |
+| 1 | pruebaV36_servidor.mjs | ✅ | 4 |  |
+| 2 | pruebaV36_cliente.mjs | ✅ | 355 |  |
+| 3 | pruebaV36C.mjs | ✅ | 135 |  |
+| 4 | pruebaV36B.mjs | ✅ | 28 |  |

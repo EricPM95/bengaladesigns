@@ -12,7 +12,7 @@
  *   h.ventanas  → [{ desde: '08:30', hasta: '17:30' }]       // la rueda va de `desde` a `hasta` (hasta = la última entrada oficial)
  *   const t = turnosDeReserva(lugar, '2026-10-15')           // t.turnos: las horas reales (o null si es libre); t.aviso: el texto de debajo
  */
-import { closedOnDay, lastEntryMinutes, parseHoursSessions, periodFor, scheduleForDay, tramoDateToMd } from './openingHours.js'
+import { closedOnDay, dateInTramo, lastEntryMinutes, parseHoursSessions, periodFor, scheduleForDay, tramoDateToMd } from './openingHours.js'
 import { tripCalendar } from './tripCalendar.js'
 
 /** El texto que va SIEMPRE debajo de las horas de una reserva (Eric, 6y9). */
@@ -93,6 +93,36 @@ export function horarioDeLaFecha(place, fecha = null, mes = null, { today } = {}
     ventanas,
     tramo,
   }
+}
+
+/** (V103k) ¿Cae la fecha en el horario de verano europeo? Del último domingo de marzo al último domingo de octubre, los dos incluidos. Se calcula cada año: no hay fechas escritas a mano. */
+export function esHorarioDeVerano(dateIso) {
+  return dateInTramo({ from: 'ultimo_domingo:3', to: 'ultimo_domingo:10' }, dateIso)
+}
+
+/**
+ * (V103k) LA OTRA TEMPORADA de un sitio con horario distinto en verano y en invierno, mirando el 15 de julio y el 15 de enero de sus `by_period`.
+ * @returns {{ temporada: 'verano'|'invierno', ventanas: string[] } | null} null si es igual todo el año (o no lo tiene)
+ */
+export function otraTemporada(place, fechaIso) {
+  if (!esFecha(fechaIso)) return null
+  const anio = String(fechaIso).slice(0, 4)
+  const ventanasEn = (iso) => periodFor(place, iso)?.windows ?? null
+  const verano = ventanasEn(`${anio}-07-15`)
+  const invierno = ventanasEn(`${anio}-01-15`)
+  if (!verano || !invierno || String(verano) === String(invierno)) return null
+  const hoy = String(ventanasEn(fechaIso))
+  const enVerano = hoy === String(verano) ? true : hoy === String(invierno) ? false : esHorarioDeVerano(fechaIso)
+  return enVerano ? { temporada: 'invierno', ventanas: invierno } : { temporada: 'verano', ventanas: verano }
+}
+
+/** La línea gris de la ficha, sin fecha: «En verano, de 7:00 a 18:00»; con dos tramos, «…, de 7:30 a 12:00 y de 17:00 a 19:30». null si no hay otra temporada. */
+export function textoDeLaOtraTemporada(place, fechaIso) {
+  const otra = otraTemporada(place, fechaIso)
+  if (!otra) return null
+  const hora = (t) => t.replace(/^0/, '')
+  const tramos = otra.ventanas.map((v) => `de ${String(v).split('-').map(hora).join(' a ')}`)
+  return `En ${otra.temporada}, ${tramos.join(' y ')}`
 }
 
 /**

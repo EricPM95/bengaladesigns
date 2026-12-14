@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { alDia, ElDia } from '../../../lib/nombreDeDia'
 import { esDiaDeExcursion } from '../../../lib/tituloDelDia'
+import { cierraEseDia } from '../../../lib/cierreAlAnadir'
 import { HojaDia, filasDeDias } from '../../ui/HojaDia'
 import type { Stop } from '../../../lib/types'
 
@@ -15,8 +16,9 @@ export function MoverADia({ stop, dayId, onMover, onCerrar }: { stop: Stop; dayI
   const dias = useMemo(() => (route ? route.days.filter((day) => !day.isReturnLeg) : []), [route])
   const [elegido, setElegido] = useState<string | null>(null)
   if (!route) return null
-  const filas = filasDeDias(route, dias, (day) => (day.id === dayId ? (stop.isFreeTour ? 'El Free Tour ya está en ese día.' : 'Ya está en ese día.') : esDiaDeExcursion(day) ? `${ElDia(route, day.dayNumber)} es el día de tu excursión.` : null))
-  const primero = filas.find((fila) => !fila.bloqueo)?.id ?? null
+  const filas = filasDeDias(route, dias, (day) => (day.id === dayId ? (stop.isFreeTour ? 'El Free Tour ya está en ese día.' : 'Ya está en ese día.') : esDiaDeExcursion(day) ? `${ElDia(route, day.dayNumber)} es el día de tu excursión.` : null), (day) => (day.id !== dayId && cierraEseDia(route, day.dayNumber, stop) ? 'Cerrado ese día' : null))
+  // (V103k) Un día en que el sitio cierra se puede elegir (dice «Cerrado ese día»), pero nunca sale ya elegido si hay otro.
+  const primero = (filas.find((fila) => !fila.bloqueo && !fila.nota) ?? filas.find((fila) => !fila.bloqueo))?.id ?? null
   const idElegido = elegido ?? primero
   const dia = dias.find((day) => day.id === idElegido) ?? null
   return (

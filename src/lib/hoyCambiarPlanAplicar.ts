@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { useRouteStore } from '../store/useRouteStore'
 import { aplicarOps, type Op, type Propuesta } from './hoyCambiarPlan'
+import { avisarSiCierra } from './avisoDeCierre'
 
 /**
  * HOY2 (agente B): lo que aplica y deshace las propuestas de [Cambiar plan] en el viaje. Cada propuesta aplicada es una entrada del HISTORIAL DE HOY (con sus operaciones reversibles):
@@ -59,6 +60,8 @@ const escribir = (ops: Op[], dir: 'adelante' | 'atras') => useRouteStore.setStat
 export function aplicarPropuesta(rutaId: string, fecha: string, p: Propuesta): void {
   abrirHistorial(rutaId, fecha)
   escribir(p.ops, 'adelante')
+  // (V103k) Lo que entra en un día en que cierra: el aviso de arriba, una vez (nunca al deshacer).
+  for (const op of p.ops) if (op.t === 'meter') avisarSiCierra(op.dia, op.stop)
   const entrada: Entrada = { id: p.id, tipo: p.tipo, ops: p.ops, texto: p.avisoTexto ?? p.resumen?.[0]?.texto }
   useCambiarPlanStore.setState((s) => ({ historial: [...s.historial, entrada], aviso: entrada }))
   guardar()

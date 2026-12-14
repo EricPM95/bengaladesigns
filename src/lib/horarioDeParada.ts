@@ -151,6 +151,9 @@ type DatosPorNombre = Map<string, Record<string, unknown>>
 const porDestino = new Map<string, DatosPorNombre>()
 /** (V63 §11) Los nombres de TODOS los sitios del catálogo del destino (con o sin horario): un sitio conocido sin horario es de los que no cierran (plaza, mirador, barrio, pueblo). */
 const nombresPorDestino = new Map<string, Set<string>>()
+/** (V103k) El texto de horario de la ficha de cada sitio según los datos de HOY (un viaje guardado antes puede llevar el viejo). */
+const textosPorDestino = new Map<string, Map<string, string>>()
+export const textoDelSitio = (destino: string, nombre: string): string | null => textosPorDestino.get(destino.trim().toLowerCase())?.get(normaliza(nombre)) ?? null
 
 /** Los datos de horario de cada lugar del destino, por nombre; vacío si todavía no se han pedido o el destino no es curado. */
 export function datosDeHorarioEnMemoria(destino: string): DatosPorNombre {
@@ -165,6 +168,7 @@ export async function cargaDatosDeHorario(destino: string): Promise<DatosPorNomb
   nombresPorDestino.set(clave, new Set(catalogo.places.map((lugar) => normaliza(lugar.name))))
   for (const lugar of catalogo.places) if (lugar.hours_data && Object.keys(lugar.hours_data).length > 0) mapa.set(normaliza(lugar.name), lugar.hours_data)
   if (mapa.size > 0) porDestino.set(clave, mapa)
+  textosPorDestino.set(clave, new Map(catalogo.places.flatMap((lugar) => (lugar.hours_card ? [[normaliza(lugar.name), lugar.hours_card] as [string, string]] : []))))
   return mapa
 }
 

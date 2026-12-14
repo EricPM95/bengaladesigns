@@ -11,6 +11,7 @@ import { HojaDia, filasDeDias } from '../../ui/HojaDia'
 import { delDia, diaCorto } from '../../../lib/nombreDeDia'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { cierraEseDia } from '../../../lib/cierreAlAnadir'
+import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 
 interface DayPositionPickerProps {
   route: Route
@@ -46,6 +47,7 @@ export function DayPositionPicker({ route, stop, onClose, onInserted }: DayPosit
     if (!selectedDay || !stop) return
     if (selectedDay.stops.length === 0) seedDayStops(selectedDay.id, seedStopsFromTemplate(selectedDay))
     insertStopAt(selectedDay.id, index, stop)
+    avisarSiCierra(selectedDay.id, stop)
     setSelectedDayId(null)
     onInserted()
   }
@@ -57,6 +59,7 @@ export function DayPositionPicker({ route, stop, onClose, onInserted }: DayPosit
     if (dia && dia.stops.length === 0) seedDayStops(dia.id, seedStopsFromTemplate(dia))
     // (V9) En el mejor hueco del día (menor rodeo, abierto), ya no «de primera».
     const id = ponerParadaEnElDia(dayId, { ...stop, addedByUser: true }, { mejorHueco: true })
+    avisarSiCierra(dayId, stop)
     setSelectedDayId(null)
     setElegido(null)
     onInserted()
