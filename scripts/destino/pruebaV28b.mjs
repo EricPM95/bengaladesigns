@@ -55,7 +55,8 @@ try {
     if (!h) break
     await a.esp(600)
   }
-  await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.setState({ dev_simulated_today_iso: '2026-12-01' }); return true })")
+  // (V103i) Pasados los 30 días para reclamar la cámara ya no sale: se mira durante el viaje (el de prueba es del 17 al 20 de octubre).
+  await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.setState({ dev_simulated_today_iso: '2026-10-18' }); return true })")
   await a.esp(1500)
   for (let i = 0; i < 6; i++) {
     const h = await ev("(() => { const b = document.querySelector('[role=dialog] button[aria-label=Cerrar], [data-hoja] button[aria-label=Cerrar]'); if (!b) return false; b.click(); return true })()")

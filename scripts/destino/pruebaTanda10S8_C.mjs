@@ -81,7 +81,7 @@ async function pasada(version) {
     }
     const cerrarHojas = async () => {
       for (let i = 0; i < 6 && (await ev("Boolean(document.querySelector('[role=dialog]'))")); i++) {
-        await ev("(() => { const d = document.querySelector('[role=dialog]'); const b = d.querySelector('button[aria-label=Cerrar]') ?? Array.from(d.querySelectorAll('button')).find((x) => /Entendido|Vale|Cerrar|Listo/.test(x.textContent || '')); b?.click(); return true })()")
+        await ev("(() => { const d = document.querySelector('[role=dialog]'); const b = d.querySelector('button[aria-label=Cerrar], [data-pelicula-cerrar]') ?? Array.from(d.querySelectorAll('button')).find((x) => /Entendido|Vale|Cerrar|Listo/.test(x.textContent || '')); b?.click(); return true })()")
         await a.esp(500)
       }
     }
@@ -124,6 +124,8 @@ async function pasada(version) {
     const cabecera = () => ev(`(() => { const c = document.querySelector('[data-blk="llegada"] [data-llegada-cabecera]'); return Array.from(c?.querySelector('span.flex-col')?.children ?? []).map((x) => (x.textContent || '').trim()) })()`)
     const precioFila = () => ev(`(() => { const f = document.querySelector('[data-blk="llegada"] [data-precio-vuelo]'); if (!f) return null; const r = f.getBoundingClientRect(); const m = document.querySelector('[data-blk="llegada"] [data-mitad]:last-of-type'); const l = f.querySelector('[data-lapiz="precio-vuelo"]')?.getBoundingClientRect(); const ultimo = Array.from(document.querySelectorAll('[data-blk="llegada"] [data-mitad]')).pop(); const hijos = Array.from(f.parentElement.children); return { texto: f.querySelector('[data-precio-vuelo-texto]')?.textContent ?? null, ultimaFila: hijos[hijos.length - 1] === f, lapiz: l ? { w: Math.round(l.width), h: Math.round(l.height) } : null, despuesDeVuelta: ultimo ? r.top >= ultimo.getBoundingClientRect().bottom - 1 : null } })()`)
     const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true })()`)
+    // (V103h) Ya no hay aviso pequeño del pase: el candado abre DIRECTAMENTE la página del pase («Todo lo que incluye tu acceso completo» con el cobro apagado).
+    const paginaDelPase = () => ev("Boolean(document.querySelector('[data-lista-del-pase]'))")
     const dialogo = () => ev("(() => { const d = document.querySelector('[role=dialog]'); return d ? d.innerText.replace(/\\s+/g, ' ') : null })()")
     const sembrarBillete = (kind, extra = '') =>
       ev(`(() => { const b = window.__billete.getState(); const id = window.__ruta.getState().route; b.poner(null, ${JSON.stringify(kind)}, { horaRoma: ${JSON.stringify(kind === 'arrival' ? '11:25' : '18:05')}, localizador: 'ABC123', terminal: '1', asiento: '14C', coche: null, codigo: { texto: 'x', formato: 'qr', imagen: null, dibujo: ${JSON.stringify(DIBUJO)} }, codigoFuera: 'BCN', dueno: null${extra} }); return true })()`)
@@ -165,12 +167,11 @@ async function pasada(version) {
     await a.esp(700)
     let d = await dialogo()
     if (sin) {
-      debe(d && /Con el Pase [A-Za-zÀ-ÿ ]+, guardas tu tarjeta de embarque y la tienes a mano en el aeropuerto, aunque no haya internet\./.test(d), 'aviso', `el aviso del pase del vuelo (${d})`)
-      debe(d && /Ver el Pase/.test(d), 'aviso', '[Ver el Pase Roma]')
+      debe((await paginaDelPase()) && /Todo lo que incluye tu (Pase [A-Za-zÀ-ÿ ]+|acceso completo)/.test(d ?? ''), 'aviso', `(V103h) sin pase, el candado del vuelo abre la página del pase (${d?.slice(0, 120)})`)
       await cap('02_aviso_vuelo')
       await cerrarHojas()
     } else {
-      debe(!d || !/Con el Pase/.test(d), 'aviso', `con pase no sale el aviso (${d})`)
+      debe(!(await paginaDelPase()), 'aviso', `con pase no sale la página del pase (${d?.slice(0, 120)})`)
       await cerrarHojas()
     }
 
@@ -362,7 +363,7 @@ async function pasada(version) {
       await click('[data-blk="llegada"] [data-mitad="arrival"] [data-anadir-doc]')
       await a.esp(700)
       d = await dialogo()
-      debe(d && /Con el Pase [A-Za-zÀ-ÿ ]+, guardas tu billete y lo tienes a mano en la estación, aunque no haya internet\./.test(d), 'aviso', `tren: «tu billete», «en la estación» (${d})`)
+      debe((await paginaDelPase()) && /Todo lo que incluye tu (Pase [A-Za-zÀ-ÿ ]+|acceso completo)/.test(d ?? ''), 'aviso', `(V103h) tren sin pase: el candado abre la página del pase (${d?.slice(0, 120)})`)
       await cap('11_aviso_tren')
       await cerrarHojas()
     }

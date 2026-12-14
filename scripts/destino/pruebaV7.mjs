@@ -200,7 +200,9 @@ if (abrirApp && BASE) {
   console.log('3. En pantalla')
   const CAPTURAS = 'docs/dias/V7_capturas'
   fs.mkdirSync(CAPTURAS, { recursive: true })
-  const app = await abrirApp(BASE, { ruta: '/?cuentas=on&logros=on&logrosDemo=1&apertura=0&version=completa&hoy2=on', ancho: 390, alto: 844 })
+  // (14-dic) El reloj fijo a las 10:00: por la tarde salía encima «Hoy ya no da tiempo a todo» y la prueba leía esa hoja en vez del momento del logro.
+  const A_LAS_DIEZ = `(function(){const RD=Date;const base=RD.now();const d=new RD();d.setHours(10,0,0,0);const desfase=d.getTime()-base;class FD extends RD{constructor(...a){if(a.length===0)super(RD.now()+desfase);else super(...a)}static now(){return RD.now()+desfase}}window.Date=FD})()`
+  const app = await abrirApp(BASE, { ruta: '/?cuentas=on&logros=on&logrosDemo=1&apertura=0&version=completa&hoy2=on', ancho: 390, alto: 844, antes: A_LAS_DIEZ })
   try {
     for (let i = 0; i < 360 && !(await app.evaluar("typeof window.__rutaPrueba === 'function'").catch(() => false)); i++) await app.esp(500)
     await app.evaluar('Promise.resolve(window.__rutaPrueba()).then(() => true)')

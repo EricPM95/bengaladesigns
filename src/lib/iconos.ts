@@ -55,6 +55,8 @@ export const ICONOS = {
   lupa: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   // (V103e, Design «Cabecera del día») El sol saliendo: la hora de salir en DÍAS.
   amanecer: 'M12 4v2M5.6 7.6l1.4 1.4M18.4 7.6L17 9M3 16h18M7 16a5 5 0 0 1 10 0M6 20h12',
+  /** (V103g) «Nuestro consejo» de la ficha de la parada. */
+  bombilla: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.6 1 .6 1.7V16h6v-.5c0-.7.1-1.3.6-1.7A6 6 0 0 0 12 3z',
   reloj: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   ubicacion: 'M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   hotel: 'M4 21V4h11v17M15 9h5v12M8 8h3M8 12h3M8 16h3M2 21h20',

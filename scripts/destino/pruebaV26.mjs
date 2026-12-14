@@ -135,7 +135,9 @@ console.log('4. Las fotos nuevas: caché de un año y miniatura en las listas')
     }
   }
   recorre('src/components')
-  debe(usos.every((u) => /FotoEnGrande/.test(u)), 'miniatura', `la foto grande (foto.url) solo se usa a pantalla completa (${usos.join(', ') || 'solo ahí'})`)
+  // (V103i) En CamaraViaje.tsx el aviso de la foto enseña la que se acaba de hacer desde el propio móvil (`URL.createObjectURL`): no baja nada de Supabase.
+  const camaraLocal = /const url = URL\.createObjectURL\(archivo\)/.test(leer('src/components/route/hoy/CamaraViaje.tsx'))
+  debe(usos.every((u) => /FotoEnGrande/.test(u) || (camaraLocal && /hoy\/CamaraViaje\.tsx/.test(u))), 'miniatura', `la foto grande (foto.url) solo se usa a pantalla completa (${usos.join(', ') || 'solo ahí'})`)
   debe(/urlParaMostrar/.test(leer('src/lib/fotosViaje.ts')), 'miniatura', 'las listas piden la miniatura (urlParaMostrar)')
   debe(fs.existsSync('scripts/destino/cacheDeLasFotosViejas.mjs'), 'viejas', 'hay un script para poner la caché de un año a las fotos que ya estaban subidas')
 }

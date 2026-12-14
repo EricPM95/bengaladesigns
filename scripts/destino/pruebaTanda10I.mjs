@@ -40,7 +40,8 @@ const ORO = ['rgb(111, 78, 55)', 'rgb(166, 124, 82)', 'rgb(233, 199, 122)']
   debe(/LISTA_DEL_PASE/.test(lh) && /listaAjustada/.test(lh) && /filasDeHoy\(\)/.test(leer('src/components/route/hoy/HoyAntes.tsx')), 'lista', 'HOY sin pase saca «Con el pase tendrás» de la lista del pase')
   debe(!/No me da tiempo\b/.test(leer('src/components/route/hoy/HoyAntes.tsx').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')), 'lista', 'ya no queda la lista vieja escrita en HOY («No me da tiempo»…)')
   debe(!fs.existsSync('src/components/pase/HojaDeCompra.tsx'), 'hoja', 'la hoja de compra de antes ya no existe: la sustituye «¿Cuántos sois?» de la lista del pase')
-  debe(/abrirPase\(\): void/.test(leer('src/lib/pago.ts')) && /EVENTO_PAGAR/.test(leer('src/components/pase/ListaDelPaseHost.tsx')) && !/EVENTO_PAGAR/.test(leer('src/components/pase/PagoHost.tsx').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')), 'abrir', 'abrirPase() lo escucha la lista del pase (ListaDelPaseHost), no PagoHost')
+  // (V103h) `abrirPase` admite el destino (`destino?: unknown`).
+  debe(/abrirPase\((destino\?: unknown)?\): void/.test(leer('src/lib/pago.ts')) && /EVENTO_PAGAR/.test(leer('src/components/pase/ListaDelPaseHost.tsx')) && !/EVENTO_PAGAR/.test(leer('src/components/pase/PagoHost.tsx').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')), 'abrir', 'abrirPase() lo escucha la lista del pase (ListaDelPaseHost), no PagoHost')
   const pagoHost = leer('src/components/pase/PagoHost.tsx')
   debe(/crearPagoDelPase/.test(leer('src/components/pase/ListaDelPase.tsx')) && /irAPagar/.test(leer('src/components/pase/ListaDelPase.tsx')), 'comprar', '[Comprar] sigue creando el pago y yendo a pagar')
   debe(/desde="compra"/.test(pagoHost), 'comprar', '`abrir({ tipo: compra })` abre la lista del pase con la hoja ya abierta')

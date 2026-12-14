@@ -37,9 +37,7 @@ export function FichaConsejo({ etiqueta, texto }: { etiqueta: string; texto: str
         “
       </span>
       <span data-ficha-consejo-etiqueta className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[.16em]" style={{ color: '#8E6820' }}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={etiqueta === 'El mejor momento' ? 'M12 4v2M5.6 7.6l1.4 1.4M18.4 7.6L17 9M3 16h18M7 16a5 5 0 0 1 10 0M6 20h12' : 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.5.4.6 1 .6 1.7V16h6v-.5c0-.7.1-1.3.6-1.7A6 6 0 0 0 12 3z'} />
-        </svg>
+        <Icono nombre={etiqueta === 'El mejor momento' ? 'amanecer' : 'bombilla'} size={16} grosor={1.8} style={{ color: '#B58A2E' }} />
         {etiqueta}
       </span>
       <p className="relative m-0 mt-3 text-[16px] font-medium leading-[1.55] [text-wrap:pretty]">{texto}</p>

@@ -40,7 +40,8 @@ if (toca('codigo')) {
     }
   }
   recorre('src')
-  debe(usos.length >= 4, 'caja', `la caja del pase está en ${usos.length} sitios`)
+  // (V103h) La pestaña «Logros» de la ficha es nueva y ya no usa la caja del pase (candado directo a la página del pase): quedan tres sitios.
+  debe(usos.length >= 3, 'caja', `la caja del pase está en ${usos.length} sitios`)
   for (const [p, u] of usos) debe(/titulo=/.test(u) && /\{pase\}/.test(u), 'caja', `${p}: la caja lleva título y la frase con «Pase {destino}»`)
   debe(usos.every(([, u]) => !/cerca de donde duermes|empieza cerca/.test(u)), 'textos', 'ninguna caja dice que cada día empieza cerca del alojamiento')
   // Los textos verdad.

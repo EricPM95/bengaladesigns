@@ -67,6 +67,8 @@ async function pasada(version) {
       if (!h) break
       await a.esp(600)
     }
+    // (V103k) La cabecera del día ya dice «Vuelves a casa» (mirado otro día en DÍAS, sin «Hoy», V93d): la tarjeta de debajo no lo repite. Se comprueba que sale, y una sola vez.
+    const tituloUnaVez = (d) => d.titulo === null && d.veces === 1
     const click = (sel) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true })()`)
     // Pone el viaje: cómo vuelve, la hora, el punto y la zona; y se va al día de vuelta.
     const poner = async ({ medio, hora, punto, zona }) => {
@@ -74,13 +76,13 @@ async function pasada(version) {
       await a.esp(2500)
     }
     const leer = () =>
-      ev(`(() => { const t = document.querySelector('[data-tarjeta-ultimo-dia]'); const q = (s) => (t && t.querySelector(s) ? t.querySelector(s).textContent.trim() : null); const tx = document.body.innerText; return JSON.stringify({ hay: Boolean(t), version: t ? t.getAttribute('data-tarjeta-ultimo-dia') : null, titulo: q('[data-ultimo-dia-titulo]'), texto: q('[data-ultimo-dia-texto]'), invitacion: q('[data-ultimo-dia-invitacion]'), lugares: q('[data-ultimo-dia="lugares"]'), explorar: q('[data-ultimo-dia="explorar"]'), anadirVuelo: q('[data-ultimo-dia="anadir-vuelo"]'), paseSin: q('[data-ultimo-dia-pase="sin-pase"]'), paseCon: q('[data-ultimo-dia-pase="con-pase"]'), candado: Boolean(t && t.querySelector('[data-ultimo-dia-pase="sin-pase"] svg')), franja: /Tu día de vuelta/.test(tx), viejoBarra: /Añade tu vuelo de vuelta y ajustamos tu día/.test(tx), viejaTarjeta: /a la medida de tu/.test(tx) }) })()`).then((x) => JSON.parse(x))
+      ev(`(() => { const t = document.querySelector('[data-tarjeta-ultimo-dia]'); const q = (s) => (t && t.querySelector(s) ? t.querySelector(s).textContent.trim() : null); const tx = document.body.innerText; return JSON.stringify({ hay: Boolean(t), version: t ? t.getAttribute('data-tarjeta-ultimo-dia') : null, titulo: q('[data-ultimo-dia-titulo]'), texto: q('[data-ultimo-dia-texto]'), invitacion: q('[data-ultimo-dia-invitacion]'), lugares: q('[data-ultimo-dia="lugares"]'), explorar: q('[data-ultimo-dia="explorar"]'), anadirVuelo: q('[data-ultimo-dia="anadir-vuelo"]'), paseSin: q('[data-ultimo-dia-pase="sin-pase"]'), paseCon: q('[data-ultimo-dia-pase="con-pase"]'), candado: Boolean(t && t.querySelector('[data-ultimo-dia-pase="sin-pase"] svg')), franja: /Tu día de vuelta/.test(tx), viejoBarra: /Añade tu vuelo de vuelta y ajustamos tu día/.test(tx), viejaTarjeta: /a la medida de tu/.test(tx), veces: Array.from(document.querySelectorAll('h1,h2,h3,span,p,div,b,button')).filter((e) => e.children.length === 0 && e.getClientRects().length > 0 && (e.textContent || '').trim() === 'Vuelves a casa').length }) })()`).then((x) => JSON.parse(x))
     if (!(await ev('window.__ruta.getState().route.days.some((d) => d.isReturnLeg)'))) console.log('  (aviso) el viaje de prueba no trae día de vuelta propio: se usa el último día')
 
     // 1. Con vuelo a las 18:05 desde Ciampino (sin zona): 18:05 − 2 h − 50 min = 15:15.
     await poner({ medio: 'flight', hora: '18:05', punto: 'cia', zona: null })
     let d = await leer()
-    debe(d.hay && d.titulo === 'Vuelves a casa' /* (V93d) mirado otro día en DÍAS, sin «Hoy» */, 'apartado 4', `con vuelo a las 18:05 sale la tarjeta «Hoy vuelves a casa» (${JSON.stringify(d)})`)
+    debe(d.hay && tituloUnaVez(d), 'apartado 4', `con vuelo a las 18:05 sale la tarjeta «Hoy vuelves a casa» (${JSON.stringify(d)})`)
     debe(d.texto === 'Tu vuelo sale de Ciampino a las 18:05. Te recomendamos estar en el aeropuerto 2 horas antes: hasta las 14:30, más o menos, el día es tuyo.', 'apartado 4', `el texto con la hora del vuelo y «hasta las 14:30» (${d.texto})`)
     debe(d.invitacion === '¿Quieres aprovecharlo? Añade lo que te quedó por ver.' && d.lugares === '+ Añadir lugares' && d.explorar === 'Explorar', 'apartado 4', `la invitación y los dos botones (${d.invitacion} | ${d.lugares} | ${d.explorar})`)
     debe(!d.franja && !d.viejoBarra && !d.viejaTarjeta, 'apartado 4', `ni franja oscura «Tu día de vuelta», ni «Añade tu vuelo de vuelta y ajustamos tu día», ni la tarjeta vieja (${d.franja}, ${d.viejoBarra}, ${d.viejaTarjeta})`)
@@ -128,7 +130,7 @@ async function pasada(version) {
     // 4. Vuelo muy pronto: 07:10 → no queda tiempo → sin [+ Añadir lugares] ni [Explorar].
     await poner({ medio: 'flight', hora: '07:10', punto: 'fco', zona: null })
     d = await leer()
-    debe(d.hay && d.titulo === 'Vuelves a casa' /* (V93d) mirado otro día en DÍAS, sin «Hoy» */ && /Hoy es día de irse con calma/.test(d.texto ?? '') && !/hasta las/.test(d.texto ?? ''), 'apartado 4', `vuelo muy pronto: día de irse con calma, sin «hasta las» (${d.texto})`)
+    debe(d.hay && tituloUnaVez(d) && /Hoy es día de irse con calma/.test(d.texto ?? '') && !/hasta las/.test(d.texto ?? ''), 'apartado 4', `vuelo muy pronto: día de irse con calma, sin «hasta las» (${d.texto})`)
     debe(d.lugares === null && d.explorar === null, 'apartado 4', `vuelo muy pronto: sin [+ Añadir lugares] (${d.lugares}, ${d.explorar})`)
     await a.captura(foto(`vuelta_muy_pronto_${version}`, '04'))
 
@@ -145,7 +147,7 @@ async function pasada(version) {
     // 6. En coche: sin la parte del vuelo.
     await poner({ medio: 'car', hora: null, punto: null, zona: null })
     d = await leer()
-    debe(d.hay && d.titulo === 'Vuelves a casa' /* (V93d) mirado otro día en DÍAS, sin «Hoy» */ && !/vuelo|aeropuerto|tren/.test(d.texto ?? '') && d.anadirVuelo === null && d.lugares === '+ Añadir lugares', 'apartado 4', `en coche: sin la parte del vuelo (${d.texto})`)
+    debe(d.hay && tituloUnaVez(d) && !/vuelo|aeropuerto|tren/.test(d.texto ?? '') && d.anadirVuelo === null && d.lugares === '+ Añadir lugares', 'apartado 4', `en coche: sin la parte del vuelo (${d.texto})`)
   } finally {
     await a.cerrar()
   }

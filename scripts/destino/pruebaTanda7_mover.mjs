@@ -341,6 +341,7 @@ const sinHoras = (t) => !/\b\d{1,2}:\d{2}\b/.test(t)
     'src/components/panel/reorganizar/motorDelProbador.ts', // (V88; probador de Reorganizar del panel de administrador, V57) su línea de resultado dice «Reorganizar cambia N días»: solo la ve un administrador
     'src/components/panel/api.ts', // (V35) el panel de administración: «hace 3 días» en las fechas de actividad, no es la duración de un viaje
     'src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx', // (10N11) la cuenta atrás de la tarjeta de Mis viajes: «En N días» y los chips «4 días · 3 noches» (con su plural); la línea de fechas ya va sin días (10S)
+    'src/components/route/hoy/CamaraViaje.tsx', // (V103i) la cuenta atrás de «Tu cámara de viaje»: «Te queda 1 día» / «Te quedan N días» para reclamar (con su plural)
   ].map((p) => p.replace(/\//g, path.sep))
   const sueltos = []
   for (const f of archivos) {

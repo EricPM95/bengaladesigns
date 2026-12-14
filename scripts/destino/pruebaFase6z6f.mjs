@@ -50,11 +50,13 @@ console.log('Tips')
     'MenusDelInvitado.tsx', // el menú del invitado (fondo transparente que cierra el menú), como StopMenu
     'VisorDeAnimacion.tsx', // (V36b) solo lo NOMBRA en un comentario («los `fixed inset-0` de un iPhone»); es el visor del estudio de sonidos del administrador
     'ResumenViaje.tsx', // (V88) el «Resumen de tu viaje a…» (logros/momentos): lo monta MomentosHost, que cuelga de la raíz de App (`PiezaSegura`), no un panel; pantalla completa a propósito (V79/V84)
+    'VentanaDelPase.tsx', // (V103j) el portal está en quien la monta (VentanaDelPaseHost, ver 1d-bis); en el estudio de sonidos la monta el visor del administrador
     'PrimeraVezArranque.tsx', // (V31) la cortina «Cargando» de la primera vez: cuelga de la raíz de App (`PiezaSegura`), no de ningún panel
   ]
   const todos = ficheros('src/components').filter((f) => /fixed inset-0/.test(leer(f)) && !/createPortal/.test(leer(f)))
   const nuevos = todos.filter((f) => !SIN_PORTAL_CONOCIDAS.some((c) => f.endsWith(c)))
   ok(nuevos.length === 0, `1d pantalla «completa» sin portal que no estaba revisada: ${nuevos.join(', ')}`)
+  ok(/createPortal\(\s*<Suspense[^>]*>\s*<VentanaDelPase[\s\S]*document\.body/.test(leer('src/components/pase/VentanaDelPaseHost.tsx')), '1d-bis VentanaDelPaseHost no pinta la ventana del pase en el body')
   // Las fichas de DIAS van en el portal del panel del día.
   const dia = leer('src/components/route/dayDetail/DayDetailPanel.tsx')
   ok(/createPortal\(\s*<>\s*<StopDetailSheet/.test(dia), '1e DayDetailPanel no pinta sus fichas en el body')

@@ -150,8 +150,8 @@ try {
   await ev(`document.querySelector('[data-campo-de-hora="anadir"]')?.click(); return true`)
   await app.esp(700)
   const hora = await ev(`return Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).map((x) => x.textContent.trim())`)
-  // (La última hora de la rueda: por la tarde, para ver que, si no cuadra con la franja de la parada, sale la línea gris del pase.)
-  const horaElegida = hora.at(-1) ?? null
+  // (Por la tarde. V103k: la última de la rueda es la del cierre de la Cúpula ese día; elegirla saca «Revisa las horas» y, guardada igualmente, no entra en el día (V69). Se coge la penúltima.)
+  const horaElegida = hora.at(-2) ?? null
   if (horaElegida) {
     await ev(`Array.from(document.querySelectorAll('[data-hoja-de-hora] [role="option"]')).find((x) => x.textContent.trim() === ${JSON.stringify(horaElegida)})?.click(); return true`)
     await app.esp(500)

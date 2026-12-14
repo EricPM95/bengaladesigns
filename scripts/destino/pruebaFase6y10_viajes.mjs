@@ -167,7 +167,8 @@ for (const v of VIAJES) {
   const llegaAbierta = f14?.modo === 'dentro'
   debe(f14?.modo === 'fuera' || llegaAbierta, 'basilica', `Viaje 14 · día 1: la Basílica, que a su hora ya ha cerrado, tiene que ir por fuera o llegar abierta (va ${f14?.modo}, ${f14 && toHHMM(f14.t0)})`)
   const v14 = dia14?.schedule.visits.find((v) => v.place.name === BASILICA)
-  debe(llegaAbierta || /cerrado/i.test(v14?.place.stopNotice ?? ''), 'basilica', `Viaje 14 · día 1: la Basílica por fuera no lleva su aviso (${v14?.place.stopNotice})`)
+  // (V103k: en invierno cierra a las 19:00 y el 24-mar llega a las 19:15. El aviso de una parada que pasa a por fuera por su horario es su motivo en la tarjeta —«A esta hora ya ha cerrado»—, uno solo, no dos: Tanda 11, punto 4.)
+  debe(llegaAbierta || (v14?.place.outsideKind === 'ya_cerrado' && /cerrado/i.test(v14?.place.outsideReason ?? '')), 'basilica', `Viaje 14 · día 1: la Basílica por fuera no lleva su aviso (${v14?.place.outsideKind}: ${v14?.place.outsideReason})`)
   const dia16 = diaDe(planes.get(16), '2027-06-30')
   const f16 = dia16 && paradas(dia16).find((r) => r.lugar === BASILICA)
   debe(f16 && (f16.modo === 'fuera' || f16.t0 >= toMin('12:30')), 'basilica', `Viaje 16 · día 2: la Basílica sale a las ${f16 && toHHMM(f16.t0)} y abre a las 12:30`)

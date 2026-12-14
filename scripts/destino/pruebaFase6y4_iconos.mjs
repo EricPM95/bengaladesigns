@@ -70,7 +70,8 @@ const recorrer = (dir) => {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
     if (e.isDirectory()) recorrer(p)
-    else if (/\.(ts|tsx)$/.test(e.name)) archivos.push(p)
+    // (V103) `_cuentasAntes.ts` es un archivo temporal que `pruebaEntrar` pone y borra en src/lib: con la batería en paralelo desaparecía entre listarlo y leerlo.
+    else if (/\.(ts|tsx)$/.test(e.name) && e.name !== '_cuentasAntes.ts') archivos.push(p)
   }
 }
 recorrer('src')

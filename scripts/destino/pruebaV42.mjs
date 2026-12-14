@@ -240,6 +240,8 @@ try {
 
   // ── 6 · Botones flotantes (V97c: la pestaña oscura; el detalle, en pruebaV97c) ──
   await avisos()
+  // (V103i) `setRoute` borra el «hoy» simulado: sin ponerlo otra vez, el viaje de prueba (17-20 de octubre) queda fuera del plazo para reclamar y la cámara, con razón, no sale.
+  await R("R.useRouteStore.setState({ dev_simulated_today_iso: '2026-10-17' }); return 1")
   await R("st().setMode('days'); Z.useReorganizarStore.setState({ dias: [{ dayId: st().route.days[0].id }] }); return 1")
   await a.esp(2500)
   const flo = await J(`(() => {

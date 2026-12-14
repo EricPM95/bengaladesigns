@@ -121,7 +121,7 @@ async function pasada(version) {
       })()`)
     const cerrarHojas = async () => {
       for (let i = 0; i < 6 && (await ev("Boolean(document.querySelector('[role=dialog]'))")); i++) {
-        await ev("(() => { const d = document.querySelector('[role=dialog]'); const b = d.querySelector('button[aria-label=Cerrar]') ?? Array.from(d.querySelectorAll('button')).find((x) => /Entendido|Vale|Cerrar|Listo/.test(x.textContent || '')); b?.click(); return true })()")
+        await ev("(() => { const d = document.querySelector('[role=dialog]'); const b = d.querySelector('button[aria-label=Cerrar], [data-pelicula-cerrar]') ?? Array.from(d.querySelectorAll('button')).find((x) => /Entendido|Vale|Cerrar|Listo/.test(x.textContent || '')); b?.click(); return true })()")
         await a.esp(500)
       }
     }
@@ -222,7 +222,8 @@ async function pasada(version) {
       await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"] [data-billete-anadir]')?.click(); true")
       await a.esp(600)
       const aviso = await ev("document.querySelector('[role=dialog]')?.innerText ?? null")
-      debe(aviso && /tarjeta de embarque/.test(aviso), 'pdf', `sin pase el botón abre el aviso del pase, no el selector de archivos (${aviso})`)
+      // (V103h) Ya no hay aviso pequeño: el candado abre directamente la página del pase.
+      debe((await ev("Boolean(document.querySelector('[data-lista-del-pase]'))")) && /Todo lo que incluye tu (Pase [A-Za-zÀ-ÿ ]+|acceso completo)/.test(aviso ?? ''), 'pdf', `sin pase el botón abre la página del pase, no el selector de archivos (${aviso?.slice(0, 120)})`)
       await cerrarHojas()
       return
     }
