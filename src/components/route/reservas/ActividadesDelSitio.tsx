@@ -1,36 +1,60 @@
-import { precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
+import { useState } from 'react'
+import { useMonedaViajero } from '../../../lib/moneda'
 import type { ActividadCerca } from '../../../lib/civitatis'
+import type { StopEntrada } from '../../../lib/types'
 import { openTicketShop } from './EntradaCard'
+import { EntradaDeLaFicha } from './EntradaDeLaFicha'
+
+/** Una actividad de cerca, con la forma de una entrada: lo que la actividad no da, vacío (no sale). */
+function comoEntrada(a: ActividadCerca): StopEntrada {
+  return {
+    nombre: a.nombre,
+    incluye: null,
+    desde: a.desde,
+    url: a.url,
+    civitatis: {
+      id: a.id,
+      nombre: a.nombre,
+      gratis: a.gratis,
+      desde: a.desde,
+      original: null,
+      moneda: null,
+      valoracion: a.valoracion,
+      opiniones: a.opiniones,
+      fotos: { principal: a.foto ? { url: a.foto, grande: null, pie: null } : null, galeria: [] },
+      incluye: a.incluye ?? [],
+      noIncluye: [],
+      cancelacion: a.cancelacion ?? null,
+      reservarHasta: a.reservarHasta ?? null,
+      duracion: a.duracion ?? null,
+      puntoDeEncuentro: a.puntoDeEncuentro,
+      idiomas: a.idiomas ?? [],
+      url: a.url,
+    },
+  }
+}
 
 /**
  * LAS ACTIVIDADES DE UN SITIO (API de consulta, parte 1; solo con el interruptor encendido), en la pestaña «Entradas» de la ficha de un sitio que no tiene entradas escritas a mano: las que
- * hay cerca de sus coordenadas (radio pequeño). Nuestros sitios no traen el número de lugar de Google, así que se busca por coordenadas. Provisional hasta que Design dibuje la suya.
+ * hay cerca de sus coordenadas (radio pequeño). Nuestros sitios no traen el número de lugar de Google, así que se busca por coordenadas. (V103g) Con la MISMA tarjeta que las entradas (`EntradaDeLaFicha`).
  * Sin nombrar a la empresa; el botón abre el enlace con nuestro código de afiliado y la campaña del viaje (openTicketShop).
  */
 export function ActividadesDelSitio({ lista }: { lista: ActividadCerca[] }) {
   useMonedaViajero() // (10N7)
+  const [abierta, setAbierta] = useState<number | null>(null)
   if (lista.length === 0) return null
   return (
     <div className="space-y-3" data-actividades-del-sitio>
       {lista.map((actividad) => (
-        <div key={actividad.id} className="rounded-[20px] border border-text/[.07] bg-bg-card p-3.5">
-          <div className="flex items-baseline justify-between gap-2.5">
-            <p className="font-display text-[19px] leading-[1.1] text-text">{actividad.nombre}</p>
-            {actividad.gratis ? <span className="font-display text-[22px] leading-none text-text">Gratis</span> : actividad.desde != null && <span className="font-display text-[22px] leading-none text-text">{`Desde ${precioTiendaEnVista(actividad.desde)}`}</span>}
-          </div>
-          {(actividad.valoracion != null || actividad.opiniones != null) && (
-            <p className="mt-1.5 text-[13px] text-text/72">
-              {actividad.valoracion != null && <span className="font-semibold text-text">{actividad.valoracion.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/10</span>}
-              {actividad.opiniones != null && <span>{actividad.valoracion != null ? ' · ' : ''}{actividad.opiniones.toLocaleString('es-ES')} opiniones</span>}
-            </p>
-          )}
-          {actividad.puntoDeEncuentro?.texto && <p className="mt-1 text-[13px] leading-[1.45] text-text/72">Punto de encuentro: {actividad.puntoDeEncuentro.texto}</p>}
-          {actividad.url && (
-            <button type="button" onClick={() => openTicketShop(actividad.url)} className="mt-3 h-11 w-full whitespace-nowrap rounded-full btn-champan text-small font-semibold active:scale-[.97]">
-              Reservar
-            </button>
-          )}
-        </div>
+        <EntradaDeLaFicha
+          key={actividad.id}
+          entrada={comoEntrada(actividad)}
+          reservarTexto="Ver horas y reservar"
+          recomendada={null}
+          onReservar={actividad.url ? () => openTicketShop(actividad.url) : null}
+          abierta={abierta === actividad.id}
+          onAlternar={() => setAbierta((actual) => (actual === actividad.id ? null : actividad.id))}
+        />
       ))}
     </div>
   )

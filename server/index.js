@@ -4918,6 +4918,8 @@ app.post('/api/destination-excursions', async (req, res) => {
     mapa_alojamiento: data?.destination_config?.mapa_alojamiento ?? null,
     // Tanda 6z2: la moneda del destino (dato de cada destino, «EUR» en Roma): se ofrece en los campos de precio.
     moneda: data?.moneda ?? null,
+    // (V103g) El color oficial de cada línea de metro (`destination_config.metro.colores`), para los cuadraditos de «Cómo llegar». Va con esta misma petición (una vez al abrir el destino), ~60 bytes. Sin metro, null.
+    metro_colores: data?.destination_config?.metro?.colores ?? null,
     // Tanda 6y4: la etiqueta de barrio de cada lugar (la de su zona, «Trastevere») y el bloque «No necesitas entrada» de los sitios que cobran por acercarse (la tasa de la Fontana de Trevi). Datos del destino.
     etiquetas_por_sitio: etiquetasDeBarrio(data),
     // Tanda 6y7: los grupos con que se nombra cada día («Centro histórico», «Free Tour»…), del dato del destino.

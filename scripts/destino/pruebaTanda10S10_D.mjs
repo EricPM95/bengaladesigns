@@ -163,9 +163,9 @@ async function pasada(version) {
         if (t.hay && t.tabs.some((x) => /^Entradas/.test(x))) {
           numeros.push(t)
           if (t.num) {
-            // el círculo es pequeño y dorado, al lado de la palabra
-            const c = await ev('(() => { const e = document.querySelector("[data-ficha-pestana-numero]"); const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height), radio: cs.borderRadius, fondo: cs.backgroundImage.slice(0, 40) }) })()').then((x) => JSON.parse(x))
-            debe(c.h >= 17 && c.h <= 24 && c.w >= 17 && c.w <= 30 && /gradient/.test(c.fondo), 'apartado 7', 'el círculo del número, pequeño y dorado (' + JSON.stringify(c) + ')')
+            // (V103g, Eric) ya no es un círculo dorado: es el icono de la entrada en frambuesa con su número, al lado de la palabra
+            const c = await ev('(() => { const e = document.querySelector("[data-ficha-pestana-numero]"); const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return JSON.stringify({ w: Math.round(r.width), h: Math.round(r.height), radio: cs.borderRadius, fondo: getComputedStyle(e.querySelector("path") || e).fill }) })()').then((x) => JSON.parse(x))
+            debe(c.h >= 17 && c.h <= 24 && c.w >= 17 && c.w <= 30 && /^oklch\(0\.55 0\.17 5/.test(c.fondo), 'apartado 7', 'el icono de la entrada con su número, pequeño y frambuesa (' + JSON.stringify(c) + ')')
             await a.captura(foto('ficha_entradas_numero_' + version, '07'))
           }
         }

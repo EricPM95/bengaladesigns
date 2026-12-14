@@ -41,7 +41,7 @@ export function useLogrosDeLaFicha(tripId: string | null, nombreDelSitio: string
 
 function TarjetaDeColeccionFicha({ t, ciudad, destino, abierta, alternar, abrir }: { t: TarjetaDeColeccion; ciudad: string; destino: string; abierta: boolean; alternar: () => void; abrir: (nombre: string) => void }): ReactNode {
   return (
-    <div data-logros-coleccion={t.id} data-abierta={abierta ? '1' : '0'} style={{ borderRadius: 20, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div data-logros-coleccion={t.id} data-abierta={abierta ? '1' : '0'} style={{ borderRadius: 24, background: '#FFFDF8', boxShadow: '0 14px 26px -20px rgba(28,34,48,.45)', padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
       <button type="button" aria-expanded={abierta} onClick={alternar} style={{ display: 'flex', alignItems: 'center', gap: 12, cursor: 'pointer', border: 'none', background: 'transparent', padding: 0, width: '100%', minHeight: 64, font: 'inherit', color: 'inherit', textAlign: 'left' }}>
         <span style={{ width: 64, height: 64, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <Insignia coleccion={t.id} ganados={t.ganados} completa={t.completa} tam={64} />

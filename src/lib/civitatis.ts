@@ -156,6 +156,12 @@ export interface ActividadCerca {
   foto: string | null
   puntoDeEncuentro: { texto: string | null; lat: number | null; lng: number | null } | null
   url: string | null
+  /** (V103g) De la ficha de la actividad; sin ficha, vacío. */
+  idiomas?: string[]
+  duracion?: string | null
+  incluye?: string[]
+  cancelacion?: string | null
+  reservarHasta?: string | null
 }
 export function useActividadesCerca(lat: number | null | undefined, lng: number | null | undefined, activo: boolean): ActividadCerca[] {
   const encendido = civitatisActiva() && activo && Number.isFinite(lat) && Number.isFinite(lng)

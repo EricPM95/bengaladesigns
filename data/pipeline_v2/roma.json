@@ -9675,6 +9675,10 @@
     }
   ],
   "destination_config": {
+    "metro": {
+      "_fuente": "V103g: A naranja, B azul y C verde, los colores con que identifica las líneas el transporte de Roma (romamobilita.it, Roma Servizi per la Mobilità). El tono exacto es aproximado: ATAC no deja leer su mapa de forma automática (docs/dias/DECISIONES_V103g.md).",
+      "colores": { "A": "#F07D1A", "B": "#0072BC", "C": "#008D45" }
+    },
     "llegada": {
       "_nota": "Tanda 7 (agente F). Lo que el motor de la llegada necesita del destino y no está en las tablas de listas.json: (Tanda LL, 4-nov) `instalarse_min` (60 min para dejar la maleta y ponerse cómodo: se suma a salir del punto y al trayecto a la zona de `_llegada.json › hora_util`, la «hora útil») y `dia_entero_hasta` (con la hora útil hasta las 9:30, el día 1 es el día entero normal), el sitio que dice cuándo es invierno (los días en que cierra a esa hora según su horario), el día de la segunda noche con la llegada tarde y las reglas del Free Tour de mañana. Los ids son los de los días escritos.",
       "instalarse_min": 60,

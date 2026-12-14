@@ -415,3 +415,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Orden dentro del día:** cabecera → vuelo (solo si ese día lo hay) → hora de salir → «Mañana» y las paradas. La hora de salir es el bloque suave con el sol (`LineaDeSalida` con `bloque`; en HOY sigue siendo la línea).
 - **El día de vuelta sin la hora del vuelo** es el bloque «Falta tu vuelo de vuelta» (`TarjetaTuUltimoDia`): [Añadir tu vuelo] es el único dorado; la tarjeta azul del pase solo sin pase (nunca con el cobro apagado).
 - **El nombre de las paradas en DÍAS, 22 px en el móvil**, dos líneas como mucho.
+
+## V103g (Eric, 14-dic): la ficha de la parada por dentro
+- **De las pestañas hacia abajo, la ficha es la de Design «Ficha de parada»** (piezas en `dayDetail/FichaPiezas.tsx`): tarjetas de 24 sin borde con su cabecera de círculo oscuro (`CabeceraDeSeccion`, `TARJETA_DE_FICHA`). En Resumen, en este orden: consejo (`FichaConsejo`) → descripción en letra normal con letra capital (`FichaDescripcion`; nunca dos párrafos que compitan) → Qué vas a ver → Por qué → Por el camino → Horario → Cómo llegar / Dónde aparcar. **Sección sin dato, no sale.** **No hay tira «Por dentro».**
+- **La etiqueta del consejo** sale de `lib/consejoDeLaFicha.ts` («El mejor momento» solo si habla de la hora). La nota de trabajo de un día escrito (destinos de coche) NUNCA se enseña como consejo.
+- **Cada destino con metro lleva los colores de sus líneas** en `destination_config.metro` (con su fuente); el bus, en pastillas grises.
+- **El idioma de una entrada o actividad es su BANDERA** (`FlagIcon`, como mucho 3 y «+N»; sin idioma, nada), nunca el texto «ES». La entrada y la actividad usan UNA tarjeta, `EntradaDeLaFicha` (una abierta cada vez: un solo dorado). Lo que la actividad no da, no sale. `pruebaV103g` lo vigila.

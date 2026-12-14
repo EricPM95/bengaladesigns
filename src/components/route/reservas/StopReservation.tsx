@@ -54,6 +54,8 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
   const found = useRouteStop(stop.id)
   const data = useStopEntradas(stop)
   const [sheet, setSheet] = useState(false)
+  // (V103g) Una entrada abierta cada vez: así en la pantalla hay un solo botón dorado.
+  const [abierta, setAbierta] = useState<string | null>(null)
   // (V69, apartado 6) [Ver entrada]: abre el código (a pantalla completa, o el bloque que se desliza con varias personas); sin documento, «+ Subir tu entrada» (la hoja de la V64). Nunca un botón que no hace nada.
   const verEntrada = useVerEntrada({ route, reservation: data?.reservation ?? null, target: data?.target ?? null, cubiertaPorElDueno: data?.cubiertaPorElDueno ?? false })
   // Tanda 10N §8: la entrada del dueño vista por quien quiere ir con él: [Reservar la mía a la misma hora] (compra con su día y su hora) o [Ya la tengo].
@@ -92,6 +94,8 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}
+          abierta={abierta === entrada.nombre}
+          onAlternar={() => setAbierta((actual) => (actual === entrada.nombre ? null : entrada.nombre))}
           reservarTexto={textoDelBotonDeEntrada(enlaceDeCompraDeEntrada(entrada, route.destination), stop.isFreeTour ? 'Reservar Free Tour' : 'Ver horas y reservar')}
           recomendada={recomendada && horasDelViaje?.actividadId === entrada.civitatis?.id ? recomendada : null}
           onReservar={enlaceDeCompraDeEntrada(entrada, route.destination) ? () => openTicketShop(enlaceDeCompraDeEntrada(entrada, route.destination)?.url ?? null) : null}

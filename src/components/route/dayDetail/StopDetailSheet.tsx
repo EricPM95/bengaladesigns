@@ -38,7 +38,8 @@ import { VisorDeFotos } from '../fotos/VisorDeFotos'
 import { TusRecuerdos } from '../fotos/TusRecuerdos'
 import { Escuchar } from '../hoy/Escuchar'
 import { accesoHistoria, textoHistoria } from '../../../lib/historia'
-import { FichaComoLlegar, FichaDondeAparcar, FichaHorario, FichaPestanas, FichaPorElCamino, FichaQueVeras, FichaTip, type FilaHorario } from './FichaPiezas'
+import { FichaComoLlegar, FichaConsejo, FichaDescripcion, FichaDondeAparcar, FichaHorario, FichaPestanas, FichaPorElCamino, FichaPorQue, FichaQueVeras, FichaTip, TARJETA_DE_FICHA, type FilaHorario } from './FichaPiezas'
+import { etiquetaDelConsejo } from '../../../lib/consejoDeLaFicha'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 
@@ -457,6 +458,11 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const hayHorario = Boolean(stop && !stop.isFreeWalk && (hoursDetail || hoursTag || horario?.ultimaEntrada || stop.hoursWarning || stop.seasonNotice || stop.closedNotice))
   // El texto de debajo del nombre y el de «Qué vas a ver» (la ficha curada trae una lista; la de Claude, un párrafo).
   const queVerasLista = whatToSee.length > 0 ? whatToSee : description?.whatYoullSee ? [description.whatYoullSee] : []
+  // (V103g) El consejo (la tarjeta de la comilla) y, si el sitio va sin IA, su texto del lugar.
+  // En los destinos de coche el motor pone como «por qué» la NOTA DE TRABAJO del día escrito (la misma que la descripción de la parada): no es un consejo y no se enseña.
+  const esNotaDelPlan = Boolean(stop && esDestinoDeCoche(city) && stop.why && stop.why === stop.description)
+  const consejo = stop ? (stop.isRevisit && stop.revisitReason ? stop.revisitReason : esNotaDelPlan ? '' : withoutLeadingEmoji(stop.why ?? '')) : ''
+  const textoDelLugar = stop?.noAiText && stop.placeText && stop.placeText !== stop.why && !(stop.isRevisit && stop.revisitReason) ? stop.placeText : ''
   // La barra de «Escuchar» (de pago) ocupa el pie de la ficha: se deja sitio para que no tape el final del contenido.
   const conBarraEscuchar = accesoDeLaHistoria !== 'ninguno'
 
@@ -567,6 +573,8 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                   onPick={setTab}
                 />
   
+                {/* (V103g, Design «Ficha de parada») De las pestañas hacia abajo, sobre el crema que se va tostando. */}
+                <div data-ficha-cuerpo className="-mx-4 flex flex-col gap-[22px] px-4 pb-4 pt-2" style={{ background: 'linear-gradient(180deg,rgb(var(--bg)) 0,#EFE3CC 60px,#EDDFC4 calc(100% - 60px),rgb(var(--bg)) 100%)' }}>
                 {activeTab === 'resumen' && stop.isFreeTour && (
                   <div className="flex flex-col gap-[18px]">
                     <p className="px-1 text-[14px] leading-[1.6] text-text/70 [text-wrap:pretty]">{stop.description}</p>
@@ -579,7 +587,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                     )}
   
                     {stop.freeTourMeetingPoint && (
-                      <div className="rounded-[22px] border border-text/[.07] bg-bg-card p-3.5">
+                      <div className={`${TARJETA_DE_FICHA} p-4`}>
                         <h3 className="flex items-center gap-2.5 font-display text-[21px] leading-none text-text">
                           <Icono nombre="mapa" size={18} />
                           Punto de encuentro
@@ -595,7 +603,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                       </div>
                     )}
   
-                    <div className="rounded-[22px] border border-text/[.07] bg-bg-card p-3.5">
+                    <div className={`${TARJETA_DE_FICHA} p-4`}>
                       <h3 className="flex items-center gap-2.5 font-display text-[21px] leading-none text-text">
                         <Icono nombre="reloj" size={18} />
                         Horario
@@ -635,12 +643,6 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                         <span className="font-medium">{stop.nightWalkName && stop.nightWalkName !== 'Paseo nocturno' ? `Paseo nocturno: ${stop.nightWalkName}` : stop.nightWalkName ? 'Paseo nocturno' : 'Experiencia nocturna'}</span>
                       </p>
                     )}
-                    {/* Por dentro: con su tiempo (PROMPT_UI_REPASO 11: ya no va en la tarjeta). */}
-                    {stop.visitMode === 'dentro' && (
-                      <p className="flex items-center gap-2 rounded-2xl bg-bg-hover px-3 py-2.5 text-small text-text">
-                        <span className="font-medium">Por dentro</span> · {stop.durationMinutes} min
-                      </p>
-                    )}
                     {/* Por fuera: el motivo, en una línea (cerrado, ya cerrado o para llegar a todo lo del día). */}
                     {stop.visitMode === 'fuera' && stop.outsideReason && (
                       <div className="space-y-2">
@@ -664,14 +666,10 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                         )}
                       </div>
                     )}
-                    {/* El "Por qué aquí" de la ruta, el texto grande de arriba (la tarjeta del día ya no lleva texto). */}
-                    {(stop.isRevisit && stop.revisitReason) || stop.why ? (
-                      <p className="px-1 font-display text-[22px] leading-[1.3] text-text [text-wrap:pretty]">{stop.isRevisit && stop.revisitReason ? stop.revisitReason : withoutLeadingEmoji(stop.why ?? '')}</p>
-                    ) : null}
-                    {/* Sin ficha ampliada ni texto de la IA: el texto del lugar, el nuestro, si no es ya el «por qué». */}
-                    {stop.noAiText && stop.placeText && stop.placeText !== stop.why && !(stop.isRevisit && stop.revisitReason) && (
-                      <p className="px-1 text-[14px] leading-[1.6] text-text/70 [text-wrap:pretty]">{stop.placeText}</p>
-                    )}
+                    {/* (V103g) Nuestro consejo del sitio (el «Por qué aquí» de la ruta): la tarjeta destacada con la comilla. */}
+                    {consejo ? <FichaConsejo etiqueta={etiquetaDelConsejo(consejo)} texto={consejo} /> : null}
+                    {/* Sin ficha ampliada ni texto de la IA: el texto del lugar, el nuestro, si no es ya el «por qué». (Con descripción además, va debajo de ella, sin capital.) */}
+                    {!descLoading && !description?.description && textoDelLugar && <FichaDescripcion texto={textoDelLugar} />}
                     {descLoading ? (
                       <p className="flex items-center gap-2 px-1 text-small italic text-text-soft">
                         <Spinner className="text-accent" />
@@ -679,18 +677,14 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                       </p>
                     ) : description ? (
                       <>
-                        {description.description && <p className="px-1 text-[14px] leading-[1.6] text-text/70 [text-wrap:pretty]">{description.description}</p>}
+                        {description.description && <FichaDescripcion texto={description.description} />}
+                        {description.description && textoDelLugar && <FichaDescripcion texto={textoDelLugar} capital={false} />}
                         {/* La ficha curada trae puntos concretos (lista); la de Claude, un párrafo. */}
                         <FichaQueVeras puntos={queVerasLista} numerar={whatToSee.length > 0} />
-                        {description.whyRecommended && (
-                          <div className="flex flex-col gap-1.5">
-                            <span className="px-1 font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-text/55">Por qué te lo recomendamos</span>
-                            <p className="px-1 text-[14px] leading-[1.6] text-text/70 [text-wrap:pretty]">{description.whyRecommended}</p>
-                          </div>
-                        )}
+                        {description.whyRecommended && description.whyRecommended !== consejo && <FichaPorQue texto={description.whyRecommended} />}
                       </>
-                    ) : descFailed ? (
-                      <p className="px-1 text-[14px] leading-[1.6] text-text/70">{stop.description}</p>
+                    ) : descFailed && stop.description && !esNotaDelPlan ? (
+                      <FichaDescripcion texto={stop.description} />
                     ) : null}
   
                     {/* «Por el camino»: calles y recomendaciones de paso que ya no son parada (Via Margutta, Via del Babuino, Venchi). */}
@@ -713,7 +707,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                     {aparcarTexto ? (
                       <FichaDondeAparcar texto={aparcarTexto} lat={coordenadasDelSitio?.lat ?? null} lng={coordenadasDelSitio?.lng ?? null} consulta={mapsConsulta} />
                     ) : (
-                      <FichaComoLlegar direccion={description?.address ?? null} transporte={nearbyTransit} web={description?.officialWebsite ?? null} onComoLlegar={description?.address ? () => setDirectionsOpen(true) : null} />
+                      <FichaComoLlegar direccion={description?.address ?? null} transporte={nearbyTransit} web={description?.officialWebsite ?? null} onComoLlegar={description?.address ? () => setDirectionsOpen(true) : null} coloresDeMetro={infoDestino.coloresDeMetro} />
                     )}
                   </div>
                 )}
@@ -722,7 +716,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                   <div className="flex flex-col gap-3">
                     {/* El Free Tour que recorre este sitio. */}
                     {stop.inFreeTour && (
-                      <div className="rounded-[20px] border border-text/[.07] bg-bg-card p-3.5">
+                      <div className={`${TARJETA_DE_FICHA} p-4`}>
                         <p className="font-display text-[19px] leading-[1.1] text-text">{stop.inFreeTour.name}</p>
                         <p className="mt-1.5 text-[13px] leading-[1.5] text-text/72">
                           Este sitio forma parte de su recorrido
@@ -741,7 +735,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                     {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} />}
                     {/* El Free Tour de la ruta: su ticketInfo, como hasta ahora. */}
                     {stop.isFreeTour && ticketInfo.length > 0 && (
-                      <div className="rounded-[20px] border border-text/[.07] bg-bg-card p-3.5">
+                      <div className={`${TARJETA_DE_FICHA} p-4`}>
                         <p className="font-display text-[19px] leading-[1.1] text-text">Entrada</p>
                         <ul className="mt-1.5 space-y-0.5">
                           {ticketInfo.map((line) => (
@@ -767,6 +761,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                     {stop.name === 'Basílica de San Pedro' && <SubirALaCupula stopId={stop.id} onAdded={onClose} />}
                   </div>
                 )}
+                </div>
               </div>
             </div>
             </div>
@@ -820,7 +815,7 @@ function SubirALaCupula({ stopId, onAdded }: { stopId: string; onAdded: () => vo
   const replaceStop = useRouteStore((state) => state.replaceStop)
   if (!dayId) return null
   return (
-    <div className="flex items-center gap-3 rounded-[20px] border border-text/[.07] bg-bg-card p-3.5">
+    <div className={`flex items-center gap-3 ${TARJETA_DE_FICHA} p-4`}>
       <p className="flex-1 text-[13px] leading-[1.5] text-text/80">¿Te quedan fuerzas? Sube a la Cúpula: Roma entera a tus pies.</p>
       <button
         type="button"

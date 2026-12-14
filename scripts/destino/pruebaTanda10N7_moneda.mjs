@@ -87,7 +87,7 @@ console.log('2. Lo que hay en el código')
   debe(/cargarMonedaDeLaCuenta/.test(leer('src/store/useMiPerfil.ts')), '2b-5', 'al entrar con una cuenta se trae su moneda')
   for (const f of ['reservas/AlojamientoReservas', 'reservas/EntradasYFreeTour', 'reservas/InsuranceRow', 'reservas/RentalVehicleRow', 'reservas/TransportRow', 'reservas/UtilParaElViaje', 'reservas/LlegadaYVuelta', 'dayDetail/ArrivalDetailSheet'])
     debe(/precioEnVista/.test(leer(`src/components/route/${f}.tsx`)), '2b-5', `${f}: el precio pasa por precioEnVista (moneda del viajero + original)`)
-  for (const f of ['dayDetail/ExcursionBlocks', 'excursions/ExcursionsPage', 'reservas/ActividadesDelSitio', 'reservas/DatosDeLaActividad'])
+  for (const f of ['dayDetail/ExcursionBlocks', 'excursions/ExcursionsPage', 'reservas/EntradaDeLaFicha', 'reservas/DatosDeLaActividad']) // (V103g) las actividades de un sitio se pintan con la tarjeta de las entradas
     debe(/precioTiendaEnVista/.test(leer(`src/components/route/${f}.tsx`)), '2b-5', `${f}: el precio de la tienda pasa por precioTiendaEnVista`)
   debe(/precioEnVista/.test(leer('src/components/avisos/AvisoDeGasto.tsx')), '2b-5', 'el aviso de un gasto enseña el precio en la moneda de quien lo lee')
   debe(/monedaElegida\(\)/.test(leer('src/components/pase/ListaDelPase.tsx')), '2b-5', 'el pase empieza en la moneda del viajero')
