@@ -237,3 +237,14 @@ docs/historico/INVARIANTES_V3.md ← lo muerto (ritmos, bloques, días curados v
 - **Un sitio con varias colecciones abre la MISMA pantalla grande** que desde el botón de logros. Bajo el nombre del sitio desde el que se abrió, una sola de estas líneas: ya conseguida · después del viaje · sin pase · no está en la ruta · es de hoy · otro día. Nunca dice «hoy» si no lo es (`lineaDeAqui.ts`).
 - **Un candado abre DIRECTAMENTE la página del pase del destino** (`abrirAvisoPase` → `abrirPase(destino)`): no hay hoja intermedia. El porqué va escrito en el propio botón que se toca.
 - **En una columna que se desliza, ningún bloque se encoge** (clase `sin-encoger`): un bloque con `overflow: hidden` salía aplastado en el iPhone.
+
+---
+
+## Horarios de temporada y sitios cerrados (V103k, 14-dic; todos los destinos)
+
+- **Verano** es el horario de verano europeo (último domingo de marzo a último domingo de octubre), calculado cada año. Un sitio con horario distinto en verano y en invierno lleva **los dos** en sus datos (`by_period`), con su fuente oficial. Cada día del viaje usa el horario de **su** fecha.
+- **La ficha** enseña el horario del día de la parada y, debajo en gris y sin fecha, el de la otra temporada («En verano, de 7:00 a 18:00»). Si es igual todo el año, nada.
+- **Una ruta creada nunca manda a un sitio cerrado.**
+- **Al añadir o mover** a un día en que el sitio cierra: el día dice «Cerrado ese día» y **se puede elegir**; si se pone, un aviso de arriba de 3 s, una vez por sitio y día. No se prohíbe nada ni se avisa al arrastrar.
+- **La tarjeta en DÍAS**, sin pase: sin marca (solo su horario como dato). Con pase: línea naranja «Cerrado ese día» o «Puede que llegues con el sitio cerrado» (solo si, con 30 min de margen, seguiría cerrado; con horas estimadas, ante la duda no se avisa). Desaparece sola cuando cabe.
+- **Una entrada a una hora en que el sitio está cerrado** pasa por «Revisa las horas»: [Revisar la hora] o «Guardarla igualmente».
