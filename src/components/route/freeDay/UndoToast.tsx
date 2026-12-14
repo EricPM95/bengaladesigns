@@ -4,6 +4,7 @@ import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { usePropuestaStore } from '../../../store/usePropuestaStore'
 import { AvisoSobreLaBarra } from '../../ui/AvisoSobreLaBarra'
 import { mensajeDePropuesta } from '../../../lib/propuesta'
+import { AVISO_DIA_ORDENADO } from '../../../lib/avisoDiaOrdenado'
 
 const TOAST_MS = 6000
 /** Sin «Deshacer» (una confirmación sola, «Añadido al Día 3 ✓»): se va antes. */
@@ -38,7 +39,7 @@ export function UndoToast() {
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </span>
         )}
-        <p className="min-w-0 flex-1 truncate text-[14px] font-medium"><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
+        <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
         {toast.previous && (
           <button type="button" onClick={undo} className="shrink-0 text-[14px] font-semibold text-accent-gold">
             Deshacer

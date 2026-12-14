@@ -34,7 +34,7 @@ function ponerNavegadorMinimo() {
   globalThis.document = { visibilityState: 'visible', addEventListener: nada, removeEventListener: nada, createElement: elemento, querySelector: () => null, querySelectorAll: () => [], documentElement: elemento(), body: elemento(), head: elemento() }
 }
 
-export async function arrancarMotor() {
+export async function arrancarMotor(entrada = 'scripts/destino/_v100_entrada.ts', variables = {}) {
   // (dotenv no pisa una variable que ya existe, aunque esté vacía: así el servidor no usa ninguna clave)
   Object.assign(process.env, {
     VERCEL: '1', ANTHROPIC_API_KEY: 'sin-clave-v100', ANTHROPIC_AUTH_TOKEN: '', ANTHROPIC_BASE_URL: 'http://sin-red.invalid', VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '',
@@ -91,8 +91,8 @@ export async function arrancarMotor() {
     // El código del cliente, empaquetado. (.env* no se lee: las variables de Vite van definidas aquí.)
     const salida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'v100-')), 'cliente.mjs')
     await build({
-      entryPoints: [path.join(raiz, 'scripts/destino/_v100_entrada.ts')], bundle: true, format: 'esm', platform: 'node', outfile: salida, logLevel: 'error', jsx: 'automatic', absWorkingDir: raiz,
-      define: { 'import.meta.env': JSON.stringify({ DEV: false, PROD: true, MODE: 'production', BASE_URL: '/', VITE_SUPABASE_URL: 'http://sin-red.invalid', VITE_SUPABASE_ANON_KEY: 'sin-clave', VITE_MAPBOX_TOKEN: '' }) },
+      entryPoints: [path.join(raiz, entrada)], bundle: true, format: 'esm', platform: 'node', outfile: salida, logLevel: 'error', jsx: 'automatic', absWorkingDir: raiz,
+      define: { 'import.meta.env': JSON.stringify({ DEV: false, PROD: true, MODE: 'production', BASE_URL: '/', VITE_SUPABASE_URL: 'http://sin-red.invalid', VITE_SUPABASE_ANON_KEY: 'sin-clave', VITE_MAPBOX_TOKEN: '', ...variables }) },
       loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.svg': 'text', '.mp3': 'empty', '.woff2': 'empty', '.wasm': 'empty' },
       banner: { js: `import { createRequire as __cr } from 'node:module'; const require = __cr(${JSON.stringify(pathToFileURL(path.join(raiz, 'package.json')).href)});` },
     })

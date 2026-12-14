@@ -319,6 +319,8 @@ async function partePantallas(capturas = false) {
   try {
     const limpiar = async () => {
       await despejar(1)
+      // (V103j) Según la hora, HOY abre «Hoy ya no da tiempo a todo» (una vez al día) y sería el primer diálogo de la página: se cierra.
+      await a.evaluar("(() => { const b = document.querySelector('[data-cierre-dejar], [data-cierre-entendido]'); if (!b) return false; b.click(); return true })()")
       await a.evaluar(`(async () => { const ui = await window.__imp('/src/components/logros/momentos/useMomentosUI.ts'); const u = ui.useMomentosUI; u.setState({ ronda: null, rondaExp: null, hojaAlFinal: false, primerDia: false, destinosNuevos: null, resumenDia: false, hojaLogros: false }); for (const k of ['ronda','exp','primerDia','destinoNuevo','resumenDia','hojaLogros']) u.getState().soltar(k); const lg = await window.__imp('/src/store/useLogrosStore.ts'); lg.useLogrosStore.setState({ momentos: [], exp: null }); return true })()`)
       await a.esp(600)
     }

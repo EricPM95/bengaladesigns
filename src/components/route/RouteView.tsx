@@ -25,6 +25,7 @@ import { MapaDeRuta } from './MapaDeRuta'
 import { AddToTripScreen } from './freeDay/AddToTripScreen'
 import { OwnDayScreen } from './freeDay/OwnDayScreen'
 import { UndoToast } from './freeDay/UndoToast'
+import { VentanaDelPaseHost } from '../pase/VentanaDelPaseHost'
 import { ExcursionsPage } from './excursions/ExcursionsPage'
 import { useDatesCalendarStore } from '../../store/useDatesCalendarStore'
 import { modoVisible } from '../../lib/barra'
@@ -352,6 +353,7 @@ export function RouteView() {
       <OwnDayHost route={route} />
       <ExcursionsPage route={route} />
       <UndoToast />
+      <VentanaDelPaseHost />
       {datesDialog}
       {datesCalendar}
     </div>

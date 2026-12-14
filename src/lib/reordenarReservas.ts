@@ -26,7 +26,7 @@ const dura = (stop: Stop) => (stop.durationMinutes && stop.durationMinutes > 0 ?
 type Coche = NonNullable<DatosDeColocacion['coche']>
 
 /** El punto de aparcamiento de la tabla de coche que le toca a una parada. */
-function puntoDe(coche: Coche, stop: Stop): number {
+export function puntoDe(coche: Coche, stop: Stop): number {
   const donde = (stop.trayectoCoche?.destino as { lat?: number; lng?: number } | undefined) ?? stop.coordinates
   const c: Coordinates = donde && Number.isFinite(donde.lat) && Number.isFinite(donde.lng) ? { lat: donde.lat as number, lng: donde.lng as number } : stop.coordinates
   let mejor = -1
@@ -42,7 +42,7 @@ function puntoDe(coche: Coche, stop: Stop): number {
 const maps = (p: { lat: number; lng: number }) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`
 
 /** Los tramos «En coche · X min · Y km», la ida, la vuelta y la hora de salir, con el orden nuevo. */
-function conSusTrayectos(day: DayPlan, antes: DayPlan, stops: Stop[], coche: Coche): DayPlan {
+export function conSusTrayectos(day: DayPlan, antes: DayPlan, stops: Stop[], coche: Coche): DayPlan {
   const deDia = stops.filter((s) => !esNoche(s))
   const previaDeAntes = new Map(antes.stops.map((s, i) => [s.id, antes.stops[i - 1]?.id ?? null]))
   const punto = (i: number) => ({ nombre: coche.puntos[i].nombre, lat: coche.puntos[i].lat, lng: coche.puntos[i].lng })

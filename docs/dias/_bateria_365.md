@@ -2800,3 +2800,78 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 9 | pruebaTanda10I.mjs | ❌ | 24 |  at <anonymous>:1:123 / at <anonymous>:1:146 / at Object.evaluar (file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/_enLaApp.mjs:122:43) / at async file:///C:/Users/ERIC/Desktop/CLAUDE%20PROYECTS/APP%20RUTAS/scripts/destino/pruebaTanda10I.mjs:151:33 / / Node.js v24.19.0 |
 | 10 | pruebaUnete1.mjs | ✅ | 23 |  |
 | 11 | pruebaV27.mjs | ❌ | 20 | 3. El código / 4. En la app (móvil de 375 px) / {"n":4,"izq":[24,24,24,24],"anch":[337,337,337,337],"bloqueIzq":24,"bloqueAnch":337,"pasados":2,"fondo":["rgb(255, 253, 248)","rgb(255, 253, 248)"],"normal":["rgb(255, 253, 248)","rgb(255, 253, 248)"],"sinReservar":[false,false],"titulos":["Vaticano y  |
+| 1 | pruebaFase6y_manual.mjs | ✅ | 4 |  |
+| 2 | pruebaFase6y3_reservas.mjs | ✅ | 3 |  |
+| 3 | pruebaTanda10N3_reservas.mjs | ✅ | 4 |  |
+| 4 | pruebaCorr6z6_reservas.mjs | ✅ | 3 |  |
+| 5 | pruebaFase6y_reorganizar.mjs | ✅ | 2 |  |
+| 6 | pruebaFase6y4_reservas.mjs | ✅ | 3 |  |
+| 7 | pruebaFase6y_formulario.mjs | ✅ | 3 |  |
+| 8 | pruebaFase6y2_reservas.mjs | ✅ | 2 |  |
+| 9 | pruebaV100_rutas.mjs | ✅ | 24 |  |
+| 10 | pruebaFase6y4_presupuesto.mjs | ✅ | 3 |  |
+| 11 | pruebaTanda7_reservas.mjs | ✅ | 3 |  |
+| 12 | pruebaV68.mjs | ✅ | 2 |  |
+| 13 | pruebaTanda10S7b_W.mjs | ✅ | 2 |  |
+| 14 | pruebaFase6y2_reorganizar.mjs | ✅ | 1 |  |
+| 15 | pruebaArregloReservas.mjs | ✅ | 0 |  |
+| 16 | pruebaTanda10S7_Q.mjs | ✅ | 1 |  |
+| 17 | pruebaTanda7_reorganizar.mjs | ✅ | 0 |  |
+| 18 | pruebaFase6y4_listas.mjs | ✅ | 209 |  |
+| 19 | pruebaTandaHOY1_B.mjs | ✅ | 507 |  |
+| 20 | pruebaV93c.mjs | ✅ | 259 |  |
+| 21 | pruebaV96.mjs | ✅ | 108 |  |
+| 22 | pruebaTanda10N6_confirmar.mjs | ✅ | 74 |  |
+| 23 | pruebaV100c_a.mjs | ✅ | 161 |  |
+| 24 | pruebaTanda10N10_reservas.mjs | ✅ | 95 |  |
+| 25 | pruebaTanda10N4_entradas.mjs | ✅ | 54 |  |
+| 26 | pruebaV30.mjs | ✅ | 144 |  |
+| 27 | pruebaV36C.mjs | ✅ | 134 |  |
+| 28 | pruebaTanda10S5_J.mjs | ✅ | 108 |  |
+| 29 | pruebaTanda10S9_D.mjs | ✅ | 94 |  |
+| 30 | pruebaV95a.mjs | ✅ | 89 |  |
+| 31 | pruebaV100c_b.mjs | ✅ | 86 |  |
+| 32 | pruebaV91.mjs | ❌ | 81 |  ok nd1-mapa [Ver Venecia] abre el mapa de destinos con Venecia elegida (tarjeta: venecia) / ok nd2-ui ND2: 3 tarjetas (venecia,oporto,santorini) y [Verlos en el mapa] / ok nd2-mapa cada tarjeta abre el mapa en su destino (oporto) / / 104 comprobaciones · 1 fallos / ✗ [pantalla-sin-tambien] la etiqu |
+| 33 | pruebaJutrip.mjs | ✅ | 72 |  |
+| 34 | pruebaV103f.mjs | ✅ | 75 |  |
+| 35 | pruebaTanda10S3_D.mjs | ✅ | 28 |  |
+| 36 | pruebaV6.mjs | ❌ | 361 |  ✗ [fila] luego, UNA pantalla «Gemas nuevas» () / ✗ [fila] con varias insignias a la vez (V91, M2), cada una con su «N de M» (0) / ✗ [fila] luego, la colección completa sola (Hoy ya no da tiempo a todo Hoy no llegamos a todo.) / ✗ [fila] luego, la medalla () / ✗ [exp] la EXP al final: «+120 EXP» ()  |
+| 37 | pruebaV38E.mjs | ✅ | 62 |  |
+| 38 | pruebaV92.mjs | ❌ | 66 | 6. Sonidos: el sorteo y los exclusivos, con su animación al lado / ok visor-sorteo la tarjeta «El sorteo» enseña el billete dorado de verdad / ok visor-exclusivo la tarjeta del exclusivo enseña su pieza de verdad (1) / / 66 comprobaciones · 1 fallos / ✗ [estudio-43] 60 tarjetas (las 57 de la V95a, c |
+| 39 | pruebaTanda10N10_explorar.mjs | ✅ | 56 |  |
+| 40 | pruebaTanda10S9b_A.mjs | ✅ | 65 |  |
+| 41 | pruebaV86i.mjs | ✅ | 65 |  |
+| 42 | pruebaV37_sello.mjs | ✅ | 25 |  |
+| 43 | pruebaV39B_maravilla.mjs | ✅ | 46 |  |
+| 44 | pruebaV35B_campana.mjs | ✅ | 48 |  |
+| 45 | pruebaTanda10S8_D.mjs | ✅ | 56 |  |
+| 46 | pruebaV38B.mjs | ❌ | 55 |  (el pedazo suena 3.30 s: hueco entre insignias 2.60 s) / (pedidos de pedazo: 3.10 · 3.10) / 6. El estudio: una tarjeta de emblema por destino, con «Ver otra escena» / 7. DÍAS → Explorar en Roma (390 x 844) / / Prueba de la Tanda V38B: 65 comprobaciones · 2 fallos |
+| 47 | pruebaV18.mjs | ✅ | 56 |  |
+| 48 | pruebaTanda10R_B.mjs | ✅ | 50 |  |
+| 49 | pruebaV5.mjs | ✅ | 44 |  |
+| 50 | pruebaTanda10S4_H.mjs | ✅ | 44 |  |
+| 51 | pruebaV38D.mjs | ✅ | 37 |  |
+| 52 | pruebaTanda10S7_S.mjs | ✅ | 34 |  |
+| 53 | pruebaV29.mjs | ✅ | 31 |  |
+| 54 | pruebaTanda10R_D.mjs | ✅ | 25 |  |
+| 55 | pruebaRetoquesReservas.mjs | ✅ | 23 |  |
+| 56 | pruebaTanda10N8_paradas.mjs | ❌ | 24 | 1. Código / 2. En la app / pruebaTanda10N8_paradas: 32 comprobaciones, 1 fallos / MAL [ap8bb] Mover antes/después activos con entrada |
+| 57 | pruebaTanda10S6_P.mjs | ✅ | 22 |  |
+| 58 | pruebaTanda10S3_E.mjs | ✅ | 16 |  |
+| 59 | pruebaV40.mjs | ✅ | 6 |  |
+| 60 | pruebaTanda10R_C.mjs | ✅ | 0 |  |
+| 1 | pruebaV6.mjs | ❌ | 361 |  ✗ [fila] luego, UNA pantalla «Gemas nuevas» () / ✗ [fila] con varias insignias a la vez (V91, M2), cada una con su «N de M» (0) / ✗ [fila] luego, la colección completa sola (Hoy ya no da tiempo a todo Hoy no llegamos a todo.) / ✗ [fila] luego, la medalla () / ✗ [exp] la EXP al final: «+120 EXP» ()  |
+| 2 | pruebaV91.mjs | ❌ | 81 |  ok nd1-mapa [Ver Venecia] abre el mapa de destinos con Venecia elegida (tarjeta: venecia) / ok nd2-ui ND2: 3 tarjetas (venecia,oporto,santorini) y [Verlos en el mapa] / ok nd2-mapa cada tarjeta abre el mapa en su destino (oporto) / / 104 comprobaciones · 1 fallos / ✗ [pantalla-sin-tambien] la etiqu |
+| 3 | pruebaV92.mjs | ✅ | 67 |  |
+| 4 | pruebaV38B.mjs | ✅ | 56 |  |
+| 5 | pruebaTanda10N8_paradas.mjs | ❌ | 23 | 1. Código / 2. En la app / pruebaTanda10N8_paradas: 32 comprobaciones, 1 fallos / MAL [ap8bb] Mover antes/después activos con entrada |
+| 1 | pruebaV68.mjs | ✅ | 2 |  |
+| 2 | pruebaTanda10S7_Q.mjs | ✅ | 1 |  |
+| 3 | pruebaArregloReservas.mjs | ✅ | 0 |  |
+| 4 | pruebaV6.mjs | ✅ | 70 |  |
+| 5 | pruebaTanda10N10_reservas.mjs | ✅ | 96 |  |
+| 6 | pruebaV91.mjs | ✅ | 81 |  |
+| 7 | pruebaTanda10N4_entradas.mjs | ✅ | 54 |  |
+| 8 | pruebaTanda10S3_D.mjs | ✅ | 28 |  |
+| 1 | pruebaV100c_a.mjs | ✅ | 163 |  |
+| 2 | pruebaV100c_b.mjs | ✅ | 87 |  |

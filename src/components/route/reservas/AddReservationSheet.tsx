@@ -4,6 +4,7 @@ import { conDe, sitioConArticulo } from '../../../../shared/avisos/textos.js'
 import type { Excursion, Route, Stop } from '../../../lib/types'
 import { repartirEnFilas } from '../../../lib/repartirEnFilas'
 import type { DayPlan } from '../../../lib/types'
+import { usePasePintable } from '../../../lib/pago'
 import { dateOfDay, dayLineOf, dayOnDate, fechaDeLista, isDayPinned, shortDateEs, type Reservation } from '../../../lib/bookings'
 import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
@@ -437,8 +438,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [planDoneKey, setPlanDoneKey] = useState<string | null>(null)
   // (En una ruta a mano no se pregunta qué día se mueve: ninguno se mueve, la reserva se queda en el día y a la hora del viajero. Tanda 6y.)
   // (Tanda 10S3, apartado 5) El Free Tour no mueve días, y una entrada cuyo sitio YA está en el día de la fecha elegida se queda donde está con su hora (10N10 §3d): en los dos casos no se pide el plan y no sale el mensaje de «mover el día».
+  // (V103j) Sin pase la reserva solo va a su día y a su hueco: no hay días que mover, ni plan que pedir, ni hoja de cambiar días.
+  const sinPase = usePasePintable() === 'sin'
   const yaEnSuDia = Boolean(resolvedDay?.stops.some((parada) => (isFreeTour ? parada.isFreeTour : target.placeNames.includes(parada.name))))
-  const planKey = resolvedDay && bigPlace && !isFreeTour && !yaEnSuDia && !isExcursion && !target.sugerencia && !esLibre && validTime && !isManualRoute(route) && !esInvitado ? `${resolvedDay.id}|${fields.dateIso}|${bigPlace}|${fields.time}` : null
+  const planKey = resolvedDay && bigPlace && !isFreeTour && !yaEnSuDia && !isExcursion && !target.sugerencia && !esLibre && validTime && !isManualRoute(route) && !esInvitado && !sinPase ? `${resolvedDay.id}|${fields.dateIso}|${bigPlace}|${fields.time}` : null
   // «¿Para quién es?» (Tanda 10N §8): solo el dueño y solo en un viaje compartido. El dueño va siempre marcado; una reserva de antes de compartir cuenta como «solo para mí».
   // (Tanda 10N5 §6c) También quien reserva en un viaje de otra persona dice para quién es: la pagó él y, si es para varios, entra en las cuentas del grupo. Siempre va marcado quien reserva.
   const paraQuienVisible = grupo.compartido
@@ -631,7 +634,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     }
     let aviso: string | null = null
     const sitio = fichasSitiosGrandes.find((s) => s.nombre === bigPlace)?.el ?? 'el sitio'
-    if (plan?.sinMover?.motivo === 'excursion') {
+    if (plan?.sinMover?.motivo === 'excursion' || (sinPase && !isExcursion && !esLibre && !isManualRoute(route) && resolvedDay.dayType === 'excursion')) {
       const excursion = resolvedDay.excursions?.find((option) => option.id === resolvedDay.selectedExcursionId)?.title ?? 'la excursión'
       aviso = `${ElDia(route, resolvedDay.dayNumber)} tienes la excursión a ${excursion.replace(/^Excursión (a la|a los|a las|al|a)\s+/i, '')}: no da tiempo a visitar también ${sitio}.`
     } else if (blocked != null) {
@@ -645,7 +648,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     }
     // (10S4) [Añadir otra reserva] con una sugerencia: el sitio entra en la ruta, en el día elegido, de primera, ANTES de guardar la reserva (así la reserva lo encuentra ya en su día y no pide nada al motor: el día no cambia).
     let llevarA: { dayId: string; stopId: string } | null = null
-    if (target.sugerencia && !esLibre && !forzada) {
+    // (V103j) Sin pase no entra «de primera»: la pone en su hueco por hora la propia reserva (colocarEnSuHora).
+    if (target.sugerencia && !esLibre && !forzada && !sinPase) {
       try {
         llevarA = anadirComoPrimeraParada(resolvedDay.id, target.sugerencia, reservation)
       } catch (error) {

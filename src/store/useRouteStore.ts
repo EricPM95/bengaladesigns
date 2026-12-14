@@ -11,8 +11,9 @@ import type { EsimStatus, GeneralBooking, TransportBooking } from '../lib/readin
 import { isManualRoute } from '../lib/manualPlan'
 import type { PlanLlegada, PlanVuelta } from '../lib/planLlegadaVuelta'
 import { FREE_TOUR_REF, isManualFreeTourReservation, pedirFotoDelFreeTour, withManualFreeTour, withoutManualFreeTour } from '../lib/freeTourManual'
+import { pedirFotosDeLasReservadas } from '../lib/colocarEnSuHora'
 import type { DestinationPlace } from '../lib/destinationPlacesApi'
-import { conSuEntradaReservada, dayOfReservation, isBigReservation, sitiosGrandesDelViaje, isDayPinned, newCampaignCode, placeReservedEntrance, reapplyReservations, unpinReservedStops, type Reservation, type SaleMatch } from '../lib/bookings'
+import { conSuEntradaReservada, dayOfReservation, isBigReservation, sitiosGrandesDelViaje, isDayPinned, newCampaignCode, placeReservedEntrance, sinPaseParaColocar, reapplyReservations, unpinReservedStops, type Reservation, type SaleMatch } from '../lib/bookings'
 import type {
   ChosenRestaurant,
   AccommodationMode,
@@ -1073,6 +1074,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (reservation.refId.startsWith('otra:')) return
       const previous = get().reservations.find((other) => other.kind === 'entrada' && other.refId === reservation.refId && other.id !== reservation.id)
       const unpinned = previous ? unpinReservedStops(route, previous.id) : route
+      // (V103j) Lo que se ve después: sin pase, DÍAS baja hasta la parada (y la ventana del pase, una vez); con pase, el aviso con [Deshacer] si el día se ha ordenado.
+      const verLoHecho = () => {
+        if (rutaAntesDeGuardar) void import('../lib/despuesDeReservar').then((module) => module.despuesDeReservar(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation))
+      }
       // Ruta a mano (Tanda 6y): ni el motor rehace el día ni la reserva grande mueve días; la parada se queda donde la puso el viajero, con la hora de la reserva.
       if (isManualRoute(route)) {
         // (El Free Tour a mano, Tanda 6y2: la reserva crea su parada en el día de su fecha —o trae la que ya hay si el viajero cambió la fecha— y luego coge la hora y la marca.)
@@ -1081,12 +1086,23 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         if (reservation.refId === FREE_TOUR_REF) void pedirFotoDelFreeTour()
         return
       }
+      // (V103j, Eric) SIN pase: la reserva va a su día y a su hueco por hora, y nada más. Ni el motor rehace días ni una reserva grande mueve el día entero.
+      if (sinPaseParaColocar()) {
+        const tourNuevo = reservation.refId === FREE_TOUR_REF && !unpinned.days.some((day) => day.stops.some((stop) => stop.isFreeTour))
+        if (guardar(placeReservedEntrance(unpinned, reservation))) {
+          if (tourNuevo) void pedirFotoDelFreeTour()
+          else void pedirFotosDeLasReservadas()
+          verLoHecho()
+        }
+        return
+      }
       // (Tanda 10N10 §3d) El sitio ya está en el día de la fecha de la reserva: la parada se queda donde está (con la hora de su entrada) y no se pide al motor rehacer nada.
       {
         const dia = dayOfReservation(unpinned, reservation)
         // (P2a, Eric: la reserva del viajero manda) Si en ese día el sitio va solo POR FUERA (el Castillo de Sant'Angelo sin entrada), no basta con ponerle la hora: pasa al motor, que lo mete por dentro a su hora y con su marca.
         if (dia && dia.stops.some((parada) => reservation.placeNames.includes(parada.name) && parada.visitMode !== 'fuera')) {
           guardar(placeReservedEntrance(unpinned, reservation))
+          verLoHecho()
           return
         }
       }
@@ -1097,6 +1113,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (reservation.refId === FREE_TOUR_REF) {
         guardar(placeReservedEntrance(unpinned, reservation))
         if (!unpinned.days.some((day) => day.stops.some((stop) => stop.isFreeTour))) void pedirFotoDelFreeTour()
+        verLoHecho()
         return
       }
       // (V69, apartado 2) [Solo mover la entrada]: se mueven SOLO los sitios de esta reserva, cada uno a su hora (V68: todos juntos, nada repetido), sin pedir nada al motor y sin tocar los demás días. Con [Deshacer] abajo.
@@ -1145,7 +1162,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const reservedDay = dayOfReservation(route, reservation)
       if (reservedDay) {
         const holders = route.days.filter((day) => day.id !== reservedDay.id && !day.isReturnLeg && day.stops.some((stop) => reservation.placeNames.includes(stop.name))).map((day) => day.id)
-        void import('../lib/rebuildDay').then((module) => module.rehacerDiasConReservas([reservedDay.id, ...holders], { mantenerOrden: true }))
+        void import('../lib/rebuildDay').then((module) => module.rehacerDiasConReservas([reservedDay.id, ...holders], { mantenerOrden: true })).then(verLoHecho)
       }
       return
     }

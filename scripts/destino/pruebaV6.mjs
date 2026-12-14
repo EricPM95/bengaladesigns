@@ -85,6 +85,8 @@ if (BASE) {
     await app.evaluar('Promise.resolve(window.__rutaPrueba()).then(() => true)')
     await app.esp(3000)
     for (let i = 0; i < 6; i++) { const c = await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^(Siguiente|Entendido|Vale|Ahora no)$/.test((x.textContent || '').trim())); if (!b) return false; b.click(); return true })()"); if (!c) break; await app.esp(700) }
+    // (V103j) Según la hora a la que se pase, HOY abre «Hoy ya no da tiempo a todo» (una vez al día) y tapa lo que se mira: se cierra.
+    for (let i = 0; i < 12; i++) { if (await app.evaluar("(() => { const b = document.querySelector('[data-cierre-dejar], [data-cierre-entendido]'); if (!b) return false; b.click(); return true })()")) break; await app.esp(500) }
     return app
   }
   const exp = (ganada, antes, despues) => ({ ganada, antes: { exp: 700, nivel: 2, rango: 'Explorador', rango_ix: 1, estrellas: 2, leyenda_estrellas: 0, exp_en_nivel: antes, exp_para_siguiente: 500, falta: 500 - antes }, despues: { exp: 820, nivel: despues.nivel, rango: 'Explorador', rango_ix: 1, estrellas: despues.nivel, leyenda_estrellas: 0, exp_en_nivel: despues.dentro, exp_para_siguiente: 500, falta: 500 - despues.dentro }, sube_de_nivel: despues.nivel > 2 })

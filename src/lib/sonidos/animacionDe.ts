@@ -31,6 +31,7 @@ const POR_DEFECTO: Record<string, string> = {
   oculto: 'oculto',
   exp: 'exp',
   dinero: 'dinero',
+  ventana_pase: 'ventana_pase',
   tiempo_lluvia: 'tiempo_lluvia',
   tiempo_nubes: 'tiempo_nubes',
   tiempo_viento: 'tiempo_viento',
@@ -80,4 +81,4 @@ export function animacionDe(sonido: string, momentos: MomentoMinimo[] = []): str
   return POR_DEFECTO[sonido] ?? null
 }
 /** Los que suenan sueltos, sin quedarse con la animación (el estudio vuelve a lo de antes): no cambian lo que se está enseñando. */
-export const SONIDOS_EFIMEROS = ['vuelo', 'visto', 'aviso', 'dinero', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_fundador', 'exclusivo_cero', 'exclusivo_huellas', 'exclusivo_anio', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins']
+export const SONIDOS_EFIMEROS = ['vuelo', 'visto', 'aviso', 'dinero', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_fundador', 'exclusivo_cero', 'exclusivo_huellas', 'exclusivo_anio', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'ventana_pase']

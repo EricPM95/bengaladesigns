@@ -11,6 +11,8 @@ import { addDaysToIso } from './dateRange'
 import { isEmptyDay, placeExcursionIn, withExcursionOnSwitchDay } from './freeDays'
 import { isManualRoute } from './manualPlan'
 import { conSuDiaReordenado } from './reordenarReservas'
+import { colocarEnSuHora } from './colocarEnSuHora'
+import { estadoDelPaseParaPintar } from './pago'
 import { sinSitiosRepetidosDeNoche } from './reorganizarMinimo'
 import { claveDeSitio } from './sinSitiosRepetidos'
 import { catalogoEnMemoria } from './destinationPlacesApi'
@@ -316,10 +318,22 @@ export function newCampaignCode(): string {
 
 /**
  * Pone una entrada reservada en su sitio: la parada pasa al día de la fecha de la reserva (si estaba en otro) y a la hora de la entrada, y queda
- * marcada con la reserva (fijada). Las demás paradas del día no se tocan. Sin la parada en la ruta (ya no está), no cambia nada: la fila sigue
- * saliendo en Reservas.
+ * marcada con la reserva (fijada). (V103j) SIN pase, se coloca en su hueco por hora y lo demás no se reordena ni se quita (`colocarEnSuHora`); con pase (y con el cobro apagado),
+ * el día se ordena alrededor de ella (`colocarConPase`). Sin la parada en la ruta (ya no está), no cambia nada: la fila sigue saliendo en Reservas.
  */
 export function placeReservedEntrance(route: Route, reservation: Reservation): Route {
+  if (sinPaseParaColocar() && !isManualRoute(route)) {
+    const dia = reservation.kind === 'entrada' && !reservation.fueraDeRuta && !reservation.revisarHoras ? dayOfReservation(route, reservation) : null
+    return dia ? conRepetidasMarcadas(colocarEnSuHora(route, reservation, dia), reservation) : route
+  }
+  return colocarConPase(route, reservation)
+}
+
+/** (V103j) ¿Se coloca la reserva como para quien no tiene pase? Solo cuando ya se sabe que no lo tiene (con el cobro apagado, en el día de prueba o sin saberlo aún, no). */
+export const sinPaseParaColocar = (): boolean => estadoDelPaseParaPintar() === 'sin'
+
+/** Lo que hace la app CON pase (V100e): la reserva a su hora y el día ordenado alrededor. También lo usa la ventana del pase para enseñar cómo quedaría, sin cambiar nada. */
+export function colocarConPase(route: Route, reservation: Reservation): Route {
   const puesta = placeReservedEntranceUna(route, reservation)
   return conRepetidasMarcadas(conElDiaEnOrden(route, puesta, reservation), reservation)
 }

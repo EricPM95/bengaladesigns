@@ -254,6 +254,9 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
     case 'notificacion':
       // (V94b §6) La notificación con el móvil bloqueado, para la app de las tiendas (la web usa el sonido del móvil): un toque y un brillo. Provisional.
       return { id, dura: 1, premio: false, notas: [sint('toque', 0.08, { vol: 0.5 }), archivo('brillo', 0.35, 0.6)] }
+    case 'ventana_pase':
+      // (V103j) La ventana del pase: el día que se desenreda (un vuuush) y los minutos que se ganan (un brillo). Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 2, premio: false, notas: [archivo('vuelo', 0.9, 0.5), archivo('brillo', 1.45, 0.6)] }
     case 'dinero':
       // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
@@ -295,7 +298,7 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
 }
 
 /** Todas las animaciones que tienen partitura (para la prueba, la página de sonidos y el repaso). */
-export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'dorado', 'coleccion_dorados', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_fundador', 'exclusivo_cero', 'exclusivo_huellas', 'exclusivo_anio', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
+export const IDS_DE_PARTITURA: string[] = ['visto', 'aviso', 'pedazo', 'resumen_sitio', 'sello', 'coleccion', 'dorado', 'coleccion_dorados', 'emblema', 'pais', 'destino_nuevo', 'continente', 'maravilla', 'maravilla_nueva', 'patrimonio', 'viajero', 'dia_completo', 'primer_dia', 'vuelo', 'oculto', 'exp', 'dinero', 'vuelta_mundo', 'vuelta_completa', 'tu_mundo', 'llega_destino', 'antes_viaje', 'pasaporte_abre', 'mapa_pins', 'nivel', 'rango', 'oculto_brilla', 'oculto_mas_cerca', 'vuelta_viaje', 'aviso_abajo', 'aviso_arriba', 'hoja_visto', 'sorteo', 'exclusivo_fundador', 'exclusivo_cero', 'exclusivo_huellas', 'exclusivo_anio', 'tiempo_lluvia', 'tiempo_nubes', 'tiempo_viento', 'mensaje_suave', 'mensaje_urgente', 'notificacion', 'ventana_pase', 'apertura', 'escena', 'fuegos', 'sello_pasaporte', ...GRADOS_DE_MEDALLA.map((g) => `medalla_${g}`)]
 
 /** Cada partitura, en palabras (para el repaso y la página de sonidos). */
 export const EN_PALABRAS: Record<string, string> = {
@@ -318,6 +321,7 @@ export const EN_PALABRAS: Record<string, string> = {
   oculto: 'Emblema oculto, al llegar al sitio («¡Aquí se esconde un Emblema Oculto!»): dos latidos suaves y un brillo (provisional).',
   exp: 'La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse (provisional).',
   dinero: 'El dinero que vuela a la cartera del presupuesto: un vuuush corto (provisional).',
+  ventana_pase: 'La ventana del pase, cuando el día se desenreda: un vuuush y un brillo (provisional).',
   vuelta_completa: 'La meta «La vuelta al mundo» (40.075 km): los tics, un redoble, el golpe grande y un brillo (provisional).',
   tu_mundo: '«Tu mundo», al añadir los países de antes de la app: un vuuush, un brillo y un clic (provisional).',
   llega_destino: 'Un destino que llega a la app: un latido suave y un brillo (provisional).',
