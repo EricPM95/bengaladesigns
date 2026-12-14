@@ -2,6 +2,12 @@
 
 El diario de `docs/REGLAS_RUTAS.md`. Una regla nueva entra en su sitio **quitando la que contradiga**, y se apunta aquí con su fecha y con quién la pidió. Lo más nuevo, arriba.
 
+## 2026-12-14 — V103j (Eric): reservas sin pase y con pase
+
+| Cambio | Regla |
+|---|---|
+| La reserva va siempre al día elegido. Sin pase la parada entra en su hueco por hora y lo demás no se reordena ni se quita; el ordenar el día alrededor de la reserva (V100e) pasa a ser solo con pase (y con el cobro apagado), con el aviso «Hemos ordenado tu día alrededor de tu entrada · Deshacer» | 2, 11 |
+
 ## 2026-10-06 (tarde) — Respuestas del usuario a las dudas de la hoja de 15
 
 | Cambio | Regla |
