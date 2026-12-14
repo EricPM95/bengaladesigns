@@ -227,3 +227,12 @@ docs/historico/INVARIANTES_V3.md ← lo muerto (ritmos, bloques, días curados v
 - **Panteón:** misa a las 17:00 los sábados y vísperas, y a las 10:30 los domingos y festivos (son ventanas cerradas, regla 1).
 - **El 29 de junio:** horario de domingo.
 - **Viaje de 2 días sin nada marcado:** el Coliseo con el Foro y el Panteón por dentro.
+
+---
+
+## La ficha de la parada y los candados (V103h, 14-dic; no son reglas del motor, valen para todos los destinos)
+
+- **El Free Tour es una entrada más.** En los sitios que recorre, la ficha lleva SIEMPRE la pestaña «Entradas» y su número lo cuenta. La tarjeta va debajo de lo propio del sitio (entrada, «No necesitas entrada», actividades) y sola si no hay nada más; reservado, va arriba como «Tu entrada». Lo que recorre sale de los datos del destino (`default_free_tour.covers`, o `en_ficha.se_ve_en` si es solo para la ficha y no debe tocar el motor). Nota, opiniones e idioma, solo si están comprobados con fuente en `en_ficha`.
+- **Un sitio con varias colecciones abre la MISMA pantalla grande** que desde el botón de logros. Bajo el nombre del sitio desde el que se abrió, una sola de estas líneas: ya conseguida · después del viaje · sin pase · no está en la ruta · es de hoy · otro día. Nunca dice «hoy» si no lo es (`lineaDeAqui.ts`).
+- **Un candado abre DIRECTAMENTE la página del pase del destino** (`abrirAvisoPase` → `abrirPase(destino)`): no hay hoja intermedia. El porqué va escrito en el propio botón que se toca.
+- **En una columna que se desliza, ningún bloque se encoge** (clase `sin-encoger`): un bloque con `overflow: hidden` salía aplastado en el iPhone.
