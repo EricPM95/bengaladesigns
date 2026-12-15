@@ -663,7 +663,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         return t && t.modo === 'coche' ? <HistoriaEnCoche route={route} dateIso={dateIso} siguiente={siguiente} minutos={t.min} /> : null
       })()}
       {/* (V94b §3) «¿Te ha gustado?» lo que se acaba de terminar. */}
-      {conPaseOPrueba && <TarjetaMeGusta route={route} day={day} dateIso={dateIso} />}
+      {conPaseOPrueba && <TarjetaMeGusta route={route} day={day} dateIso={dateIso} llegadoA={llegadoA} ocupado={Boolean(ofrecerFoto) && !logrosActivos()} />}
       {/* (HOY3) iPhone sin instalar, primer día: «Añade JUTRIP a tu pantalla de inicio para recibir los avisos del viaje». */}
       <TarjetaInstalarAvisos dateIso={dateIso} inicioDelViaje={route.answers.dateRange?.start} conPase={!sinPase || fila?.tipo === 'hoy_es_prueba'} />
       {entradasDeHoy

@@ -64,7 +64,7 @@ export function clavesDeLaPestana(): string[] {
 export function altoDeLaPestana(): number {
   const claves = clavesDeLaPestana()
   if (claves.length === 0) return 0
-  return PADDING_DE_LA_PESTANA + PIE_DE_LA_PESTANA + claves.reduce((t, c) => t + (ALTO_DEL_HUECO[c] ?? 50), 0) + (claves.length - 1)
+  return PADDING_DE_LA_PESTANA + PIE_DE_LA_PESTANA + claves.reduce((t, c) => t + (ALTO_DEL_HUECO[c] ?? 50), 0) + (claves.length - 1) + ALTO_DEL_PLIEGUE
 }
 
 interface Estado {
@@ -250,4 +250,136 @@ export function usePestanaPresentes(): string[] {
 /** (V97c) El `bottom` (CSS) de la pestaña: el mismo de siempre del botón de los logros (con la barra de abajo del móvil y lo que haya subido para no tapar nada). */
 export function bottomDeLaPestana(alto: number | null): string {
   return alto !== null ? `${alto}px` : 'calc(env(safe-area-inset-bottom,0px) + 88px)'
+}
+
+// ── (V104e §3; Design «Botones Flotantes v2» C5 a C8) LA PESTAÑA PLEGABLE ────────────────────────────────────────────────────────────────────────────────────────────────────
+// Solo cambia esto de la pestaña: abierta, una flechita «›» abajo, dentro de ella, para plegarla; plegada, una lengüeta fina pegada al borde derecho con «‹» y tres puntitos; tocarla (o deslizarla a la izquierda) la abre.
+//  · Al BAJAR con el dedo (scroll) se pliega sola; al SUBIR vuelve a salir.
+//  · Si la pliega el viajero con la flechita, SE QUEDA plegada (también al cambiar de pantalla y al volver a abrir la app) hasta que la abra él: se guarda en el móvil (`trazo:pestana:plegada`), sin Supabase ni red.
+//  · Plegada con «Reorganizar» o el lápiz de la propuesta (el cuarto botón): puntito dorado y brillo suave en la lengüeta; al abrirla, el botón abajo como siempre (nunca los dos).
+const CLAVE_PLEGADA = 'trazo:pestana:plegada'
+/** Lo que mide la fila de la flechita «›» abajo de la pestaña abierta (px, con su rayita de arriba). */
+export const ALTO_DEL_PLIEGUE = 30
+const leerPlegada = (): boolean => {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(CLAVE_PLEGADA) === '1'
+  } catch {
+    return false
+  }
+}
+let plegadaPorElViajero = leerPlegada()
+let plegadaPorScroll = false
+/** Cuándo se abrió a mano (o la pliega el viajero): unos segundos de gracia en los que el scroll no la pliega (la persona acaba de decidir). */
+let graciaHasta = 0
+const GRACIA_MS = 1800
+const oyentesPliegue = new Set<() => void>()
+const avisarPliegue = () => oyentesPliegue.forEach((f) => f())
+
+/** ¿Está plegada ahora? (el viajero la plegó, o el scroll hacia abajo). */
+export const pestanaPlegada = (): boolean => plegadaPorElViajero || plegadaPorScroll
+export function plegarPestana(): void {
+  plegadaPorElViajero = true
+  plegadaPorScroll = false
+  graciaHasta = Date.now() + GRACIA_MS
+  try {
+    window.localStorage.setItem(CLAVE_PLEGADA, '1')
+  } catch {
+    /* sin almacenamiento: vale mientras la app esté abierta */
+  }
+  avisarPliegue()
+}
+export function abrirPestana(): void {
+  plegadaPorElViajero = false
+  plegadaPorScroll = false
+  graciaHasta = Date.now() + GRACIA_MS
+  try {
+    window.localStorage.removeItem(CLAVE_PLEGADA)
+  } catch {
+    /* sin almacenamiento */
+  }
+  avisarPliegue()
+}
+/** Solo para las pruebas (y el estudio): deja la pestaña como si no se hubiera tocado nada. */
+export function reiniciarPliegueDeLaPestana(): void {
+  plegadaPorElViajero = false
+  plegadaPorScroll = false
+  graciaHasta = 0
+  try {
+    window.localStorage.removeItem(CLAVE_PLEGADA)
+  } catch {
+    /* sin almacenamiento */
+  }
+  avisarPliegue()
+}
+export function usePestanaPlegada(): boolean {
+  return useSyncExternalStore(
+    (f) => {
+      oyentesPliegue.add(f)
+      return () => oyentesPliegue.delete(f)
+    },
+    pestanaPlegada,
+    () => false,
+  )
+}
+
+const BAJAR_PARA_PLEGAR = 28
+const SUBIR_PARA_ABRIR = 14
+const CERCA_DE_ARRIBA = 24
+/** Un scroll solo cuenta si el dedo (o la rueda) lo ha movido hace poco: el scroll que hace la app sola (ir a una tarjeta, abrir un día) no pliega nada. */
+const ENTRADA_RECIENTE_MS = 1600
+
+/**
+ * Mira el scroll de la pantalla (de cualquier lista que se desplace) y pliega la pestaña al bajar y la abre al subir. Se instala una vez (la pieza `PestanaFlotante` lo pide al montarse) y se quita al desmontarse.
+ * Pasivo y sin red: solo compara `scrollTop`. Los scrolls de dentro de una hoja o de la propia pestaña no cuentan.
+ */
+export function vigilarElScrollParaPlegar(): () => void {
+  if (typeof window === 'undefined') return () => undefined
+  const antes = new WeakMap<object, number>()
+  let entrada = 0
+  let bajado = 0
+  let subido = 0
+  const alEntrar = () => {
+    entrada = Date.now()
+  }
+  const alScroll = (e: Event) => {
+    const objetivo = e.target as Element | Document | null
+    if (!objetivo) return
+    const el = objetivo instanceof Element ? objetivo : null
+    if (el && (el.closest('[data-pestana-flotante]') || el.closest('[role="dialog"]'))) return
+    const arriba = el ? el.scrollTop : window.scrollY
+    const previo = antes.get(objetivo)
+    antes.set(objetivo, arriba)
+    if (previo === undefined) return
+    const delta = arriba - previo
+    if (delta === 0) return
+    // De los scrolls que mira, solo cuenta el movimiento del dedo o de la rueda.
+    if (Date.now() - entrada > ENTRADA_RECIENTE_MS) return
+    if (delta > 0) {
+      subido = 0
+      bajado += delta
+      if (bajado >= BAJAR_PARA_PLEGAR && arriba > CERCA_DE_ARRIBA && !plegadaPorScroll && !plegadaPorElViajero && Date.now() > graciaHasta) {
+        plegadaPorScroll = true
+        avisarPliegue()
+      }
+    } else {
+      bajado = 0
+      subido += -delta
+      if ((subido >= SUBIR_PARA_ABRIR || arriba <= CERCA_DE_ARRIBA) && plegadaPorScroll) {
+        plegadaPorScroll = false
+        avisarPliegue()
+      }
+    }
+  }
+  window.addEventListener('scroll', alScroll, { capture: true, passive: true })
+  window.addEventListener('touchmove', alEntrar, { capture: true, passive: true })
+  window.addEventListener('touchstart', alEntrar, { capture: true, passive: true })
+  window.addEventListener('wheel', alEntrar, { capture: true, passive: true })
+  window.addEventListener('keydown', alEntrar, { capture: true, passive: true })
+  return () => {
+    window.removeEventListener('scroll', alScroll, { capture: true })
+    window.removeEventListener('touchmove', alEntrar, { capture: true })
+    window.removeEventListener('touchstart', alEntrar, { capture: true })
+    window.removeEventListener('wheel', alEntrar, { capture: true })
+    window.removeEventListener('keydown', alEntrar, { capture: true })
+  }
 }

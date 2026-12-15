@@ -5,6 +5,8 @@
 
 // (6-nov, ARREGLO_FOTOS_VIAJE: v2 tira las copias de fotos de antes, que podían ser las viejas de una foto cambiada con el mismo nombre.)
 const CACHE = 'trazo-web-v2'
+// (V104e) Los «Me ha gustado» pulsados en una notificación con la app cerrada se apuntan aquí (una entrada por sitio) y la app los da al abrirse (src/lib/meGustaDesdeAviso.ts). No es una copia de la web: nunca se borra al renovar el worker.
+const CAJITA_DE_ME_GUSTA = 'trazo-megusta'
 const ENLOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname) && !self.location.search.includes('cache=1')
 const CARPETAS = ['/icons/', '/marca/', '/logros/', '/medalla/', '/marcos/', '/fotos/', '/pelicula/', '/sonidos/']
 
@@ -30,7 +32,7 @@ self.addEventListener('activate', (evento) =>
   evento.waitUntil(
     caches
       .keys()
-      .then((claves) => Promise.all(claves.filter((c) => c !== CACHE).map((c) => caches.delete(c))))
+      .then((claves) => Promise.all(claves.filter((c) => c !== CACHE && c !== CAJITA_DE_ME_GUSTA).map((c) => caches.delete(c))))
       .catch(() => undefined)
       .then(() => self.clients.claim()),
   ),
@@ -94,12 +96,31 @@ self.addEventListener('push', (evento) => {
   } catch (e) {
     /* sin datos */
   }
-  evento.waitUntil(self.registration.showNotification(datos.titulo, { body: datos.cuerpo, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: datos.url }, ...(datos.tag ? { tag: datos.tag } : {}) }))
+  // (V104e) «¿Qué te ha parecido…?» solo se avisa si la app está CERRADA: con la app a la vista, la tarjeta de HOY ya la pregunta y la notificación sobra.
+  const mostrar = () => self.registration.showNotification(datos.titulo, { body: datos.cuerpo, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: datos.url, megusta: datos.megusta ?? null }, ...(datos.tag ? { tag: datos.tag } : {}), ...(Array.isArray(datos.acciones) && datos.acciones.length ? { actions: datos.acciones } : {}) })
+  if (datos.megusta) {
+    evento.waitUntil(
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => (ventanas.some((v) => v.visibilityState === 'visible') ? undefined : mostrar())),
+    )
+    return
+  }
+  evento.waitUntil(mostrar())
 })
 
 // Al tocar el aviso se abre la app con la campanita abierta en ese aviso (`/?aviso=ID`); los avisos del viaje (HOY3, `/?hoy=1`) abren HOY. Si la app ya está abierta, se le dice por mensaje y no se recarga.
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close()
+  // (V104e) El botón «❤ Me ha gustado»: no abre la app; apunta el «me gusta» en la cajita del móvil y la app lo da la próxima vez que se abra. (Sin botones —iPhone—, el toque abre la app con la tarjeta.)
+  const megusta = evento.notification.data && evento.notification.data.megusta
+  if (evento.action === 'megusta' && megusta && megusta.destino && megusta.sitio) {
+    evento.waitUntil(
+      caches
+        .open(CAJITA_DE_ME_GUSTA)
+        .then((c) => c.put(new Request('/__megusta?' + new URLSearchParams({ d: megusta.destino, s: megusta.sitio }).toString()), new Response('1')))
+        .catch(() => undefined),
+    )
+    return
+  }
   const url = (evento.notification.data && evento.notification.data.url) || '/'
   const parametros = new URL(url, self.location.origin).searchParams
   const id = parametros.get('aviso')

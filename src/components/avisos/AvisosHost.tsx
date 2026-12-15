@@ -69,8 +69,11 @@ function Encendido() {
     void cargar().then(() => {
       if (delAviso) abrir(delAviso)
     })
+    // (V104e §2) Los «Me ha gustado» pulsados en una notificación con la app cerrada se dan ahora, por la vía de siempre.
+    void import('../../lib/meGustaDesdeAviso').then((m) => m.aplicarMeGustaPendientes())
     const alVolver = () => {
       if (document.visibilityState === 'visible') void unaSolaVez('avisos', () => cargar(), 20_000)
+      if (document.visibilityState === 'visible') void import('../../lib/meGustaDesdeAviso').then((m) => m.aplicarMeGustaPendientes())
     }
     document.addEventListener('visibilitychange', alVolver)
     // El aviso del móvil con la app ya abierta: el service worker avisa por mensaje.

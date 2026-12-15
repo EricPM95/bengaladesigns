@@ -208,3 +208,25 @@ export const ESPERA = {
 function empiezaEn(destino, dias) {
   return dias === 1 ? `Tu viaje a ${destino} empieza mañana.` : `Tu viaje a ${destino} empieza en ${dias} días.`
 }
+
+/* ---------------------------------------------------------------- §3.11 (V104e) «¿Qué te ha parecido…?» con la app CERRADA
+   Como mucho 1 al día (dentro de las 3 preguntas del día), unos 10 minutos después de [He terminado], solo si la app está cerrada y el corazón aún no está lleno. Lleva el botón «❤ Me ha gustado», que da el «me gusta» sin abrir la app
+   (Android y ordenador; el iPhone no enseña botones en las notificaciones: el toque abre la app con la tarjeta). El texto de la tarjeta de HOY es el de `src/lib/textosCompanero.ts` › ME_GUSTA; aquí, el de la notificación. */
+export const ME_GUSTA = {
+  boton: '❤ Me ha gustado',
+  accion: 'megusta',
+  /** `sitio` ya con su artículo («el Coliseo»); `restaurante` = una comida. `plural`: «los Jameos». Una persona o grupo. */
+  titulo: (grupo, sitio, { restaurante = false, plural = false } = {}) => (restaurante ? `¿Qué tal en ${sitio}?` : `¿Qué ${g(grupo, 'os', 'te')} ${plural ? 'han' : 'ha'} parecido ${sitio}?`),
+  cuerpo: 'Tu corazón ayuda a otros viajeros a elegir.',
+}
+
+/** Lo que manda el servidor: título, frase, el botón y a qué sitio va el «me gusta». Nunca más de `MAX_LETRAS` en la frase. */
+export function avisoDeMeGusta(grupo, { sitio, destino, nombre, restaurante = false, plural = false }) {
+  return {
+    titulo: ME_GUSTA.titulo(grupo, sitio, { restaurante, plural }),
+    cuerpo: ME_GUSTA.cuerpo,
+    tag: `gusta:${destino}:${nombre}`,
+    acciones: [{ action: ME_GUSTA.accion, title: ME_GUSTA.boton }],
+    megusta: { destino, sitio: nombre },
+  }
+}

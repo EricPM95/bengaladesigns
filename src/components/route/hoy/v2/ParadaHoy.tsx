@@ -54,6 +54,7 @@ import { BotonCambiarPlan, D_RELOJ, Opcion } from './CambiarPlan'
 import { AvisoMasTiempo } from './MasTiempo'
 import { BOTON_CLARO, BOTON_ORO, DORADO } from '../../../ui/botonesOro'
 import { HojaActivaUbicacion } from './HojaActivaUbicacion'
+import { useMeGusta } from '../../../../lib/useMeGusta'
 import { origenDelAlojamiento } from '../../../../lib/tuAlojamiento'
 import { paradaDesdeLaSalida, salidaSinAlojamiento } from '../../../../lib/salidaSinAlojamiento'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
@@ -248,6 +249,36 @@ export function CajaDeParada({ icono, trazo, etiqueta, grande, tono = 'negro', s
       {(sub || !compacta) && <span data-caja-sub className="text-[11px] font-medium leading-[1.3]" style={{ color: COLOR_CAJA[subTono] }}>{sub}</span>}
       {extra}
     </div>
+  )
+}
+
+/**
+ * (V104e §2; Design «HOY Tres Piezas» G3) EL CORAZÓN DE LA FILA DE ICONOS (parada y comidas): vacío (borde rosa) y, al tocarlo, lleno de rojo con un latido; otro toque lo quita. Es el MISMO «me gusta» de siempre (`useMeGusta`: la ficha, EXPLORAR y la pregunta
+ * de después de [He terminado] lo ven al instante). Solo sale con el sitio en el catálogo del destino (sin él no hay cuenta que dar). Consultas a Supabase: ninguna nueva (la cuenta que ya baja `useMeGustaStore`, una vez por destino y sesión).
+ */
+export function BotonMeGusta({ destino, nombre, alto = 78, conTexto = true }: { destino: string; nombre: string; alto?: number; conTexto?: boolean }) {
+  const g = useMeGusta(destino, nombre)
+  const [late, setLate] = useState(0)
+  if (!g.enCatalogo) return null
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!g.marcado) setLate((n) => n + 1)
+        g.alternar()
+      }}
+      aria-pressed={g.marcado}
+      aria-label={g.marcado ? `Quitar me gusta de ${displayStopName(nombre)}` : `Me gusta ${displayStopName(nombre)}`}
+      data-hoy-icono="me-gusta"
+      data-marcado={g.marcado ? '1' : undefined}
+      className={`relative flex flex-none items-center justify-center rounded-[18px] ${conTexto ? 'flex-col gap-[7px]' : ''}`}
+      style={{ ...BOTON_CLARO, width: conTexto ? 66 : 54, height: alto, border: `1px solid ${g.marcado ? 'rgba(194,50,90,.7)' : 'rgba(194,50,90,.4)'}`, color: '#C2325A' }}
+    >
+      <span key={late} className={late > 0 ? 'corazon-latido' : undefined} style={{ display: 'inline-flex' }}>
+        <Icono nombre="gusta" size={conTexto ? 24 : 24} grosor={1.9} relleno={g.marcado} />
+      </span>
+      {conTexto && <span data-boton-nombre className="px-1 text-center text-[12.5px] font-bold leading-[1.15]" style={{ color: '#4A3510' }}>Me gusta</span>}
+    </button>
   )
 }
 
@@ -548,6 +579,8 @@ export function TarjetaParada(p: PropsParada) {
               <BotonIcono icono="ojo" etiqueta="Qué vas a ver" dato="que-vas-a-ver" texto="Qué ver" onClick={p.onQueVasAVer} />
               {historia.hay && <BotonIcono icono={historia.estado === 'hablando' ? 'pausa' : 'altavoz'} etiqueta={historia.estado === 'parado' ? 'Escuchar historia' : historia.estado === 'hablando' ? 'Pausar la historia' : 'Seguir con la historia'} dato="escuchar" texto={historia.estado === 'hablando' ? 'Pausar historia' : 'Escuchar historia'} candado={historia.candado} sonando={!historia.candado && historia.estado !== 'parado'} onClick={alEscuchar} />}
               {reservaSiguiente && <BotonIcono icono="reservas" etiqueta="Tu entrada" dato="entrada" texto="Tu entrada" onClick={() => setVerEntrada((v) => !v)} />}
+              {/* (V104e §2) Ya está allí: el corazón, vacío; al tocarlo, rojo y lleno. */}
+              <BotonMeGusta destino={route.destination} nombre={siguiente.name} />
               <BotonIcono icono="camara" etiqueta="Haz tu foto" dato="haz-tu-foto" texto="Hacer foto" oro onClick={hacerFoto} />
             </div>
             {verEntrada && reservaSiguiente && <TuEntradaEnHoy route={route} reserva={reservaSiguiente} />}

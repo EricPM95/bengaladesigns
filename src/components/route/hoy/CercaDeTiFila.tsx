@@ -12,6 +12,7 @@ import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { EstilosDelVisto } from '../../logros/visto/Hojas'
 import { AVISO_GASOLINERAS_NORTE } from './CercaDeTi'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
+import { BuscarMasEnGoogleMaps, CorazonDeLista } from '../../ui/CorazonDeLista'
 
 /**
  * «CERCA DE TI» EN HOY (Tanda HOY1, K5 a K8; Design «Hoy Estados», apartado 04). La fila fija debajo de la tarjeta de la siguiente parada.
@@ -207,6 +208,7 @@ function HojaCerca({ clave, route, origenRespaldo, onCerrar }: { clave: ClaveCer
                   {f.extra ? ` · ${f.extra}` : ''}
                 </span>
               </span>
+              {clave === 'comer' && <CorazonDeLista destino={route.destination} nombre={f.nombre} />}
               <span className="flex flex-none items-center gap-[5px]" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FBF3E2', border: '1px solid rgba(181,138,46,.55)', font: "700 12px 'Geist'", color: '#4A3510' }}>
                 <Trazo d={ICONOS.mapa} tam={14} color="#4A3510" grosor={2} />
                 Maps
@@ -214,6 +216,8 @@ function HojaCerca({ clave, route, origenRespaldo, onCerrar }: { clave: ClaveCer
               <Trazo d={ICONOS.derecha} tam={16} color="rgba(28,34,48,.35)" />
             </a>
           ))}
+          {/* (V104e §1) Solo «Comer cerca» (restaurantes): la búsqueda en Google Maps, tras una línea fina. */}
+          {clave === 'comer' && filas !== null && <BuscarMasEnGoogleMaps href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `restaurantes cerca de ${origen ? `${origen.lat},${origen.lng}` : route.destination}` }).toString()}`} datos="cerca-comer-mapa" />}
         </div>
       </div>
     </div>,

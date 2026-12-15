@@ -506,7 +506,7 @@ html[data-teclado] [data-hoja-cabecera] {
 
 /* (V97e) La pestaña oscura de los botones flotantes NO sale sobre las pantallas completas de logros (Resumen del día y del viaje, «Tus logros en…», «Todos mis logros», fichas, [Volver a ver], «La vuelta al mundo», pasaporte…):
    se esconde en cuanto la pantalla está en el árbol (sin esperar a la medición de `flotantes.ts`, que va por intervalos y no veía una pantalla que entra con fundido). La pestaña en sí no se toca. */
-body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-resumen-sin-logros], [data-hoja-logros], [data-ficha-del-resumen], [data-ficha-de-la-hoja], [data-volver-a-ver-pantalla]) [data-pestana-flotante] {
+body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-resumen-sin-logros], [data-hoja-logros], [data-ficha-del-resumen], [data-ficha-de-la-hoja], [data-volver-a-ver-pantalla]) [data-pestana-flotante], body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia], [data-resumen-sin-logros], [data-hoja-logros], [data-ficha-del-resumen], [data-ficha-de-la-hoja], [data-volver-a-ver-pantalla]) [data-pestana-lengueta] {
   display: none !important;
 }
 
@@ -517,3 +517,24 @@ body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia
 
 /* (V103h §4) En una columna que se desliza, ningún bloque se encoge: uno con `overflow: hidden` se aplastaba y salía cortado (la tarjeta del pase al final de «Tus logros en Roma», en el iPhone). */
 .sin-encoger > * { flex-shrink: 0; }
+
+/* (V104e §2) El latido del corazón de «me gusta» (HOY): se llena de rojo con un latido. Con «reducir movimiento», sin animar. */
+@keyframes corazon-latido {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.38); }
+  55% { transform: scale(0.94); }
+  78% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.corazon-latido {
+  animation: corazon-latido 0.55s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corazon-latido { animation: none; }
+}
+
+/* (V104e §3) El brillo suave de la lengüeta de la pestaña plegada cuando hay «Reorganizar» o el lápiz esperando. Con «reducir movimiento», sin animar (el brillo queda fijo). */
+@keyframes lengueta-brillo {
+  0%, 100% { box-shadow: -6px 8px 16px -8px rgba(10, 14, 24, 0.6), 0 0 8px 1px rgba(243, 213, 154, 0.35); }
+  50% { box-shadow: -6px 8px 16px -8px rgba(10, 14, 24, 0.6), 0 0 18px 4px rgba(243, 213, 154, 0.7); }
+}

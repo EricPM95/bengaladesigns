@@ -594,7 +594,8 @@ export const ME_GUSTA = {
     { id: 'gusta_tal', texto: `¿Qué tal en ${r}?` },
     { id: 'gusta_repetir', texto: `¿${g(v, 'Repetiríais', 'Repetirías')} en ${r}?` },
   ],
-  apuntado: (v: Voz) => `¡Apuntado! ${g(v, 'Ayudáis', 'Ayudas')} a otros viajeros a elegir.`,
+  /** (V104e, Design «HOY Tres Piezas» G3) La única línea gris de debajo. Ya no hay «¡Apuntado!» ni «Toca el corazón si te ha gustado»: al tocar el corazón, late y la tarjeta se va al momento. */
+  ayuda: 'Tu corazón ayuda a otros viajeros a elegir',
 }
 
 export const CALOR = {

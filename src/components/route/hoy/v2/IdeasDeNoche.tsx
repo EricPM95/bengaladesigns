@@ -13,6 +13,7 @@ import { useDestinationPool } from '../../../../lib/useDestinationPool'
 import { useVoz } from '../../../../lib/useVoz'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
 import { Icono } from '../../../ui/Icono'
+import { CorazonDeLista } from '../../../ui/CorazonDeLista'
 import { ImagenComida } from '../../../ui/ImagenComida'
 import { Cruz, HojaV2 } from './HojasV2'
 import { FotoDeSitio } from './RetoDelDia'
@@ -70,14 +71,14 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
             {ideas.map((idea) => {
               if (idea.tipo === 'tu_cena')
                 return (
-                  <Fila key="cena" tipo="tu_cena" foto={<ImagenComida tipo="cenar" tam={58} />} clase="TU CENA" nombre={displayStopName(idea.nombre)} linea={aTantos(idea.minutos)}>
+                  <Fila key="cena" tipo="tu_cena" foto={<ImagenComida tipo="cenar" tam={58} />} clase="TU CENA" nombre={displayStopName(idea.nombre)} linea={aTantos(idea.minutos)} corazon={idea.nombre} destino={route.destination}>
                     {ir(idea.coordinates)}
                   </Fila>
                 )
               if (idea.tipo === 'cenar_cerca') {
                 const r = idea.restaurante
                 return (
-                  <Fila key="cenar" tipo="cenar_cerca" foto={<ImagenComida tipo="cenar" tam={58} />} clase="CENAR CERCA" nombre={r.nombre} linea={[aTantos(r.minutos), r.cierraMin != null ? `abierto hasta las ${aHora(r.cierraMin)}` : null].filter(Boolean).join(' · ')}>
+                  <Fila key="cenar" tipo="cenar_cerca" foto={<ImagenComida tipo="cenar" tam={58} />} clase="CENAR CERCA" nombre={r.nombre} linea={[aTantos(r.minutos), r.cierraMin != null ? `abierto hasta las ${aHora(r.cierraMin)}` : null].filter(Boolean).join(' · ')} corazon={r.nombre} destino={route.destination}>
                     {ir(r.coordinates)}
                   </Fila>
                 )
@@ -93,6 +94,7 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
                         <b className="text-[14.5px] leading-[1.2]">{idea.nombre}</b>
                         <span data-noche-paseo-linea className="text-[12.5px] font-medium leading-[1.35] text-[#1C2230]/65">{NOCHE.paseo(idea.paradas.length, idea.minutos, lugarCon('en', sinNocheVisible(primera.lugar)), enCoche)}</span>
                       </span>
+                      <CorazonDeLista destino={route.destination} nombre={primera.lugar} />
                     </span>
                     <button type="button" onClick={() => anadir(idea)} data-noche-anadir className="flex h-11 items-center justify-center gap-1.5 rounded-xl text-[13.5px] font-bold" style={BOTON_CLARO}>
                       <Icono nombre="anadir" size={15} grosor={2} />
@@ -103,7 +105,7 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
               }
               const e = idea.experiencia
               return (
-                <Fila key={idea.tipo} tipo={idea.tipo} foto={<FotoDeSitio nombre={e.lugar} ciudad={route.destination} alto={58} ancho={58} radio={14} />} clase={idea.tipo === 'mirador' ? 'MIRADOR' : 'EXPERIENCIA NOCTURNA'} nombre={sinNocheVisible(e.nombre)} linea={aTantos(idea.minutos)}>
+                <Fila key={idea.tipo} tipo={idea.tipo} foto={<FotoDeSitio nombre={e.lugar} ciudad={route.destination} alto={58} ancho={58} radio={14} />} clase={idea.tipo === 'mirador' ? 'MIRADOR' : 'EXPERIENCIA NOCTURNA'} nombre={sinNocheVisible(e.nombre)} linea={aTantos(idea.minutos)} corazon={e.lugar} destino={route.destination}>
                   {ir(e.coordinates)}
                 </Fila>
               )
@@ -115,7 +117,7 @@ export function IdeasDeNoche({ route, day, dateIso, ahoraMin, origen, ubicacion,
   )
 }
 
-function Fila({ tipo, foto, clase, nombre, linea, children }: { tipo: string; foto: ReactNode; clase: string; nombre: string; linea: string | null; children: ReactNode }) {
+function Fila({ tipo, foto, clase, nombre, linea, corazon, destino, children }: { tipo: string; foto: ReactNode; clase: string; nombre: string; linea: string | null; /** (V104e §1) El sitio cuyo «me gusta» se enseña (el nombre del catálogo). */ corazon: string; destino: string; children: ReactNode }) {
   return (
     <div data-noche-fila={tipo} className="flex flex-none items-center gap-3 rounded-[18px] p-2.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)' }}>
       {foto}
@@ -124,6 +126,7 @@ function Fila({ tipo, foto, clase, nombre, linea, children }: { tipo: string; fo
         <b className="text-[14.5px] leading-[1.2]">{nombre}</b>
         {linea && <span className="text-[12.5px] font-medium leading-[1.35] text-[#1C2230]/65">{linea}</span>}
       </span>
+      <CorazonDeLista destino={destino} nombre={corazon} />
       {children}
     </div>
   )

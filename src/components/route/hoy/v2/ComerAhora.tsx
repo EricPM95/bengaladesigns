@@ -18,7 +18,7 @@ import { useDestinationPool } from '../../../../lib/useDestinationPool'
 import { StopsMapView, type StopsMapMarker } from '../../../map/StopsMapView'
 import { Icono } from '../../../ui/Icono'
 import { AvisoPlanActualizado, BotonCambiarPlan, HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
-import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, RecuadroDeUbicacion, TARJETA_PARADA } from './ParadaHoy'
+import { BotonMeGusta, CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, RecuadroDeUbicacion, TARJETA_PARADA } from './ParadaHoy'
 import { ImagenComida } from '../../../ui/ImagenComida'
 import { HojaV2 } from './HojasV2'
 import { BOTON_ORO, BOTON_CLARO } from '../../../ui/botonesOro'
@@ -26,6 +26,7 @@ import { contraer } from '../../../../lib/articulos'
 import { contarMensaje } from '../../../../lib/topeCompanero'
 import { esFamilia } from '../../../../lib/cuentaDelViaje'
 import { minutosDe } from '../../../../lib/hoyParada'
+import { BuscarMasEnGoogleMaps, CorazonDeLista } from '../../../ui/CorazonDeLista'
 import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { platosParaPedir } from '../../../../lib/quePedir'
 import { fraseDeComer, pide } from '../../../../lib/textosCompanero'
@@ -186,6 +187,7 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
                     <span data-comer-abierto className="text-[12px] font-semibold" style={{ color: 'oklch(0.38 0.1 150)' }}>{r.cierraMin != null ? `Abierto hasta las ${aHora(r.cierraMin, false)}` : 'Abierto ahora'}</span>
                   )}
                 </span>
+                <CorazonDeLista destino={route.destination} nombre={r.nombre} />
                 {!noAbiertos && (
                   <button type="button" onClick={(e) => { e.stopPropagation(); irAqui(r) }} data-comer-ir-aqui className="zona-toque flex h-[34px] flex-none items-center rounded-xl px-3 text-[12.5px] font-bold" style={BOTON_ORO}>
                     Elegir
@@ -200,6 +202,8 @@ export function HojaComerAhora({ route, day, dateIso, siguiente, ubicacion, enCo
               Ver todos en Explorar
             </button>
           )}
+          {/* (V104e §1) Tras una línea fina, la búsqueda en Google Maps (lo que cerca de ti no sale en nuestra lista). */}
+          {resolved && <BuscarMasEnGoogleMaps href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${esCena ? 'restaurantes' : sub === 'cafe' ? 'cafés' : 'restaurantes'} cerca de ${origen ? `${origen.lat},${origen.lng}` : route.destination}` }).toString()}`} datos="comer-mapa" />}
         </div>
       </HojaV2>
       {textoVuelta && <AvisoPlanActualizado texto={textoVuelta} conDeshacer={false} />}
@@ -339,10 +343,14 @@ function TarjetaDeComidaBase({ route, day, dateIso, meal, siguiente, ubicacion, 
             )}
           </div>
           {llegado ? (
-            <button type="button" onClick={onHecha} data-hoy-comida-terminado className="flex h-[54px] items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold text-white" style={{ background: 'linear-gradient(180deg,#3E9A5E,#2B7F45)', boxShadow: '0 10px 16px -12px rgba(30,100,60,.8),inset 0 1px 0 rgba(255,255,255,.25)' }}>
-              <Icono nombre="hecho" size={17} grosor={2.4} />
-              He terminado
-            </button>
+            <div className="flex gap-[9px]">
+              {/* (V104e §2) Ya está en el restaurante: el corazón junto a [He terminado]. */}
+              {sitio && <BotonMeGusta destino={route.destination} nombre={sitio.name} alto={54} conTexto={false} />}
+              <button type="button" onClick={onHecha} data-hoy-comida-terminado className="flex h-[54px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-[15px] font-bold text-white" style={{ background: 'linear-gradient(180deg,#3E9A5E,#2B7F45)', boxShadow: '0 10px 16px -12px rgba(30,100,60,.8),inset 0 1px 0 rgba(255,255,255,.25)' }}>
+                <Icono nombre="hecho" size={17} grosor={2.4} />
+                He terminado
+              </button>
+            </div>
           ) : (
             <>
               <RecuadroDeUbicacion zona={zonaUbicacion} destino={route.destination} ubicacionEstado={ubicacionEstado} pedirUbicacion={pedirUbicacion} onLlegado={sitio ? () => setForzada(true) : undefined} nombre={nombre ?? 'el restaurante'} textoSin={sitio ? undefined : 'Sin tu ubicación, te enseñamos los de cerca de tu última parada'} />

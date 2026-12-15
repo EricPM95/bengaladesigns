@@ -233,7 +233,7 @@ export function TiempoDeEjemplo({ tipo }: { tipo: TipoDeTiempo }): ReactNode {
 export function MensajeDeEjemplo({ cual }: { cual: 'mensaje_suave' | 'mensaje_urgente' | 'notificacion' }): ReactNode {
   return (
     <div data-visor-mensaje={cual} style={{ position: 'fixed', inset: 0, background: '#F5EFE4', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, padding: 18 }}>
-      {cual === 'mensaje_suave' && <FilaMeGusta frase={ME_GUSTA.sitio(VOZ_DE_EJEMPLO, 'el Panteón')[0].texto} gracias={null} onCorazon={() => undefined} onCerrar={() => undefined} />}
+      {cual === 'mensaje_suave' && <FilaMeGusta frase={ME_GUSTA.sitio(VOZ_DE_EJEMPLO, 'el Panteón')[0].texto} onCorazon={() => undefined} onCerrar={() => undefined} />}
       {cual === 'mensaje_urgente' && <FilaDeAviso tono="rojo" icono={D_AVISO.reloj} titulo="Si no sales ya, no llegas a tu entrada de las 11:00 en el Coliseo" boton={{ texto: 'Ver solución', onClick: () => undefined }} />}
       {cual === 'notificacion' && (
         <div style={{ borderRadius: 18, padding: '14px 16px', background: '#FFFDF8', boxShadow: '0 14px 26px -18px rgba(28,34,48,.6)', color: '#1C2230', display: 'flex', flexDirection: 'column', gap: 4 }}>

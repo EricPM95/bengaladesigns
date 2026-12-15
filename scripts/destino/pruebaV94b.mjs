@@ -87,7 +87,7 @@ const poner = async (a, p) => {
 const limpiar = async (a) => {
   await a.evaluar(`(async () => { ${R}.getState().setMode('explore'); return true })()`)
   await a.esp(600)
-  await a.evaluar("(() => { Object.keys(localStorage).filter((k) => /^trazo:(companero|buenos|frases|ganchos|historia|opinion|calor|mensaje|aviso)/.test(k)).forEach((k) => localStorage.removeItem(k)); return true })()")
+  await a.evaluar("(() => { delete window.__adelantoOpinionMs; Object.keys(localStorage).filter((k) => /^trazo:(companero|buenos|frases|ganchos|historia|opinion|calor|mensaje|aviso)/.test(k)).forEach((k) => localStorage.removeItem(k)); return true })()")
 }
 const paradasDe = (v, n) => v.ev(`(async () => { const K = await import('/src/lib/stopKind.ts'); const r = ${R}.getState().route; const d = r.days.find((x) => x.dayNumber === ${n}); return K.numberedStopsOf(d).map((s) => ({ id: s.id, n: s.name, t: s.time, lat: s.coordinates?.lat, lng: s.coordinates?.lng })) })()`)
 const diaDe = (v, nombre) => v.ev(`${R}.getState().route.days.find((d) => d.stops.some((s) => s.name === ${JSON.stringify(nombre)}))?.dayNumber ?? null`)
@@ -194,16 +194,21 @@ async function parteRoma() {
     await a.esp(600)
     await clic('[data-hoy-he-terminado]')
     await a.esp(2500)
+    // (V104e) La pregunta ya NO sale al momento: sale unos 10 min después, la última y sin nada encima.
+    await abrirZona(a)
+    debe(!(await hay('[data-hoy-gusta]')), 'g1-no-al-momento', 'justo después de [He terminado] no sale (V104e)')
+    await a.evaluar("(() => { window.__adelantoOpinionMs = 10.5 * 60000; window.dispatchEvent(new Event('trazo:opinion-cambia')); return true })()")
+    await a.esp(1200)
+    for (let i = 0; i < 8; i++) { const hubo = await a.evaluar("(() => { const d = document.querySelector('[role=dialog][aria-modal=true]'); if (!d) return false; const b = [...d.querySelectorAll('button')].find((x) => /^(Saltar|Seguir|Cerrar|Entendido|Vale)$/.test((x.textContent || '').trim()) || x.getAttribute('aria-label') === 'Cerrar'); if (!b) return false; b.click(); return true })()"); if (!hubo) break; await a.esp(900) }
     await abrirZona(a)
     const g = await texto('[data-hoy-gusta]')
     debe(/Coliseo/.test(g) && (await hay('[data-hoy-gusta][data-sitio="Coliseo"]')) && (await hay('[data-gusta-corazon]')), 'g1-con-el-sitio', g || (await texto(ZONA)))
     await foto(a, '4_g1_te_ha_gustado', '[data-hoy-gusta]')
     await clic('[data-gusta-corazon]')
+    await a.esp(120)
+    debe((await hay('[data-hoy-gusta="apuntado"]')) && !/Apuntado/.test(await texto('[data-hoy-gusta]')), 'g1-apuntado', 'el corazón se llena y ya no dice «¡Apuntado!» (V104e)')
     await a.esp(900)
-    debe(/¡Apuntado!/.test(await texto('[data-hoy-gusta]')), 'g1-apuntado', await texto('[data-hoy-gusta]'))
-    await foto(a, '5_g1_apuntado', '[data-hoy-gusta]')
-    await a.esp(4500)
-    debe(!(await hay('[data-hoy-gusta]')), 'g1-se-va-sola', 'fuera')
+    debe(!(await hay('[data-hoy-gusta]')), 'g1-se-va-sola', 'la tarjeta se va al momento (V104e)')
     // El tope: 3 al día.
     await limpiar(a)
     await a.evaluar(`(async () => { const st = ${R}.getState(); const ini = st.route.answers.dateRange.start; const iso = new Date(new Date(ini + 'T12:00:00Z').getTime() + (${n} - 1) * 86400000).toISOString().slice(0, 10); window.__iso = iso; return true })()`)
@@ -215,6 +220,8 @@ async function parteRoma() {
     await a.esp(600)
     await clic('[data-hoy-he-terminado]')
     await a.esp(2500)
+    await a.evaluar("(() => { window.__adelantoOpinionMs = 10.5 * 60000; window.dispatchEvent(new Event('trazo:opinion-cambia')); return true })()")
+    await a.esp(1200)
     await abrirZona(a)
     debe(!(await hay('[data-hoy-gusta]')), 'g1-maximo-tres', 'la cuarta no sale')
 

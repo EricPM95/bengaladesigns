@@ -112,7 +112,7 @@ async function parteDeLaPestana(ancho) {
     debe(t3?.redondosSueltos === 0, 'sin-redondos', 'ya no queda ningún botón redondo suelto (position fixed)')
     debe(t3?.copa && t3.medalla === null, 'copa-al-empezar', 'sin ninguna medalla: arriba va la copa')
     debe(Object.values({ l: t3?.logros, c: t3?.camara, a: t3?.aviso }).every((b) => b && b.h >= 44 && b.w >= 44), 'toque-44', `cada botón mide 44 px o más (${[t3?.logros, t3?.camara, t3?.aviso].map((b) => `${b?.w}x${b?.h}`).join(', ')})`)
-    debe(t3 && t3.h === 12 + 50 + 54 + 46 + 2 + 2, 'alto-3', `la pestaña de tres mide lo de Design: 6+50+1+54+1+46+6, más el borde fino de arriba y de abajo (${t3?.h})`)
+    debe(t3 && t3.h === 12 + 50 + 54 + 46 + 2 + 2 + 30, 'alto-3', `la pestaña de tres mide lo de Design: 6+50+1+54+1+46+6, más el borde fino de arriba y de abajo y (V104e) la fila de la flechita de plegar (1+29) (${t3?.h})`)
     await foto('pestana_3_copa')
 
     // — La medalla en vez de la copa —
@@ -168,7 +168,7 @@ async function parteDeLaPestana(ancho) {
     const t4 = await J(MIDE)
     debe(t4 && t4.n === '4' && t4.botones === 'logros,camara,aviso,reorganizar', 'cuatro-botones', `con «Reorganizar» la pestaña crece a cuatro: ${t4?.botones}`)
     debe(t4?.reorg?.dentro && t4.aviso.b <= t4.reorg.t + 2 && t4.reorg.h >= 44 && t4.lapiz === null, 'reorganizar-abajo', 'Reorganizar va abajo del todo, debajo del aviso, y no sale el lápiz a la vez')
-    debe(t4 && t4.h === 12 + 50 + 54 + 46 + 50 + 3 + 2, 'alto-4', `la pestaña de cuatro mide lo de Design (${t4?.h})`)
+    debe(t4 && t4.h === 12 + 50 + 54 + 46 + 50 + 3 + 2 + 30, 'alto-4', `la pestaña de cuatro mide lo de Design más la fila de la flechita de plegar (V104e) (${t4?.h})`)
     debe(t4 && t3 && t4.b === t3.b && t4.h > t3.h, 'crece-hacia-arriba', 'al aparecer el cuarto, la pestaña crece hacia arriba y su borde de abajo no se mueve')
     await foto('pestana_4_reorganizar')
 

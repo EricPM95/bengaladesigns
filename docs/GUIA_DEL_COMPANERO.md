@@ -248,10 +248,12 @@
 - Botón claro [Añadir a hoy] (lo pone como lo siguiente; si mueve el día más de 15 min, antes «Así queda tu tarde»).
 
 ### 3.11 ¿Te ha gustado? (los «me gusta»)
-- **Cuándo:** después de [He terminado] en un sitio (también los que no son imprescindibles) y al acabar una comida o cena en un restaurante. **Como mucho 2 o 3 al día**, sin repetir sitio. Cómo se ve, lo dibuja Design.
+- **Cuándo (V104e, Eric, 15-dic; Design «HOY Tres Piezas» G3):** la pregunta sale **la última**, unos **10 minutos después de [He terminado]** en un sitio (también los que no son imprescindibles) o al acabar una comida o cena en un restaurante, cuando ya no tiene que salir nada más (gemas, emblemas, «Guarda un recuerdo»). Si en ese momento ya está en la siguiente parada, o está saliendo otra cosa, espera; **pasados 30 minutos, ya no sale.** Nunca si el corazón ya está lleno. **Como mucho 3 al día**, sin repetir sitio.
 - Sitio: «¿Qué te ha parecido {sitio}?» · «¿Te ha gustado {sitio}?»
 - Restaurante: «¿Qué tal en {restaurante}?» · «¿Repetirías en {restaurante}?»
-- Al dar «me gusta»: «¡Apuntado! Ayudas a otros viajeros a elegir.»
+- **Debajo, UNA sola línea gris:** «Tu corazón ayuda a otros viajeros a elegir». (Fuera «Toca el corazón si te ha gustado» y fuera «¡Apuntado! Ayudas a otros viajeros a elegir.»)
+- **Al tocar el corazón:** late, se llena de rojo y la tarjeta se va al momento (sin «¡Apuntado!» y sin esperar). El corazón vacío también está en la fila de iconos de la parada y de las comidas (rojo y lleno al tocarlo; otro toque lo quita): es el mismo «me gusta».
+- **Notificación (guía §1.16b):** solo si la app está **cerrada** cuando toca, como mucho 1 al día (dentro de las 3). Título: «¿Qué te ha parecido {sitio}?» (o «¿Qué tal en {restaurante}?»); frase: «Tu corazón ayuda a otros viajeros a elegir.»; botón «❤ Me ha gustado», que da el «me gusta» sin abrir la app (Android y ordenador; en iPhone, el toque abre la app con la tarjeta).
 
 ### 3.12 Las horas de más calor (Eric, 2-dic): el bloque del sol, para descansar
 - **El sol no avisa de nada si solo hace bueno.** Sale cuando la previsión de Open-Meteo marca **30 °C o más** a mediodía, en cualquier destino.

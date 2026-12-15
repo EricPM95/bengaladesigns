@@ -9,6 +9,7 @@ import { displayStopName } from '../../lib/format'
 import { useDestinationPool } from '../../lib/useDestinationPool'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
+import { BuscarMasEnGoogleMaps, CorazonDeLista } from '../ui/CorazonDeLista'
 import { HojaDelMenu } from '../ui/MenuHoja'
 import { ICONOS } from '../../lib/iconos'
 
@@ -87,12 +88,13 @@ export function HojaCafesCerca({ destino, origen, dateIso, horaMin, onCerrar }: 
           titulo={displayStopName(r.nombre)}
           linea={[r.tipo, origen ? `a ${Math.max(1, r.minutos)} min${enCoche ? ' en coche' : ''}` : null, r.revisaHorario ? 'Revisa el horario' : r.abreMin != null ? `Abre a las ${Math.floor(r.abreMin / 60)}:${String(r.abreMin % 60).padStart(2, '0')}` : null].filter(Boolean).join(' · ')}
           flecha
+          derecha={<CorazonDeLista destino={destino} nombre={r.nombre} />}
           datos="cafe-cerca"
           href={urlComoLlegar(r.coordinates, null, enCoche)}
           onClick={onCerrar}
         />
       ))}
-      <OpcionTarjeta icono={ICONOS_OPCION.mapa} titulo="Buscar en el mapa" linea="Cafés y heladerías cerca, en Google Maps" flecha datos="cafes-mapa" href={busqueda} onClick={onCerrar} />
+      <BuscarMasEnGoogleMaps href={busqueda} datos="cafes-mapa" onClick={onCerrar} />
     </HojaOpciones>
   )
 }
