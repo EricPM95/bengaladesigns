@@ -159,33 +159,140 @@ export interface FilaHorario {
   l?: string | null
 }
 
+/** (V104f) La caja del horario de la ficha (Design «Horario de la ficha» A, B y C): el horario del día de la visita con sus horas en grande. */
+export interface CajaDeHorario {
+  /** «Abre todos los días», «Cerrado los lunes»… */
+  titulo: string
+  /** «EN TU VIAJE · INVIERNO» (la temporada solo si el sitio tiene otra distinta). null = sin etiqueta. */
+  etiqueta: string | null
+  /** Ese día no abre: la caja dice «Cerrado» y no lleva horas. */
+  cerrado: boolean
+  /** Los tramos del día («8:30» «16:30»). Dos o más = mañana y tarde, con «Cerrado» en medio (caso C). */
+  tramos: { abre: string; cierra: string }[]
+  /** «15:30», si los datos lo traen. */
+  ultimaEntrada: string | null
+  /** Solo true si la hora de la visita cae dentro del horario: sale la pastilla verde. */
+  abiertoALaHora: boolean
+}
+
+/** (V104f) Una nota con su icono y su color, de los datos del sitio: fechas cerrado (rojo), entrada gratis (verde) o bueno saber (azul). */
+export interface NotaDeHorario {
+  tipo: 'cerrado' | 'gratis' | 'saber'
+  texto: string
+}
+
+const SVG_NOTA = { stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const
+const NOTAS: Record<NotaDeHorario['tipo'], { titulo: string; fondo: string; color: string; d: string[] }> = {
+  cerrado: { titulo: 'Fechas cerrado', fondo: '#FBE9EB', color: '#B3263E', d: ['M4 6h16v14H4zM4 10h16M9 3v4M15 3v4M9.5 13l5 5M14.5 13l-5 5'] },
+  gratis: { titulo: 'Entrada gratis', fondo: '#E3F1E6', color: '#1F6B3A', d: ['M4 8a2 2 0 0 0 0 4v4h16v-4a2 2 0 0 0 0-4V4H4z', 'M12 4v16'] },
+  saber: { titulo: 'Bueno saber', fondo: '#E8EEF6', color: '#2E5A8C', d: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01'] },
+}
+
+/** (V104f) La etiqueta de lo que se enseña en la fila de un tramo: «MAÑANA» si abre antes de las 14:00, «TARDE» si no. */
+const esDeManana = (abre: string) => Number(abre.split(':')[0]) < 14
+const cero = (hora: string) => hora.padStart(5, '0')
+
 /**
- * «Horario»: el aviso de ese día arriba (verde si está abierto o se visita siempre, rojo si no), los avisos de cierre, las filas de días y horas (si el dato las trae por separado), los párrafos del horario
- * auditado y el pie fijo («Los horarios pueden cambiar…»). Todo opcional: sin nada que decir, la tarjeta no sale.
+ * «Horario» (V104f, Design «Horario de la ficha»): arriba la caja del horario de tu viaje con su temporada; debajo, siempre, el de la otra temporada (si es distinto);
+ * después cada nota con su icono y su color (de los datos; sin dato no sale). Todo opcional: sin nada que decir, la tarjeta no sale.
+ * Fuera del dibujo y apuntado en DECISIONES: los avisos del sitio (`avisosRojos`, `avisoGris`) y el aviso de «Visitable todo el año» de un sitio sin caja se mantienen.
  */
 export function FichaHorario({
+  caja = null,
   aviso,
   avisosRojos = [],
   avisoGris = null,
-  filas = [],
   otraTemporada = null,
+  notas = [],
   parrafos = [],
-  pie,
 }: {
+  caja?: CajaDeHorario | null
+  /** Solo se usa si no hay caja (un sitio sin horas): «Visitable todo el año». */
   aviso?: { texto: string; tono: 'ok' | 'cierra' } | null
   avisosRojos?: string[]
   avisoGris?: string | null
-  filas?: FilaHorario[]
-  /** (V103k) La línea gris de la otra temporada, sin fecha («En verano, de 7:00 a 18:00»). */
+  /** La línea gris de la otra temporada, sin fecha («En verano abre de 08:30 a 19:15»). */
   otraTemporada?: string | null
+  notas?: NotaDeHorario[]
   parrafos?: string[]
-  pie: string | null
 }) {
-  if (!aviso && avisosRojos.length === 0 && !avisoGris && filas.length === 0 && parrafos.length === 0) return null
+  if (!caja && !aviso && avisosRojos.length === 0 && !avisoGris && notas.length === 0 && parrafos.length === 0) return null
+  const dosTramos = caja && !caja.cerrado && caja.tramos.length >= 2
+  const pastilla = caja?.abiertoALaHora && (
+    <span data-horario-abierto="1" className="flex h-7 items-center gap-1.5 self-start rounded-full bg-[#E3F1E6] px-[11px] text-[13px] font-semibold text-[#1F6B3A]">
+      <Icono nombre="hecho" size={13} grosor={2.6} className="flex-none" />
+      Abierto a la hora de tu visita
+    </span>
+  )
   return (
-    <div data-ficha-seccion="horario" className={`flex flex-col gap-3.5 px-4 py-[18px] ${TARJETA}`}>
+    <div data-ficha-seccion="horario" className={`flex flex-col gap-3 px-4 py-[18px] ${TARJETA}`}>
       <CabeceraDeSeccion icono="reloj" titulo="Horario" />
-      {aviso && (
+      {caja && (
+        <div data-horario-caja="1" className={`flex flex-col rounded-[18px] bg-[#F7F1E4] p-3.5 ${dosTramos ? 'gap-2' : 'gap-2.5'}`}>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[14.5px] font-semibold text-text">{caja.titulo}</span>
+            {caja.etiqueta && <span data-horario-etiqueta="1" className="flex-none font-mono text-[9.5px] font-semibold uppercase tracking-[.14em] text-[#8E6820]">{caja.etiqueta}</span>}
+          </div>
+          {caja.cerrado ? (
+            <div data-horario-fila="cerrado" className="flex items-center gap-3 rounded-[14px] bg-[#FBE9EB] px-3.5 py-2.5">
+              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[.12em] text-[#B3263E]">CERRADO</span>
+              <span className="font-display text-[22px] leading-none text-[#B3263E]">Ese día no abre</span>
+            </div>
+          ) : dosTramos ? (
+            caja.tramos.flatMap((tramo, indice) => {
+              const manana = esDeManana(tramo.abre)
+              const fila = (
+                <div key={`t${indice}`} data-horario-fila={manana ? 'manana' : 'tarde'} className="flex items-center gap-3 rounded-[14px] bg-bg-card px-3.5 py-2.5">
+                  <span className="flex w-[92px] flex-none items-center gap-[7px] font-mono text-[10.5px] font-semibold uppercase tracking-[.12em] text-[#8A7F6C]">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" {...SVG_NOTA} style={{ color: '#8E6820' }} className="flex-none">
+                      <path d={manana ? 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4' : 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'} />
+                    </svg>
+                    {manana ? 'MAÑANA' : 'TARDE'}
+                  </span>
+                  <span className="font-display text-[28px] leading-none text-text">{cero(tramo.abre)}</span>
+                  <span className="font-display text-[20px] leading-none text-[#B8AE9C]">→</span>
+                  <span className="font-display text-[28px] leading-none text-text">{cero(tramo.cierra)}</span>
+                </div>
+              )
+              const siguiente = caja.tramos[indice + 1]
+              if (!siguiente) return [fila]
+              return [
+                fila,
+                <div key={`c${indice}`} data-horario-fila="cerrado" className="flex items-center gap-3 rounded-[14px] bg-[#FBE9EB] px-3.5 py-2.5">
+                  <span className="flex w-[92px] flex-none items-center gap-[7px] font-mono text-[10.5px] font-semibold uppercase tracking-[.12em] text-[#B3263E]">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" {...SVG_NOTA} className="flex-none">
+                      <path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />
+                    </svg>
+                    CERRADO
+                  </span>
+                  <span className="font-display text-[28px] leading-none text-[#B3263E]">{cero(tramo.cierra)}</span>
+                  <span className="font-display text-[20px] leading-none text-[#D99AA4]">→</span>
+                  <span className="font-display text-[28px] leading-none text-[#B3263E]">{cero(siguiente.abre)}</span>
+                </div>,
+              ]
+            })
+          ) : (
+            <div className="flex gap-2">
+              {([['ABRE', caja.tramos[0]?.abre], ['CIERRA', caja.tramos.at(-1)?.cierra]] as const).map(([rotulo, hora]) => (
+                <span key={rotulo} data-horario-hora={rotulo === 'ABRE' ? 'abre' : 'cierra'} className="flex flex-1 flex-col gap-0.5 rounded-[14px] bg-bg-card px-3 py-2.5">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[.14em] text-[#8A7F6C]">{rotulo}</span>
+                  <span className="font-display text-[30px] leading-none text-text">{hora ? cero(hora) : '—'}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {!caja.cerrado && caja.ultimaEntrada && (
+            <span data-horario-ultima="1" className="flex items-center gap-[7px] text-[13.5px] font-medium text-[#5F6470]">
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" {...SVG_NOTA} style={{ color: '#8E6820' }} className="flex-none">
+                <path d="M4 8a2 2 0 0 0 0 4v4h16v-4a2 2 0 0 0 0-4V4H4z" />
+              </svg>
+              Última entrada a las {caja.ultimaEntrada}
+            </span>
+          )}
+          {pastilla}
+        </div>
+      )}
+      {!caja && aviso && (
         <div
           className="flex items-center gap-2 self-start rounded-xl px-3 py-2 text-[13.5px] font-semibold leading-[1.35]"
           style={aviso.tono === 'ok' ? { background: '#E3F1E6', color: '#1F6B3A' } : { background: 'rgb(var(--accent-red) / .12)', color: 'rgb(var(--accent-red))' }}
@@ -194,36 +301,45 @@ export function FichaHorario({
           {aviso.texto}
         </div>
       )}
-      {avisosRojos.map((texto) => (
-        <p key={texto} className="m-0 text-[13.5px] font-medium leading-[1.4] text-accent-red">
-          {texto}
-        </p>
-      ))}
-      {avisoGris && <p className="m-0 text-[13.5px] leading-[1.4] text-text-muted">{avisoGris}</p>}
-      {filas.length > 0 && (
-        <div className="flex flex-col overflow-hidden rounded-2xl bg-[#F7F1E4]">
-          {filas.map((fila, indice) => (
-            <div key={`${fila.d}-${indice}`} className={`flex items-center justify-between gap-3 px-3.5 py-3 ${indice > 0 ? 'border-t border-text/[.08]' : ''}`}>
-              <span className="min-w-0 text-[13.5px] font-medium leading-[1.35] text-[#5F6470]">{fila.d}</span>
-              <span className="flex flex-none flex-col items-end gap-0.5">
-                <span className="whitespace-nowrap font-mono text-[16px] font-semibold">{fila.h}</span>
-                {fila.l && <span className="text-[11.5px] font-medium text-[#5F6470]">{fila.l}</span>}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
       {otraTemporada && (
-        <p data-otra-temporada="1" className="-mt-1.5 m-0 text-[12.5px] leading-[1.4] text-[#8A8F98]">
+        <p data-otra-temporada="1" className="m-0 px-1.5 text-[14px] font-medium leading-[1.4] text-[#8A8F98]">
           {otraTemporada}
         </p>
       )}
+      {(avisosRojos.length > 0 || avisoGris) && (
+        <div className="flex flex-col gap-1.5">
+          {avisosRojos.map((texto) => (
+            <p key={texto} className="m-0 text-[13.5px] font-medium leading-[1.4] text-accent-red">
+              {texto}
+            </p>
+          ))}
+          {avisoGris && <p className="m-0 text-[13.5px] leading-[1.4] text-text-muted">{avisoGris}</p>}
+        </div>
+      )}
+      {notas.length > 0 && <div className="my-0.5 h-px bg-text/[.08]" />}
+      {notas.map((nota) => {
+        const estilo = NOTAS[nota.tipo]
+        return (
+          <div key={nota.tipo} data-horario-nota={nota.tipo} className="flex items-start gap-3 rounded-2xl px-3.5 py-3" style={{ background: estilo.fondo }}>
+            <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[11px] bg-bg-card" style={{ color: estilo.color }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" {...SVG_NOTA}>
+                {estilo.d.map((d) => (
+                  <path key={d} d={d} strokeDasharray={nota.tipo === 'gratis' && d === 'M12 4v16' ? '2 2' : undefined} />
+                ))}
+              </svg>
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[14px] font-bold" style={{ color: estilo.color }}>{estilo.titulo}</span>
+              <span className="text-[13.5px] leading-[1.4] text-[#3A3F4A] [text-wrap:pretty]">{nota.texto}</span>
+            </span>
+          </div>
+        )
+      })}
       {parrafos.map((texto, indice) => (
         <p key={indice} className="m-0 text-[14.5px] leading-[1.5] text-[#3A3F4A] [text-wrap:pretty]">
           {texto}
         </p>
       ))}
-      {pie && <p className="m-0 text-[12px] leading-[1.4] text-[#5F6470]">{pie}</p>}
     </div>
   )
 }

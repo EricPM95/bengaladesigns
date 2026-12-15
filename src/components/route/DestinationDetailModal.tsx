@@ -118,6 +118,14 @@ function TarjetaDeHotel({ h, i, viaje }: { h: HotelDeDestino; i: number; viaje: 
   )
 }
 
+/** (V104f) El hueco que se reserva mientras llegan los datos de una sección: del color de las tarjetas, con la altura que tendrán. */
+const HUECO_ACTIVIDADES = 262
+const HUECO_HOTELES = 268
+const HUECO_LLEVAR = 640
+function HuecoQueLlega({ datos, alto }: { datos: string; alto: number }) {
+  return <div data-hueco-que-llega={datos} aria-hidden="true" className="mx-6 rounded-[24px]" style={{ height: alto, background: 'rgba(28,34,48,.04)' }} />
+}
+
 const botonOscuro = 'zona-toque flex h-[46px] w-full items-center justify-center gap-[9px] rounded-[15px] bg-text text-[14.5px] font-bold text-bg shadow-[0_12px_20px_-14px_rgba(28,34,48,.8),inset_0_0_0_1.5px_rgba(243,213,154,.5)] transition-transform active:scale-[.98]'
 
 export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onClose, sinViaje }: DestinationDetailModalProps) {
@@ -167,6 +175,8 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
   const salida = salidaTramo && rango?.end && salidaTramo > rango.end ? rango.end : salidaTramo
   const companion = route?.answers.companion as string | undefined
   const fechasDelViaje = { entrada, salida, personas: companion === 'solo' ? 1 : companion === 'couple' ? 2 : null }
+  // (V104f) Mientras llega la página (o sus reintentos) cada sección reserva su hueco: nada salta cuando llegan los datos.
+  const cargandoLaPagina = pagina === null
   const actividades = pagina?.actividades ?? []
   const hoteles = pagina?.hoteles ?? []
   // (V28) Tu alojamiento: si lo añadiste desde nuestros hoteles, su foto; si no, el icono de la cama en grande (nunca un cuadrado de color vacío).
@@ -197,20 +207,21 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
 
             <div className="flex flex-col gap-[34px] pt-1.5">
               {/* D2: Actividades. */}
-              {actividades.length > 0 && (
+              {(actividades.length > 0 || cargandoLaPagina) && (
                 <section data-actividades className="flex flex-col gap-3">
                   <div className="flex flex-col gap-[3px] px-6">
                     <span className="font-mono text-[10px] font-semibold tracking-[.14em] text-[#8E6820]">QUÉ HACER</span>
                     <span className="text-[28px] leading-[1.05]" style={SERIE}>Actividades en <em className="text-[#8E6820]">{city}</em></span>
                   </div>
+                  {cargandoLaPagina ? <HuecoQueLlega datos="actividades" alto={HUECO_ACTIVIDADES} /> : null}
                   {/* (V28) En carrusel en TODOS los destinos, tengas o no tu alojamiento puesto. */}
-                  <div data-carrusel-actividades className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-3.5 pt-1" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 24 }}>
+                  {!cargandoLaPagina && <div data-carrusel-actividades className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-3.5 pt-1" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 24 }}>
                     {actividades.map((a, i) => <TarjetaDeActividad key={a.id} a={a} i={i} ancho="232px" />)}
                     <span style={{ flex: 'none', width: 12 }} />
-                  </div>
-                  <div className="px-6">
+                  </div>}
+                  {!cargandoLaPagina && <div className="px-6">
                     <a href={withCampaign(buildActivitySearchUrl(city), null)} target="_blank" rel="noopener noreferrer" data-ver-todas-actividades className={botonOscuro}>Ver todas las actividades</a>
-                  </div>
+                  </div>}
                 </section>
               )}
 
@@ -238,6 +249,7 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
                       {hoteles.length > 0 && <span className="pt-1.5 font-mono text-[10px] font-semibold tracking-[.14em] text-text/50">OTRAS OPCIONES</span>}
                     </div>
                   )}
+                  {cargandoLaPagina && <HuecoQueLlega datos="hoteles" alto={HUECO_HOTELES} />}
                   {hoteles.length > 0 && (
                     <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 pb-3.5 pt-1" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 24 }}>
                       {hoteles.map((h, i) => <TarjetaDeHotel key={h.id} h={h} i={i} viaje={fechasDelViaje} />)}
@@ -250,6 +262,15 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
                       Ver todos en el mapa
                     </button>}
                   </div>
+                </section>
+              )}
+              {llevar === undefined && (sinViaje || city) && (
+                <section data-llevar-hueco className="flex flex-col gap-4 px-6">
+                  <div className="flex flex-col gap-[3px]">
+                    <span className="font-mono text-[10px] font-semibold tracking-[.14em] text-[#8E6820]">CONSÍGUELO VIAJANDO</span>
+                    <span className="text-[28px] leading-[1.05]" style={SERIE}>Lo que te puedes <em className="text-[#8E6820]">llevar</em></span>
+                  </div>
+                  <HuecoQueLlega datos="llevar" alto={HUECO_LLEVAR} />
                 </section>
               )}
               {llevar && (

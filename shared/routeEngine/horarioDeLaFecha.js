@@ -179,3 +179,16 @@ export function periodosParaFicha(place) {
       return { dates: `${dates.charAt(0).toUpperCase()}${dates.slice(1)}`, hours, ...(period.last_entry ? { last_entry: period.last_entry } : {}) }
     })
 }
+
+/**
+ * (V104f, Design «Horario de la ficha») La línea gris de debajo de la caja, con el mismo aspecto que la caja: «En verano abre de 08:30 a 19:15»; con dos tramos, «En verano abre de 07:30 a 12:00 y de 17:00 a 19:30».
+ * Nunca se inventa: sale de los mismos `by_period` que `otraTemporada`. null si el horario es igual todo el año.
+ * @returns {{ texto: string, temporada: 'verano'|'invierno' } | null}
+ */
+export function otraTemporadaEnPalabras(place, fechaIso) {
+  const otra = otraTemporada(place, fechaIso)
+  if (!otra) return null
+  const cero = (t) => String(t).trim().padStart(5, '0')
+  const tramos = otra.ventanas.map((v) => `de ${String(v).split('-').map(cero).join(' a ')}`)
+  return { texto: `En ${otra.temporada} abre ${tramos.join(' y ')}`, temporada: otra.temporada }
+}

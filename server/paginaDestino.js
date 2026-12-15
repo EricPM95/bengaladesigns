@@ -266,7 +266,8 @@ export function registrarRutaPaginaDestino(app, { raiz, findDatos }) {
       return res.json(paginaDelDestino({ raiz, destination, datosDestino: findDatos(destination) }))
     } catch (e) {
       console.error('[destino-pagina]', e?.message ?? e)
-      return res.json({ ok: true, destino: destination, actividades: [], hoteles: [] })
+      // (V104f) Un fallo ya no se hace pasar por «no hay nada»: el móvil no lo guarda y lo vuelve a pedir.
+      return res.status(500).json({ ok: false, destino: destination, actividades: [], todas: [], hoteles: [] })
     }
   })
 }

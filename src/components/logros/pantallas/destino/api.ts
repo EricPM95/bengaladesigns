@@ -1,4 +1,5 @@
-import { llamar } from '../../../../lib/logros'
+import { demoActivo, llamar } from '../../../../lib/logros'
+import type { Intento } from '../../../../lib/pedirConReintentos'
 
 /** Lo que cuenta el servidor de un destino (GET /api/logros/destino): server/logros/pantallas/destino.js › paginaDeDestino. */
 export interface SelloDePagina {
@@ -85,6 +86,25 @@ export interface MiColeccionDatos {
 export const pedirDestino = async (destino: string, tripId: string | null): Promise<PaginaDeDestinoDatos | null> => {
   const r = await llamar<PaginaDeDestinoDatos>(`/api/logros/destino?destino=${encodeURIComponent(destino)}${tripId ? `&trip_id=${encodeURIComponent(tripId)}` : ''}`)
   return r?.ok ? r : null
+}
+/**
+ * (V104f) La base de un destino SIN CUENTA y SIN base de datos (`GET /api/logros/destino-base`): nada ganado, solo lo que hay en el destino. No necesita sesión, así que sirve también antes de entrar. Cada intento dice si merece la pena volver a probar.
+ * En desarrollo con el demo de logros contesta el demo.
+ */
+export const pedirBaseDelDestino = async (destino: string): Promise<Intento<PaginaDeDestinoDatos>> => {
+  if (import.meta.env.DEV && demoActivo()) {
+    const r = await pedirDestino(destino, null)
+    return r ? { ok: true, valor: r } : { ok: false, reintentar: false }
+  }
+  try {
+    const r = await fetch(`/api/logros/destino-base?destino=${encodeURIComponent(destino)}`)
+    if (r.status === 404) return { ok: false, reintentar: false }
+    if (!r.ok) return { ok: false, reintentar: true }
+    const j = (await r.json()) as PaginaDeDestinoDatos
+    return j?.ok ? { ok: true, valor: j } : { ok: false, reintentar: false }
+  } catch {
+    return { ok: false, reintentar: true }
+  }
 }
 export const pedirColeccion = async (destino: string, coleccion: string, tripId: string | null): Promise<ColeccionDentroDatos | null> => {
   const r = await llamar<ColeccionDentroDatos>(`/api/logros/coleccion?destino=${encodeURIComponent(destino)}&coleccion=${encodeURIComponent(coleccion)}${tripId ? `&trip_id=${encodeURIComponent(tripId)}` : ''}`)

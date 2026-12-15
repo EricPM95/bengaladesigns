@@ -23,6 +23,7 @@ import { buildRouteStopEntries, isPlaceInRoute } from '../../../lib/routeStopsIn
 import { haversineMeters, hasRealCoordinates } from '../../../lib/distanceMock'
 import { formatDuration } from '../../../lib/format'
 import { alDia } from '../../../lib/nombreDeDia'
+import { nucleoDelDestino } from '../../../lib/encuadreDeDestino'
 import { StopsMapView, type StopsMapMarker, type StopsMapMarkerLine } from '../../map/StopsMapView'
 import { StopDetailSheet, type DayStopRef } from '../dayDetail/StopDetailSheet'
 import { RestaurantDetailSheet } from './RestaurantDetailSheet'
@@ -288,7 +289,7 @@ function ExcursionResultCard({ excursion, destination, open, onToggle, onAdd }: 
         <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 text-left">
           <PlacePhotoPanel place={comoLugar} city={destination} color={color} icon={EXPLORE_ICONOS.excursion} fixedUrl={excursion.photoUrl ?? null} />
           <span className="flex min-w-0 flex-1 flex-col justify-center gap-1" style={{ padding: '10px 0 10px 18px' }}>
-            <span className="truncate font-display text-text" style={{ fontSize: 18, lineHeight: 1.1 }}>
+            <span className="truncate font-display text-text" style={{ fontSize: 20, lineHeight: 1.1 }}>
               {excursion.title}
             </span>
             {datos.length > 0 && (
@@ -350,7 +351,6 @@ export function PlaceExplorerScreen({
   destination,
   places: allPlaces,
   title,
-  subtitle,
   aireArriba = false,
   dayMarkers = [],
   dayLines = [],
@@ -799,7 +799,15 @@ export function PlaceExplorerScreen({
   const visibleMarkerCount = dayMarkers.length + visiblePinIds.size + (excursionsActive ? excursionMarkers.length : 0)
   // Con Excursiones encendido el mapa se aleja lo justo para ver los destinos (a veces lejos de la ciudad); si hay más filtros, también sus pines.
   // (6-nov, RETOQUES §5d) En una categoría de un destino de coche el mapa se encuadra en los sitios que se ven (si no, se quedaba donde estuviera y los pines caían fuera de la pantalla).
-  const fitIds = pinsDeLaLista && !excursionsActive ? (visiblePinIds.size > 0 ? [...visiblePinIds] : null) : !excursionsActive ? recenterIds : excursionsActive ? [...excursionMarkers.map((marker) => marker.id), ...(placeFiltersActive ? [...visiblePinIds] : [])] : null
+  // (V104f) Al abrir, el mapa se encuadra en el destino (el grueso de sus sitios), no donde estuviera la cámara; después manda lo de siempre (filtros, excursiones).
+  const [encuadrandoElDestino, setEncuadrandoElDestino] = useState(true)
+  useEffect(() => {
+    const t = window.setTimeout(() => setEncuadrandoElDestino(false), 3000)
+    return () => window.clearTimeout(t)
+  }, [])
+  const idsDelDestino = useMemo(() => nucleoDelDestino(poiPlaces.filter((place) => place.kind === 'place' && !isOsmPoint(place)).map((place) => ({ id: poiId(place), lat: place.coordinates.lat, lng: place.coordinates.lng }))), [poiPlaces])
+  const fitIdsDeSiempre = pinsDeLaLista && !excursionsActive ? (visiblePinIds.size > 0 ? [...visiblePinIds] : null) : !excursionsActive ? recenterIds : excursionsActive ? [...excursionMarkers.map((marker) => marker.id), ...(placeFiltersActive ? [...visiblePinIds] : [])] : null
+  const fitIds = fitIdsDeSiempre ?? (encuadrandoElDestino && idsDelDestino.length > 1 ? idsDelDestino : null)
 
   /** El «+» de «Añadir parada»: lo añade directo a ese día, sin preguntar (Tanda 6z). */
   const addDirect = async (place: DestinationPlace) => {
@@ -876,11 +884,7 @@ export function PlaceExplorerScreen({
                 title
               )}
             </span>
-            {subtitle && (
-              <span className="max-w-full truncate text-text-muted" style={{ font: "500 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase' }}>
-                {subtitle}
-              </span>
-            )}
+            {/* (V104f) Fuera la línea «ATRACCIONES» / «MIRADORES» bajo «Explorar Roma»: el filtro ya se ve en su botón de arriba. */}
           </div>
           {/* 10N10: fuera el botón «Free Tour» de arriba a la derecha (el Free Tour es una parada más, en «Entradas»). */}
           <span aria-hidden="true" />
@@ -1279,7 +1283,7 @@ export function PlaceExplorerScreen({
                     >
                       <PlacePhotoPanel place={place} city={destination} color={color} icon={style?.icono ?? EXPLORE_ICONOS.temple} />
                       <span className="flex min-w-0 flex-1 flex-col justify-center gap-1" style={{ padding: '10px 0 10px 18px' }}>
-                        <span className="truncate font-display text-text" style={{ fontSize: 18, lineHeight: 1.1 }}>
+                        <span className="truncate font-display text-text" style={{ fontSize: 20, lineHeight: 1.1 }}>
                           {place.name}
                         </span>
                         {(isRecommended(place) || closedToday(place) || (visitable && alreadyInRoute)) && (

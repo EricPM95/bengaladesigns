@@ -15,6 +15,8 @@ interface InterruptorUiState {
   failedDayId: string | null
   /** Una reserva impide el cambio: el día y el aviso («Tienes una reserva el día 5 (…): no puedes mover este día»). */
   blocked: { dayId: string; aviso: string } | null
+  /** (V104f) El día que se acaba de reabrir tras el cambio: la lista de días no se desplaza hasta él (ya está en su sitio). */
+  sinDesplazarA: string | null
   /** El viajero toca el interruptor: pasa a Excursión sin más; a Roma con la excursión confirmada, antes se le avisa. */
   pedir: (dayId: string, target: 'roma' | 'excursion') => Promise<void>
   /** «Cambiar a Roma» en el aviso: la reserva se queda en Reservas. */
@@ -25,8 +27,29 @@ interface InterruptorUiState {
 
 export const useInterruptorUiStore = create<InterruptorUiState>((set, get) => {
   const ejecutar = async (dayId: string, target: 'roma' | 'excursion') => {
+    // (V104f) El día que está abierto se queda abierto: el cambio rehace los días (con ids nuevos), así que se anota qué número de día era y se vuelve a abrir el que ocupa su sitio.
+    const antes = useRouteStore.getState()
+    const estabaAbierto = antes.activeDayId === dayId
+    const numeroDeDia = antes.route?.days.find((day) => day.id === dayId)?.dayNumber ?? null
     set({ busyDayId: dayId, warnDayId: null, failedDayId: null, blocked: null })
-    const result = await cambiarInterruptor(dayId, target)
+    // En cuanto la ruta cambia (los días se rehacen con otros ids), el día abierto pasa al que ocupa su sitio: no hay un rato con el día cerrado.
+    const reabrir = () => {
+      if (!estabaAbierto || numeroDeDia === null) return
+      const { route, activeDayId, setActiveDayId } = useRouteStore.getState()
+      const nuevo = route?.days.find((day) => day.dayNumber === numeroDeDia && !day.isReturnLeg)
+      // Ya está abierto el día que ocupa ese sitio (aunque los ids se hayan movido): nada que hacer.
+      if (!route || !nuevo || nuevo.id === activeDayId) return
+      set({ sinDesplazarA: nuevo.id })
+      setActiveDayId(nuevo.id)
+    }
+    const dejarDeVigilar = useRouteStore.subscribe(reabrir)
+    let result: Awaited<ReturnType<typeof cambiarInterruptor>>
+    try {
+      result = await cambiarInterruptor(dayId, target)
+    } finally {
+      dejarDeVigilar()
+    }
+    reabrir()
     set({ busyDayId: null, failedDayId: 'motivo' in result && result.motivo === 'error' ? dayId : null, blocked: 'motivo' in result && result.motivo === 'bloqueado' ? { dayId, aviso: result.aviso } : null })
   }
   return {
@@ -34,6 +57,7 @@ export const useInterruptorUiStore = create<InterruptorUiState>((set, get) => {
     busyDayId: null,
     failedDayId: null,
     blocked: null,
+    sinDesplazarA: null,
     pedir: async (dayId, target) => {
       if (get().busyDayId) return
       const { route, reservations } = useRouteStore.getState()

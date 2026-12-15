@@ -105,7 +105,8 @@
           "coordenadas": {
             "lat": 41.8003,
             "lng": 12.2389
-          }
+          },
+          "traslado_civitatis": true
         },
         {
           "id": "cia",
@@ -185,7 +186,8 @@
           "coordenadas": {
             "lat": 41.7998,
             "lng": 12.5949
-          }
+          },
+          "traslado_civitatis": true
         }
       ],
       "tips_llegada": [
@@ -1505,5 +1507,12 @@
         "civitavecchia": 90
       }
     }
+  },
+  "traslado_privado": {
+    "_nota": "(V104f, regla de Eric) El traslado privado que se ofrece es SIEMPRE el de Civitatis (con nuestro enlace de afiliado: la app le pone aid y campaña). La pestaña Traslados solo sale si este bloque existe y el punto de llegada lo lleva marcado. Nota y opiniones: las de la página de traslados del destino (todos sus aeropuertos juntos).",
+    "url": "https://www.civitatis.com/es/roma/traslados/",
+    "nota": 9.1,
+    "opiniones": 35958,
+    "comprobado": "2026-12-15"
   }
 }

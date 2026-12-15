@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Insignia, Sello } from '../logros/dibujos'
 import { SiluetaDeEmblema } from '../logros/dibujos/SiluetaDeEmblema'
-import { pedirDestino, type PaginaDeDestinoDatos } from '../logros/pantallas/destino/api'
+import { pedirBaseDelDestino, type PaginaDeDestinoDatos } from '../logros/pantallas/destino/api'
+import { pedirConReintentos } from '../../lib/pedirConReintentos'
+import { esFresco, guardar, leerGuardado } from '../../lib/guardadoEnElMovil'
 import { MONEDA_DE_MARAVILLA } from '../logros/dibujos/monedaDeMaravilla'
 
 /** La moneda de oro de la maravilla: la MISMA pieza que la de «Una maravilla nueva». */
@@ -46,48 +48,79 @@ function TarjetaMaravilla({ maravilla }: { maravilla: { id: string; nombre: stri
  * (V34) LOS NÚMEROS AL MOMENTO: los datos de cada destino se guardan en memoria en cuanto llegan, y se piden POR ADELANTADO (`precargarDestinos`, al abrir el mapa y mientras la persona contesta las preguntas), así que al tocar
  * un destino la tarjeta y la página ya los tienen y no se ven los puntitos. Si aún no han llegado, se enseñan en cuanto lleguen (como antes).
  */
+/**
+ * (V104f) «LO QUE TE PUEDES LLEVAR» AL MOMENTO Y SIEMPRE: son datos que casi no cambian (las medallas, colecciones y emblemas secretos de cada destino), así que:
+ *   · vienen de `GET /api/logros/destino-base` (sin cuenta y sin base de datos: se calculan en memoria en el servidor; ~5-7 KB);
+ *   · se guardan en el móvil (`guardadoEnElMovil`): al abrir la página salen en el primer cuadro, aunque no haya red;
+ *   · se piden POR ADELANTADO, al abrir el viaje (`precargarDestinos` desde RouteView) y en el mapa de destinos, no al abrir la página;
+ *   · si falla, reintenta con espera creciente (2, 6, 20 y 60 s; solo con la app a la vista) y para; la próxima vez que se abra la página vuelve a probar.
+ * CADA CUÁNTO: una vez por destino cada 24 horas por móvil (más los reintentos si falla). CUÁNTO BAJA: unos 5-7 KB por destino.
+ */
+const CLAVE_GUARDADO = (clave: string) => `llevar:${clave}`
+const TTL_MS = 24 * 60 * 60 * 1000
 const MEMORIA = new Map<string, PaginaDeDestinoDatos | null>()
 const EN_VUELO = new Map<string, Promise<PaginaDeDestinoDatos | null>>()
+/** Los destinos que ya probaron todos sus intentos sin conseguirlo (la tarjeta deja de esperar; se vuelve a intentar al abrir la página). */
+const SIN_SUERTE = new Set<string>()
+/** Lo que ya hay de un destino: lo de esta sesión o, si no, lo guardado en el móvil (de cualquier edad: mejor eso que nada mientras llega lo nuevo). */
+function datosYaGuardados(clave: string): PaginaDeDestinoDatos | null {
+  const enMemoria = MEMORIA.get(clave)
+  if (enMemoria) return enMemoria
+  const g = leerGuardado<PaginaDeDestinoDatos>(CLAVE_GUARDADO(clave))
+  if (g?.d?.ok) {
+    MEMORIA.set(clave, g.d)
+    return g.d
+  }
+  return null
+}
 function pedirConMemoria(clave: string): Promise<PaginaDeDestinoDatos | null> {
   const ya = EN_VUELO.get(clave)
   if (ya) return ya
-  const p = pedirDestino(clave, null)
-    .then((d) => {
-      const datos = d && d.ok ? d : null
-      if (datos) MEMORIA.set(clave, datos)
-      return datos
+  const guardado = leerGuardado<PaginaDeDestinoDatos>(CLAVE_GUARDADO(clave))
+  if (esFresco(guardado, TTL_MS) && guardado?.d?.ok) {
+    MEMORIA.set(clave, guardado.d)
+    return Promise.resolve(guardado.d)
+  }
+  SIN_SUERTE.delete(clave)
+  const p = pedirConReintentos(() => pedirBaseDelDestino(clave))
+    .then((datos) => {
+      if (datos) {
+        MEMORIA.set(clave, datos)
+        guardar(CLAVE_GUARDADO(clave), datos)
+        return datos
+      }
+      SIN_SUERTE.add(clave)
+      return datosYaGuardados(clave)
     })
-    .catch(() => null)
     .finally(() => EN_VUELO.delete(clave))
   EN_VUELO.set(clave, p)
   return p
 }
-/** Pide ya los datos de estos destinos (los que están listos), sin esperar a que se toque ninguno. */
+/** Pide ya los datos de estos destinos (los que están listos), sin esperar a que se toque ninguno. Los que están frescos en el móvil no se piden. */
 export function precargarDestinos(claves: string[]): void {
-  for (const c of claves) if (c && !MEMORIA.has(c)) void pedirConMemoria(c)
+  for (const c of claves) if (c) void pedirConMemoria(c)
 }
 /** Solo la prueba: vacía lo guardado. */
 export function olvidarDatosDeDestinos(): void {
   MEMORIA.clear()
   EN_VUELO.clear()
+  SIN_SUERTE.clear()
 }
+/** Lo que enseña la pantalla: `undefined` = todavía llegando (se reserva su hueco), `null` = no hay y ya no se espera, los datos = ya están. */
 export function useLoQueTePuedesLlevar(clave: string): PaginaDeDestinoDatos | null | undefined {
-  const [datos, setDatos] = useState<{ clave: string; d: PaginaDeDestinoDatos | null | undefined }>({ clave, d: MEMORIA.get(clave) })
+  const [datos, setDatos] = useState<{ clave: string; d: PaginaDeDestinoDatos | null | undefined }>({ clave, d: clave ? (datosYaGuardados(clave) ?? undefined) : undefined })
   useEffect(() => {
     let vivo = true
     if (!clave) return undefined
-    const guardado = MEMORIA.get(clave)
-    if (guardado) setDatos({ clave, d: guardado })
-    else {
-      setDatos({ clave, d: undefined })
-      void pedirConMemoria(clave).then((d) => vivo && setDatos({ clave, d }))
-    }
+    const yaHay = datosYaGuardados(clave)
+    setDatos({ clave, d: yaHay ?? undefined })
+    void pedirConMemoria(clave).then((d) => vivo && setDatos({ clave, d: d ?? (SIN_SUERTE.has(clave) ? null : undefined) }))
     return () => {
       vivo = false
     }
   }, [clave])
   // Al cambiar de destino, en el primer pintado ya se usa lo guardado (nunca los datos del anterior ni los puntitos si ya los tenemos).
-  return datos.clave === clave ? datos.d : MEMORIA.get(clave)
+  return datos.clave === clave ? datos.d : (clave ? (datosYaGuardados(clave) ?? undefined) : undefined)
 }
 
 /** Cuántos pedazos «de adelanto» lleva en color la colección número `i` (como Design: 5, 3, 2, 3, 1, 0…), sin pasarse de su total ni completarla. */

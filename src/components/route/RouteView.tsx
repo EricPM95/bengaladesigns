@@ -109,6 +109,19 @@ export function RouteView() {
     if (window.innerWidth >= 768 && window.innerWidth < 1024) setPanelSplit(40)
   }, [])
 
+  // (V104f) Al abrir el viaje se piden por adelantado los datos fijos de cada destino (la base de «Lo que te puedes llevar» y la página de actividades y alojamientos): así la página del destino sale al momento.
+  // CADA CUÁNTO: una vez al abrir el viaje y solo si lo guardado en el móvil tiene más de 12 a 24 horas. CUÁNTO BAJA: ~5-7 KB y ~10-25 KB por destino; ninguna toca Supabase.
+  const destinosDelViaje = route ? [...new Set(route.days.map((day) => day.city).filter(Boolean))].join('|') : ''
+  useEffect(() => {
+    if (!destinosDelViaje) return undefined
+    const ciudades = destinosDelViaje.split('|')
+    const t = window.setTimeout(() => {
+      void import('../primeraVez/LoQueTePuedesLlevar').then((m) => m.precargarDestinos(ciudades.map((c) => c.trim().toLowerCase())))
+      void import('../../lib/paginaDestino').then((m) => m.precargarPaginaDeDestino(ciudades))
+    }, 1500)
+    return () => window.clearTimeout(t)
+  }, [destinosDelViaje])
+
   if (!route) return null
 
   // RESERVAS es su propia pantalla completa (mismo patrón ✕ que RUTA/EXPLORAR, ver
@@ -160,9 +173,11 @@ export function RouteView() {
   // absoluto, la solución robusta es no renderizarlo mientras el día esté abierto).
   const dayDetailOpen = mode === 'days' && activeDayId !== null
   // Con el mapa recogido a mano queda una franja arriba para volver a abrirlo (PARA_CODE_UI_DIAS, 3); si lo tapa otra pantalla, no hace falta.
-  const mapCollapsedByUser = canCollapseMap && mapCollapsed && !(dayDetailOpen && dayOverlayOpen) && !(mode === 'explore' && exploreFullScreen)
+  // (V104f) La primera pantalla de EXPLORAR no lleva mapa: las tarjetas de categorías ocupan toda la pantalla. El mapa llega con la pantalla de lugares (que lleva el suyo) o con un buscador de los destinos sin catálogo (`exploreMarkers`).
+  const exploreSinMapa = mode === 'explore' && !exploreFullScreen && exploreMarkers === null
+  const mapCollapsedByUser = canCollapseMap && mapCollapsed && !(dayDetailOpen && dayOverlayOpen) && !(mode === 'explore' && exploreFullScreen) && !exploreSinMapa
   // HOY (de pago) no lleva el mapa grande de arriba (Tanda 6z6f): ocupa toda la pantalla entre la cabecera y la barra, y ya tiene su mapa pequeño en «Siguiente parada». Igual en los tres momentos.
-  const mapHidden = mode === 'today' || (canCollapseMap && mapCollapsed) || (dayDetailOpen && dayOverlayOpen) || (mode === 'explore' && exploreFullScreen) || (mode === 'route' && destinationOverlayOpen)
+  const mapHidden = mode === 'today' || (canCollapseMap && mapCollapsed) || (dayDetailOpen && dayOverlayOpen) || (mode === 'explore' && exploreFullScreen) || exploreSinMapa || (mode === 'route' && destinationOverlayOpen)
 
   const handleDragStart = () => {
     const onMouseMove = (event: MouseEvent) => {
@@ -227,9 +242,6 @@ export function RouteView() {
                 )}
                 <MapDestinationHeader destination={route.destination} dateRange={route.answers.dateRange} />
               </>
-            ) : mode === 'explore' && exploreMarkers === null ? (
-              // EXPLORAR sin nada elegido todavía: el mapa es la ciudad limpia (sin la ruta), que se va llenando con los filtros.
-              <StopsMapView markers={[]} center={cityCenter} persistKey="explore" />
             ) : mode === 'explore' && exploreMarkers !== null ? (
               <StopsMapView markers={exploreMarkers} activeStopId={exploreActiveId} onSelectStop={setExploreActiveId} persistKey="explore" />
             ) : dayDetailOpen && dayMap ? (

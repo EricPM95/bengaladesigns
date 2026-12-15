@@ -32,15 +32,16 @@ import { useActividadesCerca } from '../../../lib/civitatis'
 import { Icono } from '../../ui/Icono'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { MeGusta } from '../../ui/MeGusta'
-import { horarioDeParada, normalizaNombre, textoDelSitio, useAbierto24h, useAbiertoSiempre, useDatosDeHorario, useHorarioDeParadas } from '../../../lib/horarioDeParada'
-import { textoDeLaOtraTemporada } from '../../../../shared/routeEngine/horarioDeLaFecha.js'
+import { normalizaNombre, textoDelSitio, useAbierto24h, useAbiertoSiempre, useDatosDeHorario, useHorarioDeParadas } from '../../../lib/horarioDeParada'
+import { otraTemporadaEnPalabras } from '../../../../shared/routeEngine/horarioDeLaFecha.js'
+import { notasDeHorario } from '../../../lib/notasDeHorario'
 import { etiquetaDeHorario } from '../../../lib/etiquetaHorario'
 import { FotoCredito } from '../../ui/FotoCredito'
 import { VisorDeFotos } from '../fotos/VisorDeFotos'
 import { TusRecuerdos } from '../fotos/TusRecuerdos'
 import { Escuchar } from '../hoy/Escuchar'
 import { accesoHistoria, textoHistoria } from '../../../lib/historia'
-import { FichaComoLlegar, FichaConsejo, FichaDescripcion, FichaDondeAparcar, FichaHorario, FichaListaConTicks, FichaPestanas, FichaPorElCamino, FichaPorQue, FichaQueVeras, FichaTerminaEn, FichaTip, leerFinDelFreeTour, TARJETA_DE_FICHA, type FilaHorario } from './FichaPiezas'
+import { FichaComoLlegar, FichaConsejo, FichaDescripcion, FichaDondeAparcar, FichaHorario, FichaListaConTicks, FichaPestanas, FichaPorElCamino, FichaPorQue, FichaQueVeras, FichaTerminaEn, FichaTip, leerFinDelFreeTour, TARJETA_DE_FICHA, type CajaDeHorario } from './FichaPiezas'
 import { etiquetaDelConsejo } from '../../../lib/consejoDeLaFicha'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
@@ -396,8 +397,8 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const datosDelSitio = useDatosDeHorario(city).get(normalizaNombre(stop?.name ?? '')) ?? null
   const mesDelViaje = useRouteStore((state) => state.route?.answers.month ?? null)
   const fechaDelHorario = dateIso ?? (mesDelViaje != null ? `2027-${String(mesDelViaje + 1).padStart(2, '0')}-15` : null)
-  const lineaDeOtraTemporada = stop && !stop.isFreeWalk && !stop.isBreak && !stop.isFreeTour && datosDelSitio ? textoDeLaOtraTemporada(datosDelSitio, fechaDelHorario) : null
-  const horarioDeSuDia = lineaDeOtraTemporada ? horarioDeParada({ hoursData: datosDelSitio }, dateIso, mesDelViaje) : null
+  const otraTemporadaDelSitio = stop && !stop.isFreeWalk && !stop.isBreak && !stop.isFreeTour && datosDelSitio ? otraTemporadaEnPalabras(datosDelSitio, fechaDelHorario) : null
+  const lineaDeOtraTemporada = otraTemporadaDelSitio?.texto ?? null
   // Solo los lugares con afiliación de tours (ver mockDayDetail.ts) tienen sentido con
   // Civitatis/GetYourGuide — un mercado local con solo entrada libre (afiliacion_disponible:false)
   // no debe mostrar tarjetas de tours inventadas. En real, esto será "la API de afiliación devolvió
@@ -462,24 +463,27 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   // directamente falso.
   const dayPillLabel = dayNumber === null ? null : (dateIso ? formatShortDateEs(dateIso) : `Día ${dayNumber}`)
 
-  // ── «Horario» (diseño nuevo): lo que dicen los datos, repartido en el aviso de ese día, las filas de días y horas, y los párrafos ──
-  const filasHorario: FilaHorario[] = horarioDeSuDia
-    ? [{
-        d: datosDelSitio?.closed_on == null || (datosDelSitio.closed_on as unknown[]).length === 0 ? 'Todos los días' : 'Ese día',
-        h: horarioDeSuDia.cerrado ? 'Cerrado' : horarioDeSuDia.tramos.map((t) => `${t.abre.padStart(5, '0')} – ${t.cierra.padStart(5, '0')}`).join(' y '),
-        l: horarioDeSuDia.ultimaEntrada ? `Última entrada ${horarioDeSuDia.ultimaEntrada}` : null,
-      }]
-    : !stop?.hoursCard && curated?.schedule?.periods?.length
-      ? curated.schedule.periods.filter((period) => period?.hours).map((period) => ({ d: period.dates, h: period.hours.replace(/\s*[–-]\s*/, ' – '), l: period.last_entry ? `Última entrada ${period.last_entry}` : null }))
-      : []
-  const parrafosHorario: string[] = [
-    ...(stop?.scheduleText ? [stop.scheduleText, 'Horarios orientativos — verificar antes de visitar'] : []),
-    // (6-nov, RETOQUES_TARJETAS §2) La tarjeta ya no dice «Última entrada»: la dice la ficha.
-    ...(horario?.ultimaEntrada && filasHorario.length === 0 ? [`Última entrada ${horario.ultimaEntrada}`] : []),
-    ...(filasHorario.length > 0
-      ? [...(curated?.schedule?.closed?.length ? [`Cerrado: ${curated.schedule.closed.join('; ')}`] : []), ...(curated?.schedule?.free_days?.length ? [`Entrada gratuita: ${curated.schedule.free_days.join('; ')}`] : []), ...(curated?.schedule?.notes ? [curated.schedule.notes] : [])]
-      : lineasDe(hoursDetail)),
-  ]
+  // ── «Horario» (V104f, Design «Horario de la ficha» A, B y C): la caja con el horario del día de la visita, debajo el de la otra temporada y, después, las notas de los datos con su icono y su color ──
+  const diasQueCierra = Array.isArray(datosDelSitio?.closed_on) ? (datosDelSitio.closed_on as unknown[]).map(String).filter(Boolean) : []
+  const porDia = datosDelSitio?.by_day && typeof datosDelSitio.by_day === 'object' ? new Set(Object.values(datosDelSitio.by_day as Record<string, unknown>).map((franjas) => JSON.stringify(franjas))) : null
+  const tituloDeLaCaja = horario?.cerrado ? 'Cerrado este día' : diasQueCierra.length > 0 ? `Cerrado los ${diasQueCierra.map((dia) => (dia.toLowerCase().endsWith('s') ? dia.toLowerCase() : `${dia.toLowerCase()}s`)).join(' y ')}` : porDia && porDia.size > 1 ? 'Horario de ese día' : datosDelSitio ? 'Abre todos los días' : 'Horario de ese día'
+  const temporadaDeTuViaje = otraTemporadaDelSitio ? (otraTemporadaDelSitio.temporada === 'verano' ? 'INVIERNO' : 'VERANO') : null
+  const minutosDe = (hora: string | null | undefined) => (hora && /^\d{1,2}:\d{2}$/.test(hora) ? Number(hora.split(':')[0]) * 60 + Number(hora.split(':')[1]) : null)
+  // La pastilla verde solo si la hora de la visita cae dentro: entre que abre y la última entrada (o el cierre, si no hay última entrada).
+  const abiertoALaHora = Boolean(
+    horario && !horario.cerrado && visitMinutes !== null && horario.tramos.some((tramo, indice) => {
+      const abre = minutosDe(tramo.abre)
+      const cierra = minutosDe(indice === horario.tramos.length - 1 ? (horario.ultimaEntrada ?? tramo.cierra) : tramo.cierra)
+      return abre !== null && cierra !== null && visitMinutes >= abre && visitMinutes <= cierra
+    }),
+  )
+  const cajaHorario: CajaDeHorario | null = horario && (horario.cerrado || horario.tramos.length > 0)
+    ? { titulo: tituloDeLaCaja, etiqueta: fechaDelHorario ? `EN TU VIAJE${temporadaDeTuViaje ? ` · ${temporadaDeTuViaje}` : ''}` : null, cerrado: horario.cerrado, tramos: horario.tramos, ultimaEntrada: horario.ultimaEntrada, abiertoALaHora }
+    : null
+  // Las notas salen de la ficha curada del sitio (cerrado, entrada gratis, bueno saber). Sin ficha curada no hay notas.
+  const notasDelHorario = notasDeHorario(curated?.schedule)
+  // Sin caja (un horario que no se puede poner en horas), lo de siempre: el texto del horario, una vez y sin «orientativos».
+  const parrafosHorario: string[] = cajaHorario ? [] : [...(stop?.scheduleText ? [stop.scheduleText] : []), ...(notasDelHorario.length === 0 ? lineasDe(hoursDetail) : [])]
   const avisoHorario = hoursTag
     ? hoursTag.variant === 'always' && !hoursDetail
       ? { texto: 'Visitable todo el año', tono: 'ok' as const }
@@ -487,8 +491,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
         ? null
         : { texto: hoursTag.label, tono: hoursTag.variant === 'closed' ? ('cierra' as const) : ('ok' as const) }
     : null
-  const pieHorario = !(hoursTag?.variant === 'always' && !hoursDetail) ? `Los horarios pueden cambiar según temporada. Consulta la web oficial antes de tu visita${description?.officialWebsite ? ' (enlace más abajo).' : '.'}` : null
-  const hayHorario = Boolean(stop && !stop.isFreeWalk && (hoursDetail || hoursTag || horario?.ultimaEntrada || stop.hoursWarning || stop.seasonNotice || stop.closedNotice))
+  const hayHorario = Boolean(stop && !stop.isFreeWalk && (cajaHorario || notasDelHorario.length > 0 || parrafosHorario.length > 0 || hoursTag || stop.hoursWarning || stop.seasonNotice || stop.closedNotice))
   // El texto de debajo del nombre y el de «Qué vas a ver» (la ficha curada trae una lista; la de Claude, un párrafo).
   const queVerasLista = whatToSee.length > 0 ? whatToSee : description?.whatYoullSee ? [description.whatYoullSee] : []
   // (V103g) El consejo (la tarjeta de la comilla) y, si el sitio va sin IA, su texto del lugar.
@@ -712,13 +715,13 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                         nunca redactado por Claude, para garantizar que aparece siempre igual. */}
                     {hayHorario && (
                       <FichaHorario
+                        caja={cajaHorario}
                         aviso={avisoHorario}
                         avisosRojos={[stop.hoursWarning, stop.seasonNotice].filter((texto): texto is string => Boolean(texto))}
                         avisoGris={stop.closedNotice ?? null}
-                        filas={filasHorario}
-                        otraTemporada={lineaDeOtraTemporada}
+                        otraTemporada={cajaHorario ? lineaDeOtraTemporada : null}
+                        notas={notasDelHorario}
                         parrafos={parrafosHorario}
-                        pie={pieHorario}
                       />
                     )}
   

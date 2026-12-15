@@ -209,6 +209,15 @@ export function registrar(app, ctx) {
   const { conUsuario, servicio, datos, catalogos, ahora } = ctx
   const hoyEn = (destino) => parteLocal(ahora(), datos.destinos[destino].timezone).fecha
 
+  // (V104f) LA BASE DEL DESTINO, SIN CUENTA Y SIN BASE DE DATOS: lo mismo que `/api/logros/destino` pero con NADA ganado (sus medallas, colecciones, emblemas secretos y maravilla, tal como están en `data/logros/<destino>.json`).
+  // Es lo que enseña «Lo que te puedes llevar»: datos que casi no cambian. Se calcula en memoria (cero consultas a Supabase) y el móvil lo guarda y lo pide por adelantado. CADA CUÁNTO: una vez por destino y día por móvil (y hasta 4 reintentos si falla). CUÁNTO BAJA: unos 5-7 KB.
+  app.get('/api/logros/destino-base', (req, res) => {
+    const destino = String(req.query.destino ?? '').trim().toLowerCase()
+    if (!datos.destinos[destino]) return res.status(404).json({ ok: false, motivo: 'destino_sin_logros' })
+    res.set('Cache-Control', 'public, max-age=3600')
+    return res.json(paginaDeDestino({ datos, destino, items: new Map(), viaje: null, hoy: hoyEn(destino) }))
+  })
+
   app.get('/api/logros/destino', conUsuario(async (req, res, u) => {
     const destino = String(req.query.destino ?? '').trim().toLowerCase()
     if (!datos.destinos[destino]) return res.status(404).json({ ok: false, motivo: 'destino_sin_logros' })

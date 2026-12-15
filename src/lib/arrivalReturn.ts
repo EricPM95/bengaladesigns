@@ -46,8 +46,8 @@ export interface ArrivalPoint {
   coordenadas?: { lat: number; lng: number }
   al_centro: ArrivalOption[]
   a_la_salida?: ArrivalOption[]
-  /** El traslado privado de este punto (pestaña «Traslados»): solo el enlace; sin precio ni proveedor. Solo en Fiumicino, Ciampino y Civitavecchia. */
-  traslado?: { url: string }
+  /** (V104f) Este punto tiene traslado privado en Civitatis (comprobado en su página de traslados del destino). El traslado que se ofrece es siempre el de `info.traslado_privado`. */
+  traslado_civitatis?: boolean
   /** El resumen de ese punto, si no vale el del medio (Tiburtina no es Termini). */
   por_que_llegada?: string
   por_que_vuelta?: string
@@ -95,6 +95,8 @@ export interface ArrivalInfo {
   /** Tanda 7: los tramos y la tabla «Para tu zona» (se leen con shared/arrival/paraTuZona.js). */
   tramos?: Record<string, unknown>
   para_tu_zona?: Record<string, unknown>
+  /** (V104f) El traslado privado de Civitatis del destino: su página, la nota y las opiniones (las del destino entero). Sin este bloque no hay pestaña «Traslados». */
+  traslado_privado?: { url: string; nota?: number; opiniones?: number; comprobado?: string }
 }
 
 /** El medio del formulario ('flight', 'train'…) en el de la llegada. */

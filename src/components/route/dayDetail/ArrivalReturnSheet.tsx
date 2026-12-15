@@ -21,8 +21,12 @@ import { openTicketShop } from '../reservas/EntradaCard'
 import { usePagoActivo } from '../../../lib/pago'
 import { fraseLibreHacia, horaUtilDeBillete } from '../../../../shared/arrival/horaUtil.js'
 import { useEnlaceDeTraslados } from '../../../lib/enlaceDeTraslados'
-import { ARRIVAL_PETROL, ModeIcon } from './ArrivalReturnBar'
+import { ModeIcon } from './ArrivalReturnBar'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { Icono } from '../../ui/Icono'
+import { BOTON_CLARO } from '../../ui/botonesOro'
+import { FichaConsejo, LineaDeMetro, TARJETA_DE_FICHA } from './FichaPiezas'
+import { isCivitatisUrl } from '../../../../shared/affiliate/civitatis.js'
 
 type Tab = 'resumen' | 'traslados' | 'tips'
 
@@ -71,23 +75,23 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** (V104f, Design «Llegada a Roma» B) Una forma de ir al centro: su tarjeta con el nombre, el precio a la derecha, «★ EL MÁS CÓMODO» arriba, el tiempo y la frecuencia con su reloj y, debajo, la nota. Todo de los datos. */
 function OptionRow({ option }: { option: ArrivalOption }) {
   const line = [option.tiempo, option.frecuencia].filter(Boolean).join(' · ')
   return (
-    <div className="space-y-1 px-3 py-3">
+    <div data-llegada-opcion={option.mas_comodo ? 'comodo' : 'otra'} className={`flex flex-col gap-1.5 px-4 py-3.5 ${TARJETA_DE_FICHA}`} style={option.mas_comodo ? { boxShadow: 'inset 0 0 0 1.5px rgba(181,138,46,.6),0 14px 26px -20px rgba(28,34,48,.45)' } : undefined}>
+      {option.mas_comodo && <span className="font-mono text-[9.5px] font-semibold uppercase tracking-[.14em]" style={{ color: '#8E6820' }}>★ EL MÁS CÓMODO</span>}
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          {option.mas_comodo && (
-            <span className="mb-1 inline-flex h-[18px] items-center rounded-full px-2 font-mono text-[9.5px] font-semibold tracking-[.08em] text-white" style={{ background: ARRIVAL_PETROL }}>
-              EL MÁS CÓMODO
-            </span>
-          )}
-          <p className="text-[14px] font-medium leading-snug text-text">{option.nombre}</p>
-        </div>
-        {option.precio && <p className="shrink-0 whitespace-nowrap font-mono text-[12px] font-semibold text-text">{option.precio}</p>}
+        <p className="min-w-0 text-[15.5px] font-semibold leading-snug text-text">{option.nombre}</p>
+        {option.precio && <p className="shrink-0 whitespace-nowrap text-[15.5px] font-bold text-text">{option.precio}</p>}
       </div>
-      {line && <p className="text-[12.5px] leading-snug text-text/65">{line}</p>}
-      {option.nota && <p className="text-[12.5px] leading-snug text-text/55">{option.nota}</p>}
+      {line && (
+        <p className="flex items-center gap-1.5 text-[13px] font-medium leading-snug text-[#5F6470]">
+          <Icono nombre="reloj" size={14} className="flex-none" />
+          {line}
+        </p>
+      )}
+      {option.nota && <p className="text-[13px] leading-snug text-[#5F6470]/90">{option.nota}</p>}
     </div>
   )
 }
@@ -95,20 +99,42 @@ function OptionRow({ option }: { option: ArrivalOption }) {
 function OptionList({ options }: { options: ArrivalOption[] }) {
   // La más cómoda, la primera.
   const sorted = [...options].sort((a, b) => Number(Boolean(b.mas_comodo)) - Number(Boolean(a.mas_comodo)))
-  return <div className="divide-y divide-text/[.08] rounded-2xl border border-text/[.10] bg-bg-card">{sorted.map((option) => <OptionRow key={option.nombre} option={option} />)}</div>
+  return <div className="flex flex-col gap-2.5">{sorted.map((option) => <OptionRow key={option.nombre} option={option} />)}</div>
 }
 
-function InfoBlock({ block }: { block?: { titulo?: string; texto: string } }) {
+/** (V104f) Un texto de los datos en sus frases (una por línea), sin cambiar ni una palabra. */
+const frasesDe = (texto: string): string[] => texto.split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/).map((f) => f.trim()).filter(Boolean)
+
+/**
+ * (V104f, Design «Llegada a Roma» B) «De Termini a tu alojamiento» y «Si aún no puedes entrar»: una tarjeta con su icono, el título de los datos y el texto de los datos en sus frases. Si el texto nombra las líneas de metro
+ * («líneas A y B de metro»), salen sus cuadraditos con el color oficial del destino. Nunca se escribe nada que los datos no digan.
+ */
+function InfoBlock({ block, icono, colores }: { block?: { titulo?: string; texto: string }; icono: Parameters<typeof Icono>[0]['nombre']; colores?: Record<string, string> | null }) {
   if (!block) return null
+  const lineas = /l[ií]neas?\s+([A-Z])(?:\s*(?:y|,)\s*([A-Z]))?\s+de metro/i.exec(block.texto)
+  const siglas = lineas ? [lineas[1], lineas[2]].filter((x): x is string => Boolean(x)).map((x) => x.toUpperCase()) : []
   return (
-    <Section title={block.titulo ?? ''}>
-      <p className="text-[13.5px] leading-relaxed text-text/75">{block.texto}</p>
-    </Section>
+    <section data-llegada-info={icono} className={`flex flex-col gap-2.5 px-4 py-4 ${TARJETA_DE_FICHA}`}>
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px] bg-[#F3E6C8] text-[#6E5018]">
+          <Icono nombre={icono} size={17} />
+        </span>
+        <h4 className="min-w-0 flex-1 font-display text-[22px] leading-[1.1] text-text [text-wrap:balance]">{block.titulo ?? ''}</h4>
+        {siglas.length > 0 && <span className="flex gap-1">{siglas.map((sigla) => <LineaDeMetro key={sigla} sigla={sigla} colores={colores ?? null} />)}</span>}
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {frasesDe(block.texto).map((frase) => (
+          <p key={frase} className="m-0 text-[14px] leading-[1.5] text-[#3A3F4A] [text-wrap:pretty]">
+            {frase}
+          </p>
+        ))}
+      </div>
+    </section>
   )
 }
 
 /** La tarjeta de un traslado privado (Tanda 6t), con el estilo de la tarjeta de entrada de RESERVAS. Nunca el nombre del proveedor y sin precio (el enlace no lo da). */
-function TrasladoCard({ title, href }: { title: string; href: string }) {
+function TrasladoCard({ title, href, principal = true, valoracion }: { title: string; href: string; principal?: boolean; valoracion?: string | null }) {
   const rosa = 'rgb(var(--accent))'
   return (
     <div className="relative flex min-h-[104px] w-full bg-white" style={{ borderRadius: 18, border: '1px solid rgba(28,34,48,.08)', boxShadow: '0 1px 2px rgba(28,34,48,.05),0 12px 26px -18px rgba(28,34,48,.4)' }}>
@@ -129,12 +155,17 @@ function TrasladoCard({ title, href }: { title: string; href: string }) {
         <span className="text-text/60" style={{ font: "400 11.5px 'Geist'", lineHeight: 1.3 }}>
           Puerta a puerta · sin trasbordos
         </span>
+        {valoracion && (
+          <span data-traslado-valoracion className="text-text/70" style={{ font: "600 11.5px 'Geist'", lineHeight: 1.3 }}>
+            ★ {valoracion}
+          </span>
+        )}
         <span className="mt-0.5 flex">
           <button
             type="button"
             onClick={() => openTicketShop(href, 'Abriendo la tienda de traslados…')}
-            className="zona-toque btn-champan h-8 whitespace-nowrap rounded-full px-3.5 transition-transform active:scale-[.97]"
-            style={{ font: "600 12.5px 'Geist'" }}
+            className={`zona-toque h-8 whitespace-nowrap rounded-full px-3.5 transition-transform active:scale-[.97] ${principal ? 'btn-champan' : ''}`}
+            style={principal ? { font: "600 12.5px 'Geist'" } : { ...BOTON_CLARO, height: 32, padding: '0 14px', font: "600 12.5px 'Geist'" }}
           >
             Reservar traslado
           </button>
@@ -223,7 +254,10 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
   const why = (arrival ? onePoint?.por_que_llegada : onePoint?.por_que_vuelta) ?? (arrival ? medio.textos.llegada_por_que : medio.textos.vuelta_por_que)
   // La pestaña «Traslados» (Tanda 6t): solo en aeropuerto y puerto, y solo con el punto que tenga enlace de traslado en los datos. Con el punto elegido en RESERVAS, el de ese punto; sin elegir, los de todos.
   // (Parte 1 de la API de consulta, con el interruptor encendido: el enlace de traslados del destino; si la API no lo da, el de los datos de siempre.)
-  const privatePoints =TRASLADO_EN.includes(mode) ? shownPoints.filter((point) => point.traslado?.url || enlaceDeTraslados) : []
+  // (V104f, regla de Eric) El traslado que se ofrece es SIEMPRE el de Civitatis, con nuestro enlace de afiliado: la pestaña solo sale si Civitatis tiene traslado privado en ese destino (el bloque `traslado_privado` de sus datos de llegada, o el enlace de la API de consulta) y el punto lo lleva marcado.
+  const enlaceCivitatis = enlaceDeTraslados ?? (info.traslado_privado?.url && isCivitatisUrl(info.traslado_privado.url) ? info.traslado_privado.url : null)
+  const privatePoints = TRASLADO_EN.includes(mode) && enlaceCivitatis ? shownPoints.filter((point) => point.traslado_civitatis) : []
+  const valoracionDeTraslados = info.traslado_privado?.nota != null && info.traslado_privado.opiniones != null ? `${String(info.traslado_privado.nota).replace('.', ',')} · ${info.traslado_privado.opiniones.toLocaleString('es-ES')} opiniones` : null
   // Un tip de un punto (`solo_en`) sale solo si ese punto está a la vista (con reserva, el elegido; sin ella, todos); uno con fecha de fin (`hasta`), solo hasta
   // esa fecha (la del viaje o, sin ella, la de hoy).
   const tipDate = dateIso ?? new Date().toISOString().slice(0, 10)
@@ -301,7 +335,7 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
 
               {activeTab === 'resumen' && !ficha && (
                 <div className="space-y-6">
-                  <p className="text-[13.5px] leading-relaxed text-text/75">{why}</p>
+                  {why && <FichaConsejo etiqueta="Nuestro consejo" texto={why} />}
 
                   {!arrival && info.ultima_tarde && mode !== 'coche' && (
                     <Section title="Tu última tarde, sin prisas">
@@ -315,19 +349,22 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
                       mode === 'coche'
                         ? 'La ZTL y dónde aparcar'
                         : arrival
-                          ? `De ${point.nombre} a tu alojamiento`
+                          ? `Desde ${point.nombre}`
                           : `De tu alojamiento a ${point.nombre}`
                     return (
-                      <Section key={point.id} title={heading}>
-                        {point.distancia && <p className="-mt-1 text-[12px] text-text/55">{point.distancia}</p>}
+                      <section key={point.id} data-llegada-punto={point.id} className="space-y-3">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h4 className="min-w-0 font-display text-[24px] leading-[1.1] text-text">{heading}</h4>
+                          {point.distancia && <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[.08em] text-text/55">{point.distancia}</span>}
+                        </div>
                         <OptionList options={options} />
-                      </Section>
+                      </section>
                     )
                   })}
 
-                  {arrival && viaTermini && <InfoBlock block={info.estacion_alojamiento} />}
-                  {arrival && viaTermini && <InfoBlock block={info.consigna} />}
-                  {!arrival && viaTermini && <InfoBlock block={info.maleta} />}
+                  {arrival && viaTermini && <InfoBlock block={info.estacion_alojamiento} icono="metro" colores={destino.coloresDeMetro} />}
+                  {arrival && viaTermini && <InfoBlock block={info.consigna} icono="maleta" />}
+                  {!arrival && viaTermini && <InfoBlock block={info.maleta} icono="maleta" />}
 
                   {!arrival && viaTermini && info.ultima_hora && info.ultima_hora.length > 0 && (
                     <Section title="Tu última hora">
@@ -345,14 +382,25 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
               )}
 
               {activeTab === 'traslados' && (
-                <div className="space-y-3">
-                  <p className="text-[13.5px] leading-relaxed text-text/75">
-                    {arrival
-                      ? `¿Vienes en familia, en grupo o en pareja y quieres aprovechar ${info.ciudad} al máximo? Con un traslado privado te esperan a la salida con tu nombre y te dejan en la puerta de tu alojamiento o donde tú quieras. Sin colas, sin trasbordos y sin cargar con las maletas.`
-                      : `El último día, sin trasbordos ni maletas por el metro: un traslado privado te recoge en tu alojamiento y te lleva directo a ${privatePoints.map(puntoCorto).join(' o ')}. Ideal si vais en familia, en grupo o en pareja.`}
-                  </p>
-                  {privatePoints.map((point) => (
-                    <TrasladoCard key={point.id} title={arrival ? `De ${puntoCorto(point)} a tu alojamiento` : `De tu alojamiento a ${puntoCorto(point)}`} href={enlaceDeTraslados ?? point.traslado!.url} />
+                <div className="space-y-3" data-llegada-traslados>
+                  {/* (V104f, Design «Llegada a Roma» C) La tarjeta destacada, tres líneas con su ✓ y una tarjeta por aeropuerto o puerto. Los textos son los de siempre. */}
+                  <div className="relative overflow-hidden rounded-[24px] px-[18px] py-5 text-text" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', boxShadow: 'inset 0 0 0 1.5px rgba(181,138,46,.6),0 16px 28px -20px rgba(110,80,24,.55)' }}>
+                    <span data-traslado-etiqueta className="font-mono text-[10px] font-semibold uppercase tracking-[.16em]" style={{ color: '#8E6820' }}>Traslado privado</span>
+                    <p className="relative m-0 mt-2 font-display text-[24px] leading-[1.15]">{arrival ? 'Te esperan a la salida con tu nombre' : 'Te recogen en tu alojamiento'}</p>
+                    <p className="relative m-0 mt-1.5 text-[14px] leading-[1.5] text-[#3A3F4A]">Ideal en familia, en grupo o en pareja.</p>
+                    <ul className="m-0 mt-3 flex list-none flex-col gap-2 p-0">
+                      {['Sin colas ni trasbordos', 'Sin cargar con las maletas', arrival ? 'Hasta la puerta de tu alojamiento' : 'Directo hasta el aeropuerto'].map((linea) => (
+                        <li key={linea} className="flex items-center gap-2 text-[14px] font-medium text-text">
+                          <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#E3F1E6] text-[#1F6B3A]">
+                            <Icono nombre="hecho" size={12} grosor={2.6} />
+                          </span>
+                          {linea}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {privatePoints.map((point, indice) => (
+                    <TrasladoCard key={point.id} principal={indice === 0} valoracion={valoracionDeTraslados} title={arrival ? `Traslado privado de ${puntoCorto(point)} a tu alojamiento` : `Traslado privado de tu alojamiento a ${puntoCorto(point)}`} href={enlaceCivitatis!} />
                   ))}
                 </div>
               )}

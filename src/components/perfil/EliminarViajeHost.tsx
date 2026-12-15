@@ -36,55 +36,91 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
     else setGuardadas(true)
   }
 
-  const linea = { font: "400 13.5px/1.4 'Geist'", color: 'rgba(28,34,48,.78)' } as const
+  // (V104f, Design «Eliminar viaje» A) Dos cajas que se leen de un vistazo: en rojo lo que se pierde (cada cosa con su ✕) y en verde lo que se queda (con su ✓). Lo que de verdad se borra no ha cambiado: solo cómo se explica.
   const aviso = (texto: string, dato: string) => (
     <p data-aviso-eliminar={dato} style={{ margin: 0, padding: '9px 12px', borderRadius: 12, background: 'rgb(var(--accent-red) / .08)', font: "600 13px/1.35 'Geist'", color: 'rgb(var(--accent-red))' }}>
       {texto}
     </p>
   )
+  // La pastilla naranja de arriba («Es el viaje que tienes abierto ahora», «Estás de viaje ahora mismo»).
+  const pastilla = (texto: string, dato: string) => (
+    <span data-aviso-eliminar={dato} style={{ alignSelf: 'flex-start', minHeight: 28, padding: '5px 11px', borderRadius: 999, background: '#FDEBD8', display: 'flex', alignItems: 'center', gap: 6, font: "600 12.5px 'Geist'", color: '#B4570F' }}>
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B4570F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 8v4M12 16h.01" />
+      </svg>
+      {texto}
+    </span>
+  )
+  const fila = (texto: string, bueno: boolean, subtexto?: string, datos?: string) => (
+    <div data-fila-eliminar={datos} style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
+      <span aria-hidden="true" style={{ flex: 'none', width: 24, height: 24, borderRadius: '50%', background: bueno ? '#1F6B3A' : '#B3263E', display: 'flex', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+          <path d={bueno ? 'M5 12.5l4.5 4.5L19 7.5' : 'M6 6l12 12M18 6L6 18'} />
+        </svg>
+      </span>
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ font: "600 15px/1.35 'Geist'", color: '#1C2230' }}>{texto}</span>
+        {subtexto && <span style={{ font: "400 13px/1.4 'Geist'", color: '#6B6F78' }}>{subtexto}</span>}
+      </span>
+    </div>
+  )
+  const hayFotos = fotos !== null && fotos > 0
 
   return (
     <Hoja onCerrar={cerrar} etiqueta={esInvitado ? 'Salir del viaje' : 'Eliminar viaje'} titulo={esInvitado ? `¿Salir de tu viaje a ${viaje.destino}?` : `¿Eliminar tu viaje a ${viaje.destino}?`} datos="eliminar-viaje">
       {fechas && (
-        <span data-fechas-del-viaje style={{ font: "500 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.6)', marginTop: -4 }}>
+        <span data-fechas-del-viaje style={{ font: "500 13px 'Geist Mono',monospace", color: '#6B6F78', marginTop: -4 }}>
           {fechas}
         </span>
       )}
-      {datos.esElAbierto && aviso('Es el viaje que tienes abierto', 'abierto')}
-      {datos.esAhora && aviso('Estás de viaje ahora mismo', 'ahora')}
+      {datos.esElAbierto && pastilla('Es el viaje que tienes abierto ahora', 'abierto')}
+      {datos.esAhora && pastilla('Estás de viaje ahora mismo', 'ahora')}
       {!esInvitado && invitados.length > 0 && aviso(`También desaparece para ${listaDeNombres(invitados)}`, 'compartido')}
 
-      <div data-se-borra style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Se borra</span>
-        <p style={{ ...linea, margin: 0 }}>
-          {esInvitado ? 'Solo sale de tu cuenta: para los demás el viaje sigue. Tus fotos de este viaje también se borran.' : 'La ruta, los días, las reservas que has apuntado y las fotos de este viaje.'}
-        </p>
+      <div data-se-borra style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, borderRadius: 20, background: '#FDF1F2', border: '1px solid #F2C9CF' }}>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#B3263E' }}>Se borra para siempre</span>
+        {esInvitado ? fila('Este viaje, solo de tu cuenta', false, 'Para los demás el viaje sigue.') : (
+          <>
+            {fila('Tu ruta y tus días', false)}
+            {fila('Las reservas que has apuntado', false)}
+          </>
+        )}
+        {hayFotos && (
+          <div data-fotos-del-viaje style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {fila(fotos === 1 ? "Tu foto de este viaje" : `Tus ${textoDeFotos(fotos)} de este viaje`, false)}
+            {guardadas ? (
+              <span data-fotos-guardadas style={{ marginLeft: 35, font: "600 13px 'Geist'", color: '#1F6B3A' }}>✓ Guardadas en tu galería</span>
+            ) : (
+              <button
+                type="button"
+                data-boton-hoja="guardar-fotos"
+                onClick={() => void guardarFotos()}
+                disabled={bajando !== null}
+                style={{ marginLeft: 35, alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 999, border: '1.5px solid #C9A04A', background: '#FFFDF8', display: 'flex', alignItems: 'center', gap: 8, font: "600 14px 'Geist'", color: '#6E5018', cursor: bajando ? 'default' : 'pointer', opacity: bajando ? 0.75 : 1 }}
+              >
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+                  <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+                </svg>
+                {bajando ? `Bajando ${bajando.hechas} de ${bajando.total}…` : 'Guárdalas antes en tu galería'}
+              </button>
+            )}
+            {error && <span style={{ marginLeft: 35, font: "500 12.5px 'Geist'", color: 'rgb(var(--accent-red))' }}>{error}</span>}
+          </div>
+        )}
       </div>
 
-      {fotos !== null && fotos > 0 && (
-        <div data-fotos-del-viaje style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 16, background: '#F5EFE4' }}>
-          <span style={{ font: "600 14px 'Geist'" }}>Tienes {textoDeFotos(fotos)} en este viaje</span>
-          {guardadas ? (
-            <span data-fotos-guardadas style={{ font: "600 13px 'Geist'", color: 'oklch(0.38 0.1 150)' }}>✓ Guardadas en tu galería</span>
-          ) : (
-            <BotonHoja tipo="secundario" onClick={() => void guardarFotos()} disabled={bajando !== null} datos="guardar-fotos">
-              {bajando ? `Bajando ${bajando.hechas} de ${bajando.total}…` : 'Guardar en mi galería'}
-            </BotonHoja>
-          )}
-          {error && <span style={{ font: "500 12.5px 'Geist'", color: 'rgb(var(--accent-red))' }}>{error}</span>}
-        </div>
-      )}
-
-      <div data-se-queda style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Se queda</span>
-        <p style={{ ...linea, margin: 0 }}>{accesoLibreSabido() ? 'Tus logros, medallas y EXP.' : `Tus logros, medallas y EXP, y tu Pase ${viaje.destino}, si lo tienes: se paga por destino, no por viaje.`}</p>
+      <div data-se-queda style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16, borderRadius: 20, background: '#EEF6F0', border: '1px solid #BFDDC7' }}>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: '#1F6B3A' }}>No se borra</span>
+        {fila('Tus logros, medallas y EXP', true)}
+        {!accesoLibreSabido() && fila(`Tu Pase ${viaje.destino}, si lo tienes`, true, `Es de ${viaje.destino}, no de este viaje: te sirve para el próximo.`, 'pase')}
       </div>
 
       <button
         type="button"
         onClick={() => void confirmar()}
         data-confirmar-eliminar
-        style={{ height: 54, border: 'none', borderRadius: 999, background: 'rgb(var(--accent-red))', color: '#FFFFFF', font: "700 15px 'Geist'", cursor: 'pointer', marginTop: 4 }}
+        style={{ height: 56, border: 'none', borderRadius: 999, background: 'rgb(var(--accent-red))', color: '#FFFFFF', font: "700 16.5px 'Geist'", cursor: 'pointer', marginTop: 4, boxShadow: '0 10px 20px -12px rgba(180,30,40,.7)' }}
       >
         {esInvitado ? 'Salir de este viaje' : 'Eliminar viaje'}
       </button>

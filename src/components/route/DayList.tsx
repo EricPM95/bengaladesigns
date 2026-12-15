@@ -87,6 +87,11 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   // estaba leyendo el final del Día 1 y se toca el Día 2, se abre por su primera parada (paso 6.5).
   useEffect(() => {
     if (!activeDayId) return
+    // (V104f) Tras cambiar el interruptor [Roma | Excursión] el día vuelve a abrirse con otro id, en el mismo sitio: no se desplaza la lista.
+    if (useInterruptorUiStore.getState().sinDesplazarA === activeDayId) {
+      useInterruptorUiStore.setState({ sinDesplazarA: null })
+      return
+    }
     let inner = 0
     const outer = window.requestAnimationFrame(() => {
       inner = window.requestAnimationFrame(() => {

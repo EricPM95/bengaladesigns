@@ -16,6 +16,7 @@
    "puntos": [
     {
      "id": "ace",
+          "traslado_civitatis": true,
      "corto": "Lanzarote",
      "nombre": "Aeropuerto César Manrique-Lanzarote",
      "codigo": "ACE",
@@ -114,5 +115,12 @@
  "maleta": {
   "titulo": "La maleta, el último día",
   "texto": "Déjala en el maletero y no a la vista si paras en un mirador o en una playa."
- }
+ },
+  "traslado_privado": {
+    "_nota": "(V104f, regla de Eric) El traslado privado que se ofrece es SIEMPRE el de Civitatis (con nuestro enlace de afiliado: la app le pone aid y campaña). La pestaña Traslados solo sale si este bloque existe y el punto de llegada lo lleva marcado. Nota y opiniones: las de la página de traslados del destino.",
+    "url": "https://www.civitatis.com/es/lanzarote/traslados/",
+    "nota": 9.4,
+    "opiniones": 2002,
+    "comprobado": "2026-12-15"
+  }
 }
