@@ -1,5 +1,6 @@
 import { rangoImporte } from './dinero'
 import { findTransitOption } from './transitLines'
+import { ANDAR_SOLO_MENOS_DE_MIN, claseDe, estimarAndarMin, leerTramoEscrito, lineasDe, opcionesDelTrayecto, rectaEntre } from '../../shared/routeEngine/opcionesDeTrayecto.js'
 import type { Coordinates, DayPlan, MealSlot, Restaurant, Stop, ExperienceCategoryId } from './types'
 import { hasRealCoordinates } from './distanceMock'
 import { getRoutedDistance } from './mapboxDirections'
@@ -416,11 +417,17 @@ export const TRANSPORT_MODE_LABEL: Record<TransportMode, string> = {
 export interface TransportModeOption {
   mode: TransportMode
   durationLabel: string
+  /** Vacía si no hay una distancia de fiar (el transporte público no la lleva; un taxi escrito tampoco). */
   distanceLabel: string
+  /** (V104a) Los minutos, en número: la fila y la hoja los comparan y los escriben. */
+  minutes: number
   /** Tiempo estimado (sin datos reales de la línea): se enseña con «~» y «estimado». (Desde la Tanda 6f ya no hay estimaciones de transporte público: solo hay una opción si existe una línea de verdad.) */
   estimated?: boolean
-  /** Solo en el transporte público: la línea real que une los dos sitios («Tranvía 8», «Metro A», «Bus 40»). */
+  /** Solo en el transporte público: la línea real que une los dos sitios («Tranvía 8», «Metro A», «Bus 40 y 64»). */
   line?: string
+  /** (V104a) Solo en el transporte público: bus, metro o tranvía (cada uno con su icono) y los números de línea sin la palabra («40», «64»; «A»). */
+  kind?: 'bus' | 'metro' | 'tram'
+  lineas?: string[]
 }
 
 /**
@@ -441,8 +448,6 @@ export function transitDoorToDoorMinutes(drivingMinutes: number): number {
 
 export interface ConnectorInfo {
   hasRealDisplacement: boolean
-  /** true si hay una línea de transporte público real entre los dos sitios (Tanda 6f); si no, la opción no se enseña. */
-  transitSavesTime?: boolean
   /** Solo cuando NO hay desplazamiento real — texto simple, sin icono ni selector de modo. */
   label: string
   /** Presente solo cuando hasRealDisplacement=true — una opción por modo, mismo orden siempre (driving, transit, walking). */
@@ -463,16 +468,11 @@ function buildRealDisplacement(seed: string): ConnectorInfo {
   const rand = seededRandom(seed)
   const walkMinutes = 3 + Math.floor(rand() * 12)
   const meters = walkMinutes * (60 + Math.floor(rand() * 40))
-  const driveMinutes = Math.max(2, Math.round(walkMinutes / 3.5))
-
-  const modeOptions: TransportModeOption[] = [
-    { mode: 'driving', durationLabel: `${driveMinutes} min`, distanceLabel: `${(meters / 1000).toFixed(1)} km` },
-    { mode: 'walking', durationLabel: `${walkMinutes} min`, distanceLabel: `${meters} m` },
-  ]
+  // (V104a) El instante de antes de que conteste Mapbox: solo andando. Un taxi o un bus con un tiempo inventado nunca se enseña (y menos de 15 min andando es solo andando).
+  const modeOptions: TransportModeOption[] = [{ mode: 'walking', durationLabel: `${walkMinutes} min`, distanceLabel: `${meters} m`, minutes: walkMinutes }]
 
   return {
     hasRealDisplacement: true,
-    transitSavesTime: false,
     label: `${walkMinutes} min a pie · ${meters} m`,
     modeOptions,
     meters,
@@ -494,45 +494,76 @@ function formatMeters(meters: number): string {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${meters} m`
 }
 
+/** Las opciones que tienen sentido (`opcionesDelTrayecto`) en la forma que pinta la fila y la hoja. */
+function aOpcionesDeModo(opciones: ReturnType<typeof opcionesDelTrayecto>): TransportModeOption[] {
+  return opciones.map((o) => {
+    if (o.mode === 'walking') return { mode: 'walking' as const, durationLabel: `${o.min} min`, distanceLabel: o.m ? formatMeters(o.m) : '', minutes: o.min }
+    if (o.mode === 'transit') {
+      const kind = o.clase === 'metro' ? ('metro' as const) : o.clase === 'tram' ? ('tram' as const) : ('bus' as const)
+      return { mode: 'transit' as const, durationLabel: `${o.min} min`, distanceLabel: '', minutes: o.min, line: o.nombre, kind, lineas: o.lineas ?? [] }
+    }
+    return { mode: 'driving' as const, durationLabel: `${o.min} min`, distanceLabel: o.m ? formatMeters(o.m) : '', minutes: o.min, ...(o.estimado ? { estimated: true } : {}) }
+  })
+}
+
 /**
  * Progresivo: refina un conector ya mostrado (el mock instantáneo de `buildConnectorInfo`, arriba)
  * con distancias/tiempos REALES de la Directions API de Mapbox, en cuanto ambas paradas tienen
  * coordenadas reales (paradas generadas por IA o añadidas a mano — nunca paradas de plantilla, que
  * llevan (0,0), ver hasRealCoordinates) — quien llama (DayDetailPanel.tsx) sigue enseñando el mock
  * hasta que esto resuelve y lo sustituye en su sitio, sin bloquear el render con un spinner.
- * Caminar y conducir son reales (dos perfiles de Mapbox); "transporte público" no tiene equivalente
- * real en la Directions API, así que se deriva del tiempo real en coche + un margen fijo de
- * espera/trasbordo — sigue siendo una estimación, pero ya no un número aleatorio sin relación con
- * el trayecto real. Devuelve null (el llamador se queda con el mock) si falta alguna coordenada
- * real o si la API falla.
+ * Andar es lo real (perfil `walking`); el taxi (perfil `driving`) solo se ofrece si su tiempo es de fiar y no tarda más que andar; el transporte público, solo si
+ * existe una línea de verdad (`transitLines`) y no tarda más que andar. (V104a) Menos de 15 min andando: solo andando. Qué se ofrece lo decide
+ * `opcionesDelTrayecto` (shared/routeEngine/opcionesDeTrayecto.js), la misma regla para todos los destinos. Devuelve null (el llamador se queda con el mock) si falta alguna coordenada
+ * real o si Mapbox no da el tiempo andando.
+ * (V36) Dos peticiones a Mapbox Directions por trayecto (andar y coche) la primera vez que se abre el día, guardadas en memoria por par de puntos (`getRoutedDistance`): nada en bucle; cada una baja ~1 KB.
  */
 export async function refineConnectorWithRealDistance(fromCoords: Coordinates | undefined, toCoords: Coordinates | undefined, city?: string): Promise<ConnectorInfo | null> {
   if (!hasRealCoordinates(fromCoords) || !hasRealCoordinates(toCoords)) return null
 
-  const [walking, driving] = await Promise.all([
-    getRoutedDistance('walking', fromCoords, toCoords),
-    getRoutedDistance('driving', fromCoords, toCoords),
-  ])
-  if (!walking || !driving) return null
+  const rectaM = rectaEntre(fromCoords, toCoords)
+  const walking = await getRoutedDistance('walking', fromCoords, toCoords)
+  if (!walking) return null
+  // Menos de 15 min andando no se ofrece nada más: ni se pregunta por el coche.
+  const driving = walking.minutes >= ANDAR_SOLO_MENOS_DE_MIN ? await getRoutedDistance('driving', fromCoords, toCoords) : null
 
-  // El transporte público solo si existe una línea de verdad entre los dos sitios (con su número); el taxi siempre está en las opciones.
-  const transit = city ? findTransitOption(city, fromCoords, toCoords) : null
-  const transitSavesTime = Boolean(transit)
-
-  const modeOptions: TransportModeOption[] = [
-    { mode: 'driving', durationLabel: `${driving.minutes} min`, distanceLabel: formatMeters(driving.meters) },
-    ...(transit ? [{ mode: 'transit' as const, durationLabel: `${transit.line} · ${transit.minutes} min`, distanceLabel: formatMeters(driving.meters), line: transit.line }] : []),
-    { mode: 'walking', durationLabel: `${walking.minutes} min`, distanceLabel: formatMeters(walking.meters) },
-  ]
+  const transit = city && walking.minutes >= ANDAR_SOLO_MENOS_DE_MIN ? findTransitOption(city, fromCoords, toCoords) : null
+  const opciones = opcionesDelTrayecto({
+    andando: { min: walking.minutes, m: walking.meters },
+    taxi: driving ? { min: driving.minutes, m: driving.meters, rectaM } : null,
+    transito: transit ? { min: transit.minutes, clase: claseDe(transit.line), nombre: transit.line, lineas: lineasDe(transit.line) } : null,
+  })
 
   return {
     hasRealDisplacement: true,
-    transitSavesTime,
     label: `${walking.minutes} min a pie · ${formatMeters(walking.meters)}`,
-    modeOptions,
+    modeOptions: aOpcionesDeModo(opciones),
     meters: walking.meters,
     walkMinutes: walking.minutes,
   }
+}
+
+/**
+ * (V104a) El hueco de una parada a la que se llega con un tramo ESCRITO («Bus 23, unos 20 min», «Un taxi, unos 17 min»: `Stop.transitLabel`): pasa por la MISMA regla que el resto.
+ * Menos de 15 min andando, solo andando; con más, andando por defecto y lo escrito solo si no tarda más que andar. Los minutos andando son los de Mapbox si ya llegaron (`refinado`)
+ * y, si no, los de la línea recta (la cuenta del motor): nunca un número inventado. Sin minutos andando o sin minutos en lo escrito, no se puede comparar y no se ofrece lo escrito.
+ * Devuelve null si no hay ni siquiera el tiempo andando (el hueco se queda solo con «+ Añadir»).
+ */
+export function conTramoEscrito(label: string, refinado: ConnectorInfo | null, desde: Coordinates | undefined, hasta: Coordinates | undefined): ConnectorInfo | null {
+  let andando: { min: number; m: number | null } | null = null
+  if (refinado?.walkMinutes) andando = { min: refinado.walkMinutes, m: refinado.meters ?? null }
+  else if (hasRealCoordinates(desde) && hasRealCoordinates(hasta)) {
+    const recta = rectaEntre(desde, hasta)
+    andando = { min: estimarAndarMin(recta), m: Math.round(recta * 1.3) }
+  }
+  if (!andando) return null
+  const escrito = leerTramoEscrito(label)
+  const opciones = opcionesDelTrayecto({
+    andando,
+    transito: escrito.clase !== 'taxi' && escrito.minutos ? { min: escrito.minutos, clase: escrito.clase, nombre: escrito.nombre, lineas: escrito.lineas, estimado: true } : null,
+    taxiEscrito: escrito.clase === 'taxi' && escrito.minutos ? { min: escrito.minutos } : null,
+  })
+  return { hasRealDisplacement: true, label: `${andando.min} min a pie`, modeOptions: aOpcionesDeModo(opciones), meters: andando.m ?? undefined, walkMinutes: andando.min }
 }
 
 // ── Recomendación de comida/cena (Modo Hoy) ────────────────────

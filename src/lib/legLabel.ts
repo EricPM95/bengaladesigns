@@ -3,9 +3,9 @@ import { getRoutedDistance } from './mapboxDirections'
 import { hasRealCoordinates } from './distanceMock'
 
 /**
- * El trayecto entre dos paradas como lo lee el viajero (Tanda 6: «8 min andando», «Taxi, 15 min», «Bus 23, 20 min»).
- * Si la parada llega en bus, metro, tranvía o taxi (`transitLabel`: «Bus 118 o el 870, unos 25 min») se enseña eso, con la
- * primera opción; si no, el tiempo andando de Mapbox. Sin coordenadas reales ni línea, null (nunca un número inventado).
+ * El trayecto entre dos paradas como lo lee el viajero. (V104a, Eric 15-dic) Por defecto SIEMPRE andando («8 min andando»): un bus, un metro o un taxi solo se ofrecen cuando
+ * el trayecto pasa de 15 min andando y no tardan más que andar (`shared/routeEngine/opcionesDeTrayecto.js`), y eso se elige en la hoja de DÍAS, no aquí.
+ * Sin coordenadas reales, null (nunca un número inventado).
  */
 export function formatTransitLeg(label: string): string {
   const minutes = /(\d+)\s*min/.exec(label)
@@ -16,7 +16,6 @@ export function formatTransitLeg(label: string): string {
 }
 
 export async function legLabelBetween(from: Coordinates | undefined, to: Stop): Promise<string | null> {
-  if (to.transitLabel) return formatTransitLeg(to.transitLabel)
   if (!hasRealCoordinates(from) || !hasRealCoordinates(to.coordinates)) return null
   const walking = await getRoutedDistance('walking', from, to.coordinates)
   return walking ? `${walking.minutes} min andando` : null

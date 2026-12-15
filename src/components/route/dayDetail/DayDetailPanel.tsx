@@ -25,6 +25,7 @@ import { buildCuratedStopDescription } from '../../../lib/describeStopApi'
 import {
   buildArrivalDepartureDetail,
   buildConnectorInfo,
+  conTramoEscrito,
   refineConnectorWithRealDistance,
   resolveDisplayStops,
   seedStopsFromTemplate,
@@ -157,14 +158,6 @@ interface PlacedItem {
 }
 
 const DEFAULT_MODE: TransportMode = 'walking'
-/**
- * A partir de cuántos minutos a pie deja de tener sentido enseñar el tramo como un paseo. Por
- * debajo, andar es lo natural en una ciudad y lo que el viajero va a hacer igualmente; por encima,
- * enseñarle "35 min a pie" como única opción es esconderle que hay metro. Sobre este umbral el hueco
- * pasa a mostrar el transporte propio del destino (ver Route.defaultTransport) con el tiempo a pie
- * debajo como alternativa — nunca desaparece, solo deja de ser lo primero.
- */
-const LONG_WALK_MINUTES = 25
 /** Hora asumida de inicio de la jornada cuando la primera parada no trae una `time` real (rutas dev/plantilla) — ver `computeStopSchedule`. */
 const DAY_START_MINUTES = 9 * 60
 /** Sin comida en el día (media jornada, día libre), la tarde empieza aquí. */
@@ -375,8 +368,6 @@ export function DayDetailPanel({
     }
   }, [needsCityCenter, day.city])
   const [modeOverrides, setModeOverrides] = useState<Record<string, TransportMode>>({})
-  const [dayDefaultMode, setDayDefaultMode] = useState<TransportMode | null>(null)
-  const [hiddenConnectors, setHiddenConnectors] = useState<Set<string>>(new Set())
   const [insertAt, setInsertAt] = useState<number | null>(null)
   const [freeTourOpen, setFreeTourOpen] = useState(false)
   // El "+" que se ha pulsado está después de la cena: lo que se puede ver de noche entra como nocturna.
@@ -597,7 +588,10 @@ export function DayDetailPanel({
     let de = index - 1
     while (de >= 0 && realStops[de]?.descanso?.sinSitio) de--
     const fromName = de < 0 ? (arrivalDetail ? arrivalDetail.cityName : day.city) : stops[de].name
-    return { connectorKey, connector, fromName }
+    // (V104a) Un tramo escrito («Bus 23, unos 20 min») pasa por la misma regla que los demás: menos de 15 min andando, solo andando; si no, solo si no tarda más que andar.
+    const escrito = realStops[index]?.transitLabel
+    const conTramo = escrito && !realStops[index]?.trayectoCoche ? conTramoEscrito(escrito, refinedConnectors[connectorKey] ?? null, realStops[index - 1]?.coordinates, realStops[index]?.coordinates) : null
+    return { connectorKey, connector, fromName, conTramo }
   })
   const finalConnector: ConnectorInfo | null = stops.length > 0 ? { hasRealDisplacement: false, label: 'Fin del día.' } : null
 
@@ -815,14 +809,6 @@ export function DayDetailPanel({
    * parada, cambio de franja, junto a un bloque de comida, o un conector que el viajero ocultó);
    * el botón sigue estando.
    */
-  /** Modo que se enseña en un hueco mientras el viajero no elija otro — ver LONG_WALK_MINUTES. */
-  // Tanda 6f, 4k (regla 2): por defecto, andando si son 25 min o menos; si son más, transporte público si hay una línea de verdad; solo si no hay ninguna de las dos, taxi.
-  // El taxi siempre está en las opciones, pero nunca es lo primero si se puede ir andando o en transporte público.
-  const defaultModeFor = (connector: ConnectorInfo | null): TransportMode => {
-    const walkMinutes = connector?.walkMinutes
-    if (walkMinutes === undefined || walkMinutes <= LONG_WALK_MINUTES) return DEFAULT_MODE
-    return connector?.transitSavesTime ? 'transit' : 'driving'
-  }
 
   const renderGap = (
     connectorKey: string,
@@ -835,23 +821,19 @@ export function DayDetailPanel({
     antesDe: NombreComida | null = null,
     trayectoCoche: TrayectoCoche | null = null,
   ) => {
-    const resolvedMode = modeOverrides[connectorKey] ?? dayDefaultMode ?? defaultModeFor(connector)
+    // (V104a) Por defecto SIEMPRE andando; lo demás, solo si el viajero lo elige en la hoja (que solo ofrece lo que no tarda más que andar).
+    const resolvedMode = modeOverrides[connectorKey] ?? DEFAULT_MODE
+    const conector = transitLabel ? (connectorEntries.find((entry) => entry.connectorKey === connectorKey)?.conTramo ?? null) : connector
     return (
       <StopConnector
         key={connectorKey}
-        connector={hiddenConnectors.has(connectorKey) ? null : connector}
-        transitLabel={transitLabel}
+        connector={conector}
         trayectoCoche={trayectoCoche}
         ciudad={day.city}
         fromName={fromName}
         toName={toName}
         mode={resolvedMode}
         onSelectMode={(selected) => setModeOverrides((prev) => ({ ...prev, [connectorKey]: selected }))}
-        onHide={() => setHiddenConnectors((prev) => new Set(prev).add(connectorKey))}
-        onSetDefaultForDay={(selected) => {
-          setDayDefaultMode(selected)
-          setModeOverrides({})
-        }}
         onAddStop={() => setHuecoAbierto({ indice: addStopIndex, despuesDeCena: afterDinner, antesDe })}
       />
     )

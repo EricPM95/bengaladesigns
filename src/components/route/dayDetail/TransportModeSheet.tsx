@@ -1,7 +1,6 @@
 import { TRANSPORT_MODE_LABEL, type TransportMode, type TransportModeOption } from '../../../lib/mockDayDetail'
 import { HojaOpciones, OpcionTarjeta } from '../../ui/HojaOpciones'
-import { EnlaceHoja } from '../../ui/Hoja'
-import { TransportModeIcon } from './TransportModeIcons'
+import { TransitKindIcon, TransportModeIcon } from './TransportModeIcons'
 
 interface TransportModeSheetProps {
   open: boolean
@@ -9,25 +8,23 @@ interface TransportModeSheetProps {
   options: TransportModeOption[]
   selectedMode: TransportMode
   onSelectMode: (mode: TransportMode) => void
-  onHide: () => void
-  onSetDefaultForDay: (mode: TransportMode) => void
 }
 
 /**
- * Panel inferior "Modo de transporte" — una opción por modo con icono+tiempo+distancia, más
- * "Ocultar rutas" (oculta este conector concreto) y "Cambiar predeterminado en todos los lugares"
- * (aplica el modo elegido a todos los conectores del día, no solo este).
+ * Panel inferior "Modo de transporte" — una opción por modo con icono+tiempo+distancia.
+ * (V104a, Eric 15-dic) Solo salen las opciones que tienen sentido (las filtra `opcionesDelTrayecto`: nada que tarde más que andar, ni un taxi de tiempo dudoso) y solo se abre
+ * cuando hay más de una. Fuera «Ocultar rutas» (quitaba la línea del trayecto y no había forma de recuperarla) y «Cambiar predeterminado en todos los lugares»: el modo por defecto es andando.
  */
-export function TransportModeSheet({ open, onClose, options, selectedMode, onSelectMode, onHide, onSetDefaultForDay }: TransportModeSheetProps) {
+export function TransportModeSheet({ open, onClose, options, selectedMode, onSelectMode }: TransportModeSheetProps) {
   if (!open) return null
   return (
     <HojaOpciones titulo="Modo de transporte" onCerrar={onClose} datos="modo-transporte" z={96}>
       {options.map((option) => (
         <OpcionTarjeta
           key={option.mode}
-          icono={<TransportModeIcon mode={option.mode} className="h-5 w-5" />}
+          icono={option.mode === 'transit' ? <TransitKindIcon kind={option.kind ?? 'bus'} className="h-5 w-5" /> : <TransportModeIcon mode={option.mode} className="h-5 w-5" />}
           titulo={option.line ?? TRANSPORT_MODE_LABEL[option.mode]}
-          linea={`${option.durationLabel} · ${option.distanceLabel}`}
+          linea={[option.durationLabel, option.distanceLabel].filter(Boolean).join(' · ')}
           elegida={option.mode === selectedMode}
           datos={`transporte-${option.mode}`}
           onClick={() => {
@@ -36,22 +33,6 @@ export function TransportModeSheet({ open, onClose, options, selectedMode, onSel
           }}
         />
       ))}
-      <EnlaceHoja
-        onClick={() => {
-          onHide()
-          onClose()
-        }}
-      >
-        Ocultar rutas
-      </EnlaceHoja>
-      <EnlaceHoja
-        onClick={() => {
-          onSetDefaultForDay(selectedMode)
-          onClose()
-        }}
-      >
-        Cambiar predeterminado en todos los lugares
-      </EnlaceHoja>
     </HojaOpciones>
   )
 }
