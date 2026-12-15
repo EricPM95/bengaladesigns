@@ -11,8 +11,8 @@ export function sitiosDeColeccion(coleccion: string): string[] {
 }
 
 /** La insignia de una colección con sus pedazos. `nuevos` + `fase` son para el momento «Un pedazo nuevo». */
-export function InsigniaDibujo({ coleccion, ganados = [], completa = false, tam = 120, nuevos, fase }: { coleccion: string; ganados?: string[]; completa?: boolean; tam?: number; animada?: boolean; nuevos?: string[]; fase?: 0 | 1 | 2 | 3 | 4 }) {
+export function InsigniaDibujo({ coleccion, ganados = [], completa = false, tam = 120, nuevos, fase, eco }: { coleccion: string; ganados?: string[]; completa?: boolean; tam?: number; animada?: boolean; nuevos?: string[]; fase?: 0 | 1 | 2 | 3 | 4; eco?: string }) {
   // (V95a) La colección oculta de los Dorados no se hace con gemas: su dibujo es el símbolo del destino con sus cinco escudos.
   if (coleccion.startsWith('dorados_')) return <SimboloDorado simbolo={simboloDeColeccionDorada(coleccion)} tam={tam} />
-  return <InsigniaPartes coleccion={coleccion} ganados={ganados} completa={completa} tam={tam} nuevos={nuevos} fase={fase} />
+  return <InsigniaPartes coleccion={coleccion} ganados={ganados} completa={completa} tam={tam} nuevos={nuevos} fase={fase} eco={eco} />
 }

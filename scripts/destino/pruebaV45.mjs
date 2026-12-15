@@ -30,7 +30,8 @@ const APP = process.env.APP_URL ?? 'http://localhost:5173'
 console.log('1. El servidor y lo escrito (sin navegador)')
 {
   const P = await import(pathToFileURL(path.resolve('server/paginaDestino.js')).href)
-  const lz = P.paginaDelDestino({ raiz: process.cwd(), destination: 'Lanzarote', datosDestino: null })
+  // (V104b) «Actividades» sale de los datos del destino (entradas de imprescindibles + Free Tour): hay que pasárselos.
+  const lz = P.paginaDelDestino({ raiz: process.cwd(), destination: 'Lanzarote', datosDestino: JSON.parse(fs.readFileSync('data/pipeline_v2/lanzarote.json', 'utf8')) })
   debe(lz.actividades.length === 7 && lz.todas.length > lz.actividades.length, 'todas', `Lanzarote: el carrusel enseña ${lz.actividades.length} y «todas» tiene ${lz.todas.length}`)
   debe(lz.actividades.every((a, i) => lz.todas[i]?.id === a.id), 'todas', 'lo del carrusel va PRIMERO y en su orden en «todas»')
   debe(lz.actividades.every((a) => lz.todas.some((x) => x.id === a.id)), 'todas', 'todo lo del carrusel está en «todas»')

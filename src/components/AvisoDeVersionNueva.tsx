@@ -8,24 +8,60 @@ import { BOTON_ORO } from './ui/botonesOro'
  * servidor con el que se cargó (como mucho una vez cada 10 minutos). En desarrollo (sin archivos con huella) no se comprueba.
  */
 const CADA_COMPROBACION_MS = 10 * 60 * 1000
+/**
+ * (V104b, P6) AL ABRIR LA APP SE PONE AL DÍA. En el móvil la app se queda «dormida» en memoria y al abrirla de nuevo NO se recarga: seguía horas con el código viejo y solo salía la franja. Ahora, al volver tras estar
+ * escondida `ESCONDIDA_MIN_MS` o más (se abrió de verdad, no fue un vistazo) se pregunta SIEMPRE (sin el límite de 10 minutos) y, si hay versión nueva Y la persona no está haciendo nada (ni una hoja o pantalla abierta, ni un campo
+ * con el teclado), la app se recarga sola una vez; si está haciendo algo, la franja de siempre. Nunca más de una recarga automática cada 5 minutos (sin bucles). Cada comprobación es UNA descarga de la página (~14 KB, de nuestra
+ * web, no de Supabase), solo al volver con la pantalla visible; nunca en segundo plano ni en bucle (V36).
+ */
+const ESCONDIDA_MIN_MS = 30 * 1000
+const MARCA_DE_RECARGA = 'jutrip.recargaPorVersion'
 let ultimaComprobacion = 0
+let escondidaDesde = 0
+
+const hayAlgoEnMarcha = (): boolean => {
+  const activo = document.activeElement
+  const escribiendo = activo instanceof HTMLElement && (activo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(activo.tagName))
+  return escribiendo || document.querySelector('[role="dialog"][aria-modal="true"]') !== null
+}
+const recargadaHaceUnRato = (): boolean => {
+  try {
+    return Date.now() - Number(sessionStorage.getItem(MARCA_DE_RECARGA) ?? 0) < 5 * 60 * 1000
+  } catch {
+    return true
+  }
+}
 
 const archivoPrincipalCargado = (): string | null => {
   const s = Array.from(document.querySelectorAll<HTMLScriptElement>('script[src]')).map((x) => x.getAttribute('src') ?? '').find((x) => /\/assets\/index-[\w-]+\.js/.test(x))
   return s ? (s.match(/\/assets\/index-[\w-]+\.js/)?.[0] ?? null) : null
 }
 
-async function comprobarVersion(): Promise<void> {
+async function comprobarVersion(alAbrir = false): Promise<void> {
   if (import.meta.env.DEV || versionNuevaAvisada()) return
   const cargado = archivoPrincipalCargado()
-  if (!cargado || Date.now() - ultimaComprobacion < CADA_COMPROBACION_MS) return
+  if (!cargado || (!alAbrir && Date.now() - ultimaComprobacion < CADA_COMPROBACION_MS)) return
   ultimaComprobacion = Date.now()
   try {
     const r = await fetch('/', { cache: 'no-store', headers: { Accept: 'text/html' } })
     if (!r.ok) return
     const html = await r.text()
     const servidor = html.match(/\/assets\/index-[\w-]+\.js/)?.[0]
-    if (servidor && servidor !== cargado) avisarVersionNueva()
+    if (servidor && servidor !== cargado) {
+      // Al abrir la app y sin nada en marcha: se recarga sola (una vez); si no, la franja.
+      if (alAbrir && !hayAlgoEnMarcha() && !recargadaHaceUnRato()) {
+        try {
+          sessionStorage.setItem(MARCA_DE_RECARGA, String(Date.now()))
+        } catch {
+          /* sin almacenamiento: la franja */
+          avisarVersionNueva()
+          return
+        }
+        actualizarAhora()
+        return
+      }
+      avisarVersionNueva()
+    }
   } catch {
     /* sin red: no se sabe */
   }
@@ -35,10 +71,17 @@ export function AvisoDeVersionNueva() {
   const hay = useSyncExternalStore(suscribirVersionNueva, versionNuevaAvisada, versionNuevaAvisada)
   useEffect(() => {
     const alVolver = () => {
-      if (document.visibilityState === 'visible') void comprobarVersion()
+      if (document.visibilityState === 'hidden') {
+        escondidaDesde = Date.now()
+        return
+      }
+      if (document.visibilityState !== 'visible') return
+      const alAbrir = escondidaDesde > 0 && Date.now() - escondidaDesde >= ESCONDIDA_MIN_MS
+      escondidaDesde = 0
+      void comprobarVersion(alAbrir)
     }
     document.addEventListener('visibilitychange', alVolver)
-    const t = window.setTimeout(alVolver, 60_000)
+    const t = window.setTimeout(() => void comprobarVersion(), 60_000)
     return () => {
       document.removeEventListener('visibilitychange', alVolver)
       window.clearTimeout(t)

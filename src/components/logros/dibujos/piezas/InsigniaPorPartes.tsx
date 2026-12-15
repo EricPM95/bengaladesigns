@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Pieza portada del diseño de Claude Design (Piezas/Insignia Lanza Codigo.dc.html). Generado con dc2tsx; manda lo que se ve en el diseño.
+// Pieza portada del diseño de Claude Design (Piezas/Insignia Lanza Codigo.dc.html). Generado con dc2tsx; manda lo que se ve en el diseño. (V104b) Añadido `eco`: el hueco del sitio de la ficha, a media luz con latido (ecoLatido; quieto con «reducir movimiento»). Si se vuelve a generar, repetirlo.
 import React from 'react'
 import './InsigniaPorPartes.css'
 
@@ -54,6 +54,9 @@ class InsigniaPorPartes extends DCLogic {
     const p=this.props,k=String(p.col||'1'),S=Number(p.size)||200,u=this.u,C=COL[k]||COL['1'];
     const lit=String(p.set==null?'':p.set).split(',').filter(x=>x!=='').map(Number);
     const nw=p.nw==null||p.nw===''?-1:Number(p.nw),ph=Number(p.ph==null?4:p.ph);
+    // (V104b) `eco`: el hueco de ESTE sitio, pintado como cuando se gana pero a media luz y con un latido suave; con «reducir movimiento», quieto. Solo si ese hueco aún no está ganado.
+    const eco=p.eco==null||p.eco===''?-1:Number(p.eco),QUIETO=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ecoSt=j=>j===eco&&!lit.includes(j)&&j!==nw;const ECOCOL='opacity:.55'+(QUIETO?'':';animation:ecoLatido 2.6s ease-in-out infinite');
     const n=C.n,a0=-90,jit=[0,9,-7,11,-9,6,-6];
     const SH=SHAPES[C.shape](),pts=SH.pts,cc=SH.c,cx=cc[0],cy=cc[1];
     const f=x=>x.toFixed(1),FAR=320;
@@ -75,7 +78,7 @@ class InsigniaPorPartes extends DCLogic {
         else st0='transition:filter .8s';
       }
       const pc=C.rel?PAL[j%7]:C.c;
-      pieces.push({d,dA,dB,mid,cid:u+'k'+j,gid:u+'p'+j,c1:pc[0],c2:pc[1],st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});
+      pieces.push({d,dA,dB,mid,cid:u+'k'+j,gid:u+'p'+j,c1:pc[0],c2:pc[1],st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:ecoSt(j)?ECOCOL:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});
       const de=dist(pts,cc,A);divs.push(`M${f(cx)} ${f(cy)}L${f(cx+Math.cos(A*R)*de)} ${f(cy+Math.sin(A*R)*de)}`);
     }
     const tiles=[];
@@ -92,7 +95,7 @@ class InsigniaPorPartes extends DCLogic {
         const pc=(C.pal||PAL)[j%(C.pal?C.pal.length:7)],isNew=j===nw,on=lit.includes(j)||(isNew&&ph>=3),m=mdl*R,o=[Math.cos(m)*70,Math.sin(m)*70];
         let st0='';
         if(isNew){if(ph===0)st0='transform:translate('+f(o[0])+'px,'+f(o[1])+'px) scale(1.5);opacity:0;transform-origin:100px 100px;transition:none';else if(ph===1)st0='transform:none;opacity:1;transform-origin:100px 100px;transition:transform .9s cubic-bezier(.2,.8,.25,1),opacity .5s;filter:drop-shadow(0 0 7px #FFE9A8)';else if(ph===2)st0='transform:scale(1.07);transform-origin:100px 100px;transition:transform .14s;filter:drop-shadow(0 0 9px #FFE9A8)';else if(ph===3)st0='transform:none;transform-origin:100px 100px;transition:transform .2s;filter:drop-shadow(0 0 8px #FFF1C0)';}
-        tiles.push({d:PD(sh0),dI:PD(ins),fac,diag:sh0.map((v,i)=>'M'+M(v)+'L'+M(ins[i])).join(''),gid:u+'t'+j,cid:u+'tc'+j,c1:pc[0],c2:pc[1],gem:pc[0],gmid:u+'gm'+j,gm1:C.gems?C.gems[j][0]:'#fff',gm2:C.gems?C.gems[j][1]:'#fff',gemO:C.gems?1:0,spO:C.gems?0:.85,gx:f(mx),gy:f(my),sd:(j*.55).toFixed(2)+'s',st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});}}
+        tiles.push({d:PD(sh0),dI:PD(ins),fac,diag:sh0.map((v,i)=>'M'+M(v)+'L'+M(ins[i])).join(''),gid:u+'t'+j,cid:u+'tc'+j,c1:pc[0],c2:pc[1],gem:pc[0],gmid:u+'gm'+j,gm1:C.gems?C.gems[j][0]:'#fff',gm2:C.gems?C.gems[j][1]:'#fff',gemO:C.gems?1:0,spO:C.gems?0:.85,gx:f(mx),gy:f(my),sd:(j*.55).toFixed(2)+'s',st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:ecoSt(j)?ECOCOL:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});}}
     const bubs=[];
     if(C.bub){const BP=[[62,64,34],[118,46,22],[152,86,28],[108,106,24],[54,128,26],[100,156,28],[152,148,22]];
       BP.forEach(([x,y,rr],j)=>{const pc=C.pal[j],isNew=j===nw,on=lit.includes(j)||(isNew&&ph>=3),dx=x-100,dy=y-100,dl=Math.hypot(dx,dy)||1,o=[dx/dl*70,dy/dl*70];
@@ -101,7 +104,7 @@ class InsigniaPorPartes extends DCLogic {
         const NS=12,ri=rr*.66,P2=(rad,k)=>{const an=(k*360/NS-90)*R;return f(x+Math.cos(an)*rad)+' '+f(y+Math.sin(an)*rad);};
         const fac=Array.from({length:NS},(_,k)=>{const mid=((k+.5)*360/NS-90)*R,lv=Math.cos(mid-(-135*R));return{d:'M'+P2(rr,k)+'L'+P2(rr,k+1)+'L'+P2(ri,k+1)+'L'+P2(ri,k)+'Z',f:lv>0?'#FFFFFF':'#1A0804',o:(Math.min(.65,Math.abs(lv)*.7+.08)*(k%2?.8:1)).toFixed(2),og:(Math.min(.65,Math.abs(lv)*.7+.08)*.5).toFixed(2)};});
         const tab='M'+Array.from({length:NS},(_,k)=>P2(ri,k)).join('L')+'Z';
-        bubs.push({x:f(x),y:f(y),r:rr,rr:rr-2.5,r2:ri.toFixed(1),fac,tab,hx:(x-rr*.28).toFixed(1),hy:(y-rr*.36).toFixed(1),hrx:(rr*.24).toFixed(1),hry:(rr*.11).toFixed(1),gid:u+'bg'+j,cid:u+'bc'+j,c1:pc[0],c2:pc[1],sd:(j*.6).toFixed(2)+'s',st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});});}
+        bubs.push({x:f(x),y:f(y),r:rr,rr:rr-2.5,r2:ri.toFixed(1),fac,tab,hx:(x-rr*.28).toFixed(1),hy:(y-rr*.36).toFixed(1),hrx:(rr*.24).toFixed(1),hry:(rr*.11).toFixed(1),gid:u+'bg'+j,cid:u+'bc'+j,c1:pc[0],c2:pc[1],sd:(j*.6).toFixed(2)+'s',st:st0,graySt:'opacity:'+(on&&!isNew?0:1),colSt:ecoSt(j)?ECOCOL:'opacity:'+(on?1:0)+(isNew?';transition:opacity 1s ease-out':'')});});}
     const frameD='M'+pts.map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';
     const done=(lit.length+(nw>=0&&!lit.includes(nw)&&ph>=4?1:0))>=n;const MF=done?(C.mf||['#5A1A08','#1A0600']):['#F6F4EE','#C9C5BA'],RG=done?(C.rg||['#FFF1B8','#B8801C']):['#FFFFFF','#A9A396'];return{S,u,cx,cy,mf1:MF[0],mf2:MF[1],rg1:RG[0],rg2:RG[1],mi:done?(C.mi||'#FFD27A'):'#9C978B',mgc:done?(C.mgc||'#FF8A2A'):'rgba(0,0,0,0)',c1:C.c[0],c2:C.c[1],isc:1.35,rel:C.rel?1:0,bgO:(C.rel||p.med)?0:1,hiO:(C.rel||p.med)?0:.5,rd:C.rel?.55:0,icon:C.rel?'':ICON[C.ic],icFill:C.star?(done?(C.mi||'#FFD27A'):'#B8B3A6'):'none',mr:C.relIcon?27:0,mr2:C.relIcon?22:0,rIcon:C.relIcon?ICON[C.ic]:'',icO:1,pieces:(C.rel||p.med)?[]:pieces,tiles:p.med?[]:tiles,bubs:p.med?[]:bubs,frameD:p.med?'M0 0':frameD,divD:(C.rel||p.med)?'':divs.join('')};
   }

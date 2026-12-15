@@ -71,6 +71,10 @@ export interface FreeTourEnFicha {
   opiniones: number | null
   idiomas: string[]
   url: string | null
+  /** (V104b) Lo que enseña la pestaña «Resumen» del propio Free Tour (de los datos; sin dato, null). */
+  consejo?: string | null
+  termina_en?: string | null
+  punto_de_encuentro?: string | null
 }
 
 /** Un sitio grande del destino (Tanda 6y10): su nombre de lugar y cómo se dice en los avisos («del Coliseo», «el Coliseo»). */

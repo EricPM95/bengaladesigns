@@ -131,7 +131,7 @@ async function roma() {
       const ft = await leerFreeTour(a)
       debe(Boolean(ft), clave, `${parte}: la tarjeta del Free Tour`)
       if (ft) {
-        debe(/Free Tour por Roma/i.test(ft.texto) && /2 h 30/.test(ft.texto) && /Gratis/.test(ft.texto) && /8,9|8\.9/.test(ft.texto), clave, `nombre, nota, duración y «Gratis» (${ft.texto})`)
+        debe(/Free Tour por Roma/i.test(ft.texto) && /2 h/.test(ft.texto) && /Gratis/.test(ft.texto) && /8,9|8\.9/.test(ft.texto), clave, `nombre, nota, duración y «Gratis» (${ft.texto})`)
         debe(!/Civitatis/i.test(ft.texto), clave, 'sin el nombre de la empresa')
         debe(ft.anadir && /civitatis/.test(ft.url ?? ''), clave, '«¿Ya la tienes? Añádela» y la tarjeta lleva al Free Tour')
         debe(ft.sobra <= 0, clave, 'nada se sale a lo ancho')

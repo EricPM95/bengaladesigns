@@ -25,6 +25,8 @@ export interface PropsInsigniaPartes {
   nuevos?: string[]
   /** 0 = el trozo nuevo aún no ha llegado … 4 = encajado y en color. Sin `nuevos`, no se usa. */
   fase?: 0 | 1 | 2 | 3 | 4
+  /** (V104b) El id del sitio cuyo hueco se pinta a media luz con un latido suave (la pestaña «Logros» de la ficha: «aquí ganas esta»). Solo si ese sitio aún no está ganado. */
+  eco?: string
 }
 
 /** Los índices (trozos) ganados y el del trozo nuevo de una colección. Pura: sale de los sitios, no de la pantalla. */
@@ -37,8 +39,9 @@ export function trozosDeColeccion(coleccion: string, ganados: string[], completa
   return { total: info.sitios.length, set, nuevo }
 }
 
-export function InsigniaPartes({ coleccion, ganados = [], completa = false, tam = 120, nuevos = [], fase = 4 }: PropsInsigniaPartes) {
+export function InsigniaPartes({ coleccion, ganados = [], completa = false, tam = 120, nuevos = [], fase = 4, eco }: PropsInsigniaPartes) {
   const info = COLECCIONES_POR_PARTES[coleccion]
+  const hueco = eco && !ganados.includes(eco) && !completa ? (info?.sitios.indexOf(eco) ?? -1) : -1
   const t = useMemo(() => trozosDeColeccion(coleccion, ganados, completa, nuevos), [coleccion, ganados, completa, nuevos])
   if (!info || !t) return <span style={{ width: tam, height: tam, display: 'inline-block' }} />
   const lista = t.set.join(',')
@@ -49,7 +52,7 @@ export function InsigniaPartes({ coleccion, ganados = [], completa = false, tam 
     return (
       <span data-insignia-partes={coleccion} data-trozos={t.total} data-ganados={t.set.length + (animando && fase >= 3 ? 1 : 0)} style={{ position: 'relative', width: tam, height: tam, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
         {/* Los trozos con su icono; el nuevo, cuando le toca (la pieza lo anima ella sola, con su vuelo y su destello). */}
-        <InsigniaPieza key={animando ? `n${fase >= 1 ? 1 : 0}` : 'q'} kind={iconos} set={lista} have={t.set.length} neu={animando && fase >= 1 ? t.nuevo : -1} dark={false} delay={animando ? 0 : -30} scale={tam / 150} />
+        <InsigniaPieza key={animando ? `n${fase >= 1 ? 1 : 0}` : 'q'} kind={iconos} set={lista} have={t.set.length} neu={animando && fase >= 1 ? t.nuevo : -1} eco={hueco >= 0 ? hueco : ''} dark={false} delay={animando ? 0 : -30} scale={tam / 150} />
         <span style={{ position: 'absolute', left: '50%', top: '50%', width: ms, height: ms, margin: `${-ms / 2}px 0 0 ${-ms / 2}px`, pointerEvents: 'none' }}>
           <InsigniaPorPartes col={info.col} set={lista} med size={ms} nw={animando ? t.nuevo : ''} ph={fase} />
         </span>
@@ -58,7 +61,7 @@ export function InsigniaPartes({ coleccion, ganados = [], completa = false, tam 
   }
   return (
     <span data-insignia-partes={coleccion} data-trozos={t.total} data-ganados={t.set.length + (animando && fase >= 3 ? 1 : 0)} style={{ display: 'inline-flex', flex: 'none' }}>
-      <InsigniaPorPartes col={info.col} set={lista} size={tam} nw={animando ? t.nuevo : ''} ph={fase} />
+      <InsigniaPorPartes col={info.col} set={lista} size={tam} nw={animando ? t.nuevo : ''} ph={fase} eco={hueco >= 0 ? hueco : ''} />
     </span>
   )
 }

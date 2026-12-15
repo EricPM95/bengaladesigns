@@ -93,7 +93,7 @@ export function TarjetaDeActividad({ a, i, ancho }: { a: ActividadDeDestino; i: 
         <span className="flex items-center gap-2">
           {typeof a.nota === 'number' && <span data-nota-actividad><Pastilla nota={a.nota} /></span>}
           <span className="flex h-[34px] flex-col justify-center leading-[1.25]">
-            <span className="whitespace-nowrap text-[13px] font-semibold text-text">{opinionesTexto(a.opiniones)}</span>
+            {typeof a.opiniones === 'number' && <span className="whitespace-nowrap text-[13px] font-semibold text-text">{opinionesTexto(a.opiniones)}</span>}
             {a.duracion && <span className="whitespace-nowrap text-[12px] text-text/55">{a.duracion}</span>}
           </span>
         </span>

@@ -260,7 +260,8 @@ export function LineaDeMetro({ sigla, colores }: { sigla: string; colores: Recor
  * «Cómo llegar»: la dirección, el metro (cada línea con su color), los buses (con sus números en pastillas grises) y la web, y el botón dorado [Cómo llegar] (solo si hay dirección o un nombre al que ir).
  * Cada fila sale solo si hay dato; sin ninguna, la tarjeta no sale.
  */
-export function FichaComoLlegar({ direccion, transporte, web, onComoLlegar, coloresDeMetro = null }: { direccion: string | null; transporte: NearbyTransit; web: string | null; onComoLlegar: (() => void) | null; coloresDeMetro?: Record<string, string> | null }) {
+export function FichaComoLlegar({ direccion, transporte, web, onComoLlegar, coloresDeMetro = null, titulo = 'Cómo llegar', icono = 'explorar', soloMetro = false, iconoDeDireccion = 'mapa' }: { direccion: string | null; transporte: NearbyTransit; web: string | null; onComoLlegar: (() => void) | null; coloresDeMetro?: Record<string, string> | null; /** (V104b) El Free Tour la usa como «Punto de encuentro»: su dirección y su metro, sin buses. */ titulo?: string; icono?: Parameters<typeof Icono>[0]['nombre']; soloMetro?: boolean; iconoDeDireccion?: Parameters<typeof Icono>[0]['nombre'] }) {
+  if (soloMetro) transporte = { ...transporte, bus: [] }
   const hayTransporte = transporte.metro.length > 0 || transporte.bus.length > 0
   if (!direccion && !hayTransporte && !web) return null
   const caja = (icono: Parameters<typeof Icono>[0]['nombre']) => (
@@ -270,12 +271,12 @@ export function FichaComoLlegar({ direccion, transporte, web, onComoLlegar, colo
   )
   const FILA = 'flex items-center gap-3 py-2.5 [&:not(:last-child)]:border-b [&:not(:last-child)]:border-text/[.08]'
   return (
-    <div data-ficha-seccion="como-llegar" className={`flex flex-col gap-3 px-4 py-[18px] ${TARJETA}`}>
-      <CabeceraDeSeccion icono="explorar" titulo="Cómo llegar" />
+    <div data-ficha-seccion={titulo === 'Cómo llegar' ? 'como-llegar' : 'punto-de-encuentro'} className={`flex flex-col gap-3 px-4 py-[18px] ${TARJETA}`}>
+      <CabeceraDeSeccion icono={icono} titulo={titulo} />
       <div className="flex flex-col">
         {direccion && (
           <div className={FILA}>
-            {caja('mapa')}
+            {caja(iconoDeDireccion)}
             <span className="flex-1 text-[15px] font-medium">{direccion}</span>
           </div>
         )}
@@ -425,4 +426,59 @@ export function FichaTip({ tipo, texto }: { tipo: 'practico' | 'secreto'; texto:
       </span>
     </div>
   )
+}
+
+/**
+ * (V104b, Design «Ficha de parada» › «FREE TOUR · PESTAÑA RESUMEN») «Con este Free Tour verás»: la tarjeta con la lista de lo que recorre el tour, cada punto con su tick verde. Sin puntos, nada.
+ */
+export function FichaListaConTicks({ titulo, puntos }: { titulo: string; puntos: readonly string[] }) {
+  if (puntos.length === 0) return null
+  return (
+    <div data-ficha-seccion="free-tour-veras" className={`flex flex-col gap-3 px-4 py-[18px] ${TARJETA}`}>
+      <CabeceraDeSeccion icono="ojo" titulo={titulo} />
+      <div className="flex flex-col gap-2.5 rounded-[18px] bg-[#FBF4E4] p-3.5">
+        {puntos.map((punto, indice) => (
+          <span key={`${punto}-${indice}`} className="flex items-center gap-2.5">
+            <span aria-hidden="true" className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full bg-[#DCEFE1] text-[#1F6B3A]">
+              <Icono nombre="hecho" size={12} grosor={3.2} />
+            </span>
+            <span className="text-[15px] font-medium leading-[1.4]">{punto}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * (V104b) «El tour termina en {sitio}»: la tarjeta naranja con los cubiertos. `linea` es la frase de debajo («Te hemos buscado la comida por esa zona.», solo si el día tiene la comida justo después) y
+ * `extra`, lo que añade el destino si hay algo (el mercadillo de Teguise). Sin sitio ni texto, nada.
+ */
+export function FichaTerminaEn({ sitio, linea = null, extra = null }: { sitio: string | null; linea?: string | null; extra?: string | null }) {
+  if (!sitio && !linea && !extra) return null
+  return (
+    <div data-ficha-seccion="free-tour-termina" className="flex items-center gap-3.5 rounded-[24px] p-4" style={{ background: 'linear-gradient(135deg,#FBE3CF,#F6D2B4)', boxShadow: 'inset 0 0 0 1.5px rgba(196,104,50,.45),0 14px 26px -20px rgba(150,70,30,.6)' }}>
+      <span aria-hidden="true" className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-2xl bg-[#FFFDF8] text-[#A8481E]" style={{ boxShadow: '0 6px 12px -8px rgba(150,70,30,.6)' }}>
+        <Icono nombre="comida" size={24} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        {sitio && <span className="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#A8481E]">El tour termina en</span>}
+        {sitio && <span className="font-display text-[24px] leading-none">{sitio}</span>}
+        {linea && <span className="text-[13.5px] leading-[1.35] text-[#5A3A28]">{linea}</span>}
+        {extra && <span className="text-[13.5px] leading-[1.35] text-[#5A3A28]">{extra}</span>}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * (V104b) Lo que dice el texto de «dónde acaba» del Free Tour (`Stop.freeTourEnd`, que arma el motor): el sitio, si la comida es justo después y lo que añade el destino. Un texto que no tiene esa forma
+ * (un viaje guardado de antes) sale entero como `extra`, sin sitio.
+ */
+export function leerFinDelFreeTour(texto: string | null | undefined): { sitio: string | null; comida: boolean; extra: string | null } | null {
+  const limpio = (texto ?? '').trim()
+  if (!limpio) return null
+  const m = /^El tour acaba en (.+?)(?::\s*te hemos buscado la comida por esa zona[^.]*\.|\.)(?:\s+(.*))?$/i.exec(limpio)
+  if (!m) return { sitio: null, comida: false, extra: limpio }
+  return { sitio: m[1].trim(), comida: /te hemos buscado la comida/i.test(limpio), extra: m[2]?.trim() || null }
 }

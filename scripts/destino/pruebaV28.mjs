@@ -47,9 +47,11 @@ console.log('1. Los hoteles: los 5 de Lanzarote, sin etiqueta, los 12 con foto')
   debe(con === 12, 'fotos', `los 12 hoteles con foto (${con})`)
   debe(fs.existsSync('docs/dias/V28_hoteles_web.md') && leer('docs/dias/V28_hoteles_web.md').split('\n').filter((l) => /^\|/.test(l)).length >= 14, 'web', 'la lista de los 12 con su web oficial y su correo está en docs/dias/V28_hoteles_web.md')
   // Las actividades: la foto PEQUEÑA de Civitatis (la -list de ~7 KB, no la de ~730 KB)
-  const grandes = roma.actividades.filter((a) => !/-list\.jpg$/.test(a.foto ?? ''))
+  // (V104b) Las entradas llevan nuestra foto guardada (`/fotos/<destino>/…_p.jpg`, la pequeña): vale igual que la -list de Civitatis.
+  const pequena = (a) => /-list\.jpg$/.test(a.foto ?? '') || /^\/fotos\/.*_p\.jpg$/.test(a.foto ?? '')
+  const grandes = roma.actividades.filter((a) => !pequena(a))
   debe(roma.actividades.length >= 5 && grandes.length === 0, 'fotos_actividades', `Roma: ${roma.actividades.length} actividades, todas con la foto pequeña (-list.jpg)`)
-  debe(lz.actividades.length >= 5 && lz.actividades.every((a) => /\/[^/]*-m\.jpg$|\/galeria\//.test(a.foto ?? '')), 'fotos_actividades', `Lanzarote: ${lz.actividades.length} actividades, todas con la foto pequeña de Civitatis`)
+  debe(lz.actividades.length >= 5 && lz.actividades.every((a) => /\/[^/]*-m\.jpg$|\/galeria\//.test(a.foto ?? '') || /^\/fotos\/.*_p\.jpg$/.test(a.foto ?? '')), 'fotos_actividades', `Lanzarote: ${lz.actividades.length} actividades, todas con la foto pequeña de Civitatis`)
   debe(!lz.actividades.some((a) => /free-tour-arrecife-m\.jpg/.test(a.foto ?? '')), 'free_tour', 'el Free tour por Arrecife ya no lleva la foto parecida a la iglesia de Teguise (lleva la del Charco de San Ginés, de la propia ficha de Civitatis)')
 }
 

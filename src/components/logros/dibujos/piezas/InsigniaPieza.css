@@ -10,3 +10,7 @@
 @media (prefers-reduced-motion: reduce){*{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 [data-ip="0"] *{animation-play-state:paused!important}
 @media (prefers-reduced-motion: reduce){.dib *,.dib *::before,.dib *::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+
+/* (V104b) El hueco de «este sitio» en la pestaña Logros de la ficha: latido suave de la luz; quieto a media luz con «reducir movimiento». */
+@keyframes ecoLatido{0%,100%{opacity:.35}50%{opacity:.8}}
+@keyframes ecoQuieto{to{opacity:.55}}

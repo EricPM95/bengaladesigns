@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Insignia } from '../dibujos'
 import { abrirPase, usePasePintable } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
@@ -7,8 +7,6 @@ import { mismaRespuesta } from '../../../lib/logrosEnCache'
 import { logrosActivos } from '../../../lib/logros'
 import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
 import { coleccionesDelSitio, tituloDeLogros, type TarjetaDeColeccion } from './coleccionesDelSitio'
-
-const BrilloDeGema = lazy(() => import('../dibujos/BrilloDeGema'))
 
 /**
  * LA PESTAÑA «LOGROS» DE LA FICHA (V103h, Design «Ficha de parada» › «LOGROS»; antes LG1 §1). `useLogrosDeLaFicha` trae lo mismo que la hoja de logros (`/api/logros/estado`) y saca las colecciones del sitio;
@@ -57,14 +55,10 @@ function TarjetaDeColeccionFicha({ t, abrir }: { t: TarjetaDeColeccion; abrir: (
       )}
       <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 46, width: 120, height: 120, marginLeft: -60, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,216,143,.55),rgba(243,216,143,0) 68%)' }} />
       <span style={{ position: 'relative', width: 104, height: 104, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ display: 'flex', ...(t.n === 0 ? { filter: 'grayscale(.85)', opacity: 0.75 } : {}) }}>
-          <Insignia coleccion={t.id} ganados={t.ganados} completa={t.completa} tam={104} />
+        <span style={{ display: 'flex', ...(t.n === 0 && tuya ? { filter: 'grayscale(.85)', opacity: 0.75 } : {}) }}>
+          {/* (V104b) El hueco de ESTE sitio se pinta en la propia pieza (como al ganar la gema) a media luz y con un latido suave; nada de recuadro encima. */}
+          <Insignia coleccion={t.id} ganados={t.ganados} completa={t.completa} tam={104} eco={!tuya ? t.sitios[k]?.sitio : undefined} />
         </span>
-        {!tuya && (
-          <Suspense fallback={null}>
-            <BrilloDeGema coleccion={t.id} total={t.sitios.length} k={k} tam={104} />
-          </Suspense>
-        )}
       </span>
       <span data-logros-nombre style={{ position: 'relative', minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', font: `400 17px/1.15 ${SERIF}` }}>{t.nombre}</span>
       <span style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 5, padding: '0 6px' }}>

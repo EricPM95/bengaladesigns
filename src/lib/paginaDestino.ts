@@ -6,9 +6,9 @@ export interface ActividadDeDestino {
   id: string
   nombre: string
   foto: string | null
-  /** Sobre 10. */
-  nota: number
-  opiniones: number
+  /** Sobre 10. (V104b) `null` en las entradas que no traen nota ni opiniones: no se inventan. */
+  nota: number | null
+  opiniones: number | null
   duracion: string | null
   desde: number | null
   gratis: boolean

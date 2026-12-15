@@ -1,13 +1,17 @@
 /**
  * (V21) LA PÁGINA DEL DESTINO: las actividades de Civitatis y los hoteles, con datos de verdad de cada destino.
  *   POST /api/destino-pagina  { destination }  →  { ok, destino, actividades: [...], hoteles: [...] }
- * ACTIVIDADES: de `data/dias/<destino>/_civitatis.json` (Lanzarote: excursiones y free tours) o, si el destino no lo tiene, de las excursiones del JSON del destino (`data/pipeline_v2/<destino>.json`, Roma).
- * Solo las de nota 8,5 o más (sobre 10), sin repetir el mismo tipo (no tres de Timanfaya) y de la MÁS popular a la MENOS (por número de opiniones); como mucho 7.
+ * ACTIVIDADES (V104b, la regla es la misma para TODOS los destinos): lo que MÁS SE VENDE. (1) Las entradas de los imprescindibles del destino (nivel 1 de sus datos, con su enlace en `_entradas.json`), (2) el Free Tour y (3) una excursión SOLO
+ * si el destino la apunta entre lo más visitado (`data/dias/<destino>/_actividades.json` › `excursiones_entre_lo_mas_visitado`; sin el archivo, ninguna). Sin repetir el mismo tipo y de MÁS a MENOS vendido: por el número de opiniones de su enlace
+ * (el dato de ventas que tenemos); las que no traen ese dato, detrás y por su prioridad en los datos del destino (el orden de «Entradas y Free Tour» y, si no, el orden de sus sitios). Nunca se inventa nota, opiniones ni precio; como mucho 7.
+ * (Antes, V21: de `_civitatis.json` o de las excursiones del JSON del destino, solo las de nota 8,5 o más: en Roma salían solo excursiones.)
  * HOTELES: de `data/dias/<destino>/_hoteles.json` (uno por zona, elegidos por Eric; la nota y las opiniones son las de Booking del día de `nota_de`). Los marcados `pendiente` no salen.
  * Los enlaces de afiliado: los de los hoteles (Stay22) van tal cual; los de Civitatis los sella la app con nuestro `aid` al abrirlos. Sin precio de hoteles. Pura: no lee la red.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { entradasDe, fotoPropiaDeParada, photosFor } from './engine/writtenDays.js'
+import { importanciaDeSitios } from '../shared/routeEngine/importanciaDeSitios.js'
 
 const NOTA_MINIMA = 8.5
 const MAXIMO = 7
@@ -94,10 +98,112 @@ export function actividadesEnBruto({ civitatis, datosDestino }) {
   return salida
 }
 
+/** Una foto nuestra, pequeña (`_p`), de un sitio del destino (`_fotos.json`); null si el sitio no la tiene guardada. Nunca se pide nada a Unsplash ni a Wikipedia (V93c). */
+export function fotoPropiaPequena({ raiz, clave, datosDestino, nombre }) {
+  try {
+    const tabla = photosFor(clave)
+    if (!tabla) return null
+    const foto = fotoPropiaDeParada(tabla, datosDestino, nombre, null)
+    if (!foto || foto.cuando === 'noche') return null
+    const grande = `${tabla.carpeta}/${foto.archivo}`
+    const pequena = grande.replace(/\.jpg$/, '_p.jpg')
+    return existsSync(join(raiz, 'public', pequena)) ? pequena : existsSync(join(raiz, 'public', grande)) ? grande : null
+  } catch {
+    return null
+  }
+}
+
+const aId = (texto) => String(texto).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+
+/**
+ * (V104b) Las ENTRADAS de los imprescindibles de un destino, en bruto: por cada sitio de nivel 1 de sus datos con entrada que se compra (`_entradas.json`, con enlace), su primera entrada. Si el enlace también está en
+ * `_enlaces_civitatis.json` (entradas) con su nota, opiniones y precio comprobados, salen esos (confianza media o alta); si no, solo lo que dice `_entradas.json` (nombre y precio «desde»), sin nota ni opiniones.
+ * Dos sitios con el mismo enlace (el Coliseo y el Foro) salen una vez. Pura salvo la foto (archivos nuestros).
+ */
+export function entradasEnBruto({ raiz, clave, datosDestino, entradas, enlaces }) {
+  const importancia = importanciaDeSitios(datosDestino)
+  const porUrl = new Map((enlaces?.entradas ?? []).filter((e) => e?.url && e.confianza !== 'baja').map((e) => [e.url, e]))
+  const salida = []
+  const vistas = new Set()
+  for (const place of datosDestino?.places ?? []) {
+    if (!place?.name || !importancia[place.name] || place.entrada_de_pago) continue
+    const entrada = (entradas?.[place.name] ?? []).find((e) => e?.url)
+    if (!entrada || vistas.has(entrada.url)) continue
+    vistas.add(entrada.url)
+    const dato = porUrl.get(entrada.url) ?? null
+    salida.push({
+      id: `entrada_${aId(place.name)}`,
+      nombre: dato?.titulo_civitatis ?? (String(entrada.nombre ?? '').toLowerCase().includes(String(place.name).toLowerCase().split(' ')[0]) ? entrada.nombre : place.name),
+      foto: fotoPropiaPequena({ raiz, clave, datosDestino, nombre: place.name }),
+      nota: typeof dato?.nota === 'number' ? dato.nota : null,
+      opiniones: Number.isFinite(dato?.opiniones) ? dato.opiniones : null,
+      duracion: null,
+      desde: typeof dato?.desde === 'number' ? dato.desde : typeof entrada.desde === 'number' ? entrada.desde : null,
+      gratis: (typeof dato?.desde === 'number' ? dato.desde : entrada.desde) === 0,
+      url: entrada.url,
+      categoria: 'entrada',
+      sitio: place.name,
+    })
+  }
+  return salida
+}
+
+/** (V104b) El Free Tour del destino en bruto, de los datos de su Free Tour (nota y opiniones solo si los trae). Con `_civitatis.json` y sus free tours (Lanzarote), salen los de ese archivo. */
+export function freeTourEnBruto({ raiz, clave, datosDestino, civitatis }) {
+  if (civitatis?.free_tours?.length) {
+    return civitatis.free_tours.map((e) => ({ id: e.id, nombre: e.name, foto: e.photo_url ?? null, nota: sobre10(e.rating, e.rating_max), opiniones: e.review_count ?? null, duracion: e.duration_label ?? null, desde: typeof e.price_from_eur === 'number' ? e.price_from_eur : null, gratis: e.price_from_eur === 0, url: e.url ?? null, free_tour: true }))
+  }
+  const ft = datosDestino?.default_free_tour
+  const url = ft?.url ?? ft?.en_ficha?.url ?? null
+  if (!ft?.name || !url) return []
+  const nota = ft.en_ficha?.valoracion ?? ft.rating
+  const min = Number.isFinite(ft.duration_minutes) ? ft.duration_minutes : null
+  return [{
+    id: `free_tour_${aId(clave)}`,
+    nombre: ft.name,
+    foto: fotoPropiaPequena({ raiz, clave, datosDestino, nombre: ft.photo_from ?? ft.name }),
+    nota: typeof nota === 'number' ? sobre10(nota, ft.rating_max) : null,
+    opiniones: Number.isFinite(ft.en_ficha?.opiniones) ? ft.en_ficha.opiniones : null,
+    duracion: min ? (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')} min` : ''}`) : null,
+    desde: 0,
+    gratis: true,
+    url,
+    free_tour: true,
+  }]
+}
+
+/**
+ * (V104b) LA REGLA DE «ACTIVIDADES» (todos los destinos): lo que más se vende. Entradas de los imprescindibles + Free Tour + las excursiones que el destino apunta entre lo más visitado, sin repetir tipo, de MÁS a MENOS vendido.
+ * «Vendido» = el número de opiniones de su enlace (lo único que tenemos de ventas); sin ese dato, detrás y por prioridad (`prioridad`: nombres de sitio en el orden de los datos del destino). Pura.
+ */
+export function ordenarPorMasVendido(brutas, prioridad = [], maximo = MAXIMO) {
+  const rango = (a) => {
+    const i = prioridad.indexOf(a.sitio ?? a.nombre)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const tiene = (a) => Number.isFinite(a.opiniones) && a.opiniones > 0
+  const lista = brutas
+    .filter((a) => a && a.nombre && a.url)
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => (tiene(y.a) ? 1 : 0) - (tiene(x.a) ? 1 : 0) || (tiene(x.a) && tiene(y.a) ? y.a.opiniones - x.a.opiniones : rango(x.a) - rango(y.a)) || x.i - y.i)
+    .map((x) => x.a)
+  const vistos = new Set()
+  const salida = []
+  for (const a of lista) {
+    const tipo = tipoDeActividad(a.nombre, a.id)
+    if (vistos.has(tipo)) continue
+    vistos.add(tipo)
+    salida.push({ ...a, tipo })
+    if (salida.length >= maximo) break
+  }
+  return salida
+}
+
 /** (V45 §5) Pura: de qué CATEGORÍA es (para los filtros de la página de todas): Free tours, Entradas, Excursiones (un día fuera: excursión, ferry, isla…) o Actividades (lo demás). */
 export function categoriaDeActividad(a) {
   const t = `${a.nombre ?? ''}`.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   if (a.free_tour || /free ?tour|gratuit/.test(t)) return 'free_tour'
+  if (a.categoria) return a.categoria
   if (/^entradas?\b|\bentradas? (a|al|para|del)\b|^billete|\bticket/.test(t) && !/tour|excursion/.test(t)) return 'entrada'
   if (/excursion|\bferry\b|\bisla\b|\bdesde\b|traslado|\bday ?trip\b/.test(t)) return 'excursion'
   return 'actividad'
@@ -136,9 +242,18 @@ export function paginaDelDestino({ raiz, destination, datosDestino }) {
   const dir = join(raiz, 'data', 'dias', clave)
   const civitatis = leer(join(dir, '_civitatis.json'))
   const brutas = actividadesEnBruto({ civitatis, datosDestino })
-  const actividades = ordenarActividades(elegirActividades(brutas), civitatis?.orden_actividades ?? datosDestino?.excursions?.orden_actividades)
+  // (V104b) El carrusel: lo que más se vende (ver arriba). Las excursiones, solo las que el destino apunta entre lo más visitado.
+  const regla = leer(join(dir, '_actividades.json'))
+  const masVisitadas = new Set(regla?.excursiones_entre_lo_mas_visitado ?? [])
+  const prioridad = [...(datosDestino?.entradas_reservas_orden?.arriba ?? []), ...(datosDestino?.entradas_reservas_orden?.mas ?? []), ...(datosDestino?.places ?? []).map((p) => p.name)]
+  const enBruto = [
+    ...entradasEnBruto({ raiz, clave, datosDestino, entradas: entradasDe(clave), enlaces: leer(join(dir, '_enlaces_civitatis.json')) }),
+    ...freeTourEnBruto({ raiz, clave, datosDestino, civitatis }),
+    ...brutas.filter((e) => !e.free_tour && masVisitadas.has(e.id)),
+  ]
+  const actividades = ordenarActividades(ordenarPorMasVendido(enBruto, prioridad, regla?.maximo ?? MAXIMO), civitatis?.orden_actividades ?? datosDestino?.excursions?.orden_actividades)
   // (V45 §5) Todas: el carrusel primero y lo demás de Civitatis y nuestras (las excursiones del JSON del destino) detrás. CADA CUÁNTO y CUÁNTO BAJA: va en la MISMA petición de siempre (/api/destino-pagina, estática, una vez por destino y sesión); +20-30 actividades × ~350 B = unos 8-10 KB más, no hay bucle.
-  const todas = todasLasActividades([...brutas, ...(civitatis?.excursiones?.length ? actividadesEnBruto({ civitatis: null, datosDestino }) : [])], actividades)
+  const todas = todasLasActividades([...brutas, ...enBruto, ...(civitatis?.excursiones?.length ? actividadesEnBruto({ civitatis: null, datosDestino }) : [])], actividades)
   const hoteles = hotelesDeLaPagina(leer(join(dir, '_hoteles.json')))
   return { ok: true, destino: destination, actividades, todas, hoteles }
 }

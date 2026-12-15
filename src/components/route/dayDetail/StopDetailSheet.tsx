@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
-import { abrirCuentanos } from '../../../store/useCuentanosStore'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Coordinates } from '../../../lib/types'
 import type { MockStopDetail } from '../../../lib/mockDayDetail'
 import { fetchPlacePhotoDetail, photoNameOf, type PlacePhoto } from '../../../lib/placePhoto'
+import { mismaFoto } from '../../../lib/capasDeFoto'
+import { BREAKFAST_PHOTO_CREDIT, BREAKFAST_PHOTO_URL } from '../../../lib/breakfastPhoto'
 import { displayStopName, formatDuration } from '../../../lib/format'
 import { formatShortDateEs } from '../../../lib/dateRange'
 import { computeStopHoursTag } from '../../../lib/stopHoursTag'
@@ -20,7 +21,7 @@ import { HowToGetThereSheet } from '../today/HowToGetThereSheet'
 import { Spinner } from '../../ui/Spinner'
 import { PestanaLogros, useLogrosDeLaFicha } from '../../logros/ficha/PestanaLogros'
 import { useSyncStore } from '../../../store/useSyncStore'
-import { FreeTourIcon, MoonIcon } from '../../ui/TimeIcons'
+import { MoonIcon } from '../../ui/TimeIcons'
 import { withoutLeadingEmoji } from '../../../lib/stopKind'
 import { DateNoticeSmallIcon } from '../DateNoticeIcons'
 import { StopEntradasTab } from '../reservas/StopReservation'
@@ -39,7 +40,7 @@ import { VisorDeFotos } from '../fotos/VisorDeFotos'
 import { TusRecuerdos } from '../fotos/TusRecuerdos'
 import { Escuchar } from '../hoy/Escuchar'
 import { accesoHistoria, textoHistoria } from '../../../lib/historia'
-import { FichaComoLlegar, FichaConsejo, FichaDescripcion, FichaDondeAparcar, FichaHorario, FichaPestanas, FichaPorElCamino, FichaPorQue, FichaQueVeras, FichaTip, TARJETA_DE_FICHA, type FilaHorario } from './FichaPiezas'
+import { FichaComoLlegar, FichaConsejo, FichaDescripcion, FichaDondeAparcar, FichaHorario, FichaListaConTicks, FichaPestanas, FichaPorElCamino, FichaPorQue, FichaQueVeras, FichaTerminaEn, FichaTip, leerFinDelFreeTour, TARJETA_DE_FICHA, type FilaHorario } from './FichaPiezas'
 import { etiquetaDelConsejo } from '../../../lib/consejoDeLaFicha'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
@@ -149,6 +150,12 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const sinEntrada = stop ? (infoDestino.sinEntradaPorSitio[stop.name] ?? null) : null
   useEffect(() => {
     // (Un paseo libre sin zona con foto no busca por su nombre: sale el color neutro.)
+    // (V104b) El desayuno romano: la misma foto que su tarjeta (la del cappuccino, `breakfastPhoto.ts`), con su crédito.
+    if (stop?.isBreak && !stop.photoUrl) {
+      const cafe = BREAKFAST_PHOTO_URL
+      setPhoto({ source: 'unsplash', thumb: cafe, small: cafe, regular: cafe, blurHash: null, attribution: { photographer: BREAKFAST_PHOTO_CREDIT.photographer, photographerUrl: 'https://unsplash.com/?utm_source=jutrip&utm_medium=referral', unsplashUrl: 'https://unsplash.com/?utm_source=jutrip&utm_medium=referral' } })
+      return
+    }
     if (!stop || stop.isBreak || (stop.isFreeWalk && !stop.photoName)) { setPhoto(null); return }
     // Foto propia fija (el Free Tour, cuando la haya): tal cual, sin buscar.
     if (stop.fixedPhotoUrl) {
@@ -157,12 +164,15 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
     }
     let cancelled = false
     fetchPlacePhotoDetail(photoNameOf(stop), city, null, dateIso, Boolean(stop.noOwnPhoto)).then((result) => {
-      if (!cancelled) setPhoto(result)
+      if (cancelled) return
+      // (V104b) La ficha enseña la MISMA foto que la tarjeta de la parada: si el servidor trae otra distinta, manda la de la tarjeta.
+      const deLaTarjeta = stop.photoUrl && !stop.photoUrl.includes('picsum.photos') ? stop.photoUrl : null
+      setPhoto(result && deLaTarjeta && !mismaFoto(result.small, deLaTarjeta) ? { ...result, thumb: deLaTarjeta, small: deLaTarjeta, regular: deLaTarjeta, blurHash: null, attribution: null } : result)
     })
     return () => {
       cancelled = true
     }
-  }, [stop?.name, stop?.photoName, stop?.fixedPhotoUrl, stop?.isBreak, city, dateIso])
+  }, [stop?.name, stop?.photoName, stop?.fixedPhotoUrl, stop?.photoUrl, stop?.isBreak, city, dateIso])
   const [mapVh, setMapVh] = useState(DEFAULT_MAP_VH)
   const [internalDescription, setInternalDescription] = useState<StopDescription | null>(null)
   const [internalDescLoading, setInternalDescLoading] = useState(false)
@@ -485,6 +495,12 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const esNotaDelPlan = Boolean(stop && esDestinoDeCoche(city) && stop.why && stop.why === stop.description)
   const consejo = stop ? (stop.isRevisit && stop.revisitReason ? stop.revisitReason : esNotaDelPlan ? '' : withoutLeadingEmoji(stop.why ?? '')) : ''
   const textoDelLugar = stop?.noAiText && stop.placeText && stop.placeText !== stop.why && !(stop.isRevisit && stop.revisitReason) ? stop.placeText : ''
+  // (V104b) El Resumen del Free Tour: todo de los datos de la parada y, si ella no lo trae, de los del destino (`free_tour_en_ficha`). Nada se inventa.
+  const datosDelTour = infoDestino.freeTourEnFicha
+  const consejoDelTour = stop?.isFreeTour ? (stop.tips?.[0]?.trim() || datosDelTour?.consejo || null) : null
+  const queVerasDelTour: string[] = stop?.isFreeTour ? (stop.freeTourHighlights?.length ? stop.freeTourHighlights : (datosDelTour?.se_ve_en ?? [])) : []
+  const finDelTour = stop?.isFreeTour ? leerFinDelFreeTour(stop.freeTourEnd) : null
+  const puntoDeEncuentro = stop?.isFreeTour ? (stop.freeTourMeetingPoint ?? datosDelTour?.punto_de_encuentro ?? null) : null
   // La barra de «Escuchar» (de pago) ocupa el pie de la ficha: se deja sitio para que no tape el final del contenido.
   const conBarraEscuchar = accesoDeLaHistoria !== 'ninguno'
 
@@ -538,7 +554,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                     {/* (10N8 N5) El corazón va POSADO arriba a la derecha, fuera del flujo: antes, al ser más alto que un nombre de una línea, estiraba la fila y dejaba ~39 px de hueco entre el nombre y las etiquetas. */}
                     <div className="relative" style={{ marginTop: -5 }}>
                       <h1 ref={nombreRef} className="flex items-start gap-1.5 pr-[78px] font-display text-[33px] leading-[1.02] text-text [text-wrap:balance]">
-                        {stop.isFreeTour && <FreeTourIcon className="mt-1.5 text-accent" />}
+                        {/* (V104b) Fuera la banderita del Free Tour junto al título. */}
                         {stop.isNightExperience && <MoonIcon className="mt-1.5 text-[#5B6BC0]" />}
                         <span>{displayStopName(stop.nightViewTitle ?? stop.name)}</span>
                       </h1>
@@ -598,44 +614,13 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                 {/* (V103g, Design «Ficha de parada») De las pestañas hacia abajo, sobre el crema que se va tostando. */}
                 <div data-ficha-cuerpo className="-mx-4 flex flex-col gap-[22px] px-4 pb-4 pt-2" style={{ background: 'linear-gradient(180deg,rgb(var(--bg)) 0,#EFE3CC 60px,#EDDFC4 calc(100% - 60px),rgb(var(--bg)) 100%)' }}>
                 {activeTab === 'resumen' && stop.isFreeTour && (
-                  <div className="flex flex-col gap-[18px]">
-                    <p className="px-1 text-[14px] leading-[1.6] text-text/70 [text-wrap:pretty]">{stop.description}</p>
-                    {/* Dónde acaba el tour (PROMPT_UI_REPASO_2, 5: ya no va en la tarjeta). */}
-                    {stop.freeTourEnd && (
-                      <p className="flex items-center gap-2 rounded-2xl bg-bg-hover px-3 py-2.5 text-small text-text">
-                        <Icono nombre="mapa" className="h-4 w-4 shrink-0" />
-                        <span>{stop.freeTourEnd}</span>
-                      </p>
-                    )}
-  
-                    {stop.freeTourMeetingPoint && (
-                      <div className={`${TARJETA_DE_FICHA} p-4`}>
-                        <h3 className="flex items-center gap-2.5 font-display text-[21px] leading-none text-text">
-                          <Icono nombre="mapa" size={18} />
-                          Punto de encuentro
-                        </h3>
-                        <p className="mt-2 text-[14px] leading-[1.5] text-text">{stop.freeTourMeetingPoint}</p>
-                      </div>
-                    )}
-  
-                    {stop.freeTourHighlights && stop.freeTourHighlights.length > 0 && (
-                      <div className="space-y-1.5">
-                        <FichaQueVeras puntos={stop.freeTourHighlights} titulo="Lugares que verás durante el tour" />
-                        <p className="px-1 text-caption italic text-text-muted">Volverás a visitar algunos de estos lugares con más calma en los próximos días de tu ruta.</p>
-                      </div>
-                    )}
-  
-                    <div className={`${TARJETA_DE_FICHA} p-4`}>
-                      <h3 className="flex items-center gap-2.5 font-display text-[21px] leading-none text-text">
-                        <Icono nombre="reloj" size={18} />
-                        Horario
-                      </h3>
-                      <p className="mt-2 text-[13px] leading-[1.55] text-text/72">
-                        Los free tours suelen tener salidas por la mañana (10:00-10:30) y por la tarde (16:00-17:00). Consulta la disponibilidad al
-                        reservar.
-                      </p>
-                    </div>
-  
+                  <div className="flex flex-col gap-[22px]" data-free-tour-resumen>
+                    {/* (V104b, Design «Ficha de parada» › «FREE TOUR · PESTAÑA RESUMEN») Con las piezas de la ficha nueva: consejo → lo que verás → dónde termina → punto de encuentro con su metro. Cada una sale solo si hay dato. */}
+                    {consejoDelTour ? <FichaConsejo etiqueta="Nuestro consejo" texto={consejoDelTour} /> : null}
+                    <FichaListaConTicks titulo="Con este Free Tour verás" puntos={queVerasDelTour} />
+                    <FichaTerminaEn sitio={finDelTour?.sitio ?? infoDestino.freeTourEnFicha?.termina_en ?? null} linea={finDelTour?.comida ? 'Te hemos buscado la comida por esa zona.' : null} extra={finDelTour?.extra ?? null} />
+                    <FichaComoLlegar titulo="Punto de encuentro" icono="ubicacion" iconoDeDireccion="ubicacion" soloMetro direccion={puntoDeEncuentro} transporte={nearbyTransit} web={null} onComoLlegar={null} coloresDeMetro={infoDestino.coloresDeMetro} />
+
                     <a
                       href={`https://www.google.com/search?q=${encodeURIComponent(`free tour gratis ${city} reserva`)}`}
                       target="_blank"
@@ -790,12 +775,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
             </div>
           )}
 
-          {/* (V20) «Un dato está mal» desde la ficha: «Cuéntanos» se abre con el sitio ya puesto. */}
-          {!stop.isBreak && (
-            <button type="button" data-cuentanos-dato-mal="1" onClick={() => abrirCuentanos({ tipo: 'dato_mal', sitio: { nombre: stop.name }, origen: 'ficha', parada: stop.id })} className="mx-auto mt-2 flex min-h-[44px] items-center justify-center px-4 text-[13px] text-text/55 underline">
-              ¿Hay algún dato mal? Cuéntanoslo
-            </button>
-          )}
+          {/* (V104b) Fuera el botón de avisar de un dato malo (V104b, Eric): para avisar de un dato está el ⚠ de la pestaña oscura. */}
 
           <HowToGetThereSheet open={directionsOpen} onClose={() => setDirectionsOpen(false)} destination={description?.address ?? stop.name} />
         </motion.div>

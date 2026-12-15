@@ -4531,6 +4531,10 @@ function freeTourEnFicha(data) {
     opiniones: ft.en_ficha?.opiniones ?? null,
     idiomas: ft.en_ficha?.idiomas ?? [],
     url: ft.en_ficha?.url ?? ft.url ?? null,
+    // (V104b) Para la pestaña «Resumen» del propio Free Tour: su consejo, dónde termina y su punto de encuentro, tal cual están en los datos (sin dato, null).
+    consejo: typeof ft.tip === 'string' && ft.tip.trim() ? ft.tip.trim() : null,
+    termina_en: ft.ends_at?.name ?? null,
+    punto_de_encuentro: ft.meeting_point ?? null,
   }
 }
 

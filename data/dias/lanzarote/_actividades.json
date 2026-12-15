@@ -1,0 +1,5 @@
+{
+  "_que_es": "(V104b) Qué excursiones pueden salir en «Actividades» de la página del destino. La regla común a todos los destinos: en «Actividades» va lo que más se vende (las entradas de los imprescindibles y el Free Tour, de sus enlaces de entradas); una excursión solo si el destino la apunta aquí como «entre lo más visitado». Sin este archivo, ninguna excursión sale en el carrusel (siguen en «Ver todas»).",
+  "excursiones_entre_lo_mas_visitado": ["graciosa_velero"],
+  "_decidido_por": "PENDIENTE DE CONFIRMAR POR ERIC (V104b): La Graciosa es la excursión más reservada de la isla según nuestros datos de Civitatis (2.332 opiniones, la segunda tras «Lanzarote completo»). Ids de data/dias/lanzarote/_civitatis.json › excursiones."
+}

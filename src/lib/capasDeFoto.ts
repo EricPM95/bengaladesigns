@@ -19,3 +19,13 @@ export function capasDeLaFoto(foto: string, otra: string, rotas: string[]): stri
 export function hayQuePedirOtra(foto: string, rotas: string[]): boolean {
   return Boolean(foto) && rotas.includes(foto) && rotas.includes(urlDeTarjeta(foto) ?? foto)
 }
+
+/**
+ * (V104b) ¿Son la misma foto? Sin la versión (`?v=`), con la grande, la de tarjeta (`_p`) y la miniatura (`mini/…webp`) del mismo archivo contando como una. La ficha de una parada enseña la MISMA foto que su
+ * tarjeta: si lo que devuelve el servidor es otra cosa distinta de la que lleva la tarjeta, la ficha usa la de la tarjeta.
+ */
+export function mismaFoto(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false
+  const base = (u: string) => u.replace(/\?.*$/, '').replace(/_p\.jpg$/, '.jpg').replace('/mini/', '/').replace(/\.webp$/, '.jpg')
+  return base(a) === base(b)
+}

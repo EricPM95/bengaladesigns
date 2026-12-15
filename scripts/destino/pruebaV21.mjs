@@ -39,10 +39,11 @@ console.log('1. Los datos: actividades y hoteles')
     const a = p.actividades
     debe(a.length >= 5 && a.length <= 7, 'actividades', `${nombre}: entre 5 y 7 actividades (${a.length})`)
     debe(a.every((x, i) => i === 0 || a[i - 1].opiniones >= x.opiniones), 'orden', `${nombre}: de la más popular a la menos (por opiniones: ${a.map((x) => x.opiniones).join(' ≥ ')})`)
-    debe(a.every((x) => x.nota >= 8.5), 'nota', `${nombre}: todas de nota 8,5 o más (${a.map((x) => x.nota).join(', ')})`)
+    // (V104b) «Actividades» = lo que más se vende (entradas de imprescindibles + Free Tour + una excursión como mucho): ya no se filtra por nota 8,5; solo se exige que la nota, si sale, sea real (0 a 10).
+    debe(a.every((x) => x.nota == null || (x.nota > 0 && x.nota <= 10)), 'nota', `${nombre}: ninguna nota inventada (${a.map((x) => x.nota).join(', ')})`)
     debe(new Set(a.map((x) => x.tipo)).size === a.length, 'tipos', `${nombre}: sin repetir el mismo tipo (${a.map((x) => x.tipo).join(', ')})`)
-    debe(a.every((x) => /^https:\/\/www\.civitatis\.com\/es\//.test(x.url) && x.nombre && (x.gratis || typeof x.desde === 'number')), 'datos', `${nombre}: cada una con su enlace de Civitatis y su «desde» o «Gratis»`)
-    debe(a.every((x) => x.foto && /^https:\/\//.test(x.foto)), 'fotos', `${nombre}: cada una con su foto de Civitatis`)
+    debe(a.every((x) => /^https:\/\//.test(x.url) && x.nombre && (x.gratis || typeof x.desde === 'number')), 'datos', `${nombre}: cada una con su enlace y su «desde» o «Gratis» (V104b: también las entradas oficiales)`)
+    debe(a.every((x) => x.foto && (/^https:\/\//.test(x.foto) || /^\/fotos\//.test(x.foto))), 'fotos', `${nombre}: cada una con su foto (V104b: la nuestra guardada en las entradas)`)
   }
   debe(lz.actividades.filter((x) => x.tipo === 'timanfaya').length <= 1 && lz.actividades.some((x) => x.gratis), 'tipos', 'Lanzarote: no hay tres de Timanfaya y el Free Tour sale como «Gratis»')
   debe(tipoDeActividad('Excursión a Pompeya y Sorrento') === tipoDeActividad('Excursión a Nápoles y Pompeya en tren'), 'tipos', 'Pompeya y Nápoles cuentan como el mismo tipo')

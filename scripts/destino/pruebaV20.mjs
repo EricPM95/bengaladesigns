@@ -58,7 +58,7 @@ console.log('2. El código')
   debe(/erroresRecientes\(\)/.test(leer('src/components/cuentanos/Cuentanos.tsx')) && /tacharLlaves/.test(envio), 'errores', '«Algo no funciona» manda los últimos errores, limpios con tacharLlaves')
   debe(/Reportes/.test(leer('src/components/panel/PanelJutrip.tsx')) && /Fotos de viajeros/.test(leer('src/components/panel/PanelJutrip.tsx')) && /Destinos pedidos/.test(leer('src/components/panel/PanelJutrip.tsx')), 'panel', 'el panel tiene «Reportes», «Fotos de viajeros» y «Destinos pedidos» (cada uno con su apartado)')
   debe(/AVISO_DE_CUENTANOS_PRIVACIDAD/.test(leer('src/lib/privacidad.ts')), 'privacidad', 'la pantalla de Privacidad dice qué manda «Cuéntanos» y para qué')
-  debe(/data-cuentanos-dato-mal/.test(leer('src/components/route/dayDetail/StopDetailSheet.tsx')), 'ficha', 'la ficha de un sitio tiene «Un dato está mal» con el sitio ya puesto')
+  debe(!/data-cuentanos-dato-mal|Hay algún dato mal/.test(leer('src/components/route/dayDetail/StopDetailSheet.tsx')), 'ficha', '(V104b) la ficha de un sitio YA NO lleva «¿Hay algún dato mal? Cuéntanoslo» (para eso está el ⚠ de la pestaña oscura)')
 }
 
 /* ───────── 3. En un Chrome ───────── */
