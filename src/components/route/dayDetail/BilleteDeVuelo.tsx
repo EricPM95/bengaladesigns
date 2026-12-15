@@ -7,6 +7,8 @@ import { ModeIcon } from './ArrivalReturnBar'
 import { Icono } from '../../ui/Icono'
 import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { IconoDeDocumento } from '../reservas/BotonesDeReserva'
+import { CandadoRedondo } from '../../pase/Candado'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
 
 const AZUL = '#1F2A5C'
@@ -58,6 +60,8 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
   const route = useRouteStore((s) => s.route)
   const { billete: guardado } = useBillete(llegada ? 'arrival' : 'departure', billete.horaRoma)
   const [ampliado, setAmpliado] = useState(false)
+  // (V104c §2, Design «Llegada a Roma» A2/A3) Sin pase: el pie en gris suave con un candado pequeño en vez del «+». Con pase o con el cobro apagado, como siempre.
+  const sinPase = usePaseParaDocumentos() === 'sin'
   const hay = Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
   const dia = route ? (llegada ? route.answers.dateRange?.start : route.answers.dateRange?.end) ?? null : null
   const palabra = billete.mode === 'avion' ? 'tarjeta de embarque' : 'billete'
@@ -126,6 +130,7 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
           <button
             type="button"
             data-billete-pie="falta"
+            data-con-candado={sinPase ? '1' : '0'}
             onClick={(e) => {
               e.stopPropagation()
               irAReservas()
@@ -133,8 +138,8 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
             className="flex w-full items-center justify-between gap-2 border-0 border-t border-dashed px-5 py-2.5 text-left text-[12.5px]"
             style={{ background: '#F3F1EC', borderColor: 'rgba(28,34,48,.18)' }}
           >
-            <span className="flex items-center gap-1.5 font-bold text-text/65">
-              <span aria-hidden="true">+</span>
+            <span className={`flex items-center gap-1.5 font-bold ${sinPase ? 'text-text/40' : 'text-text/65'}`}>
+              {sinPase ? <CandadoRedondo diametro={18} datos="billete-pie" /> : <span aria-hidden="true">+</span>}
               {billete.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'}
             </span>
             <span className="text-text/55">{diaCorto(dia)}</span>

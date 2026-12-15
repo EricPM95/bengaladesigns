@@ -263,6 +263,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
             {(dragHandle) => (
           <PiezaSegura nombre={`día ${day.dayNumber} de DÍAS`}>
           <TarjetaDeDia
+            interruptor={day.interruptor && !pasado ? <DayCardSwitch day={day} route={route} reservations={reservations} dentro={expanded} /> : null}
             route={route}
             day={day}
             reservations={reservations}
@@ -321,9 +322,6 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
               )
             }
           >
-            {/* El interruptor [Roma | Excursión] del día 4: debajo del título, a la vista aunque la tarjeta esté plegada (Tanda 6g). */}
-            {day.interruptor && !pasado && <DayCardSwitch day={day} route={route} reservations={reservations} />}
-
             {expanded && (
               <DayDetailPanel
                 day={diaConLasReservas(route, reservations, day)}

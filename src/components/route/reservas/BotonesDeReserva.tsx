@@ -173,6 +173,8 @@ const D_RESERVA = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
  * Regla de la V45: solo se AÑADE; el documento se sube DESPUÉS de guardar, nunca en la hoja.
  */
 export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false }: { hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean }) {
+  // (V104c §2) Sin pase (cobro encendido) el icono gris lleva un candado pequeño en vez del «+»: se ve ANTES de tocar que añadir documentos es del pase. Al tocar, la página del pase (lo hace el botón de añadir de siempre).
+  const sinPase = usePaseParaDocumentos() === 'sin'
   const nombre = etiqueta ?? (hay ? (tipo === 'qr' ? 'Ver el código en grande' : 'Ver tu reserva') : tipo === 'qr' ? 'Añadir el código' : 'Añadir tu reserva')
   return (
     <button
@@ -198,7 +200,8 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
           <path d={tipo === 'qr' ? D_QR : D_RESERVA} />
         </svg>
       </span>
-      {!hay && (
+      {!hay && sinPase && <CandadoRedondo diametro={grande ? 22 : 16} datos="icono-documento" className="pointer-events-none absolute bottom-[4px] right-[4px]" />}
+      {!hay && !sinPase && (
         <span aria-hidden="true" className={`absolute flex items-center justify-center rounded-full font-bold leading-none ${grande ? '-bottom-1 -right-1 h-5 w-5 text-[14px]' : 'bottom-[5px] right-[5px] h-[15px] w-[15px] text-[12px]'}`} style={grande ? { background: '#8E6820', color: '#fff', border: '2px solid #fff' } : { background: '#1C2230', color: '#F3D88F' }}>
           +
         </span>

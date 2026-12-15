@@ -1295,7 +1295,8 @@ export function DayDetailPanel({
           { valor: datosDeVuelta.hora ?? '—', etiqueta: datosDeVuelta.palabra ?? 'vuelo', apagada: !datosDeVuelta.hora },
           { valor: datosDeVuelta.hasta ?? '—', etiqueta: 'libre hasta', apagada: !datosDeVuelta.hasta },
         ]
-      : showsRoute && !enExcursion && stops.length > 0
+      : // (V104c §6) Un día que monta el viajero (tipo «manual»: «Día ejemplo», «Crear la ruta yo mismo») lleva el mismo recuadro que los demás y se rehace en cada render (añadir, quitar o mover una parada lo actualiza al momento). Con 0 paradas, no sale.
+        (showsRoute || dayType === 'manual') && !enExcursion && stops.length > 0
         ? [
             { valor: String(visitCount), etiqueta: visitCount === 1 ? 'parada' : 'paradas' },
             // (V58 §6) Día en coche: «km en coche»; en los demás, «km a pie».
@@ -1388,10 +1389,13 @@ export function DayDetailPanel({
             <BlankDayFullExcursion
               excursion={excursionEnteraEnBlanco}
               dayNumber={day.dayNumber}
-              onRemove={() => {
-                selectDayExcursion(day.id, null)
-                convertDay('manual')
-              }}
+              onRemove={() =>
+                // (V104c §5) Sin ventana de confirmar: se quita al momento y el aviso de abajo lleva [Deshacer] (la devuelve tal cual estaba, con su reserva).
+                withUndo(`Excursión quitada: ${excursionEnteraEnBlanco.title}`, () => {
+                  selectDayExcursion(day.id, null)
+                  convertDay('manual')
+                })
+              }
             />
           )}
 
@@ -1497,7 +1501,7 @@ export function DayDetailPanel({
           {halfDayExcursion && (
             <HalfDayExcursionBlock
               excursion={halfDayExcursion}
-              onDismiss={() => declineHalfDayExcursion(day.id)}
+              onDismiss={() => (esDiaEnBlanco ? withUndo(`Excursión quitada: ${halfDayExcursion.title}`, () => declineHalfDayExcursion(day.id)) : declineHalfDayExcursion(day.id))}
               dismissLabel={esDiaEnBlanco ? 'Quitar esta excursión' : undefined}
             />
           )}

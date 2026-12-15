@@ -136,13 +136,10 @@ try {
   debe(tarjeta.etiquetas >= 3 && tarjeta.comida && tarjeta.recogida, 'excursion', `con las etiquetas de horas, recogida y comida (${tarjeta.etiquetas})`)
   debe(tarjeta.disponibilidad && tarjeta.yaReservada, 'excursion', '[Ver disponibilidad] y «¿Ya la has reservado? Añade tu confirmación»')
   debe(!tarjeta.vieja && tarjeta.quitar === 'Quitar esta excursión', 'excursion', 'ya no sale la tarjeta beige ni «relájate y disfruta»; «Quitar esta excursión» se queda, en pequeño, debajo')
-  // (V86 §1) Borrar siempre pregunta: al tocarlo sale la hoja de confirmar y solo [Sí, eliminar] quita la excursión.
+  // (V104c §5) «Quitar esta excursión» ya NO pregunta: se quita al momento (el aviso de abajo con [Deshacer] lo pone quien la pinta, el panel del día).
   await app.evaluar("document.querySelector('[data-quitar-excursion]').click(); true")
-  await app.esp(700)
-  debe((await app.evaluar('window.__quitada')) === 0 && (await app.evaluar("Boolean(document.querySelector('[data-eliminar-confirmar]'))")), 'excursion', '«Quitar esta excursión» pregunta antes (V86): sale la hoja de confirmar y todavía no se ha quitado')
-  await app.evaluar("document.querySelector('[data-eliminar-confirmar]').click(); true")
   await app.esp(500)
-  debe((await app.evaluar('window.__quitada')) === 1, 'excursion', '«Quitar esta excursión» sigue funcionando, tras [Sí, eliminar]')
+  debe((await app.evaluar('window.__quitada')) === 1 && !(await app.evaluar("Boolean(document.querySelector('[data-eliminar-confirmar]'))")), 'excursion', '«Quitar esta excursión» quita al momento, sin ventana de confirmar (V104c)')
   if (conCapturas) await app.captura(`${CAP}/excursion_anadida.jpg`)
 
   for (const [hayRuta, nombre] of [[true, 'con ruta'], [false, 'sin ruta']]) {

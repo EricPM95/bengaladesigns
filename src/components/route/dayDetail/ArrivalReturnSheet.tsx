@@ -1,16 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Route } from '../../../lib/types'
-import { buildCombinedDaysLines, buildCombinedDaysMarkers } from '../../../lib/routeMapMarkers'
-import { buildDestinationSegments } from '../../../lib/destinationSegments'
-import { useArrivalMarkers } from '../../../lib/useArrivalMarkers'
-import { StopsMapView, type StopsMapMarker, type StopsMapMarkerLine } from '../../map/StopsMapView'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
-import { construirFicha, nombreDeZona } from '../../../lib/fichaLlegada'
+import { construirFicha } from '../../../lib/fichaLlegada'
 import { direccionDelAlojamiento } from '../../../lib/direccionAlojamiento'
 import { esDiaDeLlegada, paradasParaElTitulo } from '../../../lib/tituloDelDia'
 import { displayStopName } from '../../../lib/format'
-import { ARRIVAL_MARKER_BG, ARRIVAL_MARKER_TEXT } from '../../../lib/arrivalIcon'
 import { FichaResumen } from './FichaResumen'
 import {
   puntoDeLaMitad,
@@ -27,7 +22,7 @@ import { usePagoActivo } from '../../../lib/pago'
 import { fraseLibreHacia, horaUtilDeBillete } from '../../../../shared/arrival/horaUtil.js'
 import { useEnlaceDeTraslados } from '../../../lib/enlaceDeTraslados'
 import { ARRIVAL_PETROL, ModeIcon } from './ArrivalReturnBar'
-import { Icono } from '../../ui/Icono'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
 
 type Tab = 'resumen' | 'traslados' | 'tips'
 
@@ -189,10 +184,6 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
     }
   }, [open, kind])
 
-  // Arriba, el mapa del viaje entero (el de la pestaña Ruta): los días con sus líneas y el punto de llegada.
-  const segments = buildDestinationSegments(route.days)
-  const arrivalMarkers = useArrivalMarkers(route, segments)
-
   // LA FICHA (Tanda 7, de pago y con la hora puesta): el resumen del diseño, con «Para tu zona». Sin hora, o en la gratis, la información general de siempre.
   const destino = useDestinationExcursions(route.destination)
   const puntoDeLaFicha: ArrivalPoint | null = shownPoints.length === 1 ? shownPoints[0] : null
@@ -222,21 +213,6 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
       primeraParada: primeraParada ? displayStopName(primeraParada) : null,
     })
   }, [pago, time, medio, puntoDeLaFicha, mode, kind, info, dateIso, route.answers.month, route.accommodationZone, destino.zonasAlojamiento, comidaAlLlegar, primeraParada])
-  // El mapa pequeño de arriba (el punto, Termini si pasa por allí y su zona): solo con la ficha.
-  const mapaDeLaFicha = useMemo(() => {
-    if (!ficha || !puntoDeLaFicha?.coordenadas) return null
-    const markers: StopsMapMarker[] = [
-      { id: 'ficha-punto', name: puntoCorto(puntoDeLaFicha), coordinates: puntoDeLaFicha.coordenadas, number: 0, bg: ARRIVAL_MARKER_BG, text: ARRIVAL_MARKER_TEXT, icon: mode === 'avion' ? 'avion' : mode === 'ferry' ? 'barco' : mode === 'bus' ? 'bus' : 'tren' },
-    ]
-    const termini = Object.values(info.medios).flatMap((m) => m?.puntos ?? []).find((point) => point.id === 'termini')?.coordenadas ?? null
-    const zona = destino.zonasAlojamiento.find((candidate) => candidate.id === (route.accommodationZone ?? ''))
-    if (termini && ficha.pasaPorTermini) markers.push({ id: 'ficha-termini', name: 'Termini', coordinates: termini, number: 0, bg: '#FFFDF8', text: '#1C2230', icon: 'T' })
-    if (zona?.coordinates && !ficha.sinZona) markers.push({ id: 'ficha-zona', name: nombreDeZona(zona.nombre), coordinates: zona.coordinates, number: 0, bg: '#6F4E37', text: '#ffffff', icon: 'casa' })
-    const camino = markers.map((marker) => marker.coordinates)
-    const lines: StopsMapMarkerLine[] = camino.length > 1 ? [{ id: 'ficha-camino', coordinates: camino, color: '#1C2230', dashed: true, width: 3 }] : []
-    return { markers, lines }
-  }, [ficha, puntoDeLaFicha, mode, info, destino.zonasAlojamiento, route.accommodationZone])
-
   // (10S2) Un hook va SIEMPRE antes de cualquier `return`: con `medio` aún sin datos, el de abajo se saltaba y, al llegar `medio`, React lanzaba «Rendered more hooks…» («Algo ha ido mal»).
   const enlaceDeTraslados = useEnlaceDeTraslados(route.destination)
   if (!medio) return null
@@ -264,33 +240,21 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={title} data-llegada-pantalla={kind} className="fixed inset-0 z-50 flex flex-col overflow-hidden" style={{ background: '#F5EDE0' }}>
+          {/* (V104c §1, Design «Llegada a Roma» B y C) PANTALLA COMPLETA y SIN mapa: la cabecera con la cruz a la derecha, la reserva en su cuadro de rayas y las pestañas. */}
           <div className="flex-1 overflow-y-auto">
-            <div className="relative h-[30vh] min-h-[180px] w-full overflow-hidden bg-bg-hover">
-              {mapaDeLaFicha ? (
-                <StopsMapView markers={mapaDeLaFicha.markers} lines={mapaDeLaFicha.lines} />
-              ) : (
-                <StopsMapView markers={[...buildCombinedDaysMarkers(route.days), ...arrivalMarkers]} lines={buildCombinedDaysLines(route.days)} />
-              )}
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Cerrar"
-                className="zona-toque absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-accent bg-bg-card text-[18px] text-text shadow-md hover:bg-bg-card"
-              >
-                <Icono nombre="cerrar" size={14} />
-              </button>
-            </div>
-
-            <div className="mx-auto w-full max-w-lg space-y-5 px-4 pb-10 pt-5">
-              <div className="space-y-2">
-                <p className="font-mono text-[11px] font-semibold tracking-[.1em] text-text/55">{eyebrow}</p>
-                <div className="flex items-start gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: ARRIVAL_PETROL }}>
-                    <ModeIcon mode={mode} size={20} />
+            <div className="mx-auto w-full max-w-lg space-y-5 px-4 pb-10" style={{ paddingTop: 'max(18px, env(safe-area-inset-top))' }}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[.16em]" style={{ color: '#6F4E37' }} data-llegada-eyebrow>{eyebrow}</p>
+                  <CruzDeHoja onCerrar={onClose} enLinea />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-2xl text-white" style={{ background: '#1C5A96' }}>
+                    <ModeIcon mode={mode} size={24} />
                   </span>
                   <div className="min-w-0 space-y-0.5">
-                    <h1 data-titulo-de-hoja="1" className="titulo-de-hoja text-[25px] leading-[1.15] text-text">{title}</h1>
+                    <h1 data-titulo-de-hoja="1" className="titulo-de-hoja text-[28px] leading-[1.1] text-text">{title}</h1>
                     <p className="text-[13px] text-text/60">{arrival ? medio.textos.llegada_sub : medio.textos.vuelta_sub}</p>
                     {/* (LL parte 2) Sin pase la tarjeta de llegada solo INFORMA, sin mover nada: «Con tu vuelo estarás libre hacia las 17:30». */}
                     {arrival && !pago && time && mode === 'avion' && fraseLibre && <p className="text-[13px] text-text/70" data-libre-hacia>{fraseLibre}</p>}
@@ -298,12 +262,12 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
                 </div>
                 {/* (Tanda 10G: guardar el vuelo o el tren es GRATIS: la fila «+ Añadir vuelo» / «Editar» sale en las dos versiones.) */}
                 {mode !== 'coche' && (
-                  <div className="flex items-center justify-between gap-3 rounded-2xl border border-text/[.10] bg-bg-card px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5" style={{ border: '1.5px dashed rgba(28,34,48,.22)', background: 'rgba(255,253,248,.6)' }} data-llegada-reserva>
                     {/* Los datos se cortan si no caben; la hora clave, nunca. */}
-                    <p className="flex min-w-0 items-center gap-1.5 font-mono text-[12px] font-medium uppercase tracking-[.05em] text-text/75 max-[479px]:text-[11px] max-[479px]:tracking-[.02em]">
+                    <p className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] font-medium uppercase tracking-[.1em] text-text/65 max-[479px]:text-[11px] max-[479px]:tracking-[.04em]">
                       <span className="min-w-0 truncate">{bookingLine ?? `Sin ${BOOKING_NAME[mode].toLowerCase()} añadido`}</span>
                     </p>
-                    <button type="button" onClick={onEditBooking} className={`shrink-0 text-[13px] font-semibold ${time ? 'text-accent' : 'text-[#2563A8]'} hover:underline`}>
+                    <button type="button" onClick={onEditBooking} className="zona-toque h-9 shrink-0 whitespace-nowrap rounded-full border-0 px-4 text-[13.5px] font-bold text-white" style={{ background: '#1C5A96' }}>
                       {time ? 'Editar' : `+ ${ADD_LABEL[mode]}`}
                     </button>
                   </div>
@@ -311,13 +275,14 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
               </div>
 
               {tabs.length > 1 && (
-                <div className="flex gap-1 rounded-full bg-text/[.06] p-1">
+                <div className="flex gap-1 rounded-full p-1" style={{ background: 'rgba(255,253,248,.7)' }} data-llegada-pestanas>
                   {tabs.map((item) => (
                     <button
                       key={item}
                       type="button"
                       onClick={() => setTab(item)}
-                      className={`flex-1 rounded-full py-1.5 text-[13px] font-semibold transition-colors ${activeTab === item ? 'bg-bg-card text-text shadow-sm' : 'text-text/55 hover:text-text'}`}
+                      className={`flex-1 rounded-full py-2 text-[13.5px] font-semibold transition-colors ${activeTab === item ? 'text-text' : 'text-text/55 hover:text-text'}`}
+                      style={activeTab === item ? { background: '#F6EBCF', border: '1.5px solid #B58A2E' } : { border: '1.5px solid transparent' }}
                     >
                       {item === 'resumen' ? 'Resumen' : item === 'traslados' ? 'Traslados' : 'Tips'}
                     </button>

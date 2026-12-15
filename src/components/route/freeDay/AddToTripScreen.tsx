@@ -62,7 +62,9 @@ export function AddToTripScreen({ route }: { route: Route }) {
           places={places}
           excursions={excursions}
           title={title}
-          subtitle={city}
+          // (V104c §3) Fuera la línea del destino (la ciudad) de debajo del título cuando se añade a un día; más aire arriba.
+          subtitle={day ? undefined : city}
+          aireArriba={Boolean(day)}
           initialFilters={['atracciones']}
           route={route}
           dayNumber={day?.dayNumber ?? null}

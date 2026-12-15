@@ -59,6 +59,8 @@ interface PlaceExplorerScreenProps {
   places: DestinationPlace[]
   title: string
   subtitle?: string | null
+  /** (V104c §3) «Añadiendo al viernes 18 · Día 1»: más aire encima del título (en la app de verdad no hay barra del navegador) y la cruz de la izquierda un poco más pequeña. */
+  aireArriba?: boolean
   /** Paradas ya existentes del día, numeradas igual que en DIAS — contexto en el mapa. Vacío desde EXPLORAR (no se está mirando ningún día concreto). */
   dayMarkers?: StopsMapMarker[]
   /** Las líneas de la ruta del día (y el hueco marcado), como en el mapa de la ruta. */
@@ -349,6 +351,7 @@ export function PlaceExplorerScreen({
   places: allPlaces,
   title,
   subtitle,
+  aireArriba = false,
   dayMarkers = [],
   dayLines = [],
   onFreeTour,
@@ -851,16 +854,16 @@ export function PlaceExplorerScreen({
         exit={{ opacity: 0 }}
         className="map-cover-overlay fixed inset-0 z-[90] flex flex-col overflow-hidden bg-bg"
       >
-        <header className="grid shrink-0 items-center px-4 pb-2.5 pt-1" style={{ gridTemplateColumns: '44px 1fr 44px' }}>
+        <header className="grid shrink-0 items-center px-4 pb-2.5 pt-1" data-explorador-cabecera={aireArriba ? 'con-aire' : undefined} style={{ gridTemplateColumns: '44px 1fr 44px', ...(aireArriba ? { paddingTop: 'max(22px, calc(env(safe-area-inset-top) + 10px))' } : {}) }}>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
             title="Cerrar"
-            className="zona-toque flex h-[42px] w-[42px] items-center justify-center rounded-full bg-bg-card text-accent"
+            className={`zona-toque flex items-center justify-center rounded-full bg-bg-card text-accent ${aireArriba ? 'h-9 w-9' : 'h-[42px] w-[42px]'}`}
             style={{ border: `1.5px solid ${warm}` }}
           >
-            <Icono nombre="cerrar" size={18} />
+            <Icono nombre="cerrar" size={aireArriba ? 15 : 18} />
           </button>
           <div className="flex min-w-0 flex-col items-center gap-[3px]">
             <span className={cambiarParada || title.includes(' — ') ? 'line-clamp-2 max-w-full text-center font-display text-text' : 'max-w-full truncate font-display text-text'} data-titulo-explorador="1" style={cambiarParada || title.includes(' — ') ? { fontSize: 23, lineHeight: 1.08 } : { fontSize: 28, lineHeight: 1 }}>

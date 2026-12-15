@@ -6,9 +6,7 @@ import type { NombreIcono } from '../../../lib/iconos'
 /** Azul petróleo de la llegada y la vuelta (PROMPT_UI, Parte 3): el de los iconos y las cabeceras de la ventana. */
 export const ARRIVAL_PETROL = '#1F5F78'
 
-/** El azul y el verde de la barra (diseño «1b · Línea y pase azul», Tanda 6t). */
-const AZUL = 'oklch(0.5 0.13 245)'
-const AZUL_TINTA = 'oklch(0.45 0.1 240)'
+/** El verde de la pastilla «✓ 11:20» (la barra va ahora en el azul de Design). */
 const VERDE = 'oklch(0.55 0.11 150)'
 
 /** El icono de cada medio: el de la familia única (avión, tren, autobús, barco, coche). El autobús es SOLO la llegada y la vuelta en autobús. */
@@ -47,7 +45,6 @@ export function ArrivalReturnBar({ mode, text, onOpen, onAdd }: ArrivalReturnBar
     }
   }
   const boton = text.add && onAdd ? text.add : null
-  const hecho = Boolean(text.pill)
   return (
     <div
       role="button"
@@ -55,24 +52,19 @@ export function ArrivalReturnBar({ mode, text, onOpen, onAdd }: ArrivalReturnBar
       onClick={onOpen}
       onKeyDown={handleKey}
       aria-label={[text.eyebrow, text.main, text.pill].filter(Boolean).join(' · ')}
-      className="relative flex h-[60px] w-full cursor-pointer items-center gap-3 overflow-hidden rounded-2xl pr-2 transition-colors max-[479px]:gap-2.5"
-      style={{
-        border: `1px solid ${hecho ? 'oklch(0.55 0.11 150 / .4)' : 'oklch(0.55 0.12 240 / .25)'}`,
-        background: 'var(--fondo-llegada)',
-        boxShadow: '0 10px 22px -16px oklch(0.45 0.1 240 / .6)',
-      }}
+      data-llegada-barra
+      className="relative flex w-full cursor-pointer items-center gap-3 rounded-[20px] p-2.5 transition-transform active:scale-[.99]"
+      // (V104c §1, Design «Llegada a Roma» A) El bloque del vuelo: franja azul con el círculo del medio, la línea pequeña y el título en grande, y a la derecha el botón blanco «+ Vuelo».
+      style={{ background: 'linear-gradient(135deg,#123E6B,#1C5A96 60%,#2A73B8)', boxShadow: '0 12px 22px -14px rgba(18,62,107,.8)' }}
     >
-      <span
-        className="relative flex h-full w-[58px] shrink-0 items-center pl-3.5 text-white max-[479px]:w-[52px] max-[479px]:pl-3"
-        style={{ clipPath: 'polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)', background: 'linear-gradient(160deg,oklch(0.55 0.12 240),oklch(0.4 0.1 250))' }}
-      >
+      <span aria-hidden="true" className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-full text-white" style={{ background: 'rgba(255,255,255,.14)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.3)' }}>
         <ModeIcon mode={mode} size={20} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="truncate font-mono text-[9.5px] font-semibold uppercase tracking-[.1em]" style={{ color: AZUL_TINTA }}>
+        <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[.14em]" style={{ color: 'rgba(255,255,255,.7)' }}>
           {text.eyebrow}
         </span>
-        <span className="truncate font-display text-[17px] leading-[1.05] text-text max-[479px]:text-[15px]">{text.main}</span>
+        <span className="truncate font-display text-[21px] leading-none text-white max-[479px]:text-[19px]">{text.main}</span>
       </span>
       {boton && (
         <button
@@ -81,19 +73,19 @@ export function ArrivalReturnBar({ mode, text, onOpen, onAdd }: ArrivalReturnBar
             event.stopPropagation()
             onAdd?.()
           }}
-          className="zona-toque flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold text-white transition-transform active:scale-[.97]"
-          style={{ background: AZUL }}
+          className="zona-toque flex h-10 shrink-0 items-center whitespace-nowrap rounded-full border-0 px-4 text-[14.5px] font-bold transition-transform active:scale-[.97]"
+          style={{ background: '#fff', color: '#123E6B', boxShadow: '0 6px 12px -6px rgba(0,0,0,.4)' }}
         >
           {boton}
         </button>
       )}
       {text.pill && (
-        <span className="flex h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[12.5px] font-semibold text-white" style={{ background: VERDE }}>
+        <span className="flex h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold text-white" style={{ background: VERDE }}>
           {text.pill}
         </span>
       )}
       {!boton && !text.pill && (
-        <span className="shrink-0 pr-1 text-[22px] leading-none text-text/40" aria-hidden="true">
+        <span className="shrink-0 pr-2 text-[22px] leading-none text-white/70" aria-hidden="true">
           ›
         </span>
       )}

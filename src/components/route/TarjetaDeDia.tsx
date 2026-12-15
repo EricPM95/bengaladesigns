@@ -33,6 +33,8 @@ interface TarjetaDeDiaProps {
   menu: ReactNode
   onToggle: () => void
   onPonleNombre: () => void
+  /** (V104c §4, Design «Cabecera del día» G y H) El interruptor [Roma | Excursión]: con el día ABIERTO va DENTRO de la cabecera (debajo de «Día de excursión · 13 h», con margen); plegado, debajo de la tarjeta, a la vista como siempre. */
+  interruptor?: ReactNode
   /** Lo que va debajo de la cabecera: el interruptor [Roma | Excursión] y el día abierto. */
   children?: ReactNode
 }
@@ -41,7 +43,7 @@ interface TarjetaDeDiaProps {
  * LA TARJETA DE UN DÍA de la lista de DÍAS (la cabecera: franja de color, cuadrado de la fecha, título, etiquetas y los tres puntitos; y debajo, lo que se le pone: el interruptor y el día abierto).
  * Una sola pieza: la pinta `DayList` (la lista de DÍAS) y la pinta el probador de Reorganizar del panel (`/admin/reorganizar`, solo lectura), para que el día salga igual en los dos sitios.
  */
-export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, hizoAlgo, fotosDelDia, diaCompleto, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, children }: TarjetaDeDiaProps): ReactNode {
+export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, hizoAlgo, fotosDelDia, diaCompleto, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, interruptor, children }: TarjetaDeDiaProps): ReactNode {
   const title = nombre.titulo
   const sinNombre = nombre.ponleNombre
   const enExcursion = day.interruptor?.mode === 'excursion'
@@ -150,7 +152,13 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
         </span>
         </div>
         {expanded && <div ref={setHuecoDeCifras} data-hueco-de-cifras />}
+        {expanded && interruptor && (
+          <div data-interruptor-en-cabecera onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} className="mt-3.5 cursor-default">
+            {interruptor}
+          </div>
+        )}
       </div>
+      {!expanded && interruptor}
 
       <HuecoDeCifras.Provider value={huecoDeCifras}>{children}</HuecoDeCifras.Provider>
     </div>
