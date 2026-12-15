@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ConnectorInfo, TransportMode } from '../../../lib/mockDayDetail'
+import type { ConnectorInfo, TransportMode, TransportModeOption } from '../../../lib/mockDayDetail'
 import { TransitKindIcon, TransportModeIcon } from './TransportModeIcons'
 import { TransportModeSheet } from './TransportModeSheet'
 import { OpenInMapsSheet } from './OpenInMapsSheet'
@@ -15,7 +15,8 @@ interface StopConnectorProps {
   connector: ConnectorInfo | null
   fromName: string
   toName: string
-  mode: TransportMode
+  /** (V104g) Lo que eligió el viajero en la hoja, o `null` si no ha elegido: entonces la opción por defecto es la primera de la lista. */
+  mode: TransportMode | null
   onSelectMode: (mode: TransportMode) => void
   /** «+ Añadir» (V93a: parada o descanso) — en línea con el resto de la fila, pegado al extremo derecho. */
   onAddStop: () => void
@@ -31,6 +32,30 @@ const MODE_LABEL: Record<TransportMode, string> = {
   walking: 'a pie',
   transit: 'transporte público',
   driving: 'en taxi',
+}
+
+function IconoDeOpcion({ option }: { option: TransportModeOption }) {
+  return option.mode === 'transit' ? <TransitKindIcon kind={option.kind ?? 'bus'} className="h-[15px] w-[15px] shrink-0" /> : <TransportModeIcon mode={option.mode} className="h-[15px] w-[15px] shrink-0" />
+}
+
+/** (V104g) El texto de una opción: el transporte, «40 · 64 · 33 min» (sin la palabra Bus/Metro: el icono ya lo dice; a 360 px solo el primer número); andando, «33 min» y, si va sola, «· 2.7 km». */
+function textoDeOpcion(option: TransportModeOption, conDistancia: boolean) {
+  if (option.mode === 'transit') {
+    return (
+      <>
+        {option.lineas?.[0] ?? option.line}
+        {option.lineas?.slice(1).map((numero) => (
+          <span key={numero} className="max-[379px]:hidden">
+            {' · '}
+            {numero}
+          </span>
+        ))}
+        {` · ${option.durationLabel}`}
+      </>
+    )
+  }
+  if (option.mode === 'walking') return [option.durationLabel, conDistancia ? option.distanceLabel : ''].filter(Boolean).join(' · ')
+  return `${option.durationLabel} · ${MODE_LABEL[option.mode]}`
 }
 
 /** El botón de la derecha de cada hueco. Ver `StopConnector`: el hueco se pinta siempre, así que este botón está en TODOS los huecos del día, con o sin información de desplazamiento al lado. */
@@ -74,38 +99,20 @@ export function StopConnector({ connector, fromName, toName, mode, onSelectMode,
 
   // (V104a) Las opciones ya vienen filtradas por `opcionesDelTrayecto`: menos de 15 min andando, solo andando; con más, andando por defecto y solo lo que no tarda más que andar.
   const opciones = connector?.modeOptions ?? []
-  const selectedOption = opciones.find((option) => option.mode === mode) ?? opciones.find((option) => option.mode === 'walking') ?? opciones[0] ?? null
-  // Solo cuando lo que se enseña NO es ir andando: el tiempo a pie es la alternativa y va en la MISMA línea («· o 🚶 33 min»).
-  const walkingAlternative = selectedOption && selectedOption.mode !== 'walking' ? (opciones.find((option) => option.mode === 'walking') ?? null) : null
+  const selectedOption = opciones.find((option) => option.mode === mode) ?? opciones[0] ?? null
+  // (V104g) La otra opción va en la MISMA línea: «🚇 A · 18 min · o 🚶 50 min» (transporte delante) o «🚶 17 min · o 🚌 64 · 20 min» (andando delante).
+  const alternativa = selectedOption ? (opciones.find((option) => option.mode !== selectedOption.mode) ?? null) : null
   const puedeElegir = opciones.length > 1
 
   const contenido = selectedOption && (
     <>
-      {selectedOption.mode === 'transit' ? <TransitKindIcon kind={selectedOption.kind ?? 'bus'} className="h-[15px] w-[15px] shrink-0" /> : <TransportModeIcon mode={selectedOption.mode} className="h-[15px] w-[15px] shrink-0" />}
-      <span className="font-mono text-[12px] font-medium">
-        {selectedOption.mode === 'transit' ? (
-          <>
-            {/* Los números de línea sin la palabra «Bus»/«Metro» (el icono ya lo dice). A 360 px solo el primero: la línea nunca pasa a dos. */}
-            {selectedOption.lineas?.[0] ?? selectedOption.line}
-            {selectedOption.lineas?.slice(1).map((numero) => (
-              <span key={numero} className="max-[379px]:hidden">
-                {' · '}
-                {numero}
-              </span>
-            ))}
-            {` · ${selectedOption.durationLabel}`}
-          </>
-        ) : selectedOption.mode === 'walking' ? (
-          [selectedOption.durationLabel, selectedOption.distanceLabel].filter(Boolean).join(' · ')
-        ) : (
-          `${selectedOption.durationLabel} · ${MODE_LABEL[selectedOption.mode]}`
-        )}
-      </span>
-      {walkingAlternative && (
+      <IconoDeOpcion option={selectedOption} />
+      <span className="font-mono text-[12px] font-medium">{textoDeOpcion(selectedOption, !alternativa)}</span>
+      {alternativa && (
         <span className="flex shrink-0 items-center gap-1 opacity-70">
           <span>· o</span>
-          <TransportModeIcon mode="walking" className="h-[15px] w-[15px] shrink-0" />
-          <span className="font-mono text-[12px] font-medium">{walkingAlternative.durationLabel}</span>
+          <IconoDeOpcion option={alternativa} />
+          <span className="font-mono text-[12px] font-medium">{textoDeOpcion(alternativa, false)}</span>
         </span>
       )}
       {puedeElegir && <Icono nombre="abajo" className="h-3 w-3 shrink-0" />}

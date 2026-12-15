@@ -215,12 +215,13 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
 }
 
 /** Cabecera de una franja del día: "MAÑANA" (sin hora: las horas de las franjas solo las usa el motor por dentro). */
-export function PeriodHeader({ period, onAddStop }: { period: DayPeriod; onAddStop?: () => void }) {
+export function PeriodHeader({ period, onAddStop, primero = false }: { period: DayPeriod; onAddStop?: () => void; primero?: boolean }) {
   const style = PERIOD_STYLE[period]
   return (
     // (40 px arriba, para que se vea dónde empieza cada parte del día, también la primera; 12 hasta lo primero de la
     // franja: PROMPT_UI_REPASO_4, 2.)
-    <div data-period-header={period} className="mb-2 mt-[40px] flex items-center gap-2 pl-0.5">
+    // (V104g, Eric: el hueco entre el bloque del vuelo y «Mañana» era de 52 px, el de los demás bloques es de 12: la PRIMERA franja no suma sus 40 a los 12 de entre bloques.)
+    <div data-period-header={period} className={`mb-2 ${primero ? 'mt-0' : 'mt-[40px]'} flex items-center gap-2 pl-0.5`}>
       <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full" style={{ background: style.soft, color: style.color }}>
         <Icon d={style.icon} />
       </span>

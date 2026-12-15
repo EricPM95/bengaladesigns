@@ -251,7 +251,7 @@ export function paginaDelDestino({ raiz, destination, datosDestino }) {
     ...freeTourEnBruto({ raiz, clave, datosDestino, civitatis }),
     ...brutas.filter((e) => !e.free_tour && masVisitadas.has(e.id)),
   ]
-  const actividades = ordenarActividades(ordenarPorMasVendido(enBruto, prioridad, regla?.maximo ?? MAXIMO), civitatis?.orden_actividades ?? datosDestino?.excursions?.orden_actividades)
+  const actividades = ordenarActividades(ordenarPorMasVendido(enBruto, prioridad, regla?.maximo ?? MAXIMO), civitatis?.orden_actividades ?? regla?.orden_actividades ?? datosDestino?.excursions?.orden_actividades)
   // (V45 §5) Todas: el carrusel primero y lo demás de Civitatis y nuestras (las excursiones del JSON del destino) detrás. CADA CUÁNTO y CUÁNTO BAJA: va en la MISMA petición de siempre (/api/destino-pagina, estática, una vez por destino y sesión); +20-30 actividades × ~350 B = unos 8-10 KB más, no hay bucle.
   const todas = todasLasActividades([...brutas, ...enBruto, ...(civitatis?.excursiones?.length ? actividadesEnBruto({ civitatis: null, datosDestino }) : [])], actividades)
   const hoteles = hotelesDeLaPagina(leer(join(dir, '_hoteles.json')))

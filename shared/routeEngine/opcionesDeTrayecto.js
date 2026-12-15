@@ -2,10 +2,8 @@
  * (V104a, Eric 15-dic) QUÉ TRANSPORTES SE OFRECEN en el trayecto entre dos paradas. UNA sola regla para todos los destinos y para lo que sale de Mapbox, de las líneas de
  * `transitLines.js` o de un tramo escrito a mano (`transitLabel`, «Bus 23, unos 20 min»); la usan DÍAS (`StopConnector`), HOY y las pruebas.
  *
- *  1. Menos de 15 min andando: solo andando. Ni hoja para elegir.
- *  2. 15 min o más andando: por defecto, andando; la hoja ofrece SOLO lo que tarda IGUAL O MENOS que andar. Nunca una opción que tarde más.
- *  3. El taxi solo se ofrece si su tiempo es FIABLE (`taxiEsFiable`): mejor sin opción que con un número falso (caso real: Coliseo → Museos Vaticanos «48 min en taxi»).
- *  4. Sin tiempo andando no se puede comparar: no se ofrece nada más (nunca un número inventado).
+ * (V104g: la regla de la V104a —andando por defecto, solo lo que tarda igual o menos, taxi de fiar— ya no vale; la vigente es la de `opcionesDelTrayecto`, más abajo. Los ayudantes del taxi
+ * (`taxiEsFiable`, `estimarTaxiMin`…) se quedan escritos por si vuelven, pero NADIE los llama.)
  */
 export const ANDAR_SOLO_MENOS_DE_MIN = 15
 /** Un taxi por una ciudad: por debajo de esto el tiempo de Mapbox no es de un coche circulando (calles cerradas, parques, un rodeo sin salida); por encima, no es de una ciudad. */
@@ -76,30 +74,28 @@ export function leerTramoEscrito(texto) {
 }
 
 /**
- * Las opciones que SÍ tienen sentido en un trayecto, la primera es la de por defecto (andando).
- *   andando:  { min, m }                       — obligatorio (sin él, no hay nada que comparar: se devuelve [])
- *   taxi:     { min, m, rectaM } | null        — de Mapbox `driving`; pasa por `taxiEsFiable`
- *   transito: { min, clase, nombre, lineas, estimado? } | null — de `findTransitLine` o de un tramo escrito
- *   taxiEscrito: { min } | null                — un «Un taxi, unos 17 min» escrito (cifra del motor, a partir de la línea recta): vale sin Mapbox
- * Devuelve [{ mode: 'walking' | 'transit' | 'driving', min, m?, clase?, nombre?, lineas? }].
+ * (V104g, Eric 15-dic; CORRIGE la regla de la V104a) Las opciones de un trayecto entre dos paradas, la PRIMERA es la de por defecto:
+ *   andando:  { min, m }                                        — obligatorio (sin él, no hay nada que comparar: se devuelve [])
+ *   transito: { min, clase, nombre, lineas, estimado? } | null  — de `findTransitLine` (metro, bus, tranvía); nunca un taxi.
+ *  1. Menos de 15 min andando: solo andando.
+ *  2. 15 min o más y hay transporte público: SE ENSEÑA SIEMPRE, tarde más o menos que andar.
+ *  3. 21 min o más andando y el transporte tarda MENOS que andar: va DELANTE (por defecto) y andar queda como «o 🚶 50 min». Si tarda más (o igual), o andas menos de 21 min, va detrás.
+ *  4. FUERA el taxi entre paradas (el del aeropuerto de «Llegada a…» es otra cosa y se queda).
+ * Devuelve [{ mode: 'walking' | 'transit', min, m?, clase?, nombre?, lineas? }].
  */
+export const TRANSPORTE_DELANTE_DESDE_MIN = 21
 /**
- * @typedef {{ mode: 'walking' | 'transit' | 'driving', min: number, m?: number | null, clase?: string, nombre?: string, lineas?: string[], estimado?: boolean }} OpcionDeTrayecto
- * @param {{ andando?: { min: number, m?: number | null } | null, taxi?: { min: number, m: number, rectaM: number } | null, transito?: { min: number, clase: string, nombre: string, lineas: string[], estimado?: boolean } | null, taxiEscrito?: { min: number } | null }} datos
+ * @typedef {{ mode: 'walking' | 'transit', min: number, m?: number | null, clase?: string, nombre?: string, lineas?: string[], estimado?: boolean }} OpcionDeTrayecto
+ * @param {{ andando?: { min: number, m?: number | null } | null, transito?: { min: number, clase: string, nombre: string, lineas: string[], estimado?: boolean } | null }} datos
  * @returns {OpcionDeTrayecto[]}
  */
-export function opcionesDelTrayecto({ andando = null, taxi = null, transito = null, taxiEscrito = null }) {
+export function opcionesDelTrayecto({ andando = null, transito = null }) {
   if (!andando || !Number.isFinite(andando.min) || andando.min <= 0) return []
-  /** @type {OpcionDeTrayecto[]} */
-  const opciones = [{ mode: 'walking', min: andando.min, m: andando.m ?? null }]
-  if (andando.min < ANDAR_SOLO_MENOS_DE_MIN) return opciones
-  if (transito && Number.isFinite(transito.min) && transito.min <= andando.min) {
-    opciones.push({ mode: 'transit', min: transito.min, clase: transito.clase, nombre: transito.nombre, lineas: transito.lineas, ...(transito.estimado ? { estimado: true } : {}) })
-  }
-  if (taxiEscrito && Number.isFinite(taxiEscrito.min) && taxiEscrito.min <= andando.min) {
-    opciones.push({ mode: 'driving', min: taxiEscrito.min, m: null, estimado: true })
-  } else if (taxi && Number.isFinite(taxi.min) && taxi.min <= andando.min && taxiEsFiable({ rectaM: taxi.rectaM, taxiM: taxi.m, taxiMin: taxi.min }).fiable) {
-    opciones.push({ mode: 'driving', min: taxi.min, m: taxi.m })
-  }
-  return opciones
+  /** @type {OpcionDeTrayecto} */
+  const aPie = { mode: 'walking', min: andando.min, m: andando.m ?? null }
+  if (andando.min < ANDAR_SOLO_MENOS_DE_MIN) return [aPie]
+  if (!transito || !Number.isFinite(transito.min) || transito.min <= 0 || transito.clase === 'taxi') return [aPie]
+  /** @type {OpcionDeTrayecto} */
+  const enTransporte = { mode: 'transit', min: transito.min, clase: transito.clase, nombre: transito.nombre, lineas: transito.lineas, ...(transito.estimado ? { estimado: true } : {}) }
+  return andando.min >= TRANSPORTE_DELANTE_DESDE_MIN && transito.min < andando.min ? [enTransporte, aPie] : [aPie, enTransporte]
 }

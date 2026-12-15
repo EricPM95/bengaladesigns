@@ -65,13 +65,14 @@ for (const [destino, clave] of [['Roma', 'roma'], ['Lanzarote', 'lanzarote']]) {
   debe(acts.every((a) => a.nombre && a.url && !PROHIBIDAS.test(a.nombre)), `P5 ${clave}`, `${destino}: todas con nombre y enlace, sin nombres de empresas en el texto`)
   debe(acts.every((a) => a.nota == null || (a.nota > 0 && a.nota <= 10)), `P5 ${clave}`, `${destino}: ninguna nota inventada`)
   const conOp = acts.filter((a) => Number.isFinite(a.opiniones) && a.opiniones > 0)
-  debe(conOp.every((a, i) => i === 0 || conOp[i - 1].opiniones >= a.opiniones), `P5 ${clave}`, `${destino}: las que traen opiniones van de más a menos`)
+  // (V104g) Roma lleva su orden propio (Coliseo → Vaticanos → Free Tour → Panteón…): el orden por opiniones vale solo donde el destino no pone el suyo.
+  debe(clave === 'roma' || conOp.every((a, i) => i === 0 || conOp[i - 1].opiniones >= a.opiniones), `P5 ${clave}`, `${destino}: las que traen opiniones van de más a menos`)
   debe(acts.slice(0, conOp.length).every((a) => conOp.includes(a)), `P5 ${clave}`, `${destino}: las que no traen dato van detrás`)
   debe(acts.every((a) => !a.foto || /^https:\/\//.test(a.foto) || fs.existsSync(`public${a.foto}`)), `P5 ${clave}`, `${destino}: las fotos guardadas existen`)
   debe(pagina.todas.length >= acts.length, `P5 ${clave}`, `${destino}: «Ver todas» sigue teniendo todo`)
 }
 const roma = paginaDelDestino({ raiz: process.cwd(), destination: 'roma', datosDestino: json('data/pipeline_v2/roma.json') }).actividades
-debe(roma[0].id === 'free_tour_roma' && roma.some((a) => a.id === 'entrada_coliseo') && roma.some((a) => a.id === 'entrada_museos_vaticanos_y_capilla_sixtina') && roma.some((a) => a.id === 'entrada_panteon'), 'P5 roma', 'Roma: Free Tour, Coliseo, Vaticano y Panteón')
+debe(roma[0].id === 'entrada_coliseo' && roma[1].id === 'entrada_museos_vaticanos_y_capilla_sixtina' && roma[2].id === 'free_tour_roma' && roma[3].id === 'entrada_panteon' && roma.some((a) => a.id === 'entrada_coliseo') && roma.some((a) => a.id === 'entrada_museos_vaticanos_y_capilla_sixtina') && roma.some((a) => a.id === 'entrada_panteon'), 'P5 roma', 'Roma (V104g): Coliseo, Vaticano, Free Tour y Panteón')
 
 console.log('3. Con navegador')
 const abrirPorNombre = async (a, nombre) => {

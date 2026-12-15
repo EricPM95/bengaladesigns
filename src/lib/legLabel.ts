@@ -3,8 +3,8 @@ import { getRoutedDistance } from './mapboxDirections'
 import { hasRealCoordinates } from './distanceMock'
 
 /**
- * El trayecto entre dos paradas como lo lee el viajero. (V104a, Eric 15-dic) Por defecto SIEMPRE andando («8 min andando»): un bus, un metro o un taxi solo se ofrecen cuando
- * el trayecto pasa de 15 min andando y no tardan más que andar (`shared/routeEngine/opcionesDeTrayecto.js`), y eso se elige en la hoja de DÍAS, no aquí.
+ * El trayecto entre dos paradas como lo lee el viajero. (V104a; V104g, Eric 15-dic) Por defecto andando («8 min andando»); el transporte público, con 15 min o más (delante si andas 21 o más y tarda menos), sin taxi entre paradas
+ * (`shared/routeEngine/opcionesDeTrayecto.js`); eso se elige en DÍAS, no aquí.
  * Sin coordenadas reales, null (nunca un número inventado).
  */
 export function formatTransitLeg(label: string): string {

@@ -1,5 +1,4 @@
 import type { DayPlan, Stop } from './types'
-import { parseTimeToMinutes } from './time'
 import { ICONOS } from './iconos'
 
 /**
@@ -108,15 +107,14 @@ export function isNumberedStop(stop: Stop): boolean {
 }
 
 /**
- * Las paradas con número del día, en orden de hora. De aquí salen A LA VEZ los números de las
- * tarjetas y los del mapa, así que siempre coinciden. Sin hora en alguna (rutas de plantilla), se
- * respeta el orden del día.
+ * Las paradas con número del día, EN EL ORDEN EN QUE SALEN en el día (el de la lista, el de las tarjetas y el de la línea del mapa). De aquí salen A LA VEZ los números de las
+ * tarjetas y los del mapa, así que siempre coinciden.
+ * (V104g, Eric 15-dic) Antes se ordenaban por la HORA de cada parada y las tarjetas salían por el orden de la lista: cuando las dos cosas no coincidían salía «1 Free Tour, 3 Museos
+ * Vaticanos, 2 Coliseo». Causa: al colocar una reserva sin pase (`colocarEnSuHora`, V103j) lo que iba delante de una parada de hora fija (otra reserva, el Free Tour) se corre hacia
+ * más tarde y puede pasar de la hora de esa parada fija sin cambiar de sitio en la lista (las demás mantienen su orden, regla de la V103j). El número ya NO mira la hora.
  */
 export function numberedStopsOf(day: DayPlan): Stop[] {
-  const list = day.stops.filter(isNumberedStop)
-  const minutes = list.map((stop) => (stop.time ? parseTimeToMinutes(stop.time) : NaN))
-  if (minutes.some((value) => Number.isNaN(value))) return list
-  return list.map((stop, index) => ({ stop, index, at: minutes[index] })).sort((a, b) => a.at - b.at || a.index - b.index).map((entry) => entry.stop)
+  return day.stops.filter(isNumberedStop)
 }
 
 /** (V93a) Las paradas con número y los descansos, en el orden del día: lo que hay que mover cuando cambian las horas. */

@@ -1,5 +1,7 @@
 {
   "_que_es": "(V104b) Qué excursiones pueden salir en «Actividades» de la página del destino. La regla común a todos los destinos: en «Actividades» va lo que más se vende (las entradas de los imprescindibles y el Free Tour, de sus enlaces de entradas); una excursión solo si el destino la apunta aquí como «entre lo más visitado». Sin este archivo, ninguna excursión sale en el carrusel (siguen en «Ver todas»).",
   "excursiones_entre_lo_mas_visitado": ["pompeya_sorrento"],
+  "_orden_actividades_que_es": "(V104g, Eric 15-dic) El orden propio de «Actividades» en Roma: Coliseo (con el Foro, la misma entrada) → Museos Vaticanos → Free Tour → Panteón → Galería Borghese → Castillo de Sant'Angelo; lo demás, detrás, como estaba. Cuando tengamos la API real de Civitatis, el orden saldrá de su ranking y esta lista se quita.",
+  "orden_actividades": ["entrada_coliseo", "entrada_museos_vaticanos_y_capilla_sixtina", "free_tour_roma", "entrada_panteon", "entrada_galeria_borghese", "entrada_castillo_de_sant_angelo"],
   "_decidido_por": "Eric (V104b): en Roma, Pompeya como mucho. Id de data/pipeline_v2/roma.json › excursions.options."
 }

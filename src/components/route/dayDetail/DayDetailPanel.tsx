@@ -157,7 +157,6 @@ interface PlacedItem {
   end: number
 }
 
-const DEFAULT_MODE: TransportMode = 'walking'
 /** Hora asumida de inicio de la jornada cuando la primera parada no trae una `time` real (rutas dev/plantilla) — ver `computeStopSchedule`. */
 const DAY_START_MINUTES = 9 * 60
 /** Sin comida en el día (media jornada, día libre), la tarde empieza aquí. */
@@ -590,7 +589,7 @@ export function DayDetailPanel({
     const fromName = de < 0 ? (arrivalDetail ? arrivalDetail.cityName : day.city) : stops[de].name
     // (V104a) Un tramo escrito («Bus 23, unos 20 min») pasa por la misma regla que los demás: menos de 15 min andando, solo andando; si no, solo si no tarda más que andar.
     const escrito = realStops[index]?.transitLabel
-    const conTramo = escrito && !realStops[index]?.trayectoCoche ? conTramoEscrito(escrito, refinedConnectors[connectorKey] ?? null, realStops[index - 1]?.coordinates, realStops[index]?.coordinates) : null
+    const conTramo = escrito && !realStops[index]?.trayectoCoche ? conTramoEscrito(escrito, refinedConnectors[connectorKey] ?? null, realStops[index - 1]?.coordinates, realStops[index]?.coordinates, day.city) : null
     return { connectorKey, connector, fromName, conTramo }
   })
   const finalConnector: ConnectorInfo | null = stops.length > 0 ? { hasRealDisplacement: false, label: 'Fin del día.' } : null
@@ -821,8 +820,8 @@ export function DayDetailPanel({
     antesDe: NombreComida | null = null,
     trayectoCoche: TrayectoCoche | null = null,
   ) => {
-    // (V104a) Por defecto SIEMPRE andando; lo demás, solo si el viajero lo elige en la hoja (que solo ofrece lo que no tarda más que andar).
-    const resolvedMode = modeOverrides[connectorKey] ?? DEFAULT_MODE
+    // (V104g) Sin elección del viajero, manda el primero de la lista (`opcionesDelTrayecto`: el transporte va delante si andas 21 min o más y tarda menos; si no, andando). Si el viajero elige otra cosa en la hoja, se queda lo que elija.
+    const resolvedMode = modeOverrides[connectorKey] ?? null
     const conector = transitLabel ? (connectorEntries.find((entry) => entry.connectorKey === connectorKey)?.conTramo ?? null) : connector
     return (
       <StopConnector
@@ -1558,6 +1557,7 @@ export function DayDetailPanel({
               {hasHeader && (
                 <PeriodHeader
                   period={group.period}
+                  primero={groupIndex === 0}
                   onAddStop={
                     headerAddIndex !== null
                       ? () => {

@@ -409,7 +409,7 @@ export function seedStopsFromTemplate(day: DayPlan): Stop[] {
 export type TransportMode = 'walking' | 'transit' | 'driving'
 
 export const TRANSPORT_MODE_LABEL: Record<TransportMode, string> = {
-  driving: 'Taxi',
+  driving: 'Taxi', // (V104g) ya no se ofrece entre paradas; el tipo se queda por si algún sitio lo nombra
   transit: 'Transporte público',
   walking: 'Andando',
 }
@@ -512,25 +512,21 @@ function aOpcionesDeModo(opciones: ReturnType<typeof opcionesDelTrayecto>): Tran
  * coordenadas reales (paradas generadas por IA o añadidas a mano — nunca paradas de plantilla, que
  * llevan (0,0), ver hasRealCoordinates) — quien llama (DayDetailPanel.tsx) sigue enseñando el mock
  * hasta que esto resuelve y lo sustituye en su sitio, sin bloquear el render con un spinner.
- * Andar es lo real (perfil `walking`); el taxi (perfil `driving`) solo se ofrece si su tiempo es de fiar y no tarda más que andar; el transporte público, solo si
- * existe una línea de verdad (`transitLines`) y no tarda más que andar. (V104a) Menos de 15 min andando: solo andando. Qué se ofrece lo decide
+ * Andar es lo real (perfil `walking`); el transporte público, solo si existe una línea de verdad (`transitLines`). (V104g) Menos de 15 min andando: solo andando; con 15 o más
+ * se enseña siempre el transporte, y va delante si andas 21 min o más y tarda menos. Ya no hay taxi. Qué se ofrece lo decide
  * `opcionesDelTrayecto` (shared/routeEngine/opcionesDeTrayecto.js), la misma regla para todos los destinos. Devuelve null (el llamador se queda con el mock) si falta alguna coordenada
  * real o si Mapbox no da el tiempo andando.
- * (V36) Dos peticiones a Mapbox Directions por trayecto (andar y coche) la primera vez que se abre el día, guardadas en memoria por par de puntos (`getRoutedDistance`): nada en bucle; cada una baja ~1 KB.
+ * (V36; V104g: ya solo una) Una petición a Mapbox Directions por trayecto (andar) la primera vez que se abre el día, guardadas en memoria por par de puntos (`getRoutedDistance`): nada en bucle; cada una baja ~1 KB.
  */
 export async function refineConnectorWithRealDistance(fromCoords: Coordinates | undefined, toCoords: Coordinates | undefined, city?: string): Promise<ConnectorInfo | null> {
   if (!hasRealCoordinates(fromCoords) || !hasRealCoordinates(toCoords)) return null
 
-  const rectaM = rectaEntre(fromCoords, toCoords)
   const walking = await getRoutedDistance('walking', fromCoords, toCoords)
   if (!walking) return null
-  // Menos de 15 min andando no se ofrece nada más: ni se pregunta por el coche.
-  const driving = walking.minutes >= ANDAR_SOLO_MENOS_DE_MIN ? await getRoutedDistance('driving', fromCoords, toCoords) : null
-
+  // (V104g) Ya no hay taxi entre paradas: solo se pide a Mapbox el tiempo andando (una petición, ~1 KB). Menos de 15 min andando no se ofrece nada más.
   const transit = city && walking.minutes >= ANDAR_SOLO_MENOS_DE_MIN ? findTransitOption(city, fromCoords, toCoords) : null
   const opciones = opcionesDelTrayecto({
     andando: { min: walking.minutes, m: walking.meters },
-    taxi: driving ? { min: driving.minutes, m: driving.meters, rectaM } : null,
     transito: transit ? { min: transit.minutes, clase: claseDe(transit.line), nombre: transit.line, lineas: lineasDe(transit.line) } : null,
   })
 
@@ -549,7 +545,7 @@ export async function refineConnectorWithRealDistance(fromCoords: Coordinates | 
  * y, si no, los de la línea recta (la cuenta del motor): nunca un número inventado. Sin minutos andando o sin minutos en lo escrito, no se puede comparar y no se ofrece lo escrito.
  * Devuelve null si no hay ni siquiera el tiempo andando (el hueco se queda solo con «+ Añadir»).
  */
-export function conTramoEscrito(label: string, refinado: ConnectorInfo | null, desde: Coordinates | undefined, hasta: Coordinates | undefined): ConnectorInfo | null {
+export function conTramoEscrito(label: string, refinado: ConnectorInfo | null, desde: Coordinates | undefined, hasta: Coordinates | undefined, city?: string): ConnectorInfo | null {
   let andando: { min: number; m: number | null } | null = null
   if (refinado?.walkMinutes) andando = { min: refinado.walkMinutes, m: refinado.meters ?? null }
   else if (hasRealCoordinates(desde) && hasRealCoordinates(hasta)) {
@@ -558,11 +554,15 @@ export function conTramoEscrito(label: string, refinado: ConnectorInfo | null, d
   }
   if (!andando) return null
   const escrito = leerTramoEscrito(label)
-  const opciones = opcionesDelTrayecto({
-    andando,
-    transito: escrito.clase !== 'taxi' && escrito.minutos ? { min: escrito.minutos, clase: escrito.clase, nombre: escrito.nombre, lineas: escrito.lineas, estimado: true } : null,
-    taxiEscrito: escrito.clase === 'taxi' && escrito.minutos ? { min: escrito.minutos } : null,
-  })
+  // (V104g) Un taxi escrito ya no se enseña: se mira si hay una línea de verdad (metro, bus, tranvía) entre los dos sitios; si no, solo andando. Lo escrito que SÍ es transporte público (Bus 23, Metro B) se enseña siempre.
+  const deLasLineas = city && andando.min >= ANDAR_SOLO_MENOS_DE_MIN ? findTransitOption(city, desde, hasta) : null
+  const transito =
+    escrito.clase !== 'taxi' && escrito.minutos
+      ? { min: escrito.minutos, clase: escrito.clase, nombre: escrito.nombre, lineas: escrito.lineas, estimado: true }
+      : deLasLineas
+        ? { min: deLasLineas.minutes, clase: claseDe(deLasLineas.line), nombre: deLasLineas.line, lineas: lineasDe(deLasLineas.line) }
+        : null
+  const opciones = opcionesDelTrayecto({ andando, transito })
   return { hasRealDisplacement: true, label: `${andando.min} min a pie`, modeOptions: aOpcionesDeModo(opciones), meters: andando.m ?? undefined, walkMinutes: andando.min }
 }
 

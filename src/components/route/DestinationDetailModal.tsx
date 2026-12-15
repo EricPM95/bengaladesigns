@@ -10,7 +10,7 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { Icono } from '../ui/Icono'
 import { fetchPlacePhoto } from '../../lib/placePhoto'
 import { addDaysToIso } from '../../lib/dateRange'
-import { LoQueTePuedesLlevar, useLoQueTePuedesLlevar } from '../primeraVez/LoQueTePuedesLlevar'
+import { BloqueConsiguelo, LoQueTePuedesLlevar, useLoQueTePuedesLlevar } from '../primeraVez/LoQueTePuedesLlevar'
 import { claveDeDestino } from '../../lib/historiaDePrueba'
 import { LineaDelPase } from '../pase/Candado'
 import { desdeTexto, enlaceDeHotel, notaTexto, opinionesTexto, paginaEnMemoria, pedirPaginaDeDestino, type ActividadDeDestino, type HotelDeDestino, type PaginaDeDestino } from '../../lib/paginaDestino'
@@ -265,20 +265,18 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
                 </section>
               )}
               {llevar === undefined && (sinViaje || city) && (
-                <section data-llevar-hueco className="flex flex-col gap-4 px-6">
-                  <div className="flex flex-col gap-[3px]">
-                    <span className="font-mono text-[10px] font-semibold tracking-[.14em] text-[#8E6820]">CONSÍGUELO VIAJANDO</span>
-                    <span className="text-[28px] leading-[1.05]" style={SERIE}>Lo que te puedes <em className="text-[#8E6820]">llevar</em></span>
-                  </div>
-                  <HuecoQueLlega datos="llevar" alto={HUECO_LLEVAR} />
-                </section>
+                <div data-llevar-hueco>
+                  <BloqueConsiguelo datos="llevar-bloque-hueco">
+                    <HuecoQueLlega datos="llevar" alto={HUECO_LLEVAR} />
+                  </BloqueConsiguelo>
+                </div>
               )}
               {llevar && (
-                <div className="flex flex-col gap-4">
-                  <LoQueTePuedesLlevar datos={llevar} />
+                // (V104g) El bloque aparte: la línea del pase va dentro de él, al final.
+                <LoQueTePuedesLlevar datos={llevar}>
                   {/* (V103d) Solo desde RUTA y sin pase: los logros van con el pase; al tocarla, la lista del pase. */}
-                  {!sinViaje && city && <LineaDelPase datos="destino-logros" destino={city} texto="Los logros vienen con el {pase}: cada sitio que ves suma." abreLaLista className="px-6" />}
-                </div>
+                  {!sinViaje && city && <LineaDelPase datos="destino-logros" destino={city} texto="Los logros vienen con el {pase}: cada sitio que ves suma." abreLaLista className="relative" />}
+                </LoQueTePuedesLlevar>
               )}
             </div>
           </div>

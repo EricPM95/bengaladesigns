@@ -141,17 +141,46 @@ export function NumerosDelDestino({ datos }: { datos: PaginaDeDestinoDatos | nul
   )
 }
 
-export function LoQueTePuedesLlevar({ datos }: { datos: PaginaDeDestinoDatos | null | undefined }): ReactNode {
+/**
+ * (V104g, Eric 15-dic; Design «Maravilla en el destino» › C) El BLOQUE APARTE de «Lo que te puedes llevar»: crema dorado, con su borde de luz, sus brillos y sus estrellitas, separado de lo de arriba
+ * (esquinas de arriba redondas de 36, sombra hacia arriba y se funde con el fondo por abajo). SOLO es el fondo y el marco: lo de DENTRO (medallas, maravilla, colecciones, emblemas) no cambia de tamaño ni de pieza.
+ * Lo usa la sección ya con datos y el hueco de mientras llegan, para que no salte nada. Los huecos de las fotos del dibujo no se copian.
+ */
+export function BloqueConsiguelo({ children, datos = 'lo-que-te-puedes-llevar' }: { children: ReactNode; datos?: string }): ReactNode {
+  return (
+    <section
+      {...{ [`data-${datos}`]: '' }}
+      data-bloque-consiguelo
+      className="relative flex flex-col gap-4 overflow-hidden px-6 pb-7 pt-[30px]"
+      style={{
+        isolation: 'isolate',
+        borderRadius: '36px 36px 0 0',
+        background: 'linear-gradient(180deg,#F6E6BE 0%,#F3E3C0 40%,#F5EFE4 100%)',
+        boxShadow: '0 -14px 30px -18px rgba(160,110,30,.45), inset 0 1.5px 0 rgba(201,160,74,.55)',
+      }}
+    >
+      <span aria-hidden="true" style={{ position: 'absolute', inset: 0, zIndex: -1, pointerEvents: 'none', background: 'radial-gradient(60% 40% at 50% 0%,rgba(255,250,235,.9),transparent 70%)' }} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: '10%', top: 18, fontSize: 10, color: '#C9A04A', zIndex: -1, pointerEvents: 'none' }}>✦</span>
+      <span aria-hidden="true" style={{ position: 'absolute', right: '14%', top: 40, fontSize: 8, color: '#C9A04A', zIndex: -1, pointerEvents: 'none' }}>✦</span>
+      <span aria-hidden="true" style={{ position: 'absolute', right: '30%', top: 12, fontSize: 6, color: '#C9A04A', zIndex: -1, pointerEvents: 'none' }}>✦</span>
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center' }}>
+        <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,transparent,#C9A04A)' }} />
+        <span data-consiguelo-viajando style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>✦ CONSÍGUELO VIAJANDO ✦</span>
+        <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,#C9A04A,transparent)' }} />
+      </div>
+      <span className="relative text-center text-[36px] leading-[1.05]" style={{ fontFamily: "'Instrument Serif',serif" }}>
+        Lo que te puedes <em className="text-[#8E6820]">llevar</em>
+      </span>
+      {children}
+    </section>
+  )
+}
+
+export function LoQueTePuedesLlevar({ datos, children }: { datos: PaginaDeDestinoDatos | null | undefined; children?: ReactNode }): ReactNode {
   if (!datos) return null
   const colecciones = datos.colecciones.slice(0, 6)
   return (
-    <section data-lo-que-te-puedes-llevar className="flex flex-col gap-4 px-6">
-      <div className="flex flex-col gap-[3px]">
-        <span className="font-mono text-[10px] font-semibold tracking-[.14em] text-[#8E6820]">CONSÍGUELO VIAJANDO</span>
-        <span className="text-[28px] leading-[1.05]" style={{ fontFamily: "'Instrument Serif',serif" }}>
-          Lo que te puedes <em className="text-[#8E6820]">llevar</em>
-        </span>
-      </div>
+    <BloqueConsiguelo>
       <div data-llevar-medallas style={{ borderRadius: 24, background: 'radial-gradient(120% 140% at 0% 0%,#3A3F5C 0%,#232840 45%,#1C2230 100%)', border: '1px solid rgba(243,213,154,.35)', padding: '14px 10px', display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', gap: 8 }}>
         {datos.sellos.map((s, i) => (
           <div key={s.id} data-medalla={s.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
@@ -185,6 +214,7 @@ export function LoQueTePuedesLlevar({ datos }: { datos: PaginaDeDestinoDatos | n
           ))}
         </div>
       </div>
-    </section>
+      {children}
+    </BloqueConsiguelo>
   )
 }
