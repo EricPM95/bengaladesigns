@@ -15,7 +15,7 @@
      "español"
     ],
     "url": "https://www.civitatis.com/es/teguise/free-tour-teguise/",
-    "_fuente": "data/dias/lanzarote/_civitatis.json (free_tour_teguise). se_ve_en no es covers: no cambia nada del motor."
+    "_fuente": "data/dias/lanzarote/_civitatis.json (free_tour_teguise). Desde la V103l (Eric) lo que enseña va también en covers: al reservarlo, esa parada sale de ese día."
    }
   },
   {
@@ -24,6 +24,15 @@
     "photo_from"
    ],
    "valor": "Teguise (villa)"
+  },
+  {
+   "ruta": [
+    "default_free_tour",
+    "covers"
+   ],
+   "valor": [
+    "Teguise (villa)"
+   ]
   },
   {
    "ruta": [
@@ -1099,9 +1108,9 @@
       "cesar_manrique",
       "museo"
      ],
-     "schedule": "10:00-17:30",
+     "schedule": "10:30-17:30",
      "windows": [
-      "10:00-17:30"
+      "10:30-17:30"
      ],
      "last_entry": "17:00",
      "closed_on": [],
@@ -1119,8 +1128,8 @@
      "hours_audit": {
       "confianza": "media",
       "fuente": "https://fcmanrique.org/en/casas-museo-visitas/",
-      "nota": "Casa-Museo: según su web oficial, 10:00–17:30 (otra fuente: 10:30), taquilla hasta las 17:00; cierra el 1 de enero. Otra página oficial dice hasta las 18:00.",
-      "fecha": "2026-11-02"
+      "nota": "Casa-Museo: según su web oficial, 10:30–17:30, taquilla hasta las 17:00; cierra el 1 de enero. Otra página oficial dice hasta las 18:00.",
+      "fecha": "2026-12-14"
      },
      "reservation": "no",
      "precio": {
@@ -1137,7 +1146,7 @@
      ],
      "duracion_nota": "Casa-Museo ~1 h (opiniones de visitantes).",
      "comprobado": "2026-11-02",
-     "verificar": "Hora de apertura de la Casa-Museo: 10:00 (web oficial) o 10:30 (otra fuente). Accesibilidad, carrito y aparcamiento sin confirmar. Reserva sin confirmar en la web oficial.",
+     "verificar": "Accesibilidad, carrito y aparcamiento sin confirmar. Reserva sin confirmar en la web oficial.",
      "por_que_recomendamos": "Es la casa donde César Manrique pasó sus últimos años.",
      "gancho": "la casa donde pasó sus últimos años",
      "description": "La última casa de Manrique, que se conserva como él la dejó.",

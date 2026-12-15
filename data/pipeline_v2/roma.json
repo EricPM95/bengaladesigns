@@ -14,7 +14,7 @@
       41.9058,
       12.4823
     ],
-    "duration_minutes": 150,
+    "duration_minutes": 120,
     "default_time": "10:00",
     "turnos_reserva": ["10:00", "12:00", "15:00", "17:00", "19:00", "21:00"],
     "zone": "centro_historico",
@@ -1294,9 +1294,10 @@
         "bocca",
         "mouth of truth"
       ],
-      "schedule": "09:30-17:50",
+      "schedule": "09:30-13:00, 14:00-17:50",
       "windows": [
-        "09:30-17:50"
+        "09:30-13:00",
+        "14:00-17:50"
       ],
       "closed_dates": [
         "01-01"
@@ -4072,7 +4073,7 @@
       "closed_dates": [
         "first_sunday"
       ],
-      "schedule": "09:00-16:30",
+      "schedule": "09:15-17:15",
       "tags": [
         "museo",
         "ruinas"
@@ -4089,14 +4090,14 @@
       "search_en_keywords": [
         "domus aurea"
       ],
-      "last_entry": "15:30",
+      "last_entry": "16:15",
       "booking_required": true,
       "booking_note": "Solo vie-dom, visita guiada con reserva",
       "windows": [
-        "09:00-16:30"
+        "09:15-17:15"
       ],
       "reservation": "obligatoria",
-      "card_text": "Solo viernes, sábado y domingo, con visita guiada en turnos cada 15 min y reserva previa. Última entrada 15:30. Cerrada el primer domingo de cada mes.",
+      "card_text": "Solo viernes, sábado y domingo, con visita guiada en turnos cada 15 min y reserva previa. De 9:15 a 17:15. Cerrada el primer domingo de cada mes.",
       "ticket_info": [
         "De pago.",
         "Reserva obligatoria.",
@@ -5806,11 +5807,12 @@
       ],
       "level": 2,
       "type": "interior",
-      "schedule": "10:00-19:00",
+      "schedule": "09:30-13:30, 14:30-18:30",
       "windows": [
-        "10:00-19:00"
+        "09:30-13:30",
+        "14:30-18:30"
       ],
-      "last_entry": "18:30",
+      "last_entry": "17:30",
       "closed_on": [],
       "reservation": "no",
       "tags": [
@@ -5819,8 +5821,8 @@
       ],
       "filter_category": "iglesias",
       "description": "Cinco capillas decoradas con los huesos de unos 3.700 frailes capuchinos, bajo la iglesia de Santa Maria della Concezione, en Via Veneto 27",
-      "tip": "Se visita en unos 45 minutos. No se pueden hacer fotos. Abre todos los días de 10:00 a 19:00 (la taquilla cierra a las 18:30).",
-      "card_text": "Todos los días de 10:00 a 19:00 (la taquilla cierra a las 18:30).",
+      "tip": "Se visita en unos 45 minutos. No se pueden hacer fotos. Abre todos los días de 9:30 a 13:30 y de 14:30 a 18:30 (última entrada, una hora antes de cada cierre).",
+      "card_text": "Todos los días de 9:30 a 13:30 y de 14:30 a 18:30 (última entrada a las 12:30 y a las 17:30).",
       "ticket_info": [
         "De pago.",
         "Entrada: 10 €."
@@ -9252,7 +9254,7 @@
     { "nombre": "Panteón", "lugares": ["Panteón"] }
   ],
   "entradas_nombres_cortos": {
-    "_nota": "Los avisos «coinciden» y «vas justo» de las reservas llaman a cada una por su nombre corto, con su artículo («Es posible que no llegues a los Museos: el Free Tour dura 2 h 30 y vas justo.»). La clave es el nombre de la reserva: una entrada de entradas_reservas, un lugar del destino o «Free Tour». Sin nombre corto, el aviso usa el nombre completo.",
+    "_nota": "Los avisos «coinciden» y «vas justo» de las reservas llaman a cada una por su nombre corto, con su artículo («Es posible que no llegues a los Museos: el Free Tour dura 2 h y vas justo.»). La clave es el nombre de la reserva: una entrada de entradas_reservas, un lugar del destino o «Free Tour». Sin nombre corto, el aviso usa el nombre completo.",
     "Coliseo, Foro y Palatino": "el Coliseo",
     "Museos Vaticanos y Capilla Sixtina": "los Museos",
     "Panteón": "el Panteón",

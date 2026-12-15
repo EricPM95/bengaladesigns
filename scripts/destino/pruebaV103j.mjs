@@ -82,7 +82,8 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
   debe(d1.stops.every((s) => { const a = dia.stops.find((x) => x.id === s.id); return s.id === p1.id || !a || s.durationMinutes === a.durationMinutes }), `${destino} sin pase: ninguna visita se acorta`)
   debe(JSON.stringify(s1.route.days.filter((d) => d.id !== dia.id)) === JSON.stringify(base.days.filter((d) => d.id !== dia.id)), `${destino} sin pase, mismo día: los demás días, igual`)
   debe(s1.pedidas.length === 0, `${destino} sin pase: no se pide nada al motor (${s1.pedidas})`)
-  debe(!s1.aviso, `${destino} sin pase: sin aviso de abajo (${s1.aviso?.message})`)
+  // (V103l, Eric: sin pase sale «Hemos colocado tu entrada · Deshacer».)
+  debe(s1.aviso?.message === 'Hemos colocado tu entrada', `${destino} sin pase: el aviso de abajo de lo colocado (${s1.aviso?.message})`)
   if (enCoche) {
     debe(Boolean(d1.coche?.activo && d1.coche.ida && d1.coche.vuelta), `${destino}: el día en coche conserva su ida y su vuelta`)
     debe(d1.stops.slice(1).every((s) => s.trayectoCoche || s.isNightExperience), `${destino}: cada parada menos la primera lleva su tramo de llegada (${d1.stops.map((s) => (s.trayectoCoche ? s.trayectoCoche.minutos : '-'))})`)
@@ -115,7 +116,9 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
   C.useRouteStore.getState().addReservation({ id: `ft-${destino}`, kind: 'entrada', refId: 'Free Tour', name: nombreTour, placeNames: [nombreTour], dateIso: C.dateOfDay(base, dia), dayNumber: dia.dayNumber, time: '10:00' })
   await espera(300)
   const conTour = C.useRouteStore.getState().route.days.find((d) => d.id === dia.id)
-  debe(conTour.stops.some((s) => s.isFreeTour && s.time === '10:00') && nombres(dia).every((n) => conTour.stops.some((s) => s.name === n)), `${destino} sin pase: el Free Tour entra a las 10:00 y no quita ninguna parada`)
+  // (V103l, Eric: sale lo que el tour enseña y no se visita por dentro; nada más.)
+  const loEnsena = new Set(C.catalogoEnMemoria(destino).colocacion.cubre)
+  debe(conTour.stops.some((s) => s.isFreeTour && s.time === '10:00') && nombres(dia).every((n) => loEnsena.has(n) || conTour.stops.some((s) => s.name === n)), `${destino} sin pase: el Free Tour entra a las 10:00 y no quita nada que no enseñe`)
 
   // ── 3. CON PASE (y 4: con el cobro apagado): como antes, y el aviso si se ha movido algo más.
   for (const [etiqueta, v, cobro] of [['con pase', 'completa', null], ['cobro apagado', 'completa', '0']]) {

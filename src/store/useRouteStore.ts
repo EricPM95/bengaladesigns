@@ -11,6 +11,7 @@ import type { EsimStatus, GeneralBooking, TransportBooking } from '../lib/readin
 import { isManualRoute } from '../lib/manualPlan'
 import type { PlanLlegada, PlanVuelta } from '../lib/planLlegadaVuelta'
 import { FREE_TOUR_REF, isManualFreeTourReservation, pedirFotoDelFreeTour, withManualFreeTour, withoutManualFreeTour } from '../lib/freeTourManual'
+import { devolverLoDelTour } from '../lib/freeTourSinRepetir'
 import { pedirFotosDeLasReservadas } from '../lib/colocarEnSuHora'
 import type { DestinationPlace } from '../lib/destinationPlacesApi'
 import { conSuEntradaReservada, dayOfReservation, isBigReservation, sitiosGrandesDelViaje, isDayPinned, newCampaignCode, placeReservedEntrance, sinPaseParaColocar, reapplyReservations, unpinReservedStops, type Reservation, type SaleMatch } from '../lib/bookings'
@@ -436,7 +437,7 @@ interface RouteStoreState {
    * Guarda una reserva (entrada o excursión) y la FIJA en la ruta: el día lo pone su fecha (la pasa a ese día si estaba en otro) y la entrada
    * se coloca a su hora. Con una del mismo sitio, la sustituye. `excursion`: los datos de la excursión, para ponerla en su día.
    */
-  addReservation: (reservation: Reservation, excursion?: Excursion | null, freeTour?: DestinationPlace | null, opciones?: { solo?: boolean }) => void
+  addReservation: (reservation: Reservation, excursion?: Excursion | null, freeTour?: DestinationPlace | null, opciones?: { solo?: boolean; /** (V103l) Lo que hay que deshacer además de la ruta y la reserva si el viajero pulsa [Deshacer] (el billete guardado con ella). */ alDeshacer?: () => void }) => void
   /** Quita la reserva del viaje (no cancela nada fuera: la ventana lo avisa): la entrada o excursión vuelve a ser una más. */
   removeReservation: (id: string) => void
   /** Una venta del afiliado con el código de este viaje (o su cancelación). */
@@ -1073,10 +1074,12 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       // (10S4) La escrita a mano en [Añadir otra reserva] (refId `otra:…`) solo vive en RESERVAS: no toca la ruta ni pide nada al motor.
       if (reservation.refId.startsWith('otra:')) return
       const previous = get().reservations.find((other) => other.kind === 'entrada' && other.refId === reservation.refId && other.id !== reservation.id)
-      const unpinned = previous ? unpinReservedStops(route, previous.id) : route
+      // (V103l) Si el Free Tour ya estaba reservado y cambia, primero vuelve lo que salió de su día.
+      const conLoDevuelto = reservation.refId === FREE_TOUR_REF && previous && !isManualRoute(route) ? devolverLoDelTour(route, { quitarElTour: false }) : route
+      const unpinned = previous ? unpinReservedStops(conLoDevuelto, previous.id) : route
       // (V103j) Lo que se ve después: sin pase, DÍAS baja hasta la parada (y la ventana del pase, una vez); con pase, el aviso con [Deshacer] si el día se ha ordenado.
       const verLoHecho = () => {
-        if (rutaAntesDeGuardar) void import('../lib/despuesDeReservar').then((module) => module.despuesDeReservar(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation))
+        if (rutaAntesDeGuardar) void import('../lib/despuesDeReservar').then((module) => module.despuesDeReservar(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
       }
       // Ruta a mano (Tanda 6y): ni el motor rehace el día ni la reserva grande mueve días; la parada se queda donde la puso el viajero, con la hora de la reserva.
       if (isManualRoute(route)) {
@@ -1084,6 +1087,10 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         guardar(placeReservedEntrance(withManualFreeTour(unpinned, reservation, freeTour ?? null), reservation))
         // (La foto real del punto de encuentro del Free Tour, Tanda 6y3: solo si la parada acaba de crearse y no tiene foto.)
         if (reservation.refId === FREE_TOUR_REF) void pedirFotoDelFreeTour()
+        // (V103l) Sin pase, el aviso de abajo también en una ruta a mano.
+        if (sinPaseParaColocar() && rutaAntesDeGuardar && get().route?.days.some((day) => day.stops.some((stop) => stop.reservedId === reservation.id))) {
+          void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
+        }
         return
       }
       // (V103j, Eric) SIN pase: la reserva va a su día y a su hueco por hora, y nada más. Ni el motor rehace días ni una reserva grande mueve el día entero.
@@ -1184,6 +1191,11 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         }
       } else get().placeExcursion(excursion, { dayId: day.id })
     }
+    // (V103l) Sin pase, la excursión puesta en su día lleva su aviso con [Deshacer] (si moverla ya ha dejado el suyo, se queda ese).
+    const conExcursion = get().route
+    if (reservation.kind === 'excursion' && rutaAntesDeGuardar && conExcursion && conExcursion !== rutaAntesDeGuardar && sinPaseParaColocar()) {
+      void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
+    }
   },
   removeReservation: (id) => {
     const removed = get().reservations.find((reservation) => reservation.id === id)
@@ -1191,7 +1203,8 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     const quitaParada = isManualFreeTourReservation(get().route, removed)
     set((state) => ({
       reservations: state.reservations.filter((reservation) => reservation.id !== id),
-      route: state.route ? (quitaParada ? withoutManualFreeTour(state.route) : unpinReservedStops(state.route, id)) : state.route,
+      // (V103l) Con la reserva del Free Tour se va lo que hizo: vuelve lo que el tour enseñaba.
+      route: state.route ? (quitaParada ? withoutManualFreeTour(state.route) : unpinReservedStops(removed?.refId === FREE_TOUR_REF ? devolverLoDelTour(state.route) : state.route, id)) : state.route,
     }))
     // Sus avisos de la campana se van con ella.
     void import('./useNoticesStore').then(({ useNoticesStore }) => {

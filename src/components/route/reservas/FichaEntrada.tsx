@@ -28,7 +28,7 @@ export function FichaEntrada({ route, item, onClose }: { route: Route; item: Blo
         hoursCard: lugar?.hours_card ?? null,
         reservation: lugar?.reservation ?? null,
         ticketInfo: lugar?.ticket_info ?? null,
-        durationMinutes: lugar?.duration_min ?? (item.isFreeTour ? 150 : 60),
+        durationMinutes: lugar?.duration_min ?? (item.isFreeTour ? 120 : 60),
         photoUrl: '',
         description: '',
         tips: [],

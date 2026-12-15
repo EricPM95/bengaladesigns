@@ -57,7 +57,7 @@ export function comprobarViaje({ D, plan, etiqueta, entradas = {}, poolNames = [
     const base = new Map((dia.ordenBase ?? []).map((id, i) => [id, i]))
     // (Un cierre manda sobre el orden escrito —regla 5—: lo que a su hora ya habría cerrado y el motor adelanta a primera hora, con su línea «adelanta» en el registro, no cuenta en el orden.)
     // (Tanda 11, punto 13: la visita que llegaría cerrada y se pone antes de lo que no cierra, con su línea «orden» en el registro, tampoco cuenta.)
-    const adelantadas = new Set(log.filter((l) => l.que === 'adelanta' || (l.que === 'orden' && /llegaría cuando ya ha cerrado|llegaría en su cierre de mediodía/.test(l.causa ?? ''))).map((l) => l.id))
+    const adelantadas = new Set(log.filter((l) => l.que === 'adelanta' || (l.que === 'orden' && /llegaría cuando ya ha cerrado|llegaría en su cierre de mediodía|llegaría cuando está cerrado|llegaría antes de abrir/.test(l.causa ?? ''))).flatMap((l) => l.ids ?? [l.id]))
     const hayFija = rows.some((r) => r.fija && !r.llegada)
     const secuencia = rows.filter((r) => base.has(r.id) && !adelantadas.has(r.id) && !r.llegada && !r.fija && !r.relleno && r.tipo !== 'traslado' && !(hayFija && (r.tipo === 'comida' || r.tipo === 'cena'))).map((r) => base.get(r.id))
     {
@@ -261,7 +261,10 @@ export function comprobarViaje({ D, plan, etiqueta, entradas = {}, poolNames = [
       // (Una versión del día con su propia hora de inicio —la lista de las 9:00 de la Galería empieza a las 8:00— manda sobre la del día normal.)
       const empiezaVariante = (listas?.days?.[dia.curatedDay.id]?.variantes ?? []).find((v) => variantes.includes(v.id) && v.ops?.empieza)?.ops.empieza ?? null
       const empiezaDoc = empiezaVariante ?? (parte ? Object.values(parte).map((x) => x.empieza).find(Boolean) : null)
-      const esperado = toMin(variantes.includes('con_free_tour_de_manana') ? '09:00' : empiezaDoc ?? (dia.halfDayExcursion?.soloTarde ? '16:00' : (franjas.inicio ?? '09:00')))
+      // (V103l) El día que madrugaba por una visita que el Free Tour ya enseña («Trevi sin gente») empieza a su hora de siempre.
+      const sinMadrugar = log.some((l) => l.causa === 'Lo ves en el Free Tour')
+      const escrito = toMin(variantes.includes('con_free_tour_de_manana') ? '09:00' : empiezaDoc ?? (dia.halfDayExcursion?.soloTarde ? '16:00' : (franjas.inicio ?? '09:00')))
+      const esperado = sinMadrugar ? Math.max(escrito, toMin(franjas.inicio ?? '09:00')) : escrito
       // (Tanda 6c: el documento ya no dice «el día empieza más tarde» en ningún sitio; el lunes del D4 y los miércoles de audiencia empiezan a su hora.)
       // (Tanda 6d: el miércoles del D2 sin Museos también empieza a su hora; solo quedan los medios días de tarde.)
       const excusado = /medio/.test(dia.curatedDay.id) && dia.written?.grupo === 'tarde'

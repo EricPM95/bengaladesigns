@@ -1000,7 +1000,7 @@ export function planCuratedTrip({ destData, totalDays, hasFreeTour = false, pool
     const hours = hoursOf(day)
     // Las pausas con nombre del día curado (`curated_breaks`: el desayuno romano de D4) son paradas, no huecos.
     const pause = (destData.curated_breaks ?? []).find((item) => item.name === stop.lugar)
-    const source = stop.lugar === tour?.name ? { ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 150 } : pause ? { ...pause, isBreak: true, level: 3, type: 'exterior', is_free_access: true } : placeByName.get(stop.lugar)
+    const source = stop.lugar === tour?.name ? { ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 120 } : pause ? { ...pause, isBreak: true, level: 3, type: 'exterior', is_free_access: true } : placeByName.get(stop.lugar)
     if (!source) return null
     let role = stop.rol ?? 'parada'
     let ready = { ...source }

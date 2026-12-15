@@ -82,7 +82,7 @@ function conSusComidas(antes: DayPlan, stops: Stop[]): DayPlan['mealAfter'] {
 }
 
 /** El día con sus tramos al día: los que ya no unen las mismas dos paradas se vuelven a calcular. */
-function conSusTramos(route: Route, antes: DayPlan, stops: Stop[]): DayPlan {
+export function conSusTramos(route: Route, antes: DayPlan, stops: Stop[]): DayPlan {
   const siguienteDeAntes = new Map(antes.stops.map((s, i) => [s.id, antes.stops[i + 1]?.id ?? null]))
   const conTramos = stops.map((s, at) => {
     const siguiente = stops[at + 1]?.id ?? null

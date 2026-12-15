@@ -87,7 +87,7 @@ export function revisarLasHoras(
       // La que dura un tramo largo (el Free Tour) enseña de cuándo a cuándo; la otra, solo su hora (como en el dibujo A1b).
       const rango = (r: Reservation) => {
         const inicio = aMin(r.time) as number
-        return esFreeTour(r) ? `${horaCorta(r.time)} a ${aHora(inicio + 150)}` : horaCorta(r.time)
+        return esFreeTour(r) ? `${horaCorta(r.time)} a ${aHora(inicio + 120)}` : horaCorta(r.time)
       }
       return {
         caso: 'reservas',

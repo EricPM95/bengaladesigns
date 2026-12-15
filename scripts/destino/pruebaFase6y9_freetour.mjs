@@ -100,7 +100,7 @@ if (PARTES.has('1')) {
         for (const lugar of ['Fontana de Trevi', 'Plaza de España']) debe(!filas.some((r) => r.lugar === lugar && !r.llegada && r.tipo !== 'tour'), 'sustituye', `${etiqueta}: el día del tour lleva «${lugar}», que el tour ya recorre`)
         // 2. La cena según a qué hora sale el tour.
         if (iCena < 0) { debe(false, 'cena', `${etiqueta}: el día no lleva cena`); continue }
-        const sale = toMin(hora) + (tour.duration_minutes ?? 150)
+        const sale = toMin(hora) + (tour.duration_minutes ?? 120)
         const llegadaMin = toMin((filas[iLleg] ?? filas[iT]).hora)
         const cabeAntes = llegadaMin >= toMin('18:00') + 60 + 12
         if (sale > toMin('22:00')) {

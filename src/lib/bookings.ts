@@ -11,6 +11,7 @@ import { addDaysToIso } from './dateRange'
 import { isEmptyDay, placeExcursionIn, withExcursionOnSwitchDay } from './freeDays'
 import { isManualRoute } from './manualPlan'
 import { conSuDiaReordenado } from './reordenarReservas'
+import { sinLoDelTour } from './freeTourSinRepetir'
 import { colocarEnSuHora } from './colocarEnSuHora'
 import { estadoDelPaseParaPintar } from './pago'
 import { sinSitiosRepetidosDeNoche } from './reorganizarMinimo'
@@ -324,7 +325,8 @@ export function newCampaignCode(): string {
 export function placeReservedEntrance(route: Route, reservation: Reservation): Route {
   if (sinPaseParaColocar() && !isManualRoute(route)) {
     const dia = reservation.kind === 'entrada' && !reservation.fueraDeRuta && !reservation.revisarHoras ? dayOfReservation(route, reservation) : null
-    return dia ? conRepetidasMarcadas(colocarEnSuHora(route, reservation, dia), reservation) : route
+    // (V103l) Sin pase, el Free Tour tampoco repite lo que enseña: es lo único que sale del día.
+    return dia ? sinLoDelTour(route, conRepetidasMarcadas(colocarEnSuHora(route, reservation, dia), reservation), reservation) : route
   }
   return colocarConPase(route, reservation)
 }
@@ -335,7 +337,9 @@ export const sinPaseParaColocar = (): boolean => estadoDelPaseParaPintar() === '
 /** Lo que hace la app CON pase (V100e): la reserva a su hora y el día ordenado alrededor. También lo usa la ventana del pase para enseñar cómo quedaría, sin cambiar nada. */
 export function colocarConPase(route: Route, reservation: Reservation): Route {
   const puesta = placeReservedEntranceUna(route, reservation)
-  return conRepetidasMarcadas(conElDiaEnOrden(route, puesta, reservation), reservation)
+  const colocada = conRepetidasMarcadas(conElDiaEnOrden(route, puesta, reservation), reservation)
+  // (V103l) En una ruta a mano mandan las paradas del viajero.
+  return isManualRoute(route) || reservation.fueraDeRuta || reservation.revisarHoras ? colocada : sinLoDelTour(route, colocada, reservation)
 }
 
 /** (V100e) El día de la reserva se ordena alrededor de su hora y, si así queda un sitio visto de día y de noche, los paseos de noche se cambian. En una ruta a mano manda el orden del viajero. */

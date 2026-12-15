@@ -999,6 +999,8 @@ export interface Route {
   id: string
   /** (V1b) true en la ruta LIGERA que baja la lista de viajes al abrir la app (sin el detalle de cada día): sirve para «Mis viajes» y el Perfil, NUNCA se abre ni se guarda; el viaje entero se pide al abrirlo. */
   ligero?: boolean
+  /** (V103l) Lo que salió del día del Free Tour al reservarlo (el tour ya lo enseña): vuelve si la reserva se quita. `creoElTour`: la parada del tour la puso la reserva. Ver `lib/freeTourSinRepetir.ts`. */
+  quitadoPorElTour?: { dayId: string; stops: Stop[]; creoElTour: boolean }
   destination: string
   country: string
   origin: string

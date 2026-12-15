@@ -323,7 +323,7 @@ function planShortTripOnce({ destData, slots, hasFreeTour = false, poolNames = [
     const units = []
     for (const stop of stopsByBlock.get(blockId)) {
       if (stop.removedBySubstitution) continue
-      const place = stop.freeTour ? { ...destData.default_free_tour, isFreeTour: true, duration_minutes: destData.default_free_tour.duration_minutes ?? 150 } : placeByName.get(stop.name)
+      const place = stop.freeTour ? { ...destData.default_free_tour, isFreeTour: true, duration_minutes: destData.default_free_tour.duration_minutes ?? 120 } : placeByName.get(stop.name)
       if (!place) continue
       // Todo por fuera (1 día): lo de pago que el viajero no marcó en el pool, por fuera y suelto; lo marcado y lo gratis, tal cual.
       if (outsideAll && !stop.freeTour && paidInteriorOf(place) && !chosenInsideOf(place)) {

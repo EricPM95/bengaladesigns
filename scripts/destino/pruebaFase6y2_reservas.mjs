@@ -95,7 +95,7 @@ for (const fechas of [true, false]) {
   const ft = delFT[1][0]
   debe(ft && ft.time === '12:00' && ft.reservedId === 'r-ft', '1 free tour', `${nombre}: el Free Tour no lleva su hora (12:00) y la marca de la reserva (${ft?.time}, ${ft?.reservedId})`)
   debe(ft && ft.name === FT && ft.freeTourMeetingPoint === freeTourEntry.meeting_point && (ft.freeTourHighlights ?? []).length > 0 && (ft.freeTourTips ?? []).length >= 2, '1 free tour', `${nombre}: la parada del Free Tour no trae su punto de encuentro / lo que recorre / sus consejos`)
-  debe(ft && ft.coordinates.lat !== 0 && ft.durationMinutes === 150, '1 free tour', `${nombre}: la parada no trae sus coordenadas ni su duración`)
+  debe(ft && ft.coordinates.lat !== 0 && ft.durationMinutes === 120, '1 free tour', `${nombre}: la parada no trae sus coordenadas ni su duración`)
   // Es una parada más al final: el resto de paradas, sin tocar y en su orden.
   debe(JSON.stringify(nombresDe(despues).map((l, i) => (i === 1 ? l.filter((n) => n !== FT) : l))) === JSON.stringify(nombresDe(antes)), '1 free tour', `${nombre}: el Free Tour toca otras paradas (${JSON.stringify(nombresDe(despues))})`)
   debe(despues.days[1].stops.at(-1).name === FT, '1 free tour', `${nombre}: el Free Tour no va como una parada más, al final del día`)

@@ -93,7 +93,11 @@ for (const place of conTramos) {
     ok(h.cierra === esperado.windows.at(-1).split('-')[1], `${place.name} ${f}: cierra ${h.cierra}, la fuente dice ${esperado.windows.at(-1)}`)
     // La rueda (como la pinta la hoja de reserva): de la apertura a la última entrada oficial.
     const rueda = ruedaDe(horasDeEntrada(D, place.name, { dateIso: f }))
-    const ultimaOficial = esperado.last_entry ?? esperado.windows.at(-1).split('-')[1]
+    // (V103l, Eric) Lo último que se puede elegir: una hora antes del cierre, o la última entrada oficial si es antes.
+    const [abreUlt, cierraUlt] = esperado.windows.at(-1).split('-').map((x) => Number(x.split(':')[0]) * 60 + Number(x.split(':')[1]))
+    const tope = cierraUlt - abreUlt >= 23 * 60 || place.abierto_24h ? cierraUlt : cierraUlt - 60
+    const tarde = `${String(Math.floor(tope / 60)).padStart(2, '0')}:${String(tope % 60).padStart(2, '0')}`
+    const ultimaOficial = esperado.last_entry && esperado.last_entry < tarde ? esperado.last_entry : tarde
     const ultimaRueda = rueda.at(-1)
     // (La rueda va de 15 en 15: la última hora redonda ≤ la última entrada; si la última entrada no es múltiplo de 15, la rueda termina en la anterior.)
     const m = (x) => Number(x.split(':')[0]) * 60 + Number(x.split(':')[1])

@@ -12,10 +12,10 @@ import { useVentanaDelPase } from '../store/useVentanaDelPase'
 
 /**
  * (V103j, Eric) Lo que se ve después de guardar una entrada que ya está puesta en la ruta.
- *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; y, la primera vez que mueve algo, la ventana del pase.
+ *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; el aviso de abajo «Hemos colocado tu entrada · Deshacer» (V103l); y, la primera vez que mueve algo, la ventana del pase.
  *   · Con pase: si el día se ha ordenado (algo más se ha movido), el aviso de abajo con «Deshacer».
  */
-export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], reservation: Reservation): void {
+export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void): void {
   const ahora = useRouteStore.getState().route
   if (!ahora || reservation.kind !== 'entrada' || reservation.revisarHoras) return
   if (sinPaseParaColocar()) {
@@ -23,11 +23,30 @@ export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], re
     const parada = dia?.stops.find((s) => s.reservedId === reservation.id)
     if (dia && parada) llevarALaParada(dia.id, parada.id)
     const datos = ventanaParaLaReserva(antes, ahora, reservation)
+    if (dia && parada) avisoDeColocada(antes, reservasAntes, reservation, alDeshacer, Boolean(datos))
     if (datos) useVentanaDelPase.getState().pedir(datos)
     return
   }
   const message = avisoDelDiaOrdenado(antes, ahora, reservation)
   if (message) useAddFlowStore.setState({ toast: { message, previous: antes, previousReservations: reservasAntes, id: Date.now() } })
+}
+
+/**
+ * (V103l, Eric) Sin pase, al poner una reserva: abajo, «Hemos colocado tu entrada · Deshacer». [Deshacer] deja el día y RESERVAS como antes (y lo que se guardó con ella en el móvil, `alDeshacer`). Si el mismo cambio
+ * ya ha dejado su propio aviso con [Deshacer] (corregir desde un documento, mover la excursión), se queda ese. Con la ventana del pase por salir, el aviso vuelve a salir al cerrarla (ella lo tapa).
+ */
+export function avisoDeColocada(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void, trasLaVentana = false): void {
+  if (useAddFlowStore.getState().toast?.previous === antes) return
+  const message = reservation.kind === 'excursion' ? 'Hemos colocado tu excursión' : reservation.refId === 'Free Tour' ? 'Hemos colocado tu Free Tour' : 'Hemos colocado tu entrada'
+  const salir = () => useAddFlowStore.setState({ toast: { message, previous: antes, previousReservations: reservasAntes, id: Date.now(), alDeshacer: () => { useVentanaDelPase.getState().cerrar(); alDeshacer?.() } } })
+  salir()
+  if (!trasLaVentana) return
+  // (La ventana se pide justo después: se escucha a partir de que se cierra.)
+  const soltar = useVentanaDelPase.subscribe((estado, previo) => {
+    if (estado.datos || !previo.datos) return
+    soltar()
+    if (useRouteStore.getState().reservations.some((r) => r.id === reservation.id)) salir()
+  })
 }
 
 const lista = (nombres: string[]) => (nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`)

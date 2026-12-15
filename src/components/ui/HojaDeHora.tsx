@@ -64,7 +64,8 @@ export function HojaDeHora({
     // (V55) El ✓ guarda la hora que se ve en la rueda, la haya movido o no (también la de ejemplo con la casilla vacía: la rueda ya la enseña). Tocar fuera no guarda (`cerrarSinGuardar`).
     void conTick
     // Con una hora ya puesta y la rueda sin mover, se queda exactamente la que había (una hora rara, como 08:32, no se redondea sola).
-    onElegir(valida && !tocada.current ? valida : elegidaRef.current)
+    // (V103l) Si la de antes no está entre las horas de la rueda (la entrada a otro día, con otro cierre), se guarda la que se ve: fuera de rango no se puede guardar.
+    onElegir(valida && !tocada.current && (!items?.length || items.includes(valida)) ? valida : elegidaRef.current)
     onCerrar()
   }
   const quitar = () => {

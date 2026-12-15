@@ -2794,7 +2794,7 @@
          "parada": {
           "tipo": "tour",
           "lugar": "Free Tour por Roma",
-          "min": 150,
+          "min": 120,
           "modo": null,
           "hora": "$free_tour",
           "hora_tipo": "turno"
@@ -2807,7 +2807,7 @@
     },
     {
      "id": "free_tour_noche",
-     "doc": "la noche es el 🎟 Free Tour por Roma, 21:00 ~2 h 30, en lugar de Trevi y la Plaza de España",
+     "doc": "la noche es el 🎟 Free Tour por Roma, 21:00 ~2 h, en lugar de Trevi y la Plaza de España",
      "cuando": {
       "free_tour_despues": "noche"
      },
@@ -2819,7 +2819,7 @@
          "parada": {
           "tipo": "tour",
           "lugar": "Free Tour por Roma",
-          "min": 150,
+          "min": 120,
           "modo": null,
           "hora": "$free_tour",
           "hora_tipo": "turno"
@@ -5119,8 +5119,8 @@
        "tipo": "tour",
        "lugar": "Free Tour por Roma",
        "modo": null,
-       "doc": "🎟 Free Tour por Roma, 10:00 ~2 h 30. Sale de la Plaza de España y acaba en Navona",
-       "min": 150,
+       "doc": "🎟 Free Tour por Roma, 10:00 ~2 h. Sale de la Plaza de España y acaba en Navona",
+       "min": 120,
        "hora_tipo": "turno",
        "hora": "10:00",
        "notas": [
@@ -5294,7 +5294,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -5387,7 +5387,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -5499,7 +5499,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -5621,7 +5621,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -5735,7 +5735,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -5871,7 +5871,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6032,7 +6032,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6151,7 +6151,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6289,7 +6289,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6427,7 +6427,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6570,7 +6570,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6721,7 +6721,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -6851,7 +6851,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -6962,7 +6962,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7065,7 +7065,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7168,7 +7168,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7302,7 +7302,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7381,7 +7381,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7500,7 +7500,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "15:00",
          "hora_tipo": "turno"
@@ -7651,7 +7651,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -7771,7 +7771,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -7904,7 +7904,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -8037,7 +8037,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -8190,7 +8190,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -8288,7 +8288,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -8426,7 +8426,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "17:00",
          "hora_tipo": "turno"
@@ -9883,7 +9883,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "10:00",
          "hora_tipo": "turno"
@@ -9971,7 +9971,7 @@
         {
          "tipo": "tour",
          "lugar": "Free Tour por Roma",
-         "min": 150,
+         "min": 120,
          "modo": null,
          "hora": "12:00",
          "hora_tipo": "turno"
@@ -10062,7 +10062,7 @@
           {
            "tipo": "tour",
            "lugar": "Free Tour por Roma",
-           "min": 150,
+           "min": 120,
            "modo": null,
            "hora": "15:00",
            "hora_tipo": "turno"
@@ -10094,7 +10094,7 @@
           {
            "tipo": "tour",
            "lugar": "Free Tour por Roma",
-           "min": 150,
+           "min": 120,
            "modo": null,
            "hora": "17:00",
            "hora_tipo": "turno"
@@ -11399,7 +11399,7 @@
     },
     {
      "id": "lunes_sin_galeria",
-     "doc": "si no se puede, en lugar de la Galería, la Cripta de los Capuchinos (Via Veneto, ~45; abre a las 10:00), después de la Fuente del Tritón.",
+     "doc": "si no se puede, en lugar de la Galería, la Cripta de los Capuchinos (Via Veneto, ~45; abre a las 9:30 y cierra de 13:30 a 14:30), después de la Fuente del Tritón.",
      "cuando": {
       "cerrado": "Galería Borghese"
      },
@@ -11590,10 +11590,10 @@
        "tipo": "parada",
        "lugar": "Boca de la Verdad",
        "modo": null,
-       "doc": "Boca de la Verdad ~20 (⚠️ abre de 9:30 a 17:50 todo el año: si no da tiempo, por fuera)",
+       "doc": "Boca de la Verdad ~20 (⚠️ abre de 9:30 a 13:00 y de 14:00 a 17:50 todo el año: si no da tiempo, por fuera)",
        "min": 20,
        "avisos": [
-        "abre de 9:30 a 17:50 todo el año: si no da tiempo, por fuera"
+        "abre de 9:30 a 13:00 y de 14:00 a 17:50 todo el año: si no da tiempo, por fuera"
        ]
       },
       {

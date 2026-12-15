@@ -42,8 +42,9 @@ for (const inicio of ['2027-03-02', '2027-06-05', '2027-10-12']) {
     const antes = filas.slice(0, iT).filter((r) => r.tipo !== 'traslado' && !(r.tipo === 'tour' && r.llegada))
     const et = `${inicio} · ${dias} d`
     debe(Boolean(d) && filas[iT].hora === '10:00', 'freetour', `${et}: el tour sale a las 10:00`)
-    debe(antes.map((r) => r.lugar).join('|') === 'Fontana de Trevi|Desayuno romano', 'freetour', `${et}: antes del tour, Trevi y desayuno; el Panteón tiene su parada otro día (V100b) (${antes.map((r) => r.lugar).join(' | ')})`)
-    debe(toMin(antes[0]?.hora) <= toMin('08:00') && toMin(antes.at(-1)?.hora) <= toMin('09:15'), 'freetour', `${et}: Trevi temprano (${antes[0]?.hora}) y el Panteón a las ${antes.at(-1)?.hora}, con margen para el tour`)
+    // (V103l, Eric) Lo que el tour enseña no se repite ese día: Trevi sale (también «sin gente»); delante del tour queda el desayuno.
+    debe(antes.map((r) => r.lugar).join('|') === 'Desayuno romano', 'freetour', `${et}: antes del tour, solo el desayuno: Trevi y el Panteón los enseña el guía o tienen su parada otro día (${antes.map((r) => r.lugar).join(' | ')})`)
+    debe(toMin(antes[0]?.hora) >= toMin('09:00') && toMin(antes[0]?.hora) <= toMin('09:15'), 'freetour', `${et}: el desayuno a las 9:00 (${antes[0]?.hora}), con margen para el tour`)
     const sin = planListasTrip({ ...base, hasFreeTour: true, totalDays: dias, dateRangeStartIso: inicio, diaCuatro: cuatro })
     debe([...lugaresDe(sin)].every((l) => lugaresDe(plan).has(l)), 'freetour', `${et}: no se pierde ningún sitio del viaje`)
     debe(!(d.spare ?? d.spareStops ?? []).length, 'freetour', `${et}: no manda nada a pendientes`)

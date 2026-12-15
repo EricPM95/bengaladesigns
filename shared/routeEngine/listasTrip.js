@@ -250,7 +250,7 @@ export function planListasTrip(args) {
     return Array.isArray(c) ? c : c ? [c.lat, c.lng] : null
   }
   const sourceOf = (item) => {
-    if (item.tipo === 'tour' || (tour && item.lugar === tour.name)) return tour ? { ...tour, isFreeTour: true, level: 1, type: 'exterior', duration_minutes: tour.duration_minutes ?? 150 } : null
+    if (item.tipo === 'tour' || (tour && item.lugar === tour.name)) return tour ? { ...tour, isFreeTour: true, level: 1, type: 'exterior', duration_minutes: tour.duration_minutes ?? 120 } : null
     if (item.tipo === 'desayuno') {
       const pause = (destData.curated_breaks ?? []).find((entry) => entry.name === item.lugar)
       return pause ? { ...pause, isBreak: true, level: 3, type: 'exterior', is_free_access: true } : null
@@ -716,7 +716,7 @@ export function planListasTrip(args) {
     const dayNumber = skeletonDay.dayNumber
     const dateIso = realDateIso(skeletonDay)
     const fecha = hours.dateIso ?? null
-    const empiezaMin = toMin(draft.soloTarde ? cfg.excursion_tarde_desde : draft.trabajo.empieza ?? cfg.inicio)
+    let empiezaMin = toMin(draft.soloTarde ? cfg.excursion_tarde_desde : draft.trabajo.empieza ?? cfg.inicio)
     const verano = hours.dateIso ? cfg.meses_verano.includes(Number(String(hours.dateIso).slice(5, 7))) : false
     const cenaDesde = toMin(verano ? cfg.cena_desde_verano : cfg.cena_desde)
     const tardeHasta = cenaDesde + cfg.tarde_margen_min
@@ -757,17 +757,6 @@ export function planListasTrip(args) {
       items = items.filter((item) => {
         if (item.kind !== 'stop' || !tourCovers.has(item.lugar) || item.modo === 'camino' || item.hora) return true
         log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'quitada', causa: 'Lo ves en el Free Tour' })
-        return false
-      })
-    }
-
-    // 5.2a (V100b, decisiones 7 y 8 de Eric) El día del Free Tour no repite lo que el guía enseña si ese sitio tiene su parada en OTRO día del viaje (el Panteón y Piazza Navona, en el de la Roma antigua): se quita del
-    // día del tour y se queda en su día. Si ningún otro día lo lleva, se queda aquí (nada desaparece). Una reserva o algo marcado por el viajero no se toca, ni la visita de primera hora («Trevi sin gente»), que es de este día.
-    if (tour && hasFreeTour && items.some((item) => item.tipo === 'tour' || item.lugar === tour.name)) {
-      const enOtroDia = new Set(order.flatMap((otroId, k) => (k === draft.index ? [] : Object.values(written.days[otroId]?.partes ?? {}).flatMap((parte) => [...(parte.manana ?? []), ...(parte.tarde ?? [])]).filter((stop) => stop.tipo === 'parada' && stop.modo !== 'camino').map((stop) => stop.lugar))))
-      items = items.filter((item) => {
-        if (item.kind !== 'stop' || item.tipo === 'tour' || item.lugar === tour.name || !tourCovers.has(item.lugar) || !enOtroDia.has(item.lugar) || item.modo === 'camino' || item.empieza_dia || item.hora || item.llegada || poolNames.includes(item.lugar)) return true
-        log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'quitada', causa: 'Lo ves en el Free Tour y tiene su parada otro día' })
         return false
       })
     }
@@ -853,6 +842,24 @@ export function planListasTrip(args) {
       log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'modo+min', causa: 'por dentro una sola vez en el viaje: ya va por dentro otro día' })
       return { ...item, modo: 'fuera', min: Math.min(item.min, source?.minutos_fuera ?? OUTSIDE_MINUTES), hora_tipo: undefined, fuera_ya_dentro_dia: estado.dentroEn.get(item.lugar) ?? null }
     })
+
+    // 5.4b (V103l, Eric; cambia la V100b) EL FREE TOUR NO REPITE LO QUE EL GUÍA ENSEÑA: el día del tour, lo que cubre sale de ese día, tenga o no parada otro día (el Panteón, «Trevi sin gente»). Se quedan la visita POR DENTRO
+    // (el tour no entra) y lo que tiene hora fija. No va a «Lugares pendientes»: se ve en el tour. La misma regla, al reservarlo, en la app (`lib/freeTourSinRepetir.ts`).
+    // (V100b, se mantiene) Y lo que además tiene su parada en OTRO día tampoco se repite por dentro el día del tour (salvo lo que el viajero marcó): se queda en su día.
+    if (tour && (hasFreeTour || freeTourDespues) && items.some((item) => item.tipo === 'tour' || item.lugar === tour.name)) {
+      const enOtroDia = new Set(order.flatMap((otroId, k) => (k === draft.index ? [] : Object.values(written.days[otroId]?.partes ?? {}).flatMap((parte) => [...(parte.manana ?? []), ...(parte.tarde ?? [])]).filter((stop) => stop.tipo === 'parada' && stop.modo !== 'camino').map((stop) => stop.lugar))))
+      items = items.filter((item) => {
+        if (item.kind !== 'stop' || item.tipo === 'tour' || item.lugar === tour.name || !tourCovers.has(item.lugar) || item.hora || item.llegada) return true
+        const porDentro = item.modo === 'dentro' || (item.modo !== 'fuera' && item.modo !== 'camino' && placeByName.get(item.lugar)?.type === 'interior')
+        if (porDentro && (!enOtroDia.has(item.lugar) || poolNames.includes(item.lugar))) return true
+        log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'quitada', causa: 'Lo ves en el Free Tour' })
+        // (El día madrugaba solo por esa visita —«Trevi sin gente», 7:30—: sin ella empieza a su hora de siempre.)
+        if (item.empieza_dia && toMin(item.empieza_dia) === empiezaMin) empiezaMin = toMin(cfg.inicio)
+        return false
+      })
+      // (Un traslado que llevaba a lo que se ha quitado, o que se queda sin nada detrás, sobra.)
+      items = items.filter((item, i) => !(item.kind === 'traslado' && (!items[i + 1] || items[i + 1].kind === 'traslado')))
+    }
 
     // 5.5 La «Llegada a…» de cada reserva, turno y Free Tour: 30 min antes de una reserva, 15 antes de un turno o del tour.
     const conLlegada = (lista) => lista.flatMap((item) => {
@@ -1135,7 +1142,7 @@ export function planListasTrip(args) {
     }
     const cerradasEn = (lista) => simular(lista).filter((it) => esVisitaInterior(it) && openCheck(sourceOf(it), it.t0, it.min ?? 20, hours).ok !== true).map((it) => it.id)
     const andarTotal = (lista) => simular(lista).reduce((suma, it) => suma + (it.leg ?? 0), 0)
-    const reordenarPorCierre = (lista, malo) => {
+    const reordenarPorCierre = (lista, malo, { holgado = false, todoElDia = false } = {}) => {
       const antes = cerradasEn(lista)
       const reglasAntes = baseReglas(lista)
       const andarAntes = andarTotal(lista)
@@ -1148,12 +1155,16 @@ export function planListasTrip(args) {
       const resto = lista.filter((_, i) => !sale.has(i))
       const iResto = iMalo - (sale.size - 1) // (cuántos de los de delante quedan en `resto`)
       // (V61) El día de llegada: lo que cierra pronto puede ir ANTES del Free Tour o de la reserva (que se quedan a SU hora) si cabe sin hacerla llegar tarde.
-      const cruzaFijas = Boolean(draft.diaLlegada)
+      // (V103l, Eric) SEGUNDA PASADA (`holgado`), cuando no hay rodeo pequeño y la visita llegaría ya cerrada: puede ir antes de una hora que no ha elegido nadie (el turno de los Museos, que se mueve con ella) o de
+      // una hora fija si se sigue llegando a ella a tiempo, y el rodeo puede ser el de un paseo normal (`andar_max_min`). Una visita por dentro vale más que diez minutos de rodeo (la Basílica de San Pedro en invierno).
+      const cruzaFijas = holgado || Boolean(draft.diaLlegada)
+      const rodeoMax = todoElDia ? cfg.andar_max_min * 2 : holgado ? cfg.andar_max_min : cfg.rodeo_max_min
+      // (`todoElDia`: el último intento, solo para un imprescindible que si no se vería por fuera: puede cruzar la comida —a la mañana o a la tarde— e ir y volver en taxi.)
       for (let k = Math.min(iResto, resto.length) - 1; k >= 0; k--) {
         const previo = resto[k]
-        if (previo.kind === 'comida' || previo.kind === 'cena') break
-        if (!cruzaFijas && previo.franja !== malo.franja) break
-        if (previo.kind === 'traslado') continue
+        if (todoElDia ? previo.kind === 'cena' : previo.kind === 'comida' || previo.kind === 'cena') break
+        if (!todoElDia && !draft.diaLlegada && previo.franja !== malo.franja) break
+        if (previo.kind === 'traslado' || previo.kind === 'comida' || previo.kind === 'desayuno') continue
         if (esFijo(previo)) {
           if (!cruzaFijas) break
           if (previo.llegada) continue // (nunca entre la «Llegada a…» y su parada)
@@ -1165,22 +1176,26 @@ export function planListasTrip(args) {
         if (cruzaFijas && simular(nuevo).some((it) => it.kind === 'stop' && it.hora && !it.llegada && it.tarde > 0)) continue
         if (reglas.nuevas(reglasAntes, baseReglas(nuevo)).length > 0) continue
         const rodeo = andarTotal(nuevo) - andarAntes
-        if (rodeo > cfg.rodeo_max_min) continue
-        return { lista: nuevo, antesDe: previo, rodeo }
+        if (rodeo > rodeoMax) continue
+        if (todoElDia) return { lista: nuevo.map((it) => (it.id === malo.id ? { ...it, franja: previo.franja } : it)), antesDe: previo, rodeo, movidos: mueve.map((it) => it.id) }
+        return { lista: nuevo, antesDe: previo, rodeo, movidos: mueve.map((it) => it.id) }
       }
       // (V63 §12) Nada por delante: se prueba DESPUÉS (detrás de las paradas de su franja que van tras ella): el cierre de mediodía de una iglesia (13:30-16:30) no se queda con una visita dentro.
       for (let k = Math.max(0, iResto); k < resto.length; k++) {
         const sigue = resto[k]
-        if (sigue.kind === 'comida' || sigue.kind === 'cena') break
-        if (sigue.franja !== malo.franja) break
-        if (sigue.kind === 'traslado') continue
-        if (esFijo(sigue)) break
+        if (todoElDia ? sigue.kind === 'cena' : sigue.kind === 'comida' || sigue.kind === 'cena') break
+        if (!todoElDia && sigue.franja !== malo.franja) break
+        if (sigue.kind === 'traslado' || sigue.kind === 'comida') continue
+        if (esFijo(sigue) && !holgado) break
         const nuevo = [...resto.slice(0, k + 1), ...mueve, ...resto.slice(k + 1)]
         if (cerradasEn(nuevo).some((id) => id === malo.id || !antes.includes(id))) continue
+        if (holgado && simular(nuevo).some((it) => it.kind === 'stop' && it.hora && !it.llegada && it.tarde > 0)) continue
         if (reglas.nuevas(reglasAntes, baseReglas(nuevo)).length > 0) continue
         const rodeo = andarTotal(nuevo) - andarAntes
-        if (rodeo > cfg.rodeo_max_min) continue
-        return { lista: nuevo, antesDe: sigue, rodeo, despues: true }
+        if (rodeo > rodeoMax) continue
+        // (Lo que cambia de franja se queda en la de la parada tras la que va.)
+        if (todoElDia) return { lista: nuevo.map((it) => (it.id === malo.id ? { ...it, franja: sigue.franja } : it)), antesDe: sigue, rodeo, despues: true, movidos: mueve.map((it) => it.id) }
+        return { lista: nuevo, antesDe: sigue, rodeo, despues: true, movidos: mueve.map((it) => it.id) }
       }
       return null
     }
@@ -1233,11 +1248,14 @@ export function planListasTrip(args) {
         // 1b. un rodeo pequeño: si llegaría cuando ya ha cerrado, se prueba a ponerla antes de lo que no cierra (Tanda 11, punto 13)
         // (V63 §12) También si cae en el cierre de MEDIODÍA (una iglesia de 13:30 a 16:30: ya cerró un tramo y aún no abre el siguiente): primero se prueba a moverla antes o después.
         const enCierreDeMediodia = abre != null && sesiones.some((x) => x.close <= malo.t0)
-        if (abre == null || enCierreDeMediodia) {
-          const rodeo = reordenarPorCierre(out, malo)
+        {
+          // (V103l, Eric) Antes de dejar una visita por dentro fuera de su horario, se le busca OTRA HORA del mismo día en la que esté abierta, de lo que menos mueve a lo que más:
+          // un rodeo pequeño (si ya ha cerrado o cae en el cierre de mediodía) → antes de un turno que no ha elegido nadie o después, con un paseo normal → y, solo un imprescindible la primera vez, cruzando la comida.
+          const tarde = abre == null || enCierreDeMediodia
+          const rodeo = (tarde ? reordenarPorCierre(out, malo) : null) ?? reordenarPorCierre(out, malo, { holgado: true }) ?? (esPrimeraVez(out, malo) ? reordenarPorCierre(out, malo, { holgado: true, todoElDia: true }) : null)
           if (rodeo) {
             out = rodeo.lista
-            log.push({ id: malo.id, lugar: malo.titulo ?? malo.lugar, sitio: malo.lugar, que: 'orden', causa: rodeo.despues ? `${malo.titulo ?? malo.lugar} llegaría en su cierre de mediodía: va después de ${rodeo.antesDe.titulo ?? rodeo.antesDe.lugar} (un rodeo de ${Math.max(0, rodeo.rodeo)} min)` : `${malo.titulo ?? malo.lugar} llegaría cuando ya ha cerrado: va antes de ${rodeo.antesDe.titulo ?? rodeo.antesDe.lugar} (un rodeo de ${Math.max(0, rodeo.rodeo)} min): lo que cierra antes, primero` })
+            log.push({ id: malo.id, ids: rodeo.movidos, lugar: malo.titulo ?? malo.lugar, sitio: malo.lugar, que: 'orden', causa: rodeo.despues ? `${malo.titulo ?? malo.lugar} ${tarde ? (abre == null ? 'llegaría cuando ya ha cerrado' : 'llegaría en su cierre de mediodía') : 'llegaría antes de abrir'}: va después de ${rodeo.antesDe.titulo ?? rodeo.antesDe.lugar} (un rodeo de ${Math.max(0, rodeo.rodeo)} min)` : `${malo.titulo ?? malo.lugar} ${abre == null ? 'llegaría cuando ya ha cerrado' : 'llegaría cuando está cerrado'}: va antes de ${rodeo.antesDe.titulo ?? rodeo.antesDe.lugar} (un rodeo de ${Math.max(0, rodeo.rodeo)} min): lo que cierra antes, primero` })
             continue
           }
         }
@@ -2242,7 +2260,7 @@ export function planListasTrip(args) {
           let marcada = false
           for (const key of ['manana', 'tarde']) draft.trabajo[key] = draft.trabajo[key].map((s) => { if (marcada || !esLaVisita(s)) return s; marcada = true; return { ...s, ...fija, ...(esElTour ? {} : { min: Math.max(s.min ?? 0, dentroMinDe(r.name)) }) } })
         } else {
-          meterPorHora(draft, esElTour ? { tipo: 'tour', lugar: r.name, min: tour.duration_minutes ?? 150, ...fija } : { tipo: 'parada', lugar: r.name, min: dentroMinDe(r.name), ...fija }, toMin(r.hora))
+          meterPorHora(draft, esElTour ? { tipo: 'tour', lugar: r.name, min: tour.duration_minutes ?? 120, ...fija } : { tipo: 'parada', lugar: r.name, min: dentroMinDe(r.name), ...fija }, toMin(r.hora))
         }
         draft.aplicadas.push(`vuelta:reserva:${r.name}`)
       }
@@ -2406,7 +2424,7 @@ export function planListasTrip(args) {
     const sinParadas = paradas.length === 0
     const llevaManana = !sinParadas && !V.aMano
     const contenido = V.aMano ? null : disp?.tipo === 'manana' && sinParadas ? 'sin_paradas' : disp?.tipo ?? null
-    const duracionDe = (name) => (tour && name === tour.name ? tour.duration_minutes ?? 150 : placeByName.get(name)?.duration_minutes ?? minutosDentro[name] ?? null)
+    const duracionDe = (name) => (tour && name === tour.name ? tour.duration_minutes ?? 120 : placeByName.get(name)?.duration_minutes ?? minutosDentro[name] ?? null)
     const zona = vuelta?.zona ?? null
     return {
       publico: {

@@ -100,9 +100,9 @@ function freeTourUnit(destData) {
     id: tour.name,
     // El constructor del día lo reconoce por esta marca: no lleva horario de apertura ni tip de
     // lugar, y su hora la fija el propio tour, no el cursor del día.
-    places: [{ ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 150 }],
+    places: [{ ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 120 }],
     zone: tour.zone ?? null,
-    minutes: tour.duration_minutes ?? 150,
+    minutes: tour.duration_minutes ?? 120,
     level: 1,
     closedOn: [],
     isFreeTour: true,

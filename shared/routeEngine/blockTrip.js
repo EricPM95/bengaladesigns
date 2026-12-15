@@ -572,7 +572,7 @@ function planBlockTripOnce({ destData, totalDays, hasFreeTour = false, poolNames
     for (const stop of block.paradas) {
       const name = stop.lugar
       if (name === tour?.name) {
-        list.push({ name, role: 'ancla', place: { ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 150 } })
+        list.push({ name, role: 'ancla', place: { ...tour, isFreeTour: true, duration_minutes: tour.duration_minutes ?? 120 } })
         continue
       }
       const place = placeByName.get(name)

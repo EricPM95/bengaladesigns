@@ -15,14 +15,14 @@ export interface ReservationOverlap {
 }
 
 const DEFAULT_MINUTES = 90
-const FREE_TOUR_MINUTES = 150
+const FREE_TOUR_MINUTES = 120
 
 const toMinutes = (hhmm: string): number | null => {
   const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm)
   return match ? Number(match[1]) * 60 + Number(match[2]) : null
 }
 
-/** Lo que dura una reserva de entrada: lo que dura la visita de sus sitios en la ruta (sumados, si cubre varios: Coliseo, Foro y Palatino) o, sin ellos, 1 h 30 (el Free Tour, 2 h 30). */
+/** Lo que dura una reserva de entrada: lo que dura la visita de sus sitios en la ruta (sumados, si cubre varios: Coliseo, Foro y Palatino) o, sin ellos, 1 h 30 (el Free Tour, 2 h). */
 function durationOf(route: Route, reservation: Reservation): number {
   const stops = route.days.flatMap((day) => day.stops.filter((stop) => !stop.passThrough))
   if (reservation.refId === 'Free Tour') return stops.find((stop) => stop.isFreeTour)?.durationMinutes ?? FREE_TOUR_MINUTES

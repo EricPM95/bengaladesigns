@@ -4,6 +4,7 @@ import { catalogoEnMemoria, type DatosDeColocacion } from './destinationPlacesAp
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre } from './horarioDeParada'
 import { fechaDelDia } from './nombreDeDia'
+import { loQueEnsenaElTour } from './freeTourSinRepetir'
 import { diaDesordenado, reordenarAlrededorDeReservas } from '../../shared/viaje/reordenarConReservas.js'
 
 /**
@@ -106,9 +107,9 @@ export function conSuDiaReordenado(antes: Route, route: Route, reservation: Rese
   const esElTour = reservation.refId === 'Free Tour'
 
   // (6) Lo que el tour ya enseña se quita de su día (no se corre detrás). Una visita por dentro, una reserva o un paseo de noche se quedan.
-  const cubre = new Set(esElTour ? (colocacion?.cubre ?? []).map(normalizaNombre) : [])
-  const horaDelTour = enMin(reservada.time)
-  const sobra = (s: Stop) => esElTour && !s.isFreeTour && !s.reservedId && !s.addedByUser && ((!esNoche(s) && s.visitMode !== 'dentro' && cubre.has(normalizaNombre(s.name))) || (esNoche(s) && horaDelTour != null && horaDelTour >= 19 * 60))
+  // (V103l) Qué sobra lo dice UNA función (`freeTourSinRepetir`), la misma que sin pase.
+  const ensena = esElTour ? loQueEnsenaElTour(route, day.stops, reservada.time) : null
+  const sobra = (s: Stop) => ensena?.(s) === true
   const quitadas = day.stops.filter(sobra)
   const quedan = day.stops.filter((s) => !sobra(s))
 

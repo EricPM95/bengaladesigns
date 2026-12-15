@@ -31,7 +31,7 @@ export function freeTourStopFrom(entry: DestinationPlace | null, reservation: Pi
     description: punto ? `Recorrido guiado a pie, punto de encuentro en ${punto}.` : 'Recorrido guiado a pie.',
     categoryLabel: 'Free Tour',
     category: 'experience',
-    durationMinutes: entry?.duration_min ?? 150,
+    durationMinutes: entry?.duration_min ?? 120,
     coordinates: entry?.coordinates ?? SIN_COORDENADAS,
     photoUrl: SIN_FOTO,
     // (La foto real es la del lugar de `photo_from` del destino —Plaza de España, su punto de encuentro—, como en la ruta nuestra; se pide con `pedirFotoDelFreeTour` al guardar la reserva.)

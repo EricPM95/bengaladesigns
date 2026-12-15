@@ -142,7 +142,7 @@ for (const iso of ['2026-10-17', '2026-10-18', '2026-08-15', '2027-03-29', '2026
 for (const iso of ['2027-01-01', '2026-12-25', '2028-01-01', '2028-12-25']) ok(!abre(panteon, iso), `Panteón ${iso}: cerrado`)
 ok(!panteon.by_day && !panteon.misas_festivos && !panteon.by_period, 'Panteón: ya no lleva horario por día de la semana ni misas')
 ok(JSON.stringify([...panteon.closed_dates].sort()) === JSON.stringify(['01-01', '12-25']), `Panteón: closed_dates debía ser 01-01 y 12-25 (${JSON.stringify(panteon.closed_dates)})`)
-ok(turnosDeReserva(panteon, '2026-10-20').tipo === 'franja_libre' && turnosDeReserva(panteon, '2026-10-20').ventanas[0]?.hasta === '18:30', 'Panteón: la rueda de la hora se queda (de 09:00 a 18:30)')
+ok(turnosDeReserva(panteon, '2026-10-20').tipo === 'franja_libre' && turnosDeReserva(panteon, '2026-10-20').ventanas[0]?.hasta === '18:00', 'Panteón: la rueda de la hora se queda (de 09:00 a 18:30)')
 // Galería: lunes cerrado, martes a domingo abierto.
 ok(!abre(galeria, '2026-10-19') && abre(galeria, '2026-10-20') && abre(galeria, '2026-10-25'), 'Galería: lunes cerrado, martes y domingo abierto')
 ok(JSON.stringify(galeria.turnos_reserva) === JSON.stringify(['09:00', '11:00', '13:00', '15:00', '17:00']), `Galería: turnos_reserva ${JSON.stringify(galeria.turnos_reserva)}`)

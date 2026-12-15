@@ -351,6 +351,26 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const hoursKey = hoursPlace && resolvedDay ? `${hoursPlace}|${fields.dateIso}|${resolvedDay.id}` : null
   const entryHours = useHorarioDeEntrada({ destination: route.destination, place: hoursPlace, dateIso: hasDates ? fields.dateIso : null, month: route.answers.month ?? null, season: route.answers.season ?? null }, hoursKey)
   const window0 = entryHours && !entryHours.cerrado && entryHours.ventanas.length > 0 ? { min: entryHours.ventanas[0].desde, max: entryHours.ventanas[entryHours.ventanas.length - 1].hasta } : null
+  // (V103l) La última hora que se puede elegir es una hora antes del cierre (o la última entrada, si es antes): lo trae el servidor en `ventanas`. La de una reserva ya guardada, o la leída de su documento, se respeta.
+  const horaPropia = (() => {
+    const h = horaLeida ?? existing?.time ?? null
+    return h && /^\d{1,2}:\d{2}$/.test(h) ? h.padStart(5, '0') : null
+  })()
+  const ventanasDeEntrada = !isExcursion && !isFreeTour && entryHours && !entryHours.cerrado && entryHours.ventanas.length > 0 ? entryHours.ventanas : null
+  const sePuedeGuardar = (hora: string) => !ventanasDeEntrada || hora === horaPropia || Boolean(entryHours?.turnos?.includes(hora)) || ventanasDeEntrada.some((v) => hora >= v.desde && hora <= v.hasta)
+  useEffect(() => {
+    if (fields.time && /^\d{1,2}:\d{2}$/.test(fields.time) && !sePuedeGuardar(fields.time.padStart(5, '0'))) setFields((previous) => ({ ...previous, time: '' }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entryHours])
+  // Las horas del campo «Hora de entrada» del formulario: de 5 en 5 dentro de esos tramos, más la que ya tiene.
+  const horasDelCampo = useMemo(() => {
+    if (!ventanasDeEntrada) return undefined
+    const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
+    const out = new Set<string>(horaPropia ? [horaPropia] : [])
+    for (const v of ventanasDeEntrada) for (let m = Math.ceil(min(v.desde) / 5) * 5; m <= min(v.hasta); m += 5) out.add(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
+    return [...out].sort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ventanasDeEntrada, horaPropia])
   /** Las horas de la rueda (Tanda 6y9: de la apertura a la ÚLTIMA ENTRADA oficial de esa fecha, o los turnos reales del sitio). La hora de la reserva que ya hay siempre está. */
   // La API de consulta (parte 1, con el interruptor encendido): las horas LIBRES de ese día según el calendario, con las plazas si quedan pocas. Se pide de nuevo cada vez que se abre el selector
   // (sin la caché de una hora) para que las plazas estén al día. Sin datos o con el interruptor apagado, la rueda de siempre. Desde «Añádela»/«Cambiar» (modo por defecto): cualquier hora, sin filtros ni avisos.
@@ -392,7 +412,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       recomendada: rec && rec.tipo === 'hora' && rec.dia === fields.dateIso ? rec.hora : null,
       utilMin: esDiaDeLaLlegada ? llegadaUtil.utilMin : null,
       propia: existing?.time ?? horaLeida ?? null,
-    })
+    }).filter((h) => sePuedeGuardar(h.hora))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conBotones, diaAgotado, diaDelRango, usaRango, rangoDeHoras, fields.dateIso, resolvedDay?.id, esDiaDeLaLlegada, llegadaUtil.utilMin, existing?.time, horaLeida])
   // Si la hora puesta ya no se puede elegir en este día (otro día, agotada, antes de llegar): se quita; la hora no se pone sola.
@@ -661,10 +681,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     // (10S7b §7) Dónde estaba la parada antes: si la reserva la trae de otro día (o crea la del Free Tour), después se ilumina. Se lee aquí, en la pantalla, y no en el almacén de la ruta (que no puede mirar al del añadir: dependencia circular).
     const sitioDeLaParada = (stop: { name: string; isFreeTour?: boolean }) => (reservation.refId === FREE_TOUR_REF ? Boolean(stop.isFreeTour) : reservation.placeNames.includes(stop.name))
     const diaAntes = !llevarA && reservation.kind === 'entrada' && !esLibre ? (useRouteStore.getState().route?.days.find((day) => day.stops.some(sitioDeLaParada))?.id ?? null) : null
+    // (V103l) Para [Deshacer]: cómo estaba en el móvil lo que se va a guardar con la entrada (billete y documentos).
+    const opciones = { ...(stage === 'solo' ? { solo: true } : {}), alDeshacer: restaurarBilleteDeEntrada() }
     try {
       // (V49) Con el día de excursión movido, el aviso de abajo con [Deshacer].
-      if (movExc && !forzada) withUndo(`Tu ${nombreDeLaExcursion}, el ${fechaCorta(dateOfDay(route, resolvedDay), resolvedDay.dayNumber)}`, () => addReservation(reservation, target.excursion ?? null, freeTourEntry, stage === 'solo' ? { solo: true } : undefined))
-      else addReservation(reservation, target.excursion ?? null, freeTourEntry, stage === 'solo' ? { solo: true } : undefined)
+      if (movExc && !forzada) withUndo(`Tu ${nombreDeLaExcursion}, el ${fechaCorta(dateOfDay(route, resolvedDay), resolvedDay.dayNumber)}`, () => addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones))
+      else addReservation(reservation, target.excursion ?? null, freeTourEntry, opciones)
     } catch (error) {
       // Si algo falla al moverla, la reserva se guarda en su día, sale un aviso y la app sigue.
       console.error('[AddReservationSheet] no se pudo mover', error)
@@ -683,6 +705,23 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       // (10S7b §7) La reserva trae el Free Tour o una entrada de otro día: la parada se ilumina igual. Si no estaba (el Free Tour nuevo) o su día ha cambiado.
       const despues = useRouteStore.getState().route?.days.flatMap((day) => day.stops.filter((stop) => stop.reservedId === reservation.id).map((stop) => ({ dayId: day.id, stopId: stop.id })))[0]
       if (despues && despues.dayId !== diaAntes) llevarALaParada(despues.dayId, despues.stopId)
+    }
+  }
+
+  /** (V103l) Se llama ANTES de guardar: devuelve cómo dejar el billete y los documentos de esta entrada como estaban (para [Deshacer]). */
+  const restaurarBilleteDeEntrada = () => {
+    if (target.kind !== 'entrada' || isExcursion) return undefined
+    const { tripId } = billetes
+    const refId = target.refId
+    const billete = useBilleteStore.getState().datos.entradas?.[refId] ?? null
+    const suyos = () => useDocumentosDeEntrada.getState().docs.filter((d) => d.tipo === 'entrada' && d.refId === refId)
+    const documentos = suyos()
+    return () => {
+      if (billete) useBilleteStore.getState().ponerEntrada(tripId, refId, billete)
+      else useBilleteStore.getState().quitarEntrada(tripId, refId)
+      for (const doc of suyos()) if (!documentos.some((d) => d.clave === doc.clave)) useDocumentosDeEntrada.getState().quitar(tripId, doc)
+      // (Solo los que hayan cambiado al guardar: subir es una petición.)
+      for (const doc of documentos) if (!suyos().includes(doc)) useDocumentosDeEntrada.getState().poner(tripId, doc)
     }
   }
 
@@ -1161,6 +1200,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     title={isExcursion ? 'Hora de recogida' : 'Hora de entrada'}
                     min={window0?.min}
                     max={window0?.max}
+                    options={horasDelCampo}
                   />
                 </div>
                 {isExcursion && (

@@ -194,8 +194,8 @@ const diaDe = (route, nombre) => {
     ['10:00 y 14:30 el mismo día (da tiempo a comer y a llegar)', v('14:30'), 0, 0],
     ['10:00 y 10:00 el mismo día', v('10:00'), 1, 0],
     // «coinciden» solo si se cruzan de verdad. Si no se cruzan pero entre una y otra hay menos que el trayecto más 30 min (Tanda 6z6, solo entre reservas del viajero): «vas justo».
-    ['10:00 y 12:30 (justo cuando acaba)', v('12:30'), 0, 1],
-    ['10:00 y 13:15', v('13:15'), 0, 1],
+    ['10:00 y 12:00 (justo cuando acaba: el Free Tour dura 2 h, V103l)', v('12:00'), 0, 1],
+    ['10:00 y 12:45', v('12:45'), 0, 1],
     ['10:00 y 14:00 (hay margen para el trayecto y los 30 min)', v('14:00'), 0, 0],
     ['10:00 y 14:30 (justo lo que se tarda en comer y llegar)', v('14:30'), 0, 0],
   ]
