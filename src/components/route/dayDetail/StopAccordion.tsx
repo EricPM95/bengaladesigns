@@ -120,7 +120,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   else if (stop.durationMinutes > 0) meta.push({ icon: 'hour', text: formatDuration(stop.durationMinutes) })
   const muestraHorario = !cerradoEsteDia && !(cierre && horario?.cerrado) && !stop.isNightExperience && !stop.isFreeWalk && stop.outsideKind !== 'al_lado' && (stop.visitMode !== 'fuera' || (Boolean(horario?.cerrado) && !['cerrado', 'ya_cerrado', 'no_abre'].includes(stop.outsideKind ?? '')))
   if (horario && muestraHorario) meta.push({ icon: 'clock', text: horarioDeLaTarjeta(horario, ' · ') ?? horario.texto })
-  else if (!horario && abiertoSiempre && muestraHorario) meta.push({ icon: 'clock', text: 'Abierto siempre' })
+  else if (!horario && abiertoSiempre && muestraHorario) meta.push({ icon: 'clock', text: 'Abierto siempre', bien: true })
   // (V103k) Sin la línea naranja (sin pase), un sitio cerrado ese día lo sigue diciendo como dato, en gris y una sola vez, aunque solo lo sepa el aviso del motor.
   if (cerradaEseDia && !cierre && seVisita && !meta.some((item) => item.text === CERRADO_ESTE_DIA)) meta.push({ icon: 'clock', text: CERRADO_ESTE_DIA })
   // Por fuera porque cierra: el motivo, en rojo (si cierra ese día ya lo dice «Cerrado hoy», una sola vez). (Por falta de tiempo no es un problema: va en la ficha.)

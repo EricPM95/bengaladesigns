@@ -39,7 +39,7 @@ export async function quitarParadaConEntrada(dayId: string, stop: Stop, reserva:
   const nombre = stop.name
   const antes = useRouteStore.getState()
   const manual = antes.route ? isManualRoute(antes.route) : false
-  const mensaje = modo === 'solo' ? `Quitada de tu ruta: ${nombre}` : `Quitadas: ${nombre} y su entrada`
+  const mensaje = modo === 'solo' ? `Eliminado de tu ruta: ${nombre}` : `Quitadas: ${nombre} y su entrada`
 
   const marcarFuera = () => {
     const parada: Stop = { ...stop, reservedId: null }

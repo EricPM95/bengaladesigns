@@ -2,7 +2,7 @@ import { tituloDeHoja } from '../../../ui/tituloDeHoja'
 import { lugarCon } from '../../../../lib/articulos'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CuadradoPendientes, CuadradoQuitar, IconoPendientes } from './IconoPendientes'
-import { franjaDePropuesta, tarjetasDePropuesta } from '../../../../lib/tarjetasDePropuesta'
+import { corridasDePropuesta, franjaDePropuesta, lineaDeCorridas, tarjetasDePropuesta } from '../../../../lib/tarjetasDePropuesta'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { CuadradoFecha } from '../../../ui/CuadradoFecha'
 import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
@@ -185,7 +185,7 @@ export function TarjetasDeCambios({ tarjetas, franja }: { tarjetas: NonNullable<
   const resto = tarjetas.length - visibles.length
   return (
     <>
-      <div data-propuesta-tarjetas={tarjetas.length} className="flex flex-col gap-3">
+      <div data-propuesta-tarjetas={tarjetas.length} className={tarjetas.length === 0 ? "hidden" : "flex flex-col gap-3"}>
         {visibles.map((t, k) => <TarjetaDelSitio key={`${t.nombre}-${k}`} t={t} sinFranja />)}
         {resto > 0 && (
           <button type="button" onClick={() => setAbierto(true)} data-propuesta-mas-tarjetas className="zona-toque flex min-h-11 items-center justify-center text-[13.5px] font-semibold text-[#1C2230]/55">
@@ -206,6 +206,8 @@ export function HojaPropuesta({ titulo, propuestas, indice, onOtra, onAplicar, o
   const p = propuestas[indice] ?? null
   const route = useRouteStore((st) => st.route)
   const tarjetas = useMemo(() => (p && route ? tarjetasDePropuesta(p, route) : []), [p, route])
+  // (V104d, P3) Los sitios que solo cambian de hora el mismo día no llevan tarjeta: una línea.
+  const lineaCorridas = useMemo(() => (p && route ? lineaDeCorridas(corridasDePropuesta(p, route)) : null), [p, route])
   return (
     <HojaV2 onCerrar={onCerrar} etiqueta={titulo} fondo={MARFIL}>
       <div data-cambiar-hoja="propuesta" data-propuesta-tipo={p?.tipo ?? 'vacia'} data-propuesta-caso={p?.caso ?? undefined} className="flex flex-col gap-3">
@@ -218,6 +220,7 @@ export function HojaPropuesta({ titulo, propuestas, indice, onOtra, onAplicar, o
                 {p.entradasPasadas.map((e) => (e.freeTour ? `Tu ${e.nombre} de las ${e.hora} ya ha pasado.` : `Tu entrada de las ${e.hora} ${lugarCon('en', e.nombre)} ya ha pasado.`)).join(' ')}
               </span>
             )}
+            {lineaCorridas && <span data-propuesta-corridas className="text-[13px] font-medium leading-[1.4] text-[#1C2230]/60">{lineaCorridas}</span>}
             <TarjetasDeCambios tarjetas={tarjetas} franja={franjaDePropuesta(p, route)} />
             {children}
             {extra}

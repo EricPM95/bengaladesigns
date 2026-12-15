@@ -16,7 +16,7 @@ const debe = (cond, regla, texto) => {
 // 1. Sin navegador: la pieza común lleva el diseño nuevo (y HojaV2 de HOY no se ha tocado).
 const src = fs.readFileSync('src/components/ui/HojaOpciones.tsx', 'utf8')
 debe(/F9EFCB/.test(src) && /1px dashed rgba\(28,34,48,\.18\)/.test(src) && /FBE0DC/.test(src) && /foto/.test(src), 'pieza', 'HojaOpciones: círculo dorado, rayas apagadas, rojo suave y foto')
-debe(/HojaOpciones[\s\S]{0,400}foto=\{null\}/.test(fs.readFileSync('src/components/descanso/HojasDeDescanso.tsx', 'utf8')), 'anadir-foto', 'la hoja «Añadir» entre dos paradas usa la pieza común con su cabecera de Design')
+debe(/<HojaOpciones etiqueta="Entre dos paradas"/.test(fs.readFileSync('src/components/descanso/HojasDeDescanso.tsx', 'utf8')) && !/foto=\{null\}/.test(fs.readFileSync('src/components/descanso/HojasDeDescanso.tsx', 'utf8')), 'anadir-foto', 'la hoja «Añadir» entre dos paradas usa la pieza común (V104d: sin cuadrito de foto)')
 debe(/foto=\{stop\.photoUrl/.test(fs.readFileSync('src/components/route/dayDetail/StopMenu.tsx', 'utf8')), 'parada-foto', 'la hoja de una parada lleva la foto de la parada')
 
 // 2. En la app (Roma, 390x844).
@@ -49,7 +49,7 @@ try {
   debe(!(await ev(`!!${fila('Mover antes')}.querySelector('[data-opcion-flecha]')`)), 'apagada-sin-flecha', 'la apagada no lleva flecha')
   debe(await ev(`!!${fila('Mover después')}.querySelector('[data-opcion-flecha]')`), 'flecha', 'la posible lleva su flecha en círculo')
   debe(/rgba?\(200, 70, 70, 0\.35\)/.test(await estilo('Quitar parada', 'borderColor')) && (await ev(`${fila('Quitar parada')}.dataset.peligro`)) === '1', 'rojo', '«Quitar parada» con borde rojo suave')
-  debe(/Cambiar parada/.test(await texto(hoja)) && /Mover a otro día/.test(await texto(hoja)) && /Mover después/.test(await texto(hoja)) && /Elige otro sitio para este hueco/.test(await texto(hoja)), 'textos', 'mismos textos que antes')
+  debe(/Cambiar parada/.test(await texto(hoja)) && /Mover a otro día/.test(await texto(hoja)) && /Mover después/.test(await texto(hoja)) && /Elige otro sitio(?! para)/.test(await texto(hoja)), 'textos', 'mismos textos que antes (V104d: «Cambiar parada» dice «Elige otro sitio»)')
   if (process.env.CAPTURAS === '1') await a.captura('docs/dias/V97c_capturas/hoja_parada.jpg', 82)
   await clic('[data-hoja-cerrar]')
   await a.esp(700)
@@ -61,7 +61,7 @@ try {
   const ah = '[data-hoja-opciones="anadir-en-hueco"]'
   const t = await texto(ah)
   debe(/Entre dos paradas/i.test(t) && /Añadir parada/.test(t) && /Tomarse un descanso/.test(t), 'anadir-filas', t)
-  debe((await ev(`document.querySelectorAll('${ah} [data-opcion-icono]').length`)) === 2 && (await hay(`${ah} [data-hoja-opciones-foto]`)), 'anadir-dos', 'dos filas con icono y la cabecera con su cuadrito')
+  debe((await ev(`document.querySelectorAll('${ah} [data-opcion-icono]').length`)) === 2 && !(await hay(`${ah} [data-hoja-opciones-foto]`)), 'anadir-dos', 'dos filas con icono y la cabecera SIN cuadrito (V104d)')
   if (process.env.CAPTURAS === '1') await a.captura('docs/dias/V97c_capturas/hoja_anadir.jpg', 82)
   await clic('[data-opcion-hoja="tomarse-descanso"]')
   await a.esp(1500)

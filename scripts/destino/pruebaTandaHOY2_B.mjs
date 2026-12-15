@@ -486,7 +486,7 @@ try {
       const caso = await a.evaluar(`document.querySelector('[data-cambiar-hoja="propuesta"]')?.getAttribute('data-propuesta-caso') ?? null`)
       // (Finde, paso 3; V55) Con la hoja nueva, el motor mete el sitio «encajando» y CORRE los sitios de después («Hoy, un poco más tarde»): ese es el caso que antes era «b» en pantalla. El caso «b» de verdad (quitar algo) se comprueba en el motor, arriba (`anadir_27b`).
       const textoDeLaHoja = (await hoja(a)) ?? ''
-      if (caso === 'b' || (caso === 'a' && /Hoy, un poco más tarde/.test(textoDeLaHoja))) visto = textoDeLaHoja
+      if (caso === 'b' || (caso === 'a' && /Hoy, un poco más tarde|cambian? de hora, el mismo día/.test(textoDeLaHoja))) visto = textoDeLaHoja
       else {
         await a.evaluar("(() => { const x = Array.from(document.querySelectorAll('[role=\"dialog\"] [aria-label=\"Cerrar\"]')).pop(); if (x) x.click(); return true })()")
         await a.esp(300)
@@ -498,7 +498,7 @@ try {
     }
     debe(visto !== null, '27b caso', 'con la tarde apretada y un turno detrás, algún sitio obliga a mover algo (caso b)')
     if (visto !== null) {
-      debe((/tendríamos que mover/.test(visto) || /Hoy, un poco más tarde/.test(visto)) && /Añadirlo a mi día/.test(visto) && (await hay(a, '[data-tarjeta-del-sitio]')), '27b texto', `los textos de 27b (${visto.slice(0, 200)})`)
+      debe((/tendríamos que mover/.test(visto) || /Hoy, un poco más tarde|cambian de hora, el mismo día/.test(visto)) && /Añadirlo a mi día/.test(visto) && (await hay(a, '[data-tarjeta-del-sitio]')), '27b texto', `los textos de 27b (${visto.slice(0, 200)})`)
       await foto(a, '27b')
       await clic(a, '[data-propuesta-aplicar]')
       await a.esp(800)

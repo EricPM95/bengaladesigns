@@ -625,7 +625,7 @@ export const QUE_HAGO = {
 } as const
 
 export const DESCANSO = {
-  cafe: (v: Voz) => `${g(v, 'Tomaos', 'Tómate')} un café, un helado o algo rápido para coger fuerzas.`,
+  cafe: (v: Voz) => `${g(v, 'Tomaos', 'Tómate')} un café o un helado. ${g(v, 'Os enseñamos', 'Te enseñamos')} los sitios abiertos cerca cuando ${g(v, 'lleguéis', 'llegues')}.`,
   alojamiento: (v: Voz) => `${g(v, 'Relajaos el tiempo que necesitéis en vuestro', 'Relájate el tiempo que necesites en tu')} alojamiento.`,
   sombra: (v: Voz) => `${g(v, 'Sentaos', 'Siéntate')} a la sombra y ${g(v, 'disfrutad', 'disfruta')} del ambiente.`,
   playa: 'Un rato de sol y mar antes de seguir.',

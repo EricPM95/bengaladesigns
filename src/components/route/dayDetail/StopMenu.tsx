@@ -145,7 +145,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
                   tono="arena"
                   icono={ICONOS_OPCION.cambiar}
                   titulo="Cambiar parada"
-                  linea={reserva ? `Tienes entrada para ${stop.isFreeTour ? 'el Free Tour' : elSitio(stop.name)}` : 'Elige otro sitio para este hueco'}
+                  linea={reserva ? `Tienes entrada para ${stop.isFreeTour ? 'el Free Tour' : elSitio(stop.name)}` : 'Elige otro sitio'}
                   flecha={!reserva}
                   deshabilitada={Boolean(reserva)}
                   onClick={() => {
@@ -178,7 +178,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
                   }
                   // (10N6, 1b) Quitar una parada normal: sin pregunta y con [Deshacer]. (10N8, 3d) El Free Tour también: se quita al momento, como cualquier parada, sin rehacer ningún día.
                   ensureSeeded()
-                  withUndo(freeDay ? `Quitada del día: ${stop.name}` : `Quitada de tu ruta: ${stop.name}`, () => {
+                  withUndo(freeDay ? `Quitada del día: ${stop.name}` : `Eliminado de tu ruta: ${stop.name}`, () => {
                     removeStop(dayId, stop.id)
                     if (stop.isFreeTour) limpiarFreeTourSiYaNoHay()
                   })

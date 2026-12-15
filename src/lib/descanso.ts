@@ -197,6 +197,11 @@ export interface PeticionDeHueco {
   ahoraMin?: number | null
   /** (V94b) Desde HOY, para más tarde (el descanso de las horas de calor): no empieza antes de esta hora; las comidas de antes se quedan delante. */
   inicioFijo?: number | null
+  /**
+   * (V104d, P1/P2) SIN pase el descanso se añade y punto: lo de después va más tarde, nada cambia de día y nada se quita (`soloAnadir`). Con pase (por defecto) y si no cabe todo, el motor de siempre:
+   * lo que no cabe pasa a otro día o a «Lugares pendientes».
+   */
+  soloAnadir?: boolean
 }
 
 export interface PlanDeHueco {
@@ -205,9 +210,30 @@ export interface PlanDeHueco {
   preguntar: boolean
   /** La parada nueva, ya con su hora. */
   stop: Stop
+  /** (V104d) Todo cabe: nada se quita, nada pasa a otro día y ninguna reserva se pierde. */
+  cabe: boolean
+  /** (V104d) Algo pasaría a otro día, a «Lugares pendientes» o no llegaría a su reserva (con el pase, ordenándolo). */
+  mueve: boolean
+  inicio: number
+  fin: number
+  /** Cuánto se retrasa el primer sitio de después (minutos). */
+  retraso: number
+  /** A qué hora acabaría el día. */
+  finDelDia: number | null
+  /** «DESPUÉS SIGUES CON»: el primer sitio (o comida) de después, con su hora nueva. */
+  siguiente: TarjetaDePropuesta | null
+  /** Las líneas que se enseñan arriba (E1, E2 y E3). */
+  textos: { franja: string; encabezado: string; intro: string }
 }
 
-const franjaDe = (min: number): string => (min < 14 * 60 ? 'tu mañana' : min < 20 * 60 ? 'tu tarde' : 'tu noche')
+/** «40 min», «3 h», «1 h 10 min». */
+export const textoDeRetraso = (min: number): string => {
+  const m = Math.max(0, Math.round(min))
+  return m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`
+}
+
+/** (V104d) «Tu mañana» hasta las 12:00, «tu tarde» hasta las 20:00, «tu noche» después (a las 13:00 ya es la tarde). */
+export const franjaDe = (min: number): string => (min < 12 * 60 ? 'tu mañana' : min < 20 * 60 ? 'tu tarde' : 'tu noche')
 
 function queHace(s: Stop): string {
   const t = s.descanso?.tipo
@@ -322,7 +348,7 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
 
   const quitados = new Set<string>()
   let tardeA: Stop | null = null
-  if (!sinHoras) {
+  if (!sinHoras && !p.soloAnadir) {
     for (let vuelta = 0; vuelta <= despues.length; vuelta++) {
       const { e } = pega(quitados)
       if (!e || e.k !== 's') break
@@ -398,26 +424,43 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
       const s = c.e.s
       ops.push({ t: 'campo', dia: day.id, id: s.id, antes: { time: s.time, saltada: Boolean(s.saltada) }, despues: { time: textoHora(s.time, c.despues), saltada: Boolean(s.saltada) } })
     } else ops.push({ t: 'comida', dia: day.id, id: c.e.m.id, antes: c.e.m.time, despues: textoHora(c.e.m.time, c.despues) })
-    if (c.despues - c.antes <= 15) continue
-    const cuando = enHoy ? `Hoy a las ${aHora(c.despues, false)}` : `El ${semana} a las ${aHora(c.despues, false)}`
-    if (c.e.k === 's') tarjetas.push({ ...tarjetaBase(c.e.s), cuando, ...hoyCuadro, destino: semana })
-    else {
-      const sitio = c.e.m.chosenRestaurant ?? c.e.m.recommendedRestaurant ?? null
-      tarjetas.push({ nombre: sitio?.name ?? (c.e.cual === 'lunch' ? 'La comida' : 'La cena'), fotoUrl: '', comida: c.e.cual === 'lunch' ? 'comer' : 'cenar', cuando, ...hoyCuadro, destino: semana, diaDeHoy: semana })
-    }
+    // (V104d, P3) Un sitio que sigue el mismo día solo a otra hora NO lleva tarjeta (va en la línea de arriba).
   }
 
   const siguiente = despues.find((e) => !(e.k === 's' && (quitados.has(e.s.id) || e.s.passThrough)) && horaDe(e) != null) ?? null
   const horaSiguiente = siguiente ? (cambios.find((c) => c.e === siguiente)?.despues ?? (horaDe(siguiente) as number)) : null
   const conQue = siguiente ? (siguiente.k === 'm' ? (siguiente.cual === 'lunch' ? 'la comida' : 'la cena') : siguiente.s.descanso ? 'el descanso' : elSitio(nombre(siguiente.s))) : null
   const queda = sinHoras ? '' : `Así queda ${franjaDe(inicio)}: ${queHace(nuevo)} de ${aHora(inicio, false)} a ${aHora(fin, false)}${conQue && horaSiguiente != null ? ` y seguimos a las ${aHora(horaSiguiente, false)} con ${conQue}` : ''}.`
+  // (V104d) Lo que se enseña: el primer sitio de después, a qué hora acaba el día y los textos de E1, E2 y E3.
+  const horaNueva = (e: Elemento): number => cambios.find((c) => c.e === e)?.despues ?? (horaDe(e) as number)
+  const retraso = siguiente ? Math.max(0, horaNueva(siguiente) - (horaDe(siguiente) as number)) : 0
+  const finales = despues.filter((e) => !(e.k === 's' && quitados.has(e.s.id)) && horaDe(e) != null).map((e) => horaNueva(e) + duraDe(e))
+  const finDelDia = sinHoras ? null : Math.max(fin, ...finales)
+  const cuandoSigue = enHoy ? 'Hoy' : `El ${semana}`
+  let siguienteTarjeta: TarjetaDePropuesta | null = null
+  if (siguiente && horaSiguiente != null) {
+    const cuando = `${cuandoSigue} a las ${aHora(horaSiguiente, false)}`
+    if (siguiente.k === 's') siguienteTarjeta = { ...tarjetaBase(siguiente.s), cuando, ...hoyCuadro, destino: semana }
+    else {
+      const sitio = siguiente.m.chosenRestaurant ?? siguiente.m.recommendedRestaurant ?? null
+      siguienteTarjeta = { nombre: sitio?.name ?? (siguiente.cual === 'lunch' ? 'La comida' : 'La cena'), fotoUrl: '', comida: siguiente.cual === 'lunch' ? 'comer' : 'cenar', cuando, ...hoyCuadro, destino: semana, diaDeHoy: semana }
+    }
+  }
   const horaFija = tardeA ? (ctx.horaFijaMin?.(tardeA) ?? minDe(tardeA.time)) : null
   const intro = tardeA && horaFija != null ? `${queda} Con este cambio no llegas a tu reserva de las ${aHora(horaFija, false)}.` : queda
   const reserva = despues.find((e) => esFija(e) && e.k === 's' && e.s !== tardeA)
   const horaReserva = reserva && reserva.k === 's' ? (ctx.horaFijaMin?.(reserva.s) ?? minDe(reserva.s.time)) : null
   // La franja verde: tu entrada, si queda detrás; si no, la de siempre (los sitios que no toca nada: `franjaDePropuesta`).
-  const franja = horaReserva != null && horaReserva > fin ? `Sigue igual: tu entrada de las ${aHora(horaReserva, false)}` : undefined
-  const preguntar = !sinHoras && (quitados.size > 0 || Boolean(tardeA) || cambios.some((c) => c.despues - c.antes > 15))
+  const franja = horaReserva != null && horaReserva > fin ? `Tu entrada de las ${aHora(horaReserva, false)} no cambia` : undefined
+  const cabe = sinHoras || (quitados.size === 0 && !tardeA && pega(quitados).e == null)
+  const preguntar = !sinHoras && (!cabe || cambios.some((c) => c.despues - c.antes > 15))
+  const lade = franjaDe(inicio)
+  const sigue = retraso > 0 ? `Tu ${lade.replace(/^tu /, '')} sigue igual, solo ${textoDeRetraso(retraso)} más tarde.` : `Tu ${lade.replace(/^tu /, '')} sigue igual.`
+  const textos = {
+    franja: lade,
+    encabezado: p.stop.descanso ? `${p.stop.descanso.tipo === 'cafe' ? 'Café' : p.stop.descanso.tipo === 'alojamiento' ? 'Descanso en tu alojamiento' : `Descanso ${lugarCon('en', p.stop.name)}`} de ${aHora(inicio, false)} a ${aHora(fin, false)}` : `${nombre(nuevo)} de ${aHora(inicio, false)} a ${aHora(fin, false)}`,
+    intro: !cabe && !(quitados.size > 0) && finDelDia != null ? `Tu día acabará sobre las ${aHora((Math.ceil(finDelDia / 10) * 10) % (24 * 60), true)}.` : quitados.size > 0 ? `El resto de ${lade}, ${textoDeRetraso(retraso)} más tarde.` : sigue,
+  }
   const propuesta: Propuesta = {
     id: `hueco-${nuevo.id}`,
     tipo: p.stop.descanso ? 'descanso' : 'anadir',
@@ -432,7 +475,7 @@ export function planearEnHueco(p: PeticionDeHueco): PlanDeHueco {
     ...(franja ? { franja } : {}),
     tarjetasDia: tarjetas,
   }
-  return { propuesta, preguntar, stop: nuevo }
+  return { propuesta, preguntar, stop: nuevo, cabe, mueve: quitados.size > 0 || Boolean(tardeA), inicio, fin, retraso, finDelDia, siguiente: siguienteTarjeta, textos }
 }
 
 /** Quitar un descanso: sale del día y lo que se corrió por él vuelve a su hora (si nadie lo ha tocado después). */

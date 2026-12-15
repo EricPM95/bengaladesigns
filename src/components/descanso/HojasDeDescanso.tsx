@@ -12,7 +12,12 @@ import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { useRouteStore } from '../../store/useRouteStore'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { BOTON_ORO } from '../ui/botonesOro'
-import { HojaPropuesta, useContexto } from '../route/hoy/v2/CambiarPlan'
+import { BOTON_CLARO } from '../ui/botonesOro'
+import { nombreDelPase } from '../../lib/nombrePase'
+import { usePasePintable } from '../../lib/pago'
+import { HojaV2 } from '../route/hoy/v2/HojasV2'
+import { EnlaceDejarlo } from '../route/hoy/piezas'
+import { TarjetaDelSitio, TarjetasDeCambios, Titulo, useContexto } from '../route/hoy/v2/CambiarPlan'
 
 /**
  * (V93a; Design «Anadir Descanso», D2, D2b, D2d y D2e) LAS HOJAS DEL DESCANSO, las mismas en DÍAS y en HOY:
@@ -23,8 +28,8 @@ import { HojaPropuesta, useContexto } from '../route/hoy/v2/CambiarPlan'
 
 export function HojaAnadirEnHueco({ onParada, onDescanso, onCerrar }: { onParada: () => void; onDescanso: () => void; onCerrar: () => void }) {
   return (
-    <HojaOpciones etiqueta="Entre dos paradas" titulo="Añadir" onCerrar={onCerrar} datos="anadir-en-hueco" foto={null}>
-      <OpcionTarjeta icono={ICONOS_OPCION.mas} titulo="Añadir parada" linea="Elige un sitio para este hueco." flecha datos="anadir-parada" onClick={onParada} />
+    <HojaOpciones etiqueta="Entre dos paradas" titulo="Añadir" onCerrar={onCerrar} datos="anadir-en-hueco">
+      <OpcionTarjeta icono={ICONOS_OPCION.mas} titulo="Añadir parada" linea="Elige un lugar para visitar" flecha datos="anadir-parada" onClick={onParada} />
       <OpcionTarjeta icono={ICONO_DESCANSO.cafe} titulo="Tomarse un descanso" linea="Para un rato y coge fuerzas." flecha datos="tomarse-descanso" onClick={onDescanso} />
     </HojaOpciones>
   )
@@ -76,7 +81,7 @@ export function HojaUnDescanso({ route, day, desde, inicial, prefill, onElegir, 
   const esDeSitio = tipo === 'parque' || tipo === 'playa'
   const listo = !esDeSitio || Boolean(elegido)
   return (
-    <HojaOpciones titulo="Un descanso" onCerrar={onCerrar} datos="un-descanso">
+    <HojaOpciones titulo="¿Cómo quieres descansar?" onCerrar={onCerrar} datos="un-descanso">
       <OpcionTarjeta icono={ICONO_DESCANSO.cafe} titulo="Un café o una pausa" linea={DESCANSO.cafe(voz)} elegida={tipo === 'cafe'} datos="cafe" onClick={() => setTipo('cafe')} />
       <OpcionTarjeta icono={ICONO_DESCANSO.alojamiento} titulo="Descansar en el alojamiento" linea={lineaHotel} elegida={tipo === 'alojamiento'} datos="alojamiento" onClick={() => setTipo('alojamiento')} />
       {tercera && lista.length > 0 && <OpcionTarjeta icono={ICONO_DESCANSO[tercera]} titulo={tercera === 'playa' ? 'La playa' : 'Un parque o un jardín'} linea={lineaTercera} elegida={esDeSitio} datos={tercera} onClick={() => setTipo(tercera)} />}
@@ -123,14 +128,129 @@ export interface PlanAplicable extends PlanDeHueco {
   ops: Op[]
 }
 
+/** (V104d) Las operaciones listas para aplicar de un plan. */
+function aplicable(p: PlanDeHueco, previas: Op[], introDe?: (intro: string) => string): PlanAplicable {
+  const propuesta = introDe ? { ...p.propuesta, intro: introDe(p.propuesta.intro) } : p.propuesta
+  return { ...p, propuesta, ops: [...previas, ...p.propuesta.ops] }
+}
+
+/** (V104d; Design «Anadir Descanso» E1, E2 y E3) El rato que ya ha dicho que sí a la hora de enseñar «cómo queda»: con pase y sin pase no es lo mismo. */
+interface FaseDeDescanso {
+  /** Solo añadir el descanso: lo de después va más tarde; nada cambia de día y nada se quita. */
+  solo: PlanAplicable
+  /** Con el pase, ordenando el día: lo que no cabe pasa a otro día. */
+  orden: PlanAplicable
+}
+
+const CIRCULO_ORO = 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)'
+
+/** (V104d, E3) La tarjetita del pase sale como mucho UNA vez al día (se apunta en el móvil al enseñarla). */
+const claveDelPaseDeHoy = (viaje: string): string => `jutrip:descanso-pase:${viaje}:${new Date().toISOString().slice(0, 10)}`
+const yaSalioElPaseHoy = (viaje: string): boolean => {
+  try {
+    return localStorage.getItem(claveDelPaseDeHoy(viaje)) != null
+  } catch {
+    return false
+  }
+}
+
 /**
- * «Un descanso» de principio a fin: elegir → (si cambian las horas) la propuesta → `onHecho`. Lo usan DÍAS, «¿Qué hago ahora?» y «¿Cómo vais?».
+ * (V104d; Design «Anadir Descanso» E1, E2 y E3) LO QUE SALE DESPUÉS DE ELEGIR EL DESCANSO. Título «¿Cómo quieres descansar?»; arriba, una tarjeta con el icono del descanso, «Café de 13:00 a 13:30» y una línea:
+ *  · E1 (todo cabe): «Tu tarde sigue igual, solo 40 min más tarde», «DESPUÉS SIGUES CON» + la tarjeta del primer sitio (foto real, cuándo y su cuadrado de fecha), [Descansar de … a …] y [Dejarlo como está].
+ *  · E3 (SIN pase y el día ya no cuadra): como E1 con «Tu día acabará sobre las 22:30»; solo si con el pase habría que mover algo a otro día, la tarjeta pequeña del pase (una vez al día).
+ *  · E2 (CON pase y no cabe todo): «El resto de tu tarde, 3 h más tarde», tarjetas SOLO de lo que pasa a otro día, la franja verde si algo de después se queda igual, [Descansar y ordenar mi día], [Solo añadir el descanso] y «Dejarlo como está».
+ * Sin pase NUNCA cambia nada de día ni se quita nada: el descanso entra a su hora y lo de después se corre. Sin consultas.
+ */
+export function HojaDespuesDelDescanso({ route, fase, conPase, titulo, introPropia, onAplicar, onCerrar }: { route: Route; fase: FaseDeDescanso; conPase: boolean; titulo?: string; /** HOY («Así queda tu tarde»): el texto de arriba es el que le han preparado, no el de E1, E2 y E3. */ introPropia?: boolean; onAplicar: (p: PlanAplicable) => void; onCerrar: () => void }) {
+  const caso: 'e1' | 'e2' | 'e3' = conPase ? (fase.orden.cabe ? 'e1' : 'e2') : fase.solo.cabe ? 'e1' : 'e3'
+  const plan = caso === 'e2' ? fase.orden : fase.solo
+  const tipo = plan.stop.descanso?.tipo ?? 'cafe'
+  // E3: con el pase habría que mover algo a otro día, y hoy todavía no se ha dicho.
+  const [conTarjetaDelPase] = useState(() => caso === 'e3' && fase.orden.mueve && !yaSalioElPaseHoy(route.id))
+  useEffect(() => {
+    if (!conTarjetaDelPase) return
+    try {
+      localStorage.setItem(claveDelPaseDeHoy(route.id), '1')
+    } catch {
+      /* sin espacio: sale otra vez, no pasa nada */
+    }
+  }, [conTarjetaDelPase, route.id])
+  const texto = introPropia ? plan.propuesta.intro : plan.textos.intro
+  const tarjetas = caso === 'e2' ? (fase.orden.propuesta.tarjetasDia ?? []) : []
+  return (
+    <HojaV2 onCerrar={onCerrar} etiqueta={titulo ?? '¿Cómo quieres descansar?'} fondo="#FBF3E2">
+      <div data-descanso-despues={caso} className="flex flex-col gap-3">
+        <Titulo texto={titulo ?? '¿Cómo quieres descansar?'} onCerrar={onCerrar} />
+        <div data-descanso-resumen className="flex items-center gap-3 rounded-[20px] px-3.5 py-3" style={{ background: 'linear-gradient(180deg,#FFFCF2,#FBF1DA)', border: '1.5px solid rgba(181,138,46,.55)' }}>
+          <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center" style={{ borderRadius: '50%', background: CIRCULO_ORO, boxShadow: 'inset 0 0 0 1px rgba(181,138,46,.5)', color: '#4A3510' }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d={ICONO_DESCANSO[tipo]} />
+            </svg>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span data-descanso-encabezado style={{ font: "400 21px/1.12 'Instrument Serif',serif" }}>{plan.textos.encabezado}</span>
+            {texto && <span data-descanso-intro className="text-[13.5px] font-medium leading-[1.35] text-[#1C2230]/85">{texto}</span>}
+          </span>
+        </div>
+        {caso !== 'e2' && plan.siguiente && (
+          <>
+            <span className="uppercase" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.55)' }}>Después sigues con</span>
+            <div data-descanso-siguiente="1"><TarjetaDelSitio t={plan.siguiente} sinFranja /></div>
+          </>
+        )}
+        {caso === 'e2' && tarjetas.length > 0 && (
+          <>
+            <span className="uppercase" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.55)' }}>{tarjetas.every((t) => t.aPendientes) ? 'Va a lugares pendientes' : tarjetas.some((t) => t.aPendientes || t.quitar) ? 'Sale de este día' : 'Pasa a otro día'}</span>
+            <TarjetasDeCambios tarjetas={tarjetas} franja={fase.orden.propuesta.franja ?? null} />
+          </>
+        )}
+        {conTarjetaDelPase && (
+          <div data-descanso-pase="1" className="flex items-center gap-3 rounded-2xl px-3.5 py-3 text-[13.5px] font-medium leading-[1.35] text-white" style={{ background: 'linear-gradient(160deg,#1C2230,#2A3350)' }}>
+            <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ border: '1.5px solid rgba(243,216,143,.7)', color: '#F3D88F' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+              </svg>
+            </span>
+            <span>
+              Con el <strong style={{ color: '#F3D88F' }}>{nombreDelPase(route.destination)}</strong>, ordenamos tu día para que te dé tiempo a todo.
+            </span>
+          </div>
+        )}
+        {caso === 'e2' ? (
+          <>
+            <button type="button" onClick={() => onAplicar(fase.orden)} data-propuesta-aplicar data-descanso-ordenar className="flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
+              Descansar y ordenar mi día
+            </button>
+            <button type="button" onClick={() => onAplicar(fase.solo)} data-descanso-solo className="flex min-h-12 items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold" style={BOTON_CLARO}>
+              Solo añadir el descanso
+            </button>
+            <EnlaceDejarlo onClick={onCerrar} datos={{ 'data-propuesta-dejar': '1' }} />
+          </>
+        ) : (
+          <div data-dos-botones className="grid grid-cols-2 gap-2.5">
+            <button type="button" onClick={() => onAplicar(fase.solo)} data-propuesta-aplicar className="flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
+              {plan.propuesta.boton ?? 'Descansar'}
+            </button>
+            <button type="button" onClick={onCerrar} data-propuesta-dejar="1" className="flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_CLARO}>
+              Dejarlo como está
+            </button>
+          </div>
+        )}
+      </div>
+    </HojaV2>
+  )
+}
+
+/**
+ * «Un descanso» de principio a fin: elegir → (si cambian las horas o algo no cabe) cómo queda (E1, E2 o E3) → `onHecho`. Lo usan DÍAS, «¿Qué hago ahora?» y «¿Cómo vais?».
  * `cambiando`: el descanso que se cambia (sale el viejo y entra el nuevo en su hueco).
+ * (V104d) Sin pase solo se añade (lo de después se corre; nada cambia de día); con pase, si no cabe todo, se ofrece ordenar el día o solo añadir el descanso.
  */
 export function FlujoDeDescanso({ route, day, hueco, cambiando, ahoraMin, desde, prefill, aLaHora, tituloDePropuesta, introDePropuesta, onHecho, onCerrar }: { route: Route; day: DayPlan; hueco: HuecoDeDescanso; cambiando?: string | null; /** (V94b) La hoja ya rellena. */ prefill?: { tipo: TipoDescanso; minutos: number }; /** (V94b) El descanso es para más tarde: a qué hora y en qué hueco, según lo que dure. Antes de guardar SIEMPRE se enseña cómo queda. */ aLaHora?: (minutos: number) => { inicio: number; indice: number }; tituloDePropuesta?: string; introDePropuesta?: (intro: string) => string; /** Desde HOY: la hora de ahora. */ ahoraMin?: number | null; /** La ubicación útil (HOY); sin ella, la parada de antes. */ desde?: Coordinates | null; onHecho: (p: PlanAplicable) => void; onCerrar: () => void }) {
   const enCoche = esDestinoDeCoche(route.destination)
   const ctx = useContexto(route, enCoche)
-  const [plan, setPlan] = useState<PlanAplicable | null>(null)
+  const conPase = usePasePintable() === 'con'
+  const [fase, setFase] = useState<FaseDeDescanso | null>(null)
   const anterior = cambiando ? (day.stops.find((s) => s.id === cambiando) ?? null) : null
   // Al cambiar, se calcula sobre el día SIN el descanso viejo.
   const base = useMemo(() => {
@@ -145,12 +265,14 @@ export function FlujoDeDescanso({ route, day, hueco, cambiando, ahoraMin, desde,
   const elegir = (d: DatosDelDescanso) => {
     const parada = paradaDeDescanso({ ...d, desde: deAntes?.coordinates ?? punto })
     const luego = aLaHora?.(d.minutos) ?? null
-    const p = planearEnHueco({ route: base.route, day: base.day, indice: luego ? luego.indice : puesto, antesDe: (base.hueco as HuecoDeDescanso).antesDe, comidas: (base.hueco as HuecoDeDescanso).comidas, stop: parada, ctx, ahoraMin, inicioFijo: luego?.inicio ?? null })
-    const propuesta = introDePropuesta ? { ...p.propuesta, intro: introDePropuesta(p.propuesta.intro) } : p.propuesta
-    const listo: PlanAplicable = { ...p, propuesta, ops: [...base.previas, ...p.propuesta.ops] }
-    if (p.preguntar || luego) setPlan(listo)
-    else onHecho(listo)
+    const pedido = { route: base.route, day: base.day, indice: luego ? luego.indice : puesto, antesDe: (base.hueco as HuecoDeDescanso).antesDe, comidas: (base.hueco as HuecoDeDescanso).comidas, stop: parada, ctx, ahoraMin, inicioFijo: luego?.inicio ?? null }
+    const orden = aplicable(planearEnHueco(pedido), base.previas, introDePropuesta)
+    const solo = aplicable(planearEnHueco({ ...pedido, soloAnadir: true }), base.previas, introDePropuesta)
+    // Lo que se guardaría sin preguntar: con pase y sin sitio, lo ordenado; en el resto, solo añadir.
+    const queSeGuarda = conPase && !orden.cabe ? orden : solo
+    if (queSeGuarda.preguntar || luego) setFase({ solo, orden })
+    else onHecho(queSeGuarda)
   }
-  if (plan) return <HojaPropuesta titulo={tituloDePropuesta ?? 'Un descanso'} propuestas={[plan.propuesta]} indice={0} onOtra={() => undefined} onAplicar={() => onHecho(plan)} onCerrar={onCerrar} />
+  if (fase) return <HojaDespuesDelDescanso route={base.route} fase={fase} conPase={conPase} titulo={tituloDePropuesta} introPropia={Boolean(introDePropuesta)} onAplicar={onHecho} onCerrar={onCerrar} />
   return <HojaUnDescanso route={route} day={day} desde={punto} inicial={anterior} prefill={prefill} onElegir={elegir} onCerrar={onCerrar} />
 }

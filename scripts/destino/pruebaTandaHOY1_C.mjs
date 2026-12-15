@@ -192,7 +192,7 @@ if (PARTE === 'todas' || PARTE === '2') {
       // (V74) Desde la V55 la hoja de propuesta no tiene bloque de resumen: una tarjeta por sitio (`data-tarjeta-del-sitio`) con a dónde va.
       const sale = await texto(ev, '[data-cambiar-hoja=propuesta]')
       const entra = sale
-      debe(/Haría/.test(sale) && !/Casa-Museo César Manrique/.test(sale), `lanzarote: C14 «Sale» las paradas al aire libre con lluvia (Haría…), no el museo (sale «${sale}»)`)
+      debe(/Haría/.test(sale) && !/Casa-Museo César Manrique\b[^]*?(A Lugares pendientes|Pasa al)/.test(sale.replace(/Sigue igual:.*$/, "")), `lanzarote: C14 «Sale» las paradas al aire libre con lluvia (Haría…), no el museo (sale «${sale}»)`)
       debe(/Fundación|Campesino|Castillo/.test(entra), `lanzarote: C14 «Entra» un sitio a cubierto cerca (sale «${entra}»)`)
       debe(/Usar el plan de lluvia/.test(await texto(ev, '[data-cambiar-hoja=propuesta]')) && /Ver otra opción/.test(await texto(ev, '[data-cambiar-hoja=propuesta]')) && /Dejarlo como está/.test(await texto(ev, '[data-cambiar-hoja=propuesta]')) && !/Aplicar|Volver a mi ruta original/.test(await texto(ev, '[data-cambiar-hoja=propuesta]')), 'lanzarote: 32 [Usar el plan de lluvia] · [Ver otra opción] (hoy toca descansar) · «Dejarlo como está» (V43: sin Aplicar ni «Volver a mi ruta original»)')
       debe(JSON.stringify((await dia(ev, 2)).stops) === JSON.stringify(antes.stops), 'lanzarote: ver la alternativa NO cambia el día (nada se mueve solo)')

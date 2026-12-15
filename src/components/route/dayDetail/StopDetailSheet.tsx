@@ -32,7 +32,7 @@ import { useActividadesCerca } from '../../../lib/civitatis'
 import { Icono } from '../../ui/Icono'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { MeGusta } from '../../ui/MeGusta'
-import { horarioDeParada, normalizaNombre, textoDelSitio, useAbierto24h, useDatosDeHorario, useHorarioDeParadas } from '../../../lib/horarioDeParada'
+import { horarioDeParada, normalizaNombre, textoDelSitio, useAbierto24h, useAbiertoSiempre, useDatosDeHorario, useHorarioDeParadas } from '../../../lib/horarioDeParada'
 import { textoDeLaOtraTemporada } from '../../../../shared/routeEngine/horarioDeLaFecha.js'
 import { etiquetaDeHorario } from '../../../lib/etiquetaHorario'
 import { FotoCredito } from '../../ui/FotoCredito'
@@ -376,6 +376,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
   const etiquetaReloj = etiquetaDeHorario(horario)
   // (Tanda 10N8 §8b-g) «Abierto 24 h» en verde: solo si el dato del sitio lo dice y no tiene horario.
   const esAbierto24h = useAbierto24h(city)
+  const esAbiertoSiempre = useAbiertoSiempre(city)
   const abierto24h = Boolean(stop) && !etiquetaReloj && !stop?.isFreeTour && !stop?.isBreak && !stop?.isFreeWalk && esAbierto24h(stop?.name ?? '')
   // (Tanda 10N8 §8b-g) Si el nombre ocupa una línea, las etiquetas van una debajo de otra; si ocupa dos o más, en una sola fila.
   const nombreRef = useRef<HTMLHeadingElement | null>(null)
@@ -582,6 +583,15 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                             <path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
                           </svg>
                           Abierto 24 h
+                        </Pildora>
+                      )}
+                      {/* (V104d) Un sitio sin horario que no cierra (plaza, mirador, barrio, pueblo) lo dice en verde, igual que su tarjeta de DÍAS. */}
+                      {!abierto24h && !etiquetaReloj && stop && esAbiertoSiempre(stop) && (
+                        <Pildora tono="verde" datos="horario">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+                            <path d="M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
+                          </svg>
+                          Abierto siempre
                         </Pildora>
                       )}
                       {stop.durationMinutes > 0 && (

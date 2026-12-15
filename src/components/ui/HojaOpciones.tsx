@@ -1,5 +1,5 @@
 import { tituloDeHoja } from './tituloDeHoja'
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useArrastreParaCerrar } from './Hoja'
 import { CruzDeHoja } from './CruzDeHoja'
@@ -18,7 +18,7 @@ import { FONDO_DE_HOJA } from './fondoDeHoja'
  *
  * USO
  *   <HojaOpciones etiqueta="Parada" titulo="Fontana di Trevi" onCerrar={cerrar} datos="parada">
- *     <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.cambiar} titulo="Cambiar parada" linea="Elige otro sitio para este hueco" flecha onClick={…} />
+ *     <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.cambiar} titulo="Cambiar parada" linea="Elige otro sitio" flecha onClick={…} />
  *     <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.arriba} titulo="Mover antes" linea="Ya es la primera del día" deshabilitada />
  *     <OpcionTarjeta tono="rojo" icono={ICONOS_OPCION.papelera} titulo="Quitar parada" linea="Sale de tu ruta. Puedes deshacerlo" peligro onClick={…} />
  *   </HojaOpciones>
@@ -59,6 +59,20 @@ export const ICONOS_OPCION = {
   /** (10S7) «Reorganizar este día» (Piezas/Reorganizar R4): dos flechas en sentidos contrarios. */
   reorganizar: 'M4 8h10l3-3 3 3M20 16H10l-3 3-3-3M17 5v6M7 13v6',
 } as const
+
+/**
+ * (V104d, P4) La foto pequeña junto al título: SOLO con una foto de verdad. Sin foto (`null`, `undefined` o una dirección que no carga) no sale ningún cuadrito: nunca el degradado vacío.
+ * (Estaba en «Añadir» entre dos paradas —siempre vacío—, en la hoja de una parada sin foto y en «¿De qué sitio es esta foto?».)
+ */
+function FotoDeLaHoja({ foto }: { foto?: string | null }) {
+  const [fallo, setFallo] = useState<string | null>(null)
+  if (!foto || fallo === foto) return null
+  return (
+    <span data-hoja-opciones-foto="foto" aria-hidden="true" style={{ flex: 'none', width: 56, height: 56, borderRadius: 16, overflow: 'hidden', background: '#E9DFC8', boxShadow: '0 8px 14px -8px rgba(28,34,48,.6),0 0 0 2px #FFFDF8' }}>
+      <img src={foto} alt="" loading="lazy" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={() => setFallo(foto)} />
+    </span>
+  )
+}
 
 export function HojaOpciones({
   etiqueta,
@@ -123,12 +137,8 @@ export function HojaOpciones({
         </span>
         {/* (V81) Título y cabecera juntos: con el teclado del iPhone abierto se quedan fijos arriba y la lista se desliza debajo (regla en index.css). */}
         <div data-hoja-cabecera="1" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: foto !== undefined ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 6 }}>
-            {foto !== undefined && (
-              <span data-hoja-opciones-foto={foto ? 'foto' : 'sin'} aria-hidden="true" style={{ flex: 'none', width: 56, height: 56, borderRadius: 16, overflow: 'hidden', background: 'linear-gradient(160deg,#C8B79A,#8A7A5A)', boxShadow: '0 8px 14px -8px rgba(28,34,48,.6),0 0 0 2px #FFFDF8' }}>
-                {foto && <img src={foto} alt="" loading="lazy" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />}
-              </span>
-            )}
+          <div style={{ display: 'flex', alignItems: foto ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 6 }}>
+            <FotoDeLaHoja foto={foto} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1, textAlign: 'left' }}>
               {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>}
               <span data-hoja-opciones-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(30), textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>

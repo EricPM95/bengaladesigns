@@ -25,6 +25,8 @@ export interface CardMeta {
   text: string
   /** Aviso (cerrado, temporada…): en rojo, en la misma línea. */
   warn?: boolean
+  /** (V104d) Buena noticia («Abierto siempre»): en verde (el mismo verde de las etiquetas de la ficha). */
+  bien?: boolean
 }
 
 interface TrazoCardProps {
@@ -139,7 +141,7 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
               <span
                 key={`${item.text}-${index}`}
                 className={`flex items-center gap-1 text-[11px] leading-[1.3] max-[479px]:text-[10px] ${item.warn ? 'text-accent-red' : night ? '' : 'text-text/60'}`}
-                style={item.warn ? undefined : { color: ink2 }}
+                style={item.warn ? undefined : item.bien ? { color: '#2B7F45', fontWeight: 600 } : { color: ink2 }}
               >
                 {item.icon && <Icon d={KIND_ICON[item.icon]} />}
                 {item.text}

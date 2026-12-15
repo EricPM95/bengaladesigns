@@ -73,11 +73,24 @@ const nombresConMas = (nombres: string[], cuantos = 2): string => {
 
 /** Las tarjetas de una propuesta, de sus operaciones. Primero lo que cambia de sitio o de día; al final lo que solo se corre de hora. */
 export function tarjetasDePropuesta(p: Propuesta, route: Route): TarjetaDePropuesta[] {
-  if (p.tarjetasDia && p.tarjetasDia.length > 0) return p.tarjetasDia
-  if (p.tarjetaDia) return [p.tarjetaDia]
+  return calcularTarjetas(p, route).tarjetas
+}
+
+/**
+ * (V104d, P3) Cuántos sitios de la propuesta solo cambian de HORA dentro del mismo día. **Nunca llevan tarjeta** (la regla de TODA `HojaPropuesta`): la hoja los cuenta en una línea (`lineaDeCorridas`).
+ * Las propuestas que traen sus tarjetas ya hechas (`tarjetasDia`: el descanso y «añadir») llevan esa línea dentro de su propio texto.
+ */
+export function corridasDePropuesta(p: Propuesta, route: Route): number {
+  return calcularTarjetas(p, route).corridas
+}
+export const lineaDeCorridas = (n: number): string | null => (n <= 0 ? null : n === 1 ? 'Otro sitio cambia de hora, el mismo día.' : `Otros ${n} sitios cambian de hora, el mismo día.`)
+
+function calcularTarjetas(p: Propuesta, route: Route): { tarjetas: TarjetaDePropuesta[]; corridas: number } {
+  if (p.tarjetasDia && p.tarjetasDia.length > 0) return { tarjetas: p.tarjetasDia, corridas: 0 }
+  if (p.tarjetaDia) return { tarjetas: [p.tarjetaDia], corridas: 0 }
   const dias = new Map(route.days.map((d) => [d.id, d]))
   const hoy = dias.get(p.ops[0]?.dia ?? '') ?? null
-  if (!hoy) return []
+  if (!hoy) return { tarjetas: [], corridas: 0 }
   const hoyCuadrado = cuadradoDelDia(route, hoy)
   const etiquetaHoy = semanaDelDia(route, hoy)
   const base = (parada: Stop | null, nombre: string, ciudad: string): TarjetaDePropuesta => ({ nombre, fotoUrl: parada?.photoUrl || parada?.fixedPhotoUrl || '', cuando: '', semanaCorta: '', numero: '', destino: '', diaDeHoy: etiquetaHoy, ...(parada ? { parada, ciudad } : {}) })
@@ -173,7 +186,9 @@ export function tarjetasDePropuesta(p: Propuesta, route: Route): TarjetaDePropue
   }
   // (V69) Un mismo sitio, UNA sola tarjeta (Piazza Navona de día y de noche): gana la primera (la principal).
   const vistos = new Set<string>()
-  const todas = [...principales, ...corridas].filter((t) => {
+  // (V104d, P3) Los que solo cambian de hora (`corridas`) NO llevan tarjeta: la hoja los cuenta en una línea.
+  const contadas = corridas.filter((t) => !principales.some((x) => !x.comida && !t.comida && claveDeSitio(x.nombre) === claveDeSitio(t.nombre))).length
+  const todas = principales.filter((t) => {
     if (t.comida) return true
     const k = claveDeSitio(t.nombre)
     if (vistos.has(k)) return false
@@ -184,9 +199,9 @@ export function tarjetasDePropuesta(p: Propuesta, route: Route): TarjetaDePropue
   // no enseñamos horas, cada uno va a su ritmo. Si no quedara ninguna, se dejan todas (una hoja sin nada que enseñar). La hoja de Reorganizar (`cambiosDeReorganizar`) no se toca: ver DECISIONES_V66.
   if (todas.length > MUCHOS_CAMBIOS) {
     const losQueCuentan = todas.filter((t) => t.aPendientes || t.quitar || Boolean(t.destino))
-    if (losQueCuentan.length > 0) return losQueCuentan
+    if (losQueCuentan.length > 0) return { tarjetas: losQueCuentan, corridas: contadas }
   }
-  return todas
+  return { tarjetas: todas, corridas: contadas }
 }
 const MUCHOS_CAMBIOS = 3
 
@@ -196,18 +211,32 @@ export function franjaDePropuesta(p: Propuesta, route?: Route | null): string | 
   // (V69) La franja nombra lo que de verdad sigue igual («Sigue igual: Timanfaya, los Jameos del Agua y 2 más») y solo si queda algo: las paradas del día que ninguna operación toca.
   const dia = route?.days.find((d) => d.id === p.ops[0]?.dia)
   if (!dia) return `Sigue igual: ${p.mantiene.titulo}`
+  // (V104d, P3) NUNCA nombra lo que va ANTES del cambio: solo lo de después del primer sitio que cambia (si no hay nada así, no sale).
   const tocadas = new Set<string>()
+  let corte = Infinity
+  const marca = (id: string, indice?: number) => {
+    tocadas.add(id)
+    const i = indice ?? dia.stops.findIndex((x) => x.id === id)
+    if (i >= 0) corte = Math.min(corte, i)
+  }
   for (const op of p.ops) {
-    if (op.t === 'sacar' || op.t === 'meter' || op.t === 'sobra_meter') tocadas.add(op.stop.id)
-    else if (op.t === 'campo' && op.dia === dia.id) tocadas.add(op.id)
-    else if (op.t === 'paradas' && op.dia === dia.id) {
+    if (op.dia !== dia.id && op.t !== 'sacar' && op.t !== 'meter' && op.t !== 'sobra_meter') continue
+    if (op.t === 'sacar' || op.t === 'meter' || op.t === 'sobra_meter') {
+      tocadas.add(op.stop.id)
+      if (op.dia === dia.id) corte = Math.min(corte, op.t === 'sobra_meter' ? dia.stops.findIndex((x) => x.id === op.stop.id) : op.indice >= 0 ? op.indice : dia.stops.findIndex((x) => x.id === op.stop.id))
+    } else if (op.t === 'campo') marca(op.id)
+    else if (op.t === 'paradas') {
       const antes = new Map(op.antes.stops.map((s) => [s.id, s]))
       const despues = new Map(op.despues.stops.map((s) => [s.id, s]))
-      for (const s of op.antes.stops) if (!despues.has(s.id) || despues.get(s.id)?.time !== s.time) tocadas.add(s.id)
+      for (const s of op.antes.stops) if (!despues.has(s.id) || despues.get(s.id)?.time !== s.time) marca(s.id)
       for (const s of op.despues.stops) if (!antes.has(s.id)) tocadas.add(s.id)
+      // Una parada que entra: lo que va delante de ella no cambia, lo de detrás sí puede.
+      const nueva = op.despues.stops.findIndex((s) => !antes.has(s.id))
+      if (nueva >= 0) corte = Math.min(corte, nueva)
     }
   }
-  const quedan = dia.stops.filter((s) => esVisita(s) && !s.saltada && !s.checkedInAt && !tocadas.has(s.id)).map(nombreDe)
+  if (!Number.isFinite(corte)) corte = 0
+  const quedan = dia.stops.filter((s, i) => i >= corte && esVisita(s) && !s.saltada && !s.checkedInAt && !tocadas.has(s.id)).map(nombreDe)
   return quedan.length > 0 ? `Sigue igual: ${nombresConMas(quedan)}` : null
 }
 
@@ -250,9 +279,16 @@ const franjaDelDia = (m: number | null): string => (m == null ? 'ese día' : m <
 function franjaVerde(route: Route, cambiados: Set<string>, cambios: DiaDespues[], ordenCambiado: Set<string>): string | null {
   const partes: string[] = []
   const dias = new Map(route.days.map((d) => [d.id, d]))
+  // (V104d, P3) La franja nunca nombra lo que va ANTES del primer cambio de su día: se cuenta desde la hora del primer sitio que cambia.
+  const corteDe = (c: DiaDespues): number => {
+    const t = c.despues.stops.filter((s) => cambiados.has(`sitio:${clave(s)}`)).map((s) => minDe(s.time)).filter((x): x is number => x != null)
+    return t.length > 0 ? Math.min(...t) : -1
+  }
   for (const c of cambios) {
     const antes = dias.get(c.dayId)
+    const corte = corteDe(c)
     for (const m of c.despues.meals) {
+      if (corte < 0 || (minDe(m.time) ?? -1) < corte) continue
       const nombre = m.chosenRestaurant?.name
       if (!nombre || (m.mealTime !== 'dinner' && m.mealTime !== 'lunch')) continue
       const a = minDe(antes?.meals.find((x) => x.mealTime === m.mealTime)?.time)
@@ -261,13 +297,15 @@ function franjaVerde(route: Route, cambiados: Set<string>, cambios: DiaDespues[]
       partes.push(`tu ${m.mealTime === 'dinner' ? 'cena' : 'comida'} ${lugarCon('en', nombre)}`)
     }
   }
-  const hayReservas = cambios.some((c) => (c.despues.stops ?? []).some((s) => (s.reservedId || s.isFreeTour) && !cambiados.has(`sitio:${clave(s)}`)))
+  const hayReservas = cambios.some((c) => { const corte = corteDe(c); return corte >= 0 && (c.despues.stops ?? []).some((s) => (s.reservedId || s.isFreeTour) && !cambiados.has(`sitio:${clave(s)}`) && (minDe(s.time) ?? -1) > corte) })
   if (hayReservas) partes.push('tus reservas')
   if (partes.length > 0) return `Sigue igual: ${partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`}`
   const quedan: string[] = []
   for (const c of cambios) {
     if (ordenCambiado.has(c.dayId)) continue
-    for (const s of c.despues.stops) if (esSitio(s) && !s.checkedInAt && !cambiados.has(`sitio:${clave(s)}`)) quedan.push(nombreDe(s))
+    const corte = corteDe(c)
+    if (corte < 0) continue
+    for (const s of c.despues.stops) if (esSitio(s) && !s.checkedInAt && !cambiados.has(`sitio:${clave(s)}`) && (minDe(s.time) ?? -1) > corte) quedan.push(nombreDe(s))
   }
   return quedan.length > 0 ? `Sigue igual: ${nombresConMas(quedan)}` : null
 }

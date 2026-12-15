@@ -137,7 +137,7 @@ try {
   const sin = await paradas(3)
   debe(!sin.some((p) => p.n === 'Arco de Constantino'), '1b', 'la parada se ha quitado enseguida')
   const t1 = await toast()
-  debe(t1 === 'Quitada de tu ruta: Arco de Constantino', '1b', `el aviso de abajo: «${t1}»`)
+  debe(t1 === 'Eliminado de tu ruta: Arco de Constantino', '1b', `el aviso de abajo: «${t1}»`)
   await cap('parada_normal_quitada')
   await flow('f.undo(); return true')
   await esp(600)
@@ -181,7 +181,7 @@ try {
   debe(!(await paradas(3)).some((p) => p.n === 'Coliseo'), '1c', 'sale de la ruta')
   const r1 = await store("return s.reservations.map((x) => ({ id: x.id, fuera: Boolean(x.fueraDeRuta), time: x.time }))")
   debe(r1.length === 1 && r1[0].id === 'res-col' && r1[0].fuera, '1c', `la entrada SE QUEDA en RESERVAS, marcada fuera de la ruta (${JSON.stringify(r1)})`)
-  debe((await toast()) === 'Quitada de tu ruta: Coliseo', '1c', `y el aviso de abajo: «${await toast()}»`)
+  debe((await toast()) === 'Eliminado de tu ruta: Coliseo', '1c', `y el aviso de abajo: «${await toast()}»`)
   await cap('entrada_solo_de_la_ruta')
   // RESERVAS
   await modo('bookings')

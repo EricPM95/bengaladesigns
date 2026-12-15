@@ -291,7 +291,7 @@
 
 ### 4.3 Un descanso
 - Las líneas de cada opción (ya decididas):
-  - «Tómate un café, un helado o algo rápido para coger fuerzas.»
+  - «Tómate un café o un helado. Te enseñamos los sitios abiertos cerca cuando llegues.» (V104d, Eric; antes «…algo rápido para coger fuerzas»)
   - «Relájate el tiempo que necesites en tu alojamiento.»
   - «Siéntate a la sombra y disfruta del ambiente.»
   - «Un rato de sol y mar antes de seguir.»
