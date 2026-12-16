@@ -34,7 +34,7 @@ console.log('1. El código')
   // (V49, 24-nov) La hora de una EXCURSIÓN es opcional (no se inventa); en el resto, [Guardar] sigue pidiendo una hora válida elegida.
   debe(/const ready = Boolean\(resolvedDay && \(validTime \|\| isExcursion\)\)/.test(add), 'b5', '[Guardar] sigue pidiendo una hora válida elegida (salvo la excursión, V49)')
   const hora = sinComentarios(leerArchivo('src/components/ui/HojaDeHora.tsx'))
-  debe(/onElegir\(valida && !tocada\.current \? valida : elegidaRef\.current\)/.test(hora) && /cerrarSinGuardar/.test(hora), 'b6', '(V55, sustituye a V49/V50) el ✓ guarda la hora que se ve, la haya movido o no; tocar fuera cierra sin guardar')
+  debe(/* (V103l) si la hora traída no está en la rueda (tope de la última entrada), se guarda la que se ve */ /onElegir\(valida && !tocada\.current && \(!items\?\.length \|\| items\.includes\(valida\)\) \? valida : elegidaRef\.current\)/.test(hora) && /cerrarSinGuardar/.test(hora), 'b6', '(V55, sustituye a V49/V50) el ✓ guarda la hora que se ve, la haya movido o no; tocar fuera cierra sin guardar')
 }
 
 console.log('2. La hoja de la entrada en la app')

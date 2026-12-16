@@ -67,10 +67,11 @@ console.log('Mapas')
 {
   const v = leer('src/components/route/RouteView.tsx')
   ok(/const mapHidden = mode === 'today' \|\|/.test(v), '2a HOY lleva el mapa grande (mapHidden no incluye mode === \'today\')')
+  // (V104f) `exploreSinMapa`: la primera pantalla de EXPLORAR (las tarjetas de categorías) no lleva mapa.
   // El mapa de los demás modos sigue como estaba: solo se esconde en los casos de siempre.
   const linea = (v.match(/const mapHidden = .*/) ?? [''])[0]
   const resto = linea.replace("mode === 'today' || ", '')
-  ok(resto === "const mapHidden = (canCollapseMap && mapCollapsed) || (dayDetailOpen && dayOverlayOpen) || (mode === 'explore' && exploreFullScreen) || (mode === 'route' && destinationOverlayOpen)", `2b el mapa de RUTA, DÍAS, EXPLORAR o RESERVAS ha cambiado: ${resto}`)
+  ok(resto === "const mapHidden = (canCollapseMap && mapCollapsed) || (dayDetailOpen && dayOverlayOpen) || (mode === 'explore' && exploreFullScreen) || exploreSinMapa || (mode === 'route' && destinationOverlayOpen)", `2b el mapa de RUTA, DÍAS, EXPLORAR o RESERVAS ha cambiado: ${resto}`)
   ok(/const canCollapseMap = mode === 'days' \|\| mode === 'explore'/.test(v), '2c el botón de ocultar mapa ha cambiado')
   ok(/const showRouteStyleMap = mode === 'route'/.test(v), '2d el mapa de RUTA ha cambiado')
   ok(/\{mode === 'today' && <HoyView/.test(v), '2e HOY ya no se pinta en su pestaña')

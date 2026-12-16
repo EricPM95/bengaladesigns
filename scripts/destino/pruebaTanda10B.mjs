@@ -111,7 +111,7 @@ console.log('3. El mapa de RUTA')
   debe(mapa(null, { info: null }).markers.length === 1 && !mapa(null).markers.some((x) => /^[0-9]+$/.test(String(x.number)) && x.number > 0), 'mapa10c', 'sin datos de llegada, solo la ciudad; y nunca paradas numeradas')
   const vista = leer('src/components/route/RouteView.tsx')
   debe(/<MapaDeRuta route=\{route\} centro=\{cityCenter\} \/>/.test(vista), 'mapa', 'la pestaña RUTA, con un solo destino, pinta el mapa nuevo')
-  const bloqueRuta = vista.slice(vista.indexOf('showRouteStyleMap ? ('), vista.indexOf("mode === 'explore' && exploreMarkers === null"))
+  const bloqueRuta = vista.slice(vista.indexOf('showRouteStyleMap ? ('), vista.indexOf("mode === 'explore' && exploreMarkers !== null"))
   debe(bloqueRuta.length > 100 && !/buildCombinedDaysMarkers/.test(bloqueRuta) && /buildCombinedDaysMarkers\(route\.days, activeDayId\)/.test(vista), 'mapa', 'RUTA ya no usa los marcadores de las paradas; DÍAS sigue con los suyos (no se toca)')
 }
 

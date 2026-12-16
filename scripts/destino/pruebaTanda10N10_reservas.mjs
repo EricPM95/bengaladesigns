@@ -303,6 +303,9 @@ if (process.env.SIN_GRATIS !== '1') {
     // (10N11 §2) Ya no hay caja del pase en la tarjeta: la línea gris con su candado, con o sin zona.
     const caja = await ev("document.querySelector('[data-candado=\"alojamiento-zona\"]') ? 'caja' : null")
     debe(!caja, '7c', '(10N11) sin la caja vieja del pase en la tarjeta del alojamiento')
+    // (V105c §2) El bloque cerrado ya no lleva la línea del pase: se abre para verla.
+    await ev("(() => { const b = document.querySelector('[data-blk=\"aloj\"]'); if (!b.querySelector('[data-linea-pase]')) (b.querySelector('[data-cabecera-bloque]') ?? b.firstElementChild).click(); return true })()")
+    await a.esp(900)
     const linea = await ev("document.querySelector('[data-blk=\"aloj\"] [data-linea-pase]')?.innerText.replace(/\\s+/g, ' ') ?? null")
     debe(Boolean(linea) && /adaptamos tus días a donde duermes/.test(linea), '7c', `la línea gris del pase en la tarjeta (${linea})`)
     await a.captura(foto('11_caja_pase_con_zona'))

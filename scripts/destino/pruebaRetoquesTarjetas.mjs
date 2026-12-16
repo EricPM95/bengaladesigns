@@ -52,7 +52,7 @@ try {
   const conector = leer('src/components/route/dayDetail/StopConnector.tsx')
   debe(!/llegada=|llegada_texto|Abrir en Maps/.test(conector), 'T6', 'StopConnector ya no pinta la llegada ni «Abrir en Maps»')
   const ficha = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
-  debe(/stop\?\.llegadaTexto/.test(ficha) && /Última entrada \$\{horario\.ultimaEntrada\}/.test(ficha), 'T7', 'la nota de llegada va a los tips de la ficha y la última entrada al horario de la ficha')
+  debe(/stop\?\.llegadaTexto/.test(ficha) && /* (V104f) la última entrada va en la caja de horario */ /ultimaEntrada: horario\.ultimaEntrada/.test(ficha) && /Última entrada a las/.test(leer('src/components/route/dayDetail/FichaPiezas.tsx')), 'T7', 'la nota de llegada va a los tips de la ficha y la última entrada al horario de la ficha')
 
   // ── 2. El horario de la tarjeta ──
   const tr = (...tramos) => ({ abre: tramos[0][0], cierra: tramos.at(-1)[1], ultimaEntrada: '17:30', cerrado: false, tramos: tramos.map(([abre, cierra]) => ({ abre, cierra })), texto: 'Abre …' })

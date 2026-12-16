@@ -260,7 +260,7 @@ const recorrer = (carpeta, salida = []) => {
     const d1 = plan.days.find((d) => d.curatedDay?.id === 'D1')
     debe(Boolean(d1), '7 no cabe', `Viaje ${n}: no sale el D1`)
     const filas = d1?.escritoRows ?? []
-    for (const nombre of ['Coliseo', 'Foro Romano y Palatino', 'Panteón', 'Piazza Navona', 'Altar de la Patria', 'Arco de Constantino']) debe(filas.some((r) => r.lugar === nombre), '7 imprescindible', `Viaje ${n}: el D1 ya no lleva ${nombre}`)
+    for (const nombre of ['Coliseo', 'Foro Romano y Palatino', 'Panteón', 'Piazza Navona', 'Altar de la Patria', 'Arco de Constantino']) debe(filas.some((r) => r.lugar === nombre) || /* (V103l) Free Tour sin repetir: lo que se ve en él sale del día, y queda anotado. */ (filas.some((r) => r.tipo === 'tour') && (d1?.escritoLog ?? []).some((l) => l.lugar === nombre && /Lo ves en el Free Tour/.test(l.causa ?? ''))), '7 imprescindible', `Viaje ${n}: el D1 ya no lleva ${nombre}`)
     debe(filas.some((r) => r.tipo === 'tour' && r.hora === (n === 11 ? '19:00' : '21:00')), '7 free tour', `Viaje ${n}: el Free Tour de la noche no está a su hora`)
   }
 }

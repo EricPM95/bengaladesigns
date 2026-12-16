@@ -71,6 +71,11 @@ export async function crearViajeEntero(app, { destino, origen, diaIni = 15, diaF
   anota('[Ir en … · Continuar] y llega a las fechas', await avanzar('/Continuar/', "/¿Cuándo llegas/.test(document.body.innerText)"))
   await app.esp(900)
   const clicDia = (n) => ev(`(() => { const c = document.querySelector('[data-trazo-calendar]'); const b = Array.from((c || document).querySelectorAll('button')).find((x) => x.innerText.trim() === '${n}' && !x.disabled && x.getBoundingClientRect().width > 0); if (!b) return false; b.click(); return true })()`)
+  // Si el día de salida ya ha pasado este mes (o es hoy y está apagado), se pasa al mes siguiente: la prueba no depende de la fecha en que se corre.
+  if (await ev(`(() => { const c = document.querySelector('[data-trazo-calendar]'); const b = Array.from((c || document).querySelectorAll('button')).find((x) => x.innerText.trim() === '${diaIni}'); return !b || b.disabled })()`)) {
+    await ev(`document.querySelector('[data-trazo-calendar] [aria-label="Mes siguiente"]')?.click()`)
+    await app.esp(700)
+  }
   anota(`se tocan los días ${diaIni} y ${diaFin}`, (await clicDia(diaIni)) && (await clicDia(diaFin)))
   await app.esp(700)
   await foto('03_fechas')

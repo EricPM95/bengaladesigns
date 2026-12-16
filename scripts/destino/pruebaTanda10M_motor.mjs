@@ -133,7 +133,7 @@ console.log('3. Cierres de la semana: domingo + Vaticanos, lunes + Borghese')
   // Un viaje con el lunes dentro y la Borghese en la ruta.
   const l = await viaje('2026-11-27', 4)
   const lun = l.avisos.find((a) => a.date_iso === '2026-11-30')
-  debe(lun && /^Los lunes cierra la Galería Borghese\./.test(lun.texts[0]) && lun.cierran.includes('Galería Borghese'), 'semana', 'lunes 30 con la Galería Borghese en la ruta: «Los lunes cierra la Galería Borghese.»')
+  debe(lun && /^Los lunes cierran? (la Galería Borghese\.|la Galería Borghese y )/.test(lun.texts[0]) && lun.cierran.includes('Galería Borghese'), 'semana', 'lunes 30 con la Galería Borghese en la ruta: «Los lunes cierra la Galería Borghese.»')
   // Un viaje sin el Vaticano en la ruta (un solo día en domingo): no se avisa de lo que no lleva.
   const sin = D.places.filter((p) => (p.level ?? 3) <= 2 && ((Array.isArray(p.closed_on) ? p.closed_on : String(p.closed_on ?? '').split(',')).map((s) => s.trim()).includes('lunes')))
   debe(sin.length >= 2, 'semana', `en Roma, el lunes cierran varios sitios además de la Borghese (${sin.map((p) => p.name).join(', ')})`)

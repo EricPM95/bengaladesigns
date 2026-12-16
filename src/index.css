@@ -28,6 +28,11 @@
 .zona-toque.zt-sin-y::after {
   height: 100%;
 }
+/* La flechita de plegar la pestaña mide 29 px: su zona de toque llega a 44 creciendo SOLO hacia abajo (arriba está el botón de aviso y no se le quita toque). No cambia nada a la vista. */
+[data-pestana-plegar].zona-toque::after {
+  top: 0;
+  transform: translate(-50%, 0);
+}
 
 
 :root {

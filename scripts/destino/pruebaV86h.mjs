@@ -154,7 +154,7 @@ async function parteReorg() {
   }
   // B. El mismo viaje en fechas futuras: aceptar una vez deja el viaje estable.
   {
-    const { a, ev } = await abrirLanza({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2026-12-10', fechas: { inicio: '2026-12-10', fin: '2026-12-14', dias: 5 } })
+    const { a, ev } = await abrirLanza({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2027-12-10', fechas: { inicio: '2027-12-10', fin: '2027-12-14', dias: 5 } })
     try {
       await colaVacia(ev)
       await ev(`(async () => { const st = ${R}; st.setState({ route: { ...st.getState().route, arrivalFlightTime: '08:30', departureFlightTime: '18:05' } }); return true })()`)

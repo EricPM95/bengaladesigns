@@ -63,7 +63,7 @@ const hColInvierno = horarioDeParada({ hoursData: datosDe(coliseo) }, '2027-12-1
 debe(hColInvierno && hColInvierno.texto !== hCol.texto && /Última entrada/.test(hColInvierno.texto), 'A1 temporada', `el Coliseo en diciembre debería tener otro horario que en julio (${hColInvierno?.texto})`)
 const conVarios = lugares.map((p) => ({ p, h: horarioDeParada({ hoursData: datosDe(p) }, INICIO) })).find(({ h }) => h && h.tramos.length >= 2)
 debe(Boolean(conVarios) && / y \d{1,2}:\d{2} – \d{1,2}:\d{2}/.test(conVarios?.h.texto ?? ''), 'A1 varios tramos', `ningún lugar con dos tramos da «Abre 9:00 – 13:00 y 15:00 – 19:00» (${conVarios?.h.texto})`)
-const sinEntrada = lugares.map((p) => ({ p, h: horarioDeParada({ hoursData: datosDe(p) }, INICIO) })).find(({ p, h }) => h && !h.cerrado && !h.ultimaEntrada && !datosDe(p).last_entry)
+const sinEntrada = lugares.map((p) => ({ p, h: horarioDeParada({ hoursData: datosDe(p) }, INICIO) })).find(({ p, h }) => h && !h.cerrado && h.tramos.length === 1 && !h.ultimaEntrada && !datosDe(p).last_entry)
 debe(Boolean(sinEntrada) && !/Última entrada/.test(sinEntrada.h.texto) && /^Abre \d{1,2}:\d{2} – \d{1,2}:\d{2}$/.test(sinEntrada.h.texto), 'A1 sin última entrada', `un lugar sin última entrada en los datos debería dar solo «Abre 9:00 – 19:15» (${sinEntrada?.h.texto})`)
 
 // ── A2. Cerrado ese día ──

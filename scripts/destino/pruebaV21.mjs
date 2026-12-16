@@ -38,7 +38,13 @@ console.log('1. Los datos: actividades y hoteles')
   for (const [nombre, p] of [['Roma', roma], ['Lanzarote', lz]]) {
     const a = p.actividades
     debe(a.length >= 5 && a.length <= 7, 'actividades', `${nombre}: entre 5 y 7 actividades (${a.length})`)
-    debe(a.every((x, i) => i === 0 || a[i - 1].opiniones >= x.opiniones), 'orden', `${nombre}: de la más popular a la menos (por opiniones: ${a.map((x) => x.opiniones).join(' ≥ ')})`)
+    // (V104g) Roma lleva un orden a mano (`orden_actividades`): esas primero y en ese orden. Sin lista (Lanzarote), de más a menos opiniones.
+    const orden = nombre === 'Roma' ? json('data/dias/roma/_actividades.json').orden_actividades : null
+    if (orden) {
+      const puestos = a.map((x) => orden.indexOf(x.id))
+      const fijas = puestos.filter((i) => i >= 0)
+      debe(fijas.length >= 3 && fijas.every((v, i) => i === 0 || fijas[i - 1] < v) && puestos.slice(0, fijas.length).every((i) => i >= 0), 'orden', `${nombre}: el orden a mano de la V104g (${a.map((x) => x.id).join(' · ')})`)
+    } else debe(a.every((x, i) => i === 0 || a[i - 1].opiniones >= x.opiniones), 'orden', `${nombre}: de la más popular a la menos (por opiniones: ${a.map((x) => x.opiniones).join(' ≥ ')})`)
     // (V104b) «Actividades» = lo que más se vende (entradas de imprescindibles + Free Tour + una excursión como mucho): ya no se filtra por nota 8,5; solo se exige que la nota, si sale, sea real (0 a 10).
     debe(a.every((x) => x.nota == null || (x.nota > 0 && x.nota <= 10)), 'nota', `${nombre}: ninguna nota inventada (${a.map((x) => x.nota).join(', ')})`)
     debe(new Set(a.map((x) => x.tipo)).size === a.length, 'tipos', `${nombre}: sin repetir el mismo tipo (${a.map((x) => x.tipo).join(', ')})`)
@@ -125,7 +131,8 @@ console.log('3. En la app')
     }))()`)
     debe(p.pagina && p.cabecera.every(Boolean), 'pagina', 'la página trae «Qué hacer», «Dónde dormir», «Ver todas las actividades» y «Ver todos en el mapa»')
     debe(p.acts.length >= 5 && p.acts.every((x) => /civitatis\.com\/es\//.test(x.href) && /aid=5206/.test(x.href) && x.precio && x.nota), 'actividades', `${p.acts.length} actividades, cada una un enlace de Civitatis con nuestro aid, con «desde» y nota`)
-    debe(p.acts.every((x, i) => i === 0 || p.acts[i - 1].op >= x.op), 'orden', `las actividades salen de más a menos opiniones (${p.acts.map((x) => x.op).join(', ')})`)
+    const esperado = paginaDelDestino({ raiz: '.', destination: 'Roma', datosDestino: json('data/pipeline_v2/roma.json') }).actividades.map((x) => x.opiniones)
+    debe(JSON.stringify(p.acts.map((x) => x.op)) === JSON.stringify(esperado), 'orden', `las actividades salen en el orden de Roma (V104g): ${p.acts.map((x) => x.op).join(', ')} y debería ${esperado.join(', ')}`)
     debe(p.hoteles.length === 7 && p.hoteles.every((h) => /^https:\/\/booking\.stay22\.com\/viajesbengala\/[\w-]+\?checkin=2026-11-25&checkout=2026-11-29/.test(h.href)), 'hoteles', 'los 7 hoteles, cada uno con SU enlace de Stay22 y las fechas del viaje (25 – 29 nov)')
     debe(p.hoteles.every((h) => !/Mejor nota de/.test(h.texto) && /[0-9],[0-9]/.test(h.texto) && /opiniones/.test(h.texto) && !/€/.test(h.texto)), 'hoteles', 'cada hotel con zona, nota y opiniones, sin etiqueta y sin precio')
     debe(p.malos === 0, 'estilo', 'ningún botón azul Booking ni rojo Civitatis en la página')

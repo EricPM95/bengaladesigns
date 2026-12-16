@@ -189,7 +189,8 @@ for (const mode of MODOS) {
           debe(!PROVEEDORES.test(t), '8 proveedor', `${et}: sale un proveedor («${t.match(PROVEEDORES)?.[0]}»)`)
           // Traslados: solo en aeropuerto y puerto, y solo si el punto a la vista tiene enlace en los datos.
           const aLaVista = version === 'completa' && pointId ? puntosDe(mode).filter((p) => p.id === pointId) : puntosDe(mode)
-          const debeSalir = (mode === 'avion' || mode === 'ferry') && aLaVista.some((p) => p.traslado?.url)
+          // (V104f) El traslado que se ofrece es el del destino (`traslado_privado`) en los puntos marcados.
+          const debeSalir = (mode === 'avion' || mode === 'ferry') && Boolean(info.traslado_privado?.url) && aLaVista.some((p) => p.traslado_civitatis)
           const sale = /\nTraslados\n/.test(t)
           debe(sale === debeSalir, '3 traslados', `${et}: la pestaña «Traslados» ${sale ? 'sale' : 'no sale'} y ${debeSalir ? 'debería' : 'no debería'}`)
           // La fila «Sin vuelo añadido · + Añadir vuelo».
@@ -208,20 +209,19 @@ for (const mode of MODOS) {
   }
 }
 
-// ── Un punto de prueba CON traslado: la pestaña «Traslados» sale sola; al quitarlo, se va ───────────────────────────────────────────────────
+// ── (V104f) La pestaña «Traslados» sale con el traslado privado del destino y el punto marcado; sin uno de los dos, no ───────────────────────────
 {
   const r = route('avion')
-  const puntoPrueba = puntosDe('avion').find((p) => p.id === 'fco')
-  debe(Boolean(puntoPrueba), '3 traslados', 'no hay punto fco para la prueba con traslado')
-  if (puntoPrueba) {
-    debe(!/\nTraslados\n/.test(hoja(r, 'llegada', 'completa', null, null)), '3 traslados', 'sin traslado en los datos sale la pestaña «Traslados»')
-    puntoPrueba.traslado = { url: 'https://example.com/traslado-de-prueba' }
-    try {
-      debe(/\nTraslados\n/.test(hoja(r, 'llegada', 'completa', null, null)), '3 traslados', 'con `traslado: { url }` en un punto no sale la pestaña «Traslados»')
-    } finally {
-      delete puntoPrueba.traslado
-    }
-    debe(!/\nTraslados\n/.test(hoja(r, 'llegada', 'completa', null, null)), '3 traslados', 'al quitar el traslado de prueba sigue saliendo la pestaña «Traslados»')
+  const punto = puntosDe('avion').find((p) => p.id === 'fco')
+  debe(Boolean(punto?.traslado_civitatis) && Boolean(info.traslado_privado?.url), '3 traslados', 'Roma no trae el traslado privado en los datos (traslado_privado y traslado_civitatis en fco)')
+  const conTraslados = () => /\nTraslados\n/.test(hoja(r, 'llegada', 'completa', null, null))
+  debe(conTraslados(), '3 traslados', 'con el traslado privado en los datos no sale la pestaña «Traslados»')
+  const privado = info.traslado_privado
+  delete info.traslado_privado
+  try {
+    debe(!conTraslados(), '3 traslados', 'sin traslado privado en los datos sale la pestaña «Traslados»')
+  } finally {
+    info.traslado_privado = privado
   }
 }
 

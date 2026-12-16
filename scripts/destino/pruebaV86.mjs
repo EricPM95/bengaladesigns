@@ -71,10 +71,13 @@ console.log('1. Borrar siempre pregunta')
     'src/components/route/reservas/ReservaDelCoche.tsx', // AnadirReserva y CocheDeViaje
     'src/components/route/alojamiento/HojaTuAlojamiento.tsx',
     'src/components/route/reservas/SaleCards.tsx',
-    'src/components/route/dayDetail/ExcursionBlocks.tsx',
     'src/components/route/presupuesto/ExtrasCompartidos.tsx',
   ]
   for (const f of hojaDe) debe(/<ConHojaDeEliminar\b/.test(codigo(f)), 'borrar', `${f} pasa por la hoja de confirmar`)
+  // (V104c, P5) «Quitar esta excursión» ya no pregunta: se quita al momento y el aviso de abajo lleva [Deshacer].
+  const excursion = codigo('src/components/route/dayDetail/ExcursionBlocks.tsx')
+  const panel = codigo('src/components/route/dayDetail/DayDetailPanel.tsx')
+  debe(/withUndo\(`Excursión quitada: /.test(panel) && !/<ConHojaDeEliminar\b/.test(excursion), 'borrar', 'quitar la excursión de un día se puede deshacer (V104c)')
   for (const f of ['TransportRow', 'InsuranceRow', 'RentalVehicleRow']) debe(/GeneralBookingModal|TransportBookingModal/.test(codigo(`src/components/route/reservas/${f}.tsx`)), 'borrar', `${f} borra desde su ficha, que usa ConfirmDeleteButton`)
   for (const f of ['GeneralBookingModal', 'TransportBookingModal']) debe(/<ConfirmDeleteButton/.test(codigo(`src/components/route/reservas/${f}.tsx`)), 'borrar', `${f} usa ConfirmDeleteButton`)
   const confirm = codigo('src/components/ui/ConfirmDeleteButton.tsx')

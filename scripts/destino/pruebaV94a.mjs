@@ -167,7 +167,8 @@ async function partePura() {
 
   // Nunca «Civitatis», «sello», «pedazo» ni «tranquilo»; «ha parado de llover» ya no sale.
   const textos = sinComentarios(leer('src/lib/textosCompanero.ts')) + sinComentarios(leer('shared/avisos/textosDeNotificaciones.js'))
-  const mala = textos.match(PROHIBIDAS)
+  // (V104e, Eric) El botón de la notificación es «❤ Me ha gustado» tal cual (guía §1.16b): es el único dibujo permitido.
+  const mala = textos.replace("'❤ Me ha gustado'", "''").match(PROHIBIDAS)
   debe(!mala, 'palabras-prohibidas', mala ? textos.slice(Math.max(0, mala.index - 80), mala.index + 60) : 'ninguna')
   const conParo = []
   const mirar = (dir) => {
@@ -243,7 +244,8 @@ async function parteRoma() {
 
     // Antes de una entrada: el Coliseo (estricta) con la entrada a las 11:00, a unos minutos.
     const nCol = await ev(`${R}.getState().route.days.find((d) => d.stops.some((s) => s.name === 'Coliseo')).dayNumber`)
-    const ponerEntrada = () => a.evaluar(`(async () => { const st = ${R}; const r = JSON.parse(JSON.stringify(st.getState().route)); const d = r.days.find((x) => x.dayNumber === ${nCol}); d.stops = d.stops.map((s) => (s.name === 'Coliseo' ? { ...s, time: '11:00', reservedId: 'ent1', checkedInAt: null, saltada: false } : { ...s, saltada: false, checkedInAt: s.time < '11:00' ? '2026-10-19T09:00:00Z' : null })); st.setState({ route: r }); return true })()`)
+    // (V104g) El número de cada parada sigue el orden de la lista, no la hora: lo ya visto tiene que ir DELANTE del Coliseo, como en un día de verdad.
+    const ponerEntrada = () => a.evaluar(`(async () => { const st = ${R}; const r = JSON.parse(JSON.stringify(st.getState().route)); const d = r.days.find((x) => x.dayNumber === ${nCol}); d.stops = d.stops.map((s) => (s.name === 'Coliseo' ? { ...s, time: '11:00', reservedId: 'ent1', checkedInAt: null, saltada: false } : { ...s, saltada: false, checkedInAt: s.time < '11:00' ? '2026-10-19T09:00:00Z' : null })); d.stops.sort((x, y) => String(x.time).localeCompare(String(y.time))); st.setState({ route: r }); return true })()`)
     await ponerEntrada()
     const coliseo = (await paradasDe(v, nCol)).find((s) => s.n === 'Coliseo')
     const entrada = { id: 'ent1', kind: 'entrada', name: 'Coliseo', refId: 'Coliseo', placeNames: ['Coliseo'], time: '11:00', createdAt: new Date().toISOString() }

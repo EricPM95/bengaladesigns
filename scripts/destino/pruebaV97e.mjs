@@ -60,7 +60,7 @@ console.log('0. El código')
   debe(/sonarAlVolverAVer|sonar\(/.test(leer('src/components/logros/momentos/sonarAlVolverAVer.ts')) && /sonarAlVolverAVer/.test(leer('src/components/logros/pantallas/todos/Repetir.tsx') + leer('src/components/logros/momentos/HojaLogros.tsx')), 'volver-a-ver-suena', '[Volver a ver] sigue sonando (`sonarAlVolverAVer`)')
   const estudio = leer('src/lib/sonidos/estudio.ts') + leer('src/lib/sonidos/partituras.ts')
   debe(!/al abrir su ficha/.test(estudio), 'estudio-sin-ficha', 'las notas del estudio ya no dicen «al abrir su ficha»')
-  debe(/data-esconde|data-pestana-flotante\] \{/.test(leer('src/index.css')) && /display: none !important/.test(leer('src/index.css').split('(V97e)')[1] ?? ''), 'css-pestana', 'la regla que esconde la pestaña sobre las pantallas de logros está en index.css')
+  debe(/* (V104e) la regla esconde también la lengüeta de la pestaña plegada */ /body:has\(\[data-pantalla-logros\][^{}]*\[data-pestana-flotante\][^{}]*\[data-pestana-lengueta\] \{/.test(leer('src/index.css')) && /display: none !important/.test(leer('src/index.css').split('(V97e)')[1] ?? ''), 'css-pestana', 'la regla que esconde la pestaña sobre las pantallas de logros está en index.css')
 }
 
 /* ───────── 1 y 2. Vitrina del Perfil y listas ───────── */

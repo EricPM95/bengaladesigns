@@ -37,7 +37,8 @@ console.log('1. El código')
   // (V45, 24-nov) Los avisos que SOLO informan (los de [Enlazar / Enviar la propuesta]: «Enlace copiado»…) van ARRIBA (`AvisoArriba`, 5 s); los de abajo son los que llevan [Deshacer].
   debe(/AvisoArriba/.test(leer('src/components/propuesta/BotonesDeViaje.tsx')), '8b-h', 'propuesta/BotonesDeViaje.tsx: sus avisos solo informan y van arriba (AvisoArriba, V45)')
   const sd = leer('src/components/route/dayDetail/StopDetailSheet.tsx')
-  debe((sd.match(/border-\[1\.5px\] border-accent/g) ?? []).length >= 2, '8b-e', 'ficha: volver y fecha con el borde marrón')
+  // (V105c) La flecha de volver es la pieza común `ui/FlechaVolverFlotante`: el borde de la fecha, en la ficha; el de la flecha, en la pieza.
+  debe(/<FlechaVolverFlotante/.test(sd) && /border-\[1\.5px\] border-accent/.test(sd) && /border-\[1\.5px\] border-accent/.test(leer('src/components/ui/FlechaVolverFlotante.tsx')), '8b-e', 'ficha: volver y fecha con el borde marrón')
 }
 
 /* 2. Con pase: fichas */

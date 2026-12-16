@@ -29,7 +29,7 @@ const clic = (a, sel) => a.evaluar(`(() => { const b = document.querySelector(${
 console.log('1. El código')
 {
   const hoja = sinComentarios(leerArchivo('src/components/ui/HojaDeHora.tsx'))
-  debe(/guardar\(true\)\} aria-label="Guardar la hora"/.test(hoja) && /onElegir\(valida && !tocada\.current \? valida : elegidaRef\.current\)/.test(hoja), 'c1', '(V55, sustituye a V49) el ✓ guarda la hora que se ve, la haya movido o no')
+  debe(/guardar\(true\)\} aria-label="Guardar la hora"/.test(hoja) && /* (V103l) si la hora traída no está en la rueda (tope de la última entrada), se guarda la que se ve */ /onElegir\(valida && !tocada\.current && \(!items\?\.length \|\| items\.includes\(valida\)\) \? valida : elegidaRef\.current\)/.test(hoja), 'c1', '(V55, sustituye a V49) el ✓ guarda la hora que se ve, la haya movido o no')
   const vuelo = sinComentarios(leerArchivo('src/components/route/reservas/HojaDelVuelo.tsx'))
   debe(!/data-mi-vuelo-resumen/.test(vuelo) && !/resumen\(k\)/.test(vuelo) && /\{k === 'ida' \? 'Ida' : 'Vuelta'\}/.test(vuelo), 'c2', 'las pestañas del vuelo dicen siempre «Ida» y «Vuelta» (sin resumen con día y hora)')
   debe(!/\?\? HORA_DE_SERIE/.test(vuelo) && /faltaHora/.test(vuelo) && /data-vuelo-falta-hora/.test(vuelo), 'c3', 'la hora de ejemplo ya no se guarda como si fuera elegida: sin hora elegida, [Guardar] se frena')

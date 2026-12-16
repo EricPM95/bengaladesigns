@@ -182,11 +182,11 @@ await sec('7. El Tempietto → «El mirador de San Pietro in Montorio»', async 
   const { buildDayBlockV3 } = await import('../../server/engine/index.js')
   const { findPipelineV2Data } = await import('../../server/routeAlgorithm.js')
   const D = findPipelineV2Data('Roma')
-  // El lunes 9 de noviembre de 2026 el Tempietto está cerrado todo el día.
+  // El lunes 9 de noviembre de 2026 el Tempietto está cerrado todo el día. (V103l) El viaje empieza el domingo 8: su día es el 2.º; empezando en lunes, el motor ya lo pone el martes.
   let parada = null
   for (const dias of [2, 3]) {
     for (let d = 1; d <= dias && !parada; d++) {
-      const day = await buildDayBlockV3(D, dias + 1, false, d, null, '2026-11-09', [], ['imprescindibles'], { city: 'Roma', scheduler: 'v3', month: null })
+      const day = await buildDayBlockV3(D, dias + 1, false, d, null, '2026-11-08', [], ['imprescindibles'], { city: 'Roma', scheduler: 'v3', month: null })
       parada = (day?.stops ?? []).find((s) => /Montorio/.test(`${s.name} ${s.display_title ?? ''}`)) ?? null
     }
   }

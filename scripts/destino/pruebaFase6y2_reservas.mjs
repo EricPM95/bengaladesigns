@@ -175,7 +175,8 @@ for (const fechas of [true, false]) {
   // Pintado en DÍAS: el aviso sale / no sale según la regla.
   const pinta = (r, reservas) => { ponerVersion('completa'); useRouteStore.setState({ ...estadoBase, route: r, reservations: reservas }); return plano(aTexto(renderToStaticMarkup(createElement(DayList, { route: r, activeDayId: 'd1', onSelectDay() {}, showAllDaysOnMap: false })))) }
   debe(!pinta(sinComidas, reservaDelDia).includes('día completo'), '2 completo', 'DÍAS enseña «día completo» en un día a mano de 700 min sin comidas')
-  debe(pinta(conAmbas, reservaDelDia).includes('día completo'), '2 completo', 'DÍAS no enseña «día completo» en un día a mano de 835 min')
+  // (V105d) DÍAS ya no lleva la frase «Hoy es un día completo» en ningún día, tampoco en el de 835 min (el cálculo de arriba sigue: lo usa HOY).
+  debe(!pinta(conAmbas, reservaDelDia).includes('día completo'), '2 completo', 'DÍAS vuelve a enseñar «día completo» (quitado en la V105d)')
 }
 
 // ═══════════ 3. Una reserva cuyo sitio no está en el día de su fecha ═══════════

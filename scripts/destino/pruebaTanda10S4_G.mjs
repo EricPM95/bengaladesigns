@@ -106,7 +106,8 @@ async function pasada(version) {
       debe(al.caja === false, 'plegado', `Alojamiento (sin pase): listo con el hotel → plegado, sin caja (${al.caja})`)
       debe(al.cabecera.length === 2 && al.cabecera[1] === 'Listo', 'cabecera', `Alojamiento cerrado: título y «Listo», sin nombre del hotel ni ciudad debajo (${JSON.stringify(al.cabecera)})`)
       debe(!/Artemide/.test(al.texto), 'sin-linea', 'el nombre del hotel no sale con el bloque cerrado')
-      debe(al.lineaPase && al.lineaPase.y >= al.lineaPase.cabY - 2, 'pase-fuera', `la línea del pase sale FUERA y debajo de la cabecera con el bloque cerrado (${JSON.stringify(al.lineaPase)})`)
+      // (V105c §2) Con el bloque cerrado ya no hay línea del pase debajo de la cabecera (abierto, sale como antes).
+      debe(!al.lineaPase, 'pase-fuera', `con el bloque cerrado no hay línea del pase (${JSON.stringify(al.lineaPase)})`)
     }
     await a.captura(foto(`${version}_01_cerrados`))
 

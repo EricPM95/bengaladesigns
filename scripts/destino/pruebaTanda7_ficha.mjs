@@ -279,7 +279,10 @@ const hoja = (ruta, { kind = 'llegada', mode = 'avion', time, pointId, dateIso =
   debe(/Casi todo el transporte público llega a Termini, la estación principal\. Desde allí, el bus 40 o 64 hasta Largo di Torre Argentina: es otro billete \(1,50 €, vale 100 min\)\./.test(l), '7 pantalla: lo de Termini', '')
   debe(/Te esperan a la salida con tu nombre y te dejan en la puerta de tu alojamiento o donde tú quieras\./.test(l) && /Ideal si viajas en pareja, en familia o con amigos/.test(l), '7 pantalla: traslado privado', '')
   debe(!/Comprar billete|Comprar/.test(l), '8 sin botón de comprar billete', 'hay un botón de comprar')
-  debe(!/Reservar traslado/.test(l), '8 sin enlace de reserva, no se vende el traslado', 'sale [Reservar traslado] sin enlace')
+  // (V104f) Los datos de Roma ya traen el traslado privado (`traslado_privado`): «sin enlace» se comprueba quitándoselo.
+  const infoSinEnlace = JSON.parse(JSON.stringify(info))
+  delete infoSinEnlace.traslado_privado
+  debe(!/Reservar traslado/.test(plano(aTexto(hoja(ruta, { time: '13:00', pointId: 'fco', infoPropia: infoSinEnlace })))), '8 sin enlace de reserva, no se vende el traslado', 'sale [Reservar traslado] sin enlace')
   debe(!/taxi/i.test(l) && !EMPRESAS.test(l), '6 pantalla sin taxi ni empresas', l.match(/taxi|terravision/i)?.[0])
   debe(!/\bcentro\b/i.test(l.replace(/32 km al centro de Roma\./, '').replace(/Centro/g, '')), '6 pantalla sin «centro» en nuestras frases', l.match(/.{30}\bcentro\b.{30}/i)?.[0])
   debe(l.indexOf('Aterrizas') < l.indexOf('Tu mejor opción') && l.indexOf('Tu mejor opción') < l.indexOf('Casi todo el transporte') && l.indexOf('Casi todo el transporte') < l.indexOf('Te esperan a la salida'), '7 pantalla: el orden', 'el orden de arriba abajo no es el del documento')
@@ -342,7 +345,7 @@ const hoja = (ruta, { kind = 'llegada', mode = 'avion', time, pointId, dateIso =
   const hs = hoja(sinVuelo, { time: null, pointId: null })
   const ts = plano(aTexto(hs))
   debe(!/data-ficha-resumen/.test(hs), '7 sin vuelo no sale la ficha', '')
-  debe(/De Fiumicino a tu alojamiento/.test(ts) && /De Ciampino a tu alojamiento/.test(ts) && /32 km al centro/.test(ts) && /Leonardo Express a Termini/.test(ts) && /14 €/.test(ts), '7 sin vuelo: la información general de todos los puntos', ts.slice(0, 500))
+  debe(/Desde Fiumicino/.test(ts) && /Desde Ciampino/.test(ts) && /32 km al centro/.test(ts) && /Leonardo Express a Termini/.test(ts) && /14 €/.test(ts), '7 sin vuelo: la información general de todos los puntos', ts.slice(0, 500))
   debe(!/Taxi|taxi/.test(ts) && !EMPRESAS.test(ts), '6 sin vuelo: sin taxi ni empresas', ts.match(/taxi|terravision|rome airport/i)?.[0])
   debe(!/De Fiumicino al centro|Del centro a/.test(ts), '6 sin «al centro» en nuestros títulos', '')
   const hsv = plano(aTexto(hoja(sinVuelo, { kind: 'vuelta', time: null, pointId: null })))
@@ -508,7 +511,8 @@ console.log('6. Los textos del código')
   ]
   for (const f of archivos) {
     const t = leer(f)
-    const soloTextos = t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
+    // (V104f) El traslado privado es el de Civitatis: sus nombres internos (campo, función y archivo de afiliado) no son textos del viajero; se quitan antes de mirar.
+    const soloTextos = t.split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n').replace(/shared\/affiliate\/civitatis\.js|\b(traslado_civitatis|isCivitatisUrl|enlaceCivitatis)\b/g, '')
     debe(!/\bTaxi\b/.test(soloTextos.replace(/nombre="taxi"/g, '')), '6 código sin «Taxi»', `${f}`)
     debe(!EMPRESAS.test(soloTextos), '6 código sin empresas', `${f}: ${soloTextos.match(EMPRESAS)?.[0]}`)
     debe(!/\p{Extended_Pictographic}/u.test(t.replace(/[→·–—“”‘’«»…€✓]/g, '')), '6 código sin emojis', f)

@@ -112,7 +112,7 @@ export function PestanaFlotante(): ReactNode {
         ))}
         {/* (V104e §3, C5) La flechita «›» para plegar: dentro de la pestaña, abajo del todo. */}
         <span aria-hidden="true" style={{ width: 22, height: 1, flex: 'none', background: 'rgba(243,213,154,.3)' }} />
-        <button type="button" data-pestana-plegar aria-label="Plegar los botones" onClick={plegarPestana} style={{ ...BOTON_DE_PESTANA, flex: 'none', width: '100%', height: ALTO_DEL_PLIEGUE - 1, color: 'rgba(243,213,154,.75)' }}>
+        <button type="button" className="zona-toque" data-pestana-plegar aria-label="Plegar los botones" onClick={plegarPestana} style={{ ...BOTON_DE_PESTANA, flex: 'none', width: '100%', height: ALTO_DEL_PLIEGUE - 1, color: 'rgba(243,213,154,.75)' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M9 6l6 6-6 6" />
           </svg>
