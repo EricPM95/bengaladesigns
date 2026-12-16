@@ -7,13 +7,12 @@ import { accesoLibreSabido } from './paseEstado'
 import { isManualRoute } from './manualPlan'
 
 /**
- * (V103j, Eric) LA VENTANA QUE ENSEÑA EL PASE: lo que se calcula. Se compara el día tal como ha quedado sin pase con ese MISMO día ordenado como lo haría el pase, sin cambiar nada del viaje.
+ * (V103j, Eric) LA VENTANA QUE ENSEÑA EL PASE: lo que se calcula. (V105d: ya no sale sola; sale la franja del día y la ventana solo al tocar «Ver cómo».) Se compara el día tal como ha quedado sin pase con ese MISMO día ordenado como lo haría el pase, sin cambiar nada del viaje.
  * Todos los números salen de la ruta (nunca se inventan); si las dos versiones no llevan los mismos sitios, o la mejora es de menos de 10 minutos, no hay ventana. Sin peticiones.
  */
 
 /** Menos de esto no merece la ventana (minutos de trayecto que se ahorran). */
 export const MEJORA_MINIMA_MIN = 10
-const CLAVE = 'jutrip:ventana-del-pase'
 
 export interface PuntoDeLaVentana {
   /** El número de la parada con el pase (1…n). */
@@ -41,21 +40,21 @@ export interface DatosDeLaVentana {
   gananciaKm: number
 }
 
-export function ventanaYaVista(): boolean {
-  try {
-    return window.localStorage.getItem(CLAVE) === '1'
-  } catch {
-    return true
-  }
+/** (V105d) Lo que se guarda de la franja «Puedes ahorrarte … este día», una por viaje. `quitado` = el viajero la cerró con la cruz. */
+export interface AvisoDelPase {
+  reservaId: string
+  dayId: string
+  /** El orden del día para el que valen los números (ver `ordenDelDia`): si el día cambia, la franja se esconde. */
+  orden: string
+  datos: DatosDeLaVentana
+  quitado?: boolean
 }
-/** Se apunta al enseñarla: una sola vez, con cualquier respuesta. */
-export function marcarVentanaVista(): void {
-  try {
-    window.localStorage.setItem(CLAVE, '1')
-  } catch {
-    /* sin almacenamiento: no se enseña (ver `ventanaYaVista`) */
-  }
-}
+
+/** La reserva, su hora y los sitios del día en su orden: de eso salen los números. */
+export const ordenDelDia = (day: DayPlan, reservation: Pick<Reservation, 'id' | 'time'>): string => `${reservation.id}@${reservation.time}:${deDia(day).map((s) => s.name).join('|')}`
+
+/** «40 min» o «1 h 05». */
+export const minutosDeGanancia = (min: number): string => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
 
 const enMin = (hora: string | null | undefined): number | null => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hora ?? '').trim())
@@ -133,9 +132,9 @@ export function compararConElPase(antes: Route, despues: Route, reservation: Res
   }
 }
 
-/** ¿Toca enseñarla? Sin pase ya lo sabe quien llama; aquí: con el cobro encendido, ruta nuestra, una entrada que mueve algo y sin haberla visto. */
+/** ¿Toca la franja? Sin pase ya lo sabe quien llama; aquí: con el cobro encendido, ruta nuestra y una entrada que mueve algo. (Lo de «una vez por viaje» lo mira el almacén.) */
 export function ventanaParaLaReserva(antes: Route, despues: Route, reservation: Reservation): DatosDeLaVentana | null {
-  if (reservation.kind !== 'entrada' || reservation.noMueve || isManualRoute(despues) || accesoLibreSabido() || ventanaYaVista()) return null
+  if (reservation.kind !== 'entrada' || reservation.noMueve || isManualRoute(despues) || accesoLibreSabido()) return null
   if (huellaDeLaRuta(antes) === huellaDeLaRuta(despues)) return null
   return compararConElPase(antes, despues, reservation)
 }

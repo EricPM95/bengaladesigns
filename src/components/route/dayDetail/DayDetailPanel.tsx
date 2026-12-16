@@ -5,6 +5,8 @@ import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
 import { LineaDeSalida } from '../LineaDeSalida'
+import { FranjaDelPase } from '../../pase/FranjaDelPase'
+import { sinConsejoDeMadrugar } from '../../../lib/diaCompleto'
 import { CifrasDelDia, type CifraDelDia } from './CifrasDelDia'
 import { horaAlCuarto } from '../../../../shared/viaje/horaDeSalir.js'
 import type { DayTravelInfo } from '../../../lib/dayTravelInfo'
@@ -1330,6 +1332,8 @@ export function DayDetailPanel({
       {/* (V103e, Eric) El orden dentro del día: la cabecera con sus cifras (arriba, en `TarjetaDeDia`) → el vuelo (solo si ese día lo hay) → la hora de salir → lo demás y las paradas. */}
       {cifras && <CifrasDelDia cifras={cifras} />}
       <div className="flex flex-col gap-3 pt-3 empty:pt-0">
+        {/* (V105d) «Puedes ahorrarte … este día»: justo bajo la cabecera, sin pase. */}
+        {route && !soloLectura && <FranjaDelPase route={route} day={day} />}
         {/* La llegada: el primer día. */}
         {isFirstDayOfTrip && route &&
           (billeteLlegada ? (
@@ -1352,9 +1356,9 @@ export function DayDetailPanel({
         {faltaElVuelo && tarjetaDelUltimoDia}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
         {showsRoute && !enExcursion && route && <LineaDeSalida route={route} day={day} bloque sub={subDeLaSalida} />}
-        {/* Por qué hoy se madruga: una línea discreta, no un banner — es una explicación, no una
+        {/* El aviso del día, una línea discreta (V105d: sin el consejo de madrugar) — es una explicación, no una
             decisión que haya que tomar. */}
-        {showsRoute && day.dayNotice && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{day.dayNotice}</p>}
+        {showsRoute && day.dayNotice && sinConsejoDeMadrugar(day.dayNotice) && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{sinConsejoDeMadrugar(day.dayNotice)}</p>}
         {/* (LZ2a) Destinos de coche: la ida, el aviso de 3 h y los opcionales quitados. */}
         {showsRoute && <CabeceraDelDiaCoche day={day} />}
         {/* (Tanda 10M: «Hoy el sol se pone a las…» ya no sale en la cabecera del día de DÍAS; la puesta de sol queda para HOY.) */}

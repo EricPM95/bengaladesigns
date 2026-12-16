@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { BOTON_CLARO, BOTON_ORO } from '../ui/botonesOro'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
@@ -6,22 +6,22 @@ import { Icono } from '../ui/Icono'
 import { IconoReorganizar } from '../reorganizar/IconoReorganizar'
 import { bloquearScroll } from '../../lib/capasSeguras'
 import { nombreDelPase } from '../../lib/nombrePase'
-import { sonar } from '../../lib/sonidos'
-import type { DatosDeLaVentana, PuntoDeLaVentana } from '../../lib/ventanaDelPase'
+import { FlechaVolverFlotante } from '../ui/FlechaVolverFlotante'
+import { minutosDeGanancia, type DatosDeLaVentana, type PuntoDeLaVentana } from '../../lib/ventanaDelPase'
 
 /**
- * (V103j, Eric; Design «Cabecera del día» › VENTANA 1-3) LA VENTANA QUE ENSEÑA EL PASE: sale una sola vez, un segundo después de ver el día con la reserva ya colocada. Tres páginas como las historias
- * (las dos primeras pasan solas a los 3 s y tocando; la tercera se queda), con [Ver el Pase …] y «Ahora no» fijos abajo. Los números son los del día del viajero (`ventanaDelPase.ts`). Sin consultas.
+ * (V103j, Eric; Design «Cabecera del día» › VENTANA 1-3) LA VENTANA QUE ENSEÑA EL PASE. (V105d) Nunca se abre sola: sale al tocar «Ver cómo» en la franja del día. Tres páginas que NO pasan solas:
+ * se deslizan adelante y atrás (o se tocan sus botones y puntos), con flecha de volver y cruz, sin sonido, y [Ver el Pase …] y «Ahora no» fijos abajo. Los números son los del día del viajero (`ventanaDelPase.ts`). Sin consultas.
  */
 
-const PASO_MS = 3000
+/** Lo que hay que arrastrar de lado para pasar de página. */
+const DESLIZAR_PX = 40
 
 const coma = (n: number) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',').replace(/,0$/, '')
 const horas = (min: number) => {
   const m = Math.round(min / 5) * 5
   return m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
 }
-const minutosDeGanancia = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
 
 const ANCHO = 340
 const ALTO = 290
@@ -47,7 +47,7 @@ function Mapa({ datos, ordenado }: { datos: DatosDeLaVentana; ordenado: boolean 
   const con = datos.con.map(pos)
   return (
     <svg data-mapa-del-pase={ordenado ? 'con' : 'sin'} viewBox={`0 0 ${ANCHO} ${ALTO}`} className="block w-full shrink-0 rounded-[22px]" // (En un móvil bajo el mapa encoge para que quepa todo; solo si ni así, se baja dentro de la página.)
-      style={{ maxHeight: ordenado ? 'min(34vh, max(130px, 100vh - 500px))' : 'min(40vh, max(150px, 100vh - 440px))', boxShadow: 'inset 0 0 0 1px rgba(28,34,48,.08)' }} aria-hidden="true">
+      style={{ maxHeight: ordenado ? 'min(34vh, max(130px, 100vh - 520px))' : 'min(40vh, max(100px, 100vh - 528px))', boxShadow: 'inset 0 0 0 1px rgba(28,34,48,.08)' }} aria-hidden="true">
       <rect width={ANCHO} height={ALTO} rx="22" fill="#EFE6D3" />
       <path d="M0 95 L340 85 M0 200 L340 212 M90 0 L112 290 M238 0 L222 290" stroke="#FBF5E8" strokeWidth="5" fill="none" />
       <polyline points={linea(sin)} fill="none" stroke="#C2325A" strokeWidth="3" strokeDasharray="7 6" strokeLinejoin="round" strokeLinecap="round" className={ordenado ? 'vp-apaga' : undefined} />
@@ -141,29 +141,34 @@ const ESTILOS = `
 .vp-dibuja{stroke-dasharray:1;animation:vpDibuja 1.6s ease-in-out .2s both}
 .vp-ficha{animation:vpOrden 1.2s ease-in-out .6s both}
 .vp-gana{animation:vpGana .5s ease-out 1.4s both}
-.vp-barra{animation:vpBarra ${PASO_MS}ms linear both}
 @keyframes vpDibuja{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes vpOrden{from{transform:translateX(var(--vp-de))}}
 @keyframes vpGana{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
-@keyframes vpBarra{from{width:0}to{width:100%}}
-@media (prefers-reduced-motion:reduce){.vp-dibuja,.vp-ficha,.vp-gana,.vp-barra{animation:none!important}}
+@media (max-height:700px){[data-ventana-del-pase] h2{font-size:27px;margin-top:6px}[data-paginas-del-pase]>div{gap:8px;padding-top:4px}[data-pasar-pagina]{height:40px}[data-pie-de-pagina]{padding-bottom:2px}}
+@media (prefers-reduced-motion:reduce){.vp-dibuja,.vp-ficha,.vp-gana{animation:none!important}}
 `
 
 /** La ventana en sí (también la usa el estudio de sonidos, con un día de ejemplo). */
 export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeLaVentana; onCerrar: () => void; onVerPase: () => void }) {
   const [pagina, setPagina] = useState(0)
-  const [quieta] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))
   useEffect(() => bloquearScroll(), [])
-  // Las dos primeras pasan solas (con «reducir movimiento», solo al tocar).
-  useEffect(() => {
-    if (quieta || pagina >= 2) return
-    const t = window.setTimeout(() => setPagina(pagina + 1), PASO_MS)
-    return () => window.clearTimeout(t)
-  }, [pagina, quieta])
-  // El sonido del día que se desenreda (V52: todo lo que se ve moverse suena).
-  useEffect(() => {
-    if (pagina === 1 && !quieta) void sonar('ventana_pase')
-  }, [pagina, quieta])
+  const irA = (n: number) => setPagina(Math.max(0, Math.min(2, n)))
+  // Deslizar de lado: adelante o atrás. Tocar la página sigue pasando a la siguiente, como antes.
+  const desde = useRef<{ x: number; y: number } | null>(null)
+  const deslizado = useRef(false)
+  const alBajar = (e: PointerEvent) => {
+    desde.current = { x: e.clientX, y: e.clientY }
+    deslizado.current = false
+  }
+  const alSubir = (e: PointerEvent) => {
+    const d = desde.current
+    desde.current = null
+    if (!d) return
+    const dx = e.clientX - d.x
+    if (Math.abs(dx) < DESLIZAR_PX || Math.abs(dx) < Math.abs(e.clientY - d.y)) return
+    deslizado.current = true
+    irA(pagina + (dx < 0 ? 1 : -1))
+  }
   const pase = nombreDelPase(datos.ciudad)
   const titulo = pagina === 0 ? 'Así ha quedado tu día' : pagina === 1 ? `Con el ${pase}, tu día se ordena solo` : 'Y no solo hoy'
   return (
@@ -173,18 +178,22 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
         className="relative mx-2.5 flex w-full max-w-[430px] flex-col rounded-[32px] p-[18px]"
         style={{ marginTop: 'max(env(safe-area-inset-top), 14px)', marginBottom: 'max(env(safe-area-inset-bottom), 14px)', background: 'radial-gradient(120% 60% at 50% 0%,#FFFBF2,#F6EDDA 70%)', boxShadow: '0 30px 60px -20px rgba(0,0,0,.7),inset 0 0 0 1.5px rgba(201,160,74,.45)' }}
       >
-        <div className="flex shrink-0 items-center">
-          <div className="mr-3 flex flex-1 gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <span key={i} data-barrita className="h-1 flex-1 overflow-hidden rounded-sm bg-text/[.14]">
-                <span className={`block h-full rounded-sm bg-[#B58A2E] ${i === pagina && i < 2 && !quieta ? 'vp-barra' : ''}`} style={{ width: i <= pagina ? '100%' : '0%' }} />
-              </span>
-            ))}
-          </div>
+        <div className="flex min-h-11 shrink-0 items-center justify-between">
+          {pagina > 0 ? <FlechaVolverFlotante datos="ventana-del-pase" onClick={() => irA(pagina - 1)} /> : <span />}
           <CruzDeHoja enLinea onCerrar={onCerrar} />
         </div>
-        {/* Tocando la página se pasa al momento. Sin scroll; solo si en un móvil pequeño no cabe, se baja dentro de la página. */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" onClick={() => setPagina((p) => Math.min(2, p + 1))}>
+        {/* Deslizando (o tocando) se pasa de página. Sin scroll; solo si en un móvil pequeño no cabe, se baja dentro de la página. */}
+        <div
+          data-paginas-del-pase
+          className="flex min-h-0 flex-1 touch-pan-y select-none flex-col overflow-y-auto"
+          onPointerDown={alBajar}
+          onPointerUp={alSubir}
+          onClick={(e) => {
+            // Un deslizamiento no cuenta como toque, y los botones ya hacen lo suyo.
+            if (deslizado.current || (e.target as HTMLElement).closest('button')) return
+            irA(pagina + 1)
+          }}
+        >
           <h2 className="mt-3.5 shrink-0 font-display text-[33px] leading-[1.02] text-text">{titulo}</h2>
           {pagina === 0 && (
             <div className="flex flex-1 flex-col gap-3.5 pt-4">
@@ -217,7 +226,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                 {`−${minutosDeGanancia(datos.gananciaMin)}`}
               </div>
               <ElOrden datos={datos} />
-              <div className="mt-auto flex justify-center pb-3">
+              <div data-pie-de-pagina className="mt-auto flex justify-center pb-3">
                 <Pasar texto="Y aún hay más" onClick={() => setPagina(2)} />
               </div>
             </div>
@@ -230,6 +239,13 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
               <span className="mt-1 text-center font-display text-[24px] italic leading-[1.1] text-[#8E6820]">Y mucho más…</span>
             </div>
           )}
+        </div>
+        <div className="flex shrink-0 justify-center gap-1 pb-1">
+          {[0, 1, 2].map((i) => (
+            <button key={i} type="button" data-punto-de-pagina={i + 1} aria-label={`Página ${i + 1} de 3`} aria-current={i === pagina ? 'step' : undefined} onClick={() => irA(i)} className="flex h-6 w-6 items-center justify-center">
+              <span className={`block h-2 rounded-full transition-all ${i === pagina ? 'w-5 bg-[#B58A2E]' : 'w-2 bg-text/[.18]'}`} />
+            </button>
+          ))}
         </div>
         <button type="button" data-ver-el-pase onClick={onVerPase} className="h-14 shrink-0 rounded-[18px] text-[16.5px] font-bold transition-transform active:scale-[.98]" style={{ ...BOTON_ORO, border: 'none' }}>
           {`Ver el ${pase}`}

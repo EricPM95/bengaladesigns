@@ -5,7 +5,6 @@ import type { DayTravelInfo } from '../../lib/dayTravelInfo'
 import { dayColor } from '../../lib/dayColors'
 import { AÑADE_TUS_SITIOS, DIA_POR_ORGANIZAR, etiquetaDeViaje, type NombreDelDia } from '../../lib/tituloDelDia'
 import { diaCorto, type fichaDelDia } from '../../lib/nombreDeDia'
-import { TEXTO_DIA_COMPLETO } from '../../lib/diaCompleto'
 import { excursionReservationOf, viewedExcursion } from '../../lib/dayInterruptor'
 import { EtiquetaRecomendacion } from '../propuesta/EtiquetaRecomendacion'
 import { ExcursionCardMeta } from './dayDetail/excursion/ExcursionCardMeta'
@@ -23,7 +22,6 @@ interface TarjetaDeDiaProps {
   pasado: boolean
   hizoAlgo: boolean
   fotosDelDia: number
-  diaCompleto: boolean
   travel: DayTravelInfo | null
   nombre: NombreDelDia
   ficha: ReturnType<typeof fichaDelDia>
@@ -43,7 +41,7 @@ interface TarjetaDeDiaProps {
  * LA TARJETA DE UN DÍA de la lista de DÍAS (la cabecera: franja de color, cuadrado de la fecha, título, etiquetas y los tres puntitos; y debajo, lo que se le pone: el interruptor y el día abierto).
  * Una sola pieza: la pinta `DayList` (la lista de DÍAS) y la pinta el probador de Reorganizar del panel (`/admin/reorganizar`, solo lectura), para que el día salga igual en los dos sitios.
  */
-export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, hizoAlgo, fotosDelDia, diaCompleto, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, interruptor, children }: TarjetaDeDiaProps): ReactNode {
+export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, pasado, hizoAlgo, fotosDelDia, travel, nombre, ficha, dragHandle, menu, onToggle, onPonleNombre, interruptor, children }: TarjetaDeDiaProps): ReactNode {
   const title = nombre.titulo
   const sinNombre = nombre.ponleNombre
   const enExcursion = day.interruptor?.mode === 'excursion'
@@ -121,7 +119,6 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
             </p>
           )}
           <EtiquetaRecomendacion dayId={day.id} />
-          {diaCompleto && <p className="text-[12px] leading-snug text-text/60">{TEXTO_DIA_COMPLETO}</p>}
           {/* Las etiquetas de día van en el naranja de la app: el rojo es solo para avisos de verdad (Tanda 6g). El trayecto («Madrid → Roma») va pequeño, junto a la marca, y no es el título (tanda 6y7). */}
           {travel && !day.userAdded && (
             <p className="flex flex-wrap items-baseline gap-x-1.5 text-[11.5px] font-normal text-text/55">

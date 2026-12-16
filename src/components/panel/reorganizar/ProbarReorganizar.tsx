@@ -62,7 +62,6 @@ function DiaDelProbador({ ruta, dia, cual }: { ruta: Route; dia: DayPlan; cual: 
           pasado={false}
           hizoAlgo={false}
           fotosDelDia={0}
-          diaCompleto={false}
           travel={travel}
           nombre={nombreDe(dia)}
           ficha={fichaDelDia(ruta, dia.dayNumber)}

@@ -1,4 +1,4 @@
-// (V103j) Reservas sin pase y con pase, y la ventana que enseña el pase. Roma (a pie) y Lanzarote (en coche).
+// (V103j; V105d: la ventana ya no sale sola) Reservas sin pase y con pase, y la ventana que enseña el pase. Roma (a pie) y Lanzarote (en coche).
 //   Parte 1 (sin navegador): el motor y la app de verdad en Node (sin puertos ni red), reservando como en RESERVAS.
 //   Parte 2 (un Chrome, con el Vite de pruebas): la hoja de RESERVAS, la parada resaltada, el aviso, la ventana y sus capturas a 390 px. Se salta con `solo=puras`.
 //   node scripts/destino/pruebaV103j.mjs
@@ -148,7 +148,6 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
         const res = { id: `v-${probados}`, kind: 'entrada', refId: parada.name, name: parada.name, placeNames: [parada.name], dateIso: C.dateOfDay(base, d), dayNumber: d.dayNumber, time: hora }
         const despues = C.colocarEnSuHora(base, res, d)
         const copia = JSON.stringify(despues)
-        localStorage.removeItem('jutrip:ventana-del-pase')
         const datos = C.ventanaParaLaReserva(base, despues, res)
         debe(JSON.stringify(despues) === copia, `${destino}: calcular la ventana no cambia el día`)
         if (datos) ventana = { datos, res, despues, parada, dia: d, hora }
@@ -165,15 +164,20 @@ for (const [destino, dias] of [['Roma', 4], ['Lanzarote', 5]]) {
     resumen.push(`${destino} ventana: ${parada.name} el día ${d.dayNumber} a las ${hora}: ${datos.km.toFixed(1)} km, ${datos.duracionMin} min, ${datos.vueltas.length} vueltas; con pase −${datos.gananciaKm.toFixed(1)} km −${datos.gananciaMin} min`)
     globalThis.__caso = globalThis.__caso ?? {}
     globalThis.__caso[destino] = { dia: d.dayNumber, nombre: parada.name, hora }
-    // (Como en la app: al guardar, se pide la ventana; con pase y con el cobro apagado, no; ya vista, tampoco.)
+    // (V105d) Como en la app: al guardar sin pase la ventana NO se abre; se deja la franja del día. Con el cobro apagado, nada.
+    C.useVentanaDelPase.setState({ avisos: {} })
     const s = await reservar(base, 'gratis', d, parada.name, hora, res.id)
-    debe(Boolean(s.ventana) && s.ventana.gananciaMin === datos.gananciaMin, `${destino}: al guardar sin pase se pide la ventana`)
+    const franja = C.useVentanaDelPase.getState().avisos[s.route.id]
+    debe(!s.ventana && Boolean(franja) && franja.reservaId === res.id && franja.datos.gananciaMin === datos.gananciaMin, `${destino}: al guardar sin pase se deja la franja y no se abre la ventana`)
     version('gratis', '0')
     debe(C.ventanaParaLaReserva(base, despues, res) === null, `${destino}: con el cobro apagado no hay ventana`)
     version('gratis')
-    C.marcarVentanaVista()
-    debe(C.ventanaParaLaReserva(base, despues, res) === null, `${destino}: una vez vista, no vuelve`)
-    localStorage.removeItem('jutrip:ventana-del-pase')
+    // Una por viaje: otra reserva no la pisa; quitada con la cruz, no vuelve.
+    C.useVentanaDelPase.getState().poner(s.route.id, { ...franja, reservaId: 'otra' }, [res.id, 'otra'])
+    debe(C.useVentanaDelPase.getState().avisos[s.route.id].reservaId === res.id, `${destino}: una franja por viaje`)
+    C.useVentanaDelPase.getState().quitar(s.route.id)
+    C.useVentanaDelPase.getState().poner(s.route.id, { ...franja, reservaId: 'otra' }, ['otra'])
+    debe(C.useVentanaDelPase.getState().avisos[s.route.id].quitado === true, `${destino}: quitada con la cruz, no vuelve`)
   }
 }
 motor.limpiar()
@@ -182,7 +186,7 @@ console.log('\n' + resumen.join('\n'))
 // ── PARTE 2: un Chrome de verdad (con el Vite y la API ya encendidos). ──────────────────────────────────────────────────────
 if (!process.argv.includes('solo=puras')) {
   const { abrirViaje, R } = await import('./_montajeV84.mjs')
-  const CAP = 'docs/dias/V103j_capturas'
+  const CAP = 'docs/dias/V103j_capturas' // (V105d: ya no saca capturas de la ventana automática)
   const ruta = (version) => `/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=${version}`
   let app = null
   const ev = (cuerpo) => app.a.evaluar(`(async () => { const S = ${R}; const B = await import('/src/lib/bookings.ts'); const V = await import('/src/lib/ventanaDelPase.ts'); const C = await import('/src/lib/colocarEnSuHora.ts'); const route = () => S.getState().route; ${cuerpo} })()`)
@@ -270,37 +274,25 @@ if (!process.argv.includes('solo=puras')) {
       debe(!/movida/i.test(await app.a.evaluar('document.body.innerText')), `${destino} sin pase: sin etiqueta «movida»`)
       debe((await pedidas()) === antesPedidas, `${destino} sin pase: ni plan de reservas ni rehacer días en el servidor`)
       const despues = await ev("return JSON.stringify(route())")
-      // La ventana, un segundo después.
+      // (V105d) La ventana no sale sola: la franja del día y, al tocar «Ver cómo», las 3 páginas (el resto, en pruebaV105d).
+      await app.a.esp(3000)
+      debe(!(await ventana()), `${destino}: la ventana no se abre sola`)
+      debe(await ev("const b = document.querySelector('[data-franja-del-pase] [data-ver-como]'); if (!b) return false; b.scrollIntoView({ block: 'center' }); b.click(); return true"), `${destino}: está la franja con «Ver cómo»`)
       let v = null
       for (let i = 0; i < 20 && !v; i++) {
-        await app.a.esp(150)
+        await app.a.esp(200)
         v = await ventana()
       }
-      debe(v?.pagina === '1' && v.texto.includes('Así ha quedado tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: sale la ventana, página 1 (${v?.texto})`)
+      await app.a.esp(1200)
+      v = await ventana()
+      debe(v?.pagina === '1' && v.texto.includes('Así ha quedado tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: página 1 (${v?.texto})`)
       debe(v?.dorados === 1 && v.texto.includes(`Ver el Pase ${destino}`) && v.texto.includes('Ahora no'), `${destino}: un solo dorado y «Ahora no»`)
       debe(v?.tapaTodo === true && !(await pestanaALaVista()), `${destino}: la pestaña flotante no tapa la ventana`)
       debe(v?.sobra <= 1, `${destino}: la página 1 cabe sin bajar a 390 px (${v?.sobra})`)
       debe((await ev('return JSON.stringify(route())')) === despues, `${destino}: la ventana no cambia el día`)
-      await foto(`${et}_4_ventana_1`)
-      for (let i = 0; i < 40 && (await ventana())?.pagina !== '2'; i++) await app.a.esp(150)
-      await app.a.esp(1950)
-      v = await ventana()
-      debe(v?.pagina === '2' && v.texto.includes('tu día se ordena solo') && /−\d+/.test(v.texto) && /orden de tus paradas/i.test(v.texto), `${destino}: a los 3 s pasa a la 2 (${v?.texto})`)
-      debe(v?.sobra <= 1, `${destino}: la página 2 cabe sin bajar (${v?.sobra})`)
-      await foto(`${et}_5_ventana_2`)
-      await app.a.esp(2000)
-      v = await ventana()
-      debe(v?.pagina === '3' && ['Y no solo hoy', 'Se adapta a tus vuelos', 'Empieza donde duermes', 'Reorganiza tu día en un toque', 'Y mucho más'].every((t) => v.texto.includes(t)) && v.sobra <= 1, `${destino}: la 3 (${v?.texto})`)
-      await app.a.esp(3500)
-      debe((await ventana())?.pagina === '3', `${destino}: la 3 se queda`)
-      await foto(`${et}_6_ventana_3`)
       await ev("document.querySelector('[data-ahora-no]').click(); return true")
       await app.a.esp(500)
       debe(!(await ventana()), `${destino}: «Ahora no» la cierra`)
-      // Otra reserva: no vuelve a salir.
-      await ev(`S.setState({ route: JSON.parse(window.__antes), reservations: [] }); S.getState().addReservation({ id: 'res-v103j-2', kind: 'entrada', refId: ${JSON.stringify(c.nombre)}, name: ${JSON.stringify(c.nombre)}, placeNames: [${JSON.stringify(c.nombre)}], dateIso: '${c.fecha}', dayNumber: ${c.dayNumber}, time: '${c.hora}' }); return true`)
-      await app.a.esp(3000)
-      debe(!(await ventana()), `${destino}: no vuelve a salir nunca`)
       // Otro día: la parada va a ese día y se resalta.
       const otro = await ev(`
         S.setState({ route: JSON.parse(window.__antes), reservations: [] })
@@ -347,12 +339,10 @@ if (!process.argv.includes('solo=puras')) {
     debe(!(await ventana()), 'cobro apagado: la ventana no sale')
     await ev(`window.localStorage.removeItem('trazo:pase:cobro'); S.setState({ route: JSON.parse(window.__antes), reservations: [] }); ${poner}`)
     await app.a.esp(3000)
+    await ev("document.querySelector('[data-franja-del-pase] [data-ver-como]')?.click(); return true")
+    await app.a.esp(1200)
     let p = await ventana()
     if (p) {
-      await app.a.esp(3600)
-      p = await ventana()
-      debe(p?.pagina === '1', 'reducir movimiento: no pasa sola')
-      debe(await app.a.evaluar("getComputedStyle(document.querySelector('[data-barrita] span')).animationName === 'none'"), 'reducir movimiento: sin animación en las barritas')
       debe((await ventana()).sobra <= 1, `360x640: la página 1 cabe sin bajar (${(await ventana()).sobra})`)
       await foto('roma_9_movil_360x640_pagina1')
       await ev("document.querySelector('[data-pasar-pagina]').click(); return true")

@@ -254,17 +254,11 @@ for (const [clave, route] of Object.entries(rutas)) {
   debe(minutosDelDia(pesado.days[1]) > 13 * 60, '4 completo', `el día pesado de la prueba suma ${minutosDelDia(pesado.days[1])} min y no pasa de 780`)
   debe(minutosDelDia(pesado.days[0]) <= 13 * 60 && minutosDelDia(pesado.days[2]) <= 13 * 60, '4 completo', `los días ligeros de la prueba pasan de 780 (${minutosDelDia(pesado.days[0])}, ${minutosDelDia(pesado.days[2])})`)
   const reservaEn = (n) => ({ id: `rc${n}`, kind: 'entrada', refId: 'Sitio inventado', name: 'Sitio inventado', placeNames: ['Sitio inventado'], dateIso: sumaDias(INICIO, n - 1), dayNumber: null, time: '10:00' })
+  // (V105d, Eric) En la cabecera del día de DÍAS la línea «día completo» ya no sale, ni con reserva ni sin ella. (El cálculo sigue: lo usa HOY.)
   const linea = (html, id) => (tarjetaDe(html, id).includes(TEXTO_DIA_COMPLETO) ? 1 : 0)
   const a = pintaHtml(DayList, { route: pesado, activeDayId: null, onSelectDay() {}, showAllDaysOnMap: false }, pesado, { mode: 'days', reservas: [reservaEn(2)] }) // el día 2, completo y con reserva
-  const b = pintaHtml(DayList, { route: pesado, activeDayId: null, onSelectDay() {}, showAllDaysOnMap: false }, pesado, { mode: 'days', reservas: [reservaEn(1)] }) // reserva en un día ligero
-  const c = pintaHtml(DayList, { route: pesado, activeDayId: null, onSelectDay() {}, showAllDaysOnMap: false }, pesado, { mode: 'days', reservas: [] }) // día pesado sin reserva
-  debe(linea(a, 'd2') === 1 && linea(a, 'd1') === 0 && linea(a, 'd3') === 0, '4 completo', `con la reserva en el día pesado: la línea sale en d1=${linea(a, 'd1')}, d2=${linea(a, 'd2')}, d3=${linea(a, 'd3')}`)
-  debe(linea(b, 'd1') + linea(b, 'd2') + linea(b, 'd3') === 0, '4 completo', 'sale la línea en un día sin reserva suya o ligero')
-  debe(linea(c, 'd1') + linea(c, 'd2') + linea(c, 'd3') === 0, '4 completo', 'sale la línea en un día pesado sin reserva')
+  debe(linea(a, 'd1') + linea(a, 'd2') + linea(a, 'd3') === 0, '4 completo', 'DÍAS sigue enseñando «día completo» (V105d la quita)')
   debe(esDiaCompleto(pesado, pesado.days[1], [reservaEn(2)]) === true && esDiaCompleto(pesado, pesado.days[1], []) === false, '4 completo', 'esDiaCompleto no responde bien')
-  // El día queda IDÉNTICO con y sin la línea: la tarjeta del día 2 con la línea, menos la línea, es la del día 2 sin ella.
-  const quitaLinea = (t) => t.replace(new RegExp(`<p[^>]*>${TEXTO_DIA_COMPLETO.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</p>`), '')
-  debe(quitaLinea(tarjetaDe(a, 'd2')) === tarjetaDe(b, 'd2') && quitaLinea(tarjetaDe(a, 'd2')) === tarjetaDe(c, 'd2'), '4 completo', 'el día 2 cambia (más que por la línea) al salir la línea «día completo»: ' + (() => { const x = quitaLinea(tarjetaDe(a, 'd2')); const y = tarjetaDe(b, 'd2'); let i = 0; while (i < x.length && x[i] === y[i]) i++; return `${x.length}/${y.length} en ${i}: ${x.slice(Math.max(0, i - 60), i + 80)} <> ${y.slice(Math.max(0, i - 60), i + 80)}` })())
   // Y la línea no toca la ruta: lo pintado no cambia el almacén.
   const antes = JSON.stringify(useRouteStore.getState().route)
   pintaHtml(DayList, { route: pesado, activeDayId: null, onSelectDay() {}, showAllDaysOnMap: false }, pesado, { mode: 'days', reservas: [reservaEn(2)] })

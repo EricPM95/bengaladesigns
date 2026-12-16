@@ -2,7 +2,7 @@
 export * from './_v100_entrada'
 export { dateOfDay, colocarConPase, placeReservedEntrance } from '../../src/lib/bookings'
 export { colocarEnSuHora } from '../../src/lib/colocarEnSuHora'
-export { compararConElPase, ventanaParaLaReserva, ventanaYaVista, marcarVentanaVista } from '../../src/lib/ventanaDelPase'
+export { compararConElPase, ventanaParaLaReserva, ordenDelDia } from '../../src/lib/ventanaDelPase'
 export { avisoDelDiaOrdenado, despuesDeReservar } from '../../src/lib/despuesDeReservar'
 export { useAddFlowStore } from '../../src/store/useAddFlowStore'
 export { useVentanaDelPase } from '../../src/store/useVentanaDelPase'

@@ -1,6 +1,6 @@
 /**
  * «Día completo» (Tanda 6z6, decidido por Eric el 10-oct-2026): si las paradas de un día con reserva suman más de lo que cabe de las 9:00 a las 22:00 (con lo que se anda), la línea pequeña
- * «Hoy es un día completo: te recomendamos madrugar.» en la cabecera de ese día en DÍAS (y en HOY, en la de pago). Solo avisa: sin hoja ni campana, no mueve ni quita nada del día.
+ * «Hoy es un día completo: te recomendamos madrugar.» en HOY, en la de pago (V105d: en DÍAS ya no sale). Solo avisa: sin hoja ni campana, no mueve ni quita nada del día.
  *
  * No enseña ninguna hora: solo compara la suma de lo que dura el día con lo que cabe.
  */
@@ -48,3 +48,10 @@ export function esDiaCompleto(route: Route, day: DayPlan, reservations: Reservat
 }
 
 export const TEXTO_DIA_COMPLETO = 'Hoy es un día completo: te recomendamos madrugar.'
+
+/** (V105d) DÍAS no da consejos de madrugar: del aviso del día del motor («Hoy toca madrugar un poco…», «Hoy empezamos a las…») se quitan esas frases; lo demás (la comida más corta, sin Free Tour) se queda. */
+export const sinConsejoDeMadrugar = (aviso: string): string =>
+  aviso
+    .split(/(?<=\.)\s+/)
+    .filter((frase) => !/madrug|empezamos a las/i.test(frase))
+    .join(' ')

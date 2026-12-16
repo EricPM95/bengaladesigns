@@ -40,7 +40,6 @@ import { useInterruptorUiStore } from '../../store/useInterruptorUiStore'
 import { logrosActivos } from '../../lib/logros'
 import { volverAlDiaPropuesto } from '../../lib/dayInterruptor'
 import { diaDeHoy, diaQueSeAbreAlEntrar } from '../../lib/diaDeHoy'
-import { esDiaCompleto } from '../../lib/diaCompleto'
 import { usePagoActivo } from '../../lib/pago'
 import { reorganizarDias, sePuedeReorganizar } from '../../lib/reorganizarDia'
 import { PiezaSegura } from '../PiezaSegura'
@@ -247,8 +246,6 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         const fotosDelDia = fotosPorDia.get(day.dayNumber) ?? 0
         // (V53 §5) «Hecho» solo si ese día hizo algo: al menos una foto o una parada marcada como vista ([He terminado] / «Ya he estado aquí»). Si no, «Ya pasó», sin ✓ verde. Igual en todos los destinos.
         const hizoAlgo = fotosDelDia > 0 || day.stops.some((stop) => !!stop.checkedInAt)
-        // «Hoy es un día completo: te recomendamos madrugar.» solo avisa: no mueve ni quita nada del día (Tanda 6z6).
-        const diaCompleto = esDiaCompleto(route, day, reservations)
         // El color va con el día, no con su posición (PROMPT_UI, Parte 1).
         const colorIndex = dayColorIndex(day, nonReturnIndex.get(day.id) ?? index)
         // (V24) Antes de este día, los bloques del viaje: el alojamiento de su destino (y, en el primero, el vehículo de alquiler). Fuera de los días y no repetidos dentro de ellos.
@@ -277,7 +274,6 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
             pasado={pasado}
             hizoAlgo={hizoAlgo}
             fotosDelDia={fotosDelDia}
-            diaCompleto={diaCompleto}
             travel={travel}
             nombre={nombre}
             ficha={ficha}

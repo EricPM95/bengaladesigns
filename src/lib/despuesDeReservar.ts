@@ -5,14 +5,14 @@ import { AVISO_DIA_ORDENADO } from './avisoDiaOrdenado'
 import { llevarALaParada } from './cambiarParada'
 import { catalogoEnMemoria } from './destinationPlacesApi'
 import { normalizaNombre } from './horarioDeParada'
-import { huellaDeLaRuta, ventanaParaLaReserva } from './ventanaDelPase'
+import { huellaDeLaRuta, ordenDelDia, ventanaParaLaReserva } from './ventanaDelPase'
 import { useAddFlowStore } from '../store/useAddFlowStore'
 import { useRouteStore } from '../store/useRouteStore'
 import { useVentanaDelPase } from '../store/useVentanaDelPase'
 
 /**
  * (V103j, Eric) Lo que se ve después de guardar una entrada que ya está puesta en la ruta.
- *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; el aviso de abajo «Hemos colocado tu entrada · Deshacer» (V103l); y, la primera vez que mueve algo, la ventana del pase.
+ *   · Sin pase: DÍAS baja hasta la parada y la resalta un momento; el aviso de abajo «Hemos colocado tu entrada · Deshacer» (V103l); y, si el pase ahorraría 10 minutos o más, la franja del día (V105d).
  *   · Con pase: si el día se ha ordenado (algo más se ha movido), el aviso de abajo con «Deshacer».
  */
 export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void): void {
@@ -22,9 +22,10 @@ export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], re
     const dia = ahora.days.find((d) => d.stops.some((s) => s.reservedId === reservation.id))
     const parada = dia?.stops.find((s) => s.reservedId === reservation.id)
     if (dia && parada) llevarALaParada(dia.id, parada.id)
-    const datos = ventanaParaLaReserva(antes, ahora, reservation)
-    if (dia && parada) avisoDeColocada(antes, reservasAntes, reservation, alDeshacer, Boolean(datos))
-    if (datos) useVentanaDelPase.getState().pedir(datos)
+    if (dia && parada) avisoDeColocada(antes, reservasAntes, reservation, alDeshacer)
+    // (V105d) La ventana no se abre sola: se deja la franja «Puedes ahorrarte … este día» en ese día.
+    const datos = dia && parada ? ventanaParaLaReserva(antes, ahora, reservation) : null
+    if (dia && datos) useVentanaDelPase.getState().poner(ahora.id, { reservaId: reservation.id, dayId: dia.id, orden: ordenDelDia(dia, reservation), datos }, useRouteStore.getState().reservations.map((r) => r.id))
     return
   }
   const message = avisoDelDiaOrdenado(antes, ahora, reservation)
@@ -33,20 +34,12 @@ export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], re
 
 /**
  * (V103l, Eric) Sin pase, al poner una reserva: abajo, «Hemos colocado tu entrada · Deshacer». [Deshacer] deja el día y RESERVAS como antes (y lo que se guardó con ella en el móvil, `alDeshacer`). Si el mismo cambio
- * ya ha dejado su propio aviso con [Deshacer] (corregir desde un documento, mover la excursión), se queda ese. Con la ventana del pase por salir, el aviso vuelve a salir al cerrarla (ella lo tapa).
+ * ya ha dejado su propio aviso con [Deshacer] (corregir desde un documento, mover la excursión), se queda ese.
  */
-export function avisoDeColocada(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void, trasLaVentana = false): void {
+export function avisoDeColocada(antes: Route, reservasAntes: Reservation[], reservation: Reservation, alDeshacer?: () => void): void {
   if (useAddFlowStore.getState().toast?.previous === antes) return
   const message = reservation.kind === 'excursion' ? 'Hemos colocado tu excursión' : reservation.refId === 'Free Tour' ? 'Hemos colocado tu Free Tour' : 'Hemos colocado tu entrada'
-  const salir = () => useAddFlowStore.setState({ toast: { message, previous: antes, previousReservations: reservasAntes, id: Date.now(), alDeshacer: () => { useVentanaDelPase.getState().cerrar(); alDeshacer?.() } } })
-  salir()
-  if (!trasLaVentana) return
-  // (La ventana se pide justo después: se escucha a partir de que se cierra.)
-  const soltar = useVentanaDelPase.subscribe((estado, previo) => {
-    if (estado.datos || !previo.datos) return
-    soltar()
-    if (useRouteStore.getState().reservations.some((r) => r.id === reservation.id)) salir()
-  })
+  useAddFlowStore.setState({ toast: { message, previous: antes, previousReservations: reservasAntes, id: Date.now(), alDeshacer } })
 }
 
 const lista = (nombres: string[]) => (nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`)

@@ -220,8 +220,8 @@ export function PeriodHeader({ period, onAddStop, primero = false }: { period: D
   return (
     // (40 px arriba, para que se vea dónde empieza cada parte del día, también la primera; 12 hasta lo primero de la
     // franja: PROMPT_UI_REPASO_4, 2.)
-    // (V104g, Eric: el hueco entre el bloque del vuelo y «Mañana» era de 52 px, el de los demás bloques es de 12: la PRIMERA franja no suma sus 40 a los 12 de entre bloques.)
-    <div data-period-header={period} className={`mb-2 ${primero ? 'mt-0' : 'mt-[40px]'} flex items-center gap-2 pl-0.5`}>
+    // (V105d, Eric: más aire encima de Mañana, Tarde y Noche, para que la cabecera —con su franja o el vuelo— sea un bloque y las paradas otro: 24 en la primera, que ya lleva lo de arriba, y 52 en las demás.)
+    <div data-period-header={period} className={`mb-2 ${primero ? 'mt-6' : 'mt-[52px]'} flex items-center gap-2 pl-0.5`}>
       <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full" style={{ background: style.soft, color: style.color }}>
         <Icon d={style.icon} />
       </span>

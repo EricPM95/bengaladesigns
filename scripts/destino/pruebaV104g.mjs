@@ -137,7 +137,7 @@ motor.limpiar()
 
 // ── 3. El hueco entre el bloque del vuelo y «Mañana» ──
 const trazo = leer('src/components/route/dayDetail/TrazoCards.tsx')
-debe(/primero\?: boolean/.test(trazo) && /primero \? 'mt-0' : 'mt-\[40px\]'/.test(trazo) && /primero=\{groupIndex === 0\}/.test(panel), 'la primera franja del día no suma sus 40 px a los 12 de entre bloques (52 → 12)')
+debe(/primero\?: boolean/.test(trazo) && /primero \? 'mt-6' : 'mt-\[52px\]'/.test(trazo) && /primero=\{groupIndex === 0\}/.test(panel), '(V105d) aire encima de cada franja: 24 en la primera y 52 en las demás')
 
 // ── 4. El orden de «Actividades» de Roma ──
 const datos = (c) => JSON.parse(leer(`data/pipeline_v2/${c}.json`))
