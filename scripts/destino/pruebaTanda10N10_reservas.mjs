@@ -69,7 +69,7 @@ const medidas = () =>
       texto: t,
       botones: Array.from(d?.querySelectorAll('button') ?? []).map((b) => (b.textContent || '').trim()).filter(Boolean),
       botonEnPie: Boolean(pie && pie.querySelector('[data-mi-vuelo-guardar], [data-guardar-alojamiento]')),
-      pestanas: Array.from(d?.querySelectorAll('[role=tab]') ?? []).map((x) => x.textContent.trim()),
+      pestanas: Array.from(d?.querySelectorAll('[role=tab]:not([data-vuelo-con])') ?? []).map((x) => x.textContent.trim()),
       resumenes: Array.from(d?.querySelectorAll('[data-mi-vuelo-lado][data-mi-vuelo-puesto="1"]') ?? []).map((x) => x.textContent.trim()),
       ruedas: d?.querySelectorAll('[data-rueda-columna]').length ?? 0,
       cuadrados: Array.from(d?.querySelectorAll('[data-personas-cuadradas]') ?? []).map((g) => ({ k: g.getAttribute('data-personas-cuadradas'), n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length })),
@@ -131,7 +131,7 @@ try {
   debe(m.cuadrados.some((c) => c.k === 'para-quien' && c.n === 2 && c.elegidas === 1), '7b', `«¿Para quién…?» en cuadrados, marcado solo quien lo pone (${JSON.stringify(m.cuadrados)})`)
   debe(!/¿A qué cuenta lo sumamos\?/.test(m.texto), '7b', 'sin «¿A qué cuenta lo sumamos?»')
   // (10S6, 31-oct) antes → ahora → decisión de Eric: antes con REF. VUELO y AEROLÍNEA en la hoja → ahora fuera (se cambian en la tarjeta del billete de RESERVAS).
-  debe(!/Ref\. vuelo/i.test(m.texto) && !/Aerolínea/i.test(m.texto), '7b', 'sin REF. VUELO ni AEROLÍNEA en la hoja (10S6)')
+  debe(/Nº de vuelo/i.test(m.texto) && /Aerolínea/i.test(m.texto), '7b', '(V105a) la hoja pide aerolínea y nº de vuelo, opcionales')
   await a.captura(foto('02_vuelo_hoja'))
   // Ida: aeropuerto y hora (la rueda se abre al tocar el campo).
   const puntos = await ev("Array.from(document.querySelectorAll('[role=\"dialog\"] [data-mi-vuelo-punto-opcion]')).map((x) => x.textContent.trim())")
@@ -252,7 +252,10 @@ try {
   await clic('[data-anadir-alojamiento]')
   await a.esp(1500)
   m = await medidas()
-  debe(/¿En qué zona te alojas\?/.test(m.texto) && /Prati/.test(m.texto) && /Aún no lo sé/.test(m.texto), '7c', 'la hoja trae las zonas a todo el ancho y «Aún no lo sé» (08)')
+  await clic('[data-zona-desplegable]')
+  await a.esp(600)
+  m = await medidas()
+  debe(/¿Dónde te alojas\?/i.test(m.texto) && /Prati/.test(m.texto) && /Aún no lo sé/.test(m.texto), '7c', 'la hoja trae las zonas a todo el ancho y «Aún no lo sé» (08)')
   debe(/Nombre del hotel/i.test(m.texto), '7c', '(10N11) «Nombre del hotel»')
   // antes → ahora → decisión de Eric (10S10, 1-nov): en alojamiento y entradas la etiqueta del precio pasa de «¿Cuánto ha costado en total?» a «Precio» (en negrita, como «Sales de»); el vuelo la conserva.
   debe(/¿Para quién es el alojamiento\?/.test(m.texto) && /Precio/.test(m.texto), '7c', '«¿Para quién es el alojamiento?» y el bloque del dinero (08b)')

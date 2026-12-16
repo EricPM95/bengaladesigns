@@ -8,6 +8,7 @@ import { todayIso } from '../../lib/dateRange'
 import type { DayPlan, Route } from '../../lib/types'
 import { Icono } from '../ui/Icono'
 import { useRouteStore } from '../../store/useRouteStore'
+import { usePasePintable } from '../../lib/pago'
 
 /**
  * (V103b, V103d) «Sal de tu alojamiento a las 9:15» arriba de cada día: UNA pieza para DÍAS y HOY (la cuenta, `salidaDelDia`). Sin línea cuando no toca (sin alojamiento puesto, llegada, excursión).
@@ -15,6 +16,7 @@ import { useRouteStore } from '../../store/useRouteStore'
  */
 export function LineaDeSalida({ route, day, bloque = false, sub = 'Para disfrutar de tu día sin prisas' }: { route: Route; day: DayPlan; /** (V103e) El bloque suave de DÍAS (Design «Cabecera del día» B); sin él, la línea de HOY. */ bloque?: boolean; sub?: string }) {
   const selecciones = useRouteStore((s) => s.accommodationSelections)
+  const estadoPase = usePasePintable()
   const info = useDestinationExcursions(route.destination)
   const enCoche = esDestinoDeCoche(route.destination)
   const [catalogo, setCatalogo] = useState(() => catalogoEnMemoria(route.destination))
@@ -35,7 +37,8 @@ export function LineaDeSalida({ route, day, bloque = false, sub = 'Para disfruta
     }
   }, [route.id, route.destination, route.accommodationZone, enCoche])
   const salida = salidaDelDia({ route, day, selections: selecciones, zonas: info.zonasAlojamiento, coche: catalogo?.colocacion?.coche ?? null })
-  if (!salida) return null
+  // (V105a, Eric) Es del pase: sin él (o mientras no se sabe) no sale nunca.
+  if (!salida || estadoPase !== 'con') return null
   if (!bloque) {
     return (
       <p data-sal-del-alojamiento={salida.hora} className="flex-none px-1 text-[13px] font-medium text-text/80">

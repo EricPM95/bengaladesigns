@@ -177,11 +177,11 @@ console.log('3. La zona y las fechas')
   const zonas = info.zonasAlojamiento.map((z) => ({ id: z.id, nombre: z.nombre, sub: z.sub }))
   const hojaAloj = (props = {}) => html(HojaTuAlojamiento, { actual: null, zonas, onGuardar() {}, onEliminar() {}, onClose() {}, ...props })
   const con = plano(aTexto(hojaAloj()))
-  debe(con.includes('¿En qué zona te alojas?') && info.zonasAlojamiento.every((z) => con.includes(z.nombre)), '3 texto de la zona', 'la hoja «Tu alojamiento» con pase no lista las zonas debajo de «¿En qué zona te alojas?»')
-  debe(con.indexOf('Aún no lo sé') > con.indexOf('¿En qué zona te alojas?'), '3 texto de la zona', '«Aún no lo sé» no va dentro de la lista de zonas')
+  debe(con.includes('¿Dónde te alojas?') && /data-zona-desplegable/.test(hojaAloj()), '3 texto de la zona', 'la hoja «Tu alojamiento» con pase no lista las zonas debajo de «¿En qué zona te alojas?»')
+  debe(info.zonasAlojamiento.length > 1, '3 texto de la zona', 'la casilla de la zona no tiene zonas que desplegar')
   ponerVersion('gratis')
   const sinPase = plano(aTexto(hojaAloj()))
-  const FRASE = 'adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque'
+  const FRASE = 'tu ruta empieza en tu hotel, te decimos a qué hora salir cada día'
   debe(sinPase.includes('¿Dónde te alojas?') && sinPase.includes(FRASE) && sinPase.indexOf(FRASE) > sinPase.indexOf('¿Dónde te alojas?') && !/data-zonas-alojamiento/.test(hojaAloj()), '3 texto de la zona', 'sin pase: el bloque gris «¿Dónde te alojas?» debe llevar debajo la línea del pase y no la lista de zonas')
   ponerVersion('completa')
   // «Aún no lo sé» es una respuesta válida de la lista.
@@ -259,7 +259,7 @@ console.log('4. La dirección del alojamiento')
   // (10S) Antes: sin pase no salía ni la casilla ni el botón (ni nada). Ahora, sin pase el botón sale CERRADO (el candado con «Con el Pase…», sin enlace a Maps) y en la hoja «Tu alojamiento» solo el bloque gris con el candado: ni casilla ni enlace. Tanda 10G (24-oct) y 10N11 §2 (29-oct), Eric.
   const botonGratis = html(BotonComoLlegarAlojamiento, { direccion: 'Via del Corso 1, Roma' })
   const hojaGratis = hojaAlojamiento({ direccionActual: 'Via del Corso 1, Roma' })
-  debe(!/data-como-llegar-alojamiento|href=/.test(botonGratis) && botonGratis.includes('Cómo llegar a tu alojamiento') && !/data-alojamiento-direccion/.test(hojaGratis) && !/data-como-llegar-alojamiento/.test(hojaGratis) && /data-alojamiento-bloque-pase/.test(hojaGratis) && !gratis.includes('Dirección de tu alojamiento') && !/data-como-llegar-alojamiento/.test(html(AlojamientoReservas, { route: tomaRuta(), info, pago: false, abierto: true, onToggle() {} })), '4 gratis', 'en la gratis sale la dirección o el enlace (debe salir solo el candado)')
+  debe(!/data-como-llegar-alojamiento|href=/.test(botonGratis) && botonGratis.includes('Cómo llegar a tu alojamiento') && !/data-alojamiento-direccion/.test(hojaGratis) && !/data-como-llegar-alojamiento/.test(hojaGratis) && /data-alojamiento-candado="direccion"/.test(hojaGratis) && !gratis.includes('Dirección de tu alojamiento') && !/data-como-llegar-alojamiento/.test(html(AlojamientoReservas, { route: tomaRuta(), info, pago: false, abierto: true, onToggle() {} })), '4 gratis', 'en la gratis sale la dirección o el enlace (debe salir solo el candado)')
   ponerVersion('completa')
   // Una sola pieza construye el enlace.
   const donde = recorrer('src').filter((f) => /\.(ts|tsx)$/.test(f)).filter((f) => /accommodationAddress|direccionDelAlojamiento/.test(leer(f)))

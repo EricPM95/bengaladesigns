@@ -34,11 +34,11 @@ import { CajaDeDato } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
 import { HojaPrecio } from './HojaPrecio'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
-import { escalasDe, etiquetaDeTramo, etiquetaDeUnion, lineasDeEscala, tramosDeLaMitad, unidasA, type SitioDeLlegada } from '../../../lib/escalasYUnion'
+import { claveDeEscala, escalasDe, etiquetaDeUnion, unidasA, type SitioDeLlegada } from '../../../lib/escalasYUnion'
 import type { Reservation } from '../../../lib/bookings'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { useReservasParaMi } from '../../../hooks/useEntradasDelGrupo'
-import { TarjetaDeEscala } from './TarjetasDeEscala'
+import { TarjetaVueloConEscalas } from './TarjetaVueloConEscalas'
 import { TarjetaDeReservaExtra } from './OtrasReservas'
 
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
@@ -78,8 +78,6 @@ export function HojaVueloDelAdmin({
   const setLegOtraHora = useRouteStore((s) => s.setLegOtraHora)
   const setCuentasEntre = useRouteStore((s) => s.setCuentasEntre)
   const setEscalas = useRouteStore((s) => s.setEscalas)
-  // (V76, R8) Las escalas se editan en la hoja y se guardan con el vuelo (un solo botón).
-  const [escalas, setEscalasHoja] = useState(() => ({ ida: escalasDe(route, 'arrival'), vuelta: escalasDe(route, 'departure') }))
   const setPagadoPorDe = useRouteStore((s) => s.setPagadoPorDe)
   const tripId = useSyncStore((s) => s.activeTripId)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
@@ -117,6 +115,7 @@ export function HojaVueloDelAdmin({
     extras: leg.mode === 'coche' ? undefined : {
       etiquetaCodigo: legWord(leg.mode).refLabel,
       etiquetaCompania: legWord(leg.mode).companiaLabel,
+      nombre: legWord(leg.mode).noun,
       codigo: l?.codigo ?? leg.codigo ?? '',
       compania: l?.compania ?? leg.compania ?? '',
       otroPunto: l?.otroPunto ?? leg.otroPunto ?? '',
@@ -166,8 +165,7 @@ export function HojaVueloDelAdmin({
         </div>
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
-      escalas={escalas}
-      onEscalas={(l, lista) => setEscalasHoja((previo) => ({ ...previo, [l]: lista }))}
+      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasDe(route, 'arrival'), vuelta: escalasDe(route, 'departure') }}
       extra={dinero.bloque('vuelo')}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
@@ -184,9 +182,11 @@ export function HojaVueloDelAdmin({
           else if (punto && leg.point?.id !== punto.id) avisos.push({ que: 'punto', mitad: leg.kind })
         }
         onGuardar(cambios, avisos)
-        // (V76) Las escalas de cada lado puesto (con la hora de su tramo de siempre guardada).
-        for (const [leg, lista] of [[ida, escalas.ida], [vuelta, escalas.vuelta]] as const) {
-          if (leg.mode !== 'coche') setEscalas(leg.kind, lista)
+        // (V76; V105a) Las escalas de cada lado puesto, y la tarjeta de embarque de cada una sigue con SU vuelo (un lado sin tocar no se toca).
+        for (const [leg, g] of [[ida, gIda], [vuelta, gVuelta]] as const) {
+          if (leg.mode === 'coche' || !g.puesto) continue
+          moverBilletesDeEscala(tripId, leg.kind, g.origenes)
+          setEscalas(leg.kind, g.escalas)
         }
         // Lo de más: referencia, aerolínea, el otro punto y su hora, y el dinero (todo el vuelo a la vez).
         for (const [leg, g] of [[ida, gIda], [vuelta, gVuelta]] as const) {
@@ -230,6 +230,21 @@ export function HojaVueloDelAdmin({
       }}
     />
   )
+}
+
+/** (V105a) Los billetes de las escalas van por su posición (`escala:arrival:0`): al añadir, quitar u ordenar vuelos, cada billete se va con el suyo. Los de vuelos quitados, fuera. Solo el móvil y la fila privada de siempre. */
+function moverBilletesDeEscala(tripId: string | null, kind: LegKind, origenes: (number | null)[]) {
+  useBilleteStore.getState().cargar(tripId)
+  const antes = useBilleteStore.getState().datos.excursiones ?? {}
+  const viejas = Object.keys(antes).filter((k) => k.startsWith(`escala:${kind}:`))
+  if (viejas.length === 0) return
+  // Si cada uno se queda donde estaba y no sobra ninguno, no se toca nada.
+  if (origenes.every((o, i) => (o == null ? !antes[claveDeEscala(kind, i)] : o === i)) && viejas.every((k) => Number(k.split(':')[2]) < origenes.length)) return
+  const nuevos = origenes.map((o) => (o == null ? null : (antes[claveDeEscala(kind, o)] ?? null)))
+  for (const k of viejas) useBilleteStore.getState().quitarExcursion(tripId, k)
+  nuevos.forEach((b, i) => {
+    if (b) useBilleteStore.getState().ponerExcursion(tripId, claveDeEscala(kind, i), b)
+  })
 }
 
 /** Hoy en «yyyy-mm-dd» (la fecha del móvil): la Ida ya pasada se pliega en una línea (B2c). */
@@ -372,7 +387,6 @@ export function LlegadaYVuelta({
   const vuelta = legOf(route, info, 'departure')
   const flujo = useFlujoDelBillete({ route, info, onCambioDeVuelo })
   const reservasDeMiViaje = useReservasParaMi()
-  const setEscalas = useRouteStore((state) => state.setEscalas)
   const pedirArchivo = flujo.pedirArchivo
   const ciudad = route.days[0]?.city ?? route.destination
   const hecho = ida.done && vuelta.done
@@ -420,20 +434,11 @@ export function LlegadaYVuelta({
     const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
     return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
   })()
-  // (V76, R8b) Cada tramo de un vuelo con escala es su tarjeta («IDA · 1 DE 2», «IDA · 2 DE 2»); la de siempre es el tramo que toca el destino (el último de la ida, el primero de la vuelta). Sin escalas, nada cambia.
+  // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
-    const total = escalas.length + 1
-    const esIda = leg.kind === 'arrival'
-    const principal = <MitadGuardada key="principal" rotulo={escalas.length > 0 ? etiquetaDeTramo(leg.kind, esIda ? total : 1, total) : undefined} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onCambioDeVuelo={onCambioDeVuelo} />
-    const tarjetas = escalas.map((e, i) => (
-      <TarjetaDeEscala key={`escala-${i}`} route={route} leg={leg} indice={i} total={total} n={esIda ? i + 1 : i + 2} tramo={e} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => setEscalas(leg.kind, escalas.filter((_, j) => j !== i))} />
-    ))
-    const orden = esIda ? [...tarjetas, principal] : [principal, ...tarjetas]
-    if (escalas.length === 0) return orden
-    // (V77, 38) Entre dos tramos, SOLO EL DATO de la escala («Escala de 45 min en Madrid»), sin aviso; sin las dos horas, del mismo día, no hay línea.
-    const lineas = lineasDeEscala(tramosDeLaMitad(route, leg.kind, esIda ? { salida: leg.otraHora, llegada: leg.time, compania: '', codigo: '', desde: leg.otroPunto ?? '', hasta: '' } : { salida: leg.time, llegada: leg.otraHora, compania: '', codigo: '', desde: '', hasta: leg.otroPunto ?? '' }))
-    return orden.flatMap((el, i) => (i < lineas.length && lineas[i] ? [el, <p key={`dato-escala-${i}`} data-escala-dato className="mx-3.5 mb-3 text-center text-[12.5px] font-medium text-text-soft">{lineas[i]}</p>] : [el]))
+    if (escalas.length === 0) return <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onCambioDeVuelo={onCambioDeVuelo} />
+    return <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={() => pedirArchivo(leg.kind)} onCambioDeVuelo={onCambioDeVuelo} />
   }
   // (V76, R11c) Un tren o autobús unido a la llegada o a la vuelta, debajo de su vuelo: la tarjeta de billete con «TREN AL CENTRO» / «TREN AL AEROPUERTO» y sus tres iconos.
   const sitioDeLaMitad = (m: LegState): SitioDeLlegada => (m.mode === 'ferry' ? 'puerto' : m.mode === 'avion' ? 'aeropuerto' : 'estación')

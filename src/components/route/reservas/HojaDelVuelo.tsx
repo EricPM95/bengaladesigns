@@ -6,9 +6,12 @@ import { Icono } from '../../ui/Icono'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { HojaAbajo } from './HojaAbajo'
-import { LineaDelPase } from '../../pase/Candado'
+import { TarjetaOscuraDelPase } from '../../pase/TarjetaOscuraDelPase'
+import { CuadradoFecha } from '../../ui/CuadradoFecha'
 import type { NombreIcono } from '../../../lib/iconos'
-import { escalaCompleta, escalaVacia, etiquetaDeTramo, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escalasYUnion'
+import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escalasYUnion'
+import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
+import { PapeleraRoja } from './BotonesDeReserva'
 
 /**
  * LA HOJA DEL VUELO (Tanda 10N9; `Piezas/Reservas Cada Uno` 02 y 02b), la misma para quien pone el suyo (invitado) y para el administrador: las pestañas «Ida» y «Vuelta» (siempre así, sin día ni hora, con un ✓ si ese lado está puesto),
@@ -38,7 +41,7 @@ export interface LadoDeHoja {
   /** (10S5) Ya viene tocado (los datos se han leído de un billete y hay que guardarlos aunque el viajero no toque nada). */
   tocado?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
-  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { localizador: string; terminal: string; asiento: string; coche: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
+  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { localizador: string; terminal: string; asiento: string; coche: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
 }
 export interface LadoGuardado {
   hora: string
@@ -54,6 +57,57 @@ export interface LadoGuardado {
   terminal: string
   asiento: string
   coche: string
+  /** (V105a) Los demás vuelos de este lado (vacío = directo), en el orden en que se vuela y con «sale de» ya encadenado. */
+  escalas: TramoDeEscala[]
+  /** (V105a) De qué escala guardada viene cada uno (null = nuevo): para que su tarjeta de embarque no cambie de vuelo. */
+  origenes: (number | null)[]
+}
+
+/** (V105a) Lo que la hoja necesita para el vuelo con escala: las ciudades de casa y del destino y las escalas ya guardadas. */
+export interface EscalasDeHoja {
+  /** La ciudad de salida del viaje, tal cual («Barcelona»), y con su aeropuerto («Barcelona (El Prat)»). */
+  casa: string
+  casaEtiqueta: string
+  destino: string
+  ida: TramoDeEscala[]
+  vuelta: TramoDeEscala[]
+}
+
+type Otro = TramoDeEscala & { origen: number | null }
+interface LadoCon {
+  con: boolean
+  otros: Otro[]
+  /** Del vuelo de siempre, con escala: la ciudad de la escala (ida: de donde sale; vuelta: a donde llega) y su otra hora. */
+  ciudad: string
+  horaEscala: string | null
+}
+
+const misma = (a: string, b: string): boolean => Boolean(a.trim()) && ciudadSola(a).toLocaleLowerCase('es') === ciudadSola(b).toLocaleLowerCase('es')
+const escrito = (e: TramoDeEscala): boolean => Boolean(e.compania.trim() || e.codigo.trim() || e.de.trim() || e.a.trim() || e.salida || e.llegada)
+
+/** Lo guardado, sin lo que se rellenó solo (así, si cambia el «llega a» de un vuelo, cambia el «sale de» del siguiente). */
+function ladoConInicial(vuelta: boolean, lista: TramoDeEscala[], casa: string, otroPunto: string, otraHora: string | null): LadoCon {
+  if (lista.length === 0) return { con: false, otros: [], ciudad: '', horaEscala: null }
+  const otros: Otro[] = lista.map((e, i) => ({ ...e, origen: i }))
+  for (let i = 0; i < otros.length; i++) {
+    const anterior = i > 0 ? lista[i - 1].a : vuelta ? otroPunto : casa
+    if (misma(otros[i].de, anterior)) otros[i] = { ...otros[i], de: '' }
+  }
+  if (vuelta && misma(otros[otros.length - 1].a, casa)) otros[otros.length - 1] = { ...otros[otros.length - 1], a: '' }
+  return { con: true, otros, ciudad: misma(otroPunto, casa) ? '' : otroPunto, horaEscala: otraHora }
+}
+
+const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
+const CAJA_HORA = 'flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] border border-text/15 bg-white px-3.5 text-left'
+
+/** Una casilla blanca con su rótulo pequeño dentro (Design «Vuelo con escala»). */
+function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato }: { rotulo: string; valor: string; onChange: (v: string) => void; ejemplo: string; max?: number; dato?: Record<string, string> }) {
+  return (
+    <label className="flex h-[60px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-[18px] border border-text/15 bg-white px-3.5">
+      <span className="whitespace-nowrap" style={ROTULO_CAMPO}>{rotulo}</span>
+      <input value={valor} onChange={(e) => onChange(e.target.value)} maxLength={max} autoComplete="off" aria-label={rotulo} placeholder={ejemplo} {...dato} className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:text-[13.5px] placeholder:font-normal placeholder:text-text/35" />
+    </label>
+  )
 }
 
 const HORA_DE_SERIE = { ida: '11:15', vuelta: '18:05' } as const
@@ -89,11 +143,9 @@ export function HojaDelVuelo({
   aviso,
   tarjeta,
   escalas,
-  onEscalas,
 }: {
-  /** (V76, R8) Las escalas de la ida y de la vuelta (los otros tramos) y cómo se cambian: «+ Añadir escala» añade un tramo con compañía, número, de dónde a dónde y las dos horas. Sin esto no hay escalas en la hoja. */
-  escalas?: { ida: TramoDeEscala[]; vuelta: TramoDeEscala[] }
-  onEscalas?: (lado: 'ida' | 'vuelta', lista: TramoDeEscala[]) => void
+  /** (V105a) El vuelo con escala (Directo / Con escala). Sin esto (el invitado) la hoja no lo ofrece. */
+  escalas?: EscalasDeHoja
   titulo?: string
   textoGuardar?: string
   lados: { ida: LadoDeHoja; vuelta: LadoDeHoja }
@@ -115,11 +167,29 @@ export function HojaDelVuelo({
   const primero = lados[ladoInicial].activo ? ladoInicial : ladoInicial === 'ida' ? 'vuelta' : 'ida'
   const [lado, setLado] = useState<'ida' | 'vuelta'>(primero)
   const [borrador, setBorrador] = useState(() => {
+    // (V105a) Con escala guardada, el «sale de» y la otra hora guardados son de la escala: lo del «Directo» arranca con la ciudad de casa y sin hora.
+    const conGuardada = (k: 'ida' | 'vuelta') => (escalas?.[k].length ?? 0) > 0
     // (10S9) Una hora que pone la app es un ejemplo en gris hasta que el viajero la elige: sin hora guardada, el borrador va VACÍO (`null`); el ejemplo (HORA_DE_SERIE) solo se pinta en gris.
-    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: lados[k].extras?.otroPunto || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: lados[k].extras?.otraHora ?? null, localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '' })
+    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '' })
     return { ida: parte('ida'), vuelta: parte('vuelta') }
   })
   const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
+
+  const [con, setCon] = useState<{ ida: LadoCon; vuelta: LadoCon }>(() => {
+    const de = (k: 'ida' | 'vuelta') => ladoConInicial(k === 'vuelta', escalas?.[k] ?? [], escalas?.casa ?? '', lados[k].extras?.otroPunto ?? '', lados[k].extras?.otraHora ?? null)
+    return { ida: de('ida'), vuelta: de('vuelta') }
+  })
+  const tocar = (k: 'ida' | 'vuelta') => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], tocado: true } }))
+  const cambiaCon = (k: 'ida' | 'vuelta', cambio: Partial<LadoCon>) => {
+    setCon((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio } }))
+    tocar(k)
+  }
+  const ponerConEscala = (k: 'ida' | 'vuelta') => {
+    const c = con[k]
+    // La hora del directo que ya se sabía es la del vuelo que sale de casa (ida) o la del que llega a casa (vuelta).
+    const nuevo: Otro = { ...escalaVacia(), ...(k === 'ida' ? { salida: borrador[k].otraHora } : { llegada: borrador[k].otraHora }), origen: null }
+    cambiaCon(k, { con: true, otros: c.otros.length ? c.otros : [nuevo] })
+  }
 
   const l = lados[lado]
   const b = borrador[lado]
@@ -131,11 +201,43 @@ export function HojaDelVuelo({
   // Cada lado que se va a guardar con punto obligatorio y sin punto frena el botón.
   const faltaPunto = (['ida', 'vuelta'] as const).find((k) => puesto(k) && lados[k].puntoObligatorio && lados[k].puntos.length > 0 && !borrador[k].punto) ?? null
   const hayAlgo = puesto('ida') || puesto('vuelta')
-  const escalaSinCompletar = escalas ? (['ida', 'vuelta'] as const).some((k) => lados[k].activo && escalas[k].some((e) => !escalaCompleta(e))) : false
-  const puedeGuardar = hayAlgo && !faltaPunto && !faltaHora && !escalaSinCompletar
+  const puedeGuardar = hayAlgo && !faltaPunto && !faltaHora
+  /** (V105a) Los vuelos de un lado en orden, con sus horas (para avisar de que no cuadran). */
+  const horasDe = (k: 'ida' | 'vuelta', otros: Otro[] = con[k].otros) => {
+    const principal = k === 'ida' ? { salida: con[k].horaEscala, llegada: borrador[k].hora } : { salida: borrador[k].hora, llegada: con[k].horaEscala }
+    return k === 'ida' ? [...otros, principal] : [principal, ...otros]
+  }
+  /** «La app ordena los vuelos por hora»: si con el orden escrito las horas no cuadran y ordenando las escalas por su salida sí, se guardan ordenadas. */
+  const ordenados = (k: 'ida' | 'vuelta'): Otro[] => {
+    const otros = con[k].otros
+    if (otros.length < 2 || vueloQueNoCuadra(horasDe(k)) == null || otros.some((e) => !e.salida)) return otros
+    const porHora = [...otros].sort((a, x) => (a.salida ?? '').localeCompare(x.salida ?? ''))
+    return vueloQueNoCuadra(horasDe(k, porHora)) == null ? porHora : otros
+  }
+  /** Lo de la escala tal como se guarda (ver `vuelosConEscala.ts`). Sin nada escrito en la escala, es un directo. */
+  const escalasAGuardar = (k: 'ida' | 'vuelta'): Pick<LadoGuardado, 'escalas' | 'origenes' | 'otroPunto' | 'otraHora'> => {
+    const c = con[k]
+    if (!escalas || !lados[k].extras) return { escalas: [], origenes: [], otroPunto: borrador[k].otroPunto, otraHora: borrador[k].otraHora }
+    if (!c.con || !(c.otros.some(escrito) || c.ciudad.trim() || c.horaEscala)) {
+      // «Directo»: la otra hora que ya se sabía por la escala (salir de casa; llegar a casa) no se pierde.
+      return { escalas: [], origenes: [], otroPunto: borrador[k].otroPunto, otraHora: borrador[k].otraHora ?? (k === 'ida' ? c.otros[0]?.salida : c.otros[c.otros.length - 1]?.llegada) ?? null }
+    }
+    const otros = ordenados(k)
+    const reordenados = otros !== c.otros
+    const lista: TramoDeEscala[] = []
+    let anterior = k === 'ida' ? escalas.casaEtiqueta : c.ciudad.trim()
+    otros.forEach((e, i) => {
+      const de = (reordenados ? '' : e.de.trim()) || anterior
+      const a = e.a.trim() || (k === 'vuelta' && i === otros.length - 1 ? escalas.casaEtiqueta : '')
+      anterior = a
+      lista.push({ compania: e.compania, codigo: e.codigo, salida: e.salida, llegada: e.llegada, de, a })
+    })
+    const otroPunto = c.ciudad.trim() || (k === 'ida' ? (lista[lista.length - 1]?.a ?? '') : (otros[0]?.de.trim() ?? ''))
+    return { escalas: lista, origenes: otros.map((e) => e.origen), otroPunto, otraHora: c.horaEscala }
+  }
   const guardar = () => {
     if (!puedeGuardar) return
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, otroPunto: borrador[k].otroPunto, otraHora: borrador[k].otraHora, localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche })
     onGuardar(salida('ida'), salida('vuelta'))
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
@@ -145,11 +247,6 @@ export function HojaDelVuelo({
       {faltaPunto && (
         <p className="mb-2 text-center text-[12.5px] text-text/60" data-vuelo-falta-punto>
           Elige primero {lados[faltaPunto].etiquetaPunto === 'Aeropuerto' ? 'el aeropuerto' : lados[faltaPunto].etiquetaPunto === 'Puerto' ? 'el puerto' : 'la estación'} {faltaPunto === 'ida' ? 'de la ida' : 'de la vuelta'}
-        </p>
-      )}
-      {!faltaPunto && !faltaHora && escalaSinCompletar && (
-        <p className="mb-2 text-center text-[12.5px] text-text/60" data-vuelo-falta-escala>
-          Completa la escala: de dónde, a dónde y las dos horas
         </p>
       )}
       {!faltaPunto && faltaHora && (
@@ -179,10 +276,10 @@ export function HojaDelVuelo({
       )}
     </>
   )
-  const tituloDeLado = (texto: string, opcional: boolean) => (
+  const tituloDeLado = (texto: string, nota: 'opcional' | 'obligatoria' | null) => (
     <div className="flex items-baseline justify-between">
       <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{texto}</span>
-      {opcional && <span style={{ font: "500 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.5)' }}>opcional</span>}
+      {nota && <span style={{ font: "500 12px 'Geist Mono',monospace", color: nota === 'obligatoria' ? '#B4570F' : 'rgba(28,34,48,.5)' }}>{nota}</span>}
     </div>
   )
   // (10S6) «Llegas a» hacía pensar en Roma: el lado de fuera de la vuelta es «Aeropuerto de llegada» (estación, puerto); el de la ida sigue siendo «Sales de».
@@ -190,7 +287,7 @@ export function HojaDelVuelo({
   /* El lado de fuera (Barcelona): casilla en blanco para escribir, opcional. La app no propone nada. */
   const bloqueOtroPunto = (
     <div className="flex flex-col gap-3" data-mi-vuelo-otro-lado>
-      {tituloDeLado(sale, true)}
+      {tituloDeLado(sale, 'opcional')}
       <input
         value={b.otroPunto}
         onChange={(e) => cambia(lado, { otroPunto: e.target.value })}
@@ -219,7 +316,7 @@ export function HojaDelVuelo({
   /* El lado de Roma: Fiumicino o Ciampino (o Termini y Tiburtina, o el puerto) en cuadrados. */
   const bloquePuntoRoma = (
     <div className="flex flex-col gap-3" data-mi-vuelo-punto-lista>
-      {tituloDeLado(`${l.etiquetaPunto} de ${l.llega ? 'llegada' : 'salida'}`, false)}
+      {tituloDeLado(`${l.etiquetaPunto} de ${l.llega ? 'llegada' : 'salida'}`, null)}
       <div className="flex gap-2">
         {l.puntos.map((p) => {
           const activa = (b.punto ?? (l.puntos.length === 1 ? p : null)) === p
@@ -250,11 +347,183 @@ export function HojaDelVuelo({
       <span className="h-px flex-1" style={{ background: 'rgba(28,34,48,.16)' }} />
     </div>
   ) : null
-  /* (10N11 §4) Sin pase, la línea en gris con el candado; con pase, nada. (10S3) Va en los dos lados: en la ida debajo de «Llega a las» y en la vuelta debajo de «Sale a las». */
+  /* (10N11 §4; V105a) Sin pase, la tarjeta oscura del pase (la misma del alojamiento); con pase, nada. Va en los dos lados. */
   // (10S6) 10 px más de espacio arriba y 10 px más abajo.
   const lineaPase = (
     <div className="py-[10px] empty:hidden" data-vuelo-linea-pase>
-      <LineaDelPase clave="vuelo" datos="vuelo-hoja" texto="Con el {pase}, adaptamos tu primer y tu último día a tus vuelos." />
+      <TarjetaOscuraDelPase clave="vuelo" datos="vuelo-hoja" texto="Con el {pase}, adaptamos tu primer y tu último día a tus vuelos." />
+    </div>
+  )
+  // ── (V105a) Directo / Con escala ──────────────────────────────────────────
+  const c = con[lado]
+  const nombre = l.extras?.nombre ?? 'vuelo'
+  const Nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1)
+  const conEscala = Boolean(escalas && l.extras && c.con)
+  const esIda = lado === 'ida'
+  const ciudadDestino = ciudadSola(escalas?.destino ?? '')
+  const compania = l.extras?.etiquetaCompania ?? 'Aerolínea'
+  const casillasVuelo = (valores: { compania: string; codigo: string }, poner: (x: { compania?: string; codigo?: string }) => void, dato: string) => (
+    <div className="flex gap-2.5">
+      <Casilla rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={nombre === 'vuelo' ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
+      <Casilla rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+    </div>
+  )
+  const principalVuelo = casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
+  const cambiaOtro = (i: number, x: Partial<TramoDeEscala>) => cambiaCon(lado, { otros: c.otros.map((e, j) => (j === i ? { ...e, ...x } : e)) })
+  const quitarOtro = (i: number) => {
+    const otros = c.otros.filter((_, j) => j !== i)
+    cambiaCon(lado, otros.length ? { otros } : { otros, con: false })
+  }
+  // La cadena: de dónde sale cada vuelo si no se escribe.
+  const salePorDefecto = (i: number): string => (i > 0 ? c.otros[i - 1].a.trim() : esIda ? (escalas?.casaEtiqueta ?? '') : c.ciudad.trim())
+  const cabeceraDeVuelo = (kicker: string, titulo: string, papelera?: () => void) => (
+    <div className="flex items-end justify-between gap-2">
+      <span className="flex min-w-0 flex-col gap-[3px]">
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }} data-escala-titulo>{kicker}</span>
+        <span className="[overflow-wrap:anywhere]" style={{ font: "700 17px 'Geist'", color: '#1C2230' }} data-escala-trayecto>{titulo}</span>
+      </span>
+      {papelera && (
+        <span className="-mb-1.5 -mr-2 flex-none" data-escala-quitar>
+          <PapeleraRoja onClick={papelera} etiqueta="Quitar la escala" que={`tu escala ${esIda ? 'de la ida' : 'de la vuelta'}`} datos="escala-hoja" />
+        </span>
+      )}
+    </div>
+  )
+  const tituloDeTrayecto = (de: string, a: string): string => {
+    const x = ciudadSola(de)
+    const y = ciudadSola(a)
+    return x && y ? `${x} → ${y}` : x ? `Desde ${x}` : y ? `Hacia ${y}` : `Siguiente ${nombre}`
+  }
+  const otroVuelo = (i: number, numero: number, ultimo: boolean) => {
+    const e = c.otros[i]
+    const de = e.de.trim() || salePorDefecto(i)
+    const llegaACasa = !esIda && ultimo
+    const a = e.a.trim() || (llegaACasa ? (escalas?.casaEtiqueta ?? '') : '')
+    return (
+      <div key={`otro-${i}`} className="flex flex-col gap-2.5" data-escala={i}>
+        {cabeceraDeVuelo(ultimo ? `ÚLTIMO ${nombre.toUpperCase()}` : `${nombre.toUpperCase()} ${numero}`, llegaACasa ? 'Llegas a casa' : tituloDeTrayecto(de, a), () => quitarOtro(i))}
+        {casillasVuelo(e, (x) => cambiaOtro(i, x), String(i))}
+        <div className="flex gap-2.5">
+          <Casilla rotulo="Sale de" valor={e.de} onChange={(v) => cambiaOtro(i, { de: v })} ejemplo={salePorDefecto(i) || 'Se rellena solo'} dato={{ 'data-escala-de': '' }} />
+          <Casilla rotulo="Llega a" valor={e.a} onChange={(v) => cambiaOtro(i, { a: v })} ejemplo={llegaACasa ? (escalas?.casaEtiqueta ?? '') : '¿Dónde haces escala?'} dato={{ 'data-escala-a': '' }} />
+        </div>
+        <div className="flex gap-2.5">
+          <div className="min-w-0 flex-1" data-escala-salida>
+            <CampoDeHora valor={e.salida} onChange={(h) => cambiaOtro(i, { salida: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo="08:30" className={CAJA_HORA} datos={`escala-${i}-salida`} />
+          </div>
+          <div className="min-w-0 flex-1" data-escala-llegada>
+            <CampoDeHora valor={e.llegada} onChange={(h) => cambiaOtro(i, { llegada: h })} titulo="Hora de llegada" etiqueta="Llega a las" ejemplo="10:45" className={CAJA_HORA} datos={`escala-${i}-llegada`} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+  const anadirEscala = c.otros.length < MAX_ESCALAS && (
+    <button
+      type="button"
+      onClick={() => {
+        const nuevo: Otro = { ...escalaVacia(), origen: null }
+        cambiaCon(lado, { otros: esIda ? [...c.otros, nuevo] : [...c.otros.slice(0, -1), nuevo, ...c.otros.slice(-1)] })
+      }}
+      data-anadir-escala={lado}
+      className="zona-toque flex h-[46px] w-full flex-none items-center justify-center rounded-full bg-transparent text-[14.5px] font-semibold"
+      style={{ border: '1.5px dashed #B58A2E', color: '#6E5018' }}
+    >
+      + Añadir otra escala
+    </button>
+  )
+  const malo = conEscala ? vueloQueNoCuadra(horasDe(lado, ordenados(lado))) : null
+  const avisoHoras = malo != null && (
+    <p className="m-0 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.35]" style={{ background: '#FDF0E1', border: '1px solid rgba(180,87,15,.45)', color: '#8A4309' }} data-vuelo-horas-no-cuadran>
+      Revisa las horas: el {nombre} {malo + 1} sale antes de que llegue el {nombre} {malo}.
+    </p>
+  )
+  const vuelosConEscala = conEscala && (
+    <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado} data-escalas={lado}>
+      {esIda ? (
+        <>
+          {c.otros.map((_, i) => otroVuelo(i, i + 1, false))}
+          {anadirEscala}
+          {divisor}
+          <div className="flex flex-col gap-2.5" data-vuelo-principal>
+            {cabeceraDeVuelo(`ÚLTIMO ${nombre.toUpperCase()}`, ciudadDestino ? `Llegas a ${ciudadDestino}` : 'Llegada')}
+            {principalVuelo}
+            <div className="flex gap-2.5">
+              <Casilla rotulo="Sale de" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo={c.otros[c.otros.length - 1]?.a.trim() || 'Se rellena solo'} dato={{ 'data-escala-ciudad': '' }} />
+              <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo="09:55" className={CAJA_HORA} datos="otra" />
+              </div>
+            </div>
+          </div>
+          {bloquePuntoRoma}
+          {tituloDeLado('Llega a las', 'obligatoria')}
+          {campoHoraRoma}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col gap-2.5" data-vuelo-principal>
+            {cabeceraDeVuelo(`${nombre.toUpperCase()} 1`, ciudadDestino ? `Sales de ${ciudadDestino}` : 'Salida')}
+            {principalVuelo}
+            {bloquePuntoRoma}
+            <div className="flex">
+              <Casilla rotulo="Llega a" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo="¿Dónde haces escala?" dato={{ 'data-escala-ciudad': '' }} />
+            </div>
+            {tituloDeLado('Sale a las', 'obligatoria')}
+            <div className="flex gap-2.5">
+              <div className="min-w-0 flex-1" data-mi-vuelo-campo-hora>
+                <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo={HORA_DE_SERIE[lado]} quitable={false} className={CAJA_HORA} datos="roma" />
+              </div>
+              <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de llegada" etiqueta="Llega a las" ejemplo="18:25" className={CAJA_HORA} datos="otra" />
+              </div>
+            </div>
+          </div>
+          {c.otros.slice(0, -1).map((_, i) => otroVuelo(i, i + 2, false))}
+          {anadirEscala}
+          {divisor}
+          {c.otros.length > 0 && otroVuelo(c.otros.length - 1, c.otros.length + 1, true)}
+        </>
+      )}
+      {avisoHoras}
+      {lineaPase}
+    </div>
+  )
+  /* La tarjeta «Vuelo de ida» con [Directo | Con escala]. */
+  const tarjetaTipo = escalas && l.extras && (
+    <div className="mt-4 flex flex-col gap-3 rounded-[22px] p-3.5" data-vuelo-tipo={conEscala ? 'escala' : 'directo'} style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.55)', boxShadow: '0 10px 20px -16px rgba(110,80,24,.6)' }}>
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#1C2230', color: '#F3D88F' }}>
+          <Icono nombre={l.extras.icono} size={17} style={{ transform: l.extras.icono === 'avion' ? 'rotate(45deg)' : undefined }} />
+        </span>
+        <span style={{ font: "700 17px 'Geist'" }}>
+          {Nombre} de {lado}
+        </span>
+      </div>
+      <div role="tablist" className="flex rounded-full p-1" style={{ background: '#F1E7D4' }}>
+        {(
+          [
+            ['directo', 'Directo', !c.con],
+            ['escala', 'Con escala', c.con],
+          ] as const
+        ).map(([id, texto, activa]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activa}
+            data-vuelo-con={id}
+            onClick={() => {
+              if (activa) return
+              if (id === 'directo') cambiaCon(lado, { con: false })
+              else ponerConEscala(lado)
+            }}
+            className="h-10 flex-1 rounded-full border-none text-[15px]"
+            style={activa ? { background: '#1C2230', color: '#FFFDF8', fontWeight: 700, boxShadow: '0 6px 12px -8px rgba(14,21,48,.8)' } : { background: 'transparent', color: '#5F6470', fontWeight: 600 }}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
     </div>
   )
   return (
@@ -289,14 +558,15 @@ export function HojaDelVuelo({
           })}
         </div>
       )}
+      {tarjetaTipo}
       {l.dias.length > 0 && (
         <div className="mt-5" data-mi-vuelo-dias>
           <span style={ESTILO_PREGUNTA}>{l.llega ? 'Día de llegada' : l.extras ? 'Día de vuelta' : 'Día de salida'}</span>
           <div className="mt-2 flex flex-wrap gap-2">
             {l.dias.map((d) =>
               l.diasFijos ? (
-                <span key={d.iso} data-mi-vuelo-dia={d.iso} className="flex h-11 w-full items-center gap-2 rounded-[14px] px-3.5 text-[14px] font-semibold" style={{ background: '#F5E3AE', color: '#6F4E37' }}>
-                  <Icono nombre="dias" size={15} />
+                <span key={d.iso} data-mi-vuelo-dia={d.iso} className="flex w-full items-center gap-3 rounded-[18px] border border-text/15 bg-[#FFFDF8] px-3 py-2.5 text-[15px] font-semibold text-text">
+                  <CuadradoFecha semana={new Intl.DateTimeFormat('es-ES', { weekday: 'short' }).format(new Date(`${d.iso}T12:00:00`)).replace('.', '')} numero={Number(d.iso.slice(8, 10))} tam="pequeno" />
                   {d.texto.charAt(0).toUpperCase() + d.texto.slice(1)}
                 </span>
               ) : (
@@ -308,20 +578,30 @@ export function HojaDelVuelo({
           </div>
         </div>
       )}
-      {l.extras ? (
+      {conEscala ? (
+        vuelosConEscala
+      ) : l.extras ? (
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
+          {escalas && nombre === 'vuelo' && (
+            <>
+              {tituloDeLado(`${compania} y ${nombre}`, 'opcional')}
+              {principalVuelo}
+            </>
+          )}
           {lado === 'ida' ? (
             <>
               {bloqueOtroPunto}
               {campoHoraOtra}
               {divisor}
               {bloquePuntoRoma}
+              {tituloDeLado('Llega a las', 'obligatoria')}
               {campoHoraRoma}
               {lineaPase}
             </>
           ) : (
             <>
               {bloquePuntoRoma}
+              {tituloDeLado('Sale a las', 'obligatoria')}
               {campoHoraRoma}
               {lineaPase}
               {divisor}
@@ -370,59 +650,7 @@ export function HojaDelVuelo({
         </div>
         </>
       )}
-      {escalas && onEscalas && l.extras && <EscalasDeLaHoja lado={lado} lista={escalas[lado]} onCambiar={(lista) => onEscalas(lado, lista)} />}
       {extra && <div className="mt-6 flex flex-col gap-5" data-mi-vuelo-extra>{extra}</div>}
     </HojaAbajo>
-  )
-}
-
-/**
- * (V76, R8) «+ Añadir escala»: cada escala es otro tramo del vuelo con compañía, número, de dónde, a dónde y las horas de salida y de llegada (la rueda de siempre, `CampoDeHora`: el ✓ guarda la que se ve).
- * En la IDA, las escalas son los tramos de ANTES del de arriba (el que llega al destino); en la VUELTA, los de DESPUÉS del de arriba (el que sale del destino).
- */
-function EscalasDeLaHoja({ lado, lista, onCambiar }: { lado: 'ida' | 'vuelta'; lista: TramoDeEscala[]; onCambiar: (lista: TramoDeEscala[]) => void }) {
-  const kind = lado === 'ida' ? 'arrival' : 'departure'
-  const cambia = (i: number, c: Partial<TramoDeEscala>) => onCambiar(lista.map((e, j) => (j === i ? { ...e, ...c } : e)))
-  const input = 'h-12 w-full min-w-0 rounded-[14px] border bg-[#FFFDF8] px-3.5 text-[15px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35 focus:border-text/50'
-  const claseCaja = 'flex h-[54px] w-full items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left'
-  const total = lista.length + 1
-  return (
-    <div className="mt-5 flex flex-col gap-3" data-escalas={lado}>
-      <p className="m-0 text-[12.5px] leading-[1.35]" style={{ color: 'rgba(28,34,48,.62)' }}>
-        {lista.length === 0 ? (lado === 'ida' ? '¿Tu vuelo de ida hace escala? Lo de arriba es el último tramo, el que llega al destino.' : '¿Tu vuelo de vuelta hace escala? Lo de arriba es el primer tramo, el que sale del destino.') : lado === 'ida' ? 'Los tramos de abajo van ANTES del de arriba, que es el que llega al destino.' : 'Los tramos de abajo van DESPUÉS del de arriba, que es el que sale del destino.'}
-      </p>
-      {lista.map((e, i) => (
-        <div key={i} data-escala={i} className="flex flex-col gap-3 rounded-[18px] p-3.5" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)' }}>
-          <div className="flex items-center justify-between">
-            <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#6F4E37' }} data-escala-titulo>
-              {etiquetaDeTramo(kind, lado === 'ida' ? i + 1 : i + 2, total)}
-            </span>
-            <button type="button" onClick={() => onCambiar(lista.filter((_, j) => j !== i))} data-escala-quitar className="zona-toque text-[13px] font-semibold underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
-              Quitar la escala
-            </button>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <input value={e.compania} onChange={(ev) => cambia(i, { compania: ev.target.value })} maxLength={40} autoComplete="off" aria-label="Aerolínea de la escala" placeholder="Aerolínea" data-escala-compania className={input} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
-            <input value={e.codigo} onChange={(ev) => cambia(i, { codigo: ev.target.value })} maxLength={20} autoComplete="off" aria-label="Número de vuelo de la escala" placeholder="Nº de vuelo" data-escala-codigo className={input} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <input value={e.de} onChange={(ev) => cambia(i, { de: ev.target.value })} maxLength={60} autoComplete="off" aria-label="De dónde sale la escala" placeholder="De dónde" data-escala-de className={input} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
-            <input value={e.a} onChange={(ev) => cambia(i, { a: ev.target.value })} maxLength={60} autoComplete="off" aria-label="A dónde llega la escala" placeholder="A dónde" data-escala-a className={input} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
-          </div>
-          <div data-escala-salida>
-            <CampoDeHora valor={e.salida} onChange={(h) => cambia(i, { salida: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo="08:30" quitable={false} className={claseCaja} datos={`escala-${i}-salida`} />
-          </div>
-          <div data-escala-llegada>
-            <CampoDeHora valor={e.llegada} onChange={(h) => cambia(i, { llegada: h })} titulo="Hora de llegada" etiqueta="Llega a las" ejemplo="10:45" quitable={false} className={claseCaja} datos={`escala-${i}-llegada`} />
-          </div>
-        </div>
-      ))}
-      {lista.length < MAX_ESCALAS && (
-        <button type="button" onClick={() => onCambiar([...lista, escalaVacia()])} data-anadir-escala={lado} className="zona-toque flex h-12 w-full items-center justify-center gap-2 rounded-full border bg-transparent text-[14.5px] font-semibold" style={{ borderColor: '#B58A2E', color: '#6E5018' }}>
-          <Icono nombre="anadir" size={15} grosor={2.4} />
-          Añadir escala
-        </button>
-      )}
-    </div>
   )
 }

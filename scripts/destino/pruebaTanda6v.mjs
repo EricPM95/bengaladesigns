@@ -127,7 +127,7 @@ debe(/initialTab="tickets"/.test(codigoFicha) && /StopDetailSheet/.test(codigoFi
   // (V45 §3, 24-nov) «Listo» es solo con el hotel y las fechas: con SOLO la zona, el bloque sigue plegado y dice «Falta» (la zona ya no lo enciende).
   debe(/Falta/.test(tp) && !/Listo/.test(tp) && !/Buscar alojamiento/.test(tp) && !/Prati/.test(tp), '2 zona', `(V45) con solo la zona: plegado, «Falta» (${plano(tp)})`)
   const codAloj = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
-  debe(/Tu zona/.test(codAloj + fs.readFileSync('src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'utf8')) && /data-tu-zona/.test(codAloj) && /elegida\.nombre/.test(codAloj) && /abrirTuAlojamiento/.test(codAloj), '2 zona', '(al día, 19-nov: «Tu zona» vive ahora en la hoja «Tu alojamiento», que el bloque abre) con zona: «Tu zona · Prati» y [Cambiar] en el código')
+  debe(/Tu zona|¿Dónde te alojas\?/.test(codAloj + fs.readFileSync('src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'utf8')) && /data-tu-zona/.test(codAloj) && /elegida\.nombre/.test(codAloj) && /abrirTuAlojamiento/.test(codAloj), '2 zona', '(al día, 19-nov: «Tu zona» vive ahora en la hoja «Tu alojamiento», que el bloque abre) con zona: «Tu zona · Prati» y [Cambiar] en el código')
   const nose = pinta({ ...route5, accommodationZone: 'nose' }, 'completa')
   const tn = aTexto(bloqueDe(nose.html, 'aloj'))
   debe(/Falta/.test(tn) && !/✓/.test(tn) && !/Te alojas en/.test(tn), '2 zona', `«Aún no lo sé»: sigue en «Falta» (${plano(tn)})`)

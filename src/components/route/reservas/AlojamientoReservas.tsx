@@ -234,6 +234,12 @@ export function AlojamientoReservas({
                               <span data-direccion-tarjeta>{dirTexto}</span>
                             </FilaIcono>
                           )}
+                          {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
+                          {pago && hotel && !direccion && !punto && !zonaHecha && !reserva?.direccion && (
+                            <button type="button" onClick={() => abrirTuAlojamiento(segmentDayId)} data-alojamiento-falta-direccion className="zona-toque border-none bg-transparent p-0 text-left text-[13px] leading-snug text-text/65">
+                              Añade la dirección y te diremos a qué hora salir cada día
+                            </button>
+                          )}
                           <AvisoDeDocumentoDeReserva clave={`aloj:${segmentDayId}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />
                           {pago && (elegida || direccion) && <BotonComoLlegarAlojamiento direccion={direccion} variante="design" />}
                           {hotel && botonAnadir}

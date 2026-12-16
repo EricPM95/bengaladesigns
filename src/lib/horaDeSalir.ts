@@ -4,7 +4,7 @@ import { buildDestinationSegments } from './destinationSegments'
 import type { DatosDeColocacion } from './destinationPlacesApi'
 import { tripModes } from './arrivalReturn'
 import { margenDeEstarMin } from './diaDeVuelta'
-import { puntoDelAlojamiento } from './direccionAlojamiento'
+import { direccionDelAlojamiento, puntoDelAlojamiento } from './direccionAlojamiento'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { esDestinoDeCoche } from './experienceCategoryBank'
 import { trayectoHasta } from './hoyParada'
@@ -155,16 +155,23 @@ export function cuentaDeSalida(p: DatosDeSalida): SalidaDelDia | null {
   return { hora: horaEscrita(min), min, origen }
 }
 
+/** (V105a) ¿Se sabe dónde está el alojamiento? Con la dirección, el punto del mapa o la zona elegida. */
+export function hayDesdeDonde(route: Route): boolean {
+  return Boolean(direccionDelAlojamiento(route) || puntoDelAlojamiento(route) || zonaDeAlojamientoElegida(route.accommodationZone))
+}
+
 /** ¿El día en que se llega a un destino? El primero de cada estancia (también el primero del viaje), tenga o no puesta la hora de llegada. */
 function seLlegaEseDia(route: Route, day: DayPlan): boolean {
   return esDiaDeLlegada(route, day) || route.days[0]?.id === day.id || buildDestinationSegments(route.days).some((s) => s.dayIds[0] === day.id)
 }
 
 /**
- * (V103d, Eric) LA LÍNEA que se ve: SOLO con el alojamiento puesto por el viajero (sin él no sale nada, en ningún destino) y NUNCA el día de llegada ni el de excursión.
+ * (V103d, Eric) LA LÍNEA que se ve: SOLO con el alojamiento puesto por el viajero, con su dirección o su zona (sin él no sale nada, en ningún destino; V105a: y solo con pase, lo mira `LineaDeSalida`) y NUNCA el día de llegada ni el de excursión.
  */
 export function salidaDelDia(p: DatosDeSalida): (SalidaDelDia & { texto: string }) | null {
   if (seLlegaEseDia(p.route, p.day)) return null
+  // (V105a) Sin dirección (ni punto en el mapa) ni zona no se sabe desde dónde se sale: no sale.
+  if (!hayDesdeDonde(p.route)) return null
   const cuenta = cuentaDeSalida(p)
   if (!cuenta || cuenta.origen.tipo !== 'alojamiento') return null
   return { ...cuenta, texto: `Sal de tu alojamiento a las ${cuenta.hora}` }

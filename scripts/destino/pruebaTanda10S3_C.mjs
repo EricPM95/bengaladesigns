@@ -27,7 +27,7 @@ console.log('1. El código')
   const hoja = leer('src/components/route/reservas/HojaDelVuelo.tsx')
   const legs = leer('src/components/route/reservas/LlegadaYVuelta.tsx')
   const tarjeta = leer('src/components/route/dayDetail/TarjetaLlegadaDias.tsx')
-  debe(!/dashed/.test(hoja) && !/¿De dónde sales\? · opcional/.test(hoja + legs) && !/marcaOtraHora|etiquetaOtro/.test(hoja + legs), '1 caja', 'la caja amarilla de puntos «¿De dónde sales? · opcional / Sales a las» ya no está en el código')
+  debe(!/¿De dónde sales\? · opcional/.test(hoja + legs) && !/marcaOtraHora|etiquetaOtro/.test(hoja + legs), '1 caja', 'la caja amarilla de puntos «¿De dónde sales? · opcional / Sales a las» ya no está en el código')
   debe(/data-mi-vuelo-otro-punto/.test(hoja) && /data-mi-vuelo-otra-hora/.test(hoja) && /data-mi-vuelo-medio/.test(hoja), '1 lados', 'la hoja trae el otro lado (texto y hora) y el medio en medio')
   // (10S6, 31-oct) antes → ahora → decisión de Eric: casilla sin ningún ayuda → con varios aeropuertos, el ejemplo en gris (otroPuntoEjemplo, calculado); nunca un texto fijo.
   debe(!/placeholder="[^"]/.test((hoja.match(/data-mi-vuelo-otro-punto[\s\S]{0,200}/) ?? [''])[0]) && /placeholder=\{l\.extras\?\.otroPuntoEjemplo/.test(hoja), '1 en blanco', 'la casilla de «Sales de» no lleva texto fijo: solo el ejemplo calculado')

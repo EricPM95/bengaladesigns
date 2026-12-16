@@ -104,7 +104,7 @@ try {
     }
     await a.esp(400)
   }
-  const MALAS = /Ref\. vuelo|Aerolínea|Localizador|Terminal|Asiento|Solo lo ves tú|Cambia las fechas|¿Llegas o te vas otro día/
+  const MALAS = /Ref\. vuelo|Localizador|Terminal|Asiento|Solo lo ves tú|Cambia las fechas|¿Llegas o te vas otro día/
 
   /* ── 1. Avión desde Londres (varios aeropuertos): ejemplo en gris ── */
   await ruta("const r = st.route; window.__ruta.setState({ route: { ...r, answers: { ...r.answers, dateRange: { start: '2027-03-04', end: '2027-03-08' } } } })") // (10S8, 31-oct) fechas futuras: la Ida de un día pasado se pliega en una línea (B2c)

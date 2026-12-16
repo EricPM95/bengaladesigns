@@ -12,6 +12,7 @@ import { CajaDeDato } from './PiezasDesignReservas'
 import { DORADO } from '../../ui/botonesOro'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { queEliminarTramo } from '../../../lib/queEliminar'
+import { minDeHora } from '../../../lib/vuelosConEscala'
 
 /**
  * LA MITAD DEL VUELO (O DEL TREN…) EN RESERVAS, con su billete (Tanda 10S5 §4; 10S8 §3, `Piezas/Billete Reservas` B1b a B3). Todo lo del billete es de esta persona (se guarda en su móvil y se ve sin internet). Por bloques:
@@ -218,6 +219,12 @@ export function TarjetaBillete({
           </span>
           <span className="min-w-0 flex-1 text-right" style={{ font: "400 38px/1 'Instrument Serif',serif" }} data-billete-hora-der>
             {horas[1]}
+            {/* (V105a) «+1» si se llega al día siguiente. */}
+            {(minDeHora(horas[1]) ?? 0) < (minDeHora(horas[0]) ?? 0) && (
+              <sup data-mas-dias style={{ font: "700 13px 'Geist'", color: '#B4570F', marginLeft: 3, top: '-1em' }}>
+                +1
+              </sup>
+            )}
           </span>
         </div>
       ) : (

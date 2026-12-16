@@ -59,14 +59,14 @@ const medidas = () =>
       lista: Boolean(d?.querySelector('[data-zonas-lista]')),
       desplegable: Boolean(d?.querySelector('[data-zona-desplegable]')),
       abiertas: d?.querySelectorAll('[data-zonas-abiertas] [data-zona-opcion]').length ?? 0,
-      bloquePase: Boolean(d?.querySelector('[data-alojamiento-bloque-pase]')),
+      bloquePase: Boolean(d?.querySelector('[data-alojamiento-candado]')),
       lineaPase: Boolean(d?.querySelector('[data-linea-pase]')),
       candadoRedondo: d?.querySelectorAll('[data-candado-redondo]').length ?? 0,
       comoLlegar: Boolean(d?.querySelector('[data-como-llegar-alojamiento]')),
       cajaVieja: Boolean(d?.querySelector('[data-candado]')),
       pagado: (() => { const g = d?.querySelector('[data-personas-cuadradas="pagado"]'); return g ? { n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length } : null })(),
       para: (() => { const g = d?.querySelector('[data-personas-cuadradas="para-quien"]'); return g ? { n: g.children.length, elegidas: Array.from(g.children).filter((c) => c.getAttribute('data-elegida') === '1').length } : null })(),
-      pos: ['Nombre del hotel', 'Buscar alojamiento', '¿En qué zona', '¿Dónde te alojas?', 'Dirección', '¿Para quién', 'Precio', '¿Quién lo ha pagado?'].map((s) => t.indexOf(s)),
+      pos: ['Nombre del hotel', 'Buscar alojamiento', '¿En qué zona', '¿Dónde te alojas?', 'Dirección', '¿Para quién', 'Precio', '¿Quién lo ha pagado?'].map((s) => t.toLowerCase().indexOf(s.toLowerCase())),
     }
   })()`)
 const escribe = (sel, valor) =>
@@ -116,10 +116,13 @@ try {
   await abrirHojaAloj()
   let m = await medidas()
   debe(/Nombre del hotel/.test(m.texto) && m.botones.includes('Buscar alojamiento'), 'A1', 'nombre del hotel y [Buscar alojamiento]')
-  debe(m.lista && !m.desplegable, 'A1', 'la primera vez, la lista de zonas a la vista (08o)')
+  debe(m.desplegable && !m.lista, 'A1', '(V105a) la zona es una casilla «¿Dónde te alojas?» que se despliega')
+  await clic('[data-zona-desplegable]')
+  await a.esp(600)
+  m = await medidas()
   debe(/Prati/.test(m.texto) && /Trastevere/.test(m.texto) && /Termini/.test(m.texto) && /Aún no lo sé/.test(m.texto), 'A1', 'Prati, Trastevere, Termini y «Aún no lo sé»')
   debe(!m.bloquePase && !m.lineaPase && !m.cajaVieja, 'A1', 'con pase, ni bloque con candado ni frase del pase ni la caja vieja')
-  debe(m.pos[0] < m.pos[1] && m.pos[1] < m.pos[2] && m.pos[2] < m.pos[4] && m.pos[4] < m.pos[5] && m.pos[5] < m.pos[6], 'A1', `orden: nombre, buscar, zona, dirección, para quién, precio (${m.pos})`)
+  debe(m.pos[0] < m.pos[1] && m.pos[1] < m.pos[3] && m.pos[3] < m.pos[4] && m.pos[4] < m.pos[5] && m.pos[5] < m.pos[6], 'A1', `orden: nombre, buscar, zona, dirección, para quién, precio (${m.pos})`)
   debe(!/Tu primer día, cerca de donde duermes/.test(m.texto), 'A1', 'fuera la caja «Tu primer día, cerca de donde duermes»')
   debe(m.para && m.para.n === 2 && m.para.elegidas === 2, 'A1', `«¿Para quién…?» con los dos marcados (${JSON.stringify(m.para)})`)
   await escribe('[data-alojamiento-nombre]', 'Hotel Aurora')
@@ -152,7 +155,7 @@ try {
   await ev("(() => { const b = Array.from(document.querySelectorAll('[data-tu-zona] button')).find((x) => /Cambiar/.test(x.textContent || '')); b?.click(); return true })()")
   await a.esp(1200)
   m = await medidas()
-  debe(m.desplegable && !m.lista && /Tu zona/i.test(m.texto) && /Prati/.test(m.texto), 'A2', 'con la zona elegida, el desplegable cerrado (08p)')
+  debe(m.desplegable && !m.lista && /¿Dónde te alojas\?/i.test(m.texto) && /Prati/.test(m.texto), 'A2', 'con la zona elegida, el desplegable cerrado (08p)')
   debe(m.comoLlegar && /Via Cola di Rienzo, 45/.test(await ev("Array.from(document.querySelectorAll('[role=dialog] input')).map((i) => i.value).join('|')")), 'A2', 'debajo, la dirección y [Cómo llegar a tu alojamiento]')
   await a.captura(foto('03_hoja_desplegable_cerrado'))
   await clic('[data-zona-desplegable]')
@@ -183,14 +186,14 @@ try {
   await abrirHojaAloj()
   let m = await medidas()
   debe(/Nombre del hotel/.test(m.texto) && m.botones.includes('Buscar alojamiento'), 'A4', 'nombre del hotel y [Buscar alojamiento]')
-  debe(m.bloquePase && /¿Dónde te alojas\?/.test(m.texto) && /Dirección del hotel/.test(m.texto), 'A4', 'bloque pequeño «¿Dónde te alojas?» y «Dirección del hotel»')
+  debe(m.bloquePase && /¿Dónde te alojas\?/i.test(m.texto) && /Dirección del hotel/i.test(m.texto), 'A4', 'bloque pequeño «¿Dónde te alojas?» y «Dirección del hotel»')
   debe(!m.lista && !m.desplegable && !/Trastevere/.test(m.texto), 'A4', 'sin la lista de zonas')
-  debe(m.lineaPase && /Con el Pase Roma, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés\./.test(m.texto), 'A4', 'la línea gris con el candado')
+  debe(m.lineaPase && /Con el Pase Roma, tu ruta empieza en tu hotel, te decimos a qué hora salir cada día y podrás volver a tu alojamiento en un toque\./.test(m.texto), 'A4', 'la línea gris con el candado')
   debe(m.candadoRedondo >= 2, 'A4', `candado dorado sobre azul (${m.candadoRedondo})`)
   debe(!m.cajaVieja, 'A4', 'sin la caja vieja del pase')
   debe(/¿Para quién es el alojamiento\?/.test(m.texto) && /Precio/.test(m.texto), 'A4', 'el dinero, gratis')
   await a.captura(foto('05_hoja_sin_pase'))
-  await clic('[data-alojamiento-bloque-pase]')
+  await clic('[data-alojamiento-candado]')
   await a.esp(900)
   // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
   debe(await ev("Boolean(document.querySelector('[data-lista-del-pase]'))"), 'A4', '(V103h) al tocar el bloque, se abre directamente la página del pase')
