@@ -139,7 +139,7 @@ async function parteReservas(ancho) {
       const primero = caja?.querySelector('.overflow-y-auto > div > *')
       return { boton: Boolean(b), titulo: Boolean(document.querySelector('[data-titulo-reservas]')), cruz, y: Math.round(r?.top ?? -1), textoPrimero: (primero?.innerText ?? '').slice(0, 60).replace(/\\s+/g, ' '), empiezaConReservas: /^\\s*Reservas\\b/.test(t) }
     })())`))
-    debe(d.boton && !d.titulo && d.cruz === 0 && !d.empiezaConReservas && d.y >= 0 && d.y < 170, 'reservas-sin-cabecera', `RESERVAS sin título ni cruz (título ${d.titulo}, cruces ${d.cruz}); [+ Añadir una reserva] a ${d.y}px de la parte de arriba`)
+    debe(d.boton && !d.titulo && d.cruz === 0 && !d.empiezaConReservas && d.y >= 170, 'reservas-sin-cabecera', `RESERVAS sin título ni cruz (título ${d.titulo}, cruces ${d.cruz}); (V105c) [+ Añadir una reserva] ya no es lo primero: va abajo, a ${d.y}px`)
     if (CAPTURAS) {
       fs.mkdirSync(DIR, { recursive: true })
       await a.captura(`${DIR}/reservas_${ancho}.jpg`, 82)

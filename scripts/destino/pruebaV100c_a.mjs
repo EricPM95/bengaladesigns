@@ -49,7 +49,7 @@ async function probar(lanza) {
     console.log(`\n== ${nombre}`)
     await montar({ iso: dia(1), min: 9 * 60 })
 
-    /* 1. RESERVAS › Entradas (y excursiones): un solo dorado en cada lista. */
+    /* 1. RESERVAS › Entradas: ningún [Reservar entrada] dorado (V105c, Eric; antes, uno: el primero). Excursiones: un solo dorado. */
     await ev(`(${R}.getState().setActiveDayId(null), ${R}.getState().setMode('bookings'), true)`)
     await a.esp(2500)
     const abrirBloque = async (blk) => {
@@ -59,7 +59,7 @@ async function probar(lanza) {
     await abrirBloque('entradas')
     const ent = await a.evaluar(`Array.from(document.querySelectorAll('[data-tarjeta-por-reservar] [data-reservar]')).map((b) => ({ t: b.getAttribute('data-reservar'), oro: getComputedStyle(b).backgroundImage.includes('${ORO}'), alto: b.scrollHeight, lineas: Math.round(b.firstChild ? (() => { const r = document.createRange(); r.selectNodeContents(b); return r.getClientRects().length })() : 0) }))`)
     if (ent.length) {
-      debe(ent.filter((x) => x.oro).length === 1 && ent[0].oro && ent[0].t === 'dorado', `${nombre}/entradas`, `un solo botón dorado, el de la primera que falta (${ent.filter((x) => x.oro).length} de ${ent.length})`)
+      debe(ent.every((x) => !x.oro && x.t !== 'dorado'), `${nombre}/entradas`, `ningún botón dorado (${ent.filter((x) => x.oro).length} de ${ent.length})`)
       debe(ent.every((x) => x.lineas === 1), `${nombre}/entradas-linea`, `el texto del botón cabe en una línea (${ent.map((x) => x.lineas)})`)
     } else console.log('  (sin entradas por reservar en este viaje)')
     await alCentro('[data-tarjeta-por-reservar]', 'start')

@@ -26,6 +26,8 @@ import { withoutLeadingEmoji } from '../../../lib/stopKind'
 import { DateNoticeSmallIcon } from '../DateNoticeIcons'
 import { StopEntradasTab } from '../reservas/StopReservation'
 import { FreeTourEnEntradas, freeTourDelSitio } from '../reservas/FreeTourEnEntradas'
+import { YaLaTienesDeLaFicha } from '../reservas/YaLaTienesDeLaFicha'
+import { FlechaVolverFlotante } from '../../ui/FlechaVolverFlotante'
 import { useStopEntradas } from '../reservas/useStopEntradas'
 import { ActividadesDelSitio } from '../reservas/ActividadesDelSitio'
 import { useActividadesCerca } from '../../../lib/civitatis'
@@ -71,6 +73,8 @@ interface StopDetailSheetProps {
   stop: MockStopDetail | null
   /** La pestaña con la que se abre (la pestañita naranja de la tarjeta abre «Entradas»). */
   initialTab?: 'tickets' | null
+  /** (V105c) Se abre con el mapa en una franja pequeña, el tirador arriba del todo (desde [Reservar entrada] de RESERVAS): las entradas se ven a la primera. */
+  mapaPequeno?: boolean
   /** Hora de la visita ("HH:MM") si la ficha se abre desde una parada de la ruta: el "abierto /
       cerrado" se calcula a esa hora, no a la del móvil. */
   visitTime?: string | null
@@ -127,7 +131,7 @@ function lineasDe(texto: string | null | undefined): string[] {
  * Tanda 6y4: el DISEÑO NUEVO («Ficha Lugar.dc.html»): foto con la cámara en su esquina, nombre en serif, etiquetas pequeñas, pestañas con bolita, y en Resumen el texto, «Qué vas a ver», «Por el camino»,
  * «Horario» y «Cómo llegar»; abajo, la barra «Escuchar historia» (solo en los sitios con historia; de pago). Cada sección sale solo si nuestros datos la traen (las piezas viven en `FichaPiezas.tsx`).
  */
-export function StopDetailSheet({ stop, initialTab = null, visitTime = null, city, dayNumber, dateIso, dayStops, isAnchor, onClose, externalContent, footerAction, onWantInside }: StopDetailSheetProps) {
+export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, visitTime = null, city, dayNumber, dateIso, dayStops, isAnchor, onClose, externalContent, footerAction, onWantInside }: StopDetailSheetProps) {
   const huecoAlFinal = useHuecoAlFinal(32) // (Tanda 10N4 §0b) hueco para el lápiz y los logros
   const [tab, setTab] = useState<Tab>(initialTab ?? 'resumen')
   // (LG1 §1) La pestaña «Logros»: las colecciones en las que está este sitio (sale solo si hay alguna).
@@ -174,7 +178,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
       cancelled = true
     }
   }, [stop?.name, stop?.photoName, stop?.fixedPhotoUrl, stop?.photoUrl, stop?.isBreak, city, dateIso])
-  const [mapVh, setMapVh] = useState(DEFAULT_MAP_VH)
+  const [mapVh, setMapVh] = useState(mapaPequeno ? MAP_MIN_VH : DEFAULT_MAP_VH)
   const [internalDescription, setInternalDescription] = useState<StopDescription | null>(null)
   const [internalDescLoading, setInternalDescLoading] = useState(false)
   const [descFailed, setDescFailed] = useState(false)
@@ -515,15 +519,7 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
           <div className="relative shrink-0" style={{ height: `${mapVh}vh` }}>
             <StopsMapView markers={markers} activeStopId={stop.id} />
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Volver"
-              title="Volver"
-              className="absolute left-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-accent bg-bg-card text-text shadow-[0_8px_18px_-10px_rgba(28,34,48,.5)] transition-colors hover:bg-bg-hover"
-            >
-              <Icono nombre="flecha" size={18} grosor={2} className="rotate-180" />
-            </button>
+            <FlechaVolverFlotante onClick={onClose} className="absolute left-4 top-4 z-10" datos="ficha" />
 
             {dayPillLabel && (
               <span className="absolute right-4 top-4 z-10 flex h-8 items-center rounded-full border-[1.5px] border-accent bg-bg-card px-[13px] text-[12.5px] font-semibold text-text shadow-[0_8px_18px_-10px_rgba(28,34,48,.5)]">
@@ -753,6 +749,8 @@ export function StopDetailSheet({ stop, initialTab = null, visitTime = null, cit
                         </ul>
                       </div>
                     )}
+                    {/* (V105c) UN solo «¿Ya la tienes? Añádela», al final de toda la lista. */}
+                    <YaLaTienesDeLaFicha stop={stop} sinEntrada={sinEntrada != null} tour={freeTour} ciudad={city} />
                   </div>
                 )}
   

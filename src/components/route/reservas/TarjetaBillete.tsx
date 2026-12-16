@@ -8,7 +8,7 @@ import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBillet
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
-import { CajaDeDato } from './PiezasDesignReservas'
+import { CajaDeDato, TARJETA_BLANCA } from './PiezasDesignReservas'
 import { DORADO } from '../../ui/botonesOro'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { queEliminarTramo } from '../../../lib/queEliminar'
@@ -206,7 +206,7 @@ export function TarjetaBillete({
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
   return (
-    <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)' }}>
+    <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={TARJETA_BLANCA}>
       <CabeceraDeMitad leg={leg} fecha={fecha} onCambiar={onCambiar} onToggle={onToggle} documento={{ hay: conCodigo, onAbrir: onAmpliar }} onQuitar={onQuitar} rotulo={rotulo} clave={clave} />
 
       {horas ? (

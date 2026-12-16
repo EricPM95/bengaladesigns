@@ -15,7 +15,7 @@ import { Icono } from '../../ui/Icono'
 import { DORADO } from '../../ui/botonesOro'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, iconoDeMedio, ICONOS, INK, tituloBloqueStyle } from './BloqueReservas'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
-import { CajaDeDato } from './PiezasDesignReservas'
+import { CajaDeDato, TARJETA_BLANCA } from './PiezasDesignReservas'
 import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBillete'
 
 /**
@@ -72,7 +72,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   }
   const horaGrande = { font: "400 38px/1 'Instrument Serif',serif" } as const
   return (
-    <div data-extra-tarjeta={tipo} data-extra-id={reserva.id} className="flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)' }}>
+    <div data-extra-tarjeta={tipo} data-extra-id={reserva.id} className="flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={TARJETA_BLANCA}>
       <div className="flex items-center gap-2.5" data-extra-cabecera>
         <span className="inline-flex h-6 flex-none items-center gap-1.5 rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
           <Icono nombre={iconoDelTipo(tipo)} size={12} />

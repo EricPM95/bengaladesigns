@@ -43,7 +43,7 @@ export function useStopReservation(stopId: string | null | undefined): Reservati
 
 /**
  * El contenido de la pestaña «Entradas» de la ficha (Tanda 6n; diseño nuevo en la 6y4): todas las entradas de los datos para ese sitio, una debajo de otra (nombre, qué incluye, precio «desde» y
- * [Reservar], que abre la compra en otra pestaña con el aviso corto; nunca el nombre del proveedor). Debajo, «¿Ya la tienes? Añádela»; reservada, «✓ Tu entrada: 10:30» (la hora UNA sola vez) con
+ * [Reservar], que abre la compra en otra pestaña con el aviso corto; nunca el nombre del proveedor). (V105c: «¿Ya la tienes? Añádela» va UNA vez al final de toda la pestaña, `YaLaTienesDeLaFicha`.) Reservada, «✓ Tu entrada: 10:30» (la hora UNA sola vez) con
  * «Llega unos 30 minutos antes: …» (sin hora calculada; 15 en el Free Tour) y «Cambiar». «Añádela» solo sale si el sitio ya está en algún día del viaje (desde EXPLORAR o «+ Añadir parada» se ven y se reservan las
  * entradas, pero no se añaden). Un sitio sin entradas en los datos no pinta nada (y su pestaña no sale).
  * `sinEntrada` (Tanda 6y4): un sitio que no vende entrada pero cobra por acercarse (la tasa de la Fontana de Trevi) lleva «No necesitas entrada» con lo que diga el dato, y NO lleva [Reservar] ni «Añádela».
@@ -101,7 +101,7 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
           onReservar={enlaceDeCompraDeEntrada(entrada, route.destination) ? () => openTicketShop(enlaceDeCompraDeEntrada(entrada, route.destination)?.url ?? null) : null}
         />
       ))}
-      {reservation ? (
+      {reservation && (
         // 04 · ya tienes la tuya: el recuadro VERDE, arriba del todo. (La nota de «llega antes» es de la entrada, que se pasa en el primer sitio de la reserva: el Foro, que va en la misma entrada que el Coliseo, lleva el ✓ y la hora, no esa línea.)
         <div className="order-first">
           <TuEntrada
@@ -120,15 +120,6 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
             <ReservedDetails reservation={reservation} timeLabel={null} />
           </TuEntrada>
         </div>
-      ) : (
-        data.inTrip && !delGrupo && (
-          <p className="text-center" style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-            ¿Ya la tienes?{' '}
-            <button type="button" onClick={() => setSheet(true)} className="zona-toque" style={{ fontWeight: 700, color: '#8A6A2C', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-              Añádela
-            </button>
-          </p>
-        )
       )}
       {sheet && <AddReservationSheet route={route} target={data.target} onClose={() => setSheet(false)} />}
       {igualModo && delGrupo && <AddReservationSheet route={route} target={{ ...data.target, igualQue: { reserva: delGrupo, quien: quienLaTiene || nombreAdmin, modo: igualModo } }} onClose={() => setIgualModo(null)} />}

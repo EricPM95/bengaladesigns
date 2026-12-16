@@ -16,8 +16,8 @@ import { useVerEntrada } from './useVerEntrada'
 
 /**
  * (V103h §1, Design «Ficha de parada» › «ENTRADAS · FREE TOUR GRATIS») EL FREE TOUR, UNA OPCIÓN MÁS DE LA PESTAÑA «ENTRADAS» en los sitios que se ven en él: la misma forma que la tarjeta de una entrada
- * (foto, nombre del tour, nota y opiniones solo si se tienen, bandera, duración y, donde va el precio, «Gratis» en verde). Tocarla hace lo mismo que «Ver el Free Tour» (abre su página). Debajo,
- * «¿Ya la tienes? Añádela» (la hoja de día y hora). Con el Free Tour ya reservado sale «Tu entrada», arriba del todo, como con cualquier entrada.
+ * (foto, nombre del tour, nota y opiniones solo si se tienen, bandera, duración y, donde va el precio, «Gratis» en verde). Tocarla hace lo mismo que «Ver el Free Tour» (abre su página). (V105c: su «Añádela»
+ * es el único del final de la pestaña, `YaLaTienesDeLaFicha`.) Con el Free Tour ya reservado sale «Tu entrada», arriba del todo, como con cualquier entrada.
  */
 const norma = (s: string): string => limpiarNombre(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -35,10 +35,24 @@ export const duracionDelTour = (min: number | null): string | null => (min == nu
 
 const TARJETA: CSSProperties = { display: 'flex', width: '100%', gap: 14, padding: 12, borderRadius: 24, background: '#FFFDF8', boxShadow: '0 14px 26px -20px rgba(28,34,48,.45)', textAlign: 'left', textDecoration: 'none', color: '#1C2230' }
 
-export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFicha; info: Pick<DestinationExcursions, 'entradasPorSitio'>; ciudad: string }): ReactNode {
+/** La reserva del Free Tour de ESTE viaje (la mía o la del dueño que me cubre) y lo que abre su hoja. La comparten la tarjeta y el «Añádela» del final de la pestaña. */
+export function useFreeTourDeEsteViaje(tour: FreeTourEnFicha | null, ciudad: string) {
   const route = useRouteStore((s) => s.route)
   const reservations = useRouteStore((s) => s.reservations)
   const grupo = useEntradasDelGrupo()
+  const enEsteViaje = route && route.destination === ciudad ? route : null
+  if (!tour) return null
+  const cubre = (r: Parameters<typeof cubreElSitio>[0]) => cubreElSitio(r, { name: tour.nombre, isFreeTour: true })
+  const propia = enEsteViaje ? ((grupo.esInvitado ? grupo.mias : reservations).find(cubre) ?? null) : null
+  const delDueno = !propia && enEsteViaje ? (grupo.deOtros.find((x) => cubre(x.reserva) && meCubre(x, grupo.yoId))?.reserva ?? null) : null
+  const reserva = propia ?? delDueno
+  const dia = enEsteViaje ? (enEsteViaje.days.find((d) => d.stops.some((s) => s.isFreeTour)) ?? null) : null
+  const target = { kind: 'entrada' as const, refId: FREE_TOUR_KEY, name: reserva?.name ?? tour.nombre, placeNames: reserva?.placeNames ?? [tour.nombre], currentDayId: dia?.id ?? null, existing: propia }
+  // «Añádela»: solo en un viaje de este destino que admite Free Tour (la misma regla que EXPLORAR y «+ Añadir»).
+  return { enEsteViaje, reserva, delDueno, target, sePuedeAnadir: Boolean(enEsteViaje && freeTourAvailable(enEsteViaje)) && !reserva }
+}
+
+export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFicha; info: Pick<DestinationExcursions, 'entradasPorSitio'>; ciudad: string }): ReactNode {
   const [hoja, setHoja] = useState(false)
   // Con la API de consulta encendida, la nota, las opiniones, los idiomas y la foto del tour vienen con su entrada «Free Tour».
   const entrada = info.entradasPorSitio[FREE_TOUR_KEY]?.[0] ?? null
@@ -58,14 +72,7 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
     }
   }, [fotoDeLaApi, tour.foto_de, ciudad])
 
-  // La reserva del Free Tour de ESTE viaje (la mía o la del dueño que me cubre), como en la pestaña de cualquier entrada.
-  const enEsteViaje = route && route.destination === ciudad ? route : null
-  const cubre = (r: Parameters<typeof cubreElSitio>[0]) => cubreElSitio(r, { name: tour.nombre, isFreeTour: true })
-  const propia = enEsteViaje ? ((grupo.esInvitado ? grupo.mias : reservations).find(cubre) ?? null) : null
-  const delDueno = !propia && enEsteViaje ? (grupo.deOtros.find((x) => cubre(x.reserva) && meCubre(x, grupo.yoId))?.reserva ?? null) : null
-  const reserva = propia ?? delDueno
-  const dia = enEsteViaje ? (enEsteViaje.days.find((d) => d.stops.some((s) => s.isFreeTour)) ?? null) : null
-  const target = { kind: 'entrada' as const, refId: FREE_TOUR_KEY, name: reserva?.name ?? tour.nombre, placeNames: reserva?.placeNames ?? [tour.nombre], currentDayId: dia?.id ?? null, existing: propia }
+  const { enEsteViaje, reserva, delDueno, target } = useFreeTourDeEsteViaje(tour, ciudad)!
   const verEntrada = useVerEntrada({ route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
 
   if (reserva && enEsteViaje) {
@@ -114,8 +121,6 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
       </span>
     </>
   )
-  // «Añádela»: solo en un viaje de este destino que admite Free Tour (la misma regla que EXPLORAR y «+ Añadir»).
-  const sePuedeAnadir = Boolean(enEsteViaje && freeTourAvailable(enEsteViaje))
   return (
     <div data-free-tour-en-entradas="opcion" className="flex flex-col gap-3">
       {url ? (
@@ -127,15 +132,6 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
           {cuerpo}
         </div>
       )}
-      {sePuedeAnadir && (
-        <p className="text-center" style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-          ¿Ya la tienes?{' '}
-          <button type="button" data-anadir-free-tour onClick={() => setHoja(true)} className="zona-toque" style={{ fontWeight: 700, color: '#8A6A2C', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-            Añádela
-          </button>
-        </p>
-      )}
-      {hoja && enEsteViaje && <AddReservationSheet route={enEsteViaje} target={target} onClose={() => setHoja(false)} />}
     </div>
   )
 }

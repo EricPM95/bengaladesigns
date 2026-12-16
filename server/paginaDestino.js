@@ -1,6 +1,7 @@
 /**
  * (V21) LA PÁGINA DEL DESTINO: las actividades de Civitatis y los hoteles, con datos de verdad de cada destino.
- *   POST /api/destino-pagina  { destination }  →  { ok, destino, actividades: [...], hoteles: [...] }
+ *   POST /api/destino-pagina  { destination }  →  { ok, destino, actividades: [...], excursiones: [...], todas: [...], hoteles: [...] }
+ * `actividades` es la sección de la página del destino; `excursiones` (carrusel) y `todas` ([Ver todas]) son las de RESERVAS (V105c): sin entradas ni Free Tour.
  * ACTIVIDADES (V104b, la regla es la misma para TODOS los destinos): lo que MÁS SE VENDE. (1) Las entradas de los imprescindibles del destino (nivel 1 de sus datos, con su enlace en `_entradas.json`), (2) el Free Tour y (3) una excursión SOLO
  * si el destino la apunta entre lo más visitado (`data/dias/<destino>/_actividades.json` › `excursiones_entre_lo_mas_visitado`; sin el archivo, ninguna). Sin repetir el mismo tipo y de MÁS a MENOS vendido: por el número de opiniones de su enlace
  * (el dato de ventas que tenemos); las que no traen ese dato, detrás y por su prioridad en los datos del destino (el orden de «Entradas y Free Tour» y, si no, el orden de sus sitios). Nunca se inventa nota, opiniones ni precio; como mucho 7.
@@ -10,7 +11,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { entradasDe, fotoPropiaDeParada, photosFor } from './engine/writtenDays.js'
+import { entradasDe, excursionsFor, fotoPropiaDeParada, photosFor } from './engine/writtenDays.js'
+import { excursionPagePayload } from './engine/excursionPage.js'
 import { importanciaDeSitios } from '../shared/routeEngine/importanciaDeSitios.js'
 
 const NOTA_MINIMA = 8.5
@@ -230,6 +232,42 @@ export function todasLasActividades(brutas, carrusel = []) {
   return salida
 }
 
+/**
+ * (V105c, Eric) «EXCURSIONES Y ACTIVIDADES» DE RESERVAS (todos los destinos): solo excursiones y actividades (barco, kayak, clase de cocina…); NUNCA una entrada a un sitio ni el Free Tour (esos están en «Entradas y Free Tour»).
+ *   · Con excursiones escritas (`_excursiones.json`, Roma): esas, todas, en el orden del archivo (Pompeya primero), con la foto, la nota y las opiniones de su opción del destino.
+ *   · Sin ellas (Lanzarote): las de `_civitatis.json` (o las del JSON del destino), de más a menos opiniones; en el carrusel, sin repetir tipo y como mucho 7; en [Ver todas], todas.
+ * NOTA: cuando llegue la API de Civitatis, TODAS (también las escritas a mano) se ordenan de más opiniones a menos. Pura.
+ */
+export function excursionesDeReservas({ clave, civitatis, datosDestino }) {
+  const sirve = (a) => a && a.nombre && a.url && !a.free_tour && !['entrada', 'free_tour'].includes(categoriaDeActividad(a))
+  const escritas = excursionPagePayload(clave, datosDestino)?.options ?? []
+  if (escritas.length) {
+    const opciones = new Map((datosDestino?.excursions?.options ?? []).map((o) => [o.id, o]))
+    const archivo = new Map((excursionsFor(clave)?.excursiones ?? []).map((e) => [e.id, e]))
+    const lista = escritas
+      .map((e) => {
+        const o = opciones.get(archivo.get(e.id)?.opcion ?? e.id) ?? null
+        return {
+          id: e.id,
+          nombre: o?.name ?? [e.name_before, `${e.name_destination}${e.name_after}`].filter(Boolean).join(' '),
+          foto: o?.photo_url || e.photo?.url || null,
+          nota: sobre10(o?.rating, o?.rating_max),
+          opiniones: Number.isFinite(o?.review_count) ? o.review_count : null,
+          duracion: o?.duration_label ?? (e.duration_hours ? `${e.duration_hours} h` : null),
+          desde: typeof e.price_from === 'number' ? Math.round(e.price_from) : null,
+          gratis: e.price_from === 0,
+          url: e.affiliate_url,
+        }
+      })
+      .filter(sirve)
+      .map((a) => ({ ...a, categoria: categoriaDeActividad(a) }))
+    return { excursiones: lista, todas: lista }
+  }
+  const brutas = [...actividadesEnBruto({ civitatis, datosDestino }), ...(civitatis?.excursiones?.length ? actividadesEnBruto({ civitatis: null, datosDestino }) : [])].filter(sirve)
+  const carrusel = ordenarPorMasVendido(brutas).map((a) => ({ ...a, categoria: categoriaDeActividad(a) }))
+  return { excursiones: carrusel, todas: todasLasActividades(brutas, carrusel) }
+}
+
 /** Pura: los hoteles que salen (sin los pendientes ni los que no tienen todo). (V28, decisión de Eric) SIN etiqueta encima de la foto («Mejor nota de …» ni otra): foto, nombre, zona y nota con sus opiniones. */
 export function hotelesDeLaPagina(archivo) {
   return (archivo?.hoteles ?? [])
@@ -252,10 +290,10 @@ export function paginaDelDestino({ raiz, destination, datosDestino }) {
     ...brutas.filter((e) => !e.free_tour && masVisitadas.has(e.id)),
   ]
   const actividades = ordenarActividades(ordenarPorMasVendido(enBruto, prioridad, regla?.maximo ?? MAXIMO), civitatis?.orden_actividades ?? regla?.orden_actividades ?? datosDestino?.excursions?.orden_actividades)
-  // (V45 §5) Todas: el carrusel primero y lo demás de Civitatis y nuestras (las excursiones del JSON del destino) detrás. CADA CUÁNTO y CUÁNTO BAJA: va en la MISMA petición de siempre (/api/destino-pagina, estática, una vez por destino y sesión); +20-30 actividades × ~350 B = unos 8-10 KB más, no hay bucle.
-  const todas = todasLasActividades([...brutas, ...enBruto, ...(civitatis?.excursiones?.length ? actividadesEnBruto({ civitatis: null, datosDestino }) : [])], actividades)
+  // (V105c) Lo de RESERVAS va en la MISMA petición de siempre (/api/destino-pagina, estática, una vez por destino y sesión): 8-30 actividades × ~350 B = 3-10 KB; no hay bucle.
+  const { excursiones, todas } = excursionesDeReservas({ clave, civitatis, datosDestino })
   const hoteles = hotelesDeLaPagina(leer(join(dir, '_hoteles.json')))
-  return { ok: true, destino: destination, actividades, todas, hoteles }
+  return { ok: true, destino: destination, actividades, excursiones, todas, hoteles }
 }
 
 export function registrarRutaPaginaDestino(app, { raiz, findDatos }) {
@@ -267,7 +305,7 @@ export function registrarRutaPaginaDestino(app, { raiz, findDatos }) {
     } catch (e) {
       console.error('[destino-pagina]', e?.message ?? e)
       // (V104f) Un fallo ya no se hace pasar por «no hay nada»: el móvil no lo guarda y lo vuelve a pedir.
-      return res.status(500).json({ ok: false, destino: destination, actividades: [], todas: [], hoteles: [] })
+      return res.status(500).json({ ok: false, destino: destination, actividades: [], excursiones: [], todas: [], hoteles: [] })
     }
   })
 }

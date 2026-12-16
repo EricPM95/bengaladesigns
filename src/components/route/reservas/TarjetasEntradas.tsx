@@ -4,7 +4,8 @@ import { Icono } from '../../ui/Icono'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
 import type { Stop } from '../../../lib/types'
 import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
-import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
+import { BOTON_CLARO } from '../../ui/botonesOro'
+import { TARJETA_BLANCA } from './PiezasDesignReservas'
 
 /**
  * (10S6) Las tarjetas del bloque «Entradas y Free Tour», exactamente como Design `Piezas/Entradas Lista` (L1 y L2):
@@ -96,10 +97,7 @@ export function TarjetaPorReservar({
   freeTour = false,
   parada,
   ciudad,
-  principal = false,
 }: {
-  /** (V100c) La única con el botón dorado (la primera que falta): las demás, en claro. */
-  principal?: boolean
   parada?: Stop | null
   ciudad?: string
   eyebrow: string
@@ -116,7 +114,7 @@ export function TarjetaPorReservar({
       data-entrada-color={delGrupo ? 'grupo' : 'falta'}
       data-tarjeta-por-reservar
       className="flex gap-3 rounded-[20px] p-2.5"
-      style={{ background: '#FBF3E2', border: delGrupo ? '1.5px solid rgba(233,199,122,.7)' : '1px solid rgba(181,138,46,.35)' }}
+      style={delGrupo ? { ...TARJETA_BLANCA, border: '1.5px solid rgba(233,199,122,.7)' } : TARJETA_BLANCA}
     >
       <Miniatura nombre={name} parada={parada} ciudad={ciudad} freeTour={freeTour}>
         <span className="absolute flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ left: 6, top: 6, background: '#1C2230', border: `1.5px solid ${ORO}` }} aria-hidden="true">
@@ -135,12 +133,12 @@ export function TarjetaPorReservar({
           <button
             type="button"
             onClick={onBuy}
-            data-reservar={delGrupo ? 'grupo' : principal ? 'dorado' : 'claro'}
+            data-reservar={delGrupo ? 'grupo' : 'claro'}
             className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]"
             style={
               delGrupo
                 ? { background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.2px rgba(233,199,122,.6)', font: "700 13px/1.1 'Geist'" }
-                : { ...(principal ? BOTON_ORO : BOTON_CLARO), font: "700 13px/1.1 'Geist'" }
+                : { ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" } // (V105c, Eric) en RESERVAS ningún botón de reservar entrada es dorado
             }
           >
             {buyLabel}

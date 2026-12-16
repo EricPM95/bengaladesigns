@@ -117,17 +117,18 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
     setTarget({ kind: 'excursion', refId: excursion.id, name: excursion.title, placeNames: [], excursion, currentDayId: dayId, ...(existing ? { existing } : {}) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [excursionPedida])
-  const [actividades, setActividades] = useState<ActividadDeDestino[]>(() => paginaEnMemoria(route.destination)?.actividades ?? [])
+  // (V105c, Eric) Solo excursiones y actividades: ni una entrada ni el Free Tour (ya están en «Entradas y Free Tour»). La página del destino sigue con su lista (`actividades`).
+  const [actividades, setActividades] = useState<ActividadDeDestino[]>(() => paginaEnMemoria(route.destination)?.excursiones ?? [])
   // (V45 §5) TODAS las del destino (el carrusel primero y lo demás detrás): las que enseña [Ver todas].
   const [todas, setTodas] = useState<ActividadDeDestino[]>(() => paginaEnMemoria(route.destination)?.todas ?? [])
   const [verTodas, setVerTodas] = useState(false)
   useEffect(() => {
     let vivo = true
-    setActividades(paginaEnMemoria(route.destination)?.actividades ?? [])
+    setActividades(paginaEnMemoria(route.destination)?.excursiones ?? [])
     setTodas(paginaEnMemoria(route.destination)?.todas ?? [])
     void pedirPaginaDeDestino(route.destination).then((p) => {
       if (!vivo) return
-      setActividades(p.actividades)
+      setActividades(p.excursiones)
       setTodas(p.todas)
     })
     return () => {
@@ -137,7 +138,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const fila = buildExcursionRow(route, reservations)
   const hayDiaDeExcursion = Boolean(fila.excursion && fila.day)
   // (6-nov, RETOQUES 5e) Con un día de excursión en la ruta (Lanzarote, La Graciosa) el bloque sale aunque el destino no marque `excursiones_desde_dias`.
-  // (V42 §2, Eric 23-nov) «Excursiones y actividades» sale en TODOS los viajes (ya no depende de excursiones_desde_dias): enseña lo mismo y en el mismo orden que el carrusel «Actividades en {destino}» de la página del destino.
+  // (V42 §2, Eric 23-nov) «Excursiones y actividades» sale en TODOS los viajes (ya no depende de excursiones_desde_dias). (V105c) Su carrusel es propio: sin entradas ni Free Tour.
   // CADA CUÁNTO y CUÁNTO BAJA (V36): la misma petición de esa página (/api/destino-pagina, datos estáticos del servidor, ~5-15 KB), una vez por destino y sesión (se guarda en memoria); no hay bucle.
   // Una excursión por día de excursión de la ruta: cada una con su tarjeta [Reservar excursión] mientras no esté reservada, y todas cuentan en el estado del bloque.
   const deLaRuta = excursionesDeLaRuta(route, reservations)
@@ -252,7 +253,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
             </div>
           )
         })}
-        {/* (V42 §2) El mismo carrusel que «Actividades en {destino}» (mismas tarjetas, mismo orden), [Ver todas] que abre EXPLORAR en las excursiones y «¿Ya tienes una? Añádela» una sola vez. */}
+        {/* (V42 §2; V105c) El carrusel de excursiones y actividades (las mismas tarjetas que la página del destino, sin entradas), [Ver todas] y «¿Ya tienes una? Añádela» una sola vez. */}
         {actividades.length > 0 && (
           <div data-carrusel-actividades-reservas className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 pt-1" style={{ scrollbarWidth: 'none' }}>
             {actividades.map((a, i) => (
@@ -260,8 +261,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
             ))}
           </div>
         )}
-        {/* (V45 §5) [Ver todas] abre la PÁGINA de todas las excursiones y actividades (no EXPLORAR); solo sale si hay más de las que se ven. */}
-        {todas.length > actividades.length && (
+        {/* (V45 §5) [Ver todas] abre la PÁGINA de todas las excursiones y actividades (no EXPLORAR). (V105c) Sale siempre que haya lista (en Roma son las mismas 8, de arriba abajo). */}
+        {todas.length > 1 && (
           <button type="button" onClick={() => setVerTodas(true)} data-ver-mas-excursiones data-ver-todas-excursiones className="zona-toque flex h-12 items-center justify-center gap-2 rounded-[15px] border-[1.5px] border-text/20 bg-transparent text-[14px] font-semibold text-text">
             Ver todas
           </button>

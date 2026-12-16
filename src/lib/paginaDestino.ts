@@ -33,7 +33,9 @@ export interface HotelDeDestino {
 }
 export interface PaginaDeDestino {
   actividades: ActividadDeDestino[]
-  /** (V45 §5) TODAS (el carrusel primero y en su orden, y luego lo demás de Civitatis y nuestras): la página que abre [Ver todas]. */
+  /** (V105c) «Excursiones y actividades» de RESERVAS: su carrusel, sin entradas ni Free Tour. */
+  excursiones: ActividadDeDestino[]
+  /** (V45 §5; V105c) Lo que abre [Ver todas] de RESERVAS: el carrusel primero y en su orden, y luego el resto (sin entradas ni Free Tour). */
   todas: ActividadDeDestino[]
   hoteles: HotelDeDestino[]
 }
@@ -48,7 +50,8 @@ export interface PaginaDeDestino {
 const memoria = new Map<string, PaginaDeDestino>()
 const enVuelo = new Map<string, Promise<PaginaDeDestino | null>>()
 const TTL_MS = 12 * 60 * 60 * 1000
-const claveDeGuardado = (clave: string) => `pagina:${clave}`
+// (V105c) `pagina2`: lo guardado antes no traía las excursiones de RESERVAS.
+const claveDeGuardado = (clave: string) => `pagina2:${clave}`
 
 export const paginaEnMemoria = (destino: string): PaginaDeDestino | null => {
   const clave = destino.trim().toLowerCase()
@@ -76,9 +79,9 @@ export function pedirPaginaConReintentos(destino: string): Promise<PaginaDeDesti
   const p = pedirConReintentos<PaginaDeDestino>(async () => {
     const r = await fetch('/api/destino-pagina', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ destination: destino }) })
     if (!r.ok) return { ok: false, reintentar: true }
-    const j = (await r.json()) as { ok?: boolean; actividades?: ActividadDeDestino[]; todas?: ActividadDeDestino[]; hoteles?: HotelDeDestino[] }
+    const j = (await r.json()) as { ok?: boolean; actividades?: ActividadDeDestino[]; excursiones?: ActividadDeDestino[]; todas?: ActividadDeDestino[]; hoteles?: HotelDeDestino[] }
     if (!j.ok) return { ok: false, reintentar: true }
-    return { ok: true, valor: { actividades: j.actividades ?? [], todas: j.todas ?? j.actividades ?? [], hoteles: j.hoteles ?? [] } }
+    return { ok: true, valor: { actividades: j.actividades ?? [], excursiones: j.excursiones ?? [], todas: j.todas ?? [], hoteles: j.hoteles ?? [] } }
   })
     .then((pagina) => {
       if (pagina) {
@@ -94,7 +97,7 @@ export function pedirPaginaConReintentos(destino: string): Promise<PaginaDeDesti
 
 /** Como siempre para quien la usa: nunca falla; sin datos devuelve la página vacía. */
 export async function pedirPaginaDeDestino(destino: string): Promise<PaginaDeDestino> {
-  return (await pedirPaginaConReintentos(destino)) ?? { actividades: [], todas: [], hoteles: [] }
+  return (await pedirPaginaConReintentos(destino)) ?? { actividades: [], excursiones: [], todas: [], hoteles: [] }
 }
 
 /** Pide ya la página de estos destinos (al abrir el viaje), sin esperar a que se abra ninguna. */

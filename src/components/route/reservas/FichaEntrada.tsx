@@ -44,6 +44,7 @@ export function FichaEntrada({ route, item, onClose }: { route: Route; item: Blo
     <StopDetailSheet
       stop={parada}
       initialTab="tickets"
+      mapaPequeno
       city={enRuta?.day.city ?? route.days[0]?.city ?? route.destination}
       dayNumber={enRuta?.day.dayNumber ?? null}
       dateIso={enRuta ? dateOfDay(route, enRuta.day) : null}

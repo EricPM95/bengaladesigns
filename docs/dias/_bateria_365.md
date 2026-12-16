@@ -3681,3 +3681,39 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 20 | pruebaV104c.mjs | ✅ | 162 |  |
 | 21 | pruebaV105a.mjs | ✅ | 202 |  |
 | 22 | pruebaV36B.mjs | ✅ | 28 |  |
+| 1 | pruebaCivitatis1.mjs | ❌ | 4 | Faltan VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY — la persistencia en la nube estará desactivada, la app sigue funcionando solo en memoria. / 7. Las claves no salen del servidor y el motor no se toca / 8. El sandbox de verdad (si estás dentro de su horario) / / Prueba de la API de consulta, parte 1 |
+| 2 | pruebaFase6y4_ficha.mjs | ❌ | 3 | [pipeline-v2] cargados 2 destinos con algoritmo JS puro: lanzarote, roma / / 6y4 (ficha): 118 comprobaciones, 1 fallos. / ✗ [A1 horario] «Horario» no lleva el aviso, las filas, los párrafos y el pie ( Horario Abierto · 09:00–19:00 Cierra el 25 de diciembre. ) |
+| 3 | pruebaV93a.mjs | ✅ | 213 |  |
+| 4 | pruebaV105a.mjs | ✅ | 203 |  |
+| 5 | pruebaTanda10S4_I.mjs | ❌ | 185 |  ✗ [toque] hoja alojamiento: todos los botones tienen zona de toque de 44 × 44 (faltan: Plegar los botones 53×29) / ✗ [toque] calendario: todos los botones tienen zona de toque de 44 × 44 (faltan: Plegar los botones 53×29) / ✗ [toque] anadir parada: todos los botones tienen zona de toque de 44 × 44  |
+| 6 | pruebaV76_a.mjs | ✅ | 161 |  |
+| 7 | pruebaV100c_a.mjs | ❌ | 160 |  ok [lanzarote/lista] «A, B y C» y «S1, S2, S3 y 13 más» (A, B y C / S1, S2, S3 y 13 más) / ok [lanzarote/lista-aviso] el aviso de «ya no llegas», igual (Coliseo, Panteón, Plaza Venecia y 2 más) / / pruebaV100c_a: 19 bien, 2 fallos / - roma/entradas: un solo botón dorado, el de la primera que falta  |
+| 8 | pruebaV104c.mjs | ✅ | 163 |  |
+| 9 | pruebaV103h.mjs | ❌ | 156 | 4. «Escuchar historia» con la de prueba gastada / (este navegador no tiene voz en español: la barra no sale; se comprueba el código) / 5. El final de «Tus logros en Roma» / 6. Lanzarote / / 89 comprobaciones · 2 fallos |
+| 10 | pruebaV75.mjs | ✅ | 151 |  |
+| 11 | pruebaV97d_carga.mjs | ❌ | 106 |  ok despues-3-aire con el enlace «Ver mis recuerdos ›» hay aire hasta «¿A dónde vamos ahora?»: 45px, nada montado / ok despues-1-huecos con 1 foto: 1 cuadro con foto y los otros dos con rayas (1) / / 62 comprobaciones, 2 fallos / - reservas-sin-cabecera · RESERVAS sin título ni cruz (título false, c |
+| 12 | pruebaTanda10G.mjs | ✅ | 76 |  |
+| 13 | pruebaV42.mjs | ❌ | 76 | 1. El código / 2. En la app (390 x 844) / FALLO [reservas] enseña las mismas actividades y en el mismo orden que el carrusel de la página del destino (8: pompeya_sorrento, tivoli, ostia_antica, florencia, costa_amalfitana, florencia_pisa, napoles_pompeya_tren, venecia_tren) / / Prueba de la Tanda V4 |
+| 14 | pruebaJutrip.mjs | ✅ | 74 |  |
+| 15 | pruebaV89.mjs | ✅ | 62 |  |
+| 16 | pruebaV104b.mjs | ✅ | 63 |  |
+| 17 | pruebaV104f.mjs | ✅ | 87 |  |
+| 18 | pruebaV105b.mjs | ✅ | 310 |  |
+| 19 | pruebaV105c.mjs | ✅ | 137 |  |
+| 20 | pruebaV45.mjs | ❌ | 58 | ✗ [todas] lo del carrusel va PRIMERO y en su orden en «todas» / ✗ [todas] todo lo del carrusel está en «todas» / ✗ [categorias] las categorías salen de los datos (actividad, excursion) / ✗ [ver_todas] [Ver todas] solo sale si hay más de las que se ven / ✗ [lanzarote] arriba, los filtros por tipo (to |
+| 21 | pruebaTanda10N4_entradas.mjs | ✅ | 54 |  |
+| 22 | pruebaV97f.mjs | ✅ | 43 |  |
+| 23 | pruebaV103g.mjs | ✅ | 39 |  |
+| 24 | pruebaTanda10N12_a.mjs | ✅ | 29 |  |
+| 25 | pruebaTanda10S3_D.mjs | ✅ | 28 |  |
+| 26 | pruebaTanda10S6_P.mjs | ✅ | 22 |  |
+| 27 | pruebaV41_viajes.mjs | ✅ | 16 |  |
+| 28 | pruebaV21.mjs | ❌ | 14 | 3. En la app / FALLO [orden] las actividades salen de más a menos opiniones (749, 567, 52607, 2248, 793, 13) / / 39 comprobaciones · 2 fallos / ✗ [orden] Roma: de la más popular a la menos (por opiniones: 749 ≥ 567 ≥ 52607 ≥ 2248 ≥ 793 ≥ 13) / ✗ [orden] las actividades salen de más a menos opiniones |
+| 29 | pruebaV23_entradas.mjs | ✅ | 6 |  |
+| 30 | pruebaV40D.mjs | ❌ | 5 | FALLO [anadela] «¿Ya la tienes? Añádela» con «Añádela» dorado, en negrita y subrayado (Design) / / Prueba V40D: 19 comprobaciones · 1 fallos |
+| 1 | pruebaV100c_a.mjs | ✅ | 160 |  |
+| 2 | pruebaV103h.mjs | ✅ | 156 |  |
+| 3 | pruebaV97d_carga.mjs | ✅ | 106 |  |
+| 4 | pruebaV42.mjs | ✅ | 76 |  |
+| 5 | pruebaV45.mjs | ✅ | 57 |  |
+| 6 | pruebaV40D.mjs | ✅ | 5 |  |

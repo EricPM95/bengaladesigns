@@ -142,8 +142,7 @@ export function AlojamientoReservas({
             <div data-aloj-cabecera>
               <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={resumenVerde ? 'Listo' : 'Falta'} hecho={resumenVerde} abierto={desplegado} className="px-0.5" />
             </div>
-            {/* La línea del pase (sin pase): con el bloque cerrado, debajo de la cabecera; abierto, dentro y debajo (al final). */}
-            {!pago && !desplegado && <LineaDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto="Con el {pase}, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés." />}
+            {/* (V105c) Un bloque cerrado enseña solo la cabecera: la línea del pase (sin pase) sale solo abierto, al final. */}
             {desplegado && (
               <>
                 <ReservaDelAlojamiento hotel={hotel ?? { name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>

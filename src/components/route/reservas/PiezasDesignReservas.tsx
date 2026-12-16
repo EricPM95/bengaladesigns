@@ -10,7 +10,8 @@ import { inicialDe, nombreDe } from '../../../store/useViajeCompartido'
  * la papelera roja (44 × 44, círculo de 38 px), las cajas de día y hora, las filas con icono redondo y el botón del documento (con el candado dorado si no hay pase).
  */
 
-export const CREMA = '#FBF3E2'
+/** (V105c, Eric) Toda tarjeta de RESERVAS es BLANCA con su filo dorado, como la caja del Precio (antes, crema: desde la 10S5 la del billete y desde la 10S8 las de entradas y alojamiento). */
+export const TARJETA_BLANCA: CSSProperties = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)' }
 export const MARRON = '#6E5018'
 
 const NOMBRE_TRAZOS = {
@@ -39,7 +40,7 @@ export function Trazo({ d, size = 16, color = MARRON, grosor = 1.8 }: { d: Trazo
   )
 }
 
-/** El bloque claro: la tarjeta blanca de Design (24 px de esquina, 14 px de relleno) con su cabecera y sus tarjetas crema dentro. */
+/** El bloque claro: la tarjeta blanca de Design (24 px de esquina, 14 px de relleno) con su cabecera y sus tarjetas dentro. */
 export function BloqueClaro({ bloque, children }: { bloque: string; children: ReactNode }) {
   return (
     <div data-blk={bloque} data-bloque-claro className="flex flex-col gap-3 rounded-[24px] bg-[#FFFDF8] p-3.5" style={{ border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 12px 30px -22px rgba(28,34,48,.35)' }}>
@@ -79,10 +80,10 @@ export function PildoraEstado({ tipo, children, datos }: { tipo: 'cuenta' | 'lis
   )
 }
 
-/** La tarjeta crema de una entrada o de un alojamiento (E1, A1). */
+/** La tarjeta de una entrada, una excursión o un alojamiento guardados (E1, A1). Blanca desde la V105c (antes crema; el nombre y su `data-` se quedan). */
 export function TarjetaCrema({ children, datos, className = '' }: { children: ReactNode; datos?: string; className?: string }) {
   return (
-    <div data-tarjeta-crema={datos} className={`relative flex flex-col gap-3 rounded-[20px] px-4 py-3.5 ${className}`} style={{ background: CREMA, border: '1px solid rgba(181,138,46,.35)' }}>
+    <div data-tarjeta-crema={datos} className={`relative flex flex-col gap-3 rounded-[20px] px-4 py-3.5 ${className}`} style={TARJETA_BLANCA}>
       {children}
     </div>
   )
@@ -111,7 +112,7 @@ export function ParaQuienDesign({ gente }: { gente: Persona[] }) {
           <span
             key={p.id}
             className="inline-flex h-7 w-7 flex-none items-center justify-center rounded-full"
-            style={{ marginLeft: i === 0 ? 0 : -8, background: p.esAdmin ? '#1C2230' : '#B58A2E', color: p.esAdmin ? '#F3D88F' : '#fff', font: "700 12.5px 'Geist'", border: `2px solid ${CREMA}`, boxSizing: 'content-box' }}
+            style={{ marginLeft: i === 0 ? 0 : -8, background: p.esAdmin ? '#1C2230' : '#B58A2E', color: p.esAdmin ? '#F3D88F' : '#fff', font: "700 12.5px 'Geist'", border: `2px solid ${TARJETA_BLANCA.background}`, boxSizing: 'content-box' }}
           >
             {inicialDe(p)}
           </span>

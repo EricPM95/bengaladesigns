@@ -178,9 +178,8 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
         {/* (V97d) Sin título «Reservas» ni cruz: la barra del logo de arriba ya dice dónde estás y las pestañas de abajo sirven para salir. Lo primero es el contenido (la cuenta atrás, X de N y [+ Añadir una reserva]). */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-10 pt-4 md:px-8">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-3.5 md:max-w-[1120px]">
-            {/* (V75, R1a) El botón ancho «+ Añadir una reserva», LO PRIMERO bajo la barra del logo (V97d, Eric: manda sobre R1a, que lo ponía debajo de «X de N»); su hoja solo reparte (cada tipo abre SU hoja). */}
-            <PiezaSegura nombre="RESERVAS: Añadir una reserva">
-              <BotonAnadirUnaReserva />
+            {/* La hoja de «+ Añadir una reserva» (V75) solo reparte: cada tipo abre SU hoja. El botón está abajo, encima de «Útil para el viaje» (V105c). */}
+            <PiezaSegura nombre="RESERVAS: hoja de añadir">
               <AnadirReservaHost
                 idaHecha={legs.arrival.done}
                 vueltaHecha={legs.departure.done}
@@ -263,6 +262,10 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                   <OtrasReservasDelViaje route={route} abiertos={abiertos} onAbrir={abrir} onToggle={alternar} />
                 </PiezaSegura>
                 {/* (LZ2b1, V73) El bloque del coche ya no va aquí: está debajo de «Entradas y Free Tour», arriba. */}
+                {/* (V105c, Eric) «+ Añadir una reserva», debajo del último bloque y justo encima de «Útil para el viaje». */}
+                <PiezaSegura nombre="RESERVAS: Añadir una reserva">
+                  <BotonAnadirUnaReserva />
+                </PiezaSegura>
                 <PiezaSegura nombre="RESERVAS: Útil para el viaje">
                   <UtilParaElViaje route={route} pago={pago} />
                 </PiezaSegura>
