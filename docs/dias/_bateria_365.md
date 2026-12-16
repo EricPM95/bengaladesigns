@@ -3659,3 +3659,25 @@ Antes (28-nov): 271 ✅ / 84 ❌. Ahora: 305 ✅ / 56 ❌ de 361 (pasada 1 de 14
 | 221 | pruebaTanda10N5_pase.mjs | ✅ | 148 |  |
 | 222 | pruebaV81.mjs | ✅ | 123 |  |
 | 223 | pruebaV93b.mjs | ✅ | 135 |  |
+| 1 | pruebaV86.mjs | ❌ | 1 | 4. Excursiones / 5. El día de vuelta / 6. Los recuerdos de un viaje / Otros de la V86 / / Prueba V86: 51 comprobaciones, 1 fallos |
+| 2 | pruebaTanda7_reservas.mjs | ✅ | 4 |  |
+| 3 | pruebaTanda7_hoy.mjs | ✅ | 5 |  |
+| 4 | pruebaV36_servidor.mjs | ✅ | 4 |  |
+| 5 | pruebaTanda7_ficha.mjs | ❌ | 3 | 6. Los textos del código / / 1295 comprobaciones, 3 fallos / ✗ [8 sin enlace de reserva, no se vende el traslado] sale [Reservar traslado] sin enlace / ✗ [7 sin vuelo: la información general de todos los puntos] LLEGADA · MIÉ 10 MAR Llegada a Roma Cómo llegar a tu alojamiento desde tu punto de llega |
+| 6 | pruebaV36_cliente.mjs | ✅ | 356 |  |
+| 7 | pruebaV94b.mjs | ✅ | 216 |  |
+| 8 | pruebaV76_b.mjs | ❌ | 215 |  ok Lanzarote·hoy-qr-gris si falta el billete del tramo que toca, el QR de HOY está gris con «+» (aunque el último sí lo tenga) / MAL Lanzarote·hoy-qr-gris-reservas al tocar el QR gris de HOY, abre RESERVAS / / 152 comprobaciones · 2 fallos / ✗ Roma·hoy-qr-gris-reservas · al tocar el QR gris de HOY, |
+| 9 | pruebaV103e.mjs | ✅ | 168 |  |
+| 10 | pruebaV80_a.mjs | ✅ | 153 |  |
+| 11 | pruebaV94a.mjs | ❌ | 145 | export const ME_GUSTA = { / boton: '❤ Me ha gustado', / accion: 'megusta', / / titulo: (grupo, / - peligro-con-tope-lleno Tu entrada al Coliseo · 11:00 ✓ |
+| 12 | pruebaP2b.mjs | ✅ | 141 |  |
+| 13 | pruebaV79_a.mjs | ✅ | 133 |  |
+| 14 | pruebaV86h.mjs | ❌ | 200 |  pasada 9: día 3 con Jameos / pasada 10: día 3 con Jameos / ok jameos-10-de-10 el día 3 lleva los Jameos del Agua en 10 de 10 pasadas / / 34 comprobaciones · 1 fallos / ✗ [sale-la-pregunta] al poner los vuelos 08:30 y 18:05 sale «¿Adaptamos tus días a tu vuelo?» |
+| 15 | pruebaV36C.mjs | ✅ | 134 |  |
+| 16 | pruebaV86g.mjs | ✅ | 83 |  |
+| 17 | pruebaJutrip.mjs | ✅ | 72 |  |
+| 18 | pruebaV92.mjs | ✅ | 67 |  |
+| 19 | pruebaV45.mjs | ✅ | 58 |  |
+| 20 | pruebaV104c.mjs | ✅ | 162 |  |
+| 21 | pruebaV105a.mjs | ✅ | 202 |  |
+| 22 | pruebaV36B.mjs | ✅ | 28 |  |

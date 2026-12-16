@@ -24,7 +24,7 @@ export const duracionCorta = (min: number): string => {
 }
 
 /** Todos los tramos de una mitad en el orden del viaje, sacados de la ruta. */
-export function tramosDe(route: Route, kind: MitadDelViaje): TramoOrdenado[] {
+export function tramosDe(route: Pick<Route, 'arrivalEscalas' | 'departureEscalas' | 'arrivalFlightTime' | 'departureFlightTime' | 'arrivalCompania' | 'departureCompania' | 'arrivalCodigo' | 'departureCodigo' | 'arrivalOtroPunto' | 'departureOtroPunto' | 'arrivalOtraHora' | 'departureOtraHora'>, kind: MitadDelViaje): TramoOrdenado[] {
   const ida = kind === 'arrival'
   return tramosDeLaMitad(route, kind, ida
     ? { salida: route.arrivalOtraHora ?? null, llegada: route.arrivalFlightTime ?? null, compania: route.arrivalCompania ?? '', codigo: route.arrivalCodigo ?? '', desde: route.arrivalOtroPunto ?? '', hasta: '' }
@@ -133,4 +133,79 @@ export function vueloQueNoCuadra(vuelos: readonly HorasDeVuelo[]): number | null
     if (llega != null && sale != null && (sale - llega + 1440) % 1440 > MAX_ESPERA_MIN) return i + 1
   }
   return null
+}
+
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+// (V105b) LO QUE NECESITAN DÍAS Y HOY: los puntos de la línea del billete y en qué punto del viaje se está. Puras; los minutos cuentan desde las 00:00 del día de la mitad (el de llegada o el de vuelta).
+// ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Por debajo de esto, la escala es justa («Ve directo a tu puerta»). */
+export const ESCALA_JUSTA_MIN = 45
+
+/** «55 min», «1 h 30», «2 h»: lo que cabe debajo de un punto de la línea. */
+export const duracionDePunto = (min: number): string => (min < 60 ? `${min} min` : min % 60 === 0 ? `${min / 60} h` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`)
+
+/** El minuto absoluto de la hora `h` más cercano a `ref` dentro de la ventana [ref + desde, ref + desde + 24 h). */
+const enVentana = (h: number, ref: number, desde: number): number => h + Math.ceil((ref + desde - h) / 1440) * 1440
+
+export interface MomentoDeVuelo {
+  salida: number | null
+  llegada: number | null
+}
+/**
+ * Las horas de cada vuelo en minutos absolutos: la ida se ancla en la LLEGADA del último (el día de llegada) y se cuenta hacia atrás; la vuelta, en la SALIDA del primero, hacia delante.
+ * Entre un vuelo y el siguiente se admite que se pisen hasta 6 h (un retraso que rompe la escala) sin saltar de día.
+ */
+export function lineaDeTiempo(vuelos: readonly HorasDeVuelo[], kind: MitadDelViaje): MomentoDeVuelo[] {
+  const plano = vuelos.flatMap((v) => [minDeHora(v.salida), minDeHora(v.llegada)])
+  const abs: (number | null)[] = plano.map(() => null)
+  const haciaAtras = kind === 'arrival'
+  const orden = plano.map((_, i) => (haciaAtras ? plano.length - 1 - i : i))
+  let ref: number | null = null
+  for (const i of orden) {
+    const m = plano[i]
+    if (m == null) continue
+    // El primer dato es del día de la mitad. Dentro de un vuelo (salida ↔ llegada) siempre hacia delante; entre vuelos, con las 6 h de holgura.
+    const entreVuelos = haciaAtras ? i % 2 === 1 : i % 2 === 0
+    const t: number = ref == null ? m : haciaAtras ? enVentana(m, ref, entreVuelos ? -18 * 60 : -1439) : enVentana(m, ref, entreVuelos ? -6 * 60 : 0)
+    abs[i] = t
+    ref = t
+  }
+  return vuelos.map((_, i) => ({ salida: abs[2 * i], llegada: abs[2 * i + 1] }))
+}
+
+export interface MomentoDelViaje {
+  /** El vuelo que toca: el que se está volando o el siguiente. */
+  i: number
+  /** En tierra en la escala, esperando al vuelo `i` (nunca el primero). */
+  enEscala: boolean
+  /** Minutos que quedan para que salga el vuelo `i` (solo en la escala y con su hora). */
+  faltan: number | null
+}
+
+/**
+ * ¿Dónde está el viajero? Un vuelo se acaba a su hora de llegada (sin ella, cuando sale el siguiente) o cuando el viajero dice que ha aterrizado (`aterrizados`, cuántos van).
+ * `atrasoDelPrimero`: en la vuelta, los minutos de retraso puestos a la salida del primer vuelo (su llegada estimada se corre igual, solo para saber cuándo cambiar de estado).
+ */
+export function momentoDelViaje(vuelos: readonly HorasDeVuelo[], kind: MitadDelViaje, ahoraMin: number, aterrizados = 0, atrasoDelPrimero = 0): MomentoDelViaje {
+  const t = lineaDeTiempo(vuelos, kind)
+  let i = 0
+  while (i < vuelos.length - 1) {
+    const llega = t[i].llegada
+    const fin = llega != null ? llega + (i === 0 ? atrasoDelPrimero : 0) : t[i + 1].salida
+    if (i < aterrizados || (fin != null && ahoraMin >= fin)) i += 1
+    else break
+  }
+  const sale = t[i]?.salida ?? null
+  const enEscala = i > 0 && (sale == null || ahoraMin < sale)
+  return { i, enEscala, faltan: enEscala && sale != null ? sale - ahoraMin : null }
+}
+
+/** La escala `j` (entre el vuelo j y el j+1) en minutos; negativa si el siguiente sale antes de que llegue el anterior. Null sin las dos horas. */
+export function minutosDeEscala(vuelos: readonly HorasDeVuelo[], j: number): number | null {
+  const llega = minDeHora(vuelos[j]?.llegada)
+  const sale = minDeHora(vuelos[j + 1]?.salida)
+  if (llega == null || sale == null) return null
+  const m = (sale - llega + 1440) % 1440
+  return m > MAX_ESPERA_MIN ? m - 1440 : m
 }

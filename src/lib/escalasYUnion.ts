@@ -30,6 +30,8 @@ export interface TramoDeEscala {
   /** De dónde sale y a dónde llega (texto libre: «Madrid (MAD)»). */
   de: string
   a: string
+  /** (V105b) La hora de este vuelo se ha cambiado a mano después de guardarlo (un retraso): con la escala por debajo de 45 min, HOY avisa. */
+  aMano?: boolean
 }
 
 /** Cuántas escalas caben en una mitad (tres tramos de escala = cuatro vuelos). */
@@ -43,7 +45,7 @@ const texto = (t: unknown, max: number): string => (typeof t === 'string' ? t.re
 
 /** Una escala limpia (sin espacios de más, horas válidas). */
 export function limpiarEscala(t: Partial<TramoDeEscala> | null | undefined): TramoDeEscala {
-  return { compania: texto(t?.compania, 40), codigo: texto(t?.codigo, 20), salida: hora(t?.salida), llegada: hora(t?.llegada), de: texto(t?.de, 60), a: texto(t?.a, 60) }
+  return { compania: texto(t?.compania, 40), codigo: texto(t?.codigo, 20), salida: hora(t?.salida), llegada: hora(t?.llegada), de: texto(t?.de, 60), a: texto(t?.a, 60), ...(t?.aMano ? { aMano: true } : {}) }
 }
 
 /** Las escalas guardadas de una mitad (vacío en un viaje de antes). */

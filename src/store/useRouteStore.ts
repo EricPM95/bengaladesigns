@@ -2090,7 +2090,13 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   setEscalas: (kind, escalas) =>
     set((state) => {
       if (!state.route) return state
-      const limpias = escalas.slice(0, 3).map((e) => ({ compania: e.compania.trim().slice(0, 40), codigo: e.codigo.trim().slice(0, 20), salida: e.salida && /^\d{1,2}:\d{2}$/.test(e.salida) ? e.salida : null, llegada: e.llegada && /^\d{1,2}:\d{2}$/.test(e.llegada) ? e.llegada : null, de: e.de.trim().slice(0, 60), a: e.a.trim().slice(0, 60) }))
+      const limpias = escalas.slice(0, 3).map((e) => ({ compania: e.compania.trim().slice(0, 40), codigo: e.codigo.trim().slice(0, 20), salida: e.salida && /^\d{1,2}:\d{2}$/.test(e.salida) ? e.salida : null, llegada: e.llegada && /^\d{1,2}:\d{2}$/.test(e.llegada) ? e.llegada : null, de: e.de.trim().slice(0, 60), a: e.a.trim().slice(0, 60), ...(e.aMano ? { aMano: true } : {}) }))
+      // (V105b) Una hora ya guardada que cambia queda marcada como cambiada a mano (la escala justa avisa en HOY).
+      const previas = (kind === 'arrival' ? state.route.arrivalEscalas : state.route.departureEscalas) ?? []
+      for (const x of limpias) {
+        const antes = previas.find((p) => p.de === x.de && p.a === x.a && p.codigo === x.codigo)
+        if (antes && (antes.aMano || (antes.llegada && antes.llegada !== x.llegada) || (antes.salida && antes.salida !== x.salida))) x.aMano = true
+      }
       return { route: { ...state.route, [kind === 'arrival' ? 'arrivalEscalas' : 'departureEscalas']: limpias.length > 0 ? limpias : null } }
     }),
   setDondeComprado: (clave, texto) =>

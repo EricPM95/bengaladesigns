@@ -4,7 +4,11 @@ import type { Coordinates, DayPlan, Route, Stop } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useBilleteStore } from '../../../../store/useBilleteStore'
 import { useBillete } from '../../../../hooks/useBillete'
-import { ciudadDeSalida, codigoDeRoma, codigoDelOtroLado, diaEntero, ladoDeFuera } from '../../../../lib/billete'
+import { ciudadDeSalida, codigoDeEscalaDe, codigoDeRoma, codigoDelOtroLado, diaEntero, ladoDeFuera } from '../../../../lib/billete'
+import { ciudadSola, minDeHora, momentoDelViaje } from '../../../../lib/vuelosConEscala'
+import { useTarjetasDelVuelo } from '../../../../hooks/useTarjetasDelVuelo'
+import { PuntosDeEscala } from '../../vuelo/PuntosDeEscala'
+import { AvisoDeEscalaJusta, avisoDeEscalaJusta, cambiarHoraDeUnVuelo, SiguienteVuelo } from '../../vuelo/PiezasDeEscalaHoy'
 import { medioOf, puntoCorto, puntoPorDefecto, type ArrivalInfo, type ArrivalPoint } from '../../../../lib/arrivalReturn'
 import { trayectoDesdeSuZonaMin } from '../../../../lib/diaDeVuelta'
 import { desdeDonde } from '../../../../lib/ubicacionHoy'
@@ -141,7 +145,17 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   // (V76) El QR de HOY es el del tramo que toca a esta hora (vuelo con escalas: el primero hasta que sale, luego el siguiente).
   const billetesEscala = useBilletesDeExcursiones()
   const tramos = tramosDeLaMitad(route, 'departure', { salida: route.departureFlightTime ?? null, llegada: route.departureOtraHora ?? null, compania: route.departureCompania ?? '', codigo: route.departureCodigo ?? '', desde: '', hasta: '' })
-  const tramoDeHoy = tramos.length > 1 ? tramoQueToca(tramos, ahoraMin) : null
+  // (V105b; VL1e y VL2e) En avión con escalas: en qué vuelo se está. La hora de salir sigue siendo la del PRIMERO (`datosDeLaSalida`). El tren y el autobús siguen como antes.
+  const conEscalas = !sinVuelo && mitad.mode === 'avion' && tramos.length > 1
+  const delVuelo = useTarjetasDelVuelo(route, 'departure', route.destination)
+  const antesDelRetraso = route.departureRetraso?.para === route.departureFlightTime ? minDeHora(route.departureRetraso?.antes) : null
+  const momento = conEscalas ? momentoDelViaje(delVuelo.vuelo.vuelos, 'departure', ahoraMin, 0, antesDelRetraso == null ? 0 : (minDeHora(route.departureFlightTime) ?? antesDelRetraso) - antesDelRetraso) : null
+  const enEscala = Boolean(momento?.enEscala)
+  const actual = momento ? delVuelo.tarjetas[momento.i] : null
+  const soloEsteVuelo = momento && momento.i > 0 ? actual : null
+  const ciudadDeLaEscala = enEscala && momento ? ciudadSola(delVuelo.vuelo.vuelos[momento.i - 1]?.a) : ''
+  const escalaJusta = momento ? avisoDeEscalaJusta(route, 'departure', delVuelo.vuelo.vuelos, momento.enEscala ? momento.i - 1 : momento.i) : null
+  const tramoDeHoy = tramos.length > 1 && !conEscalas ? tramoQueToca(tramos, ahoraMin) : null
   const escalaDeHoy = tramoDeHoy && !tramoDeHoy.principal ? tramoDeHoy : null
   const billeteDeEscala = escalaDeHoy ? billetesEscala.de(escalaDeHoy.clave) : null
   const modo = mitad.mode
@@ -151,8 +165,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const sitio = salida.sitio ?? (modo === 'avion' ? 'aeropuerto' : modo === 'ferry' ? 'puerto' : 'estación')
   const alSitio = sitio === 'aeropuerto' ? 'al aeropuerto' : sitio === 'puerto' ? 'al puerto' : 'a la estación'
   const enElSitio = sitio === 'aeropuerto' ? 'EN EL AEROPUERTO' : sitio === 'puerto' ? 'EN EL PUERTO' : 'EN LA ESTACIÓN'
-  const hayQr = escalaDeHoy ? excursionConCodigo(billeteDeEscala) : Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
-  const codigoDeHoy = escalaDeHoy ? (billeteDeEscala?.codigo ?? null) : (guardado?.codigo ?? null)
+  const hayQr = actual ? Boolean(actual.codigo) : escalaDeHoy ? excursionConCodigo(billeteDeEscala) : Boolean(guardado?.codigo && (guardado.codigo.dibujo || guardado.codigo.imagen))
+  const codigoDeHoy = actual ? actual.codigo : escalaDeHoy ? (billeteDeEscala?.codigo ?? null) : (guardado?.codigo ?? null)
   const retraso = route.departureRetraso && route.departureRetraso.para === route.departureFlightTime && route.departureRetraso.antes && route.departureRetraso.antes !== route.departureRetraso.para ? route.departureRetraso.antes : null
   const dentroDelSitio = Boolean(ubicacionReal && mitad.point?.coordenadas && hasRealCoordinates(mitad.point.coordenadas) && haversineMeters(ubicacionReal, mitad.point.coordenadas) <= 1500)
   const trayecto = trayectoHastaElSitio(salida)
@@ -179,6 +193,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   }
   const guardarHora = (hora: string | null) => {
     if (!hora) return
+    // (V105b) Un vuelo que no es el primero: su hora de salida, en la reserva.
+    if (soloEsteVuelo) return cambiarHoraDeUnVuelo(route, 'departure', soloEsteVuelo.vuelo.n - 1, delVuelo.vuelo.vuelos.length, 'salida', hora)
     // La MISMA reserva que RESERVAS: la hora de salida pasa a la nueva, y el billete guardado la sigue para no perder su QR.
     useRouteStore.getState().retrasarSalida(hora, { medio: MEDIO_DEL_BILLETE[modo] })
     const previo = useBilleteStore.getState().datos.departure
@@ -190,13 +206,23 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   // ── La línea del billete ──
   const numero = route.departureCodigo?.replace(/\s+/g, '').toUpperCase() ?? ''
   const palabra = { avion: 'VUELO', tren: 'TREN', bus: 'AUTOBÚS', ferry: 'BARCO', coche: 'COCHE' }[modo]
-  const encabezado = billete ? (numero ? `${palabra} ${numero}` : palabra) : ''
+  const numeroDeEste = soloEsteVuelo?.vuelo.codigo.replace(/\s+/g, '').toUpperCase() ?? ''
+  const encabezado = !billete ? '' : soloEsteVuelo ? [`VUELO ${soloEsteVuelo.vuelo.n}`, numeroDeEste].filter(Boolean).join(' · ') : conEscalas ? `VUELTA · ${delVuelo.vuelo.rotulo}` : numero ? `${palabra} ${numero}` : palabra
+  const linea = !billete
+    ? null
+    : soloEsteVuelo
+      ? { salida: soloEsteVuelo.vuelo.salida, desde: codigoDeEscalaDe(soloEsteVuelo.vuelo.de_), llegada: soloEsteVuelo.vuelo.llegada, a: codigoDeEscalaDe(soloEsteVuelo.vuelo.a), puntos: [], masDias: 0 }
+      : { salida: billete.horaRoma, desde: billete.codigoRoma, llegada: billete.horaOtra, a: billete.codigoOtro, puntos: billete.puntos ?? [], masDias: billete.masDias ?? 0 }
   const diaTexto = diaEntero(dateIso)
 
   // ── La fila del vuelo (solo las cajas con dato) ──
   const fuera = sitioDeFuera(route)
   const cajasDelVuelo: { dato: string; trazo: string; etiqueta: string; grande: string; sub: string }[] = []
-  if (billete) {
+  if (soloEsteVuelo) {
+    const compania = soloEsteVuelo.vuelo.compania.trim()
+    const localizador = soloEsteVuelo.localizador?.trim() ?? ''
+    if (compania || localizador) cajasDelVuelo.push({ dato: 'ref', trazo: TRAZO.ref, etiqueta: 'REF', grande: compania || localizador, sub: compania ? localizador : '' })
+  } else if (billete) {
     const esVuelo = modo === 'avion'
     const lugar = esVuelo ? etiquetaDeTerminal(guardado?.terminal) : guardado?.terminal?.trim() || '' // (V86) «T1» igual que en RESERVAS
     const punto = mitad.point ? puntoCorto(mitad.point) : ''
@@ -251,20 +277,20 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
   const textoSalgo = sitio === 'aeropuerto' ? segunGrupo('Salimos hacia el aeropuerto', 'Salgo hacia el aeropuerto') : sitio === 'puerto' ? segunGrupo('Salimos hacia el puerto', 'Salgo hacia el puerto') : segunGrupo('Salimos hacia la estación', 'Salgo hacia la estación')
   const textoComoLlegar = `Cómo llegar ${alSitio}`
   const columnas = (n: number) => ({ gridTemplateColumns: `repeat(${Math.max(n, 2)}, minmax(0, 1fr))` }) as const
-  const etiqueta = yaEnElSitio ? `YA ${enElSitio}` : decamino ? `DE CAMINO ${alSitio.toUpperCase()}` : 'VUELTA'
+  const etiqueta = enEscala ? 'EN LA ESCALA' : yaEnElSitio && !soloEsteVuelo ? `YA ${enElSitio}` : decamino ? `DE CAMINO ${alSitio.toUpperCase()}` : 'VUELTA'
   const textoVerBillete = modo === 'avion' ? segunGrupo('Ver mi tarjeta de embarque', 'Ver mi tarjeta de embarque') : 'Ver mi billete'
   const irAReservas = () => {
     useRouteStore.getState().setMode('bookings')
     useReservasFocusStore.getState().pedir('llegada', 'departure')
   }
-  const abrirDocumento = () => (hayQr ? setAmpliado(true) : escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))
+  const abrirDocumento = () => (hayQr ? setAmpliado(true) : actual?.claveDeEscala || escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))
 
   // ── El tiempo libre (VL1c): lo que queda antes de salir, desde que acaba lo que falta por hacer ──
   const saleMin = minutosDe(salida.hasta)
   const finDeLoQueFalta = paradas.filter((s) => !s.checkedInAt).reduce((m, s) => Math.max(m, (minutosDe(s.time) ?? 0) + (s.durationMinutes || 30)), 0)
   const libreDesde = Math.max(ahoraMin, finDeLoQueFalta)
   const libreMin = saleMin != null ? saleMin - libreDesde : 0
-  const conTiempoLibre = salioMin == null && libreMin >= MINUTOS_LIBRES_PARA_LA_TARJETA && horaDeSalir != null
+  const conTiempoLibre = !soloEsteVuelo && salioMin == null && libreMin >= MINUTOS_LIBRES_PARA_LA_TARJETA && horaDeSalir != null
   // (V94a, guía §2.3) La frase del compañero.
   const frase = useFraseDeVuelta({ route, dateIso, paradas, conVuelo: Boolean(billete) && modo === 'avion' && !salida.viaEstacion, horaVuelo: billete ? salida.hora : null, horaDeSalir: salida.hasta, ahoraMin, enCamino: salioMin != null || yaEnElSitio })
 
@@ -275,44 +301,53 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
           <ImagenDeLlegada tipo={tipo} />
           <span className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(0,0,0,.14) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.38))' }} />
           <span data-hoy-insignia className="absolute left-3.5 top-3.5 flex h-7 items-center gap-2 rounded-full px-[13px]" style={{ ...PILDORA_FOTO, font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
-            {(decamino || yaEnElSitio) && <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#4CC46E', animation: 'hoyYaPulse 2s infinite' }} />}
+            {(decamino || yaEnElSitio || enEscala) && <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#4CC46E', animation: 'hoyYaPulse 2s infinite' }} />}
             {etiqueta}
           </span>
           {billete && (
             <span className="absolute right-3.5 top-3">
-              <IconoDeDocumento grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
+              <IconoDeDocumento grande hay={hayQr} tipo="qr" onAbrir={() => setAmpliado(true)} onAnadir={() => (actual?.claveDeEscala || escalaDeHoy ? irAReservas() : setVezAnadir((v) => v + 1))} etiqueta={hayQr ? 'Ver el código en grande' : `Añade tu ${modo === 'avion' ? 'tarjeta de embarque' : 'billete'}`} datos="billete-vuelta" />
             </span>
           )}
           <span data-hoy-vuelta-titulo className="absolute inset-x-[18px] bottom-3.5 text-left" style={NOMBRE_SOBRE_FOTO}>
-            Hoy vuelves a casa
+            {enEscala ? (ciudadDeLaEscala ? `En ${ciudadDeLaEscala}` : 'En la escala') : 'Hoy vuelves a casa'}
           </span>
         </div>
         <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
-          {frase && (
+          {frase && !soloEsteVuelo && (
             <span data-hoy-vuelta-frase className="px-0.5 text-[14.5px] font-medium leading-[1.45]" style={{ textWrap: 'pretty' as never }}>
               {frase}
             </span>
           )}
-          {billete && (
+          {enEscala && actual?.vuelo.salida && <SiguienteVuelo rotulo={`${segunGrupo('VUESTRO', 'TU')} VUELO${ciudadSola(actual.vuelo.a) ? ` A ${ciudadSola(actual.vuelo.a).toUpperCase()}` : ''} SALE`} hora={actual.vuelo.salida} faltan={momento?.faltan ?? null} />}
+          {escalaJusta && <AvisoDeEscalaJusta texto={escalaJusta} />}
+          {linea && (
             <div data-hoy-vuelta-billete className="flex flex-col gap-1.5 px-0.5 pb-1 pt-0.5">
               <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.55)', textTransform: 'uppercase' }}>{[encabezado, diaTexto].filter(Boolean).join(' · ')}</span>
               <div className="flex items-center gap-2.5">
                 <span className="flex min-w-0 flex-col gap-px">
                   <span className="flex items-baseline gap-[7px]">
-                    {retraso && <span data-hoy-vuelta-hora-vieja style={{ font: "500 15px 'Geist'", color: 'rgba(28,34,48,.4)', textDecoration: 'line-through' }}>{retraso}</span>}
-                    <span data-hoy-vuelta-salida style={{ font: "400 32px/1 'Instrument Serif',serif" }}>{billete.horaRoma}</span>
+                    {retraso && !soloEsteVuelo && <span data-hoy-vuelta-hora-vieja style={{ font: "500 15px 'Geist'", color: 'rgba(28,34,48,.4)', textDecoration: 'line-through' }}>{retraso}</span>}
+                    <span data-hoy-vuelta-salida style={{ font: "400 32px/1 'Instrument Serif',serif" }}>{linea.salida ?? ' '}</span>
                   </span>
-                  <span style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', whiteSpace: 'nowrap' }}>{billete.codigoRoma}</span>
+                  <span style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', whiteSpace: 'nowrap' }}>{linea.desde || ' '}</span>
                 </span>
-                <span className="relative flex h-6 min-w-[20px] flex-1 items-center" aria-hidden="true">
+                <span className="relative flex h-6 min-w-[20px] flex-1 items-center" style={linea.puntos.length > 0 ? { marginBottom: 18 } : undefined}>
                   <span className="absolute inset-x-0 top-1/2" style={{ borderTop: '2px dotted rgba(181,138,46,.7)' }} />
-                  <span className="relative mx-auto flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: '#FFFDF8' }}>
-                    <IconoRuta d={modo === 'avion' ? TRAZO.avion : modo === 'ferry' ? TRAZO.barco : TRAZO.tren} size={17} grosor={1.8} className="text-[#8A6A2C]" />
-                  </span>
+                  {linea.puntos.length > 0 ? (
+                    <PuntosDeEscala puntos={linea.puntos} />
+                  ) : (
+                    <span className="relative mx-auto flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: '#FFFDF8' }}>
+                      <IconoRuta d={modo === 'avion' ? TRAZO.avion : modo === 'ferry' ? TRAZO.barco : TRAZO.tren} size={17} grosor={1.8} className="text-[#8A6A2C]" />
+                    </span>
+                  )}
                 </span>
                 <span className="flex min-w-0 flex-col items-end gap-px">
-                  <span data-hoy-vuelta-llegada style={{ font: "400 32px/1 'Instrument Serif',serif" }}>{billete.horaOtra ?? ' '}</span>
-                  <span style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', whiteSpace: 'nowrap' }}>{billete.codigoOtro ?? (fuera || ' ')}</span>
+                  <span data-hoy-vuelta-llegada style={{ font: "400 32px/1 'Instrument Serif',serif" }}>
+                    {linea.llegada ?? ' '}
+                    {linea.masDias > 0 && <sup data-mas-dias style={{ font: "700 12px 'Geist'", color: '#B4570F' }}>+{linea.masDias}</sup>}
+                  </span>
+                  <span style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', whiteSpace: 'nowrap' }}>{linea.a ?? (fuera || ' ')}</span>
                 </span>
               </div>
             </div>
@@ -340,18 +375,18 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
             </div>
           )}
           {/* (V86 §3) La escala también en HOY, solo el dato y sin aviso, como en RESERVAS (V77). */}
-          {!yaEnElSitio && lineasDeEscala(tramos).filter(Boolean).length > 0 && (
+          {!conEscalas && !yaEnElSitio && lineasDeEscala(tramos).filter(Boolean).length > 0 && (
             <span data-hoy-escala-dato className="px-0.5 text-center text-[12.5px] font-medium" style={{ color: 'rgba(28,34,48,.6)' }}>
               {lineasDeEscala(tramos).filter(Boolean).join(' · ')}
             </span>
           )}
-          {trenUnido && !yaEnElSitio && <FilaDeUnion reserva={trenUnido} mitad="departure" />}
+          {trenUnido && !yaEnElSitio && !soloEsteVuelo && <FilaDeUnion reserva={trenUnido} mitad="departure" />}
           {sinVuelo && cajaSinVuelo && (
             <div data-hoy-cajas className="grid gap-2" style={{ gridTemplateColumns: '1fr' }}>
               <CajaDeParada dato={cajaSinVuelo.dato} trazo={cajaSinVuelo.trazo} etiqueta={cajaSinVuelo.etiqueta} grande={cajaSinVuelo.grande} sub={cajaSinVuelo.sub} />
             </div>
           )}
-          {!sinVuelo && !yaEnElSitio && (
+          {!sinVuelo && !yaEnElSitio && !soloEsteVuelo && (
             <div data-hoy-cajas className="grid gap-2" style={columnas(cajasDeAbajo.length)}>
               {cajasDeAbajo.map((c) => (
                 <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} />
@@ -362,11 +397,18 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
             <button type="button" onClick={onAnadirVuelo} data-hoy-vuelta-anadir-vuelo={modo} className="flex h-[54px] items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
               + Añadir mi {palabraDelMedio}
             </button>
-          ) : yaEnElSitio ? (
-            <button type="button" onClick={abrirDocumento} data-hoy-ver-embarque className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
-              <IconoRuta d={TRAZO.qr} size={18} grosor={2} />
-              {textoVerBillete}
-            </button>
+          ) : yaEnElSitio || soloEsteVuelo ? (
+            <>
+              <button type="button" onClick={abrirDocumento} data-hoy-ver-embarque className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
+                <IconoRuta d={TRAZO.qr} size={18} grosor={2} />
+                {textoVerBillete}
+              </button>
+              {soloEsteVuelo && (
+                <button type="button" onClick={() => setHoja(true)} data-hoy-vuelo-retrasado className="zona-toque -mt-0.5 flex min-h-11 items-center justify-center self-center text-[13px] font-semibold underline underline-offset-[3px]" style={{ color: '#6E5018' }}>
+                  {palabraRetrasado}
+                </button>
+              )}
+            </>
           ) : decamino ? (
             <button type="button" onClick={onVerComoIr} data-hoy-vuelta-como-llegar className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
               <Icono nombre="comoIr" size={18} grosor={2} />
@@ -390,7 +432,7 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
         </div>
       </div>
       {/* (V79, VL6) Ya en el aeropuerto: «Tu viaje a Roma termina aquí» y [Cerrar mi viaje], debajo de la tarjeta del vuelo. */}
-      {yaEnElSitio && logrosActivos() && <TarjetaCerrarViaje route={route} />}
+      {yaEnElSitio && !soloEsteVuelo && logrosActivos() && <TarjetaCerrarViaje route={route} />}
       {conTiempoLibre && (
         <div data-hoy-tiempo-libre className="flex flex-none flex-col gap-3 rounded-[22px] p-3.5" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.5)' }}>
           <span data-hoy-tiempo-libre-titulo style={{ font: "400 22px/1.15 'Instrument Serif',serif", textWrap: 'balance' as never }}>
@@ -408,8 +450,8 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
       {hoja && (
         <HojaDeHora
           titulo="¿A qué hora sale ahora?"
-          valor={route.departureFlightTime ?? null}
-          inicial={route.departureFlightTime ?? '12:00'}
+          valor={soloEsteVuelo ? soloEsteVuelo.vuelo.salida : (route.departureFlightTime ?? null)}
+          inicial={(soloEsteVuelo ? soloEsteVuelo.vuelo.salida : route.departureFlightTime) ?? '12:00'}
           quitable={false}
           onElegir={guardarHora}
           onCerrar={() => setHoja(false)}
@@ -420,9 +462,9 @@ export function TarjetaDeVuelta({ route, day, dateIso, mitad, info, paradas, ubi
       {ampliado && codigoDeHoy && (
         <CodigoPantallaCompleta
           codigo={codigoDeHoy}
-          titulo={`${billete?.codigoRoma ?? ''} → ${ciudadDeSalida(route)}`}
-          cuando={[diaTexto, billete?.horaRoma].filter(Boolean).join(' · ')}
-          pie={[guardado.asiento ? `Asiento ${guardado.asiento}` : null].filter(Boolean).join(' · ')}
+          titulo={actual ? actual.titulo : `${billete?.codigoRoma ?? ''} → ${ciudadDeSalida(route)}`}
+          cuando={[diaTexto, actual ? actual.vuelo.salida : billete?.horaRoma].filter(Boolean).join(' · ')}
+          pie={[(!actual || actual.vuelo.principal) && guardado?.asiento ? `Asiento ${guardado.asiento}` : null].filter(Boolean).join(' · ')}
           onClose={() => setAmpliado(false)}
         />
       )}

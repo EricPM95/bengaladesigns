@@ -1,6 +1,7 @@
 import type { Route } from './types'
 import { puntoCorto, type ArrivalMode, type ArrivalPoint } from './arrivalReturn'
 import { cityCode } from '../components/trazo/cityCode'
+import { ciudadSola, duracionDePunto, minutosDeEscala, tramosDe, vueloEntero, ESCALA_JUSTA_MIN } from './vuelosConEscala'
 
 /**
  * EL BILLETE (Tanda 7, de pago): la tarjeta del vuelo (o del tren, el autobús o el barco) del acordeón del día de llegada y del de vuelta de DÍAS. Esta pieza saca los datos, sin React.
@@ -18,7 +19,21 @@ export interface DatosBillete {
   /** El otro lado, solo si el viajero lo puso: la hora (salida de la ida / llegada de la vuelta) y el código del punto («BCN»). Cada uno puede faltar sin el otro. */
   horaOtra: string | null
   codigoOtro: string | null
+  /** (V105b) Solo en un avión con escalas: cuántos vuelos son, un punto por escala y los días de más con que se llega. */
+  vuelos?: number
+  puntos?: PuntoDeEscala[]
+  masDias?: number
 }
+
+/** Un punto de la línea del billete: «MXP» y «1 h 30»; `justa` = menos de 45 min. */
+export interface PuntoDeEscala {
+  codigo: string
+  texto: string
+  justa: boolean
+}
+
+/** «Milán (MXP)» → «MXP»; «Milán» → su código de ciudad. */
+export const codigoDeEscalaDe = (texto: string): string => codigoDelOtroLado(texto, ciudadSola(texto)) ?? ''
 
 const PALABRA: Record<Exclude<ArrivalMode, 'coche'>, string> = { avion: 'VUELO', tren: 'TREN', bus: 'AUTOBÚS', ferry: 'BARCO' }
 
@@ -53,7 +68,7 @@ export function codigoDeRoma(point: ArrivalPoint | null): string {
 
 /** El billete de una mitad, o null (en coche no hay billete; sin la hora de Roma, tampoco: lo que sale entonces es la barra de siempre). */
 export function billeteDe(input: {
-  route: Pick<Route, 'arrivalFlightTime' | 'departureFlightTime' | 'arrivalCodigo' | 'departureCodigo' | 'arrivalOtroPunto' | 'arrivalOtraHora' | 'departureOtroPunto' | 'departureOtraHora'> & { origin?: string | null; originPlace?: { name: string } | null }
+  route: Pick<Route, 'arrivalFlightTime' | 'departureFlightTime' | 'arrivalCodigo' | 'departureCodigo' | 'arrivalOtroPunto' | 'arrivalOtraHora' | 'departureOtroPunto' | 'departureOtraHora' | 'arrivalCompania' | 'departureCompania' | 'arrivalEscalas' | 'departureEscalas'> & { origin?: string | null; originPlace?: { name: string } | null }
   kind: 'llegada' | 'vuelta'
   mode: ArrivalMode
   point: ArrivalPoint | null
@@ -66,7 +81,7 @@ export function billeteDe(input: {
   const codigo = ((llegada ? route.arrivalCodigo : route.departureCodigo) ?? '').replace(/\s+/g, '').toUpperCase()
   const otroPunto = llegada ? route.arrivalOtroPunto : route.departureOtroPunto
   const otraHora = (llegada ? route.arrivalOtraHora : route.departureOtraHora) || null
-  return {
+  const base: DatosBillete = {
     kind,
     mode,
     // (V48) Con número: «LLEGADA · VUELO IB3214»; sin número: «LLEGADA · FIUMICINO» (el punto); sin punto, «LLEGADA · VUELO».
@@ -76,6 +91,25 @@ export function billeteDe(input: {
     horaOtra: otraHora,
     // (10S3) Con la hora del otro lado puesta y sin nada escrito, también sale el código de la ciudad de salida: «BCN 08:30».
     codigoOtro: (otroPunto ?? '').trim() || otraHora ? codigoDelOtroLado(otroPunto, route.originPlace?.name ?? route.origin) : null,
+  }
+  // (V105b; Design «Llegada a Roma» A4) Con escalas (solo avión), el billete es el del VIAJE ENTERO: el lado de fuera es el del primer vuelo de ida (o el del último de vuelta) y cada escala es un punto.
+  const tramos = mode === 'avion' ? tramosDe(route, llegada ? 'arrival' : 'departure') : []
+  if (tramos.length < 2) return base
+  const casa = ciudadDeSalida(route)
+  const v = vueloEntero(tramos, llegada ? 'arrival' : 'departure', casa, '')
+  const fuera = llegada ? v.desde : v.hasta
+  return {
+    ...base,
+    // El número de vuelo de un solo tramo confundiría: arriba, el punto («LLEGADA · FIUMICINO»).
+    encabezado: `${llegada ? 'LLEGADA' : 'VUELTA'} · ${point ? puntoCorto(point).toUpperCase() : PALABRA[mode]}`,
+    horaOtra: llegada ? v.salida : v.llegada,
+    codigoOtro: fuera ? codigoDelOtroLado(fuera, ciudadSola(fuera) || casa) : null,
+    vuelos: v.vuelos.length,
+    masDias: v.masDias,
+    puntos: v.escalas.map((e, j) => {
+      const min = minutosDeEscala(v.vuelos, j)
+      return { codigo: codigoDeEscalaDe(v.vuelos[j].a) || e.ciudad.toUpperCase(), texto: min == null ? '' : duracionDePunto(Math.max(min, 0)), justa: min != null && min < ESCALA_JUSTA_MIN }
+    }),
   }
 }
 

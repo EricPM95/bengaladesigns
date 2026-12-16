@@ -59,6 +59,8 @@ import { CabeceraParada, LineaDelLogro, TarjetaParada, TuDia, ojoDeParada, useAh
 import { HoyVuelvesH14, datosDeLaSalida } from './VueltaH14'
 import { useTrenUnido } from '../../../../hooks/useTrenUnido'
 import { TarjetaDeVuelta, leerEnElSitio, trayectoHastaElSitio } from './TarjetaDeVuelta'
+import { escalasDe } from '../../../../lib/escalasYUnion'
+import { lineaDeTiempo, tramosDe } from '../../../../lib/vuelosConEscala'
 import { HoyDespuesV2 } from './HoyDespuesV2'
 import { abrirElResumenUnaVez, hoyYaEsDespues, useViajeCerrado } from '../../../../lib/cierreDelViaje'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
@@ -452,9 +454,14 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const vueloMin = minutosDe(salidaVuelta?.hora ?? null)
   // (V103b) Para saber si caben, la hora del motor sin redondear: el redondeo al cuarto es margen, no una parada que se cae.
   const saleMin = minutosDe(salidaVuelta?.hastaExacta ?? salidaVuelta?.hasta ?? null)
-  const vueloYaSalio = vueloMin != null && ahoraMinHoy >= vueloMin
+  // (V105b) Con escalas en la vuelta, el viaje no acaba cuando sale el primer vuelo, sino el último: mientras, HOY enseña la escala.
+  const vuelosDeVuelta = esVuelta && fichas.vuelta.mode === 'avion' && escalasDe(route, 'departure').length > 0 ? tramosDe(route, 'departure') : null
+  const ultimaSalida = vuelosDeVuelta ? lineaDeTiempo(vuelosDeVuelta, 'departure').reduce<number | null>((m, t) => t.salida ?? m, null) : null
+  const vueloYaSalio = vueloMin != null && ahoraMinHoy >= Math.max(vueloMin, ultimaSalida ?? vueloMin)
+  const volviendoConEscala = Boolean(vuelosDeVuelta) && vueloMin != null && ahoraMinHoy >= vueloMin && !vueloYaSalio
   // (V86 §5) Las 2 h de «Ya en el aeropuerto» (o del vuelo) no pasan HOY a «después» mientras el vuelo NO haya salido: la tarjeta del vuelo y su QR siguen hasta su hora de salida. El Resumen del viaje sí sale a las 2 h, una sola vez (V79/V84), aunque HOY siga con el vuelo.
-  const pasaronLasDosHoras = salidaDeLaTarjeta != null && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso, trayectoHastaElSitio(salidaDeLaTarjeta)), vueloMin })
+  // (V105b) Con escalas, las 2 horas cuentan desde la salida del ÚLTIMO vuelo, y nunca en plena escala.
+  const pasaronLasDosHoras = !volviendoConEscala && salidaDeLaTarjeta != null && hoyYaEsDespues({ cerrado: false, ahoraMin: ahoraMinHoy, enElSitioMin: leerEnElSitio(route, dateIso, trayectoHastaElSitio(salidaDeLaTarjeta)), vueloMin: vueloMin == null ? null : Math.max(vueloMin, ultimaSalida ?? vueloMin) })
   useEffect(() => {
     if (pasaronLasDosHoras && !vueloYaSalio && logrosActivos()) abrirElResumenUnaVez(route.id)
   }, [pasaronLasDosHoras, vueloYaSalio, route.id])
@@ -549,6 +556,17 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     ) : (
       <>
         <CabeceraHoy ojo={`${ojo} · último día`} titulo="Buen viaje de vuelta" />
+      </>
+    )
+  }
+  // (V105b, VL2e) Ya ha salido el primer vuelo y queda otro: solo la tarjeta de la escala (nada de paradas de una ciudad en la que ya no estás).
+  if (volviendoConEscala && !sinPase) {
+    return (
+      <>
+        <CabeceraHoy ojo={`${ojo} · último día`} titulo="Buen viaje de vuelta" />
+        {vuelveH14(true)}
+        <AvisoDeAbajoHost />
+        {fichas.hoja}
       </>
     )
   }

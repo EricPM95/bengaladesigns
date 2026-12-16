@@ -2,11 +2,11 @@ import { useRef, useState } from 'react'
 import type { LegState } from '../../../lib/reservasLegs'
 import { legWord } from '../../../lib/reservasLegs'
 import type { Route } from '../../../lib/types'
-import { useBilleteStore, excursionConCodigo, type CodigoDelBillete } from '../../../store/useBilleteStore'
+import { excursionConCodigo, type CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useBillete } from '../../../hooks/useBillete'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
-import { leerExcursion } from '../../../lib/billeteLeer'
+import { subirTarjetaDeEscala } from '../../../hooks/useTarjetasDelVuelo'
 import { claveDeEscala, etiquetaDeTramo } from '../../../lib/escalasYUnion'
 import { ciudadSola, lineaDeLasEscalas, tramosDe, vueloEntero, type VueloDelViaje } from '../../../lib/vuelosConEscala'
 import { etiquetaDeCiudadConPunto } from '../../../lib/aeropuertosCiudad'
@@ -136,17 +136,9 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
     if (!fichero || !clave) return
     setLeyendo(true)
     setError(null)
-    try {
-      const leida = await leerExcursion(fichero, { anioPorDefecto: año })
-      if (leida.aviso) setError(leida.aviso)
-      else if (leida.fuentes.length === 0 && !leida.codigo) setError('No hemos podido leer tu billete.')
-      else useBilleteStore.getState().ponerExcursion(excursiones.tripId, clave, { personas: leida.personas, localizador: leida.localizador, codigo: leida.codigo, dueno: suyo?.dueno ?? excursiones.yoId })
-    } catch {
-      setError('No hemos podido leer tu billete.')
-    } finally {
-      setLeyendo(false)
-      if (archivo.current) archivo.current.value = ''
-    }
+    setError(await subirTarjetaDeEscala(fichero, clave, { anio: año, tripId: excursiones.tripId, yoId: suyo?.dueno ?? excursiones.yoId }))
+    setLeyendo(false)
+    if (archivo.current) archivo.current.value = ''
   }
   const pedir = v.principal ? onAnadirTarjeta : () => !leyendo && archivo.current?.click()
   // Lo privado del billete (terminal, asiento, localizador…): la compañía y el número ya van arriba y la duración de un tramo suelto no se calcula (no se sabe la hora de la ciudad de la escala).
