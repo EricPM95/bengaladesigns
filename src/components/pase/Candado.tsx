@@ -161,11 +161,12 @@ export function LineaDelPase({ texto, datos = 'linea-pase', className = '', dest
       }}
       data-linea-pase={datos}
       className={`zona-toque zt-sin-x cursor-pointer ${className}`}
-      style={{ display: 'flex', gap: 8, alignItems: 'flex-start', font: "400 13px/1.45 'Geist'", color: 'rgba(28,34,48,.58)', ...estilo }}
+      // (V106e §11) La línea del pase va SIEMPRE en la tarjeta azul noche con el candado dorado (la de Design «Hoja alojamiento» A), también fuera de RESERVAS.
+      style={{ display: 'flex', gap: 12, alignItems: 'center', background: AZUL_PASE, boxShadow: SOMBRA_PASE, borderRadius: 20, padding: '13px 14px', font: "400 14px/1.45 'Geist'", color: 'rgba(251,243,226,.88)', ...estilo }}
     >
-      <CandadoRedondo tamano="pequeno" datos={datos} />
-      <span style={{ marginTop: 2 }}>
-        <LineaConPase texto={texto} destino={destino ?? deLaRuta} sobre="claro" />
+      <CandadoRedondo diametro={30} datos={datos} />
+      <span style={{ minWidth: 0, flex: 1 }}>
+        <LineaConPase texto={texto} destino={destino ?? deLaRuta} />
       </span>
     </span>
   )

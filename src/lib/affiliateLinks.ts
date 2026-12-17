@@ -30,7 +30,7 @@ export function buildActivitySearchUrl(query: string): string {
 
 /**
  * El código de campaña de cada viaje en los enlaces de «Reservar» (PARA_CODE_RESERVAS, 5): así, cuando llega una venta con ese código, se sabe a
- * qué viaje pertenece sin saber nada del viajero (el código es al azar, `app-8F3K2`: ni nombre, ni email, ni nada del viaje).
+ * qué viaje pertenece sin saber nada del viajero (el código es al azar, `jutrip-8F3K2`: ni nombre, ni email, ni nada del viaje).
  *
  * Solo en los enlaces de Civitatis. La documentación pública del programa solo explica `?aid=XXX` (el número de afiliado); el nombre del campo de
  * campaña es el que el panel del afiliado deja poner en cada enlace: se lee de `VITE_AFFILIATE_CAMPAIGN_PARAM` (por defecto `cmp`) y el número de

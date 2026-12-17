@@ -25,7 +25,7 @@ import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
 import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
-import { descodificarAviso, ESPERA, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
+import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
 import { nombreVisible } from '../shared/nombres/nombreVisible.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -85,12 +85,12 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
   }
 
   /** Manda un texto a todos los móviles de una persona. Devuelve a cuántos llegó. Una suscripción caducada se borra. */
-  async function mandar(webpush, subs, cuerpo, { tag, url = '/?hoy=1', titulo = null } = {}) {
+  async function mandar(webpush, subs, cuerpo, { tag, url = '/?hoy=1', titulo = null, extra = null } = {}) {
     const encabezado = titulo || marca().nombre
     let llegados = 0
     for (const sub of subs) {
       try {
-        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.claves }, JSON.stringify({ titulo: encabezado, cuerpo, url, tag }))
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.claves }, JSON.stringify({ titulo: encabezado, cuerpo, url, tag, ...(extra ?? {}) }))
         llegados++
       } catch (error) {
         if (error?.statusCode === 404 || error?.statusCode === 410) await rpc('borrar_suscripcion', { p_endpoint: sub.endpoint }).catch(() => undefined)
@@ -147,7 +147,8 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       if (!caches.admins.has(uid)) caches.admins.set(uid, Boolean(await esAdminDeCuenta(uid).catch(() => false)))
       if (!caches.admins.get(uid)) return []
     }
-    const destino = String(viaje.route?.destination ?? '').toLowerCase()
+    const destino = String(viaje.destino ?? '')
+      const sitioDicho = String(dicho || sitio).trim().slice(0, 140).toLowerCase()
     if (!caches.pases.has(uid)) caches.pases.set(uid, (await rpc('pases_de', { p_uid: uid }).catch(() => [])) ?? [])
     if (caches.pases.get(uid).some((p) => p.estado === 'activo' && String(p.destino).toLowerCase() === destino)) return []
     if (!caches.admins.has(uid)) caches.admins.set(uid, Boolean(await esAdminDeCuenta(uid).catch(() => false)))
@@ -313,7 +314,9 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
           const grupo = (miembros.get(aviso.trip_id) ?? []).some((m) => m !== aviso.user_id)
           const nombre = llevaNombre(aviso.texto) ? await nombreDePila(uid, caches) : null
           const { titulo, cuerpo } = descodificarAviso(aviso.texto, { grupo, nombre })
-          const llegados = await mandar(envio.webpush, subs, cuerpo, { tag: clave, titulo })
+          // (V106e §9) «¿Qué te ha parecido…?»: lleva su botón «❤ Me ha gustado» y a qué sitio va el «me gusta» (el sitio va en la clave: `megusta:<fecha>:<sitio>`).
+          const extra = aviso.tipo === 'megusta' ? extraDeMeGusta(aviso) : null
+          const llegados = await mandar(envio.webpush, subs, cuerpo, { tag: extra?.tag ?? clave, titulo, ...(extra ? { extra: extra.datos } : {}) })
           if (llegados > 0) enviados++
           else {
             await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave }) // no llegó a ningún móvil: se reintenta en la vuelta siguiente
@@ -339,7 +342,45 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     return { ok: llegados > 0, enviados: llegados, ...(llegados > 0 ? {} : { motivo: 'no_ha_llegado' }) }
   }
 
-  return { tick, prueba, visto, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn } }
+  /** (V106e §9) El sitio y el destino de un aviso de «me gusta» ya programado. */
+  const extraDeMeGusta = (aviso) => {
+    const sitio = String(aviso.clave ?? '').split(':').slice(2).join(':')
+    if (!sitio) return null
+    const datos = avisoDeMeGusta(false, { sitio: '', destino: String(aviso.destino ?? ''), nombre: sitio })
+    return { tag: datos.tag, datos: { acciones: datos.acciones, megusta: datos.megusta } }
+  }
+
+  /**
+   * (V106e §9; migración 0097, SIN APLICAR) Programa el aviso «¿Qué te ha parecido…?» para 10 minutos después de [He terminado] (la app solo lo enseña si está cerrada; el service worker lo decide).
+   * CADA CUÁNTO: una vez por [He terminado] (como mucho 3 al día; el servidor deja 1 al día y viaje). CUÁNTO BAJA: menos de 0,1 KB (1 fila y 2 columnas del viaje —el dueño y el destino, nunca la ruta—, `{ok}`).
+   * Sin la migración (la función `avisos_programados_anadir` no existe) NO falla: contesta `{ ok: true, programado: false, motivo: 'sin_migracion' }` y no pasa nada.
+   */
+  async function programarMeGusta(uid, { tripId, tipo, nombre, fecha, en, dicho = '', plural = false }) {
+    const sitio = String(nombre ?? '').trim().slice(0, 120)
+    if (!tripId || !sitio || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) || !['sitio', 'restaurante'].includes(tipo)) return { ok: false }
+    try {
+      const { data: viaje } = await admin.from('trips').select('traveler_id, destino:route->>destination').eq('id', tripId).maybeSingle()
+      if (!viaje) return { ok: false }
+      if (viaje.traveler_id !== uid) {
+        const { data: miembro } = await admin.from('trip_members').select('user_id').eq('trip_id', tripId).eq('user_id', uid).maybeSingle()
+        if (!miembro) return { ok: false }
+      }
+      const terminado = Number.isFinite(Number(en)) && Number(en) > 0 ? Number(en) : ahora().getTime()
+      const para = new Date(Math.min(terminado, ahora().getTime()) + 10 * 60000)
+      const destino = String(viaje.destino ?? '')
+const sitioDicho = String(dicho || sitio).slice(0, 120)
+      const solo = avisoDeMeGusta(false, { sitio: sitioDicho, destino, nombre: sitio, restaurante: tipo === 'restaurante', plural })
+      const grupo = avisoDeMeGusta(true, { sitio: sitioDicho, destino, nombre: sitio, restaurante: tipo === 'restaurante', plural })
+      const texto = codificarAviso({ titulo: solo.titulo, frase: solo.cuerpo }, { titulo: grupo.titulo, frase: grupo.cuerpo })
+      const puesto = await rpc('avisos_programados_anadir', { p_trip: tripId, p_clave: `megusta:${fecha}:${sitio}`, p_tipo: 'megusta', p_para: para.toISOString(), p_dia_fecha: fecha, p_texto: texto })
+      return { ok: true, programado: puesto === true }
+    } catch (error) {
+      // La función aún no está en la base de datos (0097 sin aplicar) o falló la consulta: no pasa nada, el aviso no se programa.
+      return { ok: true, programado: false, motivo: 'sin_migracion' }
+    }
+  }
+
+  return { tick, prueba, visto, programarMeGusta, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn } }
 }
 
 export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env = process.env }) {
@@ -360,6 +401,19 @@ export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env =
       res.json(await servicio.visto(usuario.id, String(req.body?.tripId ?? ''), String(req.body?.que ?? ''), req.body?.fecha ? String(req.body.fecha) : null))
     } catch (error) {
       console.error('[avisos-viaje/visto]', error)
+      res.status(500).json({ ok: false })
+    }
+  })
+  // (V106e §9) La app dice que se ha terminado un sitio: el servidor programa el aviso de «me gusta» a los 10 min (RUTAS_DE_ENVIO: en desarrollo no hace nada).
+  app.post('/api/avisos-viaje/me-gusta', async (req, res) => {
+    if (!admin) return res.status(503).json({ ok: false })
+    try {
+      const usuario = await quienEs(admin, tokenDe(req))
+      if (!usuario) return res.status(401).json({ ok: false })
+      const b = req.body ?? {}
+      res.json(await servicio.programarMeGusta(usuario.id, { tripId: String(b.trip_id ?? ''), tipo: String(b.tipo ?? ''), nombre: String(b.nombre ?? ''), fecha: String(b.fecha ?? ''), en: b.en, dicho: String(b.dicho ?? ''), plural: b.plural === true }))
+    } catch (error) {
+      console.error('[avisos-viaje/me-gusta]', error)
       res.status(500).json({ ok: false })
     }
   })

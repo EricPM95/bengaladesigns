@@ -2,6 +2,7 @@ import { geo } from '../../../lib/ubicacionDelMovil'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
+import { useFlotantes } from '../../flotantes/flotantes'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Coordinates, Excursion, Route, Stop } from '../../../lib/types'
 import { isOsmPoint, type DestinationPlace } from '../../../lib/destinationPlacesApi'
@@ -385,6 +386,10 @@ export function PlaceExplorerScreen({
 }: PlaceExplorerScreenProps) {
   // (Tanda 10N4 §0b) El hueco al final de la lista para que el lápiz y los logros no tapen el último sitio.
   const huecoAlFinal = useHuecoAlFinal(40)
+  // (V106e §1) Sin el hueco en blanco del final: la lista acaba justo sobre el menú de abajo (suelo de los botones + un poco de aire) y la pestaña oscura NO se pliega: las últimas tarjetas, que quedan a su altura, se estrechan lo que ella mide para no ir debajo.
+  const { suelo: sueloDeLaPestana } = useFlotantes()
+  const huecoPequeno = Math.max(40, sueloDeLaPestana + 16)
+  const tarjetasEstrechas = Math.max(0, Math.ceil((huecoAlFinal - huecoPequeno) / 98))
   /** Ruta a mano (Tanda 6y): la lista va en el orden de la ruta a mano y lo que ya está en otro día lleva «En tu día 2». */
   const manualOrder = isManualRoute(route)
   /** Solo las atracciones se pueden marcar en el modo elegir varios. */
@@ -1159,7 +1164,7 @@ export function PlaceExplorerScreen({
             )}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: pickMode ? '12px 16px 110px' : `12px 16px ${huecoAlFinal}px`, scrollbarWidth: 'none' }}>
+          <div className="min-h-0 flex-1 overflow-y-auto" style={{ padding: pickMode ? '12px 16px 110px' : `12px 16px ${huecoPequeno}px`, scrollbarWidth: 'none' }}>
             {!trimmedQuery && tab === 'nearby' && geoStatus === 'asking' && (
               <p className="flex items-center justify-center gap-2 py-8 text-small text-text-soft">
                 <Spinner className="text-accent" />
@@ -1268,7 +1273,9 @@ export function PlaceExplorerScreen({
                       border: `${picked ? 2 : 1}px solid ${picked ? warm : active ? color : 'rgba(28,34,48,.08)'}`,
                       boxShadow: active ? `0 14px 28px -16px ${color}` : '0 1px 2px rgba(28,34,48,.05),0 10px 24px -18px rgba(28,34,48,.35)',
                       animation: `explore-pop .4s cubic-bezier(.2,.8,.2,1) ${Math.min(index, 8) * 30}ms both`,
+                      ...(!pickMode && index >= results.length - tarjetasEstrechas ? { marginRight: 46 } : null),
                     }}
+                    data-explorar-estrecha={!pickMode && index >= results.length - tarjetasEstrechas ? '1' : undefined}
                   >
                     <button
                       type="button"

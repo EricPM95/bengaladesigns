@@ -24,7 +24,7 @@ import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
-import { CandadoRedondo } from '../../pase/Candado'
+import { AZUL_PASE, CandadoRedondo, SOMBRA_PASE } from '../../pase/Candado'
 import { FotoEnGrande } from '../fotos/FotoEnGrande'
 import { useHuecoDePestana } from '../../flotantes/flotantes'
 import { BOTON_DE_PESTANA } from '../../flotantes/PestanaFlotante'
@@ -138,10 +138,10 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
           )}
         </CajaDeLaCamara>
         {!conAcceso ? (
-          <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" className="flex items-start gap-2.5 text-left" style={{ padding: '12px 14px', borderRadius: 18, background: '#FFFDF8', border: '1px solid #DCC38C', font: "500 14px/1.4 'Geist'", color: '#3A3F4A', cursor: 'pointer' }}>
-            <CandadoRedondo diametro={22} />
-            <span>
-              Sin pase, una foto por sitio y solo para tu álbum. Las recompensas, con el <u style={{ color: '#8E6820', fontWeight: 700 }}>{pase}</u>.
+          <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" data-linea-pase="camara" className="flex w-full items-center gap-3 text-left" style={{ padding: '13px 14px', borderRadius: 20, background: AZUL_PASE, boxShadow: SOMBRA_PASE, font: "400 14px/1.45 'Geist'", color: 'rgba(251,243,226,.88)', cursor: 'pointer', border: 'none' }}>
+            <CandadoRedondo diametro={30} />
+            <span className="min-w-0 flex-1">
+              Sin pase, una foto por sitio y solo para tu álbum. Las recompensas, con el <b style={{ color: '#F3D88F', fontWeight: 700 }}>{pase}</b>.
             </span>
           </button>
         ) : accesoLibreSabido() ? (

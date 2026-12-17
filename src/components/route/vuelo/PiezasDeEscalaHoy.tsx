@@ -48,7 +48,7 @@ export function avisoDeEscalaJusta(route: Route, kind: MitadDelViaje, vuelos: re
   if (!cambiada) return null
   const ciudad = ciudadSola(vuelos[j].a)
   const en = ciudad ? ` en ${ciudad}` : ''
-  if (min <= 0) return segunGrupo(`Con esa hora no llegáis al siguiente vuelo${en} · Hablad con vuestra aerolínea`, `Con esa hora no llegas al siguiente vuelo${en} · Habla con tu aerolínea`)
+  if (min <= 0) return segunGrupo(`Es posible que lleguéis justo a vuestro siguiente vuelo${en}`, `Es posible que llegues justo a tu siguiente vuelo${en}`)
   return segunGrupo(`Vuestra escala${en} se queda en ${duracionCorta(min)} · Id directos a vuestra puerta`, `Tu escala${en} se queda en ${duracionCorta(min)} · Ve directo a tu puerta`)
 }
 

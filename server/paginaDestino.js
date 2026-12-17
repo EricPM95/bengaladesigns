@@ -122,13 +122,15 @@ const aId = (texto) => String(texto).normalize('NFD').replace(/[̀-ͯ]/g, '').to
  * `_enlaces_civitatis.json` (entradas) con su nota, opiniones y precio comprobados, salen esos (confianza media o alta); si no, solo lo que dice `_entradas.json` (nombre y precio «desde»), sin nota ni opiniones.
  * Dos sitios con el mismo enlace (el Coliseo y el Foro) salen una vez. Pura salvo la foto (archivos nuestros).
  */
-export function entradasEnBruto({ raiz, clave, datosDestino, entradas, enlaces }) {
+export function entradasEnBruto({ raiz, clave, datosDestino, entradas, enlaces, pedidas = [] }) {
+  // (V106e §7) Un sitio que el destino pide por su id en `orden_actividades` (Galería Borghese, Castillo de Sant'Angelo en Roma) sale aunque no sea de nivel 1: su enlace exacto ya está en `_enlaces_civitatis.json`.
+  const pedidasSet = new Set(pedidas)
   const importancia = importanciaDeSitios(datosDestino)
   const porUrl = new Map((enlaces?.entradas ?? []).filter((e) => e?.url && e.confianza !== 'baja').map((e) => [e.url, e]))
   const salida = []
   const vistas = new Set()
   for (const place of datosDestino?.places ?? []) {
-    if (!place?.name || !importancia[place.name] || place.entrada_de_pago) continue
+    if (!place?.name || !(importancia[place.name] || pedidasSet.has(`entrada_${aId(place.name)}`)) || place.entrada_de_pago) continue
     const entrada = (entradas?.[place.name] ?? []).find((e) => e?.url)
     if (!entrada || vistas.has(entrada.url)) continue
     vistas.add(entrada.url)
@@ -285,7 +287,7 @@ export function paginaDelDestino({ raiz, destination, datosDestino }) {
   const masVisitadas = new Set(regla?.excursiones_entre_lo_mas_visitado ?? [])
   const prioridad = [...(datosDestino?.entradas_reservas_orden?.arriba ?? []), ...(datosDestino?.entradas_reservas_orden?.mas ?? []), ...(datosDestino?.places ?? []).map((p) => p.name)]
   const enBruto = [
-    ...entradasEnBruto({ raiz, clave, datosDestino, entradas: entradasDe(clave), enlaces: leer(join(dir, '_enlaces_civitatis.json')) }),
+    ...entradasEnBruto({ raiz, clave, datosDestino, entradas: entradasDe(clave), enlaces: leer(join(dir, '_enlaces_civitatis.json')), pedidas: civitatis?.orden_actividades ?? regla?.orden_actividades ?? datosDestino?.excursions?.orden_actividades ?? [] }),
     ...freeTourEnBruto({ raiz, clave, datosDestino, civitatis }),
     ...brutas.filter((e) => !e.free_tour && masVisitadas.has(e.id)),
   ]

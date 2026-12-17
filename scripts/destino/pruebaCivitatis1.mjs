@@ -175,7 +175,7 @@ console.log('2. De la API a la app: precios, enlaces, textos')
   debe(coliseo.puntoDeEncuentro?.lat === 41.891226 && coliseo.puntoDeEncuentro?.lng === 12.491262 && /Colosseo/.test(coliseo.puntoDeEncuentro.texto), 'mapeo', 'el punto de encuentro con sus coordenadas')
   debe(coliseo.precioReal === true, 'mapeo', 'el precio es PVP (el que paga el viajero)')
   // El enlace: de pruebas → web de verdad, con nuestro afiliado
-  debe(coliseo.url === `https://www.civitatis.com/es/roma/tour-coliseo-arena-gladiadores?aid=${CIVITATIS_AID}`, 'enlace', `el enlace pasa del servidor de pruebas a la web, con el código de afiliado 5206: ${coliseo.url}`)
+  debe(coliseo.url === `https://www.civitatis.com/es/roma/tour-coliseo-arena-gladiadores?aid=${CIVITATIS_AID}&cmp=jutrip`, 'enlace', `el enlace pasa del servidor de pruebas a la web, con el código de afiliado 5206 y cmp=jutrip (V106e): ${coliseo.url}`)
   debe(CIVITATIS_AID === '5206', 'enlace', 'el afiliado es el 5206 (un solo sitio: shared/affiliate/civitatis.js)')
   debe(mapeo.enlaceDeActividad('https://otra.com/x') === null && mapeo.enlaceDeActividad(null) === null && mapeo.enlaceDeActividad('no es un enlace') === null, 'enlace', 'lo que no es de la empresa no pasa')
   debe(isCivitatisUrl(coliseo.url) && !/qa\./.test(coliseo.url), 'enlace', 'nunca queda un enlace al servidor de pruebas')
@@ -393,7 +393,7 @@ console.log('4. El servicio: la caché, la API caída y lo que se monta')
   const sTr = servidorFalso()
   const svcT = crearServicioCivitatis({ activa: true, cliente: nuevoCliente(sTr), cache: crearCache() })
   const tr = await svcT.traslados(19)
-  debe(tr.ok && tr.datos.url === `https://www.civitatis.com/es/roma/traslados/?aid=${CIVITATIS_AID}`, 'traslados', `el enlace de traslados de Roma, con el afiliado: ${tr.datos?.url}`)
+  debe(tr.ok && tr.datos.url === `https://www.civitatis.com/es/roma/traslados/?aid=${CIVITATIS_AID}&cmp=jutrip`, 'traslados', `el enlace de traslados de Roma, con el afiliado: ${tr.datos?.url}`)
   debe((await svcT.traslados(123456)).ok === false, 'traslados', 'un destino sin traslados, fallo claro')
 
   // Resolver enlaces

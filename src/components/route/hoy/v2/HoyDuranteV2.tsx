@@ -54,6 +54,8 @@ import { CalorDeHoy } from './CalorDeHoy'
 import { HistoriaEnCoche } from './HistoriaEnCoche'
 import { TarjetaMeGusta } from './TarjetaMeGusta'
 import { pedirOpinion, quitarOpinion } from '../../../../lib/opinionDeHoy'
+import { programarMeGustaEnElServidor } from '../../../../lib/programarMeGusta'
+import { elSitio, sitioEnPlural } from '../../../../lib/articulos'
 import { calorSalioHoy } from '../../../../lib/calorDeHoy'
 import { CabeceraParada, LineaDelLogro, TarjetaParada, TuDia, ojoDeParada, useAhoraMin, useUltimaSuma } from './ParadaHoy'
 import { HoyVuelvesH14, datosDeLaSalida } from './VueltaH14'
@@ -488,12 +490,17 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     setOfrecerFoto(siguiente)
     // (V94b §3) «¿Te ha gustado?», siempre por lo que se acaba de terminar.
     pedirOpinion(route.id, { tipo: 'sitio', nombre: siguiente.name, fecha: dateIso })
+    // (V106e §9) Y el servidor programa la notificación de «me gusta» a los 10 min (solo si la app está cerrada; sin la migración 0097, no hace nada).
+    programarMeGustaEnElServidor(route.id, { tipo: 'sitio', nombre: siguiente.name, fecha: dateIso }, elSitio(displayStopName(siguiente.name)), sitioEnPlural(displayStopName(siguiente.name)))
   }
   /** (V94b §3) Acabar una comida o una cena en un restaurante también pregunta. */
   const terminarComida = () => {
     const sitio = comidaDeAhora?.chosenRestaurant ?? comidaDeAhora?.recommendedRestaurant ?? null
     comidaHecha()
-    if (sitio?.name) pedirOpinion(route.id, { tipo: 'restaurante', nombre: sitio.name, fecha: dateIso })
+    if (sitio?.name) {
+      pedirOpinion(route.id, { tipo: 'restaurante', nombre: sitio.name, fecha: dateIso })
+      programarMeGustaEnElServidor(route.id, { tipo: 'restaurante', nombre: sitio.name, fecha: dateIso }, displayStopName(sitio.name))
+    }
   }
   const deshacer = () => {
     if (!ultimoVisto) return

@@ -3,6 +3,7 @@
  * cappuccino con su cornetto —, no una búsqueda por destino. Unsplash pide enlazar sus fotos (hotlink), no copiarlas,
  * así que se guarda aquí su dirección y su autor.
  */
-export const BREAKFAST_PHOTO_URL = 'https://images.unsplash.com/photo-1706698319512-499cd769990a?fm=jpg&q=80&w=800'
+/** (V106e §8) Guardada en nuestro servidor (public/fotos/desayuno/), ya no cargada desde la web de Unsplash; el autor y la fuente se siguen diciendo. */
+export const BREAKFAST_PHOTO_URL = '/fotos/desayuno/desayuno_cappuccino.jpg'
 
 export const BREAKFAST_PHOTO_CREDIT = { photographer: 'Iman Permana', source: 'Unsplash' } as const

@@ -308,13 +308,16 @@ export interface SaleMatch {
   locator?: string | null
 }
 
-/** Un código de campaña al azar para un viaje, tipo `app-8F3K2`: nada del viajero (ni nombre ni email ni viaje) va dentro. */
+/** (V106e §10) Los códigos de campaña que valen: `jutrip-8F3K2` (los nuevos) y `app-8F3K2` / `v-8F3K2` (viajes ya creados, siguen valiendo). */
+export const CAMPAIGN_CODE_PATTERN = /^(jutrip|app|v)-[A-Z0-9]{5}$/
+
+/** Un código de campaña al azar para un viaje, tipo `jutrip-8F3K2`: nada del viajero (ni nombre ni email ni viaje) va dentro. */
 export function newCampaignCode(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const bytes = new Uint8Array(5)
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes)
   else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
-  return `app-${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')}`
+  return `jutrip-${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')}`
 }
 
 /**

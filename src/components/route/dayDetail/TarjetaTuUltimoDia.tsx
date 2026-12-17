@@ -1,7 +1,7 @@
 import { clasesBotonBorde } from '../hoy/piezas'
 import type { MedioDeLaVuelta, TextosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { usePasePintable } from '../../../lib/pago'
-import { AZUL_PASE, CandadoDeDesign, CandadoRedondo, LineaConPase, SOMBRA_PASE } from '../../pase/Candado'
+import { AZUL_PASE, CandadoRedondo, LineaConPase, SOMBRA_PASE } from '../../pase/Candado'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { Icono } from '../../ui/Icono'
 
@@ -82,9 +82,9 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
         (conPase ? (
           <p data-ultimo-dia-pase="con-pase" className="text-[13px] leading-[1.4] text-[#1C2230]/70">{textos.lineaPase}</p>
         ) : (
-          <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="flex items-start gap-2 text-left text-[13px] leading-[1.4] text-[#1C2230]/70">
-            <span className="mt-[2px] flex-none"><CandadoDeDesign size={14} color="#8E6820" /></span>
-            <span><LineaConPase texto={textos.lineaPase} destino={destino} sobre="claro" /></span>
+          <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="flex w-full items-center gap-3 text-left" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, borderRadius: 20, padding: '13px 14px' }}>
+            <CandadoRedondo diametro={30} datos="dia-de-vuelta" />
+            <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-[#FBF3E2]/85"><LineaConPase texto={textos.lineaPase} destino={destino} /></span>
           </button>
         ))}
     </div>

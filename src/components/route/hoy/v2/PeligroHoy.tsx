@@ -14,6 +14,7 @@ import { useVoz } from '../../../../lib/useVoz'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { useRadioDeParada } from '../../../../lib/radiosDeHoy'
+import { useSalidaTarde } from '../../../../lib/salidaTarde'
 import { useSyncStore } from '../../../../store/useSyncStore'
 import { AvisoDeHoy, AvisoDelCompanero, TarjetaDelCompanero, D_AVISO, FilaDeAviso, avisoCerrado, cerrarAvisoDelDia } from './AvisosHoy'
 import { Opcion, AvisoPlanActualizado, HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
@@ -91,6 +92,8 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
   const pasadas = rev.pasadas
   const claveX = `pasada-${pasadas.map((p) => p.stop.id).join('+')}`
   const margen = rev.conMargen[0] ?? null
+  // (V106e §3) Con «Vas tarde» en la tarjeta de la parada, «Tranquilo, tienes margen» sería verde y la tarjeta dice lo contrario: va en ámbar.
+  const vaTarde = useSalidaTarde() != null
   const claveM = `margen-${margen?.stop.id ?? 'ninguno'}-${margen?.cabe ? 'cabe' : 'nocabe'}`
 
   const solucionPara = (p: Peligro, diaDe?: Record<string, string>) => proponerSolucion({ route, day, peligro: p, ctx, ahoraMin, ubicacion, diaDe })
@@ -141,7 +144,7 @@ export function AvisoDeEntradas({ route, day, dateIso, ubicacion, enCoche, ahora
       )}
       {margen && !avisoCerrado(dia, claveM) && (
         <AvisoDeHoy id="margen" prio={margen.cabe ? 3.5 : 2} urgente={margen.cabe ? undefined : `${route.id}:${dia}:${claveM}`}>
-          {margen.cabe ? (
+          {margen.cabe && !vaTarde ? (
             <FilaDeAviso tono="verde" icono={D_AVISO.ok} titulo={`Tranquilo, tienes margen: ${alSitio(margen.stop)} puedes entrar más tarde y tu día sigue igual.`} autoIrse onIrse={() => cerrar(claveM)} datos={{ 'data-hoy-entrada-margen': 'cabe' }} />
           ) : (
             <FilaDeAviso

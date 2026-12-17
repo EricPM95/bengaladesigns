@@ -1418,7 +1418,7 @@ export function planWrittenTrip(args) {
         delete place.transitHow
       }
       // (Un tramo de más de LONG_WALK min andando nunca va a pie: si no trae su bus o taxi escrito, en taxi.)
-      if (!place.transitMinutes && legRaw > LONG_WALK && t != null && coords) place = { ...place, transitMinutes: Math.max(10, Math.round(legRaw / 2.5) + 5), transitHow: 'un taxi' }
+      if (!place.transitMinutes && legRaw > LONG_WALK && t != null && coords) place = { ...place, transitMinutes: Math.max(10, Math.round(legRaw / 2.5) + 5), transitHow: 'transporte público' }
       // Festivos con el transporte recortado (Navidad en Roma): fuera de sus horas, el bus o el metro escritos pasan a taxi
       // (o a pie si el tramo es corto), nunca en bus ni metro.
       const transitKind = place.transitMinutes ? publicTransitKind(place.transitHow) : null

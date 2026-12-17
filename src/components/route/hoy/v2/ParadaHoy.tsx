@@ -1,3 +1,4 @@
+import { marcarSalidaTarde } from '../../../../lib/salidaTarde'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CirculoDelDescanso } from '../../../descanso/BloqueDescanso'
 import { textoDuracion, tituloDelDescanso } from '../../../../lib/descanso'
@@ -453,6 +454,12 @@ export function TarjetaParada(p: PropsParada) {
   const trayecto: TrayectoDeParada | null = trayectoHasta({ siguiente: salidaBase ? paradaDesdeLaSalida(salidaBase, siguiente) : siguiente, ubicacion, anterior, enCoche, casa: p.casa ?? salidaBase?.coordinates ?? p.centroDelDia, ida: !salidaBase && day.coche?.activo ? day.coche.ida : null })
   const fija = horaFijaDe(siguiente, reservaSiguiente)
   const salida = aqui ? null : avisoDeSalida(ahoraMin, fija, trayecto?.totalMin ?? null)
+  // (V106e §3) Si la tarjeta dice «Vas tarde», el aviso de arriba no va en verde.
+  const vaTarde = salida === 'tarde'
+  useEffect(() => {
+    marcarSalidaTarde(vaTarde ? siguiente.id : null)
+    return () => marcarSalidaTarde(null)
+  }, [vaTarde, siguiente.id])
   const desde = ubicacion ?? (anterior && hasRealCoordinates(anterior.coordinates) ? anterior.coordinates : null) ?? p.casa ?? null
   const comoLlegar = hasRealCoordinates(siguiente.coordinates) ? urlComoLlegar(siguiente.coordinates, ubicacion ? null : desde, enCoche) : null
   const historia = useHistoriaDeParada(route.destination, siguiente)

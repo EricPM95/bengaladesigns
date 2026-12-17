@@ -1185,7 +1185,8 @@ const salesAdmin = supabaseUrl && process.env.SUPABASE_SERVICE_ROLE_KEY ? create
 registrarLeerBillete(app, { anthropic, MODEL, logCallCost, extractJsonText, logAnthropicError, express, admin: salesAdmin, quienEs: quienEsCuenta, tokenDe: tokenDeCuenta,
   // (V103k) Con el cobro apagado para esta cuenta se lee sin pase. La MISMA regla que el estado del pase (cobro listo y, si es «solo administradores», serlo). Solo pregunta por la cuenta con el cobro encendido y solo-admins.
   cobroPara: async (uid) => cobroListo() && (!cobroSoloAdmins() || Boolean(esAdminLogros((await salesAdmin.auth.admin.getUserById(uid))?.data?.user))) })
-const CAMPAIGN_PATTERN = /^(app|v)-[A-Z0-9]{5}$/
+// (V106e §10) Valen `jutrip-XXXXX` (nuevos) y los de antes, `app-XXXXX` y `v-XXXXX` (la misma regla que la app: shared/affiliate/civitatis.js).
+const CAMPAIGN_PATTERN = /^(jutrip|app|v)-[A-Z0-9]{5}$/
 
 // (V97g) Desde desarrollo no se manda nada a producción: errores de pantalla, /unete, uso, reportes, avisos, propuestas, correos, push y tareas programadas se frenan aquí (server/sinEnvios.js). Va ANTES de esas rutas.
 frenarEnviosEnDesarrollo(app)
@@ -1206,7 +1207,8 @@ app.post('/api/sales/ingest', async (req, res) => {
     return
   }
   const { campaign, sale_id: saleId, product, date, time, people, locator, status } = req.body ?? {}
-  if (!CAMPAIGN_PATTERN.test(String(campaign ?? '')) || !saleId || !product || !/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) {
+  // (V106e §10) Una venta desde un enlace sin viaje trae `cmp=jutrip` a secas: vale (se guarda para saber que viene de la app) aunque no se una a ningún viaje.
+  if (!(CAMPAIGN_PATTERN.test(String(campaign ?? '')) || campaign === 'jutrip') || !saleId || !product || !/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) {
     res.status(400).json({ error: 'Faltan datos de la venta (campaign, sale_id, product, date).' })
     return
   }

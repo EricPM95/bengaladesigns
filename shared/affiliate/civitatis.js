@@ -4,6 +4,10 @@
  * Lo usa la app justo antes de seguir un enlace (CampaignLinks y openTicketShop) y lo recorre la prueba de la 6o.
  */
 export const CIVITATIS_AID = '5206'
+/** El campo de campaña cuando no hay viaje (V106e §10). Con viaje, el código del viaje: `jutrip-XXXXX` (los viajes de antes siguen con `app-XXXXX`). */
+export const CAMPAIGN_SIN_VIAJE = 'jutrip'
+/** Los códigos de campaña que valen: `jutrip-XXXXX` (nuevos), `app-XXXXX` (viajes ya creados) y `v-XXXXX`. Una sola copia: la usan el servidor y la app. */
+export const CAMPAIGN_PATTERN = /^(jutrip|app|v)-[A-Z0-9]{5}$/
 
 /** El buscador de Civitatis para una búsqueda (`pompeya desde roma`): ya con el `aid`. Es de donde salen los enlaces de «Reservar» de entradas y excursiones. */
 export function civitatisSearchUrl(query) {
@@ -28,6 +32,8 @@ export function stampCivitatis(url, { campaignParam = 'cmp', campaignCode = null
   if (!url || !isCivitatisUrl(url)) return url
   const parsed = new URL(url)
   parsed.searchParams.set('aid', CIVITATIS_AID)
+  // (V106e §10) Toda venta de la web de reservas sale marcada como JUTRIP: con viaje, su código (`jutrip-8F3K2`); sin viaje, `cmp=jutrip`. Un código que el enlace ya trae no se pisa.
   if (campaignCode) parsed.searchParams.set(campaignParam, campaignCode)
+  else if (!parsed.searchParams.get(campaignParam)) parsed.searchParams.set(campaignParam, CAMPAIGN_SIN_VIAJE)
   return parsed.toString()
 }

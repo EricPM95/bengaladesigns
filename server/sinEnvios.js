@@ -25,6 +25,7 @@ export const RUTAS_DE_ENVIO = [
   '/api/avisos/subida', //        subida de fotos de un reporte (Storage)
   '/api/avisos/push/suscribir', // suscripciones push
   '/api/avisos/enviar', //        manda los avisos pendientes (push)
+  '/api/avisos-viaje/me-gusta', // programa el aviso de «me gusta» (avisos_programados, 0097)
 ]
 
 /** Pura: ¿esta petición es un envío a frenar? */

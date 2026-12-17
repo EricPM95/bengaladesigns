@@ -59,7 +59,7 @@ const FRANJAS = {
   // `reserva_hasta` (en Roma, los Museos de 12:00 a 13:00) con la comida antes: la comida corta (`min`: 30) puede empezar desde `desde` (11:15), cerca del sitio, y esa comida hace de «Llegada a…»: la reserva no se pone
   // tarde por el rato de llegada (este solo se acorta hasta lo que queda). Vale para cualquier destino: la regla no lee nombres.
   comida_antes_si_sale_despues_de: '14:30', cena_antes_si_sale_despues_de: '22:00', cena_hasta: '22:30', comida_rapida_min: 45, comida_rapida_desde: '12:00', comida_rapida_excepcion: { reserva_desde: '12:00', reserva_hasta: '13:00', desde: '11:15', min: 30 }, cena_rapida_min: 60, cena_rapida_desde: '18:00', tolerancia_hora_min: 5, entre_reservas_min: 30, cena_desde_verano: '20:00', meses_verano: [5, 6, 7, 8, 9], tarde_margen_min: 60,
-  rodeo_max_min: 10, llegada: { reserva: 30, turno: 15, tour: 15 }, excursion_tarde_desde: '16:00', hueco_para_parada_corta: 20, cerca_m: 450, andar_max_min: 25, comida_junto_min: 12, taxi_max_min: 15, manana_hasta: '14:00', vas_bien_min: 45, espera_max_min: 15, espera_plaza_max_min: 40, espera_plaza_cerca_min: 5, cerca_max_min: 30, tarde_medio_desde: '16:00', comida_antes_desde: '12:00', hueco_llenar_min: 60, cerca_andar_min: 15, hueco_reserva_min: 30, sugerencia_cerca_min: 10, sugerencia_lejos_min: 90, sugerencia_lejos_andar_min: 20, sugerencia_lejos_transporte_min: 15,
+  rodeo_max_min: 10, llegada: { reserva: 30, turno: 15, tour: 15 }, excursion_tarde_desde: '16:00', hueco_para_parada_corta: 20, cerca_m: 450, andar_max_min: 25, comida_junto_min: 12, cerca_de_la_cena_m: 3150, manana_hasta: '14:00', vas_bien_min: 45, espera_max_min: 15, espera_plaza_max_min: 40, espera_plaza_cerca_min: 5, cerca_max_min: 30, tarde_medio_desde: '16:00', comida_antes_desde: '12:00', hueco_llenar_min: 60, cerca_andar_min: 15, hueco_reserva_min: 30, sugerencia_cerca_min: 10, sugerencia_lejos_min: 90, sugerencia_lejos_andar_min: 20, sugerencia_lejos_transporte_min: 15,
 }
 
 /** Cuántos extras del pool caben: los mismos que deja elegir el formulario (V103c): 3 con 2 días (un día de ruta y el de vuelta) y 6 con 3 o más. Lo elegido entra SIEMPRE. */
@@ -281,12 +281,14 @@ export function planListasTrip(args) {
   const transitMin = (from, to, como) => {
     if (!from || !to) return 15
     const m = meters(from, to)
-    return /taxi/i.test(como) && !/bus|metro/i.test(como) ? Math.max(8, Math.round(m / 350) + 6) : Math.max(12, Math.round(m / 250) + 8)
+    // (V106e §6) Sin minutos de taxi: un traslado entre paradas cuenta como transporte público (andando o en bus/metro), nunca en taxi.
+    return Math.max(12, Math.round(m / 250) + 8)
   }
   const transitHow = (como) => {
     const c = String(como).toLowerCase()
-    if (/^taxi$/.test(c)) return 'un taxi'
-    if (/^bus (\d+) o taxi$/.test(c)) return `el bus ${/\d+/.exec(c)[0]} o un taxi`
+    // (V106e §6) Sin taxi entre paradas: lo escrito como «taxi» se dice «transporte público» (con los minutos que cuenta el motor), y «bus 40 o taxi» es el bus.
+    if (/^taxi$/.test(c)) return 'transporte público'
+    if (/^bus (\d+) o taxi$/.test(c)) return `el bus ${/\d+/.exec(c)[0]}`
     if (/^bus/.test(c)) return `el ${c}`
     if (/^metro/.test(c)) return `el ${c}`
     return c
@@ -897,8 +899,8 @@ export function planListasTrip(args) {
         if (prev && c && !(anterior?.llegada && anterior.de === item.id)) {
           if (pendiente) { leg = transitMin(prev, c, pendiente.como); transit = { como: pendiente.como, min: leg } } else {
             leg = walkLeg(prev, c)
-            // Un tramo de más de 25 min andando no va a pie: en taxi.
-            if (leg > cfg.andar_max_min) { leg = Math.min(leg, transitMin(prev, c, 'taxi')); transit = { como: 'taxi', min: leg } }
+            // Un tramo de más de 25 min andando no va a pie: en transporte público (V106e §6: ya no se cuentan minutos de taxi).
+            if (leg > cfg.andar_max_min) { leg = Math.min(leg, transitMin(prev, c, 'bus')); transit = { como: 'transporte público', min: leg } }
           }
         }
         pendiente = null
@@ -1885,7 +1887,7 @@ export function planListasTrip(args) {
     const cercaDeLaCena = (name) => {
       const c = catalogueByName.get(name)?.coordinates
       if (!origenC || !c) return true
-      return meters(origenC, c) <= (destData.destination_config?.alcance?.taxi_desde_m ?? 1500) || transitMin(origenC, c, 'taxi') <= cfg.taxi_max_min
+      return meters(origenC, c) <= (destData.destination_config?.alcance?.taxi_desde_m ?? 1500) || meters(origenC, c) <= cfg.cerca_de_la_cena_m
     }
     // Las parejas (regla 13): una noche lleva una pareja, o solo una de las dos; nunca se mezclan y entre las dos no hay más de 15 min andando.
     const parejas = (written.destino?.noches_parejas ?? []).map((pareja) => pareja.filter((name) => NOCHE_MIN[name]))
@@ -1957,7 +1959,7 @@ export function planListasTrip(args) {
     const resultado = []
     for (const nocheItem of salida) {
       const c = catalogueByName.get(nocheItem.noche)?.coordinates ?? null
-      const leg = prev && c ? (meters(prev, c) > (destData.destination_config?.alcance?.taxi_desde_m ?? 1500) ? transitMin(prev, c, 'taxi') : walkLeg(prev, c)) : 0
+      const leg = prev && c ? (meters(prev, c) > (destData.destination_config?.alcance?.taxi_desde_m ?? 1500) ? transitMin(prev, c, 'bus') : walkLeg(prev, c)) : 0
       const start = Math.round((t + leg) / 5) * 5
       // (Con una reserva del viajero la nocturna se queda aunque el día acabe tarde, Tanda 6x: el viajero la quita si quiere.)
       if (!nocheValida(destData, fecha, sunset, start, nocheItem.min) && !final.some((it) => it.kind === 'stop' && it.hora_tipo === 'reserva')) {

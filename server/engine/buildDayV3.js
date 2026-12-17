@@ -784,15 +784,15 @@ export function formatDayV3({ destData, tripDay, city, nightChain = [], dayVisit
     const free = toMinutes(lastNight.suggested_time) + (lastNight.duration_minutes ?? 0) + (dinnerMeal.walkMinutes ?? 10)
     if (dinnerOut) dinnerOut.suggested_time = toHHMM(Math.max(toMinutes(dinnerOut.suggested_time), Math.ceil(free / 15) * 15))
   }
-  // REGLAS_RUTAS 37: la cena a unos 20 min andando de la nocturna; si no puede ser, la nocturna va con su transporte (un taxi) desde la cena.
+  // REGLAS_RUTAS 37: la cena a unos 20 min andando de la nocturna; si no puede ser, la nocturna va con su transporte público desde la cena (V106e: nunca minutos de taxi).
   {
     const dinnerOut = meals.find((meal) => meal.time === 'dinner')
     const firstNight = nightStops.find((stop) => !stop.before_dinner && Number.isFinite(stop.latitude))
     if (dinnerOut && firstNight && Number.isFinite(dinnerOut.latitude) && !firstNight.transit) {
       const meters = straightLineMeters([dinnerOut.latitude, dinnerOut.longitude], [firstNight.latitude, firstNight.longitude])
       if (meters > (destData.destination_config?.alcance?.taxi_desde_m ?? 1500)) {
-        const minutes = Math.max(8, Math.round(meters / 350) + 6)
-        firstNight.transit = { icon: '🚕', label: `Un taxi, unos ${minutes} min`, minutes, detail: null }
+        const minutes = Math.max(12, Math.round(meters / 250) + 8)
+        firstNight.transit = { icon: '🚌', label: `Transporte público, unos ${minutes} min`, minutes, detail: null }
       }
     }
   }

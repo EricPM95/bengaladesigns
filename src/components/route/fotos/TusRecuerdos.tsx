@@ -9,7 +9,7 @@ import { usePagoActivo } from '../../../lib/pago'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { HojaOpciones } from '../../ui/HojaOpciones'
-import { CandadoRedondo } from '../../pase/Candado'
+import { AZUL_PASE, CandadoRedondo, SOMBRA_PASE } from '../../pase/Candado'
 import { FotoEnGrande } from './FotoEnGrande'
 import { DORADO } from '../../ui/botonesOro'
 
@@ -152,10 +152,10 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
               Tus fotos · {sinPase ? `${Math.min(n, 1)}/1` : n}
             </span>
             {sinPase && n === 0 && (
-              <button type="button" onClick={verElPase} data-recuerdos-pase="linea" className="zona-toque flex items-center gap-[7px] self-start border-0 bg-transparent p-0 text-left" style={{ font: "600 13.5px/1.35 'Geist'", color: '#8E6820' }}>
-                <CandadoRedondo diametro={20} />
-                <span>
-                  Guarda recuerdos ilimitados con el <u>{pase}</u>
+              <button type="button" onClick={verElPase} data-recuerdos-pase="linea" data-linea-pase="recuerdos" className="zona-toque flex w-full items-center gap-3 border-0 text-left" style={{ padding: '13px 14px', borderRadius: 20, background: AZUL_PASE, boxShadow: SOMBRA_PASE, font: "400 14px/1.45 'Geist'", color: 'rgba(251,243,226,.88)' }}>
+                <CandadoRedondo diametro={30} />
+                <span className="min-w-0 flex-1">
+                  Guarda recuerdos ilimitados con el <b style={{ color: '#F3D88F', fontWeight: 700 }}>{pase}</b>
                 </span>
               </button>
             )}
