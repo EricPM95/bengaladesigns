@@ -4,7 +4,7 @@ import { reservationOverlaps, type ReservationOverlap } from '../../../lib/reser
 import { reservasEnCierre, type ReservaEnCierre } from '../../../lib/reservaEnCierre'
 import { useDatosDeHorario } from '../../../lib/horarioDeParada'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
-import { HojaAbajo } from './HojaAbajo'
+import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 
 /**
  * El aviso de dos reservas que se pisan (Tanda 6v) o de una reserva que cae con el sitio cerrado ese día (Tanda 6z5, «Ese día (25 dic) el Coliseo cierra a las 14:00. Revisa tu reserva.» con [Ver mi reserva]): lo único que avisa de las horas de las reservas (la app nunca propone otra hora ni prohíbe ninguna). Sube desde abajo cuando, al guardar una reserva, aparece un solape nuevo
@@ -37,20 +37,23 @@ export function AvisoSolape() {
 
   if (!aviso) return null
   return (
-    <HojaAbajo titleId="aviso-solape" onClose={() => setAviso(null)}>
-      <h2 data-titulo-de-hoja="1" id="aviso-solape" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[21px] leading-[1.15] text-text">
-        {aviso.text}
-      </h2>
-      <button
-        type="button"
-        onClick={() => {
-          setAviso(null)
-          setMode('bookings')
-        }}
-        className="mt-5 h-12 w-full rounded-full btn-champan text-[15px] font-semibold transition-transform active:scale-[.98]"
-      >
-        {aviso.kind === 'cierra' ? 'Ver mi reserva' : 'Ver mis reservas'}
-      </button>
-    </HojaAbajo>
+    // (V106d) El mismo aspecto que todos los avisos de «no cuadra» (la hoja «Revisa las horas»): una línea con lo que no cuadra y un solo botón dorado.
+    <HojaRevisaLasHoras
+      guardada
+      onCerrar={() => setAviso(null)}
+      revision={{
+        caso: aviso.kind === 'cierra' ? 'cerrado' : 'reservas',
+        texto: aviso.text,
+        otro: { tipo: 'hora', etiqueta: aviso.kind === 'cierra' ? 'Ver mi reserva' : 'Ver mis reservas' },
+        esta: aviso.kind === 'cierra' ? 'Ver mi reserva' : 'Ver mis reservas',
+        cosas: [{ titulo: aviso.kind === 'cierra' ? 'El sitio cierra antes de tu hora' : 'Dos reservas a la vez', detalle: aviso.text }],
+      }}
+      onOtro={() => undefined}
+      onEsta={() => {
+        setAviso(null)
+        setMode('bookings')
+      }}
+      onGuardarIgualmente={() => undefined}
+    />
   )
 }

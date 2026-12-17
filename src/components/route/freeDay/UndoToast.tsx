@@ -2,11 +2,12 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { usePropuestaStore } from '../../../store/usePropuestaStore'
-import { AvisoSobreLaBarra } from '../../ui/AvisoSobreLaBarra'
+import { AvisoSobreLaBarra, PLAZO_DESHACER_MS } from '../../ui/AvisoSobreLaBarra'
 import { mensajeDePropuesta } from '../../../lib/propuesta'
 import { AVISO_DIA_ORDENADO } from '../../../lib/avisoDiaOrdenado'
 
-const TOAST_MS = 6000
+/** (V106d) Todas las barras de «Deshacer» duran 4 s (antes 6 s); la línea dorada cuenta los mismos 4 s. «Viaje eliminado» se queda en 8 s (SEGUNDOS_PARA_DESHACER). */
+const TOAST_MS = PLAZO_DESHACER_MS
 /** Sin «Deshacer» (una confirmación sola, «Añadido al Día 3 ✓»): se va antes. */
 const CONFIRM_MS = 3000
 
@@ -22,7 +23,7 @@ export function UndoToast() {
   useEffect(() => {
     if (!toast) return
     // (V58 §4) El plazo cuenta desde que SALE el aviso (`toast.id` es la hora en que se creó), no desde que se monta este componente: antes, cada cambio de pestaña lo volvía a montar y el aviso empezaba otros
-    // 6 segundos («Tu Coliseo, el domingo 18 · Deshacer» se quedaba tapando el menú). Así se va a los 6 s pase lo que pase.
+    // 6 segundos («Tu Coliseo, el domingo 18 · Deshacer» se quedaba tapando el menú). Así se va a los 4 s pase lo que pase.
     const plazo = toast.previous ? TOAST_MS : CONFIRM_MS
     const desdeQueSalio = toast.id > 1e12 ? Date.now() - toast.id : 0
     const timer = window.setTimeout(dismiss, Math.max(0, plazo - Math.max(0, desdeQueSalio)))

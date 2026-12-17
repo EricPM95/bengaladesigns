@@ -76,7 +76,7 @@ export function ExpDeEjemplo({ alFinal }: { alFinal: () => void }): ReactNode {
   )
 }
 
-/** El dinero que vuela al presupuesto: la cartera de verdad arriba y la pastilla «+45 €» que sale de donde se guarda y vuela a ella (`lanzarEfectos`, el mismo cálculo y dibujo que la app). */
+/** El importe que sale de la cartera: la cartera de verdad arriba y el «+45 €» verde que sale de ella, sube y se desvanece (`lanzarEfectos`, el mismo cálculo y dibujo que la app). */
 export function DineroDeEjemplo(): ReactNode {
   const guardar = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -101,7 +101,7 @@ export function DineroDeEjemplo(): ReactNode {
       </div>
       <div style={{ padding: '30px 22px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <span style={{ font: "400 30px/1.1 'Instrument Serif',serif" }}>Tu entrada al Coliseo</span>
-        <span style={{ font: "500 14px 'Geist'", opacity: 0.7 }}>Al guardar el precio, vuela a la cartera del presupuesto.</span>
+        <span style={{ font: "500 14px 'Geist'", opacity: 0.7 }}>Al guardar el precio, sale de la cartera del presupuesto.</span>
         <button ref={guardar} type="button" style={{ height: 52, borderRadius: 999, border: 'none', background: '#1C2230', color: '#FFFDF8', font: "700 15px 'Geist'" }}>
           Guardar · 45 €
         </button>

@@ -13,6 +13,9 @@ import { Trazo as TrazoDesign } from './PiezasDesignReservas'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
+import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
+import { fechaCorta } from '../../../lib/nombreDeDia'
+import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
 
 /**
  * LA RESERVA DEL COCHE DE ALQUILER (6-nov; Design `Coche Lanza` 06a), igual que la del alojamiento (A1): [Añadir tu reserva] con «Desde el PDF, una foto o una captura.». Abre el selector, la app lee la confirmación
@@ -134,8 +137,25 @@ export function HojaReservaCoche({
   const precio = usePrecioEditable(importeInicial)
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
   const puede = c.compania.trim().length > 0
+  // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
+  const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
   const guardar = () => {
     if (!puede) return
+    const rec = /^(\d{1,2}):(\d{2})$/.exec(c.horaRecogida)
+    const dev = /^(\d{1,2}):(\d{2})$/.exec(c.horaDevolucion)
+    if (rec && dev && c.fechaRecogida && c.fechaRecogida === c.fechaDevolucion && Number(dev[1]) * 60 + Number(dev[2]) < Number(rec[1]) * 60 + Number(rec[2])) {
+      const hh = (m: RegExpExecArray) => `${m[1].padStart(2, '0')}:${m[2]}`
+      const cosa = { titulo: 'Lo devuelves antes de recogerlo', detalle: `Lo recoges a las ${hh(rec)} y lo devuelves a las ${hh(dev)}` }
+      setRevision({
+        caso: 'hora',
+        texto: `Tu coche de alquiler: ${cosa.detalle.charAt(0).toLowerCase()}${cosa.detalle.slice(1)}.`,
+        otro: { tipo: 'hora', etiqueta: 'Revisar la hora' },
+        esta: 'Revisar la hora',
+        resumen: { titulo: c.compania.trim() ? `Tu coche de ${c.compania.trim()}` : 'Tu coche de alquiler', cuando: `${fechaCorta(c.fechaRecogida)} · ${hh(rec)} → ${hh(dev)}` },
+        cosas: [cosa],
+      })
+      return
+    }
     onGuardar(reservaDeCocheDeCampos(c, precio.importe))
   }
   const cuadro = (clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean } = {}) => (
@@ -172,6 +192,7 @@ export function HojaReservaCoche({
     </div>
   )
   return (
+    <>
     <HojaAbajo
       titleId="hoja-reserva-coche"
       onClose={onClose}
@@ -221,5 +242,19 @@ export function HojaReservaCoche({
         )}
       </div>
     </HojaAbajo>
+      {revision && (
+        <HojaRevisaLasHoras
+          z={130}
+          revision={revision}
+          onCerrar={() => setRevision(null)}
+          onOtro={() => setRevision(null)}
+          onEsta={() => setRevision(null)}
+          onGuardarIgualmente={() => {
+            setRevision(null)
+            onGuardar(reservaDeCocheDeCampos(c, precio.importe))
+          }}
+        />
+      )}
+    </>
   )
 }

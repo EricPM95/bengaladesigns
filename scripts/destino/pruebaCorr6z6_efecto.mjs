@@ -174,53 +174,54 @@ function entornoFalso({ reduce = false, clic = null, carteras = [{ left: 300, to
 }
 const dif = (n, moneda = 'EUR') => ({ clave: 'k', importe: { amount: n, currency: moneda } })
 {
+  // (V106d) El importe SALE de la cartera, sube un poco y se desvanece (ya no vuela una pastilla desde donde se guardó).
   const { entorno, log } = entornoFalso({ clic: { caja: { left: 100, top: 400, width: 80, height: 40 }, momento: 900 } })
   V.lanzarEfecto(dif(103.13), entorno)
   const p = log.pastillas[0]
-  ok(log.pastillas.length === 1 && p.textContent === '+103,13 €', `la pastilla lleva el texto: ${p?.textContent}`)
-  ok(p && p.animacion.opciones.duration >= 700 && p.animacion.opciones.duration <= 900, `el vuelo dura ≈ 800 ms (${p?.animacion.opciones.duration})`)
-  ok(p.atributos['aria-hidden'] === 'true' && p.style.cssText.includes('pointer-events:none') && p.style.cssText.includes('position:fixed'), 'pastilla accesible: aria-hidden, sin eventos, fija')
+  ok(log.pastillas.length === 1 && p.textContent === '+103,13 €', `el número lleva el texto: ${p?.textContent}`)
+  ok(p && p.animacion.opciones.duration >= 1000 && p.animacion.opciones.duration <= 1600, `sale, sube y se desvanece en ≈ 1,3 s (${p?.animacion.opciones.duration})`)
+  ok(p.atributos['aria-hidden'] === 'true' && p.style.cssText.includes('pointer-events:none') && p.style.cssText.includes('position:fixed'), 'número accesible: aria-hidden, sin eventos, fijo')
+  ok(p.atributos['data-cartera-importe'] === 'suma' && p.style.cssText.includes(V.COLOR_SUMA), 'lo que suma sale en verde')
   const frames = p.animacion.frames
-  const primero = frames[0].transform
+  ok(frames[0].transform.includes('translate(318px, 26px)') && frames[0].opacity === 0, `nace EN la cartera (no donde se pulsó): ${frames[0].transform}`)
   const ultimo = frames[frames.length - 1]
-  ok(primero.includes('translate(140px, 378px)'), `sale junto al último pulsado (centro del botón, encima): ${primero}`)
-  ok(ultimo.transform.includes('translate(318px, 26px)'), `termina en el centro de la cartera visible: ${ultimo.transform}`)
-  ok(ultimo.opacity === 0 && /scale\(0\.\d+\)/.test(ultimo.transform), 'al llegar está encogida y desvanecida')
+  ok(ultimo.opacity === 0 && /translateY\(-\d+(\.\d+)?px\)/.test(ultimo.transform), `sube y acaba desvanecido: ${ultimo.transform}`)
   ok(frames.some((f) => f.opacity === 1), 'se ve al salir')
   ok(p.animacion.opciones.fill === 'forwards', 'no parpadea al terminar')
-  ok(!p.quitada, 'sigue en el aire durante el vuelo')
+  ok(!p.quitada, 'sigue ahí mientras sube')
   p.animacion.onfinish()
-  ok(p.quitada === true, 'al llegar la pastilla se quita')
+  ok(p.quitada === true, 'al terminar el número se quita')
   const c = log.carteras[0]
-  ok(c.saltos === 1 && 'data-cartera-salto' in c.atributos, 'al llegar la cartera da su saltito')
+  ok(c.saltos === 1 && 'data-cartera-salto' in c.atributos, 'la cartera da su saltito al salir el número')
   c.ultima.onfinish()
   ok(!('data-cartera-salto' in c.atributos), 'el atributo temporal del saltito se quita al acabar')
   ok(c.ultima.frames.some((f) => f.transform.includes('scale(1.2)')), 'el saltito crece y vuelve')
 }
 {
   const { entorno, log } = entornoFalso({})
-  V.lanzarEfecto(dif(5), entorno)
-  ok(log.pastillas[0].animacion.frames[0].transform.includes('translate(195px, 400px)'), 'sin clic: sale del centro de la pantalla')
-  const viejo = entornoFalso({ clic: { caja: { left: 0, top: 0, width: 10, height: 10 }, momento: 1000 - V.EDAD_MAXIMA_CLIC_MS - 1 } })
-  V.lanzarEfecto(dif(5), viejo.entorno)
-  ok(viejo.log.pastillas[0].animacion.frames[0].transform.includes('translate(195px, 400px)'), 'un clic muy viejo no cuenta: centro')
-  const arriba = entornoFalso({ clic: { caja: { left: 150, top: 10, width: 90, height: 30 }, momento: 990 } })
-  V.lanzarEfecto(dif(5), arriba.entorno)
-  ok(arriba.log.pastillas[0].animacion.frames[0].transform.includes('translate(195px, 62px)'), 'pegado al borde de arriba: la pastilla sale por debajo')
+  V.lanzarEfecto(dif(-100), entorno)
+  ok(log.pastillas[0].textContent === '−100 €' && log.pastillas[0].atributos['data-cartera-importe'] === 'resta' && log.pastillas[0].style.cssText.includes(V.COLOR_RESTA), 'eliminar 100 €: «−100 €» en rojo')
+  const mx = entornoFalso({})
+  V.lanzarEfecto(dif(-50, 'MXN'), mx.entorno)
+  ok(mx.log.pastillas[0].textContent === '−50 MX$' || /^−50\s?\S+$/.test(mx.log.pastillas[0].textContent) && !mx.log.pastillas[0].textContent.includes('€'), `cada moneda con su símbolo: ${mx.log.pastillas[0].textContent}`)
+  const sube = entornoFalso({ carteras: [{ left: 300, top: 8, width: 36, height: 36 }] })
+  V.lanzarEfecto(dif(5), sube.entorno)
+  ok(sube.log.pastillas[0].animacion.frames.at(-1).transform.includes('translate(318px, 26px)') && Math.abs(Number(/translateY\((-?\d+(?:\.\d+)?)px\)/.exec(sube.log.pastillas[0].animacion.frames.at(-1).transform)[1])) <= 28, 'sube como mucho 28 px')
 }
 {
-  const { entorno, log } = entornoFalso({ reduce: true, clic: { caja: { left: 1, top: 1, width: 5, height: 5 }, momento: 999 } })
+  const { entorno, log } = entornoFalso({ reduce: true })
   V.lanzarEfecto(dif(103.13), entorno)
   V.lanzarEfectos([dif(1), dif(2)], entorno)
   log.tareas.forEach((t) => t.fn())
-  ok(log.pastillas.length === 0, 'con «reducir movimiento»: ninguna pastilla vuela')
-  ok(log.carteras[0].saltos === 3 && log.carteras[0].animate !== undefined, 'con «reducir movimiento»: solo el saltito de la cartera')
+  ok(log.pastillas.length === 3, 'con «reducir movimiento» el número sale igual')
+  ok(log.pastillas.every((p) => p.animacion.frames.every((f) => !/translateY\(-\d/.test(f.transform))), 'con «reducir movimiento» el número no sube: solo se funde')
+  ok(log.carteras[0].saltos === 0, 'con «reducir movimiento» la cartera no salta')
 }
 {
   // Dos carteras: la de la cabecera visible y la de RESERVAS fuera de la pantalla o sin tamaño
   const { entorno, log } = entornoFalso({ carteras: [{ left: 0, top: 0, width: 0, height: 0 }, { left: 20, top: -200, width: 36, height: 36 }, { left: 320, top: 10, width: 36, height: 36 }] })
   V.lanzarEfecto(dif(5), entorno)
-  ok(log.pastillas[0].animacion.frames.at(-1).transform.includes('translate(338px, 28px)'), 'entre varias carteras elige la que se ve (no la de tamaño 0 ni la de fuera de pantalla)')
+  ok(log.pastillas[0].animacion.frames[0].transform.includes('translate(338px, 28px)'), 'entre varias carteras elige la que se ve (no la de tamaño 0 ni la de fuera de pantalla)')
   const sin = entornoFalso({ carteras: [] })
   V.lanzarEfecto(dif(5), sin.entorno)
   ok(sin.log.pastillas.length === 0, 'sin cartera a la vista: no hay nada que animar')
@@ -228,9 +229,9 @@ const dif = (n, moneda = 'EUR') => ({ clave: 'k', importe: { amount: n, currency
 {
   const { entorno, log } = entornoFalso({})
   V.lanzarEfectos([dif(1), dif(2), dif(3)], entorno)
-  ok(log.pastillas.length === 1 && log.tareas.map((t) => t.ms).join() === '120,240', 'varias a la vez: una detrás de otra con 120 ms de desfase')
+  ok(log.pastillas.length === 1 && log.tareas.map((t) => t.ms).join() === `${V.DESFASE_MS},${V.DESFASE_MS * 2}`, 'varias a la vez: uno detrás de otro con su desfase')
   log.tareas.forEach((t) => t.fn())
-  ok(log.pastillas.length === 3, 'salen las tres')
+  ok(log.pastillas.length === 3, 'salen los tres')
 }
 {
   // cajaDelObjetivo: el botón pulsado (o el elemento más cercano pulsable)

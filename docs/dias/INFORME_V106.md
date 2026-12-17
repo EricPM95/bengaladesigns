@@ -59,3 +59,15 @@ Decisiones y detalle: `docs/dias/DECISIONES_V106c.md`. Capturas a 390 px: `docs/
 **Servidores y navegadores:** abrí 1 Vite (5173) y 1 API (8787), a prioridad baja, y los cerré al acabar; Chrome de prueba: uno cada vez, cerrado al terminar cada prueba.
 
 **Migraciones pendientes:** ninguna.
+
+## V106d · Avisos iguales, la cartera, el «Deshacer» a 4 s y la tabla de la IA
+
+Decisiones, la lista de avisos y la tabla de la IA: `docs/dias/DECISIONES_V106d.md`. Capturas a 390 px: `docs/dias/V106d_capturas/`. Prueba nueva: `pruebaV106d` (21 de código + 32 por cada una de las 4 formas: Roma y Lanzarote, ruta nuestra y «la hago yo»; todo en 0 fallos). Pasadas también, en 0 fallos: `pruebaJutrip` 130, `pruebaCorr6z6_efecto` 72 (puesta al día), `pruebaV45` 54, `pruebaV75` 194, `pruebaV76_a` 113, `pruebaV93a` 84, `pruebaV105a` 102, `pruebaV105c` 74, `pruebaV106a` 34, `pruebaV106b` 52, `pruebaV106c` 66, `pruebaV38C` 133, `pruebaV40` 253, `pruebaV34C` 82. `pruebaV81`: 2 fallos («hasta-en-reservas»: la tarjeta de RESERVAS cerrada de la V106a ya no enseña la hora de fin; no es de esta tanda). Sin Supabase real. Servidores: abrí 1 Vite y 1 API, cerrados por pid; 0 Chrome de prueba abiertos.
+
+**Punto por punto**
+1. ✅ **Un solo aspecto para «no cuadra»** (Design B y C). `HojaRevisaLasHoras` con la reserva en oscuro, «Lo que no cuadra» y una fila por cosa; varias cosas = una hoja. Nuevo: «Llegas antes de salir · Sale a las 19:30 y llega a las 18:15» (tren, autobús, ferri), «Acaba antes de empezar» y el coche («Lo devuelves antes de recogerlo»). Cambiados: «Revisa las horas» (entradas, cierres), «Añadir otra reserva» (tren, bus, ferri, otra, unidas a la llegada o vuelta), aviso de RESERVAS (`AvisoSolape`), escalas del vuelo y hoja del coche. Sin cambio: línea naranja de la tarjeta, línea de cierre de DÍAS, avisos de HOY y campana (lista completa en DECISIONES).
+2. ✅ **Cartera.** El importe sale de la cartera, sube y se desvanece; siempre la diferencia («+100 €» verde, «+50 €», «−50 €» rojo, «−100 €» rojo); otra moneda con su símbolo; un solo sonido (ya no el del vuelo).
+3. ✅ **Deshacer a 4 s** en todas las barras con [Deshacer] (ruta, HOY, mapa, «Has visto»); la línea dorada, 4 s; «Viaje eliminado», 8 s.
+4. ✅ **Tabla de la IA** (sin cambiar nada). Generar la ruta de Roma o Lanzarote no usa IA; lo que sí puede llamar y los posibles recortes, en DECISIONES.
+
+**Migraciones:** ninguna.

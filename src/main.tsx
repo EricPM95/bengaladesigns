@@ -34,6 +34,7 @@ if (import.meta.env.DEV) void import('./dev/escaparate.ts')
 
 // Solo en desarrollo (P2b): window.__hojasPrueba abre una hoja de cada tipo para probar que cerrarlas nunca deja la app sin responder (src/dev/hojasPrueba.tsx).
 if (import.meta.env.DEV) void import('./dev/hojasPrueba.tsx')
+if (import.meta.env.DEV) void import('./dev/avisosNoCuadra.tsx') // (V106d) la hoja «Revisa las horas» con datos de ejemplo
 
 // Solo en desarrollo: ?dibujos=1 enseña todos los dibujos de los logros (src/dev/DibujosPrueba.tsx), cargado a demanda.
 const DibujosPrueba = import.meta.env.DEV && new URLSearchParams(window.location.search).get('dibujos') ? lazy(() => import('./dev/DibujosPrueba.tsx').then((m) => ({ default: m.DibujosPrueba }))) : null

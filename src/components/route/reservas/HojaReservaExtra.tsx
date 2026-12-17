@@ -14,14 +14,14 @@ import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
 import { dateOfDay } from '../../../lib/bookings'
 import { excursionAlQueSeUne, revisionDeUnaExtra, type ExcursionDeLaReserva } from '../../../lib/reservasUnidas'
-import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
+import { juntarRevisiones, revisionDeHoraRara, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
 import { HojaUnirReserva } from './HojaUnirReserva'
 import { mitadDeLaReserva, preguntaDeUnion, revisionDeUnaUnion, type MitadDelViaje, type SitioDeLlegada } from '../../../lib/escalasYUnion'
 import { tripModes } from '../../../lib/arrivalReturn'
 import type { Route } from '../../../lib/types'
 import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
-import { trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
+import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
 import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
@@ -352,7 +352,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
         textoSi={unirLlegada.kind === 'arrival' ? segunGrupo('Sí, unirlo a nuestra llegada', 'Sí, unirlo a mi llegada') : segunGrupo('Sí, unirlo a nuestra vuelta', 'Sí, unirlo a mi vuelta')}
         onSi={() => {
           const hecha = { ...unirLlegada.reserva, unidaALlegada: unirLlegada.kind }
-          const rev = route ? revisionDeUnaUnion(route, hecha, unirLlegada.kind) : null
+          // (V106d) Todo lo que no cuadra, en una sola hoja: que salga antes de aterrizar y/o que llegue antes de salir.
+          const rev = route ? juntarRevisiones([revisionDeUnaUnion(route, hecha, unirLlegada.kind), revisionDeHoraRara(hecha, queEliminarReservaExtra(hecha), `Revisar ${tipo === 'bus' ? 'el autobús' : 'el tren'}`)]) : null
           setUnirLlegada(null)
           // (V76, cierre) Un tren que sale antes de que aterrice el vuelo (o después de que salga el de vuelta) también avisa con [Sí].
           if (rev) setRevision({ reserva: hecha, revision: rev })

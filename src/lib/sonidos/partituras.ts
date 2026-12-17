@@ -258,8 +258,8 @@ export function partituraDe(id: string, o: OpcionesDePartitura = {}): Partitura 
       // (V103j) La ventana del pase: el día que se desenreda (un vuuush) y los minutos que se ganan (un brillo). Provisional: Eric pone el suyo en el estudio.
       return { id, dura: 2, premio: false, notas: [archivo('vuelo', 0.9, 0.5), archivo('brillo', 1.45, 0.6)] }
     case 'dinero':
-      // (V52 §5) El dinero que vuela a la cartera del presupuesto: el «vuuush» del vuelo. Provisional: Eric pone el suyo en el estudio.
-      return { id, dura: 1.1, premio: false, notas: [archivo('vuelo', 0.55, 0.8)] }
+      // (V106d) El importe que sale de la cartera del presupuesto: UN solo sonido, al salir el número (un toque y un brillo suaves; ya no es el «vuuush» del vuelo). Provisional: Eric pone el suyo en el estudio.
+      return { id, dura: 1, premio: false, notas: [sint('toque', 0.02, { vol: 0.35 }), archivo('brillo', 0.1, 0.35)] }
     case 'vuelo':
       return { id, dura: TIEMPOS_DE_VUELO.dura + 0.1, premio: false, notas: [archivo('vuelo', TIEMPOS_DE_VUELO.dura * 0.7)] }
     case 'apertura': {
@@ -320,7 +320,7 @@ export const EN_PALABRAS: Record<string, string> = {
   primer_dia: 'Tu primer día («Hoy empiezas a ganar logros»): el brillo del título al entrar, un clic suave por cada fila que aparece y el brillo del final al acabar.',
   oculto: 'Emblema oculto, al llegar al sitio («¡Aquí se esconde un Emblema Oculto!»): dos latidos suaves y un brillo (provisional).',
   exp: 'La barra de experiencia que se llena («+405 EXP»): tics que suben y un brillo al llenarse (provisional).',
-  dinero: 'El dinero que vuela a la cartera del presupuesto: un vuuush corto (provisional).',
+  dinero: 'El importe que sale de la cartera del presupuesto: un toque y un brillo suaves (provisional).',
   ventana_pase: 'La ventana del pase, cuando el día se desenreda: un vuuush y un brillo (provisional).',
   vuelta_completa: 'La meta «La vuelta al mundo» (40.075 km): los tics, un redoble, el golpe grande y un brillo (provisional).',
   tu_mundo: '«Tu mundo», al añadir los países de antes de la app: un vuuush, un brillo y un clic (provisional).',

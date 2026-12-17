@@ -2,10 +2,16 @@ import { useEffect } from 'react'
 import { IconoPendientes } from './IconoPendientes'
 import { createPortal } from 'react-dom'
 import { useAvisoDeAbajo } from '../../../../store/useAvisoDeAbajo'
-import { AvisoSobreLaBarra } from '../../../ui/AvisoSobreLaBarra'
+import { AvisoSobreLaBarra, PLAZO_DESHACER_MS } from '../../../ui/AvisoSobreLaBarra'
 import { AvisoArriba } from '../../../ui/AvisoArriba'
 
 const ORO_CLARO = '#F3D88F'
+
+/** (V106d) Con [Deshacer], 4 s (la misma regla que todas las barras de Deshacer); otra acción, 12 s; sin acción, 5 s. */
+function plazoDe(a: { ms?: number; accion?: { etiqueta: string } }): number {
+  if (a.accion?.etiqueta === 'Deshacer') return PLAZO_DESHACER_MS
+  return a.ms ?? (a.accion ? 12000 : 5000)
+}
 
 /**
  * Los avisos de HOY (V43 §6, regla en CLAUDE.md). Los pone cualquiera con `avisarAbajo(...)`; los pinta este host, montado una sola vez en HOY.
@@ -18,7 +24,7 @@ export function AvisoDeAbajoHost() {
   const siguiente = useAvisoDeAbajo((s) => s.siguiente)
   useEffect(() => {
     if (!actual) return undefined
-    const id = window.setTimeout(siguiente, actual.ms ?? (actual.accion ? 12000 : 5000))
+    const id = window.setTimeout(siguiente, plazoDe(actual))
     return () => window.clearTimeout(id)
   }, [actual, siguiente])
   // Al salir de HOY no quedan avisos esperando para la próxima vez.
@@ -27,7 +33,7 @@ export function AvisoDeAbajoHost() {
   if (actual.accion) {
     const accion = actual.accion
     return createPortal(
-      <AvisoSobreLaBarra z={95} datos={{ 'data-aviso-de-abajo': actual.id }} linea={{ total: actual.ms ?? 12000, clave: actual.id }}>
+      <AvisoSobreLaBarra z={95} datos={{ 'data-aviso-de-abajo': actual.id }} linea={{ total: plazoDe(actual), clave: actual.id }}>
         {/pendientes/i.test(actual.texto) && <IconoPendientes size={22} color="#F3D88F" grosor={1.7} fondo="#1C2230" />}
         <span className="flex-1 text-[13.5px] font-medium leading-[1.35]">{actual.texto}</span>
         <button

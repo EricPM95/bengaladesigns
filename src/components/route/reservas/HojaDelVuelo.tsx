@@ -12,6 +12,7 @@ import type { NombreIcono } from '../../../lib/iconos'
 import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escalasYUnion'
 import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
 import { PapeleraRoja } from './BotonesDeReserva'
+import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
 
 /**
  * LA HOJA DEL VUELO (Tanda 10N9; `Piezas/Reservas Cada Uno` 02 y 02b), la misma para quien pone el suyo (invitado) y para el administrador: las pestañas «Ida» y «Vuelta» (siempre así, sin día ni hora, con un ✓ si ese lado está puesto),
@@ -434,9 +435,10 @@ export function HojaDelVuelo({
   )
   const malo = conEscala ? vueloQueNoCuadra(horasDe(lado, ordenados(lado))) : null
   const avisoHoras = malo != null && (
-    <p className="m-0 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.35]" style={{ background: '#FDF0E1', border: '1px solid rgba(180,87,15,.45)', color: '#8A4309' }} data-vuelo-horas-no-cuadran>
-      Revisa las horas: el {nombre} {malo + 1} sale antes de que llegue el {nombre} {malo}.
-    </p>
+    <div data-vuelo-horas-no-cuadran>
+      {/* (V106d) La misma fila que todos los avisos de «no cuadra». */}
+      <FilaQueNoCuadra titulo="Revisa las horas" detalle={`El ${nombre} ${malo + 1} sale antes de que llegue el ${nombre} ${malo}.`} datos="vuelo-escalas" />
+    </div>
   )
   const vuelosConEscala = conEscala && (
     <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado} data-escalas={lado}>

@@ -2,8 +2,8 @@ import { construirPresupuesto, type EntradaPresupuesto } from './presupuesto'
 import { formatoImporte, type Importe } from './dinero'
 
 /**
- * El efecto «el precio vuela a la cartera» (Tanda 6z6b): cuando el viajero GUARDA un precio fuera de la pantalla del presupuesto, una pastilla con el importe («+103,13 €») sale de donde lo guardó,
- * vuela a la cartera de arriba y la cartera da un saltito. UN solo sitio: aquí el cálculo (puro) y el dibujo; `PrecioVuela.tsx` solo lo conecta al almacén y a los clics.
+ * El efecto de la cartera (Tanda 6z6b; la V106d lo cambió): cuando el viajero GUARDA, cambia o quita un precio fuera de la pantalla del presupuesto, de la cartera de arriba SALE la diferencia («+103,13 €» verde,
+ * «−20 €» rojo), sube un poco y se desvanece; la cartera da un saltito. UN solo sitio: aquí el cálculo (puro) y el dibujo; `PrecioVuela.tsx` solo lo conecta al almacén y a los clics.
  *  - De dónde sale cada precio: de `construirPresupuesto`, el mismo cálculo del presupuesto (alojamiento, llegada y vuelta, trasporte, coche, entradas y excursiones, seguro, eSIM y extras). No hay una segunda lista.
  *  - Cada importe va en la moneda en que lo puso el viajero y con el formato de siempre (`conMiles` y `simboloDe`); monedas distintas nunca se suman.
  */
@@ -15,8 +15,10 @@ export interface DiferenciaPrecio {
 }
 
 export const MENOS = '−'
-export const DURACION_VUELO_MS = 800
-export const DESFASE_MS = 120
+export const DURACION_NUMERO_MS = 1300
+export const SUBE_PX = 28
+/** Varios importes a la vez salen uno detrás de otro, para que se lean. */
+export const DESFASE_MS = 350
 export const DURACION_SALTO_MS = 380
 /** Un clic más viejo que esto ya no es «donde lo ha guardado». */
 export const EDAD_MAXIMA_CLIC_MS = 10000
@@ -235,49 +237,50 @@ function saltito(cartera: HTMLElement) {
   else fin()
 }
 
-function pastilla(documento: Document, texto: string, suma: boolean): HTMLElement {
+/** El número que sale de la cartera: verde si suma, rojo si resta; con un halo claro para que se lea sobre cualquier cabecera. */
+export const COLOR_SUMA = '#2F7D4F'
+export const COLOR_RESTA = '#C0392B'
+
+function numero(documento: Document, texto: string, suma: boolean): HTMLElement {
   const el = documento.createElement('div')
   el.textContent = texto
   el.setAttribute('aria-hidden', 'true')
   el.setAttribute('data-precio-vuela', '')
-  el.style.cssText = `position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;padding:4px 10px;border-radius:9999px;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:#F5F7FA;background:${suma ? '#1C2230' : '#6B7280'};box-shadow:0 2px 8px rgba(0,0,0,0.25);will-change:transform,opacity`
+  el.setAttribute('data-cartera-importe', suma ? 'suma' : 'resta')
+  el.style.cssText = `position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;font:700 17px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;color:${suma ? COLOR_SUMA : COLOR_RESTA};text-shadow:0 0 6px rgba(255,253,248,.95),0 0 2px rgba(255,253,248,.95),0 1px 3px rgba(0,0,0,.18);will-change:transform,opacity`
   return el
 }
 
 /**
- * Lanza el efecto de una diferencia: la pastilla sale del último clic, vuela a la cartera que se ve (≈ 0,8 s, encogiéndose y desvaneciéndose) y la cartera da su saltito al llegar.
- * Con «reducir movimiento» no hay pastilla ni vuelo: solo el saltito. Sin cartera a la vista no hay nada que hacer.
+ * (V106d) La cartera: el importe SALE de la cartera de arriba, sube un poco y se desvanece (ya no vuela una pastilla desde donde se guardó). Siempre la diferencia («+100 €» verde, «−50 €» rojo), en la moneda del precio.
+ * La cartera da su saltito al salir el número. Con «reducir movimiento» el número se queda quieto y solo se funde. Sin cartera a la vista no hay nada que hacer.
  */
 export function lanzarEfecto(dif: DiferenciaPrecio, entorno: Entorno): void {
   const { document: documento, ancho, alto } = entorno
   // (RESERVAS tapa la cabecera de arriba pero la cartera de esa cabecera sigue en el DOM: se prefiere la que de verdad se ve, la que no tiene otra cosa encima en su centro. Si todas están tapadas, la de más área: quien llama con `cuandoLaCarteraSeVe` ya esperó.)
   const cartera = carteraLibre(documento, ancho, alto) ?? elegirCartera(Array.from(documento.querySelectorAll<HTMLElement>('[data-cartera]')), ancho, alto)
   if (!cartera) return
-  if (entorno.reducirMovimiento) {
-    saltito(cartera.elemento)
-    return
-  }
-  const salida = puntoDeSalida(entorno.ultimoClic, entorno.ahora(), ancho, alto)
-  const destino = { x: cartera.caja.left + cartera.caja.width / 2, y: cartera.caja.top + cartera.caja.height / 2 }
-  const el = pastilla(documento, textoDeDiferencia(dif), dif.importe.amount > 0)
+  const x = Math.min(Math.max(cartera.caja.left + cartera.caja.width / 2, 40), Math.max(ancho - 40, 40))
+  const y = cartera.caja.top + cartera.caja.height / 2
+  const el = numero(documento, textoDeDiferencia(dif), dif.importe.amount > 0)
   documento.body.appendChild(el)
-  const en = (p: { x: number; y: number }, escala: number) => `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${escala})`
+  const quieto = entorno.reducirMovimiento
+  const sube = quieto ? 0 : Math.min(SUBE_PX, Math.max(8, y - 14))
+  const en = (dy: number, escala: number) => `translate(${x}px, ${y}px) translate(-50%, -50%) translateY(${dy}px) scale(${escala})`
   const animacion = el.animate(
     [
-      { transform: en(salida, 0.7), opacity: 0, offset: 0 },
-      { transform: en(salida, 1), opacity: 1, offset: 0.15 },
-      { transform: en(salida, 1), opacity: 1, offset: 0.3 },
-      { transform: en(destino, 0.25), opacity: 0, offset: 1 },
+      { transform: en(0, quieto ? 1 : 0.7), opacity: 0, offset: 0 },
+      { transform: en(-sube * 0.25, 1), opacity: 1, offset: 0.2 },
+      { transform: en(-sube * 0.55, 1), opacity: 1, offset: 0.6 },
+      { transform: en(-sube, 1), opacity: 0, offset: 1 },
     ],
-    { duration: DURACION_VUELO_MS, easing: 'ease-in-out', fill: 'forwards' },
+    { duration: DURACION_NUMERO_MS, easing: 'ease-out', fill: 'forwards' },
   )
-  animacion.onfinish = () => {
-    el.remove()
-    saltito(cartera.elemento)
-  }
+  animacion.onfinish = () => el.remove()
+  if (!quieto) saltito(cartera.elemento)
 }
 
-/** Varias diferencias a la vez: una detrás de otra, con 120 ms de desfase. */
+/** Varias diferencias a la vez: una detrás de otra, con 350 ms de desfase. */
 export function lanzarEfectos(difs: DiferenciaPrecio[], entorno: Entorno): void {
   difs.forEach((dif, i) => (i === 0 ? lanzarEfecto(dif, entorno) : entorno.esperar(() => lanzarEfecto(dif, entorno), i * DESFASE_MS)))
 }

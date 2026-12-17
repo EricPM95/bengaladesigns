@@ -7,7 +7,7 @@ import { sonar } from '../../../lib/sonidos'
 import { cajaDelObjetivo, crearSeguidor, cuandoLaCarteraSeVe, entradaDeEstado, lanzarEfectos, preciosCambiaron, textoParaLector, type UltimoClic } from '../../../lib/precioVuela'
 
 /**
- * «El precio vuela a la cartera» (Tanda 6z6b): se monta UNA vez en la app y no pinta nada propio salvo el aviso oculto para lectores de pantalla.
+ * «El importe sale de la cartera» (Tanda 6z6b; V106d): se monta UNA vez en la app y no pinta nada propio salvo el aviso oculto para lectores de pantalla.
  * Mira el almacén; cuando el viajero guarda, cambia o quita un precio fuera de la pantalla del presupuesto, lanza el efecto (todo el cálculo y el dibujo están en `lib/precioVuela.ts`).
  * Tanda 6y4: si una hoja o una pantalla completa tapa la cartera en ese momento, el efecto ESPERA a que se cierre y vuela entonces (`cuandoLaCarteraSeVe`).
  */
@@ -40,8 +40,8 @@ export function PrecioVuela() {
       const reducirMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
       cuandoLaCarteraSeVe(
         () => {
-          // (V52 §5) El dinero que vuela suena (antes no): un «vuuush» corto, solo con movimiento (sin «reducir movimiento» no hay vuelo).
-          if (!reducirMovimiento) void sonar('dinero')
+          // (V106d) UN solo sonido, justo al salir el número de la cartera (el del vuelo ya no existe); con varios importes a la vez, suena una vez.
+          void sonar('dinero')
           lanzarEfectos(difs, {
             document,
             ancho: window.innerWidth,

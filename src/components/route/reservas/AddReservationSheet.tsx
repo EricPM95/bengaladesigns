@@ -28,7 +28,7 @@ import { FREE_TOUR_RUEDA } from '../../../lib/freeTourHoras'
 import { avisoDeLaHora, civitatisActiva, recomendarHora, ruedaConHorasLibres, useHorasEnRango, useHorasLibres } from '../../../lib/civitatis'
 import { HojaMoverDias, tarjetasDeLosDias } from './HojaMoverDias'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
-import { revisarCierre, revisarLasHoras, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
+import { juntarRevisiones, revisarCierre, revisarLasHoras, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
 import { HorasDeInicio } from './HorasDeInicio'
 import { horasDeInicio, sePuedeElegir } from '../../../lib/horasDeInicio'
 import { useLlegadaUtil } from '../../../lib/horaUtilDeLlegada'
@@ -631,7 +631,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     if (stage === 'inicio' && !forzada) {
       const borrador = draftReservation()
       // (V103k) Y la entrada a una hora en la que el sitio está cerrado ese día (con el horario de su fecha).
-      const revision = borrador ? (revisarLasHoras(route, borrador, reservations) ?? revisarCierre(borrador, datosDeHorario)) : null
+      const revision = borrador ? juntarRevisiones([revisarLasHoras(route, borrador, reservations), revisarCierre(borrador, datosDeHorario)]) : null
       if (revision) {
         setRevision(revision)
         return

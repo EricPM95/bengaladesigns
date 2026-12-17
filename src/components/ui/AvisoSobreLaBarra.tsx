@@ -64,6 +64,9 @@ function ponerAlturaDeAviso(alto: number | null) {
  * (V63 §3) La línea de tiempo: en el borde de arriba del aviso, una línea dorada fina que se acorta de derecha a izquierda mientras dura el aviso (`total` ms; `transcurrido` ms si ya llevaba un rato a la vista).
  * Solo dibuja el plazo que ya tenía cada aviso: no lo cambia. Silenciosa (sin sonido).
  */
+/** (V106d) Todas las barras con [Deshacer] duran 4 s, y su línea dorada también. Única excepción: «Viaje eliminado» (8 s, `SEGUNDOS_PARA_DESHACER`). */
+export const PLAZO_DESHACER_MS = 4000
+
 export interface LineaDeTiempo {
   total: number
   transcurrido?: number

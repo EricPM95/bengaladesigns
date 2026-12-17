@@ -16,7 +16,7 @@ import { puntoDeLaMitad, tripModes, type ArrivalMedio, type ArrivalPoint } from 
 import { addDaysToIso } from './dateRange'
 import type { Reservation } from './bookings'
 import { queEliminarReservaExtra, type ReservaExtra } from './reservasExtra'
-import type { RevisionDeHoras } from './revisarLasHoras'
+import { cuandoDeReserva, type RevisionDeHoras } from './revisarLasHoras'
 
 export type MitadDelViaje = 'arrival' | 'departure'
 
@@ -238,5 +238,11 @@ export function revisionDeUnaUnion(route: Route, reserva: ReservaExtra, kind: Mi
         : `${avion ? `Tu vuelo de vuelta sale a las ${aTexto(vuelo)}` : `Tu vuelta es a las ${aTexto(vuelo)}`} y ${suyo} sale a las ${aTexto(tren)} del mismo día.`,
     otro: { tipo: 'vuelo', mitad: kind, etiqueta: avion ? 'Revisar el vuelo' : 'Revisar el billete' },
     esta: `Revisar ${reserva.kind === 'bus' ? 'el autobús' : 'el tren'}`,
+    resumen: { titulo: suyo.charAt(0).toUpperCase() + suyo.slice(1), cuando: cuandoDeReserva(reserva) },
+    cosas: [
+      kind === 'arrival'
+        ? { titulo: 'Sale antes de que llegues', detalle: `${avion ? 'Tu vuelo aterriza' : 'Tu llegada es'} a las ${aTexto(vuelo)} y sale a las ${aTexto(tren)}` }
+        : { titulo: 'Sale después de tu salida', detalle: `${avion ? 'Tu vuelo sale' : 'Tu vuelta es'} a las ${aTexto(vuelo)} y sale a las ${aTexto(tren)}` },
+    ],
   }
 }

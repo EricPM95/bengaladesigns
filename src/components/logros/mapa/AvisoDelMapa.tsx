@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { cerrarAviso, deshacerUltimo, useCambiarPlanStore } from '../../../lib/hoyCambiarPlanAplicar'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { AvisoSobreLaBarra } from '../../ui/AvisoSobreLaBarra'
+import { AvisoSobreLaBarra, PLAZO_DESHACER_MS } from '../../ui/AvisoSobreLaBarra'
 
-const PLAZO = 12000
+const PLAZO = PLAZO_DESHACER_MS // (V106d) con [Deshacer]: 4 s
 
 /**
  * (V95b §3) El «… en tu día · Deshacer» de [Añadir a hoy] cuando el mapa se abrió fuera de HOY (en HOY ya lo pone HOY, encima del mapa). Es el mismo aviso de abajo, con el mismo [Deshacer].

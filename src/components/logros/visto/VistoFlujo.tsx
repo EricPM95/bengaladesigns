@@ -35,7 +35,7 @@ import { abrirHoja, cerrarHoja, ocuparElVisto, useVistoStore, type DestinoDeFoto
 const HojaDelEmblema = lazyReintentable(() => import('../../route/hoy/JuegoCerca').then((m) => ({ default: m.HojaLlegadaOculta })))
 
 const CLAVE_PERMISOS = 'trazo:logros:permisos-vistos'
-const MS_DEL_AVISO = 5000
+const MS_DEL_AVISO = 4000 // (V106d) «Has visto X · Deshacer»: 4 s como todas las barras de Deshacer
 const esperar = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms))
 
 // (V71 §2) Varios [Visto] seguidos pueden esperar a la vez a la pantalla de permisos: todos se reanudan al continuar (antes solo el último).

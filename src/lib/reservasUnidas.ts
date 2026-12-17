@@ -9,7 +9,7 @@
 import type { DayPlan, Excursion, Route, Stop } from './types'
 import { dayOfReservation, excursionesDeLaRuta, nombreCortoDeExcursion, type Reservation } from './bookings'
 import { esReservaExtra, queEliminarReservaExtra, trayectoDeLaReservaExtra, type ReservaExtra } from './reservasExtra'
-import type { RevisionDeHoras } from './revisarLasHoras'
+import { cuandoDeReserva, juntarRevisiones, revisionDeHoraRara, type RevisionDeHoras } from './revisarLasHoras'
 import { lugarCon } from './articulos'
 import { displayStopName } from './format'
 import { queEliminarExcursion } from './queEliminar'
@@ -154,15 +154,21 @@ const mayus = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 export function revisionDeUnaExtra(route: Route, reserva: Reservation): RevisionDeHoras | null {
   const choque = choqueConParadas(route, reserva)
   const dia = dayOfReservation(route, reserva)
-  if (!choque || !dia || !esReservaExtra(reserva)) return null
+  const esta = `Revisar ${reserva.kind === 'otra' ? 'la reserva' : reserva.kind === 'bus' ? 'el autobús' : `el ${reserva.kind}`}`
+  // (V106d) Una hora que no cuadra (llega antes de salir) y/o un choque con una parada: UNA sola hoja con todo lo que no cuadra (Design B y C).
+  const hora = esReservaExtra(reserva) ? revisionDeHoraRara(reserva, queEliminarReservaExtra(reserva), esta) : null
+  if (!choque || !dia || !esReservaExtra(reserva)) return hora
   const rango = reserva.returnTime ? `${horaSinCero(reserva.time)} a ${horaSinCero(reserva.returnTime)}` : horaSinCero(reserva.time)
   const parada = choque.parada
-  return {
+  const dePasada: RevisionDeHoras = {
     caso: 'parada',
     texto: `${mayus(queEliminarReservaExtra(reserva))} (${rango}) coincide con tu visita ${lugarCon('a', displayStopName(parada.name))} (${horaSinCero(parada.time)}).`,
     otro: { tipo: 'dia', dayId: dia.id, etiqueta: 'Ver el día' },
-    esta: `Revisar ${reserva.kind === 'otra' ? 'la reserva' : reserva.kind === 'bus' ? 'el autobús' : `el ${reserva.kind}`}`,
+    esta,
+    resumen: { titulo: mayus(queEliminarReservaExtra(reserva)), cuando: cuandoDeReserva(reserva) },
+    cosas: [{ titulo: `Coincide con ${displayStopName(parada.name)}`, detalle: `Tu visita de las ${horaSinCero(parada.time)}` }],
   }
+  return juntarRevisiones([dePasada, hora])
 }
 
 /**

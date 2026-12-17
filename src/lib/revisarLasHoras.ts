@@ -4,6 +4,7 @@ import { elSitio, lugarCon } from './articulos'
 import { horarioDeParada, normalizaNombre } from './horarioDeParada'
 import { reservationOverlaps } from './reservationOverlaps'
 import { tripModes } from './arrivalReturn'
+import { fechaCorta } from './nombreDeDia'
 
 /**
  * (V69, apartado 3; Design «Entrada Mueve Dias» A1a/A1b) «REVISA LAS HORAS»: al GUARDAR una reserva imposible, antes de meterla en la ruta. Función pura (sin red ni almacén): recibe la reserva que se va a guardar (con su día y su hora) y lo
@@ -13,12 +14,69 @@ import { tripModes } from './arrivalReturn'
  * No es para Reorganizar: la hoja solo sale al guardar. «Guardarla igualmente» no se prohíbe (la app avisa, no prohíbe).
  */
 export interface RevisionDeHoras {
-  caso: 'vuelo' | 'reservas' | 'parada' | 'cerrado'
+  caso: 'vuelo' | 'reservas' | 'parada' | 'cerrado' | 'hora'
   texto: string
   /** El botón de la IZQUIERDA (dorado): lleva a lo OTRO (el vuelo; la otra reserva). */
   otro: { etiqueta: string } & ({ tipo: 'vuelo'; mitad: 'arrival' | 'departure' } | { tipo: 'reserva'; reserva: Reservation } | { tipo: 'dia'; dayId: string } | { tipo: 'hora' })
   /** El botón de la derecha (blanco): vuelve a la hoja para cambiar la reserva que se estaba guardando. */
   esta: string
+  /** (V106d) Arriba, la reserva que se guarda en oscuro: «Tu tren a Florencia» · «Martes 22 · 19:30 → 18:15». */
+  resumen?: ResumenDeReserva
+  /** (V106d) «Lo que no cuadra»: una línea por cosa (icono + título + detalle). Sin ella, una sola con `texto`. */
+  cosas?: CosaQueNoCuadra[]
+}
+
+export interface ResumenDeReserva {
+  titulo: string
+  cuando: string
+}
+export interface CosaQueNoCuadra {
+  titulo: string
+  detalle: string
+}
+
+/** Las cosas de una revisión (una sola con su frase si quien la creó no las separó). */
+export function cosasDe(r: RevisionDeHoras): CosaQueNoCuadra[] {
+  return r.cosas && r.cosas.length > 0 ? r.cosas : [{ titulo: 'Las horas no cuadran', detalle: r.texto }]
+}
+
+/**
+ * (V106d; Design «Avisos al añadir una reserva» B y C) UNA sola forma para todos los avisos de «no cuadra»: si hay varias cosas a la vez, una sola hoja con todas (C). La primera manda en los botones; el resumen es el de la primera que lo tenga.
+ * Sin ninguna, null.
+ */
+export function juntarRevisiones(lista: (RevisionDeHoras | null | undefined)[]): RevisionDeHoras | null {
+  const hay = lista.filter((r): r is RevisionDeHoras => Boolean(r))
+  if (hay.length === 0) return null
+  const base = hay[0]
+  if (hay.length === 1) return base
+  return { ...base, texto: hay.map((r) => r.texto).join(' '), resumen: hay.find((r) => r.resumen)?.resumen, cosas: hay.flatMap(cosasDe) }
+}
+
+/** «Martes 22 · 19:30» (con `→ 18:15` si hay hora de llegada). */
+export function cuandoDeReserva(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'>): string {
+  const dia = reserva.dateIso ? fechaCorta(reserva.dateIso) : ''
+  const horas = reserva.returnTime ? `${horaCorta(reserva.time)} → ${horaCorta(reserva.returnTime)}` : horaCorta(reserva.time)
+  return [dia, horas].filter(Boolean).join(' · ')
+}
+
+/**
+ * (V106d) «Llegas antes de salir · Sale a las 19:30 y llega a las 18:15»: una reserva con hora de salida y de llegada (tren, autobús, ferri, «otra») cuya llegada es ANTES que su salida el mismo día. Un tren de noche (sale a las 22:00 y llega a las 6:00) es normal:
+ * solo se avisa si la diferencia es de 6 h o menos. Pura. Sin las dos horas, nada.
+ */
+/** (V106d) La hora rara de una reserva como aviso entero (la hoja de siempre: [Revisar el tren] y «Guardarla igualmente»). `queEs` = «tu tren a Florencia». */
+export function revisionDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }, queEs: string, esta: string): RevisionDeHoras | null {
+  const cosa = horaRaraDeUnaReserva(reserva)
+  if (!cosa) return null
+  return { caso: 'hora', texto: `${conMayuscula(queEs)}: ${cosa.detalle.toLowerCase().replace(/^./, (c) => c.toLowerCase())}.`, otro: { tipo: 'hora', etiqueta: esta }, esta, resumen: { titulo: conMayuscula(queEs), cuando: cuandoDeReserva(reserva) }, cosas: [cosa] }
+}
+
+export function horaRaraDeUnaReserva(reserva: Pick<Reservation, 'time' | 'returnTime'> & { kind: string }): CosaQueNoCuadra | null {
+  const sale = aMin(reserva.time)
+  const llega = aMin(reserva.returnTime)
+  if (sale == null || llega == null || llega >= sale || sale - llega > 6 * 60) return null
+  if (reserva.kind === 'otra') return { titulo: 'Acaba antes de empezar', detalle: `Empieza a las ${aHora(sale)} y acaba a las ${aHora(llega)}` }
+  if (reserva.kind === 'coche') return { titulo: 'Lo devuelves antes de recogerlo', detalle: `Lo recoges a las ${aHora(sale)} y lo devuelves a las ${aHora(llega)}` }
+  return { titulo: 'Llegas antes de salir', detalle: `Sale a las ${aHora(sale)} y llega a las ${aHora(llega)}` }
 }
 
 const aMin = (hhmm: string | null | undefined): number | null => {
@@ -62,6 +120,8 @@ export function revisarLasHoras(
     return {
       caso: 'vuelo',
       texto: `${medio ? `Tu vuelo aterriza a las ${aHora(llegada)}` : `Tu llegada es a las ${aHora(llegada)}`} y ${llamarLaReserva(reserva)} es a las ${aHora(hora)} del mismo día.`,
+      resumen: { titulo: conMayuscula(llamarLaReserva(reserva)), cuando: cuandoDeReserva(reserva) },
+      cosas: [{ titulo: 'Es antes de tu llegada', detalle: `${medio ? 'Aterrizas' : 'Llegas'} a las ${aHora(llegada)} y es a las ${aHora(hora)}` }],
       otro: { tipo: 'vuelo', mitad: 'arrival', etiqueta: medio ? 'Revisar el vuelo' : 'Revisar el billete' },
       esta: `Revisar ${quePalabra(reserva)}`,
     }
@@ -74,6 +134,8 @@ export function revisarLasHoras(
     return {
       caso: 'vuelo',
       texto: `${medio ? `Tu vuelo de vuelta sale a las ${aHora(salida)}` : `Tu vuelta es a las ${aHora(salida)}`} y ${llamarLaReserva(reserva)} es a las ${aHora(hora)} del mismo día.`,
+      resumen: { titulo: conMayuscula(llamarLaReserva(reserva)), cuando: cuandoDeReserva(reserva) },
+      cosas: [{ titulo: 'Es después de tu salida', detalle: `${medio ? 'Tu vuelo sale' : 'Tu vuelta es'} a las ${aHora(salida)} y es a las ${aHora(hora)}` }],
       otro: { tipo: 'vuelo', mitad: 'departure', etiqueta: medio ? 'Revisar el vuelo' : 'Revisar el billete' },
       esta: `Revisar ${quePalabra(reserva)}`,
     }
@@ -92,6 +154,8 @@ export function revisarLasHoras(
       return {
         caso: 'reservas',
         texto: `${conMayuscula(llamarLaReserva(reserva))} (${rango(reserva)}) coincide con ${llamarLaReserva(otra)} (${rango(otra)}).`,
+        resumen: { titulo: conMayuscula(llamarLaReserva(reserva)), cuando: cuandoDeReserva(reserva) },
+        cosas: [{ titulo: `Coincide con ${llamarLaReserva(otra)}`, detalle: `${conMayuscula(llamarLaReserva(otra))} es a las ${rango(otra)}` }],
         otro: { tipo: 'reserva', reserva: otra, etiqueta: `Revisar ${esFreeTour(otra) ? 'el Free Tour' : esFreeTour(reserva) || otra.kind === 'excursion' ? quePalabra(otra) : 'la otra entrada'}` },
         esta: esFreeTour(otra) || esFreeTour(reserva) ? `Revisar ${quePalabra(reserva)}` : 'Revisar esta entrada',
       }
@@ -127,5 +191,12 @@ export function revisarCierre(reserva: Reservation, datos: Map<string, Record<st
     else texto = `${conMayuscula(sitio)} ${verbo.cierra} a las ${tramos[tramos.length - 1].cierra} ese día y ${tuya}.`
   }
   // (`otro` no se pinta en este caso: la hoja solo enseña [Revisar la hora] y «Guardarla igualmente».)
-  return { caso: 'cerrado', texto, otro: { tipo: 'hora', etiqueta: 'Revisar la hora' }, esta: 'Revisar la hora' }
+  return {
+    caso: 'cerrado',
+    texto,
+    otro: { tipo: 'hora', etiqueta: 'Revisar la hora' },
+    esta: 'Revisar la hora',
+    resumen: { titulo: conMayuscula(llamarLaReserva(reserva)), cuando: cuandoDeReserva(reserva) },
+    cosas: [{ titulo: `Horario ${lugarCon('de', nombre as string)}`, detalle: texto }],
+  }
 }
