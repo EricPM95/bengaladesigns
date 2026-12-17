@@ -31,6 +31,7 @@ export function buildTripPayload(): TripPayload | null {
       insuranceBooking: state.insuranceBooking,
       n26Added: state.n26Added,
       rentalVehicleBooking: state.rentalVehicleBooking,
+      otrosCoches: state.otrosCoches,
       esimSelections: state.esimSelections,
       esimPrecios: state.esimPrecios,
       dondeComprado: state.dondeComprado,
@@ -89,6 +90,7 @@ export function TripSync() {
   const insuranceBooking = useRouteStore((state) => state.insuranceBooking)
   const n26Added = useRouteStore((state) => state.n26Added)
   const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
+  const otrosCoches = useRouteStore((state) => state.otrosCoches)
   const esimSelections = useRouteStore((state) => state.esimSelections)
   const esimPrecios = useRouteStore((state) => state.esimPrecios)
   const dondeComprado = useRouteStore((state) => state.dondeComprado)
@@ -292,7 +294,7 @@ export function TripSync() {
     const timeout = setTimeout(() => attemptSave(travelerId), SAVE_DEBOUNCE_MS)
     return () => clearTimeout(timeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [travelerId, route, accommodationSelections, transportBookings, insuranceBooking, n26Added, rentalVehicleBooking, esimSelections, esimPrecios, dondeComprado, reservations, campaignCode, sales, wishlist])
+  }, [travelerId, route, accommodationSelections, transportBookings, insuranceBooking, n26Added, rentalVehicleBooking, otrosCoches, esimSelections, esimPrecios, dondeComprado, reservations, campaignCode, sales, wishlist])
 
   // (V26) Abrir una pestaña o un día NO guarda nada: cualquier guardado en la nube hace que Realtime mande la fila entera (ruta incluida) a todos los móviles. La pestaña y el día viajan con el siguiente cambio real.
 

@@ -3,13 +3,14 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
-import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { Hoja, BotonHoja, DosBotonesHoja } from '../../ui/Hoja'
 import { BOTON_CLARO, DORADO } from '../../ui/botonesOro'
 import { Icono } from '../../ui/Icono'
 import type { NombreIcono } from '../../../lib/iconos'
 import { buildDestinationSegments } from '../../../lib/destinationSegments'
 import { adaptarDiasDeCoche } from '../../../lib/adaptarVuelos'
+import { dayOnDate } from '../../../lib/bookings'
+import { avisoDeColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { accionDeVuelo, CASILLAS_DE_ANADIR, esTipoExtra, type CasillaDeAnadir } from '../../../lib/reservasExtra'
 import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
@@ -112,8 +113,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
   const cerrar = useAnadirReservaStore((state) => state.cerrar)
   const [coche, setCoche] = useState(false)
   const route = useRouteStore((state) => state.route)
-  const rentalBooking = useRouteStore((state) => state.rentalVehicleBooking)
-  const setRentalVehicleBooking = useRouteStore((state) => state.setRentalVehicleBooking)
+  const anadirCoche = useRouteStore((state) => state.anadirCoche)
   const pedir = useReservasFocusStore((state) => state.pedir)
   const pedirHoja = useReservasFocusStore((state) => state.pedirHoja)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
@@ -164,25 +164,22 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
         </Suspense>
       )}
       {coche && (
-        // La hoja del coche de siempre: se guarda en `rentalVehicleBooking`, donde se guarda el alquiler (y, con otra hora, se rehacen los días como en el bloque del coche).
+        // (V106c, punto 1) «+ Añadir otra reserva › Coche de alquiler» crea SIEMPRE uno nuevo: hoja vacía y sin «Quitar la reserva» (cambiar uno guardado se hace con el lápiz de su tarjeta). El primero va en `rentalVehicleBooking`, los demás en `otrosCoches`.
         <HojaReservaCoche
-          reserva={rentalBooking}
+          reserva={null}
           leidos={null}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
-            const cambiaLaHora = reserva.horaRecogida !== (rentalBooking?.horaRecogida ?? null) || reserva.horaDevolucion !== (rentalBooking?.horaDevolucion ?? null)
-            setRentalVehicleBooking(reserva)
+            const nuevo = { ...reserva, id: reserva.id ?? `coche-${Date.now()}` }
+            const eraElPrimero = !useRouteStore.getState().rentalVehicleBooking
+            const dia = dayOnDate(route, nuevo.startDate)
             setCoche(false)
-            if (cambiaLaHora) void adaptarDiasDeCoche({ cambioDeCoche: true })
+            // (punto 3) A DÍAS, hasta el día de la recogida, con «Coche colocado a las 10:00 · Deshacer».
+            if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada('coche', nuevo.horaRecogida), dayId: dia.id, focoId: `${nuevo.id}-recoge`, guardar: () => anadirCoche(nuevo) })
+            else anadirCoche(nuevo)
+            // Con el primer coche y su hora, los días de coche se rehacen como siempre (con pase la recogida y la devolución cuentan).
+            if (eraElPrimero && (nuevo.horaRecogida || nuevo.horaDevolucion)) void adaptarDiasDeCoche({ cambioDeCoche: true })
           }}
-          onQuitar={
-            rentalBooking
-              ? () => {
-                  setCoche(false)
-                  quitarConDeshacer('Alquiler quitado del viaje', () => setRentalVehicleBooking(null))
-                }
-              : undefined
-          }
           onClose={() => setCoche(false)}
         />
       )}

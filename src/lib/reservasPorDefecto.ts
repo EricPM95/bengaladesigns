@@ -14,6 +14,7 @@ export function reservasConDefectos(b: Partial<TripBookings> | null | undefined)
     insuranceBooking: x.insuranceBooking ?? null,
     n26Added: x.n26Added === true,
     rentalVehicleBooking: x.rentalVehicleBooking ?? null,
+    otrosCoches: Array.isArray(x.otrosCoches) ? x.otrosCoches : [],
     esimSelections: dic(x.esimSelections),
   }
 }

@@ -66,9 +66,9 @@ export function textoParaLector(difs: DiferenciaPrecio[]): string {
 }
 
 /** Lo mínimo del almacén del viaje de donde salen los precios (lo mismo que mira el presupuesto). Está aquí, y no en el componente, para poder probar con el almacén de verdad qué guarda cada sitio. */
-export type EstadoDePrecios = Pick<EntradaPresupuesto, 'route' | 'reservations' | 'accommodationSelections' | 'transportBookings' | 'insuranceBooking' | 'rentalVehicleBooking' | 'esimPrecios'> & { route: EntradaPresupuesto['route'] | null }
+export type EstadoDePrecios = Pick<EntradaPresupuesto, 'route' | 'reservations' | 'accommodationSelections' | 'transportBookings' | 'insuranceBooking' | 'rentalVehicleBooking' | 'otrosCoches' | 'esimPrecios'> & { route: EntradaPresupuesto['route'] | null }
 
-const CLAVES_DE_PRECIOS = ['route', 'reservations', 'accommodationSelections', 'transportBookings', 'insuranceBooking', 'rentalVehicleBooking', 'esimPrecios'] as const
+const CLAVES_DE_PRECIOS = ['route', 'reservations', 'accommodationSelections', 'transportBookings', 'insuranceBooking', 'rentalVehicleBooking', 'otrosCoches', 'esimPrecios'] as const
 
 /** ¿Ha cambiado algo de donde salen los precios? (Si no, ni se recalcula.) Cada sitio que guarda un precio escribe en una de estas siete claves del almacén. */
 export function preciosCambiaron(ahora: EstadoDePrecios, antes: EstadoDePrecios): boolean {
@@ -85,6 +85,7 @@ export function entradaDeEstado(state: EstadoDePrecios, pago: boolean, moneda: s
     transportBookings: state.transportBookings,
     insuranceBooking: state.insuranceBooking,
     rentalVehicleBooking: state.rentalVehicleBooking,
+    otrosCoches: state.otrosCoches,
     esimPrecios: state.esimPrecios,
     moneda,
     cambio: null,

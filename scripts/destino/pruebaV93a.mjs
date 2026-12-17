@@ -440,6 +440,8 @@ async function parteReservas() {
     await a.esp(1500)
     if (await hay('[data-guardar-extra="otra"]')) { await clic('[data-guardar-extra="otra"]'); await a.esp(1500) }
     if (await hay('[data-hoja="revisa-las-horas"]')) { await a.evaluar("(() => { [...document.querySelectorAll('button')].find((x) => /Guardarla igualmente/.test(x.innerText))?.click(); return true })()"); await a.esp(1500) }
+    // (V106c) La reserva nueva lleva a DÍAS al guardar: se vuelve a RESERVAS.
+    if (!(await hay('[data-extra-lista="otra"]'))) { await modo('bookings'); await a.esp(1800) }
     debe(await hay('[data-extra-lista="otra"]'), 'otras-recien', 'recién guardada, se ve')
     await modo('days')
     await modo('bookings')

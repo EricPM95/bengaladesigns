@@ -338,6 +338,8 @@ interface RouteStoreState {
   insuranceBooking: GeneralBooking | null
   n26Added: boolean
   rentalVehicleBooking: GeneralBooking | null
+  /** (V106c) Los coches de alquiler de MÁS: el primero va en `rentalVehicleBooking` (los viajes de antes se leen igual) y de aquí en adelante, en esta lista. Se guarda con el viaje (dentro de las reservas del JSON: sin migración). */
+  otrosCoches: GeneralBooking[]
   /** RESERVAS — clave: código de país en minúsculas, compartida entre todos los destinos de ese país. */
   esimSelections: Record<string, EsimStatus>
   /** Lo que costó la eSIM de cada país (Tanda 6z2), con la misma clave que `esimSelections`. */
@@ -641,6 +643,12 @@ interface RouteStoreState {
   setInsuranceBooking: (booking: GeneralBooking | null) => void
   setN26Added: (added: boolean) => void
   setRentalVehicleBooking: (booking: GeneralBooking | null) => void
+  /** (V106c) «+ Añadir otra reserva › Coche» crea SIEMPRE uno nuevo: el primero va en `rentalVehicleBooking`, los demás en `otrosCoches`. */
+  anadirCoche: (booking: GeneralBooking) => void
+  /** (V106c) Cambia el coche de esa posición de la lista de coches (0 = el primero). */
+  cambiarCocheEn: (indice: number, booking: GeneralBooking) => void
+  /** (V106c) Quita el coche de esa posición (0 = el primero; el siguiente pasa a ser el primero). */
+  quitarCocheEn: (indice: number) => void
   /** null borra la selección (vuelve a "Necesito internet" sin resolver) para ese país. */
   setEsimSelection: (countryCode: string, status: EsimStatus | null) => void
 
@@ -732,6 +740,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   insuranceBooking: null,
   n26Added: false,
   rentalVehicleBooking: null,
+  otrosCoches: [],
   esimSelections: {},
   esimPrecios: {},
   dondeComprado: {},
@@ -1301,7 +1310,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       intensity: route.intensity,
       ...(state.keepBookingsOnNextRoute
         ? {}
-        : { accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, n26Added: false, rentalVehicleBooking: null, esimSelections: {}, esimPrecios: {}, dondeComprado: {}, reservations: [], campaignCode: newCampaignCode(), sales: [], wishlist: [] }),
+        : { accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, n26Added: false, rentalVehicleBooking: null, otrosCoches: [], esimSelections: {}, esimPrecios: {}, dondeComprado: {}, reservations: [], campaignCode: newCampaignCode(), sales: [], wishlist: [] }),
       keepBookingsOnNextRoute: false,
       dev_simulated_today_iso: null,
       }
@@ -1341,6 +1350,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       insuranceBooking: reservas.insuranceBooking,
       n26Added: reservas.n26Added,
       rentalVehicleBooking: reservas.rentalVehicleBooking,
+      otrosCoches: reservas.otrosCoches ?? [],
       esimSelections: reservas.esimSelections,
       esimPrecios: reservas.esimPrecios ?? {},
       dondeComprado: reservas.dondeComprado ?? {},
@@ -2197,7 +2207,27 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
 
   setN26Added: (added) => set({ n26Added: added }),
 
-  setRentalVehicleBooking: (booking) => set({ rentalVehicleBooking: booking }),
+  // (V106c) Quitar el primer coche (`null`) deja el siguiente de la lista como primero: nunca queda un hueco delante.
+  setRentalVehicleBooking: (booking) =>
+    set((state) => {
+      if (booking || state.otrosCoches.length === 0) return { rentalVehicleBooking: booking }
+      return { rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) }
+    }),
+  anadirCoche: (booking) =>
+    set((state) => {
+      const conId = { ...booking, id: booking.id ?? `coche-${Date.now()}` }
+      return state.rentalVehicleBooking ? { otrosCoches: [...state.otrosCoches, conId] } : { rentalVehicleBooking: conId }
+    }),
+  cambiarCocheEn: (indice, booking) =>
+    set((state) => {
+      if (indice <= 0) return { rentalVehicleBooking: { ...booking, id: booking.id ?? state.rentalVehicleBooking?.id } }
+      return { otrosCoches: state.otrosCoches.map((c, i) => (i === indice - 1 ? { ...booking, id: booking.id ?? c.id } : c)) }
+    }),
+  quitarCocheEn: (indice) =>
+    set((state) => {
+      if (indice <= 0) return state.otrosCoches.length > 0 ? { rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) } : { rentalVehicleBooking: null }
+      return { otrosCoches: state.otrosCoches.filter((_, i) => i !== indice - 1) }
+    }),
 
   setEsimSelection: (countryCode, status) =>
     set((state) => {

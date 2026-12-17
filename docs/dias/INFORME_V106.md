@@ -37,3 +37,25 @@ Decisiones y detalle: `docs/dias/DECISIONES_V106b.md`. Capturas a 390 px: `docs/
 **Servidores y navegadores:** abrí 1 Vite (5173) y 1 API (8787), a prioridad baja, y los cerré al acabar; Chrome de prueba: uno cada vez, cerrado al terminar cada prueba.
 
 **Migraciones pendientes:** ninguna.
+
+
+## V106c · Añadir otra reserva: coche, trenes y otras
+
+Decisiones y detalle: `docs/dias/DECISIONES_V106c.md`. Capturas a 390 px: `docs/dias/V106c_capturas/` (Roma y Lanzarote; ruta nuestra y «la hago yo»). Prueba nueva: `pruebaV106c` (66 comprobaciones).
+
+**Punto por punto**
+1. ✅ **«+ Añadir otra reserva» crea siempre una nueva.** Tren, autobús, ferry y «otra» ya lo hacían; el coche no (solo había uno). Ahora se guardan varios coches (el primero como siempre; los demás en `otrosCoches`, dentro del JSON del viaje: sin migración; los viajes de antes se leen como un solo coche). Al crear no sale «Quitar la reserva»; se edita con el lápiz de la tarjeta.
+2. ✅ **Coche en un destino sin coche (Roma).** Bloque «Coche de alquiler» en RESERVAS, al final, con tarjetas cerradas como en la V106a. En DÍAS: «Recoges el coche · Aeropuerto de Ciampino · 10:00» y «Devuelves el coche · … · antes de las 17:00» a su hora; la ruta no pasa a coche; sin pase solo se coloca. Lanzarote: su bloque de siempre, con los coches de más debajo y su recogida y devolución en DÍAS.
+3. ✅ **Al guardar, a DÍAS.** Tren, autobús, ferry, otra y coche nuevos van a su día, bajan hasta el bloque, lo marcan y sale «Tren colocado a las 8:30 · Deshacer». Solo al crear (no al editar, ni las unidas a una excursión).
+4. ✅ **Trayectos alrededor.** Antes y después de una reserva: solo «+ Añadir», y también entre dos bloques. Si el sitio escrito está en nuestra lista (Ciampino, Fiumicino, Termini… o una parada del viaje) se calcula el trayecto; «Aeropuerto» a secas, no. Sin IA ni geocodificación de pago. 🟡 Los trayectos de más de 3 km en línea recta no se enseñan (a pie salían «239 min»): solo «+ Añadir»; a decidir con Eric si se quiere un trayecto «en transporte».
+5. ✅ **El precio cuenta en el presupuesto** (una línea por coche). La cartera (V106d) la hace otro agente.
+
+**Pruebas pasadas (solo lo tocado + `pruebaJutrip`; sin batería)**
+- `pruebaV106c` 66/66 · `pruebaJutrip` 130/130 · `pruebaV106a` 34/34 · `pruebaV106b` 52/52 · `pruebaV76_a` 113/113 · `pruebaV75` 194/194 · `pruebaV93a` 84/84 · `pruebaV105a` 102/102 · `pruebaV103j` 122/122 · `pruebaV104d` 71/71 · `pruebaV45` 54/54 · `pruebaFase6y4_presupuesto` 101/101 · `pruebaFase6y4_reservas` 95/95 · `pruebaTanda10N7_presupuesto` 44/44 · `pruebaTanda10N_presupuesto` 151/151 · `pruebaFase6y2_reservas` 128/128 · `pruebaFase6y3_reservas` 93/93 · `pruebaArregloReservas` 57/57 · `pruebaV36B` 41/41.
+- Puestas al día porque ahora guardar lleva a DÍAS (`pruebaV75`, `pruebaV76_a`, `pruebaV93a`: vuelven a RESERVAS tras guardar). No se ha tocado el motor, así que no se pasó `pruebaV100_rutas`.
+- Fallos que no son de esta tanda (miran lo que no he tocado y no los he comprobado en la versión anterior): `pruebaRetoquesReservas` 1 («2e», mira el texto de `CocheDeViaje.tsx` y ya llevaba `TARJETA_VERDE` desde la V106a) y `pruebaFase6y_manual` (8, «EN TU RUTA no trae las entradas»).
+- Sin Supabase real (interruptor no usado). Consultas nuevas a Supabase: ninguna (los trayectos usan Mapbox, ~1 KB por hueco).
+
+**Servidores y navegadores:** abrí 1 Vite (5173) y 1 API (8787), a prioridad baja, y los cerré al acabar; Chrome de prueba: uno cada vez, cerrado al terminar cada prueba.
+
+**Migraciones pendientes:** ninguna.

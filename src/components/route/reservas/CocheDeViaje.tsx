@@ -53,7 +53,9 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
   const route = useRouteStore((state) => state.route)
   const coche = route?.answers.coche === 'propio' ? 'propio' : 'alquiler'
   const rentalBooking = useRouteStore((state) => state.rentalVehicleBooking)
-  const setRentalVehicleBooking = useRouteStore((state) => state.setRentalVehicleBooking)
+  const otrosCoches = useRouteStore((state) => state.otrosCoches)
+  const cambiarCocheEn = useRouteStore((state) => state.cambiarCocheEn)
+  const quitarCocheEn = useRouteStore((state) => state.quitarCocheEn)
   const setCocheDeViaje = useRouteStore((state) => state.setCocheDeViaje)
   const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
   const setMode = useRouteStore((state) => state.setMode)
@@ -62,10 +64,14 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
   const [hoja, setHoja] = useState(false)
   /** Lo que acaba de leer la app de un archivo (para rellenar la hoja); null si la hoja se abre a mano o para cambiar lo guardado. */
   const [leidos, setLeidos] = useState<DatosReservaCocheLeida | null>(null)
-  const abrirHoja = (datosLeidos: DatosReservaCocheLeida | null) => {
+  /** (V106c) Qué coche de la lista se está cambiando en la hoja (0 = el primero). */
+  const [indiceEnHoja, setIndiceEnHoja] = useState(0)
+  const abrirHoja = (datosLeidos: DatosReservaCocheLeida | null, indice = 0) => {
     setLeidos(datosLeidos)
+    setIndiceEnHoja(indice)
     setHoja(true)
   }
+  const cocheEnHoja = indiceEnHoja === 0 ? rentalBooking : (otrosCoches[indiceEnHoja - 1] ?? null)
   const listo = coche === 'propio' || Boolean(rentalBooking)
   const { url } = buildCarRentalLink()
   const elegir = (nuevo: 'alquiler' | 'propio') => {
@@ -170,7 +176,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                   <span className="-mr-2.5 flex flex-none items-center">
                     <IconoDeDocumento hay={Boolean(rentalBooking.codigo)} tipo="reserva" onAbrir={() => abrirHoja(null)} onAnadir={() => abrirHoja(null)} datos="coche" />
                     <LapizDeReserva onClick={() => abrirHoja(null)} etiqueta="Cambiar la reserva del coche" datos="coche-arriba" />
-                    <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => setRentalVehicleBooking(null))} etiqueta="Quitar la reserva del coche" que={queEliminarCoche()} datos="coche" />
+                    <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(0))} etiqueta="Quitar la reserva del coche" que={queEliminarCoche()} datos="coche" />
                   </span>
                 </div>
                 {(rentalBooking.lugarRecogida || rentalBooking.lugarDevolucion) && (
@@ -178,6 +184,19 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                     {[rentalBooking.lugarRecogida ? `Recoges: ${rentalBooking.lugarRecogida}` : null, rentalBooking.lugarDevolucion ? `Devuelves: ${rentalBooking.lugarDevolucion}` : null].filter(Boolean).join(' · ')}
                   </span>
                 )}
+                {/* (V106c) Los coches de más (se añaden con «+ Añadir otra reserva»): cada uno, su fila con su icono, su lápiz y su papelera. */}
+                {otrosCoches.map((otro, i) => (
+                  <div key={otro.id ?? i} className="flex items-center gap-2 rounded-[18px] px-3.5 py-2" style={TARJETA_VERDE} data-coche-reserva-fila data-coche-otro={i + 2}>
+                    <span data-coche-reserva className="min-w-0 flex-1" style={{ font: "500 14px/1.4 'Geist'", color: 'rgba(28,34,48,.8)' }}>
+                      {[`Coche ${i + 2}`, otro.provider, otro.coche, precioGuardado(otro) ? precioEnVista(precioGuardado(otro) as Importe) : null].filter(Boolean).join(' · ')}
+                    </span>
+                    <span className="-mr-2.5 flex flex-none items-center">
+                      <IconoDeDocumento hay={Boolean(otro.codigo)} tipo="reserva" onAbrir={() => abrirHoja(null, i + 1)} onAnadir={() => abrirHoja(null, i + 1)} datos={`coche-${i + 2}`} />
+                      <LapizDeReserva onClick={() => abrirHoja(null, i + 1)} etiqueta={`Cambiar la reserva del coche ${i + 2}`} datos={`coche-${i + 2}-arriba`} />
+                      <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i + 1))} etiqueta={`Quitar la reserva del coche ${i + 2}`} que={queEliminarCoche()} datos={`coche-${i + 2}`} />
+                    </span>
+                  </div>
+                ))}
                 <button type="button" data-coche-cambiar-reserva onClick={() => abrirHoja(null)} className="zona-toque self-start border-none bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2" style={{ color: '#8E6820' }}>
                   Cambiar los datos
                 </button>
@@ -253,24 +272,24 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
 
       {hoja && (
         <HojaReservaCoche
-          key={leidos ? 'leida' : 'manual'}
-          reserva={rentalBooking}
+          key={`${leidos ? 'leida' : 'manual'}-${indiceEnHoja}`}
+          reserva={cocheEnHoja}
           leidos={leidos}
           fechasDelViaje={{ start: route?.answers.dateRange?.start ?? '', end: route?.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
-            const cambiaLaHora = reserva.horaRecogida !== (rentalBooking?.horaRecogida ?? null) || reserva.horaDevolucion !== (rentalBooking?.horaDevolucion ?? null)
-            setRentalVehicleBooking(reserva)
+            const cambiaLaHora = indiceEnHoja === 0 && (reserva.horaRecogida !== (rentalBooking?.horaRecogida ?? null) || reserva.horaDevolucion !== (rentalBooking?.horaDevolucion ?? null))
+            cambiarCocheEn(indiceEnHoja, reserva)
             setHoja(false)
             setLeidos(null)
             // Con pase, la hora de recogida cuenta en el día de llegada y la de devolución en el último día: se rehacen.
             if (cambiaLaHora) void adaptarDiasDeCoche({ cambioDeCoche: true })
           }}
           onQuitar={
-            rentalBooking
+            cocheEnHoja
               ? () => {
                   setHoja(false)
                   setLeidos(null)
-                  quitarConDeshacer('Alquiler quitado del viaje', () => setRentalVehicleBooking(null))
+                  quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(indiceEnHoja))
                 }
               : undefined
           }

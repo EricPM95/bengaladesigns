@@ -27,6 +27,7 @@ import { UtilParaElViaje } from './reservas/UtilParaElViaje'
 import { CocheDeViaje } from './reservas/CocheDeViaje'
 import { AnadirReservaHost, BotonAnadirUnaReserva } from './reservas/AnadirReserva'
 import { OtrasReservasDelViaje } from './reservas/OtrasReservas'
+import { CochesDeAlquiler } from './reservas/CochesDeAlquiler'
 import { esDestinoDeCoche } from '../../lib/experienceCategoryBank'
 import { PiezaSegura } from '../PiezaSegura'
 import { diasDelViaje, textoDeDuracion } from '../../lib/duracionViaje'
@@ -261,6 +262,12 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 <PiezaSegura nombre="RESERVAS: Otras reservas">
                   <OtrasReservasDelViaje route={route} abiertos={abiertos} onAbrir={abrir} onToggle={alternar} />
                 </PiezaSegura>
+                {/* (V106c, punto 2) El coche de alquiler en un destino SIN coche (Roma): su bloque al final, como Tren, Ferry y Otras reservas. En Lanzarote, su bloque «Coche» de arriba. */}
+                {!llevaCoche && !(grupo.esInvitado && grupo.compartido) && (
+                  <PiezaSegura nombre="RESERVAS: Coche de alquiler">
+                    <CochesDeAlquiler abierto={Boolean(abiertos.coche)} onAbrir={() => abrir('coche')} onToggle={() => alternar('coche')} />
+                  </PiezaSegura>
+                )}
                 {/* (LZ2b1, V73) El bloque del coche ya no va aquí: está debajo de «Entradas y Free Tour», arriba. */}
                 {/* (V105c, Eric) «+ Añadir una reserva», debajo del último bloque y justo encima de «Útil para el viaje». */}
                 <PiezaSegura nombre="RESERVAS: Añadir una reserva">

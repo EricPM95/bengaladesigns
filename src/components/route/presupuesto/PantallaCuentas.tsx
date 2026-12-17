@@ -261,7 +261,7 @@ function HojaEntreAlojamiento({ linea, personas, yoId, onClose }: { linea: { cla
       </h2>
       <div className="mt-4">
         <ParaQuienConNombres
-          pregunta={preguntaDeReserva(linea.clave === 'coche' ? 'coche' : 'alojamiento')}
+          pregunta={preguntaDeReserva(linea.clave.startsWith('coche') ? 'coche' : 'alojamiento')}
           personas={personas.map((x) => ({ id: x.id, nombre: x.nombre ?? '', esAdmin: false }))}
           marcados={marcadas}
           onAlternar={alternar}

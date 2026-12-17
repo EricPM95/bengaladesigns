@@ -238,6 +238,9 @@ async function parteNavegador(lanza) {
     lista = await ev(`${R}.getState().reservations.map((r) => ({ id: r.id, unidaA: r.unidaA ?? null, origen: r.origen }))`)
     const noUnida = lista.find((r) => r.origen === 'Puerto B')
     debe(lista.length === 3 && noUnida && noUnida.unidaA === null, `${NOM}·R5-no-aparte`, '[No, guardarlo aparte]: se guarda sin unir (va a su bloque de Ferry)')
+    // (V106c) Una reserva nueva suelta lleva a DÍAS al guardar: se vuelve a RESERVAS para mirar su bloque.
+    await ev(`${R}.getState().setMode('bookings')`)
+    await a.esp(1500)
     await a.esp(800)
     debe(await ev("document.querySelector('[data-blk=\"extra-ferry\"] [data-extra-tarjeta=\"ferry\"]') !== null && document.querySelectorAll('[data-blk=\"extra-ferry\"] [data-extra-tarjeta]').length === 1"), `${NOM}·R5-no-en-su-bloque`, 'el no unido sale en su bloque «Ferry» y las unidas no')
     debe((await contador()) === despues || num(await contador()) === num(despues), `${NOM}·R5-contador-igual`, 'el no unido no cambia la cuenta')

@@ -135,6 +135,8 @@ async function parteNavegador(lanza) {
     const dias = await ev(`${R}.getState().route.days.map((d) => d.id)`)
     debe(dias.length >= 3, `${NOM}·dias`, `el viaje tiene ${dias.length} días`)
     const guardar = async (tipo, campos, indiceDeDia, extra = async () => {}) => {
+      // (V106c) Al guardar una reserva nueva se va a DÍAS: se vuelve a RESERVAS antes de añadir la siguiente.
+      if (!(await ev("document.querySelector('[data-anadir-una-reserva]') !== null"))) { await ev(`${R}.getState().setMode('bookings')`); await a.esp(1500) }
       await clic('[data-anadir-una-reserva]')
       await a.esp(600)
       await clic(`[data-casilla-anadir="${tipo}"]`)
@@ -164,6 +166,8 @@ async function parteNavegador(lanza) {
     })
     const diaTren = await guardar('tren', { compania: 'Italo', origen: 'Roma Termini', destino: 'Florencia', coche: '5', asiento: '12a' }, 2)
     const diaOtra = await guardar('otra', { nombre: 'Tour en kayak', lugar: 'Playa de Famara' }, 0)
+    await ev(`${R}.getState().setMode('bookings')`)
+    await a.esp(1800)
     const lista = await ev(`${R}.getState().reservations.map((r) => ({ id: r.id, kind: r.kind, refId: r.refId, name: r.name, time: r.time, returnTime: r.returnTime ?? null, dateIso: r.dateIso ?? null, dayNumber: r.dayNumber ?? null, precio: r.precio ?? null, locator: r.locator ?? null, asiento: r.asiento ?? null, coche: r.coche ?? null, origen: r.origen ?? null, destinoDeViaje: r.destinoDeViaje ?? null, lugar: r.lugar ?? null }))`)
     debe(lista.length === 3 && ['ferry', 'tren', 'otra'].every((k) => lista.some((r) => r.kind === k)), `${NOM}·guardadas`, `3 reservas guardadas, una de cada tipo (${lista.map((r) => r.kind)})`)
     const ferry = lista.find((r) => r.kind === 'ferry')
@@ -180,6 +184,9 @@ async function parteNavegador(lanza) {
     }
     debe(new Set([ferry.dateIso ?? ferry.dayNumber, tren.dateIso ?? tren.dayNumber, otra.dateIso ?? otra.dayNumber]).size === 3, `${NOM}·tres-dias`, 'los tres están en tres días distintos (cada uno en el suyo)')
     // En su bloque.
+    // (V106c) Al volver de DÍAS los bloques entran cerrados: se abren los que tienen su tarjeta escondida.
+    await ev("['ferry', 'tren', 'otra'].forEach((t) => { if (!document.querySelector('[data-blk=\"extra-' + t + '\"] [data-extra-id]')) document.querySelector('[data-cabecera-extra=\"' + t + '\"]')?.click() })")
+    await a.esp(900)
     const bloques = await ev("[...document.querySelectorAll('[data-blk^=\"extra-\"]')].map((e) => e.getAttribute('data-blk'))")
     debe(igual(bloques, ['extra-ferry', 'extra-tren', 'extra-otra']), `${NOM}·bloques`, `bloques en orden Ferry, Tren, Otras (${bloques})`)
     debe(await ev("(() => { const u = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /Útil para el viaje/i.test(e.textContent || '')); const b = document.querySelector('[data-blk=\"extra-otra\"]'); return Boolean(u && b && (b.compareDocumentPosition(u) & Node.DOCUMENT_POSITION_FOLLOWING)) })()"), `${NOM}·antes-de-util`, 'los bloques nuevos van antes de «Útil para el viaje»')
@@ -239,6 +246,8 @@ async function parteNavegador(lanza) {
 
     /* — C. Tren y autobús: también se guardan (el autobús, solo con lo obligatorio) — */
     await guardar('bus', { compania: 'Alsa', origen: 'Sur', destino: 'Aeropuerto' }, 1)
+    // (V106c) Al guardar se va a DÍAS: se vuelve a RESERVAS y se abren los bloques.
+    await ev(`${R}.getState().setMode('bookings')`); await a.esp(1500); await ev("['ferry', 'tren', 'otra', 'bus'].forEach((t) => { if (document.querySelector('[data-cabecera-extra=\"' + t + '\"]') && !document.querySelector('[data-blk=\"extra-' + t + '\"] [data-extra-id]')) document.querySelector('[data-cabecera-extra=\"' + t + '\"]').click() })"); await a.esp(900)
     const bus = await ev(`${R}.getState().reservations.find((r) => r.kind === 'bus')`)
     debe(bus && bus.name.startsWith('Autobús a') && bus.returnTime === null && bus.precio == null && (await ev("document.querySelector('[data-blk=\"extra-bus\"]') !== null")), `${NOM}·bus`, 'un autobús solo con lo obligatorio se guarda y saca su bloque «Autobús»')
     await clic(`[data-extra-id="${bus.id}"] [data-papelera]`)
@@ -310,6 +319,7 @@ async function parteNavegador(lanza) {
       if (await clic('[data-boton-hoja="unir-no"]')) await a.esp(1000)
       if (await clic('[data-enlace-hoja="guardarla-igualmente"]')) await a.esp(1100)
     }
+    await ev(`${R}.getState().setMode('bookings')`); await a.esp(1500); await ev("['ferry', 'tren', 'otra', 'bus'].forEach((t) => { if (document.querySelector('[data-cabecera-extra=\"' + t + '\"]') && !document.querySelector('[data-blk=\"extra-' + t + '\"] [data-extra-id]')) document.querySelector('[data-cabecera-extra=\"' + t + '\"]').click() })"); await a.esp(900)
     const g = await ev(`${R}.getState().reservations.find((r) => r.kind === 'ferry')`)
     debe(g && g.precio?.amount === 90 && igual(g.paraQuien, ['p1', 'p2', 'p3']) && igual(g.pagadoPor, ['p1']), `${NOM}·grupo-guarda`, `el ferry de grupo guarda 90 €, para los tres y pagado por Eric (${JSON.stringify({ p: g?.precio?.amount, q: g?.paraQuien, pg: g?.pagadoPor })})`)
     const reparto = (ids, pagado) => ev(`(async () => { const P = await import('/src/lib/presupuesto.ts'); const s = ${R}.getState(); const gente = ['p1','p2','p3']; const p = P.construirPresupuesto({ route: s.route, reservations: s.reservations, accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, rentalVehicleBooking: null, esimPrecios: {}, moneda: 'EUR', cambio: null, pago: true, compartido: { gastos: [], extrasDeLaRutaMios: true, reparto: { yoId: 'p1', adminId: 'p1', modo: 'conjunta', esInvitado: false, todos: gente, porDefecto: gente, entreDe: null, conVueloPropio: [], conAlojamientoPropio: [], reservasPropias: [], entradasDeInvitados: [], loSuyo: null } } }); const l = p.bloques.flatMap((b) => b.lineas).find((x) => x.id === 'reserva-' + s.reservations.find((r) => r.kind === 'ferry').id); return l ? { entre: l.entre ?? null, pago: l.precio?.amount } : null })()`)

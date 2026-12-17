@@ -45,6 +45,8 @@ export interface TripBookings {
   insuranceBooking: GeneralBooking | null
   n26Added: boolean
   rentalVehicleBooking: GeneralBooking | null
+  /** (V106c) Los coches de alquiler de más (el primero va en `rentalVehicleBooking`). Viajes guardados antes: sin él. */
+  otrosCoches?: GeneralBooking[]
   esimSelections: Record<string, EsimStatus>
   /** Lo que costó la eSIM de cada país (Tanda 6z2). Viajes guardados antes: sin él. */
   esimPrecios?: Record<string, Importe>

@@ -18,6 +18,8 @@ export interface TransportBooking {
 
 /** Ficha de reserva genérica para Seguro de viaje / Vehículo de alquiler — mismos campos, distinto label según el uso. */
 export interface GeneralBooking {
+  /** (V106c) El coche de la lista de coches: quien lo crea le pone un id. Los viajes guardados antes no lo traen (el primer coche se lee igual). */
+  id?: string
   provider: string
   startDate: string
   endDate: string

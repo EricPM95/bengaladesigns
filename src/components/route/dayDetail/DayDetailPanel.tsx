@@ -1,5 +1,6 @@
 import { franjaMinimaPorHora, masTardia } from '../../../lib/franjaDelDia'
 import { createPortal } from 'react-dom'
+import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
@@ -86,6 +87,11 @@ import { useInterruptorUiStore } from '../../../store/useInterruptorUiStore'
 import { MealTimeAccordion } from './MealTimeAccordion'
 import { unidasAUnaExcursion, extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from '../hoy/v2/TarjetaDeTransporteHoy'
+import { TarjetaDeCocheDelDia } from './TarjetaDeCocheDelDia'
+import { useTrayectosDeReservas, type ParDeTrayecto } from './useTrayectosDeReservas'
+import { eventosDeCocheDelDia, listaDeCoches, minutosDeEventoDeCoche, type EventoDeCoche } from '../../../lib/cochesDelViaje'
+import { extremosEscritos, puntoDeNuestraLista, puntosConocidos } from '../../../lib/sitioDeLaReserva'
+import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { StopAccordion } from './StopAccordion'
 import { WantInsideDialog, useWantInside } from './WantInsideDialog'
 import { StopConnector } from './StopConnector'
@@ -1085,11 +1091,29 @@ export function DayDetailPanel({
   // (V76, R10) Un ferry, tren, autobús u «otra» que no es de ninguna excursión sale en su día, en su sitio por la hora: arriba de la franja donde empieza la primera parada más tarde que él (o, si no hay, al final). Tarjeta con SALE / LLEGA y la fila con su QR.
   const extrasDelDia = route ? extrasSueltasDelDia(route, reservations, day) : []
   // (V81, R13) En su sitio por la hora, DENTRO de la franja: delante del primer elemento (parada, comida o cena) que empieza a su hora o más tarde; una reserva a las 19:30 va antes de la cena y la cena pasa detrás. El día no se mueve.
-  const sitioDeLaExtra = (hora: string) =>
+  const sitioPorMinutos = (minutos: number) =>
     lugarDeLaExtraEnElDia(
       periodGroups.map((g) => g.items.map((entry) => ({ start: entry.start, cuenta: entry.item.type === 'stop' || entry.item.type === 'lunch' || entry.item.type === 'dinner' }))),
-      minutosDeLaReserva(hora) ?? 0,
+      minutos,
     )
+  // (V106c, punto 2) Los coches de alquiler: en un destino SIN coche (Roma), el día de recogida «Recoges el coche · aeropuerto · 10:00» y el de devolución «Devuelves el coche · …» salen a su hora. En un destino de coche, DÍAS ya cuenta
+  // la recogida y la devolución del primero (la llegada y la vuelta): solo salen los de más.
+  const cochePrincipal = useRouteStore((state) => state.rentalVehicleBooking)
+  const cochesDeMas = useRouteStore((state) => state.otrosCoches)
+  const cochesDelViaje = listaDeCoches(cochePrincipal, cochesDeMas)
+  const eventosDeCocheDelDiaHoy = route ? eventosDeCocheDelDia(route, esDestinoDeCoche(route.destination) ? cochesDelViaje.slice(1) : cochesDelViaje, day) : []
+  /** Lo que sale suelto en su hora entre las paradas: una reserva de tren, autobús, ferry u «otra», o la recogida o la devolución de un coche. */
+  interface Suelto {
+    id: string
+    min: number
+    extra: ReservaExtra | null
+    coche: EventoDeCoche | null
+  }
+  const sueltos: Suelto[] = [
+    ...extrasDelDia.map((e): Suelto => ({ id: e.id, min: minutosDeLaReserva(e.time) ?? 0, extra: e, coche: null })),
+    ...eventosDeCocheDelDiaHoy.map((ev): Suelto => ({ id: ev.id, min: minutosDeEventoDeCoche(ev), extra: null, coche: ev })),
+  ].sort((a, b) => a.min - b.min)
+  const nodoDelSuelto = (x: Suelto) => (x.extra ? <TarjetaDeReservaExtraHoy reserva={x.extra} sinFoto /> : <TarjetaDeCocheDelDia evento={x.coche as EventoDeCoche} />)
 
     /** Un elemento de la línea del día. `firstInPeriod`: abre franja (sin información de trayecto antes). */
   /** ¿La parada de este índice viene justo detrás de otra parada en la línea del día? */
@@ -1097,6 +1121,73 @@ export function DayDetailPanel({
     const at = placed.findIndex((entry) => entry.item.type === 'stop' && entry.item.index === index)
     return at > 0 && placed[at - 1].item.type === 'stop'
   }
+  /** (V106c) La cabecera de una franja y, si no tiene trayecto que enseñar delante de su primera parada, el índice de su «+ Añadir» (va en el título). */
+  const cabeceraDe = (group: { period: DayPeriod; items: PlacedItem[] }) => {
+    const hasHeader = !freeDay && PERIOD_WITH_HEADER.has(group.period) && group.items.some((entry) => entry.item.type === 'stop')
+    const first = group.items[0]
+    const firstIndex = first?.item.type === 'stop' ? first.item.index : null
+    const firstHasGapInfo = firstIndex === null || Boolean(realStops[firstIndex]?.isZoneWalk) || Boolean(realStops[firstIndex]?.transitLabel) || (firstIndex === 0 ? false : stopBefore(firstIndex))
+    return { hasHeader, headerAddIndex: hasHeader && !firstHasGapInfo ? firstIndex : null }
+  }
+  // (V106c, punto 4) El PLAN de cada franja cuando lleva reservas sueltas (tren, autobús, ferry, «otra» o un coche): lo de antes, la reserva, lo de después. Los huecos de antes y de después de una reserva solo llevan «+ Añadir» (sin minutos ni
+  // km: lo medido saltándose la reserva engañaba); solo si el sitio escrito coincide con uno de NUESTROS datos (Ciampino, Fiumicino, Termini…) se toma su punto y se calcula el trayecto. Siempre «+ Añadir» entre dos bloques.
+  type SegmentoDeFranja =
+    | { t: 'items'; desde: number; hasta: number; omitir: boolean }
+    | { t: 'bloque'; x: Suelto }
+    | { t: 'hueco'; clave: string; addIndex: number; despuesDeCena: boolean; de?: Coordinates; a?: Coordinates; deNombre: string; aNombre: string }
+  const conocidos = route ? puntosConocidos(route, arrivalInfo) : []
+  const planDeLaFranja = (group: { period: DayPeriod; items: PlacedItem[] }, groupIndex: number): SegmentoDeFranja[] => {
+    const { headerAddIndex } = cabeceraDe(group)
+    const aqui = sueltos.map((x) => ({ x, ...sitioPorMinutos(x.min) })).filter((y) => y.g === groupIndex)
+    const cortes = [...new Set(aqui.map((y) => Math.min(y.k, group.items.length)))].sort((a, b) => a - b)
+    const segs: SegmentoDeFranja[] = []
+    const indiceDeLaParada = (i: number): number | null => {
+      const it = group.items[i]?.item
+      return it && it.type === 'stop' ? it.index : null
+    }
+    /** El índice de «+ Añadir» para el hueco que queda justo antes del elemento `i` de la franja. */
+    const addIndexAntesDe = (i: number): number => {
+      const parada = indiceDeLaParada(i)
+      if (parada != null) return parada
+      const previo = group.items[i - 1]?.item
+      return previo && (previo.type === 'stop' || previo.type === 'lunch' || previo.type === 'dinner') ? previo.index + 1 : stops.length
+    }
+    const punto = (texto: string | null) => puntoDeNuestraLista(texto, conocidos) ?? undefined
+    let desde = 0
+    let omitirLaPrimera = false
+    for (const corte of cortes) {
+      if (corte > desde) segs.push({ t: 'items', desde, hasta: corte, omitir: omitirLaPrimera || (desde === 0 && headerAddIndex !== null) })
+      omitirLaPrimera = false
+      const delCorte = aqui.filter((y) => Math.min(y.k, group.items.length) === corte).map((y) => y.x)
+      const previa = corte > 0 ? indiceDeLaParada(corte - 1) : null
+      delCorte.forEach((x, n) => {
+        const antes = n > 0 ? delCorte[n - 1] : null
+        // Hueco de antes: de la parada de antes (o del bloque de antes) al sitio de esta reserva. Sin nada delante en la franja, no hay hueco.
+        if (antes || corte > 0) {
+          const de = antes ? punto(extremosDe(antes).llegada) : previa != null ? realStops[previa]?.coordinates : undefined
+          segs.push({ t: 'hueco', clave: `${day.id}-reserva-${x.id}-antes`, addIndex: addIndexAntesDe(corte), despuesDeCena: dinnerInsertionIndex !== null && addIndexAntesDe(corte) > dinnerInsertionIndex, de, a: punto(extremosDe(x).salida), deNombre: antes ? (extremosDe(antes).llegada ?? '') : previa != null ? stops[previa].name : '', aNombre: extremosDe(x).salida ?? '' })
+        }
+        segs.push({ t: 'bloque', x })
+      })
+      // Hueco de después: del sitio de la última reserva a la parada que sigue (solo si lo que sigue es una parada; si es la comida o la cena, ya lleva el suyo).
+      const ultima = delCorte[delCorte.length - 1]
+      const siguiente = indiceDeLaParada(corte)
+      if (ultima && siguiente != null) {
+        segs.push({ t: 'hueco', clave: `${day.id}-reserva-${ultima.id}-despues`, addIndex: siguiente, despuesDeCena: dinnerInsertionIndex !== null && siguiente > dinnerInsertionIndex, de: punto(extremosDe(ultima).llegada), a: realStops[siguiente]?.coordinates, deNombre: extremosDe(ultima).llegada ?? '', aNombre: stops[siguiente].name })
+        omitirLaPrimera = true
+      }
+      desde = corte
+    }
+    if (desde < group.items.length || segs.length === 0) segs.push({ t: 'items', desde, hasta: group.items.length, omitir: omitirLaPrimera || (desde === 0 && headerAddIndex !== null) })
+    return segs
+  }
+  const extremosDe = (x: Suelto): { salida: string | null; llegada: string | null } => (x.extra ? extremosEscritos(x.extra) : { salida: x.coche?.lugar ?? null, llegada: x.coche?.lugar ?? null })
+  const planesDeFranjas = periodGroups.map((g, gi) => planDeLaFranja(g, gi))
+  // (V106c) Solo se calcula un trayecto de a pie si cabe andando (hasta 3 km en línea recta): un «239 min» andando de los Museos Vaticanos a Ciampino no ayuda; más lejos, solo «+ Añadir».
+  const TRAYECTO_MAXIMO_A_PIE_M = 3000
+  const paresDeTrayecto: ParDeTrayecto[] = planesDeFranjas.flatMap((plan) => plan.flatMap((s) => (s.t === 'hueco' && s.de && s.a && haversineMeters(s.de, s.a) <= TRAYECTO_MAXIMO_A_PIE_M ? [{ clave: s.clave, desde: s.de, hasta: s.a }] : [])))
+  const trayectosDeReservas = useTrayectosDeReservas(paresDeTrayecto, day.city)
+
   const renderTimelineItem = ({ item, start }: PlacedItem, firstInPeriod: boolean, omitGap = false) => {
     if (item.type === 'end') {
       return (
@@ -1535,10 +1626,12 @@ export function DayDetailPanel({
             />
           )}
 
-          {periodGroups.length === 0 && extrasDelDia.length > 0 && (
+          {periodGroups.length === 0 && sueltos.length > 0 && (
             <div className="flex flex-col gap-3 pb-3" data-extras-del-dia>
-              {extrasDelDia.map((e) => (
-                <TarjetaDeReservaExtraHoy key={e.id} reserva={e} sinFoto />
+              {sueltos.map((x) => (
+                <div key={x.id} data-stop-id={x.id}>
+                  {nodoDelSuelto(x)}
+                </div>
               ))}
             </div>
           )}
@@ -1549,12 +1642,7 @@ export function DayDetailPanel({
             // El título de la franja lleva «+ Añadir parada» a la derecha y la primera tarjeta va justo debajo (Tanda 6i): el hueco de antes de la primera parada, cuando no tiene
             // trayecto que enseñar, es el del título. Si lo tiene (viene de otra parada o del alojamiento), el título no repite el botón.
             // (10S10, 1) Una franja sin paradas no enseña su texto (solo el rato libre o el final del día no la abren).
-            const hasHeader = !freeDay && PERIOD_WITH_HEADER.has(group.period) && group.items.some((entry) => entry.item.type === 'stop')
-            const first = group.items[0]
-            const firstIndex = first?.item.type === 'stop' ? first.item.index : null
-            const firstHasGapInfo =
-              firstIndex === null || Boolean(realStops[firstIndex]?.isZoneWalk) || Boolean(realStops[firstIndex]?.transitLabel) || (firstIndex === 0 ? false : stopBefore(firstIndex))
-            const headerAddIndex = hasHeader && !firstHasGapInfo ? firstIndex : null
+            const { hasHeader, headerAddIndex } = cabeceraDe(group)
             return (
             // (50 px encima de cada tramo y de la comida y la cena: cinco bloques bien separados.)
             // (PROMPT_UI_REPASO 7-8: 50 px encima de cada cabecera; la comida y la cena, 50 encima y 50 debajo, como bloque propio.)
@@ -1577,30 +1665,31 @@ export function DayDetailPanel({
                 />
               )}
               {(() => {
-                // (V81, R13) La franja se corta donde entra una reserva suelta: lo de antes, la reserva (o las reservas) y lo de después.
-                const aqui = extrasDelDia.map((e) => ({ e, ...sitioDeLaExtra(e.time) })).filter((x) => x.g === groupIndex)
-                const cortes = [...new Set(aqui.map((x) => Math.min(x.k, group.items.length)))].sort((a, b) => a - b)
+                // (V81, R13) La franja se corta donde entra una reserva suelta: lo de antes, la reserva (o las reservas) y lo de después. (V106c, punto 4) Con su «+ Añadir» delante y detrás, sin minutos ni km (ver `planDeLaFranja`).
                 const trozos: ReactNode[] = []
-                // La línea punteada del día; todas las tarjetas cuelgan de ella, también la comida y la cena.
-                const linea = (desde: number, hasta: number) => (
-                  <div key={`linea-${desde}`} className="relative flex flex-col pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0">
-                    <div className="absolute bottom-0 left-[11px] top-0 border-l-[1.5px] border-dashed border-text/[.18] max-[430px]:-left-[6px]" aria-hidden="true" />
-                    {renderGroupItems(group.items.slice(desde, hasta), desde === 0 && headerAddIndex !== null)}
-                  </div>
-                )
-                let desde = 0
-                for (const corte of cortes) {
-                  if (corte > desde) trozos.push(linea(desde, corte))
-                  for (const x of aqui.filter((y) => Math.min(y.k, group.items.length) === corte)) {
+                for (const [n, seg] of planesDeFranjas[groupIndex].entries()) {
+                  if (seg.t === 'items') {
+                    // La línea punteada del día; todas las tarjetas cuelgan de ella, también la comida y la cena.
                     trozos.push(
-                      <div key={x.e.id} className="mb-3 mt-3" data-extras-del-dia>
-                        <TarjetaDeReservaExtraHoy reserva={x.e} sinFoto />
+                      <div key={`linea-${seg.desde}`} className="relative flex flex-col pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0">
+                        <div className="absolute bottom-0 left-[11px] top-0 border-l-[1.5px] border-dashed border-text/[.18] max-[430px]:-left-[6px]" aria-hidden="true" />
+                        {renderGroupItems(group.items.slice(seg.desde, seg.hasta), seg.omitir)}
+                      </div>,
+                    )
+                  } else if (seg.t === 'hueco') {
+                    trozos.push(
+                      <div key={`hueco-${seg.clave}-${n}`} data-hueco-de-reserva={seg.clave} className="relative flex flex-col pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0">
+                        {renderGap(seg.clave, trayectosDeReservas[seg.clave] ?? null, seg.deNombre, seg.aNombre, seg.addIndex, seg.despuesDeCena)}
+                      </div>,
+                    )
+                  } else {
+                    trozos.push(
+                      <div key={seg.x.id} data-stop-id={seg.x.id} className="mb-1 mt-1" data-extras-del-dia>
+                        {nodoDelSuelto(seg.x)}
                       </div>,
                     )
                   }
-                  desde = corte
                 }
-                if (desde < group.items.length || trozos.length === 0) trozos.push(linea(desde, group.items.length))
                 return trozos
               })()}
             </div>

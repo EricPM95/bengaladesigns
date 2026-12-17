@@ -254,11 +254,12 @@ export function PantallaPresupuesto() {
   const transportBookings = useRouteStore((state) => state.transportBookings)
   const insuranceBooking = useRouteStore((state) => state.insuranceBooking)
   const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
+  const otrosCoches = useRouteStore((state) => state.otrosCoches)
+  const cambiarCocheEn = useRouteStore((state) => state.cambiarCocheEn)
   const esimPrecios = useRouteStore((state) => state.esimPrecios)
   const setLegPrecio = useRouteStore((state) => state.setLegPrecio)
   const setTransportBooking = useRouteStore((state) => state.setTransportBooking)
   const setInsuranceBooking = useRouteStore((state) => state.setInsuranceBooking)
-  const setRentalVehicleBooking = useRouteStore((state) => state.setRentalVehicleBooking)
   const setEsimPrecio = useRouteStore((state) => state.setEsimPrecio)
   useMonedaViajero() // (10N7) se repinta al cambiar la moneda, también desde Ajustes
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
@@ -346,8 +347,12 @@ export function PantallaPresupuesto() {
       }
       case 'seguro':
         return insuranceBooking ? <HojaPrecio titulo="Seguro de viaje" inicial={precioGuardado(insuranceBooking)} onGuardar={(precio) => setInsuranceBooking({ ...insuranceBooking, precio })} onClose={cerrarHoja} /> : null
-      case 'coche':
-        return rentalVehicleBooking ? <HojaPrecio titulo="Coche de alquiler" inicial={precioGuardado(rentalVehicleBooking)} onGuardar={(precio) => setRentalVehicleBooking({ ...rentalVehicleBooking, precio })} onClose={cerrarHoja} /> : null
+      case 'coche': {
+        // (V106c) Varios coches: «indice» dice cuál (0 o sin poner = el primero).
+        const indice = hoja.indice ?? 0
+        const coche = indice === 0 ? rentalVehicleBooking : otrosCoches[indice - 1]
+        return coche ? <HojaPrecio titulo="Coche de alquiler" inicial={precioGuardado(coche)} onGuardar={(precio) => cambiarCocheEn(indice, { ...coche, precio })} onClose={cerrarHoja} /> : null
+      }
       case 'esim':
         return <HojaPrecio titulo={lineaDe(`esim-${hoja.pais}`)?.nombre ?? 'eSIM'} inicial={leerImporte(esimPrecios[hoja.pais])} onGuardar={(precio) => setEsimPrecio(hoja.pais, precio)} onClose={cerrarHoja} />
       default:

@@ -67,6 +67,7 @@ export interface BookingsSnapshot {
   insuranceBooking: ReturnType<typeof useRouteStore.getState>['insuranceBooking']
   n26Added: boolean
   rentalVehicleBooking: ReturnType<typeof useRouteStore.getState>['rentalVehicleBooking']
+  otrosCoches: ReturnType<typeof useRouteStore.getState>['otrosCoches']
   esimSelections: ReturnType<typeof useRouteStore.getState>['esimSelections']
   esimPrecios: ReturnType<typeof useRouteStore.getState>['esimPrecios']
 }
@@ -80,6 +81,7 @@ function bookingsNow(): BookingsSnapshot {
     insuranceBooking: state.insuranceBooking,
     n26Added: state.n26Added,
     rentalVehicleBooking: state.rentalVehicleBooking,
+    otrosCoches: state.otrosCoches,
     esimSelections: state.esimSelections,
     esimPrecios: state.esimPrecios,
   }

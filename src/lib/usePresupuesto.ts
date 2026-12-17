@@ -26,6 +26,7 @@ export function presupuestoDeEstado(cambio: Cambio | null): Presupuesto | null {
     transportBookings: state.transportBookings,
     insuranceBooking: state.insuranceBooking,
     rentalVehicleBooking: state.rentalVehicleBooking,
+    otrosCoches: state.otrosCoches,
     esimPrecios: state.esimPrecios,
     moneda: monedaDelViajero(state.route),
     cambio,
@@ -58,6 +59,7 @@ export function usePresupuesto(): { presupuesto: Presupuesto | null; cambio: Cam
   const transportBookings = useRouteStore((state) => state.transportBookings)
   const insuranceBooking = useRouteStore((state) => state.insuranceBooking)
   const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
+  const otrosCoches = useRouteStore((state) => state.otrosCoches)
   const esimPrecios = useRouteStore((state) => state.esimPrecios)
   const cambio = useCambio()
   const pago = usePagoActivo()
@@ -74,9 +76,9 @@ export function usePresupuesto(): { presupuesto: Presupuesto | null; cambio: Cam
   const presupuesto = useMemo(
     () =>
       route
-        ? construirPresupuesto({ route, reservations, accommodationSelections, transportBookings, insuranceBooking, rentalVehicleBooking, esimPrecios, moneda: monedaDelViajero(route), cambio, pago, compartido: compartido ? { gastos: gastosCompartidos, extrasDeLaRutaMios: !esInvitado, reparto: { yoId, adminId, modo, esInvitado, todos: todosIds, porDefecto: entreSinDecir(route, cuentaDelViaje(todosIds.length, esFamilia(route)), todosIds), entreDe: route.cuentasEntre ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), reservasPropias: esInvitado ? misReservas : [], entradasDeInvitados: entradasInv, loSuyo: miLoSuyo } } : undefined })
+        ? construirPresupuesto({ route, reservations, accommodationSelections, transportBookings, insuranceBooking, rentalVehicleBooking, otrosCoches, esimPrecios, moneda: monedaDelViajero(route), cambio, pago, compartido: compartido ? { gastos: gastosCompartidos, extrasDeLaRutaMios: !esInvitado, reparto: { yoId, adminId, modo, esInvitado, todos: todosIds, porDefecto: entreSinDecir(route, cuentaDelViaje(todosIds.length, esFamilia(route)), todosIds), entreDe: route.cuentasEntre ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), reservasPropias: esInvitado ? misReservas : [], entradasDeInvitados: entradasInv, loSuyo: miLoSuyo } } : undefined })
         : null,
-    [route, reservations, accommodationSelections, transportBookings, insuranceBooking, rentalVehicleBooking, esimPrecios, cambio, pago, modo, compartido, gastosCompartidos, esInvitado, yoId, adminId, todosIds, grupoLoSuyo, entradasInv, miLoSuyo, misReservas],
+    [route, reservations, accommodationSelections, transportBookings, insuranceBooking, rentalVehicleBooking, otrosCoches, esimPrecios, cambio, pago, modo, compartido, gastosCompartidos, esInvitado, yoId, adminId, todosIds, grupoLoSuyo, entradasInv, miLoSuyo, misReservas],
   )
   return { presupuesto, cambio }
 }

@@ -22,7 +22,7 @@ export type AbrirLinea =
   | { tipo: 'alojamiento'; segmentDayId: string }
   | { tipo: 'transporte'; dayId: string }
   | { tipo: 'seguro' }
-  | { tipo: 'coche' }
+  | { tipo: 'coche'; /** (V106c) Qué coche de la lista de coches (0 o sin poner = el primero). */ indice?: number }
   | { tipo: 'esim'; pais: string }
   | { tipo: 'extra'; id: string }
 
@@ -106,6 +106,8 @@ export interface EntradaPresupuesto {
   transportBookings: Record<string, TransportBooking>
   insuranceBooking: GeneralBooking | null
   rentalVehicleBooking: GeneralBooking | null
+  /** (V106c) Los coches de alquiler de más (el primero va en `rentalVehicleBooking`). */
+  otrosCoches?: GeneralBooking[]
   esimPrecios: Record<string, Importe>
   moneda: string
   cambio: Cambio | null
@@ -180,7 +182,12 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
         const id = `aloj-${segment.dayIds[0]}`
         return delAdmin(linea(id, hotel.name, precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: segment.dayIds[0] }, segment.city), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
       }),
-    entrada.rentalVehicleBooking ? delAdmin(linea('coche', `Coche de alquiler · ${entrada.rentalVehicleBooking.provider}`, precioGuardado(entrada.rentalVehicleBooking), { tipo: 'coche' }), rep ? entreDeLoDelAdmin({ tipo: 'coche', clave: 'coche', entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId }) : null) : null,
+    // (V106c) Cada coche de alquiler es su línea: el primero con la clave de siempre («coche»), los demás «coche-2», «coche-3»…; su precio cuenta en el presupuesto como el de cualquier reserva.
+    ...[entrada.rentalVehicleBooking, ...(entrada.otrosCoches ?? [])].flatMap((coche, i) => {
+      if (!coche) return []
+      const clave = i === 0 ? 'coche' : `coche-${i + 1}`
+      return [delAdmin(linea(clave, `Coche de alquiler${i === 0 ? '' : ` ${i + 1}`} · ${coche.provider}`, precioGuardado(coche), i === 0 ? { tipo: 'coche' } : { tipo: 'coche', indice: i }), rep ? entreDeLoDelAdmin({ tipo: 'coche', clave, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId }) : null)]
+    }),
   ])
 
   // Las entradas y las excursiones, con su día debajo. El Free Tour no lleva precio ni suma nunca.

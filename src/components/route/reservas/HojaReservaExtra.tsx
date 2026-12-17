@@ -22,6 +22,7 @@ import type { Route } from '../../../lib/types'
 import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
+import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -149,7 +150,10 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
     // (Quien mira el viaje de otra persona: la reserva es SUYA, va a su lista y no toca el viaje del dueño. Igual que las entradas.)
     if (grupo.esInvitado) useMisReservas.getState().anadir(reserva)
     else {
-      addReservation(reserva, null, null)
+      // (V106c, punto 3) Una reserva NUEVA suelta (no unida a una excursión ni a la llegada o la vuelta) lleva a DÍAS: baja hasta su bloque, lo marca y deja «Tren colocado a las 8:30 · Deshacer». Cambiar una guardada (el lápiz) no mueve al viajero.
+      const dia = !existente && !unirA && !reserva.unidaA && !reserva.unidaALlegada && route ? diaDeLaColocada(route, reserva) : null
+      if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada(reserva.kind, reserva.time), dayId: dia.id, focoId: reserva.id, guardar: () => addReservation(reserva, null, null) })
+      else addReservation(reserva, null, null)
       // (V87, 4) Una actividad con la cena o la comida incluida acomoda el día: lo que ya no cabe pasa al mejor día donde quepa, con [Deshacer].
       if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)
     }
