@@ -12,6 +12,9 @@ import { inicialDe, nombreDe } from '../../../store/useViajeCompartido'
 
 /** (V105c, Eric) Toda tarjeta de RESERVAS es BLANCA con su filo dorado, como la caja del Precio (antes, crema: desde la 10S5 la del billete y desde la 10S8 las de entradas y alojamiento). */
 export const TARJETA_BLANCA: CSSProperties = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)' }
+/** (V106a §1, Design «Estados en RESERVAS» › B) El estado de una tarjeta: lo RESERVADO, verde pastel muy suave; lo que FALTA, blanco (`TARJETA_BLANCA`); SOLO la vuelta que falta, rosa muy suave para que destaque. La A del dibujo (todo lo que falta en rojo) NO se usa. */
+export const TARJETA_VERDE: CSSProperties = { background: '#F2F8F3', border: '1.5px solid rgba(181,138,46,.42)' }
+export const TARJETA_ROSA: CSSProperties = { background: '#FDF3F4', border: '1.5px solid rgba(181,138,46,.42)' }
 export const MARRON = '#6E5018'
 
 const NOMBRE_TRAZOS = {
@@ -81,9 +84,9 @@ export function PildoraEstado({ tipo, children, datos }: { tipo: 'cuenta' | 'lis
 }
 
 /** La tarjeta de una entrada, una excursión o un alojamiento guardados (E1, A1). Blanca desde la V105c (antes crema; el nombre y su `data-` se quedan). */
-export function TarjetaCrema({ children, datos, className = '' }: { children: ReactNode; datos?: string; className?: string }) {
+export function TarjetaCrema({ children, datos, className = '', atributos }: { children: ReactNode; datos?: string; className?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-extra-id`). */ atributos?: Record<string, string> }) {
   return (
-    <div data-tarjeta-crema={datos} className={`relative flex flex-col gap-3 rounded-[20px] px-4 py-3.5 ${className}`} style={TARJETA_BLANCA}>
+    <div data-tarjeta-crema={datos} {...atributos} className={`relative flex flex-col gap-3 rounded-[20px] px-4 py-3.5 ${className}`} style={TARJETA_VERDE}>
       {children}
     </div>
   )

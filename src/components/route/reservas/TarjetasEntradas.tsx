@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
+import { ESTILO_ANADELA } from './BotonesDeReserva'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { Icono } from '../../ui/Icono'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
 import type { Stop } from '../../../lib/types'
-import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
+import { useFotoDeLaEntrada } from './ReservaPlegable'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { TARJETA_BLANCA } from './PiezasDesignReservas'
 
@@ -24,15 +25,6 @@ function tono(nombre: string): number {
   let h = 0
   for (const c of nombre) h = (h * 31 + c.charCodeAt(0)) % 360
   return h
-}
-
-/**
- * (10S7) La foto del sitio de la entrada: la misma que tiene su parada en DÍAS y en su ficha (`parada.photoUrl`; si la parada viene sin ella, se pide por su nombre como en el resto de la app).
- * Sin parada en la ruta, se pide por el nombre del sitio (salvo el Free Tour). Sin foto, queda el degradado.
- */
-function useFotoDeLaEntrada(parada: Stop | null | undefined, nombre: string, ciudad: string, freeTour: boolean): string {
-  const base = parada ?? (freeTour ? null : ({ id: `entrada-${nombre}`, name: nombre } as Stop))
-  return useFotoDeParada(base, ciudad, null)
 }
 
 function Miniatura({ nombre, lado, parada, ciudad = '', freeTour = false, children }: { nombre: string; lado?: number; parada?: Stop | null; ciudad?: string; freeTour?: boolean; children: React.ReactNode }) {
@@ -146,7 +138,7 @@ export function TarjetaPorReservar({
           <span className="flex-none text-center" style={{ font: "500 12px/1.25 'Geist'", color: 'rgba(28,34,48,.6)' }}>
             ¿Ya la tienes?
             <br />
-            <button type="button" onClick={onAdd} className="zona-toque" style={{ color: '#8E6820', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 700 }}>
+            <button type="button" onClick={onAdd} className="zona-toque" style={ESTILO_ANADELA}>
               Añádela
             </button>
           </span>

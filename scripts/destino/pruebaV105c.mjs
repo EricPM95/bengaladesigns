@@ -18,6 +18,9 @@ const debe = (cond, regla, texto) => {
   if (!cond) fallos.push({ regla, texto })
 }
 const BLANCO = 'rgb(255, 253, 248)'
+// (V106a §1) Lo reservado, verde muy suave; solo la vuelta que falta, rosa muy suave; lo que falta (entradas por reservar), blanco.
+const VERDE = 'rgb(242, 248, 243)'
+const ROSA = 'rgb(253, 243, 244)'
 const ROMA8 = ['pompeya_sorrento', 'tivoli', 'ostia_antica', 'florencia', 'costa_amalfitana', 'florencia_pisa', 'napoles_pompeya_tren', 'venecia_tren']
 const datos = (d) => JSON.parse(fs.readFileSync(`data/pipeline_v2/${d}.json`, 'utf8'))
 const pagina = (nombre) => paginaDelDestino({ raiz: process.cwd(), destination: nombre, datosDestino: datos(nombre.toLowerCase()) })
@@ -61,9 +64,9 @@ async function parteDestino(lanza) {
     await a.esp(900)
     await a.captura(`${DIR}/${NOM}_${nombre}.jpg`, 80)
   }
-  const todasBlancas = async (sel, regla) => {
+  const todasBlancas = async (sel, regla, color = BLANCO) => {
     const c = await fondo(sel)
-    debe(c.length > 0 && c.every((v) => v === BLANCO), `${NOM}·blanco·${regla}`, `${c.length} tarjetas: ${[...new Set(c)].join(' ')}`)
+    debe(c.length > 0 && c.every((v) => v === color), `${NOM}·blanco·${regla}`, `${c.length} tarjetas: ${[...new Set(c)].join(' ')}`)
   }
   try {
     const sitios = lanza ? ['Montañas del Fuego (Timanfaya)'] : ['Coliseo', 'Foro Romano y Palatino']
@@ -90,26 +93,26 @@ async function parteDestino(lanza) {
     /* ── B. Tarjetas blancas y botones ── */
     await x.abrirLlegadaYVuelta()
     await pedir('aloj')
-    await todasBlancas('[data-blk="llegada"] [data-mitad]', 'vuelos')
-    await todasBlancas('[data-tarjeta-crema="aloj"]', 'alojamiento')
+    await todasBlancas('[data-blk="llegada"] [data-mitad]', 'vuelos', VERDE)
+    await todasBlancas('[data-tarjeta-crema="aloj"]', 'alojamiento', VERDE)
     debe(/Con el Pase/.test(await t('[data-blk="aloj"]')), `${NOM}·aloj-abierto-con-linea`, 'abierto y sin pase, la línea del pase sí sale')
     await foto('03_vuelos_blancos', '[data-blk="llegada"]')
     await foto('04_alojamiento_blanco', '[data-blk="aloj"]')
     await pedir('entradas')
     await todasBlancas('[data-blk="entradas"] [data-tarjeta-por-reservar]', 'por-reservar')
-    await todasBlancas('[data-blk="entradas"] [data-tarjeta-crema]', 'entrada-reservada')
+    await todasBlancas('[data-blk="entradas"] [data-tarjeta-crema]', 'entrada-reservada', VERDE)
     const botones = await ev("[...document.querySelectorAll('[data-blk=\"entradas\"] [data-reservar]')].map((b) => [b.getAttribute('data-reservar'), b.textContent.trim(), getComputedStyle(b).backgroundImage])")
     debe(botones.length > 0 && botones.every((b) => b[0] === 'claro' && b[2] === 'none'), `${NOM}·ningun-dorado`, JSON.stringify(botones.map((b) => `${b[1]}:${b[0]}`)))
     await foto('05_entradas', '[data-blk="entradas"]')
     await foto('06_por_reservar', '[data-seccion-por-reservar]')
     await pedir('excursiones')
-    await todasBlancas('[data-blk="excursiones"] [data-tarjeta-crema]', 'excursion-reservada')
+    await todasBlancas('[data-blk="excursiones"] [data-tarjeta-crema]', 'excursion-reservada', VERDE)
     await pedir('extra-ferry')
     await clicSel('[data-cabecera-extra="ferry"]')
     await a.esp(900)
-    if (!(await hay('[data-extra-tarjeta]'))) await clicSel('[data-cabecera-extra="ferry"]')
+    if (!(await hay('[data-tarjeta-crema^="extra-"]'))) await clicSel('[data-cabecera-extra="ferry"]')
     await a.esp(900)
-    await todasBlancas('[data-extra-tarjeta]', 'ferry')
+    await todasBlancas('[data-tarjeta-crema^="extra-"]', 'ferry', VERDE)
     if (lanza) {
       await pedir('coche')
       debe((await fondo('[data-blk="coche"]')).join() === BLANCO && (await hay('[data-coche-reserva]')), `${NOM}·blanco·coche`, 'la reserva del coche va en el bloque blanco')
@@ -133,7 +136,7 @@ async function parteDestino(lanza) {
     /* ── D. «Falta añadir la vuelta» ── */
     await montar({ ruta: { departureFlightTime: null, departureCodigo: null, departureCompania: null, departureOtroPunto: null, departureOtraHora: null, departurePointId: null } })
     await x.abrirLlegadaYVuelta()
-    await todasBlancas('[data-blk="llegada"] [data-mitad="departure"]', 'falta-la-vuelta')
+    await todasBlancas('[data-blk="llegada"] [data-mitad="departure"]', 'falta-la-vuelta', ROSA)
     await foto('10_falta_la_vuelta', '[data-blk="llegada"]')
 
     /* ── E. El buscador de alojamiento y su flecha ── */

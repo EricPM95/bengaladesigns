@@ -19,6 +19,9 @@ import { useSyncStore } from '../../../store/useSyncStore'
  *   · `PapeleraRoja`: la papelera roja ARRIBA a la derecha (después del QR y el lápiz; V75), con su hoja de confirmar (`HojaEliminarReserva`).
  *   · `LapizDeReserva`: el lápiz (botón de 44 × 44 con el círculo azul noche de 30 y el lápiz dorado).
  */
+/** (V106a §4, Eric) EL «Añádela» de RESERVAS: UNO solo, dorado oscuro, en negrita y subrayado, igual en entradas, Free Tour y excursiones (en «Excursiones y actividades» salía oscuro y no se veía). */
+export const ESTILO_ANADELA = { color: '#8E6820', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 } as const
+
 export type ClaveDocumento = 'documento_vuelo' | 'documento_tren' | 'documento_barco' | 'documento_entrada' | 'documento_excursion' | 'documento_alojamiento' | 'documento_coche'
 
 /** La clave del aviso del pase para el documento de un medio de transporte. */

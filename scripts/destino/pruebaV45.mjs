@@ -195,6 +195,9 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       const despues = await txt('[data-blk="entradas"] [data-estado]')
       const n = (t) => Number(/^(\d+) de/.exec(t ?? '')?.[1] ?? -1)
       debe(n(despues) === n(antes) + 1, 'contador', `el contador sube al GUARDAR, sin subir ningún documento («${antes}» → «${despues}»)`)
+      // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su botón «+ Sube…».
+      await ev("document.querySelectorAll('[data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+      await a.esp(500)
       const e = await ev(`(() => { const f = document.querySelector('[data-entrada-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
       debe(e && e.icono === 'falta' && /Sube tu entrada/.test(e.boton ?? ''), 'entrada', `la entrada guardada: QR gris con «+» y «+ Sube tu entrada» (${JSON.stringify(e)})`)
       await a.captura(png('v45_entrada'))
@@ -205,6 +208,9 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await R(`const r = route(); const d = r.days.filter((x) => !x.isReturnLeg && B.dateOfDay(r, x))[0]; st().addReservation({ id: 'res-v45-x', kind: 'excursion', refId: 'excursion-v45', name: 'Excursión de prueba', placeNames: [], dateIso: B.dateOfDay(r, d), dayNumber: null, time: '08:00', precio: { amount: 60, currency: 'EUR' } }, null, null); return true`)
       await a.esp(800)
       await abrirBloque('excursiones')
+      // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su botón «+ Sube…».
+      await ev("document.querySelectorAll('[data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+      await a.esp(500)
       const x = await ev(`(() => { const f = document.querySelector('[data-excursion-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
       debe(x && x.icono === 'falta' && /Sube tu reserva/.test(x.boton ?? ''), 'excursion', `la excursión guardada: icono gris con «+» y «+ Sube tu reserva» (${JSON.stringify(x)})`)
       await a.captura(png('v45_excursion'))
@@ -215,6 +221,9 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await R("const r = route(); st().setAccommodationHotel(r.days[0].id, { name: 'Hotel Palatino', precio: { amount: 280, currency: 'EUR' } }); return true")
       await a.esp(800)
       await abrirBloque('aloj')
+      // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su botón «+ Sube…».
+      await ev("document.querySelectorAll('[data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+      await a.esp(500)
       const al = await ev(`(() => { const b = document.querySelector('[data-blk="aloj"]'); if (!b) return null; return { icono: b.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: b.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null, estado: b.querySelector('[data-estado]')?.innerText.trim() ?? null } })()`)
       debe(al && al.icono === 'falta' && /Añade tu reserva/.test(al.boton ?? ''), 'aloj', `alojamiento: icono gris con «+» y «+ Añade tu reserva» (${JSON.stringify(al)})`)
       debe(al && /^Listo$/i.test(al.estado ?? ''), 'aloj', `«Listo» con el hotel y las fechas, sin documento (${al?.estado})`)

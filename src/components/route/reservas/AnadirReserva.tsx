@@ -37,7 +37,7 @@ export function BotonAnadirUnaReserva() {
       style={BOTON_CLARO}
     >
       <Icono nombre="anadir" size={16} />
-      Añadir una reserva
+      Añadir otra reserva
     </button>
   )
 }

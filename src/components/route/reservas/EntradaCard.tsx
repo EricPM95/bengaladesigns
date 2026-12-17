@@ -4,7 +4,7 @@ import { withCampaign } from '../../../lib/affiliateLinks'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { Icono } from '../../ui/Icono'
-import { LapizDeReserva } from './BotonesDeReserva'
+import { ESTILO_ANADELA, LapizDeReserva } from './BotonesDeReserva'
 
 // El frambuesa de la app: los tokens de `src/index.css` (un solo sitio).
 const ROSE = 'rgb(var(--frambuesa))'
@@ -144,7 +144,7 @@ export function EntradaCard({
             {onAdd && !botonYaLaTengo && (
               <span className="text-text/55" style={{ font: "400 11px 'Geist'" }}>
                 ¿Ya la tienes?{' '}
-                <button type="button" onClick={onAdd} className="zona-toque font-semibold text-text underline underline-offset-2">
+                <button type="button" onClick={onAdd} className="zona-toque" style={ESTILO_ANADELA}>
                   Añádela
                 </button>
               </span>

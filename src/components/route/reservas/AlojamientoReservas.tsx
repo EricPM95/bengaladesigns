@@ -7,12 +7,14 @@ import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
-import { BloqueClaro, CajaDeDato, CajaDia, CajaNoches, FilaIcono, ParaQuienDesign, RejillaDeDatos, TarjetaCrema } from './PiezasDesignReservas'
+import { BloqueClaro, CajaDeDato, FilaIcono, ParaQuienDesign, RejillaDeDatos } from './PiezasDesignReservas'
+import { ReservaPlegable } from './ReservaPlegable'
 import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { Icono } from '../../ui/Icono'
-import { LineaDelPase } from '../../pase/Candado'
+import { TarjetaOscuraDelPase } from '../../pase/TarjetaOscuraDelPase'
+import { AVISO_PASE_TEXTOS_POR_DESTINO } from '../../../lib/avisoPaseTextos'
 import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
@@ -92,6 +94,8 @@ export function AlojamientoReservas({
   const grupoLoSuyo = useLoSuyo((s) => s.grupo)
   const g = useEntradasDelGrupo()
   const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
+  // (V106a §3) La línea del pase, en la tarjeta oscura con candado; con el texto propio del destino si lo tiene (Lanzarote).
+  const textoPaseAlojamiento = AVISO_PASE_TEXTOS_POR_DESTINO[route.destination]?.alojamiento?.linea2 ?? 'Con el {pase}, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.'
   const estancia = estanciasDelViaje(route)[0] ?? null
   const segmentDayId = estancia?.segmentDayId ?? route.days[0]?.id ?? ''
   const hotel = useRouteStore((state) => state.accommodationSelections[segmentDayId]) ?? null
@@ -151,33 +155,25 @@ export function AlojamientoReservas({
                     const zonaCajaTexto = pago && elegida && zonaCorta ? zonaCorta : null
                     const hayCajas = precio !== null || Boolean(zonaCajaTexto) || Boolean(reserva?.horaEntrada) || Boolean(reserva?.horaSalida) || Boolean(reserva?.telefono) || Boolean(localizador)
                     return (
-                      <TarjetaCrema datos="aloj">
-                        <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
-                          <div className="flex items-start gap-2.5">
-                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: "400 28px/1.05 'Instrument Serif',serif" }} data-alojamiento-nombre>
-                              {nombreHotel ?? elegida?.nombre ?? 'Tu alojamiento'}
-                            </span>
+                      <ReservaPlegable
+                        datos="aloj"
+                        nombreDatos={{ 'data-alojamiento-nombre': '' }}
+                        foto={null}
+                        icono="cama"
+                        nombre={nombreHotel ?? elegida?.nombre ?? 'Tu alojamiento'}
+                        linea={entradaIso && salidaIso ? `${fechaCorta(entradaIso)} → ${fechaCorta(salidaIso)}${nochesCaja > 0 ? ` · ${nochesCaja} noche${nochesCaja === 1 ? '' : 's'}` : ''}` : null}
+                        iconos={(abrir) => (
+                          <>
                             {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                            <span className="flex flex-none items-center">
-                              {esAdmin && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} datos="aloj" />}
-                              <LapizDeReserva onClick={() => abrirTuAlojamiento(segmentDayId)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
-                              {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => quitarConDeshacer('Alojamiento quitado del viaje', () => setHotel(segmentDayId, null))} />}
-                            </span>
-                          </div>
-                          {(lineaFechas || nochesCaja > 0) && (
-                            <div className="flex items-stretch gap-2.5">
-                              {lineaFechas && (
-                                <span className="flex min-w-0 flex-1" data-alojamiento-fechas>
-                                  <CajaDia rotulo={lineaFechas.rotulo} grande={lineaFechas.grande} pequeno />
-                                </span>
-                              )}
-                              {nochesCaja > 0 && (
-                                <span className="flex" data-alojamiento-noches>
-                                  <CajaNoches noches={nochesCaja} />
-                                </span>
-                              )}
-                            </div>
-                          )}
+                            {esAdmin && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
+                            <LapizDeReserva onClick={() => abrirTuAlojamiento(segmentDayId)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
+                            {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => quitarConDeshacer('Alojamiento quitado del viaje', () => setHotel(segmentDayId, null))} />}
+                          </>
+                        )}
+                        siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${segmentDayId}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
+                      >
+                        <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
+                          {/* (V106a §2) Las fechas y las noches ya van en la línea de arriba: no se repiten. */}
                           {/* (V64 §5) «DATOS DEL ALOJAMIENTO» del dibujo D5a: cajas en filas de dos (PRECIO / ZONA, ENTRADA / SALIDA, TELÉFONO / LOCALIZADOR); la que no tiene dato no sale y las demás se recolocan. «¿Para quién es?» se queda (V46). */}
                           {gestionaAdmin && quienes.length > 0 && (
                             <span data-en-este-alojamiento>
@@ -239,15 +235,14 @@ export function AlojamientoReservas({
                               Añade la dirección y te diremos a qué hora salir cada día
                             </button>
                           )}
-                          <AvisoDeDocumentoDeReserva clave={`aloj:${segmentDayId}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />
                           {pago && (elegida || direccion) && <BotonComoLlegarAlojamiento direccion={direccion} variante="design" />}
                           {hotel && botonAnadir}
                         </div>
-                      </TarjetaCrema>
+                      </ReservaPlegable>
                     )
                   }}
                 </ReservaDelAlojamiento>
-                {!pago && <LineaDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto="Con el {pase}, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés." />}
+                {!pago && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto={textoPaseAlojamiento} />}
                 {cambiandoPunto && (
                   <MapaDelAlojamiento
                     inicial={punto}
@@ -290,7 +285,7 @@ export function AlojamientoReservas({
                     Buscar alojamiento
                   </button>
                 </div>
-                {!pago && <LineaDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto="Con el {pase}, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés." />}
+                {!pago && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto={textoPaseAlojamiento} />}
               </div>
             )}
           </>

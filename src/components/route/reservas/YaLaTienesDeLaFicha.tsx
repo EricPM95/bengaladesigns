@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ESTILO_ANADELA } from './BotonesDeReserva'
 import type { FreeTourEnFicha } from '../../../lib/destinationExcursions'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../../ui/HojaOpciones'
 import { AddReservationSheet, type ReservationTarget } from './AddReservationSheet'
@@ -31,7 +32,7 @@ export function YaLaTienesDeLaFicha({ stop, sinEntrada, tour, ciudad }: { stop: 
             {...(!laEntrada ? { 'data-anadir-free-tour': '' } : {})}
             onClick={() => (laEntrada && elTour ? setPreguntando(true) : setTarget(laEntrada ?? elTour))}
             className="zona-toque"
-            style={{ fontWeight: 700, color: '#8A6A2C', textDecoration: 'underline', textUnderlineOffset: 3 }}
+            style={ESTILO_ANADELA}
           >
             Añádela
           </button>

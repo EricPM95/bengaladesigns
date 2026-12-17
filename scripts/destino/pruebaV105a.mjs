@@ -272,6 +272,9 @@ async function parteNavegador(lanza) {
     // Con pase, hotel puesto y sin dirección ni zona: la tarjeta lo pide y no hay «Sal de tu alojamiento».
     await montar({ ruta: { accommodationZone: null, accommodationAddress: null, accommodationPoint: null } })
     await verAloj()
+    // (V106a) La reserva guardada entra CERRADA: se abre para ver su aviso.
+    await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+    await a.esp(500)
     debe((await t('[data-alojamiento-falta-direccion]')) === 'Añade la dirección y te diremos a qué hora salir cada día', `${NOM}·falta-direccion`, await t('[data-alojamiento-falta-direccion]'))
     await foto('03_tarjeta_alojamiento_sin_direccion', '[data-blk="aloj"]')
     const salida = async (pase, cambios) => {

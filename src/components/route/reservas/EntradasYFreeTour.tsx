@@ -214,6 +214,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           onQuitar={quitar}
           claveDeAviso={reserva.id}
           onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
+          parada={paradaDe(item)}
+          ciudad={route.destination}
+          freeTour={item.isFreeTour}
         />
         {reserva.fueraDeRuta && <FueraDeRutaFila reservaId={reserva.id} esFreeTour={item.isFreeTour} />}
         {avisoDe(reserva.id) && <AvisoFueraDeDiaTarjeta aviso={avisoDe(reserva.id)!} />}
@@ -292,11 +295,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                 Ninguna parada de tu ruta necesita entrada. Si añades un sitio con entrada, saldrá aquí solo.
               </p>
             )}
-            {/* (10S4) Fuera «Ver n más»: en su lugar, [Añadir otra reserva] (casilla libre con sugerencias de sitios nuestros). */}
-            <button type="button" onClick={() => setBuscando(true)} data-anadir-otra-reserva className="flex h-12 items-center justify-center gap-2 rounded-[15px] border-[1.5px] border-dashed bg-transparent text-[14px] font-semibold" style={{ borderColor: 'rgba(181,138,46,.6)', color: '#8E6820' }}>
-              <Icono nombre="anadir" size={16} />
-              Añadir otra reserva
-            </button>
+            {/* (V106a §5) Fuera el botón «Añadir otra reserva» del final del bloque: queda el general de abajo, que abre este mismo buscador. */}
           </>
         )}
       </BloqueClaro>

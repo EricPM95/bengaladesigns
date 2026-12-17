@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { TARJETA_VERDE } from './PiezasDesignReservas'
 import type { LegState } from '../../../lib/reservasLegs'
 import { legWord } from '../../../lib/reservasLegs'
 import type { Route } from '../../../lib/types'
@@ -41,7 +42,7 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
   const icono = iconoDeMedio(leg.mode)
   const giro = leg.mode === 'avion' ? 'rotate(45deg)' : undefined
   return (
-    <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[22px] bg-white p-4" style={{ border: '1px solid rgba(181,138,46,.45)', color: INK }}>
+    <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[22px] p-4" style={{ ...TARJETA_VERDE /* (V106a §1) lo reservado, en verde muy suave */, color: INK }}>
       <div className="flex items-start justify-between gap-2" data-mitad-cabecera={leg.kind}>
         <span className="flex min-w-0 flex-col gap-2">
           <span className="inline-flex h-7 items-center gap-1.5 self-start rounded-full px-3" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }} data-vuelo-rotulo>

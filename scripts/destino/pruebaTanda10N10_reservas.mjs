@@ -277,7 +277,10 @@ try {
   await ev("document.querySelector('[data-blk=\"aloj\"]')?.scrollIntoView({ block: 'start' }); true")
   await a.esp(600)
   // (10S9, 1-nov) antes: la tarjeta del alojamiento seguía abierta tras guardar → ahora: con todo «Listo» el bloque se pliega solo (cabecera compartida) y se abre con un toque → decisión de Eric (10S9, 1-nov). Misma comprobación después de abrirla.
-  if (!(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-alojamiento-caja]'))"))) { await ev("document.querySelector('[data-blk=\"aloj\"] [data-cabecera-bloque]')?.click(); true"); await a.esp(600) }
+  if (!(await ev("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-tarjeta-crema=\"aloj\"]'))"))) { await ev("document.querySelector('[data-blk=\"aloj\"] [data-cabecera-bloque]')?.click(); true"); await a.esp(600) }
+  // (V106a) La reserva guardada entra CERRADA: se abre para ver su zona y quién está.
+  await ev("document.querySelectorAll('[data-blk=\"aloj\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); true")
+  await a.esp(500)
   const cardAloj = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
   // antes → ahora → decisión de Eric (10S8, 31-oct): «Tu zona» y «En este alojamiento · Tú y Ana» como etiquetas → la tarjeta de Design: «Zona X · dirección» en su fila y las iniciales «Tú · Ana» (misma información: la zona y quién está).
   debe(/Zona /i.test(cardAloj) && /Tú · Ana|Tú.*Ana/.test(cardAloj) && /Listo/.test(cardAloj), '7c', `la tarjeta (09): la zona «Zona …» y quién está en el alojamiento «Tú · Ana» (${cardAloj.slice(0, 120)})`)

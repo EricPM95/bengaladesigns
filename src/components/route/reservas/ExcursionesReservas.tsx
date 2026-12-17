@@ -1,4 +1,6 @@
 import { useMonedaViajero } from '../../../lib/moneda'
+import { TARJETA_VERDE } from './PiezasDesignReservas'
+import { ESTILO_ANADELA } from './BotonesDeReserva'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { useEffect, useState } from 'react'
 import type { Excursion, Route } from '../../../lib/types'
@@ -39,12 +41,21 @@ import { fechaCorta } from '../../../lib/nombreDeDia'
 import { FilasDeBilletesUnidos } from './FilasDeBilletesUnidos'
 
 /** Una excursión de la lista de «¿Qué excursión tienes?»: su foto pequeña (o el color), el nombre y «Día completo» / «Medio día». */
-function FilaExcursion({ excursion, onPick }: { excursion: Excursion; onPick: () => void }) {
+/** (V106a §6) La foto pequeña de una excursión: la de su página y, si no, la MISMA del carrusel de «Excursiones y actividades» (por id o por nombre). Sin foto, null (queda el icono). */
+export function fotoDeLaExcursion(excursion: Excursion, actividades: ActividadDeDestino[]): string | null {
+  if (excursion.page?.photoUrl) return excursion.page.photoUrl
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+  const nombre = norm(excursion.title)
+  const a = actividades.find((x) => x.foto && x.id === excursion.id) ?? actividades.find((x) => x.foto && norm(x.nombre) === nombre) ?? null
+  return a?.foto ?? null
+}
+
+function FilaExcursion({ excursion, onPick, foto }: { excursion: Excursion; onPick: () => void; foto: string | null }) {
   const mediaJornada = excursion.page?.halfDay ?? excursion.length === 'half-day'
-  const foto = excursion.page?.photoUrl ?? null
   return (
-    <button type="button" onClick={onPick} className="flex min-h-[52px] flex-none items-center gap-3 rounded-[18px] bg-white px-3 py-[9px] text-left" style={{ border: '1px solid rgba(181,138,46,.35)' }}>
-      <span className="relative flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full text-white" style={{ background: excursion.page?.color ?? 'oklch(0.58 0.12 60)' }}>
+    <button type="button" onClick={onPick} data-fila-excursion={foto ? 'foto' : 'icono'} className="flex min-h-[52px] flex-none items-center gap-3 rounded-[18px] bg-white px-3 py-[9px] text-left" style={{ border: '1px solid rgba(181,138,46,.35)' }}>
+      {/* (V106a §6) La foto pequeña de la excursión en vez del círculo marrón con la bolsa; sin foto, el icono de siempre. */}
+      <span className="relative flex h-11 w-11 flex-none items-center justify-center overflow-hidden text-white" style={{ borderRadius: foto ? 12 : 9999, background: excursion.page?.color ?? 'oklch(0.58 0.12 60)' }}>
         {foto ? <ImagenConFundido src={foto} fondo="transparent" loading="lazy" /> : <Icono nombre={ICONOS.excursion} size={20} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -57,7 +68,7 @@ function FilaExcursion({ excursion, onPick }: { excursion: Excursion; onPick: ()
 }
 
 /** «¿Qué excursión tienes?» (paso 1 de «Añadir una excursión»): las excursiones del destino; al elegir una, la hoja de la hora con «Hora de recogida». */
-function HojaQueExcursion({ excursions, onPick, onClose }: { excursions: Excursion[]; onPick: (excursion: Excursion) => void; onClose: () => void }) {
+function HojaQueExcursion({ excursions, actividades, onPick, onClose }: { excursions: Excursion[]; actividades: ActividadDeDestino[]; onPick: (excursion: Excursion) => void; onClose: () => void }) {
   return (
     <HojaAbajo titleId="hoja-que-excursion" onClose={onClose}>
       <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
@@ -68,7 +79,7 @@ function HojaQueExcursion({ excursions, onPick, onClose }: { excursions: Excursi
       </h2>
       <div className="mt-3.5 flex flex-col gap-1.5">
         {excursions.map((excursion) => (
-          <FilaExcursion key={excursion.id} excursion={excursion} onPick={() => onPick(excursion)} />
+          <FilaExcursion key={excursion.id} excursion={excursion} foto={fotoDeLaExcursion(excursion, actividades)} onPick={() => onPick(excursion)} />
         ))}
       </div>
     </HojaAbajo>
@@ -199,7 +210,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         })}
         {/* (V76, R5) La excursión por tu cuenta con su ferry, tren o autobús UNIDO: la ficha de la excursión y, dentro, un billete por reserva (ida y vuelta pueden ser dos). */}
         {soloConTransporte.map(({ day, excursion, unidas }) => (
-          <div key={excursion.id} data-excursion-unida={excursion.id} className="flex flex-col gap-3 rounded-[22px] p-3.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.4)' }}>
+          <div key={excursion.id} data-excursion-unida={excursion.id} className="flex flex-col gap-3 rounded-[22px] p-3.5" style={TARJETA_VERDE}>
             {/* (V89, R14 y R14b) La etiqueta «EXCURSIÓN», el nombre y el día en una línea, y sus billetes en filas pequeñas (QR, lápiz y papelera); el que falta, «Falta tu billete». */}
             <div className="flex flex-wrap items-center gap-2.5 px-0.5">
               <span data-excursion-unida-chip className="inline-flex h-6 flex-none items-center rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>EXCURSIÓN</span>
@@ -246,6 +257,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 claveDeAviso={reserva.id}
                 onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
                 reserva={reserva}
+                foto={excursion ? fotoDeLaExcursion(excursion, [...actividades, ...todas]) : null}
                 extra={reserva.noMueve ? <VolverExcursionARuta route={route} reserva={reserva} excursion={excursion} /> : undefined}
               />
               {/* (V76) Si además lleva ferry, tren o autobús unido, va dentro de su ficha, debajo. */}
@@ -269,7 +281,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         )}
         {info.excursions.length > 0 && (
           <button type="button" onClick={() => setLista(true)} data-ya-tengo-excursion className="zona-toque border-none bg-transparent p-0 text-center text-[12px] leading-[1.25] text-text/60">
-            {hayDiaDeExcursion ? '¿Ya tienes otra?' : '¿Ya tienes una?'} <span className="font-semibold text-text underline underline-offset-2">Añádela</span>
+            {hayDiaDeExcursion ? '¿Ya tienes otra?' : '¿Ya tienes una?'} <span style={ESTILO_ANADELA}>Añádela</span>
           </button>
         )}
           </>
@@ -279,6 +291,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
       {lista && (
         <HojaQueExcursion
           excursions={info.excursions}
+          actividades={[...actividades, ...todas]}
           onClose={() => setLista(false)}
           onPick={(excursion) => {
             setLista(false)

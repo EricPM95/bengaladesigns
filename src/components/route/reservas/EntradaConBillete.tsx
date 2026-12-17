@@ -6,7 +6,9 @@ import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { queEliminarEntrada } from '../../../lib/queEliminar'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
-import { CajaDia, CajaHora, TarjetaCrema, Trazo } from './PiezasDesignReservas'
+import { Trazo } from './PiezasDesignReservas'
+import { ReservaPlegable, useFotoDeLaEntrada } from './ReservaPlegable'
+import type { Stop } from '../../../lib/types'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
@@ -85,8 +87,6 @@ export const textoPersonas = (n: number) => `${n} ${n === 1 ? 'persona' : 'perso
 export function TarjetaEntradaDesign({
   chip,
   nombre,
-  diaRotulo,
-  diaGrande,
   hora,
   gente,
   precio,
@@ -108,7 +108,14 @@ export function TarjetaEntradaDesign({
   paraTodos,
   reserva,
   compradorId,
+  parada,
+  ciudad = '',
+  freeTour = false,
 }: {
+  /** (V106a §2) La parada de ese sitio (de ella sale la foto pequeña de la tarjeta cerrada), la ciudad y si es el Free Tour. */
+  parada?: Stop | null
+  ciudad?: string
+  freeTour?: boolean
   chip: string
   nombre: string
   diaRotulo: string
@@ -141,6 +148,7 @@ export function TarjetaEntradaDesign({
   reserva?: Pick<Reservation, 'refId' | 'paraQuien'>
   compradorId?: string | null
 }) {
+  const foto = useFotoDeLaEntrada(parada, nombre, ciudad, freeTour)
   const uso = useDocumentosDeLaEntrada(reserva ?? null, 'entrada', compradorId)
   const conDoc = uso.lista.filter((x) => docConCodigo(x.doc))
   // «Un QR por persona»: el mío primero y los demás deslizando; «un solo QR para todos»: uno, «ENTRADA PARA N».
@@ -171,32 +179,37 @@ export function TarjetaEntradaDesign({
   const personas = gente.length >= 2 ? gente.length : (billete?.personas ?? null)
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || accesoDeLaEntrada(nombre, hora) !== null
   return (
-    <TarjetaCrema datos={datos}>
-      <div className="flex items-start gap-2.5">
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <Etiqueta datos={{ 'data-entrada-chip': '1' }}>{chip}</Etiqueta>
-          <span data-entrada-nombre className="[overflow-wrap:anywhere]" style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>
-            {nombre}
-          </span>
-          {nota && (
-            <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
-              {nota}
-            </span>
-          )}
-        </span>
-        {/* (V45 §1) El icono del documento junto al lápiz: el QR gris con «+» si falta, dorado si está (al tocarlo, en grande). */}
-        {!soloVer && onLapizArriba && (
-          <span className="flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo} onAbrir={() => setAmpliado(docs[0] ?? null)} datos="entrada" />
+    <ReservaPlegable
+      datos={datos ?? 'entrada'}
+      nombreDatos={{ 'data-entrada-nombre': '' }}
+      foto={foto || null}
+      icono={freeTour ? 'free' : 'reservas'}
+      nombre={nombre}
+      linea={cuando}
+      iconos={(abrir) =>
+        !soloVer && onLapizArriba ? (
+          <>
+            {/* (V45 §1) El icono del documento junto al lápiz: el QR gris con «+» si falta, dorado si está (al tocarlo, en grande, directamente). */}
+            <IconoDeDocumento hay={conCodigo} onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="entrada" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar el sitio, el día y la hora" datos="entrada-arriba" />
             {onQuitar && <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la entrada" que={queEliminarEntrada(nombre)} datos="entrada" />}
-          </span>
-        )}
-      </div>
-      <div className="flex items-stretch gap-2.5">
-        <CajaDia rotulo={diaRotulo} grande={diaGrande} />
-        <CajaHora hora={hora} />
-      </div>
+          </>
+        ) : null
+      }
+      siempre={
+        <>
+          <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
+          {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+        </>
+      }
+    >
+      <Etiqueta datos={{ 'data-entrada-chip': '1' }}>{chip}</Etiqueta>
+      {nota && (
+        <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
+          {nota}
+        </span>
+      )}
       <div className="relative" data-seccion-datos="entrada">
         <DatosDeLaEntrada datos="entrada" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !soloVer) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
         {!soloVer && (conCodigo || localizador) && onLapizDatos && (
@@ -207,14 +220,11 @@ export function TarjetaEntradaDesign({
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>}
       </div>
       <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
-        <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
-        <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
         {conCodigo && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={onSubirVarias} />}
         {!conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
         {extra}
       </div>
-      {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
-    </TarjetaCrema>
+    </ReservaPlegable>
   )
 }
 

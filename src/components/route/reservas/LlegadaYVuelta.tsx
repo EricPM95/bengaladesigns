@@ -30,7 +30,7 @@ import { HojaDatosDelBillete } from './HojaDatosDelBillete'
 import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillete } from './TarjetaBillete'
 import { LapizDeReserva } from './BotonesDeReserva'
 import { useFlujoDelBillete } from './FlujoDelBillete'
-import { CajaDeDato, TARJETA_BLANCA } from './PiezasDesignReservas'
+import { CajaDeDato, TARJETA_BLANCA, TARJETA_ROSA, TARJETA_VERDE } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
 import { HojaPrecio } from './HojaPrecio'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
@@ -302,7 +302,7 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
   const coche = leg.mode === 'coche'
   if (leg.done && !coche) return <MitadConBillete rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
   return (
-    <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3 flex flex-col gap-1 rounded-[18px] px-3.5 pb-3.5 pt-3" style={TARJETA_BLANCA}>
+    <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3 flex flex-col gap-1 rounded-[18px] px-3.5 pb-3.5 pt-3" style={leg.done ? TARJETA_VERDE : !esIda ? TARJETA_ROSA /* (V106a §1) SOLO la vuelta que falta, rosa muy suave; la ida que falta, blanca */ : TARJETA_BLANCA}>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2">
           <span className="inline-flex h-6 items-center gap-1 rounded-full px-2.5" style={{ background: '#1C2230', color: '#F3D88F', font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>

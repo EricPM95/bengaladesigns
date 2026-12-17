@@ -187,6 +187,9 @@ async function parteNavegador(lanza) {
     debe(await ev("[...document.querySelectorAll('[data-blk^=\"extra-\"] [data-estado]')].every((e) => e.textContent === '1 guardado')"), `${NOM}·1-guardado`, 'cada bloque dice «1 guardado»')
     const nombres = await ev("[...document.querySelectorAll('[data-blk^=\"extra-\"]')].map((e) => e.innerText.split('\\n')[0].trim())")
     debe(nombres[0] === 'Ferry' && nombres[1] === 'Tren' && /Otras reservas/.test(nombres[2]), `${NOM}·nombres-bloques`, `nombres de los bloques (${nombres})`)
+    // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su «+ Sube tu billete».
+    await ev("document.querySelectorAll('[data-extra-id] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+    await a.esp(500)
     debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"]').innerText.includes('Sube tu billete') && document.querySelector('[data-extra-id="${otra.id}"]').innerText.includes('Sube tu reserva')`), `${NOM}·sube-billete`, 'primero se guarda, después se sube: la tarjeta lleva «+ Sube tu billete» / «Sube tu reserva»')
     debe((await contador()) === antes, `${NOM}·contador-igual`, `el contador «X de N reservas listas» no cambia con las extras (${antes} → ${await contador()})`)
     // El precio entra en los gastos.

@@ -15,7 +15,8 @@ import { Icono } from '../../ui/Icono'
 import { DORADO } from '../../ui/botonesOro'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, iconoDeMedio, ICONOS, INK, tituloBloqueStyle } from './BloqueReservas'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
-import { CajaDeDato, TARJETA_BLANCA } from './PiezasDesignReservas'
+import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
+import { ReservaPlegable } from './ReservaPlegable'
 import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBillete'
 
 /**
@@ -71,8 +72,127 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
     if (billete) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.id)
   }
   const horaGrande = { font: "400 38px/1 'Instrument Serif',serif" } as const
+  // (V106a §2) Cerrada al abrir el bloque, como las entradas; la que va unida a la llegada o a la vuelta (`rotulo`) se queda abierta, dentro de su tarjeta.
+  const cuerpo = (
+    <>
+        {reserva.returnTime ? (
+          <div className="flex items-center gap-2" data-extra-horas>
+            <span style={horaGrande} data-extra-hora-salida>
+              {reserva.time}
+            </span>
+            <span aria-hidden="true" className="h-0 min-w-2 flex-1" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }} />
+            <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1.5px solid #B58A2E', color: '#8E6820' }}>
+              <Icono nombre={iconoDelTipo(tipo)} size={15} />
+            </span>
+            <span aria-hidden="true" className="h-0 min-w-2 flex-1" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }} />
+            <span style={horaGrande} data-extra-hora-llegada>
+              {reserva.returnTime}
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3" data-extra-horas>
+            <span style={horaGrande} data-extra-hora-salida>
+              {reserva.time}
+            </span>
+          </div>
+        )}
+        {trayecto && (
+          <span data-extra-trayecto className="[overflow-wrap:anywhere]" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)', marginTop: -4 }}>
+            {trayecto}
+          </span>
+        )}
+  
+        {(reserva.compania || (!esOtra && reserva.origen) || asiento || localizador || reserva.precio) && (
+          <div className="grid grid-cols-2 gap-2" data-extra-datos style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
+            {reserva.compania && (
+              <CajaDeDato rotulo={tipo === 'ferry' ? 'NAVIERA' : 'COMPAÑÍA'} icono={{ d: D_CAJAS.compania }} datos="compania">
+                {reserva.compania}
+              </CajaDeDato>
+            )}
+            {!esOtra && reserva.origen && (
+              <CajaDeDato rotulo={tipo === 'ferry' ? 'PUERTO' : 'ESTACIÓN'} icono={{ d: D_CAJAS.estacion }} datos="estacion">
+                {reserva.origen}
+              </CajaDeDato>
+            )}
+            {asiento && (
+              <CajaDeDato rotulo="ASIENTO" icono={{ d: D_CAJAS.asiento }} datos="asiento">
+                {asiento}
+              </CajaDeDato>
+            )}
+            {localizador && (
+              <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_CAJAS.localizador }} datos="localizador">
+                {localizador.toUpperCase()}
+              </CajaDeDato>
+            )}
+            {reserva.precio && (
+              <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
+                {precioEnVista(reserva.precio)}
+              </CajaDeDato>
+            )}
+          </div>
+        )}
+  
+        {conCodigo && billete?.codigo ? (
+          <>
+            <div aria-hidden="true" className="relative -mx-4 h-0" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }}>
+              <span className="absolute -left-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
+              <span className="absolute -right-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
+            </div>
+            <div data-extra-codigo className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
+              <button type="button" onClick={() => setAmpliado(true)} aria-label="Ampliar el código" className="flex-none rounded-[14px] border-none bg-white p-2">
+                <ImagenDelCodigo codigo={billete.codigo} tam={84} />
+              </button>
+              <span className="flex min-w-0 flex-1 flex-col gap-2">
+                <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
+                <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
+                <button type="button" onClick={() => setAmpliado(true)} className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
+                  Ampliar
+                </button>
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-col gap-2" style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
+            <BotonAnadirDocumento estilo="borde" texto={leyendo ? 'Leyendo tu billete…' : esOtra ? 'Sube tu reserva' : 'Sube tu billete'} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
+            {error && (
+              <span role="status" data-extra-error className="text-center text-[12.5px] leading-snug text-accent-red">
+                {error}
+              </span>
+            )}
+          </div>
+        )}
+    </>
+  )
+  const archivoOculto = <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={(e) => void alElegir(e.target.files?.[0])} />
+  if (!rotulo) {
+    return (
+      <ReservaPlegable
+        datos={`extra-${tipo}`}
+        atributos={{ 'data-extra-tarjeta': tipo, 'data-extra-id': reserva.id }}
+        nombreDatos={{ 'data-extra-nombre': '' }}
+        foto={null}
+        icono={iconoDelTipo(tipo)}
+        nombre={reserva.name}
+        linea={`${dia} · ${reserva.time}`}
+        iconos={(abrir) => (
+          <>
+            <IconoDeDocumento hay={Boolean(conCodigo)} tipo={esOtra ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} onAnadir={abrir} datos={`extra-${tipo}`} />
+            <LapizDeReserva onClick={() => abrirFormulario(tipo, reserva.id)} etiqueta={`Cambiar ${esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`}`} datos={`extra-${tipo}`} />
+            <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`}`} que={queEliminarReservaExtra(reserva)} datos={`extra-${tipo}`} />
+          </>
+        )}
+        siempre={<>{archivoOculto}{ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}</>}
+      >
+        <span data-extra-cabecera className="inline-flex h-6 flex-none items-center gap-1.5 self-start rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
+          <Icono nombre={iconoDelTipo(tipo)} size={12} />
+          {rotuloDeLaTarjetaExtra(tipo).replace(/^OTRA RESERVA$/, 'OTRA')}
+        </span>
+        {cuerpo}
+      </ReservaPlegable>
+    )
+  }
   return (
-    <div data-extra-tarjeta={tipo} data-extra-id={reserva.id} className="flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={TARJETA_BLANCA}>
+    <div data-extra-tarjeta={tipo} data-extra-id={reserva.id} className="flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={TARJETA_VERDE}>
       <div className="flex items-center gap-2.5" data-extra-cabecera>
         <span className="inline-flex h-6 flex-none items-center gap-1.5 rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
           <Icono nombre={iconoDelTipo(tipo)} size={12} />
@@ -96,93 +216,8 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
         </span>
       )}
 
-      {reserva.returnTime ? (
-        <div className="flex items-center gap-2" data-extra-horas>
-          <span style={horaGrande} data-extra-hora-salida>
-            {reserva.time}
-          </span>
-          <span aria-hidden="true" className="h-0 min-w-2 flex-1" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }} />
-          <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1.5px solid #B58A2E', color: '#8E6820' }}>
-            <Icono nombre={iconoDelTipo(tipo)} size={15} />
-          </span>
-          <span aria-hidden="true" className="h-0 min-w-2 flex-1" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }} />
-          <span style={horaGrande} data-extra-hora-llegada>
-            {reserva.returnTime}
-          </span>
-        </div>
-      ) : (
-        <div className="flex items-center gap-3" data-extra-horas>
-          <span style={horaGrande} data-extra-hora-salida>
-            {reserva.time}
-          </span>
-        </div>
-      )}
-      {trayecto && (
-        <span data-extra-trayecto className="[overflow-wrap:anywhere]" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)', marginTop: -4 }}>
-          {trayecto}
-        </span>
-      )}
-
-      {(reserva.compania || (!esOtra && reserva.origen) || asiento || localizador || reserva.precio) && (
-        <div className="grid grid-cols-2 gap-2" data-extra-datos style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
-          {reserva.compania && (
-            <CajaDeDato rotulo={tipo === 'ferry' ? 'NAVIERA' : 'COMPAÑÍA'} icono={{ d: D_CAJAS.compania }} datos="compania">
-              {reserva.compania}
-            </CajaDeDato>
-          )}
-          {!esOtra && reserva.origen && (
-            <CajaDeDato rotulo={tipo === 'ferry' ? 'PUERTO' : 'ESTACIÓN'} icono={{ d: D_CAJAS.estacion }} datos="estacion">
-              {reserva.origen}
-            </CajaDeDato>
-          )}
-          {asiento && (
-            <CajaDeDato rotulo="ASIENTO" icono={{ d: D_CAJAS.asiento }} datos="asiento">
-              {asiento}
-            </CajaDeDato>
-          )}
-          {localizador && (
-            <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_CAJAS.localizador }} datos="localizador">
-              {localizador.toUpperCase()}
-            </CajaDeDato>
-          )}
-          {reserva.precio && (
-            <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-              {precioEnVista(reserva.precio)}
-            </CajaDeDato>
-          )}
-        </div>
-      )}
-
-      {conCodigo && billete?.codigo ? (
-        <>
-          <div aria-hidden="true" className="relative -mx-4 h-0" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }}>
-            <span className="absolute -left-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-            <span className="absolute -right-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-          </div>
-          <div data-extra-codigo className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
-            <button type="button" onClick={() => setAmpliado(true)} aria-label="Ampliar el código" className="flex-none rounded-[14px] border-none bg-white p-2">
-              <ImagenDelCodigo codigo={billete.codigo} tam={84} />
-            </button>
-            <span className="flex min-w-0 flex-1 flex-col gap-2">
-              <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
-              <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
-              <button type="button" onClick={() => setAmpliado(true)} className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
-                Ampliar
-              </button>
-            </span>
-          </div>
-        </>
-      ) : (
-        <div className="flex flex-col gap-2" style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
-          <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={(e) => void alElegir(e.target.files?.[0])} />
-          <BotonAnadirDocumento estilo="borde" texto={leyendo ? 'Leyendo tu billete…' : esOtra ? 'Sube tu reserva' : 'Sube tu billete'} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
-          {error && (
-            <span role="status" data-extra-error className="text-center text-[12.5px] leading-snug text-accent-red">
-              {error}
-            </span>
-          )}
-        </div>
-      )}
+      {archivoOculto}
+      {cuerpo}
       {ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}
     </div>
   )

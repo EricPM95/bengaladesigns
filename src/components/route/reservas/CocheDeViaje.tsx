@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useExploreAperturaStore } from '../../../store/useExploreAperturaStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
@@ -162,7 +163,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
             {rentalBooking && (
               <>
                 {/* (V75 §5) Los iconos de la tarjeta guardada arriba a la derecha: el icono de la reserva (dorado si tiene su código de reserva; gris con «+» si falta; el coche no guarda un archivo, así que tocarlo abre la hoja de los datos), el lápiz y la papelera. */}
-                <div className="-my-1.5 flex items-center gap-2" data-coche-reserva-fila>
+                <div className="flex items-center gap-2 rounded-[18px] px-3.5 py-2" style={TARJETA_VERDE /* (V106a §1) lo reservado, en verde muy suave */} data-coche-reserva-fila>
                   <span data-coche-reserva className="min-w-0 flex-1" style={{ font: "500 14px/1.4 'Geist'", color: 'rgba(28,34,48,.8)' }}>
                     {[rentalBooking.provider, rentalBooking.coche, precioGuardado(rentalBooking) ? precioEnVista(precioGuardado(rentalBooking) as Importe) : null].filter(Boolean).join(' · ')}
                   </span>

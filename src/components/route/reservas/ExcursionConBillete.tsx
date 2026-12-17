@@ -10,7 +10,8 @@ import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { HojaAbajo } from './HojaAbajo'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarExcursion } from '../../../lib/queEliminar'
-import { CajaDeDato, CajaDia, CajaHora, TarjetaCrema, Trazo } from './PiezasDesignReservas'
+import { CajaDeDato, Trazo } from './PiezasDesignReservas'
+import { ReservaPlegable } from './ReservaPlegable'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
@@ -85,8 +86,6 @@ export function BotonAnadirExcursion({ onLeida, año, datos = 'excursion-anadir'
 export function TarjetaExcursionDesign({
   chip,
   nombre,
-  diaRotulo,
-  diaGrande,
   hora,
   gente,
   precio,
@@ -108,7 +107,10 @@ export function TarjetaExcursionDesign({
   paraTodos,
   reserva,
   compradorId,
+  foto = null,
 }: {
+  /** (V106a §2) La foto pequeña de la tarjeta cerrada: la de la excursión en el carrusel. Sin ella, el icono. */
+  foto?: string | null
   chip: string
   nombre: string
   diaRotulo: string
@@ -171,33 +173,38 @@ export function TarjetaExcursionDesign({
   const personas = gente.length >= 2 ? gente.length : personasEscritas
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || Boolean(puntoEncuentro) || accesoDeLaEntrada(nombre, hora) !== null
   return (
-    <TarjetaCrema datos="excursion">
-      <div className="flex items-start gap-2.5">
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="inline-flex h-[22px] items-center self-start whitespace-nowrap rounded-full px-[9px]" data-excursion-chip style={{ background: '#F3E3B2', color: '#6E5018', font: "600 10.5px 'Geist'" }}>
-            {chip}
-          </span>
-          <span data-excursion-nombre className="[overflow-wrap:anywhere]" style={{ font: "400 28px/1.05 'Instrument Serif',serif" }}>
-            {nombre}
-          </span>
-          {nota && (
-            <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
-              {nota}
-            </span>
-          )}
-        </span>
-        {onLapizArriba && (
-          <span className="flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo} tipo="reserva" onAbrir={() => setAmpliado(docs[0] ?? null)} datos="excursion" />
+    <ReservaPlegable
+      datos="excursion"
+      nombreDatos={{ 'data-excursion-nombre': '' }}
+      foto={foto}
+      icono="excursion"
+      nombre={nombre}
+      linea={cuando}
+      iconos={(abrir) =>
+        onLapizArriba ? (
+          <>
+            <IconoDeDocumento hay={conCodigo} tipo="reserva" onAbrir={() => setAmpliado(docs[0] ?? null)} onAnadir={abrir} datos="excursion" />
             <LapizDeReserva onClick={onLapizArriba} etiqueta="Cambiar la excursión, el día y la hora" datos="excursion-arriba" />
             {onQuitar && <PapeleraRoja onClick={onQuitar} etiqueta="Quitar la excursión" que={queEliminarExcursion(nombre)} datos="excursion" />}
-          </span>
-        )}
-      </div>
-      <div className="flex items-stretch gap-2.5">
-        <CajaDia rotulo={diaRotulo} grande={diaGrande} />
-        <CajaHora hora={hora} />
-      </div>
+          </>
+        ) : null
+      }
+      siempre={
+        <>
+          <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
+          {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+        </>
+      }
+    >
+      <span className="inline-flex h-[22px] items-center self-start whitespace-nowrap rounded-full px-[9px]" data-excursion-chip style={{ background: '#F3E3B2', color: '#6E5018', font: "600 10.5px 'Geist'" }}>
+        {chip}
+      </span>
+      {nota && (
+        <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
+          {nota}
+        </span>
+      )}
       <div className="relative flex flex-col gap-2" data-seccion-datos="excursion">
         <DatosDeLaEntrada rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !compro) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
         {/* (V49) El punto de encuentro solo sale si es verdad (lo escribió el viajero o viene del documento). */}
@@ -216,15 +223,12 @@ export function TarjetaExcursionDesign({
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es, cuánto ha costado y dónde es el punto de encuentro.</span>}
       </div>
       <div data-excursion-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
-        <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
-        <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
         {conCodigo && <BloqueDelCodigo datos="excursion" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={onSubirVarias} />}
         {!conCodigo && <BotonAnadirExcursion borde onLeida={onLeida} año={año} datos="excursion-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
         <BotonComoLlegarPuntoDeEncuentro punto={puntoEncuentro} ciudad={ciudad} />
         {extra}
       </div>
-      {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
-    </TarjetaCrema>
+    </ReservaPlegable>
   )
 }
 
