@@ -19,5 +19,7 @@
   "_precio_maximo_creible_eur": "El sandbox da 16500 € como precio 'desde' de los Museos Vaticanos (en su calendario cuesta 79 €). Un precio por encima de esto se descarta y se usa el del calendario; si tampoco, el de nuestros datos.",
   "dias_del_calendario": 60,
   "idioma": "es",
-  "moneda": "EUR"
+  "moneda": "EUR",
+  "monedas_admitidas": ["EUR", "USD", "MXN", "GBP", "ARS", "COP", "CLP", "BRL", "PEN"],
+  "_monedas_admitidas": "Las monedas que el calendario del sandbox admite (certificación V108a, 17-dic); con otra da «Currency not found» y se pide EUR. Se repasa con scripts/civitatis/certificacion.mjs."
 }

@@ -16,6 +16,10 @@ export interface HoraDeInicio {
   estado: EstadoDeHora
   /** Lo de debajo de la hora («Te la recomendamos», «Quedan 3», «Agotado», «No llegas»); null si no dice nada. */
   texto: string | null
+  /** (V108a) Precio de esa hora (del calendario) y el de antes si hay descuento; `moneda` es la de esos números. */
+  precio?: number | null
+  original?: number | null
+  moneda?: string | null
 }
 
 const aMin = (hhmm: string): number | null => {
@@ -40,6 +44,7 @@ export function horasDeInicio(datos: {
   /** El día de llegada: desde cuándo está libre (minutos); null en los demás días. */
   utilMin?: number | null
   propia?: string | null
+  moneda?: string | null
 }): HoraDeInicio[] {
   const libres = datos.libres
   const base = libres ? [...new Set([...(datos.delViaje ?? []).map(normal), ...libres.map((h) => normal(h.hora))])] : [...FREE_TOUR_HOURS]
@@ -52,7 +57,8 @@ export function horasDeInicio(datos: {
     if (libres && !libre && hora !== propia) return { hora, estado: 'agotada', texto: 'Agotado' }
     if (datos.recomendada && normal(datos.recomendada) === hora) return { hora, estado: 'recomendada', texto: 'Te la recomendamos' }
     const quedan = libre ? quedanPlazas(libre.plazas, libre.aviso) : null
-    return quedan ? { hora, estado: 'pocas', texto: quedan } : { hora, estado: 'libre', texto: null }
+    const precios = libre ? { precio: libre.precio ?? null, original: libre.original ?? null, moneda: datos.moneda ?? null } : {}
+    return quedan ? { hora, estado: 'pocas', texto: quedan, ...precios } : { hora, estado: 'libre', texto: null, ...precios }
   })
 }
 

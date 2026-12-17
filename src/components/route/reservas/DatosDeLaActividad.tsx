@@ -8,7 +8,7 @@ import type { DatosDeActividad } from '../../../lib/types'
  * línea nombra a la empresa. Provisional hasta que Design dibuje la suya.
  */
 
-const euros = (n: number) => precioTiendaEnVista(n)
+const euros = (n: number, moneda?: string | null) => precioTiendaEnVista(n, moneda ?? undefined)
 
 export function DatosDeLaActividad({ datos }: { datos: DatosDeActividad }) {
   useMonedaViajero() // (10N7)
@@ -30,10 +30,12 @@ export function DatosDeLaActividad({ datos }: { datos: DatosDeActividad }) {
         {datos.opiniones != null && <span data-opiniones>{datos.opiniones.toLocaleString('es-ES')} opiniones</span>}
         {datos.original != null && datos.desde != null && (
           <span className="text-text/50 line-through" data-precio-original>
-            {euros(datos.original)}
+            {euros(datos.original, datos.moneda)}
           </span>
         )}
         {datos.gratis && <span className="font-semibold text-text">Gratis</span>}
+        {datos.esGrupo && <span data-precio-grupo>Precio por grupo</span>}
+        {datos.precioDinamico && !datos.gratis && <span data-precio-dinamico>El precio cambia según el día y la hora</span>}
       </div>
       {filas.map((fila) => (
         <p key={fila.etiqueta} className="m-0 text-[13px] leading-[1.45] text-text/72">

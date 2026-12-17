@@ -87,7 +87,7 @@ export function precioDeLaEntrada(entrada: StopEntrada): string | null {
   if (entrada.civitatis?.gratis) return 'Gratis'
   const importe = entrada.civitatis?.desde ?? entrada.desde
   if (importe == null) return null
-  const texto = precioTiendaEnVista(importe)
+  const texto = precioTiendaEnVista(importe, entrada.civitatis?.moneda ?? undefined)
   return precioConNumero(texto) ? `desde ${texto}` : null
 }
 
@@ -186,6 +186,8 @@ export function EntradaDeLaFicha({
   const enlaceMapa = enlaceAlPuntoDeEncuentro(c?.puntoDeEncuentro ?? null)
   const nota = c?.valoracion != null ? c.valoracion.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null
   const precioGrande = precio ? precio.replace(/^desde /, '') : null
+  // (V108a) Si el precio de antes es mayor, se enseña tachado; si la actividad es de grupo, se dice «por grupo»; el precio con día y hora variables siempre lleva «desde».
+  const precioDeAntes = c && c.original != null && c.desde != null && c.original > c.desde && precioConNumero(precioTiendaEnVista(c.original, c.moneda ?? undefined)) ? precioTiendaEnVista(c.original, c.moneda ?? undefined) : null
   const conDesde = Boolean(precio && precio.startsWith('desde '))
   const incluye = c ? c.incluye.slice(0, 5).map((linea) => limpiarImportes(linea)) : entrada.incluye ? [limpiarImportes(entrada.incluye)] : []
   const condiciones = condicionesDeLaEntrada(c?.cancelacion, c?.reservarHasta)
@@ -201,7 +203,9 @@ export function EntradaDeLaFicha({
   const precioEnLinea = precioGrande && (
     <span style={{ display: 'flex', flex: 'none', alignItems: 'baseline', gap: 4, marginLeft: 'auto' }}>
       {conDesde && <span style={{ font: "500 11.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>desde</span>}
+      {precioDeAntes && <s data-precio-original style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.45)', whiteSpace: 'nowrap' }}>{precioDeAntes}</s>}
       <span data-precio-entrada style={{ font: "400 24px/1 'Instrument Serif',serif", color: '#1C2230', whiteSpace: 'nowrap' }}>{precioGrande}</span>
+      {c?.esGrupo && <span data-precio-grupo style={{ font: "500 11.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>por grupo</span>}
     </span>
   )
   return (

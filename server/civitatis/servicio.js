@@ -50,6 +50,11 @@ export function crearServicioCivitatis(opciones = {}) {
   const ttl = (que) => ttlConTope(ajustes.ttl_segundos?.[que] ?? 3600) // (tope duro de 4 h: lo pidió el proveedor el 19-oct)
   const lang = ajustes.idioma ?? 'es'
   const moneda = ajustes.moneda ?? 'EUR'
+  // (V108a) La moneda del viajero se pide a Civitatis TAL CUAL (`currency`), si es una de las que admite (ajustes › monedas_admitidas; el resto da «Currency not found»). Si no, la de siempre (EUR) y la app convierte.
+  const monedaDe = (pedida) => {
+    const m = String(pedida ?? '').trim().toUpperCase()
+    return /^[A-Z]{3}$/.test(m) && (ajustes.monedas_admitidas ?? [moneda]).includes(m) ? m : moneda
+  }
   const apagada = { ok: false, motivo: 'apagada' }
   /** ¿Puede ESTA petición usar la API? Por defecto, lo que diga `activa`; con la API solo para admin, el servidor mira el email del usuario (ver permiso.js). Nunca lanza. */
   const permitida = async (req) => {
@@ -66,39 +71,41 @@ export function crearServicioCivitatis(opciones = {}) {
   const pedirCacheado = (clave, que, ruta, peticion, fresco = false) => cache.obtener(clave, ttl(que), () => cliente.pedir(ruta, peticion), { fresco })
 
   /** La actividad entera, ya mapeada. Si la actividad no da un precio creíble, se mira el calendario más corto para tener uno. */
-  async function actividad(id, { fresco = false } = {}) {
+  async function actividad(id, { fresco = false, moneda: monedaPedida = null } = {}) {
     if (!activa) return apagada
-    const r = await pedirCacheado(`act:${id}:${lang}:${moneda}`, 'actividad', `/activities/${id}`, { consulta: { lang, currency: moneda } }, fresco)
+    const mon = monedaDe(monedaPedida)
+    const r = await pedirCacheado(`act:${id}:${lang}:${mon}`, 'actividad', `/activities/${id}`, { consulta: { lang, currency: mon } }, fresco)
     if (!r.ok) return r
     let ficha = fichaDeActividad(r.datos, opcionesDePrecio)
     if (!ficha) return { ok: false, motivo: 'respuesta_rara' }
     if (ficha.desde == null && !ficha.gratis) {
       const hoy = new Date(ahora()).toISOString().slice(0, 10)
-      const cal = await calendario(id, hoy, fechaMas(hoy, 30))
+      const cal = await calendario(id, hoy, fechaMas(hoy, 30), { moneda: mon })
       if (cal.ok) ficha = fichaDeActividad(r.datos, { ...opcionesDePrecio, calendarioMinimo: precioMinimoDelCalendario(cal.datos) })
     }
     return { ok: true, datos: ficha, viejo: r.viejo === true }
   }
 
   /** El calendario en bruto de una actividad entre dos fechas. */
-  async function calendario(id, desde, hasta, { fresco = false } = {}) {
+  async function calendario(id, desde, hasta, { fresco = false, moneda: monedaPedida = null } = {}) {
     if (!activa) return apagada
     if (!esFecha(desde) || !esFecha(hasta)) return { ok: false, motivo: 'fechas_malas' }
-    return pedirCacheado(`cal:${id}:${desde}:${hasta}:${moneda}`, 'calendario', `/calendar/activities/${id}`, { consulta: { dateFrom: desde, dateTo: hasta, currency: moneda } }, fresco)
+    const mon = monedaDe(monedaPedida)
+    return pedirCacheado(`cal:${id}:${desde}:${hasta}:${mon}`, 'calendario', `/calendar/activities/${id}`, { consulta: { dateFrom: desde, dateTo: hasta, currency: mon } }, fresco)
   }
 
   /** Las horas libres de una actividad un día. `fresco`: sin la caché (al abrir el selector de hora). */
-  async function horasLibres(id, fecha, { fresco = false } = {}) {
+  async function horasLibres(id, fecha, { fresco = false, moneda: monedaPedida = null } = {}) {
     if (!activa) return apagada
-    const r = await calendario(id, fecha, fecha, { fresco })
+    const r = await calendario(id, fecha, fecha, { fresco, moneda: monedaPedida })
     if (!r.ok) return r
     return { ok: true, datos: horasParaLaApp(r.datos, fecha, ajustes.plazas), viejo: r.viejo === true }
   }
 
   /** Las horas del Free Tour de un rango de días: { 'AAAA-MM-DD': [{ hora, plazas, aviso }] } (los días sin hora libre, con []). */
-  async function freeTourHoras(id, desde, hasta, { fresco = false } = {}) {
+  async function freeTourHoras(id, desde, hasta, { fresco = false, moneda: monedaPedida = null } = {}) {
     if (!activa) return apagada
-    const r = await calendario(id, desde, hasta, { fresco })
+    const r = await calendario(id, desde, hasta, { fresco, moneda: monedaPedida })
     if (!r.ok) return r
     const dias = {}
     let dia = desde
@@ -110,10 +117,10 @@ export function crearServicioCivitatis(opciones = {}) {
   }
 
   /** Las horas libres de cada día de un rango (la hora recomendada de la ficha): { conHorasFijas, dias: { 'AAAA-MM-DD': { sinPlazas, horas } } }. Un rango de más de 60 días no se pide. */
-  async function horasEnRango(id, desde, hasta, { fresco = false } = {}) {
+  async function horasEnRango(id, desde, hasta, { fresco = false, moneda: monedaPedida = null } = {}) {
     if (!activa) return apagada
     if (!esFecha(desde) || !esFecha(hasta) || desde > hasta || fechaMas(desde, 60) < hasta) return { ok: false, motivo: 'fechas_malas' }
-    const r = await calendario(id, desde, hasta, { fresco })
+    const r = await calendario(id, desde, hasta, { fresco, moneda: monedaPedida })
     if (!r.ok) return r
     const dias = {}
     for (let dia = desde, i = 0; i < 70 && dia <= hasta; i++, dia = fechaMas(dia, 1)) {

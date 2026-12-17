@@ -1,11 +1,13 @@
 import type { HoraDeInicio } from '../../../lib/horasDeInicio'
 import { sePuedeElegir } from '../../../lib/horasDeInicio'
+import { precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
 
 /**
  * (V69, apartado 4; Design «Free Tour Hora» H1-H3) «HORA DE INICIO»: las horas en botones, 3 por fila. La recomendada, con el borde verde y «Te la recomendamos»; «Quedan 3» en ámbar; las agotadas y las de «No llegas», tachadas en gris y sin poder pulsarse;
  * la elegida, en azul oscuro con la hora dorada. Los colores y medidas son los del dibujo (botón de 64 px, esquinas de 16).
  */
 export function HorasDeInicio({ horas, elegida, onElegir }: { horas: HoraDeInicio[]; elegida: string | null; onElegir: (hora: string) => void }) {
+  useMonedaViajero() // (V108a) los precios de las horas se repintan al cambiar la moneda
   return (
     <div data-horas-de-inicio className="grid grid-cols-3 gap-2" role="group" aria-label="Hora de inicio">
       {horas.map((h) => {
@@ -35,6 +37,16 @@ export function HorasDeInicio({ horas, elegida, onElegir }: { horas: HoraDeInici
             <span className="text-[17px] font-bold" style={{ color: estilo.color, textDecoration: apagada ? 'line-through' : 'none' }}>
               {h.hora}
             </span>
+            {h.precio != null && puede && (
+              <span data-hora-precio className="text-[11.5px] font-semibold leading-[1.2]" style={{ color: estilo.sub }}>
+                {h.original != null && h.original > h.precio && (
+                  <s data-hora-precio-original className="mr-1 font-medium opacity-60">
+                    {precioTiendaEnVista(h.original, h.moneda ?? undefined)}
+                  </s>
+                )}
+                {precioTiendaEnVista(h.precio, h.moneda ?? undefined)}
+              </span>
+            )}
             {h.texto && (
               <span className="text-center text-[10.5px] font-semibold leading-[1.2]" style={{ color: estilo.sub }}>
                 {h.texto}

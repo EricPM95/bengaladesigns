@@ -262,6 +262,11 @@ export interface DatosDeActividad {
   puntoDeEncuentro: { texto: string | null; lat: number | null; lng: number | null } | null
   idiomas: string[]
   url: string | null
+  /** (V108a) `isCategoryPaxGroup`: el precio es por grupo, no por persona. */
+  esGrupo?: boolean
+  /** (V108a) `hasDynamicPrice`: el precio cambia según el día y la hora; el «desde» no es el final. */
+  precioDinamico?: boolean
+  minPasajeros?: number | null
 }
 
 /** (LZ2a) Un punto de un trayecto en coche. */

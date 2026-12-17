@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabaseClient'
+import { monedaDeVista } from './moneda'
 
 /**
  * LA API DE CONSULTA EN LA APP (parte 1, sandbox). Todo detrás de un interruptor, apagado en producción: con él apagado la app es la de hoy (nuestros datos y nuestros enlaces).
@@ -56,12 +57,20 @@ export interface HoraLibre {
   hora: string
   plazas: number | null
   aviso: string | null
+  /** (V108a) El precio de esa hora, del CALENDARIO (adulto más barato), en `moneda` del día; y el de antes si hay descuento (se tacha). */
+  precio?: number | null
+  original?: number | null
 }
 export interface HorasDelDia {
   fecha: string
   /** El día no tiene ninguna hora libre. */
   sinPlazas: boolean
   horas: HoraLibre[]
+  /** (V108a) `hasHours` falso: solo se elige el día (sin horas). */
+  conHoras?: boolean
+  moneda?: string | null
+  precioDia?: number | null
+  originalDia?: number | null
 }
 
 export type EstadoDeHoras = { estado: 'apagado' } | { estado: 'cargando' } | { estado: 'sin_datos' } | { estado: 'ok'; datos: HorasDelDia }
@@ -103,7 +112,7 @@ export function useHorasLibres(lugar: string | null, fecha: string | null, desti
   useEffect(() => {
     if (!activo || !lugar || !fecha || !clave) return undefined
     let cancelado = false
-    const consulta = new URLSearchParams({ lugar, fecha, destino, fresco: '1' })
+    const consulta = new URLSearchParams({ lugar, fecha, destino, fresco: '1', moneda: monedaDeVista() })
     cabecerasConSesion()
       .then((headers) => fetch(`/api/civitatis/horas?${consulta.toString()}`, { headers }))
       .then((r) => (r.ok ? r.json() : null))
@@ -130,7 +139,7 @@ export function useHorasDelFreeTour(desde: string | null, hasta: string | null, 
     if (!activo || !desde || !hasta || !clave) return undefined
     let cancelado = false
     cabecerasConSesion()
-      .then((headers) => fetch(`/api/civitatis/free-tour?${new URLSearchParams({ desde, hasta, destino, fresco: '1' }).toString()}`, { headers }))
+      .then((headers) => fetch(`/api/civitatis/free-tour?${new URLSearchParams({ desde, hasta, destino, fresco: '1', moneda: monedaDeVista() }).toString()}`, { headers }))
       .then((r) => (r.ok ? r.json() : null))
       .then((cuerpo: { ok?: boolean; datos?: { dias?: Record<string, HoraLibre[]> } } | null) => {
         if (!cancelado) setResultado({ clave, dias: cuerpo?.ok && cuerpo.datos?.dias ? cuerpo.datos.dias : null })
@@ -151,6 +160,11 @@ export interface ActividadCerca {
   nombre: string
   gratis: boolean
   desde: number | null
+  /** (V108a) El precio de antes (se tacha) y la moneda en que vienen los precios. */
+  original?: number | null
+  moneda?: string | null
+  esGrupo?: boolean
+  precioDinamico?: boolean
   valoracion: number | null
   opiniones: number | null
   foto: string | null
@@ -195,7 +209,9 @@ export interface HorasEnRango {
   actividadId: number
   /** La actividad trabaja con horas fijas (si no, no hay hora que recomendar). */
   conHorasFijas: boolean
-  dias: Record<string, { sinPlazas: boolean; horas: HoraLibre[] }>
+  dias: Record<string, { sinPlazas: boolean; horas: HoraLibre[]; conHoras?: boolean; precioDia?: number | null; originalDia?: number | null }>
+  /** (V108a) La moneda en que vienen los precios (la pedida a Civitatis tal cual). */
+  moneda?: string | null
 }
 
 const aMinutos = (hhmm: string): number | null => {
@@ -314,7 +330,7 @@ export function useHorasEnRango(lugar: string | null, desde: string | null, hast
     if (!activo || !lugar || !desde || !hasta || !clave) return undefined
     let cancelado = false
     cabecerasConSesion()
-      .then((headers) => fetch(`/api/civitatis/horas-rango?${new URLSearchParams({ lugar, desde, hasta, destino, fresco: '1' }).toString()}`, { headers }))
+      .then((headers) => fetch(`/api/civitatis/horas-rango?${new URLSearchParams({ lugar, desde, hasta, destino, fresco: '1', moneda: monedaDeVista() }).toString()}`, { headers }))
       .then((r) => (r.ok ? r.json() : null))
       .then((cuerpo: { ok?: boolean; datos?: HorasEnRango } | null) => {
         if (!cancelado) setResultado({ clave, datos: cuerpo?.ok && cuerpo.datos?.dias ? cuerpo.datos : null })

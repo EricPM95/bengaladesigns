@@ -25,6 +25,7 @@ import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { AVISO_DISPONIBILIDAD, AVISO_DISPONIBILIDAD_RESERVAR, horasDeLaRueda, useHorarioDeEntrada } from '../../../lib/horarioDeEntrada'
 import { FREE_TOUR_RUEDA } from '../../../lib/freeTourHoras'
+import { precioTiendaEnVista } from '../../../lib/moneda'
 import { avisoDeLaHora, civitatisActiva, recomendarHora, ruedaConHorasLibres, useHorasEnRango, useHorasLibres } from '../../../lib/civitatis'
 import { HojaMoverDias, tarjetasDeLosDias } from './HojaMoverDias'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
@@ -452,6 +453,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       recomendada: rec && rec.tipo === 'hora' && rec.dia === fields.dateIso ? rec.hora : null,
       utilMin: esDiaDeLaLlegada ? llegadaUtil.utilMin : null,
       propia: existing?.time ?? horaLeida ?? null,
+      moneda: rangoDeHoras?.moneda ?? null,
     }).filter((h) => sePuedeGuardar(h.hora))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conBotones, diaAgotado, diaDelRango, usaRango, rangoDeHoras, fields.dateIso, resolvedDay?.id, esDiaDeLaLlegada, llegadaUtil.utilMin, existing?.time, horaLeida])
@@ -472,6 +474,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     return filtrando ? ruedaConHorasLibres(base, horasDelDia, propia) : base
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entryHours, filtrando, horasDelDia, horaLeida])
+  // (V108a) `hasHours` falso (entrada de todo el día): solo se elige el día; la hora de la ruta se guarda sola y no se pregunta.
+  const soloElDia = civitatisActiva() && modoReservar && !isExcursion && !conBotones && horasDelDia?.conHoras === false
   const pickupItems = useMemo(() => {
     const out: string[] = []
     for (let m = 300; m <= 660; m += 5) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`)
@@ -493,6 +497,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     return wheelItems.reduce((best, item) => (Math.abs(asMin(item) - wanted) < Math.abs(asMin(best) - wanted) ? item : best), wheelItems[0])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wheelItems, isExcursion, resolvedDay?.id, pickupItems])
+
+  useEffect(() => {
+    if (soloElDia && !validTime && horaDePartida) setFields((previous) => ({ ...previous, time: horaDePartida }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [soloElDia, validTime, horaDePartida])
 
   const [plan, setPlan] = useState<ReservationPlan | null>(null)
   // La respuesta del servidor para esta hora y este día aún no ha llegado: no se guarda hasta entonces (la hoja de «mover el día» y la regla 17 salen con ella).
@@ -933,7 +942,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   </div>
                 )
               )}
-              {!conBotones && (
+              {!conBotones && !soloElDia && (
               <div className="mt-3.5" data-hora-de-la-hoja>
                 <CampoDeHora
                   valor={validTime ? fields.time : null}
@@ -953,6 +962,22 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   {horasDelDia?.sinPlazas && (
                     <p className="text-center text-[12.5px] leading-snug text-accent-red" data-aviso="sin-plazas">
                       Ese día no quedan horas libres. Prueba otro día.
+                    </p>
+                  )}
+                  {soloElDia && (
+                    <p className="text-center text-[12.5px] leading-snug text-text/75" data-aviso="solo-dia">
+                      Esta entrada es para todo el día: solo eliges el día.
+                    </p>
+                  )}
+                  {horasDelDia && horasDelDia.precioDia != null && (
+                    <p className="text-center text-[13px] font-semibold text-text" data-precio-del-dia>
+                      {horasDelDia.originalDia != null && horasDelDia.originalDia > horasDelDia.precioDia && (
+                        <s data-precio-original className="mr-1 font-medium opacity-50">
+                          {precioTiendaEnVista(horasDelDia.originalDia, horasDelDia.moneda ?? undefined)}
+                        </s>
+                      )}
+                      {horasDelDia.horas.length > 1 ? 'Desde ' : ''}
+                      {precioTiendaEnVista(horasDelDia.precioDia, horasDelDia.moneda ?? undefined)} ese día
                     </p>
                   )}
                   {horasDelDia && horasDelDia.horas.some((h) => h.aviso) && (

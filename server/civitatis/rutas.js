@@ -34,7 +34,7 @@ export function registrarRutasCivitatis(app, servicio) {
       if (!(await servicio.permitida(req))) return res.json({ ok: false, motivo: 'apagada' })
       if (!id) return res.json({ ok: false, motivo: 'sin_actividad' })
       if (!esFecha(fecha)) return res.json({ ok: false, motivo: 'fechas_malas' })
-      res.json(await servicio.horasLibres(id, fecha, { fresco: fresco(req) }))
+      res.json(await servicio.horasLibres(id, fecha, { fresco: fresco(req), moneda: req.query?.moneda }))
     } catch {
       res.json({ ok: false, motivo: 'no_disponible' })
     }
@@ -49,7 +49,7 @@ export function registrarRutasCivitatis(app, servicio) {
       const id = datosDelDestino(destino)?.horas?.[lugar]
       if (!(await servicio.permitida(req))) return res.json({ ok: false, motivo: 'apagada' })
       if (!id) return res.json({ ok: false, motivo: 'sin_actividad' })
-      res.json(await servicio.horasEnRango(id, desde, hasta, { fresco: fresco(req) }))
+      res.json(await servicio.horasEnRango(id, desde, hasta, { fresco: fresco(req), moneda: req.query?.moneda }))
     } catch {
       res.json({ ok: false, motivo: 'no_disponible' })
     }
@@ -64,7 +64,7 @@ export function registrarRutasCivitatis(app, servicio) {
       if (!(await servicio.permitida(req))) return res.json({ ok: false, motivo: 'apagada' })
       if (!id) return res.json({ ok: false, motivo: 'sin_actividad' })
       if (!esFecha(desde) || !esFecha(hasta) || desde > hasta) return res.json({ ok: false, motivo: 'fechas_malas' })
-      res.json(await servicio.freeTourHoras(id, desde, hasta, { fresco: fresco(req) }))
+      res.json(await servicio.freeTourHoras(id, desde, hasta, { fresco: fresco(req), moneda: req.query?.moneda }))
     } catch {
       res.json({ ok: false, motivo: 'no_disponible' })
     }

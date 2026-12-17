@@ -146,6 +146,10 @@ export function fichaDeActividad(a, opciones = {}) {
     puntoDeEncuentro: puntoDeEncuentro(a.address),
     idiomas: Array.isArray(a.guideLanguages) ? a.guideLanguages.filter((x) => typeof x === 'string') : [],
     maxPersonas: Number(a.maximumPaxPerActivity) > 0 ? Number(a.maximumPaxPerActivity) : null,
+    // (V108a) Las reglas de pasajeros de la ficha: con `esGrupo` se habla de grupo, no de personas sueltas; con `precioDinamico` el precio cambia con el día y la hora (el «desde» no es el final).
+    esGrupo: a.isCategoryPaxGroup === true,
+    precioDinamico: a.hasDynamicPrice === true,
+    minPasajeros: Number(a.minimumPaxPerBooking) > 0 ? Number(a.minimumPaxPerBooking) : null,
     url: enlaceDeActividad(a.url),
   }
 }
@@ -153,7 +157,7 @@ export function fichaDeActividad(a, opciones = {}) {
 /** Una línea de la lista de actividades de un sitio o de un destino (menos datos que la ficha entera). */
 export function fichaCorta(a, opciones = {}) {
   const f = fichaDeActividad(a, opciones)
-  return f ? { id: f.id, nombre: f.nombre, gratis: f.gratis, desde: f.desde, valoracion: f.valoracion, opiniones: f.opiniones, foto: f.fotos.principal?.url ?? null, puntoDeEncuentro: f.puntoDeEncuentro, url: f.url } : null
+  return f ? { id: f.id, nombre: f.nombre, gratis: f.gratis, desde: f.desde, original: f.original, moneda: f.moneda, esGrupo: f.esGrupo, precioDinamico: f.precioDinamico, valoracion: f.valoracion, opiniones: f.opiniones, foto: f.fotos.principal?.url ?? null, puntoDeEncuentro: f.puntoDeEncuentro, url: f.url } : null
 }
 
 // ── El calendario ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -176,7 +180,31 @@ export function precioMinimoDelCalendario(calendario) {
 }
 
 /**
- * Las horas LIBRES de un día según el calendario: [{ hora: '11:00', plazas: 36 | null }]. `plazas` es el número real de la API; -1 (sin límite) y lo que no dice, null.
+ * (V108a) El precio de una franja del calendario: el de la tarifa de ADULTO más barata que se puede reservar sola (`canBookAlone`) y, si su `originalPrice` es mayor, el de antes (para tacharlo).
+ * Sin tarifa válida, { precio: null, original: null }. Siempre del calendario, nunca del listado.
+ */
+export function precioDeLaFranja(franja) {
+  let mejor = null
+  for (const rate of franja?.rates ?? []) {
+    for (const cat of rate?.categories ?? []) {
+      if (cat?.canBookAlone !== true) continue
+      const precio = Number(cat?.price)
+      if (!Number.isFinite(precio) || precio < 0) continue
+      if (mejor == null || precio < mejor.precio) mejor = { precio, original: Number(cat?.originalPrice) > precio ? Number(cat.originalPrice) : null }
+    }
+  }
+  return mejor ?? { precio: null, original: null }
+}
+
+/** (V108a) ¿Las franjas del calendario llevan hora? Con `hasHours: false` solo se elige el día. Sin ese campo, se mira si alguna franja trae una hora válida. */
+export function calendarioConHoras(calendario) {
+  if (calendario?.hasHours === false) return false
+  if (calendario?.hasHours === true) return true
+  return tieneHorasFijas(calendario)
+}
+
+/**
+ * Las horas LIBRES de un día según el calendario: [{ hora: '11:00', plazas: 36 | null, precio, original }]. `plazas` es el número real de la API; -1 (sin límite) y lo que no dice, null.
  * Una hora sin plazas (quota 0) no sale. Un día que no está en el calendario, o sin ninguna hora libre, da [].
  */
 export function horasLibresDelDia(calendario, fechaIso) {
@@ -191,7 +219,9 @@ export function horasLibresDelDia(calendario, fechaIso) {
       if (Number.isFinite(cuota) && cuota === 0) continue // agotada
       const plazas = Number.isFinite(cuota) && cuota > 0 ? cuota : null
       const previa = horas.get(hora)
-      horas.set(hora, { hora, plazas: previa ? (previa.plazas == null || plazas == null ? null : previa.plazas + plazas) : plazas })
+      const { precio, original } = precioDeLaFranja(h)
+      const masBarata = previa?.precio != null && (precio == null || previa.precio <= precio)
+      horas.set(hora, { hora, plazas: previa ? (previa.plazas == null || plazas == null ? null : previa.plazas + plazas) : plazas, precio: masBarata ? previa.precio : precio, original: masBarata ? previa.original : original })
     }
   }
   return [...horas.values()].sort((x, y) => x.hora.localeCompare(y.hora))
@@ -211,8 +241,39 @@ export function textoDePlazas(plazas, { avisarHasta = 10, ultimasHasta = 3 } = {
 
 /** Las horas libres de un día ya con su frase de plazas, listas para la app. `sinPlazas`: el día no tiene ninguna hora libre. */
 export function horasParaLaApp(calendario, fechaIso, ajustesPlazas) {
+  const conHoras = calendarioConHoras(calendario)
+  const moneda = typeof calendario?.currency === 'string' ? calendario.currency : null
+  if (!conHoras) {
+    // (V108a) Sin horas (`hasHours` falso): solo se elige el día; el precio del día sale de su franja única. Un día sin franja con plazas está agotado.
+    const dia = (calendario?.schedule ?? []).find((d) => d?.date === fechaIso)
+    let precio = null
+    let original = null
+    let libre = false
+    for (const id of dia?.baseRatesId ?? []) {
+      for (const franja of calendario?.baseRates?.[id]?.hours ?? []) {
+        if (Number(franja?.quota) === 0) continue
+        libre = true
+        const f = precioDeLaFranja(franja)
+        if (f.precio != null && (precio == null || f.precio < precio)) {
+          precio = f.precio
+          original = f.original
+        }
+      }
+    }
+    return { fecha: fechaIso, conHoras: false, sinPlazas: !libre, moneda, precioDia: precio, originalDia: original, horas: [] }
+  }
   const libres = horasLibresDelDia(calendario, fechaIso)
-  return { fecha: fechaIso, sinPlazas: libres.length === 0, horas: libres.map((h) => ({ hora: h.hora, plazas: h.plazas, aviso: textoDePlazas(h.plazas, ajustesPlazas) })) }
+  const precios = libres.map((h) => h.precio).filter((x) => x != null)
+  const masBarata = libres.filter((h) => h.precio != null).sort((a, b) => a.precio - b.precio)[0] ?? null
+  return {
+    fecha: fechaIso,
+    conHoras: true,
+    sinPlazas: libres.length === 0,
+    moneda,
+    precioDia: precios.length ? Math.min(...precios) : null,
+    originalDia: masBarata?.original ?? null,
+    horas: libres.map((h) => ({ hora: h.hora, plazas: h.plazas, aviso: textoDePlazas(h.plazas, ajustesPlazas), precio: h.precio, original: h.original })),
+  }
 }
 
 /** ¿La actividad trabaja con horas fijas? (Alguna franja del calendario con hora válida, aunque esté agotada.) Sin horas fijas (entrada abierta todo el día), no hay hora que recomendar. */
