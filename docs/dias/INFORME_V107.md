@@ -33,7 +33,18 @@ Migraciones: ninguna. Consultas nuevas a Supabase: ninguna. `PERMITIR_SUPABASE_R
 Pruebas: `pruebaV107d` (79 comprobaciones, 0 fallos: datos y código 19, Roma 28, Lanzarote 32; ruta nuestra y «la hago yo»), `pruebaCivitatis1` (150, 0), `pruebaTandaLZ1_A` (61, 0), `pruebaV108a` (32, 0), `pruebaV28` (58, 0), `pruebaV103g` (59, 0), `pruebaV107a` (94, 0), `pruebaJutrip` (130, 0). Sin batería. Lo del nombre de la empresa en `subirReserva.ts` era un comentario: reescrito (la prueba estaba bien).
 Migraciones: ninguna. Consultas nuevas a Supabase: ninguna. `PERMITIR_SUPABASE_REAL`: no se usó. Decisiones: `docs/dias/DECISIONES_V107d.md`.
 
-### Lista sitio → actividades (para que Eric la revise; títulos y números de Civitatis)
+## V107c — Si no llega la información del destino (y el lápiz de «Tu entrada»)
+
+1. **Que lo vuelva a intentar sola** ✅: 3 intentos seguidos (esperas de 1 y 3 s) y, después, otra vez al volver a ver la app, al volver la red, al entrar en RESERVAS, HOY o DÍAS (cada pantalla que usa el destino lo pide; con un fallo de menos de 5 s se reutiliza) y al pulsar [Reintentar]. Nunca un reloj. Con la API de Civitatis encendida (clave `…|civitatis`) pasa por la MISMA función: mismo arreglo (probado con el servidor encendido: Roma y Lanzarote, 0 fallos; el servidor ya contesta con lo propio si falla solo la parte de Civitatis, eso no es un fallo y no se reintenta).
+2. **Que avise si no llega** ✅: línea pequeña arriba de RESERVAS y de DÍAS, «No hemos podido cargar Roma · [Reintentar]» (forma de las líneas de aviso de RESERVAS, botón de borde, nunca dorado). HOY no la lleva (🟡 a decidir; ver dudas).
+3. **Lo guardado se ve siempre** ✅: «Entradas y Free Tour» ya no desaparece nunca (antes hacía `return null`); con entradas guardadas salen con su día y su hora y el contador («1 de 4 reservas listas», «Entradas 1/1») las cuenta; las excursiones guardadas salen igual; sin ninguna, sale «Entradas y Free Tour · Ninguna en tu ruta» (sin datos del destino, «Sin cargar») con «¿Ya tienes una? Añádela». En la ficha del sitio, si no llegan los datos pero hay entrada guardada, la pestaña «Entradas» sale con «Tu entrada» (antes desaparecía).
+4. **Cortando la petición a propósito (en desarrollo)** ✅: en la página de prueba el `fetch` de `/api/destination-excursions` falla como sin red. Se ve: a los ~4 s, 3 intentos y la línea «No hemos podido cargar Roma · Reintentar» arriba de RESERVAS y de DÍAS; los bloques siguen («Entradas y Free Tour · Sin cargar»); una entrada y una excursión guardadas salen con su hora y cuentan; [Reintentar] con la red aún cortada hace otros 3 intentos y la línea sigue; al volver la red (botón o aviso «online») la línea se va sola y llegan las 21 entradas de Roma. Roma y Lanzarote; ruta nuestra y «la hago yo»: igual. Capturas a 390 px en `docs/dias/V107c_capturas/`.
+5. **Extra de la V107a: el lápiz junto al QR** ✅: en la ficha › «Entradas», con la entrada subida, arriba a la derecha de la tarjeta verde: icono del QR (blanco) y al lado el lápiz (`LapizDeReserva`, círculo oscuro con borde dorado), como el dibujo «Tu entrada en la ficha» D/E. Abre la MISMA hoja que [Cambiar hora] (la prueba compara los dos textos). **[Cambiar hora] se queda** (el lápiz lo duplica; no se ha quitado nada; si se quiere como el dibujo, se quita en una línea). Los iconos quedan 24 px a la izquierda del borde porque la pestaña oscura de los botones flotantes tapaba el lápiz (no se ha movido la pestaña). Una persona y dos personas: igual.
+
+Pruebas: `pruebaV107c` (58 comprobaciones por destino, 0 fallos: Roma 58, Lanzarote 58; también con la API de Civitatis encendida, 0 fallos), `pruebaV107a` (94, 0), `pruebaV107b` (126, 0), `pruebaV107d` (79 con la API de Civitatis encendida; la primera pasada tras reiniciar el servidor falló 3 por servidor frío y la repetición de Roma dio 47 de 47; con la API apagada, que es como queda, falla 6 de las que necesitan el servidor encendido, como dice su cabecera), `pruebaJutrip` (130, 0), `tsc -p tsconfig.app.json`: limpio. Sin batería. Decisiones: `docs/dias/DECISIONES_V107c.md`.
+Migraciones: ninguna. Consultas nuevas a Supabase: ninguna (los reintentos van a nuestra API: ~30 KB si llega, <1 KB por intento fallido; máx. 3 seguidos y luego solo al volver a la app, tener red, entrar en una pantalla o pulsar [Reintentar]). `PERMITIR_SUPABASE_REAL`: no se usó.
+
+## V107d · Lista sitio → actividades (para que Eric la revise; títulos y números de Civitatis)
 ### roma
 - **Coliseo**: Coliseo, Foro y Palatino + Arena de gladiadores (3834) nota 9.3, 16210 · Visita guiada por el Coliseo, Foro y Palatino (83) nota 8.9, 3526 · Free tour por la Roma Imperial (125646) nota 9.6, 2899 · Tour privado en tuk tuk por Roma (167921) nota 9.3, 28
 - **Foro Romano y Palatino**: Coliseo, Foro y Palatino + Arena de gladiadores (3834) nota 9.3, 16210 · Visita guiada por el Coliseo, Foro y Palatino (83) nota 8.9, 3526 · Tour en tuk tuk por Roma (143705) nota 9, 35 · Coliseo Subterráneo y Arena + Foro y Palatino (47029) nota 8.6, 3650
@@ -57,3 +68,42 @@ Migraciones: ninguna. Consultas nuevas a Supabase: ninguna. `PERMITIR_SUPABASE_R
 - **Fundación César Manrique**: Tour de César Manrique por Lanzarote (1653)
 - **La Geria y sus bodegas**: Excursión por el sur de Lanzarote (1649) · Visita a las bodegas El Grifo (171867) · Visita a la bodega Vega de Yuco Testeina (133716) · Tour por los viñedos del volcán Guardilama + Cata en las Bodegas Rubicón (176844)
 - **Playas de Papagayo**: Coasteering en la playa de Papagayo desde Playa Blanca (128413) · Paddle surf y snorkel en la playa de Papagayo desde Playa Blanca (128415) · Kayak y snorkel en la playa de Papagayo desde Playa Blanca (94136) · Tour en velero por las playas de Papagayo (2057)
+
+---
+
+# Resumen de las tandas V107 (a, b, c, d) y de la V108a
+
+- **V107a** (`b0c5f578`): ✅ la entrada en la ficha con QR y [Ampliar]; ✅ un solo QR en los dos sentidos; ✅ icono del documento en blanco; ✅ (V107c) el lápiz junto al QR de «Tu entrada».
+- **V107b** (`43c034b9`): ✅ [Subir reserva] primero y se rellena solo (puerta S1–S4); ✅ ida y vuelta con escalas; ✅ la tarjeta de embarque completa el mismo vuelo; ✅ aviso de bloque equivocado (avisa, no prohíbe). 🟡 límites conocidos en `DECISIONES_V107b.md`.
+- **V107c** (este commit): ✅ reintenta solo, ✅ avisa, ✅ lo guardado se ve siempre, ✅ lápiz de «Tu entrada». 🟡 HOY sin la línea.
+- **V107d** (`59acc27a`): ✅ pestaña «Entradas» con todo lo que visita el sitio (máx. 4), ✅ script con la API (Borghese 2346, Sant'Angelo 3612), ✅ entrada «Web oficial», ✅ registro de llamadas. 🟡 lo que hoy sale incompleto (sobre todo Lanzarote) es del sandbox.
+- **V108a** (`4d4ad197`): certificación de la API de Civitatis; su informe: `docs/dias/INFORME_V108a.md`.
+
+## Pruebas
+- Pasan: `pruebaV107a` 94/0, `pruebaV107b` 126/0, `pruebaV107c` 58+58/0, `pruebaV107d` 79 (con la API encendida), `pruebaV108a` 32/0 y `pruebaCivitatis1` 150/0 (V107d/V108a), `pruebaJutrip` 130/0.
+- Sin batería en estas tandas. Las que fallan por ser viejas (no las ha roto V107): `pruebaTanda10S7_T` (22), `pruebaTanda10S7b_V` (6), `pruebaV76_b` «Roma·g-no-bloque» (1) y las ya conocidas de la V106: `pruebaTanda6g`, `pruebaFase6y_manual`, `pruebaTanda7_reservas`, `pruebaRetoquesReservas`, `pruebaV81`. (No se han vuelto a pasar en esta tanda: son las cifras de la tanda anterior.)
+
+## Migraciones
+Ninguna en V107a, b, c ni d.
+
+## Coste y límite de la IA al leer documentos (V107b)
+Una lectura con Haiku 4.5 cuesta unos 0,003–0,004 $ (varias entradas en un PDF, 0,01–0,03 $). Límite: 10 lecturas al día por cuenta (`MAX_LECTURAS_AL_DIA`, tabla `lecturas_de_documentos`, migración 0073; en memoria si no está), 10 MB por documento, con sesión y pase. **El camino viejo `read-booking` (Sonnet, 0,004–0,025 $ por lectura) no tiene sesión, ni pase, ni límite: V107b no lo usa, pero sigue abierto en el servidor. Conviene cerrarlo** (posible fuga de gasto).
+
+## Dudas abiertas para Eric
+V107a/b:
+1. ¿Quito la fila [Cambiar hora] de «Tu entrada» (el lápiz ya hace lo mismo)? (V107c)
+2. ¿Pongo la línea «No hemos podido cargar…» también en HOY? (V107c)
+3. [Sí, en …] de «bloque equivocado»: el mismo archivo viaja a Alojamiento, Coche, Llegada y vuelta y tren/bus/barco (se lee otra vez, una lectura más); a entrada y excursión solo se abre el bloque. ¿Bien así?
+4. Una tarjeta de embarque de una escala se sube desde la tarjeta de la escala, no por la puerta.
+5. Con varios destinos con noche, «+ Añadir otra reserva › Alojamiento» sigue abriendo «Tu alojamiento» (hace falta elegir el destino).
+6. Si se cambia una reserva ya guardada (lápiz) no sale la puerta: sale la hoja de siempre.
+7. La puerta del Coche sale desde «+ Añadir otra reserva › Coche»; los botones propios de CocheDeViaje y CochesDeAlquiler abren su hoja de siempre.
+8. «Revisa los datos» de la entrada de dos personas cierra en «Casi lista» como antes.
+9. ¿Cierro `read-booking`?
+V107d:
+10. Revisar la lista sitio → actividades (arriba): son datos reales del sandbox, pero parte del catálogo no tiene ficha, por eso Lanzarote sale corto hasta que lleguen las claves de producción (hacia el 28-dic: se vuelve a pasar el script, ver arriba).
+11. Sin enlace oficial (Domus Aurea, Villa Farnesina, Galería Nacional de Arte Moderno, San Clemente) no se pone etiqueta «Web oficial» ni botón: ¿está bien así?
+12. Los viejos enlaces de Civitatis que daban 404 (`lanzarote_resolver.json`) no se tocan.
+
+## Servidores
+Al empezar, la API en 8787 (pid 20060, no mía). Arranqué un Vite en 5173 (pid 6604; cerrado al final). Para probar con la API de Civitatis encendida reinicié la API una vez con el interruptor y al acabar la dejé reiniciada con el arranque normal (ver pid abajo). Un solo Chrome de prueba a la vez, cerrado al acabar cada prueba.

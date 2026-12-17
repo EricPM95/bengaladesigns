@@ -48,8 +48,11 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
   const info = useDestinationExcursions(route?.destination)
   const grupo = useEntradasDelGrupo()
   if (!stop || !route) return null
-  const entradas = info.entradasPorSitio[stop.isFreeTour ? FREE_TOUR_KEY : stop.name]
-  if (!entradas?.length) return null
+  const delDestino = info.entradasPorSitio[stop.isFreeTour ? FREE_TOUR_KEY : stop.name]
+  // (V107c) Si no llega la información del destino, lo que el viajero ya guardó se ve igual: la pestaña «Entradas» sale con su entrada (sin la lista de actividades, que es del destino).
+  const sinDatosDelDestino = info.fallo === true && info.cargado
+  if (!delDestino?.length && !sinDatosDelDestino) return null
+  const entradas = delDestino ?? []
   // En el viaje: la parada con ese id, o una con ese nombre (la ficha de EXPLORAR no tiene el id de la ruta). Lo «de paso» no es una visita.
   const day = route.days.find((candidate) => candidate.stops.some((item) => item.id === stop.id || (!item.passThrough && !item.isFreeTour === !stop.isFreeTour && item.name === stop.name))) ?? null
   const cubre = (item: Reservation) => cubreElSitio(item, stop)
@@ -59,6 +62,7 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
   const cubiertaPor = !propia ? (delOtros.find((x) => meCubre(x, grupo.yoId)) ?? null) : null
   const cubiertaPorElDueno = cubiertaPor != null
   const reservation = propia ?? cubiertaPor?.reserva ?? null
+  if (!entradas.length && !propia && !cubiertaPor) return null
   const sinMia = !propia && !cubiertaPor
   const noMeCubren = sinMia ? delOtros : []
   const delGrupo = noMeCubren[0]?.reserva ?? null

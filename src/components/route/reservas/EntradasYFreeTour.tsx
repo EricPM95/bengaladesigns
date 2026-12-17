@@ -13,6 +13,7 @@ import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 import { FueraDeRutaFila } from './FueraDeRutaFila'
 import { FichaEntrada } from './FichaEntrada'
+import { ESTILO_ANADELA } from './BotonesDeReserva'
 import { TarjetaEntradaDesign, CodigoDeEntradaPantallaCompleta } from './EntradaConBillete'
 import { HojaEntradasDeCadaUno } from './HojaEntradasDeCadaUno'
 import { esParaVarios } from '../../../lib/entradasPorPersona'
@@ -145,7 +146,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (10S9 §1) Abierto al entrar si falta alguna entrada por reservar, cerrado si está «Listo» (o no hay ninguna en la ruta); el viajero lo cierra y abre SIEMPRE.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
-  if (enRuta.length === 0 && masEntradas.length === 0) return null
+  // (V107c) El bloque no desaparece nunca: sin ninguna entrada (un viaje «la hago yo» sin sitios con entrada, o sin datos del destino) sale igual que el de excursiones: «Ninguna en tu ruta» y la forma de añadir una.
   const desplegado = desplegadoUsuario ?? abierto // (10S10 §5) cerrado al entrar siempre
   const noCuadran = grupo.esInvitado ? entradasQueNoCuadran(route, grupo.mias, info.nombresCortos) : []
   const reservadas = enRuta.filter((item) => item.reservation).length
@@ -260,7 +261,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             titulo="Entradas y Free Tour"
             datos="entradas"
             onClick={() => setDesplegadoUsuario(!desplegado)}
-            estado={enRuta.length > 0 ? (hecho ? 'Listo' : `${reservadas} de ${enRuta.length} reservadas`) : 'Ninguna en tu ruta'}
+            estado={enRuta.length > 0 ? (hecho ? 'Listo' : `${reservadas} de ${enRuta.length} reservadas`) : info.fallo && info.cargado ? 'Sin cargar' : 'Ninguna en tu ruta'}
             hecho={enRuta.length === 0 || hecho}
             abierto={desplegado}
             className="px-0.5"
@@ -292,8 +293,14 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             )}
             {enRuta.length === 0 && (
               <p className="px-1 text-[13px] leading-snug text-text/65" data-sin-entradas-en-ruta>
-                Ninguna parada de tu ruta necesita entrada. Si añades un sitio con entrada, saldrá aquí solo.
+                {info.fallo && info.cargado ? 'No hemos podido cargar las entradas de tu destino. Las que guardes salen aquí.' : 'Ninguna parada de tu ruta necesita entrada. Si añades un sitio con entrada, saldrá aquí solo.'}
               </p>
+            )}
+            {/* (V107c) La forma de añadir una, como en «Excursiones y actividades»: abre el mismo buscador de entradas. */}
+            {enRuta.length === 0 && (
+              <button type="button" onClick={() => setBuscando(true)} data-ya-tengo-entrada className="zona-toque border-none bg-transparent p-0 text-center text-[12px] leading-[1.25] text-text/60">
+                ¿Ya tienes una? <span style={ESTILO_ANADELA}>Añádela</span>
+              </button>
             )}
             {/* (V106a §5) Fuera el botón «Añadir otra reserva» del final del bloque: queda el general de abajo, que abre este mismo buscador. */}
           </>

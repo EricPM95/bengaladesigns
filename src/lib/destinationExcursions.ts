@@ -11,6 +11,7 @@ import { mapExcursionList, type GeneratedExcursion } from './mapGeneratedRoute'
 import type { EssentialEntry } from './bookings'
 import type { GruposDelDestino } from './tituloDelDia'
 import { civitatisActiva, cabecerasConSesion } from './civitatis'
+import { pedirConReintentos, type Intento } from './pedirConReintentos'
 
 export interface DestinationExcursions {
   /** Desde cuántos días de viaje sale el botón; null = este destino no tiene excursiones. */
@@ -135,32 +136,105 @@ export function destinoYaCargado(destination: string | null | undefined): Destin
   return clave ? (cache.get(clave) ?? cache.get(`${clave}|civitatis`) ?? null) : null
 }
 
-// Cada cuánto y cuánto baja: UNA vez por destino y apertura de la app (luego, de memoria), a NUESTRA API (no a Supabase); ~30 KB sin comprimir (Roma). Si falla, se vuelve a pedir al volver a entrar en la pantalla.
-export function fetchDestinationExcursions(destination: string): Promise<DestinationExcursions> {
+// (V107c) Si la petición falla NO se queda el destino vacío en silencio: se reintenta 3 veces seguidas (esperas de 1 y 3 s; `pedirConReintentos`), y otra vez al volver a la app (pestaña a la vista), al volver
+// la red (`online`) y al entrar en una pantalla que lo usa (cada pantalla que monta `useDestinationExcursions` lo pide; con un fallo reciente, de menos de 5 s, se reutiliza para no pedir 30 veces a la vez).
+// Todas las pantallas que usan el hook se enteran a la vez (`oyentes`). Si tras los intentos sigue sin llegar, `fallo` es true y RESERVAS lo dice con «No hemos podido cargar {destino} · [Reintentar]».
+const ESPERAS_DESTINO_MS = [1000, 3000]
+const MARGEN_DE_FALLO_MS = 5000
+const oyentes = new Set<(destination: string, resultado: DestinationExcursions) => void>()
+/** Los destinos cuya última petición falló (clave en minúsculas → nombre tal cual y hora del fallo). Se vacía en cuanto llegan. */
+const fallidos = new Map<string, { destination: string; cuando: number }>()
+
+function avisar(destination: string, resultado: DestinationExcursions): void {
+  for (const oyente of [...oyentes]) oyente(destination, resultado)
+}
+
+/** (V107c) Vuelve a pedir YA el destino (el botón [Reintentar], la vuelta a la app, la vuelta de la red). Todas las pantallas se actualizan. */
+export function reintentarDestino(destination: string): Promise<DestinationExcursions> {
+  return fetchDestinationExcursions(destination, { forzar: true })
+}
+
+if (typeof window !== 'undefined') {
+  const reintentarLosFallidos = () => {
+    for (const { destination } of [...fallidos.values()]) void reintentarDestino(destination)
+  }
+  window.addEventListener('online', reintentarLosFallidos)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reintentarLosFallidos()
+  })
+}
+
+// Cada cuánto y cuánto baja: UNA vez por destino y apertura de la app (luego, de memoria), a NUESTRA API (no a Supabase); ~30 KB sin comprimir (Roma). Si falla: 3 intentos seguidos y, después, solo al volver a la app, a tener red,
+// al entrar en una pantalla o al pulsar [Reintentar] (nunca un reloj); cada intento fallido baja menos de 1 KB.
+export function fetchDestinationExcursions(destination: string, opciones: { forzar?: boolean } = {}): Promise<DestinationExcursions> {
   // (Con la API de consulta encendida, el servidor devuelve las entradas y las excursiones con datos reales: otra clave, para no mezclar lo uno con lo otro.)
   const conCivitatis = civitatisActiva()
-  const key = `${destination.trim().toLowerCase()}${conCivitatis ? '|civitatis' : ''}`
+  const nombre = destination.trim().toLowerCase()
+  const key = `${nombre}${conCivitatis ? '|civitatis' : ''}`
   const cached = cache.get(key)
   if (cached) return Promise.resolve(cached)
   const running = inFlight.get(key)
   if (running) return running
-  const job = (conCivitatis ? cabecerasConSesion() : Promise.resolve({ 'Content-Type': 'application/json' }))
-    .then((headers) => fetch('/api/destination-excursions', { method: 'POST', headers, body: JSON.stringify({ destination, ...(conCivitatis ? { civitatis: true } : {}) }) }))
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data: { found?: boolean; from_days?: number | null; examples?: string | null; day_name_example?: string | null; entradas?: EssentialEntry[]; entradas_por_sitio?: Record<string, StopEntrada[]>; metro_colores?: Record<string, string> | null; entradas_orden?: { arriba: string[]; mas: string[] }; nombres_cortos?: Record<string, string>; zonas_alojamiento?: DestinationExcursions['zonasAlojamiento']; mapa_alojamiento?: DestinationExcursions['mapaAlojamiento']; moneda?: string | null; excursions?: GeneratedExcursion[]; rating?: DestinationExcursions['rating']; etiquetas_por_sitio?: Record<string, string>; sin_entrada_por_sitio?: Record<string, SinEntrada>; grupos_dia?: GruposDelDestino | null; sitios_grandes?: SitioGrande[]; importancia_por_sitio?: Record<string, 'imprescindible' | 'nivel1'>; nombres_cortos_lista?: Record<string, string>; ganchos?: Record<string, string>; gancho_destino?: string | null; free_tour_en_ficha?: FreeTourEnFicha | null } | null) => {
+  // Un fallo de hace un momento (no forzado): se reutiliza, no se vuelve a pedir 30 veces seguidas por cada pantalla que se monta.
+  const reciente = fallidos.get(nombre)
+  if (!opciones.forzar && reciente && Date.now() - reciente.cuando < MARGEN_DE_FALLO_MS) return Promise.resolve({ ...EMPTY, cargado: true, fallo: true })
+  type Datos = {
+    found?: boolean
+    from_days?: number | null
+    examples?: string | null
+    day_name_example?: string | null
+    entradas?: EssentialEntry[]
+    entradas_por_sitio?: Record<string, StopEntrada[]>
+    metro_colores?: Record<string, string> | null
+    entradas_orden?: { arriba: string[]; mas: string[] }
+    nombres_cortos?: Record<string, string>
+    zonas_alojamiento?: DestinationExcursions['zonasAlojamiento']
+    mapa_alojamiento?: DestinationExcursions['mapaAlojamiento']
+    moneda?: string | null
+    excursions?: GeneratedExcursion[]
+    rating?: DestinationExcursions['rating']
+    etiquetas_por_sitio?: Record<string, string>
+    sin_entrada_por_sitio?: Record<string, SinEntrada>
+    grupos_dia?: GruposDelDestino | null
+    sitios_grandes?: SitioGrande[]
+    importancia_por_sitio?: Record<string, 'imprescindible' | 'nivel1'>
+    nombres_cortos_lista?: Record<string, string>
+    ganchos?: Record<string, string>
+    gancho_destino?: string | null
+    free_tour_en_ficha?: FreeTourEnFicha | null
+  }
+  const pedirUnaVez = async (): Promise<Intento<Datos>> => {
+    const headers = conCivitatis ? await cabecerasConSesion() : { 'Content-Type': 'application/json' }
+    const response = await fetch('/api/destination-excursions', { method: 'POST', headers, body: JSON.stringify({ destination, ...(conCivitatis ? { civitatis: true } : {}) }) })
+    if (!response.ok) return { ok: false, reintentar: true }
+    return { ok: true, valor: (await response.json()) as Datos }
+  }
+  const job = pedirConReintentos(pedirUnaVez, ESPERAS_DESTINO_MS)
+    .then((data: Datos | null) => {
       const result: DestinationExcursions = data?.found
         ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, freeTourEnFicha: data.free_tour_en_ficha ?? null, cargado: true }
         : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, freeTourEnFicha: data?.free_tour_en_ficha ?? null, cargado: true }
       // Sin respuesta del servidor no hay nada que recordar: ni se guarda en memoria ni se pisan los grupos del móvil.
-      if (!data) return { ...result, fallo: true }
+      if (!data) {
+        fallidos.set(nombre, { destination, cuando: Date.now() })
+        return { ...result, fallo: true }
+      }
+      fallidos.delete(nombre)
       guardarGrupos(destination, result.gruposDia)
       // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
       registrarNombresCortos(result.nombresCortosLista)
       cache.set(key, result)
       return result
     })
-    .catch(() => ({ ...EMPTY, cargado: true, fallo: true }))
-    .finally(() => inFlight.delete(key))
+    .catch(() => {
+      fallidos.set(nombre, { destination, cuando: Date.now() })
+      return { ...EMPTY, cargado: true, fallo: true }
+    })
+    .then((resultado) => {
+      inFlight.delete(key)
+      avisar(destination, resultado)
+      return resultado
+    })
   inFlight.set(key, job)
   return job
 }
@@ -176,8 +250,15 @@ export function useDestinationExcursions(destination: string | null | undefined)
     }
     let alive = true
     void fetchDestinationExcursions(destination).then((result) => alive && setState(result))
+    // (V107c) Cuando otra pantalla o un reintento consigue (o pierde) los datos de este destino, esta también se entera.
+    const clave = destination.trim().toLowerCase()
+    const oyente = (otro: string, resultado: DestinationExcursions) => {
+      if (alive && otro.trim().toLowerCase() === clave) setState(resultado)
+    }
+    oyentes.add(oyente)
     return () => {
       alive = false
+      oyentes.delete(oyente)
     }
   }, [destination])
   // Mientras llegan los datos (o si fallan), los días se siguen llamando como la última vez.

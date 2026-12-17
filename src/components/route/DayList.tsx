@@ -25,6 +25,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { AddDayButton, DayNameSheet } from './freeDay/DayNameSheet'
 import { AddDayChooser } from './freeDay/AddDayChooser'
 import { useDestinationExcursions } from '../../lib/destinationExcursions'
+import { AvisoDeDestinoSinCargar } from './reservas/AvisoDeDestinoSinCargar'
 import { useExcursionsStore } from '../../store/useExcursionsStore'
 import { isDayPinned } from '../../lib/bookings'
 import { diaConLasReservas } from '../../lib/actividadDelDia'
@@ -218,6 +219,8 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   return (
     <div ref={listRef} className={`flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3.5 pt-4 ${logrosActivos() ? 'pb-28' : 'pb-6'}`}>
       <MissingAccommodationBanner route={route} />
+      {/* (V107c) Si no llega la información del destino (entradas, horarios, nombres de los días): una línea con [Reintentar]. Sin fallo, no sale. */}
+      <AvisoDeDestinoSinCargar destino={route.destination} />
       {dayReorderWarning && (
         <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5">
           <p className="min-w-0 flex-1 text-caption leading-relaxed text-text-soft">{dayReorderWarning}</p>

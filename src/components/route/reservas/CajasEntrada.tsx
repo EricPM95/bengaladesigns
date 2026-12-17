@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { TicketDesign } from './EntradaEdgeTab'
-import { IconoDeDocumento } from './BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
@@ -88,7 +88,13 @@ export function TuEntrada({
             {sitio}
           </span>
         </span>
-        {codigo && onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
+        {/* (V107a, extra) Con la entrada subida, arriba a la derecha: el icono del QR (blanco) y, al lado, el lápiz de RESERVAS (el mismo `LapizDeReserva`): abre lo mismo que [Cambiar hora]. */}
+        {codigo && (onAbrirCodigo || onCambiarHora) && (
+          <span data-tu-entrada-iconos className="flex flex-none items-center" style={{ marginRight: 24 /* la pestaña oscura de los botones flotantes tapa el borde derecho de la ficha: los iconos quedan a su izquierda */ }}>
+            {onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
+            {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar la hora de tu entrada" datos="ficha" />}
+          </span>
+        )}
       </div>
       {codigo && (
         <div data-tu-entrada-codigo className="relative border-t pt-3" style={{ borderColor: 'rgba(43,127,69,.3)' }}>
