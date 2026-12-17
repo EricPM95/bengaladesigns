@@ -732,7 +732,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
                 {activeTab === 'tickets' && (
                   <div className="flex flex-col gap-3">
                     {/* Las entradas de los datos (Tanda 6n): una debajo de otra, con [Reservar] y «¿Ya la tienes? Añádela». Un sitio con tasa en vez de entrada lleva «No necesitas entrada» (Tanda 6y4). */}
-                    {(hasEntradas || sinEntrada) && <StopEntradasTab stop={stop} sinEntrada={sinEntrada} />}
+                    {(hasEntradas || sinEntrada) && <StopEntradasTab stop={stop} sinEntrada={sinEntrada} fotoDelSitio={photo?.small ?? stop.photoUrl ?? null} fotoGrandeDelSitio={photo?.regular ?? photo?.small ?? stop.photoUrl ?? null} />}
                     {actividadesCerca.length > 0 && <ActividadesDelSitio lista={actividadesCerca} />}
                     {/* (V103h) El Free Tour, al final del todo (si no hay nada más, solo); reservado, «Tu entrada» arriba. */}
                     {freeTour && <FreeTourEnEntradas tour={freeTour} info={infoDestino} ciudad={city} />}

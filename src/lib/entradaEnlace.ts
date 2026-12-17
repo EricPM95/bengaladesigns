@@ -22,5 +22,5 @@ export function enlaceDeCompraDeEntrada(entrada: Pick<StopEntrada, 'nombre' | 'u
   return { url: buildActivitySearchUrl(`${entrada.nombre} ${destino}`), oficial: false }
 }
 
-/** El texto del botón: «Ver horas y reservar» (Civitatis) o «Entradas en la web oficial». */
-export const textoDelBotonDeEntrada = (enlace: EnlaceDeCompra | null, porDefecto: string): string => (enlace?.oficial ? 'Entradas en la web oficial' : porDefecto)
+/** El texto del botón: «Ver horas y reservar» (Civitatis) o «Comprar en la web oficial» (V107d; antes «Entradas en la web oficial»). */
+export const textoDelBotonDeEntrada = (enlace: EnlaceDeCompra | null, porDefecto: string): string => (enlace?.oficial ? 'Comprar en la web oficial' : porDefecto)

@@ -1,0 +1,201 @@
+{
+  "_que_es": "Qué actividad de la API de consulta es cada cosa de lanzarote.",
+  "destino": {
+    "id": 134,
+    "nombre": "lanzarote"
+  },
+  "horas": {},
+  "excursiones": {},
+  "entradas": {
+    "_nota": "Por nombre de sitio, como en data/dias/lanzarote/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones; máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
+    "Montañas del Fuego (Timanfaya)": [
+      135260,
+      166239,
+      57874,
+      1648
+    ],
+    "Jameos del Agua": [
+      135260,
+      1648,
+      1655,
+      57934
+    ],
+    "Cueva de los Verdes": [
+      1655,
+      1652
+    ],
+    "Mirador del Río": [
+      57934,
+      1653
+    ],
+    "Jardín de Cactus": [
+      1653
+    ],
+    "Fundación César Manrique": [
+      1653
+    ],
+    "La Geria y sus bodegas": [
+      1649,
+      171867,
+      133716,
+      176844
+    ],
+    "Playas de Papagayo": [
+      128413,
+      128415,
+      94136,
+      2057
+    ]
+  },
+  "entradas_detalle": {
+    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-17.",
+    "Montañas del Fuego (Timanfaya)": [
+      {
+        "id": 135260,
+        "titulo": "Excursión privada por Lanzarote ¡Tú eliges!",
+        "nota": 9.4,
+        "opiniones": 31
+      },
+      {
+        "id": 166239,
+        "titulo": "Tour en coche eléctrico por Timanfaya",
+        "nota": null,
+        "opiniones": 0
+      },
+      {
+        "id": 57874,
+        "titulo": "Tour por Timanfaya y sur de Lanzarote para cruceros",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 1648,
+        "titulo": "Excursión a Timanfaya y los Jameos del Agua",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Jameos del Agua": [
+      {
+        "id": 135260,
+        "titulo": "Excursión privada por Lanzarote ¡Tú eliges!",
+        "nota": 9.4,
+        "opiniones": 31
+      },
+      {
+        "id": 1648,
+        "titulo": "Excursión a Timanfaya y los Jameos del Agua",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 1655,
+        "titulo": "Tour de Lanzarote al completo con entradas",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 57934,
+        "titulo": "Jameos del Agua y norte de Lanzarote para cruceros",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Cueva de los Verdes": [
+      {
+        "id": 1655,
+        "titulo": "Tour de Lanzarote al completo con entradas",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 1652,
+        "titulo": "Excursión por el norte de Lanzarote",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Mirador del Río": [
+      {
+        "id": 57934,
+        "titulo": "Jameos del Agua y norte de Lanzarote para cruceros",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 1653,
+        "titulo": "Tour de César Manrique por Lanzarote",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Jardín de Cactus": [
+      {
+        "id": 1653,
+        "titulo": "Tour de César Manrique por Lanzarote",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Fundación César Manrique": [
+      {
+        "id": 1653,
+        "titulo": "Tour de César Manrique por Lanzarote",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "La Geria y sus bodegas": [
+      {
+        "id": 1649,
+        "titulo": "Excursión por el sur de Lanzarote",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 171867,
+        "titulo": "Visita a las bodegas El Grifo",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 133716,
+        "titulo": "Visita a la bodega Vega de Yuco Testeina",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 176844,
+        "titulo": "Tour por los viñedos del volcán Guardilama + Cata en las Bodegas Rubicón",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Playas de Papagayo": [
+      {
+        "id": 128413,
+        "titulo": "Coasteering en la playa de Papagayo desde Playa Blanca",
+        "nota": null,
+        "opiniones": 0
+      },
+      {
+        "id": 128415,
+        "titulo": "Paddle surf y snorkel en la playa de Papagayo desde Playa Blanca",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 94136,
+        "titulo": "Kayak y snorkel en la playa de Papagayo desde Playa Blanca",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 2057,
+        "titulo": "Tour en velero por las playas de Papagayo",
+        "nota": null,
+        "opiniones": null
+      }
+    ]
+  }
+}

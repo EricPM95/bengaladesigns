@@ -72,7 +72,7 @@ console.log('2. Los enlaces: cada uno a su página de Civitatis, con nuestro aid
   const OFICIAL = (u) => { try { const h = new URL(u); return h.protocol === 'https:' && !/(civitatis|getyourguide|viator|tiqets)/.test(h.hostname) } catch { return false } }
   debe(sinUrl.every((v) => v.sin_civitatis === true && (v.oficial == null || (OFICIAL(v.oficial) && !/aid=/.test(v.oficial)))), 'pendientes', `las ${sinUrl.length} sin página de Civitatis llevan sin_civitatis (nunca el buscador) y, si tienen web oficial, es de verdad oficial y sin aid`)
   const conOficial = sinUrl.filter((v) => v.oficial)
-  debe(conOficial.length >= 4 && conOficial.every((v) => !/civitatis/.test(v.oficial)), 'oficial', `${conOficial.length} sitios con «Entradas en la web oficial» (${conOficial.map((v) => v.nombre).join(' · ')}); los demás, sin botón`)
+  debe(conOficial.length >= 4 && conOficial.every((v) => !/civitatis/.test(v.oficial)), 'oficial', `${conOficial.length} sitios con «Comprar en la web oficial» (${conOficial.map((v) => v.nombre).join(' · ')}); los demás, sin botón`)
   debe(['Coliseo, Foro y Palatino', 'Terraza panorámica con ascensor', 'Cripta de los Capuchinos'].every((n) => variantes.find((v) => v.nombre === n)?.url), 'decididas', 'Coliseo/Foro, Altar de la Patria y Cripta de los Capuchinos usan la candidata de Civitatis que incluye la entrada a ese sitio')
   debe(enl.entradas.filter((e) => e.confianza !== 'alta').every((e) => (e.candidatas ?? []).length >= 1 || e.comentario), 'pendientes', 'cada dudosa lleva sus candidatas o el motivo')
   // Excursiones y free tours
@@ -251,7 +251,7 @@ console.log('4. Las 18 insignias: cada círculo con SU baldosa, entera, derecha 
       textoOficial: m.textoDelBotonDeEntrada({ url: 'x', oficial: true }, 'Ver horas y reservar'), textoCiv: m.textoDelBotonDeEntrada({ url: 'x', oficial: false }, 'Ver horas y reservar'),
     }))`))
     debe(/civitatis\.com\/es\/roma\//.test(botones.civ?.url ?? '') && botones.civ.oficial === false, 'boton_entrada', 'con página de Civitatis: el botón lleva a esa página (con aid al abrirla)')
-    debe(botones.oficial?.oficial === true && botones.textoOficial === 'Entradas en la web oficial' && botones.textoCiv === 'Ver horas y reservar', 'boton_entrada', 'sin Civitatis y con web oficial: «Entradas en la web oficial», a esa web y sin aid')
+    debe(botones.oficial?.oficial === true && botones.textoOficial === 'Comprar en la web oficial' && botones.textoCiv === 'Ver horas y reservar', 'boton_entrada', 'sin Civitatis y con web oficial: «Comprar en la web oficial», a esa web y sin aid')
     debe(botones.ninguno === null, 'boton_entrada', 'sin Civitatis ni web oficial: ningún botón (nunca el buscador)')
     const codigo = leer('src/components/logros/pantallas/destino/baldosa.tsx') // V92: ColeccionPorDentro ya no existe; la baldosa suelta vive en destino/baldosa.tsx
     debe(/BaldosaEnCirculo/.test(codigo) && !/encajeEnCirculo/.test(codigo), 'insignias', 'la baldosa suelta (BaldosaEnCirculo) no usa el recorte con la medalla del centro')

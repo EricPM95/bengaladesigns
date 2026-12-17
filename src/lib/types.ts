@@ -237,6 +237,8 @@ export interface StopEntrada {
   oficial?: string | null
   /** (V28) Civitatis no vende esta entrada: nunca el buscador; la web oficial o ningún botón. */
   sin_civitatis?: boolean
+  /** (V107d) Es la entrada de la WEB OFICIAL del sitio (no de Civitatis): sale con la etiqueta «Web oficial», la foto del sitio y [Comprar en la web oficial]. */
+  esOficial?: boolean
   /** Los datos reales de la actividad (API de consulta; solo con el interruptor encendido): precio, nota, fotos, qué incluye… Sin él, la entrada es la de los datos de siempre. */
   civitatis?: DatosDeActividad
 }

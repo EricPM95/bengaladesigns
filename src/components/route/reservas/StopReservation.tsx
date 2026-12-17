@@ -48,7 +48,7 @@ export function useStopReservation(stopId: string | null | undefined): Reservati
  * entradas, pero no se añaden). Un sitio sin entradas en los datos no pinta nada (y su pestaña no sale).
  * `sinEntrada` (Tanda 6y4): un sitio que no vende entrada pero cobra por acercarse (la tasa de la Fontana de Trevi) lleva «No necesitas entrada» con lo que diga el dato, y NO lleva [Reservar] ni «Añádela».
  */
-export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: string; name: string; isFreeTour?: boolean }; sinEntrada?: SinEntrada | null }) {
+export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, fotoGrandeDelSitio = null }: { stop: { id: string; name: string; isFreeTour?: boolean }; sinEntrada?: SinEntrada | null; fotoDelSitio?: string | null; fotoGrandeDelSitio?: string | null }) {
   useMonedaViajero() // (Tanda 10N8) el precio sale en la moneda del viajero y se repinta al cambiarla
   const route = useRouteStore((state) => state.route)
   const found = useRouteStop(stop.id)
@@ -94,6 +94,8 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}
+          fotoDelSitio={fotoDelSitio}
+          fotoGrandeDelSitio={fotoGrandeDelSitio}
           abierta={abierta === entrada.nombre}
           onAlternar={() => setAbierta((actual) => (actual === entrada.nombre ? null : entrada.nombre))}
           reservarTexto={textoDelBotonDeEntrada(enlaceDeCompraDeEntrada(entrada, route.destination), stop.isFreeTour ? 'Reservar Free Tour' : 'Ver horas y reservar')}

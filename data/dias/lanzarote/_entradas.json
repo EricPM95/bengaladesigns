@@ -63,12 +63,14 @@
   ],
   "Fundación César Manrique": [
    {
+    "conservar": true,
     "nombre": "Fundación César Manrique",
     "incluye": "Entrada de taquilla u online.",
     "desde": 10,
     "url": null
    },
    {
+    "conservar": true,
     "nombre": "Fundación + Casa-Museo de Haría",
     "incluye": "Entrada conjunta.",
     "desde": 17,
@@ -105,6 +107,7 @@
   ],
   "Playas de Papagayo": [
    {
+    "conservar": true,
     "nombre": "Acceso con coche (por coche)",
     "incluye": "Pista de tierra; 3 € por coche para no residentes.",
     "desde": 3,

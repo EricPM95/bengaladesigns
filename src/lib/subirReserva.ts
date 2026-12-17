@@ -40,7 +40,7 @@ export interface AvisoDeBloque {
 
 /**
  * ¿El documento parece de otro bloque? `esperado` = el bloque donde se está subiendo. Null si cuadra, si no se sabe o si el bloque es «Otra reserva» (vale todo).
- * Entrada y excursión se parecen mucho (un bono de Civitatis es de las dos): se tratan como lo mismo.
+ * Entrada y excursión se parecen mucho (un bono de la tienda de actividades es de las dos): se tratan como lo mismo.
  */
 export function avisoDeBloqueEquivocado(esperado: BloqueDeSubida, parece: string | null | undefined): AvisoDeBloque | null {
   const t = tipoDeDocumento(parece)

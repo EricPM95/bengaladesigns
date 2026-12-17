@@ -21,6 +21,27 @@ const DESTINOS = Object.fromEntries(
     .map((f) => [f.replace(/\.json$/, ''), leerJson(`../../data/civitatis/${f}`)]),
 )
 
+/** (V107d) Máximo de actividades por sitio en la pestaña «Entradas» (la entrada oficial, si la hay, cuenta dentro). */
+export const MAX_ENTRADAS_POR_SITIO = 4
+
+const esDeCivitatis = (url) => /(^|\.)civitatis\.com$/i.test((() => { try { return new URL(String(url)).hostname } catch { return '' } })())
+
+/**
+ * (V107d) LA ENTRADA OFICIAL. Una entrada de nuestros datos cuyo enlace NO es de Civitatis (la web oficial del sitio: la de Timanfaya, la Cueva de los Verdes…) o que trae `oficial` pasa a ser «Web oficial»:
+ * `esOficial: true`, el enlace en `oficial` (sin nuestro código de afiliado: no es Civitatis) y `sin_civitatis`. Las que apuntan a Civitatis o sin enlace no cambian. Pura; sirve con la API apagada.
+ */
+export function entradasConOficial(entradasPorSitio) {
+  const salida = {}
+  for (const [sitio, lista] of Object.entries(entradasPorSitio ?? {})) {
+    salida[sitio] = (Array.isArray(lista) ? lista : []).map((e) => {
+      if (e?.civitatis) return e
+      const oficial = typeof e?.oficial === 'string' && e.oficial ? e.oficial : e?.url && !esDeCivitatis(e.url) ? e.url : null
+      return oficial ? { ...e, url: null, oficial, sin_civitatis: true, esOficial: true } : e
+    })
+  }
+  return salida
+}
+
 /** Los números de actividad de un destino (null si el destino no está curado). */
 export function datosDelDestino(nombre) {
   return DESTINOS[String(nombre ?? '').trim().toLowerCase()] ?? null
@@ -210,7 +231,7 @@ export function crearServicioCivitatis(opciones = {}) {
    * Las entradas de cada sitio del destino con datos reales: para los sitios con números en `data/civitatis/<destino>.json › entradas`, las entradas pasan a ser esas actividades
    * (hasta dos por sitio). Un sitio sin números, o cuya API falle, se queda como estaba (las nuestras). Devuelve las `entradas_por_sitio` nuevas y cuántos sitios se han enriquecido.
    */
-  async function enriquecerEntradas(destino, entradasPorSitio) {
+  async function enriquecerEntradas(destino, entradasPorSitio, { sitiosValidos = null } = {}) {
     const datos = datosDelDestino(destino)
     if (!activa || !datos) return { entradasPorSitio, enriquecidos: 0 }
     const ids = [...new Set(Object.entries(datos.entradas ?? {}).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v))]
@@ -224,10 +245,13 @@ export function crearServicioCivitatis(opciones = {}) {
     const salida = { ...entradasPorSitio }
     let enriquecidos = 0
     for (const [sitio, lista] of Object.entries(datos.entradas ?? {})) {
-      if (sitio.startsWith('_') || !salida[sitio]) continue // (un sitio sin entradas en nuestros datos no gana pestaña)
+      // (V107d) Cualquier sitio con actividades que lo visitan gana su pestaña «Entradas» (no solo los que ya tenían entrada escrita), salvo los que la app no deja (Fontana de Trevi: tasa, sin entrada que comprar).
+      if (sitio.startsWith('_') || (!salida[sitio] && !(sitiosValidos && sitiosValidos.has(sitio)))) continue
       const nuevas = lista.map((id) => fichas.get(id)).filter(Boolean)
       if (nuevas.length === 0) continue
-      salida[sitio] = nuevas.map((f) => ({ nombre: f.nombre, incluye: f.incluye[0] ?? null, desde: f.desde, url: f.url, civitatis: f }))
+      // La entrada OFICIAL (la web del sitio) va la primera y se queda; también se quedan las nuestras marcadas `conservar` en los datos (el acceso en coche a Papagayo, la entrada de la Fundación…: nunca se quita lo que ya funcionaba). Después, las de Civitatis, hasta 4 en total.
+      const oficiales = (salida[sitio] ?? []).filter((e) => !e.civitatis && (e.esOficial || e.conservar === true)).sort((a, b) => Number(b.esOficial === true) - Number(a.esOficial === true))
+      salida[sitio] = [...oficiales, ...nuevas.map((f) => ({ nombre: f.nombre, incluye: f.incluye[0] ?? null, desde: f.desde, url: f.url, civitatis: f }))].slice(0, MAX_ENTRADAS_POR_SITIO)
       enriquecidos++
     }
     return { entradasPorSitio: salida, enriquecidos }

@@ -64,7 +64,7 @@ import { registrarRutaPaginaDestino } from './paginaDestino.js'
 import { crearClienteCivitatis, modoDeCivitatis } from './civitatis/cliente.js'
 import { crearPermisoAdminCivitatis } from './civitatis/permiso.js'
 import { crearCache as crearCacheCivitatis } from './civitatis/cache.js'
-import { crearServicioCivitatis, AJUSTES as AJUSTES_CIVITATIS } from './civitatis/servicio.js'
+import { crearServicioCivitatis, entradasConOficial, AJUSTES as AJUSTES_CIVITATIS } from './civitatis/servicio.js'
 import { registrarRutasCivitatis } from './civitatis/rutas.js'
 import { cargarDatos as cargarDatosLogros, cargarCatalogo as cargarCatalogoLogros } from './logros/datos.js'
 import { crearServicioLogros } from './logros/servicio.js'
@@ -4929,10 +4929,13 @@ app.post('/api/destination-excursions', async (req, res) => {
   // (Tanda 6y4) UNA sola regla para «este sitio tiene entrada que se compra»: un sitio con `entrada_de_pago` en los datos (la Fontana de Trevi: una tasa que se paga allí para bajar junto al agua) NO la tiene,
   // así que no sale en `entradas_por_sitio` (ni pestaña «Entradas», ni pestañita, ni «Reservar entrada») ni en la lista de «Entradas y Free Tour» de RESERVAS. Su ficha y sus datos no se tocan.
   const sinEntradaQueComprar = (name) => (data?.places ?? []).some((place) => place.name === name && place.entrada_de_pago)
-  let entradasPorSitio = Object.fromEntries(Object.entries(entradasDe(findPipelineV2Key(destination ?? '') ?? '')).filter(([name]) => !sinEntradaQueComprar(name)))
+  // (V107d) La entrada oficial (la web del sitio) sale marcada «Web oficial»: `entradasConOficial`, también con la API apagada.
+  let entradasPorSitio = entradasConOficial(Object.fromEntries(Object.entries(entradasDe(findPipelineV2Key(destination ?? '') ?? '')).filter(([name]) => !sinEntradaQueComprar(name))))
   if (conCivitatis) {
     try {
-      entradasPorSitio = (await civitatis.enriquecerEntradas(destination, entradasPorSitio)).entradasPorSitio
+      // (V107d) Con la API, cada sitio lleva hasta 4 actividades que lo visitan (la oficial primero); un sitio de los datos sin entrada escrita también gana pestaña si Civitatis tiene algo de él.
+      // CADA CUÁNTO: una vez al abrir el destino (la caché de la actividad, 1 h); CUÁNTO BAJA: ~3-10 KB por ficha, hasta ~60 fichas distintas en Roma (las mismas de siempre en la caché); nada en bucle.
+      entradasPorSitio = (await civitatis.enriquecerEntradas(destination, entradasPorSitio, { sitiosValidos: new Set((data?.places ?? []).filter((place) => !place.entrada_de_pago).map((place) => place.name)) })).entradasPorSitio
     } catch {
       /* se queda lo de hoy */
     }

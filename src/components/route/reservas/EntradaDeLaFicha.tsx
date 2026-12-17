@@ -166,6 +166,8 @@ export function EntradaDeLaFicha({
   onReservar,
   abierta: abiertaDeFuera,
   onAlternar,
+  fotoDelSitio = null,
+  fotoGrandeDelSitio = null,
 }: {
   entrada: StopEntrada
   reservarTexto: string
@@ -175,13 +177,18 @@ export function EntradaDeLaFicha({
   /** (V103g) Quien pinta varias puede llevar cuál está abierta (una cada vez: así solo hay un botón dorado). Sin ello, cada tarjeta se abre sola. */
   abierta?: boolean
   onAlternar?: () => void
+  /** (V107d) La foto del propio sitio (la de su ficha): la usa la entrada OFICIAL, que no trae foto de ninguna actividad. */
+  fotoDelSitio?: string | null
+  fotoGrandeDelSitio?: string | null
 }) {
   const [propia, setPropia] = useState(false)
   const abierta = abiertaDeFuera ?? propia
   const alternar = onAlternar ?? (() => setPropia((v) => !v))
   const c = entrada.civitatis
-  const foto = c?.fotos.principal?.url ?? null
-  const fotoGrande = c?.fotos.principal?.grande ?? foto
+  // (V107d) La entrada oficial lleva la foto del sitio (la misma tarjeta que las de Civitatis) y la etiqueta «Web oficial».
+  const oficial = entrada.esOficial === true && !c
+  const foto = c?.fotos.principal?.url ?? (oficial ? fotoDelSitio : null)
+  const fotoGrande = c?.fotos.principal?.grande ?? (oficial ? (fotoGrandeDelSitio ?? fotoDelSitio) : null) ?? foto
   const precio = precioDeLaEntrada(entrada)
   const enlaceMapa = enlaceAlPuntoDeEncuentro(c?.puntoDeEncuentro ?? null)
   const nota = c?.valoracion != null ? c.valoracion.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null
@@ -193,6 +200,14 @@ export function EntradaDeLaFicha({
   const condiciones = condicionesDeLaEntrada(c?.cancelacion, c?.reservarHasta)
   const hayBanderas = banderasDeIdiomas(c?.idiomas).banderas.length > 0
   const opiniones = c?.opiniones != null ? c.opiniones.toLocaleString('de-DE') : null
+  const etiquetaOficial = oficial && (
+    <span data-etiqueta-oficial style={{ alignSelf: 'flex-start', height: 22, padding: '0 9px', borderRadius: 999, background: '#F3E6C8', display: 'inline-flex', alignItems: 'center', font: "600 11.5px 'Geist'", color: '#6E5018' }}>
+      Web oficial
+    </span>
+  )
+  const lineaDeIncluye = oficial && entrada.incluye && (
+    <span data-incluye-oficial style={{ font: "500 13px/1.35 'Geist'", color: 'rgba(28,34,48,.62)' }}>{limpiarImportes(entrada.incluye)}</span>
+  )
   const lineaDeNota = (nota || opiniones) && (
     <span data-nota-entrada style={{ display: 'flex', alignItems: 'center', gap: 6, font: "500 13px 'Geist'", color: 'rgba(28,34,48,.62)' }}>
       {nota && <Estrella />}
@@ -220,7 +235,9 @@ export function EntradaDeLaFicha({
           )}
           <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span data-entrada-nombre style={{ font: "400 20px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never, color: '#1C2230' }}>{entrada.nombre}</span>
+            {etiquetaOficial}
             {lineaDeNota}
+            {lineaDeIncluye}
             {(hayBanderas || c?.duracion || precio) && (
               <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <BanderasDeIdioma idiomas={c?.idiomas} />
@@ -254,6 +271,7 @@ export function EntradaDeLaFicha({
             )}
             <span style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px 0', width: '100%' }}>
               <span data-entrada-nombre style={{ font: "400 24px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never, color: '#1C2230' }}>{entrada.nombre}</span>
+              {etiquetaOficial}
               {!fotoGrande && lineaDeNota}
               {(hayBanderas || c?.duracion || (!fotoGrande && precioGrande)) && (
                 <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>

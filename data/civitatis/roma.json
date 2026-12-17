@@ -1,17 +1,70 @@
 {
   "_que_es": "Qué actividad de la API de consulta es cada cosa de Roma (parte 1, sandbox). Los números salen de la exploración del 16-oct-2026 (scripts/destino/civitatisExplorar.mjs): son los de la web de verdad, que el sandbox reconoce al resolver su enlace. Lo que no está aquí se queda como hoy (nuestros datos y nuestros enlaces).",
-  "destino": { "id": 19, "nombre": "Roma" },
+  "destino": {
+    "id": 19,
+    "nombre": "Roma"
+  },
   "entradas": {
-    "_nota": "Por nombre de sitio, como en data/dias/roma/_entradas.json. Con estos números, la pestaña «Entradas» de la ficha enseña las actividades con datos reales en vez de la entrada escrita a mano. Máximo dos por sitio.",
-    "Coliseo": [3834, 83],
-    "Foro Romano y Palatino": [3834, 83],
-    "Panteón": [170340, 2023],
-    "Museos Vaticanos y Capilla Sixtina": [84],
-    "Castillo de Sant'Angelo": [175270],
-    "Museos Capitolinos": [2026],
-    "Catacumbas de San Calixto": [185],
-    "Cripta de los Capuchinos": [33202],
-    "Free Tour": [2671]
+    "_nota": "Por nombre de sitio, como en data/dias/roma/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones; máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
+    "Coliseo": [
+      3834,
+      83,
+      125646,
+      167921
+    ],
+    "Foro Romano y Palatino": [
+      3834,
+      83,
+      143705,
+      47029
+    ],
+    "Panteón": [
+      170340,
+      2023,
+      197596
+    ],
+    "Museos Vaticanos y Capilla Sixtina": [
+      84,
+      87637,
+      2266
+    ],
+    "Castillo de Sant'Angelo": [
+      175270,
+      3612,
+      14854,
+      27541
+    ],
+    "Galería Borghese": [
+      14854,
+      2346
+    ],
+    "Cúpula de San Pedro": [
+      75875,
+      87637
+    ],
+    "Museos Capitolinos": [
+      2026
+    ],
+    "Termas de Caracalla": [
+      2020
+    ],
+    "Catacumbas de San Calixto": [
+      185,
+      33241
+    ],
+    "Cripta de los Capuchinos": [
+      33202
+    ],
+    "Free Tour": [
+      2671,
+      125646,
+      28115,
+      120417
+    ],
+    "Basílica de San Pedro": [
+      75875,
+      87637
+    ]
   },
   "horas": {
     "_nota": "La actividad cuyo calendario da las horas libres de la rueda «Hora de entrada» de una reserva, por nombre de sitio. Una sola por sitio (si no, no se sabría de cuál son las plazas). El Foro va con el Coliseo: es la misma entrada.",
@@ -29,5 +82,265 @@
     "tivoli_villas": 146,
     "ostia_antica": 2283
   },
-  "free_tour": 2671
+  "free_tour": 2671,
+  "entradas_detalle": {
+    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-17.",
+    "Coliseo": [
+      {
+        "id": 3834,
+        "titulo": "Coliseo, Foro y Palatino + Arena de gladiadores",
+        "nota": 9.3,
+        "opiniones": 16210
+      },
+      {
+        "id": 83,
+        "titulo": "Visita guiada por el Coliseo, Foro y Palatino",
+        "nota": 8.9,
+        "opiniones": 3526
+      },
+      {
+        "id": 125646,
+        "titulo": "Free tour por la Roma Imperial",
+        "nota": 9.6,
+        "opiniones": 2899
+      },
+      {
+        "id": 167921,
+        "titulo": "Tour privado en tuk tuk por Roma",
+        "nota": 9.3,
+        "opiniones": 28
+      }
+    ],
+    "Foro Romano y Palatino": [
+      {
+        "id": 3834,
+        "titulo": "Coliseo, Foro y Palatino + Arena de gladiadores",
+        "nota": 9.3,
+        "opiniones": 16210
+      },
+      {
+        "id": 83,
+        "titulo": "Visita guiada por el Coliseo, Foro y Palatino",
+        "nota": 8.9,
+        "opiniones": 3526
+      },
+      {
+        "id": 143705,
+        "titulo": "Tour en tuk tuk por Roma",
+        "nota": 9,
+        "opiniones": 35
+      },
+      {
+        "id": 47029,
+        "titulo": "Coliseo Subterráneo y Arena + Foro y Palatino",
+        "nota": 8.6,
+        "opiniones": 3650
+      }
+    ],
+    "Panteón": [
+      {
+        "id": 170340,
+        "titulo": "Entrada al Panteón de Agripa sin colas",
+        "nota": 7.6,
+        "opiniones": 1642
+      },
+      {
+        "id": 2023,
+        "titulo": "Visita guiada por el Panteón de Agripa",
+        "nota": 8.7,
+        "opiniones": 313
+      },
+      {
+        "id": 197596,
+        "titulo": "Tour por el Panteón y el barrio judío",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Museos Vaticanos y Capilla Sixtina": [
+      {
+        "id": 84,
+        "titulo": "Visita guiada por los Museos Vaticanos y Capilla Sixtina",
+        "nota": 9.2,
+        "opiniones": 52378
+      },
+      {
+        "id": 87637,
+        "titulo": "Tour por la Capilla Sixtina, Museos Vaticanos y Basílica de San Pedro a primera hora",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 2266,
+        "titulo": "Oferta: Audiencia papal + Museos Vaticanos",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Castillo de Sant'Angelo": [
+      {
+        "id": 175270,
+        "titulo": "Entrada al Castillo de Sant’Angelo con audioguía",
+        "nota": 7.6,
+        "opiniones": 112
+      },
+      {
+        "id": 3612,
+        "titulo": "Entrada Castillo de Sant'Angelo y tour con subida a la terraza",
+        "nota": null,
+        "opiniones": null
+      },
+      {
+        "id": 14854,
+        "titulo": "Tour en bicicleta por Roma",
+        "nota": 9.4,
+        "opiniones": 149
+      },
+      {
+        "id": 27541,
+        "titulo": "Free tour por los alrededores del Vaticano",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Galería Borghese": [
+      {
+        "id": 14854,
+        "titulo": "Tour en bicicleta por Roma",
+        "nota": 9.4,
+        "opiniones": 149
+      },
+      {
+        "id": 2346,
+        "titulo": "Visita guiada por la Galería Borghese",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Cúpula de San Pedro": [
+      {
+        "id": 75875,
+        "titulo": "Visita guiada por la Basílica de San Pedro",
+        "nota": 7.6,
+        "opiniones": 1750
+      },
+      {
+        "id": 87637,
+        "titulo": "Tour por la Capilla Sixtina, Museos Vaticanos y Basílica de San Pedro a primera hora",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Museos Capitolinos": [
+      {
+        "id": 2026,
+        "titulo": "Visita guiada por los Museos Capitolinos y alrededores",
+        "nota": 9.4,
+        "opiniones": 230
+      }
+    ],
+    "Termas de Caracalla": [
+      {
+        "id": 2020,
+        "titulo": "Visita guiada por las termas de Caracalla y el Circo Máximo",
+        "nota": null,
+        "opiniones": null
+      }
+    ],
+    "Catacumbas de San Calixto": [
+      {
+        "id": 185,
+        "titulo": "Catacumbas de la Vía Appia + San Sebastián y San Pablo Extramuros",
+        "nota": 8.7,
+        "opiniones": 4084
+      },
+      {
+        "id": 33241,
+        "titulo": "Tour por las Catacumbas de Priscila",
+        "nota": 6.3,
+        "opiniones": 6
+      }
+    ],
+    "Cripta de los Capuchinos": [
+      {
+        "id": 33202,
+        "titulo": "Cripta de los Capuchinos y Santa María de la Victoria",
+        "nota": 8.9,
+        "opiniones": 53
+      }
+    ],
+    "Free Tour": [
+      {
+        "id": 2671,
+        "titulo": "Free tour por Roma",
+        "nota": 9,
+        "opiniones": 42394
+      },
+      {
+        "id": 125646,
+        "titulo": "Free tour por la Roma Imperial",
+        "nota": 9.6,
+        "opiniones": 2899
+      },
+      {
+        "id": 28115,
+        "titulo": "Free tour por las iglesias barrocas",
+        "nota": 9.6,
+        "opiniones": 1269
+      },
+      {
+        "id": 120417,
+        "titulo": "Free tour por Letrán y la Escalera Santa",
+        "nota": 9.5,
+        "opiniones": 74
+      }
+    ],
+    "Basílica de San Pedro": [
+      {
+        "id": 75875,
+        "titulo": "Visita guiada por la Basílica de San Pedro",
+        "nota": 7.6,
+        "opiniones": 1750
+      },
+      {
+        "id": 87637,
+        "titulo": "Tour por la Capilla Sixtina, Museos Vaticanos y Basílica de San Pedro a primera hora",
+        "nota": null,
+        "opiniones": null
+      }
+    ]
+  },
+  "entradas_a_mano": {
+    "_nota": "Las de antes (hechas a mano, 16-oct-2026, máximo dos por sitio). El script civitatisEntradasPorSitio.mjs las pone SIEMPRE primero en cada sitio (son las que Eric ya dio por buenas) y añade las que saca la API hasta 4.",
+    "Coliseo": [
+      3834,
+      83
+    ],
+    "Foro Romano y Palatino": [
+      3834,
+      83
+    ],
+    "Panteón": [
+      170340,
+      2023
+    ],
+    "Museos Vaticanos y Capilla Sixtina": [
+      84
+    ],
+    "Castillo de Sant'Angelo": [
+      175270
+    ],
+    "Museos Capitolinos": [
+      2026
+    ],
+    "Catacumbas de San Calixto": [
+      185
+    ],
+    "Cripta de los Capuchinos": [
+      33202
+    ],
+    "Free Tour": [
+      2671
+    ]
+  }
 }
