@@ -6,7 +6,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { Icono } from '../../ui/Icono'
 import { CandadoRedondo } from '../../pase/Candado'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { BOTON_CLARO, BOTON_ORO, DORADO } from '../../ui/botonesOro'
+import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { BotonHoja, DosBotonesHoja, Hoja } from '../../ui/Hoja'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -198,7 +198,7 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
       data-icono-documento-tipo={datos}
       className={`relative flex flex-none items-center justify-center border-none bg-transparent p-0 ${grande ? 'h-[52px] w-[52px]' : 'h-11 w-11'}`}
     >
-      <span aria-hidden="true" className={`flex items-center justify-center rounded-full ${grande ? 'h-[52px] w-[52px]' : 'h-[30px] w-[30px]'}`} style={hay ? { background: DORADO, border: grande ? '1.5px solid rgba(181,138,46,.8)' : '1.5px solid #B58A2E', color: grande ? '#5A3E0C' : '#4A3510' } : grande ? { background: '#ECEAE4', border: '1.5px solid rgba(28,34,48,.14)', color: 'rgba(28,34,48,.42)' } : { background: '#ECE8DE', border: '1.5px solid rgba(107,102,90,.4)', color: '#6B665A' }}>
+      <span aria-hidden="true" className={`flex items-center justify-center rounded-full ${grande ? 'h-[52px] w-[52px]' : 'h-[30px] w-[30px]'}`} style={hay ? { background: '#FFFFFF', border: '1px solid rgba(28,34,48,.2)', color: '#1C2230', boxShadow: grande ? '0 6px 14px -8px rgba(28,34,48,.45)' : undefined } : grande ? { background: '#ECEAE4', border: '1.5px solid rgba(28,34,48,.14)', color: 'rgba(28,34,48,.42)' } : { background: '#ECE8DE', border: '1.5px solid rgba(107,102,90,.4)', color: '#6B665A' }}>
         <svg width={grande ? 26 : 15} height={grande ? 26 : 15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
           <path d={tipo === 'qr' ? D_QR : D_RESERVA} />
         </svg>

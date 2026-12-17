@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { TicketDesign } from './EntradaEdgeTab'
+import { IconoDeDocumento } from './BotonesDeReserva'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
@@ -47,6 +48,8 @@ export function TuEntrada({
   onCambiarHora,
   onVerEntrada,
   textoVerEntrada = 'Ver entrada',
+  codigo,
+  onAbrirCodigo,
   children,
 }: {
   hora: string
@@ -58,6 +61,9 @@ export function TuEntrada({
   onVerEntrada: (() => void) | null
   /** (V69) «+ Subir tu entrada» si aún no hay documento. */
   textoVerEntrada?: string
+  /** (V107a §1) Con el documento subido: el bloque claro del código (QR pequeño, «Tu entrada, lista», [Ampliar] dorado) dentro de la tarjeta, y el icono blanco arriba a la derecha. Sin documento, el botón de siempre. */
+  codigo?: ReactNode
+  onAbrirCodigo?: (() => void) | null
   children?: ReactNode
 }) {
   return (
@@ -82,7 +88,13 @@ export function TuEntrada({
             {sitio}
           </span>
         </span>
+        {codigo && onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
       </div>
+      {codigo && (
+        <div data-tu-entrada-codigo className="relative border-t pt-3" style={{ borderColor: 'rgba(43,127,69,.3)' }}>
+          {codigo}
+        </div>
+      )}
       <div className="relative flex gap-2">
         {onCambiarHora && (
           <button

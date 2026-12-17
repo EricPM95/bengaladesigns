@@ -84,6 +84,8 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
           onCambiarHora={delDueno ? null : () => setHoja(true)}
           onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
           textoVerEntrada={verEntrada.texto ?? undefined}
+          codigo={verEntrada.bloque}
+          onAbrirCodigo={verEntrada.abrirCodigo}
         >
           {verEntrada.nodos}
         </TuEntrada>

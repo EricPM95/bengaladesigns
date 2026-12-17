@@ -110,6 +110,8 @@ export function StopEntradasTab({ stop, sinEntrada = null }: { stop: { id: strin
             onCambiarHora={cubiertaPorElDueno ? null : () => setSheet(true)}
             onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
             textoVerEntrada={verEntrada.texto ?? undefined}
+            codigo={verEntrada.bloque}
+            onAbrirCodigo={verEntrada.abrirCodigo}
           >
             {verEntrada.nodos}
             {(() => {

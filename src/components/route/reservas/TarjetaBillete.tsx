@@ -328,9 +328,17 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose }:
       <div className="flex flex-1 items-center justify-center">
         <ImagenDelCodigo codigo={codigo} tam={lado} datos="grande" />
       </div>
-      <span style={{ font: "600 15px 'Geist'" }} data-billete-grande-pie>
-        {pie}
-      </span>
+      {/* (V107a §1) «Localizador ABC» sale en dos líneas, como Design: «LOCALIZADOR» pequeño y el código grande. */}
+      {/^Localizador /i.test(pie) ? (
+        <span className="flex flex-col items-center gap-1" data-billete-grande-pie>
+          <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(28,34,48,.5)' }}>LOCALIZADOR</span>
+          <span style={{ font: "600 26px 'Geist Mono',monospace", letterSpacing: '.08em' }}>{pie.replace(/^Localizador /i, '')}</span>
+        </span>
+      ) : (
+        <span style={{ font: "600 15px 'Geist'" }} data-billete-grande-pie>
+          {pie}
+        </span>
+      )}
     </div>,
     document.body,
   )
