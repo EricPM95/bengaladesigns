@@ -137,7 +137,7 @@ async function pasada(version) {
     let ida = await mitad('arrival')
     let vuelta = await mitad('departure')
     debe(ida && vuelta, 'base', 'la ida y la vuelta existen')
-    debe(ida.boton === 'Añade tu tarjeta de embarque' && vuelta.boton === 'Añade tu tarjeta de embarque', 'boton', `cada lado con su [+ Añade tu tarjeta de embarque] (V45: de borde) (${ida.boton} · ${vuelta.boton})`)
+    debe(/tarjeta de embarque/.test(ida.boton ?? '') && /tarjeta de embarque/.test(vuelta.boton ?? ''), 'boton', `cada lado con su botón de tarjeta de embarque (V45: de borde; V107b: con la compra puesta, el recuadro «Falta tu tarjeta de embarque») (${ida.boton} · ${vuelta.boton})`)
     debe(sin ? ida.candado === '1' && vuelta.candado === '1' && ida.candadoDibujado && vuelta.candadoDibujado : ida.candado === '0' && vuelta.candado === '0' && !ida.candadoDibujado && !vuelta.candadoDibujado, 'candado', sin ? 'sin pase: el candado dorado en su círculo azul noche en los dos botones' : 'con pase: nunca candado')
     debe(ida.papelera && vuelta.papelera && ida.papelera.w === 44 && ida.papelera.h === 44 && vuelta.papelera.w === 44, 'papelera', `cada lado con su papelera de 44 x 44 (${JSON.stringify(ida.papelera)})`)
     debe(ida.papelera && ida.papelera.derecha <= 24 && ida.papelera.arriba <= 70, 'papelera', `(V75, Design R12: antes abajo, en la fila de [+ Añade tu tarjeta…]) la papelera ARRIBA a la derecha, tras el QR y el lápiz (${JSON.stringify(ida.papelera)})`)

@@ -25,6 +25,9 @@ import { ponerAvisoDeDocumento, quitarAvisoDeDocumento } from '../../../lib/avis
 import { Trazo as TrazoDesign } from './PiezasDesignReservas'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
+import { PuertaSubirReserva } from './PuertaSubirReserva'
+import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
+import { mismoHotel } from '../../../lib/subirReserva'
 
 /**
  * LA RESERVA DEL ALOJAMIENTO (10S7 §5; `Piezas/Entradas Billete` A1 y A2). Va dentro de la caja del alojamiento de RESERVAS (AlojamientoReservas):
@@ -336,11 +339,27 @@ export interface ApiReservaAloj {
   subirOtra: () => void
 }
 
-export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, conPase, direccionDelViaje, año, children }: { hotel: TuAlojamiento; segmentDayId: string; nombreMostrado: string | null; conPase: boolean; direccionDelViaje: string | null; año?: number; children: (api: ApiReservaAloj) => ReactNode }) {
+export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, conPase, direccionDelViaje, año, children, puerta }: { /** (V107b) La puerta «Subir reserva» de la hoja de añadir: se abre sola y, al acabar (leída y revisada, o a mano), avisa con `onTerminado`. [Añadir a mano] llama a `onMano`. */ puerta?: { onTerminado: () => void; onMano: () => void }; hotel: TuAlojamiento; segmentDayId: string; nombreMostrado: string | null; conPase: boolean; direccionDelViaje: string | null; año?: number; children: (api: ApiReservaAloj) => ReactNode }) {
   const setHotel = useRouteStore((s) => s.setAccommodationHotel)
   const setDireccion = useRouteStore((s) => s.setAccommodationAddress)
   const { esAdmin } = usePermisosDelViaje()
   const [hoja, setHoja] = useState<{ leidos: DatosReservaLeida | null; modo: 'leida' | 'datos' } | null>(null)
+  const [puertaVisible, setPuertaVisible] = useState(false)
+  const puertaVista = useRef(false)
+  const hayPuerta = Boolean(puerta)
+  useEffect(() => {
+    if (hayPuerta) {
+      setPuertaVisible(true)
+    }
+  }, [hayPuerta])
+  useEffect(() => {
+    if (puertaVisible) puertaVista.current = true
+    else if (hayPuerta && puertaVista.current && !hoja) {
+      puertaVista.current = false
+      puerta?.onTerminado()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puertaVisible, hoja])
   const tripId = useSyncStore((s) => s.activeTripId)
   const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
   const aloj = useBilleteStore((s) => s.datos.alojamientos)
@@ -365,6 +384,12 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
     if (leidos.leida && leidos.entrada && rango && (leidos.entrada > rango.end || (leidos.salida ?? leidos.entrada) < rango.start)) {
       ponerAvisoDeDocumento(tripId, clave, `Esta reserva es del ${fechaEnProsa(leidos.entrada)}${leidos.salida ? ` al ${fechaEnProsa(leidos.salida)}` : ''} y tu viaje es del ${fechaEnProsa(rango.start)} al ${fechaEnProsa(rango.end)}. Revisa que sea la buena`)
     } else quitarAvisoDeDocumento(tripId, clave)
+  }
+  /** (V107b) La lectura de la puerta «Subir reserva»: lo mismo que [Añade tu reserva], pero devolviendo qué parece el documento. Si ya hay un hotel con esas fechas, «Revisa los datos» la completa (no crea otro: hay un solo alojamiento por estancia). */
+  const leerReserva = async (archivo: File) => {
+    const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
+    void mismoHotel
+    return { parece: leidos.parece, aplicar: () => { avisarSiNoCuadra(leidos); setHoja({ leidos, modo: 'leida' }) } }
   }
   const guardar = ({ nombre, reserva: nueva, usarDireccionDeLaReserva }: { nombre: string; reserva: ReservaAlojamiento | null; usarDireccionDeLaReserva: boolean }) => {
     // Lo común (nombre, dirección, fechas, teléfono) va en el alojamiento, que ve todo el viaje; el localizador, solo en lo privado de quien lo añade.
@@ -398,6 +423,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
   return (
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
+      {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
       {children({ reserva, localizador, esAdmin, abrirDatos: () => setHoja({ leidos: null, modo: 'datos' }), subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => { avisarSiNoCuadra(leidos); setHoja({ leidos, modo: 'leida' }) }} onAMano={() => setHoja({ leidos: null, modo: 'datos' })} /> : null })}
       {hoja && (
         <HojaReservaAlojamiento

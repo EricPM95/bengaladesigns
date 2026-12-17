@@ -1,5 +1,6 @@
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { useEffect, useState } from 'react'
+import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -91,6 +92,9 @@ export function AlojamientoReservas({
   const [cambiandoPunto, setCambiandoPunto] = useState(false)
   const abrirMapa = useAlojamientoUi((state) => state.abrirMapa)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
+  // (V107b) La puerta «Subir reserva» del alojamiento: se abre con [Añadir mi alojamiento] o con «+ Añadir otra reserva › Alojamiento». [Añadir a mano] abre la hoja «Tu alojamiento» de siempre. Con la reserva ya puesta, «Añadir otra reserva › Alojamiento» abre «Tu alojamiento» como antes.
+  const [puertaAloj, setPuertaAloj] = useState(false)
+  const puertaPedida = useSubirReservaStore((state) => state.puertaPedida)
   const grupoLoSuyo = useLoSuyo((s) => s.grupo)
   const g = useEntradasDelGrupo()
   const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
@@ -115,6 +119,16 @@ export function AlojamientoReservas({
 
   // (10S7 §5) Con la reserva del hotel (A2) las filas ya dicen la dirección, las fechas y las noches: no se repiten las de la ruta.
   const conReserva = reservaConDatos(hotel?.reserva)
+  useEffect(() => {
+    if (puertaPedida?.bloque !== 'alojamiento') return
+    useSubirReservaStore.getState().limpiarPuerta()
+    if (conReserva) abrirTuAlojamiento(segmentDayId)
+    else {
+      setDesplegadoUsuario(true)
+      setPuertaAloj(true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puertaPedida])
   // «En este alojamiento · Tú y Viajes»: a quién cubre (solo el administrador, en un viaje con más gente).
   const adminId = g.gente.find((p) => p.esAdmin)?.id ?? null
   const todos = g.gente.map((p) => p.id)
@@ -149,7 +163,7 @@ export function AlojamientoReservas({
             {/* (V105c) Un bloque cerrado enseña solo la cabecera: la línea del pase (sin pase) sale solo abierto, al final. */}
             {desplegado && (
               <>
-                <ReservaDelAlojamiento hotel={hotel ?? { name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
+                <ReservaDelAlojamiento puerta={puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} hotel={hotel ?? { name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
                   {({ reserva, localizador, esAdmin, abrirDatos, botonAnadir, subirOtra }) => {
                     const dirTexto = reserva?.direccion ?? direccion
                     const zonaCajaTexto = pago && elegida && zonaCorta ? zonaCorta : null
@@ -262,13 +276,14 @@ export function AlojamientoReservas({
         ) : (
           <>
             <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado="Falta" hecho={false} abierto={desplegado} className="px-0.5" />
+            {puertaAloj && <ReservaDelAlojamiento puerta={{ onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) }} hotel={{ name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={null} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>{() => null}</ReservaDelAlojamiento>}
             {desplegado && (
               <div className="flex flex-col gap-3.5">
                 <div className="flex flex-col gap-2.5">
                   <span className="text-[14px] font-medium">¿Ya tienes alojamiento?</span>
                   <button
                     type="button"
-                    onClick={() => abrirTuAlojamiento(segmentDayId)}
+                    onClick={() => setPuertaAloj(true)}
                     data-anadir-alojamiento
                     className="flex h-12 w-full items-center justify-center rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]"
                   >

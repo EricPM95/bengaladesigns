@@ -3,7 +3,12 @@ import type { Route } from '../../../lib/types'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { useArrivalInfo, type ArrivalInfo } from '../../../lib/arrivalReturn'
 import { legOf, type LegKind } from '../../../lib/reservasLegs'
-import { leerBillete, billeteVacio, type DatosBilleteLeido } from '../../../lib/billeteLeer'
+import { leerBillete, billeteVacio, type DatosBilleteLeido, type TramoLeido } from '../../../lib/billeteLeer'
+import type { TramoDeEscala } from '../../../lib/escalasYUnion'
+import { buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
+import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
+import { PuertaSubirReserva, type LecturaDeLaPuerta } from './PuertaSubirReserva'
+import { BuscarVuelosEnlace } from './BuscarVuelos'
 import { useBillete } from '../../../hooks/useBillete'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
@@ -17,11 +22,33 @@ import { HojaDatosDelBillete } from './HojaDatosDelBillete'
  * Si el documento no se puede leer (sin pase, límite del día, archivo grande, error), «Revisa los datos» sale con los campos vacíos y lo dice: no hay nada comprobado. La lectura (`leerBillete`) es la de siempre: el código primero y gratis; el servidor, con pase y con límite.
  * Devuelve `pedirArchivo(kind)` (abre el selector de archivos; sin pase, el aviso del pase), `abrirHoja(kind)` (la hoja pequeña, para quien no tiene su propio botón, como HOY), `escribir(kind)` y los `nodos` que hay que pintar una vez.
  */
-export function useFlujoDelBillete({ route, info, onCambioDeVuelo }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
+/** (V107b) Una «Revisa los datos» por hacer: de qué mitad, lo leído y, si el documento trae escalas, las de esa mitad (se guardan al pulsar [Guardar]). */
+interface Revision {
+  kind: LegKind
+  datos: DatosBilleteLeido
+  escalas: TramoDeEscala[] | null
+  /** «Ida · 1 de 2»: cuando el documento trae la ida y la vuelta, se revisan una tras otra. */
+  paso: { n: number; de: number } | null
+}
+
+const nombreDelPunto = (p: { ciudad: string | null; nombre: string | null; codigo: string | null }): string => {
+  const base = (p.ciudad ?? p.nombre ?? '').trim()
+  return p.codigo ? `${base || p.codigo} (${p.codigo})` : base
+}
+const escalaDe = (t: TramoLeido): TramoDeEscala => ({ compania: t.compania ?? '', codigo: t.numero ?? '', salida: t.horaSalida, llegada: t.horaLlegada, de: nombreDelPunto(t.origen), a: nombreDelPunto(t.destino) })
+const datosDeUnTramo = (t: TramoLeido, base: DatosBilleteLeido): DatosBilleteLeido => ({
+  ...billeteVacio(), modo: base.modo, numero: t.numero, compania: t.compania, localizador: base.localizador, fecha: t.fecha, fechaLlegada: t.fechaLlegada, horaSalida: t.horaSalida, horaLlegada: t.horaLlegada,
+  origen: t.origen, destino: t.destino, asiento: t.asiento, fuentes: ['servidor'],
+})
+const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
+
+export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo; /** (V107b) [Añadir a mano] de la puerta «Subir reserva»: la hoja del vuelo de siempre. */ onMano?: (kind: LegKind) => void }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; abrirPuerta: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
   const archivoRef = useRef<HTMLInputElement>(null)
   const archivoDe = useRef<LegKind>('arrival')
   const [leyendo, setLeyendo] = useState<LegKind | null>(null)
-  const [revisando, setRevisando] = useState<{ kind: LegKind; datos: DatosBilleteLeido } | null>(null)
+  const [cola, setCola] = useState<Revision[]>([])
+  const revisando = cola[0] ?? null
+  const [puerta, setPuerta] = useState<LegKind | null>(null)
   const [escribiendo, setEscribiendo] = useState<LegKind | null>(null)
   const [hoja, setHoja] = useState<LegKind | null>(null)
   const ida = legOf(route, info, 'arrival')
@@ -47,13 +74,39 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo }: { route: Ro
     try {
       const medio = legDe(kind).mode
       const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
-      setRevisando({ kind, datos })
+      setCola([{ kind, datos, escalas: null, paso: null }])
     } catch {
-      setRevisando({ kind, datos: { ...billeteVacio(), aviso: `No hemos podido leer tu ${legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete'}. Ponlo a mano o prueba con una captura.` } })
+      setCola([{ kind, escalas: null, paso: null, datos: { ...billeteVacio(), aviso: `No hemos podido leer tu ${legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete'}. Ponlo a mano o prueba con una captura.` } }])
     } finally {
       setLeyendo(null)
     }
   }
+  // (V107b) La lectura de la puerta «Subir reserva»: lo mismo que `alElegirArchivo`, pero devolviendo qué parece el documento y qué hacer con lo leído. Si trae la ida y la vuelta (a veces con escala), se revisan las DOS, una tras otra; si trae un vuelo que ya está, completa ese.
+  const leerReserva = async (kindPedido: LegKind, archivo: File): Promise<LecturaDeLaPuerta> => {
+    const medio = legDe(kindPedido).mode
+    let datos: DatosBilleteLeido
+    try {
+      datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
+    } catch {
+      datos = { ...billeteVacio(), aviso: `No hemos podido leer tu ${medio === 'avion' ? 'reserva' : 'billete'}. Ponlo a mano o prueba con una captura.` }
+    }
+    const rango = route.answers.dateRange
+    const revisiones: Revision[] = []
+    if (datos.tramos.length >= 2) {
+      const { ida: idas, vuelta: vueltas } = repartirTramos(datos.tramos, { inicio: rango?.start ?? null, fin: rango?.end ?? null, destino: route.destination })
+      const de = (idas.length ? 1 : 0) + (vueltas.length ? 1 : 0)
+      if (idas.length) revisiones.push({ kind: 'arrival', datos: datosDeUnTramo(idas[idas.length - 1], datos), escalas: idas.slice(0, -1).map(escalaDe), paso: de > 1 ? { n: 1, de } : null })
+      if (vueltas.length) revisiones.push({ kind: 'departure', datos: datosDeUnTramo(vueltas[0], datos), escalas: vueltas.slice(1).map(escalaDe), paso: de > 1 ? { n: revisiones.length + 1, de } : null })
+    } else {
+      // Un solo viaje: si ya está (mismo número y día), completa ese; si no, la mitad cuya fecha cae más cerca (o la que se pidió).
+      const igual = buscarVueloIgual({ numero: datos.numero, fecha: datos.fecha }, { arrival: { codigo: ida.codigo ?? null, fecha: ida.dateIso ?? null }, departure: { codigo: vuelta.codigo ?? null, fecha: vuelta.dateIso ?? null } })
+      let kind: LegKind = igual ?? kindPedido
+      if (!igual && datos.fecha && rango?.start && rango.end && !(legDe(kindPedido).done && !legDe(kindPedido === 'arrival' ? 'departure' : 'arrival').done)) kind = diasEntre(datos.fecha, rango.end) < diasEntre(datos.fecha, rango.start) ? 'departure' : 'arrival'
+      revisiones.push({ kind, datos, escalas: null, paso: null })
+    }
+    return { parece: datos.parece, aplicar: () => setCola(revisiones) }
+  }
+  const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
   const nodos = (
     <>
@@ -64,11 +117,24 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo }: { route: Ro
         </div>
       )}
       {hoja && <HojaAnadirDocumento clave={claveDocumentoDeMedio(legDe(hoja).mode)} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
-      {revisando && <HojaDeLosDatos leg={legDe(revisando.kind)} leido={revisando.datos} onClose={() => setRevisando(null)} onCambioDeVuelo={onCambioDeVuelo} />}
+      {puerta && (
+        <PuertaSubirReserva
+          bloque={bloqueDe(puerta)}
+          clave={claveDocumentoDeMedio(legDe(puerta).mode)}
+          kicker="Llegada y vuelta"
+          titulo={legDe(puerta).mode === 'avion' ? 'Tu vuelo' : legDe(puerta).mode === 'tren' ? 'Tu tren' : legDe(puerta).mode === 'bus' ? 'Tu autobús' : 'Tu barco'}
+          buscar={legDe(puerta).mode === 'avion' ? () => BuscarVuelosEnlace(route) : undefined}
+          onMano={() => onMano?.(puerta)}
+          leer={(archivo) => leerReserva(puerta, archivo)}
+          alIrAOtroBloque={mandarAOtroBloque}
+          onClose={() => setPuerta(null)}
+        />
+      )}
+      {revisando && <HojaDeLosDatos key={`${revisando.kind}-${cola.length}`} leg={legDe(revisando.kind)} leido={revisando.datos} escalas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
       {escribiendo && <HojaDeLosDatos leg={legDe(escribiendo)} leido={null} onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
     </>
   )
-  return { pedirArchivo, abrirHoja: setHoja, escribir: setEscribiendo, nodos }
+  return { pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }
 }
 
 /**
@@ -87,8 +153,8 @@ export function AnadirDocumentoDeHoy({ route, kind, mode }: { route: Route; kind
 }
 
 /** La hoja «Revisa los datos» (con `leido`) o «Datos del vuelo» (vacía): lee el billete guardado de esa mitad (el móvil, 0 KB de red) y se lo pasa a la hoja. */
-function HojaDeLosDatos({ leg, leido, onClose, onCambioDeVuelo }: { leg: ReturnType<typeof legOf>; leido: DatosBilleteLeido | null; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo }) {
+function HojaDeLosDatos({ leg, leido, onClose, onCambioDeVuelo, escalas = null, paso = null }: { leg: ReturnType<typeof legOf>; leido: DatosBilleteLeido | null; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; escalas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null }) {
   const { billete } = useBillete(leg.kind, leg.time)
-  return <HojaDatosDelBillete leg={leg} billete={billete} leido={leido} onClose={onClose} onCambioDeVuelo={onCambioDeVuelo} />
+  return <HojaDatosDelBillete leg={leg} billete={billete} leido={leido} onClose={onClose} onCambioDeVuelo={onCambioDeVuelo} escalas={escalas} paso={paso} />
 }
 

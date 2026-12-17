@@ -30,6 +30,7 @@ import { HojaDatosDelBillete } from './HojaDatosDelBillete'
 import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillete } from './TarjetaBillete'
 import { LapizDeReserva } from './BotonesDeReserva'
 import { useFlujoDelBillete } from './FlujoDelBillete'
+import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { CajaDeDato, TARJETA_BLANCA, TARJETA_ROSA, TARJETA_VERDE } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
 import { HojaPrecio } from './HojaPrecio'
@@ -385,7 +386,8 @@ export function LlegadaYVuelta({
   const setLegPrecio = useRouteStore((state) => state.setLegPrecio)
   const ida = legOf(route, info, 'arrival')
   const vuelta = legOf(route, info, 'departure')
-  const flujo = useFlujoDelBillete({ route, info, onCambioDeVuelo })
+  // (V107b) Añadir un vuelo, tren o barco que aún no está: primero la puerta «Subir reserva» (S1-S3); [Añadir a mano] abre la hoja del vuelo de siempre.
+  const flujo = useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano: (kind) => setVueloAbierto(kind) })
   const reservasDeMiViaje = useReservasParaMi()
   const pedirArchivo = flujo.pedirArchivo
   const ciudad = route.days[0]?.city ?? route.destination
@@ -412,7 +414,7 @@ export function LlegadaYVuelta({
   useEffect(() => {
     if (abierto && !vueloAbierto) {
       setDesplegadoUsuario(true)
-      setVueloAbierto(mitadAbierta === 'departure' ? 'departure' : mitadAbierta === 'arrival' ? 'arrival' : !ida.done ? 'arrival' : !vuelta.done ? 'departure' : 'arrival')
+      abrirHoja(mitadAbierta === 'departure' ? 'departure' : mitadAbierta === 'arrival' ? 'arrival' : !ida.done ? 'arrival' : !vuelta.done ? 'departure' : 'arrival')
       onMitad(undefined)
       onToggle()
     }
@@ -420,8 +422,20 @@ export function LlegadaYVuelta({
   }, [abierto])
 
   const abrirHoja = (mitad: LegKind) => {
-    setVueloAbierto(mitad)
+    const leg = mitad === 'arrival' ? ida : vuelta
+    // (V107b) Solo al AÑADIR (la mitad aún sin poner): lo primero es subir el documento. Cambiar una ya puesta (el lápiz, «Cambiar») abre la hoja como siempre.
+    if (!leg.done && leg.mode !== 'coche') flujo.abrirPuerta(mitad)
+    else setVueloAbierto(mitad)
   }
+  // (V107b) Otro bloque manda aquí un documento («¿La añadimos en Llegada y vuelta?»): la puerta de la mitad que falta lo recoge.
+  const puertaPedida = useSubirReservaStore((s) => s.puertaPedida)
+  useEffect(() => {
+    if (puertaPedida?.bloque !== 'vuelo') return
+    useSubirReservaStore.getState().limpiarPuerta()
+    setDesplegadoUsuario(true)
+    abrirHoja(primeraLibre)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puertaPedida])
   const primeraLibre: LegKind = !ida.done && ida.mode !== 'coche' ? 'arrival' : !vuelta.done && vuelta.mode !== 'coche' ? 'departure' : ida.mode !== 'coche' ? 'arrival' : 'departure'
 
   // «En este vuelo · Tú y Viajes»: a quién cubre (en un viaje con más gente).

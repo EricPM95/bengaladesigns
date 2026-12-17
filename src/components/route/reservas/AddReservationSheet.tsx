@@ -50,7 +50,10 @@ import { BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/B
 import { anadirComoPrimeraParada, esReservaLibre, type SugerenciaDeEntrada } from '../../../lib/otraReserva'
 import { llevarALaParada } from '../../../lib/cambiarParada'
 import { FREE_TOUR_REF } from '../../../lib/freeTourManual'
-import type { DatosEntradaLeida } from '../../../lib/billeteLeer'
+import { leerEntrada, leerExcursion, type DatosEntradaLeida } from '../../../lib/billeteLeer'
+import { PuertaSubirReserva } from './PuertaSubirReserva'
+import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
+import { mismaEntrada } from '../../../lib/subirReserva'
 import { useBilleteStore, entradaConCodigo, type CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
@@ -180,9 +183,46 @@ class SheetBoundary extends Component<{ children: ReactNode; onFail: () => void 
  * en el viaje se elige el día. Lo que se lee del email se queda solo en el viaje, para el viajero.
  */
 export function AddReservationSheet({ route, target, onClose }: { route: Route; target: ReservationTarget; onClose: () => void }) {
+  // (V107b; Design «Subir reserva» S3) Añadir una entrada o excursión NUEVA («¿Ya la tienes? Añádela»): primero la puerta «Subir reserva» (el documento, y se rellena solo); [Añadir a mano] abre la hoja de siempre.
+  // Cambia la regla de la V45 (antes se añadía y el documento se subía después). No pasan por la puerta: cambiar una guardada, «Datos de la entrada», «Reservar la mía a la misma hora», [Reservar] (con sus horas) ni lo que ya viene leído.
+  const conPuerta = !target.existing && !target.lectura && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia
+  const [paso, setPaso] = useState<'puerta' | 'hoja'>(conPuerta ? 'puerta' : 'hoja')
+  const [leido, setLeido] = useState<DatosEntradaLeida | null>(null)
+  const [yaEsta, setYaEsta] = useState<Reservation | null>(null)
+  const entregado = useRef(false) // la puerta ya entregó lo leído (o «a mano»): al cerrarse no cierra también la hoja
+  const objetivo: ReservationTarget = leido ? { ...target, lectura: leido, ...(yaEsta ? { existing: yaEsta } : {}) } : target
+  if (paso === 'puerta') {
+    const esExcursion = target.kind === 'excursion'
+    return (
+      <PuertaSubirReserva
+        bloque={esExcursion ? 'excursion' : 'entrada'}
+        clave={esExcursion ? 'documento_excursion' : 'documento_entrada'}
+        kicker={esExcursion ? 'Excursiones' : 'Entradas y Free Tour'}
+        titulo={esExcursion ? 'Tu excursión' : 'Tu entrada'}
+        onMano={() => { entregado.current = true; setPaso('hoja') }}
+        leer={async (archivo) => {
+          const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+          const lectura: DatosEntradaLeida = esExcursion ? await leerExcursion(archivo, { anioPorDefecto: año }) : await leerEntrada(archivo, { anioPorDefecto: año })
+          return {
+            parece: lectura.parece,
+            aplicar: () => {
+              // Sin repetir: si ese sitio ya está reservado ese día (a mano o con otro documento), se completa esa reserva y no se crea otra.
+              const igual = useRouteStore.getState().reservations.find((x) => x.kind === target.kind && mismaEntrada({ refId: x.refId, fecha: x.dateIso ?? null, hora: x.time ?? null }, { refId: target.refId, fecha: lectura.fecha, hora: lectura.hora })) ?? null
+              entregado.current = true
+              setYaEsta(igual)
+              setLeido(lectura)
+              setPaso('hoja')
+            },
+          }
+        }}
+        alIrAOtroBloque={(bloque, archivo) => { onClose(); mandarAOtroBloque(bloque, archivo) }}
+        onClose={() => { if (!entregado.current) onClose() }}
+      />
+    )
+  }
   return (
     <SheetBoundary onFail={onClose}>
-      <AddReservationSheetInner route={route} target={target} onClose={onClose} />
+      <AddReservationSheetInner key={leido ? 'leida' : 'vacia'} route={route} target={objetivo} onClose={onClose} />
     </SheetBoundary>
   )
 }
@@ -790,7 +830,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 {lectura && !soloDatos ? "Revisa los datos" : soloDatos ? "Datos de la entrada" : target.name}
               </h2>
               {/* (V64 §1) Tras subir el documento, siempre «Revisa los datos»: los campos ya rellenos con lo leído y [Guardar]. */}
-              {lectura && !soloDatos && <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-reserva-leida>Hemos leído tu {isExcursion ? 'reserva' : 'entrada'}. Revisa los datos y cámbialos si hace falta</p>}
+              {lectura && !soloDatos && <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-reserva-leida={lectura.fuentes.length > 0 || lectura.codigo ? 'si' : 'no'}>{lectura.fuentes.length > 0 || lectura.codigo ? `Hemos leído tu ${isExcursion ? 'reserva' : 'entrada'}. Revisa los datos y cámbialos si hace falta` : (lectura.aviso ?? `No hemos podido leer tu ${isExcursion ? 'reserva' : 'entrada'}. Ponlo a mano.`)}</p>}
               {/* (V49) Las de día entero: solo caben en un día completo del viaje. */}
               {isExcursion && !soloDatos && target.excursion && !/medio/i.test(target.excursion.durationLabel ?? "") && (target.excursion.durationHours ?? 8) > 5 && (
                 <p data-excursion-dia-entero className="mt-1.5 text-[13.5px] leading-[1.35] text-text/65">Es una excursión de día entero: solo se puede hacer un día completo del viaje.</p>

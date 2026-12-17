@@ -12,6 +12,7 @@ import { ciudadDeSalida } from '../../../lib/billete'
 import { fechaEnProsa } from '../../../lib/nombreDeDia'
 import { ponerAvisoDeDocumento, quitarAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
 import { CampoDeHora } from '../../ui/HojaDeHora'
+import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { HojaAbajo } from './HojaAbajo'
 
 /**
@@ -26,10 +27,11 @@ import { HojaAbajo } from './HojaAbajo'
 const etiquetaDeCampo: CSSProperties = { font: "700 14.5px 'Geist'", color: '#1C2230' }
 const claseHora = 'flex h-[58px] w-full items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left'
 
-export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, leido = null }: { leg: LegState; billete: BilleteGuardado | null; onClose: () => void; onCambioDeVuelo?: (cambio: CambioDeVuelo) => void; /** (V64) Lo leído del documento recién subido: la hoja es «Revisa los datos». */ leido?: DatosBilleteLeido | null }) {
+export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, leido = null, escalas = null, paso = null }: { /** (V107b) Las escalas que trae el documento de esta mitad: se guardan al pulsar [Guardar] (no antes). */ escalas?: TramoDeEscala[] | null; /** (V107b) «Ida · 1 de 2»: el documento trae la ida y la vuelta y se revisan una tras otra. */ paso?: { n: number; de: number } | null; leg: LegState; billete: BilleteGuardado | null; onClose: () => void; onCambioDeVuelo?: (cambio: CambioDeVuelo) => void; /** (V64) Lo leído del documento recién subido: la hoja es «Revisa los datos». */ leido?: DatosBilleteLeido | null }) {
   const setLegCodigo = useRouteStore((s) => s.setLegCodigo)
   const setLegCompania = useRouteStore((s) => s.setLegCompania)
   const setLegOtraHora = useRouteStore((s) => s.setLegOtraHora)
+  const setEscalas = useRouteStore((s) => s.setEscalas)
   const setLegOtroPunto = useRouteStore((s) => s.setLegOtroPunto)
   const guardarVueloDelAdmin = useRouteStore((s) => s.guardarVueloDelAdmin)
   const route = useRouteStore((s) => s.route)
@@ -71,6 +73,7 @@ export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, le
       onCambioDeVuelo?.({ que: 'hora', mitad: leg.kind })
     }
     setLegOtraHora(leg.kind, horaFuera)
+    if (escalas && escalas.length > 0) setEscalas(leg.kind, escalas)
     if (l?.otroPunto && !leg.otroPunto && l.otroPunto.trim() !== ciudadFuera && !fechaDistinta) setLegOtroPunto(leg.kind, l.otroPunto)
     const limpio = (t: string) => t.trim() || null
     const codigo = leido?.codigo ? { texto: leido.codigo.texto, formato: leido.codigo.formato, imagen: leido.codigo.imagen, dibujo: leido.codigo.dibujo ?? null } : (billete?.codigo ?? null)
@@ -124,9 +127,14 @@ export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, le
       <h2 data-titulo-de-hoja="1" id="hoja-datos-billete" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text" data-hoja-titulo={leido ? 'revisa-los-datos' : 'datos-billete'}>
         {leido ? 'Revisa los datos' : `Datos del ${word.noun}`}
       </h2>
+      {leido && paso && (
+        <p className="mt-1.5 text-text/55" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }} data-revisa-paso>
+          {esIda ? 'Ida' : 'Vuelta'} · {paso.n} de {paso.de}{escalas && escalas.length > 0 ? ` · con ${escalas.length === 1 ? 'una escala' : `${escalas.length} escalas`}` : ''}
+        </p>
+      )}
       {leido && (
         <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-billete-leido={leidoAlgo ? 'si' : 'no'}>
-          {leidoAlgo ? 'Hemos leído tu billete. Revisa los datos y cámbialos si hace falta' : (leido.aviso ?? 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.')}
+          {leidoAlgo ? (paso && paso.n < paso.de ? 'Hemos leído tu reserva. Revisa esta mitad y cámbiala si hace falta: después, la otra' : 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta') : (leido.aviso ?? 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.')}
         </p>
       )}
       <div className="mt-5 flex flex-col gap-4" data-datos-billete-campos>

@@ -133,6 +133,8 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   await cdp('Emulation.setDeviceMetricsOverride', { width: opciones.ancho ?? 390, height: opciones.alto ?? 844, deviceScaleFactor: opciones.escala ?? 1, mobile: (opciones.ancho ?? 390) < 700 })
   if (opciones.oscuro) await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] })
   if (opciones.antes) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: opciones.antes })
+  // (V107b) Al añadir una reserva, lo primero que sale es la puerta «Subir reserva». Las pruebas anteriores a la V107b entran por [Añadir a mano] (lo que ya hacían): este observador lo pulsa solo. La V107b lo apaga con `window.__sinAnadirAMano = true`.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAnadirAMano) return; const b = document.querySelector('[data-subir-reserva-mano]'); if (b && !b.__ya) { b.__ya = true; b.click() } }; new MutationObserver(ir).observe(document, { childList: true, subtree: true }) })()" })
   let cerrada = false
   const cerrar = () => {
     if (cerrada) return

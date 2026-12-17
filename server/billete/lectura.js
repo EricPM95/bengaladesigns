@@ -18,8 +18,9 @@ export const LEER_BILLETE_SISTEMA = `Lees billetes (tarjetas de embarque, billet
  "destino": {"ciudad": texto|null, "codigo": ..., "nombre": ..., "terminal": ..., "puerta": ...},
  "asiento": "14C" o null,
  "coche": en tren, el coche o vagón ("003") o null,
- "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al embarcar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null}
-No inventes nada. No devuelvas el nombre del pasajero.`
+ "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean al embarcar: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null,
+ "tramos": SOLO si el documento trae MÁS de un viaje (la ida y la vuelta de una confirmación de compra, o un viaje con escala): la lista, en el orden del documento, de TODOS los tramos (el primero también), cada uno {"numero":..., "compania":..., "fecha":..., "fecha_llegada":..., "hora_salida":..., "hora_llegada":..., "origen": {"ciudad","codigo","nombre","terminal","puerta"}, "destino": {...}, "asiento":...} con las mismas reglas de arriba, máximo 8; si trae un solo viaje, null}
+Los campos de arriba (sin "tramos") son los del PRIMER tramo. No inventes nada. No devuelvas el nombre del pasajero.`
 
 export const LEER_ENTRADA_SISTEMA = `Lees entradas (a museos, monumentos, visitas, Free Tour y excursiones; en PDF, foto o captura de pantalla, casi siempre en español, inglés, italiano, francés o alemán) para una app de viajes. Devuelves SOLO un JSON, sin texto alrededor, con estos campos (lo que no aparezca claro: null):
 {"fecha": "YYYY-MM-DD" del día de la visita o null (si no trae el año, usa el que te indico),
@@ -48,6 +49,13 @@ export const LEER_EXCURSION_SISTEMA = `Lees el billete o el bono de una excursi�
  "personas": número entero de personas que cubre el documento (adultos + niños), o null si no se ve,
  "codigo_caja": si en la imagen o en alguna página se ve el código de barras 2D (QR, Aztec o PDF417) que escanean: {"pagina": número de página empezando en 1 (1 si es una imagen), "x0": 0..1, "y0": 0..1, "x1": 0..1, "y1": 0..1} como fracciones del ancho y del alto de esa página, ajustado al código; si no se ve ninguno, null}
 No inventes nada. No devuelvas el nombre de ninguna persona ni teléfonos.`
+
+// (V107b) Todos los documentos: además de lo suyo, la IA dice QUÉ parece el documento (para avisar si se sube en el bloque equivocado: «Esto parece la reserva de un hotel»). Es una palabra más de respuesta; no hay llamada nueva.
+export const TIPO_DOCUMENTO_SUFIJO = `
+Añade además al JSON el campo "tipo_documento": qué parece este documento: "vuelo" | "tren" | "bus" | "ferry" | "alojamiento" | "entrada" | "excursion" | "coche" | "otro" (o null si no se sabe). Si el documento no es del tipo que se te pide, rellena "tipo_documento" y deja el resto en null.`
+const TIPOS_DOCUMENTO = ['vuelo', 'tren', 'bus', 'ferry', 'alojamiento', 'entrada', 'excursion', 'coche', 'otro']
+/** Lo que parece el documento, limpio (null si no se sabe). */
+export const limpiarTipoDocumento = (v) => (typeof v === 'string' && TIPOS_DOCUMENTO.includes(v.trim().toLowerCase()) ? v.trim().toLowerCase() : null)
 
 const HORA = /^([01]?\d|2[0-3]):[0-5]\d$/
 const FECHA = /^\d{4}-\d{2}-\d{2}$/
@@ -88,6 +96,23 @@ export function limpiarLecturaBillete(crudo) {
     asiento: texto(c.asiento, 8)?.toUpperCase() ?? null,
     coche: texto(c.coche, 8),
     codigo_caja: cajaBuena ? { pagina: Number.isInteger(caja.pagina) && caja.pagina >= 1 && caja.pagina <= 20 ? caja.pagina : 1, ...caja4 } : null,
+    // (V107b) Ida y vuelta (o escalas) en el mismo documento: todos los tramos, cada uno limpio y sin código. Un solo viaje: null.
+    tramos: Array.isArray(c.tramos) && c.tramos.length > 1 ? c.tramos.slice(0, 8).map((t) => limpiarTramo(t, hora, fecha)) : null,
+  }
+}
+
+function limpiarTramo(t, hora, fecha) {
+  const c = t && typeof t === 'object' ? t : {}
+  return {
+    numero: texto(c.numero, 20),
+    compania: texto(c.compania, 60),
+    fecha: fecha(c.fecha),
+    fecha_llegada: fecha(c.fecha_llegada),
+    hora_salida: hora(c.hora_salida),
+    hora_llegada: hora(c.hora_llegada),
+    origen: punto(c.origen),
+    destino: punto(c.destino),
+    asiento: texto(c.asiento, 8)?.toUpperCase() ?? null,
   }
 }
 
@@ -259,13 +284,14 @@ export function registrarLeerBillete(app, deps) {
           : { type: 'image', source: { type: 'base64', media_type: file.media_type, data: file.data } },
         { type: 'text', text: intro },
       ]
-      const respuesta = await anthropic.messages.create({ model: modeloLectura, max_tokens: esVarias ? 1800 : 700, system: esVarias ? LEER_ENTRADAS_VARIAS_SISTEMA : esCoche ? LEER_COCHE_SISTEMA : esAlojamiento ? LEER_ALOJAMIENTO_SISTEMA : esExcursion ? LEER_EXCURSION_SISTEMA : esEntrada ? LEER_ENTRADA_SISTEMA : LEER_BILLETE_SISTEMA, messages: [{ role: 'user', content: contenido }] })
+      const respuesta = await anthropic.messages.create({ model: modeloLectura, max_tokens: esVarias ? 1800 : esCoche || esAlojamiento || esExcursion || esEntrada ? 700 : 1600, system: (esVarias ? LEER_ENTRADAS_VARIAS_SISTEMA : esCoche ? LEER_COCHE_SISTEMA : esAlojamiento ? LEER_ALOJAMIENTO_SISTEMA : esExcursion ? LEER_EXCURSION_SISTEMA : esEntrada ? LEER_ENTRADA_SISTEMA : LEER_BILLETE_SISTEMA) + (esVarias ? '' : TIPO_DOCUMENTO_SUFIJO), messages: [{ role: 'user', content: contenido }] })
       // (El coste de CADA lectura sale en el registro: `[cost] … read-ticket / read-entry-ticket / read-lodging-booking`, con el modelo.)
       logCallCost(esVarias ? 'read-entries-ticket' : esCoche ? 'read-car-booking' : esAlojamiento ? 'read-lodging-booking' : esExcursion ? 'read-excursion-ticket' : esEntrada ? 'read-entry-ticket' : 'read-ticket', respuesta, modeloLectura)
       const bloque = respuesta.content.find((b) => b.type === 'text')
       if (!bloque) throw new Error('Respuesta de Claude sin bloque de texto')
       const crudo = JSON.parse(extractJsonText(bloque.text))
-      res.json(esVarias ? limpiarLecturaEntradasVarias(crudo) : esCoche ? limpiarLecturaCoche(crudo) : esAlojamiento ? limpiarLecturaAlojamiento(crudo) : esExcursion ? limpiarLecturaExcursion(crudo) : esEntrada ? limpiarLecturaEntrada(crudo) : limpiarLecturaBillete(crudo))
+      const limpio = esVarias ? limpiarLecturaEntradasVarias(crudo) : esCoche ? limpiarLecturaCoche(crudo) : esAlojamiento ? limpiarLecturaAlojamiento(crudo) : esExcursion ? limpiarLecturaExcursion(crudo) : esEntrada ? limpiarLecturaEntrada(crudo) : limpiarLecturaBillete(crudo)
+      res.json(esVarias ? limpio : { ...limpio, parece: limpiarTipoDocumento(crudo?.tipo_documento) })
     } catch (error) {
       logAnthropicError('read-ticket', error)
       res.status(502).json({ error: 'No hemos podido leer el billete. Puedes añadirlo a mano.' })

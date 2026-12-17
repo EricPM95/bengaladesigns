@@ -160,8 +160,8 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await abrirBloque('llegada')
       const m = await ev(`(() => { const out = {}; for (const k of ['arrival', 'departure']) { const e = document.querySelector('[data-mitad="' + k + '"]'); out[k] = e ? { plegada: e.hasAttribute('data-mitad-plegada'), icono: e.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: e.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null, horas: Boolean(e.querySelector('[data-billete-horas]')) } : null } return out })()`)
       debe(m.arrival && !m.arrival.plegada && m.arrival.horas, 'vuelo', `la ida se ve ABIERTA, con las horas grandes (${JSON.stringify(m.arrival)})`)
-      debe(m.arrival?.icono === 'falta' && /Añade tu tarjeta de embarque/.test(m.arrival?.boton ?? ''), 'vuelo', `ida: QR gris con «+» y «+ Añade tu tarjeta de embarque» (${JSON.stringify(m.arrival)})`)
-      debe(m.departure?.icono === 'falta' && /Añade tu tarjeta de embarque/.test(m.departure?.boton ?? ''), 'vuelo', `vuelta: QR gris con «+» y su botón (${JSON.stringify(m.departure)})`)
+      debe(m.arrival?.icono === 'falta' && /tarjeta de embarque/.test(m.arrival?.boton ?? ''), 'vuelo', `ida: QR gris con «+» y «+ Añade tu tarjeta de embarque» (${JSON.stringify(m.arrival)})`)
+      debe(m.departure?.icono === 'falta' && /tarjeta de embarque/.test(m.departure?.boton ?? ''), 'vuelo', `vuelta: QR gris con «+» y su botón (${JSON.stringify(m.departure)})`)
       debe(!(await hay('[data-billete-pantalla-completa]')), 'vuelo', 'sin abrir nada')
       await a.captura(png('v45_vuelo'))
       // El aviso de fecha, DENTRO de la tarjeta, con [Es correcta]

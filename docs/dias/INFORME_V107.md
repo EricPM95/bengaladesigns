@@ -9,3 +9,13 @@
 
 Decisiones: `docs/dias/DECISIONES_V107a.md`. Prueba: `scripts/destino/pruebaV107a.mjs` (90 comprobaciones, 0 fallos: Roma 45, Lanzarote 45).
 Migraciones: ninguna. Consultas nuevas a Supabase: ninguna. `PERMITIR_SUPABASE_REAL`: no se usó.
+
+## V107b — Subir reserva: el documento primero y se rellena solo
+
+1. **Hoja de añadir con [Subir reserva]:** hecho en Llegada y vuelta, Alojamiento, Entradas y Free Tour, Excursiones, Coche, tren/autobús/barco/otra y «Añadir otra reserva». Candado sin pase; «Tu tren / Tu autobús / Tu barco» sin [Buscar vuelo].
+2. **«Leyendo tu reserva…» (S4)** y «Revisa los datos» (nada se guarda antes); ilegible: campos vacíos.
+3. **Vuelos S5/S6:** confirmación crea el vuelo (asiento «—», «Con la tarjeta», línea de rayas); la tarjeta completa el MISMO vuelo. Sin aviso de check-in.
+4. **Ida y vuelta en un documento:** se crean las dos (con escalas).
+5. **Sin repetir y en su sitio:** se completa lo que ya está; aviso «Esto parece la reserva de un hotel» con [Sí, en Alojamiento] / [No].
+6. **Prueba:** `pruebaV107b` y capturas en `docs/dias/V107b_capturas/`. Decisiones y límites: `docs/dias/DECISIONES_V107b.md`.
+Migraciones: ninguna. Consultas nuevas a Supabase: ninguna. `PERMITIR_SUPABASE_REAL`: no se usó.

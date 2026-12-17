@@ -22,3 +22,9 @@ export function BuscarVuelos({ route, className = '' }: { route: Route; classNam
     </a>
   )
 }
+
+/** (V107b) [Buscar vuelo] de la puerta «Subir reserva»: abre el mismo buscador (mismo enlace, mismo origen, destino y fechas) en una pestaña nueva. */
+export function BuscarVuelosEnlace(route: Route): void {
+  const href = enlaceBuscarVuelos({ origen: ciudadDeSalida(route), destino: route.destination, ida: route.answers.dateRange?.start ?? null, vuelta: route.answers.dateRange?.end ?? null })
+  window.open(href, '_blank', 'noopener,noreferrer')
+}

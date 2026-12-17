@@ -10,6 +10,9 @@ import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
 import { DORADO } from '../../ui/botonesOro'
+import { abrirAvisoPase } from '../../../lib/avisoPase'
+import { estadoDelPaseParaDocumentos, usePaseParaDocumentos } from '../../../lib/pago'
+import { CandadoRedondo } from '../../pase/Candado'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
@@ -61,6 +64,8 @@ export function filasDelBillete(leg: Pick<LegState, 'mode' | 'codigo'>, billete:
  * Una caja SIN DATO no sale y las demás se recolocan sin huecos (B2). La duración es la de las horas reales (la calcula quien llama; sin tarjeta no sale). Solo los datos que haya; nunca uno inventado.
  */
 export interface CajaDelBillete {
+  /** (V107b) Una línea gris debajo del valor («Con la tarjeta»). */
+  sub?: string
   clave: string
   rotulo: string
   valor: string
@@ -200,7 +205,11 @@ export function TarjetaBillete({
   // (10S8, B1b) Sin tarjeta ni datos guardados: solo la hora grande y el trayecto (ni fila de datos ni su lápiz). Con datos (o con la tarjeta): sus filas y el lápiz de «Datos del vuelo».
   // (10S9b §1) Lo escrito a mano en «Datos del vuelo» (localizador, terminal, asiento, coche) ya cuenta igual que lo leído del documento: guarda la misma fila privada y abre el bloque con su lápiz. El número del vuelo solo NO lo abre (viene también de la hoja del vuelo, «Ref. vuelo»).
   const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche))
-  const cajas = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
+  const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
+  // (V107b, S5) Un vuelo creado con la confirmación de compra (sin tarjeta de embarque): el asiento sale «—» con «Con la tarjeta» (se pone al subir la tarjeta); no se pierde el sitio en la rejilla.
+  const paseSin = usePaseParaDocumentos() === 'sin'
+  const sinAsiento = leg.mode === 'avion' && !conCodigo && cajasBase.length > 0 && !cajasBase.some((c) => c.clave === 'asiento')
+  const cajas = sinAsiento ? [...cajasBase.slice(0, Math.max(0, cajasBase.findIndex((c) => c.clave === 'duracion' || c.clave === 'localizador'))), { clave: 'asiento', rotulo: 'ASIENTO', valor: '—', d: D_CAJAS.asiento, sub: 'Con la tarjeta' }, ...cajasBase.slice(Math.max(0, cajasBase.findIndex((c) => c.clave === 'duracion' || c.clave === 'localizador')))] : cajasBase
   const doc = textoDelDocumento(leg.mode)
   const botonTexto = leg.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'
   const iconoMedio = iconoDeMedio(leg.mode)
@@ -255,6 +264,7 @@ export function TarjetaBillete({
               <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
                 <CajaDeDato rotulo={c.rotulo} icono={{ d: c.d }} datos={c.clave}>
                   {c.valor}
+                  {'sub' in c && c.sub && <span data-billete-fila-sub style={{ display: 'block', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.55)', marginTop: 1 }}>{c.sub}</span>}
                 </CajaDeDato>
               </span>
             ))}
@@ -288,9 +298,26 @@ export function TarjetaBillete({
         </>
       ) : (
         // (V53 §4) [+ Añade tu tarjeta de embarque] ocupa su fila; la papelera (V75) ya no va abajo: está arriba, tras el QR y el lápiz.
+        // (V107b, S5) Con la confirmación de compra ya puesta (hay datos pero aún no tarjeta): el recuadro de línea discontinua «Falta tu tarjeta de embarque · Súbela cuando hagas el check-in» (sin aviso de «ya puedes hacer el check-in»: no sabemos cuándo abre cada compañía). Se toca para subirla.
+        sinAsiento ? (
+          <div className="relative" data-anadir-doc-envoltorio>
+          <button type="button" data-falta-tarjeta data-billete-anadir data-anadir-doc={`vuelo-${clave ?? leg.kind}`} data-con-candado={paseSin ? '1' : '0'} onClick={() => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase(claveDocumentoDeMedio(leg.mode), {}) : onAnadirTarjeta())} className="flex w-full items-center gap-3 rounded-[18px] bg-transparent px-3.5 py-3 text-left" style={{ border: '1.5px dashed rgba(181,138,46,.55)', background: 'rgba(255,253,248,.6)' }}>
+            <span aria-hidden="true" className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE9E2', color: '#9A958A' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2" /></svg>
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full text-[11px] font-bold leading-none" style={{ background: '#1C2230', color: '#fff' }}>+</span>
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Falta tu tarjeta de embarque</span>
+              <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Súbela cuando hagas el check-in</span>
+            </span>
+          </button>
+          {paseSin && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
+          </div>
+        ) : (
         <div style={{ borderTop: cajas.length === 0 ? PUNTEADA : undefined, paddingTop: cajas.length === 0 ? 12 : 0 }}>
           <BotonAnadirDocumento estilo="borde" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
         </div>
+        )
       )}
     </div>
   )

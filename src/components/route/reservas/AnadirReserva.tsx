@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -14,6 +14,12 @@ import { avisoDeColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDia
 import { accionDeVuelo, CASILLAS_DE_ANADIR, esTipoExtra, type CasillaDeAnadir } from '../../../lib/reservasExtra'
 import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
+import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
+import { PuertaSubirReserva } from './PuertaSubirReserva'
+import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
+import { leerBillete, leerExcursion, leerReservaCoche, type DatosReservaCocheLeida } from '../../../lib/billeteLeer'
+import type { LeidoExtra } from '../../../lib/borradorDeLoLeido'
+import type { TipoExtra } from '../../../lib/reservasExtra'
 
 /**
  * (V75; Design «Añadir una reserva» R1a, R2, R7a y R7b) «+ AÑADIR UNA RESERVA»: el botón ancho de borde dorado (el claro de siempre, `BOTON_CLARO`) justo debajo de «X de N reservas listas», y la hoja «Añade una reserva» con las nueve casillas.
@@ -112,6 +118,26 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
   const abierta = useAnadirReservaStore((state) => state.abierta)
   const cerrar = useAnadirReservaStore((state) => state.cerrar)
   const [coche, setCoche] = useState(false)
+  // (V107b) La puerta «Subir reserva» de cada hoja de añadir de este anfitrión: el coche, y el tren, autobús, ferry u «otra». `leidoCoche` y `leidoExtra` es lo que se ha leído (la hoja sale como «Revisa los datos»).
+  const [puertaCoche, setPuertaCoche] = useState(false)
+  const [leidoCoche, setLeidoCoche] = useState<DatosReservaCocheLeida | null>(null)
+  const [leidoExtra, setLeidoExtra] = useState<{ tipo: TipoExtra; leido: LeidoExtra | null } | null>(null)
+  const [puertaExtra, setPuertaExtra] = useState<TipoExtra | null>(null)
+  const aplicado = useRef(false) // la puerta ya entregó lo leído (o «a mano»): al cerrarse no cierra también la hoja
+  const puertaPedida = useSubirReservaStore((state) => state.puertaPedida)
+  useEffect(() => {
+    if (puertaPedida?.bloque !== 'coche') return
+    useSubirReservaStore.getState().limpiarPuerta()
+    setPuertaCoche(true)
+  }, [puertaPedida])
+  // Al abrirse la hoja de un tren, autobús, ferry u «otra» NUEVA (no al cambiar una guardada con el lápiz), primero su puerta.
+  const hojaAbierta = abierta?.hoja === 'formulario' && !abierta.editar ? abierta.tipo : null
+  useEffect(() => {
+    if (hojaAbierta) {
+      setLeidoExtra(null)
+      setPuertaExtra(hojaAbierta)
+    } else setPuertaExtra(null)
+  }, [hojaAbierta])
   const route = useRouteStore((state) => state.route)
   const anadirCoche = useRouteStore((state) => state.anadirCoche)
   const pedir = useReservasFocusStore((state) => state.pedir)
@@ -133,8 +159,12 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
     } else if (casilla === 'aloj') {
       const tramos = buildDestinationSegments(route.days).filter((segment) => segment.nights > 0)
       const primero = tramos.find((segment) => !useRouteStore.getState().accommodationSelections[segment.dayIds[0]]) ?? tramos[0]
-      if (primero) abrirTuAlojamiento(primero.dayIds[0])
-      else pedir('aloj')
+      // (V107b) Un solo destino: lo primero es la puerta «Subir reserva» del bloque Alojamiento (que abre «Tu alojamiento» si ya hay reserva). Varios destinos, como siempre.
+      if (primero && tramos.length > 1) abrirTuAlojamiento(primero.dayIds[0])
+      else {
+        pedir('aloj')
+        useSubirReservaStore.getState().pedirPuerta('alojamiento')
+      }
     } else if (casilla === 'entrada') {
       pedir('entradas')
       pedirHoja('entrada')
@@ -142,7 +172,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
       pedir('excursiones')
       pedirHoja('excursion')
     } else if (casilla === 'coche') {
-      setCoche(true)
+      setPuertaCoche(true)
     }
   }
 
@@ -158,16 +188,53 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
           onClose={cerrar}
         />
       )}
-      {abierta?.hoja === 'formulario' && (
+      {abierta?.hoja === 'formulario' && puertaExtra === abierta.tipo && !abierta.editar && (
+        <PuertaSubirReserva
+          bloque={abierta.tipo === 'otra' ? 'otra' : abierta.tipo}
+          clave={abierta.tipo === 'ferry' ? 'documento_barco' : abierta.tipo === 'otra' ? 'documento_excursion' : 'documento_tren'}
+          kicker="Añadir una reserva"
+          titulo={abierta.tipo === 'tren' ? 'Tu tren' : abierta.tipo === 'bus' ? 'Tu autobús' : abierta.tipo === 'ferry' ? 'Tu barco' : 'Tu reserva'}
+          onMano={() => { aplicado.current = true; setLeidoExtra(null); setPuertaExtra(null) }}
+          leer={async (archivo) => {
+            const tipo = abierta.tipo
+            const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+            if (tipo === 'otra') {
+              const e = await leerExcursion(archivo, { anioPorDefecto: año })
+              return { parece: e.parece, aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { excursion: e } }); setPuertaExtra(null) } }
+            }
+            const b = await leerBillete(archivo, { modo: tipo === 'ferry' ? 'ferry' : tipo })
+            return { parece: b.parece, aplicar: () => { aplicado.current = true; setLeidoExtra({ tipo, leido: { billete: b } }); setPuertaExtra(null) } }
+          }}
+          alIrAOtroBloque={(bloque, archivo) => { cerrar(); mandarAOtroBloque(bloque, archivo) }}
+          onClose={() => { if (!aplicado.current) cerrar(); aplicado.current = false }}
+        />
+      )}
+      {abierta?.hoja === 'formulario' && (puertaExtra !== abierta.tipo || abierta.editar) && (
         <Suspense fallback={null}>
-          <HojaReservaExtra key={`${abierta.tipo}-${abierta.editar ?? 'nueva'}`} tipo={abierta.tipo} editar={abierta.editar} onClose={cerrar} />
+          <HojaReservaExtra key={`${abierta.tipo}-${abierta.editar ?? 'nueva'}-${leidoExtra ? 'leido' : 'vacia'}`} tipo={abierta.tipo} editar={abierta.editar} leido={leidoExtra?.tipo === abierta.tipo ? leidoExtra.leido : null} onClose={cerrar} />
         </Suspense>
+      )}
+      {puertaCoche && (
+        <PuertaSubirReserva
+          bloque="coche"
+          clave="documento_coche"
+          kicker="Coche de alquiler"
+          titulo="Tu coche"
+          onMano={() => { setLeidoCoche(null); setCoche(true) }}
+          leer={async (archivo) => {
+            const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
+            const c = await leerReservaCoche(archivo, { anioPorDefecto: año })
+            return { parece: c.parece, aplicar: () => { setLeidoCoche(c); setCoche(true) } }
+          }}
+          alIrAOtroBloque={mandarAOtroBloque}
+          onClose={() => setPuertaCoche(false)}
+        />
       )}
       {coche && (
         // (V106c, punto 1) «+ Añadir otra reserva › Coche de alquiler» crea SIEMPRE uno nuevo: hoja vacía y sin «Quitar la reserva» (cambiar uno guardado se hace con el lápiz de su tarjeta). El primero va en `rentalVehicleBooking`, los demás en `otrosCoches`.
         <HojaReservaCoche
           reserva={null}
-          leidos={null}
+          leidos={leidoCoche}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
             const nuevo = { ...reserva, id: reserva.id ?? `coche-${Date.now()}` }
@@ -180,7 +247,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
             // Con el primer coche y su hora, los días de coche se rehacen como siempre (con pase la recogida y la devolución cuentan).
             if (eraElPrimero && (nuevo.horaRecogida || nuevo.horaDevolucion)) void adaptarDiasDeCoche({ cambioDeCoche: true })
           }}
-          onClose={() => setCoche(false)}
+          onClose={() => { setCoche(false); setLeidoCoche(null) }}
         />
       )}
     </>

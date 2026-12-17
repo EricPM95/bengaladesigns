@@ -13,6 +13,10 @@ import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
 import { dateOfDay } from '../../../lib/bookings'
+import { borradorDeLoLeido, type LeidoExtra } from '../../../lib/borradorDeLoLeido'
+import { useBilleteStore } from '../../../store/useBilleteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { excursionAlQueSeUne, revisionDeUnaExtra, type ExcursionDeLaReserva } from '../../../lib/reservasUnidas'
 import { juntarRevisiones, revisionDeHoraRara, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
 import { HojaUnirReserva } from './HojaUnirReserva'
@@ -84,7 +88,7 @@ function CampoTexto({ etiqueta, opcional, valor, onChange, ejemplo, datos, mayus
 /** (V89, EX14e) Lo que la hoja trae puesto cuando se abre desde «¿Cómo vas a…?» de HOY: el billete ya va unido a la excursión (sin la pregunta R5), con su día y, si se sabe, su estación o puerto. */
 export interface UnirAExcursion { excursionId: string; dateIso: string; dayNumber?: number; origen?: string; destino?: string; titulo?: string }
 
-export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada }: { tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
+export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuardada, leido }: { /** (V107b) Lo leído del documento subido en la puerta «Subir reserva»: la hoja sale como «Revisa los datos», con los campos rellenos; el código del billete se guarda con la reserva al pulsar [Guardar]. */ leido?: LeidoExtra | null; tipo: TipoExtra; /** (V89) El billete se une a esta excursión sin preguntar. */ unirA?: UnirAExcursion; /** El id de la reserva guardada que se cambia (el lápiz). */ editar?: string; onClose: () => void; onGuardada?: (reserva: ReservaExtra) => void }) {
   const route = useRouteStore((state) => state.route)
   // (V100) Los ejemplos grises con sitios de Lanzarote, solo en Lanzarote.
   const esLanzarote = esDestinoDeCoche(route?.destination ?? '')
@@ -92,7 +96,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const misReservas = useMisReservas((state) => state.lista)
   const addReservation = useRouteStore((state) => state.addReservation)
   const existente = useMemo(() => [...reservations, ...misReservas].find((r) => r.id === editar && r.kind === tipo) as ReservaExtra | undefined, [reservations, misReservas, editar, tipo])
-  const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
+  const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(leido && route ? borradorDeLoLeido(tipo, leido, route) : {}), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
   const [paso, setPaso] = useState<1 | 2>(1)
   // (V76) Antes de guardar: «¿Es para tu excursión a La Graciosa?» (R5) y, si no se une y choca con una parada, «Revisa las horas» (R10, hoja A1 de la V69).
   const [unir, setUnir] = useState<{ reserva: ReservaExtra; ex: ExcursionDeLaReserva } | null>(null)
@@ -157,6 +161,14 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
       // (V87, 4) Una actividad con la cena o la comida incluida acomoda el día: lo que ya no cabe pasa al mejor día donde quepa, con [Deshacer].
       if (reserva.kind === 'otra') void acomodarElDiaALaActividad(reserva.id)
     }
+    // (V107b) El billete que ya trae el código (tren, autobús, barco): queda listo de una vez, con su QR y su localizador, como si se hubiera subido desde la tarjeta.
+    if (leido && 'billete' in leido && (leido.billete.codigo || leido.billete.localizador)) {
+      const tid = useSyncStore.getState().activeTripId ?? null
+      useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: null, localizador: leido.billete.localizador, codigo: leido.billete.codigo ? { texto: leido.billete.codigo.texto, formato: leido.billete.codigo.formato, imagen: leido.billete.codigo.imagen, dibujo: leido.billete.codigo.dibujo ?? null } : null, dueno: useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
+    } else if (leido && 'excursion' in leido && (leido.excursion.codigo || leido.excursion.localizador)) {
+      const tid = useSyncStore.getState().activeTripId ?? null
+      useBilleteStore.getState().ponerExcursion(tid, reserva.id, { personas: leido.excursion.personas, localizador: leido.excursion.localizador, codigo: leido.excursion.codigo ? { texto: leido.excursion.codigo.texto, formato: leido.excursion.codigo.formato, imagen: leido.excursion.codigo.imagen, dibujo: leido.excursion.codigo.dibujo ?? null } : null, dueno: useViajeCompartido.getState().gente.find((x) => x.esYo)?.id ?? null })
+    }
     onGuardada?.(reserva)
     useAnadirReservaStore.getState().guardada(reserva.id)
     useAnadirReservaStore.getState().cerrar()
@@ -190,7 +202,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             {dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
           </p>
           <h2 data-titulo-de-hoja="1" id="hoja-reserva-extra" className="titulo-de-hoja text-[25px] leading-[1.05] text-text" data-extra-titulo>
-            {dosPasos && paso === 2 ? 'Casi lista' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
+            {dosPasos && paso === 2 ? 'Casi lista' : leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
           </h2>
           {dosPasos && paso === 2 && diaElegido && (
             <span data-casi-lista-cuando className="text-[15px] font-semibold text-text/70">

@@ -84,13 +84,30 @@ export interface DatosBilleteLeido {
   fuentes: Array<'codigo' | 'servidor'>
   /** (10S8) Si no se pudo LEER con IA por sesión, pase, límite o tamaño: el texto que hay que enseñar. `null` si no hay nada que avisar. */
   aviso: string | null
+  /** (V107b) Qué parece el documento según la IA («vuelo», «alojamiento»…): para avisar si se sube en el bloque equivocado. `null` si no se sabe. */
+  parece: string | null
+  /** (V107b) Ida y vuelta (o escalas) en el mismo documento: TODOS los tramos en el orden del documento (el primero también). Vacío = un solo viaje (los campos de arriba). */
+  tramos: TramoLeido[]
+}
+
+/** (V107b) Un tramo de un documento con varios (ida, vuelta, escalas): sin código ni terminal de embarque. */
+export interface TramoLeido {
+  numero: string | null
+  compania: string | null
+  fecha: string | null
+  fechaLlegada: string | null
+  horaSalida: string | null
+  horaLlegada: string | null
+  origen: PuntoBillete
+  destino: PuntoBillete
+  asiento: string | null
 }
 
 export function billeteVacio(): DatosBilleteLeido {
   const punto = (): PuntoBillete => ({ ciudad: null, codigo: null, nombre: null, terminal: null, puerta: null })
   return {
     modo: null, numero: null, compania: null, localizador: null, fecha: null, fechaLlegada: null, horaSalida: null, horaLlegada: null,
-    origen: punto(), destino: punto(), asiento: null, coche: null, duracionMin: null, codigo: null, fuentes: [], aviso: null,
+    origen: punto(), destino: punto(), asiento: null, coche: null, duracionMin: null, codigo: null, fuentes: [], aviso: null, parece: null, tramos: [],
   }
 }
 
@@ -324,6 +341,8 @@ interface LecturaServidor {
   asiento: string | null
   coche: string | null
   codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } | null
+  parece?: string | null
+  tramos?: Array<{ numero: string | null; compania: string | null; fecha: string | null; fecha_llegada: string | null; hora_salida: string | null; hora_llegada: string | null; origen: PuntoBillete; destino: PuntoBillete; asiento: string | null }> | null
 }
 
 function aBase64(bytes: ArrayBuffer): string {
@@ -459,6 +478,8 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
       datos.destino = { ...servidor.destino }
       datos.asiento = servidor.asiento
       datos.coche = servidor.coche
+      datos.parece = servidor.parece ?? null
+      datos.tramos = (servidor.tramos ?? []).map((t) => ({ numero: t.numero, compania: t.compania, fecha: t.fecha, fechaLlegada: t.fecha_llegada, horaSalida: t.hora_salida, horaLlegada: t.hora_llegada, origen: { ...t.origen }, destino: { ...t.destino }, asiento: t.asiento }))
     }
     if (bcbp) {
       // Lo que dice el propio código manda sobre la lectura con IA: es exacto.
@@ -519,6 +540,8 @@ export interface DatosEntradaLeida {
   fuentes: Array<'codigo' | 'servidor'>
   /** (10S8) Como en `DatosBilleteLeido`: el texto de lo que impidió leerla con IA. */
   aviso: string | null
+  /** (V107b) Qué parece el documento (ver `DatosBilleteLeido.parece`). */
+  parece?: string | null
 }
 
 export function entradaVacia(): DatosEntradaLeida {
@@ -531,6 +554,7 @@ interface LecturaServidorEntrada {
   personas: number | null
   localizador: string | null
   codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } | null
+  parece?: string | null
 }
 
 /** PDF, foto o captura de una entrada → datos y código. Igual que `leerBillete`: nunca lanza; si no se puede leer nada, devuelve `entradaVacia()`. */
@@ -556,6 +580,7 @@ export async function leerEntrada(archivo: File, opciones: OpcionesLeerBillete =
       datos.hora = servidor.hora ?? null
       datos.personas = Number.isInteger(servidor.personas) && (servidor.personas as number) > 0 ? servidor.personas : null
       datos.localizador = servidor.localizador ?? null
+      datos.parece = servidor.parece ?? null
     }
     if (elegido) datos.fuentes.push('codigo')
     let recorte: string | null = null
@@ -592,6 +617,7 @@ export interface DatosExcursionLeida {
   fuentes: Array<'codigo' | 'servidor'>
   /** Como en `DatosEntradaLeida`: el texto de lo que impidió leerla con IA (sesión, pase, límite, tamaño). */
   aviso: string | null
+  parece?: string | null
 }
 
 export function excursionVacia(): DatosExcursionLeida {
@@ -606,6 +632,7 @@ interface LecturaServidorExcursion {
   punto_encuentro: string | null
   personas: number | null
   codigo_caja: { pagina: number; x0: number; y0: number; x1: number; y1: number } | null
+  parece?: string | null
 }
 
 /** PDF, foto o captura del billete de una excursión → datos y código. Igual que `leerEntrada`: nunca lanza; si no se puede leer nada, devuelve `excursionVacia()`. */
@@ -632,6 +659,7 @@ export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete
       datos.puntoEncuentro = servidor.punto_encuentro ?? null
       datos.personas = Number.isInteger(servidor.personas) && (servidor.personas as number) > 0 ? servidor.personas : null
       datos.localizador = servidor.localizador ?? null
+      datos.parece = servidor.parece ?? null
     }
     if (elegido) datos.fuentes.push('codigo')
     let recorte: string | null = null
@@ -671,6 +699,8 @@ export interface DatosReservaLeida {
   leida: boolean
   /** (10S8) Como en `DatosBilleteLeido`: el texto de lo que impidió leerla con IA (sesión, pase, límite, tamaño). */
   aviso?: string | null
+  /** (V107b) Qué parece el documento (ver `DatosBilleteLeido.parece`). */
+  parece?: string | null
 }
 
 /** PDF, foto o captura de la reserva de un hotel → datos. Nunca lanza: si no se puede leer, devuelve todo `null` y `leida: false`. */
@@ -685,14 +715,15 @@ export async function leerReservaAlojamiento(archivo: File, opciones: OpcionesLe
     }
     const r = await leerEnServidor<{
       nombre: string | null; direccion: string | null; entrada: string | null; salida: string | null; noches: number | null
-      hora_entrada: string | null; hora_salida: string | null; telefono: string | null; localizador: string | null
+      hora_entrada: string | null; hora_salida: string | null; telefono: string | null; localizador: string | null; parece?: string | null
     }>(archivo, paginas, opciones, 'alojamiento').catch(() => ({ datos: null, aviso: null }))
     const s = r.datos
     if (!s) return { ...vacio, aviso: r.aviso }
     return {
+      parece: s.parece ?? null,
       nombre: s.nombre ?? null, direccion: s.direccion ?? null, entrada: s.entrada ?? null, salida: s.salida ?? null, noches: s.noches ?? null,
       horaEntrada: s.hora_entrada ?? null, horaSalida: s.hora_salida ?? null, telefono: s.telefono ?? null, localizador: s.localizador ?? null,
-      leida: Object.values(s).some((v) => v != null),
+      leida: Object.entries(s).some(([k, v]) => k !== 'parece' && v != null),
       aviso: null,
     }
   } catch {
@@ -722,6 +753,7 @@ export interface DatosReservaCocheLeida {
   leida: boolean
   /** Como en las demás: el texto de lo que impidió leerla con IA (sesión, pase, límite, tamaño). */
   aviso?: string | null
+  parece?: string | null
 }
 
 /** PDF, foto o captura de la reserva de un coche de alquiler → datos. Nunca lanza: si no se puede leer, devuelve todo `null` y `leida: false`. */
@@ -736,14 +768,15 @@ export async function leerReservaCoche(archivo: File, opciones: OpcionesLeerBill
     }
     const r = await leerEnServidor<{
       compania: string | null; coche: string | null; lugar_recogida: string | null; fecha_recogida: string | null; hora_recogida: string | null
-      lugar_devolucion: string | null; fecha_devolucion: string | null; hora_devolucion: string | null; precio: number | null; moneda: string | null; codigo: string | null
+      lugar_devolucion: string | null; fecha_devolucion: string | null; hora_devolucion: string | null; precio: number | null; moneda: string | null; codigo: string | null; parece?: string | null
     }>(archivo, paginas, opciones, 'coche').catch(() => ({ datos: null, aviso: null }))
     const s = r.datos
     if (!s) return { ...vacio, aviso: r.aviso }
     return {
+      parece: s.parece ?? null,
       compania: s.compania ?? null, coche: s.coche ?? null, lugarRecogida: s.lugar_recogida ?? null, fechaRecogida: s.fecha_recogida ?? null, horaRecogida: s.hora_recogida ?? null,
       lugarDevolucion: s.lugar_devolucion ?? null, fechaDevolucion: s.fecha_devolucion ?? null, horaDevolucion: s.hora_devolucion ?? null, precio: s.precio ?? null, moneda: s.moneda ?? null, codigo: s.codigo ?? null,
-      leida: Object.values(s).some((v) => v != null),
+      leida: Object.entries(s).some(([k, v]) => k !== 'parece' && v != null),
       aviso: null,
     }
   } catch {
