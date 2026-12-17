@@ -1,0 +1,27 @@
+# DECISIONES V106b · Excursiones: el día que falta y el día tras quitarla
+
+Vale para todos los destinos y para las dos formas de crear el viaje (la ruta nuestra y «la hago yo»). Probado en Roma y en Lanzarote, y en una ruta a mano (`pruebaV106b`). La app avisa, nunca prohíbe.
+
+## Lo que se ha hecho
+1. **Falta el último día completo.** `excursionTargetDays` (`src/lib/excursionOffer.ts`) quitaba el día de vuelta sintético (`isReturnLeg`) y después otro más con `slice(1, -1)`. Ahora quita el de llegada y el de vuelta **una sola vez**: con día de vuelta aparte, solo se quita el de llegada (Roma del 21 al 25: 22, 23 y 24); sin día de vuelta aparte, el último día de la ruta es el de vuelta y se quita. Quien más usa la función (`WhereSheet`, `AddReservationSheet`, `excursionSinHueco`) recibe la lista buena sin cambiar. El texto «Es una excursión de día entero…» no se ha tocado.
+2. **El día tras quitar la excursión (Design «Día tras quitar la excursión» A y B).**
+   - Aviso de abajo «Excursión quitada · Deshacer» (el de siempre, `withUndo`).
+   - El día pasa a llamarse **«Día libre»** (regla en `nombreDelDia`, solo mientras no tiene paradas ni nombre propio; cambia solo al elegir otra excursión o al poner paradas). Marca nueva en el día: `libreTrasExcursion { excursionId, titulo }` (sin migración: es parte del viaje, que ya se guarda entero).
+   - Pieza nueva `DiaLibreTrasExcursion.tsx`: «¿Qué hacemos este día?» con **«Elegir otra excursión»** (blanca, siempre 4 fotitos —las del carrusel; si faltan, los colores de Design—, y «N excursiones desde {destino}» con el número real de `info.excursions`) y **«Crear mi propio día · Elige tus sitios en el mapa»** (azul oscuro; abre el flujo de siempre `openOwnDayFlow`). Ya no sale la misma excursión en grande.
+   - «Elegir otra excursión» abre la **misma pantalla que [Ver todas]** (`TodasLasActividades`, ahora con un modo `elegir`): mismas tarjetas, sin filtros ni entradas ni Free Tour; al tocar una se pone en ese día (`elegirExcursionParaElDia`, el día 4 con interruptor pasa por `ponerExcursionEnElDia` como en «¿Dónde la ponemos?»).
+   - **B:** si la que se quitó estaba reservada, debajo «✓ Tu reserva de X sigue guardada · Ponerla otra vez» (vuelve a poner esa excursión en ese día y la reserva vuelve a contar).
+3. **Quitar una excursión: dos casos.** Una sola pieza, `QuitarEstaExcursion` (enlace pequeño bajo la tarjeta):
+   - **Sin reserva:** «Quitar esta excursión», al momento, con «Deshacer» (V104c).
+   - **Ya reservada:** sale el aviso de hoy («Quitarla de tu viaje no cancela tu reserva…», `RemoveReservationDialog`) y, al confirmar, la excursión sale del día y **la reserva se queda en RESERVAS** marcada `noMueve` («Ya no está en tu ruta», con su [Volver a ponerla en la ruta]), como «Pasar este día a Roma». Antes, quitar una reservada solo dejaba la excursión en grande porque `reapplyReservations` la volvía a poner.
+
+## Decisiones (para que Eric las vea)
+- **La reserva quitada del día se queda** (no se borra) también cuando se quita desde la tarjeta: es lo que dice el punto 3 y lo que enseña el dibujo B. Antes, el botón «Quitar del viaje» de dentro de la tarjeta reservada **borraba** la reserva; en los días de DÍAS ese botón ya no sale (sustituido por «Quitar esta excursión», que no la borra). Borrar la reserva de verdad se hace desde RESERVAS (su papelera). En `TarjetaDeExcursion` el botón antiguo sigue existiendo para quien no pase `sinQuitar`.
+- **`isDayPinned` ya no cuenta las reservas `noMueve`** (una excursión quitada del día no lo fija): así «¿Dónde la ponemos?» vuelve a ofrecer ese día y no sale «Tiene una excursión reservada». Cambio en `src/lib/bookings.ts`.
+- **El aviso es solo «Excursión quitada»** (sin el nombre, como el dibujo); antes decía «Excursión quitada: La Graciosa» en los días en blanco. `pruebaV104c` puesta al día.
+- **Qué días enseñan «Quitar esta excursión»:** los días que enseñan la tarjeta de la excursión (día en blanco con excursión entera y día de excursión con una elegida). **No se ha tocado** el día con el interruptor [Roma | Excursión] (día 4 de Roma): ya tiene «Quedarme en Roma» y su propia página. La excursión de **medio día** de un día en blanco sigue con su «Quitar esta excursión» de V104c (con su aviso de siempre): no deja el día en «Día libre» porque conserva la tarde.
+- **El día libre no vuelve a la ruta de ciudad.** Tras quitar, solo hay las dos opciones del dibujo (no «Organízame este día»). Para recuperar lo de antes está el aviso con [Deshacer].
+- **«Elegir otra excursión» ofrece las excursiones del destino (`info.excursions`)** con la tarjeta del carrusel de [Ver todas] cuando existe (por id o por nombre) o, si no, una hecha con los datos de la propia excursión. Así el número de debajo («8 excursiones desde Roma», «3 desde Lanzarote») coincide siempre con lo que se ve y todas se pueden poner.
+- La pestaña oscura de botones flotantes se ve sobre esa pantalla igual que sobre [Ver todas] (no se ha tocado).
+- **Sin consultas nuevas a Supabase** (0 peticiones). La pantalla usa `/api/destino-pagina` (la de siempre, datos estáticos del servidor, ~5-15 KB, una vez por destino y sesión, en memoria).
+- Pruebas viejas puestas al día porque el comportamiento cambia a propósito: `pruebaV104c` (P5: con la excursión reservada sale antes el aviso; aviso «Excursión quitada»; el día queda en «Día libre» con «Crear mi propio día»).
+- Migraciones: ninguna.

@@ -171,6 +171,8 @@ export function esNombreDeLaExcursionDeOtroDia(route: Pick<Route, 'days'>, day: 
 export function nombreDelDia(route: Route, diaGuardado: DayPlan, grupos: GruposDelDestino | null): NombreDelDia {
   const puesto = route.nombresDeDias?.[diaGuardado.id]
   if (puesto) return { titulo: puesto, viaje: viajeDelDia(route, diaGuardado), ponleNombre: false }
+  // (V106b) Tras quitar la excursión, sin paradas, el día se llama «Día libre» (hasta que se elija otra excursión o se cree el día).
+  if (diaGuardado.libreTrasExcursion && !esDiaDeExcursion(diaGuardado) && !diaGuardado.halfDayExcursion && paradasParaElTitulo(diaGuardado).length === 0 && !diaGuardado.nameByUser) return { titulo: FREE_DAY_DEFAULT_NAME, viaje: null, ponleNombre: false }
   // (V18) Un nombre que es de OTRO día («Dia 2 Lunes» en el jueves 12) no se enseña: el día se nombra como si no tuviera nombre propio. Los que el viajero escribió no se tocan.
   const day: DayPlan = esNombreDeOtroDia(route, diaGuardado) ? { ...diaGuardado, curatedTitle: undefined, title: diaGuardado.ownDay ? `Tu día en ${diaGuardado.city || route.destination}` : diaGuardado.userAdded ? FREE_DAY_DEFAULT_NAME : diaGuardado.city } : diaGuardado
   if (esNombreDeLaExcursionDeOtroDia(route, diaGuardado)) return { titulo: `Excursión desde ${diaGuardado.city}`, viaje: grupos ? viajeDelDia(route, diaGuardado) : null, ponleNombre: false }

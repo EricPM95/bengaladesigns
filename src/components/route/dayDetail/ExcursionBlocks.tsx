@@ -4,7 +4,7 @@ import { ExcursionBookArea, ExcursionReservedTop, useExcursionReservation } from
 import type { CuratedAlternative, Excursion } from '../../../lib/types'
 import { Icono } from '../../ui/Icono'
 import { AvisosExcursion } from '../excursions/AvisosExcursion'
-import { ExcursionDayBloque, TarjetaDeExcursion } from './ExcursionBloque'
+import { ExcursionDayBloque, QuitarEstaExcursion, TarjetaDeExcursion } from './ExcursionBloque'
 import { useExcursionesCompletas } from '../../../lib/excursionesDatos'
 
 /**
@@ -419,12 +419,9 @@ export function BlankDayFullExcursion({ excursion, dayNumber = null, onRemove }:
   const completas = useExcursionesCompletas([excursion])
   return (
     <div className="space-y-2 pt-1" data-excursion-dia-en-blanco>
-      <TarjetaDeExcursion excursion={completas[0] ?? excursion} dayNumber={dayNumber} reservada={reserved} />
-      {/* (V104c §5, Eric) «Quitar esta excursión» ya NO pregunta: se quita al momento y sale el aviso de abajo «Excursión quitada: … · Deshacer» (lo pone quien llama). Si la excursión tenía su reserva guardada,
-          la reserva NO se borra (queda en RESERVAS). */}
-      <button type="button" onClick={onRemove} data-quitar-excursion data-quitar-excursion-reservada={reserved ? '1' : '0'} className="w-full pt-1 text-center text-caption text-text-muted underline transition-colors hover:text-text-soft">
-        Quitar esta excursión
-      </button>
+      <TarjetaDeExcursion excursion={completas[0] ?? excursion} dayNumber={dayNumber} reservada={reserved} sinQuitar />
+      {/* (V104c §5, V106b) «Quitar esta excursión»: sin reserva, al momento y con [Deshacer]; reservada, con el aviso de siempre. La reserva NO se borra (queda en RESERVAS). */}
+      <QuitarEstaExcursion excursion={excursion} onQuitar={onRemove} />
     </div>
   )
 }
@@ -475,11 +472,14 @@ export function ExcursionDayProposal({
   onSelect,
   onDecline,
   hayRuta = true,
+  onQuitar,
 }: {
   destination: string
   options: Excursion[]
   selectedId: string | null
   socialProof?: string | null
+  /** (V106b) «Quitar esta excursión» bajo la tarjeta: el día pasa a «Día libre». Sin él, no sale. */
+  onQuitar?: () => void
   /** El día de ESTE bloque (para «Reservada · mié 11»). */
   dayNumber?: number | null
   onSelect: (id: string | null) => void
@@ -487,5 +487,5 @@ export function ExcursionDayProposal({
   /** (V41 §5.4) Hay una ruta nuestra para este día: salen «Organízame este día» y «Crear mi propio día»; sin ella, solo la segunda. */
   hayRuta?: boolean
 }) {
-  return <ExcursionDayBloque destination={destination} options={options} selectedId={selectedId} socialProof={socialProof} dayNumber={dayNumber} onSelect={onSelect} onDecline={onDecline} hayRuta={hayRuta} />
+  return <ExcursionDayBloque destination={destination} options={options} selectedId={selectedId} socialProof={socialProof} dayNumber={dayNumber} onSelect={onSelect} onDecline={onDecline} hayRuta={hayRuta} onQuitar={onQuitar} />
 }

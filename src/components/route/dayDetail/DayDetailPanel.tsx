@@ -101,6 +101,8 @@ import { useAbiertoSiempre, useHorarioDeParadas } from '../../../lib/horarioDePa
 import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { ocasoDelDia } from '../../../lib/avisoDeHorario'
 import { Icono } from '../../ui/Icono'
+import { DiaLibreTrasExcursion } from './DiaLibreTrasExcursion'
+import { quitarExcursionDelDia } from '../../../lib/quitarExcursion'
 import { BloqueDescanso } from '../../descanso/BloqueDescanso'
 import { opsDeQuitarDescanso } from '../../../lib/descanso'
 import type { HuecoDeDescanso, PlanAplicable } from '../../descanso/HojasDeDescanso'
@@ -898,6 +900,8 @@ export function DayDetailPanel({
     : null
   const excursionEnteraEnBlanco = excursionElegidaEnBlanco?.length === 'full-day' ? excursionElegidaEnBlanco : null
   /** Media jornada a mano y todavía sin paradas por la tarde: hay que ofrecerle montarla. */
+  /** (V106b) Tras quitar la excursión: el día libre con las dos opciones (mientras no tenga paradas ni otra excursión). */
+  const hayDiaLibreTrasExcursion = Boolean(day.libreTrasExcursion) && dayType === 'manual' && stops.length === 0 && !halfDayExcursion && !day.selectedExcursionId
   const tardeLibreEnBlanco = (esDiaEnBlanco && halfDayExcursion !== null && stops.length === 0) || (day.afternoonFree === true && halfDayExcursion !== null)
   // Dónde se ofrecen restaurantes al volver de la excursión: donde empieza la tarde.
   const halfDayLunchCoordinates = realStops.find((realStop) => hasRealCoordinates(realStop.coordinates))?.coordinates ?? cityCenter
@@ -1392,15 +1396,13 @@ export function DayDetailPanel({
             <BlankDayFullExcursion
               excursion={excursionEnteraEnBlanco}
               dayNumber={day.dayNumber}
-              onRemove={() =>
-                // (V104c §5) Sin ventana de confirmar: se quita al momento y el aviso de abajo lleva [Deshacer] (la devuelve tal cual estaba, con su reserva).
-                withUndo(`Excursión quitada: ${excursionEnteraEnBlanco.title}`, () => {
-                  selectDayExcursion(day.id, null)
-                  convertDay('manual')
-                })
-              }
+              // (V104c §5, V106b) Sin reserva se quita al momento y el aviso de abajo lleva [Deshacer]; con reserva, antes sale el aviso de siempre y la reserva se queda en RESERVAS. El día pasa a «Día libre».
+              onRemove={() => quitarExcursionDelDia(day.id)}
             />
           )}
+
+          {/* (V106b, Design «Día tras quitar la excursión») El día sin su excursión: «¿Qué hacemos este día?» con «Elegir otra excursión» y «Crear mi propio día»; ya no sale la misma excursión en grande. */}
+          {hayDiaLibreTrasExcursion && route && <DiaLibreTrasExcursion route={route} day={day} onCrearMiDia={() => openOwnDayFlow(day.id)} />}
 
           {dayType === 'excursion' && !excursionEnteraEnBlanco && (
             <div className="space-y-3 pt-1">
@@ -1469,6 +1471,7 @@ export function DayDetailPanel({
                   onDecline={(fill) => convertDay(fill === 'route' ? 'normal' : 'manual')}
                   // (V41 §5.4) «Organízame este día» solo sale si hay una ruta nuestra para este día (las paradas que el motor dejó, la foto de antes de convertirlo o su ruta alternativa).
                   hayRuta={day.stops.length > 0 || (day.stopsBeforeConversion?.length ?? 0) > 0 || Boolean(day.curatedAlternative)}
+                  onQuitar={day.selectedExcursionId ? () => quitarExcursionDelDia(day.id) : undefined}
                 />
               ) : (
                 <p className="py-6 text-center text-small text-text-soft">Todavía no tenemos excursiones seleccionadas para {day.city}.</p>
@@ -1479,7 +1482,7 @@ export function DayDetailPanel({
           {/* Con la mañana ya resuelta por una excursión de medio día, la tarde tiene su propio
               bloque (arriba) y estas dos salidas sobran: "buscar excursiones" le ofrecería una
               segunda excursión al mismo día. */}
-          {dayType === 'manual' && stops.length === 0 && !halfDayExcursion && !day.userAdded && !isManualRoute(route) && (
+          {dayType === 'manual' && stops.length === 0 && !halfDayExcursion && !day.userAdded && !isManualRoute(route) && !hayDiaLibreTrasExcursion && (
             <div className="space-y-2 pt-1">
               {/* Solo en el día en blanco por límite del destino, y solo en el PRIMERO: repetirlo en
                   cada día a partir del octavo sería regañar al viajero por alargar su viaje. No es

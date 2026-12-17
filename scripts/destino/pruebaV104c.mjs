@@ -206,14 +206,19 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       await foto('7_quitar_excursion_antes')
       await a.evaluar("(() => { document.querySelector('[data-quitar-excursion]').click(); return true })()")
       await a.esp(900)
-      const t = await a.evaluar(`(() => ({ confirmar: /¿Seguro que quieres eliminar/.test(document.body.innerText), aviso: [...document.querySelectorAll('p, span')].map((x) => x.textContent.trim()).find((x) => /^Excursión quitada:/.test(x)) ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Deshacer'), sigue: Boolean(document.querySelector('[data-excursion-dia-en-blanco]')) }))()`)
+      // (V106b) Con la excursión reservada sale antes el aviso de siempre («Quitarla de tu viaje no cancela tu reserva…»); al confirmar, se quita y la reserva se queda.
+      if (antes.reservada === '1') {
+        await a.evaluar("(() => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Sí, quitar')?.click(); return true })()")
+        await a.esp(900)
+      }
+      const t = await a.evaluar(`(() => ({ confirmar: /¿Seguro que quieres eliminar/.test(document.body.innerText), aviso: [...document.querySelectorAll('p, span')].map((x) => x.textContent.trim()).find((x) => /^Excursión quitada/.test(x)) ?? null, deshacer: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Deshacer'), sigue: Boolean(document.querySelector('[data-excursion-dia-en-blanco]')) }))()`)
       debe(!t.confirmar, `${destino}-P5-sin-ventana`, 'no sale «¿Seguro que quieres eliminar…?»')
-      debe(/^Excursión quitada: .+/.test(t.aviso ?? '') && t.deshacer, `${destino}-P5-aviso`, `aviso de abajo: «${t.aviso}» con [Deshacer]`)
+      debe(/^Excursión quitada/.test(t.aviso ?? '') && t.deshacer, `${destino}-P5-aviso`, `aviso de abajo: «${t.aviso}» con [Deshacer]`)
       debe(!t.sigue, `${destino}-P5-quitada`, 'la excursión ya no está en el día')
       const res = await ev(`${R}.getState().reservations.length`)
       debe(res === 1, `${destino}-P5-reserva`, `la reserva guardada NO se borra (${res})`)
-      const vacio = await a.evaluar("({ anadir: [...document.querySelectorAll('button')].some((b) => /\\+ Añadir lugares/.test(b.textContent)), texto: /Añadir lugares/.test(document.body.innerText) })")
-      debe(vacio.texto, `${destino}-P5-vacio`, 'el día queda vacío con «+ Añadir lugares»')
+      const vacio = await a.evaluar("({ libre: Boolean(document.querySelector('[data-dia-libre-tras-excursion]')), texto: /Crear mi propio día/.test(document.body.innerText) })")
+      debe(vacio.libre && vacio.texto, `${destino}-P5-vacio`, 'el día queda libre con «Crear mi propio día» (V106b)')
       await foto('7b_quitar_excursion_despues')
       await a.evaluar("(() => { [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Deshacer')?.click(); return true })()")
       await a.esp(1200)

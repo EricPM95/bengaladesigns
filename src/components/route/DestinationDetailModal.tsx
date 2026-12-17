@@ -75,11 +75,11 @@ function Foto({ url, alto, prioridad = false, children }: { url: string | null; 
   )
 }
 
-export function TarjetaDeActividad({ a, i, ancho }: { a: ActividadDeDestino; i: number; ancho: string }) {
+export function TarjetaDeActividad({ a, i, ancho, onElegir }: { a: ActividadDeDestino; i: number; ancho: string; /** (V106b) Para elegir una excursión para un día: la tarjeta es un botón y no abre el enlace. */ onElegir?: () => void }) {
   useMonedaViajero() // (V56) se vuelve a pintar al cambiar la moneda o llegar el cambio
   const precio = desdeTexto(a)
-  return (
-    <a href={withCampaign(a.url, null)} target="_blank" rel="noopener noreferrer" data-actividad={a.id} className={tarjeta} style={{ flex: 'none', width: ancho, scrollSnapAlign: 'start' }}>
+  const cuerpo = (
+    <>
       <Foto url={a.foto} prioridad={i < 2} alto={128}>
         {precio && (
           <span className="absolute right-2.5 top-2.5 flex items-baseline gap-[5px] whitespace-nowrap rounded-xl bg-text px-[11px] py-[5px] text-bg">
@@ -98,6 +98,18 @@ export function TarjetaDeActividad({ a, i, ancho }: { a: ActividadDeDestino; i: 
           </span>
         </span>
       </div>
+    </>
+  )
+  const estilo = { flex: 'none', width: ancho, scrollSnapAlign: 'start' } as const
+  if (onElegir)
+    return (
+      <button type="button" onClick={onElegir} data-actividad={a.id} data-elegir-actividad={a.id} className={`${tarjeta} text-left`} style={estilo}>
+        {cuerpo}
+      </button>
+    )
+  return (
+    <a href={withCampaign(a.url, null)} target="_blank" rel="noopener noreferrer" data-actividad={a.id} className={tarjeta} style={estilo}>
+      {cuerpo}
     </a>
   )
 }

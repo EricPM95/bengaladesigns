@@ -580,7 +580,8 @@ export function unpinReservedStops(route: Route, reservationId: string): Route {
 export function isDayPinned(route: Route, reservations: Reservation[], day: DayPlan): boolean {
   // (El día 4 con el interruptor en Roma no está fijado: el viajero lo cambió a propósito y la reserva se queda en Reservas.)
   if (day.interruptor?.mode === 'roma') return false
-  return reservations.some((reservation) => reservation.kind === 'excursion' && dayOfReservation(route, reservation)?.id === day.id)
+  // (V106b) Una excursión quitada del día (`noMueve`: sigue en RESERVAS pero ya no ocupa el día) no lo fija.
+  return reservations.some((reservation) => reservation.kind === 'excursion' && !reservation.noMueve && dayOfReservation(route, reservation)?.id === day.id)
 }
 
 /**

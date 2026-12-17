@@ -933,6 +933,8 @@ export interface DayPlan {
   excursionDeclined?: boolean
   /** (V42 §5.2) El viajero pasó un día de excursión a «Crear mi propio día»: sin paradas se llama «Día por organizar» (no sigue llamándose como la excursión). */
   porOrganizar?: boolean
+  /** (V106b) El viajero quitó la excursión de este día: se llama «Día libre» y, sin paradas, enseña «¿Qué hacemos este día?» (elegir otra excursión o crear su día). Se borra al poner otra excursión. */
+  libreTrasExcursion?: { excursionId: string; titulo: string } | null
   /**
    * Por qué este día empieza antes de su hora ("Hoy empezamos a las 07:30 para que te dé tiempo a
    * ver X"). Null en el resto.

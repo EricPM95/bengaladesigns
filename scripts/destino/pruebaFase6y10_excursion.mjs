@@ -67,7 +67,7 @@ const DIAS_X = [
   ['Mercado Alto', 'Torre Norte', 'Plaza D', 'Plaza E', 'Plaza F'], // 3: 2 de nivel 1, 3 más (muchas paradas, ningún imprescindible)
   ['Plaza G', 'Plaza H'], // 4: solo 2 paradas sueltas -> el que menos se pierde
   ['Plaza I', 'Plaza J', 'Plaza K'], // 5
-  ['Plaza L'], // 6 último día
+  ['Plaza L', 'Plaza M', 'Plaza N'], // 6 último día (V106b: el último día con ruta SÍ se ofrece; con 3 sueltas no gana a d4)
 ]
 
 // ── 1. Las dos opciones salen solo cuando no cabe ──
@@ -150,7 +150,7 @@ for (const conFechas of [true, false]) {
 // ── 3. Cambiar un día por la excursión ──
 console.log('3. Cambiar un día por la excursión')
 function recomendadoDeReferencia(ruta, reservas, importancia, excursion) {
-  const dias = ruta.days.filter((d) => !d.isReturnLeg).slice(1, -1)
+  const dias = ruta.days.filter((d) => !d.isReturnLeg).slice(1) // (V106b) solo se quita el de llegada: el día de vuelta ya es aparte
   const peso = (s) => importancia[s.name] ?? null
   const filas = dias.map((d, orden) => {
     const perdidas = paradasQueSePierden(ruta, d, excursion)
@@ -163,28 +163,28 @@ function recomendadoDeReferencia(ruta, reservas, importancia, excursion) {
   const ruta = rutaDe('Ciudadfalsa', DIAS_X)
   estado(ruta)
   const filas = opcionesDeCambio(ruta, [], EXC, IMPORTANCIA_X)
-  debe(filas.map((f) => f.day.id).sort().join() === ['d2', 'd3', 'd4', 'd5'].join(), '3 días', `los días que se pueden cambiar no son del 2 al 5 (sin llegada, sin el último con ruta y sin la vuelta): ${filas.map((f) => f.day.id)}`)
+  debe(filas.map((f) => f.day.id).sort().join() === ['d2', 'd3', 'd4', 'd5', 'd6'].join(), '3 días', `los días que se pueden cambiar no son del 2 al 6 (sin llegada y sin la vuelta; V106b: el último día con ruta sí): ${filas.map((f) => f.day.id)}`)
   debe(filas[0].recomendado && filas.filter((f) => f.recomendado).length === 1, '3 recomendado', 'no hay UN solo recomendado y arriba')
   debe(filas[0].day.id === 'd4', '3 recomendado', `el recomendado es ${filas[0].day.id} y debe ser d4 (2 paradas sueltas: lo que menos se pierde)`)
   debe(filas[0].day.id === recomendadoDeReferencia(ruta, [], IMPORTANCIA_X, EXC), '3 recomendado', 'el recomendado no coincide con el cálculo de referencia')
-  debe(filas.slice(1).map((f) => f.day.id).join() === 'd2,d3,d5', '3 orden', `el resto no va en el orden de siempre: ${filas.slice(1).map((f) => f.day.id)}`)
+  debe(filas.slice(1).map((f) => f.day.id).join() === 'd2,d3,d5,d6', '3 orden', `el resto no va en el orden de siempre: ${filas.slice(1).map((f) => f.day.id)}`)
   // El orden de la comparación: un imprescindible pesa más que muchas paradas de nivel 1 y estas más que muchas sueltas.
   const p2 = filas.find((f) => f.day.id === 'd2').perdida
   const p3 = filas.find((f) => f.day.id === 'd3').perdida
   debe(p2.imprescindibles.join() === 'Gran Faro,Puente Viejo' && p2.otras.length === 1, '3 pérdida', `lo que pierde d2 está mal: ${JSON.stringify(p2)}`)
   debe(p3.nivel1.join() === 'Mercado Alto,Torre Norte' && p3.otras.length === 3 && p3.imprescindibles.length === 0, '3 pérdida', `lo que pierde d3 está mal: ${JSON.stringify(p3)}`)
   // 1) Si el día con menos paradas lleva un imprescindible, gana otro con más paradas pero sin imprescindibles.
-  const r1 = rutaDe('Ciudadfalsa', [['A1'], ['Gran Faro'], ['Plaza 1', 'Plaza 2', 'Plaza 3', 'Plaza 4'], ['Plaza 5'], ['A5']])
+  const r1 = rutaDe('Ciudadfalsa', [['A1'], ['Gran Faro'], ['Plaza 1', 'Plaza 2', 'Plaza 3', 'Plaza 4'], ['Plaza 5'], ['A5', 'B5', 'C5', 'D5', 'E5']])
   const o1 = opcionesDeCambio(r1, [], EXC, IMPORTANCIA_X)
   debe(o1[0].recomendado && o1[0].day.id !== 'd2', '3 orden imprescindible', `con 1 imprescindible en d2 y 4 paradas sueltas en d3, ${o1[0].day.id} es el recomendado (d2 pierde un imprescindible)`)
   // 2) Entre dos sin imprescindibles, pierde menos el que tiene menos de nivel 1 aunque tenga más paradas sueltas.
-  const r2 = rutaDe('Ciudadfalsa', [['A1'], ['Mercado Alto', 'Plaza 1'], ['Plaza 2', 'Plaza 3', 'Plaza 4', 'Plaza 5'], ['A4']])
+  const r2 = rutaDe('Ciudadfalsa', [['A1'], ['Mercado Alto', 'Plaza 1'], ['Plaza 2', 'Plaza 3', 'Plaza 4', 'Plaza 5'], ['A4', 'B4', 'C4', 'D4', 'E4']])
   const o2 = opcionesDeCambio(r2, [], EXC, IMPORTANCIA_X)
   debe(o2[0].day.id === 'd3', '3 orden nivel 1', `entre un día con un sitio de nivel 1 y otro con 4 paradas sueltas, el recomendado es ${o2[0].day.id} y debe ser d3`)
   // 3) Empate: el primero de la lista.
-  const r3 = rutaDe('Ciudadfalsa', [['A1'], ['Plaza 1', 'Plaza 2'], ['Plaza 3', 'Plaza 4'], ['A4']])
+  const r3 = rutaDe('Ciudadfalsa', [['A1'], ['Plaza 1', 'Plaza 2'], ['Plaza 3', 'Plaza 4'], ['A4', 'B4']])
   const o3 = opcionesDeCambio(r3, [], EXC, IMPORTANCIA_X)
-  debe(o3[0].day.id === 'd2' && o3.map((f) => f.day.id).join() === 'd2,d3', '3 empate', `en un empate el recomendado es ${o3[0].day.id}, y debe ser el primero (d2)`)
+  debe(o3[0].day.id === 'd2' && o3.map((f) => f.day.id).join() === 'd2,d3,d4', '3 empate', `en un empate el recomendado es ${o3[0].day.id}, y debe ser el primero (d2)`)
   // Un día que ya es una excursión de día entero no se ofrece; una de medio día con su mañana vacía, sí.
   const r4 = rutaDe('Ciudadfalsa', DIAS_X)
   r4.days[2] = { ...r4.days[2], dayType: 'excursion', stops: [], excursions: [EXC], selectedExcursionId: EXC.id }
@@ -258,7 +258,7 @@ console.log('4. Otro destino y datos reales')
 {
   // Otro destino con otra importancia: lo que decide es el dato, no el nombre.
   const OTRA = { 'Catedral Vieja': 'imprescindible', 'Fuerte': 'nivel1' }
-  const ruta = rutaDe('Villaotra', [['X1'], ['Fuerte', 'Z1'], ['Catedral Vieja'], ['Z2', 'Z3', 'Z4'], ['X9']])
+  const ruta = rutaDe('Villaotra', [['X1'], ['Fuerte', 'Z1'], ['Catedral Vieja'], ['Z2', 'Z3', 'Z4'], ['X9', 'X8', 'X7', 'X6']])
   estado(ruta)
   const filas = opcionesDeCambio(ruta, [], EXC, OTRA)
   debe(filas[0].day.id === 'd4' && filas.find((f) => f.day.id === 'd3').perdida.imprescindibles.join() === 'Catedral Vieja', '4 otro destino', `con otra importancia el recomendado es ${filas[0].day.id} (d2 pierde un sitio de nivel 1, d3 un imprescindible, d4 tres sueltas)`)
@@ -272,7 +272,7 @@ console.log('4. Otro destino y datos reales')
   debe(claves.length >= 5 && Object.values(info.importanciaPorSitio).every((v) => v === 'imprescindible' || v === 'nivel1'), '4 datos', `el servidor no da la importancia de los sitios (${claves.length})`)
   debe(info.importanciaPorSitio['Coliseo'] === 'imprescindible', '4 datos', 'el Coliseo no sale como imprescindible en los datos')
   // La hoja con datos reales marca los imprescindibles.
-  const rutaR = rutaDe('Roma', [['Plaza A'], ['Coliseo', 'Foro Romano y Palatino', 'Plaza B'], ['Plaza C', 'Plaza D'], ['Plaza E'], ['Plaza F']])
+  const rutaR = rutaDe('Roma', [['Plaza A'], ['Coliseo', 'Foro Romano y Palatino', 'Plaza B'], ['Plaza C', 'Plaza D'], ['Plaza E'], ['Plaza F', 'Plaza G']])
   estado(rutaR)
   const hoja = html(CambiarDiaSheet, { route: rutaR, excursion: EXC, onClose() {}, onDone() {} })
   debe((hoja.match(/Imprescindibles: /g) ?? []).length === 1 && /Imprescindibles: Coliseo, Foro Romano y Palatino/.test(hoja), '4 marcados', 'el día con el Coliseo y el Foro no sale marcado como imprescindibles (y solo ese)')

@@ -125,6 +125,7 @@ export function placeExcursionIn(route: Route, excursion: Excursion, target: { d
             selectedExcursionId: excursion.id,
             excursionDeclined: false,
             halfDayExcursionDeclined: false,
+            libreTrasExcursion: null,
             ...(half
               ? {
                   dayType: isNew ? ('manual' as const) : day.dayType,

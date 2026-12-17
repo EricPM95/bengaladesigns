@@ -61,7 +61,33 @@ function diaDelBloque(dayNumber: number | null): string | null {
   return `${formatWeekdayAbbrEs(fecha).toLowerCase().replace('.', '')} ${Number(fecha.slice(8, 10))}`
 }
 
-export function TarjetaDeExcursion({ excursion, dayNumber, reservada }: { excursion: Excursion; dayNumber: number | null; reservada: boolean }): ReactNode {
+/**
+ * (V106b) «Quitar esta excursión», el mismo enlace pequeño en todos los días que enseñan una excursión. SIN reserva se quita al momento (y sale «Excursión quitada · Deshacer»). YA RESERVADA se queda el
+ * aviso de siempre («Quitarla de tu viaje no cancela tu reserva…»): ayuda, y al confirmar la excursión sale del día y la reserva se queda en RESERVAS.
+ */
+export function QuitarEstaExcursion({ excursion, onQuitar }: { excursion: Excursion; onQuitar: () => void }) {
+  const reserved = Boolean(useExcursionReservation(excursion.id))
+  const [preguntando, setPreguntando] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => (reserved ? setPreguntando(true) : onQuitar())} data-quitar-excursion data-quitar-excursion-reservada={reserved ? '1' : '0'} className="w-full pt-1 text-center text-caption text-text-muted underline transition-colors hover:text-text-soft">
+        Quitar esta excursión
+      </button>
+      {preguntando && (
+        <RemoveReservationDialog
+          name={excursion.title}
+          onCancel={() => setPreguntando(false)}
+          onConfirm={() => {
+            setPreguntando(false)
+            onQuitar()
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+export function TarjetaDeExcursion({ excursion, dayNumber, reservada, sinQuitar = false }: { excursion: Excursion; dayNumber: number | null; reservada: boolean; /** (V106b) En un día, «Quitar esta excursión» va debajo de la tarjeta (`QuitarEstaExcursion`): aquí no sale «Quitar del viaje». */ sinQuitar?: boolean }): ReactNode {
   const route = useRouteStore((s) => s.route)
   const reserva = useExcursionReservation(excursion.id)
   const [anadiendo, setAnadiendo] = useState(false)
@@ -164,7 +190,7 @@ export function TarjetaDeExcursion({ excursion, dayNumber, reservada }: { excurs
             </button>
           </div>
         )}
-        {reserva && (
+        {reserva && !sinQuitar && (
           <button type="button" onClick={() => setQuitando(true)} style={{ border: 'none', background: 'transparent', cursor: 'pointer', minHeight: 36, font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)', textDecoration: 'underline' }}>
             Quitar del viaje
           </button>
@@ -246,11 +272,14 @@ export function ExcursionDayBloque({
   onSelect,
   onDecline,
   hayRuta = true,
+  onQuitar,
 }: {
   destination: string
   options: Excursion[]
   selectedId: string | null
   socialProof?: string | null
+  /** (V106b) «Quitar esta excursión» bajo la tarjeta (pasa el día a «Día libre»). */
+  onQuitar?: () => void
   dayNumber: number | null
   onSelect: (id: string | null) => void
   onDecline: (fill: 'route' | 'empty') => void
@@ -272,7 +301,8 @@ export function ExcursionDayBloque({
       {socialProof && (
         <p style={{ margin: 0, borderRadius: 14, background: 'rgb(var(--accent-soft))', padding: '10px 12px', font: "500 13px/1.4 'Geist'", color: 'rgb(var(--accent-hover))' }}>{socialProof}</p>
       )}
-      <TarjetaDeExcursion excursion={destacada} dayNumber={dayNumber} reservada={reservada} />
+      <TarjetaDeExcursion excursion={destacada} dayNumber={dayNumber} reservada={reservada} sinQuitar={Boolean(onQuitar)} />
+      {onQuitar && <QuitarEstaExcursion excursion={destacada} onQuitar={onQuitar} />}
       {otras.length > 0 && (
         <button type="button" data-ver-mas-excursiones onClick={() => setMasAbierto(true)} style={{ display: 'flex', alignItems: 'center', gap: 12, height: 54, padding: '0 14px 0 16px', borderRadius: 18, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.12)', cursor: 'pointer', textAlign: 'left' }}>
           <span style={{ display: 'flex' }} aria-hidden="true">

@@ -4,6 +4,7 @@ import { Icono } from '../../ui/Icono'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import type { ActividadDeDestino, CategoriaDeActividad } from '../../../lib/paginaDestino'
+import type { Excursion } from '../../../lib/types'
 import { TarjetaDeActividad } from '../DestinationDetailModal'
 
 /**
@@ -14,19 +15,49 @@ import { TarjetaDeActividad } from '../DestinationDetailModal'
 const ETIQUETAS: Record<CategoriaDeActividad, string> = { excursion: 'Excursiones', free_tour: 'Free tours', actividad: 'Actividades', entrada: 'Entradas' }
 const ORDEN: CategoriaDeActividad[] = ['excursion', 'free_tour', 'actividad', 'entrada']
 
-export function TodasLasActividades({ destino, todas, onCerrar }: { destino: string; todas: ActividadDeDestino[]; onCerrar: () => void }) {
+const normal = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+/**
+ * (V106b) La tarjeta de «Excursiones y actividades» de una excursión del destino: la del carrusel (por id o por nombre) o, si no hay, una hecha con los datos de la propia excursión.
+ * Sirve para que la pantalla de «Elegir otra excursión» sea LA MISMA que [Ver todas], con las mismas tarjetas.
+ */
+export function actividadDeExcursion(excursion: Excursion, todas: ActividadDeDestino[]): ActividadDeDestino {
+  const nombre = normal(excursion.title)
+  const hallada = todas.find((x) => x.id === excursion.id) ?? todas.find((x) => normal(x.nombre) === nombre)
+  if (hallada) return hallada
+  return {
+    id: excursion.id,
+    nombre: excursion.title,
+    foto: excursion.page?.photoUrl ?? excursion.photoUrl ?? excursion.photoUrlBig ?? null,
+    nota: typeof excursion.rating === 'number' ? (excursion.ratingMax === 10 ? excursion.rating : excursion.rating * 2) : null,
+    opiniones: excursion.reviewCount ?? null,
+    duracion: null,
+    desde: excursion.price > 0 ? excursion.price : null,
+    gratis: false,
+    url: excursion.bookUrl ?? '',
+    categoria: 'excursion',
+  }
+}
+
+/** (V106b) Modo «Elegir otra excursión» de un día: las excursiones del destino (sin entradas ni Free Tour) y, al tocar una, `onElegir` con ella. */
+export interface ElegirExcursion {
+  excursiones: Excursion[]
+  onElegir: (excursion: Excursion) => void
+}
+
+export function TodasLasActividades({ destino, todas, onCerrar, elegir }: { destino: string; todas: ActividadDeDestino[]; onCerrar: () => void; elegir?: ElegirExcursion }) {
   const huecoAlFinal = useHuecoAlFinal(32)
   const info = useDestinationExcursions(destino)
   const [filtro, setFiltro] = useState<CategoriaDeActividad | null>(null)
   const presentes = useMemo(() => ORDEN.filter((c) => todas.some((a) => a.categoria === c)), [todas])
-  const lista = filtro ? todas.filter((a) => a.categoria === filtro) : todas
+  const lista = elegir ? elegir.excursiones.map((e) => actividadDeExcursion(e, todas)) : filtro ? todas.filter((a) => a.categoria === filtro) : todas
   return createPortal(
-    <div data-todas-actividades role="dialog" aria-modal="true" aria-label={`Excursiones y actividades en ${destino}`} data-flotantes className="fixed inset-0 z-[90] flex flex-col bg-bg">
+    <div data-todas-actividades={elegir ? 'elegir' : 'todas'} role="dialog" aria-modal="true" aria-label={`Excursiones y actividades en ${destino}`} data-flotantes className="fixed inset-0 z-[90] flex flex-col bg-bg">
       <div className="relative shrink-0 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onCerrar} aria-label="Cerrar" data-cerrar-todas className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full border border-text/15 bg-bg-card text-text">
           <Icono nombre="cerrar" className="h-5 w-5" />
         </button>
-        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.16em] text-accent">Todo lo que hacer</p>
+        <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.16em] text-accent">{elegir ? 'Toca la que quieras para este día' : 'Todo lo que hacer'}</p>
         <h1 className="mt-1.5 max-w-[calc(100%-3.5rem)] font-display text-[28px] leading-[1.1] text-text">Excursiones y actividades en {destino}</h1>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5" style={{ paddingBottom: huecoAlFinal }}>
@@ -41,7 +72,7 @@ export function TodasLasActividades({ destino, todas, onCerrar }: { destino: str
             </div>
           </div>
         )}
-        {presentes.length > 1 && (
+        {!elegir && presentes.length > 1 && (
           <div data-filtros-actividades className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
             {[{ id: null, etiqueta: 'Todo' }, ...presentes.map((c) => ({ id: c, etiqueta: ETIQUETAS[c] }))].map((c) => (
               <button
@@ -60,7 +91,7 @@ export function TodasLasActividades({ destino, todas, onCerrar }: { destino: str
         )}
         <div data-lista-todas className="mt-4 flex flex-col gap-4">
           {lista.map((a, i) => (
-            <TarjetaDeActividad key={a.id} a={a} i={i} ancho="100%" />
+            <TarjetaDeActividad key={a.id} a={a} i={i} ancho="100%" onElegir={elegir ? () => elegir.onElegir(elegir.excursiones[i]) : undefined} />
           ))}
         </div>
       </div>
