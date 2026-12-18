@@ -9,7 +9,7 @@
 //
 //   Qué hace: (1) los destinos de Civitatis del destino; (2) las actividades de cada uno (GET /destinations/{id}/activities) más una búsqueda por sitio (POST /search);
 //   (3) la FICHA de cada candidata (GET /activities/{id}: la nota y las opiniones, SIEMPRE de ahí, nunca del listado); (4) se queda con las que de verdad visitan el sitio
-//   (el sitio sale en su título o en su descripción / qué incluye; nunca una actividad de otro sitio); (5) orden: entrada simple primero, luego nota y opiniones; máximo 4; el Free Tour cuenta si pasa por el sitio.
+//   (el sitio sale en su título o en su descripción / qué incluye; nunca una actividad de otro sitio); (5) orden: entrada simple primero, luego nota y opiniones a la vez (media con peso, V108b); máximo 4; el Free Tour cuenta si pasa por el sitio.
 //   Lee las claves de .env.local EN MEMORIA (nunca se imprimen ni se guardan). Ritmo: 8 peticiones por segundo como mucho (el límite de Civitatis es 20).
 //   Registro de las llamadas (sin claves ni token, respuestas resumidas) en docs/civitatis/entradas/logs/<destino>.jsonl y la lista en docs/civitatis/entradas/<destino>.md.
 import fs from 'node:fs'
@@ -198,6 +198,7 @@ for (const c of candidatas.values()) {
 }
 console.log(`Fichas: ${[...candidatas.values()].filter((c) => c.deFicha).length} de ${candidatas.size} (404: ${fichas404}; esas se quedan con los datos de la búsqueda y sin nota)`)
 
+const puntosDe = (R, v) => ({ fiable: v >= 5 && R > 0, puntos: R > 0 ? (v * R + 100 * 8.5) / (v + 100) : 0 })
 // 4. Para cada sitio, las que de verdad lo visitan.
 const entradas = {}
 const detalle = {}
@@ -222,9 +223,10 @@ for (const sitio of sitios) {
     const esFree = conf.freeTour && (a.isFreeTour === true || /free\s*tour/.test(titulo))
     if (!(forzadas.has(c.id) || (enTitulo && !noEsVisita) || enTexto || esFree)) continue
     const simple = /^(entrada|entradas|billete|ticket)\b/.test(titulo) || /\bentradas?\b/.test(titulo) && !/(visita guiada|tour|excursion|free)/.test(titulo)
-    salen.push({ id: c.id, titulo: String(a.title), nota: c.deFicha && Number(a.score) > 0 ? Number(a.score) : null, opiniones: c.deFicha ? Number(a.reviews) || 0 : null, enTitulo: enTitulo || forzadas.has(c.id) || esFree, simple: simple && enTitulo, aMano: (aMano[sitio] ?? []).includes(c.id) })
+    salen.push({ id: c.id, titulo: String(a.title), nota: c.deFicha && Number(a.score) > 0 ? Number(a.score) : null, opiniones: c.deFicha ? Number(a.reviews) || 0 : null, enTitulo: enTitulo || forzadas.has(c.id) || esFree, simple: simple && enTitulo, aMano: (aMano[sitio] ?? []).includes(c.id), ...puntosDe(c.deFicha ? Number(a.score) : 0, c.deFicha ? Number(a.reviews) || 0 : 0) })
   }
-  salen.sort((x, y) => Number(y.aMano) - Number(x.aMano) || Number(y.simple) - Number(x.simple) || Number(y.enTitulo) - Number(x.enTitulo) || (y.nota ?? 0) - (x.nota ?? 0) || (y.opiniones ?? 0) - (x.opiniones ?? 0))
+  // V108b: orden por nota Y opiniones a la vez (media con peso, «bayesiana»): puntos = (v·R + m·C) / (v + m); R = nota de la ficha, v = opiniones, m = 100, C = 8,5. Con menos de 5 opiniones (o sin nota), al final. No se quita ninguna.
+  salen.sort((x, y) => Number(y.aMano) - Number(x.aMano) || Number(y.simple) - Number(x.simple) || Number(y.fiable) - Number(x.fiable) || y.puntos - x.puntos || (y.opiniones ?? 0) - (x.opiniones ?? 0))
   const elegidas = salen.slice(0, MAXIMO)
   if (elegidas.length) {
     entradas[sitio] = elegidas.map((e) => e.id)
@@ -241,7 +243,7 @@ if (seco) {
 const archivo = archivoDatos
 const actual = fs.existsSync(archivo) ? datosPrevios : { _que_es: `Qué actividad de la API de consulta es cada cosa de ${destino}.`, destino: { id: [...destinoIds][0] ?? null, nombre: destino }, horas: {}, excursiones: {} }
 const viejas = actual.entradas ?? {}
-const nuevas = { _nota: `Por nombre de sitio, como en data/dias/${destino}/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones; máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.`, ...entradas }
+const nuevas = { _nota: `Por nombre de sitio, como en data/dias/${destino}/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones a la vez (media con peso, V108b); máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.`, ...entradas }
 actual.entradas = nuevas
 actual.entradas_detalle = { _nota: `Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: ${cliente.entorno}, ${new Date().toISOString().slice(0, 10)}.`, ...detalle }
 fs.writeFileSync(archivo, JSON.stringify(actual, null, 2) + '\n')

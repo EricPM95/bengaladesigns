@@ -1,4 +1,4 @@
-# Entradas por sitio · lanzarote (sandbox, 2026-12-17)
+# Entradas por sitio · lanzarote (sandbox, 2026-12-18)
 
 Sacado con `scripts/destino/civitatisEntradasPorSitio.mjs lanzarote`. Peticiones: 220. Registro en `logs/lanzarote.jsonl` (sin claves ni token).
 

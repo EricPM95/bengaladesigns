@@ -7,7 +7,7 @@
   "horas": {},
   "excursiones": {},
   "entradas": {
-    "_nota": "Por nombre de sitio, como en data/dias/lanzarote/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones; máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
+    "_nota": "Por nombre de sitio, como en data/dias/lanzarote/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones a la vez (media con peso, V108b); máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
     "Montañas del Fuego (Timanfaya)": [
       135260,
       166239,
@@ -48,7 +48,7 @@
     ]
   },
   "entradas_detalle": {
-    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-17.",
+    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-18.",
     "Montañas del Fuego (Timanfaya)": [
       {
         "id": 135260,

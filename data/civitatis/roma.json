@@ -5,12 +5,12 @@
     "nombre": "Roma"
   },
   "entradas": {
-    "_nota": "Por nombre de sitio, como en data/dias/roma/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones; máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
+    "_nota": "Por nombre de sitio, como en data/dias/roma/_entradas.json. Sacadas con la API por scripts/destino/civitatisEntradasPorSitio.mjs (V107d): las actividades que de verdad visitan ese sitio, entrada simple primero y luego por nota y opiniones a la vez (media con peso, V108b); máximo 4 por sitio. Se puede volver a pasar tal cual con las claves de producción.",
     "Coliseo": [
       3834,
       83,
       125646,
-      167921
+      350
     ],
     "Foro Romano y Palatino": [
       3834,
@@ -59,7 +59,7 @@
       2671,
       125646,
       28115,
-      120417
+      6161
     ],
     "Basílica de San Pedro": [
       75875,
@@ -84,7 +84,7 @@
   },
   "free_tour": 2671,
   "entradas_detalle": {
-    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-17.",
+    "_nota": "Solo para revisar (título y nota de la ficha; no lo lee la app). Entorno: sandbox, 2026-12-18.",
     "Coliseo": [
       {
         "id": 3834,
@@ -105,10 +105,10 @@
         "opiniones": 2899
       },
       {
-        "id": 167921,
-        "titulo": "Tour privado en tuk tuk por Roma",
-        "nota": 9.3,
-        "opiniones": 28
+        "id": 350,
+        "titulo": "Tour nocturno por la Roma iluminada",
+        "nota": 8.7,
+        "opiniones": 6143
       }
     ],
     "Foro Romano y Palatino": [
@@ -289,10 +289,10 @@
         "opiniones": 1269
       },
       {
-        "id": 120417,
-        "titulo": "Free tour por Letrán y la Escalera Santa",
-        "nota": 9.5,
-        "opiniones": 74
+        "id": 6161,
+        "titulo": "Free tour de los misterios y leyendas de Roma",
+        "nota": 9,
+        "opiniones": 15779
       }
     ],
     "Basílica de San Pedro": [
