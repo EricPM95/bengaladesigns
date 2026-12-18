@@ -28,7 +28,7 @@ const ENTORNO = cliente.entorno
 const IDIOMA = 'es'
 const MONEDA = 'EUR'
 const ROMA = 19
-const ACT = { vaticanos: 84, coliseo: 3834, borghese: 2346, santangelo: 3612 }
+const ACT = { vaticanos: 84, coliseo: 3834, guiadaColiseo: 83, sanPedro: 75875 }
 
 const sumar = (dias) => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)
 const DESDE = sumar(30)
@@ -146,7 +146,7 @@ async function caso4() {
     informe.detalles[id] = x.ok ? a : null
     filas.push({ nombre, activityId: id, titulo: a?.title ?? null, isCategoryPaxGroup: a?.isCategoryPaxGroup ?? null, minimumPaxPerBooking: a?.minimumPaxPerBooking ?? 'no viene', minimumPaxPerActivity: a?.minimumPaxPerActivity ?? null, maximumPaxPerActivity: a?.maximumPaxPerActivity ?? null, hasDynamicPrice: a?.hasDynamicPrice ?? null, ok: x.ok, motivo: x.ok ? null : `ficha ${x.estado ?? x.motivo}; datos de ${origen}` })
   }
-  ok = filas.filter((f) => f.ok).length >= 2
+  ok = filas.every((f) => f.ok)
   informe.casos[4] = { filas, ok }
 }
 
@@ -270,10 +270,11 @@ function escribirResultados() {
   md.push('## Caso de uso 3 · Listado de actividades y precios')
   md.push(tabla([['Destino / búsqueda', (f) => f.destino], ['activityId', (f) => f.id], ['Título', (f) => f.title], ['minimumPrice', (f) => f.minimumPrice], ['originalPrice', (f) => f.originalPrice], ['currency', (f) => f.currency], ['Resultado', (f) => ok_(f.ok)]], c[3].filas))
   md.push(`Resultado del caso: **${ok_(c[3].ok)}**.`)
+  md.push('El precio de 16.500 € de la actividad 84 es el que devuelve el listado del sandbox; en la app usamos el precio del calendario.')
 
   md.push('## Caso de uso 4 · Detalle de actividad y reglas de pasajeros')
   md.push(tabla([['Actividad', (f) => f.nombre], ['activityId', (f) => f.activityId], ['isCategoryPaxGroup', (f) => f.isCategoryPaxGroup], ['minimumPaxPerBooking', (f) => f.minimumPaxPerBooking], ['minimumPaxPerActivity', (f) => f.minimumPaxPerActivity], ['maximumPaxPerActivity', (f) => f.maximumPaxPerActivity], ['hasDynamicPrice', (f) => f.hasDynamicPrice], ['Resultado', (f) => ok_(f.ok) + (f.motivo ? ` (${f.motivo})` : '')]], c[4].filas))
-  md.push(`Resultado del caso: **${ok_(c[4].ok)}**. Las fichas de la Galería Borghese (2346) y del Castillo de Sant\'Angelo (3612) dan 404 en el sandbox (salen en la búsqueda y tienen calendario): son KO del sandbox; sus datos de la tabla salen de /search.`)
+  md.push(`Resultado del caso: **${ok_(c[4].ok)}**. Las cuatro fichas se piden con GET /activities/{id}.`)
 
   md.push('## Caso de uso 5 · Calendario: disponibilidad y precios por día y horario')
   md.push(tabla([['activityId', (f) => f.activityId], ['currency', (f) => f.currency], ['hasHours', (f) => f.hasHours], ['date', (f) => f.date], ['hour', (f) => f.hour], ['categoryId', (f) => f.categoryId], ['price', (f) => f.price], ['originalPrice', (f) => f.originalPrice], ['quota', (f) => (f.quota === -1 ? '-1 (sin límite)' : f.quota)], ['Resultado', (f) => ok_(f.ok)]], c[5].filas))

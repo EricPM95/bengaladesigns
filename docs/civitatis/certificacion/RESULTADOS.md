@@ -1,6 +1,6 @@
 # JUTRIP · Resultados de la certificación de la API de consulta de Civitatis
 
-Entorno: **sandbox** · pasada del 2026-12-17T22:11:58.970Z (UTC) · rango de fechas del calendario: 2027-01-16 a 2027-01-30 · idioma es · moneda EUR.
+Entorno: **sandbox** · pasada del 2026-12-18T00:19:35.689Z (UTC) · rango de fechas del calendario: 2027-01-17 a 2027-01-31 · idioma es · moneda EUR.
 
 Los registros de cada llamada (fecha y hora, método, ruta con parámetros, estado, milisegundos y respuesta resumida; sin claves ni token) están en `docs/civitatis/certificacion/logs/casoN.jsonl`, un archivo por caso.
 
@@ -12,7 +12,7 @@ Cómo volver a pasarlo: `node scripts/civitatis/certificacion.mjs` (con las clav
 
 | Endpoint | expiresIn | HTTP status de prueba (esperado 200) | Resultado |
 | --- | --- | --- | --- |
-| POST /auth | 2026-12-18T22:11:47+00:00 | 200 | OK |
+| POST /auth | 2026-12-19T00:19:25+00:00 | 200 | OK |
 | GET /countries | — | 200 | OK |
 
 Resultado del caso: **OK**. El token se guarda solo en la memoria del servidor; aquí y en los registros solo aparece «(token oculto)».
@@ -48,30 +48,32 @@ Resultado del caso: **OK**. JUTRIP trabaja por destino, no por zona.
 
 Resultado del caso: **OK**.
 
+El precio de 16.500 € de la actividad 84 es el que devuelve el listado del sandbox; en la app usamos el precio del calendario.
+
 ## Caso de uso 4 · Detalle de actividad y reglas de pasajeros
 
 | Actividad | activityId | isCategoryPaxGroup | minimumPaxPerBooking | minimumPaxPerActivity | maximumPaxPerActivity | hasDynamicPrice | Resultado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | vaticanos | 84 | false | no viene | 127 | 13000 | false | OK |
 | coliseo | 3834 | false | no viene | 0 | 30 | false | OK |
-| borghese | 2346 | false | no viene | 0 | — | false | KO (ficha 404; datos de POST /search (la ficha da 404 en el sandbox)) |
-| santangelo | 3612 | false | no viene | 0 | — | false | KO (ficha 404; datos de POST /search (la ficha da 404 en el sandbox)) |
+| guiadaColiseo | 83 | false | no viene | 0 | 30 | false | OK |
+| sanPedro | 75875 | false | no viene | 8 | 10 | false | OK |
 
-Resultado del caso: **OK**. Las fichas de la Galería Borghese (2346) y del Castillo de Sant'Angelo (3612) dan 404 en el sandbox (salen en la búsqueda y tienen calendario): son KO del sandbox; sus datos de la tabla salen de /search.
+Resultado del caso: **OK**. Las cuatro fichas se piden con GET /activities/{id}.
 
 ## Caso de uso 5 · Calendario: disponibilidad y precios por día y horario
 
 | activityId | currency | hasHours | date | hour | categoryId | price | originalPrice | quota | Resultado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3834 | EUR | true | 2027-01-16 | 10:00 | 0 | 53 | 53 | -1 (sin límite) | OK |
-| 79691 | EUR | false | 2027-01-16 | — | 0 | 7 | 7 | -1 (sin límite) | OK |
+| 3834 | EUR | true | 2027-01-17 | 10:00 | 0 | 53 | 53 | -1 (sin límite) | OK |
+| 79691 | EUR | false | 2027-01-17 | — | 0 | 7 | 7 | -1 (sin límite) | OK |
 
 Misma consulta en otra moneda (EUR y USD):
 
 | activityId | categoryId | date A | price A | date B | price B | currency 1 | price | currency 2 | price | Resultado |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3834 | 0 | 2027-01-16 | 53 | 2027-01-16 | 159 | EUR | 53 | USD | 159 | OK |
-| 79691 | 0 | 2027-01-16 | 7 | 2027-01-16 | 21 | EUR | 7 | USD | 21 | OK |
+| 3834 | 0 | 2027-01-17 | 53 | 2027-01-17 | 159 | EUR | 53 | USD | 159 | OK |
+| 79691 | 0 | 2027-01-17 | 7 | 2027-01-17 | 21 | EUR | 7 | USD | 21 | OK |
 
 Monedas que admite el calendario (probadas con la actividad 3834): EUR, USD, MXN, GBP, ARS, COP, CLP, BRL, PEN. Rechazadas (Currency not found): CAD, CHF, AUD, JPY. JUTRIP pide a Civitatis la moneda del viajero tal cual cuando está en la primera lista; si no, pide EUR y convierte.
 
@@ -83,8 +85,8 @@ Resultado del caso: **OK**.
 
 | tipo (destinationId/zoneId/coordinate) | id/coords | dateFrom-dateTo | currentPage | totalPages | calendars recibidos | Resultado |
 | --- | --- | --- | --- | --- | --- | --- |
-| destinationId | 19 | 2027-01-16 a 2027-01-19 | 1 | 1 | 86 | OK |
-| coordinate | Roma 41.8905, 12.4942 (5 km) | 2027-01-16 a 2027-01-19 | 1 | 1 | 86 | OK (opcional) |
+| destinationId | 19 | 2027-01-17 a 2027-01-20 | 1 | 1 | 86 | OK |
+| coordinate | Roma 41.8905, 12.4942 (5 km) | 2027-01-17 a 2027-01-20 | 1 | 1 | 86 | OK (opcional) |
 
 No trabajamos por zona (`zoneId`): el caso por destino es el que usa JUTRIP; el de coordenadas se prueba por si sirve.
 

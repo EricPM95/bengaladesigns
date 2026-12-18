@@ -1,0 +1,2 @@
+{"fecha":"2026-12-17T22:11:47.538Z","entorno":"sandbox","metodo":"POST","ruta":"/auth","cuerpo":"(usuario y clave ocultos)","estado":200,"ok":true,"ms":420,"resumen":{"token":"(token oculto)","expiresIn":"2026-12-18T22:11:47+00:00"}}
+{"fecha":"2026-12-17T22:11:48.025Z","entorno":"sandbox","metodo":"GET","ruta":"/countries","consulta":null,"cuerpo":null,"estado":200,"ok":true,"ms":487,"resumen":{"paises":245}}

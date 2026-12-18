@@ -1,0 +1,33 @@
+{
+ "fecha": "2026-12-17T22:11:58.971Z",
+ "entorno": "sandbox",
+ "casos": {
+  "1": true,
+  "2": true,
+  "3": true,
+  "4": true,
+  "5": true,
+  "6": true
+ },
+ "conDescuento": null,
+ "sinHoras": 79691,
+ "monedas": {
+  "admitidas": [
+   "EUR",
+   "USD",
+   "MXN",
+   "GBP",
+   "ARS",
+   "COP",
+   "CLP",
+   "BRL",
+   "PEN"
+  ],
+  "rechazadas": [
+   "CAD",
+   "CHF",
+   "AUD",
+   "JPY"
+  ]
+ }
+}
