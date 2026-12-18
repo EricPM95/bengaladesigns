@@ -15,10 +15,11 @@ import { useVerEntrada } from './useVerEntrada'
 import { EntradaDeLaFicha } from './EntradaDeLaFicha'
 import { openTicketShop } from './EntradaCard'
 import { ReservedDetails } from './ReservedMarks'
-import { EntradaDelGrupo, TuEntrada } from './CajasEntrada'
+import { EntradaDelGrupo, nombreYZonaDeLaEntrada, TuEntrada } from './CajasEntrada'
 import { useStopEntradas } from './useStopEntradas'
 import { FichaSinEntrada } from '../dayDetail/FichaPiezas'
-import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
+import { diaDeLaReservaEnPalabras, fechaDeLaReserva, horaCorta } from '../../../lib/reservasGrupo'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { displayStopName } from '../../../lib/format'
 import { frase } from '../../../lib/entradasDelGrupo'
 
@@ -54,6 +55,7 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
   const found = useRouteStop(stop.id)
   const data = useStopEntradas(stop)
   const [sheet, setSheet] = useState(false)
+  const sinPase = usePaseParaDocumentos() === 'sin'
   // (V103g) Una entrada abierta cada vez: así en la pantalla hay un solo botón dorado.
   const [abierta, setAbierta] = useState<string | null>(null)
   // (V69, apartado 6) [Ver entrada]: abre el código (a pantalla completa, o el bloque que se desliza con varias personas); sin documento, «+ Subir tu entrada» (la hoja de la V64). Nunca un botón que no hace nada.
@@ -108,7 +110,11 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
         <div className="order-first">
           <TuEntrada
             hora={horaCorta(reservation.time)}
-            sitio={[displayStopName(stop.name), diaDeLaReservaEnPalabras(route, reservation)].filter(Boolean).join(' · ')}
+            {...nombreYZonaDeLaEntrada(displayStopName(stop.name))}
+            zona={nombreYZonaDeLaEntrada(stop.name).zona}
+            fecha={fechaDeLaReserva(route, reservation)}
+            sinPase={sinPase}
+            onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
             onCambiarHora={cubiertaPorElDueno ? null : () => setSheet(true)}
             onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
             textoVerEntrada={verEntrada.texto ?? undefined}

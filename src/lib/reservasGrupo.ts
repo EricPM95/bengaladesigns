@@ -8,7 +8,7 @@
  */
 import type { Persona } from '../store/useViajeCompartido'
 import type { Reservation } from './bookings'
-import { dayOfReservation } from './bookings'
+import { dateOfDay, dayOfReservation } from './bookings'
 import { shortOf } from './reservationOverlaps'
 import { diaProsa } from './nombreDeDia'
 import { elSitio } from './articulos'
@@ -50,6 +50,13 @@ export function diaDeLaReservaEnPalabras(route: Route, reserva: Reservation): st
   if (dia) return diaProsa(route, dia.dayNumber)
   if (reserva.dateIso) return diaProsa({ answers: { ...route.answers, dateRange: { start: reserva.dateIso, end: reserva.dateIso } } } as Pick<Route, 'answers'>, 1)
   return reserva.dayNumber != null ? `día ${reserva.dayNumber}` : ''
+}
+
+/** (V108c) La fecha (yyyy-mm-dd) y el día del viaje de una reserva, para la matriz de «Tu entrada». */
+export function fechaDeLaReserva(route: Route, reserva: Reservation): { fechaIso: string | null; dia: number | null } {
+  const dia = dayOfReservation(route, reserva)
+  const fechaIso = dia ? dateOfDay(route, dia) : (reserva.dateIso ?? null)
+  return { fechaIso, dia: dia?.dayNumber ?? reserva.dayNumber ?? null }
 }
 
 /** «el Coliseo» (corto con artículo) o, si los datos del destino no lo traen, el nombre de la reserva. */

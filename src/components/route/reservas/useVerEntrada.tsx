@@ -20,7 +20,7 @@ import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 /**
  * (V69, apartado 6; Eric, 26-nov: «nunca un botón que no hace nada») EL BOTÓN [Ver entrada] DE LA FICHA DE LA PARADA (pestaña «Entradas», recuadro verde «TU ENTRADA»). Antes no hacía nada (`onVerEntrada={() => undefined}`).
  *   · CON documento (el QR guardado de esta entrada): lo abre. Un solo código, a pantalla completa (`CodigoPantallaCompleta`); varias personas, el bloque oscuro que se desliza de la V65 (`BloqueDelCodigo`, un código por persona, el tuyo primero), y de ahí cada uno a pantalla completa.
- *   · SIN documento: el botón dice «+ Subir tu entrada» y hace lo mismo que el botón de la tarjeta de RESERVAS: la hoja pequeña de la V64 («Subir foto o archivo» / «Escribir los datos»; sin pase, el aviso del pase) y, tras subir, «Revisa los datos».
+ *   · SIN documento: el botón dice «Subir tu entrada» y hace lo mismo que el botón de la tarjeta de RESERVAS: la hoja pequeña de la V64 («Subir foto o archivo» / «Escribir los datos»; sin pase, el aviso del pase) y, tras subir, «Revisa los datos».
  *     Una entrada de varias personas abre «Las entradas de cada uno».
  *   · Si la entrada es de otra persona y no hay documento para ti (te cubre la del dueño): no hay nada que ver ni que subir, así que el botón NO sale (`texto: null`).
  * Es la MISMA lectura de documentos que la tarjeta de RESERVAS (el hook de la V65 y el billete guardado en el móvil): 0 KB de red nuevos; solo al subir un archivo se pide la lectura de siempre.
@@ -97,6 +97,6 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno }
   ) : null
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.
   const sinNadaQueHacer = docs.length === 0 && (cubiertaPorElDueno || !mia)
-  // (V103h) Sin pase, el propio botón dice por qué lleva a la página del pase.
-  return { texto: sinNadaQueHacer || docs.length > 0 ? null : estadoDelPaseParaDocumentos() === 'sin' ? '+ Subir tu entrada · con el Pase' : '+ Subir tu entrada', alPulsar, nodos, bloque, abrirCodigo: docs.length > 0 ? () => setAmpliado(docs[0]) : null }
+  // (V108c, Eric) El botón dice solo «Subir tu entrada»; sin pase lleva el candado pequeño (lo pone la tarjeta) y al tocarlo sale el aviso del pase.
+  return { texto: sinNadaQueHacer || docs.length > 0 ? null : 'Subir tu entrada', alPulsar, nodos, bloque, abrirCodigo: docs.length > 0 ? () => setAmpliado(docs[0]) : null }
 }

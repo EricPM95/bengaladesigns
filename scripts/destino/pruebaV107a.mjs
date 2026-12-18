@@ -150,7 +150,8 @@ async function parteDestino(lanza, aMano) {
     await ponerEntrada('ninguno')
     await a.esp(1400)
     const sd = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); return t ? { boton: t.querySelector('[data-ver-entrada]')?.innerText.trim(), bloque: Boolean(t.querySelector('[data-tu-entrada-codigo]')), iconoDoc: Boolean(t.querySelector('[data-icono-documento]')) } : null })()")
-    debe(sd && /Subir tu entrada/.test(sd.boton ?? '') && !sd.bloque && !sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
+    // (V108c) Sin documento, arriba va el icono gris del QR (con «+» o candado): es la forma de entrada nueva.
+    debe(sd && /Subir tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
     await ponerDoc(QR_AZUL)
     await a.esp(1200)
     const conDoc = await hay('[data-ficha-panel] [data-tu-entrada-codigo] [data-billete-codigo-qr]')

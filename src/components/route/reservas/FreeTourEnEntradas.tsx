@@ -3,8 +3,9 @@ import { limpiarNombre } from '../../../../shared/logros/articulos.js'
 import type { DestinationExcursions, FreeTourEnFicha } from '../../../lib/destinationExcursions'
 import { fetchPlacePhoto } from '../../../lib/placePhoto'
 import { cubreElSitio, meCubre } from '../../../lib/entradasDelGrupo'
-import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
+import { fechaDeLaReserva, horaCorta } from '../../../lib/reservasGrupo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { AddReservationSheet } from './AddReservationSheet'
@@ -73,6 +74,7 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
   }, [fotoDeLaApi, tour.foto_de, ciudad])
 
   const { enEsteViaje, reserva, delDueno, target } = useFreeTourDeEsteViaje(tour, ciudad)!
+  const sinPase = usePaseParaDocumentos() === 'sin'
   const verEntrada = useVerEntrada({ route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
 
   if (reserva && enEsteViaje) {
@@ -80,7 +82,10 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
       <div className="order-first" data-free-tour-en-entradas="reservado">
         <TuEntrada
           hora={horaCorta(reserva.time)}
-          sitio={[tour.nombre, diaDeLaReservaEnPalabras(enEsteViaje, reserva)].filter(Boolean).join(' · ')}
+          nombre={tour.nombre}
+          fecha={fechaDeLaReserva(enEsteViaje, reserva)}
+          sinPase={sinPase}
+          onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
           onCambiarHora={delDueno ? null : () => setHoja(true)}
           onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
           textoVerEntrada={verEntrada.texto ?? undefined}

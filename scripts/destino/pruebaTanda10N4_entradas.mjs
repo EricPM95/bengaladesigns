@@ -251,10 +251,10 @@ const entradasAbiertas = (a) =>
     await abrirFichaEntradas(a, 'Coliseo')
     let e = await entradasAbiertas(a)
     debe(e && e.tipoCaja === 'tu-entrada' && e.esLaPrimera, 'entradas', `en la pestaña Entradas, «Tu entrada» es lo primero (${e?.primerosTextos?.[0]})`)
-    debe(e && /^TU ENTRADA 11:45 Coliseo · /.test(e.texto ?? '') && e.hora === '11:45', 'entradas', `«Tu entrada», la hora en grande y «Coliseo · día» (${e?.texto})`)
-    debe(e && e.botones.filter(Boolean).join('|') === '+ Subir tu entrada', 'entradas', `(V69; V108b sin [Cambiar hora]: está el lápiz) como la entrada no tiene documento, [+ Subir tu entrada] (${e?.botones})`)
+    debe(e && /^[A-ZÁÉÍÓÚ]{3} \d{1,2} [A-Z]{3} TU ENTRADA \+? ?11:45 Coliseo/.test(e.texto ?? '') && e.hora === '11:45', 'entradas', `(V108c) «Tu entrada»: matriz con el día, la hora en grande y «Coliseo» (${e?.texto})`)
+    debe(e && /Subir tu entrada$/.test(e.botones.filter(Boolean).join('|')), 'entradas', `(V69; V108b sin [Cambiar hora]: está el lápiz) (V108c) como la entrada no tiene documento, [Subir tu entrada] (${e?.botones})`)
     debe(e && !e.fijada, 'entradas', 'sin la etiqueta «Fijada»')
-    debe(e && /234, 246, 236|rgb\(234, 246, 236\)/.test(e.fondo ?? ''), 'colores', `el recuadro es VERDE (${(e?.fondo ?? '').slice(0, 90)})`)
+    debe(e && /238, 246, 239|234, 246, 236/.test(e.fondo ?? ''), 'colores', `el recuadro es VERDE (${(e?.fondo ?? '').slice(0, 90)})`)
     debe(e && e.topCaja !== null && e.topCaja < 40 && e.bajoElPliegue === false, 'entradas', `y se ve nada más entrar, sin hacer scroll (a ${e?.topCaja} px de las pestañas)`)
     await a.captura(path.join(SALIDA, '10n4_entradas_ficha_tu_entrada.jpg'))
     // [Cambiar hora] abre la hoja de la reserva.

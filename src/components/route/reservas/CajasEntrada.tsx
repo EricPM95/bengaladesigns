@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
-import { TicketDesign } from './EntradaEdgeTab'
+import { CandadoRedondo } from '../../pase/Candado'
 import { IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
  *   - `EntradaDelGrupo` (03): otro del grupo ya la tiene y tú no. Azul oscuro con dorado: «Eric la tiene para el jueves 12 · 11:45», [Reservar la mía a la misma hora] y «¿Ya la tienes? Ya la tengo».
- *   - `TuEntrada` (04): ya tienes la tuya. VERDE con ✓: «Tu entrada», la hora en grande, «Museos Capitolinos · jueves 12», [Cambiar hora] y [Ver entrada] (este, en azul oscuro).
+ *   - `TuEntrada` (04): ya tienes la tuya. VERDE con ✓: «Tu entrada», la hora en grande, «Museos Capitolinos · jueves 12», (V108c: ya no es así: ahora es la tarjeta con forma de entrada de la pantalla C de «Tu entrada en la ficha»).
  * Los colores y las medidas son los de Design; solo cambian los datos.
  */
 
@@ -42,74 +42,131 @@ export function EntradaDelGrupo({ quien, cuando, plural = false, texto, onReserv
   )
 }
 
+const SEMANA = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
+const MES = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+/** (V108c) La matriz de la entrada: «LUN / 21 / DIC» (de una fecha) o, sin fechas en el viaje, «DÍA / 2». */
+export function matrizDeLaEntrada(fechaIso: string | null | undefined, dia: number | null | undefined): { arriba: string; numero: string; abajo: string } {
+  const m = fechaIso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaIso) : null
+  if (m) return { arriba: SEMANA[new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()], numero: String(Number(m[3])), abajo: MES[Number(m[2]) - 1] }
+  return { arriba: 'DÍA', numero: dia != null ? String(dia) : '·', abajo: '' }
+}
+/** (V108c) «Montañas del Fuego (Timanfaya)» → nombre «Montañas del Fuego» y zona «Timanfaya». Sin paréntesis, sin zona (nunca se inventa una). */
+export function nombreYZonaDeLaEntrada(nombre: string): { nombre: string; zona: string | null } {
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(nombre)
+  return m ? { nombre: m[1], zona: m[2] } : { nombre, zona: null }
+}
+
+const VERDE = '#1F6B3A'
+const BARRAS = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1]
+
+/** El código de barras de adorno de la parte de abajo de la entrada (no se lee: no es un código). */
+function BarrasDeAdorno() {
+  return (
+    <span aria-hidden="true" data-tu-entrada-barras className="flex flex-none items-center gap-[2px]" style={{ height: 34 }}>
+      {BARRAS.map((ancho, i) => (
+        <span key={i} style={{ width: ancho, height: 34, background: 'rgba(31,107,58,.55)' }} />
+      ))}
+    </span>
+  )
+}
+
+/**
+ * (V108c, Design «Tu entrada en la ficha», pantallas C y D) LA TARJETA CON FORMA DE ENTRADA, sin pase y con pase. Izquierda: la matriz con el día; línea de puntos con la muesca arriba; derecha: «TU ENTRADA», la hora, el nombre en grande y la zona en pequeño.
+ * Arriba a la derecha: el icono del QR (gris con candado sin pase, gris con «+» con pase y sin subir, blanco con el documento) y el lápiz (cambia el día y la hora). Abajo, sin documento: barras de adorno y [Subir tu entrada]; con documento: el bloque claro del código (D).
+ */
 export function TuEntrada({
   hora,
-  sitio,
+  nombre,
+  zona = null,
+  fecha,
   onCambiarHora,
   onVerEntrada,
-  textoVerEntrada = 'Ver entrada',
+  textoVerEntrada = 'Subir tu entrada',
   codigo,
   onAbrirCodigo,
+  onAnadirDocumento,
+  sinPase = false,
   children,
 }: {
   hora: string
-  /** «Museos Capitolinos · jueves 12». */
-  sitio: string
-  /** Sin esto (te cubre la entrada del dueño y no es tuya para cambiarla), [Cambiar hora] no sale. */
+  /** El nombre del sitio, en grande bajo la hora (sin la zona entre paréntesis ni el día: el día va en la matriz). */
+  nombre: string
+  /** La zona, en pequeño bajo el nombre. Sin dato, no sale. */
+  zona?: string | null
+  /** El día de la entrada, para la matriz de la izquierda. */
+  fecha: { fechaIso: string | null; dia: number | null }
+  /** Sin esto (te cubre la entrada del dueño y no es tuya para cambiarla), el lápiz no sale. */
   onCambiarHora: (() => void) | null
   /** (V69) Sin función (null), el botón no sale: nunca un botón que no hace nada. */
   onVerEntrada: (() => void) | null
-  /** (V69) «+ Subir tu entrada» si aún no hay documento. */
   textoVerEntrada?: string
-  /** (V107a §1) Con el documento subido: el bloque claro del código (QR pequeño, «Tu entrada, lista», [Ampliar] dorado) dentro de la tarjeta, y el icono blanco arriba a la derecha. Sin documento, el botón de siempre. */
+  /** (V107a §1) Con el documento subido: el bloque claro del código dentro de la tarjeta, y el icono blanco arriba a la derecha. */
   codigo?: ReactNode
   onAbrirCodigo?: (() => void) | null
+  /** Sin documento: lo que hace el icono gris de arriba. */
+  onAnadirDocumento?: (() => void) | null
+  /** Sin pase: el botón de abajo lleva el candado pequeño. */
+  sinPase?: boolean
   children?: ReactNode
 }) {
+  const matriz = matrizDeLaEntrada(fecha.fechaIso, fecha.dia)
+  // La pestaña oscura de los botones flotantes (54 px) tapa el borde derecho de la ficha: lo que se toca queda a su izquierda.
+  const libre = 24
   return (
     <div
       data-ficha-seccion="tu-entrada"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] p-4"
-      style={{ background: 'linear-gradient(150deg,#EAF6EC,#D9EEDD)', border: '1px solid rgba(43,127,69,.5)', boxShadow: '0 14px 24px -18px rgba(43,127,69,.7)' }}
+      className="relative flex flex-col overflow-hidden rounded-[22px]"
+      style={{ background: 'linear-gradient(135deg,#EEF6EF,#E3F0E5)', border: '1px solid rgba(31,107,58,.35)', boxShadow: '0 14px 26px -20px rgba(31,107,58,.6)' }}
     >
-      <span className="absolute -right-[26px] -top-[30px] h-[120px] w-[120px] rounded-full" style={{ background: 'radial-gradient(circle,rgba(43,127,69,.2),transparent 70%)' }} aria-hidden="true" />
-      <div className="relative flex items-center gap-[13px]">
-        <span className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#3FA066,#2B7F45)', boxShadow: '0 8px 14px -8px rgba(43,127,69,.8), inset 0 1px 0 rgba(255,255,255,.35)' }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7" />
-          </svg>
-        </span>
-        <span className="flex flex-1 flex-col gap-0.5">
-          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#2B7F45' }}>TU ENTRADA</span>
-          <span data-tu-hora className="font-display text-[30px] leading-none text-text">
+      <div className="relative flex">
+        <div data-tu-entrada-matriz className="flex w-[84px] flex-none flex-col items-center justify-center gap-1 py-4" style={{ background: 'rgba(31,107,58,.08)' }}>
+          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: VERDE }}>{matriz.arriba}</span>
+          <span className="font-display" style={{ fontSize: 38, lineHeight: 1, color: '#1C2230' }}>
+            {matriz.numero}
+          </span>
+          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: VERDE, minHeight: 12 }}>{matriz.abajo}</span>
+        </div>
+        <div className="my-4 w-0 flex-none" style={{ borderLeft: '2px dashed rgba(31,107,58,.35)' }} aria-hidden="true" />
+        <span data-tu-entrada-muesca className="absolute -top-3 h-[22px] w-[22px] rounded-full" style={{ left: 73, background: 'rgb(var(--bg))', border: '1px solid rgba(31,107,58,.35)' }} aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-4 pl-[18px]" style={{ paddingRight: libre }}>
+          <div className="flex min-h-[34px] items-center justify-between">
+            <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: VERDE }}>TU ENTRADA</span>
+            {(onAbrirCodigo || onCambiarHora || onAnadirDocumento) && (
+              <span data-tu-entrada-iconos className="-my-2 flex flex-none items-center" style={{ marginRight: 14 /* la zona de toque de 44 px no llega a la pestaña */ }}>
+                {codigo && onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
+                {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar el día y la hora de tu entrada" datos="ficha" />}
+              </span>
+            )}
+          </div>
+          <span data-tu-hora className="font-display" style={{ fontSize: 40, lineHeight: 1, color: '#1C2230' }}>
             {hora}
           </span>
-          <span className="text-[13px] font-medium leading-[1.3]" style={{ color: 'rgba(28,34,48,.7)' }}>
-            {sitio}
+          <span data-tu-nombre className="font-display" style={{ fontSize: 23, lineHeight: 1.05, color: '#1C2230' }}>
+            {nombre}
           </span>
-        </span>
-        {/* (V107a, extra) Con la entrada subida, arriba a la derecha: el icono del QR (blanco) y, al lado, el lápiz de RESERVAS (el mismo `LapizDeReserva`): (V108b, Eric) YA NO hay fila [Cambiar hora] debajo: el lápiz es la única forma, con o sin documento. */}
-        {(onAbrirCodigo || onCambiarHora) && (
-          <span data-tu-entrada-iconos className="flex flex-none items-center" style={{ marginRight: 24 /* la pestaña oscura de los botones flotantes tapa el borde derecho de la ficha: los iconos quedan a su izquierda */ }}>
-            {codigo && onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
-            {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar la hora de tu entrada" datos="ficha" />}
-          </span>
-        )}
+          {zona && (
+            <span data-tu-zona className="text-[12px] font-medium" style={{ color: '#5F6470', marginTop: -2 }}>
+              {zona}
+            </span>
+          )}
+        </div>
       </div>
-      {codigo && (
-        <div data-tu-entrada-codigo className="relative border-t pt-3" style={{ borderColor: 'rgba(43,127,69,.3)' }}>
+      {codigo ? (
+        <div data-tu-entrada-codigo className="relative border-t p-3" style={{ borderColor: 'rgba(31,107,58,.18)' }}>
           {codigo}
         </div>
+      ) : (
+        onVerEntrada && (
+          <div data-tu-entrada-pie className="relative flex items-center gap-3 border-t py-3 pl-[14px]" style={{ borderColor: 'rgba(31,107,58,.18)', paddingRight: 14 + libre }}>
+            <BarrasDeAdorno />
+            <button type="button" data-ver-entrada onClick={onVerEntrada} className="zona-toque flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] text-[14.5px] font-bold active:scale-[.98]" style={{ background: '#1C2230', color: '#F3D88F' }}>
+              {sinPase && <CandadoRedondo diametro={20} datos="subir-entrada" />}
+              {textoVerEntrada}
+            </button>
+          </div>
+        )
       )}
-      <div className="relative flex gap-2">
-        {onVerEntrada && (
-          <button type="button" data-ver-entrada onClick={onVerEntrada} className="zona-toque flex h-[42px] flex-1 items-center justify-center gap-[7px] rounded-[13px] text-[14px] font-semibold active:scale-[.98]" style={{ background: '#1C2230', color: '#F3D88F' }}>
-            {textoVerEntrada === 'Ver entrada' && <TicketDesign size={16} color="#F3D88F" grosor={2} />}
-            {textoVerEntrada}
-          </button>
-        )}
-      </div>
-      {children}
+      {children && <div className="relative flex flex-col gap-3 px-4 pb-4 pt-1">{children}</div>}
     </div>
   )
 }
