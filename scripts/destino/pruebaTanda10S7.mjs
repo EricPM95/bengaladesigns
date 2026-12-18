@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process'
 
 const patron = /(\d+)\s+comprobaciones\s*[·,]\s*(\d+)\s+fallos/
-const partes = ['pruebaTanda10S7_Q.mjs', 'pruebaTanda10S7_R.mjs', 'pruebaTanda10S7_S.mjs', 'pruebaTanda10S7_T.mjs']
+const partes = ['pruebaTanda10S7_Q.mjs', 'pruebaTanda10S7_R.mjs', 'pruebaTanda10S7_S.mjs']
 let comprobaciones = 0
 let fallos = 0
 for (const f of partes) {

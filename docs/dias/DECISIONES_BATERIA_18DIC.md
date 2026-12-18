@@ -93,3 +93,20 @@ Estado: **arreglada** (app), **actualizada** (prueba puesta al día), **pasa sol
 7. **`pruebaTanda10S5_L`**: en el viaje compartido, la otra persona ve «—Con la tarjeta» en la fila del asiento. ¿Es lo que quieres (una pista de que falta la tarjeta, sin dar el dato)?
 8. **Tras guardar una «otra reserva» o un tren suelto la app va a DÍAS (V106c)**: es la razón de V81 y V76_b. Si es lo que quieres, las pruebas deben volver a RESERVAS tras guardar.
 9. **Uso del interruptor `PERMITIR_SUPABASE_REAL`**: no se usó. Consultas nuevas a Supabase: ninguna.
+
+## Estado final de las 12 pruebas de RESERVAS y respuestas de Eric (18-dic, tarde)
+
+| Prueba | Estado final |
+|---|---|
+| pruebaV81 | 97/0. Tras guardar vuelve a RESERVAS (por EXPLORAR; el modo se llama `bookings`, no `reservas`: ese era el fallo) |
+| pruebaV76_b | 152/0. Misma vuelta a RESERVAS tras guardar el tren (`volverAReservas`) |
+| pruebaFase6y_manual | 1722/0. «Por reservar · N» (nombre nuevo a propósito); el Coliseo reservado sale en «Reservadas · N» |
+| pruebaTanda10S5_L | 78/0. «— Con la tarjeta» en el asiento de la otra persona aceptado. **Para Eric:** el botón de esa persona ahora dice «Falta tu tarjeta de embarque · Súbela cuando hagas el check-in» (antes «Añade tu tarjeta…»); la prueba acepta los dos textos |
+| pruebaTanda10S11_A | 490/0. Excepción explícita y solo para el inicio 25-mar-2027 (Piazza Navona, D5 con «Trastevere de noche»): tope de 2 viajes, y aun así sin Janículo |
+| pruebaTanda7_vuelta | huella de «sin vuelos» regenerada, aceptada por Eric (55.258/0) |
+| pruebaTanda10S9b_A | 40/0. Escribir los datos del vuelo a mano ahora es el lápiz «Cambiar los datos del vuelo» (V107b), no «o escribe los datos a mano» |
+| pruebaRetoquesReservas | 39/0. «2e»: `TARJETA_VERDE` (V106a) ya no cuenta como borde propio del coche |
+| pruebaTanda10N_reservas | 45/0. Abre la tarjeta cerrada del Coliseo antes de leer «Personas / Para quién» |
+| 10S8_D, 10R_B, 10S7_T, 10S4_H, 10S6_P | **BORRADAS** (git rm). La parte sin navegador que seguía valiendo está en `pruebaReservasRescate` (51/0). Diseño nuevo cubierto por V106a (tarjetas cerradas, «Añádela», Por reservar), V107a/b (Tu entrada, Subir reserva), V108c (forma de entrada), V75 (papelera de las sueltas) y 10S7_S (papelera de la entrada). **Sin equivalente claro, para Eric:** la papelera del alojamiento y de la excursión (se borran sin «Deshacer», V77) y «guardar los datos de la excursión no cambia su día» (regla 6j) ya no tienen comprobación pintada propia; 6j sigue en `pruebaTanda6j` |
+
+**Batería y Civitatis:** `bateriaParalela.mjs` corre `pruebaV107d` y `pruebaV108b` al final y solas, con la API de 8787 reiniciada con `CIVITATIS_API_ACTIVA=true` y devuelta a normal al acabar (ver COMO_CORRER_LAS_PRUEBAS §10). Resultado: **V108b 0 fallos**; **V107d 3 fallos reales, pendientes** (Roma, «Coliseo»: no se encuentra su píldora en DÍAS y su pestaña Entradas sale con 0 tarjetas con la API encendida; con «a mano» y en Lanzarote pasa). No lo he tocado: parece un fallo de la prueba o de la pantalla con la ruta real de Roma, hay que mirarlo.

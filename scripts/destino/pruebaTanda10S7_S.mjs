@@ -327,7 +327,7 @@ try {
   const borrado = await R(`const s = (await import('/src/store/useBilleteStore.ts')).useBilleteStore.getState(); return Boolean(s.datos.entradas?.[${JSON.stringify(NOMBRE)}])`)
   debe(borrado === false, 'quitar', 'y se borra del móvil')
   // «Cambiar» trae su hoja con [Añadir tu entrada] (sin lectura previa).
-  // (La reserva ya no está: lo de «Cambiar» se ve en pruebaTanda10S8_D.)
+  // (La reserva ya no está: lo de «Cambiar» se ve en las pruebas V106a, V107a y V108c (la 10S8_D se borró el 18-dic).)
 
 
 

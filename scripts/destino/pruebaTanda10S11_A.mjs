@@ -20,6 +20,8 @@ const JANICULO = 'Mirador del Janículo (noche)'
 
 let janiculoSinEscribir = 0
 let d5Revisados = 0
+let navonaAceptados = 0
+const EXCEPCION_NAVONA = new Set(['2027-03-25']) // lo aceptó Eric el 18-dic (antes pendiente desde el 16-dic)
 let janiculoConFT = 0
 for (let i = 0; i < 365; i++) {
   const inicio = add('2027-01-01', i)
@@ -32,6 +34,9 @@ for (let i = 0; i < 365; i++) {
     d5Revisados++
     const d5 = p.days.find((d) => d.curatedDay?.id === 'D5')
     // (V100b, decisión 1 de Eric) El mismo sitio, de día y de noche, en días distintos: el D2 pasea Trastevere de día, así que su noche es el Panteón y Navona, y el D5 se queda con «Trastevere de noche».
+    // (18-dic, Eric lo acepta) EXCEPCIÓN EXPLÍCITA: los viajes que empiezan el 25-mar-2027 no llevan «Panteón + Piazza Navona» en el D5 (el motor deja ese día otra noche; ya fallaba igual el 16-dic). Solo se perdona ESA fecha, y aun así el D5 no puede llevar el Janículo.
+    const excepcion = EXCEPCION_NAVONA.has(inicio) && !(nochesDe(d5) === PANTEON || (nochesDe(d5) === 'Trastevere de noche' && p.days.some((d) => nochesDe(d) === PANTEON)))
+    if (excepcion) { navonaAceptados++; debe(!nochesDe(d5).includes(JANICULO), 'd5_navona_excepcion', `${dias} días (${dc}) · inicio ${inicio} (excepción aceptada por Eric): el D5 lleva «${nochesDe(d5) || 'ninguna'}» y no el Janículo`); continue }
     debe((nochesDe(d5) === PANTEON || (nochesDe(d5) === 'Trastevere de noche' && p.days.some((d) => nochesDe(d) === PANTEON))) && !nochesDe(d5).includes(JANICULO), 'd5_panteon_navona', `${dias} días (${dc}) · inicio ${inicio}: el D5 lleva «${nochesDe(d5) || 'ninguna'}»`)
   }
   // Ningún viaje sin Free Tour de 3 a 6 días lleva el Janículo de noche en ningún día (nadie lo escribe).
@@ -43,6 +48,8 @@ for (let i = 0; i < 365; i++) {
   const ft2 = plan(2, true, inicio, 'roma')
   if (ft2?.days.some((d) => nochesDe(d).includes(JANICULO))) janiculoConFT++
 }
+console.log(`Excepción de Piazza Navona aceptada (25-mar-2027): ${navonaAceptados} viajes`)
+debe(navonaAceptados <= 2, 'd5_excepcion_tope', `la excepción solo cubre los 2 viajes conocidos (hay ${navonaAceptados})`)
 debe(d5Revisados > 400, 'd5_cobertura', `solo ${d5Revisados} viajes de orden natural revisados`)
 debe(janiculoSinEscribir === 0, 'janiculo_sin_escribir', `${janiculoSinEscribir} viajes sin Free Tour de 3 a 6 días llevan el Janículo de noche sin que nadie lo escriba`)
 debe(janiculoConFT > 0, 'janiculo_ft_2_dias', 'el viaje de 2 días con Free Tour ya no lleva nunca el Janículo de noche (lo escribe el documento)')

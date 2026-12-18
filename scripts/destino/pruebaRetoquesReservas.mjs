@@ -53,7 +53,7 @@ debe(/excursionesDeRuta\.map\(/.test(panel) && /nombreCortoDeExcursion/.test(pan
 debe(/<CocheDeViaje abierto=\{Boolean\(abiertos\.coche\)\}/.test(panel), '2d', 'el bloque del coche se abre con su ficha')
 const coche = leer('src/components/route/reservas/CocheDeViaje.tsx')
 const cocheSin = sinComentarios(coche)
-debe(/<BloqueClaro bloque="coche">/.test(cocheSin) && /<CabeceraBloque/.test(cocheSin) && !/TARJETA/.test(cocheSin) && !/rgba\(181,138,46,\.45\)'?,\s*\n?\s*boxShadow/.test(cocheSin), '2e', 'el coche usa el bloque claro y la cabecera de los demás; sin el borde dorado propio')
+debe(/<BloqueClaro bloque="coche">/.test(cocheSin) && /<CabeceraBloque/.test(cocheSin) && !/TARJETA(?!_VERDE)/.test(cocheSin) && !/rgba\(181,138,46,\.45\)'?,\s*\n?\s*boxShadow/.test(cocheSin), '2e', 'el coche usa el bloque claro y la cabecera de los demás; sin el borde dorado propio (V106a: lo reservado va en TARJETA_VERDE, que es de los demás bloques)')
 debe(/desplegado = desplegadoUsuario \?\? abierto/.test(cocheSin) && /\{desplegado && \(/.test(cocheSin), '2f', 'el coche entra cerrado y se abre al tocarlo')
 debe(/coche === 'alquiler' && !rentalBooking && \(\s*<span\s+data-coche-super-recomendado/.test(cocheSin) && /Súper recomendado/.test(cocheSin), '2g', '«SÚPER RECOMENDADO» solo con «Coche de alquiler» y sin reserva')
 const store = leer('src/store/useReservasFocusStore.ts')

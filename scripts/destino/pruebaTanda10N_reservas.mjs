@@ -227,6 +227,9 @@ try {
 
   await irAReservas(a)
   await a.esp(1000)
+  // (V106a) las tarjetas guardadas entran cerradas: la línea «Personas / Para quién» está dentro; se abre antes de leerla.
+  const abrirColiseo = async () => { await a.evaluar(`document.querySelectorAll('[data-entrada-fila*="Coliseo"] [data-reserva-flecha][aria-expanded="false"]').forEach((b) => b.click())`); await a.esp(500) }
+  await abrirColiseo()
   const lineaDueno = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
   // (V65, 25-nov) La tarjeta de la entrada lleva cajas (PRECIO / LOCALIZADOR / PERSONAS / ACCESO): «PERSONAS 2 · Eric y Ana» para el dueño y «Tú y Eric · La compró Eric» para Ana. Antes → ahora → decisión de Eric (10S8, 31-oct): la línea «Para Eric, Ana» → las iniciales con «Tú · Ana» (para quién, en redondo, E1); «Cambiar» → la tarjeta propia con sus lápices y [Añadir tu entrada]. Misma información, otra forma.
   debe(lineaDueno && /PERSONAS\s*2\s*Eric y Ana/.test(lineaDueno), 'para_quien', `el dueño ve en su línea «Para Eric, Ana» (${lineaDueno})`)
@@ -249,6 +252,7 @@ try {
 
   await abrirBloque(a, 'entradas')
   await a.esp(1000)
+  await abrirColiseo()
   const filaAna = await a.evaluar(`(() => { const f = document.querySelector('[data-entrada-fila*="Coliseo"]'); return f ? { texto: f.textContent, cambiar: Array.from(f.querySelectorAll('button')).some((b) => /Cambiar/.test(b.textContent)) } : null })()`)
   debe(filaAna && /Tú y Eric · La compró Eric/.test(filaAna.texto) && !filaAna.cambiar, 'incluida', `Ana (incluida) ve el Coliseo reservado, «Eric la ha reservado para ti», sin Cambiar (${filaAna?.texto})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitada_incluida.jpg'))
@@ -342,6 +346,7 @@ try {
   const propias = await a.evaluar(`(async () => { const { useMisReservas } = await import('/src/store/useMisReservas.ts'); return { mias: useMisReservas.getState().lista.map((r) => ({ refId: r.refId, dateIso: r.dateIso, time: r.time, paraQuien: r.paraQuien })), dueno: window.__ruta.getState().reservations.length } })()`)
   debe(propias.mias.length === 1 && /Coliseo/.test(propias.mias[0].refId) && propias.mias[0].time === ownerRes.time && propias.mias[0].dateIso === ownerRes.dateIso, 'misma_hora', `la entrada de Luis queda en SU lista con el mismo día y hora (${JSON.stringify(propias.mias)})`)
   debe(propias.dueno === nReservasDueno, 'misma_hora', 'y NO entra en las reservas del dueño (el viaje sigue con las mismas)')
+  await abrirColiseo()
   const lineaLuis = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
   debe(lineaLuis && /Sube tu entrada/.test(lineaLuis) && !/Eric la ha reservado/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con Cambiar (${lineaLuis})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_la_suya.jpg'))
@@ -376,6 +381,7 @@ try {
   await a.esp(900)
   const mismasDueno = await a.evaluar(`window.__ruta.getState().reservations.length`)
   debe(mismasDueno === nReservasDueno, 'suya', 'lo que compra el invitado es suyo: las reservas del dueño siguen siendo las mismas')
+  await abrirColiseo()
   const lineaDueno2 = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
   debe(lineaDueno2 && !/Cambiar.*Cambiar/.test(lineaDueno2) && /Eric y Ana/.test(lineaDueno2), 'suya', 'y su RESERVAS sigue diciendo «Para Eric, Ana», sin rastro de la entrada de Luis')
 } catch (e) {

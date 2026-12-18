@@ -189,7 +189,9 @@ async function parteNavegador(lanza) {
     debe(Boolean(guardada?.returnTime), `${NOM}·hasta-guardado`, `el «Hasta las…» se guarda en la reserva (${guardada?.time} → ${guardada?.returnTime})`)
     // (V106a) La tarjeta guardada entra cerrada: la hora de fin está dentro; se abre para verla.
     // (V106a) RESERVAS es una pestaña más: se entra en ella (antes la tarjeta estaba en pantalla).
-    await ev(`(${R}.setState({ mode: 'reservas' }), true)`)
+    await ev(`(${R}.getState().setActiveDayId(null), ${R}.getState().setMode('explore'), true)`)
+    await a.esp(700)
+    await ev(`(${R}.getState().setMode('bookings'), true)`)
     await a.esp(1500)
     // (V106a) Y el bloque «Otras reservas» también entra cerrado.
     await ev("!document.querySelector('[data-blk=\"extra-otra\"] [data-extra-id]') && document.querySelector('[data-cabecera-extra=\"otra\"]')?.click()")

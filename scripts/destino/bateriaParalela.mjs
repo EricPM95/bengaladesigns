@@ -101,8 +101,11 @@ const comparteAlgo = (f) => /(_real|Real)\.mjs$/.test(f) || /USA EL SUPABASE REA
 const permitirReal = process.env.PERMITIR_SUPABASE_REAL === '1'
 const saltadasPorReal = permitirReal ? [] : lista.filter(usaSupabaseReal)
 if (saltadasPorReal.length) console.log(`(Saltadas por usar el Supabase real, que ya no se toca desde las pruebas: ${saltadasPorReal.join(', ')}. Con PERMITIR_SUPABASE_REAL=1 corren a mano.)`)
-const compartidas = lista.filter(comparteAlgo).filter((f) => permitirReal || !usaSupabaseReal(f))
-const normales = lista.filter((f) => !comparteAlgo(f))
+// (18-dic, Eric) Las que necesitan la API con la consulta de Civitatis ENCENDIDA (CIVITATIS_API_ACTIVA=true): van solas, al final, con la API de 8787 reiniciada así y vuelta a dejar como estaba al acabar.
+const CON_CIVITATIS = new Set(['pruebaV107d.mjs', 'pruebaV108b.mjs'])
+const conCivitatis = lista.filter((f) => CON_CIVITATIS.has(f))
+const compartidas = lista.filter((f) => !CON_CIVITATIS.has(f)).filter(comparteAlgo).filter((f) => permitirReal || !usaSupabaseReal(f))
+const normales = lista.filter((f) => !CON_CIVITATIS.has(f)).filter((f) => !comparteAlgo(f))
 const deNavegador = normales.filter((f) => usaChrome(f))
 const deNode = normales.filter((f) => !deNavegador.includes(f))
 
@@ -378,12 +381,35 @@ const cola = (archivos, hilos) => {
   return Promise.all(Array.from({ length: Math.max(1, Math.min(hilos, archivos.length)) }, trabajador))
 }
 
+/** (18-dic) Reinicia SOLO la API de pruebas (localhost, su puerto) con o sin la API de Civitatis encendida. Nunca deja dos: mata la que escucha y arranca una (prioridad baja). Devuelve si la había. */
+async function reiniciarApi(conCiv) {
+  const u = new URL(API)
+  if (!/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) throw new Error(`No reinicio una API que no es local (${API}).`)
+  const puerto = u.port || '80'
+  const salida = spawnSync('netstat', ['-ano'], { encoding: 'utf8' }).stdout ?? ''
+  const pids = new Set(salida.split(/\r?\n/).filter((l) => /LISTENING/.test(l) && new RegExp(`:${puerto}\\s`).test(l)).map((l) => l.trim().split(/\s+/).pop()))
+  for (const pid of pids) matarArbol(pid)
+  await esp(2000)
+  const env = { ...process.env, SERVER_PORT: puerto }
+  if (conCiv) env.CIVITATIS_API_ACTIVA = 'true'
+  else delete env.CIVITATIS_API_ACTIVA
+  const api = spawn(process.execPath, ['server/index.js'], { env, stdio: 'ignore', detached: true, windowsHide: true })
+  api.unref()
+  bajaPrioridad(api.pid)
+  for (let i = 0; i < 60; i++) {
+    if (await responde(API)) return pids.size > 0
+    await esp(500)
+  }
+  throw new Error('La API no volvió a responder tras reiniciarla.')
+}
+
 // --- 7. Todo junto -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 console.log(`Batería: ${lista.length} pruebas (${deNode.length} de Node, ${deNavegador.length} de Chrome a ${concNavegador} a la vez, ${compartidas.length} que comparten algo y van solas al final).`)
 if (sin.length) console.log(`AVISO: fuera SOLO en esta pasada, por sin=: ${sin.join(', ')}`)
 if (envoltorios.size) console.log(`Envoltorios que no se corren (sus partes ya están sueltas): ${[...envoltorios.keys()].join(', ')}`)
 if (rescatados.length) console.log(`AVISO envoltorios que SÍ se corren porque les faltan partes sueltas: ${rescatados.join('; ')}`)
 if (compartidas.length) console.log(`Van solas al final: ${compartidas.join(', ')}`)
+if (conCivitatis.length) console.log(`Van solas, con la API de Civitatis encendida, al final del todo: ${conCivitatis.join(', ')}`)
 
 if (args.listar === '1') {
   // (Solo enseña cómo repartiría la batería, sin correr nada.)
@@ -401,7 +427,7 @@ process.on('SIGINT', () => {
   process.exit(130)
 })
 try {
-  if (deNavegador.length || compartidas.length) {
+  if (deNavegador.length || compartidas.length || conCivitatis.length) {
     if (!(await responde(API))) throw new Error(`La API no responde en ${API} (arráncala: node server/index.js).`)
     await cogerCandado()
     await arrancarVite()
@@ -410,6 +436,17 @@ try {
   await Promise.all([cola(porLargas(deNode), conc), cola(porLargas(deNavegador), concNavegador)])
   // Las que comparten algo: solas, una a una, sin nada más corriendo.
   await cola(porLargas(compartidas), 1)
+  // Las que piden Civitatis encendida: al final y solas. La API se reinicia con CIVITATIS_API_ACTIVA=true y, pase lo que pase, se deja otra vez como estaba (sin Civitatis).
+  if (conCivitatis.length) {
+    console.log(`API con Civitatis encendida solo para: ${conCivitatis.join(', ')}`)
+    try {
+      await reiniciarApi(true)
+      await cola(conCivitatis, 1)
+    } finally {
+      await reiniciarApi(false)
+      console.log('API vuelta a dejar sin Civitatis.')
+    }
+  }
 } finally {
   limpiar()
 }

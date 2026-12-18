@@ -119,7 +119,9 @@ async function pasada(version) {
       await ev("document.querySelector('[data-blk=\"llegada\"] [data-mitad=\"arrival\"]')?.scrollIntoView({ block: 'center' }); true")
       await a.esp(300)
       await a.captura(foto('vuelo_enlace', 1))
-      await aMano('vuelo-arrival')
+      // (V107b, 18-dic) «o escribe los datos a mano» ya no sale en el vuelo: el botón sube el documento (hoja «Subir reserva») y escribir los datos a mano es el lápiz «Cambiar los datos del vuelo» de la tarjeta.
+      await click('[data-blk="llegada"] [data-mitad="arrival"] [data-lapiz="datos-billete"]')
+      await a.esp(800)
       await a.esp(800)
       const d = await dialogo()
       debe(d && /^Datos del vuelo/.test(d) && /Horario/.test(d) && /Terminal/.test(d) && /Asiento/.test(d) && /Localizador/.test(d), 'vuelo', `el enlace abre «Datos del vuelo» (${d?.slice(0, 80)})`)

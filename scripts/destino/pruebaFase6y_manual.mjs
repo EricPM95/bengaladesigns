@@ -6,7 +6,7 @@
 //   2. la app mete una parada que el viajero no eligió, o cambia el orden o el nº de paradas al añadir o quitar una reserva (también una reserva grande, y una en un día que no lleva el sitio);
 //   3. una reserva no se queda a la hora del viajero (y solo ella lleva hora); sale una hora calculada a la vista; la excursión reservada borra paradas del viajero;
 //   4. los días no se llaman por su fecha (con fechas) o «Día n» (sin ellas), o no se pueden renombrar y volver al nombre por defecto;
-//   5. los avisos de la ruta nuestra («coinciden», «vas justo») no salen igual; o falta «EN TU RUTA» con las entradas de su ruta; o los enlaces de afiliado no llevan los mismos códigos;
+//   5. los avisos de la ruta nuestra («coinciden», «vas justo») no salen igual; o falta «Por reservar · N» (V106a) con las entradas de su ruta; o los enlaces de afiliado no llevan los mismos códigos;
 //   6. lo añadido con precio no suma al presupuesto (el Free Tour, sin precio);
 //   7. algo del motor se pone a rehacer, ajustar o recortar la ruta (rehacer días, HOY, «Quiero entrar», llegada y vuelta);
 //   8. EXPLORAR de un día en blanco no va ordenado (más «me gusta» de verdad, imprescindibles, nivel 1, resto) o las que están en otro día no llevan «En tu día n» («En tu lun 13» con fechas).
@@ -203,9 +203,9 @@ for (const dias of [2, 3, 4, 5]) {
         const panelTodo = aTexto(renderToStaticMarkup(createElement(ReservasPanel, { route: antes, onClose() {} })))
         debe(/Entradas y Free Tour/.test(panelTodo) && /de \d+ reservadas/.test(panelTodo), '5 reservas', `${nombre}: RESERVAS no trae «Entradas y Free Tour» con su cuenta (${plano(panelTodo).slice(0, 200)})`)
         const panel = aTexto(renderToStaticMarkup(createElement(EntradasYFreeTour, { route: antes, info, abierto: true, onToggle() {} })))
-        debe(/EN TU RUTA/i.test(panel), '5 reservas', `${nombre}: el bloque de entradas no dice «EN TU RUTA»`)
-        const enRuta = panel.split(/EN TU RUTA/i)[1]?.split(/Ver \d+ más|MÁS ENTRADAS/i)[0] ?? ''
-        debe(/Coliseo/.test(enRuta) && /Panteón|Museos Vaticanos|Galería Borghese/.test(enRuta + panel), '5 reservas', `${nombre}: «EN TU RUTA» no trae las entradas de su ruta (${plano(enRuta).slice(0, 200)})`)
+        debe(/Por reservar · \d+/i.test(panel), '5 reservas', `${nombre}: el bloque de entradas no dice «Por reservar · N»`)
+        const enRuta = panel.split(/Por reservar · \d+/i)[1]?.split(/Ver \d+ más|MÁS ENTRADAS/i)[0] ?? ''
+        debe(/Coliseo/.test(panel) && /Reservadas · \d+/.test(panel) && /Panteón|Museos Vaticanos|Galería Borghese/.test(enRuta), '5 reservas', `${nombre}: «Por reservar · N» no trae las entradas de su ruta (el Coliseo reservado arriba, el resto por reservar) (${plano(enRuta).slice(0, 200)})`)
         const presupuesto = construirPresupuesto({ route: antes, reservations: reservas, accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, rentalVehicleBooking: null, esimPrecios: {}, moneda: 'EUR', cambio: null, pago: version === 'completa' })
         const ruta = presupuesto.bloques.find((b) => b.id === 'ruta')
         debe(presupuesto.total.amount === 126 && ruta.lineas.every((l) => l.id !== 'reserva-r3'), '6 presupuesto', `${nombre}: el presupuesto suma ${presupuesto.total.amount} y debería sumar 126 (36 + 90, sin Free Tour)`)

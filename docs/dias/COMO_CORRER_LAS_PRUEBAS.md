@@ -123,3 +123,11 @@ node scripts/destino/pruebaListas.mjs desde=2027-10-04 n=89 out=%TEMP%/listas_4.
 
 - **El tope contra cuelgues es por prueba**: 2 veces su tiempo histórico (`docs/dias/_tiempos_bateria.json`), con mínimo de 25 minutos (`tope=` lo cambia) y máximo de 3 horas. `pruebaTanda7_reparto` (tarda ~23 min suelta y más con la carga de la batería) lleva 60 minutos. Una prueba cortada por el tope no guarda su tiempo.
 - **Una prueba con Chrome que use el Supabase real** (altas anónimas por cada Chrome nuevo, subida de fotos…) debe llevar en su cabecera la marca **«USA EL SUPABASE REAL»**: la batería la corre con las demás «solas al final». Hoy van solas: `pruebaEntrarReal`, `pruebaTanda10N3_real`, `pruebaTanda10N10_avisos_real` y `pruebaTanda10N6_recuerdos`.
+
+## 10. Las dos pruebas que necesitan Civitatis encendida (18-dic)
+
+`pruebaV107d` y `pruebaV108b` piden la API de 8787 con `CIVITATIS_API_ACTIVA=true` (la normal la tiene apagada). **La batería lo hace sola:** las saca de las colas normales y las corre **al final del todo, solas**: reinicia la API de 8787 con Civitatis encendida (mata la que escucha y arranca UNA, a prioridad baja; nunca deja dos), pasa las dos y, pase lo que pase, **vuelve a reiniciarla sin Civitatis**. Solo reinicia una API local. Sueltas a mano: arranca la API con `CIVITATIS_API_ACTIVA=true node server/index.js` (puerto 8787) y reiníciala normal al acabar.
+
+## 11. Pruebas de RESERVAS borradas y rescatadas (18-dic)
+
+Se borraron `pruebaTanda10S8_D`, `10R_B`, `10S7_T`, `10S4_H` y `10S6_P` (las cubren V106a, V107a/b y V108c). Lo que seguía valiendo sin navegador (el servidor que lee la reserva del alojamiento, la migración 0072, la lista del pase y el buscador de «Añadir otra reserva») vive ahora en `pruebaReservasRescate` (sin navegador, 51 comprobaciones). Sus envoltorios (`10R`, `10S4`, `10S6`, `10S7`, `10S8`) ya no las nombran.

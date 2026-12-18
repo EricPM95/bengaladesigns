@@ -268,6 +268,13 @@ async function parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlega
   }
   const diaId = (que) => ev(`${R}.getState().route.days.at(${que === 'primero' ? '0' : que === 'ultimo' ? '-1' : '1'}).id`)
   const reservas = () => ev(`${R}.getState().reservations.map((r) => ({ id: r.id, kind: r.kind, unidaALlegada: r.unidaALlegada ?? null, unidaA: r.unidaA ?? null }))`)
+  // (V106c) Tras guardar una reserva suelta la app va a DÍAS: la prueba vuelve a RESERVAS (por EXPLORAR, para que la pestaña se pinte de nuevo).
+  const volverAReservas = async () => {
+    await ev(`(${R}.getState().setActiveDayId(null), ${R}.getState().setMode('explore'), true)`)
+    await a.esp(700)
+    await ev(`(${R}.getState().setMode('bookings'), true)`)
+    await a.esp(1500)
+  }
   const casilla = async (sel) => a.evaluar(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return e ? Math.round(e.getBoundingClientRect().top) : null })()`)
 
   /* — G. La llegada: «¿Es para ir del aeropuerto a tu alojamiento?» — */
@@ -284,6 +291,7 @@ async function parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlega
   await a.esp(1500)
   // (Si el tren de las 8:30 choca con una parada del día, sale «Revisa las horas» de la R10: se guarda igualmente.)
   if (await clic('Guardarla igualmente')) await a.esp(1300)
+  await volverAReservas()
   let rs = await reservas()
   debe(rs.length === 1 && rs[0].kind === 'tren' && rs[0].unidaALlegada === null, `${NOM}·g-no`, '[No, guardarlo aparte]: se guarda como un tren suelto (sin unirse)')
   debe((await existe('[data-blk="extra-tren"]')), `${NOM}·g-no-bloque`, 'el tren suelto sale en su bloque «Tren»')
@@ -292,6 +300,7 @@ async function parteTren({ a, ev, clic, clicSel, poner, hora, montar, abrirLlega
   await guardarTren(await diaId('primero'), { origen: 'Fiumicino', destino: 'Roma Termini' })
   await clicSel('[data-boton-hoja="unir-si"]')
   await a.esp(1500)
+  await volverAReservas()
   rs = await reservas()
   debe(rs.length === 1 && rs[0].unidaALlegada === 'arrival', `${NOM}·g-si`, '[Sí, unirlo a mi llegada]: la reserva lleva unidaALlegada = arrival')
   debe(!(await existe('[data-blk="extra-tren"]')) && !(await existe('[data-otras-reservas]')), `${NOM}·g-si-sin-bloque`, 'unido a la llegada, NO sale el bloque «Tren» aparte')

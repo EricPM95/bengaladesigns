@@ -311,7 +311,7 @@ async function pasada(version) {
     await ponerGente('b')
     await a.esp(500)
     ida = await mitad('arrival')
-    debe(ida && !ida.chip && !ida.ampliar && ida.boton === 'Añade tu tarjeta de embarque' && fila(ida, 'asiento') === null && fila(ida, 'localizador') === null, 'compartido', `la otra persona NO ve ni el código, ni el asiento, ni el localizador del primero (chip ${ida?.chip}, filas ${JSON.stringify(ida?.filas)})`)
+    debe(ida && !ida.chip && !ida.ampliar && (ida.boton === 'Añade tu tarjeta de embarque' || /Falta tu tarjeta de embarque/.test(String(ida.boton))) && (fila(ida, 'asiento') === null || /^[—–-]\s*Con la tarjeta$/.test(String(fila(ida, 'asiento')).trim())) && !/14C/.test(String(fila(ida, 'asiento'))) && fila(ida, 'localizador') === null, 'compartido', `(V107b, Eric 18-dic: «— Con la tarjeta» en el asiento de la otra persona es lo que queremos) la otra persona NO ve ni el código, ni el asiento (solo «— Con la tarjeta»), ni el localizador del primero (chip ${ida?.chip}, ampliar ${ida?.ampliar}, botón ${ida?.boton}, filas ${JSON.stringify(ida?.filas)})`)
     await ponerGente('a')
     await a.esp(300)
 
