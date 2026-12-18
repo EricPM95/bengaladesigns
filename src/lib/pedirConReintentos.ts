@@ -9,7 +9,7 @@ export const ESPERAS_DE_REINTENTO_MS = [2000, 6000, 20000, 60000]
 
 export type Intento<T> = { ok: true; valor: T; reintentar?: undefined } | { ok: false; reintentar: boolean; valor?: undefined }
 
-const seVe = () => typeof document === 'undefined' || document.visibilityState === 'visible'
+const seVe = () => typeof document === 'undefined' || document.visibilityState !== 'hidden' // (18-dic) «!== 'hidden'»: sin dato (pintar en el servidor, pruebas) cuenta como a la vista; antes se quedaba esperando para siempre
 const esperarAVerse = () =>
   seVe()
     ? Promise.resolve()

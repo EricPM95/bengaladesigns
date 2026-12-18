@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S7 (agente S): las entradas y el Free Tour con su billete (apartado 3) y el botón del código en «Entradas y Free Tour» (apartado 4).
 // antes → ahora → decisión de Eric (10S10, 1-nov): los bloques de RESERVAS entraban abiertos si faltaba algo → ahora entran CERRADOS siempre; esta prueba los abre al entrar (a los 600 ms) para seguir comprobando lo de dentro.
 //   1 · la lectura de una entrada en el servidor (server/billete/lectura.js): solo campos con forma buena, sin nombres de personas.
@@ -240,14 +241,14 @@ try {
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   let g = await grande()
-  debe(g && g.w >= 250 && g.titulo === NOMBRE && /^\p{L}+ \d+ · 09:00$/u.test(g.cuando ?? '') && g.pie === 'Localizador ABC123' && /255, 255, 255/.test(g.fondo), 'E3 / L2', `el botón del código de L2 abre el código a pantalla completa: nombre, día y hora, «Localizador ABC123», fondo blanco (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && g.titulo === NOMBRE && /^\p{L}+ \d+ · 09:00$/u.test(g.cuando ?? '') && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */ && /255, 255, 255/.test(g.fondo), 'E3 / L2', `el botón del código de L2 abre el código a pantalla completa: nombre, día y hora, «Localizador ABC123», fondo blanco (${JSON.stringify(g)})`)
   await a.captura(path.join(SALIDA, '10s7_entradas_billete_04_e3.jpg')).catch(() => {})
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.esp(300)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   g = await grande()
-  debe(g && g.w >= 250 && g.pie === 'Localizador ABC123', 'E3', `el código pequeño «Toca para ampliar» también abre la pantalla completa (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'E3', `el código pequeño «Toca para ampliar» también abre la pantalla completa (${JSON.stringify(g)})`)
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.esp(300)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]')?.scrollIntoView({ block: 'center' }); true`)
@@ -258,7 +259,7 @@ try {
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"] [data-icono-documento="si"]')?.click(); true`)
   await a.esp(600)
   g = await grande()
-  debe(g && g.w >= 250 && g.pie === 'Localizador ABC123', 'sin internet', `sin conexión, el código se abre igual (${JSON.stringify(g)})`)
+  debe(g && g.w >= 250 && /^localizador\s*ABC123$/i.test(g.pie ?? '') /* (V107a) el pie es «LOCALIZADOR» pequeño y el código grande, en dos letreros */, 'sin internet', `sin conexión, el código se abre igual (${JSON.stringify(g)})`)
   await ev(`document.querySelector('[data-billete-cerrar]')?.click(); true`)
   await a.cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
 

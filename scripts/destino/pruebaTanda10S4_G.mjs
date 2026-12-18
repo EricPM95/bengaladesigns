@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S4 (agente G) · apartado 2: RESERVAS con «Llegada y vuelta» y «Alojamiento» que se pliegan, el precio dentro, el alojamiento con el estilo del vuelo,
 // la línea del pase fuera con el bloque cerrado y dentro con el bloque abierto, y «Eliminar vuelo» alineado a la derecha.
 // Capturas docs/dias/capturas_jutrip/10s4_reservas_<n>.jpg (390 x 844).

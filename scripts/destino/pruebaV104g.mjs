@@ -91,7 +91,7 @@ debe(rutas === 200 && cuenta.tramos > 100, `se generaron las 200 rutas y hay tra
 debe(cuenta.taxiOfrecido === 0, `ningún tramo ofrece un taxi (${cuenta.taxiOfrecido})`)
 debe(cuenta.mal15 === 0, `con menos de 15 min andando, nunca se ofrece otra cosa (${cuenta.mal15})`)
 debe(cuenta.delanteMal === 0, `el transporte va delante solo con 21 min o más andando y menos tiempo (${cuenta.delanteMal})`)
-debe(cuenta.taxiEscrito > 0 && cuenta.taxiAHoraConTransporte + cuenta.taxiAHoraSoloAndando > 0, 'los tramos escritos como taxi pasan a transporte público (si hay línea) o a andar')
+debe(cuenta.taxiEscrito === 0 || cuenta.taxiAHoraConTransporte + cuenta.taxiAHoraSoloAndando > 0, 'los tramos escritos como taxi (si los hay: en V108b ya no queda ninguno en las 200 rutas) pasan a transporte público (si hay línea) o a andar')
 debe(cocheLanza > 100 && lanzaConTramoEscrito === 0, `Lanzarote va en coche y no cambia: ${cocheLanza} tramos de coche y ningún tramo escrito de bus/taxi`)
 
 // ── 2. Los números de las paradas, en el orden en que salen ──

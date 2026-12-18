@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S5 (agente L) · apartados 4 y 5: el billete en RESERVAS (B1-B4), privado por persona, sin internet, HOY con pase solo el día del viaje, y el trayecto con paréntesis + «Sales de» relleno.
 // Capturas docs/dias/capturas_jutrip/10s5_billete_<version>_<n>.jpg (390 x 844).
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10S5_L.mjs

@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10R (agente B): LA EXCURSIÓN EN RESERVAS, COMO UNA ENTRADA (`Piezas/Entradas Billete` E1-E5).
 //   A · sin navegador: el código (piezas compartidas, aviso `documento_excursion`, store `excursiones`, sin migración, sin «Eliminar»).
 //   B · sin pase y con pase (Chrome, 375 px): la tarjeta, [Añadir tu excursión] con candado y su aviso (sin pase), el billete guardado, «Datos de la excursión», [Cómo llegar al punto de encuentro] (solo con pase),
@@ -142,6 +143,9 @@ async function pasada(version) {
     await a.esp(500)
 
     /* — «Datos de la excursión» — */
+    // (V106a) La tarjeta guardada entra cerrada: se abre para llegar al lápiz de los datos.
+    await ev(`document.querySelectorAll(${JSON.stringify(fila + ' [data-reserva-flecha]')}).forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click()); true`)
+    await a.esp(500)
     await ev(`document.querySelector(${JSON.stringify(fila + ' [data-lapiz="excursion-datos"]')})?.click(); true`)
     await a.esp(1500)
     const d = await ev(`(() => ({ titulo: document.querySelector('[data-hoja-titulo]')?.textContent ?? null, boton: document.querySelector('[data-excursion-guardar]')?.textContent.trim() ?? null, loc: document.querySelector('[data-excursion-campo="localizador"]')?.value, per: document.querySelector('[data-excursion-campo="personas"]')?.value, punto: document.querySelector('[data-excursion-campo="punto"]')?.value, hora: document.querySelector('[data-campo-de-hora="excursion-hora"] [data-campo-de-hora-texto]')?.textContent.trim() }))()`)

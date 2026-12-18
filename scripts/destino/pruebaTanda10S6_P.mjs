@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S6 (agente P): apartados 3 y 4 — «Entradas y Free Tour» como Design `Piezas/Entradas Lista` (L1 y L2) y la cabecera del alojamiento sin línea bajo el título.
 // antes → ahora → decisión de Eric (10S10, 1-nov): los bloques de RESERVAS entraban abiertos si faltaba algo → ahora entran CERRADOS siempre; esta prueba los abre al entrar (a los 600 ms) para seguir comprobando lo de dentro.
 //   1 · el código: tarjetas nuevas, sin «Ver n más», con [Añadir otra reserva], sin botón de código en las reservadas, día entero en las etiquetas.

@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10N11 (agente A) · el alojamiento gratis y con pase (hoja «Tu alojamiento» 08/08o/08p/08q), la tarjeta de RESERVAS (09/09p), la línea del pase en la hoja del vuelo (02/03) y «Tú» con su inicial.
 // antes → ahora → decisión de Eric (10S10, 1-nov): la tarjeta del alojamiento es la de Design de la 10S8/10S9: «Zona Prati · dirección» (no «Tu zona»), el lápiz de arriba (`aloj-arriba`) en vez del texto «Cambiar», y «Tú» sale en `data-en-este-alojamiento` (iniciales de ParaQuienDesign) en vez de «En este alojamiento» con chips. Misma intención.
 // antes → ahora → decisión de Eric (10S10, 1-nov): en alojamiento y entradas la etiqueta del precio pasa de «¿Cuánto ha costado en total?» a «Precio»; el vuelo y los gastos la conservan.

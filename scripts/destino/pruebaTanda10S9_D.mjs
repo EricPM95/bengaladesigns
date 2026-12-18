@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S9 (agente D): apartado 3 («Hemos ajustado tu ruta» sin pase y antes de la pregunta) y apartado 4 (un solo lápiz mientras no hay documento).
 //   APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10S9_D.mjs
 //   SOLO_SECO=1: solo lo que se ve en el código (sin Chrome).

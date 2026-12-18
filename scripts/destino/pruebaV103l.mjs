@@ -245,10 +245,11 @@ if (!process.argv.includes('solo=puras')) {
     await ev("document.querySelector('[data-hoja-de-hora-guardar]')?.click(); return true")
     await app.a.esp(900)
     debe(await ev("const g = document.querySelector('[data-guardar-reserva]'); if (!g || g.disabled) return false; g.click(); return true"), 'se guarda la entrada')
-    await app.a.esp(3000)
-    // La ventana del pase, si sale, tapa el aviso: al cerrarla vuelve a salir.
-    const habia = await ev("const b = document.querySelector('[data-ventana-del-pase] [data-ahora-no]'); if (!b) return false; b.click(); return true")
+    // (V106d) El aviso de abajo con [Deshacer] dura 4 s: se mira y se pulsa antes (antes se esperaban 4,2 s).
     await app.a.esp(1200)
+    // La ventana del pase ya no sale sola (V105d); si saliera, tapa el aviso.
+    const habia = await ev("const b = document.querySelector('[data-ventana-del-pase] [data-ahora-no]'); if (!b) return false; b.click(); return true")
+    await app.a.esp(300)
     const aviso = await abajo()
     debe(Boolean(aviso) && aviso.includes('Hemos colocado tu entrada'), `el aviso de abajo (${aviso}; ventana: ${habia})`)
     await captura('roma_2_aviso_colocada')

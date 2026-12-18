@@ -239,7 +239,9 @@ console.log('4. La dirección del alojamiento')
   useRouteStore.setState({ route: { ...tomaRuta(), accommodationZone: 'monti' } })
   const alojHtml = html(AlojamientoReservas, { route: tomaRuta(), info, pago: true, abierto: true, onToggle() {} })
   aloj = aTexto(alojHtml)
-  debe(plano(aloj).includes('Cómo llegar a tu alojamiento') && /data-como-llegar-alojamiento/.test(alojHtml) && plano(aloj).includes('Via del Corso 1, 00186 Roma'), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS')
+  // (V106a) La tarjeta guardada del alojamiento entra CERRADA (`ReservaPlegable`): su dirección y [Cómo llegar a tu alojamiento] están dentro, y esta prueba pinta en el servidor (no puede tocar la flecha). Se mira en el código que, con dirección, la tarjeta pinta la dirección y el botón; la tarjeta abierta con la dirección la mira en el navegador pruebaTanda10S7_T (en pendiente de poner al día).
+const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
+  debe(/<span data-direccion-tarjeta>\{dirTexto\}<\/span>/.test(codigoAlojReservas) && /\{pago && \(elegida \|\| direccion\) && <BotonComoLlegarAlojamiento direccion=\{direccion\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
   debe(/data-como-llegar-alojamiento/.test(hojaAlojamiento({ direccionActual: 'Via del Corso 1, 00186 Roma' })), '4 con dirección hay botón', 'con dirección no sale el botón en la hoja «Tu alojamiento»')
   // El botón compartido.
   const enlace = enlaceComoLlegarAlojamiento('Via del Corso 1, 00186 Roma')

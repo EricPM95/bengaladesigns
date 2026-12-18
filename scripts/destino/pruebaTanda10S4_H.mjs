@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // (V14) abrirBloque: la cabecera del bloque (10S9) es un div [data-cabecera-bloque] que se toca (ya no hay un button dentro); la prueba clicaba otra cosa y el panel nunca se abría.
 // Tanda 10S4 (agente H): apartados 3 y 4 (Entradas y Free Tour solo «En tu ruta» y al día; [Añadir otra reserva] con su buscador) y la utilidad de búsqueda compartida (apartado 5, parte de H).
 //   1 · el buscador (`src/lib/busqueda.ts`) con los datos reales de Roma: «cupula», «capito», «cupla», «Cupola», «Musei Capitolini».

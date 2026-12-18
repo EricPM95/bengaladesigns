@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S9b (agente A) · apartado 1: «o escribe los datos a mano», con el pase.
 //   · junto a [Añadir tarjeta de embarque] / [Añadir tu reserva] / [Añadir tu entrada] / [Añadir tu excursión], un enlace pequeño «o escribe los datos a mano» SOLO con pase;
 //   · abre la hoja de datos de siempre («Datos del vuelo», «Datos de la reserva», «Datos de la entrada», «Datos de la excursión») vacía, con sus ejemplos en gris;

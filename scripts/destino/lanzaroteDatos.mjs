@@ -734,10 +734,10 @@ entradas.lugares['Cueva de los Verdes'] = [ent('Entrada con día y hora', 'Visit
 entradas.lugares['Mirador del Río'] = [ent('Mirador del Río', 'Entrada sin hora (vale 3 meses).', 9, 'https://ventaonline.cactlanzarote.com/en/tickets/mirador-del-rio-ticket')]
 entradas.lugares['Jardín de Cactus'] = [ent('Jardín de Cactus', 'Entrada sin hora (vale 3 meses).', 9, 'https://ventaonline.cactlanzarote.com/en/tickets/jardin-de-cactus-ticket')]
 entradas.lugares['Castillo de San José (MIAC)'] = [ent('Castillo de San José (MIAC)', 'Entrada sin hora (vale 3 meses).', 5.4, 'https://ventaonline.cactlanzarote.com/en/tickets/international-museum-contemporary-art-castillo-de-san-jose-ticket')]
-entradas.lugares['Fundación César Manrique'] = [ent('Fundación César Manrique', 'Entrada de taquilla u online.', 10, null), ent('Fundación + Casa-Museo de Haría', 'Entrada conjunta.', 17, null)]
+entradas.lugares['Fundación César Manrique'] = [{ conservar: true, ...ent('Fundación César Manrique', 'Entrada de taquilla u online.', 10, null) }, { conservar: true, ...ent('Fundación + Casa-Museo de Haría', 'Entrada conjunta.', 17, null) }]
 entradas.lugares['Haría y la Casa-Museo César Manrique'] = [ent('Casa-Museo César Manrique (Haría)', 'Entrada de la casa; el pueblo es libre.', 10, null), ent('Fundación + Casa-Museo de Haría', 'Entrada conjunta.', 17, null)]
 entradas.lugares['La Geria y sus bodegas'] = [ent('El Grifo «a tu aire»', 'Museo del vino, bodega de 1775 y 2 vinos (~45 min).', 15, 'https://elgrifo.com/tienda/gb/visits/118-guided-tour-of-el-grifo-winery.html'), ent('Stratvs, visita guiada', '3 vinos y quesos (~60 min).', 25, 'https://stratvs.com/en/visitas-agenda/')]
-entradas.lugares['Playas de Papagayo'] = [ent('Acceso con coche (por coche)', 'Pista de tierra; 3 € por coche para no residentes.', 3, null)]
+entradas.lugares['Playas de Papagayo'] = [{ conservar: true, ...ent('Acceso con coche (por coche)', 'Pista de tierra; 3 € por coche para no residentes.', 3, null) }]
 escribirConAMano('data/dias/lanzarote/_entradas.json', entradas)
 if (REGISTRAR) {
   writeFileSync(RUTA_A_MANO, `${JSON.stringify({ _nota: 'V87: lo que se añadió o cambió A MANO en los archivos que genera scripts/destino/lanzaroteDatos.mjs. El script NUNCA regenera este archivo y lo vuelve a poner encima de lo generado. Se apunta con --registrar.', ...nuevoAMano }, null, 1)}\n`)

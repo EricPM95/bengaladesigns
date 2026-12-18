@@ -58,7 +58,8 @@ async function partePura() {
   debe(/evento\.action === 'megusta'/.test(sw) && /trazo-megusta/.test(sw) && /actions: datos\.acciones/.test(sw) && /visibilityState === 'visible'/.test(sw) && /c !== CAJITA_DE_ME_GUSTA/.test(sw), 'p2-sw', 'el service worker: botón «Me ha gustado» sin abrir la app, solo con la app cerrada, y su cajita no se borra al renovar')
   debe(/aplicarMeGustaPendientes/.test(leer('src/components/avisos/AvisosHost.tsx')) && /alternar\(destino, clave\)/.test(leer('src/lib/meGustaDesdeAviso.ts')), 'p2-recoge', 'la app recoge los «me gusta» de la cajita al abrirse')
   const envio = leer('server/sinEnvios.js')
-  debe(!/megusta|me-gusta/i.test(envio), 'p2-sin-ruta-nueva', 'no hay ruta POST nueva (RUTAS_DE_ENVIO no cambia en esta tanda)')
+  // (V106e §9) La ruta POST /api/avisos-viaje/me-gusta SÍ se apuntó a propósito en RUTAS_DE_ENVIO (en desarrollo no envía nada): lo que vale ahora es que esté apuntada y que sea la única de «me gusta».
+  debe((envio.match(/me-gusta/g) ?? []).length === 1 && /'\/api\/avisos-viaje\/me-gusta'/.test(envio), 'p2-sin-ruta-nueva', 'la única ruta de «me gusta» en RUTAS_DE_ENVIO es la de la V106e (avisos-viaje/me-gusta, apuntada)')
 
   // P3: la pestaña plegable.
   const pes = leer('src/components/flotantes/PestanaFlotante.tsx')

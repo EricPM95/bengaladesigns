@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // RETOQUES_TARJETAS 5c y 5e (6-nov): RESERVAS. El bloque del coche como los demás (mismo color, cerrado al entrar, «SÚPER RECOMENDADO») y todo lo que se reserva cuenta en «x de N listo»
 // (la ficha del coche y una ficha por cada excursión de la ruta, con el bloque «Excursiones»). Vale para todos los destinos: lo mismo en Lanzarote y en Roma.
 //   Necesita Vite 5173 y la API 8787 normal (Lanzarote visible). Un solo Chrome, que se cierra al acabar:

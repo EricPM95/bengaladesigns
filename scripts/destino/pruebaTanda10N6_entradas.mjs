@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10N6 (K4) §1l · las entradas para varios, las compre quien las compre, en la app de verdad (Chrome sin ventana). No toca el motor de rutas.
 //   APP_URL=http://localhost:5204 API_URL=http://localhost:8874 node scripts/destino/pruebaTanda10N6_entradas.mjs
 // Quien mira cambia entre Eric (administrador), Luis y Ana (invitados). Capturas docs/dias/capturas_jutrip/10n6_entradas_*.jpg y, al lado, la pieza de Design.

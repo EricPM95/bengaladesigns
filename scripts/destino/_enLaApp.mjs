@@ -135,6 +135,8 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   if (opciones.antes) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: opciones.antes })
   // (V107b) Al añadir una reserva, lo primero que sale es la puerta «Subir reserva». Las pruebas anteriores a la V107b entran por [Añadir a mano] (lo que ya hacían): este observador lo pulsa solo. La V107b lo apaga con `window.__sinAnadirAMano = true`.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAnadirAMano) return; const b = document.querySelector('[data-subir-reserva-mano]'); if (b && !b.__ya) { b.__ya = true; b.click() } }; new MutationObserver(ir).observe(document, { childList: true, subtree: true }) })()" })
+  // (Batería del 18-dic) Desde la V106a las reservas guardadas de RESERVAS entran CERRADAS (`ReservaPlegable`). Las pruebas hechas antes leen lo de DENTRO de la tarjeta (lápiz, datos, localizador, [Cómo llegar]): con `TARJETAS_ABIERTAS=1` (la prueba lo pone al principio) este observador abre solo cada tarjeta que sale, como si el viajero la hubiera abierto. Lo cerrado lo mide pruebaV106a.
+  if (process.env.TARJETAS_ABIERTAS === '1') await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAbrirTarjetas) return; document.querySelectorAll('[data-reserva-flecha][aria-expanded=\"false\"]').forEach((b) => b.click()) }; new MutationObserver(ir).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded'] }) })()" })
   let cerrada = false
   const cerrar = () => {
     if (cerrada) return

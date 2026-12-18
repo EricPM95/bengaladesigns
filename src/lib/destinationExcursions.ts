@@ -154,7 +154,7 @@ export function reintentarDestino(destination: string): Promise<DestinationExcur
   return fetchDestinationExcursions(destination, { forzar: true })
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
   const reintentarLosFallidos = () => {
     for (const { destination } of [...fallidos.values()]) void reintentarDestino(destination)
   }

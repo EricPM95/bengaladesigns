@@ -187,6 +187,15 @@ async function parteNavegador(lanza) {
     }
     const guardada = await ev(`${R}.getState().reservations.find((r) => r.kind === 'otra') ?? null`)
     debe(Boolean(guardada?.returnTime), `${NOM}·hasta-guardado`, `el «Hasta las…» se guarda en la reserva (${guardada?.time} → ${guardada?.returnTime})`)
+    // (V106a) La tarjeta guardada entra cerrada: la hora de fin está dentro; se abre para verla.
+    // (V106a) RESERVAS es una pestaña más: se entra en ella (antes la tarjeta estaba en pantalla).
+    await ev(`(${R}.setState({ mode: 'reservas' }), true)`)
+    await a.esp(1500)
+    // (V106a) Y el bloque «Otras reservas» también entra cerrado.
+    await ev("!document.querySelector('[data-blk=\"extra-otra\"] [data-extra-id]') && document.querySelector('[data-cabecera-extra=\"otra\"]')?.click()")
+    await a.esp(500)
+    await ev("document.querySelectorAll('[data-extra-tarjeta=\"otra\"] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
+    await a.esp(500)
     const tarjetaR = await texto('[data-extra-tarjeta="otra"]')
     debe(Boolean(guardada?.returnTime) && tarjetaR.includes(guardada.returnTime), `${NOM}·hasta-en-reservas`, `la tarjeta de RESERVAS enseña también la hora de fin («${tarjetaR.slice(0, 90)}»)`)
 

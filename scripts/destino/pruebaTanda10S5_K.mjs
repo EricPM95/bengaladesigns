@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S5 (agente K): apartados 2 («Vuelo a Roma», fechas enteras, días a todo el ancho, «antes de reservar») y 3 («Propón un sitio»).
 //   1 · el presupuesto dice «Vuelo a Roma» / «Tren a Roma» / «Autobús a Roma» / «Barco a Roma» (en coche, «Ida a Roma») y la fecha de cada reserva, entera.
 //   2 · las fechas enteras (funciones puras) y los cuadrados de elegir día, cortos; repartirEnFilas (3, 4, 5, 7, 8 días).

@@ -130,7 +130,9 @@ async function fotos() {
     const f = JSON.parse(await a.evaluar(`JSON.stringify({ foto: document.querySelector('[data-ficha-cabecera] img')?.getAttribute('src') ?? null })`))
     debe(Boolean(f.foto), 'P3', 'la ficha del desayuno tiene foto')
     const base = (u) => (u ?? '').replace(/\?.*$/, '').replace(/_p\.jpg$/, '.jpg').replace('/mini/', '/').replace(/\.webp$/, '.jpg')
-    debe(base(f.foto) !== '' && (base(f.foto) === base(t.foto) || /unsplash/.test(f.foto)), 'P3', `ficha y tarjeta enseñan la misma foto (${f.foto})`)
+    // (V106e) La foto del desayuno vive en nuestro servidor y la tarjeta (BreakCard) la toma de la constante BREAKFAST_PHOTO_URL (la parada ya no lleva photoUrl): la ficha tiene que enseñar esa misma.
+    const urlTarjeta = /BREAKFAST_PHOTO_URL = '([^']+)'/.exec(leer('src/lib/breakfastPhoto.ts'))?.[1] ?? ''
+    debe(/BREAKFAST_PHOTO_URL/.test(leer('src/components/route/dayDetail/BreakCard.tsx')) && base(f.foto) !== '' && (base(f.foto) === base(urlTarjeta) || base(f.foto) === base(t.foto) || /unsplash/.test(f.foto)), 'P3', `ficha y tarjeta enseñan la misma foto (ficha ${f.foto}; tarjeta ${urlTarjeta})`)
     await cerrar(a)
   } finally {
     await a.cerrar()

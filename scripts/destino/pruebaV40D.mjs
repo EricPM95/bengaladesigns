@@ -82,7 +82,8 @@ try {
 
 // ───────── «¿Ya la tienes? Añádela» y el reproductor ─────────
 const sr = leer('src/components/route/reservas/YaLaTienesDeLaFicha.tsx') // (V105c) un solo «Añádela» al final de la pestaña
-debe(sr.includes('¿Ya la tienes?') && sr.includes('Añádela') && sr.includes("'#8A6A2C'") && sr.includes("textDecoration: 'underline'"), 'anadela', '«¿Ya la tienes? Añádela» con «Añádela» dorado, en negrita y subrayado (Design)')
+const estiloAnadela = leer('src/components/route/reservas/BotonesDeReserva.tsx') // (V106a) el estilo de «Añádela» es UNO, ESTILO_ANADELA
+debe(sr.includes('¿Ya la tienes?') && sr.includes('Añádela') && sr.includes('ESTILO_ANADELA') && /ESTILO_ANADELA = \{ color: '#8E6820', fontWeight: 700, textDecoration: 'underline'/.test(estiloAnadela), 'anadela', '«¿Ya la tienes? Añádela» con «Añádela» dorado, en negrita y subrayado (Design; V106a: un solo estilo, ESTILO_ANADELA)')
 const esc = leer('src/components/route/hoy/Escuchar.tsx')
 debe(esc.includes('rounded-full bg-[#1C2230]') && esc.includes('linear-gradient(135deg,#F6E8BE,#D8BE84 55%,#BE9440)') && esc.includes('data-escuchar-ondas') && esc.includes('text-[21px]'), 'escuchar', 'el reproductor «Escuchar historia»: píldora oscura, play dorado y ondas a la derecha (Design)')
 

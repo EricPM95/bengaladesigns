@@ -200,9 +200,10 @@ const horas = (texto) => veces(texto, /10:30/g)
     pinta(StopDetailSheet, { stop: shellFromStop(stop), city: 'Roma', dayNumber: 1, dateIso: INICIO, dayStops: [], isAnchor: false, onClose() {}, ...extra }, rutaX, { version, reservas, mode: 'days' })
   const fichaEntradas = plano(aTexto(hoja(coliseoRuta, { initialTab: 'tickets' })))
   debe(horas(fichaEntradas) === 1, '6 ficha', `la ficha del Coliseo enseña la hora ${horas(fichaEntradas)} veces: ${fichaEntradas.slice(0, 600)}`)
-  debe(/TU ENTRADA\s*10:30/.test(fichaEntradas), '6 ficha', 'la ficha no dice «Tu entrada» con la hora 10:30 en grande (Tanda 10N4)')
+  // (V108c) La tarjeta «Tu entrada» tiene forma de entrada: la matriz del día («MIÉ 10 MAR»), «TU ENTRADA», el icono del QR (aquí «+»), la hora 10:30 en grande y el nombre.
+  debe(/MIÉ 10 MAR\s+TU ENTRADA\s*\+?\s*10:30\s+Coliseo/.test(fichaEntradas), '6 ficha', 'la ficha no dice «Tu entrada» con la hora 10:30 en grande, el día y el nombre (Tanda 10N4; V108c)')
   debe(/Llega unos 30 minutos antes: /.test(fichaEntradas) && !/Llega a las|Ya tienes entrada|Entrada 10:30|Entrada\s+10:30/.test(fichaEntradas), '6 ficha', `la ficha no dice «Llega unos 30 minutos antes» o conserva textos viejos (${fichaEntradas.slice(0, 600)})`)
-  debe(!/Fijada/.test(fichaEntradas) && /Cambiar hora/.test(fichaEntradas) && /Ver entrada|\+ Subir tu entrada/.test(fichaEntradas), '6 ficha', 'la ficha de la entrada reservada lleva «Fijada» o le falta [Cambiar hora] o [Ver entrada] / «+ Subir tu entrada» (Tanda 10N4; V69: sin documento, el botón dice «+ Subir tu entrada»)')
+  debe(!/Fijada/.test(fichaEntradas) && !/Cambiar hora/.test(fichaEntradas) && /Subir tu entrada/.test(fichaEntradas), '6 ficha', 'la ficha de la entrada reservada lleva «Fijada» o [Cambiar hora] (V108b: fuera) o le falta «Subir tu entrada» (V69; V108c: botón oscuro «Subir tu entrada»)')
   const foroRuta = ruta.days[0].stops.find((s) => s.name === 'Foro Romano y Palatino')
   if (foroRuta) {
     const fichaForo = plano(aTexto(hoja(foroRuta, { initialTab: 'tickets' })))

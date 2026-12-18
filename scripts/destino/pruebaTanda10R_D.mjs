@@ -2,7 +2,7 @@
 //   node scripts/destino/pruebaTanda10R_D.mjs      (sin navegador; Express propio con Supabase y Claude de MENTIRA: no gasta ni una llamada real)
 import fs from 'node:fs'
 import express from 'express'
-import { registrarLeerBillete, limpiarLecturaExcursion, LEER_EXCURSION_SISTEMA, MAX_LECTURAS_AL_DIA, TEXTO_SIN_PASE, TEXTO_SIN_SESION, TEXTO_LIMITE, TEXTO_GRANDE, MODELO_LECTURA } from '../../server/billete/lectura.js'
+import { registrarLeerBillete, limpiarLecturaExcursion, LEER_EXCURSION_SISTEMA, TIPO_DOCUMENTO_SUFIJO, MAX_LECTURAS_AL_DIA, TEXTO_SIN_PASE, TEXTO_SIN_SESION, TEXTO_LIMITE, TEXTO_GRANDE, MODELO_LECTURA } from '../../server/billete/lectura.js'
 
 const fallos = []
 let comprobaciones = 0
@@ -51,7 +51,7 @@ debe(r.estado === 413 && r.cuerpo?.error === TEXTO_GRANDE && llamadasClaude.leng
 r = await pedir('tok-pase')
 const p = llamadasClaude[0]
 debe(r.estado === 200 && llamadasClaude.length === 1, '1d', `excursión con pase → se lee (una llamada) (${r.estado})`)
-debe(p?.system === LEER_EXCURSION_SISTEMA && p?.model === MODELO_LECTURA, '1d', `usa el prompt de EXCURSIÓN y el modelo de lectura (${p?.model})`)
+debe(p?.system === LEER_EXCURSION_SISTEMA + TIPO_DOCUMENTO_SUFIJO /* (V107b) el prompt lleva además el sufijo «tipo_documento» */ && p?.model === MODELO_LECTURA, '1d', `usa el prompt de EXCURSIÓN y el modelo de lectura (${p?.model})`)
 debe(/punto_encuentro/.test(LEER_EXCURSION_SISTEMA) && /localizador/.test(LEER_EXCURSION_SISTEMA) && /"nombre"/.test(LEER_EXCURSION_SISTEMA) && /"fecha"/.test(LEER_EXCURSION_SISTEMA) && /"hora"/.test(LEER_EXCURSION_SISTEMA) && /"personas"/.test(LEER_EXCURSION_SISTEMA) && /codigo_caja/.test(LEER_EXCURSION_SISTEMA), '1e', 'el prompt pide: localizador, nombre, fecha, hora, punto de encuentro, personas y código')
 debe(/No devuelvas el nombre de ninguna persona/.test(LEER_EXCURSION_SISTEMA), '1e', 'el prompt prohíbe nombres de personas')
 const c = r.cuerpo ?? {}

@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S9 (agente B) · apartado 1: los tres bloques de RESERVAS (Llegada y vuelta, Alojamiento, Entradas y Free Tour) con LA MISMA cabecera
 // (icono grande, título grande, el estado DEBAJO del título y la flecha a la derecha), y un bloque que SIEMPRE se puede cerrar, falte lo que falte.
 // Al entrar: (10S10, 1-nov) CERRADO siempre (antes: abierto si falta algo, cerrado si «Listo»). Capturas docs/dias/capturas_jutrip/10s9_cabeceras_<n>.jpg (390 x 844).

@@ -101,9 +101,9 @@ console.log('2. El aviso de debajo de la rueda')
     transportContext: { transport_option: { id: 'flight' }, archetype: null },
   }
   useRouteStore.setState({ screen: 'route', mode: 'reservas', route: ruta, reservations: [] })
-  const entrada = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], currentDayId: 'd1', existing: null }, onClose() {} }))
+  const entrada = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], currentDayId: 'd1', existing: null, lectura: { fuentes: [], fecha: null, hora: null, codigo: null, nombre: null, parece: null } /* (V107b) sin lectura vacía sale la puerta «Subir reserva»; con ella, la hoja de a mano (lo que abre [Añadir a mano]) */ }, onClose() {} }))
   debe(plano(entrada).includes(AVISO_DISPONIBILIDAD), '2 pintado', 'la hoja de una entrada no enseña el aviso de la disponibilidad')
-  const ft = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Free Tour', name: 'Free Tour por Roma', placeNames: ['Free Tour por Roma'], currentDayId: 'd1', existing: null }, onClose() {} }))
+  const ft = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Free Tour', name: 'Free Tour por Roma', placeNames: ['Free Tour por Roma'], currentDayId: 'd1', existing: null, lectura: { fuentes: [], fecha: null, hora: null, codigo: null, nombre: null, parece: null } }, onClose() {} }))
   // (V88, al día con la 10N10 y la V45) Con fechas, la hoja del Free Tour lleva sus botones de hora (`conBotones`: «siempre en el Free Tour») y NO el aviso gris «Recuerda revisar la disponibilidad…» (la hoja «Elige día y hora» no lleva textos grises).
   debe(['10:00', '12:00', '15:00', '17:00', '19:00', '21:00'].every((h) => ft.includes(h)) && !plano(ft).includes(AVISO_DISPONIBILIDAD), '2 pintado', 'la hoja del Free Tour (como reserva) enseña sus botones de hora y no el aviso gris de la disponibilidad')
   // antes → ahora → decisión de Eric (10S9b, 1-nov): antes la rueda de horas iba pintada en la hoja → ahora está en la hoja de la hora (se abre al tocar la casilla): se mira que la hoja enseñe la casilla, que lleve la rueda del Free Tour y que esa rueda tenga las seis horas.

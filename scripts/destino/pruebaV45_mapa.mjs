@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // V45 · el MAPA DEL ALOJAMIENTO (RESERVAS › Alojamiento; Design `Alojamiento Mapa`, M1, M2, M3).
 //   A · sin navegador: el código (Photon y no Mapbox Search, espera ≥ 600 ms, 3 letras, cancelar la anterior, filtro de ciudad, créditos, campo nuevo opcional, HOY y «Cómo llegar» prefieren el punto).
 //   B · en la app (con pase, 390 × 844, Chrome sin ventana, 1 solo): M1 el botón; M2 la búsqueda NO va a cada letra (fetch de photon.komoot.io simulado: nunca se llama al Photon real) y solo

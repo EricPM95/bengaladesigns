@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S7 (agente T) · apartados 5, 6 y 7:
 //   5 · el alojamiento con su reserva (A1 [Añadir tu reserva] y A2 con los datos; sin código; se puede cambiar a mano; con otra dirección, pregunta antes de cambiarla);
 //   6 · los dos puntos nuevos de la lista del pase (Pase Lista + data/pase/incluye.json), con lo que dicen de verdad;

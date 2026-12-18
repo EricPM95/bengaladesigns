@@ -113,7 +113,8 @@ for (const file of cliente) {
   const texto = fs.readFileSync(file, 'utf8')
   const f = file.replaceAll('\\', '/')
   // (V88) ExcursionHoy.tsx (V80/V86) abre con window.open el [Cómo llegar …] de la vuelta de la excursión (un enlace de MAPAS, no de venta): no hay nada que sellar.
-  if (/window\.open\(/.test(texto) && f !== 'src/components/route/reservas/EntradaCard.tsx' && f !== 'src/components/route/hoy/v2/ExcursionHoy.tsx') fail('window_open_sin_sellar', f)
+  // (V107b; arreglada en la bateria del 18-dic) BuscarVuelos.tsx abre el buscador de vuelos (afiliado de vuelos, no de Civitatis) con window.open YA sellado con 'noopener,noreferrer': nada que sellar.
+  if (/window\.open\(/.test(texto) && f !== 'src/components/route/reservas/EntradaCard.tsx' && f !== 'src/components/route/hoy/v2/ExcursionHoy.tsx' && f !== 'src/components/route/reservas/BuscarVuelos.tsx') fail('window_open_sin_sellar', f)
   // (Tanda 10I: `location.replace('/')` —recargar la propia app en la raíz, como hace «Empezar de cero»— no abre ningún enlace ajeno: no hay nada que sellar.)
   const sinRecargaPropia = texto.replace(/(?:window\.)?location\.replace\(\s*'\/'\s*\)/g, '')
   // (V32-V37, noche 24-nov) Navegaciones propias que no abren ningún enlace de venta: el «mailto:» de Contactar (AjustesScreen), las rutas del panel de administración (/admin/…: `panel/navegar.ts`, `Reportes.tsx`) y la redirección vieja de /?admin=logros a /admin/logros (`main.tsx`).

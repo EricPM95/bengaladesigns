@@ -147,8 +147,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       if (!caches.admins.has(uid)) caches.admins.set(uid, Boolean(await esAdminDeCuenta(uid).catch(() => false)))
       if (!caches.admins.get(uid)) return []
     }
-    const destino = String(viaje.destino ?? '')
-      const sitioDicho = String(dicho || sitio).trim().slice(0, 140).toLowerCase()
+    const destino = String(viaje.route?.destination ?? '').toLowerCase()
     if (!caches.pases.has(uid)) caches.pases.set(uid, (await rpc('pases_de', { p_uid: uid }).catch(() => [])) ?? [])
     if (caches.pases.get(uid).some((p) => p.estado === 'activo' && String(p.destino).toLowerCase() === destino)) return []
     if (!caches.admins.has(uid)) caches.admins.set(uid, Boolean(await esAdminDeCuenta(uid).catch(() => false)))
@@ -368,7 +367,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       const terminado = Number.isFinite(Number(en)) && Number(en) > 0 ? Number(en) : ahora().getTime()
       const para = new Date(Math.min(terminado, ahora().getTime()) + 10 * 60000)
       const destino = String(viaje.destino ?? '')
-const sitioDicho = String(dicho || sitio).slice(0, 120)
+      const sitioDicho = String(dicho || sitio).slice(0, 120)
       const solo = avisoDeMeGusta(false, { sitio: sitioDicho, destino, nombre: sitio, restaurante: tipo === 'restaurante', plural })
       const grupo = avisoDeMeGusta(true, { sitio: sitioDicho, destino, nombre: sitio, restaurante: tipo === 'restaurante', plural })
       const texto = codificarAviso({ titulo: solo.titulo, frase: solo.cuerpo }, { titulo: grupo.titulo, frase: grupo.cuerpo })

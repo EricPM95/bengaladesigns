@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S8 (agente D): «Entradas y Free Tour» en claro como Design (E1-E5) y «Alojamiento» como Design (A1-A3), con el candado del pase en los botones de añadir documento.
 //   A · sin navegador: el código (sin «Eliminar alojamiento»/«Quitar entrada», sin «2 personas», sin línea de texto bajo el título, los dos lápices y la papelera).
 //   B · sin pase (Chrome, 375 px): [Añadir tu entrada] y [Añadir tu reserva] con candado y su aviso; «Listo» con el hotel puesto y sin reserva; la entrada en claro; lo guardado se ve sin pase.

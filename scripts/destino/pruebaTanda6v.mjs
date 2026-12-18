@@ -89,7 +89,8 @@ const route3 = await viaje(3)
   const t = aTexto(html)
   debe(/EN TU RUTA|En tu ruta/i.test(t.split('\n').slice(0, 12).join('\n')), '1 entradas', `el bloque abierto no tiene el título «EN TU RUTA» (${plano(t).slice(0, 200)})`)
   // (10S4: antes → «Ver n más» salía con las entradas de la lista que no estaban en la ruta → ahora ya no existe y en su lugar sale [Añadir otra reserva] → decisión de Eric (10S4, 30-oct).)
-  debe(!/Ver \d+ más/.test(t) && /Añadir otra reserva/.test(t), '1 entradas', `sale «Ver n más» o falta [Añadir otra reserva] (${plano(t).slice(-200)})`)
+  // (V106c) [+ Añadir otra reserva] ya no vive dentro del bloque de Entradas: es UNA sola pieza de toda la pestaña (AnadirReserva.tsx), debajo de todos los bloques.
+debe(!/Ver \d+ más/.test(t) && /Añadir otra reserva/.test(fs.readFileSync('src/components/route/reservas/AnadirReserva.tsx', 'utf8')) && /AnadirReserva/.test(fs.readFileSync('src/components/route/ReservasPanel.tsx', 'utf8')), '1 entradas', `sale «Ver n más» o falta [Añadir otra reserva] (${plano(t).slice(-200)})`)
   debe(!/href=/.test(html), '1 entradas', 'el bloque de entradas lleva enlaces a una tienda (href)')
 }
 {
@@ -138,7 +139,7 @@ debe(/initialTab="tickets"/.test(codigoFicha) && /StopDetailSheet/.test(codigoFi
 }
 const codigoAloj = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
 debe(/tipo="lista"/.test(codigoAloj) && /Guardar/.test(codigoAloj) && /TimeListWheel/.test(codigoAloj), '2 zona', 'la hoja de la zona no es una rueda con [Guardar]')
-debe(/!pago && <LineaDelPase/.test(codigoAloj) && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'el bloque abierto no lleva la zona (de pago), [Añadir mi alojamiento] y [Buscar alojamiento]')
+debe(/!pago && <TarjetaOscuraDelPase/.test(codigoAloj) /* (V106a) la línea del pase va en la tarjeta oscura */ && /¿En qué zona te alojas\?/.test(codigoAloj) && /Buscar alojamiento/.test(codigoAloj) && /Añadir mi alojamiento/.test(codigoAloj), '2 zona', 'el bloque abierto no lleva la zona (de pago), [Añadir mi alojamiento] y [Buscar alojamiento]')
 
 // ── 3. Excursiones ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 for (const dias of [4, 5]) {

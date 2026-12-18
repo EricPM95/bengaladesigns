@@ -318,10 +318,10 @@ if (!process.argv.includes('solo=puras')) {
       await app.a.esp(2500)
       const aviso = await app.a.evaluar("(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Deshacer'); return b ? b.parentElement.innerText.replace(/\\s+/g, ' ') : null })()")
       debe(Boolean(aviso) && aviso.includes('Hemos ordenado tu día alrededor de tu entrada'), `${destino} con pase: el aviso de abajo con Deshacer (${aviso})`)
-      await foto(`${et}_8_con_pase_aviso`)
-      await app.a.esp(1500)
-      debe(!(await ventana()), `${destino} con pase: sin ventana`)
+      // (V106d) El aviso de abajo con [Deshacer] dura 4 s: se pulsa [Deshacer] nada más verlo (antes se esperaba 1,5 s y ya no estaba).
+      const sinVentanaAntes = !(await ventana())
       await ev("const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Deshacer'); b?.click(); return true")
+      debe(sinVentanaAntes, `${destino} con pase: sin ventana`)
       await app.a.esp(800)
       const vuelta = await ev("const a = JSON.parse(window.__antes); return { igual: JSON.stringify(a.days.map((d) => d.stops.map((s) => s.name + s.time))) === JSON.stringify(route().days.map((d) => d.stops.map((s) => s.name + s.time))), reservas: S.getState().reservations.length }")
       debe(vuelta.igual && vuelta.reservas === 0, `${destino} con pase: Deshacer lo deja como estaba (${JSON.stringify(vuelta)})`)

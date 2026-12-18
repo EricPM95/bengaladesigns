@@ -1,3 +1,4 @@
+process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVAS entran cerradas: ver _enLaApp.mjs
 // Tanda 10S7b (agente V) · apartados 4 y 6:
 //   4 · «Empezar de cero»: el diálogo ya no dice «el día de prueba» y añade «Las pruebas gratis que ya has usado no vuelven.» (pruebaTanda10J comprueba el texto exacto y se pasa aparte);
 //   6 · la reserva del hotel en un viaje compartido: nombre, dirección, fechas y teléfono los ve todo el viaje; el localizador solo quien lo añadió (billetes_personales de la 0070, sin migración).
