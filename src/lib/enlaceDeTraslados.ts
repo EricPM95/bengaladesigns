@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { civitatisActiva } from './civitatis'
+import { civitatisActiva } from './actividadesDeLaApi'
 
 /** El enlace de traslados del destino (para la ficha de llegada). Apagado o sin datos: null. */
 export function useEnlaceDeTraslados(destino: string | null | undefined): string | null {

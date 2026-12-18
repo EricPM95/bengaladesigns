@@ -4,7 +4,7 @@ import { abrirApp } from './_enLaApp.mjs'
 const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: '/?cuentas=off&apertura=0', ancho: 390, alto: 844 })
 try {
   const r = await a.evaluar(`(async () => {
-    const { recomendarHora } = await import('/src/lib/civitatis.ts')
+    const { recomendarHora } = await import('/src/lib/actividadesDeLaApi.ts')
     const { horaUtilDeBillete } = await import('/shared/arrival/horaUtil.js')
     const info = await fetch('/data/dias/lanzarote/_llegada.json').then((x) => x.json())
     const dias = ['2026-11-08', '2026-11-09', '2026-11-10']

@@ -1183,9 +1183,8 @@ export function DayDetailPanel({
   }
   const extremosDe = (x: Suelto): { salida: string | null; llegada: string | null } => (x.extra ? extremosEscritos(x.extra) : { salida: x.coche?.lugar ?? null, llegada: x.coche?.lugar ?? null })
   const planesDeFranjas = periodGroups.map((g, gi) => planDeLaFranja(g, gi))
-  // (V106c) Solo se calcula un trayecto de a pie si cabe andando (hasta 3 km en línea recta): un «239 min» andando de los Museos Vaticanos a Ciampino no ayuda; más lejos, solo «+ Añadir».
-  const TRAYECTO_MAXIMO_A_PIE_M = 3000
-  const paresDeTrayecto: ParDeTrayecto[] = planesDeFranjas.flatMap((plan) => plan.flatMap((s) => (s.t === 'hueco' && s.de && s.a && haversineMeters(s.de, s.a) <= TRAYECTO_MAXIMO_A_PIE_M ? [{ clave: s.clave, desde: s.de, hasta: s.a }] : [])))
+  // (V106c → V108b, Eric) Hasta 3 km en línea recta, a pie; más lejos, el trayecto se enseña EN TRANSPORTE (un «239 min» andando de los Museos Vaticanos a Ciampino no ayuda): lo decide `useTrayectosDeReservas`.
+  const paresDeTrayecto: ParDeTrayecto[] = planesDeFranjas.flatMap((plan) => plan.flatMap((s) => (s.t === 'hueco' && s.de && s.a ? [{ clave: s.clave, desde: s.de, hasta: s.a }] : [])))
   const trayectosDeReservas = useTrayectosDeReservas(paresDeTrayecto, day.city)
 
   const renderTimelineItem = ({ item, start }: PlacedItem, firstInPeriod: boolean, omitGap = false) => {

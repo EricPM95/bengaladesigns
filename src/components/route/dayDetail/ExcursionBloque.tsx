@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { fotoGrande, fotoPequena } from '../../../lib/fotoCivitatis'
+import { fotoGrande, fotoPequena } from '../../../lib/fotoDeActividad'
 import { createPortal } from 'react-dom'
 import type { Excursion } from '../../../lib/types'
 import { precioTiendaEnVista } from '../../../lib/moneda'

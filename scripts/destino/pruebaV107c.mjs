@@ -8,7 +8,7 @@ import { QR_AZUL, QR_NEGRO, B } from './_montajeV76_b.mjs'
 
 const QUE = process.argv[2] ?? 'todo'
 const CAPTURAS = process.env.CAPTURAS === '1'
-const DIR = 'docs/dias/V107c_capturas'
+const DIR = process.env.CAPTURAS_DIR ?? 'docs/dias/V107c_capturas'
 if (CAPTURAS) fs.mkdirSync(DIR, { recursive: true })
 const fallos = []
 let n = 0
@@ -38,6 +38,7 @@ function partePura() {
   debe(!/enRuta\.length === 0 && masEntradas\.length === 0\) return null/.test(e) && /data-ya-tengo-entrada/.test(e), 'bloque-no-desaparece', 'el bloque «Entradas y Free Tour» ya no se quita nunca y lleva «¿Ya tienes una? Añádela»')
   const c = leer('src/components/route/reservas/CajasEntrada.tsx')
   debe(/LapizDeReserva onClick=\{onCambiarHora\}/.test(c) && /data-tu-entrada-iconos/.test(c), 'lapiz-codigo', 'la tarjeta «Tu entrada» lleva el icono del QR y, al lado, el lápiz de RESERVAS')
+  debe(!/data-cambiar-hora/.test(c), 'sin-cambiar-hora', '(V108b) la tarjeta ya no lleva la fila [Cambiar hora]')
 }
 
 async function parteDestino(lanza, aMano) {
@@ -193,9 +194,10 @@ async function parteDestino(lanza, aMano) {
         await a.esp(700)
         return d
       }
-      const viaBoton = await abrirYLeer('[data-ficha-panel] [data-cambiar-hora]')
+      // (V108b, Eric) Ya NO hay fila [Cambiar hora]: el lápiz es la única forma, y abre la hoja de la reserva.
+      debe(!(await hay('[data-ficha-panel] [data-cambiar-hora]')), `${NOM}·lapiz-${con}·sin-cambiar-hora`, 'la fila [Cambiar hora] ya no existe')
       const viaLapiz = await abrirYLeer('[data-ficha-panel] [data-ficha-seccion="tu-entrada"] [data-lapiz="ficha"]')
-      debe(viaLapiz.length > 20 && viaLapiz === viaBoton, `${NOM}·lapiz-${con}·abre-lo-mismo`, `lápiz: ${viaLapiz.slice(0, 90)} · [Cambiar hora]: ${viaBoton.slice(0, 90)}`)
+      debe(viaLapiz.length > 20 && /Añade tu reserva|Elige|hora/i.test(viaLapiz), `${NOM}·lapiz-${con}·abre-la-hoja`, `lápiz: ${viaLapiz.slice(0, 90)}`)
       await clicSel('[data-flecha-volver="ficha"]')
       await a.esp(700)
     }

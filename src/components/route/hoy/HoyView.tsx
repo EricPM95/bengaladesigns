@@ -13,6 +13,7 @@ import { HoyDurante } from './HoyDurante'
 import { HoyDespues } from './HoyDespues'
 import { hoyV2Activo } from '../../../lib/hoyV2'
 import { HoyV2 } from './v2/HoyV2'
+import { AvisoDeDestinoSinCargar } from '../reservas/AvisoDeDestinoSinCargar'
 
 /**
  * La pestaña HOY (Tanda 6z3 y 6z6): SOLO de pago (en la gratis la pestaña no está; ver src/lib/barra.ts). Lo de dentro cambia según el momento del viaje —antes, durante o después (el día siguiente al último)— y la barra no cambia.
@@ -55,6 +56,8 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   if (!completa && !diaDePrueba) {
     return (
       <div className={envoltorio(false)} data-hoy-con-camara="1">
+        {/* (V108b) Si no llega la información del destino: «No hemos podido cargar Roma · [Reintentar]» (la misma pieza que RESERVAS y DÍAS). */}
+        <AvisoDeDestinoSinCargar destino={route.destination} className="mx-4 mt-1 flex-none" />
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-7 pt-1" data-hoy="sin-pase">
           <HoySinPase route={route} startIso={estado?.startIso ?? null} fase={estado?.phase ?? null} simulada={simulada} onPonFechas={onPonFechas} />
         </div>
@@ -65,6 +68,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   if (hoyV2Activo()) {
     return (
       <div className={envoltorio(conCama)} data-hoy-con-cama={conCama ? '1' : undefined} data-hoy-con-camara="1">
+        <AvisoDeDestinoSinCargar destino={route.destination} className="mx-4 mt-1 flex-none" />
         <HoyV2 route={route} onPonFechas={onPonFechas} />
         {diaDePrueba && tripId ? <AlEmpezarElDiaDePrueba tripId={tripId} /> : null}
         {camara}
@@ -89,6 +93,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   )
   return (
     <div className={envoltorio(conCama)} data-hoy-con-cama={conCama ? '1' : undefined} data-hoy-con-camara="1">
+      <AvisoDeDestinoSinCargar destino={route.destination} className="mx-4 mt-1 flex-none" />
       {contenido}
       {camara}
     </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { dateOfDay } from '../../../lib/bookings'
-import { recomendarHora, useHorasEnRango } from '../../../lib/civitatis'
+import { recomendarHora, useHorasEnRango } from '../../../lib/actividadesDeLaApi'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { tripModes, useArrivalInfo } from '../../../lib/arrivalReturn'
 import { esDiaDeExcursion, esDiaDeLlegada } from '../../../lib/tituloDelDia'

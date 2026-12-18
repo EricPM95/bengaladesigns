@@ -98,7 +98,7 @@
               "comprobado": "2026-09-29"
             }
           ],
-          "foto_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Rome_Fiumicino_Leonardo_da_Vinci_International_Airport%2C_Aeroporto_internazionale_di_Roma-Fiumicino_%22Leonardo_da_Vinci%22.jpg/960px-Rome_Fiumicino_Leonardo_da_Vinci_International_Airport%2C_Aeroporto_internazionale_di_Roma-Fiumicino_%22Leonardo_da_Vinci%22.jpg",
+          "foto_url": "/fotos/roma/llegada/fiumicino.jpg",
           "foto_credito": "Wikimedia Commons",
           "por_que_llegada": "Desde Fiumicino lo más cómodo es el Leonardo Express: 32 min sin paradas hasta Termini por 14 €. Si te alojas cerca de Trastevere u Ostiense, el tren regional FL1 (8 €) te deja más cerca; ojo, el FL1 no para en Termini (sus paradas en Roma son Trastevere, Ostiense y Tiburtina).",
           "por_que_vuelta": "El Leonardo Express sale de Termini cada 15 min (a algunas horas, cada 30) y tarda 32 min; el último es a las 23:05.",
@@ -178,7 +178,7 @@
               "comprobado": "2026-09-29"
             }
           ],
-          "foto_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Aeropuerto_de_Roma-Ciampino.JPG/960px-Aeropuerto_de_Roma-Ciampino.JPG",
+          "foto_url": "/fotos/roma/llegada/ciampino.jpg",
           "foto_credito": "Wikimedia Commons",
           "salir_antes_min": 170,
           "por_que_llegada": "Ciampino es el aeropuerto pequeño de Roma, a unos 15 km: el bus con el tren (Ciampino Airlink, 2,70 €) o un autobús directo a Termini te dejan en Roma en menos de una hora. No hay Leonardo Express: ese tren es solo de Fiumicino.",
@@ -308,7 +308,7 @@
               "no_enseñar": true
             }
           ],
-          "foto_url": "https://images.unsplash.com/photo-1768213021718-9f738eabb363?fm=jpg&q=80&w=1080",
+          "foto_url": "/fotos/roma/llegada/termini.jpg",
           "foto_credito": "Nico Ruge, Unsplash",
           "por_que_llegada": "Llegas a Roma Termini: desde ahí salen las dos líneas de metro y la mayoría de los autobuses.",
           "por_que_vuelta": "Llega a Termini con tiempo: los andenes se anuncian poco antes de salir y algunos quedan lejos de la entrada.",
@@ -334,7 +334,7 @@
               "comprobado": "2026-09-29"
             }
           ],
-          "foto_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/2013-06-15_Roma_Stazione_FS_Tiburtina.jpg/960px-2013-06-15_Roma_Stazione_FS_Tiburtina.jpg",
+          "foto_url": "/fotos/roma/llegada/tiburtina.jpg",
           "foto_credito": "Wikimedia Commons",
           "termini": false,
           "por_que_llegada": "Llegas a Roma Tiburtina, al noreste de Roma: dentro de la estación está el metro B (Tiburtina FS), que te deja en Termini en unos 10 min y de ahí a cualquier zona.",
@@ -427,7 +427,7 @@
               "comprobado": "2026-09-29"
             }
           ],
-          "foto_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/2013-06-15_Roma_Stazione_FS_Tiburtina.jpg/960px-2013-06-15_Roma_Stazione_FS_Tiburtina.jpg",
+          "foto_url": "/fotos/roma/llegada/tiburtina.jpg",
           "foto_credito": "Wikimedia Commons",
           "termini": false,
           "a_la_salida": [
@@ -516,7 +516,7 @@
               "verificar": "Los km exactos Civitavecchia–Roma no salen en la tarifa: si fueran más de 80, serían 5,10 €."
             }
           ],
-          "foto_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Forte_Michelangelo_2014.jpg/960px-Forte_Michelangelo_2014.jpg",
+          "foto_url": "/fotos/roma/llegada/civitavecchia.jpg",
           "foto_credito": "Forte Michelangelo, junto al puerto · Wikimedia Commons",
           "coordenadas": {
             "lat": 42.0925,
@@ -584,7 +584,7 @@
               "fuente": null
             }
           ],
-          "foto_url": "https://images.unsplash.com/photo-1728750872803-2fd79a523623?fm=jpg&q=80&w=1080",
+          "foto_url": "/fotos/roma/llegada/ztl.jpg",
           "foto_credito": "Pauline Iakovleva, Unsplash"
         }
       ],

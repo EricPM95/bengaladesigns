@@ -10,7 +10,7 @@ import type { Excursion, StopEntrada } from './types'
 import { mapExcursionList, type GeneratedExcursion } from './mapGeneratedRoute'
 import type { EssentialEntry } from './bookings'
 import type { GruposDelDestino } from './tituloDelDia'
-import { civitatisActiva, cabecerasConSesion } from './civitatis'
+import { civitatisActiva, cabecerasConSesion } from './actividadesDeLaApi'
 import { pedirConReintentos, type Intento } from './pedirConReintentos'
 
 export interface DestinationExcursions {

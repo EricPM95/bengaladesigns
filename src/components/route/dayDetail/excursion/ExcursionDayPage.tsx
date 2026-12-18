@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fotoGrande } from '../../../../lib/fotoCivitatis'
+import { fotoGrande } from '../../../../lib/fotoDeActividad'
 import { precioTiendaEnVista } from '../../../../lib/moneda'
 import type { Excursion } from '../../../../lib/types'
 import type { ReservaExtra } from '../../../../lib/reservasExtra'

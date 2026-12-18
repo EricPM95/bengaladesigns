@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMonedaViajero } from '../../../lib/moneda'
-import type { ActividadCerca } from '../../../lib/civitatis'
+import type { ActividadCerca } from '../../../lib/actividadesDeLaApi'
 import type { StopEntrada } from '../../../lib/types'
 import { openTicketShop } from './EntradaCard'
 import { EntradaDeLaFicha } from './EntradaDeLaFicha'

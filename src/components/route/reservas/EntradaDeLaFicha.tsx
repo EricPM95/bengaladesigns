@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { FlagIcon } from '../../ui/FlagIcon'
-import { enlaceAlPuntoDeEncuentro, type FranjaDeAviso, type HoraRecomendada } from '../../../lib/civitatis'
+import { enlaceAlPuntoDeEncuentro, type FranjaDeAviso, type HoraRecomendada } from '../../../lib/actividadesDeLaApi'
 import { limpiarImportes, precioConNumero } from '../../../lib/importesTexto'
 import { precioTiendaEnVista } from '../../../lib/moneda'
 import type { StopEntrada } from '../../../lib/types'

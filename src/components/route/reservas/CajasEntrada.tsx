@@ -88,10 +88,10 @@ export function TuEntrada({
             {sitio}
           </span>
         </span>
-        {/* (V107a, extra) Con la entrada subida, arriba a la derecha: el icono del QR (blanco) y, al lado, el lápiz de RESERVAS (el mismo `LapizDeReserva`): abre lo mismo que [Cambiar hora]. */}
-        {codigo && (onAbrirCodigo || onCambiarHora) && (
+        {/* (V107a, extra) Con la entrada subida, arriba a la derecha: el icono del QR (blanco) y, al lado, el lápiz de RESERVAS (el mismo `LapizDeReserva`): (V108b, Eric) YA NO hay fila [Cambiar hora] debajo: el lápiz es la única forma, con o sin documento. */}
+        {(onAbrirCodigo || onCambiarHora) && (
           <span data-tu-entrada-iconos className="flex flex-none items-center" style={{ marginRight: 24 /* la pestaña oscura de los botones flotantes tapa el borde derecho de la ficha: los iconos quedan a su izquierda */ }}>
-            {onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
+            {codigo && onAbrirCodigo && <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" />}
             {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar la hora de tu entrada" datos="ficha" />}
           </span>
         )}
@@ -102,20 +102,6 @@ export function TuEntrada({
         </div>
       )}
       <div className="relative flex gap-2">
-        {onCambiarHora && (
-          <button
-            type="button"
-            data-cambiar-hora
-            onClick={onCambiarHora}
-            className="zona-toque flex h-[42px] flex-1 items-center justify-center gap-[7px] rounded-[13px] text-[14px] font-semibold text-text active:scale-[.98]"
-            style={{ background: '#FFFDF8', border: '1px solid rgba(43,127,69,.4)' }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B7F45" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7h13l-3-3M20 17H7l3 3" />
-            </svg>
-            Cambiar hora
-          </button>
-        )}
         {onVerEntrada && (
           <button type="button" data-ver-entrada onClick={onVerEntrada} className="zona-toque flex h-[42px] flex-1 items-center justify-center gap-[7px] rounded-[13px] text-[14px] font-semibold active:scale-[.98]" style={{ background: '#1C2230', color: '#F3D88F' }}>
             {textoVerEntrada === 'Ver entrada' && <TicketDesign size={16} color="#F3D88F" grosor={2} />}

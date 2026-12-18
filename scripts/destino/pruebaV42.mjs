@@ -33,7 +33,7 @@ for (const f of ['src/components/reorganizar/ReorganizarHost.tsx', 'src/componen
 }
 debe(!/hayOtroFlotante/.test(leer('src/components/route/hoy/CamaraViaje.tsx')), 'flotantes', 'la cámara ya no sube por Reorganizar ni por el lápiz')
 debe(leer('CLAUDE.md').includes('la derecha es fija, los demás van a su izquierda') && leer('CLAUDE.md').includes('pestaña oscura'), 'flotantes', 'la regla de la V42 sigue como historia y la de la V97c está apuntada en CLAUDE.md')
-const fotos = await import('../../src/lib/fotoCivitatis.ts').catch(() => null)
+const fotos = await import('../../src/lib/fotoDeActividad.ts').catch(() => null)
 // (El .ts no se importa desde Node: se prueba la regla con la misma expresión.)
 const grande = (u) => u.replace(/-(m|list|grid)(\.jpe?g)(\?.*)?$/i, '-grid$2$3')
 debe(grande('https://f.civitatis.com/espana/arrecife/excursion-isla-graciosa-m.jpg') === 'https://f.civitatis.com/espana/arrecife/excursion-isla-graciosa-grid.jpg', 'fotos', 'la foto grande de «-m.jpg» es la «-grid» (640 px)')

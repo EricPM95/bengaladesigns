@@ -1133,40 +1133,10 @@ const READ_BOOKING_SYSTEM_PROMPT = `Lees confirmaciones de reserva (emails, capt
 - "localizador": el número o código de la reserva.
 No inventes nada: lo que no aparezca claro, null.`
 
-app.post('/api/read-booking', async (req, res) => {
-  const { kind, name, text, file, year_hint: yearHint } = req.body ?? {}
-  const hasText = typeof text === 'string' && text.trim().length > 0
-  const hasFile = file && typeof file.data === 'string' && ['image/png', 'image/jpeg', 'image/webp', 'application/pdf'].includes(file.media_type)
-  if (!hasText && !hasFile) {
-    res.status(400).json({ error: 'Falta el texto o el archivo de la confirmación.' })
-    return
-  }
-  try {
-    const intro = `Reserva de ${kind === 'excursion' ? 'una excursión' : 'una entrada'}: ${String(name ?? '').slice(0, 120)}. Año por defecto: ${Number.isInteger(yearHint) ? yearHint : new Date().getFullYear()}.`
-    const content = []
-    if (hasFile) content.push(file.media_type === 'application/pdf' ? { type: 'document', source: { type: 'base64', media_type: file.media_type, data: file.data } } : { type: 'image', source: { type: 'base64', media_type: file.media_type, data: file.data } })
-    content.push({ type: 'text', text: hasText ? `${intro}
-
-Confirmación:
-${text.slice(0, 20000)}` : intro })
-    const response = await anthropic.messages.create({ model: MODEL, max_tokens: 400, system: READ_BOOKING_SYSTEM_PROMPT, messages: [{ role: 'user', content }] })
-    logCallCost('read-booking', response)
-    const textBlock = response.content.find((block) => block.type === 'text')
-    if (!textBlock) throw new Error('Respuesta de Claude sin bloque de texto')
-    const parsed = JSON.parse(extractJsonText(textBlock.text))
-    const clean = (value, pattern) => (typeof value === 'string' && pattern.test(value.trim()) ? value.trim() : null)
-    res.json({
-      fecha: clean(parsed?.fecha, /^\d{4}-\d{2}-\d{2}$/),
-      hora: clean(parsed?.hora, /^\d{1,2}:\d{2}$/),
-      hora_vuelta: clean(parsed?.hora_vuelta, /^\d{1,2}:\d{2}$/),
-      punto_encuentro: typeof parsed?.punto_encuentro === 'string' && parsed.punto_encuentro.trim() ? parsed.punto_encuentro.trim().slice(0, 160) : null,
-      localizador: typeof parsed?.localizador === 'string' && parsed.localizador.trim() ? parsed.localizador.trim().slice(0, 60) : null,
-      personas: Number.isInteger(parsed?.personas) ? parsed.personas : null,
-    })
-  } catch (error) {
-    logAnthropicError('read-booking', error)
-    res.status(502).json({ error: 'No hemos podido leer la confirmación. Puedes añadirla a mano.' })
-  }
+// (V108b, Eric) CERRADO: este camino viejo (Sonnet, sin sesión, sin pase y sin límite) ya no lee nada. Los documentos se leen por `/api/read-ticket` (V107b: sesión, pase y 10 al día).
+// Contesta un error limpio y no llama a la IA. Se queda la ruta (en vez de borrarla) para que un cliente viejo reciba un 410 claro y no un 404 ni un gasto.
+app.post('/api/read-booking', (_req, res) => {
+  res.status(410).json({ error: 'No hemos podido leer la confirmación. Puedes añadirla a mano.' })
 })
 
 

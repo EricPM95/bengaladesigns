@@ -1,5 +1,5 @@
 import { FREE_TOUR_HOURS } from './freeTourHoras'
-import type { HoraLibre } from './civitatis'
+import type { HoraLibre } from './actividadesDeLaApi'
 
 /**
  * (V69, apartado 4; Design «Free Tour Hora» H1-H3) LAS HORAS EN BOTONES de «Elige día y hora» del Free Tour y de las actividades con horas fijas. Función pura: dice, para cada hora, en qué estado se pinta.

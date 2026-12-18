@@ -98,3 +98,19 @@ export function trayectoEnLineaRecta(desde: Coordinates, hasta: Coordinates): Co
     walkMinutes: min,
   }
 }
+
+/** (V108b, Eric) Más lejos que esto (línea recta) el trayecto de antes y de después de una reserva suelta se enseña EN TRANSPORTE, no andando. */
+export const TRAYECTO_MAXIMO_A_PIE_M = 3000
+/**
+ * (V108b, Eric) Un trayecto de más de 3 km: se enseña en transporte, con el mismo aspecto que los demás («🚌 Transporte público · ~55 min» + [Rutas] + «+ Añadir»), sin la opción de andar.
+ * Si hay una línea nuestra que une los dos sitios (`findTransitOption`: metro, tranvía, bus de verdad), se enseña esa con su tiempo. Si no, un tiempo ESTIMADO y marcado con «~»
+ * (línea recta ×1,3 a 24 km/h de media más 10 min de espera: nunca se pasa por exacto). Pura (la línea la pone quien llama).
+ */
+export function trayectoEnTransporte(desde: Coordinates, hasta: Coordinates, linea: { line: string; kind: 'metro' | 'tranvia' | 'bus'; minutes: number } | null): ConnectorInfo {
+  const recta = haversineMeters(desde, hasta)
+  const estimados = Math.round((recta * 1.3) / 400) + 10
+  const opcion = linea
+    ? { mode: 'transit' as const, durationLabel: `${Math.round(linea.minutes)} min`, distanceLabel: '', minutes: Math.round(linea.minutes), line: linea.line, kind: linea.kind === 'tranvia' ? ('tram' as const) : linea.kind, lineas: [] as string[] }
+    : { mode: 'transit' as const, durationLabel: `~${estimados} min`, distanceLabel: '', minutes: estimados, estimated: true, line: 'Transporte público', kind: 'bus' as const, lineas: [] as string[] }
+  return { hasRealDisplacement: true, label: `${opcion.durationLabel} en transporte`, modeOptions: [opcion] }
+}

@@ -1,5 +1,5 @@
 import { precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { fotoGrande } from '../../../lib/fotoCivitatis'
+import { fotoGrande } from '../../../lib/fotoDeActividad'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { useEffect, useState } from 'react'
 import { useHuecoAlFinal } from '../../propuesta/BotonDePropuesta'

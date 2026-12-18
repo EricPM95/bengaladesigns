@@ -444,7 +444,7 @@ console.log('6. Lo del móvil: el interruptor, la rueda de horas y «Ya tengo mi
 {
   const carpeta = fs.mkdtempSync(path.join(os.tmpdir(), 'prueba-civitatis-'))
   const salida = path.join(carpeta, 'civ.cjs')
-  fs.writeFileSync(path.join(carpeta, 'entrada.ts'), `export { calcularCivitatisActiva, ruedaConHorasLibres, avisoDeLaHora, horaFueraDelCalendario, enlaceAlPuntoDeEncuentro, recomendarHora, diaLargoEs } from '${path.resolve('src/lib/civitatis.ts').replace(/\\/g, '/')}'\n`)
+  fs.writeFileSync(path.join(carpeta, 'entrada.ts'), `export { calcularCivitatisActiva, ruedaConHorasLibres, avisoDeLaHora, horaFueraDelCalendario, enlaceAlPuntoDeEncuentro, recomendarHora, diaLargoEs } from '${path.resolve('src/lib/actividadesDeLaApi.ts').replace(/\\/g, '/')}'\n`)
   await build({ entryPoints: [path.join(carpeta, 'entrada.ts')], outfile: salida, bundle: true, platform: 'node', format: 'cjs', logLevel: 'error', define: { 'import.meta.env': '{"DEV":false}' } })
   const M = createRequire(import.meta.url)(salida)
   const c = M.calcularCivitatisActiva
@@ -494,7 +494,7 @@ console.log('6. Lo del móvil: el interruptor, la rueda de horas y «Ya tengo mi
   const hoja = fs.readFileSync('src/components/route/reservas/AddReservationSheet.tsx', 'utf8')
   debe(hoja.includes("useHorasLibres(") && hoja.includes('aperturas') && !hoja.includes('Ya tengo mi entrada') && !hoja.includes('Esa hora no sale libre en el calendario') && hoja.includes("modo === 'reservar'") && hoja.includes('data-aviso="disponibilidad"') && hoja.includes("horasApi.estado === 'ok'"), 'hoja', 'la hoja pide las horas cada vez que se abre el selector; sin casilla «Ya tengo mi entrada» (desde «Añádela», cualquier hora; solo en modo reservar se filtran) y el aviso de disponibilidad se oculta solo con la API cubriendo el sitio')
   debe(hoja.includes('Ese día no quedan horas libres'), 'hoja', 'y el aviso del día sin plazas')
-  const hook = fs.readFileSync('src/lib/civitatis.ts', 'utf8')
+  const hook = fs.readFileSync('src/lib/actividadesDeLaApi.ts', 'utf8')
   debe(/fresco: '1'/.test(hook), 'hoja', 'el cliente pide el calendario fresco (sin la caché de una hora)')
   debe(!/qa\.civitatis/.test(hook), 'hoja', 'el cliente no lleva direcciones del servidor de pruebas')
   fs.rmSync(carpeta, { recursive: true, force: true })
@@ -521,7 +521,7 @@ console.log('7. Las claves no salen del servidor y el motor no se toca')
   // (noche 24-nov) Desde la 10S entraron ficheros que usan la palabra por dentro (importan `fotoCivitatis`, el campo `civitatis` de una entrada, comentarios) y el panel de ADMINISTRADOR (`panel/Ventas`: «Abrir el panel de Civitatis»), que no es una pantalla del viajero; los textos que ve el viajero siguen vigilados por la comprobación de «las pantallas nuevas» de abajo y la de la ficha.
   // (V104f) arrivalReturn.ts: solo el campo `traslado_civitatis` del punto y comentarios (traslado privado, pedido por Eric): ningún texto del viajero.
   // (V103h) FreeTourEnEntradas.tsx solo lee la propiedad `entrada.civitatis` (los datos del enlace): ningún texto que ve el viajero.
-  const marca = fuenteCliente.filter(([ruta, t]) => /civitatis/i.test(t) && !/lib[\\/]civitatis\.ts$|affiliateLinks|CampaignLinks|mapGeneratedRoute|mockDayDetail|vehicleRentalLinks|empezarDeCero|privacidad|types\.ts|enlaceDeTraslados|StopReservation|StopDetailSheet|DestinationDetailModal|PlaceExplorerScreen|destinationExcursions|DatosDeLaActividad|EntradaDeLaFicha|ActividadesDelSitio|AddReservationSheet|ArrivalReturnSheet|panel[\\/](api|Ventas)|ExcursionDayPage|ExcursionBloque|ExcursionsPage|TodasLasActividades|entradaEnlace|excursionesDatos|fotoCivitatis|logrosDemo_panel|paginaDestino|lib[\\/]horasDeInicio\.ts$|FreeTourEnEntradas\.tsx$|lib[\\/]arrivalReturn\.ts$/.test(ruta)) /* (V88) horasDeInicio.ts (V45/V60: las horas de inicio de la hoja «Elige día y hora») solo importa el tipo de `./civitatis` y lo nombra en comentarios: ningún texto que ve el viajero */
+  const marca = fuenteCliente.filter(([ruta, t]) => /civitatis/i.test(t) && !/lib[\\/]actividadesDeLaApi\.ts$|affiliateLinks|CampaignLinks|mapGeneratedRoute|mockDayDetail|vehicleRentalLinks|empezarDeCero|privacidad|types\.ts|enlaceDeTraslados|StopReservation|StopDetailSheet|DestinationDetailModal|PlaceExplorerScreen|destinationExcursions|DatosDeLaActividad|EntradaDeLaFicha|ActividadesDelSitio|AddReservationSheet|ArrivalReturnSheet|panel[\\/](api|Ventas)|ExcursionDayPage|ExcursionBloque|ExcursionsPage|TodasLasActividades|entradaEnlace|excursionesDatos|fotoCivitatis|fotoDeActividad|logrosDemo_panel|paginaDestino|lib[\\/]horasDeInicio\.ts$|FreeTourEnEntradas\.tsx$|lib[\\/]arrivalReturn\.ts$/.test(ruta)) /* (V88) horasDeInicio.ts (V45/V60: las horas de inicio de la hoja «Elige día y hora») solo importa el tipo de `./civitatis` y lo nombra en comentarios: ningún texto que ve el viajero */
   debe(marca.length === 0, 'marca', `ficheros nuevos del móvil que nombran a la empresa: ${marca.map(([r]) => r).join(', ')}`)
   const pantallas = fs.readFileSync('src/components/route/reservas/DatosDeLaActividad.tsx', 'utf8') + fs.readFileSync('src/components/route/reservas/ActividadesDelSitio.tsx', 'utf8')
   debe(!/Civitatis|GetYourGuide/.test(pantallas.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'marca', 'las pantallas nuevas no nombran a la empresa en ningún texto')

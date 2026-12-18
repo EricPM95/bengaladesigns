@@ -1,5 +1,5 @@
 import { precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { enlaceAlPuntoDeEncuentro } from '../../../lib/civitatis'
+import { enlaceAlPuntoDeEncuentro } from '../../../lib/actividadesDeLaApi'
 import type { DatosDeActividad } from '../../../lib/types'
 
 /**
