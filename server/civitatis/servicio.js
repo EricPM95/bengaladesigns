@@ -281,5 +281,26 @@ export function crearServicioCivitatis(opciones = {}) {
     return { opciones: opciones2, enriquecidas }
   }
 
-  return { activa, permitida, actividad, calendario, horasLibres, horasEnRango, freeTourHoras, cercaDe, buscar, buscarConNota, traslados, resolver, enriquecerEntradas, enriquecerExcursiones, cliente, cache, ajustes, horasLibresDelDia }
+  /**
+   * (18-dic) PRECALENTAR: al arrancar el servidor con la API encendida, se piden de una vez las fichas de las actividades de cada destino (las mismas de `enriquecerEntradas`), para que la primera persona que
+   * abra RESERVAS no espere ~11 s (con la caché fría: 26 fichas en Roma a 8 por segundo) viendo el Coliseo sin su píldora ni sus tarjetas. CADA CUÁNTO: UNA vez al arrancar (la caché dura 4 h); CUÁNTO BAJA: unas 26 fichas
+   * en Roma y pocas en Lanzarote (~3-10 KB cada una), solo de la API de consulta (nunca Supabase). Nunca tira el servidor: si algo falla, se queda como estaba.
+   */
+  async function precalentar(destinos = Object.keys(DESTINOS)) {
+    if (!activa) return 0
+    let pedidas = 0
+    for (const d of destinos) {
+      try {
+        const datos = datosDelDestino(d)
+        const ids = [...new Set(Object.entries(datos?.entradas ?? {}).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v))]
+        await Promise.all(ids.map((id) => actividad(id).catch(() => null)))
+        pedidas += ids.length
+      } catch {
+        /* se queda frío */
+      }
+    }
+    return pedidas
+  }
+
+  return { activa, precalentar, permitida, actividad, calendario, horasLibres, horasEnRango, freeTourHoras, cercaDe, buscar, buscarConNota, traslados, resolver, enriquecerEntradas, enriquecerExcursiones, cliente, cache, ajustes, horasLibresDelDia }
 }

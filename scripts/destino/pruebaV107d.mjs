@@ -83,7 +83,10 @@ async function parteDestino(lanza, aMano) {
       await ev(`(async () => { const s = ${R}.getState(); s.setActiveDayId(s.route.days[${di}].id); s.setMode('days'); return true })()`)
       await a.esp(2500)
       // La píldora frambuesa de entrada en la tarjeta de DÍAS de ese sitio.
-      const pildora = await ev(`(async () => { const t = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === ${JSON.stringify(sitio)} || x.textContent.startsWith(${JSON.stringify(sitio + ',')})); if (!t) return null; let c = t; for (let i = 0; i < 8 && c && !c.querySelector('[data-boton-entrada]'); i++) c = c.parentElement; const b = c?.querySelector('[data-boton-entrada]'); return b ? { estado: b.dataset.botonEntrada, fondo: getComputedStyle(b).backgroundImage } : false })()`)
+      // (18-dic) Con la API de Civitatis y el servidor recién encendido, la primera respuesta tarda ~11 s (26 fichas): la píldora y la pestaña salen cuando llegan; se espera hasta 30 s.
+      const mirarPildora = () => ev(`(async () => { const t = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === ${JSON.stringify(sitio)} || x.textContent.startsWith(${JSON.stringify(sitio + ',')})); if (!t) return null; let c = t; for (let i = 0; i < 8 && c && !c.querySelector('[data-boton-entrada]'); i++) c = c.parentElement; const b = c?.querySelector('[data-boton-entrada]'); return b ? { estado: b.dataset.botonEntrada, fondo: getComputedStyle(b).backgroundImage } : false })()`)
+      let pildora = await mirarPildora()
+      for (let k = 0; k < 30 && !pildora?.estado; k++) { await a.esp(1000); pildora = await mirarPildora() }
       debe(pildora && pildora.estado === 'falta' && /oklch|gradient/.test(pildora.fondo), `${NOM}·${clave}·pildora`, `«${sitio}» lleva la píldora frambuesa en DÍAS (${JSON.stringify(pildora)})`)
       await ev(`(async () => { const t = Array.from(document.querySelectorAll('span.font-display')).find((x) => x.textContent === ${JSON.stringify(sitio)} || x.textContent.startsWith(${JSON.stringify(sitio + ',')})); t?.click(); return true })()`)
       let abierta = false
@@ -95,8 +98,9 @@ async function parteDestino(lanza, aMano) {
       if (!abierta) continue
       await ev(`(async () => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')); b?.click(); return Boolean(b) })()`)
       let tarjetas = []
-      for (let i = 0; i < 30; i++) {
+      for (let i = 0; i < 40; i++) {
         await a.esp(700)
+        await ev(`(async () => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')); b?.click(); return Boolean(b) })()`)
         tarjetas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('[data-ficha-panel] [data-entrada-ficha]')].map((e) => ({ nombre: e.dataset.entradaFicha, oficial: Boolean(e.querySelector('[data-etiqueta-oficial]')), foto: Boolean(e.querySelector('[data-entrada-foto] img')), nota: e.querySelector('[data-nota-entrada]')?.innerText ?? null, incluye: e.querySelector('[data-incluye-oficial]')?.innerText ?? null, precio: e.querySelector('[data-precio-entrada]')?.innerText ?? null })))`))
         if (tarjetas.length) break
       }

@@ -4846,6 +4846,8 @@ const civitatis = crearServicioCivitatis({
   cache: crearCacheCivitatis({ admin: salesAdmin }),
 })
 registrarRutasCivitatis(app, civitatis)
+// (18-dic) Con la API de consulta encendida, las fichas de las actividades se piden UNA vez al arrancar (4 h de caché): la primera persona no espera ~11 s sin las entradas del Coliseo. Nunca en bucle; sin Supabase.
+if (civitatis.activa) void civitatis.precalentar().catch(() => undefined)
 // El manifiesto para instalar la web en el móvil (Tanda 8A): sale de data/marca.json (el nombre y los colores, en un solo sitio). Solo lo pide la app con el interruptor de los logros encendido.
 app.get('/api/manifest.webmanifest', (_req, res) => {
   const marca = JSON.parse(readFileSync(join(__dirname, '../data/marca.json'), 'utf8'))
