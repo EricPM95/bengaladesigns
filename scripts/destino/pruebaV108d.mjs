@@ -35,7 +35,7 @@ function partePura() {
   const u = leer(rs + 'useVerEntrada.tsx')
   debe(/DatosDeLaEntrada/.test(u) && /BloqueDelCodigo/.test(u) && !/\n\s+claro\n/.test(u), 'piezas-de-reservas', 'la ficha usa DatosDeLaEntrada y BloqueDelCodigo (sin «claro»)')
   const s = leer(rs + 'StopReservation.tsx')
-  debe(/!reservation && data\.entradas\.map/.test(s), 'sin-venta-si-reservada', 'con la entrada reservada no salen las entradas a la venta')
+  debe(/data\.entradas\.map/.test(s) && !/!reservation && data\.entradas\.map/.test(s) && /Otras formas de visitarlo/.test(s), 'venta-si-reservada', '(V109e, cambia la V108d punto 3) con la entrada reservada vuelven las de debajo, con «Otras formas de visitarlo»')
 }
 
 async function parteDestino(lanza, aMano) {
@@ -119,6 +119,7 @@ async function parteDestino(lanza, aMano) {
       return {
         hay: Boolean(t),
         ventas: p?.querySelectorAll('[data-entrada-ficha]').length ?? 0,
+        otras: (p?.querySelector('[data-otras-formas]')?.innerText ?? '').trim(),
         texto: t?.innerText.replace(/\\s+/g, ' ').trim() ?? '',
         datos: datos?.innerText.replace(/\\s+/g, ' ').trim() ?? null,
         lapices: t?.querySelectorAll('[data-lapiz]').length ?? 0,
@@ -141,7 +142,7 @@ async function parteDestino(lanza, aMano) {
     const e = `${NOM}·${clave}`
     debe(f.hay, `${e}·sale`, 'sale la tarjeta «Tu entrada» (siempre abierta, sin tocar nada)')
     if (!f.hay) return
-    debe(f.ventas === 0, `${e}·sin-entradas-a-la-venta`, `${f.ventas} tarjetas a la venta`)
+    debe(f.ventas > 0 && f.otras === 'Otras formas de visitarlo', `${e}·otras-formas-debajo`, `${f.ventas} tarjetas debajo; título «${f.otras}»`)
     debe(/^(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM) \d{1,2} (ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC) TU ENTRADA/.test(f.texto) && /9:00/.test(f.texto), `${e}·parte-de-arriba`, f.texto.slice(0, 60))
     debe(!/Tu entrada, lista/i.test(f.texto) && !f.claro, `${e}·sin-bloque-claro-viejo`, f.texto)
     debe(!f.papelera, `${e}·sin-papelera`, 'borrar solo en RESERVAS')
@@ -231,13 +232,13 @@ async function parteDestino(lanza, aMano) {
       }
       void ok
       const despues = await medir()
-      debe(despues.hay && despues.ventas === 0, `${NOM}·guardar-${con}·cambia-al-momento`, `Tu entrada: ${despues.hay}; entradas a la venta: ${despues.ventas}; ${despues.texto.slice(0, 80)}`)
+      debe(despues.hay && despues.ventas > 0 && despues.otras === 'Otras formas de visitarlo', `${NOM}·guardar-${con}·cambia-al-momento`, `Tu entrada: ${despues.hay}; entradas a la venta: ${despues.ventas}; ${despues.texto.slice(0, 80)}`)
       await foto(`guardar_${con}_despues`)
       // cerrar y volver a abrir la ficha: sigue bien
       await volver()
       await abrirFicha('completa')
       const reabierta = await medir()
-      debe(reabierta.hay && reabierta.ventas === 0, `${NOM}·guardar-${con}·reabrir`, `Tu entrada: ${reabierta.hay}; a la venta: ${reabierta.ventas}`)
+      debe(reabierta.hay && reabierta.ventas > 0, `${NOM}·guardar-${con}·reabrir`, `Tu entrada: ${reabierta.hay}; a la venta: ${reabierta.ventas}`)
       await volver()
       // borrar en RESERVAS (la papelera de la tarjeta) y volver a la ficha
       await pedir('entradas')
@@ -251,7 +252,7 @@ async function parteDestino(lanza, aMano) {
       debe(quedan === 0, `${NOM}·borrar-${con}·reserva-borrada`, `${quedan} reservas`)
       await abrirFicha('completa')
       const vuelven = await medir()
-      debe(!vuelven.hay && vuelven.ventas > 0, `${NOM}·borrar-${con}·vuelven-las-entradas`, `Tu entrada: ${vuelven.hay}; a la venta: ${vuelven.ventas}`)
+      debe(!vuelven.hay && vuelven.ventas > 0 && vuelven.otras === '', `${NOM}·borrar-${con}·vuelven-las-entradas`, `Tu entrada: ${vuelven.hay}; a la venta: ${vuelven.ventas}`)
       await volver()
     }
     /* ── RESERVAS: ninguna etiqueta «En tu ruta» en Entradas y Free Tour ── */

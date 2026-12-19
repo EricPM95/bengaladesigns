@@ -26,7 +26,9 @@ export const EDAD_MAXIMA_CLIC_MS = 10000
 /** Todos los precios que suman al presupuesto, por clave (la de cada línea del presupuesto), tal como los puso el viajero. */
 export function preciosDeEntrada(entrada: EntradaPresupuesto): Map<string, Importe> {
   const mapa = new Map<string, Importe>()
-  for (const bloque of construirPresupuesto({ ...entrada, cambio: null }).bloques) for (const linea of bloque.lineas) mapa.set(linea.id, linea.precio)
+  // (V109e §5) Al editar una entrada o excursión guardada, la reserva nueva lleva otro id pero es la MISMA (mismo tipo y mismo sitio): la clave del efecto es la del sitio, así el cambio de 400 a 500 € da UN número («+100 €») y no «+500» y «−400».
+  const estable = new Map<string, string>(entrada.reservations.map((r) => [`reserva-${r.id}`, `reserva-${r.kind}:${r.refId}`]))
+  for (const bloque of construirPresupuesto({ ...entrada, cambio: null }).bloques) for (const linea of bloque.lineas) mapa.set(estable.get(linea.id) ?? linea.id, linea.precio)
   return mapa
 }
 

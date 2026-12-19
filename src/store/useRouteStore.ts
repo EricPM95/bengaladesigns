@@ -1072,6 +1072,9 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       if (g.ok) set({ route: nueva })
       return g.ok
     }
+    // (V109e §4) Editar una reserva ya guardada SIN cambiar su día ni su hora (precio, localizador, personas, documento, notas…): se guarda y el viajero se queda donde está (sin DÍAS, sin zoom, sin barra de «colocado»). Solo el día o la hora lo enseñan como al añadirla.
+    const guardadaAntes = reservasAntesDeGuardar.find((other) => other.kind === reservation.kind && other.refId === reservation.refId)
+    const sinMoverla = Boolean(guardadaAntes) && (guardadaAntes?.dateIso ?? '') === (reservation.dateIso ?? '') && (guardadaAntes?.dayNumber ?? null) === (reservation.dayNumber ?? null) && (guardadaAntes?.time ?? '') === (reservation.time ?? '') && Boolean(guardadaAntes?.revisarHoras) === Boolean(reservation.revisarHoras)
     set((state) => ({ reservations: [...state.reservations.filter((other) => !(other.kind === reservation.kind && other.refId === reservation.refId)), reservation] }))
     // (V75) Ferry, tren, autobús y «otra» solo viven en RESERVAS (y en el presupuesto): no tocan la ruta ni piden nada al motor.
     if (reservation.kind === 'ferry' || reservation.kind === 'tren' || reservation.kind === 'bus' || reservation.kind === 'otra') return
@@ -1088,7 +1091,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       const unpinned = previous ? unpinReservedStops(conLoDevuelto, previous.id) : route
       // (V103j) Lo que se ve después: sin pase, DÍAS baja hasta la parada (y la ventana del pase, una vez); con pase, el aviso con [Deshacer] si el día se ha ordenado.
       const verLoHecho = () => {
-        if (rutaAntesDeGuardar) void import('../lib/despuesDeReservar').then((module) => module.despuesDeReservar(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
+        if (rutaAntesDeGuardar && !sinMoverla) void import('../lib/despuesDeReservar').then((module) => module.despuesDeReservar(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
       }
       // Ruta a mano (Tanda 6y): ni el motor rehace el día ni la reserva grande mueve días; la parada se queda donde la puso el viajero, con la hora de la reserva.
       if (isManualRoute(route)) {
@@ -1097,7 +1100,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
         // (La foto real del punto de encuentro del Free Tour, Tanda 6y3: solo si la parada acaba de crearse y no tiene foto.)
         if (reservation.refId === FREE_TOUR_REF) void pedirFotoDelFreeTour()
         // (V103l) Sin pase, el aviso de abajo también en una ruta a mano.
-        if (sinPaseParaColocar() && rutaAntesDeGuardar && get().route?.days.some((day) => day.stops.some((stop) => stop.reservedId === reservation.id))) {
+        if (!sinMoverla && sinPaseParaColocar() && rutaAntesDeGuardar && get().route?.days.some((day) => day.stops.some((stop) => stop.reservedId === reservation.id))) {
           void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
         }
         return
@@ -1202,7 +1205,7 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     }
     // (V103l) Sin pase, la excursión puesta en su día lleva su aviso con [Deshacer] (si moverla ya ha dejado el suyo, se queda ese).
     const conExcursion = get().route
-    if (reservation.kind === 'excursion' && rutaAntesDeGuardar && conExcursion && conExcursion !== rutaAntesDeGuardar && sinPaseParaColocar()) {
+    if (reservation.kind === 'excursion' && rutaAntesDeGuardar && conExcursion && conExcursion !== rutaAntesDeGuardar && sinPaseParaColocar() && !sinMoverla) {
       void import('../lib/despuesDeReservar').then((module) => module.avisoDeColocada(rutaAntesDeGuardar, reservasAntesDeGuardar, reservation, opciones?.alDeshacer))
     }
   },

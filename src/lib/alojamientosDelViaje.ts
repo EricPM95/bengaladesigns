@@ -127,6 +127,8 @@ export interface AvisoDeAlojamiento {
   clase: 'falta' | 'dobles' | 'fuera'
   texto: string
   boton: 'Añadir' | 'Revisar'
+  /** (V109e §6) Solo en «Tienes dos alojamientos…»: junto a [Revisar], [Ajustar] (el hotel anterior acaba cuando empieza el siguiente). */
+  ajustar?: boolean
   /** Para «Añadir»: las noches con las que se abre la ficha nueva (entrada y salida). */
   nuevo?: { entrada: string; salida: string }
   /** Para «Revisar»: el hotel que se abre con su lápiz. */
@@ -153,21 +155,38 @@ export function avisosDeAlojamiento(cuenta: CuentaDeNoches): AvisoDeAlojamiento[
   }
   if (cuenta.dobles.length > 0) {
     const un = cuenta.dobles.length === 1
-    avisos.push({ clase: 'dobles', texto: `Tienes dos alojamientos ${un ? 'la noche del' : 'las noches del'} ${listaDeDias(cuenta.dobles)}`, boton: 'Revisar' })
+    avisos.push({ clase: 'dobles', texto: `Tienes dos alojamientos ${un ? 'la noche del' : 'las noches del'} ${listaDeDias(cuenta.dobles)}`, boton: 'Revisar', ajustar: true })
   }
   for (const a of cuenta.fuera) avisos.push({ clase: 'fuera', texto: `${a.hotel.name || 'Tu alojamiento'} tiene noches fuera de tu viaje`, boton: 'Revisar', clave: a.clave })
   return avisos.slice(0, 2)
 }
 
 /**
- * Las fechas con las que se abre un alojamiento NUEVO: las primeras noches sin hotel; si no queda ninguna (o es el primero), todo el viaje.
+ * Las fechas con las que se abre un alojamiento NUEVO: las primeras noches sin hotel; si es el primero, todo el viaje; (V109e §6) si ya hay hotel y no queda ninguna noche libre, desde la mitad del viaje hasta el final.
  */
 export function fechasParaUnoNuevo(route: Route | null | undefined, lista: AlojamientoDelViaje[]): { entrada: string; salida: string } | null {
   const rango = route?.answers.dateRange
   if (!rango?.start || !rango.end) return null
   if (lista.length === 0) return { entrada: rango.start, salida: rango.end }
   const { faltan } = cuentaDeNoches(route, lista)
-  return primerTramoSeguido(faltan) ?? { entrada: rango.start, salida: rango.end }
+  const libres = primerTramoSeguido(faltan)
+  if (libres) return libres
+  const n = nochesEntre(rango.start, rango.end) ?? 0
+  return n >= 2 ? { entrada: addDaysToIso(rango.start, Math.floor(n / 2)), salida: rango.end } : { entrada: rango.start, salida: rango.end }
+}
+
+/**
+ * (V109e §6) [Ajustar]: el hotel anterior acaba cuando empieza el siguiente (salida del 1.º = entrada del 2.º). Devuelve las estancias nuevas de los hoteles que se acortan; los que no se solapan no cambian. Solo acorta, nunca alarga ni quita.
+ */
+export function ajustesDeNoches(lista: AlojamientoDelViaje[]): { clave: string; estancia: { entrada: string; salida: string } }[] {
+  const con = lista.filter((a) => a.entrada && a.salida).slice().sort((a, b) => (a.entrada as string).localeCompare(b.entrada as string))
+  const cambios: { clave: string; estancia: { entrada: string; salida: string } }[] = []
+  for (let i = 0; i < con.length - 1; i++) {
+    const a = con[i]
+    const b = con[i + 1]
+    if ((a.salida as string) > (b.entrada as string) && (b.entrada as string) > (a.entrada as string)) cambios.push({ clave: a.clave, estancia: { entrada: a.entrada as string, salida: b.entrada as string } })
+  }
+  return cambios
 }
 
 /**

@@ -97,7 +97,13 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
           Buscando entradas…
         </p>
       )}
-      {!reservation && data.entradas.map((entrada) => (
+      {/* (V109e, cambia la V108d punto 3) Con la entrada reservada, las de siempre vuelven DEBAJO de la verde, con su título pequeño, por si el viajero cambia de idea (free tour, acceso a la arena…). */}
+      {reservation && data.entradas.length > 0 && (
+        <p data-otras-formas className="mt-1 px-1" style={{ font: "600 13px 'Geist'", letterSpacing: '.02em', color: 'rgba(28,34,48,.62)' }}>
+          Otras formas de visitarlo
+        </p>
+      )}
+      {data.entradas.map((entrada) => (
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}

@@ -8,7 +8,6 @@ import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { PuertaSubirReserva, type LecturaDeLaPuerta } from './PuertaSubirReserva'
-import { BuscarVuelosEnlace } from './BuscarVuelos'
 import { useBillete } from '../../../hooks/useBillete'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
@@ -123,7 +122,6 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
           clave={claveDocumentoDeMedio(legDe(puerta).mode)}
           kicker="Llegada y vuelta"
           titulo={legDe(puerta).mode === 'avion' ? 'Tu vuelo' : legDe(puerta).mode === 'tren' ? 'Tu tren' : legDe(puerta).mode === 'bus' ? 'Tu autobús' : 'Tu barco'}
-          buscar={legDe(puerta).mode === 'avion' ? () => BuscarVuelosEnlace(route) : undefined}
           onMano={() => onMano?.(puerta)}
           leer={(archivo) => leerReserva(puerta, archivo)}
           alIrAOtroBloque={mandarAOtroBloque}

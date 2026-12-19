@@ -178,6 +178,7 @@ const D_RESERVA = 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'
 export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta, datos = 'documento', grande = false }: { hay: boolean; tipo?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir?: () => void; etiqueta?: string; datos?: string; /** (V70) El QR de HOY como el dibujo de Design: el círculo de 52 px (icono de 26) sobre la foto de la tarjeta de llegada y de vuelta. */ grande?: boolean }) {
   // (V104c §2) Sin pase (cobro encendido) el icono gris lleva un candado pequeño en vez del «+»: se ve ANTES de tocar que añadir documentos es del pase. Al tocar, la página del pase (lo hace el botón de añadir de siempre).
   const sinPase = usePaseParaDocumentos() === 'sin'
+  const destinoDelViaje = useRouteStore((st) => st.route?.destination) ?? ''
   const nombre = etiqueta ?? (hay ? (tipo === 'qr' ? 'Ver el código en grande' : 'Ver tu reserva') : tipo === 'qr' ? 'Añadir el código' : 'Añadir tu reserva')
   return (
     <button
@@ -185,6 +186,8 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
       onClick={(event) => {
         event.stopPropagation()
         if (hay) return onAbrir?.()
+        // (V109e §3) Sin pase, el primer toque abre SIEMPRE la página del pase, sin abrir ni cerrar la tarjeta (antes tocaba el botón de añadir de dentro, que no existe con la tarjeta plegada y la abría).
+        if (sinPase) return abrirAvisoPase('documento_icono', { destino: destinoDelViaje || undefined })
         let p = (event.currentTarget as HTMLElement).parentElement
         while (p) {
           const boton = p.querySelector<HTMLElement>('[data-anadir-doc]')

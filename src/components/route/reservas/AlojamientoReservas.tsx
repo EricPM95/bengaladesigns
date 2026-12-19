@@ -4,7 +4,7 @@ import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { cambiarConDeshacer, quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { estanciasDelViaje, nochesTexto, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
@@ -26,7 +26,7 @@ import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
 import { AvisoDeDocumentoDeReserva } from './BotonesDeReserva'
 import { MapaDelAlojamiento, MapaPequenoDelAlojamiento } from './MapaDelAlojamiento'
 import { reservaConDatos } from '../../../lib/reservaAlojamiento'
-import { alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
+import { ajustesDeNoches, alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
 
 /** La hoja de la zona (Tanda 6v): las zonas del destino en una rueda, como la de la hora, y [Guardar]. */
@@ -100,6 +100,17 @@ export function AlojamientoReservas({
   const cuenta = cuentaDeNoches(route, lista)
   const avisos = avisosDeAlojamiento(cuenta)
   const hayAlgo = lista.length > 0 || zonaHecha
+  // (V109e §6) [Ajustar]: el hotel anterior acaba cuando empieza el siguiente; el aviso de abajo lleva [Deshacer] (devuelve las noches como estaban).
+  const ajustarNoches = () => {
+    const cambios = ajustesDeNoches(lista)
+    if (cambios.length === 0) return
+    cambiarConDeshacer('Alojamientos ajustados', () => {
+      for (const c of cambios) {
+        const h = useRouteStore.getState().accommodationSelections[c.clave]
+        if (h) useRouteStore.getState().setAccommodationHotel(c.clave, { ...h, estancia: c.estancia })
+      }
+    })
+  }
   /** (10S9 §1) Al entrar: abierto si falta algo, cerrado si está «Listo». El viajero lo puede cerrar SIEMPRE (y abrir) con la cabecera; su gesto manda hasta que cambie lo que falta o el panel pida abrirlo. */
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
@@ -146,6 +157,11 @@ export function AlojamientoReservas({
                         >
                           {a.boton}
                         </button>
+                        {a.ajustar && (
+                          <button type="button" data-alojamiento-aviso-boton="Ajustar" onClick={ajustarNoches} className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2" style={{ color: '#B4570F' }}>
+                            Ajustar
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>

@@ -209,7 +209,7 @@ async function parteDestino(lanza, aMano) {
       const cab4 = await texto('[data-aloj-cabecera]')
       debe(/Revisa las noches/.test(cab4), `${NOM}-${P}-dobles-estado`, cab4)
       const av4 = await todos('[data-alojamiento-aviso="dobles"]')
-      debe(av4.length === 1 && /^Tienes dos alojamientos la noche del \d+ Revisar$/.test(av4[0]), `${NOM}-${P}-dobles-aviso`, JSON.stringify(av4))
+      debe(av4.length === 1 && /^Tienes dos alojamientos la noche del \d+ Revisar Ajustar$/.test(av4[0]), `${NOM}-${P}-dobles-aviso`, JSON.stringify(av4))
       await foto(`reservas_dos_la_misma_noche_${pase}`)
 
       // ------------------------------------------------------------ noches fuera del viaje
