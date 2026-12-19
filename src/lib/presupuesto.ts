@@ -182,6 +182,13 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
         const id = `aloj-${segment.dayIds[0]}`
         return delAdmin(linea(id, hotel.name, precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: segment.dayIds[0] }, segment.city), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
       }),
+    // (V109b) Los alojamientos que no son el primero (`extra:<id>`): cada uno su línea, con su precio, como los coches.
+    ...Object.entries(entrada.accommodationSelections)
+      .filter(([clave, hotel]) => clave.startsWith('extra:') && hotel)
+      .map(([clave, hotel]) => {
+        const id = `aloj-${clave}`
+        return delAdmin(linea(id, hotel.name || 'Alojamiento', precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: clave }, route.destination), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
+      }),
     // (V106c) Cada coche de alquiler es su línea: el primero con la clave de siempre («coche»), los demás «coche-2», «coche-3»…; su precio cuenta en el presupuesto como el de cualquier reserva.
     ...[entrada.rentalVehicleBooking, ...(entrada.otrosCoches ?? [])].flatMap((coche, i) => {
       if (!coche) return []

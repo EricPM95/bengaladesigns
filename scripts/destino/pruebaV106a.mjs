@@ -26,7 +26,8 @@ function partePura() {
   const eyf = leer(reservas + 'EntradasYFreeTour.tsx')
   debe(!/data-anadir-otra-reserva/.test(eyf), 'sin-boton-final-entradas', 'el botón «Añadir otra reserva» del final de «Entradas y Free Tour» ya no está')
   debe(/Añadir otra reserva/.test(leer(reservas + 'AnadirReserva.tsx')) && !/Añadir una reserva\s*<\/button>/.test(leer(reservas + 'AnadirReserva.tsx')), 'boton-general-texto', '«+ Añadir otra reserva»')
-  debe(/AVISO_PASE_TEXTOS_POR_DESTINO/.test(leer(reservas + 'AlojamientoReservas.tsx')) && /TarjetaOscuraDelPase/.test(leer(reservas + 'AlojamientoReservas.tsx')) && !/LineaDelPase/.test(leer(reservas + 'AlojamientoReservas.tsx')), 'pase-tarjeta-oscura', 'Alojamiento usa la tarjeta oscura del pase')
+  // (V109b) La tarjeta oscura del pase ya no sale al abrir el bloque: vive solo dentro de «Añadir a mano» (la hoja «Tu alojamiento»).
+  debe(!/TarjetaOscuraDelPase/.test(leer(reservas + 'AlojamientoReservas.tsx')) && /TarjetaOscuraDelPase/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')), 'pase-tarjeta-oscura', 'la tarjeta oscura del pase de Alojamiento vive solo en la hoja «Tu alojamiento»')
   const sinSuelta = ['ExcursionesReservas', 'TarjetasEntradas', 'EntradaCard', 'YaLaTienesDeLaFicha'].every((f) => /ESTILO_ANADELA/.test(leer(reservas + f + '.tsx')))
   debe(sinSuelta, 'anadela-uno-solo', 'los «Añádela» de RESERVAS usan UN estilo dorado (`ESTILO_ANADELA`)')
 }
@@ -105,8 +106,7 @@ async function parteDestino(lanza) {
     await pedir('aloj')
     await a.esp(600)
     const pase = await ev("(() => { const e = document.querySelector('[data-blk=\"aloj\"] [data-tarjeta-pase=\"alojamiento-tarjeta\"]'); return e ? { fondo: getComputedStyle(e).backgroundImage, candado: Boolean(e.querySelector('svg')), texto: e.innerText.replace(/\\s+/g, ' ').trim() } : null })()")
-    debe(pase && /Con el Pase/.test(pase.texto) && pase.candado && /gradient/.test(pase.fondo) && /rgb\(28, 34, 48\)/.test(pase.fondo), `${NOM}·pase-tarjeta-oscura`, JSON.stringify(pase))
-    await foto('04_alojamiento_pase', '[data-tarjeta-pase="alojamiento-tarjeta"]', 'center')
+    debe(pase === null, `${NOM}·pase-tarjeta-oscura`, 'al abrir el bloque de Alojamiento ya no sale la tarjeta azul noche del pase (V109b)')
 
     /* ── 4. «Añádela» dorado ── */
     await pedir('excursiones')

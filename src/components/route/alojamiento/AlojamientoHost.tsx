@@ -4,6 +4,8 @@ import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { estanciasDelViaje } from '../../../lib/tuAlojamiento'
+import { alojamientosDelViaje, esClaveExtra, fechasDelHotel, lugarDelHotel } from '../../../lib/alojamientosDelViaje'
+import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
 import { PantallaAlojamiento } from './PantallaAlojamiento'
 import { HojaTuAlojamiento } from './HojaTuAlojamiento'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
@@ -43,9 +45,16 @@ export function AlojamientoHost() {
   if (!route || (!mapa && !hoja)) return <HojaZonaDelAlojamiento />
 
   const estancias = estanciasDelViaje(route)
-  const estanciaDe = (segmentDayId: string | null) => estancias.find((estancia) => estancia.segmentDayId === segmentDayId) ?? estancias[0] ?? null
+  // (V109b) Un alojamiento que no es el primero (`extra:<id>`) no tiene estancia propia: toma la ciudad del viaje.
+  const estanciaDe = (segmentDayId: string | null) => (segmentDayId && esClaveExtra(segmentDayId) ? { segmentDayId, city: estancias[0]?.city ?? route.days[0]?.city ?? route.destination, noches: 0 } : (estancias.find((estancia) => estancia.segmentDayId === segmentDayId) ?? estancias[0] ?? null))
   const ciudadMapa = estanciaDe(mapa?.segmentDayId ?? null)?.city ?? route.days[0]?.city ?? route.destination
   const estanciaHoja = hoja ? estanciaDe(hoja.segmentDayId) : null
+  const rangoViaje = route.answers.dateRange ?? null
+  const esExtraHoja = Boolean(estanciaHoja && esClaveExtra(estanciaHoja.segmentDayId))
+  const hotelDeLaHoja = estanciaHoja ? (selections[estanciaHoja.segmentDayId] ?? null) : null
+  const lugarHoja = estanciaHoja ? lugarDelHotel(route, estanciaHoja.segmentDayId, hotelDeLaHoja) : null
+  const nochesHoja = hoja?.nuevo ?? (hotelDeLaHoja ? fechasDelHotel(hotelDeLaHoja, rangoViaje) : { entrada: rangoViaje?.start ?? null, salida: rangoViaje?.end ?? null })
+  void alojamientosDelViaje
 
   return (
     <>
@@ -57,9 +66,12 @@ export function AlojamientoHost() {
           actual={selections[estanciaHoja.segmentDayId] ?? null}
           zonas={info.zonasAlojamiento}
           zonaActual={route.accommodationZone ?? null}
-          direccionActual={route.accommodationAddress ?? null}
-          puntoActual={route.accommodationPoint ?? null}
+          direccionActual={lugarHoja?.direccion ?? null}
+          puntoActual={lugarHoja?.punto ?? null}
           conMapa
+          esExtra={esExtraHoja}
+          conNoches={Boolean(rangoViaje?.start && rangoViaje.end)}
+          estanciaInicial={nochesHoja}
           onBuscar={() => {
             const seg = estanciaHoja.segmentDayId
             cerrarHoja()
@@ -73,6 +85,19 @@ export function AlojamientoHost() {
             // (10N10) Sin nombre pero con precio: el alojamiento lleva el nombre de la zona, para no perder el precio.
             const nombreDeZona = info.zonasAlojamiento.find((z) => z.id === d.zona)?.nombre
             const hotel = hotelPuesto ?? (d.precio && nombreDeZona ? { name: nombreDeZona, precio: d.precio } : null)
+            // (V109b) El punto y la dirección de un alojamiento que no es el primero viajan dentro de él (`lugar`); los del primero, en el viaje, como siempre.
+            if (esClaveExtra(seg)) {
+              const punto = d.punto !== undefined ? d.punto : (lugarHoja?.punto ?? null)
+              const lugar = punto ? { lat: punto.lat, lng: punto.lng, direccion: (d.direccion ?? punto.direccion).slice(0, 160) } : d.direccion ? { lat: 0, lng: 0, direccion: d.direccion.slice(0, 160) } : null
+              setHotel(seg, hotel ? { ...hotel, lugar } : null)
+              if (!d.solo) {
+                setCuentasEntre(`aloj-${seg}`, d.para.length === d.todos.length ? null : d.para)
+                setPagadoPorDe(`aloj-${seg}`, d.pagado)
+              }
+              cerrarHoja()
+              cerrarMapa()
+              return
+            }
             setHotel(seg, hotel)
             // (10N11) La dirección del hotel se guarda con el viaje (solo con pase): la leen «Cómo llegar a tu alojamiento» en RESERVAS, DÍAS y HOY.
             if (d.direccion !== (route.accommodationAddress ?? null)) setDireccion(d.direccion)
@@ -97,7 +122,7 @@ export function AlojamientoHost() {
               cerrarHoja()
               return
             }
-            quitarConDeshacer('Alojamiento quitado del viaje', () => setHotel(estanciaHoja.segmentDayId, null))
+            quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(estanciaHoja.segmentDayId))
             cerrarHoja()
           }}
           onClose={cerrarHoja}

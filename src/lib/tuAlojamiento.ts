@@ -13,6 +13,10 @@ export interface TuAlojamiento {
   precio: Importe | null
   /** (10S7 §5) La reserva leída o escrita a mano: dirección, fechas, horas, teléfono y localizador. Viaja con el alojamiento y se borra con él. */
   reserva?: ReservaAlojamiento | null
+  /** (V109b) «Noches» de la ficha: de la entrada a la salida (la salida no se duerme). Sin ello valen las fechas de la reserva o las del viaje. */
+  estancia?: { entrada: string; salida: string } | null
+  /** (V109b) El punto del mapa de un alojamiento que NO es el primero (el del primero va en `route.accommodationPoint`, como siempre). */
+  lugar?: { lat: number; lng: number; direccion: string } | null
 }
 
 /** El precio del alojamiento (Importe) o null. Lee también los viajes guardados con el `totalPrice` de la 6z (un número en euros). */

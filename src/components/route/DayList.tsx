@@ -45,6 +45,7 @@ import { usePagoActivo } from '../../lib/pago'
 import { reorganizarDias, sePuedeReorganizar } from '../../lib/reorganizarDia'
 import { PiezaSegura } from '../PiezaSegura'
 import { AccommodationBlock } from './dayDetail/AccommodationBlock'
+import { alojamientosDelViaje, diaDeCadaHotel } from '../../lib/alojamientosDelViaje'
 import { VehicleBlock } from './dayDetail/VehicleBlock'
 import { diasPasados, ordenRespetaLosPasados } from '../../lib/diasPasados'
 import { useFotosPorDia } from '../../hooks/useFotosPorDia'
@@ -123,6 +124,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   const nombreDe = useNombreDeDias(route)
   const openExcursionsPage = useExcursionsStore((state) => state.openPage)
   const reservations = useRouteStore((state) => state.reservations)
+  const seleccionesDeAloj = useRouteStore((state) => state.accommodationSelections)
   const simuladaIso = useRouteStore((state) => state.dev_simulated_today_iso)
   // Durante el viaje, DÍAS se abre sola en el día de hoy y lo marca con «HOY» (Tanda 6z6). Solo al entrar (o si cambia el día de hoy): si el viajero lo cierra, se queda cerrado.
   const hoyId = diaDeHoy(route, simuladaIso)?.id ?? null
@@ -152,6 +154,9 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   // (V103d) ¿Tiene este viaje el bloque «Coche» en RESERVAS? (la misma condición que allí).
   const cocheEnReservas = esDestinoDeCoche(route.destination) && buildDestinationSegments(route.days).length <= 1 && !(esInvitado && compartido)
   const segments = buildDestinationSegments(route.days)
+  // (V109b, Design «Varios alojamientos» C) El primer hotel va arriba del todo, como siempre; cada hotel siguiente va en la lista de días, justo encima del primer día en que duerme allí. Sin «Cambias de hotel» dentro del día.
+  const hotelesDelViaje = alojamientosDelViaje(route, seleccionesDeAloj)
+  const diaDeHotel = diaDeCadaHotel(route, hotelesDelViaje)
   const stayByFirstDayId = new Map(segments.map((segment) => [segment.dayIds[0], segment]))
   const nonReturnIndex = new Map(route.days.filter((candidate) => !candidate.isReturnLeg).map((candidate, position) => [candidate.id, position]))
   const allDays = route.days.filter((candidate) => !candidate.isReturnLeg).map((candidate) => ({ id: candidate.id, dayNumber: candidate.dayNumber, city: candidate.city }))
@@ -255,12 +260,14 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         const estancia = stayByFirstDayId.get(day.id)
         const conAlojamiento = !isCamper && Boolean(estancia) && (estancia?.nights ?? 0) > 0
         const conVehiculo = index === 0 && hasRentalVehicle
+        const hotelesDeEsteDia = isCamper ? [] : hotelesDelViaje.filter((h) => h.esExtra && diaDeHotel[h.clave] === day.id)
 
         return (
           <Fragment key={day.id}>
-          {(conAlojamiento || conVehiculo) && (
+          {(conAlojamiento || conVehiculo || hotelesDeEsteDia.length > 0) && (
             <div data-bloques-del-viaje={day.id} className="ml-2.5 space-y-2">
               {conAlojamiento && <AccommodationBlock city={day.city} segmentDayId={day.id} totalNights={estancia?.nights ?? 0} onAnadir={() => { setMode('bookings'); pedirReservas('aloj') }} />}
+              {hotelesDeEsteDia.map((h) => <AccommodationBlock key={h.clave} city={day.city} segmentDayId={h.clave} totalNights={h.noches} onAnadir={() => { setMode('bookings'); pedirReservas('aloj') }} />)}
               {conVehiculo && <VehicleBlock kind={isCamper ? 'camper' : 'rental-car'} onAnadir={cocheEnReservas ? () => { setMode('bookings'); pedirReservas('coche') } : undefined} />}
             </div>
           )}

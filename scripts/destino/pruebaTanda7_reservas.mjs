@@ -181,7 +181,7 @@ console.log('3. La zona y las fechas')
   debe(info.zonasAlojamiento.length > 1, '3 texto de la zona', 'la casilla de la zona no tiene zonas que desplegar')
   ponerVersion('gratis')
   const sinPase = plano(aTexto(hojaAloj()))
-  const FRASE = 'tu ruta empieza en tu hotel, te decimos a qué hora salir cada día'
+  const FRASE = 'organizamos tus días desde donde duermes' // (V109b) la frase nueva de la tarjeta del pase
   debe(sinPase.includes('¿Dónde te alojas?') && sinPase.includes(FRASE) && sinPase.indexOf(FRASE) > sinPase.indexOf('¿Dónde te alojas?') && !/data-zonas-alojamiento/.test(hojaAloj()), '3 texto de la zona', 'sin pase: el bloque gris «¿Dónde te alojas?» debe llevar debajo la línea del pase y no la lista de zonas')
   ponerVersion('completa')
   // «Aún no lo sé» es una respuesta válida de la lista.
@@ -241,7 +241,7 @@ console.log('4. La dirección del alojamiento')
   aloj = aTexto(alojHtml)
   // (V106a) La tarjeta guardada del alojamiento entra CERRADA (`ReservaPlegable`): su dirección y [Cómo llegar a tu alojamiento] están dentro, y esta prueba pinta en el servidor (no puede tocar la flecha). Se mira en el código que, con dirección, la tarjeta pinta la dirección y el botón; la tarjeta abierta con la dirección la mira en el navegador pruebaTanda10S7_T (en pendiente de poner al día).
 const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
-  debe(/<span data-direccion-tarjeta>\{dirTexto\}<\/span>/.test(codigoAlojReservas) && /\{pago && \(elegida \|\| direccion\) && <BotonComoLlegarAlojamiento direccion=\{direccion\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
+  debe(/<span data-direccion-tarjeta>\{dirTexto\}<\/span>/.test(codigoAlojReservas) && /<BotonComoLlegarAlojamiento direccion=\{esExtra \? lugar\.direccion : direccionDelViaje\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
   debe(/data-como-llegar-alojamiento/.test(hojaAlojamiento({ direccionActual: 'Via del Corso 1, 00186 Roma' })), '4 con dirección hay botón', 'con dirección no sale el botón en la hoja «Tu alojamiento»')
   // El botón compartido.
   const enlace = enlaceComoLlegarAlojamiento('Via del Corso 1, 00186 Roma')
@@ -261,7 +261,8 @@ const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/Alojam
   // (10S) Antes: sin pase no salía ni la casilla ni el botón (ni nada). Ahora, sin pase el botón sale CERRADO (el candado con «Con el Pase…», sin enlace a Maps) y en la hoja «Tu alojamiento» solo el bloque gris con el candado: ni casilla ni enlace. Tanda 10G (24-oct) y 10N11 §2 (29-oct), Eric.
   const botonGratis = html(BotonComoLlegarAlojamiento, { direccion: 'Via del Corso 1, Roma' })
   const hojaGratis = hojaAlojamiento({ direccionActual: 'Via del Corso 1, Roma' })
-  debe(!/data-como-llegar-alojamiento|href=/.test(botonGratis) && botonGratis.includes('Cómo llegar a tu alojamiento') && !/data-alojamiento-direccion/.test(hojaGratis) && !/data-como-llegar-alojamiento/.test(hojaGratis) && /data-alojamiento-candado="direccion"/.test(hojaGratis) && !gratis.includes('Dirección de tu alojamiento') && !/data-como-llegar-alojamiento/.test(html(AlojamientoReservas, { route: tomaRuta(), info, pago: false, abierto: true, onToggle() {} })), '4 gratis', 'en la gratis sale la dirección o el enlace (debe salir solo el candado)')
+  // (V109b, Eric: la dirección es gratis) Sin pase el botón lleva su enlace y la hoja enseña la dirección y [Cómo llegar] sin candado; solo la zona sigue con candado.
+  debe(/href=/.test(botonGratis) && /data-como-llegar-alojamiento/.test(hojaGratis) && !/data-alojamiento-candado="direccion"/.test(hojaGratis) && /data-alojamiento-candado="zona"/.test(hojaGratis), '4 gratis', 'sin pase la dirección sale gratis (enlace, hoja sin candado de dirección) y la zona sigue con candado')
   ponerVersion('completa')
   // Una sola pieza construye el enlace.
   const donde = recorrer('src').filter((f) => /\.(ts|tsx)$/.test(f)).filter((f) => /accommodationAddress|direccionDelAlojamiento/.test(leer(f)))

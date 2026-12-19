@@ -9,6 +9,7 @@ import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import type { TuAlojamiento } from '../../../lib/tuAlojamiento'
+import { esClaveExtra } from '../../../lib/alojamientosDelViaje'
 import {
   direccionesDistintas,
   nochesEntre,
@@ -163,7 +164,6 @@ export function HojaReservaAlojamiento({
   localizadorActual,
   leidos,
   direccionDelViaje,
-  conPase,
   modo = 'leida',
   onGuardar,
   onClose,
@@ -203,7 +203,8 @@ export function HojaReservaAlojamiento({
     })
   // La pregunta de la dirección: solo con pase, si ya había una y la de la reserva es otra. Si la dirección es la que ya estaba guardada en la reserva (al cambiar otro dato a mano), no se vuelve a preguntar.
   const yaEstabaEnLaReserva = Boolean(reserva?.direccion) && !direccionesDistintas(c.direccion, reserva?.direccion)
-  const hayPregunta = conPase && !yaEstabaEnLaReserva && direccionesDistintas(c.direccion, direccionDelViaje)
+  // (V109b) La dirección es gratis: la pregunta de «¿cuál dejamos?» sale también sin pase.
+  const hayPregunta = !yaEstabaEnLaReserva && direccionesDistintas(c.direccion, direccionDelViaje)
   const [eleccion, setEleccion] = useState<'reserva' | 'antes' | null>(null)
   const puede = !hayPregunta || eleccion !== null
   const guardar = () => {
@@ -396,13 +397,13 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
     const privado = nueva?.localizador ?? null
     const compartida = nueva ? { ...nueva, localizador: null } : null
     useBilleteStore.getState().ponerAlojamiento(tripId, segmentDayId, privado)
-    // El hotel conserva su precio y todo lo demás; cambia el nombre (si lo hay) y la reserva.
-    setHotel(segmentDayId, { ...hotel, name: nombre || hotel.name, reserva: reservaConDatos(compartida) ? compartida : null })
-    // La dirección de «Cómo llegar» (solo con pase): se pone la de la reserva si no había otra o si el viajero lo ha elegido.
-    if (conPase && nueva?.direccion && usarDireccionDeLaReserva && nueva.direccion !== direccionDelViaje) {
+    // El hotel conserva su precio y todo lo demás; cambia el nombre (si lo hay) y la reserva. (V109b) Si la reserva trae fechas, mandan ellas: «Noches» de la ficha se borra para que no haya dos verdades.
+    setHotel(segmentDayId, { ...hotel, name: nombre || hotel.name, reserva: reservaConDatos(compartida) ? compartida : null, ...(compartida?.entrada && compartida?.salida ? { estancia: null } : {}) })
+    // La dirección de «Cómo llegar» (gratis desde la V109b): se pone la de la reserva si no había otra o si el viajero lo ha elegido. Un alojamiento que no es el primero lleva la suya dentro de su reserva.
+    if (!esClaveExtra(segmentDayId) && nueva?.direccion && usarDireccionDeLaReserva && nueva.direccion !== direccionDelViaje) {
       setDireccion(nueva.direccion)
-      // (V64 §6) La dirección leída del documento (o escrita en la hoja): ¿cae en otra zona que la elegida?
-      void revisarLaZonaDelAlojamiento({ direccion: nueva.direccion })
+      // (V64 §6) La dirección leída del documento (o escrita en la hoja): ¿cae en otra zona que la elegida? (La zona es del pase.)
+      if (conPase) void revisarLaZonaDelAlojamiento({ direccion: nueva.direccion })
     }
     setHoja(null)
   }

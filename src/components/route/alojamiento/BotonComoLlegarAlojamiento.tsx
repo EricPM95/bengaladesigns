@@ -1,9 +1,7 @@
 import { useRouteStore } from '../../../store/useRouteStore'
 import type { CSSProperties } from 'react'
 import { enlaceComoLlegarAlojamiento } from '../../../lib/direccionAlojamiento'
-import { usePagoActivo } from '../../../lib/pago'
 import { Icono } from '../../ui/Icono'
-import { Candado } from '../../pase/Candado'
 import { BOTON_ORO } from '../../ui/botonesOro'
 
 interface BotonComoLlegarAlojamientoProps {
@@ -14,23 +12,24 @@ interface BotonComoLlegarAlojamientoProps {
   direccion: string | null | undefined
   /** `completo`: botón ancho de la ficha de llegada y de HOY. `pequeno`: la línea corta (para sitios con poco espacio). Por defecto, `completo`. */
   variante?: 'completo' | 'pequeno' | 'design'
+  /** (V109b) El punto de un alojamiento que no es el primero; sin él, el del viaje. */
+  punto?: { lat: number; lng: number } | null
   className?: string
   style?: CSSProperties
 }
 
 /**
- * [Cómo llegar a tu alojamiento] (Tanda 7, de pago): abre Google Maps con la dirección que el viajero puso en RESERVAS › Alojamiento, en una pestaña nueva. Es la pieza compartida: la ficha de
+ * [Cómo llegar a tu alojamiento] (Tanda 7; desde la V109b, gratis): abre Google Maps con la dirección que el viajero puso en RESERVAS › Alojamiento, en una pestaña nueva. Es la pieza compartida: la ficha de
  * llegada, HOY (al acabar cada día y el día de llegada después de «Llegada a {punto}») y cualquier pantalla que lo necesite ponen ESTE componente, no un botón propio.
- * Solo sale de pago (`pagoActivo()`) y solo con dirección. Icono fino gris sin relleno; el texto, el de la pantalla donde esté.
+ * Sale con o sin pase, y solo con dirección. Icono fino gris sin relleno; el texto, el de la pantalla donde esté.
  */
-export function BotonComoLlegarAlojamiento({ direccion, variante = 'completo', className = '', style }: BotonComoLlegarAlojamientoProps) {
+export function BotonComoLlegarAlojamiento({ direccion, variante = 'completo', punto: puntoPropio, className = '', style }: BotonComoLlegarAlojamientoProps) {
   const ciudadDelViaje = useRouteStore((state) => state.route?.destination ?? null)
-  const punto = useRouteStore((state) => state.route?.accommodationPoint ?? null)
+  const puntoDelViaje = useRouteStore((state) => state.route?.accommodationPoint ?? null)
+  const punto = puntoPropio === undefined ? puntoDelViaje : puntoPropio
   const enlace = enlaceComoLlegarAlojamiento(direccion, ciudadDelViaje, punto)
-  const pago = usePagoActivo()
+  // (V109b §1, Eric: la dirección es gratis) Sin pase también sale: nunca más el candado aquí.
   if (!enlace) return null
-  // (Tanda 10G: sin el pase, cerrado y a la vista; Tanda 10N5: con la caja pequeña del pase, y sin pintar hasta saber si hay pase.)
-  if (!pago) return <Candado datos="como-llegar-alojamiento" titulo="Cómo llegar a tu alojamiento" texto="Con el {pase}, adaptamos tu ruta a tu alojamiento." />
   // (10S8, `Piezas/Entradas Billete` A1p/A2p) El botón azul noche con letra dorada de las tarjetas de RESERVAS.
   if (variante === 'design')
     return (

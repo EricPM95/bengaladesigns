@@ -105,3 +105,6 @@ export function textoDelAviso(clave: string, destino?: string): TextoAviso {
   const pase = destino ? `Pase ${destino}` : 'Pase'
   return { linea1: t.linea1, linea2: t.linea2.replace(/{pase}/g, pase) }
 }
+
+/** (V109b §1) La frase de la tarjeta azul noche del pase dentro de «Tu alojamiento» (la hoja de «Añadir a mano»); «{pase}» se escribe «Pase Roma» / «Pase Lanzarote» según el destino. Es la misma en todos los destinos. */
+export const TEXTO_TARJETA_PASE_ALOJAMIENTO = 'Con el {pase}, organizamos tus días desde donde duermes: la llegada, la vuelta y cada mañana.'

@@ -1,9 +1,8 @@
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { usePagoActivo } from '../../../lib/pago'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { enlaceComoLlegarAlojamiento } from '../../../lib/direccionAlojamiento'
-import { CandadoRedondo } from '../../pase/Candado'
+import { alojamientosDelViaje, esClaveExtra, lineaDeNoches, lugarDelHotel } from '../../../lib/alojamientosDelViaje'
 import { useAlojamientoDelViaje } from '../alojamiento/useAlojamientoDelViaje'
 import { ICONOS } from '../../../lib/iconos'
 
@@ -41,8 +40,17 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
   const esLaPrimera = viaje.primeraEstanciaId === segmentDayId
   const nombre = (hotelDeEstaEstancia?.name ?? '').trim() || null
   const zona = pago && esLaPrimera ? viaje.zonaNombre : null
-  const direccion = pago && esLaPrimera ? viaje.direccion : null
-  const enlace = pago && esLaPrimera ? enlaceComoLlegarAlojamiento(viaje.direccion, city, puntoGuardado) : null
+  // (V109b §1, Eric: la dirección es gratis) La dirección y la flecha de «Cómo llegar» salen con o sin pase; la ZONA sigue siendo del pase.
+  const esExtra = esClaveExtra(segmentDayId)
+  const route = useRouteStore((state) => state.route)
+  const selecciones = useRouteStore((state) => state.accommodationSelections)
+  const lugar = lugarDelHotel(route, segmentDayId, hotelDeEstaEstancia)
+  const direccion = esExtra ? lugar.direccion : esLaPrimera ? viaje.direccion : null
+  const enlace = esExtra || esLaPrimera ? enlaceComoLlegarAlojamiento(direccion, city, esExtra ? lugar.punto : puntoGuardado) : null
+  // (V109b) Con más de un hotel, cada uno dice sus noches: «Mié 23 → Jue 24 · 1 noche».
+  const lista = alojamientosDelViaje(route, selecciones)
+  const esteHotel = lista.find((a) => a.clave === segmentDayId)
+  const lineaNoches = lista.length > 1 && esteHotel ? lineaDeNoches(esteHotel.entrada, esteHotel.salida) : null
   const etiqueta = `ALOJAMIENTO · ${zonaCorta(zona ?? city).toUpperCase()}`
 
   const cama = (color: string, tamano: number) => (
@@ -115,6 +123,11 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span data-alojamiento-etiqueta style={FILA}>{etiqueta}</span>
         <span data-alojamiento-nombre style={{ font: "400 18px/1.1 'Instrument Serif',serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombre}</span>
+        {lineaNoches && (
+          <span data-alojamiento-noches-linea style={{ fontSize: 11.5, fontWeight: 600, color: '#6E5018', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {lineaNoches}
+          </span>
+        )}
         {direccion && (
           <span data-alojamiento-direccion style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'rgba(28,34,48,.55)', minWidth: 0 }}>
             {pinChico}
@@ -122,19 +135,10 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
           </span>
         )}
       </span>
-      {pago ? (
-        enlace && (
-          <a className="zona-toque" href={enlace} target="_blank" rel="noopener noreferrer" data-alojamiento-dia="ir" aria-label="Ir al alojamiento" style={botonRedondo} onClick={(e) => e.stopPropagation()}>
-            {svgIr}
-          </a>
-        )
-      ) : (
-        <span style={{ position: 'relative', flex: 'none', display: 'flex' }}>
-          <button type="button" className="zona-toque" data-alojamiento-dia="ir-candado" aria-label="Ir al alojamiento (con el Pase)" style={botonRedondo} onClick={(e) => { e.stopPropagation(); abrirAvisoPase('alojamiento') }}>
-            {svgIr}
-          </button>
-          <CandadoRedondo tamano="pequeno" esquina datos="alojamiento-ir" />
-        </span>
+      {enlace && (
+        <a className="zona-toque" href={enlace} target="_blank" rel="noopener noreferrer" data-alojamiento-dia="ir" aria-label="Cómo llegar al alojamiento" style={botonRedondo} onClick={(e) => e.stopPropagation()}>
+          {svgIr}
+        </a>
       )}
     </div>
   )

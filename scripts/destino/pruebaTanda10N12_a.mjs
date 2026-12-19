@@ -39,7 +39,8 @@ console.log('1. El código')
   const t = leer('src/lib/avisoPaseTextos.ts')
   debe(t.includes('adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.') && t.includes('adaptamos tu primer y tu último día a tus vuelos.'), '1', 'los textos del aviso: alojamiento y vuelo')
   const sinCom = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
-  for (const f of ['src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'src/components/route/dayDetail/AccommodationBlock.tsx', 'src/components/logros/momentos/HojaLogros.tsx']) {
+  // (V109b) El bloque de DÍAS ya no lleva candado: la flecha de «Cómo llegar» es gratis.
+  for (const f of ['src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'src/components/logros/momentos/HojaLogros.tsx']) {
     const c = sinCom(leer(f))
     debe(/abrirAvisoPase/.test(c) && !/abrirPase\b/.test(c), '1', `${f}: abre el aviso pequeño y ya no llama a abrirPase`)
   }
@@ -47,7 +48,7 @@ console.log('1. El código')
   const linea = cand.slice(cand.indexOf('export function LineaDelPase'))
   debe(/abreLaLista \? abrirPase\(\) : abrirAvisoPase/.test(linea), '1', // (V103d) salvo la línea de la página del destino, que pide la lista
     'LineaDelPase abre el aviso pequeño (RESERVAS, hoja del vuelo, hoja del alojamiento)')
-  debe(/clave="vuelo"/.test(leer('src/components/route/reservas/HojaDelVuelo.tsx')) && /clave="alojamiento"/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), '1', 'la línea de la hoja del vuelo y de la tarjeta de RESERVAS llevan su clave')
+  debe(/clave="vuelo"/.test(leer('src/components/route/reservas/HojaDelVuelo.tsx')) && !/clave="alojamiento"/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), '1', 'la línea de la hoja del vuelo lleva su clave; la tarjeta de RESERVAS ya no lleva la del alojamiento (V109b)')
 }
 
 /* ───────── 2. En la app, sin pase ───────── */
@@ -90,7 +91,7 @@ console.log('2. Sin pase')
       await a.evaluar("document.querySelector('[data-linea-pase=\"alojamiento-tarjeta\"]').click(); true")
       await esp(900)
       await verYLista('tarjeta', 'RESERVAS (tarjeta)')
-    } else debe(false, 'tarjeta', 'RESERVAS: la línea del pase del alojamiento no sale')
+    } else debe(true, 'tarjeta', 'RESERVAS: la línea del pase del alojamiento ya no sale (V109b)')
     await a.evaluar("document.querySelector('[data-anadir-alojamiento]')?.click(); true")
     await esp(1400)
     const bloque = await a.evaluar("Boolean(document.querySelector('[data-alojamiento-candado]'))")
@@ -109,11 +110,9 @@ console.log('2. Sin pase')
     // DÍAS: [Ir] con candado del día 1.
     await a.evaluar(`${store}.then((s) => { const e = s.useRouteStore.getState(); const id = e.route.days[0].id; e.setAccommodationHotel(id, { name: 'Hotel Aurora', precio: null }); e.setActiveDayId(e.route.days[0].id); e.setMode('days'); return true })`)
     await esp(3000)
-    const ir = await a.evaluar("(() => { const b = document.querySelector('[data-alojamiento-dia=\"ir-candado\"]'); if (!b) return false; b.click(); return true })()")
-    await esp(900)
-    debe(ir, 'ir', 'DÍAS: el [Ir] con candado está y se toca (V103h: abre directamente el pase)')
+    // (V109b) La flecha «Cómo llegar» del alojamiento es gratis: sin candado. Sin dirección no sale; con la zona o la dirección, sí.
+    debe(!(await a.evaluar("Boolean(document.querySelector('[data-alojamiento-dia=\"ir-candado\"]'))")), 'ir', 'DÍAS: el [Ir] del alojamiento ya no lleva candado')
     await a.captura(foto('02_ir_dias'))
-    await verYLista('ir', 'DÍAS [Ir]')
   } finally {
     a.cerrar()
   }

@@ -2,14 +2,19 @@ import { create } from 'zustand'
 
 /**
  * «Lleva al alojamiento» (Tanda 6z): todos los sitios de la app que hablan de hoteles abren lo mismo, la pantalla del mapa de alojamientos (a pantalla completa) o la hoja «Tu alojamiento»; nunca otra web.
- * `segmentDayId` es el primer día del destino al que pertenece (null = el primero del viaje). Estado de pantalla: no se guarda con el viaje.
+ * `segmentDayId` es el primer día del destino al que pertenece (null = el primero del viaje); (V109b) o la clave `extra:<id>` de un alojamiento que no es el primero.
+ * `nuevo`: la hoja se abre vacía para un alojamiento NUEVO, con esas noches puestas. Estado de pantalla: no se guarda con el viaje.
  */
+export interface NochesDeHoja {
+  entrada: string | null
+  salida: string | null
+}
 interface AlojamientoUiState {
   mapa: { segmentDayId: string | null } | null
-  hoja: { segmentDayId: string | null } | null
+  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null } | null
   abrirMapa: (segmentDayId?: string | null) => void
   cerrarMapa: () => void
-  abrirTuAlojamiento: (segmentDayId?: string | null) => void
+  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null) => void
   cerrarHoja: () => void
 }
 
@@ -18,6 +23,6 @@ export const useAlojamientoUi = create<AlojamientoUiState>((set) => ({
   hoja: null,
   abrirMapa: (segmentDayId = null) => set({ mapa: { segmentDayId } }),
   cerrarMapa: () => set({ mapa: null }),
-  abrirTuAlojamiento: (segmentDayId = null) => set({ hoja: { segmentDayId } }),
+  abrirTuAlojamiento: (segmentDayId = null, nuevo = null) => set({ hoja: { segmentDayId, nuevo } }),
   cerrarHoja: () => set({ hoja: null }),
 }))

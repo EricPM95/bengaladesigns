@@ -203,11 +203,8 @@ const cerrarPago = async (a) => {
   // El alojamiento: la zona, cerrada y a la vista.
   await g.evaluar("(() => { const b = document.querySelector('[data-blk=\"aloj\"] div'); if (b) b.click(); return true })()")
   await g.esp(1200)
-  debe(await g.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-linea-pase=\"alojamiento-tarjeta\"]'))"), 'gratis', '(10N11) RESERVAS: el alojamiento lleva la línea gris del pase con su candado (ya no la caja de la zona)')
-  await g.evaluar("(() => { const c = document.querySelector('[data-linea-pase=\"alojamiento-tarjeta\"]'); if (c) c.click(); return true })()")
-  await g.esp(1200)
-  // (V103h) Ya no hay hoja pequeña: el candado abre directamente la página del pase.
-  debe(await hayPago(g), 'gratis', 'al tocar la línea del pase se abre directamente la lista del pase')
+  // (V109b, Eric) El bloque de Alojamiento ya no lleva la línea gris del pase: la tarjeta del pase vive solo dentro de «Añadir a mano».
+  debe(!(await g.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-linea-pase=\"alojamiento-tarjeta\"], [data-blk=\"aloj\"] [data-tarjeta-pase=\"alojamiento-tarjeta\"]'))")), 'gratis', '(V109b) RESERVAS: el alojamiento ya no lleva la línea gris del pase')
   await cerrarPago(g)
   // DÍAS: la barra de llegada con [+ Vuelo] abierto y el ajuste cerrado.
   await g.evaluar(`${store}.then((s) => { s.setActiveDayId(s.route.days[0].id); s.setMode('days'); return true })`)

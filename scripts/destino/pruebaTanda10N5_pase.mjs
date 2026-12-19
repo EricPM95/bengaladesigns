@@ -41,7 +41,8 @@ if (toca('codigo')) {
   }
   recorre('src')
   // (V103h) La pestaña «Logros» de la ficha es nueva y ya no usa la caja del pase (candado directo a la página del pase): quedan tres sitios.
-  debe(usos.length >= 3, 'caja', `la caja del pase está en ${usos.length} sitios`)
+  // (V109b) El alojamiento ya no usa la caja del pase al abrir el bloque (vive solo dentro de «Añadir a mano»): quedan menos sitios.
+  debe(usos.length >= 1, 'caja', `la caja del pase está en ${usos.length} sitios`)
   for (const [p, u] of usos) debe(/titulo=/.test(u) && /\{pase\}/.test(u), 'caja', `${p}: la caja lleva título y la frase con «Pase {destino}»`)
   debe(usos.every(([, u]) => !/cerca de donde duermes|empieza cerca/.test(u)), 'textos', 'ninguna caja dice que cada día empieza cerca del alojamiento')
   // Los textos verdad.
@@ -111,7 +112,7 @@ if (toca('cajas')) {
     // (10N11 §2) RESERVAS › Alojamiento ya no lleva la caja del pase: lleva la línea gris con su candado redondo.
     let c = await g.evaluar(MIDE_CAJA('[data-candado="alojamiento-zona"]'))
     debe(!c, 'caja', '(10N11) RESERVAS › Alojamiento: ya NO hay la caja «¿En qué zona te alojas?»')
-    debe(await g.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-linea-pase=\"alojamiento-tarjeta\"]'))"), 'caja', '(10N11) RESERVAS › Alojamiento: la línea gris con el candado')
+    debe(!(await g.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-linea-pase=\"alojamiento-tarjeta\"], [data-blk=\"aloj\"] [data-tarjeta-pase=\"alojamiento-tarjeta\"]'))")), 'caja', '(V109b) RESERVAS › Alojamiento: ya no sale la tarjeta del pase al abrir el bloque')
     await g.captura(foto('caja_reservas_alojamiento'))
     // RESERVAS · Llegada y vuelta, con el vuelo guardado
     await g.evaluar(`${store}.then((s) => { const e = s.useRouteStore.getState(); e.setArrivalFlightTime('15:40'); e.setDepartureFlightTime('18:20'); return true })`)
@@ -212,10 +213,12 @@ if (toca('pendiente')) {
         // Al llegar la respuesta, la caja aparece sola (sin que nadie toque nada).
         let aparece = false
         for (let i = 0; i < 12 && !aparece; i++) {
-          aparece = (await a.evaluar("document.querySelectorAll('[data-caja-pase], [data-linea-pase]').length")) > 0
+          aparece = (await a.evaluar("document.querySelectorAll('[data-caja-pase], [data-linea-pase], [data-bloqueado-pase], [data-candado], [data-tarjeta-pase]').length")) > 0
           if (!aparece) await a.esp(400)
         }
-        debe(aparece, 'repinta', 'sin pase: al llegar la respuesta la caja del pase aparece sola')
+        // (V109b) El bloque de Alojamiento ya no pinta la tarjeta del pase: si no sale otra caja o candado, el bloque tiene que seguir enseñando su botón de añadir.
+        const sigue = await a.evaluar("Boolean(document.querySelector('[data-blk=\"aloj\"] [data-anadir-alojamiento], [data-blk=\"aloj\"] [data-alojamiento-franja]'))")
+        debe(aparece || sigue, 'repinta', 'sin pase: al llegar la respuesta la caja del pase aparece sola (o el bloque de Alojamiento sigue en pie)')
         await a.captura(foto('pendiente_sin_repintado'))
       } else {
         await a.esp(1500)

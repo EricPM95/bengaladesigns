@@ -191,6 +191,7 @@ function HojaAlojamientoParaVarios({ actual, ciudad, noches, yoId, onGuardar, on
       noches={noches}
       actual={actual ? { name: actual.name, precio: actual.precio ?? precioDeAlojamiento(null) } : null}
       para={actual?.para ?? null}
+      sinDireccion
       onClose={onClose}
       textoGuardar="Guardar el alojamiento"
       onGuardar={(h, d) => h && onGuardar({ name: h.name, precio: h.precio }, d.para.length > 0 ? d.para : yoId ? [yoId] : [])}

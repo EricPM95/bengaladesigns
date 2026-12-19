@@ -5,7 +5,11 @@ import { HojaAbajo } from '../reservas/HojaAbajo'
 import { EliminarTexto } from '../reservas/BloqueReservas'
 import { ConHojaDeEliminar } from '../reservas/BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
-import { precioDeAlojamiento, type TuAlojamiento } from '../../../lib/tuAlojamiento'
+import { precioDeAlojamiento, nochesTexto, type TuAlojamiento } from '../../../lib/tuAlojamiento'
+import { TEXTO_TARJETA_PASE_ALOJAMIENTO } from '../../../lib/avisoPaseTextos'
+import { DateField } from '../../ui/DateField'
+import { addDaysToIso } from '../../../lib/dateRange'
+import { nochesEntre } from '../../../lib/reservaAlojamiento'
 import { Icono } from '../../ui/Icono'
 import { useDineroDeReserva } from '../reservas/DineroDeReserva'
 import type { Importe } from '../../../lib/dinero'
@@ -67,7 +71,6 @@ export function HojaTuAlojamiento({
   zonaActual = null,
   direccionActual = null,
   puntoActual = null,
-  conMapa = false,
   para = null,
   pagado = null,
   onGuardar,
@@ -75,6 +78,10 @@ export function HojaTuAlojamiento({
   onBuscar,
   onClose,
   textoGuardar = 'Guardar el alojamiento',
+  estanciaInicial = null,
+  conNoches = false,
+  esExtra = false,
+  sinDireccion = false,
 }: {
   ciudad?: string
   noches?: number
@@ -84,7 +91,7 @@ export function HojaTuAlojamiento({
   direccionActual?: string | null
   /** (V45) El punto del alojamiento ya puesto en el mapa. */
   puntoActual?: PuntoAlojamiento | null
-  /** (V45) Con `true` sale [Pon tu alojamiento en el mapa] (solo con pase: la dirección es del pase). */
+  /** (V45; desde la V109b no hace falta: el mapa sale siempre, con o sin pase) */
   conMapa?: boolean
   para?: readonly string[] | null
   pagado?: readonly string[] | null
@@ -94,6 +101,14 @@ export function HojaTuAlojamiento({
   onBuscar?: () => void
   onClose: () => void
   textoGuardar?: string
+  /** (V109b) Las noches con las que se abre la ficha (las del hotel, o las que faltan si es nuevo). */
+  estanciaInicial?: { entrada: string | null; salida: string | null } | null
+  /** (V109b) Sale el campo «Noches» (solo si el viaje tiene fechas). */
+  conNoches?: boolean
+  /** (V109b) Un alojamiento que no es el primero: la zona es del viaje y no se elige aquí. */
+  esExtra?: boolean
+  /** (V109b) La hoja del invitado (lo suyo): no guarda dirección ni punto, así que no los pide. */
+  sinDireccion?: boolean
 }) {
   const estadoPase = usePasePintable()
   const conPase = estadoPase === 'con'
@@ -118,27 +133,33 @@ export function HojaTuAlojamiento({
     busquedaDir.limpiar()
   }
   const [desplegada, setDesplegada] = useState(false)
+  const [entrada, setEntrada] = useState(estanciaInicial?.entrada ?? '')
+  const [salida, setSalida] = useState(estanciaInicial?.salida ?? '')
+  const [nochesTocadas, setNochesTocadas] = useState(false)
+  const nochesElegidas = nochesEntre(entrada || null, salida || null)
   const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true, pagadoTodos: true })
   const nombreLimpio = nombre.trim()
   const direccionLimpia = direccion.trim()
-  const puede = Boolean(nombreLimpio) || (conPase && conZonas && Boolean(zona))
+  const puede = Boolean(nombreLimpio) || (conPase && !esExtra && conZonas && Boolean(zona))
   const todos = zonas.some((z) => z.id === 'nose') ? zonas : [...zonas, { id: 'nose', nombre: 'Aún no lo sé', sub: 'Lo elegiré más tarde' }]
   const elegida = todos.find((z) => z.id === zona) ?? null
   const guardar = () => {
     if (!puede) return
     // (10S7 §5) La reserva del hotel (A2) se conserva al guardar «Tu alojamiento»: solo cambian el nombre y el precio.
-    const hotel = nombreLimpio ? { name: nombreLimpio, precio: dinero.precio.importe, ...(actual?.reserva ? { reserva: actual.reserva } : {}) } : null
+    // (V109b) Se conserva todo lo del hotel (reserva, punto propio…); «Noches» solo se guarda si el viajero lo ha tocado (o ya había): por defecto, todo el viaje.
+    const estancia = conNoches && entrada && salida && (nochesTocadas || actual?.estancia || (esExtra && !actual)) ? { entrada, salida } : (actual?.estancia ?? null)
+    const hotel = nombreLimpio ? { ...(actual ?? {}), name: nombreLimpio, precio: dinero.precio.importe, ...(estancia ? { estancia } : {}) } : null
     const total = dinero.precio.importe
     onGuardar(hotel, {
-      // Sin pase no se toca ni la zona ni la dirección (se conservan las que hubiera).
-      zona: conPase ? zona : zonaActual,
-      direccion: conPase ? (direccionLimpia || null) : direccionActual,
+      // Sin pase no se toca la zona (la dirección sí: es gratis desde la V109b).
+      zona: conPase && !esExtra ? zona : zonaActual,
+      direccion: direccionLimpia || null,
       para: dinero.paraIds,
       pagado: dinero.paraIds.length > 1 && total ? dinero.pagadoIds : null,
       solo: dinero.solo,
       todos: dinero.gente.map((p) => p.id),
       precio: total,
-      punto: conPase && conMapa && puntoTocado ? punto : undefined,
+      punto: puntoTocado ? punto : undefined,
     })
   }
 
@@ -200,6 +221,49 @@ export function HojaTuAlojamiento({
         <span style={ETIQUETA}>Nombre del hotel</span>
         <input value={nombre} onChange={(event) => setNombre(event.target.value)} maxLength={80} placeholder="Escribe el nombre" autoComplete="off" data-alojamiento-nombre className="w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text/35" />
       </label>
+      {conNoches && (
+        <div className="mt-3 flex flex-col gap-[7px]" data-alojamiento-noches>
+          {/* (V109b, Design «Varios alojamientos» A) «Noches»: Entrada → Salida, dos cajas como las fechas del coche, y la pastilla «2 NOCHES». Por defecto, todo el viaje. La salida no se duerme. */}
+          <span className="flex items-center justify-between gap-2">
+            <span style={{ font: "700 14.5px 'Geist'" }}>Noches</span>
+            {nochesElegidas ? (
+              <span data-alojamiento-noches-pastilla className="rounded-full px-2.5 py-1" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', background: 'rgba(181,138,46,.16)', color: '#6E5018' }}>
+                {nochesTexto(nochesElegidas).toUpperCase()}
+              </span>
+            ) : null}
+          </span>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1" data-alojamiento-noches-campo="entrada">
+              <DateField
+                value={entrada}
+                onChange={(v) => {
+                  setEntrada(v)
+                  setNochesTocadas(true)
+                  // La salida siempre es posterior a la entrada: si no lo es, pasa al día siguiente.
+                  if (!salida || salida <= v) setSalida(addDaysToIso(v, 1))
+                }}
+                title="Día de entrada"
+                placeholder="Entrada"
+                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border border-text/15 bg-white px-3.5 text-left text-[15px] font-semibold"
+              />
+            </div>
+            <span aria-hidden="true" style={{ color: '#B58A2E', font: "600 16px 'Geist'" }}>→</span>
+            <div className="min-w-0 flex-1" data-alojamiento-noches-campo="salida">
+              <DateField
+                value={salida}
+                onChange={(v) => {
+                  setSalida(v)
+                  setNochesTocadas(true)
+                }}
+                title="Día de salida"
+                placeholder="Salida"
+                min={entrada ? addDaysToIso(entrada, 1) : undefined}
+                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border border-text/15 bg-white px-3.5 text-left text-[15px] font-semibold"
+              />
+            </div>
+          </div>
+        </div>
+      )}
       {onBuscar && (
         <button type="button" onClick={onBuscar} data-alojamiento-buscar className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-transparent text-[14.5px] font-semibold transition-transform active:scale-[.98]" style={{ border: '1.5px solid #B58A2E', color: '#6F4E37' }}>
           <Icono nombre="lupa" size={15} />
@@ -207,77 +271,70 @@ export function HojaTuAlojamiento({
         </button>
       )}
 
-      {sinPase && (
-        <div className="mt-3 flex flex-col gap-3" data-alojamiento-sin-pase>
-          <CasillaConCandado rotulo="¿Dónde te alojas?" ejemplo="Elige tu zona" dato="zona" />
-          <CasillaConCandado rotulo="Dirección del hotel" ejemplo="Escribe la dirección" dato="direccion" />
-          <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-hoja" texto="Con el {pase}, tu ruta empieza en tu hotel, te decimos a qué hora salir cada día y podrás volver a tu alojamiento en un toque." />
-        </div>
-      )}
-
-      {conPase && (
-        <div className="mt-5 flex flex-col gap-3" data-alojamiento-con-pase>
-          {conZonas && (
-            <div className="flex flex-col gap-2.5" data-zonas-alojamiento>
-              <button type="button" aria-expanded={desplegada} data-zona-desplegable onClick={() => setDesplegada((d) => !d)} className={CASILLA}>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span style={ETIQUETA}>¿Dónde te alojas?</span>
-                  <span className={`text-[15px] ${elegida ? 'font-semibold text-text' : 'text-text/35'}`} data-zona-elegida>
-                    {elegida ? elegida.nombre : 'Elige tu zona'}
-                  </span>
+      <div className="mt-5 flex flex-col gap-3" data-alojamiento-con-pase={conPase ? '' : undefined} data-alojamiento-sin-pase={sinPase ? '' : undefined}>
+        {/* (V109b §1, Eric: la dirección es gratis) La dirección y el mapa salen con o sin pase, sin candado. La ZONA sigue siendo del pase (es lo que organiza los días): sin pase, la casilla con candado. */}
+        {!esExtra && sinPase && <CasillaConCandado rotulo="¿Dónde te alojas?" ejemplo="Elige tu zona" dato="zona" />}
+        {!esExtra && conPase && conZonas && (
+          <div className="flex flex-col gap-2.5" data-zonas-alojamiento>
+            <button type="button" aria-expanded={desplegada} data-zona-desplegable onClick={() => setDesplegada((d) => !d)} className={CASILLA}>
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span style={ETIQUETA}>¿Dónde te alojas?</span>
+                <span className={`text-[15px] ${elegida ? 'font-semibold text-text' : 'text-text/35'}`} data-zona-elegida>
+                  {elegida ? elegida.nombre : 'Elige tu zona'}
                 </span>
-                <Icono nombre="abajo" size={16} style={{ color: '#8A8F98', transform: desplegada ? 'rotate(180deg)' : undefined }} />
-              </button>
-              {desplegada && (
-                <div className="flex flex-col gap-2.5" data-zonas-abiertas data-zonas-lista>
-                  {todos.map((z) =>
-                    tarjetaZona(z, () => {
-                      setZona(z.id)
-                      setDesplegada(false)
-                    }),
-                  )}
-                </div>
-              )}
-            </div>
+              </span>
+              <Icono nombre="abajo" size={16} style={{ color: '#8A8F98', transform: desplegada ? 'rotate(180deg)' : undefined }} />
+            </button>
+            {desplegada && (
+              <div className="flex flex-col gap-2.5" data-zonas-abiertas data-zonas-lista>
+                {todos.map((z) =>
+                  tarjetaZona(z, () => {
+                    setZona(z.id)
+                    setDesplegada(false)
+                  }),
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {!sinDireccion && (
+        <div className="flex flex-col gap-[7px]" data-alojamiento-punto-bloque>
+          <span style={{ font: "700 14.5px 'Geist'" }}>Dirección</span>
+          {punto ? (
+            <MapaPequenoDelAlojamiento punto={punto} onCambiar={() => setMapaAbierto(true)} />
+          ) : (
+            <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-bold transition-transform active:scale-[.98]" style={BOTON_CLARO /* (V100c, Eric) en claro: el dorado de la hoja es [Guardar el alojamiento] */}>
+              <Icono nombre="ubicacion" size={17} />
+              Pon tu alojamiento en el mapa
+            </button>
           )}
-          {conMapa && (
-            <div className="flex flex-col gap-[7px]" data-alojamiento-punto-bloque>
-              <span style={{ font: "700 14.5px 'Geist'" }}>Dirección</span>
-              {punto ? (
-                <MapaPequenoDelAlojamiento punto={punto} onCambiar={() => setMapaAbierto(true)} />
-              ) : (
-                <button type="button" onClick={() => setMapaAbierto(true)} data-alojamiento-poner-en-mapa className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] text-[15px] font-bold transition-transform active:scale-[.98]" style={BOTON_CLARO /* (V100c, Eric) en claro: el dorado de la hoja es [Guardar el alojamiento] */}>
-                  <Icono nombre="ubicacion" size={17} />
-                  Pon tu alojamiento en el mapa
-                </button>
-              )}
-            </div>
-          )}
-          {!punto && (
-            <label className="flex flex-col gap-1.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5">
-              <span style={ETIQUETA}>{conMapa ? 'O escribe la dirección' : 'Dirección del hotel'}</span>
-              <input value={direccion} onChange={(event) => {
-                  setDireccion(event.target.value)
-                  if (conMapa) setConsultaDir(event.target.value)
-                }} maxLength={160} placeholder="Escribe la dirección" autoComplete="street-address" data-alojamiento-direccion className="w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text/35" />
-            </label>
-          )}
-          {!punto && conMapa && <ListaDeSugerencias resultados={busquedaDir.resultados} buscando={busquedaDir.buscando} sinResultados={busquedaDir.sinResultados} ciudad={route?.destination ?? ''} onElegir={elegirSugerencia} />}
-          {mapaAbierto && (
-            <MapaDelAlojamiento
-              inicial={punto}
-              onVolver={() => setMapaAbierto(false)}
-              onElegido={(p) => {
-                setPunto(p)
-                setPuntoTocado(true)
-                setDireccion(p.direccion)
-                setMapaAbierto(false)
-              }}
-            />
-          )}
-          {direccionLimpia && <BotonComoLlegarAlojamiento direccion={direccionLimpia} />}
         </div>
-      )}
+        )}
+        {!sinDireccion && !punto && (
+          <label className="flex flex-col gap-1.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5">
+            <span style={ETIQUETA}>O escribe la dirección</span>
+            <input value={direccion} onChange={(event) => {
+                setDireccion(event.target.value)
+                setConsultaDir(event.target.value)
+              }} maxLength={160} placeholder="Escribe la dirección" autoComplete="street-address" data-alojamiento-direccion className="w-full bg-transparent text-[15px] text-text outline-none placeholder:text-text/35" />
+          </label>
+        )}
+        {!sinDireccion && !punto && <ListaDeSugerencias resultados={busquedaDir.resultados} buscando={busquedaDir.buscando} sinResultados={busquedaDir.sinResultados} ciudad={route?.destination ?? ''} onElegir={elegirSugerencia} />}
+        {!sinDireccion && mapaAbierto && (
+          <MapaDelAlojamiento
+            inicial={punto}
+            onVolver={() => setMapaAbierto(false)}
+            onElegido={(p) => {
+              setPunto(p)
+              setPuntoTocado(true)
+              setDireccion(p.direccion)
+              setMapaAbierto(false)
+            }}
+          />
+        )}
+        {!sinDireccion && direccionLimpia && <BotonComoLlegarAlojamiento direccion={direccionLimpia} punto={esExtra ? punto : undefined} />}
+        {sinPase && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-hoja" texto={TEXTO_TARJETA_PASE_ALOJAMIENTO} />}
+      </div>
 
       <div className="mt-6 flex flex-col gap-5" data-alojamiento-dinero>
         {dinero.bloque('alojamiento')}

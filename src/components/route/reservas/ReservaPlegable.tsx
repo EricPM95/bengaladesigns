@@ -32,6 +32,7 @@ export function ReservaPlegable({
   icono,
   nombre,
   linea,
+  franja,
   iconos,
   siempre,
   pie,
@@ -49,6 +50,8 @@ export function ReservaPlegable({
   nombre: string
   /** «Lun 21 · 11:15» (con el reloj delante). */
   linea: string | null
+  /** (V109b) Sustituye a la línea con el reloj: la franja amarilla de fechas y la pastilla de noches del alojamiento («21 → 23 dic» · «2 noches»). */
+  franja?: ReactNode
   /** Los tres iconos: QR, lápiz y papelera. Con función, recibe `abrir` (abre la tarjeta): el QR gris «+» de una tarjeta cerrada la abre, porque su botón «Sube…» está dentro. */
   iconos: ReactNode | ((abrir: () => void) => ReactNode)
   siempre?: ReactNode
@@ -77,7 +80,8 @@ export function ReservaPlegable({
             <span className="-mr-2.5 -mt-1.5 flex flex-none items-center">{typeof iconos === 'function' ? iconos(() => setAbierta(true)) : iconos}</span>
           </div>
           <div className="mt-auto flex items-center justify-between gap-2">
-            {linea && (
+            {franja ? <span data-reserva-linea className="flex min-w-0 flex-wrap items-center gap-1.5">{franja}</span> : null}
+            {!franja && linea && (
               <span data-reserva-linea className="flex min-w-0 items-center gap-1.5" style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.04em', color: '#6F4E37' }}>
                 <Icono nombre="reloj" size={13} style={{ color: '#B58A2E' }} />
                 <span className="truncate">{linea}</span>

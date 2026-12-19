@@ -250,8 +250,9 @@ async function parteNavegador(lanza) {
     await sinPase(true)
     await abrirAloj()
     const hoja = await t('[role=dialog]')
-    debe((await hay('[data-alojamiento-candado="zona"]')) && (await hay('[data-alojamiento-candado="direccion"]')) && /¿Dónde te alojas\?/i.test(hoja) && /Dirección del hotel/i.test(hoja), `${NOM}·aloj-candados`, 'sin pase: zona y dirección como casillas con candado')
-    debe((await t('[data-tarjeta-pase="alojamiento-hoja"]')) === `Con el Pase ${destino}, tu ruta empieza en tu hotel, te decimos a qué hora salir cada día y podrás volver a tu alojamiento en un toque.`, `${NOM}·aloj-frase`, await t('[data-tarjeta-pase="alojamiento-hoja"]'))
+    // (V109b, Eric: la dirección es gratis) Sin pase: la zona sigue con su candado; la dirección (mapa y caja) sale sin candado.
+    debe((await hay('[data-alojamiento-candado="zona"]')) && !(await hay('[data-alojamiento-candado="direccion"]')) && /¿Dónde te alojas\?/i.test(hoja) && (await hay('[data-alojamiento-poner-en-mapa]')), `${NOM}·aloj-candados`, 'sin pase: la zona con candado y la dirección gratis (mapa y caja, sin candado)')
+    debe((await t('[data-tarjeta-pase="alojamiento-hoja"]')) === `Con el Pase ${destino}, organizamos tus días desde donde duermes: la llegada, la vuelta y cada mañana.`, `${NOM}·aloj-frase`, await t('[data-tarjeta-pase="alojamiento-hoja"]'))
     debe((await dorados()) === 1, `${NOM}·aloj-un-dorado`, `dorados: ${await dorados()}`)
     await foto('01_alojamiento_sin_pase')
     await cerrarHoja()

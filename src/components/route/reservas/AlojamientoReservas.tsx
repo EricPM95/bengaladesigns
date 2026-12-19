@@ -6,16 +6,13 @@ import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
-import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
+import { estanciasDelViaje, nochesTexto, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro, CajaDeDato, FilaIcono, ParaQuienDesign, RejillaDeDatos } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
 import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
-import { fechaCorta } from '../../../lib/nombreDeDia'
 import { Icono } from '../../ui/Icono'
-import { TarjetaOscuraDelPase } from '../../pase/TarjetaOscuraDelPase'
-import { AVISO_PASE_TEXTOS_POR_DESTINO } from '../../../lib/avisoPaseTextos'
 import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
@@ -28,7 +25,9 @@ import { ReservaDelAlojamiento } from './ReservaDelAlojamiento'
 import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
 import { AvisoDeDocumentoDeReserva } from './BotonesDeReserva'
 import { MapaDelAlojamiento, MapaPequenoDelAlojamiento } from './MapaDelAlojamiento'
-import { nochesEntre, reservaConDatos } from '../../../lib/reservaAlojamiento'
+import { reservaConDatos } from '../../../lib/reservaAlojamiento'
+import { alojamientosDelViaje, avisosDeAlojamiento, cuentaDeNoches, fechasCortas, fechasDelHotel, fechasParaUnoNuevo, lugarDelHotel, nochesDeFechas, nuevaClaveExtra, type AlojamientoDelViaje } from '../../../lib/alojamientosDelViaje'
+import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
 
 /** La hoja de la zona (Tanda 6v): las zonas del destino en una rueda, como la de la hora, y [Guardar]. */
 export function HojaZona({ zonas, actual, onGuardar, onClose }: { zonas: DestinationExcursions['zonasAlojamiento']; actual: string | null; onGuardar: (id: string) => void; onClose: () => void }) {
@@ -84,192 +83,75 @@ export function AlojamientoReservas({
   useMonedaViajero() // (10N7) se repinta al cambiar la moneda
   const zona = useRouteStore((state) => state.route?.accommodationZone ?? null)
   const direccion = useRouteStore((state) => state.route?.accommodationAddress ?? null)
-  const setHotel = useRouteStore((state) => state.setAccommodationHotel)
-  // (V45, M3) El punto del alojamiento puesto en el mapa: sale el mapa pequeño con la dirección y [Cambiar].
-  const punto = useRouteStore((state) => state.route?.accommodationPoint ?? null)
-  const setPunto = useRouteStore((state) => state.setAccommodationPoint)
-  const setDireccionRuta = useRouteStore((state) => state.setAccommodationAddress)
-  const [cambiandoPunto, setCambiandoPunto] = useState(false)
+  const selections = useRouteStore((state) => state.accommodationSelections)
   const abrirMapa = useAlojamientoUi((state) => state.abrirMapa)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
-  // (V107b) La puerta «Subir reserva» del alojamiento: se abre con [Añadir mi alojamiento] o con «+ Añadir otra reserva › Alojamiento». [Añadir a mano] abre la hoja «Tu alojamiento» de siempre. Con la reserva ya puesta, «Añadir otra reserva › Alojamiento» abre «Tu alojamiento» como antes.
+  // (V107b) La puerta «Subir reserva» del alojamiento: se abre con [Añadir mi alojamiento] o con «+ Añadir otra reserva › Alojamiento» (cuando aún no hay ninguno). [Añadir a mano] abre la hoja «Tu alojamiento» de siempre.
+  // (V109b) Con un alojamiento ya puesto, «+ Añadir otra reserva › Alojamiento» abre una ficha VACÍA de otro alojamiento (con las noches que faltan).
   const [puertaAloj, setPuertaAloj] = useState(false)
   const puertaPedida = useSubirReservaStore((state) => state.puertaPedida)
-  const grupoLoSuyo = useLoSuyo((s) => s.grupo)
-  const g = useEntradasDelGrupo()
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
-  // (V106a §3) La línea del pase, en la tarjeta oscura con candado; con el texto propio del destino si lo tiene (Lanzarote).
-  const textoPaseAlojamiento = AVISO_PASE_TEXTOS_POR_DESTINO[route.destination]?.alojamiento?.linea2 ?? 'Con el {pase}, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.'
   const estancia = estanciasDelViaje(route)[0] ?? null
   const segmentDayId = estancia?.segmentDayId ?? route.days[0]?.id ?? ''
-  const hotel = useRouteStore((state) => state.accommodationSelections[segmentDayId]) ?? null
   const zonas = info.zonasAlojamiento
   const elegida = zonas.find((candidate) => candidate.id === zona) ?? null
   const zonaHecha = alojamientoHecho(elegida?.id)
-  const precio = precioDeAlojamiento(hotel)
-
-  const hayAlgo = Boolean(hotel) || zonaHecha
+  const rango = route.answers.dateRange
+  const lista = alojamientosDelViaje(route, selections)
+  const cuenta = cuentaDeNoches(route, lista)
+  const avisos = avisosDeAlojamiento(cuenta)
+  const hayAlgo = lista.length > 0 || zonaHecha
   /** (10S9 §1) Al entrar: abierto si falta algo, cerrado si está «Listo». El viajero lo puede cerrar SIEMPRE (y abrir) con la cabecera; su gesto manda hasta que cambie lo que falta o el panel pida abrirlo. */
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
   const desplegado = desplegadoUsuario ?? abierto // (10S10 §5) cerrado al entrar siempre
   const alternarBloque = () => setDesplegadoUsuario(!desplegado)
-  const nombreHotel = hotel?.name && !(pago && elegida && hotel.name === elegida.nombre) ? hotel.name : null
-  const rango = route.answers.dateRange
-
-  // (10S7 §5) Con la reserva del hotel (A2) las filas ya dicen la dirección, las fechas y las noches: no se repiten las de la ruta.
-  const conReserva = reservaConDatos(hotel?.reserva)
   useEffect(() => {
     if (puertaPedida?.bloque !== 'alojamiento') return
     useSubirReservaStore.getState().limpiarPuerta()
-    if (conReserva) abrirTuAlojamiento(segmentDayId)
-    else {
-      setDesplegadoUsuario(true)
-      setPuertaAloj(true)
-    }
+    setDesplegadoUsuario(true)
+    if (lista.length > 0) {
+      // (V109b) Ya hay un alojamiento: «Añadir otra reserva › Alojamiento» abre uno NUEVO, vacío, con las noches que faltan (o todo el viaje).
+      abrirTuAlojamiento(nuevaClaveExtra(), fechasParaUnoNuevo(route, lista))
+    } else setPuertaAloj(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puertaPedida])
-  // «En este alojamiento · Tú y Viajes»: a quién cubre (solo el administrador, en un viaje con más gente).
-  const adminId = g.gente.find((p) => p.esAdmin)?.id ?? null
-  const todos = g.gente.map((p) => p.id)
-  const efectivo = entreEfectivo(cuentasEntre?.[`aloj-${segmentDayId}`] ?? null, todos, idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
-  const quienes = g.gente.filter((p) => efectivo.includes(p.id))
-  const nombresQuienes = (() => {
-    const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
-    return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
-  })()
-
-  // (10S8 §5) Las fechas de la caja de Design: «JUEVES 26 → DOMINGO 29» y «26 – 29 de noviembre». Las de la reserva si las trae; si no, las del viaje.
-  const entradaIso = conReserva ? (hotel?.reserva?.entrada ?? rango?.start ?? null) : (rango?.start ?? null)
-  const salidaIso = conReserva ? (hotel?.reserva?.salida ?? rango?.end ?? null) : (rango?.end ?? null)
-  // (V64 §5) Las noches SIEMPRE de las fechas (del 24 al 27 son 3), nunca de un número escrito aparte ni de la estancia.
-  const nochesCaja = nochesEntre(entradaIso, salidaIso) ?? 0
-  const lineaFechas = entradaIso && salidaIso ? { rotulo: `${fechaCorta(entradaIso)} → ${fechaCorta(salidaIso)}`, grande: rangoDeFechas(entradaIso, salidaIso) } : null
-  // (V45 §3) «Listo» con el hotel y las fechas, haya documento (la reserva) o no; «Falta» solo si falta el hotel o las fechas. La zona y la reserva ya no lo encienden ni lo apagan.
-  const resumenVerde = Boolean(hotel) && Boolean(lineaFechas)
-  // La zona nuestra de verdad, sin lo que va entre paréntesis («Centro (Panteón, Trevi, Navona)» → «Zona Centro»).
-  const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''
-  const gestionaAdmin = g.gente.length >= 2
+  // La ficha de un alojamiento que solo tiene la zona (con pase): se pinta como siempre, con el nombre de la zona.
+  const fichas: AlojamientoDelViaje[] = lista.length > 0 ? lista : zonaHecha ? [{ clave: segmentDayId, hotel: { name: '', precio: null }, esExtra: false, ...(() => { const f = fechasDelHotel({}, rango); const nn = nochesDeFechas(f.entrada, f.salida); return { entrada: f.entrada, salida: f.salida, noches: nn.length, nochesIso: nn } })() }] : []
 
   return (
     <>
       <BloqueClaro bloque="aloj">
         {hayAlgo ? (
           <>
-            {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y «Listo» (en cuanto el hotel está puesto; el documento es un extra y del pase) o «Falta», SIN línea de texto debajo. Con todo listo se pliega y se abre al tocarla; mientras falta algo, abierto. */}
+            {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y el estado SIN línea de texto debajo. (V109b) El estado cuenta las noches: «Listo», «Falta 1 noche», «Faltan 2 noches» o «Revisa las noches». */}
             <div data-aloj-cabecera>
-              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={resumenVerde ? 'Listo' : 'Falta'} hecho={resumenVerde} abierto={desplegado} className="px-0.5" />
+              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={cuenta.texto ?? 'Listo'} hecho={cuenta.estado === 'listo' || cuenta.estado === 'sin'} abierto={desplegado} className="px-0.5" />
             </div>
-            {/* (V105c) Un bloque cerrado enseña solo la cabecera: la línea del pase (sin pase) sale solo abierto, al final. */}
+            {/* (V105c) Un bloque cerrado enseña solo la cabecera. */}
             {desplegado && (
               <>
-                <ReservaDelAlojamiento puerta={puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} hotel={hotel ?? { name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
-                  {({ reserva, localizador, esAdmin, abrirDatos, botonAnadir, subirOtra }) => {
-                    const dirTexto = reserva?.direccion ?? direccion
-                    const zonaCajaTexto = pago && elegida && zonaCorta ? zonaCorta : null
-                    const hayCajas = precio !== null || Boolean(zonaCajaTexto) || Boolean(reserva?.horaEntrada) || Boolean(reserva?.horaSalida) || Boolean(reserva?.telefono) || Boolean(localizador)
-                    return (
-                      <ReservaPlegable
-                        datos="aloj"
-                        nombreDatos={{ 'data-alojamiento-nombre': '' }}
-                        foto={null}
-                        icono="cama"
-                        nombre={nombreHotel ?? elegida?.nombre ?? 'Tu alojamiento'}
-                        linea={entradaIso && salidaIso ? `${fechaCorta(entradaIso)} → ${fechaCorta(salidaIso)}${nochesCaja > 0 ? ` · ${nochesCaja} noche${nochesCaja === 1 ? '' : 's'}` : ''}` : null}
-                        iconos={(abrir) => (
-                          <>
-                            {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
-                            {esAdmin && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
-                            <LapizDeReserva onClick={() => abrirTuAlojamiento(segmentDayId)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
-                            {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => quitarConDeshacer('Alojamiento quitado del viaje', () => setHotel(segmentDayId, null))} />}
-                          </>
-                        )}
-                        siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${segmentDayId}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
-                      >
-                        <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
-                          {/* (V106a §2) Las fechas y las noches ya van en la línea de arriba: no se repiten. */}
-                          {/* (V64 §5) «DATOS DEL ALOJAMIENTO» del dibujo D5a: cajas en filas de dos (PRECIO / ZONA, ENTRADA / SALIDA, TELÉFONO / LOCALIZADOR); la que no tiene dato no sale y las demás se recolocan. «¿Para quién es?» se queda (V46). */}
-                          {gestionaAdmin && quienes.length > 0 && (
-                            <span data-en-este-alojamiento>
-                              <ParaQuienDesign gente={quienes} />
-                              <span hidden data-en-este-alojamiento-nombres>
-                                {nombresQuienes}
-                              </span>
-                            </span>
-                          )}
-                          {hayCajas ? (
-                            <RejillaDeDatos rotulo="DATOS DEL ALOJAMIENTO" datos="aloj">
-                              {precio !== null && (
-                                <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-                                  <span data-alojamiento-precio>{precioEnVista(precio)}</span>
-                                </CajaDeDato>
-                              )}
-                              {zonaCajaTexto && (
-                                <CajaDeDato rotulo="ZONA" icono={{ d: D_ZONA }} datos="zona">
-                                  <span data-zona-tarjeta>{zonaCajaTexto}</span>
-                                </CajaDeDato>
-                              )}
-                              {reserva?.horaEntrada && (
-                                <CajaDeDato rotulo="ENTRADA" icono={{ d: D_ENTRADA }} datos="hora-entrada">
-                                  Desde las {reserva.horaEntrada}
-                                </CajaDeDato>
-                              )}
-                              {reserva?.horaSalida && (
-                                <CajaDeDato rotulo="SALIDA" icono={{ d: D_SALIDA }} datos="hora-salida">
-                                  Hasta las {reserva.horaSalida}
-                                </CajaDeDato>
-                              )}
-                              {reserva?.telefono && (
-                                <CajaDeDato rotulo="TELÉFONO" icono={{ d: D_TELEFONO }} datos="telefono" onClick={() => llamar(reserva.telefono as string)}>
-                                  {reserva.telefono}
-                                </CajaDeDato>
-                              )}
-                              {localizador && (
-                                <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_LOCALIZADOR }} datos="localizador">
-                                  {localizador}
-                                </CajaDeDato>
-                              )}
-                            </RejillaDeDatos>
-                          ) : (
-                            !punto && !dirTexto && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>
-                          )}
-                          {punto && pago && (
-                            <div data-alojamiento-mapa-tarjeta>
-                              <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={esAdmin} onCambiar={() => setCambiandoPunto(true)} />
-                            </div>
-                          )}
-                          {dirTexto && !(punto && pago) && (
-                            <FilaIcono icono="direccion" datos="direccion">
-                              <span data-direccion-tarjeta>{dirTexto}</span>
-                            </FilaIcono>
-                          )}
-                          {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
-                          {pago && hotel && !direccion && !punto && !zonaHecha && !reserva?.direccion && (
-                            <button type="button" onClick={() => abrirTuAlojamiento(segmentDayId)} data-alojamiento-falta-direccion className="zona-toque border-none bg-transparent p-0 text-left text-[13px] leading-snug text-text/65">
-                              Añade la dirección y te diremos a qué hora salir cada día
-                            </button>
-                          )}
-                          {pago && (elegida || direccion) && <BotonComoLlegarAlojamiento direccion={direccion} variante="design" />}
-                          {hotel && botonAnadir}
-                        </div>
-                      </ReservaPlegable>
-                    )
-                  }}
-                </ReservaDelAlojamiento>
-                {!pago && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto={textoPaseAlojamiento} />}
-                {cambiandoPunto && (
-                  <MapaDelAlojamiento
-                    inicial={punto}
-                    onVolver={() => setCambiandoPunto(false)}
-                    onElegido={(p) => {
-                      setPunto(p)
-                      setDireccionRuta(p.direccion)
-                      // (V64 §6) ¿Cae en otra zona que la elegida?
-                      void revisarLaZonaDelAlojamiento({ direccion: p.direccion, punto: p })
-                      setCambiandoPunto(false)
-                    }}
-                  />
+                {/* (V109b, Design «Varios alojamientos» B) Las franjas naranjas (como mucho 2). Avisan, nunca prohíben. */}
+                {avisos.length > 0 && (
+                  <div className="flex flex-col gap-2" data-alojamiento-avisos>
+                    {avisos.map((a) => (
+                      <div key={`${a.clase}-${a.clave ?? a.texto}`} data-alojamiento-aviso={a.clase} className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5" style={{ background: 'rgba(224,138,60,.13)', border: '1px solid rgba(224,138,60,.4)' }}>
+                        <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug" style={{ color: '#7A4310' }}>{a.texto}</span>
+                        <button
+                          type="button"
+                          data-alojamiento-aviso-boton={a.boton}
+                          onClick={() => (a.boton === 'Añadir' ? abrirTuAlojamiento(nuevaClaveExtra(), a.nuevo ?? null) : abrirTuAlojamiento(a.clave ?? null))}
+                          className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2"
+                          style={{ color: '#7A4310' }}
+                        >
+                          {a.boton}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 )}
+                {fichas.map((a) => (
+                  <FichaDeAlojamiento key={a.clave} a={a} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
+                ))}
               </>
             )}
           </>
@@ -300,13 +182,180 @@ export function AlojamientoReservas({
                     Buscar alojamiento
                   </button>
                 </div>
-                {!pago && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-tarjeta" texto={textoPaseAlojamiento} />}
               </div>
             )}
           </>
         )}
       </BloqueClaro>
     </>
+  )
+}
+
+/**
+ * (V109b) UNA FICHA DE ALOJAMIENTO de RESERVAS, para cada hotel del viaje (el primero y los demás): la tarjeta cerrada con su franja amarilla de fechas («21 → 23 dic») y la pastilla de noches («2 noches»);
+ * abierta, lo que ya tenía (datos, mapa, «Cómo llegar», reserva). El lápiz abre su hoja y la papelera lo quita. «Cómo llegar» y la dirección son gratis (Eric, V109b).
+ */
+function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelViaje, puerta }: { a: AlojamientoDelViaje; route: Route; pago: boolean; elegida: { id: string; nombre: string } | null; zonaHecha: boolean; direccionDelViaje: string | null; puerta?: { onTerminado: () => void; onMano: () => void } }) {
+  const clave = a.clave
+  const esExtra = a.esExtra
+  const hotelGuardado = useRouteStore((state) => state.accommodationSelections[clave]) ?? null
+  const hotel = hotelGuardado
+  const setPunto = useRouteStore((state) => state.setAccommodationPoint)
+  const setDireccionRuta = useRouteStore((state) => state.setAccommodationAddress)
+  const setHotel = useRouteStore((state) => state.setAccommodationHotel)
+  const [cambiandoPunto, setCambiandoPunto] = useState(false)
+  const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
+  const grupoLoSuyo = useLoSuyo((s) => s.grupo)
+  const g = useEntradasDelGrupo()
+  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
+  const precio = precioDeAlojamiento(hotel)
+  const lugar = lugarDelHotel(route, clave, hotel)
+  const punto = lugar.punto
+  const rango = route.answers.dateRange
+  const nombreHotel = hotel?.name && !(pago && elegida && !esExtra && hotel.name === elegida.nombre) ? hotel.name : null
+  const conReserva = reservaConDatos(hotel?.reserva)
+  void conReserva
+  // «En este alojamiento · Tú y Viajes»: a quién cubre (solo el administrador, en un viaje con más gente).
+  const adminId = g.gente.find((p) => p.esAdmin)?.id ?? null
+  const todos = g.gente.map((p) => p.id)
+  const efectivo = entreEfectivo(cuentasEntre?.[`aloj-${clave}`] ?? null, todos, idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
+  const quienes = g.gente.filter((p) => efectivo.includes(p.id))
+  const nombresQuienes = (() => {
+    const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
+    return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
+  })()
+  const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''
+  const gestionaAdmin = g.gente.length >= 2
+  // (V109b §3) Las fechas en formato corto, que siempre cabe: «21 → 24 dic», nunca cortado con «…».
+  const fechas = fechasCortas(a.entrada, a.salida)
+  const franja = fechas || a.noches > 0 ? (
+    <>
+      {fechas && (
+        <span data-alojamiento-franja className="whitespace-nowrap rounded-[8px] px-2 py-[3px]" style={{ background: 'rgba(243,216,143,.55)', color: '#5A4010', font: "700 11.5px 'Geist Mono',monospace", letterSpacing: '.03em' }}>
+          {fechas}
+        </span>
+      )}
+      {a.noches > 0 && (
+        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-2 py-[3px]" style={{ background: 'rgba(28,34,48,.07)', color: '#1C2230', font: "600 11px 'Geist'" }}>
+          {nochesTexto(a.noches)}
+        </span>
+      )}
+    </>
+  ) : null
+
+  return (
+    <ReservaDelAlojamiento puerta={puerta} hotel={hotel ?? { name: '', precio: null }} segmentDayId={clave} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={esExtra ? null : direccionDelViaje} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
+      {({ reserva, localizador, esAdmin, abrirDatos, botonAnadir, subirOtra }) => {
+        const dirTexto = esExtra ? lugar.direccion : (reserva?.direccion ?? direccionDelViaje)
+        const zonaCajaTexto = pago && !esExtra && elegida && zonaCorta ? zonaCorta : null
+        const hayCajas = precio !== null || Boolean(zonaCajaTexto) || Boolean(reserva?.horaEntrada) || Boolean(reserva?.horaSalida) || Boolean(reserva?.telefono) || Boolean(localizador)
+        return (
+          <ReservaPlegable
+            datos="aloj"
+            atributos={{ 'data-alojamiento-clave': clave }}
+            nombreDatos={{ 'data-alojamiento-nombre': '' }}
+            foto={null}
+            icono="cama"
+            nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
+            linea={fechas}
+            franja={franja}
+            iconos={(abrir) => (
+              <>
+                {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
+                {esAdmin && hotel && <IconoDeDocumento hay={Boolean(reserva)} tipo="reserva" onAbrir={abrirDatos} onAnadir={abrir} datos="aloj" />}
+                <LapizDeReserva onClick={() => abrirTuAlojamiento(clave)} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
+                {hotel && <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => quitarConDeshacer('Alojamiento quitado del viaje', () => quitarAlojamiento(clave))} />}
+              </>
+            )}
+            siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
+          >
+            <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
+              {/* (V106a §2) Las fechas y las noches ya van en la línea de arriba: no se repiten. */}
+              {/* (V64 §5) «DATOS DEL ALOJAMIENTO» del dibujo D5a: cajas en filas de dos (PRECIO / ZONA, ENTRADA / SALIDA, TELÉFONO / LOCALIZADOR); la que no tiene dato no sale y las demás se recolocan. «¿Para quién es?» se queda (V46). */}
+              {gestionaAdmin && quienes.length > 0 && (
+                <span data-en-este-alojamiento>
+                  <ParaQuienDesign gente={quienes} />
+                  <span hidden data-en-este-alojamiento-nombres>
+                    {nombresQuienes}
+                  </span>
+                </span>
+              )}
+              {hayCajas ? (
+                <RejillaDeDatos rotulo="DATOS DEL ALOJAMIENTO" datos="aloj">
+                  {precio !== null && (
+                    <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
+                      <span data-alojamiento-precio>{precioEnVista(precio)}</span>
+                    </CajaDeDato>
+                  )}
+                  {zonaCajaTexto && (
+                    <CajaDeDato rotulo="ZONA" icono={{ d: D_ZONA }} datos="zona">
+                      <span data-zona-tarjeta>{zonaCajaTexto}</span>
+                    </CajaDeDato>
+                  )}
+                  {reserva?.horaEntrada && (
+                    <CajaDeDato rotulo="ENTRADA" icono={{ d: D_ENTRADA }} datos="hora-entrada">
+                      Desde las {reserva.horaEntrada}
+                    </CajaDeDato>
+                  )}
+                  {reserva?.horaSalida && (
+                    <CajaDeDato rotulo="SALIDA" icono={{ d: D_SALIDA }} datos="hora-salida">
+                      Hasta las {reserva.horaSalida}
+                    </CajaDeDato>
+                  )}
+                  {reserva?.telefono && (
+                    <CajaDeDato rotulo="TELÉFONO" icono={{ d: D_TELEFONO }} datos="telefono" onClick={() => llamar(reserva.telefono as string)}>
+                      {reserva.telefono}
+                    </CajaDeDato>
+                  )}
+                  {localizador && (
+                    <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_LOCALIZADOR }} datos="localizador">
+                      {localizador}
+                    </CajaDeDato>
+                  )}
+                </RejillaDeDatos>
+              ) : (
+                !punto && !dirTexto && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>
+              )}
+              {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
+              {punto && (
+                <div data-alojamiento-mapa-tarjeta>
+                  <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={esAdmin} onCambiar={() => setCambiandoPunto(true)} />
+                </div>
+              )}
+              {dirTexto && !punto && (
+                <FilaIcono icono="direccion" datos="direccion">
+                  <span data-direccion-tarjeta>{dirTexto}</span>
+                </FilaIcono>
+              )}
+              {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
+              {pago && hotel && !esExtra && !direccionDelViaje && !punto && !zonaHecha && !reserva?.direccion && (
+                <button type="button" onClick={() => abrirTuAlojamiento(clave)} data-alojamiento-falta-direccion className="zona-toque border-none bg-transparent p-0 text-left text-[13px] leading-snug text-text/65">
+                  Añade la dirección y te diremos a qué hora salir cada día
+                </button>
+              )}
+              {(esExtra ? lugar.direccion : direccionDelViaje) && <BotonComoLlegarAlojamiento direccion={esExtra ? lugar.direccion : direccionDelViaje} punto={esExtra ? punto : undefined} variante="design" />}
+              {hotel && botonAnadir}
+            </div>
+            {cambiandoPunto && (
+              <MapaDelAlojamiento
+                inicial={punto}
+                onVolver={() => setCambiandoPunto(false)}
+                onElegido={(p) => {
+                  if (esExtra) setHotel(clave, hotel ? { ...hotel, lugar: { lat: p.lat, lng: p.lng, direccion: p.direccion } } : null)
+                  else {
+                    setPunto(p)
+                    setDireccionRuta(p.direccion)
+                    // (V64 §6) ¿Cae en otra zona que la elegida?
+                    void revisarLaZonaDelAlojamiento({ direccion: p.direccion, punto: p })
+                  }
+                  setCambiandoPunto(false)
+                }}
+              />
+            )}
+          </ReservaPlegable>
+        )
+      }}
+    </ReservaDelAlojamiento>
   )
 }
 
