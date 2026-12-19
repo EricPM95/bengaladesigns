@@ -64,7 +64,7 @@ export function cuandoDeLaReserva(route: Route, reservation: { dateIso: string |
 export function enTuRutaDia(route: Route, day: { dayNumber: number; id: string } | null): string {
   if (!day) return ''
   const full = route.days.find((candidate) => candidate.id === day.id)
-  return `En tu ruta · ${diaTitulo(route, full?.dayNumber ?? day.dayNumber)}`
+  return diaTitulo(route, full?.dayNumber ?? day.dayNumber) // (V108d) ya sin «En tu ruta ·»: solo el día
 }
 
 /** El aviso de una reserva fuera de su día, bajo su línea verde: el texto y el botón que lo arregla (Tanda 6y2). */
@@ -195,7 +195,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
       <div key={item.clave} className='flex flex-col gap-2' data-entrada-fila={item.name}>
         <TarjetaEntradaDesign
           datos={item.isFreeTour ? 'free-tour' : 'entrada'}
-          chip={fueraDeLaRuta ? 'Ya no está en tu ruta' : item.isFreeTour ? 'Free Tour · En tu ruta' : 'En tu ruta'}
+          chip={fueraDeLaRuta ? 'Ya no está en tu ruta' : undefined /* (V108d) sin «En tu ruta»: solo se avisa cuando la parada ya no está */}
           nombre={item.name}
           diaRotulo={fecha.rotulo}
           diaGrande={fecha.grande}

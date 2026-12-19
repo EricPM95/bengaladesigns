@@ -87,7 +87,7 @@ const route3 = await viaje(3)
   useRouteStore.setState({ ...estadoBase, route: route3 })
   const html = renderToStaticMarkup(createElement(EntradasYFreeTour, { route: route3, info, abierto: true, onToggle() {} }))
   const t = aTexto(html)
-  debe(/EN TU RUTA|En tu ruta/i.test(t.split('\n').slice(0, 12).join('\n')), '1 entradas', `el bloque abierto no tiene el título «EN TU RUTA» (${plano(t).slice(0, 200)})`)
+  debe(/POR RESERVAR|RESERVADAS/i.test(t.split('\n').slice(0, 12).join('\n')), '1 entradas', `el bloque abierto no tiene el rótulo «Por reservar» o «Reservadas» (V108d: ya no hay «En tu ruta») (${plano(t).slice(0, 200)})`)
   // (10S4: antes → «Ver n más» salía con las entradas de la lista que no estaban en la ruta → ahora ya no existe y en su lugar sale [Añadir otra reserva] → decisión de Eric (10S4, 30-oct).)
   // (V106c) [+ Añadir otra reserva] ya no vive dentro del bloque de Entradas: es UNA sola pieza de toda la pestaña (AnadirReserva.tsx), debajo de todos los bloques.
 debe(!/Ver \d+ más/.test(t) && /Añadir otra reserva/.test(fs.readFileSync('src/components/route/reservas/AnadirReserva.tsx', 'utf8')) && /AnadirReserva/.test(fs.readFileSync('src/components/route/ReservasPanel.tsx', 'utf8')), '1 entradas', `sale «Ver n más» o falta [Añadir otra reserva] (${plano(t).slice(-200)})`)

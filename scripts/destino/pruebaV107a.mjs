@@ -92,7 +92,7 @@ async function parteDestino(lanza, aMano) {
     await ponerEntrada('uno')
     await a.esp(1500)
     const f = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); if (!t) return null; const ic = t.querySelector('[data-icono-documento=\"si\"] span'); const bl = t.querySelector('[data-tu-entrada-codigo]'); const qr = bl?.querySelector('[data-billete-codigo-qr]'); const am = bl?.querySelector('[data-billete-ampliar]'); return { texto: t.innerText.replace(/\\s+/g, ' ').trim(), icono: ic ? getComputedStyle(ic).backgroundColor : null, bloque: Boolean(bl), qr: Boolean(qr), ampliar: am ? getComputedStyle(am).backgroundImage.slice(0, 20) : null, verEntrada: Boolean(t.querySelector('[data-ver-entrada]')), fondoBloque: bl ? getComputedStyle(bl.firstElementChild?.firstElementChild ?? bl).backgroundColor : null } })()")
-    debe(f && f.bloque && f.qr && /Tu entrada, lista/.test(f.texto) && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto), `${NOM}·ficha-bloque`, JSON.stringify(f))
+    debe(f && f.bloque && f.qr && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto), `${NOM}·ficha-bloque`, JSON.stringify(f))
     debe(f && f.icono === 'rgb(255, 255, 255)' && !f.verEntrada, `${NOM}·ficha-icono-blanco-sin-ver-entrada`, `icono ${f?.icono}; botón Ver QR: ${f?.verEntrada}`)
     debe(f && /gradient/.test(f.ampliar ?? ''), `${NOM}·ampliar-dorado`, String(f?.ampliar))
     await foto('01_ficha_con_entrada')
@@ -145,13 +145,13 @@ async function parteDestino(lanza, aMano) {
     // Abrir la ficha desde el estado con reserva: se vuelve a la lista y se entra por el mapa de DÍAS no hace falta: la ficha se abre por la tarjeta del sitio en la ruta
     debe((await ev(`${B}.getState().datos?.entradas ? Object.keys(${B}.getState().datos.entradas).length : 0`)) === 1, `${NOM}·poner-en-reservas`, 'el documento nuevo está en el billete compartido')
 
-    /* ── Ficha sin documento: «+ Subir tu entrada»; subir desde un sitio lo ve el otro ── */
+    /* ── Ficha sin documento: «+ Sube tu entrada»; subir desde un sitio lo ve el otro ── */
     await abrirFicha()
     await ponerEntrada('ninguno')
     await a.esp(1400)
     const sd = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); return t ? { boton: t.querySelector('[data-ver-entrada]')?.innerText.trim(), bloque: Boolean(t.querySelector('[data-tu-entrada-codigo]')), iconoDoc: Boolean(t.querySelector('[data-icono-documento]')) } : null })()")
     // (V108c) Sin documento, arriba va el icono gris del QR (con «+» o candado): es la forma de entrada nueva.
-    debe(sd && /Subir tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
+    debe(sd && /Sube tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
     await ponerDoc(QR_AZUL)
     await a.esp(1200)
     const conDoc = await hay('[data-ficha-panel] [data-tu-entrada-codigo] [data-billete-codigo-qr]')
@@ -159,8 +159,8 @@ async function parteDestino(lanza, aMano) {
     await quitarDoc()
     await a.esp(1000)
     debe(!(await hay('[data-ficha-panel] [data-tu-entrada-codigo]')), `${NOM}·sentido-borrar-a-ficha`, 'borrarlo desaparece de la ficha')
-    // [Subir tu entrada] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
-    await ev("(() => { document.querySelector('[data-ficha-panel] [data-ver-entrada]')?.click(); return true })()")
+    // [Sube tu entrada] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
+    await ev("(() => { document.querySelector('[data-ficha-panel] [data-ver-entrada] button')?.click(); return true })()")
     await a.esp(900)
     const hoja = await ev("(() => { const d = [...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | '); return d })()")
     debe(/Subir|archivo|Escribir|Pase/i.test(hoja), `${NOM}·ficha-sube-hoja`, hoja)

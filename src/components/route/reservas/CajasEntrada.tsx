@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { CandadoRedondo } from '../../pase/Candado'
-import { IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
+import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
+import { Trazo } from './PiezasDesignReservas'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
@@ -57,19 +57,6 @@ export function nombreYZonaDeLaEntrada(nombre: string): { nombre: string; zona: 
 }
 
 const VERDE = '#1F6B3A'
-const BARRAS = [2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 3, 1, 2, 1]
-
-/** El código de barras de adorno de la parte de abajo de la entrada (no se lee: no es un código). */
-function BarrasDeAdorno() {
-  return (
-    <span aria-hidden="true" data-tu-entrada-barras className="flex flex-none items-center gap-[2px]" style={{ height: 34 }}>
-      {BARRAS.map((ancho, i) => (
-        <span key={i} style={{ width: ancho, height: 34, background: 'rgba(31,107,58,.55)' }} />
-      ))}
-    </span>
-  )
-}
-
 /**
  * (V108c, Design «Tu entrada en la ficha», pantallas C y D) LA TARJETA CON FORMA DE ENTRADA, sin pase y con pase. Izquierda: la matriz con el día; línea de puntos con la muesca arriba; derecha: «TU ENTRADA», la hora, el nombre en grande y la zona en pequeño.
  * Arriba a la derecha: el icono del QR (gris con candado sin pase, gris con «+» con pase y sin subir, blanco con el documento) y el lápiz (cambia el día y la hora). Abajo, sin documento: barras de adorno y [Subir tu entrada]; con documento: el bloque claro del código (D).
@@ -82,10 +69,10 @@ export function TuEntrada({
   onCambiarHora,
   onVerEntrada,
   textoVerEntrada = 'Subir tu entrada',
+  datos,
   codigo,
   onAbrirCodigo,
   onAnadirDocumento,
-  sinPase = false,
   children,
 }: {
   hora: string
@@ -100,13 +87,13 @@ export function TuEntrada({
   /** (V69) Sin función (null), el botón no sale: nunca un botón que no hace nada. */
   onVerEntrada: (() => void) | null
   textoVerEntrada?: string
-  /** (V107a §1) Con el documento subido: el bloque claro del código dentro de la tarjeta, y el icono blanco arriba a la derecha. */
+  /** (V108d) «DATOS DE LA ENTRADA» con sus cajitas y su lápiz: las mismas piezas de la tarjeta abierta de RESERVAS. */
+  datos?: ReactNode
+  /** (V108d) Con el documento subido: el bloque azul noche del código de RESERVAS (QR, «TU ENTRADA», [Ampliar]) dentro de la tarjeta, y el icono blanco arriba a la derecha. */
   codigo?: ReactNode
   onAbrirCodigo?: (() => void) | null
   /** Sin documento: lo que hace el icono gris de arriba. */
   onAnadirDocumento?: (() => void) | null
-  /** Sin pase: el botón de abajo lleva el candado pequeño. */
-  sinPase?: boolean
   children?: ReactNode
 }) {
   const matriz = matrizDeLaEntrada(fecha.fechaIso, fecha.dia)
@@ -151,18 +138,22 @@ export function TuEntrada({
           )}
         </div>
       </div>
+      {datos && (
+        <div data-tu-entrada-datos className="relative border-t px-3 pb-1 pt-3" style={{ borderColor: 'rgba(31,107,58,.18)', paddingRight: 16 + libre }}>
+          {datos}
+        </div>
+      )}
       {codigo ? (
-        <div data-tu-entrada-codigo className="relative border-t p-3" style={{ borderColor: 'rgba(31,107,58,.18)' }}>
+        <div data-tu-entrada-codigo className="relative p-3" style={{ paddingRight: 16 + libre }}>
           {codigo}
         </div>
       ) : (
         onVerEntrada && (
-          <div data-tu-entrada-pie className="relative flex items-center gap-3 border-t py-3 pl-[14px]" style={{ borderColor: 'rgba(31,107,58,.18)', paddingRight: 14 + libre }}>
-            <BarrasDeAdorno />
-            <button type="button" data-ver-entrada onClick={onVerEntrada} className="zona-toque flex h-12 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[14px] text-[14.5px] font-bold active:scale-[.98]" style={{ background: '#1C2230', color: '#F3D88F' }}>
-              {sinPase && <CandadoRedondo diametro={20} datos="subir-entrada" />}
-              {textoVerEntrada}
-            </button>
+          // (V108d) El mismo botón «Sube tu entrada» que en RESERVAS (con pase abre la hoja de subir; sin pase, el candado y el aviso del pase).
+          <div data-tu-entrada-pie className="relative p-3" style={{ paddingRight: 16 + libre }}>
+            <span data-ver-entrada className="block">
+              <BotonAnadirDocumento estilo="borde" texto={textoVerEntrada} clave="documento_entrada" datos="ficha-sin-codigo" icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={onVerEntrada} />
+            </span>
           </div>
         )
       )}

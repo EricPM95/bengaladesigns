@@ -116,7 +116,8 @@ export function TarjetaEntradaDesign({
   parada?: Stop | null
   ciudad?: string
   freeTour?: boolean
-  chip: string
+  /** (V108d) Solo sale cuando avisa de algo («Ya no está en tu ruta»); ya no hay «En tu ruta». */
+  chip?: string
   nombre: string
   diaRotulo: string
   diaGrande: string
@@ -204,7 +205,7 @@ export function TarjetaEntradaDesign({
         </>
       }
     >
-      <Etiqueta datos={{ 'data-entrada-chip': '1' }}>{chip}</Etiqueta>
+      {chip && <Etiqueta datos={{ 'data-entrada-chip': '1' }}>{chip}</Etiqueta>}
       {nota && (
         <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
           {nota}

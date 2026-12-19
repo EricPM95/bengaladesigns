@@ -19,7 +19,6 @@ import { EntradaDelGrupo, nombreYZonaDeLaEntrada, TuEntrada } from './CajasEntra
 import { useStopEntradas } from './useStopEntradas'
 import { FichaSinEntrada } from '../dayDetail/FichaPiezas'
 import { diaDeLaReservaEnPalabras, fechaDeLaReserva, horaCorta } from '../../../lib/reservasGrupo'
-import { usePaseParaDocumentos } from '../../../lib/pago'
 import { displayStopName } from '../../../lib/format'
 import { frase } from '../../../lib/entradasDelGrupo'
 
@@ -55,11 +54,10 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
   const found = useRouteStop(stop.id)
   const data = useStopEntradas(stop)
   const [sheet, setSheet] = useState(false)
-  const sinPase = usePaseParaDocumentos() === 'sin'
   // (V103g) Una entrada abierta cada vez: así en la pantalla hay un solo botón dorado.
   const [abierta, setAbierta] = useState<string | null>(null)
   // (V69, apartado 6) [Ver entrada]: abre el código (a pantalla completa, o el bloque que se desliza con varias personas); sin documento, «+ Subir tu entrada» (la hoja de la V64). Nunca un botón que no hace nada.
-  const verEntrada = useVerEntrada({ route, reservation: data?.reservation ?? null, target: data?.target ?? null, cubiertaPorElDueno: data?.cubiertaPorElDueno ?? false })
+  const verEntrada = useVerEntrada({ route, esFreeTour: Boolean(stop.isFreeTour), reservation: data?.reservation ?? null, target: data?.target ?? null, cubiertaPorElDueno: data?.cubiertaPorElDueno ?? false })
   // Tanda 10N §8: la entrada del dueño vista por quien quiere ir con él: [Reservar la mía a la misma hora] (compra con su día y su hora) o [Ya la tengo].
   const [igualModo, setIgualModo] = useState<'comprar' | 'tengo' | null>(null)
   // La hora recomendada (API de consulta, solo encendida): se pide el calendario de los días del viaje al abrir la pestaña (sin la caché: las plazas, al día). Con la entrada ya reservada, no sale.
@@ -92,7 +90,8 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
         </div>
       )}
       {/* (V23) Cada opción, cerrada y estrecha; al tocarla se abre con los detalles y un solo botón. El enlace es el de ESA actividad (el de la API, el de los datos) y solo si no hay ninguno, el buscador. */}
-      {data.entradas.map((entrada) => (
+      {/* (V108d) Con una entrada reservada para este sitio, las entradas a la venta no salen (al borrarla en RESERVAS, vuelven). */}
+      {!reservation && data.entradas.map((entrada) => (
         <EntradaDeLaFicha
           key={entrada.nombre}
           entrada={entrada}
@@ -113,11 +112,11 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
             {...nombreYZonaDeLaEntrada(displayStopName(stop.name))}
             zona={nombreYZonaDeLaEntrada(stop.name).zona}
             fecha={fechaDeLaReserva(route, reservation)}
-            sinPase={sinPase}
             onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
             onCambiarHora={cubiertaPorElDueno ? null : () => setSheet(true)}
             onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
             textoVerEntrada={verEntrada.texto ?? undefined}
+            datos={verEntrada.datos}
             codigo={verEntrada.bloque}
             onAbrirCodigo={verEntrada.abrirCodigo}
           >

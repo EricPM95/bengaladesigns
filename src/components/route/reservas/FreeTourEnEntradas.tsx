@@ -5,7 +5,6 @@ import { fetchPlacePhoto } from '../../../lib/placePhoto'
 import { cubreElSitio, meCubre } from '../../../lib/entradasDelGrupo'
 import { fechaDeLaReserva, horaCorta } from '../../../lib/reservasGrupo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { usePaseParaDocumentos } from '../../../lib/pago'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { AddReservationSheet } from './AddReservationSheet'
@@ -74,8 +73,7 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
   }, [fotoDeLaApi, tour.foto_de, ciudad])
 
   const { enEsteViaje, reserva, delDueno, target } = useFreeTourDeEsteViaje(tour, ciudad)!
-  const sinPase = usePaseParaDocumentos() === 'sin'
-  const verEntrada = useVerEntrada({ route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
+  const verEntrada = useVerEntrada({ esFreeTour: true, route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
 
   if (reserva && enEsteViaje) {
     return (
@@ -84,12 +82,12 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
           hora={horaCorta(reserva.time)}
           nombre={tour.nombre}
           fecha={fechaDeLaReserva(enEsteViaje, reserva)}
-          sinPase={sinPase}
           onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
           onCambiarHora={delDueno ? null : () => setHoja(true)}
           onVerEntrada={verEntrada.texto ? verEntrada.alPulsar : null}
           textoVerEntrada={verEntrada.texto ?? undefined}
-          codigo={verEntrada.bloque}
+          datos={verEntrada.datos}
+            codigo={verEntrada.bloque}
           onAbrirCodigo={verEntrada.abrirCodigo}
         >
           {verEntrada.nodos}
