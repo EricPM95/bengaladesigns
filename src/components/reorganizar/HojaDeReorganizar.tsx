@@ -18,7 +18,7 @@ import type { CambiosDeReorganizar } from '../../lib/tarjetasDePropuesta'
 const MAXIMO_VISIBLE = 4
 
 export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabajando = false, onSi, onNo }: {
-  id: 'reorganizar' | 'adaptar-vuelos'
+  id: 'reorganizar' | 'adaptar-vuelos' | 'adaptar-zona'
   titulo: string
   texto: string
   cambios: CambiosDeReorganizar
@@ -31,7 +31,7 @@ export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabaja
   let pintadas = 0
   const limite = abierto ? Infinity : MAXIMO_VISIBLE
   const resto = Math.max(0, cambios.total - MAXIMO_VISIBLE)
-  const esAdaptar = id === 'adaptar-vuelos'
+  const esAdaptar = id === 'adaptar-vuelos' || id === 'adaptar-zona' // (V109c) la de la zona es la misma hoja que la de los vuelos
   return createPortal(
     <div data-hoja={id} data-alerta-reorganizar={esAdaptar ? undefined : '1'} data-alerta-adaptar={esAdaptar ? '1' : undefined} role="dialog" aria-modal="true" aria-label={titulo} style={{ position: 'fixed', inset: 0, zIndex: 110, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div className="hoja-fondo" onClick={trabajando ? undefined : onNo} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />

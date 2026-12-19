@@ -30,6 +30,8 @@ export interface BotonEntradaEstado {
 export function useBotonEntrada(stop: { id: string; name: string; isFreeTour?: boolean }, soloSiReservada = false): BotonEntradaEstado | null {
   const data = useStopEntradas(stop)
   if (!data) return null
+  // (V109c) Mientras las actividades están en camino, la píldora espera: sale en cuanto llegan (con la entrada ya reservada, sí sale).
+  if (data.buscando && data.reservation == null) return null
   const tengo = data.reservation != null
   // (Tanda 11, punto 4: una parada que se ve por fuera no invita a reservar; solo se queda si el viajero ya tiene su entrada.)
   if (soloSiReservada && !tengo) return null

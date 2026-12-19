@@ -89,7 +89,8 @@ export function crearServicioCivitatis(opciones = {}) {
   }
   const opcionesDePrecio = { maximoCreible: ajustes.precio_maximo_creible_eur ?? 2000 }
 
-  const pedirCacheado = (clave, que, ruta, peticion, fresco = false) => cache.obtener(clave, ttl(que), () => cliente.pedir(ruta, peticion), { fresco })
+  // (V109c) `renovar`: las fichas de actividad (4 h) se renuevan por detrás al pasar las 3 h; así en Vercel casi nunca caducan con alguien esperando.
+  const pedirCacheado = (clave, que, ruta, peticion, fresco = false) => cache.obtener(clave, ttl(que), () => cliente.pedir(ruta, peticion), { fresco, renovar: que === 'actividad' })
 
   /** La actividad entera, ya mapeada. Si la actividad no da un precio creíble, se mira el calendario más corto para tener uno. */
   async function actividad(id, { fresco = false, moneda: monedaPedida = null } = {}) {
@@ -302,5 +303,32 @@ export function crearServicioCivitatis(opciones = {}) {
     return pedidas
   }
 
-  return { activa, precalentar, permitida, actividad, calendario, horasLibres, horasEnRango, freeTourHoras, cercaDe, buscar, buscarConNota, traslados, resolver, enriquecerEntradas, enriquecerExcursiones, cliente, cache, ajustes, horasLibresDelDia }
+  /** (V109c) Los sitios del destino que GANARÁN actividades de la API (solo nombres, de nuestros datos; no pide nada): para decir «Buscando entradas…» mientras llegan, en vez de quedarse sin pestaña. */
+  function sitiosConActividades(destino, { sitiosValidos = null } = {}) {
+    const datos = datosDelDestino(destino)
+    if (!activa || !datos) return []
+    return Object.entries(datos.entradas ?? {}).filter(([k, v]) => !k.startsWith('_') && Array.isArray(v) && v.length > 0 && (!sitiosValidos || sitiosValidos.has(k))).map(([k]) => k)
+  }
+
+  /**
+   * (V109c) RENOVAR: vuelve a pedir YA las fichas de todos los destinos (saltándose la caché y guardando lo nuevo) para que nunca estén cerca de las 4 h. Lo llama la tarea programada `/api/cron/civitatis-renovar`.
+   * CADA CUÁNTO: lo decide la tarea (1 vez al día en el plan gratis de Vercel); CUÁNTO BAJA: unas 30 fichas (Roma y Lanzarote), ~3-10 KB cada una, de la API de consulta (Supabase solo para guardar la caché).
+   */
+  async function renovar(destinos = Object.keys(DESTINOS)) {
+    if (!activa) return 0
+    let pedidas = 0
+    for (const d of destinos) {
+      try {
+        const datos = datosDelDestino(d)
+        const ids = [...new Set(Object.entries(datos?.entradas ?? {}).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v))]
+        await Promise.all(ids.map((id) => actividad(id, { fresco: true }).catch(() => null)))
+        pedidas += ids.length
+      } catch {
+        /* se queda como estaba */
+      }
+    }
+    return pedidas
+  }
+
+  return { activa, precalentar, renovar, sitiosConActividades, permitida, actividad, calendario, horasLibres, horasEnRango, freeTourHoras, cercaDe, buscar, buscarConNota, traslados, resolver, enriquecerEntradas, enriquecerExcursiones, cliente, cache, ajustes, horasLibresDelDia }
 }

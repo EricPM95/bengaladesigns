@@ -5,7 +5,7 @@ const estudio = fs.readFileSync('src/lib/sonidos/estudio.ts', 'utf8')
 const nombreDe = (id) => (estudio.match(new RegExp(`\{ id: '${id}', nombre: '([^']+)'`)) ?? [])[1] ?? id
 const PIXABAY = /^(FIRE.mp3|shine.mp3|dimante.mp3)$|^(universfield|dragon-studio|floraphonic|djartmusic|fxprosound|aberrantrealities|stereogenicstudio|freesound_community)-/i
 const fuente = (n) => {
-  if (/^claude_/i.test(n)) return { fuente: 'Hecho para JUTRIP (sonido generado por código; sin material de terceros)', licencia: 'Propio de JUTRIP', cita: 'No pide' }
+  if (/^claude_/i.test(n)) return { fuente: 'Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros)', licencia: 'Propio de JUTRIP', cita: 'No pide' }
   if (/^mixkit-/i.test(n)) return { fuente: 'Mixkit', licencia: 'Mixkit Sound Effects Free License (uso libre, también en una app de pago; no hay que citarlo; no se puede vender el sonido solo)', cita: 'No pide' }
   if (PIXABAY.test(n)) return { fuente: /^(FIRE|shine|dimante).mp3$/i.test(n) ? 'Pixabay (lo confirmó Eric)' : 'Pixabay (por el nombre «autor-título-número»)', licencia: 'Pixabay Content License (uso libre, también comercial; no hay que citarlo; no se puede vender el sonido solo)', cita: 'No pide' }
   return { fuente: '¿?', licencia: '¿?', cita: '¿?' }

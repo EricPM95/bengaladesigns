@@ -58,6 +58,10 @@ export interface DestinationExcursions {
   ganchoDestino: string | null
   /** Ya han llegado los datos (o ha fallado la petición). Mientras tanto, `gruposDia` es el último guardado en el móvil (ver `gruposGuardados`). */
   cargado: boolean
+  /** (V109c) Las actividades de Civitatis aún están llegando (el servidor tenía las fichas frías): la ficha dice «Buscando entradas…» y la app vuelve a preguntar sola. */
+  entradasPendientes?: boolean
+  /** (V109c) Los sitios que van a ganar actividades al llegar (solo mientras `entradasPendientes`). */
+  sitiosPendientes?: string[]
   /** (V103k) La petición ha fallado: lo demás va vacío y no se guarda en memoria (la próxima vez se vuelve a pedir). */
   fallo?: boolean
 }
@@ -98,6 +102,28 @@ const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas:
 const cache = new Map<string, DestinationExcursions>()
 const inFlight = new Map<string, Promise<DestinationExcursions>>()
 
+// (V109c) Si el servidor aún está reuniendo las actividades de Civitatis (fichas frías, ~11 s), contesta pronto con lo nuestro y `entradas_pendientes`. Ese resultado NO se guarda en `cache`: se enseña tal cual unos segundos
+// (para que 30 pantallas no pidan a la vez) y se vuelve a preguntar cada 4 s, SOLO con la pantalla visible y como mucho 12 veces. CADA CUÁNTO: cada 4 s mientras dure «pendiente» (normalmente 1-3 veces); CUÁNTO BAJA: ~30 KB de nuestra API (no de Supabase).
+const provisionales = new Map<string, { resultado: DestinationExcursions; cuando: number }>()
+const repeticiones = new Map<string, number>()
+const esperandoVisible = new Set<string>()
+const ESPERA_ENTRE_REPETICIONES_MS = 4000
+const MAX_REPETICIONES = 12
+function programarRepeticion(destination: string): void {
+  const clave = destination.trim().toLowerCase()
+  const hechas = repeticiones.get(clave) ?? 0
+  if (hechas >= MAX_REPETICIONES) return
+  setTimeout(() => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+      esperandoVisible.add(destination)
+      return
+    }
+    repeticiones.set(clave, hechas + 1)
+    provisionales.delete(`${clave}${civitatisActiva() ? '|civitatis' : ''}`)
+    void fetchDestinationExcursions(destination)
+  }, ESPERA_ENTRE_REPETICIONES_MS)
+}
+
 // (V103k, Eric: «los títulos de los días no deben verse nunca en blanco») Con qué grupos se nombra un día, guardado en el móvil por destino (~3 KB): así, al abrir la app, los títulos salen al momento
 // con lo último conocido y se actualizan solos cuando llegan los datos. No pide nada nuevo ni escribe en Supabase ni en el viaje: se apunta cuando llega la respuesta de siempre.
 const CLAVE_GRUPOS = 'jutrip:grupos-del-dia:'
@@ -133,7 +159,9 @@ function guardarGrupos(destination: string, grupos: GruposDelDestino | null): vo
 export function destinoYaCargado(destination: string | null | undefined): DestinationExcursions | null {
   // (V69) Con la API de consulta encendida los datos se guardan con la clave `…|civitatis` (ver `fetchDestinationExcursions`): también se buscan ahí, o con ella encendida los sitios grandes salían vacíos y una reserva del Coliseo no movía el día.
   const clave = destination?.trim().toLowerCase()
-  return clave ? (cache.get(clave) ?? cache.get(`${clave}|civitatis`) ?? null) : null
+  // (V109c) Si las actividades aún están llegando, lo que ya se sabe es el resultado provisional (con `entradasPendientes`): así una ficha que se abre en ese momento dice «Buscando entradas…» al instante, sin enseñar otra cosa mientras tanto.
+  // (V109c) Si las actividades aún están llegando, lo que ya se sabe es el resultado provisional (con `entradasPendientes`): así una ficha que se abre en ese momento dice «Buscando entradas…» al instante, sin enseñar otra cosa mientras tanto.
+  return clave ? (cache.get(clave) ?? cache.get(`${clave}|civitatis`) ?? provisionales.get(`${clave}|civitatis`)?.resultado ?? null) : null
 }
 
 // (V107c) Si la petición falla NO se queda el destino vacío en silencio: se reintenta 3 veces seguidas (esperas de 1 y 3 s; `pedirConReintentos`), y otra vez al volver a la app (pestaña a la vista), al volver
@@ -160,7 +188,13 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   }
   window.addEventListener('online', reintentarLosFallidos)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') reintentarLosFallidos()
+    if (document.visibilityState === 'visible') {
+      reintentarLosFallidos()
+      for (const destino of [...esperandoVisible]) {
+        esperandoVisible.delete(destino)
+        programarRepeticion(destino)
+      }
+    }
   })
 }
 
@@ -173,6 +207,8 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
   const key = `${nombre}${conCivitatis ? '|civitatis' : ''}`
   const cached = cache.get(key)
   if (cached) return Promise.resolve(cached)
+  const provisional = provisionales.get(key)
+  if (provisional && Date.now() - provisional.cuando < ESPERA_ENTRE_REPETICIONES_MS - 500) return Promise.resolve(provisional.resultado)
   const running = inFlight.get(key)
   if (running) return running
   // Un fallo de hace un momento (no forzado): se reutiliza, no se vuelve a pedir 30 veces seguidas por cada pantalla que se monta.
@@ -202,6 +238,8 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
     ganchos?: Record<string, string>
     gancho_destino?: string | null
     free_tour_en_ficha?: FreeTourEnFicha | null
+    entradas_pendientes?: boolean
+    entradas_sitios_pendientes?: string[]
   }
   const pedirUnaVez = async (): Promise<Intento<Datos>> => {
     const headers = conCivitatis ? await cabecerasConSesion() : { 'Content-Type': 'application/json' }
@@ -223,6 +261,14 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
       guardarGrupos(destination, result.gruposDia)
       // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
       registrarNombresCortos(result.nombresCortosLista)
+      if (data.entradas_pendientes) {
+        const provisorio: DestinationExcursions = { ...result, entradasPendientes: true, sitiosPendientes: data.entradas_sitios_pendientes ?? [] }
+        provisionales.set(key, { resultado: provisorio, cuando: Date.now() })
+        programarRepeticion(destination)
+        return provisorio
+      }
+      provisionales.delete(key)
+      repeticiones.delete(nombre)
       cache.set(key, result)
       return result
     })

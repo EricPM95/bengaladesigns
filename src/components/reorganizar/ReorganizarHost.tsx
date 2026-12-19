@@ -5,7 +5,7 @@ import { diasQueCambian, esDiaRecienReorganizado, reorganizarDias } from '../../
 import { useRouteStore } from '../../store/useRouteStore'
 import { useReorganizarStore } from '../../store/useReorganizarStore'
 import { useResumenVueloStore } from '../../store/useResumenVueloStore'
-import { adaptarLosDias } from '../../lib/adaptarVuelos'
+import { adaptarLosDias, adaptarLosDiasALaZona } from '../../lib/adaptarVuelos'
 import { createPortal } from 'react-dom'
 import { useHuecoDePestana } from '../flotantes/flotantes'
 import { BOTON_DE_PESTANA } from '../flotantes/PestanaFlotante'
@@ -58,6 +58,7 @@ export function ReorganizarHost(): ReactNode {
   const trabajando = useReorganizarStore((s) => s.trabajando)
   const iluminadas = useReorganizarStore((s) => s.iluminadas)
   const vuelos = useReorganizarStore((s) => s.vuelos)
+  const zona = useReorganizarStore((s) => s.zona)
   const conPase = usePagoActivo()
   const hojaAbierta = useResumenVueloStore((s) => s.hoja !== null)
   const { puedeEditar } = usePermisosDelViaje()
@@ -163,6 +164,7 @@ export function ReorganizarHost(): ReactNode {
           hueco,
         )}
       {primero && puedeEditar && conPase && vuelos && !hojaAbierta && <AlertaAdaptarVuelos />}
+      {primero && puedeEditar && conPase && zona && !vuelos && !hojaAbierta && <AlertaAdaptarZona />}
       {primero && puedeEditar && conPase && <AvisoNoCabe />}
       {mostrar && alerta && <AlertaReorganizar trabajando={trabajando} onReorganizar={() => void reorganizar()} />}
     </>
@@ -213,6 +215,44 @@ function AlertaReorganizar({ trabajando, onReorganizar }: { trabajando: boolean;
   const v = datosDeVuelo(route, dias)
   const texto = textoDeReorganizar({ ...v, dias: dias.length, cual: cualDeTusDias(route, dias[0]), conTarjetas: resumen.total > 0 })
   return <HojaDeReorganizar id="reorganizar" titulo={dias.length > 1 ? '¿Reorganizamos tus días?' : '¿Reorganizamos tu día?'} texto={texto} cambios={resumen} botonSi={dias.length > 1 ? 'Reorganizar mis días' : 'Reorganizar mi día'} trabajando={trabajando} onSi={onReorganizar} onNo={ahoraNo} />
+}
+
+/**
+ * (V109c) «¿Adaptamos tus días a tu zona?»: sale al elegir o cambiar SOLO la zona del alojamiento, con pase y solo si adaptar cambiaría algo. Es la misma hoja que la de los vuelos (`HojaDeReorganizar`, copiada tal cual).
+ * [Sí, adaptarlos] hace lo mismo que el botón «Reorganizar» (franja «Hemos reorganizado tu día» con [Deshacer]); [Dejarlo como está] no cambia nada y deja el botón «Reorganizar» en esos días.
+ */
+function AlertaAdaptarZona(): ReactNode {
+  const cambios = useReorganizarStore((s) => s.zona)
+  const route = useRouteStore((s) => s.route)
+  const [trabajando, setTrabajando] = useState(false)
+  const ahoraNo = () => {
+    const p = useReorganizarStore.getState().zona
+    useReorganizarStore.getState().cerrarZona()
+    if (p) {
+      const ids = p.map((cambio) => cambio.dayId)
+      useReorganizarStore.getState().poner(ids, ids, p)
+    }
+  }
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') ahoraNo()
+    }
+    window.addEventListener('keydown', alTeclear)
+    return () => window.removeEventListener('keydown', alTeclear)
+  }, [])
+  const resumen = useMemo(() => (route && cambios ? cambiosDeReorganizar(diasDespuesDeCambios(cambios, route), route) : null), [route, cambios])
+  if (!route || !cambios || !resumen) return null
+  const texto = resumen.total > 0 ? 'Con tu alojamiento en esta zona, así quedarían tus días saliendo desde allí.' : 'Con tu alojamiento en esta zona, tus días cambian de orden para salir desde allí.'
+  const alAdaptar = async () => {
+    if (trabajando) return
+    setTrabajando(true)
+    try {
+      await adaptarLosDiasALaZona()
+    } finally {
+      setTrabajando(false)
+    }
+  }
+  return <HojaDeReorganizar id="adaptar-zona" titulo="¿Adaptamos tus días a tu zona?" texto={texto} cambios={resumen} botonSi="Sí, adaptarlos" trabajando={trabajando} onSi={() => void alAdaptar()} onNo={ahoraNo} />
 }
 
 /**

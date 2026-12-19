@@ -4848,6 +4848,18 @@ const civitatis = crearServicioCivitatis({
 registrarRutasCivitatis(app, civitatis)
 // (18-dic) Con la API de consulta encendida, las fichas de las actividades se piden UNA vez al arrancar (4 h de caché): la primera persona no espera ~11 s sin las entradas del Coliseo. Nunca en bucle; sin Supabase.
 if (civitatis.activa) void civitatis.precalentar().catch(() => undefined)
+// (V109c) La tarea programada que renueva las fichas de Civitatis ANTES de que caduquen (4 h). Vercel manda `Authorization: Bearer <CRON_SECRET>`; sin CRON_SECRET la ruta no existe. Espera a terminar (en Vercel la función no sigue viva tras responder).
+app.get('/api/cron/civitatis-renovar', async (req, res) => {
+  const secreto = process.env.CRON_SECRET
+  const dado = String(req.headers?.authorization ?? '').replace(/^Bearer\s+/i, '')
+  if (!secreto || dado !== secreto) return res.status(404).json({ ok: false })
+  if (!civitatis.activa) return res.json({ ok: true, renovadas: 0, motivo: 'apagada' })
+  try {
+    res.json({ ok: true, renovadas: await civitatis.renovar() })
+  } catch {
+    res.status(500).json({ ok: false })
+  }
+})
 // El manifiesto para instalar la web en el móvil (Tanda 8A): sale de data/marca.json (el nombre y los colores, en un solo sitio). Solo lo pide la app con el interruptor de los logros encendido.
 app.get('/api/manifest.webmanifest', (_req, res) => {
   const marca = JSON.parse(readFileSync(join(__dirname, '../data/marca.json'), 'utf8'))
@@ -4903,11 +4915,26 @@ app.post('/api/destination-excursions', async (req, res) => {
   const sinEntradaQueComprar = (name) => (data?.places ?? []).some((place) => place.name === name && place.entrada_de_pago)
   // (V107d) La entrada oficial (la web del sitio) sale marcada «Web oficial»: `entradasConOficial`, también con la API apagada.
   let entradasPorSitio = entradasConOficial(Object.fromEntries(Object.entries(entradasDe(findPipelineV2Key(destination ?? '') ?? '')).filter(([name]) => !sinEntradaQueComprar(name))))
+  let entradasPendientes = false
+  let sitiosPendientes = []
   if (conCivitatis) {
     try {
       // (V107d) Con la API, cada sitio lleva hasta 4 actividades que lo visitan (la oficial primero); un sitio de los datos sin entrada escrita también gana pestaña si Civitatis tiene algo de él.
       // CADA CUÁNTO: una vez al abrir el destino (la caché de la actividad, 1 h); CUÁNTO BAJA: ~3-10 KB por ficha, hasta ~60 fichas distintas en Roma (las mismas de siempre en la caché); nada en bucle.
-      entradasPorSitio = (await civitatis.enriquecerEntradas(destination, entradasPorSitio, { sitiosValidos: new Set((data?.places ?? []).filter((place) => !place.entrada_de_pago).map((place) => place.name)) })).entradasPorSitio
+      // (V109c) Si las fichas están frías (el servidor acaba de encenderse o caducaron), NO se hace esperar a nadie ~11 s: pasados 2,5 s se responde con lo nuestro y `entradas_pendientes` (con los sitios que van a ganar actividades); el trabajo sigue por detrás
+      // llenando la caché y la app vuelve a preguntar cada pocos segundos (solo con la pantalla visible, como mucho 12 veces). CUÁNTO BAJA cada repetición: lo mismo que la primera, ~30 KB de NUESTRA API (no de Supabase).
+      const sitiosValidos = new Set((data?.places ?? []).filter((place) => !place.entrada_de_pago).map((place) => place.name))
+      const trabajo = civitatis.enriquecerEntradas(destination, entradasPorSitio, { sitiosValidos })
+      let reloj = null
+      const espera = Number(process.env.CIVITATIS_ESPERA_ENTRADAS_MS ?? 2500)
+      const llegado = await Promise.race([trabajo.then((valor) => ({ valor })), new Promise((resolver) => { reloj = setTimeout(() => resolver(null), espera) })])
+      clearTimeout(reloj)
+      if (llegado) entradasPorSitio = llegado.valor.entradasPorSitio
+      else {
+        entradasPendientes = true
+        sitiosPendientes = civitatis.sitiosConActividades(destination, { sitiosValidos })
+        trabajo.catch(() => undefined)
+      }
     } catch {
       /* se queda lo de hoy */
     }
@@ -4940,6 +4967,8 @@ app.post('/api/destination-excursions', async (req, res) => {
     sin_entrada_por_sitio: sinEntradaPorSitio(data),
     // (V103h) La tarjeta del Free Tour en la pestaña «Entradas» de los sitios que se ven en él (datos del destino). Va con esta misma petición (una vez al abrir el destino), ~0,4 KB. Sin Free Tour, null.
     free_tour_en_ficha: freeTourEnFicha(data),
+    // (V109c) Las actividades de la API aún están llegando: la ficha dice «Buscando entradas…» y la app vuelve a preguntar. Sin API o con todo ya en la caché, no sale.
+    ...(entradasPendientes ? { entradas_pendientes: true, entradas_sitios_pendientes: sitiosPendientes } : {}),
   }
   if (!data || (options.length === 0 && entradas.length === 0)) {
     res.json({ found: false, from_days: null, excursions: [], entradas: [], entradas_por_sitio: entradasPorSitio, ...reservasExtra, day_name_example: dayNameExample })

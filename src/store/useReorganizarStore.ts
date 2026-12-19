@@ -31,6 +31,10 @@ interface ReorganizarState {
   verSobraTiempo: (dayId: string | null) => void
   proponerVuelos: (propuesta: PropuestaDeVuelos) => void
   cerrarVuelos: () => void
+  /** (V109c) La hoja «¿Adaptamos tus días a tu zona?»: los días que cambiarían al elegir o cambiar la zona del alojamiento (con pase). null = no hay. */
+  zona: CambioDeUnDia[] | null
+  proponerZona: (cambios: CambioDeUnDia[]) => void
+  cerrarZona: () => void
   /** Un cambio nuevo ha calculado estos días: se suman los que cambian y se quitan los que ya están bien. */
   poner: (cambian: string[], revisados: string[], cambios?: CambioDeUnDia[]) => void
   abrirAlerta: () => void
@@ -60,6 +64,9 @@ export const useReorganizarStore = create<ReorganizarState>((set) => ({
   verSobraTiempo: (dayId) => set({ verSobraTiempoDe: dayId }),
   proponerVuelos: (propuesta) => set({ vuelos: propuesta }),
   cerrarVuelos: () => set({ vuelos: null }),
+  zona: null,
+  proponerZona: (cambios) => set({ zona: cambios }),
+  cerrarZona: () => set({ zona: null }),
   poner: (cambian, revisados, cambios = []) =>
     set((state) => {
       const resto = state.dias.filter((id) => !revisados.includes(id))
@@ -73,7 +80,7 @@ export const useReorganizarStore = create<ReorganizarState>((set) => ({
   fijarTrabajando: (trabajando) => set({ trabajando }),
   iluminar: (ids) => set({ iluminadas: ids }),
   limpiarIluminadas: () => set({ iluminadas: [] }),
-  reiniciar: () => set({ dias: [], cambios: [], alerta: false, trabajando: false, iluminadas: [], vuelos: null, noCaben: [] }),
+  reiniciar: () => set({ dias: [], cambios: [], alerta: false, trabajando: false, iluminadas: [], vuelos: null, zona: null, noCaben: [] }),
   terminar: () => set({ dias: [], cambios: [], alerta: false, trabajando: false }),
 }))
 

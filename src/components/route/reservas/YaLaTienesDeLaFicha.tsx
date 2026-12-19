@@ -18,7 +18,7 @@ export function YaLaTienesDeLaFicha({ stop, sinEntrada, tour, ciudad }: { stop: 
   const freeTour = useFreeTourDeEsteViaje(tour, ciudad)
   const [preguntando, setPreguntando] = useState(false)
   const [target, setTarget] = useState<ReservationTarget | null>(null)
-  const laEntrada = !sinEntrada && data && !data.reservation && data.inTrip && !data.delGrupo ? data.target : null
+  const laEntrada = !sinEntrada && data && !data.buscando && !data.reservation && data.inTrip && !data.delGrupo ? data.target : null
   const elTour = freeTour?.sePuedeAnadir ? freeTour.target : null
   if (!route || (!laEntrada && !elTour && !target)) return null
   return (

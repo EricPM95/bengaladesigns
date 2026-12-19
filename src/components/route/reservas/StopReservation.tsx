@@ -91,6 +91,12 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
       )}
       {/* (V23) Cada opción, cerrada y estrecha; al tocarla se abre con los detalles y un solo botón. El enlace es el de ESA actividad (el de la API, el de los datos) y solo si no hay ninguno, el buscador. */}
       {/* (V108d) Con una entrada reservada para este sitio, las entradas a la venta no salen (al borrarla en RESERVAS, vuelven). */}
+      {/* (V109c) Con las actividades en camino (el servidor tenía las fichas frías), la pestaña nunca sale vacía: «Buscando entradas…». Cuando llegan, se cambia sola por las tarjetas. */}
+      {data.buscando && !reservation && (
+        <p data-buscando-entradas role="status" className="py-6 text-center" style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
+          Buscando entradas…
+        </p>
+      )}
       {!reservation && data.entradas.map((entrada) => (
         <EntradaDeLaFicha
           key={entrada.nombre}

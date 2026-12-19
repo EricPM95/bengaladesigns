@@ -24,6 +24,8 @@ export interface StopEntradas {
   delGrupo: Reservation | null
   /** Quien mira ve la reserva del dueño porque le cubre («Reservada ✓» sin «Cambiar»: no es suya para cambiarla). */
   cubiertaPorElDueno: boolean
+  /** (V109c) Las actividades de Civitatis aún están llegando: la pestaña «Entradas» dice «Buscando entradas…» (nunca vacía) y la pastilla de DÍAS espera a que lleguen. */
+  buscando: boolean
   /** Viaje de varias personas: la etiqueta de la parada es la corta («Reservada ✓» / «Comprar entrada»). */
   compartido: boolean
   nombreAdmin: string
@@ -51,7 +53,9 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
   const delDestino = info.entradasPorSitio[stop.isFreeTour ? FREE_TOUR_KEY : stop.name]
   // (V107c) Si no llega la información del destino, lo que el viajero ya guardó se ve igual: la pestaña «Entradas» sale con su entrada (sin la lista de actividades, que es del destino).
   const sinDatosDelDestino = info.fallo === true && info.cargado
-  if (!delDestino?.length && !sinDatosDelDestino) return null
+  // (V109c) Con las actividades en camino, un sitio que va a ganar entradas ya tiene su pestaña (con «Buscando entradas…»).
+  const buscando = info.entradasPendientes === true && !delDestino?.length && (info.sitiosPendientes ?? []).includes(stop.isFreeTour ? FREE_TOUR_KEY : stop.name)
+  if (!delDestino?.length && !sinDatosDelDestino && !buscando) return null
   const entradas = delDestino ?? []
   // En el viaje: la parada con ese id, o una con ese nombre (la ficha de EXPLORAR no tiene el id de la ruta). Lo «de paso» no es una visita.
   const day = route.days.find((candidate) => candidate.stops.some((item) => item.id === stop.id || (!item.passThrough && !item.isFreeTour === !stop.isFreeTour && item.name === stop.name))) ?? null
@@ -62,7 +66,7 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
   const cubiertaPor = !propia ? (delOtros.find((x) => meCubre(x, grupo.yoId)) ?? null) : null
   const cubiertaPorElDueno = cubiertaPor != null
   const reservation = propia ?? cubiertaPor?.reserva ?? null
-  if (!entradas.length && !propia && !cubiertaPor) return null
+  if (!entradas.length && !propia && !cubiertaPor && !buscando) return null
   const sinMia = !propia && !cubiertaPor
   const noMeCubren = sinMia ? delOtros : []
   const delGrupo = noMeCubren[0]?.reserva ?? null
@@ -74,6 +78,7 @@ export function useStopEntradas(stop: { id: string; name: string; isFreeTour?: b
       ? { refId: FREE_TOUR_KEY, name: stop.name, placeNames: [stop.name] }
       : entranceTargetFor(stop.name, info.entradas)
   return {
+    buscando,
     entradas,
     inTrip: day != null,
     reservation,

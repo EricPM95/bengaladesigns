@@ -7,40 +7,40 @@ Las licencias de Pixabay y Mixkit permiten el uso comercial sin citar al autor. 
 |---|---|---|---|---|
 | `aberrantrealities-hi-tech-reveal-riser-19-531953.mp3` | Medalla de diamante (`medalla_diamante`), Medalla de oro (`medalla_oro`), Medalla de plata (`medalla_plata`), Cambio de rango (`rango`) | Pixabay (por el nombre «autor-título-número») | Pixabay Content License (uso libre, también comercial; no hay que citarlo; no se puede vender el sonido solo) | No pide |
 | `chisper-xp-gain-638341.mp3` | La barra de experiencia (`exp`) | ¿? | ¿? | ¿? |
-| `claude_apertura.wav` | Apertura de JUTRIP (`apertura`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_aviso_abajo.wav` | Aviso de abajo con [Deshacer] (`aviso_abajo`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_aviso_arriba.wav` | Aviso de arriba (solo informa) (`aviso_arriba`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_coleccion_dorados_v2.wav` | La colección oculta de los Dorados (`coleccion_dorados`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_dinero_cartera.wav` | El importe sale de la cartera (`dinero`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_dorado.wav` | ¡Has encontrado un Dorado! (`dorado`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_emblema_roma_tum.wav` | Emblema de Roma (`emblema`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_exclusivo_anio_v2.wav` | Exclusivo · La edición del año (Roma 2027…) (`exclusivo_anio`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_exclusivo_cero_v2.wav` | Exclusivo · Edición Cero (`exclusivo_cero`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_exclusivo_fundador_v5.wav` | Exclusivo · Viajero fundador (`exclusivo_fundador`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_exclusivo_huellas_v2.wav` | Exclusivo · Primeras huellas (Roma, Lanzarote…) (`exclusivo_huellas`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_hoja_visto.wav` | Hoja de abajo que sube (Visto, cámara) (`hoja_visto`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_llega_destino.wav` | Un destino nuevo en la app (`llega_destino`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_maravilla.wav` | Final de las 7 maravillas (`maravilla`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_mensaje_suave_v2.wav` | Mensaje del compañero (suave) (`mensaje_suave`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_mensaje_urgente.wav` | Aviso urgente (se nota más) (`mensaje_urgente`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_nivel_v2.wav` | Subir de nivel (`nivel`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_nivel.wav` | Subir de nivel (`nivel`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_notificacion.wav` | Notificación (`notificacion`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_pais_v2.wav` | País nuevo (`pais`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_pais.wav` | País nuevo (`pais`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_pasaporte_abre.wav` | Abrir el pasaporte (`pasaporte_abre`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_primer_dia.wav` | Tu primer día (`primer_dia`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_rango_v2.wav` | Cambio de rango (`rango`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_rango.wav` | Cambio de rango (`rango`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_resumen_sitio.wav` | Resumen del sitio (`resumen_sitio`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_resumen_viaje.wav` | Resumen del viaje (`resumen_viaje`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_sello.wav` | Sello del pasaporte (`sello`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_tiempo_lluvia.wav` | Aviso del tiempo: lluvia (`tiempo_lluvia`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_tiempo_nubes.wav` | Aviso del tiempo: nubes (`tiempo_nubes`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_tiempo_viento.wav` | Aviso del tiempo: viento (`tiempo_viento`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_viajero.wav` | Logro de viajero (`viajero`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_vuelta_completa.wav` | La vuelta al mundo entera (40.075 km) (`vuelta_completa`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
-| `claude_vuelta_viaje.wav` | La vuelta al mundo al cerrar el viaje (`vuelta_viaje`) | Hecho para JUTRIP (sonido generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_apertura.wav` | Apertura de JUTRIP (`apertura`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_aviso_abajo.wav` | Aviso de abajo con [Deshacer] (`aviso_abajo`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_aviso_arriba.wav` | Aviso de arriba (solo informa) (`aviso_arriba`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_coleccion_dorados_v2.wav` | La colección oculta de los Dorados (`coleccion_dorados`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_dinero_cartera.wav` | El importe sale de la cartera (`dinero`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_dorado.wav` | ¡Has encontrado un Dorado! (`dorado`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_emblema_roma_tum.wav` | Emblema de Roma (`emblema`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_exclusivo_anio_v2.wav` | Exclusivo · La edición del año (Roma 2027…) (`exclusivo_anio`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_exclusivo_cero_v2.wav` | Exclusivo · Edición Cero (`exclusivo_cero`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_exclusivo_fundador_v5.wav` | Exclusivo · Viajero fundador (`exclusivo_fundador`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_exclusivo_huellas_v2.wav` | Exclusivo · Primeras huellas (Roma, Lanzarote…) (`exclusivo_huellas`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_hoja_visto.wav` | Hoja de abajo que sube (Visto, cámara) (`hoja_visto`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_llega_destino.wav` | Un destino nuevo en la app (`llega_destino`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_maravilla.wav` | Final de las 7 maravillas (`maravilla`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_mensaje_suave_v2.wav` | Mensaje del compañero (suave) (`mensaje_suave`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_mensaje_urgente.wav` | Aviso urgente (se nota más) (`mensaje_urgente`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_nivel_v2.wav` | Subir de nivel (`nivel`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_nivel.wav` | Subir de nivel (`nivel`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_notificacion.wav` | Notificación (`notificacion`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_pais_v2.wav` | País nuevo (`pais`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_pais.wav` | País nuevo (`pais`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_pasaporte_abre.wav` | Abrir el pasaporte (`pasaporte_abre`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_primer_dia.wav` | Tu primer día (`primer_dia`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_rango_v2.wav` | Cambio de rango (`rango`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_rango.wav` | Cambio de rango (`rango`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_resumen_sitio.wav` | Resumen del sitio (`resumen_sitio`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_resumen_viaje.wav` | Resumen del viaje (`resumen_viaje`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_sello.wav` | Sello del pasaporte (`sello`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_tiempo_lluvia.wav` | Aviso del tiempo: lluvia (`tiempo_lluvia`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_tiempo_nubes.wav` | Aviso del tiempo: nubes (`tiempo_nubes`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_tiempo_viento.wav` | Aviso del tiempo: viento (`tiempo_viento`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_viajero.wav` | Logro de viajero (`viajero`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_vuelta_completa.wav` | La vuelta al mundo entera (40.075 km) (`vuelta_completa`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
+| `claude_vuelta_viaje.wav` | La vuelta al mundo al cerrar el viaje (`vuelta_viaje`) | Hecho para JUTRIP con Claude (sonido propio generado por código; sin material de terceros) | Propio de JUTRIP | No pide |
 | `dimante.mp3` | Medalla de diamante (`medalla_diamante`) | Pixabay (lo confirmó Eric) | Pixabay Content License (uso libre, también comercial; no hay que citarlo; no se puede vender el sonido solo) | No pide |
 | `djartmusic-magical-sparkle-whoosh-298750.mp3` | Coliseo (`emblema_maravilla`) | Pixabay (por el nombre «autor-título-número») | Pixabay Content License (uso libre, también comercial; no hay que citarlo; no se puede vender el sonido solo) | No pide |
 | `dragon-studio-christmas-twinkle-effect-451850.mp3` | Subir de nivel (`nivel`) | Pixabay (por el nombre «autor-título-número») | Pixabay Content License (uso libre, también comercial; no hay que citarlo; no se puede vender el sonido solo) | No pide |

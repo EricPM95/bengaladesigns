@@ -24,7 +24,7 @@ export const ttlConTope = (ttlSegundos) => {
 export function crearCache({ admin = null, ahora = () => Date.now() } = {}) {
   const memoria = new Map() // clave → { valor, caduca }
   const enVuelo = new Map() // clave → Promise
-  const estadisticas = { aciertosMemoria: 0, aciertosBase: 0, fallos: 0, viejos: 0 }
+  const estadisticas = { aciertosMemoria: 0, aciertosBase: 0, fallos: 0, viejos: 0, renovadas: 0 }
   let baseRota = false // (la tabla no existe o no se puede usar: no se insiste)
 
   async function leerBase(clave) {
@@ -59,18 +59,41 @@ export function crearCache({ admin = null, ahora = () => Date.now() } = {}) {
    * @param {{ fresco?: boolean }} [opciones]
    * @returns {Promise<{ ok: true, datos: any, viejo?: boolean, origen: 'memoria'|'base'|'api'|'viejo' } | { ok: false, motivo: string }>}
    */
-  async function obtener(clave, ttlSegundos, cargar, { fresco = false } = {}) {
+  async function obtener(clave, ttlSegundos, cargar, { fresco = false, renovar = false } = {}) {
     const t = ahora()
+    // (V109c) `renovar`: pasadas las 3/4 de la vida de lo guardado (3 h de las 4), se pide otra vez POR DETRÁS y, si llega, sustituye a lo viejo (nada pasa de 4 h). Si falla, lo viejo sigue valiendo hasta su hora.
+    const renovarSiToca = (caduca) => {
+      if (!renovar || caduca - t > ttlConTope(ttlSegundos) * 250) return
+      const llaveR = `renovar|${clave}`
+      if (enVuelo.has(llaveR)) return
+      estadisticas.renovadas++
+      enVuelo.set(
+        llaveR,
+        (async () => {
+          const respuesta = await cargar()
+          if (respuesta?.ok) {
+            const nueva = ahora() + ttlConTope(ttlSegundos) * 1000
+            memoria.set(clave, { valor: respuesta.datos, caduca: nueva })
+            void escribirBase(clave, respuesta.datos, nueva)
+          }
+          return null
+        })()
+          .catch(() => null)
+          .finally(() => enVuelo.delete(llaveR)),
+      )
+    }
     if (!fresco) {
       const enMemoria = memoria.get(clave)
       if (enMemoria && enMemoria.caduca > t) {
         estadisticas.aciertosMemoria++
+        renovarSiToca(enMemoria.caduca)
         return { ok: true, datos: enMemoria.valor, origen: 'memoria' }
       }
       const enBase = await leerBase(clave)
       if (enBase && enBase.caduca > t) {
         memoria.set(clave, enBase)
         estadisticas.aciertosBase++
+        renovarSiToca(enBase.caduca)
         return { ok: true, datos: enBase.valor, origen: 'base' }
       }
     }

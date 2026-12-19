@@ -35,6 +35,7 @@ import { fechaDelDia } from './nombreDeDia'
 import { useRouteStore } from '../store/useRouteStore'
 import { esDestinoDeCoche } from './experienceCategoryBank'
 import { withUndo } from '../store/useAddFlowStore'
+import { diasQueCambian, reorganizarDias, type CambioDeUnDia } from './reorganizarDia'
 import { useReorganizarStore, alDeshacerOcultaLaHoja } from '../store/useReorganizarStore'
 import { marcarDiaReorganizado } from './diaReorganizado'
 import { cambioMinimo, claveDeSitio, diaBloqueado } from './reorganizarMinimo'
@@ -567,6 +568,27 @@ export async function alCambiarElVuelo(cambio: CambioDeVuelo): Promise<void> {
   // 2. Lo que mueve paradas: solo con pase y preguntando.
   if (pagoActivo() && dias.length > 0) useReorganizarStore.getState().proponerVuelos({ ...propuesta, dias })
   else useReorganizarStore.getState().cerrarVuelos()
+  // 3. (V109c) Elegir o cambiar SOLO la zona (Roma y los destinos a pie), con pase: la misma pregunta que con los vuelos, «¿Adaptamos tus días a tu zona?». Lo que cambiaría lo calcula el MISMO cálculo que el botón «Reorganizar»
+  // (`diasQueCambian`: el día 1 empieza desde la zona, la hora útil de la llegada, «Sal de tu alojamiento a las…» el último día). Solo si algo cambia; sin pase no sale nada (la zona es del pase). En coche, la zona ya rehace los días sola (arriba).
+  if (soloZona && pagoActivo() && !esDestinoDeCoche(inicial.destination)) {
+    const ids = (useRouteStore.getState().route?.days ?? []).map((day) => day.id)
+    const cambian = ids.length > 0 ? await enFilaDeAdaptar(() => diasQueCambian(ids)).catch(() => [] as CambioDeUnDia[]) : []
+    if (mia === ultimaPeticion) {
+      if (cambian.length > 0) useReorganizarStore.getState().proponerZona(cambian)
+      else useReorganizarStore.getState().cerrarZona()
+    }
+  } else useReorganizarStore.getState().cerrarZona()
+}
+
+/** (V109c) «Sí, adaptarlos» de la zona: hace lo mismo que el botón «Reorganizar» (franja con [Deshacer]) y quita el botón de esos días. Devuelve cuántos ha cambiado. */
+export async function adaptarLosDiasALaZona(): Promise<number> {
+  const propuesta = useReorganizarStore.getState().zona
+  useReorganizarStore.getState().cerrarZona()
+  if (!propuesta?.length) return 0
+  const ids = propuesta.map((cambio) => cambio.dayId)
+  const hechos = await reorganizarDias(ids)
+  useReorganizarStore.getState().poner([], ids)
+  return hechos.length
 }
 
 /** «Sí, adaptarlos»: pone los días propuestos. Devuelve cuántos ha cambiado. */
