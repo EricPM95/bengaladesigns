@@ -13,7 +13,6 @@ import { confirmAddedStaying } from './freeDay/AddToTripScreen'
 import { useDestinationPool } from '../../lib/useDestinationPool'
 import { useAlojamientoUi } from '../../store/useAlojamientoUi'
 import { usePuedeCambiarLaRuta } from '../../hooks/usePuedeCambiarLaRuta'
-import { EspacioParaElLapiz } from '../propuesta/BotonDePropuesta'
 import { FreeTourSheet, freeTourAvailable } from './reservas/FreeTourSheet'
 import { categoriesForFilters } from '../../lib/placeCategories'
 import { fetchPlacePhoto } from '../../lib/placePhoto'
@@ -503,7 +502,7 @@ export function ExplorePanel({ route, defaultCity, onMarkersChange, activeResult
         />
       )}
 
-      <EspacioParaElLapiz />
+      {/* (V109a §3) Sin hueco al final: la cuadrícula acaba con su margen normal encima del menú (si todo cabe, no se desliza); la pestaña de la derecha solo roza el borde de la última tarjeta. */}
 
       <DayPositionPicker route={route} stop={pendingStop} onClose={() => setPendingStop(null)} onInserted={() => setPendingStop(null)} />
     </div>

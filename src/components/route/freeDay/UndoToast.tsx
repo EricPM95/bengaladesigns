@@ -19,12 +19,12 @@ export function UndoToast() {
   // Tanda 10N: quien solo recomienda no cambia SU ruta, cambia su propuesta, y el aviso lo dice.
   const enPropuesta = usePropuestaStore((state) => state.activa)
 
-  const plazoTotal = toast?.previous ? TOAST_MS : CONFIRM_MS
+  const plazoTotal = toast?.plazoMs ?? (toast?.previous ? TOAST_MS : CONFIRM_MS)
   useEffect(() => {
     if (!toast) return
     // (V58 §4) El plazo cuenta desde que SALE el aviso (`toast.id` es la hora en que se creó), no desde que se monta este componente: antes, cada cambio de pestaña lo volvía a montar y el aviso empezaba otros
     // 6 segundos («Tu Coliseo, el domingo 18 · Deshacer» se quedaba tapando el menú). Así se va a los 4 s pase lo que pase.
-    const plazo = toast.previous ? TOAST_MS : CONFIRM_MS
+    const plazo = toast.plazoMs ?? (toast.previous ? TOAST_MS : CONFIRM_MS)
     const desdeQueSalio = toast.id > 1e12 ? Date.now() - toast.id : 0
     const timer = window.setTimeout(dismiss, Math.max(0, plazo - Math.max(0, desdeQueSalio)))
     return () => window.clearTimeout(timer)
@@ -40,7 +40,14 @@ export function UndoToast() {
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </span>
         )}
-        <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
+        {toast.detalle ? (
+          <div className="min-w-0 flex-1" data-aviso-dos-lineas="1">
+            <p className="truncate text-[14px] font-semibold"><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
+            <p className="truncate text-[12.5px]" style={{ color: 'rgba(251,243,226,.72)' }} data-aviso-detalle="1">{toast.detalle}</p>
+          </div>
+        ) : (
+          <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
+        )}
         {toast.previous && (
           <button type="button" onClick={undo} className="shrink-0 text-[14px] font-semibold text-accent-gold">
             Deshacer

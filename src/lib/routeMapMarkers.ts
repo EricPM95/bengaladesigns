@@ -68,6 +68,9 @@ function realStops(day: DayPlan) {
     .filter(({ stop }) => hasRealCoordinates(stop.coordinates))
 }
 
+/** (V109a §4) Una parada de la parte «Noche» de DÍAS (experiencia nocturna o vista de noche): en el mapa lleva su lunita. */
+const esParadaDeNoche = (stop: { isNightExperience?: boolean; isNightView?: boolean }): boolean => Boolean(stop.isNightExperience || stop.isNightView)
+
 /**
  * Marcadores de UN SOLO día — vista por defecto de DIAS (Ronda 9, Mejora 1A: antes el mapa mostraba
  * siempre todos los días a la vez, sin distinguir cuál se está mirando). Color propio del día
@@ -85,6 +88,7 @@ export function buildSingleDayMarkers(day: DayPlan, dayIndex = 0): StopsMapMarke
     bg: dayColorPastel(colorIndex),
     text: dayColorStrong(colorIndex),
     photoUrl: stop.photoUrl,
+    night: esParadaDeNoche(stop),
   }))
 }
 
@@ -161,6 +165,7 @@ export function buildCombinedDaysMarkers(days: DayPlan[], highlightDayId?: strin
           bg: dayColorPastel(dayIndex),
           text: dayColorStrong(dayIndex),
           photoUrl: stop.photoUrl,
+          night: esParadaDeNoche(stop),
           opacity: isHighlighted ? 1 : DIMMED_MARKER_OPACITY,
           small: !isHighlighted,
         }),

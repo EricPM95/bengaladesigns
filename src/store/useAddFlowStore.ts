@@ -21,7 +21,7 @@ interface AddFlowState {
   focusStopId: string | null
   setFocusStopId: (id: string | null) => void
   /** Aviso con "Deshacer": la ruta de antes del cambio. */
-  toast: { message: string; previous: Route | null; previousReservations?: Reservation[]; previousBookings?: BookingsSnapshot; id: number; /** Lo que hay que hacer además de devolver la ruta (Tanda 7: cortar el rehacer por un cambio de vuelo que sigue en marcha). */ alDeshacer?: () => void } | null
+  toast: { message: string; previous: Route | null; previousReservations?: Reservation[]; previousBookings?: BookingsSnapshot; id: number; /** (V109a §5) Segunda línea del aviso (más pequeña, debajo del título) y plazo propio en ms (el de «Añadir desde EXPLORAR» dura 5 s). */ detalle?: string; plazoMs?: number; /** Lo que hay que hacer además de devolver la ruta (Tanda 7: cortar el rehacer por un cambio de vuelo que sigue en marcha). */ alDeshacer?: () => void } | null
   dismissToast: () => void
   undo: () => void
 }

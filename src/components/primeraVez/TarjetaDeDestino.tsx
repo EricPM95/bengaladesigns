@@ -131,6 +131,17 @@ export function TarjetaDeDestino(): ReactNode {
                 </button>
               )}
             </div>
+            {/* (V109a §2) Donde ya hay un viaje: un ENLACE de texto (no un tercer botón; el dorado sigue siendo «Abrir mi viaje») para crear otro; con 2 o más, solo se dice cuántos hay. */}
+            {miViaje && (estadoBola?.viajes ?? 1) < 2 && (
+              <button type="button" data-otro-viaje={destino.clave} onClick={crear} className="zona-toque" style={{ alignSelf: 'center', minHeight: 40, padding: '0 12px', background: 'none', border: 'none', font: "600 14px 'Geist'", color: '#6E5018', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+                + Otro viaje a {destino.nombre}
+              </button>
+            )}
+            {miViaje && (estadoBola?.viajes ?? 1) >= 2 && (
+              <span data-tienes-viajes style={{ alignSelf: 'center', font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
+                Tienes {estadoBola?.viajes} viajes a {destino.nombre}
+              </span>
+            )}
           </>
         ) : (
           <>

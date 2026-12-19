@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLaPropuesta } from '../../hooks/useLaPropuesta'
 import { usePropuestaStore } from '../../store/usePropuestaStore'
@@ -88,14 +89,39 @@ export function useHuecoAlFinal(minimo = 40): number {
   return Math.max(minimo, suelo + altoDeLaPestana() + AIRE_BAJO_LOS_BOTONES)
 }
 
-/** El hueco que se deja al final de DÍAS y EXPLORAR cuando el lápiz está a la vista, para que no tape la última parada ni la última tarjeta. */
+/**
+ * El hueco que se deja al final de DÍAS y RESERVAS cuando la pestaña de botones está a la vista, para que no tape la última parada.
+ * (V109a §3) Se mide lo que de verdad hace falta: el borde de arriba de la pestaña contra el borde de abajo de la lista que se desliza (que acaba donde empieza el menú). Antes se contaba el alto del menú de más
+ * y la lista se podía deslizar hasta dejar un trozo grande vacío. Si la pestaña no llega a tapar nada, sin hueco.
+ */
 export function EspacioParaElLapiz() {
   const { visible: lapiz } = useLapizVisible()
   const reorganizar = useBotonReorganizarVisible()
   const visible = lapiz || reorganizar
   const { suelo } = useFlotantes()
   usePestanaPresentes()
+  const ref = useRef<HTMLDivElement>(null)
+  const [medido, setMedido] = useState<number | null>(null)
+  const alto = altoDeLaPestana()
+  const hay = visible || logrosActivos()
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return undefined
+    const medir = () => {
+      let p: HTMLElement | null = el.parentElement
+      while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement
+      if (!p) return setMedido(null)
+      const finDeLaLista = p.getBoundingClientRect().bottom
+      const arribaDeLaPestana = window.innerHeight - suelo - alto
+      // Lo que la pestaña se come de la lista (desde su borde de arriba hasta el final de la lista) más un poco de aire.
+      const falta = Math.max(0, Math.round(finDeLaLista - arribaDeLaPestana + AIRE_BAJO_LOS_BOTONES))
+      setMedido((a) => (a === falta ? a : falta))
+    }
+    medir()
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [suelo, alto, hay])
   // (10S5) También con SOLO el botón de los logros: ninguna pantalla deja contenido debajo de los botones flotantes (regla de los botones flotantes).
-  if (!visible && !logrosActivos()) return null
-  return <div aria-hidden="true" data-espacio-lapiz style={{ height: Math.max(visible ? 150 : 96, suelo + altoDeLaPestana() + AIRE_BAJO_LOS_BOTONES), flex: 'none' }} />
+  if (!hay) return null
+  return <div ref={ref} aria-hidden="true" data-espacio-lapiz style={{ height: medido ?? Math.max(visible ? 150 : 96, suelo + alto + AIRE_BAJO_LOS_BOTONES), flex: 'none' }} />
 }

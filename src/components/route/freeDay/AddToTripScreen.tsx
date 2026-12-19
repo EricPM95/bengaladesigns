@@ -3,7 +3,7 @@ import type { Route } from '../../../lib/types'
 import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { addDaysToIso } from '../../../lib/dateRange'
-import { alDia } from '../../../lib/nombreDeDia'
+import { alDia, diaProsa } from '../../../lib/nombreDeDia'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { normalizeName } from '../../../lib/routeStopsIndex'
 import { usePropuestaStore } from '../../../store/usePropuestaStore'
@@ -111,9 +111,21 @@ export function confirmAddedStaying(result: AddedResult): void {
   const actual = useRouteStore.getState().route
   const target = actual?.days.find((candidate) => candidate.id === result.dayId)
   // (Tanda 10N: para quien solo recomienda es un cambio de su propuesta, con su [Deshacer], que lo quita de la propuesta.)
-  const enPropuesta = usePropuestaStore.getState().activa
-  const sinLoNuevo = enPropuesta && actual && result.stopId ? { ...actual, days: actual.days.map((d) => (d.id === result.dayId ? { ...d, stops: d.stops.filter((s) => s.id !== result.stopId) } : d)) } : null
-  useAddFlowStore.setState({ toast: target ? { message: `Añadido ${alDia(actual, target.dayNumber)} ✓`, previous: sinLoNuevo, id: Date.now() } : null })
+  // (V109a §5, Eric) Al añadir desde EXPLORAR el aviso dice QUÉ se ha añadido y A QUÉ DÍA («Fontana de Trevi · domingo 21», sin palabras con género), con [Deshacer] (quita lo añadido y deja el día como estaba) y 5 s.
+  // Sin la ruta de antes (quien llama no la dio), se quita solo la parada nueva.
+  const sinLoNuevo = actual && result.stopId ? { ...actual, days: actual.days.map((d) => (d.id === result.dayId ? { ...d, stops: d.stops.filter((s) => s.id !== result.stopId) } : d)) } : null
+  const nombre = result.nombre ?? target?.stops.find((s) => s.id === result.stopId)?.name ?? null
+  useAddFlowStore.setState({
+    toast: target
+      ? {
+          message: nombre ? `${nombre} · ${diaProsa(actual, target.dayNumber)}` : `Añadido ${alDia(actual, target.dayNumber)}`,
+          detalle: result.stopId ? 'En el hueco que mejor encaja en tu ruta' : 'Se ha sumado a ese día',
+          plazoMs: 5000,
+          previous: result.previous ?? sinLoNuevo,
+          id: Date.now(),
+        }
+      : null,
+  })
   // (10N8, 3f) Al acabar de añadir, la app lleva al viajero hasta la parada nueva (baja hasta ella y la marca un momento) para que vea dónde ha quedado.
   if (target && result.stopId) llevarALaParada(result.dayId, result.stopId)
 }

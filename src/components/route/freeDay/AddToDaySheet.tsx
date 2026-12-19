@@ -23,6 +23,9 @@ export interface AddedResult {
   dayId: string
   /** La parada nueva (para desplazarse hasta ella); null en comidas y excursiones. */
   stopId: string | null
+  /** (V109a §5) El nombre de lo añadido y la ruta de ANTES, para el aviso «Nombre · día» con [Deshacer]. */
+  nombre?: string
+  previous?: Route | null
 }
 
 interface AddToDaySheetProps {
@@ -108,14 +111,15 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
 
   const confirm = () => {
     if (!day) return
+    const previous = useRouteStore.getState().route
     if (item.kind === 'excursion') {
       addExcursionToDay(day.id, item.excursion)
-      onAdded({ dayId: day.id, stopId: null })
+      onAdded({ dayId: day.id, stopId: null, nombre: name, previous })
       return
     }
     if (isRestaurant) {
       setMealRestaurant(day.id, meal, { name: item.place.name, coordinates: item.place.coordinates, zone: item.place.zone_label ?? null })
-      onAdded({ dayId: day.id, stopId: null })
+      onAdded({ dayId: day.id, stopId: null, nombre: name, previous })
       return
     }
     if (!draft) return
@@ -125,11 +129,12 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
   /** Lo añade a ese día donde dice `dondeQueda` (10N8, 3f), sin la franja de otro día. */
   const anadirAlDia = (destino: DayPlan) => {
     if (!draft || !place) return
+    const previous = useRouteStore.getState().route
     const stop = { ...draft, durationMinutes: minutes, addedByUser: true }
     // (V9) En el mejor hueco del día (menor rodeo, abierto), ya no «de primera».
     ponerParadaEnElDia(destino.id, stop, { mejorHueco: true })
     avisarSiCierra(destino.id, stop)
-    onAdded({ dayId: destino.id, stopId: stop.id })
+    onAdded({ dayId: destino.id, stopId: stop.id, nombre: name, previous })
   }
 
   return (

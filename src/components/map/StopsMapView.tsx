@@ -51,6 +51,8 @@ export interface StopsMapMarker {
   size?: number
   /** (V103d) Pin sin nombre: al tocarlo no sale la tarjetita (el de una excursión). */
   sinNombre?: boolean
+  /** (V109a §4) Parada de la parte «Noche»: el mismo círculo con su número y, pegada arriba a la derecha, una lunita en un círculo azul noche con borde blanco. */
+  night?: boolean
 }
 
 /** Ronda 9 (Mejora 1A): línea recta uniendo las paradas de un día en orden — un `StopsMapMarkerLine`
@@ -267,6 +269,17 @@ export function StopsMapView({ markers, lines = [], activeStopId, onSelectStop, 
           inner.className = `flex ${marker.small ? 'h-5 w-5' : 'h-6 w-6'} cursor-pointer items-center justify-center rounded-full text-[11px] font-semibold shadow-[0_6px_14px_-4px_rgba(28,34,48,.5)] ring-2 ring-white transition-transform`
           if (esNombreIcono(marker.icon)) inner.innerHTML = iconoSvg(marker.icon, marker.small ? 11 : 14)
           else inner.textContent = marker.icon ?? String(marker.number)
+        }
+        // (V109a §4) La lunita de las paradas de noche: pegada arriba a la derecha, sin tapar el número; la línea de la ruta no cambia.
+        if (marker.night) {
+          const d = marker.small ? 12 : 14
+          const luna = document.createElement('span')
+          luna.setAttribute('data-pin-luna', '1')
+          luna.setAttribute('aria-hidden', 'true')
+          luna.style.cssText = `position:absolute;top:-6px;right:-6px;width:${d}px;height:${d}px;border-radius:9999px;background:#1C2230;border:1.5px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none`
+          luna.innerHTML = iconoSvg('noche', d - 5)
+          inner.style.position = 'relative'
+          inner.appendChild(luna)
         }
         // (V38) Para las pruebas: qué pin es cada punto del mapa.
         root.setAttribute('data-pin-id', marker.id)

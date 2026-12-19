@@ -33,6 +33,8 @@ export interface EstadoDeDestino {
   llevas: LoQueLlevas | null
   /** Su viaje próximo o en marcha a este destino. */
   viaje: { id: string; cuando: string } | null
+  /** (V109a §2) Cuántos viajes próximos o en marcha tiene a este destino (con 2 o más, la tarjeta dice «Tienes 2 viajes a Roma»). */
+  viajes: number
 }
 
 const sinTildes = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -61,7 +63,7 @@ export function estadosDeLaBola(destinos: DestinoDelMapa[], viajes: ResumenViaje
     const proximo = suyos.filter((v) => v.fase === 'proximo').sort((a, b) => (a.inicioIso ?? '').localeCompare(b.inicioIso ?? ''))[0] ?? null
     const estuvo = Boolean(p) || hecho
     if (!estuvo && !proximo) continue
-    salida[d.clave] = { estuvo, llevas: p ? { medallas: p.medallas, colecciones: p.colecciones, secretos: p.secretos } : null, viaje: proximo ? { id: proximo.id, cuando: cuandoCorto(proximo.cuando) } : null }
+    salida[d.clave] = { estuvo, llevas: p ? { medallas: p.medallas, colecciones: p.colecciones, secretos: p.secretos } : null, viaje: proximo ? { id: proximo.id, cuando: cuandoCorto(proximo.cuando) } : null, viajes: suyos.filter((v) => v.fase === 'proximo').length }
   }
   return salida
 }

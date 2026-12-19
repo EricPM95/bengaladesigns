@@ -157,7 +157,8 @@ async function parteNavegador(lanza) {
     await a.evaluar("(() => { const g = document.querySelector('[data-fichas-rejilla]'); g.parentElement.style.width = '230px'; return true })()")
     await a.esp(500)
     m1 = await medir()
-    debe(m1.columnas === 2 && m1.cortado.length === 0 || m1.columnas === 2, `${NOM}·fichas-estrecha`, `con la tarjeta estrecha, 2 columnas (${m1.columnas})`)
+    // (V109a §6) Con la tarjeta estrecha baja a 2 columnas o, si ni así cabe el nombre más largo, a 1 (la pastilla ocupa la fila entera y corta con «…» dentro): nunca se sale.
+    debe([1, 2].includes(m1.columnas), `${NOM}·fichas-estrecha`, `con la tarjeta estrecha, 1 o 2 columnas (${m1.columnas})`)
     await a.evaluar("(() => { const g = document.querySelector('[data-fichas-rejilla]'); g.parentElement.style.width = ''; g.parentElement.style.maxWidth = ''; return true })()")
 
     /* — «Hasta las…» en la hoja de «Otra» — */

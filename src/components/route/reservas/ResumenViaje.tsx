@@ -34,8 +34,10 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
     if (!el) return
     const medir = () => {
       const ancho = el.clientWidth
-      const natural = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-ficha-contenido]')).map((c) => c.offsetWidth + 22))
-      if (ancho > 0 && natural > 0) setColumnas(natural * 3 + GAP_FICHAS * 2 <= ancho ? 3 : 2)
+      // (V109a §6) Lo que mide el nombre más largo entero (`scrollWidth` da el natural aunque el nombre esté cortado con «…») más el círculo, el hueco y el relleno de la pastilla.
+      const natural = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-ficha-nombre]')).map((c) => c.scrollWidth + 16 + 6 + 22))
+      // 3 columnas si caben; si no, 2; si ni así, 1 (la pastilla ocupa la fila entera y, si aún no cabe, corta con «…» dentro). Ninguna pastilla se sale nunca de su caja.
+      if (ancho > 0 && natural > 0) setColumnas(natural * 3 + GAP_FICHAS * 2 <= ancho ? 3 : natural * 2 + GAP_FICHAS <= ancho ? 2 : 1)
     }
     medir()
     const o = new ResizeObserver(medir)
@@ -62,14 +64,14 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
             onClick={() => onFicha(ficha.bloque, ficha)}
             data-ficha={ficha.bloque}
             data-clave-resumen={ficha.id ?? ficha.bloque}
-            className="zona-toque flex h-8 min-w-0 items-center rounded-full pl-2 pr-3 text-[12.5px] font-medium transition-colors"
+            className="zona-toque flex h-8 min-w-0 max-w-full items-center overflow-hidden rounded-full pl-2 pr-3 text-[12.5px] font-medium transition-colors"
             style={{
               border: `1px solid ${ficha.hecho ? 'oklch(0.55 0.11 150 / .35)' : 'rgba(28,34,48,.12)'}`,
               background: ficha.hecho ? 'oklch(0.96 0.035 150)' : '#FFFFFF',
               color: ficha.hecho ? 'oklch(0.38 0.1 150)' : INK,
             }}
           >
-            <span data-ficha-contenido className="inline-flex flex-none items-center gap-1.5 whitespace-nowrap">
+            <span data-ficha-contenido className="inline-flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap">
             <span
               className="h-4 w-4 flex-none rounded-full text-center text-[9px] font-bold leading-[13px] text-white"
               style={{ background: ficha.hecho ? GR : 'transparent', border: `1.5px solid ${ficha.hecho ? GR : 'rgb(var(--oro))'}` }}
@@ -77,7 +79,7 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
             >
               {ficha.hecho ? '✓' : ''}
             </span>
-            {ficha.nombre}
+            <span data-ficha-nombre className="min-w-0 truncate">{ficha.nombre}</span>
             </span>
           </button>
         ))}
