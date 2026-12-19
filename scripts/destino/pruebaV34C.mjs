@@ -33,7 +33,7 @@ const toque = async (a, sel) => {
   await a.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 })
   await a.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 })
 }
-const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0'
+const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0'
 // El administrador (y NO el administrador) de mentira, y un registro de todo lo que sale por la red (método, dirección y tipo de cuerpo), también desde el marco.
 const MOCK = (esAdmin) => `const f = window.fetch.bind(window); window.__red = []; window.fetch = (u, i) => { window.__red.push({ m: (i && i.method) || 'GET', u: String(u), cuerpo: i && i.body ? Object.prototype.toString.call(i.body) : null }); return String(u).includes('/api/admin/avisos-viajeros') ? Promise.resolve(new Response(JSON.stringify(${esAdmin ? "{ ok: true, nuevos: 0, avisos: [] }" : "{ ok: false }"}), { status: ${esAdmin ? 200 : 403}, headers: { 'Content-Type': 'application/json' } })) : f(u, i) }; const xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { window.__red.push({ m, u: String(u), cuerpo: null }); return xo.apply(this, arguments) }; const sb = navigator.sendBeacon && navigator.sendBeacon.bind(navigator); if (sb) navigator.sendBeacon = function (u, d) { window.__red.push({ m: 'BEACON', u: String(u), cuerpo: String(d) }); return sb(u, d) };`
 
@@ -194,7 +194,7 @@ console.log('6. En el iPhone (390 x 844): se ve bien y suena a la primera; sin s
   }
 }
 {
-  const a = await abrirApp(APP, { ruta: '/?cuentas=off&logros=on&admin=sonidos&apertura=0', ancho: 390, alto: 844, sinEsperarRoot: true, esperaFija: 5, antes: MOCK(false) })
+  const a = await abrirApp(APP, { ruta: '/?cuentas=off&logros=on&admin=sonidos&sinImportado=1&apertura=0', ancho: 390, alto: 844, sinEsperarRoot: true, esperaFija: 5, antes: MOCK(false) })
   try {
     const sale = await esperar(a, "Boolean(document.querySelector('[data-solo-administradores]'))", 60)
     const r = await J(a, `JSON.stringify({ iframe: Boolean(document.querySelector('[data-visor-iframe]')), estudio: Boolean(document.querySelector('[data-estudio-sonidos]')), texto: document.body.innerText.slice(0, 120) })`)

@@ -294,7 +294,19 @@ export function validarEstudio(json, { animaciones, manifiesto, archivos }) {
         }
       } else if (c.origen === 'archivo') {
         sinClavesExtra(c, ['origen', 'archivo', 'nombre', 'volumen', 'ms', 'empieza', 'original', 'retoques', 'muestras', 'tasa', 'pico'], dd, errs)
-        const editada = ['original', 'retoques', 'muestras', 'tasa', 'pico'].some((k) => tiene(c, k))
+        // (V108f) Un wav suelto de Eric que trae sus datos (muestras, tasa, pico) pero no retoques ni original es un archivo PLANO: se comprueba contra su wav si esta en el zip.
+        const editada = ['original', 'retoques'].some((k) => tiene(c, k))
+        if (!editada && ['muestras', 'tasa', 'pico'].some((k) => tiene(c, k))) {
+          if (!['muestras', 'tasa', 'pico'].every((k) => tiene(c, k))) errs.push(`${dd}: trae datos del wav a medias (hacen falta muestras, tasa y pico)`)
+          else if (path.extname(String(c.archivo)).toLowerCase() === '.wav' && enZip.has(c.archivo)) {
+            try {
+              const w = leerWav(datosDe(c.archivo))
+              if (w.muestras !== c.muestras) errs.push(`${dd}: muestras no coincide (el estudio dice ${c.muestras} y el wav tiene ${w.muestras})`)
+              if (w.tasa !== c.tasa) errs.push(`${dd}: tasa no coincide (el estudio dice ${c.tasa} Hz y el wav tiene ${w.tasa} Hz)`)
+              if (!esNum(c.pico) || Math.abs(w.pico - c.pico) > 0.01) errs.push(`${dd}: pico no coincide (el estudio dice ${c.pico} y el wav tiene ${w.pico.toFixed(3)})`)
+            } catch (e) { errs.push(`${dd}: el wav «${c.archivo}» no vale (${e.message})`) }
+          }
+        }
         const mal = motivoNombreMalo(c.archivo)
         if (editada) validarEditado(c, dd, true, ctx)
         else if (mal) errs.push(`${dd}: nombre de archivo no valido (${mal})`)
@@ -370,6 +382,58 @@ export function describir(json) {
   return out
 }
 
+// ---------------------------------------------------------------- mezcla por animacion (V108f)
+/**
+ * (V108f) MEZCLA POR ANIMACION: aplicar un zip cambia SOLO las animaciones que el zip trae y deja las demas tal cual (un zip de una sola animacion solo cambia esa; «Tu mundo» no se pierde porque un zip no la traiga).
+ * El volumen general solo se toma del zip si el zip trae MAS DE LA MITAD de las animaciones que ya hay (un zip entero); con un zip pequeño se queda el que habia.
+ */
+export function mezclarEstudios(actual, nuevo) {
+  if (!actual || !esObj(actual.animaciones)) return nuevo
+  const hay = Object.keys(actual.animaciones).length
+  const trae = Object.keys(nuevo.animaciones).length
+  return {
+    version: 1,
+    generado: nuevo.generado,
+    volumen_general: trae * 2 > hay ? nuevo.volumen_general : actual.volumen_general,
+    animaciones: { ...actual.animaciones, ...nuevo.animaciones },
+  }
+}
+
+const sinNada = (x) => JSON.stringify(ordenado(x ?? null))
+/** Lo que SUENA de una capa o de un sonido de Code, sin nombres de archivo (el nombre del archivo en la app no es lo que se oye). */
+function huellaDeSonido(c) {
+  const base = `vol ${pct(c.volumen)} · ${mov(c.ms, DESDE[c.empieza])}`
+  if (c.clave !== undefined) return `Code ${c.tipo === 'archivo' ? `grabado «${c.sonido}» version ${c.version}` : `por codigo «${c.sonido}»`} · ${c.silenciado ? 'SILENCIADO' : `suena · ${base}`}${c.retoques ? ` · ${describirRetoques(c.retoques)}` : ''}`
+  if (c.origen === 'code') return `Capa Code «${c.sonido}» version ${c.version} · ${base}${c.retoques ? ` · ${describirRetoques(c.retoques)}` : ''}`
+  return `Capa de Eric «${c.nombre}» · ${base}${c.retoques ? ` · ${describirRetoques(c.retoques)} · ${c.muestras} muestras a ${c.tasa} Hz` : ''}`
+}
+/** Cada animacion del zip frente a la actual: «igual», «nueva» o la lista de lo que cambia en lo que suena. Devuelve { lineas, cambian: [id], nuevas: [id], iguales: [id], quedan: [id] }. */
+export function compararEstudios(actual, nuevo) {
+  const lineas = []
+  const cambian = [], nuevas = [], iguales = []
+  const ant = actual?.animaciones ?? {}
+  if (actual && nuevo.volumen_general !== actual.volumen_general) lineas.push(`Volumen general: ${pct(actual.volumen_general)} → ${pct(nuevo.volumen_general)} (solo se aplica si el zip trae mas de la mitad de las animaciones)`)
+  for (const id of Object.keys(nuevo.animaciones).sort()) {
+    const n = nuevo.animaciones[id]
+    const a = ant[id]
+    if (!a) { nuevas.push(id); lineas.push(`${n.nombre} (${id}): NUEVA en la app (${n.sonidos_de_code.length} sonido(s) de Code, ${n.capas.length} capa(s))`); continue }
+    const cambios = []
+    if (sinNada(a.duracion) !== sinNada(n.duracion)) cambios.push(`dura ${a.duracion} s → ${n.duracion} s`)
+    if (sinNada(a.golpe) !== sinNada(n.golpe)) cambios.push(`golpe ${a.golpe} s → ${n.golpe} s`)
+    if (sinNada(a.tramos ?? null) !== sinNada(n.tramos ?? null)) cambios.push(`partes: ${(a.tramos ?? []).map((x) => `${x.partitura}@${seg(x.empieza)}`).join(' ') || '—'} → ${(n.tramos ?? []).map((x) => `${x.partitura}@${seg(x.empieza)}`).join(' ') || '—'}`)
+    const huellasDe = (j) => [...j.sonidos_de_code, ...j.capas].map(huellaDeSonido)
+    const ha = huellasDe(a), hn = huellasDe(n)
+    const cuenta = (l) => l.reduce((m, x) => m.set(x, (m.get(x) ?? 0) + 1), new Map())
+    const ca = cuenta(ha), cn = cuenta(hn)
+    for (const [x, k] of ca) if ((cn.get(x) ?? 0) < k) cambios.push(`YA NO SUENA: ${x}`)
+    for (const [x, k] of cn) if ((ca.get(x) ?? 0) < k) cambios.push(`SUENA NUEVO: ${x}`)
+    if (cambios.length) { cambian.push(id); lineas.push(`${n.nombre} (${id}): CAMBIA`, ...cambios.map((c) => `    - ${c}`)) }
+    else iguales.push(id)
+  }
+  const quedan = Object.keys(ant).filter((id) => !nuevo.animaciones[id]).sort()
+  return { lineas, cambian, nuevas, iguales, quedan }
+}
+
 // ---------------------------------------------------------------- escritura
 function ordenado(x) {
   if (Array.isArray(x)) return x.map(ordenado)
@@ -399,7 +463,20 @@ export function archivosDelEstudio(json) {
   return { planos, finales, originales }
 }
 
-/** Copia los archivos (los wav finales ya hechos y los originales) y escribe estudio.json. Comprueba TODAS las rutas antes de escribir. */
+/** Los archivos que cita una animacion, tal como quedan en la app (los .wav pasan a .m4a). */
+const archivosEnLaApp = (a) => {
+  const l = new Set()
+  const pon = (x) => { if (typeof x.archivo === 'string') l.add(x.archivo.replace(/\.wav$/i, '.m4a')) }
+  for (const s of a.sonidos_de_code) pon(s)
+  for (const c of a.capas) pon(c)
+  return l
+}
+
+/**
+ * Copia los archivos (los wav finales ya hechos y los originales) y escribe estudio.json. Comprueba TODAS las rutas antes de escribir.
+ * (V108f) MEZCLA por animacion: si ya hay un estudio.json en el destino, solo cambian las animaciones del zip; las demas (y sus archivos) no se tocan.
+ * Un archivo que ya no cita ninguna animacion (y que citaba una de las cambiadas) se quita; el .m4a viejo de un .wav que se vuelve a escribir tambien, para que se rehaga.
+ */
 export function escribirEstudio(json, entradas, destinoRaiz) {
   const raiz = path.resolve(destinoRaiz)
   const dirSonidos = path.join(raiz, 'public', 'sonidos', 'estudio')
@@ -415,16 +492,38 @@ export function escribirEstudio(json, entradas, destinoRaiz) {
   const copias = [...planos, ...finales.map((f) => f.nombre)].map((n) => copiar(n, dirSonidos))
   const copiasOrig = originales.map((n) => copiar(n, dirOriginales))
   if (!dentroDe(raiz, jsonRuta)) throw new Error('Ruta no valida para estudio.json')
+  let actual = null
+  if (fs.existsSync(jsonRuta)) { try { actual = JSON.parse(fs.readFileSync(jsonRuta, 'utf8')) } catch { throw new Error('El estudio.json que ya hay no es un json valido: no se mezcla nada') } }
+  const mezclado = mezclarEstudios(actual, json)
   fs.mkdirSync(dirSonidos, { recursive: true })
   if (copiasOrig.length) fs.mkdirSync(dirOriginales, { recursive: true })
   fs.mkdirSync(path.dirname(jsonRuta), { recursive: true })
-  for (const c of [...copias, ...copiasOrig]) fs.writeFileSync(c.ruta, c.datos)
-  fs.writeFileSync(jsonRuta, jsonOrdenado(json))
+  for (const c of [...copias, ...copiasOrig]) {
+    if (/\.wav$/i.test(c.ruta) && c.ruta.startsWith(dirSonidos + path.sep)) fs.rmSync(c.ruta.replace(/\.wav$/i, '.m4a'), { force: true })
+    fs.writeFileSync(c.ruta, c.datos)
+  }
+  fs.writeFileSync(jsonRuta, jsonOrdenado(mezclado))
+  // Lo que ya no cita nadie y era de una animacion que ha cambiado.
+  const quitados = []
+  if (actual) {
+    const siguen = new Set()
+    for (const a of Object.values(mezclado.animaciones)) for (const f of archivosEnLaApp(a)) siguen.add(f)
+    for (const id of Object.keys(json.animaciones)) {
+      if (!actual.animaciones[id]) continue
+      for (const f of archivosEnLaApp(actual.animaciones[id])) {
+        const ruta = path.join(dirSonidos, f)
+        if (!siguen.has(f) && dentroDe(dirSonidos, ruta) && fs.existsSync(ruta)) { fs.rmSync(ruta); quitados.push(f) }
+      }
+    }
+  }
   return {
     archivos: [...copias, ...copiasOrig].map((c) => c.ruta),
     originales: copiasOrig.map((c) => c.ruta),
     finales: finales.map((f) => ({ ...f, ruta: path.join(dirSonidos, f.nombre) })),
     json: jsonRuta,
+    mezclado,
+    quitados,
+    animacionesQueQuedan: actual ? Object.keys(actual.animaciones).filter((id) => !json.animaciones[id]).sort() : [],
   }
 }
 
@@ -481,12 +580,22 @@ export function ejecutar(argv, log = console.log) {
     const errs = validarEstudio(json, { animaciones, manifiesto, archivos: new Map(entradas.map((e) => [e.nombre, e.datos])) })
     if (errs.length) { log('NO VALE. Errores:'); for (const e of errs) log(`  - ${e}`); log('No se ha escrito nada.'); return 1 }
     for (const l of describir(json)) log(l)
+    // (V108f) Frente a lo que ya hay en el destino: que cambia de verdad en lo que SUENA, animacion por animacion.
+    const rutaActual = path.join(path.resolve(destino), 'data', 'sonidos', 'estudio.json')
+    if (fs.existsSync(rutaActual)) {
+      const cmp = compararEstudios(JSON.parse(fs.readFileSync(rutaActual, 'utf8')), json)
+      log('', 'LO QUE CAMBIA EN LO QUE SUENA (frente a lo que hay ahora en la app):')
+      for (const l of cmp.lineas) log(l)
+      log(`Resumen: ${cmp.cambian.length} cambian · ${cmp.nuevas.length} nueva(s) · ${cmp.iguales.length} suenan igual · se quedan sin tocar (el zip no las trae): ${cmp.quedan.join(', ') || 'ninguna'}`)
+    }
     const usados = archivosDelEstudio(json)
     const citados = new Set([...usados.planos, ...usados.finales.map((f) => f.nombre), ...usados.originales])
     const sueltos = entradas.map((e) => e.nombre).filter((n) => n !== 'estudio.json' && n !== 'LO_ELEGIDO.txt' && !citados.has(n))
     if (sueltos.length) log('', `Aviso: estos archivos del zip no los cita el estudio y no se copian: ${sueltos.join(', ')}`)
     if (!escribir) { log('', 'EN SECO: no se ha escrito nada. Con --escribir se copian los archivos y se escribe data/sonidos/estudio.json.'); return 0 }
     const r = escribirEstudio(json, entradas, destino)
+    if (r.quitados.length) log('', `Quitados (ya no los cita ninguna animacion): ${r.quitados.join(', ')}`)
+    if (r.animacionesQueQuedan.length) log(`Se quedan como estaban (el zip no las trae): ${r.animacionesQueQuedan.join(', ')}`)
     log('', `Escrito: ${r.archivos.length} archivo(s) de sonido (${r.finales.length} wav final(es) ya hecho(s), ${r.originales.length} original(es)) y ${r.json}`)
     return convertirFinales(r.finales, log) > 0 ? 1 : 0
   } catch (e) {

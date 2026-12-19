@@ -33,7 +33,7 @@ const toque = async (a, sel) => {
   await a.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 })
   await a.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 })
 }
-const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0'
+const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0'
 // El administrador de mentira, y un registro de TODO lo que sale por la red (método, dirección y si lleva cuerpo).
 const MOCK = "const f = window.fetch.bind(window); window.__red = []; window.fetch = (u, i) => { window.__red.push({ m: (i && i.method) || 'GET', u: String(u), cuerpo: i && i.body ? Object.prototype.toString.call(i.body) : null }); return String(u).includes('/api/admin/avisos-viajeros') ? Promise.resolve(new Response(JSON.stringify({ ok: true, nuevos: 0, avisos: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })) : f(u, i) }; const xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { window.__red.push({ m, u: String(u), cuerpo: null }); return xo.apply(this, arguments) }; const sb = navigator.sendBeacon && navigator.sendBeacon.bind(navigator); if (sb) navigator.sendBeacon = function (u, d) { window.__red.push({ m: 'BEACON', u: String(u), cuerpo: String(d) }); return sb(u, d) };"
 
@@ -244,6 +244,9 @@ try {
   debe(quedan === 0, 'eliminar', 'y en el navegador ya no queda nada guardado')
   // Cargar el zip
   await adm.evaluar(`(() => { const bytes = new Uint8Array([${zipBytes}]); const dt = new DataTransfer(); dt.items.add(new File([bytes], 'sonidos_jutrip.zip', { type: 'application/zip' })); const i = document.querySelector('[data-cargar-zip]'); i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+  // (V108f) [Cargar un zip] pregunta antes («Esto cambia: …»): se pulsa [Cargar].
+  await esperar(adm, "Boolean(document.querySelector('[data-zip-cargar]'))", 40)
+  await adm.evaluar("document.querySelector('[data-zip-cargar]')?.click(); true")
   debe(await esperar(adm, "/Cargado: 1 animación/.test(document.querySelector('[data-aviso-guardado]')?.textContent ?? '')", 60), 'cargar', '[Cargar un zip] lo abre y lo dice')
   await adm.esp(800)
   const cargado = await J(adm, `JSON.stringify({ eric: [...document.querySelectorAll('[data-nombre-propio]')].map((x) => x.textContent), anadidas: document.querySelectorAll('[data-capa-anadida]').length, ms: document.querySelector('${FILA} [data-code-ms-valor]').textContent, vol: document.querySelector('[data-capa-anadida] [data-anadida-vol-valor]').textContent, ms2: document.querySelector('[data-capa-anadida] [data-anadida-ms-valor]').textContent, guardado: Boolean(document.querySelector('[data-estado-guardado]')) })`)

@@ -113,7 +113,7 @@ if (!(await fetch(APP).then((r) => r.ok).catch(() => false))) {
   process.exit(fallos.length ? 1 : 0)
 }
 console.log('4. En el estudio (1280 x 1000)')
-const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0'
+const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0'
 const MOCK = "const f = window.fetch.bind(window); window.fetch = (u, i) => String(u).includes('/api/admin/avisos-viajeros') ? Promise.resolve(new Response(JSON.stringify({ ok: true, nuevos: 0, avisos: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })) : f(u, i);"
 const IFR = "document.querySelector('[data-visor-iframe]')"
 const CAPTURAS = 'docs/dias/V38D_capturas'

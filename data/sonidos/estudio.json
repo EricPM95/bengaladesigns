@@ -75,8 +75,11 @@
           "archivo": "apertura_4.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 168000,
           "nombre": "claude_apertura.wav",
           "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -139,7 +142,7 @@
     "aviso_abajo": {
       "capas": [
         {
-          "archivo": "aviso_abajo_1.wav",
+          "archivo": "aviso_abajo_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_aviso_abajo.wav",
@@ -148,7 +151,7 @@
         }
       ],
       "duracion": 0.7,
-      "golpe": 0.7,
+      "golpe": 0.05,
       "nombre": "Aviso de abajo con [Deshacer]",
       "sonidos_de_code": [
         {
@@ -172,7 +175,7 @@
     "aviso_arriba": {
       "capas": [
         {
-          "archivo": "aviso_arriba_1.wav",
+          "archivo": "aviso_arriba_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_aviso_arriba.wav",
@@ -264,7 +267,7 @@
     "coleccion_dorados": {
       "capas": [
         {
-          "archivo": "coleccion_dorados_1.wav",
+          "archivo": "coleccion_dorados_claude6.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_coleccion_dorados_v2.wav",
@@ -277,13 +280,13 @@
       "nombre": "La colección oculta de los Dorados",
       "sonidos_de_code": [
         {
-          "clave": "archivo:coleccion",
+          "clave": "sint:toque",
           "empieza": "sitio",
           "ms": 0,
           "silenciado": true,
-          "sonido": "coleccion",
-          "tipo": "archivo",
-          "version": "A",
+          "sonido": "toque",
+          "tipo": "sint",
+          "version": null,
           "volumen": 1
         },
         {
@@ -297,6 +300,16 @@
           "volumen": 1
         },
         {
+          "clave": "archivo:coleccion",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "coleccion",
+          "tipo": "archivo",
+          "version": "A",
+          "volumen": 1
+        },
+        {
           "clave": "archivo:brillo",
           "empieza": "sitio",
           "ms": 0,
@@ -304,16 +317,6 @@
           "sonido": "brillo",
           "tipo": "archivo",
           "version": "A",
-          "volumen": 1
-        },
-        {
-          "clave": "sint:toque",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "toque",
-          "tipo": "sint",
-          "version": null,
           "volumen": 1
         }
       ],
@@ -386,18 +389,38 @@
     "dinero": {
       "capas": [
         {
-          "archivo": "dinero_1.wav",
+          "archivo": "dinero_claude12.wav",
           "empieza": "principio",
           "ms": 0,
-          "nombre": "claude_dinero.wav",
+          "nombre": "claude_dinero_cartera.wav",
           "origen": "archivo",
           "volumen": 0.8
         }
       ],
-      "duracion": 1.1,
-      "golpe": 0.55,
-      "nombre": "El dinero vuela al presupuesto",
+      "duracion": 1.3,
+      "golpe": 0.03,
+      "nombre": "El importe sale de la cartera",
       "sonidos_de_code": [
+        {
+          "clave": "sint:toque",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "toque",
+          "tipo": "sint",
+          "version": null,
+          "volumen": 0.35
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
+          "volumen": 0.35
+        },
         {
           "clave": "archivo:vuelo",
           "empieza": "sitio",
@@ -478,6 +501,14 @@
           "nombre": "dragon-studio-dramatic-riser-631472.mp3",
           "origen": "archivo",
           "volumen": 0.7
+        },
+        {
+          "archivo": "emblema_roma_final.wav",
+          "empieza": "principio",
+          "ms": 7600,
+          "nombre": "claude_emblema_roma_tum.wav",
+          "origen": "archivo",
+          "volumen": 0.9
         }
       ],
       "duracion": 13.7,
@@ -552,6 +583,93 @@
         },
         {
           "empieza": 3.6,
+          "partitura": "escena"
+        }
+      ]
+    },
+    "emblema_lanzarote": {
+      "capas": [
+        {
+          "archivo": "emblema_lanzarote_1.wav",
+          "empieza": "principio",
+          "ms": 3530,
+          "nombre": "dragon-studio-dramatic-riser-631472.mp3",
+          "origen": "archivo",
+          "volumen": 0.7
+        }
+      ],
+      "duracion": 13.4,
+      "golpe": 3.6,
+      "nombre": "Emblema de Lanzarote",
+      "sonidos_de_code": [
+        {
+          "clave": "archivo:emblema",
+          "empieza": "principio",
+          "ms": 0,
+          "silenciado": false,
+          "sonido": "emblema",
+          "tipo": "archivo",
+          "version": "B",
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:estallido",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": false,
+          "sonido": "estallido",
+          "tipo": "archivo",
+          "version": "A",
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:redoble",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "redoble",
+          "tipo": "archivo",
+          "version": "D",
+          "volumen": 0.95
+        },
+        {
+          "clave": "archivo:clic",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "clic",
+          "tipo": "archivo",
+          "version": "C",
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": false,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
+          "volumen": 0.3
+        },
+        {
+          "clave": "sint:toque",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": false,
+          "sonido": "toque",
+          "tipo": "sint",
+          "version": null,
+          "volumen": 1
+        }
+      ],
+      "tramos": [
+        {
+          "empieza": 0,
+          "partitura": "emblema"
+        },
+        {
+          "empieza": 0,
           "partitura": "escena"
         }
       ]
@@ -709,7 +827,7 @@
     "exclusivo_anio": {
       "capas": [
         {
-          "archivo": "exclusivo_anio_1.wav",
+          "archivo": "exclusivo_anio_claude6.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_exclusivo_anio_v2.wav",
@@ -721,16 +839,6 @@
       "golpe": 4.5,
       "nombre": "Exclusivo · La edición del año (Roma 2027…)",
       "sonidos_de_code": [
-        {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
         {
           "clave": "archivo:vuelo",
           "empieza": "sitio",
@@ -749,6 +857,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -762,7 +880,7 @@
     "exclusivo_cero": {
       "capas": [
         {
-          "archivo": "exclusivo_cero_1.wav",
+          "archivo": "exclusivo_cero_claude6.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_exclusivo_cero_v2.wav",
@@ -775,16 +893,6 @@
       "nombre": "Exclusivo · Edición Cero",
       "sonidos_de_code": [
         {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
-        {
           "clave": "sint:toque",
           "empieza": "sitio",
           "ms": 0,
@@ -792,6 +900,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -805,7 +923,7 @@
     "exclusivo_fundador": {
       "capas": [
         {
-          "archivo": "exclusivo_fundador_1.wav",
+          "archivo": "exclusivo_fundador_claude9.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_exclusivo_fundador_v5.wav",
@@ -817,16 +935,6 @@
       "golpe": 2.3,
       "nombre": "Exclusivo · Viajero fundador",
       "sonidos_de_code": [
-        {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
         {
           "clave": "archivo:vuelo",
           "empieza": "sitio",
@@ -845,6 +953,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -858,7 +976,7 @@
     "exclusivo_huellas": {
       "capas": [
         {
-          "archivo": "exclusivo_huellas_1.wav",
+          "archivo": "exclusivo_huellas_claude6.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_exclusivo_huellas_v2.wav",
@@ -868,16 +986,16 @@
       ],
       "duracion": 7.6,
       "golpe": 7,
-      "nombre": "Exclusivo · Primeras huellas (Roma, Lanzarote…)",
+      "nombre": "Exclusivo · Primeras huellas",
       "sonidos_de_code": [
         {
-          "clave": "archivo:brillo",
+          "clave": "sint:toque",
           "empieza": "sitio",
           "ms": 0,
           "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
+          "sonido": "toque",
+          "tipo": "sint",
+          "version": null,
           "volumen": 1
         },
         {
@@ -891,13 +1009,13 @@
           "volumen": 1
         },
         {
-          "clave": "sint:toque",
+          "clave": "archivo:brillo",
           "empieza": "sitio",
           "ms": 0,
           "silenciado": true,
-          "sonido": "toque",
-          "tipo": "sint",
-          "version": null,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -1012,7 +1130,7 @@
     "hoja_visto": {
       "capas": [
         {
-          "archivo": "hoja_visto_1.wav",
+          "archivo": "hoja_visto_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_hoja_visto.wav",
@@ -1125,16 +1243,11 @@
           "archivo": "maravilla_1.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 499200,
           "nombre": "claude_maravilla.wav",
           "origen": "archivo",
-          "volumen": 0.7
-        },
-        {
-          "archivo": "maravilla_2.mp3",
-          "empieza": "principio",
-          "ms": 7960,
-          "nombre": "FIRE.mp3",
-          "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -1143,13 +1256,13 @@
       "nombre": "Final de las 7 maravillas",
       "sonidos_de_code": [
         {
-          "clave": "archivo:maravilla",
+          "clave": "sint:toque",
           "empieza": "sitio",
           "ms": 0,
           "silenciado": true,
-          "sonido": "maravilla",
-          "tipo": "archivo",
-          "version": "A",
+          "sonido": "toque",
+          "tipo": "sint",
+          "version": null,
           "volumen": 1
         },
         {
@@ -1163,13 +1276,13 @@
           "volumen": 1
         },
         {
-          "clave": "sint:toque",
+          "clave": "archivo:maravilla",
           "empieza": "sitio",
           "ms": 0,
           "silenciado": true,
-          "sonido": "toque",
-          "tipo": "sint",
-          "version": null,
+          "sonido": "maravilla",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -1500,7 +1613,7 @@
     "mensaje_suave": {
       "capas": [
         {
-          "archivo": "mensaje_suave_1.wav",
+          "archivo": "mensaje_suave_claude6.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_mensaje_suave_v2.wav",
@@ -1509,19 +1622,9 @@
         }
       ],
       "duracion": 0.9,
-      "golpe": 0.28,
+      "golpe": 0.08,
       "nombre": "Mensaje del compañero (suave)",
       "sonidos_de_code": [
-        {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
         {
           "clave": "sint:toque",
           "empieza": "sitio",
@@ -1530,6 +1633,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -1543,7 +1656,7 @@
     "mensaje_urgente": {
       "capas": [
         {
-          "archivo": "mensaje_urgente_1.wav",
+          "archivo": "mensaje_urgente_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_mensaje_urgente.wav",
@@ -1552,19 +1665,9 @@
         }
       ],
       "duracion": 1.1,
-      "golpe": 0.8,
-      "nombre": "Aviso urgente (se nota más)",
+      "golpe": 0.05,
+      "nombre": "Aviso urgente",
       "sonidos_de_code": [
-        {
-          "clave": "archivo:clic",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "clic",
-          "tipo": "archivo",
-          "version": "C",
-          "volumen": 1
-        },
         {
           "clave": "sint:toque",
           "empieza": "sitio",
@@ -1573,6 +1676,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:clic",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "clic",
+          "tipo": "archivo",
+          "version": "C",
           "volumen": 1
         }
       ],
@@ -1620,16 +1733,22 @@
           "archivo": "nivel_3.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 220799,
           "nombre": "claude_nivel.wav",
           "origen": "archivo",
+          "pico": 0.8913,
+          "tasa": 48000,
           "volumen": 0
         },
         {
           "archivo": "nivel_4.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 220799,
           "nombre": "claude_nivel_v2.wav",
           "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -1688,7 +1807,7 @@
     "notificacion": {
       "capas": [
         {
-          "archivo": "notificacion_1.wav",
+          "archivo": "notificacion_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_notificacion.wav",
@@ -1697,19 +1816,9 @@
         }
       ],
       "duracion": 1,
-      "golpe": 0.35,
+      "golpe": 0.08,
       "nombre": "Notificación",
       "sonidos_de_code": [
-        {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
         {
           "clave": "sint:toque",
           "empieza": "sitio",
@@ -1718,6 +1827,16 @@
           "sonido": "toque",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -1894,16 +2013,22 @@
           "archivo": "pais_3.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 144000,
           "nombre": "claude_pais.wav",
           "origen": "archivo",
+          "pico": 0.8913,
+          "tasa": 48000,
           "volumen": 0
         },
         {
           "archivo": "pais_4.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 144000,
           "nombre": "claude_pais_v2.wav",
           "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -1940,9 +2065,21 @@
       ]
     },
     "pasaporte_abre": {
-      "capas": [],
+      "capas": [
+        {
+          "archivo": "pasaporte_abre_1.wav",
+          "empieza": "principio",
+          "ms": 0,
+          "muestras": 67200,
+          "nombre": "claude_pasaporte_abre.wav",
+          "origen": "archivo",
+          "pico": 0.6265,
+          "tasa": 48000,
+          "volumen": 0.7
+        }
+      ],
       "duracion": 1.4,
-      "golpe": 1.4,
+      "golpe": 0.3,
       "nombre": "Abrir el pasaporte",
       "sonidos_de_code": [
         {
@@ -2253,16 +2390,22 @@
           "archivo": "rango_2.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 249600,
           "nombre": "claude_rango.wav",
           "origen": "archivo",
+          "pico": 0.8913,
+          "tasa": 48000,
           "volumen": 0
         },
         {
           "archivo": "rango_3.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 249600,
           "nombre": "claude_rango_v2.wav",
           "origen": "archivo",
+          "pico": 0.8913,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -2367,8 +2510,11 @@
           "archivo": "resumen_sitio_1.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 76800,
           "nombre": "claude_resumen_sitio.wav",
           "origen": "archivo",
+          "pico": 0.8575,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -2402,6 +2548,17 @@
           "ms": 0,
           "nombre": "mixkit-achievement-bell-600.wav",
           "origen": "archivo",
+          "volumen": 0
+        },
+        {
+          "archivo": "resumen_viaje_2.wav",
+          "empieza": "principio",
+          "ms": 0,
+          "muestras": 91200,
+          "nombre": "claude_resumen_viaje.wav",
+          "origen": "archivo",
+          "pico": 0.6887,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -2466,8 +2623,11 @@
           "archivo": "sello_2.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 177600,
           "nombre": "claude_sello.wav",
           "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -2540,7 +2700,7 @@
     "tiempo_lluvia": {
       "capas": [
         {
-          "archivo": "tiempo_lluvia_1.wav",
+          "archivo": "tiempo_lluvia_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_tiempo_lluvia.wav",
@@ -2549,8 +2709,8 @@
         }
       ],
       "duracion": 1.3,
-      "golpe": 1.3,
-      "nombre": "Aviso del tiempo: lluvia",
+      "golpe": 0.1,
+      "nombre": "Aviso del tiempo · lluvia",
       "sonidos_de_code": [
         {
           "clave": "sint:toque",
@@ -2573,7 +2733,7 @@
     "tiempo_nubes": {
       "capas": [
         {
-          "archivo": "tiempo_nubes_1.wav",
+          "archivo": "tiempo_nubes_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_tiempo_nubes.wav",
@@ -2583,7 +2743,7 @@
       ],
       "duracion": 1.2,
       "golpe": 0.4,
-      "nombre": "Aviso del tiempo: nubes",
+      "nombre": "Aviso del tiempo · nubes",
       "sonidos_de_code": [
         {
           "clave": "archivo:vuelo",
@@ -2606,7 +2766,7 @@
     "tiempo_viento": {
       "capas": [
         {
-          "archivo": "tiempo_viento_1.wav",
+          "archivo": "tiempo_viento_claude5.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_tiempo_viento.wav",
@@ -2616,7 +2776,7 @@
       ],
       "duracion": 1.8,
       "golpe": 0.35,
-      "nombre": "Aviso del tiempo: viento",
+      "nombre": "Aviso del tiempo · viento",
       "sonidos_de_code": [
         {
           "clave": "archivo:vuelo",
@@ -2725,7 +2885,7 @@
           "volumen": 0.4
         },
         {
-          "archivo": "viajero_2.wav",
+          "archivo": "viajero_claude9.wav",
           "empieza": "principio",
           "ms": 0,
           "nombre": "claude_viajero.wav",
@@ -2950,8 +3110,11 @@
           "archivo": "vuelta_viaje_1.wav",
           "empieza": "principio",
           "ms": 0,
+          "muestras": 336000,
           "nombre": "claude_vuelta_viaje.wav",
           "origen": "archivo",
+          "pico": 0.8912,
+          "tasa": 48000,
           "volumen": 0.7
         }
       ],
@@ -2960,16 +3123,6 @@
       "nombre": "La vuelta al mundo al cerrar el viaje",
       "sonidos_de_code": [
         {
-          "clave": "archivo:brillo",
-          "empieza": "sitio",
-          "ms": 0,
-          "silenciado": true,
-          "sonido": "brillo",
-          "tipo": "archivo",
-          "version": "A",
-          "volumen": 1
-        },
-        {
           "clave": "sint:tic",
           "empieza": "sitio",
           "ms": 0,
@@ -2977,6 +3130,16 @@
           "sonido": "tic",
           "tipo": "sint",
           "version": null,
+          "volumen": 1
+        },
+        {
+          "clave": "archivo:brillo",
+          "empieza": "sitio",
+          "ms": 0,
+          "silenciado": true,
+          "sonido": "brillo",
+          "tipo": "archivo",
+          "version": "A",
           "volumen": 1
         }
       ],
@@ -2988,7 +3151,7 @@
       ]
     }
   },
-  "generado": "2026-12-09T12:18:18.881Z",
+  "generado": "2026-12-08T23:49:25.471Z",
   "version": 1,
   "volumen_general": 0.8
 }

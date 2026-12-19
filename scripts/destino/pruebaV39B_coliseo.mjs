@@ -120,7 +120,7 @@ const MOCK = "const f = window.fetch.bind(window); window.fetch = (u, i) => Stri
 const IFR = "document.querySelector('[data-visor-iframe]')"
 const CAP = 'docs/dias/V39B_capturas'
 fs.mkdirSync(CAP, { recursive: true })
-const a = await abrirApp(APP, { ruta: '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0', ancho: 1280, alto: 1000, sinEsperarRoot: true, esperaFija: 5, antes: MOCK })
+const a = await abrirApp(APP, { ruta: '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0', ancho: 1280, alto: 1000, sinEsperarRoot: true, esperaFija: 5, antes: MOCK })
 try {
   debe(await esperar(a, "document.querySelectorAll('[data-animacion-tarjeta]').length >= 20"), 'pagina', 'la página sale con su lista')
   debe(await esperar(a, `Boolean(${IFR}?.contentWindow?.__estudioVisor?.listo)`, 160), 'marco', 'el marco carga y queda listo')

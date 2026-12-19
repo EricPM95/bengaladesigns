@@ -45,6 +45,7 @@ import {
   migrarColiseoV39B,
 } from '../../lib/sonidos/estudioGuardado'
 import { leerZip } from '../../lib/sonidos/zip'
+import { animacionesQueCambian, completarConLoImportado, textoDeLoQueCambia } from '../../lib/sonidos/estudioImportado'
 import type { VisorApi } from './sonidos/VisorDeAnimacion'
 import { useEsAdministrador } from './sonidos/useEsAdministrador'
 
@@ -427,6 +428,8 @@ export function AdminSonidos({ embebido = false }: { embebido?: boolean }): Reac
   const [almacen, setAlmacen] = useState<boolean | null>(null)
   const [aviso, setAviso] = useState('')
   const [borrando, setBorrando] = useState(false)
+  /** (V108f) El zip leído que espera el [Cargar] / [Cancelar]. */
+  const [zipPendiente, setZipPendiente] = useState<{ estados: Record<string, EstadoDeAnimacion>; cambian: string[] } | null>(null)
   const [selector, setSelector] = useState(false)
   const [buscar, setBuscar] = useState('')
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
@@ -588,9 +591,16 @@ export function AdminSonidos({ embebido = false }: { embebido?: boolean }): Reac
     let vigente = true
     void (async () => {
       try {
-        const lista = await leerGuardados()
+        let lista = await leerGuardados()
         if (!vigente) return
         setAlmacen(true)
+        // (V108f) El estudio nunca sale vacío: lo que falta en este navegador (o es más viejo que lo importado) se carga de lo último importado (lo que suena en la app). Lo más nuevo guardado aquí NO se pisa.
+        // (Solo en desarrollo, para las pruebas que necesitan un estudio de cero: `?sinImportado=1`.)
+        const sinImportado = import.meta.env.DEV && new URLSearchParams(window.location.search).has('sinImportado')
+        const completo = sinImportado ? { lista, cargadas: [] } : await completarConLoImportado(lista, (id) => Boolean(animacionDe(id)))
+        lista = completo.lista
+        if (!vigente) return
+        if (completo.cargadas.length > 0) setAviso(`Se ha cargado lo último importado en la app: ${completo.cargadas.length} ${completo.cargadas.length === 1 ? 'animación' : 'animaciones'}. Lo que ya tenías guardado más nuevo se ha dejado como estaba.`)
         await manifiesto()
         const nuevos: Record<string, EstadoRT> = {}
         const marcas: Record<string, { huella: string; en: string }> = {}
@@ -768,8 +778,13 @@ export function AdminSonidos({ embebido = false }: { embebido?: boolean }): Reac
       setAlmacen(false)
     }
   }
-  const cargarZip = async (f: File | undefined) => {
+  /**
+   * (V108f) [Cargar un zip] en dos pasos: primero se lee el zip y se dice QUÉ cambia («Esto cambia: Emblema de Roma · [Cargar] [Cancelar]»); solo con [Cargar] se pone en el estudio.
+   * MEZCLA POR ANIMACIÓN: solo cambian las animaciones que trae el zip; las demás se quedan como están (un zip de una sola animación solo cambia esa).
+   */
+  const prepararZip = async (f: File | undefined) => {
     if (!f) return
+    setZipPendiente(null)
     try {
       const entradas = await leerZip(new Uint8Array(await f.arrayBuffer()))
       const json = entradas.find((x) => x.nombre === 'estudio.json')
@@ -777,33 +792,48 @@ export function AdminSonidos({ embebido = false }: { embebido?: boolean }): Reac
       const animaciones = leerEstudioJson(new TextDecoder().decode(json.datos))
       const archivos = new Map(entradas.map((x) => [x.nombre, x.datos]))
       const mime = (n: string) => (/\.wav$/i.test(n) ? 'audio/wav' : /\.ogg$/i.test(n) ? 'audio/ogg' : /\.m4a$/i.test(n) ? 'audio/mp4' : 'audio/mpeg')
-      let cuantas = 0
+      const estados: Record<string, EstadoDeAnimacion> = {}
       for (const [id, a] of Object.entries(animaciones)) {
-        const animacion = animacionDe(id)
-        if (!animacion) continue
+        if (!animacionDe(id)) continue
         // (V39B) Un zip de antes de la V39B no trae el suspense del Coliseo delante: sus sonidos se mueven lo mismo que la película.
         const estadoZip = estadoDesdeJson(a, archivos, mime)
-        const g: Guardado = { animacion: id, guardado_en: new Date().toISOString(), version_linea: 2, ...(id === 'emblema_maravilla' && !a.tramos?.some((x) => x.partitura === 'escena' && x.empieza > 0) ? migrarColiseoV39B(estadoZip) : estadoZip) }
-        try {
-          await guardarEnElNavegador(g)
-        } catch {
-          setAlmacen(false)
-        }
-        const x = await hidratar(g)
-        await rehacer(id, x.ediciones)
-        // Los nombres de las capas de Code, con el de su animación.
-        x.capas = x.capas.map((c) => (c.origen === 'code' && c.sonido ? { ...c, nombre: `${nombreDe(c.sonido)} · ${c.letra}` } : c))
-        vivo.current = { estados: { ...vivo.current.estados, [id]: x } }
-        setEstados(vivo.current.estados)
-        setGuardados((m) => ({ ...m, [id]: { huella: huellaRT(x), en: g.guardado_en } }))
-        cuantas++
+        estados[id] = id === 'emblema_maravilla' && !a.tramos?.some((x) => x.partitura === 'escena' && x.empieza > 0) ? migrarColiseoV39B(estadoZip) : estadoZip
       }
-      setAviso(`Cargado: ${cuantas} ${cuantas === 1 ? 'animación' : 'animaciones'} del zip.`)
-      void ver(abierta)
+      if (Object.keys(estados).length === 0) throw new Error('Ese zip no trae ninguna animación de este estudio.')
+      const cambian = animacionesQueCambian(estados, (id) => aGuardable(llenado(id)))
+      if (cambian.length === 0) {
+        setAviso('Ese zip suena igual que lo que hay en el estudio: no cambia nada.')
+      } else {
+        setZipPendiente({ estados, cambian })
+      }
     } catch (err) {
       setAviso(err instanceof Error ? err.message : 'No he podido abrir ese zip.')
     }
     if (entradaZip.current) entradaZip.current.value = ''
+  }
+  const cargarZip = async () => {
+    const pendiente = zipPendiente
+    setZipPendiente(null)
+    if (!pendiente) return
+    let cuantas = 0
+    for (const id of pendiente.cambian) {
+      const g: Guardado = { animacion: id, guardado_en: new Date().toISOString(), version_linea: 2, ...pendiente.estados[id] }
+      try {
+        await guardarEnElNavegador(g)
+      } catch {
+        setAlmacen(false)
+      }
+      const x = await hidratar(g)
+      await rehacer(id, x.ediciones)
+      // Los nombres de las capas de Code, con el de su animación.
+      x.capas = x.capas.map((c) => (c.origen === 'code' && c.sonido ? { ...c, nombre: `${nombreDe(c.sonido)} · ${c.letra}` } : c))
+      vivo.current = { estados: { ...vivo.current.estados, [id]: x } }
+      setEstados(vivo.current.estados)
+      setGuardados((m) => ({ ...m, [id]: { huella: huellaRT(x), en: g.guardado_en } }))
+      cuantas++
+    }
+    setAviso(`Cargado: ${cuantas} ${cuantas === 1 ? 'animación' : 'animaciones'} del zip.`)
+    void ver(abierta)
   }
 
   /* ───────── Cambios en la animación abierta ───────── */
@@ -1084,8 +1114,15 @@ export function AdminSonidos({ embebido = false }: { embebido?: boolean }): Reac
       {/* Lo guardado: todo queda en ESTE navegador (nunca en un servidor). */}
       <div data-barra-guardado style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <button type="button" data-descargar-todo onClick={() => void descargarTodo()} style={botonOscuro}>Descargar todo lo guardado</button>
-        <input ref={entradaZip} type="file" data-cargar-zip accept=".zip,application/zip" hidden onChange={(ev) => void cargarZip(ev.target.files?.[0])} />
+        <input ref={entradaZip} type="file" data-cargar-zip accept=".zip,application/zip" hidden onChange={(ev) => void prepararZip(ev.target.files?.[0])} />
         <button type="button" data-cargar-zip-boton onClick={() => entradaZip.current?.click()} style={boton}>Cargar un zip</button>
+        {zipPendiente && (
+          <span data-confirmar-zip style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', font: "600 13px 'Geist'" }}>
+            <span data-confirmar-zip-texto>Esto cambia: {textoDeLoQueCambia(zipPendiente.cambian.map((id) => animacionDe(id)?.nombre ?? id))}</span>
+            <button type="button" data-zip-cargar onClick={() => void cargarZip()} style={botonOscuro}>Cargar</button>
+            <button type="button" data-zip-cancelar onClick={() => setZipPendiente(null)} style={boton}>Cancelar</button>
+          </span>
+        )}
         {aviso && <span data-aviso-guardado role="status" style={{ font: "500 12.5px 'Geist'", color: 'rgba(28,34,48,.7)' }}>{aviso}</span>}
       </div>
       {almacen === false && <p data-aviso-sin-almacen role="alert" style={{ margin: 0, padding: '10px 14px', borderRadius: 12, background: '#FBEAE6', border: '1.5px solid #A33A2A', font: "500 13px/1.45 'Geist'", color: '#7A2A1D' }}>{AVISO_SIN_ALMACEN}</p>}

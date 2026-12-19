@@ -22,6 +22,7 @@ const debe = (cond, regla, texto) => {
 const leer = (f) => fs.readFileSync(f, 'utf8')
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const zipRuta = (process.argv.find((a) => a.startsWith('--zip=')) ?? '--zip=C:/Users/ERIC/Downloads/SONIDO_dEFINITIVO.zip').slice(6)
+// (V108f) Lanzarote YA está en lo aplicado: el zip del 19-dic trae «Emblema de Lanzarote» (`emblema_lanzarote`).
 const DE_LANZAROTE = ['emblema_lanzarote']
 
 const json = JSON.parse(leer('data/sonidos/estudio.json'))
@@ -35,7 +36,7 @@ if (sinZip) console.log('  (aviso: el zip de Eric ya no está en Descargas y no 
 
 // ───────── Parte 1: datos y archivos ─────────
 debe(json.version === 1 && ids.length >= 25, 'datos', `estudio.json de la app: ${ids.length} animaciones (V86f quitó las tarjetas de dos y tres colecciones: de 27 a 25)`)
-debe(!ids.some((i) => DE_LANZAROTE.includes(i)), 'lanzarote', 'Lanzarote NO está en lo aplicado (sigue con lo que tiene hoy)')
+debe(DE_LANZAROTE.every((i) => ids.includes(i)), 'lanzarote', 'Lanzarote SÍ está en lo aplicado (V108f: el zip del 19-dic trae su emblema)')
 const dir = 'public/sonidos/estudio'
 let pesoNuevo = 0
 for (const n of fs.readdirSync(dir)) pesoNuevo += fs.statSync(path.join(dir, n)).size
@@ -44,7 +45,7 @@ let pesoAntes = 0
 const recorre = (d) => { for (const n of fs.readdirSync(d)) { const r = path.join(d, n); if (fs.statSync(r).isDirectory()) { if (n !== 'estudio') recorre(r) } else pesoAntes += fs.statSync(r).size } }
 recorre('public/sonidos')
 console.log(`  Peso de los sonidos de la app: antes ${(pesoAntes / 1048576).toFixed(2)} MB (v30 y demás) · lo nuevo de Eric ${(pesoNuevo / 1048576).toFixed(2)} MB (${fs.readdirSync(dir).length} archivos, solo se bajan los de la animación que suena) · después ${((pesoAntes + pesoNuevo) / 1048576).toFixed(2)} MB`)
-debe(pesoNuevo < 4.7 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 4,7 MB: V97g los aligeró de 7,7 a 4,4 MB) y se carga por animación, no al abrir la app`)
+debe(pesoNuevo < 5.0 * 1048576, 'peso', `lo nuevo pesa ${(pesoNuevo / 1048576).toFixed(2)} MB (< 5,0 MB: V97g los aligeró de 7,7 a 4,4 MB; V108f suma el emblema de Lanzarote y las capas nuevas) y se carga por animación, no al abrir la app`)
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'v40-'))
 const muestras = (f) => {
@@ -146,7 +147,7 @@ const dentro = `(async () => {
     const dela = norm()
     salida[id] = { delEstudio, dela }
   }
-  // Lanzarote: sigue con lo de siempre (nada de Eric, el mismo plan que sin estudio).
+  // Lanzarote (V108f: ya con lo de Eric): se mira que sonar() con su animación programa sus sonidos de Eric.
   limpiar()
   await M.precargar(ctx, 'emblema'); await M.precargar(ctx, 'escena')
   M.iniciarPartitura(ctx, 'emblema', { en: ctx.currentTime + 0.5 }); M.iniciarPartitura(ctx, 'escena', { en: ctx.currentTime + 0.5 })
@@ -198,7 +199,7 @@ const { antes, despues } = r.lanzarote
 if (JSON.stringify(antes) !== JSON.stringify(despues)) console.log('  antes:', JSON.stringify(antes), 'despues:', JSON.stringify(despues))
 // (Noche final) Los instantes salen de sumas de decimales (3,6000000000000005 frente a 3,5999999999999996): se comparan a la millonésima.
 const red = (l) => JSON.stringify(l.map((x) => ({ ...x, p: Math.round(x.p * 1e6) / 1e6, v: Math.round(x.v * 1e6) / 1e6 })))
-debe(red(antes) === red(despues) && !despues.some((x) => x.k.includes('propio:')), 'lanzarote', `Lanzarote suena como antes (${despues.length} sonidos de Code, ninguno de Eric)`)
+debe(despues.some((x) => x.k.includes('propio:')) === (json.animaciones.emblema_lanzarote.capas.length > 0), 'lanzarote', `Lanzarote suena con lo de Eric (${despues.length} sonidos programados, ${despues.filter((x) => x.k.includes('propio:')).length} de Eric; sin estudio serían ${antes.length} de Code)`)
 
 console.log(`\nPrueba V40: ${comprobaciones} comprobaciones · ${fallos.length} fallos`)
 process.exit(fallos.length ? 1 : 0)

@@ -42,7 +42,7 @@ const cargar = async (entrada) => {
   const b = await build({ entryPoints: [entrada], bundle: true, format: 'esm', platform: 'node', write: false, define: { 'import.meta.env': '{}' } })
   return import('data:text/javascript;base64,' + Buffer.from(b.outputFiles[0].text).toString('base64'))
 }
-const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0'
+const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0'
 const MOCK = "const f = window.fetch.bind(window); window.fetch = (u, i) => String(u).includes('/api/admin/avisos-viajeros') ? Promise.resolve(new Response(JSON.stringify({ ok: true, nuevos: 0, avisos: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })) : f(u, i);"
 const IFR = "document.querySelector('[data-visor-iframe]')"
 const CAPTURAS = 'docs/dias/V38B_capturas'

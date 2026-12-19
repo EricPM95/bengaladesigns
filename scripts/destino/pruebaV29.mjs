@@ -170,7 +170,7 @@ try {
 console.log('5. La página de sonidos: solo administradores')
 {
   const pagina = await abrirApp(APP, {
-    ruta: '/?cuentas=off&logros=on&admin=sonidos&apertura=0',
+    ruta: '/?cuentas=off&logros=on&admin=sonidos&sinImportado=1&apertura=0',
     ancho: 390,
     alto: 844,
     sinEsperarRoot: true,
@@ -187,7 +187,7 @@ console.log('5. La página de sonidos: solo administradores')
   }
   // Como administrador (el servidor dice ok): la página enseña cada animación con su ▶ y cada sonido con A, B y C.
   const adm = await abrirApp(APP, {
-    ruta: '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&apertura=0',
+    ruta: '/?cuentas=off&logros=on&logrosDemo=1&admin=sonidos&sinImportado=1&apertura=0',
     ancho: 390,
     alto: 844,
     sinEsperarRoot: true,
