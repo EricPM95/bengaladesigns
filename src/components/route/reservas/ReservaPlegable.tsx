@@ -34,6 +34,7 @@ export function ReservaPlegable({
   linea,
   iconos,
   siempre,
+  pie,
   children,
   abiertaAlInicio = false,
   atributos,
@@ -51,6 +52,8 @@ export function ReservaPlegable({
   /** Los tres iconos: QR, lápiz y papelera. Con función, recibe `abrir` (abre la tarjeta): el QR gris «+» de una tarjeta cerrada la abre, porque su botón «Sube…» está dentro. */
   iconos: ReactNode | ((abrir: () => void) => ReactNode)
   siempre?: ReactNode
+  /** (V108e) Lo último de la tarjeta, cerrada o abierta: la línea «Coincide con tu visita a…». */
+  pie?: ReactNode
   children?: ReactNode
   abiertaAlInicio?: boolean
 }) {
@@ -99,6 +102,7 @@ export function ReservaPlegable({
           {children}
         </div>
       )}
+      {pie}
     </TarjetaCrema>
   )
 }

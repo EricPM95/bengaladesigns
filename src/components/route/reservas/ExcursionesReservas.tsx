@@ -238,6 +238,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           return (
             <div key={reserva.id} className="flex flex-col gap-2" data-excursion-fila={reserva.refId}>
               <TarjetaExcursionDesign
+                reservaId={reserva.id}
                 chip={reserva.noMueve ? 'Ya no está en tu ruta' : 'Excursión'}
                 nombre={reserva.name}
                 diaRotulo={fecha.rotulo}

@@ -8,6 +8,7 @@ import type { Persona } from '../../../store/useViajeCompartido'
 import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable, useFotoDeLaEntrada } from './ReservaPlegable'
+import { CoincideDeReserva } from './CoincideConTuVisita'
 import type { Stop } from '../../../lib/types'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
@@ -100,6 +101,7 @@ export function TarjetaEntradaDesign({
   onLeida,
   año,
   extra,
+  reservaId,
   datos,
   claveDeAviso,
   onSubirVarias,
@@ -134,6 +136,8 @@ export function TarjetaEntradaDesign({
   onLeida: (datos: DatosEntradaLeida) => void
   año?: number
   extra?: ReactNode
+  /** (V108e) El id de la reserva guardada: para la línea «Coincide con tu visita a…» del final de la tarjeta. */
+  reservaId?: string
   datos?: string
   /** (V52 §5b) El id de la reserva: la línea naranja «Esta entrada es del… Revisa que sea la buena» + [Es correcta] sale dentro de la tarjeta. */
   claveDeAviso?: string
@@ -181,6 +185,7 @@ export function TarjetaEntradaDesign({
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || accesoDeLaEntrada(nombre, hora) !== null
   return (
     <ReservaPlegable
+      pie={reservaId ? <CoincideDeReserva id={reservaId} /> : undefined}
       datos={datos ?? 'entrada'}
       nombreDatos={{ 'data-entrada-nombre': '' }}
       foto={foto || null}

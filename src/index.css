@@ -446,6 +446,15 @@ html[data-teclado] [role='dialog'][aria-modal='true'] {
   bottom: var(--vv-bottom, 0px) !important;
   height: auto !important;
 }
+/* (V108e) Con el teclado abierto la página de detrás no se desliza (si no, Safari mueve la vista visible y la hoja salta) y la hoja no pasa el gesto a la página. */
+html[data-teclado],
+html[data-teclado] body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+html[data-teclado] [role='dialog'][aria-modal='true'] > * {
+  overscroll-behavior: contain;
+}
 /* Con el teclado, el título y el buscador de la hoja de opciones se quedan arriba mientras la lista se desliza. */
 html[data-teclado] [data-hoja-cabecera] {
   position: sticky;

@@ -39,6 +39,36 @@ export function instalarTecladoDeHojas(): void {
     for (const p of paneles()) if (!altos.has(p)) altos.set(p, p.offsetHeight)
   }
 
+  /**
+   * (V108e) El título de la hoja siempre a la vista con el teclado abierto: si los campos se han deslizado y el título ya no se ve, una COPIA suya (sin ocupar sitio) se queda arriba. La cruz ya va fija. Al cerrar el teclado se quita.
+   */
+  const quitarCabecera = () => document.querySelectorAll('[data-cabecera-flotante]').forEach((e) => e.remove())
+  const cabecera = () => {
+    const p = paneles()[0]
+    if (!p || !abierto) return quitarCabecera()
+    const titulo = p.querySelector<HTMLElement>('[data-titulo-de-hoja]:not([data-cabecera-flotante] *)')
+    const scroller = [p, ...Array.from(p.querySelectorAll<HTMLElement>('*'))].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2)
+    const hay = p.querySelector('[data-cabecera-flotante]')
+    const fuera = Boolean(titulo && scroller && scroller.scrollTop > 8 && titulo.getBoundingClientRect().bottom < p.getBoundingClientRect().top + 24)
+    if (!fuera || !titulo) {
+      if (hay) hay.remove()
+      return
+    }
+    if (hay) return
+    const caja = document.createElement('div')
+    caja.setAttribute('data-cabecera-flotante', '1')
+    caja.setAttribute('aria-hidden', 'true')
+    caja.style.cssText = 'position:sticky;top:0;height:0;flex:none;overflow:visible;pointer-events:none'
+    const copia = document.createElement('div')
+    copia.style.cssText = `position:absolute;left:0;right:0;top:0;padding:18px 56px 10px 24px;background:${getComputedStyle(p).backgroundColor};border-radius:32px 32px 0 0`
+    const t = titulo.cloneNode(true) as HTMLElement
+    t.removeAttribute('id')
+    t.style.margin = '0'
+    copia.appendChild(t)
+    caja.appendChild(copia)
+    p.prepend(caja)
+  }
+
   const cerrar = () => {
     if (!abierto) return
     abierto = false
@@ -50,15 +80,33 @@ export function instalarTecladoDeHojas(): void {
       p.style.removeProperty('max-height')
     }
     altos.clear()
+    quitarCabecera()
   }
 
-  const medir = () => {
+  const tienePanelAbierto = () => paneles().length > 0
+  /** (V108e) Al deslizar con el teclado abierto Safari mueve la vista visible (offsetTop), a veces cambia un instante la escala o el alto, y el foco puede pasar un momento por el cuerpo de la página. Antes eso contaba como «teclado cerrado» y la hoja volvía abajo del todo, grande y detrás del teclado. Ahora, con el teclado ya abierto, solo se cierra si se sigue sin teclado pasados 300 ms. */
+  let cierre: number | undefined
+  const cancelarCierre = () => {
+    if (cierre !== undefined) window.clearTimeout(cierre)
+    cierre = undefined
+  }
+  const medir = (desdeScroll = false) => {
     const tapado = window.innerHeight - vv.height
-    const hayTeclado = tapado > 120 && vv.scale < 1.05 && campoDeTexto(document.activeElement)
+    const campo = campoDeTexto(document.activeElement)
+    const hayTeclado = abierto ? tapado > 60 && (campo || tienePanelAbierto()) : tapado > 120 && vv.scale < 1.05 && campo
     if (!hayTeclado) {
-      cerrar()
+      if (!abierto) return
+      if (cierre === undefined) {
+        cierre = window.setTimeout(() => {
+          cierre = undefined
+          const t = window.innerHeight - vv.height
+          if (t > 60 && campoDeTexto(document.activeElement)) medir()
+          else cerrar()
+        }, 300)
+      }
       return
     }
+    cancelarCierre()
     const arriba = Math.max(0, Math.round(vv.offsetTop))
     const abajo = Math.max(0, Math.round(window.innerHeight - vv.offsetTop - vv.height))
     if (!abierto) recordar() // por si la hoja salió con el teclado ya abierto (el alto que tiene ahora)
@@ -72,15 +120,19 @@ export function instalarTecladoDeHojas(): void {
       p.style.setProperty('max-height', `${tope}px`, 'important')
       p.style.setProperty('min-height', `${Math.min(altos.get(p) ?? 0, tope)}px`, 'important')
     }
+    // Solo al sacar el teclado o cambiar su alto: deslizar la hoja no puede pelear con el dedo.
+    cabecera()
     const a = document.activeElement
-    if (a && typeof (a as HTMLElement).scrollIntoView === 'function') window.requestAnimationFrame(() => (a as HTMLElement).scrollIntoView({ block: 'nearest' }))
+    if (!desdeScroll && a && typeof (a as HTMLElement).scrollIntoView === 'function') window.requestAnimationFrame(() => (a as HTMLElement).scrollIntoView({ block: 'nearest' }))
   }
 
   document.addEventListener('focusin', () => {
     if (!abierto) recordar()
     medir()
   })
-  document.addEventListener('focusout', () => window.setTimeout(medir, 60))
-  vv.addEventListener('resize', medir)
-  vv.addEventListener('scroll', medir)
+  document.addEventListener('focusout', () => window.setTimeout(() => medir(), 60))
+  vv.addEventListener('resize', () => medir())
+  vv.addEventListener('scroll', () => medir(true))
+  // Los campos se deslizan por dentro de la hoja (el scroll no sube hasta el documento: va en captura).
+  document.addEventListener('scroll', () => { if (abierto) cabecera() }, true)
 }

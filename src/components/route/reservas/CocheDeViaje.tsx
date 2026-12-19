@@ -3,6 +3,7 @@ import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useExploreAperturaStore } from '../../../store/useExploreAperturaStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
 import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarCoche } from '../../../lib/queEliminar'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
@@ -46,6 +47,7 @@ function Tic({ size = 15, color = '#F3D88F', grosor = 2.6 }: { size?: number; co
 
 export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
   useMonedaViajero()
+  const coincide = useCoincidencias()
   // (6-nov, RETOQUES 5c) Como «Entradas y Free Tour»: cerrado al entrar; el viajero lo abre y lo cierra, y la ficha «Alquiler coche» del resumen lo abre.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])
@@ -179,6 +181,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                     <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(0))} etiqueta="Quitar la reserva del coche" que={queEliminarCoche()} datos="coche" />
                   </span>
                 </div>
+                <LineaCoincideEnReservas coincidencias={coincide.delCoche(rentalBooking.id ?? 'coche-1')} />
                 {(rentalBooking.lugarRecogida || rentalBooking.lugarDevolucion) && (
                   <span data-coche-lugares style={{ font: "400 13px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>
                     {[rentalBooking.lugarRecogida ? `Recoges: ${rentalBooking.lugarRecogida}` : null, rentalBooking.lugarDevolucion ? `Devuelves: ${rentalBooking.lugarDevolucion}` : null].filter(Boolean).join(' · ')}
@@ -195,6 +198,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                       <LapizDeReserva onClick={() => abrirHoja(null, i + 1)} etiqueta={`Cambiar la reserva del coche ${i + 2}`} datos={`coche-${i + 2}-arriba`} />
                       <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i + 1))} etiqueta={`Quitar la reserva del coche ${i + 2}`} que={queEliminarCoche()} datos={`coche-${i + 2}`} />
                     </span>
+                    <LineaCoincideEnReservas coincidencias={coincide.delCoche(otro.id ?? `coche-${i + 2}`)} />
                   </div>
                 ))}
                 <button type="button" data-coche-cambiar-reserva onClick={() => abrirHoja(null)} className="zona-toque self-start border-none bg-transparent p-0 text-[13px] font-semibold underline underline-offset-2" style={{ color: '#8E6820' }}>

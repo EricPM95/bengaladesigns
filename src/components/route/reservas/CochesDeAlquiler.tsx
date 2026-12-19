@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
 import { adaptarDiasDeCoche } from '../../../lib/adaptarVuelos'
 import { listaDeCoches } from '../../../lib/cochesDelViaje'
 import { queEliminarCoche } from '../../../lib/queEliminar'
@@ -32,6 +33,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
   const cambiarCocheEn = useRouteStore((state) => state.cambiarCocheEn)
   const quitarCocheEn = useRouteStore((state) => state.quitarCocheEn)
   const [editando, setEditando] = useState<number | null>(null)
+  const coincide = useCoincidencias()
   const recien = useAnadirReservaStore((s) => s.recien)
   const coches = listaDeCoches(principal, otros)
   // Lo recién guardado abre el bloque una vez (el resto de las veces entra cerrado, como todos).
@@ -65,6 +67,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
                 datos="coche-alquiler"
                 atributos={{ 'data-coche-tarjeta': String(i + 1), 'data-coche-id': c.id ?? '' }}
                 nombreDatos={{ 'data-coche-nombre': '' }}
+                pie={<LineaCoincideEnReservas coincidencias={coincide.delCoche(c.id ?? `coche-${i + 1}`)} />}
                 foto={null}
                 icono={ICONOS.coche}
                 nombre={nombre}

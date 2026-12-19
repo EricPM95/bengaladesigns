@@ -23,7 +23,7 @@ const toMinutes = (hhmm: string): number | null => {
 }
 
 /** Lo que dura una reserva de entrada: lo que dura la visita de sus sitios en la ruta (sumados, si cubre varios: Coliseo, Foro y Palatino) o, sin ellos, 1 h 30 (el Free Tour, 2 h). */
-function durationOf(route: Route, reservation: Reservation): number {
+export function durationOf(route: Route, reservation: Reservation): number {
   const stops = route.days.flatMap((day) => day.stops.filter((stop) => !stop.passThrough))
   if (reservation.refId === 'Free Tour') return stops.find((stop) => stop.isFreeTour)?.durationMinutes ?? FREE_TOUR_MINUTES
   const visited = stops.filter((stop) => !stop.isFreeTour && reservation.placeNames.includes(stop.name))

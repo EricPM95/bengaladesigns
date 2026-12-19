@@ -88,6 +88,8 @@ import { MealTimeAccordion } from './MealTimeAccordion'
 import { unidasAUnaExcursion, extrasSueltasDelDia, lugarDeLaExtraEnElDia, minutosDeLaHora as minutosDeLaReserva } from '../../../lib/reservasUnidas'
 import { TarjetaDeReservaExtraHoy } from '../hoy/v2/TarjetaDeTransporteHoy'
 import { TarjetaDeCocheDelDia } from './TarjetaDeCocheDelDia'
+import type { SueltoEnEdicion } from './EditorDeSueltoEnDias'
+import { useCoincidencias } from '../reservas/CoincideConTuVisita'
 import { useTrayectosDeReservas, type ParDeTrayecto } from './useTrayectosDeReservas'
 import { eventosDeCocheDelDia, listaDeCoches, minutosDeEventoDeCoche, type EventoDeCoche } from '../../../lib/cochesDelViaje'
 import { extremosEscritos, puntoDeNuestraLista, puntosConocidos } from '../../../lib/sitioDeLaReserva'
@@ -114,6 +116,7 @@ import { opsDeQuitarDescanso } from '../../../lib/descanso'
 import type { HuecoDeDescanso, PlanAplicable } from '../../descanso/HojasDeDescanso'
 
 // (V93a) Las hojas de «Añadir» y «Un descanso» se bajan solo al abrirlas.
+const EditorDeSueltoEnDias = lazy(() => import('./EditorDeSueltoEnDias').then((m) => ({ default: m.EditorDeSueltoEnDias })))
 const HojaAnadirEnHueco = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.HojaAnadirEnHueco })))
 const FlujoDeDescanso = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.FlujoDeDescanso })))
 
@@ -1113,7 +1116,15 @@ export function DayDetailPanel({
     ...extrasDelDia.map((e): Suelto => ({ id: e.id, min: minutosDeLaReserva(e.time) ?? 0, extra: e, coche: null })),
     ...eventosDeCocheDelDiaHoy.map((ev): Suelto => ({ id: ev.id, min: minutosDeEventoDeCoche(ev), extra: null, coche: ev })),
   ].sort((a, b) => a.min - b.min)
-  const nodoDelSuelto = (x: Suelto) => (x.extra ? <TarjetaDeReservaExtraHoy reserva={x.extra} sinFoto /> : <TarjetaDeCocheDelDia evento={x.coche as EventoDeCoche} />)
+  // (V108e) El lápiz de RESERVAS en cada reserva suelta (la misma hoja de editar) y el aviso «Coincide con tu visita a…» (una sola cuenta, la de RESERVAS).
+  const [sueltoEnEdicion, setSueltoEnEdicion] = useState<SueltoEnEdicion | null>(null)
+  const coincidencias = useCoincidencias()
+  const nodoDelSuelto = (x: Suelto) =>
+    x.extra ? (
+      <TarjetaDeReservaExtraHoy reserva={x.extra} sinFoto onEditar={() => setSueltoEnEdicion({ t: 'extra', tipo: (x.extra as ReservaExtra).kind, id: x.id })} coincidencias={coincidencias.de(x.id)} />
+    ) : (
+      <TarjetaDeCocheDelDia evento={x.coche as EventoDeCoche} onEditar={() => setSueltoEnEdicion({ t: 'coche', indice: (x.coche as EventoDeCoche).indice + (esDestinoDeCoche(route?.destination ?? '') ? 1 : 0) })} coincidencias={coincidencias.de(x.id)} />
+    )
 
     /** Un elemento de la línea del día. `firstInPeriod`: abre franja (sin información de trayecto antes). */
   /** ¿La parada de este índice viene justo detrás de otra parada en la línea del día? */
@@ -1880,6 +1891,12 @@ export function DayDetailPanel({
                 />
               )}
               {flujo && <FlujoDeDescanso route={route} day={{ ...day, stops: realStops }} hueco={flujo.hueco} cambiando={flujo.cambiando} onHecho={meterDescanso} onCerrar={() => setFlujo(null)} />}
+            </Suspense>
+          )}
+
+          {sueltoEnEdicion && (
+            <Suspense fallback={null}>
+              <EditorDeSueltoEnDias editando={sueltoEnEdicion} onCerrar={() => setSueltoEnEdicion(null)} />
             </Suspense>
           )}
 

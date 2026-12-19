@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { FranjaCoincideEnDias } from '../../reservas/CoincideConTuVisita'
+import type { Coincidencia } from '../../../../lib/reservasQueCoinciden'
 import { comidaIncluidaDeLaReserva } from '../../../../lib/actividadDelDia'
 import type { DayPlan, Excursion, Route } from '../../../../lib/types'
 import type { Reservation } from '../../../../lib/bookings'
@@ -14,7 +16,7 @@ import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { Icono } from '../../../ui/Icono'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
 import { BOTON_ORO } from '../../../ui/botonesOro'
-import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
+import { IconoDeDocumento, LapizDeReserva } from '../../reservas/BotonesDeReserva'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { iconoDeMedio } from '../../reservas/BloqueReservas'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
@@ -140,7 +142,7 @@ export function TarjetaDeExcursionConTransporte({ route, day, excursion, unidas,
  * R10 y (V81) R13 / R13b: un ferry, tren, autobús u «otra» que no es de ninguna excursión, en su día. `sinFoto`: la misma tarjeta sin la imagen (la lista de DÍAS): borde dorado que se ve, la etiqueta de su tipo y el nombre UNA vez,
  * las cajas A LAS / HASTA / LUGAR (las que haya; si solo hay una, de punta a punta) y, abajo, la fila «Tu reserva» con su QR (sin repetir el nombre ni la hora). En HOY (con imagen), un ferry, tren o autobús sigue con SALE y LLEGA.
  */
-export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false }: { reserva: Reservation; sinFoto?: boolean }) {
+export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false, onEditar, coincidencias }: { reserva: Reservation; sinFoto?: boolean; /** (V108e) Solo en DÍAS: el lápiz de RESERVAS (abre la misma hoja de editar). */ onEditar?: () => void; /** (V108e) Solo en DÍAS: con qué otra reserva ya hecha coincide su hora. */ coincidencias?: Coincidencia[] }) {
   const r = reserva as ReservaExtra
   const esOtra = r.kind === 'otra'
   const etiqueta = esOtra ? 'OTRA' : palabraDelMedio(r).toUpperCase()
@@ -166,11 +168,13 @@ export function TarjetaDeReservaExtraHoy({ reserva, sinFoto = false }: { reserva
           <span data-hoy-transporte-titulo className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: "400 24px/1.1 'Instrument Serif',serif" }}>
             {titulo}
           </span>
+          {onEditar && <span className="-my-2 -mr-2.5 flex flex-none items-center"><LapizDeReserva onClick={onEditar} etiqueta={`Cambiar ${esOtra ? 'la reserva' : palabraDelMedio(r).toLowerCase()}`} datos={`dias-${r.kind}`} /></span>}
         </div>
       ) : (
         <CabeceraDeTrayecto etiqueta={etiqueta} titulo={titulo} />
       )}
       <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
+        {sinFoto && coincidencias && coincidencias.length > 0 && <FranjaCoincideEnDias coincidencias={coincidencias} />}
         <div data-hoy-cajas className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.max(cajas.length, 1)}, minmax(0, 1fr))` }}>
           {cajas.map((c) => (
             <CajaDeParada key={c.dato} dato={c.dato} trazo={c.trazo} etiqueta={c.etiqueta} grande={c.grande} sub={c.sub} compacta={sinFoto} />

@@ -14,6 +14,7 @@ import type { Route } from '../../../lib/types'
 import { Icono } from '../../ui/Icono'
 import { DORADO } from '../../ui/botonesOro'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, iconoDeMedio, ICONOS, INK, tituloBloqueStyle } from './BloqueReservas'
+import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
 import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
@@ -40,6 +41,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const [error, setError] = useState<string | null>(null)
   const [ampliado, setAmpliado] = useState(false)
   const abrirFormulario = useAnadirReservaStore((state) => state.abrirFormulario)
+  const coincide = useCoincidencias().de(reserva.id)
   const tipo = reserva.kind
   const esOtra = tipo === 'otra'
   const dia = diaDeLaTarjetaExtra(route, reserva)
@@ -181,6 +183,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
             <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`}`} que={queEliminarReservaExtra(reserva)} datos={`extra-${tipo}`} />
           </>
         )}
+        pie={<LineaCoincideEnReservas coincidencias={coincide} />}
         siempre={<>{archivoOculto}{ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}</>}
       >
         <span data-extra-cabecera className="inline-flex h-6 flex-none items-center gap-1.5 self-start rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
@@ -218,6 +221,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
 
       {archivoOculto}
       {cuerpo}
+      <LineaCoincideEnReservas coincidencias={coincide} />
       {ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}
     </div>
   )

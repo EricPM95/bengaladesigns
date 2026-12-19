@@ -12,6 +12,7 @@ import { AvisoDeDocumentoDeReserva, BotonAnadirDocumento, IconoDeDocumento, Lapi
 import { queEliminarExcursion } from '../../../lib/queEliminar'
 import { CajaDeDato, Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
+import { CoincideDeReserva } from './CoincideConTuVisita'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
@@ -100,6 +101,7 @@ export function TarjetaExcursionDesign({
   onLeida,
   año,
   extra,
+  reservaId,
   claveDeAviso,
   onSubirVarias,
   compro,
@@ -129,6 +131,8 @@ export function TarjetaExcursionDesign({
   onLeida: (datos: DatosExcursionLeida) => void
   año?: number
   extra?: ReactNode
+  /** (V108e) El id de la reserva guardada: para la línea «Coincide con tu visita a…» del final de la tarjeta. */
+  reservaId?: string
   /** (V52 §5b) El id de la reserva: la línea naranja «Esta reserva es del… Revisa que sea la buena» + [Es correcta]. */
   claveDeAviso?: string
   /** (V65) Excursión de más de una persona: [+ Sube tu reserva] abre «Las entradas de cada uno» (`HojaEntradasDeCadaUno`, tipo excursión). */
@@ -174,6 +178,7 @@ export function TarjetaExcursionDesign({
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || Boolean(puntoEncuentro) || accesoDeLaEntrada(nombre, hora) !== null
   return (
     <ReservaPlegable
+      pie={reservaId ? <CoincideDeReserva id={reservaId} /> : undefined}
       datos="excursion"
       nombreDatos={{ 'data-excursion-nombre': '' }}
       foto={foto}

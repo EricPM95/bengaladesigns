@@ -194,6 +194,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     return (
       <div key={item.clave} className='flex flex-col gap-2' data-entrada-fila={item.name}>
         <TarjetaEntradaDesign
+          reservaId={reserva.id}
           datos={item.isFreeTour ? 'free-tour' : 'entrada'}
           chip={fueraDeLaRuta ? 'Ya no está en tu ruta' : undefined /* (V108d) sin «En tu ruta»: solo se avisa cuando la parada ya no está */}
           nombre={item.name}
