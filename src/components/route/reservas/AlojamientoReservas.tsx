@@ -125,7 +125,7 @@ export function AlojamientoReservas({
           <>
             {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y el estado SIN línea de texto debajo. (V109b) El estado cuenta las noches: «Listo», «Falta 1 noche», «Faltan 2 noches» o «Revisa las noches». */}
             <div data-aloj-cabecera>
-              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={cuenta.texto ?? 'Listo'} hecho={cuenta.estado === 'listo' || cuenta.estado === 'sin'} abierto={desplegado} className="px-0.5" />
+              <CabeceraBloque icono={ICONOS.hotel} titulo="Alojamiento" datos="alojamiento" onClick={alternarBloque} estado={cuenta.texto ?? 'Listo'} hecho={cuenta.estado === 'listo' || cuenta.estado === 'sin'} abierto={desplegado} className="px-0.5" naranja={cuenta.estado === 'falta' || cuenta.estado === 'revisa'} />
             </div>
             {/* (V105c) Un bloque cerrado enseña solo la cabecera. */}
             {desplegado && (
@@ -134,14 +134,15 @@ export function AlojamientoReservas({
                 {avisos.length > 0 && (
                   <div className="flex flex-col gap-2" data-alojamiento-avisos>
                     {avisos.map((a) => (
-                      <div key={`${a.clase}-${a.clave ?? a.texto}`} data-alojamiento-aviso={a.clase} className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5" style={{ background: 'rgba(224,138,60,.13)', border: '1px solid rgba(224,138,60,.4)' }}>
-                        <span className="min-w-0 flex-1 text-[13px] font-semibold leading-snug" style={{ color: '#7A4310' }}>{a.texto}</span>
+                      <div key={`${a.clase}-${a.clave ?? a.texto}`} data-alojamiento-aviso={a.clase} className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5" style={{ background: '#FDEBD8', border: '1px solid rgba(180,87,15,.25)' }}>
+                        <Icono nombre="alerta" size={16} style={{ color: '#B4570F', flex: 'none' }} />
+                        <span className="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug" style={{ color: '#6A3206' }}>{a.texto}</span>
                         <button
                           type="button"
                           data-alojamiento-aviso-boton={a.boton}
                           onClick={() => (a.boton === 'Añadir' ? abrirTuAlojamiento(nuevaClaveExtra(), a.nuevo ?? null) : abrirTuAlojamiento(a.clave ?? null))}
                           className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2"
-                          style={{ color: '#7A4310' }}
+                          style={{ color: '#B4570F' }}
                         >
                           {a.boton}
                         </button>
@@ -231,12 +232,13 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const franja = fechas || a.noches > 0 ? (
     <>
       {fechas && (
-        <span data-alojamiento-franja className="whitespace-nowrap rounded-[8px] px-2 py-[3px]" style={{ background: 'rgba(243,216,143,.55)', color: '#5A4010', font: "700 11.5px 'Geist Mono',monospace", letterSpacing: '.03em' }}>
+        <span data-alojamiento-franja className="inline-flex h-[27px] items-center gap-1 whitespace-nowrap rounded-[9px] px-[7px]" style={{ background: '#FBF1DC', border: '1px solid rgba(181,138,46,.55)', color: '#4A3510', font: "400 15.5px/1 'Instrument Serif',serif" }}>
+          <Icono nombre="dias" size={12} style={{ color: '#B58A2E' }} />
           {fechas}
         </span>
       )}
       {a.noches > 0 && (
-        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-2 py-[3px]" style={{ background: 'rgba(28,34,48,.07)', color: '#1C2230', font: "600 11px 'Geist'" }}>
+        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-2 py-[3px]" style={{ background: '#1C2230', color: '#F3D88F', font: "600 11px 'Geist'" }}>
           {nochesTexto(a.noches)}
         </span>
       )}

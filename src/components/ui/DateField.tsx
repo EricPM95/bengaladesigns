@@ -27,6 +27,7 @@ export function DateField({
   format = formatDateField,
   className = FIELD_BUTTON_CLASS,
   ariaLabel,
+  rotulo,
 }: {
   value: string
   onChange: (iso: string) => void
@@ -38,6 +39,8 @@ export function DateField({
   format?: (iso: string) => string
   className?: string
   ariaLabel?: string
+  /** (V109d) Rótulo pequeño encima de la fecha (ENTRADA) y sin el icono del calendario, como las cajas de Design Varios alojamientos. */
+  rotulo?: string
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<string>(value)
@@ -54,8 +57,17 @@ export function DateField({
           setOpen(true)
         }}
       >
-        <span className={value ? '' : 'text-text-muted'}>{value ? format(value) : placeholder}</span>
-        <Icono nombre="dias" className="h-4 w-4 shrink-0 text-text-soft" />
+        {rotulo ? (
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span style={{ font: "600 9px 'Geist Mono',monospace", letterSpacing: '.12em', color: '#6F4E37' }}>{rotulo}</span>
+            <span className={value ? '' : 'text-text-muted'}>{value ? format(value) : placeholder}</span>
+          </span>
+        ) : (
+          <>
+            <span className={value ? '' : 'text-text-muted'}>{value ? format(value) : placeholder}</span>
+            <Icono nombre="dias" className="h-4 w-4 shrink-0 text-text-soft" />
+          </>
+        )}
       </button>
       {open && (
         <PickerSheet

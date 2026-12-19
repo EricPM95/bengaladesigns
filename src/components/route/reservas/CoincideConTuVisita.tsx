@@ -35,16 +35,16 @@ export function FranjaCoincideEnDias({ coincidencias }: { coincidencias: Coincid
       {coincidencias.map((c) => {
         const t = textoParaDias(c)
         return (
-          <div key={c.con.id} role="status" data-coincide-franja className="flex items-start gap-2 rounded-[14px] px-3 py-2.5" style={{ background: '#FDECD9', border: '1px solid rgba(194,88,28,.4)', color: '#9A4A12' }}>
+          <div key={c.con.id} role="status" data-coincide-franja className="flex items-start gap-2 rounded-[12px] px-2.5 py-[9px]" style={{ background: '#FDEBD8', border: '1px solid rgba(180,87,15,.2)', color: '#B4570F' }}>
             <span className="mt-[1px]">
               <Triangulo tam={16} />
             </span>
             <span className="flex min-w-0 flex-col">
-              <span data-coincide-titulo className="text-[13px] font-bold leading-[1.3]">
+              <span data-coincide-titulo className="text-[13px] font-bold leading-[1.25]" style={{ color: '#6A3206' }}>
                 {t.titulo}
               </span>
               {t.detalle && (
-                <span data-coincide-detalle className="text-[12.5px] font-medium leading-[1.3]" style={{ color: 'rgba(154,74,18,.85)' }}>
+                <span data-coincide-detalle className="text-[12.5px] font-medium leading-[1.3]" style={{ color: '#8A4A14' }}>
                   {t.detalle}
                 </span>
               )}
@@ -60,10 +60,10 @@ export function FranjaCoincideEnDias({ coincidencias }: { coincidencias: Coincid
 export function LineaCoincideEnReservas({ coincidencias }: { coincidencias: Coincidencia[] }) {
   if (coincidencias.length === 0) return null
   return (
-    <div className="flex flex-col gap-1" data-coincide-reservas>
+    <div className="flex flex-col gap-1 pt-2.5" data-coincide-reservas style={{ borderTop: '1px dashed rgba(181,138,46,.4)' }}>
       {coincidencias.map((c) => (
-        <span key={c.con.id} role="status" data-coincide-linea className="flex items-center gap-1.5 text-[12.5px] font-semibold leading-[1.3]" style={{ color: '#9A4A12' }}>
-          <Triangulo tam={14} />
+        <span key={c.con.id} role="status" data-coincide-linea className="flex items-center gap-[7px] text-[12.5px] font-semibold leading-[1.3]" style={{ color: '#8A4A14' }}>
+          <span style={{ color: '#B4570F', display: 'flex' }}><Triangulo tam={14} /></span>
           {textoParaReservas(c)}
         </span>
       ))}

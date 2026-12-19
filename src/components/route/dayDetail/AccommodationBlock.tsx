@@ -124,7 +124,7 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
         <span data-alojamiento-etiqueta style={FILA}>{etiqueta}</span>
         <span data-alojamiento-nombre style={{ font: "400 18px/1.1 'Instrument Serif',serif", whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombre}</span>
         {lineaNoches && (
-          <span data-alojamiento-noches-linea style={{ fontSize: 11.5, fontWeight: 600, color: '#6E5018', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span data-alojamiento-noches-linea style={{ font: "600 10.5px 'Geist Mono',monospace", color: '#6E5018', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {lineaNoches}
           </span>
         )}

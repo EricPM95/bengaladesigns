@@ -59,9 +59,9 @@ export function IconoBloque({ nombre, hecho = false }: { nombre: NombreIcono; he
  * El estado de un bloque de RESERVAS (Tanda 6z6b): UN solo estilo para «Falta», «Falta la ida», «0 de 6 reservadas» o «✓ Hotel Artemide». Va DEBAJO del nombre del bloque, en monoespaciado pequeño:
  * frambuesa si falta algo, verde si está hecho. Ningún bloque lo pone en una píldora ni a la derecha.
  */
-export function EstadoBloque({ texto, hecho }: { texto: string; hecho: boolean }) {
+export function EstadoBloque({ texto, hecho, naranja = false }: { texto: string; hecho: boolean; naranja?: boolean }) {
   return (
-    <span className="truncate" data-estado={hecho ? 'hecho' : 'falta'} style={{ font: "600 12.5px 'Geist Mono',monospace", color: hecho ? GR : 'rgb(var(--frambuesa-hover))' }}>
+    <span className="truncate" data-estado={hecho ? 'hecho' : 'falta'} style={{ font: "600 12.5px 'Geist Mono',monospace", color: hecho ? GR : naranja ? '#B4570F' : 'rgb(var(--frambuesa-hover))' }}>
       {texto}
     </span>
   )
@@ -94,6 +94,7 @@ export function CabeceraBloque({
   datos,
   atributos,
   className = '',
+  naranja = false,
 }: {
   icono: NombreIcono
   titulo: string
@@ -104,6 +105,8 @@ export function CabeceraBloque({
   datos?: string
   atributos?: Record<string, string>
   className?: string
+  /** (V109d, Design «Varios alojamientos» B) El estado que falta, en naranja suave en vez de frambuesa (solo el alojamiento). */
+  naranja?: boolean
 }) {
   return (
     <div onClick={onClick} data-cabecera-clara={datos} data-cabecera-bloque {...atributos} className={`flex items-center gap-3.5 ${onClick ? 'cursor-pointer' : ''} ${className}`}>
@@ -112,7 +115,7 @@ export function CabeceraBloque({
         <span data-titulo-bloque style={tituloBloqueStyle}>
           {titulo}
         </span>
-        <EstadoBloque texto={estado} hecho={hecho} />
+        <EstadoBloque texto={estado} hecho={hecho} naranja={naranja} />
       </span>
       <FlechaBloque abierto={abierto} />
     </div>

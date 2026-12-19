@@ -227,7 +227,7 @@ export function HojaTuAlojamiento({
           <span className="flex items-center justify-between gap-2">
             <span style={{ font: "700 14.5px 'Geist'" }}>Noches</span>
             {nochesElegidas ? (
-              <span data-alojamiento-noches-pastilla className="rounded-full px-2.5 py-1" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', background: 'rgba(181,138,46,.16)', color: '#6E5018' }}>
+              <span data-alojamiento-noches-pastilla className="rounded-full px-2.5 py-1" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', background: '#1C2230', color: '#F3D88F' }}>
                 {nochesTexto(nochesElegidas).toUpperCase()}
               </span>
             ) : null}
@@ -244,7 +244,8 @@ export function HojaTuAlojamiento({
                 }}
                 title="Día de entrada"
                 placeholder="Entrada"
-                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border border-text/15 bg-white px-3.5 text-left text-[15px] font-semibold"
+                rotulo="ENTRADA"
+                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[16px] border border-[rgba(181,138,46,.5)] bg-white px-3 text-left text-[15px] font-semibold"
               />
             </div>
             <span aria-hidden="true" style={{ color: '#B58A2E', font: "600 16px 'Geist'" }}>→</span>
@@ -257,8 +258,9 @@ export function HojaTuAlojamiento({
                 }}
                 title="Día de salida"
                 placeholder="Salida"
+                rotulo="SALIDA"
                 min={entrada ? addDaysToIso(entrada, 1) : undefined}
-                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border border-text/15 bg-white px-3.5 text-left text-[15px] font-semibold"
+                className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[16px] border border-[rgba(181,138,46,.5)] bg-white px-3 text-left text-[15px] font-semibold"
               />
             </div>
           </div>

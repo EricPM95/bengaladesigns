@@ -272,12 +272,14 @@ export function StopsMapView({ markers, lines = [], activeStopId, onSelectStop, 
         }
         // (V109a §4) La lunita de las paradas de noche: pegada arriba a la derecha, sin tapar el número; la línea de la ruta no cambia.
         if (marker.night) {
-          const d = marker.small ? 12 : 14
+          // (V109d) Como Design: la luna mide la mitad del pin, azul noche #1E2A52, borde blanco y su sombra, pegada a la esquina.
+          const d = marker.small ? 11 : 13
+          const fuera = marker.small ? 5 : 5
           const luna = document.createElement('span')
           luna.setAttribute('data-pin-luna', '1')
           luna.setAttribute('aria-hidden', 'true')
-          luna.style.cssText = `position:absolute;top:-6px;right:-6px;width:${d}px;height:${d}px;border-radius:9999px;background:#1C2230;border:1.5px solid #fff;color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none`
-          luna.innerHTML = iconoSvg('noche', d - 5)
+          luna.style.cssText = `position:absolute;top:-${fuera}px;right:-${fuera}px;width:${d}px;height:${d}px;border-radius:9999px;background:#1E2A52;border:1.5px solid #fff;box-shadow:0 2px 4px rgba(14,21,48,.35);color:#fff;display:flex;align-items:center;justify-content:center;pointer-events:none`
+          luna.innerHTML = iconoSvg('noche', d - 4)
           inner.style.position = 'relative'
           inner.appendChild(luna)
         }
