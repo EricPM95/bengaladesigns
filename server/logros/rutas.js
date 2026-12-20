@@ -157,6 +157,7 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.post('/api/logros/yo-tambien', conUsuario(async (req, res, u) => res.json(await servicio.yoTambien(u.id, req.body ?? {}))))
   app.get('/api/logros/lo-de-ayer', conUsuario(async (req, res, u) => res.json(await servicio.loDeAyer(u.id, String(req.query.trip_id ?? ''), { modo_pruebas: modoPruebasDe(u, env) }))))
   app.get('/api/logros/resumen', conUsuario(async (req, res, u) => res.json(await servicio.resumenDe(u.id, String(req.query.trip_id ?? ''), { dia: req.query.dia ? String(req.query.dia) : null, modo_pruebas: modoPruebasDe(u, env) }))))
+  app.get('/api/logros/coleccion-crece', conUsuario(async (req, res, u) => res.json(await servicio.coleccionCrece(u.id, String(req.query.trip_id ?? '')))))
   app.get('/api/logros/viajero', conUsuario(async (_req, res, u) => res.json(await servicio.logrosDeViajero(u.id))))
   app.get('/api/logros/exp', conUsuario(async (_req, res, u) => res.json(await servicio.expDe(u.id))))
   app.get('/api/logros/sorteo', conUsuario(async (_req, res, u) => (sorteoVisible() ? res.json(await servicio.sorteoDeCuenta(u.id)) : res.status(404).json({ ok: false, oculto: true }))))

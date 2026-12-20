@@ -491,6 +491,8 @@ function calcularViajero({ e, datos, ajustes, cuentan, viajes, items, dar, infoD
     emblemas: conTiempos('emblema'),
     colecciones: conTiempos('coleccion'),
   }
+  // (V110d) Cuántas cosas lleva cada logro de «contar» (para «¡Tu colección crece!»: lo de antes y lo de después de un viaje). Solo se lee; no cambia nada de lo que se gana.
+  items.cuentas = Object.fromEntries(Object.entries(listas).map(([k, l]) => [k, l.length]))
 
   /* Fechas de los hechos que cuentan (el día de cada Visto o foto válidos). */
   const fechasDe = (h) => h.loc.fecha

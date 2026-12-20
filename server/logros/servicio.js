@@ -1396,6 +1396,41 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     }
   }
 
+
+  /**
+   * (V110d) «¡TU COLECCIÓN CRECE!»: qué logros de viajero «de contar» (países, destinos, capitales, Patrimonios, maravillas, viajes) avanzan con ESTE viaje. Se calcula dos veces con la misma cuenta del motor: sin los hechos
+   * (y km y excursiones) de este viaje y con todo; lo que sube es una fila. Los escalones son los reales de `data/logros/viajero.json`. La vuelta al mundo NO va aquí: sus km los cuenta el móvil con `shared/logros/kilometros.js`.
+   * Consulta: UNA carga de la cuenta (la de siempre, ~30-60 KB), solo cuando la pantalla va a salir (una vez por viaje). Baja ~1 KB.
+   */
+  async function coleccionCrece(userId, tripId) {
+    const d = await datosParaCuenta(userId)
+    const c = await cargar(userId)
+    if (!c.viajes[tripId]) return { ok: false, motivo: motivoSinViaje(c, tripId) }
+    const correr = (hechos, km, excursiones) => calcular({ datos: d, hechos, viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero: c.pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km, excursiones })
+    const despues = correr(c.hechos, c.km ?? [], c.excursiones ?? [])
+    const antes = correr(c.hechos.filter((h) => h.trip_id !== tripId), (c.km ?? []).filter((k) => k.trip_id !== tripId), (c.excursiones ?? []).filter((x) => x.trip_id !== tripId))
+    const visibles = logrosVisibles(d, ahora())
+    const nuevosDe = (logro) => [...despues.values()].filter((it) => it.logro === logro && !antes.has(it.clave)).map((it) => it.escalon)
+    const nombreDe = { paises: (x) => x, destinos: (x) => d.destinos?.[x]?.ciudad ?? x }
+    const filas = []
+    for (const id of ['paises', 'destinos', 'capitales', 'patrimonios', 'maravillas', 'viajes']) {
+      // Los escalones son los REALES de `data/logros/viajero.json` (no los «visibles» según los destinos curados que haya hoy: países 1, 3, 5, 8…; destinos 1, 3, 5, 10…).
+      const def = d.viajero.logros.find((v) => v.id === id)
+      if (!def || !visibles.some((v) => v.id === id)) continue
+      const n0 = antes.cuentas?.[id] ?? 0
+      const n1 = despues.cuentas?.[id] ?? 0
+      if (n1 <= n0) continue
+      const esc = (def.escalones ?? []).filter((e) => e.activo !== false).sort((a, b) => a.n - b.n)
+      const actual = [...esc].reverse().find((e) => e.n <= n1) ?? null
+      const previa = [...esc].reverse().find((e) => e.n <= n0) ?? null
+      const siguiente = esc.find((e) => e.n > n1) ?? null
+      const logroDe = { paises: 'pais', destinos: 'destino_nuevo' }[id]
+      const nombres = logroDe ? nuevosDe(logroDe).map((x) => nombreDe[id](x)) : []
+      filas.push({ id, antes: n0, despues: n1, nombre_nuevo: n1 - n0 === 1 && nombres.length === 1 ? nombres[0] : null, medalla: actual ? { n: actual.n, nombre: actual.nombre } : null, primera: esc[0] ? { n: esc[0].n, nombre: esc[0].nombre } : null, nueva: Boolean(actual && (!previa || actual.n > previa.n)), siguiente: siguiente ? { n: siguiente.n, nombre: siguiente.nombre } : null })
+    }
+    return { ok: true, filas }
+  }
+
   /* ── Los avisos (la lógica; el envío se enciende más adelante) ── */
   async function prepararAvisos(userId) {
     const c = await cargar(userId)
@@ -1418,7 +1453,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

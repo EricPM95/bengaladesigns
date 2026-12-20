@@ -16,7 +16,8 @@ import { yaDicho } from '../../../lib/avisosUnaVez'
 import { useEliminarViaje } from '../../../lib/eliminarViaje'
 import { resumenSePrepara } from '../../../lib/cierreDelViaje'
 import { viajesConPendientes } from '../../../lib/logrosDeViajero'
-import { resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
+import { hay, resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
+import { claveColeccionVista } from '../../../lib/coleccionCrece'
 import { viajeAcabado } from '../../../../shared/logros/kilometros.js'
 import { todayIso } from '../../../lib/dateRange'
 import { useMomentosUI } from './useMomentosUI'
@@ -162,15 +163,16 @@ function Encendido() {
     void import('./destinosNuevos').then((m) => m.comprobarDestinosNuevos())
   }, [cuenta.tipo])
 
-  // (V110a) «Tus logros de viajero»: si al abrir la app hay logros de viajero apartados de un viaje ya acabado cuyo resumen ya salió (la persona no llegó a ver la pantalla), sale UNA vez. Si el resumen aún no ha salido,
-  // sale DESPUÉS de él (lo abre `cierreDelViaje`). Solo con cuenta. Sin consultas: todo es del móvil.
+  // (V110a, V110d) «¡Tu colección crece!»: si al abrir la app el viaje abierto ya acabó, su resumen ya salió y esta pantalla aún no salió (la persona no llegó a verla), sale UNA vez. Lo mismo con los viajes que tengan logros de
+  // viajero apartados. Si el resumen aún no ha salido, sale DESPUÉS de él (lo abre `cierreDelViaje`). Solo con cuenta. Sin consultas aquí: la pantalla hace la suya cuando sale.
   const rutaParaLogros = useRouteStore((s) => s.route)
   useEffect(() => {
     if (cuenta.tipo !== 'cuenta' || !rutaParaLogros) return
     const hoy = useRouteStore.getState().dev_simulated_today_iso ?? todayIso()
-    for (const id of viajesConPendientes()) {
+    const candidatos = new Set<string>([rutaParaLogros.id, ...viajesConPendientes()])
+    for (const id of candidatos) {
       const ruta = id === rutaParaLogros.id ? rutaParaLogros : useSyncStore.getState().savedTrips?.find((v) => v.route.id === id)?.route
-      if (ruta && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id))) {
+      if (ruta && !hay(claveColeccionVista(id)) && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id))) {
         ui.getState().abrirLogrosDeViajero(id)
         break
       }

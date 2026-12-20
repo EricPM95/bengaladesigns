@@ -323,7 +323,7 @@ console.log('8. La vuelta al mundo: los km de un viaje cuentan con al menos 3 pa
   await ver('fontana_de_trevi', 's3', '11:00')
   reloj.ahora = new Date('2026-03-20T12:00:00Z')
   const con3 = await s.cargar('u')
-  debe(con3.km.length === 1 && con3.km[0].km > 2000, '8-servicio-tres', `con 3 paradas vistas el viaje suma sus km (${con3.km.map((x) => Math.round(x.km))})`)
+  debe(con3.km.length === 1 && con3.km[0].km > 1000, '8-servicio-tres', `con 3 paradas vistas el viaje suma sus km (${con3.km.map((x) => Math.round(x.km))})`)
   const fin3 = await s.viajeAcabado('u', { trip_id: 'tv' })
   debe((fin3.nuevos ?? []).some((m) => m.logro === 'vuelta_al_mundo'), '8-servicio-tres-logro', 'y, al acabar, gana la primera meta de «La vuelta al mundo»')
 }

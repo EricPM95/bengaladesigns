@@ -208,7 +208,7 @@ let servF
   debe(vis.map((v) => v.lugar).join() === 'florencia,venecia', 'visitas', `cuentan Florencia y Venecia (lugares), no Pompeya (sitio): ${vis.map((v) => v.lugar)}`)
   debe(lugarDeExcursion(lugares, { id: 'pompeya_sorrento', sitios: [] })?.tipo === 'sitio', 'visitas', 'Pompeya es un sitio')
   debe(lugarDeExcursion(lugares, { id: 'otra', sitios: ['Firenze'] })?.id === 'florencia', 'visitas', 'un lugar se reconoce también por el nombre de sus sitios')
-  // km: Roma → Florencia y Roma → Venecia salen como recorridos más, con la ida y la vuelta.
+  // km: Roma → Florencia y Roma → Venecia salen como recorridos más, solo con la ida (V110d).
   const viajes = [{ id: 'trip-f', route: ruta, cerrado: false }]
   const sin = viajesDeLaVuelta(viajes, '2026-06-01')
   const con = viajesDeLaVuelta(viajes, '2026-06-01', lugares)
@@ -216,8 +216,8 @@ let servF
   const rec = recorridosDe(con).map((x) => x.nombre)
   debe(rec.includes('Roma → Florencia') && rec.includes('Roma → Venecia') && rec.includes('Madrid → Roma'), 'km-excursion', `«Tus recorridos»: ${rec.join(' | ')}`)
   const kmF = con.find((x) => x.excursion === 'florencia').km
-  debe(kmF > 450 && kmF < 520, 'km-excursion', `Roma-Florencia ida y vuelta son ~ 470 km en línea recta: ${Math.round(kmF)}`)
-  debe(kmTotales(con) > kmTotales(sin) + 900, 'km-excursion', 'suman a la vuelta al mundo')
+  debe(kmF > 220 && kmF < 260, 'km-excursion', `Roma-Florencia, SOLO IDA (V110d), son ~ 235 km en línea recta: ${Math.round(kmF)}`)
+  debe(kmTotales(con) > kmTotales(sin) + 500, 'km-excursion', 'suman a la vuelta al mundo')
   debe(viajesDeLaVuelta(viajes, '2026-03-12', lugares).length === 0, 'km-excursion', 'un viaje sin acabar no suma (tampoco sus excursiones)')
   debe(kmPorViaje(viajes, '2026-06-01', lugares).length === 3, 'km-excursion', 'el servidor recibe esos km')
   // Lanzarote (todo vale para todos los destinos): Fuerteventura cuenta como destino visitado y suma sus km; La Graciosa es parte de Lanzarote y no cuenta aparte.
@@ -225,7 +225,7 @@ let servF
   const visLz = visitasDeExcursion(rutaLz, lugares)
   debe(visLz.length === 1 && visLz[0].lugar === 'fuerteventura', 'lanzarote', `en Lanzarote cuenta Fuerteventura; La Graciosa (ya es de Lanzarote) no: ${visLz.map((x) => x.lugar)}`)
   const conLz = viajesDeLaVuelta([{ id: 'trip-lz', route: rutaLz }], '2026-06-01', lugares)
-  debe(conLz.some((x) => x.excursion === 'fuerteventura' && x.km > 60 && x.km < 140), 'lanzarote', `y su recorrido Lanzarote → Fuerteventura suma (${Math.round(conLz.find((x) => x.excursion)?.km ?? 0)} km)`)
+  debe(conLz.some((x) => x.excursion === 'fuerteventura' && x.km > 25 && x.km < 70), 'lanzarote', `y su recorrido Lanzarote → Fuerteventura (solo ida) suma (${Math.round(conLz.find((x) => x.excursion)?.km ?? 0)} km)`)
   debe(lugarDeExcursion(lugares, { id: 'isla_de_lobos', sitios: [] })?.tipo === 'lugar', 'lanzarote', 'los lugares de Lanzarote llevan su tipo')
   // Servicio: el pasaporte y el logro de destinos.
   repoF = repoEnMemoria()

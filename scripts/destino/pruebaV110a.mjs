@@ -29,6 +29,11 @@ const EMBLEMA = { tipo: 'emblema', cat: 'emblema', clave: 'roma|emblema|coliseo'
 const MARAVILLA = { tipo: 'maravilla', cat: 'maravilla', clave: '*|maravilla|coliseo', id: 'coliseo', n: 1, nombre: 'Coliseo', exp: 100 }
 const PATRIMONIO = { tipo: 'patrimonio', cat: 'patrimonio', clave: '*|patrimonio|roma', id: 'roma', n: 1, nombre: 'Centro histórico de Roma', exp: 20 }
 const FUNDADOR = { tipo: 'viajero', cat: 'viajero', clave: '*|viajero:fundador|', logro: 'fundador', escalon: '', destino: '*', nombre: 'Viajero fundador', exp: 0 }
+// (V110d) Lo que contesta el servidor a «¡Tu colección crece!» (país y destino nuevos).
+const COLECCION = JSON.stringify({ ok: true, filas: [
+  { id: 'paises', antes: 0, despues: 1, nombre_nuevo: 'Italia', medalla: { n: 1, nombre: 'Primera medalla' }, primera: { n: 1, nombre: 'Primera medalla' }, nueva: true, siguiente: { n: 3, nombre: 'Trotamundos' } },
+  { id: 'destinos', antes: 0, despues: 1, nombre_nuevo: 'Roma', medalla: { n: 1, nombre: 'Primera parada' }, primera: { n: 1, nombre: 'Primera parada' }, nueva: true, siguiente: { n: 3, nombre: 'Ciudad tras ciudad' } },
+] })
 const TODO = [EMBLEMA, PAIS, DESTINO, MARAVILLA, CONTINENTE, VIAJERO, PATRIMONIO, FUNDADOR, KM]
 
 async function parteCodigo() {
@@ -58,9 +63,9 @@ async function parteCodigo() {
   const logros = leer('src/lib/logros.ts')
   debe(/sinLoDeViajero/.test(logros) && (logros.match(/sinLoDeViajero\(/g) ?? []).length >= 3, 'un-solo-sitio', '`llamar` aparta lo de viajero en el servidor de verdad y en el demo')
   const cierre = leer('src/lib/cierreDelViaje.ts')
-  debe(/hayPendientes\(tripId\)[^\n]*abrirLogrosDeViajero/.test(cierre) && cierre.indexOf('ui.abrirResumenViaje()') < cierre.indexOf('abrirLogrosDeViajero(tripId)'), 'tras-el-resumen', 'al cerrar el viaje se pide la pantalla DESPUÉS de abrir el resumen')
+  debe(/claveColeccionVista\(tripId\)[^\n]*abrirLogrosDeViajero/.test(cierre) && cierre.indexOf('ui.abrirResumenViaje()') < cierre.indexOf('abrirLogrosDeViajero(tripId)'), 'tras-el-resumen', 'al cerrar el viaje se pide la pantalla DESPUÉS de abrir el resumen')
   const pantalla = leer('src/components/logros/momentos/LogrosDeViajero.tsx')
-  debe(/Tus logros de viajero/.test(pantalla) && /CruzDeHoja/.test(pantalla) && /BOTON_ORO/.test(pantalla) && (pantalla.match(/\.\.\.BOTON_ORO/g) ?? []).length === 1, 'pantalla-pieza', 'la pantalla tiene su título, la cruz y un solo botón dorado')
+  debe(/Tu colección crece/.test(pantalla) && /Saltar/.test(pantalla) && /BOTON_ORO/.test(pantalla) && (pantalla.match(/\.\.\.BOTON_ORO/g) ?? []).length === 1, 'pantalla-pieza', 'la pantalla (V110d: «¡Tu colección crece!») tiene su título, [Saltar] y un solo botón dorado')
   debe(!/(Booking|Civitatis|Stay22)|\bsello\b|pedazo/i.test(pantalla.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'textos', 'sin nombres de empresas ni «sello»/«pedazo» en los textos')
   const adaptar = leer('src/lib/adaptarVuelos.ts')
   debe(/route\.accommodationZone \?\? null, route\.arrivalFlightTime/.test(adaptar), 'cache-zona', 'la propuesta que se guarda 30 s distingue la zona del alojamiento (antes la ignoraba y daba la del Centro al elegir otra)')
@@ -159,7 +164,7 @@ async function parteLogros(lanza, aMano) {
     const fin = await ev(`${R}.getState().route.answers.dateRange.end`)
     const inicio = await ev(`${R}.getState().route.answers.dateRange.start`)
     // Durante el viaje (el día 2): llega lo ganado por el servidor, con todo mezclado
-    await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${inicio.slice(0, 8)}${String(Number(inicio.slice(8)) + 1).padStart(2, '0')}'); window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/prueba-v110a') ? { ok: true, nuevos: ${JSON.stringify(TODO)}.map((m) => ({ ...m })), exp: { ganada: 390, antes: { exp: 0, nivel: 1 }, despues: { exp: 390, nivel: 2 }, sube_de_nivel: true } } : undefined; return true })()`)
+    await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${inicio.slice(0, 8)}${String(Number(inicio.slice(8)) + 1).padStart(2, '0')}'); window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/coleccion-crece') ? ${COLECCION} : ruta.startsWith('/api/logros/prueba-v110a') ? { ok: true, nuevos: ${JSON.stringify(TODO)}.map((m) => ({ ...m })), exp: { ganada: 390, antes: { exp: 0, nivel: 1 }, despues: { exp: 390, nivel: 2 }, sube_de_nivel: true } } : undefined; return true })()`)
     const r = JSON.parse(await ev(`(async () => { const l = await import('/src/lib/logros.ts'); const r = await l.llamar('/api/logros/prueba-v110a', { cuerpo: { trip_id: ${JSON.stringify(id)} } }); return JSON.stringify({ tipos: r.nuevos.map((m) => m.tipo + (m.logro ? ':' + m.logro : '')), exp: r.exp?.ganada ?? 0, pend: (JSON.parse(localStorage.getItem('jutrip:logros-viajero:' + ${JSON.stringify(id)}) ?? '[]')).map((m) => m.tipo + (m.logro ? ':' + m.logro : '')) }) })()`))
     debe(r.tipos.join(',') === 'emblema,maravilla,patrimonio,viajero:fundador', `${NOM}-durante`, `durante el viaje solo llega lo del destino y los exclusivos (${r.tipos.join(', ')})`)
     debe(r.pend.length === 5, `${NOM}-guardados`, `los 5 de viajero quedan guardados en el móvil (${r.pend.join(', ')})`)
@@ -177,10 +182,10 @@ async function parteLogros(lanza, aMano) {
     let pantalla = false
     for (let i = 0; i < 40 && !pantalla; i++) { await a.esp(500); pantalla = await hay('[data-logros-de-viajero]') }
     debe(pantalla, `${NOM}-sale-despues`, 'al cerrar el resumen sale «Tus logros de viajero»')
-    const tarjetas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('[data-logro-de-viajero]')].map((e) => e.getAttribute('data-logro-de-viajero')))`))
-    debe(tarjetas.length === 5 && ['pais', 'destino_nuevo', 'continente', 'capitales', 'vuelta_al_mundo'].every((t) => tarjetas.includes(t)), `${NOM}-tarjetas`, `salen los 5 (${tarjetas.join(', ')})`)
+    const tarjetas = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('[data-fila-coleccion]')].map((e) => e.getAttribute('data-fila-coleccion')))`))
+    debe(tarjetas.length === 2 && ['paises', 'destinos'].every((t) => tarjetas.includes(t)), `${NOM}-tarjetas`, `salen las filas de lo que avanza (${tarjetas.join(', ')})`)
     const textos = await ev(`document.querySelector('[data-logros-de-viajero]').innerText.replace(/\\s+/g, ' ')`)
-    debe(/Tus logros de viajero/.test(textos) && /\+210 EXP/.test(textos), `${NOM}-textos`, textos.slice(0, 220))
+    debe(/¡Tu colección crece!/.test(textos) && /\+210 EXP/.test(textos) && /Tu país nº 1: Italia/.test(textos), `${NOM}-textos`, textos.slice(0, 220))
     debe((await ev(`[...document.querySelectorAll('[data-logros-de-viajero] button')].filter((b) => /Seguir/.test(b.textContent)).length`)) === 1, `${NOM}-un-boton`, 'un solo botón dorado, [Seguir]')
     if (CAPTURAS) await a.captura(`${DIR}/${NOM}_2_logros_de_viajero.jpg`)
     await ev(`(() => { document.querySelector('[data-logros-de-viajero-seguir]').click(); return true })()`)
@@ -189,8 +194,9 @@ async function parteLogros(lanza, aMano) {
     debe(await ev(`localStorage.getItem('jutrip:logros-viajero:' + ${JSON.stringify(id)}) === null`), `${NOM}-una-vez`, 'ya no queda nada guardado: salió UNA vez')
 
     // Si no abre el resumen: la próxima vez que abra la app (el viaje ya acabado y el resumen ya salido), sale una vez
-    await ev(`(async () => { window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/prueba-v110a') ? { ok: true, nuevos: [${JSON.stringify(PAIS)}, ${JSON.stringify(KM)}] } : undefined; const l = await import('/src/lib/logros.ts'); await l.llamar('/api/logros/prueba-v110a', { cuerpo: { trip_id: ${JSON.stringify(id)} } }); return true })()`)
+    await ev(`(async () => { window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/coleccion-crece') ? ${COLECCION} : ruta.startsWith('/api/logros/prueba-v110a') ? { ok: true, nuevos: [${JSON.stringify(PAIS)}, ${JSON.stringify(KM)}] } : undefined; const l = await import('/src/lib/logros.ts'); await l.llamar('/api/logros/prueba-v110a', { cuerpo: { trip_id: ${JSON.stringify(id)} } }); return true })()`)
     debe(await ev(`localStorage.getItem('jutrip:logros-viajero:' + ${JSON.stringify(id)}) !== null`), `${NOM}-apartado-otra-vez`, 'lo que llega más tarde (por ejemplo al reclamar con fotos) también se aparta')
+    await ev(`localStorage.removeItem('trazo:coleccion-crece:' + ${JSON.stringify(id)})`) // (V110d) otra marca de «ya salió» para poder probar la apertura de la app
     // (Con el viaje en curso no sale: lo decide `viajeAcabado` con la fecha REAL; los viajes de prueba ya han acabado, así que aquí solo se comprueba el caso de «acabado».)
     await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${fin}'); ${R}.setState((q) => ({ route: { ...q.route } })); return true })()`)
     let alAbrir = false

@@ -39,9 +39,8 @@ export function tramosYMarcas(recorridos: Recorrido[]): { tramos: Tramo[]; marca
     const o: Punto = { lat: r.origen.lat, lng: r.origen.lng }
     const paradas: Punto[] = r.destinos.map((d) => ({ lat: d.lat, lng: d.lng }))
     const puntos = [o, ...paradas]
-    // Ida de cada tramo; con varios destinos, también la vuelta al origen (con uno solo, es el mismo arco).
+    // (V110d) Solo las idas: origen → destino y entre destinos; la vuelta a casa no se dibuja ni suma.
     const pares: [Punto, Punto][] = puntos.slice(1).map((p, k) => [puntos[k], p])
-    if (paradas.length > 1) pares.push([paradas[paradas.length - 1], o])
     for (const [a, b] of pares) {
       const k = `${a.lat.toFixed(1)},${a.lng.toFixed(1)}>${b.lat.toFixed(1)},${b.lng.toFixed(1)}`
       if (visto.has(k)) continue

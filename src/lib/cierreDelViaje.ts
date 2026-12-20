@@ -8,7 +8,7 @@ import { viajesDelPerfil } from './viajesPerfil'
 import { todayIso } from './dateRange'
 import { kmAlCerrar } from './vueltaDelViaje'
 import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
-import { hayPendientes } from './logrosDeViajero'
+import { claveColeccionVista } from './coleccionCrece'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -48,6 +48,9 @@ export async function avisarViajeAcabado(tripId: string, cerrado: boolean): Prom
 
 /** (V86i) Los km de este viaje: si suman algo y la pantalla aún no salió para este viaje, la deja lista (`abrir`: la pone en la cola de los momentos). Devuelve si hay pantalla para este viaje (salga ahora o ya haya salido). */
 const clavePantalla = (id: string) => `trazo:vuelta:pantalla:${id}`
+/** (V110d) Los km que se contaron al cerrar el viaje (en memoria): «¡Tu colección crece!» enseña EXACTAMENTE los mismos que la pantalla de los km. */
+const kmDelCierre = new Map<string, { antes: number; suma: number }>()
+export const kmGuardadosDe = (tripId: string) => kmDelCierre.get(tripId) ?? null
 export function prepararLaVuelta(tripId: string, abrir = true): boolean {
   try {
     const rutaAbierta = useRouteStore.getState().route
@@ -55,6 +58,7 @@ export function prepararLaVuelta(tripId: string, abrir = true): boolean {
     const todos = viajesDelPerfil(guardados ?? [], rutaAbierta).map((v) => ({ id: v.id, route: v.route, cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))
     const km = kmAlCerrar(todos, tripId, todayIso())
     if (!km) return false
+    kmDelCierre.set(tripId, km)
     if (abrir && !hay(clavePantalla(tripId))) {
       poner(clavePantalla(tripId))
       useMomentosUI.getState().abrirVueltaViaje(km)
@@ -102,8 +106,8 @@ function abrirElResumenConLoGanado(tripId?: string): void {
   if (useMomentosUI.getState().vueltaViaje) ui.pedir('vueltaViaje')
   if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
   ui.abrirResumenViaje()
-  // (V110a) Los logros de viajero apartados durante el viaje (y los que da el cierre: «Viajes», «Escapada», «La vuelta al mundo»…) salen en SU pantalla, DESPUÉS del resumen (la fila los pone detrás).
-  if (tripId && hayPendientes(tripId)) ui.abrirLogrosDeViajero(tripId)
+  // (V110a, V110d) «¡Tu colección crece!»: lo que avanza en los logros de viajero con este viaje (y la vuelta al mundo) sale en SU pantalla, DESPUÉS del resumen (la fila la pone detrás), UNA vez por viaje. Si no hay nada que enseñar, se cierra sola.
+  if (tripId && logrosActivos() && !hay(claveColeccionVista(tripId))) ui.abrirLogrosDeViajero(tripId)
 }
 
 /** Lo que hace [Cerrar mi viaje]: apunta que está cerrado (HOY pasa a «después»), apunta que el resumen ya salió, cuenta los km del viaje (V86b) y abre el resumen. */

@@ -1,31 +1,81 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
+import { llamar } from '../../../lib/logros'
+import { claveColeccionVista, filaDeLaVuelta, filasDeColeccion, type FilaDelServidor, type FilaDeColeccion } from '../../../lib/coleccionCrece'
+import { kmGuardadosDe } from '../../../lib/cierreDelViaje'
 import { consumirPendientes, pendientesDe } from '../../../lib/logrosDeViajero'
+import { hay, poner, resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
+import { kmAlCerrar } from '../../../lib/vueltaDelViaje'
+import { viajesDelPerfil } from '../../../lib/viajesPerfil'
+import { todayIso } from '../../../lib/dateRange'
 import { sonar } from '../../../lib/sonidos'
 import { useRouteStore } from '../../../store/useRouteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
 import { BOTON_ORO } from '../../ui/botonesOro'
-import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { Chapa } from '../dibujos'
 import { marcarAnimacionVista } from './api'
-import { FONDO_CALIDO, ORO } from './base'
+import { Estrellas, ORO, PASTILLA_SALTAR } from './base'
 import { sonidoDeLaPantalla } from './plan'
-import { chapaDe, TITULO_CHAPA, tituloDeMomento } from './pantallas'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 
 /**
- * «TUS LOGROS DE VIAJERO» (V110a, Eric, 20-dic). Los logros de viajero (país nuevo, destino nuevo, nuevo continente, «Primera parada», capitales, «La vuelta al mundo»…) se ganan durante el viaje pero NO salen entonces
- * (`lib/logrosDeViajero.ts` los aparta): salen aquí, en su propia pantalla, DESPUÉS del resumen del viaje (la fila `ORDEN_DE_LA_FILA` los pone detrás) y UNA sola vez. Si la persona no llega a abrir el resumen, salen
- * la próxima vez que abra la app con el viaje ya acabado. Siguen en «Mis logros» como siempre.
- * Diseño: no hay dibujo de Design; se copia la pantalla de un logro de viajero de siempre (`PantallaChapa`: fondo cálido, la medalla, etiqueta pequeña dorada, título serif y su línea), en una lista, con la cruz arriba a la
- * derecha (regla V93c) y UN solo botón dorado, [Seguir], fijo abajo. Consultas a Supabase: solo la marca de «animación vista» de lo que se enseña (una vez, ver `marcarAnimacionVista`).
+ * «¡TU COLECCIÓN CRECE!» (V110d, Eric, 20-dic; Design «Resumenes» D1 y D2; sustituye a «Tus logros de viajero» de la V110a). Sale al final del viaje, DESPUÉS del resumen del viaje, UNA vez por viaje.
+ * Una fila por cada logro de viajero que avanza en este viaje (países, destinos, capitales…), que entran una a una: su medalla actual, el texto y una barra que sube en directo con lo que falta para la siguiente. Si la
+ * fila gana medalla nueva: la medalla salta, brilla y cae el sello «NUEVO». Justo debajo de la última fila, con el mismo espacio, la vuelta al mundo (solo las idas). Solo [Seguir] queda fijo abajo; si hay muchas filas, se desliza.
+ * Los logros de viajero siguen apartándose durante el viaje (`lib/logrosDeViajero.ts`): aquí se cuentan como visto y se enseña su EXP.
+ * Consultas a Supabase: UNA carga de la cuenta (~30-60 KB, \`GET /api/logros/coleccion-crece\`), una vez por viaje, solo al salir esta pantalla; más la marca de «animación vista» de lo apartado (una vez).
  */
+const FONDO = 'radial-gradient(120% 70% at 50% 22%,#3A3A4A 0%,#171B30 52%,#0A0D1A 100%)'
+const PASO_S = 0.7
+const BARRA = 'linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E)'
+
+function MarcaNuevo(): ReactNode {
+  return (
+    <svg className="cdc-nuevo" data-marca-nuevo width="46" height="46" viewBox="0 0 160 160" aria-label="Nuevo" style={{ position: 'absolute', right: -6, bottom: -14, overflow: 'visible' }}>
+      <g stroke="#E9C77A" fill="none">
+        <circle cx="80" cy="80" r="72" strokeWidth="7" strokeDasharray="12 6" />
+        <circle cx="80" cy="80" r="58" strokeWidth="3" />
+      </g>
+      <text x="80" y="92" textAnchor="middle" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="31" fill="#E9C77A">NUEVO</text>
+    </svg>
+  )
+}
+
+function Fila({ f, i }: { f: FilaDeColeccion; i: number }): ReactNode {
+  const entra = 0.6 + i * PASO_S
+  const estilo = { '--desde': `${f.desde}%`, '--hasta': `${f.hasta}%` } as CSSProperties
+  return (
+    <div className="cdc-fila" data-fila-coleccion={f.clave} data-nueva={f.nueva ? '1' : '0'} style={{ animation: `cdcPop .55s cubic-bezier(.2,.8,.2,1) ${entra}s both`, display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, background: 'rgba(255,253,248,.06)', border: `1px solid ${f.nueva ? 'rgba(243,216,143,.55)' : 'rgba(243,216,143,.2)'}`, flex: 'none' }}>
+      <span className={f.nueva ? 'cdc-salto' : undefined} style={{ position: 'relative', flex: 'none', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: f.nueva ? `cdcSalto .9s cubic-bezier(.2,.8,.2,1) ${entra + 0.5}s both` : undefined }}>
+        {f.nueva && <span aria-hidden className="cdc-brillo" style={{ position: 'absolute', inset: -10, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.6),rgba(243,213,154,0) 65%)', animation: `cdcBrillo 2.4s ease-in-out ${entra + 0.5}s infinite` }} />}
+        <span style={{ position: 'relative' }}>
+          <Chapa logro={f.logro} escalon={f.escalon} tam={66} bloqueado={f.bloqueado} igual />
+        </span>
+        {f.nueva && (
+          <span style={{ position: 'absolute', inset: 0, animation: `cdcMarca .7s cubic-bezier(.2,.8,.2,1) ${entra + 0.9}s both` }} className="cdc-nuevo">
+            <MarcaNuevo />
+          </span>
+        )}
+      </span>
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}>
+        {f.vuelta && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: ORO }}>{f.titulo}</span>}
+        {!f.vuelta && <span data-titulo-fila style={{ font: "400 20px/1.1 'Instrument Serif',serif", color: '#FFFDF8' }}>{f.titulo}</span>}
+        <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'rgba(255,253,248,.12)', overflow: 'hidden' }}>
+          <span className="cdc-barra" data-barra style={{ ...estilo, display: 'block', height: '100%', width: 'var(--hasta)', borderRadius: 3, background: BARRA, animation: `cdcBarra 1.2s ease-out ${entra + 0.3}s both` }} />
+        </span>
+        <span data-linea-fila style={{ font: "600 11px 'Geist',system-ui,sans-serif", color: 'rgba(243,216,143,.85)' }}>{f.linea}</span>
+      </span>
+    </div>
+  )
+}
+
 export default function LogrosDeViajero({ viaje }: { viaje: string }): ReactNode {
-  // Se LEE al montar (sin efectos de lado: React puede pintar dos veces) y se quita del móvil en el efecto de abajo: salen UNA vez.
-  const [lista] = useState<Momento[]>(() => pendientesDe(viaje))
-  const ciudad = useRouteStore((s) => s.route?.destination ?? '')
+  // Lo apartado se LEE al montar (sin efectos de lado: React puede pintar dos veces) y se quita del móvil en el efecto de abajo: salen UNA vez.
+  const [apartados] = useState<Momento[]>(() => pendientesDe(viaje))
+  const [filas, setFilas] = useState<FilaDeColeccion[] | null>(null)
   const cerrado = useRef(false)
-  const exp = useMemo(() => lista.reduce((s, m) => s + (typeof m.exp === 'number' ? m.exp : 0), 0), [lista])
+  const exp = apartados.reduce((s, m) => s + (typeof m.exp === 'number' ? m.exp : 0), 0)
 
   const cerrar = () => {
     if (cerrado.current) return
@@ -34,51 +84,66 @@ export default function LogrosDeViajero({ viaje }: { viaje: string }): ReactNode
   }
 
   useEffect(() => {
-    if (lista.length === 0) {
+    let vivo = true
+    // Una vez por viaje: si ya salió, no vuelve (lo apartado se limpia igual).
+    if (hay(claveColeccionVista(viaje))) {
+      consumirPendientes(viaje)
       cerrar()
       return
     }
-    consumirPendientes(viaje)
-    // Lo que se ve aquí cuenta como visto (el puntito del botón de logros se apaga igual que con una animación entera).
-    const claves = lista.flatMap((m) => (typeof m.clave === 'string' ? [m.clave.split('|')] : [])).map(([destino, logro, escalon = '']) => ({ destino, logro, escalon }))
-    void marcarAnimacionVista(claves, true)
-    void sonar(sonidoDeLaPantalla({ tipo: lista[0].tipo === 'viajero' ? 'viajero' : 'pais', momentos: [lista[0]] }))
+    void (async () => {
+      const r = await Promise.race([
+        llamar<{ ok?: boolean; filas?: FilaDelServidor[] }>(`/api/logros/coleccion-crece?trip_id=${encodeURIComponent(viaje)}`).catch(() => null),
+        new Promise<null>((f) => window.setTimeout(() => f(null), 6000)),
+      ])
+      if (!vivo) return
+      const delServidor = filasDeColeccion(r?.ok ? r.filas : [])
+      let vuelta: FilaDeColeccion | null = null
+      try {
+        const ruta = useRouteStore.getState().route
+        const todos = viajesDelPerfil(useSyncStore.getState().savedTrips ?? [], ruta).map((v) => ({ id: v.id, route: v.route, cerrado: viajeCerrado(v.id) || resumenYaSalio(v.id) }))
+        vuelta = filaDeLaVuelta(kmGuardadosDe(viaje) ?? kmAlCerrar(todos, viaje, todayIso()))
+      } catch {
+        vuelta = null
+      }
+      const todas = vuelta ? [...delServidor, vuelta] : delServidor
+      consumirPendientes(viaje)
+      if (todas.length === 0) {
+        poner(claveColeccionVista(viaje))
+        cerrar()
+        return
+      }
+      poner(claveColeccionVista(viaje))
+      const claves = apartados.flatMap((m) => (typeof m.clave === 'string' ? [m.clave.split('|')] : [])).map(([destino, logro, escalon = '']) => ({ destino, logro, escalon }))
+      if (claves.length > 0) void marcarAnimacionVista(claves, true)
+      void sonar(sonidoDeLaPantalla({ tipo: 'viajero', momentos: [apartados[0] ?? ({ tipo: 'viajero', nombre: '', primera_vez: true } as Momento)] }))
+      setFilas(todas)
+    })()
+    return () => {
+      vivo = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (lista.length === 0) return null
+  if (!filas) return null
   return (
-    <div role="dialog" aria-modal="true" aria-label="Tus logros de viajero" data-logros-de-viajero className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: FONDO_CALIDO, color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column' }}>
-      <CruzDeHoja oscura onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
-      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(env(safe-area-inset-top,0px) + 56px) 20px 130px' }}>
-        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 22 }}>
-          <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: ORO }}>{ciudad ? `Tu viaje a ${ciudad}` : 'Tu viaje'}</span>
-          <span data-titulo style={{ font: "400 34px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>Tus logros de viajero</span>
-          <span style={{ maxWidth: 320, font: "italic 400 17px/1.35 'Instrument Serif',serif", color: 'rgba(255,253,248,.8)', textWrap: 'balance' as never }}>
-            {lista.length === 1 ? 'Esto te llevas de viajar.' : `${lista.length} cosas que te llevas de viajar.`}
-          </span>
+    <div role="dialog" aria-modal="true" aria-label="Tu colección crece" data-logros-de-viajero data-coleccion-crece className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: FONDO, color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <Estrellas n={22} />
+      <button type="button" data-saltar-coleccion onClick={cerrar} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 6px', border: 'none', background: 'transparent', cursor: 'pointer', zIndex: 5 }}>
+        <span style={PASTILLA_SALTAR}>Saltar</span>
+      </button>
+      <div data-lista-coleccion style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(env(safe-area-inset-top,0px) + 70px) 18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', marginBottom: 6 }}>
+          <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.18em', textTransform: 'uppercase', color: '#E9C77A' }}>Nuevos logros de viajero</span>
+          <span data-titulo style={{ font: "400 36px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>¡Tu colección crece!</span>
           {exp > 0 && <span data-exp style={{ font: "600 12px 'Geist Mono',monospace", letterSpacing: '.14em', color: ORO }}>+{exp} EXP</span>}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 420, margin: '0 auto' }}>
-          {lista.map((m, i) => {
-            const ch = chapaDe(m)
-            return (
-              <div key={`${String(m.clave ?? '')}${i}`} data-logro-de-viajero={String(m.logro ?? m.tipo)} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 22, background: 'rgba(255,253,248,.07)', border: '1px solid rgba(243,213,154,.28)' }}>
-                <div style={{ flex: 'none', width: 76, height: 76, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Chapa logro={ch.logro} escalon={ch.escalon} destino={typeof m.destino === 'string' ? m.destino : undefined} tam={76} igual />
-                </div>
-                <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
-                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.18em', textTransform: 'uppercase', color: ORO }}>{TITULO_CHAPA[m.tipo] ?? 'Logro de viajero'}</span>
-                  <span style={{ font: "400 21px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>{tituloDeMomento(m)}</span>
-                  {m.linea && <span style={{ font: "400 13.5px/1.3 'Geist'", color: 'rgba(255,253,248,.72)' }}>{m.linea}</span>}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        {filas.map((f, i) => (
+          <Fila key={f.clave} f={f} i={i} />
+        ))}
       </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '14px 26px calc(env(safe-area-inset-bottom,0px) + 28px)', background: 'linear-gradient(to top, rgba(23,18,14,.96) 60%, rgba(23,18,14,0))' }}>
-        <button type="button" data-logros-de-viajero-seguir onClick={cerrar} style={{ width: '100%', height: 54, border: 'none', borderRadius: 999, ...BOTON_ORO, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+      <div style={{ flex: 'none', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 26px)' }}>
+        <button type="button" data-logros-de-viajero-seguir onClick={cerrar} style={{ width: '100%', height: 54, border: 'none', borderRadius: 18, ...BOTON_ORO, font: "700 16px 'Geist'", cursor: 'pointer', }}>
           Seguir
         </button>
       </div>

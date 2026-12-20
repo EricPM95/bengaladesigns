@@ -316,8 +316,8 @@ async function parteVuelta() {
     const resumen = await esperar("Boolean(document.querySelector('[data-resumen-del-viaje]')) || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => /Resumen del viaje/i.test(d.getAttribute('aria-label') ?? ''))", 60, 400)
     debe(resumen && antes === false, 'resumen-despues-de-lv', 'después de los km, el resumen del viaje (sin ningún logro de viajero antes)')
     await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
-    const logro = await esperar("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.hasAttribute('data-logros-de-viajero') && /Los primeros mil/i.test(d.innerText))", 60, 400)
-    debe(logro, 'logro-despues-del-resumen', 'y detrás, «Tus logros de viajero» con su meta («Los primeros mil»)')
+    const logro = await esperar("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.hasAttribute('data-coleccion-crece') && /La vuelta al mundo/i.test(d.innerText) && /% en este viaje/.test(d.innerText))", 60, 400)
+    debe(logro, 'logro-despues-del-resumen', 'y detrás, «¡Tu colección crece!» con la vuelta al mundo (V110d)')
     await app.esp(2000)
     await foto(app, '18_logro_de_viajero_de_la_meta', 200)
   } finally {

@@ -68,7 +68,7 @@ console.log('1. La vitrina: también exclusivos y maravillas')
 /* 2. La vuelta al mundo, al acabar el viaje */
 console.log('2. «La vuelta al mundo» se gana al acabar el viaje')
 {
-  const CIU = { Barcelona: { lat: 41.39, lng: 2.17 }, Roma: { lat: 41.9, lng: 12.5 } }
+  const CIU = { Barcelona: { lat: 51.51, lng: -0.13 }, Roma: { lat: 41.9, lng: 12.5 } }
   const ruta = (inicio, fin) => ({
     id: 'x',
     destination: 'Roma',
@@ -82,7 +82,7 @@ console.log('2. «La vuelta al mundo» se gana al acabar el viaje')
   debe(viajeAcabado(ruta('2026-12-15', '2026-12-20'), HOY, true) === false, 'sin-empezar-no-cierra', 'uno que no ha empezado no cuenta aunque se «cierre»')
   debe(viajeParaLaVuelta(ruta('2026-11-25', '2026-12-02'), HOY) === null, 'en-curso-no-suma', 'un viaje en curso no suma km')
   const v = viajeParaLaVuelta(ruta('2026-11-20', '2026-11-25'), HOY)
-  debe(v && v.km > 1600 && v.fin === '2026-11-25', 'acabado-suma', `un viaje acabado suma (${v?.km?.toFixed(0)} km) y lleva su día de fin`)
+  debe(v && v.km > 800 && v.fin === '2026-11-25', 'acabado-suma', `un viaje acabado suma (${v?.km?.toFixed(0)} km) y lleva su día de fin`)
   const lista = kmPorViaje([{ id: 'a', route: ruta('2026-11-25', '2026-12-02'), cerrado: true }, { id: 'b', route: ruta('2026-10-01', '2026-10-05') }], HOY)
   debe(lista.length === 2 && lista[0].trip_id === 'b', 'orden-por-fin', 'en el orden en que ACABARON')
   debe(viajesDeLaVuelta([{ id: 'a', route: ruta('2026-11-25', '2026-12-02') }], HOY).length === 0, 'sin-cerrar', 'sin cerrar, nada')

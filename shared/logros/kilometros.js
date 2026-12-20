@@ -2,7 +2,7 @@
  * (V83) «LA VUELTA AL MUNDO»: UNA SOLA CUENTA DE KILÓMETROS para todo (el logro del servidor, la tarjeta del Perfil y la pantalla grande). Funciones puras: sin base de datos, sin reloj.
  *
  *   - (V86b) Cada viaje ACABADO suma, no al empezarlo: el viaje ha acabado cuando su último día ya pasó, o la persona lo ha cerrado ([Cerrar mi viaje] o el resumen que sale solo a las 2 h de la vuelta: `cerrado`).
- *     Suma: origen del viaje → destino (o destinos, en orden) → vuelta al origen.
+ *     Suma: origen del viaje → destino (o destinos, en orden). (V110d, Eric) SOLO LAS IDAS: la vuelta a casa no suma; una excursión suma solo destino → lugar.
  *   - EN LÍNEA RECTA sobre la Tierra (el círculo máximo, como vuela un avión). Lo que se anda o se conduce dentro del destino no cuenta.
  *   - El origen es el del viaje (`route.answers.originPlace`); los destinos son los tramos de la ruta (`days[].city`), cada uno en el centro de sus paradas con coordenadas reales.
  *   - Un recorrido repetido (Barcelona → Roma dos veces) suma las dos veces. No cuentan los viajes sin acabar ni los borrados (quien llama solo pasa los viajes que existen).
@@ -41,7 +41,7 @@ export function distanciaKm(a, b) {
   return 2 * RADIO_TIERRA_KM * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
-/** Los km de un recorrido cerrado: origen → destinos en orden → origen. Sin origen o sin destinos, 0. */
+/** Los km de un recorrido de solo ida (V110d): origen → destinos en orden, SIN la vuelta al origen. Sin origen o sin destinos, 0. */
 export function kmDeRecorrido(origen, destinos) {
   if (!esReal(origen)) return 0
   const paradas = (destinos ?? []).filter(esReal)
@@ -52,7 +52,7 @@ export function kmDeRecorrido(origen, destinos) {
     km += distanciaKm(anterior, d)
     anterior = d
   }
-  return km + distanciaKm(anterior, origen)
+  return km
 }
 
 /**
@@ -116,7 +116,7 @@ export function viajeParaLaVuelta(route, hoyIso, cerrado = false) {
 }
 
 /**
- * (V90) Los recorridos de las EXCURSIONES DE UN DÍA de un viaje acabado: cada destino visitado (un `lugar`: Florencia, Venecia…) suma destino del viaje → lugar → destino, en línea recta (ida y vuelta, como el viaje),
+ * (V90) Los recorridos de las EXCURSIONES DE UN DÍA de un viaje acabado: cada destino visitado (un `lugar`: Florencia, Venecia…) suma destino del viaje → lugar, en línea recta (V110d: solo la ida),
  * y sale como un recorrido más en «Tus recorridos» («Roma → Florencia»). Un sitio (Pompeya) no es un destino y no suma. Sin `tabla` no hay ninguno.
  */
 export function excursionesParaLaVuelta(route, hoyIso, cerrado, tabla) {
@@ -125,7 +125,7 @@ export function excursionesParaLaVuelta(route, hoyIso, cerrado, tabla) {
   if (!base) return []
   const salida = []
   for (const x of visitasDeExcursion(route, tabla)) {
-    const km = 2 * distanciaKm(base, x)
+    const km = distanciaKm(base, x)
     if (!(km > 0)) continue
     salida.push({ origen: { nombre: base.ciudad, lat: base.lat, lng: base.lng }, destinos: [{ ciudad: x.nombre, lat: x.lat, lng: x.lng }], km, inicio: String(route.answers.dateRange.start), fin: String(route.answers.dateRange.end ?? hoyIso), excursion: x.lugar })
   }
