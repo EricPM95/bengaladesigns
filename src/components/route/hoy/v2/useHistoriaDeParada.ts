@@ -3,7 +3,7 @@ import { accesoHistoria, textoHistoria, useFichaDeSitio } from '../../../../lib/
 import { useHistoriaDePrueba } from '../../../../lib/historiaDePrueba'
 import { useEscuchar } from '../../../../lib/useEscuchar'
 import { useGastarHistoriaAl3s } from '../../../../lib/useGastarHistoria'
-import { pagoActivo } from '../../../../lib/pago'
+import { pagoActivoEnHoy } from '../../../../lib/pago'
 import type { Stop } from '../../../../lib/types'
 
 /**
@@ -31,7 +31,7 @@ export function useHistoriaDeParada(destino: string, parada: Stop): HistoriaDePa
   const texto = textoHistoria(ficha)
   const e = useEscuchar(texto, `${parada.id}:historia`, audio)
   useHistoriaDePrueba((s) => s.mapa)
-  const acceso = accesoHistoria(ficha, pagoActivo(), { destino, nombre: parada.name })
+  const acceso = accesoHistoria(ficha, pagoActivoEnHoy(), { destino, nombre: parada.name })
   useGastarHistoriaAl3s(destino, parada.name, e.estado, acceso === 'prueba')
   const palabras = texto.trim().split(/\s+/).filter(Boolean).length
   const hay = acceso !== 'ninguno' && texto.trim().length > 0 && (acceso === 'candado' || e.hayVoz)

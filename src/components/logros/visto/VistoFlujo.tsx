@@ -12,7 +12,7 @@ import { HostDeCompanero } from '../companero/Companero'
 import { faseDeReclamo, textoDeLoDeAyer } from '../../../lib/reclamar'
 import { marcarDicho, primeraVez, yaDicho } from '../../../lib/avisosUnaVez'
 import { CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER } from '../../../lib/cierreDelDia'
-import { usePasePintable } from '../../../lib/pago'
+import { usePasePintableEnHoy } from '../../../lib/pago'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
@@ -399,7 +399,7 @@ export function VistoFlujo({ tripId }: { tripId: string | null }) {
   }, [])
 
   // (V84) «Lo de ayer también cuenta» (V8) ya no sale al abrir la app cada mañana: solo al COMPRAR EL PASE (de «sin pase» a «con pase») con paradas ya en la ruta. El otro caso, al empezar el día de prueba, lo pide `HoyView`.
-  const pase = usePasePintable()
+  const pase = usePasePintableEnHoy()
   const paseAntes = useRef(pase)
   useEffect(() => {
     if (paseAntes.current === 'sin' && pase === 'con' && tripId) void mostrarLoDeAyer(tripId)

@@ -1,0 +1,10 @@
+# DECISIONES V110e (20-dic): lo del pase no se cuela sin pase
+
+1. **`pagoActivo()` ya no mira el día de prueba.** Antes devolvía `true` si el día de prueba estaba encendido, ANTES de mirar «Sin pase (prueba)». Ahora: «Sin pase (prueba)» primero; después, si no se sabe aún, cerrado; después el pase de verdad. El día de prueba vive en `pagoActivoEnHoy()` (solo piezas de HOY, la cámara y los logros de ese día).
+2. **Quitado sin sustituir:** nada. Las piezas de HOY (HoyView, HoyDuranteV2, AvisosDeCerca, DoradoDeHoy, Escuchar, llegadaVuelta de HOY, masVisitas, ExcursionCancelada, TarjetaDeLlegada, useHistoriaDeParada, VolverAlAlojamiento, TusFotosDeHoy, historia.ts por defecto, CamaraDeViajeGlobal y los logros de ese día) pasan a `EnHoy` y se ven igual que antes.
+3. **Lo que SÍ cambia en el día de prueba:** ya no abre «¿Adaptamos tus días?», Reorganizar, la zona, los documentos, DÍAS, RESERVAS ni EXPLORAR (antes, mientras HOY estaba montado, todo eso se abría porque el interruptor era global).
+4. **Fallo de carrera en HOY:** el apagado del día de prueba de una HOY vieja corría después del pintado de la HOY nueva y lo dejaba apagado (visto en Lanzarote). Ahora cada pintado vuelve a poner el valor (`valorDelDia`), y se apaga al salir de HOY.
+5. **Sin saber si hay pase, cerrado:** `useSinPasePrueba.leido` (falso hasta que contesta `/api/pase/sin-pase`) + `fijarEsperaDelSinPase` (lo enciende `paseEstado` al abrir un viaje con cuenta de verdad). Sin cuentas ni logros (local) no se espera nada.
+6. **Pruebas viejas:** ninguna esperaba lo anterior; la nueva es `pruebaV110e`.
+7. **Punto 4 (propuesta con 7 sitios a pendientes y 4 traídos):** no se toca el motor. Ver INFORME_V110e.md. Decisión para Eric: que el día de la vuelta pueda recibir sitios del viaje antes de mandarlos a «Lugares pendientes».
+8. **No se hizo:** marcar «pendiente» cuando no hay viaje abierto (sin `activeTripId` el estado por defecto sigue siendo «con pase» en local); en producción con cuenta el pase se pregunta al abrir el viaje.

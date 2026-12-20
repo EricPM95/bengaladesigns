@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { usePasePintable } from '../../../lib/pago'
+import { usePasePintableEnHoy } from '../../../lib/pago'
 import { cerrarResumen, fraseDelPlazo, fraseDelResumen, hayBotonDeReclamar, reclamarConFotos, responderPregunta, useReclamarStore, type FotoDelReclamo } from '../../../lib/reclamar'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -22,7 +22,7 @@ export function abrirGaleriaDeReclamo(): void {
 /** El botón fijo de «Logros del viaje»: [Reclamar con tus fotos] y debajo el plazo. Sin pase, con el candado pequeño (lleva al pase). */
 export function BotonDeReclamar({ ciudad }: { ciudad?: string }): ReactNode {
   const route = useRouteStore((s) => s.route)
-  const pase = usePasePintable()
+  const pase = usePasePintableEnHoy()
   if (!route || !hayBotonDeReclamar(route)) return null
   const sinPase = pase === 'sin'
   const plazo = fraseDelPlazo(route)

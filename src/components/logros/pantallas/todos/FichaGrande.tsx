@@ -21,7 +21,7 @@ import { COLOR_DE_GRADO, conDe } from '../destino/formato'
 import { CABEN_EN_BALDA, ponerBaldaYa, useHojasDeLogros, type Ganados, type ItemGanado } from './api'
 import { NOMBRE_DE_GRADO } from './formato'
 import './todos.css'
-import { abrirPase, usePasePintable } from '../../../../lib/pago'
+import { abrirPase, usePasePintableEnHoy } from '../../../../lib/pago'
 import { fechaDeLaPrueba } from '../../../../lib/paseEstado'
 import { nombreDelPase } from '../../../../lib/nombrePase'
 import { norma } from '../../ficha/coleccionesDelSitio'
@@ -247,7 +247,7 @@ function FilaQueFalta({ s, datos, alTocar }: { s: Sitio; datos: ColeccionDentroD
  */
 function FilaDeAqui({ s, datos }: { s: Sitio; datos: ColeccionDentroDatos }): ReactNode {
   const tripId = useSyncStore((x) => x.activeTripId) ?? null
-  const pase = usePasePintable()
+  const pase = usePasePintableEnHoy()
   // El día de hoy es el de la app (también el simulado de las pruebas); nunca el de una respuesta guardada: «hoy» no se dice si no lo es.
   const simulado = useRouteStore((x) => x.dev_simulated_today_iso)
   const hoy = simulado ?? todayIso(zonaDelDestino(datos.destino) ?? zonaDelDestino(datos.ciudad))

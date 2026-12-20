@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { pagoActivo } from './pago'
+import { pagoActivoEnHoy } from './pago'
 import { fetchPlaceDetail, fichaEnMemoria, type PlaceDetail } from './placeDetailApi'
 import { textoParaEscuchar } from './useEscuchar'
 import { accesoDePrueba, useHistoriaDePrueba } from './historiaDePrueba'
@@ -19,7 +19,7 @@ export function textoHistoria(ficha: FichaConHistoria): string {
 }
 
 /** Quién puede oír la historia de esta ficha: nadie (no hay), todos los que pueden (libre) o solo con la versión completa (candado, para la gratis). */
-export function accesoHistoria(ficha: FichaConHistoria, pago: boolean = pagoActivo(), sitio?: { destino: string; nombre: string }): AccesoHistoria {
+export function accesoHistoria(ficha: FichaConHistoria, pago: boolean = pagoActivoEnHoy(), sitio?: { destino: string; nombre: string }): AccesoHistoria {
   if (textoHistoria(ficha).length === 0) return 'ninguno'
   if (pago) return 'libre'
   // Tanda 10P: con el sitio, manda la historia de prueba de la cuenta (la que el viajero elija, una por destino): abierta con «0/1» hasta gastarla; la gastada, suya siempre; las demás, con candado.

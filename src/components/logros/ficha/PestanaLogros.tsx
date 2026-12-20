@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Insignia } from '../dibujos'
-import { abrirPase, usePasePintable } from '../../../lib/pago'
+import { abrirPase, usePasePintableEnHoy } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { estadoGuardado, pedirEstado, type EstadoLogros } from '../momentos/api'
 import { mismaRespuesta } from '../../../lib/logrosEnCache'
@@ -102,7 +102,7 @@ function TarjetaDelPase({ ciudad }: { ciudad: string }): ReactNode {
 export function PestanaLogros({ datos, nombreDelSitio }: { datos: LogrosDeLaFicha; nombreDelSitio: string }): ReactNode {
   const { estado, tarjetas } = datos
   // Con el cobro apagado nunca es «sin»: la tarjeta del pase no sale.
-  const estadoPase = usePasePintable()
+  const estadoPase = usePasePintableEnHoy()
   if (!estado || tarjetas.length === 0) return null
   const titulo = tituloDeLogros(estado.destino, nombreDelSitio, tarjetas.length)
   const corte = /^(.* sumas?n? en )(.+)$/.exec(titulo)

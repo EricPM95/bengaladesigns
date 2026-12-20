@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { llamar, logrosActivos } from './logros'
-import { fijarPaseDeLaCache, fijarPaseDesconocido, fijarServidorDiceSinPase, fijarSinPaseParaDocumentos } from './pago'
+import { fijarEsperaDelSinPase, fijarPaseDeLaCache, fijarPaseDesconocido, fijarServidorDiceSinPase, fijarSinPaseParaDocumentos } from './pago'
 import { useSyncStore } from '../store/useSyncStore'
 import { useLogrosStore } from '../store/useLogrosStore'
 import type { PruebaDelPase } from './diaDePrueba'
@@ -109,6 +109,8 @@ interface RespuestaEstado {
   const mirar = (tripId: string | null) => {
     if (tripId === visto) return
     visto = tripId
+    // (V110e) Con cuenta de verdad, hasta que `/api/pase/sin-pase` conteste no se sabe si es «Sin pase (prueba)»: lo del pase, cerrado.
+    fijarEsperaDelSinPase(Boolean(tripId) && !paseForzado() && logrosActivos())
     if (tripId && !paseForzado() && logrosActivos()) pendienteOCache(tripId)
   }
   mirar(useSyncStore.getState().activeTripId)

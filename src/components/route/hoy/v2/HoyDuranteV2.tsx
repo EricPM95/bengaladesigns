@@ -17,7 +17,7 @@ import { DIA_DE_VUELTA, esDiaDeExcursion, esDiaDeLlegada, HOY_VUELVES, nombreDel
 import { numberedStopsOf } from '../../../../lib/stopKind'
 import { displayStopName } from '../../../../lib/format'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
-import { pagoActivo } from '../../../../lib/pago'
+import { pagoActivoEnHoy } from '../../../../lib/pago'
 import { buildGoogleMapsUrlToPlaceTransit } from '../../../../lib/mapsLinks'
 import { tripModes, useArrivalInfo } from '../../../../lib/arrivalReturn'
 import { destinoDelPunto, tituloDeVuelta } from '../../../../lib/llegadaVueltaHoy'
@@ -154,9 +154,9 @@ export function EscucharHistoria({ destino, parada, variante = 'boton' }: { dest
   const texto = textoHistoria(ficha)
   const { hayVoz, estado, escuchar, pausar, seguir, parar } = useEscuchar(texto, `${parada.id}:historia`, audio)
   const pidioPase = false // (Tanda 10N6 §1g) el aviso del pase ya lo explica; la línea cambiante «Incluido con…» ya no se usa.
-  // Tanda 10P: la historia de prueba del destino es la que el viajero elija (una por destino, guardada en la cuenta); el día de prueba de HOY no la gasta (allí `pagoActivo()` es verdadero).
+  // Tanda 10P: la historia de prueba del destino es la que el viajero elija (una por destino, guardada en la cuenta); el día de prueba de HOY no la gasta (allí `pagoActivoEnHoy()` es verdadero).
   useHistoriaDePrueba((s) => s.mapa)
-  const acceso = accesoHistoria(ficha, pagoActivo(), { destino, nombre: parada.name })
+  const acceso = accesoHistoria(ficha, pagoActivoEnHoy(), { destino, nombre: parada.name })
   useGastarHistoriaAl3s(destino, parada.name, estado, acceso === 'prueba')
   if (acceso === 'ninguno' || texto.trim().length === 0) return null
   if (variante !== 'boton') return <EscucharCompacta variante={variante} candado={acceso === 'candado'} destino={destino} estado={estado} hayVoz={hayVoz} escuchar={escuchar} pausar={pausar} seguir={seguir} parar={parar} />
@@ -300,7 +300,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const viajeCerradoAMano = useViajeCerrado(route.id) // (V79) [Cerrar mi viaje]: HOY pasa a «después»
   const { puedeEditar: puedeEditarElViaje } = usePermisosDelViaje() // (V92 §2) Cancelar una excursión: cualquiera que pueda editar el viaje; quien solo mira no ve el enlace
   const { cancelada: excursionCancelada } = useExcursionCancelada(route.id, day.id, dateIso) // (V80) «¿Se ha cancelado la excursión?»: en el móvil, por viaje y día
-  const conPaseOPrueba0 = pagoActivo()
+  const conPaseOPrueba0 = pagoActivoEnHoy()
   const [ofrecerFoto, setOfrecerFoto] = useState<Stop | null>(null)
 
   const explorar = (categoria: 'banos' | 'fuentes' | 'restaurantes' | 'atracciones', origen: Coordinates | null, cerca = false) => {
@@ -401,7 +401,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   const origenCerca = ubicacion ?? (siguiente && hasRealCoordinates(siguiente.coordinates) ? siguiente.coordinates : null)
 
   // Tanda 10P (1.3): la puesta de sol y lo de mañana (con el pase y en el día de prueba; sin pase, como antes).
-  const conPaseOPrueba = pagoActivo()
+  const conPaseOPrueba = pagoActivoEnHoy()
   const zonaCoordsAtardecer = puntoDelAlojamiento(route) ?? (route.accommodationZone ? info.zonasAlojamiento.find((z) => z.id === route.accommodationZone)?.coordinates : null) ?? null
   // (LG1) Lanzarote: la hora del sol sale de la fecha y la parada del atardecer es El Golfo, Famara…; ver `atardecerDelDestino`.
   const solDelDestino = atardecerDelDestino(route.destination, dateIso)
@@ -734,8 +734,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {esVuelta && (
         <>
           {tarjetaDeVuelta ?? <TarjetaVueltaV2 route={route} mitad={fichas.vuelta} onVerComoIr={() => fichas.abrir('vuelta')} />}
-          {tarjetaDeVuelta && !usaTarjetaDeVuelta && pagoActivo() && fichas.vuelta.billete && <BilleteDeVuelo billete={fichas.vuelta.billete} onOpen={() => fichas.abrir('vuelta')} />}
-          {pagoActivo() && infoLlegada.maleta?.texto && (
+          {tarjetaDeVuelta && !usaTarjetaDeVuelta && pagoActivoEnHoy() && fichas.vuelta.billete && <BilleteDeVuelo billete={fichas.vuelta.billete} onOpen={() => fichas.abrir('vuelta')} />}
+          {pagoActivoEnHoy() && infoLlegada.maleta?.texto && (
             <div className="flex flex-none items-start gap-3 rounded-[18px] px-3.5 py-3" style={{ background: 'oklch(0.95 0.025 230)', border: '1px solid oklch(0.56 0.1 230 / .2)' }}>
               <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[11px] text-white" style={{ background: AZUL }}>
                 <Icono nombre="maleta" size={17} />
@@ -895,7 +895,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {!sinParadasDeVuelta && paradas.length > 0 && <TuDia key={diaTerminado ? 'fin' : 'dia'} route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaSolHoy} inicialAbierta={!diaTerminado} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} descansoAhoraId={descanso.ahora?.id ?? null} />}
 
       {/* 7 · Cerca de ti (V2: debajo de «Tu día») */}
-      {!sinParadasDeVuelta && paradas.length > 0 && !diaTerminado && <CercaDeTiFila route={route} origen={origenCerca} conPase={pagoActivo()} />}
+      {!sinParadasDeVuelta && paradas.length > 0 && !diaTerminado && <CercaDeTiFila route={route} origen={origenCerca} conPase={pagoActivoEnHoy()} />}
 
       {/* 4: la tarde del último día */}
       {esVuelta && !(salidaVuelta?.sinTiempo) && !pideVuelo && !(usaTarjetaDeVuelta && saleMin != null) && (
@@ -952,7 +952,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
 /** Pantalla 4: «Llegada al aeropuerto de Fiumicino» con [Cómo llegar] y el billete de vuelta. */
 function TarjetaVueltaV2({ route, mitad, onVerComoIr }: { route: Route; mitad: MitadDeHoy; onVerComoIr: () => void }) {
-  if (!pagoActivo() || !mitad.point || !mitad.hora) return null
+  if (!pagoActivoEnHoy() || !mitad.point || !mitad.hora) return null
   const titulo = tituloDeVuelta(mitad.mode, mitad.point)
   if (!titulo) return null
   const enlace = buildGoogleMapsUrlToPlaceTransit(destinoDelPunto(mitad.mode, mitad.point, route.destination))

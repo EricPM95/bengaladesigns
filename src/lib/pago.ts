@@ -33,13 +33,21 @@ function versionPedida(): 'gratis' | 'completa' | null {
  */
 let enDiaDePrueba = false
 export const fijarDiaDePrueba = (activo: boolean): void => {
+  if (enDiaDePrueba === activo) return
   enDiaDePrueba = activo
+  // (V110e) Quien depende del día de prueba (la cámara, los logros) se repinta; se avisa fuera del pintado de HOY.
+  queueMicrotask(() => avisar())
 }
 
+/**
+ * (V110e) EL PASE DE VERDAD: lo que decide todo lo que NO es HOY (adaptar días, Reorganizar, la zona, los documentos, DÍAS, RESERVAS, EXPLORAR…). **El día de prueba NO lo abre**: ese día solo abre HOY (`pagoActivoEnHoy`).
+ * «Sin pase (prueba)» manda sobre todo, y mientras no se sabe si hay pase, cerrado.
+ */
 export function pagoActivo(): boolean {
-  if (enDiaDePrueba) return true
-  // «Verme como viajero sin pase» (Tanda 10B, solo pruebas del administrador; lo decide el servidor): lo de pago, cerrado.
+  // «Verme como viajero sin pase» (Tanda 10B, solo pruebas del administrador; lo decide el servidor): lo de pago, cerrado. Va SIEMPRE el primero.
   if (sinPasePruebaActivo()) return false
+  // (V110e) Mientras no se sabe si hay «Sin pase (prueba)», cerrado.
+  if (esperandoSinPase()) return false
   const pedida = versionPedida()
   // (Tanda 10N5 §0.2) Mientras no se sabe si hay pase, lo de pago NO está abierto (y los candados no se pintan: `pagoPendiente()`); en cuanto llega la respuesta, todo se repinta solo.
   if (pedida === null && !paseSabido) return false
@@ -52,8 +60,37 @@ export function pagoActivo(): boolean {
  * Nunca es verdadero con `?version=` pedida, en el día de prueba ni con el «verme sin pase» de las pruebas (esos casos ya lo saben).
  */
 export function pagoPendiente(): boolean {
-  if (enDiaDePrueba || sinPasePruebaActivo()) return false
+  if (sinPasePruebaActivo()) return false
+  if (esperandoSinPase()) return true
   return versionPedida() === null && !paseSabido
+}
+
+/**
+ * (V110e) EN HOY: igual que `pagoActivo()` y, además, el día de prueba abre HOY entero. Solo lo usan las piezas de HOY (y la cámara y los logros de ese día); `enDiaDePrueba` solo está encendido mientras se ve HOY, y
+ * «Sin pase (prueba)» o no saber aún si hay pase lo cierran siempre.
+ */
+export function pagoActivoEnHoy(): boolean {
+  if (sinPasePruebaActivo() || esperandoSinPase() || pagoPendiente()) return false
+  if (enDiaDePrueba) return true
+  return pagoActivo()
+}
+export function estadoDelPaseParaPintarEnHoy(): 'con' | 'sin' | 'pendiente' {
+  return pagoPendiente() ? 'pendiente' : pagoActivoEnHoy() ? 'con' : 'sin'
+}
+export function usePagoActivoEnHoy(): boolean {
+  return useSyncExternalStore(suscribirTodo, pagoActivoEnHoy, pagoActivoEnHoy)
+}
+export function usePasePintableEnHoy(): 'con' | 'sin' | 'pendiente' {
+  return useSyncExternalStore(suscribirTodo, estadoDelPaseParaPintarEnHoy, estadoDelPaseParaPintarEnHoy)
+}
+
+/** (V110e) Con una cuenta de verdad, mientras no ha contestado `/api/pase/sin-pase` no se sabe si el administrador está en «Sin pase (prueba)»: lo del pase, cerrado. */
+let esperaDelSinPase = false
+export const fijarEsperaDelSinPase = (espera: boolean): void => {
+  esperaDelSinPase = espera
+}
+function esperandoSinPase(): boolean {
+  return esperaDelSinPase && !useSinPasePrueba.getState().leido
 }
 
 /** (Tanda 10N5 §0.2) `pagoActivo()` avisa cuando cambia: quien pinta candados se suscribe (`usePagoActivo`) y se repinta solo al llegar la respuesta del pase. */

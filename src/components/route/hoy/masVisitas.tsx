@@ -6,7 +6,7 @@ import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { displayStopName, formatDuration } from '../../../lib/format'
 import { masVisitasDe, posicionDeMenosRodeo, primerHuecoLibre, type DatosDeImportancia, type MasVisita } from '../../../lib/masVisitas'
 import { alDia } from '../../../lib/nombreDeDia'
-import { pagoActivo } from '../../../lib/pago'
+import { pagoActivoEnHoy } from '../../../lib/pago'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { withUndo } from '../../../store/useAddFlowStore'
 import { HojaAbajo } from '../reservas/HojaAbajo'
@@ -42,7 +42,7 @@ export function useDatosDeImportancia(destino: string): DatosDeImportancia {
 /** Lo que ofrece el botón y la hoja de un día: vacío si no es un día recortado o no queda nada. */
 export function useMasVisitas(route: Route, day: DayPlan): MasVisita[] {
   const datos = useDatosDeImportancia(route.destination)
-  if (!pagoActivo()) return []
+  if (!pagoActivoEnHoy()) return []
   return masVisitasDe(route, day, datos)
 }
 

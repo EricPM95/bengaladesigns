@@ -1,0 +1,13 @@
+# INFORME V110e: lo del pase no se cuela sin pase
+
+**Causa.** `pagoActivo()` miraba el «día de prueba» ANTES que «Sin pase (prueba)», y ese interruptor era global: mientras HOY estaba montado, todo lo del pase (adaptar días, Reorganizar, zona, documentos…) se abría en toda la app. Además el apagado de una HOY vieja corría después del pintado de la nueva (dejaba el día de prueba mal puesto) y, con cuenta, la app daba «Sin pase (prueba)» por apagado hasta que el servidor contestaba.
+
+**Cambios.** `pagoActivo()` = pase de verdad: «Sin pase» primero, sin saber = cerrado, nunca el día de prueba. `pagoActivoEnHoy()` (y los hooks `EnHoy`) solo en HOY, cámara y logros de ese día. `useSinPasePrueba.leido`. `HoyView` enciende el día de prueba solo con pase sabido y sin «Sin pase (prueba)», y lo repone en cada pintado.
+
+**Sitios revisados (unos 55 archivos).** Con el mismo fallo (abrían con el día de prueba): ReorganizarHost y su botón, AdaptarDiasDeCoche, adaptarVuelos (vuelos, zona, coche), zonaDelAlojamiento, AccommodationBlock, ArrivalReturnSheet, DayDetailPanel, DayList, ReservasPanel, ReorganizarDia, ExplorePanel, AddReservationSheet, Candado, documentos, TusRecuerdos, presupuesto. Pasados a HOY: HoyView, HoyDuranteV2, avisos de cerca, Dorados, Escuchar, llegada/vuelta de HOY, más visitas, historias, volver al alojamiento, fotos de hoy, cámara y logros del día.
+
+**Punto 4.** Reproducido (viaje de 4 días, llegada 11:15, vuelta 17:30): el motor rehace el día 1 con el centro (Navona, Panteón, Trevi…) y trae esos sitios de los días 2 y 3 (por eso «4 sitios de tu miércoles pasan al martes»). Los 7 sitios del grupo del Vaticano/Trastevere que ocupaban el día 1 no caben en los días 2 y 3 (llenos) y van a pendientes. Mientras, el día de la vuelta (libre hasta ~13:00) no puede recibir sitios del viaje y el motor le monta 5 sitios nuevos (Termas de Caracalla…). Es el diseño de «cambio mínimo» (`sePuedeRecibir` excluye el día de vuelta), no un error de cuentas; pero el resultado es raro. No lo he cambiado (toca el motor y es decisión de diseño): propongo que el día de vuelta reciba esos 7 antes de mandarlos a pendientes. Decide Eric.
+
+**Pruebas (todas 0 fallos).** pruebaV110e 26 (Roma, también «la hago yo») + Lanzarote; pruebaJutrip; V110a (zona y código; la parte de logros no se pasó, no se tocó); V110b; V109c; V105d; V103j (122). No se pasó pruebaV100_rutas (no se tocó el motor) ni batería. tsc y build: ver commit. Supabase real: no se usó.
+
+**Capturas:** `docs/dias/V110e_capturas/` (sin pase sin hoja, zona con candado en 3 casos y sin él con pase, día de prueba solo HOY, con pase la hoja sale). **Migración:** ninguna.

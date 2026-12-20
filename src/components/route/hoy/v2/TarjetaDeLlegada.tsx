@@ -13,7 +13,7 @@ import { puntoCorto, type ArrivalPoint } from '../../../../lib/arrivalReturn'
 import { esDestinoDeCoche } from '../../../../lib/experienceCategoryBank'
 import { displayStopName } from '../../../../lib/format'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
-import { pagoActivo } from '../../../../lib/pago'
+import { pagoActivoEnHoy } from '../../../../lib/pago'
 import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento } from '../../../../lib/direccionAlojamiento'
 import { alCambiarElVuelo } from '../../../../lib/adaptarVuelos'
 import { Icono, IconoRuta } from '../../../ui/Icono'
@@ -361,7 +361,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
                   <span className="text-[13.5px] font-semibold leading-[1.3]" style={{ color: '#3E2A0C' }}>{textoCoche}</span>
                 </a>
               )}
-              {enlaceAlojamiento && pagoActivo() ? (
+              {enlaceAlojamiento && pagoActivoEnHoy() ? (
                 <a href={enlaceAlojamiento} target="_blank" rel="noopener noreferrer" data-hoy-llegada-alojamiento className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
                   <Icono nombre="comoIr" size={18} grosor={2} />
                   {segunGrupo('Cómo llegar a vuestro alojamiento', 'Cómo llegar a tu alojamiento')}

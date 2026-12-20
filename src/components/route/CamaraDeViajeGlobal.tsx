@@ -1,5 +1,5 @@
 import { getTodayTripStatus } from '../../lib/todayMode'
-import { usePagoActivo } from '../../lib/pago'
+import { usePagoActivoEnHoy } from '../../lib/pago'
 import { useRouteStore } from '../../store/useRouteStore'
 import { BotonCamaraViaje } from './hoy/CamaraViaje'
 
@@ -10,7 +10,7 @@ import { BotonCamaraViaje } from './hoy/CamaraViaje'
 export function CamaraDeViajeGlobal() {
   const route = useRouteStore((s) => s.route)
   const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
-  const conAcceso = usePagoActivo()
+  const conAcceso = usePagoActivoEnHoy()
   if (!route) return null
   const estado = getTodayTripStatus(route, simulada ?? undefined)
   const day = estado?.phase === 'during' ? estado.context.day : null

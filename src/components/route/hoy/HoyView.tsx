@@ -1,8 +1,9 @@
 import type { Route } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripStatus } from '../../../lib/todayMode'
-import { useEffect } from 'react'
-import { pagoActivo, fijarDiaDePrueba } from '../../../lib/pago'
+import { useEffect, useRef } from 'react'
+import { pagoActivo, pagoPendiente, fijarDiaDePrueba } from '../../../lib/pago'
+import { sinPasePruebaActivo } from '../../../store/useSinPasePrueba'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { usePaseEstado } from '../../../lib/paseEstado'
 import { filaDeHoySinPase } from '../../../lib/diaDePrueba'
@@ -34,9 +35,16 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   const pase = usePaseEstado(tripId)
   // El día de prueba (Tanda 10H) se apaga al salir de HOY.
   useEffect(() => () => fijarDiaDePrueba(false), [])
-  fijarDiaDePrueba(false)
+  // (V110e) Si una HOY nueva sustituye a la vieja, el apagado de la vieja corre DESPUÉS del pintado de la nueva: cada vez que se pinta, la nueva vuelve a poner lo suyo.
+  const valorDelDia = useRef(false)
+  useEffect(() => {
+    fijarDiaDePrueba(valorDelDia.current)
+  })
   // (Tanda 10N4 §1) Mientras no se sabe lo del pase, HOY no se pinta ni «con pase» ni «sin pase» (sin parpadeo).
+  if (pase.sabido === false) valorDelDia.current = false
+  if (pase.sabido === false) fijarDiaDePrueba(false)
   if (pase.sabido === false) return <div className="min-h-0 flex-1" data-hoy="cargando" />
+  // (V110e) El pase de VERDAD (sin el día de prueba, que se decide justo debajo).
   const completa = pagoActivo()
   // (V2) Encima de la foto, nada: ni la cámara ni la cama van ya arriba; la cámara es un flotante (CamaraViaje.tsx) y la cama es la fila «Volver al alojamiento» al final de HOY.
   const envoltorio = (conCama: boolean) => (conCama ? 'relative flex min-h-0 flex-1 flex-col' : 'relative flex min-h-0 flex-1 flex-col')
@@ -45,8 +53,10 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
     ? filaDeHoySinPase({ fase: estado?.startIso ? (estado.phase ?? null) : null, hoyIso: simulada ?? todayIso(), inicioIso: estado?.startIso ?? null, prueba: pase.prueba ?? { estado: pase.pruebaGastada ? 'gastada' : 'pendiente' }, tripId, destino: route.destination })
     : null
   // El día de la prueba (de 00:00 a 23:59, hora del destino): HOY entero y, arriba, la franja. (Se enciende ANTES de pintar lo de dentro: todo lo de pago de HOY sale abierto ese día.)
-  const diaDePrueba = fila?.tipo === 'hoy_es_prueba' && pase.puede
-  if (diaDePrueba) fijarDiaDePrueba(true)
+  const diaDePrueba = fila?.tipo === 'hoy_es_prueba' && pase.puede && !sinPasePruebaActivo() && !pagoPendiente()
+  // (V110e) El día de prueba solo se enciende con el pase ya sabido y SIN «Sin pase (prueba)» (que manda sobre todo); en cualquier otro caso, apagado.
+  valorDelDia.current = diaDePrueba
+  fijarDiaDePrueba(diaDePrueba)
   // (Tanda 10N12 §4) El botón de la cama, fijo arriba a la derecha durante todos los días del viaje; el título deja sitio a su derecha.
   // (Tanda 10S §1) En el día de prueba sin pase NO sale: sin pase no hay dirección y el botón llevaría a un candado.
   const conCama = estado?.phase === 'during' && !diaDePrueba

@@ -6,9 +6,11 @@ import { create } from 'zustand'
  */
 interface Estado {
   activo: boolean
+  /** (V110e) El servidor ya contestó si está encendido (hasta entonces, con cuenta, lo del pase queda cerrado). */
+  leido: boolean
   poner: (activo: boolean) => void
 }
 
-export const useSinPasePrueba = create<Estado>((set) => ({ activo: false, poner: (activo) => set({ activo }) }))
+export const useSinPasePrueba = create<Estado>((set) => ({ activo: false, leido: false, poner: (activo) => set({ activo, leido: true }) }))
 
 export const sinPasePruebaActivo = (): boolean => useSinPasePrueba.getState().activo

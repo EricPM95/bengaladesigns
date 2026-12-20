@@ -3,7 +3,7 @@ import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { useCompaneroStore } from '../../../lib/hoyCompanero'
 import type { DayPlan, Route } from '../../../lib/types'
 import { numberedStopsOf } from '../../../lib/stopKind'
-import { pagoActivo } from '../../../lib/pago'
+import { pagoActivoEnHoy } from '../../../lib/pago'
 import { alCambiarSugerencias, sugerenciasDelCompanero } from '../../../lib/sugerenciasCompanero'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -35,7 +35,7 @@ export function AvisosDeCerca({ route, day, dateIso, ahoraMin, llegadoA = null }
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const [sugerencias, setSugerencias] = useState(sugerenciasDelCompanero())
   useEffect(() => alCambiarSugerencias(() => setSugerencias(sugerenciasDelCompanero())), [])
-  const activo = pagoActivo() && sugerencias
+  const activo = pagoActivoEnHoy() && sugerencias
   const sitiosHoy = numberedStopsOf(day).map((s) => s.name)
   const datos = useCercaDeAqui({ tripId, sitiosHoy, activo, enCoche: esDestinoDeCoche(route.destination), sitiosSaltados: day.stops.filter((s) => s.saltada).map((s) => s.name) })
   // (V63 §4) El emblema oculto de una parada SALTADA no sale: si el viajero salta el Foro y está ya en la siguiente, a dos pasos, el juego no le habla del Foro. Se compara por el nombre del sitio con las paradas saltadas de hoy.

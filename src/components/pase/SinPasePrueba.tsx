@@ -33,6 +33,9 @@ const EtiquetaSimulada = () => (
 )
 /** Sin cuentas ni logros (pruebas en local): solo esa etiqueta. */
 function SoloUbicacion() {
+  const poner = useSinPasePrueba((s) => s.poner)
+  // (V110e) Sin cuentas ni logros no hay nada que preguntar: se sabe que no está en «Sin pase (prueba)».
+  useEffect(() => poner(false), [poner])
   if (!useHaySimulada()) return null
   return (
     <div className="pointer-events-none fixed left-1/2 top-0 z-[70] flex -translate-x-1/2 gap-1">

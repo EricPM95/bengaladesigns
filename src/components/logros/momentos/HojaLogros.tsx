@@ -21,7 +21,7 @@ import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { sonarAlVolverAVer } from './sonarAlVolverAVer'
 import { animacionDe } from '../../../lib/sonidos/animacionDe'
-import { usePasePintable } from '../../../lib/pago'
+import { usePasePintableEnHoy } from '../../../lib/pago'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { Candado } from '../../pase/Candado'
 import { ListaDeColeccion } from '../ficha/ListaDeColeccion'
@@ -115,7 +115,7 @@ export default function HojaLogros(): ReactNode {
   }, [fase, estado, ruta, simulado])
   const hayViaje = Boolean(estado?.viaje)
   // Tanda 10G: sin el pase, la vitrina y las colecciones se ven, cerradas (en gris), con lo que ganarías; tocarlas abre el pase. [Visto] no suma sin pase, salvo el día de prueba (lo decide el servidor).
-  const estadoPase = usePasePintable()
+  const estadoPase = usePasePintableEnHoy()
   const sinPase = estadoPase === 'sin'
   // (V25) Antes del viaje, sin pase: la hoja es un juego a la vista y al final VENDE el pase (nada en gris ni bloqueado). Durante y después, como siempre.
   const cerrado = sinPase && fase !== 'antes'
