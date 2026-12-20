@@ -153,8 +153,8 @@ async function parteResumen() {
     debe(g.pieBottom >= g.alto - 1 && g.pieAlto <= 120, 'pie-pegado-al-borde', `el pie está pegado al borde de abajo y es bajo: ${g.pieAlto}px (abajo en ${g.pieBottom} de ${g.alto})`)
     debe(g.cuerpoBottom <= g.pieTop + 1 && g.tarjBottom <= g.pieTop, 'sorpresas-no-tapada', `la tarjeta «Te quedan 2 sorpresas por reclamar» se ve entera, por encima del pie (${Math.round(g.tarjTop)}-${Math.round(g.tarjBottom)} < ${Math.round(g.pieTop)})`)
     debe(/Te quedan 2 sorpresas por reclamar/.test(t), 'sorpresas-plural', '«Te quedan 2 sorpresas por reclamar»')
-    const fotos = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-resumen-fotos] > span:not([data-resumen-fotos-mas])')].map((s) => s.style.backgroundImage).filter((u) => u && u !== 'none'))"))
-    debe(fotos.length === 4 && new Set(fotos).size === fotos.length, 'fotos-no-repetidas', `4 fotos en la tira y ninguna repetida (${fotos.length} / ${new Set(fotos).size} distintas)`)
+    const fotos = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('[data-resumen-fotos] > span')].map((s) => s.style.backgroundImage).filter((u) => u && u !== 'none'))"))
+    debe(fotos.length >= 3 && new Set(fotos).size === fotos.length, 'fotos-no-repetidas', `(V110c: mosaico) las fotos del mosaico y ninguna repetida (${fotos.length} / ${new Set(fotos).size} distintas)`)
     await cerrar()
     // Una sorpresa: singular; plazo pasado: sin tarjeta (a los 30 días desaparece)
     await abrirResumen(a, conPendiente(LANZAROTE, [sitio('jameos', 'Jameos del Agua', 2)]), { tipo: 'viaje', fotos: [], fotosTotal: 0 })
@@ -170,7 +170,7 @@ async function parteResumen() {
     await abrirResumen(a, ROMA, { tipo: 'viaje', fotosTotal: 43 })
     await a.esp(4000)
     t = await texto('[data-resumen-del-viaje]')
-    debe(!t.includes('Ver todos mis logros') && t.includes('Compartir mi viaje') && t.includes('Ver mi pasaporte') && t.includes('Te quedan 2 para el diamante'), 'viaje-roma', 'Roma: sin «Ver todos mis logros», con [Compartir mi viaje], [Ver mi pasaporte] y «Te quedan 2 para el diamante»')
+    debe(!t.includes('Ver todos mis logros') && t.includes('Compartir mi viaje') && t.includes('Ver mi pasaporte') && t.includes('A 2 gemas del diamante'), 'viaje-roma', 'Roma: sin «Ver todos mis logros», con [Compartir mi viaje], [Ver mi pasaporte] y «A 2 gemas del diamante» (V110c)')
     await cerrar()
     // «Te queda 1 para el oro» en pantalla
     const U = clonar(LANZAROTE)
@@ -179,7 +179,7 @@ async function parteResumen() {
     await abrirResumen(a, U, { tipo: 'viaje', fotos: [], fotosTotal: 0 })
     await a.esp(3500)
     t = await texto('[data-resumen-del-viaje]')
-    debe(t.includes('Te queda 1 para el oro') && !t.includes('Te quedan 1 para'), 'singular-en-pantalla', 'en la tarjeta de la medalla: «Te queda 1 para el oro»')
+    debe(t.includes('A 1 gema del oro') && !t.includes('A 1 gemas'), 'singular-en-pantalla', 'en la tarjeta de la medalla: «A 1 gema del oro» (V110c)')
     await cerrar()
     // El resumen del DÍA: el enlace se llama como lo que abre
     await abrirResumen(a, conCuentas(LANZAROTE), { fotos: [], fotosTotal: 0 })

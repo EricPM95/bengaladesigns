@@ -1,4 +1,5 @@
-import { EscudoDorado } from '../dorados/Escudo'
+import { datosDeLaMedalla, kmAPieDelViaje, tituloDelViaje } from './datosDeResumen'
+import { DibujoDeEmblema, DibujoDeMaravilla } from './DibujoDeEmblema'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -12,19 +13,17 @@ import { fetchPlacePhoto } from '../../../lib/placePhoto'
 import { fraseDelPlazo } from '../../../lib/reclamar'
 import { subirMiFoto } from '../../../lib/companero'
 import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
-import { Chapa, Emblema, Insignia, Sello, type GradoDeSello } from '../dibujos'
+import { Chapa, Insignia, Sello, type GradoDeSello } from '../dibujos'
 import { BOTON_ORO } from '../../ui/botonesOro'
-import { ORDEN_EMBLEMAS_LANZAROTE, idDeDibujoLanzarote } from '../dibujos/emblemasLanzarote'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
-import { BanderaRedonda } from '../../ui/BanderaRedonda'
 import { BTN_CAM_ORO } from '../visto/Hojas'
 import { conDe } from '../pantallas/destino/formato'
 import { datosDelResumenViaje, fotosSinRepetir, fotosSinRepetirPorUrl, viajeSinNadaGanado } from './datosDelResumenViaje'
 import { PantallaDeCarga, useEsperaLarga } from '../../ui/PantallaDeCarga'
 import { useFotoDeDestino } from '../pantallas/destino/useFotoDeDestino'
-import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
+import { CuerpoDeResumen, type FilaDeResumen, type MedallaDelResumen } from './CuerpoDeResumen'
 import { fila } from './textosResumen'
-import { datosDePrueba, estadoGuardado, motivoDelEstado, olvidarPeticionDelEstado, pedirEstado, pedirResumen, pedirViajero, resumenGuardado, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { datosDePrueba, estadoGuardado, motivoDelEstado, olvidarPeticionDelEstado, pedirEstado, pedirResumen, resumenGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
 import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -118,7 +117,6 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V15) Abre AL INSTANTE con lo último que se vio de este viaje (lo guardado en el móvil); solo la primera vez sale «Preparando tu resumen…». Lo nuevo llega por detrás.
   const [estado, setEstado] = useState<EstadoLogros | null>(() => ejemplo?.estado ?? estadoGuardado(tripId))
   const [resumen, setResumen] = useState<ResumenLogros | null>(() => ejemplo?.resumen ?? resumenGuardado(tripId))
-  const [viajero, setViajero] = useState<LogrosViajero | null>(() => ejemplo?.viajero ?? viajeroGuardado())
   // (V97d §6) «cargando» (esperando, también los reintentos), «listo» o «fallo» (tres intentos sin respuesta: [Reintentar]). Nunca «no hay nada» por datos que no han llegado.
   const [fase, setFase] = useState<'cargando' | 'listo' | 'fallo'>(ejemplo ? 'listo' : 'cargando')
   const [intento, setIntento] = useState(0)
@@ -152,10 +150,9 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
     }
     // Consulta: el estado, el resumen y el viajero (≈30-60 KB en total) al abrir; si el estado no llega, se repite hasta 3 veces (a 1,5 s y a 3 s) y luego sale [Reintentar]: nunca en bucle.
     const pedir = (n: number): void => {
-      void Promise.all([pedirEstado(tripId), pedirResumen(tripId, null), pedirViajero()]).then(([e, r, v]) => {
+      void Promise.all([pedirEstado(tripId), pedirResumen(tripId, null)]).then(([e, r]) => {
         if (!vivo) return
         setResumen((p) => r ?? p)
-        setViajero((p) => v ?? p)
         const motivo = e ? null : motivoDelEstado(tripId)
         if (e) {
           setEstado((p) => e ?? p)
@@ -190,7 +187,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const cuentaDeFotos = useNumeroFotos(idDeFotos ? [idDeFotos] : []) // la misma cuenta que el Perfil (≈0,1 KB, una vez al abrir)
   const fotos = ejemplo ? ejemplo.fotos : (cuentaDeFotos?.get(idDeFotos) ?? listaDeFotos.length)
   // (V97e) Un viaje abierto desde «Mis viajes» sin el nombre del servidor todavía: el destino de su propia ruta, no «tu destino».
-  const ciudad = estado?.ciudad || (deOtroViaje ? String(route?.destination ?? '').split(',')[0].trim() : '')
+  // (V110c) Nunca «tu destino»: sin el nombre del servidor, el de la propia ruta del viaje.
+  const ciudad = estado?.ciudad || String(route?.destination ?? '').split(',')[0].trim() || (estado?.destino ? estado.destino.charAt(0).toUpperCase() + estado.destino.slice(1) : '')
   const cerrar = () => useMomentosUI.getState().cerrarResumenViaje()
   // (V14) Estampar solo UNA vez: con el sello ya estampado, el pasaporte se abre en su página sin estampar.
   const yaEstampado = selloYaEstampado(tripId)
@@ -200,15 +198,17 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   }
 
   // Lo ganado EN ESTE VIAJE, ya ordenado en secciones (puro: `datosDelResumenViaje`).
-  const d = estado ? datosDelResumenViaje(estado, resumen, viajero) : null
+  const d = estado ? datosDelResumenViaje(estado, resumen, null) : null
   const lanza = estado?.destino === 'lanzarote'
   const secretos = estado?.secretos
   const dias = ejemplo ? ejemplo.dias : estado?.viaje ? Math.round((Date.parse(`${estado.viaje.fin}T12:00:00Z`) - Date.parse(`${estado.viaje.inicio}T12:00:00Z`)) / 86400000) + 1 : null
   const paradas = ejemplo ? ejemplo.paradas : (route?.days ?? []).reduce((n, x) => n + (x.stops ?? []).filter((s) => !s.isZoneWalk).length, 0)
-  const km = ejemplo ? ejemplo.km : kmDelViaje(route?.days as never)
+  const km = ejemplo ? ejemplo.km : kmAPieDelViaje(route?.days)
+  // (V110c, Design C) Días, paradas, km a pie y fotos.
   const cifras = [
-    { n: String(paradas), l: paradas === 1 ? 'PARADA' : 'PARADAS' },
-    ...(km > 0 ? [{ n: String(km), l: 'KM' }] : []),
+    ...(dias ? [{ n: String(dias), l: dias === 1 ? 'DÍA' : 'DÍAS' }] : []),
+    ...(paradas > 0 ? [{ n: String(paradas), l: paradas === 1 ? 'PARADA' : 'PARADAS' }] : []),
+    ...(km > 0 ? [{ n: String(km), l: 'KM A PIE' }] : []),
     { n: String(fotos), l: fotos === 1 ? 'FOTO' : 'FOTOS' },
   ]
   const hayCifras = cifras.some((c) => Number(c.n) > 0)
@@ -238,13 +238,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   const pedazosTotal = d ? d.colecciones.reduce((n, c) => n + c.mas, 0) : 0
   const filas: FilaDeResumen[] = []
   if (d && estado) {
-    if (d.masMedallas.length > 0)
-      filas.push({
-        clave: 'mas_medallas',
-        n: d.masMedallas.length,
-        etiqueta: 'Más medallas',
-        items: d.masMedallas.map((m) => ({ clave: `mm-${m.id}`, dibujo: <Sello id={m.id} grado={m.grado as GradoDeSello} tam={LADO} animado={false} />, pie: `Medalla ${conDe(m.nombre)} · ${m.grado}`, alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado.destino, m.id)), datos: { 'data-resumen-mas-medalla': m.id } })),
-      })
+    // (V110c, Design C) Todo lo que te llevas: Gemas (cada colección con TODAS sus gemas del viaje, «Imprescindibles · 9 de 12»), Emblemas (la maravilla también), el bloque oscuro de la maravilla, los Dorados y lo demás.
+    // Los logros de viajero (país, destino, continente, capitales, km) NO salen aquí: van en su pantalla aparte, después del resumen (V110a).
     if (d.colecciones.length > 0)
       filas.push({
         clave: 'pedazo',
@@ -252,9 +247,12 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         etiqueta: fila('pedazo', Math.max(pedazosTotal, d.colecciones.length)),
         items: d.colecciones.map((c) => {
           const est = estado.colecciones.find((x) => x.id === c.id)
+          const vistos = (est?.sitios ?? []).filter((s) => s.visto).map((s) => s.sitio)
           return {
             clave: `c-${c.id}`,
-            dibujo: <Insignia coleccion={c.id} ganados={(est?.sitios ?? []).filter((s) => s.visto).map((s) => s.sitio)} completa={c.completa} tam={LADO} />,
+            dibujo: <Insignia coleccion={c.id} ganados={vistos} completa={c.completa} tam={LADO} />,
+            chico: <Insignia coleccion={c.id} ganados={vistos} completa={c.completa} tam={56} />,
+            titulo: c.nombre,
             pie: c.completa ? `${c.nombre} · completa` : `${c.nombre} · ${c.n} de ${c.total}`,
             barra: { n: c.n, total: c.total, completa: c.completa },
             alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('coleccion', estado.destino, c.id)),
@@ -262,30 +260,26 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           }
         }),
       })
-    if (d.emblemas.length > 0)
+    const maravillas = d.logros.filter((n) => n.tipo === 'maravilla')
+    if (d.emblemas.length > 0 || maravillas.length > 0)
       filas.push({
         clave: 'emblema',
-        n: d.emblemas.length,
-        etiqueta: fila('emblema', d.emblemas.length),
-        items: d.emblemas.map((e) => ({
-          clave: `e-${e.id}`,
-          dibujo: (
-            <span style={{ display: 'flex', width: LADO, height: LADO, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <Emblema id={lanza && ORDEN_EMBLEMAS_LANZAROTE.includes(e.id) ? idDeDibujoLanzarote(e.id) : e.id} tam={LADO - 6} animado={false} />
-            </span>
-          ),
-          pie: e.nombre,
-          datos: { 'data-emblema-del-resumen': e.id },
-        })),
+        n: d.emblemas.length + maravillas.length,
+        etiqueta: 'Emblemas',
+        items: [
+          ...maravillas.map((m, i) => ({ clave: `em-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={LADO} />, pie: m.nombre, datos: { 'data-maravilla-en-emblemas': m.clave } })),
+          ...d.emblemas.map((e) => ({ clave: `e-${e.id}`, dibujo: <DibujoDeEmblema id={e.id} lanza={lanza} tam={LADO} />, pie: e.nombre, datos: { 'data-emblema-del-resumen': e.id } })),
+        ],
       })
-    // (V95a) Los Dorados de este viaje y, si se completó, la colección oculta.
-    if ((d.dorados ?? []).length > 0)
-      filas.push({
-        clave: 'dorado',
-        n: d.dorados.length,
-        etiqueta: fila('dorado', d.dorados.length),
-        items: d.dorados.map((x) => ({ clave: x.clave, dibujo: <EscudoDorado dibujo={x.dibujo} tam={LADO - 8} />, pie: x.nombre, alTocar: ejemplo ? undefined : () => abrirDeLogro(x.clave), datos: { 'data-dorado-del-resumen': x.dibujo } })),
-      })
+    if (maravillas.length > 0)
+      filas.push({ clave: 'maravilla', n: maravillas.length, etiqueta: fila('maravilla', maravillas.length), items: maravillas.map((m, i) => ({ clave: `m-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={150} />, pie: m.nombre, datos: { 'data-logro-del-viaje': 'maravilla' } })) })
+    // (V95a, V110c) Los Dorados de este viaje: UNA tarjeta («4 de 5 escudos») y, si se completó, la colección oculta.
+    if ((d.dorados ?? []).length > 0) {
+      const total = estado.dorados?.total ?? 5
+      const llevas = Math.max(estado.dorados?.encontrados ?? 0, d.dorados.length)
+      const faltan = total - llevas
+      filas.push({ clave: 'dorado', n: d.dorados.length, etiqueta: 'Dorados', items: [], dorados: { simbolo: estado.dorados?.simbolo ?? (lanza ? 'volcan' : 'laurel'), ojo: `Dorados de ${ciudad || 'este destino'}`, n: llevas, total, hoy: null, falta: faltan <= 0 ? 'Colección completa' : faltan === 1 ? 'Te falta 1 para la colección completa' : `Te faltan ${faltan} para la colección completa` } })
+    }
     if (d.coleccionDeDorados) {
       const c = d.coleccionDeDorados
       filas.push({
@@ -295,44 +289,27 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         items: [{ clave: c.clave, dibujo: <Insignia coleccion={`dorados_${c.destino}`} completa tam={LADO} />, pie: c.nombre, alTocar: ejemplo ? undefined : () => abrirDeLogro(c.clave), datos: { 'data-coleccion-dorada-del-resumen': c.destino } }],
       })
     }
+    if (d.masMedallas.length > 0)
+      filas.push({
+        clave: 'mas_medallas',
+        n: d.masMedallas.length,
+        etiqueta: 'Más medallas',
+        items: d.masMedallas.map((m) => ({ clave: `mm-${m.id}`, dibujo: <Sello id={m.id} grado={m.grado as GradoDeSello} tam={LADO} animado={false} />, pie: `Medalla ${conDe(m.nombre)} · ${m.grado}`, alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado.destino, m.id)), datos: { 'data-resumen-mas-medalla': m.id } })),
+      })
     // (V90) Los sitios únicos de este viaje (Pompeya), en su propia fila: son emblemas del SITIO, no del destino.
     if ((d.unicos ?? []).length > 0)
       filas.push({
         clave: 'sitio_unico',
         n: d.unicos.length,
         etiqueta: d.unicos.length === 1 ? 'Sitio único' : 'Sitios únicos',
-        items: d.unicos.map((u) => ({
-          clave: `u-${u.id}`,
-          dibujo: (
-            <span style={{ display: 'flex', width: LADO, height: LADO, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <Emblema id={u.emblema} tam={LADO - 6} animado={false} />
-            </span>
-          ),
-          pie: u.nombre,
-          alTocar: ejemplo ? undefined : () => abrirDeLogro(u.clave),
-          datos: { 'data-sitio-unico-del-resumen': u.id },
-        })),
+        items: d.unicos.map((u) => ({ clave: `u-${u.id}`, dibujo: <DibujoDeEmblema id={u.emblema} lanza={false} tam={LADO} />, pie: u.nombre, alTocar: ejemplo ? undefined : () => abrirDeLogro(u.clave), datos: { 'data-sitio-unico-del-resumen': u.id } })),
       })
-    // Países, destinos, maravillas, patrimonios y logros de viajero: juntando todos los días del viaje. País y destino nuevos, en la misma fila.
-    const tarjeta = (n: (typeof d.logros)[number], i: number): Miniatura => ({
-      clave: `${n.tipo}-${i}`,
-      dibujo: <Chapa logro={n.logro} escalon={n.escalon} destino={n.destino} ciudad={n.logro === 'edicion_anio' ? ciudad : undefined} tam={LADO} igual />,
-      esquina: n.pais ? <BanderaRedonda pais={n.pais} tam={30} esquina="abajo-derecha" /> : undefined,
-      pie: n.tipo === 'pais' ? n.pais : n.tipo === 'destino' ? n.nombre.replace(/ · destino nuevo$/, '') : n.nombre,
-      alTocar: n.tipo === 'viajero' && !ejemplo ? () => abrirDeLogro(n.clave) : undefined,
-      datos: { [`data-logro-${n.tipo === 'viajero' ? 'de-viajero' : 'del-viaje'}`]: n.tipo === 'viajero' ? n.logro : n.tipo },
-    })
-    const de = (t: string) => d.logros.filter((n) => n.tipo === t)
-    const paises = de('pais')
-    const destinos = de('destino')
-    if (paises.length > 0 && destinos.length > 0) filas.push({ clave: 'pais', n: paises.length + destinos.length, etiqueta: 'País y destino nuevos', items: [...paises, ...destinos].map(tarjeta) })
-    else if (paises.length > 0) filas.push({ clave: 'pais', n: paises.length, etiqueta: fila('pais', paises.length), items: paises.map(tarjeta) })
-    else if (destinos.length > 0) filas.push({ clave: 'destino_nuevo', n: destinos.length, etiqueta: fila('destino_nuevo', destinos.length), items: destinos.map(tarjeta) })
-    for (const k of ['maravilla', 'patrimonio', 'viajero'] as const) {
-      const l = de(k)
-      if (l.length > 0) filas.push({ clave: k, n: l.length, etiqueta: fila(k, l.length), items: l.map(tarjeta) })
-    }
+    const patrimonios = d.logros.filter((n) => n.tipo === 'patrimonio')
+    if (patrimonios.length > 0)
+      filas.push({ clave: 'patrimonio', n: patrimonios.length, etiqueta: fila('patrimonio', patrimonios.length), items: patrimonios.map((n, i) => ({ clave: `patrimonio-${i}`, dibujo: <Chapa logro={n.logro} escalon={n.escalon} destino={n.destino} tam={LADO} igual />, pie: n.nombre, datos: { 'data-logro-del-viaje': 'patrimonio' } })) })
   }
+  const principal = estado?.sellos[0] ?? null
+  const nombreDeLaMedalla = principal?.nombre || ciudad
   const medallaDelCuerpo: MedallaDelResumen[] = medalla
     ? [
         {
@@ -340,22 +317,15 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           grado: (medalla.grado ?? null) as GradoDeSello | null,
           texto: medalla.frase || (medalla.grado ? `Tu medalla de ${ciudad}, en ${medalla.grado}` : `Aún no tienes tu medalla de ${ciudad || 'este destino'}`),
           texto2: medalla.frase2,
+          // (V110c, Design C) «MEDALLA DE ROMA», «Plata», su barra y «A 8 gemas del oro».
+          etiqueta: `MEDALLA ${/^el\s/i.test(nombreDeLaMedalla) ? 'DEL' : 'DE'} ${nombreDeLaMedalla.replace(/^el\s/i, '').toUpperCase()}`,
+          ...(principal && medalla.grado ? datosDeLaMedalla({ grado: medalla.grado, n: principal.n, siguiente: principal.siguiente }) : {}),
           alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado?.destino ?? '', medalla.id)),
         },
       ]
     : []
   const extra = (
     <>
-      {hayCifras && (
-        <span data-cifras-del-viaje style={{ flex: 'none', display: 'flex', gap: 6 }}>
-          {cifras.map((c) => (
-            <span key={c.l} style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 14, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ font: "600 16px/1 'Geist'" }}>{cifraQueSube(Number(c.n), progreso)}</span>
-              <span style={{ font: "500 9px 'Geist Mono',monospace", letterSpacing: '.08em', color: 'rgba(28,34,48,.6)', marginTop: 3 }}>{c.l}</span>
-            </span>
-          ))}
-        </span>
-      )}
       {hayPlazo && lista.length > 0 && (
         <button type="button" data-sorpresas-por-reclamar onClick={() => setHojaSorpresas(true)} style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 20, background: '#FFFDF8', border: '1.5px solid oklch(0.55 0.17 5 / .45)', boxShadow: '0 10px 20px -14px oklch(0.5 0.17 5 / .5)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
           <span style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', background: 'oklch(0.55 0.17 5 / .12)', color: 'oklch(0.48 0.17 5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -390,8 +360,11 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
       ) : (
         <CuerpoDeResumen
           tipo="viaje"
-          ojo={`Tu viaje a ${ciudad || 'tu destino'}${dias ? ` · ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`}
-          titulo={`Resumen de tu viaje a ${ciudad || 'tu destino'}`}
+          ojo={`Tu viaje a ${ciudad}${dias ? ` · ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`}
+          // (V110c) «Roma, ya es tuya» con lo ganado (Design C); el viaje en el que no se ganó nada (VL7c) conserva su título de siempre.
+          titulo={sinNada ? `Resumen de tu viaje a ${ciudad}` : tituloDelViaje(ciudad)}
+          portada={{ foto: fotoDelDestino, cifras: hayCifras ? cifras.map((c) => ({ n: String(cifraQueSube(Number(c.n), progreso)), l: c.l })) : [] }}
+          tituloDeFilas="TODO LO QUE TE LLEVAS"
           etiquetaDelDialogo="Resumen del viaje"
           datosRaiz={{ 'data-resumen-del-viaje': '' }}
           medallas={medallaDelCuerpo}

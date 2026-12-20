@@ -4,7 +4,7 @@ import { leerDatosDeExcursion, type DatosDeExcursion } from '../../../../lib/dat
 import type { LineaManana, MananaH13 } from '../../../../lib/hoyParada'
 import { excursionDeUnDia } from '../../../../lib/bookings'
 import { fetchHourlyRain, type HourlyRain } from '../../../../lib/rainForecast'
-import type { DayPlan, Route } from '../../../../lib/types'
+import type { Route } from '../../../../lib/types'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { BOTON_CLARO } from '../../../ui/botonesOro'
@@ -13,7 +13,8 @@ import { ICONO as ICONO_TIEMPO, esDeLanzarote } from '../AvisosDelTiempo'
 import { BloqueDeConsejos } from './ConsejosDelDia'
 import { contraer, elSitio } from '../../../../lib/articulos'
 import { consejosDelDia, leerArchivoDeConsejos, tiempoDelDia, type ArchivoDeConsejos } from '../../../../lib/consejosDelDia'
-import { hasRealCoordinates, haversineMeters } from '../../../../lib/distanceMock'
+import { hasRealCoordinates } from '../../../../lib/distanceMock'
+import { kmAPie } from '../../../../lib/kmAPie'
 import { displayStopName } from '../../../../lib/format'
 import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { numberedStopsOf } from '../../../../lib/stopKind'
@@ -37,13 +38,7 @@ const TEJA_LUZ = '#9A5A52'
 const CIRCULO_LUZ = 'linear-gradient(135deg,#FFE3D0,#F4B9A6 60%,#E39A8E)'
 const ESTILOS_LUZ = `@keyframes mlRise{0%,100%{transform:translateY(0);opacity:.9}50%{transform:translateY(-4px);opacity:1}}
 @media (prefers-reduced-motion: reduce){[data-manana-sol]{animation:none!important}}`
-/** Km andando de un día: en coche, los tramos que el motor marca «a pie»; si no, la línea recta entre paradas seguidas con el rodeo de la ciudad (la misma cuenta que `estimatedWalkMinutes`). */
-export function kmAPie(dia: DayPlan): number {
-  const paradas = numberedStopsOf(dia).filter((s) => !s.saltada)
-  if (dia.coche?.activo) return paradas.reduce((m, s) => m + (s.trayectoCoche?.modo === ('walk' as never) ? (s.trayectoCoche?.minutos ?? 0) * 80 : 0), 0) / 1000
-  const con = paradas.filter((s) => hasRealCoordinates(s.coordinates))
-  return con.slice(1).reduce((m, s, i) => m + haversineMeters(con[i].coordinates, s.coordinates) * 1.3, 0) / 1000
-}
+export { kmAPie }
 
 type Fila = { clave: string; icono: LineaManana['icono'] | TipoAviso; texto: string }
 

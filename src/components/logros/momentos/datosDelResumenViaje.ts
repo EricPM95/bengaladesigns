@@ -28,6 +28,8 @@ export interface TarjetaDeLogroDelViaje {
   nombre: string
   /** Solo en un país nuevo: el nombre del país (para su bandera redonda). */
   pais?: string
+  /** (V110c) El id de lo ganado (de una maravilla: «coliseo»), para su dibujo. */
+  ref?: string
 }
 
 export interface DatosDelResumenViaje {
@@ -145,7 +147,7 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
       const nombre = g.escalon === estado.destino ? ciudad : humanizar(g.escalon ?? '')
       logros.push({ clave: g.clave, tipo: 'destino', logro: 'destinos', escalon: g.n ?? 1, destino: g.destino, nombre: `${nombre} · destino nuevo` })
     } else if (g.logro === 'maravilla') {
-      logros.push({ clave: g.clave, tipo: 'maravilla', logro: 'maravillas', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon ?? '') })
+      logros.push({ clave: g.clave, tipo: 'maravilla', logro: 'maravillas', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon ?? ''), ref: g.escalon })
     } else if (g.logro === 'patrimonio') {
       logros.push({ clave: g.clave, tipo: 'patrimonio', logro: 'patrimonios', escalon: g.n ?? 1, destino: g.destino, nombre: g.nombre ?? humanizar(g.escalon ?? '') })
     }
@@ -170,5 +172,5 @@ export function datosDelResumenViaje(estado: EstadoLogros, resumen: ResumenLogro
  */
 export function viajeSinNadaGanado(d: DatosDelResumenViaje | null): boolean {
   if (!d) return false
-  return !d.medalla?.ganadaEnElViaje && d.masMedallas.length === 0 && d.colecciones.length === 0 && d.emblemas.length === 0 && d.unicos.length === 0 && d.logros.length === 0 && d.dorados.length === 0 && !d.coleccionDeDorados
+  return !d.medalla?.ganadaEnElViaje && d.masMedallas.length === 0 && d.colecciones.length === 0 && d.emblemas.length === 0 && d.unicos.length === 0 && !d.logros.some((l) => l.tipo === 'maravilla' || l.tipo === 'patrimonio') && d.dorados.length === 0 && !d.coleccionDeDorados
 }

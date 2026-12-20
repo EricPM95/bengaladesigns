@@ -1,4 +1,5 @@
-import { EscudoDorado } from '../dorados/Escudo'
+import { fechaLarga, cifrasDelDia, datosDeLaMedalla, fraseDeMananaDelResumen } from './datosDeResumen'
+import { DibujoDeEmblema, DibujoDeMaravilla } from './DibujoDeEmblema'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { demoActivo, type Momento } from '../../../lib/logros'
 import { urlParaMostrar } from '../../../lib/fotosViaje'
@@ -6,14 +7,12 @@ import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { fechaDelDia } from '../../../lib/tarjetasDePropuesta'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
-import { Chapa, Emblema, Insignia, type GradoDeSello } from '../dibujos'
-import { ORDEN_EMBLEMAS_LANZAROTE, idDeDibujoLanzarote } from '../dibujos/emblemasLanzarote'
-import { datosDePrueba, pedirEstado, pedirResumen, pedirViajero, viajeroGuardado, type EstadoLogros, type LogrosViajero, type ResumenLogros } from './api'
+import { Chapa, Insignia, type GradoDeSello } from '../dibujos'
+import { datosDePrueba, pedirEstado, pedirResumen, type EstadoLogros, type ResumenLogros } from './api'
 import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { fila, lineaDeSecretos, ORDEN_FILAS, textoDeSello } from './textosResumen'
 import { useMomentosUI } from './useMomentosUI'
-import { BanderaRedonda } from '../../ui/BanderaRedonda'
 import { dentroDelEstudio, movimientoReducido, sonarResumenUnaVez, useProgresoDeCifras } from './cifrasQueSuben'
 import { CuerpoDeResumen, cuantasCaben, type FilaDeResumen, type MedallaDelResumen, type Miniatura } from './CuerpoDeResumen'
 
@@ -93,7 +92,6 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   const tripId = useSyncStore((s) => s.activeTripId) ?? (demoActivo() ? (route?.id ?? null) : null)
   const [estado, setEstado] = useState<EstadoLogros | null>(estadoInicial)
   const [resumen, setResumen] = useState<ResumenLogros | null>(null)
-  const [viajero, setViajero] = useState<LogrosViajero | null>(() => viajeroGuardado())
   // Hasta que el servidor contesta (con datos o sin ellos) no se enseña nada.
   const [listo, setListo] = useState(false)
   useEffect(() => {
@@ -107,9 +105,6 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
         setResumen(r)
         setListo(true)
       }
-      // Los nombres de los logros de viajero (una sola vez al abrir; vienen del archivo del servidor, <5 KB).
-      const v = await pedirViajero()
-      if (vivo && v) setViajero(v)
     })()
     return () => {
       vivo = false
@@ -138,7 +133,8 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   const sellosDelDia = detalleSellos(resumen ? resumen.ganado.filter((g) => g.logro === 'sello').map((g) => ({ sello: String(g.escalon ?? '').split(':')[0], grado: String(g.escalon ?? '').split(':')[1] })) : ganado.filter((m) => m.tipo === 'sello').map((m) => ({ sello: String(m.sello ?? ''), grado: String(m.grado ?? '') })))
   const manana = Boolean(de?.manana)
   // Una fila por cada cosa ganada que no es 0 (los sellos no son fila: van arriba, en la tarjeta de la medalla). País y destino nuevos, juntos.
-  const lineas = filasQueSeEnsenan(cuentas)
+  // (V110c) Los logros de viajero (país, destino, continente…) NO salen aquí: van en su pantalla aparte, al final del viaje (V110a). La maravilla va con los emblemas.
+  const lineas = filasQueSeEnsenan(cuentas).filter((l) => !['pais', 'destino_nuevo', 'continente', 'viajero'].includes(l.clave))
   const hayAlgo = lineas.length > 0 || sellosDelDia.length > 0
   const esperando = !listo && !hayAlgo
   // (V84, R3; V86c: ya no sale, ver abajo) Antes un día sin nada ganado salía con su medalla y el aviso. Solo el estudio de sonidos lo enseña así, para poder verlo y oírlo.
@@ -174,47 +170,25 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
       for (const g of ganados.filter((x) => x.logro === 'pedazo')) por.set(String(g.escalon ?? '').split(':')[0]!, [...(por.get(String(g.escalon ?? '').split(':')[0]!) ?? []), String(g.escalon ?? '').split(':')[1]!])
       return [...por.entries()].map(([id, nuevos]) => {
         const c = estado?.colecciones.find((x) => x.id === id)
-        // (V84) Debajo de cada pedazo, su colección y cómo va: «Los imprescindibles · 4 de 7».
-        return { clave: `p-${id}`, dibujo: <Insignia coleccion={id} ganados={c ? c.sitios.filter((s) => s.visto).map((s) => s.sitio) : nuevos} nuevos={nuevos} completa={Boolean(c?.completa)} tam={LADO} />, pie: c ? `${c.nombre} · ${c.n} de ${c.total}` : undefined }
+        const vistos = c ? c.sitios.filter((s) => s.visto).map((s) => s.sitio) : nuevos
+        // (V110c) En la lista «Gemas»: su dibujo pequeño, el nombre de la colección, «+2 hoy» (o «+2 ayer») y «5 de 12» con su barra.
+        return { clave: `p-${id}`, dibujo: <Insignia coleccion={id} ganados={vistos} nuevos={nuevos} completa={Boolean(c?.completa)} tam={LADO} />, chico: <Insignia coleccion={id} ganados={vistos} nuevos={nuevos} completa={Boolean(c?.completa)} tam={56} />, titulo: c?.nombre ?? humanizar(id), hoy: nuevos.length, hoyEn: manana ? 'ayer' : 'hoy', barra: c ? { n: c.n, total: c.total, completa: c.completa } : undefined, pie: c ? `${c.nombre} · ${c.n} de ${c.total}` : undefined, datos: { 'data-gema-de-coleccion': id } }
       })
     }
     if (k === 'coleccion')
       return ganados.filter((x) => x.logro === 'coleccion').map((g) => ({ clave: `c-${g.escalon}`, dibujo: <Insignia coleccion={g.escalon} completa tam={LADO} />, pie: estado?.colecciones.find((x) => x.id === g.escalon)?.nombre }))
     if (k === 'emblema')
-      return ganados
-        .filter((x) => x.logro === 'emblema')
-        .map((g) => ({
-          clave: `e-${g.escalon}`,
-          // Pensado para fondo oscuro: cada emblema va en su círculo azul oscuro del mismo tamaño que los demás; debajo, su nombre.
-          dibujo: (
-            <span style={{ display: 'flex', width: LADO, height: LADO, borderRadius: '50%', background: 'radial-gradient(circle at 40% 30%,#2A3050,#1C2230)', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-              <Emblema id={lanza && ORDEN_EMBLEMAS_LANZAROTE.includes(g.escalon) ? idDeDibujoLanzarote(g.escalon) : g.escalon} tam={LADO - 6} animado={false} />
-            </span>
-          ),
-          pie: estado?.secretos.encontrados_lista.find((e) => e.id === g.escalon)?.nombre,
-        }))
-    // (V95a) Los Dorados encontrados ese día (su escudo) y, si se completó, la colección oculta (su símbolo).
-    if (k === 'dorado') return ganados.filter((x) => x.logro === 'dorado').map((g) => ({ clave: `do-${g.escalon}`, dibujo: <EscudoDorado dibujo={String(g.escalon).split(':')[1]} tam={LADO - 8} />, pie: g.nombre }))
+      // (V110c) La maravilla también va con los emblemas, con su dibujo; los emblemas ocultos, sobre su tarjeta clara.
+      return [
+        ...ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `em-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={LADO} />, pie: g.nombre ?? humanizar(g.escalon), datos: { 'data-maravilla-en-emblemas': g.escalon } })),
+        ...ganados
+          .filter((x) => x.logro === 'emblema')
+          .map((g) => ({ clave: `e-${g.escalon}`, dibujo: <DibujoDeEmblema id={g.escalon} lanza={lanza} tam={LADO} />, pie: estado?.secretos.encontrados_lista.find((e) => e.id === g.escalon)?.nombre })),
+      ]
+    if (k === 'maravilla') return ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `m-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={150} />, pie: g.nombre ?? humanizar(g.escalon) }))
+    // (V95a) Si se completó la colección oculta de los Dorados, su símbolo. (Los Dorados sueltos van en UNA tarjeta, «3 de 5 escudos»: `doradosDeLaFila`.)
     if (k === 'coleccion_dorados') return ganados.filter((x) => x.logro === 'coleccion_dorados').map((g) => ({ clave: `cd-${g.escalon}`, dibujo: <Insignia coleccion={`dorados_${g.escalon}`} completa tam={LADO} />, pie: g.nombre }))
-    if (k === 'pais' || k === 'destino_nuevo') {
-      // (V84) País y destino nuevos, en la misma fila: el país con su bandera redonda en la esquina y debajo solo «Italia» (sin emoji); el destino con su propio dibujo (el de los destinos, no el del país).
-      const paises = ganados.filter((x) => x.logro === 'pais').map((g, i) => ({ clave: `pa-${g.escalon}`, dibujo: <Chapa logro="paises" escalon={totalDe(g, 'pais', i)} tam={LADO} igual />, esquina: <BanderaRedonda pais={g.escalon} tam={30} esquina="abajo-derecha" />, pie: g.escalon }))
-      const destinos = ganados.filter((x) => x.logro === 'destino_nuevo').map((g, i) => ({ clave: `d-${g.escalon}`, dibujo: <Chapa logro="destinos" escalon={totalDe(g, 'destino_nuevo', i)} tam={LADO} igual />, pie: g.escalon === estado?.destino ? ciudad : humanizar(g.escalon ?? '') }))
-      return k === 'pais' ? (lineas.some((l) => l.clave === 'pais' && l.compuesta) ? [...paises, ...destinos] : paises) : destinos
-    }
-    if (k === 'continente') return ganados.filter((x) => x.logro === 'continente').map((g) => ({ clave: `co-${g.escalon}`, dibujo: <span style={{ height: 30, padding: '0 11px', borderRadius: 999, background: '#DDE6F2', display: 'flex', alignItems: 'center', font: "700 12px 'Geist'", whiteSpace: 'nowrap' }}>{humanizar(g.escalon)}</span> }))
-    if (k === 'maravilla') return ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `m-${g.escalon}`, dibujo: <Chapa logro="maravillas" escalon={totalDe(g, 'maravilla', i)} tam={LADO} igual />, pie: g.nombre ?? humanizar(g.escalon) }))
     if (k === 'patrimonio') return ganados.filter((x) => x.logro === 'patrimonio').map((g) => ({ clave: `pt-${g.escalon}`, dibujo: <Chapa logro="patrimonios" escalon={totalDe(g, 'patrimonio', 0)} tam={LADO} igual />, pie: g.nombre ?? humanizar(g.escalon) }))
-    if (k === 'viajero')
-      return ganados
-        .filter((x) => x.logro.startsWith('viajero:'))
-        .map((g) => {
-          const id = g.logro.slice('viajero:'.length)
-          const def = viajero?.logros?.find((l) => l.id === id)
-          const esc = def?.escalones?.find((e) => String(e.n) === String(g.escalon))
-          const nombre = (esc?.nombre ?? def?.nombre ?? '').replace(/\{ciudad\}/g, ciudad).replace(/\{anio\}/g, String(g.escalon)).replace(/\{[a-z_]+\}/gi, '').trim()
-          return { clave: `v-${g.clave}`, dibujo: <Chapa logro={id} escalon={g.escalon || null} destino={g.destino} ciudad={id === 'edicion_anio' ? ciudad : undefined} tam={LADO} igual />, pie: nombre || undefined }
-        })
     return []
   }
   const secretos = estado ? lineaDeSecretos(ciudad, estado.secretos.total, estado.secretos.encontrados) : null
@@ -229,26 +203,46 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   // La medalla del destino: la que tienes (en gris si aún no hay ninguna). «Sube a oro» solo si ese día subió; si nació ese día, «Tu medalla de Roma, en bronce». Otra medalla que se movió ese día (el Vaticano) va debajo, más pequeña.
   const nombreDe = (id: string): string | undefined => estado?.sellos.find((e) => e.id === id)?.nombre
   const principal = estado?.sellos[0] ?? null
+  const etiquetaDe = (nombre: string | undefined) => `Tu medalla ${/^el\s/i.test(nombre ?? '') ? 'del' : 'de'} ${(nombre ?? ciudad ?? '').replace(/^el\s/i, '')}`.toUpperCase()
   const medallas: MedallaDelResumen[] = []
+  const deLaMedalla = (id: string, grado: string | null, nace: boolean | null, nombre: string | undefined): MedallaDelResumen => {
+    const e = estado?.sellos.find((x) => x.id === id)
+    return { id, grado: grado as GradoDeSello | null, texto: grado ? textoDeSello(nace ?? true, id, grado, nombre, manana) : `Aún no tienes tu medalla de ${nombre || ciudad || 'este destino'}`, ...(e && grado ? datosDeLaMedalla({ grado, n: e.n, siguiente: e.siguiente }) : {}), etiqueta: etiquetaDe(nombre), movimiento: nace === null ? null : nace ? 'NUEVA' : 'HA SUBIDO' }
+  }
   if (principal) {
     const hoyMovio = sellosDelDia.find((x) => x.sello === principal.id)
-    medallas.push(
-      hoyMovio
-        ? { id: principal.id, grado: hoyMovio.grado as GradoDeSello, texto: textoDeSello(hoyMovio.nace, principal.id, hoyMovio.grado, principal.nombre, manana) }
-        : principal.grado
-          ? { id: principal.id, grado: principal.grado as GradoDeSello, texto: textoDeSello(true, principal.id, principal.grado, principal.nombre) }
-          : { id: principal.id, grado: null, texto: `Aún no tienes tu medalla de ${principal.nombre || ciudad || 'este destino'}` },
-    )
+    medallas.push(hoyMovio ? deLaMedalla(principal.id, hoyMovio.grado, hoyMovio.nace, principal.nombre) : deLaMedalla(principal.id, principal.grado, null, principal.nombre))
   }
-  for (const x of sellosDelDia) if (x.sello !== principal?.id) medallas.push({ id: x.sello, grado: x.grado as GradoDeSello, texto: textoDeSello(x.nace, x.sello, x.grado, nombreDe(x.sello), manana) })
+  for (const x of sellosDelDia) if (x.sello !== principal?.id) medallas.push(deLaMedalla(x.sello, x.grado, x.nace, nombreDe(x.sello)))
 
-  const filas: FilaDeResumen[] = lineas.map((l) => ({
-    clave: l.clave,
-    n: l.n,
-    etiqueta: l.compuesta ? 'País y destino nuevos' : fila(l.clave, l.n),
-    items: miniaturas(l.clave),
-  }))
+  // (V110c, Design A) De más a menos importante: Emblemas (la maravilla también va aquí), el bloque oscuro de la maravilla, los Dorados y las Gemas; después lo demás (colección completa, colección oculta, Patrimonio).
+  const ORDEN_DIA = ['emblema', 'maravilla', 'dorado', 'pedazo', 'coleccion', 'coleccion_dorados', 'patrimonio']
+  const cuenta = (k: string) => lineas.find((l) => l.clave === k)?.n ?? 0
+  const claves = ORDEN_DIA.filter((k) => (k === 'emblema' ? cuenta('emblema') + cuenta('maravilla') > 0 : cuenta(k) > 0))
+  const doradosDelDia = ganados.filter((x) => x.logro === 'dorado').length
+  const bloqueDorados = estado?.dorados ?? null
+  const hoyEn = manana ? 'ayer' : 'hoy'
+  const filas: FilaDeResumen[] = claves.map((k) => {
+    const n = k === 'emblema' ? cuenta('emblema') + cuenta('maravilla') : cuenta(k)
+    const base: FilaDeResumen = { clave: k, n, etiqueta: k === 'emblema' ? 'Emblemas' : fila(k, n), items: miniaturas(k) }
+    if (k !== 'dorado') return base
+    const total = bloqueDorados?.total ?? 5
+    const llevas = Math.max(bloqueDorados?.encontrados ?? 0, doradosDelDia)
+    const faltan = total - llevas
+    return { ...base, etiqueta: 'Dorados', dorados: { simbolo: bloqueDorados?.simbolo ?? (lanza ? 'volcan' : 'laurel'), ojo: `Dorados de ${ciudad || 'este destino'}`, n: llevas, total, hoy: doradosDelDia > 0 ? `+${doradosDelDia} ${hoyEn}` : null, falta: faltan <= 0 ? 'Colección completa' : faltan === 1 ? 'Te falta 1 para la colección' : `Te faltan ${faltan} para la colección` } }
+  })
   const lineasCompartir = lineas.map((l) => `${l.n} ${l.compuesta ? 'país y destino nuevos' : fila(l.clave, l.n).toLowerCase()}`)
+  // (V110c, Design A y B) El título («Tu día 2 en Roma»), la fecha, las cifras del día y, si el día es flojo (sin fotos y solo una gema de una colección), la gema grande y «Mañana».
+  const iso = de?.iso ?? estado?.viaje?.hoy ?? null
+  const dia = route && iso ? (route.days.find((d) => fechaDelDia(route, d) === iso) ?? null) : null
+  const diaSiguiente = route && dia ? (route.days.find((d) => d.dayNumber === dia.dayNumber + 1) ?? null) : null
+  const nombreDelDia = numeroDelDia ?? dia?.dayNumber ?? null
+  const unaGema = claves.length === 1 && claves[0] === 'pedazo' && filas[0]!.items.length === 1 && sellosDelDia.length === 0
+  const diaFlojo = fotosDeEseDia.length === 0 && unaGema
+  const gemaDelDia = diaFlojo ? filas[0]!.items[0]! : null
+  const flojo = gemaDelDia
+    ? { dibujo: <Insignia coleccion={String(gemaDelDia.clave).slice(2)} ganados={estado?.colecciones.find((c) => c.id === String(gemaDelDia.clave).slice(2))?.sitios.filter((s) => s.visto).map((s) => s.sitio) ?? []} nuevos={ganados.filter((x) => x.logro === 'pedazo').map((g) => String(g.escalon).split(':')[1]!)} completa={Boolean(estado?.colecciones.find((c) => c.id === String(gemaDelDia.clave).slice(2))?.completa)} tam={190} />, texto: `+${gemaDelDia.hoy ?? 1} ${(gemaDelDia.hoy ?? 1) === 1 ? 'GEMA' : 'GEMAS'} · ${(gemaDelDia.titulo ?? '').toUpperCase()}`, manana: fraseDeMananaDelResumen(diaSiguiente) }
+    : null
   const verLogros = () => {
     alCerrar()
     useMomentosUI.getState().abrirHojaLogros()
@@ -256,8 +250,11 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
   return (
     <CuerpoDeResumen
       tipo="dia"
-      ojo={manana ? `Tu día de ayer en ${ciudad || 'el viaje'}` : ciudad ? `Tu día en ${ciudad}` : 'Tu día'}
-      titulo={manana ? 'Resumen de ayer' : 'Resumen del día'}
+      ojo={fechaLarga(iso)}
+      titulo={nombreDelDia != null ? `Tu día ${nombreDelDia} en ${ciudad || 'el viaje'}` : ciudad ? `Tu día en ${ciudad}` : 'Tu día'}
+      cifras={cifrasDelDia(dia)}
+      tituloDeFilas={manana ? 'LO QUE GANASTE AYER' : 'LO QUE HAS GANADO HOY'}
+      flojo={flojo}
       etiquetaDelDialogo="Resumen del día"
       datosRaiz={{ 'data-resumen-del-dia': manana ? 'manana' : 'noche' }}
       medallas={medallas}

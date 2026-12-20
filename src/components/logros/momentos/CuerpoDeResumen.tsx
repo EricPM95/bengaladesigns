@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Sello, type GradoDeSello } from '../dibujos'
+import { SimboloDorado } from '../dorados/Escudo'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
@@ -27,6 +28,12 @@ export interface Miniatura {
   esquina?: ReactNode
   /** (V84, resumen del viaje) La barrita de avance de una colección. */
   barra?: { n: number; total: number; completa: boolean }
+  /** (V110c, Design Resúmenes A/C) La gema en la lista «Gemas»: su dibujo pequeño, el nombre de la colección y, en el día, «+2 hoy». */
+  chico?: ReactNode
+  titulo?: string
+  hoy?: number
+  /** «hoy» o «ayer» en «+2 hoy». */
+  hoyEn?: string
   /** Con ficha que abrir (resumen del viaje): se pinta como botón. Sin ella, una tarjeta para mirar (nunca un botón que no hace nada). */
   alTocar?: () => void
   datos?: Record<string, string>
@@ -38,10 +45,21 @@ export interface FilaDeResumen {
   n: number
   etiqueta: string
   items: Miniatura[]
+  /** (V110c) La fila de los Dorados es UNA tarjeta («3 de 5 escudos», sus cinco rayitas y «+2 hoy»): el símbolo del destino con los escudos encendidos. */
+  dorados?: { simbolo: string; ojo: string; n: number; total: number; hoy: string | null; falta: string }
 }
 
 export interface MedallaDelResumen {
   id: string
+  /** (V110c) «Bronce», «Plata»…: el grado que se enseña grande en la tarjeta. */
+  nombreGrado?: string | null
+  /** (V110c) Cuánto lleva hacia el siguiente grado (0 a 1, su barra) y «A 3 gemas de la plata». */
+  avance?: number | null
+  linea?: string | null
+  /** (V110c) «TU MEDALLA DE ROMA» / «MEDALLA DE ROMA». */
+  etiqueta?: string
+  /** (V110c) «NUEVA» o «HA SUBIDO» cuando la medalla se movió en lo que cuenta el resumen. */
+  movimiento?: string | null
   /** `null` = aún no hay ninguna: sale en gris. */
   grado: GradoDeSello | null
   /** «Tu medalla de Roma sube a oro» / «Has conseguido el oro en este viaje». */
@@ -77,6 +95,14 @@ export interface DatosDelCuerpo {
   /** Una línea en rosa (el aviso de «lo que te queda por reclamar»). */
   pendiente?: string | null
   secretos?: string | null
+  /** (V110c, Design C) La foto grande de arriba del resumen del viaje (el título encima y las cifras sobre ella). `foto` null = el degradado. */
+  portada?: { foto: string | null; cifras: { n: string; l: string }[] } | null
+  /** (V110c, Design A/B) Las cifras del día, bajo las fotos. */
+  cifras?: { n: string; l: string }[]
+  /** (V110c) Lo que va encima de la lista («LO QUE HAS GANADO HOY», «TODO LO QUE TE LLEVAS»). */
+  tituloDeFilas?: string | null
+  /** (V110c, Design B) Un día flojo: la gema grande en el centro y la tarjeta «Mañana». */
+  flojo?: { dibujo: ReactNode; texto: string; manana: string | null } | null
   compartir?: BotonDeResumen | null
   granate?: BotonDeResumen | null
   enlaces: BotonDeResumen[]
@@ -100,22 +126,6 @@ export interface DatosDelCuerpo {
     /** «Te quedan 4 sorpresas por reclamar» + «Hasta el 13 de diciembre»; sin sorpresas, null. */
     sorpresas: { titulo: string; detalle: string | null; alTocar: () => void } | null
   } | null
-}
-
-/** El ancho de un elemento (para llenar el ancho de la tira). */
-function useAncho(): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement | null>(null)
-  const [ancho, setAncho] = useState(0)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    setAncho(el.clientWidth)
-    if (typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(() => setAncho(el.clientWidth))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return [ref, ancho]
 }
 
 /** Cuántas miniaturas caben en una fila de `ancho` px: todas si caben; si no, las que caben menos una, que es el «+N» (se conserva para las pruebas). */
@@ -160,65 +170,42 @@ function FilaDeMiniaturas({ items }: { items: Miniatura[] }): ReactNode {
   )
 }
 
-/** La tira de las fotos: cinco huecos iguales; si hay más de cinco, cuatro fotos y el «+N». */
-function TiraDeFotos({ urls, total, alTocar }: { urls: string[]; total: number; alTocar?: () => void }): ReactNode {
-  const [ref] = useAncho()
-  const hay = Math.max(total, urls.length)
-  const ver = hay <= 5 ? urls.length : Math.min(4, urls.length)
-  const mas = hay - ver
-  const hueco: CSSProperties = { flex: 1, minWidth: 0, aspectRatio: '1 / 1', borderRadius: 16, boxShadow: '0 8px 14px -8px rgba(28,34,48,.55)', border: '2px solid #FFFDF8', boxSizing: 'border-box' }
-  const contenido = (
-    <>
-      {urls.slice(0, ver).map((u, i) => (
-        <span key={i} style={{ ...hueco, background: `center/cover url(${u}) #E6DCC8` }} />
-      ))}
-      {mas > 0 && <span data-resumen-fotos-mas style={{ ...hueco, background: '#1C2230', color: '#F3D88F', boxShadow: '0 8px 14px -8px rgba(28,34,48,.55), inset 0 0 0 1.5px rgba(243,213,154,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `400 24px/1 ${SERIF}` }}>{`+${mas}`}</span>}
-    </>
-  )
-  const estilo: CSSProperties = { flex: 'none', display: 'flex', alignItems: 'center', gap: 8, width: '100%' }
-  return alTocar ? (
-    <div ref={ref} style={{ flex: 'none', width: '100%' }}>
-      <button type="button" data-resumen-fotos data-abrir-album-del-viaje aria-label="Abrir el álbum del viaje" onClick={alTocar} style={{ ...estilo, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}>
-        {contenido}
-      </button>
-    </div>
-  ) : (
-    <div ref={ref} data-resumen-fotos style={estilo}>
-      {contenido}
-    </div>
+const ENLACE: CSSProperties = { flex: 'none', border: 'none', background: 'transparent', textAlign: 'center', font: "600 13px 'Geist'", color: '#8E6820', textDecoration: 'underline', cursor: 'pointer', minHeight: 44 }
+
+const TINTA_BARRA = 'rgba(28,34,48,.1)'
+const ORO_BARRA = 'linear-gradient(90deg,#E8C27A,#B58A2E)'
+const TARJETA_BLANCA: CSSProperties = { flex: 'none', borderRadius: 22, background: '#FFFDF8', boxShadow: '0 12px 22px -18px rgba(28,34,48,.5), inset 0 0 0 1px rgba(181,138,46,.28)' }
+const MONO: CSSProperties = { font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase' }
+
+function Barra({ valor, color = ORO_BARRA }: { valor: number; color?: string }): ReactNode {
+  return (
+    <span aria-hidden="true" style={{ display: 'block', height: 4, borderRadius: 4, background: TINTA_BARRA, overflow: 'hidden' }}>
+      <span style={{ display: 'block', height: '100%', width: `${Math.round(Math.max(0, Math.min(1, valor)) * 100)}%`, borderRadius: 4, background: color }} />
+    </span>
   )
 }
 
-/** La tarjeta oscura de la medalla (Design R1): «TU MEDALLA», la medalla grande con su luz, y su frase en oro. */
-function TarjetaDeMedalla({ m, grande }: { m: MedallaDelResumen; grande: boolean }): ReactNode {
+/** (V110c, Design A y C) La tarjeta clara de la medalla del destino: el dibujo, «TU MEDALLA DE ROMA», el grado grande, su barra y «A 3 gemas de la plata». En gris si aún no hay ninguna. */
+function TarjetaDeMedalla({ m }: { m: MedallaDelResumen }): ReactNode {
   const gris = m.grado === null
-  const tam = grande ? 150 : 72
+  const nombre = gris ? 'Aún sin medalla' : (m.nombreGrado ?? m.grado!.charAt(0).toUpperCase() + m.grado!.slice(1))
   const cuerpo = (
     <>
-      {grande && (
-        <>
-          <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: -30, marginLeft: -170, width: 340, height: 340, borderRadius: '50%', background: 'conic-gradient(from 0deg,rgba(243,213,154,0),rgba(243,213,154,.22),rgba(243,213,154,0) 16%,rgba(243,213,154,.18) 34%,rgba(243,213,154,0) 50%,rgba(243,213,154,.22) 66%,rgba(243,213,154,0) 84%,rgba(243,213,154,.18))', WebkitMask: 'radial-gradient(circle,transparent 22%,#000 23%,transparent 70%)', mask: 'radial-gradient(circle,transparent 22%,#000 23%,transparent 70%)', animation: 'moRays 50s linear infinite' }} />
-          {[[12, 18], [86, 14], [22, 62], [78, 58], [8, 40], [92, 38], [34, 10], [66, 8]].map(([x, y], i) => (
-            <span key={i} aria-hidden="true" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: i % 2 ? 3 : 2, height: i % 2 ? 3 : 2, borderRadius: '50%', background: '#FFF1C8', boxShadow: '0 0 6px 1px rgba(255,241,200,.8)', animation: `moTw 2.8s ease-in-out ${(i * 0.4).toFixed(1)}s infinite` }} />
-          ))}
-          <span style={{ position: 'relative', font: "600 10px 'Geist Mono',monospace", letterSpacing: '.22em', color: '#F3D59A' }}>TU MEDALLA</span>
-        </>
-      )}
-      <span style={{ position: 'relative', display: 'block', width: tam, height: tam, margin: grande ? '-2px 0 -4px' : 0, flex: 'none' }}>
-        {grande && !gris && <span aria-hidden="true" style={{ position: 'absolute', inset: -10, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.55),rgba(243,213,154,0) 66%)', animation: 'moGlow 3.4s ease-in-out infinite' }} />}
-        <span style={{ position: 'relative', display: 'block', filter: 'drop-shadow(0 12px 16px rgba(0,0,0,.55))' }}>
-          <Sello id={m.id} grado={(m.grado ?? 'bronce') as GradoDeSello} tam={tam} apagado={gris} animado={false} etiqueta={false} />
-        </span>
+      <span style={{ flex: 'none', display: 'block', width: 60, height: 60, filter: 'drop-shadow(0 6px 8px rgba(28,34,48,.3))' }}>
+        <Sello id={m.id} grado={(m.grado ?? 'bronce') as GradoDeSello} tam={60} apagado={gris} animado={false} etiqueta={false} />
       </span>
-      <span style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 3, alignItems: grande ? 'center' : 'flex-start', textAlign: grande ? 'center' : 'left', minWidth: 0 }}>
-        <span data-resumen-frase-medalla style={{ font: `400 ${grande ? 27 : 20}px/1.1 ${SERIF}`, textWrap: 'balance' as never, ...(gris ? { color: 'rgba(243,213,154,.7)' } : { background: 'linear-gradient(180deg,#FFF6D8,#E8C27A 70%,#C99A44)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }) }}>{m.texto}</span>
-        {m.texto2 && <span data-resumen-frase2-medalla style={{ font: "500 12.5px/1.35 'Geist'", color: 'rgba(243,213,154,.8)' }}>{m.texto2}</span>}
+      <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3, textAlign: 'left' }}>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ ...MONO, color: '#8A6A2C' }}>{m.etiqueta ?? 'Tu medalla'}</span>
+          {m.movimiento && <span data-resumen-movimiento-medalla style={{ ...MONO, fontSize: 8.5, color: '#4A3510', background: 'linear-gradient(135deg,#F3D88F,#D4A94A)', borderRadius: 999, padding: '2px 7px' }}>{m.movimiento}</span>}
+        </span>
+        <span data-resumen-frase-medalla style={{ font: `400 26px/1.05 ${SERIF}`, color: gris ? 'rgba(28,34,48,.55)' : '#1C2230' }}>{nombre}</span>
+        {m.avance != null && !gris && <Barra valor={m.avance} />}
+        {m.linea && <span data-resumen-frase2-medalla style={{ font: "500 12px/1.3 'Geist'", color: 'rgba(28,34,48,.62)' }}>{m.linea}</span>}
       </span>
     </>
   )
-  const caja: CSSProperties = grande
-    ? { flex: 'none', position: 'relative', overflow: 'hidden', borderRadius: 30, background: 'radial-gradient(120% 110% at 50% 0%,#3A3F66 0%,#232846 48%,#14182A 100%)', padding: '16px 16px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, boxShadow: '0 22px 32px -22px rgba(20,24,42,.9),inset 0 0 0 1.5px rgba(243,213,154,.4)', animation: 'moIn .7s .1s both', textAlign: 'center' }
-    : { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 22, background: 'linear-gradient(135deg,#232A3C,#1C2230)', boxShadow: '0 14px 22px -16px rgba(28,34,48,.8)', animation: 'moIn .7s .1s both' }
+  const caja: CSSProperties = { ...TARJETA_BLANCA, display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', animation: 'moIn .7s .1s both' }
   return m.alTocar ? (
     <button type="button" data-resumen-medalla onClick={m.alTocar} style={{ ...caja, border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', width: '100%' }}>
       {cuerpo}
@@ -230,7 +217,153 @@ function TarjetaDeMedalla({ m, grande }: { m: MedallaDelResumen; grande: boolean
   )
 }
 
-const ENLACE: CSSProperties = { flex: 'none', border: 'none', background: 'transparent', textAlign: 'center', font: "600 13px 'Geist'", color: '#8E6820', textDecoration: 'underline', cursor: 'pointer', minHeight: 44 }
+/** (V110c, Design A y C) El mosaico de las fotos: una grande y cuatro pequeñas, la última con «+N» si hay más; con menos fotos, se reparte el hueco. Si toca, abre el álbum. */
+function MosaicoDeFotos({ urls, total, alTocar }: { urls: string[]; total: number; alTocar?: () => void }): ReactNode {
+  const hay = Math.max(total, urls.length)
+  const n = Math.min(urls.length, 5)
+  const hueco = (extra: CSSProperties): CSSProperties => ({ borderRadius: 16, boxShadow: '0 8px 14px -10px rgba(28,34,48,.55)', border: '2px solid #FFFDF8', boxSizing: 'border-box', minWidth: 0, minHeight: 0, ...extra })
+  const celda = (i: number, extra: CSSProperties) => <span key={i} style={hueco({ background: `center/cover url(${urls[i]}) #E6DCC8`, ...extra })} />
+  // Si hay más fotos que huecos, la última celda es el «+N» (tapa una foto): las que no se ven son todas menos las n-1 visibles.
+  const mas = hay > n ? hay - (n - 1) : 0
+  const masCelda = (i: number, extra: CSSProperties) => (
+    <span key={i} data-resumen-fotos-mas style={hueco({ background: `linear-gradient(rgba(28,34,48,.62),rgba(28,34,48,.62)), center/cover url(${urls[i]}) #1C2230`, color: '#F3D88F', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `400 24px/1 ${SERIF}`, ...extra })}>{`+${mas}`}</span>
+  )
+  const celdas: ReactNode[] = []
+  let filas = '1fr 1fr'
+  let columnas = 'repeat(4,1fr)'
+  let alto = 'auto'
+  if (n === 1) {
+    columnas = '1fr'
+    filas = '1fr'
+    alto = '150px'
+    celdas.push(celda(0, {}))
+  } else if (n === 2) {
+    columnas = '1fr 1fr'
+    filas = '1fr'
+    alto = '130px'
+    celdas.push(celda(0, {}), celda(1, {}))
+  } else if (n === 3) {
+    celdas.push(celda(0, { gridColumn: 'span 2', gridRow: 'span 2' }), celda(1, { gridColumn: 'span 2' }), celda(2, { gridColumn: 'span 2' }))
+  } else if (n === 4) {
+    celdas.push(celda(0, { gridColumn: 'span 2', gridRow: 'span 2' }), celda(1, { gridColumn: 'span 2' }), celda(2, {}), mas > 0 ? masCelda(3, {}) : celda(3, {}))
+  } else {
+    celdas.push(celda(0, { gridColumn: 'span 2', gridRow: 'span 2' }), celda(1, {}), celda(2, {}), celda(3, {}), mas > 0 ? masCelda(4, {}) : celda(4, {}))
+  }
+  const estilo: CSSProperties = { flex: 'none', display: 'grid', gridTemplateColumns: columnas, gridTemplateRows: filas, gap: 6, width: '100%', ...(alto === 'auto' ? { aspectRatio: '2 / 1' } : { height: alto }) }
+  return alTocar ? (
+    <button type="button" data-resumen-fotos data-abrir-album-del-viaje aria-label="Abrir el álbum del viaje" onClick={alTocar} style={{ ...estilo, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}>
+      {celdas}
+    </button>
+  ) : (
+    <div data-resumen-fotos style={estilo}>
+      {celdas}
+    </div>
+  )
+}
+
+/** (V110c) Las cifras: tarjetitas claras con el número grande y su nombre en mayúsculas. En la portada del viaje (`sobre`), con sombra para que floten sobre la foto. */
+function CifrasDelResumen({ cifras, sobre = false }: { cifras: { n: string; l: string }[]; sobre?: boolean }): ReactNode {
+  return (
+    <div data-cifras-del-viaje data-cifras-del-resumen style={{ flex: 'none', display: 'flex', gap: 8 }}>
+      {cifras.map((c) => (
+        <div key={c.l} style={{ flex: 1, minWidth: 0, borderRadius: 20, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', boxShadow: sobre ? '0 12px 18px -12px rgba(28,34,48,.6)' : '0 8px 14px -12px rgba(28,34,48,.4)', padding: '9px 2px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+          <span style={{ font: `400 28px/1 ${SERIF}` }}>{c.n}</span>
+          <span style={{ ...MONO, fontSize: 8.5, color: '#8A6A2C', letterSpacing: '.12em' }}>{c.l}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Titulo({ texto }: { texto: string }): ReactNode {
+  return <span style={{ font: "700 14.5px/1.2 'Geist'", padding: '0 2px' }}>{texto}</span>
+}
+
+/** (V110c) Una fila de la lista de lo ganado, con la forma de su tipo (Design A y C). */
+function BloqueDeFila({ f, i }: { f: FilaDeResumen; i: number }): ReactNode {
+  const aparece: CSSProperties = { animation: `moUp .5s ${(0.2 + i * 0.08).toFixed(2)}s ease both` }
+  if (f.clave === 'maravilla') {
+    return (
+      <div data-fila-resumen={f.clave} style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 'none', ...aparece }}>
+        {f.items.map((m) => (
+          <div key={m.clave} data-miniatura data-bloque-maravilla {...m.datos} style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, background: 'radial-gradient(120% 90% at 50% 0%,#2A3150 0%,#161B30 60%,#0E1222 100%)', boxShadow: '0 20px 30px -22px rgba(14,18,34,.95), inset 0 0 0 1.5px rgba(243,213,154,.32)', padding: '16px 16px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            {[[14, 20], [84, 14], [24, 64], [80, 60], [8, 42], [92, 40]].map(([x, y], k) => (
+              <span key={k} aria-hidden="true" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: k % 2 ? 3 : 2, height: k % 2 ? 3 : 2, borderRadius: '50%', background: '#FFF1C8', boxShadow: '0 0 6px 1px rgba(255,241,200,.7)', opacity: 0.7 }} />
+            ))}
+            <span style={{ position: 'relative', ...MONO, fontSize: 10, color: '#F3D59A', letterSpacing: '.22em' }}>Maravilla del mundo</span>
+            <span style={{ position: 'relative', display: 'flex', justifyContent: 'center', padding: '6px 0' }}>{m.dibujo}</span>
+            <span style={{ position: 'relative', font: `400 30px/1 ${SERIF}`, color: '#FFFDF8' }}>{m.pie}</span>
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (f.dorados) {
+    const d = f.dorados
+    return (
+      <div data-fila-resumen={f.clave} data-tarjeta-dorados style={{ ...TARJETA_BLANCA, display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', ...aparece }}>
+        <SimboloDorado simbolo={d.simbolo} tam={76} encendidos={d.n} />
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ ...MONO, color: '#8A6A2C' }}>{d.ojo}</span>
+            {d.hoy && <span data-dorados-hoy style={{ font: "700 10.5px 'Geist'", color: '#4A3510', background: 'linear-gradient(135deg,#F3D88F,#D4A94A)', borderRadius: 999, padding: '3px 9px' }}>{d.hoy}</span>}
+          </span>
+          <span style={{ font: `400 26px/1.05 ${SERIF}` }}>{`${d.n} de ${d.total} escudos`}</span>
+          <span aria-hidden="true" style={{ display: 'flex', gap: 4 }}>
+            {Array.from({ length: d.total }, (_, k) => <span key={k} style={{ flex: 1, height: 4, borderRadius: 4, background: k < d.n ? ORO_BARRA : TINTA_BARRA }} />)}
+          </span>
+          <span style={{ font: "500 11.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{d.falta}</span>
+        </span>
+      </div>
+    )
+  }
+  if (f.clave === 'pedazo') {
+    return (
+      <div data-fila-resumen={f.clave} style={{ ...TARJETA_BLANCA, display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 14px 14px', ...aparece }}>
+        <Titulo texto="Gemas" />
+        {f.items.map((m) => (
+          <span key={m.clave} data-miniatura {...m.datos} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ flex: 'none', display: 'flex', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>{m.chico ?? m.dibujo}</span>
+            <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ font: "700 14px/1.2 'Geist'" }}>{m.titulo ?? m.pie}</span>
+                {m.hoy != null && m.hoy > 0 && <span data-gemas-hoy style={{ font: "700 10.5px 'Geist'", color: '#fff', background: 'oklch(0.52 0.12 155)', borderRadius: 999, padding: '3px 8px', whiteSpace: 'nowrap' }}>{`+${m.hoy} ${m.hoyEn ?? 'hoy'}`}</span>}
+                {m.barra && <span style={{ marginLeft: 'auto', font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)', whiteSpace: 'nowrap' }}>{`${m.barra.n} de ${m.barra.total}`}</span>}
+              </span>
+              {m.barra && <Barra valor={m.barra.total ? m.barra.n / m.barra.total : 0} color={m.barra.completa ? 'oklch(0.55 0.1 150)' : ORO_BARRA} />}
+            </span>
+          </span>
+        ))}
+      </div>
+    )
+  }
+  if (f.clave === 'emblema') {
+    return (
+      <div data-fila-resumen={f.clave} style={{ ...TARJETA_BLANCA, display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 12px', ...aparece }}>
+        <Titulo texto={f.etiqueta} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {f.items.map((m) => {
+            const cuerpo = (
+              <>
+                <span style={{ display: 'flex', width: LADO, height: LADO, alignItems: 'center', justifyContent: 'center' }}>{m.dibujo}</span>
+                {m.pie && <span style={{ font: "600 11.5px/1.2 'Geist'", textAlign: 'center' }}>{m.pie}</span>}
+              </>
+            )
+            const caja: CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '12px 6px 10px', borderRadius: 18, background: '#FBF3E2', border: 'none', color: 'inherit', font: 'inherit' }
+            return m.alTocar ? <button key={m.clave} type="button" data-miniatura {...m.datos} onClick={m.alTocar} style={{ ...caja, cursor: 'pointer' }}>{cuerpo}</button> : <span key={m.clave} data-miniatura {...m.datos} style={caja}>{cuerpo}</span>
+          })}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div data-fila-resumen={f.clave} style={{ ...TARJETA_BLANCA, display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 12px 14px', ...aparece }}>
+      <Titulo texto={f.etiqueta} />
+      {f.items.length > 0 && <FilaDeMiniaturas items={f.items} />}
+    </div>
+  )
+}
+
 
 const AVISO_DE_UBICACION = 'Los logros se ganan estando allí: activa la ubicación o haz una foto en cada sitio.'
 
@@ -309,45 +442,71 @@ function ResumenSinLogros(d: DatosDelCuerpo & { vacio: NonNullable<DatosDelCuerp
 
 export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
   if (d.vacio) return <ResumenSinLogros {...d} vacio={d.vacio} />
-  const cuenta = (n: number) => Math.max(1, Math.round(n * d.progreso))
+  const portada = d.portada ?? null
+  const hayFotos = d.fotos.length > 0
   return (
     <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', background: '#FBF3E2', fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, paddingTop: 'env(safe-area-inset-top,0px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '14px 18px 6px' }}>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <span data-resumen-ojo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#6F4E37', textTransform: 'uppercase' }}>{d.ojo}</span>
-            <span data-resumen-titulo style={{ font: `400 30px/1.05 ${SERIF}`, textWrap: 'balance' as never }}>{d.titulo}</span>
-          </span>
-          <CruzDeHoja onCerrar={d.alCerrar} enLinea />
-        </div>
-        {/* (V86d) Lo de en medio se desliza; el pie (los botones) va FUERA de lo que se desliza, pegado al borde de abajo: ya no tapa ninguna tarjeta. */}
-        <div data-resumen-cuerpo style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {d.medallas.map((m, i) => (
-          <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} grande={i === 0} />
-        ))}
-        {d.fotos.length > 0 && <TiraDeFotos urls={d.fotos} total={d.fotosTotal ?? d.fotos.length} alTocar={d.alTocarFotos} />}
-        {d.sinNada && <span data-resumen-sin-nada style={{ flex: 'none', textAlign: 'center', font: "500 14px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>{d.sinNada}</span>}
-        {d.extra}
-        {d.filas.length > 0 && (
-          <div data-resumen-filas style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {d.filas.map((f, i) => (
-              <div key={f.clave} data-fila-resumen={f.clave} style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 12px 14px', borderRadius: 24, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)', boxShadow: '0 14px 22px -18px rgba(28,34,48,.45)', animation: `moUp .5s ${(0.2 + i * 0.08).toFixed(2)}s ease both` }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span data-fila-numero style={{ minWidth: 34, height: 34, borderRadius: '50%', background: '#1C2230', color: '#F3D88F', boxShadow: '0 0 0 2px #FBF3E2, 0 0 0 3.5px #B58A2E', display: 'flex', alignItems: 'center', justifyContent: 'center', font: `400 20px/1 ${SERIF}`, padding: '0 6px', boxSizing: 'border-box' }}>{cuenta(f.n)}</span>
-                  <span style={{ font: "700 14.5px/1.2 'Geist'" }}>{f.etiqueta}</span>
-                </span>
-                {f.items.length > 0 && <FilaDeMiniaturas items={f.items} />}
-              </div>
-            ))}
+      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, paddingTop: portada ? 0 : 'env(safe-area-inset-top,0px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {!portada && (
+          <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '14px 18px 6px' }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <span data-resumen-titulo style={{ font: `400 32px/1.05 ${SERIF}`, textWrap: 'balance' as never }}>{d.titulo}</span>
+              <span data-resumen-ojo style={{ font: "600 12.5px 'Geist'", color: '#9A7228' }}>{d.ojo}</span>
+            </span>
+            <CruzDeHoja onCerrar={d.alCerrar} enLinea />
           </div>
         )}
-        <div style={{ flex: 1 }} />
-        {d.pendiente && <span style={{ flex: 'none', textAlign: 'center', font: "600 13.5px 'Geist'", color: 'oklch(0.55 0.17 5)' }}>{d.pendiente}</span>}
-        {d.secretos && <span data-secretos="" data-resumen-secretos style={{ flex: 'none', textAlign: 'center', font: `italic 400 18px/1.3 ${SERIF}`, color: '#6F4E37', paddingBottom: 6, textWrap: 'balance' as never }}>{d.secretos}</span>}
+        {/* (V86d) Lo de en medio se desliza; el pie (los botones) va FUERA de lo que se desliza, pegado al borde de abajo: ya no tapa ninguna tarjeta. */}
+        <div data-resumen-cuerpo style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: portada ? '0 0 12px' : '6px 18px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {portada && (
+            <div data-resumen-portada={portada.foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 236, background: portada.foto ? `center/cover url(${portada.foto})` : 'linear-gradient(160deg,#D8C09A,#7A5A3A)', marginBottom: 34 }}>
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 36%,rgba(0,0,0,.6))' }} />
+              <span style={{ position: 'absolute', left: 18, right: 18, bottom: 54, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <span data-resumen-ojo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F', textTransform: 'uppercase' }}>{d.ojo}</span>
+                <span data-resumen-titulo style={{ font: `400 34px/1.02 ${SERIF}`, color: '#FFFDF8', textWrap: 'balance' as never }}>{d.titulo}</span>
+              </span>
+              {portada.cifras.length > 0 && (
+                <span style={{ position: 'absolute', left: 14, right: 14, bottom: -34 }}>
+                  <CifrasDelResumen cifras={portada.cifras} sobre />
+                </span>
+              )}
+            </div>
+          )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: portada ? '0 18px' : 0 }}>
+            {!d.flojo && !portada && d.medallas.map((m, i) => <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} />)}
+            {hayFotos && <MosaicoDeFotos urls={d.fotos} total={d.fotosTotal ?? d.fotos.length} alTocar={d.alTocarFotos} />}
+            {d.flojo && (
+              <div data-resumen-flojo style={{ ...TARJETA_BLANCA, flex: 'none', minHeight: 250, borderRadius: 28, background: 'radial-gradient(90% 80% at 50% 38%,#FFF6DA,#F2E2B8 70%,#EBD9A6)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, padding: '18px 10px 14px' }}>
+                {d.flojo.dibujo}
+                <span data-resumen-gema-grande style={{ ...MONO, color: '#8A6A2C', letterSpacing: '.18em' }}>{d.flojo.texto}</span>
+              </div>
+            )}
+            {d.cifras && d.cifras.length > 0 && <CifrasDelResumen cifras={d.cifras} />}
+            {d.flojo && d.flojo.manana && (
+              <div data-resumen-manana style={{ ...TARJETA_BLANCA, padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
+                <span style={{ ...MONO, color: '#8A6A2C' }}>Mañana</span>
+                <span style={{ font: `italic 400 24px/1.2 ${SERIF}`, textWrap: 'balance' as never }}>{d.flojo.manana}</span>
+              </div>
+            )}
+            {portada && d.medallas.map((m, i) => <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} />)}
+            {d.sinNada && <span data-resumen-sin-nada style={{ flex: 'none', textAlign: 'center', font: "500 14px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>{d.sinNada}</span>}
+            {d.extra}
+            {d.filas.length > 0 && !d.flojo && (
+              <div data-resumen-filas style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {d.tituloDeFilas && <span data-resumen-titulo-de-filas style={{ ...MONO, color: '#9A7228', padding: '6px 2px 0' }}>{d.tituloDeFilas}</span>}
+                {d.filas.map((f, i) => <BloqueDeFila key={f.clave} f={f} i={i} />)}
+              </div>
+            )}
+            <div style={{ flex: 1 }} />
+            {d.pendiente && <span style={{ flex: 'none', textAlign: 'center', font: "600 13.5px 'Geist'", color: 'oklch(0.55 0.17 5)' }}>{d.pendiente}</span>}
+            {d.secretos && <span data-secretos="" data-resumen-secretos style={{ flex: 'none', textAlign: 'center', font: `italic 400 19px/1.3 ${SERIF}`, color: '#6F4E37', paddingBottom: 6, textWrap: 'balance' as never }}>{d.secretos}</span>}
+          </div>
         </div>
+        {portada && <CruzDeHoja onCerrar={d.alCerrar} sobreFoto estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />}
         <div data-resumen-pie style={{ flex: 'none', padding: '8px 18px calc(env(safe-area-inset-bottom,0px) + 8px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', gap: 6 }}>
           {d.compartir && (
-            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+            <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
               {d.compartir.texto}
             </button>
           )}
