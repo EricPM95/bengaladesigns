@@ -487,7 +487,7 @@ export async function adaptacionAlVuelo(route: Route, reservations: Reservation[
 
 const propuestasGuardadas = new Map<string, { cuando: number; promesa: Promise<PropuestaDeVuelos | null> }>()
 function propuestaDeVuelosGuardada(route: Route, reservations: Reservation[]): Promise<PropuestaDeVuelos | null> {
-  const clave = JSON.stringify([route.id, route.arrivalFlightTime, route.departureFlightTime, route.arrivalPointId, route.days.map((day) => firmaDelDia(day)), reservasParaMotor(reservations)])
+  const clave = JSON.stringify([route.id, route.accommodationZone ?? null, route.arrivalFlightTime, route.departureFlightTime, route.arrivalPointId, route.departurePointId ?? null, route.days.map((day) => firmaDelDia(day)), reservasParaMotor(reservations)])
   const ahora = Date.now()
   for (const [k, v] of propuestasGuardadas) if (ahora - v.cuando > VIDA_MS) propuestasGuardadas.delete(k)
   const ya = propuestasGuardadas.get(clave)

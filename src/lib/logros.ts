@@ -3,6 +3,7 @@ import { conLimite } from './cargaSegura'
 import { supabase } from './supabaseClient'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
 import { geo, marcarSiEsSimulada, posicionSimulada } from './ubicacionDelMovil'
+import { apartarLogrosDeViajero } from './logrosDeViajero'
 
 /**
  * LOS LOGROS EN LA APP (Tanda 8A: solo el cerebro; las pantallas llegan en la 8b y la 8c). Todo detrás de un interruptor, apagado en producción: con él apagado
@@ -192,6 +193,22 @@ function conElIdDelServidor(ruta: string, cuerpo: unknown): { ruta: string; cuer
   return { ruta: nuevaRuta, cuerpo: nuevo ? { ...(cuerpo as object), trip_id: nuevo } : cuerpo }
 }
 
+/**
+ * (V110a) Lo de viajero (país, destino y continente nuevos, «Primera parada», capitales…) no sale durante el viaje: se aparta aquí, en el único sitio por donde pasan las respuestas de logros, y se enseña al final del viaje
+ * (`lib/logrosDeViajero.ts`). El viaje es el de la petición (`trip_id`, el del móvil) o, sin él, el abierto. Consultas a Supabase: ninguna.
+ */
+async function sinLoDeViajero<T>(respuesta: T | null, cuerpoPedido: unknown, rutaPedida: string): Promise<T | null> {
+  const r = respuesta as { nuevos?: unknown } | null
+  if (!r || !Array.isArray(r.nuevos) || r.nuevos.length === 0) return respuesta
+  let viaje: unknown = (cuerpoPedido as { trip_id?: unknown } | null | undefined)?.trip_id
+  if (typeof viaje !== 'string') {
+    const deLaRuta = /[?&]trip_id=([^&]+)/.exec(rutaPedida)
+    viaje = deLaRuta ? decodeURIComponent(deLaRuta[1]) : null
+  }
+  if (typeof viaje !== 'string') viaje = (await import('../store/useRouteStore')).useRouteStore.getState().route?.id ?? null
+  return apartarLogrosDeViajero(r as { nuevos: never[] }, viaje as string | null) as unknown as T
+}
+
 export async function llamar<T = unknown>(rutaPedida: string, opcionesPedidas: { metodo?: string; cuerpo?: unknown } = {}): Promise<T | null> {
   // (V101) Lo que lleve una ubicación simulada lo dice; el servidor decide si la admite.
   const traducida = conElIdDelServidor(rutaPedida, marcarSiEsSimulada(opcionesPedidas.cuerpo))
@@ -202,14 +219,14 @@ export async function llamar<T = unknown>(rutaPedida: string, opcionesPedidas: {
     const w = window as unknown as { __llamadasDemo?: { ruta: string; cuerpo: unknown }[]; __servidorDemo?: (r: string, o: unknown) => unknown }
     w.__llamadasDemo?.push({ ruta, cuerpo: opciones.cuerpo ?? null })
     const propia = w.__servidorDemo?.(ruta, opciones)
-    if (propia !== undefined) return propia as T | null
+    if (propia !== undefined) return await sinLoDeViajero(propia as T | null, opcionesPedidas.cuerpo, rutaPedida)
     const demo = await import('./logrosDemo')
     // Solo desarrollo (Tanda 10N3): `window.__retrasoDemo = { '/api/logros/perfil': 3000 }` retrasa la respuesta de esa ruta, para ver cómo se ve el Perfil mientras llegan los datos.
     const retraso = (window as unknown as { __retrasoDemo?: Record<string, number> }).__retrasoDemo?.[ruta]
     if (retraso) await new Promise((r) => setTimeout(r, retraso))
     // Solo desarrollo (V99): `window.__falloDemo = { ruta: true }` hace que guardar en esa ruta falle, para ver que la pantalla vuelve atras.
     if ((window as unknown as { __falloDemo?: Record<string, boolean> }).__falloDemo?.[ruta]) return null
-    return (await demo.responder(ruta, opciones)) as T | null
+    return await sinLoDeViajero((await demo.responder(ruta, opciones)) as T | null, opcionesPedidas.cuerpo, rutaPedida)
   }
   try {
     const cab = await cabeceras()
@@ -219,7 +236,7 @@ export async function llamar<T = unknown>(rutaPedida: string, opcionesPedidas: {
     try {
       const r = await fetch(ruta, { method: opciones.metodo ?? (opciones.cuerpo ? 'POST' : 'GET'), headers: cab, body: opciones.cuerpo ? JSON.stringify(opciones.cuerpo) : undefined, signal: control.signal })
       if (!r.ok) return null
-      return (await r.json()) as T
+      return await sinLoDeViajero((await r.json()) as T, opcionesPedidas.cuerpo, rutaPedida)
     } finally {
       window.clearTimeout(tope)
     }

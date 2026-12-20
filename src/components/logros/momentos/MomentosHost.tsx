@@ -14,6 +14,11 @@ import { abrirElResumenDeUnDia, claveDelResumen, diaCompleto, diaPendienteDeResu
 import { CLAVE_DEL_CIERRE, sinVerDelDia } from '../../../lib/cierreDelDia'
 import { yaDicho } from '../../../lib/avisosUnaVez'
 import { useEliminarViaje } from '../../../lib/eliminarViaje'
+import { resumenSePrepara } from '../../../lib/cierreDelViaje'
+import { viajesConPendientes } from '../../../lib/logrosDeViajero'
+import { resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
+import { viajeAcabado } from '../../../../shared/logros/kilometros.js'
+import { todayIso } from '../../../lib/dateRange'
 import { useMomentosUI } from './useMomentosUI'
 
 /**
@@ -33,6 +38,7 @@ const HojaLogros = lazyReintentable(() => import('./HojaLogros'))
 const PrimerDia = lazyReintentable(() => import('./PrimerDia'))
 const DestinoNuevo = lazyReintentable(() => import('./DestinoNuevo'))
 const VueltaDelViaje = lazyReintentable(() => import('./VueltaDelViaje'))
+const LogrosDeViajero = lazyReintentable(() => import('./LogrosDeViajero'))
 
 export function MomentosHost() {
   if (!logrosActivos()) return null
@@ -67,6 +73,7 @@ function Encendido() {
   const primerDia = useMomentosUI((s) => s.primerDia)
   const destinosNuevos = useMomentosUI((s) => s.destinosNuevos !== null)
   const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
+  const logrosViajero = useMomentosUI((s) => s.logrosDeViajero)
   const ui = useMomentosUI
   // (V63 §5) Al cambiar de viaje (por ejemplo, al eliminar el que estaba abierto y pasar al siguiente) no se comprueba «el resumen que quedó sin enseñar»: eso es solo al abrir la app.
   const viajePrevio = useRef<string | null>(null)
@@ -155,12 +162,28 @@ function Encendido() {
     void import('./destinosNuevos').then((m) => m.comprobarDestinosNuevos())
   }, [cuenta.tipo])
 
+  // (V110a) «Tus logros de viajero»: si al abrir la app hay logros de viajero apartados de un viaje ya acabado cuyo resumen ya salió (la persona no llegó a ver la pantalla), sale UNA vez. Si el resumen aún no ha salido,
+  // sale DESPUÉS de él (lo abre `cierreDelViaje`). Solo con cuenta. Sin consultas: todo es del móvil.
+  const rutaParaLogros = useRouteStore((s) => s.route)
+  useEffect(() => {
+    if (cuenta.tipo !== 'cuenta' || !rutaParaLogros) return
+    const hoy = useRouteStore.getState().dev_simulated_today_iso ?? todayIso()
+    for (const id of viajesConPendientes()) {
+      const ruta = id === rutaParaLogros.id ? rutaParaLogros : useSyncStore.getState().savedTrips?.find((v) => v.route.id === id)?.route
+      if (ruta && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id))) {
+        ui.getState().abrirLogrosDeViajero(id)
+        break
+      }
+    }
+  }, [cuenta.tipo, rutaParaLogros, ui])
+
   const tocaResumenDia = useTurno('resumenDia', resumenDia)
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
   const tocaPrimerDia = useTurno('primerDia', primerDia)
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
+  const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)
 
   // (V99) En el `body`, como todas las pantallas encima de otra (el Perfil y las de logros ya van ahí): dentro de `#root` (que hace scroll) una pantalla fija puede quedarse DEBAJO del Perfil en Safari.
   return createPortal(
@@ -179,6 +202,7 @@ function Encendido() {
       {tocaHoja && <HojaLogros />}
       {tocaPrimerDia && <PrimerDia />}
       {tocaDestinoNuevo && <DestinoNuevo />}
+      {tocaLogrosViajero && logrosViajero && <LogrosDeViajero viaje={logrosViajero.viaje} />}
       {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
       <ExpHost />
       <AvisoDeFalloAlGuardar />

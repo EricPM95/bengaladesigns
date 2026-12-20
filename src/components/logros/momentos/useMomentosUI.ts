@@ -22,6 +22,10 @@ interface MomentosUI {
   /** (V59) De qué día es el resumen que se enseña (null = el de hoy) y si sale a la mañana siguiente («Tu día de ayer en Roma»). */
   resumenDe: { iso: string; manana: boolean } | null
   resumenViaje: boolean
+  /** (V110a) «Tus logros de viajero», al final del viaje y DESPUÉS del resumen: los logros de viajero que se apartaron durante el viaje (`lib/logrosDeViajero.ts`). null = no sale; {viaje} = el id del viaje (el del móvil). */
+  logrosDeViajero: { viaje: string } | null
+  abrirLogrosDeViajero: (viaje: string) => void
+  cerrarLogrosDeViajero: () => void
   /** (V86i) «La vuelta al mundo» al cerrar el viaje (Design LV1, LV2): los km de antes y lo que suma este viaje; sale justo antes del Resumen del viaje (null = no sale). */
   vueltaViaje: { antes: number; suma: number } | null
   abrirVueltaViaje: (v: { antes: number; suma: number }) => void
@@ -63,6 +67,9 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   resumenDia: false,
   resumenDe: null,
   resumenViaje: false,
+  logrosDeViajero: null,
+  abrirLogrosDeViajero: (viaje) => set((e) => (e.logrosDeViajero ? e : { logrosDeViajero: { viaje } })),
+  cerrarLogrosDeViajero: () => set({ logrosDeViajero: null }),
   vueltaViaje: null,
   abrirVueltaViaje: (v) => set({ vueltaViaje: v }),
   cerrarVueltaViaje: () => set({ vueltaViaje: null }),

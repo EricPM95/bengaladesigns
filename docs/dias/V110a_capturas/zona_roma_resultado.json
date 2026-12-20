@@ -1,0 +1,94 @@
+{
+ "vuelo|centro": {
+  "cambian": [
+   {
+    "dia": 1,
+    "nuevo": "17:25 Piazza Navona | 17:50 Panteón | 18:15 Fontana de Trevi | 18:45 Via Condotti | 19:00 Plaza de España | 19:20 Trinità dei Monti | 21:50 El Puente y el Castillo de Sant'Angelo (noche)"
+   },
+   {
+    "dia": 2,
+    "nuevo": "08:20 Desayuno romano | 08:50 Fuente del Tritón | 09:15 Via Veneto | 09:30 Porta Pinciana | 09:55 Galería Borghese | 12:10 Parque de Villa Borghese | 13:05 Parque de Villa Borghese | 13:25 Terraza del Pincio | 14:20 Museos Vaticanos y Capilla Sixtina | 17:30 Basílica de San Pedro | 18:50 Plaza de San Pedro | 21:30 Coliseo (noche) | 22:05 Foro Romano desde el Campidoglio (noche)"
+   },
+   {
+    "dia": 3,
+    "nuevo": "09:15 Coliseo | 10:35 Arco de Constantino | 10:45 Foro Romano y Palatino | 12:15 Plaza del Campidoglio | 12:50 Plaza Venecia | 13:05 Altar de la Patria | 15:00 Barrio Judío | 15:30 Fuente de las Tortugas | 15:40 Largo di Torre Argentina | 16:00 Elefantino de Bernini | 16:05 Iglesia de Santa Maria sopra Minerva | 16:20 Iglesia de San Luigi dei Francesi | 17:40 Iglesia del Gesù | 18:20 Castillo de Sant'Angelo | 19:00 Puente Sant'Angelo"
+   },
+   {
+    "dia": 4,
+    "nuevo": "09:00 Termas de Caracalla | 10:15 Circo Máximo | 10:40 Boca de la Verdad | 11:05 Jardín de los Naranjos | 11:35 Ojo de la Cerradura del Aventino"
+   }
+  ],
+  "llegada": {
+   "lista": "D1-centro-navona",
+   "nombre": "La ruta del centro a buen paso, desde Navona",
+   "util": 1045
+  },
+  "vuelta": {
+   "salir": null,
+   "hora": "17:30",
+   "texto": "{\"texto\":\"Aprovecha la mañana sin prisas: deja la maleta en la consigna o en tu alojamiento y sal con margen.\"}"
+  },
+  "dia1Hoy": "09:15 Museos Vaticanos y Capilla Sixtina | 12:25 Plaza de San Pedro | 13:00 Basílica de San Pedro | 15:25 Via della Conciliazione | 15:45 Castillo de "
+ },
+ "vuelo|plaza_de_espana": {
+  "cambian": [
+   {
+    "dia": 1,
+    "nuevo": "17:20 Plaza de España | 17:40 Trinità dei Monti | 18:05 Via del Corso | 18:15 Fontana de Trevi | 18:40 Panteón | 19:05 Piazza Navona | 21:45 El Puente y el Castillo de Sant'Angelo (noche)"
+   },
+   {
+    "dia": 2,
+    "nuevo": "08:20 Desayuno romano | 08:50 Fuente del Tritón | 09:15 Via Veneto | 09:30 Porta Pinciana | 09:55 Galería Borghese | 12:10 Parque de Villa Borghese | 13:05 Parque de Villa Borghese | 13:25 Terraza del Pincio | 15:45 Piazza del Popolo | 16:25 Santa Maria del Popolo | 17:15 Basílica de San Pedro | 18:40 Plaza de San Pedro | 19:20 Via della Conciliazione | 21:30 Coliseo (noche) | 22:05 Foro Romano desde el Campidoglio (noche)"
+   },
+   {
+    "dia": 3,
+    "nuevo": "09:15 Coliseo | 10:35 Arco de Constantino | 10:45 Foro Romano y Palatino | 12:15 Plaza del Campidoglio | 12:50 Plaza Venecia | 13:05 Altar de la Patria | 14:55 Barrio Judío | 16:00 Museos Vaticanos y Capilla Sixtina"
+   },
+   {
+    "dia": 4,
+    "nuevo": "09:00 Cúpula de San Pedro | 10:45 Castillo de Sant'Angelo | 11:15 Puente Sant'Angelo"
+   }
+  ],
+  "llegada": {
+   "lista": "D1-centro-espana",
+   "nombre": "La ruta del centro a buen paso, desde la Plaza de España",
+   "util": 1040
+  },
+  "vuelta": {
+   "salir": null,
+   "hora": "17:30",
+   "texto": "{\"texto\":\"Aprovecha la mañana sin prisas: deja la maleta en la consigna o en tu alojamiento y sal con margen.\"}"
+  },
+  "dia1Hoy": "09:15 Museos Vaticanos y Capilla Sixtina | 12:25 Plaza de San Pedro | 13:00 Basílica de San Pedro | 15:25 Via della Conciliazione | 15:45 Castillo de "
+ },
+ "sinvuelo|centro": {
+  "cambian": [
+   {
+    "dia": 1,
+    "nuevo": null
+   },
+   {
+    "dia": 2,
+    "nuevo": null
+   }
+  ],
+  "llegada": null,
+  "vuelta": null,
+  "dia1Hoy": "09:15 Museos Vaticanos y Capilla Sixtina | 12:25 Plaza de San Pedro | 13:00 Basílica de San Pedro | 15:25 Via della Conciliazione | 15:45 Castillo de "
+ },
+ "sinvuelo|plaza_de_espana": {
+  "cambian": [
+   {
+    "dia": 1,
+    "nuevo": null
+   },
+   {
+    "dia": 2,
+    "nuevo": null
+   }
+  ],
+  "llegada": null,
+  "vuelta": null,
+  "dia1Hoy": "09:15 Museos Vaticanos y Capilla Sixtina | 12:25 Plaza de San Pedro | 13:00 Basílica de San Pedro | 15:25 Via della Conciliazione | 15:45 Castillo de "
+ }
+}

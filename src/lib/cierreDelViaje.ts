@@ -8,6 +8,7 @@ import { viajesDelPerfil } from './viajesPerfil'
 import { todayIso } from './dateRange'
 import { kmAlCerrar } from './vueltaDelViaje'
 import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
+import { hayPendientes } from './logrosDeViajero'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -80,6 +81,8 @@ async function tenerListosLosDatos(tripId: string): Promise<void> {
 
 /** (V97d §6) Los viajes cuyo resumen se está preparando ahora mismo: aunque lo pidan dos piezas a la vez (HOY y el botón, o dos montajes de HOY), se abre UNA vez. */
 const enMarcha = new Set<string>()
+/** (V110a) ¿Se está preparando ahora mismo el resumen de este viaje? (Los logros de viajero esperan: salen DESPUÉS de él.) */
+export const resumenSePrepara = (tripId: string): boolean => enMarcha.has(tripId)
 
 function abrirCuandoEstenLosDatos(tripId: string): void {
   if (enMarcha.has(tripId)) return
@@ -99,6 +102,8 @@ function abrirElResumenConLoGanado(tripId?: string): void {
   if (useMomentosUI.getState().vueltaViaje) ui.pedir('vueltaViaje')
   if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
   ui.abrirResumenViaje()
+  // (V110a) Los logros de viajero apartados durante el viaje (y los que da el cierre: «Viajes», «Escapada», «La vuelta al mundo»…) salen en SU pantalla, DESPUÉS del resumen (la fila los pone detrás).
+  if (tripId && hayPendientes(tripId)) ui.abrirLogrosDeViajero(tripId)
 }
 
 /** Lo que hace [Cerrar mi viaje]: apunta que está cerrado (HOY pasa a «después»), apunta que el resumen ya salió, cuenta los km del viaje (V86b) y abre el resumen. */

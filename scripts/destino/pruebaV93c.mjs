@@ -312,11 +312,13 @@ async function parteVuelta() {
     await app.esp(6500)
     await foto(app, '17_vuelta_km_al_cerrar', 200)
     await ev("document.querySelector('[data-vuelta-seguir]')?.click(); true")
-    const logro = await esperar("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => !d.hasAttribute('data-vuelta-del-viaje') && /Los primeros mil/i.test(d.innerText))", 60, 400)
-    debe(logro && antes === false, 'logro-despues-de-lv', 'después, la pantalla de logro de viajero con su meta («Los primeros mil»)')
-    await app.esp(4000)
-    const t = await ev("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].map((d) => d.innerText.replace(/\\s+/g, ' ')).join(' / ')")
-    debe(/Los primeros mil/i.test(t) && !/Tu viaje a Roma/i.test(t.split(' / ')[0] ?? ''), 'logro-antes-del-resumen', t.slice(0, 200))
+    // (V110a, Eric, 20-dic: cambia el orden de la V93c §4) Después de los km sale el resumen del viaje y, DETRÁS, «Tus logros de viajero», con la meta dentro.
+    const resumen = await esperar("Boolean(document.querySelector('[data-resumen-del-viaje]')) || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => /Resumen del viaje/i.test(d.getAttribute('aria-label') ?? ''))", 60, 400)
+    debe(resumen && antes === false, 'resumen-despues-de-lv', 'después de los km, el resumen del viaje (sin ningún logro de viajero antes)')
+    await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
+    const logro = await esperar("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.hasAttribute('data-logros-de-viajero') && /Los primeros mil/i.test(d.innerText))", 60, 400)
+    debe(logro, 'logro-despues-del-resumen', 'y detrás, «Tus logros de viajero» con su meta («Los primeros mil»)')
+    await app.esp(2000)
     await foto(app, '18_logro_de_viajero_de_la_meta', 200)
   } finally {
     app.cerrar()

@@ -330,7 +330,7 @@ function PantallaUnaMaravillaNueva({ pantalla, onSeguir, onSaltarTodo, paso }: P
 }
 
 /* ── Patrimonio y logro de viajero: la chapa ── */
-const TITULO_CHAPA: Record<string, string> = { patrimonio: 'Patrimonio de la Humanidad', viajero: 'Logro de viajero', maravilla: 'Maravilla del mundo', destino_nuevo: 'Destino nuevo', pais: 'País nuevo', continente: 'Nuevo continente' }
+export const TITULO_CHAPA: Record<string, string> = { patrimonio: 'Patrimonio de la Humanidad', viajero: 'Logro de viajero', maravilla: 'Maravilla del mundo', destino_nuevo: 'Destino nuevo', pais: 'País nuevo', continente: 'Nuevo continente' }
 const ORDINAL_MARAVILLA = ['', 'primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'séptima']
 /** (8B5) El título de la tarjeta, que se lee igual en las cuatro: «Tu país número 1: Italia», «Tu destino número 1: Roma», «Tu primera maravilla», «Tu Patrimonio número 1: Centro histórico de Roma». */
 export function tituloDeMomento(m: Momento): string {
@@ -338,7 +338,7 @@ export function tituloDeMomento(m: Momento): string {
   if (m.tipo === 'patrimonio' && m.n != null) return `Tu Patrimonio número ${Number(m.n)}: ${m.nombre}`
   return m.nombre
 }
-function chapaDe(m: Momento): { logro: string; escalon: string | number | null } {
+export function chapaDe(m: Momento): { logro: string; escalon: string | number | null } {
   if (m.tipo === 'viajero') return { logro: s(m, 'logro'), escalon: s(m, 'escalon') || null }
   if (m.tipo === 'maravilla') return { logro: 'maravillas', escalon: Number(m.n ?? 1) }
   if (m.tipo === 'patrimonio') return { logro: 'patrimonios', escalon: Number(m.n ?? 1) } // (V79) el total que lleva, no siempre el 1
