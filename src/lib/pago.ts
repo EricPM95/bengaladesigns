@@ -141,6 +141,17 @@ export const fijarServidorDiceSinPase = (sinPase: boolean, tripId: string | null
   if (!igual) avisar()
 }
 
+/**
+ * (V110b) El pase para una casilla de pago que se enseña CERRADA hasta saber (la zona del alojamiento): `con` solo cuando hay pase y ya se sabe; mientras el servidor no ha contestado (`pagoPendiente()`),
+ * `sin`, con su candado: nunca un momento sin él ni un hueco.
+ */
+export function estadoDelPaseParaLaZona(): 'con' | 'sin' {
+  return pagoPendiente() ? 'sin' : pagoActivo() ? 'con' : 'sin'
+}
+export function usePaseParaLaZona(): 'con' | 'sin' {
+  return useSyncExternalStore(suscribirTodo, estadoDelPaseParaLaZona, estadoDelPaseParaLaZona)
+}
+
 /** Quita un parámetro de la dirección sin recargar (si no, `?version=gratis` mandaría siempre sobre lo que se elige en el panel de pruebas). */
 export function quitarParametroDeLaDireccion(nombre: string): void {
   try {

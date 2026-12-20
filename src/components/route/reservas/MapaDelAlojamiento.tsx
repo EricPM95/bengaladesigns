@@ -1,3 +1,4 @@
+import { bloquearScroll } from '../../../lib/capasSeguras'
 import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -142,6 +143,25 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // (V110b) Con el teclado del iPhone abierto el mapa tiene que seguir tapando la pantalla entera: todo lo demás (la ficha de detrás y su botón dorado) se esconde mientras el mapa está abierto (CSS en index.css),
+  // y si el navegador desplaza la página para enseñar el campo, se vuelve arriba para que el mapa no quede descuadrado.
+  useEffect(() => {
+    const raiz = document.documentElement
+    raiz.setAttribute('data-mapa-alojamiento-abierto', '')
+    const soltar = bloquearScroll()
+    const arriba = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0)
+    }
+    window.visualViewport?.addEventListener('scroll', arriba)
+    window.visualViewport?.addEventListener('resize', arriba)
+    return () => {
+      window.visualViewport?.removeEventListener('scroll', arriba)
+      window.visualViewport?.removeEventListener('resize', arriba)
+      soltar()
+      raiz.removeAttribute('data-mapa-alojamiento-abierto')
+    }
+  }, [])
+
   // La dirección del punto tras moverlo a mano: Photon reverse, cuando el pin se queda quieto (nunca a cada movimiento).
   useEffect(() => {
     if (direccion !== null || programado.current) return undefined
@@ -169,7 +189,7 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
   const sombra = '0 8px 16px -8px rgba(28,34,48,.5)'
 
   return createPortal(
-    <div data-mapa-alojamiento role="dialog" aria-modal="true" aria-label="¿Dónde te alojas?" className="fixed inset-0 z-[130]" style={{ background: '#F3EBD8', fontFamily: "'Geist',sans-serif", color: '#1C2230' }}>
+    <div data-mapa-alojamiento role="dialog" aria-modal="true" aria-label="¿Dónde te alojas?" className="fixed inset-0 z-[130]" style={{ width: '100%', height: '100%', overflow: 'hidden', background: '#F3EBD8', fontFamily: "'Geist',sans-serif", color: '#1C2230' }}>
       <div ref={contenedor} data-mapa-lienzo style={{ position: 'absolute', inset: 0 }} />
       <span data-pin-fijo style={{ position: 'absolute', left: '50%', top: '50%', marginLeft: -22, marginTop: -52, pointerEvents: 'none', display: 'flex' }}>
         {PIN}

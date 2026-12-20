@@ -26,6 +26,7 @@ import type { Route } from '../../../lib/types'
 import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
+import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
@@ -54,22 +55,23 @@ import {
  */
 
 const ETIQUETA = { font: "700 14.5px 'Geist'", color: '#1C2230' } as const
-const OPCIONAL = { font: "500 12px 'Geist'", color: 'rgba(28,34,48,.5)', marginLeft: 6 } as const
 
-function Etiqueta({ children, opcional = false }: { children: string; opcional?: boolean }) {
+
+function Etiqueta({ children, opcional = false, obligatorio = false }: { children: string; opcional?: boolean; obligatorio?: boolean }) {
   return (
     <span style={ETIQUETA}>
       {children}
-      {opcional && <span style={OPCIONAL}>· opcional</span>}
+      {opcional && <Opcional />}
+      {obligatorio && <Asterisco />}
     </span>
   )
 }
 
 /** Una casilla de texto de la hoja (el mismo blanco con borde de las demás casillas de RESERVAS). */
-function CampoTexto({ etiqueta, opcional, valor, onChange, ejemplo, datos, mayusculas = false }: { etiqueta: string; opcional?: boolean; valor: string; onChange: (v: string) => void; ejemplo: string; datos: string; mayusculas?: boolean }) {
+function CampoTexto({ etiqueta, opcional, obligatorio, valor, onChange, ejemplo, datos, mayusculas = false }: { etiqueta: string; opcional?: boolean; obligatorio?: boolean; valor: string; onChange: (v: string) => void; ejemplo: string; datos: string; mayusculas?: boolean }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <Etiqueta opcional={opcional}>{etiqueta}</Etiqueta>
+      <Etiqueta opcional={opcional} obligatorio={obligatorio}>{etiqueta}</Etiqueta>
       <input
         value={valor}
         onChange={(e) => onChange(e.target.value)}
@@ -214,19 +216,19 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
         {(!dosPasos || paso === 1) && (
           <>
             {tipo === 'otra' ? (
-              <CampoTexto etiqueta="Nombre" valor={b.nombre} onChange={(v) => set({ nombre: v })} ejemplo="Tour en kayak" datos="nombre" />
+              <CampoTexto etiqueta="Nombre" obligatorio valor={b.nombre} onChange={(v) => set({ nombre: v })} ejemplo="Tour en kayak" datos="nombre" />
             ) : (
               <>
                 <CampoTexto etiqueta={compania} opcional valor={b.compania} onChange={(v) => set({ compania: v })} ejemplo={tipo === 'ferry' ? 'Fred. Olsen' : tipo === 'tren' ? 'Iryo' : 'Alsa'} datos="compania" />
                 <div className="flex gap-3">
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'De' : 'Estación de salida'} valor={b.origen} onChange={(v) => set({ origen: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'Órzola' : 'Puerto de salida') : tipo === 'tren' ? 'Sants' : 'Sur'} datos="origen" />
-                  <CampoTexto etiqueta={tipo === 'ferry' ? 'A' : 'Estación de llegada'} valor={b.destino} onChange={(v) => set({ destino: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'La Graciosa' : 'Puerto de llegada') : tipo === 'tren' ? 'Atocha' : 'Aeropuerto'} datos="destino" />
+                  <CampoTexto etiqueta={tipo === 'ferry' ? 'De' : 'Estación de salida'} obligatorio valor={b.origen} onChange={(v) => set({ origen: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'Órzola' : 'Puerto de salida') : tipo === 'tren' ? 'Sants' : 'Sur'} datos="origen" />
+                  <CampoTexto etiqueta={tipo === 'ferry' ? 'A' : 'Estación de llegada'} obligatorio valor={b.destino} onChange={(v) => set({ destino: v })} ejemplo={tipo === 'ferry' ? (esLanzarote ? 'La Graciosa' : 'Puerto de llegada') : tipo === 'tren' ? 'Atocha' : 'Aeropuerto'} datos="destino" />
                 </div>
               </>
             )}
 
             <div className="flex flex-col gap-2" data-extra-dias>
-              <Etiqueta>Día</Etiqueta>
+              <Etiqueta obligatorio>Día</Etiqueta>
               <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Día de tu reserva" style={{ scrollSnapType: 'x proximity' }}>
                 {dias.map((day) => {
                   const iso = conFechas ? (dateOfDay(route, day) ?? '') : ''
@@ -253,7 +255,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
             <div className="flex gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-extra-hora>
-                <Etiqueta>{tipo === 'otra' ? 'Hora' : 'Hora de salida'}</Etiqueta>
+                <Etiqueta obligatorio>{tipo === 'otra' ? 'Hora' : 'Hora de salida'}</Etiqueta>
                 <CampoDeHora valor={b.hora || null} onChange={(h) => set({ hora: h ?? '' })} titulo={tipo === 'otra' ? 'Hora de la reserva' : 'Hora de salida'} ejemplo={tipo === 'ferry' ? '10:00' : tipo === 'tren' ? '08:30' : '14:30'} quitable={false} datos={`extra-${tipo}-hora`} />
               </div>
               {esTransporte && (

@@ -39,6 +39,7 @@ export function ReservaPlegable({
   children,
   abiertaAlInicio = false,
   atributos,
+  sinMiniatura = false,
 }: {
   atributos?: Record<string, string>
   datos: string
@@ -59,22 +60,26 @@ export function ReservaPlegable({
   pie?: ReactNode
   children?: ReactNode
   abiertaAlInicio?: boolean
+  /** (V110b, Design «Varios alojamientos» B) Sin el cuadro de la izquierda (ni foto ni icono): el alojamiento. */
+  sinMiniatura?: boolean
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
   return (
     <TarjetaCrema datos={datos} atributos={atributos}>
       <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex gap-3">
-        <span
-          data-miniatura-reserva={foto ? 'foto' : 'icono'}
-          className="relative flex w-[62px] flex-none items-center justify-center self-stretch overflow-hidden text-white"
-          style={{ minHeight: 76, borderRadius: 14, background: `linear-gradient(150deg,oklch(0.72 0.07 ${h}),oklch(0.46 0.06 ${(h + 25) % 360}))` }}
-        >
-          {foto ? <ImagenConFundido src={foto} fondo="transparent" loading="lazy" /> : <Icono nombre={icono} size={22} />}
-        </span>
+        {!sinMiniatura && (
+          <span
+            data-miniatura-reserva={foto ? 'foto' : 'icono'}
+            className="relative flex w-[62px] flex-none items-center justify-center self-stretch overflow-hidden text-white"
+            style={{ minHeight: 76, borderRadius: 14, background: `linear-gradient(150deg,oklch(0.72 0.07 ${h}),oklch(0.46 0.06 ${(h + 25) % 360}))` }}
+          >
+            {foto ? <ImagenConFundido src={foto} fondo="transparent" loading="lazy" /> : <Icono nombre={icono} size={22} />}
+          </span>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-start gap-1">
-            <span {...nombreDatos} className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: "400 22px/1.08 'Instrument Serif',serif" }}>
+            <span {...nombreDatos} className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ font: sinMiniatura ? "400 27px/1.08 'Instrument Serif',serif" : "400 22px/1.08 'Instrument Serif',serif" }}>
               {nombre}
             </span>
             <span className="-mr-2.5 -mt-1.5 flex flex-none items-center">{typeof iconos === 'function' ? iconos(() => setAbierta(true)) : iconos}</span>

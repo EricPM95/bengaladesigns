@@ -13,6 +13,7 @@ import { Trazo as TrazoDesign } from './PiezasDesignReservas'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
+import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
@@ -158,9 +159,13 @@ export function HojaReservaCoche({
     }
     onGuardar(reservaDeCocheDeCampos(c, precio.importe))
   }
-  const cuadro = (clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean } = {}) => (
+  const cuadro = (clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean; obligatorio?: boolean; opcional?: boolean } = {}) => (
     <label className={`${CAJA} ${opciones.ancho ? 'w-full' : 'flex-1'}`} style={{ borderColor: 'rgba(28,34,48,.12)' }}>
-      <span style={ETIQUETA_CAJA}>{etiqueta}</span>
+      <span style={ETIQUETA_CAJA}>
+        {etiqueta}
+        {opciones.obligatorio && <Asterisco />}
+        {opciones.opcional && <Opcional />}
+      </span>
       <input
         type="text"
         value={c[clave]}
@@ -210,10 +215,10 @@ export function HojaReservaCoche({
         {leidos == null ? 'Escribe lo que sepas; lo demás se puede dejar vacío.' : leidos.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer la reserva. Escribe los datos tú: no hemos podido comprobar nada del documento.'}
       </p>
       <div className="mt-5 flex flex-col gap-3" data-reserva-coche-campos>
-        {cuadro('compania', 'Compañía', 'Hertz, Cicar, Goldcar…', { ancho: true, max: 60 })}
-        {cuadro('coche', 'Coche', 'Fiat 500 o similar', { ancho: true })}
+        {cuadro('compania', 'Compañía', 'Hertz, Cicar, Goldcar…', { ancho: true, max: 60, obligatorio: true })}
+        {cuadro('coche', 'Coche', 'Fiat 500 o similar', { ancho: true, opcional: true })}
         <div className="flex flex-col gap-[7px]">
-          <span style={TITULO_FILA}>Recogida</span>
+          <span style={TITULO_FILA}>Recogida<Opcional /></span>
           {cuadro('lugarRecogida', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
           <div className="flex gap-2">
             {fecha('fechaRecogida', 'Día de recogida')}
@@ -221,7 +226,7 @@ export function HojaReservaCoche({
           </div>
         </div>
         <div className="flex flex-col gap-[7px]">
-          <span style={TITULO_FILA}>Devolución</span>
+          <span style={TITULO_FILA}>Devolución<Opcional /></span>
           {cuadro('lugarDevolucion', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
           <div className="flex gap-2">
             {fecha('fechaDevolucion', 'Día de devolución')}
@@ -229,7 +234,7 @@ export function HojaReservaCoche({
           </div>
         </div>
         <CampoPrecio estado={precio} />
-        {cuadro('codigo', 'Código de la reserva', 'HX48K2', { ancho: true, mayus: true, max: 30 })}
+        {cuadro('codigo', 'Código de la reserva', 'HX48K2', { ancho: true, mayus: true, max: 30, opcional: true })}
         {onQuitar && (
           // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
           <ConHojaDeEliminar que={queEliminarCoche()} datos="coche-hoja" onEliminar={onQuitar}>

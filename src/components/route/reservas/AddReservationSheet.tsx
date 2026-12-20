@@ -17,6 +17,7 @@ import { useNoticesStore } from '../../../store/useNoticesStore'
 import { DateField } from '../../ui/DateField'
 import { TimeField } from '../../ui/TimeField'
 import { CampoDeHora } from '../../ui/HojaDeHora'
+import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 import { PersonasCuadradas, ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { usePrecioEditable } from '../../../lib/useMoneda'
@@ -859,7 +860,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
                       <div className="flex gap-2">
                         <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] border bg-[#FFFDF8] px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
-                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Localizador</span>
+                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Localizador<Opcional /></span>
                           <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
                         </label>
                       </div>
@@ -882,7 +883,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {verDias && (<>
               {/* Los días del viaje, en fichas que se deslizan de lado: el día que tiene en la ruta ya va marcado («En tu ruta»); un sitio cerrado ese día sale apagado. */}
               {/* (10S5) Los días ocupan todo el ancho, a partes iguales; si no caben en una fila (más de 4), en dos o más filas igual de llenas. */}
-              <div className="mt-5 flex flex-col gap-1.5" role="group" aria-label="Día de tu reserva" data-dias-filas>
+              <p className="mt-5 text-center text-text/50" data-etiqueta-dia style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
+                Día
+                <Asterisco />
+              </p>
+              <div className="mt-2 flex flex-col gap-1.5" role="group" aria-label="Día de tu reserva" data-dias-filas>
                 {repartirEnFilas(chipDays).map((fila, indiceFila) => (
                   <div key={indiceFila} className="flex gap-1.5" data-dias-fila={indiceFila}>
                 {fila.map((day) => {
@@ -926,6 +931,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               </div>
               <p className="mt-7 text-center text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                 {isExcursion ? 'Hora de recogida' : isFreeTour ? 'Hora de inicio' : 'Hora de entrada'}
+                {isExcursion ? <Opcional /> : <Asterisco />}
               </p>
 
               {conBotones && (
@@ -1230,12 +1236,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {read && tab !== 'manual' && <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.14em] text-text-muted">Lo hemos leído así</p>}
               {hasDates ? (
                 <div className="mt-2 block">
-                  <span className="text-[12px] font-medium text-text-soft">Día</span>
+                  <span className="text-[12px] font-medium text-text-soft">Día<Asterisco /></span>
                   <DateField value={fields.dateIso} onChange={(iso) => set({ dateIso: iso })} title="Día de tu reserva" min={tripDates?.min} max={tripDates?.max} format={dateLabel} />
                 </div>
               ) : (
                 <label className="mt-2 block">
-                  <span className="text-[12px] font-medium text-text-soft">Día del viaje</span>
+                  <span className="text-[12px] font-medium text-text-soft">Día del viaje<Asterisco /></span>
                   <select value={fields.dayNumber} onChange={(event) => set({ dayNumber: event.target.value })} className={inputClass}>
                     {!currentDay && <option value="">Elige el día</option>}
                     {days.map((day) => (
@@ -1258,7 +1264,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               )}
               <div className="mt-3 flex gap-2">
                 <div className="flex-1">
-                  <span className="text-[12px] font-medium text-text-soft">{isExcursion ? 'Hora de recogida' : 'Hora de entrada'}</span>
+                  <span className="text-[12px] font-medium text-text-soft">{isExcursion ? 'Hora de recogida' : 'Hora de entrada'}{isExcursion ? <Opcional /> : <Asterisco />}</span>
                   <TimeField
                     value={fields.time}
                     onChange={(hhmm) => set({ time: hhmm })}
@@ -1270,19 +1276,19 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </div>
                 {isExcursion && (
                   <div className="flex-1">
-                    <span className="text-[12px] font-medium text-text-soft">Hora de vuelta (opcional)</span>
+                    <span className="text-[12px] font-medium text-text-soft">Hora de vuelta<Opcional /></span>
                     <TimeField value={fields.returnTime} onChange={(hhmm) => set({ returnTime: hhmm })} title="Hora de vuelta" placeholder="Sin hora" quitable />
                   </div>
                 )}
               </div>
               {isExcursion && (
                 <label className="mt-3 block">
-                  <span className="text-[12px] font-medium text-text-soft">Punto de encuentro (opcional)</span>
+                  <span className="text-[12px] font-medium text-text-soft">Punto de encuentro<Opcional /></span>
                   <input value={fields.meetingPoint} onChange={(event) => set({ meetingPoint: event.target.value })} className={inputClass} />
                 </label>
               )}
               <label className="mt-3 block">
-                <span className="text-[12px] font-medium text-text-soft">N.º de reserva (opcional)</span>
+                <span className="text-[12px] font-medium text-text-soft">N.º de reserva<Opcional /></span>
                 <input value={fields.locator} onChange={(event) => set({ locator: event.target.value })} className={inputClass} />
               </label>
             </div>

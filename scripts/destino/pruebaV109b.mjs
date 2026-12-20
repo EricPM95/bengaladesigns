@@ -183,7 +183,7 @@ async function parteDestino(lanza, aMano) {
       const cab3 = await texto('[data-aloj-cabecera]')
       debe(/Falta 1 noche/.test(cab3), `${NOM}-${P}-falta-estado`, cab3)
       const av3 = await todos('[data-alojamiento-aviso="falta"]')
-      debe(av3.length === 1 && /^Te falta alojamiento la noche del \d+ Añadir$/.test(av3[0]), `${NOM}-${P}-falta-aviso`, JSON.stringify(av3))
+      debe(av3.length === 1 && /^Te falta alojamiento la noche del \d+( \+)? Añadir( Buscar alojamiento)?$/.test(av3[0]), `${NOM}-${P}-falta-aviso`, JSON.stringify(av3))
       await foto(`reservas_falta_una_${pase}`)
       await ev("(() => { document.querySelector('[data-alojamiento-aviso-boton=\"Añadir\"]')?.click(); return true })()")
       await a.esp(1300)
@@ -201,7 +201,7 @@ async function parteDestino(lanza, aMano) {
       const nFalta = (lanza ? 4 : 2)
       debe(new RegExp(`Faltan ${nFalta} noches`).test(cab3b), `${NOM}-${P}-faltan-estado`, cab3b)
       const av3b = await todos('[data-alojamiento-aviso="falta"]')
-      debe(av3b.length === 1 && /^Te falta alojamiento las noches del [\d, y]+ Añadir$/.test(av3b[0]), `${NOM}-${P}-faltan-aviso`, JSON.stringify(av3b))
+      debe(av3b.length === 1 && /^Te falta alojamiento las noches del [\d, y]+( \+)? Añadir( Buscar alojamiento)?$/.test(av3b[0]), `${NOM}-${P}-faltan-aviso`, JSON.stringify(av3b))
 
       // ------------------------------------------------------------ dos hoteles la misma noche
       await poner({ [f.seg]: hotel('Hotel Roma'), 'extra:b': hotel('Hotel Termini', { estancia: { entrada: f.a1, salida: f.a2 } }) })

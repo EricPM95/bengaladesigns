@@ -1,4 +1,5 @@
 import type { OpcionMoneda } from '../../lib/useMoneda'
+import { Opcional } from './MarcaDeCampo'
 
 /**
  * El campo «Precio (opcional)» de todo lo que se añade al viaje (Tanda 6z2): el total de todas las personas, en la moneda del viajero, y al lado la moneda, que se cambia con un toque a la
@@ -15,7 +16,10 @@ export function CampoPrecio({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span style={{ font: "700 14.5px 'Geist'", color: "#1C2230" }}>{etiqueta}</span>
+      <span style={{ font: "700 14.5px 'Geist'", color: "#1C2230" }}>
+        {etiqueta.replace(/\s*\(opcional\)$/, '')}
+        <Opcional />
+      </span>
       {ayuda && <span className="-mt-1 text-[12px] text-text/55">{ayuda}</span>}
       <div className="flex gap-2">
         <input

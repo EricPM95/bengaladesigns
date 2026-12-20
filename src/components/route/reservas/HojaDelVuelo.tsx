@@ -13,6 +13,7 @@ import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escal
 import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
 import { PapeleraRoja } from './BotonesDeReserva'
 import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
+import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 
 /**
  * LA HOJA DEL VUELO (Tanda 10N9; `Piezas/Reservas Cada Uno` 02 y 02b), la misma para quien pone el suyo (invitado) y para el administrador: las pestañas «Ida» y «Vuelta» (siempre así, sin día ni hora, con un ✓ si ese lado está puesto),
@@ -278,9 +279,12 @@ export function HojaDelVuelo({
     </>
   )
   const tituloDeLado = (texto: string, nota: 'opcional' | 'obligatoria' | null) => (
-    <div className="flex items-baseline justify-between">
-      <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{texto}</span>
-      {nota && <span style={{ font: "500 12px 'Geist Mono',monospace", color: nota === 'obligatoria' ? '#B4570F' : 'rgba(28,34,48,.5)' }}>{nota}</span>}
+    <div className="flex items-baseline">
+      <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>
+        {texto}
+        {nota === 'obligatoria' && <Asterisco />}
+        {nota === 'opcional' && <Opcional />}
+      </span>
     </div>
   )
   // (10S6) «Llegas a» hacía pensar en Roma: el lado de fuera de la vuelta es «Aeropuerto de llegada» (estación, puerto); el de la ida sigue siendo «Sales de».
@@ -317,7 +321,7 @@ export function HojaDelVuelo({
   /* El lado de Roma: Fiumicino o Ciampino (o Termini y Tiburtina, o el puerto) en cuadrados. */
   const bloquePuntoRoma = (
     <div className="flex flex-col gap-3" data-mi-vuelo-punto-lista>
-      {tituloDeLado(`${l.etiquetaPunto} de ${l.llega ? 'llegada' : 'salida'}`, null)}
+      {tituloDeLado(`${l.etiquetaPunto} de ${l.llega ? 'llegada' : 'salida'}`, l.puntoObligatorio ? 'obligatoria' : null)}
       <div className="flex gap-2">
         {l.puntos.map((p) => {
           const activa = (b.punto ?? (l.puntos.length === 1 ? p : null)) === p
@@ -620,6 +624,7 @@ export function HojaDelVuelo({
               {l.llega
                 ? `${l.etiquetaPunto} de llegada`
                 : `${l.etiquetaPunto} de salida`}
+              {l.puntoObligatorio && <Asterisco />}
             </span>
             <div className="mt-2 grid grid-cols-2 gap-2">
               {l.puntos.map((p) => {
@@ -643,11 +648,12 @@ export function HojaDelVuelo({
           </div>
         ) : l.puntoLibre ? (
           <label className="mt-5 flex flex-col gap-1.5">
-            <span style={ESTILO_PREGUNTA}>{`${l.etiquetaPunto} de ${lado === 'ida' ? 'llegada' : 'salida'} (opcional)`}</span>
+            <span style={ESTILO_PREGUNTA}>{`${l.etiquetaPunto} de ${lado === 'ida' ? 'llegada' : 'salida'}`}<Opcional /></span>
             <input value={b.punto ?? ''} onChange={(e) => cambia(lado, { punto: e.target.value })} maxLength={40} placeholder={esDestinoDeCoche(nombreDelDestino) ? "Aeropuerto de Lanzarote" : "Ciampino"} autoComplete="off" data-mi-vuelo-punto className={campo} />
           </label>
         ) : null}
         <div className="mt-4" data-mi-vuelo-campo-hora>
+          <div className="mb-2">{tituloDeLado(l.llega ? 'Llega a las' : 'Sale a las', 'obligatoria')}</div>
           <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo={l.llega ? 'Hora de llegada' : 'Hora de salida'} etiqueta={l.llega ? 'Llega' : 'Sale'} ejemplo={HORA_DE_SERIE[lado]} quitable={false} datos="roma" />
         </div>
         </>

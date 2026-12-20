@@ -148,15 +148,33 @@ export function AlojamientoReservas({
                       <div key={`${a.clase}-${a.clave ?? a.texto}`} data-alojamiento-aviso={a.clase} className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5" style={{ background: '#FDEBD8', border: '1px solid rgba(180,87,15,.25)' }}>
                         <Icono nombre="alerta" size={16} style={{ color: '#B4570F', flex: 'none' }} />
                         <span className="min-w-0 flex-1 text-[13.5px] font-semibold leading-snug" style={{ color: '#6A3206' }}>{a.texto}</span>
-                        <button
-                          type="button"
-                          data-alojamiento-aviso-boton={a.boton}
-                          onClick={() => (a.boton === 'Añadir' ? abrirTuAlojamiento(nuevaClaveExtra(), a.nuevo ?? null) : abrirTuAlojamiento(a.clave ?? null))}
-                          className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2"
-                          style={{ color: '#B4570F' }}
-                        >
-                          {a.boton}
-                        </button>
+                        {a.boton === 'Añadir' ? (
+                          <span className="flex flex-none flex-col items-center gap-1">
+                            {/* (V110b, Design B) [+ Añadir] es un botón naranja pequeño; debajo, el enlace para buscar hotel para esas noches (con un hotel guardado ya no sale «¿Aún no? · Buscar alojamiento»). */}
+                            <button
+                              type="button"
+                              data-alojamiento-aviso-boton={a.boton}
+                              onClick={() => abrirTuAlojamiento(nuevaClaveExtra(), a.nuevo ?? null)}
+                              className="zona-toque flex h-9 flex-none items-center gap-1 rounded-full border-none px-3.5 text-[13.5px] font-bold text-white"
+                              style={{ background: '#B4570F' }}
+                            >
+                              <span aria-hidden="true">+</span> Añadir
+                            </button>
+                            <button type="button" data-alojamiento-aviso-buscar onClick={() => abrirMapa(segmentDayId)} className="zona-toque border-none bg-transparent p-0 text-[12px] font-semibold underline underline-offset-2" style={{ color: '#B4570F' }}>
+                              Buscar alojamiento
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            data-alojamiento-aviso-boton={a.boton}
+                            onClick={() => abrirTuAlojamiento(a.clave ?? null)}
+                            className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2"
+                            style={{ color: '#B4570F' }}
+                          >
+                            {a.boton}
+                          </button>
+                        )}
                         {a.ajustar && (
                           <button type="button" data-alojamiento-aviso-boton="Ajustar" onClick={ajustarNoches} className="zona-toque flex-none border-none bg-transparent p-0 text-[13px] font-bold underline underline-offset-2" style={{ color: '#B4570F' }}>
                             Ajustar
@@ -248,13 +266,13 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const franja = fechas || a.noches > 0 ? (
     <>
       {fechas && (
-        <span data-alojamiento-franja className="inline-flex h-[27px] items-center gap-1 whitespace-nowrap rounded-[9px] px-[7px]" style={{ background: '#FBF1DC', border: '1px solid rgba(181,138,46,.55)', color: '#4A3510', font: "400 15.5px/1 'Instrument Serif',serif" }}>
-          <Icono nombre="dias" size={12} style={{ color: '#B58A2E' }} />
+        <span data-alojamiento-franja className="inline-flex h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[11px] px-[10px]" style={{ background: '#FBF1DC', border: '1px solid rgba(181,138,46,.55)', color: '#4A3510', font: "400 22px/1 'Instrument Serif',serif" }}>
+          <Icono nombre="dias" size={15} style={{ color: '#B58A2E' }} />
           {fechas}
         </span>
       )}
       {a.noches > 0 && (
-        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-2 py-[3px]" style={{ background: '#1C2230', color: '#F3D88F', font: "600 11px 'Geist'" }}>
+        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-3 py-[7px]" style={{ background: '#1C2230', color: '#F3D88F', font: "600 14px 'Geist'" }}>
           {nochesTexto(a.noches)}
         </span>
       )}
@@ -273,6 +291,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             atributos={{ 'data-alojamiento-clave': clave }}
             nombreDatos={{ 'data-alojamiento-nombre': '' }}
             foto={null}
+            sinMiniatura
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}

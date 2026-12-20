@@ -553,3 +553,8 @@ body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia
   0%, 100% { box-shadow: -6px 8px 16px -8px rgba(10, 14, 24, 0.6), 0 0 8px 1px rgba(243, 213, 154, 0.35); }
   50% { box-shadow: -6px 8px 16px -8px rgba(10, 14, 24, 0.6), 0 0 18px 4px rgba(243, 213, 154, 0.7); }
 }
+
+/* (V110b) El mapa «¿Dónde te alojas?» tapa la pantalla entera también con el teclado abierto: mientras está abierto, todo lo que cuelga del body salvo el propio mapa se esconde (el botón dorado de la ficha se veía por detrás). */
+html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
+  visibility: hidden !important;
+}

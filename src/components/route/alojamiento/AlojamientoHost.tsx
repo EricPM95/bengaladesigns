@@ -4,7 +4,7 @@ import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { estanciasDelViaje } from '../../../lib/tuAlojamiento'
-import { alojamientosDelViaje, esClaveExtra, fechasDelHotel, lugarDelHotel } from '../../../lib/alojamientosDelViaje'
+import { alojamientosDelViaje, esClaveExtra, fechasDelHotel, lugarDelHotel, nuevaClaveExtra } from '../../../lib/alojamientosDelViaje'
 import { quitarAlojamiento } from '../../../lib/quitarAlojamiento'
 import { PantallaAlojamiento } from './PantallaAlojamiento'
 import { HojaTuAlojamiento } from './HojaTuAlojamiento'
@@ -25,7 +25,6 @@ export function AlojamientoHost() {
   const setZona = useRouteStore((state) => state.setAccommodationZone)
   const setDireccion = useRouteStore((state) => state.setAccommodationAddress)
   const setPunto = useRouteStore((state) => state.setAccommodationPoint)
-  const abrirMapa = useAlojamientoUi((state) => state.abrirMapa)
   const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
   const setPagadoPorDe = useRouteStore((state) => state.setPagadoPorDe)
   const mapa = useAlojamientoUi((state) => state.mapa)
@@ -54,13 +53,16 @@ export function AlojamientoHost() {
   const hotelDeLaHoja = estanciaHoja ? (selections[estanciaHoja.segmentDayId] ?? null) : null
   const lugarHoja = estanciaHoja ? lugarDelHotel(route, estanciaHoja.segmentDayId, hotelDeLaHoja) : null
   const nochesHoja = hoja?.nuevo ?? (hotelDeLaHoja ? fechasDelHotel(hotelDeLaHoja, rangoViaje) : { entrada: rangoViaje?.start ?? null, salida: rangoViaje?.end ?? null })
-  void alojamientosDelViaje
+  const otrasNoches = alojamientosDelViaje(route, selections)
+    .filter((a) => estanciaHoja && a.clave !== estanciaHoja.segmentDayId)
+    .flatMap((a) => a.nochesIso)
 
   return (
     <>
       {mapa && <PantallaAlojamiento route={route} ciudad={ciudadMapa} mapa={info.mapaAlojamiento} onTengo={esAdmin ? () => abrirTuAlojamiento(mapa.segmentDayId) : undefined} onClose={cerrarMapa} />}
       {hoja && estanciaHoja && (
         <HojaTuAlojamiento
+          key={estanciaHoja.segmentDayId}
           ciudad={estanciaHoja.city}
           noches={estanciaHoja.noches}
           actual={selections[estanciaHoja.segmentDayId] ?? null}
@@ -72,16 +74,17 @@ export function AlojamientoHost() {
           esExtra={esExtraHoja}
           conNoches={Boolean(rangoViaje?.start && rangoViaje.end)}
           estanciaInicial={nochesHoja}
-          onBuscar={() => {
-            const seg = estanciaHoja.segmentDayId
-            cerrarHoja()
-            abrirMapa(seg)
-          }}
+          rangoDelViaje={rangoViaje}
+          otrasNoches={otrasNoches}
           para={route.cuentasEntre?.[`aloj-${estanciaHoja.segmentDayId}`] ?? null}
           pagado={route.pagadoPorDe?.[`aloj-${estanciaHoja.segmentDayId}`] ?? null}
           textoGuardar="Guardar el alojamiento"
-          onGuardar={(hotelPuesto, d) => {
+          onGuardar={(hotelPuesto, d, siguiente) => {
             const seg = estanciaHoja.segmentDayId
+            // (V110b) [+ Otro hotel]: tras guardar este, se abre la ficha del siguiente con las noches que faltan. Sin ventana extra al guardar.
+            const luego = () => {
+              if (siguiente) abrirTuAlojamiento(nuevaClaveExtra(), siguiente)
+            }
             // (10N10) Sin nombre pero con precio: el alojamiento lleva el nombre de la zona, para no perder el precio.
             const nombreDeZona = info.zonasAlojamiento.find((z) => z.id === d.zona)?.nombre
             const hotel = hotelPuesto ?? (d.precio && nombreDeZona ? { name: nombreDeZona, precio: d.precio } : null)
@@ -96,6 +99,7 @@ export function AlojamientoHost() {
               }
               cerrarHoja()
               cerrarMapa()
+              luego()
               return
             }
             setHotel(seg, hotel)
@@ -116,6 +120,7 @@ export function AlojamientoHost() {
             }
             cerrarHoja()
             cerrarMapa()
+            luego()
           }}
           onEliminar={() => {
             if (!esAdmin) {

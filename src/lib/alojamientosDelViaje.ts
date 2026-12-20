@@ -136,7 +136,7 @@ export interface AvisoDeAlojamiento {
 }
 
 /** Las noches seguidas más largas desde la primera que falta, para abrir la ficha nueva con ellas. */
-function primerTramoSeguido(noches: string[]): { entrada: string; salida: string } | null {
+export function primerTramoSeguido(noches: string[]): { entrada: string; salida: string } | null {
   if (noches.length === 0) return null
   let fin = noches[0]
   for (let i = 1; i < noches.length; i++) {
@@ -232,4 +232,17 @@ export function lineaDeNoches(entrada: string | null, salida: string | null): st
   const n = nochesEntre(entrada, salida)
   if (!entrada || !salida || !n) return null
   return `${diaSemanaCorto(entrada)} → ${diaSemanaCorto(salida)} · ${n} noche${n === 1 ? '' : 's'}`
+}
+
+/** (V110b, Design A2) La línea naranja de la ficha cuando la salida deja noches del viaje sin hotel: «Las noches del 23 y 24 se quedan sin hotel. Toca + Otro hotel para completar el viaje». Sin noches sueltas, null. */
+export function textoNochesSinHotel(faltan: string[]): string | null {
+  if (faltan.length === 0) return null
+  const un = faltan.length === 1
+  return `${un ? 'La noche del' : 'Las noches del'} ${listaDeDias(faltan)} ${un ? 'se queda' : 'se quedan'} sin hotel. Toca + Otro hotel para completar el viaje`
+}
+
+/** (V110b) Las noches del viaje que quedan sin hotel si este hotel (entrada → salida) se suma a los demás. */
+export function nochesSinHotelConEste(rango: RangoDelViaje | null | undefined, otrasNoches: string[], entrada: string | null, salida: string | null): string[] {
+  const cubiertas = new Set([...otrasNoches, ...nochesDeFechas(entrada, salida)])
+  return nochesDelViaje(rango).filter((n) => !cubiertas.has(n))
 }

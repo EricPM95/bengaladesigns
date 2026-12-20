@@ -1,0 +1,4 @@
+Pantallas de Claude Design para la V110b, V110c y V110d (20-dic). Son prototipos: mandan nuestros textos y datos.
+- Varios alojamientos (versión con A1-A3 «+ Otro hotel» y B tarjeta sin foto): APROBADA (captura_alojamiento_APROBADA.png). Cambios de Eric: el texto de A2 es «Las noches del 23 y 24 se quedan sin hotel. Toca + Otro hotel para completar el viaje»; la zona «¿Dónde te alojas?» sigue CON PASE (candado sin pase), aunque Design ponga «opcional».
+- Resumenes (A día lleno, B día flojo, C viaje, D1/D2 ¡Tu colección crece!): APROBADA (captura_resumenes_APROBADA.png). Cambios: «NEW» → «NUEVO»; «KM» del viaje → «KM A PIE»; en D, la vuelta al mundo justo debajo de la última fila (sin hueco), solo [Seguir] fijo abajo; los escalones, los REALES de data/logros/viajero.json.
+- «Tus logros de viajero» (otra página de Design) queda sustituida por la D de «Resumenes».
