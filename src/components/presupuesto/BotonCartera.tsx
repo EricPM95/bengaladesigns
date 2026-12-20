@@ -2,7 +2,7 @@ import { usePresupuestoUi } from '../../store/usePresupuestoUi'
 import { Icono } from '../ui/Icono'
 
 /** El botón redondo de la cartera (diseño «La cabecera»): 44 px de toque, sin fondo, la tinta de siempre. */
-const BOTON = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-text/[.06]'
+const BOTON = 'relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[color:var(--marmol-icono)] transition-colors hover:bg-text/[.06]'
 
 /**
  * LA CARTERA (Tanda 6z6b): el ÚNICO botón que abre el presupuesto. La usan las dos cabeceras (la de arriba de la app, `Header.tsx`, y la de RESERVAS, que tapa a la primera). Todas llevan `data-cartera`

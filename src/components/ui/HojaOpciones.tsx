@@ -5,6 +5,7 @@ import { useArrastreParaCerrar } from './Hoja'
 import { CruzDeHoja } from './CruzDeHoja'
 import { TiradorDeHoja } from './TiradorDeHoja'
 import { FONDO_DE_HOJA } from './fondoDeHoja'
+import { ESTILO_ICONO_MARMOL } from './marmol'
 
 /**
  * LA HOJA DE OPCIONES, IGUAL EN TODA LA APP (V93a, Eric 2-dic; el aspecto de «Un descanso», Design «Anadir Descanso»; sustituye al de filas grandes con cuadrados de color de la 10N4).
@@ -216,7 +217,7 @@ export function OpcionTarjeta({
   const contenido = (
     <>
       {icono && (
-        <span aria-hidden="true" data-opcion-icono="1" data-sin-circulo={sinCirculo ? '1' : undefined} style={sinCirculo ? { width: lado, height: lado, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' } : { width: lado, height: lado, flex: 'none', borderRadius: '50%', background: marcada ? 'rgba(243,216,143,.14)' : deshabilitada ? 'rgba(28,34,48,.06)' : peligro ? 'linear-gradient(135deg,#FBE0DC,#F3B8B0)' : 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', boxShadow: marcada || deshabilitada ? 'none' : peligro ? 'inset 0 0 0 1px rgba(200,70,70,.3)' : 'inset 0 0 0 1px rgba(181,138,46,.5)', color: marcada ? '#F3D88F' : deshabilitada ? 'rgba(28,34,48,.35)' : peligro ? '#B83A3A' : '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <span aria-hidden="true" data-opcion-icono="1" data-sin-circulo={sinCirculo ? '1' : undefined} style={sinCirculo ? { width: lado, height: lado, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' } : { width: lado, height: lado, flex: 'none', borderRadius: '50%', ...(marcada ? { background: 'rgba(243,216,143,.14)', boxShadow: 'none', color: '#F3D88F' } : deshabilitada ? { background: 'rgba(255,253,246,.5)', boxShadow: 'inset 0 0 0 1px rgba(28,34,48,.1)', color: 'rgba(28,34,48,.35)' } : peligro ? { background: 'linear-gradient(145deg,#FFF6F4,#FBE3DF)', boxShadow: 'inset 0 0 0 1px rgba(200,70,70,.3)', color: '#B83A3A' } : ESTILO_ICONO_MARMOL),  display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
           {typeof icono === 'string' ? (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d={icono} />

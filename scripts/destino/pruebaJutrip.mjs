@@ -418,6 +418,7 @@ const medir = (nombre, a, b, minimo, regla = 'contraste') => {
     'src/components/route/reservas/EntradaCard.tsx': 'Falta (la entrada sin reservar)',
     'src/components/route/hoy/piezas.tsx': 'Falta (la franja de la entrada sin reservar)',
     'src/components/layout/Header.tsx': 'el punto de los avisos (en la campana de arriba)',
+    'src/components/layout/BottomBar.tsx': 'el «!» de Reservas cuando falta algo (V111a: rojo como en Design)',
     // Antes → ahora → decisión de Eric (5-nov, HOY2b): antes el reto del día no llevaba álbum; ahora el cromo «No está en tu ruta» (lo que falta) sale en frambuesa.
     'src/components/route/hoy/v2/RetoDelDia.tsx': 'Falta (el cromo «No está en tu ruta» del álbum del reto)',
     'src/components/ui/MeGusta.tsx': 'el corazón de «lo recomiendan»',
@@ -468,10 +469,10 @@ for (const f of ['src/lib/tagColors.ts', 'src/lib/dayColors.ts']) {
   }
   debe(igual, 'sin_cambios', `${f} no ha cambiado (colores de los días y etiquetas de tipo de las paradas)`)
 }
-// La barra de abajo: la A de Marca JUTRIP 03 (tinta con la pestaña de marfil). Es de lo poco oscuro que lleva la app (junto con la franja «Estás en Roma» de RESERVAS).
+// La barra de abajo (V111a, «Mármol y oro»; antes la A de Marca JUTRIP 03, tinta con la pestaña de marfil): una píldora BLANCA flotante con la pestaña marcada en una pastilla dorada; sin variante de noche.
 {
   const barra = leer('src/components/layout/BottomBar.tsx')
-  debe(/bg-\[#1C2230\]/.test(barra) && /bg-\[#FBF3E2\] text-\[#6F4E37\]/.test(barra) && /text-\[#A67C52\]/.test(barra) && !/dark:/.test(barra), 'barra', 'la barra de abajo es la A de Marca JUTRIP 03 (tinta, pestaña de marfil con el icono en #A67C52 y la letra en el oro profundo), sin variante de noche')
+  debe(/var\(--menu-fondo\)/.test(barra) && /ESTILO_DORADO_PESTANA/.test(barra) && /var\(--marmol-icono\)/.test(barra) && !/bg-\[#1C2230\]/.test(barra) && !/dark:/.test(barra), 'barra', 'la barra de abajo es la de «Mármol y oro» (píldora blanca, pestaña marcada dorada, iconos en dorado apagado), sin variante de noche')
 }
 
 // Sin modo noche (decidido por Eric): la app sale siempre en claro, también si alguien lo tenía guardado de antes.

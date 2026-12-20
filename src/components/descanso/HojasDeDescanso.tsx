@@ -18,6 +18,7 @@ import { usePasePintable } from '../../lib/pago'
 import { HojaV2 } from '../route/hoy/v2/HojasV2'
 import { EnlaceDejarlo } from '../route/hoy/piezas'
 import { TarjetaDelSitio, TarjetasDeCambios, Titulo, useContexto } from '../route/hoy/v2/CambiarPlan'
+import { ESTILO_ICONO_MARMOL } from '../ui/marmol'
 
 /**
  * (V93a; Design «Anadir Descanso», D2, D2b, D2d y D2e) LAS HOJAS DEL DESCANSO, las mismas en DÍAS y en HOY:
@@ -142,7 +143,6 @@ interface FaseDeDescanso {
   orden: PlanAplicable
 }
 
-const CIRCULO_ORO = 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)'
 
 /** (V104d, E3) La tarjetita del pase sale como mucho UNA vez al día (se apunta en el móvil al enseñarla). */
 const claveDelPaseDeHoy = (viaje: string): string => `jutrip:descanso-pase:${viaje}:${new Date().toISOString().slice(0, 10)}`
@@ -182,7 +182,7 @@ export function HojaDespuesDelDescanso({ route, fase, conPase, titulo, introProp
       <div data-descanso-despues={caso} className="flex flex-col gap-3">
         <Titulo texto={titulo ?? '¿Cómo quieres descansar?'} onCerrar={onCerrar} />
         <div data-descanso-resumen className="flex items-center gap-3 rounded-[20px] px-3.5 py-3" style={{ background: 'linear-gradient(180deg,#FFFCF2,#FBF1DA)', border: '1.5px solid rgba(181,138,46,.55)' }}>
-          <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center" style={{ borderRadius: '50%', background: CIRCULO_ORO, boxShadow: 'inset 0 0 0 1px rgba(181,138,46,.5)', color: '#4A3510' }}>
+          <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center" style={{ borderRadius: '50%', ...ESTILO_ICONO_MARMOL }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d={ICONO_DESCANSO[tipo]} />
             </svg>

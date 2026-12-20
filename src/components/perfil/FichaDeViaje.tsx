@@ -9,7 +9,7 @@ import { BarraDelPerfil } from '../layout/BarraDelPerfil'
  */
 export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolver: () => void }) {
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={`Viaje a ${viaje.destino}`} className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
+    <div role="dialog" aria-modal="true" aria-label={`Viaje a ${viaje.destino}`} className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
       <header className="flex h-14 shrink-0 items-center px-2 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={onVolver} aria-label="Volver a mis viajes" className="flex h-11 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-text transition-colors hover:bg-text/[.06]">
           <span aria-hidden="true" className="text-[20px] leading-none">‹</span>

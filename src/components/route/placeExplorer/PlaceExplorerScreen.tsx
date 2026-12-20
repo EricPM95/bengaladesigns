@@ -865,7 +865,7 @@ export function PlaceExplorerScreen({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="map-cover-overlay fixed inset-0 z-[90] flex flex-col overflow-hidden bg-bg"
+        className="map-cover-overlay fixed inset-0 z-[90] flex flex-col overflow-hidden bg-marmol"
       >
         <header className="grid shrink-0 items-center px-4 pb-2.5 pt-1" data-explorador-cabecera={aireArriba ? 'con-aire' : undefined} style={{ gridTemplateColumns: '44px 1fr 44px', ...(aireArriba ? { paddingTop: 'max(22px, calc(env(safe-area-inset-top) + 10px))' } : {}) }}>
           <button

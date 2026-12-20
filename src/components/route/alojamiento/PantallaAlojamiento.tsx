@@ -30,7 +30,7 @@ export function PantallaAlojamiento({ route, ciudad, mapa, onTengo, onClose }: {
     useReservasFocusStore.getState().pedir('aloj')
   }
   return createPortal(
-    <div className="map-cover-overlay fixed inset-0 z-[90] flex flex-col bg-bg" role="dialog" aria-modal="true" aria-label={`Alojamiento en ${ciudad}`} data-flotantes data-pantalla-alojamiento>
+    <div className="map-cover-overlay fixed inset-0 z-[90] flex flex-col bg-marmol" role="dialog" aria-modal="true" aria-label={`Alojamiento en ${ciudad}`} data-flotantes data-pantalla-alojamiento>
       {/* (V105c) La flecha va en su franja, encima del buscador y a la izquierda: así no tapa ninguno de sus botones (el buscador es de otra web y no sabemos dónde pone los suyos). */}
       <div className="flex shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <FlechaVolverFlotante onClick={volver} datos="alojamiento" />

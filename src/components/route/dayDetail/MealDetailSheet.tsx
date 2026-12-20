@@ -238,7 +238,7 @@ export function MealDetailSheet({ open, destino, city, coordinates, curatedZone,
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
           <div className="relative shrink-0" style={{ height: `${mapVh}vh` }}>
             <StopsMapView markers={markers} activeStopId={activeRestaurantId} onSelectStop={handleMarkerSelect} flyToActiveStop />
 

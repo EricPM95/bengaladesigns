@@ -8,6 +8,7 @@ import { useDatosDeExcursiones } from '../../lib/excursionesDatos'
 import { getTodayTripContext } from '../../lib/todayMode'
 import { Header } from '../layout/Header'
 import { BottomBar } from '../layout/BottomBar'
+import { ESTILO_FLECHA_NOCHE } from '../ui/marmol'
 import { HoyView } from './hoy/HoyView'
 import { StopsMapView, type StopsMapMarker } from '../map/StopsMapView'
 import { DayList } from './DayList'
@@ -130,7 +131,7 @@ export function RouteView() {
   // criterio que DestinationDetailModal/AttractionsFinder.
   if (mode === 'bookings') {
     return (
-      <div key={repintado} className="flex h-dvh flex-col bg-bg text-text">
+      <div key={repintado} className="flex h-dvh flex-col bg-marmol text-text">
         {/* (Tanda 10N §2: la misma cabecera de todas las pestañas: el logo, la cartera, la campana y el perfil.) */}
         <Header onOpenDates={() => useDatesCalendarStore.getState().request()} />
         {/* (Tanda 6z3 y 6z6: la barra de abajo está también aquí, con las mismas pestañas de su versión: nunca se esconde.) */}
@@ -224,7 +225,7 @@ export function RouteView() {
   } as CSSProperties
 
   return (
-    <div key={repintado} className="flex h-dvh flex-col bg-bg text-text">
+    <div key={repintado} className="flex h-dvh flex-col bg-marmol text-text">
       <Header onOpenDates={ponFechas} />
 
       <div ref={containerRef} style={splitStyle} className="flex flex-1 flex-col overflow-hidden md:flex-row">
@@ -278,7 +279,8 @@ export function RouteView() {
                 onClick={() => setMapCollapsed(true)}
                 aria-label="Ocultar mapa"
                 title="Ocultar mapa"
-                className="zona-toque absolute right-3.5 top-[22px] z-10 flex h-10 w-10 items-center justify-center rounded-full border-[1.5px] border-accent bg-bg-card text-accent shadow-[0_8px_20px_-8px_rgba(28,34,48,.3)] transition-colors hover:bg-bg-hover"
+                style={ESTILO_FLECHA_NOCHE}
+                className="zona-toque absolute right-3.5 top-[22px] z-10 flex h-10 w-10 items-center justify-center rounded-full transition-opacity hover:opacity-90"
               >
                 <CollapseMapIcon />
               </button>
@@ -291,7 +293,7 @@ export function RouteView() {
         )}
 
         <div
-          className={`relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden bg-bg ${mapHidden ? 'md:w-full' : 'max-md:-mt-[22px] max-md:rounded-t-[26px] max-md:shadow-[0_-10px_30px_-18px_rgba(28,34,48,.3)] md:w-[var(--split-w)]'}`}
+          className={`relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden bg-marmol ${mapHidden ? 'md:w-full' : 'max-md:-mt-[22px] max-md:rounded-t-[26px] max-md:shadow-[0_-10px_30px_-18px_rgba(28,34,48,.3)] md:w-[var(--split-w)]'}`}
         >
           {mapCollapsedByUser && (
             <button

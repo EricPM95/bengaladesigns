@@ -515,7 +515,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
   return (
     <AnimatePresence>
       {stop && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg text-text">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol text-text">
           <div className="relative shrink-0" style={{ height: `${mapVh}vh` }}>
             <StopsMapView markers={markers} activeStopId={stop.id} />
 
@@ -530,7 +530,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
 
           {/* El panel sube sobre el mapa con las esquinas redondas (diseño «Ficha Lugar»); el tirador sigue moviéndolo. (Tanda 6y7) El fondo es del PANEL entero, tirador incluido: antes el tirador
               (20 px) subía 28 px sobre el mapa y el mapa quedaba pintado 8 px por debajo de él, entre el tirador y el título. */}
-          <div className="relative z-[5] -mt-7 flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-bg shadow-[0_-12px_30px_-14px_rgba(28,34,48,.4)]" data-ficha-panel>
+          <div className="relative z-[5] -mt-7 flex min-h-0 flex-1 flex-col rounded-t-[28px] bg-marmol shadow-[0_-12px_30px_-14px_rgba(28,34,48,.4)]" data-ficha-panel>
             <div onPointerDown={handleDragStart} className="flex shrink-0 cursor-row-resize touch-none items-center justify-center pb-1 pt-3">
               <TiradorDeHoja />
             </div>

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { NombreIcono } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
+import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 
 /** Los colores de RESERVAS (el diseño v4): verde de lo hecho, rosa de lo que falta y la tinta de siempre. */
 export const GR = 'oklch(0.55 0.11 150)'
@@ -32,24 +33,22 @@ export const ICONOS = {
 
 export const iconoDeMedio = (mode: 'avion' | 'tren' | 'bus' | 'ferry' | 'coche'): NombreIcono => ICONOS[mode]
 
-export const SOMBRA_BLOQUE = '0 1px 2px rgba(28,34,48,.05),0 12px 30px -22px rgba(28,34,48,.35)'
+/** (V111a) La sombra de la tarjeta de Design: la de `--tarjeta-sombra` (index.css). */
+export const SOMBRA_BLOQUE = 'var(--tarjeta-sombra)'
 
 /** Un bloque de RESERVAS: la tarjeta blanca de esquinas redondas del diseño v4. */
 export function BloqueShell({ bloque, children, className = '' }: { bloque: string; children: ReactNode; className?: string }) {
   return (
-    <div data-blk={bloque} className={`rounded-[26px] bg-[#FFFDF8] ${className}`} style={{ border: '1px solid rgba(28,34,48,.07)', boxShadow: SOMBRA_BLOQUE }}>
+    <div data-blk={bloque} className={`rounded-[26px] bg-[#FFFDF8] ${className}`} style={{ border: '1px solid var(--tarjeta-borde)', boxShadow: SOMBRA_BLOQUE }}>
       {children}
     </div>
   )
 }
 
-/** El cuadradito con el icono de la cabecera de un bloque: champán con el icono en oro si falta, verde si está hecho. */
+/** El círculo con el icono de la cabecera de un bloque (V111a, «Mármol y oro»: círculo crema claro con el icono fino en dorado apagado, Design A, F, M; ya no champán ni verde. Que el bloque esté hecho lo dice su estado en verde). */
 export function IconoBloque({ nombre, hecho = false }: { nombre: NombreIcono; hecho?: boolean }) {
   return (
-    <span
-      className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl"
-      style={{ background: hecho ? 'oklch(0.55 0.11 150 / .14)' : 'rgb(var(--accent-soft))', color: hecho ? GR : 'rgb(var(--accent))' }}
-    >
+    <span data-icono-bloque={hecho ? 'hecho' : 'falta'} className="flex h-12 w-12 flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
       <Icono nombre={nombre} size={22} />
     </span>
   )

@@ -12,6 +12,7 @@ import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { BuscarMasEnGoogleMaps, CorazonDeLista } from '../ui/CorazonDeLista'
 import { HojaDelMenu } from '../ui/MenuHoja'
 import { ICONOS } from '../../lib/iconos'
+import { ESTILO_ICONO_MARMOL } from '../ui/marmol'
 
 /**
  * (V93a; Design «Anadir Descanso», D3) EL BLOQUE DEL DESCANSO: un solo estilo para todos (claro con borde discontinuo); cambia solo el icono (taza, cama, árbol, sombrilla) y el texto.
@@ -23,7 +24,7 @@ export const CIRCULO_BLANCO = { background: '#FFFDF8', border: '1.5px solid rgba
 
 export function CirculoDelDescanso({ stop, tam = 38 }: { stop: Pick<Stop, 'descanso'>; tam?: number }) {
   return (
-    <span data-descanso-icono={stop.descanso?.tipo} aria-hidden="true" className="flex flex-none items-center justify-center rounded-full" style={{ width: tam, height: tam, background: 'linear-gradient(135deg,#F9EFCB,#EAD6A0 55%,#D8BD7C)', border: '1px solid rgba(181,138,46,.4)', color: '#5A3E0C' }}>
+    <span data-descanso-icono={stop.descanso?.tipo} aria-hidden="true" className="flex flex-none items-center justify-center rounded-full" style={{ width: tam, height: tam, ...ESTILO_ICONO_MARMOL }}>
       <svg width={Math.round(tam / 2)} height={Math.round(tam / 2)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d={ICONO_DESCANSO[stop.descanso?.tipo ?? 'cafe']} />
       </svg>

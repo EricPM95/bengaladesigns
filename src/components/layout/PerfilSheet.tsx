@@ -86,7 +86,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
           <FichaDeViaje viaje={ficha} onVolver={cerrarAlbum} />
         ) : (
           createPortal(
-            <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-bg text-text">
+            <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[132px] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
                 <Suspense fallback={<EsperaCompleta onCerrar={onClose} />}>

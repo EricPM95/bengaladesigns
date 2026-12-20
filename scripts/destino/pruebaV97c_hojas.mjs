@@ -15,7 +15,8 @@ const debe = (cond, regla, texto) => {
 
 // 1. Sin navegador: la pieza común lleva el diseño nuevo (y HojaV2 de HOY no se ha tocado).
 const src = fs.readFileSync('src/components/ui/HojaOpciones.tsx', 'utf8')
-debe(/F9EFCB/.test(src) && /1px dashed rgba\(28,34,48,\.18\)/.test(src) && /FBE0DC/.test(src) && /foto/.test(src), 'pieza', 'HojaOpciones: círculo dorado, rayas apagadas, rojo suave y foto')
+// (V111a) El círculo de la fila pasa de dorado lleno a mármol (crema claro con el icono dorado apagado).
+debe(/ESTILO_ICONO_MARMOL/.test(src) && /1px dashed rgba\(28,34,48,\.18\)/.test(src) && /FBE3DF/.test(src) && /foto/.test(src), 'pieza', 'HojaOpciones: círculo de mármol, rayas apagadas, rojo suave y foto')
 debe(/<HojaOpciones etiqueta="Entre dos paradas"/.test(fs.readFileSync('src/components/descanso/HojasDeDescanso.tsx', 'utf8')) && !/foto=\{null\}/.test(fs.readFileSync('src/components/descanso/HojasDeDescanso.tsx', 'utf8')), 'anadir-foto', 'la hoja «Añadir» entre dos paradas usa la pieza común (V104d: sin cuadrito de foto)')
 debe(/foto=\{stop\.photoUrl/.test(fs.readFileSync('src/components/route/dayDetail/StopMenu.tsx', 'utf8')), 'parada-foto', 'la hoja de una parada lleva la foto de la parada')
 
@@ -43,7 +44,7 @@ try {
   const estilo = (t, prop) => ev(`getComputedStyle(${fila(t)})[${JSON.stringify(prop)}]`)
   const icono = (t) => ev(`getComputedStyle(${fila(t)}.querySelector('[data-opcion-icono]')).backgroundImage`)
   debe(/rgba?\(181, 138, 46, 0\.45\)/.test(await estilo('Mover después', 'borderColor')) && (await estilo('Mover después', 'borderStyle')) === 'solid', 'borde-dorado', 'fila posible: borde dorado fino')
-  debe(/gradient/.test(await icono('Mover después')) && /rgb\(249, 239, 203\)/.test(await icono('Mover después')), 'circulo-dorado', 'su icono, en círculo dorado')
+  debe(/gradient/.test(await icono('Mover después')) && /rgb\(255, 253, 246\)/.test(await icono('Mover después')), 'circulo-dorado', 'su icono, en círculo de mármol (V111a)')
   debe(await ev(`${fila('Mover antes')}.disabled === true && getComputedStyle(${fila('Mover antes')}).borderStyle === 'dashed'`), 'apagada', 'la que no se puede («Mover antes», primera del día): borde a rayas y desactivada')
   debe((await estilo('Mover antes', 'opacity')) === '0.85' && !(await icono('Mover antes')).includes('gradient') || /none/.test(await icono('Mover antes')), 'apagada-icono', 'apagada, sin círculo dorado')
   debe(!(await ev(`!!${fila('Mover antes')}.querySelector('[data-opcion-flecha]')`)), 'apagada-sin-flecha', 'la apagada no lleva flecha')

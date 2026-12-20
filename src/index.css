@@ -97,6 +97,41 @@
 }
 
 
+/* (V111a, «Mármol y oro», Design `design_marmol`) LA BASE DE TODA LA APP: los colores y el fondo en UN solo sitio. Tres cosas: MÁRMOL (fondo crema con vetas suaves), DORADO y AZUL NOCHE.
+   Cambiar un color aquí lo cambia en todas las pantallas. Las piezas en TypeScript (`src/components/ui/marmol.tsx`) leen estas mismas variables.
+     --marmol-fondo ...... la imagen del fondo (public/fondos/marmol-fondo.jpg, 34 KB, se baja una vez y queda en la caché del móvil)
+     --marmol-icono-* .... el círculo de los iconos (crema claro con el icono fino en dorado apagado) y su filo
+     --azul-noche(-2) .... cruces de cerrar, flecha de volver del mapa, candado del pase, cabecera de un día
+     --tarjeta-* .......... la tarjeta blanca con su borde y su sombra suave
+     --dorado-pestana ..... la pastilla dorada de la pestaña marcada del menú y el avatar del perfil
+   Los colores de cada categoría (Explorar), de cada día y de las etiquetas NO cambian. */
+:root {
+  --marmol-fondo: url('/fondos/marmol-fondo.jpg');
+  --marmol-crema: #f6efe0;
+  --marmol-icono-fondo: linear-gradient(145deg, #fffdf6, #f6ecd6);
+  --marmol-icono-linea: rgba(181, 138, 46, 0.38);
+  --marmol-icono: #a98543;
+  --azul-noche: #1c2230;
+  --azul-noche-2: #2a3250;
+  --azul-noche-degradado: linear-gradient(145deg, #2a3250, #1c2230 70%);
+  --oro-sobre-noche: #f3d88f;
+  --tarjeta-fondo: #fffdf9;
+  --tarjeta-borde: rgba(181, 138, 46, 0.16);
+  --tarjeta-sombra: 0 1px 2px rgba(28, 34, 48, 0.05), 0 12px 30px -20px rgba(28, 34, 48, 0.32);
+  --dorado-pestana: linear-gradient(145deg, #f3e2b0, #d2b67a 55%, #b58a2e);
+  --menu-fondo: #ffffff;
+  --menu-sombra: 0 10px 30px -10px rgba(28, 34, 48, 0.35), 0 0 0 1px rgba(181, 138, 46, 0.12);
+}
+
+/* El fondo de mármol de las pantallas principales (HOY, RUTA, DÍAS, EXPLORAR, RESERVAS, Perfil y las fichas). Suave: es una imagen clara, y el texto sigue siendo la tinta de siempre. */
+.bg-marmol {
+  background-color: var(--marmol-crema);
+  background-image: var(--marmol-fondo);
+  background-size: cover;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+
 /* Los títulos van en Instrument Serif, que solo tiene un peso: sin negrita inventada por el navegador. */
 .font-display {
   font-weight: 400 !important;
