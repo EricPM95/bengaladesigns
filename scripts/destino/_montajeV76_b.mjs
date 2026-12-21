@@ -14,7 +14,7 @@ export const QR_AZUL = qr('#1144cc')
 export const QR_ROJO = qr('#cc1122')
 
 export async function abrir(lanza) {
-  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: RUTA, antes: ANTES, ancho: 390, alto: 844 })
+  const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: RUTA, antes: ANTES, ancho: Number(process.env.ANCHO ?? 390), alto: Number(process.env.ALTO ?? 844) })
   const ev = (e) => a.evaluar(`(async () => (${e}))()`)
   const IDA = lanza ? '2026-11-08' : '2026-10-17'
   const VUELTA = lanza ? '2026-11-13' : '2026-10-20'

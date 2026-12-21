@@ -68,7 +68,7 @@ export function ReservaPlegable({
   /** (V110b, Design «Varios alojamientos» B) Sin el cuadro de la izquierda (ni foto ni icono): el alojamiento. */
   sinMiniatura?: boolean
   /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Precio, acceso y tu entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
-  billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string }
+  billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
   lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string }
 }) {
@@ -86,20 +86,20 @@ export function ReservaPlegable({
             datos={datos}
             abajo={
               <>
-                <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} claseTexto={abierta ? '' : ''}>
+                <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} accion={billete.accion}>
                   {abierta ? (
                     <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>{billete.tituloAbierto}</span>
                   ) : (
                     <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{billete.textoAbajo}</span>
                   )}
                 </FilaQueDespliega>
-                {siempre && <div className="flex flex-col gap-3 px-4 pb-3">{siempre}</div>}
+                {siempre && <div data-billete-extra className="flex flex-col gap-3 px-4 pb-3">{siempre}</div>}
                 {abierta && (
                   <div data-reserva-abierta={datos} className="flex flex-col gap-3 px-4 pb-4">
                     {children}
                   </div>
                 )}
-                {pie && <div className="px-4 pb-3">{pie}</div>}
+                {pie && <div data-billete-extra className="px-4 pb-3">{pie}</div>}
               </>
             }
           >

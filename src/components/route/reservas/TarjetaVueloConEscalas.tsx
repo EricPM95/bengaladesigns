@@ -11,7 +11,7 @@ import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { subirTarjetaDeEscala } from '../../../hooks/useTarjetasDelVuelo'
 import { claveDeEscala, etiquetaDeTramo } from '../../../lib/escalasYUnion'
 import { ciudadSola, lineaDeLasEscalas, tramosDe, vueloEntero, type VueloDelViaje } from '../../../lib/vuelosConEscala'
-import { etiquetaDeCiudadConPunto } from '../../../lib/aeropuertosCiudad'
+import { etiquetaDeCiudadConPunto, ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { ciudadDeSalida, diaEntero } from '../../../lib/billete'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { fechaLarga } from '../../../lib/fechaLarga'
@@ -46,7 +46,7 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
     const i = t.lastIndexOf(' · ')
     return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']
   })()
-  const [izq, der] = [vuelo.desde, vuelo.hasta].map((x) => x ?? '')
+  const [izq, der] = [vuelo.desde, vuelo.hasta].map((x) => ladoCortoDeBillete(x ?? ''))
   return (
     <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3" style={{ color: INK }}>
       {/* (V111b, Design A y A2) El vuelo con escala como BILLETE: la misma pieza que el vuelo directo. Cerrado: debajo de la línea de puntos, «Escala en Florencia · 10 min» con su flecha; abierto, cada vuelo con SU tarjeta de embarque, en el mismo bloque. */}

@@ -104,7 +104,7 @@ async function parteDestino(lanza, aMano) {
     await foto('p3_tarjeta_plegada_con_candado')
     await ev("(() => { document.querySelector('[data-blk=\"entradas\"] [data-icono-documento=\"falta\"]')?.click(); return true })()")
     await a.esp(900)
-    const pasePagina = await ev("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo lo que incluye/.test(d.innerText))")
+    const pasePagina = await ev("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo lo que incluye|Lo que incluye/i.test(d.innerText))")
     const abiertaDespues = await ev("Boolean(document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema] [data-seccion-datos]'))")
     debe(pasePagina && abiertaDespues === abiertaAntes, `${NOM}-p3-primer-toque`, `el primer toque abre la página del pase (${pasePagina}) y la tarjeta se queda como estaba (${abiertaAntes} → ${abiertaDespues})`)
     await foto('p3_pase_a_la_primera')

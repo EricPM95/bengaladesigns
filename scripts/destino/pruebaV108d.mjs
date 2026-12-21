@@ -181,7 +181,7 @@ async function parteDestino(lanza, aMano) {
         await ev("(() => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); if (t && !t.querySelector('[data-seccion-datos]')) t.querySelector('[data-reserva-flecha]')?.click(); return true })()")
         await a.esp(900)
         const rs = await ev("(() => { const t = document.querySelector('[data-blk=\"entradas\"] [data-tarjeta-crema]'); return { src: t?.querySelector('[data-codigo-slide=\"0\"] img')?.getAttribute('src') ?? null, datos: t?.querySelector('[data-seccion-datos=\"entrada\"]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } })()")
-        debe(rs.src && rs.src === srcFicha && rs.datos === datosFicha, `${NOM}·igual-que-reservas`, `mismo código ${rs.src === srcFicha}; datos RESERVAS «${rs.datos}» / ficha «${datosFicha}»`)
+        debe(rs.src && rs.src === srcFicha && rs.datos.replace(/^DATOS DE LA ENTRADA /, '') === datosFicha.replace(/^DATOS DE LA ENTRADA /, ''), `${NOM}·igual-que-reservas`, `mismo código ${rs.src === srcFicha}; datos RESERVAS «${rs.datos}» / ficha «${datosFicha}»`)
       } else await volver()
     }
     /* ── FICHA con la entrada guardada, SIN QR: sin pase y con pase ── */

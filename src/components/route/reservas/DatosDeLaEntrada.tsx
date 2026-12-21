@@ -40,11 +40,11 @@ export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
  * «DATOS DE LA ENTRADA» (D7a-D7c). `personas` = cuántas; `quienes` = «Eric y Alicia» (solo en un viaje en grupo); `compro` = «Eric» en el móvil de quien no la compró («Tú y Eric · La compró Eric»).
  * `rotulo` cambia en la excursión («DATOS DE LA EXCURSIÓN»). Sin ningún dato, no sale nada.
  */
-export function DatosDeLaEntrada({ rotulo = 'DATOS DE LA ENTRADA', precio, localizador, personas, quienes, compro, acceso, datos }: { rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string }) {
+export function DatosDeLaEntrada({ rotulo = 'DATOS DE LA ENTRADA', precio, localizador, personas, quienes, compro, acceso, datos, sinRotulo = false }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string }) {
   if (!precio && !localizador && !personas && !acceso) return null
   const sub = [quienes, compro ? `La compró ${compro}` : null].filter(Boolean).join(' · ')
   return (
-    <RejillaDeDatos rotulo={rotulo} datos={datos}>
+    <RejillaDeDatos rotulo={rotulo} datos={datos} sinRotulo={sinRotulo}>
       {precio && (
         <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
           {precio}

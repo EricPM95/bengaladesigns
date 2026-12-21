@@ -9,13 +9,14 @@ import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { CajaDeDato } from './PiezasDesignReservas'
-import { BilleteMarmol, RotuloDeBillete } from './BilleteMarmol'
+import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { DORADO } from '../../ui/botonesOro'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos, usePaseParaDocumentos } from '../../../lib/pago'
 import { CandadoRedondo } from '../../pase/Candado'
 import { puntoCorto } from '../../../lib/arrivalReturn'
+import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
 
@@ -214,7 +215,12 @@ export function TarjetaBillete({
   const botonTexto = leg.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
-  const [izq, der] = trayecto.split(' → ')
+  const [izqLargo, derLargo] = trayecto.split(' → ')
+  const izq = ladoCortoDeBillete(izqLargo)
+  const der = derLargo == null ? undefined : ladoCortoDeBillete(derLargo)
+  // (V111k, Design A, A2 e I) El billete se ve CERRADO (el día, el rótulo, las horas, las ciudades) y debajo una fila fina «Datos del vuelo» con su flecha: al tocarla se abre y esa fila pasa a ser el título.
+  const [abierto, setAbierto] = useState(false)
+  const palabraDatos = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'autobús' : 'ferry'
   return (
     <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3">
       {/* (V111b, Design A) El vuelo como BILLETE: el talón azul noche con el día a la izquierda y, a la derecha, «IDA», las horas grandes con el avión en medio y las ciudades. Lo de debajo de la línea de puntos (datos, tarjeta de embarque) es lo de siempre. */}
@@ -223,17 +229,29 @@ export function TarjetaBillete({
         dayNumber={leg.dayNumber}
         datos={`vuelo-${clave ?? leg.kind}`}
         abajo={
-          <div className="flex flex-col gap-3 px-4 pb-4 pt-3.5">
+          <>
+            <FilaQueDespliega
+              abierta={abierto}
+              onToggle={() => setAbierto((a) => !a)}
+              datos="datos-vuelo"
+              atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
+              accion={cajas.length > 0 && onDatos ? <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} /> : undefined}
+            >
+              {abierto ? (
+                <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>DATOS DEL {palabraDatos.toUpperCase()}</span>
+              ) : (
+                <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos del {palabraDatos}</span>
+              )}
+            </FilaQueDespliega>
+            {avisoDeFecha && (
+              <div data-billete-extra className="px-4 pb-3">
+                <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />
+              </div>
+            )}
+            {abierto && (
+          <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
             {cajas.length > 0 && (
               <div className="flex flex-col gap-2" data-billete-datos>
-                <div className="flex items-center justify-between">
-                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>DATOS DEL {leg.mode === 'avion' ? 'VUELO' : leg.mode === 'tren' ? 'TREN' : leg.mode === 'bus' ? 'AUTOBÚS' : 'FERRY'}</span>
-                  {onDatos && (
-                    <span className="-my-1.5 -mr-2.5 flex-none">
-                      <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} />
-                    </span>
-                  )}
-                </div>
                 <div className="grid grid-cols-2 gap-2" data-billete-filas>
                   {cajas.map((c) => (
                     <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
@@ -247,7 +265,6 @@ export function TarjetaBillete({
               </div>
             )}
 
-            {avisoDeFecha && <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />}
             {conCodigo && billete?.codigo ? (
               // (V64 §3) El bloque oscuro del documento: el código en su cuadro blanco, «TARJETA DE EMBARQUE · Enséñala en la puerta» y [Ampliar].
               <div data-billete-codigo-pequeno className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
@@ -284,6 +301,8 @@ export function TarjetaBillete({
               <BotonAnadirDocumento estilo="borde" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
             )}
           </div>
+            )}
+          </>
         }
       >
         <div className="flex items-start justify-between gap-2" data-mitad-cabecera={leg.kind}>
@@ -291,7 +310,7 @@ export function TarjetaBillete({
             {rotulo ?? (esIda ? 'IDA' : 'VUELTA')}
           </RotuloDeBillete>
           <span className="-mr-3 -mt-2 flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo} onAbrir={onAmpliar} datos={`vuelo-${clave ?? leg.kind}`} />
+            <IconoDeDocumento hay={conCodigo} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
             <PapeleraRoja onClick={onQuitar} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda)} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />
           </span>

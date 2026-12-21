@@ -146,6 +146,8 @@ async function parteDestino(lanza, aMano) {
     debe(est.ida === 'VY 6102' && est.vuelta === 'VY 6105' && est.idaH && est.vueltaH, `${NOM}·las-dos-creadas`, JSON.stringify(est))
     await cerrarHojas()
     if (!(await hay('[data-mitad="arrival"]'))) { await ev(`document.querySelector('[data-llegada-cabecera]')?.click(); true`); await a.esp(900) }
+    await ev("(() => { const b = document.querySelector('[data-mitad=\"arrival\"] [data-fila-despliega][aria-expanded=false]'); b?.click(); return true })()")
+    await a.esp(500) // (V111k) el billete del vuelo se ve cerrado: se abre para mirar sus datos
     const s5 = await ev("(() => { const m = document.querySelector('[data-mitad=\"arrival\"]'); if (!m) return null; return { asiento: m.querySelector('[data-billete-fila=\"asiento\"]')?.innerText.replace(/\\s+/g, ' '), falta: m.querySelector('[data-falta-tarjeta]')?.innerText.replace(/\\s+/g, ' '), icono: m.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento'), qr: Boolean(m.querySelector('[data-billete-codigo-qr]')) } })()")
     debe(s5 && /—/.test(s5.asiento ?? '') && /Con la tarjeta/.test(s5.asiento ?? '') && /Falta tu tarjeta de embarque/.test(s5.falta ?? '') && /Súbela cuando hagas el check-in/.test(s5.falta ?? '') && !s5.qr, `${NOM}·S5`, JSON.stringify(s5))
     await ev(`document.querySelector('[data-mitad="arrival"]')?.scrollIntoView({ block: 'center' }); true`)
@@ -161,6 +163,8 @@ async function parteDestino(lanza, aMano) {
     await guardarRevisa('[data-datos-billete-guardar]')
     await a.esp(1200)
     await cerrarHojas()
+    await ev("(() => { const b = document.querySelector('[data-mitad=\"arrival\"] [data-fila-despliega][aria-expanded=false]'); b?.click(); return true })()")
+    await a.esp(500) // (V111k) el billete del vuelo se ve cerrado: se abre para mirar sus datos
     const s6 = await ev("(() => { const m = document.querySelector('[data-mitad=\"arrival\"]'); return m ? { asiento: m.querySelector('[data-billete-fila=\"asiento\"]')?.innerText.replace(/\\s+/g, ' '), falta: Boolean(m.querySelector('[data-falta-tarjeta]')), ampliar: Boolean(m.querySelector('[data-billete-ampliar]')), enPuerta: /Enséñala en la puerta/.test(m.innerText), icono: m.querySelector('[data-icono-documento=\"si\"] span') ? getComputedStyle(m.querySelector('[data-icono-documento=\"si\"] span')).backgroundColor : null } : null })()")
     debe(s6 && /14C/.test(s6.asiento ?? '') && !s6.falta && s6.ampliar && s6.enPuerta, `${NOM}·S6`, JSON.stringify(s6))
     const cuantos = await ev(`${R}.getState().route.arrivalCodigo`)

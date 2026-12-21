@@ -186,7 +186,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: 'Precio, punto de encuentro y tu reserva', tituloAbierto: 'DATOS DE LA EXCURSIÓN' }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: 'Precio, punto de encuentro y tu reserva', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
@@ -216,18 +216,13 @@ export function TarjetaExcursionDesign({
         </span>
       )}
       <div className="relative flex flex-col gap-2" data-seccion-datos="excursion">
-        <DatosDeLaEntrada rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !compro) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
+        <DatosDeLaEntrada sinRotulo rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !compro) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
         {/* (V49) El punto de encuentro solo sale si es verdad (lo escribió el viajero o viene del documento). */}
         {puntoEncuentro && (
           <span data-excursion-fila="punto-encuentro">
             <CajaDeDato rotulo="PUNTO DE ENCUENTRO" icono={{ d: 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' }} datos="punto-encuentro">
               {puntoEncuentro}
             </CajaDeDato>
-          </span>
-        )}
-        {(conCodigo || localizador || personasEscritas) && onLapizDatos && (
-          <span className="absolute -right-[7px] -top-[17px]">
-            <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" />
           </span>
         )}
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es, cuánto ha costado y dónde es el punto de encuentro.</span>}

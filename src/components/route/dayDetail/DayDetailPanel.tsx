@@ -116,6 +116,9 @@ import { opsDeQuitarDescanso } from '../../../lib/descanso'
 import type { HuecoDeDescanso, PlanAplicable } from '../../descanso/HojasDeDescanso'
 
 // (V93a) Las hojas de «Añadir» y «Un descanso» se bajan solo al abrirlas.
+/** (V111k) El ancho de lo que va en columna en DÍAS: las paradas y el billete del vuelo miden LO MISMO (en pantallas anchas, con la sangría de la línea de puntos del recorrido). */
+const ANCHO_DE_LAS_PARADAS = 'pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0'
+
 const EditorDeSueltoEnDias = lazy(() => import('./EditorDeSueltoEnDias').then((m) => ({ default: m.EditorDeSueltoEnDias })))
 const HojaAnadirEnHueco = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.HojaAnadirEnHueco })))
 const FlujoDeDescanso = lazy(() => import('../../descanso/HojasDeDescanso').then((m) => ({ default: m.FlujoDeDescanso })))
@@ -1444,7 +1447,7 @@ export function DayDetailPanel({
         {isFirstDayOfTrip && route &&
           (billeteLlegada ? (
             // (V48; Design «Billete QR» Q1-Q4) El billete blanco con su QR; al tocar el resto se abre la ficha de llegada de siempre (con «Cómo llegar desde el aeropuerto»).
-            <BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} />
+            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} /></div>
           ) : (
             <ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} />
           ))}
@@ -1455,7 +1458,7 @@ export function DayDetailPanel({
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
           (billeteVuelta ? (
-            <BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} />
+            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} /></div>
           ) : (
             <ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} />
           ))}
@@ -1682,14 +1685,14 @@ export function DayDetailPanel({
                   if (seg.t === 'items') {
                     // La línea punteada del día; todas las tarjetas cuelgan de ella, también la comida y la cena.
                     trozos.push(
-                      <div key={`linea-${seg.desde}`} className="relative flex flex-col pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0">
+                      <div key={`linea-${seg.desde}`} className={`relative flex flex-col ${ANCHO_DE_LAS_PARADAS}`}>
                         <div className="absolute bottom-0 left-[11px] top-0 border-l-[1.5px] border-dashed border-text/[.18] max-[430px]:-left-[6px]" aria-hidden="true" />
                         {renderGroupItems(group.items.slice(seg.desde, seg.hasta), seg.omitir)}
                       </div>,
                     )
                   } else if (seg.t === 'hueco') {
                     trozos.push(
-                      <div key={`hueco-${seg.clave}-${n}`} data-hueco-de-reserva={seg.clave} className="relative flex flex-col pl-[26px] max-[430px]:-ml-px max-[430px]:pl-0">
+                      <div key={`hueco-${seg.clave}-${n}`} data-hueco-de-reserva={seg.clave} className={`relative flex flex-col ${ANCHO_DE_LAS_PARADAS}`}>
                         {renderGap(seg.clave, trayectosDeReservas[seg.clave] ?? null, seg.deNombre, seg.aNombre, seg.addIndex, seg.despuesDeCena)}
                       </div>,
                     )

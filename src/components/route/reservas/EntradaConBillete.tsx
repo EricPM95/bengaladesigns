@@ -195,7 +195,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Precio, acceso y tu entrada', tituloAbierto: 'DATOS DE LA ENTRADA' }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Precio, acceso y tu entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>
@@ -222,12 +222,7 @@ export function TarjetaEntradaDesign({
         </span>
       )}
       <div className="relative" data-seccion-datos="entrada">
-        <DatosDeLaEntrada datos="entrada" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !soloVer) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
-        {!soloVer && (conCodigo || localizador) && onLapizDatos && (
-          <span className="absolute -right-[7px] -top-[17px]">
-            <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" />
-          </span>
-        )}
+        <DatosDeLaEntrada sinRotulo datos="entrada" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !soloVer) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>}
       </div>
       <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">

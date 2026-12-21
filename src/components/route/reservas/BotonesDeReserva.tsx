@@ -192,6 +192,8 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
         while (p) {
           const boton = p.querySelector<HTMLElement>('[data-anadir-doc]')
           if (boton) return boton.click()
+          // (V111k) Un billete cerrado no tiene su botón de añadir a la vista: se para en su borde (si no, tocaría el de OTRA tarjeta) y abre el suyo (`onAnadir`).
+          if (p.matches('[data-billete-marmol]')) break
           p = p.parentElement
         }
         onAnadir?.()

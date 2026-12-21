@@ -218,10 +218,10 @@ export function CajaDeDato({ rotulo, icono, children, datos, onClick, lapiz }: {
 }
 
 /** (V64) Las cajas de dato en filas de dos; una caja que falta no deja hueco (las demás se recolocan). */
-export function RejillaDeDatos({ rotulo, children, datos }: { rotulo: string; children: ReactNode; datos?: string }) {
+export function RejillaDeDatos({ rotulo, children, datos, sinRotulo = false }: { rotulo: string; children: ReactNode; datos?: string; /** (V111k) Dentro de un billete abierto el título ya es la fila que se despliega: no se repite. */ sinRotulo?: boolean }) {
   return (
     <div className="flex flex-col gap-2" data-rejilla-datos={datos}>
-      <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>{rotulo}</span>
+      {!sinRotulo && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>{rotulo}</span>}
       <div className="grid grid-cols-2 gap-2">{children}</div>
     </div>
   )

@@ -646,3 +646,8 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 .libro-dibujo svg {
   display: inline;
 }
+
+/* (V111k) Lo que va bajo la fila de un billete cerrado (avisos, «Coincide con…») no deja hueco si no hay nada que ver: un contenedor con solo cosas escondidas (el selector de archivos) o vacío no ocupa sitio. */
+[data-billete-extra]:not(:has(> :not(.hidden))) {
+  display: none;
+}

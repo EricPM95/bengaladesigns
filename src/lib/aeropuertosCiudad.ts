@@ -301,3 +301,22 @@ export async function etiquetaDeCiudadCompleta(ciudad: string | null | undefined
   // Con un solo aeropuerto, entre paréntesis su nombre propio; si el nombre es la propia ciudad («Salzburg Airport»), no se repite.
   return lista.length === 1 && normalizarCiudad(lista[0].corto) !== normalizarCiudad(limpia) ? `${limpia} (${lista[0].corto})` : limpia
 }
+
+const IATA_DE_CORTO = new Map<string, string>(Object.entries(CORTOS_VARIOS).map(([iata, corto]) => [normalizarCiudad(corto), iata]))
+
+/**
+ * (V111k, Design «billete cerrado») El lado de un trayecto en el billete, CORTO y en una línea: «Barcelona (El Prat)» → «Barcelona» (la ciudad solo tiene un aeropuerto: no hace falta); «Roma (Fiumicino)» → «Roma · FCO» (la ciudad tiene varios: el código dice cuál);
+ * una estación u otro punto que no conocemos («Roma (Termini)») → «Roma · Termini». Sin paréntesis, tal cual. Síncrona (solo la tabla corta).
+ */
+export function ladoCortoDeBillete(lado: string | null | undefined): string {
+  const t = (lado ?? '').replace(/\s+/g, ' ').trim()
+  const m = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(t)
+  if (!m) return t
+  const ciudad = m[1].trim()
+  const punto = m[2].trim()
+  const c = ciudadCorta(ciudad)
+  if (c && c.iatas.length === 1) return ciudad
+  const iata = IATA_DE_CORTO.get(normalizarCiudad(punto))
+  if (iata) return `${ciudad} · ${iata}`
+  return `${ciudad} · ${punto}`
+}
