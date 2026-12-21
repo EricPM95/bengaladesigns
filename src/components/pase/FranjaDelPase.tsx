@@ -36,7 +36,7 @@ export function ConFranjaDelPase({ route, day, stop, children }: { route: Route 
           <span className="whitespace-nowrap font-bold text-[#8E6820]">Ver cómo ›</span>
         </button>
         <button type="button" data-quitar-franja aria-label="Quitar" onClick={() => useVentanaDelPase.getState().quitar(route.id)} className="zona-toque flex h-5 w-5 shrink-0 items-center justify-center rounded-full">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8A8F98" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--azul-noche)" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>

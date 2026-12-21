@@ -9,6 +9,7 @@ import { FlechaVolverFlotante } from '../ui/FlechaVolverFlotante'
 import { ICONOS } from '../../lib/iconos'
 import { ESQ_ALTO, ESQ_ANCHO, esquemaDelDia, minutosDeGanancia, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia, type NodoDelEsquema } from '../../lib/ventanaDelPase'
 import { ESTILO_TARJETA } from '../ui/marmol'
+import { lugarCon } from '../../lib/articulos'
 
 /**
  * (V103j, Eric; Design «Cabecera del día» › VENTANA 1-3 → V111d, Design «Mármol y oro» V1, V2 y V3) «VER CÓMO»: PANTALLA COMPLETA (mármol, con la X arriba a la derecha y la flecha de volver arriba a la izquierda desde la 2.ª pantalla). (V105d) Nunca se abre sola:
@@ -297,8 +298,9 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
               <Ventaja titulo="Se adapta a tus vuelos" linea="Llegues a la hora que llegues" icono={<Icono nombre="avion" size={22} />} />
               <Ventaja titulo="Empieza donde duermes" linea="Tu ruta sale de tu hotel" icono={<Icono nombre="cama" size={22} />} />
               <Ventaja titulo="Reorganiza tu día en un toque" linea="Si cambias algo, se recoloca solo" icono={<IconoReorganizar tam={22} />} />
-              {/* (De la lista del pase, «Todas las historias, sin límite»; «Gana todas tus gemas» de Design no se pinta: no está comprobado que sea del pase, ver DECISIONES_V111d.) */}
               <Ventaja titulo="Escucha la historia de cada sitio" linea="Todas las historias, sin límite" icono={<Icono nombre="seguir" size={20} />} />
+              {/* (V112b, Eric) Las 5 tarjetas de Design: vuelve «Gana todas tus gemas» (es del pase). */}
+              <Ventaja titulo="Gana todas tus gemas" linea={`Y la medalla ${lugarCon('de', datos.ciudad)}`} icono={<Icono nombre="gema" size={22} />} />
               <span className="mt-1 text-center font-display text-[24px] italic leading-[1.1] text-[#8E6820]">Y mucho más…</span>
             </div>
           )}

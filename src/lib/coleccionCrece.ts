@@ -40,8 +40,9 @@ const tope = (x: number) => Math.max(0, Math.min(100, x))
 export function tituloDeFila(f: Pick<FilaDelServidor, 'id' | 'despues' | 'nombre_nuevo' | 'antes'>, nueva?: boolean): string {
   // (V111f §5) Sin medalla nueva (RES_D2) o sin que suba nada: solo tu marca de ahora, «Países: 3».
   const SIN_MEDALLA: Record<string, string> = { paises: 'Países', destinos: 'Destinos', capitales: 'Capitales' }
-  if (nueva === false && SIN_MEDALLA[f.id]) return `${SIN_MEDALLA[f.id]}: ${f.despues}`
   const solo = f.despues - f.antes === 1
+  // (V112b, Eric) Entra UN país o destino nuevo y se sabe cuál, aunque no gane medalla: «Tu país nº 2: Francia» (con el nombre), nunca «Países: 2».
+  if (nueva === false && SIN_MEDALLA[f.id] && !(solo && f.nombre_nuevo && (f.id === 'paises' || f.id === 'destinos'))) return `${SIN_MEDALLA[f.id]}: ${f.despues}`
   if (f.id === 'paises') return solo && f.nombre_nuevo ? `Tu país nº ${f.despues}: ${f.nombre_nuevo}` : `Países: ya son ${f.despues}`
   if (f.id === 'destinos') return solo && f.nombre_nuevo ? `Tu destino nº ${f.despues}: ${f.nombre_nuevo}` : `Destinos: ya son ${f.despues}`
   if (f.id === 'viajes') return solo ? `Tu viaje nº ${f.despues}` : `Viajes: ya son ${f.despues}`

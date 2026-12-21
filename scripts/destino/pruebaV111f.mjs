@@ -39,7 +39,7 @@ function partePura() {
   debe(ff.titulo === 'Países: 4' && ff.linea === '1 más para Alma viajera' && ff.desde === ff.hasta && !ff.nueva && !ff.bloqueado, 'fila-que-no-sube', `${ff.titulo} · ${ff.linea} · barra ${ff.desde}→${ff.hasta}`)
   const seg = { id: 'paises', antes: 1, despues: 2, nombre_nuevo: 'Francia', medalla: { n: 1, nombre: 'Primera medalla' }, primera: { n: 1, nombre: 'Primera medalla' }, nueva: false, siguiente: { n: 3, nombre: 'Trotamundos' } }
   const [fs2] = filasDeColeccion([seg])
-  debe(fs2.titulo === 'Países: 2' && fs2.linea === '2 de 3 para Trotamundos' && fs2.escalon === 1 && !fs2.bloqueado && !fs2.nueva && fs2.hasta > fs2.desde, 'fila-segundo-pais', `${fs2.titulo} · ${fs2.linea} · medalla del escalón ${fs2.escalon} (RES_D2)`)
+  debe(fs2.titulo === 'Tu país nº 2: Francia' && fs2.linea === '2 de 3 para Trotamundos' && fs2.escalon === 1 && !fs2.bloqueado && !fs2.nueva && fs2.hasta > fs2.desde, 'fila-segundo-pais', `${fs2.titulo} · ${fs2.linea} · medalla del escalón ${fs2.escalon} (RES_D2)`)
   const [fn] = filasDeColeccion([{ ...seg, antes: 0, despues: 1, nombre_nuevo: 'Italia', nueva: true }])
   debe(fn.titulo === 'Tu país nº 1: Italia' && fn.nueva, 'fila-primer-pais-igual', fn.titulo)
   debe(tituloDeFila({ id: 'paises', antes: 0, despues: 2, nombre_nuevo: null }) === 'Países: ya son 2', 'titulo-sin-cambio', 'sin el segundo argumento el título de siempre')
@@ -236,7 +236,7 @@ async function parteApp(lanza, version, aMano, indice) {
     debe(ids.length >= 4 && ids.at(-1) === 'vuelta_al_mundo' && ['paises', 'destinos', 'capitales'].every((x) => ids.includes(x)), `${NOM}·${nombreEsc}·minimo-tres-filas-y-vuelta-abajo`, `filas: ${ids.join(', ')} (nunca una pantalla con una sola fila)`)
     debe(/% en este viaje/.test(info.filas.at(-1)?.[2] ?? '') && /% del total/.test(info.filas.at(-1)?.[2] ?? ''), `${NOM}·${nombreEsc}·vuelta-pequena`, info.filas.at(-1)?.[2])
     if (nombreEsc === 'primer viaje') debe(/Tu país nº 1: Italia/.test(info.texto) && info.marcas >= 2, `${NOM}·${nombreEsc}·medallas-nuevas`, `${info.marcas} marcas NUEVO · ${info.texto.slice(0, 120)}`)
-    if (nombreEsc === 'segundo país') debe(info.filas[0][2].startsWith('Países: 2') && /2 de 3 para Trotamundos/.test(info.filas[0][2]) && info.marcas === 0, `${NOM}·${nombreEsc}·sin-nuevo-pero-con-medalla`, info.filas[0][2])
+    if (nombreEsc === 'segundo país') debe(info.filas[0][2].startsWith('Tu país nº 2: Francia') && /2 de 3 para Trotamundos/.test(info.filas[0][2]) && info.marcas === 0, `${NOM}·${nombreEsc}·sin-nuevo-pero-con-medalla`, info.filas[0][2])
     if (nombreEsc === 'viaje repetido') debe(/Países: 4/.test(info.texto) && /1 más para Alma viajera/.test(info.texto) && /Destinos: 6/.test(info.texto) && /Capitales: 3/.test(info.texto) && info.marcas === 0, `${NOM}·${nombreEsc}·marca-de-ahora-y-lo-que-falta`, info.texto.slice(0, 200))
     await foto(`cierre_3_coleccion_crece_${nombreEsc.replace(/ /g, '_')}`)
     await ev("(() => { document.querySelector('[data-logros-de-viajero-seguir]')?.click(); return true })()")

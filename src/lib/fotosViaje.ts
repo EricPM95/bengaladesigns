@@ -20,8 +20,8 @@ import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
  */
 
 export const BUCKET_FOTOS = 'fotos-viaje'
-/** Lado largo máximo de la foto subida, como las capturas del resto de la app. */
-export const LADO_MAXIMO_PX = 1600
+/** (V112b, Eric) Lado largo máximo de la foto subida: ~2.500 px (antes 1.600), la copia BUENA para «Tus recuerdos», el resumen y compartir. La ligera de siempre para listas y miniaturas es la copia «_min» (400 px). */
+export const LADO_MAXIMO_PX = 2500
 export const CALIDAD_JPEG = 0.82
 /** La copia pequeña de cada foto (Tanda 6z6): unos 400 px de lado y unos 30–50 KB, junto a la grande, con el mismo nombre acabado en «_min». */
 export const LADO_MINIATURA_PX = 400
@@ -174,8 +174,8 @@ export function quitarMetadatosJpeg(bytes: Uint8Array): Uint8Array {
 /* Preparar la foto en el navegador                                    */
 /* ------------------------------------------------------------------ */
 
-/** Con las cuentas, cada foto grande se deja en unos 300 KB (antes, 1.600 px a calidad 0,82, que suele dar 400–900 KB). */
-export const OBJETIVO_BYTES = 300 * 1024
+/** (V112b) Con las cuentas, cada foto grande se deja en menos de ~1 MB (a 2.500 px y calidad 0,82 suele dar 0,6–1,2 MB; antes, 1.600 px y 300 KB). */
+export const OBJETIVO_BYTES = 1000 * 1024
 /** Sin bajar de aquí: una foto más pequeña o más borrosa ya no sirve para recordar. */
 export const LADO_MINIMO_PX = 1000
 export const CALIDAD_MINIMA = 0.55

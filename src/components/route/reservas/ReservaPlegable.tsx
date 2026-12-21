@@ -163,6 +163,9 @@ export function ReservaPlegable({
                   {Array.from({ length: Math.min(noches, 6) }).map((_, i) => (
                     <Luna key={i} />
                   ))}
+                  {noches > 6 && (
+                    <span data-lunas-mas style={{ font: "700 13px 'Geist'", color: '#6E5018' }}>{`+${noches - 6}`}</span>
+                  )}
                 </span>
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
               </div>

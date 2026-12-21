@@ -126,8 +126,9 @@ async function parteDestino(lanza, aMano) {
       debe(await hay('[data-alojamiento-clave]'), `${NOM}-${P}-b-tarjeta`, 'sale la tarjeta del hotel')
       debe(!(await hay('[data-alojamiento-clave] [data-miniatura-reserva]')), `${NOM}-${P}-b-sin-cama`, 'la tarjeta no lleva el cuadro con la cama')
       debe(/\d+ → \d+ \w+/.test(await texto('[data-alojamiento-franja]')) && /noche/.test(await texto('[data-alojamiento-noches-tarjeta]')), `${NOM}-${P}-b-franja`, `franja «${await texto('[data-alojamiento-franja]')}» y pastilla «${await texto('[data-alojamiento-noches-tarjeta]')}»`)
-      const alto = Number(await ev("document.querySelector('[data-alojamiento-franja]')?.getBoundingClientRect().height ?? 0"))
-      debe(alto >= 38, `${NOM}-${P}-b-franja-grande`, `alto de la franja ${alto}`)
+      // (V112b) Desde la V111b la franja de fechas es solo para lectores de pantalla (sr-only); lo que se ve grande son las fechas del talón y la pastilla de noches.
+      const alto = Number(await ev("document.querySelector('[data-alojamiento-noches-tarjeta]')?.getBoundingClientRect().height ?? 0"))
+      debe(alto >= 30, `${NOM}-${P}-b-franja-grande`, `alto de la franja ${alto}`)
       const aviso = await texto('[data-alojamiento-aviso="falta"]')
       debe(/Te falta alojamiento/.test(aviso) && /\+ ?Añadir/.test(aviso) && /Buscar alojamiento/.test(aviso), `${NOM}-${P}-b-aviso`, aviso)
       await foto(`b_reservas_${p}`)

@@ -1789,7 +1789,7 @@ export function DayDetailPanel({
                       type="button"
                       onClick={() => setDismissedRevisits((prev) => new Set(prev).add(rec.name))}
                       aria-label="Descartar sugerencia"
-                      className="absolute right-2 top-2 rounded-full p-1 text-text-muted hover:bg-bg-hover hover:text-text"
+                      className="absolute right-2 top-2 rounded-full p-1 text-[color:var(--azul-noche)] hover:bg-bg-hover"
                     >
                       <Icono nombre="cerrar" className="h-4 w-4" />
                     </button>

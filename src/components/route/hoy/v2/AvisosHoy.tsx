@@ -223,7 +223,7 @@ export function TarjetaDelCompanero({ etiqueta, frase, boton, onIrse, datos }: {
 /** La X de un aviso: pequeña, a la derecha, con la zona de toque de 44 px. */
 export function CruzDeAviso({ onClick, oscuro = false }: { onClick: () => void; oscuro?: boolean }) {
   return (
-    <button type="button" onClick={onClick} aria-label="Cerrar este aviso" data-hoy-aviso-x className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full" style={{ color: oscuro ? 'rgba(251,243,226,.7)' : 'rgba(28,34,48,.5)' }}>
+    <button type="button" onClick={onClick} aria-label="Cerrar este aviso" data-hoy-aviso-x className="-mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full" style={{ color: oscuro ? 'rgba(251,243,226,.7)' : 'var(--azul-noche)' }}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M6 6l12 12M18 6L6 18" />
       </svg>

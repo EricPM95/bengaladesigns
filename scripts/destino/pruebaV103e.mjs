@@ -159,10 +159,10 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       if (ancho === 390) {
         await a.evaluar("(() => { document.querySelector('[data-ultimo-dia-pase=sin-pase]').click(); return true })()")
         await a.esp(2000)
-        const hoja = () => a.evaluar("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo lo que incluye/.test(d.innerText))")
-        debe(await hoja(), `${de}-pase-abre`, 'la tarjeta del pase abre la lista del pase')
+        const hoja = () => a.evaluar("[...document.querySelectorAll('[role=dialog]')].some((d) => /Todo tu viaje, contigo/.test(d.innerText))")
+        debe(await hoja(), `${de}-pase-abre`, 'la tarjeta del pase abre el libro del pase (V111i; antes la lista)')
         // Se cierra con su cruz, para que no tape lo siguiente.
-        await a.evaluar("(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((x) => /Todo lo que incluye/.test(x.innerText)); d?.querySelector('[aria-label=Cerrar]')?.click(); return true })()")
+        await a.evaluar("(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((x) => /Todo tu viaje, contigo/.test(x.innerText)); d?.querySelector('[aria-label=Cerrar]')?.click(); return true })()")
         await a.esp(1500)
         debe(!(await hoja()), `${de}-pase-cierra`, 'y se cierra', true)
       }

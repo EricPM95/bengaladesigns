@@ -90,7 +90,7 @@ const DE_COCHE: [string, string][] = [
   ['Siempre el más cercano.', 'Siempre la más cercana.'],
   ['Fuentes de agua', 'Aparcamientos'],
   ['Para rellenar tu botella.', 'Dónde dejar el coche, y si es de pago.'],
-  ['La historia de cada sitio, en tu móvil.', 'La historia de los 12 sitios que la tienen, en tu móvil.'],
+  ['La historia de cada sitio, en tu móvil.', 'La historia de los 13 sitios que la tienen, en tu móvil.'],
   ['Pon tu vuelo o tu tren', 'Pon tu vuelo o el ferry'],
   // Colección: los secretos de la isla y su medalla.
   ['14 secretos', '11 secretos'],

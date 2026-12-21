@@ -89,7 +89,11 @@ export const ICONOS_QUE_INCLUYE: { icono: string; texto: string }[] = ${JSON.str
 /** Las 11 páginas del libro (la portada es la 0). */
 export const PAGINAS_DEL_LIBRO: PaginaDelLibro[] = ${JSON.stringify(paginas, null, 1)}
 `
-fs.writeFileSync('src/components/pase/libro/paginasDelLibro.ts', salida)
+// (V112b, Eric) Dos textos que tienen que ser verdad en la app (el dibujo de Design dice otra cosa): la lluvia de HOY (página 4) y «Atracciones» de «Cerca de ti» (no existe en HOY). Se aplican siempre que se regenera.
+const retocada = salida
+  .replace('"linea": "Sitios cerca que sí van bien con ese tiempo."', '"linea": "Si llueve, te propone un plan para el día."')
+  .replace(/,\r?\n   \{\r?\n    "icono": "[^\r\n]*",\r?\n    "titulo": "Atracciones",\r?\n    "linea": "Lo que tienes al lado para ver\."\r?\n   \}/, '')
+fs.writeFileSync('src/components/pase/libro/paginasDelLibro.ts', retocada)
 fs.mkdirSync('public/pase/libro', { recursive: true })
 for (const f of fs.readdirSync(path.join(carpeta, 'img'))) if (f !== 'marmol-fondo.jpg') fs.copyFileSync(path.join(carpeta, 'img', f), path.join('public/pase/libro', f))
 console.log('Hecho:', paginas.length, 'páginas,', iconos.length, 'iconos,', salida.length, 'caracteres')

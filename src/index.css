@@ -168,10 +168,10 @@
   font-weight: 400 !important;
   letter-spacing: -0.01em;
 }
-/* (V102e) El título de una hoja o de un formulario: Geist en seminegrita, nunca la letra de revista. Ver ui/tituloDeHoja.ts. */
+/* (V112b) El título de una hoja o de un formulario: la letra de Design (Instrument Serif, un solo peso). Ver ui/tituloDeHoja.ts. */
 .titulo-de-hoja {
-  font-family: 'Geist', system-ui, sans-serif;
-  font-weight: 600;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-weight: 400 !important;
   letter-spacing: -0.01em;
 }
 

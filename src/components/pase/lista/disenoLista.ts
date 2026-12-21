@@ -103,7 +103,7 @@ export const SECCIONES_DE_LA_LISTA: SeccionDeLista[] = [
    },
    {
     "icono": "<svg width=\"42\" height=\"42\" viewBox=\"0 0 64 64\"><path fill=\"#FFFDF8\" stroke=\"#1C2230\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8 28a24 18 0 0 1 48 0v26H8z\"/><path fill=\"none\" stroke=\"#1C2230\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M8 38h48\"/><rect x=\"26\" y=\"34\" width=\"12\" height=\"12\" rx=\"3\" fill=\"#E9C77A\" stroke=\"#B58A2E\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M32 16l3 6 6 1-4.5 4.5 1 6.5-5.5-3-5.5 3 1-6.5L23 23l6-1z\" fill=\"#E9C77A\" stroke=\"#B58A2E\" stroke-width=\"1.5\" stroke-linejoin=\"round\" transform=\"translate(0 -6)\"/><path d=\"M32 4v4M46 10l-3 3M18 10l3 3\" stroke=\"#B58A2E\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>",
-    "titulo": "11 colecciones y 12 emblemas secretos",
+    "titulo": "11 colecciones y 14 emblemas secretos",
     "linea": "¿Los encontrarás todos?"
    }
   ]

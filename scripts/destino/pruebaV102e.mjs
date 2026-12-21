@@ -24,10 +24,10 @@ const SERIF = /Instrument Serif|font-display|\$\{SERIF\}|\$\{SERIE\}|fontFamily:
 
 console.log('1. La pieza y su clase')
 const pieza = leer('src/components/ui/tituloDeHoja.ts')
-debe(/'Geist'/.test(pieza) && /600/.test(pieza) && !/Instrument/.test(pieza.replace(/\/\*[\s\S]*?\*\//g, '')), 'pieza-geist-seminegrita', 'tituloDeHoja: Geist 600')
+debe(/Instrument Serif/.test(pieza.replace(/\/\*[\s\S]*?\*\//g, '')) && !/Geist/.test(pieza.replace(/\/\*[\s\S]*?\*\//g, '')), 'pieza-serif', 'tituloDeHoja: Instrument Serif (V112b: una sola letra, la de Design; sustituye a Geist 600 de la V102e)')
 const css = leer('src/index.css')
 const clase = css.match(/\.titulo-de-hoja\s*\{[^}]*\}/)?.[0] ?? ''
-debe(/'Geist'/.test(clase) && /font-weight:\s*600/.test(clase), 'clase-titulo-de-hoja', clase.replace(/\s+/g, ' '))
+debe(/Instrument Serif/.test(clase) && /font-weight:\s*400/.test(clase), 'clase-titulo-de-hoja', clase.replace(/\s+/g, ' '))
 debe(/\.font-display\s*\{[^}]*font-weight:\s*400 !important/.test(css), 'font-display-sigue-igual', '.font-display no cambia (los títulos grandes de marca)')
 
 console.log('2. Las 7 piezas comunes ya no usan la letra de revista en su título')
@@ -104,12 +104,12 @@ debe(trazo.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'trazo-sin-tocar'
 const logros = todos.filter((f) => f.startsWith('src/components/logros/') && !/logros\/(visto\/Hojas|AvisoInstalar|companero\/Companero|reclamar\/Reclamar)\.tsx$/.test(f))
 debe(logros.every((f) => !/data-titulo-de-hoja/.test(leer(f))), 'logros-sin-tocar', 'logros y resúmenes no llevan la marca nueva')
 
-console.log('6. Medida: la pieza da Geist 600 y baja el tamaño un 12 %')
+console.log('6. Medida: la pieza da Instrument Serif 400 al tamaño de siempre (V112b)')
 const src = pieza.replace(/import type[^\n]*\n/, '').replace(/export function tituloDeHoja\(px: number\): CSSProperties/, 'export function tituloDeHoja(px)')
 const M = await import('data:text/javascript;base64,' + Buffer.from(src.replace(/\/\*\*[\s\S]*?\*\//, '')).toString('base64'))
 const s30 = M.tituloDeHoja(30)
-debe(/^600 26px\/1\.15 'Geist'/.test(s30.font) && s30.letterSpacing === '-0.01em', 'tituloDeHoja-30', s30.font)
-debe(/^600 30px/.test(M.tituloDeHoja(34).font) && /^600 21px/.test(M.tituloDeHoja(24).font), 'tituloDeHoja-escala', `${M.tituloDeHoja(34).font} · ${M.tituloDeHoja(24).font}`)
+debe(/^400 30px\/1\.1 'Instrument Serif'/.test(s30.font) && s30.letterSpacing === '-0.01em', 'tituloDeHoja-30', s30.font)
+debe(/^400 34px/.test(M.tituloDeHoja(34).font) && /^400 24px/.test(M.tituloDeHoja(24).font), 'tituloDeHoja-escala', `${M.tituloDeHoja(34).font} · ${M.tituloDeHoja(24).font}`)
 
 console.log(`\nV102e: ${comprobaciones} comprobaciones · ${fallos.length} fallos`)
 if (fallos.length) console.log(fallos.map((f) => `  - ${f.regla}: ${String(f.texto).slice(0, 200)}`).join('\n'))

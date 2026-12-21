@@ -1,4 +1,4 @@
-// GENERADO por scripts/destino/generarPaseLibro.mjs desde «Pase como libro.dc.html» (Design, aprobado por Eric el 21-dic) — no editar a mano.
+// GENERADO por scripts/destino/generarPaseLibro.mjs desde «Pase como libro.dc.html» (Design, aprobado por Eric el 21-dic) — no editar a mano (V112b: el generador cambia además el texto de la lluvia de la página 4 y quita «Atracciones» de la 6).
 // Los dibujos y los textos son los de Design, tal cual (donde dice «Roma», las fechas y los ejemplos del destino, `ejemplosDelDestino.ts` los cambia al pintar).
 export interface PuntoDelLibro { icono: string; titulo: string; linea: string }
 export interface PaginaDelLibro { n: number; kicker: string | null; titulo: string; dibujo: string; puntos: PuntoDelLibro[]; nota: string | null }
@@ -129,7 +129,7 @@ export const PAGINAS_DEL_LIBRO: PaginaDelLibro[] = [
    {
     "icono": "<svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#A98236\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z\"/><circle cx=\"12\" cy=\"9\" r=\"2.5\"/></svg>",
     "titulo": "Te da otros planes",
-    "linea": "Sitios cerca que sí van bien con ese tiempo."
+    "linea": "Si llueve, te propone un plan para el día."
    },
    {
     "icono": "<svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#A98236\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M4 8h14l-3-3M20 16H6l3 3\"/></svg>",
@@ -183,11 +183,6 @@ export const PAGINAS_DEL_LIBRO: PaginaDelLibro[] = [
     "icono": "<svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#A98236\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3 3-3 7h3\"/></svg>",
     "titulo": "Restaurantes",
     "linea": "Dónde comer cerca, abiertos ahora."
-   },
-   {
-    "icono": "<svg aria-hidden=\"true\" width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#A98236\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"flex:none\"><path d=\"M3 21h18M4 10h16M12 3 3 8h18zM6 10v8M10 10v8M14 10v8M18 10v8\"/></svg>",
-    "titulo": "Atracciones",
-    "linea": "Lo que tienes al lado para ver."
    }
   ],
   "nota": null

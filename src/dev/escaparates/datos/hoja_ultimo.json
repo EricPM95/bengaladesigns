@@ -605,7 +605,7 @@
  "secretos": {
   "total": 12,
   "encontrados": 10,
-  "texto": "10 de 12 secretos encontrados",
+  "texto": "10 de 14 secretos encontrados",
   "encontrados_lista": [
    {
     "id": "coliseo",

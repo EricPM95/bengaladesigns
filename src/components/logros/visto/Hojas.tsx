@@ -143,7 +143,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
   }
   return (
     <Capa onCerrar={acciones.onCerrar} etiqueta={titulo}>
-      <div data-visto={`hoja-${tipo}`} className="relative flex flex-col gap-3 overflow-hidden rounded-t-[26px] px-[18px] pb-8 pt-3" style={{ ...caja, boxShadow: '0 -12px 34px -18px rgba(0,0,0,.5)' }}>
+      <div data-visto={`hoja-${tipo}`} className="relative flex flex-col gap-3 overflow-hidden rounded-t-[26px] hoja-marmol px-[18px] pb-8 pt-3" style={{ ...caja, boxShadow: '0 -12px 34px -18px rgba(0,0,0,.5)' }}>
         <TiradorDeHoja oscura />
         <Cruz onCerrar={acciones.onCerrar} />
         <div className="relative flex items-start gap-3.5 pr-11">

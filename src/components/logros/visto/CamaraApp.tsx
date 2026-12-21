@@ -23,7 +23,7 @@ export function CamaraApp({ nombre, oculto, alFoto, alCerrar }: { nombre: string
     const abrir = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('sin cámara')
-        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: lado } }, audio: false })
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: lado }, width: { ideal: 4096 }, height: { ideal: 3072 } }, audio: false }) // (V112b) la máxima resolución que dé la cámara (antes, sin pedir: salía un fotograma pequeño)
         if (!vivo) {
           s.getTracks().forEach((t) => t.stop())
           return
