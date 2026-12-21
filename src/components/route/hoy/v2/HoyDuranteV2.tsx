@@ -859,7 +859,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {conPaseOPrueba && !tarjetaDeLlegada && !bienvenida && !diaTerminado && !aTuAire && <BloqueBuenosDias route={route} day={day} dateIso={dateIso} reservations={reservations} ganchos={info.ganchos} previsionDeHoy={previsionDeHoy} ahoraMin={ahoraMinHoy} esVuelta={esVuelta} conVuelo={vueloPuesto && fichas.vuelta.mode === 'avion'} />}
       {/* 2 · los avisos del momento (y, siempre encima, la línea fina de «Sin conexión») */}
       {zonaDeAvisos}
-      {/* (V95a) El Dorado que anda cerca: solo, debajo de los avisos y fuera de su cola (nunca «+1»). */}
+      {/* (V95a) El Dorado que anda cerca: solo, fuera de la cola de avisos (nunca «+1»). (V112c §4) Su tarjeta sale ABAJO, como las demás tarjetas pequeñas (`TarjetaDeAbajo`). */}
       <DoradoDeHoy route={route} dateIso={dateIso} />
 
       {/* 3 · la tarjeta principal */}

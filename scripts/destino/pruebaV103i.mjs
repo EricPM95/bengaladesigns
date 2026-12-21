@@ -280,7 +280,7 @@ async function partePantallas(lanza) {
     await pulsar(v, '[data-camara-viaje="boton"]')
     await hasta(v, '[data-camara-viaje="hoja"]')
     c = await texto(v, '[data-camara-viaje="hoja"]')
-    debe(/Cada foto suma\./.test(c) && /gana su recompensa/.test(c) && /tu álbum, día a día/.test(c) && /Abrir cámara/.test(c), `${pref}-primera-vez`, 'primera vez durante el viaje: [Abrir cámara]')
+    debe(/Cada foto suma\./.test(c) && /gana su recompensa/.test(c) && /tu álbum, día a día/.test(c) && /Abrir cámara/.test(c), `${pref}-primera-vez`, 'primera vez durante el viaje: [Abrir cámara] · ' + c.replace(/\s+/g, ' ') + ' · ' + await v.a.evaluar("JSON.stringify([...document.querySelectorAll('[role=dialog]')].map((d) => [d.getAttribute('data-camara-viaje') ?? d.getAttribute('aria-label'), d.hasAttribute('data-hoja-escondida'), getComputedStyle(d).visibility, d.innerText.length]))"))
     await foto(v, `${pref}_camara_durante`)
     await v.a.evaluar("(() => { document.querySelector('[data-camara-viaje=\"hoja\"] button[aria-label=\"Cerrar\"]')?.click(); localStorage.setItem('trazo:hoy:camara-explicada', '1'); return true })()")
 

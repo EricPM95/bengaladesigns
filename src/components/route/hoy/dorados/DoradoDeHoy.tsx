@@ -11,7 +11,8 @@ import { useLogrosStore } from '../../../../store/useLogrosStore'
 import { useSyncStore } from '../../../../store/useSyncStore'
 import type { Route } from '../../../../lib/types'
 import { HojaZonaDorado } from './HojaZonaDorado'
-import { TarjetaDorado } from './TarjetaDorado'
+import { CuerpoDeDorado } from './TarjetaDorado'
+import { TarjetaDeAbajo, useTurnoDeTarjeta } from '../../../ui/TarjetaDeAbajo'
 import { usePosicionDorados } from './usePosicionDorados'
 import { doradosHallados, escondidosHoy, esconderDorado, recuperarDorado, apuntarHallado, apuntarAvisado, sonarUnaVez } from './marcasDeDorados'
 
@@ -103,6 +104,8 @@ export function DoradoDeHoy({ route, dateIso }: { route: Route; dateIso: string 
   }, [dorados?.destino, cerca?.dorado.id, metrosApuntados]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [hoja, setHoja] = useState<string | null>(null)
+  // (V112c §4) La tarjeta sale ABAJO, como las demás tarjetas pequeñas; no entra en su cola (dura mientras haya un Dorado cerca) y se aparta mientras haya otra a la vista.
+  const toca = useTurnoDeTarjeta(true)
   if (!cerca || !dorados || !posicion) return null
   const { dorado, metros } = cerca
   const esconder = () => {
@@ -111,9 +114,11 @@ export function DoradoDeHoy({ route, dateIso }: { route: Route; dateIso: string 
     avisarAbajo({ id: `dorado:${dorado.id}:${Date.now()}`, texto: 'Dorado escondido por hoy', accion: { etiqueta: 'Deshacer', alTocar: () => { recuperarDorado(tripId, dateIso, dorado.id); repintar() } } })
   }
   return (
-    <div data-dorado className="flex flex-none flex-col">
-      <TarjetaDorado conjunto={dorados.nombre} metros={metros} enCoche={enCoche} enviando={enviando === dorado.id} onAbrir={() => setHoja(dorado.id)} onCerrar={esconder} onDelante={() => void encontrar(dorado.id, 'boton')} />
+    <>
+      <TarjetaDeAbajo toca={toca} etiqueta={`Hay un Dorado cerca. ${textoDeDistancia(metros, enCoche)}`} datos={{ 'data-dorado': '1' }}>
+        <CuerpoDeDorado conjunto={dorados.nombre} metros={metros} enCoche={enCoche} enviando={enviando === dorado.id} encontrados={lista.filter((d) => d.hallado).length} total={lista.length} simbolo={(dorados as { simbolo?: string }).simbolo ?? 'laurel'} onAbrir={() => setHoja(dorado.id)} onCerrar={esconder} onDelante={() => void encontrar(dorado.id, 'boton')} />
+      </TarjetaDeAbajo>
       {hoja === dorado.id && <HojaZonaDorado titulo={textoDeDistancia(metros, enCoche)} zona={zonaDeBusqueda(dorado, metros, enCoche, dorado.id)} tu={posicion} onCerrar={() => setHoja(null)} />}
-    </div>
+    </>
   )
 }

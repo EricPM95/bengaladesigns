@@ -73,7 +73,7 @@ function guardar(p: Record<string, PendienteLocal>) {
 }
 
 interface VistoState {
-  aviso: { id: number; parada: ParadaVista; nombre: string } | null
+  aviso: { id: number; parada: ParadaVista; nombre: string; /** (V112c §2) Las gemas que llegaron mientras el aviso estaba a la vista: el aviso pasa a ser la tarjeta pequeña de la gema, con su «Has visto X · Deshacer» dentro. */ gema?: { momentos: Momento[] } } | null
   hoja: Hoja | null
   cola: Hoja[]
   permisos: boolean

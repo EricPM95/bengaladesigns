@@ -326,7 +326,11 @@ async function partePantallas(capturas = false) {
     }
     await a.evaluar("window.__imp = (p) => { const e = performance.getEntriesByType('resource').map((r) => r.name).find((n) => n.includes(p)); return import(e ?? p) }; true")
     await limpiar()
-    const poner = (momentos, exp = null) => a.evaluar(`(async () => { const lg = await window.__imp('/src/store/useLogrosStore.ts'); lg.useLogrosStore.setState({ momentos: ${JSON.stringify(momentos)}, exp: ${JSON.stringify(exp)} }); return true })()`)
+    const poner = async (momentos, exp = null) => {
+      await a.evaluar(`(async () => { const lg = await window.__imp('/src/store/useLogrosStore.ts'); lg.useLogrosStore.setState({ momentos: ${JSON.stringify(momentos)}, exp: ${JSON.stringify(exp)} }); return true })()`)
+      // (V112c) Una gema sola o varias, sin emblema, salen primero como tarjeta pequeña: estas comprobaciones miran la pantalla GRANDE, así que se abre tocándola.
+      for (let i = 0; i < 12; i++) { if (await a.evaluar("Boolean(document.querySelector('[data-gema-abrir]'))").catch(() => false)) { await a.evaluar("document.querySelector('[data-gema-abrir]')?.click(); true"); break } await a.esp(250) }
+    }
     const texto = () => a.evaluar("document.body.innerText ?? ''")
     const esperar = async (cond, veces = 40) => { for (let i = 0; i < veces; i++) { if (await a.evaluar(cond).catch(() => false)) return true; await a.esp(400) } return false }
     const seguir = async () => {
@@ -395,12 +399,15 @@ async function partePantallas(capturas = false) {
     await esperar("/UNA MARAVILLA NUEVA/i.test(document.body.innerText)")
     const antesDeSaltar = await a.evaluar("Boolean(document.querySelector('[data-saltar]'))")
     await a.evaluar("document.querySelector('[data-saltar]')?.closest('button')?.click(); true")
+    // (V112c) La EXP sale como tarjeta pequeña; la pantalla con el nivel es la grande, a la que se llega tocándola.
+    await esperar("Boolean(document.querySelector('[data-exp-ganada]'))", 40)
+    await a.evaluar("document.querySelector('[data-exp-flecha]')?.click(); true")
     const llegaExp = await esperar("Boolean(document.querySelector('[data-exp-y-nivel]'))", 40)
     await a.esp(800)
     const enExp = await a.evaluar("({ saltar: Boolean(document.querySelector('[data-exp-y-nivel] [data-saltar], [data-exp-y-nivel] [data-saltar-todo]')), texto: document.querySelector('[data-exp-y-nivel]')?.innerText ?? '' })")
     await cap('saltar_va_a_la_exp')
     debe(antesDeSaltar, 'saltar-boton', 'la pantalla de lo ganado lleva [Saltar]')
-    debe(llegaExp && /\+135 EXP/.test(enExp.texto.replace(/\s+/g, ' ')) && /Nivel/.test(enExp.texto), 'saltar-exp', `[Saltar] lleva directo a la EXP y al nivel: «${enExp.texto.replace(/\s+/g, ' ').slice(0, 70)}»`)
+    debe(llegaExp && /\+135 EXP/.test(enExp.texto.replace(/\s+/g, ' ')) && /nivel/i.test(enExp.texto), 'saltar-exp', `[Saltar] lleva directo a la EXP y al nivel: «${enExp.texto.replace(/\s+/g, ' ').slice(0, 70)}»`)
     debe(!enExp.saltar, 'saltar-sin-saltar-en-exp', 'la EXP no lleva [Saltar]')
     // Se cierra la EXP (y el nivel) tocando [Seguir], como la persona, para que no tape lo siguiente.
     for (let i = 0; i < 3; i++) { await a.evaluar("[...document.querySelectorAll('[data-exp-y-nivel] button, [role=dialog] button')].find((b) => /^Seguir$/.test((b.textContent||'').trim()))?.click(); true"); await a.esp(900) }

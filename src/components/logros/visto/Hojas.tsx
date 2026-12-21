@@ -14,6 +14,8 @@ import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { sonar } from '../../../lib/sonidos'
 import { tituloDeHoja } from '../../ui/tituloDeHoja'
+import { TarjetaDeAbajo, useIrseSola, useTurnoDeTarjeta } from '../../ui/TarjetaDeAbajo'
+import { CirculoMarmol, ESTILO_CRUZ_NOCHE } from '../../ui/marmol'
 
 /**
  * LAS PANTALLAS DEL VISTO Y LAS FOTOS (Tanda 8b), dibujadas como en «Visto Fotos» y «Ayudas» (docs/diseno/proyecto/Piezas/). Solo pintan: lo que hacen lo decide `VistoFlujo.tsx`.
@@ -90,9 +92,43 @@ export interface AccionesDeHoja {
   pidiendoUbicacion: boolean
 }
 
+/**
+ * (V112c §3, Design «Menos pantallas en HOY», captura 05) «GUARDA UN RECUERDO» EN PEQUEÑO: la hoja pasa a ser la tarjeta pequeña de abajo (`TarjetaDeAbajo`): icono de cámara, «Guarda un recuerdo», debajo
+ * «Una foto para tu álbum · Altar de la Patria» y a la derecha los dos botones redondos, cámara y galería (de 44 px, un poco más grandes que en la captura). Las reglas de cuándo sale son las de siempre
+ * (`decidir.ts`: solo imprescindibles y maravillas que no dan nada, como mucho 2 al día, nunca en dos sitios seguidos, nunca en cola). Se va sola a los 9 s (sin cerrar nada: la foto se puede hacer luego desde «Tus recuerdos»).
+ * «¿No estás aquí? Desmarcar visto» ya no va aquí: el Visto se quita desde el menú «···» de la parada (apuntado en DECISIONES_V112c).
+ */
+export const MS_DEL_RECUERDO = 9000
+function TarjetaRecuerdo({ hoja, acciones }: { hoja: Hoja; acciones: AccionesDeHoja }) {
+  const nombre = displayStopName(hoja.parada.nombre)
+  const toca = useTurnoDeTarjeta()
+  const { saliendo } = useIrseSola(MS_DEL_RECUERDO, acciones.onCerrar, !toca)
+  const boton = (etiqueta: string, d: string, alTocar: () => void, dato: string) => (
+    <button type="button" aria-label={etiqueta} data-recuerdo-boton={dato} onClick={alTocar} className="flex flex-none items-center justify-center rounded-full border-0 p-0" style={{ width: 46, height: 46, ...ESTILO_CRUZ_NOCHE }}>
+      <Trazo d={d} tam={20} grosor={1.8} />
+    </button>
+  )
+  return (
+    <TarjetaDeAbajo toca={toca} etiqueta={`Guarda un recuerdo. Una foto para tu álbum · ${nombre}`} datos={{ 'data-visto': 'hoja-recuerdo' }} saliendo={saliendo}>
+      <div className="flex items-center" style={{ gap: 12, padding: '12px 12px 12px 12px', minHeight: 76 }}>
+        <CirculoMarmol lado={46}>
+          <Trazo d={TRAZO.cam} tam={21} grosor={1.6} />
+        </CirculoMarmol>
+        <span className="flex min-w-0 flex-1 flex-col" style={{ gap: 2 }}>
+          <span data-recuerdo-titulo style={{ font: "400 20px/1.1 'Instrument Serif',serif", color: TINTA }}>Guarda un recuerdo</span>
+          <span data-recuerdo-sub style={{ font: "500 12px/1.3 'Geist'", color: 'rgba(28,34,48,.62)', textWrap: 'balance' as never }}>Una foto para tu álbum · {nombre}</span>
+        </span>
+        {boton('Hacer foto', TRAZO.cam, acciones.onCamara, 'camara')}
+        {boton('De la galería', TRAZO.gal, acciones.onGaleria, 'galeria')}
+      </div>
+    </TarjetaDeAbajo>
+  )
+}
+
 /** V2, V3, V4, V5 y «Guarda un recuerdo»: la hoja que sale tras el aviso de 5 segundos. */
 export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: AccionesDeHoja }) {
   const { tipo } = hoja
+  if (tipo === 'recuerdo') return <TarjetaRecuerdo hoja={hoja} acciones={acciones} />
   const nombre = displayStopName(hoja.parada.nombre)
   // (V74, 29) Sin rama «oculto»: el Emblema Oculto sale con su propia hoja (`HojaDelEmblema`, en VistoFlujo) y esta nunca la recibía.
   const caja: CSSProperties = { background: '#FFFDF8', color: TINTA }

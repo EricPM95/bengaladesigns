@@ -77,7 +77,7 @@ function PantallaSello({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
 }
 
 /** Si en una misma ronda llegan dos pedazos de la misma colección (dos fotos seguidas), sale una sola fila, con la cuenta más alta (o la completa). */
-function unaPorColeccion<T extends { id: string; n: number; completa: boolean; vistos: string[] }>(filas: T[]): T[] {
+export function unaPorColeccion<T extends { id: string; n: number; completa: boolean; vistos: string[] }>(filas: T[]): T[] {
   const por = new Map<string, T>()
   for (const f of filas) {
     const previa = por.get(f.id)
@@ -93,7 +93,7 @@ function unaPorColeccion<T extends { id: string; n: number; completa: boolean; v
  * 2 encaja en su hueco; 3 se llena de color con un destello en el borde; 4 queda y el número sube («2 de 6 → 3 de 6»). Con «Reducir movimiento» del iPhone, sin vuelo: solo el color.
  */
 export { TIEMPOS_DE_PEDAZO }
-function InsigniaEncendiendo({ coleccion, vistos, nuevos, completa = false, tam, retraso = 0.9, pie }: { coleccion: string; vistos: string[]; nuevos: string[]; completa?: boolean; tam: number; retraso?: number; pie?: { nombre: string; n: number; total: number; grande: boolean } }): ReactNode {
+export function InsigniaEncendiendo({ coleccion, vistos, nuevos, completa = false, tam, retraso = 0.9, pie }: { coleccion: string; vistos: string[]; nuevos: string[]; completa?: boolean; tam: number; retraso?: number; pie?: { nombre: string; n: number; total: number; grande: boolean } }): ReactNode {
   const antes = vistos.filter((x) => !nuevos.includes(x))
   const [fase, setFase] = useState<0 | 1 | 2 | 3 | 4>(0)
   // (solo desarrollo) `window.__retrasoInsignia = 99` deja la insignia apagada para poder capturar el principio.
@@ -124,7 +124,7 @@ function InsigniaEncendiendo({ coleccion, vistos, nuevos, completa = false, tam,
   )
 }
 
-const sitiosVistos = (estado: EstadoLogros | null, id: string, respaldo: string[]): string[] => {
+export const sitiosVistos = (estado: EstadoLogros | null, id: string, respaldo: string[]): string[] => {
   const col = estado?.colecciones.find((x) => x.id === id)
   return col ? col.sitios.filter((x) => x.visto).map((x) => x.sitio) : respaldo
 }

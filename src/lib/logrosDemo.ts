@@ -123,6 +123,9 @@ function guionDe(nombre: string): Guion | null {
 const PREGUNTA = { texto: 'Te queda medio día. ¿Usas hoy tu día de prueba o lo guardas para mañana?', opciones: [{ id: 'hoy', texto: 'Hoy' }, { id: 'manana', texto: 'Mañana' }] }
 
 function visto(c: Record<string, unknown>): RespuestaDeHecho {
+  // (V112c, solo pruebas) Una respuesta a medida para un [Visto] (las gemas, la EXP y el nivel que haga falta): `window.__vistoForzado = (c) => respuesta | undefined`.
+  const forzada = (window as unknown as { __vistoForzado?: (c: Record<string, unknown>) => RespuestaDeHecho | undefined }).__vistoForzado?.(c)
+  if (forzada) return forzada
   const g = guionDe(String(c.nombre ?? ''))
   const nombre = String(c.nombre ?? g?.nombre ?? 'esta parada')
   const base = { sitio_nombre: nombre, hay_pedazo: (g?.hay_pedazo ?? false) && !demo.ganado.has('foto|' + g?.sitio), hay_emblema: (g?.hay_emblema ?? false) && !demo.ganado.has('foto|' + g?.sitio), foto_dentro: g?.foto_dentro ?? null, es_importante: g?.es_importante ?? false }

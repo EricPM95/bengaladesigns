@@ -4,6 +4,7 @@ import { subirFoto, urlParaMostrar } from '../../../lib/fotosViaje'
 import { demoActivo, enviarDeshacerVisto, enviarFotoDeGaleria, enviarFotoDeLaCamara, enviarVisto, llamar, pedirUnirFotos, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
 import { listarFotos } from '../../../lib/fotosViaje'
 import { useLogrosStore } from '../../../store/useLogrosStore'
+import type { Momento } from '../../../lib/logros'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { CamaraApp } from './CamaraApp'
 import { fechasDelViaje, hoyLocal, lineaDeGaleria, textoDelPlazo } from './fechas'
@@ -17,7 +18,12 @@ import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
-import { faltaDe, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
+import { faltaDe, gemasParaLaTarjeta, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
+import { GemaPequena, duracionDeLaGemaPequena, filasDeGemas, momentosEnGrande } from '../momentos/GemaPequena'
+import { animacionDeLaPantalla, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from '../momentos/plan'
+import { pedirEstado, type EstadoLogros } from '../momentos/api'
+import { aplicarYa } from '../../../lib/sonidos/estudioDeEric'
+import { sonar } from '../../../lib/sonidos'
 import { numberedStopsOf } from '../../../lib/stopKind'
 import { deSitio, enSitio } from '../../../lib/articulos'
 import { Suspense } from 'react'
@@ -56,7 +62,7 @@ function elDiaEstaAcabado(dayId: string): boolean {
   const paradas = dia ? numberedStopsOf(dia) : []
   return paradas.length > 0 && paradas.every((s) => s.checkedInAt || s.saltada)
 }
-const avisos = new Map<number, { deshacer: () => void }>()
+const avisos = new Map<number, { deshacer: () => void; terminar: () => void }>()
 
 const leerMarca = (clave: string) => {
   try {
@@ -150,14 +156,18 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
   await asegurarPermisos()
   const id = ++contadorDeAvisos
   let deshecho = false
+  let reloj = 0
+  let terminarAviso: () => void = () => undefined
   const fin = new Promise<void>((resolver) => {
+    terminarAviso = resolver
     avisos.set(id, {
       deshacer: () => {
         deshecho = true
         resolver()
       },
+      terminar: resolver,
     })
-    window.setTimeout(resolver, MS_DEL_AVISO)
+    reloj = window.setTimeout(resolver, MS_DEL_AVISO)
   })
   poner({ aviso: { id, parada, nombre: parada.nombre } })
   // (V58 §7) «Guarda un recuerdo de {sitio}» sale AL MOMENTO: en cuanto el servidor contesta que no hay nada que ganar, sin esperar a los 5 segundos del aviso (antes salía unos segundos tarde y tapaba la siguiente
@@ -165,6 +175,22 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
   let recuerdoAbierto = false
   const llegada = enviarVisto({ tripId: p.tripId, stopId: p.stopId, nombre: p.nombre }).then((r) => {
     useLogrosStore.getState().recibir(r)
+    // (V112c §2) Una gema en una parada SIN emblema oculto: mientras «Has visto X» sigue a la vista, el aviso se convierte en la tarjeta pequeña de la gema (con su «Deshacer» dentro) y las gemas salen del almacén
+    // (no se enseñan además en grande). Si el aviso ya se fue, la tarjeta sale sola desde el `Reproductor`, sin «Deshacer».
+    const gemas = !p.sinHoja && !deshecho && useVistoStore.getState().aviso?.id === id ? gemasParaLaTarjeta(r?.nuevos) : []
+    if (gemas.length > 0) {
+      useLogrosStore.setState((st) => ({ momentos: st.momentos.filter((m) => !gemas.includes(m)) }))
+      window.clearTimeout(reloj)
+      reloj = window.setTimeout(terminarAviso, duracionDeLaGemaPequena(filasDeGemas(gemas, null).length) + 400)
+      const actual = useVistoStore.getState().aviso
+      if (actual && actual.id === id) poner({ aviso: { ...actual, gema: { momentos: gemas } } })
+      // Suena CON la tarjeta, con el mismo sonido y la misma animación del estudio que la pantalla grande.
+      const pantalla = planificar(ordenarComoElServidor(gemas))[0]
+      if (pantalla) {
+        aplicarYa(animacionDeLaPantalla(pantalla))
+        void sonar(sonidoDeLaPantalla(pantalla), { animacion: animacionDeLaPantalla(pantalla) ?? undefined })
+      }
+    }
     // (V71 §2) El sonido de lo ganado ya NO suena aquí, al contestar el servidor: suena CON su pantalla (`Reproductor`), cuando le toca el turno.
     const hojaYa = p.sinHoja || deshecho ? null : hojaSegunRespuesta(r, parada)
     if (hojaYa?.tipo === 'recuerdo' && useRouteStore.getState().mode === 'today') {
@@ -222,6 +248,33 @@ async function procesarVistoSinTurno(p: { tripId: string; dayId: string; stopId:
 /** El Visto se ha quitado (menú «···», [Deshacer] de HOY…): ya no espera foto. */
 export function alQuitarVisto(stopId: string) {
   useVistoStore.getState().quitarPendiente(stopId)
+}
+
+/** (V112c §2) El aviso «Has visto X» convertido en la tarjeta pequeña de la gema: «Deshacer» dentro; al tocarla, la pantalla grande de siempre. */
+function GemaDelAviso({ aviso, tripId }: { aviso: { id: number; nombre: string; gema: { momentos: Momento[] } }; tripId: string | null }) {
+  const [estado, setEstado] = useState<EstadoLogros | null>(null)
+  useEffect(() => {
+    let vivo = true
+    void pedirEstado(tripId).then((e) => vivo && setEstado(e))
+    return () => {
+      vivo = false
+    }
+  }, [tripId])
+  return (
+    <GemaPequena
+      momentos={aviso.gema.momentos}
+      estado={estado}
+      visto={aviso.nombre}
+      onDeshacer={() => deshacerDelAviso(aviso.id)}
+      onAbrir={() => {
+        // Las gemas vuelven al almacén marcadas «en grande»: el `Reproductor` las enseña con la pantalla de siempre y suenan otra vez.
+        for (const m of aviso.gema.momentos) momentosEnGrande.add(m)
+        useLogrosStore.setState((st) => ({ momentos: [...st.momentos, ...aviso.gema.momentos] }))
+        avisos.get(aviso.id)?.terminar()
+      }}
+      onFin={() => undefined}
+    />
+  )
 }
 
 function deshacerDelAviso(id: number) {
@@ -465,7 +518,8 @@ export function VistoFlujo({ tripId }: { tripId: string | null }) {
       <EstilosDelVisto />
       {mostrarFranja && <FranjaSinConexion />}
       {s.permisos && <HojaDePermisos onContinuar={() => void continuarPermisos()} />}
-      {s.aviso && <AvisoDeVisto key={s.aviso.id} nombre={s.aviso.nombre} ms={MS_DEL_AVISO} onDeshacer={() => deshacerDelAviso(s.aviso!.id)} />}
+      {s.aviso && !s.aviso.gema && <AvisoDeVisto key={s.aviso.id} nombre={s.aviso.nombre} ms={MS_DEL_AVISO} onDeshacer={() => deshacerDelAviso(s.aviso!.id)} />}
+      {s.aviso?.gema && <GemaDelAviso key={s.aviso.id} aviso={s.aviso as { id: number; nombre: string; gema: { momentos: Momento[] } }} tripId={tripId} />}
       {hoja?.tipo === 'oculto' && !s.camara && !s.avisoDentro && !s.galeria && (
         <Suspense fallback={null}>
           <HojaDelEmblema

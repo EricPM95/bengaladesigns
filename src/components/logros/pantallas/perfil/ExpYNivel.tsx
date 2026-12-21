@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
 import { miles, movimientoReducido } from './util'
+import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
+import { rangoYNivel } from './ExpGanada'
 import './perfil.css'
 import { BOTON_ORO } from '../../../ui/botonesOro'
 
@@ -13,7 +15,7 @@ import { BOTON_ORO } from '../../../ui/botonesOro'
  */
 const pct = (e: ResumenDeExp, n: number) => (e.exp_para_siguiente > 0 ? Math.max(0, Math.min(100, (n / e.exp_para_siguiente) * 100)) : 0)
 
-export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onSeguir: () => void; onSaltarTodo?: (() => void) | null }): ReactNode {
+export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo, inicial = 'V' }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onSeguir: () => void; onSaltarTodo?: (() => void) | null; inicial?: string }): ReactNode {
   const quieto = movimientoReducido()
   const sube = despues.nivel > antes.nivel
   // 0: la barra donde estaba · 1: se llena con lo ganado · 2 (solo si sube): la barra se completa y salta el nivel nuevo · 3: el botón.
@@ -28,32 +30,37 @@ export function ExpYNivel({ ganada, antes, despues, onSeguir, onSaltarTodo }: { 
   const transicion = fase === 2 && sube ? 'width 1s ease .1s' : 'width 1.4s cubic-bezier(.3,.7,.2,1)'
   const faltan = Math.max(0, despues.falta)
   return createPortal(
-    <div data-exp-y-nivel role="dialog" aria-label={`+${miles(ganada)} EXP`} className="fixed inset-0 flex flex-col items-center justify-center px-6" style={{ zIndex: 9100, background: 'radial-gradient(circle at 50% 36%,#3A3550 0%,#141826 72%)', color: '#FFFDF8', animation: 'moFade .4s ease both' }}>
+    <div data-exp-y-nivel role="dialog" aria-label={`+${miles(ganada)} EXP`} aria-modal="true" className="bg-marmol fixed inset-0 flex flex-col items-center justify-center px-6" style={{ zIndex: 9100, color: '#1C2230', animation: 'moFade .4s ease both' }}>
       {onSaltarTodo && (
-        <button type="button" data-saltar-todo onClick={onSaltarTodo} className="absolute right-4 top-4 flex h-11 items-center px-3" style={{ font: "600 12.5px 'Geist'", color: 'rgba(255,253,248,.7)', background: 'none', border: 'none' }}>
+        <button type="button" data-saltar-todo onClick={onSaltarTodo} className="absolute right-4 top-4 flex h-11 items-center px-3" style={{ font: "600 12.5px 'Geist'", color: 'rgba(28,34,48,.6)', background: 'none', border: 'none' }}>
           Saltar todo
         </button>
       )}
-      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#F3D59A' }}>EXPERIENCIA</span>
-      <span data-exp-ganada-grande style={{ font: "400 56px/1.05 'Instrument Serif',serif", marginTop: 8 }}>+{miles(ganada)} EXP</span>
+      <span data-exp-insignia-grande style={{ display: 'flex', justifyContent: 'center' }}>
+        <MarcoDeRango rango={(sube && fase >= 2 ? despues : antes).rango_ix} estrellas={(sube && fase >= 2 ? despues : antes).estrellas} leyenda={(sube && fase >= 2 ? despues : antes).leyenda_estrellas} tam={190}>
+          <InicialEnMarco letra={inicial} tam={190} />
+        </MarcoDeRango>
+      </span>
+      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#A9782A', marginTop: 10 }}>EXPERIENCIA</span>
+      <span data-exp-ganada-grande style={{ font: "800 44px/1.05 'Geist'", color: '#A9782A', marginTop: 4 }}>+{miles(ganada)} EXP</span>
       <div className="mt-6 flex w-full max-w-[340px] flex-col gap-2">
         <span className="flex items-baseline justify-between">
-          <span style={{ font: "400 22px/1 'Instrument Serif',serif" }}>Nivel {fase >= 2 && sube ? despues.nivel : antes.nivel}</span>
-          <span style={{ font: "500 11.5px 'Geist Mono',monospace", color: '#F3D59A' }}>{fase >= 1 && !sube ? `${miles(despues.exp_en_nivel)} / ${miles(despues.exp_para_siguiente)}` : fase >= 2 && sube ? `${miles(despues.exp_en_nivel)} / ${miles(despues.exp_para_siguiente)}` : `${miles(antes.exp_en_nivel)} / ${miles(antes.exp_para_siguiente)}`}</span>
+          <span style={{ font: "400 22px/1 'Instrument Serif',serif" }}>{rangoYNivel(fase >= 2 && sube ? despues : antes)}</span>
+          <span style={{ font: "600 11.5px 'Geist Mono',monospace", color: '#A9782A' }}>{fase >= 1 && !sube ? `${miles(despues.exp_en_nivel)} / ${miles(despues.exp_para_siguiente)}` : fase >= 2 && sube ? `${miles(despues.exp_en_nivel)} / ${miles(despues.exp_para_siguiente)}` : `${miles(antes.exp_en_nivel)} / ${miles(antes.exp_para_siguiente)}`}</span>
         </span>
-        <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ancho)} style={{ height: 10, borderRadius: 8, background: 'rgba(255,253,248,.15)', overflow: 'hidden' }}>
-          <span data-exp-barra style={{ display: 'block', height: '100%', width: `${ancho}%`, borderRadius: 8, background: 'linear-gradient(90deg,#E3B13F,#FFF1B8)', transition: quieto ? 'none' : transicion }} />
+        <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ancho)} style={{ height: 10, borderRadius: 8, background: 'rgba(28,34,48,.1)', overflow: 'hidden' }}>
+          <span data-exp-barra style={{ display: 'block', height: '100%', width: `${ancho}%`, borderRadius: 8, background: 'linear-gradient(90deg,#C9962F,#F3D88F 70%,#FFF1B8)', transition: quieto ? 'none' : transicion }} />
         </span>
       </div>
       <div style={{ minHeight: 70, marginTop: 22, textAlign: 'center' }}>
         {sube && fase >= 2 ? (
-          <span data-exp-sube style={{ font: "400 28px/1.15 'Instrument Serif',serif", color: '#F3D59A', animation: quieto ? 'none' : 'moIn .8s ease both' }}>
+          <span data-exp-sube style={{ font: "400 28px/1.15 'Instrument Serif',serif", color: '#A9782A', animation: quieto ? 'none' : 'moIn .8s ease both' }}>
             ¡Subes a nivel {despues.nivel} · {despues.rango}!
           </span>
         ) : (
           !sube &&
           fase >= 1 && (
-            <span data-exp-faltan style={{ font: "500 15px/1.4 'Geist'", color: 'rgba(255,253,248,.82)', animation: quieto ? 'none' : 'moIn .8s .6s ease both' }}>
+            <span data-exp-faltan style={{ font: "500 15px/1.4 'Geist'", color: 'rgba(28,34,48,.7)', animation: quieto ? 'none' : 'moIn .8s .6s ease both' }}>
               Te faltan {miles(faltan)} EXP para el nivel {despues.nivel + 1}
             </span>
           )

@@ -18,7 +18,6 @@ import { sonar } from '../../../lib/sonidos'
  * mientras esperan, las sorpresas van primero, y nunca salen encima de otra cosa. Las tres van pegadas (un solo turno: «+EXP», después el nivel o el rango).
  */
 const ExpGanada = lazyReintentable(() => import('../pantallas/perfil').then((m) => ({ default: m.ExpGanada })))
-const SubeDeNivel = lazyReintentable(() => import('../pantallas/perfil').then((m) => ({ default: m.SubeDeNivel })))
 const CambioDeRango = lazyReintentable(() => import('../pantallas/perfil').then((m) => ({ default: m.CambioDeRango })))
 const ExpYNivel = lazyReintentable(() => import('../pantallas/perfil').then((m) => ({ default: m.ExpYNivel })))
 
@@ -34,6 +33,8 @@ export function ExpHost(): ReactNode {
   const [info, setInfo] = useState<ExpDeRespuesta | null>(null)
   const [paso, setPaso] = useState<Paso | null>(null)
   const [visible, setVisible] = useState(typeof document === 'undefined' || document.visibilityState === 'visible')
+  // (V112c §6) La EXP abierta en grande (la persona tocó la tarjeta pequeña): `ExpYNivel`, a pantalla completa con fondo de mármol.
+  const [grande, setGrande] = useState(false)
   const finDeRonda = useRef(0)
   const habiaRonda = useRef(false)
 
@@ -70,6 +71,7 @@ export function ExpHost(): ReactNode {
     // (V3) Si la «+EXP» ya se vio como línea dentro de las sorpresas, solo queda el nivel o el rango (si suben).
     // (V6) La EXP de una ronda de sorpresas sale al final, en UNA pantalla con la subida de nivel; la EXP suelta (un Visto sin nada más) sigue con su cartel pequeño.
     const primero: Paso | null = e.final ? 'final' : e.sinCartel ? pasoTrasLaExp(e) : 'exp'
+    setGrande(false)
     if (!primero) {
       useMomentosUI.getState().soltar('exp')
       return
@@ -79,25 +81,34 @@ export function ExpHost(): ReactNode {
   }, [mostrando, paso])
   // (V52 §5) La barra de experiencia suena al salir cada paso (+EXP, nivel, rango): antes no sonaba. Dentro del estudio de sonidos no (lo hace sonar él).
   useEffect(() => {
-    // (V86i) La subida de nivel y el cambio de rango tienen su propio sonido (antes sonaban con el de la barra de EXP).
-    if (paso && !(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar(paso === 'nivel' ? 'nivel' : paso === 'rango' ? 'rango' : 'exp')
-  }, [paso])
+    // (V86i) El cambio de rango tiene su propio sonido. (V112c §5) La tarjeta de EXP suena con la barra («exp») y, si sube de nivel, con el sonido del nivel cuando cambia la insignia; en grande, otra vez.
+    if (!paso || (window as unknown as { __estudioVisor?: unknown }).__estudioVisor) return undefined
+    if (paso === 'rango') {
+      void sonar('rango')
+      return undefined
+    }
+    void sonar('exp')
+    const sube = Boolean(info && info.despues.nivel > info.antes.nivel)
+    if (!sube) return undefined
+    const h = window.setTimeout(() => void sonar('nivel'), grande ? 1900 : 2300)
+    return () => window.clearTimeout(h)
+  }, [paso, grande, info])
   // Al acabar el último paso (`+EXP`, nivel o rango), suelta el turno y sale lo que esperaba.
   useEffect(() => {
     if (paso === null && info) useMomentosUI.getState().soltar('exp')
   }, [paso, info])
 
   if (!info || !paso) return null
+  // (V112c §5) La tarjeta (y la EXP en grande) ya enseñan la subida de nivel; solo el cambio de RANGO sigue con su pantalla.
   const seguir = () => {
-    if (paso === 'final') setPaso(info.despues.rango_ix > info.antes.rango_ix ? 'rango' : null)
-    else if (paso === 'exp') setPaso(pasoTrasLaExp(info))
-    else setPaso(null)
+    setGrande(false)
+    setPaso(paso !== 'rango' && info.despues.rango_ix > info.antes.rango_ix ? 'rango' : null)
   }
+  const conTarjeta = paso === 'final' || paso === 'exp' || paso === 'nivel'
   return (
     <Suspense fallback={null}>
-      {paso === 'final' && <ExpYNivel key="final" ganada={info.ganada} antes={info.antes} despues={info.despues} onSeguir={seguir} />}
-      {paso === 'exp' && <ExpGanada key="exp" ganada={info.ganada} antes={info.antes} despues={info.despues} onFin={seguir} />}
-      {paso === 'nivel' && <SubeDeNivel key="nivel" antes={info.antes} despues={info.despues} onFin={seguir} />}
+      {conTarjeta && !grande && <ExpGanada key="tarjeta" ganada={info.ganada} antes={info.antes} despues={info.despues} onFin={seguir} onGrande={() => setGrande(true)} />}
+      {conTarjeta && grande && <ExpYNivel key="grande" ganada={info.ganada} antes={info.antes} despues={info.despues} onSeguir={seguir} />}
       {paso === 'rango' && <CambioDeRango key="rango" antes={info.antes} despues={info.despues} onFin={seguir} />}
     </Suspense>
   )

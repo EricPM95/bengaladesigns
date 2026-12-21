@@ -6,6 +6,7 @@ import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { datosDePrueba, estadoGuardado, marcarAnimacionVista, pedirEstado, type EstadoLogros } from './api'
 import { PantallaDeMomento } from './pantallas'
+import { GemaPequena, gemaVaEnPequeno } from './GemaPequena'
 import { sinSonidoDeEmblema } from '../../../lib/sonidos/emblemasConPelicula'
 import { animacionDeLaPantalla, clavesDe, destinoDelVuelo, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from './plan'
 import { volar, type DestinoVuelo } from './vuelo'
@@ -29,6 +30,8 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
   const [estado, setEstado] = useState<EstadoLogros | null>(() => (datosDePrueba.estado ? estadoGuardado(null) : null))
   const vistas = useRef<{ destino: string; logro: string; escalon: string }[]>([])
   const saltadas = useRef(false)
+  // (V112c §2) La pantalla de gemas que la persona ha abierto en grande tocando su tarjeta pequeña (el índice de la pantalla).
+  const [grande, setGrande] = useState(-1)
   const contenedor = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -58,6 +61,15 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
     if (sig) prepararSonido(sonidoDeLaPantalla(sig), { animacion: animacionDeLaPantalla(sig) ?? undefined })
   }, [i, pantallas])
 
+  // (V112c §2) Al abrir la gema en grande, suena otra vez con su animación entera.
+  useEffect(() => {
+    const p = grande >= 0 ? pantallas[grande] : null
+    if (!p || enElVisor()) return
+    const so = sonidoDeLaPantalla(p)
+    void sonar(so, { animacion: animacionDeLaPantalla(p) ?? undefined })
+    vibrar(so)
+  }, [grande, pantallas])
+
   const cerrar = useCallback(() => {
     const todo = !saltadas.current
     void marcarAnimacionVista(vistas.current, true)
@@ -68,6 +80,7 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
   const avanzar = useCallback(() => {
     const p = pantallas[i]
     if (!p) return
+    setGrande(-1)
     // (V29) Saltar la animación: el sonido se corta con un fundido corto (la siguiente trae el suyo).
     cortarSonidos()
     vistas.current.push(...clavesDe(p))
@@ -112,6 +125,10 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
   }, [i, pantallas])
   if (!p) return null
   if (esperaMs > 0 && listaLa !== i) return null
+  // (V112c §2) Una parada sin emblema: la gema sale en la tarjeta pequeña de abajo (la misma animación del estudio, en pequeño); al tocarla, la pantalla grande de siempre.
+  if (!soloTipo && !enElVisor() && grande !== i && gemaVaEnPequeno(pantallas, i)) {
+    return <GemaPequena key={`${p.id}${i}`} momentos={p.momentos} estado={estado} onAbrir={() => setGrande(i)} onFin={avanzar} />
+  }
   return (
     <div ref={contenedor}>
       <PantallaDeMomento key={`${p.id}${i}`} pantalla={p} estado={estado} onSeguir={avanzar} onSaltarTodo={saltarTodo} paso={{ actual: i, total: pantallas.length }} />

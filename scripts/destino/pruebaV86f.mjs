@@ -348,6 +348,11 @@ async function parteGemas() {
       const lg = await window.__imp('/src/store/useLogrosStore.ts')
       lg.useLogrosStore.setState({ momentos: ${JSON.stringify([suma('imprescindibles', 'Los imprescindibles de Roma', 1, 8), suma('cuatro_joyas', 'Las 4 joyas de Roma', 1, 4), suma('roma_antigua', 'La Roma antigua', 1, 6)])} })
       return true })()`)
+    // (V112c) Las gemas de una parada sin emblema salen primero como tarjeta pequeña; esta parte mira la pantalla GRANDE, a la que se llega tocándola.
+    for (let i = 0; i < 24; i++) {
+      if (await a.evaluar("Boolean(document.querySelector('[data-gema-abrir]'))").catch(() => false)) { await a.evaluar("document.querySelector('[data-gema-abrir]')?.click(); true"); break }
+      await a.esp(300)
+    }
     let t = ''
     for (let i = 0; i < 24 && !/3 gemas|Gemas nuevas/i.test(t); i++) {
       await a.esp(500)

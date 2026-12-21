@@ -181,7 +181,7 @@ async function parteRoma() {
     await donde(v, aMetros(p, 299), 'roma')
     await esperar(v, hayDorada('[data-dorado-tarjeta]'))
     let t = await tarjeta(v)
-    debe(t.n === 1 && t.tipo === 'cerca' && t.texto === 'A unos 300 m' && /Un Dorado de Roma anda cerca/.test(t.leido), 'dr1-a-300', t.leido)
+    debe(t.n === 1 && t.tipo === 'cerca' && t.texto === 'A unos 300 m' && /Hay un Dorado cerca/.test(t.leido) && /A 300 m/.test(t.leido), 'dr1-a-300', t.leido)
     debe(!t.enZona && !t.mas && !/\+\d/.test(t.leido), 'dr1-fuera-de-la-cola', 'ni en la zona de avisos ni con «+1»')
     await foto(v, '1_dr1_tarjeta', '[data-dorado]')
     for (const m of [250, 100, 60]) {
@@ -311,7 +311,7 @@ async function parteLanzarote() {
     await donde(v, aMetros(f, 1960), 'lanzarote')
     await esperar(v, hayDorada('[data-dorado-tarjeta]'))
     let t = await tarjeta(v)
-    debe(t.n === 1 && t.texto === 'A unos 2 km' && /Un Dorado de Lanzarote anda cerca/.test(t.leido) && !t.enZona, 'lz-a-2-km', t.leido)
+    debe(t.n === 1 && t.texto === 'A unos 2 km' && /Hay un Dorado cerca/.test(t.leido) && /A 2 km/.test(t.leido) && !t.enZona, 'lz-a-2-km', t.leido)
     await foto(v, '9_lanzarote_2_km', '[data-dorado]')
     await donde(v, aMetros(f, 98), 'lanzarote')
     t = await tarjeta(v)

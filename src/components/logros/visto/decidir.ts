@@ -111,3 +111,18 @@ export function puedeSalirElRecuerdo(d: DatosDelRecuerdo): boolean {
   if (d.toqueDelUltimoRecuerdo > 0 && d.toque - d.toqueDelUltimoRecuerdo <= 1) return false // nunca en dos sitios seguidos
   return true
 }
+
+/* ------------------------------------------------------------------ */
+/* (V112c §2) La gema en pequeño, dentro del aviso «Has visto X»        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * ¿Qué momentos de una respuesta van en la tarjeta pequeña de la gema? Los de gemas (`suma`), y SOLO si la parada no da emblema oculto ni maravilla (esas llevan sus pantallas grandes, y el resumen del sitio
+ * necesita ver todo junto). Vacía = sigue como siempre (pantalla grande o nada).
+ */
+export function gemasParaLaTarjeta<T extends { tipo: string }>(nuevos: T[] | undefined): T[] {
+  const lista = nuevos ?? []
+  if (!lista.some((m) => m.tipo === 'suma')) return []
+  if (lista.some((m) => m.tipo === 'emblema' || m.tipo === 'maravilla')) return []
+  return lista.filter((m) => m.tipo === 'suma')
+}

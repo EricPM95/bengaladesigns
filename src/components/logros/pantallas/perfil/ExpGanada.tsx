@@ -1,94 +1,122 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { ResumenDeExp } from './api'
 import { InicialEnMarco, MarcoDeRango } from './MarcoDeRango'
-import { entre, miles, movimientoReducido, suave, textoDeNivel } from './util'
+import { entre, miles, movimientoReducido, suave } from './util'
 import { useReloj } from './useReloj'
+import { TarjetaDeAbajo, useIrseSola, useTurnoDeTarjeta, Z_TARJETA } from '../../../ui/TarjetaDeAbajo'
+import { Trazo } from '../../visto/trazos'
 
 /**
- * LA EXP GANADA (E1 y E2 de «Experiencia» en Design): UNA sola animación con toda la EXP sumada («+405 EXP»), flotando abajo, con el nivel, el rango y la barra. Se pasa tocando.
- * Es solo presentación: quien la use (los momentos) decide CUÁNDO sale (al acabar las sorpresas y las películas, cuando vuelve a verse la app; nunca en el resumen del día).
+ * LA EXP GANADA (V112c §5, Design «Experiencia-EXP» y la captura 11; sustituye a la tarjeta oscura de E1/E2 de la 8C2). Sale la ÚLTIMA, después de todo lo ganado en una parada: la pantalla de detrás se oscurece un poco y
+ * abajo entra la tarjeta pequeña (`TarjetaDeAbajo`, la misma de la gema): la insignia de nivel del viajero (su marco de rango, el de siempre), «+120 EXP» en dorado, «Explorador · nivel 4», «850 / 1.000» y la barra
+ * que se llena con brillo. Si SUBE DE NIVEL, la insignia cambia a la nueva con un destello, «¡Nivel 5!» y el rango («Trotamundos»), y «+120 EXP» pasa a la derecha. Unos 4 s: baja, se va sola y vuelve la luz.
+ * Al tocarla (o su flecha «›») se abre `ExpYNivel` (la misma EXP en grande, a pantalla completa con fondo de mármol): `onGrande`. Si se toca, la tarjeta deja de irse sola.
+ * Todos los números salen de lo que manda el servidor (`antes`, `despues`). Con «reducir movimiento»: ya puesta, sin deslizarse ni contar, y se va sola a los 3 s.
  *
- * Props (lo que manda el servidor en `exp` de la respuesta de un Visto o una foto: `{ ganada, antes, despues, sube_de_nivel }`):
- *   ganada   la EXP que se ha sumado (el «+405 EXP»).
- *   antes    `ResumenDeExp` de antes de ganarla (nivel, rango, estrellas, `exp_en_nivel`, `exp_para_siguiente`).
- *   despues  `ResumenDeExp` de después. Si el nivel sube, la barra llega a llenarse y dice «¡Nivel completado!» (el que sigue es `SubeDeNivel`).
- *   onFin    se llama al acabar (a los ~4 s) o al tocarla; una sola vez.
- *   inicial  la letra que va dentro del marco (por defecto la de siempre del Perfil).
- *
- * No tapa nada de abajo: va por encima del botón flotante (que está a 88 px) y de la barra de pestañas, y no se acerca a [Seguir] de HOY.
- * Con «reducir movimiento»: aparece ya puesta, sin deslizarse ni contar, y se va sola a los 3 s.
+ * Props: ganada, antes, despues (`ResumenDeExp`), onFin (al irse), onGrande (al tocarla), inicial (la letra del marco).
  */
 export const DURACION_EXP_GANADA = 4000
+const DURACION_SUBE = 4800
 const DURACION_QUIETA = 3000
+const ORO_TEXTO = '#A9782A'
 
-export function ExpGanada({ ganada, antes, despues, onFin, inicial = 'V' }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onFin?: () => void; inicial?: string }): ReactNode {
+/** «Explorador · nivel 4»; en la Leyenda, con sus estrellas: «Leyenda ★3». */
+export const rangoYNivel = (e: Pick<ResumenDeExp, 'nivel' | 'rango' | 'leyenda_estrellas'>): string => (e.leyenda_estrellas > 0 ? `${e.rango} ★${e.leyenda_estrellas}` : `${e.rango} · nivel ${e.nivel}`)
+
+/** Cuánto dura la tarjeta de EXP antes de irse sola (ms). */
+export const duracionDeLaExp = (sube: boolean, quieto: boolean): number => (quieto ? DURACION_QUIETA : sube ? DURACION_SUBE : DURACION_EXP_GANADA)
+
+export function ExpGanada({ ganada, antes, despues, onFin, onGrande, inicial = 'V' }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onFin?: () => void; onGrande?: () => void; inicial?: string }): ReactNode {
   const quieto = movimientoReducido()
-  // Con reducir movimiento el reloj se queda en el instante en que todo ya está puesto y la tarjeta aún se ve.
-  const t = useReloj(quieto ? 1800 : DURACION_EXP_GANADA, quieto)
-  const fin = useRef(onFin)
-  fin.current = onFin
-  const llamado = useRef(false)
-  const acabar = () => {
-    if (llamado.current) return
-    llamado.current = true
-    fin.current?.()
-  }
-  useEffect(() => {
-    const id = window.setTimeout(acabar, quieto ? DURACION_QUIETA : DURACION_EXP_GANADA)
-    return () => window.clearTimeout(id)
-  }, [quieto])
-
-  // Donde flota: por defecto, 170 px sobre el borde de abajo; si en HOY está el botón [✓ Visto], justo encima de él, para no taparlo (ni la barra de abajo).
-  const [subida] = useState<number | null>(() => {
-    const visto = typeof document === 'undefined' ? null : document.querySelector('[data-boton-visto]')
-    if (!visto) return null
-    const r = visto.getBoundingClientRect()
-    const bottom = window.innerHeight - r.top + 12
-    return r.top > 0 && window.innerHeight - bottom > 150 ? bottom : null
-  })
   const sube = despues.nivel > antes.nivel || despues.rango_ix > antes.rango_ix
-  const max = antes.exp_para_siguiente
-  const hasta = sube ? max : despues.exp_en_nivel
-  const k = suave(entre(t, 350, 1750))
-  const n = antes.exp_en_nivel + (hasta - antes.exp_en_nivel) * k
-  const lleno = Math.min(max, n)
-  const entra = entre(t, 0, 350)
-  const sale = quieto ? 1 : 1 - entre(t, 3700, 4000)
-  const opacidad = Math.min(entra, sale)
-  const chip = Math.min(entre(t, 200, 600), 1 - entre(t, 1500, 2000))
-  const marco = sube ? antes : despues
-  return createPortal(
-    <div
-      data-exp-ganada
-      role="status"
-      aria-label={`+${miles(ganada)} EXP`}
-      onClick={acabar}
-      style={{ position: 'fixed', left: 14, right: 14, bottom: subida !== null ? subida : 'calc(env(safe-area-inset-bottom,0px) + 170px)', zIndex: 9100, opacity: opacidad, transform: `translateY(${((1 - entra) * 60).toFixed(0)}px)`, cursor: 'pointer', fontFamily: "'Geist',system-ui,sans-serif", WebkitTapHighlightColor: 'transparent' }}
-    >
-      <span data-exp-chip style={{ position: 'absolute', right: 16, top: -30, height: 28, padding: '0 12px', borderRadius: 999, background: '#F3D59A', color: '#2A1D10', display: 'flex', alignItems: 'center', font: "800 13px 'Geist Mono',monospace", boxShadow: '0 8px 16px -8px rgba(0,0,0,.6)', opacity: quieto ? 1 : chip, transform: `translateY(${quieto ? 0 : (-suave(entre(t, 200, 2000)) * 22).toFixed(0)}px)` }}>
-        +{miles(ganada)} EXP
-      </span>
-      <div style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, background: 'linear-gradient(150deg,#232B45,#141826)', border: '1.5px solid rgba(243,213,154,.55)', boxShadow: '0 22px 40px -16px rgba(0,0,0,.7)', padding: '12px 18px 12px 12px', display: 'flex', alignItems: 'center', gap: 14, minHeight: 88 }}>
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '36%', background: 'linear-gradient(100deg,transparent,rgba(255,244,210,.22),transparent)', transform: `translateX(${(-120 + 440 * entre(t, 600, 1600)).toFixed(0)}%)`, pointerEvents: 'none' }} />
-        <MarcoDeRango rango={marco.rango_ix} estrellas={marco.estrellas} leyenda={marco.leyenda_estrellas} tam={64}>
-          <InicialEnMarco letra={inicial} tam={64} />
-        </MarcoDeRango>
-        <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7, color: '#FFFDF8', minWidth: 0 }}>
-          <span style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
-            <span style={{ font: "600 13px 'Geist'" }}>{textoDeNivel(marco)}</span>
-            <span data-exp-numero style={{ font: "700 16px 'Geist Mono',monospace", color: '#F3D59A', whiteSpace: 'nowrap' }}>
-              {miles(lleno)}
-              <span style={{ fontSize: 11, color: 'rgba(243,213,154,.6)' }}> / {miles(max)}</span>
-            </span>
-          </span>
-          <span style={{ height: 9, borderRadius: 9, background: 'rgba(255,253,248,.14)', overflow: 'hidden' }}>
-            <span style={{ display: 'block', height: '100%', width: `${max > 0 ? ((lleno / max) * 100).toFixed(1) : 0}%`, borderRadius: 9, background: 'linear-gradient(90deg,#E3B13F,#FFF1B8)' }} />
-          </span>
-          <span style={{ font: "400 11.5px 'Geist'", color: 'rgba(255,253,248,.62)' }}>{lleno >= max ? '¡Nivel completado!' : `Te faltan ${miles(Math.max(0, Math.round(max - n)))} EXP para el siguiente nivel`}</span>
-        </span>
-      </div>
-    </div>,
-    document.body,
+  const toca = useTurnoDeTarjeta()
+  const [tocada, setTocada] = useState(false)
+  const ms = duracionDeLaExp(sube, quieto)
+  const { saliendo } = useIrseSola(ms, () => onFin?.(), tocada || !toca)
+  const abrir = () => {
+    setTocada(true)
+    onGrande?.()
+  }
+  return (
+    <>
+      {/* Detrás, la pantalla se oscurece un poco mientras la tarjeta está; al irse, vuelve la luz. */}
+      {toca &&
+        createPortal(
+          <div aria-hidden="true" data-exp-oscuro style={{ position: 'fixed', inset: 0, zIndex: Z_TARJETA - 1, background: 'rgba(24,18,10,.40)', pointerEvents: 'none', opacity: saliendo ? 0 : 1, transition: quieto ? 'none' : 'opacity .3s ease', animation: quieto ? 'none' : 'expOscuroEntra .3s ease both' }}>
+            <style>{'@keyframes expOscuroEntra{from{opacity:0}to{opacity:1}}'}</style>
+          </div>,
+          document.body,
+        )}
+      <TarjetaDeAbajo toca={toca} etiqueta={`+${miles(ganada)} EXP`} datos={{ 'data-exp-ganada': '1' }} saliendo={saliendo} alTocar={onGrande ? abrir : undefined}>
+        <CuerpoDeExp ganada={ganada} antes={antes} despues={despues} sube={sube} quieto={quieto} inicial={inicial} conFlecha={Boolean(onGrande)} />
+      </TarjetaDeAbajo>
+    </>
   )
 }
+
+function CuerpoDeExp({ ganada, antes, despues, sube, quieto, inicial, conFlecha }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; sube: boolean; quieto: boolean; inicial: string; conFlecha: boolean }): ReactNode {
+  // Con reducir movimiento el reloj se queda en el instante en que todo ya está puesto y la tarjeta aún se ve.
+  const t = useReloj(quieto ? 3200 : 4800, quieto)
+  const max = antes.exp_para_siguiente
+  const hasta = sube ? max : despues.exp_en_nivel
+  const llena = suave(entre(t, 350, 1750))
+  const lleno = Math.min(max, antes.exp_en_nivel + (hasta - antes.exp_en_nivel) * llena)
+  // Al subir de nivel: la insignia pasa de la vieja a la nueva con un destello (2,1 a 3,0 s) y la barra empieza la del nivel nuevo.
+  const cambio = sube ? suave(entre(t, 2100, 2800)) : 0
+  const destello = sube ? Math.sin(Math.PI * entre(t, 2000, 3100)) : 0
+  const yaNuevo = sube && t >= 2450
+  const marcoNuevo = (
+    <MarcoDeRango rango={despues.rango_ix} estrellas={despues.estrellas} leyenda={despues.leyenda_estrellas} tam={62}>
+      <InicialEnMarco letra={inicial} tam={62} />
+    </MarcoDeRango>
+  )
+  const marcoViejo = (
+    <MarcoDeRango rango={antes.rango_ix} estrellas={antes.estrellas} leyenda={antes.leyenda_estrellas} tam={62}>
+      <InicialEnMarco letra={inicial} tam={62} />
+    </MarcoDeRango>
+  )
+  const pctNuevo = despues.exp_para_siguiente > 0 ? (despues.exp_en_nivel / despues.exp_para_siguiente) * 100 : 0
+  const ancho = yaNuevo ? pctNuevo * suave(entre(t, 2600, 3500)) : max > 0 ? (lleno / max) * 100 : 0
+  const numero = yaNuevo ? despues.exp_en_nivel * suave(entre(t, 2600, 3500)) : lleno
+  return (
+    <div data-exp-cuerpo className="relative flex items-center" style={{ gap: 12, padding: '12px 10px 12px 12px', minHeight: 92 }}>
+      {/* El brillo que recorre la tarjeta mientras la barra se llena. */}
+      <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '34%', background: 'linear-gradient(100deg,transparent,rgba(255,244,210,.55),transparent)', transform: `translateX(${(-120 + 440 * entre(t, 600, 1600)).toFixed(0)}%)`, pointerEvents: 'none', opacity: quieto ? 0 : 1 }} />
+      {/* La insignia de nivel: centrada en su hueco, que nunca se sale de la tarjeta. */}
+      <span data-exp-insignia className="relative flex flex-none items-center justify-center overflow-hidden" style={{ width: 72, height: 76 }}>
+        <span style={{ position: 'absolute', left: '50%', top: '50%', width: 62, height: 68, marginLeft: -31, marginTop: -34, opacity: quieto ? (sube ? 0 : 1) : 1 - cambio }}>{sube ? marcoViejo : marcoNuevo}</span>
+        {sube && <span style={{ position: 'absolute', left: '50%', top: '50%', width: 62, height: 68, marginLeft: -31, marginTop: -34, opacity: quieto ? 1 : cambio }}>{marcoNuevo}</span>}
+        {sube && !quieto && <span aria-hidden="true" data-exp-destello style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 50% 46%,rgba(255,244,190,.95),rgba(255,214,120,.45) 38%,transparent 68%)', opacity: destello, transform: `scale(${(0.7 + 0.5 * destello).toFixed(2)})`, pointerEvents: 'none' }} />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col" style={{ gap: 4 }}>
+        <span className="flex items-baseline justify-between" style={{ gap: 8 }}>
+          {yaNuevo || (quieto && sube) ? (
+            <b data-exp-sube style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>¡Nivel {despues.nivel}!</b>
+          ) : (
+            <b data-exp-mas style={{ font: "800 23px/1 'Geist'", color: ORO_TEXTO, letterSpacing: '-.01em' }}>+{miles(ganada)} EXP</b>
+          )}
+          {yaNuevo || (quieto && sube) ? (
+            <span style={{ font: "700 11.5px 'Geist Mono',monospace", color: ORO_TEXTO, whiteSpace: 'nowrap' }}>+{miles(ganada)} EXP</span>
+          ) : (
+            <span data-exp-numero style={{ font: "700 11.5px 'Geist Mono',monospace", color: ORO_TEXTO, whiteSpace: 'nowrap' }}>
+              {miles(numero)} / {miles(max)}
+            </span>
+          )}
+        </span>
+        <span data-exp-nivel style={{ font: "400 17px/1.1 'Instrument Serif',serif", color: '#1C2230' }}>
+          {yaNuevo || (quieto && sube) ? despues.rango : rangoYNivel(antes)}
+        </span>
+        <span style={{ height: 7, borderRadius: 7, background: 'rgba(28,34,48,.1)', overflow: 'hidden' }}>
+          <span data-exp-barra style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(100, quieto && sube ? pctNuevo : ancho)).toFixed(1)}%`, borderRadius: 7, background: 'linear-gradient(90deg,#C9962F,#F3D88F 70%,#FFF1B8)' }} />
+        </span>
+      </span>
+      {conFlecha && (
+        <span aria-hidden="true" data-exp-flecha className="flex flex-none items-center justify-center" style={{ width: 24, height: 28, color: ORO_TEXTO }}>
+          <Trazo d="M9 6l6 6-6 6" tam={18} grosor={2.2} />
+        </span>
+      )}
+    </div>
+  )
+}
+
