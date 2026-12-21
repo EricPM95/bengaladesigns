@@ -3,12 +3,13 @@ import { contextoDeAudioDeLaApp, sonidoActivado } from '../../../../lib/sonidos'
 import { EmblemaDeCristal, cargarCristal } from '../../dibujos/cristal/cristal'
 import { EnRepeticion, PASTILLA_SALTAR } from '../base'
 import { cargarPelicula, urlDelSonidoDePelicula, type HuecoDeEmblema, type PeliculaCreada } from '../peliculas/peliculas'
-import { estiloBoton, estiloSaltar, sinMovimiento, TEXTOS } from './cine'
+import { estiloBoton, estiloSaltar, sinMovimiento, TEXTOS as TEXTOS_DE_ROMA } from './cine'
+import { TEXTOS_DE_LANZAROTE } from './textosLanzarote'
 import '../momentos.css'
 import './escenas.css'
 
 /**
- * (V111h) LA PELÍCULA DE UN EMBLEMA OCULTO DE ROMA: las 14 de Design (40 s cada una, dibujadas en un <canvas>, con su `.mp3`). Sustituyen a las escenas de antes.
+ * (V111h) LA PELÍCULA DE UN EMBLEMA OCULTO (Roma: 14; Lanzarote, V112f: 11): las de Design (40 s cada una, dibujadas en un <canvas>, con su `.mp3`). Sustituyen a las escenas de antes.
  *
  * - Se baja SOLO al abrirla (el `.js` de su película y su `.mp3`); el canvas ocupa toda la pantalla (tamaño × `devicePixelRatio`, como mucho 2).
  * - LA ESPERA del principio ya viene dentro de la película (los latidos están en el `.mp3`): la app NO pone la suya. La primera vez, la frase de suspense del servidor sale encima, centrada arriba, y se va antes de `estalla`.
@@ -47,9 +48,9 @@ interface Ajuste {
 export default function PeliculaDeEmblema({ id, primeraVez = false, frase = null, nombre, linea, onSeguir, onSaltarTodo }: Props): ReactNode {
   const repeticion = useContext(EnRepeticion)
   const reducido = useMemo(sinMovimiento, [])
-  const t = TEXTOS[id] ?? { nombre: nombre ?? '', linea: linea ?? '', lugar: '' }
-  const textoNombre = nombre ?? t.nombre
-  const textoLinea = linea ?? t.linea
+  const t = TEXTOS_DE_ROMA[id] ?? TEXTOS_DE_LANZAROTE[id] ?? { nombre: nombre ?? '', linea: linea ?? '', lugar: '' }
+  const textoNombre = nombre || t.nombre
+  const textoLinea = linea || t.linea
 
   const lienzo = useRef<HTMLCanvasElement>(null)
   const raiz = useRef<HTMLDivElement>(null)
@@ -178,7 +179,7 @@ export default function PeliculaDeEmblema({ id, primeraVez = false, frase = null
       try {
         const [modulo] = await Promise.all([
           cargarPelicula(id),
-          cargarCristal(),
+          cargarCristal(id),
           Promise.race([
             Promise.all([document.fonts.load("400 40px 'Instrument Serif'"), document.fonts.load("italic 400 40px 'Instrument Serif'"), document.fonts.load("600 20px 'Geist Mono'")]),
             new Promise((r) => window.setTimeout(r, 2500)),

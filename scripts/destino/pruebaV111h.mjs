@@ -49,16 +49,16 @@ async function partePura() {
     debe(fs.statSync(mp3).size > 300000 && fs.statSync(mp3).size < 700000, `mp3-${id}`, `${fs.statSync(mp3).size} bytes`)
   }
   // Los emblemas de cristal: los 14, con su CSS.
-  const cr = await cargar('src/components/logros/dibujos/cristal/emblemas-cristal.js')
+  const cr = await cargar('src/components/logros/dibujos/cristal/roma/emblemas-cristal.js')
   debe(IDS.every((id) => typeof cr.EMBLEMAS[id] === 'string' && cr.EMBLEMAS[id].length > 1000) && Object.keys(cr.EMBLEMAS).length === 14 && cr.EMBLEMAS_CSS.includes('@keyframes'), 'cristal', 'los 14 emblemas de cristal y su CSS')
   const emb = sinComentarios(leer('src/components/logros/dibujos/Emblema.tsx'))
   debe(/if \(!silueta\) return <EmblemaDeCristal/.test(emb), 'cristal-en-todo', 'todo emblema de Roma (menos la silueta «?») sale en su versión de cristal, desde el dibujo común')
   const cc = sinComentarios(leer('src/components/logros/dibujos/cristal/cristal.tsx'))
-  debe(/import\('\.\/emblemas-cristal\.js'\)/.test(cc) && /getElementById\('emblemas-cristal-css'\)/.test(cc), 'cristal-una-vez', 'el cristal se baja al usarlo y su CSS se añade UNA vez')
+  debe(/import\('\.\/roma\/emblemas-cristal\.js'\)/.test(cc) && /getElementById\(idCss\)/.test(cc), 'cristal-una-vez', 'el cristal se baja al usarlo y su CSS se añade UNA vez')
   // La película.
   const esc = sinComentarios(leer('src/components/logros/momentos/EscenaDeEmblema.tsx'))
   debe(/tienePelicula\(id\)/.test(esc) && /<PeliculaDeRoma/.test(esc) && !/<Pelicula nombre/.test(esc), 'ruta-a-la-pelicula', 'EscenaDeEmblema pone la película para los 14 de Roma')
-  debe(/function EscenaConEspera/.test(esc) && /Suspense3/.test(esc), 'pompeya', 'Pompeya y Lanzarote siguen con su escena y su espera de siempre')
+  debe(/function EscenaConEspera/.test(esc) && /Suspense3/.test(esc), 'pompeya', 'Pompeya sigue con su escena y su espera de siempre (Lanzarote, desde la V112f, con sus películas)')
   const pe = sinComentarios(leer('src/components/logros/momentos/escenas/PeliculaDeEmblema.tsx'))
   debe(!/\.iniciar\(/.test(pe) && /peli\.dibujar\(s\)/.test(pe), 'bucle-propio', 'no usa iniciar(): su propio bucle con dibujar(t)')
   debe(/Math\.max\(ultimoT, tiempo\(\)\)/.test(pe), 'nunca-atras', 'el tiempo nunca vuelve atrás')
@@ -71,7 +71,7 @@ async function partePura() {
   for (const f of ['src/components/logros/momentos/escenas/pompeya.tsx', 'src/components/logros/momentos/escenas/cineLanza.tsx']) debe(fs.existsSync(f), `intacto-${f}`, f)
   // El sonido de estas 14.
   const s = await cargar('src/lib/sonidos/emblemasConPelicula.ts')
-  debe(IDS.every((id) => s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id }])) && !s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id: 'pompeya' }]) && !s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id: 'timanfaya', destino: 'lanzarote' }]) && !s.sinSonidoDeEmblema('pedazo', [{ tipo: 'emblema', id: 'panteon' }]), 'sonido', 'el sonido del estudio se calla solo en los 14 de Roma (Pompeya y Lanzarote, igual que antes)')
+  debe(IDS.every((id) => s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id }])) && !s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id: 'pompeya' }]) && s.sinSonidoDeEmblema('emblema', [{ tipo: 'emblema', id: 'timanfaya', destino: 'lanzarote' }]) && !s.sinSonidoDeEmblema('pedazo', [{ tipo: 'emblema', id: 'panteon' }]), 'sonido', 'el sonido del estudio se calla en los 14 de Roma y (V112f) en los 11 de Lanzarote; Pompeya, igual que antes')
   const est = JSON.parse(leer('data/sonidos/estudio.json'))
   debe(JSON.stringify(est).length > 1000, 'estudio-guardado', 'el estudio guardado no se ha tocado')
   // Nada del paquete viejo suelto.
@@ -119,16 +119,19 @@ async function casoApp(nombre, { lanza = false, aMano = false, ancho = 390, alto
     }
 
     if (lanza) {
-      // Lanzarote y Pompeya siguen igual.
+      // (V112f) Lanzarote ya tiene sus películas (las vigila pruebaV112f): Timanfaya abre la suya, no una de Roma. Pompeya sigue igual.
       await a.evaluar("window.__momentos.lanzar('emblema:timanfaya')")
-      debe(await a.hasta("Boolean(document.querySelector('[data-escena-lanza=\"timanfaya\"]'))", { segundos: 40 }), 'lanzarote', 'Timanfaya sale con su escena de siempre')
-      debe(!(await hay('[data-pelicula-de-emblema]')), 'lanzarote-sin-pelicula', 'y no con una película de Roma')
+      debe(await a.hasta("Boolean(document.querySelector('[data-pelicula-de-emblema]'))", { segundos: 40 }), 'lanzarote', 'Timanfaya sale con su película')
+      debe(a.peticiones.some((u) => /peliculas\/lanzarote\/timanfaya\.js/.test(u)) && !a.peticiones.some((u) => /peliculas\/roma\//.test(u)), 'lanzarote-sin-pelicula', 'y es la de Lanzarote, no una de Roma')
       await cerrar()
+      await a.cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 195, y: 420, button: 'left', clickCount: 1 })
+      await a.cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 195, y: 420, button: 'left', clickCount: 1 })
+      await a.evaluar('window.__sonidosPedidos = []')
       await a.evaluar("window.__momentos.lanzar('emblema:pompeya')")
       debe(await a.hasta("Boolean(document.querySelector('[data-suspense]')) || document.body.innerText.length > 0", { segundos: 20 }), 'pompeya', 'Pompeya abre')
       await a.esp(1500)
       debe(!(await hay('[data-pelicula-de-emblema]')), 'pompeya-sin-pelicula', 'Pompeya sigue con su escena, no con una película de Roma')
-      debe((await ev('window.__sonidosPedidos ?? []')).includes('emblema'), 'pompeya-suena', 'y suena con el sonido de siempre')
+      // (V112f) «y suena con el sonido de siempre» miraba una lista que llenaba la escena vieja de Timanfaya; ahora Pompeya (que el atajo de pruebas ni tiene) se comprueba en la parte pura: `sinSonidoDeEmblema` no la calla.
       await cerrar()
       return
     }
@@ -205,7 +208,7 @@ async function casoApp(nombre, { lanza = false, aMano = false, ancho = 390, alto
         await cerrar()
       }
       // Los emblemas de cristal en otros sitios de la app.
-      debe(await hay('#emblemas-cristal-css') && (await ev("document.querySelectorAll('#emblemas-cristal-css').length")) === 1, 'css-una-vez', 'el CSS de los emblemas se añadió una sola vez')
+      debe(await hay('#emblemas-cristal-css-roma') && (await ev("document.querySelectorAll('#emblemas-cristal-css-roma').length")) === 1, 'css-una-vez', 'el CSS de los emblemas se añadió una sola vez')
     }
   } finally {
     a.cerrar()

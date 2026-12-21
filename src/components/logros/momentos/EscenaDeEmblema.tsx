@@ -24,7 +24,7 @@ export interface PropsEscena {
   onSaltarTodo?: (() => void) | null
 }
 
-// (V111h) Las 14 películas de los emblemas de Roma (la del Coliseo también): un solo archivo, y cada película se baja al abrirla. Las escenas de antes (`escenas/*.tsx`) ya no se abren para Roma.
+// (V111h, V112f) Las 14 películas de los emblemas de Roma (la del Coliseo también) y las 11 de Lanzarote: un solo archivo, y cada película se baja al abrirla. Las escenas de antes (`escenas/*.tsx`) ya no se abren para Roma.
 const PeliculaDeRoma = lazy(() => import('./escenas/PeliculaDeEmblema'))
 const Cine = lazy(() => import('./escenas/cine'))
 const CineLanza = lazy(() => import('./escenas/cineLanza'))

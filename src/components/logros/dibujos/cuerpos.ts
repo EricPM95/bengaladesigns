@@ -72,7 +72,7 @@ const CUERPO_DE_EMBLEMA: Record<string, number> = {
   madrugador: 0.79, // (V111h) el cristal de Madrugador ocupa más que el dibujo de antes
   nocturno: 0.72,
   // Lanzarote (el id de los datos y el del dibujo, que lleva «lz_»)
-  lz_madrugador: 0.72, // (V111h) el de Lanzarote conserva su medida; el madrugador de Roma ahora es de cristal
+  lz_madrugador: 0.753, // (V112f) el de Lanzarote ahora también es de cristal (antes 0,72): su cuerpo mide 87 px en las listas
   timanfaya: 0.8,
   jameos: 0.8,
   cueva_de_los_verdes: 0.8,

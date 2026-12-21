@@ -37,6 +37,12 @@ function canonico(id: string): string {
   if (AMBIGUOS[id]) return destinoActivoEsLanzarote() ? AMBIGUOS[id] : id
   return ALIAS[id] ?? id
 }
+/** (V112f) La clave del emblema de cristal de Lanzarote (la de `data/logros/lanzarote.json`), o null si `id` no es de Lanzarote. */
+const CLAVE_DE_CRISTAL: Record<string, string> = { lz_jameos_del_agua: 'jameos', lz_cueva_de_los_verdes: 'cueva_de_los_verdes', lz_mirador_del_rio: 'mirador_del_rio', lz_fundacion_cesar_manrique: 'fundacion_manrique', lz_el_golfo: 'el_golfo', lz_la_geria: 'la_geria', lz_la_graciosa: 'la_graciosa', lz_papagayo: 'papagayo', lz_atardecer_atlantico: 'atardecer_atlantico', lz_timanfaya: 'timanfaya', lz_madrugador: 'lz_madrugador' }
+export function claveDeCristalLanza(id: string): string | null {
+  const c = canonico(id)
+  return c in KIND_DE_EMBLEMA_LANZA ? CLAVE_DE_CRISTAL[c] ?? null : null
+}
 export function esEmblemaDeLanzarote(id: string): boolean {
   return canonico(id) in KIND_DE_EMBLEMA_LANZA
 }

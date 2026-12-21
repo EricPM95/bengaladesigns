@@ -9,7 +9,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { IC } from './iconos'
 import './dibujos.css'
 import './Emblema.css'
-import { EmblemaLanzaDibujo, esEmblemaDeLanzarote } from './EmblemaLanza'
+import { EmblemaLanzaDibujo, claveDeCristalLanza, esEmblemaDeLanzarote } from './EmblemaLanza'
 import { EmblemaDeCristal } from './cristal/cristal'
 
 const HEX = 'polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)'
@@ -65,6 +65,8 @@ export function EmblemaDibujo(p: { id: string; animado?: boolean; silueta?: bool
       </span>
     )
   }
+  // (V112f) Los 11 de Lanzarote, en su versión de cristal (la silueta del «?» sigue con la de siempre).
+  if (esEmblemaDeLanzarote(p.id) && !p.silueta) return <EmblemaDeCristal id={claveDeCristalLanza(p.id) ?? p.id} tam={p.tam ?? 120} animado={p.animado ?? false} />
   if (esEmblemaDeLanzarote(p.id)) return <EmblemaLanzaDibujo id={p.id} animado={p.animado} silueta={p.silueta} tam={p.tam} />
   return <EmblemaRomaDibujo {...p} />
 }
