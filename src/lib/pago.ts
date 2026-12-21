@@ -70,7 +70,9 @@ export function pagoPendiente(): boolean {
  * «Sin pase (prueba)» o no saber aún si hay pase lo cierran siempre.
  */
 export function pagoActivoEnHoy(): boolean {
-  if (sinPasePruebaActivo() || esperandoSinPase() || pagoPendiente()) return false
+  // (V111g, Eric) «Sin pase (prueba)» ya NO cierra el día de prueba de HOY: con ese modo se es un viajero nuevo de verdad (la prueba sigue su estado real en el servidor) y el regalo se abre su día.
+  // Fuera de HOY sigue mandando (`pagoActivo()` lo mira primero). Mientras no se sabe si hay «Sin pase (prueba)» o si hay pase, cerrado.
+  if (esperandoSinPase() || pagoPendiente()) return false
   if (enDiaDePrueba) return true
   return pagoActivo()
 }

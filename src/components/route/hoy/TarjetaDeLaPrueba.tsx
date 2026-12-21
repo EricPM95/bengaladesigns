@@ -23,7 +23,7 @@ export function FranjaDiaDePrueba({ fila, onCerrar }: { fila: FilaDeHoy; onCerra
 
 /**
  * LO QUE DICE HOY SIN PASE sobre la prueba, según la fila de la tabla (`filaDeHoySinPase`, src/lib/diaDePrueba.ts):
- *  - antes del viaje (desde 5 días antes, con la prueba sin usar): una tarjeta clara debajo de la cuenta atrás y de «Hoy te dará»;
+ *  - antes del viaje (desde 3 días antes, con la prueba sin usar): una tarjeta clara debajo de la cuenta atrás y de «Hoy te dará»;
  *  - durante y después del viaje: la tarjeta oscura con el texto de la fila y, si toca, [Ver el Pase Roma].
  * El destino y el pase salen siempre de los datos; «HOY» y «Pase X» van en oro (`TextoConPase`).
  */

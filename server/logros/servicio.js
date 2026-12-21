@@ -542,10 +542,11 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
   const cobroDe = async (userId) => Boolean(cobro) && (!cobroSoloAdmins || (typeof esAdminDeCuenta === 'function' && Boolean(await esAdminDeCuenta(userId).catch(() => false))))
 
   async function puedeGanar(userId, c, viaje, fecha, usar = null) {
-    if (await sinPaseDe(userId)) return { puede: false, motivo: 'sin_pase_prueba' }
-    const cobro = await cobroDe(userId)
+    // (V111g) «Sin pase (prueba)»: cobro puesto y sin pase, pero la prueba de HOY sigue su estado REAL (tabla `hoy_prueba`), como una cuenta nueva sin pase.
+    const sinPase = await sinPaseDe(userId)
+    const cobro = sinPase ? true : await cobroDe(userId)
     if (!cobro) return { puede: true, motivo: 'cobro_apagado' }
-    const pases = await repo.pasesDe(userId)
+    const pases = sinPase ? [] : await repo.pasesDe(userId)
     const { prueba } = await pruebaDeLaCuenta(userId, c)
     const r = puedeGanarLogros({ cobro, destino: viaje.destino, tripId: viaje.id, fecha, pases, prueba })
     if (!r.puede || !usar || r.motivo !== 'dia_de_prueba' || r.gastada) return r
@@ -1060,28 +1061,20 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
 
   /** Lo que necesita HOY para saber qué enseñar: si puede usarse, y si no, la tarjeta del pase (la pantalla 12 de Design, sin alertas). */
   async function estadoDelPase(userId, tripId = null) {
-    // Con «Verme como viajero sin pase» encendido: cobro puesto, sin pase y con la prueba ya gastada (lo de pago, cerrado; la tarjeta del pase, abierta).
-    if (await sinPaseDe(userId)) {
-      return {
-        ok: true,
-        cobro: true,
-        sin_pase_prueba: true,
-        pases: [],
-        prueba: { estado: 'gastada', trip_id: null, fecha: null, motivo: 'sin_pase_prueba', ya_usada: true },
-        hoy: { puede: false, motivo: 'sin_pase_prueba', tarjeta: 'pase' },
-        precios: datos.pase.precios,
-      }
-    }
-    const cobro = await cobroDe(userId)
+    // (V111g) Con «Verme como viajero sin pase» encendido: cobro puesto y sin pase (lo de pago, cerrado; la tarjeta del pase, abierta), pero la prueba de HOY sigue su estado REAL
+    // (`hoy_prueba`): pendiente si no se ha usado, gastada si sí (antes salía siempre gastada y Eric nunca veía el regalo). El día de prueba solo abre HOY (V110e). Consultas: las de siempre, 0 nuevas.
+    const sinPase = await sinPaseDe(userId)
+    const cobro = sinPase ? true : await cobroDe(userId)
     const c = await cargar(userId)
     const viaje = tripId ? c.viajes[tripId] : null
-    const pases = await repo.pasesDe(userId)
+    const pases = sinPase ? [] : await repo.pasesDe(userId)
     const { prueba } = await pruebaDeLaCuenta(userId, c)
     const hoy = viaje ? horaLocalDe(viaje.destino).fecha : null
     const acceso = viaje ? puedeGanarLogros({ cobro, destino: viaje.destino, tripId: viaje.id, fecha: hoy, pases, prueba }) : { puede: !cobro, motivo: cobro ? 'sin_viaje' : 'cobro_apagado' }
     return {
       ok: true,
       cobro,
+      ...(sinPase ? { sin_pase_prueba: true } : {}),
       pases: pases.map((p) => ({ id: p.id, destino: p.destino, tipo: p.tipo })),
       prueba: { estado: prueba.estado, trip_id: prueba.trip_id ?? null, fecha: prueba.fecha ?? null, motivo: prueba.motivo ?? null, ya_usada: prueba.estado === 'gastada' },
       hoy: { puede: acceso.puede, motivo: acceso.motivo, tarjeta: acceso.puede ? null : 'pase' },

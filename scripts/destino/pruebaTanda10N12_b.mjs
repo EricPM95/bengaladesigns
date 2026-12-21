@@ -143,9 +143,9 @@ const leerHoy = (a) => a.evaluar("(() => { const e = document.querySelector('[da
     debe(r?.arriba === 'cuenta_atras' && r.faltan === '7' && /dentro de/.test(r.arribaT), 'hoy', `antes del viaje: la cuenta atrás (faltan ${r?.faltan}; ${r?.arriba})`)
     debe(r !== null && r.y < (r.titulo ?? 1e9), 'hoy', 'la cuenta atrás va ARRIBA de «HOY, tu guía del día»')
     debe(/HOY, tu guía del día/.test(r?.t ?? '') && /Ver el Pase Roma/.test(r?.t ?? '') && /Tienes un día de prueba con HOY completo, gratis\./.test(r?.t ?? ''), 'hoy', 'y sigue lo de Design: la guía, la caja del día de prueba y [Ver el Pase Roma]')
-    debe(r?.aviso === null, 'hoy', 'a más de 5 días del viaje no hay aviso de la prueba')
+    debe(r?.aviso === null, 'hoy', 'a más de 3 días del viaje no hay aviso de la prueba')
     await a.captura(foto('hoy_sin_pase_1_cuenta_atras'))
-    // Antes del viaje, desde 5 días antes, con la prueba puesta el 18: el aviso «Te regalamos un día…».
+    // Antes del viaje, desde 3 días antes, con la prueba puesta el 18: el aviso «Te regalamos un día…».
     r = await poner('2026-10-14', { estado: 'pendiente', fecha: '2026-10-18', tripId: null })
     debe(r?.aviso === 'prueba_otro_dia' && /Te regalamos un día con HOY/.test(r.avisoT) && r.faltan === '3', 'hoy', `antes del viaje con la prueba puesta: el aviso del regalo (${r?.aviso}; faltan ${r?.faltan})`)
     // Sin fechas.

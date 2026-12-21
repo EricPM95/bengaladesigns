@@ -1,5 +1,5 @@
 // V110e URGENTE «Lo del pase se cuela sin pase»:
-//   · «Sin pase (prueba)» manda sobre todo (también sobre el día de prueba) y NO sale «¿Adaptamos tus días a tu vuelo?» ni la de la zona;
+//   · «Sin pase (prueba)» manda sobre todo salvo el día de prueba de HOY (V111g: la prueba es la real) y NO sale «¿Adaptamos tus días a tu vuelo?» ni la de la zona;
 //   · una cuenta sin pase de verdad (cobro encendido) tampoco; el día de prueba abre SOLO HOY (nada de adaptar días, Reorganizar ni la zona) y se apaga al salir de HOY;
 //   · mientras no se sabe si hay pase, todo cerrado; con pase, la hoja SÍ sale.
 //   Roma (nuestra ruta y «la hago yo») y Lanzarote. Un solo Chrome a la vez, que se cierra. Sin Supabase real (cuentas=off, demo).
@@ -29,7 +29,7 @@ function parteCodigo() {
   debe(!/enDiaDePrueba/.test(activo), 'pago-sin-dia', '`pagoActivo()` ya NO mira el día de prueba (solo HOY lo abre)')
   debe(activo.indexOf('sinPasePruebaActivo') >= 0 && activo.indexOf('sinPasePruebaActivo') < activo.indexOf('versionPedida'), 'sin-pase-primero', '`pagoActivo()` mira «Sin pase (prueba)» lo primero')
   const enHoy = cuerpo('pagoActivoEnHoy')
-  debe(/sinPasePruebaActivo\(\)/.test(enHoy) && enHoy.indexOf('sinPasePruebaActivo') < enHoy.indexOf('enDiaDePrueba'), 'en-hoy-sin-pase-primero', '`pagoActivoEnHoy()` mira «Sin pase (prueba)» antes del día de prueba')
+  debe(!/sinPasePruebaActivo\(\)/.test(enHoy) && enHoy.indexOf('enDiaDePrueba') > 0, 'en-hoy-sin-pase-no-cierra', '(V111g) `pagoActivoEnHoy()` ya NO cierra el día de prueba por «Sin pase (prueba)»: con ese modo la prueba es la real (fuera de HOY sigue mandando `pagoActivo()`)')
   debe(/pagoPendiente\(\)/.test(enHoy), 'en-hoy-pendiente', 'sin saber si hay pase, ni HOY se abre')
   // Lo de fuera de HOY usa el pase de verdad, no el de HOY.
   const FUERA = [
@@ -41,7 +41,7 @@ function parteCodigo() {
   const DENTRO = ['src/components/route/hoy/HoyView.tsx', 'src/components/route/hoy/v2/HoyDuranteV2.tsx', 'src/components/route/hoy/AvisosDeCerca.tsx', 'src/components/route/hoy/Escuchar.tsx', 'src/components/route/hoy/masVisitas.tsx']
   for (const f of DENTRO) debe(/EnHoy|pagoPendiente/.test(leer(f)), `dentro-${f.split('/').pop()}`, `${f} usa el pase de HOY`)
   const hoy = leer('src/components/route/hoy/HoyView.tsx')
-  debe(/sinPasePruebaActivo\(\)/.test(hoy) && /fijarDiaDePrueba\(diaDePrueba\)/.test(hoy), 'hoyview-apaga', 'HOY solo enciende el día de prueba con el pase sabido y sin «Sin pase (prueba)»; si no, lo apaga')
+  debe(!/sinPasePruebaActivo\(\)/.test(hoy) && /fijarDiaDePrueba\(diaDePrueba\)/.test(hoy) && /pase\.puede && !pagoPendiente\(\)/.test(hoy), 'hoyview-apaga', '(V111g) HOY solo enciende el día de prueba con el pase sabido y si el servidor dice que se puede (también con «Sin pase (prueba)»); si no, lo apaga')
   const host = sinComentarios(leer('src/components/reorganizar/ReorganizarHost.tsx'))
   debe(/conPase && vuelos/.test(host) && /conPase && zona/.test(host) && /usePagoActivo\(\)/.test(host), 'hojas-con-pase', 'las dos hojas de adaptar solo salen con el pase de verdad')
   const store = leer('src/store/useSinPasePrueba.ts')
@@ -117,11 +117,11 @@ async function parteNavegador(lanza) {
       await anadirVuelo(aMano)
       const hoja = await esperarHoja(aMano, 9)
       debe(hoja === null && !(await propuestaGuardada()), `${N2}-sin-prueba-sin-hoja`, `«Sin pase (prueba)» + vuelo nuevo: NO sale ninguna hoja de adaptar (${hoja})`)
-      // El día de prueba NO lo abre: «Sin pase (prueba)» manda
+      // (V111g) El día de prueba SÍ abre HOY con «Sin pase (prueba)» (la prueba es la real); el pase de verdad (zona, documentos, adaptar días) sigue cerrado
       await ev(`(async () => { ${P}.fijarDiaDePrueba(true); return true })()`)
       await a.esp(300)
       st = await estado()
-      debe(!st.activo && !st.enHoy, `${N2}-sin-prueba-manda-sobre-el-dia`, `con el día de prueba encendido, «Sin pase (prueba)» sigue mandando (${JSON.stringify(st)})`)
+      debe(!st.activo && st.enHoy && st.zona === 'sin' && st.docs === 'sin', `${N2}-sin-prueba-dia-solo-hoy`, `con el día de prueba encendido y «Sin pase (prueba)»: solo HOY se abre; el pase de verdad, la zona y los documentos siguen cerrados (${JSON.stringify(st)})`)
       await ev(`(async () => { ${P}.fijarDiaDePrueba(false); return true })()`)
       if (CAPTURAS && !aMano) {
         await a.esp(500)

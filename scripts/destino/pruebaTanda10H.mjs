@@ -94,6 +94,7 @@ const g = await conViaje('gratis')
     const gast = (fecha, tripId = 'a') => ({ estado: 'gastada', fecha, tripId })
     return {
       lejos: f({ fase: 'before', hoyIso: '2026-10-01', inicioIso: '2026-10-17', prueba: pend('2026-10-18') }),
+      cuatro: f({ fase: 'before', hoyIso: '2026-10-13', inicioIso: '2026-10-17', prueba: pend('2026-10-18') }),
       otroDia: f({ fase: 'before', hoyIso: '2026-10-14', inicioIso: '2026-10-17', prueba: pend('2026-10-18') }),
       primerDia: f({ fase: 'before', hoyIso: '2026-10-14', inicioIso: '2026-10-17', prueba: pend('2026-10-17') }),
       otroViaje: f({ fase: 'before', hoyIso: '2026-10-14', inicioIso: '2026-10-17', prueba: gast('2026-06-02', 'b') }),
@@ -106,8 +107,9 @@ const g = await conViaje('gratis')
       paris: m.filaDeHoySinPase({ fase: 'after', hoyIso: '2026-10-25', inicioIso: '2026-10-17', prueba: { estado: null }, destino: 'París' }),
     }
   })`)
-  debe(r.lejos.tipo === 'antes_sin_prueba' && r.lejos.texto === null, 'tabla', 'más de 5 días antes: ni una palabra de la prueba')
-  debe(r.otroDia.tipo === 'prueba_otro_dia' && /Te regalamos un día con HOY para que lo pruebes: el domingo 18, gratis y completo\./.test(r.otroDia.texto), 'tabla', `desde 5 días antes, prueba otro día: ${r.otroDia.texto}`)
+  debe(r.lejos.tipo === 'antes_sin_prueba' && r.lejos.texto === null, 'tabla', 'más de 3 días antes: ni una palabra de la prueba')
+  debe(r.cuatro.tipo === 'antes_sin_prueba' && r.cuatro.texto === null, 'tabla', '4 días antes (V111g): todavía solo la cuenta atrás, sin regalo')
+  debe(r.otroDia.tipo === 'prueba_otro_dia' && /Te regalamos un día con HOY para que lo pruebes: el domingo 18, gratis y completo\./.test(r.otroDia.texto), 'tabla', `desde 3 días antes, prueba otro día: ${r.otroDia.texto}`)
   debe(/las fotos que hagas el sábado también suman a tus logros/.test(r.otroDia.texto), 'tabla', 'y la frase de los logros promete las FOTOS (lo único que de verdad suma después), no «lo que veas»')
   debe(r.primerDia.tipo === 'prueba_primer_dia' && r.primerDia.texto === 'Te regalamos tu primer día con HOY para que lo pruebes: el sábado 17, gratis y completo.', 'tabla', `prueba el primer día: ${r.primerDia.texto}`)
   debe(r.otroViaje.tipo === 'antes_sin_prueba' && r.otroViaje.texto === null, 'tabla', 'antes del viaje con la prueba ya usada en otro viaje: solo la cuenta atrás')
@@ -124,9 +126,9 @@ const g = await conViaje('gratis')
 await g.evaluar("import('/src/store/useSyncStore.ts').then((m) => { m.useSyncStore.getState().setActiveTripId('viaje-de-esta-prueba'); return true })")
 await modo(g, 'today')
 const casos = [
-  { id: '01_lejos', hoy: '2026-10-01', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: null, titulo: 'HOY, más de 5 días antes', texto: 'La cuenta atrás y lo que tendrás. Nada de la prueba.' },
-  { id: '02_otro_dia', hoy: '2026-10-14', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: 'prueba_otro_dia', titulo: 'HOY, desde 5 días antes (la prueba es otro día)', texto: 'Debajo de la cuenta atrás: «Te regalamos un día con HOY… el domingo 18, gratis y completo».' },
-  { id: '03_primer_dia', hoy: '2026-10-14', p: { estado: 'pendiente', fecha: '2026-10-17', tripId: 'viaje-de-esta-prueba' }, tipo: 'prueba_primer_dia', titulo: 'HOY, desde 5 días antes (la prueba es el primer día)', texto: '«Te regalamos tu primer día con HOY… el sábado 17, gratis y completo».' },
+  { id: '01_lejos', hoy: '2026-10-01', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: null, titulo: 'HOY, más de 3 días antes', texto: 'La cuenta atrás y lo que tendrás. Nada de la prueba.' },
+  { id: '02_otro_dia', hoy: '2026-10-14', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: 'prueba_otro_dia', titulo: 'HOY, desde 3 días antes (la prueba es otro día)', texto: 'Debajo de la cuenta atrás: «Te regalamos un día con HOY… el domingo 18, gratis y completo».' },
+  { id: '03_primer_dia', hoy: '2026-10-14', p: { estado: 'pendiente', fecha: '2026-10-17', tripId: 'viaje-de-esta-prueba' }, tipo: 'prueba_primer_dia', titulo: 'HOY, desde 3 días antes (la prueba es el primer día)', texto: '«Te regalamos tu primer día con HOY… el sábado 17, gratis y completo».' },
   { id: '04_otro_viaje', hoy: '2026-10-14', p: { estado: 'gastada', fecha: '2026-06-02', tripId: 'otro-viaje' }, tipo: null, titulo: 'HOY, antes, con la prueba ya usada en otro viaje', texto: 'Solo la cuenta atrás.' },
   { id: '05_manana', hoy: '2026-10-17', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: 'manana_es_prueba', titulo: 'HOY, el día de llegada (la prueba es mañana)', texto: '«Mañana es tu día de prueba…».' },
   { id: '06_hoy_es_prueba', hoy: '2026-10-18', p: { estado: 'pendiente', fecha: '2026-10-18', tripId: 'viaje-de-esta-prueba' }, tipo: 'franja', titulo: 'HOY, el día de la prueba', texto: 'HOY entero y, arriba, la franja «Hoy es tu día de prueba…».' },

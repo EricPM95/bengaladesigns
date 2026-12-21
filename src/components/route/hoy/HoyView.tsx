@@ -3,7 +3,6 @@ import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripStatus } from '../../../lib/todayMode'
 import { useEffect, useRef } from 'react'
 import { pagoActivo, pagoPendiente, fijarDiaDePrueba } from '../../../lib/pago'
-import { sinPasePruebaActivo } from '../../../store/useSinPasePrueba'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { usePaseEstado } from '../../../lib/paseEstado'
 import { filaDeHoySinPase } from '../../../lib/diaDePrueba'
@@ -53,8 +52,8 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
     ? filaDeHoySinPase({ fase: estado?.startIso ? (estado.phase ?? null) : null, hoyIso: simulada ?? todayIso(), inicioIso: estado?.startIso ?? null, prueba: pase.prueba ?? { estado: pase.pruebaGastada ? 'gastada' : 'pendiente' }, tripId, destino: route.destination })
     : null
   // El día de la prueba (de 00:00 a 23:59, hora del destino): HOY entero y, arriba, la franja. (Se enciende ANTES de pintar lo de dentro: todo lo de pago de HOY sale abierto ese día.)
-  const diaDePrueba = fila?.tipo === 'hoy_es_prueba' && pase.puede && !sinPasePruebaActivo() && !pagoPendiente()
-  // (V110e) El día de prueba solo se enciende con el pase ya sabido y SIN «Sin pase (prueba)» (que manda sobre todo); en cualquier otro caso, apagado.
+  const diaDePrueba = fila?.tipo === 'hoy_es_prueba' && pase.puede && !pagoPendiente()
+  // (V110e, V111g) El día de prueba solo se enciende con el pase ya sabido. (V111g: «Sin pase (prueba)» ya no lo apaga: con ese modo la prueba sigue su estado real y el día de prueba abre SOLO HOY; el servidor dice `puede` solo ese día.)
   valorDelDia.current = diaDePrueba
   fijarDiaDePrueba(diaDePrueba)
   // (Tanda 10N12 §4) El botón de la cama, fijo arriba a la derecha durante todos los días del viaje; el título deja sitio a su derecha.
