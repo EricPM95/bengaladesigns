@@ -4,6 +4,7 @@ import { SimboloDorado } from '../dorados/Escudo'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 
 /**
  * (V84; Design «Cierre del día», R1, R1b, R2 y R3) LA PIEZA DEL RESUMEN, UNA SOLA para el del DÍA (`ResumenDia`) y el del VIAJE (`ResumenViaje`): cambia lo que cuenta cada uno, no cómo se ve.
@@ -174,7 +175,7 @@ const ENLACE: CSSProperties = { flex: 'none', border: 'none', background: 'trans
 
 const TINTA_BARRA = 'rgba(28,34,48,.1)'
 const ORO_BARRA = 'linear-gradient(90deg,#E8C27A,#B58A2E)'
-const TARJETA_BLANCA: CSSProperties = { flex: 'none', borderRadius: 22, background: '#FFFDF8', boxShadow: '0 12px 22px -18px rgba(28,34,48,.5), inset 0 0 0 1px rgba(181,138,46,.28)' }
+const TARJETA_BLANCA: CSSProperties = { flex: 'none', borderRadius: 22, ...ESTILO_TARJETA }
 const MONO: CSSProperties = { font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase' }
 
 function Barra({ valor, color = ORO_BARRA }: { valor: number; color?: string }): ReactNode {
@@ -372,8 +373,8 @@ function ResumenSinLogros(d: DatosDelCuerpo & { vacio: NonNullable<DatosDelCuerp
   const v = d.vacio
   const ciudad = v.ciudad || 'tu destino'
   return (
-    <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} data-resumen-sin-logros style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', background: '#F5EFE4', fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, background: '#F5EFE4', display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none' }}>
+    <div className="mo bg-marmol" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} data-resumen-sin-logros style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif" }}>
+      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none' }}>
         <div data-foto-del-resumen={v.foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 230, background: v.foto ? `center/cover url(${v.foto})` : 'linear-gradient(160deg,#D8C09A,#7A5A3A)' }}>
           <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 38%,rgba(0,0,0,.55))' }} />
           <CruzDeHoja onCerrar={d.alCerrar} sobreFoto estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
@@ -445,8 +446,8 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
   const portada = d.portada ?? null
   const hayFotos = d.fotos.length > 0
   return (
-    <div className="mo" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', background: '#FBF3E2', fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, paddingTop: portada ? 0 : 'env(safe-area-inset-top,0px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="mo bg-marmol" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif" }}>
+      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, paddingTop: portada ? 0 : 'env(safe-area-inset-top,0px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {!portada && (
           <div style={{ flex: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, padding: '14px 18px 6px' }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -503,7 +504,7 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
           </div>
         </div>
         {portada && <CruzDeHoja onCerrar={d.alCerrar} sobreFoto estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />}
-        <div data-resumen-pie style={{ flex: 'none', padding: '8px 18px calc(env(safe-area-inset-bottom,0px) + 8px)', background: '#FBF3E2', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div data-resumen-pie style={{ flex: 'none', padding: '8px 18px calc(env(safe-area-inset-bottom,0px) + 8px)', display: 'flex', flexDirection: 'column', gap: 6 }}>
           {d.compartir && (
             <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...BOTON_ORO, height: 48, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>

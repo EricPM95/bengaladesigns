@@ -112,7 +112,8 @@ async function parteServidor() {
     // El segundo viaje al mismo sitio: no avanzan país ni destino; sin medallas nuevas
     const dos = await montar([viajeRoma('t1', '2026-03-10', '2026-03-14'), viajeRoma('t2', '2026-06-10', '2026-06-14')]).coleccionCrece('u1', 't2')
     const ids = (dos.filas ?? []).map((f) => f.id)
-    debe(dos.ok && !ids.includes('paises') && !ids.includes('destinos') && ids.includes('viajes') && dos.filas.every((f) => !f.nueva), 'segundo-viaje-sin-nuevas', `repetir Roma: no suben países ni destinos y no hay medalla nueva (${ids.join(', ')})`)
+    // (V111f §5) Países, destinos y capitales salen siempre (aunque no suban): con su marca de ahora y lo que falta.
+    debe(dos.ok && ['paises', 'destinos', 'capitales'].every((i) => ids.includes(i)) && ids.includes('viajes') && dos.filas.every((f) => !f.nueva) && dos.filas.filter((f) => ['paises', 'destinos', 'capitales'].includes(f.id)).every((f) => f.antes === f.despues), 'segundo-viaje-sin-nuevas', `repetir Roma: salen igual países, destinos y capitales, sin que suban y sin medalla nueva (${ids.join(', ')})`)
     debe((await montar([viajeRoma('t1', '2026-03-10', '2026-03-14')]).coleccionCrece('u1', 'no-existe')).ok === false, 'viaje-desconocido', 'un viaje que no existe no rompe nada')
   } catch (error) {
     debe(false, 'servidor-prueba', `el servicio con repo en memoria falló: ${error?.stack ?? error}`)
@@ -144,22 +145,26 @@ async function parteApp(lanza, aMano, filas, nombreCaso) {
     const fin = await ev(`${R}.getState().route.answers.dateRange.end`)
     await ev(`(async () => { window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/coleccion-crece') ? { ok: true, filas: ${JSON.stringify(filas)} } : undefined; return true })()`)
     await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${fin}'); const c = await import('/src/lib/cierreDelViaje.ts'); c.cerrarMiViaje(${JSON.stringify(id)}); return true })()`)
+    // (V111f §4, cambia la V86i) Orden al cerrar el viaje: primero el resumen, después la pantalla grande de los km y después «¡Tu colección crece!».
     let resumen = false
-    // Antes del resumen sale, como siempre (V86i), la pantalla de los km: aquí se mira lo que suma (solo la ida) y se cierra.
-    let kmSuma = null
     for (let i = 0; i < 40 && !resumen; i++) {
       await a.esp(500)
-      const vv = await ev("(async () => { const u = (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState(); const s = u.vueltaViaje; if (s) { u.cerrarVueltaViaje(); return s.suma } return null })()")
-      if (vv != null) kmSuma = vv
       resumen = await hay('[data-resumen-del-viaje]')
     }
-    debe(kmSuma != null && kmSuma > 0, `${NOM}-km-del-viaje`, `la pantalla de los km suma lo del viaje: ${Math.round(kmSuma ?? 0)} km (solo las idas, sin la vuelta a casa)`)
-    debe(resumen, `${NOM}-resumen`, 'al cerrar el viaje sale el resumen')
-    debe(!(await hay('[data-coleccion-crece]')), `${NOM}-no-dentro-del-resumen`, 'mientras el resumen está abierto no sale la pantalla de la colección')
+    debe(resumen, `${NOM}-resumen`, 'al cerrar el viaje sale primero el resumen')
+    debe(!(await hay('[data-vuelta-del-viaje]')) && !(await hay('[data-coleccion-crece]')), `${NOM}-no-dentro-del-resumen`, 'mientras el resumen está abierto no salen ni la vuelta al mundo ni la colección')
     await ev(`(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()`)
+    // Tras el resumen, la pantalla de los km: aquí se mira lo que suma (solo la ida) y se cierra.
+    let kmSuma = null
+    for (let i = 0; i < 40 && kmSuma == null; i++) {
+      await a.esp(500)
+      const vv = await ev("(async () => { const u = (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState(); const s = u.vueltaViaje; if (s && document.querySelector('[data-vuelta-del-viaje]')) { u.cerrarVueltaViaje(); return s.suma } return null })()")
+      if (vv != null) kmSuma = vv
+    }
+    debe(kmSuma != null && kmSuma > 0, `${NOM}-km-del-viaje`, `tras el resumen, la pantalla de los km suma lo del viaje: ${Math.round(kmSuma ?? 0)} km (solo las idas, sin la vuelta a casa)`)
     let pantalla = false
     for (let i = 0; i < 40 && !pantalla; i++) { await a.esp(500); pantalla = await hay('[data-coleccion-crece]') }
-    debe(pantalla, `${NOM}-sale-despues`, 'al cerrar el resumen sale «¡Tu colección crece!»')
+    debe(pantalla, `${NOM}-sale-despues`, 'tras los km sale «¡Tu colección crece!»')
     await a.esp(1500 + 700 * (filas.length + 2))
     const info = JSON.parse(await ev(`JSON.stringify({ texto: document.querySelector('[data-coleccion-crece]').innerText.replace(/\\s+/g, ' '), filas: [...document.querySelectorAll('[data-fila-coleccion]')].map((e) => [e.getAttribute('data-fila-coleccion'), e.getAttribute('data-nueva')]), marcas: document.querySelectorAll('[data-marca-nuevo]').length, botones: [...document.querySelectorAll('[data-coleccion-crece] button')].map((b) => b.textContent.trim()) })`))
     debe(/¡Tu colección crece!/.test(info.texto) && /Nuevos logros de viajero/i.test(info.texto) && !/Tu viaje a/.test(info.texto), `${NOM}-titulo`, info.texto.slice(0, 160))

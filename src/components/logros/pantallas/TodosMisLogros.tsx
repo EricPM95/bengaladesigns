@@ -32,16 +32,16 @@ export default function TodosMisLogros({ pantalla }: { pantalla: PantallaDe<'tod
   // (V102b §4) Mientras carga, solo la pantalla de carga: ni pestañas ni cabecera.
   if (!datos) {
     return (
-      <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? '#1C2230' : '#F5EFE4'}>
+      <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? '#1C2230' : 'marmol'}>
         <EsperaCompleta tono={oscura ? 'marino' : 'crema'} onCerrar={() => useLogrosPantallas.getState().volver()} onReintentar={estado === 'error' ? () => void cargar(true) : undefined} />
       </Capa>
     )
   }
   return (
-    <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 62%)' : '#F5EFE4'}>
+    <Capa etiqueta="TodosMisLogros" oscura={oscura} fondo={oscura ? 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 62%)' : 'marmol'}>
       <div className="vt" style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', color: oscura ? '#FFFDF8' : '#1C2230' }}>
         <div style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '14px 12px 20px 16px' }} data-cabecera-de-logros>
-          <div role="tablist" aria-label="Logros" style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, padding: 4, borderRadius: 999, background: oscura ? 'rgba(255,253,248,.08)' : '#EDE4D3' }}>
+          <div role="tablist" aria-label="Logros" style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, padding: 4, borderRadius: 999, background: oscura ? 'rgba(255,253,248,.08)' : 'var(--tarjeta-fondo)', boxShadow: oscura ? undefined : 'var(--tarjeta-sombra)' }}>
             {PESTANAS.map((p) => {
               const on = pestana === p.id
               return (

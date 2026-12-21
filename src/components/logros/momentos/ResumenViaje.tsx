@@ -345,14 +345,14 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
       {!estado || !d ? (
         // (V97d §6) Sin datos: nada los primeros ~0,5 s y luego la pantalla de carga (la misma de toda la app); solo con tres intentos fallidos sale el aviso con [Reintentar]. Nunca «Todavía no hay nada que enseñar».
         fase === 'fallo' ? (
-          <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-sin-conexion style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4', color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
+          <div className="mo bg-marmol" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-sin-conexion style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, textAlign: 'center' }}>
             <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
             <span data-motivo-del-resumen={sinResumen ?? undefined} style={{ font: "400 26px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never }}>{sinResumen ? (SIN_RESUMEN[sinResumen] ?? SIN_RESUMEN.otro)[0] : 'No se ha podido cargar tu resumen'}</span>
             <span style={{ font: "400 14px 'Geist'", color: 'rgba(28,34,48,.6)', textWrap: 'balance' as never }}>{sinResumen ? (SIN_RESUMEN[sinResumen] ?? SIN_RESUMEN.otro)[1] : 'Comprueba la conexión e inténtalo de nuevo.'}</span>
             {!sinResumen && <button type="button" data-reintentar-resumen onClick={() => setIntento((n) => n + 1)} style={{ ...BOTON_ORO, height: 52, padding: '0 28px', border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>Reintentar</button>}
           </div>
         ) : esperaLarga ? (
-          <div className="mo" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-cargando style={{ position: 'fixed', inset: 0, zIndex: 9000, background: '#F5EFE4' }}>
+          <div className="mo bg-marmol" role="dialog" aria-modal="true" aria-label="Resumen del viaje" data-resumen-del-viaje data-resumen-cargando style={{ position: 'fixed', inset: 0, zIndex: 9000 }}>
             <PantallaDeCarga tono="crema" />
             <CruzDeHoja onCerrar={cerrar} estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)', zIndex: 6 }} />
           </div>

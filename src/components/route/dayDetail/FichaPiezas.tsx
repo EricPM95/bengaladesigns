@@ -4,6 +4,7 @@ import type { SinEntrada } from '../../../lib/destinationExcursions'
 import type { NearbyTransit } from '../../../lib/nearbyTransitApi'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { FONDO_ENTRADA } from '../reservas/EntradaEdgeTab'
+import { ESTILO_DORADO_PESTANA, ESTILO_TARJETA } from '../../ui/marmol'
 
 /**
  * Las piezas del diseño nuevo de la ficha de cada lugar (Tanda 6y4, «Ficha Lugar.dc.html»): solo aspecto. `StopDetailSheet` las monta con los datos de NUESTROS datos; cada pieza que no recibe datos NO pinta nada
@@ -84,19 +85,20 @@ function EntradaConNumero({ numero }: { numero: number }) {
   )
 }
 
-/** Las pestañas de la ficha (Resumen · Entradas · Tips · Logros), como en Design «Ficha de parada»: píldora blanca y la elegida en dorado claro. Pegadas arriba al hacer scroll. */
+/** Las pestañas de la ficha (Resumen · Entradas · Tips · Logros), como en Design «Ficha de parada» (V111f, Y1 y K): píldora blanca y la elegida en la pastilla dorada de la pestaña (la del menú). Pegadas arriba al hacer scroll. */
 export function FichaPestanas<T extends string>({ pestanas, activa, onPick }: { pestanas: { id: T; label: string; /** (10S10 §7) El número de la pestaña (Entradas · 9), dentro del icono de la entrada. */ numero?: number }[]; activa: T; onPick: (id: T) => void }) {
   if (pestanas.length < 2) return null
   return (
-    <div data-ficha-pestanas className="sticky top-0 z-[4] -mx-4 bg-bg px-4 py-2">
-      <div className="flex gap-0.5 rounded-full border border-text/[.14] bg-bg-card p-1 shadow-[0_8px_18px_-12px_rgba(28,34,48,.45)]">
+    <div data-ficha-pestanas className="sticky top-0 z-[4] -mx-4 px-4 py-2" style={{ background: 'rgba(246,239,224,.94)' }}>
+      <div className="flex gap-0.5 rounded-full p-1" style={ESTILO_TARJETA}>
         {pestanas.map((pestana) => (
           <button
             key={pestana.id}
             type="button"
             onClick={() => onPick(pestana.id)}
             aria-pressed={activa === pestana.id}
-            className={`zona-toque flex h-[42px] flex-auto items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[14.5px] text-text transition-colors duration-200 ${activa === pestana.id ? 'bg-[#F3E6C8] font-bold shadow-[inset_0_0_0_1.5px_#C9A04A]' : 'font-semibold'}`}
+            className={`zona-toque flex h-[42px] flex-auto items-center justify-center whitespace-nowrap rounded-full px-1.5 text-[14.5px] text-text transition-colors duration-200 ${activa === pestana.id ? 'font-bold' : 'font-semibold'}`}
+            style={activa === pestana.id ? ESTILO_DORADO_PESTANA : undefined}
           >
             {pestana.label}
             {pestana.numero != null && pestana.numero > 0 && <EntradaConNumero numero={pestana.numero} />}

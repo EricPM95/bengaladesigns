@@ -13,6 +13,7 @@ import { ListaDeColeccion } from '../../ficha/ListaDeColeccion'
 import { sinSorteo } from '../../../../lib/sorteo'
 import { ICONOS } from '../../../../lib/iconos'
 import { BOTON_ORO } from '../../../ui/botonesOro'
+import { ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../../ui/marmol'
 
 /**
  * LO DE LA HOJA DE LOGROS «ANTES DEL VIAJE» (V25, Design `Logros Antes Viaje`): lo que te puedes llevar, la franja de colecciones que se abre una a una, y el bloque que vende el pase (sin pase). Solo piezas: los números salen
@@ -33,8 +34,8 @@ export function LoQueTePuedesLlevar({ ciudad, insignias, medallas }: { ciudad: s
       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.55)', textTransform: 'uppercase' }}>{`Lo que te puedes llevar de ${ciudad}`}</span>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
         {piezas.map((k) => (
-          <div key={k.l} style={{ borderRadius: 18, background: '#F7F1E4', padding: '12px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center' }}>
-            <span style={{ font: "400 28px/1 'Instrument Serif',serif", color: ORO }}>{k.n}</span>
+          <div key={k.l} data-tarjeta-llevar style={{ ...ESTILO_TARJETA, borderRadius: 22, padding: '14px 8px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center' }}>
+            <span style={{ font: "400 32px/1 'Instrument Serif',serif", color: ORO }}>{k.n}</span>
             <span style={{ font: "500 11.5px/1.25 'Geist'", color: 'rgba(28,34,48,.7)' }}>{k.l}</span>
           </div>
         ))}
@@ -113,7 +114,7 @@ export function ColeccionesAntes({ estado, sinPase, ciudad, destino, cerrarHoja 
           {orden.map((c, i) => {
             const abierto = filas.has(c.id)
             return (
-              <div key={c.id} data-coleccion={c.id} data-coleccion-abierta={abierto ? '1' : '0'} style={{ borderRadius: 24, background: '#FFFFFF', border: '1px solid rgba(28,34,48,.08)', boxShadow: '0 10px 22px -18px rgba(28,34,48,.45)', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6, animation: `lbIn .5s ease-out ${(0.15 + i * 0.22).toFixed(2)}s both` }}>
+              <div key={c.id} data-coleccion={c.id} data-coleccion-abierta={abierto ? '1' : '0'} style={{ ...ESTILO_TARJETA, borderRadius: 24, padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6, animation: `lbIn .5s ease-out ${(0.15 + i * 0.22).toFixed(2)}s both` }}>
                 <button type="button" aria-expanded={abierto} onClick={() => alternar(c.id)} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, border: 'none', background: 'transparent', padding: 0, textAlign: 'left', font: 'inherit', color: 'inherit' }}>
                   <span style={{ width: 56, height: 56, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <InsigniaMedia c={c} tam={56} />
@@ -173,21 +174,32 @@ export function usePrecioDelPase(): string | null {
   return precio
 }
 
-const PUNTOS_DEL_PASE = ['Medallas, insignias y 11 emblemas secretos', 'Tu sello en el pasaporte de Roma', 'Experiencia, niveles y sorteo anual']
 
-/** SIN PASE: «Los logros vienen con el Pase Roma», lo que incluye y [Conseguir el pase · 6,99 €], que abre la hoja de compra de siempre. El número de secretos sale del servidor; sin cobro, este bloque ni se pinta. */
-export function BloqueDelPase({ ciudad, secretos }: { ciudad: string; secretos: number }): ReactNode {
+/**
+ * SIN PASE: «Los logros vienen con el Pase Roma» (Design X2), lo que incluye con checks dorados y [Conseguir el pase · 6,99 €], que abre la hoja de compra de siempre. (V111f) Los números salen de los datos del destino
+ * (colecciones = las del destino, emblemas = los secretos que manda el servidor); «Los Dorados» solo si el destino los tiene. El precio sale del servidor; sin cobro, este bloque ni se pinta.
+ */
+export function BloqueDelPase({ ciudad, secretos, colecciones, conDorados }: { ciudad: string; secretos: number; colecciones: number; conDorados: boolean }): ReactNode {
   const precio = usePrecioDelPase()
-  const puntos = PUNTOS_DEL_PASE.map((p, i) => sinSorteo(i === 0 ? `Medallas, insignias y ${secretos > 0 ? secretos : 11} emblemas secretos` : i === 1 ? `Tu sello en el pasaporte de ${ciudad}` : p))
+  const puntos = [
+    `Medallas de bronce a diamante${colecciones > 0 ? ` y ${colecciones} colecciones` : ''}`,
+    secretos > 0 ? `${secretos} emblemas secretos` : 'Emblemas secretos',
+    ...(conDorados ? ['Los Dorados: tesoros escondidos que aparecen al pasar cerca'] : []),
+    `Tu sello en el pasaporte de ${ciudad}`,
+    'Tus kilómetros suman en «La vuelta al mundo»',
+    'Logros de viajero: países, destinos y capitales',
+    'El resumen de cada día y de tu viaje, con tus fotos',
+    'Sube de nivel con cada logro',
+  ].map((p) => sinSorteo(p))
   return (
-    <div data-bloque-del-pase="1" style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: '#1C2230', border: '1.5px solid #D8BE84', boxShadow: '0 18px 32px -18px rgba(28,34,48,.8)', padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <span aria-hidden="true" style={{ position: 'absolute', right: -40, top: -60, width: 180, height: 180, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.28),transparent 68%)' }} />
+    <div data-bloque-del-pase="1" style={{ position: 'relative', overflow: 'hidden', borderRadius: 26, background: 'var(--azul-noche-degradado)', boxShadow: '0 18px 32px -18px rgba(28,34,48,.8)', padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <span aria-hidden="true" style={{ position: 'absolute', right: -40, top: -60, width: 180, height: 180, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.22),transparent 68%)' }} />
       <span style={{ position: 'relative', font: "400 25px/1.1 'Instrument Serif',serif", color: '#FFFDF8', textWrap: 'balance' as never }}>
-        Los logros vienen con el <em style={{ color: '#F3D59A' }}>{`Pase ${ciudad}`}</em>
+        Los logros vienen con el <em style={{ color: ORO_SOBRE_NOCHE }}>{`Pase ${ciudad}`}</em>
       </span>
       {puntos.map((p) => (
-        <span key={p} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, font: "400 14px/1.3 'Geist'", color: 'rgba(255,253,248,.88)' }}>
-          <span style={{ flex: 'none', width: 20, height: 20, borderRadius: '50%', background: '#F3D59A', color: '#2A1D10', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <span key={p} data-punto-del-pase style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, font: "400 14px/1.3 'Geist'", color: 'rgba(255,253,248,.88)' }}>
+          <span style={{ flex: 'none', width: 22, height: 22, borderRadius: '50%', background: 'var(--dorado-pestana)', color: '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12.5l4.5 4.5L19 7.5" />
             </svg>

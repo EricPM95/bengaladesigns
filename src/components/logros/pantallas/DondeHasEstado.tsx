@@ -101,7 +101,7 @@ export default function DondeHasEstado({ pantalla: _pantalla }: { pantalla: Pant
   if (fase === 'ganado' && paises) return <LoQueHasGanado tierra={tierra} marcados={paises.filter((p) => sel.has(p.i))} resultado={resultado} />
 
   return (
-    <Capa etiqueta="DondeHasEstado" fondo="#F5EFE4">
+    <Capa etiqueta="DondeHasEstado" fondo="marmol">
       <div data-mundo="" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
         <div style={{ flex: 'none', display: 'flex', justifyContent: 'flex-end', padding: '0 14px' }}>
           <button type="button" onClick={volver} style={{ height: 44, minWidth: 44, padding: '0 14px', border: 'none', borderRadius: 999, background: 'transparent', color: 'rgba(28,34,48,.7)', font: "600 14px 'Geist'", cursor: 'pointer' }}>

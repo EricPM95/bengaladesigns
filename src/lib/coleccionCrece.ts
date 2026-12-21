@@ -37,7 +37,10 @@ export interface FilaDeColeccion {
 const tope = (x: number) => Math.max(0, Math.min(100, x))
 
 /** El título: «Tu país nº 1: Italia» si entra uno solo y se sabe cuál; si no, «Capitales: ya son 5». */
-export function tituloDeFila(f: Pick<FilaDelServidor, 'id' | 'despues' | 'nombre_nuevo' | 'antes'>): string {
+export function tituloDeFila(f: Pick<FilaDelServidor, 'id' | 'despues' | 'nombre_nuevo' | 'antes'>, nueva?: boolean): string {
+  // (V111f §5) Sin medalla nueva (RES_D2) o sin que suba nada: solo tu marca de ahora, «Países: 3».
+  const SIN_MEDALLA: Record<string, string> = { paises: 'Países', destinos: 'Destinos', capitales: 'Capitales' }
+  if (nueva === false && SIN_MEDALLA[f.id]) return `${SIN_MEDALLA[f.id]}: ${f.despues}`
   const solo = f.despues - f.antes === 1
   if (f.id === 'paises') return solo && f.nombre_nuevo ? `Tu país nº ${f.despues}: ${f.nombre_nuevo}` : `Países: ya son ${f.despues}`
   if (f.id === 'destinos') return solo && f.nombre_nuevo ? `Tu destino nº ${f.despues}: ${f.nombre_nuevo}` : `Destinos: ya son ${f.despues}`
@@ -57,8 +60,8 @@ export function filasDeColeccion(filas: FilaDelServidor[] | null | undefined): F
       logro: f.id,
       escalon: m ? m.n : null,
       bloqueado: !f.medalla,
-      titulo: tituloDeFila(f),
-      linea: sig ? `${f.despues} de ${sig.n} para ${sig.nombre}` : 'Todas las medallas conseguidas',
+      titulo: tituloDeFila(f, f.nueva),
+      linea: !sig ? 'Todas las medallas conseguidas' : f.despues <= f.antes ? `${sig.n - f.despues} más para ${sig.nombre}` : `${f.despues} de ${sig.n} para ${sig.nombre}`,
       desde: sig ? tope((f.antes / sig.n) * 100) : 100,
       hasta: sig ? tope((f.despues / sig.n) * 100) : 100,
       nueva: f.nueva,

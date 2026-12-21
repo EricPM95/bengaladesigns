@@ -11,6 +11,8 @@ export const CapaOculta = createContext(false)
 
 export function Capa({ children, etiqueta, oscura = false, fondo }: { children: ReactNode; etiqueta: string; oscura?: boolean; fondo?: string }): ReactNode {
   const oculta_ = useContext(CapaOculta)
+  // (V111f) Una pantalla clara de logros va sobre el mármol de la app (`bg-marmol`); una oscura o con su fondo propio, como siempre.
+  const marmol = !oscura && (fondo === undefined || fondo === 'marmol')
   useEffect(() => {
     // (P2b) Con cuenta (`bloquearScroll`): dos pantallas abiertas a la vez ya no se pisan al soltar el bloqueo.
     return bloquearScroll()
@@ -21,8 +23,8 @@ export function Capa({ children, etiqueta, oscura = false, fondo }: { children: 
       aria-modal="true"
       aria-label={etiqueta}
       data-pantalla-logros={etiqueta}
-      className="fixed inset-0 z-[80] flex flex-col"
-      style={{ background: fondo ?? (oscura ? 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 80%)' : '#F4EEE3'), color: oscura ? '#FFFDF8' : '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", paddingTop: 'env(safe-area-inset-top)', display: oculta_ ? 'none' : 'flex' }}
+      className={`fixed inset-0 z-[80] flex flex-col${marmol ? ' bg-marmol' : ''}`}
+      style={{ ...(marmol ? {} : { background: fondo ?? (oscura ? 'radial-gradient(circle at 50% 0%,#1E2648 0%,#0B0E1C 80%)' : '#F4EEE3') }), color: oscura ? '#FFFDF8' : '#1C2230', fontFamily: "'Geist',system-ui,sans-serif", paddingTop: 'env(safe-area-inset-top)', display: oculta_ ? 'none' : 'flex' }}
     >
       {children}
     </div>,

@@ -20,6 +20,7 @@ import { claveColeccionVista } from './coleccionCrece'
  *    (HOY después), «Tus logros» y el resumen del día.
  * (V86b) AL ACABAR EL VIAJE se cuentan sus km para «La vuelta al mundo»: antes de abrir el resumen se avisa al servidor (`POST /api/logros/viaje-acabado`) y, si con ese viaje se llega a una meta, su pantalla de logro sale
  *    JUSTO ANTES del resumen (la fila de los momentos pone la ronda antes que el resumen del viaje). Se pide UNA vez por viaje (`trazo:vuelta:acabado:<viaje>`, en el móvil).
+ * (V111f §4) ORDEN AL CERRAR EL VIAJE: resumen del viaje → pantalla grande de la vuelta al mundo → «¡Tu colección crece!» (la fila de los momentos lo ordena, `fila.ts`).
  * (V86i) AHORA «La vuelta al mundo» sale SIEMPRE que el viaje suma km (no solo al llegar a una meta), justo antes del Resumen del viaje y UNA vez por viaje (`trazo:vuelta:pantalla:<viaje>`, en el móvil): los km salen de los viajes guardados en el móvil (`kmAlCerrar`), sin preguntar nada nuevo.
  *    (V93c §4, cambia lo anterior) La meta de «La vuelta al mundo» es un logro de viajero: la pantalla de los km ya NO la quita. Orden: la de los km → si se ha cruzado una meta, la pantalla de logro de viajero de siempre (con la medalla de esa meta y su EXP) → el Resumen. Con 0 km, directo al Resumen.
  * Consultas a Supabase: la de «viaje acabado», UNA vez por viaje (al cerrarlo o al salir el resumen), una carga de logros (~30-60 KB); lo demás, ninguna (todo es del móvil).
@@ -99,11 +100,11 @@ function abrirCuandoEstenLosDatos(tripId: string): void {
     })
 }
 
-/** (V86b, V93c §4) Abre el resumen del viaje. Antes que él: la pantalla de los km (pide su turno la primera) y, después, la ronda de lo ganado (la meta de «La vuelta al mundo», logro de viajero). */
+/** (V86b, V111f §4) Abre el resumen del viaje. Después de él, seguidas: la pantalla grande de los km (V86i) y «¡Tu colección crece!». */
 function abrirElResumenConLoGanado(tripId?: string): void {
   const ui = useMomentosUI.getState()
   if (tripId && logrosActivos()) prepararLaVuelta(tripId)
-  if (useMomentosUI.getState().vueltaViaje) ui.pedir('vueltaViaje')
+  // (V111f §4) La pantalla grande de los km NO se pide aquí: la pide el anfitrión (`useTurno`) y la fila la deja salir DESPUÉS del resumen del viaje (y antes de «¡Tu colección crece!»).
   if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
   ui.abrirResumenViaje()
   // (V110a, V110d) «¡Tu colección crece!»: lo que avanza en los logros de viajero con este viaje (y la vuelta al mundo) sale en SU pantalla, DESPUÉS del resumen (la fila la pone detrás), UNA vez por viaje. Si no hay nada que enseñar, se cierra sola.

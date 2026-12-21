@@ -125,7 +125,7 @@ for (const version of ['gratis', 'completa']) {
     await app.esp(500)
     const pase = await ev(`(() => { const b = document.querySelector('[data-bloque-del-pase]'); return { hay: Boolean(b), texto: b ? b.innerText.split(String.fromCharCode(10)).join(' | ') : '', boton: b?.querySelector('[data-conseguir-el-pase]')?.innerText.trim() ?? null, precioSucio: /€/.test(document.body.innerText) } })()`)
     if (sin) {
-      debe(pase.hay && /Los logros vienen con el Pase Roma/.test(pase.texto) && /Experiencia y niveles/.test(pase.texto) && !/sorteo/i.test(pase.texto), 'pase', `sin pase: «Los logros vienen con el Pase Roma» y lo que incluye, sin «sorteo» (${pase.texto.slice(0, 140)})`)
+      debe(pase.hay && /Los logros vienen con el Pase Roma/.test(pase.texto) && /Sube de nivel con cada logro/.test(pase.texto) && !/sorteo/i.test(pase.texto), 'pase', `sin pase: «Los logros vienen con el Pase Roma» y lo que incluye, sin «sorteo» (${pase.texto.slice(0, 140)})`)
       const config = await fetch('http://localhost:8787/api/pase/config').then((r) => r.json()).catch(() => null)
       const uno = config?.precios?.planes?.find((p) => p.id === 'uno')?.precio_total
       const esperado = uno != null ? `Conseguir el pase · ${String(uno.toFixed(2)).replace('.', ',')} €` : null

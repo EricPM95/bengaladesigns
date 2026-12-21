@@ -184,6 +184,8 @@ export function estadoDestino({ datos, destino, items, viaje = null, hoy = null 
       total: col.sitios.length,
       siguiente: siguiente ? { grado: siguiente.grado, faltan: siguiente.desde - n, nombre: siguiente.nombre } : null,
       alcanzados: alcanzados.map((g) => g.grado),
+      // (V111f) Cuántas medallas (grados, de bronce a diamante) tiene este sello: lo cuenta el dato del destino, no la pantalla.
+      grados_total: s.grados.length,
     }
   })
 

@@ -42,4 +42,5 @@ export function useCarga<T>(pedir: () => Promise<T | null>, claves: unknown[], c
   return datos
 }
 
-export const FONDO_PAPEL = '#F5EFE4'
+/** (V111f) El papel de las pantallas claras de logros ya es el MÁRMOL de la app: la capa pone la clase `bg-marmol` cuando recibe este valor (o ningún fondo). */
+export const FONDO_PAPEL = 'marmol'

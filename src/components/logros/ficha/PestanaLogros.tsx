@@ -6,6 +6,7 @@ import { estadoGuardado, pedirEstado, type EstadoLogros } from '../momentos/api'
 import { mismaRespuesta } from '../../../lib/logrosEnCache'
 import { logrosActivos } from '../../../lib/logros'
 import { useLogrosPantallas } from '../pantallas/useLogrosPantallas'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 import { coleccionesDelSitio, tituloDeLogros, type TarjetaDeColeccion } from './coleccionesDelSitio'
 
 /**
@@ -47,7 +48,7 @@ function TarjetaDeColeccionFicha({ t, abrir }: { t: TarjetaDeColeccion; abrir: (
   const k = t.sitios.findIndex((s) => s.estado === 'este')
   const tuya = k < 0
   return (
-    <button type="button" data-logros-coleccion={t.id} data-gema={tuya ? 'tuya' : 'por-ganar'} onClick={abrir} style={{ position: 'relative', minWidth: 0, padding: '14px 10px', border: 'none', borderRadius: 22, background: '#FFFDF8', boxShadow: '0 14px 26px -20px rgba(28,34,48,.5)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', cursor: 'pointer', color: '#1C2230' }}>
+    <button type="button" data-logros-coleccion={t.id} data-gema={tuya ? 'tuya' : 'por-ganar'} onClick={abrir} style={{ position: 'relative', minWidth: 0, padding: '14px 10px', border: 'none', borderRadius: 22, ...ESTILO_TARJETA, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center', cursor: 'pointer', color: '#1C2230' }}>
       {tuya ? (
         <span data-logros-pastilla style={{ ...PASTILLA, background: '#E3F1E6', border: '1px solid #A9D4B4', color: '#1F6B3A' }}>✓ Ya la tienes</span>
       ) : (

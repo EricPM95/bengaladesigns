@@ -9,7 +9,7 @@ export interface EstadoLogros {
   ok: boolean
   destino: string
   ciudad: string
-  sellos: { id: string; nombre: string; grado: string | null; nombre_grado: string | null; linea: string | null; n: number; total: number; siguiente: { grado: string; faltan: number; nombre: string } | null; alcanzados: string[] }[]
+  sellos: { id: string; nombre: string; grado: string | null; nombre_grado: string | null; linea: string | null; n: number; total: number; siguiente: { grado: string; faltan: number; nombre: string } | null; alcanzados: string[]; grados_total?: number }[]
   colecciones: ColeccionDeEstado[]
   /** (8C2) Cuántas de las colecciones puede completar con su ruta (null antes de tener ruta). */
   con_tu_ruta_puedes_completar?: number | null

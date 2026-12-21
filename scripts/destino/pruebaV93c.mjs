@@ -66,7 +66,7 @@ async function partePura() {
   const cierre = leer('src/lib/cierreDelViaje.ts')
   debe(!/filter\([^)]*vuelta_al_mundo/.test(cierre) && !/logro !== 'vuelta_al_mundo'/.test(cierre), 'meta-no-se-quita', 'cierreDelViaje.ts ya no quita la meta de la vuelta')
   const orden = [...s.ORDEN_DE_LA_FILA]
-  debe(orden.indexOf('vueltaViaje') >= 0 && orden.indexOf('vueltaViaje') < orden.indexOf('ronda') && orden.indexOf('ronda') < orden.indexOf('resumenViaje'), 'meta-orden', `los km, después el logro y después el resumen: ${orden.join(' → ')}`)
+  debe(orden.indexOf('resumenViaje') >= 0 && orden.indexOf('resumenViaje') < orden.indexOf('vueltaViaje') && orden.indexOf('vueltaViaje') < orden.indexOf('logrosViajero'), 'meta-orden', `(V111f §4, cambia la V93c) el resumen, después los km y después «¡Tu colección crece!»: ${orden.join(' → ')}`)
 
   const D = await import('../../server/logros/datos.js')
   const X = await import('../../server/logros/exp.js')
@@ -306,18 +306,18 @@ async function parteVuelta() {
     await ev("Promise.all([__imp('/src/store/useRouteStore.ts'), __imp('/src/store/useSyncStore.ts')]).then(([r, s]) => { const v = s.useSyncStore.getState().savedTrips[0]; r.useRouteStore.setState({ route: v.route }); s.useSyncStore.setState({ activeTripId: v.id }); return true })")
     await app.esp(1500)
     await ev("__imp('/src/lib/cierreDelViaje.ts').then((m) => { m.cerrarMiViaje('v-roma-1'); return true })")
-    const lv = await esperar("Boolean(document.querySelector('[data-vuelta-del-viaje]'))", 60, 400)
-    debe(lv, 'lv-primero', 'primero, la pantalla de los km')
+    // (V111f §4, cambia la V93c y la V110a) Orden: primero el resumen del viaje, después la pantalla de los km y, detrás, «¡Tu colección crece!» con la meta dentro.
+    const resumen = await esperar("Boolean(document.querySelector('[data-resumen-del-viaje]')) || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => /Resumen del viaje/i.test(d.getAttribute('aria-label') ?? ''))", 60, 400)
     const antes = await ev("/LOGRO DE VIAJERO/i.test(document.body.innerText)")
+    debe(resumen && antes === false, 'resumen-primero', 'primero, el resumen del viaje (sin ningún logro de viajero antes)')
+    await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
+    const lv = await esperar("Boolean(document.querySelector('[data-vuelta-del-viaje]'))", 60, 400)
+    debe(lv, 'lv-despues-del-resumen', 'después del resumen, la pantalla de los km')
     await app.esp(6500)
     await foto(app, '17_vuelta_km_al_cerrar', 200)
     await ev("document.querySelector('[data-vuelta-seguir]')?.click(); true")
-    // (V110a, Eric, 20-dic: cambia el orden de la V93c §4) Después de los km sale el resumen del viaje y, DETRÁS, «Tus logros de viajero», con la meta dentro.
-    const resumen = await esperar("Boolean(document.querySelector('[data-resumen-del-viaje]')) || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => /Resumen del viaje/i.test(d.getAttribute('aria-label') ?? ''))", 60, 400)
-    debe(resumen && antes === false, 'resumen-despues-de-lv', 'después de los km, el resumen del viaje (sin ningún logro de viajero antes)')
-    await ev("(async () => { (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState().cerrarResumenViaje(); return true })()")
     const logro = await esperar("[...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.hasAttribute('data-coleccion-crece') && /La vuelta al mundo/i.test(d.innerText) && /% en este viaje/.test(d.innerText))", 60, 400)
-    debe(logro, 'logro-despues-del-resumen', 'y detrás, «¡Tu colección crece!» con la vuelta al mundo (V110d)')
+    debe(logro, 'logro-despues-de-los-km', 'y detrás, «¡Tu colección crece!» con la vuelta al mundo (V110d)')
     await app.esp(2000)
     await foto(app, '18_logro_de_viajero_de_la_meta', 200)
   } finally {

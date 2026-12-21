@@ -8,6 +8,7 @@ import { useHojasDeLogros, type DestinoGanado, type FilaDeViajero, type Ganados,
 import { ChapaDeFila } from './dibujo'
 import { COLOR_DE_GRADO, FONDO_DE_GRADO, GRUPO, NOMBRE_DE_GRADO } from './formato'
 import { BloqueExclusivos, BloqueMaravillas, BloqueSitiosUnicos, BotonPresumir, CabeceraDeColeccion, SALA } from './Escaparates'
+import { ESTILO_TARJETA } from '../../../ui/marmol'
 
 /**
  * «TODOS MIS LOGROS» (T1, T2): el resumen de arriba, «Por destino» con sus dos vistas (Destinos y Países), los logros de viajero por grupos con «Ver todo», Las 7 maravillas y los Exclusivos.
@@ -29,7 +30,7 @@ export function TodosLista({ g, vistaInicial = 'destinos' }: { g: Ganados; vista
         <>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 20px 0' }}>
             <span style={TITULO}>Por destino</span>
-            <span role="tablist" aria-label="Vista" data-selector-destinos-paises style={{ display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: '#EDE4D3' }}>
+            <span role="tablist" aria-label="Vista" data-selector-destinos-paises style={{ display: 'flex', alignItems: 'center', gap: 2, padding: 3, borderRadius: 999, background: 'var(--tarjeta-fondo)', boxShadow: 'var(--tarjeta-sombra)' }}>
               {(['destinos', 'paises'] as const).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={vista === k} onClick={() => setVista(k)} style={{ height: 32, minWidth: 74, padding: '0 14px', border: 'none', borderRadius: 999, background: vista === k ? '#1C2230' : 'transparent', color: vista === k ? '#FFFDF8' : 'rgba(28,34,48,.65)', boxShadow: vista === k ? '0 4px 10px -4px rgba(28,34,48,.5)' : 'none', font: `${vista === k ? 600 : 500} 13px 'Geist'`, cursor: 'pointer' }}>
                   {k === 'destinos' ? 'Destinos' : 'Países'}
@@ -139,7 +140,7 @@ function TarjetaDeDestino({ d, sola = false }: { d: DestinoGanado; sola?: boolea
   const foto = sinDestino ? (ex?.foto ?? fotoDeDestino) : fotoDeDestino
   const notaExcursion = ex ? `Visitada en una excursión de un día desde ${ex.desde} · ${fechaCorta(ex.fecha)}` : null
   return (
-    <button type="button" data-tarjeta-de-destino={d.destino} onClick={() => useLogrosPantallas.getState().abrir({ t: 'destino', destino: d.destino })} style={{ flex: 'none', width: sola ? '100%' : 292, scrollSnapAlign: 'start', position: 'relative', padding: 0, textAlign: 'left', cursor: 'pointer', borderRadius: 24, overflow: 'hidden', background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', boxShadow: '0 14px 28px -22px rgba(28,34,48,.5)', color: 'inherit' }}>
+    <button type="button" data-tarjeta-de-destino={d.destino} onClick={() => useLogrosPantallas.getState().abrir({ t: 'destino', destino: d.destino })} style={{ flex: 'none', width: sola ? '100%' : 292, scrollSnapAlign: 'start', position: 'relative', padding: 0, textAlign: 'left', cursor: 'pointer', borderRadius: 24, overflow: 'hidden', ...ESTILO_TARJETA, color: 'inherit' }}>
       <span data-foto-de-destino={foto ? '1' : '0'} style={{ display: 'block', position: 'relative', height: sola ? 170 : 120, background: foto ? `center/cover url(${foto})` : FONDO_DE_GRADO[grado] }}>
         <span aria-hidden style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 90% at 85% 0%,rgba(255,255,255,.35),transparent 55%),linear-gradient(to top,rgba(20,16,26,.5),transparent 60%)' }} />
       </span>
@@ -177,7 +178,7 @@ function TarjetaDePais({ p, unicos = null }: { p: PaisGanado; unicos?: NonNullab
   const dentro = p.destinos.length > 0 && p.destinos.every((d) => d.dentro_de_otro)
   const resumen = dentro ? `dentro del viaje a ${p.destinos[0]?.ciudad ?? ''}` : `${p.destinos.length} ${p.destinos.length === 1 ? 'destino' : 'destinos'}`
   return (
-    <div style={{ borderRadius: 20, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.07)', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ ...ESTILO_TARJETA, borderRadius: 20, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span aria-hidden style={{ width: 22, height: 16, flex: 'none', borderRadius: 3, background: flagStripesGradient(p.codigo), boxShadow: 'inset 0 0 0 1px rgba(28,34,48,.12)' }} />
         <span style={{ font: "400 20px/1 'Instrument Serif',serif" }}>{p.pais}</span>
@@ -221,7 +222,7 @@ function TarjetaDeFila({ f, enVitrina, abrir }: { f: FilaDeViajero; enVitrina: b
   const conPasos = cuenta && !f.completo
   const p = f.objetivo > 0 ? Math.min(1, f.actual / f.objetivo) : 0
   return (
-    <button type="button" data-fila={f.id} data-ganado={f.ganado ? '1' : '0'} aria-label={`${f.nombre}${f.ganado ? '' : ' (por conseguir)'}`} onClick={abrir} data-tarjeta-de-viajero style={{ flex: 'none', width: 156, height: 240, scrollSnapAlign: 'start', position: 'relative', border: 'none', borderRadius: 24, background: f.ganado ? '#FFFDF8' : '#F1EBDE', boxShadow: f.ganado ? '0 0 0 1.5px rgba(184,150,79,.55),0 16px 24px -18px rgba(110,80,24,.6)' : '0 0 0 1px rgba(28,34,48,.08)', padding: '16px 8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: '#1C2230' }}>
+    <button type="button" data-fila={f.id} data-ganado={f.ganado ? '1' : '0'} aria-label={`${f.nombre}${f.ganado ? '' : ' (por conseguir)'}`} onClick={abrir} data-tarjeta-de-viajero style={{ flex: 'none', width: 156, height: 240, scrollSnapAlign: 'start', position: 'relative', border: 'none', borderRadius: 24, background: 'var(--tarjeta-fondo)', boxShadow: f.ganado ? '0 0 0 1.5px rgba(184,150,79,.55),0 16px 24px -18px rgba(110,80,24,.6)' : 'var(--tarjeta-sombra)', padding: '16px 8px 14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, cursor: 'pointer', color: '#1C2230' }}>
       {f.ganado && <PinDeVitrinaLista enVitrina={enVitrina} />}
       <span data-medalla-de-viajero style={{ position: 'relative', width: 126, height: 126, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <ChapaDeFila fila={f} tam={126} lista />

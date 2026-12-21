@@ -34,11 +34,19 @@ export function rangoCorto(inicio: string, fin: string): string {
   return a.m === b.m ? `${a.d} – ${b.d} ${MESES[b.m - 1]}` : `${a.d} ${MESES[a.m - 1]} – ${b.d} ${MESES[b.m - 1]}`
 }
 
+/** (V111f, Design X1) El rango de la pastilla, pegado: «21–24 dic» (o «29 oct–1 nov» si cambia de mes; un solo día, «21 dic»). */
+export function rangoDePastilla(inicio: string, fin: string): string {
+  const a = partes(inicio)
+  const b = partes(fin)
+  if (inicio === fin) return `${a.d} ${MESES[a.m - 1]}`
+  return a.m === b.m ? `${a.d}–${b.d} ${MESES[b.m - 1]}` : `${a.d} ${MESES[a.m - 1]}–${b.d} ${MESES[b.m - 1]}`
+}
+
 /** La franja pequeña de arriba de la hoja: «Antes del viaje · 29 oct – 1 nov», «Jue 29 · día 1» («Sáb 31 · último día en Roma»), «Viaje terminado · 29 oct – 1 nov». */
 export function etiquetaDeFase(fase: FaseDelViaje, viaje: { inicio?: string; fin?: string; hoy?: string } | null | undefined, ciudad: string): string | null {
   if (!viaje?.inicio || !viaje.fin) return null
-  if (fase === 'antes') return `Antes del viaje · ${rangoCorto(viaje.inicio, viaje.fin)}`
-  if (fase === 'despues') return `Viaje terminado · ${rangoCorto(viaje.inicio, viaje.fin)}`
+  if (fase === 'antes') return `Antes del viaje · ${rangoDePastilla(viaje.inicio, viaje.fin)}`
+  if (fase === 'despues') return `Viaje terminado · ${rangoDePastilla(viaje.inicio, viaje.fin)}`
   const hoy = viaje.hoy ?? viaje.inicio
   const dia = `${DIAS[diaDeLaSemana(hoy)]} ${partes(hoy).d}`
   if (hoy === viaje.fin && viaje.fin !== viaje.inicio) return `En curso · ${dia} · último día${ciudad ? ` en ${ciudad}` : ''}`

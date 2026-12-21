@@ -59,7 +59,7 @@ async function parteCodigo() {
 
   // El código
   const fila = leer('src/components/logros/momentos/fila.ts')
-  debe(/'resumenViaje', 'logrosViajero'/.test(fila), 'orden-fila', 'en la fila, «Tus logros de viajero» va detrás del resumen del viaje')
+  debe(/'resumenViaje', (?:'vueltaViaje', )?'logrosViajero'/.test(fila), 'orden-fila', 'en la fila, «Tus logros de viajero» va detrás del resumen del viaje (V111f: con la vuelta grande entre medias)')
   const logros = leer('src/lib/logros.ts')
   debe(/sinLoDeViajero/.test(logros) && (logros.match(/sinLoDeViajero\(/g) ?? []).length >= 3, 'un-solo-sitio', '`llamar` aparta lo de viajero en el servidor de verdad y en el demo')
   const cierre = leer('src/lib/cierreDelViaje.ts')

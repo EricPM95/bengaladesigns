@@ -1416,17 +1416,19 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     for (const id of ['paises', 'destinos', 'capitales', 'patrimonios', 'maravillas', 'viajes']) {
       // Los escalones son los REALES de `data/logros/viajero.json` (no los «visibles» según los destinos curados que haya hoy: países 1, 3, 5, 8…; destinos 1, 3, 5, 10…).
       const def = d.viajero.logros.find((v) => v.id === id)
-      if (!def || !visibles.some((v) => v.id === id)) continue
+      // (V111f) Países, destinos y capitales salen siempre, aunque el destino aún no los «enseñe» en la lista de logros.
+      if (!def || (!visibles.some((v) => v.id === id) && !['paises', 'destinos', 'capitales'].includes(id))) continue
       const n0 = antes.cuentas?.[id] ?? 0
       const n1 = despues.cuentas?.[id] ?? 0
-      if (n1 <= n0) continue
+      // (V111f §5) «¡Tu colección crece!» nunca sale vacía: países, destinos y capitales salen SIEMPRE (aunque este viaje no los haga subir: con su marca de ahora y lo que falta); lo demás, solo si sube.
+      if (n1 <= n0 && !['paises', 'destinos', 'capitales'].includes(id)) continue
       const esc = (def.escalones ?? []).filter((e) => e.activo !== false).sort((a, b) => a.n - b.n)
       const actual = [...esc].reverse().find((e) => e.n <= n1) ?? null
       const previa = [...esc].reverse().find((e) => e.n <= n0) ?? null
       const siguiente = esc.find((e) => e.n > n1) ?? null
       const logroDe = { paises: 'pais', destinos: 'destino_nuevo' }[id]
       const nombres = logroDe ? nuevosDe(logroDe).map((x) => nombreDe[id](x)) : []
-      filas.push({ id, antes: n0, despues: n1, nombre_nuevo: n1 - n0 === 1 && nombres.length === 1 ? nombres[0] : null, medalla: actual ? { n: actual.n, nombre: actual.nombre } : null, primera: esc[0] ? { n: esc[0].n, nombre: esc[0].nombre } : null, nueva: Boolean(actual && (!previa || actual.n > previa.n)), siguiente: siguiente ? { n: siguiente.n, nombre: siguiente.nombre } : null })
+      filas.push({ id, antes: n0, despues: n1, nombre_nuevo: n1 > n0 && n1 - n0 === 1 && nombres.length === 1 ? nombres[0] : null, medalla: actual ? { n: actual.n, nombre: actual.nombre } : null, primera: esc[0] ? { n: esc[0].n, nombre: esc[0].nombre } : null, nueva: n1 > n0 && Boolean(actual && (!previa || actual.n > previa.n)), siguiente: siguiente ? { n: siguiente.n, nombre: siguiente.nombre } : null })
     }
     return { ok: true, filas }
   }

@@ -36,6 +36,7 @@ import { etiquetaAhora, lineaSiguiente, siguienteConGema, textoDeHoy } from './h
 import { Icono } from '../../ui/Icono'
 import { BotonDelMapa } from '../mapa/BotonDelMapa'
 import { useMapaDeLogros } from '../mapa/useMapaDeLogros'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 
 const EscenaDeEmblema = lazyReintentable(() => import('./EscenaDeEmblema'))
 
@@ -49,6 +50,8 @@ const EscenaDeEmblema = lazyReintentable(() => import('./EscenaDeEmblema'))
  * Nunca enseña un emblema antes de encontrarlo, ni dice cuáles faltan ni dónde están. Todos los números salen de `GET /api/logros/estado`.
  */
 const ID_EMBLEMAS = ['coliseo', 'foro_romano', 'panteon', 'fontana_de_trevi', 'museos_vaticanos', 'plaza_san_pedro', 'basilica_san_pedro', 'boca_de_la_verdad', 'ojo_cerradura', 'catacumbas', 'plaza_de_espana', 'castillo_de_santangelo', 'madrugador', 'nocturno']
+/** Si el servidor aún no manda cuántos grados tiene el sello (una respuesta guardada de antes): los cuatro de siempre, de bronce a diamante. */
+const GRADOS_POR_DEFECTO = 4
 const UNIDAD_DE_SELLO: Record<string, string> = { roma: 'imprescindibles', lanzarote: 'imprescindibles' }
 
 const ETIQUETA = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' } as const
@@ -139,9 +142,9 @@ export default function HojaLogros(): ReactNode {
   return (
     <div className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, fontFamily: "'Geist',system-ui,sans-serif" }}>
       {/* (V93c §1) A pantalla completa; se cierra SOLO con la cruz de arriba a la derecha. */}
-      <div role="dialog" aria-modal="true" aria-label="Tus logros" data-hoja-logros={fase} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top,0px)', background: '#FFFDF8', color: '#1C2230', animation: 'moFade .25s ease both' }}>
+      <div role="dialog" aria-modal="true" aria-label="Tus logros" data-hoja-logros={fase} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', paddingTop: 'env(safe-area-inset-top,0px)', color: '#1C2230', animation: 'moFade .25s ease both' }} className="bg-marmol">
         {/* (V14) Lo único fijo es una barra fina con el título y la X: la medalla y el botón de reclamar se mueven con el resto al bajar (antes la cabecera quedaba quieta y tapaba la tarjeta de la medalla). */}
-        <div data-barra-de-logros style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 60, padding: '4px 10px 0 20px', borderBottom: '1px solid rgba(28,34,48,.06)' }}>
+        <div data-barra-de-logros style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: 10, minHeight: 60, padding: '4px 10px 0 20px' }}>
           <span data-titulo-de-logros style={{ flex: 1, minWidth: 0, font: "400 24px/1.05 'Instrument Serif',serif", letterSpacing: '-.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {estado?.ciudad ? (
               <>
@@ -156,8 +159,8 @@ export default function HojaLogros(): ReactNode {
         <div data-cuerpo-de-logros className="sin-encoger" style={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'none', padding: '14px 20px calc(env(safe-area-inset-bottom,0px) + 56px)', display: 'flex', flexDirection: 'column', gap: 18 }}>
           {/* (LG1, 5-nov) Los colores de «Logros Boton» de Design: la cabecera de fase en frambuesa oklch(0.5 0.17 5) (antes marrón #6F4E37). */}
           {etiqueta && (
-            <span data-etiqueta-de-fase style={{ ...ETIQUETA, flex: 'none', alignSelf: 'flex-start', height: 22, padding: '0 10px', borderRadius: 999, background: 'oklch(0.55 0.17 5 / .1)', color: 'oklch(0.48 0.17 5)', display: 'flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontSize: 9 }}>
-              <span style={{ width: 5, height: 5, borderRadius: '50%', background: FRAMBUESA }} />
+            <span data-etiqueta-de-fase style={{ ...ETIQUETA, flex: 'none', alignSelf: 'flex-start', height: 30, padding: '0 14px', ...ESTILO_TARJETA, borderRadius: 999, color: 'var(--azul-noche)', display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap', fontSize: 10.5, letterSpacing: '.18em' }}>
+              <span style={{ width: 7, height: 7, borderRadius: '50%', background: FRAMBUESA }} />
               {etiqueta}
             </span>
           )}
@@ -204,7 +207,7 @@ export default function HojaLogros(): ReactNode {
                   }}
                 />
               )}
-              {fase === 'antes' && <LoQueTePuedesLlevar ciudad={estado.ciudad} insignias={estado.colecciones.length} medallas={4} />}
+              {fase === 'antes' && <LoQueTePuedesLlevar ciudad={estado.ciudad} insignias={estado.colecciones.length} medallas={estado.sellos[0]?.grados_total ?? GRADOS_POR_DEFECTO} />}
               {fase === 'antes' && <Secretos fase={fase} estado={estado} verEscena={(id, texto) => { setEscenaTexto(texto ?? null); setEscena(id) }} />}
               {fase === 'antes' && estado.dorados && estado.dorados.encontrados > 0 && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               {fase === 'antes' && <ColeccionesAntes estado={estado} sinPase={sinPase} ciudad={estado.ciudad} destino={estado.destino} cerrarHoja={cerrar} />}
@@ -232,7 +235,7 @@ export default function HojaLogros(): ReactNode {
               {estado.dorados && estado.dorados.encontrados > 0 && <BloqueDorados bloque={estado.dorados} abrir={abrirDorado} estilo={{ marginTop: -8 }} />}
               </div>
               {/* (V25) Sin pase y antes del viaje: la hoja vende el pase (el precio sale del servidor). Con pase, la misma hoja sin este bloque. */}
-              {fase === 'antes' && sinPase && <BloqueDelPase ciudad={estado.ciudad} secretos={estado.secretos.total} />}
+              {fase === 'antes' && sinPase && <BloqueDelPase ciudad={estado.ciudad} secretos={estado.secretos.total} colecciones={estado.colecciones.length} conDorados={Boolean(estado.dorados)} />}
               {fase === 'despues' && (
                 <button
                   type="button"
