@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ICONOS as ICONOS_FAMILIA } from '../../../lib/iconos'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { useRouteStore } from '../../../store/useRouteStore'
+import { useNombreDelDestino } from '../../../lib/nombreDelDestino'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
@@ -213,6 +214,7 @@ export function HojaReservaAlojamiento({
     const nueva = reservaDeCampos(c)
     onGuardar({ nombre: c.nombre.trim(), reserva: reservaConDatos(nueva) ? nueva : null, usarDireccionDeLaReserva: Boolean(nueva.direccion) && !yaEstabaEnLaReserva && (!direccionDelViaje || eleccion === 'reserva') })
   }
+  const ciudadDelEjemplo = useNombreDelDestino().split(',')[0]!.trim() // (V113a) el ejemplo en gris de la dirección es de ESTE destino
   const cuadro = (clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { tipo?: string; mayus?: boolean; max?: number; ancho?: boolean; sinEtiqueta?: boolean } = {}) => (
     <label className={`${CAJA} ${opciones.ancho ? 'w-full' : 'flex-1'}`} style={{ borderColor: 'rgba(28,34,48,.12)' }}>
       {!opciones.sinEtiqueta && <span style={ETIQUETA_CAJA}>{etiqueta}</span>}
@@ -261,14 +263,14 @@ export function HojaReservaAlojamiento({
         </p>
       )}
       <div className="mt-5 flex flex-col gap-3" data-reserva-aloj-campos>
-        {modo !== 'datos' && cuadro('nombre', 'Nombre del hotel', 'Hotel Palatino', { ancho: true })}
+        {modo !== 'datos' && cuadro('nombre', 'Nombre del hotel', 'Hotel Sol', { ancho: true })}
         {modo === 'datos' ? (
           <div className="flex flex-col gap-[7px]">
             <span style={{ font: "700 14.5px 'Geist'" }}>Dirección</span>
-            {cuadro('direccion', '', 'Via Cavour 12, Roma', { ancho: true, max: 160, sinEtiqueta: true })}
+            {cuadro('direccion', '', `Calle Mayor 12, ${ciudadDelEjemplo}`, { ancho: true, max: 160, sinEtiqueta: true })}
           </div>
         ) : (
-          cuadro('direccion', 'Dirección', 'Via Cavour 12, Roma', { ancho: true, max: 160 })
+          cuadro('direccion', 'Dirección', `Calle Mayor 12, ${ciudadDelEjemplo}`, { ancho: true, max: 160 })
         )}
         {hayPregunta && (
           <div className="flex flex-col gap-2 rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(181,138,46,.1)', border: '1px solid rgba(181,138,46,.4)' }} data-reserva-aloj-pregunta>

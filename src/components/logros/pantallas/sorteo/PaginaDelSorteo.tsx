@@ -7,6 +7,7 @@ import { pedirSorteo, type EstadoDelSorteo } from './api'
 import './sorteo.css'
 import { DORADO } from '../../../ui/botonesOro'
 import { sonar } from '../../../../lib/sonidos'
+import { portadaPropiaDe } from '../../../../lib/portadaViaje'
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 /** «2027-08-31» → «31 de agosto de 2027». */
@@ -52,13 +53,15 @@ export default function PaginaDelSorteo({ pantalla: _pantalla }: { pantalla: Pan
   }, [])
   const volver = () => useLogrosPantallas.getState().volver()
   const datos = s && s !== 'error' ? s : null
+  // (V113a) La foto de arriba es la del destino del año (su portada propia, la misma que usa el viaje), no siempre el Coliseo; sin destino elegido, solo el degradado.
+  const fotoDelDestino = datos?.edicion.destino ? (portadaPropiaDe(datos.edicion.destino)?.url.replace('_p.', '.') ?? null) : null
 
   return (
     <Capa etiqueta="Sorteo" fondo="#F2ECDC">
       <div data-sorteo="" data-sorteo-estado={datos?.estado ?? 'cargando'} className="relative flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', paddingBottom: 130 }}>
           <div className="relative overflow-hidden" style={{ height: 318, marginTop: 'calc(-1 * env(safe-area-inset-top))', paddingTop: 'env(safe-area-inset-top)', background: 'linear-gradient(165deg,#2A1F12 0%,#7A4E22 50%,#D6A04A 100%)' }}>
-            <img src="/fotos/roma/dia_coliseo.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" data-foto-sorteo />
+            {fotoDelDestino && <img src={fotoDelDestino} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" data-foto-sorteo />}
             <span aria-hidden="true" className="absolute left-[-90px] top-[-70px] rounded-full" style={{ width: 570, height: 570, background: 'repeating-conic-gradient(from 0deg,rgba(255,236,170,.2) 0 6deg,transparent 6deg 16deg)', WebkitMask: 'radial-gradient(circle,#000 10%,transparent 62%)', mask: 'radial-gradient(circle,#000 10%,transparent 62%)', animation: 'soSpin 60s linear infinite' }} />
             <Brillo x={56} y={92} tam={14} retraso={0} />
             <Brillo x={300} y={70} tam={12} retraso={0.8} />

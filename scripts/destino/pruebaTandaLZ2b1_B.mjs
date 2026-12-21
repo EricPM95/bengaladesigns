@@ -88,12 +88,12 @@ debe(/setCocheDeViaje: \(coche\) =>/.test(crudo('src/store/useRouteStore.ts')), 
 
 // ── 6. Ningún texto de Roma en un viaje a Lanzarote ──────────────
 const menu = crudo('src/components/route/dayDetail/DayMenu.tsx')
-debe(/deCoche \? 'La Graciosa, Fuerteventura…' : 'Pompeya, Florencia/.test(menu) && /deCoche \? 'Volcanes, playas, miradores…'/.test(menu), '6a', 'el menú del día (DayMenu) sin Pompeya ni Florencia en Lanzarote')
+debe(/ejemplosDeExcursion/.test(menu) && !/Pompeya|Florencia|Fuerteventura/.test(menu.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')) && /deCoche \? 'Volcanes, playas, miradores…'/.test(menu), '6a', 'el menú del día (DayMenu): los ejemplos de la excursión salen de los datos del destino (V113a), sin Pompeya ni La Graciosa escritas')
 const vuelo = crudo('src/components/route/reservas/HojaDelVuelo.tsx')
-debe(/esDestinoDeCoche\(nombreDelDestino\) \? "Aeropuerto de Lanzarote" : "Ciampino"/.test(vuelo), '6b', 'el ejemplo en gris de los campos sin «Ciampino» en Lanzarote')
+debe(/placeholder=\{`Aeropuerto de \$\{nombreDelDestino/.test(vuelo) && !/placeholder=[^>]*Ciampino/.test(vuelo), '6b', 'el ejemplo en gris de los campos es «Aeropuerto de {destino}» (V113a), sin «Ciampino» a mano')
 const lista = crudo('src/components/pase/lista/listaDeCoche.ts')
 for (const t of ['o el ferry', 'los minutos en coche', 'Gasolineras, aparcamientos y dónde comer', 'los 12 sitios', 'Vuelve a Lanzarote cuando quieras', 'Los avisos del día', 'LOGROS']) debe(lista.includes(t), '6c', `la lista del pase de Lanzarote lleva «${t}»`)
-debe(crudo('src/components/pase/ListaDelPase.tsx').includes('listaParaDestino(SECCIONES_DE_LA_LISTA, destino)') && crudo('src/components/route/hoy/HoySinPase.tsx').includes('tarjetasDeHoy2(destino)'), '6d', 'la lista del pase y HoySinPase usan la de Lanzarote')
+debe(crudo('src/components/pase/ListaDelPase.tsx').includes('paginaDelViaje') && crudo('src/components/route/hoy/HoySinPase.tsx').includes('tarjetasDeHoy2(destino)'), '6d', 'el libro del pase (V111i) y HoySinPase usan los ejemplos del destino')
 const textosLz = [lista, crudo('src/lib/exploreLanzarote.ts'), bloque, aparcarFn, cerca.slice(cerca.indexOf('deCoche ?'))].join('\n')
 debe(!/Pompeya|Florencia|Ciampino|Vaticano|Fiumicino|Coliseo/.test(sinComentarios(textosLz.replace(/'Las medallas de Roma[^']*'/g, ''))), '6e', 'los textos nuevos de Lanzarote no nombran nada de Roma')
 

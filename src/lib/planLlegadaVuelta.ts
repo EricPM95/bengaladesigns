@@ -82,7 +82,7 @@ const TEXTO_DE_BOTON: Record<string, string> = {
   ver_disponibilidad: 'Ver disponibilidad',
   de_acuerdo: 'De acuerdo',
   cambiar_fechas: 'Cambiar fechas',
-  pasar_a_roma: 'Pasar este día a Roma',
+  pasar_a_roma: 'Pasar este día a la ciudad',
 }
 
 /** Los botones de un aviso, siempre con id y texto. */

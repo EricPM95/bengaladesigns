@@ -36,6 +36,20 @@ export function diaDeHoyDe(route: Route | null | undefined, simulada?: string | 
   return { dia, fecha: f.toISOString().slice(0, 10) }
 }
 
+/**
+ * (V113a) ¿La ruta abierta es la del viaje de la pantalla? «Tu primer día en Lanzarote» se pide por el viaje activo, pero la ruta abierta en el móvil puede ser otra un instante (la de un viaje anterior):
+ * sin esta comprobación salía «Empiezas en el Coliseo» con 14 paradas de Roma. Se compara el destino de la ruta con la ciudad de la pantalla (sin mayúsculas ni tildes); sin ciudad (estudio de sonidos), vale.
+ */
+const sinTildes = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+export function rutaEsDeEsteViaje(route: Route | null | undefined, ciudad: string | null | undefined): boolean {
+  if (!route) return false
+  const pedida = sinTildes(String(ciudad ?? '').split(',')[0]!)
+  if (!pedida) return true
+  const destino = sinTildes(String(route.destination ?? '').split(',')[0]!)
+  if (!destino) return true
+  return destino === pedida || destino.includes(pedida) || pedida.includes(destino)
+}
+
 export const fechaLarga = (iso: string): string => new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
 
 function Nube(): ReactNode {
@@ -47,7 +61,7 @@ function Nube(): ReactNode {
 export default function TuDiaDeHoy({ ciudad }: { ciudad: string }): ReactNode {
   const route = useRouteStore((s) => s.route)
   const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
-  const d = diaDeHoyDe(route, simulada)
+  const d = rutaEsDeEsteViaje(route, ciudad) ? diaDeHoyDe(route, simulada) : null
   const paradas = d ? numberedStopsOf(d.dia).filter((s) => !s.saltada) : []
   const primera = paradas[0] ?? null
   const prevision = usePrevisionDeHoy(primera?.coordinates, d?.fecha ?? '', Boolean(primera))

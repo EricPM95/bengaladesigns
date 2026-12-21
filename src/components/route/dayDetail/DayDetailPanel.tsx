@@ -1206,7 +1206,7 @@ export function DayDetailPanel({
       return (
         <div key={`${day.id}-fin-del-dia`}>
           {/* (6-nov, RETOQUES_TARJETAS §5) Después de la cena, nada (como Roma): fuera «Cena cerca de tu alojamiento» y «Vuelta a casa». Solo, el día de vuelta, el trayecto al aeropuerto. */}
-          {renderGap(`${day.id}-connector-accommodation`, finalConnector, stops[stops.length - 1].name, trayectoDeVuelta(day) ? 'Aeropuerto de Lanzarote' : '', stops.length, dinnerInsertionIndex !== null, null, null, trayectoDeVuelta(day))}
+          {renderGap(`${day.id}-connector-accommodation`, finalConnector, stops[stops.length - 1].name, trayectoDeVuelta(day) ? `Aeropuerto de ${(route?.destination ?? '').split(',')[0]!.trim()}` : '', stops.length, dinnerInsertionIndex !== null, null, null, trayectoDeVuelta(day))}
         </div>
       )
     }

@@ -18,7 +18,7 @@ export async function pasarDiaARoma(dayNumber: number): Promise<boolean> {
   const delDia = reservations.filter((reserva) => reserva.kind === 'excursion' && dayOfReservation(route, reserva)?.id === day.id)
   if (delDia.length === 0 && day.dayType !== 'excursion') return false
   const ids = new Set(delDia.map((reserva) => reserva.id))
-  return cambiarConDeshacer('Día pasado a Roma', async () => {
+  return cambiarConDeshacer(`Día pasado a ${route.destination.split(',')[0]!.trim() || 'la ciudad'}`, async () => {
     useRouteStore.setState((state) => ({ reservations: state.reservations.map((reserva) => (ids.has(reserva.id) ? { ...reserva, noMueve: true } : reserva)) }))
     const actual = useRouteStore.getState().route?.days.find((candidate) => candidate.id === day.id)
     if (!actual) return false

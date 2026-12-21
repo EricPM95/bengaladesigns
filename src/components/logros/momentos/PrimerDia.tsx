@@ -8,7 +8,7 @@ import { Chapa, Insignia, Sello, type GradoDeSello } from '../dibujos'
 import { EscudoDorado } from '../dorados/Escudo'
 import { CirculoMarmol, ESTILO_TARJETA } from '../../ui/marmol'
 import { textosDeFilaDePrimerDia, type FilaDePrimerDia } from '../../../lib/coleccionCrece'
-import TuDiaDeHoy, { diaDeHoyDe, fechaLarga } from './primerDia/TuDiaDeHoy'
+import TuDiaDeHoy, { diaDeHoyDe, fechaLarga, rutaEsDeEsteViaje } from './primerDia/TuDiaDeHoy'
 import { llamar } from '../../../lib/logros'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { textoDeKm } from '../../../../shared/logros/kilometros.js'
@@ -383,7 +383,8 @@ export default function PrimerDia({ alCerrar, datos: datosDados }: { alCerrar?: 
   }
   const medalla = datos?.medalla ?? { id: 'roma', grado: null }
   // La fecha de arriba: la del día de hoy del viaje abierto (en el estudio, un lunes de ejemplo).
-  const fecha = alCerrar ? 'lunes 21' : (diaDeHoyDe(ruta, simulada)?.fecha ? fechaLarga(diaDeHoyDe(ruta, simulada)!.fecha) : '')
+  const rutaDelViaje = rutaEsDeEsteViaje(ruta, ciudad) ? ruta : null // (V113a) la fecha sale de la ruta de ESTE viaje, no de otra abierta antes
+  const fecha = alCerrar ? 'lunes 21' : (diaDeHoyDe(rutaDelViaje, simulada)?.fecha ? fechaLarga(diaDeHoyDe(rutaDelViaje, simulada)!.fecha) : '')
   if (!visible) return null
   const anim = (t: number) => ({ animation: `moUp .6s ${t}s ease both` })
   return (

@@ -2274,6 +2274,7 @@
  "restaurants": [],
  "excursions": {
   "civitatis_city": "lanzarote",
+  "ejemplos_linea": "La Graciosa, Fuerteventura…",
   "_nota": "Solo lo que dice LANZAROTE_SITIOS.md. Los enlaces, precios, notas y cancelación de Civitatis en español los comprueba el agente D en data/dias/lanzarote/_civitatis.json.",
   "options": [
    {
