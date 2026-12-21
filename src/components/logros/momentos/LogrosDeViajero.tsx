@@ -14,7 +14,8 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { Chapa } from '../dibujos'
 import { marcarAnimacionVista } from './api'
-import { Estrellas, ORO, PASTILLA_SALTAR } from './base'
+import { Estrellas, GRIS_TINTA, ORO_OSCURO, PASTILLA_SALTAR_MARMOL, TINTA, TonoMarmol } from './base'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 import { sonidoDeLaPantalla } from './plan'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
@@ -26,18 +27,18 @@ import { useMomentosUI } from './useMomentosUI'
  * Los logros de viajero siguen apartándose durante el viaje (`lib/logrosDeViajero.ts`): aquí se cuentan como visto y se enseña su EXP.
  * Consultas a Supabase: UNA carga de la cuenta (~30-60 KB, \`GET /api/logros/coleccion-crece\`), una vez por viaje, solo al salir esta pantalla; más la marca de «animación vista» de lo apartado (una vez).
  */
-const FONDO = 'radial-gradient(120% 70% at 50% 22%,#3A3A4A 0%,#171B30 52%,#0A0D1A 100%)'
+/* (V112e, Eric: «todos los grandes momentos en mármol») Fondo de mármol con textos en tinta y dorado oscuro. */
 const PASO_S = 0.7
 const BARRA = 'linear-gradient(135deg,#F3E2B0,#D2B67A 55%,#B58A2E)'
 
 function MarcaNuevo(): ReactNode {
   return (
     <svg className="cdc-nuevo" data-marca-nuevo width="46" height="46" viewBox="0 0 160 160" aria-label="Nuevo" style={{ position: 'absolute', right: -6, bottom: -14, overflow: 'visible' }}>
-      <g stroke="#E9C77A" fill="none">
+      <g stroke="#B58A2E" fill="none">
         <circle cx="80" cy="80" r="72" strokeWidth="7" strokeDasharray="12 6" />
         <circle cx="80" cy="80" r="58" strokeWidth="3" />
       </g>
-      <text x="80" y="92" textAnchor="middle" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="31" fill="#E9C77A">NUEVO</text>
+      <text x="80" y="92" textAnchor="middle" fontFamily="Geist Mono, monospace" fontWeight="700" fontSize="31" fill="#8A6A2A">NUEVO</text>
     </svg>
   )
 }
@@ -46,7 +47,7 @@ function Fila({ f, i }: { f: FilaDeColeccion; i: number }): ReactNode {
   const entra = 0.6 + i * PASO_S
   const estilo = { '--desde': `${f.desde}%`, '--hasta': `${f.hasta}%` } as CSSProperties
   return (
-    <div className="cdc-fila" data-fila-coleccion={f.clave} data-nueva={f.nueva ? '1' : '0'} style={{ animation: `cdcPop .55s cubic-bezier(.2,.8,.2,1) ${entra}s both`, display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, background: 'rgba(255,253,248,.06)', border: `1px solid ${f.nueva ? 'rgba(243,216,143,.55)' : 'rgba(243,216,143,.2)'}`, flex: 'none' }}>
+    <div className="cdc-fila" data-fila-coleccion={f.clave} data-nueva={f.nueva ? '1' : '0'} style={{ animation: `cdcPop .55s cubic-bezier(.2,.8,.2,1) ${entra}s both`, display: 'flex', alignItems: 'center', gap: 14, padding: 14, borderRadius: 20, ...ESTILO_TARJETA, border: `1px solid ${f.nueva ? 'rgba(181,138,46,.7)' : 'var(--tarjeta-borde)'}`, flex: 'none' }}>
       <span className={f.nueva ? 'cdc-salto' : undefined} style={{ position: 'relative', flex: 'none', width: 72, height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: f.nueva ? `cdcSalto .9s cubic-bezier(.2,.8,.2,1) ${entra + 0.5}s both` : undefined }}>
         {f.nueva && <span aria-hidden className="cdc-brillo" style={{ position: 'absolute', inset: -10, borderRadius: '50%', background: 'radial-gradient(circle,rgba(243,213,154,.6),rgba(243,213,154,0) 65%)', animation: `cdcBrillo 2.4s ease-in-out ${entra + 0.5}s infinite` }} />}
         <span style={{ position: 'relative' }}>
@@ -59,12 +60,12 @@ function Fila({ f, i }: { f: FilaDeColeccion; i: number }): ReactNode {
         )}
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5, textAlign: 'left' }}>
-        {f.vuelta && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: ORO }}>{f.titulo}</span>}
-        {!f.vuelta && <span data-titulo-fila style={{ font: "400 20px/1.1 'Instrument Serif',serif", color: '#FFFDF8' }}>{f.titulo}</span>}
-        <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'rgba(255,253,248,.12)', overflow: 'hidden' }}>
+        {f.vuelta && <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: ORO_OSCURO }}>{f.titulo}</span>}
+        {!f.vuelta && <span data-titulo-fila style={{ font: "400 20px/1.1 'Instrument Serif',serif", color: TINTA }}>{f.titulo}</span>}
+        <span style={{ display: 'block', height: 6, borderRadius: 3, background: 'rgba(42,35,24,.10)', overflow: 'hidden' }}>
           <span className="cdc-barra" data-barra style={{ ...estilo, display: 'block', height: '100%', width: 'var(--hasta)', borderRadius: 3, background: BARRA, animation: `cdcBarra 1.2s ease-out ${entra + 0.3}s both` }} />
         </span>
-        <span data-linea-fila style={{ font: "600 11px 'Geist',system-ui,sans-serif", color: 'rgba(243,216,143,.85)' }}>{f.linea}</span>
+        <span data-linea-fila style={{ font: "600 11px 'Geist',system-ui,sans-serif", color: GRIS_TINTA }}>{f.linea}</span>
       </span>
     </div>
   )
@@ -127,16 +128,18 @@ export default function LogrosDeViajero({ viaje }: { viaje: string }): ReactNode
 
   if (!filas) return null
   return (
-    <div role="dialog" aria-modal="true" aria-label="Tu colección crece" data-logros-de-viajero data-coleccion-crece className="mo" style={{ position: 'fixed', inset: 0, zIndex: 9000, background: FONDO, color: '#FFFDF8', fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <Estrellas n={22} />
+    <div role="dialog" aria-modal="true" aria-label="Tu colección crece" data-logros-de-viajero data-coleccion-crece className="mo bg-marmol" data-fondo-pantalla="marmol" style={{ position: 'fixed', inset: 0, zIndex: 9000, color: TINTA, fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <TonoMarmol.Provider value={true}>
+        <Estrellas n={22} />
+      </TonoMarmol.Provider>
       <button type="button" data-saltar-coleccion onClick={cerrar} style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 6px', border: 'none', background: 'transparent', cursor: 'pointer', zIndex: 5 }}>
-        <span style={PASTILLA_SALTAR}>Saltar</span>
+        <span style={PASTILLA_SALTAR_MARMOL}>Saltar</span>
       </button>
       <div data-lista-coleccion style={{ position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(env(safe-area-inset-top,0px) + 70px) 18px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center', marginBottom: 6 }}>
-          <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.18em', textTransform: 'uppercase', color: '#E9C77A' }}>Nuevos logros de viajero</span>
+          <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.18em', textTransform: 'uppercase', color: ORO_OSCURO }}>Nuevos logros de viajero</span>
           <span data-titulo style={{ font: "400 36px/1.05 'Instrument Serif',serif", textWrap: 'balance' as never }}>¡Tu colección crece!</span>
-          {exp > 0 && <span data-exp style={{ font: "600 12px 'Geist Mono',monospace", letterSpacing: '.14em', color: ORO }}>+{exp} EXP</span>}
+          {exp > 0 && <span data-exp style={{ font: "600 12px 'Geist Mono',monospace", letterSpacing: '.14em', color: ORO_OSCURO }}>+{exp} EXP</span>}
         </div>
         {filas.map((f, i) => (
           <Fila key={f.clave} f={f} i={i} />

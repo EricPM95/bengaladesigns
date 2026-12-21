@@ -256,6 +256,19 @@ export function comidaActiva(day: DayPlan, siguiente: Stop | null, ahoraMin: num
   return ahoraMin >= ini - 10 && ahoraMin <= Math.max(fin, ini + 120) ? m : null
 }
 
+/**
+ * (V112e §2) El aviso «Hora de comer / de cenar» solo sale si el día NO tiene comida puesta de esa franja (día libre, «la hago yo» o la quitó): una comida del plan es una parada más y no avisa.
+ * Franjas: comida de 13:00 a 15:30 y cena de 20:00 a 22:00, con una parada por delante y sin ser el día de la vuelta. Devuelve una comida «virtual» sin restaurante (no se guarda en el día).
+ */
+export function comidaLibreDeAhora(day: DayPlan, siguiente: Stop | null, ahoraMin: number): MealSlot | null {
+  if (!siguiente || day.isReturnLeg) return null
+  const franja = ahoraMin >= 13 * 60 && ahoraMin <= 15 * 60 + 30 ? 'lunch' : ahoraMin >= 20 * 60 && ahoraMin <= 22 * 60 ? 'dinner' : null
+  if (!franja) return null
+  if (day.meals.some((m) => m.mealTime === franja)) return null
+  const hh = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`
+  return { id: `libre-${franja}`, time: hh(ahoraMin), label: franja === 'lunch' ? 'Comida' : 'Cena', nearbyNote: '', restaurants: [], mealTime: franja, windowEnd: hh(ahoraMin + 120) } as MealSlot
+}
+
 /** La comida que se mueve a ahora: la de la comida hasta las 17:30, después la cena. */
 export function comidaDeAhora(day: DayPlan, ahoraMin: number): MealSlot | null {
   const quiero = ahoraMin < 17 * 60 + 30 ? 'lunch' : 'dinner'

@@ -636,7 +636,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
   ) : esVuelta && tarjetaDeVuelta ? (
     // (V86g) La tarjeta de la vuelta ya dice «Hoy vuelves a casa»: la cabecera de la página no repite el título.
     <CabeceraHoy ojo={`${ojo} · último día`} titulo={puesto ?? (usaTarjetaDeVuelta ? `Último día en ${route.destination}` : 'Hoy vuelves a casa')} />
-  ) : comidaDeAhora && siguiente ? (
+  ) : comidaDeAhora && siguiente && !(comidaDeAhora.chosenRestaurant ?? comidaDeAhora.recommendedRestaurant) ? (
     <CabeceraHoy ojo={ojoDeParada(dateIso, tituloLimpio)} titulo={comidaDeAhora.mealTime === 'dinner' ? 'Hora de cenar' : 'Hora de comer'} />
   ) : paradas.length > 0 ? (
     <CabeceraParada ojo={diaTerminado ? `${ojo} · al acabar el día` : ojoDeParada(dateIso, tituloLimpio)} ahora={cuenta.ahora} total={cuenta.total} hechas={cuenta.hechas} pastilla={<PastillaDeHora ahoraMin={ahoraMinHoy} prevision={previsionDeHoy} />} />

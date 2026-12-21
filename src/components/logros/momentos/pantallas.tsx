@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
 import { Chapa, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../dibujos'
 import type { EstadoLogros } from './api'
-import { Centro, FONDO_CALIDO, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo } from './base'
+import { Centro, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo, TonoMarmol } from './base'
 import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
 import { PantallaColeccionDeDorados, PantallaDorado } from './PantallasDeDorados'
@@ -24,11 +24,11 @@ const s = (m: Momento, k: string): string => String(m[k] ?? '')
 export const NOMBRES_SELLO: Record<string, { de: string; etiqueta: string }> = { roma: { de: 'de Roma', etiqueta: 'ROMA' }, vaticano: { de: 'del Vaticano', etiqueta: 'VATICANO' }, lanzarote: { de: 'de Lanzarote', etiqueta: 'LANZAROTE' } }
 
 /* ── El sello que nace o sube de grado ── */
-const COLORES_GRADO: Record<string, { rayo: string; halo: string; ojo: string }> = {
-  bronce: { rayo: 'rgba(226,180,140,.25)', halo: 'rgba(226,180,140,.5)', ojo: '#E2B48C' },
-  plata: { rayo: 'rgba(220,225,232,.22)', halo: 'rgba(220,225,232,.5)', ojo: '#D6DBE1' },
-  oro: { rayo: 'rgba(255,225,160,.25)', halo: 'rgba(255,225,160,.55)', ojo: '#F3D59A' },
-  diamante: { rayo: 'rgba(200,215,245,.26)', halo: 'rgba(200,215,245,.6)', ojo: '#C9D6F2' },
+const COLORES_GRADO: Record<string, { rayo: string; halo: string; ojo: string; ojoM: string }> = {
+  bronce: { rayo: 'rgba(226,180,140,.25)', halo: 'rgba(226,180,140,.5)', ojo: '#E2B48C', ojoM: '#8A5A33' },
+  plata: { rayo: 'rgba(220,225,232,.22)', halo: 'rgba(220,225,232,.5)', ojo: '#D6DBE1', ojoM: '#6B7280' },
+  oro: { rayo: 'rgba(255,225,160,.25)', halo: 'rgba(255,225,160,.55)', ojo: '#F3D59A', ojoM: '#8A6A2A' },
+  diamante: { rayo: 'rgba(200,215,245,.26)', halo: 'rgba(200,215,245,.6)', ojo: '#C9D6F2', ojoM: '#4A5F8F' },
 }
 const FRASE_EVO: Record<string, string> = { plata: 'Algo está cambiando…', oro: '¿Lo notas?', diamante: 'Esto brilla mucho…' }
 
@@ -41,7 +41,7 @@ function PantallaSello({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
   const n = NOMBRES_SELLO[id] ?? { de: id, etiqueta: id.toUpperCase() }
   const t = antes ? 3.5 : 1.5
   return (
-    <PantallaOscura etiqueta={`Tu medalla ${n.de}, ${grado}`} fondo={grado === 'diamante' ? 'radial-gradient(circle at 50% 36%,#33416B 0%,#141826 70%)' : FONDO_CALIDO} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${t + 0.9}s`}>
+    <PantallaOscura etiqueta={`Tu medalla ${n.de}, ${grado}`} marmol onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${t + 0.9}s`}>
       {grado === 'diamante' && <Estrellas n={26} />}
       {!antes && <Rayos color={c.rayo} halo={c.halo} />}
       <Centro>
@@ -59,7 +59,7 @@ function PantallaSello({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
               <div style={{ position: 'absolute', inset: 0, opacity: 0, animation: `evoNew ${TIEMPOS_SELLO.evolucion.nuevoDura}s ${TIEMPOS_SELLO.evolucion.nuevo}s both` }}>
                 <Sello id={id} grado={grado} tam={210} />
               </div>
-              <span className="mo-con-mov" style={{ position: 'absolute', left: 0, right: 0, top: -44, font: "italic 400 24px/1.2 'Instrument Serif',serif", color: '#F3E3B8', opacity: 0, animation: 'moFrase 3s .3s ease both' }}>{FRASE_EVO[grado] ?? 'Algo está cambiando…'}</span>
+              <span className="mo-con-mov" style={{ position: 'absolute', left: 0, right: 0, top: -44, font: "italic 400 24px/1.2 'Instrument Serif',serif", color: '#8A6A2A', opacity: 0, animation: 'moFrase 3s .3s ease both' }}>{FRASE_EVO[grado] ?? 'Algo está cambiando…'}</span>
             </>
           ) : (
             <div style={{ opacity: 0, animation: `moDrop ${TIEMPOS_SELLO.caeDura}s ${TIEMPOS_SELLO.cae}s cubic-bezier(.2,.8,.2,1) both` }}>
@@ -67,7 +67,7 @@ function PantallaSello({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
             </div>
           )}
         </Vuelo>
-        <Ojo color={c.ojo} en={`${t}s`}>{`Tu medalla ${n.de} · ${grado}`}</Ojo>
+        <Ojo color={c.ojo} colorMarmol={c.ojoM} en={`${t}s`}>{`Tu medalla ${n.de} · ${grado}`}</Ojo>
         <Titulo en={`${t + 0.2}s`}>{m.nombre}</Titulo>
         {m.linea && <Sub en={`${t + 0.4}s`}>{m.linea}</Sub>}
       </Centro>
@@ -106,6 +106,7 @@ export function InsigniaEncendiendo({ coleccion, vistos, nuevos, completa = fals
     return () => hs.forEach((h) => window.clearTimeout(h))
   }, [espera, sinMovimiento])
   const hecho = fase >= 4
+  const marmolPie = useContext(TonoMarmol)
   return (
     <>
       <span data-pedazo-fase={fase} style={{ position: 'relative', display: 'inline-flex', animation: fase >= 3 ? 'moLate2 .7s ease both' : 'none' }}>
@@ -116,7 +117,7 @@ export function InsigniaEncendiendo({ coleccion, vistos, nuevos, completa = fals
         <>
           <span style={{ font: `400 ${pie.grande ? 30 : 17}px/1.05 'Instrument Serif',serif`, textWrap: 'balance' }}>{pie.nombre}</span>
           {/* La cuenta de debajo dice lo mismo que la insignia: antes de encajarse, una menos por cada pedazo nuevo. */}
-          <span data-cuenta-del-pedazo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3B7C4' }}>{`${hecho ? pie.n : Math.max(0, pie.n - nuevos.length)} DE ${pie.total}`}</span>
+          <span data-cuenta-del-pedazo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: marmolPie ? '#9A4A5E' : '#F3B7C4' }}>{`${hecho ? pie.n : Math.max(0, pie.n - nuevos.length)} DE ${pie.total}`}</span>
         </>
       )}
     </>
@@ -146,7 +147,7 @@ function PantallaPedazos({ pantalla, estado, onSeguir, onSaltarTodo, paso }: Pro
   const reducido = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const [finSonoro] = useState(() => finSonoroDelPedazo())
   return (
-    <PantallaOscura etiqueta={ojo} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${ctaDeLosPedazos(1, finSonoro, reducido).toFixed(1)}s`}>
+    <PantallaOscura marmol etiqueta={ojo} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn={`${ctaDeLosPedazos(1, finSonoro, reducido).toFixed(1)}s`}>
       <Rayos color="rgba(255,225,170,.16)" halo="rgba(255,215,160,.32)" />
       <Centro estilo={{ gap: solo ? 10 : 14 }}>
         <Ojo en=".3s">{ojo}</Ojo>
@@ -171,15 +172,15 @@ function PantallaColeccion({ pantalla, estado, onSeguir, onSaltarTodo, paso }: P
   // Antes de cerrarse el círculo, falta solo el último pedazo.
   const ultimo = vistos.length > 0 ? [vistos[vistos.length - 1]] : []
   return (
-    <PantallaOscura etiqueta="Colección completa" onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="4.2s">
+    <PantallaOscura marmol etiqueta="Colección completa" onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="4.2s">
       <Rayos color="rgba(159,224,180,.16)" halo="rgba(159,224,180,.4)" />
       <Centro>
-        <Ojo en=".3s" color="#9FE0B4">¡Colección completa!</Ojo>
+        <Ojo en=".3s" color="#9FE0B4" colorMarmol="#2F7A4B">¡Colección completa!</Ojo>
         <Vuelo>
           <InsigniaEncendiendo coleccion={id} vistos={vistos} nuevos={ultimo} completa tam={230} retraso={TIEMPOS_DE_COLECCION_PANTALLA.retraso} />
         </Vuelo>
         <Titulo en={`${TIEMPOS_DE_COLECCION_PANTALLA.titulo}s`}>{m.nombre}</Titulo>
-        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9FE0B4', opacity: 0, animation: 'moUp .7s 2.6s ease both' }}>{total || vistos.length ? `${total || vistos.length} DE ${total || vistos.length} · COMPLETA` : 'COMPLETA'}</span>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#2F7A4B', opacity: 0, animation: 'moUp .7s 2.6s ease both' }}>{total || vistos.length ? `${total || vistos.length} DE ${total || vistos.length} · COMPLETA` : 'COMPLETA'}</span>
         {m.linea && <Sub en="2.9s">{m.linea}</Sub>}
       </Centro>
     </PantallaOscura>
@@ -335,7 +336,7 @@ function PantallaChapa({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
   if (esMomentoExclusivo(m)) return <PantallaExclusivo pantalla={pantalla} estado={null} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} />
   const ch = chapaDe(m)
   return (
-    <PantallaOscura etiqueta={m.nombre} fondo={FONDO_CALIDO} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="2.6s">
+    <PantallaOscura marmol etiqueta={m.nombre} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="2.6s">
       <Rayos />
       <Centro>
         <Vuelo estilo={{ marginBottom: 10 }}>
@@ -350,6 +351,13 @@ function PantallaChapa({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePantal
       </Centro>
     </PantallaOscura>
   )
+}
+
+/** (V112e) ¿Esta pantalla de logro va sobre mármol? (Se usa en [Volver a ver] para el fondo y la cruz.) */
+export function pantallaEsMarmol(p: { tipo: string; momentos: Momento[] }): boolean {
+  if (['sello', 'pedazos', 'coleccion'].includes(p.tipo)) return true
+  if (['dorado', 'coleccion_dorados', 'resumen_sitio', 'emblema', 'pais', 'destino_nuevo', 'continente', 'final7', 'maravilla_nueva'].includes(p.tipo)) return false
+  return !esMomentoExclusivo(p.momentos[0])
 }
 
 export function PantallaDeMomento(p: PropsDePantalla): ReactNode {

@@ -7,20 +7,33 @@ export const ORO = '#F3D59A'
 export const FONDO_NOCHE = 'radial-gradient(circle at 50% 36%,#2E3550 0%,#141826 68%)'
 export const FONDO_CALIDO = 'radial-gradient(circle at 50% 36%,#3A3026 0%,#17120E 70%)'
 
+/** (V112e) Los grandes momentos (medalla que sube, colección completa, gema en grande, chapas) van sobre MÁRMOL con textos en tinta y dorado oscuro (Design captura 07). Las piezas de dentro (Ojo, Titulo, Sub, Estrellas, Rayos) leen este contexto y cambian de color solas. */
+export const TonoMarmol = createContext(false)
+export const TINTA = '#2A2318'
+export const ORO_OSCURO = '#8A6A2A'
+export const GRIS_TINTA = '#7A6F5C'
+export const PASTILLA_SALTAR_MARMOL: CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(138,106,42,.45)', background: 'rgba(255,253,248,.7)', color: TINTA, font: "600 13px 'Geist'" }
+
 export const estrellas = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ x: `${(i * 37 + 11) % 100}%`, y: `${(i * 53 + 7) % 72}%`, s: 1 + (i % 3), d: 2 + (i % 4) }))
 
 export function Estrellas({ n = 24 }: { n?: number }): ReactNode {
+  const marmol = useContext(TonoMarmol)
   return (
     <>
       {estrellas(n).map((s, i) => (
-        <span key={i} aria-hidden style={{ position: 'absolute', left: s.x, top: s.y, width: s.s, height: s.s, borderRadius: '50%', background: '#FFFDF8', opacity: 0.2, animation: `moTw ${s.d}s ${(i % 5) * 0.3}s ease-in-out infinite` }} />
+        <span key={i} aria-hidden style={{ position: 'absolute', left: s.x, top: s.y, width: s.s, height: s.s, borderRadius: '50%', background: marmol ? '#C9A24B' : '#FFFDF8', opacity: marmol ? 0.45 : 0.2, animation: `moTw ${s.d}s ${(i % 5) * 0.3}s ease-in-out infinite` }} />
       ))}
     </>
   )
 }
 
 export function Rayos({ color = 'rgba(255,225,170,.2)', halo = 'rgba(255,215,160,.45)' }: { color?: string; halo?: string }): ReactNode {
+  const marmol = useContext(TonoMarmol)
+  if (marmol) {
+    color = 'rgba(201,162,75,.13)'
+    halo = 'rgba(233,200,120,.38)'
+  }
   return (
     <>
       <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', left: '50%', top: '36%', width: 520, height: 520, margin: '-260px 0 0 -260px', borderRadius: '50%', background: `repeating-conic-gradient(${color} 0 6deg,transparent 6deg 20deg)`, WebkitMaskImage: 'radial-gradient(circle,#000 20%,transparent 66%)', maskImage: 'radial-gradient(circle,#000 20%,transparent 66%)', animation: 'moRays 40s linear infinite' }} />
@@ -45,10 +58,12 @@ interface PropsPantalla {
   paso?: { actual: number; total: number } | null
   cta?: string | null
   ctaEn?: string
+  /** (V112e) Fondo de mármol con textos en tinta y dorado (los grandes momentos); sin esto, el fondo oscuro de siempre. */
+  marmol?: boolean
   children: ReactNode
 }
 
-export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSaltarTodo, paso, cta = 'Seguir', ctaEn = '1.8s', children }: PropsPantalla): ReactNode {
+export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSaltarTodo, paso, cta = 'Seguir', ctaEn = '1.8s', marmol = false, children }: PropsPantalla): ReactNode {
   const repeticion = useContext(EnRepeticion)
   return (
     <div
@@ -56,13 +71,15 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
       aria-label={etiqueta}
       aria-modal="true"
       onClick={repeticion ? undefined : onSeguir}
-      className="mo"
-      style={{ position: repeticion ? 'absolute' : 'fixed', inset: 0, zIndex: 9000, background: fondo, color: '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: repeticion ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
+      className={marmol ? 'mo bg-marmol' : 'mo'}
+      data-fondo-pantalla={marmol ? 'marmol' : 'oscuro'}
+      style={{ position: repeticion ? 'absolute' : 'fixed', inset: 0, zIndex: 9000, ...(marmol ? {} : { background: fondo }), color: marmol ? TINTA : '#FFFDF8', overflow: 'hidden', fontFamily: "'Geist',system-ui,sans-serif", textAlign: 'center', cursor: repeticion ? 'default' : 'pointer', WebkitTapHighlightColor: 'transparent', userSelect: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
     >
+      <TonoMarmol.Provider value={marmol}>
       {paso && paso.total > 1 && (
         <div style={{ position: 'absolute', left: 16, right: 96, top: 'calc(env(safe-area-inset-top,0px) + 30px)', display: 'flex', gap: 4 }} aria-hidden>
           {Array.from({ length: paso.total }, (_, i) => (
-            <span key={i} style={{ flex: 1, height: 3, borderRadius: 3, background: i <= paso.actual ? ORO : 'rgba(255,253,248,.2)' }} />
+            <span key={i} style={{ flex: 1, height: 3, borderRadius: 3, background: i <= paso.actual ? (marmol ? ORO_OSCURO : ORO) : marmol ? 'rgba(42,35,24,.14)' : 'rgba(255,253,248,.2)' }} />
           ))}
         </div>
       )}
@@ -75,7 +92,7 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
           }}
           style={{ position: 'absolute', right: 8, top: 'calc(env(safe-area-inset-top,0px) + 14px)', minWidth: 60, height: 44, padding: '0 6px', border: 'none', background: 'transparent', cursor: 'pointer', zIndex: 5 }}
         >
-          <span data-saltar style={PASTILLA_SALTAR}>Saltar</span>
+          <span data-saltar style={marmol ? PASTILLA_SALTAR_MARMOL : PASTILLA_SALTAR}>Saltar</span>
         </button>
       )}
       {children}
@@ -91,19 +108,26 @@ export function PantallaOscura({ fondo = FONDO_CALIDO, etiqueta, onSeguir, onSal
           {cta}
         </button>
       )}
+      </TonoMarmol.Provider>
     </div>
   )
 }
 
-export const Ojo = ({ children, color = ORO, en = '1.5s' }: { children: ReactNode; color?: string; en?: string }): ReactNode => (
-  <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color, opacity: 0, animation: `moUp .7s ${en} ease both`, padding: '0 24px' }}>{children}</span>
-)
+export function Ojo({ children, color = ORO, colorMarmol = ORO_OSCURO, en = '1.5s' }: { children: ReactNode; color?: string; /** (V112e) El color sobre mármol (por defecto, dorado oscuro). */ colorMarmol?: string; en?: string }): ReactNode {
+  const marmol = useContext(TonoMarmol)
+  return (
+  <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: marmol ? colorMarmol : color, opacity: 0, animation: `moUp .7s ${en} ease both`, padding: '0 24px' }}>{children}</span>
+  )
+}
 export const Titulo = ({ children, en = '1.7s', tam = 34 }: { children: ReactNode; en?: string; tam?: number }): ReactNode => (
   <span style={{ font: `400 ${tam}px/1.05 'Instrument Serif',serif`, textWrap: 'balance', opacity: 0, animation: `moUp .7s ${en} ease both`, padding: '0 24px' }}>{children}</span>
 )
-export const Sub = ({ children, en = '1.9s' }: { children: ReactNode; en?: string }): ReactNode => (
-  <span style={{ maxWidth: 320, font: "italic 400 18px/1.35 'Instrument Serif',serif", color: 'rgba(255,253,248,.8)', textWrap: 'balance', opacity: 0, animation: `moUp .7s ${en} ease both`, padding: '0 24px' }}>{children}</span>
-)
+export function Sub({ children, en = '1.9s' }: { children: ReactNode; en?: string }): ReactNode {
+  const marmol = useContext(TonoMarmol)
+  return (
+    <span style={{ maxWidth: 320, font: "italic 400 18px/1.35 'Instrument Serif',serif", color: marmol ? GRIS_TINTA : 'rgba(255,253,248,.8)', textWrap: 'balance', opacity: 0, animation: `moUp .7s ${en} ease both`, padding: '0 24px' }}>{children}</span>
+  )
+}
 
 /** Zona central de una pantalla: dibujo arriba y textos debajo. */
 export function Centro({ children, estilo }: { children: ReactNode; estilo?: CSSProperties }): ReactNode {

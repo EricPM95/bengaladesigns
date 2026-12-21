@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import type { Momento } from '../../../../lib/logros'
-import { PantallaDeMomento } from '../../momentos/pantallas'
+import { PantallaDeMomento, pantallaEsMarmol } from '../../momentos/pantallas'
 import { animacionDeLaPantalla, planificar, sonidoDeLaPantalla } from '../../momentos/plan'
 import { Repeticion } from '../../momentos/Repeticion'
 import { sonarAlVolverAVer } from '../../momentos/sonarAlVolverAVer'
@@ -20,7 +20,7 @@ export default function Repetir({ momento, alCerrar }: { momento: Momento; alCer
   }, [])
   if (!pantalla) return null
   return (
-    <Repeticion alCerrar={alCerrar}>
+    <Repeticion alCerrar={alCerrar} claro={pantallaEsMarmol(pantalla)}>
       <PantallaDeMomento pantalla={pantalla} estado={null} onSeguir={alCerrar} onSaltarTodo={null} paso={null} />
     </Repeticion>
   )

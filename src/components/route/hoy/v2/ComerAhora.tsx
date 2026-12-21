@@ -29,6 +29,7 @@ import { minutosDe } from '../../../../lib/hoyParada'
 import { BuscarMasEnGoogleMaps, CorazonDeLista } from '../../../ui/CorazonDeLista'
 import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { platosParaPedir } from '../../../../lib/quePedir'
+import { comidaLibreDeAhora } from '../../../../lib/hoyComer'
 import { fraseDeComer, pide } from '../../../../lib/textosCompanero'
 
 /**
@@ -226,7 +227,8 @@ const leerHecha = (k: string): boolean => {
 
 /** La comida (o cena) que toca ahora y no se ha dado por hecha. `marcarHecha` («Ya he comido») la deja y vuelve la tarjeta de la parada. */
 export function useComidaDeAhora(route: Route, day: DayPlan, siguiente: Stop | null, ahoraMin: number): { meal: MealSlot | null; marcarHecha: () => void } {
-  const meal = comidaActiva(day, siguiente, ahoraMin)
+  // (V112e §2) Con la comida puesta, manda ella; solo si el día NO la tiene (día libre, «la hago yo» o la quitó), sale el aviso de comer con los restaurantes cerca.
+  const meal = comidaActiva(day, siguiente, ahoraMin) ?? comidaLibreDeAhora(day, siguiente, ahoraMin)
   const clave = meal ? claveHecha(route.id, day.id, meal.id) : null
   const [hechas, setHechas] = useState<string[]>([])
   const hecha = clave != null && (hechas.includes(clave) || leerHecha(clave))
@@ -299,7 +301,9 @@ function TarjetaDeComidaBase({ route, day, dateIso, meal, siguiente, ubicacion, 
   const nombre = sitio ? displayStopName(sitio.name) : null
   const aloj = useRouteStore((s) => s.accommodationSelections)
   const conHotel = Object.values(aloj ?? {}).some((x) => Boolean((x as { name?: string } | null)?.name))
+  // (V112e §2) Con la comida PUESTA en el día (nuestra ruta) es una parada más: su nombre y «Comida · 14:00», sin el aviso «Es hora de comer». El aviso es solo para el día sin comida puesta.
   const subTitulo = nombre ?? (conHotel ? 'Cerca de tu alojamiento' : 'Cerca de ti')
+  const platosDeLaComida = platosParaPedir(ficha?.what_to_order)
 
   // HORARIO: «Abierto» en verde (V46), «Cerrado» en rojo; la línea de debajo, hasta cuándo o cuándo abre.
   const abre = cerrado && ficha ? aperturaDeHoy(ficha, dateIso, ahoraMin) : null
@@ -322,11 +326,13 @@ function TarjetaDeComidaBase({ route, day, dateIso, meal, siguiente, ubicacion, 
           <span className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 40%,rgba(0,0,0,.35))' }} />
           <span data-hoy-insignia className="absolute left-3.5 top-3.5 flex h-7 items-center rounded-full px-[13px]" style={{ ...PILDORA_FOTO, font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em' }}>{esCena ? 'CENA' : 'COMIDA'}</span>
           <div className="absolute inset-x-[18px] bottom-3.5 flex flex-col gap-1">
-            <span data-hoy-comida-titulo style={NOMBRE_SOBRE_FOTO}>{esCena ? 'Es hora de cenar' : 'Es hora de comer'}</span>
-            <span data-hoy-comida-sitio className="text-[15px] font-semibold leading-[1.2]" style={{ color: '#FFFDF8', textShadow: '0 2px 12px rgba(0,0,0,.4)' }}>{subTitulo}</span>
+            <span data-hoy-comida-titulo style={NOMBRE_SOBRE_FOTO}>{sitio && nombre ? nombre : esCena ? 'Es hora de cenar' : 'Es hora de comer'}</span>
+            <span data-hoy-comida-sitio className="text-[15px] font-semibold leading-[1.2]" style={{ color: '#FFFDF8', textShadow: '0 2px 12px rgba(0,0,0,.4)' }}>{sitio && nombre ? `${esCena ? 'Cena' : 'Comida'} · ${meal.time}` : subTitulo}</span>
           </div>
         </div>
         <div className="flex flex-col gap-3 px-3.5 pb-4 pt-3.5">
+          {/* (V112e §2) El «Pide…» va DENTRO de la tarjeta de la parada de comida. */}
+          {sitio && platosDeLaComida && <span data-comer-pide data-hoy-comida-pide className="text-[13.5px] font-medium text-[#1C2230]/85">{pide(platosDeLaComida)}</span>}
           <div data-hoy-cajas className="grid grid-cols-3 gap-2">
             {sitio && horario ? (
               <>
