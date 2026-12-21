@@ -294,7 +294,11 @@ const cerrarTodo = async (app) => {
     debe(x, 'cerrar', 'la pantalla de EXP y nivel se cierra con [Seguir]')
     const emblema = await visto("Boolean(document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]'))", 40)
     debe(emblema, 'fila', 'al cerrar la subida de nivel sale el siguiente que esperaba (el emblema)')
+    // (V111h) El emblema es una película de Roma: un toque la lleva a «nace la luz» y sale [Seguir] a los ~31 s; se cierra con él.
     await app.evaluar("document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]')?.click()")
+    await app.hasta("Boolean(document.querySelector('[data-textos-del-emblema]'))", { segundos: 20 })
+    await app.esp(1500)
+    await app.evaluar("[...document.querySelectorAll('button')].find((b) => /^Seguir$/.test(b.textContent.trim()))?.click()")
     await app.esp(2500)
     const res = await app.evaluar("({ max: window.__v3.max, muestras: window.__v3.muestras.length, firmas: window.__v3.firmas.map((f) => f.firma + (f.n > 1 ? ' (' + f.n + ' a la vez)' : '')) })")
     console.log('   (lo que se vio, en orden: ' + res.firmas.filter((f) => f).join('  →  ') + ')')
@@ -303,7 +307,7 @@ const cerrarTodo = async (app) => {
     const i = (re) => firmas.findIndex((f) => re.test(f.firma))
     debe(i(/gema/i) === 0 && i(/EXP/) === 1 && !firmas.some((f) => /Resumen/.test(f.firma)), 'fila', `(V6) lo que se vio: ${firmas.slice(0, 2).map((f) => f.firma).join(' → ')} (los pedazos y, al final, la EXP con el nivel; nada más antes del emblema que esperaba)`)
     debe(firmas.filter((f) => /EXP/.test(f.firma)).length === 1, 'fila', '(V6) la EXP con la subida de nivel sale una sola vez')
-    const sinSalida = firmas.filter((f) => f.firma !== 'suspense' && ![...f.botones].some((b) => /Seguir|Cerrar/.test(b)))
+    const sinSalida = firmas.filter((f) => f.firma !== 'suspense' && ![...f.botones].some((b) => /Seguir|Cerrar|Saltar/.test(b)))
     debe(sinSalida.length === 0, 'cerrar', `todas las pantallas se cierran con su ✕ o su [Seguir] (sin salida: ${sinSalida.map((f) => f.firma).join(', ') || 'ninguna'})`)
     await cerrarTodo(app)
 

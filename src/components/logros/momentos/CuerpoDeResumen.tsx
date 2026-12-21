@@ -1,10 +1,24 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { lazy, Suspense, useState, type CSSProperties, type KeyboardEvent as TeclaDeReact, type ReactNode } from 'react'
 import { Sello, type GradoDeSello } from '../dibujos'
 import { SimboloDorado } from '../dorados/Escudo'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
 import { ESTILO_TARJETA } from '../../ui/marmol'
+import { Repeticion } from './Repeticion'
+
+const EscenaDeEmblema = lazy(() => import('./EscenaDeEmblema'))
+
+/** (V111h §9) Al tocar la maravilla (el Coliseo) se pone su película igual que al volver a verla: sin la espera ni los latidos (desde que estalla) y todo lo demás hasta el final. Se cierra con la cruz. */
+function PeliculaDeLaMaravilla({ id, alCerrar }: { id: string; alCerrar: () => void }): ReactNode {
+  return (
+    <Repeticion alCerrar={alCerrar}>
+      <Suspense fallback={null}>
+        <EscenaDeEmblema id={id} primeraVez={false} onSeguir={alCerrar} />
+      </Suspense>
+    </Repeticion>
+  )
+}
 
 /**
  * (V84; Design «Cierre del día», R1, R1b, R2 y R3) LA PIEZA DEL RESUMEN, UNA SOLA para el del DÍA (`ResumenDia`) y el del VIAJE (`ResumenViaje`): cambia lo que cuenta cada uno, no cómo se ve.
@@ -37,6 +51,8 @@ export interface Miniatura {
   hoyEn?: string
   /** Con ficha que abrir (resumen del viaje): se pinta como botón. Sin ella, una tarjeta para mirar (nunca un botón que no hace nada). */
   alTocar?: () => void
+  /** (V111h §9) El id de un emblema con película (el Coliseo): al tocarlo se pone su película, desde que estalla. */
+  pelicula?: string
   datos?: Record<string, string>
 }
 
@@ -139,6 +155,7 @@ export function cuantasCaben(total: number, ancho: number, lado = 56, hueco = 8)
 
 /** Una fila de miniaturas que se desliza hacia un lado (todas se ven, sin «+N» que esconda nada). */
 function FilaDeMiniaturas({ items }: { items: Miniatura[] }): ReactNode {
+  const [verPelicula, setVerPelicula] = useState<string | null>(null)
   return (
     <div data-miniaturas-fila style={{ display: 'flex', alignItems: 'flex-start', gap: 10, overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', minHeight: LADO, paddingTop: 6, margin: '0 -12px 0 0', paddingRight: 12 }}>
       {items.map((m) => {
@@ -157,8 +174,9 @@ function FilaDeMiniaturas({ items }: { items: Miniatura[] }): ReactNode {
           </>
         )
         const caja: CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, minWidth: LADO, maxWidth: 112, flex: 'none' }
-        return m.alTocar ? (
-          <button key={m.clave} type="button" data-miniatura {...m.datos} onClick={m.alTocar} style={{ ...caja, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
+        const alTocar = m.alTocar ?? (m.pelicula ? () => setVerPelicula(m.pelicula ?? null) : undefined)
+        return alTocar ? (
+          <button key={m.clave} type="button" data-miniatura {...m.datos} onClick={alTocar} style={{ ...caja, border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit' }}>
             {cuerpo}
           </button>
         ) : (
@@ -167,6 +185,7 @@ function FilaDeMiniaturas({ items }: { items: Miniatura[] }): ReactNode {
           </span>
         )
       })}
+      {verPelicula && <PeliculaDeLaMaravilla id={verPelicula} alCerrar={() => setVerPelicula(null)} />}
     </div>
   )
 }
@@ -282,12 +301,13 @@ function Titulo({ texto }: { texto: string }): ReactNode {
 
 /** (V110c) Una fila de la lista de lo ganado, con la forma de su tipo (Design A y C). */
 function BloqueDeFila({ f, i }: { f: FilaDeResumen; i: number }): ReactNode {
+  const [verPelicula, setVerPelicula] = useState<string | null>(null)
   const aparece: CSSProperties = { animation: `moUp .5s ${(0.2 + i * 0.08).toFixed(2)}s ease both` }
   if (f.clave === 'maravilla') {
     return (
       <div data-fila-resumen={f.clave} style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 'none', ...aparece }}>
         {f.items.map((m) => (
-          <div key={m.clave} data-miniatura data-bloque-maravilla {...m.datos} style={{ position: 'relative', overflow: 'hidden', borderRadius: 28, background: 'radial-gradient(120% 90% at 50% 0%,#2A3150 0%,#161B30 60%,#0E1222 100%)', boxShadow: '0 20px 30px -22px rgba(14,18,34,.95), inset 0 0 0 1.5px rgba(243,213,154,.32)', padding: '16px 16px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+          <div key={m.clave} data-miniatura data-bloque-maravilla {...m.datos} {...(m.pelicula ? { role: 'button', tabIndex: 0, 'data-abre-pelicula': m.pelicula, onClick: () => setVerPelicula(m.pelicula ?? null), onKeyDown: (e: TeclaDeReact) => { if (e.key === 'Enter' || e.key === ' ') setVerPelicula(m.pelicula ?? null) } } : {})} style={{ cursor: m.pelicula ? 'pointer' : undefined, position: 'relative', overflow: 'hidden', borderRadius: 28, background: 'radial-gradient(120% 90% at 50% 0%,#2A3150 0%,#161B30 60%,#0E1222 100%)', boxShadow: '0 20px 30px -22px rgba(14,18,34,.95), inset 0 0 0 1.5px rgba(243,213,154,.32)', padding: '16px 16px 18px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
             {[[14, 20], [84, 14], [24, 64], [80, 60], [8, 42], [92, 40]].map(([x, y], k) => (
               <span key={k} aria-hidden="true" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: k % 2 ? 3 : 2, height: k % 2 ? 3 : 2, borderRadius: '50%', background: '#FFF1C8', boxShadow: '0 0 6px 1px rgba(255,241,200,.7)', opacity: 0.7 }} />
             ))}
@@ -296,6 +316,7 @@ function BloqueDeFila({ f, i }: { f: FilaDeResumen; i: number }): ReactNode {
             <span style={{ position: 'relative', font: `400 30px/1 ${SERIF}`, color: '#FFFDF8' }}>{m.pie}</span>
           </div>
         ))}
+        {verPelicula && <PeliculaDeLaMaravilla id={verPelicula} alCerrar={() => setVerPelicula(null)} />}
       </div>
     )
   }

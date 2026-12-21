@@ -6,6 +6,7 @@ import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { datosDePrueba, estadoGuardado, marcarAnimacionVista, pedirEstado, type EstadoLogros } from './api'
 import { PantallaDeMomento } from './pantallas'
+import { sinSonidoDeEmblema } from '../../../lib/sonidos/emblemasConPelicula'
 import { animacionDeLaPantalla, clavesDe, destinoDelVuelo, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from './plan'
 import { volar, type DestinoVuelo } from './vuelo'
 import { useMomentosUI } from './useMomentosUI'
@@ -47,8 +48,11 @@ export default function Reproductor({ momentos, exp: _exp = null, soloTipo, onTe
     const so = sonidoDeLaPantalla(p)
     // (P2a) En el estudio de sonidos, el visor ya hace sonar lo de la animación al empezarla (`__estudioYaSuena`): la primera pantalla no lo pide otra vez (el estallido del emblema se programaba el doble).
     if (i === 0 && ((window as unknown as { __estudioYaSuena?: string[] }).__estudioYaSuena ?? []).includes(so)) return
-    void sonar(so, { animacion: animacionDeLaPantalla(p) ?? undefined })
-    vibrar(so)
+    // (V111h §7) El emblema de Roma suena con el .mp3 de su película, no con el del estudio.
+    if (!sinSonidoDeEmblema(so, p.momentos)) {
+      void sonar(so, { animacion: animacionDeLaPantalla(p) ?? undefined })
+      vibrar(so)
+    }
     // (V29) Los archivos de la pantalla siguiente, listos antes de que llegue (V40: con lo de Eric para esa animación).
     const sig = pantallas[i + 1]
     if (sig) prepararSonido(sonidoDeLaPantalla(sig), { animacion: animacionDeLaPantalla(sig) ?? undefined })

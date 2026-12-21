@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import './momentos.css'
 import { TIEMPOS_DE_EMBLEMA } from '../../../lib/sonidos/tiempos'
+import { tienePelicula } from './peliculas/peliculas'
 
 /**
  * LA ESCENA DE UN EMBLEMA (Tanda 8B). Es lo que sale al descubrirlo y lo que se repite al tocar un emblema guardado (la 8c lo usa así):
@@ -23,7 +24,8 @@ export interface PropsEscena {
   onSaltarTodo?: (() => void) | null
 }
 
-const Pelicula = lazy(() => import('./escenas/coliseo'))
+// (V111h) Las 14 películas de los emblemas de Roma (la del Coliseo también): un solo archivo, y cada película se baja al abrirla. Las escenas de antes (`escenas/*.tsx`) ya no se abren para Roma.
+const PeliculaDeRoma = lazy(() => import('./escenas/PeliculaDeEmblema'))
 const Cine = lazy(() => import('./escenas/cine'))
 const CineLanza = lazy(() => import('./escenas/cineLanza'))
 
@@ -92,7 +94,8 @@ function Suspense3({ frase, alTerminar }: { frase: string; alTerminar: () => voi
   )
 }
 
-export function EscenaDeEmblema(props: PropsEscena): ReactNode {
+/** Las escenas de antes (Pompeya y Lanzarote): con su espera de siempre. */
+function EscenaConEspera(props: PropsEscena): ReactNode {
   const { id, primeraVez = false, frase = null } = props
   const sinMov = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
   const conSuspense = primeraVez && Boolean(frase) && !sinMov && !ESCENAS_LANZAROTE.includes(id)
@@ -100,9 +103,22 @@ export function EscenaDeEmblema(props: PropsEscena): ReactNode {
   if (espera && frase) return <Suspense3 frase={frase} alTerminar={() => setEspera(false)} />
   return (
     <Suspense fallback={<Negro />}>
-      {id === 'coliseo' ? <Pelicula nombre={props.nombre} linea={props.linea} onSeguir={props.onSeguir} onSaltarTodo={props.onSaltarTodo} /> : <Escena {...props} />}
+      <Escena {...props} />
     </Suspense>
   )
+}
+
+export function EscenaDeEmblema(props: PropsEscena): ReactNode {
+  const { id, primeraVez = false, frase = null } = props
+  // (V111h) Roma: la película trae su propia espera (latidos en el .mp3) y la frase de suspense sale ENCIMA de ella; la app no pone la suya.
+  if (tienePelicula(id)) {
+    return (
+      <Suspense fallback={<Negro />}>
+        <PeliculaDeRoma id={id} primeraVez={primeraVez} frase={frase} nombre={props.nombre} linea={props.linea} onSeguir={props.onSeguir} onSaltarTodo={props.onSaltarTodo} />
+      </Suspense>
+    )
+  }
+  return <EscenaConEspera {...props} />
 }
 
 export default EscenaDeEmblema

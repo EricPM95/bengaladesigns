@@ -19,6 +19,7 @@ import { cortar, estudioActual, finSonoroDe, fijarInicioDeLaAnimacion, iniciarPa
 import { animacionDe, SONIDOS_EFIMEROS } from './sonidos/animacionDe'
 import { DURACION as DURACION_APERTURA } from '../../shared/marca/aperturaJutrip.js'
 import { cargarEstudioDeEric, esperaDe, prepararEstudioDeEric } from './sonidos/estudioDeEric'
+import { sinSonidoDeEmblema } from './sonidos/emblemasConPelicula'
 
 const CLAVE_SONIDO = 'trazo:sonido'
 
@@ -334,6 +335,8 @@ export function reproducirMomentos(tipos: string[], momentos: { tipo?: string; g
     const g = String(momentos.find((m) => m.tipo === 'sello')?.grado ?? '')
     if (['bronce', 'plata', 'oro', 'diamante'].includes(g)) s = `medalla_${g}`
   }
+  // (V111h §7) Los 14 emblemas de Roma suenan con el .mp3 de SU película: no suena además el del emblema del estudio.
+  if (sinSonidoDeEmblema(s, momentos)) return
   void sonar(s, { animacion: animacionDe(s, momentos) ?? undefined })
   vibrar(s)
 }

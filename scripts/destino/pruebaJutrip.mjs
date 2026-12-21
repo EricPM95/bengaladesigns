@@ -335,9 +335,11 @@ console.log('4. Los 14 emblemas')
     debe(abierta, 'pelicula', `${id}: la película se abre`)
     // Un toque salta a la revelación: el emblema, su nombre, su línea y [Seguir].
     await app.evaluar("document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]')?.click()")
+    // (V111h) El toque lleva la película a «nace la luz»; los textos y [Seguir] salen unos segundos después: se espera a que salgan.
+    for (let i = 0; i < 40 && !(await app.evaluar("Boolean(document.querySelector('[data-textos-del-emblema]'))")); i++) await app.esp(500)
     await app.esp(1500)
     const t = await app.evaluar("document.querySelector('[role=dialog][aria-label^=\"Emblema:\"]')?.innerText ?? ''")
-    debe(t.includes(nombre) && /Seguir/.test(t) && /Roma/.test(t), 'pelicula', `${id}: tras tocar sale «${nombre}», el lugar y [Seguir]`)
+    debe(t.includes(nombre) && /Seguir/.test(t) && /Roma/.test(t), 'pelicula', `${id}: tras tocar sale «${nombre}», el lugar y [Seguir]${t.includes(nombre) && /Seguir/.test(t) && /Roma/.test(t) ? '' : ' (vi: ' + t.replace(/\n/g, ' | ').slice(0, 160) + ')'}`)
     await app.evaluar("(() => { const b = Array.from(document.querySelectorAll('[role=dialog] button')).find((x) => /^Seguir$/.test((x.textContent || '').trim())); b?.click(); return true })()")
     await app.esp(1200)
     app.cerrar()

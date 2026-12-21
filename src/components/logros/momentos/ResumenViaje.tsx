@@ -1,3 +1,4 @@
+import { tienePelicula } from './peliculas/peliculas'
 import { datosDeLaMedalla, kmAPieDelViaje, tituloDelViaje } from './datosDeResumen'
 import { DibujoDeEmblema, DibujoDeMaravilla } from './DibujoDeEmblema'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
@@ -267,12 +268,12 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         n: d.emblemas.length + maravillas.length,
         etiqueta: 'Emblemas',
         items: [
-          ...maravillas.map((m, i) => ({ clave: `em-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={LADO} />, pie: m.nombre, datos: { 'data-maravilla-en-emblemas': m.clave } })),
+          ...maravillas.map((m, i) => ({ clave: `em-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={LADO} />, pie: m.nombre, datos: { 'data-maravilla-en-emblemas': m.clave }, pelicula: tienePelicula(m.ref ?? 'coliseo') ? (m.ref ?? 'coliseo') : undefined })),
           ...d.emblemas.map((e) => ({ clave: `e-${e.id}`, dibujo: <DibujoDeEmblema id={e.id} lanza={lanza} tam={LADO} />, pie: e.nombre, datos: { 'data-emblema-del-resumen': e.id } })),
         ],
       })
     if (maravillas.length > 0)
-      filas.push({ clave: 'maravilla', n: maravillas.length, etiqueta: fila('maravilla', maravillas.length), items: maravillas.map((m, i) => ({ clave: `m-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={150} />, pie: m.nombre, datos: { 'data-logro-del-viaje': 'maravilla' } })) })
+      filas.push({ clave: 'maravilla', n: maravillas.length, etiqueta: fila('maravilla', maravillas.length), items: maravillas.map((m, i) => ({ clave: `m-${m.clave}`, dibujo: <DibujoDeMaravilla id={m.ref ?? 'coliseo'} n={Number(m.escalon ?? i + 1)} tam={150} />, pie: m.nombre, datos: { 'data-logro-del-viaje': 'maravilla' }, pelicula: tienePelicula(m.ref ?? 'coliseo') ? (m.ref ?? 'coliseo') : undefined })) })
     // (V95a, V110c) Los Dorados de este viaje: UNA tarjeta («4 de 5 escudos») y, si se completó, la colección oculta.
     if ((d.dorados ?? []).length > 0) {
       const total = estado.dorados?.total ?? 5

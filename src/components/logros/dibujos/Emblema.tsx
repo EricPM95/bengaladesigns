@@ -10,6 +10,7 @@ import { IC } from './iconos'
 import './dibujos.css'
 import './Emblema.css'
 import { EmblemaLanzaDibujo, esEmblemaDeLanzarote } from './EmblemaLanza'
+import { EmblemaDeCristal } from './cristal/cristal'
 
 const HEX = 'polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)'
 const OCT = 'polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)'
@@ -72,6 +73,8 @@ function EmblemaRomaDibujo({ id, animado = false, silueta = false, tam = 120, fe
   const c = EMB[id]
   const u = useId().replace(/:/g, '')
   if (!c) return <span style={{ display: 'inline-block', width: tam, height: tam }} />
+  // (V111h §8) Los 14 emblemas de Roma, en su versión de cristal (la misma forma y el mismo movimiento); la silueta del «?» sigue con la de siempre.
+  if (!silueta) return <EmblemaDeCristal id={id} tam={tam} animado={animado} fecha={fecha} />
   const k = c.k
   const s = { s1: `${(1.4 + k * 0.25).toFixed(2)}s`, s2: `${(3.1 + k * 0.25).toFixed(2)}s`, s3: `${(1.65 + k * 0.25).toFixed(2)}s`, s4: `${(1.9 + k * 0.25).toFixed(2)}s`, s5: `${(4.9 + k * 0.25).toFixed(2)}s` }
   const ink = c.rim && c.rim !== GOLD && !c.rim.includes('gradient') ? c.rim : 'oklch(0.88 0.08 85)'

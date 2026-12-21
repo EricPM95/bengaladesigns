@@ -1,3 +1,4 @@
+import { tienePelicula } from './peliculas/peliculas'
 import { fechaLarga, cifrasDelDia, datosDeLaMedalla, fraseDeMananaDelResumen } from './datosDeResumen'
 import { DibujoDeEmblema, DibujoDeMaravilla } from './DibujoDeEmblema'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -180,12 +181,12 @@ export function ResumenDia({ ganado, estado: estadoInicial, alCerrar, primeraVez
     if (k === 'emblema')
       // (V110c) La maravilla también va con los emblemas, con su dibujo; los emblemas ocultos, sobre su tarjeta clara.
       return [
-        ...ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `em-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={LADO} />, pie: g.nombre ?? humanizar(g.escalon), datos: { 'data-maravilla-en-emblemas': g.escalon } })),
+        ...ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `em-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={LADO} />, pie: g.nombre ?? humanizar(g.escalon), datos: { 'data-maravilla-en-emblemas': g.escalon }, pelicula: tienePelicula(g.escalon) ? g.escalon : undefined })),
         ...ganados
           .filter((x) => x.logro === 'emblema')
           .map((g) => ({ clave: `e-${g.escalon}`, dibujo: <DibujoDeEmblema id={g.escalon} lanza={lanza} tam={LADO} />, pie: estado?.secretos.encontrados_lista.find((e) => e.id === g.escalon)?.nombre })),
       ]
-    if (k === 'maravilla') return ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `m-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={150} />, pie: g.nombre ?? humanizar(g.escalon) }))
+    if (k === 'maravilla') return ganados.filter((x) => x.logro === 'maravilla').map((g, i) => ({ clave: `m-${g.escalon}`, dibujo: <DibujoDeMaravilla id={g.escalon} n={totalDe(g, 'maravilla', i)} tam={150} />, pie: g.nombre ?? humanizar(g.escalon), pelicula: tienePelicula(g.escalon) ? g.escalon : undefined }))
     // (V95a) Si se completó la colección oculta de los Dorados, su símbolo. (Los Dorados sueltos van en UNA tarjeta, «3 de 5 escudos»: `doradosDeLaFila`.)
     if (k === 'coleccion_dorados') return ganados.filter((x) => x.logro === 'coleccion_dorados').map((g) => ({ clave: `cd-${g.escalon}`, dibujo: <Insignia coleccion={`dorados_${g.escalon}`} completa tam={LADO} />, pie: g.nombre }))
     if (k === 'patrimonio') return ganados.filter((x) => x.logro === 'patrimonio').map((g) => ({ clave: `pt-${g.escalon}`, dibujo: <Chapa logro="patrimonios" escalon={totalDe(g, 'patrimonio', 0)} tam={LADO} igual />, pie: g.nombre ?? humanizar(g.escalon) }))

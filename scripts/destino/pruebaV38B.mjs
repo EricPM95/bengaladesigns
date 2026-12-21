@@ -283,7 +283,8 @@ try {
   debe(titulo === 'Emblema de Roma', 'emblemas', `la tarjeta abierta se llama «Emblema de Roma» (${titulo})`)
   debe(await adm.evaluar("Boolean(document.querySelector('[data-otras-escenas=\"roma\"] [data-ver-escena=\"fontana_de_trevi\"]'))"), 'emblemas', 'dentro de la tarjeta hay «Ver otra escena» con la Fontana de Trevi')
   await toque(adm, '[data-ver-escena="fontana_de_trevi"]')
-  const verFontana = await esperar(adm, `/Fontana/i.test(${IFR}.contentDocument.body.innerText) || /Fontana/i.test(${IFR}.contentDocument.querySelector('[role=dialog]')?.getAttribute('aria-label') ?? '')`, 80)
+  // (V111h) la película de Roma enseña el nombre del sitio al llegar a los textos (a los ~31 s), no desde el primer momento: se espera hasta 55 s.
+  const verFontana = await esperar(adm, `/Fontana/i.test(${IFR}.contentDocument.body.innerText) || /Fontana/i.test(${IFR}.contentDocument.querySelector('[role=dialog]')?.getAttribute('aria-label') ?? '')`, 220)
   debe(verFontana, 'emblemas', 'el marco enseña la escena de la Fontana de Trevi')
   debe((await adm.evaluar("document.querySelector('[data-tarjeta-abierta]')?.getAttribute('data-tarjeta-abierta')")) === 'emblema', 'emblemas', 'y sigue siendo la misma tarjeta (lo que se guarde vale para todo el destino, sin guardar aparte)')
   await adm.esp(9500)

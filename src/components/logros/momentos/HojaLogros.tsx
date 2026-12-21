@@ -79,7 +79,7 @@ export default function HojaLogros(): ReactNode {
   useEffect(() => {
     if (!escena) return
     const destino = escenaTexto ? 'lanzarote' : undefined
-    sonarAlVolverAVer('emblema', animacionDe('emblema', [{ tipo: 'emblema', id: escena, destino }]))
+    sonarAlVolverAVer('emblema', animacionDe('emblema', [{ tipo: 'emblema', id: escena, destino }]), [{ tipo: 'emblema', id: escena }])
   }, [escena, escenaTexto])
   // (V25) Si lo de logros no llega (falla o tarda), la hoja no se queda en el esqueleto para siempre: a los 10 s dice «No se ha podido cargar, vuelve a probar» con [Reintentar] y sigue funcionando con lo que tenga.
   const [intento, setIntento] = useState(0)

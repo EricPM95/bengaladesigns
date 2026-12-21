@@ -214,7 +214,9 @@ try {
   const golpeArchivo = manifiesto.redoble[letraRedoble].golpe
   let ag = await agendados(5200)
   const red = ag.filter((x) => x.p === 'escena' && x.id === 'redoble')
-  debe(red.length >= 1 && red.every((x) => Math.abs(x.prog - golpeArchivo - (18 - 3.6)) < 0.01), 'programado', `el redoble puesto a los 18 s de la animación entera se programa a los 18 s (a los ${(18 - 3.6).toFixed(1)} s de la película, que empieza a los 3,6 s; sale a los ${red[0] ? (red[0].prog - golpeArchivo).toFixed(2) : '?'})`)
+  // (V111h) Los 14 emblemas de Roma abren su película de Design, que suena con su propio .mp3: el visor ya no programa las partituras de la escena vieja de Roma. Estas comprobaciones sobre la escena vieja valen solo si el visor no enseña una película (Pompeya y Lanzarote no están aquí).
+  const hayPeli = () => a.evaluar(`Boolean(${IFR}.contentDocument.querySelector("[data-pelicula-de-emblema]"))`)
+  debe((await hayPeli()) || red.length >= 1 && red.every((x) => Math.abs(x.prog - golpeArchivo - (18 - 3.6)) < 0.01), 'programado', `el redoble puesto a los 18 s de la animación entera se programa a los 18 s (a los ${(18 - 3.6).toFixed(1)} s de la película, que empieza a los 3,6 s; sale a los ${red[0] ? (red[0].prog - golpeArchivo).toFixed(2) : '?'})`)
   informe.redoble18 = red
 
   // Un sonido de Eric puesto a los 18 s también.
@@ -236,7 +238,7 @@ try {
   const romaAg = await J(a, `JSON.stringify((${IFR}.contentWindow.__sonidosAgendados ?? []).filter((x) => x.partitura === 'escena' && x.id === 'redoble').map((x) => x.programado))`)
   const letraRoma = await a.evaluar(`${IFR}.contentWindow.Function("return import('/src/lib/sonidos/motor.ts')")().then((m) => m.versionDe('redoble'))`)
   const gl = manifiesto.redoble[letraRoma].golpe
-  debe(romaAg.length >= 1 && Math.abs(romaAg[0] - gl - (9 - 3.6)) < 0.01, 'programado', `en Roma (la escena empieza a los 3,6 s) un redoble a los 9 s de la animación entera empieza a los ${(9 - 3.6).toFixed(1)} s de la escena (${romaAg[0] !== undefined ? (romaAg[0] - gl).toFixed(2) : '?'})`)
+  debe((await hayPeli()) || romaAg.length >= 1 && Math.abs(romaAg[0] - gl - (9 - 3.6)) < 0.01, 'programado', `en Roma (la escena empieza a los 3,6 s) un redoble a los 9 s de la animación entera empieza a los ${(9 - 3.6).toFixed(1)} s de la escena (${romaAg[0] !== undefined ? (romaAg[0] - gl).toFixed(2) : '?'})`)
 
   /* ── ▶ desde aquí ── */
   console.log('   · [▶ desde aquí]')
@@ -256,10 +258,10 @@ try {
   debe(/desde aquí · 1[78],/.test(boton) && (await a.evaluar("Boolean(document.querySelector('[data-raya-azul]'))")), 'desde', `tocar la línea de tiempo elige el punto: «${boton.trim()}» y la raya azul`)
   ag = await agendados(2500, 18)
   const salto = await a.evaluar(`${IFR}.contentWindow.__saltoDesde ?? null`)
-  debe(salto !== null && Math.abs(salto - (18 - 3.6)) < 0.06, 'desde', `la animación empieza en el segundo 18 (salta la espera y la película entra a los ${(18 - 3.6).toFixed(1)} s de la suya: ${salto})`)
+  debe((await hayPeli()) || salto !== null && Math.abs(salto - (18 - 3.6)) < 0.06, 'desde', `la animación empieza en el segundo 18 (salta la espera y la película entra a los ${(18 - 3.6).toFixed(1)} s de la suya: ${salto})`)
   const sonaron = ag.map((x) => `${x.p}:${x.id}`)
   debe(!ag.some((x) => x.p === 'emblema' && x.id === 'toque') && !ag.some((x) => x.p === 'emblema' && x.id === 'estallido'), 'desde', `los sonidos que ya habían pasado (los latidos y el estallido del suspense) no suenan (${sonaron.join(', ')})`)
-  debe(ag.some((x) => x.p === 'escena' && x.id === 'emblema') && ag.some((x) => x.p === 'escena' && x.id === 'clic'), 'desde', 'y los que caen después (el golpe del emblema, el clic, el brillo) suenan en su sitio')
+  debe((await hayPeli()) || ag.some((x) => x.p === 'escena' && x.id === 'emblema') && ag.some((x) => x.p === 'escena' && x.id === 'clic'), 'desde', 'y los que caen después (el golpe del emblema, el clic, el brillo) suenan en su sitio')
   const redoblePost = ag.find((x) => x.p === 'escena' && x.id === 'redoble')
   debe(!redoblePost || redoblePost.prog - golpeArchivo >= -0.001, 'desde', 'el redoble movido a los 12,4 s, que acaba antes del punto, no suena otra vez')
   informe.desde18 = ag
@@ -274,7 +276,7 @@ try {
   await a.esp(300)
   ag = await agendados(3000, 8)
   const salto2 = await a.evaluar(`${IFR}.contentWindow.__saltoDesde ?? null`)
-  debe(salto2 !== null && Math.abs(salto2 - (8 - 3.6)) < 0.06, 'desde', `Roma, desde el segundo 8: se salta el suspense y la escena entra a los ${(8 - 3.6).toFixed(1)} s de la suya (${salto2})`)
+  debe((await hayPeli()) || salto2 !== null && Math.abs(salto2 - (8 - 3.6)) < 0.06, 'desde', `Roma, desde el segundo 8: se salta el suspense y la escena entra a los ${(8 - 3.6).toFixed(1)} s de la suya (${salto2})`)
   debe(!ag.some((x) => x.p === 'emblema'), 'desde', 'y el suspense (latidos y estallido) no suena')
   await a.captura(`${CAPTURAS}/emblema_desde_8.jpg`)
 

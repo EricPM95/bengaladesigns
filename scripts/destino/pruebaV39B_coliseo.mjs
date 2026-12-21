@@ -45,8 +45,9 @@ const G = await cargar('src/lib/sonidos/estudioGuardado.ts')
 const T = await cargar('src/lib/sonidos/tiempos.ts')
 {
   const esc = sinComentarios(leer('src/components/logros/momentos/EscenaDeEmblema.tsx'))
-  debe(/const conSuspense = primeraVez && Boolean\(frase\) && !sinMov && !ESCENAS_LANZAROTE\.includes\(id\)/.test(esc) && !/id !== 'coliseo'/.test(esc), 'suspense', 'la espera de los emblemas ya no deja fuera al Coliseo: primera vez, con frase y sin «reducir movimiento»')
-  debe(/id === 'coliseo' \? <Pelicula/.test(esc), 'suspense', 'y después de la espera entra su película')
+  // (V111h) Los 14 emblemas de Roma, el Coliseo también, son películas de Design con su propia espera (latidos en su .mp3): la espera de la app (Suspense3) ya no se les pone. Pompeya y Lanzarote conservan la suya.
+  debe(/tienePelicula\(id\)/.test(esc) && /<PeliculaDeRoma id=\{id\}/.test(esc) && !/<Pelicula nombre/.test(esc), 'suspense', 'V111h: el Coliseo (y los otros 13 de Roma) abren su película, que trae su espera; la espera de la app queda para Pompeya')
+  debe(/const conSuspense = primeraVez && Boolean\(frase\) && !sinMov && !ESCENAS_LANZAROTE\.includes\(id\)/.test(esc), 'suspense', 'Pompeya sigue con su espera: primera vez, con frase y sin «reducir movimiento»')
   const col = sinComentarios(leer('src/components/logros/momentos/escenas/coliseo.tsx'))
   debe(!/ecIRing|ecIPhrase|ecICore|Suspense3|data-suspense/.test(col), 'dos_suspenses', 'la película del Coliseo no lleva dentro ningún suspense propio (sus frases «Casi 2.000 años esperándote…» son su guion): no hay dos esperas seguidas')
   const l = E.lineaDeTiempo(E.animacionDe('emblema_maravilla'))
@@ -110,6 +111,12 @@ console.log('2. Lo guardado del Coliseo sigue cayendo en el mismo fotograma de l
 }
 
 /* ───────── 3. La pantalla ───────── */
+// (V111h) La pantalla del Coliseo ya no es la de la V39B (espera de la app + película de 28,6 s): ahora es la película de Design con su espera. La cubre pruebaV111h (primera vez, volver a verla, [Saltar], reducir movimiento, resumen).
+if (process.env.V39B_PANTALLA_VIEJA !== '1') {
+  console.log('3. (V111h) La pantalla del Coliseo la cubre pruebaV111h; esta parte vieja ya no se pasa')
+  console.log(`\nPrueba de la Tanda V39B (Coliseo): ${comprobaciones} comprobaciones · ${fallos.length} fallos · pantalla: sustituida por pruebaV111h`)
+  process.exit(fallos.length ? 1 : 0)
+}
 if (!(await fetch(APP).then((r) => r.ok).catch(() => false))) {
   console.log('3. (SIN VITE: la parte de la pantalla NO SE HA VERIFICADO)')
   console.log(`\nPrueba de la Tanda V39B (Coliseo): ${comprobaciones} comprobaciones · ${fallos.length} fallos · PANTALLA SIN VERIFICAR`)

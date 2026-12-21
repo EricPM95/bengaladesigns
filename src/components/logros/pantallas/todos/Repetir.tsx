@@ -14,7 +14,7 @@ import { sonarAlVolverAVer } from '../../momentos/sonarAlVolverAVer'
 export default function Repetir({ momento, alCerrar }: { momento: Momento; alCerrar: () => void }): ReactNode {
   const pantalla = planificar([momento])[0]
   useEffect(() => {
-    if (pantalla) sonarAlVolverAVer(sonidoDeLaPantalla(pantalla), animacionDeLaPantalla(pantalla))
+    if (pantalla) sonarAlVolverAVer(sonidoDeLaPantalla(pantalla), animacionDeLaPantalla(pantalla), pantalla.momentos)
     // Solo al abrirse.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
