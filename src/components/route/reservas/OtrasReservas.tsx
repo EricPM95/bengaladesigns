@@ -238,7 +238,7 @@ function BloqueDeUnTipo({ route, tipo, reservas, abierto, onAbrir, onToggle }: {
   return (
     <BloqueShell bloque={`extra-${tipo}`} className="p-3.5">
       <div onClick={onToggle} data-cabecera-bloque data-cabecera-extra={tipo} className="flex cursor-pointer items-center gap-3.5 px-0.5">
-        <IconoBloque nombre={iconoDelTipo(tipo)} />
+        <IconoBloque nombre={iconoDelTipo(tipo)} hecho />
         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <span data-titulo-bloque style={tituloBloqueStyle}>
             {nombreDelBloqueExtra(tipo)}

@@ -6,7 +6,7 @@ import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { cambiarConDeshacer, quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
-import { estanciasDelViaje, nochesTexto, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
+import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro, CajaDeDato, FilaIcono, ParaQuienDesign, RejillaDeDatos } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
@@ -263,21 +263,6 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const gestionaAdmin = g.gente.length >= 2
   // (V109b §3) Las fechas en formato corto, que siempre cabe: «21 → 24 dic», nunca cortado con «…».
   const fechas = fechasCortas(a.entrada, a.salida)
-  const franja = fechas || a.noches > 0 ? (
-    <>
-      {fechas && (
-        <span data-alojamiento-franja className="inline-flex h-[40px] items-center gap-1.5 whitespace-nowrap rounded-[11px] px-[10px]" style={{ background: '#FBF1DC', border: '1px solid rgba(181,138,46,.55)', color: '#4A3510', font: "400 22px/1 'Instrument Serif',serif" }}>
-          <Icono nombre="dias" size={15} style={{ color: '#B58A2E' }} />
-          {fechas}
-        </span>
-      )}
-      {a.noches > 0 && (
-        <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-3 py-[7px]" style={{ background: '#1C2230', color: '#F3D88F', font: "600 14px 'Geist'" }}>
-          {nochesTexto(a.noches)}
-        </span>
-      )}
-    </>
-  ) : null
 
   return (
     <ReservaDelAlojamiento puerta={puerta} hotel={hotel ?? { name: '', precio: null }} segmentDayId={clave} nombreMostrado={nombreHotel} conPase={pago} direccionDelViaje={esExtra ? null : direccionDelViaje} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>
@@ -295,7 +280,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            franja={franja}
+            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: 'Dirección, horarios y tu reserva' }}
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}

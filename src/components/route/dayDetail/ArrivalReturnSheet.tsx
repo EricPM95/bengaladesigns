@@ -25,6 +25,7 @@ import { ModeIcon } from './ArrivalReturnBar'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { Icono } from '../../ui/Icono'
 import { BOTON_CLARO } from '../../ui/botonesOro'
+import { AZUL_NOCHE, ORO_SOBRE_NOCHE } from '../../ui/marmol'
 import { FichaConsejo, LineaDeMetro, TARJETA_DE_FICHA } from './FichaPiezas'
 import { isCivitatisUrl } from '../../../../shared/affiliate/civitatis.js'
 
@@ -274,7 +275,7 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={title} data-llegada-pantalla={kind} className="fixed inset-0 z-50 flex flex-col overflow-hidden" style={{ background: '#F5EDE0' }}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={title} data-llegada-pantalla={kind} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
           {/* (V104c §1, Design «Llegada a Roma» B y C) PANTALLA COMPLETA y SIN mapa: la cabecera con la cruz a la derecha, la reserva en su cuadro de rayas y las pestañas. */}
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-lg space-y-5 px-4 pb-10" style={{ paddingTop: 'max(18px, env(safe-area-inset-top))' }}>
@@ -296,12 +297,12 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
                 </div>
                 {/* (Tanda 10G: guardar el vuelo o el tren es GRATIS: la fila «+ Añadir vuelo» / «Editar» sale en las dos versiones.) */}
                 {mode !== 'coche' && (
-                  <div className="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5" style={{ border: '1.5px dashed rgba(28,34,48,.22)', background: 'rgba(255,253,248,.6)' }} data-llegada-reserva>
+                  <div className="flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5" style={{ border: '1.5px dashed rgba(181,138,46,.5)', background: '#FFFFFF' }} data-llegada-reserva>
                     {/* Los datos se cortan si no caben; la hora clave, nunca. */}
                     <p className="flex min-w-0 items-center gap-1.5 font-mono text-[11.5px] font-medium uppercase tracking-[.1em] text-text/65 max-[479px]:text-[11px] max-[479px]:tracking-[.04em]">
                       <span className="min-w-0 truncate">{bookingLine ?? `Sin ${BOOKING_NAME[mode].toLowerCase()} añadido`}</span>
                     </p>
-                    <button type="button" onClick={onEditBooking} className="zona-toque h-9 shrink-0 whitespace-nowrap rounded-full border-0 px-4 text-[13.5px] font-bold text-white" style={{ background: '#1C5A96' }}>
+                    <button type="button" onClick={onEditBooking} data-llegada-editar className="zona-toque h-9 shrink-0 whitespace-nowrap rounded-full border-0 px-4 text-[13.5px] font-bold" style={{ background: AZUL_NOCHE, color: ORO_SOBRE_NOCHE }}>
                       {time ? 'Editar' : `+ ${ADD_LABEL[mode]}`}
                     </button>
                   </div>

@@ -47,7 +47,7 @@ export const AVISO_PASE_TEXTOS: Record<string, TextoAviso> = {
   },
   vuelo: {
     linea1: '',
-    linea2: 'Con el {pase}, adaptamos tu primer y tu último día a tus vuelos.',
+    linea2: 'Con el {pase} adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje.',
   },
   logros: {
     linea1: '',

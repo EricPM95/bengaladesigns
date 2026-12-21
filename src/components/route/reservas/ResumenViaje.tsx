@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { GR, INK } from './BloqueReservas'
+import { INK } from './BloqueReservas'
 import type { BloqueReservasId } from '../../../store/useReservasFocusStore'
 
 export interface FichaResumen {
@@ -25,7 +25,6 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
   // (V58 §2) «3 de 8 reservas listas»: cada cosa que se reserva cuenta una (llegada y vuelta, alojamiento, coche, CADA entrada, cada excursión, seguro, eSIM): el total es lo que enseñan las fichas y los bloques de debajo.
   const listas = fichas.reduce((n, ficha) => n + (ficha.cuenta ? ficha.cuenta.hechas : ficha.hecho ? 1 : 0), 0)
   const total = fichas.reduce((n, ficha) => n + (ficha.cuenta ? ficha.cuenta.total : 1), 0)
-  const todas = listas === total
   // (V81, 1) Las fichas, en COLUMNAS IGUALES: 3 si el nombre más largo cabe entero en una línea con 3 columnas; si no, 2. Una rejilla que se adapta al ancho (se mide la ficha más ancha y el ancho de la tarjeta; nunca se corta ni se parte un nombre).
   const rejilla = useRef<HTMLDivElement>(null)
   const [columnas, setColumnas] = useState(3)
@@ -35,7 +34,7 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
     const medir = () => {
       const ancho = el.clientWidth
       // (V109a §6) Lo que mide el nombre más largo entero (`scrollWidth` da el natural aunque el nombre esté cortado con «…») más el círculo, el hueco y el relleno de la pastilla.
-      const natural = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-ficha-nombre]')).map((c) => c.scrollWidth + 16 + 6 + 22))
+      const natural = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-ficha-nombre]')).map((c) => c.scrollWidth + 20 + 6 + 22))
       // 3 columnas si caben; si no, 2; si ni así, 1 (la pastilla ocupa la fila entera y, si aún no cabe, corta con «…» dentro). Ninguna pastilla se sale nunca de su caja.
       if (ancho > 0 && natural > 0) setColumnas(natural * 3 + GAP_FICHAS * 2 <= ancho ? 3 : natural * 2 + GAP_FICHAS <= ancho ? 2 : 1)
     }
@@ -45,15 +44,15 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
     return () => o.disconnect()
   }, [fichas])
   return (
-    <div className="flex flex-col gap-2.5 rounded-[20px] bg-[#FFFDF8] px-3.5 pb-[13px] pt-3.5" style={{ border: '1px solid rgba(28,34,48,.07)' }} data-blk="resumen">
-      <span style={{ font: "400 20px/1.1 'Instrument Serif',serif" }}>
-        <em style={{ color: todas ? GR : 'rgb(var(--accent))' }}>
+    <div className="flex flex-col gap-3 rounded-[26px] px-4 pb-4 pt-4" style={{ background: 'var(--tarjeta-fondo)', border: '1px solid var(--tarjeta-borde)', boxShadow: 'var(--tarjeta-sombra)' }} data-blk="resumen">
+      <span style={{ font: "400 28px/1.1 'Instrument Serif',serif" }}>
+        <em style={{ color: '#B58A2E' }}>
           {listas} de {total} {total === 1 ? 'reserva lista' : 'reservas listas'}
         </em>
       </span>
       <div className="flex gap-1" aria-hidden="true">
         {fichas.map((ficha) => (
-          <span key={ficha.id ?? ficha.bloque} className="h-1 flex-1 rounded transition-colors" style={{ background: ficha.hecho ? GR : 'rgba(28,34,48,.1)' }} />
+          <span key={ficha.id ?? ficha.bloque} className="h-1 flex-1 rounded transition-colors" style={{ background: ficha.hecho ? 'var(--dorado-pestana)' : '#EFE6D6' }} />
         ))}
       </div>
       <div ref={rejilla} data-fichas-rejilla data-fichas-columnas={columnas} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }}>
@@ -64,17 +63,18 @@ export function ResumenViaje({ fichas, onFicha }: { fichas: FichaResumen[]; onFi
             onClick={() => onFicha(ficha.bloque, ficha)}
             data-ficha={ficha.bloque}
             data-clave-resumen={ficha.id ?? ficha.bloque}
-            className="zona-toque flex h-8 min-w-0 max-w-full items-center overflow-hidden rounded-full pl-2 pr-3 text-[12.5px] font-medium transition-colors"
+            className="zona-toque flex h-10 min-w-0 max-w-full items-center overflow-hidden rounded-full pl-2.5 pr-3 text-[13.5px] font-medium transition-colors"
             style={{
-              border: `1px solid ${ficha.hecho ? 'oklch(0.55 0.11 150 / .35)' : 'rgba(28,34,48,.12)'}`,
-              background: ficha.hecho ? 'oklch(0.96 0.035 150)' : '#FFFFFF',
-              color: ficha.hecho ? 'oklch(0.38 0.1 150)' : INK,
+              border: `1px solid ${ficha.hecho ? 'rgba(181,138,46,.55)' : 'rgba(181,138,46,.18)'}`,
+              background: ficha.hecho ? '#FFF6DE' : '#FFFFFF',
+              boxShadow: '0 6px 14px -10px rgba(110,80,24,.4)',
+              color: INK,
             }}
           >
             <span data-ficha-contenido className="inline-flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap">
             <span
-              className="h-4 w-4 flex-none rounded-full text-center text-[9px] font-bold leading-[13px] text-white"
-              style={{ background: ficha.hecho ? GR : 'transparent', border: `1.5px solid ${ficha.hecho ? GR : 'rgb(var(--oro))'}` }}
+              className="flex-none rounded-full text-center text-[10px] font-bold text-white"
+              style={{ background: ficha.hecho ? '#B58A2E' : 'transparent', border: '2px solid #D2B67A', width: 20, height: 20, lineHeight: '16px' }}
               aria-hidden="true"
             >
               {ficha.hecho ? '✓' : ''}

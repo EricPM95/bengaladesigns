@@ -47,7 +47,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
   return (
     <BloqueShell bloque="coche" className="p-3.5">
       <div onClick={onToggle} data-cabecera-bloque data-cabecera-coche-alquiler className="flex cursor-pointer items-center gap-3.5 px-0.5">
-        <IconoBloque nombre={ICONOS.coche} />
+        <IconoBloque nombre={ICONOS.coche} hecho />
         <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
           <span data-titulo-bloque style={tituloBloqueStyle}>
             Coche de alquiler

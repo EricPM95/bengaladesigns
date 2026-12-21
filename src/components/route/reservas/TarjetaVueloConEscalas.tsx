@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { TARJETA_VERDE } from './PiezasDesignReservas'
+import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
+import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import type { LegState } from '../../../lib/reservasLegs'
 import { legWord } from '../../../lib/reservasLegs'
 import type { Route } from '../../../lib/types'
@@ -29,7 +30,7 @@ import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
  * siguiente), el trayecto entero y la línea de la escala. CERRADA; al tocarla, cada vuelo en su caja con SU tarjeta de embarque. Sin QR arriba. El vuelo que toca el destino usa el billete de siempre (`useBillete`);
  * los demás, el suyo (`escala:<mitad>:<n>`, privado de cada persona, como antes). Sin consultas nuevas (0 KB).
  */
-const HORAS = "400 44px/1 'Instrument Serif',serif"
+const HORAS = "400 40px/1 'Instrument Serif',serif"
 
 export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo }: { route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: () => void; onCambioDeVuelo: EnCambioDeVuelo }) {
   const [abierta, setAbierta] = useState(false)
@@ -38,43 +39,75 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
   const punto = leg.point ? puntoCorto(leg.point) : ''
   const vuelo = vueloEntero(tramosDe(route, leg.kind), leg.kind, etiquetaDeCiudadConPunto(casa) || casa, punto && punto !== ciudad ? `${ciudad} (${punto})` : ciudad)
   const fecha = leg.dateIso ? fechaLarga(leg.dateIso) : `Día ${leg.dayNumber}`
-  const trayecto = [vuelo.desde, vuelo.hasta].filter(Boolean).join(' → ')
-  const icono = iconoDeMedio(leg.mode)
+    const icono = iconoDeMedio(leg.mode)
   const giro = leg.mode === 'avion' ? 'rotate(45deg)' : undefined
+  const [textoEscala, restoEscala] = (() => {
+    const t = lineaDeLasEscalas(vuelo)
+    const i = t.lastIndexOf(' · ')
+    return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']
+  })()
+  const [izq, der] = [vuelo.desde, vuelo.hasta].map((x) => x ?? '')
   return (
-    <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[22px] p-4" style={{ ...TARJETA_VERDE /* (V106a §1) lo reservado, en verde muy suave */, color: INK }}>
-      <div className="flex items-start justify-between gap-2" data-mitad-cabecera={leg.kind}>
-        <span className="flex min-w-0 flex-col gap-2">
-          <span className="inline-flex h-7 items-center gap-1.5 self-start rounded-full px-3" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }} data-vuelo-rotulo>
-            <Icono nombre={icono} size={12} />
-            {esIda ? 'IDA' : 'VUELTA'} · {vuelo.rotulo}
+    <div data-mitad={leg.kind} data-mitad-hecha="1" data-vuelo-escalas={vuelo.escalas.length} className="mx-3.5 mb-3" style={{ color: INK }}>
+      {/* (V111b, Design A y A2) El vuelo con escala como BILLETE: la misma pieza que el vuelo directo. Cerrado: debajo de la línea de puntos, «Escala en Florencia · 10 min» con su flecha; abierto, cada vuelo con SU tarjeta de embarque, en el mismo bloque. */}
+      <BilleteMarmol
+        iso={leg.dateIso}
+        dayNumber={leg.dayNumber}
+        datos={`vuelo-${leg.kind}`}
+        abajo={
+          <>
+            <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos="escala" atributos={{ "data-vuelo-abrir": "1" }}>
+              <span className="flex min-w-0 items-center gap-2.5" style={{ font: "600 15px 'Geist'" }} data-escala-dato>
+                <span aria-hidden="true" className="flex-none" style={{ color: '#B58A2E' }}>
+                  <Icono nombre={icono} size={17} style={{ transform: leg.mode === 'avion' ? 'rotate(45deg)' : undefined }} />
+                </span>
+                <span className="min-w-0">
+                  {textoEscala}
+                  {restoEscala ? <span style={{ color: '#8E6820', fontWeight: 700 }}> · {restoEscala}</span> : null}
+                </span>
+              </span>
+            </FilaQueDespliega>
+            {abierta && (
+              <div className="flex flex-col gap-2.5 px-4 pb-4" data-vuelo-tramos>
+                {vuelo.vuelos.map((v, i) => (
+                  <CajaDelVuelo key={v.clave} route={route} leg={leg} v={v} ultimo={i === vuelo.vuelos.length - 1} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
+                ))}
+              </div>
+            )}
+          </>
+        }
+      >
+        <div className="flex items-start justify-between gap-2" data-mitad-cabecera={leg.kind}>
+          <RotuloDeBillete datos="vuelo" icono={<span style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={icono} size={14} /></span>}>
+            <span data-vuelo-rotulo>
+              {esIda ? 'IDA' : 'VUELTA'} · {vuelo.rotulo}
+            </span>
+          </RotuloDeBillete>
+          <span className="-mr-3 -mt-2 flex flex-none items-center">
+            <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
+            <PapeleraRoja onClick={onQuitar} etiqueta={`Quitar ${esIda ? 'la ida' : 'la vuelta'}`} que={queEliminarTramo(leg.mode, esIda)} datos={`mitad-${leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />
           </span>
-          <span style={{ font: "600 15px 'Geist'" }} data-mitad-fecha>
-            {fecha.charAt(0).toUpperCase() + fecha.slice(1)}
-          </span>
+        </div>
+        <span className="sr-only" data-mitad-fecha>
+          {fecha.charAt(0).toUpperCase() + fecha.slice(1)}
         </span>
-        <span className="-mr-2.5 flex flex-none items-center">
-          <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
-          <PapeleraRoja onClick={onQuitar} etiqueta={`Quitar ${esIda ? 'la ida' : 'la vuelta'}`} que={queEliminarTramo(leg.mode, esIda)} datos={`mitad-${leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />
-        </span>
-      </div>
-
-      <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} data-vuelo-abrir className="flex w-full flex-col gap-3 border-none bg-transparent p-0 text-left">
         {vuelo.salida && vuelo.llegada ? (
-          <span className="flex items-center gap-2" data-billete-horas>
-            <span className="min-w-0 flex-1" style={{ font: HORAS }} data-billete-hora-izq>
+          <span className="mt-1 flex items-center gap-1.5" data-billete-horas>
+            <span className="flex-none" style={{ font: HORAS }} data-billete-hora-izq>
               {vuelo.salida}
             </span>
-            <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={{ border: '1.5px solid #C9A04A', color: '#8E6820' }}>
+            <span aria-hidden="true" className="h-px min-w-[6px] flex-1" style={{ background: 'rgba(181,138,46,.6)' }} />
+            <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
               <Icono nombre={icono} size={16} style={{ transform: giro }} />
             </span>
-            <span className="min-w-0 flex-1 text-right" style={{ font: HORAS }} data-billete-hora-der>
+            <span aria-hidden="true" className="h-px min-w-[6px] flex-1" style={{ background: 'rgba(181,138,46,.6)' }} />
+            <span className="flex-none text-right" style={{ font: HORAS }} data-billete-hora-der>
               {vuelo.llegada}
               <MasDias n={vuelo.masDias} />
             </span>
           </span>
         ) : (
-          <span className="flex items-baseline gap-2.5" data-billete-horas>
+          <span className="mt-1 flex items-baseline gap-2.5" data-billete-horas>
             <span style={{ font: "400 15px 'Geist'", color: 'rgba(28,34,48,.65)' }}>{esIda ? 'Llegas a las' : 'Sales a las'}</span>
             <span style={{ font: HORAS }} data-billete-hora-sola>
               {leg.time}
@@ -82,25 +115,12 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
             </span>
           </span>
         )}
-        <span data-billete-trayecto style={{ font: "500 14.5px 'Geist'", color: '#5F6470' }}>
-          {trayecto}
+        <span data-billete-trayecto className="mt-2.5 flex items-start justify-between gap-2" style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#5F5A52', textTransform: 'uppercase' }}>
+          <span className="min-w-0">{izq}</span>
+          <span className="sr-only"> → </span>
+          <span className="min-w-0 text-right">{der}</span>
         </span>
-        <span className="flex items-center justify-between gap-2 pt-3" style={{ borderTop: '1px dashed rgba(28,34,48,.2)' }}>
-          <span className="flex min-w-0 items-center gap-2" style={{ font: "600 14.5px 'Geist'" }} data-escala-dato>
-            <span aria-hidden="true" className="h-2 w-2 flex-none rounded-full" style={{ background: '#C9A04A' }} />
-            {lineaDeLasEscalas(vuelo)}
-          </span>
-          <Icono nombre="abajo" size={16} style={{ color: '#8E6820', transform: abierta ? 'rotate(180deg)' : undefined, flex: 'none' }} />
-        </span>
-      </button>
-
-      {abierta && (
-        <div className="flex flex-col gap-2.5" data-vuelo-tramos>
-          {vuelo.vuelos.map((v, i) => (
-            <CajaDelVuelo key={v.clave} route={route} leg={leg} v={v} ultimo={i === vuelo.vuelos.length - 1} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
-          ))}
-        </div>
-      )}
+      </BilleteMarmol>
     </div>
   )
 }
@@ -150,7 +170,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
   const titulo = [ciudadSola(v.de_), ciudadSola(v.a)].filter(Boolean).join(' → ')
   const numero = `${palabra.toUpperCase()} ${v.n}`
   return (
-    <div className="flex flex-col gap-2 rounded-[16px] p-3" style={{ background: '#FBF6EC' }} data-tramo={etiquetaDeTramo(leg.kind, v.n, v.de)} data-tramo-clave={clave ?? 'principal'}>
+    <div className="flex flex-col gap-2 rounded-[20px] p-3.5" style={{ background: '#F8F3E8' }} data-tramo={etiquetaDeTramo(leg.kind, v.n, v.de)} data-tramo-clave={clave ?? 'principal'}>
       {clave && <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-escala-archivo={clave} onChange={(e) => void alElegir(e.target.files?.[0])} />}
       <div className="flex items-baseline justify-between gap-2">
         <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8E6820' }}>{ultimo ? `ÚLTIMO ${palabra.toUpperCase()}` : numero}</span>

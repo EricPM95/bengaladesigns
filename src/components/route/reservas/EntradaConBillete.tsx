@@ -113,11 +113,14 @@ export function TarjetaEntradaDesign({
   parada,
   ciudad = '',
   freeTour = false,
+  avisoFuera,
 }: {
   /** (V106a §2) La parada de ese sitio (de ella sale la foto pequeña de la tarjeta cerrada), la ciudad y si es el Free Tour. */
   parada?: Stop | null
   ciudad?: string
   freeTour?: boolean
+  /** (V111b §6) «Ya no está en tu ruta» + [Ponerla otra vez]: va DENTRO de la tarjeta. */
+  avisoFuera?: ReactNode
   /** (V108d) Solo sale cuando avisa de algo («Ya no está en tu ruta»); ya no hay «En tu ruta». */
   chip?: string
   nombre: string
@@ -150,7 +153,7 @@ export function TarjetaEntradaDesign({
   /** (V65 §2) Un solo código para todos: «ENTRADA PARA 4». */
   paraTodos?: number | null
   /** (V65 §2) La reserva: de ella salen los documentos de cada persona (el hook de la V65). Sin ella, solo el billete guardado. */
-  reserva?: Pick<Reservation, 'refId' | 'paraQuien'>
+  reserva?: Pick<Reservation, 'refId' | 'paraQuien'> & Partial<Pick<Reservation, 'dateIso' | 'dayNumber'>>
   compradorId?: string | null
 }) {
   const foto = useFotoDeLaEntrada(parada, nombre, ciudad, freeTour)
@@ -192,6 +195,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Precio, acceso y tu entrada', tituloAbierto: 'DATOS DE LA ENTRADA' }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>
@@ -205,6 +209,7 @@ export function TarjetaEntradaDesign({
       siempre={
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          {avisoFuera}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
           {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
         </>

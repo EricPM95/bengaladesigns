@@ -31,7 +31,7 @@ import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillet
 import { LapizDeReserva } from './BotonesDeReserva'
 import { useFlujoDelBillete } from './FlujoDelBillete'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
-import { CajaDeDato, TARJETA_BLANCA, TARJETA_ROSA, TARJETA_VERDE } from './PiezasDesignReservas'
+import { CajaDeDato } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
 import { HojaPrecio } from './HojaPrecio'
 import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
@@ -40,6 +40,8 @@ import type { Reservation } from '../../../lib/bookings'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { useReservasParaMi } from '../../../hooks/useEntradasDelGrupo'
 import { TarjetaVueloConEscalas } from './TarjetaVueloConEscalas'
+import { BilleteMarmol, RotuloDeBillete } from './BilleteMarmol'
+import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { TarjetaDeReservaExtra } from './OtrasReservas'
 
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
@@ -303,31 +305,26 @@ export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadi
   const coche = leg.mode === 'coche'
   if (leg.done && !coche) return <MitadConBillete rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
   return (
-    <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3 flex flex-col gap-1 rounded-[18px] px-3.5 pb-3.5 pt-3" style={leg.done ? TARJETA_VERDE : !esIda ? TARJETA_ROSA /* (V106a §1) SOLO la vuelta que falta, rosa muy suave; la ida que falta, blanca */ : TARJETA_BLANCA}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2">
-          <span className="inline-flex h-6 items-center gap-1 rounded-full px-2.5" style={{ background: '#1C2230', color: '#F3D88F', font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
-            <Icono nombre={iconoDeMedio(leg.mode)} size={11} />
-            {esIda ? 'Ida' : 'Vuelta'}
-          </span>
-          <span style={{ font: "600 13.5px 'Geist'", color: INK }}>
-            {fecha}
-          </span>
-        </span>
-        {/* (V64 §4) Fuera el «Añadir» de la derecha: hace lo mismo que «+ Falta añadir…». */}
-      </div>
-      {coche ? (
-        <span className="text-[14px] text-text/70">{legLine(leg)}</span>
-      ) : (
-        // (V45 §2) El vuelo sin poner: una línea con «+» y el enlace «Falta añadir la vuelta», que abre la hoja del vuelo en «Vuelta». Sin QR.
-        // (V64 §4) Como el dibujo de Design: «+ Falta añadir la vuelta» (el + dorado y el texto en cursiva subrayado), todo es el botón.
-        <button type="button" onClick={onCambiar} data-falta-anadir={leg.kind} className="zona-toque flex items-center gap-2 border-none bg-transparent p-0 text-left" style={{ font: "italic 400 17px 'Instrument Serif',serif", color: '#8E6820' }}>
-          <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span className="underline underline-offset-[3px]">{esIda ? 'Falta añadir la ida' : 'Falta añadir la vuelta'}</span>
-        </button>
-      )}
+    <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3">
+      {/* (V111b, Design A) El billete en blanco: el talón con el día y «+ Falta añadir la vuelta» (nunca prohíbe: abre la hoja del vuelo). */}
+      <BilleteMarmol iso={leg.dateIso} dayNumber={leg.dayNumber} datos={`vuelo-${leg.kind}-falta`} estilo={{ background: '#FFFFFF' }}>
+        <RotuloDeBillete datos="vuelo" icono={<span style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={iconoDeMedio(leg.mode)} size={14} /></span>}>
+          {esIda ? 'IDA' : 'VUELTA'}
+        </RotuloDeBillete>
+        <span className="sr-only">{fecha}</span>
+        {coche ? (
+          <span className="mt-2 block text-[14px] text-text/70">{legLine(leg)}</span>
+        ) : (
+          // (V45 §2) El vuelo sin poner: una línea con «+» y el enlace «Falta añadir la vuelta», que abre la hoja del vuelo en «Vuelta». Sin QR.
+          // (V64 §4) «+ Falta añadir la vuelta» (el + dorado y el texto en cursiva), todo es el botón.
+          <button type="button" onClick={onCambiar} data-falta-anadir={leg.kind} className="zona-toque mt-2.5 flex items-center gap-3 border-none bg-transparent p-0 text-left" style={{ font: "italic 400 24px 'Instrument Serif',serif", color: '#8E6820' }}>
+            <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+            <span>{esIda ? 'Falta añadir la ida' : 'Falta añadir la vuelta'}</span>
+          </button>
+        )}
+      </BilleteMarmol>
     </div>
   )
 }

@@ -45,23 +45,42 @@ export function BloqueShell({ bloque, children, className = '' }: { bloque: stri
   )
 }
 
-/** El círculo con el icono de la cabecera de un bloque (V111a, «Mármol y oro»: círculo crema claro con el icono fino en dorado apagado, Design A, F, M; ya no champán ni verde. Que el bloque esté hecho lo dice su estado en verde). */
-export function IconoBloque({ nombre, hecho = false }: { nombre: NombreIcono; hecho?: boolean }) {
+/**
+ * El círculo con el icono de la cabecera de un bloque (V111a, «Mármol y oro»: círculo crema claro con el icono fino en dorado apagado).
+ * (V111b, Design Z) El estado se ve en la ESQUINA del icono: HECHO («Listo»), un check dorado pequeño; FALTA, un punto rojo (naranja si lo que falta es de otra clase, como las noches del alojamiento); NINGUNA en tu ruta, el check y el texto en gris.
+ */
+export function IconoBloque({ nombre, hecho = false, ninguna = false, naranja = false, sinEstado = false }: { nombre: NombreIcono; hecho?: boolean; /** (V111b) «Ninguna en tu ruta»: el check, pero el texto en gris. */ ninguna?: boolean; naranja?: boolean; /** Sin marca (los bloques que solo guardan cosas: coches, otras reservas). */ sinEstado?: boolean }) {
+  const estado = ninguna ? 'ninguna' : hecho ? 'hecho' : 'falta'
   return (
-    <span data-icono-bloque={hecho ? 'hecho' : 'falta'} className="flex h-12 w-12 flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
+    <span data-icono-bloque={estado === 'ninguna' ? 'hecho' : estado} data-icono-bloque-tipo={estado} className="relative flex h-12 w-12 flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
       <Icono nombre={nombre} size={22} />
+      {!sinEstado && (estado === 'falta' ? (
+        <span aria-hidden="true" data-marca-falta className="absolute -right-0.5 -top-0.5 h-[16px] w-[16px] rounded-full" style={{ background: naranja ? '#B4570F' : 'rgb(var(--frambuesa-hover))', boxShadow: '0 0 0 2px #FFFDF9' }} />
+      ) : (
+        <span aria-hidden="true" data-marca-hecho className="absolute -bottom-0.5 -right-0.5 flex h-[19px] w-[19px] items-center justify-center rounded-full" style={{ background: 'var(--dorado-pestana)', boxShadow: '0 0 0 2px #FFFDF9' }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+      ))}
     </span>
   )
 }
 
 /**
- * El estado de un bloque de RESERVAS (Tanda 6z6b): UN solo estilo para «Falta», «Falta la ida», «0 de 6 reservadas» o «✓ Hotel Artemide». Va DEBAJO del nombre del bloque, en monoespaciado pequeño:
- * frambuesa si falta algo, verde si está hecho. Ningún bloque lo pone en una píldora ni a la derecha.
+ * El estado de un bloque de RESERVAS (Tanda 6z6b): UN solo estilo para «Falta», «Falta la ida», «0 de 6 reservadas» o «✓ Listo». Va DEBAJO del nombre del bloque, en monoespaciado pequeño.
+ * (V111b, Design Z) Listo: «✓ Listo» en dorado oscuro. Falta: en rojo. Ninguna en tu ruta: en gris.
  */
-export function EstadoBloque({ texto, hecho, naranja = false }: { texto: string; hecho: boolean; naranja?: boolean }) {
+export function EstadoBloque({ texto, hecho, naranja = false, ninguna = false }: { texto: string; hecho: boolean; naranja?: boolean; ninguna?: boolean }) {
+  const color = ninguna ? '#8A857B' : hecho ? '#8E6820' : naranja ? '#B4570F' : 'rgb(var(--frambuesa-hover))'
   return (
-    <span className="truncate" data-estado={hecho ? 'hecho' : 'falta'} style={{ font: "600 12.5px 'Geist Mono',monospace", color: hecho ? GR : naranja ? '#B4570F' : 'rgb(var(--frambuesa-hover))' }}>
-      {texto}
+    <span className="flex min-w-0 items-center gap-1.5" data-estado={hecho || ninguna ? 'hecho' : 'falta'} data-estado-tipo={ninguna ? 'ninguna' : hecho ? 'hecho' : 'falta'} style={{ font: "600 12.5px 'Geist Mono',monospace", color }}>
+      {hecho && !ninguna && (
+        <svg className="flex-none" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      )}
+      <span className="min-w-0 break-words">{texto}</span>
     </span>
   )
 }
@@ -94,6 +113,7 @@ export function CabeceraBloque({
   atributos,
   className = '',
   naranja = false,
+  ninguna = false,
 }: {
   icono: NombreIcono
   titulo: string
@@ -106,15 +126,17 @@ export function CabeceraBloque({
   className?: string
   /** (V109d, Design «Varios alojamientos» B) El estado que falta, en naranja suave en vez de frambuesa (solo el alojamiento). */
   naranja?: boolean
+  /** (V111b, Design Z) «Ninguna en tu ruta» (o «1 reservada · fuera de tu ruta»): el check en el icono y el texto en gris. */
+  ninguna?: boolean
 }) {
   return (
     <div onClick={onClick} data-cabecera-clara={datos} data-cabecera-bloque {...atributos} className={`flex items-center gap-3.5 ${onClick ? 'cursor-pointer' : ''} ${className}`}>
-      <IconoBloque nombre={icono} hecho={hecho} />
+      <IconoBloque nombre={icono} hecho={hecho} ninguna={ninguna} naranja={naranja} />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span data-titulo-bloque style={tituloBloqueStyle}>
           {titulo}
         </span>
-        <EstadoBloque texto={estado} hecho={hecho} naranja={naranja} />
+        <EstadoBloque texto={estado} hecho={hecho} naranja={naranja} ninguna={ninguna} />
       </span>
       <FlechaBloque abierto={abierto} />
     </div>

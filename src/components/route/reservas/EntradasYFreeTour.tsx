@@ -149,8 +149,13 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (V107c) El bloque no desaparece nunca: sin ninguna entrada (un viaje «la hago yo» sin sitios con entrada, o sin datos del destino) sale igual que el de excursiones: «Ninguna en tu ruta» y la forma de añadir una.
   const desplegado = desplegadoUsuario ?? abierto // (10S10 §5) cerrado al entrar siempre
   const noCuadran = grupo.esInvitado ? entradasQueNoCuadran(route, grupo.mias, info.nombresCortos) : []
-  const reservadas = enRuta.filter((item) => item.reservation).length
-  const hecho = enRuta.length > 0 && reservadas === enRuta.length
+  // (V111b §6) Una reserva cuya parada se quitó de la ruta NO desaparece: sigue en la lista, con «Ya no está en tu ruta», y no cuenta para «X de N reservadas» (cuenta aparte: «1 reservada · fuera de tu ruta»).
+  const fueraDeRuta = enRuta.filter((item) => item.reservation?.fueraDeRuta).length
+  const dentro = enRuta.filter((item) => !item.reservation?.fueraDeRuta)
+  const reservadas = dentro.filter((item) => item.reservation).length
+  const hecho = dentro.length > 0 && reservadas === dentro.length
+  const textoFuera = fueraDeRuta > 0 ? `${fueraDeRuta} reservada${fueraDeRuta === 1 ? '' : 's'} · fuera de tu ruta` : null
+  const sinNadaEnRuta = dentro.length === 0
 
   const targetOf = (item: BloqueEntrada): ReservationTarget => ({
     kind: 'entrada',
@@ -219,8 +224,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           parada={paradaDe(item)}
           ciudad={route.destination}
           freeTour={item.isFreeTour}
+          avisoFuera={reserva.fueraDeRuta ? <FueraDeRutaFila reservaId={reserva.id} esFreeTour={item.isFreeTour} /> : undefined}
         />
-        {reserva.fueraDeRuta && <FueraDeRutaFila reservaId={reserva.id} esFreeTour={item.isFreeTour} />}
         {avisoDe(reserva.id) && <AvisoFueraDeDiaTarjeta aviso={avisoDe(reserva.id)!} />}
         {noCuadran.filter((aviso) => aviso.cambio.reservaId === reserva.id).map((aviso) => (
           <p key={aviso.id} data-entrada-no-cuadra className='rounded-[14px] px-3.5 py-2.5 text-[12.5px] leading-snug text-text' style={{ background: 'color-mix(in srgb, rgb(var(--accent-gold)) 14%, transparent)' }}>
@@ -262,8 +267,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             titulo="Entradas y Free Tour"
             datos="entradas"
             onClick={() => setDesplegadoUsuario(!desplegado)}
-            estado={enRuta.length > 0 ? (hecho ? 'Listo' : `${reservadas} de ${enRuta.length} reservadas`) : info.fallo && info.cargado ? 'Sin cargar' : 'Ninguna en tu ruta'}
-            hecho={enRuta.length === 0 || hecho}
+            estado={!sinNadaEnRuta ? `${hecho ? 'Listo' : `${reservadas} de ${dentro.length} reservadas`}${textoFuera ? ` · ${textoFuera}` : ''}` : textoFuera ?? (info.fallo && info.cargado ? 'Sin cargar' : 'Ninguna en tu ruta')}
+            hecho={hecho}
+            ninguna={sinNadaEnRuta}
             abierto={desplegado}
             className="px-0.5"
           />

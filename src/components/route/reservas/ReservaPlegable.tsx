@@ -5,6 +5,9 @@ import type { NombreIcono } from '../../../lib/iconos'
 import type { Stop } from '../../../lib/types'
 import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
 import { TarjetaCrema } from './PiezasDesignReservas'
+import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete, LINEA_PUNTOS, textosDelTalon } from './BilleteMarmol'
+import { AZUL_NOCHE, ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
+import { nochesTexto } from '../../../lib/tuAlojamiento'
 
 /**
  * (V106a §2; Design «Estados en RESERVAS» › C, cerrada y abierta) LA RESERVA GUARDADA, PLEGABLE: UNA sola pieza para entradas, Free Tour, excursiones, alojamiento y trenes, ferris, autobuses y «otra».
@@ -40,6 +43,8 @@ export function ReservaPlegable({
   abiertaAlInicio = false,
   atributos,
   sinMiniatura = false,
+  billete,
+  lunas,
 }: {
   atributos?: Record<string, string>
   datos: string
@@ -62,9 +67,130 @@ export function ReservaPlegable({
   abiertaAlInicio?: boolean
   /** (V110b, Design «Varios alojamientos» B) Sin el cuadro de la izquierda (ni foto ni icono): el alojamiento. */
   sinMiniatura?: boolean
+  /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Precio, acceso y tu entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
+  billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string }
+  /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
+  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string }
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
+  const iconosEn = typeof iconos === 'function' ? iconos(() => setAbierta(true)) : iconos
+  if (billete) {
+    const hayHora = /^\d{1,2}:\d{2}$/.test(billete.hora ?? '')
+    return (
+      <div data-tarjeta-crema={datos} {...atributos} className="relative">
+        <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'}>
+          <BilleteMarmol
+            iso={billete.iso}
+            dayNumber={billete.dayNumber}
+            datos={datos}
+            abajo={
+              <>
+                <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} claseTexto={abierta ? '' : ''}>
+                  {abierta ? (
+                    <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>{billete.tituloAbierto}</span>
+                  ) : (
+                    <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{billete.textoAbajo}</span>
+                  )}
+                </FilaQueDespliega>
+                {siempre && <div className="flex flex-col gap-3 px-4 pb-3">{siempre}</div>}
+                {abierta && (
+                  <div data-reserva-abierta={datos} className="flex flex-col gap-3 px-4 pb-4">
+                    {children}
+                  </div>
+                )}
+                {pie && <div className="px-4 pb-3">{pie}</div>}
+              </>
+            }
+          >
+            <div className="flex items-start justify-between gap-2">
+              <RotuloDeBillete datos={datos}>{billete.rotulo}</RotuloDeBillete>
+              <span className="-mr-3 -mt-2 flex flex-none items-center">{iconosEn}</span>
+            </div>
+            <div className="mt-1 flex items-end justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                {hayHora && (
+                  <span className="block" data-reserva-hora style={{ font: "400 44px/1 'Instrument Serif',serif" }}>
+                    {billete.hora}
+                  </span>
+                )}
+                <span {...nombreDatos} className="mt-1 block min-w-0 [overflow-wrap:anywhere]" style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#5A4425' }}>
+                  {nombre}
+                </span>
+              </div>
+              <span
+                data-miniatura-reserva={foto ? 'foto' : 'icono'}
+                className="relative flex h-[68px] w-[68px] flex-none items-center justify-center overflow-hidden text-white"
+                style={{ borderRadius: 20, boxShadow: '0 8px 16px -10px rgba(28,34,48,.55)', background: `linear-gradient(150deg,oklch(0.72 0.07 ${h}),oklch(0.46 0.06 ${(h + 25) % 360}))` }}
+              >
+                {foto ? <ImagenConFundido src={foto} fondo="transparent" loading="lazy" /> : <Icono nombre={icono} size={24} />}
+              </span>
+            </div>
+            {linea && (
+              <span className="sr-only" data-reserva-linea>
+                {linea}
+              </span>
+            )}
+            <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAbierta((a) => !a)} data-reserva-flecha={datos} className="sr-only" />
+          </BilleteMarmol>
+        </div>
+      </div>
+    )
+  }
+  if (lunas) {
+    const nombreSolo = ['aloj'].includes(datos)
+    void nombreSolo
+    const noches = Math.max(0, lunas.noches)
+    return (
+      <div data-tarjeta-crema={datos} {...atributos} className="relative rounded-[26px] p-4" style={{ ...ESTILO_TARJETA, background: 'linear-gradient(160deg,#FFFFFF 55%,#FFF8E8)' }}>
+        <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-1">
+            <div className="min-w-0 flex-1">
+              <RotuloDeBillete datos={datos}>TU ALOJAMIENTO</RotuloDeBillete>
+              <span {...nombreDatos} className="mt-1 block min-w-0 [overflow-wrap:anywhere]" style={{ font: "400 30px/1.05 'Instrument Serif',serif" }}>
+                {nombre}
+              </span>
+            </div>
+            <span className="-mr-2.5 -mt-1.5 flex flex-none items-center">{iconosEn}</span>
+          </div>
+          <div className="flex items-start gap-2">
+            {linea && <span className="sr-only" data-reserva-linea data-alojamiento-franja>{linea}</span>}
+            <FechaDeLuna iso={lunas.entrada} rotulo="ENTRADA" datos="entrada" />
+            <div className="mt-[18px] flex min-w-0 flex-1 flex-col items-center gap-2.5">
+              <div className="flex w-full items-center gap-1.5">
+                <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
+                <span aria-hidden="true" className="flex flex-none items-center gap-1.5" style={{ color: '#B58A2E' }} data-lunas={noches}>
+                  {Array.from({ length: Math.min(noches, 6) }).map((_, i) => (
+                    <Luna key={i} />
+                  ))}
+                </span>
+                <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
+              </div>
+              {noches > 0 && (
+                <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-3.5 py-1.5" style={{ background: '#F7EBD2', color: '#6E5018', font: "700 14px 'Geist'" }}>
+                  {nochesTexto(noches)}
+                </span>
+              )}
+            </div>
+            <FechaDeLuna iso={lunas.salida} rotulo="SALIDA" datos="salida" />
+          </div>
+          <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} aria-label={abierta ? 'Cerrar la reserva' : 'Abrir la reserva'} data-reserva-flecha={datos} className="flex w-full items-center justify-between gap-2 rounded-[18px] border-none px-4 py-3 text-left" style={{ background: '#F7F1E3' }}>
+            <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
+            <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
+              <Icono nombre="abajo" size={14} style={{ color: AZUL_NOCHE, transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .25s' }} />
+            </span>
+          </button>
+        </div>
+        {siempre}
+        {abierta && (
+          <div data-reserva-abierta={datos} className="mt-3 flex flex-col gap-3 pt-3" style={{ borderTop: LINEA_PUNTOS }}>
+            {children}
+          </div>
+        )}
+        {pie}
+      </div>
+    )
+  }
   return (
     <TarjetaCrema datos={datos} atributos={atributos}>
       <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex gap-3">
@@ -113,5 +239,29 @@ export function ReservaPlegable({
       )}
       {pie}
     </TarjetaCrema>
+  )
+}
+
+/** (V111b, Design M) La fecha de entrada o de salida de un hotel: un cuadrito azul noche («LUN / 21 / DIC») con su rótulo debajo. */
+function FechaDeLuna({ iso, rotulo, datos }: { iso: string | null; rotulo: string; datos: string }) {
+  const t = textosDelTalon(iso, null)
+  return (
+    <span data-fecha-luna={datos} className="flex flex-none flex-col items-center gap-1.5">
+      <span className="flex flex-col items-center justify-center rounded-[18px]" style={{ width: 86, height: 80, background: 'var(--azul-noche-degradado)', color: ORO_SOBRE_NOCHE, boxShadow: '0 10px 18px -12px rgba(14,21,48,.7)' }}>
+        <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.18em' }}>{t.semana}</span>
+        <span style={{ font: "400 34px/1 'Instrument Serif',serif", color: '#FFFFFF' }}>{t.num}</span>
+        <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', minHeight: 12 }}>{t.mes}</span>
+      </span>
+      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#7A756B' }}>{rotulo}</span>
+    </span>
+  )
+}
+
+/** Una luna (una noche). */
+function Luna() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+    </svg>
   )
 }

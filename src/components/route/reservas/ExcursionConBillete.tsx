@@ -1,3 +1,4 @@
+import { LineaFueraDeRuta } from './FueraDeRutaFila'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { leerExcursion, type DatosExcursionLeida } from '../../../lib/billeteLeer'
@@ -143,7 +144,7 @@ export function TarjetaExcursionDesign({
   documentos?: DocumentoDelBloque[]
   paraTodos?: number | null
   /** (V65 §2) La reserva: de ella salen los documentos de cada persona (el hook de la V65). Sin ella, solo el billete guardado. */
-  reserva?: Pick<Reservation, 'refId' | 'paraQuien'>
+  reserva?: Pick<Reservation, 'refId' | 'paraQuien'> & Partial<Pick<Reservation, 'dateIso' | 'dayNumber'>>
   compradorId?: string | null
 }) {
   const uso = useDocumentosDeLaEntrada(reserva ?? null, 'excursion', compradorId)
@@ -185,6 +186,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: 'Precio, punto de encuentro y tu reserva', tituloAbierto: 'DATOS DE LA EXCURSIÓN' }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
@@ -197,14 +199,17 @@ export function TarjetaExcursionDesign({
       siempre={
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
+          {extra && <LineaFueraDeRuta>{extra}</LineaFueraDeRuta>}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
           {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
         </>
       }
     >
-      <span className="inline-flex h-[22px] items-center self-start whitespace-nowrap rounded-full px-[9px]" data-excursion-chip style={{ background: '#F3E3B2', color: '#6E5018', font: "600 10.5px 'Geist'" }}>
-        {chip}
-      </span>
+      {chip && (
+        <span className="inline-flex h-[22px] items-center self-start whitespace-nowrap rounded-full px-[9px]" data-excursion-chip style={{ background: '#F3E3B2', color: '#6E5018', font: "600 10.5px 'Geist'" }}>
+          {chip}
+        </span>
+      )}
       {nota && (
         <span data-nota-reserva className="text-[12.5px] leading-snug text-text/60">
           {nota}
@@ -231,7 +236,6 @@ export function TarjetaExcursionDesign({
         {conCodigo && <BloqueDelCodigo datos="excursion" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []} onSubir={onSubirVarias} />}
         {!conCodigo && <BotonAnadirExcursion borde onLeida={onLeida} año={año} datos="excursion-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
         <BotonComoLlegarPuntoDeEncuentro punto={puntoEncuentro} ciudad={ciudad} />
-        {extra}
       </div>
     </ReservaPlegable>
   )

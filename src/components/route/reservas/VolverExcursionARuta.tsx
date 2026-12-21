@@ -10,6 +10,7 @@ import { hasFullDayExcursion } from '../../../lib/freeDays'
 import { isDayPinned } from '../../../lib/bookings'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { HojaDia, filasDeDias } from '../../ui/HojaDia'
+import { BotonPonerlaOtraVez } from './FueraDeRutaFila'
 
 /**
  * (Tanda 10N8, 0a-1) «Volver a ponerla en la ruta»: la excursión que se quitó de la ruta pero se quedó en RESERVAS («Ya no está en tu ruta»). Abre la hoja de elegir día (`HojaDia`) con el día de la reserva ya elegido
@@ -42,9 +43,7 @@ export function VolverExcursionARuta({ route, reserva, excursion }: { route: Rou
 
   return (
     <>
-      <button type="button" data-volver-excursion="1" onClick={() => setAbierta(true)} className="zona-toque mt-1.5 h-8 self-start whitespace-nowrap rounded-full border border-accent px-3.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft">
-        Volver a ponerla en la ruta
-      </button>
+      <BotonPonerlaOtraVez onClick={() => setAbierta(true)} datos="volver-excursion" />
       {abierta && !preguntando && (
         <HojaDia
           etiqueta={excursion.title}

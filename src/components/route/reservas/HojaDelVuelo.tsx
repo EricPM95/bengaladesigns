@@ -356,7 +356,7 @@ export function HojaDelVuelo({
   // (10S6) 10 px más de espacio arriba y 10 px más abajo.
   const lineaPase = (
     <div className="py-[10px] empty:hidden" data-vuelo-linea-pase>
-      <TarjetaOscuraDelPase clave="vuelo" datos="vuelo-hoja" texto="Con el {pase}, adaptamos tu primer y tu último día a tus vuelos." />
+      <TarjetaOscuraDelPase clave="vuelo" datos="vuelo-hoja" texto="Con el {pase} adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje." />
     </div>
   )
   // ── (V105a) Directo / Con escala ──────────────────────────────────────────

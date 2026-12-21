@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
 import { Trazo } from './PiezasDesignReservas'
+import { ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
@@ -56,7 +57,6 @@ export function nombreYZonaDeLaEntrada(nombre: string): { nombre: string; zona: 
   return m ? { nombre: m[1], zona: m[2] } : { nombre, zona: null }
 }
 
-const VERDE = '#1F6B3A'
 /**
  * (V108c, Design «Tu entrada en la ficha», pantallas C y D) LA TARJETA CON FORMA DE ENTRADA, sin pase y con pase. Izquierda: la matriz con el día; línea de puntos con la muesca arriba; derecha: «TU ENTRADA», la hora, el nombre en grande y la zona en pequeño.
  * Arriba a la derecha: el icono del QR (gris con candado sin pase, gris con «+» con pase y sin subir, blanco con el documento) y el lápiz (cambia el día y la hora). Abajo, sin documento: barras de adorno y [Subir tu entrada]; con documento: el bloque claro del código (D).
@@ -102,22 +102,22 @@ export function TuEntrada({
   return (
     <div
       data-ficha-seccion="tu-entrada"
-      className="relative flex flex-col overflow-hidden rounded-[22px]"
-      style={{ background: 'linear-gradient(135deg,#EEF6EF,#E3F0E5)', border: '1px solid rgba(31,107,58,.35)', boxShadow: '0 14px 26px -20px rgba(31,107,58,.6)' }}
+      className="relative flex flex-col overflow-hidden rounded-[26px]"
+      style={{ ...ESTILO_TARJETA, background: 'linear-gradient(100deg,#FFFFFF 40%,#FFF9EC)', borderRadius: 26 }}
     >
       <div className="relative flex">
-        <div data-tu-entrada-matriz className="flex w-[84px] flex-none flex-col items-center justify-center gap-1 py-4" style={{ background: 'rgba(31,107,58,.08)' }}>
-          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: VERDE }}>{matriz.arriba}</span>
-          <span className="font-display" style={{ fontSize: 38, lineHeight: 1, color: '#1C2230' }}>
+        <div data-tu-entrada-matriz className="flex w-[88px] flex-none flex-col items-center justify-center gap-1 py-4" style={{ background: 'var(--azul-noche-degradado)', color: ORO_SOBRE_NOCHE }}>
+          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em' }}>{matriz.arriba}</span>
+          <span className="font-display" style={{ fontSize: 40, lineHeight: 1, color: '#FFFFFF' }}>
             {matriz.numero}
           </span>
-          <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', color: VERDE, minHeight: 12 }}>{matriz.abajo}</span>
+          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', minHeight: 13 }}>{matriz.abajo}</span>
         </div>
-        <div className="my-4 w-0 flex-none" style={{ borderLeft: '2px dashed rgba(31,107,58,.35)' }} aria-hidden="true" />
-        <span data-tu-entrada-muesca className="absolute -top-3 h-[22px] w-[22px] rounded-full" style={{ left: 73, background: 'rgb(var(--bg))', border: '1px solid rgba(31,107,58,.35)' }} aria-hidden="true" />
+        <div className="my-4 w-0 flex-none" style={{ borderLeft: '1.5px dotted rgba(181,138,46,.6)' }} aria-hidden="true" />
+        <span data-tu-entrada-muesca className="absolute -top-3 h-[22px] w-[22px] rounded-full" style={{ left: 79, background: 'var(--marmol-crema)' }} aria-hidden="true" />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-4 pl-[18px]" style={{ paddingRight: libre }}>
           <div className="flex min-h-[34px] items-center justify-between">
-            <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: VERDE }}>TU ENTRADA</span>
+            <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#B58A2E' }}>TU ENTRADA</span>
             {(onAbrirCodigo || onCambiarHora || onAnadirDocumento) && (
               <span data-tu-entrada-iconos className="-my-2 flex flex-none items-center" style={{ marginRight: 14 /* la zona de toque de 44 px no llega a la pestaña */ }}>
                 {codigo && onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
@@ -139,7 +139,7 @@ export function TuEntrada({
         </div>
       </div>
       {datos && (
-        <div data-tu-entrada-datos className="relative border-t px-3 pb-1 pt-3" style={{ borderColor: 'rgba(31,107,58,.18)', paddingRight: 16 + libre }}>
+        <div data-tu-entrada-datos className="relative border-t px-3 pb-1 pt-3" style={{ borderColor: 'rgba(181,138,46,.4)', borderTopStyle: 'dotted', paddingRight: 16 + libre }}>
           {datos}
         </div>
       )}

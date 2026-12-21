@@ -116,9 +116,9 @@ export function FichaQueVeras({ puntos, titulo = 'Qué vas a ver', numerar = tru
       <div className="flex flex-col">
         {puntos.map((punto, indice) => (
           <div key={indice} className={`relative flex gap-3.5 ${indice < puntos.length - 1 ? 'pb-3.5' : ''}`}>
-            {numerar && indice < puntos.length - 1 && <span aria-hidden="true" className="absolute -bottom-0.5 left-[15px] top-[34px] w-0.5" style={{ background: 'repeating-linear-gradient(180deg,#D8BE84 0 4px,transparent 4px 8px)' }} />}
+            {numerar && indice < puntos.length - 1 && <span aria-hidden="true" className="absolute -bottom-0.5 left-[15px] top-[34px] w-0.5" style={{ background: 'repeating-linear-gradient(180deg,#C9B07A 0 4px,transparent 4px 8px)' }} />}
             {numerar && (
-              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full font-display text-[19px] leading-none" style={{ background: 'linear-gradient(135deg,#F3E2B0,#C99A44)', color: '#3B2A0C' }}>
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full font-display text-[19px] leading-none" data-ficha-numero-perla style={{ background: 'radial-gradient(circle at 32% 28%,#FFFFFF,#EFE8DA 62%,#DCD2BF)', color: '#6A5A36', boxShadow: '0 0 0 1px rgba(181,138,46,.35),0 3px 6px -3px rgba(110,80,24,.45)' }}>
                 {indice + 1}
               </span>
             )}

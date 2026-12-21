@@ -229,7 +229,7 @@ try {
   await clic('[data-anadir-mi-vuelo]')
   await a.esp(1200)
   m = await medidas()
-  debe(m.lineaPase && /Con el Pase Roma, adaptamos tu primer y tu último día a tus vuelos\./.test(m.texto), 'A5', 'hoja del vuelo sin pase: la línea gris con el candado')
+  debe(m.lineaPase && /Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje\./.test(m.texto), 'A5', 'hoja del vuelo sin pase: la línea gris con el candado')
   debe(m.candadoRedondo >= 1, 'A5', 'con el candado dorado sobre azul')
   await a.captura(foto('07_vuelo_sin_pase'))
   await cerrarHojas()

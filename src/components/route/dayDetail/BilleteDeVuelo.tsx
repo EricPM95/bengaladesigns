@@ -8,6 +8,8 @@ import { Icono } from '../../ui/Icono'
 import { CodigoPantallaCompleta } from '../reservas/TarjetaBillete'
 import { IconoDeDocumento } from '../reservas/BotonesDeReserva'
 import { CandadoRedondo } from '../../pase/Candado'
+import { BilleteMarmol } from '../reservas/BilleteMarmol'
+import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { AnadirDocumentoDeHoy } from '../reservas/FlujoDelBillete'
 import { PuntosDeEscala } from '../vuelo/PuntosDeEscala'
@@ -104,6 +106,40 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
   const irAReservas = () => (vuelos > 1 && (!sinPase || guardadas > 0) ? setLista(true) : setVezAnadir((v) => v + 1))
   const fuera = route ? ciudadDeSalida(route) : ''
   const salida = llegada ? route?.arrivalOtraHora : billete.horaRoma
+  const pieDelBillete: ReactNode = (<>
+        {hay ? (
+          <span data-billete-pie="guardada" className="flex items-center justify-between gap-2 px-5 py-2.5 text-[12.5px]" style={{ borderColor: 'transparent' }}>
+            <span className="flex items-center gap-1.5 font-bold" style={{ color: '#6E5018' }}>
+              <Icono nombre="hecho" size={12} grosor={2.6} />
+              {vuelos > 1 ? 'Tarjetas de embarque guardadas' : billete.mode === 'avion' ? 'Tarjeta de embarque guardada' : 'Billete guardado'}
+            </span>
+            <span className="text-text/55">{diaCorto(dia)}</span>
+          </span>
+        ) : (
+          <button
+            type="button"
+            data-billete-pie="falta"
+            data-billete-guardadas={vuelos > 1 ? `${guardadas}/${vuelos}` : undefined}
+            data-con-candado={sinPase && !algunaDeVarias ? '1' : '0'}
+            onClick={(e) => {
+              e.stopPropagation()
+              irAReservas()
+            }}
+            className={`flex w-full items-center justify-between gap-2 border-0 py-2.5 text-left ${vuelos > 1 ? 'pl-4 pr-3 text-[11.5px]' : 'px-5 text-[12.5px]'}`}
+            style={{ borderColor: 'transparent' }}
+          >
+            <span className={`flex min-w-0 items-center gap-1.5 font-bold ${sinPase && !algunaDeVarias ? 'text-text/40' : 'text-text/65'}`}>
+              {algunaDeVarias ? null : sinPase ? <CandadoRedondo diametro={18} datos="billete-pie" /> : <span aria-hidden="true">+</span>}
+              {algunaDeVarias
+                ? `${guardadas} de ${vuelos} guardadas · + Añade ${faltan === 1 ? 'la otra' : 'las otras'}`
+                : vuelos > 1
+                  ? `Añade tus tarjetas de embarque (${vuelos})`
+                  : billete.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'}
+            </span>
+            <span className="flex-none whitespace-nowrap text-text/55">{diaCorto(dia)}</span>
+          </button>
+        )}
+  </>)
   return (
     <>
       <div
@@ -114,16 +150,22 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
         data-billete={billete.kind}
         data-billete-qr={hay ? 'si' : 'falta'}
         aria-label={`${billete.encabezado} · ${billete.horaRoma} ${billete.codigoRoma}`}
-        className="relative flex w-full shrink-0 cursor-pointer flex-col overflow-hidden rounded-[22px]"
-        style={{ border: '1px solid rgba(181,138,46,.35)', background: '#FFFDF8', boxShadow: '0 14px 26px -18px rgba(28,34,48,.5)' }}
+        className="relative flex w-full shrink-0 cursor-pointer flex-col"
       >
-        <span className="absolute inset-y-0 left-0 w-[5px]" style={{ background: AZUL }} aria-hidden="true" />
-        <span className="flex flex-col gap-2.5 py-3.5 pl-5 pr-3">
+        {/* (V111b, Design Q) El mismo billete que en RESERVAS: talón azul noche con el día, línea de puntos y mordiscos; lo de abajo (la tarjeta de embarque) pegado debajo. */}
+        <BilleteMarmol
+          iso={dia}
+          dayNumber={null}
+          datos="vuelo-dias"
+          paddingDerecha={12}
+          abajo={pieDelBillete}
+        >
+        <span className="flex flex-col gap-2.5">
           <span className="flex items-center gap-3">
-            <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full text-[#F3D88F]" style={{ background: AZUL }}>
+            <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ ...ESTILO_ICONO_MARMOL, width: 34, height: 34 }}>
               <ModeIcon mode={billete.mode} size={17} />
             </span>
-            <span className="min-w-0 flex-1 font-mono text-[10px] font-semibold uppercase leading-[1.35] tracking-[.1em]" style={{ color: AZUL }}>
+            <span className="min-w-0 flex-1 font-mono text-[10px] font-bold uppercase leading-[1.35] tracking-[.14em]" style={{ color: '#B58A2E' }}>
               {billete.encabezado}
             </span>
             <IconoDeDocumento hay={hay} tipo="qr" onAbrir={() => (vuelos > 1 ? setLista(true) : setAmpliado(true))} onAnadir={irAReservas} etiqueta={hay ? (vuelos > 1 ? 'Ver tus tarjetas de embarque' : 'Ver el código en grande') : `Añade tu ${palabra}`} datos={`billete-${billete.kind}`} />
@@ -144,38 +186,7 @@ export function BilleteDeVuelo({ billete, onOpen }: { billete: DatosBillete; onO
             )}
           </span>
         </span>
-        {hay ? (
-          <span data-billete-pie="guardada" className="flex items-center justify-between gap-2 border-t border-dashed px-5 py-2.5 text-[12.5px]" style={{ background: '#F6EEDC', borderColor: 'rgba(181,138,46,.35)' }}>
-            <span className="flex items-center gap-1.5 font-bold" style={{ color: '#6E5018' }}>
-              <Icono nombre="hecho" size={12} grosor={2.6} />
-              {vuelos > 1 ? 'Tarjetas de embarque guardadas' : billete.mode === 'avion' ? 'Tarjeta de embarque guardada' : 'Billete guardado'}
-            </span>
-            <span className="text-text/55">{diaCorto(dia)}</span>
-          </span>
-        ) : (
-          <button
-            type="button"
-            data-billete-pie="falta"
-            data-billete-guardadas={vuelos > 1 ? `${guardadas}/${vuelos}` : undefined}
-            data-con-candado={sinPase && !algunaDeVarias ? '1' : '0'}
-            onClick={(e) => {
-              e.stopPropagation()
-              irAReservas()
-            }}
-            className={`flex w-full items-center justify-between gap-2 border-0 border-t border-dashed py-2.5 text-left ${vuelos > 1 ? 'pl-4 pr-3 text-[11.5px]' : 'px-5 text-[12.5px]'}`}
-            style={{ background: '#F3F1EC', borderColor: 'rgba(28,34,48,.18)' }}
-          >
-            <span className={`flex min-w-0 items-center gap-1.5 font-bold ${sinPase && !algunaDeVarias ? 'text-text/40' : 'text-text/65'}`}>
-              {algunaDeVarias ? null : sinPase ? <CandadoRedondo diametro={18} datos="billete-pie" /> : <span aria-hidden="true">+</span>}
-              {algunaDeVarias
-                ? `${guardadas} de ${vuelos} guardadas · + Añade ${faltan === 1 ? 'la otra' : 'las otras'}`
-                : vuelos > 1
-                  ? `Añade tus tarjetas de embarque (${vuelos})`
-                  : billete.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'}
-            </span>
-            <span className="flex-none whitespace-nowrap text-text/55">{diaCorto(dia)}</span>
-          </button>
-        )}
+        </BilleteMarmol>
       </div>
       {vuelos > 1 && route && <CuantasGuardadas route={route} kind={llegada ? 'arrival' : 'departure'} alContar={setGuardadas} />}
       {lista && route && <HojaTarjetasDelVuelo route={route} kind={llegada ? 'arrival' : 'departure'} destino={route.destination} dia={dia} onCerrar={() => setLista(false)} />}

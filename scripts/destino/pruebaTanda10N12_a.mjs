@@ -14,7 +14,7 @@ const debe = (c, regla, texto) => {
 const foto = (n) => foto5(n).replace('10n5_', '10n12_aviso_')
 const store = modulo('/src/store/useRouteStore.ts')
 const TEXTO_ALOJ = 'Con el Pase Roma, adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.'
-const TEXTO_VUELO = 'Con el Pase Roma, adaptamos tu primer y tu último día a tus vuelos.'
+const TEXTO_VUELO = 'Con el Pase Roma adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje.'
 
 /* ───────── 1. El código: ningún «Pase de Roma» y los sitios cambiados ───────── */
 console.log('1. El código')
@@ -37,7 +37,7 @@ console.log('1. El código')
   }
   debe(malos.length === 0, '5', `ningún «Pase de Roma» / «Pase de \${destino}» en src, data, shared ni server (${malos.join(', ')})`)
   const t = leer('src/lib/avisoPaseTextos.ts')
-  debe(t.includes('adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.') && t.includes('adaptamos tu primer y tu último día a tus vuelos.'), '1', 'los textos del aviso: alojamiento y vuelo')
+  debe(t.includes('adaptamos tus días a donde duermes y llegas a tu alojamiento en un toque, estés donde estés.') && t.includes('adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje.'), '1', 'los textos del aviso: alojamiento y vuelo')
   const sinCom = (x) => x.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
   // (V109b) El bloque de DÍAS ya no lleva candado: la flecha de «Cómo llegar» es gratis.
   for (const f of ['src/components/route/alojamiento/HojaTuAlojamiento.tsx', 'src/components/logros/momentos/HojaLogros.tsx']) {

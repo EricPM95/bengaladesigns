@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Route } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripStatus } from '../../../lib/todayMode'
@@ -9,7 +9,7 @@ import { hasRealCoordinates } from '../../../lib/distanceMock'
 import { mesDelViaje } from '../../../lib/resumenViaje'
 import { diaCorto } from '../../../lib/nombreDeDia'
 import { Icono } from '../../ui/Icono'
-import { ojoMono, TarjetaOscura } from '../hoy/piezas'
+import { BOTON_CLARO } from '../../ui/botonesOro'
 
 /** Cuándo sale la previsión del tiempo: faltando este número de días (o menos). */
 const DIAS_DE_PREVISION = 5
@@ -58,56 +58,67 @@ export function TarjetaCuentaAtras({ route, onPonFechas }: { route: Route; onPon
   const total = route.days.filter((day) => !day.isReturnLeg).length
 
   return (
-    <TarjetaOscura>
+    <TarjetaDeCuentaAtras>
       {estado?.phase === 'during' ? (
         <>
           <span className="relative" style={{ font: "400 32px/1.05 'Instrument Serif',serif" }}>
-            Estás en <em style={{ color: '#E9C77A' }}>{estado.context.day.city || route.destination}</em>
+            Estás en <em style={{ color: '#B58A2E' }}>{estado.context.day.city || route.destination}</em>
           </span>
-          <span className="relative text-[#FFFDF8]/80" style={{ font: "500 13px 'Geist Mono',monospace" }}>
+          <span className="relative" style={{ font: "500 13px 'Geist Mono',monospace", color: '#6F6A60' }}>
             {/* (V58 §2) «Domingo 18 · día 2 de 3»: el día del viaje en el que estás y cuántos días tiene (sin contar el de la vuelta a casa). */}
             {diaCorto(route, estado.context.day.dayNumber)} · día {Math.min(estado.context.day.dayNumber, total)} de {total}
           </span>
         </>
       ) : estado?.phase === 'before' && dias !== null ? (
         <>
-          <span className="relative text-[#FFFDF8]/90" style={{ font: "400 22px/1.1 'Instrument Serif',serif" }}>
+          <span className="relative" style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#2A2418' }}>
             Tu viaje a {route.destination} empieza en
           </span>
           <span className="relative flex items-baseline gap-2.5">
-            <span style={{ font: "400 72px/.95 'Instrument Serif',serif" }}>{dias}</span>
-            <em style={{ font: "italic 400 32px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{dias === 1 ? 'día' : 'días'}</em>
+            <span style={{ font: "400 84px/.95 'Instrument Serif',serif", color: '#1C1A14' }}>{dias}</span>
+            <em style={{ font: "italic 400 38px/1 'Instrument Serif',serif", color: '#B58A2E' }}>{dias === 1 ? 'día' : 'días'}</em>
           </span>
         </>
       ) : (
         <>
           <span className="relative" style={{ font: "400 30px/1.05 'Instrument Serif',serif" }}>
-            Tu viaje a <em style={{ color: '#E9C77A' }}>{route.destination}</em>
+            Tu viaje a <em style={{ color: '#B58A2E' }}>{route.destination}</em>
             {mes ? ` · ${mes}` : ''}
           </span>
-          <button type="button" onClick={onPonFechas} className="relative mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#FFFDF8] text-[14.5px] font-semibold text-[#1C2230]">
+          <button type="button" onClick={onPonFechas} className="relative mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold" style={BOTON_CLARO}>
             <Icono nombre="dias" size={17} />
             Pon tus fechas
           </button>
         </>
       )}
       {prevision && (
-        <div className="relative mt-3 flex flex-col gap-1 border-t border-[#FFFDF8]/12 pt-2.5" data-prevision="1">
-          <span className="text-[#FFFDF8]/55" style={ojoMono}>
+        <div className="relative mt-3 flex flex-col gap-1.5 pt-3" data-prevision="1" style={{ borderTop: '1px solid rgba(181,138,46,.35)' }}>
+          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' }}>
             El tiempo en {route.destination}
           </span>
           {prevision.map((dia) => (
-            <div key={dia.dateIso} className="flex items-center gap-2.5 text-[12px] text-[#FFFDF8]/85">
-              <span className="w-[116px] flex-none">{formatFechaListaEs(dia.dateIso)}</span>
-              <Icono nombre={(dia.lluvia ?? 0) >= RAIN_PROBABILITY_THRESHOLD ? 'lluvia' : 'hoy'} size={14} />
-              <span className="flex-1" style={{ font: "500 11.5px 'Geist Mono',monospace" }}>
+            <div key={dia.dateIso} className="flex items-center gap-2.5 text-[15px]" style={{ color: '#2A2418' }}>
+              <span className="w-[132px] flex-none">{formatFechaListaEs(dia.dateIso)}</span>
+              <span style={{ color: '#8E6820' }}>
+                <Icono nombre={(dia.lluvia ?? 0) >= RAIN_PROBABILITY_THRESHOLD ? 'lluvia' : 'hoy'} size={16} />
+              </span>
+              <span className="flex-1" style={{ font: "500 14px 'Geist Mono',monospace" }}>
                 {dia.maxima !== null ? `${Math.round(dia.maxima)}°` : '–'} / {dia.minima !== null ? `${Math.round(dia.minima)}°` : '–'}
               </span>
-              {dia.lluvia !== null && dia.lluvia >= RAIN_PROBABILITY_THRESHOLD && <span>lluvia {Math.round(dia.lluvia)} %</span>}
+              {dia.lluvia !== null && dia.lluvia >= RAIN_PROBABILITY_THRESHOLD && <span style={{ color: '#2F6DB5', fontWeight: 700 }}>lluvia {Math.round(dia.lluvia)} %</span>}
             </div>
           ))}
         </div>
       )}
-    </TarjetaOscura>
+    </TarjetaDeCuentaAtras>
+  )
+}
+
+/** (V111b, Design F) La cuenta atrás pasa a BLANCO Y ORO: la tarjeta blanca con un resplandor dorado arriba a la derecha (antes, la tarjeta oscura de HOY). Es una pieza propia de RESERVAS. */
+function TarjetaDeCuentaAtras({ children }: { children: ReactNode }) {
+  return (
+    <div data-tarjeta-cuenta-atras className="relative flex flex-col gap-2 overflow-hidden rounded-[28px] px-[22px] py-5" style={{ background: 'radial-gradient(circle at 92% 12%, #F6DFA0 0%, rgba(246,223,160,.35) 38%, transparent 62%), linear-gradient(160deg,#FFFFFF,#FFF9EA)', border: '1px solid var(--tarjeta-borde)', boxShadow: 'var(--tarjeta-sombra)', color: '#1C2230' }}>
+      {children}
+    </div>
   )
 }

@@ -8,7 +8,9 @@ import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBillet
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
-import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
+import { CajaDeDato } from './PiezasDesignReservas'
+import { BilleteMarmol, RotuloDeBillete } from './BilleteMarmol'
+import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { DORADO } from '../../ui/botonesOro'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos, usePaseParaDocumentos } from '../../../lib/pago'
@@ -24,7 +26,6 @@ import { minDeHora } from '../../../lib/vuelosConEscala'
  *   3. El código en pequeño con «Toca para ampliar»; o, sin él, [Añadir tarjeta de embarque] (con el candado sin pase). Sin duración calculada, sin «Desde el PDF…» y sin «Cambiar los datos».
  *   4. (V75) La papelera roja que quita ese lado va ARRIBA a la derecha, tras el QR y el lápiz.
  */
-const PUNTEADA = '1px dotted rgba(28,34,48,.28)'
 
 /** Los dibujos de las filas, los del diseño (avión, reloj, terminal, asiento, tren, billete). */
 const DIBUJO = {
@@ -173,7 +174,6 @@ export function TarjetaBillete({
   onAnadirTarjeta,
   onAmpliar,
   onDatos,
-  onToggle,
   avisoDeFecha,
   rotulo,
   clave,
@@ -214,111 +214,130 @@ export function TarjetaBillete({
   const botonTexto = leg.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
+  const [izq, der] = trayecto.split(' → ')
   return (
-    <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3 flex flex-col gap-3 rounded-[20px] px-4 py-3.5" style={TARJETA_VERDE /* (V106a §1) lo reservado, en verde muy suave */}>
-      <CabeceraDeMitad leg={leg} fecha={fecha} onCambiar={onCambiar} onToggle={onToggle} documento={{ hay: conCodigo, onAbrir: onAmpliar }} onQuitar={onQuitar} rotulo={rotulo} clave={clave} />
-
-      {horas ? (
-        <div className="flex items-center gap-2" data-billete-horas>
-          <span className="min-w-0 flex-1" style={{ font: "400 38px/1 'Instrument Serif',serif" }} data-billete-hora-izq>
-            {horas[0]}
-          </span>
-          <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ background: '#FFFDF8', border: '1.5px solid #B58A2E', color: '#8E6820' }}>
-            <Icono nombre={iconoMedio} size={15} style={{ transform: leg.mode === 'avion' ? 'rotate(45deg)' : undefined }} />
-          </span>
-          <span className="min-w-0 flex-1 text-right" style={{ font: "400 38px/1 'Instrument Serif',serif" }} data-billete-hora-der>
-            {horas[1]}
-            {/* (V105a) «+1» si se llega al día siguiente. */}
-            {(minDeHora(horas[1]) ?? 0) < (minDeHora(horas[0]) ?? 0) && (
-              <sup data-mas-dias style={{ font: "700 13px 'Geist'", color: '#B4570F', marginLeft: 3, top: '-1em' }}>
-                +1
-              </sup>
+    <div data-mitad={clave ?? leg.kind} {...(rotulo ? { 'data-tramo': rotulo } : {})} data-mitad-hecha="1" data-billete-privado={conCodigo ? 'con-codigo' : 'sin-codigo'} className="mx-3.5 mb-3">
+      {/* (V111b, Design A) El vuelo como BILLETE: el talón azul noche con el día a la izquierda y, a la derecha, «IDA», las horas grandes con el avión en medio y las ciudades. Lo de debajo de la línea de puntos (datos, tarjeta de embarque) es lo de siempre. */}
+      <BilleteMarmol
+        iso={leg.dateIso}
+        dayNumber={leg.dayNumber}
+        datos={`vuelo-${clave ?? leg.kind}`}
+        abajo={
+          <div className="flex flex-col gap-3 px-4 pb-4 pt-3.5">
+            {cajas.length > 0 && (
+              <div className="flex flex-col gap-2" data-billete-datos>
+                <div className="flex items-center justify-between">
+                  <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>DATOS DEL {leg.mode === 'avion' ? 'VUELO' : leg.mode === 'tren' ? 'TREN' : leg.mode === 'bus' ? 'AUTOBÚS' : 'FERRY'}</span>
+                  {onDatos && (
+                    <span className="-my-1.5 -mr-2.5 flex-none">
+                      <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} />
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2" data-billete-filas>
+                  {cajas.map((c) => (
+                    <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
+                      <CajaDeDato rotulo={c.rotulo} icono={{ d: c.d }} datos={c.clave}>
+                        {c.valor}
+                        {'sub' in c && c.sub && <span data-billete-fila-sub style={{ display: 'block', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.55)', marginTop: 1 }}>{c.sub}</span>}
+                      </CajaDeDato>
+                    </span>
+                  ))}
+                </div>
+              </div>
             )}
-          </span>
-        </div>
-      ) : (
-        <div className="flex items-baseline gap-2.5" data-billete-horas>
-          <span style={{ font: "400 15px 'Geist'", color: 'rgba(28,34,48,.65)' }}>{esIda ? 'Llegas a las' : 'Sales a las'}</span>
-          <span style={{ font: "400 44px/1 'Instrument Serif',serif" }} data-billete-hora-sola>
-            {leg.time}
-          </span>
-        </div>
-      )}
 
-      <span data-billete-trayecto style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)', marginTop: horas ? -4 : 0 }}>
-        {trayecto}
-      </span>
-
-      {cajas.length > 0 && (
-        <div className="flex flex-col gap-2" data-billete-datos style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
-          <div className="flex items-center justify-between">
-            <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>DATOS DEL {leg.mode === 'avion' ? 'VUELO' : leg.mode === 'tren' ? 'TREN' : leg.mode === 'bus' ? 'AUTOBÚS' : 'FERRY'}</span>
-            {onDatos && (
-              <span className="-my-1.5 -mr-2.5 flex-none">
-                <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} />
-              </span>
+            {avisoDeFecha && <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />}
+            {conCodigo && billete?.codigo ? (
+              // (V64 §3) El bloque oscuro del documento: el código en su cuadro blanco, «TARJETA DE EMBARQUE · Enséñala en la puerta» y [Ampliar].
+              <div data-billete-codigo-pequeno className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
+                <button type="button" onClick={onAmpliar} aria-label="Ampliar el código" data-billete-codigo-qr className="flex-none rounded-[14px] border-none bg-white p-2">
+                  <CodigoDibujado codigo={billete.codigo} tam={92} />
+                </button>
+                <span className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
+                  <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
+                  <button type="button" onClick={onAmpliar} data-billete-ampliar className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+                    </svg>
+                    Ampliar
+                  </button>
+                </span>
+              </div>
+            ) : sinAsiento ? (
+              // (V107b, S5) Con la confirmación de compra ya puesta (hay datos pero aún no tarjeta): el recuadro de línea discontinua «Falta tu tarjeta de embarque · Súbela cuando hagas el check-in» (sin aviso de «ya puedes hacer el check-in»: no sabemos cuándo abre cada compañía). Se toca para subirla.
+              <div className="relative" data-anadir-doc-envoltorio>
+                <button type="button" data-falta-tarjeta data-billete-anadir data-anadir-doc={`vuelo-${clave ?? leg.kind}`} data-con-candado={paseSin ? '1' : '0'} onClick={() => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase(claveDocumentoDeMedio(leg.mode), {}) : onAnadirTarjeta())} className="flex w-full items-center gap-3 rounded-[18px] bg-transparent px-3.5 py-3 text-left" style={{ border: '1.5px dashed rgba(181,138,46,.55)', background: 'rgba(255,253,248,.6)' }}>
+                  <span aria-hidden="true" className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE9E2', color: '#9A958A' }}>
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2" /></svg>
+                    <span className="absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full text-[11px] font-bold leading-none" style={{ background: '#1C2230', color: '#fff' }}>+</span>
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Falta tu tarjeta de embarque</span>
+                    <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Súbela cuando hagas el check-in</span>
+                  </span>
+                </button>
+                {paseSin && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
+              </div>
+            ) : (
+              <BotonAnadirDocumento estilo="borde" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2" data-billete-filas>
-            {cajas.map((c) => (
-              <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
-                <CajaDeDato rotulo={c.rotulo} icono={{ d: c.d }} datos={c.clave}>
-                  {c.valor}
-                  {'sub' in c && c.sub && <span data-billete-fila-sub style={{ display: 'block', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.55)', marginTop: 1 }}>{c.sub}</span>}
-                </CajaDeDato>
-              </span>
-            ))}
-          </div>
+        }
+      >
+        <div className="flex items-start justify-between gap-2" data-mitad-cabecera={leg.kind}>
+          <RotuloDeBillete datos="vuelo" icono={<span style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={iconoMedio} size={14} /></span>}>
+            {rotulo ?? (esIda ? 'IDA' : 'VUELTA')}
+          </RotuloDeBillete>
+          <span className="-mr-3 -mt-2 flex flex-none items-center">
+            <IconoDeDocumento hay={conCodigo} onAbrir={onAmpliar} datos={`vuelo-${clave ?? leg.kind}`} />
+            <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
+            <PapeleraRoja onClick={onQuitar} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda)} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />
+          </span>
         </div>
-      )}
-
-      {avisoDeFecha && <LineaNaranjaDeDocumento texto={avisoDeFecha.texto} onCorrecta={avisoDeFecha.onCorrecta} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onDatos} />}
-      {conCodigo && billete?.codigo ? (
-        // (V64 §3) El bloque oscuro del documento: la línea de corte con sus muescas, el código en su cuadro blanco, «TARJETA DE EMBARQUE · Enséñala en la puerta» y [Ampliar].
-        <>
-          <div aria-hidden="true" className="relative -mx-4 h-0" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }}>
-            <span className="absolute -left-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-            <span className="absolute -right-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-          </div>
-          <div data-billete-codigo-pequeno className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
-            <button type="button" onClick={onAmpliar} aria-label="Ampliar el código" data-billete-codigo-qr className="flex-none rounded-[14px] border-none bg-white p-2">
-              <CodigoDibujado codigo={billete.codigo} tam={92} />
-            </button>
-            <span className="flex min-w-0 flex-1 flex-col gap-2">
-              <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
-              <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
-              <button type="button" onClick={onAmpliar} data-billete-ampliar className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-                </svg>
-                Ampliar
-              </button>
+        {/* El día entero para quien lee con el lector de pantalla y para las pruebas: el talón lo dice con letras pequeñas. */}
+        <span className="sr-only" data-mitad-fecha>{fecha}</span>
+        {horas ? (
+          <div className="mt-1 flex items-center gap-1.5" data-billete-horas>
+            <span className="flex-none" style={{ font: "400 40px/1 'Instrument Serif',serif" }} data-billete-hora-izq>
+              {horas[0]}
             </span>
-          </div>
-        </>
-      ) : (
-        // (V53 §4) [+ Añade tu tarjeta de embarque] ocupa su fila; la papelera (V75) ya no va abajo: está arriba, tras el QR y el lápiz.
-        // (V107b, S5) Con la confirmación de compra ya puesta (hay datos pero aún no tarjeta): el recuadro de línea discontinua «Falta tu tarjeta de embarque · Súbela cuando hagas el check-in» (sin aviso de «ya puedes hacer el check-in»: no sabemos cuándo abre cada compañía). Se toca para subirla.
-        sinAsiento ? (
-          <div className="relative" data-anadir-doc-envoltorio>
-          <button type="button" data-falta-tarjeta data-billete-anadir data-anadir-doc={`vuelo-${clave ?? leg.kind}`} data-con-candado={paseSin ? '1' : '0'} onClick={() => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase(claveDocumentoDeMedio(leg.mode), {}) : onAnadirTarjeta())} className="flex w-full items-center gap-3 rounded-[18px] bg-transparent px-3.5 py-3 text-left" style={{ border: '1.5px dashed rgba(181,138,46,.55)', background: 'rgba(255,253,248,.6)' }}>
-            <span aria-hidden="true" className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE9E2', color: '#9A958A' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2" /></svg>
-              <span className="absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full text-[11px] font-bold leading-none" style={{ background: '#1C2230', color: '#fff' }}>+</span>
+            <span aria-hidden="true" className="h-px min-w-[6px] flex-1" style={{ background: 'rgba(181,138,46,.6)' }} />
+            <span aria-hidden="true" className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={ESTILO_ICONO_MARMOL}>
+              <Icono nombre={iconoMedio} size={16} style={{ transform: leg.mode === 'avion' ? 'rotate(45deg)' : undefined }} />
             </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Falta tu tarjeta de embarque</span>
-              <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Súbela cuando hagas el check-in</span>
+            <span aria-hidden="true" className="h-px min-w-[6px] flex-1" style={{ background: 'rgba(181,138,46,.6)' }} />
+            <span className="flex-none text-right" style={{ font: "400 40px/1 'Instrument Serif',serif" }} data-billete-hora-der>
+              {horas[1]}
+              {/* (V105a) «+1» si se llega al día siguiente. */}
+              {(minDeHora(horas[1]) ?? 0) < (minDeHora(horas[0]) ?? 0) && (
+                <sup data-mas-dias style={{ font: "700 13px 'Geist'", color: '#B4570F', marginLeft: 3, top: '-1em' }}>
+                  +1
+                </sup>
+              )}
             </span>
-          </button>
-          {paseSin && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
           </div>
         ) : (
-        <div style={{ borderTop: cajas.length === 0 ? PUNTEADA : undefined, paddingTop: cajas.length === 0 ? 12 : 0 }}>
-          <BotonAnadirDocumento estilo="borde" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
-        </div>
-        )
-      )}
+          <div className="mt-1 flex items-baseline gap-2.5" data-billete-horas>
+            <span style={{ font: "400 15px 'Geist'", color: 'rgba(28,34,48,.65)' }}>{esIda ? 'Llegas a las' : 'Sales a las'}</span>
+            <span style={{ font: "400 44px/1 'Instrument Serif',serif" }} data-billete-hora-sola>
+              {leg.time}
+            </span>
+          </div>
+        )}
+        <span data-billete-trayecto className="mt-2.5 flex items-start justify-between gap-2" style={{ font: "600 11.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#5F5A52', textTransform: 'uppercase' }}>
+          {der != null ? (
+            <>
+              <span className="min-w-0">{izq}</span>
+              <span className="sr-only"> → </span>
+              <span className="min-w-0 text-right">{der}</span>
+            </>
+          ) : (
+            <span>{trayecto}</span>
+          )}
+        </span>
+      </BilleteMarmol>
     </div>
   )
 }

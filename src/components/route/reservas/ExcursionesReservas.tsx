@@ -169,6 +169,9 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   }
   // (V76) Un ferry, tren o autobús UNIDO a la excursión cuenta como su reserva (`hecha`): ya no sale su tarjeta de [Reservar excursión].
   const pendientes = deLaRuta.filter((x) => !x.hecha)
+  // (V111b §6) Una excursión que se quitó de la ruta (`noMueve`) sigue en RESERVAS con «Ya no está en tu ruta»; cuenta aparte.
+  const fuera = añadidas.filter((r) => r.noMueve).length
+  const textoFuera = `${fuera} reservada${fuera === 1 ? '' : 's'} · fuera de tu ruta`
   const soloConTransporte = deLaRuta.filter((x) => !x.reservation && x.unidas.length > 0)
 
   return (
@@ -180,8 +183,9 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
             titulo="Excursiones y actividades"
             datos="excursiones"
             onClick={() => setDesplegadoUsuario(!desplegado)}
-            estado={hayDiaDeExcursion ? (deLaRuta.every((x) => x.hecha) ? 'Listo' : `${deLaRuta.filter((x) => x.hecha).length} de ${deLaRuta.length} reservada${deLaRuta.length === 1 ? '' : 's'}`) : 'Ninguna en tu ruta'}
-            hecho={!hayDiaDeExcursion || deLaRuta.every((x) => x.hecha)}
+            estado={hayDiaDeExcursion ? (deLaRuta.every((x) => x.hecha) ? 'Listo' : `${deLaRuta.filter((x) => x.hecha).length} de ${deLaRuta.length} reservada${deLaRuta.length === 1 ? '' : 's'}`) + (fuera > 0 ? ` · ${textoFuera}` : '') : fuera > 0 ? textoFuera : 'Ninguna en tu ruta'}
+            hecho={hayDiaDeExcursion && deLaRuta.every((x) => x.hecha)}
+            ninguna={!hayDiaDeExcursion}
             abierto={desplegado}
             className="px-0.5"
           />
@@ -239,7 +243,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
             <div key={reserva.id} className="flex flex-col gap-2" data-excursion-fila={reserva.refId}>
               <TarjetaExcursionDesign
                 reservaId={reserva.id}
-                chip={reserva.noMueve ? 'Ya no está en tu ruta' : 'Excursión'}
+                chip={reserva.noMueve ? '' : 'Excursión'}
                 nombre={reserva.name}
                 diaRotulo={fecha.rotulo}
                 diaGrande={fecha.grande}
