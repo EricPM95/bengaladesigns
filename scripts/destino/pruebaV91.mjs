@@ -80,11 +80,12 @@ async function partePura() {
     mom({ tipo: 'destino_nuevo', cat: 'destino_nuevo', clave: 'd', destino: 'roma', nombre: 'Roma' }),
   ]
   const orden = M.planificar(M.ordenarComoElServidor(mezcla)).map((p) => p.tipo)
-  debe(orden.join() === 'emblema,maravilla_nueva,pedazos,coleccion,resumen_sitio,sello,pais,destino_nuevo,patrimonio,viajero', 'orden', `el emblema primero, después la maravilla, las gemas, la colección completa, el resumen del sitio, la medalla, país, destino, patrimonio y viajero: ${orden}`)
+  // (V112d) Con película: gemas y Patrimonio van DENTRO de «Lo que has ganado en…», que sale el último.
+  debe(orden.join() === 'emblema,maravilla_nueva,coleccion,sello,pais,destino_nuevo,viajero,resumen_sitio', 'orden', `el emblema primero, después la maravilla, la colección completa, la medalla, país, destino, viajero y, el último, «Lo que has ganado» (con las gemas y el Patrimonio dentro): ${orden}`)
   const orden2 = M.planificar(M.ordenarComoElServidor([...mezcla].reverse())).map((p) => p.tipo)
   debe(orden2.join() === orden.join(), 'orden', 'sale igual aunque lleguen en otro orden (lo del Visto y lo de la foto llegan en dos respuestas)')
   // — §2 Gemas a la vez —
-  const pan = M.planificar(M.ordenarComoElServidor(mezcla)).find((p) => p.tipo === 'pedazos')
+  const pan = M.planificar(M.ordenarComoElServidor(mezcla.filter((x) => x.tipo !== 'emblema'))).find((p) => p.tipo === 'pedazos')
   debe(pan.momentos.length === 2, 'gemas-a-la-vez', 'todas las colecciones que suman, también la que completa su colección, van en UNA sola pantalla')
   const tres = M.planificar([suma('imprescindibles', 'A', 5, 8, ['coliseo']), suma('cuatro_joyas', 'B', 4, 4, ['coliseo']), suma('roma_antigua', 'C', 3, 6, ['coliseo'])])
   debe(tres.length === 1 && tres[0].tipo === 'pedazos' && tres[0].momentos.length === 3, 'gemas-a-la-vez', '3 gemas del Coliseo = una pantalla con las 3 insignias')
@@ -95,16 +96,16 @@ async function partePura() {
   debe(/repeat\(2, 172px\)/.test(pantallaPedazos), 'dos-columnas', 'varias gemas: filas de 2 columnas')
   // — §3 El resumen del sitio —
   debe(M.resumenesDeSitio([suma('imprescindibles', 'A', 3, 8, ['panteon']), suma('cuatro_joyas', 'B', 3, 4, ['panteon'])]).length === 0, 'resumen-solo-gemas', 'si el sitio solo dio gemas, no sale resumen')
-  debe(M.resumenesDeSitio([emblema('panteon', 'panteon')]).length === 0, 'resumen-solo-emblema', 'si solo dio el emblema, tampoco')
+  debe(M.resumenesDeSitio([emblema('panteon', 'panteon')]).length === 1, 'resumen-solo-emblema', '(V112d) con película sale SIEMPRE, también si solo dio el emblema')
   const conEmblema = M.resumenesDeSitio([suma('imprescindibles', 'A', 3, 8, ['panteon']), suma('cuatro_joyas', 'B', 3, 4, ['panteon']), emblema('panteon', 'panteon')])
   debe(conEmblema.length === 1 && conEmblema[0].momentos.length === 3 && conEmblema[0].momentos[0].sitio_nombre === 'Panteón', 'resumen-gemas-emblema', 'gemas y emblema: sale, con el nombre del sitio')
-  debe(M.resumenesDeSitio([suma('imprescindibles', 'A', 1, 8, ['coliseo']), maravilla('coliseo', 1, 'coliseo')]).length === 1, 'resumen-gemas-maravilla', 'gemas y maravilla: sale')
+  debe(M.resumenesDeSitio([suma('imprescindibles', 'A', 1, 8, ['coliseo']), maravilla('coliseo', 1, 'coliseo')]).length === 0, 'resumen-gemas-maravilla', '(V112d) sin película (sin emblema) no hay resumen, aunque haya maravilla')
   debe(M.resumenesDeSitio([emblema('coliseo', 'coliseo'), maravilla('coliseo', 1, 'coliseo')]).length === 1, 'resumen-emblema-maravilla', 'emblema y maravilla: sale')
-  debe(M.resumenesDeSitio([mom({ tipo: 'emblema', cat: 'sitio_unico', unico: true, id: 'pompeya', sitio_unico: 'pompeya', destino: '*' })]).length === 0, 'resumen-unico', 'el emblema de un sitio único (Pompeya) solo, no saca resumen')
+  debe(M.resumenesDeSitio([mom({ tipo: 'emblema', cat: 'sitio_unico', unico: true, id: 'pompeya', sitio_unico: 'pompeya', destino: '*' })]).length === 1, 'resumen-unico', '(V112d) el emblema de un sitio único (Pompeya) tiene su película: su resumen sale')
   debe(M.resumenesDeSitio([suma('imprescindibles', 'A', 3, 8, ['panteon']), emblema('panteon', 'panteon'), suma('miradores', 'M', 1, 3, ['terraza_del_pincio']), mom({ tipo: 'emblema', cat: 'emblema', id: 'pincio', sitio: 'terraza_del_pincio', sitio_nombre: 'Pincio' })]).length === 2, 'resumen-dos-sitios', 'dos sitios distintos con más de un tipo: un resumen por sitio')
   // — §1/§3 las colecciones completas van antes del resumen y la medalla después —
   const o3 = M.planificar([mom({ tipo: 'sello', cat: 'sello', sello: 'roma', grado: 'bronce' }), ...conEmblema[0].momentos, mom({ tipo: 'coleccion', cat: 'coleccion', id: 'cuatro_joyas', nombre: 'J' })]).map((p) => p.tipo)
-  debe(o3.join() === 'emblema,pedazos,coleccion,resumen_sitio,sello', 'resumen-orden', `el resumen va después de lo del sitio y antes de la medalla: ${o3}`)
+  debe(o3.join() === 'emblema,coleccion,sello,resumen_sitio', 'resumen-orden', `(V112d) el resumen va el último, después de la colección completa y la medalla: ${o3}`)
   // — §4 [Saltar] —
   const rep = leer('src/components/logros/momentos/Reproductor.tsx')
   const saltar = rep.slice(rep.indexOf('const saltarTodo'), rep.indexOf('// Sin pantallas que enseñar'))
@@ -374,15 +375,11 @@ async function partePantallas(capturas = false) {
     await esperar("document.querySelectorAll('[data-gema-insignia]').length === 3")
     debe((await a.evaluar("document.querySelectorAll('[data-gema-insignia]').length")) === 3, 'pantalla-orden', 'después, las 3 gemas a la vez')
     await seguir()
-    await esperar("Boolean(document.querySelector('[data-resumen-sitio]'))")
-    await a.esp(800)
-    const res = await a.evaluar("(() => { const r = document.querySelector('[data-resumen-sitio]'); const t = (s) => [...document.querySelectorAll(s)]; return { nombre: document.querySelector('[data-resumen-sitio-nombre]')?.textContent, gemas: t('[data-resumen-gema]').length, mar: t('[data-resumen-maravilla]').map((x) => x.innerText.split(String.fromCharCode(10)).join(' | ')), emb: t('[data-resumen-emblema]').length, tam: [...t('[data-resumen-gema] svg'), ...t('[data-resumen-maravilla] svg, [data-resumen-maravilla] img')].slice(0, 6).map((x) => Math.round(x.getBoundingClientRect().width)), saltar: Boolean(document.querySelector('[data-saltar]')), anim: [...document.querySelectorAll('[data-resumen-sitio] *')].some((e) => getComputedStyle(e).animationName.startsWith('moIn')) } })()")
-    await cap('FS2_resumen_coliseo')
-    debe(res.nombre === 'Coliseo' && res.gemas === 3 && res.mar.length === 1 && /Una maravilla del mundo/.test(res.mar[0]) && /El Coliseo · 1 de 7 maravillas/i.test(res.mar[0]), 'pantalla-resumen', `FS2: «${res.nombre}», ${res.gemas} gemas y la maravilla: ${res.mar[0]}`)
-    debe(res.saltar && !res.anim, 'pantalla-resumen-quieto', 'el resumen lleva [Saltar] y está quieto (sin la animación de entrada de las insignias)')
+    // (V112d) Sin película (sin emblema oculto) NO hay resumen: tras las 3 gemas, [Seguir] cierra la ronda. «Lo que has ganado en…» lo vigila pruebaV112d.
+    await a.esp(600)
     await seguir()
     await a.esp(500)
-    debe(!(await hay('[data-resumen-sitio]')), 'pantalla-resumen', '[Seguir] cierra el resumen (y, al ser lo último, la ronda)')
+    debe(!(await hay('[data-resumen-sitio]')) && !(await hay('[data-lo-que-has-ganado]')), 'pantalla-sin-resumen', '(V112d) sin película no sale «Lo que has ganado»: [Seguir] cierra la ronda')
     await limpiar()
 
     // — Solo gemas: sin resumen —

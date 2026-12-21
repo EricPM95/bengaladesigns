@@ -211,7 +211,9 @@ try {
     const suyos = v.lista.split(',').filter((x) => x === primero).length
     await a.esp(2500)
     const luego = await a.evaluar("(window.__sonidosPedidos ?? []).join()")
-    debe(primero !== '' && suyos <= 2 && luego.split(',').filter((x) => x === primero).length === suyos, `volver-${tipo}-suena-una-vez`, `suena «${primero}» ${suyos} vez (x2 = StrictMode) y no se repite: ${luego}`)
+    // (V111h) El emblema oculto con película suena con el .mp3 de la película, no con un sonido del estudio: la lista de sonidos pedidos va vacía y no debe repetirse nada.
+    const conPelicula = tipo === 'emblema' || tipo === 'sitio'
+    debe((conPelicula ? primero === '' : primero !== '') && suyos <= 2 && luego.split(',').filter((x) => x === primero).length === suyos, `volver-${tipo}-suena-una-vez`, `suena «${primero}» ${suyos} vez (x2 = StrictMode) y no se repite: ${luego}`)
     if (['fundador', 'huellas', 'anio'].includes(tipo)) {
       debe(/exclusivo/i.test(v.texto) && !/logro de viajero/i.test(v.texto), `volver-${tipo}-etiqueta`, `etiqueta «${v.texto.split('\n').filter(Boolean).slice(0, 3).join(' / ')}»`)
       debe(/35, 43, 82|#232B52/i.test(v.fondo) && v.pieza && v.vivo, `volver-${tipo}-azul-y-animada`, `fondo azul noche, pieza que se forma y se mueve (${v.pieza} ${v.vivo})`)

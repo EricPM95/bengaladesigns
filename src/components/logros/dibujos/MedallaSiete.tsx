@@ -24,7 +24,8 @@ const MONEDAS: { id: string; k: string; nombre: string }[] = [
 ]
 export const IDS_MARAVILLAS = MONEDAS.map((m) => m.id)
 
-export function MedallaSiete({ encendidas = [], tam = 112, gana, retraso = TIEMPOS_DE_MARAVILLA_NUEVA.llega }: { encendidas?: string[]; tam?: number; gana?: string; retraso?: number }) {
+/** (V112d) `destacada`: en la medalla QUIETA, la moneda de esta maravilla sale destacada (un halo dorado y un aro), para «Lo que has ganado en…». */
+export function MedallaSiete({ encendidas = [], tam = 112, gana, retraso = TIEMPOS_DE_MARAVILLA_NUEVA.llega, destacada }: { encendidas?: string[]; tam?: number; gana?: string; retraso?: number; destacada?: string }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '')
   const k = tam / 340
   const animada = Boolean(gana)
@@ -117,6 +118,7 @@ export function MedallaSiete({ encendidas = [], tam = 112, gana, retraso = TIEMP
               <span key={m.id}>
                 {nueva && <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', left: cx, top: cy - 41, width: 6, height: 82, marginLeft: -3, background: 'linear-gradient(180deg,transparent,rgba(255,236,190,.9))', borderRadius: 3, filter: 'blur(1.5px)', opacity: 0, animation: 'm7Trail 1.1s ease-in both' }} />}
                 <span data-moneda={m.k} data-encendida={on ? 'oro' : 'plata'} data-nueva={nueva ? '' : undefined} style={estilo}>
+                  {!animada && destacada === m.id && on && <span aria-hidden data-moneda-destacada="" style={{ position: 'absolute', inset: -16, borderRadius: '50%', background: 'radial-gradient(circle,rgba(255,224,150,.95),rgba(255,224,150,.35) 55%,transparent 72%)' }} />}
                   {animada && on && <span aria-hidden style={{ position: 'absolute', inset: -14, borderRadius: '50%', background: 'radial-gradient(circle,rgba(255,224,150,.75),transparent 68%)', animation: `m7Glow 2.6s ${gd} ease-in-out infinite` }} />}
                   <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: on ? 'linear-gradient(135deg,#FFF1C6,#B48A3E 45%,#F6DC98 70%,#8A6424)' : 'linear-gradient(135deg,#E8ECF2,#8A93A2 45%,#D6DCE6 70%,#6E7686)', boxShadow: on ? '0 0 0 1px rgba(255,246,216,.7) inset,0 6px 14px -4px rgba(60,40,10,.6)' : '0 0 0 1px rgba(0,0,0,.35) inset,0 4px 10px -4px rgba(0,0,0,.6)' }} />
                   <span style={{ position: 'absolute', left: 5, top: 5, width: 72, height: 72, borderRadius: '50%', overflow: 'hidden', filter: on ? 'none' : 'grayscale(1) brightness(.78) contrast(1.05)', animation: nueva ? 'm7Lit 1.4s .95s ease both' : 'none' }}>
@@ -125,6 +127,7 @@ export function MedallaSiete({ encendidas = [], tam = 112, gana, retraso = TIEMP
                     </span>
                     {animada && on && <span aria-hidden className="mo-con-mov" style={{ position: 'absolute', top: '-20%', bottom: '-20%', left: 0, width: '30%', background: 'linear-gradient(90deg,transparent,rgba(255,250,230,.75),transparent)', animation: `m7Sheen 5s ${gd} ease-in-out infinite` }} />}
                   </span>
+                  {!animada && destacada === m.id && on && <span aria-hidden style={{ position: 'absolute', inset: -5, borderRadius: '50%', border: '4px solid #FFF3D0', boxShadow: '0 0 0 2px #B58A2E,0 0 22px 6px #FFD58A' }} />}
                   {!on && <span style={{ position: 'absolute', inset: 5, borderRadius: '50%', background: 'radial-gradient(circle at 35% 28%,rgba(255,255,255,.18),rgba(30,36,52,.28) 70%)' }} />}
                   {nueva && (
                     <>

@@ -63,7 +63,13 @@ export default function PaginaDeDestino({ pantalla }: { pantalla: Pagina }): Rea
 function Contenido({ datos, resaltar }: { datos: PaginaDeDestinoDatos; resaltar: string | null }): ReactNode {
   const foto = useFotoDeDestino(datos.destino, datos.ciudad)
   // (V72) Tocar una colección o una medalla sube su ficha en grande (la misma pieza de «Todos mis logros»).
-  const abrirFicha = (clave: string) => useHojasDeLogros.getState().abrirFicha(clave)
+  // (V112d) Si lo ganado guardado es de ANTES (acabas de encontrar un Dorado) y esa ficha aún no está, se vuelve a pedir lo ganado: antes tocar el Dorado no abría nada.
+  // Consulta: solo al tocar una pieza que falta en lo guardado (rara vez), baja /api/logros/ganados (~15-40 KB, 1 petición).
+  const abrirFicha = (clave: string) => {
+    const g = useGanados.getState()
+    if (g.datos && !g.datos.items.some((i) => i.clave === clave)) void g.cargar(true)
+    useHojasDeLogros.getState().abrirFicha(clave)
+  }
   useEffect(() => () => useHojasDeLogros.getState().limpiar(), [])
   const principal = datos.sellos.find((s) => s.principal) ?? datos.sellos[0] ?? null
   const grado = principal?.grado ?? null

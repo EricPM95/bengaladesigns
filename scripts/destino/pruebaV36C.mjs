@@ -84,9 +84,9 @@ try {
   debe(filas.length >= 33 && new Set(filas.map((f) => f.id)).size === filas.length && ['pedazo_varias', 'resumen_sitio', 'vuelta_mundo'].every((id) => filas.some((f) => f.id === id)), 'lista', `las 31 de siempre (V36C, V37C, V38B, V39B, V52, V83) más las de la V91 (pedazo_varias, resumen_sitio) y las que han venido después: ${filas.length} tarjetas, cada una con su id`)
   debe(['oculto', 'exp', 'dinero'].every((id) => filas.some((f) => f.id === id)), 'lista', 'las tres tarjetas de la V52 (oculto, exp, dinero) están en el estudio')
   const ESPERADO = {
-    medalla_bronce: ['sello'], medalla_plata: ['sello'], medalla_oro: ['sello'], medalla_diamante: ['sello'], coleccion: ['coleccion'], coleccion_imprescindibles: ['coleccion'],  emblema: ['emblema'], emblema_lanzarote: ['emblema'], emblema_maravilla: ['emblema'], maravilla: ['final7'], maravilla_nueva: ['maravilla_nueva'], maravilla_nueva_cuatro: ['maravilla_nueva'], pais: ['pais'],
+    medalla_bronce: ['sello'], medalla_plata: ['sello'], medalla_oro: ['sello'], medalla_diamante: ['sello'], coleccion: ['coleccion'], coleccion_imprescindibles: ['coleccion'],  emblema: ['emblema', 'resumen_sitio'], emblema_lanzarote: ['emblema', 'resumen_sitio'], emblema_maravilla: ['emblema', 'resumen_sitio'], maravilla: ['final7'], maravilla_nueva: ['maravilla_nueva'], maravilla_nueva_cuatro: ['maravilla_nueva'], pais: ['pais'],
     pedazo: ['pedazos'], patrimonio: ['patrimonio'], viajero: ['viajero'], resumen_dia: ['ademas'],
-    pedazo_varias: ['pedazos'], resumen_sitio: ['emblema', 'pedazos', 'resumen_sitio'], // (V91)
+    pedazo_varias: ['pedazos'], resumen_sitio: ['emblema', 'resumen_sitio'], // (V91; V112d: las gemas van dentro)
     vuelta_completa: ['viajero'], // (V93c §4) la meta de 40.075 km: la pantalla de logro de viajero con su sonido propio
     dorado: ['dorado'], // (V95a §7) «¡Has encontrado un Dorado!»
     coleccion_dorados: ['coleccion_dorados'], // (V95a §7) la colección oculta de los Dorados

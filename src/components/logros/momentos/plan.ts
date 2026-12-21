@@ -44,39 +44,43 @@ export function ordenarComoElServidor(momentos: Momento[]): Momento[] {
 }
 
 /**
- * (V91 §1, regla de Eric) El orden de las pantallas al ganar en un sitio: emblema oculto (responde a la foto que acabas de hacer) → maravilla nueva → gemas nuevas (todas a la vez) → colección completa (una por colección)
- * → el resumen del sitio → medalla → país, destino y patrimonio → logros de viajero → EXP → nivel o rango (la EXP y el nivel van aparte, en `ExpHost`). Lo de después de la medalla sigue el orden del servidor (`orden_momentos`).
+ * (V91 §1, regla de Eric; V112d) El orden de las pantallas al ganar en un sitio: emblema oculto (su película) → maravilla nueva → colección completa → medalla que sube → exclusivo → «Lo que has ganado en…» (con las gemas y el Patrimonio dentro; solo con película) → EXP → nivel o rango. Sin película: la gema, en su tarjeta pequeña (V112c) (la EXP y el nivel van aparte, en `ExpHost`). Lo de después de la medalla sigue el orden del servidor (`orden_momentos`).
  */
-const RANGO: Partial<Record<TipoPantalla, number>> = { dorado: -2, coleccion_dorados: -1, emblema: 0, maravilla_nueva: 1, final7: 1, pedazos: 2, coleccion: 3, resumen_sitio: 4, sello: 5 }
+const RANGO: Partial<Record<TipoPantalla, number>> = { dorado: -2, coleccion_dorados: -1, emblema: 0, maravilla_nueva: 1, final7: 1, pedazos: 2, coleccion: 3, sello: 5, resumen_sitio: 7 }
 
 /**
- * (V91 §3) El resumen del sitio: solo si UN sitio dio más de un TIPO de cosa (gemas y emblema, gemas y maravilla, emblema y maravilla…). Si solo dio gemas (o solo un emblema), no sale. Una pantalla por sitio.
- * El sitio sale del propio momento (`sitios` de la gema, `sitio` del emblema y de la maravilla: los pone el servidor, con `sitio_nombre`).
+ * (V112d, Design «Lo que has ganado en…») EL RESUMEN DEL SITIO, SOLO EN UNA PARADA CON PELÍCULA (con emblema oculto): sale SIEMPRE, el último de la ronda (después de la maravilla, la colección completa, la medalla que sube y el exclusivo,
+ * que siguen a pantalla completa), y lleva DENTRO lo que ya no tiene pantalla propia: las gemas con sus colecciones y el Patrimonio (más, quietos, el emblema, la maravilla, la medalla y la colección completa).
+ * Una parada sin película no lleva resumen (su gema sale en la tarjeta pequeña de abajo, V112c). Cambia la V91 §3 (que lo sacaba si un sitio daba más de un tipo de cosa).
+ * Con varios emblemas en la misma ronda, uno por emblema: cada gema y cada maravilla va con el suyo (por su sitio); lo demás, con el primero.
  */
+export const hayPelicula = (momentos: Momento[]): boolean => momentos.some((m) => m.tipo === 'emblema')
+
 export function resumenesDeSitio(momentos: Momento[]): Pantalla[] {
-  const sitios = new Map<string, Momento[]>()
-  const meter = (id: string, m: Momento) => sitios.set(id, [...(sitios.get(id) ?? []), m])
-  for (const m of momentos) {
-    if (m.tipo === 'suma') for (const x of (m.sitios as string[] | undefined) ?? []) meter(x, m)
-    else if ((m.tipo === 'emblema' || m.tipo === 'maravilla') && typeof m.sitio === 'string' && m.sitio) meter(m.sitio, m)
+  const emblemas = momentos.filter((m) => m.tipo === 'emblema')
+  if (emblemas.length === 0) return []
+  const dueno = (m: Momento): number => {
+    const sitios = m.tipo === 'suma' ? ((m.sitios as string[] | undefined) ?? []) : typeof m.sitio === 'string' ? [m.sitio] : []
+    const i = emblemas.findIndex((e) => typeof e.sitio === 'string' && sitios.includes(e.sitio))
+    return i < 0 ? 0 : i
   }
-  const salida: Pantalla[] = []
-  for (const [id, lista] of sitios) {
-    const unicos = [...new Set(lista)]
-    const tipos = new Set(unicos.map((m) => m.tipo))
-    if (tipos.size < 2) continue
-    // El nombre del sitio, del primer momento que lo trae.
-    const nombre = unicos.map((m) => (Array.isArray(m.sitios_nombres) ? (m.sitios_nombres as { id: string; nombre: string }[]).find((x) => x.id === id)?.nombre : m.sitio_nombre)).find(Boolean) ?? ''
-    salida.push({ id: `resumen_sitio:${id}`, tipo: 'resumen_sitio', momentos: unicos.map((m) => ({ ...m, sitio_nombre: nombre })) })
-  }
-  return salida
+  const resto = momentos.filter((m) => m.tipo === 'suma' || m.tipo === 'maravilla' || m.tipo === 'patrimonio' || m.tipo === 'sello' || m.tipo === 'coleccion')
+  return emblemas.map((e, k) => {
+    const nombre = String(e.sitio_nombre ?? e.lugar ?? '')
+    const suyos = resto.filter((m) => dueno(m) === k)
+    return { id: `resumen_sitio:${String(e.sitio ?? e.sitio_unico ?? e.id)}`, tipo: 'resumen_sitio' as const, momentos: [e, ...suyos].map((m) => ({ ...m, sitio_nombre: nombre })) }
+  })
 }
 
 export function planificar(momentos: Momento[]): Pantalla[] {
   const salida: Pantalla[] = []
   let pedazos: Pantalla | null = null
+  // (V112d) En una parada con película, las gemas y el Patrimonio van DENTRO de «Lo que has ganado en…» (sin pantalla propia).
+  const conPelicula = hayPelicula(momentos)
   momentos.forEach((m, i) => {
-    if (m.tipo === 'suma') {
+    if (conPelicula && (m.tipo === 'suma' || m.tipo === 'patrimonio')) {
+      // sin pantalla propia: sale dentro del resumen del sitio
+    } else if (m.tipo === 'suma') {
       // (V91 §2) TODAS las colecciones que suman (también la que se completa) en UNA sola pantalla, a la vez; la colección completa sale después con la suya.
       if (!pedazos) salida.push((pedazos = { id: 'pedazos', tipo: 'pedazos', momentos: [] }))
       pedazos.momentos.push(m)
@@ -96,8 +100,17 @@ export function planificar(momentos: Momento[]): Pantalla[] {
 /** Las claves (destino|logro|escalon) de lo que se ha visto en una pantalla, para `animacion-vista`. */
 export function clavesDe(p: Pantalla): { destino: string; logro: string; escalon: string }[] {
   const salida: { destino: string; logro: string; escalon: string }[] = []
-  // (V91) El resumen del sitio repite lo que ya se vio en sus pantallas: no marca nada.
-  if (p.tipo === 'resumen_sitio') return salida
+  // (V112d) «Lo que has ganado en…» repite lo que ya se vio en sus pantallas (emblema, maravilla, medalla, colección completa) y no marca nada de eso; pero las gemas y el Patrimonio ya no tienen pantalla propia: los marca él.
+  if (p.tipo === 'resumen_sitio') {
+    for (const m of p.momentos) {
+      if (m.tipo === 'suma') for (const s of (m.sitios as string[] | undefined) ?? []) salida.push({ destino: texto(m, 'destino'), logro: 'pedazo', escalon: `${texto(m, 'coleccion')}:${s}` })
+      else if (m.tipo === 'patrimonio' && typeof m.clave === 'string') {
+        const [destino, logro, escalon = ''] = m.clave.split('|')
+        salida.push({ destino, logro, escalon })
+      }
+    }
+    return salida
+  }
   for (const m of p.momentos) {
     if (m.tipo === 'suma') {
       for (const s of (m.sitios as string[] | undefined) ?? []) salida.push({ destino: texto(m, 'destino'), logro: 'pedazo', escalon: `${texto(m, 'coleccion')}:${s}` })

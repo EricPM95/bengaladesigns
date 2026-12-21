@@ -277,6 +277,7 @@ async function partePantallas(lanza) {
     await v.montar({ iso: v.dia(2), min: 12 * 60, marcar: 2, limpiarMarcas: true })
     await limpiar(v)
     await v.a.evaluar("(() => { localStorage.removeItem('trazo:hoy:camara-explicada'); return true })()")
+    await sinHojasDeHoy(v) // la hora simulada abre «Hoy ya no da tiempo a todo» y esconde la hoja de la cámara (V111c: una sola hoja a la vez)
     await pulsar(v, '[data-camara-viaje="boton"]')
     await hasta(v, '[data-camara-viaje="hoja"]')
     c = await texto(v, '[data-camara-viaje="hoja"]')

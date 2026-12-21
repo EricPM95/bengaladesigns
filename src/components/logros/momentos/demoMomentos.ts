@@ -102,7 +102,7 @@ const MOMENTOS: Record<string, () => Momento[]> = {
     m({ tipo: 'suma', cat: 'pedazo', coleccion: 'roma_antigua', destino: 'roma', nombre: 'La Roma antigua', n: 1, total: 6, sitios: ['coliseo'], linea: '1 de 6' }),
   ],
   coleccion: () => [m({ tipo: 'coleccion', cat: 'coleccion', clave: 'roma|coleccion|cuatro_joyas', id: 'cuatro_joyas', destino: 'roma', nombre: 'Las 4 joyas de Roma', linea: 'Cuatro joyas, cuatro recuerdos para siempre.', en })],
-  coliseo: () => [m({ tipo: 'emblema', cat: 'emblema', clave: 'roma|emblema|coliseo', id: 'coliseo', destino: 'roma', nombre: 'Una maravilla del mundo', linea: 'El mayor anfiteatro de la Antigüedad.', momento: false, maravilla: 'coliseo', frase: '¡Eh! Aquí hay algo…', en }), maravillaGanada(['coliseo'])],
+  coliseo: () => [m({ tipo: 'emblema', cat: 'emblema', clave: 'roma|emblema|coliseo', id: 'coliseo', destino: 'roma', nombre: 'Una maravilla del mundo', linea: 'El mayor anfiteatro de la Antigüedad.', momento: false, maravilla: 'coliseo', sitio: 'coliseo', sitio_nombre: 'Coliseo', frase: '¡Eh! Aquí hay algo…', en }), { ...maravillaGanada(['coliseo']), sitio: 'coliseo', sitio_nombre: 'Coliseo' }],
   emblema: () => MOMENTOS['emblema:panteon'](),
   pais: () => [m({ tipo: 'pais', cat: 'pais', clave: '*|pais|Italia', pais: 'Italia', n: 1, nombre: 'Tu país número 1: Italia', en })],
   destino: () => [m({ tipo: 'destino_nuevo', cat: 'destino_nuevo', clave: '*|destino_nuevo|roma', destino: 'roma', n: 1, nombre: 'Tu destino número 1: Roma', en })],
@@ -186,6 +186,45 @@ const api = {
     // El orden del servidor (ajustes.json › orden_momentos): pedazos, emblema, sello, país, destino y, juntas en «Y además…», la maravilla y el Patrimonio (8B4: sin pantalla de la medalla).
     const [emblema, maravilla] = MOMENTOS.coliseo()
     const todo = [...sumas, emblema, ...MOMENTOS.sello(), ...MOMENTOS.pais(), ...MOMENTOS.destino(), maravilla, ...MOMENTOS.patrimonio()]
+    useLogrosStore.getState().recibir({ ok: true, nuevos: todo })
+    return todo.length
+  },
+  /**
+   * (V112d) Una parada CON PELÍCULA tal como la manda el servidor (el emblema con su `sitio` y `sitio_nombre`), para ver «Lo que has ganado en…»: 'coliseo' (maravilla, Patrimonio, Viajero fundador y 3 colecciones),
+   * 'foro' (2 colecciones), 'panteon' (2 colecciones y la medalla que sube a bronce), 'san_pedro' (una colección que se completa) y 'solo' (el emblema sin gemas). `lz` pone el de Lanzarote (Timanfaya).
+   */
+  serieLoGanado: (caso: 'coliseo' | 'foro' | 'panteon' | 'san_pedro' | 'solo' | 'lz' = 'coliseo') => {
+    ponerDatos(false, 'wow', 's2')
+    datosDePrueba.resumen = null
+    const e = (id: string, sitio: string, sitio_nombre: string, nombre: string, destino = 'roma') => m({ tipo: 'emblema', cat: 'emblema', clave: `${destino}|emblema|${id}`, id, destino, nombre, linea: '', momento: false, sitio, sitio_nombre, frase: '¡Eh! Aquí hay algo…', en })
+    const su = (coleccion: string, nombre: string, n: number, total: number, sitio: string, destino = 'roma') => m({ tipo: 'suma', cat: 'pedazo', coleccion, destino, nombre, n, total, sitios: [sitio], linea: `${n} de ${total}` })
+    // Lo que ya llevaba el viajero de cada colección (para que la insignia salga con sus piezas de color).
+    const vistos = (...x: [string, string, string[], string[]][]) => {
+      datosDePrueba.estado = { ...estadoBase(false, 's2'), colecciones: x.map(([id, nombre, sitios, v]) => col(id, nombre, sitios, v)) }
+    }
+    const IMP = IMPRESCINDIBLES
+    const PEQ = ['museos_vaticanos_y_capilla_sixtina', 'basilica_de_san_pedro', 'plaza_de_san_pedro']
+    let todo: Momento[] = []
+    if (caso === 'coliseo') {
+      vistos(['imprescindibles', 'Los imprescindibles de Roma', IMP, ['coliseo']], ['cuatro_joyas', 'Las 4 joyas de Roma', JOYAS, ['coliseo']], ['roma_antigua', 'La Roma antigua', ANTIGUA, ['coliseo']])
+      const [em, mar] = MOMENTOS.coliseo()
+      const fundador = m({ tipo: 'viajero', cat: 'viajero', clave: '*|viajero:fundador|', logro: 'fundador', escalon: '', destino: 'roma', nombre: 'VIAJERO FUNDADOR', linea: 'Estuviste aquí desde el primer año', en })
+      todo = [su('imprescindibles', 'Los imprescindibles de Roma', 1, 8, 'coliseo'), su('cuatro_joyas', 'Las 4 joyas de Roma', 1, 4, 'coliseo'), su('roma_antigua', 'La Roma antigua', 1, 6, 'coliseo'), em, mar, ...MOMENTOS.patrimonio(), fundador]
+    } else if (caso === 'foro') {
+      vistos(['imprescindibles', 'Los imprescindibles de Roma', IMP, ['coliseo', 'foro_romano_y_palatino']], ['roma_antigua', 'La Roma antigua', ANTIGUA, ['coliseo', 'foro_romano_y_palatino']])
+      todo = [su('imprescindibles', 'Los imprescindibles de Roma', 2, 8, 'foro_romano_y_palatino'), su('roma_antigua', 'La Roma antigua', 2, 6, 'foro_romano_y_palatino'), e('foro_romano', 'foro_romano_y_palatino', 'Foro Romano y Palatino', 'Donde empezó todo')]
+    } else if (caso === 'panteon') {
+      vistos(['imprescindibles', 'Los imprescindibles de Roma', IMP, ['coliseo', 'foro_romano_y_palatino', 'panteon']], ['cuatro_joyas', 'Las 4 joyas de Roma', JOYAS, ['coliseo', 'panteon']])
+      todo = [su('imprescindibles', 'Los imprescindibles de Roma', 3, 8, 'panteon'), su('cuatro_joyas', 'Las 4 joyas de Roma', 2, 4, 'panteon'), e('panteon', 'panteon', 'Panteón', 'Bajo una cúpula de casi 2.000 años'), ...MOMENTOS.sello()]
+    } else if (caso === 'san_pedro') {
+      vistos(['pais_mas_pequeno', 'El país más pequeño del mundo', PEQ, PEQ], ['bernini', 'La Roma de Bernini', ['piazza_navona', 'elefantino_de_bernini', 'plaza_de_san_pedro', 'basilica_de_san_pedro', 'puente_santangelo'], ['piazza_navona', 'basilica_de_san_pedro']])
+      todo = [su('pais_mas_pequeno', 'El país más pequeño del mundo', 3, 3, 'basilica_de_san_pedro'), su('bernini', 'La Roma de Bernini', 2, 5, 'basilica_de_san_pedro'), m({ tipo: 'coleccion', cat: 'coleccion', clave: 'roma|coleccion|pais_mas_pequeno', id: 'pais_mas_pequeno', destino: 'roma', nombre: 'El país más pequeño del mundo', linea: 'Los tres lugares del Vaticano.', en }), e('basilica_san_pedro', 'basilica_de_san_pedro', 'Basílica de San Pedro', 'Sobre la tumba de San Pedro')]
+    } else if (caso === 'solo') {
+      todo = [e('foro_romano', 'foro_romano_y_palatino', 'Foro Romano y Palatino', 'Donde empezó todo')]
+    } else {
+      datosDePrueba.estado = { ...estadoBase(false, 's2'), destino: 'lanzarote', ciudad: 'Lanzarote', colecciones: [col('lz_imprescindibles', 'Los imprescindibles de Lanzarote', ['montanas_del_fuego', 'jameos_del_agua', 'cueva_de_los_verdes', 'mirador_del_rio', 'fundacion_cesar_manrique', 'el_golfo_y_el_charco_de_los_clicos', 'la_geria_y_sus_bodegas'], ['montanas_del_fuego']), col('tierra_de_fuego', 'Tierra de fuego', ['montanas_del_fuego', 'cueva_de_los_verdes', 'los_hervideros', 'volcan_del_cuervo', 'caldera_blanca', 'las_grietas_montana_blanca', 'ciudad_estratificada_rofera_de_teseguite'], ['montanas_del_fuego'])] }
+      todo = [su('lz_imprescindibles', 'Los imprescindibles de Lanzarote', 1, 7, 'montanas_del_fuego', 'lanzarote'), su('tierra_de_fuego', 'Tierra de fuego', 1, 7, 'montanas_del_fuego', 'lanzarote'), e('timanfaya', 'montanas_del_fuego', 'Montañas del Fuego', 'El calor de la tierra', 'lanzarote')]
+    }
     useLogrosStore.getState().recibir({ ok: true, nuevos: todo })
     return todo.length
   },

@@ -1,17 +1,16 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
-import { Chapa, Emblema, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../dibujos'
+import { Chapa, Insignia, MedallaDeSiete, Sello, type GradoDeSello } from '../dibujos'
 import type { EstadoLogros } from './api'
 import { Centro, FONDO_CALIDO, FONDO_NOCHE, Ojo, ORO, PantallaOscura, Rayos, Estrellas, Sub, Titulo, Vuelo } from './base'
 import { FinalSieteMaravillas } from './FinalSieteMaravillas'
 import { gradoAnterior, type Pantalla } from './plan'
 import { PantallaColeccionDeDorados, PantallaDorado } from './PantallasDeDorados'
 import { finSonoroDelPedazo } from '../../../lib/sonidos'
-import { MONEDA_DE_MARAVILLA } from '../dibujos/monedaDeMaravilla'
+import { LoQueHasGanado } from './LoQueHasGanado'
 import { ctaDeLosPedazos, RETRASO_DEL_PEDAZO, TIEMPOS_DE_COLECCION_PANTALLA, TIEMPOS_DE_MARAVILLA_NUEVA, TIEMPOS_DE_PEDAZO, TIEMPOS_DE_PEDAZO_REDUCIDO, TIEMPOS_SELLADO, TIEMPOS_SELLO } from '../../../lib/sonidos/tiempos'
 
 const EscenaDeEmblema = lazy(() => import('./EscenaDeEmblema'))
-const EmblemaOro = lazy(() => import('../dibujos/piezas/EmblemaOro'))
 
 export interface PropsDePantalla {
   pantalla: Pantalla
@@ -22,7 +21,7 @@ export interface PropsDePantalla {
 }
 
 const s = (m: Momento, k: string): string => String(m[k] ?? '')
-const NOMBRES_SELLO: Record<string, { de: string; etiqueta: string }> = { roma: { de: 'de Roma', etiqueta: 'ROMA' }, vaticano: { de: 'del Vaticano', etiqueta: 'VATICANO' } }
+export const NOMBRES_SELLO: Record<string, { de: string; etiqueta: string }> = { roma: { de: 'de Roma', etiqueta: 'ROMA' }, vaticano: { de: 'del Vaticano', etiqueta: 'VATICANO' }, lanzarote: { de: 'de Lanzarote', etiqueta: 'LANZAROTE' } }
 
 /* ── El sello que nace o sube de grado ── */
 const COLORES_GRADO: Record<string, { rayo: string; halo: string; ojo: string }> = {
@@ -187,57 +186,9 @@ function PantallaColeccion({ pantalla, estado, onSeguir, onSaltarTodo, paso }: P
   )
 }
 
-/* ── (V91 §3, Design «Final del Sitio» FS1 y FS2) El resumen del sitio: QUIETO, sin animación. Arriba el nombre del sitio; debajo, cada gema ya en su sitio (su insignia), el emblema y la maravilla, los tres del MISMO tamaño,
-   en filas de 2 columnas, cada uno con su línea. Sin la medalla (tiene su pantalla después). Si no cabe, se desliza y [Seguir] queda fijo abajo. ── */
-const TAM_RESUMEN = 150
-function PantallaResumenSitio({ pantalla, estado, onSeguir, onSaltarTodo, paso }: PropsDePantalla): ReactNode {
-  const sumas = pantalla.momentos.filter((m) => m.tipo === 'suma')
-  const emblemas = pantalla.momentos.filter((m) => m.tipo === 'emblema')
-  const maravillas = pantalla.momentos.filter((m) => m.tipo === 'maravilla')
-  const sitio = s(pantalla.momentos.find((m) => m.sitio_nombre) ?? ({} as Momento), 'sitio_nombre')
-  const col = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center', width: 172 } as const
-  const nombre = { font: "400 17px/1.05 'Instrument Serif',serif", textWrap: 'balance', maxWidth: 160 } as const
-  const linea = { font: "600 10.5px/1.35 'Geist Mono',monospace", letterSpacing: '.12em', color: '#F3D59A', textTransform: 'uppercase', maxWidth: 160 } as const
-  return (
-    <PantallaOscura etiqueta={`Lo que te ha dado ${sitio || 'este sitio'}`} fondo={FONDO_NOCHE} onSeguir={onSeguir} onSaltarTodo={onSaltarTodo} paso={paso} ctaEn="0s">
-      <Estrellas n={22} />
-      <div data-resumen-sitio style={{ position: 'relative', flex: 1, width: '100%', overflowY: 'auto', paddingTop: 'calc(env(safe-area-inset-top,0px) + 70px)', paddingBottom: 120, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22 }}>
-        <span data-resumen-sitio-nombre style={{ font: "400 44px/1.05 'Instrument Serif',serif", textWrap: 'balance', padding: '0 24px' }}>{sitio || 'Este sitio'}</span>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 172px)', gap: '18px 8px', justifyItems: 'center', alignItems: 'start' }}>
-          {sumas.map((m) => {
-            const id = s(m, 'coleccion')
-            const nuevos = (m.sitios as string[] | undefined) ?? []
-            return (
-              <div key={`g${id}`} data-resumen-gema={id} style={col}>
-                <Insignia coleccion={id} ganados={sitiosVistos(estado, id, nuevos)} tam={TAM_RESUMEN} />
-                <span style={nombre}>{s(m, 'nombre')}</span>
-                <span style={linea}>{`${Number(m.n ?? 0)} de ${Number(m.total ?? 0)}`}</span>
-              </div>
-            )
-          })}
-          {emblemas.map((m) => (
-            <div key={`e${s(m, 'id')}`} data-resumen-emblema style={col}>
-              <Emblema id={s(m, 'id')} tam={TAM_RESUMEN} />
-              {m.linea && <span style={nombre}>{m.linea}</span>}
-              <span style={linea}>{m.unico ? s(m, 'lugar') || 'Emblema' : `Emblema oculto · ${sitio}`}</span>
-            </div>
-          ))}
-          {maravillas.map((m) => (
-            <div key={`m${s(m, 'id')}`} data-resumen-maravilla style={col}>
-              {/* (Design FS2) La moneda de oro de la maravilla, del tamaño de las insignias (la misma pieza de «Una maravilla nueva»). */}
-              <span style={{ width: TAM_RESUMEN, height: TAM_RESUMEN, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <Suspense fallback={null}>
-                  <span style={{ marginTop: -TAM_RESUMEN * 0.12 }}><EmblemaOro won kind={MONEDA_DE_MARAVILLA[s(m, 'id')] ?? 'coliseo'} size={TAM_RESUMEN} interactive={false} tilt={false} /></span>
-                </Suspense>
-              </span>
-              <span style={nombre}>Una maravilla del mundo</span>
-              <span style={linea}>{`${s(m, 'nombre')} · ${Number(m.n ?? 1)} de 7 maravillas`}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </PantallaOscura>
-  )
+/* ── (V112d) «Lo que has ganado en…» (el resumen del sitio de una parada con película): `LoQueHasGanado.tsx`. Sustituye al resumen quieto de la V91 («Lo que te ha dado…»). ── */
+function PantallaResumenSitio({ pantalla, estado, onSeguir }: PropsDePantalla): ReactNode {
+  return <LoQueHasGanado momentos={pantalla.momentos} estado={estado} onSeguir={onSeguir} />
 }
 
 /* ── El emblema secreto, en cine ── */
