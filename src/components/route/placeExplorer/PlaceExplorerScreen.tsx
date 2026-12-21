@@ -1099,7 +1099,7 @@ export function PlaceExplorerScreen({
 
         )}
 
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col bg-bg" style={{ marginTop: mapCollapsed ? 0 : -22, borderRadius: '26px 26px 0 0', boxShadow: '0 -10px 30px -18px rgba(28,34,48,.3)' }}>
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col hoja-marmol" style={{ marginTop: mapCollapsed ? 0 : -22, borderRadius: '26px 26px 0 0', boxShadow: '0 -10px 30px -18px rgba(28,34,48,.3)' }}>
           <button
             type="button"
             aria-label="Arrastrar panel"
@@ -1516,7 +1516,7 @@ export function PlaceExplorerScreen({
 
         {/* Barra fija del modo elegir varios: por encima de la zona segura. */}
         {pickMode && (
-          <div data-evitar-flotantes className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-bg via-bg to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
+          <div data-evitar-flotantes className="absolute inset-x-0 bottom-0 z-20 [background:linear-gradient(to_top,rgba(251,248,240,.97)_55%,rgba(251,248,240,0))] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
             <button
               type="button"
               disabled={pickMode.selected.length === 0 || pickMode.busy}

@@ -17,6 +17,7 @@ import { useMomentosUI } from './useMomentosUI'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { CLAVE_PRIMER_DIA_DE_ANTES, CLAVE_PRIMER_DIA_MIGRADO, decidirPrimerDia } from '../../../lib/primerDia'
 import { BOTON_ORO } from '../../ui/botonesOro'
+import { marcarUsoDelDia } from '../../../lib/usoDelDiaDePrueba'
 
 /**
  * «HOY EMPIEZAS A GANAR LOGROS» (Tanda 8B, pantalla L0 de «Ayudas»). Sale una sola vez, al empezar el primer día del viaje con logros; se recuerda en el móvil.
@@ -370,6 +371,7 @@ export default function PrimerDia({ alCerrar, datos: datosDados }: { alCerrar?: 
   // (P2b, 2) Suena cuando la pantalla YA se ve (no mientras espera sus datos).
   useEffect(() => {
     if (!visible) return
+    if (ruta) marcarUsoDelDia() // (V112a §3) abrir «Tu primer día» ya es haber empezado a usar el día: no se pregunta «Te queda medio día»
     if (!(window as unknown as { __estudioVisor?: unknown }).__estudioVisor) void sonar('primer_dia')
   }, [visible])
   const cerrar = () => {

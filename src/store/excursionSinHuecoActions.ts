@@ -1,6 +1,5 @@
 import type { DayPlan, Excursion } from '../lib/types'
 import { ponerExcursionEnElDia } from '../lib/dayInterruptor'
-import { mensajeDeCambio } from '../lib/excursionSinHueco'
 import { useRouteStore } from './useRouteStore'
 import { cambiarConDeshacer, openDayAfterExcursion, useAddFlowStore } from './useAddFlowStore'
 
@@ -22,13 +21,12 @@ export function anadirExcursionEnDiaNuevo(excursion: Excursion): string | null {
 export async function cambiarDiaPorExcursion(day: DayPlan, excursion: Excursion): Promise<string | null> {
   const route = useRouteStore.getState().route
   if (!route) return null
-  const dayId = await cambiarConDeshacer(mensajeDeCambio(), async () => {
+  // (V112a §6) Ya salió «¿…?» y se confirmó: NO sale además el aviso con [Deshacer]. Se hace el cambio sin aviso de abajo.
+  const dayId = await (async () => {
     // El día 4 lleva su interruptor [Roma | Excursión]: la excursión se pone en su página, como en «¿Dónde la ponemos?».
     if (day.interruptor && (await ponerExcursionEnElDia(day.id, excursion))) return day.id
     return useRouteStore.getState().placeExcursion(excursion, { dayId: day.id })
-  })
-  // (Si no se pudo, no queda ningún «Deshacer» de un cambio que no se hizo.)
+  })()
   if (dayId) openDayAfterExcursion(dayId)
-  else useAddFlowStore.getState().dismissToast()
   return dayId
 }

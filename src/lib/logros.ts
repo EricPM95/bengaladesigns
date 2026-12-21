@@ -4,6 +4,7 @@ import { supabase } from './supabaseClient'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
 import { geo, marcarSiEsSimulada, posicionSimulada } from './ubicacionDelMovil'
 import { apartarLogrosDeViajero } from './logrosDeViajero'
+import { marcarUsoDelDia } from './usoDelDiaDePrueba'
 
 /**
  * LOS LOGROS EN LA APP (Tanda 8A: solo el cerebro; las pantallas llegan en la 8b y la 8c). Todo detrás de un interruptor, apagado en producción: con él apagado
@@ -312,6 +313,7 @@ function guardarCola(cola: HechoPendiente[]) {
 export async function mandarHecho(pedido: HechoPendiente): Promise<RespuestaDeHecho | null> {
   // (V101) La marca de «simulada» se pone ya, para que también la lleve lo que se quede en la cola sin cobertura.
   const hecho = { ...pedido, cuerpo: marcarSiEsSimulada(pedido.cuerpo) } as HechoPendiente
+  if (hecho.tipo !== 'deshacer') marcarUsoDelDia() // (V112a §3) un Visto, una foto o un Dorado ya es usar el día: «Te queda medio día…» no se pregunta después
   const r = await llamar<RespuestaDeHecho>(RUTA[hecho.tipo], { cuerpo: hecho.cuerpo })
   if (r) {
     // La pregunta de las 12:00: el Visto no se ha guardado; se queda aquí hasta que conteste.

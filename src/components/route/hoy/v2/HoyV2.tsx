@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { Route } from '../../../../lib/types'
 import { useRouteStore } from '../../../../store/useRouteStore'
 import { useSyncStore } from '../../../../store/useSyncStore'
@@ -12,6 +13,9 @@ import { HojaPregunta } from './HojasV2'
 import { filaDeHoySinPase } from '../../../../lib/diaDePrueba'
 import { todayIso } from '../../../../lib/dateRange'
 import { TarjetaDeLaPrueba } from '../TarjetaDeLaPrueba'
+import { useAhoraMin } from './ParadaHoy'
+import { fechasDelViaje, hoyLocal } from '../../../logros/visto/fechas'
+import { marcarPreguntaHecha, tocaPreguntarAlAbrir, TEXTO_DE_LA_PREGUNTA } from '../../../../lib/usoDelDiaDePrueba'
 
 /** HOY, versión 2 (Tanda 8B). Lo elige HoyView cuando `hoyV2Activo()`. Antes, durante o después, y la pregunta de las 12:00 del día de prueba cuando el servidor la pide. */
 export function HoyV2({ route, onPonFechas }: { route: Route; onPonFechas: () => void }) {
@@ -24,9 +28,23 @@ export function HoyV2({ route, onPonFechas }: { route: Route; onPonFechas: () =>
   const sinPase = pase.cobro && !pase.conPase
   const fila = sinPase ? filaDeHoySinPase({ fase: estado?.startIso ? (estado.phase ?? null) : null, hoyIso: simulada ?? todayIso(), inicioIso: estado?.startIso ?? null, prueba: pase.prueba ?? { estado: pase.pruebaGastada ? 'gastada' : 'pendiente' }, tripId, destino: route.destination }) : null
 
+  // (V112a §3) «Te queda medio día…» se pregunta UNA vez: al abrir HOY por primera vez ese día, de las 12:00 en adelante y antes de nada. Si la persona ya ha empezado a usar el día, no (src/lib/usoDelDiaDePrueba.ts).
+  const horaReal = useAhoraMin()
+  // (Solo en desarrollo, para las pruebas: `window.__horaFalsa` = minutos del día.)
+  const ahoraMin = import.meta.env.DEV && typeof (window as unknown as { __horaFalsa?: number }).__horaFalsa === 'number' ? (window as unknown as { __horaFalsa: number }).__horaFalsa : horaReal
+  const hoy = hoyLocal()
+  const hayManana = (fechasDelViaje(route)?.fin ?? '') > hoy
+  const pruebaPendienteHoy = sinPase && pase.puede && estado?.phase === 'during' && pase.prueba?.estado === 'pendiente' && pase.prueba.fecha?.slice(0, 10) === hoy && (!pase.prueba.tripId || !tripId || pase.prueba.tripId === tripId)
+  useEffect(() => {
+    if (!pruebaPendienteHoy || !tocaPreguntarAlAbrir({ pruebaPendienteHoy, hayManana, ahoraMin, dia: hoy })) return
+    marcarPreguntaHecha(hoy)
+    if (!useLogrosStore.getState().pregunta) useLogrosStore.setState({ pregunta: { texto: TEXTO_DE_LA_PREGUNTA, opciones: [{ id: 'hoy', texto: 'Hoy' }, { id: 'manana', texto: 'Mañana' }] } })
+  }, [pruebaPendienteHoy, hayManana, ahoraMin, hoy])
+
   const responder = async (r: 'hoy' | 'manana') => {
     const store = useLogrosStore.getState()
     store.limpiarPregunta()
+    marcarPreguntaHecha(hoy)
     if (!tripId) return
     const res = await responderPregunta(tripId, r)
     res?.respuestas.forEach((x) => useLogrosStore.getState().recibir(x))

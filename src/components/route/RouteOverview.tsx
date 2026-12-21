@@ -14,7 +14,6 @@ import { DestinationDetailModal } from './DestinationDetailModal'
 import { ConfirmDialog } from './ConfirmDialog'
 import { destinoCambiado } from '../../lib/recuperarDestino'
 import { asegurarCopiaOriginal } from '../../lib/copiaOriginalNube'
-import { withUndo } from '../../store/useAddFlowStore'
 import { Icono } from '../ui/Icono'
 import { TarjetaRecuerdosEnRuta } from './fotos/TarjetaRecuerdos'
 import { BotonCompartirViaje } from '../propuesta/BotonesDeViaje'
@@ -176,7 +175,7 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
           onConfirm={() => {
             setAskRestoreCity(null)
             // (V37b) La original de verdad se baja de la nube SOLO aquí, y solo si este móvil no la tiene (copiaOriginalNube.ts); entonces se recupera con ella.
-            void asegurarCopiaOriginal().then(() => withUndo('Ruta recuperada', () => restoreOriginalRoute(askRestoreCity)))
+            void asegurarCopiaOriginal().then(() => restoreOriginalRoute(askRestoreCity)) // (V112a §6) Ya salió «¿…?» y se confirmó: NO sale además el aviso con [Deshacer].
           }}
         />
       )}

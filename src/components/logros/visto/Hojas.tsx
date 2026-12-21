@@ -237,7 +237,7 @@ export function FranjaSinConexion() {
 export function HojaFotoDentro({ destino, onSeguir, onCerrar }: { destino: DestinoDeFoto; onSeguir: () => void; onCerrar: () => void }) {
   return (
     <Capa onCerrar={onCerrar} etiqueta="Antes de la foto">
-      <div data-visto="foto-dentro" className="relative flex flex-col gap-3 rounded-t-[26px] bg-[#FFFDF8] px-[18px] pb-8 pt-3" style={{ color: TINTA }}>
+      <div data-visto="foto-dentro" className="relative flex flex-col gap-3 rounded-t-[26px] hoja-marmol px-[18px] pb-8 pt-3" style={{ color: TINTA }}>
         <TiradorDeHoja />
         <Cruz onCerrar={onCerrar} />
         <div className="flex items-start gap-3.5 pr-11">
@@ -262,7 +262,7 @@ export function HojaFotoDentro({ destino, onSeguir, onCerrar }: { destino: Desti
 export function HojaGaleria({ nombreSitio, linea, error, subiendo, onElegir, onCerrar }: { nombreSitio: string; linea: string | null; error: string | null; subiendo: boolean; onElegir: () => void; onCerrar: () => void }) {
   return (
     <Capa onCerrar={onCerrar} etiqueta="Tu galería">
-      <div data-visto="galeria" className="relative flex flex-col gap-2.5 rounded-t-[32px] bg-[#FFFDF8] px-[18px] pb-[30px] pt-3" style={{ color: TINTA }}>
+      <div data-visto="galeria" className="relative flex flex-col gap-2.5 rounded-t-[32px] hoja-marmol px-[18px] pb-[30px] pt-3" style={{ color: TINTA }}>
         <TiradorDeHoja />
         <Cruz onCerrar={onCerrar} />
         <span className="mt-1 pr-11" style={{ font: `600 10px ${MONO}`, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(28,34,48,.55)' }}>Tu galería</span>

@@ -66,6 +66,7 @@ import { emblemaDeParada, piezaDeParada, usePedazosDeParada } from './usePedazos
 import { useHistoriaDeParada } from './useHistoriaDeParada'
 import { FichaCompletaDeHoy } from './BloquesHoy'
 import { IdeasYPendientesHoy } from './IdeasYPendientesHoy'
+import { marcarUsoDelDia } from '../../../../lib/usoDelDiaDePrueba'
 
 /**
  * (V80, apartados 1 a 3; Design «Día de excursión en HOY», EX1 a EX6) EL DÍA DE EXCURSIÓN EN HOY, PASO A PASO.
@@ -575,7 +576,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
             {p.tipo === 'salida' && p.ahora && (
               <div className="flex gap-[9px]">
                 {enlacePuerto ? <BotonLink href={enlacePuerto} datos="data-hoy-excursion-como-llegar">Cómo llegar</BotonLink> : null}
-                <button type="button" onClick={() => poner({ llegado: true })} data-hoy-ya-he-llegado-salida className="flex h-[52px] flex-1 items-center justify-center whitespace-nowrap rounded-2xl text-[14.5px] font-bold" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', color: TINTA }}>
+                <button type="button" onClick={() => { marcarUsoDelDia(); poner({ llegado: true }) }} data-hoy-ya-he-llegado-salida className="flex h-[52px] flex-1 items-center justify-center whitespace-nowrap rounded-2xl text-[14.5px] font-bold" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', color: TINTA }}>
                   Ya he llegado
                 </button>
               </div>

@@ -39,7 +39,7 @@ export function Modal({ open, onClose, children }: ModalProps) {
             exit={{ opacity: 0, y: 40 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
             onClick={(event) => event.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-bg-card p-6 shadow-md sm:rounded-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-2xl hoja-marmol p-6 shadow-md sm:rounded-2xl"
           >
             {children}
           </motion.div>

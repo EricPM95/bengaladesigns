@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { guardarTodasMisFotos, SEGUNDOS_PARA_DESHACER, useEliminarViaje, type DatosDeLaHoja } from '../../lib/eliminarViaje'
+import { guardarTodasMisFotos, useEliminarViaje, type DatosDeLaHoja } from '../../lib/eliminarViaje'
 import { accesoLibreSabido } from '../../lib/paseEstado'
 import { textoDeFotos } from '../../lib/viajesPerfil'
 import { Hoja, BotonHoja } from '../ui/Hoja'
-import { AvisoSobreLaBarra } from '../ui/AvisoSobreLaBarra'
+import { AvisoArriba } from '../ui/AvisoArriba'
 
 /** «Ana», «Ana y Luis», «Ana, Luis y Marta». */
 export function listaDeNombres(nombres: string[]): string {
@@ -131,29 +131,21 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
   )
 }
 
-/** El aviso de abajo: «Viaje eliminado» con [Deshacer] unos segundos (o el error, sin [Deshacer]). */
+/** (V112a §6) El aviso de ARRIBA: «Viaje eliminado» solo informa (la hoja «¿Eliminar tu viaje?» ya era la confirmación: nunca confirmación y [Deshacer] a la vez), o el error. */
 function AvisoViajeEliminado() {
   const aviso = useEliminarViaje((s) => s.aviso)
-  const deshacer = useEliminarViaje((s) => s.deshacer)
   const cerrarAviso = useEliminarViaje((s) => s.cerrarAviso)
   // Un error se va solo a los pocos segundos; el de «Viaje eliminado» lo quita el propio plazo de la tienda.
   useEffect(() => {
-    if (!aviso || aviso.deshacer) return undefined
-    const t = window.setTimeout(cerrarAviso, 6000)
+    if (!aviso) return undefined
+    const t = window.setTimeout(cerrarAviso, 5000)
     return () => window.clearTimeout(t)
   }, [aviso, cerrarAviso])
   if (!aviso) return null
   return createPortal(
-    <AvisoSobreLaBarra z={96} datos={{ 'data-aviso-viaje-eliminado': '' }} linea={{ total: aviso.deshacer ? SEGUNDOS_PARA_DESHACER * 1000 : 6000, clave: aviso.texto }}>
-      <>
-        <p className="min-w-0 flex-1 text-[14px] font-medium">{aviso.texto}</p>
-        {aviso.deshacer && (
-          <button type="button" onClick={deshacer} data-deshacer-eliminar className="shrink-0 text-[14px] font-semibold" style={{ color: '#E9C77A' }}>
-            Deshacer
-          </button>
-        )}
-      </>
-    </AvisoSobreLaBarra>,
+    <AvisoArriba z={96} datos={{ 'data-aviso-viaje-eliminado': '' }} onIrse={cerrarAviso}>
+      <p className="min-w-0 flex-1 text-[14px] font-medium">{aviso.texto}</p>
+    </AvisoArriba>,
     document.body,
   )
 }

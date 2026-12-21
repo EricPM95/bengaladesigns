@@ -241,10 +241,8 @@ function recomendadoDeReferencia(ruta, reservas, importancia, excursion) {
   debe(cambiado.title === EXC.title && cambiado.dayType === 'excursion' && cambiado.stops.length === 0 && cambiado.selectedExcursionId === EXC.id, '3 cambiar', 'el día no pasó a ser la excursión (con su nombre y sin paradas)')
   debe(despues.days.length === antes.route.days.length && JSON.stringify(despues.answers) === JSON.stringify(antes.route.answers), '3 cambiar', 'cambiar un día movió días o fechas')
   debe(antes.route.days.filter((d) => d.id !== 'd2').every((d) => JSON.stringify(despues.days.find((x) => x.id === d.id)) === JSON.stringify(d)), '3 cambiar', 'otro día cambió')
-  debe(toast()?.previous && /Día cambiado por la excursión/.test(toast().message) && tienda().mode === 'days' && tienda().activeDayId === 'd2', '3 cambiar', 'falta el aviso con «Deshacer» o no se abre el día')
-  useAddFlowStore.getState().undo()
-  const vuelto = copia({ route: ahora(), reservations: tienda().reservations, transportBookings: tienda().transportBookings, insuranceBooking: tienda().insuranceBooking })
-  debe(JSON.stringify(vuelto) === JSON.stringify(antes), '3 deshacer', 'Deshacer no devuelve el viaje idéntico')
+  // (V112a §6) Ya salió «¿Cambiamos el día por la excursión?» y se confirmó: NO sale además [Deshacer]; el día se abre.
+  debe(toast() === null && tienda().mode === 'days' && tienda().activeDayId === 'd2', '3 cambiar', 'tras confirmar no debe haber aviso con «Deshacer» y se abre el día')
 
   // Medio día: solo se pierde la mañana.
   const rMedia = rutaDe('Ciudadfalsa', [['A1'], ['Gran Faro', 'Plaza 1', 'Plaza 2', 'Plaza 3'], ['A3']])

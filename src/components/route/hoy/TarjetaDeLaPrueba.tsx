@@ -18,7 +18,7 @@ export function FranjaDiaDePrueba({ fila, onCerrar }: { fila: FilaDeHoy; onCerra
   const i = quitado.indexOf(':')
   const titulo = i > 0 ? quitado.slice(0, i) : quitado
   const sub = i > 0 ? quitado.slice(i + 1).trim() : undefined
-  return <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={titulo} sub={sub} onIrse={onCerrar} datos={{ 'data-franja-prueba': '1' }} />
+  return <FilaDeAviso tono="amarillo" icono={D_AVISO.reloj} titulo={titulo} sub={sub} onIrse={onCerrar} cruz={Boolean(onCerrar)} datos={{ 'data-franja-prueba': '1' }} />
 }
 
 /**

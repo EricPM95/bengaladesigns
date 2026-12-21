@@ -24,6 +24,8 @@ interface Contexto {
   desplegado: boolean
 }
 const Ctx = createContext<Contexto | null>(null)
+/** (V112a §1) Desde esta prioridad, un aviso solo sale cuando no hay ningún otro arriba. */
+export const PRIO_DE_LO_ULTIMO = 9
 
 export function ZonaDeAvisos({ linea, children }: { linea?: ReactNode; children: ReactNode }) {
   const [prios, setPrios] = useState<Record<string, number>>({})
@@ -38,7 +40,10 @@ export function ZonaDeAvisos({ linea, children }: { linea?: ReactNode; children:
         return n
       })
   }, [])
-  const ordenados = Object.entries(prios).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+  // (V112a §1) Lo que va «el último» (el día de prueba, prio ≥ PRIO_DE_LO_ULTIMO) solo se ve cuando la pantalla queda limpia: si hay cualquier otro aviso de arriba (lo cerrado, lo urgente, el tiempo…), espera.
+  const todos = Object.entries(prios).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+  const hayOtros = todos.some((x) => x[1] < PRIO_DE_LO_ULTIMO)
+  const ordenados = hayOtros ? todos.filter((x) => x[1] < PRIO_DE_LO_ULTIMO) : todos
   const extra = ordenados.length - MAX_AVISOS_A_LA_VISTA
   // Al quedar uno solo, la lista vuelve a plegarse (la insignia desaparece).
   useEffect(() => {
@@ -132,7 +137,7 @@ export const D_AVISO = {
 }
 
 /** Una fila de aviso: icono en su cuadro, título en negrita, el sitio en gris debajo y su botón a la derecha. Se va deslizándola hacia arriba (`onIrse`) o, el verde, solo a los 5 s (`autoIrse`). */
-export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse = false, datos }: { tono: TonoDeAviso; icono: string; titulo: string; sub?: string; boton?: { texto: string; onClick: () => void; datos?: Record<string, string>; icono?: 'comoIr' }; onIrse?: () => void; autoIrse?: boolean; datos?: Record<string, string> }) {
+export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse = false, cruz = false, datos }: { tono: TonoDeAviso; icono: string; titulo: string; sub?: string; boton?: { texto: string; onClick: () => void; datos?: Record<string, string>; icono?: 'comoIr' }; onIrse?: () => void; autoIrse?: boolean; /** (V112a) con una X pequeña a la derecha que hace lo mismo que deslizarlo hacia arriba */ cruz?: boolean; datos?: Record<string, string> }) {
   const t = TONOS[tono]
   const inicio = useRef<{ x: number; y: number } | null>(null)
   const irse = useRef(onIrse)
@@ -172,6 +177,7 @@ export function FilaDeAviso({ tono, icono, titulo, sub, boton, onIrse, autoIrse 
           {boton.texto}
         </button>
       )}
+      {cruz && onIrse && <CruzDeAviso onClick={onIrse} />}
     </div>
   )
 }

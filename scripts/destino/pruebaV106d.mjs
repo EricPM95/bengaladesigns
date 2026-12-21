@@ -50,7 +50,7 @@ async function partePura() {
   const undo = leer('src/components/route/freeDay/UndoToast.tsx')
   debe(/const TOAST_MS = PLAZO_DESHACER_MS/.test(undo) && /linea=\{\{ total: plazoTotal/.test(undo), 'undo-toast-4s', 'UndoToast usa los 4 s y su línea dorada cuenta el mismo plazo')
   debe(/PLAZO_DESHACER_MS/.test(leer('src/components/route/hoy/v2/AvisoDeAbajo.tsx')) && /PLAZO_DESHACER_MS/.test(leer('src/components/logros/mapa/AvisoDelMapa.tsx')) && /MS_DEL_AVISO = 4000/.test(leer('src/components/logros/visto/VistoFlujo.tsx')), 'otras-barras', 'los avisos de HOY, del mapa y «Has visto» con [Deshacer] también a 4 s')
-  debe(/SEGUNDOS_PARA_DESHACER = 8/.test(leer('src/lib/eliminarViaje.ts')), 'viaje-eliminado-8s', '«Viaje eliminado» se queda en 8 s')
+  debe(!/deshacer: true/.test(leer('src/lib/eliminarViaje.ts').replace(/\/\/.*$/gm, '')), 'viaje-eliminado-sin-deshacer', '(V112a §6) «Viaje eliminado» ya no lleva [Deshacer]: la hoja «¿Eliminar tu viaje?» ya era la confirmación')
 
   // 2 · La cartera
   const pv = leer('src/components/route/presupuesto/PrecioVuela.tsx')

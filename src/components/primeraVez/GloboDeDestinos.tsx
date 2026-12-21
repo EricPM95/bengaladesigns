@@ -297,7 +297,7 @@ export default function GloboDeDestinos({ destinos, estados, onCerrar, onMas }: 
         </svg>
       </button>
       {/* La hoja: bajada se ve casi todo el globo; subida, la lista por continentes. */}
-      <div data-globo-hoja style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: arrastre != null ? arrastre : `${(hoja === 'baja' ? TOP_BAJA : TOP_SUBE) * 100}%`, borderRadius: '30px 30px 0 0', background: '#FFFDF8', boxShadow: '0 -18px 40px -18px rgba(28,34,48,.5)', display: 'flex', flexDirection: 'column', transition: reducirMovimiento() || arrastre != null ? 'none' : 'top .35s ease' }} onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+      <div data-globo-hoja className="hoja-marmol" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: arrastre != null ? arrastre : `${(hoja === 'baja' ? TOP_BAJA : TOP_SUBE) * 100}%`, borderRadius: '30px 30px 0 0', background: '#FFFDF8', boxShadow: '0 -18px 40px -18px rgba(28,34,48,.5)', display: 'flex', flexDirection: 'column', transition: reducirMovimiento() || arrastre != null ? 'none' : 'top .35s ease' }} onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
         <div data-globo-asa {...asa} role="button" tabIndex={0} aria-label={hoja === 'baja' ? 'Subir la lista' : 'Bajar la lista'} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && alternar()} style={{ flex: 'none', padding: '12px 0 8px', minHeight: 44, boxSizing: 'border-box', cursor: 'grab', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
           <span style={{ width: 42, height: 5, borderRadius: 5, background: 'rgba(28,34,48,.2)' }} />
         </div>

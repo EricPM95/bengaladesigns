@@ -85,7 +85,7 @@ export function TarjetaDeDestino(): ReactNode {
   return createPortal(
     <div data-tarjeta-destino={destino.clave} data-listo={destino.listo ? '1' : '0'} className="fixed inset-0 z-[96]" role="dialog" aria-modal="true" aria-label={destino.nombre}>
       <div onClick={() => abrirTarjeta(null)} className="absolute inset-0" style={{ background: FONDO_DE_HOJA }} />
-      <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-lg flex-col gap-3.5" style={{ borderRadius: '30px 30px 0 0', background: '#FFFDF8', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 26px)', boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)' }}>
+      <div className="hoja-marmol absolute inset-x-0 bottom-0 mx-auto flex max-w-lg flex-col gap-3.5" style={{ borderRadius: '30px 30px 0 0', background: '#FFFDF8', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 26px)', boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)' }}>
         <span style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 5, background: 'rgba(28,34,48,.18)' }} />
         <div style={{ position: 'relative', height: 150, borderRadius: 22, overflow: 'hidden', background: destino.portada ? `center / cover no-repeat url(${destino.portada}), #D9C7A8` : 'linear-gradient(160deg,#E7B98A,#B9764A 55%,#5E3A2A)', filter: destino.listo ? 'none' : 'grayscale(1) brightness(1.1)', opacity: destino.listo ? 1 : 0.75 }}>
           <span style={{ position: 'absolute', left: 14, bottom: 12, font: `400 32px/1 ${SERIE}`, color: '#fff', textShadow: '0 2px 10px rgba(0,0,0,.4)' }}>{destino.nombre}</span>

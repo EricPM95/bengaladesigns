@@ -66,6 +66,7 @@ import { InsigniaPartes } from '../../../logros/dibujos/InsigniaPartes'
 import { Etiqueta, RecuadroDePuntos } from '../piezas'
 import { ImagenComida } from '../../../ui/ImagenComida'
 
+import { marcarUsoDelDia } from '../../../../lib/usoDelDiaDePrueba'
 /** Los colores del diseño «Hoy Estados» (apartado 04): tinta, marfil, oro. */
 const TINTA = '#1C2230'
 const MARFIL = '#FBF3E2'
@@ -359,7 +360,7 @@ export function RecuadroDeUbicacion({ zona, destino, ubicacionEstado, pedirUbica
             {ubicacionEstado === 'pidiendo' ? 'Buscando…' : 'Usar mi ubicación'}
           </button>
           {onLlegado && (
-            <button type="button" onClick={onLlegado} data-hoy-ya-he-llegado aria-label={`Ya he llegado a ${nombre}`} className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[14px] text-[14px] font-bold" style={BOTON_CLARO}>
+            <button type="button" onClick={() => { marcarUsoDelDia(); onLlegado() }} data-hoy-ya-he-llegado aria-label={`Ya he llegado a ${nombre}`} className="flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-[14px] text-[14px] font-bold" style={BOTON_CLARO}>
               Ya he llegado
             </button>
           )}

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { Excursion, Route } from '../../../lib/types'
 import type { Reservation } from '../../../lib/bookings'
 import { dayOfReservation } from '../../../lib/bookings'
-import { cambiarConDeshacer } from '../../../store/useAddFlowStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { alDia, elDia } from '../../../lib/nombreDeDia'
 import { ponerExcursionEnElDia } from '../../../lib/dayInterruptor'
@@ -34,11 +33,10 @@ export function VolverExcursionARuta({ route, reserva, excursion }: { route: Rou
     if (!dia) return
     setPreguntando(false)
     setAbierta(false)
-    await cambiarConDeshacer('Excursión de vuelta en tu ruta', async () => {
-      useRouteStore.setState((state) => ({ reservations: state.reservations.map((r) => (r.id === reserva.id ? { ...r, noMueve: false } : r)) }))
-      const hecho = dia.interruptor ? await ponerExcursionEnElDia(dia.id, excursion) : false
-      if (!hecho) useRouteStore.getState().placeExcursion(excursion, { dayId: dia.id })
-    })
+    // (V112a §6) Ya salió «¿Pasamos el día a la excursión?» y se confirmó: NO sale además [Deshacer].
+    useRouteStore.setState((state) => ({ reservations: state.reservations.map((r) => (r.id === reserva.id ? { ...r, noMueve: false } : r)) }))
+    const hecho = dia.interruptor ? await ponerExcursionEnElDia(dia.id, excursion) : false
+    if (!hecho) useRouteStore.getState().placeExcursion(excursion, { dayId: dia.id })
   }
 
   return (

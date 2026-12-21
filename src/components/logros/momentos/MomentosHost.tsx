@@ -1,3 +1,4 @@
+import { seasonCardPending } from '../../../lib/seasonCard'
 import { Suspense, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { lazyReintentable } from '../../../lib/cargaSegura'
@@ -182,7 +183,8 @@ function Encendido() {
   const tocaResumenDia = useTurno('resumenDia', resumenDia)
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
-  const tocaPrimerDia = useTurno('primerDia', primerDia)
+  // (V112a §1) «Tu primer día» va el ÚLTIMO: espera a que se cierre la tarjeta de las fiestas (Navidad…).
+  const tocaPrimerDia = useTurno('primerDia', primerDia && !(rutaParaLogros && seasonCardPending(rutaParaLogros)))
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
   const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)

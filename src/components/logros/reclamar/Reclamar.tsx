@@ -58,7 +58,7 @@ function Miniatura({ url, tam = 44 }: { url: string; tam?: number }) {
 function Subiendo({ hechas, total }: { hechas: number; total: number }) {
   return (
     <Capa onCerrar={() => undefined} etiqueta="Comprobando tus fotos" z={90}>
-      <div data-reclamar="subiendo" className="relative flex flex-col gap-3 rounded-t-[32px] bg-[#FFFDF8] px-[18px] pb-[34px] pt-5" style={{ color: TINTA }}>
+      <div data-reclamar="subiendo" className="relative flex flex-col gap-3 rounded-t-[32px] hoja-marmol px-[18px] pb-[34px] pt-5" style={{ color: TINTA }}>
         <span style={ETIQUETA}>Reclamar con tus fotos</span>
         <span data-reclamar="progreso" data-titulo-de-hoja="1" style={tituloDeHoja(28)}>
           Comprobando {Math.min(hechas + 1, total)} de {total}…
@@ -93,7 +93,7 @@ function Pregunta({ foto, tripId }: { foto: FotoDelReclamo; tripId: string }) {
   )
   return (
     <Capa onCerrar={() => void responderPregunta(tripId, foto, null)} etiqueta="¿De qué sitio es esta foto?" z={90}>
-      <div data-reclamar="pregunta" className="relative flex max-h-[85vh] flex-col gap-2.5 overflow-y-auto rounded-t-[32px] bg-[#FFFDF8] px-[18px] pb-[26px] pt-5" style={{ color: TINTA }}>
+      <div data-reclamar="pregunta" className="relative flex max-h-[85vh] flex-col gap-2.5 overflow-y-auto rounded-t-[32px] hoja-marmol px-[18px] pb-[26px] pt-5" style={{ color: TINTA }}>
         <Cruz onCerrar={() => void responderPregunta(tripId, foto, null)} />
         <span style={ETIQUETA}>{quedan > 1 ? `${quedan} fotos sin ubicación` : 'Una foto sin ubicación'}</span>
         <div className="flex items-center gap-3">

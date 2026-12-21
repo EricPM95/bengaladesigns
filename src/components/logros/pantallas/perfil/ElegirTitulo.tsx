@@ -18,7 +18,7 @@ export function ElegirTitulo({ titulos, elegido, onElegir, onCerrar }: { titulos
   return createPortal(
     <>
       <div onClick={onCerrar} aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 75, background: FONDO_DE_HOJA, animation: 'pfEntra .3s ease both' }} />
-      <div role="dialog" aria-modal="true" aria-label="Elige tu título" data-elegir-titulo style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 76, maxHeight: '78vh', borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 32px)', display: 'flex', flexDirection: 'column', gap: 10, fontFamily: "'Geist',system-ui,sans-serif" }}>
+      <div role="dialog" aria-modal="true" aria-label="Elige tu título" className="hoja-marmol" data-elegir-titulo style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 76, maxHeight: '78vh', borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 32px)', display: 'flex', flexDirection: 'column', gap: 10, fontFamily: "'Geist',system-ui,sans-serif" }}>
         <button type="button" onClick={onCerrar} aria-label="Cerrar" style={{ alignSelf: 'center', width: 64, height: 44, border: 'none', background: 'transparent', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', marginBottom: -14 }}>
           <TiradorDeHoja />
         </button>

@@ -48,7 +48,7 @@ function Hoja({ titulo, subtitulo, tipo, onCerrar, children, dato }: { titulo: s
   return createPortal(
     <div data-cuentanos="hoja" data-hoja-cuentanos={dato} role="dialog" aria-modal="true" aria-label={titulo} className="fixed inset-0 z-[97]">
       <div onClick={onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '92dvh', overflowY: 'auto', borderRadius: '30px 30px 0 0', background: '#FFFDF8', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)', fontFamily: SANS, color: '#1C2230' }}>
+      <div className="hoja-marmol" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '92dvh', overflowY: 'auto', borderRadius: '30px 30px 0 0', background: '#FFFDF8', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 20px)', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)', fontFamily: SANS, color: '#1C2230' }}>
         <span style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 5, background: 'rgba(28,34,48,.18)' }} />
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>

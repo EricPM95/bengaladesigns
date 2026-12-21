@@ -99,7 +99,7 @@ import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
 import { marcarDicho, yaDicho } from '../../../../lib/avisosUnaVez'
 import { AVISO_SALTADA, cerradasDeHoy, pendientesDelViaje } from '../../../../lib/hoyPendientes'
 import { semanaDelDia } from '../../../../lib/tarjetasDePropuesta'
-import { AvisoDeHoy, CruzDeAviso, ZonaDeAvisos } from './AvisosHoy'
+import { AvisoDeHoy, CruzDeAviso, PRIO_DE_LO_ULTIMO, ZonaDeAvisos } from './AvisosHoy'
 import { AvisoPlanActualizadoGlobal, useContexto } from './CambiarPlan'
 import { useLogrosStore } from '../../../../store/useLogrosStore'
 import { HojaDeCierre } from './HojaDelDia'
@@ -649,7 +649,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     <ZonaDeAvisos linea={<SinConexionHoy route={route} day={day} dateIso={dateIso} />}>
       {/* El día de prueba (Tanda 10H): la franja de arriba del todo (siempre a la vista; lleva su X). */}
       {sinPase && pase.puede && fila?.tipo === 'hoy_es_prueba' && !cerrados.includes('prueba') && (
-        <AvisoDeHoy id="prueba" prio={0}>
+        <AvisoDeHoy id="prueba" prio={PRIO_DE_LO_ULTIMO}>
           <FranjaDiaDePrueba fila={fila} onCerrar={() => cerrarAviso('prueba')} />
         </AvisoDeHoy>
       )}

@@ -35,7 +35,7 @@ import { diaCorto, diaProsa, elDia, fichaDelDia } from '../../lib/nombreDeDia'
 import { canAddDay, canMoveDay, isFreeDay } from '../../lib/freeDays'
 import { sePuedeAnadirUnDia, sePuedeQuitarElDia } from '../../lib/fechasDelViaje'
 import { useModoPruebas } from '../../store/useModoPruebas'
-import { useAddFlowStore, withUndo } from '../../store/useAddFlowStore'
+import { useAddFlowStore } from '../../store/useAddFlowStore'
 import { DayCardSwitch } from './DayCardSwitch'
 import { useInterruptorUiStore } from '../../store/useInterruptorUiStore'
 import { volverAlDiaPropuesto } from '../../lib/dayInterruptor'
@@ -415,7 +415,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
           onConfirm={() => {
             const ask = askRestore
             setAskRestore(null)
-            withUndo('Día recuperado', () => void recuperarElDia(ask.dayId))
+            void recuperarElDia(ask.dayId) // (V112a §6) Ya salió «¿…?» y se confirmó: NO sale además el aviso con [Deshacer].
           }}
         />
       )}
@@ -423,14 +423,14 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
         <ConfirmDialog
           eyebrow={`${diaCorto(route, removeDay.dayNumber)} · ${nombreDe(removeDay).titulo}`}
           text={`¿Quitamos ${elDia(route, removeDay.dayNumber)} de tu viaje?`}
-          detail="Puedes recuperarlo con «Volver a mi ruta original» o con [Deshacer]."
+          detail="Puedes recuperarlo con «Volver a mi ruta original»."
           peligro
           confirmLabel="Sí, quitar"
           cancelLabel="Cancelar"
           onCancel={() => setRemoveDayId(null)}
           onConfirm={() => {
             if (activeDayId === removeDay.id) onSelectDay(null)
-            withUndo('Día eliminado', () => deleteDay(removeDay.id))
+            deleteDay(removeDay.id) // (V112a §6) Ya salió «¿…?» y se confirmó: NO sale además el aviso con [Deshacer].
             setRemoveDayId(null)
           }}
         />

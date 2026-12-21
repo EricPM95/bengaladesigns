@@ -176,15 +176,17 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
         useRouteStore.getState().resetQuestionnaire()
         useRouteStore.getState().setScreen('destination')
       }
-      usePerfilUi.getState().cerrar()
+      // (V112a §5) Al borrar el ÚLTIMO viaje la persona SE QUEDA en el Perfil (con «Tu primer viaje empieza aquí»); no salta a la pantalla del origen. Si hay otro viaje que abrir, el Perfil se cierra como siempre.
+      if (useSyncStore.getState().activeTripId) usePerfilUi.getState().cerrar()
     }
-    const temporizador = window.setTimeout(() => void get().rematar(), SEGUNDOS_PARA_DESHACER * 1000)
+    // (V112a §6) «¿Eliminar tu viaje?» ya es la confirmación: NO sale además «Deshacer». Se borra de verdad al momento (si la app se cierra a mitad, el apunte lo remata al abrirla) y el aviso solo informa, arriba.
     apuntarPendiente({ rutaId: viaje.id, filaId, esInvitado: hoja.esInvitado })
     set({
       hoja: null,
-      pendiente: { viaje, eraAbierto, copia, filaId, esInvitado: hoja.esInvitado, temporizador },
-      aviso: { texto: hoja.esInvitado ? 'Has salido del viaje' : 'Viaje eliminado', deshacer: true },
+      pendiente: { viaje, eraAbierto, copia, filaId, esInvitado: hoja.esInvitado, temporizador: null },
+      aviso: { texto: hoja.esInvitado ? 'Has salido del viaje' : 'Viaje eliminado', deshacer: false },
     })
+    void get().rematar()
   },
 
   deshacer: () => {
@@ -209,7 +211,7 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
     const p = get().pendiente
     if (!p) return
     if (p.temporizador !== null) window.clearTimeout(p.temporizador)
-    set({ pendiente: null, aviso: get().aviso?.deshacer ? null : get().aviso })
+    set({ pendiente: null })
     const error = await nube.eliminar({ rutaId: p.viaje.id, filaId: p.filaId, esInvitado: p.esInvitado })
     // Solo se borra el apunte si sigue siendo el de este viaje (mientras tanto se puede haber eliminado otro).
     if (leerPendiente()?.rutaId === p.viaje.id) apuntarPendiente(null)

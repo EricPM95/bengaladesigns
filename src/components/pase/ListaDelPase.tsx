@@ -13,7 +13,7 @@ import { monedaDelViajero, useCambio } from '../../lib/useMoneda'
 import { monedaElegida } from '../../lib/moneda'
 import { nombreDelPase } from '../../lib/nombrePase'
 import { cargarDestinosCurados } from '../../lib/destinosCurados'
-import { diaYNumero } from '../../lib/diaDePrueba'
+import { diaYNumero, diasEntre, DIAS_ANTES_DE_LA_PRUEBA } from '../../lib/diaDePrueba'
 import { useRouteStore } from '../../store/useRouteStore'
 import { fechasDelViaje, hoyLocal } from '../logros/visto/fechas'
 import { PAGINAS_DEL_LIBRO } from './libro/paginasDelLibro'
@@ -138,7 +138,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const textoDelBoton = delElegido ? `Conseguir el pase · ${delElegido.precio}${delElegido.id === 'grupo' ? ' por persona' : ''}` : 'Conseguir el pase'
   // (B1) El día de prueba sin usar, de ESTE viaje y que aún no ha pasado: «El lunes 21, HOY completo y gratis.» (el día lo elige la app, diaDePrueba.ts). Sin él (A), sin tarjeta.
   const prueba = pase.prueba
-  const diaDePrueba = !conPase && prueba?.estado === 'pendiente' && prueba.fecha && (!prueba.tripId || !tripId || prueba.tripId === tripId) && prueba.fecha.slice(0, 10) >= hoyLocal() ? `El ${diaYNumero(prueba.fecha.slice(0, 10))}, HOY completo y gratis.` : null
+  const diaDePrueba = !conPase && prueba?.estado === 'pendiente' && prueba.fecha && (!prueba.tripId || !tripId || prueba.tripId === tripId) && prueba.fecha.slice(0, 10) >= hoyLocal() && !(f?.inicio && diasEntre(hoyLocal(), f.inicio) > DIAS_ANTES_DE_LA_PRUEBA) ? `El ${diaYNumero(prueba.fecha.slice(0, 10))}, HOY completo y gratis.` : null
 
   const irA = (i: number) => {
     const el = libro.current

@@ -31,7 +31,7 @@ export function ElegirHueco({ g, clave, inicial, cerrar }: { g: Ganados; clave: 
   return (
     <>
       <button type="button" aria-label="Cerrar" onClick={cerrar} style={{ position: 'absolute', inset: 0, zIndex: 60, border: 'none', padding: 0, background: FONDO_DE_HOJA, animation: 'vtFade .3s ease both', cursor: 'default' }} />
-      <div role="dialog" aria-modal="true" aria-label="Elige un hueco" data-elegir-hueco style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 61, borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 30px)', display: 'flex', flexDirection: 'column', gap: 14, animation: 'vtSheet .45s cubic-bezier(.2,.8,.2,1) both' }}>
+      <div role="dialog" aria-modal="true" aria-label="Elige un hueco" className="hoja-marmol" data-elegir-hueco style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 61, borderRadius: '32px 32px 0 0', background: '#FFFDF8', color: '#1C2230', padding: '12px 18px calc(env(safe-area-inset-bottom,0px) + 30px)', display: 'flex', flexDirection: 'column', gap: 14, animation: 'vtSheet .45s cubic-bezier(.2,.8,.2,1) both' }}>
         <TiradorDeHoja />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <DibujoDeItem item={item} tam={56} />
