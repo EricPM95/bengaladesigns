@@ -2,7 +2,7 @@ import type { Route } from './types'
 import { dateOfDay, type Reservation } from './bookings'
 import { elSitio, lugarCon } from './articulos'
 import { horarioDeParada, normalizaNombre } from './horarioDeParada'
-import { reservationOverlaps } from './reservationOverlaps'
+import { durationOf, reservationOverlaps, trayectoEntre } from './reservationOverlaps'
 import { tripModes } from './arrivalReturn'
 import { fechaCorta } from './nombreDeDia'
 
@@ -24,7 +24,64 @@ export interface RevisionDeHoras {
   resumen?: ResumenDeReserva
   /** (V106d) «Lo que no cuadra»: una línea por cosa (icono + título + detalle). Sin ella, una sola con `texto`. */
   cosas?: CosaQueNoCuadra[]
+  /** (V111d, Design «Revisa las horas» T y T2) La línea de tiempo del día con las dos horas que no cuadran. Sin ella, solo la lista de cosas. */
+  linea?: LineaDeTiempo
 }
+
+/**
+ * (V111d) Lo que se dibuja en la línea de tiempo: el día, el estado («No cuadra», «Coinciden»), el eje (de `desde` a `hasta`, en minutos), las marcas con su hora (`tipo` dice el icono: entrada, vuelo, tren),
+ * los tramos pintados (`noche` = lo que dura la visita, `naranja` = lo que sobra o pisa) y la leyenda de los dos puntos. Todo sale de la ruta y de las reservas: nada se inventa.
+ */
+export interface MarcaDeLinea {
+  min: number
+  hora: string
+  tipo: 'entrada' | 'vuelo' | 'tren'
+  /** La marca oscura (la reserva) o la clara (lo otro: el vuelo, la otra entrada). */
+  oscura: boolean
+}
+export interface TramoDeLinea {
+  desde: number
+  hasta: number
+  tono: 'noche' | 'naranja'
+  texto: string
+}
+export interface LineaDeTiempo {
+  dia: string
+  estado: string
+  desde: number
+  hasta: number
+  marcas: MarcaDeLinea[]
+  tramos: TramoDeLinea[]
+  leyenda: [string, string]
+  /** «¿Qué quieres cambiar?» / «¿Qué entrada quieres cambiar?» y los nombres de los dos botones (el dorado es el de `otro`). */
+  pregunta?: string
+  botones?: [string, string]
+}
+
+const PASO = 60
+/** El eje de la línea: de una hora redonda antes de la primera marca (con un colchón de 45 min) a otra después de lo último, de 3 horas como mínimo. */
+function ejeDe(minimos: number[]): { desde: number; hasta: number } {
+  const a = Math.min(...minimos)
+  const b = Math.max(...minimos)
+  let desde = Math.floor(Math.max(0, a - 45) / PASO) * PASO
+  let hasta = Math.ceil(Math.min(24 * 60, b + 45) / PASO) * PASO
+  if (hasta - desde < 3 * PASO) hasta = Math.min(24 * 60, desde + 3 * PASO)
+  if (hasta - desde < 3 * PASO) desde = Math.max(0, hasta - 3 * PASO)
+  return { desde, hasta }
+}
+/** «2 h», «1 h 15», «45 min». */
+export function duracionCorta(min: number): string {
+  const m = Math.max(1, Math.round(min))
+  if (m < 60) return `${m} min`
+  return m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
+}
+const DIA_LARGO = new Intl.DateTimeFormat('es-ES', { weekday: 'long' })
+const rotuloDelDia = (iso: string | null | undefined): string => (iso ? `${DIA_LARGO.format(new Date(`${iso}T12:00:00`))} ${Number(iso.slice(8, 10))}`.toUpperCase() : '')
+const sinTu = (t: string) => conMayuscula(t.replace(/^tu /, ''))
+/** «el Coliseo» → «El Coliseo»; el Free Tour y las excursiones, por su nombre. */
+const nombreConArticulo = (r: Reservation): string => r.shortName?.trim() || elSitio(r.placeNames[0] ?? r.name)
+const botonDe = (r: Reservation): string => (esFreeTour(r) ? 'El Free Tour' : r.kind === 'excursion' ? 'La excursión' : conMayuscula(nombreConArticulo(r)))
+const nombreDeLeyenda = (r: Reservation): string => conMayuscula(esFreeTour(r) ? 'Free Tour' : nombreConArticulo(r).replace(/^(el|la|los|las) /i, ''))
 
 export interface ResumenDeReserva {
   titulo: string
@@ -67,7 +124,26 @@ export function cuandoDeReserva(reserva: Pick<Reservation, 'dateIso' | 'time' | 
 export function revisionDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }, queEs: string, esta: string): RevisionDeHoras | null {
   const cosa = horaRaraDeUnaReserva(reserva)
   if (!cosa) return null
-  return { caso: 'hora', texto: `${conMayuscula(queEs)}: ${cosa.detalle.toLowerCase().replace(/^./, (c) => c.toLowerCase())}.`, otro: { tipo: 'hora', etiqueta: esta }, esta, resumen: { titulo: conMayuscula(queEs), cuando: cuandoDeReserva(reserva) }, cosas: [cosa] }
+  return { caso: 'hora', texto: `${conMayuscula(queEs)}: ${cosa.detalle.toLowerCase().replace(/^./, (c) => c.toLowerCase())}.`, otro: { tipo: 'hora', etiqueta: esta }, esta, resumen: { titulo: conMayuscula(queEs), cuando: cuandoDeReserva(reserva) }, cosas: [cosa], linea: lineaDeHoraRara(reserva) }
+}
+
+/** (V111d) La línea de una hora rara: sale a las 19:30 y llega a las 18:15 (la franja naranja es lo que va hacia atrás). */
+function lineaDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }): LineaDeTiempo | undefined {
+  const sale = aMin(reserva.time)
+  const llega = aMin(reserva.returnTime)
+  if (sale == null || llega == null) return undefined
+  const tipo = reserva.kind === 'tren' || reserva.kind === 'bus' || reserva.kind === 'ferry' ? 'tren' : 'entrada'
+  return {
+    dia: rotuloDelDia(reserva.dateIso),
+    estado: 'No cuadra',
+    ...ejeDe([sale, llega]),
+    marcas: [
+      { min: sale, hora: aHora(sale), tipo, oscura: true },
+      { min: llega, hora: aHora(llega), tipo, oscura: false },
+    ],
+    tramos: [{ desde: llega, hasta: sale, tono: 'naranja', texto: `${duracionCorta(sale - llega)} hacia atrás` }],
+    leyenda: [reserva.kind === 'otra' ? 'Empieza' : reserva.kind === 'coche' ? 'Lo recoges' : 'Sale', reserva.kind === 'otra' ? 'Acaba' : reserva.kind === 'coche' ? 'Lo devuelves' : 'Llega'],
+  }
 }
 
 export function horaRaraDeUnaReserva(reserva: Pick<Reservation, 'time' | 'returnTime'> & { kind: string }): CosaQueNoCuadra | null {
@@ -100,6 +176,36 @@ export function llamarLaReserva(r: Reservation): string {
 const quePalabra = (r: Reservation): string => (esFreeTour(r) ? 'el Free Tour' : r.kind === 'excursion' ? 'la excursión' : 'la entrada')
 const conMayuscula = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
+/**
+ * (V111d, Design T2) La línea de dos entradas que chocan: de la que va ANTES (su visita, en oscuro) y la otra: la visita más el trayecto pisan la hora de la segunda. `cruce` = lo que hay entre las dos (sin hora en una de ellas, nada).
+ * Sirve para el aviso al guardar y para el de RESERVAS de algo ya guardado.
+ */
+export function lineaDeChoque(route: Route, una: Reservation, otra: Reservation): LineaDeTiempo | undefined {
+  const a0 = aMin(una.time)
+  const b0 = aMin(otra.time)
+  if (a0 == null || b0 == null) return undefined
+  const [primera, segunda] = esFreeTour(una) || (!esFreeTour(otra) && a0 <= b0) ? [una, otra] : [otra, una]
+  const ini = aMin(primera.time) as number
+  const sig = aMin(segunda.time) as number
+  const visita = esFreeTour(primera) ? 120 : durationOf(route, primera)
+  const fin = ini + visita
+  const trayecto = trayectoEntre(route, primera, segunda)
+  const tramos: TramoDeLinea[] = [{ desde: ini, hasta: fin, tono: 'noche', texto: `Visita ~${duracionCorta(visita)}` }, { desde: fin, hasta: fin + trayecto, tono: 'naranja', texto: `+ ${trayecto} min de trayecto` }]
+  return {
+    dia: rotuloDelDia(primera.dateIso),
+    estado: 'Coinciden',
+    ...ejeDe([ini, sig, fin + trayecto]),
+    marcas: [
+      { min: ini, hora: aHora(ini), tipo: 'entrada', oscura: true },
+      { min: sig, hora: aHora(sig), tipo: 'entrada', oscura: false },
+    ],
+    tramos,
+    leyenda: [nombreDeLeyenda(primera), nombreDeLeyenda(segunda)],
+    pregunta: esFreeTour(primera) || esFreeTour(segunda) ? '¿Qué quieres cambiar?' : '¿Qué entrada quieres cambiar?',
+    botones: [botonDe(segunda), botonDe(primera)],
+  }
+}
+
 export function revisarLasHoras(
   route: Route,
   reserva: Reservation,
@@ -124,6 +230,19 @@ export function revisarLasHoras(
       cosas: [{ titulo: 'Es antes de tu llegada', detalle: `${medio ? 'Aterrizas' : 'Llegas'} a las ${aHora(llegada)} y es a las ${aHora(hora)}` }],
       otro: { tipo: 'vuelo', mitad: 'arrival', etiqueta: medio ? 'Revisar el vuelo' : 'Revisar el billete' },
       esta: `Revisar ${quePalabra(reserva)}`,
+      linea: {
+        dia: rotuloDelDia(reserva.dateIso),
+        estado: 'No cuadra',
+        ...ejeDe([hora, llegada]),
+        marcas: [
+          { min: hora, hora: aHora(hora), tipo: 'entrada', oscura: true },
+          { min: llegada, hora: aHora(llegada), tipo: medio ? 'vuelo' : 'tren', oscura: false },
+        ],
+        tramos: [{ desde: hora, hasta: llegada, tono: 'naranja', texto: `${duracionCorta(llegada - hora)} antes de ${medio ? 'aterrizar' : 'llegar'}` }],
+        leyenda: [sinTu(llamarLaReserva(reserva)), medio ? 'Aterrizas' : 'Llegas'],
+        pregunta: '¿Qué quieres cambiar?',
+        botones: [medio ? 'El vuelo' : 'El billete', conMayuscula(quePalabra(reserva))],
+      },
     }
   }
   const ultimo = dias.find((d) => d.isReturnLeg) ?? dias[dias.length - 1] ?? null
@@ -138,6 +257,19 @@ export function revisarLasHoras(
       cosas: [{ titulo: 'Es después de tu salida', detalle: `${medio ? 'Tu vuelo sale' : 'Tu vuelta es'} a las ${aHora(salida)} y es a las ${aHora(hora)}` }],
       otro: { tipo: 'vuelo', mitad: 'departure', etiqueta: medio ? 'Revisar el vuelo' : 'Revisar el billete' },
       esta: `Revisar ${quePalabra(reserva)}`,
+      linea: {
+        dia: rotuloDelDia(reserva.dateIso),
+        estado: 'No cuadra',
+        ...ejeDe([hora, salida]),
+        marcas: [
+          { min: salida, hora: aHora(salida), tipo: medio ? 'vuelo' : 'tren', oscura: false },
+          { min: hora, hora: aHora(hora), tipo: 'entrada', oscura: true },
+        ],
+        tramos: [{ desde: salida, hasta: hora, tono: 'naranja', texto: `${duracionCorta(hora - salida)} después de salir` }],
+        leyenda: [medio ? 'Sale tu vuelo' : 'Tu vuelta', sinTu(llamarLaReserva(reserva))],
+        pregunta: '¿Qué quieres cambiar?',
+        botones: [medio ? 'El vuelo' : 'El billete', conMayuscula(quePalabra(reserva))],
+      },
     }
   }
   // A1b · coincide con otra reserva del viajero (las mismas que la campana avisa como «coinciden»).
@@ -158,6 +290,7 @@ export function revisarLasHoras(
         cosas: [{ titulo: `Coincide con ${llamarLaReserva(otra)}`, detalle: `${conMayuscula(llamarLaReserva(otra))} es a las ${rango(otra)}` }],
         otro: { tipo: 'reserva', reserva: otra, etiqueta: `Revisar ${esFreeTour(otra) ? 'el Free Tour' : esFreeTour(reserva) || otra.kind === 'excursion' ? quePalabra(otra) : 'la otra entrada'}` },
         esta: esFreeTour(otra) || esFreeTour(reserva) ? `Revisar ${quePalabra(reserva)}` : 'Revisar esta entrada',
+        linea: lineaDeChoque(route, otra, reserva),
       }
     }
   }

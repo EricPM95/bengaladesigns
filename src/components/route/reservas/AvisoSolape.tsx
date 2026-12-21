@@ -5,6 +5,7 @@ import { reservasEnCierre, type ReservaEnCierre } from '../../../lib/reservaEnCi
 import { useDatosDeHorario } from '../../../lib/horarioDeParada'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
+import { lineaDeChoque } from '../../../lib/revisarLasHoras'
 
 /**
  * El aviso de dos reservas que se pisan (Tanda 6v) o de una reserva que cae con el sitio cerrado ese día (Tanda 6z5, «Ese día (25 dic) el Coliseo cierra a las 14:00. Revisa tu reserva.» con [Ver mi reserva]): lo único que avisa de las horas de las reservas (la app nunca propone otra hora ni prohíbe ninguna). Sube desde abajo cuando, al guardar una reserva, aparece un solape nuevo
@@ -47,6 +48,8 @@ export function AvisoSolape() {
         otro: { tipo: 'hora', etiqueta: aviso.kind === 'cierra' ? 'Ver mi reserva' : 'Ver mis reservas' },
         esta: aviso.kind === 'cierra' ? 'Ver mi reserva' : 'Ver mis reservas',
         cosas: [{ titulo: aviso.kind === 'cierra' ? 'El sitio cierra antes de tu hora' : 'Dos reservas a la vez', detalle: aviso.text }],
+        // (V111d) Con dos reservas, su línea de tiempo (la de «Revisa las horas»); «justo» dice «Vas justo» en vez de «Coinciden».
+        linea: route && 'first' in aviso ? ((l) => (l ? { ...l, estado: aviso.kind === 'justo' ? 'Vas justo' : l.estado } : undefined))(lineaDeChoque(route, aviso.first, aviso.second)) : undefined,
       }}
       onOtro={() => undefined}
       onEsta={() => {

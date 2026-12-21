@@ -285,7 +285,7 @@ if (!process.argv.includes('solo=puras')) {
       }
       await app.a.esp(1200)
       v = await ventana()
-      debe(v?.pagina === '1' && v.texto.includes('Así ha quedado tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: página 1 (${v?.texto})`)
+      debe(v?.pagina === '1' && v.texto.includes('Así está tu día') && v.texto.includes(c.hora) && /km/.test(v.texto), `${destino}: página 1 (${v?.texto})`)
       debe(v?.dorados === 1 && v.texto.includes(`Ver el Pase ${destino}`) && v.texto.includes('Ahora no'), `${destino}: un solo dorado y «Ahora no»`)
       debe(v?.tapaTodo === true && !(await pestanaALaVista()), `${destino}: la pestaña flotante no tapa la ventana`)
       debe(v?.sobra <= 1, `${destino}: la página 1 cabe sin bajar a 390 px (${v?.sobra})`)
@@ -345,7 +345,7 @@ if (!process.argv.includes('solo=puras')) {
     if (p) {
       debe((await ventana()).sobra <= 1, `360x640: la página 1 cabe sin bajar (${(await ventana()).sobra})`)
       await foto('roma_9_movil_360x640_pagina1')
-      await ev("document.querySelector('[data-pasar-pagina]').click(); return true")
+      await ev("document.querySelector('[data-punto-de-pagina]:nth-of-type(2)').click(); return true")
       await app.a.esp(600)
       debe((await ventana()).sobra <= 1, `360x640: la página 2 cabe sin bajar (${(await ventana()).sobra})`)
       await foto('roma_10_movil_360x640_pagina2')

@@ -63,7 +63,7 @@ function dondeEsta(route: Route, reservation: Reservation) {
 }
 
 /** El trayecto de una reserva a la otra, en minutos. */
-function trayectoEntre(route: Route, a: Reservation, b: Reservation): number {
+export function trayectoEntre(route: Route, a: Reservation, b: Reservation): number {
   const desde = dondeEsta(route, a)
   const hasta = dondeEsta(route, b)
   if (!desde || !hasta) return TRAYECTO_SIN_SABER

@@ -6,7 +6,7 @@ import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
 import { LineaDeSalida } from '../LineaDeSalida'
-import { FranjaDelPase } from '../../pase/FranjaDelPase'
+import { ConFranjaDelPase } from '../../pase/FranjaDelPase'
 import { sinConsejoDeMadrugar } from '../../../lib/diaCompleto'
 import { CifrasDelDia, type CifraDelDia } from './CifrasDelDia'
 import { horaAlCuarto } from '../../../../shared/viaje/horaDeSalir.js'
@@ -1297,6 +1297,8 @@ export function DayDetailPanel({
         gap={walkDismissed || omitGap ? null : transitMovedBeforeFree.has(index) ? null : renderGap(connectorKey, showConnector ? connector : null, fromName, stop.name, index, dinnerInsertionIndex !== null && index > dinnerInsertionIndex, realStop?.transitLabel ?? null, null, realStop?.trayectoCoche ?? null)}
       >
         <div data-stop-id={realStop?.id ?? stop.id} data-propuesta={realStop ? marcasDePropuesta.get(realStop.id) : undefined}>
+          {/* (V111d, Design U) «Puedes ahorrarte … este día», sin pase: pegada debajo de la parada de la entrada con hora. */}
+          <ConFranjaDelPase route={soloLectura ? null : route} day={day} stop={realStop}>
           {realStop?.descanso && route ? (
             <BloqueDescanso
               stop={realStop}
@@ -1339,6 +1341,7 @@ export function DayDetailPanel({
               menu={soloLectura ? undefined : <StopMenu dayId={day.id} city={day.city} stop={realStop} index={index} realStops={realStops} otherDays={otherDays} freeDay={dayType === 'manual'} moverEnLaLinea={moverEnLaLinea} lugarEnLaLinea={lugarEnLaLinea(realStop?.id ?? stop.id)} onVerFicha={() => { setDetailTab(null); setDetailIndex(index) }} />}
             />
           )}
+          </ConFranjaDelPase>
         </div>
       </SortableStop>
     )
@@ -1437,8 +1440,6 @@ export function DayDetailPanel({
       {/* (V103e, Eric) El orden dentro del día: la cabecera con sus cifras (arriba, en `TarjetaDeDia`) → el vuelo (solo si ese día lo hay) → la hora de salir → lo demás y las paradas. */}
       {cifras && <CifrasDelDia cifras={cifras} />}
       <div className="flex flex-col gap-3 pt-3 empty:pt-0">
-        {/* (V105d) «Puedes ahorrarte … este día»: justo bajo la cabecera, sin pase. */}
-        {route && !soloLectura && <FranjaDelPase route={route} day={day} />}
         {/* La llegada: el primer día. */}
         {isFirstDayOfTrip && route &&
           (billeteLlegada ? (

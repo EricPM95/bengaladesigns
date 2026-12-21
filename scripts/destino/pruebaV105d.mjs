@@ -94,7 +94,8 @@ try {
     const minutos = c.min < 60 ? `${c.min} min` : `${Math.floor(c.min / 60)} h ${String(c.min % 60).padStart(2, '0')}`
     debe(Boolean(f) && f.texto.includes(`Puedes ahorrarte ${minutos} este día · Ver cómo ›`), `${destino}: la franja con los minutos de verdad (${f?.texto})`)
     debe(Boolean(f) && !/pase/i.test(f.texto), `${destino}: la franja no nombra el pase`)
-    debe(Boolean(f) && f.bajoCabecera >= 0 && f.bajoCabecera < 30 && f.antesDeManana > 0 && f.comoALaVista, `${destino}: bajo la cabecera y antes de «Mañana» (${JSON.stringify(f)})`)
+    // (V111d, Design U) La franja ya no va bajo la cabecera: va PEGADA debajo de la parada de la entrada (la mira pruebaV111d); aquí solo que se ve entera.
+    debe(Boolean(f) && f.comoALaVista, `${destino}: «Ver cómo» entero (${JSON.stringify(f)})`)
     await foto(`${et}_1_franja`)
     const h = await huecos()
     debe(h.length > 0 && h[0].hueco >= 24 && h.slice(1).every((x) => x.hueco >= 50), `${destino}: aire encima de cada franja del día (${JSON.stringify(h)})`)
@@ -104,7 +105,7 @@ try {
     await pulsar('[data-ver-como]')
     await esp(1200)
     let v = await ventana()
-    debe(v?.pagina === '1' && v.texto.includes('Así ha quedado tu día') && v.texto.includes(c.hora), `${destino}: «Ver cómo» abre la página 1 (${v?.texto})`)
+    debe(v?.pagina === '1' && v.texto.includes('Así está tu día') && v.texto.includes(c.hora), `${destino}: «Ver cómo» abre la página 1 (${v?.texto})`)
     debe(v?.puntos === 3 && v.cruz && !v.atras && v.dorados === 1 && v.sobra <= 1, `${destino}: página 1 con 3 puntos, cruz, sin flecha, un dorado y sin bajar (${JSON.stringify(v)})`)
     await foto(`${et}_2_pagina1`)
     await esp(6500)

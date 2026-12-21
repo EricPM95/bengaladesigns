@@ -5,6 +5,7 @@ import { trasladoEntre } from './colocarEnSuHora'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { accesoLibreSabido } from './paseEstado'
 import { isManualRoute } from './manualPlan'
+import { elSitio } from './articulos'
 
 /**
  * (V103j, Eric) LA VENTANA QUE ENSEÑA EL PASE: lo que se calcula. (V105d: ya no sale sola; sale la franja del día y la ventana solo al tocar «Ver cómo».) Se compara el día tal como ha quedado sin pase con ese MISMO día ordenado como lo haría el pase, sin cambiar nada del viaje.
@@ -38,6 +39,10 @@ export interface DatosDeLaVentana {
   duracionMin: number
   gananciaMin: number
   gananciaKm: number
+  /** (V111d) El alojamiento, para el mapa sencillo de «Ver cómo» (sin él, el mapa no lo pinta). Lo guardado antes de la V111d no lo trae. */
+  hotel?: { lat: number; lng: number } | null
+  /** (V111d) El sitio de la entrada con su artículo («los Museos»): lo que pone el mapa y el subtítulo. */
+  sitio?: string | null
 }
 
 /** (V105d) Lo que se guarda de la franja «Puedes ahorrarte … este día», una por viaje. `quitado` = el viajero la cerró con la cruz. */
@@ -129,6 +134,8 @@ export function compararConElPase(antes: Route, despues: Route, reservation: Res
     duracionMin: horas.length > 0 ? Math.max(...horas.map((x) => x.t + x.d)) - Math.min(...horas.map((x) => x.t)) : 0,
     gananciaMin,
     gananciaKm: Math.max(0, a.km - b.km),
+    hotel: despues.accommodationPoint && hasRealCoordinates({ lat: despues.accommodationPoint.lat, lng: despues.accommodationPoint.lng }) ? { lat: despues.accommodationPoint.lat, lng: despues.accommodationPoint.lng } : null,
+    sitio: reservation.shortName?.trim() || elSitio(reservation.placeNames[0] ?? reservation.name),
   }
 }
 
@@ -141,3 +148,93 @@ export function ventanaParaLaReserva(antes: Route, despues: Route, reservation: 
 
 /** Qué sitio va qué día, en qué puesto y a qué hora. */
 export const huellaDeLaRuta = (route: Route): string => route.days.map((d) => `${d.dayNumber}:${d.stops.map((s) => `${s.name}@${s.time}`).join(',')}`).join('|')
+
+/**
+ * (V111d, Design «Ver cómo» V1 y V2) EL MAPA SENCILLO del día: en vez de todas las paradas, tres cosas: el alojamiento (si se sabe), el CENTRO (todas las demás paradas juntas en una bola con su número) y el sitio de la entrada con hora.
+ * `sin` = el recorrido de ahora (ir al sitio, volver al centro, y otra vez…); `con` = el del pase (una sola vez). Los nodos van en coordenadas del recuadro (`ANCHO` × `ALTO`). Pura: solo coge los puntos de `DatosDeLaVentana`.
+ */
+export const ESQ_ANCHO = 340
+export const ESQ_ALTO = 300
+export type NodoDelEsquema = 'H' | 'C' | 'E'
+export interface AristaDelEsquema {
+  de: NodoDelEsquema
+  a: NodoDelEsquema
+  /** «vas», «vuelves», «y otra vez» (solo en el recorrido de ahora). */
+  etiqueta: 'vas' | 'vuelves' | 'y otra vez' | 'una sola vez' | null
+  /** Si el mismo par de nodos se recorre más de una vez, cuál es (0, 1, 2…): se curvan distinto para no taparse. */
+  veces: number
+}
+export interface EsquemaDelDia {
+  nodos: Record<NodoDelEsquema, { x: number; y: number } | null>
+  paradas: number
+  hora: string | null
+  sitio: string
+  sin: AristaDelEsquema[]
+  con: AristaDelEsquema[]
+}
+
+function recorridoEnNodos(puntos: PuntoDeLaVentana[], hotel: boolean): NodoDelEsquema[] {
+  const seq: NodoDelEsquema[] = hotel ? ['H'] : []
+  for (const p of puntos) {
+    const n: NodoDelEsquema = p.hora ? 'E' : 'C'
+    if (seq[seq.length - 1] !== n) seq.push(n)
+  }
+  return seq
+}
+function aristasDe(seq: NodoDelEsquema[], conEtiquetas: boolean, unaSolaVez: boolean): AristaDelEsquema[] {
+  const cuenta = new Map<string, number>()
+  let yaFue = 0
+  const res: AristaDelEsquema[] = []
+  for (let i = 1; i < seq.length; i++) {
+    const [de, a] = [seq[i - 1], seq[i]]
+    const par = [de, a].sort().join('')
+    const veces = cuenta.get(par) ?? 0
+    cuenta.set(par, veces + 1)
+    let etiqueta: AristaDelEsquema['etiqueta'] = null
+    if (conEtiquetas && a === 'E' && de !== 'E') etiqueta = yaFue++ === 0 ? 'vas' : 'y otra vez'
+    else if (conEtiquetas && de === 'E' && a === 'C') etiqueta = 'vuelves'
+    if (unaSolaVez && a === 'E') etiqueta = 'una sola vez'
+    res.push({ de, a, etiqueta, veces })
+  }
+  return res
+}
+
+export function esquemaDelDia(datos: DatosDeLaVentana): EsquemaDelDia {
+  const otras = datos.sin.filter((p) => !p.hora)
+  const entrada = datos.sin.find((p) => p.hora) ?? datos.sin[0]
+  const centro = otras.length > 0 ? { lat: otras.reduce((n, p) => n + p.lat, 0) / otras.length, lng: otras.reduce((n, p) => n + p.lng, 0) / otras.length } : { lat: entrada.lat, lng: entrada.lng }
+  const crudos: Record<NodoDelEsquema, { lat: number; lng: number } | null> = { H: datos.hotel ?? null, C: centro, E: { lat: entrada.lat, lng: entrada.lng } }
+  const usados = (Object.keys(crudos) as NodoDelEsquema[]).filter((k) => crudos[k])
+  const latMedia = usados.reduce((n, k) => n + crudos[k]!.lat, 0) / usados.length
+  const k = Math.cos((latMedia * Math.PI) / 180)
+  const xs = usados.map((n) => crudos[n]!.lng * k)
+  const ys = usados.map((n) => -crudos[n]!.lat)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const margen = { x: 62, y: 70 }
+  const escala = Math.min((ESQ_ANCHO - 2 * margen.x) / Math.max(x1 - x0, 1e-6), (ESQ_ALTO - 2 * margen.y) / Math.max(y1 - y0, 1e-6))
+  const [dx, dy] = [(ESQ_ANCHO - (x1 - x0) * escala) / 2, (ESQ_ALTO - (y1 - y0) * escala) / 2]
+  const nodos: EsquemaDelDia['nodos'] = { H: null, C: null, E: null }
+  for (const n of usados) nodos[n] = { x: Math.round(dx + (crudos[n]!.lng * k - x0) * escala), y: Math.round(dy + (-crudos[n]!.lat - y0) * escala) }
+  // Si dos nodos caen casi juntos (el sitio de la entrada en pleno centro), se separan para que se vea el camino: es un dibujo, no un plano.
+  const separar = (a: NodoDelEsquema, b: NodoDelEsquema, minimo: number) => {
+    const A = nodos[a]
+    const B = nodos[b]
+    if (!A || !B) return
+    const d = Math.hypot(B.x - A.x, B.y - A.y)
+    if (d >= minimo) return
+    const [ux, uy] = d < 1 ? [-0.8, -0.6] : [(B.x - A.x) / d, (B.y - A.y) / d]
+    nodos[b] = { x: Math.round(Math.max(46, Math.min(ESQ_ANCHO - 46, A.x + ux * minimo))), y: Math.round(Math.max(52, Math.min(ESQ_ALTO - 52, A.y + uy * minimo))) }
+  }
+  separar('C', 'E', 120)
+  separar('C', 'H', 110)
+  separar('E', 'H', 100)
+  const conHotel = Boolean(nodos.H)
+  return {
+    nodos,
+    paradas: otras.length,
+    hora: entrada.hora,
+    sitio: datos.sitio ?? 'la entrada',
+    sin: aristasDe(recorridoEnNodos(datos.sin, conHotel), true, false),
+    con: aristasDe(recorridoEnNodos(datos.con, conHotel), false, true),
+  }
+}
