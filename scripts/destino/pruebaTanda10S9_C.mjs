@@ -8,6 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { conViaje, esp, leer as leerArchivo, modulo } from './_10n5_comun.mjs'
+import { rellenarVuelo, sinAsterisco } from './_vueloObligatorioV111c.mjs'
 
 let comprobaciones = 0
 const fallos = []
@@ -122,7 +123,8 @@ try {
   debe(roma && roma.vacia === '0' && roma.texto === '11:15', 'v6', `el ✓ guarda también la de Roma al elegirla (${JSON.stringify(roma)})`)
   t1 = await pestana('ida')
   debe(t1 && t1.texto === 'Ida' && t1.puesto === '1' && t1.tick, 'v7', `la pestaña de la ida sigue diciendo «Ida» (sin día ni hora) y lleva ✓ (${JSON.stringify(t1)})`)
-  debe((await guardarActivo()) === true, 'v8', 'con la hora elegida, [Guardar el vuelo] se activa')
+  await rellenarVuelo((js) => a.evaluar(js), esp, [null]) // (V111c) además de la hora, los campos con *
+  debe((await guardarActivo()) === true, 'v8', 'con la hora elegida y lo marcado con *, [Guardar el vuelo] se activa')
   await a.captura(foto('2_vuelo_ida_puesta'))
 
   // La vuelta, en gris todavía; tocar fuera sin mover y vacía no inventa una hora.
@@ -137,6 +139,7 @@ try {
   t2 = await pestana('vuelta')
   debe(t2 && t2.texto === 'Vuelta' && !t2.tick, 'v11', 'la pestaña de la vuelta sin ✓ mientras no se elija su hora')
   // Se guarda solo la ida y se queda en el viaje.
+  await rellenarVuelo((js) => a.evaluar(js), esp, [null])
   await clic(a, '[data-mi-vuelo-guardar]')
   await esp(1500)
   const guardado = await a.evaluar(`${store}.then((s) => { const r = s.useRouteStore.getState().route; return { ida: r.arrivalFlightTime ?? null, vuelta: r.departureFlightTime ?? null } })`)

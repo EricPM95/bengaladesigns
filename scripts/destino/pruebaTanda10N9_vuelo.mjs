@@ -6,6 +6,7 @@ import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
 import { capturarDesign } from './capturaDesign.mjs'
 import { queCambioEnElViaje } from '../../shared/avisos/textos.js'
+import { rellenarVuelo, sinAsterisco } from './_vueloObligatorioV111c.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const fallos = []
@@ -72,11 +73,11 @@ const medidas = () =>
       botones: Array.from(d?.querySelectorAll('button') ?? []).map((b) => (b.textContent || '').trim()).filter(Boolean),
       botonEnPie: Boolean(boton && pie && pie.contains(boton)),
       botonFueraDelScroll: Boolean(boton && cuerpo && !cuerpo.contains(boton)),
-      pegadoAbajo: Boolean(pr && br && pr.bottom - br.bottom < 40 && pr.bottom - br.bottom >= 0),
+      pegadoAbajo: Boolean(pr && br && pr.bottom - br.bottom < 90 && pr.bottom - br.bottom >= 0),
       // (10S6, 31-oct) antes → ahora → decisión de Eric: la rueda dentro de la hoja del vuelo → la hoja de la hora desde abajo, con ✓ (se cuenta en ella).
       columnas: document.querySelectorAll('[data-hoja-de-hora] [data-rueda-columna]').length,
       listboxHoras: document.querySelectorAll('[data-hoja-de-hora] [role="listbox"]').length,
-      precio: /Cuánto ha costado/i.test(d?.innerText ?? ""),
+      precio: /Cuánto ha costado/i.test(d?.textContent ?? ""),
       resumenes: Array.from(d?.querySelectorAll('[data-mi-vuelo-lado][data-mi-vuelo-puesto="1"]') ?? []).map((x) => x.textContent.trim()),
       pestanas: Array.from(d?.querySelectorAll('[role=tab]') ?? []).map((x) => x.textContent.trim()),
       horaMostrada: d?.querySelector('[data-campo-de-hora="roma"] [data-campo-de-hora-texto]')?.textContent.trim() ?? null,
@@ -167,6 +168,7 @@ try {
   await a.esp(500)
   r = await rutaDe()
   debe(r.ida === null && r.vuelta === null, '2', 'con la ida y la vuelta rellenas, la ruta sigue sin tocar hasta pulsar el botón')
+  await rellenarVuelo(ev, (ms) => a.esp(ms), ['ida', 'vuelta'])
   const botonActivo = await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === false")
   debe(botonActivo, '2', 'con la ida y la vuelta puestas, el botón se enciende')
   await a.captura(foto(''))

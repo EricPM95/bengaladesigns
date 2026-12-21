@@ -37,6 +37,32 @@ export function bloquearScroll(): () => void {
 
 const SELECTOR_DE_CAPA = "[role='dialog'][aria-modal='true']"
 
+/**
+ * (V111c, «Mármol y oro», regla de Eric: «nunca dos ventanas de abajo una encima de otra») Cuando se abre una segunda hoja de abajo, la primera SE ESCONDE y solo se ve una; al cerrar la de encima (o deslizarla), la de debajo vuelve
+ * tal cual estaba (con lo que se había escrito y donde estaba el scroll: se esconde con `visibility: hidden`, no se desmonta). UNA sola pieza para toda la app: una hoja es un diálogo cuyo panel lleva la clase `hoja-marmol`
+ * (`src/index.css`); una pantalla a pantalla completa nunca se esconde ni esconde a otra. Se vigila igual que las demás capas, así que vale también para las hojas que se escriban mañana.
+ * Devuelve cuántas hojas ha escondido (para las pruebas).
+ */
+export function esconderHojasDeDebajo(): number {
+  if (typeof document === 'undefined') return 0
+  const capas = Array.from(document.body.children).filter((el): el is HTMLElement => el instanceof HTMLElement && el.matches(SELECTOR_DE_CAPA))
+  const z = (el: HTMLElement) => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0
+  const orden = capas.map((el, i) => ({ el, i, z: z(el) })).sort((a, b) => a.z - b.z || a.i - b.i)
+  const arriba = orden[orden.length - 1]?.el
+  const esHoja = (el: HTMLElement) => el.querySelector(':scope > .hoja-marmol, :scope > * > .hoja-marmol') != null
+  const hojas = orden.map((o) => o.el).filter(esHoja)
+  const encima = arriba && esHoja(arriba) ? arriba : null
+  let n = 0
+  for (const el of capas) {
+    const esconder = Boolean(encima) && el !== encima && esHoja(el)
+    if (esconder && !el.hasAttribute('data-hoja-escondida')) el.setAttribute('data-hoja-escondida', '1')
+    if (!esconder && el.hasAttribute('data-hoja-escondida')) el.removeAttribute('data-hoja-escondida')
+    if (esconder) n += 1
+  }
+  void hojas
+  return n
+}
+
 /** ¿Hay alguna hoja, diálogo o pantalla encima ahora mismo? (a la vista: las de `display: none` de la pila de Capa no cuentan) */
 export function hayCapaAbierta(): boolean {
   if (typeof document === 'undefined') return false
@@ -154,6 +180,8 @@ export function instalarCapasSeguras(): void {
   }
   // Con una espera corta y SIN reiniciarla en cada cambio (una página que cambia sin parar —un mapa, una animación— no puede dejar la revisión esperando para siempre).
   const alCambiar = () => {
+    // (V111c) Escondida la hoja de debajo en el acto (sin esperar a la revisión): nunca se ven las dos apiladas ni un instante.
+    esconderHojasDeDebajo()
     if (reloj) return
     reloj = window.setTimeout(() => {
       reloj = 0

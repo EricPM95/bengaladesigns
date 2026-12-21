@@ -216,7 +216,7 @@ export function HojaMasExcursiones({ opciones, dia, onElegir, onCerrar }: { opci
   return createPortal(
     <div className="fixed inset-0 z-[95]" role="dialog" aria-modal="true" aria-label="Más excursiones" data-hoja-mas-excursiones>
       <div onClick={onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86dvh', overflowY: 'auto', borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 16px calc(env(safe-area-inset-bottom,0px) + 22px)', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)' }}>
+      <div className="hoja-marmol" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86dvh', overflowY: 'auto', borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 16px calc(env(safe-area-inset-bottom,0px) + 22px)', display: 'flex', flexDirection: 'column', gap: 12, boxShadow: '0 -20px 40px -20px rgba(28,34,48,.5)' }}>
         <span style={{ alignSelf: 'center', width: 42, height: 5, borderRadius: 5, background: 'rgba(28,34,48,.18)' }} />
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

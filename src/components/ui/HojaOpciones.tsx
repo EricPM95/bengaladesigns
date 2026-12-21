@@ -108,7 +108,7 @@ export function HojaOpciones({
     <div data-hoja={datos ?? ''} data-hoja-opciones={datos ?? ''} onClick={(e) => e.stopPropagation()} style={{ position: 'fixed', inset: 0, zIndex: z }} role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : etiqueta}>
       <div className="hoja-fondo" onClick={onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
       <div
-        className="hoja-panel"
+        className="hoja-panel hoja-marmol"
         style={{
           position: 'absolute',
           left: 0,
@@ -141,7 +141,7 @@ export function HojaOpciones({
           <div style={{ display: 'flex', alignItems: foto ? 'center' : 'flex-start', justifyContent: 'space-between', gap: 14, paddingTop: 6 }}>
             <FotoDeLaHoja foto={foto} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: 1, textAlign: 'left' }}>
-              {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>}
+              {etiqueta && <span data-hoja-opciones-etiqueta style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#B58A2E', textTransform: 'uppercase' }}>{etiqueta}</span>}
               <span data-hoja-opciones-titulo data-titulo-de-hoja="1" style={{ ...tituloDeHoja(30), textWrap: 'pretty', overflowWrap: 'anywhere' }}>{titulo}</span>
             </div>
             <CruzDeHoja enLinea onCerrar={onCerrar} datos={{ 'data-hoja-cerrar': '1' }} />
@@ -203,13 +203,13 @@ export function OpcionTarjeta({
     width: '100%',
     minHeight: 52,
     padding: '11px 12px 11px 11px',
-    borderRadius: 20,
+    borderRadius: 26,
     textAlign: 'left' as const,
     textDecoration: 'none',
     color: '#1C2230',
-    background: marcada ? '#1C2230' : deshabilitada ? 'rgba(255,253,248,.45)' : '#FFFDF8',
-    border: marcada ? '1px solid #1C2230' : deshabilitada ? '1px dashed rgba(28,34,48,.18)' : peligro ? '1px solid rgba(200,70,70,.35)' : discontinua ? '1.5px dashed rgba(181,138,46,.7)' : '1px solid rgba(181,138,46,.45)',
-    boxShadow: marcada || deshabilitada ? 'none' : peligro ? '0 10px 18px -14px rgba(160,40,40,.5)' : '0 10px 18px -14px rgba(110,80,24,.6)',
+    background: marcada ? 'var(--azul-noche-degradado)' : deshabilitada ? 'rgba(255,253,248,.45)' : '#FFFDF9',
+    border: marcada ? '1px solid #1C2230' : deshabilitada ? '1px dashed rgba(28,34,48,.18)' : peligro ? '1px solid rgba(200,70,70,.3)' : discontinua ? '1.5px dashed rgba(181,138,46,.7)' : '1px solid rgba(181,138,46,.14)',
+    boxShadow: deshabilitada ? 'none' : marcada ? '0 14px 24px -16px rgba(14,21,48,.7)' : peligro ? '0 10px 18px -14px rgba(160,40,40,.5)' : '0 1px 2px rgba(28,34,48,.05), 0 12px 24px -16px rgba(28,34,48,.3)',
     opacity: deshabilitada ? 0.85 : 1,
     cursor: deshabilitada ? 'default' : 'pointer',
     boxSizing: 'border-box' as const,
@@ -237,9 +237,12 @@ export function OpcionTarjeta({
       </span>
       {derecha}
       {marcada && (
-        <svg data-opcion-marca="1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3D88F" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
+        // (V111c, Design N, O, P) El check va en un círculo dorado.
+        <span data-opcion-marca="1" aria-hidden="true" style={{ flex: 'none', width: 28, height: 28, borderRadius: '50%', background: 'var(--dorado-pestana)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55), 0 4px 8px -4px rgba(0,0,0,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#4A3510' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
       )}
       {conFlecha && (
         <span data-opcion-flecha="1" aria-hidden="true" style={{ flex: 'none', width: 28, height: 28, borderRadius: '50%', background: peligro ? '#FBE9E6' : '#F3ECDD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

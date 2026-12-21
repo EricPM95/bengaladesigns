@@ -10,7 +10,9 @@ import { usePaseParaDocumentos } from '../../../lib/pago'
 import { avisoDeBloqueEquivocado, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { HojaAbajo, ojoStyle } from './HojaAbajo'
+import { HojaAbajo } from './HojaAbajo'
+import { CabeceraDeFormulario } from '../../ui/Formulario'
+import type { NombreIcono } from '../../../lib/iconos'
 import type { ClaveDocumento } from './BotonesDeReserva'
 
 /**
@@ -28,6 +30,9 @@ export interface LecturaDeLaPuerta {
   aplicar: () => void
 }
 
+/** El icono de cada tipo de reserva (el círculo de la cabecera). */
+const ICONO_DE_BLOQUE: Record<BloqueDeSubida, NombreIcono> = { vuelo: 'avion', tren: 'tren', bus: 'bus', ferry: 'barco', alojamiento: 'cama', entrada: 'reservas', excursion: 'excursion', coche: 'coche', otra: 'reservas' }
+
 const ESTILOS_DEL_PAPEL = `
 @keyframes subir-reserva-linea { 0% { top: 12%; opacity: 0 } 12% { opacity: 1 } 88% { opacity: 1 } 100% { top: 84%; opacity: 0 } }
 @keyframes subir-reserva-punto { 0%, 100% { opacity: .3 } 50% { opacity: 1 } }
@@ -40,7 +45,7 @@ export function LeyendoTuReserva() {
     <div className="fixed inset-0 flex items-end justify-center md:items-center" style={{ zIndex: 125 }} role="dialog" aria-modal="true" aria-label="Leyendo tu reserva" data-leyendo-reserva>
       <style>{ESTILOS_DEL_PAPEL}</style>
       <div className="trazo-notice-backdrop absolute inset-0" style={{ background: FONDO_DE_HOJA }} />
-      <div className="trazo-notice-panel relative flex w-full flex-col items-center rounded-t-[32px] bg-bg-card px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[440px] md:rounded-[28px]">
+      <div className="hoja-marmol trazo-notice-panel relative flex w-full flex-col items-center rounded-t-[32px] bg-bg-card px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[440px] md:rounded-[28px]">
         <TiradorDeHoja />
         <div className="relative mt-9 h-[150px] w-[130px] overflow-hidden rounded-[12px] bg-white" style={{ boxShadow: '0 10px 28px -12px rgba(28,34,48,.35)' }} aria-hidden="true">
           {[22, 40, 58, 74].map((t, i) => (
@@ -183,14 +188,8 @@ export function PuertaSubirReserva({
       {input}
       <HojaAbajo titleId="hoja-subir-reserva" onClose={onClose} capa={118}>
         <div data-hoja-subir-reserva={bloque} className="flex flex-col gap-3.5">
-          <div className="flex flex-col gap-1">
-            <p className="max-w-[calc(100%-2.5rem)] text-text/55" style={ojoStyle}>
-              {kicker}
-            </p>
-            <h2 data-titulo-de-hoja="1" id="hoja-subir-reserva" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-[1.05] text-text">
-              {titulo}
-            </h2>
-          </div>
+          {/* (V111c, Design S) El círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
+          <CabeceraDeFormulario icono={ICONO_DE_BLOQUE[bloque]} kicker={kicker} titulo={titulo} id="hoja-subir-reserva" tamano={26} />
           <div className="relative">
             <button type="button" onClick={subir} data-subir-reserva data-con-candado={cerrado ? '1' : '0'} className="flex w-full items-center gap-4 text-left" style={{ ...BOTON_ORO, border: 'none', minHeight: 88, borderRadius: 24, padding: '14px 18px' }}>
               <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-full" style={{ background: 'rgba(255,255,255,.55)' }} aria-hidden="true">

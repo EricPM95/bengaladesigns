@@ -35,7 +35,7 @@ export function HojaDeReorganizar({ id, titulo, texto, cambios, botonSi, trabaja
   return createPortal(
     <div data-hoja={id} data-alerta-reorganizar={esAdaptar ? undefined : '1'} data-alerta-adaptar={esAdaptar ? '1' : undefined} role="dialog" aria-modal="true" aria-label={titulo} style={{ position: 'fixed', inset: 0, zIndex: 110, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div className="hoja-fondo" onClick={trabajando ? undefined : onNo} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
-      <div className="hoja-panel" style={{ position: 'relative', width: '100%', maxWidth: 520, maxHeight: '92dvh', overflowY: 'auto', borderRadius: '32px 32px 0 0', background: '#FBF3E2', color: '#1C2230', padding: '10px 18px calc(28px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 -20px 40px rgba(0,0,0,.25)' }}>
+      <div className="hoja-panel hoja-marmol" style={{ position: 'relative', width: '100%', maxWidth: 520, maxHeight: '92dvh', overflowY: 'auto', borderRadius: '32px 32px 0 0', background: '#FBF3E2', color: '#1C2230', padding: '10px 18px calc(28px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 14, boxShadow: '0 -20px 40px rgba(0,0,0,.25)' }}>
         <TiradorDeHoja />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

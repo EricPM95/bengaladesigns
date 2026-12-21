@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ICONOS as ICONOS_FAMILIA } from '../../../lib/iconos'
+import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -46,7 +47,7 @@ const diaCortoDe = (iso: string): string => {
   const f = new Date(`${iso}T12:00:00`)
   return ` · ${new Intl.DateTimeFormat('es-ES', { weekday: 'short' }).format(f).replace('.', '')} ${f.getDate()}`
 }
-const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] border bg-[#FFFDF8] px-3.5'
+const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5'
 
 const ICONOS = {
   cama: 'M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-8v5',
@@ -232,7 +233,7 @@ export function HojaReservaAlojamiento({
   // (10S9) Las horas de entrada y de salida, con la rueda de siempre (`CampoDeHora`: desde abajo, ✓ y papelera, tocar fuera guarda). Vacías, el ejemplo en gris («15:00», «11:00»); no se pone sola ninguna hora.
   const hora = (clave: 'horaEntrada' | 'horaSalida', etiqueta: string, ejemplo: string, titulo: string) => (
     <div className="min-w-0 flex-1" data-reserva-aloj-hora={clave}>
-      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} etiqueta={etiqueta} ejemplo={ejemplo} datos={`aloj-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left" />
+      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} etiqueta={etiqueta} ejemplo={ejemplo} datos={`aloj-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left" />
     </div>
   )
   return (
@@ -241,14 +242,15 @@ export function HojaReservaAlojamiento({
       onClose={onClose}
       capa={115}
       pie={
-        <button type="button" onClick={guardar} disabled={!puede} data-reserva-aloj-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
-          {puede ? (modo === 'datos' ? 'Guardar los datos' : 'Guardar la reserva') : 'Elige la dirección'}
-        </button>
+        <>
+          <button type="button" onClick={guardar} disabled={!puede} data-reserva-aloj-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
+            {puede ? (modo === 'datos' ? 'Guardar los datos' : 'Guardar la reserva') : 'Elige la dirección'}
+          </button>
+          <AyudaDeGuardar falta={!puede} />
+        </>
       }
     >
-      <h2 data-titulo-de-hoja="1" id="hoja-reserva-alojamiento" className={`max-w-[calc(100%-3rem)] titulo-de-hoja leading-[1.05] text-text ${modo === 'datos' ? 'text-[26px]' : 'text-[25px]'}`} data-hoja-titulo={modo === 'datos' ? 'datos-reserva' : 'reserva'}>
-        {modo === 'datos' ? 'Datos de la reserva' : leidos?.leida ? 'Revisa los datos' : 'Tu reserva'}
-      </h2>
+      <CabeceraDeFormulario icono="cama" kicker="Alojamiento" titulo={modo === 'datos' ? 'Datos de la reserva' : leidos?.leida ? 'Revisa los datos' : 'Tu reserva'} id="hoja-reserva-alojamiento" datos={{ 'data-hoja-titulo': modo === 'datos' ? 'datos-reserva' : 'reserva' }} />
       {modo !== 'datos' && (
         <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-aloj-aviso>
           {leidos == null

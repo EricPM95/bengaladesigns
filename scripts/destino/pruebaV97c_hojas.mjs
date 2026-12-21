@@ -43,13 +43,13 @@ try {
   const fila = (t) => `[...document.querySelectorAll('${hoja} button')].find((b) => b.innerText.includes(${JSON.stringify(t)}))`
   const estilo = (t, prop) => ev(`getComputedStyle(${fila(t)})[${JSON.stringify(prop)}]`)
   const icono = (t) => ev(`getComputedStyle(${fila(t)}.querySelector('[data-opcion-icono]')).backgroundImage`)
-  debe(/rgba?\(181, 138, 46, 0\.45\)/.test(await estilo('Mover después', 'borderColor')) && (await estilo('Mover después', 'borderStyle')) === 'solid', 'borde-dorado', 'fila posible: borde dorado fino')
+  debe(/rgba?\(181, 138, 46, 0\.14\)/.test(await estilo('Mover después', 'borderColor')) && (await estilo('Mover después', 'borderStyle')) === 'solid', 'borde-dorado', 'fila posible: borde dorado fino')
   debe(/gradient/.test(await icono('Mover después')) && /rgb\(255, 253, 246\)/.test(await icono('Mover después')), 'circulo-dorado', 'su icono, en círculo de mármol (V111a)')
   debe(await ev(`${fila('Mover antes')}.disabled === true && getComputedStyle(${fila('Mover antes')}).borderStyle === 'dashed'`), 'apagada', 'la que no se puede («Mover antes», primera del día): borde a rayas y desactivada')
   debe((await estilo('Mover antes', 'opacity')) === '0.85' && !(await icono('Mover antes')).includes('gradient') || /none/.test(await icono('Mover antes')), 'apagada-icono', 'apagada, sin círculo dorado')
   debe(!(await ev(`!!${fila('Mover antes')}.querySelector('[data-opcion-flecha]')`)), 'apagada-sin-flecha', 'la apagada no lleva flecha')
   debe(await ev(`!!${fila('Mover después')}.querySelector('[data-opcion-flecha]')`), 'flecha', 'la posible lleva su flecha en círculo')
-  debe(/rgba?\(200, 70, 70, 0\.35\)/.test(await estilo('Quitar parada', 'borderColor')) && (await ev(`${fila('Quitar parada')}.dataset.peligro`)) === '1', 'rojo', '«Quitar parada» con borde rojo suave')
+  debe(/rgba?\(200, 70, 70, 0\.3\)/.test(await estilo('Quitar parada', 'borderColor')) && (await ev(`${fila('Quitar parada')}.dataset.peligro`)) === '1', 'rojo', '«Quitar parada» con borde rojo suave')
   debe(/Cambiar parada/.test(await texto(hoja)) && /Mover a otro día/.test(await texto(hoja)) && /Mover después/.test(await texto(hoja)) && /Elige otro sitio(?! para)/.test(await texto(hoja)), 'textos', 'mismos textos que antes (V104d: «Cambiar parada» dice «Elige otro sitio»)')
   if (process.env.CAPTURAS === '1') await a.captura('docs/dias/V97c_capturas/hoja_parada.jpg', 82)
   await clic('[data-hoja-cerrar]')
@@ -67,7 +67,7 @@ try {
   await clic('[data-opcion-hoja="tomarse-descanso"]')
   await a.esp(1500)
   debe(await hay('[data-hoja-opciones="un-descanso"]') && /Un café o una pausa/.test(await texto('[data-hoja-opciones="un-descanso"]')), 'descanso', '«Tomarse un descanso» abre «Un descanso»')
-  debe((await ev(`getComputedStyle(document.querySelector('[data-opcion-hoja="cafe"]')).backgroundColor`)) === 'rgb(28, 34, 48)' && (await hay('[data-opcion-hoja="cafe"] [data-opcion-marca]')), 'elegida', 'la hoja de elegir conserva la elegida en azul noche con ✓')
+  debe((await ev(`getComputedStyle(document.querySelector('[data-opcion-hoja="cafe"]')).backgroundImage`)).includes('linear-gradient') && (await hay('[data-opcion-hoja="cafe"] [data-opcion-marca]')), 'elegida', 'la hoja de elegir conserva la elegida en azul noche con ✓')
 } finally {
   await v.cerrar()
 }

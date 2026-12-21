@@ -77,7 +77,7 @@ export function HojaUnirse({ onCerrar }: { onCerrar: () => void }): ReactNode {
     <div data-hoja="unirse" data-hoja-unirse onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Escribe el código" style={{ position: 'fixed', inset: 0, zIndex: 96 }}>
       <div className="hoja-fondo" onClick={onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
       <div
-        className="hoja-panel"
+        className="hoja-panel hoja-marmol"
         style={{
           position: 'absolute',
           left: 0,

@@ -32,6 +32,10 @@ interface ReservasFocusState {
   /** (V75) «+ Añadir una reserva» › Entrada / Excursión o tour: abre la hoja de siempre de ese bloque (el buscador de la entrada; la lista de excursiones). */
   hojaPedida: { tipo: 'entrada' | 'excursion'; id: number } | null
   pedirHoja: (tipo: 'entrada' | 'excursion') => void
+  /** (V111c) «Revisar la otra entrada»: abre la hoja de ESA reserva guardada (su bloque de RESERVAS la recoge y la limpia). */
+  reservaPedida: { id: string; n: number } | null
+  pedirReserva: (id: string) => void
+  limpiarReserva: () => void
   limpiarHoja: () => void
   pedir: (bloque: BloqueReservasId, mitad?: 'arrival' | 'departure', soloBloque?: boolean, tarjeta?: string) => void
   pedirExcursion: (excursion: Excursion, dayId: string) => void
@@ -46,6 +50,9 @@ export const useReservasFocusStore = create<ReservasFocusState>((set) => ({
   limpiarUtil: () => set({ utilPedida: null }),
   hojaPedida: null,
   pedirHoja: (tipo) => set({ hojaPedida: { tipo, id: Date.now() } }),
+  reservaPedida: null,
+  pedirReserva: (id) => set({ reservaPedida: { id, n: Date.now() } }),
+  limpiarReserva: () => set({ reservaPedida: null }),
   limpiarHoja: () => set({ hojaPedida: null }),
   pedir: (bloque, mitad, soloBloque, tarjeta) => set({ pedido: { bloque, mitad, soloBloque, id: Date.now() }, utilPedida: tarjeta ?? null }),
   pedirExcursion: (excursion, dayId) => set({ pedido: { bloque: 'excursiones', id: Date.now() }, excursionPedida: { excursion, dayId, id: Date.now() } }),

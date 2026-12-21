@@ -29,13 +29,13 @@ export function CampoPrecio({
           placeholder="0"
           autoComplete="off"
           aria-label={etiqueta}
-          className="h-12 min-w-0 flex-1 rounded-[14px] border border-text/15 bg-white px-3.5 text-[15px] text-text outline-none focus:border-text/50"
+          className="h-12 min-w-0 flex-1 rounded-[14px] campo-marmol px-3.5 text-[15px] text-text outline-none focus:border-text/50"
         />
         <select
           value={estado.moneda}
           onChange={(event) => estado.setMoneda(event.target.value)}
           aria-label="Moneda"
-          className="h-12 w-[132px] shrink-0 rounded-[14px] border border-text/15 bg-[#F5EFE4] px-2.5 text-[13.5px] font-semibold text-text outline-none"
+          className="h-12 w-[132px] shrink-0 rounded-[14px] campo-marmol px-2.5 text-[13.5px] font-semibold text-text outline-none"
         >
           {estado.opciones.map((opcion) => (
             <option key={opcion.codigo} value={opcion.codigo}>

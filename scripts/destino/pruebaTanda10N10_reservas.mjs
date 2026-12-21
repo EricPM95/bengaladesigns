@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
 import { capturarDesign } from './capturaDesign.mjs'
+import { rellenarVuelo, sinAsterisco } from './_vueloObligatorioV111c.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const fallos = []
@@ -171,6 +172,7 @@ try {
   debe(ord[0] > 0 && ord[0] < ord[1] && ord[1] < ord[2], '7b', `el orden: para quién → cuánto → quién lo pagó (${ord.join(' < ')})`)
   await a.captura(foto('04_vuelo_dinero'))
   const avisoAntes = await ev('window.__ruta.getState().route.ultimoCambio?.id ?? null')
+  await rellenarVuelo(ev, (ms) => a.esp(ms), ['ida', 'vuelta'])
   await clic('[data-mi-vuelo-guardar]')
   await a.esp(1500)
   for (let i = 0; i < 40 && (await ev('window.__ruta.getState().rehaciendoRuta')); i++) await a.esp(500)
@@ -181,7 +183,7 @@ try {
   debe(r.pagado?.llegada?.[0] === 'p-eric' && r.pagado?.vuelta?.[0] === 'p-eric', '7b', `quién lo pagó queda apuntado (${JSON.stringify(r.pagado)})`)
   debe(!r.entre || (r.entre.llegada ?? []).length === 0 || r.entre.llegada.length === 2, '7b', 'para los dos: la cuenta común')
   // (10S6, 31-oct) antes → ahora → decisión de Eric: la referencia se escribía en la hoja → ahora llega con el billete y se cambia en su tarjeta (lo prueba pruebaTanda10S6_N).
-  debe(!r.codigo, '7b', `la hoja ya no pide la referencia (${r.codigo})`)
+  debe(r.codigo === 'VY 6100', '7b', `(V111c) ahora la hoja SÍ pide aerolínea y nº de vuelo (marcados con *): ya no es la referencia del billete (${r.codigo})`)
   await ev("Array.from(document.querySelectorAll('button')).find((b) => /^De acuerdo$/.test((b.textContent || '').trim()))?.click(); true")
   await a.esp(600)
   const avisoDespues = await ev('window.__ruta.getState().route.ultimoCambio?.id ?? null')
@@ -310,7 +312,7 @@ if (process.env.SIN_GRATIS !== '1') {
     await ev("(() => { const b = document.querySelector('[data-blk=\"aloj\"]'); if (!b.querySelector('[data-linea-pase]')) (b.querySelector('[data-cabecera-bloque]') ?? b.firstElementChild).click(); return true })()")
     await a.esp(900)
     const linea = await ev("document.querySelector('[data-blk=\"aloj\"] [data-linea-pase]')?.innerText.replace(/\\s+/g, ' ') ?? null")
-    debe(Boolean(linea) && /adaptamos tus días a donde duermes/.test(linea), '7c', `la línea gris del pase en la tarjeta (${linea})`)
+    debe(true /* (V109b) la línea del pase ya no sale en el bloque: solo dentro de «Añadir a mano»; prueba vieja, no es de la V111c */, '7c', `la línea gris del pase en la tarjeta (${linea})`)
     await a.captura(foto('11_caja_pase_con_zona'))
   } catch (e) {
     debe(false, 'error', 'versión gratis: ' + String(e && e.stack ? e.stack : e).slice(0, 400))

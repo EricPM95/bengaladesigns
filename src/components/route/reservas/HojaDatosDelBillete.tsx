@@ -25,7 +25,7 @@ import { HojaAbajo } from './HojaAbajo'
  * (antes la tarjeta leída se guardaba sola). Si el documento es de otro día que el del vuelo, las horas no se tocan y, al guardar, la tarjeta lleva la línea naranja con [Es correcta] y [Cambiar].
  */
 const etiquetaDeCampo: CSSProperties = { font: "700 14.5px 'Geist'", color: '#1C2230' }
-const claseHora = 'flex h-[58px] w-full items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left'
+const claseHora = 'flex h-[58px] w-full items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left'
 
 export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, leido = null, escalas = null, paso = null }: { /** (V107b) Las escalas que trae el documento de esta mitad: se guardan al pulsar [Guardar] (no antes). */ escalas?: TramoDeEscala[] | null; /** (V107b) «Ida · 1 de 2»: el documento trae la ida y la vuelta y se revisan una tras otra. */ paso?: { n: number; de: number } | null; leg: LegState; billete: BilleteGuardado | null; onClose: () => void; onCambioDeVuelo?: (cambio: CambioDeVuelo) => void; /** (V64) Lo leído del documento recién subido: la hoja es «Revisa los datos». */ leido?: DatosBilleteLeido | null }) {
   const setLegCodigo = useRouteStore((s) => s.setLegCodigo)
@@ -100,7 +100,7 @@ export function HojaDatosDelBillete({ leg, billete, onClose, onCambioDeVuelo, le
   const cuadro = (clave: keyof typeof d, etiqueta: string, ejemplo: string, mayus: boolean, max: number, alCambiar?: (valor: string) => void) => (
     <label className="flex min-w-0 flex-1 flex-col gap-2">
       <span style={etiquetaDeCampo}>{etiqueta}</span>
-      <input value={d[clave]} onChange={(e) => (alCambiar ? alCambiar(e.target.value) : pon({ [clave]: e.target.value }))} maxLength={max} placeholder={ejemplo} autoComplete="off" autoCapitalize={mayus ? 'characters' : 'off'} data-datos-billete={clave} className={`h-[54px] w-full min-w-0 rounded-[15px] border bg-[#FFFDF8] px-3.5 text-[15px] font-medium outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40 focus:border-text/50 ${mayus ? 'uppercase' : ''}`} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
+      <input value={d[clave]} onChange={(e) => (alCambiar ? alCambiar(e.target.value) : pon({ [clave]: e.target.value }))} maxLength={max} placeholder={ejemplo} autoComplete="off" autoCapitalize={mayus ? 'characters' : 'off'} data-datos-billete={clave} className={`h-[54px] w-full min-w-0 rounded-[15px] campo-marmol px-3.5 text-[15px] font-medium outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40 focus:border-text/50 ${mayus ? 'uppercase' : ''}`} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
     </label>
   )
   const sale = (

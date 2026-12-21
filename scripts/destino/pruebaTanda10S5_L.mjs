@@ -5,6 +5,7 @@ process.env.TARJETAS_ABIERTAS = '1' // (V106a) las tarjetas guardadas de RESERVA
 import fs from 'node:fs'
 import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
+import { rellenarVuelo, sinAsterisco } from './_vueloObligatorioV111c.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const fallos = []
@@ -151,6 +152,7 @@ async function pasada(version) {
       }
     }
     const guardarHoja = async () => {
+      await rellenarVuelo(ev, (ms) => a.esp(ms), ['vuelta', 'ida'])
       await ev("document.querySelector('[role=dialog] [data-mi-vuelo-guardar]')?.click(); true")
       await a.esp(1200)
       await cerrarHojas()
@@ -194,11 +196,11 @@ async function pasada(version) {
     /* ── 2. «Sales de» y «Llegas a» rellenos de partida ── */
     await clicHoja('arrival')
     let h = await hoja()
-    debe(h && h.otroPunto === 'Barcelona (El Prat)' && h.otroTitulo === 'Sales de', 'sales-de', `«Sales de» relleno con «Barcelona (El Prat)» desde Barcelona (${h?.otroTitulo} · ${h?.otroPunto})`)
+    debe(h && h.otroPunto === 'Barcelona (El Prat)' && sinAsterisco(h.otroTitulo) === 'Sales de', 'sales-de', `«Sales de» relleno con «Barcelona (El Prat)» desde Barcelona (${h?.otroTitulo} · ${h?.otroPunto})`)
     await ev("Array.from(document.querySelectorAll('[role=dialog] [data-mi-vuelo-lado]')).find((b) => b.getAttribute('data-mi-vuelo-lado') === 'vuelta')?.click(); true")
     await a.esp(400)
     h = await hoja()
-    debe(h && h.otroPunto === 'Barcelona (El Prat)' && h.otroTitulo === 'Aeropuerto de llegada', 'sales-de', `(10S6, 31-oct) antes «Llegas a» → ahora «Aeropuerto de llegada» (vuelta), también relleno (${h?.otroTitulo} · ${h?.otroPunto})`)
+    debe(h && h.otroPunto === 'Barcelona (El Prat)' && sinAsterisco(h.otroTitulo) === 'Aeropuerto de llegada', 'sales-de', `(10S6, 31-oct) antes «Llegas a» → ahora «Aeropuerto de llegada» (vuelta), también relleno (${h?.otroTitulo} · ${h?.otroPunto})`)
     await a.captura(foto(version, '02_sales_de'))
     await cerrarHojas()
     await ruta("window.__ruta.setState({ route: { ...st.route, origin: 'Londres', answers: { ...st.route.answers, origin: 'Londres' } } })")

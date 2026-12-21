@@ -113,7 +113,7 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
   return createPortal(
     <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-modal="true" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
-      <div className="relative mx-auto flex max-h-[92vh] w-full max-w-[520px] flex-col gap-4 overflow-y-auto px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
+      <div className="hoja-marmol relative mx-auto flex max-h-[92vh] w-full max-w-[520px] flex-col gap-4 overflow-y-auto px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
         <span className="flex justify-center">
           <TiradorDeHoja />
         </span>

@@ -15,6 +15,7 @@ import { useDineroDeReserva } from '../reservas/DineroDeReserva'
 import type { Importe } from '../../../lib/dinero'
 import { usePaseParaLaZona } from '../../../lib/pago'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { nochesSinHotelConEste, primerTramoSeguido, textoNochesSinHotel, type RangoDelViaje } from '../../../lib/alojamientosDelViaje'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { CandadoRedondo } from '../../pase/Candado'
@@ -45,7 +46,7 @@ export interface DatosDelAlojamiento {
 
 const ETIQUETA = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.55)' }
 /** (V105a) La casilla de siempre de esta hoja: blanca, con su rótulo pequeño dentro. */
-const CASILLA = 'flex w-full items-center gap-2.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5 text-left'
+const CASILLA = 'flex w-full items-center gap-2.5 rounded-[16px] campo-marmol px-3.5 py-2.5 text-left'
 
 /** (V105a; Design «Hoja alojamiento» A) Sin pase, «¿Dónde te alojas?» y «Dirección del hotel» son dos casillas como la del nombre, con su candado pequeño a la derecha: al tocarlas, la página del pase. */
 function CasillaConCandado({ rotulo, ejemplo, dato }: { rotulo: string; ejemplo: string; dato: string }) {
@@ -228,6 +229,7 @@ export function HojaTuAlojamiento({
           <button type="button" onClick={() => guardar()} disabled={!puede} data-guardar-alojamiento className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
             {textoGuardar}
           </button>
+          <AyudaDeGuardar falta={!puede} />
           {actual && (
             <div className="mt-1 flex justify-center">
               {/* (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre. */}
@@ -239,10 +241,8 @@ export function HojaTuAlojamiento({
         </>
       }
     >
-      <h2 data-titulo-de-hoja="1" id="hoja-tu-alojamiento" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[26px] leading-none text-text">
-        Tu alojamiento
-      </h2>
-      <label className="mt-5 flex flex-col gap-1.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5">
+      <CabeceraDeFormulario icono="cama" kicker="Alojamiento" titulo="Tu alojamiento" id="hoja-tu-alojamiento" tamano={26} />
+      <label className="mt-5 flex flex-col gap-1.5 rounded-[16px] campo-marmol px-3.5 py-2.5">
         <span style={ETIQUETA}>
           Nombre del hotel
           <Asterisco />
@@ -365,7 +365,7 @@ export function HojaTuAlojamiento({
         </div>
         )}
         {!sinDireccion && !punto && (
-          <label className="flex flex-col gap-1.5 rounded-[16px] border border-text/15 bg-white px-3.5 py-2.5">
+          <label className="flex flex-col gap-1.5 rounded-[16px] campo-marmol px-3.5 py-2.5">
             <span style={ETIQUETA}>O escribe la dirección</span>
             <input value={direccion} onChange={(event) => {
                 setDireccion(event.target.value)

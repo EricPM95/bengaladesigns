@@ -132,6 +132,17 @@
   background-repeat: no-repeat;
 }
 
+/* (V111c, «Mármol y oro») LA HOJA DE ABAJO con su fondo de mármol claro (Design N, O, P, R, S, T): la imagen del mármol aclarada con una capa crema, para que el texto se lea igual.
+   UNA sola clase para todas las hojas y diálogos que suben desde abajo (`Hoja`, `HojaOpciones`, `HojaV2`, `HojaAbajo`, `HojaDia`, `PickerSheet`, `HojaDeHora`, formularios…): `!important` para ganar a cualquier fondo escrito en la propia hoja.
+   Una hoja nueva de abajo lleva `hoja-marmol` en su panel (las oscuras, como la de entrar, no). */
+.hoja-marmol {
+  background-color: #fbf8f0 !important;
+  background-image: linear-gradient(rgba(255, 253, 248, 0.5), rgba(255, 253, 248, 0.5)), var(--marmol-fondo) !important;
+  background-size: cover !important;
+  background-position: center top !important;
+  background-repeat: no-repeat !important;
+}
+
 /* Los títulos van en Instrument Serif, que solo tiene un peso: sin negrita inventada por el navegador. */
 .font-display {
   font-weight: 400 !important;
@@ -592,4 +603,21 @@ body:has([data-pantalla-logros], [data-resumen-del-viaje], [data-resumen-del-dia
 /* (V110b) El mapa «¿Dónde te alojas?» tapa la pantalla entera también con el teclado abierto: mientras está abierto, todo lo que cuelga del body salvo el propio mapa se esconde (el botón dorado de la ficha se veía por detrás). */
 html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
   visibility: hidden !important;
+}
+
+/* (V111c) La hoja de abajo que queda debajo de otra se esconde (solo se ve una); al cerrar la de encima vuelve como estaba. Ver `esconderHojasDeDebajo` en `src/lib/capasSeguras.ts`. */
+[data-hoja-escondida] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* (V111c, «Mármol y oro», Design R) EL CAMPO DE UN FORMULARIO: blanco, esquinas redondas, sin borde duro y con una sombra suave (en las hojas con fondo de mármol se ve «flotando»). Una sola clase para todos los campos de texto, las casillas de hora y las de precio. */
+.campo-marmol {
+  background: #fffdf9 !important;
+  border: 1px solid rgba(181, 138, 46, 0.14) !important;
+  box-shadow: 0 1px 2px rgba(28, 34, 48, 0.05), 0 10px 20px -14px rgba(28, 34, 48, 0.3);
+  border-radius: 16px;
+}
+.campo-marmol:focus-within {
+  border-color: rgba(28, 34, 48, 0.4) !important;
 }

@@ -74,7 +74,7 @@ for (const [f, que] of [
   ['src/components/route/hoy/v2/ComoVais.tsx', 'HOY: ¿Cómo vais?'],
 ]) {
   const t = leer(f)
-  debe(/data-titulo-de-hoja/.test(t), `titulo-${que}`, f)
+  debe(/data-titulo-de-hoja|CabeceraDeFormulario/.test(t), `titulo-${que}`, f)
 }
 
 console.log('5. Los títulos grandes de la marca SIGUEN con la letra de revista')

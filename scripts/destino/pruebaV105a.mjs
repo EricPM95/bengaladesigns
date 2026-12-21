@@ -7,6 +7,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { abrir, R, B, QR_ROJO, QR_AZUL } from './_montajeV76_b.mjs'
+import { rellenarVuelo } from './_vueloObligatorioV111c.mjs'
 
 const QUE = process.argv[2] ?? 'todo'
 const CAPTURAS = process.env.CAPTURAS === '1'
@@ -124,7 +125,8 @@ async function parteNavegador(lanza) {
     await poner('[data-escala="0"] [data-vuelo-codigo]', 'VY 6100')
     await hora('escala-0-salida')
     await hora('escala-0-llegada')
-    debe(!(await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled ?? true")), `${NOM}·solo-obliga-la-llegada`, 'se puede guardar (lo obligatorio es la llegada del último)')
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
+    debe(!(await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled ?? true")), `${NOM}·solo-obliga-la-llegada`, '(V111c: ahora todo lo marcado con *, no solo la llegada) se puede guardar con todo lo marcado rellenado')
     debe((await dorados()) === 1, `${NOM}·un-dorado`, `botones dorados en la hoja: ${await dorados()}`)
     await sinPase(true)
     await a.esp(500)
@@ -154,6 +156,7 @@ async function parteNavegador(lanza) {
     await clicSel('[data-eliminar-confirmar]')
     await a.esp(900)
     debe((await cuantos('[data-escala]')) === 1 && (await hay('[data-vuelo-con="escala"]')), `${NOM}·quitar-una`, 'quitar el vuelo 2 deja la escala de antes y la hoja abierta')
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1800)
     const g = await route('arrivalEscalas')
@@ -196,6 +199,7 @@ async function parteNavegador(lanza) {
     await a.esp(600)
     await clicSel('[data-eliminar-confirmar]')
     await a.esp(700)
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1800)
     const exc = await ev(`Object.keys(${B}.getState().datos.excursiones ?? {}).join()`)
@@ -217,6 +221,7 @@ async function parteNavegador(lanza) {
     await foto('13_hoja_vuelta_escala')
     await bajar(0.6)
     await foto('14_hoja_vuelta_escala_abajo')
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1800)
     const gv = await route('departureEscalas')

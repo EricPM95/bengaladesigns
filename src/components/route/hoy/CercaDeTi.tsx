@@ -54,7 +54,7 @@ function ListaCercaCoche({ tipo, origen, destino, onClose }: { tipo: 'gasolinera
   const titulo = tipo === 'gasolineras' ? 'Gasolineras cerca de ti' : 'Aparcamientos cerca de ti'
   return createPortal(
     <div className="fixed inset-0 z-[120] flex flex-col justify-end " style={{ background: FONDO_DE_HOJA }} data-cerca-coche={tipo} onClick={onClose}>
-      <div className="flex max-h-[80%] flex-col gap-2 rounded-t-[32px] bg-[#FBF3E2] px-[18px] pb-7 pt-4" onClick={(e) => e.stopPropagation()}>
+      <div className="hoja-marmol flex max-h-[80%] flex-col gap-2 rounded-t-[32px] bg-[#FBF3E2] px-[18px] pb-7 pt-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2">
           <span className="flex-1 font-display text-[24px] leading-none">{titulo}</span>
           <CruzDeHoja onCerrar={onClose} enLinea />

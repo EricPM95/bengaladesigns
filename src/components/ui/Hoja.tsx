@@ -46,7 +46,7 @@ export function Hoja({
     <div data-hoja={datos ?? ''} style={{ position: 'fixed', inset: 0, zIndex: z }} role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : etiqueta}>
       <div className="hoja-fondo" onClick={sinCerrar ? undefined : onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
       <div
-        className="hoja-panel"
+        className={`hoja-panel${oscura ? "" : " hoja-marmol"}`}
         style={{
           position: 'absolute',
           left: 0,

@@ -180,7 +180,7 @@ export function ListaDeColecciones({ retos, onElegir, onCerrar }: { retos: RetoD
   return createPortal(
     <div data-reto-lista role="dialog" aria-modal="true" aria-label="Más colecciones de hoy" className="fixed inset-0 z-[90] flex items-end justify-center">
       <div className="absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={onCerrar} />
-      <div className="relative flex max-h-[80dvh] w-full max-w-[520px] flex-col gap-2.5 overflow-y-auto rounded-t-[32px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3" style={{ background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
+      <div className="hoja-marmol relative flex max-h-[80dvh] w-full max-w-[520px] flex-col gap-2.5 overflow-y-auto rounded-t-[32px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3" style={{ background: '#FBF3E2', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
         <span className="h-1 w-[44px] flex-none self-center rounded-sm bg-[rgba(28,34,48,.25)]" aria-hidden="true" />
         <CruzDeHoja onCerrar={onCerrar} />
         <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26) }} className="pr-12 pt-1">{textoColeccionesMas(retos.length)}</span>
@@ -207,7 +207,7 @@ export function AlbumDeColeccion({ reto, ciudad, onCerrar }: { reto: RetoDeHoy; 
   return createPortal(
     <div data-album-de-coleccion={reto.coleccion} role="dialog" aria-modal="true" aria-label={reto.nombre} className="fixed inset-0 z-[90] flex items-end justify-center">
       <div className="absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={onCerrar} />
-      <div className="relative flex max-h-[92dvh] w-full max-w-[520px] flex-col gap-3.5 overflow-y-auto rounded-t-[32px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3" style={{ background: '#F5EFE4', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
+      <div className="hoja-marmol relative flex max-h-[92dvh] w-full max-w-[520px] flex-col gap-3.5 overflow-y-auto rounded-t-[32px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3" style={{ background: '#F5EFE4', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
         <span className="h-1 w-[44px] flex-none self-center rounded-sm bg-[rgba(28,34,48,.25)]" aria-hidden="true" />
         <CruzDeHoja onCerrar={onCerrar} />
         <div className="flex flex-col items-center gap-1.5 pb-1 pt-2 text-center">

@@ -14,6 +14,7 @@ import { ciudadSola, vueloQueNoCuadra } from '../../../lib/vuelosConEscala'
 import { PapeleraRoja } from './BotonesDeReserva'
 import { FilaQueNoCuadra } from './HojaRevisaLasHoras'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 
 /**
  * LA HOJA DEL VUELO (Tanda 10N9; `Piezas/Reservas Cada Uno` 02 y 02b), la misma para quien pone el suyo (invitado) y para el administrador: las pestañas «Ida» y «Vuelta» (siempre así, sin día ni hora, con un ✓ si ese lado está puesto),
@@ -100,13 +101,13 @@ function ladoConInicial(vuelta: boolean, lista: TramoDeEscala[], casa: string, o
 }
 
 const ROTULO_CAMPO = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.5)' }
-const CAJA_HORA = 'flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] border border-text/15 bg-white px-3.5 text-left'
+const CAJA_HORA = 'flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left'
 
 /** Una casilla blanca con su rótulo pequeño dentro (Design «Vuelo con escala»). */
-function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato }: { rotulo: string; valor: string; onChange: (v: string) => void; ejemplo: string; max?: number; dato?: Record<string, string> }) {
+function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato, obligatoria = false }: { rotulo: string; valor: string; onChange: (v: string) => void; ejemplo: string; max?: number; dato?: Record<string, string>; /** (V111c) Con *: hace falta para guardar. */ obligatoria?: boolean }) {
   return (
-    <label className="flex h-[60px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-[18px] border border-text/15 bg-white px-3.5">
-      <span className="whitespace-nowrap" style={ROTULO_CAMPO}>{rotulo}</span>
+    <label className="flex h-[60px] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-[18px] campo-marmol px-3.5">
+      <span className="whitespace-nowrap" style={ROTULO_CAMPO}>{rotulo}{obligatoria && <Asterisco />}</span>
       <input value={valor} onChange={(e) => onChange(e.target.value)} maxLength={max} autoComplete="off" aria-label={rotulo} placeholder={ejemplo} {...dato} className="w-full min-w-0 bg-transparent text-[15.5px] font-medium text-text outline-none placeholder:text-[13.5px] placeholder:font-normal placeholder:text-text/35" />
     </label>
   )
@@ -203,7 +204,29 @@ export function HojaDelVuelo({
   // Cada lado que se va a guardar con punto obligatorio y sin punto frena el botón.
   const faltaPunto = (['ida', 'vuelta'] as const).find((k) => puesto(k) && lados[k].puntoObligatorio && lados[k].puntos.length > 0 && !borrador[k].punto) ?? null
   const hayAlgo = puesto('ida') || puesto('vuelta')
-  const puedeGuardar = hayAlgo && !faltaPunto && !faltaHora
+  /**
+   * (V111c, Eric) En el formulario del vuelo TODOS los campos llevan * menos el precio: para guardar hay que rellenarlos (aerolínea, número de vuelo, de dónde sale y su hora; con escala, los mismos en cada vuelo).
+   * La app avisa de lo que falta con «Rellena lo marcado con * para guardar». Solo el formulario del administrador (el que lleva `extras`); el del invitado se queda como estaba.
+   */
+  const campoSinRellenar = (k: 'ida' | 'vuelta'): boolean => {
+    const ex = lados[k].extras
+    if (!ex || !escalas) return false
+    const c = con[k]
+    const b2 = borrador[k]
+    const vacio = (t: string | null | undefined): boolean => !(t ?? '').trim()
+    if (!c.con) return vacio(b2.compania) || vacio(b2.codigo) || vacio(b2.otroPunto) || !b2.otraHora
+    const casa = escalas.casaEtiqueta
+    const esIda = k === 'ida'
+    const otrosFalta = c.otros.some((e, i) => {
+      const deDefecto = i > 0 ? c.otros[i - 1].a.trim() : esIda ? casa : c.ciudad.trim()
+      const llegaACasa = !esIda && i === c.otros.length - 1
+      return vacio(e.compania) || vacio(e.codigo) || !e.salida || !e.llegada || (vacio(e.de) && vacio(deDefecto)) || (vacio(e.a) && !llegaACasa)
+    })
+    const ciudadDefecto = esIda ? (c.otros[c.otros.length - 1]?.a.trim() ?? '') : ''
+    return otrosFalta || vacio(b2.compania) || vacio(b2.codigo) || (vacio(c.ciudad) && vacio(ciudadDefecto)) || !c.horaEscala
+  }
+  const faltaCampos = (['ida', 'vuelta'] as const).some((k) => puesto(k) && campoSinRellenar(k))
+  const puedeGuardar = hayAlgo && !faltaPunto && !faltaHora && !faltaCampos
   /** (V105a) Los vuelos de un lado en orden, con sus horas (para avisar de que no cuadran). */
   const horasDe = (k: 'ida' | 'vuelta', otros: Otro[] = con[k].otros) => {
     const principal = k === 'ida' ? { salida: con[k].horaEscala, llegada: borrador[k].hora } : { salida: borrador[k].hora, llegada: con[k].horaEscala }
@@ -243,7 +266,7 @@ export function HojaDelVuelo({
     onGuardar(salida('ida'), salida('vuelta'))
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
-  const campo = 'h-12 w-full rounded-[14px] border border-text/15 bg-white px-3.5 text-[15px] text-text outline-none focus:border-text/50'
+  const campo = 'h-12 w-full rounded-[14px] campo-marmol px-3.5 text-[15px] text-text outline-none focus:border-text/50'
   const pie = (
     <>
       {faltaPunto && (
@@ -266,6 +289,7 @@ export function HojaDelVuelo({
       >
         {textoGuardar}
       </button>
+      <AyudaDeGuardar falta={!puedeGuardar && !faltaPunto && !faltaHora} />
       {onQuitar && (
         // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
         <ConHojaDeEliminar que="tu vuelo" datos="vuelo-hoja" onEliminar={onQuitar}>
@@ -292,7 +316,7 @@ export function HojaDelVuelo({
   /* El lado de fuera (Barcelona): casilla en blanco para escribir, opcional. La app no propone nada. */
   const bloqueOtroPunto = (
     <div className="flex flex-col gap-3" data-mi-vuelo-otro-lado>
-      {tituloDeLado(sale, 'opcional')}
+      {tituloDeLado(sale, 'obligatoria')}
       <input
         value={b.otroPunto}
         onChange={(e) => cambia(lado, { otroPunto: e.target.value })}
@@ -301,13 +325,13 @@ export function HojaDelVuelo({
         aria-label={sale}
         placeholder={l.extras?.otroPuntoEjemplo ?? ''}
         data-mi-vuelo-otro-punto
-        className="h-[54px] w-full min-w-0 rounded-[15px] border bg-[#FFFDF8] px-3.5 text-[15px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35 focus:border-text/50"
+        className="h-[54px] w-full min-w-0 rounded-[15px] campo-marmol px-3.5 text-[15px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35 focus:border-text/50"
         style={{ borderColor: 'rgba(28,34,48,.12)' }}
       />
     </div>
   )
   /* (10S6) La hora, siempre igual en toda la app: la casilla abre la hoja de la hora desde abajo (✓ guarda, papelera quita, tocar fuera guarda). Vacía: hora de ejemplo en gris y el reloj, sin raya. */
-  const claseCaja = 'flex h-[54px] w-full items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left'
+  const claseCaja = 'flex h-[54px] w-full items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left'
   const campoHoraRoma = (
     <div data-mi-vuelo-campo-hora>
       <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo={l.llega ? 'Hora de llegada' : 'Hora de salida'} etiqueta={l.llega ? 'Llega a las' : 'Sale a las'} ejemplo={HORA_DE_SERIE[lado]} quitable={false} className={claseCaja} datos="roma" />
@@ -315,7 +339,7 @@ export function HojaDelVuelo({
   )
   const campoHoraOtra = (
     <div data-mi-vuelo-otra-hora>
-      <CampoDeHora valor={b.otraHora} onChange={(h) => cambia(lado, { otraHora: h })} titulo={lado === 'ida' ? 'Hora de salida' : 'Hora de llegada'} etiqueta={lado === 'ida' ? 'Sale a las · opcional' : 'Llega a las · opcional'} ejemplo={lado === 'ida' ? '08:30' : '20:35'} className={claseCaja} datos="otra" />
+      <CampoDeHora valor={b.otraHora} onChange={(h) => cambia(lado, { otraHora: h })} titulo={lado === 'ida' ? 'Hora de salida' : 'Hora de llegada'} etiqueta={<>{lado === 'ida' ? 'Sale a las' : 'Llega a las'}<Asterisco /></>} ejemplo={lado === 'ida' ? '08:30' : '20:35'} className={claseCaja} datos="otra" />
     </div>
   )
   /* El lado de Roma: Fiumicino o Ciampino (o Termini y Tiburtina, o el puerto) en cuadrados. */
@@ -369,8 +393,8 @@ export function HojaDelVuelo({
   const compania = l.extras?.etiquetaCompania ?? 'Aerolínea'
   const casillasVuelo = (valores: { compania: string; codigo: string }, poner: (x: { compania?: string; codigo?: string }) => void, dato: string) => (
     <div className="flex gap-2.5">
-      <Casilla rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={nombre === 'vuelo' ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
-      <Casilla rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
+      <Casilla obligatoria rotulo={compania} valor={valores.compania} onChange={(v) => poner({ compania: v })} ejemplo={nombre === 'vuelo' ? 'Ej. Vueling' : ''} max={40} dato={{ 'data-vuelo-compania': dato }} />
+      <Casilla obligatoria rotulo={`Nº de ${nombre}`} valor={valores.codigo} onChange={(v) => poner({ codigo: v })} ejemplo={nombre === 'vuelo' ? 'Ej. VY 6100' : ''} max={20} dato={{ 'data-vuelo-codigo': dato }} />
     </div>
   )
   const principalVuelo = casillasVuelo({ compania: b.compania, codigo: b.codigo }, (x) => cambia(lado, x), 'principal')
@@ -409,15 +433,15 @@ export function HojaDelVuelo({
         {cabeceraDeVuelo(ultimo ? `ÚLTIMO ${nombre.toUpperCase()}` : `${nombre.toUpperCase()} ${numero}`, llegaACasa ? 'Llegas a casa' : tituloDeTrayecto(de, a), () => quitarOtro(i))}
         {casillasVuelo(e, (x) => cambiaOtro(i, x), String(i))}
         <div className="flex gap-2.5">
-          <Casilla rotulo="Sale de" valor={e.de} onChange={(v) => cambiaOtro(i, { de: v })} ejemplo={salePorDefecto(i) || 'Se rellena solo'} dato={{ 'data-escala-de': '' }} />
-          <Casilla rotulo="Llega a" valor={e.a} onChange={(v) => cambiaOtro(i, { a: v })} ejemplo={llegaACasa ? (escalas?.casaEtiqueta ?? '') : '¿Dónde haces escala?'} dato={{ 'data-escala-a': '' }} />
+          <Casilla obligatoria rotulo="Sale de" valor={e.de} onChange={(v) => cambiaOtro(i, { de: v })} ejemplo={salePorDefecto(i) || 'Se rellena solo'} dato={{ 'data-escala-de': '' }} />
+          <Casilla obligatoria rotulo="Llega a" valor={e.a} onChange={(v) => cambiaOtro(i, { a: v })} ejemplo={llegaACasa ? (escalas?.casaEtiqueta ?? '') : '¿Dónde haces escala?'} dato={{ 'data-escala-a': '' }} />
         </div>
         <div className="flex gap-2.5">
           <div className="min-w-0 flex-1" data-escala-salida>
-            <CampoDeHora valor={e.salida} onChange={(h) => cambiaOtro(i, { salida: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo="08:30" className={CAJA_HORA} datos={`escala-${i}-salida`} />
+            <CampoDeHora valor={e.salida} onChange={(h) => cambiaOtro(i, { salida: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="08:30" className={CAJA_HORA} datos={`escala-${i}-salida`} />
           </div>
           <div className="min-w-0 flex-1" data-escala-llegada>
-            <CampoDeHora valor={e.llegada} onChange={(h) => cambiaOtro(i, { llegada: h })} titulo="Hora de llegada" etiqueta="Llega a las" ejemplo="10:45" className={CAJA_HORA} datos={`escala-${i}-llegada`} />
+            <CampoDeHora valor={e.llegada} onChange={(h) => cambiaOtro(i, { llegada: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="10:45" className={CAJA_HORA} datos={`escala-${i}-llegada`} />
           </div>
         </div>
       </div>
@@ -455,9 +479,9 @@ export function HojaDelVuelo({
             {cabeceraDeVuelo(`ÚLTIMO ${nombre.toUpperCase()}`, ciudadDestino ? `Llegas a ${ciudadDestino}` : 'Llegada')}
             {principalVuelo}
             <div className="flex gap-2.5">
-              <Casilla rotulo="Sale de" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo={c.otros[c.otros.length - 1]?.a.trim() || 'Se rellena solo'} dato={{ 'data-escala-ciudad': '' }} />
+              <Casilla obligatoria rotulo="Sale de" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo={c.otros[c.otros.length - 1]?.a.trim() || 'Se rellena solo'} dato={{ 'data-escala-ciudad': '' }} />
               <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
-                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo="09:55" className={CAJA_HORA} datos="otra" />
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="09:55" className={CAJA_HORA} datos="otra" />
               </div>
             </div>
           </div>
@@ -472,7 +496,7 @@ export function HojaDelVuelo({
             {principalVuelo}
             {bloquePuntoRoma}
             <div className="flex">
-              <Casilla rotulo="Llega a" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo="¿Dónde haces escala?" dato={{ 'data-escala-ciudad': '' }} />
+              <Casilla obligatoria rotulo="Llega a" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo="¿Dónde haces escala?" dato={{ 'data-escala-ciudad': '' }} />
             </div>
             {tituloDeLado('Sale a las', 'obligatoria')}
             <div className="flex gap-2.5">
@@ -480,7 +504,7 @@ export function HojaDelVuelo({
                 <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo={HORA_DE_SERIE[lado]} quitable={false} className={CAJA_HORA} datos="roma" />
               </div>
               <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
-                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de llegada" etiqueta="Llega a las" ejemplo="18:25" className={CAJA_HORA} datos="otra" />
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="18:25" className={CAJA_HORA} datos="otra" />
               </div>
             </div>
           </div>
@@ -534,9 +558,7 @@ export function HojaDelVuelo({
   )
   return (
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
-      <h2 data-titulo-de-hoja="1" id="hoja-mi-vuelo" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[28px] leading-[1.05] text-text">
-        {titulo}
-      </h2>
+      <CabeceraDeFormulario icono="avion" kicker="Llegada y vuelta" titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
       {aviso}
       {tarjeta}
       {pestanas.length > 1 && (
@@ -590,7 +612,7 @@ export function HojaDelVuelo({
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
           {escalas && nombre === 'vuelo' && (
             <>
-              {tituloDeLado(`${compania} y ${nombre}`, 'opcional')}
+              {tituloDeLado(`${compania} y ${nombre}`, 'obligatoria')}
               {principalVuelo}
             </>
           )}

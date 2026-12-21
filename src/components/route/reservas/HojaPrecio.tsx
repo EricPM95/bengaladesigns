@@ -66,7 +66,7 @@ export function HojaPrecio({
             maxLength={60}
             aria-label="¿Dónde lo has comprado?"
             data-donde-comprado
-            className="mt-1.5 h-12 w-full rounded-[14px] border border-text/15 bg-white px-3.5 text-[15px] outline-none focus:border-text/50"
+            className="mt-1.5 h-12 w-full rounded-[14px] campo-marmol px-3.5 text-[15px] outline-none focus:border-text/50"
           />
         </label>
       )}

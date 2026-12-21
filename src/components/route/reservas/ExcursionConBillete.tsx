@@ -247,7 +247,7 @@ export function CodigoDeExcursionPantallaCompleta({ billete, titulo, cuando, onC
 }
 
 const ETIQUETA: CSSProperties = { font: "700 14.5px 'Geist'", color: '#1C2230' }
-const CAJA = 'flex h-[54px] w-full min-w-0 items-center rounded-[15px] border bg-[#FFFDF8] px-3.5'
+const CAJA = 'flex h-[54px] w-full min-w-0 items-center rounded-[15px] campo-marmol px-3.5'
 
 export interface DatosDeLaExcursion {
   personas: number | null
@@ -318,7 +318,7 @@ export function HojaDatosDeLaExcursion({ billete, puntoActual, horaActual, leida
       <div className="mt-5 flex flex-col gap-3.5" data-excursion-campos>
         <div className="flex flex-col gap-[7px]" data-excursion-hora>
           <span style={ETIQUETA}>Hora de recogida</span>
-          <CampoDeHora valor={hora} onChange={(h) => h && setHora(h)} titulo="Hora de recogida" ejemplo="07:30" quitable={false} datos="excursion-hora" className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left" />
+          <CampoDeHora valor={hora} onChange={(h) => h && setHora(h)} titulo="Hora de recogida" ejemplo="07:30" quitable={false} datos="excursion-hora" className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left" />
         </div>
         {campo('punto', 'Punto de encuentro', punto, setPunto, 'Piazza della Repubblica, Roma', { max: 160 })}
         <div className="flex gap-2.5">

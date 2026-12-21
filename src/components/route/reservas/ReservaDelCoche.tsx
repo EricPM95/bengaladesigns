@@ -14,6 +14,7 @@ import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
@@ -25,7 +26,7 @@ import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
  * Se guarda en `rentalVehicleBooking` (el mismo dato que el modal de siempre y que DÍAS): `GeneralBooking` con sus campos de más.
  */
 const ETIQUETA_CAJA = { font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' as const }
-const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] border bg-[#FFFDF8] px-3.5'
+const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5'
 const TITULO_FILA = { font: "700 14.5px 'Geist'" }
 
 /** Lo leído → lo que ya hay: lo leído manda si se ha leído algo; si no, lo que ya estaba guardado. */
@@ -193,7 +194,7 @@ export function HojaReservaCoche({
   )
   const hora = (clave: 'horaRecogida' | 'horaDevolucion', etiqueta: string, ejemplo: string, titulo: string) => (
     <div className="min-w-0 flex-1" data-reserva-coche-hora={clave}>
-      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} etiqueta={etiqueta} ejemplo={ejemplo} datos={`coche-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] border bg-[#FFFDF8] px-3.5 text-left" />
+      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} etiqueta={etiqueta} ejemplo={ejemplo} datos={`coche-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left" />
     </div>
   )
   return (
@@ -203,14 +204,15 @@ export function HojaReservaCoche({
       onClose={onClose}
       capa={115}
       pie={
-        <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
-          {puede ? 'Guardar la reserva' : 'Pon la compañía'}
-        </button>
+        <>
+          <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
+            {puede ? 'Guardar la reserva' : 'Pon la compañía'}
+          </button>
+          <AyudaDeGuardar falta={!puede} />
+        </>
       }
     >
-      <h2 data-titulo-de-hoja="1" id="hoja-reserva-coche" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text" data-hoja-titulo="reserva-coche">
-        {leidos?.leida ? 'Revisa los datos' : 'Tu reserva del coche'}
-      </h2>
+      <CabeceraDeFormulario icono="coche" kicker="Coche de alquiler" titulo={leidos?.leida ? 'Revisa los datos' : 'Tu reserva del coche'} id="hoja-reserva-coche" datos={{ 'data-hoja-titulo': 'reserva-coche' }} />
       <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-coche-aviso>
         {leidos == null ? 'Escribe lo que sepas; lo demás se puede dejar vacío.' : leidos.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer la reserva. Escribe los datos tú: no hemos podido comprobar nada del documento.'}
       </p>

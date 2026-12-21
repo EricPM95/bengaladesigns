@@ -9,7 +9,7 @@ import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { BloqueDinero, textoDelBoton } from '../presupuesto/BloqueDinero'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { HojaAbajo, ojoStyle } from './HojaAbajo'
+import { HojaAbajo } from './HojaAbajo'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
 import { dateOfDay } from '../../../lib/bookings'
@@ -27,6 +27,7 @@ import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { iconoDeMedio } from './BloqueReservas'
@@ -81,7 +82,7 @@ function CampoTexto({ etiqueta, opcional, obligatorio, valor, onChange, ejemplo,
         autoCapitalize={mayusculas ? 'characters' : 'sentences'}
         data-extra-campo={datos}
         aria-label={etiqueta}
-        className={`h-[52px] w-full min-w-0 rounded-[16px] border border-text/15 bg-white px-3.5 text-[16px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35 focus:border-text/50 ${mayusculas ? 'uppercase placeholder:normal-case' : ''}`}
+        className={`h-[52px] w-full min-w-0 rounded-[16px] campo-marmol px-3.5 text-[16px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text/35 focus:border-text/50 ${mayusculas ? 'uppercase placeholder:normal-case' : ''}`}
       />
     </label>
   )
@@ -194,24 +195,32 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
         {botonTexto}
       </button>
     )
+  // (V111c, Design R) Debajo del botón dorado, mientras falte algo: «Rellena lo marcado con * para guardar».
+  const pieConAyuda = (
+    <>
+      {pie}
+      <AyudaDeGuardar falta={!listo && (!dosPasos || paso === 1)} />
+    </>
+  )
 
   return (
     <>
-    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pie}>
+    <HojaAbajo titleId="hoja-reserva-extra" onClose={onClose} capa={110} pie={pieConAyuda}>
       <div data-hoja-reserva-extra={tipo} data-paso={dosPasos ? paso : 1} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={ojoStyle}>
-            {dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
-          </p>
-          <h2 data-titulo-de-hoja="1" id="hoja-reserva-extra" className="titulo-de-hoja text-[25px] leading-[1.05] text-text" data-extra-titulo>
-            {dosPasos && paso === 2 ? 'Casi lista' : leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
-          </h2>
+        {/* (V111c, Design R) La cabecera de todo formulario: círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
+        <CabeceraDeFormulario
+          icono={tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'barco' : 'reservas'}
+          kicker={dosPasos && paso === 2 ? `${tituloDeLaHojaExtra(tipo)} · paso 2 de 2` : existente ? 'Cambiar la reserva' : 'Añadir una reserva'}
+          titulo={dosPasos && paso === 2 ? 'Casi lista' : leido && !existente ? 'Revisa los datos' : (unirA?.titulo ?? tituloDeLaHojaExtra(tipo))}
+          id="hoja-reserva-extra"
+          datos={{ 'data-extra-titulo': '' }}
+        >
           {dosPasos && paso === 2 && diaElegido && (
             <span data-casi-lista-cuando className="text-[15px] font-semibold text-text/70">
               {fichaDeDia(route, diaElegido).semana} {fichaDeDia(route, diaElegido).numero} · {b.hora}
             </span>
           )}
-        </div>
+        </CabeceraDeFormulario>
 
         {(!dosPasos || paso === 1) && (
           <>
@@ -243,7 +252,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
                       data-elegida={elegido ? '1' : '0'}
                       onClick={() => set(conFechas ? { dateIso: iso, dayNumber: '' } : { dayNumber: String(day.dayNumber), dateIso: '' })}
                       className="relative flex h-[72px] w-[72px] flex-none flex-col items-center justify-center gap-0.5 rounded-2xl"
-                      style={{ scrollSnapAlign: 'start', border: `1px solid ${elegido ? '#1C2230' : 'rgba(28,34,48,.14)'}`, background: elegido ? '#1C2230' : '#FFFDF8', color: elegido ? '#FBF3E2' : '#1C2230' }}
+                      style={{ scrollSnapAlign: 'start', border: `1px solid ${elegido ? '#1C2230' : 'rgba(181,138,46,.14)'}`, background: elegido ? 'var(--azul-noche-degradado)' : '#FFFDF9', boxShadow: elegido ? '0 12px 20px -14px rgba(14,21,48,.7)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)', color: elegido ? '#F3D88F' : '#1C2230' }}
                     >
                       <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', opacity: 0.7 }}>{ficha.semana}</span>
                       <span style={{ font: "400 26px/1 'Instrument Serif',serif" }}>{ficha.numero}</span>

@@ -18,6 +18,9 @@ import { DateField } from '../../ui/DateField'
 import { TimeField } from '../../ui/TimeField'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { AyudaDeGuardar } from '../../ui/Formulario'
+import { CirculoMarmol } from '../../ui/marmol'
+import { Icono } from '../../ui/Icono'
 import { PersonasCuadradas, ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { usePrecioEditable } from '../../../lib/useMoneda'
@@ -824,7 +827,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     <div className="fixed inset-0 z-[90] flex items-end justify-center md:items-center" role="dialog" aria-modal="true" aria-labelledby="add-reservation-heading">
       <div className="trazo-notice-backdrop absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={onClose} />
       {/* (Noche 24-25 nov, Design «Excursion Nueva» X1 / «Entradas Billete») La hoja es crema (#FBF3E2), con el tirador de siempre. */}
-      <div className="trazo-notice-panel relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[440px] md:rounded-[28px]" style={{ background: '#FBF3E2' }}>
+      <div className="hoja-marmol trazo-notice-panel relative flex max-h-[92dvh] w-full flex-col rounded-t-[32px] shadow-[0_-8px_40px_-12px_rgba(28,34,48,.35)] md:w-[440px] md:rounded-[28px]" style={{ background: '#FBF3E2' }}>
         <div className="flex shrink-0 justify-center pt-3" aria-hidden="true">
           <TiradorDeHoja />
         </div>
@@ -833,12 +836,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
           {view === 'hora' ? (
             <div>
-              {!soloDatos && <p className="max-w-[calc(100%-2.5rem)] text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
+              <div data-cabecera-de-formulario className="flex items-center gap-3 pr-12"><CirculoMarmol lado={48} datos="formulario"><Icono nombre={isExcursion ? "excursion" : isFreeTour ? "ruta" : "reservas"} size={22} /></CirculoMarmol><div className="min-w-0">
+              {!soloDatos && <p className="max-w-[calc(100%-2.5rem)]" style={{ color: "#B58A2E", font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                 {lectura ? target.name : isExcursion ? (target.paso2 ? 'Añadir una excursión · 2 de 2' : 'Excursión · elige día y hora') : esLibre ? 'Reserva · elige día y hora' : isFreeTour ? 'Free Tour · elige día y hora' : 'Entrada · elige día y hora'}
               </p>}
               <h2 data-titulo-de-hoja="1" id="add-reservation-heading" className={soloDatos ? "mt-1.5 titulo-de-hoja text-[26px] leading-none text-text" : "mt-1.5 titulo-de-hoja text-[25px] leading-[1.05] text-text"} data-hoja-titulo={soloDatos ? "datos-entrada" : undefined}>
                 {lectura && !soloDatos ? "Revisa los datos" : soloDatos ? "Datos de la entrada" : target.name}
               </h2>
+              </div></div>
               {/* (V64 §1) Tras subir el documento, siempre «Revisa los datos»: los campos ya rellenos con lo leído y [Guardar]. */}
               {lectura && !soloDatos && <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-reserva-leida={lectura.fuentes.length > 0 || lectura.codigo ? 'si' : 'no'}>{lectura.fuentes.length > 0 || lectura.codigo ? `Hemos leído tu ${isExcursion ? 'reserva' : 'entrada'}. Revisa los datos y cámbialos si hace falta` : (lectura.aviso ?? `No hemos podido leer tu ${isExcursion ? 'reserva' : 'entrada'}. Ponlo a mano.`)}</p>}
               {/* (V49) Las de día entero: solo caben en un día completo del viaje. */}
@@ -859,7 +864,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   {(billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
                     <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
                       <div className="flex gap-2">
-                        <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] border bg-[#FFFDF8] px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
+                        <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
                           <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Localizador<Opcional /></span>
                           <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
                         </label>
@@ -907,8 +912,9 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                       // (10S3 §7) Todo lo que se elige va en cuadrados: el día, como las personas; el elegido, azul oscuro con ✓ dorado.
                       className="relative flex h-[62px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 transition-colors"
                       style={{
-                        border: `1px solid ${selected ? '#1C2230' : 'rgba(28,34,48,.14)'}`,
-                        background: selected ? '#1C2230' : closed ? '#F1EADC' : agotado ? '#EFEAE0' : '#FFFDF8',
+                        border: `1px solid ${selected ? '#1C2230' : 'rgba(181,138,46,.14)'}`,
+                        boxShadow: selected ? '0 12px 20px -14px rgba(14,21,48,.7)' : closed ? 'none' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)',
+                        background: selected ? 'var(--azul-noche-degradado)' : closed ? '#F1EADC' : agotado ? '#EFEAE0' : '#FFFDF9',
                         color: selected ? '#FBF3E2' : agotado ? 'rgba(28,34,48,.4)' : '#1C2230',
                         opacity: closed ? 0.5 : 1,
                         cursor: closed ? 'not-allowed' : 'pointer',
@@ -1121,6 +1127,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                       {comprando ? 'Ir a comprar' : soloDatos ? 'Guardar los datos' : textoDelBoton({ normal: isExcursion ? 'Guardar la excursión' : isFreeTour ? 'Guardar el Free Tour' : 'Guardar la entrada', solo: !paraQuienVisible, marcados, yoId: quienReservaId, permiso: permisos.rol, nombreAdmin: grupo.nombreAdmin })}
                     </button>
                     )}
+                    {/* (V111c, Design R) Mientras falte algo marcado con *, la frase de ayuda debajo del botón. */}
+                    {!comprando && <AyudaDeGuardar falta={!listo} />}
                     {comprando && (
                       <button type="button" disabled={!listo || planPending} data-ya-la-tengo-guardarla onClick={() => save()} className="mt-3 w-full py-2 text-center text-[14px] font-semibold text-text underline underline-offset-2 disabled:opacity-40">
                         Ya la tengo · Guardarla
@@ -1358,7 +1366,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
             onClose()
             useRouteStore.getState().setMode('bookings')
             if (otro.tipo === 'vuelo') useReservasFocusStore.getState().pedir('llegada', otro.mitad)
-            else if (otro.tipo === 'reserva') useReservasFocusStore.getState().pedir(otro.reserva.kind === 'excursion' ? 'excursiones' : 'entradas')
+            else if (otro.tipo === 'reserva') {
+              useReservasFocusStore.getState().pedir(otro.reserva.kind === 'excursion' ? 'excursiones' : 'entradas')
+              // (V111c) «Revisar la otra entrada» abre ESA entrada (no solo baja hasta ella).
+              useReservasFocusStore.getState().pedirReserva(otro.reserva.id)
+            }
           }}
           // El botón de «esta»: se vuelve a esta hoja para cambiar el día o la hora.
           onEsta={() => setRevision(null)}

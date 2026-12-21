@@ -81,7 +81,7 @@ export function HojaDia({
     <div data-hoja-dia={datos} data-hoja={datos} style={{ position: 'fixed', inset: 0, zIndex: z, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }} role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="hoja-fondo" onClick={ocupado ? undefined : onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
       <div
-        className="hoja-panel"
+        className="hoja-panel hoja-marmol"
         style={{
           position: 'relative',
           width: '100%',
@@ -102,7 +102,7 @@ export function HojaDia({
         <TiradorDeHoja />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#6F4E37', textTransform: 'uppercase' }}>{etiqueta}</span>
+            <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#B58A2E', textTransform: 'uppercase' }}>{etiqueta}</span>
             <span data-hoja-dia-titulo="1" data-titulo-de-hoja="1" style={tituloDeHoja(34)}>
               {titulo}
             </span>
@@ -129,12 +129,12 @@ export function HojaDia({
                   alignItems: 'center',
                   gap: 13,
                   padding: '11px 14px 11px 11px',
-                  borderRadius: 22,
+                  borderRadius: 26,
                   textAlign: 'left',
                   cursor: bloqueado ? 'not-allowed' : 'pointer',
-                  background: activo ? '#1C2230' : bloqueado ? '#F4EFE3' : '#FFFDF8',
-                  border: activo ? '1.5px solid #E9C77A' : bloqueado ? '1px solid rgba(28,34,48,.08)' : '1px solid rgba(28,34,48,.12)',
-                  boxShadow: activo ? '0 10px 20px -12px rgba(28,34,48,.7)' : undefined,
+                  background: activo ? 'var(--azul-noche-degradado)' : bloqueado ? 'rgba(255,253,248,.45)' : '#FFFDF9',
+                  border: activo ? '1px solid #1C2230' : bloqueado ? '1px dashed rgba(28,34,48,.16)' : '1px solid rgba(181,138,46,.14)',
+                  boxShadow: activo ? '0 14px 24px -16px rgba(14,21,48,.7)' : bloqueado ? 'none' : '0 1px 2px rgba(28,34,48,.05), 0 12px 24px -16px rgba(28,34,48,.3)',
                   color: activo ? '#FBF3E2' : texto,
                 }}
               >
@@ -147,7 +147,7 @@ export function HojaDia({
                   {(fila.bloqueo || fila.nota) && <span style={{ font: "400 12.5px/1.3 'Geist'", color: activo ? 'rgba(251,243,226,.75)' : 'rgba(28,34,48,.5)' }}>{fila.bloqueo ?? fila.nota}</span>}
                 </span>
                 {activo ? (
-                  <span style={{ width: 26, height: 26, borderRadius: '50%', background: '#E9C77A', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
+                  <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--dorado-pestana)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12.5l4.5 4.5L19 7" />
                     </svg>

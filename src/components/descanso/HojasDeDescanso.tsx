@@ -101,10 +101,10 @@ export function HojaUnDescanso({ route, day, desde, inicial, prefill, onElegir, 
           ))}
         </div>
       )}
-      <span style={{ font: "700 14px 'Geist'", color: '#1C2A52' }}>¿Cuánto rato?</span>
+      <span className="uppercase" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6F4E37' }}>¿Cuánto rato?</span>
       <div className="grid grid-cols-4 gap-2">
         {DURACIONES.map((m) => (
-          <button key={m} type="button" onClick={() => setMinutos(m)} data-descanso-rato={m} aria-pressed={minutos === m} className="flex h-[46px] items-center justify-center whitespace-nowrap rounded-[14px]" style={{ font: "700 13.5px 'Geist'", background: minutos === m ? '#1C2230' : '#FFFDF8', color: minutos === m ? '#F3D88F' : '#1C2230', border: minutos === m ? '1px solid #1C2230' : '1px solid rgba(28,34,48,.14)' }}>
+          <button key={m} type="button" onClick={() => setMinutos(m)} data-descanso-rato={m} aria-pressed={minutos === m} className="flex h-[46px] items-center justify-center whitespace-nowrap rounded-2xl" style={{ font: "700 13.5px 'Geist'", background: minutos === m ? 'var(--azul-noche-degradado)' : '#FFFDF9', color: minutos === m ? '#F3D88F' : '#1C2230', border: minutos === m ? '1px solid #1C2230' : '1px solid rgba(181,138,46,.14)', boxShadow: minutos === m ? '0 10px 18px -12px rgba(14,21,48,.7)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)' }}>
             {textoDuracion(m)}
             {minutos === m ? ' ✓' : ''}
           </button>

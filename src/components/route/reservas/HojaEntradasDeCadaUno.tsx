@@ -220,7 +220,7 @@ function HojaRevisaLosDatos({ r, nombrePersona, onChange, onGuardar, onClose }: 
   const campo = (etiqueta: string, valor: string, ejemplo: string, alCambiar: (v: string) => void, mayus: boolean, dato: string) => (
     <label className="flex min-w-0 flex-1 flex-col gap-2">
       <span style={ETIQUETA}>{etiqueta}</span>
-      <input value={valor} onChange={(e) => alCambiar(e.target.value)} maxLength={60} placeholder={ejemplo} autoComplete="off" autoCapitalize={mayus ? 'characters' : 'words'} data-entradas-campo={dato} className={`h-[54px] w-full min-w-0 rounded-[15px] border bg-[#FFFDF8] px-3.5 text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-text/40 focus:border-text/50 ${mayus ? 'uppercase' : ''}`} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
+      <input value={valor} onChange={(e) => alCambiar(e.target.value)} maxLength={60} placeholder={ejemplo} autoComplete="off" autoCapitalize={mayus ? 'characters' : 'words'} data-entradas-campo={dato} className={`h-[54px] w-full min-w-0 rounded-[15px] campo-marmol px-3.5 text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-text/40 focus:border-text/50 ${mayus ? 'uppercase' : ''}`} style={{ borderColor: 'rgba(28,34,48,.12)' }} />
     </label>
   )
   const hayCodigo = Boolean(r.codigo && (r.codigo.dibujo || r.codigo.imagen))

@@ -25,7 +25,7 @@ export function HojaV2({ children, onCerrar, etiqueta, ancha = false, fondo = '#
   return createPortal(
     <div className="fixed inset-0 flex items-end justify-center md:items-center" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-label={etiqueta}>
       <div className="absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={onCerrar} />
-      <div className={`relative flex max-h-[88dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-[32px] px-[18px] pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2.5 md:rounded-[32px] ${ancha ? 'md:w-[520px]' : 'md:w-[440px]'}`} style={{ background: fondo, boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
+      <div className={`hoja-marmol relative flex max-h-[88dvh] w-full flex-col gap-3 overflow-y-auto rounded-t-[32px] px-[18px] pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-2.5 md:rounded-[32px] ${ancha ? 'md:w-[520px]' : 'md:w-[440px]'}`} style={{ background: fondo, boxShadow: '0 -20px 40px rgba(0,0,0,.25)', scrollbarWidth: 'none' }}>
         <span className="h-1 w-[44px] flex-none self-center rounded-sm bg-[rgba(28,34,48,.25)]" aria-hidden="true" />
         {children}
       </div>

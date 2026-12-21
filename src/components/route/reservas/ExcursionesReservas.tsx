@@ -146,6 +146,17 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
       vivo = false
     }
   }, [route.destination])
+  // (V111c) «Revisar la otra entrada» de «Revisa las horas»: abre la hoja de ESA excursión guardada.
+  const reservaPedida = useReservasFocusStore((state) => state.reservaPedida)
+  useEffect(() => {
+    if (!reservaPedida) return
+    const reserva = reservations.find((item) => item.id === reservaPedida.id && item.kind === 'excursion')
+    if (!reserva) return
+    useReservasFocusStore.getState().limpiarReserva()
+    setDesplegadoUsuario(true)
+    setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion: excursionDe(reserva) ?? undefined, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservaPedida])
   const fila = buildExcursionRow(route, reservations)
   const hayDiaDeExcursion = Boolean(fila.excursion && fila.day)
   // (6-nov, RETOQUES 5e) Con un día de excursión en la ruta (Lanzarote, La Graciosa) el bloque sale aunque el destino no marque `excursiones_desde_dias`.

@@ -301,6 +301,7 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
 
         {/* Las opciones de lo elegido: una hoja pequeña desde abajo, con el formato de «Hojas Opciones» de Design; no tapa la lista (la lista deja su hueco abajo). */}
         <div
+          className="hoja-marmol"
           data-campana-hoja={hojaVisible ? 'visible' : 'oculta'}
           aria-hidden={!hojaVisible}
           style={{

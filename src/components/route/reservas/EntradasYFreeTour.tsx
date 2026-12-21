@@ -143,6 +143,16 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     setTarget({ kind: 'entrada', refId: item.isFreeTour ? 'Free Tour' : item.name, name: item.name, placeNames: item.placeNames, currentDayId: item.day?.id ?? null, igualQue: { reserva, quien: compradorDe(reserva.id), modo: pedido.accion === 'misma-hora' ? 'comprar' : 'tengo' } })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedido])
+  // (V111c) «Revisar la otra entrada» de «Revisa las horas»: abre la hoja de ESA entrada con lo guardado.
+  const reservaPedida = useReservasFocusStore((state) => state.reservaPedida)
+  useEffect(() => {
+    if (!reservaPedida) return
+    const item = [...enRuta, ...masEntradas].find((candidato) => candidato.reservation?.id === reservaPedida.id)
+    if (!item) return
+    useReservasFocusStore.getState().limpiarReserva()
+    setTarget({ ...targetOf(item), existing: item.reservation! })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reservaPedida])
   // (10S9 §1) Abierto al entrar si falta alguna entrada por reservar, cerrado si está «Listo» (o no hay ninguna en la ruta); el viajero lo cierra y abre SIEMPRE.
   const [desplegadoUsuario, setDesplegadoUsuario] = useState<boolean | null>(null)
   useEffect(() => setDesplegadoUsuario(null), [abierto])

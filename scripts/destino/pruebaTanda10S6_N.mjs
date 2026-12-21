@@ -6,6 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { abrirApp } from './_enLaApp.mjs'
+import { sinAsterisco } from './_vueloObligatorioV111c.mjs'
 
 const APP = process.env.APP_URL ?? 'http://localhost:5173'
 const fallos = []
@@ -114,12 +115,12 @@ try {
   await clicHoja('arrival')
   let h = await hoja()
   debe(h != null, 'base', 'se abre la hoja del vuelo')
-  debe(h && h.otroTitulo === 'Sales de', 'sales-de', `ida: «Sales de» (${h?.otroTitulo})`)
+  debe(h && sinAsterisco(h.otroTitulo) === 'Sales de', 'sales-de', `ida: «Sales de» (${h?.otroTitulo})`)
   debe(h && h.otroValor === '' && h.otroEjemplo === 'Londres (Heathrow)', 'sales-de', `Londres (varios aeropuertos): casilla vacía con el ejemplo en gris «Londres (Heathrow)» (valor «${h?.otroValor}», ejemplo «${h?.otroEjemplo}»)`)
   debe(h && h.otraVacia === '1' && h.otraTexto === '08:30' && h.otraReloj, 'hora-ejemplo', `«Sale a las · opcional» sin hora: ejemplo «08:30» y el reloj (${h?.otraTexto})`)
   debe(h && h.otraTexto !== '—' && !/—/.test(h.texto), 'hora-ejemplo', 'sin la raya «—»')
   debe(h && /rgba?\(28, 34, 48, 0\.\d+\)/.test(h.otraColor ?? ''), 'hora-ejemplo', `el ejemplo en gris (${h?.otraColor})`)
-  debe(h && h.romaTitulo === 'Aeropuerto de llegada', 'etiquetas', `ida: «Aeropuerto de llegada» y no «Llegas a» (${h?.romaTitulo})`)
+  debe(h && sinAsterisco(h.romaTitulo) === 'Aeropuerto de llegada', 'etiquetas', `ida: «Aeropuerto de llegada» y no «Llegas a» (${h?.romaTitulo})`)
   debe(h && !/Llegas a(?! las)/.test(h.texto), 'etiquetas', 'no queda ningún «Llegas a»')
   debe(h && h.casillas.length === 0, 'casillas', `fuera Ref. vuelo, Aerolínea, Localizador, Terminal y Asiento (${JSON.stringify(h?.casillas)})`)
   debe(h && !MALAS.test(h.texto), 'casillas', `ningún texto de lo quitado en la hoja (${(h?.texto.match(MALAS) ?? [])[0] ?? ''})`)
@@ -132,8 +133,8 @@ try {
   await ev("Array.from(document.querySelectorAll('[role=dialog] [data-mi-vuelo-lado]')).find((b) => b.getAttribute('data-mi-vuelo-lado') === 'vuelta')?.click(); true")
   await a.esp(500)
   h = await hoja()
-  debe(h && h.romaTitulo === 'Aeropuerto de salida', 'etiquetas', `vuelta: «Aeropuerto de salida» (${h?.romaTitulo})`)
-  debe(h && h.otroTitulo === 'Aeropuerto de llegada', 'etiquetas', `vuelta, lado de fuera: «Aeropuerto de llegada» (${h?.otroTitulo})`)
+  debe(h && sinAsterisco(h.romaTitulo) === 'Aeropuerto de salida', 'etiquetas', `vuelta: «Aeropuerto de salida» (${h?.romaTitulo})`)
+  debe(h && sinAsterisco(h.otroTitulo) === 'Aeropuerto de llegada', 'etiquetas', `vuelta, lado de fuera: «Aeropuerto de llegada» (${h?.otroTitulo})`)
   debe(h && h.otroEjemplo === 'Londres (Heathrow)' && h.otraTexto === '20:35' && h.otraVacia === '1', 'hora-ejemplo', `vuelta: ejemplo «Londres (Heathrow)» y hora de ejemplo «20:35» (${h?.otroEjemplo} · ${h?.otraTexto})`)
   debe(h && !MALAS.test(h.texto), 'casillas', 'la vuelta tampoco tiene lo quitado')
   await a.captura(foto('02_vuelta'))
@@ -240,14 +241,14 @@ try {
   await abrirLlegada()
   await clicHoja('arrival')
   h = await hoja()
-  debe(h && h.romaTitulo === 'Estación de llegada', 'tren', `tren: «Estación de llegada» (${h?.romaTitulo})`)
+  debe(h && sinAsterisco(h.romaTitulo) === 'Estación de llegada', 'tren', `tren: «Estación de llegada» (${h?.romaTitulo})`)
   debe(h && h.otroValor === '' && h.otroEjemplo === 'Madrid (Atocha)', 'tren', `tren desde Madrid (varias estaciones): ejemplo en gris «Madrid (Atocha)» (${h?.otroEjemplo})`)
   debe(h && !MALAS.test(h.texto) && !/Ref\. del billete|Compañía/.test(h.texto), 'tren', 'sin las casillas en el tren')
   await a.captura(foto('07_tren'))
   await ev("Array.from(document.querySelectorAll('[role=dialog] [data-mi-vuelo-lado]')).find((b) => b.getAttribute('data-mi-vuelo-lado') === 'vuelta')?.click(); true")
   await a.esp(400)
   h = await hoja()
-  debe(h && h.romaTitulo === 'Estación de salida' && h.otroTitulo === 'Estación de llegada', 'tren', `tren, vuelta: «Estación de salida» y «Estación de llegada» (${h?.romaTitulo} · ${h?.otroTitulo})`)
+  debe(h && sinAsterisco(h.romaTitulo) === 'Estación de salida' && sinAsterisco(h.otroTitulo) === 'Estación de llegada', 'tren', `tren, vuelta: «Estación de salida» y «Estación de llegada» (${h?.romaTitulo} · ${h?.otroTitulo})`)
   await cerrarHojas()
 
   /* ── 7. Barco: «Puerto de llegada» ── */
@@ -256,7 +257,7 @@ try {
   await abrirLlegada()
   await clicHoja('arrival')
   h = await hoja()
-  debe(h && h.romaTitulo === 'Puerto de llegada', 'barco', `barco: «Puerto de llegada» (${h?.romaTitulo})`)
+  debe(h && sinAsterisco(h.romaTitulo) === 'Puerto de llegada', 'barco', `barco: «Puerto de llegada» (${h?.romaTitulo})`)
   await cerrarHojas()
 } finally {
   await a.cerrar()

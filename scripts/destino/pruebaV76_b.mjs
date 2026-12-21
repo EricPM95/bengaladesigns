@@ -8,6 +8,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import { abrir, R, QR_AZUL, QR_NEGRO, QR_ROJO } from './_montajeV76_b.mjs'
+import { rellenarVuelo } from './_vueloObligatorioV111c.mjs'
 
 const QUE = process.argv[2] ?? 'todo'
 const fallos = []
@@ -127,6 +128,7 @@ async function parteNavegador(lanza) {
     await hora('[data-campo-de-hora="escala-0-salida"]')
     await hora('[data-campo-de-hora="escala-0-llegada"]')
     await hora('[data-campo-de-hora="otra"]')
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     debe(!(await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled ?? true")), `${NOM}·hoja-escala-lista`, '[Guardar el vuelo] se puede pulsar')
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1500)
@@ -176,6 +178,7 @@ async function parteNavegador(lanza) {
     debe((await ev("[...document.querySelectorAll('[role=dialog]')].at(-1)?.getAttribute('aria-label') ?? ''")).includes('eliminar tu escala'), `${NOM}·papelera-escala-hoja`, 'la hoja de confirmar la escala')
     await clicSel('[data-eliminar-confirmar]')
     await a.esp(700)
+    await rellenarVuelo(ev, (ms) => a.esp(ms), [null]) // (V111c) los campos con * son obligatorios
     await clicSel('[data-mi-vuelo-guardar]')
     await a.esp(1500)
     debe((await route('arrivalEscalas')) == null && !(await existe('[data-tramo]')), `${NOM}·papelera-escala`, 'quitar la escala y guardar la quita de la ruta')
