@@ -34,6 +34,7 @@ const BLANCA = [
   { archivo: /^src\/components\/logros\/momentos\/hoja\/AntesDelViaje\.tsx$/, frase: /sello en (tu|el) pasaporte|Tu sello en el pasaporte/i, porque: 'el sello del pasaporte que te llevas de la ciudad' },
   { archivo: /^src\/components\/logros\/momentos\/ResumenViaje\.tsx$/, frase: /^(Ver|Estampar) mi sello$/, porque: 'los botones que estampan o enseñan el sello del pasaporte' },
   { archivo: /^src\/components\/pase\/lista\/disenoLista\.ts$/, frase: /llenando de sellos con cada viaje/, porque: '«Tu pasaporte de viajero: se va llenando de sellos» es del pasaporte' },
+  { archivo: /^src\/components\/pase\/libro\/paginasDelLibro\.ts$/, frase: /Tu sello, países, capitales/, porque: '(V111i) «Pasaporte, logros y kilómetros · Tu sello, países…» es del pasaporte (texto de Design)' },
   { archivo: /^src\/components\/route\/hoy\/v2\/HoyAntesV2\.tsx$/, frase: /^Logros y sellos$|pasaporte de sellos/, porque: 'HOY antes del viaje: «llena tu pasaporte de sellos» (y su título, que resume esa frase)' },
   { archivo: /^src\/components\/logros\/pantallas\/perfil\/api\.ts$/, frase: /Sellos, billetes y una ruta/, porque: 'la frase del rango de EXP (sellos del pasaporte y billetes), no una medalla' },
   // Pasaporte en datos del servidor (el texto del panel «3 países · 5 sellos»: los sellos del pasaporte).

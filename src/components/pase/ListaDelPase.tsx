@@ -3,41 +3,41 @@ import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import textos from '../../../data/pase/textos.json'
-import { configDelPase, crearPagoDelPase, irAPagar, type ConfigPase } from '../../lib/pagoPase'
+import preciosDelPase from '../../../data/pase/precios.json'
+import { configDelPase, crearPagoDelPase, irAPagar, type ConfigPase, type PlanDePrecios } from '../../lib/pagoPase'
 import { accesoLibre, usePaseEstado } from '../../lib/paseEstado'
 import { nombreDeMoneda } from '../../lib/dinero'
-import { guardarMoneda, monedaGuardada, monedaUsable } from '../../lib/precioMoneda'
+import { guardarMoneda, monedaGuardada, monedaUsable, textoEnMoneda } from '../../lib/precioMoneda'
 import { hojaCuantosSois } from '../../lib/precioPelicula'
 import { monedaDelViajero, useCambio } from '../../lib/useMoneda'
 import { monedaElegida } from '../../lib/moneda'
 import { nombreDelPase } from '../../lib/nombrePase'
+import { cargarDestinosCurados } from '../../lib/destinosCurados'
+import { diaYNumero } from '../../lib/diaDePrueba'
 import { useRouteStore } from '../../store/useRouteStore'
-import { SECCIONES_DE_LA_LISTA } from './lista/disenoLista'
-import { listaParaDestino } from './lista/listaDeCoche'
+import { fechasDelViaje, hoyLocal } from '../logros/visto/fechas'
+import { PAGINAS_DEL_LIBRO } from './libro/paginasDelLibro'
+import { PAIS_DE_DESTINO, paginaDelViaje, type ContextoDelLibro } from './libro/ejemplosDelDestino'
+import { ANCHO_DE_DISENO, BarraDeAbajo, PaginaDelLibro, Portada, PuntosDePagina, TOTAL_DE_PAGINAS, type PrecioDeLaPortada } from './libro/PiezasDelLibro'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../ui/TiradorDeHoja'
 import { DORADO } from '../ui/botonesOro'
-import { BOTON_ORO } from '../ui/botonesOro'
 
 /**
- * LA LISTA DEL PASE POR PUNTOS (Tanda 10N11, apartado 5; `Piezas/Pase Lista` de Design, pantalla 1). Antes (10N10) era la última escena de la película; ahora es un componente propio, fiel al diseño y sin el código de la película
- * (los dibujos y los textos salen de `lista/disenoLista.ts`, que genera `scripts/destino/generarPaseLista.mjs` desde la pieza de Design). Lo abre SIEMPRE todo lo que antes abría la película (`abrirPase()`: la pastilla de RUTA, el aviso del pase, las cajas, los candados…).
- *   · `desde="lista"`: la lista; `"compra"`: la lista con «¿Cuántos sois?» ya abierta.
- *   · Los precios (los tres de la lista y los de «¿Cuántos sois?») son los de la app (data/pase/precios.json, que da el servidor); [Elegir mi pase] abre «¿Cuántos sois?» y [Comprar] crea el pago como siempre.
- *   · Con el pase comprado: «✓ Tu Pase Roma está activo», sin precios ni botón fijo. El ✕ cierra y vuelve a donde se estaba.
+ * EL PASE, COMO UN LIBRO (V111i; Design «Pase como libro», aprobado por Eric el 21-dic). Sustituye a la lista por puntos de la 10N11: una PORTADA (la tarjeta del pase, el día de prueba si lo hay, los tres precios y «Lo que incluye») y
+ * 11 PÁGINAS que se pasan deslizando de lado o con las flechas ‹ ›. Abajo, siempre, «Pase Roma · Desliza para ver más · n/12» y [Conseguir el pase · 6,99 €]; arriba, los puntos y la X (vuelve a donde se estaba).
+ * Lo abre SIEMPRE todo lo que abre el pase (`abrirPase()`: candados, pastilla de RUTA, avisos, cajas…), por la portada. Los textos y los dibujos son los de Design (`libro/paginasDelLibro.ts`, generado); solo cambian el destino, el país,
+ * las fechas del viaje y los ejemplos de cada destino (`libro/ejemplosDelDestino.ts`).
+ *   · `desde="lista"`: el libro; `"compra"`: el libro con «¿Cuántos sois?» ya abierta.
+ *   · Los precios (los de la portada y los de «¿Cuántos sois?») son los de la app (data/pase/precios.json, que da el servidor). [Conseguir el pase] abre «¿Cuántos sois?» con el pase elegido y [Comprar] crea el pago como siempre: ningún cobro nuevo.
+ *   · Con el pase comprado: «✓ Tu Pase Roma está activo» en la portada, sin precios ni botón; las páginas se pasan igual.
+ *   · El día de prueba (portada B1): el que dice el servidor (`pase.prueba`, el que elige `diaDePrueba.ts`); sin prueba, o ya usada (A), sin tarjeta. Consultas nuevas a Supabase: ninguna (la lista de destinos, solo para el país, ya la pide la app una vez: `cargarDestinosCurados`).
  */
-const ORO = '#E9C77A'
 const CREMA = '#FBF3E2'
-const FILETE = 'rgba(233,199,122,.14)'
 const MONO = "'Geist Mono',monospace"
 const SERIF = "'Instrument Serif',serif"
 
-const Dibujo = ({ svg }: { svg: string }) => <span aria-hidden="true" style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: svg }} />
-
-function Marcado({ texto, destino }: { texto: string; destino: string }) {
-  // Donde Design dice «Roma» va el destino del viaje abierto.
-  return <>{texto.replace(/Roma/g, destino)}</>
-}
+const sinMovimiento = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial = null }: { destino: string; tripId: string | null; desde: 'lista' | 'compra'; onCerrar: () => void; configInicial?: ConfigPase | null }) {
   const [config, setConfig] = useState<ConfigPase | null>(configInicial)
@@ -48,8 +48,14 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
   const moneda = monedaUsable(codigoMoneda, cambio?.tasas)
   const [hoja, setHoja] = useState<'' | 'buy' | 'cur'>(desde === 'compra' ? 'buy' : '')
   const [n, setN] = useState(4)
+  const [pagina, setPagina] = useState(0)
+  const [elegido, setElegido] = useState<PrecioDeLaPortada['id']>('uno')
+  const [ancho, setAncho] = useState(375)
+  const [paisDeLaLista, setPaisDeLaLista] = useState<string | null>(null)
   const pase = usePaseEstado(tripId)
   const ocupado = useRef(false)
+  const libro = useRef<HTMLDivElement | null>(null)
+  const raiz = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (configInicial) return undefined
@@ -62,7 +68,31 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
     }
   }, [configInicial])
 
+  // El país de «JUTRIP · ITALIA»: los de la app, al momento; otro destino, de la lista de destinos (ya pedida por la app: una sola vez, sin consulta nueva).
+  useEffect(() => {
+    if (PAIS_DE_DESTINO[destino.trim().toLowerCase()]) return undefined
+    let vivo = true
+    void cargarDestinosCurados()
+      .then((l) => vivo && setPaisDeLaLista(l.find((d) => d.nombre.toLowerCase() === destino.trim().toLowerCase())?.pais ?? null))
+      .catch(() => undefined)
+    return () => {
+      vivo = false
+    }
+  }, [destino])
+
+  // El libro se ve igual en todos los móviles: Design lo dibujó a 343 px de ancho útil y aquí se ajusta (zoom) al ancho real.
+  useEffect(() => {
+    const el = raiz.current
+    if (!el) return undefined
+    const medir = () => setAncho(el.clientWidth || 375)
+    medir()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  }, [])
+
   const planes = config?.precios?.planes ?? []
+  const planesVista: PlanDePrecios[] = planes.length > 0 ? planes : (preciosDelPase.planes as PlanDePrecios[])
   const nombre = nombreDelPase(destino)
   // (V103c) Con el cobro apagado (Edición Cero) no hay nada que comprar ni pase comprado: «Acceso completo».
   const libre = accesoLibre(pase)
@@ -81,7 +111,7 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
     setError(r.error)
   }
 
-  const cuantos = hojaCuantosSois(planes, n, moneda)
+  const cuantos = hojaCuantosSois(planesVista, n, moneda)
 
   const monedas = ['EUR', ...Object.keys(cambio?.tasas ?? {}).sort()]
   if (codigoMoneda && !monedas.includes(codigoMoneda)) monedas.unshift(codigoMoneda)
@@ -91,76 +121,77 @@ export function ListaDelPase({ destino, tripId, desde, onCerrar, configInicial =
 
   const redondo: CSSProperties = { width: 42, height: 42, borderRadius: '50%', background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "500 24px/1 'Geist'", cursor: 'pointer', color: '#1C2230' }
 
+  // --- El libro ---
+  const f = route && route.destination?.trim().toLowerCase() === destino.trim().toLowerCase() ? fechasDelViaje(route) : null
+  const ctx: ContextoDelLibro = { destino, pais: PAIS_DE_DESTINO[destino.trim().toLowerCase()] ?? paisDeLaLista, inicio: f?.inicio ?? null, fin: f?.fin ?? null, accesoCompleto: libre }
+  const paginas = PAGINAS_DEL_LIBRO.map((p) => paginaDelViaje(p, ctx))
+  const en = (v: number) => textoEnMoneda(v, moneda)
+  const uno = planesVista.find((p) => p.id === 'uno')
+  const duo = planesVista.find((p) => p.id === 'duo')
+  const grupo = planesVista.find((p) => p.id === 'grupo')
+  const precios: PrecioDeLaPortada[] = [
+    ...(uno ? [{ id: 'uno' as const, etiqueta: '1 PERSONA', precio: en(uno.precio_total ?? 0), sub: '' }] : []),
+    ...(duo ? [{ id: 'duo' as const, etiqueta: 'DÚO', precio: en(duo.precio_total ?? 0), sub: '2 personas' }] : []),
+    ...(grupo ? [{ id: 'grupo' as const, etiqueta: 'GRUPO', precio: en(grupo.precio_por_persona ?? 0), sub: 'por persona · todo el viaje' }] : []),
+  ]
+  const delElegido = precios.find((p) => p.id === elegido) ?? precios[0]
+  const textoDelBoton = delElegido ? `Conseguir el pase · ${delElegido.precio}${delElegido.id === 'grupo' ? ' por persona' : ''}` : 'Conseguir el pase'
+  // (B1) El día de prueba sin usar, de ESTE viaje y que aún no ha pasado: «El lunes 21, HOY completo y gratis.» (el día lo elige la app, diaDePrueba.ts). Sin él (A), sin tarjeta.
+  const prueba = pase.prueba
+  const diaDePrueba = !conPase && prueba?.estado === 'pendiente' && prueba.fecha && (!prueba.tripId || !tripId || prueba.tripId === tripId) && prueba.fecha.slice(0, 10) >= hoyLocal() ? `El ${diaYNumero(prueba.fecha.slice(0, 10))}, HOY completo y gratis.` : null
+
+  const irA = (i: number) => {
+    const el = libro.current
+    const p = Math.max(0, Math.min(TOTAL_DE_PAGINAS - 1, i))
+    setPagina(p)
+    if (el) el.scrollTo({ left: p * el.clientWidth, behavior: sinMovimiento() ? 'auto' : 'smooth' })
+  }
+  const alDeslizar = () => {
+    const el = libro.current
+    if (!el || el.clientWidth === 0) return
+    setPagina(Math.max(0, Math.min(TOTAL_DE_PAGINAS - 1, Math.round(el.scrollLeft / el.clientWidth))))
+  }
+  const alConseguir = () => {
+    setN(elegido === 'uno' ? 1 : elegido === 'duo' ? 2 : Math.max(cuantos.desde, 3))
+    setHoja('buy')
+  }
+  const zoom = Math.max(0.8, Math.min(1.15, (Math.min(ancho, 480) - 32) / ANCHO_DE_DISENO))
+  const activo = conPase ? (
+    <span data-pase-activo="1" style={{ minHeight: 52, borderRadius: 18, background: 'rgba(43,127,69,.12)', border: '1px solid #4FAE6B', color: '#1F6B3A', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 14px', font: "600 15px 'Geist'" }}>{libre ? '✓ Tienes acceso completo' : `✓ Tu ${nombre} está activo`}</span>
+  ) : null
+
+  useEffect(() => {
+    const alTeclado = (e: KeyboardEvent) => {
+      if (hoja) return
+      if (e.key === 'ArrowRight') irA(pagina + 1)
+      else if (e.key === 'ArrowLeft') irA(pagina - 1)
+      else if (e.key === 'Escape') onCerrar()
+    }
+    window.addEventListener('keydown', alTeclado)
+    return () => window.removeEventListener('keydown', alTeclado)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pagina, hoja])
+
   return createPortal(
-    <div data-lista-del-pase={desde} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, /* (V103h) Por encima de las pantallas de logros (9000-9100): los candados de dentro abren esta página directamente. */ zIndex: 9400, color: CREMA, fontFamily: "'Geist',sans-serif" }}>
-      {/* El fondo de Design: degradado azul oscuro con el halo de oro arriba a la izquierda. */}
-      <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,#1B2240 0%,#12172D 38%,#0C1020 100%)' }} />
-      <span aria-hidden="true" style={{ position: 'absolute', left: -60, top: -80, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle,rgba(233,199,122,.22),transparent 68%)' }} />
-      <div data-lista-pase="1" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 'calc(env(safe-area-inset-top, 0px) + 56px)', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
-        <div style={{ position: 'relative', maxWidth: 480, margin: '0 auto', paddingBottom: 'max(34px, env(safe-area-inset-bottom))' }}>
-          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '4px 26px 14px', textAlign: 'center' }}>
-            <span style={{ font: `400 35px/1.04 ${SERIF}`, color: CREMA, textShadow: '0 0 24px rgba(233,199,122,.28)' }}>
-              Todo lo que incluye tu <span style={{ color: ORO }}>{libre ? 'acceso completo' : `Pase ${destino}`}</span>
-            </span>
-            {!conPase && <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.7)' }}>Se paga una vez · No caduca</span>}
-            <span style={{ width: 70, height: 1, marginTop: 4, background: `linear-gradient(90deg,transparent,${ORO},transparent)` }} />
-          </div>
-
-          <div style={{ position: 'relative', padding: '0 22px', display: 'flex', flexDirection: 'column' }}>
-            {listaParaDestino(SECCIONES_DE_LA_LISTA, destino).map((s) => (
-              <div key={s.titulo} data-lista-seccion={s.titulo} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 4px' }}>
-                  <span style={{ flex: 1, height: 1, background: 'linear-gradient(90deg,transparent,rgba(233,199,122,.55))' }} />
-                  <span style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.2em', color: ORO, whiteSpace: 'nowrap' }}>{s.titulo}</span>
-                  <span style={{ flex: 1, height: 1, background: 'linear-gradient(270deg,transparent,rgba(233,199,122,.55))' }} />
-                </div>
-                {s.filas.filter((f) => !libre || !f.linea.startsWith('Un pase para todos')).map((f) => (
-                  <div key={f.titulo} data-lista-punto={f.titulo} style={{ display: 'flex', gap: 16, alignItems: 'center', padding: '15px 0', borderTop: `1px solid ${FILETE}` }}>
-                    <span style={{ width: 66, height: 66, flex: 'none', borderRadius: '50%', background: 'radial-gradient(circle at 35% 28%,#FFFDF8,#F3E3B2 70%,#E3C77E)', boxShadow: '0 0 0 1.5px #E9C77A,0 0 0 6px rgba(233,199,122,.16),0 10px 18px -8px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Dibujo svg={f.icono} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <span style={{ font: `400 22px/1.08 ${SERIF}`, color: CREMA }}>
-                        <Marcado texto={f.titulo} destino={destino} />
-                      </span>
-                      <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.66)' }}>
-                        <Marcado texto={f.linea} destino={destino} />
-                      </span>
-                    </span>
-                  </div>
-                ))}
+    <div ref={raiz} className="bg-marmol" data-lista-del-pase={desde} data-libro-del-pase="1" data-libro-pagina-actual={pagina} data-moneda={moneda?.codigo ?? 'EUR'} role="dialog" aria-modal="true" aria-label={libre ? 'Acceso completo' : nombre} style={{ position: 'fixed', inset: 0, /* (V103h) Por encima de las pantallas de logros (9000-9100): los candados de dentro abren esta página directamente. */ zIndex: 9400, color: '#1C2230', fontFamily: "'Geist',sans-serif" }}>
+      <div style={{ position: 'absolute', inset: 0, maxWidth: 480, margin: '0 auto' }}>
+        <div ref={libro} data-libro-paginas="1" onScroll={alDeslizar} style={{ position: 'absolute', inset: 0, display: 'flex', overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', overscrollBehaviorX: 'contain', WebkitOverflowScrolling: 'touch' }}>
+          {Array.from({ length: TOTAL_DE_PAGINAS }, (_, i) => (
+            <section key={i} data-libro-pagina={i} aria-hidden={i === pagina ? undefined : true} style={{ flex: '0 0 100%', width: '100%', scrollSnapAlign: 'start', scrollSnapStop: 'always', overflowY: 'auto', overscrollBehavior: 'contain', padding: 'calc(env(safe-area-inset-top, 0px) + 68px) 0 calc(190px + env(safe-area-inset-bottom, 0px))', boxSizing: 'border-box' }}>
+              <div style={{ width: ANCHO_DE_DISENO, margin: '0 auto', zoom, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {i === 0 ? <Portada ctx={ctx} pase={nombre} diaDePrueba={diaDePrueba} precios={precios} elegido={elegido} onElegir={setElegido} activo={activo} irA={irA} /> : <PaginaDelLibro pagina={paginas[i - 1]!} />}
               </div>
-            ))}
-
-            {conPase ? (
-              <span data-pase-activo="1" style={{ marginTop: 22, minHeight: 58, borderRadius: 18, background: 'rgba(43,127,69,.2)', border: '1px solid #4FAE6B', color: '#8EDBA3', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 14px', font: "600 15px 'Geist'" }}>{libre ? '✓ Tienes acceso completo' : `✓ Tu ${nombre} está activo`}</span>
-            ) : (
-              <span aria-hidden="true" data-lista-espacio-boton="1" style={{ height: 'calc(58px + 28px + env(safe-area-inset-bottom, 0px))', flex: 'none' }} />
-            )}
-          </div>
+            </section>
+          ))}
         </div>
+        {/* El borde del libro (Design): una sombra fina a la derecha, como las hojas que quedan por pasar. */}
+        <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 340, width: 10, height: 90, borderRadius: '8px 0 0 8px', background: 'linear-gradient(90deg,rgba(255,254,251,0),rgba(255,254,251,.95))', boxShadow: '-4px 0 10px -6px rgba(70,50,15,.4)', pointerEvents: 'none', zIndex: 5 }} />
+        <div style={{ position: 'absolute', left: 16, top: 'calc(env(safe-area-inset-top, 0px) + 29px)', zIndex: 10 }}>
+          <PuntosDePagina actual={pagina} />
+        </div>
+        <CruzDeHoja onCerrar={onCerrar} estilo={{ right: 10, top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }} datos={{ 'data-pelicula-cerrar': '1' }} />
+        <BarraDeAbajo pagina={pagina} nombre={libre ? 'Acceso completo' : nombre} boton={conPase ? null : textoDelBoton} alAnterior={() => irA(pagina - 1)} alSiguiente={() => irA(pagina + 1)} alConseguir={alConseguir} />
       </div>
-
-      {/* (Tanda 10S §1) Franja de cabecera: la lista se desplaza debajo de ella (el scroll empieza bajo la ✕), así la ✕ nunca pisa texto. */}
-      <div aria-hidden="true" data-lista-franja-fundido="1" style={{ position: 'absolute', left: 0, right: 0, top: 'calc(env(safe-area-inset-top, 0px) + 56px)', height: 14, background: 'linear-gradient(180deg,rgba(26,33,62,1),rgba(26,33,62,0))', zIndex: 9, pointerEvents: 'none' }} />
-      {!conPase && (
-        <div data-elegir-pase-fijo="1" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 8, padding: '34px 22px max(16px, env(safe-area-inset-bottom))', background: 'linear-gradient(180deg,rgba(12,16,32,0),rgba(12,16,32,.92) 55%)', pointerEvents: 'none' }}>
-          <span role="button" tabIndex={0} data-elegir-pase="1" onClick={() => setHoja('buy')} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setHoja('buy')} style={{ ...BOTON_ORO, pointerEvents: 'auto', maxWidth: 436, margin: '0 auto', height: 58, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 16.5px 'Geist'", cursor: 'pointer' }}>
-            Elegir mi pase
-          </span>
-        </div>
-      )}
-    <button className="zona-toque"
-      type="button"
-      onClick={onCerrar}
-      aria-label="Cerrar"
-      data-pelicula-cerrar="1"
-      style={{ position: 'absolute', zIndex: 10, right: 18, top: 'calc(env(safe-area-inset-top, 0px) + 12px)', width: 40, height: 40, borderRadius: '50%', border: '1.5px solid rgba(233,199,122,.6)', background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={CREMA} strokeWidth="2" strokeLinecap="round">
-        <path d="M6 6l12 12M18 6L6 18" />
-      </svg>
-    </button>
       {hoja && !conPase && (
         <>
           <div onClick={() => setHoja('')} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA, zIndex: 15 }} />

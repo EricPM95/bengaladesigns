@@ -641,3 +641,8 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 .campo-marmol:focus-within {
   border-color: rgba(28, 34, 48, 0.4) !important;
 }
+
+/* (V111i) Los dibujos del libro del pase (html de Design con svg en línea): el svg se queda en línea, como en Design (el reset de Tailwind lo pone en bloque y parte las frases). */
+.libro-dibujo svg {
+  display: inline;
+}
