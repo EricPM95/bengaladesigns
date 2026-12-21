@@ -122,7 +122,7 @@ const irAExplorar = async (a) => {
   await cerrarAvisos(a)
   await a.esp(1500)
 }
-const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => new RegExp('^${nombre}').test((x.textContent || '').trim()) && x.className.includes('rounded-[20px]')); if (!b) return false; b.click(); return true })()`
+const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => new RegExp('^${nombre}').test((x.textContent || '').trim()) && x.className.includes('rounded-[26px]')); if (!b) return false; b.click(); return true })()`
 
 {
   const a = await abrirApp('http://localhost:5173', { ruta: '/?cuentas=off&logros=on&logrosDemo=1&version=gratis&apertura=0' })
@@ -130,7 +130,7 @@ const tarjeta = (nombre) => `(() => { const b = Array.from(document.querySelecto
   await irAExplorar(a)
 
   // Las tarjetas: Hoteles antes de Baños y Fuentes.
-  const textos = await a.evaluar("Array.from(document.querySelectorAll('button.rounded-\\\\[20px\\\\]')).map((b) => (b.textContent || '').trim().replace(/\\s+/g, ' '))")
+  const textos = await a.evaluar("Array.from(document.querySelectorAll('button.rounded-\\\\[26px\\\\]')).map((b) => (b.textContent || '').trim().replace(/\\s+/g, ' '))")
   const nombres = textos.map((t) => ['Atracciones', 'Miradores', 'Restaurantes', 'Entradas', 'Excursiones', 'Alojamientos', 'Baños', 'Fuentes'].find((n) => t.startsWith(n)) ?? t)
   debe(nombres.indexOf('Alojamientos') > 0 && nombres.indexOf('Alojamientos') < nombres.indexOf('Baños') && nombres.indexOf('Baños') < nombres.indexOf('Fuentes'), 'hoteles', `las tarjetas salen en este orden: ${nombres.join(', ')}`)
   // (V67) Se quitó el belén «100 Presepi» de Roma: Atracciones pasa de 81 a 80 lugares (Miradores sigue en 6).

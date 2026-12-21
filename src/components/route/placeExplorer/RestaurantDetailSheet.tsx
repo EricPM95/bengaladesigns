@@ -63,7 +63,7 @@ export function RestaurantDetailSheet({ restaurant, destino, onClose }: Restaura
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg"
+          className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol"
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-border bg-bg-card px-4 py-3">
             <button

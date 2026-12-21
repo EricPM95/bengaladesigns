@@ -186,7 +186,7 @@ const modo = async (a, m) => {
 
   // EXPLORAR: el estilo de elegir.
   await modo(a, 'explore')
-  await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Atracciones/.test((x.textContent || '').trim()) && x.className.includes('rounded-[20px]')); b?.click(); return Boolean(b) })()")
+  await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('button')).find((x) => /^Atracciones/.test((x.textContent || '').trim()) && x.className.includes('rounded-[26px]')); b?.click(); return Boolean(b) })()")
   await a.esp(2500)
   const est = await a.evaluar(`(() => { const r = document.querySelector('[data-pestana="recommended"]'); const n = document.querySelector('[data-pestana="nearby"]'); if (!r || !n) return null; const cr = getComputedStyle(r); const cn = getComputedStyle(n); return { elegida: cr.backgroundColor, texto: cr.color, otra: cn.backgroundColor } })()`)
   debe(est?.elegida === 'rgb(28, 34, 48)', 'elegir', `[Recomendados] elegido en el azul oscuro de la marca (${est?.elegida})`)

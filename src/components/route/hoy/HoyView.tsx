@@ -68,7 +68,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
       <div className={envoltorio(false)} data-hoy-con-camara="1">
         {/* (V108b) Si no llega la información del destino: «No hemos podido cargar Roma · [Reintentar]» (la misma pieza que RESERVAS y DÍAS). */}
         <AvisoDeDestinoSinCargar destino={route.destination} className="mx-4 mt-1 flex-none" />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-7 pt-1" data-hoy="sin-pase">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-[calc(var(--alto-menu)+1.25rem)] pt-1" data-hoy="sin-pase">
           <HoySinPase route={route} startIso={estado?.startIso ?? null} fase={estado?.phase ?? null} simulada={simulada} onPonFechas={onPonFechas} />
         </div>
         {camara}
@@ -87,7 +87,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   }
 
   const contenido = (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-7 pt-1" data-hoy={estado?.phase ?? 'antes-sin-fechas'}>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-[calc(var(--alto-menu)+1.25rem)] pt-1" data-hoy={estado?.phase ?? 'antes-sin-fechas'}>
       {!estado || estado.phase === 'before' ? (
         // (Tanda 10D: con el pase, lo mismo que sin él pero sin el candado «Pase Roma» ni [Ver el Pase Roma].)
         <HoyAntesDelDiseno route={route} startIso={estado?.startIso ?? null} simulada={simulada} pase={CON_PASE} onPonFechas={onPonFechas} />

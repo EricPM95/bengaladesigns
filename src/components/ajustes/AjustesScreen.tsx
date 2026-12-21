@@ -175,7 +175,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
   if (pantalla === 'pases') return <MisPases onVolver={() => abrir('ajustes')} />
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Ajustes" data-ajustes-pantalla className="fixed inset-0 z-[76] flex flex-col bg-bg text-text">
+    <div role="dialog" aria-modal="true" aria-label="Ajustes" data-ajustes-pantalla className="fixed inset-0 z-[76] flex flex-col bg-marmol text-text">
       <header className="flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+4px)]">
         <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />

@@ -98,7 +98,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
   }
 
   return createPortal(
-    <div className="map-cover-overlay fixed inset-0 z-[85] flex flex-col bg-bg" role="dialog" aria-modal="true" aria-labelledby="titulo-cuentas" data-pantalla-cuentas data-flotantes>
+    <div className="map-cover-overlay fixed inset-0 z-[85] flex flex-col bg-marmol" role="dialog" aria-modal="true" aria-labelledby="titulo-cuentas" data-pantalla-cuentas data-flotantes>
       <div className="flex flex-none flex-col gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
         <button type="button" onClick={onCerrar} aria-label="Atrás" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#FFFDF8] text-text shadow-[0_1px_2px_rgba(28,34,48,.08)]">
           <Icono nombre="atras" size={18} />

@@ -83,13 +83,13 @@ function ExploreCard({ id, estilo, icono, label, sub, photo, delay, wide, onClic
       <span aria-hidden="true" className="absolute bottom-0 right-0 top-0" style={{ width: '58%', clipPath: diagonal, background: 'linear-gradient(90deg,rgb(var(--bg-card) / .55),rgb(var(--bg-card) / 0) 45%)' }} />
       <span
         aria-hidden="true"
-        className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center text-white"
-        style={{ borderRadius: 12, background: style.color, boxShadow: `0 6px 14px -6px ${style.shadow}` }}
+        className="absolute left-3.5 top-3.5 flex h-10 w-10 items-center justify-center text-white"
+        style={{ borderRadius: 14, background: style.color, boxShadow: `0 6px 14px -6px ${style.shadow}` }}
       >
-        <Icono nombre={icono ?? EXPLORE_ICONOS[style.icon]} size={19} />
+        <Icono nombre={icono ?? EXPLORE_ICONOS[style.icon]} size={21} />
       </span>
-      <span className="absolute bottom-3 left-3 right-3 flex flex-col gap-[3px]">
-        <span className="font-display text-text" style={{ fontSize: 21, lineHeight: 1, textShadow: '0 0 12px rgb(var(--bg-card)),0 0 4px rgb(var(--bg-card))' }}>
+      <span className="absolute bottom-3.5 left-3.5 right-3 flex flex-col gap-[3px]">
+        <span className="font-display text-text" style={{ fontSize: 22, lineHeight: 1, textShadow: '0 0 12px rgb(var(--bg-card)),0 0 4px rgb(var(--bg-card))' }}>
           {label}
         </span>
         {sub && (
@@ -103,8 +103,9 @@ function ExploreCard({ id, estilo, icono, label, sub, photo, delay, wide, onClic
       </span>
     </>
   )
-  const className = `${wide ? 'col-span-2 ' : ''}relative block h-[132px] overflow-hidden rounded-[20px] border border-text/[0.08] bg-bg-card p-0 text-left text-text transition-transform active:scale-[.98]`
-  const cardStyle = { boxShadow: '0 1px 2px rgba(28,34,48,.05),0 10px 24px -18px rgba(28,34,48,.35)', animation: `explore-pop .45s cubic-bezier(.2,.8,.2,1) ${delay}ms both` } as const
+  const className = `${wide ? 'col-span-2 ' : ''}relative block h-[132px] overflow-hidden rounded-[26px] border bg-bg-card p-0 text-left text-text transition-transform active:scale-[.98]`
+  // (V111e, Design C) La misma tarjeta blanca de toda la app: esquinas más redondas, filo dorado fino y sombra suave. Los colores de cada categoría no cambian.
+  const cardStyle = { borderColor: 'var(--tarjeta-borde)', boxShadow: 'var(--tarjeta-sombra)', animation: `explore-pop .45s cubic-bezier(.2,.8,.2,1) ${delay}ms both` } as const
   // (Tanda 10G: lo del pase, cerrado y a la vista: la tarjeta en gris, con el candado dorado sobre marfil y lo que se ganaría; al tocarla se abre el pase.)
   // (Tanda 10N8 §6: como antes de la 10N5 —la tarjeta en gris, con su foto si la tenía— y el candado dorado en la esquina de arriba a la derecha; fuera el fondo azul oscuro. En EXPLORAR lo del pase va con el candado en la esquina; la caja azul con dorado es para las cajas que explican algo.)
   if (cerrado) {
@@ -419,7 +420,7 @@ export function ExplorePanel({ route, defaultCity, onMarkersChange, activeResult
     : EXPLORE_CARDS.filter((card) => LEGACY_FALLBACK[card.id] !== undefined)
 
   return (
-    <div className="flex-1 space-y-4 overflow-y-auto p-3.5 pb-6">
+    <div className="flex-1 space-y-4 overflow-y-auto p-3.5 pb-[calc(var(--alto-menu)+1.5rem)]">
       {cities.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {cities.map((candidate) => (

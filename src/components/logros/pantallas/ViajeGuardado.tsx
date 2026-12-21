@@ -68,7 +68,7 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
   }
   return (
     <Capa etiqueta="ViajeGuardado">
-      <main className="relative flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto pb-10" style={{ scrollbarWidth: 'none' }} data-viaje-guardado={pantalla.tripId}>
+      <main className="relative flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto pb-[calc(var(--alto-menu)+1.5rem)]" style={{ scrollbarWidth: 'none' }} data-viaje-guardado={pantalla.tripId}>
         <div className="relative flex-none text-[#FFFDF8]" style={{ height: 280, background: 'linear-gradient(160deg,#E7B98A,#B9764A 55%,#5E3A2A)' }}>
           {portada && <img src={portada} alt="" data-portada-grande className="absolute inset-0 h-full w-full object-cover" />}
           <span aria-hidden="true" className="absolute inset-0" style={{ background: 'linear-gradient(180deg,rgba(10,12,20,.25),transparent 30%,transparent 40%,rgba(10,12,20,.7))' }} />

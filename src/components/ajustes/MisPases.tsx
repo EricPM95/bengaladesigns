@@ -51,7 +51,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
   const recibo = async (p: PaseMio) => setAviso(await verRecibo(p.id))
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Mis pases" data-mis-pases className="fixed inset-0 z-[78] flex flex-col bg-bg text-text">
+    <div role="dialog" aria-modal="true" aria-label="Mis pases" data-mis-pases className="fixed inset-0 z-[78] flex flex-col bg-marmol text-text">
       <header className="flex shrink-0 items-center gap-2.5 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+4px)]">
         <button type="button" onClick={onVolver} aria-label="Volver" className="flex h-11 w-11 items-center justify-center rounded-full border border-text/[.14] bg-[#FFFDF8]">
           <Icono nombre="atras" size={16} grosor={2} />

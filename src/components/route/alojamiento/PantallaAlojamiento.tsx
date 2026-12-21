@@ -51,7 +51,7 @@ export function PantallaAlojamiento({ route, ciudad, mapa, onTengo, onClose }: {
         </div>
       )}
       {/* (V97f, Eric) Sin cruz ni título nuestros (el buscador de alojamientos ya trae su cabecera): se sale con la flecha de arriba (V105c) o con la barra de abajo. */}
-      <BottomBar alElegir={(pestana) => { onClose(); useRouteStore.getState().setMode(pestana) }} />
+      <BottomBar enFlujo alElegir={(pestana) => { onClose(); useRouteStore.getState().setMode(pestana) }} />
     </div>,
     document.body,
   )

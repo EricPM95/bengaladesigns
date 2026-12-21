@@ -175,9 +175,9 @@ const cerrarPago = async (a) => {
   await modo(g, 'route')
   debe((await g.evaluar("document.querySelector('[data-pastilla-pase]')?.getAttribute('data-pastilla-pase')")) === 'sin', 'gratis', 'RUTA: la tarjeta del destino lleva la pastilla «Pase Roma» con el candado')
   debe(/Pase Roma/.test(await g.evaluar("document.querySelector('[data-pastilla-pase]')?.innerText ?? ''")), 'gratis', 'y dice «Pase Roma» (el nombre sale de los datos del destino)')
-  // El diseño P0c/P0d: la pastilla va en la fila de abajo de la tarjeta, a la izquierda, con la bombilla, el compartir y el recuperar a la derecha, bajo una línea fina.
-  debe(await g.evaluar("(() => { const p = document.querySelector('[data-pastilla-pase]'); const fila = p?.parentElement; return Boolean(fila && fila.querySelector('[aria-label^=\"Tips de\"]') && fila.querySelector('[data-edit-tool]') && fila.previousElementSibling?.className.includes('h-px') && fila.firstElementChild === p) })()"), 'gratis', 'RUTA: la pastilla del pase va abajo a la izquierda y los iconos a la derecha, bajo una línea fina (el diseño)')
-  debe(await g.evaluar("getComputedStyle(document.querySelector('[data-bandera-destino]')).width === '56px'"), 'gratis', 'RUTA: la bandera del destino, grande y con las franjas derechas')
+  // (V111e, Design W) La tarjeta del destino cambia: la pastilla del pase va en la fila de abajo, con [Compartir], la bombilla y el recuperar a su lado (sin línea fina: ahora hay una caja de tres cifras encima).
+  debe(await g.evaluar("(() => { const p = document.querySelector('[data-pastilla-pase]'); const fila = p?.parentElement; return Boolean(fila && fila.querySelector('[aria-label^=\"Tips de\"]') && fila.querySelector('[data-edit-tool]') && fila.firstElementChild === p && fila.previousElementSibling?.hasAttribute('data-cifras-del-destino')) })()"), 'gratis', 'RUTA: la pastilla del pase va abajo a la izquierda y los botones a su lado, bajo la caja de las tres cifras (el diseño W)')
+  debe(await g.evaluar("(() => { const b = document.querySelector('[data-bandera-medalla]'); const c = getComputedStyle(b); return c.width === '76px' && c.height === '76px' && c.borderRadius !== '0px' })()"), 'gratis', 'RUTA: la bandera del destino, grande y en una medalla redonda con aro dorado')
   await g.evaluar("document.querySelector('[data-pastilla-pase]').click()")
   await g.esp(1500)
   debe(await hayPago(g), 'gratis', 'al tocar la pastilla se abre el pase (la hoja de compra)')

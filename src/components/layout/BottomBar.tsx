@@ -20,7 +20,7 @@ export const PESTANAS: { id: RouteMode; nombre: string; icono: NombreIcono }[] =
  * La barra de abajo (Tanda 6z3, diseño «La barra de abajo»): fija al borde, a todo el ancho, y respeta la zona de abajo del iPhone. Cuatro pestañas en la gratis y cinco en la de pago, con su icono y su nombre debajo; la activa, en una pastilla dorada (V111a, «Mármol y oro»: el menú es una píldora blanca flotante).
  * Reservas lleva su «!» mientras falte algo. Nunca cambia ni se esconde según el momento del viaje. Sustituye a la barra de antes (Presupuesto · Perfil · Reservas) y a las pestañas de arriba.
  */
-export function BottomBar({ sinActiva = false, alElegir }: { /** (V93c §2) En el Perfil y las pantallas por las que se navega: ninguna pestaña marcada. */ sinActiva?: boolean; /** (V93c §2) Qué hacer al tocar una pestaña (en vez de cambiar la del viaje que ya se ve). */ alElegir?: (pestana: RouteMode) => void } = {}) {
+export function BottomBar({ sinActiva = false, alElegir, enFlujo = false }: { /** (V93c §2) En el Perfil y las pantallas por las que se navega: ninguna pestaña marcada. */ sinActiva?: boolean; /** (V93c §2) Qué hacer al tocar una pestaña (en vez de cambiar la del viaje que ya se ve). */ alElegir?: (pestana: RouteMode) => void; /** (V111e §0) Sin flotar: ocupa su propia franja (solo la pantalla del buscador de alojamientos, que es una web de otro y no se puede dejar pasar por detrás). */ enFlujo?: boolean } = {}) {
   const mode = modoVisible(useRouteStore((state) => state.mode))
   const pestanas = PESTANAS.filter((pestana) => pestana.id !== 'today' || hayPestanaHoy())
   const setMode = useRouteStore((state) => state.setMode)
@@ -29,9 +29,15 @@ export function BottomBar({ sinActiva = false, alElegir }: { /** (V93c §2) En e
   const reservasAlert = readiness ? hasUnresolvedYellowItems(readiness.items) : false
 
   return (
-    <nav aria-label="Barra del viaje" className="relative z-30 w-full shrink-0 px-3 pt-2" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+    <nav
+      aria-label="Barra del viaje"
+      data-menu-flotante={enFlujo ? undefined : '1'}
+      className="relative z-30 w-full shrink-0 px-3 pt-2"
+      // (V111e §0) FLOTA de verdad: el menú se mete encima de lo de abajo (margen negativo = su propio alto, sin depender de quién es el padre) y el aire que rodea la píldora deja pasar los toques; la píldora, no.
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))', ...(enFlujo ? null : { marginTop: 'calc(-1 * var(--alto-menu))', pointerEvents: 'none' }) }}
+    >
       {/* (V111a, Design A, C, D) El menú: una píldora BLANCA flotante, y la pestaña marcada en una pastilla DORADA. */}
-      <div className="grid gap-0.5 rounded-[30px] p-1.5" style={{ gridTemplateColumns: `repeat(${pestanas.length}, minmax(0, 1fr))`, background: 'var(--menu-fondo)', boxShadow: 'var(--menu-sombra)' }}>
+      <div className="grid gap-0.5 rounded-[30px] p-1.5" style={{ gridTemplateColumns: `repeat(${pestanas.length}, minmax(0, 1fr))`, background: 'var(--menu-fondo)', boxShadow: 'var(--menu-sombra)', pointerEvents: 'auto' }}>
         {pestanas.map((pestana) => {
           const activa = !sinActiva && mode === pestana.id
           const alerta = pestana.id === 'bookings' && reservasAlert

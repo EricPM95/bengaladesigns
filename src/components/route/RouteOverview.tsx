@@ -16,11 +16,12 @@ import { destinoCambiado } from '../../lib/recuperarDestino'
 import { asegurarCopiaOriginal } from '../../lib/copiaOriginalNube'
 import { withUndo } from '../../store/useAddFlowStore'
 import { Icono } from '../ui/Icono'
-import { BanderaDestino } from '../ui/BanderaDestino'
 import { TarjetaRecuerdosEnRuta } from './fotos/TarjetaRecuerdos'
 import { BotonCompartirViaje } from '../propuesta/BotonesDeViaje'
 import { diasEntreFechas, textoDeDuracion } from '../../lib/duracionViaje'
 import { useModoInvitado } from '../../hooks/useModoInvitado'
+import { TarjetaDeDestino } from './TarjetaDeDestino'
+import { CirculoMarmol } from '../ui/marmol'
 
 interface RouteOverviewProps {
   route: Route
@@ -40,9 +41,11 @@ function TipsButton({ city, onOpen }: { city: string; onOpen: () => void }) {
   const data = useDestinationTips(city, true)
   // (Tanda 10C: la bombilla sale siempre; sin tips de ese destino, apagada.)
   return (
-    <button type="button" onClick={onOpen} disabled={!data} title={data ? `Tips de ${city}` : `Aún no hay tips de ${city}`} aria-label={`Tips de ${city}`} className="zona-toque group flex h-8 w-8 shrink-0 items-center justify-center disabled:cursor-not-allowed">
-      <span className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-text/[.14] bg-bg-card text-text/60 hover:bg-bg-hover group-disabled:opacity-40 group-disabled:hover:bg-bg-card">
-        <Icono nombre="tips" className="h-[16px] w-[16px]" />
+    <button type="button" onClick={onOpen} disabled={!data} title={data ? `Tips de ${city}` : `Aún no hay tips de ${city}`} aria-label={`Tips de ${city}`} className="zona-toque group flex h-10 w-[36px] shrink-0 items-center justify-center disabled:cursor-not-allowed">
+      <span className="group-disabled:opacity-40">
+        <CirculoMarmol lado={36}>
+          <Icono nombre="tips" className="h-[18px] w-[18px]" />
+        </CirculoMarmol>
       </span>
     </button>
   )
@@ -90,8 +93,13 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
     const esElUltimo = index === segments.length - 1
     const conVuelta = esElUltimo && route.days.some((day) => day.isReturnLeg)
     // (Un tramo que no es el último duerme todos sus días; el último, uno menos si no lleva el día de vuelta aparte.)
-    let duracion = textoDeDuracion(count + (conVuelta ? 1 : 0), esElUltimo && !conVuelta ? count - 1 : count)
+    let dias = count + (conVuelta ? 1 : 0)
+    let noches = esElUltimo && !conVuelta ? count - 1 : count
+    let duracion = textoDeDuracion(dias, noches)
     let dates = tripStart ? `${shortDate(addDaysToIso(tripStart, firstNumber - 1))} – ${shortDate(addDaysToIso(tripStart, lastNumber - 1 + (conVuelta ? 1 : 0)))}` : null
+    // (V111e) Las mismas cuentas en números sueltos y fechas completas, para las tres cifras de la tarjeta.
+    let inicio: string | null = tripStart ? addDaysToIso(tripStart, firstNumber - 1) : null
+    let fin: string | null = tripStart ? addDaysToIso(tripStart, lastNumber - 1 + (conVuelta ? 1 : 0)) : null
     // (V15) Las fechas del viaje mandan: el último tramo acaba el día que acaba el viaje (dateRange.end), no donde acabe la cuenta de los días de la ruta guardada (que podía llevar un día de más: «08 – 14 nov» en un viaje del 8 al 13).
     const rangoDelViaje = route.answers.dateRange
     if (esElUltimo && tripStart && rangoDelViaje?.end) {
@@ -100,68 +108,59 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
       if (n) {
         duracion = textoDeDuracion(n)
         dates = `${shortDate(inicioDelTramo)} – ${shortDate(rangoDelViaje.end)}`
+        dias = n
+        noches = Math.max(0, n - 1)
+        inicio = inicioDelTramo
+        fin = rangoDelViaje.end
       }
     }
-    return { duracion, dates }
+    return { duracion, dates, dias, noches, inicio, fin }
   }
 
   return (
-    <div className="flex-1 space-y-3 overflow-y-auto px-3.5 pb-6 pt-4">
+    <div className="flex-1 space-y-3 overflow-y-auto px-3.5 pb-[calc(var(--alto-menu)+1.5rem)] pt-4">
       {/* (Tanda 10N: ya no hay [Recomendar otra ruta]: quien solo recomienda cambia la ruta directamente y cada cambio va a su propuesta, con el lápiz flotante.) */}
       <TarjetaRecuerdosEnRuta route={route} />
       {segments.map((segment, index) => {
         const cityChanged = destinoCambiado(route, segment.city)
-        const { duracion, dates } = resumenDelTramo(segment, index)
+        const resumen = resumenDelTramo(segment, index)
         return (
           <div key={segment.id}>
             {index > 0 && <DestinationDistanceConnector from={segmentCentroid(segments[index - 1], route.days)} to={segmentCentroid(segment, route.days)} />}
-            <div className="relative flex w-full flex-col overflow-hidden rounded-[28px] border border-text/10 bg-bg-card p-3.5 shadow-[0_1px_2px_rgba(28,34,48,.05),0_12px_30px_-20px_rgba(28,34,48,.3)]">
-            <button type="button" onClick={() => setDetailCity(segment.city)} className="flex w-full min-w-0 items-center gap-3.5 text-left">
-              {/* La bandera: sus colores en franjas inclinadas, en un cuadrado de esquinas redondeadas. */}
-              <BanderaDestino countryCode={segment.countryCode} recta />
-              <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
-                <span className="truncate font-display text-[24px] leading-[1.05] text-text">{segment.city}</span>
-                {esInvitado && nombreAdmin && (
-                  <span data-viaje-de className="truncate text-[12px] font-medium text-text/55">
-                    Viaje de {nombreAdmin}
+            {/* (V111e §4, Design W) La tarjeta del destino: bandera en medalla, país pequeño, destino en grande, tres cifras y, abajo, los botones de siempre con el estilo nuevo. Toda la tarjeta abre el destino. */}
+            <TarjetaDeDestino
+              ciudad={segment.city}
+              countryCode={segment.countryCode}
+              resumen={resumen}
+              viajeDe={esInvitado && nombreAdmin ? nombreAdmin : null}
+              onAbrir={() => setDetailCity(segment.city)}
+              pie={
+                <>
+                  {/* (Tanda 10G; V111e) La pastilla del pase (azul noche con su candado), [Compartir] (dorado) y, a continuación, la bombilla y la flecha de recuperar en círculos de mármol. */}
+                  <PastillaPase destino={segment.city} grande />
+                  {index === 0 && <BotonCompartirViaje grande />}
+                  <span className="flex shrink-0 items-center gap-1.5">
+                    <TipsButton city={segment.city} onOpen={() => setTipsCity(segment.city)} />
+                    {/* La flecha de volver a la ruta de antes SIEMPRE a la vista (Tanda 10C): apagada si no hay una ruta anterior que recuperar o si no hay nada cambiado. */}
+                    <button
+                      type="button"
+                      disabled={!canRestoreRoute || !cityChanged || viajeAcabado}
+                      onClick={() => setAskRestoreCity(segment.city)}
+                      title={viajeAcabado ? 'El viaje ya ha terminado' : !canRestoreRoute ? 'Todavía no hay una ruta anterior que recuperar' : cityChanged ? 'Recuperar mi ruta' : 'Tu ruta está tal como te la preparamos'}
+                      data-edit-tool="1"
+                      aria-label="Recuperar mi ruta"
+                      className="zona-toque group flex h-10 w-[36px] shrink-0 items-center justify-center disabled:cursor-not-allowed"
+                    >
+                      <span className="group-disabled:opacity-40">
+                        <CirculoMarmol lado={36}>
+                          <Icono nombre="recuperar" className="h-[18px] w-[18px]" />
+                        </CirculoMarmol>
+                      </span>
+                    </button>
                   </span>
-                )}
-                {/* Dos líneas: «5 días · 4 noches» y debajo las fechas (junto a la bombilla y el deshacer no caben en una a 375 px). */}
-                <span data-duracion-del-viaje="1" className="whitespace-nowrap text-[12px] text-text/55">
-                  {duracion}
-                </span>
-                {dates && <span className="whitespace-nowrap text-[12px] leading-none text-text/40">{dates}</span>}
-              </span>
-              <span aria-hidden="true" className="flex h-full w-[28px] shrink-0 items-center justify-end text-text/45">
-                <Icono nombre="adelante" size={18} />
-              </span>
-            </button>
-            {/* (Tanda 10G, el diseño P0c y P0d: una línea fina y, debajo, la pastilla del pase a la izquierda y los tres iconos a la derecha.) */}
-            <div aria-hidden="true" className="my-3 h-px bg-text/10" />
-            {/* (V67, P2) La fila nunca se corta por la derecha: lo que no cabe baja a otra línea (los dos iconos, juntos y a la derecha), y los iconos miden 32 (la zona de toque sigue en 44). */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-              <PastillaPase destino={segment.city} />
-            {/* (Tanda 10N §4a) Junto a la pastilla del pase: [Compartir] o, ya compartido, las caras con el número. Bombilla y flecha, juntas a la derecha. */}
-            {index === 0 && <BotonCompartirViaje />}
-              <span className="ml-auto flex shrink-0 items-center gap-1">
-            <TipsButton city={segment.city} onOpen={() => setTipsCity(segment.city)} />
-            {/* La flecha de volver a la ruta de antes SIEMPRE a la vista (Tanda 10C): apagada si no hay una ruta anterior que recuperar o si no hay nada cambiado. */}
-            <button
-              type="button"
-              disabled={!canRestoreRoute || !cityChanged || viajeAcabado}
-              onClick={() => setAskRestoreCity(segment.city)}
-              title={viajeAcabado ? 'El viaje ya ha terminado' : !canRestoreRoute ? 'Todavía no hay una ruta anterior que recuperar' : cityChanged ? 'Recuperar mi ruta' : 'Tu ruta está tal como te la preparamos'}
-              data-edit-tool="1"
-              aria-label="Recuperar mi ruta"
-              className="zona-toque group flex h-8 w-8 shrink-0 items-center justify-center disabled:cursor-not-allowed"
-            >
-              <span className="flex h-[32px] w-[32px] items-center justify-center rounded-full border border-text/[.14] bg-bg-card text-text/60 hover:bg-bg-hover group-disabled:opacity-40 group-disabled:hover:bg-bg-card">
-                <Icono nombre="recuperar" className="h-[16px] w-[16px]" />
-              </span>
-            </button>
-              </span>
-            </div>
-            </div>
+                </>
+              }
+            />
           </div>
         )
       })}

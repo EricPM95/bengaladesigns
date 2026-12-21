@@ -6,6 +6,7 @@ import { KIND_ICON, KIND_STYLE, PERIOD_STYLE, type DayPeriod, type StopKind } fr
 import { Icono, IconoRuta } from '../../ui/Icono'
 import { EtiquetaBarrio } from '../../ui/EtiquetaBarrio'
 import { ImagenComida, type TipoDeComida } from '../../ui/ImagenComida'
+import { AddStopButton } from './StopConnector'
 
 /**
  * Piezas del día abierto en DIAS con el diseño "Trazo Itinerario": UNA sola tarjeta para todo lo que
@@ -228,12 +229,8 @@ export function PeriodHeader({ period, onAddStop, primero = false }: { period: D
       <span className="font-mono text-[11px] font-semibold uppercase tracking-[.12em] text-text/60">
         {style.label}
       </span>
-      {/* (Tanda 6i: «+ Añadir parada» en la misma línea que el título de la franja, a la derecha.) */}
-      {onAddStop && (
-        <button type="button" onClick={onAddStop} data-edit-tool="1" className="zona-toque ml-auto shrink-0 py-2 text-[12.5px] font-medium text-text/50 transition-colors hover:text-text">
-          + Añadir parada
-        </button>
-      )}
+      {/* (Tanda 6i: en la misma línea que el título de la franja, a la derecha. V111e, Eric: dice «+ Añadir», como en todos los huecos —la misma pieza—, nunca «+ Añadir parada»; Design D y Q lo ponen largo y no vale.) */}
+      {onAddStop && <AddStopButton onAddStop={onAddStop} />}
     </div>
   )
 }

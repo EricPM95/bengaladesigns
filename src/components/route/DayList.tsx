@@ -38,7 +38,6 @@ import { useModoPruebas } from '../../store/useModoPruebas'
 import { useAddFlowStore, withUndo } from '../../store/useAddFlowStore'
 import { DayCardSwitch } from './DayCardSwitch'
 import { useInterruptorUiStore } from '../../store/useInterruptorUiStore'
-import { logrosActivos } from '../../lib/logros'
 import { volverAlDiaPropuesto } from '../../lib/dayInterruptor'
 import { diaDeHoy, diaQueSeAbreAlEntrar } from '../../lib/diaDeHoy'
 import { usePagoActivo } from '../../lib/pago'
@@ -222,7 +221,7 @@ export function DayList({ route, activeDayId, onSelectDay, onDayMapChange, onDay
   }
 
   return (
-    <div ref={listRef} className={`flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3.5 pt-4 ${logrosActivos() ? 'pb-28' : 'pb-6'}`}>
+    <div ref={listRef} className={`flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3.5 pt-4 pb-[calc(var(--alto-menu)+1.5rem)]`}>
       <MissingAccommodationBanner route={route} />
       {/* (V107c) Si no llega la información del destino (entradas, horarios, nombres de los días): una línea con [Reintentar]. Sin fallo, no sale. */}
       <AvisoDeDestinoSinCargar destino={route.destination} />

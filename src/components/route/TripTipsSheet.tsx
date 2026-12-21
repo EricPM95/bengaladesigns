@@ -53,7 +53,7 @@ export function TripTipsSheet({ open, destination, onClose }: TripTipsSheetProps
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-bg"
+          className="fixed inset-0 z-[80] flex flex-col overflow-hidden bg-marmol"
         >
           <header className="relative shrink-0 px-6 pb-7 pt-[max(1.25rem,env(safe-area-inset-top))]" style={{ background: '#1F1B16', color: '#F5EFE4' }}>
             <button

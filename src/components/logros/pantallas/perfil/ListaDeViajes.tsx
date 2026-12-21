@@ -84,7 +84,7 @@ export function ListaDeViajes({ grupos, antesDeLaApp, onVolver, onAbrirViaje, on
             </button>
           </div>
         )}
-        <div style={{ height: 40, flex: 'none' }} />
+        <div style={{ height: 'calc(var(--alto-menu) + 24px)', flex: 'none' }} />
       </div>
       {menu}
     </div>,

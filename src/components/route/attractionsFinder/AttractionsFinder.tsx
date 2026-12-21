@@ -196,7 +196,7 @@ export function AttractionsFinder({ route, city, open, onClose, onPick, multiSel
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg"
+            className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol"
           >
             <div className="flex shrink-0 items-center gap-3 border-b border-border p-4 pl-16">
               <button
@@ -382,7 +382,7 @@ export function AttractionsFinder({ route, city, open, onClose, onPick, multiSel
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-bg"
+          className="map-cover-overlay fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol"
         >
           <div className="flex shrink-0 items-center gap-3 border-b border-border p-4 pl-16">
             <button

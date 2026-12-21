@@ -16,7 +16,7 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
           Volver
         </button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(var(--alto-menu)+1.5rem)]">
         <h2 className="font-display text-[34px] leading-none text-text">{viaje.destino}</h2>
         {viaje.cuando && (
           <p className="mt-1.5 text-text/55" style={{ font: "500 12px 'Geist Mono',monospace", letterSpacing: '.04em' }}>

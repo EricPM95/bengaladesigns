@@ -37,7 +37,7 @@ export function AvisoMasTiempo({ route, day, dateIso, paradaId, minutos, plural 
   }
   return (
     <>
-      <div data-hoy-aviso-tiempo data-mas-tiempo={r.tipo} data-mas-tiempo-minutos={minutos} className={`${fijo ? 'sticky bottom-24 z-10 ' : ''}flex min-h-[46px] flex-none flex-col gap-1.5 rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium`} style={{ background: TINTA, color: '#FBF3E2' }}>
+      <div data-hoy-aviso-tiempo data-mas-tiempo={r.tipo} data-mas-tiempo-minutos={minutos} className={`${fijo ? 'sticky bottom-[calc(var(--alto-menu)+6rem)] z-10 ' : ''}flex min-h-[46px] flex-none flex-col gap-1.5 rounded-[14px] px-3.5 py-2.5 text-[13px] font-medium`} style={{ background: TINTA, color: '#FBF3E2' }}>
         <span data-mas-tiempo-texto className="leading-[1.35]">{r.texto}</span>
         {r.tipo === 'peligro' && (
           <button type="button" onClick={ver} data-mas-tiempo-ver-solucion className="flex h-11 flex-none items-center self-start rounded-full px-4 text-[12.5px] font-bold" style={{ background: 'rgba(243,216,143,.16)', border: '1px solid rgba(243,216,143,.4)', color: DORADO_CLARO }}>

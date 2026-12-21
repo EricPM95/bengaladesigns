@@ -121,9 +121,29 @@
   --dorado-pestana: linear-gradient(145deg, #f3e2b0, #d2b67a 55%, #b58a2e);
   --menu-fondo: #ffffff;
   --menu-sombra: 0 10px 30px -10px rgba(28, 34, 48, 0.35), 0 0 0 1px rgba(181, 138, 46, 0.12);
+  /* (V111e §0) El menú de abajo FLOTA sobre el contenido: lo que hay debajo se ve pasar por detrás de la píldora. Esto es lo que mide el menú entero (8 de aire arriba + 68 de píldora + el borde de abajo del móvil):
+     cada lista con scroll deja ese hueco al final (pb-[calc(var(--alto-menu)+…)]) para que lo último se vea entero al bajar del todo. */
+  --alto-menu: calc(76px + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 /* El fondo de mármol de las pantallas principales (HOY, RUTA, DÍAS, EXPLORAR, RESERVAS, Perfil y las fichas). Suave: es una imagen clara, y el texto sigue siendo la tinta de siempre. */
+/* (V111e, Design D y Q) La cabecera del día abierto es azul noche: lo de dentro (título, trayecto, etiquetas, interruptor) lee estas variables, así que se pone en claro SIN tocar cada pieza. */
+.cabecera-noche {
+  --text: 251 243 223;
+  --text-soft: 226 218 200;
+  --text-muted: 200 192 174;
+  --accent-texto: 243 216 143;
+  --accent: 243 216 143;
+}
+.cabecera-noche button[data-menu-hoja] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+  color: var(--oro-sobre-noche);
+}
+.cabecera-noche button[data-menu-hoja]:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 .bg-marmol {
   background-color: var(--marmol-crema);
   background-image: var(--marmol-fondo);

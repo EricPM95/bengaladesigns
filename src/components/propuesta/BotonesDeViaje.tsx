@@ -23,12 +23,12 @@ import { AvisoArriba } from '../ui/AvisoArriba'
  *   · Con las cuentas encendidas pero sin cuenta: pide entrar (la pantalla de entrar de siempre).
  *   · Con las cuentas apagadas o el viaje aún sin guardar: lo dice con un aviso corto.
  */
-export function BotonCompartirViaje() {
-  if (!cuentasActivas()) return <IconoCompartir cuenta={null} activo={false} />
-  return <CompartirEncendido />
+export function BotonCompartirViaje({ grande = false }: { /** (V111e, Design W) 40 px de alto, junto a la pastilla del pase de la tarjeta del destino. */ grande?: boolean } = {}) {
+  if (!cuentasActivas()) return <IconoCompartir cuenta={null} activo={false} grande={grande} />
+  return <CompartirEncendido grande={grande} />
 }
 
-function IconoCompartir({ cuenta, activo, tripId = null }: { cuenta: 'cuenta' | 'otra' | null; activo: boolean; tripId?: string | null }) {
+function IconoCompartir({ cuenta, activo, tripId = null, grande = false }: { cuenta: 'cuenta' | 'otra' | null; activo: boolean; tripId?: string | null; grande?: boolean }) {
   const route = useRouteStore((s) => s.route)
   const abrir = usePagoStore((s) => s.abrir)
   const { esInvitado } = useModoInvitado()
@@ -82,7 +82,7 @@ function IconoCompartir({ cuenta, activo, tripId = null }: { cuenta: 'cuenta' | 
   return (
     <>
       {/* (Tanda 10N §4a) Sin compartir: el botón [Compartir] en champán, con su texto, junto a la pastilla del pase (fuera el icono suelto). */}
-      <button type="button" data-compartir-viaje disabled={ocupado} onClick={() => void compartir()} title="Compartir viaje" aria-label="Compartir viaje" className="zona-toque flex h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 disabled:opacity-60" style={{ ...botonChampan(), border: 'none', font: "700 13px 'Geist'" }}>
+      <button type="button" data-compartir-viaje disabled={ocupado} onClick={() => void compartir()} title="Compartir viaje" aria-label="Compartir viaje" className={`zona-toque flex shrink-0 items-center gap-1.5 rounded-full disabled:opacity-60 ${grande ? 'h-10 px-3.5' : 'h-[34px] px-3'}`} style={{ ...botonChampan(), border: 'none', font: `700 ${grande ? 14 : 13}px 'Geist'` }}>
         <Icono nombre="compartirViaje" size={14} grosor={2} />
         Compartir
       </button>
@@ -103,8 +103,8 @@ function IconoCompartir({ cuenta, activo, tripId = null }: { cuenta: 'cuenta' | 
   )
 }
 
-function CompartirEncendido() {
+function CompartirEncendido({ grande = false }: { grande?: boolean }) {
   const cuenta = useCuenta()
   const tripId = useSyncStore((s) => s.activeTripId)
-  return <IconoCompartir cuenta={cuenta.tipo === 'cuenta' ? 'cuenta' : 'otra'} activo tripId={tripId} />
+  return <IconoCompartir cuenta={cuenta.tipo === 'cuenta' ? 'cuenta' : 'otra'} activo tripId={tripId} grande={grande} />
 }

@@ -178,7 +178,7 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
     <AnimatePresence>
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-10 flex flex-col overflow-hidden overflow-x-hidden bg-marmol">
         {/* (V97d) Sin título «Reservas» ni cruz: la barra del logo de arriba ya dice dónde estás y las pestañas de abajo sirven para salir. Lo primero es el contenido (la cuenta atrás, X de N y [+ Añadir una reserva]). */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-10 pt-4 md:px-8">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(var(--alto-menu)+1.5rem)] pt-4 md:px-8">
           <div className="mx-auto flex w-full max-w-lg flex-col gap-3.5 md:max-w-[1120px]">
             {/* (V107c) Si no llega la información del destino: «No hemos podido cargar Roma · [Reintentar]». Nunca se esconden bloques sin decirlo. */}
             <PiezaSegura nombre="RESERVAS: aviso del destino">

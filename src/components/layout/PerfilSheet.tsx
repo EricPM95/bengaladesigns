@@ -88,7 +88,7 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
           createPortal(
             <div role="dialog" aria-modal="true" aria-label="Perfil" className="fixed inset-0 z-[70] flex flex-col bg-marmol text-text">
               {/* (V93c §2) Sin cruz arriba: se sale con el menú de abajo. Los ajustes van en la tarjeta «Hola, {nombre}». */}
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[132px] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[calc(var(--alto-menu)+132px)] pt-[calc(env(safe-area-inset-top)+14px)]" style={{ scrollbarWidth: 'none' }} data-perfil-scroll>
                 <Suspense fallback={<EsperaCompleta onCerrar={onClose} />}>
                   <CuerpoConLogros viajes={viajes} fotos={fotos} rutaAbiertaId={rutaAbierta?.id ?? null} onAbrirAlbum={abrirAlbum} onAbrirViaje={abrirViaje} />
                 </Suspense>
@@ -99,8 +99,11 @@ export function PerfilSheet({ open, onClose }: { open: boolean; onClose: () => v
               </div>
               {/* El [+] (V31: la versión C de Design, con reflejo y chispa; sin texto). (V96c) Vuelve a FLOTAR (sin la franja de la V93c): va encima del menú, centrado, y el Perfil deja un hueco al final (`pb-[132px]`)
                   para que, al bajar del todo, lo último quede por encima del botón. */}
-              <div className="relative w-full shrink-0" style={{ minHeight: 'calc(16px + env(safe-area-inset-bottom))' }}>
-                <BotonMas onClick={() => setAnadirOpen(true)} />
+              {/* (V111e §0) El menú flota sobre el Perfil: este contenedor no ocupa sitio y el [+] queda donde estaba (14 px sobre el menú, que mide `--alto-menu`). */}
+              <div className="relative w-full shrink-0">
+                <div className="absolute inset-x-0" style={{ bottom: 'var(--alto-menu)', height: 0 }}>
+                  <BotonMas onClick={() => setAnadirOpen(true)} />
+                </div>
                 <BarraDelPerfil />
               </div>
             </div>,

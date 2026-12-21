@@ -52,7 +52,7 @@ export function TodasLasActividades({ destino, todas, onCerrar, elegir }: { dest
   const presentes = useMemo(() => ORDEN.filter((c) => todas.some((a) => a.categoria === c)), [todas])
   const lista = elegir ? elegir.excursiones.map((e) => actividadDeExcursion(e, todas)) : filtro ? todas.filter((a) => a.categoria === filtro) : todas
   return createPortal(
-    <div data-todas-actividades={elegir ? 'elegir' : 'todas'} role="dialog" aria-modal="true" aria-label={`Excursiones y actividades en ${destino}`} data-flotantes className="fixed inset-0 z-[90] flex flex-col bg-bg">
+    <div data-todas-actividades={elegir ? 'elegir' : 'todas'} role="dialog" aria-modal="true" aria-label={`Excursiones y actividades en ${destino}`} data-flotantes className="fixed inset-0 z-[90] flex flex-col bg-marmol">
       <div className="relative shrink-0 px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
         <button type="button" onClick={onCerrar} aria-label="Cerrar" data-cerrar-todas className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-11 w-11 items-center justify-center rounded-full border border-text/15 bg-bg-card text-text">
           <Icono nombre="cerrar" className="h-5 w-5" />

@@ -27,7 +27,7 @@ export function Creditos({ onVolver }: { onVolver: () => void }) {
   // Las fotos de Eric no llevan crédito (6z6e; confirmado el 5-dic).
   const deCommons = commons.filter((f) => f.origen !== 'Eric')
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-bg text-text">
+    <div role="dialog" aria-modal="true" aria-label="Créditos" className="fixed inset-0 z-[75] flex flex-col bg-marmol text-text">
       <header className="flex h-14 shrink-0 items-center gap-1 pl-2 pr-5 pt-[env(safe-area-inset-top)]">
         <button type="button" onClick={onVolver} className="flex h-11 items-center gap-1 rounded-full pl-2 pr-3 text-[14px] font-medium text-text transition-colors hover:bg-text/[.06]">
           <span aria-hidden="true">‹</span> Volver
