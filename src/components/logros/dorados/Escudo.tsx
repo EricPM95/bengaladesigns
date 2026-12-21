@@ -9,10 +9,10 @@ import { CIUDAD_DEL_LAUREL, VOLCAN } from './trazosDelSimbolo'
 const FUERA = 'M50 3l40 16v44c0 22-18 36-40 42C28 99 10 85 10 63V19z'
 const DENTRO = 'M50 9l34 14v40c0 18-15 30-34 36C31 93 16 81 16 63V23z'
 
-export function EscudoDorado({ dibujo, tam = 62, datos }: { /** El dibujo del Dorado; sin él (o null), «?»: aún no se ha encontrado. */ dibujo?: string | null; tam?: number; datos?: Record<string, string> }) {
+export function EscudoDorado({ dibujo, tam = 62, datos, liso = false }: { /** El dibujo del Dorado; sin él (o null), «?»: aún no se ha encontrado. */ dibujo?: string | null; tam?: number; datos?: Record<string, string>; /** (V111j) El escudo dorado entero y SIN dibujo ni «?» (el aviso «Tu primer día» no enseña cuáles son: son secretos). */ liso?: boolean }) {
   const u = `esc${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const trazos = dibujo ? DIBUJOS_DE_DORADOS[dibujo] : null
-  const hallado = Boolean(trazos)
+  const hallado = Boolean(trazos) || liso
   return (
     <svg width={tam} height={Math.round(tam * 1.08)} viewBox="0 0 100 108" aria-hidden="true" data-escudo-dorado={hallado ? dibujo! : 'oculto'} style={{ display: 'block', flex: 'none', ...(hallado ? {} : { opacity: 0.55, filter: 'grayscale(1) brightness(1.05) contrast(.8)' }) }} {...datos}>
       <defs>
@@ -23,7 +23,7 @@ export function EscudoDorado({ dibujo, tam = 62, datos }: { /** El dibujo del Do
       <path d={DENTRO} fill={`url(#${u}b)`} />
       {trazos ? (
         <g fill="none" stroke="#F3D88F" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" transform="translate(5 4) scale(.9)" dangerouslySetInnerHTML={{ __html: trazos }} />
-      ) : (
+      ) : liso ? null : (
         <text x="50" y="66" textAnchor="middle" fontFamily="Georgia, serif" fontSize="42" fill="rgba(255,253,248,.4)">?</text>
       )}
     </svg>

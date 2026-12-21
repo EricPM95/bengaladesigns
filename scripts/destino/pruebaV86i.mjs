@@ -100,7 +100,7 @@ async function partePura() {
     debe(p.ensenar === 'enseñar' && p.visto === 'ya_visto' && p.antes === 'no_es_hoy' && p.despues === 'no_es_hoy', 'primerdia-decision', `sale en un día del viaje sin verse; no si ya se vio ni fuera de fechas (${JSON.stringify(p)})`)
     debe(p.migrar === 'migrar' && p.yaMigrado === 'enseñar', 'primerdia-migracion', 'lo que ya se vio con la regla de antes no se repite en el viaje abierto, pero el siguiente viaje sí sale')
     const pd = leer('src/components/logros/momentos/PrimerDia.tsx')
-    debe(/He terminado/.test(pd) && !/<em[^>]*>Visto<\/em>/.test(pd) && /Tu primer día en \$\{ciudad\}/.test(pd), 'primerdia-textos', '«Toca He terminado…» (no «Toca Visto») y «Tu primer día en {destino}»')
+    debe(/He terminado/.test(pd) && !/<em[^>]*>Visto<\/em>/.test(pd) && /Tu primer día en <i[^>]*>\{ciudad\}<\/i>/.test(pd), 'primerdia-textos', '«Toca He terminado…» (no «Toca Visto») y «Tu primer día en {destino}»')
     const mh = leer('src/components/logros/momentos/MomentosHost.tsx')
     debe(/useRouteStore\(\(s\) => s\.route\?\.id/.test(mh) && /primerDiaVisto/.test(mh) && !/trazo:logros:primerdia/.test(mh), 'primerdia-por-viaje-en-el-anfitrion', 'el anfitrión lo comprueba al abrir CADA viaje y ya no mira la marca por cuenta')
   } finally {

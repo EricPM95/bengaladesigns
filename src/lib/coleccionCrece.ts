@@ -109,3 +109,29 @@ export function filaDeLaVuelta(km: { antes: number; suma: number } | null): Fila
 
 /** La marca de «esta pantalla ya salió» de un viaje (en el móvil). */
 export const claveColeccionVista = (viaje: string) => `trazo:coleccion-crece:${viaje}`
+
+/**
+ * (V111j) «Tu primer día»: los textos de la medalla de un logro de este viaje (país, destino, capital) son EXACTAMENTE los de «¡Tu colección crece!» (`tituloDeFila` + `linea` de `filasDeColeccion`),
+ * para que la app diga siempre lo mismo. Título («Tu país nº 1», «Capitales: ya son 2»), el nombre debajo («Italia», «Roma») y la línea («2 de 5 para Ruta de capitales»; ya conseguida: el nombre de la medalla).
+ */
+export interface FilaDePrimerDia {
+  id: string
+  antes: number
+  despues: number
+  sub: string
+  medalla: { n: number; nombre: string } | null
+  primera: { n: number; nombre: string } | null
+  siguiente: { n: number; nombre: string } | null
+  propio?: boolean
+}
+export function textosDeFilaDePrimerDia(f: FilaDePrimerDia): { titulo: string; sub: string; linea: string; escalon: number | null; bloqueado: boolean } {
+  if (f.id === 'viajero_nacional') return { titulo: 'Turista en tu país', sub: f.sub, linea: 'Tu primer destino en tu país', escalon: 1, bloqueado: false }
+  const titulo = f.id === 'capitales'
+    ? tituloDeFila({ id: f.id, antes: f.antes, despues: f.despues, nombre_nuevo: null })
+    : tituloDeFila({ id: f.id, antes: f.antes, despues: f.despues, nombre_nuevo: f.sub }).split(': ')[0]!
+  const m = f.medalla ?? f.primera
+  const [fila] = filasDeColeccion([{ id: f.id, antes: f.antes, despues: f.despues, nombre_nuevo: f.sub, medalla: f.medalla, primera: f.primera, nueva: Boolean(f.medalla), siguiente: f.siguiente }])
+  // Con medalla ya ganada con este viaje: su nombre; sin ella: «2 de 5» (lo que llevarás de lo que hace falta para la primera).
+  const linea = f.medalla ? f.medalla.nombre : f.primera ? `${f.despues} de ${f.primera.n}` : fila?.linea ?? ''
+  return { titulo, sub: f.sub, linea, escalon: m ? m.n : null, bloqueado: !f.medalla }
+}

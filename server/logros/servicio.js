@@ -1179,7 +1179,21 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     if (!viaje) return { ok: false, motivo: 'viaje_sin_fechas' }
     const fila = (c.filasKm ?? []).find((x) => x.id === tripId)
     const kmAntes = kmPorViaje((c.filasKm ?? []).filter((f) => f.id !== tripId), c.hoyIso, datos.lugares ?? null).reduce((s, v) => s + v.km, 0)
-    const r = datosDelPrimerDia({ datos, viaje, items: aItems(c.logros), route: fila?.route ?? null, kmAntes, paisVive: c.pais_vive ?? null, hoyIso: c.hoyIso })
+    // (V111j) Lo que ya tiene la cuenta SIN este viaje (países, destinos, capitales: la misma cuenta que «¡Tu colección crece!»), los exclusivos que se pueden ganar y las plazas que quedan de «Primeras huellas».
+    // Consultas: las de siempre (una carga de la cuenta) + UNA lectura de `logro_contar` (solo números, ~100-300 filas de 4 columnas, ~15 KB), solo cuando sale la pantalla (una vez por viaje) y solo si el destino tiene Primeras huellas.
+    const antes = calcular({ datos, hechos: c.hechos.filter((h) => h.trip_id !== tripId), viajes: c.viajes, cuenta: c.cuenta, ahora: ahora(), pionero: c.pionero, probador: aIso(c.probador), pais_vive: c.pais_vive ?? null, km: (c.km ?? []).filter((k) => k.trip_id !== tripId), excursiones: (c.excursiones ?? []).filter((x) => x.trip_id !== tripId) })
+    const dd = datos.destinos[viaje.destino]
+    let plazasHuellas = null
+    if (dd?.pionero?.activo) {
+      try {
+        const filas = typeof repo.contarLogros === 'function' ? await repo.contarLogros() : []
+        const ya = filas.filter((x) => x.destino === dd.clave && x.logro === 'viajero:pionero').reduce((s, x) => s + Number(x.personas ?? 0), 0)
+        plazasHuellas = Math.max(0, dd.pionero.limite - ya)
+      } catch {
+        plazasHuellas = null // sin saberlo, no se promete
+      }
+    }
+    const r = datosDelPrimerDia({ datos, viaje, items: aItems(c.logros), route: fila?.route ?? null, kmAntes, paisVive: c.pais_vive ?? null, hoyIso: c.hoyIso, cuentas: antes.cuentas ?? {}, edicion: c.ediciones_del_anio ?? edicionesDelAnio(null), apagados: c.exclusivos_apagados ?? [], plazasHuellas, primerViaje: Object.keys(c.viajes ?? {}).length <= 1 })
     return r ? { ok: true, ...r } : { ok: false, motivo: 'sin_logros' }
   }
   /** (V99b) Por qué no hay viaje con ese id: no es de esta cuenta (o no es el id de su fila guardada), no tiene fechas o su destino no tiene logros. */

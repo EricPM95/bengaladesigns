@@ -413,22 +413,23 @@ async function partePantallas(capturas = false) {
       await a.esp(1500)
     }
     const filasPantalla = () => a.evaluar("[...document.querySelectorAll('[data-gana-fila]')].map((x) => x.getAttribute('data-gana-fila') + ': ' + x.innerText.split(String.fromCharCode(10)).join(' / '))")
-    const roma = { ciudad: 'Roma', medalla: { id: 'roma', grado: null }, colecciones: 11, secretos: 14, maravilla: 'El Coliseo', patrimonios: ['Centro histórico de Roma'], pais: { nombre: 'Italia', n: 1 }, destino: { nombre: 'Roma', n: 1 }, km: { este: 2450, pct: 6 }, viajero: { da: ['Capital nueva', 'En familia', 'Escapada'], mas: 13 } }
+    const roma = { ciudad: 'Roma', medalla: { id: 'roma', grado: null }, colecciones: 11, secretos: 14, maravilla: 'El Coliseo', patrimonios: ['Centro histórico de Roma'], pais: { nombre: 'Italia', n: 1 }, destino: { nombre: 'Roma', n: 1 }, km: { este: 2450, pct: 6 }, viajero: { da: ['Capital nueva', 'En familia', 'Escapada'], mas: 13 }, primer_viaje: true, dorados: 0 }
     await rutaMom(roma)
     const f1 = await filasPantalla()
     const pd1 = await a.evaluar("({ titulo: document.querySelector('[data-primer-dia]')?.innerText.split(String.fromCharCode(10))[1], medalla: document.querySelector('[data-medalla-del-destino]')?.textContent, como: Boolean(document.querySelector('[data-como-funciona]')), copa: Boolean(document.querySelector('[data-copa-y-medallas]')), boton: [...document.querySelectorAll('[data-primer-dia] button')].map((b) => b.textContent.trim()), fijo: (() => { const b = [...document.querySelectorAll('[data-primer-dia] button')].find((x) => /Empezar mi día/.test(x.textContent)); const c = document.querySelector('[data-primer-dia-cuerpo]'); return b && c ? b.getBoundingClientRect().top >= c.getBoundingClientRect().top && getComputedStyle(b.parentElement).position === 'absolute' : false })() })")
     await cap('L0a_primer_dia_roma')
-    debe(f1.length === 7 && f1[0].startsWith('colecciones: 11 colecciones / 14 secretos escondidos') && f1[1].startsWith('maravilla: Una maravilla del mundo / El Coliseo') && f1[6].startsWith('viajero: Logros de viajero / Este viaje te da: Capital nueva, En familia, Escapada · y puedes ganar 13 más'), 'primer-dia-ui', `L0a: 7 filas en su orden, la última «Logros de viajero»: ${f1.map((x) => x.split(':')[0]).join()}`)
+    // (V111j) La pantalla es de mármol y oro (Design «Tu primer dia»): colecciones y secretos en una tarjeta, maravilla y UNESCO a su lado, los km con su medalla y «Logros de viajero de este viaje» sin repetir la capital.
+    debe(f1.map((x) => x.split(':')[0]).join() === 'colecciones,secretos,maravilla,patrimonio,km,viajero' && /^colecciones: 11 colecciones/.test(f1[0]) && /^secretos: .*14 emblemas secretos/.test(f1[1]) && /^maravilla: .*Una maravilla del mundo \/ El Coliseo/.test(f1[2]) && /^viajero: Logros de viajero de este viaje \/ En familia \/ Escapada \/ \+13 más por ganar/.test(f1[5]), 'primer-dia-ui', `L0a (V111j): filas en su orden, la última «Logros de viajero de este viaje»: ${f1.map((x) => x.split(':')[0]).join()}`)
     debe(/Tu primer día en Roma/.test(pd1.titulo) && pd1.medalla === 'MEDALLA DE ROMA · POR GANAR' && pd1.como && pd1.copa && pd1.boton.includes('Empezar mi día') && pd1.fijo, 'primer-dia-ui', `título, medalla «${pd1.medalla}», «Cómo funciona», la copa y [Empezar mi día] fijo`)
     await a.evaluar("[...document.querySelectorAll('[data-primer-dia] button')].find((x) => /Empezar mi día/.test(x.textContent))?.click(); true")
     await a.esp(600)
     await limpiar()
-    const lanza = { ciudad: 'Lanzarote', medalla: { id: 'lanzarote', grado: 'plata' }, colecciones: 7, secretos: 11, maravilla: null, patrimonios: [], pais: null, destino: null, km: { este: 3980, pct: 41 }, viajero: { da: ['Capital nueva', 'En familia', 'Escapada'], mas: 13 } }
+    const lanza = { ciudad: 'Lanzarote', medalla: { id: 'lanzarote', grado: 'plata' }, colecciones: 7, secretos: 11, maravilla: null, patrimonios: [], pais: null, destino: null, km: { este: 3980, pct: 41 }, viajero: { da: ['Capital nueva', 'En familia', 'Escapada'], mas: 13 }, primer_viaje: true, dorados: 0 }
     await rutaMom(lanza)
     const f2 = await filasPantalla()
     const pd2 = await a.evaluar("document.querySelector('[data-medalla-del-destino]')?.textContent")
     await cap('L0b_primer_dia_lanzarote')
-    debe(f2.map((x) => x.split(':')[0]).join() === 'colecciones,km,viajero' && /7 colecciones/.test(f2[0]) && /\+3\.980 km para tu vuelta al mundo \/ Llegarás al 41 %/.test(f2[1]) && pd2 === 'MEDALLA DE LANZAROTE · PLATA', 'primer-dia-ui', `L0b (Lanzarote): solo las filas que tocan: ${f2.map((x) => x.split(':')[0]).join()} · «${pd2}»`)
+    debe(f2.map((x) => x.split(':')[0]).join() === 'colecciones,secretos,km,viajero' && /7 colecciones/.test(f2[0]) && /La vuelta al mundo \/ Este viaje suma 3\.980 km/.test(f2[2]) && pd2 === 'MEDALLA DE LANZAROTE · PLATA', 'primer-dia-ui', `L0b (Lanzarote): solo las filas que tocan: ${f2.map((x) => x.split(':')[0]).join()} · «${pd2}»`)
     await a.evaluar("[...document.querySelectorAll('[data-primer-dia] button')].find((x) => /Empezar mi día/.test(x.textContent))?.click(); true")
     await a.esp(600)
     await limpiar()
