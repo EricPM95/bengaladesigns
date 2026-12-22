@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { supabase, usuarioLocal } from '../lib/supabaseClient'
 import { seVe, unaSolaVez } from '../lib/sondeo'
+import { useViajeCompartido } from './useViajeCompartido'
 import type { CodigoDelBillete } from './useBilleteStore'
 import type { DocumentoGuardado, TipoDeDocumento } from '../lib/entradasPorPersona'
 
@@ -165,7 +166,8 @@ async function subirUno(tripId: string | null, d: DocumentoGuardado) {
       tipo: d.tipo,
       ref_id: d.refId,
       clave: d.clave,
-      persona_id: d.clave === 'comun' ? null : d.clave,
+      // (V113u) Quien no usa Jutrip no tiene cuenta: su fila no apunta a ninguna (`persona_id` es una cuenta); su dueño lo dice `clave`.
+      persona_id: d.clave === 'comun' || useViajeCompartido.getState().sinJutrip.some((p) => p.id === d.clave) ? null : d.clave,
       subido_por: d.subidoPor,
       para: d.para,
       nombre: d.nombre,

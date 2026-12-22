@@ -13,6 +13,7 @@ import { precargarBanderas } from './lib/banderas.ts'
 import { instalarFetchConCuenta } from './lib/fetchConCuenta.ts'
 import { instalarTecladoDeHojas } from './lib/tecladoDeHojas.ts'
 import { instalarCapasSeguras } from './lib/capasSeguras.ts'
+import { iniciarPersonasSinJutrip } from './lib/personasSinJutrip.ts'
 
 // (Arreglo, 5-nov) Toda llamada a /api lleva la sesión del viajero: sin ella, el administrador no podía crear un viaje a un destino oculto (Lanzarote).
 instalarFetchConCuenta()
@@ -20,6 +21,7 @@ instalarFetchConCuenta()
 instalarTecladoDeHojas()
 // (P2b) Cuando se cierra la última hoja, la pantalla queda como estaba (nada de restos del teclado ni del bloqueo): una sola red de seguridad para todas las hojas.
 instalarCapasSeguras()
+iniciarPersonasSinJutrip()
 
 // (V25) Si una parte de la app ya no existe porque se publicó una versión nueva con la app abierta, Vite avisa con este evento: NO se recarga sola (se perdería lo que se estuviera haciendo); sale «Hay una versión nueva · [Actualizar]».
 window.addEventListener('vite:preloadError', (evento) => {

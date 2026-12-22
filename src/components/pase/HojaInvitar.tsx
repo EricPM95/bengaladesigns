@@ -124,7 +124,7 @@ export function HojaInvitar({
           Compartir el enlace
         </BotonHoja>
       )}
-      {modo === 'viaje' && gente.length > 1 && (
+      {modo === 'viaje' && gente.length >= 1 && (
         <button type="button" data-personas-del-viaje onClick={abrirPersonas} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px 0', border: 'none', borderTop: '1px solid rgba(28,34,48,.1)', background: 'transparent', cursor: 'pointer', textAlign: 'left', color: '#1C2230' }}>
           <CarasDelViaje personas={gente} max={4} />
           <span style={{ flex: 1, font: "600 14px 'Geist'" }}>Personas del viaje · {gente.length}</span>

@@ -133,6 +133,17 @@ export type Chronotype = 'sunrise' | 'normal' | 'nightowl'
 
 export type BudgetLevel = 'backpacker' | 'comfortable' | 'treatMyself'
 
+/** (V113u) Una persona del viaje sin Jutrip: `id` es un uuid propio (nunca el de una cuenta); `porCompletar` = salió de «¿Con quién viajas?» y aún no tiene nombre puesto («Adulto 2», «Niño (6 años)»). */
+export interface PersonaSinJutrip {
+  id: string
+  nombre: string
+  porCompletar?: boolean
+  /** La línea gris de «POR COMPLETAR»: «De «¿Con quién viajas?»» o «6 años». */
+  linea?: string | null
+  /** Su invitación está en marcha: cuando entre alguien nuevo con cuenta, esta persona pasa a «CON JUTRIP» con sus billetes. */
+  invitada?: number
+}
+
 export type Companion = 'solo' | 'couple' | 'family' | 'group'
 
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter'
@@ -1049,6 +1060,8 @@ export interface Route {
   gastosExtras?: GastoExtra[]
   /** (Tanda 10N3) «¿Entre quién?» del alojamiento y el coche que entran solos en las cuentas del grupo: clave de la línea del presupuesto (`aloj-…`, `coche`) → ids de las personas. Sin clave: entre todos. Solo lo cambia el administrador. */
   cuentasEntre?: Record<string, string[]>
+  /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */
+  personasSinJutrip?: PersonaSinJutrip[]
   /** (10N10) Quién ha pagado cada cosa de RESERVAS (misma clave que `cuentasEntre`: llegada, vuelta, aloj-<día>…). Sin dato, pagó quien lo apuntó. */
   pagadoPorDe?: Record<string, string[]>
   /** (Tanda 10N7) Cómo se llevan las cuentas, elegido por el administrador: 'conjunta' | 'cada_uno' ('solo' se deduce de que no hay nadie más). Sin él, sale por «¿Con quién viajas?». Lo lee `src/lib/modoCuentas.ts`. */

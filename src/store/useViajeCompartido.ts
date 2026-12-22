@@ -24,25 +24,43 @@ export interface Persona {
   permiso?: Permiso
   /** Si esta persona soy yo (lo dice el servidor). */
   esYo?: boolean
+  /** (V113u) Persona SIN Jutrip: solo con su nombre (la guarda la ruta, `personasSinJutrip`); no tiene cuenta ni ve el viaje. */
+  sinJutrip?: boolean
+  /** (V113u) Salió de «¿Con quién viajas?» y aún no tiene nombre puesto. */
+  porCompletar?: boolean
+  /** (V113u) La línea gris de una persona por completar. */
+  linea?: string | null
 }
 
 export type Permiso = 'admin' | 'editar' | 'recomendar'
 
 interface ViajeCompartidoState {
   tripId: string | null
+  /** (V113u) TODAS las personas del viaje: las de Jutrip (del servidor) y, detrás, las que no usan Jutrip (de la ruta). Quien lee `gente` ya las cuenta. */
   gente: Persona[]
+  /** (V113u) Solo las que vienen del servidor (con cuenta). */
+  gentePura: Persona[]
+  /** (V113u) Solo las de la ruta (sin cuenta). */
+  sinJutrip: Persona[]
   recomendaciones: Recomendacion[]
   cargar: (tripId: string | null) => Promise<void>
   poner: (datos: { tripId?: string | null; gente?: Persona[]; recomendaciones?: Recomendacion[] }) => void
+  /** (V113u) Cambian las personas sin Jutrip de la ruta. */
+  ponerSinJutrip: (lista: Persona[]) => void
 }
+
+/** (V113u) Con Jutrip primero; las sin Jutrip detrás (y nunca repetidas). */
+const juntar = (pura: Persona[], sin: Persona[]): Persona[] => (sin.length === 0 ? pura : [...pura, ...sin.filter((x) => !pura.some((p) => p.id === x.id))])
 
 export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
   tripId: null,
   gente: [],
+  gentePura: [],
+  sinJutrip: [],
   recomendaciones: [],
   cargar: async (tripId) => {
     if (!tripId || !supabase) {
-      set({ tripId, gente: [], recomendaciones: [] })
+      set({ tripId, gentePura: [], gente: juntar([], get().sinJutrip), recomendaciones: [] })
       return
     }
     const [gente, recomendaciones] = await Promise.all([gentePorRpc(tripId), listarRecomendaciones(tripId)])
@@ -50,10 +68,15 @@ export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
     if (useSyncStore.getState().activeTripId !== tripId) return
     // (V36) Si lo que llega es IGUAL a lo que ya hay (lo normal en cada recarga de respaldo), no se cambia nada: antes cada recarga ponía listas nuevas y despertaba a todo lo que mira a la gente (cuentas del viaje, reservas privadas, guardado de la ruta…).
     const ahora = get()
-    if (ahora.tripId === tripId && JSON.stringify(ahora.gente) === JSON.stringify(gente) && JSON.stringify(ahora.recomendaciones) === JSON.stringify(recomendaciones)) return
-    set({ tripId, gente, recomendaciones })
+    if (ahora.tripId === tripId && JSON.stringify(ahora.gentePura) === JSON.stringify(gente) && JSON.stringify(ahora.recomendaciones) === JSON.stringify(recomendaciones)) return
+    set({ tripId, gentePura: gente, gente: juntar(gente, ahora.sinJutrip), recomendaciones })
   },
-  poner: (datos) => set((s) => ({ ...s, ...datos, tripId: datos.tripId ?? s.tripId })),
+  poner: (datos) =>
+    set((s) => {
+      const gentePura = datos.gente ?? s.gentePura
+      return { ...s, ...datos, gentePura, gente: juntar(gentePura, s.sinJutrip), tripId: datos.tripId ?? s.tripId }
+    }),
+  ponerSinJutrip: (lista) => set((s) => ({ sinJutrip: lista, gente: juntar(s.gentePura, lista) })),
 }))
 
 async function gentePorRpc(tripId: string): Promise<Persona[]> {

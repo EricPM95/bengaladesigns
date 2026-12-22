@@ -25,6 +25,7 @@ import { StepElegir } from './StepElegir'
 import { StepManualSummary } from './StepManualSummary'
 import { StepEntradas } from './StepEntradas'
 import { conEntradasQueYaTiene } from '../../lib/entradasPorFuera'
+import { conPersonasDelViaje } from '../../lib/personasSinJutrip'
 import { STEP, backStepFrom, isSummaryStep, shouldGenerateRoute, shouldSuggestExperiences, stepAfterChoice, stepCounterLabel, visibleStepNamesFor, usesExperiences, usesPool, type PlanChoice } from './planChoice'
 import { buildManualRoute, transportContextOf } from '../../lib/manualRoute'
 import './trazo.css'
@@ -169,7 +170,7 @@ export function TrazoFlow() {
     if (!destinationName) return
     const state = store.getState()
     // (V113g) Las entradas que el viajero dijo tener («¿Ya tienes alguna entrada?») pasan a la ruta.
-    state.setRoute(conEntradasQueYaTiene(buildManualRoute({ destination: destinationName, destinationPlace: state.destinationPlace, answers: state.answers, transportContext: transportContextOf(state) }), state.answers.entradasYaTengo))
+    state.setRoute(conPersonasDelViaje(conEntradasQueYaTiene(buildManualRoute({ destination: destinationName, destinationPlace: state.destinationPlace, answers: state.answers, transportContext: transportContextOf(state) }), state.answers.entradasYaTengo), state.answers))
     state.setScreen('route')
   }
 
@@ -193,7 +194,7 @@ export function TrazoFlow() {
   const openRoute = () => {
     if (!generation.route) return
     const state = store.getState()
-    state.setRoute(conEntradasQueYaTiene(generation.route, state.answers.entradasYaTengo))
+    state.setRoute(conPersonasDelViaje(conEntradasQueYaTiene(generation.route, state.answers.entradasYaTengo), state.answers))
     state.setScreen('route')
   }
 

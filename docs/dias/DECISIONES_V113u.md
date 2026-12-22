@@ -1,0 +1,25 @@
+# DECISIONES V113u · Personas del viaje: con Jutrip y sin Jutrip
+
+## Lo que se decidió
+1. **Sin migración y sin tabla nueva.** Las personas sin Jutrip viven en la ruta (`route.personasSinJutrip`: id propio tipo uuid, nombre, `porCompletar`, `linea`, `invitada`), junto a lo demás que escribe el viajero (está en `datosDelViajero.ts › CAMPOS`, así no se pierde al rehacer la ruta). Como la ruta ya se guarda y se comparte, todo el viaje las ve. Existen aunque el viaje no se haya compartido.
+2. **`useViajeCompartido.gente` ya las incluye** (con Jutrip primero, sin Jutrip detrás; `gentePura` = solo servidor, `sinJutrip` = solo ruta). Así billetes (V113t), entradas, cuentas y «¿Para quién es?» las cuentan solos, sin tocar cada pantalla. Una `Persona` sin Jutrip lleva `sinJutrip: true` (y `porCompletar`, `linea`).
+3. **Las filas de `documentos_de_entrada` de una persona sin Jutrip guardan `persona_id = null`** (esa columna apunta a una cuenta); su dueño lo dice `clave`. Por eso no hace falta migración. Si algún día Eric quiere que «Empezar de cero» borre esas filas, habría que añadir una columna; hoy se borran al borrar el viaje.
+4. **«Personas del viaje»** (`PersonasDelViaje.tsx`): partes CON JUTRIP / POR COMPLETAR / SIN JUTRIP (`PersonasSinJutrip.tsx`). [Añadir a alguien] abre DOS opciones directas: «Invitar al viaje» (la hoja de invitar de siempre) y «Añadir solo su nombre» (solo el campo Nombre + [Añadir]). Renombrar solo en las dos partes sin cuenta; al renombrar, la persona de «POR COMPLETAR» pasa a «SIN JUTRIP». Tocar una fila de «SIN JUTRIP» (administrador): Renombrar y Quitar del viaje. Usan las piezas de siempre (`HojaOpciones`, `OpcionTarjeta`, `Hoja`, `BotonHoja`). La hoja de invitar ahora enseña «Personas del viaje · N» también viajando solo (antes solo con 2 o más), para poder llegar a «Añadir a alguien».
+5. **Atajo A:** al crear el viaje (nuestra ruta y «la hago yo»: las dos salidas de `TrazoFlow` llaman a `conPersonasDelViaje`), familia → «Adulto 2…» y «Niño (6 años)»; amigos → «Persona 2…». Solo y pareja: nadie (viajando solo no cambia nada). **Duda:** pareja podría traer «Adulto 2»; el prompt solo habla de familia y amigos, así que no se añade.
+6. **Atajo B:** al subir un PDF de vuelo estando solo y con 2 o más tarjetas de embarque de personas distintas, sale «Este billete es de N personas · Y en tu viaje solo estás tú · ¿Añadimos a …?» con [Añadirlos] / [Solo el mío] (`HojaAnadirLosDelBillete`). Quién soy yo: el nombre de mi perfil; si no cuadra con ninguno, el primero. [Añadirlos] crea a los demás en «SIN JUTRIP» y les guarda su billete a su nombre; [Solo el mío] sigue con el mío. Coste: una lectura más por subida (solo PDF de avión, solo viajando solo; 1 llamada al servidor con pase y con límite, no periódica; V36).
+7. **Invitar después a alguien de «POR COMPLETAR» o «SIN JUTRIP»:** [Invitar] apunta la hora en `invitada` y abre la hoja de invitar. Cuando entra una cuenta nueva (la lista del servidor crece), el móvil del dueño la junta con la persona invitada más antigua (`unirPersona`): su id pasa a ser el de la cuenta en la lista, las reservas (`paraQuien`, `pagadoPor`), las cuentas (`cuentasEntre`, `pagadoPorDe`) y los documentos (se vuelven a guardar con la clave nueva). **Duda:** si Eric pulsa [Invitar] y no llega a mandarla, la marca queda y la próxima cuenta que entre (aunque sea otra persona) ocupa ese sitio; y con varias invitadas a la vez, se emparejan por orden de invitación, no por nombre. Si prefiere, se puede pedir al administrador que confirme «¿Es Marta?» al entrar.
+8. **Billetes (V113t):** las personas sin Jutrip cuentan en el «N de M», salen en «Los de cada uno» con su nombre, [Subir todos a la vez] les reparte el suyo (por nombre) y el QR grande las incluye. Todo sale solo de `gente`.
+9. **Nada que quitar.** Lo de antes (permisos, quitar del viaje, salir) sigue igual. «Añadir a alguien» ya no abre directamente la hoja de invitar: ahora pregunta las dos opciones.
+
+## Dudas para Eric
+- Pareja: ¿«Adulto 2» por completar? (hoy no).
+- Emparejar la cuenta nueva con la persona invitada (punto 7).
+- La notificación «Falta el billete de Marta» (V113t, del servidor) solo conoce a las personas con cuenta: no nombra a las de «SIN JUTRIP» (el servidor no lee la ruta). Dentro de la app sí salen en «Faltan».
+- Las personas «POR COMPLETAR» cuentan como personas del viaje (cuentas, «N de M»); con nombres como «Adulto 2» hasta que se renombren.
+
+## Pruebas (MODO RÁPIDO por orden de Eric)
+- PASADAS: `npx tsc -p tsconfig.app.json --noEmit` (0 errores) y `npm run build` (ok).
+- NO PASADAS (a propósito): batería, `pruebaDestinos`, capturas, `pruebaV113u` (no se escribió), prueba con dos cuentas (hace falta un viaje de pruebas con Supabase de pruebas). Nada probado en pantalla: Eric debe mirar «Personas del viaje» (las tres partes, [Añadir a alguien], solo su nombre, Renombrar), el atajo A al crear un viaje en familia y el B subiendo un PDF de 3 tarjetas.
+
+## Procesos
+No se arrancó Vite, ni Chrome de prueba, ni se tocó `server/` (la API de 8787 no se reinició).

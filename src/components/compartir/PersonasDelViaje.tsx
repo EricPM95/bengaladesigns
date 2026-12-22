@@ -11,6 +11,8 @@ import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
+import { anadirSoloNombre, marcarInvitada, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { FilaPorCompletar, FilaSinJutrip, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
 
 /** La etiqueta de cada permiso (Administrador en azul oscuro, Editar en dorado claro, Recomendar en gris), como en `Piezas/Hojas Opciones` 03. */
 export function EtiquetaPermiso({ permiso }: { permiso: Permiso }) {
@@ -45,7 +47,9 @@ function PersonasAbiertas() {
   const route = useRouteStore((s) => s.route)
   const idActivo = useSyncStore((s) => s.activeTripId)
   const idDeLaGente = useViajeCompartido((s) => s.tripId)
-  const tripId = idActivo ?? idDeLaGente
+  // (V113u) Las personas existen aunque el viaje no se haya compartido: sin viaje en la nube se usa el de la ruta.
+  const tripId = idActivo ?? idDeLaGente ?? route?.id ?? null
+  const idEnLaNube = idActivo ?? idDeLaGente
   const gente = useViajeCompartido((s) => s.gente)
   const cargar = useViajeCompartido((s) => s.cargar)
   const { esAdmin, rol } = usePermisosDelViaje()
@@ -53,6 +57,11 @@ function PersonasAbiertas() {
   const [cambiando, setCambiando] = useState<Persona | null>(null)
   const [quitando, setQuitando] = useState<Persona | null>(null)
   const [saliendo, setSaliendo] = useState(false)
+  // (V113u) «Añadir a alguien» (dos opciones), «Solo su nombre», «Renombrar» y la hoja de una persona sin Jutrip.
+  const [anadiendo, setAnadiendo] = useState(false)
+  const [soloNombre, setSoloNombre] = useState(false)
+  const [renombrando, setRenombrando] = useState<Persona | null>(null)
+  const [sinAbierta, setSinAbierta] = useState<Persona | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fotos = useFotosDePerfil(gente.map((p) => p.foto))
   if (!route || !tripId) return null
@@ -62,9 +71,18 @@ function PersonasAbiertas() {
   const permisoDe = (p: Persona): Permiso => (p.esAdmin ? 'admin' : (p.permiso ?? 'recomendar'))
   const personaAbierta = gente.find((p) => p.id === abierto) ?? null
   const invitar = () => {
+    if (!idEnLaNube) return
     cerrar()
-    void abrirHojaInvitar(route, tripId)
+    void abrirHojaInvitar(route, idEnLaNube)
   }
+  /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale la hoja de invitar de siempre. */
+  const invitarA = (p: Persona) => {
+    marcarInvitada(p.id)
+    invitar()
+  }
+  const conJutrip = gente.filter((p) => !p.sinJutrip)
+  const porCompletar = gente.filter((p) => p.sinJutrip && p.porCompletar)
+  const sinJutrip = gente.filter((p) => p.sinJutrip && !p.porCompletar)
 
   return (
     <>
@@ -77,7 +95,8 @@ function PersonasAbiertas() {
         z={93}
         cabecera={
           <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {gente.map((p, i) => {
+            <TituloDeParte>Con Jutrip</TituloDeParte>
+            {conJutrip.map((p, i) => {
               const mio = p.esYo === true
               const puedeTocar = esAdmin && !mio
               return (
@@ -104,6 +123,19 @@ function PersonasAbiertas() {
                 </button>
               )
             })}
+            {porCompletar.length > 0 && <TituloDeParte>Por completar</TituloDeParte>}
+            {porCompletar.map((p, i) => (
+              <FilaPorCompletar key={p.id} persona={p} tono={i + 1} puede={esAdmin} alRenombrar={() => setRenombrando(p)} alInvitar={() => invitarA(p)} />
+            ))}
+            {sinJutrip.length > 0 && <TituloDeParte>Sin Jutrip</TituloDeParte>}
+            {sinJutrip.map((p, i) => (
+              <FilaSinJutrip key={p.id} persona={p} tono={i + 2} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
+            ))}
+            {sinJutrip.length > 0 && (
+              <p data-nota-sin-jutrip style={{ margin: '2px 4px 0', font: "400 12px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>
+                No ven el viaje. Están para que sus billetes y entradas lleven su nombre.
+              </p>
+            )}
           </div>
         }
       >
@@ -113,11 +145,57 @@ function PersonasAbiertas() {
           </p>
         )}
         {esAdmin ? (
-          <OpcionTarjeta discontinua icono={ICONOS_OPCION.mas} titulo="Añadir a alguien" linea="Con un enlace o un código" onClick={invitar} atributos={{ 'data-invitar-a-alguien': '' }} />
+          <OpcionTarjeta discontinua icono={ICONOS_OPCION.mas} titulo="Añadir a alguien" linea="Con Jutrip o solo con su nombre" onClick={() => setAnadiendo(true)} atributos={{ 'data-invitar-a-alguien': '' }} />
         ) : (
           rol !== 'admin' && <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Salir del viaje" linea="Dejas de ver el viaje. Lo que ganaste se queda contigo" onClick={() => setSaliendo(true)} atributos={{ 'data-salir-del-viaje': '' }} />
         )}
       </HojaOpciones>
+
+      {anadiendo && (
+        <HojaAnadirAAlguien
+          alCerrar={() => setAnadiendo(false)}
+          alInvitar={() => {
+            setAnadiendo(false)
+            invitar()
+          }}
+          alSoloNombre={() => {
+            setAnadiendo(false)
+            setSoloNombre(true)
+          }}
+        />
+      )}
+      {soloNombre && (
+        <HojaDeNombre
+          etiqueta="Añadir a alguien"
+          titulo="Solo su nombre"
+          boton="Añadir"
+          alCerrar={() => setSoloNombre(false)}
+          alGuardar={(n) => {
+            anadirSoloNombre(n)
+            setSoloNombre(false)
+          }}
+        />
+      )}
+      {renombrando && (
+        <HojaDeNombre
+          etiqueta="Personas del viaje"
+          titulo={`Renombrar a ${renombrando.nombre ?? ''}`}
+          inicial={renombrando.porCompletar ? '' : (renombrando.nombre ?? '')}
+          boton="Guardar"
+          alCerrar={() => setRenombrando(null)}
+          alGuardar={(n) => {
+            renombrarSinJutrip(renombrando.id, n)
+            setRenombrando(null)
+            setSinAbierta(null)
+          }}
+        />
+      )}
+      {sinAbierta && esAdmin && (
+        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta="Personas del viaje · Sin Jutrip" titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
+          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus billetes" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
+          <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" linea="Sus billetes dejan de salir en el viaje" onClick={() => { quitarSinJutrip(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
+        </HojaOpciones>
+      )}
 
       {/* 04 · Al tocar a una persona. */}
       {abierto && personaAbierta && esAdmin && (
