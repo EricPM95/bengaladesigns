@@ -3,7 +3,7 @@
  *   - navidad:           algún día del viaje cae en la `temporada_navidad` del destino (en Roma, del 26 de noviembre al 6 de enero).
  *   - semana_santa:      algún día del viaje cae entre el Domingo de Ramos (easter-7) y el Lunes de Pascua (easter+1).
  *   - cumpleanos_ciudad: algún día del viaje es el de la fecha del destino (en Roma, el 21 de abril).
- * Si el viaje cae en dos, solo la de Semana Santa. Los textos, los títulos y los iconos viven en el destino
+ * Si el viaje cae en dos, solo la de Semana Santa (V113i: ahora cada destino pone las suyas; ver seasonNoteFor). Los textos, los títulos y los iconos viven en el destino
  * (`destination_config.nota_temporada.<clave>`); sin la clave, el destino no tiene esa tarjeta. {destino}: el del viaje.
  * No cambia cómo se reparten los días: solo es un texto.
  */
@@ -30,12 +30,19 @@ function tripDatesOf(trip, facts) {
   return (trip.days ?? []).map((day) => day.hours?.dateIso).filter(Boolean).map((iso) => String(iso).slice(0, 10))
 }
 
+/** Pascua + n días. */
+const easterPlus = (year, n) => addDays(easterIso(year), n)
+
 /**
  * La tarjeta especial del viaje (null si ningún día cae en una).
+ * V113i: cada destino pone SOLO las suyas en `nota_temporada` (Roma: Navidad, Semana Santa y el cumpleaños; Lanzarote: Navidad, Carnaval y la Virgen de los Volcanes).
+ * Las reglas: `navidad` (la `temporada_navidad` del destino), `semana_santa` (Domingo de Ramos a Lunes de Pascua), y cualquier otra clave con
+ * `fecha` (MM-DD, fija) o con `desde_pascua` / `hasta_pascua` (días respecto a Pascua, para lo que cambia cada año: el Carnaval). Orden: Semana Santa, Navidad y
+ * el resto como están escritos. `icono` es el dibujo de esa tarjeta en ese destino; `linea` (opcional) la línea de arriba.
  * @param {object} destData
  * @param {object} trip   la salida del planificador (`calendar`, días con `hours`)
  * @param {{ tripDates?: string[] }} [facts]
- * @returns {{ season: 'navidad'|'semana_santa'|'cumpleanos_ciudad', title: string, text: string, icon: string } | null}
+ * @returns {{ season: string, title: string, text: string, icon: string, linea?: string } | null}
  */
 export function seasonNoteFor(destData, trip, facts = {}) {
   if (!trip.calendar?.hasDates) return null
@@ -44,17 +51,24 @@ export function seasonNoteFor(destData, trip, facts = {}) {
   const dates = tripDatesOf(trip, facts)
   if (dates.length === 0) return null
   const christmas = destData.destination_config?.temporada_navidad
-  const rules = {
-    semana_santa: () => dates.some(isHolyWeek),
-    navidad: () => Boolean(christmas?.desde && christmas.hasta) && dates.some((iso) => withinMonthDays(md(iso), christmas.desde, christmas.hasta)),
-    cumpleanos_ciudad: () => /^\d{2}-\d{2}$/.test(String(cards.cumpleanos_ciudad?.fecha ?? '')) && dates.some((iso) => iso.slice(5) === cards.cumpleanos_ciudad.fecha),
+  const enPascua = (card) => dates.some((iso) => {
+    const year = Number(iso.slice(0, 4))
+    return iso >= easterPlus(year, card.desde_pascua) && iso <= easterPlus(year, card.hasta_pascua)
+  })
+  const rule = (season, card) => {
+    if (season === 'semana_santa') return dates.some(isHolyWeek)
+    if (season === 'navidad') return Boolean(christmas?.desde && christmas.hasta) && dates.some((iso) => withinMonthDays(md(iso), christmas.desde, christmas.hasta))
+    if (/^\d{2}-\d{2}$/.test(String(card?.fecha ?? ''))) return dates.some((iso) => iso.slice(5) === card.fecha)
+    if (Number.isFinite(card?.desde_pascua) && Number.isFinite(card?.hasta_pascua)) return enPascua(card)
+    return false
   }
-  // (Semana Santa primero: si el viaje cae también en otra, gana ella.)
-  for (const season of ['semana_santa', 'navidad', 'cumpleanos_ciudad']) {
+  const claves = Object.keys(cards).filter((key) => !key.startsWith('_'))
+  const orden = [...['semana_santa', 'navidad'].filter((key) => claves.includes(key)), ...claves.filter((key) => key !== 'semana_santa' && key !== 'navidad')]
+  for (const season of orden) {
     const card = cards[season]
-    if (!card?.texto || !rules[season]()) continue
+    if (!card?.texto || !rule(season, card)) continue
     const fill = (text) => String(text).replaceAll('{destino}', destino)
-    return { season, title: fill(card.titulo ?? destino), text: fill(card.texto), icon: card.icono ?? season }
+    return { season, title: fill(card.titulo ?? destino), text: fill(card.texto), icon: card.icono ?? season, ...(card.linea ? { linea: fill(card.linea) } : {}) }
   }
   return null
 }

@@ -2380,6 +2380,41 @@
   ]
  },
  "destination_config": {
+ "nota_temporada": {
+  "_nota": "V113i: las fechas especiales de Lanzarote (la ventana que sale al abrir la ruta).  `icono` es el dibujo (src/components/route/fechas/escenasDeLanzarote.ts). Una sola por viaje. navidad: algún día cae en `temporada_navidad`; carnaval: del viernes 12 días antes del Miércoles de Ceniza al domingo siguiente al miércoles (Pascua −58 a Pascua −42; cambia cada año: HAY QUE CONFIRMARLO CADA AÑO con el programa del Carnaval de Arrecife); virgen_volcanes: el 15 de septiembre (fijo). Sin Semana Santa ni cumpleaños.",
+  "navidad": {
+   "icono": "lanzarote_navidad",
+   "titulo": "Navidad en {destino}",
+   "texto": "¡Vas a vivir {destino} en Navidad! Te hemos preparado la mejor ruta para que disfrutes la isla en estas fechas."
+  },
+  "carnaval": {
+   "icono": "lanzarote_carnaval",
+   "titulo": "Carnaval en {destino}",
+   "desde_pascua": -58,
+   "hasta_pascua": -42,
+   "texto": "¡Llegas en pleno Carnaval! Arrecife se llena de música, disfraces y desfiles. Te hemos preparado la mejor ruta para que lo vivas."
+  },
+  "virgen_volcanes": {
+   "icono": "lanzarote_virgen_volcanes",
+   "titulo": "La Virgen de los Volcanes",
+   "fecha": "09-15",
+   "linea": "15 de septiembre · Hemos preparado tu viaje para este día",
+   "texto": "¡Estás en {destino} en su gran fiesta! Cada 15 de septiembre la isla celebra a la Virgen de los Volcanes, que según la tradición detuvo la lava en 1736. Te hemos preparado la mejor ruta para que lo vivas."
+  },
+  "_fuentes": {
+   "comprobado": "2026-12-22",
+   "carnaval": "Carnaval de Arrecife: fecha móvil con la Pascua (unas dos semanas de febrero, a veces principios de marzo). Cálculo propio (Pascua −58 a −42); confirmar cada año con el programa oficial del Ayuntamiento de Arrecife.",
+   "virgen_volcanes": "15 de septiembre: festivo insular (Virgen de los Dolores, Mancha Blanca), calendario laboral de Canarias (ver `festivos.fuente`). El texto sobre la lava de 1736 es el de Design: pendiente de confirmar con una fuente.",
+   "navidad": "Época de Navidad del 8 de diciembre al 6 de enero: dato de trabajo, sin fuente comprobada."
+  }
+ },
+ "temporada_navidad": {
+  "_que_es": "Época de Navidad del destino: si algún día del viaje cae dentro, sale la tarjeta de Navidad.",
+  "desde": "12-08",
+  "hasta": "01-06",
+  "verificar": true,
+  "revisar": "octubre de cada año"
+ },
   "medio": "coche",
   "zona_salida_por_defecto": "arrecife",
   "tope_coche_dia_min": 180,

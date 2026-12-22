@@ -381,6 +381,18 @@ body:has(.map-cover-overlay) .mapboxgl-ctrl-bottom-right {
 @media (prefers-reduced-motion: reduce) {
   .season-card-glow { animation: none; }
 }
+/* (V113i) Los dibujos de Lanzarote de las fechas especiales (fechas/escenasDeLanzarote.ts, de Design): sus animaciones, con prefijo fe-. */
+@keyframes fe-tw { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes fe-glowb { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes fe-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes fe-snow { 0% { transform: translateY(-20px); } 100% { transform: translateY(260px); } }
+@keyframes fe-spin { to { transform: rotate(360deg); } }
+@keyframes fe-fly { 0% { transform: translate(0, 0); } 50% { transform: translate(8px, -6px); } 100% { transform: translate(0, 0); } }
+@keyframes fe-burst { 0% { transform: scale(0.2); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@keyframes fe-flick { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .escena-lanzarote * { animation: none !important; }
+}
 
 /* El efecto de temporada dentro de la ventana de los avisos (PROMPT_UI_REPASO_2, 2): la franja es baja, así que la
    caída es corta; el sol de verano se pone despacio. Con «reducir movimiento», quieto. */

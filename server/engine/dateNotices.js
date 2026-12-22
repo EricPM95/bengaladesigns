@@ -288,7 +288,23 @@ export function dateNoticesFor(destData, trip, options = {}) {
 
   const cards = []
   const closureDates = new Set()
-  const makeCard = ({ iso, id, icon, title, tag, kind, quePasa, hecho = null, extraTexts = [], closing = [], changing = [], label = null, weekly = false }) => ({
+  /**
+   * (V113i) Lo que la ventana de cierres necesita, con los datos del motor y sin escribir textos: por cada sitio que cierra, cómo ha quedado en el viaje
+   * (`a`: el día al que lo hemos pasado; `estado`: 'movido' | 'se_queda' | 'por_fuera' | 'no_cabe') y por qué cierra (`motivo`: el día de la semana o un festivo).
+   */
+  const cierreDe = (iso, closing, motivo) => {
+    const weekday = weekdayOf(iso)
+    const sitios = closing.map((place) => {
+        const visit = visitsOn(iso).find((v) => v.place.name === place.name)
+        const a = movedTo(place, iso)
+        const estado = visit?.place?.closedThisDay ? 'se_queda' : visit?.place?.visitOutside && visit.place.outsideKind === 'cerrado' ? 'por_fuera' : a ? 'movido' : 'no_cabe'
+        return { nombre: grammar(place).bare, estado, ...(estado === 'movido' ? { a } : {}), _grande: place.level === 1 || joyas.has(place.name) }
+    })
+    // Solo lo que el viajero nota: lo que hemos movido, lo que se queda o se ve por fuera, y lo grande que no cabe. Un sitio menor que nunca iba en su ruta no sale.
+    const utiles = sitios.filter((sitio) => sitio.estado !== 'no_cabe' || sitio._grande).map(({ _grande, ...resto }) => resto)
+    return utiles.length > 0 ? { motivo, dia_semana: weekday, sitios: utiles } : undefined
+  }
+  const makeCard = ({ iso, id, icon, title, tag, kind, quePasa, hecho = null, extraTexts = [], closing = [], changing = [], label = null, weekly = false, motivo = null, transporte = null }) => ({
     id,
     day_number: dayNumberOfDate(iso),
     date_iso: iso,
@@ -301,6 +317,9 @@ export function dateNoticesFor(destData, trip, options = {}) {
     hecho,
     cierran: [...closing, ...changing].map((place) => place.name),
     campana: campanaText({ dateIso: iso, label, closing, changing, title, weekly }),
+    ...(motivo && closing.length > 0 ? (() => { const cierre = cierreDe(iso, closing, motivo); return cierre ? { cierre } : {} })() : {}),
+    // (V113i) Lo útil del transporte de ese día: HOY lo enseña arriba ese día; ya no sale dentro de la ventana.
+    ...(transporte ? { transporte } : {}),
   })
 
   // 1. Curados: una entrada de `fechas_especiales` por fecha del viaje que cae en ella (con rango, solo la primera fecha). Salen aunque nada de la ruta cierre.
@@ -339,6 +358,8 @@ export function dateNoticesFor(destData, trip, options = {}) {
         quePasa: quePasaCurado,
         hecho: !entry.sin_frase && affects ? hechoFor(iso, closing, quePasaCurado) : null,
         // (`aviso_restaurantes`: Navidad y Ferragosto, muchos restaurantes cierran; y el transporte recortado de ese festivo: frases aparte, fuera de las 35 palabras.)
+        motivo: 'festivo',
+        transporte: transit ?? null,
         extraTexts: [...(transit ? [transit] : []), ...(entry.aviso_restaurantes ? [destData.fechas_especiales?._restaurantes ?? RESTAURANTES_TEXT] : [])],
         closing,
         changing,
@@ -374,6 +395,8 @@ export function dateNoticesFor(destData, trip, options = {}) {
         closing,
         changing,
         label: title,
+        motivo: 'festivo',
+        transporte: holidayTransitRule(destData, iso)?.texto ?? null,
       }))
       continue
     }
@@ -398,6 +421,7 @@ export function dateNoticesFor(destData, trip, options = {}) {
         closing,
         changing,
         weekly: true,
+        motivo: 'semanal',
       }))
     }
   }

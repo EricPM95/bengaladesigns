@@ -115,6 +115,7 @@ import { yaNoDaTiempo } from '../../../../lib/hoyCambiarPlan'
 import { TarjetaDeComida, useComidaDeAhora } from './ComerAhora'
 import { ATuAire } from './ATuAire'
 import { AvisoDeHorarioEnDirecto, TarjetaDeHorariosDeHoy, useVentanasDeHoy } from './HorarioHoy'
+import { AvisoDeTransporteHoy } from './AvisoDeTransporte'
 import { AvisoDeEntradas, PreguntaParadaNoMarcada } from './PeligroHoy'
 import { ComoVais } from './ComoVais'
 import { QueHagoAhora } from './QueHagoAhora'
@@ -666,6 +667,8 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         </AvisoDeHoy>
       )}
       {/* HOY2 (C): lo que corre peligro ya, el primero de los avisos (prioridad 1) */}
+      {/* (V113i) Lo útil del transporte de un día especial, ese día. */}
+      <AvisoDeTransporteHoy route={route} dayId={day.id} dateIso={dateIso} />
       <AvisoDeEntradas route={route} day={day} dateIso={dateIso} ubicacion={ubicacion} enCoche={enCoche} ahoraMin={ahoraMinHoy} llegadoA={llegadoA} />
       {/* HOY2b (8b): los horarios, en HOY. Por la mañana, «Para hoy: … cierra a las …»; en directo, «A este ritmo llegarías a … cuando ya ha cerrado» */}
       <TarjetaDeHorariosDeHoy day={diaVivo} dateIso={dateIso} ventanas={ventanasDeHoy} visible={esPorLaManana} />

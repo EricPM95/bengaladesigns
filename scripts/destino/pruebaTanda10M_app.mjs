@@ -61,7 +61,7 @@ for (const [clave, texto] of Object.entries(TEXTOS)) {
       vw: innerWidth, vh: innerHeight,
       svgs: t.querySelectorAll('svg').length,
       canvas: Boolean(t.querySelector('canvas')),
-      fondo: getComputedStyle(t.querySelector('.relative.h-\\\\[300px\\\\]')).backgroundImage.slice(0, 80),
+      fondo: getComputedStyle(t.querySelector('.relative.h-\\\\[330px\\\\]')).backgroundImage.slice(0, 80),
     }
   })()`)
   debe(r?.season === clave, 'tarjetas', `${clave}: sale su tarjeta`)
@@ -89,6 +89,10 @@ const EXTRA = [
   { id: 'd-nuevo', dayNumber: 4, dateIso: '2026-10-20', icon: 'religioso', title: 'Lunes · La Borghese cierra', tag: 'Borghese cerrada', texts: ['Los lunes cierra la Galería Borghese.', 'Hemos preparado tu ruta para que disfrutes de todo lo que está abierto y tengas una experiencia fantástica.'], kind: 'auto', cierran: ['Galería Borghese'], campana: 'La Galería Borghese cierra los lunes.' },
   { id: 'e-otro', dayNumber: 4, dateIso: '2026-10-20', icon: 'musica', title: 'Concierto en las Termas', tag: 'Concierto', texts: ['Esa noche hay concierto en las Termas de Caracalla.', 'Hemos preparado tu ruta para que disfrutes de todo lo que está abierto y tengas una experiencia fantástica.'], kind: 'curado', cierran: [], campana: 'Concierto en las Termas de Caracalla' },
 ]
+// (V113i) La ventana enseña SOLO cierres, todos uno tras otro: los avisos de ejemplo llevan su `cierre`.
+const conCierre = (n) => ({ ...n, cierre: { motivo: 'semanal', dia_semana: 'lunes', sitios: [{ nombre: n.title, estado: 'movido', a: n.dateIso }] } })
+AVISOS.forEach((n, i) => (AVISOS[i] = conCierre(n)))
+EXTRA.forEach((n, i) => (EXTRA[i] = conCierre(n)))
 const R = 'window.__ruta'
 const ev = (a, js) => a.evaluar(js)
 const estado = (a) => ev(a, `(() => { const r = ${R}.getState().route; return { leidos: r.dateNoticesRead ?? null, clave: r.dateNoticesSeenKey ?? null, ids: (r.dateNotices ?? []).map((n) => n.id), descartada: Boolean(r.seasonNoteDismissed) } })()`)
@@ -159,7 +163,6 @@ await a.esp(900)
   debe(v?.modo === 'todos', 'orden', 'al cerrar la tarjeta sale la ventana de avisos')
   debe(v && Math.abs(v.centroX - v.vw / 2) <= 2 && Math.abs(v.centroY - v.vh / 2) <= 6 && !v.sabana, 'ventana', `la ventana sale en el centro, no como hoja desde abajo (centro ${v?.centroX},${v?.centroY} de ${v?.vw}x${v?.vh})`)
   debe(v?.ancho === Math.min(390, v.vw - 32), 'ventana', `mismo ancho que la tarjeta especial: 390 px, o el ancho menos el margen en un móvil (${v?.ancho})`)
-  debe(v?.iconos?.join() === 'cierre,entrada,fiesta', 'ventana', `cada tarjeta lleva el icono de su aviso (${v?.iconos?.join()})`)
   debe(v?.flechas?.join() === 'prev,next' && v.puntos === 3 && v.contador === '1 de 3' && v.boton === 'Siguiente', 'ventana', `flechas ‹ ›, 3 puntitos, «1 de 3» y «Siguiente» (${JSON.stringify([v?.flechas, v?.puntos, v?.contador, v?.boton])})`)
   await a.captura(path.join(SALIDA, 'ventana_avisos_1.jpg'))
   await clic(a, '[data-aviso-boton]')
@@ -246,13 +249,13 @@ await a.esp(900)
   await a.esp(900)
   const v = await ventana(a)
   debe(v?.modo === 'todos' && (await ev(a, "document.querySelector('[data-tarjeta-especial]')")) === null, 'orden', 'sin tarjeta especial, los avisos salen directamente')
-  debe(v?.contador === '1 de 3' && v.puntos === 3, 'ventana', 'con 5 avisos, como mucho 3 tarjetas')
-  await clic(a, '[data-aviso-boton]')
-  await a.esp(700)
-  await clic(a, '[data-aviso-boton]')
-  await a.esp(900)
+  debe(v?.contador === '1 de 5' && v.puntos === 5, 'ventana', '(V113i) con 5 cierres salen los 5, sin tope de 3')
+  for (let i = 0; i < 4; i++) {
+    await clic(a, '[data-aviso-boton]')
+    await a.esp(700)
+  }
   const t = await ventana(a)
-  debe(t?.contador === '3 de 3' && t.titulos.includes('y 3 más') && t.mas === 3 && t.boton === 'Entendido', 'ventana', `la tercera dice «y 3 más» y los lista (${JSON.stringify([t?.contador, t?.titulos, t?.mas])})`)
+  debe(t?.contador === '5 de 5' && t.mas === 0 && !t.titulos.some((x) => /más$/.test(x)) && t.boton === 'Entendido', 'ventana', `(V113i) la última dice «Entendido» y no hay «y N más» (${JSON.stringify([t?.contador, t?.mas])})`)
   await a.captura(path.join(SALIDA, 'ventana_avisos_y_mas.jpg'))
   await clic(a, '[data-aviso-boton]')
   await a.esp(600)

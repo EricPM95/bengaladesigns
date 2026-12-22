@@ -2,6 +2,7 @@ import { precioTienda } from './dinero'
 import { esNombreIcono } from './iconos'
 import type {
   ArrivalDayInfo,
+  DateNotice,
   DateNoticeIcon,
   DayType,
   ExcursionProminence,
@@ -252,9 +253,9 @@ export interface GeneratedDay {
   /** Motor v3, solo en el primer día de ciudad: el banner de contexto de toda la ruta. */
   context_banner?: string | null
   /** Nota de temporada (Route.seasonNote), solo en el primer día de ciudad. */
-  season_note?: { season: string; text: string; icon?: string; title?: string } | null
+  season_note?: { season: string; text: string; icon?: string; title?: string; linea?: string } | null
   /** Motor v3, solo en el primer día de ciudad: los avisos de fechas especiales — Route.dateNotices. */
-  date_notices?: { id: string; day_number: number | null; date_iso: string | null; icon: string; title: string; tag: string; texts: string[]; kind: 'auto' | 'curado' | 'mixto'; cierran?: string[]; campana?: string }[] | null
+  date_notices?: { id: string; day_number: number | null; date_iso: string | null; icon: string; title: string; tag: string; texts: string[]; kind: 'auto' | 'curado' | 'mixto'; cierran?: string[]; campana?: string; cierre?: DateNotice['cierre']; transporte?: string; hecho?: string | null }[] | null
   /** Motor v3: minutos andando de la última visita a la cena — ver DayPlan.dinnerWalkMinutes. */
   dinner_walk_minutes?: number | null
   /** (LZ2a) Destinos de coche: ver DayPlan.coche, cenaCerca, opcionalesQuitados, sinCoche. */
@@ -1084,7 +1085,7 @@ export function mapGeneratedRouteToRoute(
     contextBanner: generated.days.find((day) => day.context_banner)?.context_banner ?? null,
     seasonNote: (() => {
       const note = generated.days.find((day) => day.season_note)?.season_note
-      return note ? { season: note.season, text: note.text, ...(note.icon ? { icon: note.icon } : {}), ...(note.title ? { title: note.title } : {}) } : null
+      return note ? { season: note.season, text: note.text, ...(note.icon ? { icon: note.icon } : {}), ...(note.title ? { title: note.title } : {}), ...(note.linea ? { linea: note.linea } : {}) } : null
     })(),
     dateNotices: (generated.days.find((day) => day.date_notices?.length)?.date_notices ?? []).map((notice) => ({
       id: notice.id,
@@ -1097,6 +1098,9 @@ export function mapGeneratedRouteToRoute(
       kind: notice.kind,
       ...(Array.isArray(notice.cierran) ? { cierran: notice.cierran } : {}),
       ...(notice.campana ? { campana: notice.campana } : {}),
+      ...(notice.cierre?.sitios?.length ? { cierre: notice.cierre } : {}),
+      ...(notice.transporte ? { transporte: notice.transporte } : {}),
+      ...(notice.hecho ? { hecho: notice.hecho } : {}),
     })),
   }
 }

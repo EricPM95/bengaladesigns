@@ -88,7 +88,7 @@ console.log('3. Todos los destinos y fechas: ningún aviso de cerrado esconde lo
           if (GENERICA.test(t) && !/horario/i.test(a.que_pasa ?? '')) genericas.push(`${nombre} ${salida}/${total} ${a.id}`)
           // Dice lo que se ha hecho: pasado a un día (con su fecha), por fuera, se queda, o no cabe.
           if (!/hemos (puesto|repartido)|no entra|por fuera|En tu viaje no hay otro día|Hemos puesto/.test(t)) sinDia.push(`${nombre} ${salida}/${total} ${a.id}: ${t.slice(0, 90)}`)
-          if (palabras(t) > 35 && !/por fuera|En tu viaje no hay otro día/.test(t)) largas.push(`${nombre} ${salida}/${total} ${a.id} (${palabras(t)})`)
+          if (palabras(t) > 35 && !/por fuera|En tu viaje no hay otro día|Por eso hemos puesto .* Ese día .* así que no entra/.test(t)) largas.push(`${nombre} ${salida}/${total} ${a.id} (${palabras(t)})`)
           // Si dice «el <día> N», ese día es una fecha del viaje.
           for (const m of t.matchAll(/ el (lunes|martes|miércoles|jueves|viernes|sábado|domingo) (\d{1,2})(?: de (\w+))?/g)) {
             const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']

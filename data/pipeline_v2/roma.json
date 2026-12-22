@@ -10102,19 +10102,20 @@
     "nota_temporada": {
       "_nota": "Las tarjetas especiales del principio de la ruta (Tanda 10M): una sola por viaje y un solo texto por tarjeta. navidad: algún día del viaje cae en `temporada_navidad`; semana_santa: del Domingo de Ramos (easter-7) al Lunes de Pascua (easter+1); cumpleanos_ciudad: el día `fecha` (MM-DD). Si el viaje cae en dos, solo la de Semana Santa. {destino} sale del dato del destino. Sin la clave, el destino no tiene esa tarjeta. `icono`: el dibujo que usa la app.",
       "navidad": {
-        "icono": "navidad",
+        "icono": "roma_navidad",
         "titulo": "Navidad en {destino}",
         "texto": "¡Vas a vivir {destino} en Navidad! Uno de los momentos más bonitos del año para recorrerla. Te hemos preparado la mejor ruta para que disfrutes cada rincón de la ciudad."
       },
       "semana_santa": {
-        "icono": "semana_santa",
+        "icono": "roma_semana_santa",
         "titulo": "Semana Santa en {destino}",
         "texto": "¡Vas a vivir {destino} en Semana Santa! Uno de los momentos más especiales del año en la ciudad. Te hemos preparado la mejor ruta para que lo vivas todo."
       },
       "cumpleanos_ciudad": {
-        "icono": "cumpleanos",
+        "icono": "roma_cumpleanos",
         "titulo": "El cumpleaños de {destino}",
         "fecha": "04-21",
+        "linea": "21 de abril · Hemos preparado tu viaje para este día",
         "texto": "¡Estás en {destino} el día de su cumpleaños! El 21 de abril la ciudad celebra su fundación, hace más de 2.700 años. Te hemos preparado la mejor ruta para que lo disfrutes."
       },
       "_fuentes": {

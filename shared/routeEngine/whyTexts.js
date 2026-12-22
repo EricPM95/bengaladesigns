@@ -57,7 +57,7 @@ export function joinSpanish(items) {
 
 /** Artículo por la primera palabra del nombre (lo que no está aquí va con "el"). */
 const ARTICLE_BY_FIRST_WORD = {
-  la: ['basílica', 'iglesia', 'plaza', 'piazza', 'fontana', 'fuente', 'galería', 'terraza', 'villa', 'isla', 'pirámide', 'boca', 'columna', 'cúpula', 'capilla', 'catedral', 'via', 'vía', 'torre', 'escalinata', 'colina'],
+  la: ['basílica', 'iglesia', 'plaza', 'piazza', 'fontana', 'fuente', 'galería', 'terraza', 'villa', 'isla', 'pirámide', 'boca', 'columna', 'cúpula', 'capilla', 'catedral', 'via', 'vía', 'torre', 'escalinata', 'colina', 'fundación', 'casa-museo', 'casa', 'cueva', 'playa', 'ermita'],
   los: ['museos', 'jardines', 'mercados', 'foros', 'baños'],
   las: ['termas', 'catacumbas', 'murallas'],
 }

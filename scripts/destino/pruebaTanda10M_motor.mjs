@@ -34,7 +34,7 @@ console.log('1. Tarjetas: Navidad, Semana Santa, cumpleaños de Roma')
     cumpleanos_ciudad: '¡Estás en Roma el día de su cumpleaños! El 21 de abril la ciudad celebra su fundación, hace más de 2.700 años. Te hemos preparado la mejor ruta para que lo disfrutes.',
   }
   const n1 = nota(['2026-12-10', '2026-12-11'])
-  debe(n1?.season === 'navidad' && n1.text === TEXTOS.navidad && n1.icon === 'navidad', 'tarjetas', 'Navidad: su tarjeta con su texto exacto')
+  debe(n1?.season === 'navidad' && n1.text === TEXTOS.navidad && n1.icon === 'roma_navidad', 'tarjetas', 'Navidad: su tarjeta con su texto exacto')
   debe(nota(['2026-11-25', '2026-11-26'])?.season === 'navidad' && nota(['2027-01-06', '2027-01-07'])?.season === 'navidad', 'tarjetas', 'Navidad sale con ALGÚN día del viaje en la temporada (26 nov y 6 ene, aunque el primer día no lo esté)')
   debe(nota(['2026-11-24', '2026-11-25']) === null && nota(['2027-01-07', '2027-01-08']) === null, 'tarjetas', 'Navidad no sale el 25 de noviembre ni el 7 de enero')
   const e = easterIso(2027) // 2027-03-28
@@ -42,12 +42,12 @@ console.log('1. Tarjetas: Navidad, Semana Santa, cumpleaños de Roma')
   const n2 = nota([sumar(ramos, -2), sumar(ramos, -1)])
   debe(n2 === null, 'tarjetas', 'el sábado antes del Domingo de Ramos no sale nada')
   const n3 = nota([sumar(ramos, -1), ramos])
-  debe(n3?.season === 'semana_santa' && n3.text === TEXTOS.semana_santa && n3.icon === 'semana_santa', 'tarjetas', 'Semana Santa: desde el Domingo de Ramos, con su texto exacto')
+  debe(n3?.season === 'semana_santa' && n3.text === TEXTOS.semana_santa && n3.icon === 'roma_semana_santa', 'tarjetas', 'Semana Santa: desde el Domingo de Ramos, con su texto exacto')
   const n4 = nota([sumar(e, 1), sumar(e, 2)])
   debe(n4?.season === 'semana_santa', 'tarjetas', 'el Lunes de Pascua todavía es Semana Santa')
   debe(nota([sumar(e, 2), sumar(e, 3)]) === null, 'tarjetas', 'el martes después de Pascua ya no')
   const n5 = nota(['2027-04-20', '2027-04-21', '2027-04-22'])
-  debe(n5?.season === 'cumpleanos_ciudad' && n5.text === TEXTOS.cumpleanos_ciudad && n5.icon === 'cumpleanos', 'tarjetas', 'el 21 de abril: el cumpleaños de Roma, con su texto exacto')
+  debe(n5?.season === 'cumpleanos_ciudad' && n5.text === TEXTOS.cumpleanos_ciudad && n5.icon === 'roma_cumpleanos', 'tarjetas', 'el 21 de abril: el cumpleaños de Roma, con su texto exacto')
   // Pascua cerca del 21 de abril (2038: Pascua el 25 de abril; Ramos el 18): gana Semana Santa.
   const e38 = easterIso(2038)
   debe(e38 === '2038-04-25', 'tarjetas', 'Pascua de 2038 es el 25 de abril (el caso de la prueba)')
@@ -62,7 +62,7 @@ console.log('1. Tarjetas: Navidad, Semana Santa, cumpleaños de Roma')
   debe(seasonNoteFor({ destination: 'X' }, { calendar: { hasDates: true }, days: [] }, { tripDates: ['2026-12-10'] }) === null, 'tarjetas', 'un destino sin tarjetas no saca ninguna')
   // En el viaje de verdad: viene en el primer día de ciudad y con el contrato nuevo.
   const v = await viaje('2027-03-22', 3)
-  debe(v.nota?.season === 'semana_santa' && v.nota.text === TEXTOS.semana_santa && v.nota.title === 'Semana Santa en Roma' && v.nota.icon === 'semana_santa', 'tarjetas', 'un viaje real en Semana Santa saca { season, title, text, icon }')
+  debe(v.nota?.season === 'semana_santa' && v.nota.text === TEXTOS.semana_santa && v.nota.title === 'Semana Santa en Roma' && v.nota.icon === 'roma_semana_santa', 'tarjetas', 'un viaje real en Semana Santa saca { season, title, text, icon }')
   const f = D.destination_config.nota_temporada._fuentes
   debe(f?.comprobado === '2026-10-25' && /vatican\.va/.test(f.semana_santa) && /turismoroma\.it/.test(f.cumpleanos_ciudad), 'tarjetas', 'las fuentes y la fecha de comprobación están en los datos')
 }

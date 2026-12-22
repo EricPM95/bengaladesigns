@@ -1126,7 +1126,7 @@ export interface Route {
   /** Nota de temporada (decisión del usuario, 2026-09-28): arriba de la ruta, con el efecto de temporada; se cierra. */
   /** (`icon: 'navidad'`: la nota navideña, en lugar de la de invierno.) */
   /** La tarjeta especial (Tanda 10M): `season` navidad, semana_santa o cumpleanos (también `cumpleanos_ciudad`); `title`, «Semana Santa en Roma»; un solo `text`. */
-  seasonNote?: { season: string; text: string; icon?: string; title?: string } | null
+  seasonNote?: { season: string; text: string; icon?: string; title?: string; /** (V113i) La línea de arriba si no es la de siempre («21 de abril · Hemos preparado tu viaje para este día»). */ linea?: string } | null
   seasonNoteDismissed?: boolean
   /** Motor v3: avisos de fechas especiales (festivos, cierres, eventos) — DateNoticesModal.tsx. */
   dateNotices?: DateNotice[]
@@ -1166,4 +1166,13 @@ export interface DateNotice {
   cierran?: string[]
   /** Tanda 10M: la frase corta de la campana («Coliseo, Panteón y 2 lugares más cierran el 25 de diciembre.»). Puede faltar: se saca del título. */
   campana?: string
+  /**
+   * (V113i) Para la ventana de cierres, de los datos del motor (nada de textos escritos a mano): por cada sitio que cierra ese día, cómo ha quedado en el viaje
+   * (`movido` a `a`, `se_queda`, `por_fuera` o `no_cabe`) y por qué cierra (`semanal`: ese día de la semana; `festivo`). Sin esto, el aviso no es un cierre.
+   */
+  cierre?: { motivo: 'semanal' | 'festivo'; dia_semana: string; sitios: { nombre: string; estado: 'movido' | 'se_queda' | 'por_fuera' | 'no_cabe'; a?: string }[] }
+  /** (V113i) Lo que hemos hecho con lo que cierra, del motor («Por eso los hemos puesto el lunes 7, para que los disfrutes con calma.»). */
+  hecho?: string
+  /** (V113i) Lo útil del transporte de ese día («El 24 de diciembre el bus, el tranvía y el metro paran a las 21:00.»): HOY lo enseña arriba ese día. */
+  transporte?: string
 }

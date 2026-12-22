@@ -668,3 +668,12 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 ### Piezas nuevas (V113h), elemento → archivo · nombre · mundo
 - Fondo de noche, barra fija de abajo, «no cortar», adelanto del día 1 y HOY con pase antes del viaje → `src/components/route/hoy/v2/AntesDelViaje.tsx` · `FondoDeNoche`, `BarraFijaDeAbajo`, `useQueNoSeCorte`, `AdelantoDelDia1`, `HoyConPaseAntes` · HOY.
 - Lo que queda por preparar → `src/hooks/useLoQueQuedaPorPreparar.ts`; cifras del día 1 → `src/lib/diaUnoDeAntes.ts`.
+
+## V113i (Eric, 22-dic): las ventanas de fechas especiales y de cierres
+- **Al abrir la ruta: primero la fecha especial** (`SeasonCard`: dibujo, línea de arriba, título, frase, [Entendido]; nada más) **y después, solo si los hay, los cierres** (`DateNoticesModal`). Nochebuena, Navidad con transporte y restaurantes y el mercadillo ya no salen en la ventana (siguen en la campana). **Lo útil del transporte de un día especial va a HOY como fila de arriba ese día** (`AvisoDeTransporteHoy`; el texto lo da el motor, `transporte`).
+- **Cada destino con SU fecha y SU dibujo:** `destination_config.nota_temporada` en `data/pipeline_v2/<destino>.json`; el `icono` (`roma_navidad`, `lanzarote_carnaval`…) elige el dibujo; un icono sin dibujo pinta el cielo genérico, **nunca la silueta de otro destino**. Roma: Navidad, Semana Santa, cumpleaños (21 abril). Lanzarote: Navidad, Carnaval (Pascua −58 a −42: **confirmar cada año**), Virgen de los Volcanes (15 sept). Un destino nuevo añade sus fechas y sus dibujos (`escenasDeLanzarote.ts` es el modelo). La línea de arriba y el título van separados y el título siempre por delante del confeti.
+- **Cierres:** una tarjeta por cierre con el calendario de oro (`fechas/TarjetaDeCierre.tsx`), armada con `notice.cierre` y `notice.hecho` del motor (sin textos a mano). **TODOS, uno tras otro** (flechas ‹ ›, puntos, deslizar; [Siguiente] y en el último [Entendido]; nunca «máximo 3» ni «y N más»). El motor (`server/engine/dateNotices.js`) da `cierre` y `transporte`; Lanzarote también los da (`cocheDay.js › fechasEspeciales`). `pruebaV113i` lo vigila.
+### Piezas nuevas (V113i), elemento → archivo · nombre · mundo
+- Tarjeta de un cierre y calendario de oro → `src/components/route/fechas/TarjetaDeCierre.tsx` · `TarjetaDeCierre`, `CalendarioDeOro` · resto.
+- Dibujos de las fechas de Lanzarote → `src/components/route/fechas/escenasDeLanzarote.ts` · HOY/RUTA (tarjeta especial).
+- Aviso de transporte de un día especial → `src/components/route/hoy/v2/AvisoDeTransporte.tsx` · `AvisoDeTransporteHoy` · HOY.

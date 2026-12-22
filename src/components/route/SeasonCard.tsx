@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Route } from '../../lib/types'
 import { cardSeasonOfNote, type CardSeason } from '../../lib/seasonCard'
+import { LANZAROTE_CARNAVAL, LANZAROTE_NAVIDAD, LANZAROTE_VIRGEN } from './fechas/escenasDeLanzarote'
 import { useRouteStore } from '../../store/useRouteStore'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
 import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
@@ -15,7 +16,27 @@ import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
  *   · Semana Santa: el amanecer (cielo de malva a rosa y oro), la cúpula y la columnata de San Pedro con el sol saliendo detrás.
  *   · El cumpleaños de Roma: la luz dorada de la tarde, el Coliseo con sus arcos encendidos y una guirnalda de banderines.
  * Con «reducir movimiento», no se mueve nada. Se cierra con «Entendido» y no vuelve a salir en ese viaje.
+ *
+ * (V113i) Cada destino con SU dibujo (`icono` de sus datos: `nota_temporada.<clave>.icono`): Roma, los tres de arriba; Lanzarote (fechas/escenasDeLanzarote.ts, de Design), Navidad,
+ * Carnaval y la Virgen de los Volcanes. Un icono que no se conoce (un destino nuevo sin dibujo) sale con el cielo de la época y sin silueta, nunca con la de otro destino. Los
+ * `icono` sin prefijo (navidad, semana_santa, cumpleanos) son de viajes ya guardados, que solo se hicieron en Roma. La línea de arriba y el título van separados (el título baja a 106 px y la
+ * línea sube a 52) y el título va SIEMPRE por delante de lo que cae (el confeti y la nieve van detrás, dentro del cielo).
  */
+type Dibujo = 'roma_navidad' | 'roma_semana_santa' | 'roma_cumpleanos' | 'lanzarote_navidad' | 'lanzarote_carnaval' | 'lanzarote_virgen_volcanes' | 'generico'
+const DIBUJOS_CONOCIDOS: Dibujo[] = ['roma_navidad', 'roma_semana_santa', 'roma_cumpleanos', 'lanzarote_navidad', 'lanzarote_carnaval', 'lanzarote_virgen_volcanes']
+const DIBUJO_DE_ANTES: Record<string, Dibujo> = { navidad: 'roma_navidad', semana_santa: 'roma_semana_santa', cumpleanos: 'roma_cumpleanos' }
+function dibujoDe(icon: string | undefined): Dibujo {
+  const clave = String(icon ?? '')
+  if ((DIBUJOS_CONOCIDOS as string[]).includes(clave)) return clave as Dibujo
+  return DIBUJO_DE_ANTES[clave] ?? 'generico'
+}
+/** Los dibujos de Lanzarote: el cielo y el SVG de Design. */
+const DE_LANZAROTE: Partial<Record<Dibujo, { cielo: string; svg: string; eyebrow: string; titleSize: number }>> = {
+  lanzarote_navidad: { ...LANZAROTE_NAVIDAD, eyebrow: 'rgba(255,246,220,.85)', titleSize: 50 },
+  lanzarote_carnaval: { ...LANZAROTE_CARNAVAL, eyebrow: 'rgba(255,246,220,.9)', titleSize: 50 },
+  lanzarote_virgen_volcanes: { ...LANZAROTE_VIRGEN, eyebrow: 'rgba(255,246,220,.9)', titleSize: 46 },
+}
+
 
 interface Scene {
   sky: string
@@ -30,7 +51,7 @@ interface Scene {
   fx: { n: number; type?: 'mote'; col?: string; cols?: string[]; speed?: number; drift?: number }
 }
 
-const SCENES: Record<CardSeason, Scene> = {
+const SCENES: Record<'navidad' | 'semana_santa' | 'cumpleanos', Scene> = {
   navidad: {
     sky: 'linear-gradient(180deg,#0E1A33 0%,#1D3050 55%,#3C4F6E 82%,#FFFDF8 100%)',
     glow: 'radial-gradient(circle,oklch(0.85 0.12 75 / .38),transparent 65%)',
@@ -71,7 +92,7 @@ const SCENES: Record<CardSeason, Scene> = {
 
 const SKYLINE =
   'M0 120V92h26v-8h14v8h20V70h8v-6h6v6h8v22h30V78h40V60l6-4v-8h4v8l6 4v18h24c0-34 16-52 34-58v-8h3v-6h2v6h3v8c18 6 34 24 34 58h30V84h16v-6h10v6h18V96H400V120z'
-const NAME: Record<CardSeason, string> = { navidad: 'Navidad', semana_santa: 'Semana Santa', cumpleanos: 'El cumpleaños' }
+const NAME: Record<CardSeason, string> = { navidad: 'Navidad', semana_santa: 'Semana Santa', cumpleanos: 'El cumpleaños', carnaval: 'Carnaval', virgen_volcanes: 'La Virgen de los Volcanes' }
 /** Las ventanas encendidas y la guirnalda de la Navidad. */
 const WINDOWS = Array.from({ length: 14 }, (_, i) => ({ mb: [4, 18, 8, 28, 12, 2, 34, 22, 6, 16, 26, 10, 3, 14][i], d: 2 + ((i * 7) % 5) * 0.6 }))
 const BULBS = Array.from({ length: 12 }, (_, i) => {
@@ -295,14 +316,19 @@ function useFalling(canvasRef: React.RefObject<HTMLCanvasElement>, fx: Scene['fx
 export function SeasonCard({ route }: { route: Route }) {
   const dismissSeasonNote = useRouteStore((state) => state.dismissSeasonNote)
   const note = route.seasonNote
-  // (Tanda 10M: tres tarjetas —Navidad, Semana Santa y el cumpleaños—; una `season` de las de antes no saca ninguna.)
+  // (Tanda 10M: las tarjetas especiales; una `season` de las de antes no saca ninguna.)
   const season = cardSeasonOfNote(note)
   const open = season !== null && !route.seasonNoteDismissed
-  const scene = SCENES[season ?? 'navidad']
+  const dibujo = dibujoDe(note?.icon)
+  const lanzarote = DE_LANZAROTE[dibujo] ?? null
+  // (El dibujo de Roma es el de su tarjeta; un dibujo sin silueta —destino nuevo— usa el cielo de la Navidad.)
+  const scene = SCENES[dibujo === 'roma_semana_santa' ? 'semana_santa' : dibujo === 'roma_cumpleanos' ? 'cumpleanos' : 'navidad']
   const city = route.destination.split(',')[0].trim()
   const title = note?.title ?? (season === 'cumpleanos' ? `El cumpleaños de ${city}` : `${NAME[season ?? 'navidad']} en ${city}`)
+  const linea = note?.linea?.trim() || 'Hemos preparado tu viaje para estas fechas'
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useFalling(canvasRef, scene.fx, open)
+  // (Lanzarote lleva su lluvia dentro del dibujo; el generico, sin nada que caiga.)
+  useFalling(canvasRef, scene.fx, open && !lanzarote)
 
   useEffect(() => {
     if (!open) return
@@ -314,77 +340,93 @@ export function SeasonCard({ route }: { route: Route }) {
   }, [open, dismissSeasonNote])
 
   if (!open || !note || !season) return null
+  const roma = dibujo.startsWith('roma_')
+  const conCielo = lanzarote ? lanzarote.cielo : scene.sky
   return (
-    <div className="fixed inset-0 z-[85] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="season-card-title" data-tarjeta-especial={season}>
+    <div className="fixed inset-0 z-[85] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="season-card-title" data-tarjeta-especial={season} data-tarjeta-dibujo={dibujo}>
       <div className="trazo-notice-backdrop absolute inset-0" style={{ background: FONDO_DE_HOJA }} onClick={dismissSeasonNote} />
       <div className="trazo-notice-panel relative w-full max-w-[390px] overflow-hidden rounded-[30px] bg-[#FFFDF8] shadow-[0_30px_70px_-30px_rgba(40,25,5,.45)]">
         <CruzDeHoja onCerrar={dismissSeasonNote} oscura />
-        <div className="relative h-[300px]" style={{ background: scene.sky, containerType: 'inline-size' }}>
-          <div
-            className="absolute left-1/2 rounded-full"
-            style={{ top: scene.glowTop, width: scene.glowSize, height: scene.glowSize, marginLeft: -scene.glowSize / 2, background: scene.glow }}
-          />
-          {season === 'semana_santa' && (
-            <div className="absolute inset-x-0 top-0 h-14" aria-hidden="true">
-              {STARS.map((star, i) => (
-                <span key={i} className="season-card-glow absolute rounded-full bg-white" style={{ left: `${star.x}%`, top: star.y, width: 2, height: 2, boxShadow: '0 0 4px 1px rgba(255,255,255,.7)', animationDuration: `${star.d}s` }} />
-              ))}
-            </div>
-          )}
-          {season === 'navidad' && (
-            <svg viewBox="0 0 390 120" preserveAspectRatio="none" className="absolute bottom-[34px] left-[-2px] h-[120px] w-[calc(100%+4px)]" aria-hidden="true">
-              <path d={SKYLINE} fill={scene.skyline} />
-            </svg>
-          )}
-          {season === 'semana_santa' && <SkylineSanPedro fill={scene.skyline} />}
-          {season === 'cumpleanos' && <SkylineColiseo fill={scene.skyline} />}
-          <div className="absolute inset-x-0 bottom-0 h-10" style={{ background: `linear-gradient(180deg,${scene.skyline} 0%,#FFFDF8 100%)` }} />
-          {season === 'cumpleanos' && <Banderines />}
-          {season === 'navidad' && (
+        <div className="relative h-[330px] overflow-hidden" style={{ background: conCielo, containerType: 'inline-size' }}>
+          {lanzarote ? (
+            <svg viewBox="0 0 335 330" preserveAspectRatio="xMidYMin slice" className="escena-lanzarote absolute inset-0 h-full w-full" aria-hidden="true" data-escena-lanzarote={dibujo} dangerouslySetInnerHTML={{ __html: lanzarote.svg }} />
+          ) : (
             <>
-              <div className="absolute inset-x-0 bottom-[36px] flex h-[70px] items-end justify-around px-[18px] pb-3" aria-hidden="true">
-                {WINDOWS.map((w, i) => (
-                  <span
-                    key={i}
-                    className="season-card-glow"
-                    style={{ width: 3, height: 4, borderRadius: 1, background: 'oklch(0.86 0.13 80)', boxShadow: '0 0 6px oklch(0.86 0.13 80)', marginBottom: w.mb, animationDuration: `${w.d}s` }}
-                  />
-                ))}
-              </div>
-              <svg viewBox="0 0 390 40" preserveAspectRatio="none" className="absolute inset-x-0 top-[18px] h-10 w-full overflow-visible" aria-hidden="true">
-                <path d="M-10 4 Q 100 36 195 14 T 400 6" fill="none" stroke="rgba(255,240,210,.35)" strokeWidth="1" />
-              </svg>
-              <div className="absolute inset-x-0 top-3 h-10" aria-hidden="true">
-                {BULBS.map((b, i) => (
-                  <span
-                    key={i}
-                    className="season-card-glow absolute rounded-full"
-                    style={{ left: `${b.x}%`, top: b.y, width: 5, height: 5, background: 'oklch(0.88 0.12 80)', boxShadow: '0 0 10px 2px oklch(0.85 0.14 75 / .8)', animationDuration: `${b.d}s` }}
-                  />
-                ))}
-              </div>
+              <div
+                className="absolute left-1/2 rounded-full"
+                style={{ top: scene.glowTop + 30, width: scene.glowSize, height: scene.glowSize, marginLeft: -scene.glowSize / 2, background: scene.glow }}
+              />
+              {dibujo === 'roma_semana_santa' && (
+                <div className="absolute inset-x-0 top-0 h-14" aria-hidden="true">
+                  {STARS.map((star, i) => (
+                    <span key={i} className="season-card-glow absolute rounded-full bg-white" style={{ left: `${star.x}%`, top: star.y, width: 2, height: 2, boxShadow: '0 0 4px 1px rgba(255,255,255,.7)', animationDuration: `${star.d}s` }} />
+                  ))}
+                </div>
+              )}
+              {(dibujo === 'roma_navidad') && (
+                <svg viewBox="0 0 390 120" preserveAspectRatio="none" className="absolute bottom-[34px] left-[-2px] h-[120px] w-[calc(100%+4px)]" aria-hidden="true">
+                  <path d={SKYLINE} fill={scene.skyline} />
+                </svg>
+              )}
+              {dibujo === 'roma_semana_santa' && <SkylineSanPedro fill={scene.skyline} />}
+              {dibujo === 'roma_cumpleanos' && <SkylineColiseo fill={scene.skyline} />}
+              {roma && <div className="absolute inset-x-0 bottom-0 h-10" style={{ background: `linear-gradient(180deg,${scene.skyline} 0%,#FFFDF8 100%)` }} />}
+              {dibujo === 'roma_cumpleanos' && <Banderines />}
+              {dibujo === 'roma_navidad' && (
+                <>
+                  <div className="absolute inset-x-0 bottom-[36px] flex h-[70px] items-end justify-around px-[18px] pb-3" aria-hidden="true">
+                    {WINDOWS.map((w, i) => (
+                      <span
+                        key={i}
+                        className="season-card-glow"
+                        style={{ width: 3, height: 4, borderRadius: 1, background: 'oklch(0.86 0.13 80)', boxShadow: '0 0 6px oklch(0.86 0.13 80)', marginBottom: w.mb, animationDuration: `${w.d}s` }}
+                      />
+                    ))}
+                  </div>
+                  <svg viewBox="0 0 390 40" preserveAspectRatio="none" className="absolute inset-x-0 top-[18px] h-10 w-full overflow-visible" aria-hidden="true">
+                    <path d="M-10 4 Q 100 36 195 14 T 400 6" fill="none" stroke="rgba(255,240,210,.35)" strokeWidth="1" />
+                  </svg>
+                  <div className="absolute inset-x-0 top-3 h-10" aria-hidden="true">
+                    {BULBS.map((b, i) => (
+                      <span
+                        key={i}
+                        className="season-card-glow absolute rounded-full"
+                        style={{ left: `${b.x}%`, top: b.y, width: 5, height: 5, background: 'oklch(0.88 0.12 80)', boxShadow: '0 0 10px 2px oklch(0.85 0.14 75 / .8)', animationDuration: `${b.d}s` }}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+              <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-[1] h-full w-full" aria-hidden="true" />
             </>
           )}
-          <p data-titulo-fechas className="absolute inset-x-0 top-[58px] px-14 text-center font-mono text-[10.5px] font-medium uppercase leading-[14px] tracking-[.14em] [text-wrap:balance] max-[420px]:text-[10px] max-[420px]:tracking-[.08em]" style={{ color: scene.eyebrow }}>
-            Hemos preparado tu viaje para estas fechas
+          {lanzarote && <div className="absolute inset-x-0 bottom-0 h-[60px]" style={{ background: 'linear-gradient(180deg,rgba(255,253,248,0),#FFFDF8 80%)' }} />}
+          {/* (V113i) La línea de arriba y el título, SEPARADOS (la línea hasta 3 renglones en un móvil estrecho acaba en 94 px; el título empieza en 106) y por delante de todo lo que cae. */}
+          <p data-titulo-fechas data-tarjeta-linea className="absolute inset-x-0 top-[52px] z-[2] px-14 text-center font-mono text-[10.5px] font-medium uppercase leading-[14px] tracking-[.14em] [text-wrap:balance] max-[420px]:text-[10px] max-[420px]:tracking-[.08em]" style={{ color: lanzarote?.eyebrow ?? scene.eyebrow }}>
+            {linea}
           </p>
           {/* (V100c) El título siempre deja aire a los lados: nunca más ancho que la tarjeta menos 24 px por lado (0,42 em por letra, medido en Instrument Serif cursiva). */}
           <h2
             id="season-card-title"
             data-tarjeta-titulo
-            className="absolute inset-x-0 top-[92px] whitespace-nowrap text-center font-display italic leading-none"
-            style={{ fontSize: `min(${scene.titleSize}px, calc((100cqw - 48px) / ${(title.length * 0.42).toFixed(2)}))`, color: scene.title, textShadow: scene.titleShadow }}
+            className="absolute inset-x-0 top-[106px] z-[2] whitespace-nowrap text-center font-display italic leading-none"
+            style={{ fontSize: `min(${lanzarote?.titleSize ?? scene.titleSize - 6}px, calc((100cqw - 48px) / ${(title.length * 0.42).toFixed(2)}))`, color: scene.title, textShadow: scene.titleShadow ?? '0 2px 20px rgba(0,0,0,.35)' }}
           >
             {title}
           </h2>
         </div>
-        <div className="relative z-[2] flex flex-col gap-5 px-7 pb-[26px] pt-1.5">
+        <div className="relative z-[2] flex flex-col gap-4 px-7 pb-[26px] pt-1.5">
+          {/* (V113i) La rayita con la estrella de Design entre el dibujo y el texto. */}
+          <span className="flex items-center justify-center gap-2.5" aria-hidden="true">
+            <span className="h-px w-10" style={{ background: 'linear-gradient(90deg,transparent,#D9BC7C)' }} />
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#C99A3E" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg>
+            <span className="h-px w-10" style={{ background: 'linear-gradient(90deg,#D9BC7C,transparent)' }} />
+          </span>
           <p data-tarjeta-texto className="m-0 text-center text-[15px] leading-[1.6] text-[rgba(28,34,48,.72)] [text-wrap:pretty]">{note.text}</p>
           <button type="button" onClick={dismissSeasonNote} className="h-14 rounded-full btn-champan text-[16px] font-semibold transition-transform active:scale-[.98]" autoFocus>
             Entendido
           </button>
         </div>
-        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 z-[3] h-full w-full" aria-hidden="true" />
       </div>
     </div>
   )

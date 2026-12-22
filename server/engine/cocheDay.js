@@ -9,6 +9,8 @@ import { planDeLlegadaLL, planDeVueltaLL, CONSTANTES_LL } from '../../shared/rou
 import { sunsetFor } from '../../shared/routeEngine/sunset.js'
 import { diasDeRuta } from '../../shared/routeEngine/tripSkeleton.js'
 import { closedOnDay } from '../../shared/routeEngine/openingHours.js'
+import { dateNoticesFor } from './dateNotices.js'
+import { seasonNoteFor } from './seasonNote.js'
 
 export function esDestinoEnCoche(destData) {
   return destData?.destination_config?.medio === 'coche'
@@ -46,6 +48,27 @@ export function diasCoche(destData, destKey, { totalDays, dateRangeStartIso = nu
   const contentDays = diasDeRuta(totalDays)
   const { ll, vl } = planesLL(destData, datos, { startIso: dateRangeStartIso, contentDays, options })
   return repartoLL({ reparto: datos.listas.reparto, contentDays, startIso: dateRangeStartIso, experiences, ll, vuelta: vl }).ids
+}
+
+/**
+ * (V113i) Las fechas especiales y los cierres de un viaje en coche (la ventana que sale al abrir la ruta): UNA vez por viaje, con el día 1. Es lo mismo que hace el motor de ciudad
+ * (`dateNoticesFor`, `seasonNoteFor`) con lo que los días en coche saben: las paradas de cada día (para saber a qué día se ha pasado un sitio que cierra). Sin fechas, nada.
+ * Solo se calculan los días si algún lugar de nombre cierra de verdad en una de las fechas del viaje (la mayoría de los viajes, ninguno).
+ */
+function fechasEspeciales(destData, { totalDays, dateRangeStartIso, planDe, ids }) {
+  if (!dateRangeStartIso) return {}
+  const tripDates = Array.from({ length: Math.max(1, Math.floor(Number(totalDays) || 1)) }, (_, i) => sumaDias(dateRangeStartIso, i))
+  const places = destData.places ?? []
+  const cierraAlgo = places.some((place) => (place.level ?? 3) <= 2 && tripDates.some((iso) => closedOnDay(place, SEMANA[new Date(`${iso}T12:00:00Z`).getUTCDay()], iso)))
+  const days = tripDates.map((iso, i) => {
+    const id = ids[i]
+    const plan = cierraAlgo && id && id !== 'BLANCO' && id !== 'V' ? planDe(i + 1, iso, id) : null
+    return { dayNumber: i + 1, hours: { dateIso: iso, weekday: true }, schedule: { visits: (plan?.stops ?? []).filter((s) => s.place_name).map((s) => ({ place: { name: s.place_name } })) } }
+  })
+  const trip = { days, calendar: { hasDates: true } }
+  const date_notices = cierraAlgo || (destData.fechas_especiales?.fechas ?? []).length > 0 ? dateNoticesFor(destData, trip, { tripDates }) : []
+  const note = seasonNoteFor(destData, trip, { tripDates })
+  return { ...(note ? { season_note: note } : {}), ...(date_notices.length > 0 ? { date_notices } : {}) }
 }
 
 /** @returns el día, o null si el destino no tiene los datos (el motor sigue por el camino de siempre). */
@@ -129,5 +152,6 @@ export function buildCocheDay(destData, destKey, { totalDays, dayNumber, dateRan
     times_are_final: true,
     not_included: quitados.map((q) => ({ name: q.name, reason: 'Quitado para que el día quepa', suggestion: 'Añádelo desde EXPLORAR' })),
     ...resto,
+    ...(dayNumber === 1 ? fechasEspeciales(destData, { totalDays, dateRangeStartIso, ids, planDe: (n, iso, id) => (id === 'LL' && !ll ? null : planCocheDia({ ...base, dayNumber: n, dateIso: iso, dayId: id, ll: id === 'LL' ? ll : null, d3Vuelta: false })) }) : {}),
   }
 }
