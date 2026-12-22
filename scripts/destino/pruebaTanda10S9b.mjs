@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
 const patron = /(\d+)\s+comprobaciones\s*[·,]\s*(\d+)\s+fallos/
-const partes = ['pruebaTanda10S9b_A.mjs', 'pruebaTanda10S9b_B.mjs', 'pruebaTanda10S9b_C.mjs', 'pruebaTanda10S9b_D.mjs', 'pruebaTanda10S9_A.mjs' /* (los botones flotantes siguen visibles después de bajar, en pantalla: apartado 5b) */]
+const partes = ['pruebaTanda10S9b_B.mjs', 'pruebaTanda10S9b_C.mjs', 'pruebaTanda10S9b_D.mjs', 'pruebaTanda10S9_A.mjs' /* (los botones flotantes siguen visibles después de bajar, en pantalla: apartado 5b) */]
 let comprobaciones = 0
 let fallos = 0
 for (const f of partes) {

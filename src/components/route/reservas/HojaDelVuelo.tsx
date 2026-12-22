@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { useNombreDelDestino } from '../../../lib/nombreDelDestino'
 import { Icono } from '../../ui/Icono'
@@ -42,7 +42,7 @@ export interface LadoDeHoja {
   /** (10S5) Ya viene tocado (los datos se han leído de un billete y hay que guardarlos aunque el viajero no toque nada). */
   tocado?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
-  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { localizador: string; terminal: string; asiento: string; coche: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
+  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
 }
 export interface LadoGuardado {
   hora: string
@@ -58,6 +58,10 @@ export interface LadoGuardado {
   terminal: string
   asiento: string
   coche: string
+  /** (V113q) «Más datos»: hora de embarque, puerta o andén, equipaje. */
+  embarque: string | null
+  puerta: string
+  equipaje: string
   /** (V105a) Los demás vuelos de este lado (vacío = directo), en el orden en que se vuela y con «sale de» ya encadenado. */
   escalas: TramoDeEscala[]
   /** (V105a) De qué escala guardada viene cada uno (null = nuevo): para que su tarjeta de embarque no cambie de vuelo. */
@@ -111,6 +115,16 @@ function Casilla({ rotulo, valor, onChange, ejemplo, max = 60, dato, obligatoria
   )
 }
 
+/** (V113q, Design «Tu vuelo, con más datos») El título pequeño de cada sección: letra de máquina dorada y una línea fina que se desvanece. */
+function TituloDeSeccion({ children, datos }: { children: ReactNode; datos: string }) {
+  return (
+    <div className="mt-2 flex items-center gap-2.5" data-seccion={datos}>
+      <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' }}>{children}</span>
+      <span className="h-px flex-1" style={{ background: 'linear-gradient(90deg,rgba(181,138,46,.55),rgba(181,138,46,.1))' }} />
+    </div>
+  )
+}
+
 const HORA_DE_SERIE = { ida: '11:15', vuelta: '18:05' } as const
 
 function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClick?: () => void; children: ReactNode; dato?: Record<string, string> }) {
@@ -144,7 +158,10 @@ export function HojaDelVuelo({
   aviso,
   tarjeta,
   escalas,
+  masDatos = false,
 }: {
+  /** (V113q) Se abre «Más datos» y la hoja baja hasta ahí ([Escribir los datos] de un billete ya guardado). */
+  masDatos?: boolean
   /** (V105a) El vuelo con escala (Directo / Con escala). Sin esto (el invitado) la hoja no lo ofrece. */
   escalas?: EscalasDeHoja
   titulo?: string
@@ -171,10 +188,10 @@ export function HojaDelVuelo({
     // (V105a) Con escala guardada, el «sale de» y la otra hora guardados son de la escala: lo del «Directo» arranca con la ciudad de casa y sin hora.
     const conGuardada = (k: 'ida' | 'vuelta') => (escalas?.[k].length ?? 0) > 0
     // (10S9) Una hora que pone la app es un ejemplo en gris hasta que el viajero la elige: sin hora guardada, el borrador va VACÍO (`null`); el ejemplo (HORA_DE_SERIE) solo se pinta en gris.
-    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '' })
+    const parte = (k: 'ida' | 'vuelta') => ({ hora: (lados[k].hora ?? null) as string | null, punto: lados[k].punto, fecha: lados[k].fecha ?? lados[k].dias[0]?.iso ?? null, tocado: lados[k].tocado ?? false, codigo: lados[k].extras?.codigo ?? '', compania: lados[k].extras?.compania ?? '', otroPunto: (conGuardada(k) ? '' : lados[k].extras?.otroPunto) || lados[k].extras?.otroPuntoPorDefecto || '', otraHora: conGuardada(k) ? null : (lados[k].extras?.otraHora ?? null), localizador: lados[k].extras?.privados?.localizador ?? '', terminal: lados[k].extras?.privados?.terminal ?? '', asiento: lados[k].extras?.privados?.asiento ?? '', coche: lados[k].extras?.privados?.coche ?? '', embarque: lados[k].extras?.privados?.embarque ?? null, puerta: lados[k].extras?.privados?.puerta ?? '', equipaje: lados[k].extras?.privados?.equipaje ?? '' })
     return { ida: parte('ida'), vuelta: parte('vuelta') }
   })
-  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
+  const cambia = (k: 'ida' | 'vuelta', cambio: Partial<{ hora: string | null; punto: string | null; fecha: string | null; codigo: string; compania: string; otroPunto: string; otraHora: string | null; localizador: string; terminal: string; asiento: string; coche: string; embarque: string | null; puerta: string; equipaje: string }>) => setBorrador((previo) => ({ ...previo, [k]: { ...previo[k], ...cambio, tocado: previo[k].tocado || 'hora' in cambio || 'punto' in cambio || 'fecha' in cambio } }))
 
   const [con, setCon] = useState<{ ida: LadoCon; vuelta: LadoCon }>(() => {
     const de = (k: 'ida' | 'vuelta') => ladoConInicial(k === 'vuelta', escalas?.[k] ?? [], escalas?.casa ?? '', lados[k].extras?.otroPunto ?? '', lados[k].extras?.otraHora ?? null)
@@ -192,6 +209,13 @@ export function HojaDelVuelo({
     cambiaCon(k, { con: true, otros: c.otros.length ? c.otros : [nuevo] })
   }
 
+  const [masAbierto, setMasAbierto] = useState(() => masDatos || (['ida', 'vuelta'] as const).some((k) => { const x = borrador[k]; return Boolean(x.terminal || x.asiento || x.coche || x.localizador || x.embarque || x.puerta || x.equipaje) }))
+  const masRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!masDatos) return
+    const t = window.setTimeout(() => masRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)
+    return () => window.clearTimeout(t)
+  }, [masDatos])
   const l = lados[lado]
   const b = borrador[lado]
   // (10S9) Un lado cuenta como «puesto» (✓ en su pestaña y se guarda) cuando el viajero ha elegido su hora y ese lado ya estaba hecho o lo ha tocado (el invitado guarda siempre los dos lados). El ejemplo en gris no cuenta.
@@ -260,7 +284,7 @@ export function HojaDelVuelo({
   }
   const guardar = () => {
     if (!puedeGuardar) return
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje })
     onGuardar(salida('ida'), salida('vuelta'))
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
@@ -549,6 +573,58 @@ export function HojaDelVuelo({
       </div>
     </div>
   )
+  /* (V113q, Design A) «Vuelo directo» con «+ Añadir escala» a la derecha, discreto: al tocarlo sale el bloque de escala de siempre (con «Con escala» puesto); si se vuelve a «Directo», vuelve la fila fina. */
+  const filaDirecta = escalas && l.extras && !c.con && (
+    <div className="mt-4 flex h-[52px] items-center justify-between rounded-[18px] campo-marmol px-4" data-vuelo-tipo="directo">
+      <span style={{ font: "500 15px 'Geist'", color: '#1C2230' }}>{Nombre} directo</span>
+      <button type="button" onClick={() => ponerConEscala(lado)} data-vuelo-con="escala" className="zona-toque border-none bg-transparent p-0" style={{ font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>
+        + Añadir escala
+      </button>
+    </div>
+  )
+  /* (V113q, Design B y C) «Más datos · opcional», plegable: terminal (o coche), asiento, embarque (o andén), localizador y equipaje. Escribir es gratis: sin candados. */
+  const esVuelo = nombre === 'vuelo'
+  const conCocheMas = Boolean(l.extras?.conCoche)
+  const masDatosBloque = l.extras && (
+    <div ref={masRef} className="mt-2" data-mas-datos={masAbierto ? 'abierto' : 'cerrado'}>
+      <TituloDeSeccion datos="mas-datos">Más datos</TituloDeSeccion>
+      <div className="mt-3 rounded-[22px] p-3" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
+        <button type="button" onClick={() => setMasAbierto((a) => !a)} aria-expanded={masAbierto} data-mas-datos-boton className="zona-toque flex w-full items-center gap-3 border-none bg-transparent p-1 text-left">
+          {!masAbierto && (
+            <span aria-hidden="true" className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full" style={{ border: '1.5px solid rgba(181,138,46,.6)', color: '#8E6820' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+          )}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, asiento, embarque, localizador...' : conCocheMas ? 'Coche, asiento, andén, localizador...' : 'Asiento, andén, localizador...'}</span>}
+          </span>
+          <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+          </span>
+        </button>
+        {masAbierto && (
+          <div className="mt-3 flex flex-col gap-2.5" data-mas-datos-campos>
+            <div className="flex gap-2.5">
+              {conCocheMas ? <Casilla rotulo="Coche" valor={b.coche} onChange={(v) => cambia(lado, { coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} /> : esVuelo ? <Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} /> : null}
+              <Casilla rotulo="Asiento" valor={b.asiento} onChange={(v) => cambia(lado, { asiento: v })} ejemplo={esVuelo ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
+            </div>
+            <div className="flex gap-2.5">
+              {esVuelo ? (
+                <div className="min-w-0 flex-1" data-mas-datos-campo="embarque">
+                  <CampoDeHora valor={b.embarque} onChange={(h) => cambia(lado, { embarque: h })} titulo="Hora de embarque" etiqueta="Embarque" ejemplo="17:25" className={CAJA_HORA} datos="embarque" />
+                </div>
+              ) : (
+                <Casilla rotulo="Andén" valor={b.puerta} onChange={(v) => cambia(lado, { puerta: v })} ejemplo="Ej. 5" max={20} dato={{ 'data-mas-datos-campo': 'puerta' }} />
+              )}
+              <Casilla rotulo="Localizador" valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador' }} />
+            </div>
+            {esVuelo && <Casilla rotulo="Equipaje" valor={b.equipaje} onChange={(v) => cambia(lado, { equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />}
+          </div>
+        )}
+      </div>
+    </div>
+  )
   return (
     <HojaAbajo titleId="hoja-mi-vuelo" onClose={onClose} capa={110} pie={pie}>
       <CabeceraDeFormulario icono="avion" kicker="Llegada y vuelta" titulo={titulo} id="hoja-mi-vuelo" tamano={28} />
@@ -579,7 +655,7 @@ export function HojaDelVuelo({
           })}
         </div>
       )}
-      {tarjetaTipo}
+      {escalas && l.extras ? (c.con ? tarjetaTipo : filaDirecta) : null}
       {l.dias.length > 0 && (
         <div className="mt-5" data-mi-vuelo-dias>
           <span style={ESTILO_PREGUNTA}>{l.llega ? 'Día de llegada' : l.extras ? 'Día de vuelta' : 'Día de salida'}</span>
@@ -605,10 +681,12 @@ export function HojaDelVuelo({
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
           {escalas && nombre === 'vuelo' && (
             <>
+              <TituloDeSeccion datos="el-vuelo">El vuelo</TituloDeSeccion>
               {tituloDeLado(`${compania} y ${nombre}`, 'obligatoria')}
               {principalVuelo}
             </>
           )}
+          <TituloDeSeccion datos="salida-y-llegada">Salida y llegada</TituloDeSeccion>
           {lado === 'ida' ? (
             <>
               {bloqueOtroPunto}
@@ -673,7 +751,15 @@ export function HojaDelVuelo({
         </div>
         </>
       )}
-      {extra && <div className="mt-6 flex flex-col gap-5" data-mi-vuelo-extra>{extra}</div>}
+      {masDatosBloque}
+      {extra && (
+        <>
+          <div className="mt-6">
+            <TituloDeSeccion datos="precio">Precio</TituloDeSeccion>
+          </div>
+          <div className="mt-3 flex flex-col gap-5" data-mi-vuelo-extra>{extra}</div>
+        </>
+      )}
     </HojaAbajo>
   )
 }

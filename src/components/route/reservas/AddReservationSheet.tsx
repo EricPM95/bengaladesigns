@@ -107,6 +107,8 @@ export interface ReservationTarget {
   lectura?: DatosEntradaLeida | null
   /** (10S8 §4, E5) El lápiz del bloque de datos: la hoja «Datos de la entrada» (para quién, precio y, con documento, los datos leídos), sin el día ni la hora. */
   soloDatos?: boolean
+  /** (V113q) UNA sola hoja: [Escribir los datos] abre ESTA misma hoja con «Más datos» abierto y bajada hasta ahí (sustituye a `soloDatos`). */
+  masDatos?: boolean
 }
 
 /** Qué se mueve al meter una reserva grande (/api/reservation-plan). */
@@ -297,6 +299,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const [personas, setPersonas] = useState<string>(() => String(lectura?.personas ?? billeteDeAntes?.personas ?? ''))
   const [codigoDeEntrada, setCodigoDeEntrada] = useState<CodigoDelBillete | null>(() => (lectura?.codigo as CodigoDelBillete | null) ?? billeteDeAntes?.codigo ?? null)
   // (El localizador del billete es PRIVADO: va aparte del de la reserva, que viaja con la ruta compartida.)
+  const [masAbierta, setMasAbierta] = useState(Boolean(target.masDatos))
+  const masRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!target.masDatos) return
+    const t = window.setTimeout(() => masRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350)
+    return () => window.clearTimeout(t)
+  }, [target.masDatos])
   const [localizadorDeEntrada, setLocalizadorDeEntrada] = useState<string>(() => lectura?.localizador ?? billeteDeAntes?.localizador ?? '')
   const [horaLeida, setHoraLeida] = useState<string | null>(lectura?.hora ?? null)
   const [billeteTocado, setBilleteTocado] = useState(Boolean(lectura))
@@ -858,10 +867,17 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               )}
 
               {/* (10S7 §3, E1) [Añadir tu entrada]: desde el PDF, una foto o una captura la app lee el día, la hora, las personas y el localizador y guarda el código. Todo se puede cambiar a mano. */}
-              {!isExcursion && !igual && (billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
-                <div className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja>
+              {!isExcursion && !igual && (
+                <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos ? 'abierto' : 'cerrado'}>
+                  {/* (V113q) «Más datos · opcional», plegable (cerrado si está vacío; sin candados: escribir es gratis). */}
+                  <button type="button" onClick={() => setMasAbierta((a) => !a)} aria-expanded={masAbierta} data-mas-datos-boton className="zona-toque flex w-full items-center justify-between rounded-[18px] border-none px-4 py-3 text-left" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
+                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+                    <span aria-hidden="true" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierta ? 'rotate(180deg)' : undefined }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
                   {/* (10S9b §1) En «Datos de la entrada» (solo con pase, desde «o escribe los datos a mano») el localizador sale siempre, vacío y con su ejemplo en gris. */}
-                  {(billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
+                  {(masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
                     <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
                       <div className="flex gap-2">
                         <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>

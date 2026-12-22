@@ -12,7 +12,6 @@ import { conCodigo as docConCodigo, esParaVarios } from '../../../lib/entradasPo
 import { AddReservationSheet, type ReservationTarget } from './AddReservationSheet'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, nombresDeLasPersonas, type DocumentoDelBloque } from './DatosDeLaEntrada'
-import { LapizDeReserva } from './BotonesDeReserva'
 import { leerImporte } from '../../../lib/dinero'
 import { precioEnVista } from '../../../lib/moneda'
 import { idsIncluidos } from '../../../lib/reservasGrupo'
@@ -83,7 +82,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
         </span>
       )}
       {ampliado && reservation && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
-      {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, soloDatos: true })} onClose={() => setSubir(false)} />}
+      {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, masDatos: true })} onClose={() => setSubir(false)} />}
       {cadaUno && reservation && <HojaEntradasDeCadaUno reserva={reservation} tipo="entrada" año={anio} onClose={() => setCadaUno(false)} />}
       {hojaDeDia}
       {sheet && route && <AddReservationSheet route={route} target={sheet} onClose={() => setSheet(null)} />}
@@ -110,11 +109,6 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const datos = reservation && hayDatos ? (
     <div className="relative" data-seccion-datos="entrada" data-datos-ficha>
       <DatosDeLaEntrada datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, mia) : null} compro={compro} acceso={acceso} />
-      {mia && !cubiertaPorElDueno && (docs.length > 0 || localizador) && target && (
-        <span className="absolute -right-[7px] -top-[17px]">
-          <LapizDeReserva onClick={() => setSheet({ ...target, existing: reservation, soloDatos: true })} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" />
-        </span>
-      )}
     </div>
   ) : null
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.

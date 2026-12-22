@@ -145,13 +145,13 @@ async function parteDestino(lanza, aMano) {
     // Abrir la ficha desde el estado con reserva: se vuelve a la lista y se entra por el mapa de DÍAS no hace falta: la ficha se abre por la tarjeta del sitio en la ruta
     debe((await ev(`${B}.getState().datos?.entradas ? Object.keys(${B}.getState().datos.entradas).length : 0`)) === 1, `${NOM}·poner-en-reservas`, 'el documento nuevo está en el billete compartido')
 
-    /* ── Ficha sin documento: «+ Sube tu entrada»; subir desde un sitio lo ve el otro ── */
+    /* ── Ficha sin documento: «+ Añade tu entrada»; subir desde un sitio lo ve el otro ── */
     await abrirFicha()
     await ponerEntrada('ninguno')
     await a.esp(1400)
     const sd = await ev("(() => { const t = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"]'); return t ? { boton: t.querySelector('[data-ver-entrada]')?.innerText.trim(), bloque: Boolean(t.querySelector('[data-tu-entrada-codigo]')), iconoDoc: Boolean(t.querySelector('[data-icono-documento]')) } : null })()")
     // (V108c) Sin documento, arriba va el icono gris del QR (con «+» o candado): es la forma de entrada nueva.
-    debe(sd && /Sube tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
+    debe(sd && /Añade tu entrada/.test(sd.boton ?? '') && !sd.bloque && sd.iconoDoc, `${NOM}·ficha-sin-documento`, JSON.stringify(sd))
     await ponerDoc(QR_AZUL)
     await a.esp(1200)
     const conDoc = await hay('[data-ficha-panel] [data-tu-entrada-codigo] [data-billete-codigo-qr]')
@@ -159,7 +159,7 @@ async function parteDestino(lanza, aMano) {
     await quitarDoc()
     await a.esp(1000)
     debe(!(await hay('[data-ficha-panel] [data-tu-entrada-codigo]')), `${NOM}·sentido-borrar-a-ficha`, 'borrarlo desaparece de la ficha')
-    // [Sube tu entrada] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
+    // [Añade tu entrada] de la ficha abre la hoja de «añadir un documento» (la misma de RESERVAS)
     await ev("(() => { document.querySelector('[data-ficha-panel] [data-ver-entrada] button')?.click(); return true })()")
     await a.esp(900)
     const hoja = await ev("(() => { const d = [...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | '); return d })()")

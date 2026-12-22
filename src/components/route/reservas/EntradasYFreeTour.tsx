@@ -238,7 +238,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           soloVer={!mia}
           año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined}
           onLapizArriba={() => setTarget({ ...targetOf(item), existing: reserva })}
-          onLapizDatos={() => setTarget({ ...targetOf(item), existing: reserva, soloDatos: true })}
+          onLapizDatos={() => setTarget({ ...targetOf(item), existing: reserva, masDatos: true })}
           onLeida={(lectura) => preguntarDia(reserva, { fecha: lectura.fecha, hora: lectura.hora }, 'entrada', null, (existing, usar) => setTarget({ ...targetOf(item), existing, lectura: usar ? lectura : { ...lectura, fecha: null, hora: null } }))}
           onQuitar={quitar}
           claveDeAviso={reserva.id}

@@ -8,12 +8,11 @@ import type { TramoDeEscala } from '../../../lib/escalasYUnion'
 import { buscarVueloIgual, repartirTramos, type BloqueDeSubida } from '../../../lib/subirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { PuertaSubirReserva, type LecturaDeLaPuerta } from './PuertaSubirReserva'
-import { useBillete } from '../../../hooks/useBillete'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
-import { HojaDatosDelBillete } from './HojaDatosDelBillete'
+import { HojaVueloConGuardado } from './LlegadaYVuelta'
 
 /**
  * (V64 §1) EL FLUJO DE AÑADIR EL DOCUMENTO DE UN VUELO, TREN, BARCO O AUTOBÚS, una sola vez para RESERVAS (la tarjeta de la ida y de la vuelta) y HOY (el QR gris del billete):
@@ -128,8 +127,9 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
           onClose={() => setPuerta(null)}
         />
       )}
-      {revisando && <HojaDeLosDatos key={`${revisando.kind}-${cola.length}`} leg={legDe(revisando.kind)} leido={revisando.datos} escalas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
-      {escribiendo && <HojaDeLosDatos leg={legDe(escribiendo)} leido={null} onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
+      {/* (V113q) UNA sola hoja: «Tu vuelo». Con lo leído del documento sale como «Revisa los datos» ([Guardar]); con [Escribir los datos], la misma hoja bajada a «Más datos». */}
+      {revisando && <HojaVueloConGuardado key={`${revisando.kind}-${cola.length}`} route={route} ida={ida} vuelta={vuelta} ladoInicial={revisando.kind} leido={{ kind: revisando.kind, datos: revisando.datos }} escalasLeidas={revisando.escalas} paso={revisando.paso} onClose={() => setCola((c) => c.slice(1))} onCambioDeVuelo={onCambioDeVuelo} />}
+      {escribiendo && <HojaVueloConGuardado route={route} ida={ida} vuelta={vuelta} ladoInicial={escribiendo} masDatos onClose={() => setEscribiendo(null)} onCambioDeVuelo={onCambioDeVuelo} />}
     </>
   )
   return { pedirArchivo, abrirHoja: setHoja, abrirPuerta: setPuerta, escribir: setEscribiendo, nodos }
@@ -149,10 +149,3 @@ export function AnadirDocumentoDeHoy({ route, kind, mode }: { route: Route; kind
   }, [])
   return <>{flujo.nodos}</>
 }
-
-/** La hoja «Revisa los datos» (con `leido`) o «Datos del vuelo» (vacía): lee el billete guardado de esa mitad (el móvil, 0 KB de red) y se lo pasa a la hoja. */
-function HojaDeLosDatos({ leg, leido, onClose, onCambioDeVuelo, escalas = null, paso = null }: { leg: ReturnType<typeof legOf>; leido: DatosBilleteLeido | null; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; escalas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null }) {
-  const { billete } = useBillete(leg.kind, leg.time)
-  return <HojaDatosDelBillete leg={leg} billete={billete} leido={leido} onClose={onClose} onCambioDeVuelo={onCambioDeVuelo} escalas={escalas} paso={paso} />
-}
-

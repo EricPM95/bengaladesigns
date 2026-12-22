@@ -189,7 +189,7 @@ try {
   // — E1: la entrada reservada sin billete —
   let f1 = await fila()
   // antes → ahora → decisión de Eric (10S8, 31-oct): E1 con «Desde el PDF…» → sin esa línea (Design no la lleva).
-  debe(f1 && f1.estado === 'sin-billete' && f1.anadir === 'Sube tu entrada' && f1.ayuda === null, 'E1', `la entrada sin billete lleva [+ Sube tu entrada] (V45: de borde), sin línea de ayuda (${JSON.stringify(f1)})`)
+  debe(f1 && f1.estado === 'sin-billete' && f1.anadir === 'Añade tu entrada' && f1.ayuda === null, 'E1', `la entrada sin billete lleva [+ Añade tu entrada] (V45: de borde), sin línea de ayuda (${JSON.stringify(f1)})`)
   // antes → ahora → decisión de Eric (10S8, 31-oct): sin billete la tarjeta lleva los dos lápices y la papelera, y ningún botón del código.
   debe(f1 && !f1.botonesTarjeta.includes('CODIGO') && f1.botonesTarjeta.length === 2 /* (10S9b) antes → ahora → decisión de Eric (10S9, 1-nov): sin documento un solo lápiz arriba; los botones son «entrada-arriba» y «entrada», ya no 3 */, 'L2', `sin billete, la tarjeta no lleva código (${JSON.stringify(f1?.botonesTarjeta)})`)
   await ev(`document.querySelector('[data-entrada-fila="' + ${JSON.stringify(NOMBRE)} + '"]')?.scrollIntoView({ block: 'center' }); true`)

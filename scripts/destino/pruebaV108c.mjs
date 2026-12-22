@@ -32,7 +32,7 @@ function partePura() {
   debe(/data-tu-entrada-matriz/.test(c) && /data-tu-entrada-muesca/.test(c) && /data-tu-nombre/.test(c), 'forma', 'TuEntrada tiene matriz, muesca y nombre en grande (V108d: sin barras de adorno)')
   debe(!/M5 12\.5l4\.5 4\.5L19 7/.test(c) && !/Cambiar hora<|>Cambiar hora/.test(c.replace(/\/\*[\s\S]*?\*\//g, '')), 'sin-viejo', 'ya no está el círculo verde con ✓ ni [Cambiar hora]')
   const u = leer(rs + 'useVerEntrada.tsx')
-  debe(!/con el Pase/.test(u) && /'Sube tu entrada'/.test(u), 'texto-boton', 'el botón dice solo «Sube tu entrada» (V108d: el mismo de RESERVAS)')
+  debe(!/con el Pase/.test(u) && /'Añade tu entrada'/.test(u), 'texto-boton', 'el botón dice solo «Añade tu entrada» (V108d: el mismo de RESERVAS)')
   debe(/IconoDeDocumento hay=\{false\}/.test(c) && /LapizDeReserva/.test(c), 'iconos', 'arriba: el icono del QR (también sin documento) y el lápiz, las piezas de siempre')
   debe(/TuEntrada/.test(leer(rs + 'FreeTourEnEntradas.tsx')) && /fechaDeLaReserva/.test(leer(rs + 'FreeTourEnEntradas.tsx')), 'free-tour', 'el Free Tour usa la misma tarjeta')
 }
@@ -159,7 +159,7 @@ async function parteDestino(lanza, aMano) {
     if (docs === 'ninguno') {
       debe(f.icono === 'falta' && (pase === 'gratis' ? f.iconoCandado && !f.iconoMas : f.iconoMas && !f.iconoCandado), `${etiqueta}·icono-qr`, `icono ${f.icono}; candado ${f.iconoCandado}; + ${f.iconoMas}`)
       debe(f.iconoR.r <= f.ancho - ANCHO_PESTANA, `${etiqueta}·icono-fuera-de-la-pestana`, JSON.stringify(f.iconoR))
-      debe(f.boton === 'Sube tu entrada' && f.botonCandado === (pase === 'gratis'), `${etiqueta}·boton`, `«${f.boton}» candado ${f.botonCandado}`)
+      debe(f.boton === 'Añade tu entrada' && f.botonCandado === (pase === 'gratis'), `${etiqueta}·boton`, `«${f.boton}» candado ${f.botonCandado}`)
       debe(f.botonAlto <= 52 && f.textoBotonAlto > 0 && f.textoBotonAlto < 24, `${etiqueta}·una-linea`, `botón ${f.botonAlto}px de alto; texto ${f.textoBotonAlto}px`)
       debe(f.botonR.r <= f.ancho - ANCHO_PESTANA && f.botonR.l >= f.tarjetaR.l, `${etiqueta}·boton-fuera-de-la-pestana`, `botón ${f.botonR.l}-${f.botonR.r}; la pestaña empieza en ${f.ancho - ANCHO_PESTANA}`)
       debe(!f.bloque, `${etiqueta}·sin-bloque`, 'sin documento no hay bloque del código')
@@ -193,7 +193,7 @@ async function parteDestino(lanza, aMano) {
       await mirar(`con-pase-sin-subir-${con}p`, { pase: 'completa', docs: 'ninguno', con })
       await foto(`con_pase_sin_subir_${con}_persona${con > 1 ? 's' : ''}`)
       if (con === 1) {
-        // [Sube tu entrada] abre la hoja de subir (la de siempre)
+        // [Añade tu entrada] abre la hoja de subir (la de siempre)
         await ev("(() => { document.querySelector('[data-ficha-panel] [data-ver-entrada] button')?.click(); return true })()")
         await a.esp(900)
         const hoja = await ev("[...document.querySelectorAll('[role=dialog]')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')")

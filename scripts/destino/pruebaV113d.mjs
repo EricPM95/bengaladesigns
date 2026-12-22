@@ -169,7 +169,7 @@ async function parteDestino(lanza, aMano, pases) {
         await pulsar(`${F} [data-fila-despliega]`)
         debe(await hay(`${F} [data-datos-ficha]`), `${NOM}-${P}-ficha-${Q}-abre-datos`, 'abierta: los datos de la entrada')
         if (conQr) debe(await hay(`${F} [data-bloque-codigo]`), `${NOM}-${P}-ficha-${Q}-codigo`, 'con QR: el bloque del código')
-        else debe(await hay(`${F} [data-ver-entrada] button`), `${NOM}-${P}-ficha-${Q}-boton`, 'sin QR: [Sube tu entrada]')
+        else debe(await hay(`${F} [data-ver-entrada] button`), `${NOM}-${P}-ficha-${Q}-boton`, 'sin QR: [Añade tu entrada]')
         await foto(`${P}_ficha_${Q}_abierta`)
         await foto(`${P}_ficha_${Q}_cerrada`, 360)
         await clicSel('[data-flecha-volver="ficha"]')

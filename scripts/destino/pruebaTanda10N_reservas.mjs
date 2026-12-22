@@ -348,7 +348,7 @@ try {
   debe(propias.dueno === nReservasDueno, 'misma_hora', 'y NO entra en las reservas del dueño (el viaje sigue con las mismas)')
   await abrirColiseo()
   const lineaLuis = await a.evaluar(`document.querySelector('[data-entrada-fila*="Coliseo"]')?.textContent ?? null`)
-  debe(lineaLuis && /Sube tu entrada/.test(lineaLuis) && !/Eric la ha reservado/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con Cambiar (${lineaLuis})`)
+  debe(lineaLuis && /Añade tu entrada/.test(lineaLuis) && !/Eric la ha reservado/.test(lineaLuis), 'misma_hora', `Luis ve ahora SU entrada del Coliseo como reservada, con Cambiar (${lineaLuis})`)
   await a.captura(path.join(SALIDA, '10n_reservas_invitado_la_suya.jpg'))
   const etiquetaLuis2 = await (async () => { await irA(a, 'days'); return etiquetaDeLaParada(a) })()
   debe(etiquetaLuis2 === 'tengo', 'dias', `con la suya comprada, Luis pasa a ver el botón verde con ✓ (${etiquetaLuis2})`)

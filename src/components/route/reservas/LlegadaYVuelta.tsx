@@ -28,7 +28,6 @@ import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/bille
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { ladoDesdeBillete } from '../../../lib/billeteAplicar'
 import { etiquetaDeCiudadConEstacion, etiquetaDeCiudadConPunto, ejemploDeCiudadConAeropuerto, ejemploDeCiudadConEstacionEjemplo } from '../../../lib/aeropuertosCiudad'
-import { HojaDatosDelBillete } from './HojaDatosDelBillete'
 import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillete } from './TarjetaBillete'
 import { LapizDeReserva } from './BotonesDeReserva'
 import { useFlujoDelBillete } from './FlujoDelBillete'
@@ -36,8 +35,9 @@ import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { CajaDeDato } from './PiezasDesignReservas'
 import { BuscarVuelos } from './BuscarVuelos'
 import { HojaPrecio } from './HojaPrecio'
-import { quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
-import { claveDeEscala, escalasDe, etiquetaDeUnion, unidasA, type SitioDeLlegada } from '../../../lib/escalasYUnion'
+import { ponerAvisoDeDocumento, quitarAvisoDeDocumento, useAvisoDeDocumento } from '../../../lib/avisoDeDocumento'
+import { fechaEnProsa } from '../../../lib/nombreDeDia'
+import { claveDeEscala, escalasDe, etiquetaDeUnion, unidasA, type SitioDeLlegada, type TramoDeEscala } from '../../../lib/escalasYUnion'
 import type { Reservation } from '../../../lib/bookings'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { useReservasParaMi } from '../../../hooks/useEntradasDelGrupo'
@@ -63,7 +63,16 @@ export function HojaVueloDelAdmin({
   onGuardar,
   leido = null,
   onCambiarArchivo,
+  masDatos = false,
+  escalasLeidas = null,
+  paso = null,
 }: {
+  /** (V113q) [Escribir los datos]: la misma hoja, bajada a «Más datos» y con el bloque abierto. */
+  masDatos?: boolean
+  /** (V113q) Las escalas que trae el documento de esa mitad: se guardan al pulsar [Guardar]. */
+  escalasLeidas?: TramoDeEscala[] | null
+  /** (V113q) «Ida · 1 de 2»: el documento trae la ida y la vuelta y se revisan una tras otra. */
+  paso?: { n: number; de: number } | null
   route: Route
   ida: LegState
   vuelta: LegState
@@ -102,11 +111,12 @@ export function HojaVueloDelAdmin({
   const lado = (leg: LegState): LadoDeHoja => {
     const l = leido && leido.kind === leg.kind ? ladoDesdeBillete(leg, leido.datos, ciudadFuera) : null
     const b = billeteDeLa(leg)
+    const distinta = Boolean(l && leido && fechaDeDocumento(leg, leido.datos) && leg.dateIso && fechaDeDocumento(leg, leido.datos) !== leg.dateIso)
     const otroPuntoEjemplo = leg.mode === 'avion' ? ejemploDeCiudadConAeropuerto(ciudadFuera) : leg.mode === 'tren' ? ejemploDeCiudadConEstacionEjemplo(ciudadFuera) : ''
     return {
     activo: leg.mode !== 'coche',
     tocado: Boolean(l),
-    hora: l?.hora ?? leg.time,
+    hora: (distinta ? null : l?.hora) ?? leg.time,
     punto: l?.punto ?? (leg.point ? puntoCorto(leg.point) : null),
     fecha: leg.dateIso,
     hecho: leg.done && leg.mode !== 'coche',
@@ -128,8 +138,8 @@ export function HojaVueloDelAdmin({
       // (10S6) Con varios aeropuertos (o estaciones) la casilla va VACÍA con un ejemplo en gris («Londres (Heathrow)»); con uno solo, rellena como siempre.
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
-      otraHora: l?.otraHora ?? leg.otraHora,
-      privados: { localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '' },
+      otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
+      privados: { localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: b?.embarque ?? null, puerta: b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
       icono: iconoDeMedio(leg.mode),
     },
@@ -139,13 +149,15 @@ export function HojaVueloDelAdmin({
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
     <HojaDelVuelo
-      titulo={`Tu ${noun}`}
-      textoGuardar={`Guardar el ${noun}`}
+      titulo={leido ? 'Revisa los datos' : `Tu ${noun}`}
+      textoGuardar={leido ? 'Guardar' : `Guardar el ${noun}`}
+      masDatos={masDatos}
       datos="admin"
       lados={{ ida: lado(ida), vuelta: lado(vuelta) }}
       aviso={
         leido ? (
           <p className="mt-3 rounded-[14px] px-3.5 py-2.5 text-[13px] leading-[1.35]" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.35)', color: INK }} data-billete-leido={leidoAlgo ? 'si' : 'no'}>
+            {paso ? <span className="mb-1 block text-text/55" data-revisa-paso style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>{leido.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {paso.n} de {paso.de}{escalasLeidas && escalasLeidas.length > 0 ? ` · con ${escalasLeidas.length === 1 ? 'una escala' : `${escalasLeidas.length} escalas`}` : ''}</span> : null}
             {leidoAlgo ? 'Hemos leído tu billete. Revisa los datos, cámbialos si hace falta y guarda.' : 'No hemos podido leer los datos de este archivo. Ponlos a mano: el código se guarda igual si lo hemos encontrado.'}
           </p>
         ) : undefined
@@ -170,7 +182,7 @@ export function HojaVueloDelAdmin({
         </div>
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
-      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: escalasDe(route, 'arrival'), vuelta: escalasDe(route, 'departure') }}
+      escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: leido?.kind === 'arrival' && escalasLeidas ? escalasLeidas : escalasDe(route, 'arrival'), vuelta: leido?.kind === 'departure' && escalasLeidas ? escalasLeidas : escalasDe(route, 'departure') }}
       extra={dinero.bloque('vuelo')}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
@@ -206,18 +218,27 @@ export function HojaVueloDelAdmin({
           const previo = billeteDeLa(leg)
           const codigo = nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
           const limpio = (t: string) => t.trim() || null
-          if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || codigo) {
+          if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || codigo) {
             ponerBillete(tripId, leg.kind, {
               horaRoma: g.hora,
               localizador: limpio(g.localizador),
               terminal: limpio(g.terminal),
               asiento: limpio(g.asiento),
               coche: limpio(g.coche),
+              embarque: limpio(g.embarque ?? ''),
+              puerta: limpio(g.puerta),
+              equipaje: limpio(g.equipaje),
               codigo,
               codigoFuera: nuevo ? ladoDesdeBillete(leg, nuevo, ciudadFuera).codigoFuera : (previo?.codigoFuera ?? null),
               dueno: yoId,
             })
           } else if (previo) quitarBillete(tripId, leg.kind)
+          // (V45 §6, V64 §2) Un documento de otro día: la línea naranja dentro de la tarjeta (con [Es correcta] y [Cambiar]); si cuadra, se quita la que hubiera.
+          if (nuevo) {
+            const fechaDoc = fechaDeDocumento(leg, nuevo)
+            if (fechaDoc && leg.dateIso && fechaDoc !== leg.dateIso) ponerAvisoDeDocumento(tripId, leg.kind, `${leg.mode === 'avion' ? 'Esta tarjeta de embarque' : 'Este billete'} es del ${fechaEnProsa(fechaDoc)} y tu ${noun} es el ${fechaEnProsa(leg.dateIso)}. Si no es la buena, súbela otra vez o cambia los datos a mano.`)
+            else quitarAvisoDeDocumento(tripId, leg.kind)
+          }
         }
         const total = dinero.precio.importe
         setLegPrecio(principal.kind, total)
@@ -235,6 +256,11 @@ export function HojaVueloDelAdmin({
       }}
     />
   )
+}
+
+/** (V113q) El día que trae el documento (el de llegada en la ida; el de salida en la vuelta): si no es el del vuelo, las horas no se tocan y la tarjeta lleva la línea naranja. */
+function fechaDeDocumento(leg: LegState, d: DatosBilleteLeido): string | null {
+  return leg.kind === 'arrival' ? (d.fechaLlegada ?? d.fecha ?? null) : (d.fecha ?? null)
 }
 
 /** (V105a) Los billetes de las escalas van por su posición (`escala:arrival:0`): al añadir, quitar u ordenar vuelos, cada billete se va con el suyo. Los de vuelos quitados, fuera. Solo el móvil y la fila privada de siempre. */
@@ -263,11 +289,10 @@ function hoyIso(): string {
  * el código en pequeño con «Toca para ampliar» (a pantalla completa en blanco) o, si aún no hay, [Añadir tarjeta de embarque] / [Añadir tu billete]. B2c: con la Ida ya pasada, se queda en una línea con la llegada
  * («Jueves 26 · 11:25 · Fiumicino») y al tocarla se abre.
  */
-function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo, precio }: { precio?: FilaFina | null; rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onEscribir, rotulo, precio }: { /** (V113q) [Escribir los datos]: abre la hoja «Tu vuelo» bajada a «Más datos». */ onEscribir: (kind: LegKind) => void; onCambioDeVuelo?: EnCambioDeVuelo; precio?: FilaFina | null; rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void }) {
   const esIda = leg.kind === 'arrival'
   const { billete } = useBillete(leg.kind, leg.time)
   const [ampliado, setAmpliado] = useState(false)
-  const [datosAbiertos, setDatosAbiertos] = useState(false)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
   const tripIdAviso = useSyncStore((s) => s.activeTripId)
   const avisoDeFecha = useAvisoDeDocumento(tripIdAviso, leg.kind)
@@ -290,9 +315,8 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => setDatosAbiertos(true)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} />
       )}
-      {datosAbiertos && <HojaDatosDelBillete leg={leg} billete={billete} onClose={() => setDatosAbiertos(false)} onCambioDeVuelo={onCambioDeVuelo} />}
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
       )}
@@ -301,11 +325,11 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
 }
 
 /** Una mitad en la tarjeta guardada: con billete (avión, tren, autobús, barco), o la línea de coche, o «Falta la ida». */
-export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo, precio }: { /** (V113p) La fila del precio, solo en la mitad que lo lleva. */ precio?: FilaFina | null; /** (V76) «IDA · 2 DE 2» cuando el vuelo tiene escalas. */ rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onEscribir, rotulo, precio }: { /** (V113q) [Escribir los datos]. */ onEscribir: (kind: LegKind) => void; onCambioDeVuelo?: EnCambioDeVuelo; /** (V113p) La fila del precio, solo en la mitad que lo lleva. */ precio?: FilaFina | null; /** (V76) «IDA · 2 DE 2» cuando el vuelo tiene escalas. */ rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void }) {
   const esIda = leg.kind === 'arrival'
   const fecha = leg.dateIso ? capitalizar(fechaLarga(leg.dateIso)) : `Día ${leg.dayNumber}`
   const coche = leg.mode === 'coche'
-  if (leg.done && !coche) return <MitadConBillete precio={precio} rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
+  if (leg.done && !coche) return <MitadConBillete precio={precio} rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onEscribir={onEscribir} />
   return (
     <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3">
       {/* (V111b, Design A) El billete en blanco: el talón con el día y «+ Falta añadir la vuelta» (nunca prohíbe: abre la hoja del vuelo). */}
@@ -379,6 +403,12 @@ export function LlegadaYVuelta({
   const g = useEntradasDelGrupo()
   // La hoja del vuelo: la ida y la vuelta juntas y UN solo botón «Guardar el vuelo». `vueloAbierto` es la pestaña con la que se abre.
   const [vueloAbierto, setVueloAbierto] = useState<LegKind | null>(null)
+  // (V113q) [Escribir los datos]: la misma hoja, bajada a «Más datos» y con el bloque abierto.
+  const [masDatos, setMasDatos] = useState(false)
+  const abrirEscribir = (kind: LegKind) => {
+    setMasDatos(true)
+    setVueloAbierto(kind)
+  }
   // (V64 §1) Añadir el billete: la hoja pequeña (subir o escribir), la lectura del archivo y «Revisa los datos» viven en `useFlujoDelBillete` (los mismos de HOY).
   // La hoja pequeña del precio.
   const [precioAbierto, setPrecioAbierto] = useState(false)
@@ -450,8 +480,8 @@ export function LlegadaYVuelta({
   // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
-    if (escalas.length === 0) return <MitadGuardada precio={leg.kind === kindDelPrecio ? filaDelPrecio : null} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onCambioDeVuelo={onCambioDeVuelo} />
-    return <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={() => pedirArchivo(leg.kind)} onCambioDeVuelo={onCambioDeVuelo} />
+    if (escalas.length === 0) return <MitadGuardada precio={leg.kind === kindDelPrecio ? filaDelPrecio : null} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onEscribir={abrirEscribir} />
+    return <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={() => pedirArchivo(leg.kind)} onEscribir={() => abrirEscribir(leg.kind)} />
   }
   // (V113p) El PRECIO va como la última fila de la lista fina del primer billete que se pueda abrir (sin escalas); si no hay ninguno, la caja de siempre debajo.
   const kindDelPrecio: LegKind | null = ([ida, vuelta] as const).find((l) => l.done && l.mode !== 'coche' && escalasDe(route, l.kind).length === 0)?.kind ?? null
@@ -550,18 +580,47 @@ export function LlegadaYVuelta({
           ida={ida}
           vuelta={vuelta}
           ladoInicial={vueloAbierto}
+          masDatos={masDatos}
           onCambiarArchivo={flujo.abrirHoja}
           onClose={() => {
             setVueloAbierto(null)
+            setMasDatos(false)
           }}
           onGuardar={(cambios, cambiosDeVuelo) => {
             guardarVueloDelAdmin(cambios)
             setVueloAbierto(null)
+            setMasDatos(false)
             onMitad(undefined)
             for (const cambio of cambiosDeVuelo) onCambioDeVuelo(cambio)
           }}
         />
       )}
     </>
+  )
+}
+
+/**
+ * (V113q) LA HOJA «TU VUELO» CON SU GUARDADO: la misma hoja para dar de alta, cambiar, escribir los datos («Más datos» abierto y bajada) y revisar lo leído de un documento («Revisa los datos»). La usan RESERVAS y el flujo de añadir el documento (también desde HOY).
+ */
+export function HojaVueloConGuardado({ route, ida, vuelta, ladoInicial, onClose, onCambioDeVuelo, onCambiarArchivo, leido = null, escalasLeidas = null, paso = null, masDatos = false }: { route: Route; ida: LegState; vuelta: LegState; ladoInicial: LegKind; onClose: () => void; onCambioDeVuelo?: EnCambioDeVuelo; onCambiarArchivo?: (kind: LegKind) => void; leido?: { kind: LegKind; datos: DatosBilleteLeido } | null; escalasLeidas?: TramoDeEscala[] | null; paso?: { n: number; de: number } | null; masDatos?: boolean }) {
+  const guardarVueloDelAdmin = useRouteStore((state) => state.guardarVueloDelAdmin)
+  return (
+    <HojaVueloDelAdmin
+      route={route}
+      ida={ida}
+      vuelta={vuelta}
+      ladoInicial={ladoInicial}
+      leido={leido}
+      escalasLeidas={escalasLeidas}
+      paso={paso}
+      masDatos={masDatos}
+      onCambiarArchivo={onCambiarArchivo}
+      onClose={onClose}
+      onGuardar={(cambios, cambiosDeVuelo) => {
+        guardarVueloDelAdmin(cambios)
+        onClose()
+        for (const cambio of cambiosDeVuelo) onCambioDeVuelo?.(cambio)
+      }}
+    />
   )
 }

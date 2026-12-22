@@ -56,12 +56,12 @@ console.log('1. El servidor y lo escrito (sin navegador)')
   const excursion = leer('src/components/route/reservas/ExcursionConBillete.tsx')
   const billete = leer('src/components/route/reservas/TarjetaBillete.tsx')
   const aloj = leer('src/components/route/reservas/ReservaDelAlojamiento.tsx')
-  debe(/Sube tu entrada/.test(entrada) && /Sube tu reserva/.test(excursion) && /Añade tu tarjeta de embarque/.test(billete) && /Añade tu reserva/.test(aloj), 'patron', 'los cuatro botones de borde: «+ Sube tu entrada», «+ Sube tu reserva», «+ Añade tu tarjeta de embarque», «+ Añade tu reserva»')
+  debe(/Añade tu entrada/.test(entrada) && /Añade tu entrada/.test(excursion) && /Añade tu tarjeta de embarque/.test(billete) && /Añade tu reserva/.test(aloj), 'patron', 'los cuatro botones de borde: «+ Añade tu entrada», «+ Añade tu entrada», «+ Añade tu tarjeta de embarque», «+ Añade tu reserva»')
   debe(/IconoDeDocumento/.test(entrada) && /IconoDeDocumento/.test(excursion) && /IconoDeDocumento/.test(billete) && /IconoDeDocumento/.test(leer('src/components/route/reservas/AlojamientoReservas.tsx')), 'patron', 'el icono junto al lápiz en vuelo, alojamiento, entrada y excursión')
   const llegada = sinComentarios(leer('src/components/route/reservas/LlegadaYVuelta.tsx'))
   debe(/Falta añadir la vuelta/.test(llegada) && /Falta añadir la ida/.test(llegada), 'vuelo', '«Falta añadir la vuelta»')
-  // (V64) El aviso de fecha del vuelo lo pone la hoja de datos del billete (`HojaDatosDelBillete`), no la pantalla de Llegada y vuelta.
-  const hojaBillete = sinComentarios(leer('src/components/route/reservas/HojaDatosDelBillete.tsx'))
+  // (V64) El aviso de fecha del vuelo lo pone la hoja del vuelo (V113q: `HojaVueloDelAdmin`, ya sin hoja de datos aparte), no la pantalla de Llegada y vuelta.
+  const hojaBillete = sinComentarios(leer('src/components/route/reservas/LlegadaYVuelta.tsx'))
   debe(/ponerAvisoDeDocumento\(/.test(hojaBillete) && !/tipo: 'fecha'/.test(llegada) && !/tipo: 'fecha'/.test(hojaBillete), 'avisos', 'el error de fecha va dentro de la tarjeta, no en una ventana')
   const alojR = sinComentarios(leer('src/components/route/reservas/AlojamientoReservas.tsx'))
   debe(/resumenVerde = Boolean\(hotel\) && Boolean\(lineaFechas\)/.test(alojR), 'aloj', '«Listo» con el hotel y las fechas, haya documento o no')
@@ -185,7 +185,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
     })
 
     await sec(async () => {
-      // Entradas: la tarjeta guardada con el QR gris y «+ Sube tu entrada»; el contador sube al GUARDAR
+      // Entradas: la tarjeta guardada con el QR gris y «+ Añade tu entrada»; el contador sube al GUARDAR
       await abrirBloque('entradas')
       const antes = await txt('[data-blk="entradas"] [data-estado]')
       const base = await R(`const r = route(); const d = r.days.filter((x) => !x.isReturnLeg && B.dateOfDay(r, x))[1] ?? r.days[0]; const s = d.stops.find((p) => !p.isFreeTour && !p.isNightExperience && !p.passThrough && !p.isBreak && p.name); return { dateIso: B.dateOfDay(r, d), nombre: s.name }`)
@@ -199,7 +199,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await ev("document.querySelectorAll('[data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
       await a.esp(500)
       const e = await ev(`(() => { const f = document.querySelector('[data-entrada-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
-      debe(e && e.icono === 'falta' && /Sube tu entrada/.test(e.boton ?? ''), 'entrada', `la entrada guardada: QR gris con «+» y «+ Sube tu entrada» (${JSON.stringify(e)})`)
+      debe(e && e.icono === 'falta' && /Añade tu entrada/.test(e.boton ?? ''), 'entrada', `la entrada guardada: QR gris con «+» y «+ Añade tu entrada» (${JSON.stringify(e)})`)
       await a.captura(png('v45_entrada'))
     })
 
@@ -212,7 +212,7 @@ const GENTE1 = [{ id: 'p-eric', nombre: 'Eric', foto: null, esAdmin: true, permi
       await ev("document.querySelectorAll('[data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
       await a.esp(500)
       const x = await ev(`(() => { const f = document.querySelector('[data-excursion-fila]'); return f ? { icono: f.querySelector('[data-icono-documento]')?.getAttribute('data-icono-documento') ?? null, boton: f.querySelector('[data-billete-anadir]')?.innerText.replace(/\\s+/g, ' ').trim() ?? null } : null })()`)
-      debe(x && x.icono === 'falta' && /Sube tu reserva/.test(x.boton ?? ''), 'excursion', `la excursión guardada: icono gris con «+» y «+ Sube tu reserva» (${JSON.stringify(x)})`)
+      debe(x && x.icono === 'falta' && /Añade tu entrada/.test(x.boton ?? ''), 'excursion', `la excursión guardada: icono gris con «+» y «+ Añade tu entrada» (${JSON.stringify(x)})`)
       await a.captura(png('v45_excursion'))
     })
 

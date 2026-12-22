@@ -22,7 +22,6 @@ import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { cajasDelBillete, CodigoPantallaCompleta } from './TarjetaBillete'
-import { HojaDatosDelBillete } from './HojaDatosDelBillete'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 
 /**
@@ -32,7 +31,7 @@ import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
  */
 const HORAS = "400 40px/1 'Instrument Serif',serif"
 
-export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo }: { route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: () => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onEscribir }: { /** (V113q) [Escribir los datos]: abre la hoja «Tu vuelo» bajada a «Más datos». */ onEscribir: () => void; onCambioDeVuelo?: EnCambioDeVuelo; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: () => void }) {
   const [abierta, setAbierta] = useState(false)
   const esIda = leg.kind === 'arrival'
   const casa = ciudadDeSalida(route)
@@ -70,7 +69,7 @@ export function TarjetaVueloConEscalas({ route, leg, ciudad, onCambiar, onQuitar
             {abierta && (
               <div className="flex flex-col gap-2.5 px-4 pb-4" data-vuelo-tramos>
                 {vuelo.vuelos.map((v, i) => (
-                  <CajaDelVuelo key={v.clave} route={route} leg={leg} v={v} ultimo={i === vuelo.vuelos.length - 1} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
+                  <CajaDelVuelo key={v.clave} route={route} leg={leg} v={v} ultimo={i === vuelo.vuelos.length - 1} onAnadirTarjeta={onAnadirTarjeta} onEscribir={onEscribir} />
                 ))}
               </div>
             )}
@@ -135,7 +134,7 @@ function MasDias({ n }: { n: number }) {
 }
 
 /** Un vuelo del viaje con escala: quién es, de dónde a dónde, sus horas y SU tarjeta de embarque. */
-function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo }: { route: Route; leg: LegState; v: VueloDelViaje; ultimo: boolean; onAnadirTarjeta: () => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { route: Route; leg: LegState; v: VueloDelViaje; ultimo: boolean; onAnadirTarjeta: () => void; onEscribir: () => void }) {
   const excursiones = useBilletesDeExcursiones()
   const { billete } = useBillete(leg.kind, leg.time)
   const tripId = useSyncStore((s) => s.activeTripId)
@@ -144,7 +143,6 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
   const [leyendo, setLeyendo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ampliado, setAmpliado] = useState(false)
-  const [datosAbiertos, setDatosAbiertos] = useState(false)
   const esIda = leg.kind === 'arrival'
   const clave = v.indiceEscala == null ? null : claveDeEscala(leg.kind, v.indiceEscala)
   const suyo = clave ? excursiones.de(clave) : null
@@ -188,12 +186,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
       </div>
       {/* (V113p) La lista fina (nunca cajas ni filas con «—»). */}
       <ListaFinaDeDatos filas={cajas.map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d }))} datos={clave ?? 'principal'} />
-      {v.principal && (cajas.length > 0 || codigo) && (
-        <span className="-my-1 self-end">
-          <LapizDeReserva onClick={() => setDatosAbiertos(true)} etiqueta={`Cambiar los datos del ${palabra}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} />
-        </span>
-      )}
-      {v.principal && aviso && <LineaNaranjaDeDocumento texto={aviso} onCorrecta={() => quitarAvisoDeDocumento(tripId, leg.kind)} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={() => setDatosAbiertos(true)} />}
+      {v.principal && aviso && <LineaNaranjaDeDocumento texto={aviso} onCorrecta={() => quitarAvisoDeDocumento(tripId, leg.kind)} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onEscribir} />}
       {codigo ? (
         <div className="flex items-center gap-1.5">
           <IconoDeDocumento hay onAbrir={() => setAmpliado(true)} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} />
@@ -202,14 +195,13 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
           </button>
         </div>
       ) : (
-        <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu billete…' : textoAnadir(leg.mode === 'avion' ? 'vuelo' : 'tren')} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} aMano={v.principal ? () => setDatosAbiertos(true) : undefined} />
+        <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu billete…' : textoAnadir(leg.mode === 'avion' ? 'vuelo' : 'tren')} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} aMano={v.principal ? onEscribir : undefined} />
       )}
       {error && (
         <span role="status" data-escala-error className="block text-center text-[12.5px] leading-snug text-accent-red">
           {error}
         </span>
       )}
-      {datosAbiertos && <HojaDatosDelBillete leg={leg} billete={billete} onClose={() => setDatosAbiertos(false)} onCambioDeVuelo={onCambioDeVuelo} />}
       {ampliado && codigo && <CodigoPantallaCompleta codigo={codigo} titulo={titulo || 'Tu tramo'} cuando={[diaEntero(leg.dateIso), esIda ? v.salida : v.salida].filter(Boolean).join(' · ')} pie={[v.compania, v.codigo].filter(Boolean).join(' · ')} onClose={() => setAmpliado(false)} />}
     </div>
   )

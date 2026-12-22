@@ -1,7 +1,7 @@
 // V108d «La entrada de la ficha, igual que en RESERVAS».
 //  1. RESERVAS › Entradas y Free Tour: fuera «En tu ruta» (reservadas, por reservar y Free Tour); «Ya no está en tu ruta» se queda.
 //  2. Ficha › «Entradas» con la entrada guardada: arriba lo de siempre (día, «TU ENTRADA», hora, nombre, QR y lápiz, sin papelera) y debajo, SIEMPRE abierta,
-//     «DATOS DE LA ENTRADA» + el bloque azul noche del código (o el botón «Sube tu entrada», con candado sin pase); sin «Tu entrada, lista».
+//     «DATOS DE LA ENTRADA» + el bloque azul noche del código (o el botón «Añade tu entrada», con candado sin pase); sin «Tu entrada, lista».
 //  3. Guardar la entrada desde la ficha cambia la pestaña al momento (sin salir y volver): las entradas a la venta se van; borrarla en RESERVAS las devuelve.
 //  4. Roma (Coliseo) y Lanzarote (Timanfaya), nuestra ruta y «la hago yo», 1 y 2 personas.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV108d.mjs [pura|roma|roma-a-mano|lanza|lanza-a-mano]   (sin argumento: todo)
@@ -156,7 +156,7 @@ async function parteDestino(lanza, aMano) {
       if (con > 1) debe(f.slides === 2 && /TU ENTRADA · 1 DE 2/.test(f.texto) && /ALICIA · 2 DE 2/.test(f.texto), `${e}·dos-codigos`, `${f.slides} códigos`)
       else debe(f.slides === 1 && /TU ENTRADA Enséñala/.test(f.texto.replace(/^.*?ACCESO[^T]*/, '')), `${e}·un-codigo`, `${f.slides} código`)
     } else {
-      debe(f.boton === 'Sube tu entrada' && !f.bloque && f.botonCandado === (pase === 'gratis'), `${e}·boton-sube-tu-entrada`, `«${f.boton}» candado ${f.botonCandado}; bloque ${f.bloque}`)
+      debe(f.boton === 'Añade tu entrada' && !f.bloque && f.botonCandado === (pase === 'gratis'), `${e}·boton-sube-tu-entrada`, `«${f.boton}» candado ${f.botonCandado}; bloque ${f.bloque}`)
       debe(f.botonR && f.botonR.r <= f.ancho - ANCHO_PESTANA && f.botonR.l >= f.tarjetaR.l, `${e}·boton-fuera-de-la-pestana`, JSON.stringify(f.botonR))
     }
     if (f.bloqueR) debe(f.bloqueR.r <= f.ancho - ANCHO_PESTANA + 4, `${e}·bloque-fuera-de-la-pestana`, JSON.stringify(f.bloqueR))

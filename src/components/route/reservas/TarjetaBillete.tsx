@@ -105,6 +105,10 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
   pon('asiento', 'ASIENTO', [coche ? `Coche ${coche}` : '', asiento].filter(Boolean).join(' · '), D_CAJAS.asiento)
   pon('duracion', 'DURACIÓN', duracion, D_CAJAS.duracion)
   pon('localizador', 'LOCALIZADOR', billete?.localizador?.toUpperCase(), D_CAJAS.localizador)
+  // (V113q) Lo de «Más datos»: embarque, puerta (andén) y equipaje, solo los que se hayan escrito.
+  pon('embarque', 'EMBARQUE', billete?.embarque, D_CAJAS.duracion)
+  pon('puerta', avion ? 'PUERTA' : 'ANDÉN', billete?.puerta, D_CAJAS.estacion)
+  if (avion) pon('equipaje', 'EQUIPAJE', billete?.equipaje, D_CAJAS.compania)
   return cajas
 }
 
@@ -123,14 +127,20 @@ export function cajasGrandesDelBillete(leg: Pick<LegState, 'mode'>, billete: Bil
     usadas.add('asiento')
   }
   const embarque = limpio(billete?.embarque)
-  if (embarque) grandes.push({ clave: 'embarque', rotulo: 'EMBARQUE', valor: embarque })
+  if (embarque) {
+    grandes.push({ clave: 'embarque', rotulo: 'EMBARQUE', valor: embarque })
+    usadas.add('embarque')
+  }
   const terminal = leg.mode === 'avion' ? etiquetaDeTerminal(billete?.terminal) : ''
   if (terminal) {
     grandes.push({ clave: 'terminal', rotulo: 'TERMINAL', valor: terminal })
     usadas.add('terminal')
   }
   const puerta = limpio(billete?.puerta)
-  if (puerta) grandes.push({ clave: 'puerta', rotulo: 'PUERTA', valor: puerta })
+  if (puerta) {
+    grandes.push({ clave: 'puerta', rotulo: 'PUERTA', valor: puerta })
+    usadas.add('puerta')
+  }
   if (grandes.length < 3) {
     const duracion = cajas.find((c) => c.clave === 'duracion')
     if (duracion) {
@@ -232,7 +242,7 @@ export function TarjetaBillete({
   const conCodigo = Boolean(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen))
   // (10S8, B1b) Sin tarjeta ni datos guardados: solo la hora grande y el trayecto (ni fila de datos ni su lápiz). Con datos (o con la tarjeta): sus filas y el lápiz de «Datos del vuelo».
   // (10S9b §1) Lo escrito a mano en «Datos del vuelo» (localizador, terminal, asiento, coche) ya cuenta igual que lo leído del documento: guarda la misma fila privada y abre el bloque con su lápiz. El número del vuelo solo NO lo abre (viene también de la hoja del vuelo, «Ref. vuelo»).
-  const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche))
+  const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche || billete.embarque || billete.puerta || billete.equipaje))
   // (V113p) Al abrir: las cajas grandes (solo con el documento), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …». Nunca una fila o caja con «—».
   const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
   const { grandes, usadas } = conCodigo ? cajasGrandesDelBillete(leg, billete, cajasBase) : { grandes: [], usadas: new Set<string>() }
@@ -271,7 +281,6 @@ export function TarjetaBillete({
               onToggle={() => setAbierto((a) => !a)}
               datos="datos-vuelo"
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
-              accion={(filasFinas.length > 0 || conCodigo) && onDatos ? <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} /> : undefined}
             >
               {conCodigo ? (
                 <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} />
