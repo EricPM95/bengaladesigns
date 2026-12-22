@@ -95,6 +95,9 @@ async function parteDestino(lanza, aMano) {
     }
     await ev(`(async () => { const b = [...document.querySelectorAll('[data-ficha-pestanas] button')].find((x) => x.textContent.startsWith('Entradas')); b?.click(); return Boolean(b) })()`)
     await a.esp(2200)
+    // (V113d) La entrada de la ficha es el billete de RESERVAS: sale cerrada y se abre con su fila.
+    await ev("(() => { const f = document.querySelector('[data-ficha-panel] [data-ficha-seccion=\"tu-entrada\"] [data-fila-despliega]'); if (f && f.getAttribute('aria-expanded') !== 'true') f.click(); return true })()")
+    await a.esp(700)
     return abierta
   }
   const volver = async () => {
@@ -146,7 +149,7 @@ async function parteDestino(lanza, aMano) {
     debe(/^(LUN|MAR|MIÉ|JUE|VIE|SÁB|DOM) \d{1,2} (ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SEP|OCT|NOV|DIC) TU ENTRADA/.test(f.texto) && /9:00/.test(f.texto), `${e}·parte-de-arriba`, f.texto.slice(0, 60))
     debe(!/Tu entrada, lista/i.test(f.texto) && !f.claro, `${e}·sin-bloque-claro-viejo`, f.texto)
     debe(!f.papelera, `${e}·sin-papelera`, 'borrar solo en RESERVAS')
-    debe(Boolean(f.datos) && /DATOS DE LA ENTRADA/.test(f.datos) && /PRECIO 25/.test(f.datos) && /ACCESO/.test(f.datos) && (con > 1 ? /PERSONAS 2/.test(f.datos) && /Eric y Alicia/.test(f.datos) : true), `${e}·datos`, f.datos)
+    debe(Boolean(f.datos) && /PRECIO 25/.test(f.datos) && /ACCESO/.test(f.datos) && (con > 1 ? /PERSONAS 2/.test(f.datos) && /Eric y Alicia/.test(f.datos) : true), `${e}·datos`, f.datos)
     if (docs !== 'ninguno') {
       debe(/LOCALIZADOR TMF4K7QX/.test(f.datos ?? '') && f.lapices === 2, `${e}·lapiz-de-datos`, `lápices ${f.lapices}; ${f.datos}`)
       debe(f.bloque && f.orden === true && /linear-gradient/.test(f.fondoSlide ?? '') && /Enséñala en la puerta/.test(f.texto) && /Ampliar/.test(f.texto) && !f.boton, `${e}·bloque-azul-noche`, `bloque ${f.bloque}; datos antes: ${f.orden}; fondo ${String(f.fondoSlide).slice(0, 40)}`)

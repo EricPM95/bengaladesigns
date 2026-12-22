@@ -628,3 +628,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **La EXP en grande (`ExpYNivel`) es de mármol** (ya lo era desde la V112c). Se quedan como están «Destino nuevo», ¡Colección completa! de los Dorados y país / destino / continente nuevos (cuero).
 - **Si coinciden la pregunta de las 12:00 («Te queda medio día…») y «Tu primer día», primero la pregunta:** `MomentosHost` no da el turno a «Tu primer día» mientras haya pregunta (`hayPregunta`).
 - **Libro del pase, página 4 (la lluvia):** la frase «Si llueve, te propone un plan para el día.» va también en el dibujo (lo aplica `generarPaseLibro.mjs`). `pruebaV113c` lo vigila (Roma y Lanzarote, nuestra ruta y «la hago yo»). Detalle en `docs/dias/DECISIONES_V113c.md`.
+
+## V113d (Eric, 22-dic): los billetes — la fila de abajo, las lunas y la ficha
+- **La fila que despliega un billete mide la mitad** (`FilaQueDespliega`, 36 px, flechita de 24): vale para vuelo, escala, entrada, excursión, tren, autobús y ferry. Cada uno con su texto: «Datos del vuelo», «Datos del alojamiento», «Datos de la entrada» (y «Datos del coche» en la V113f). **El alojamiento usa esa misma fila con la línea de puntos encima** (`data-alojamiento-fila`).
+- **Las lunas del alojamiento: como mucho 4 y «+N»** (3 noches = 3 lunas; 8 noches = 4 lunas «+4»).
+- **La entrada de la ficha del sitio ES el billete de RESERVAS** (`TuEntrada` = `ReservaPlegable billete`, cerrado por defecto con su fila «Datos de la entrada»; dentro, los mismos datos, código y botones). Debajo, «Otras formas de visitarlo». Cambia la V108c y la V108d (ya no hay matriz ni muesca propias, ni zona bajo el nombre).
+- **Nombres largos en el billete: el nombre corto del sitio si lo tiene** (`comoTitulo`, `lib/nombresCortos.ts`: sin artículo y con mayúscula: «Coliseo», «Timanfaya»). `pruebaV113d` lo vigila (Roma y Lanzarote, nuestra ruta y «la hago yo», con y sin pase). Detalle en `docs/dias/DECISIONES_V113d.md`.

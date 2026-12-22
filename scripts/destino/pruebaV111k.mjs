@@ -1,4 +1,4 @@
-// V111k: el billete como en Design. Mordiscos = HUECOS recortados con máscara (no bolas), el billete se ve CERRADO y se abre con su fila («Datos del vuelo», «Precio, acceso y tu entrada»),
+// V111k: el billete como en Design. Mordiscos = HUECOS recortados con máscara (no bolas), el billete se ve CERRADO y se abre con su fila («Datos del vuelo», «Datos de la entrada»),
 // cerrado acaba justo tras la fila, abierto un solo título, ancho en DÍAS = el de las paradas, ciudades cortas en una línea. Roma y Lanzarote; «nuestra ruta» y «la hago yo»; con y sin pase.
 //   APP_URL=http://localhost:5173 node scripts/destino/pruebaV111k.mjs [codigo|roma|roma-a-mano|lanza|lanza-a-mano]
 //   CAPTURAS=1 deja capturas a 390 px (y a 360 px, el iPhone pequeño) en docs/dias/V111k_capturas/. Sin Supabase real. Un solo navegador cada vez, que se cierra.
@@ -21,7 +21,7 @@ function parteCodigo() {
   const b = leer('src/components/route/reservas/BilleteMarmol.tsx')
   debe(/maskImage/.test(b) && /radial-gradient/.test(b) && /maskComposite/.test(b), 'mascara', 'el billete se recorta con máscara (huecos de verdad)')
   debe(!/MORDISCO/.test(b) && !/rounded-full/.test(b.split('export function FilaQueDespliega')[0]), 'sin-bolas', 'ya no hay círculos de color puestos encima del borde')
-  debe(/accion/.test(b) && /py-2\.5/.test(b), 'fila-fina', 'la fila que se despliega es fina y admite el lápiz de los datos')
+  debe(/accion/.test(b) && /py-1\.5 text-left/.test(b), 'fila-fina', 'la fila que se despliega es fina y admite el lápiz de los datos')
   const t = leer('src/components/route/reservas/TarjetaBillete.tsx')
   debe(/useState\(false\)/.test(t) && /Datos del \$\{palabraDatos\}|Datos del \{palabraDatos\}/.test(t), 'vuelo-cerrado', 'el vuelo directo empieza cerrado con su fila «Datos del vuelo»')
   const d = leer('src/components/route/dayDetail/DayDetailPanel.tsx')
@@ -171,8 +171,8 @@ async function parteDestino(lanza, aMano, pases) {
         f = await forma(EB)
         debe(f && f.huecos >= 4 && f.bolas === 0, `${NOM}-${P}-entrada-${Q}-huecos`, `huecos ${f?.huecos}, bolas ${f?.bolas}`)
         debe(f && f.billeteBajo - f.filaBajo <= 3, `${NOM}-${P}-entrada-${Q}-cerrada-fina`, `cerrada acaba tras la fila (${f ? f.billeteBajo - f.filaBajo : '?'} px)`)
-        debe(f && f.pie <= 62, `${NOM}-${P}-entrada-${Q}-pie-fino`, `lo de debajo de la línea mide ${f?.pie} px`)
-        debe(/Precio, acceso y tu entrada/.test(await texto(`${EB} [data-fila-despliega]`)), `${NOM}-${P}-entrada-${Q}-fila`, await texto(`${EB} [data-fila-despliega]`))
+        debe(f && f.pie <= 50, `${NOM}-${P}-entrada-${Q}-pie-fino`, `lo de debajo de la línea mide ${f?.pie} px`)
+        debe(/Datos de la entrada/.test(await texto(`${EB} [data-fila-despliega]`)), `${NOM}-${P}-entrada-${Q}-fila`, await texto(`${EB} [data-fila-despliega]`))
         await foto(`${P}_entrada_${Q}_cerrada`)
         await foto(`${P}_entrada_${Q}_cerrada`, 360)
         await pulsar(`${EB} [data-fila-despliega]`)

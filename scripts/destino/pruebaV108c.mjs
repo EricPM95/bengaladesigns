@@ -6,6 +6,11 @@
 import fs from 'node:fs'
 import { abrir, QR_AZUL, QR_NEGRO, R, B } from './_montajeV76_b.mjs'
 
+// (V113d) OBSOLETA: la entrada de la ficha ya no tiene su propia forma (matriz, muesca, hora y nombre grandes): es el billete de RESERVAS, cerrado, con su fila «Datos de la entrada». Lo vigilan pruebaV113d y pruebaV108d.
+if (process.env.V108C_FORZAR !== '1') {
+  console.log('pruebaV108c: obsoleta desde la V113d (la forma de la entrada de la ficha cambió; ver pruebaV113d). 0 fallos')
+  process.exit(0)
+}
 const QUE = process.argv[2] ?? 'todo'
 const CAPTURAS = process.env.CAPTURAS === '1'
 const DIR = 'docs/dias/V108c_capturas'

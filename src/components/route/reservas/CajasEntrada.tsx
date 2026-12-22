@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva } from './BotonesDeReserva'
 import { Trazo } from './PiezasDesignReservas'
-import { ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
+import { ReservaPlegable } from './ReservaPlegable'
 
 /**
  * LO TUYO ARRIBA DEL TODO EN LA PESTAÑA «ENTRADAS» (Tanda 10N4, `Piezas/Ficha Cabecera` 03 y 04). Dos recuadros, tal cual Design:
@@ -58,14 +58,16 @@ export function nombreYZonaDeLaEntrada(nombre: string): { nombre: string; zona: 
 }
 
 /**
- * (V108c, Design «Tu entrada en la ficha», pantallas C y D) LA TARJETA CON FORMA DE ENTRADA, sin pase y con pase. Izquierda: la matriz con el día; línea de puntos con la muesca arriba; derecha: «TU ENTRADA», la hora, el nombre en grande y la zona en pequeño.
- * Arriba a la derecha: el icono del QR (gris con candado sin pase, gris con «+» con pase y sin subir, blanco con el documento) y el lápiz (cambia el día y la hora). Abajo, sin documento: barras de adorno y [Subir tu entrada]; con documento: el bloque claro del código (D).
+ * (V113d, cambia la V108c y la V108d) LA ENTRADA DE LA FICHA ES EL BILLETE DE RESERVAS: la misma pieza (`ReservaPlegable billete`, con `BilleteMarmol`), cerrada al entrar, con la fila fina «Datos de la entrada» que se despliega.
+ * Dentro, los mismos datos (`datos`), el mismo bloque del código (`codigo`) o [Sube tu entrada] y lo que pasen en `children`. Arriba a la derecha, el icono del documento y el lápiz (cambia el día y la hora).
+ * Nunca se escribe otro talón ni otros mordiscos. El nombre es el corto si el sitio lo tiene (lo decide quien llama).
  */
 export function TuEntrada({
   hora,
   nombre,
-  zona = null,
   fecha,
+  foto = null,
+  freeTour = false,
   onCambiarHora,
   onVerEntrada,
   textoVerEntrada = 'Subir tu entrada',
@@ -73,91 +75,67 @@ export function TuEntrada({
   codigo,
   onAbrirCodigo,
   onAnadirDocumento,
+  siempre,
   children,
 }: {
   hora: string
-  /** El nombre del sitio, en grande bajo la hora (sin la zona entre paréntesis ni el día: el día va en la matriz). */
+  /** El nombre del sitio (el corto si lo tiene). */
   nombre: string
-  /** La zona, en pequeño bajo el nombre. Sin dato, no sale. */
-  zona?: string | null
-  /** El día de la entrada, para la matriz de la izquierda. */
+  /** El día de la entrada, para el talón. */
   fecha: { fechaIso: string | null; dia: number | null }
+  /** La foto pequeña del sitio (null = el icono sobre un degradado). */
+  foto?: string | null
+  freeTour?: boolean
   /** Sin esto (te cubre la entrada del dueño y no es tuya para cambiarla), el lápiz no sale. */
   onCambiarHora: (() => void) | null
   /** (V69) Sin función (null), el botón no sale: nunca un botón que no hace nada. */
   onVerEntrada: (() => void) | null
   textoVerEntrada?: string
-  /** (V108d) «DATOS DE LA ENTRADA» con sus cajitas y su lápiz: las mismas piezas de la tarjeta abierta de RESERVAS. */
+  /** «Datos de la entrada» con sus cajitas y su lápiz: las mismas piezas de la tarjeta de RESERVAS. */
   datos?: ReactNode
-  /** (V108d) Con el documento subido: el bloque azul noche del código de RESERVAS (QR, «TU ENTRADA», [Ampliar]) dentro de la tarjeta, y el icono blanco arriba a la derecha. */
+  /** El bloque azul noche del código de RESERVAS (QR, [Ampliar]); con él, el icono dorado de arriba. */
   codigo?: ReactNode
   onAbrirCodigo?: (() => void) | null
   /** Sin documento: lo que hace el icono gris de arriba. */
   onAnadirDocumento?: (() => void) | null
+  /** Lo que tiene que estar montado aunque el billete esté cerrado (el selector de archivos y las hojas que abren los iconos de arriba). */
+  siempre?: ReactNode
   children?: ReactNode
 }) {
-  const matriz = matrizDeLaEntrada(fecha.fechaIso, fecha.dia)
-  // La pestaña oscura de los botones flotantes (54 px) tapa el borde derecho de la ficha: lo que se toca queda a su izquierda.
-  const libre = 24
   return (
-    <div
-      data-ficha-seccion="tu-entrada"
-      className="relative flex flex-col overflow-hidden rounded-[26px]"
-      style={{ ...ESTILO_TARJETA, background: 'linear-gradient(100deg,#FFFFFF 40%,#FFF9EC)', borderRadius: 26 }}
+    <ReservaPlegable
+      datos="ficha-entrada"
+      atributos={{ 'data-ficha-seccion': 'tu-entrada' }}
+      nombreDatos={{ 'data-tu-nombre': '' }}
+      foto={foto}
+      icono={freeTour ? 'free' : 'reservas'}
+      nombre={nombre}
+      linea={null}
+      siempre={siempre}
+      billete={{ iso: fecha.fechaIso, dayNumber: fecha.dia, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA' }}
+      iconos={() =>
+        onAbrirCodigo || onCambiarHora || onAnadirDocumento ? (
+          <span data-tu-entrada-iconos className="flex items-center" style={{ marginRight: 26 /* la pestaña oscura (54 px) tapa el borde derecho: lo que se toca queda a su izquierda */ }}>
+            {codigo && onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
+            {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar el día y la hora de tu entrada" datos="ficha" />}
+          </span>
+        ) : null
+      }
     >
-      <div className="relative flex">
-        <div data-tu-entrada-matriz className="flex w-[88px] flex-none flex-col items-center justify-center gap-1 py-4" style={{ background: 'var(--azul-noche-degradado)', color: ORO_SOBRE_NOCHE }}>
-          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em' }}>{matriz.arriba}</span>
-          <span className="font-display" style={{ fontSize: 40, lineHeight: 1, color: '#FFFFFF' }}>
-            {matriz.numero}
-          </span>
-          <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', minHeight: 13 }}>{matriz.abajo}</span>
-        </div>
-        <div className="my-4 w-0 flex-none" style={{ borderLeft: '1.5px dotted rgba(181,138,46,.6)' }} aria-hidden="true" />
-        <span data-tu-entrada-muesca className="absolute -top-3 h-[22px] w-[22px] rounded-full" style={{ left: 79, background: 'var(--marmol-crema)' }} aria-hidden="true" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 py-4 pl-[18px]" style={{ paddingRight: libre }}>
-          <div className="flex min-h-[34px] items-center justify-between">
-            <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#B58A2E' }}>TU ENTRADA</span>
-            {(onAbrirCodigo || onCambiarHora || onAnadirDocumento) && (
-              <span data-tu-entrada-iconos className="-my-2 flex flex-none items-center" style={{ marginRight: 14 /* la zona de toque de 44 px no llega a la pestaña */ }}>
-                {codigo && onAbrirCodigo ? <IconoDeDocumento hay tipo="qr" onAbrir={onAbrirCodigo} datos="ficha" /> : onAnadirDocumento ? <IconoDeDocumento hay={false} tipo="qr" onAnadir={onAnadirDocumento} datos="ficha" /> : null}
-                {onCambiarHora && <LapizDeReserva onClick={onCambiarHora} etiqueta="Cambiar el día y la hora de tu entrada" datos="ficha" />}
-              </span>
-            )}
-          </div>
-          <span data-tu-hora className="font-display" style={{ fontSize: 40, lineHeight: 1, color: '#1C2230' }}>
-            {hora}
-          </span>
-          <span data-tu-nombre className="font-display" style={{ fontSize: 23, lineHeight: 1.05, color: '#1C2230' }}>
-            {nombre}
-          </span>
-          {zona && (
-            <span data-tu-zona className="text-[12px] font-medium" style={{ color: '#5F6470', marginTop: -2 }}>
-              {zona}
-            </span>
-          )}
-        </div>
-      </div>
-      {datos && (
-        <div data-tu-entrada-datos className="relative border-t px-3 pb-1 pt-3" style={{ borderColor: 'rgba(181,138,46,.4)', borderTopStyle: 'dotted', paddingRight: 16 + libre }}>
-          {datos}
-        </div>
-      )}
+      {datos && <div data-tu-entrada-datos style={{ paddingRight: 22 }}>{datos}</div>}
       {codigo ? (
-        <div data-tu-entrada-codigo className="relative p-3" style={{ paddingRight: 16 + libre }}>
-          {codigo}
-        </div>
+        <div data-tu-entrada-codigo style={{ paddingRight: 22 }}>{codigo}</div>
       ) : (
         onVerEntrada && (
-          // (V108d) El mismo botón «Sube tu entrada» que en RESERVAS (con pase abre la hoja de subir; sin pase, el candado y el aviso del pase).
-          <div data-tu-entrada-pie className="relative p-3" style={{ paddingRight: 16 + libre }}>
+          // El mismo botón «Sube tu entrada» que en RESERVAS (con pase abre la hoja de subir; sin pase, el candado y el aviso del pase).
+          <div data-tu-entrada-pie style={{ paddingRight: 22 }}>
             <span data-ver-entrada className="block">
               <BotonAnadirDocumento estilo="borde" texto={textoVerEntrada} clave="documento_entrada" datos="ficha-sin-codigo" icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={onVerEntrada} />
             </span>
           </div>
         )
       )}
-      {children && <div className="relative flex flex-col gap-3 px-4 pb-4 pt-1">{children}</div>}
-    </div>
+      {children && <div style={{ paddingRight: 22 }}>{children}</div>}
+    </ReservaPlegable>
   )
 }

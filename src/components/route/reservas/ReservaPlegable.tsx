@@ -6,7 +6,7 @@ import type { Stop } from '../../../lib/types'
 import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
 import { TarjetaCrema } from './PiezasDesignReservas'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete, LINEA_PUNTOS, textosDelTalon } from './BilleteMarmol'
-import { AZUL_NOCHE, ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
+import { ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
 import { nochesTexto } from '../../../lib/tuAlojamiento'
 
 /**
@@ -67,7 +67,7 @@ export function ReservaPlegable({
   abiertaAlInicio?: boolean
   /** (V110b, Design «Varios alojamientos» B) Sin el cuadro de la izquierda (ni foto ni icono): el alojamiento. */
   sinMiniatura?: boolean
-  /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Precio, acceso y tu entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
+  /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Datos de la entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
   billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
   lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string }
@@ -160,11 +160,11 @@ export function ReservaPlegable({
               <div className="flex w-full items-center gap-1.5">
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
                 <span aria-hidden="true" className="flex flex-none items-center gap-1.5" style={{ color: '#B58A2E' }} data-lunas={noches}>
-                  {Array.from({ length: Math.min(noches, 6) }).map((_, i) => (
+                  {Array.from({ length: Math.min(noches, 4) }).map((_, i) => (
                     <Luna key={i} />
                   ))}
-                  {noches > 6 && (
-                    <span data-lunas-mas style={{ font: "700 13px 'Geist'", color: '#6E5018' }}>{`+${noches - 6}`}</span>
+                  {noches > 4 && (
+                    <span data-lunas-mas style={{ font: "700 13px 'Geist'", color: '#6E5018' }}>{`+${noches - 4}`}</span>
                   )}
                 </span>
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
@@ -177,12 +177,13 @@ export function ReservaPlegable({
             </div>
             <FechaDeLuna iso={lunas.salida} rotulo="SALIDA" datos="salida" />
           </div>
-          <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta} aria-label={abierta ? 'Cerrar la reserva' : 'Abrir la reserva'} data-reserva-flecha={datos} className="flex w-full items-center justify-between gap-2 rounded-[18px] border-none px-4 py-3 text-left" style={{ background: '#F7F1E3' }}>
-            <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
-            <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
-              <Icono nombre="abajo" size={14} style={{ color: AZUL_NOCHE, transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .25s' }} />
-            </span>
-          </button>
+          {/* (V113d) La misma fila fina que el vuelo, con su línea de puntos encima. */}
+          <div data-alojamiento-fila className="-mx-2">
+            <div aria-hidden="true" className="mx-2 mb-0.5" style={{ borderTop: LINEA_PUNTOS }} />
+            <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>
+              <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
+            </FilaQueDespliega>
+          </div>
         </div>
         {siempre}
         {abierta && (

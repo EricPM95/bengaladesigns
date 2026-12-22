@@ -28,3 +28,6 @@ export const enLista = (nombre: string, inicio = false): string => {
   const corto = nombreCortoDe(nombre)
   return corto ? (inicio ? conMayuscula(corto) : corto) : nombre
 }
+
+/** (V113d) El nombre corto como TÍTULO (el del billete): sin el artículo de delante y con mayúscula («el Coliseo» → «Coliseo», «Timanfaya» se queda). */
+export const comoTitulo = (corto: string): string => conMayuscula(corto.replace(/^(el|la|los|las)\s+/i, ''))

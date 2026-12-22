@@ -195,7 +195,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Precio, acceso y tu entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>

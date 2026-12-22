@@ -119,7 +119,7 @@ async function parteDestino(lanza, aMano, pases) {
       const tl = await texto('[data-reserva-plegable] [data-talon-billete]')
       debe(/\d/.test(tl), `${NOM}-${P}-entrada-talon`, `el talón de la entrada dice «${tl}»`)
       const tt = await texto('[data-tarjeta-crema]')
-      debe(/TU ENTRADA/.test(tt) && /Precio, acceso y tu entrada/.test(tt), `${NOM}-${P}-entrada-textos`, tt.slice(0, 140))
+      debe(/TU ENTRADA/.test(tt) && /Datos de la entrada/.test(tt), `${NOM}-${P}-entrada-textos`, tt.slice(0, 140))
       await foto(`${P}_entrada_cerrada`)
       await ev("(() => { document.querySelector('[data-reserva-plegable] [data-fila-despliega]')?.click(); return true })()")
       await a.esp(700)
@@ -149,7 +149,7 @@ async function parteDestino(lanza, aMano, pases) {
       const lunas1 = await cuantos('[data-lunas]')
       debe(lunas1 === 1, `${NOM}-${P}-aloj-1`, `un hotel = un bloque de lunas (${lunas1})`)
       const t1 = await texto('[data-tarjeta-crema]')
-      debe(/TU ALOJAMIENTO/.test(t1) && /Dirección, horarios y tu reserva/.test(t1), `${NOM}-${P}-aloj-textos`, t1.slice(0, 160))
+      debe(/TU ALOJAMIENTO/.test(t1) && /Datos del alojamiento/.test(t1), `${NOM}-${P}-aloj-textos`, t1.slice(0, 160))
       await foto(`${P}_alojamiento_1`)
       await ev(`(async () => { const st = ${R}; const r = st.getState().route; const m = await import('/src/lib/dateRange.ts'); const t = await import('/src/lib/tuAlojamiento.ts'); const seg = t.estanciasDelViaje(r)[0]
         const ini = r.answers.dateRange.start; const fin = r.answers.dateRange.end

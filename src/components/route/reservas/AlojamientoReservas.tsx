@@ -280,7 +280,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: 'Dirección, horarios y tu reserva' }}
+            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: 'Datos del alojamiento' }}
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}

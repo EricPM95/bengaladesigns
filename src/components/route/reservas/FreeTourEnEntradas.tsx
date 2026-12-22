@@ -81,6 +81,8 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
         <TuEntrada
           hora={horaCorta(reserva.time)}
           nombre={tour.nombre}
+          foto={foto}
+          freeTour
           fecha={fechaDeLaReserva(enEsteViaje, reserva)}
           onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
           onCambiarHora={delDueno ? null : () => setHoja(true)}
@@ -89,9 +91,8 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
           datos={verEntrada.datos}
             codigo={verEntrada.bloque}
           onAbrirCodigo={verEntrada.abrirCodigo}
-        >
-          {verEntrada.nodos}
-        </TuEntrada>
+          siempre={verEntrada.nodos}
+        />
         {hoja && <AddReservationSheet route={enEsteViaje} target={target} onClose={() => setHoja(false)} />}
       </div>
     )

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { comoTitulo, nombreCortoDe } from '../../../lib/nombresCortos'
 import { leerImporte, type Importe } from '../../../lib/dinero'
 import type { Route, Stop } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
@@ -212,7 +213,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           reservaId={reserva.id}
           datos={item.isFreeTour ? 'free-tour' : 'entrada'}
           chip={fueraDeLaRuta ? 'Ya no está en tu ruta' : undefined /* (V108d) sin «En tu ruta»: solo se avisa cuando la parada ya no está */}
-          nombre={item.name}
+          nombre={(() => { const corto = info.nombresCortos?.[reserva.refId] ?? nombreCortoDe(item.name); return corto ? comoTitulo(corto) : item.name })()}
           diaRotulo={fecha.rotulo}
           diaGrande={fecha.grande}
           hora={reserva.time}

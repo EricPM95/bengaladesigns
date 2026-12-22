@@ -70,7 +70,7 @@ export function BilleteMarmol({
   dayNumber?: number | null
   /** Lo de la derecha del talón. */
   children: ReactNode
-  /** Lo que va debajo de la línea de puntos (la escala, «Precio, acceso y tu entrada», los datos). Sin ello, el billete se queda en una pieza. */
+  /** Lo que va debajo de la línea de puntos (la escala, «Datos de la entrada», los datos). Sin ello, el billete se queda en una pieza. */
   abajo?: ReactNode
   datos?: string
   atributos?: Record<string, string>
@@ -118,18 +118,18 @@ export function RotuloDeBillete({ children, icono, datos }: { children: ReactNod
 export function FilaQueDespliega({ abierta, onToggle, children, datos, claseTexto = '', atributos, accion }: { abierta: boolean; onToggle: () => void; children: ReactNode; datos?: string; claseTexto?: string; atributos?: Record<string, string>; accion?: ReactNode }) {
   return (
     <div className="relative">
-      <button type="button" onClick={onToggle} aria-expanded={abierta} data-fila-despliega={datos} {...atributos} className="flex w-full items-center justify-between gap-2 border-none bg-transparent px-5 py-2.5 text-left">
+      <button type="button" onClick={onToggle} aria-expanded={abierta} data-fila-despliega={datos} {...atributos} className="flex w-full items-center justify-between gap-2 border-none bg-transparent px-5 py-1.5 text-left">
         <span className={`min-w-0 flex-1 ${claseTexto}`} style={abierta && accion ? { paddingRight: 52 } : undefined}>
           {children}
         </span>
-        <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={AZUL_NOCHE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .25s' }}>
+        <span aria-hidden="true" className="flex h-6 w-6 flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#FFFFFF,#F3EDE0)', boxShadow: '0 4px 10px -6px rgba(28,34,48,.35), inset 0 0 0 1px rgba(181,138,46,.2)' }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={AZUL_NOCHE} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: abierta ? 'rotate(180deg)' : 'none', transition: 'transform .25s' }}>
             <path d="M6 9l6 6 6-6" />
           </svg>
         </span>
       </button>
       {abierta && accion && (
-        <span className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ right: 56 }}>
+        <span className="absolute top-1/2 flex -translate-y-1/2 items-center" style={{ right: 52 }}>
           {accion}
         </span>
       )}

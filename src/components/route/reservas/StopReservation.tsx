@@ -15,7 +15,8 @@ import { useVerEntrada } from './useVerEntrada'
 import { EntradaDeLaFicha } from './EntradaDeLaFicha'
 import { openTicketShop } from './EntradaCard'
 import { ReservedDetails } from './ReservedMarks'
-import { EntradaDelGrupo, nombreYZonaDeLaEntrada, TuEntrada } from './CajasEntrada'
+import { EntradaDelGrupo, TuEntrada } from './CajasEntrada'
+import { nombreCortoDe, comoTitulo } from '../../../lib/nombresCortos'
 import { useStopEntradas } from './useStopEntradas'
 import { FichaSinEntrada } from '../dayDetail/FichaPiezas'
 import { diaDeLaReservaEnPalabras, fechaDeLaReserva, horaCorta } from '../../../lib/reservasGrupo'
@@ -121,8 +122,9 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
         <div className="order-first">
           <TuEntrada
             hora={horaCorta(reservation.time)}
-            {...nombreYZonaDeLaEntrada(displayStopName(stop.name))}
-            zona={nombreYZonaDeLaEntrada(stop.name).zona}
+            nombre={nombreCortoDe(stop.name) ? comoTitulo(nombreCortoDe(stop.name)!) : displayStopName(stop.name)}
+            foto={fotoDelSitio}
+            freeTour={Boolean(stop.isFreeTour)}
             fecha={fechaDeLaReserva(route, reservation)}
             onAnadirDocumento={verEntrada.texto ? verEntrada.alPulsar : null}
             onCambiarHora={cubiertaPorElDueno ? null : () => setSheet(true)}
@@ -131,8 +133,8 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
             datos={verEntrada.datos}
             codigo={verEntrada.bloque}
             onAbrirCodigo={verEntrada.abrirCodigo}
+            siempre={verEntrada.nodos}
           >
-            {verEntrada.nodos}
             {(() => {
               const nota = stop.isFreeTour || reservation.placeNames[0] === stop.name ? notaDeLlegadaSinHora(found?.stop.arrivalNote, found?.stop.arrivalMinutes) : null
               return nota ? <p className="relative text-[12.5px] leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>{nota}</p> : null
