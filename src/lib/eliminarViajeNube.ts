@@ -10,6 +10,8 @@
  *   las borra al abrir la app (`limpiarFotosPendientes`). Sin la 0031 todo funciona igual, salvo que esas fotos ajenas se quedan hasta aplicarla.
  */
 
+import { mensajeDeFalloAlBorrar } from './errorDeBorrado.ts'
+
 /** Lo mínimo que se usa del cliente de Supabase (así una base de pruebas puede hacer de Supabase). */
 export interface ClienteNube {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,10 +63,22 @@ export async function salirDelViaje(nube: ClienteNube, userId: string, filaDelVi
   return error ? 'No se ha podido salir del viaje. Inténtalo de nuevo.' : null
 }
 
-/** Quien creó el viaje lo borra: se borra la fila y, con ella, todo lo suyo. */
+/**
+ * Quien creó el viaje lo borra: se borra la fila y, con ella, todo lo suyo.
+ * (22-dic) Un viaje con otra persona dentro no se podía borrar: al borrar `trips`, sus `trip_members` se borran en cascada y `recordar_ex_miembro` (0040) intenta apuntar a cada una en
+ * `trip_ex_miembros` con el id de un viaje que ya no existe (error 23503). La migración 0098 lo arregla en la base; mientras no esté aplicada, la app quita ANTES a las demás personas
+ * (la dueña puede: «trip_members delete», 0020), con el viaje todavía vivo: el apunte de ex miembro se hace bien y se va con el viaje. Si quitarlas falla, se sigue igual (la 0098 lo cubre).
+ * Consulta: una sola vez, al confirmar el borrado; 1 DELETE de ≤ 8 filas (~0,2 KB) y 1 DELETE del viaje.
+ */
 export async function borrarFilaDelViaje(nube: ClienteNube, filaDelViaje: string): Promise<string | null> {
+  await nube.from('trip_members').delete().eq('trip_id', filaDelViaje)
   const { error } = await nube.from('trips').delete().eq('id', filaDelViaje)
-  return error ? 'No se ha podido eliminar el viaje. Inténtalo de nuevo.' : null
+  if (error) {
+    // Para la próxima vez: código, restricción y tabla en la consola (sin correos, nombres ni ids de personas).
+    console.error(mensajeDeFalloAlBorrar(error))
+    return 'No se ha podido eliminar el viaje. Inténtalo de nuevo.'
+  }
+  return null
 }
 
 export interface ViajeABorrar {

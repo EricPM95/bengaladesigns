@@ -8,6 +8,7 @@ import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
 import { demoActivo } from './logros'
 import { avisarCambioDeFotos, listarFotos, nombreDeArchivo } from './fotosViaje'
 import { eliminarViajeEnLaNube, limpiarFotosPendientes, type ViajeABorrar } from './eliminarViajeNube'
+import { sinDatosPersonales } from './errorDeBorrado.ts'
 import { supabase } from './supabaseClient'
 import { bootstrapTraveler, type TripPayload } from './tripPersistence'
 import { todayIso } from './dateRange'
@@ -60,7 +61,14 @@ const nubeDeLaApp: NubeDeEliminar = {
     if (!supabase || demoActivo()) return null
     const userId = await bootstrapTraveler().catch(() => null)
     if (!userId) return 'Necesita conexión con el servidor.'
-    const error = await eliminarViajeEnLaNube(supabase, userId, viaje)
+    let error: string | null
+    try {
+      error = await eliminarViajeEnLaNube(supabase, userId, viaje)
+    } catch (e) {
+      // Un fallo de red o inesperado: a la consola solo el tipo y el mensaje (nada de ids ni de personas).
+      console.error('No se pudo borrar el viaje: excepción', sinDatosPersonales(String((e as Error)?.message ?? e)).slice(0, 200))
+      error = 'No se ha podido eliminar el viaje. Inténtalo de nuevo.'
+    }
     if (!error) void limpiarFotosPendientes(supabase, userId).catch(() => 0)
     return error
   },
@@ -187,10 +195,11 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
     olvidarExclusivosDe(viaje.id)
     // (V112a §6) «¿Eliminar tu viaje?» ya es la confirmación: NO sale además «Deshacer». Se borra de verdad al momento (si la app se cierra a mitad, el apunte lo remata al abrirla) y el aviso solo informa, arriba.
     apuntarPendiente({ rutaId: viaje.id, filaId, esInvitado: hoja.esInvitado })
+    // (22-dic) NUNCA se avisa de que el viaje se ha eliminado antes de saber que el servidor lo borró: el aviso sale en `rematar` solo si salió bien; si falla, solo sale el error (una sola barra).
     set({
       hoja: null,
       pendiente: { viaje, eraAbierto, copia, filaId, esInvitado: hoja.esInvitado, temporizador: null },
-      aviso: { texto: hoja.esInvitado ? 'Has salido del viaje' : 'Viaje eliminado', deshacer: false },
+      aviso: null,
     })
     void get().rematar()
   },
@@ -232,6 +241,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
       return
     }
     avisarCambioDeFotos()
+    // Ya está borrado de verdad: ahora sí se dice, y es la única barra.
+    set({ aviso: { texto: p.esInvitado ? 'Has salido del viaje' : 'Viaje eliminado', deshacer: false } })
   },
 
   cerrarAviso: () => set({ aviso: null }),
