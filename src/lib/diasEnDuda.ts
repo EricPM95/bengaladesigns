@@ -45,6 +45,11 @@ export function diasPuestosEnDuda(antes: { route: Route | null; reservations: Re
     if (ciudad[0]) dudosos.add(ciudad[0].id)
     if (ciudad.length > 0) dudosos.add(ciudad[ciudad.length - 1].id)
   }
+  // 5. (V113g) Un sitio que el viajero acaba de poner «solo por fuera» (o de volver a ver por dentro): el día cambia de tamaño y Reorganizar puede aprovechar lo que se libera (solo con pase: el botón solo existe con él).
+  for (const day of d.days) {
+    const previo = a.days.find((other) => other.id === day.id)
+    if (previo && day.stops.some((stop) => Boolean(stop.antesDeIrPorFuera) !== Boolean(previo.stops.find((otra) => otra.id === stop.id)?.antesDeIrPorFuera))) dudosos.add(day.id)
+  }
   // 4. La zona del alojamiento: todos los días.
   if ((a.accommodationZone ?? null) !== (d.accommodationZone ?? null) && d.accommodationZone) for (const day of d.days) dudosos.add(day.id)
   return [...dudosos]

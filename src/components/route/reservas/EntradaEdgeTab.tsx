@@ -27,7 +27,7 @@ export interface BotonEntradaEstado {
  * Qué botón de entrada lleva una parada de DÍAS (null = ninguno: los datos no dan entradas de ese sitio, o es una parada «por fuera» sin entrada tuya).
  * La tarjeta lo usa también para no poner las etiquetas por debajo del botón.
  */
-export function useBotonEntrada(stop: { id: string; name: string; isFreeTour?: boolean }, soloSiReservada = false): BotonEntradaEstado | null {
+export function useBotonEntrada(stop: { id: string; name: string; isFreeTour?: boolean; porFuera?: boolean }, soloSiReservada = false): BotonEntradaEstado | null {
   const data = useStopEntradas(stop)
   if (!data) return null
   // (V109c) Mientras las actividades están en camino, la píldora espera: sale en cuanto llegan (con la entrada ya reservada, sí sale).
@@ -35,6 +35,8 @@ export function useBotonEntrada(stop: { id: string; name: string; isFreeTour?: b
   const tengo = data.reservation != null
   // (Tanda 11, punto 4: una parada que se ve por fuera no invita a reservar; solo se queda si el viajero ya tiene su entrada.)
   if (soloSiReservada && !tengo) return null
+  // (V113g) «Solo por fuera»: el botón rojo desaparece (sin entrada tuya no hay nada que reservar; si luego reservas, la parada vuelve a ir por dentro).
+  if (stop.porFuera && !tengo) return null
   return { estado: tengo ? 'tengo' : 'falta', cuantos: tengo ? 0 : data.cuantosLaTienen }
 }
 

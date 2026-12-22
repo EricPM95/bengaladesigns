@@ -23,6 +23,8 @@ import { StepPool } from './StepPool'
 import { StepSummary } from './StepSummary'
 import { StepElegir } from './StepElegir'
 import { StepManualSummary } from './StepManualSummary'
+import { StepEntradas } from './StepEntradas'
+import { conEntradasQueYaTiene } from '../../lib/entradasPorFuera'
 import { STEP, backStepFrom, isSummaryStep, shouldGenerateRoute, shouldSuggestExperiences, stepAfterChoice, stepCounterLabel, visibleStepNamesFor, usesExperiences, usesPool, type PlanChoice } from './planChoice'
 import { buildManualRoute, transportContextOf } from '../../lib/manualRoute'
 import './trazo.css'
@@ -148,7 +150,7 @@ export function TrazoFlow() {
   const confirmDates = () => {
     const state = store.getState()
     state.setDatesConfirmed(true)
-    go(STEP.compania)
+    go(STEP.entradas)
   }
 
   /** La pantalla de elegir (Tanda 6y4): al tocar una tarjeta se pasa AL MOMENTO a la pantalla siguiente (experiencias o resumen corto), sin aviso ni espera. */
@@ -166,7 +168,8 @@ export function TrazoFlow() {
   const startManualRoute = () => {
     if (!destinationName) return
     const state = store.getState()
-    state.setRoute(buildManualRoute({ destination: destinationName, destinationPlace: state.destinationPlace, answers: state.answers, transportContext: transportContextOf(state) }))
+    // (V113g) Las entradas que el viajero dijo tener («¿Ya tienes alguna entrada?») pasan a la ruta.
+    state.setRoute(conEntradasQueYaTiene(buildManualRoute({ destination: destinationName, destinationPlace: state.destinationPlace, answers: state.answers, transportContext: transportContextOf(state) }), state.answers.entradasYaTengo))
     state.setScreen('route')
   }
 
@@ -190,7 +193,7 @@ export function TrazoFlow() {
   const openRoute = () => {
     if (!generation.route) return
     const state = store.getState()
-    state.setRoute(generation.route)
+    state.setRoute(conEntradasQueYaTiene(generation.route, state.answers.entradasYaTengo))
     state.setScreen('route')
   }
 
@@ -280,16 +283,18 @@ export function TrazoFlow() {
   const nPlaces = useRouteStore((state) => (withExperiences ? state.selected_curated_place_names.length + state.selected_place_ids.length : 0))
   const placesLabel = nPlaces ? `${nPlaces} ${nPlaces === 1 ? 'lugar' : 'lugares'}` : ''
   const reached = (i: number) => maxStep > i
+  const nEntradas = answers.entradasYaTengo?.length ?? 0
   const vals = [
     origin && dest && reached(STEP.ruta) ? `${oCode} → ${dCode}` : '',
     reached(STEP.transporte) ? modeName : '',
     reached(STEP.fechas) ? datesV : '',
+    reached(STEP.entradas) ? (nEntradas > 0 ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}` : 'Ninguna') : '',
     reached(STEP.compania) && answers.companion ? COMPANION[answers.companion] : '',
     plan === 'manual' ? 'La hago yo' : plan === 'auto' ? 'Me la montáis' : '',
     expLabel,
     reached(STEP.lugares) ? placesLabel : '',
   ]
-  const chips = [vals[0], vals[1], vals[2], reached(STEP.fechas) && answers.season ? SEASON_FX[answers.season].name : '', vals[3], plan === 'manual' ? 'Ruta a mano' : '', vals[5], vals[6]].filter(Boolean)
+  const chips = [vals[0], vals[1], vals[2], reached(STEP.fechas) && answers.season ? SEASON_FX[answers.season].name : '', vals[4], plan === 'manual' ? 'Ruta a mano' : '', vals[6], vals[7]].filter(Boolean)
 
   const pt = desk ? 126 : 112
   const screen = (i: number, content: ReactNode) => {
@@ -594,7 +599,17 @@ export function TrazoFlow() {
             />,
           )}
           {screen(
-            3,
+            STEP.entradas,
+            <StepEntradas
+              destinationName={destinationName ?? dest?.name ?? ''}
+              marcadas={answers.entradasYaTengo ?? []}
+              onChange={(entradasYaTengo) => updateAnswers({ entradasYaTengo })}
+              onNext={() => go(STEP.compania)}
+              contador={`${STEP.entradas + 1} de ${stepNames.length}`}
+            />,
+          )}
+          {screen(
+            STEP.compania,
             <StepCompanion
               answers={answers}
               onChange={updateAnswers}

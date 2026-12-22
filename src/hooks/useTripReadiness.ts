@@ -53,7 +53,7 @@ export function useTripReadiness() {
   }
 
   const bloque = buildEntradasBloque(route, destinationInfo.entradasOrden, destinationInfo.entradas, reservations, Object.keys(destinationInfo.entradasPorSitio ?? {}))
-  const entries: EntryRow[] = bloque.enRuta.map((item) => ({ id: item.name, name: item.name, placeNames: item.placeNames, day: item.day, reservation: item.reservation }))
+  const entries: EntryRow[] = bloque.enRuta.map((item) => ({ id: item.name, name: item.name, placeNames: item.placeNames, day: item.day, reservation: item.reservation, yaLaTengo: item.marca === 'tengo' }))
   // (6-nov, RETOQUES 5e) Con un día de excursión en la ruta la excursión cuenta aunque el destino (Lanzarote) no marque `excursiones_desde_dias`.
   const filaExcursion = destinationInfo.excursions.length > 0 ? buildExcursionRow(route, reservations) : null
   const excursion = filaExcursion && (hasEnoughDaysForExcursions(route, destinationInfo.fromDays) || filaExcursion.excursion) ? filaExcursion : null

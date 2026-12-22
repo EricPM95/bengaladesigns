@@ -252,6 +252,7 @@
   {
    "id": "montanas_del_fuego",
    "name": "Montañas del Fuego (Timanfaya)",
+   "solo_por_dentro": true,
    "nombre_corto": "Timanfaya",
    "level": 1,
    "tier": "imprescindible",
@@ -331,6 +332,7 @@
   {
    "id": "jameos_del_agua",
    "name": "Jameos del Agua",
+   "solo_por_dentro": true,
    "nombre_corto": "los Jameos",
    "level": 1,
    "tier": "imprescindible",
@@ -414,6 +416,7 @@
   {
    "id": "cueva_de_los_verdes",
    "name": "Cueva de los Verdes",
+   "solo_por_dentro": true,
    "level": 1,
    "tier": "imprescindible",
    "zone": "norte",

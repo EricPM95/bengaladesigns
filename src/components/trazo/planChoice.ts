@@ -11,14 +11,16 @@ export const STEP = {
   ruta: 0,
   transporte: 1,
   fechas: 2,
-  compania: 3,
-  elegir: 4,
-  experiencias: 5,
-  lugares: 6,
+  /** (V113g) «¿Ya tienes alguna entrada?»: antes de «quién viaja». */
+  entradas: 3,
+  compania: 4,
+  elegir: 5,
+  experiencias: 6,
+  lugares: 7,
   /** El resumen de siempre: aquí se monta la ruta por detrás. */
-  resumen: 7,
+  resumen: 8,
   /** El resumen corto de la ruta a mano: sin experiencias ni sitios, y sin ruta por detrás. */
-  resumenCorto: 8,
+  resumenCorto: 9,
 } as const
 
 /** A dónde se va después de elegir. */
@@ -37,7 +39,7 @@ export const usesPool = (plan: PlanChoice | null, days?: number): boolean => use
 
 /** Los nombres de los pasos de la barra y del panel: con la ruta a mano no hay experiencias ni lugares, y con 1 día no hay lugares (la barra cuenta uno menos). */
 export function stepNamesFor(plan: PlanChoice | null, days?: number): string[] {
-  const base = ['Origen y destino', 'Transporte', 'Fechas', 'Compañía', 'Itinerario']
+  const base = ['Origen y destino', 'Transporte', 'Fechas', 'Entradas', 'Compañía', 'Itinerario']
   if (plan === 'manual') return base
   return usesPool(plan, days) ? [...base, 'Experiencias', 'Lugares'] : [...base, 'Experiencias']
 }

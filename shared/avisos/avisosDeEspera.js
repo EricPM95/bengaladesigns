@@ -140,6 +140,8 @@ export function loQueFaltaEnReservas({ route, bookings, entradas, datos = {} }) 
     if (!enRuta) continue
     const tiene = reservas.some((r) => r.kind === 'entrada' && (esFreeTour ? r.refId === 'Free Tour' : r.refId === nombre || (r.placeNames ?? []).some((p) => lugares.includes(p))))
     if (tiene) continue
+    // (V113g) «Ya la tengo»: el viajero dice que ya la tiene (aún sin día ni hora): no es una entrada que falte. «Solo por fuera» ya queda fuera arriba (`visitMode: fuera`).
+    if ((route?.entradasYaTengo ?? []).includes(nombre)) continue
     // En una lista, «Coliseo, Foro y Palatino» se dice «Coliseo» (si no, no se entiende dónde acaba cada nombre).
     const corto = nombre.split(',')[0].trim()
     const dicho = esFreeTour ? 'el Free Tour' : sitioDicho(datos, corto)

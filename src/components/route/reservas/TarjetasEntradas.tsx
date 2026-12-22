@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ESTILO_ANADELA } from './BotonesDeReserva'
+import { ESTILO_ANADELA, BotonAnadirDocumento } from './BotonesDeReserva'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { Icono } from '../../ui/Icono'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
@@ -89,7 +89,15 @@ export function TarjetaPorReservar({
   freeTour = false,
   parada,
   ciudad,
+  onPorFuera,
+  yaLaTengo = false,
+  onSubir,
 }: {
+  /** (V113g) La línea discreta de abajo «Solo la veré por fuera»; sin ella (museos que solo se ven por dentro), no sale. */
+  onPorFuera?: () => void
+  /** (V113g) «Ya las tienes»: sin día ni hora todavía. En vez de [Reservar entrada], [Añadir entrada] (gratis: pone el día y la hora) y [Subir entrada] (el documento, con candado sin pase). */
+  yaLaTengo?: boolean
+  onSubir?: () => void
   parada?: Stop | null
   ciudad?: string
   eyebrow: string
@@ -103,11 +111,12 @@ export function TarjetaPorReservar({
 }) {
   return (
     <div
-      data-entrada-color={delGrupo ? 'grupo' : 'falta'}
-      data-tarjeta-por-reservar
-      className="flex gap-3 rounded-[20px] p-2.5"
+      data-entrada-color={yaLaTengo ? 'tengo' : delGrupo ? 'grupo' : 'falta'}
+      data-tarjeta-por-reservar={yaLaTengo ? 'tengo' : 'falta'}
+      className="flex flex-col gap-2 rounded-[20px] p-2.5"
       style={delGrupo ? { ...TARJETA_BLANCA, border: '1.5px solid rgba(233,199,122,.7)' } : TARJETA_BLANCA}
     >
+      <div className="flex gap-3">
       <Miniatura nombre={name} parada={parada} ciudad={ciudad} freeTour={freeTour}>
         <span className="absolute flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ left: 6, top: 6, background: '#1C2230', border: `1.5px solid ${ORO}` }} aria-hidden="true">
           <Icono nombre={freeTour ? 'free' : 'reservas'} size={13} style={{ color: '#F3D88F' }} />
@@ -121,6 +130,15 @@ export function TarjetaPorReservar({
           </span>
           {nota && <span className="text-[11.5px] leading-snug text-text/60">{nota}</span>}
         </span>
+        {yaLaTengo ? (
+          <div className="flex items-center gap-2" data-ya-la-tengo-botones>
+            <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
+              <Icono nombre="reloj" size={15} />
+              Añadir entrada
+            </button>
+            {onSubir && <BotonAnadirDocumento texto="Subir entrada" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" icono={<Icono nombre="arriba" size={15} />} />}
+          </div>
+        ) : (
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -143,7 +161,37 @@ export function TarjetaPorReservar({
             </button>
           </span>
         </div>
+        )}
       </div>
+      </div>
+      {onPorFuera && <LineaSoloPorFuera onClick={onPorFuera} />}
+    </div>
+  )
+}
+
+/** (V113g, A1) La línea discreta bajo cada entrada por reservar: «Solo la veré por fuera» con un ojo, a todo el ancho; mueve la entrada a «Solo por fuera». */
+export function LineaSoloPorFuera({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} data-solo-por-fuera className="zona-toque flex h-9 w-full items-center justify-center gap-2 border-0 bg-transparent" style={{ borderTop: '1px dashed rgba(28,34,48,.16)', font: "500 12.5px/1 'Geist'", color: 'rgba(28,34,48,.62)' }}>
+      <Icono nombre="ojo" size={16} />
+      Solo la veré por fuera
+    </button>
+  )
+}
+
+/** (V113g, A3) Una de «Solo por fuera»: pequeña, gris suave, con un ojo y [Ver por dentro]. */
+export function TarjetaPorFuera({ name, onVerPorDentro, parada, ciudad }: { name: string; onVerPorDentro: () => void; parada?: Stop | null; ciudad?: string }) {
+  return (
+    <div data-tarjeta-por-fuera className="flex items-center gap-3 rounded-[16px] p-2" style={{ background: 'rgba(28,34,48,.045)', border: '1px solid rgba(28,34,48,.08)' }}>
+      
+        <Miniatura nombre={name} lado={44} parada={parada} ciudad={ciudad}>{null}</Miniatura>
+      <span className="flex min-w-0 flex-1 items-center gap-2">
+        <Icono nombre="ojo" size={15} style={{ color: 'rgba(28,34,48,.5)', flex: 'none' }} />
+        <span data-entrada-nombre className="[overflow-wrap:anywhere]" style={{ font: "500 14.5px/1.15 'Geist'", color: 'rgba(28,34,48,.7)' }}>{name}</span>
+      </span>
+      <button type="button" onClick={onVerPorDentro} data-ver-por-dentro className="zona-toque h-[34px] flex-none rounded-full px-3 text-[12.5px] font-semibold" style={BOTON_CLARO}>
+        Ver por dentro
+      </button>
     </div>
   )
 }

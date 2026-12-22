@@ -145,6 +145,8 @@ export interface DateRange {
 
 export interface QuestionnaireAnswers {
   origin: string
+  /** (V113g) Las entradas que el viajero dice que ya tiene (nombres de entrada de RESERVAS), marcadas en «¿Ya tienes alguna entrada?» al crear el viaje; pasan a `route.entradasYaTengo`. */
+  entradasYaTengo?: string[]
   originPlace?: Place
   days: number
   /** Fechas exactas del viaje, si el usuario las fijó. Cuando existen, determinan `days`. */
@@ -414,6 +416,8 @@ export interface Stop {
   nightViewTitle?: string
   /** Un monumento con interior: se visita por dentro o se ve por fuera (con su motivo en `outsideReason`). */
   visitMode?: 'dentro' | 'fuera'
+  /** (V113g) «Solo por fuera»: el viajero ha decidido ver este sitio sin entrar. Guarda cómo estaba la parada (para «Ver por dentro»): su duración y su modo. La marca es que exista. Ver `src/lib/entradasPorFuera.ts`. */
+  antesDeIrPorFuera?: { durationMinutes: number; visitMode?: 'dentro' | 'fuera'; outsideKind?: Stop['outsideKind']; outsideReason?: string | null }
   /** Por qué va por fuera: cerrado ese día, ya cerrado a esa hora o no cabe (solo este deja pedir "Quiero entrar"). */
   outsideKind?: 'cerrado' | 'ya_cerrado' | 'no_abre' | 'no_cabe' | 'al_lado' | 'a_proposito'
   /** La parada se queda en su día cerrada, sin tiempo (no hay otro día en el viaje): su tarjeta dice «Cerrado este día», no el «Hoy cierra» rojo. */
@@ -1078,6 +1082,10 @@ export interface Route {
   excursionesComoVas?: Record<string, string> | null
   /** (V86i) «Tu primer día en…» ya se enseñó en ESTE viaje (una vez por viaje, dentro del viaje, sin migración). Ver `src/lib/primerDia.ts`. */
   primerDiaVisto?: boolean | null
+  /** (V113g) «Solo por fuera»: los NOMBRES DE LUGAR (de las paradas) que el viajero ha decidido ver solo por fuera, sin entrada. Dentro del viaje, sin migración. Cada parada de esos sitios lleva antesDeIrPorFuera. Ver `src/lib/entradasPorFuera.ts`. */
+  entradasPorFuera?: string[] | null
+  /** (V113g) «Ya la tengo»: los NOMBRES DE ENTRADA (los de RESERVAS: «Coliseo, Foro y Palatino», «Panteón») que el viajero dice que ya tiene, aún sin día ni hora. No cuentan como pendientes. Dentro del viaje, sin migración. */
+  entradasYaTengo?: string[] | null
   /** El medio de la vuelta si es distinto del de la ida (mismos ids que transport_option: 'flight', 'train'…); ausente = el mismo. */
   returnTransportOptionId?: string | null
   /** El punto de llegada y el de salida elegidos en la ficha (ids de _llegada.json: 'fco', 'cia'…); ausente = el primero. */

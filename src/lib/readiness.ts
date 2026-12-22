@@ -180,7 +180,7 @@ export function buildReadinessItems(route: Route, resolved: ReadinessResolvedSta
   })
   items.push({ id: 'general-n26', kind: 'n26', label: 'Tarjeta N26', weight: 1, destinationCity: null, resolved: resolved.n26Added, priority: 'gray' })
   for (const entry of extras?.entries ?? []) {
-    items.push({ id: `entrada-${entry.id}`, kind: 'entrada', label: entry.name, weight: 1, destinationCity: null, resolved: Boolean(entry.reservation), priority: 'gray', dayNumber: entry.day?.dayNumber })
+    items.push({ id: `entrada-${entry.id}`, kind: 'entrada', label: entry.name, weight: 1, destinationCity: null, resolved: Boolean(entry.reservation) || entry.yaLaTengo === true, priority: 'gray', dayNumber: entry.day?.dayNumber })
   }
   if (extras?.excursion?.day && extras.excursion.excursion) {
     items.push({

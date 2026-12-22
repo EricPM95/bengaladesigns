@@ -50,7 +50,7 @@ interface TrazoCardProps {
   cierre?: string | null
   /** Píldoras de tipo de lugar (del JSON curado). */
   /** `green`: lo reservado (Reservada ✓ / Fijada), en verde. */
-  tags?: { label: string; kind: StopKind; green?: boolean }[]
+  tags?: { label: string; kind: StopKind; green?: boolean; /** (V113g) un ojo delante («Por fuera»: el viajero la ve sin entrar). */ ojo?: boolean }[]
   /** La etiqueta de barrio del lugar («Trastevere», en lila; Tanda 6y4), la de su zona en los datos; null = sin etiqueta. */
   barrio?: string | null
   photoUrl?: string | null
@@ -172,6 +172,7 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
                 className="inline-flex min-h-[19px] max-w-full shrink-0 items-center rounded-full px-2 py-[2px] text-[10.5px] font-medium"
                 style={tag.green ? { background: 'rgb(var(--accent-green-soft))', color: 'rgb(var(--accent-green))' } : night ? { background: 'rgba(200,190,255,.16)', color: 'oklch(0.88 0.07 285)' } : { background: KIND_STYLE[tag.kind].soft, color: KIND_STYLE[tag.kind].ink }}
               >
+                {tag.ojo && <Icono nombre="ojo" size={12} className="mr-1 flex-none" />}
                 {tag.label}
               </span>
             ))}

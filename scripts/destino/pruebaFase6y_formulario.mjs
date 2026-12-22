@@ -63,18 +63,18 @@ const cuenta0 = () => llamadas.length
   debe(stepAfterChoice('manual') === STEP.resumenCorto, '1 a mano', '«Quiero hacerla yo» no va al resumen corto')
   debe(![STEP.experiencias, STEP.lugares, STEP.resumen].includes(stepAfterChoice('manual')), '1 a mano', '«Quiero hacerla yo» pasa por las experiencias, los lugares o el resumen de siempre')
   debe(!usesExperiences('manual'), '1 a mano', 'el camino a mano usa experiencias')
-  debe(JSON.stringify(stepNamesFor('manual')) === JSON.stringify(['Origen y destino', 'Transporte', 'Fechas', 'Compañía', 'Itinerario']), '1 a mano', `la barra de la ruta a mano no tiene 5 pasos sin experiencias ni lugares: ${stepNamesFor('manual')}`)
-  debe(stepNamesFor('auto').length === 7 && stepNamesFor('auto').includes('Experiencias') && stepNamesFor('auto').includes('Lugares') && stepNamesFor(null).length === 7, '1 pasos', 'la barra de «hazla por mí» no tiene los 7 pasos')
+  debe(JSON.stringify(stepNamesFor('manual')) === JSON.stringify(['Origen y destino', 'Transporte', 'Fechas', 'Entradas', 'Compañía', 'Itinerario']), '1 a mano', `la barra de la ruta a mano no tiene 5 pasos sin experiencias ni lugares: ${stepNamesFor('manual')}`)
+  debe(stepNamesFor('auto').length === 8 && stepNamesFor('auto').includes('Experiencias') && stepNamesFor('auto').includes('Lugares') && stepNamesFor(null).length === 8, '1 pasos', 'la barra de «hazla por mí» no tiene los 7 pasos')
   // Nunca se monta la ruta por detrás en el camino a mano, en ningún paso.
   for (let step = 0; step <= 8; step++) debe(!shouldGenerateRoute(step, 'manual'), '1 sin ruta por detrás', `con «quiero hacerla yo», en el paso ${step} se monta la ruta por detrás`)
   debe(shouldGenerateRoute(STEP.resumen, 'auto') && shouldGenerateRoute(STEP.resumen, null), '1 hazla por mí', 'el resumen de siempre no monta la ruta por detrás')
-  for (const step of [0, 1, 2, 3, 4, 5, 6, 8]) debe(!shouldGenerateRoute(step, 'auto'), '1 hazla por mí', `en el paso ${step} se monta la ruta antes del resumen`)
+  for (const step of [0, 1, 2, 3, 4, 5, 6, 7, 9]) debe(!shouldGenerateRoute(step, 'auto'), '1 hazla por mí', `en el paso ${step} se monta la ruta antes del resumen`)
   debe(/useRouteGeneration\(shouldGenerateRoute\(step, plan\)\)/.test(flujo), '1 sin ruta por detrás', 'TrazoFlow no arranca la generación solo con shouldGenerateRoute(step, plan)')
   // La flecha de atrás.
   debe(backStepFrom(STEP.elegir) === STEP.compania, '1 atrás', 'la flecha de la pantalla de elegir no vuelve a «quién viaja»')
   debe(backStepFrom(STEP.experiencias) === STEP.elegir, '1 atrás', 'la flecha de las experiencias no vuelve a la pantalla de elegir')
   debe(backStepFrom(STEP.resumenCorto) === STEP.elegir, '1 atrás', 'la flecha del resumen corto no vuelve a la pantalla de elegir')
-  debe(backStepFrom(STEP.lugares) === STEP.experiencias && backStepFrom(STEP.compania) === STEP.fechas && backStepFrom(STEP.transporte) === STEP.ruta, '1 atrás', 'las flechas de siempre han cambiado')
+  debe(backStepFrom(STEP.lugares) === STEP.experiencias && backStepFrom(STEP.compania) === STEP.entradas && backStepFrom(STEP.entradas) === STEP.fechas && backStepFrom(STEP.transporte) === STEP.ruta, '1 atrás', 'las flechas de siempre han cambiado')
   debe(backStepFrom(STEP.ruta) === null && backStepFrom(STEP.resumen) === null, '1 atrás', 'la primera pantalla o el resumen que monta la ruta tienen flecha de atrás')
   debe(isSummaryStep(STEP.resumen) && isSummaryStep(STEP.resumenCorto) && !isSummaryStep(STEP.elegir), '1 pasos', 'isSummaryStep no distingue los resúmenes')
   // Los avisos.

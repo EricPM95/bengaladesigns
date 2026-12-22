@@ -1,5 +1,7 @@
 import { lineaDeCierre } from '../../../lib/lineaDeCierre'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { HojaTuEntrada } from './HojaTuEntrada'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import type { MockStopDetail } from '../../../lib/mockDayDetail'
 import { displayStopName, formatDuration } from '../../../lib/format'
 import { etiquetaDeHora, nombreSinHora, type HoraDeParada } from '../../../lib/nombreDeParada'
@@ -69,6 +71,9 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   // El botón redondo de la entrada (Tanda 10N4): frambuesa si te falta, verde con ✓ si la tienes. Sin palabras; las etiquetas de la tarjeta le dejan su sitio.
   // (Tanda 10N8 §8b-i) Todo sitio con entradas para comprar lleva su botón, también si se ve por fuera (el Castillo de Sant'Angelo se visita siempre «por fuera» en la ruta y no lo tenía, y se puede reservar).
   const botonEntrada = useBotonEntrada(stop)
+  // (V113g) El botón rojo de una entrada que aún no tienes (y que nadie del grupo tiene) abre «Tu entrada»: Reservar · Ya la tengo · Solo lo veré por fuera. Con la de alguien del grupo o ya reservada, la ficha de siempre.
+  const [hojaEntrada, setHojaEntrada] = useState(false)
+  const { puedeEditar } = usePermisosDelViaje()
   // (10N5) Al abrir un aviso de «ha cambiado el viaje», lo que cambió sale marcado: «Movida» o «Nueva».
   const marcaDeCambio = useCambiosMarcados((state) => state.marcas[normaDeParada(stop.name)])
   // Una pausa con nombre (el desayuno romano): se pinta como la comida, sin ficha.
@@ -140,7 +145,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   // Ronda 7, Issue A: la categoría genérica solo cuando no hay tags curados reales.
   // (Sin «Opcional» ni los niveles del motor — PARA_CODE_UI_DIAS, 2. «Paseo libre» sí: es una etiqueta para el viajero, decidida el 1-oct.)
   const shownTags = visibleTags(etiquetasDeParada(stop.name, stop.tags))
-  const tags: { label: string; kind: typeof kind; green?: boolean }[] = stop.isFreeWalk
+  const tags: { label: string; kind: typeof kind; green?: boolean; ojo?: boolean }[] = stop.isFreeWalk
     ? [{ label: 'Paseo libre', kind }]
     : shownTags.length > 0
       ? shownTags.slice(0, 2).map((tag) => ({ label: tagLabel(tag), kind: stopKindOf({ name: '', tags: [tag] }) }))
@@ -151,7 +156,9 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   // experiencia» ya no sale en ninguna parada (PARA_CODE_NAVONA 2).
   // «Opcional» (PROMPT_QUITAR_RITMOS): hay una sola ruta y el viajero la aligera quitando paradas; estas son las primeras.
   // Junto a un imprescindible y cerrado a esa hora: se ve por fuera, con su etiqueta y sin el aviso en rojo (paso 5.4).
-  if (stop.visitMode === 'fuera' && stop.outsideKind === 'al_lado') tags.push({ label: 'Por fuera', kind })
+  if (stop.visitMode === 'fuera' && stop.outsideKind === 'al_lado' && !stop.porFuera) tags.push({ label: 'Por fuera', kind })
+  // (V113g) «Por fuera» con su ojo: el viajero ha decidido verla sin entrar (desde RESERVAS o desde aquí; es la misma marca).
+  if (stop.porFuera) tags.push({ label: 'Por fuera', kind, ojo: true })
   // Una entrada reservada: las dos marcas (PARA_CODE_RESERVAS, 6).
   // (Nunca en una nocturna: ver de noche lo que viste de día no es repetir. PARA_CODE_TARDE_VATICANO, 4.)
   if (stop.isRevisit && !stop.isNightExperience) tags.push({ label: 'Revisita', kind })
@@ -161,6 +168,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   if (marcaDeCambio) tags.unshift({ label: marcaDeCambio === 'nueva' ? 'Nueva' : 'Movida', kind, green: marcaDeCambio === 'nueva' })
 
   return (
+    <>
     <TrazoCard
       kind={kind}
       variant={variant}
@@ -173,7 +181,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
       meta={meta}
       tags={tags}
       barrio={stop.isFreeTour ? null : barrio}
-      edgeTab={<EntradaEdgeTab estado={botonEntrada} onOpenEntradas={onOpenEntradas ?? onOpen} />}
+      edgeTab={<EntradaEdgeTab estado={botonEntrada} onOpenEntradas={botonEntrada?.estado === 'falta' && botonEntrada.cuantos === 0 && !stop.isFreeTour ? () => setHojaEntrada(true) : (onOpenEntradas ?? onOpen)} />}
       conBotonEntrada={botonEntrada != null}
       photoUrl={stop.photoUrl}
       // (Tanda 6f: sin foto —ni propia ni de su barrio— la tarjeta va sin recuadro de foto, nunca con el recuadro vacío.)
@@ -182,5 +190,8 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
       onOpen={onOpen}
       menu={menu}
     />
+    {/* Fuera de la tarjeta: los toques de la hoja no llegan a la tarjeta que abre la ficha. */}
+    {hojaEntrada && <HojaTuEntrada stop={stop} puedeEditar={puedeEditar} onReservar={onOpenEntradas ?? onOpen} onCerrar={() => setHojaEntrada(false)} />}
+    </>
   )
 }

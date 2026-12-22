@@ -229,6 +229,8 @@ export interface MockStopDetail {
   isNightView?: boolean
   nightViewTitle?: string
   visitMode?: 'dentro' | 'fuera'
+  /** (V113g) El viajero ha elegido verla solo por fuera (Stop.antesDeIrPorFuera): sale la etiqueta «Por fuera» y la parada no pide entrada. */
+  porFuera?: boolean
   freeTourEnd?: string
   outsideReason?: string | null
   /** Ver Stop.outsideKind: solo 'no_cabe' deja pedir "Quiero entrar"; 'cerrado' y 'ya_cerrado' van en rojo. */
@@ -340,6 +342,7 @@ export function shellFromStop(stop: Stop): MockStopDetail {
     isNightView: stop.isNightView,
     nightViewTitle: stop.nightViewTitle,
     visitMode: stop.visitMode,
+    ...(stop.antesDeIrPorFuera ? { porFuera: true } : {}),
     freeTourEnd: stop.freeTourEnd,
     outsideReason: stop.outsideReason ?? null,
     outsideKind: stop.outsideKind,

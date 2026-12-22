@@ -47,9 +47,9 @@ ponerVersion('completa')
 
 // ── 1. La barra de pasos ──
 {
-  const comunes = ['Origen y destino', 'Transporte', 'Fechas', 'Compañía', 'Itinerario']
+  const comunes = ['Origen y destino', 'Transporte', 'Fechas', 'Entradas', 'Compañía', 'Itinerario'] // (V113g) +«Entradas»
   const largo = [...comunes, 'Experiencias', 'Lugares']
-  debe(stepNamesFor('manual').length === 5 && stepNamesFor('auto').length === 7 && stepNamesFor(null).length === 7, '1 barra', 'stepNamesFor ha cambiado')
+  debe(stepNamesFor('manual').length === 6 && stepNamesFor('auto').length === 8 && stepNamesFor(null).length === 8, '1 barra', 'stepNamesFor ha cambiado')
   // Antes de elegir camino y en la pantalla de elegir: los 7 del camino largo.
   for (let step = 0; step <= STEP.elegir; step++) {
     for (const plan of [null, 'auto', 'manual']) {
@@ -58,19 +58,19 @@ ponerVersion('completa')
     }
   }
   const enElegir = stepCounterLabel(STEP.elegir, visibleStepNamesFor(null, STEP.elegir))
-  debe(enElegir === '5/7', '1 barra', `la pantalla de elegir dice ${enElegir} y no «5/7»`)
-  debe(stepCounterLabel(0, visibleStepNamesFor(null, 0)) === '1/7' && stepCounterLabel(3, visibleStepNamesFor(null, 3)) === '4/7', '1 barra', 'los pasos de antes de elegir no cuentan sobre 7')
+  debe(enElegir === '6/8', '1 barra', `la pantalla de elegir dice ${enElegir} y no «5/7»`)
+  debe(stepCounterLabel(0, visibleStepNamesFor(null, 0)) === '1/8' && stepCounterLabel(3, visibleStepNamesFor(null, 3)) === '4/8', '1 barra', 'los pasos de antes de elegir no cuentan sobre 7')
   // Al tocar «Quiero hacerla yo» (mientras sale el aviso corto) la pantalla de elegir pasa a ser el último paso: 5/5.
   const aMano = stepCounterLabel(STEP.elegir, visibleStepNamesFor(null, STEP.elegir, 'manual'))
-  debe(aMano === '5/5', '1 barra', `al elegir «Quiero hacerla yo» el contador dice ${aMano} y no «5/5»`)
+  debe(aMano === '6/6', '1 barra', `al elegir «Quiero hacerla yo» el contador dice ${aMano} y no «5/5»`)
   const aAuto = stepCounterLabel(STEP.elegir, visibleStepNamesFor(null, STEP.elegir, 'auto'))
-  debe(aAuto === '5/7', '1 barra', `al tocar «hazla por mí» el contador dice ${aAuto} y no sigue en «5/7»`)
+  debe(aAuto === '6/8', '1 barra', `al tocar «hazla por mí» el contador dice ${aAuto} y no sigue en «5/7»`)
   // A mano, ya en el resumen corto: sin Experiencias ni Lugares, y LISTO.
   const nombresMano = visibleStepNamesFor('manual', STEP.resumenCorto)
   debe(JSON.stringify(nombresMano) === JSON.stringify(comunes) && stepCounterLabel(STEP.resumenCorto, nombresMano) === 'LISTO', '1 barra', 'el resumen corto de la ruta a mano no cuenta 5 pasos y dice LISTO')
   // «Hazla por mí»: 6/7, 7/7 y LISTO.
   const etiquetas = [STEP.experiencias, STEP.lugares, STEP.resumen].map((s) => stepCounterLabel(s, visibleStepNamesFor('auto', s)))
-  debe(etiquetas.join() === '6/7,7/7,LISTO', '1 barra', `con «hazla por mí» el contador va ${etiquetas}`)
+  debe(etiquetas.join() === '7/8,8/8,LISTO', '1 barra', `con «hazla por mí» el contador va ${etiquetas}`)
   // Nunca un contador incoherente (n mayor que el total).
   for (const plan of [null, 'auto', 'manual']) {
     for (const picked of [null, 'auto', 'manual']) {

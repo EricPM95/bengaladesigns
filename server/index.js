@@ -4965,6 +4965,12 @@ app.post('/api/destination-excursions', async (req, res) => {
     ganchos: Object.fromEntries([...(data?.places ?? []), ...(data?.lugares_solo_lista ?? [])].filter((place) => typeof place.gancho === 'string' && place.gancho).map((place) => [place.name, place.gancho])),
     gancho_destino: typeof data?.gancho_destino === 'string' ? data.gancho_destino : null,
     sin_entrada_por_sitio: sinEntradaPorSitio(data),
+    // (V113g) «Solo por fuera»: qué sitios con entrada solo se ven por dentro (`solo_por_dentro` en sus datos: no llevan la línea «Solo la veré por fuera») y cuánto dura verlos por fuera (`minutos_fuera`; sin dato, la app usa 20).
+    // Va con esta misma petición (una vez al abrir el destino): ~0,3 KB en Roma, ~0,1 KB en Lanzarote. Sin consultas nuevas.
+    por_fuera: {
+      solo_dentro: (data?.places ?? []).filter((place) => place.solo_por_dentro === true).map((place) => place.name),
+      minutos: Object.fromEntries((data?.places ?? []).filter((place) => Number.isFinite(place.minutos_fuera) && place.minutos_fuera > 0).map((place) => [place.name, place.minutos_fuera])),
+    },
     // (V103h) La tarjeta del Free Tour en la pestaña «Entradas» de los sitios que se ven en él (datos del destino). Va con esta misma petición (una vez al abrir el destino), ~0,4 KB. Sin Free Tour, null.
     free_tour_en_ficha: freeTourEnFicha(data),
     // (V109c) Las actividades de la API aún están llegando: la ficha dice «Buscando entradas…» y la app vuelve a preguntar. Sin API o con todo ya en la caché, no sale.

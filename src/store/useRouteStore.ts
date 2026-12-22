@@ -42,6 +42,7 @@ import type {
 import type { TripPayload } from '../lib/tripPersistence'
 import { reservasConDefectos, uiConDefectos } from '../lib/reservasPorDefecto'
 import { minutesToTime, parseTimeToMinutes, roundToNearestQuarterHour, roundUpToQuarterHour } from '../lib/time'
+import { aplicarPorFuera, conYaLaTengo } from '../lib/entradasPorFuera'
 import { spareInsertIndex } from '../lib/spareStops'
 import { getTodayTripContext } from '../lib/todayMode'
 import { daysBetweenInclusive } from '../lib/dateRange'
@@ -547,6 +548,10 @@ interface RouteStoreState {
   insertStopAt: (dayId: string, index: number, stop: Stop, opciones?: OpcionesDeInsercion) => void
   /** (V93a) Aplica los cambios ya calculados de un día (el descanso: entra o sale y el resto se recalcula). El primer argumento es el día, para que un día pasado no se toque. */
   aplicarOpsDeDia: (dayId: string, ops: Op[]) => void
+  /** (V113g) «Solo por fuera» / «Ver por dentro» de esos lugares (ver `src/lib/entradasPorFuera.ts`): devuelve los minutos que se liberan por día. */
+  ponerPorFuera: (lugares: string[], fuera: boolean) => { ganados: Record<string, number>; paradas: number }
+  /** (V113g) «Ya la tengo» (sin día ni hora) de una entrada de RESERVAS. */
+  ponerYaLaTengo: (entrada: string, tengo: boolean) => void
   /** (V93a) [Seguir] en HOY: el descanso se da por hecho. */
   acabarDescanso: (dayId: string, stopId: string) => void
   /** Cuentas, parte 2: el administrador acepta una recomendación y la ruta cambia de verdad (usa las acciones de siempre, así «Recuperar este día» y «Recuperar mi ruta» siguen funcionando). Si ya no encaja, no cambia nada y devuelve el motivo. */
@@ -1807,6 +1812,14 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     }),
 
   aplicarOpsDeDia: (_dayId, ops) => set((state) => (state.route ? { route: aplicarOps(state.route, ops, 'adelante') } : state)),
+  ponerPorFuera: (lugares, fuera) => {
+    const actual = get().route
+    if (!actual) return { ganados: {}, paradas: 0 }
+    const resultado = aplicarPorFuera(actual, lugares, fuera)
+    if (resultado.route !== actual) set({ route: resultado.route })
+    return { ganados: resultado.ganados, paradas: resultado.paradas }
+  },
+  ponerYaLaTengo: (entrada, tengo) => set((state) => (state.route ? { route: conYaLaTengo(state.route, entrada, tengo) } : state)),
   acabarDescanso: (dayId, stopId) =>
     set((state) => (state.route ? { route: updateDay(state.route, dayId, (day) => ({ ...day, stops: day.stops.map((s) => (s.id === stopId && s.descanso ? { ...s, checkedInAt: new Date().toISOString() } : s)) })) } : state)),
 
@@ -2317,6 +2330,8 @@ const MANUAL_EDIT_ACTIONS = [
   'addFreeDay', 'removeFreeDay', 'moveFreeDay',
   'moveStopToDay', 'updateStopTime', 'addStop', 'replaceStop', 'insertStopAt', 'seedDayStops', 'colocarLinea', 'aplicarOpsDeDia',
   'addSuggestedStop', 'markDidntMakeCutAdded', 'addPlaceToDay', 'setMealRestaurant', 'aplicarRutaRecomendada',
+  // (V113g) Ver un sitio solo por fuera cambia el día a mano.
+  'ponerPorFuera',
 ] as const
 for (const name of MANUAL_EDIT_ACTIONS) {
   const original = useRouteStore.getState()[name] as (...args: unknown[]) => unknown

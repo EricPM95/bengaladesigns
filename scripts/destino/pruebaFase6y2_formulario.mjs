@@ -182,7 +182,7 @@ const pintaDias = (route) => {
 // ── 4. La barra de pasos ──
 // (Tanda 6y3, decidido por Eric: hasta elegir cuenta los 7 del camino largo —«5/7»— y con «Quiero hacerla yo» pasa a «5/5». Estas comprobaciones están ahora en pruebaFase6y3_formulario.mjs, parte 1.)
 {
-  debe(stepNamesFor('manual').length === 5 && stepNamesFor('auto').length === 7, '4 barra', 'stepNamesFor ha cambiado')
+  debe(stepNamesFor('manual').length === 6 && stepNamesFor('auto').length === 8, '4 barra', 'stepNamesFor ha cambiado')
 }
 
 // ── 5. El dibujo de la pantalla de elegir ──

@@ -6,7 +6,10 @@ import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { buildEntradasBloque, type BloqueEntrada, type Reservation } from '../../../lib/bookings'
 import { elDia, fechaCorta, diaTitulo } from '../../../lib/nombreDeDia'
 import { aplicarAvisoFueraDeDia, reservasFueraDeSuDia, type ReservaFueraDeDia } from '../../../lib/reservaFueraDeDia'
-import { TarjetaPorReservar, ROTULO } from './TarjetasEntradas'
+import { TarjetaPorReservar, TarjetaPorFuera, ROTULO } from './TarjetasEntradas'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { admitePorFuera } from '../../../lib/entradasPorFuera'
+import { marcarSoloPorFuera, volverAVerPorDentro } from '../../../lib/marcarPorFuera'
 import { BloqueClaro } from './PiezasDesignReservas'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { useMisReservas } from '../../../store/useMisReservas'
@@ -104,6 +107,7 @@ export function enTuRuta(route: Route, day: { dayNumber: number; id: string } | 
  */
 export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info: DestinationExcursions; abierto: boolean; onToggle?: () => void }) {
   useMonedaViajero() // (10N7) se repinta al cambiar la moneda
+  const { puedeEditar } = usePermisosDelViaje()
   // Tanda 10N §8: quien mira el viaje de otra persona ve las entradas como su propia lista: las que ha comprado él, las que el dueño compró también para él, y de las demás, el día y la hora del dueño.
   const grupo = useEntradasDelGrupo()
   const reservations = useReservasParaMi()
@@ -124,7 +128,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   // (10S7 §3 y §4) El billete de cada entrada (privado de esta persona) y el código a pantalla completa.
   const billetes = useBilletesDeEntradas()
   const [codigoAbierto, setCodigoAbierto] = useState<{ titulo: string; cuando: string; billete: BilleteDeEntrada & { codigo: NonNullable<BilleteDeEntrada['codigo']> } } | null>(null)
-  const { enRuta, masEntradas } = buildEntradasBloque(route, info.entradasOrden, info.entradas, reservations, Object.keys(info.entradasPorSitio ?? {}))
+  const { enRuta, masEntradas, porFuera } = buildEntradasBloque(route, info.entradasOrden, info.entradas, reservations, Object.keys(info.entradasPorSitio ?? {}))
   const pedido = useReservasGrupoUi((state) => state.pedido)
   const limpiarPedido = useReservasGrupoUi((state) => state.limpiar)
   // (Tanda 10N6 §1l) Las entradas de los demás —del dueño o de un invitado, da igual— se miran igual: la que me cubre sale como mía (verde), las que no me cubren, en azul con dorado y con quién las tiene.
@@ -164,7 +168,9 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const fueraDeRuta = enRuta.filter((item) => item.reservation?.fueraDeRuta).length
   const dentro = enRuta.filter((item) => !item.reservation?.fueraDeRuta)
   const reservadas = dentro.filter((item) => item.reservation).length
-  const hecho = dentro.length > 0 && reservadas === dentro.length
+  // (V113g) «Ya la tengo» y «Solo por fuera» no cuentan como pendientes: la cabecera, el «!» del menú y los avisos solo miran lo que falta de verdad. «Solo por fuera» ni entra en «X de N».
+  const sinDecidir = dentro.filter((item) => !item.reservation && item.marca !== 'tengo').length
+  const hecho = dentro.length > 0 && sinDecidir === 0
   const textoFuera = fueraDeRuta > 0 ? `${fueraDeRuta} reservada${fueraDeRuta === 1 ? '' : 's'} · fuera de tu ruta` : null
   const sinNadaEnRuta = dentro.length === 0
 
@@ -187,7 +193,12 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     const paradas = route.days.flatMap((day) => day.stops.filter((stop) => !stop.passThrough && (item.isFreeTour ? stop.isFreeTour : !stop.isFreeTour && item.placeNames.includes(stop.name))))
     return paradas.find((stop) => stop.photoUrl) ?? paradas[0] ?? null
   }
-  const sinReservar = enRuta.filter((item) => !item.reservation)
+  // (V113g) «Ya las tienes»: las que el viajero dice tener, aún sin día ni hora (también las que se marcaron al crear el viaje y su sitio no está en la ruta).
+  const yaLasTienes = [...enRuta, ...masEntradas].filter((item) => !item.reservation && item.marca === 'tengo')
+  const sinReservar = enRuta.filter((item) => !item.reservation && item.marca !== 'tengo')
+  // (V113g) La línea «Solo la veré por fuera»: no sale en lo que solo se ve por dentro (dato `solo_por_dentro` del sitio) ni en el Free Tour ni a quien mira el viaje de otra persona.
+  const alPorFuera = (item: BloqueEntrada) => (puedeEditar && admitePorFuera(item.placeNames, info.porFuera.soloDentro, item.isFreeTour) ? () => marcarSoloPorFuera(item.placeNames.filter((lugar) => !info.porFuera.soloDentro.includes(lugar)), item.name) : undefined)
+  const [porFueraAbierto, setPorFueraAbierto] = useState(false)
   const conReserva = enRuta.filter((item) => item.reservation)
 
   /** (10S8 §4) Una reservada como Design E1/E2: tarjeta crema con «En tu ruta», el sitio, el día y la hora, para quién, el precio, el localizador, el código, [Añadir tu entrada] y la papelera. */
@@ -264,9 +275,26 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
         freeTour={item.isFreeTour}
         parada={paradaDe(item)}
         ciudad={route.destination}
+        onPorFuera={alPorFuera(item)}
       />
     )
   }
+  /** (V113g, E) Una de «Ya las tienes»: la misma tarjeta, con [Añadir entrada] (pone el día y la hora) y [Subir entrada]. */
+  const filaYaLaTengo = (item: BloqueEntrada) => (
+    <TarjetaPorReservar
+      key={item.clave}
+      yaLaTengo
+      eyebrow={[item.isFreeTour ? 'Free Tour' : '', enTuRutaDia(route, item.day)].filter(Boolean).join(' · ') || etiquetaDe(item)}
+      name={item.name}
+      buyLabel=""
+      onBuy={() => setFicha(item)}
+      onAdd={() => setTarget(targetOf(item))}
+      onSubir={() => setTarget(targetOf(item))}
+      parada={paradaDe(item)}
+      ciudad={route.destination}
+      freeTour={item.isFreeTour}
+    />
+  )
 
   return (
     <>
@@ -278,7 +306,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             titulo="Entradas y Free Tour"
             datos="entradas"
             onClick={() => setDesplegadoUsuario(!desplegado)}
-            estado={!sinNadaEnRuta ? `${hecho ? 'Listo' : `${reservadas} de ${dentro.length} reservadas`}${textoFuera ? ` · ${textoFuera}` : ''}` : textoFuera ?? (info.fallo && info.cargado ? 'Sin cargar' : 'Ninguna en tu ruta')}
+            estado={!sinNadaEnRuta ? `${hecho ? 'Listo' : `${reservadas} de ${dentro.length} reservadas`}${textoFuera ? ` · ${textoFuera}` : ''}` : textoFuera ?? (porFuera.length > 0 ? 'Todas por fuera' : info.fallo && info.cargado ? 'Sin cargar' : 'Ninguna en tu ruta')}
             hecho={hecho}
             ninguna={sinNadaEnRuta}
             abierto={desplegado}
@@ -295,9 +323,17 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                 {conReserva.map(filaReservada)}
               </>
             )}
+            {yaLasTienes.length > 0 && (
+              <>
+                <span data-seccion-ya-las-tienes style={ROTULO}>
+                  Ya las tienes · {yaLasTienes.length}
+                </span>
+                {yaLasTienes.map(filaYaLaTengo)}
+              </>
+            )}
             {sinReservar.length > 0 && (
               <>
-                {conReserva.length === 0 && (
+                {conReserva.length === 0 && yaLasTienes.length === 0 && (
                   <span className="flex items-center gap-2 text-[12.5px] font-medium text-text/60">
                     <Icono nombre="reloj" size={15} style={{ color: '#B58A2E' }} />
                     Las más buscadas se agotan: resérvalas pronto
@@ -309,13 +345,25 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                 {sinReservar.map(filaPorReservar)}
               </>
             )}
-            {enRuta.length === 0 && (
+            {porFuera.length > 0 && (
+              <>
+                <button type="button" onClick={() => setPorFueraAbierto(!porFueraAbierto)} aria-expanded={porFueraAbierto} data-seccion-por-fuera className="zona-toque flex w-full flex-col items-start gap-0.5 border-0 bg-transparent p-0 text-left">
+                  <span className="flex w-full items-center justify-between" style={ROTULO}>
+                    <span>Solo por fuera · {porFuera.length}</span>
+                    <Icono nombre={porFueraAbierto ? 'arriba' : 'abajo'} size={16} />
+                  </span>
+                  <span className="text-[12.5px] leading-snug text-text/60">Has decidido no entrar: los verás por fuera.</span>
+                </button>
+                {porFueraAbierto && porFuera.map((item) => <TarjetaPorFuera key={item.clave} name={item.name} parada={paradaDe(item)} ciudad={route.destination} onVerPorDentro={() => volverAVerPorDentro(item.placeNames, item.name)} />)}
+              </>
+            )}
+            {enRuta.length === 0 && yaLasTienes.length === 0 && porFuera.length === 0 && (
               <p className="px-1 text-[13px] leading-snug text-text/65" data-sin-entradas-en-ruta>
                 {info.fallo && info.cargado ? 'No hemos podido cargar las entradas de tu destino. Las que guardes salen aquí.' : 'Ninguna parada de tu ruta necesita entrada. Si añades un sitio con entrada, saldrá aquí solo.'}
               </p>
             )}
             {/* (V107c) La forma de añadir una, como en «Excursiones y actividades»: abre el mismo buscador de entradas. */}
-            {enRuta.length === 0 && (
+            {enRuta.length === 0 && yaLasTienes.length === 0 && porFuera.length === 0 && (
               <button type="button" onClick={() => setBuscando(true)} data-ya-tengo-entrada className="zona-toque border-none bg-transparent p-0 text-center text-[12px] leading-[1.25] text-text/60">
                 ¿Ya tienes una? <span style={ESTILO_ANADELA}>Añádela</span>
               </button>

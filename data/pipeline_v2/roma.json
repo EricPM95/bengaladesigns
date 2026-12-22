@@ -1682,6 +1682,7 @@
     {
       "id": "museos_vaticanos_y_capilla_sixtina",
       "name": "Museos Vaticanos y Capilla Sixtina",
+      "solo_por_dentro": true,
       "nombre_corto": "los Museos Vaticanos",
       "por_que_recomendamos": "Es una de las colecciones de arte más grandes del mundo, reunida por los papas durante cinco siglos. Al final del recorrido te espera la Capilla Sixtina, con el techo y el Juicio Final de Miguel Ángel.",
       "gancho": "con el techo pintado por Miguel Ángel",
@@ -2244,6 +2245,7 @@
     {
       "id": "galeria_borghese",
       "name": "Galería Borghese",
+      "solo_por_dentro": true,
       "por_que_recomendamos": "Es una pequeña joya: en unas pocas salas reúne las mejores esculturas de Bernini y varios cuadros de Caravaggio. Para muchos, el museo más bonito de Roma.",
       "gancho": "una pequeña joya con esculturas de Bernini",
       "megusta_inicial": 102,
@@ -2904,6 +2906,7 @@
     {
       "id": "cupula_de_san_pedro",
       "name": "Cúpula de San Pedro",
+      "solo_por_dentro": true,
       "por_que_recomendamos": "Subir a la cúpula de Miguel Ángel es ver Roma entera a tus pies, con la Plaza de San Pedro justo debajo. Es una de las vistas más bonitas de la ciudad.",
       "gancho": "desde donde ves Roma entera a tus pies",
       "megusta_inicial": 99,
@@ -4051,6 +4054,7 @@
     {
       "id": "domus_aurea",
       "name": "Domus Aurea",
+      "solo_por_dentro": true,
       "por_que_recomendamos": "Es lo que queda del palacio de Nerón, el más lujoso que tuvo nunca un emperador. Se visita bajo tierra, con sus pinturas de hace casi 2.000 años.",
       "gancho": "lo que queda del lujoso palacio de Nerón",
       "megusta_inicial": 73,
@@ -5149,6 +5153,7 @@
     {
       "id": "catacumbas_de_san_calixto",
       "name": "Catacumbas de San Calixto",
+      "solo_por_dentro": true,
       "por_que_recomendamos": "Son las galerías bajo tierra donde los primeros cristianos enterraban a sus muertos. Un sitio muy especial que se visita con guía.",
       "gancho": "donde los primeros cristianos enterraban a sus muertos",
       "megusta_inicial": 0,
@@ -5794,6 +5799,7 @@
     {
       "id": "cripta_de_los_capuchinos",
       "name": "Cripta de los Capuchinos",
+      "solo_por_dentro": true,
       "por_que_recomendamos": "Es uno de los sitios más sorprendentes de Roma: capillas decoradas con los huesos de miles de frailes. Diferente a todo lo demás.",
       "gancho": "con capillas decoradas con huesos de frailes",
       "megusta_inicial": 76,

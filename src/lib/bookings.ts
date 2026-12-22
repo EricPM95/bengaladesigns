@@ -18,6 +18,7 @@ import { sinSitiosRepetidosDeNoche } from './reorganizarMinimo'
 import { claveDeSitio } from './sinSitiosRepetidos'
 import { catalogoEnMemoria } from './destinationPlacesApi'
 import { FREE_TOUR_REF, freeTourStopFrom } from './freeTourManual'
+import { esParadaConEntrada, estaPorFueraElegida, reaplicarPorFuera } from './entradasPorFuera'
 
 /** Lo que el viajero ha reservado. Fijado: tiene fecha y hora, y nada del motor ni del viajero lo mueve (se quita y se vuelve a crear). */
 export interface Reservation {
@@ -150,6 +151,8 @@ export interface EntryRow {
   /** El día en que está en la ruta (o el de la reserva, si está reservada). */
   day: DayPlan | null
   reservation: Reservation | null
+  /** (V113g) El viajero dice que ya la tiene (sin día ni hora): cuenta como resuelta, no como pendiente. */
+  yaLaTengo?: boolean
 }
 
 /** Una entrada del bloque «Entradas y Free Tour» de RESERVAS (Tanda 6s y 6v). */
@@ -166,6 +169,8 @@ export interface BloqueEntrada {
   reservation: Reservation | null
   /** El viajero la visita por dentro en su ruta (el Free Tour, si va en la ruta). */
   inRoute: boolean
+  /** (V113g) `fuera`: el viajero la ve solo por fuera (sin entrada); `tengo`: dice que ya la tiene, aún sin día ni hora. Sin marca, como siempre. Una entrada con reserva no lleva marca. */
+  marca?: 'fuera' | 'tengo'
 }
 
 /**
@@ -180,7 +185,7 @@ export function buildEntradasBloque(
   reservations: Reservation[],
   /** (10S4) Los sitios con entrada del destino (las claves de `entradasPorSitio`): entran en el bloque en cuanto están en la ruta aunque no estén en `orden`. */
   sitiosConEntrada: string[] = [],
-): { enRuta: BloqueEntrada[]; masEntradas: BloqueEntrada[] } {
+): { enRuta: BloqueEntrada[]; masEntradas: BloqueEntrada[]; porFuera: BloqueEntrada[] } {
   const stops = route.days.flatMap((day) => day.stops.filter((stop) => !stop.passThrough).map((stop) => ({ day, stop })))
   const freeTour = stops.find(({ stop }) => stop.isFreeTour) ?? null
   const build = (name: string): BloqueEntrada[] => {
@@ -191,7 +196,12 @@ export function buildEntradasBloque(
     const reservation = reservations.find((item) => item.kind === 'entrada' && (isFreeTour ? item.refId === 'Free Tour' : item.refId === name || item.placeNames.some((place) => placeNames.includes(place)))) ?? null
     // Por dentro: una parada que va por fuera («Castillo de Sant'Angelo», solo mirarlo) no lleva entrada.
     const visitadas = isFreeTour ? (freeTour ? [freeTour] : []) : stops.filter(({ stop }) => placeNames.includes(stop.name) && !stop.isFreeTour && stop.visitMode !== 'fuera')
-    if (visitadas.length === 0) return [{ name, clave: name, placeNames, isFreeTour, day: (reservation && dayOfReservation(route, reservation)) ?? null, reservation, inRoute: false }]
+    // (V113g) «Ya la tengo»: la marca del viajero (sin reserva). «Solo por fuera»: todas sus paradas de la ruta las ha puesto por fuera el viajero (ninguna por dentro) y no tiene reserva.
+    const tengo = !isFreeTour && !reservation && (route.entradasYaTengo ?? []).includes(name)
+    if (visitadas.length === 0) {
+      const porFuera = isFreeTour || reservation ? [] : stops.filter(({ stop }) => placeNames.includes(stop.name) && esParadaConEntrada(stop) && estaPorFueraElegida(stop))
+      return [{ name, clave: name, placeNames, isFreeTour, day: (reservation && dayOfReservation(route, reservation)) ?? porFuera[0]?.day ?? null, reservation, inRoute: false, ...(porFuera.length > 0 ? { marca: 'fuera' as const } : tengo ? { marca: 'tengo' as const } : {}) }]
+    }
     // (10S4) Una entrada por parada: la reserva va a la parada de su día (o a la primera); las demás paradas del mismo sitio, sin reservar.
     // (Una entrada que cubre varios sitios —Coliseo, Foro y Palatino— es UNA fila; solo un mismo sitio repetido en la ruta da filas nuevas: la primera es la primera parada de la ruta, las demás las repeticiones de un sitio.)
     const porLugar = placeNames.map((lugar) => visitadas.filter(({ stop }) => stop.name === lugar)).filter((grupo) => grupo.length > 0)
@@ -208,6 +218,7 @@ export function buildEntradasBloque(
       // (10S5) Un sitio con entrada DOS veces en la ruta: la entrada sale reservada en las dos paradas (el viajero quita la que no quiera).
       reservation,
       inRoute: true,
+      ...(tengo ? { marca: 'tengo' as const } : {}),
     }))
   }
   // (10S4) La lista ya no es cerrada: cualquier sitio con entrada que esté en la ruta (Museos Capitolinos, Cúpula…) tiene la suya; los que cubre una entrada de `essentials` o son el Free Tour no se repiten.
@@ -220,7 +231,7 @@ export function buildEntradasBloque(
     if (r.kind !== 'entrada' || recogidas.has(r.id)) continue
     items.push({ name: r.name, clave: r.id, placeNames: r.placeNames, isFreeTour: r.refId === 'Free Tour', day: dayOfReservation(route, r), reservation: r, inRoute: false })
   }
-  return { enRuta: items.filter((item) => item.inRoute || item.reservation), masEntradas: items.filter((item) => !item.inRoute && !item.reservation) }
+  return { enRuta: items.filter((item) => item.inRoute || item.reservation), masEntradas: items.filter((item) => !item.inRoute && !item.reservation && item.marca !== 'fuera'), porFuera: items.filter((item) => item.marca === 'fuera') }
 }
 
 export interface ExcursionRowData {
@@ -610,7 +621,8 @@ export function reapplyReservations(route: Route, reservations: Reservation[]): 
     // (En una ruta a mano, una excursión reservada solo entra en un día en blanco: nunca borra las paradas que el viajero ya puso. Tanda 6y.)
     if (day && reservation.excursionData && day.selectedExcursionId !== reservation.refId && !(isManualRoute(next) && !isEmptyDay(day))) next = placeExcursionIn(next, reservation.excursionData, { dayId: day.id })?.route ?? next
   }
-  return next
+  // (V113g) Lo que el viajero marcó «solo por fuera» vuelve a aplicarse a las paradas que el motor haya rehecho.
+  return reaplicarPorFuera(next, reservations)
 }
 
 /** La entrada de Reservas a la que pertenece una parada: la imprescindible del destino que la cubre, o la propia parada. */

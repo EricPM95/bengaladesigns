@@ -6,6 +6,7 @@ import type { Coordinates, DayPlan, Route, Stop, TrayectoCoche } from '../../../
 import type { Reservation } from '../../../lib/bookings'
 import { CabeceraDelDiaCoche, VueltaEnCoche, trayectoDeVuelta } from './CocheDelDia'
 import { LineaDeSalida } from '../LineaDeSalida'
+import { BandaRecolocada } from './BandaRecolocada'
 import { ConFranjaDelPase } from '../../pase/FranjaDelPase'
 import { sinConsejoDeMadrugar } from '../../../lib/diaCompleto'
 import { CifrasDelDia, type CifraDelDia } from './CifrasDelDia'
@@ -1465,6 +1466,8 @@ export function DayDetailPanel({
         {faltaElVuelo && tarjetaDelUltimoDia}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
         {showsRoute && !enExcursion && route && <LineaDeSalida route={route} day={day} bloque sub={subDeLaSalida} />}
+        {/* (V113g) Con pase, tras poner un sitio «solo por fuera»: «Tu día se ha recolocado · ganas N min». */}
+        <BandaRecolocada dayId={day.id} />
         {/* El aviso del día, una línea discreta (V105d: sin el consejo de madrugar) — es una explicación, no una
             decisión que haya que tomar. */}
         {showsRoute && day.dayNotice && sinConsejoDeMadrugar(day.dayNotice) && <p className="px-1 text-[12.5px] leading-[1.4] text-text/55">{sinConsejoDeMadrugar(day.dayNotice)}</p>}

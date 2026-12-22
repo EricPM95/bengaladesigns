@@ -28,6 +28,8 @@ const CAMPOS = [
   'excursionesHechas',
   'excursionesComoVas',
   'primerDiaVisto',
+  'entradasPorFuera',
+  'entradasYaTengo',
   'accommodationZone',
   'accommodationAddress',
   'accommodationPoint',

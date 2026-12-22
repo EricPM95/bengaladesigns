@@ -5,6 +5,7 @@
  * y las opiniones salen de ahí sin cambiar el diseño.
  */
 import { registrarNombresCortos } from './nombresCortos'
+import { registrarMinutosPorFuera } from './entradasPorFuera'
 import { useEffect, useMemo, useState } from 'react'
 import type { Excursion, StopEntrada } from './types'
 import { mapExcursionList, type GeneratedExcursion } from './mapGeneratedRoute'
@@ -56,6 +57,8 @@ export interface DestinationExcursions {
   /** (V94a) El gancho de cada sitio («donde luchaban los gladiadores»), por nombre de lugar, y el del destino. Un sitio sin gancho se nombra solo. */
   ganchos: Record<string, string>
   ganchoDestino: string | null
+  /** (V113g) «Solo por fuera»: los sitios que solo se ven por dentro (no llevan la línea «Solo la veré por fuera») y los minutos de verlos por fuera, por nombre de lugar. Sin dato, 20. */
+  porFuera: { soloDentro: string[]; minutos: Record<string, number> }
   /** Ya han llegado los datos (o ha fallado la petición). Mientras tanto, `gruposDia` es el último guardado en el móvil (ver `gruposGuardados`). */
   cargado: boolean
   /** (V109c) Las actividades de Civitatis aún están llegando (el servidor tenía las fichas frías): la ficha dice «Buscando entradas…» y la app vuelve a preguntar sola. */
@@ -98,7 +101,7 @@ export interface SinEntrada {
   detalle: string | null
 }
 
-const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas: [], entradasPorSitio: {}, coloresDeMetro: null, entradasOrden: { arriba: [], mas: [] }, nombresCortos: {}, zonasAlojamiento: [], mapaAlojamiento: null, moneda: null, examples: null, dayNameExample: null, rating: null, etiquetasPorSitio: {}, sinEntradaPorSitio: {}, gruposDia: null, sitiosGrandes: [], importanciaPorSitio: {}, nombresCortosLista: {}, ganchos: {}, ganchoDestino: null, freeTourEnFicha: null, cargado: false }
+const EMPTY: DestinationExcursions = { fromDays: null, excursions: [], entradas: [], entradasPorSitio: {}, coloresDeMetro: null, entradasOrden: { arriba: [], mas: [] }, nombresCortos: {}, zonasAlojamiento: [], mapaAlojamiento: null, moneda: null, examples: null, dayNameExample: null, rating: null, etiquetasPorSitio: {}, sinEntradaPorSitio: {}, gruposDia: null, sitiosGrandes: [], importanciaPorSitio: {}, nombresCortosLista: {}, ganchos: {}, ganchoDestino: null, porFuera: { soloDentro: [], minutos: {} }, freeTourEnFicha: null, cargado: false }
 const cache = new Map<string, DestinationExcursions>()
 const inFlight = new Map<string, Promise<DestinationExcursions>>()
 
@@ -238,6 +241,7 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
     ganchos?: Record<string, string>
     gancho_destino?: string | null
     free_tour_en_ficha?: FreeTourEnFicha | null
+    por_fuera?: { solo_dentro?: string[]; minutos?: Record<string, number> }
     entradas_pendientes?: boolean
     entradas_sitios_pendientes?: string[]
   }
@@ -250,8 +254,8 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
   const job = pedirConReintentos(pedirUnaVez, ESPERAS_DESTINO_MS)
     .then((data: Datos | null) => {
       const result: DestinationExcursions = data?.found
-        ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, freeTourEnFicha: data.free_tour_en_ficha ?? null, cargado: true }
-        : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, freeTourEnFicha: data?.free_tour_en_ficha ?? null, cargado: true }
+        ? { fromDays: data.from_days ?? null, excursions: mapExcursionList(data.excursions ?? []), entradas: data.entradas ?? [], entradasPorSitio: data.entradas_por_sitio ?? {}, coloresDeMetro: data.metro_colores ?? null, entradasOrden: data.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data.nombres_cortos ?? {}, zonasAlojamiento: data.zonas_alojamiento ?? [], mapaAlojamiento: data.mapa_alojamiento ?? null, moneda: data.moneda ?? null, examples: data.examples ?? null, dayNameExample: data.day_name_example ?? null, rating: data.rating ?? null, etiquetasPorSitio: data.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data.sin_entrada_por_sitio ?? {}, gruposDia: data.grupos_dia ?? null, sitiosGrandes: data.sitios_grandes ?? [], importanciaPorSitio: data.importancia_por_sitio ?? {}, nombresCortosLista: data.nombres_cortos_lista ?? {}, ganchos: data.ganchos ?? {}, ganchoDestino: data.gancho_destino ?? null, porFuera: { soloDentro: data.por_fuera?.solo_dentro ?? [], minutos: data.por_fuera?.minutos ?? {} }, freeTourEnFicha: data.free_tour_en_ficha ?? null, cargado: true }
+        : { ...EMPTY, entradasPorSitio: data?.entradas_por_sitio ?? {}, coloresDeMetro: data?.metro_colores ?? null, entradasOrden: data?.entradas_orden ?? { arriba: [], mas: [] }, nombresCortos: data?.nombres_cortos ?? {}, zonasAlojamiento: data?.zonas_alojamiento ?? [], mapaAlojamiento: data?.mapa_alojamiento ?? null, moneda: data?.moneda ?? null, dayNameExample: data?.day_name_example ?? null, etiquetasPorSitio: data?.etiquetas_por_sitio ?? {}, sinEntradaPorSitio: data?.sin_entrada_por_sitio ?? {}, gruposDia: data?.grupos_dia ?? null, sitiosGrandes: data?.sitios_grandes ?? [], importanciaPorSitio: data?.importancia_por_sitio ?? {}, nombresCortosLista: data?.nombres_cortos_lista ?? {}, ganchos: data?.ganchos ?? {}, ganchoDestino: data?.gancho_destino ?? null, porFuera: { soloDentro: data?.por_fuera?.solo_dentro ?? [], minutos: data?.por_fuera?.minutos ?? {} }, freeTourEnFicha: data?.free_tour_en_ficha ?? null, cargado: true }
       // Sin respuesta del servidor no hay nada que recordar: ni se guarda en memoria ni se pisan los grupos del móvil.
       if (!data) {
         fallidos.set(nombre, { destination, cuando: Date.now() })
@@ -261,6 +265,8 @@ export function fetchDestinationExcursions(destination: string, opciones: { forz
       guardarGrupos(destination, result.gruposDia)
       // (V88) Los nombres cortos de los sitios, para las frases que nombran varios (src/lib/nombresCortos.ts).
       registrarNombresCortos(result.nombresCortosLista)
+      // (V113g) Cuánto dura ver cada sitio por fuera, para volver a aplicar lo marcado «Solo por fuera» si el día se rehace.
+      registrarMinutosPorFuera(result.porFuera.minutos)
       if (data.entradas_pendientes) {
         const provisorio: DestinationExcursions = { ...result, entradasPendientes: true, sitiosPendientes: data.entradas_sitios_pendientes ?? [] }
         provisionales.set(key, { resultado: provisorio, cuando: Date.now() })

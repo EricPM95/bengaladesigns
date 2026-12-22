@@ -146,7 +146,8 @@ export function colocarEnSuHora(route: Route, reservation: Reservation, target: 
     ...primera,
     time: reservation.time,
     reservedId: reservation.id,
-    ...(primera.visitMode === 'fuera' ? { visitMode: 'dentro' as const, durationMinutes: Math.max(primera.durationMinutes ?? 0, ficha?.duration_min ?? 0) || primera.durationMinutes } : {}),
+    // (V113g) Si estaba «solo por fuera», reservar es entrar: vuelve su tiempo de antes y se quita esa marca.
+    ...(primera.visitMode === 'fuera' ? { visitMode: 'dentro' as const, durationMinutes: Math.max(primera.antesDeIrPorFuera?.durationMinutes ?? 0, primera.durationMinutes ?? 0, ficha?.duration_min ?? 0) || primera.durationMinutes, antesDeIrPorFuera: undefined } : {}),
   }
   const t0 = enMin(reservation.time) ?? 0
   const franjaDe = (s: Stop, t: number): Stop => (s.franja && s.franja !== 'noche' ? { ...s, franja: t < 14 * 60 ? 'manana' : 'tarde' } : s)
