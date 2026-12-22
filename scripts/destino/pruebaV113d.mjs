@@ -132,7 +132,7 @@ async function parteDestino(lanza, aMano, pases) {
         await pedir('entradas')
         const EB = '[data-billete-marmol="entrada"]'
         const fila = await texto(`${EB} [data-fila-despliega]`)
-        debe(fila === 'Datos de la entrada', `${NOM}-${P}-entrada-${Q}-texto`, `«${fila}»`)
+        debe(fila === 'Datos de la entrada' || (conQr && /^(✓ )?Tu entrada · /.test(fila)), `${NOM}-${P}-entrada-${Q}-texto`, `«${fila}» (V113p: con el documento subido la fila dice «✓ Tu entrada · …»)`)
         const he = await alto(`${EB} [data-fila-despliega]`)
         debe(he > 0 && he <= 38, `${NOM}-${P}-entrada-${Q}-fila-fina`, `la fila mide ${he} px`)
         const nom = await texto(`${EB} [data-entrada-nombre]`)

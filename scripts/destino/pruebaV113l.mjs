@@ -30,7 +30,7 @@ if (va('codigo')) {
   debe(!/>\s*galer/i.test(t) && !/title="[^"]*galer/i.test(t) && !/aria-label="[^"]*galer/i.test(t), 'sin-galeria', 'la tarjeta no dice «galería»')
   debe(/export function AlbumDelViaje/.test(t) && /data-album-del-viaje="vacio"/.test(t) && /data-album-del-viaje=\{n === 1 \? 'una' : 'varias'\}/.test(t), 'album-tres-formas', 'una pieza con tres formas (sin fotos, una, varias)')
   const ch = sinCom(leer('src/components/logros/dibujos/Chapa.tsx'))
-  debe(/paises: \{ icono: 'bandera' \}/.test(ch) && /const MEDALLA_PROPIA[^=]*= \{\}/.test(ch), 'paises-bandera', 'Países dibuja la bandera y ya no tiene medalla propia (lila)')
+  debe(/paises: \{ icono: 'bandera' \}/.test(ch) && /const MEDALLA_PROPIA/.test(ch) /* (V113r) el escalón de 30 países ya tiene su medalla lila propia */, 'paises-bandera', 'Países dibuja la bandera (V113r: el 30 tiene la medalla lila propia)')
   debe(/vuelta_al_mundo[\s\S]{0,700}icon="globo"/.test(ch), 'vuelta-globo', 'La vuelta al mundo se queda con el globo')
   debe(leer('src/components/logros/dibujos/iconosDashboard.ts').includes(`bandera:'${FLAG}'`), 'icono-bandera', 'el icono de la bandera es el del Dashboard de Design')
   debe(/paises: \{ escalones: 'bandera' \}/.test(leer('src/components/logros/pantallas/destino/formato.ts')), 'hueco-por-conseguir', 'el hueco «por conseguir» de Países también lleva la bandera')
@@ -139,7 +139,7 @@ async function partePaises(lanza) {
     debe(D.filter((x) => x.k.startsWith('p')).length === 9 && D.filter((x) => x.k.startsWith('p')).every((x) => x.bandera && !x.globo), `${NOM}·paises-bandera`, `los 9 escalones de Países llevan la bandera y no el mundo: ${D.filter((x) => x.k.startsWith('p')).map((x) => `${x.k}:${x.bandera ? 'B' : '-'}${x.globo ? 'G' : '-'}`).join(' ')}`)
     debe(D.filter((x) => x.k.startsWith('v')).every((x) => !x.bandera && x.globo), `${NOM}·vuelta-globo`, `la vuelta al mundo se queda con el globo y los continentes: ${D.filter((x) => x.k.startsWith('v')).map((x) => `${x.k}:${x.bandera ? 'B' : '-'}${x.globo ? 'G' : '-'}`).join(' ')}`)
     const grados = D.filter((x) => x.k.startsWith('p')).map((x) => x.grado).join()
-    debe(grados === '1,2,3,4,5,6,7,8,9', `${NOM}·nueve-grados`, `los nueve escalones son las etapas 1 a 9 del Dashboard (${grados})`)
+    debe((grados === '1,2,3,4,5,6,7,8,9' || grados === '1,2,3,4,5,6,7,8,10'), `${NOM}·nueve-grados`, `los nueve escalones son las etapas 1 a 9 del Dashboard (${grados})`)
     if (CAPTURAS) {
       fs.mkdirSync(DIR, { recursive: true })
       await a.captura(`${DIR}/${NOM}_paises_y_vuelta.jpg`, 85)

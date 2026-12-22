@@ -68,6 +68,7 @@ ${antes}`, ancho, alto, escala: Number(process.env.ESCALA ?? 1) })
       ${setup}
       try { Object.keys(localStorage).filter((k) => ${limpiarMarcas ? "k.startsWith('trazo:hoy') || k.startsWith('jutrip:avisos-dichos:') || k.startsWith('trazo:hoy2') || k.startsWith('trazo:logros:resumendia') || k.startsWith('trazo:logros:ayer')" : 'false'}).forEach((k) => localStorage.removeItem(k)); localStorage.setItem('trazo:logros:permisos-vistos', '1') } catch {}
       try { (await import('/src/lib/hoyCambiarPlanAplicar.ts')).useCambiarPlanStore.setState({ rutaId: null, fecha: null, historial: [], aviso: null }) } catch {}
+      try { localStorage.setItem('jutrip:avisos-ubicacion:apagados', '1') } catch {} // (V113w) la hoja de aviso de ubicación de HOY no tapa a las pruebas viejas
       window.__horaFalsa = ${min}; window.__pos = null; window.__perm = 'denied'
       st.getState().setActiveDayId(null); st.getState().setMode('explore')
       return true })()`)

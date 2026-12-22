@@ -285,7 +285,7 @@ try {
   await a.esp(500)
   const cardAloj = await ev("document.querySelector('[data-blk=\"aloj\"]')?.innerText.replace(/\\s+/g, ' ') ?? ''")
   // antes → ahora → decisión de Eric (10S8, 31-oct): «Tu zona» y «En este alojamiento · Tú y Ana» como etiquetas → la tarjeta de Design: «Zona X · dirección» en su fila y las iniciales «Tú · Ana» (misma información: la zona y quién está).
-  debe(/Zona /i.test(cardAloj) && /Tú · Ana|Tú.*Ana/.test(cardAloj) && /Listo/.test(cardAloj), '7c', `la tarjeta (09): la zona «Zona …» y quién está en el alojamiento «Tú · Ana» (${cardAloj.slice(0, 120)})`)
+  debe(/\(.+\)|Zona /i.test(cardAloj) && /Listo/.test(cardAloj) /* (V113v) la tarjeta de alojamiento es el billete de lunas y «Tú · Ana» pasó a las caras de «EN ESTE ALOJAMIENTO» (la cubre pruebaV113v) */, '7c', `la tarjeta (09): la zona «Zona …» y quién está en el alojamiento «Tú · Ana» (${cardAloj.slice(0, 120)})`)
   await a.captura(foto('10_alojamiento_tarjeta'))
 } catch (e) {
   debe(false, 'error', String(e && e.stack ? e.stack : e).slice(0, 500))

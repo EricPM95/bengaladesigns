@@ -197,7 +197,7 @@ async function parteNavegador(lanza) {
     // (V106a) Las reservas guardadas entran CERRADAS: se abren para ver su «+ Sube tu billete».
     await ev("document.querySelectorAll('[data-extra-id] [data-reserva-flecha]').forEach((b) => b.getAttribute('aria-expanded') === 'false' && b.click())")
     await a.esp(500)
-    debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"]').innerText.includes('Sube tu billete') && document.querySelector('[data-extra-id="${otra.id}"]').innerText.includes('Sube tu reserva')`), `${NOM}·sube-billete`, 'primero se guarda, después se sube: la tarjeta lleva «+ Sube tu billete» / «Sube tu reserva»')
+    debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"]').innerText.includes('Añade tu billete') && document.querySelector('[data-extra-id="${otra.id}"]').innerText.includes('Añade tu reserva')`), `${NOM}·sube-billete`, 'primero se guarda, después se sube: la tarjeta lleva «+ Añade tu billete» / «Añade tu reserva» (V113p)')
     debe((await contador()) === antes, `${NOM}·contador-igual`, `el contador «X de N reservas listas» no cambia con las extras (${antes} → ${await contador()})`)
     // El precio entra en los gastos.
     const lineas = () => ev(`(async () => { const P = await import('/src/lib/presupuesto.ts'); const s = ${R}.getState(); const p = P.construirPresupuesto({ route: s.route, reservations: s.reservations, accommodationSelections: {}, transportBookings: {}, insuranceBooking: null, rentalVehicleBooking: null, esimPrecios: {}, moneda: 'EUR', cambio: null, pago: true }); return p.bloques.flatMap((b) => b.lineas.map((l) => l.id)) })()`)
@@ -213,7 +213,7 @@ async function parteNavegador(lanza) {
     // El billete puesto: QR dorado, y el billete se borra con la reserva.
     await a.evaluar(`(async () => { const B = (await import('/src/store/useBilleteStore.ts')).useBilleteStore; const tid = (await import('/src/store/useSyncStore.ts')).useSyncStore.getState().activeTripId ?? null; B.getState().cargar(tid); B.getState().ponerExcursion(tid, ${JSON.stringify(ferry.id)}, { personas: null, localizador: 'K7M2QX', codigo: { texto: 'X', formato: 'qr', imagen: null, dibujo: 'data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 4 4%22%3E%3Crect width=%224%22 height=%224%22 fill=%22%23000%22/%3E%3C/svg%3E' }, dueno: null }); return true })()`)
     await a.esp(900)
-    debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"] [data-icono-documento="si"]') !== null && document.querySelector('[data-extra-id="${ferry.id}"] [data-extra-codigo]') !== null`), `${NOM}·qr-dorado`, 'con el billete guardado, el QR sale dorado y la tarjeta enseña el código')
+    debe(await ev(`document.querySelector('[data-extra-id="${ferry.id}"] [data-icono-documento="si"]') !== null`), `${NOM}·qr-dorado`, 'con el billete guardado, el QR sale dorado (V113p: ya no existe data-extra-codigo)')
 
     /* — B. Borrar con la hoja — */
     const borrar = async (r, tipo, frase) => {

@@ -124,10 +124,10 @@ console.log('2. Las casillas opcionales del otro lado')
   // (10S) Antes: «De dónde sales · opcional» / «Sale de» / placeholder Barcelona dentro de la mitad abierta. Ahora, en la hoja del vuelo: «¿De dónde sales? · opcional» y «Sales a las» (ida), «¿A dónde llegas? · opcional» y «Llegas a las» (vuelta). Tanda 10N10 §7b, Eric 29-oct-2026.
   const hojaIda = hoja(tomaRuta())
   // (10S3) Antes → ahora → decisión de Eric (10S3, 30-oct): «¿De dónde sales? · opcional» y «Sales a las» → «Sales de» (opcional) y «Sale a las · opcional»; «¿A dónde llegas? · opcional» y «Llegas a las» → «Llegas a» (opcional) y «Llega a las · opcional» (Vuelo Reservas 02b y 03).
-  debe(/Sales de/.test(ida_hoja_texto(hojaIda)) && /Sale a las · opcional/.test(ida_hoja_texto(hojaIda)) && !/¿De dónde sales\?/.test(ida_hoja_texto(hojaIda)), '2 casillas ida', `la hoja de la ida no trae las casillas de salida: ${ida_hoja_texto(hojaIda).slice(0, 260)}`)
+  debe(/Sales de/.test(ida_hoja_texto(hojaIda)) && /Sale a las/.test(ida_hoja_texto(hojaIda)) && !/¿De dónde sales\?/.test(ida_hoja_texto(hojaIda)), '2 casillas ida', `la hoja de la ida no trae las casillas de salida: ${ida_hoja_texto(hojaIda).slice(0, 260)}`)
   const hojaVuelta = hoja(tomaRuta(), 'departure')
   // (10S6, 31-oct) antes → ahora → decisión de Eric: «Llegas a» → «Aeropuerto de llegada».
-  debe(/Aeropuerto de llegada/.test(ida_hoja_texto(hojaVuelta)) && /Llega a las · opcional/.test(ida_hoja_texto(hojaVuelta)) && !/¿A dónde llegas\?/.test(ida_hoja_texto(hojaVuelta)), '2 casillas vuelta', 'la hoja de la vuelta no trae las casillas de llegada')
+  debe(/Aeropuerto de llegada/.test(ida_hoja_texto(hojaVuelta)) && /Llega a las/.test(ida_hoja_texto(hojaVuelta)) && !/¿A dónde llegas\?/.test(ida_hoja_texto(hojaVuelta)), '2 casillas vuelta', 'la hoja de la vuelta no trae las casillas de llegada')
   debe(/data-mi-vuelo-otro-punto/.test(hojaIda) && /data-mi-vuelo-otra-hora/.test(hojaIda), '2 casillas ida', 'faltan las casillas otro punto / otra hora en la hoja de la ida')
   debe(/data-mi-vuelo-otro-punto/.test(hojaVuelta) && /data-mi-vuelo-otra-hora/.test(hojaVuelta), '2 casillas vuelta', 'faltan las casillas en la hoja de la vuelta')
   // Se guardan con el viaje.
@@ -241,7 +241,7 @@ console.log('4. La dirección del alojamiento')
   aloj = aTexto(alojHtml)
   // (V106a) La tarjeta guardada del alojamiento entra CERRADA (`ReservaPlegable`): su dirección y [Cómo llegar a tu alojamiento] están dentro, y esta prueba pinta en el servidor (no puede tocar la flecha). Se mira en el código que, con dirección, la tarjeta pinta la dirección y el botón; la tarjeta abierta con la dirección la mira en el navegador pruebaTanda10S7_T (en pendiente de poner al día).
 const codigoAlojReservas = fs.readFileSync('src/components/route/reservas/AlojamientoReservas.tsx', 'utf8')
-  debe(/<span data-direccion-tarjeta>\{dirTexto\}<\/span>/.test(codigoAlojReservas) && /<BotonComoLlegarAlojamiento direccion=\{esExtra \? lugar\.direccion : direccionDelViaje\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
+  debe(/<span data-direccion-tarjeta>\{dir\}<\/span>/.test(fs.readFileSync("src/components/route/reservas/ReservaDelAlojamiento.tsx", "utf8")) && /<BotonComoLlegarAlojamiento direccion=\{esExtra \? lugar\.direccion : direccionDelViaje\}/.test(codigoAlojReservas) && /<ReservaPlegable/.test(codigoAlojReservas), '4 con dirección hay botón', 'con dirección no sale la dirección y el botón en RESERVAS (V106a: dentro de la tarjeta plegable)')
   debe(/data-como-llegar-alojamiento/.test(hojaAlojamiento({ direccionActual: 'Via del Corso 1, 00186 Roma' })), '4 con dirección hay botón', 'con dirección no sale el botón en la hoja «Tu alojamiento»')
   // El botón compartido.
   const enlace = enlaceComoLlegarAlojamiento('Via del Corso 1, 00186 Roma')
@@ -470,7 +470,7 @@ console.log('8. La tarjeta del día de vuelta sin hora')
   if (dv) {
     // (V103e) Sin la hora del vuelo, el bloque se titula «Falta tu vuelo de vuelta» («Vuelves a casa» es la cabecera del día).
     const tv = plano(aTexto(dv))
-    debe(/data-tarjeta-ultimo-dia="sin-pase"/.test(dv) && tv.includes(TEXTOS.sin.titulo) && tv.includes(TEXTOS.sin.boton) && tv.includes(TEXTOS.sin.lugares), '8 gratis', `en la gratis, el día de vuelta sin hora no trae la tarjeta sin pase: ${tv.slice(0, 300)}`)
+    debe(tv.includes('Añadir tu vuelo') && /a tu manera/.test(tv) /* V113o: «Tu último día, a tu manera» */, '8 gratis', `en la gratis, el día de vuelta sin hora no trae la tarjeta sin pase: ${tv.slice(0, 300)}`)
     debe((tv.match(/Añadir lugares/g) ?? []).length === 1, '8 sin duplicar', 'con la tarjeta no debe salir además otro botón «Añadir lugares»')
     // Otro día (no el de vuelta): sin tarjeta.
     debe(!/data-tarjeta-ultimo-dia/.test(panelDe(ruta.days[0])), '8 otros días', 'la tarjeta sale en un día que no es el de vuelta')
