@@ -7,7 +7,7 @@
  *    por ejemplo `…/transporte/vuelos/bcn/ace/261108/261113/` (BCN → ACE, 8-13 nov), con el identificador de afiliado conservado.
  *  · Seguro (IATI): la página de inicio con `?r=` (responde 200).
  *  · eSIM (Holafly, red Impact): pasa por su redirección de afiliado (`holafly.sjv.io`, con `subId1=JUTRIP`) y acaba en esim.holafly.com/es.
- *  · Coche (DiscoverCars): `?a_aid=JUTRIP` en la portada en español (responde 200 y pone su cookie de afiliado `clickAf`). Su búsqueda con lugar y fechas NO se puede escribir en una dirección que se pueda
+ *  · Coche (DiscoverCars): `?a_aid=viajesbengala` en la portada (V113f) (responde 200 y pone su cookie de afiliado `clickAf`). Su búsqueda con lugar y fechas NO se puede escribir en una dirección que se pueda
  *    comprobar desde fuera (las páginas de ubicación dan 404 y la búsqueda va por su formulario), así que se queda la portada con el código: nunca se inventa una dirección que no se ha visto abrir.
  * La tarjeta sin comisiones no lleva código (todavía).
  */
@@ -17,7 +17,7 @@ import { cityCode } from '../components/trazo/cityCode'
 export const AFILIADO_VUELOS = 'https://skyscanner.pxf.io/B539xL'
 export const AFILIADO_SEGURO = 'https://www.iatiseguros.com/?r=60565847640308'
 export const AFILIADO_ESIM = 'https://holafly.sjv.io/NGxJQK'
-export const AFILIADO_COCHE = 'https://www.discovercars.com/es?a_aid=JUTRIP'
+export const AFILIADO_COCHE = 'https://www.discovercars.com/?a_aid=viajesbengala'
 export const AFILIADO_TARJETA = 'https://n26.com'
 
 /** `2026-11-08` → `261108` (el formato de fecha de la búsqueda de vuelos). null si no es una fecha. */

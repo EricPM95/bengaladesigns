@@ -16,6 +16,7 @@ import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { PuertaSubirReserva } from './PuertaSubirReserva'
+import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { leerBillete, leerExcursion, leerReservaCoche, type DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 import type { LeidoExtra } from '../../../lib/borradorDeLoLeido'
@@ -235,12 +236,22 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
         <HojaReservaCoche
           reserva={null}
           leidos={leidoCoche}
+          permitirMiCoche={esDestinoDeCoche(route.destination ?? '') && !useRouteStore.getState().rentalVehicleBooking}
+          conParaQuien={!useRouteStore.getState().rentalVehicleBooking}
+          onMiCoche={() => {
+            setCoche(false)
+            setLeidoCoche(null)
+            useRouteStore.getState().setCocheDeViaje('propio')
+            void adaptarDiasDeCoche({ cambioDeCoche: true })
+          }}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
             const nuevo = { ...reserva, id: reserva.id ?? `coche-${Date.now()}` }
             const eraElPrimero = !useRouteStore.getState().rentalVehicleBooking
             const dia = dayOnDate(route, nuevo.startDate)
             setCoche(false)
+            // (V113f) Con «Mi coche» puesto, un alquiler nuevo vuelve a ser un viaje con alquiler.
+            if (esDestinoDeCoche(route.destination ?? '') && route.answers.coche === 'propio') useRouteStore.getState().setCocheDeViaje('alquiler')
             // (punto 3) A DÍAS, hasta el día de la recogida, con «Coche colocado a las 10:00 · Deshacer».
             if (dia) guardarYLlevarAlDia({ mensaje: avisoDeColocada('coche', nuevo.horaRecogida), dayId: dia.id, focoId: `${nuevo.id}-recoge`, guardar: () => anadirCoche(nuevo) })
             else anadirCoche(nuevo)

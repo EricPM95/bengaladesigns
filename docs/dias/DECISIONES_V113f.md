@@ -1,0 +1,14 @@
+# Decisiones V113f · RESERVAS › Coche
+
+Dudas y cosas que se decidieron sobre la marcha, para que Eric las vea.
+
+1. **El icono del documento (QR) ya no sale en la tarjeta del coche.** El dibujo de Design solo lleva el lápiz y la papelera arriba; el documento va dentro, en «Tu reserva» con [Añade tu reserva] (candado sin pase). Antes la tarjeta tenía el icono gris con «+» / dorado. Si Eric lo quiere de vuelta (para la V113p/V113q, «solo el documento va con el pase»), es una línea en `TarjetaDeCoche.tsx`.
+2. **Qué es obligatorio al guardar.** Siguiendo los asteriscos del dibujo: hora y lugar de la recogida y de la devolución (con día ya elegido por defecto). Antes solo hacía falta la compañía. La compañía, el coche y el código siguen existiendo, pero escondidos en «+ Compañía, coche y código · opcional» (no se quita nada que funcionara). Con un documento leído, los campos salen rellenos. «La app avisa, nunca prohíbe»: [Guardar coche] está apagado mientras falte lo marcado con `*`, como el vuelo (V111c).
+3. **«Mi coche»** sale en el formulario solo en destinos de coche y con un solo coche guardado. Guardarlo pone `answers.coche = 'propio'` y quita el alquiler guardado (si lo había; se hace al guardar, no hay aviso de «Deshacer»). La tarjeta usa las fechas del viaje. Quitar «Mi coche» vuelve a «sin coche» (con aviso «Deshacer»). En Roma no se ofrece «Mi coche» (la ruta no pasa a ir en coche).
+4. **El enlace de afiliado** es `https://www.discovercars.com/?a_aid=viajesbengala`. DiscoverCars no deja escribir lugar ni fechas en una dirección que se pueda comprobar (nota de `enlacesAfiliado.ts` del 6-nov), así que no se añadieron fechas: «con las fechas del viaje si el enlace lo admite» → no lo admite.
+5. **«Te llevamos a DiscoverCars»** ya no existe en el código (no estaba en el bloque actual, solo en el dibujo); no hubo que quitar nada.
+6. **Fechas de la tarjeta** en formato corto del dibujo: «Dom 8 nov · 10:00».
+7. **El lugar de ejemplo** («Aeropuerto de Lanzarote») estaba escrito para Lanzarote; ahora sale `Aeropuerto de {destino}` en destinos de coche y «El aeropuerto» en los demás (regla V113a).
+8. **Posible choque con las futuras V113p/V113q** (billete por dentro, una hoja y un lápiz; escribir a mano gratis, del pase solo el documento): la tarjeta nueva ya tiene los datos a mano gratis y el documento detrás del candado, así que debería encajar. El único punto abierto es el de la decisión 1 (icono del documento). No se resolvió: queda apuntado.
+9. **Pruebas viejas actualizadas** porque miraban lo que cambia: V106c, V105c (solo su línea del coche), V102d, LZ2b1_B, ArregloReservas, RetoquesReservas (selectores de la tarjeta, el interruptor que pasó a la hoja y el botón [Buscar coche]). `pruebaV105c` tiene fallos antiguos que no son de esta tanda (ver INFORME).
+10. Migraciones: **ninguna**. Consultas a Supabase nuevas: **ninguna**. `PERMITIR_SUPABASE_REAL`: no se usó.

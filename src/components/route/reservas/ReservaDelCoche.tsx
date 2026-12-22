@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
@@ -9,7 +9,6 @@ import { precioGuardado, type Importe } from '../../../lib/dinero'
 import { usePrecioEditable } from '../../../lib/useMoneda'
 import { HojaAbajo } from './HojaAbajo'
 import { BotonAnadirDocumento } from './BotonesDeReserva'
-import { Trazo as TrazoDesign } from './PiezasDesignReservas'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
@@ -17,6 +16,9 @@ import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { fechaCorta } from '../../../lib/nombreDeDia'
+import { dateOfDay } from '../../../lib/bookings'
+import { fichaDeDia } from '../../../lib/reservasExtra'
+import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
 
 /**
@@ -27,7 +29,6 @@ import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
  */
 const ETIQUETA_CAJA = { font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' as const }
 const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5'
-const TITULO_FILA = { font: "700 14.5px 'Geist'" }
 
 /** Lo leído → lo que ya hay: lo leído manda si se ha leído algo; si no, lo que ya estaba guardado. */
 export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (datos: DatosReservaCocheLeida) => void; año?: number; /** «o escribe los datos a mano» (solo con pase): abre la hoja vacía. */ onAMano?: () => void }) {
@@ -55,7 +56,12 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (
         texto={leyendo ? 'Leyendo tu reserva…' : 'Añadir tu reserva'}
         clave="documento_coche"
         datos="reserva-coche-anadir"
-        icono={<TrazoDesign d="coche" size={18} color="#4A3510" grosor={1.9} />}
+        estilo="borde"
+        icono={
+          <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+          </svg>
+        }
         onAnadir={() => !leyendo && ref.current?.click()}
         aMano={onAMano}
       />
@@ -100,67 +106,62 @@ export function reservaDeCocheDeCampos(c: Campos, precio: Importe | null): Gener
   }
 }
 
-/** Los datos de la reserva del coche, en una hoja: lo leído (o lo que ya había) puesto para ver y cambiar a mano, y [Guardar la reserva]. */
-export function HojaReservaCoche({
-  reserva,
-  leidos,
-  fechasDelViaje,
-  onGuardar,
-  onQuitar,
-  onClose,
-}: {
-  /** Lo que ya había guardado. */
-  reserva: GeneralBooking | null
-  /** Lo que acaba de leer la app (si viene de un archivo). */
-  leidos: DatosReservaCocheLeida | null
-  /** Las fechas del viaje: sirven de fecha por defecto de la recogida y la devolución. */
-  fechasDelViaje: { start: string; end: string }
-  onGuardar: (reserva: GeneralBooking) => void
-  /** Solo si ya había reserva. */
-  onQuitar?: () => void
-  onClose: () => void
-}) {
-  const base = leidos?.leida ? leidos : null
-  // (V100) El ejemplo gris habla del destino del viaje: el de Lanzarote, solo en Lanzarote.
-  const destino = useRouteStore((state) => state.route?.destination ?? '')
-  const ejemploDeLugar = esDestinoDeCoche(destino) ? 'Aeropuerto de Lanzarote' : 'El aeropuerto'
-  const [c, setC] = useState<Campos>(() => ({
-    compania: base?.compania ?? reserva?.provider ?? '',
-    coche: base?.coche ?? reserva?.coche ?? '',
-    lugarRecogida: base?.lugarRecogida ?? reserva?.lugarRecogida ?? '',
-    fechaRecogida: base?.fechaRecogida ?? reserva?.startDate ?? fechasDelViaje.start,
-    horaRecogida: base?.horaRecogida ?? reserva?.horaRecogida ?? '',
-    lugarDevolucion: base?.lugarDevolucion ?? reserva?.lugarDevolucion ?? '',
-    fechaDevolucion: base?.fechaDevolucion ?? reserva?.endDate ?? fechasDelViaje.end,
-    horaDevolucion: base?.horaDevolucion ?? reserva?.horaDevolucion ?? '',
-    codigo: base?.codigo ?? reserva?.codigo ?? '',
-  }))
-  const importeInicial: Importe | null = base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)
-  const precio = usePrecioEditable(importeInicial)
-  const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
-  const puede = c.compania.trim().length > 0
-  // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
-  const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
-  const guardar = () => {
-    if (!puede) return
-    const rec = /^(\d{1,2}):(\d{2})$/.exec(c.horaRecogida)
-    const dev = /^(\d{1,2}):(\d{2})$/.exec(c.horaDevolucion)
-    if (rec && dev && c.fechaRecogida && c.fechaRecogida === c.fechaDevolucion && Number(dev[1]) * 60 + Number(dev[2]) < Number(rec[1]) * 60 + Number(rec[2])) {
-      const hh = (m: RegExpExecArray) => `${m[1].padStart(2, '0')}:${m[2]}`
-      const cosa = { titulo: 'Lo devuelves antes de recogerlo', detalle: `Lo recoges a las ${hh(rec)} y lo devuelves a las ${hh(dev)}` }
-      setRevision({
-        caso: 'hora',
-        texto: `Tu coche de alquiler: ${cosa.detalle.charAt(0).toLowerCase()}${cosa.detalle.slice(1)}.`,
-        otro: { tipo: 'hora', etiqueta: 'Revisar la hora' },
-        esta: 'Revisar la hora',
-        resumen: { titulo: c.compania.trim() ? `Tu coche de ${c.compania.trim()}` : 'Tu coche de alquiler', cuando: `${fechaCorta(c.fechaRecogida)} · ${hh(rec)} → ${hh(dev)}` },
-        cosas: [cosa],
-      })
-      return
-    }
-    onGuardar(reservaDeCocheDeCampos(c, precio.importe))
+/** (V113f) El lugar de ejemplo sale del destino del viaje, nunca escrito a mano. */
+function ejemploDeLugarDe(destino: string): string {
+  return esDestinoDeCoche(destino) && destino ? `Aeropuerto de ${destino.split(',')[0].trim()}` : 'El aeropuerto'
+}
+
+const ROTULO_DE_TRAMO = { font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820', textTransform: 'uppercase' as const }
+const ETIQUETA_DE_CAMPO = { font: "600 13px 'Geist'", color: 'rgba(28,34,48,.75)' } as const
+
+function Pin() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(28,34,48,.45)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+      <circle cx="12" cy="10" r="2.3" />
+    </svg>
+  )
+}
+
+/** (V113f, Design «Reservas-Coche» 3) Los días del viaje en cuadritos (el elegido, azul noche con la fecha en dorado); sin fechas en el viaje, la fecha de siempre. */
+function DiasParaElegir({ clave, valor, onElegir, titulo }: { clave: 'fechaRecogida' | 'fechaDevolucion'; valor: string; onElegir: (iso: string) => void; titulo: string }) {
+  const route = useRouteStore((state) => state.route)
+  const dias = route && route.answers.dateRange ? route.days.map((d) => ({ d, iso: dateOfDay(route, d) ?? '' })).filter((x) => x.iso) : []
+  if (!route || dias.length === 0) {
+    return (
+      <div className="min-w-0" data-reserva-coche-fecha={clave}>
+        <DateField value={valor} onChange={onElegir} title={titulo} className={`${CAJA} w-full border text-left`} />
+      </div>
+    )
   }
-  const cuadro = (clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean; obligatorio?: boolean; opcional?: boolean } = {}) => (
+  return (
+    <div className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={titulo} data-reserva-coche-fecha={clave} style={{ scrollSnapType: 'x proximity' }}>
+      {dias.map(({ d, iso }) => {
+        const elegido = valor === iso
+        const ficha = fichaDeDia(route, d)
+        return (
+          <button
+            key={d.id}
+            type="button"
+            aria-pressed={elegido}
+            data-dia-cuadrado={iso}
+            data-elegida={elegido ? '1' : '0'}
+            onClick={() => onElegir(iso)}
+            className="relative flex h-[66px] w-[60px] flex-none flex-col items-center justify-center gap-0.5 rounded-2xl"
+            style={{ scrollSnapAlign: 'start', border: `1px solid ${elegido ? '#1C2230' : 'rgba(181,138,46,.14)'}`, background: elegido ? 'var(--azul-noche-degradado)' : '#FFFDF9', boxShadow: elegido ? '0 12px 20px -14px rgba(14,21,48,.7)' : '0 1px 2px rgba(28,34,48,.05), 0 10px 18px -14px rgba(28,34,48,.3)', color: elegido ? '#F3D88F' : '#1C2230' }}
+          >
+            <span style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', opacity: 0.7 }}>{ficha.semana}</span>
+            <span style={{ font: "400 25px/1 'Instrument Serif',serif" }}>{ficha.numero}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Una casilla de texto de la hoja (el mismo blanco con borde de las demás). */
+function cuadro(c: Campos, pon: (cambio: Partial<Campos>) => void, clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean; obligatorio?: boolean; opcional?: boolean } = {}) {
+  return (
     <label className={`${CAJA} ${opciones.ancho ? 'w-full' : 'flex-1'}`} style={{ borderColor: 'rgba(28,34,48,.12)' }}>
       <span style={ETIQUETA_CAJA}>
         {etiqueta}
@@ -180,75 +181,250 @@ export function HojaReservaCoche({
       />
     </label>
   )
-  const fecha = (clave: 'fechaRecogida' | 'fechaDevolucion', titulo: string) => (
-    <div className="min-w-0 flex-1" data-reserva-coche-fecha={clave}>
-      <DateField
-        value={c[clave]}
-        onChange={(v) => pon({ [clave]: v } as Partial<Campos>)}
-        title={titulo}
-        min={clave === 'fechaDevolucion' ? c.fechaRecogida || undefined : undefined}
-        max={clave === 'fechaRecogida' ? c.fechaDevolucion || undefined : undefined}
-        className={`${CAJA} w-full border text-left`}
+}
+
+/**
+ * Los datos del coche, en una hoja (V113f, Design «Reservas-Coche» 3): Coche de alquiler / Mi coche (esto último solo en un destino de coche), recogida (día, hora y lugar), devolución (día, hora y lugar),
+ * «¿Para quién es?» (solo si viajan varios) y precio; [Guardar coche]. Con un documento leído sale como «Revisa los datos». Lo que ya tenía el formulario de antes (compañía, coche y código) se queda como «Más datos · opcional».
+ * Escribir los datos a mano es gratis. Consultas a Supabase: ninguna.
+ */
+export function HojaReservaCoche({
+  reserva,
+  leidos,
+  fechasDelViaje,
+  onGuardar,
+  onQuitar,
+  onClose,
+  permitirMiCoche = false,
+  miCocheInicial = false,
+  conParaQuien = false,
+  onMiCoche,
+}: {
+  /** Lo que ya había guardado. */
+  reserva: GeneralBooking | null
+  /** Lo que acaba de leer la app (si viene de un archivo). */
+  leidos: DatosReservaCocheLeida | null
+  /** Las fechas del viaje: sirven de fecha por defecto de la recogida y la devolución. */
+  fechasDelViaje: { start: string; end: string }
+  onGuardar: (reserva: GeneralBooking) => void
+  /** Solo si ya había reserva. */
+  onQuitar?: () => void
+  onClose: () => void
+  /** Destino de coche: sale el interruptor «Coche de alquiler | Mi coche». */
+  permitirMiCoche?: boolean
+  /** Se abre ya en «Mi coche» (cambiar el coche propio con el lápiz). */
+  miCocheInicial?: boolean
+  /** Sale «¿Para quién es?» (solo con varias personas; es el del primer coche). */
+  conParaQuien?: boolean
+  /** [Guardar coche] con «Mi coche»: sin reserva, sin precio y con las fechas del viaje. */
+  onMiCoche?: () => void
+}) {
+  const base = leidos?.leida ? leidos : null
+  const destino = useRouteStore((state) => state.route?.destination ?? '')
+  const ejemploDeLugar = ejemploDeLugarDe(destino)
+  const gente = useViajeCompartido((s) => s.gente)
+  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.coche ?? null)
+  const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
+  const [propio, setPropio] = useState(permitirMiCoche && miCocheInicial)
+  const [c, setC] = useState<Campos>(() => ({
+    compania: base?.compania ?? reserva?.provider ?? '',
+    coche: base?.coche ?? reserva?.coche ?? '',
+    lugarRecogida: base?.lugarRecogida ?? reserva?.lugarRecogida ?? '',
+    fechaRecogida: base?.fechaRecogida ?? reserva?.startDate ?? fechasDelViaje.start,
+    horaRecogida: base?.horaRecogida ?? reserva?.horaRecogida ?? '',
+    lugarDevolucion: base?.lugarDevolucion ?? reserva?.lugarDevolucion ?? '',
+    fechaDevolucion: base?.fechaDevolucion ?? reserva?.endDate ?? fechasDelViaje.end,
+    horaDevolucion: base?.horaDevolucion ?? reserva?.horaDevolucion ?? '',
+    codigo: base?.codigo ?? reserva?.codigo ?? '',
+  }))
+  const importeInicial: Importe | null = base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)
+  const precio = usePrecioEditable(importeInicial)
+  const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
+  // ¿Para quién es?: quien lo añade sale marcado pero se puede desmarcar; siempre queda al menos una persona.
+  const personas = gente.map((p) => ({ id: p.id, nombre: nombreDe(p) || (p.esYo ? 'Tú' : 'Alguien') }))
+  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : personas.map((p) => p.id)))
+  const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? (m.length > 1 ? m.filter((x) => x !== id) : m) : [...m, id]))
+  const hayParaQuien = conParaQuien && !propio && gente.length >= 2
+  const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo))
+  const horaValida = (h: string) => /^\d{1,2}:\d{2}$/.test(h)
+  const faltan = !propio && (!c.fechaRecogida || !horaValida(c.horaRecogida) || !c.lugarRecogida.trim() || !c.fechaDevolucion || !horaValida(c.horaDevolucion) || !c.lugarDevolucion.trim())
+  const puede = !faltan
+  // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
+  const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
+  const guardarDeVerdad = () => {
+    if (hayParaQuien) setCuentasEntre('coche', marcadas.length === personas.length ? null : marcadas)
+    onGuardar(reservaDeCocheDeCampos(c, precio.importe))
+  }
+  const guardar = () => {
+    if (!puede) return
+    if (propio) {
+      onMiCoche?.()
+      return
+    }
+    const rec = /^(\d{1,2}):(\d{2})$/.exec(c.horaRecogida)
+    const dev = /^(\d{1,2}):(\d{2})$/.exec(c.horaDevolucion)
+    if (rec && dev && c.fechaRecogida && c.fechaRecogida === c.fechaDevolucion && Number(dev[1]) * 60 + Number(dev[2]) < Number(rec[1]) * 60 + Number(rec[2])) {
+      const hh = (m: RegExpExecArray) => `${m[1].padStart(2, '0')}:${m[2]}`
+      const cosa = { titulo: 'Lo devuelves antes de recogerlo', detalle: `Lo recoges a las ${hh(rec)} y lo devuelves a las ${hh(dev)}` }
+      setRevision({
+        caso: 'hora',
+        texto: `Tu coche de alquiler: ${cosa.detalle.charAt(0).toLowerCase()}${cosa.detalle.slice(1)}.`,
+        otro: { tipo: 'hora', etiqueta: 'Revisar la hora' },
+        esta: 'Revisar la hora',
+        resumen: { titulo: c.compania.trim() ? `Tu coche de ${c.compania.trim()}` : 'Tu coche de alquiler', cuando: `${fechaCorta(c.fechaRecogida)} · ${hh(rec)} → ${hh(dev)}` },
+        cosas: [cosa],
+      })
+      return
+    }
+    guardarDeVerdad()
+  }
+  const lugar = (clave: 'lugarRecogida' | 'lugarDevolucion') => (
+    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span style={ETIQUETA_DE_CAMPO}>
+        Lugar
+        <Asterisco />
+      </span>
+      <span className={`${CAJA} !flex-row !items-center !gap-2`} style={{ borderColor: 'rgba(28,34,48,.12)' }}>
+        <Pin />
+        <input
+          type="text"
+          value={c[clave]}
+          onChange={(e) => pon({ [clave]: e.target.value } as Partial<Campos>)}
+          maxLength={120}
+          placeholder={ejemploDeLugar}
+          autoComplete="off"
+          data-reserva-coche-campo={clave}
+          className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-text outline-none placeholder:font-normal placeholder:text-text/30"
+        />
+      </span>
+    </label>
+  )
+  const hora = (clave: 'horaRecogida' | 'horaDevolucion', ejemplo: string, titulo: string) => (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5" data-reserva-coche-hora={clave}>
+      <span style={ETIQUETA_DE_CAMPO}>
+        Hora
+        <Asterisco />
+      </span>
+      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} ejemplo={ejemplo} quitable={false} datos={`coche-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left" />
+    </div>
+  )
+  const tramo = (clave: 'fechaRecogida' | 'fechaDevolucion', rotulo: string, titulo: string, h: ReactNode, l: ReactNode) => (
+    <div className="flex flex-col gap-2.5" data-reserva-coche-tramo={clave}>
+      <span style={ROTULO_DE_TRAMO}>{rotulo}</span>
+      <DiasParaElegir
+        clave={clave}
+        valor={c[clave]}
+        titulo={titulo}
+        onElegir={(iso) => pon(clave === 'fechaRecogida' ? { fechaRecogida: iso, fechaDevolucion: c.fechaDevolucion && c.fechaDevolucion < iso ? iso : c.fechaDevolucion } : { fechaDevolucion: iso })}
       />
+      <div className="flex gap-3">
+        {h}
+        {l}
+      </div>
     </div>
   )
-  const hora = (clave: 'horaRecogida' | 'horaDevolucion', etiqueta: string, ejemplo: string, titulo: string) => (
-    <div className="min-w-0 flex-1" data-reserva-coche-hora={clave}>
-      <CampoDeHora valor={c[clave]} onChange={(h) => pon({ [clave]: h ?? '' } as Partial<Campos>)} titulo={titulo} etiqueta={etiqueta} ejemplo={ejemplo} datos={`coche-${clave}`} className="flex h-[54px] w-full min-w-0 items-center justify-between rounded-[15px] campo-marmol px-3.5 text-left" />
-    </div>
-  )
+  const opcion = (esPropio: boolean, etiqueta: string) => {
+    const on = propio === esPropio
+    return (
+      <button
+        key={etiqueta}
+        type="button"
+        role="radio"
+        aria-checked={on}
+        data-coche-opcion={esPropio ? 'propio' : 'alquiler'}
+        onClick={() => setPropio(esPropio)}
+        className="flex h-[54px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[16px] px-2 text-[15px] font-semibold"
+        style={on ? { background: 'var(--azul-noche-degradado)', color: '#FBF3E2', border: '1px solid #1C2230' } : { background: '#FFFDF8', color: '#1C2230', border: '1px solid rgba(28,34,48,.14)' }}
+      >
+        {on && (
+          <span aria-hidden="true" style={{ color: '#F3D88F' }}>
+            ✓
+          </span>
+        )}
+        {etiqueta}
+      </button>
+    )
+  }
   return (
     <>
-    <HojaAbajo
-      titleId="hoja-reserva-coche"
-      onClose={onClose}
-      capa={115}
-      pie={
-        <>
-          <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
-            {puede ? 'Guardar la reserva' : 'Pon la compañía'}
-          </button>
-          <AyudaDeGuardar falta={!puede} />
-        </>
-      }
-    >
-      <CabeceraDeFormulario icono="coche" kicker="Coche de alquiler" titulo={leidos?.leida ? 'Revisa los datos' : 'Tu reserva del coche'} id="hoja-reserva-coche" datos={{ 'data-hoja-titulo': 'reserva-coche' }} />
-      <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-coche-aviso>
-        {leidos == null ? 'Escribe lo que sepas; lo demás se puede dejar vacío.' : leidos.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer la reserva. Escribe los datos tú: no hemos podido comprobar nada del documento.'}
-      </p>
-      <div className="mt-5 flex flex-col gap-3" data-reserva-coche-campos>
-        {cuadro('compania', 'Compañía', 'Hertz, Cicar, Goldcar…', { ancho: true, max: 60, obligatorio: true })}
-        {cuadro('coche', 'Coche', 'Fiat 500 o similar', { ancho: true, opcional: true })}
-        <div className="flex flex-col gap-[7px]">
-          <span style={TITULO_FILA}>Recogida<Opcional /></span>
-          {cuadro('lugarRecogida', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
-          <div className="flex gap-2">
-            {fecha('fechaRecogida', 'Día de recogida')}
-            {hora('horaRecogida', 'A las', '10:00', 'Hora de recogida')}
-          </div>
-        </div>
-        <div className="flex flex-col gap-[7px]">
-          <span style={TITULO_FILA}>Devolución<Opcional /></span>
-          {cuadro('lugarDevolucion', 'Dónde', ejemploDeLugar, { ancho: true, max: 120 })}
-          <div className="flex gap-2">
-            {fecha('fechaDevolucion', 'Día de devolución')}
-            {hora('horaDevolucion', 'Antes de las', '17:00', 'Hora de devolución')}
-          </div>
-        </div>
-        <CampoPrecio estado={precio} />
-        {cuadro('codigo', 'Código de la reserva', 'HX48K2', { ancho: true, mayus: true, max: 30, opcional: true })}
-        {onQuitar && (
-          // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
-          <ConHojaDeEliminar que={queEliminarCoche()} datos="coche-hoja" onEliminar={onQuitar}>
-            {(abrir) => (
-              <button type="button" onClick={abrir} data-reserva-coche-quitar className="zona-toque mx-auto mt-1 border-none bg-transparent p-0 text-[13.5px] font-semibold text-accent-red underline underline-offset-2">
-                Quitar la reserva
-              </button>
-            )}
-          </ConHojaDeEliminar>
+      <HojaAbajo
+        titleId="hoja-reserva-coche"
+        onClose={onClose}
+        capa={115}
+        pie={
+          <>
+            <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
+              Guardar coche
+            </button>
+            <AyudaDeGuardar falta={!puede} />
+          </>
+        }
+      >
+        <CabeceraDeFormulario icono="coche" kicker={reserva || miCocheInicial ? 'Tu coche' : 'Añadir una reserva'} titulo={leidos?.leida ? 'Revisa los datos' : 'Coche'} id="hoja-reserva-coche" datos={{ 'data-hoja-titulo': 'reserva-coche' }} />
+        {leidos != null && (
+          <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-coche-aviso>
+            {leidos.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer la reserva. Escribe los datos tú: no hemos podido comprobar nada del documento.'}
+          </p>
         )}
-      </div>
-    </HojaAbajo>
+        <div className="mt-5 flex flex-col gap-5" data-reserva-coche-campos>
+          {permitirMiCoche && (
+            <div role="radiogroup" aria-label="Tu coche" className="flex gap-2">
+              {opcion(false, 'Coche de alquiler')}
+              {opcion(true, 'Mi coche')}
+            </div>
+          )}
+          {propio ? (
+            <p className="m-0 text-[14px] leading-[1.45] text-text/65" data-coche-propio-nota>
+              Vas con tu coche. Usaremos las fechas de tu viaje.
+            </p>
+          ) : (
+            <>
+              {tramo('fechaRecogida', 'Recogida', 'Día de recogida', hora('horaRecogida', '10:00', 'Hora de recogida'), lugar('lugarRecogida'))}
+              {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
+              {hayParaQuien && (
+                <div className="flex flex-col gap-2.5" data-coche-fila="para-quien">
+                  <span style={ROTULO_DE_TRAMO}>¿Para quién es?</span>
+                  <div className="flex flex-wrap gap-2">
+                    {personas.map((p) => {
+                      const on = marcadas.includes(p.id)
+                      return (
+                        <button key={p.id} type="button" aria-pressed={on} data-coche-persona={p.id} onClick={() => alternar(p.id)} className="flex h-[48px] min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3 text-[15px] font-semibold" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.14)', color: '#1C2230' }}>
+                          <span aria-hidden="true" className="flex h-[20px] w-[20px] flex-none items-center justify-center rounded-[6px] text-[13px]" style={on ? { background: '#1C2230', color: '#F3D88F' } : { border: '1.5px solid rgba(28,34,48,.3)' }}>
+                            {on ? '✓' : ''}
+                          </span>
+                          <span className="truncate">{p.nombre}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+              <CampoPrecio estado={precio} />
+              {masDatos ? (
+                <div className="flex flex-col gap-3" data-reserva-coche-mas>
+                  {cuadro(c, pon, 'compania', 'Compañía', 'Hertz, Cicar, Goldcar…', { ancho: true, max: 60, opcional: true })}
+                  {cuadro(c, pon, 'coche', 'Coche', 'Fiat 500 o similar', { ancho: true, opcional: true })}
+                  {cuadro(c, pon, 'codigo', 'Código de la reserva', 'HX48K2', { ancho: true, mayus: true, max: 30, opcional: true })}
+                </div>
+              ) : (
+                <button type="button" onClick={() => setMasDatos(true)} data-reserva-coche-mas-datos className="zona-toque self-start border-none bg-transparent p-0 text-[13.5px] font-semibold underline underline-offset-2" style={{ color: '#8E6820' }}>
+                  + Compañía, coche y código · opcional
+                </button>
+              )}
+            </>
+          )}
+          {onQuitar && (
+            // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
+            <ConHojaDeEliminar que={queEliminarCoche()} datos="coche-hoja" onEliminar={onQuitar}>
+              {(abrir) => (
+                <button type="button" onClick={abrir} data-reserva-coche-quitar className="zona-toque mx-auto mt-1 border-none bg-transparent p-0 text-[13.5px] font-semibold text-accent-red underline underline-offset-2">
+                  Quitar la reserva
+                </button>
+              )}
+            </ConHojaDeEliminar>
+          )}
+        </div>
+      </HojaAbajo>
       {revision && (
         <HojaRevisaLasHoras
           z={130}
@@ -258,7 +434,7 @@ export function HojaReservaCoche({
           onEsta={() => setRevision(null)}
           onGuardarIgualmente={() => {
             setRevision(null)
-            onGuardar(reservaDeCocheDeCampos(c, precio.importe))
+            guardarDeVerdad()
           }}
         />
       )}

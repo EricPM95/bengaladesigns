@@ -70,7 +70,7 @@ export function ReservaPlegable({
   /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Datos de la entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
   billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
-  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string }
+  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
@@ -146,47 +146,65 @@ export function ReservaPlegable({
         <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
-              <RotuloDeBillete datos={datos}>TU ALOJAMIENTO</RotuloDeBillete>
+              <RotuloDeBillete datos={datos}>{lunas.coche?.rotulo ?? 'TU ALOJAMIENTO'}</RotuloDeBillete>
               <span {...nombreDatos} className="mt-1 block min-w-0 [overflow-wrap:anywhere]" style={{ font: "400 30px/1.05 'Instrument Serif',serif" }}>
                 {nombre}
               </span>
+              {lunas.coche?.subtitulo && (
+                <span data-coche-subtitulo className="mt-1 block" style={{ font: "400 14px/1.3 'Geist'", color: '#6F6A60' }}>
+                  {lunas.coche.subtitulo}
+                </span>
+              )}
             </div>
             <span className="-mr-2.5 -mt-1.5 flex flex-none items-center">{iconosEn}</span>
           </div>
           <div className="flex items-start gap-2">
             {linea && <span className="sr-only" data-reserva-linea data-alojamiento-franja>{linea}</span>}
-            <FechaDeLuna iso={lunas.entrada} rotulo="ENTRADA" datos="entrada" />
+            <FechaDeLuna iso={lunas.entrada} rotulo={lunas.coche ? 'RECOGIDA' : 'ENTRADA'} datos="entrada" />
             <div className="mt-[18px] flex min-w-0 flex-1 flex-col items-center gap-2.5">
               <div className="flex w-full items-center gap-1.5">
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
-                <span aria-hidden="true" className="flex flex-none items-center gap-1.5" style={{ color: '#B58A2E' }} data-lunas={noches}>
-                  {Array.from({ length: Math.min(noches, 4) }).map((_, i) => (
-                    <Luna key={i} />
-                  ))}
-                  {noches > 4 && (
-                    <span data-lunas-mas style={{ font: "700 13px 'Geist'", color: '#6E5018' }}>{`+${noches - 4}`}</span>
-                  )}
-                </span>
+                {lunas.coche ? (
+                  <span aria-hidden="true" className="flex flex-none items-center" style={{ color: '#B58A2E' }} data-coche-icono>
+                    <IconoCoche />
+                  </span>
+                ) : (
+                  <span aria-hidden="true" className="flex flex-none items-center gap-1.5" style={{ color: '#B58A2E' }} data-lunas={noches}>
+                    {Array.from({ length: Math.min(noches, 4) }).map((_, i) => (
+                      <Luna key={i} />
+                    ))}
+                    {noches > 4 && (
+                      <span data-lunas-mas style={{ font: "700 13px 'Geist'", color: '#6E5018' }}>{`+${noches - 4}`}</span>
+                    )}
+                  </span>
+                )}
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
               </div>
-              {noches > 0 && (
+              {lunas.coche && (
+                <span data-coche-dias className="whitespace-nowrap rounded-full px-3.5 py-1.5" style={{ background: '#F7EBD2', color: '#6E5018', font: "700 12px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
+                  {lunas.coche.dias === 1 ? '1 DÍA' : `${lunas.coche.dias} DÍAS`}
+                </span>
+              )}
+              {!lunas.coche && noches > 0 && (
                 <span data-alojamiento-noches-tarjeta className="whitespace-nowrap rounded-full px-3.5 py-1.5" style={{ background: '#F7EBD2', color: '#6E5018', font: "700 14px 'Geist'" }}>
                   {nochesTexto(noches)}
                 </span>
               )}
             </div>
-            <FechaDeLuna iso={lunas.salida} rotulo="SALIDA" datos="salida" />
+            <FechaDeLuna iso={lunas.salida} rotulo={lunas.coche ? 'DEVOLUCIÓN' : 'SALIDA'} datos="salida" />
           </div>
           {/* (V113d) La misma fila fina que el vuelo, con su línea de puntos encima. */}
+          {!lunas.coche?.sinFila && (
           <div data-alojamiento-fila className="-mx-2">
             <div aria-hidden="true" className="mx-2 mb-0.5" style={{ borderTop: LINEA_PUNTOS }} />
             <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>
               <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
             </FilaQueDespliega>
           </div>
+          )}
         </div>
         {siempre}
-        {abierta && (
+        {abierta && !lunas.coche?.sinFila && (
           <div data-reserva-abierta={datos} className="mt-3 flex flex-col gap-3 pt-3" style={{ borderTop: LINEA_PUNTOS }}>
             {children}
           </div>
@@ -258,6 +276,15 @@ function FechaDeLuna({ iso, rotulo, datos }: { iso: string | null; rotulo: strin
       </span>
       <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#7A756B' }}>{rotulo}</span>
     </span>
+  )
+}
+
+/** (V113f) El coche entre las dos fechas. */
+function IconoCoche() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 16V11l1.8-4.2A1.5 1.5 0 0 1 8.2 6h7.6a1.5 1.5 0 0 1 1.4.8L19 11v5M5 16h14M5 16v2.5M19 16v2.5M7.5 13.2h.01M16.5 13.2h.01" />
+    </svg>
   )
 }
 

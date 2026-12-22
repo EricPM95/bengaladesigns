@@ -115,7 +115,7 @@ async function parteDestino(lanza) {
     await todasBlancas('[data-tarjeta-crema^="extra-"]', 'ferry', VERDE)
     if (lanza) {
       await pedir('coche')
-      debe((await fondo('[data-blk="coche"]')).join() === BLANCO && (await hay('[data-coche-reserva]')), `${NOM}·blanco·coche`, 'la reserva del coche va en el bloque blanco')
+      debe((await fondo('[data-blk="coche"]')).join() === BLANCO && (await hay('[data-coche-tarjeta]')), `${NOM}·blanco·coche`, 'la reserva del coche va en el bloque blanco')
       await foto('07_coche', '[data-blk="coche"]')
     }
 

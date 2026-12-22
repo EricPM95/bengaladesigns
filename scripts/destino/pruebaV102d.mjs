@@ -284,16 +284,20 @@ if (va('app')) {
         debe(estado !== null, `${nombre}-reservas-tiene-el-bloque-del-coche`, 'el bloque «Coche»')
         await a.evaluar("(() => { const e = document.querySelector('[data-coche-estado]'); (e.closest('button') ?? e).click(); return true })()")
         await a.esp(900)
-        const abierto = await a.evaluar("JSON.stringify({ alquiler: Boolean(document.querySelector('[data-coche-fila=\"recogida\"]')), propio: Boolean(document.querySelector('[data-coche-listo]')), marcado: Array.from(document.querySelectorAll('[role=radiogroup] [role=radio], [role=radiogroup] button')).filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true').map((b) => b.innerText.trim()) })").then(JSON.parse)
+        const abierto = await a.evaluar("JSON.stringify({ alquiler: Boolean(document.querySelector('[data-coche-vacio]')), propio: Boolean(document.querySelector('[data-coche-tipo=\"propio\"]')), marcado: Array.from(document.querySelectorAll('[role=radiogroup] [role=radio], [role=radiogroup] button')).filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true').map((b) => b.innerText.trim()) })").then(JSON.parse)
         debe(esperado.coche === 'propio' ? abierto.propio && !abierto.alquiler : abierto.alquiler && !abierto.propio, `${nombre}-reservas-coche-${esperado.coche}`, JSON.stringify(abierto))
         if (CAP) await a.captura(`${CAP}/${nombre}_reservas_coche.jpg`)
         if (esperado.despues) {
           // «Mi coche» puesto en RESERVAS después (el caso del ferry con coche propio).
-          await a.evaluar("(() => { const b = Array.from(document.querySelectorAll('[role=radiogroup] button, [role=radiogroup] [role=radio]')).find((x) => /^Mi coche/.test(x.innerText.trim())); b.click(); return true })()")
+          await a.evaluar("(() => { document.querySelector('[data-anadir-coche]')?.click(); return true })()")
+          await a.esp(1800) // (V113f) [Añadir mi coche] → la puerta (el montaje pulsa solo [Añadir a mano]) → el formulario: «Mi coche» y [Guardar coche]
+          await a.evaluar("(() => { document.querySelector('[data-coche-opcion=\\\"propio\\\"]')?.click(); return true })()")
+          await a.esp(500)
+          await a.evaluar("(() => { document.querySelector('[data-reserva-coche-guardar]')?.click(); return true })()")
           await a.esp(2500)
           const d = await store(a, "{ coche: s.route.answers.coche, dueno: s.route.transportContext.vehicle_ownership, diasEnCoche: s.route.days.filter((d) => d.coche?.activo).length }")
           debe(d.coche === 'propio' && d.dueno === 'own' && d.diasEnCoche > 0, `${nombre}-despues-mi-coche`, JSON.stringify(d))
-          const listo = await a.evaluar("JSON.stringify({ propio: Boolean(document.querySelector('[data-coche-listo]')), alquiler: Boolean(document.querySelector('[data-coche-fila=\"recogida\"]')), estado: document.querySelector('[data-coche-estado]')?.getAttribute('data-coche-estado') })").then(JSON.parse)
+          const listo = await a.evaluar("JSON.stringify({ propio: Boolean(document.querySelector('[data-coche-tipo=\"propio\"]')), alquiler: Boolean(document.querySelector('[data-coche-vacio]')), estado: document.querySelector('[data-coche-estado]')?.getAttribute('data-coche-estado') })").then(JSON.parse)
           debe(listo.propio && !listo.alquiler && listo.estado === 'listo', `${nombre}-despues-ficha-hecha-sin-alquiler`, JSON.stringify(listo))
           if (CAP) await a.captura(`${CAP}/${nombre}_reservas_mi_coche.jpg`)
         }

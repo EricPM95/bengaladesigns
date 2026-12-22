@@ -2,20 +2,15 @@ import { useEffect, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
-import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
+import { useCoincidencias } from './CoincideConTuVisita'
 import { adaptarDiasDeCoche } from '../../../lib/adaptarVuelos'
 import { listaDeCoches } from '../../../lib/cochesDelViaje'
-import { queEliminarCoche } from '../../../lib/queEliminar'
-import { fechaCorta } from '../../../lib/nombreDeDia'
-import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { precioGuardado, type Importe } from '../../../lib/dinero'
+import { useMonedaViajero } from '../../../lib/moneda'
 import { textoGuardados } from '../../../lib/reservasExtra'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, ICONOS, tituloBloqueStyle } from './BloqueReservas'
-import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
-import { CajaDeDato } from './PiezasDesignReservas'
-import { ReservaPlegable } from './ReservaPlegable'
-import { D_CAJAS } from './TarjetaBillete'
 import { HojaReservaCoche } from './ReservaDelCoche'
+import { TarjetaDeCoche } from './TarjetaDeCoche'
+import type { DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 
 /**
  * (V106c, punto 2) EL BLOQUE «COCHE DE ALQUILER» DE RESERVAS EN UN DESTINO SIN COCHE (Roma), al final, como Tren, Ferry y Otras reservas: antes el coche se guardaba pero no salía en ningún sitio (el bloque «Coche» de Lanzarote solo
@@ -23,8 +18,6 @@ import { HojaReservaCoche } from './ReservaDelCoche'
  * La ruta NO pasa a ir en coche. Sale solo si hay algún coche guardado; en un destino de coche, su bloque de siempre (`CocheDeViaje`).
  * Consultas a Supabase: ninguna (todo sale del viaje).
  */
-const fechaYHora = (iso: string, hora: string | null | undefined) => [/^\d{4}-\d{2}-\d{2}$/.test(iso) ? fechaCorta(iso) : null, hora].filter(Boolean).join(' · ')
-
 export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: boolean; onAbrir: () => void; onToggle: () => void }) {
   useMonedaViajero()
   const route = useRouteStore((state) => state.route)
@@ -33,6 +26,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
   const cambiarCocheEn = useRouteStore((state) => state.cambiarCocheEn)
   const quitarCocheEn = useRouteStore((state) => state.quitarCocheEn)
   const [editando, setEditando] = useState<number | null>(null)
+  const [leidos, setLeidos] = useState<DatosReservaCocheLeida | null>(null)
   const coincide = useCoincidencias()
   const recien = useAnadirReservaStore((s) => s.recien)
   const coches = listaDeCoches(principal, otros)
@@ -58,76 +52,37 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
       </div>
       {abierto && (
         <div className="mt-3 flex flex-col gap-3" data-coches-lista>
-          {coches.map((c, i) => {
-            const precio = precioGuardado(c)
-            const nombre = [c.provider, c.coche].filter(Boolean).join(' · ') || 'Coche de alquiler'
-            return (
-              <ReservaPlegable
-                key={c.id ?? i}
-                datos="coche-alquiler"
-                atributos={{ 'data-coche-tarjeta': String(i + 1), 'data-coche-id': c.id ?? '' }}
-                nombreDatos={{ 'data-coche-nombre': '' }}
-                pie={<LineaCoincideEnReservas coincidencias={coincide.delCoche(c.id ?? `coche-${i + 1}`)} />}
-                foto={null}
-                icono={ICONOS.coche}
-                nombre={nombre}
-                linea={`Recogida ${fechaYHora(c.startDate, c.horaRecogida)}`.trim()}
-                iconos={() => (
-                  <>
-                    <IconoDeDocumento hay={Boolean(c.codigo)} tipo="reserva" onAbrir={() => setEditando(i)} onAnadir={() => setEditando(i)} datos={`coche-alquiler-${i + 1}`} />
-                    <LapizDeReserva onClick={() => setEditando(i)} etiqueta="Cambiar la reserva del coche" datos={`coche-alquiler-${i + 1}`} />
-                    <PapeleraRoja onClick={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i))} etiqueta="Quitar la reserva del coche" que={queEliminarCoche()} datos={`coche-alquiler-${i + 1}`} />
-                  </>
-                )}
-              >
-                <div className="grid grid-cols-2 gap-2" data-coche-datos>
-                  <CajaDeDato rotulo="DEVOLUCIÓN" icono={{ d: D_CAJAS.duracion }} datos="devolucion">
-                    {fechaYHora(c.endDate, c.horaDevolucion ? `antes de las ${c.horaDevolucion}` : null) || '—'}
-                  </CajaDeDato>
-                  {c.lugarRecogida && (
-                    <CajaDeDato rotulo="RECOGES EN" icono={{ d: D_CAJAS.estacion }} datos="recoges-en">
-                      {c.lugarRecogida}
-                    </CajaDeDato>
-                  )}
-                  {c.lugarDevolucion && (
-                    <CajaDeDato rotulo="DEVUELVES EN" icono={{ d: D_CAJAS.estacion }} datos="devuelves-en">
-                      {c.lugarDevolucion}
-                    </CajaDeDato>
-                  )}
-                  {c.codigo && (
-                    <CajaDeDato rotulo="CÓDIGO" icono={{ d: D_CAJAS.localizador }} datos="codigo">
-                      {c.codigo.toUpperCase()}
-                    </CajaDeDato>
-                  )}
-                  {precio && (
-                    <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-                      {precioEnVista(precio as Importe)}
-                    </CajaDeDato>
-                  )}
-                </div>
-              </ReservaPlegable>
-            )
-          })}
+          {coches.map((c, i) => (
+            <TarjetaDeCoche
+              key={c.id ?? i}
+              coche={c}
+              indice={i}
+              onEditar={(l) => { setLeidos(l); setEditando(i) }}
+              onQuitar={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i))}
+              coincidencias={coincide.delCoche(c.id ?? `coche-${i + 1}`)}
+            />
+          ))}
         </div>
       )}
       {enHoja && (
         <HojaReservaCoche
-          key={`coche-${editando}`}
+          key={`coche-${editando}-${leidos ? 'leida' : 'manual'}`}
           reserva={enHoja}
-          leidos={null}
+          leidos={leidos}
+          conParaQuien={editando === 0}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
             const cambiaLaHora = editando === 0 && (reserva.horaRecogida !== (principal?.horaRecogida ?? null) || reserva.horaDevolucion !== (principal?.horaDevolucion ?? null))
             cambiarCocheEn(editando as number, reserva)
-            setEditando(null)
+            setEditando(null); setLeidos(null)
             if (cambiaLaHora) void adaptarDiasDeCoche({ cambioDeCoche: true })
           }}
           onQuitar={() => {
             const i = editando as number
-            setEditando(null)
+            setEditando(null); setLeidos(null)
             quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i))
           }}
-          onClose={() => setEditando(null)}
+          onClose={() => { setEditando(null); setLeidos(null) }}
         />
       )}
     </BloqueShell>

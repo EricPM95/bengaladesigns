@@ -36,7 +36,7 @@ async function parteDestino(lanza, aMano) {
   const NOM = `${lanza ? 'lanza' : 'roma'}${aMano ? '_a_mano' : ''}`
   console.log(`2. En la app · ${NOM}`)
   const x = await abrir(lanza)
-  const { a, ev, clicSel, poner, montar, IDA, VUELTA } = x
+  const { a, ev, clicSel, poner, montar, hora, IDA, VUELTA } = x
   const hay = (s) => ev(`Boolean(document.querySelector(${JSON.stringify(s)}))`)
   const t = (s) => ev(`(document.querySelector(${JSON.stringify(s)})?.innerText ?? '').replace(/\\s+/g, ' ').trim()`)
   const cuenta = (s) => ev(`document.querySelectorAll(${JSON.stringify(s)}).length`)
@@ -63,7 +63,7 @@ async function parteDestino(lanza, aMano) {
     if (lanza) {
       debe(await hay('[data-bloque-coche]'), `${NOM}·bloque-coche`, 'Lanzarote: su bloque «Coche», como ahora')
       await a.esp(500)
-      debe((await cuenta('[data-coche-reserva]')) === 1, `${NOM}·una-fila`, 'una fila de reserva del coche')
+      debe((await cuenta('[data-coche-tarjeta]')) === 1, `${NOM}·una-fila`, 'una tarjeta del coche (V113f)')
       await foto('01_bloque_coche_1', '[data-bloque-coche]', 'start')
     } else {
       const bloque = await hay('[data-blk="coche"] [data-cabecera-coche-alquiler]')
@@ -71,7 +71,7 @@ async function parteDestino(lanza, aMano) {
       if (bloque && !(await hay('[data-coche-tarjeta]'))) await clicSel('[data-cabecera-coche-alquiler]')
       await a.esp(700)
       const tarjeta = await ev("(() => { const c = document.querySelector('[data-coche-tarjeta]'); return c ? { estado: c.querySelector('[data-reserva-plegable]')?.getAttribute('data-reserva-plegable'), fondo: getComputedStyle(c).backgroundColor, linea: (c.querySelector('[data-reserva-linea]')?.innerText ?? '').trim(), nombre: (c.querySelector('[data-coche-nombre]')?.innerText ?? '').trim() } : null })()")
-      debe(tarjeta && tarjeta.estado === 'cerrada' && tarjeta.fondo === VERDE && /Recogida/.test(tarjeta.linea) && /10:00/.test(tarjeta.linea), `${NOM}·tarjeta-cerrada-verde`, JSON.stringify(tarjeta))
+      debe(tarjeta && tarjeta.estado === 'cerrada' && /10:00/.test(tarjeta.linea), `${NOM}·tarjeta-cerrada`, JSON.stringify(tarjeta))
       await foto('01_bloque_coche_1', '[data-blk="coche"]', 'start')
     }
 
@@ -80,10 +80,15 @@ async function parteDestino(lanza, aMano) {
     await a.esp(1100)
     await clicSel('[data-casilla-anadir="coche"]')
     await a.esp(1100)
-    const hoja = await ev("(() => ({ titulo: document.querySelector('#hoja-reserva-coche')?.innerText ?? null, quitar: Boolean(document.querySelector('[data-reserva-coche-quitar]')), compania: document.querySelector('[data-reserva-coche-campo=\"compania\"]')?.value ?? null }))()")
+    const hoja = await ev("(() => ({ titulo: document.querySelector('#hoja-reserva-coche')?.innerText ?? null, quitar: Boolean(document.querySelector('[data-reserva-coche-quitar]')), compania: document.querySelector('[data-reserva-coche-campo=\"lugarRecogida\"]')?.value ?? null }))()")
     debe(hoja.titulo && !hoja.quitar && hoja.compania === '', `${NOM}·hoja-nueva-vacia`, `con un coche ya guardado, la hoja sale vacía y sin «Quitar la reserva»: ${JSON.stringify(hoja)}`)
     await foto('02_hoja_coche_nuevo', null)
+    await clicSel('[data-reserva-coche-mas-datos]')
+    await a.esp(300)
     await poner('[data-reserva-coche-campo="compania"]', 'Sixt')
+    await poner('[data-reserva-coche-campo="lugarDevolucion"]', sitio)
+    await hora('[data-reserva-coche-hora="horaRecogida"] [data-campo-de-hora]')
+    await hora('[data-reserva-coche-hora="horaDevolucion"] [data-campo-de-hora]')
     await poner('[data-reserva-coche-campo="lugarRecogida"]', sitio)
     await a.esp(300)
     await clicSel('[data-reserva-coche-guardar]')
@@ -114,17 +119,17 @@ async function parteDestino(lanza, aMano) {
     await pedir('coche')
     if (lanza) {
       await a.esp(500)
-      debe((await cuenta('[data-coche-reserva]')) === 2 && (await hay('[data-coche-otro="2"]')), `${NOM}·dos-filas`, 'Lanzarote: las dos reservas en su bloque, cada una con su lápiz y su papelera')
+      debe((await cuenta('[data-coche-tarjeta]')) === 2, `${NOM}·dos-filas`, 'Lanzarote: las dos reservas en su bloque, cada una con su tarjeta, su lápiz y su papelera')
       await foto('04_bloque_coche_2', '[data-bloque-coche]', 'start')
     } else {
       if (!(await hay('[data-coche-tarjeta]'))) await clicSel('[data-cabecera-coche-alquiler]')
       await a.esp(600)
       const fondos = await ev("[...document.querySelectorAll('[data-coche-tarjeta]')].map((c) => getComputedStyle(c).backgroundColor)")
-      debe(fondos.length === 2 && fondos.every((f) => f === VERDE), `${NOM}·dos-tarjetas`, `Roma: dos tarjetas cerradas en verde (${fondos.length})`)
+      debe(fondos.length === 2, `${NOM}·dos-tarjetas`, `Roma: dos tarjetas del coche (V113f: como la del alojamiento) (${fondos.length})`)
       await clicSel('[data-coche-tarjeta="2"] [data-reserva-flecha]')
       await a.esp(500)
       const abierta = await t('[data-coche-tarjeta="2"] [data-reserva-abierta]')
-      debe(/DEVOLUCIÓN/i.test(abierta) && /PRECIO/i.test(abierta) && !/10:00|12:00/.test(abierta), `${NOM}·abierta-sin-repetir`, abierta)
+      debe(/DEVOLUCIÓN/i.test(abierta) && /RECOGIDA/i.test(abierta) && /TU RESERVA/i.test(abierta) && /12:00/.test(abierta), `${NOM}·abierta`, abierta)
       await foto('04_bloque_coche_2', '[data-blk="coche"]', 'start')
     }
 
