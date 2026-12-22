@@ -1,5 +1,8 @@
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento } from './FilasDeDatos'
+import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
+import { MasDatosPlegable } from './BilletesEnGrupo'
+import { CarasDeLaReserva } from './ReservaEnGrupo'
+import { mismasPrimero, numerosDeHabitacion, precioDeMiParte, quienesDeLaReserva, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
@@ -9,14 +12,14 @@ import { cambiarConDeshacer, quitarConDeshacer } from '../../../store/useAddFlow
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
-import { BloqueClaro, FilaIcono, ParaQuienDesign } from './PiezasDesignReservas'
+import { BloqueClaro } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
 import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { Icono } from '../../ui/Icono'
 import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { nombreDe } from '../../../store/useViajeCompartido'
+import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
 import { entreEfectivo, idsConLoSuyo } from '../../../lib/loSuyo'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { TimeListWheel } from '../../ui/TimeListWheel'
@@ -98,8 +101,16 @@ export function AlojamientoReservas({
   const zonaHecha = alojamientoHecho(elegida?.id)
   const rango = route.answers.dateRange
   const lista = alojamientosDelViaje(route, selections)
-  const cuenta = cuentaDeNoches(route, lista)
-  const avisos = avisosDeAlojamiento(cuenta)
+  // (V113v §2) Con grupo, «dos alojamientos» es que la MISMA persona duerma en dos sitios la misma noche (cada hotel dice para quién es: `cuentasEntre['aloj-<clave>']`).
+  const gente = useViajeCompartido((state) => state.gente)
+  const grupoLoSuyo = useLoSuyo((s) => s.grupo)
+  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
+  const hayGrupo = gente.length >= 2
+  const adminId = gente.find((p) => p.esAdmin)?.id ?? null
+  const yoId = gente.find((p) => p.esYo)?.id ?? null
+  const idsDe = (clave: string) => quienesDeLaReserva(cuentasEntre?.[`aloj-${clave}`] ?? null, gente.map((p) => p.id), idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
+  const cuenta = cuentaDeNoches(route, lista, hayGrupo ? (a) => idsDe(a.clave) : undefined)
+  const avisos = avisosDeAlojamiento(cuenta, hayGrupo ? (id) => { const p = gente.find((x) => x.id === id); return p?.esYo ? 'Tú' : (nombreDe(p).trim().split(/\s+/)[0] || 'Alguien') } : undefined)
   const hayAlgo = lista.length > 0 || zonaHecha
   // (V109e §6) [Ajustar]: el hotel anterior acaba cuando empieza el siguiente; el aviso de abajo lleva [Deshacer] (devuelve las noches como estaban).
   const ajustarNoches = () => {
@@ -128,8 +139,11 @@ export function AlojamientoReservas({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puertaPedida])
   // La ficha de un alojamiento que solo tiene la zona (con pase): se pinta como siempre, con el nombre de la zona.
-  const fichas: AlojamientoDelViaje[] = lista.length > 0 ? lista : zonaHecha ? [{ clave: segmentDayId, hotel: { name: '', precio: null }, esExtra: false, ...(() => { const f = fechasDelHotel({}, rango); const nn = nochesDeFechas(f.entrada, f.salida); return { entrada: f.entrada, salida: f.salida, noches: nn.length, nochesIso: nn } })() }] : []
+  const fichasBase: AlojamientoDelViaje[] = lista.length > 0 ? lista : zonaHecha ? [{ clave: segmentDayId, hotel: { name: '', precio: null }, esExtra: false, ...(() => { const f = fechasDelHotel({}, rango); const nn = nochesDeFechas(f.entrada, f.salida); return { entrada: f.entrada, salida: f.salida, noches: nn.length, nochesIso: nn } })() }] : []
 
+  const fichas = fichasBase
+  // (V113v, Design D) Dos reservas en el mismo hotel: «Habitación 1» y «Habitación 2».
+  const habitaciones = numerosDeHabitacion(fichas.map((a) => ({ clave: a.clave, nombre: a.hotel.name ?? '' })))
   return (
     <>
       <BloqueClaro bloque="aloj">
@@ -185,8 +199,8 @@ export function AlojamientoReservas({
                     ))}
                   </div>
                 )}
-                {fichas.map((a) => (
-                  <FichaDeAlojamiento key={a.clave} a={a} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
+                {mismasPrimero(fichas, (a) => !hayGrupo || !yoId || idsDe(a.clave).includes(yoId)).map((a) => (
+                  <FichaDeAlojamiento key={a.clave} a={a} habitacion={habitaciones[a.clave]} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
                 ))}
               </>
             )}
@@ -231,7 +245,7 @@ export function AlojamientoReservas({
  * (V109b) UNA FICHA DE ALOJAMIENTO de RESERVAS, para cada hotel del viaje (el primero y los demás): la tarjeta cerrada con su franja amarilla de fechas («21 → 23 dic») y la pastilla de noches («2 noches»);
  * abierta, lo que ya tenía (datos, mapa, «Cómo llegar», reserva). El lápiz abre su hoja y la papelera lo quita. «Cómo llegar» y la dirección son gratis (Eric, V109b).
  */
-function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelViaje, puerta }: { a: AlojamientoDelViaje; route: Route; pago: boolean; elegida: { id: string; nombre: string } | null; zonaHecha: boolean; direccionDelViaje: string | null; puerta?: { onTerminado: () => void; onMano: () => void } }) {
+function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelViaje, puerta, habitacion }: { habitacion?: number; a: AlojamientoDelViaje; route: Route; pago: boolean; elegida: { id: string; nombre: string } | null; zonaHecha: boolean; direccionDelViaje: string | null; puerta?: { onTerminado: () => void; onMano: () => void } }) {
   const clave = a.clave
   const esExtra = a.esExtra
   const hotelGuardado = useRouteStore((state) => state.accommodationSelections[clave]) ?? null
@@ -256,12 +270,17 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const todos = g.gente.map((p) => p.id)
   const efectivo = entreEfectivo(cuentasEntre?.[`aloj-${clave}`] ?? null, todos, idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
   const quienes = g.gente.filter((p) => efectivo.includes(p.id))
+  // (V113v) Los textos de la tarjeta en grupo: «✓ Tu reserva · 4 personas», «Reserva de Luis», «HOTEL DE LUIS», «Tu parte».
+  const hayGrupo = g.gente.length >= 2
+  const textos = textosDeLaReserva({ tipo: 'alojamiento', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
+  const pilaDe = (p: (typeof quienes)[number]) => (nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'Tú' : 'Alguien'))
+  const subtitulo = hayGrupo && habitacion ? subtituloDeGrupo(`Habitación ${habitacion}`, quienes.map(pilaDe)) : null
+  const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
   const nombresQuienes = (() => {
     const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
     return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
   })()
   const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''
-  const gestionaAdmin = g.gente.length >= 2
   // (V109b §3) Las fechas en formato corto, que siempre cabe: «21 → 24 dic», nunca cortado con «…».
   const fechas = fechasCortas(a.entrada, a.salida)
 
@@ -270,7 +289,6 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
       {({ reserva, localizador, esAdmin, abrirDatos, botonAnadir, subirOtra }) => {
         const dirTexto = esExtra ? lugar.direccion : (reserva?.direccion ?? direccionDelViaje)
         const zonaCajaTexto = pago && !esExtra && elegida && zonaCorta ? zonaCorta : null
-        const hayCajas = precio !== null || Boolean(zonaCajaTexto) || Boolean(reserva?.horaEntrada) || Boolean(reserva?.horaSalida) || Boolean(reserva?.telefono) || Boolean(localizador)
         return (
           <ReservaPlegable
             datos="aloj"
@@ -281,7 +299,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
+            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, horas: { entrada: reserva?.horaEntrada ?? null, salida: reserva?.horaSalida ?? null }, rotulo: hayGrupo ? textos.rotuloDeBloque : undefined, subtitulo, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="alojamiento" rotulo={textos.rotuloDeFila} detalle={textos.detalle} /> : reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
@@ -293,43 +311,34 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             siempre={<AvisoDeDocumentoDeReserva clave={`aloj:${clave}`} documento="documento_alojamiento" onSubir={subirOtra} onEscribir={abrirDatos} />}
           >
             <div className="flex flex-col gap-3" data-alojamiento-caja data-tu-zona={pago && elegida && !esExtra ? '' : undefined} data-hotel-puesto={hotel ? '' : undefined}>
-              {/* (V106a §2) Las fechas y las noches ya van en la línea de arriba: no se repiten. */}
-              {/* (V64 §5) «DATOS DEL ALOJAMIENTO» del dibujo D5a: cajas en filas de dos (PRECIO / ZONA, ENTRADA / SALIDA, TELÉFONO / LOCALIZADOR); la que no tiene dato no sale y las demás se recolocan. «¿Para quién es?» se queda (V46). */}
-              {gestionaAdmin && quienes.length > 0 && (
+              {/* (V113v) Las fechas, las horas y las noches ya se ven en grande: la lista NO las repite. Dirección, localizador, teléfono y, la última, el precio («Tu parte · 120 €» en grupo). Con 2 o más personas va plegada en «Más datos»; solo, abierta. */}
+              {(() => {
+                const filas: (FilaFina | null)[] = [
+                  dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
+                  localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                  reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
+                  zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
+                  precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
+                ]
+                const hayFilas = filas.some(Boolean)
+                if (!hayFilas) return !punto && !dirTexto ? <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span> : null
+                const lista = <ListaFinaDeDatos datos="aloj" filas={filas} />
+                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen="Dirección, localizador…">{lista}</MasDatosPlegable> : lista}</div>
+              })()}
+              {/* (V113v) «EN ESTE ALOJAMIENTO» con las caras (también quien no usa Jutrip); en el bloque de otra persona, solo las caras. */}
+              {hayGrupo && quienes.length > 0 && (
                 <span data-en-este-alojamiento>
-                  <ParaQuienDesign gente={quienes} />
+                  <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE ALOJAMIENTO' : null} datos="aloj" />
                   <span hidden data-en-este-alojamiento-nombres>
                     {nombresQuienes}
                   </span>
                 </span>
-              )}
-              {/* (V113p) Cajas grandes (solo con la reserva subida), lista fina con lo que haya (el precio el último) y, debajo, el botón «+ Añade tu reserva» si falta. */}
-              {hayCajas ? (
-                <div className="flex flex-col gap-2" data-rejilla-datos="aloj">
-                  {reserva && <CajasGrandes datos="aloj" cajas={[reserva.horaEntrada ? { clave: 'hora-entrada', rotulo: 'ENTRADA', valor: reserva.horaEntrada } : null, reserva.horaSalida ? { clave: 'hora-salida', rotulo: 'SALIDA', valor: reserva.horaSalida } : null, localizador && localizador.length <= 8 ? { clave: 'localizador', rotulo: 'LOCALIZADOR', valor: localizador } : null]} />}
-                  <ListaFinaDeDatos
-                    datos="aloj"
-                    filas={[
-                      zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
-                      reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
-                      localizador && localizador.length > 8 ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
-                      precio !== null ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(precio), eur: true } : null,
-                    ]}
-                  />
-                </div>
-              ) : (
-                !punto && !dirTexto && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>
               )}
               {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
               {punto && (
                 <div data-alojamiento-mapa-tarjeta>
                   <MapaPequenoDelAlojamiento punto={punto} puedeCambiar={esAdmin} onCambiar={() => setCambiandoPunto(true)} />
                 </div>
-              )}
-              {dirTexto && !punto && (
-                <FilaIcono icono="direccion" datos="direccion">
-                  <span data-direccion-tarjeta>{dirTexto}</span>
-                </FilaIcono>
               )}
               {/* (V105a) Con pase y sin dirección ni zona no se sabe desde dónde se sale. */}
               {pago && hotel && !esExtra && !direccionDelViaje && !punto && !zonaHecha && !reserva?.direccion && (

@@ -195,6 +195,7 @@ export function HojaReservaCoche({
   permitirMiCoche = false,
   miCocheInicial = false,
   conParaQuien = false,
+  claveDePara = 'coche',
   onMiCoche,
 }: {
   /** Lo que ya había guardado. */
@@ -213,6 +214,8 @@ export function HojaReservaCoche({
   miCocheInicial?: boolean
   /** Sale «¿Para quién es?» (solo con varias personas; es el del primer coche). */
   conParaQuien?: boolean
+  /** (V113v) La clave de «¿Para quién es?» de ESTE coche en `cuentasEntre` (`coche` el primero; `coche:<id>` los demás; ver `claveDeCoche`). */
+  claveDePara?: string
   /** [Guardar coche] con «Mi coche»: sin reserva, sin precio y con las fechas del viaje. */
   onMiCoche?: () => void
 }) {
@@ -220,7 +223,7 @@ export function HojaReservaCoche({
   const destino = useRouteStore((state) => state.route?.destination ?? '')
   const ejemploDeLugar = ejemploDeLugarDe(destino)
   const gente = useViajeCompartido((s) => s.gente)
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.coche ?? null)
+  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.[claveDePara] ?? null)
   const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
   const [propio, setPropio] = useState(permitirMiCoche && miCocheInicial)
   const [c, setC] = useState<Campos>(() => ({
@@ -239,7 +242,7 @@ export function HojaReservaCoche({
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
   // ¿Para quién es?: quien lo añade sale marcado pero se puede desmarcar; siempre queda al menos una persona.
   const personas = gente.map((p) => ({ id: p.id, nombre: nombreDe(p) || (p.esYo ? 'Tú' : 'Alguien') }))
-  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : personas.map((p) => p.id)))
+  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : claveDePara !== 'coche' && !reserva ? gente.filter((p) => p.esYo).map((p) => p.id) : personas.map((p) => p.id)))
   const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? (m.length > 1 ? m.filter((x) => x !== id) : m) : [...m, id]))
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
   const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo))
@@ -249,7 +252,7 @@ export function HojaReservaCoche({
   // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
   const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
   const guardarDeVerdad = () => {
-    if (hayParaQuien) setCuentasEntre('coche', marcadas.length === personas.length ? null : marcadas)
+    if (hayParaQuien) setCuentasEntre(claveDePara, marcadas.length === personas.length ? null : marcadas)
     onGuardar(reservaDeCocheDeCampos(c, precio.importe))
   }
   const guardar = () => {

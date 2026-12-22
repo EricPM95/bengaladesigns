@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
@@ -14,6 +14,9 @@ import { avisoDeColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDia
 import { accionDeVuelo, CASILLAS_DE_ANADIR, esTipoExtra, type CasillaDeAnadir } from '../../../lib/reservasExtra'
 import { ICONOS } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
+import { HojaEsOtroSitio } from './ReservaEnGrupo'
+import { claveDeCoche, esOtroNombre } from '../../../lib/reservaEnGrupo'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { PuertaSubirReserva } from './PuertaSubirReserva'
 import { esDestinoDeCoche } from '../../../lib/experienceCategoryBank'
@@ -122,6 +125,11 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
   // (V107b) La puerta «Subir reserva» de cada hoja de añadir de este anfitrión: el coche, y el tren, autobús, ferry u «otra». `leidoCoche` y `leidoExtra` es lo que se ha leído (la hoja sale como «Revisa los datos»).
   const [puertaCoche, setPuertaCoche] = useState(false)
   const [leidoCoche, setLeidoCoche] = useState<DatosReservaCocheLeida | null>(null)
+  // (V113v §1b y 1c) El coche nuevo lleva su propio «¿Para quién es?» (`coche:<id>`); si el documento es de OTRO coche que el del grupo, se pregunta «¿Vas en otro coche?».
+  const idCocheNuevo = useMemo(() => `coche-${Date.now()}`, [coche]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [otroCoche, setOtroCoche] = useState<DatosReservaCocheLeida | null>(null)
+  const [vaEnOtro, setVaEnOtro] = useState(false)
+  const [corregirPrimero, setCorregirPrimero] = useState<DatosReservaCocheLeida | null>(null)
   const [leidoExtra, setLeidoExtra] = useState<{ tipo: TipoExtra; leido: LeidoExtra | null } | null>(null)
   const [puertaExtra, setPuertaExtra] = useState<TipoExtra | null>(null)
   const aplicado = useRef(false) // la puerta ya entregó lo leído (o «a mano»): al cerrarse no cierra también la hoja
@@ -225,10 +233,41 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
           leer={async (archivo) => {
             const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
             const c = await leerReservaCoche(archivo, { anioPorDefecto: año })
-            return { parece: c.parece, aplicar: () => { setLeidoCoche(c); setCoche(true) } }
+            return {
+              parece: c.parece,
+              aplicar: () => {
+                const primero = useRouteStore.getState().rentalVehicleBooking
+                if (c.leida && primero && useViajeCompartido.getState().gente.length >= 2 && esOtroNombre(c.compania, primero.provider)) {
+                  setOtroCoche(c)
+                  return
+                }
+                setLeidoCoche(c)
+                setCoche(true)
+              },
+            }
           }}
           alIrAOtroBloque={mandarAOtroBloque}
           onClose={() => setPuertaCoche(false)}
+        />
+      )}
+      {otroCoche && (
+        <HojaEsOtroSitio
+          tipo="coche"
+          delDocumento={otroCoche.compania ?? 'otro coche'}
+          delGrupo={useRouteStore.getState().rentalVehicleBooking?.provider ?? 'tu coche'}
+          onClose={() => setOtroCoche(null)}
+          onSi={() => { setLeidoCoche(otroCoche); setVaEnOtro(true); setOtroCoche(null); setCoche(true) }}
+          onNo={() => { setCorregirPrimero(otroCoche); setOtroCoche(null) }}
+        />
+      )}
+      {corregirPrimero && (
+        <HojaReservaCoche
+          reserva={useRouteStore.getState().rentalVehicleBooking}
+          leidos={corregirPrimero}
+          conParaQuien
+          fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
+          onGuardar={(nueva) => { useRouteStore.getState().cambiarCocheEn(0, nueva); setCorregirPrimero(null) }}
+          onClose={() => setCorregirPrimero(null)}
         />
       )}
       {coche && (
@@ -237,7 +276,8 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
           reserva={null}
           leidos={leidoCoche}
           permitirMiCoche={esDestinoDeCoche(route.destination ?? '') && !useRouteStore.getState().rentalVehicleBooking}
-          conParaQuien={!useRouteStore.getState().rentalVehicleBooking}
+          conParaQuien
+          claveDePara={claveDeCoche({ id: idCocheNuevo }, useRouteStore.getState().rentalVehicleBooking ? 1 : 0)}
           onMiCoche={() => {
             setCoche(false)
             setLeidoCoche(null)
@@ -246,7 +286,17 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
           }}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
-            const nuevo = { ...reserva, id: reserva.id ?? `coche-${Date.now()}` }
+            const nuevo = { ...reserva, id: reserva.id ?? idCocheNuevo }
+            // (V113v §1c) «Sí, voy en otro coche»: quien lo sube sale del coche del grupo (la app avisa, nunca prohíbe).
+            if (vaEnOtro) {
+              const st = useRouteStore.getState()
+              const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id
+              const todos = useViajeCompartido.getState().gente.map((p) => p.id)
+              const previo = st.route?.cuentasEntre?.coche ?? todos
+              const resto = yo ? previo.filter((id) => id !== yo) : previo
+              if (resto.length > 0 && resto.length < previo.length) st.setCuentasEntre('coche', resto)
+              setVaEnOtro(false)
+            }
             const eraElPrimero = !useRouteStore.getState().rentalVehicleBooking
             const dia = dayOnDate(route, nuevo.startDate)
             setCoche(false)
@@ -258,7 +308,7 @@ export function AnadirReservaHost({ idaHecha, vueltaHecha, unDestino, onVueloMul
             // Con el primer coche y su hora, los días de coche se rehacen como siempre (con pase la recogida y la devolución cuentan).
             if (eraElPrimero && (nuevo.horaRecogida || nuevo.horaDevolucion)) void adaptarDiasDeCoche({ cambioDeCoche: true })
           }}
-          onClose={() => { setCoche(false); setLeidoCoche(null) }}
+          onClose={() => { setCoche(false); setLeidoCoche(null); setVaEnOtro(false) }}
         />
       )}
     </>

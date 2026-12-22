@@ -21,6 +21,8 @@ import { useModoCuentas } from '../../../lib/modoCuentas'
 import { ParaQuienConNombres, preguntaDeReserva, type QueSeAnade } from '../presupuesto/ParaQuien'
 import { HojaTuAlojamiento } from '../alojamiento/HojaTuAlojamiento'
 import { estanciasDelViaje, precioDeAlojamiento } from '../../../lib/tuAlojamiento'
+import { fechasCortas, fechasDelHotel } from '../../../lib/alojamientosDelViaje'
+import { CarasDeLaReserva } from './ReservaEnGrupo'
 
 /**
  * EL VUELO Y EL ALOJAMIENTO DE CADA UNO EN RESERVAS (Tanda 10N5 §6c; diseño `Piezas/Reservas Cada Uno`, pantallas 01-04).
@@ -325,6 +327,21 @@ export function LoDeCadaUnoParaElInvitado({ route, info, arrivalInfo, gente, yoI
             )}
           </div>
           {alojMio.puestoPor && alojMio.puestoPor !== yoId && <FilaPonElTuyo icono="cama" titulo="Poner el mío" sub="" datos="alojamiento" onClick={() => setHoja('alojamiento')} />}
+          {/* (V113v §1c, Design «otro hotel») Con el mío arriba, el del grupo debajo como cualquier reserva del viaje: su propio bloque «HOTEL DE ERIC», con su gente y sin textos de «no te alojas aquí». */}
+          {delAdminAloj && (
+            <div className="flex flex-col gap-1.5" data-otro-hotel-del-grupo>
+              <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#8E6820' }}>HOTEL DE {(nombreDe(admin).trim().split(/\s+/)[0] || 'otra persona').toUpperCase()}</span>
+              <div style={TARJETA}>
+                <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>{hotelAdmin?.name || zona?.nombre}</span>
+                {(() => {
+                  const f = hotelAdmin ? fechasDelHotel(hotelAdmin, rango) : { entrada: rango?.start ?? null, salida: rango?.end ?? null }
+                  const t = fechasCortas(f.entrada, f.salida)
+                  return t ? <span style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{t}</span> : null
+                })()}
+                <CarasDeLaReserva gente={gente.filter((p) => paraAloj.includes(p.id))} titulo={null} datos="aloj" />
+              </div>
+            </div>
+          )}
         </>
       ) : delAdminAloj && meCubreAloj ? (
         <>

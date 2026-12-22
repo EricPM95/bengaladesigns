@@ -10,6 +10,7 @@ import { textoGuardados } from '../../../lib/reservasExtra'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, ICONOS, tituloBloqueStyle } from './BloqueReservas'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
+import { claveDeCoche } from '../../../lib/reservaEnGrupo'
 import type { DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 
 /**
@@ -57,6 +58,7 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
               key={c.id ?? i}
               coche={c}
               indice={i}
+              total={coches.length}
               onEditar={(l) => { setLeidos(l); setEditando(i) }}
               onQuitar={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i))}
               coincidencias={coincide.delCoche(c.id ?? `coche-${i + 1}`)}
@@ -69,7 +71,8 @@ export function CochesDeAlquiler({ abierto, onAbrir, onToggle }: { abierto: bool
           key={`coche-${editando}-${leidos ? 'leida' : 'manual'}`}
           reserva={enHoja}
           leidos={leidos}
-          conParaQuien={editando === 0}
+          conParaQuien
+          claveDePara={claveDeCoche(enHoja, editando as number)}
           fechasDelViaje={{ start: route.answers.dateRange?.start ?? '', end: route.answers.dateRange?.end ?? '' }}
           onGuardar={(reserva) => {
             const cambiaLaHora = editando === 0 && (reserva.horaRecogida !== (principal?.horaRecogida ?? null) || reserva.horaDevolucion !== (principal?.horaDevolucion ?? null))

@@ -31,6 +31,9 @@ import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
 import { PuertaSubirReserva } from './PuertaSubirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { mismoHotel } from '../../../lib/subirReserva'
+import { esOtroNombre } from '../../../lib/reservaEnGrupo'
+import { useLoSuyo } from '../../../store/useLoSuyo'
+import { HojaEsOtroSitio } from './ReservaEnGrupo'
 
 /**
  * LA RESERVA DEL ALOJAMIENTO (10S7 §5; `Piezas/Entradas Billete` A1 y A2). Va dentro de la caja del alojamiento de RESERVAS (AlojamientoReservas):
@@ -350,6 +353,9 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
   const { esAdmin } = usePermisosDelViaje()
   const [hoja, setHoja] = useState<{ leidos: DatosReservaLeida | null; modo: 'leida' | 'datos' } | null>(null)
   const [puertaVisible, setPuertaVisible] = useState(false)
+  // (V113v §1c) Alguien sube la reserva de OTRO hotel que el del grupo: «¿Te alojas en otro sitio?» [Sí] [No, cambiar].
+  const [otroSitio, setOtroSitio] = useState<DatosReservaLeida | null>(null)
+  const hayGrupo = useViajeCompartido((s) => s.gente.length >= 2)
   const puertaVista = useRef(false)
   const hayPuerta = Boolean(puerta)
   useEffect(() => {
@@ -394,7 +400,16 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
   const leerReserva = async (archivo: File) => {
     const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
     void mismoHotel
-    return { parece: leidos.parece, aplicar: () => { avisarSiNoCuadra(leidos); setHoja({ leidos, modo: 'leida' }) } }
+    return { parece: leidos.parece, aplicar: () => abrirLeida(leidos) }
+  }
+  /** Abre «Revisa los datos» con lo leído; antes, si es de otro hotel que el del grupo (y viajan varios), pregunta. */
+  const abrirLeida = (leidos: DatosReservaLeida) => {
+    if (hayGrupo && leidos.leida && esOtroNombre(leidos.nombre, nombreMostrado ?? hotel.name)) {
+      setOtroSitio(leidos)
+      return
+    }
+    avisarSiNoCuadra(leidos)
+    setHoja({ leidos, modo: 'leida' })
   }
   const guardar = ({ nombre, reserva: nueva, usarDireccionDeLaReserva }: { nombre: string; reserva: ReservaAlojamiento | null; usarDireccionDeLaReserva: boolean }) => {
     // Lo común (nombre, dirección, fechas, teléfono) va en el alojamiento, que ve todo el viaje; el localizador, solo en lo privado de quien lo añade.
@@ -417,10 +432,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
     if (!archivo) return
     try {
       const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
-      if (leidos.leida || !leidos.aviso) {
-        avisarSiNoCuadra(leidos)
-        setHoja({ leidos, modo: 'leida' })
-      }
+      if (leidos.leida || !leidos.aviso) abrirLeida(leidos)
     } finally {
       if (otroArchivo.current) otroArchivo.current.value = ''
     }
@@ -429,7 +441,29 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
-      {children({ reserva, localizador, esAdmin, abrirDatos: () => setHoja({ leidos: null, modo: 'datos' }), subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => { avisarSiNoCuadra(leidos); setHoja({ leidos, modo: 'leida' }) }} onAMano={() => setHoja({ leidos: null, modo: 'datos' })} /> : null })}
+      {children({ reserva, localizador, esAdmin, abrirDatos: () => setHoja({ leidos: null, modo: 'datos' }), subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => setHoja({ leidos: null, modo: 'datos' })} /> : null })}
+      {otroSitio && (
+        <HojaEsOtroSitio
+          tipo="alojamiento"
+          delDocumento={otroSitio.nombre ?? 'otro hotel'}
+          delGrupo={nombreMostrado ?? hotel.name}
+          onClose={() => setOtroSitio(null)}
+          onSi={() => {
+            // «Me alojo en otro sitio»: lo mío (solo mío; no cambia el hotel del grupo ni la ruta de nadie).
+            const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? null
+            const nombre = otroSitio.nombre ?? 'Mi alojamiento'
+            if (yo) void useLoSuyo.getState().ponerPara({ alojamiento: { name: nombre, precio: null } }, [yo], yo, nombre)
+            else useLoSuyo.getState().ponerAlojamiento({ name: nombre, precio: null })
+            setOtroSitio(null)
+          }}
+          onNo={() => {
+            const l = otroSitio
+            setOtroSitio(null)
+            avisarSiNoCuadra(l)
+            setHoja({ leidos: l, modo: 'leida' })
+          }}
+        />
+      )}
       {hoja && (
         <HojaReservaAlojamiento
           nombreActual={nombreMostrado ?? ''}

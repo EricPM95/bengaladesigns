@@ -9,6 +9,7 @@ import { buildCarRentalLink } from '../../../lib/vehicleRentalLinks'
 import { useMonedaViajero } from '../../../lib/moneda'
 import { HojaReservaCoche } from './ReservaDelCoche'
 import { TarjetaDeCoche } from './TarjetaDeCoche'
+import { claveDeCoche } from '../../../lib/reservaEnGrupo'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro } from './PiezasDesignReservas'
 import { Icono } from '../../ui/Icono'
@@ -94,6 +95,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                     <TarjetaDeCoche
                       coche={rentalBooking}
                       indice={0}
+                      total={1 + otrosCoches.length}
                       onEditar={(l) => abrirHoja(l, 0)}
                       onQuitar={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(0))}
                       coincidencias={coincide.delCoche(rentalBooking?.id ?? 'coche-1')}
@@ -104,6 +106,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                         key={otro.id ?? i}
                         coche={otro}
                         indice={i + 1}
+                        total={1 + otrosCoches.length}
                         onEditar={(l) => abrirHoja(l, i + 1)}
                         onQuitar={() => quitarConDeshacer('Alquiler quitado del viaje', () => quitarCocheEn(i + 1))}
                         coincidencias={coincide.delCoche(otro.id ?? `coche-${i + 2}`)}
@@ -166,7 +169,8 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
           fechasDelViaje={{ start: route?.answers.dateRange?.start ?? '', end: route?.answers.dateRange?.end ?? '' }}
           permitirMiCoche={indiceEnHoja === 0 && otrosCoches.length === 0}
           miCocheInicial={indiceEnHoja === 0 && propio && !rentalBooking}
-          conParaQuien={indiceEnHoja === 0}
+          conParaQuien
+          claveDePara={claveDeCoche(cocheEnHoja, indiceEnHoja)}
           onMiCoche={() => {
             setHoja(false)
             setLeidos(null)

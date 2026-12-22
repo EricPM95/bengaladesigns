@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
-import { TextoDeFilaConDocumento } from './FilasDeDatos'
+import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
+import { MasDatosPlegable } from './BilletesEnGrupo'
+import { CarasDeLaReserva } from './ReservaEnGrupo'
+import { claveDeCoche, precioDeMiParte, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
@@ -35,35 +38,13 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 /** «Mié 23 dic» (Design). */
 const diaCorto = (iso: string) => `${fechaCorta(iso).slice(0, 3)} ${Number(iso.slice(8, 10))} ${MESES[Number(iso.slice(5, 7)) - 1] ?? ''}`
 const fechaYHora = (iso: string | null | undefined, hora: string | null | undefined) => [iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? diaCorto(iso) : null, hora].filter(Boolean).join(' · ')
-
-function Llave() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="8" cy="15" r="3.5" />
-      <path d="M10.5 12.5L19 4M16 7l2.5 2.5M13.5 9.5L15.5 11.5" />
-    </svg>
-  )
-}
-
-function FilaDeTramo({ rotulo, cuando, lugar, datos }: { rotulo: string; cuando: string; lugar: string | null | undefined; datos: string }) {
-  return (
-    <div className="flex items-start gap-3" data-coche-tramo={datos}>
-      <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.3)' }}>
-        <Llave />
-      </span>
-      <span className="flex min-w-0 flex-col gap-px">
-        <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }}>{rotulo}</span>
-        <span style={{ font: "600 15.5px 'Geist'", color: '#1C2230' }}>{cuando || '—'}</span>
-        {lugar && <span style={{ font: "400 13.5px/1.3 'Geist'", color: '#6F6A60' }}>{lugar}</span>}
-      </span>
-    </div>
-  )
-}
+const D_LOCALIZADOR = 'M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1zM14 5v14'
 
 export function TarjetaDeCoche({
   coche,
   propio = false,
   indice = 0,
+  total = 1,
   onEditar,
   onQuitar,
   coincidencias,
@@ -74,6 +55,8 @@ export function TarjetaDeCoche({
   propio?: boolean
   /** 0 = el primero (el único que lleva «¿Para quién es?»). */
   indice?: number
+  /** (V113v) Cuántos coches hay en el viaje (con 2 o más, «Coche 1 · Eric, Alicia, Leo»). */
+  total?: number
   /** Abre la hoja del coche (con lo leído de un documento, si viene). */
   onEditar: (leidos: DatosReservaCocheLeida | null) => void
   onQuitar: () => void
@@ -82,17 +65,20 @@ export function TarjetaDeCoche({
 }) {
   const route = useRouteStore((state) => state.route)
   const gente = useViajeCompartido((s) => s.gente)
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.coche ?? null)
+  // (V113v) «Para quién es» de ESTE coche: el primero, `coche`; los demás, `coche:<id>`.
+  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.[claveDeCoche(coche, indice)] ?? null)
   if (!route) return null
   const inicio = propio ? (route.answers.dateRange?.start ?? null) : (coche?.startDate ?? null)
   const fin = propio ? (route.answers.dateRange?.end ?? null) : (coche?.endDate ?? null)
   const dias = diasDeCoche(inicio, fin)
   const precio = coche ? precioGuardado(coche) : null
-  // «Para Eric y Ana»: solo si viajan varios y es el primer coche (el que lleva «¿Para quién es?»).
-  const marcadas = cuentasEntre && cuentasEntre.length > 0 ? gente.filter((p) => cuentasEntre.includes(p.id)) : gente
-  const nombres = marcadas.map((p) => (nombreDe(p) || (p.esYo ? 'Tú' : 'Alguien')))
-  const paraQuien = !propio && indice === 0 && gente.length >= 2 && nombres.length > 0 ? `Para ${nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`}` : null
-  const subtitulo = propio ? 'Tu propio coche' : [paraQuien, precio ? precioEnVista(precio as Importe) : null].filter(Boolean).join(' · ') || null
+  // (V113v) Quién va en este coche: los que se marcaron (o todos).
+  const quienes = cuentasEntre && cuentasEntre.length > 0 ? gente.filter((p) => cuentasEntre.includes(p.id)) : gente
+  const hayGrupo = gente.length >= 2 && !propio
+  const textos = textosDeLaReserva({ tipo: 'coche', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
+  const pila = (p: (typeof quienes)[number]) => nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'Tú' : 'Alguien')
+  const subtitulo = propio ? 'Tu propio coche' : hayGrupo && total >= 2 ? subtituloDeGrupo(`Coche ${indice + 1}`, quienes.map(pila)) : (coche?.coche ?? null)
+  const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
   const nombre = propio ? 'Mi coche' : ([coche?.provider, coche?.coche].filter(Boolean).join(' · ') || 'Coche de alquiler')
   const hayReserva = Boolean(coche?.codigo)
   const iconos: ReactNode = (
@@ -111,28 +97,33 @@ export function TarjetaDeCoche({
       icono="coche"
       nombre={nombre}
       linea={[fechaYHora(inicio, coche?.horaRecogida), fechaYHora(fin, coche?.horaDevolucion)].filter(Boolean).join(' → ') || null}
-      lunas={{ entrada: inicio, salida: fin, noches: 0, textoAbajo: hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
+      lunas={{ entrada: inicio, salida: fin, noches: 0, horas: { entrada: propio ? null : coche?.horaRecogida, salida: propio ? null : coche?.horaDevolucion }, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="coche" rotulo={textos.rotuloDeFila} detalle={textos.detalle} /> : hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: hayGrupo ? textos.rotuloDeBloque : indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
       iconos={iconos}
       pie={coche ? <LineaCoincideEnReservas coincidencias={coincidencias ?? []} /> : undefined}
     >
       {!propio && coche && (
         <>
-          <FilaDeTramo rotulo="RECOGIDA" cuando={fechaYHora(coche.startDate, coche.horaRecogida)} lugar={coche.lugarRecogida} datos="recogida" />
-          <FilaDeTramo rotulo="DEVOLUCIÓN" cuando={fechaYHora(coche.endDate, coche.horaDevolucion)} lugar={coche.lugarDevolucion} datos="devolucion" />
-          <div className="flex flex-col gap-2" data-coche-tu-reserva>
-            <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#8E6820' }}>TU RESERVA</span>
-            {hayReserva ? (
-              <span data-coche-reserva className="rounded-[14px] px-3.5 py-2.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.25)', font: "600 14.5px/1.35 'Geist'", color: '#1C2230' }}>
-                {[coche.provider, coche.coche, `Código ${coche.codigo?.toUpperCase()}`].filter(Boolean).join(' · ')}
-              </span>
-            ) : (
-              <BotonAnadirReservaCoche
-                año={Number(inicio?.slice(0, 4)) || undefined}
-                onLeida={(leidos) => (onLeida ? onLeida(leidos) : onEditar(leidos))}
-                onAMano={() => onEditar(null)}
-              />
-            )}
-          </div>
+          {/* (V113v) Las fechas y las horas ya se ven en grande: la lista NO las repite. Lugar, localizador y, el último, el precio («Tu parte · 60 €» en grupo); con 2 o más personas, plegada en «Más datos». */}
+          {(() => {
+            const mismoLugar = !coche.lugarDevolucion || coche.lugarDevolucion === coche.lugarRecogida
+            const filas: (FilaFina | null)[] = [
+              coche.lugarRecogida ? { clave: 'lugar', rotulo: mismoLugar ? 'Lugar' : 'Recogida', valor: coche.lugarRecogida, d: D_FILAS.estacion } : null,
+              !mismoLugar && coche.lugarDevolucion ? { clave: 'lugar-devolucion', rotulo: 'Devolución', valor: coche.lugarDevolucion, d: D_FILAS.estacion } : null,
+              coche.codigo ? { clave: 'localizador', rotulo: 'Localizador', valor: coche.codigo.toUpperCase(), d: D_LOCALIZADOR } : null,
+              precioMostrado ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado as Importe), eur: true } : null,
+            ]
+            if (!filas.some(Boolean)) return null
+            const lista = <ListaFinaDeDatos datos="coche" filas={filas} />
+            return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen="Lugar, localizador…">{lista}</MasDatosPlegable> : lista}</div>
+          })()}
+          {hayGrupo && quienes.length > 0 && <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE COCHE' : null} datos="coche" />}
+          {!hayReserva && (
+            <BotonAnadirReservaCoche
+              año={Number(inicio?.slice(0, 4)) || undefined}
+              onLeida={(leidos) => (onLeida ? onLeida(leidos) : onEditar(leidos))}
+              onAMano={() => onEditar(null)}
+            />
+          )}
         </>
       )}
     </ReservaPlegable>

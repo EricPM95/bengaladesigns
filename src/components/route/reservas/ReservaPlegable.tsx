@@ -70,7 +70,7 @@ export function ReservaPlegable({
   /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Datos de la entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
   billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: ReactNode; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
-  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: ReactNode; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
+  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: ReactNode; /** (V113v) «ENTRADA 14:00» / «SALIDA 11:00» (coche: «RECOGIDA» / «DEVOLUCIÓN»): la hora va debajo de la fecha grande. */ horas?: { entrada?: string | null; salida?: string | null }; /** (V113v) El rótulo de arriba: «TU ALOJAMIENTO» o «HOTEL DE LUIS». */ rotulo?: string; /** (V113v) La línea gris bajo el nombre: «Habitación 1 · Eric y Alicia». */ subtitulo?: string | null; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
@@ -167,13 +167,13 @@ export function ReservaPlegable({
         <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
-              <RotuloDeBillete datos={datos}>{lunas.coche?.rotulo ?? 'TU ALOJAMIENTO'}</RotuloDeBillete>
+              <RotuloDeBillete datos={datos}>{lunas.rotulo ?? lunas.coche?.rotulo ?? 'TU ALOJAMIENTO'}</RotuloDeBillete>
               <span {...nombreDatos} className="mt-1 block min-w-0 [overflow-wrap:anywhere]" style={{ font: "400 30px/1.05 'Instrument Serif',serif" }}>
                 {nombre}
               </span>
-              {lunas.coche?.subtitulo && (
+              {(lunas.subtitulo ?? lunas.coche?.subtitulo) && (
                 <span data-coche-subtitulo className="mt-1 block" style={{ font: "400 14px/1.3 'Geist'", color: '#6F6A60' }}>
-                  {lunas.coche.subtitulo}
+                  {lunas.subtitulo ?? lunas.coche?.subtitulo}
                 </span>
               )}
             </div>
@@ -181,7 +181,7 @@ export function ReservaPlegable({
           </div>
           <div className="flex items-start gap-2">
             {linea && <span className="sr-only" data-reserva-linea data-alojamiento-franja>{linea}</span>}
-            <FechaDeLuna iso={lunas.entrada} rotulo={lunas.coche ? 'RECOGIDA' : 'ENTRADA'} datos="entrada" />
+            <FechaDeLuna iso={lunas.entrada} rotulo={lunas.coche ? 'RECOGIDA' : 'ENTRADA'} hora={lunas.horas?.entrada} datos="entrada" />
             <div className="mt-[18px] flex min-w-0 flex-1 flex-col items-center gap-2.5">
               <div className="flex w-full items-center gap-1.5">
                 <span aria-hidden="true" className="h-0 flex-1" style={{ borderTop: LINEA_PUNTOS }} />
@@ -212,7 +212,7 @@ export function ReservaPlegable({
                 </span>
               )}
             </div>
-            <FechaDeLuna iso={lunas.salida} rotulo={lunas.coche ? 'DEVOLUCIÓN' : 'SALIDA'} datos="salida" />
+            <FechaDeLuna iso={lunas.salida} rotulo={lunas.coche ? 'DEVOLUCIÓN' : 'SALIDA'} hora={lunas.horas?.salida} datos="salida" />
           </div>
         </div>
         </BilleteMarmol>
@@ -273,7 +273,7 @@ export function ReservaPlegable({
 }
 
 /** (V111b, Design M) La fecha de entrada o de salida de un hotel: un cuadrito azul noche («LUN / 21 / DIC») con su rótulo debajo. */
-function FechaDeLuna({ iso, rotulo, datos }: { iso: string | null; rotulo: string; datos: string }) {
+function FechaDeLuna({ iso, rotulo, hora, datos }: { iso: string | null; rotulo: string; hora?: string | null; datos: string }) {
   const t = textosDelTalon(iso, null)
   return (
     <span data-fecha-luna={datos} className="flex flex-none flex-col items-center gap-1.5">
@@ -283,6 +283,12 @@ function FechaDeLuna({ iso, rotulo, datos }: { iso: string | null; rotulo: strin
         <span style={{ font: "700 10.5px 'Geist Mono',monospace", letterSpacing: '.18em', minHeight: 12 }}>{t.mes}</span>
       </span>
       <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#7A756B' }}>{rotulo}</span>
+      {/* (V113v) La hora, debajo de la fecha grande y de su rótulo. */}
+      {hora && /^\d{1,2}:\d{2}$/.test(hora) && (
+        <span data-fecha-luna-hora={datos} className="-mt-1" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
+          {hora}
+        </span>
+      )}
     </span>
   )
 }

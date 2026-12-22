@@ -84,6 +84,8 @@ export interface CuentaDeNoches {
   faltan: string[]
   /** Noches con dos hoteles o más. */
   dobles: string[]
+  /** (V113v) Con grupo: quién tiene dos hoteles y qué noches (solo la MISMA persona). Sin grupo, vacío. */
+  doblesDe: { persona: string; noches: string[] }[]
   /** Hoteles con noches fuera del viaje. */
   fuera: AlojamientoDelViaje[]
   /** «Listo», «Falta 1 noche», «Faltan 2 noches», «Revisa las noches» (null si no hay hoteles). */
@@ -91,19 +93,33 @@ export interface CuentaDeNoches {
 }
 
 /** La cuenta de noches del viaje. Sin fechas del viaje no hay nada que contar: con hotel, «listo». */
-export function cuentaDeNoches(route: Route | null | undefined, lista: AlojamientoDelViaje[]): CuentaDeNoches {
-  if (lista.length === 0) return { estado: 'sin', faltan: [], dobles: [], fuera: [], texto: null }
+export function cuentaDeNoches(route: Route | null | undefined, lista: AlojamientoDelViaje[], quienesDe?: (a: AlojamientoDelViaje) => readonly string[]): CuentaDeNoches {
+  if (lista.length === 0) return { estado: 'sin', faltan: [], dobles: [], doblesDe: [], fuera: [], texto: null }
   const delViaje = nochesDelViaje(route?.answers.dateRange ?? null)
-  if (delViaje.length === 0) return { estado: 'listo', faltan: [], dobles: [], fuera: [], texto: 'Listo' }
+  if (delViaje.length === 0) return { estado: 'listo', faltan: [], dobles: [], doblesDe: [], fuera: [], texto: 'Listo' }
   const veces = new Map<string, number>()
   for (const a of lista) for (const n of a.nochesIso) veces.set(n, (veces.get(n) ?? 0) + 1)
   const faltan = delViaje.filter((n) => !veces.has(n))
-  const dobles = delViaje.filter((n) => (veces.get(n) ?? 0) > 1)
+  // (V113v §2) Con grupo, «dos alojamientos» es que la MISMA persona duerma en dos sitios esa noche (dos hoteles de personas distintas son normales).
+  const doblesDe: { persona: string; noches: string[] }[] = []
+  if (quienesDe) {
+    const porPersona = new Map<string, Map<string, number>>()
+    for (const a of lista) for (const p of quienesDe(a)) for (const n of a.nochesIso) {
+      const m = porPersona.get(p) ?? new Map<string, number>()
+      m.set(n, (m.get(n) ?? 0) + 1)
+      porPersona.set(p, m)
+    }
+    for (const [persona, m] of porPersona) {
+      const noches = delViaje.filter((n) => (m.get(n) ?? 0) > 1)
+      if (noches.length > 0) doblesDe.push({ persona, noches })
+    }
+  }
+  const dobles = quienesDe ? [...new Set(doblesDe.flatMap((d) => d.noches))].sort() : delViaje.filter((n) => (veces.get(n) ?? 0) > 1)
   const enViaje = new Set(delViaje)
   const fuera = lista.filter((a) => a.nochesIso.some((n) => !enViaje.has(n)))
-  if (dobles.length > 0 || fuera.length > 0) return { estado: 'revisa', faltan, dobles, fuera, texto: 'Revisa las noches' }
-  if (faltan.length > 0) return { estado: 'falta', faltan, dobles, fuera, texto: faltan.length === 1 ? 'Falta 1 noche' : `Faltan ${faltan.length} noches` }
-  return { estado: 'listo', faltan, dobles, fuera, texto: 'Listo' }
+  if (dobles.length > 0 || fuera.length > 0) return { estado: 'revisa', faltan, dobles, doblesDe, fuera, texto: 'Revisa las noches' }
+  if (faltan.length > 0) return { estado: 'falta', faltan, dobles, doblesDe, fuera, texto: faltan.length === 1 ? 'Falta 1 noche' : `Faltan ${faltan.length} noches` }
+  return { estado: 'listo', faltan, dobles, doblesDe, fuera, texto: 'Listo' }
 }
 
 const MES = new Intl.DateTimeFormat('es-ES', { month: 'short' })
@@ -147,13 +163,20 @@ export function primerTramoSeguido(noches: string[]): { entrada: string; salida:
 }
 
 /** (V109b) Las franjas naranjas de RESERVAS, como mucho 2. Nunca prohíben. */
-export function avisosDeAlojamiento(cuenta: CuentaDeNoches): AvisoDeAlojamiento[] {
+export function avisosDeAlojamiento(cuenta: CuentaDeNoches, nombreDe?: (personaId: string) => string): AvisoDeAlojamiento[] {
   const avisos: AvisoDeAlojamiento[] = []
   if (cuenta.faltan.length > 0) {
     const un = cuenta.faltan.length === 1
     avisos.push({ clase: 'falta', texto: `Te falta alojamiento ${un ? 'la noche del' : 'las noches del'} ${listaDeDias(cuenta.faltan)}`, boton: 'Añadir', nuevo: primerTramoSeguido(cuenta.faltan) ?? undefined })
   }
-  if (cuenta.dobles.length > 0) {
+  if (cuenta.doblesDe.length > 0 && nombreDe) {
+    // (V113v §2, Design E) «Luis tiene dos alojamientos el jueves 24 · Revisar»: una por persona.
+    for (const d of cuenta.doblesDe) {
+      const quien = nombreDe(d.persona)
+      const cuando = d.noches.length === 1 ? `el ${diaLargo(d.noches[0])}` : `las noches del ${listaDeDias(d.noches)}`
+      avisos.push({ clase: 'dobles', texto: quien === 'Tú' ? `Tienes dos alojamientos ${cuando}` : `${quien} tiene dos alojamientos ${cuando}`, boton: 'Revisar', ajustar: true })
+    }
+  } else if (cuenta.dobles.length > 0) {
     const un = cuenta.dobles.length === 1
     avisos.push({ clase: 'dobles', texto: `Tienes dos alojamientos ${un ? 'la noche del' : 'las noches del'} ${listaDeDias(cuenta.dobles)}`, boton: 'Revisar', ajustar: true })
   }
@@ -220,6 +243,10 @@ export function lugarDelHotel(route: Route | null | undefined, clave: string, ho
   const l = hotel?.lugar
   return { direccion: limpia(l?.direccion) ?? limpia(hotel?.reserva?.direccion), punto: l && Number.isFinite(l.lat) && Number.isFinite(l.lng) && (l.lat !== 0 || l.lng !== 0) ? l : null }
 }
+
+const SEMANA_LARGA = new Intl.DateTimeFormat('es-ES', { weekday: 'long' })
+/** «jueves 24». */
+const diaLargo = (iso: string) => `${SEMANA_LARGA.format(new Date(`${iso}T12:00:00`))} ${dia(iso)}`
 
 const SEMANA_CORTA = new Intl.DateTimeFormat('es-ES', { weekday: 'short' })
 const diaSemanaCorto = (iso: string) => {
