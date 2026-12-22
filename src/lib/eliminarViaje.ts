@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { olvidarExclusivosDe } from './exclusivosDelViaje'
 import { buildTripPayload } from '../components/sync/TripSync'
 import { useRouteStore } from '../store/useRouteStore'
 import { useSyncStore } from '../store/useSyncStore'
@@ -182,6 +183,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
     }
     // (V113b) Borrar un viaje no deja nada pendiente de enseñar: si era el abierto o no queda ninguno, fuera «Tu primer día», la ronda, los resúmenes, los logros de viajero y lo demás; con 0 viajes, «Tu primer día» nunca.
     if (eraAbierto || !(useSyncStore.getState().savedTrips ?? []).length) useMomentosUI.getState().quitarPendientesDelViaje(viaje.id, !useSyncStore.getState().activeTripId)
+    // (V113k) Los exclusivos apartados de un viaje borrado no salen en otro.
+    olvidarExclusivosDe(viaje.id)
     // (V112a §6) «¿Eliminar tu viaje?» ya es la confirmación: NO sale además «Deshacer». Se borra de verdad al momento (si la app se cierra a mitad, el apunte lo remata al abrirla) y el aviso solo informa, arriba.
     apuntarPendiente({ rutaId: viaje.id, filaId, esInvitado: hoja.esInvitado })
     set({

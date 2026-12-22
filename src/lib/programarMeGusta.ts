@@ -7,7 +7,10 @@ import type { Opinion } from './opinionDeHoy'
  * CADA CUÁNTO: una vez por [He terminado] (como mucho 3 al día), y solo con las notificaciones permitidas en este móvil. CUÁNTO BAJA: menos de 0,1 KB (`{ok}`); el servidor lee 1 fila y 2 columnas.
  * Si la migración no está aplicada o la llamada falla, no pasa nada: la tarjeta de dentro de la app sale igual.
  */
+const AL_MOVIL = false
 export function programarMeGustaEnElServidor(tripId: string, o: Opinion, dicho: string, plural = false): void {
+  // (V113k, Eric) «¿Qué te ha parecido…?» YA NO va al móvil con la app cerrada (solo dentro de la app): no se programa nada. Se conserva la función para no tocar a quien la llama.
+  if (!AL_MOVIL) return
   try {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
   } catch {

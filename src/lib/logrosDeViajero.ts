@@ -6,11 +6,13 @@
  * el móvil, por viaje (`jutrip:logros-viajero:<viaje>`). Al cerrar el viaje, DESPUÉS del resumen del viaje, sale su propia pantalla «Tus logros de viajero» (`LogrosDeViajero.tsx`), una sola vez.
  * Si la persona no llega a abrir el resumen, la pantalla sale la próxima vez que abra la app con el viaje ya acabado (`pendienteAlAbrir`). No se pierde ninguno y siguen en «Mis logros».
  *
- * Se quedan en el momento (no se apartan): la maravilla y Patrimonio (son de un sitio) y los cuatro exclusivos (Viajero fundador, Edición Cero, Primeras huellas, la edición del año: son de ese destino y de esa fecha).
+ * Se quedan en el momento (no se apartan): la maravilla y Patrimonio (son de un sitio). (V113k) Los cuatro exclusivos (Viajero fundador, Edición Cero, Primeras huellas, la edición del año) ya NO salen en la parada: se apartan aquí mismo
+ * y salen todos seguidos al final del día (`lib/exclusivosDelViaje.ts`).
  * Un solo sitio donde se decide (`esDeViajero`) y un solo sitio por donde pasan todas las respuestas de logros del servidor (`llamar`, en `lib/logros.ts`).
  * Consultas a Supabase: ninguna (todo vive en el móvil).
  */
 import type { ExpDeRespuesta, Momento } from './logros'
+import { apartarExclusivos } from './exclusivosDelViaje'
 
 const EXCLUSIVOS = new Set(['fundador', 'probador', 'pionero', 'edicion_anio'])
 const PREFIJO = 'jutrip:logros-viajero:'
@@ -70,7 +72,17 @@ export function viajesConPendientes(): string[] {
 }
 
 /** Aparta lo de viajero de una respuesta del servidor: guarda esos momentos para el final del viaje y devuelve la respuesta solo con lo del destino (y la EXP sin lo apartado). */
-export function apartarLogrosDeViajero<T extends { nuevos?: Momento[]; exp?: ExpDeRespuesta | null }>(r: T, viaje: string | null | undefined): T {
+export function apartarLogrosDeViajero<T extends { nuevos?: Momento[]; exp?: ExpDeRespuesta | null }>(r0: T, viaje: string | null | undefined): T {
+  // (V113k) Primero los exclusivos: se guardan aparte (salen al final del día) y la EXP que traían no se enseña ahora.
+  let r = r0
+  if (Array.isArray(r0?.nuevos) && r0.nuevos.length > 0 && viaje) {
+    const { resto, exp: expExclusivos } = apartarExclusivos(r0.nuevos, viaje)
+    if (resto.length !== r0.nuevos.length) {
+      const e = r0.exp
+      const expNueva = e && e.ganada > 0 ? (e.ganada - expExclusivos > 0 ? { ...e, ganada: e.ganada - expExclusivos, ...(resto.length === 0 ? { sube_de_nivel: false } : {}) } : null) : e
+      r = { ...r0, nuevos: resto, exp: expNueva }
+    }
+  }
   const nuevos = r?.nuevos
   if (!Array.isArray(nuevos) || nuevos.length === 0 || !viaje) return r
   const apartados = nuevos.filter((m) => m && typeof m === 'object' && esDeViajero(m))

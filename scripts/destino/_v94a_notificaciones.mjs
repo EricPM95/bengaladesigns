@@ -11,6 +11,8 @@ const GANCHOS = /gladiadores|moneda|cúpula abierta|capital de Italia|isla de lo
 const GENERO = /\b(bienvenid[oa]s?|tranquil[oa]s?|list[oa]s?|cansad[oa]s?|encantad[oa]s?|preparad[oa]s?)\b/i
 const PROHIBIDO = /civitatis|booking|getyourguide|\bsellos?\b|pedazos?|trozos?|\p{Extended_Pictographic}|va a llover|ha parado de llover|undefined|null|NaN|\{|\}/iu
 // En grupo no queda ningún verbo en singular de los que usan estas frases (y al revés).
+// (V113k, Eric) Los títulos de las 6 notificaciones que llegan al móvil llevan su emoji (🎁 🏅 📖 ⏳ 🎟️ ☀️); cualquier otro dibujo sigue prohibido.
+const EMOJIS_DE_LAS_6 = /[\u{1F381}\u{1F3C5}\u{1F4D6}\u{23F3}\u{1F39F}\u{2600}]\uFE0F?/gu
 const SINGULAR = /(^|[\s¿¡])(llegas|sales|tienes|quieres|deja|llega|devuelve|lleva|llegarás|vuelves|ves|Tu|tu)(?=[\s,.:?!]|$)/
 const PLURAL = /(^|[\s¿¡])(llegáis|salís|tenéis|queréis|dejad|llegad|devolved|llevad|llegaréis|volvéis|veis|Vuestr[oa]|vuestr[oa])(?=[\s,.:?!]|$)/
 
@@ -41,7 +43,11 @@ export function comprobarNotificaciones(ok) {
   // Los ejemplos de §1.16, con sus datos. (El coliseo a las 11:00 es la primera parada: el buenos días es el de la reserva; sin reserva, el normal.)
   const sinReservas = planDelViaje({ route: romaEjemplo, zona: 'Europe/Rome', datos })
   igual(de(sinReservas, 'manana', '2026-10-13'), '¡Buenos días!', '¡Vaya día nos espera! Hoy, del Coliseo a la Fontana de Trevi.', 'buenos días de §1.16')
-  igual(de(plan, 'turno'), 'Tu entrada al Coliseo, a las 11:00', 'Allí son muy puntuales: si sales ya, llegas con calma.', 'la entrada estricta de §1.16')
+  // (V113k, Eric) «Sal ya…» solo sale para una ENTRADA con hora y solo si se va justo de tiempo: se busca la hora con la que, en el día completo, la entrada va justa.
+  const justa = (nombre, dia, fecha) => { for (let m = 10 * 60 + 5; m <= 19 * 60; m += 5) { const time = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; const r = [{ id: 'j', kind: 'entrada', name: nombre, dateIso: fecha, time }]; const pl = planDelViaje({ route: ROMA, reservations: r, zona: 'Europe/Rome', datos }); const a = pl.find((x) => x.tipo === 'turno'); if (a) return { a, time, r } } return null }
+  const jc = justa('Coliseo', 1, '2026-10-13')
+  igual(jc?.a, `🎟️ Sal ya para llegar a tu entrada de las ${jc?.time} en el Coliseo`, 'Allí son muy puntuales: si sales ya, llegas con calma.', 'la entrada estricta de §1.16')
+  ok(planDelViaje({ route: romaEjemplo, reservations: reservas, zona: 'Europe/Rome', datos }).every((a) => a.tipo !== 'turno'), 'V94a notificaciones: una entrada que es lo primero del día no avisa con «Sal ya» (lo dice el buenos días)')
   igual(de(plan, 'manana', '2026-10-13'), '¡Buenos días!', 'Hoy empezamos visitando el Coliseo: tenemos entrada a las 11:00, así que llega a las 10:30.', 'buenos días con reserva temprano')
   const norte = planDelViaje({ route: { ...romaEjemplo, days: [ROMA.days[0], { ...primero, stops: [parada('n', '10:00', 'Plaza de España', 41.906, 12.4823), parada('o', '12:00', 'Piazza del Popolo', 41.9107, 12.4763)] }] , departureFlightTime: null }, zona: 'Europe/Rome', datos })
   igual(de(norte, 'atardecer', '2026-10-13'), 'Hoy el sol se pone a las 18:05', '¿Lo vemos desde la Terraza del Pincio?', 'el atardecer de §1.16')
@@ -50,12 +56,13 @@ export function comprobarNotificaciones(ok) {
   igual(de(plan, 'vuelta_manana'), 'Hoy vuelves a casa', 'Tu vuelo sale a las 20:00.', 'la vuelta sin hora de salir')
   const tarde = planDelViaje({ route: { ...romaEjemplo, arrivalFlightTime: '20:30' }, zona: 'Europe/Rome', datos })
   igual(de(tarde, 'llegada'), 'Llegas a Roma', 'Hoy toca cenar con calma y recargar pilas: mañana empezamos con fuerza.', 'la llegada tarde')
-  const margen = planDelViaje({ route: romaEjemplo, reservations: [{ id: 'm', kind: 'entrada', name: 'Panteón', dateIso: '2026-10-14', time: '15:00' }], zona: 'Europe/Rome', datos })
-  igual(de(margen, 'turno'), 'Tu entrada al Panteón, a las 15:00', 'Si sales ya, llegas con calma.', 'una entrada con margen no afirma puntualidad (sin trayecto, sin minutos)')
-  const sinDatos = planDelViaje({ route: romaEjemplo, reservations: reservas, zona: 'Europe/Rome', datos: { tiempo: datos.tiempo, atardecer: datos.atardecer } })
-  ok(!/puntuales/.test(de(sinDatos, 'turno').frase), 'V94a notificaciones: sin el archivo de puntualidad no se afirma que nadie es puntual')
+  const jm = justa('Panteón', 2, '2026-10-13')
+  const margen = planDelViaje({ route: ROMA, reservations: jm?.r ?? [], zona: 'Europe/Rome', datos })
+  igual(de(margen, 'turno'), `🎟️ Sal ya para llegar a tu entrada de las ${jm?.time} en el Panteón`, 'Si sales ya, llegas con calma.', 'una entrada con margen no afirma puntualidad (sin trayecto, sin minutos)')
+  const sinDatos = planDelViaje({ route: ROMA, reservations: jc?.r ?? [], zona: 'Europe/Rome', datos: { tiempo: datos.tiempo, atardecer: datos.atardecer } })
+  ok(!/puntuales/.test(de(sinDatos, 'turno')?.frase ?? ''), 'V94a notificaciones: sin el archivo de puntualidad no se afirma que nadie es puntual')
   const tren = planDelViaje({ route: romaEjemplo, reservations: [{ id: 't', kind: 'tren', name: 'Roma - Florencia', dateIso: '2026-10-14', time: '15:00' }, { id: 'x', kind: 'excursion', name: 'Pompeya', dateIso: '2026-10-14', time: '08:30' }], zona: 'Europe/Rome', datos })
-  ok(tren.some((a) => a.titulo === 'Tu tren, a las 15:00' && a.grupo.titulo === 'Vuestro tren, a las 15:00') && tren.some((a) => a.titulo === 'Tu excursión, a las 8:30' && a.grupo.titulo === 'Vuestra excursión, a las 8:30'), 'V94a notificaciones: tren y excursión, con su título (solo y grupo)')
+  ok(tren.every((a) => a.tipo !== 'turno'), 'V94a notificaciones: un tren o una excursión ya no avisan con «Sal ya» (solo una entrada, y solo si se va justo)')
 
   // Todo lo que puede salir, en Roma y en Lanzarote, con y sin tiempo (solo y grupo).
   const planes = [norte, plan, sinReservas, tarde, margen, tren, planDelViaje({ route: { ...ROMA, arrivalFlightTime: null }, zona: 'Europe/Rome', datos })]
@@ -73,7 +80,7 @@ export function comprobarNotificaciones(ok) {
       if (!titulo || !cuerpo) mal.push(`vacío: ${a.tipo} ${t}`)
       if (cuerpo.length > MAX_LETRAS) mal.push(`${cuerpo.length} letras: ${t}`)
       if (!/[.?!]$/.test(cuerpo)) mal.push(`sin punto: ${t}`)
-      if (GANCHOS.test(t) || GENERO.test(t) || PROHIBIDO.test(t)) mal.push(`gancho, género o palabra prohibida: ${t}`)
+      if (GANCHOS.test(t) || GENERO.test(t) || PROHIBIDO.test(t.replace(EMOJIS_DE_LAS_6, ''))) mal.push(`gancho, género o palabra prohibida: ${t}`)
       if ((grupo ? SINGULAR : PLURAL).test(t)) mal.push(`${grupo ? 'singular en grupo' : 'plural en solo'}: ${t}`)
     }
   }
@@ -104,9 +111,9 @@ export async function comprobarEnvio(ok) {
   await sin.tic('2026-11-10T08:56:00Z')
   ok(sin.enviados[0]?.titulo === '¡Buenos días!', 'V94a envío: sin nombre, «¡Buenos días!»')
   const grupo = mundo({ miembros: [{ trip_id: 't1', user_id: 'u2' }] })
-  await grupo.tic('2026-11-13T09:10:00Z')
-  ok(grupo.enviados.length === 2 && grupo.enviados.every((e) => e.titulo === 'Hoy volvéis a casa' && /^Vuestro vuelo/.test(e.cuerpo)), 'V94a envío: con más personas unidas, en plural para todas')
-  ok(!grupo.base.estado.llamadas.includes('travelers'), 'V94a envío: un aviso sin nombre no lee ningún nombre')
+  // (V113k) El aviso de la vuelta ya no va al móvil: se comprueba con los buenos días (los dos reciben el suyo, sin nombre en grupo).
+  await grupo.tic('2026-11-10T08:56:00Z')
+  ok(grupo.enviados.length === 2 && grupo.enviados[0].cuerpo === grupo.enviados[1].cuerpo && /tenemos por delante|nos espera/.test(grupo.enviados[0].cuerpo), 'V94a envío: con más personas unidas, los buenos días llegan a todas con la misma frase en plural')
   const vieja = mundo()
   await vieja.tic('2026-11-10T08:00:00Z')
   for (const f of vieja.base.filas.values()) if (f.tipo === 'manana' && f.dia_fecha === '2026-11-10') f.texto = 'Buenos días. Hoy toca El norte de Manrique: sal de casa a las 9:26.'

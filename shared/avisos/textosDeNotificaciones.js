@@ -174,8 +174,9 @@ const listaCorta = (n) => (n.length < 2 ? n.join('') : `${n.slice(0, -1).join(',
 
 export const ESPERA = {
   resumenDia: (loGanado) => ({ titulo: 'Ya tienes el resumen de tu día', cuerpo: cabe(loGanado ? `Hoy has conseguido ${loGanado}. ¿Lo vemos?` : null, 'Hoy has conseguido cosas nuevas. ¿Lo vemos?') }),
-  resumenViaje: (grupo, { destino, dias }) => ({
-    titulo: `El resumen de ${g(grupo, 'vuestro', 'tu')} viaje a ${destino} está listo`,
+  /** (V113k) «📖 Tu resumen del viaje está listo» (una de las 6 notificaciones que salen al móvil). */
+  resumenViaje: (grupo, { dias }) => ({
+    titulo: `📖 ${g(grupo, 'Vuestro', 'Tu')} resumen del viaje está listo`,
     cuerpo: cabe(dias > 1 ? `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido en ${dias} días, en una sola pantalla.` : null, `Todo lo que ${g(grupo, 'habéis', 'has')} conseguido, en una sola pantalla.`),
   }),
   sorpresas: ({ n, destino, quedan }) => ({
@@ -222,6 +223,29 @@ export const REGALO = {
     cuerpoDespues: 'completo y gratis para que lo pruebes: tu guía del día, parada a parada.',
     suave: 'Es tu único día de prueba: úsalo para descubrir cómo funciona HOY y sus recompensas.',
     boton: 'Ver HOY',
+  },
+}
+
+/* ---------------------------------------------------------------- (V113k) Las otras notificaciones nuevas: exclusivo ganado, plazo de reclamar y «sal ya» a una entrada. UN solo sitio para los textos. Sin palabras con género. */
+export const EXCLUSIVO = {
+  /** «🏅 Has ganado un emblema exclusivo»: un poco antes de la hora del resumen del día, solo si hay uno por ver. */
+  titulo: (n = 1) => (n > 1 ? `🏅 Has ganado ${n} emblemas exclusivos` : '🏅 Has ganado un emblema exclusivo'),
+  cuerpo: (grupo) => g(grupo, 'Entrad y miradlo: os está esperando.', 'Entra y míralo: te está esperando.'),
+}
+export const PLAZO = {
+  /** «⏳ Te quedan 15 días para reclamar tus recompensas de Roma» y, a los 5, «⏳ Últimos 5 días para reclamar tus recompensas de Roma». */
+  titulo: ({ destino, quedan, ultimos }) => (ultimos ? `⏳ Últimos ${quedan} días para reclamar tus recompensas de ${destino}` : `⏳ Te quedan ${quedan} días para reclamar tus recompensas de ${destino}`),
+  cuerpo: 'Con las fotos de tu viaje, en un momento.',
+}
+export const SAL_YA = {
+  /** «🎟️ Sal ya para llegar a tu entrada de las 17:00 en el Coliseo». `enSitio` = «en el Coliseo» (con su artículo). */
+  titulo: (grupo, { hora, enSitio }) => `🎟️ ${g(grupo, 'Salid ya para llegar a vuestra', 'Sal ya para llegar a tu')} entrada de las ${hora}${enSitio ? ` ${enSitio}` : ''}`,
+  /** `estricta` solo si lo dicen los datos de puntualidad; `min` solo si el trayecto es de verdad; `justo` = ya no se puede avisar antes (horas de silencio). */
+  frase(grupo, { estricta, min, justo }) {
+    if (justo) return 'Es hora de salir.'
+    if (estricta) return puntual(grupo)
+    if (min) return `Está a ${min} min: ${salYa(grupo)}`
+    return mayuscula(salYa(grupo))
   },
 }
 

@@ -24,8 +24,8 @@ import { cobroActivo, cobroSoloAdmins } from './logros/pase.js'
 import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
-import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, REGALO_DIAS_ANTES, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
-import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, llevaNombre, REGALO } from '../shared/avisos/textosDeNotificaciones.js'
+import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, quedaAlMovil, REGALO_DIAS_ANTES, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
+import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, EXCLUSIVO, llevaNombre, PLAZO, REGALO } from '../shared/avisos/textosDeNotificaciones.js'
 
 /** (V113j) El regalo que va a la derecha de la notificación (el mismo icono del regalo dorado de la ventana). */
 const REGALO_ICONO = '/icons/regalo-192.png'
@@ -67,6 +67,8 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
   let resumenDeLogros = ganadoDe
   /** (V113j) `servicioLogros.regaloDe(uid, tripId)`: { fecha, primer_dia } si a esa persona le toca el regalo del día de prueba en ese viaje. Sin él, no hay notificación del regalo. */
   let regaloDeLogros = null
+  /** (V113k) `servicioLogros.exclusivosPorVer(uid, tripId)`: cuántos emblemas exclusivos de ese viaje ganó esa persona y aún no ha visto en la app. Sin él, no hay notificación de exclusivos. */
+  let exclusivosPorVerDe = null
   const rpc = async (nombre, args = {}) => {
     const { data, error } = await admin.rpc(nombre, args)
     if (error) throw new Error(`${nombre}: ${error.message}`)
@@ -187,7 +189,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
             const coords = dia ? coordenadasDelDia(dia, route.destination) : null
             if (coords) previsiones.set(fecha, (await tiempo(coords, fecha).catch(() => null))?.value ?? null)
           }
-          filas = [...planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }), ...planDeEspera({ route, zona, ahora: instante })].map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
+          filas = [...planDelViaje({ ...entrada, meteo: (f) => previsiones.get(f) ?? null }), ...planDeEspera({ route, zona, ahora: instante })].filter((a) => quedaAlMovil(a.tipo)).map((a) => ({ clave: a.clave, tipo: a.tipo, para: a.instante.toISOString(), dia_fecha: a.diaFecha, texto: a.texto }))
         }
         await rpc('avisos_programados_guardar', { p_trip: item.trip_id, p_huella: viaje?.huella ?? item.huella, p_filas: filas })
         replanificados++
@@ -218,7 +220,24 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     const diaFecha = String(aviso.dia_fecha).slice(0, 10)
     const hoy = localDe(instante, zona).fecha
     const faltan = Math.round((Date.parse(`${inicio}T00:00:00Z`) - Date.parse(`${hoy}T00:00:00Z`)) / 86400000)
-    if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { destino, dias: route.days?.length ?? 0 })
+    if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { dias: route.days?.length ?? 0 })
+    // (V113k) «🏅 Has ganado un emblema exclusivo»: un poco antes de la hora del resumen del día, SOLO con pase (sin pase no hay exclusivos, tampoco el día de prueba) y solo si hay alguno ganado que aún no se ha visto en la app.
+    // CADA CUÁNTO: solo cuando toca mandarlo (una vez por viaje y persona). CUÁNTO BAJA: la carga de logros de esa persona (30-60 KB), solo al ir a mandarlo.
+    if (aviso.tipo === 'espera_exclusivo') {
+      if (!exclusivosPorVerDe) return null
+      const acceso = await diasConAviso(uid, { route: { destination: destino }, trip_id: aviso.trip_id }, caches)
+      if (acceso === null || acceso.length > 0) return null
+      const n = await exclusivosPorVerDe(uid, aviso.trip_id).catch(() => 0)
+      return n > 0 ? { titulo: EXCLUSIVO.titulo(n), cuerpo: EXCLUSIVO.cuerpo(grupo) } : null
+    }
+    // (V113k) «⏳ Te quedan 15 días para reclamar tus recompensas de Roma» / «Últimos 5 días…»: con y sin pase, solo si aún le quedan cosas de su ruta sin ganar. CADA CUÁNTO: una vez por viaje y plazo. CUÁNTO BAJA: la carga de logros (30-60 KB), solo al ir a mandarlo.
+    if (aviso.tipo === 'espera_plazo15' || aviso.tipo === 'espera_plazo5') {
+      if (!resumenDeLogros) return null
+      const r = await resumenDeLogros(uid, aviso.trip_id, {})
+      if (!r?.ok || (r.pendiente?.pendientes?.length ?? 0) === 0) return null
+      const quedan = aviso.tipo === 'espera_plazo15' ? 15 : 5
+      return { titulo: PLAZO.titulo({ destino, quedan, ultimos: quedan === 5 }), cuerpo: PLAZO.cuerpo }
+    }
     if (aviso.tipo === 'espera_aniversario') return ESPERA.aniversario(grupo, destino)
     if (aviso.tipo === 'espera_vispera') return faltan === 1 ? ESPERA.vispera(grupo, destino) : null
     // (V113j) «🎁 Te regalamos tu primer día con HOY»: SOLO el título, con el regalo a la derecha. Desde 3 días antes y hasta la víspera; solo a quien le toca el regalo (sin pase, prueba sin usar en este viaje).
@@ -301,6 +320,11 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       return caches.subs.get(uid)
     }
     for (const aviso of debidos) {
+      // (V113k) Solo salen las 6 notificaciones de la lista (`TIPOS_AL_MOVIL`): lo que quedó guardado de antes con otro tipo se da por hecho sin mandarlo.
+      if (!quedaAlMovil(aviso.tipo)) {
+        await rpc('avisos_programados_listo', { p_trip: aviso.trip_id, p_clave: aviso.clave }).catch(() => undefined)
+        continue
+      }
       let terminado = true
       for (const uid of [...new Set([aviso.user_id, ...(miembros.get(aviso.trip_id) ?? [])])]) {
         try {
@@ -367,6 +391,8 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
    * Sin la migración (la función `avisos_programados_anadir` no existe) NO falla: contesta `{ ok: true, programado: false, motivo: 'sin_migracion' }` y no pasa nada.
    */
   async function programarMeGusta(uid, { tripId, tipo, nombre, fecha, en, dicho = '', plural = false }) {
+    // (V113k, Eric) «¿Qué te ha parecido…?» ya no va al móvil (solo dentro de la app): no se programa nada.
+    if (!quedaAlMovil('megusta')) return { ok: true, programado: false, motivo: 'ya_no_va_al_movil' }
     const sitio = String(nombre ?? '').trim().slice(0, 120)
     if (!tripId || !sitio || !/^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) || !['sitio', 'restaurante'].includes(tipo)) return { ok: false }
     try {
@@ -391,7 +417,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     }
   }
 
-  return { tick, prueba, visto, programarMeGusta, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn }, conRegalo: (fn) => { regaloDeLogros = fn } }
+  return { tick, prueba, visto, programarMeGusta, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn }, conRegalo: (fn) => { regaloDeLogros = fn }, conExclusivos: (fn) => { exclusivosPorVerDe = fn } }
 }
 
 export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env = process.env }) {

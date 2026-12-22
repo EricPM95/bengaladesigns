@@ -26,6 +26,12 @@ interface MomentosUI {
   logrosDeViajero: { viaje: string } | null
   abrirLogrosDeViajero: (viaje: string) => void
   cerrarLogrosDeViajero: () => void
+  /** (V113k) Los exclusivos (Viajero fundador, Edición Cero, Primeras huellas, edición del año), todos seguidos antes del resumen del día. `exclusivosPide`: se han pedido (viaje y motivo; null = no); `exclusivosAhora`: los que se están enseñando. Ver `lib/exclusivosDelViaje.ts`. */
+  exclusivosPide: { viaje: string; motivo: import('../../../lib/exclusivosDelViaje').MotivoDeExclusivos } | null
+  exclusivosAhora: Momento[] | null
+  pedirExclusivos: (viaje: string, motivo: import('../../../lib/exclusivosDelViaje').MotivoDeExclusivos) => void
+  empezarExclusivos: (m: Momento[]) => void
+  cerrarExclusivos: () => void
   /** (V86i) «La vuelta al mundo» al cerrar el viaje (Design LV1, LV2): los km de antes y lo que suma este viaje; sale justo antes del Resumen del viaje (null = no sale). */
   vueltaViaje: { antes: number; suma: number } | null
   abrirVueltaViaje: (v: { antes: number; suma: number }) => void
@@ -70,6 +76,11 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   resumenDe: null,
   resumenViaje: false,
   logrosDeViajero: null,
+  exclusivosPide: null,
+  exclusivosAhora: null,
+  pedirExclusivos: (viaje, motivo) => set((e) => (e.exclusivosPide || e.exclusivosAhora ? e : { exclusivosPide: { viaje, motivo } })),
+  empezarExclusivos: (m) => set({ exclusivosAhora: m }),
+  cerrarExclusivos: () => set({ exclusivosPide: null, exclusivosAhora: null }),
   abrirLogrosDeViajero: (viaje) => set((e) => (e.logrosDeViajero ? e : { logrosDeViajero: { viaje } })),
   cerrarLogrosDeViajero: () => set({ logrosDeViajero: null }),
   vueltaViaje: null,
@@ -112,13 +123,15 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
       const deEste = todo || e.logrosDeViajero?.viaje === rutaId
       const delPerfil = todo || e.resumenViajeDe?.route.id === rutaId || e.resumenViajeDe?.tripId === rutaId
       let fila = e.fila
-      const quitar: PantallaDeMomentos[] = ['primerDia', 'ronda', 'resumenDia', 'exp', 'destinoNuevo', 'hojaLogros']
+      const quitar: PantallaDeMomentos[] = ['primerDia', 'ronda', 'exclusivos', 'resumenDia', 'exp', 'destinoNuevo', 'hojaLogros']
       if (deEste) quitar.push('logrosViajero', 'vueltaViaje')
       if (delPerfil || todo) quitar.push('resumenViaje')
       // Lo que se está enseñando AHORA lo cierra su propia pantalla; aquí solo se quita lo que esperaba su turno y lo apuntado para salir.
       fila = { mostrando: fila.mostrando && quitar.includes(fila.mostrando) && fila.mostrando !== 'exp' ? null : fila.mostrando, esperan: fila.esperan.filter((k) => !quitar.includes(k)) }
       return {
         primerDia: false,
+        exclusivosPide: e.fila.mostrando === 'exclusivos' ? e.exclusivosPide : null,
+        exclusivosAhora: e.fila.mostrando === 'exclusivos' ? e.exclusivosAhora : null,
         ronda: e.fila.mostrando === 'ronda' ? e.ronda : null,
         rondaExp: e.fila.mostrando === 'ronda' ? e.rondaExp : null,
         resumenDia: false,

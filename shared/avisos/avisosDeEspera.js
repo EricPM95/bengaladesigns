@@ -29,7 +29,17 @@ const MARGEN_MIN = 30
 /** (V113j) El regalo del día de prueba se avisa al móvil desde 3 días antes (el mismo número que `DIAS_ANTES_DE_LA_PRUEBA` de la app, src/lib/diaDePrueba.ts), a las 10:00 del destino. */
 export const REGALO_DIAS_ANTES = 3
 export const REGALO_MIN = 10 * 60
-export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario', 'espera_regalo']
+/** (V113k) El regalo, el emblema exclusivo ganado y el plazo de reclamar (a los 15 días y a los 5 que quedan de los 30). */
+export const EXCLUSIVO_ANTES_MIN = 20
+export const PLAZO_AVISOS_QUEDAN = [15, 5]
+export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario', 'espera_regalo', 'espera_exclusivo', 'espera_plazo15', 'espera_plazo5']
+/**
+ * (V113k, Eric) CON LA APP CERRADA SOLO SALEN ESTAS 6 NOTIFICACIONES: 1) el regalo del día de prueba · 2) «Has ganado un emblema exclusivo» · 3) «Tu resumen del viaje está listo» · 4) el plazo de reclamar (a los 15 y a los 5 días que quedan)
+ * · 5) «Buenos días» · 6) «Sal ya para llegar a tu entrada de las 17:00…» (solo una entrada con hora y si se va justo). Es la ÚNICA lista: lo demás se sigue calculando (el código no se borra) pero no se manda ni se guarda para mandar.
+ * «¿Qué te ha parecido…?» ya no va al móvil (solo dentro de la app) y el resumen del día tampoco (se ve al entrar).
+ */
+export const TIPOS_AL_MOVIL = ['manana', 'turno', 'espera_regalo', 'espera_exclusivo', 'espera_viaje', 'espera_plazo15', 'espera_plazo5']
+export const quedaAlMovil = (tipo) => TIPOS_AL_MOVIL.includes(tipo)
 export const esDeEspera = (tipo) => TIPOS_DE_ESPERA.includes(tipo)
 
 /** La marca de «mandada o vista», única por persona: el resumen del día es uno por día; las demás, una por viaje. */
@@ -78,7 +88,10 @@ export function planDeEspera({ route, zona, ahora }) {
   for (const day of dias) {
     if (day === ultimo && hayVuelta) continue // el día de la vuelta no tiene resumen del día: tiene el del viaje
     const fecha = addDias(inicio, day.dayNumber - 1)
-    poner('espera_dia', fecha, minutoDelResumen(day, fecha, tz), fecha)
+    const minResumen = minutoDelResumen(day, fecha, tz)
+    poner('espera_dia', fecha, minResumen, fecha)
+    // (V113k) «Has ganado un emblema exclusivo»: un poco antes de la hora del resumen del día (solo sale si hay uno por ver).
+    poner('espera_exclusivo', fecha, Math.max(0, minResumen - EXCLUSIVO_ANTES_MIN), fecha)
   }
   const vuelo = aMin(route.departureFlightTime)
   if (vuelo != null) {
@@ -86,6 +99,8 @@ export function planDeEspera({ route, zona, ahora }) {
     poner('espera_viaje', sale.fecha, sale.min, fin)
   } else poner('espera_viaje', addDias(fin, 1), RESUMEN_VIAJE_SIN_VUELO_MIN, fin)
   poner('espera_sorpresas', addDias(fin, PLAZO_DE_RECLAMAR_DIAS - SORPRESAS_ANTES_DIAS), SORPRESAS_MIN, fin)
+  // (V113k) El plazo de reclamar son los 30 días de después del viaje: a los 15 días que quedan y a los 5.
+  for (const quedan of PLAZO_AVISOS_QUEDAN) poner(`espera_plazo${quedan}`, addDias(fin, PLAZO_DE_RECLAMAR_DIAS - quedan), SORPRESAS_MIN, fin)
   poner('espera_vispera', addDias(inicio, -1), VISPERA_MIN, inicio)
   poner('espera_regalo', addDias(inicio, -REGALO_DIAS_ANTES), REGALO_MIN, inicio)
   // Lo que falta en RESERVAS: desde 7 días antes (si el viaje se crea más tarde, desde el día siguiente). Se repite el disparo hasta 2 días antes por si ese día no pudo ser; la marca impide que salga dos veces.

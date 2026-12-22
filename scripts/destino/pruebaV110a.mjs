@@ -5,7 +5,17 @@
 //   CAPTURAS=1 deja las capturas a 390 px en docs/dias/V110a_capturas/. Sin Supabase real (cuentas=off, demo). Un solo navegador cada vez, que se cierra.
 import fs from 'node:fs'
 import { abrirViaje, R } from './_montajeV84.mjs'
-import { apartarLogrosDeViajero, consumirPendientes, esDeViajero, hayPendientes, pendientesDe, viajesConPendientes } from '../../src/lib/logrosDeViajero.ts'
+import os from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { build } from 'esbuild'
+// (V113k) `logrosDeViajero` ahora importa `exclusivosDelViaje` (que mira el pase): se empaqueta con esbuild, como hacen las demás pruebas puras.
+const { apartarLogrosDeViajero, consumirPendientes, esDeViajero, hayPendientes, pendientesDe, viajesConPendientes } = await (async () => {
+  const salida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'v110a-')), 'm.mjs')
+  const r = await build({ stdin: { contents: "export { apartarLogrosDeViajero, consumirPendientes, esDeViajero, hayPendientes, pendientesDe, viajesConPendientes } from './src/lib/logrosDeViajero.ts'", resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node', logLevel: 'error', define: { 'import.meta.env': '{"DEV":false,"PROD":true,"MODE":"test","BASE_URL":"/","VITE_SUPABASE_URL":"","VITE_SUPABASE_ANON_KEY":""}' }, loader: { '.css': 'empty', '.svg': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.json': 'json' } })
+  fs.writeFileSync(salida, r.outputFiles[0].text)
+  return import(pathToFileURL(salida).href)
+})()
 
 const QUE = process.argv[2] ?? 'todo'
 const CAPTURAS = process.env.CAPTURAS === '1'
@@ -43,7 +53,7 @@ async function parteCodigo() {
   debe(![EMBLEMA, MARAVILLA, PATRIMONIO, FUNDADOR, { tipo: 'viajero', logro: 'pionero' }, { tipo: 'viajero', logro: 'probador' }, { tipo: 'viajero', logro: 'edicion_anio' }, { tipo: 'dorado' }, { tipo: 'suma' }, { tipo: 'sello' }, { tipo: 'coleccion' }].some(esDeViajero), 'cuales-se-quedan', 'emblema, maravilla, Patrimonio, los cuatro exclusivos, Dorados, gemas, medalla y colección se quedan en el momento')
   // Apartar
   const r = apartarLogrosDeViajero({ nuevos: TODO, exp: { ganada: 390, antes: { nivel: 1 }, despues: { nivel: 2 }, sube_de_nivel: true } }, 'viaje-x')
-  debe(r.nuevos.map((m) => m.tipo).join(',') === 'emblema,maravilla,patrimonio,viajero', 'queda-lo-del-destino', `queda lo del destino y los exclusivos (${r.nuevos.map((m) => m.tipo + (m.logro ? ':' + m.logro : '')).join(', ')})`)
+  debe(r.nuevos.map((m) => m.tipo).join(',') === 'emblema,maravilla,patrimonio', 'queda-lo-del-destino', `(V113k) queda lo del destino; los exclusivos se apartan aparte, para antes del resumen del día (${r.nuevos.map((m) => m.tipo + (m.logro ? ':' + m.logro : '')).join(', ')})`)
   debe(pendientesDe('viaje-x').length === 5 && hayPendientes('viaje-x'), 'se-guardan', '5 logros de viajero guardados para el final')
   debe(r.exp && r.exp.ganada === 390 - (30 + 30 + 40 + 50 + 60), 'exp-sin-lo-apartado', `la EXP que se enseña ahora no lleva la de lo apartado (${r.exp?.ganada})`)
   const otra = apartarLogrosDeViajero({ nuevos: [PAIS, DESTINO] }, 'viaje-x')
@@ -166,14 +176,15 @@ async function parteLogros(lanza, aMano) {
     // Durante el viaje (el día 2): llega lo ganado por el servidor, con todo mezclado
     await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${inicio.slice(0, 8)}${String(Number(inicio.slice(8)) + 1).padStart(2, '0')}'); window.__servidorDemo = (ruta) => ruta.startsWith('/api/logros/coleccion-crece') ? ${COLECCION} : ruta.startsWith('/api/logros/prueba-v110a') ? { ok: true, nuevos: ${JSON.stringify(TODO)}.map((m) => ({ ...m })), exp: { ganada: 390, antes: { exp: 0, nivel: 1 }, despues: { exp: 390, nivel: 2 }, sube_de_nivel: true } } : undefined; return true })()`)
     const r = JSON.parse(await ev(`(async () => { const l = await import('/src/lib/logros.ts'); const r = await l.llamar('/api/logros/prueba-v110a', { cuerpo: { trip_id: ${JSON.stringify(id)} } }); return JSON.stringify({ tipos: r.nuevos.map((m) => m.tipo + (m.logro ? ':' + m.logro : '')), exp: r.exp?.ganada ?? 0, pend: (JSON.parse(localStorage.getItem('jutrip:logros-viajero:' + ${JSON.stringify(id)}) ?? '[]')).map((m) => m.tipo + (m.logro ? ':' + m.logro : '')) }) })()`))
-    debe(r.tipos.join(',') === 'emblema,maravilla,patrimonio,viajero:fundador', `${NOM}-durante`, `durante el viaje solo llega lo del destino y los exclusivos (${r.tipos.join(', ')})`)
+    debe(r.tipos.join(',') === 'emblema,maravilla,patrimonio', `${NOM}-durante`, `durante el viaje solo llega lo del destino (los exclusivos, aparte: V113k) (${r.tipos.join(', ')})`)
     debe(r.pend.length === 5, `${NOM}-guardados`, `los 5 de viajero quedan guardados en el móvil (${r.pend.join(', ')})`)
     await a.esp(1500)
     debe(!(await hay('[data-logros-de-viajero]')), `${NOM}-no-sale-durante`, 'durante el viaje no sale «Tus logros de viajero»')
     // Al cerrar el viaje: el resumen y, detrás, «Tus logros de viajero»
     await ev(`(async () => { ${R}.getState().setDevSimulatedTodayIso('${fin}'); const c = await import('/src/lib/cierreDelViaje.ts'); c.cerrarMiViaje(${JSON.stringify(id)}); return true })()`)
     let resumen = false
-    for (let i = 0; i < 40 && !resumen; i++) { await a.esp(500); resumen = await hay('[data-resumen-del-viaje]') }
+    // (V113k) Al cerrar el viaje los exclusivos que hubiera (aquí «Viajero fundador») salen ANTES del resumen: se cierran para seguir.
+    for (let i = 0; i < 40 && !resumen; i++) { await a.esp(500); await ev(`(async () => { const u = (await import('/src/components/logros/momentos/useMomentosUI.ts')).useMomentosUI.getState(); if (u.exclusivosAhora) u.cerrarExclusivos(); return true })()`); resumen = await hay('[data-resumen-del-viaje]') }
     debe(resumen, `${NOM}-resumen`, 'al cerrar el viaje sale el resumen del viaje')
     debe(!(await hay('[data-logros-de-viajero]')), `${NOM}-no-dentro-del-resumen`, 'mientras el resumen está abierto, «Tus logros de viajero» no sale (ni dentro de él)')
     await a.esp(2500)

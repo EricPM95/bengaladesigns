@@ -49,6 +49,14 @@ export function diaPendienteDeResumen(route: Route, hoyIso: string, hora: number
 export const resumenDeAyerPorEnseñar = (route: Route, hoyIso: string, yaSalio: (dateIso: string) => boolean): string | null => diaPendienteDeResumen(route, hoyIso, 0, yaSalio)
 
 /** (V59) Abre el resumen de ese día UNA sola vez (lo apunta en el móvil): lo usan el anfitrión de los momentos y la hoja de cierre al cerrarse. `manana`: sale a la mañana siguiente («Tu día de ayer en Roma»). */
+/**
+ * (V113k) Quien quiera enterarse de que sale el resumen de un día POR SÍ SOLO (no cuando la persona lo abre con un toque): los exclusivos, que salen justo antes de él. Lo registra el anfitrión de los momentos.
+ */
+let alAbrirSolo: ((tripId: string, dateIso: string) => void) | null = null
+export const alAbrirElResumenSolo = (f: ((tripId: string, dateIso: string) => void) | null): void => {
+  alAbrirSolo = f
+}
+
 export function abrirElResumenDeUnDia(tripId: string, dateIso: string, manana: boolean, abrir: (de: { iso: string; manana: boolean }) => void): boolean {
   try {
     if (window.localStorage.getItem(claveDelResumen(tripId, dateIso)) === 'si') return false
@@ -56,6 +64,8 @@ export function abrirElResumenDeUnDia(tripId: string, dateIso: string, manana: b
   } catch {
     /* sin almacenamiento: puede salir otra vez */
   }
+  // (V113k) Los exclusivos piden su turno ANTES que el resumen (la fila los pone delante), también si ese día no se ganó nada.
+  alAbrirSolo?.(tripId, dateIso)
   abrir({ iso: dateIso, manana })
   return true
 }

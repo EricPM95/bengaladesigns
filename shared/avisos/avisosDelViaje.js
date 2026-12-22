@@ -5,7 +5,7 @@
  * De la ruta de un viaje (y sus reservas) saca la LISTA de avisos del viaje, cada uno con su hora EN LA HORA DEL DESTINO (Lanzarote: Atlantic/Canary, una hora por detrás de la Península):
  * (V94a) Cada aviso es un TÍTULO con el dato y UNA frase corta (guía del compañero §1.16); los textos están TODOS en `textosDeNotificaciones.js`.
  *   1. `manana`         30 min antes de la hora de salir de casa, nunca antes de las 7:30: «¡Buenos días, Eric!» (la frase, de la primera a la última parada; con aviso del tiempo hoy, la del tiempo)
- *   2. `turno`          a la hora de salir hacia un turno o una reserva, solo si los hay: «Tu entrada al Coliseo, a las 11:00»
+ *   2. `turno`          (V113k) solo una ENTRADA con hora y solo si se va justo: «Sal ya para llegar a tu entrada de las 11:00 en el Coliseo»
  *   3. `tiempo_noche`   la noche antes (21:00), solo si mañana toca (lluvia, nubes en los miradores del norte, viento fuerte: umbrales de data/hoy/avisos_tiempo.json)
  *   4. `atardecer`      1 h antes de la puesta de sol, con la parada del día o el sitio de atardecer más cercano a la zona de hoy
  *   5. `llegada`        aterrizaje + 10 min el primer día: «Llegas a Lanzarote» (el único que puede salir de noche)
@@ -19,7 +19,7 @@
 import { sunsetMinutesOn } from '../routeEngine/sunset.js'
 import { alCuarto } from '../viaje/horaDeSalir.js'
 import { articuloDe, limpiarNombre } from '../logros/articulos.js'
-import { ATARDECER, BUENOS_DIAS, codificarAviso, LLEGADA, LLUVIA_SEGURA_PCT, ponerNombre, TIEMPO, TURNO, VUELTA } from './textosDeNotificaciones.js'
+import { ATARDECER, BUENOS_DIAS, codificarAviso, LLEGADA, LLUVIA_SEGURA_PCT, ponerNombre, SAL_YA, TIEMPO, VUELTA } from './textosDeNotificaciones.js'
 
 /* ---------------------------------------------------------------- Las cifras (todas aquí) */
 export const MANANA_ANTES_MIN = 30
@@ -275,6 +275,22 @@ function trayectoHasta(day, parada) {
   return TRAYECTO_POR_DEFECTO_MIN
 }
 
+/**
+ * (V113k) ¿Se va justo de tiempo a una entrada? Entre cuando acaba la parada de antes (su hora + su duración) y la hora de salir hacia la entrada (su hora menos el trayecto) quedan 20 minutos o menos.
+ * Sin parada de antes (la entrada es lo primero del día: ya la dice el «buenos días») o sin duración conocida, no se sabe y no se avisa.
+ */
+export const JUSTO_DE_TIEMPO_MIN = 20
+function vaJusto(day, fija, trayecto) {
+  const lista = paradasDelDia(day)
+  const i = fija.parada ? lista.findIndex((s) => s.id === fija.parada.id) : -1
+  if (i <= 0) return false
+  const antes = lista[i - 1]
+  const empieza = aMin(antes.time)
+  const dura = Number(antes.durationMinutes)
+  if (empieza == null || !Number.isFinite(dura) || dura <= 0) return false
+  return fija.min - trayecto - (empieza + dura) <= JUSTO_DE_TIEMPO_MIN
+}
+
 /** El trayecto, solo si es un dato de verdad (nunca los 20 min por defecto). */
 function trayectoDeVerdad(day, parada) {
   if (!parada) return null
@@ -426,20 +442,20 @@ export function planDelViaje({ route, reservations = [], zona, datos = {}, meteo
       else if (sale != null) poner('vuelta_salir', fecha, sale - VUELTA_ANTES_MIN, fecha, (grupo) => ({ titulo: VUELTA.salirTitulo(), frase: VUELTA.salirFrase(grupo, horaCorta(sale)) }))
     }
 
-    // 2. Los turnos y las reservas: a la hora de salir hacia ellos.
+    // 2. (V113k, Eric) «Sal ya para llegar a tu entrada de las 17:00 en el Coliseo»: SOLO una entrada con hora y SOLO si se va justo de tiempo (entre el final de la parada de antes y la hora de salir hacia la entrada
+    // quedan 20 min o menos, contando el trayecto; la puntualidad de la web solo cambia la frase). Free Tour, barcos, trenes y excursiones ya no avisan; el aviso va a la hora de salir hacia la entrada.
     for (const f of fijas) {
       const r = f.reserva
-      // (V103k) El barco de la excursión: el aviso de «sal ya» va a la hora de salir de casa (la misma que el de la mañana), no 20 min antes del barco.
-      const haciaElBarco = Boolean(r && salida?.enCoche && day.coche?.ida && (day.dayType === 'excursion' || day.interruptor?.mode === 'excursion') && r === billeteDeIda(reservations, fecha))
-      const salir = haciaElBarco ? salida.min : f.min - trayectoHasta(day, f.parada)
       const nombre = r?.name || r?.placeNames?.[0] || f.parada?.name || ''
       const esFreeTour = Boolean(f.parada?.isFreeTour) || /free ?tour/i.test(nombre)
       const clase = esFreeTour ? 'freetour' : r ? r.kind ?? 'entrada' : 'entrada'
-      const dicho = clase === 'entrada' || clase === 'otra' ? sitioDicho(datos, nombre) : ''
-      const conEntrada = clase === 'entrada' || clase === 'freetour'
-      const estricta = conEntrada && entradaEstricta(datos, destino, clase === 'freetour' ? 'Free Tour' : nombre)
-      const trayecto = haciaElBarco ? Math.round(day.coche.ida.minutos + (day.coche.ida.aparcar_min ?? 0)) : trayectoDeVerdad(day, f.parada)
-      poner('turno', fecha, Math.max(NO_ANTES_DE_MIN, salir), fecha, (grupo) => ({ titulo: TURNO.titulo(grupo, { clase, aSitio: dicho ? conPreposicion('a', dicho) : '', sitio: dicho, hora: horaCorta(f.min) }), frase: TURNO.frase(grupo, { estricta, min: trayecto, justo: salir < NO_ANTES_DE_MIN }) }), horaCorta(f.min))
+      if (clase !== 'entrada') continue
+      const dicho = sitioDicho(datos, nombre)
+      const estricta = entradaEstricta(datos, destino, nombre)
+      const trayecto = trayectoHasta(day, f.parada)
+      const salir = f.min - trayecto
+      if (!vaJusto(day, f, trayecto)) continue
+      poner('turno', fecha, Math.max(NO_ANTES_DE_MIN, salir), fecha, (grupo) => ({ titulo: SAL_YA.titulo(grupo, { hora: horaCorta(f.min), enSitio: dicho ? conPreposicion('en', dicho) : '' }), frase: SAL_YA.frase(grupo, { estricta, min: trayectoDeVerdad(day, f.parada), justo: salir < NO_ANTES_DE_MIN }) }), horaCorta(f.min))
     }
 
     // 4. El atardecer: 1 h antes de la puesta de sol (no el día que vuelves a casa).

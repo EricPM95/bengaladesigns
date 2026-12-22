@@ -9,6 +9,7 @@ import { todayIso } from './dateRange'
 import { kmAlCerrar } from './vueltaDelViaje'
 import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
 import { claveColeccionVista } from './coleccionCrece'
+import { alCerrarElViaje } from '../components/logros/momentos/exclusivosAlFinal'
 
 /**
  * (V79, apartado 1; Design «La vuelta en HOY», VL6) «CERRAR MI VIAJE» Y EL RESUMEN QUE SALE UNA SOLA VEZ.
@@ -106,6 +107,8 @@ function abrirElResumenConLoGanado(tripId?: string): void {
   if (tripId && logrosActivos()) prepararLaVuelta(tripId)
   // (V111f §4) La pantalla grande de los km NO se pide aquí: la pide el anfitrión (`useTurno`) y la fila la deja salir DESPUÉS del resumen del viaje (y antes de «¡Tu colección crece!»).
   if (useLogrosStore.getState().momentos.length > 0) ui.pedir('ronda')
+  // (V113k) Los exclusivos que aún no salieron (por ejemplo, si no se usó HOY en todo el viaje) salen ANTES del resumen del viaje (la fila los pone delante), solo con pase.
+  if (tripId) alCerrarElViaje(tripId)
   ui.abrirResumenViaje()
   // (V110a, V110d) «¡Tu colección crece!»: lo que avanza en los logros de viajero con este viaje (y la vuelta al mundo) sale en SU pantalla, DESPUÉS del resumen (la fila la pone detrás), UNA vez por viaje. Si no hay nada que enseñar, se cierra sola.
   if (tripId && logrosActivos() && !hay(claveColeccionVista(tripId))) ui.abrirLogrosDeViajero(tripId)

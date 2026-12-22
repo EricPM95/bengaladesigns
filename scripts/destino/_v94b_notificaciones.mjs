@@ -100,7 +100,8 @@ export async function comprobarNotificaciones(debe) {
     const m = mundo({ ganado: GANADO })
     await m.vuelta('2026-12-20T08:00:00Z')
     const sale = deEspera(await m.vuelta('2026-12-20T21:00:00Z'))
-    debe(sale.length === 1 && sale[0].titulo === 'Ya tienes el resumen de tu día', 'resumen-sin-ver-sale', sale.map((n) => n.titulo).join(' · ') || 'nada')
+    // (V113k, Eric) El resumen del día YA NO va al móvil: solo dentro de la app.
+    debe(sale.length === 0, 'resumen-del-dia-ya-no-sale', sale.map((n) => n.titulo).join(' · ') || 'nada')
     const otra = deEspera(await m.vuelta('2026-12-20T21:05:00Z'))
     debe(otra.length === 0, 'resumen-una-vez', String(otra.length))
   }
@@ -123,15 +124,16 @@ export async function comprobarNotificaciones(debe) {
     const m = mundo()
     await m.diaria('2026-12-13T09:00:00Z')
     const d7 = [...deEspera(await m.vuelta('2026-12-13T10:00:00Z')), ...deEspera(await m.vuelta('2026-12-13T10:05:00Z')), ...deEspera(await m.vuelta('2026-12-13T10:10:00Z'))]
-    debe(d7.length === 1 && d7[0].titulo === 'Aún no has guardado tu vuelo ni tu alojamiento', 'siete-dias-antes-una', d7.map((n) => n.titulo).join(' · ') || 'nada')
+    // (V113k, Eric) Lo que falta en RESERVAS, la víspera, las sorpresas y el aniversario YA NO van al móvil.
+    debe(d7.length === 0, 'reservas-ya-no-sale', d7.map((n) => n.titulo).join(' · ') || 'nada')
     await m.diaria('2026-12-14T09:00:00Z')
     const d6 = [...deEspera(await m.vuelta('2026-12-14T10:00:00Z')), ...deEspera(await m.vuelta('2026-12-14T10:05:00Z'))]
-    debe(d6.length === 1 && /^Aún no has guardado (\d+ entradas|tu entrada)/.test(d6[0].titulo), 'al-dia-siguiente-las-entradas', d6.map((n) => `${n.titulo}: ${n.cuerpo}`).join(' · ') || 'nada')
+    debe(d6.length === 0, 'entradas-ya-no-sale', d6.map((n) => `${n.titulo}: ${n.cuerpo}`).join(' · ') || 'nada')
     await m.diaria('2026-12-15T09:00:00Z')
     debe(deEspera(await m.vuelta('2026-12-15T10:05:00Z')).length === 0, 'reservas-una-vez', 'no se repiten')
     // La víspera, a las 20:00.
     const v = deEspera(await m.vuelta('2026-12-19T19:00:00Z'))
-    debe(v.length === 1 && v[0].titulo === 'Mañana empieza tu viaje a Roma', 'vispera-sale', v.map((n) => n.titulo).join() || 'nada')
+    debe(v.length === 0, 'vispera-ya-no-sale', v.map((n) => n.titulo).join() || 'nada')
   }
   {
     // Dos que tocan el mismo día: solo una.
@@ -146,11 +148,11 @@ export async function comprobarNotificaciones(debe) {
     const m = mundo({ sorpresas: 2 })
     await m.vuelta('2026-12-23T08:00:00Z')
     const r = deEspera(await m.vuelta('2026-12-23T19:00:00Z'))
-    debe(r.length === 1 && r[0].titulo === 'El resumen de tu viaje a Roma está listo' && r[0].cuerpo === 'Todo lo que has conseguido en 4 días, en una sola pantalla.', 'resumen-viaje-sale', r.map((n) => `${n.titulo}: ${n.cuerpo}`).join() || 'nada')
+    debe(r.length === 1 && r[0].titulo === '📖 Tu resumen del viaje está listo' && r[0].cuerpo === 'Todo lo que has conseguido en 4 días, en una sola pantalla.', 'resumen-viaje-sale', r.map((n) => `${n.titulo}: ${n.cuerpo}`).join() || 'nada')
     const s = deEspera(await m.vuelta('2027-01-17T09:00:00Z'))
-    debe(s.length === 1 && s[0].titulo === 'Te quedan 2 sorpresas por reclamar en Roma', 'sorpresas-sale', s.map((n) => n.titulo).join() || 'nada')
+    debe(s.length === 0, 'sorpresas-ya-no-sale', s.map((n) => n.titulo).join() || 'nada')
     const a = deEspera(await m.vuelta('2027-12-20T10:00:00Z'))
-    debe(a.length === 1 && a[0].titulo === 'Hace un año estabas en Roma', 'aniversario-sale', a.map((n) => n.titulo).join() || 'nada')
+    debe(a.length === 0, 'aniversario-ya-no-sale', a.map((n) => n.titulo).join() || 'nada')
     const sin = mundo({ sorpresas: 0 })
     await sin.vuelta('2026-12-23T08:00:00Z')
     debe(deEspera(await sin.vuelta('2027-01-17T09:00:00Z')).length === 0, 'sin-sorpresas-no-sale', 'nada')

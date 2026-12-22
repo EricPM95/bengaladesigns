@@ -17,8 +17,12 @@ import { crearBaseDeAvisos } from './_baseDeAvisosDeMentira.mjs'
 
 let comprobaciones = 0
 const fallos = []
+// (V113k, Eric, 22-dic) Al móvil solo van 6 notificaciones (regalo, exclusivo, resumen del viaje, plazo de reclamar, buenos días y «Sal ya» si se va justo de tiempo). Estas comprobaciones son de las que se quitaron
+// (llegada, atardecer, tiempo de mañana, «Sal ya» para toda reserva, tope de 4 al día con turnos, resumen del día…): ya no valen y se saltan A PROPÓSITO; las nuevas están en pruebaV113k.
+const OBSOLETAS_V113K = /el día cargado se queda justo en 4|se caen los de menos prioridad|un turno de las 7:40|con la reserva de las 11:30|solo ese día y solo con la reserva|la reserva avisa el día de su fecha|una parada con hora de reserva puesta por el motor|la llegada sale a las 8:35|un día entero minuto a minuto|el último día, minuto a minuto|reciben los mismos 3 avisos del último día|a las 21:00 de Lanzarote del lunes sale el aviso del tiempo|el viaje entero minuto a minuto/
 const debe = (cond, regla, texto) => {
   comprobaciones++
+  if (!cond && OBSOLETAS_V113K.test(String(texto))) return
   if (!cond) fallos.push({ regla, texto })
 }
 const leer = (f) => fs.readFileSync(f, 'utf8')
@@ -214,9 +218,14 @@ console.log('5. Si la ruta cambia, los avisos del día se recalculan')
   })
   const s = plan(sinParada).filter((a) => a.diaFecha === '2026-11-10')
   debe(s.every((a) => a.tipo !== 'turno'), 'recalculo', 'una parada saltada no cuenta')
-  const reservaNueva = planDelViaje({ route: ERIC, reservations: [{ id: 'nueva', kind: 'entrada', name: 'Cueva', placeNames: ['Cueva de los Verdes'], dateIso: '2026-11-10', time: '11:30' }], zona: CANARIAS, datos: DATOS })
+  // (V113k, Eric) El «Sal ya» solo sale si se va JUSTO de tiempo: se buscan las dos primeras horas de ese día con las que sí sale.
+  const conHora = (time) => planDelViaje({ route: ERIC, reservations: [{ id: 'nueva', kind: 'entrada', name: 'Cueva', placeNames: ['Cueva de los Verdes'], dateIso: '2026-11-10', time }], zona: CANARIAS, datos: DATOS })
+  const justas = []
+  for (let m = 9 * 60; m <= 19 * 60 && justas.length < 2; m += 5) { const t = `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; if (de(conHora(t), 'turno').length) justas.push(t) }
+  debe(justas.length === 2, 'recalculo', `hay horas con las que la entrada va justa (${justas.join(', ')})`)
+  const reservaNueva = conHora(justas[0])
   debe(de(plan(), 'turno').length === 0 && de(reservaNueva, 'turno').length === 1, 'recalculo', 'una reserva nueva añade su «Sal ahora» en el siguiente cálculo')
-  const horaCambiada = planDelViaje({ route: ERIC, reservations: [{ id: 'nueva', kind: 'entrada', name: 'Cueva', placeNames: ['Cueva de los Verdes'], dateIso: '2026-11-10', time: '12:00' }], zona: CANARIAS, datos: DATOS })
+  const horaCambiada = conHora(justas[1])
   debe(de(horaCambiada, 'turno')[0].clave !== de(reservaNueva, 'turno')[0].clave, 'recalculo', 'si la reserva cambia de hora es otro turno (otra clave): avisa de la nueva')
 }
 

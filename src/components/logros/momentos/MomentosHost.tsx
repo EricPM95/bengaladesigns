@@ -12,7 +12,7 @@ import { useCuenta } from '../../cuenta/useCuenta'
 import { ExpHost } from './ExpHost'
 import { AvisoDeFalloAlGuardar } from '../../ui/AvisoDeFalloAlGuardar'
 import type { PantallaDeMomentos } from './fila'
-import { abrirElResumenDeUnDia, claveDelResumen, diaCompleto, diaPendienteDeResumen } from './resumenDelDia'
+import { abrirElResumenDeUnDia, alAbrirElResumenSolo, claveDelResumen, diaCompleto, diaPendienteDeResumen } from './resumenDelDia'
 import { CLAVE_DEL_CIERRE, sinVerDelDia } from '../../../lib/cierreDelDia'
 import { yaDicho } from '../../../lib/avisosUnaVez'
 import { useEliminarViaje } from '../../../lib/eliminarViaje'
@@ -23,6 +23,8 @@ import { claveColeccionVista } from '../../../lib/coleccionCrece'
 import { viajeAcabado } from '../../../../shared/logros/kilometros.js'
 import { todayIso } from '../../../lib/dateRange'
 import { useMomentosUI } from './useMomentosUI'
+import { alComprarElPase, alFinalDelDia, SEGUNDOS_TRAS_COMPRAR, trasReclamar } from './exclusivosAlFinal'
+import { puedenSalir, tomarExclusivos } from '../../../lib/exclusivosDelViaje'
 
 /**
  * EL ANFITRIÓN DE LOS MOMENTOS (Tanda 8B). Lo único de los momentos que va en el paquete de la app al abrir: es pequeño y todo lo demás se carga al hacer falta.
@@ -77,6 +79,8 @@ function Encendido() {
   const destinosNuevos = useMomentosUI((s) => s.destinosNuevos !== null)
   const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
   const logrosViajero = useMomentosUI((s) => s.logrosDeViajero)
+  const exclusivosPide = useMomentosUI((s) => s.exclusivosPide)
+  const exclusivosAhora = useMomentosUI((s) => s.exclusivosAhora)
   const ui = useMomentosUI
   // (V63 §5) Al cambiar de viaje (por ejemplo, al eliminar el que estaba abierto y pasar al siguiente) no se comprueba «el resumen que quedó sin enseñar»: eso es solo al abrir la app.
   const viajePrevio = useRef<string | null>(null)
@@ -187,6 +191,32 @@ function Encendido() {
     }
   }, [cuenta.tipo, rutaParaLogros, ui])
 
+  // (V113k) Los exclusivos, todos seguidos antes del resumen del día (o del viaje). Piden su turno cuando algo los pide (`exclusivosAlFinal.ts`); al tocarles, se cogen del móvil (salen UNA vez) y se enseñan con el reproductor de siempre.
+  const tocaExclusivos = useTurno('exclusivos', exclusivosPide !== null)
+  useEffect(() => {
+    if (!tocaExclusivos || exclusivosAhora || !exclusivosPide) return
+    const lista = tomarExclusivos(exclusivosPide.viaje, exclusivosPide.motivo === 'compra')
+    if (lista.length > 0) ui.getState().empezarExclusivos(lista)
+    else ui.getState().cerrarExclusivos()
+  }, [tocaExclusivos, exclusivosAhora, exclusivosPide, ui])
+  // Al salir el resumen del día POR SÍ SOLO, los exclusivos piden su turno (la fila los pone delante).
+  useEffect(() => {
+    alAbrirElResumenSolo(() => {
+      alFinalDelDia()
+    })
+    return () => alAbrirElResumenSolo(null)
+  }, [])
+  // Con el pase comprado (o ya activo al abrir la app) y algo ganado SIN pase en un viaje donde ya se usó HOY: a los ${SEGUNDOS_TRAS_COMPRAR} s de volver a la app, con la pantalla a la vista.
+  const viajeParaExclusivos = rutaParaLogros?.id ?? null
+  useEffect(() => {
+    if (cuenta.tipo !== 'cuenta' || estadoDelPase !== 'con' || !viajeParaExclusivos) return undefined
+    if (!puedenSalir(viajeParaExclusivos, 'compra', true)) return undefined
+    const h = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') alComprarElPase(viajeParaExclusivos)
+    }, SEGUNDOS_TRAS_COMPRAR * 1000)
+    return () => window.clearTimeout(h)
+  }, [cuenta.tipo, estadoDelPase, viajeParaExclusivos])
+
   const tocaResumenDia = useTurno('resumenDia', resumenDia)
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
@@ -208,7 +238,10 @@ function Encendido() {
         // (V6) La EXP de la ronda sale AL FINAL, en una pantalla con la subida de nivel (`ExpYNivel`).
         if (e && e.ganada > 0) useLogrosStore.setState((s) => ({ exp: s.exp ? { ...s.exp, antes: e.antes, final: true } : { ...e, final: true } }))
         ui.getState().soltar('ronda')
+        // (V113k) Después del viaje: lo reclamado con fotos se ve primero y los exclusivos salen justo después.
+        if (rutaParaLogros && viajeAcabado(rutaParaLogros, useRouteStore.getState().dev_simulated_today_iso ?? todayIso(), viajeCerrado(rutaParaLogros.id) || resumenYaSalio(rutaParaLogros.id))) trasReclamar()
       }} />}
+      {tocaExclusivos && exclusivosAhora && <Reproductor momentos={exclusivosAhora} onTerminar={() => ui.getState().cerrarExclusivos()} />}
       {tocaResumenDia && <ResumenDia primeraVez ganado={[]} estado={null} de={resumenDe} alCerrar={() => ui.getState().cerrarResumenDia()} />}
       {tocaResumenViaje && <ResumenViaje />}
       {compartir && <Compartir />}

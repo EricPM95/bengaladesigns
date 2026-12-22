@@ -6,6 +6,7 @@
 //   APP_URL=http://localhost:5173 node scripts/destino/_conCola.mjs node scripts/destino/pruebaEstabilidad.mjs
 import fs from 'node:fs'
 import { crearServicioAvisosViaje } from '../../server/avisosViaje.js'
+import { quedaAlMovil } from '../../shared/avisos/avisosDeEspera.js'
 import { localDe, planDelViaje } from '../../shared/avisos/avisosDelViaje.js'
 import { crearBaseDeAvisos } from './_baseDeAvisosDeMentira.mjs'
 
@@ -97,7 +98,7 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
   const planes = m.base.estado.llamadas.filter((n) => n === 'avisos_viaje_para_plan').length
   debe(planes >= 1 && planes <= 5, 'egress', `la ruta entera se baja solo para rehacer el plan: ${planes} veces en 24 h (no 1.440)`)
   debe(llamadas < 288, 'egress', `la base solo llama a la API cuando hay algo que hacer (${llamadas} de 288 vueltas)`)
-  const esperado = planDelViaje({ route: ERIC, reservations: RESERVAS_ERIC, zona: CANARIAS, datos: DATOS }).filter((a) => a.fecha === '2026-11-10')
+  const esperado = planDelViaje({ route: ERIC, reservations: RESERVAS_ERIC, zona: CANARIAS, datos: DATOS }).filter((a) => a.fecha === '2026-11-10' && quedaAlMovil(a.tipo))
   debe(esperado.length >= 1 && m.enviados.length === esperado.length, 'avisos', `el martes 10 salen los ${esperado.length} avisos del plan (${m.enviados.length})`)
   for (const a of esperado) {
     const salio = m.enviados.find((e) => e.payload.cuerpo === a.frase)
@@ -150,7 +151,7 @@ const dia = (iso) => Date.parse(`${iso}T00:00:00Z`) // Canarias = UTC en noviemb
   const m = mundo({ miembros: [{ trip_id: 't1', user_id: 'u2' }] })
   await m.correr(dia('2026-11-13'), dia('2026-11-14'))
   const u = (x) => [...m.base.reservados].filter((k) => k.startsWith(x + '|t1|')).length
-  debe(u('u1') >= 2 && u('u1') === u('u2'), 'compañeros', `el dueño y el compañero reciben lo mismo (${u('u1')} y ${u('u2')})`)
+  debe(u('u1') >= 1 && u('u1') === u('u2'), 'compañeros', `el dueño y el compañero reciben lo mismo (${u('u1')} y ${u('u2')})`)
 }
 
 /* ───────────────────────── 3. El código del cliente ───────────────────────── */

@@ -143,16 +143,15 @@ async function partePura() {
     llamadas.length = 0
     const s = crearServicioAvisosViaje({ admin: baseDeMentira(existe), ahora: () => instante, datos: { tiempo: {}, atardecer: {}, articulos: {}, puntualidad: {} } })
     const r = await s.programarMeGusta('u1', { tripId: 't1', tipo: 'sitio', nombre: 'Coliseo', fecha: '2026-10-17', en: terminado, dicho: 'el Coliseo' })
-    if (!existe) debe(r.ok === true && r.programado === false && r.motivo === 'sin_migracion', 'sin-migracion-no-falla', JSON.stringify(r))
+    // (V113k, Eric) «¿Qué te ha parecido…?» YA NO va al móvil: el servidor no programa nada, con o sin migración.
+    if (!existe) debe(r.ok === true && r.programado === false && r.motivo === 'ya_no_va_al_movil', 'sin-migracion-no-falla', JSON.stringify(r))
     else {
       const l = llamadas[0]
-      debe(r.ok === true && r.programado === true && l?.nombre === 'avisos_programados_anadir', 'con-migracion-programa', JSON.stringify(r))
-      debe(l && l.args.p_clave === 'megusta:2026-10-17:Coliseo' && l.args.p_tipo === 'megusta' && new Date(l.args.p_para).getTime() === terminado + 10 * 60000, 'a-los-10-min', `a los 10 min de [He terminado] (${l?.args.p_para})`)
-      debe(/^¿Qué te ha parecido el Coliseo\?\nTu corazón ayuda a otros viajeros a elegir\./.test(l?.args.p_texto ?? ''), 'texto-me-gusta', JSON.stringify(l?.args.p_texto))
+      debe(r.ok === true && r.programado === false && r.motivo === 'ya_no_va_al_movil' && !l, 'con-migracion-no-programa', JSON.stringify(r))
     }
   }
   const malo = crearServicioAvisosViaje({ admin: baseDeMentira(true), ahora: () => instante, datos: { tiempo: {}, atardecer: {}, articulos: {}, puntualidad: {} } })
-  debe((await malo.programarMeGusta('u1', { tripId: 't1', tipo: 'otra', nombre: 'X', fecha: '2026-10-17' })).ok === false && (await malo.programarMeGusta('u1', { tripId: '', tipo: 'sitio', nombre: 'X', fecha: '2026-10-17' })).ok === false, 'datos-malos', 'datos que no valen: {ok:false}, nada se programa')
+  debe((await malo.programarMeGusta('u1', { tripId: 't1', tipo: 'otra', nombre: 'X', fecha: '2026-10-17' })).programado === false && llamadas.length === 0, 'datos-malos', 'nada se programa (V113k)')
   const clienteMG = sinComentarios(leer('src/lib/programarMeGusta.ts'))
   debe(/Notification\.permission !== 'granted'/.test(clienteMG) && /llamar<\{ ok: boolean \}>\('\/api\/avisos-viaje\/me-gusta'/.test(clienteMG) && !/supabase/.test(clienteMG), 'cliente-me-gusta', 'la app avisa una vez por [He terminado], solo con las notificaciones permitidas')
   const hoy = leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')

@@ -1109,6 +1109,18 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return { fecha: prueba.fecha, primer_dia: prueba.fecha === viaje.inicio }
   }
 
+  /**
+   * (V113k) Cuántos emblemas EXCLUSIVOS (Viajero fundador, Edición Cero, Primeras huellas, la edición del año) tiene esta cuenta ganados y SIN ver en la app, para la notificación «Has ganado un emblema exclusivo». Los de la persona valen
+   * en cualquier viaje; los de un destino, solo en ese viaje. CADA CUÁNTO: solo cuando toca mandar esa notificación (una vez por viaje). CUÁNTO BAJA: la carga normal de logros de esa cuenta (30-60 KB).
+   */
+  async function exclusivosPorVer(userId, tripId) {
+    const c = await cargar(userId)
+    const viaje = c.viajes[tripId]
+    if (!viaje) return 0
+    const suyos = new Set(['viajero:fundador', 'viajero:probador', 'viajero:pionero', 'viajero:edicion_anio'])
+    return c.logros.filter((f) => suyos.has(f.logro) && f.animacion_vista === false && (f.destino === GLOBAL || f.destino === viaje.destino)).length
+  }
+
   /** Usar HOY de verdad sin tocar [Visto]: «Cómo llegar». Gasta la prueba (o pregunta lo de las 12:00). */
   async function usarHoy(userId, { trip_id, motivo = 'como_llegar' }) {
     const c = await cargar(userId)
@@ -1489,7 +1501,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, regaloDe, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, regaloDe, exclusivosPorVer, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */
