@@ -225,10 +225,12 @@ async function enElMovil(ancho, alto, completo) {
         n += firmas.length
         firmas.forEach((s, i) => {
           const j = firmas.indexOf(s)
+          // (V113l, Eric) Países: en el Dashboard de Design el 25 y el 30 son las dos de diamante (misma medalla): única repetición aceptada.
+          if (f.id === 'paises' && i === 8 && j === 7 && s.length >= 40) return
           if (j !== i || s.length < 40) repetidas.push(`${f.id}: ${f.niveles[j].n} y ${f.niveles[i].n}`)
         })
         if (f.id === 'paises') {
-          debe(firmas.length === 9 && firmas[8] !== firmas[7], '2-paises-30-distinto-del-25', 'la medalla de 30 países no es la de 25')
+          debe(firmas.length === 9, '2-paises-nueve-medallas', '(V113l) Países: nueve medallas; el 25 y el 30 son las dos de diamante, como en Design')
           await ev("document.querySelector('[data-ficha] [data-nivel=\"30\"]').scrollIntoView({ inline: 'center', block: 'center' }); true")
           await app.esp(500)
           await foto('medallas_paises_25_y_30')

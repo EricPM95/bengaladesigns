@@ -57,7 +57,74 @@ const ESTILO_ETIQUETA: Record<EtiquetaDeViaje, { background: string; color: stri
 }
 
 
-export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, editando = false, onEliminar, ancho = '60%', iconoDeLogros = null, onLogros }: { viaje: ResumenViaje; etiqueta: EtiquetaDeViaje; onAbrirViaje: () => void; onRecuerdos: () => void; editando?: boolean; onEliminar?: () => void; ancho?: string; /** (V86f, P1) Solo en un viaje terminado: la medalla actual de su destino o la copa; al tocarlo, el Resumen de ESE viaje. */ iconoDeLogros?: IconoDeLogros | null; onLogros?: () => void }): ReactNode {
+const ORO_FINO = '#A98236'
+/** (V113l, Design «Mis viajes · Tus fotos») «4 días» / «44 paradas»: el número grande en Instrument Serif, la unidad pequeña, y su icono; con un punto dorado delante si no es el primero. */
+function ChipDeViaje({ texto, icono, separador }: { texto: string; icono: 'dias' | 'paradas'; separador: boolean }): ReactNode {
+  const m = /^(\d+)\s+(.*)$/.exec(texto)
+  return (
+    <span data-chip-del-viaje style={{ display: 'inline-flex', alignItems: 'center', gap: 12, whiteSpace: 'nowrap' }}>
+      {separador && <span aria-hidden="true" style={{ width: 4, height: 4, borderRadius: '50%', background: '#D2B67A', flex: 'none' }} />}
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={ORO_FINO} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+          {icono === 'dias' ? <path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4" /> : <><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" /><circle cx="12" cy="9" r="2.5" /></>}
+        </svg>
+        {m ? (
+          <span style={{ display: 'inline' }}>
+            <span style={{ font: "400 26px/1 'Instrument Serif',serif", color: '#2A2418', verticalAlign: 'baseline' }}>{m[1]}</span>
+            {' '}
+            <span style={{ font: "600 13px 'Geist',system-ui,sans-serif", color: '#7E7462' }}>{m[2]}</span>
+          </span>
+        ) : (
+          <span style={{ font: "600 13px 'Geist',system-ui,sans-serif", color: '#7E7462' }}>{texto}</span>
+        )}
+      </span>
+    </span>
+  )
+}
+
+const CHEVRON_ALBUM = 'm9 6 6 6-6 6'
+const ARO_DE_FOTO = '0 0 0 2.5px #FFFEFB,0 6px 12px -6px rgba(70,50,15,.6)'
+
+/**
+ * (V113l, Design «Mis viajes · Tus fotos» A, B y C) El álbum del viaje, a la derecha de la fila de cifras. UNA pieza con tres formas: sin fotos, el icono de la galería en un círculo champán con un «+» dorado (se nota que se toca);
+ * con 1 foto, esa foto en redondo y la flechita; con varias, hasta 3 fotos redondas una encima de otra (como en las excursiones) y la flechita. Sin la palabra «galería». Mientras se cuenta (cuenta null) solo ocupa su hueco.
+ * Las fotos son las copias ligeras (`_min`, ~40 KB), hasta 3 por viaje; el hueco de una foto que aún no ha llegado es del color de fondo.
+ */
+export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean }): ReactNode {
+  const base = { flex: 'none' as const, border: 'none', padding: 0, cursor: 'pointer', opacity: editando ? 0.45 : 1 }
+  if (cuenta === null) return <span aria-hidden="true" data-album-del-viaje="cargando" style={{ flex: 'none', width: 46, height: 46 }} />
+  if (cuenta === 0) {
+    return (
+      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={`Las fotos del viaje a ${destino}: añade la primera`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 46, height: 46, borderRadius: '50%', background: 'linear-gradient(135deg,#FFF6DC,#F3E2B4)', boxShadow: 'inset 0 0 0 1.5px #D9BC7C,0 8px 14px -8px rgba(110,80,24,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
+          <rect x="3" y="5" width="18" height="15" rx="2.5" />
+          <circle cx="8.5" cy="10" r="1.8" />
+          <path d="m21 16-5-5-9 9" />
+        </svg>
+        <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 20, height: 20, borderRadius: '50%', background: 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)', boxShadow: '0 0 0 2px #FFFEFB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#3E2A0C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d="M12 5v14M5 12h14" /></svg>
+        </span>
+      </button>
+    )
+  }
+  const n = Math.min(3, cuenta)
+  const huecos = Array.from({ length: n }, (_, i) => urls[i] ?? '')
+  const lados = n === 1 ? [44] : n === 2 ? [34, 38] : [34, 34, 38]
+  return (
+    <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={n === 1 ? 'una' : 'varias'} data-album-fotos={n} className="zona-toque" aria-label={`Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, minHeight: 46, background: 'transparent', display: 'flex', alignItems: 'center', gap: n === 1 ? 10 : 6 }}>
+      <span style={{ display: 'flex', alignItems: 'center' }}>
+        {huecos.map((u, i) => (
+          <span key={i} data-album-foto style={{ position: 'relative', zIndex: i + 1, width: lados[i], height: lados[i], flex: 'none', marginLeft: i === 0 ? 0 : -14, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: ARO_DE_FOTO }}>
+            {u && <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+          </span>
+        ))}
+      </span>
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={ORO_FINO} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d={CHEVRON_ALBUM} /></svg>
+    </button>
+  )
+}
+
+export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, editando = false, onEliminar, ancho = '60%', iconoDeLogros = null, onLogros, fotosCuenta = null, fotosUrls = [] }: { viaje: ResumenViaje; etiqueta: EtiquetaDeViaje; onAbrirViaje: () => void; onRecuerdos: () => void; editando?: boolean; onEliminar?: () => void; ancho?: string; /** (V86f, P1) Solo en un viaje terminado: la medalla actual de su destino o la copa; al tocarlo, el Resumen de ESE viaje. */ iconoDeLogros?: IconoDeLogros | null; onLogros?: () => void; /** (V113l) Cuántas fotos tiene el viaje (null: aún se cuenta) y las direcciones de sus últimas (hasta 3, copias ligeras). */ fotosCuenta?: number | null; fotosUrls?: string[] }): ReactNode {
   const esInvitado = Boolean(viaje.guardado?.esInvitado)
   // La portada: la que eligió; si no, la primera foto suya al acabar el viaje; y si no, la del destino (o el degradado de siempre).
   const portada = usePortadaDeViaje(viaje.id, viaje.destino, viaje.fase === 'hecho', viaje.route)
@@ -85,7 +152,15 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
             {textoEtiqueta}
           </span>
         )}
-        {editando && onEliminar ? (
+        {/* (V113l, Eric) FUERA la camarita de la foto: cambiar la portada va en «Editar», al lado de la papelera (la cámara a su izquierda). */}
+        {editando && (
+          <button className="zona-toque" type="button" onClick={() => setCambiandoPortada(true)} data-cambiar-portada={viaje.id} aria-label={`Cambiar la portada del viaje a ${viaje.destino}`} title="Cambiar la foto de portada" style={{ position: 'absolute', right: onEliminar ? 56 : 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.95)', color: '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+              <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
+            </svg>
+          </button>
+        )}
+        {editando && onEliminar && (
           <button className="zona-toque"
             type="button"
             onClick={onEliminar}
@@ -96,30 +171,21 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
           >
             <Icono nombre={esInvitado ? 'salir' : 'papelera'} size={19} />
           </button>
-        ) : (
-          <button className="zona-toque" type="button" onClick={() => setCambiandoPortada(true)} data-cambiar-portada={viaje.id} aria-label={`Cambiar la portada del viaje a ${viaje.destino}`} style={{ position: 'absolute', right: 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.92)', color: '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
-              <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
-            </svg>
-          </button>
         )}
         <span style={{ position: 'absolute', left: 16, bottom: 12, right: 14, display: 'flex', flexDirection: 'column', gap: 3, color: '#fff', pointerEvents: 'none' }}>
           <span style={{ font: "400 34px/1 'Instrument Serif',serif", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viaje.destino}</span>
           <span data-fechas-del-viaje style={{ font: "500 12px 'Geist Mono',monospace", opacity: 0.9 }}>{fechas}</span>
         </span>
       </div>
-      <div data-chips-del-viaje style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 12px 4px 0' }}>
-        <button type="button" onClick={onAbrirViaje} disabled={editando} data-abrir-este-viaje aria-label={`Abrir el viaje a ${viaje.destino}`} style={{ flex: 1, minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '0 0 0 16px', font: "500 14px 'Geist'", color: 'rgba(28,34,48,.62)', textAlign: 'left', opacity: editando ? 0.45 : 1 }}>
-          {/* (V86f) Con el icono de logros hay un botón más en la fila: «5 días · 49 paradas» baja a dos líneas en vez de cortarse. */}
-          <span style={iconoDeLogros ? { fontSize: 13, lineHeight: 1.25 } : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {chips.map((c, i) => (
-              <span key={c} data-chip-del-viaje>
-                {i > 0 ? ' · ' : ''}
-                {c}
-              </span>
-            ))}
+      {/* (V113l) A todo el ancho (un solo viaje) todo en una fila, como en Design; en la fila deslizante (tarjetas del 60 %) las cifras van arriba y, debajo y a la derecha, la medalla y el álbum: así no se pisan. */}
+      <div data-chips-del-viaje style={{ display: 'flex', flexWrap: ancho === '100%' ? 'nowrap' : 'wrap', alignItems: 'center', columnGap: 8, rowGap: 0, padding: '4px 12px 4px 0' }}>
+        <button type="button" onClick={onAbrirViaje} disabled={editando} data-abrir-este-viaje aria-label={`Abrir el viaje a ${viaje.destino}`} style={{ flex: ancho === '100%' ? 1 : '1 1 100%', minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '0 0 0 16px', font: "500 14px 'Geist'", color: 'rgba(28,34,48,.62)', textAlign: 'left', opacity: editando ? 0.45 : 1 }}>
+          {/* (V86f, V113l) Con el icono de logros y el álbum hay botones más en la fila: «5 días · 49 paradas» baja a dos líneas en vez de cortarse. */}
+          <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, minWidth: 0 }}>
+            {chips.map((c, i) => <ChipDeViaje key={c} texto={c} icono={i === 0 && chips.length > 1 ? 'dias' : 'paradas'} separador={i > 0} />)}
           </span>
         </button>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', marginLeft: 'auto', paddingBottom: ancho === '100%' ? 0 : 6 }}>
         {iconoDeLogros && onLogros && (
           <button type="button" onClick={onLogros} disabled={editando} data-logros-del-viaje={viaje.id} data-logros-del-viaje-icono={iconoDeLogros.tipo === 'medalla' ? iconoDeLogros.grado : 'copa'} className="zona-toque" aria-label={`Resumen del viaje a ${viaje.destino}`} title="Resumen del viaje" style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', border: 'none', padding: 0, background: '#F3E6C8', color: '#6E5018', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: editando ? 0.45 : 1, marginRight: -2 }}>
             {iconoDeLogros.tipo === 'medalla' && iconoDeLogros.sello && iconoDeLogros.grado ? (
@@ -131,12 +197,8 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
             )}
           </button>
         )}
-        <button type="button" onClick={onRecuerdos} disabled={editando} data-recuerdos-del-viaje={viaje.id} className="zona-toque" aria-label="Recuerdos del viaje" title="Recuerdos del viaje" style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', border: 'none', padding: 0, background: '#F3E6C8', color: '#6E5018', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', opacity: editando ? 0.45 : 1 }}>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="7" y="3.5" width="13.5" height="13.5" rx="3" />
-            <path d="M4 7.5v10A3.5 3.5 0 0 0 7.5 21h10M7 14l3.5-3.5L14 14l2-2 4.5 4.5M16 8.2h.01" />
-          </svg>
-        </button>
+        <AlbumDelViaje id={viaje.id} destino={viaje.destino} cuenta={fotosCuenta} urls={fotosUrls} onAbrir={onRecuerdos} editando={editando} />
+        </span>
       </div>
       {/* (V97f, Eric) El crédito de la foto del destino (las de Unsplash piden citar a su autor) ya NO va sobre la foto: línea pequeña y discreta DEBAJO, dentro de la tarjeta, sin pisar la etiqueta, la cámara ni el nombre. */}
       {portada.credito && !portada.cargando && (!portada.url || estadoFoto === 'lista') && (

@@ -171,7 +171,7 @@ try {
   const t0 = await tarjeta()
   debe(t0 && t0.origen === 'destino' && /\/fotos\/roma\/dia_coliseo_p\.jpg/.test(t0.src ?? ''), 'portada', `un viaje a Roma enseña por defecto la foto de Roma (${t0?.src})`)
   debe(/David Libeert/.test(t0?.credito ?? ''), 'portada', `la foto del destino lleva su crédito (${t0?.credito})`)
-  debe(t0?.boton === true, 'portada', 'la tarjeta tiene [Cambiar portada]')
+  debe(t0?.boton !== true, 'portada', '(V113l) la tarjeta ya NO lleva la camarita fuera de Editar (la cámara de la portada vive en Editar)')
   await E(`document.querySelector('[data-mis-viajes]').scrollIntoView({ block: 'start' }); true`)
   await esp(700)
   await cap('04_mis_viajes_portada_destino')
@@ -182,7 +182,7 @@ try {
     { id: 'f1', tripId: ${JSON.stringify(tripId)}, dayId: 'd1', dayNumber: 1, stopName: 'Coliseo', storagePath: 'u/f1.jpg', width: 1600, height: 1000, bytes: 1, createdAt: '2026-01-10T10:00:00Z', url: '/fotos/roma/dia_basilica_san_pedro_p.jpg', urlMin: '' },
     { id: 'f3', tripId: ${JSON.stringify(tripId)}, dayId: 'd3', dayNumber: 3, stopName: 'Panteón', storagePath: 'u/f3.jpg', width: 1600, height: 1000, bytes: 1, createdAt: '2026-01-12T10:00:00Z', url: '/fotos/roma/dia_ara_pacis_p.jpg', urlMin: '' },
   ] }; true`)
-  await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
+  await E(`(() => { if (!document.querySelector('[data-cambiar-portada]')) document.querySelector('[data-editar-viajes]')?.click(); return true })()`) /* (V113l) la cámara de la portada vive en Editar */; await esp(1200); await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
   await esp(800)
   const hoja1 = await E(`(() => { const h = document.querySelector('[data-hoja="cambiar-portada"]'); return h ? { opciones: ['[data-portada-viaje-fotos]', '[data-portada-galeria]', '[data-portada-destino]'].map((s) => Boolean(h.querySelector(s))) } : null })()`)
   debe(hoja1 && hoja1.opciones.every(Boolean), 'portada', 'la hoja «Cambiar portada» tiene las tres cosas: una foto de tu viaje, una de mi galería y volver a la del destino')
@@ -203,18 +203,18 @@ try {
   await cap('05_mis_viajes_portada_viajero')
 
   // 2.8 Una de la galería.
-  await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
+  await E(`(() => { if (!document.querySelector('[data-cambiar-portada]')) document.querySelector('[data-editar-viajes]')?.click(); return true })()`) /* (V113l) la cámara de la portada vive en Editar */; await esp(1200); await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
   await esp(600)
   const doc = await app.cdp('DOM.getDocument', { depth: 1 })
   const nodo = await app.cdp('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '[data-hoja="cambiar-portada"] input[type="file"]' })
   await app.cdp('DOM.setFileInputFiles', { nodeId: nodo.result.nodeId, files: [path.resolve('public/fotos/roma/dia_coliseo_p.jpg')] })
-  await esp(2500)
+  await esp(12000)
   const t2 = await tarjeta()
   debe(t2.origen === 'galeria' && /^data:image\/jpeg/.test(t2.src ?? '' ) === false /* el src se recorta a 80 */ ? true : t2.origen === 'galeria', 'portada', `una foto de la galería también vale (${t2.origen})`)
   const g = await E(`JSON.parse(localStorage.getItem('trazo:portadas') || '{}')[${JSON.stringify(tripId)}]`)
   debe(g?.f === 'galeria' && (g.data || g.ruta), 'portada', 'la de la galería queda guardada')
   // Volver a la del destino.
-  await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
+  await E(`(() => { if (!document.querySelector('[data-cambiar-portada]')) document.querySelector('[data-editar-viajes]')?.click(); return true })()`) /* (V113l) la cámara de la portada vive en Editar */; await esp(1200); await E(`document.querySelector('[data-cambiar-portada]').click(); true`)
   await esp(600)
   await E(`document.querySelector('[data-portada-destino]').click(); true`)
   await esp(800)

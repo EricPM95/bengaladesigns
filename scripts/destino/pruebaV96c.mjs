@@ -33,7 +33,7 @@ if (va('codigo')) {
   const mas = sinComentarios(leer('src/components/primeraVez/BotonMas.tsx'))
   const sheet = sinComentarios(leer('src/components/layout/PerfilSheet.tsx'))
   debe(!/data-franja-mas/.test(mas) && /absolute/.test(mas) && /data-anadir-viaje/.test(mas), 'mas-flota', 'el [+] ya no lleva franja: flota (position absolute)')
-  debe(/pb-\[1[0-9]{2}px\]/.test(sheet) && !/overflow-y-auto pb-6\b/.test(sheet), 'hueco-al-final', 'el Perfil deja un hueco al final (≥ 100 px) para que el [+] no tape lo último')
+  debe(/pb-\[(1[0-9]{2}px|calc\(var\(--alto-menu\)\+1[0-9]{2}px\))\]/.test(sheet) && !/overflow-y-auto pb-6\b/.test(sheet), 'hueco-al-final', 'el Perfil deja un hueco al final (≥ 100 px) para que el [+] no tape lo último')
 
   const vit = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
   // (V99, cambia la V96c a propósito) El título y su flecha abren «Mi vitrina»; sigue sin contar logros.

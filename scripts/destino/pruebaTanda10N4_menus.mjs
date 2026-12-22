@@ -285,6 +285,8 @@ const LEER_HOJA = (datos) => `(() => {
     const perfil = await ev("(() => { const b = document.querySelector('[aria-label*=\"erfil\"], [data-boton-perfil]'); if (!b) return false; b.click(); return true })()")
     if (perfil) {
       await a.esp(4000)
+      await ev("(() => { document.querySelector('[data-editar-viajes]')?.click(); return true })()") // (V113l) la cámara de la portada vive en Editar
+      await a.esp(500)
       if (await ev("Boolean(document.querySelector('[data-cambiar-portada]'))")) {
         await clic('[data-cambiar-portada]')
         await a.esp(900)

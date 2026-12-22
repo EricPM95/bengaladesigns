@@ -37,12 +37,12 @@ const MedallaSiete = lazy(() => import('./MedallaSiete').then((m) => ({ default:
  * (V99) Los niveles que se dibujan distinto de lo que da su número. «El mundo es tu casa» (30 países, nivel 9): en «Medalla Destino» las etapas 8 y 9 son idénticas, así que lleva el dibujo de la medalla
  * tornasolada de los 384.400 km, con el globo. COPIADO aquí a propósito (no enlazado a `etapaDeMeta`): las medallas de «La vuelta al mundo» no son definitivas y esta no debe cambiar con ellas.
  */
-const MEDALLA_PROPIA: Record<string, Record<number, { stage: number; metal: 'lila' }>> = {
-  paises: { 9: { stage: 10, metal: 'lila' } },
-}
+// (V113l) Países ya no lleva medalla propia: sus 9 escalones son las etapas 1 a 9 del Dashboard (25 y 30 países, diamante los dos).
+const MEDALLA_PROPIA: Record<string, Record<number, { stage: number; metal: 'lila' }>> = {}
 
 const ESCALONADOS: Record<string, { icono: string }> = {
-  paises: { icono: 'globo' },
+  // (V113l) Países lleva la BANDERA del Dashboard de Design; el globo es solo de «La vuelta al mundo».
+  paises: { icono: 'bandera' },
   destinos: { icono: 'pin' },
   capitales: { icono: 'capital' },
   patrimonios: { icono: 'templo' },

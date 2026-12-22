@@ -46,6 +46,8 @@ const BLANCA = [
   // Estampado del pasaporte (lógica y copia local): sus textos son del pasaporte.
   { archivo: /^src\/lib\/(selloEstampado|tripPersistence|viajeEnDirecto|datosDelViajero|eliminarViajeNube)\.ts$/, porque: 'el sello estampado del pasaporte (viaje, copia y nube)' },
   { archivo: /^src\/lib\/logrosDemo_mundo\.ts$/, porque: 'datos de demo del pasaporte' },
+  // (V113l, Eric) Excepción aprobada: el escalón 1 de Países se llama «Primer sello» (como en el Dashboard de Design); en los datos y en las demos.
+  { archivo: /^(data\/logros\/viajero\.json|src\/lib\/logrosDemo_ganados_datos\.json|src\/components\/logros\/momentos\/(demoMomentos\.ts|PrimerDia\.tsx))$/, frase: /^Primer sello$/, porque: '(V113l) «Primer sello»: el escalón 1 de Países, nombre aprobado por Eric' },
 ]
 
 const hayLaPalabra = (t) => /\bsellos?\b/i.test(t)
@@ -189,7 +191,8 @@ const pantallas = leer('src/components/logros/momentos/pantallas.tsx')
 debe(/Tu medalla \$\{n\.de\}, \$\{grado\}/.test(pantallas) && /Tu medalla \$\{n\.de\} · \$\{grado\}/.test(pantallas), 'medalla', 'la animación dice «Tu medalla {de Roma}, {grado}» y «Tu medalla {de Roma} · {grado}»')
 const viajero = JSON.parse(leer('data/logros/viajero.json'))
 const textosViajero = JSON.stringify(viajero)
-debe(/Primera medalla/.test(textosViajero) && !/Primer sello/.test(textosViajero), 'medalla', 'viajero.json: «Primera medalla»')
+// (V113l, Eric) EXCEPCIÓN aprobada: el primer escalón de Países se llama «Primer sello» (como en el Dashboard de Design).
+debe(/Primer sello/.test(textosViajero) && !/Primera medalla/.test(textosViajero), 'medalla', 'viajero.json: «Primer sello» (excepción aprobada por Eric, V113l: el primer escalón de Países)')
 debe(/Consigue una medalla de diamante/.test(textosViajero) && /Consigue la medalla de oro en 3 ciudades/.test(textosViajero) && /Consigue la medalla de diamante en 3 ciudades/.test(textosViajero), 'medalla', 'viajero.json: las tres descripciones de «Consigue … medalla …»')
 const disena = leer('src/components/pase/lista/disenoLista.ts')
 debe(/Las medallas de Roma y del Vaticano/.test(disena) && /Consigue la medalla de cada destino que visitas/.test(disena), 'medalla', 'disenoLista.ts: «Las medallas de Roma y del Vaticano» y «Consigue la medalla de cada destino que visitas»')

@@ -21,8 +21,8 @@ if (toca('viajes')) {
   const cuerpo = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
   debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '60%'/.test(cuerpo), 'ancho', 'un viaje = 100 %, varios = 60 %')
   debe(/height: 150/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', 'portada 150, cámara 38, destino 34 px serif')
-  debe(/data-recuerdos-del-viaje/.test(t) && /width: 38, height: 38/.test(t), 'boton', '(V12) el botón redondo de recuerdos de 38 px en vez de la flecha')
-  debe(/500 14px 'Geist'/.test(t) && /rgba\(28,34,48,\.62\)/.test(t), 'chips', '(V12) «5 días · 49 paradas» en una línea de 14 px')
+  debe(/data-recuerdos-del-viaje/.test(t) && /AlbumDelViaje/.test(t), 'boton', '(V113l) el álbum del viaje (antes, el botón redondo de recuerdos de 38 px) en vez de la flecha')
+  debe(/ChipDeViaje/.test(t) && /Instrument Serif/.test(t), 'chips', '(V113l) «5 días · 49 paradas» con la forma de Design (número grande + unidad pequeña)')
   debe(/En \$\{n\} días/.test(t), 'chips', '«En N días» en la etiqueta')
 }
 

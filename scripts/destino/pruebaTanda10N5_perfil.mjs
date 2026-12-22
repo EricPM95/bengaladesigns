@@ -141,7 +141,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === 210), 'viajes', `4 tarjetas de 210 de ancho (10N8: con varios viajes, el 60 %) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
     debe(o.tarjetas[0]?.etiqueta === 'En curso' && /^(En \d+ días|Mañana|Hoy|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && o.tarjetas[2]?.etiqueta == null, 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)
     debe(o.tarjetas[0]?.x === 20 && o.tarjetas[1]?.x < 390 && o.tarjetas[1]?.x > 210, 'viajes', 'la siguiente tarjeta asoma por la derecha')
-    debe(o.tarjetas.every((t) => /^(\d+ – \d+ \w+ \d{4}|[^·]+)$/.test(t.fechas) && /paradas?/.test(t.boton ?? '') && t.camara === ''), 'viajes', `cada tarjeta: fechas y días («${o.tarjetas[0]?.fechas}»), la fila de abajo con las paradas (V8) y la cámara sin texto`)
+    debe(o.tarjetas.every((t) => /^(\d+ – \d+ \w+ \d{4}|[^·]+)$/.test(t.fechas) && /paradas?/.test(t.boton ?? '') && t.camara === undefined), 'viajes', `cada tarjeta: fechas y días («${o.tarjetas[0]?.fechas}»), la fila de abajo con las paradas (V8) y (V113l) sin camarita fuera de Editar`)
     debe(o.ver === 'Ver todos (4)', 'viajes', `«${o.ver}»`)
     debe(/^Antes de la app \| \d+ países?$/.test(o.antes ?? ''), 'viajes', `«Antes de la app» como una tarjeta más, al final (${o.antes})`)
     debe(!/Sin fotos/.test(o.texto), 'viajes', 'fuera la pastilla «Sin fotos»')

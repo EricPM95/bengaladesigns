@@ -32,6 +32,7 @@ import { ponerTituloYa, useGanados, useTituloElegido } from '../todos/api'
 import { trasGuardar } from '../../../../lib/avisoDeFallo'
 import { TarjetaVueltaAlMundo } from './TarjetasDelPerfil'
 import { useLaVuelta } from '../../../../lib/vueltaAlMundo'
+import { useUltimasFotos } from '../../../../lib/useNumeroFotos'
 import { TarjetaDeViaje, type EtiquetaDeViaje } from './TarjetaDeViaje'
 import { ListaDeViajes } from './ListaDeViajes'
 import { iconoDeLogrosDeViaje } from '../../../../lib/medallaDelViaje'
@@ -161,6 +162,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   const antes = conLogros ? (perfil?.previos.paises ?? 0) : 0
   // (Tanda 10N8 §1) Con una sola tarjeta, a todo el ancho; con más, el 60 % para que se vea la siguiente y se entienda que se desliza.
   const anchoDeTarjeta = enFila.length + (antes > 0 ? 1 : 0) <= 1 ? '100%' : '60%'
+  // (V113l) Las fotos redondas del álbum de cada tarjeta (hasta 3 por viaje, solo de los que tienen fotos; consultas comentadas en `ultimasFotosDeViajes`).
+  const ultimasFotos = useUltimasFotos(useMemo(() => viajes.map((v) => v.id), [viajes]), fotos)
   const eliminar = (viaje: ResumenViaje) => pedirEliminar(viaje, fotos ? (fotos.get(viaje.id) ?? 0) : null)
   const abrirDentro = (viaje: ResumenViaje) => (conLogros ? abrir({ t: 'viaje', tripId: viaje.id }) : onAbrirAlbum(viaje.id))
 
@@ -192,7 +195,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       {(
         <div data-fila-de-viajes data-ancho-tarjeta={anchoDeTarjeta} className="trazo-noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollSnapType: 'x mandatory', scrollPaddingLeft: 20, padding: '14px 20px 6px 20px', scrollbarWidth: 'none' }}>
           {enFila.map(({ viaje, etiqueta }) => (
-            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} />
+            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} fotosCuenta={fotos ? (fotos.get(viaje.id) ?? 0) : null} fotosUrls={ultimasFotos.get(viaje.id) ?? []} />
           ))}
           {antes > 0 && (
             <button type="button" onClick={() => abrir({ t: 'previos' })} data-viajes-de-antes style={{ flex: 'none', width: anchoDeTarjeta, minHeight: 190, scrollSnapAlign: 'start', borderRadius: 26, background: '#F1E8D6', border: '1.5px dashed rgba(28,34,48,.25)', padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, boxSizing: 'border-box', textAlign: 'left', color: '#1C2230', cursor: 'pointer' }}>

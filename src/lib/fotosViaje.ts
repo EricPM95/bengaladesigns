@@ -301,6 +301,7 @@ export function alCambiarFotos(oyente: () => void): () => void {
 }
 function avisarCambio() {
   listasRecientes.clear() // (V36) lo que había en memoria ya no vale
+  ultimasRecientes.clear() // (V113l)
   oyentes.forEach((oyente) => oyente())
 }
 /** Para quien borra fotos por su cuenta (eliminar un viaje, Tanda 10F): que las listas y el contador de «Mis viajes» se vuelvan a contar. */
@@ -388,6 +389,46 @@ export async function contarFotos(tripIds: string[]): Promise<Map<string, number
     return cuentas
   } catch {
     return cuentas
+  }
+}
+
+/** (V113l) Las últimas fotos de cada viaje (las redondas de la tarjeta del Perfil), guardadas 5 minutos en memoria; cualquier cambio de fotos las olvida. */
+const ultimasRecientes = new Map<string, { en: number; urls: string[] }>()
+const VALEN_LAS_ULTIMAS_MS = 5 * 60_000
+
+/**
+ * (V113l, Perfil › Mis viajes › álbum) Las direcciones de las últimas `n` fotos (3 por defecto) de cada viaje, SOLO las copias ligeras (`_min`, unos 40 KB; la grande solo si esa foto no tiene pequeña).
+ * Consulta a Supabase: al abrir el Perfil y cuando cambian las fotos, nunca en bucle ni en segundo plano; una consulta por viaje QUE TIENE fotos (3 filas con 1 columna, menos de 0,5 KB) + firmar 3 rutas
+ * (otro ~1 KB); lo ya firmado se reutiliza (`firmarConCache`) y lo ya pedido se guarda 5 minutos. Las 3 imágenes bajan una vez (el móvil las guarda un año): ~120 KB por viaje la primera vez, 0 después.
+ * Sin Supabase o sin cuenta: vacío.
+ */
+export async function ultimasFotosDeViajes(tripIds: string[], n = 3): Promise<Map<string, string[]>> {
+  const salida = new Map<string, string[]>()
+  // Solo desarrollo (pruebas y capturas, V113l): `window.__ultimasFotosPrueba = { [idDeRuta]: ['url', …] }` pone las fotos redondas sin servidor.
+  const prueba = import.meta.env?.DEV ? (globalThis as { __ultimasFotosPrueba?: Record<string, string[]> }).__ultimasFotosPrueba : undefined
+  if (prueba) return new Map(tripIds.map((id) => [id, (prueba[id] ?? []).slice(0, n)]))
+  if (!supabase || tripIds.length === 0) return salida
+  try {
+    const userId = await bootstrapTraveler().catch(() => null)
+    if (!userId) return salida
+    const pendientes: string[] = []
+    for (const id of tripIds) {
+      const ya = ultimasRecientes.get(id)
+      if (ya && Date.now() - ya.en < VALEN_LAS_ULTIMAS_MS) salida.set(id, ya.urls)
+      else pendientes.push(id)
+    }
+    await Promise.all(pendientes.map(async (id) => {
+      const { data, error } = await supabase!.from('trip_photos').select('storage_path').eq('user_id', userId).in('trip_id', idsDeFotosDelViaje(id).todos).order('created_at', { ascending: false }).limit(n)
+      if (error || !data) return
+      const rutas = (data as { storage_path: string }[]).map((f) => f.storage_path)
+      const firmadas = await firmarFotos(rutas.flatMap((r) => [rutaMiniatura(r), r]))
+      const urls = rutas.map((r) => firmadas.get(rutaMiniatura(r)) || firmadas.get(r) || '').filter(Boolean)
+      ultimasRecientes.set(id, { en: Date.now(), urls })
+      salida.set(id, urls)
+    }))
+    return salida
+  } catch {
+    return salida
   }
 }
 

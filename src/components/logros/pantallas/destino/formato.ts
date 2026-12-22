@@ -59,7 +59,7 @@ export const NOMBRE_DE_FAMILIA: Record<string, string> = {
 
 /** La clave del icono de línea de cada logro (en `IC_ESCALONES` o `IC_UNICOS`, de `iconosDashboard.ts`), para el hueco por conseguir. */
 export const ICONO_DE_LOGRO: Record<string, { escalones?: string; unico?: string }> = {
-  paises: { escalones: 'globo' },
+  paises: { escalones: 'bandera' },
   destinos: { escalones: 'pin' },
   capitales: { escalones: 'capital' },
   patrimonios: { escalones: 'templo' },
