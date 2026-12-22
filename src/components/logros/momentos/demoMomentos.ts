@@ -1,4 +1,5 @@
 import type { Momento } from '../../../lib/logros'
+import { apuntarGemasDeSitio } from './gemasDeSitio'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { datosDePrueba, datosDePruebaViajero, type EstadoLogros, type ResumenLogros } from './api'
 import { filaVacia } from './fila'
@@ -193,7 +194,7 @@ const api = {
    * (V112d) Una parada CON PELÍCULA tal como la manda el servidor (el emblema con su `sitio` y `sitio_nombre`), para ver «Lo que has ganado en…»: 'coliseo' (maravilla, Patrimonio, Viajero fundador y 3 colecciones),
    * 'foro' (2 colecciones), 'panteon' (2 colecciones y la medalla que sube a bronce), 'san_pedro' (una colección que se completa) y 'solo' (el emblema sin gemas). `lz` pone el de Lanzarote (Timanfaya).
    */
-  serieLoGanado: (caso: 'coliseo' | 'foro' | 'panteon' | 'san_pedro' | 'solo' | 'lz' = 'coliseo') => {
+  serieLoGanado: (caso: 'coliseo' | 'foro' | 'panteon' | 'san_pedro' | 'solo' | 'lz' | 'coliseo_gema_antes' | 'lz_gema_antes' = 'coliseo') => {
     ponerDatos(false, 'wow', 's2')
     datosDePrueba.resumen = null
     const e = (id: string, sitio: string, sitio_nombre: string, nombre: string, destino = 'roma') => m({ tipo: 'emblema', cat: 'emblema', clave: `${destino}|emblema|${id}`, id, destino, nombre, linea: '', momento: false, sitio, sitio_nombre, frase: '¡Eh! Aquí hay algo…', en })
@@ -210,6 +211,12 @@ const api = {
       const [em, mar] = MOMENTOS.coliseo()
       const fundador = m({ tipo: 'viajero', cat: 'viajero', clave: '*|viajero:fundador|', logro: 'fundador', escalon: '', destino: 'roma', nombre: 'VIAJERO FUNDADOR', linea: 'Estuviste aquí desde el primer año', en })
       todo = [su('imprescindibles', 'Los imprescindibles de Roma', 1, 8, 'coliseo'), su('cuatro_joyas', 'Las 4 joyas de Roma', 1, 4, 'coliseo'), su('roma_antigua', 'La Roma antigua', 1, 6, 'coliseo'), em, mar, ...MOMENTOS.patrimonio(), fundador]
+    } else if (caso === 'coliseo_gema_antes') {
+      // (V113c §2) La gema llegó ANTES (por [Visto]) y salió en la tarjeta pequeña; la foto con el emblema llega ahora: la ronda NO lleva esa gema, pero «Lo que has ganado en…» la enseña igual.
+      vistos(['imprescindibles', 'Los imprescindibles de Roma', IMP, ['coliseo']], ['cuatro_joyas', 'Las 4 joyas de Roma', JOYAS, ['coliseo']], ['roma_antigua', 'La Roma antigua', ANTIGUA, ['coliseo']])
+      apuntarGemasDeSitio([su('imprescindibles', 'Los imprescindibles de Roma', 1, 8, 'coliseo'), su('cuatro_joyas', 'Las 4 joyas de Roma', 1, 4, 'coliseo'), su('roma_antigua', 'La Roma antigua', 1, 6, 'coliseo')])
+      const [em, mar] = MOMENTOS.coliseo()
+      todo = [em, mar, ...MOMENTOS.patrimonio()]
     } else if (caso === 'foro') {
       vistos(['imprescindibles', 'Los imprescindibles de Roma', IMP, ['coliseo', 'foro_romano_y_palatino']], ['roma_antigua', 'La Roma antigua', ANTIGUA, ['coliseo', 'foro_romano_y_palatino']])
       todo = [su('imprescindibles', 'Los imprescindibles de Roma', 2, 8, 'foro_romano_y_palatino'), su('roma_antigua', 'La Roma antigua', 2, 6, 'foro_romano_y_palatino'), e('foro_romano', 'foro_romano_y_palatino', 'Foro Romano y Palatino', 'Donde empezó todo')]
@@ -223,7 +230,10 @@ const api = {
       todo = [e('foro_romano', 'foro_romano_y_palatino', 'Foro Romano y Palatino', 'Donde empezó todo')]
     } else {
       datosDePrueba.estado = { ...estadoBase(false, 's2'), destino: 'lanzarote', ciudad: 'Lanzarote', colecciones: [col('lz_imprescindibles', 'Los imprescindibles de Lanzarote', ['montanas_del_fuego', 'jameos_del_agua', 'cueva_de_los_verdes', 'mirador_del_rio', 'fundacion_cesar_manrique', 'el_golfo_y_el_charco_de_los_clicos', 'la_geria_y_sus_bodegas'], ['montanas_del_fuego']), col('tierra_de_fuego', 'Tierra de fuego', ['montanas_del_fuego', 'cueva_de_los_verdes', 'los_hervideros', 'volcan_del_cuervo', 'caldera_blanca', 'las_grietas_montana_blanca', 'ciudad_estratificada_rofera_de_teseguite'], ['montanas_del_fuego'])] }
-      todo = [su('lz_imprescindibles', 'Los imprescindibles de Lanzarote', 1, 7, 'montanas_del_fuego', 'lanzarote'), su('tierra_de_fuego', 'Tierra de fuego', 1, 7, 'montanas_del_fuego', 'lanzarote'), e('timanfaya', 'montanas_del_fuego', 'Montañas del Fuego', 'El calor de la tierra', 'lanzarote')]
+      const gl = [su('lz_imprescindibles', 'Los imprescindibles de Lanzarote', 1, 7, 'montanas_del_fuego', 'lanzarote'), su('tierra_de_fuego', 'Tierra de fuego', 1, 7, 'montanas_del_fuego', 'lanzarote')]
+      const el = e('timanfaya', 'montanas_del_fuego', 'Montañas del Fuego', 'El calor de la tierra', 'lanzarote')
+      if (caso === 'lz_gema_antes') apuntarGemasDeSitio(gl)
+      todo = caso === 'lz_gema_antes' ? [el] : [...gl, el]
     }
     useLogrosStore.getState().recibir({ ok: true, nuevos: todo })
     return todo.length

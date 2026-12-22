@@ -92,6 +92,8 @@ export const PAGINAS_DEL_LIBRO: PaginaDelLibro[] = ${JSON.stringify(paginas, nul
 // (V112b, Eric) Dos textos que tienen que ser verdad en la app (el dibujo de Design dice otra cosa): la lluvia de HOY (página 4) y «Atracciones» de «Cerca de ti» (no existe en HOY). Se aplican siempre que se regenera.
 const retocada = salida
   .replace('"linea": "Sitios cerca que sí van bien con ese tiempo."', '"linea": "Si llueve, te propone un plan para el día."')
+  // (V113c §4, Eric) La misma frase también en el dibujo de esa página (antes: «TE PROPONEMOS · BAJO TECHO»).
+  .replace("font:700 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#8E6820\\\">TE PROPONEMOS · BAJO TECHO</span>", "font:700 11px 'Geist',system-ui,sans-serif;color:#8E6820\\\">Si llueve, te propone un plan para el día.</span>")
   .replace(/,\r?\n   \{\r?\n    "icono": "[^\r\n]*",\r?\n    "titulo": "Atracciones",\r?\n    "linea": "Lo que tienes al lado para ver\."\r?\n   \}/, '')
 fs.writeFileSync('src/components/pase/libro/paginasDelLibro.ts', retocada)
 fs.mkdirSync('public/pase/libro', { recursive: true })

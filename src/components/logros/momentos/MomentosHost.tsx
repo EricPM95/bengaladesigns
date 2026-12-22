@@ -191,7 +191,9 @@ function Encendido() {
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
   // (V112a §1) «Tu primer día» va el ÚLTIMO: espera a que se cierre la tarjeta de las fiestas (Navidad…).
-  const tocaPrimerDia = useTurno('primerDia', primerDia && Boolean(idDeLaRutaAbierta) && !(rutaParaLogros && seasonCardPending(rutaParaLogros)))
+  // (V113c §4, Eric) Si coinciden «Tu primer día» y la pregunta de las 12:00 («Te queda medio día…»), PRIMERO la pregunta y después «Tu primer día» (que espera mientras la pregunta siga en pantalla).
+  const hayPregunta = useLogrosStore((s) => Boolean(s.pregunta))
+  const tocaPrimerDia = useTurno('primerDia', primerDia && Boolean(idDeLaRutaAbierta) && !hayPregunta && !(rutaParaLogros && seasonCardPending(rutaParaLogros)))
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
   const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)

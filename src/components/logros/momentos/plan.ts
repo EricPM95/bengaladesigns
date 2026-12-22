@@ -1,5 +1,6 @@
 import type { Momento } from '../../../lib/logros'
 import ajustes from '../../../../data/logros/ajustes.json'
+import { claveDeGema, gemasApuntadasDe } from './gemasDeSitio'
 import { animacionDe } from '../../../lib/sonidos/animacionDe'
 import { VUELTA_COMPLETA_KM } from '../../../../shared/logros/kilometros.js'
 
@@ -68,6 +69,11 @@ export function resumenesDeSitio(momentos: Momento[]): Pantalla[] {
   return emblemas.map((e, k) => {
     const nombre = String(e.sitio_nombre ?? e.lugar ?? '')
     const suyos = resto.filter((m) => dueno(m) === k)
+    // (V113c §2) Las gemas de este sitio que ya salieron abajo (por [Visto], antes de la foto) también salen aquí: «Lo que has ganado en…» enseña TODO lo ganado en el sitio.
+    if (typeof e.sitio === 'string') {
+      const yaEstan = new Set(suyos.filter((m) => m.tipo === 'suma').map(claveDeGema))
+      for (const g of gemasApuntadasDe([e.sitio])) if (!yaEstan.has(claveDeGema(g))) suyos.push(g)
+    }
     return { id: `resumen_sitio:${String(e.sitio ?? e.sitio_unico ?? e.id)}`, tipo: 'resumen_sitio' as const, momentos: [e, ...suyos].map((m) => ({ ...m, sitio_nombre: nombre })) }
   })
 }

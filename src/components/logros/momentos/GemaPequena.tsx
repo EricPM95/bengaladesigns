@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Momento } from '../../../lib/logros'
 import { displayStopName } from '../../../lib/format'
 import { TarjetaDeAbajo, useIrseSola, useTurnoDeTarjeta } from '../../ui/TarjetaDeAbajo'
@@ -6,6 +6,7 @@ import type { EstadoLogros } from './api'
 import { InsigniaEncendiendo, sitiosVistos, unaPorColeccion } from './pantallas'
 import { RETRASO_DEL_PEDAZO, TIEMPOS_DE_PEDAZO } from '../../../lib/sonidos/tiempos'
 import { Trazo } from '../visto/trazos'
+import { apuntarGemasDeSitio } from './gemasDeSitio'
 
 /**
  * (V112c §2, Design «Menos pantallas en HOY» A, A2, A3 y la captura 08) LA GEMA EN PEQUEÑO. En una parada SIN emblema oculto, la gema nueva sale en esta tarjeta de abajo (`TarjetaDeAbajo`) en vez de la pantalla grande.
@@ -62,6 +63,7 @@ export const duracionDeLaGemaPequena = (colecciones: number): number => (colecci
 
 export function GemaPequena({ momentos, estado, visto, onDeshacer, onAbrir, onFin }: { momentos: Momento[]; estado: EstadoLogros | null; /** El nombre de la parada: con él sale «Has visto X · Deshacer» dentro de la tarjeta. */ visto?: string; onDeshacer?: () => void; onAbrir: () => void; onFin: () => void }): ReactNode {
   const filas = useMemo(() => filasDeGemas(momentos, estado), [momentos, estado])
+  useEffect(() => apuntarGemasDeSitio(momentos), [momentos])
   const { titulo, sub } = textosDeGema(filas)
   const [linea1, linea2] = sub.split('|')
   const dos = filas.slice(0, 2)
