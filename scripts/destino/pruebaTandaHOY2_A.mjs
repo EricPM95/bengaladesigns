@@ -402,7 +402,7 @@ await sec(async () => {
   debe(await hay(g, '[data-hoy-sin-pase]'), 'sin_pase', 'sin pase, durante el viaje: `HoySinPase`')
   debe(!(await hay(g, '[data-hoy-siguiente]')) && !(await hay(g, '[data-cerca-de-ti]')) && !(await hay(g, '[data-candado]')), 'sin_pase', 'sin pase NO sale HOY con candados (la Completa 10): ni tarjeta de parada ni «Cerca de ti» con candados')
   const puntos = await a_(g, "Array.from(document.querySelectorAll('[data-hoy-sin-pase-punto]')).map((e) => e.getAttribute('data-hoy-sin-pase-punto'))")
-  const esperados = ['Tu día, paso a paso', 'Cambiar plan', 'Los avisos del tiempo', 'Cerca de ti', 'La cámara y los logros', 'Las historias, para escuchar', 'Tus entradas, sin internet', 'Avisos en el móvil bloqueado']
+  const esperados = ['Tu día, sin pensar en nada', 'Cambiar plan', 'Que el tiempo no te pare', 'Cerca de ti', 'Guarda tus recuerdos', 'Gana recompensas en cada sitio', 'Rellena tu pasaporte', 'Cada sitio te cuenta su historia', 'Tus entradas, siempre a mano', 'Llega a tiempo sin mirar el móvil']
   debe(JSON.stringify(puntos) === JSON.stringify(esperados), 'sin_pase', `la lista nueva de lo que trae HOY (${puntos.join(' | ')})`)
   const textoSin = (await txt(g, '[data-hoy-sin-pase]')) ?? ''
   debe(/«Ya estás aquí»/.test(textoSin) && /sin mover nada sin tu permiso/i.test(textoSin) && /Ver el Pase Roma/.test(textoSin) && !/Tu siguiente parada, en grande/.test(textoSin), 'sin_pase', 'los textos nuevos y la invitación al pase')

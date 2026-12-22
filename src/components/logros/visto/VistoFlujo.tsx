@@ -18,6 +18,7 @@ import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
+import { nombreDelPase } from '../../../lib/nombrePase'
 import { hayExclusivosPorGanar } from '../../../lib/exclusivosDelViaje'
 import { faltaDe, gemasParaLaTarjeta, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
 import { GemaPequena, duracionDeLaGemaPequena, filasDeGemas, momentosEnGrande } from '../momentos/GemaPequena'
@@ -368,6 +369,7 @@ interface Pendiente {
   stop_id?: string | null
   nombre?: string | null
   foto_dentro?: string | null
+  fecha?: string | null
   falta: string[]
 }
 
@@ -388,7 +390,7 @@ export async function refrescarPendientes(tripId: string): Promise<Pendiente[]> 
  * V8: «Lo de ayer también cuenta», una vez por día y viaje (o `forzar`). Solo si hay paradas de días anteriores sin su pedazo o su emblema.
  * (V84) Ya NO sale cada mañana (eso lo hace la hoja H6 de HOY, «Ayer tenías N sitios sin marcar»): solo en su caso de verdad, al empezar el día de prueba o al comprar el pase, si ya había paradas en la ruta; y nunca el mismo día que H6.
  */
-export async function mostrarLoDeAyer(tripId: string, forzar = false): Promise<boolean> {
+export async function mostrarLoDeAyer(tripId: string, forzar = false, motivo: 'prueba' | 'pase' = 'prueba'): Promise<boolean> {
   const route = useRouteStore.getState().route
   const f = fechasDelViaje(route)
   const hoy = hoyLocal()
@@ -398,11 +400,11 @@ export async function mostrarLoDeAyer(tripId: string, forzar = false): Promise<b
   if (!forzar && leerMarca(marca)) return false
   if (!forzar && route && yaDicho(route.id, hoy, CLAVE_HOJA_DE_AYER)) return false
   const lista = await refrescarPendientes(tripId)
-  const paradas: ParadaDeAyer[] = lista.filter((x) => x.stop_id).map((x) => ({ stopId: x.stop_id as string, nombre: x.nombre ?? '', fotoDentro: x.foto_dentro ?? null }))
+  const paradas: ParadaDeAyer[] = lista.filter((x) => x.stop_id).map((x) => ({ stopId: x.stop_id as string, nombre: x.nombre ?? '', fotoDentro: x.foto_dentro ?? null, fecha: x.fecha ?? null }))
   if (paradas.length === 0) return false
   ponerMarca(marca, '1')
   if (route) marcarDicho(route.id, hoy, CLAVE_LO_DE_AYER)
-  useVistoStore.getState().poner({ paradasAyer: paradas, ayer: true })
+  useVistoStore.getState().poner({ paradasAyer: paradas, ayer: true, ayerMotivo: motivo })
   return true
 }
 
@@ -457,7 +459,7 @@ export function VistoFlujo({ tripId }: { tripId: string | null }) {
   const pase = usePasePintableEnHoy()
   const paseAntes = useRef(pase)
   useEffect(() => {
-    if (paseAntes.current === 'sin' && pase === 'con' && tripId) void mostrarLoDeAyer(tripId)
+    if (paseAntes.current === 'sin' && pase === 'con' && tripId) void mostrarLoDeAyer(tripId, false, 'pase')
     paseAntes.current = pase
   }, [pase, tripId])
 
@@ -575,6 +577,9 @@ export function VistoFlujo({ tripId }: { tripId: string | null }) {
       {s.ayer && (
         <HojaLoDeAyer
           paradas={s.paradasAyer}
+          motivo={s.ayerMotivo}
+          pase={nombreDelPase(route?.destination)}
+          route={route}
           plazo={textoDelPlazo(route)}
           texto={textoDeLoDeAyer(faseDeReclamo(route), s.paradasAyer.map((p) => displayStopName(p.nombre)), s.paradasAyer.length)}
           onReclamar={() => {

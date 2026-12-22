@@ -87,7 +87,9 @@ interface VistoState {
   galeria: (DestinoDeFoto & { error: string | null; subiendo: boolean }) | null
   ayer: boolean
   /** Las paradas de «Lo de ayer también cuenta» (V8). */
-  paradasAyer: { stopId: string; nombre: string; fotoDentro?: string | null }[]
+  paradasAyer: { stopId: string; nombre: string; fotoDentro?: string | null; fecha?: string | null }[]
+  /** (V113s) Por qué sale «Lo de ayer también cuenta»: al empezar el día de prueba o al comprar el pase a mitad de viaje. */
+  ayerMotivo: 'prueba' | 'pase'
   /** Lo que el servidor dice que falta por parada (días anteriores y después del viaje): alimenta V6. */
   servidor: Record<string, PendienteLocal>
   /** Un mensaje corto de una foto guardada («Foto guardada»). */
@@ -117,6 +119,7 @@ export const useVistoStore = create<VistoState>((set) => ({
   galeria: null,
   ayer: false,
   paradasAyer: [],
+  ayerMotivo: 'prueba',
   servidor: {},
   nota: null,
   pendientes: typeof window === 'undefined' ? {} : leer(),

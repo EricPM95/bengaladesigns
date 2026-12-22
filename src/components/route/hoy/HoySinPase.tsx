@@ -12,7 +12,7 @@ import { Icono } from '../../ui/Icono'
 import { CABECERA_DE_HOY, CAJA_PRUEBA_SIN_USAR, CAJA_PRUEBA_USADA } from '../../pase/lista/disenoLista'
 import { tarjetasDeHoy2 } from '../../pase/lista/tarjetasDeHoy2'
 import { CabeceraHoy, HoyAntesV2, ojoDeViaje } from './v2/HoyAntesV2'
-import { AdelantoDelDia1, BarraFijaDeAbajo, FondoDeNoche, useQueNoSeCorte } from './v2/AntesDelViaje'
+import { AdelantoDelDia1, BarraFijaDeAbajo, FondoDeNoche, IconoRegalo, useQueNoSeCorte } from './v2/AntesDelViaje'
 import type { EstadoPase } from '../../../lib/paseEstado'
 
 /** El estado de quien no ha comprado el pase: cobro puesto, sin pase (HOY antes del viaje enseña el candado «Pase Roma» y [Ver el Pase Roma]). */
@@ -56,6 +56,8 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
   // (V113h) Desde 3 días antes, con la prueba sin usar: la tarjeta dorada con el día REAL de la prueba (no el texto largo de antes).
   const pruebaDeAntes = antes && (fila.tipo === 'prueba_primer_dia' || fila.tipo === 'prueba_otro_dia')
   const diaDeLaPrueba = (pase.prueba?.fecha ?? '').slice(0, 10)
+  // (V113s) Cuántos días faltan para el de prueba (no para el viaje: puede ser el día 2).
+  const faltaParaLaPrueba = diaDeLaPrueba ? Math.max(1, diasEntre(hoyIso, diaDeLaPrueba)) : 0
   const avisoDePrueba = fila.texto && fila.tipo !== 'viaje_terminado' && fila.tipo !== 'hoy_es_prueba' && !pruebaDeAntes ? fila.texto : null
   // Antes del viaje con la prueba sin usar: solo la tarjeta dorada (y solo desde 3 días antes); con la prueba ya usada o durante el viaje, la caja de siempre.
   const verCaja = !(antes && !usada)
@@ -90,6 +92,22 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
           <div data-hoy-viaje-terminado style={caja2}>
             <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>Tu viaje ha terminado</span>
             <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.78)' }}>{`La próxima vez, con el Pase ${destino}, te acompañamos todo el viaje.`}</span>
+          </div>
+        ) : pruebaDeAntes && diaDeLaPrueba ? (
+          // (V113s, Design «HOY antes del viaje, con el día de prueba») ARRIBA del todo el regalo, en vez de «Tu modo HOY se activa dentro de N días con el Pase …» (que da a entender que hay que pagar). Día y «dentro de N días» reales (`elegirDiaDePrueba`, V113j).
+          <div data-hoy-regalo-arriba data-hoy-cuenta-atras={faltan} data-hoy-aviso-prueba={fila.tipo} data-hoy-caja-prueba="sin_usar" style={{ borderRadius: 24, background: 'linear-gradient(135deg,#FFF6DC,#F1DC9C 55%,#E3C27A)', boxShadow: '0 14px 24px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
+            <span style={{ width: 56, height: 56, flex: 'none', borderRadius: '50%', background: '#1C2230', color: '#F3D88F', boxShadow: '0 0 0 3px rgba(255,255,255,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <IconoRegalo size={26} />
+            </span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
+              <span style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6E4A12' }}>TU DÍA DE PRUEBA</span>
+              <span style={{ font: "400 22px/1.08 'Instrument Serif',serif", color: '#3E2A0C' }}>
+                El {diaYNumero(diaDeLaPrueba)}, <b style={{ color: '#8E1E42', fontWeight: 400 }}>HOY</b> completo y gratis
+              </span>
+              <span data-hoy-regalo-dentro style={{ font: "500 11.5px/1.35 'Geist',system-ui,sans-serif", color: '#5A4216' }}>
+                {faltaParaLaPrueba === 1 ? 'Mañana' : `Dentro de ${faltaParaLaPrueba} días`} · no tienes que hacer nada, solo entrar a la pestaña <b style={{ color: '#8E1E42' }}>HOY</b>
+              </span>
+            </span>
           </div>
         ) : antes ? (
           <div data-hoy-cuenta-atras={faltan} style={pastilla}>
@@ -126,7 +144,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
         </span>
         <span style={{ width: 110, height: 1, marginTop: 4, background: 'linear-gradient(90deg,transparent,#E9C77A,transparent)' }} />
       </div>
-      {(antes || diaUno) && <AdelantoDelDia1 route={route} startIso={startIso} />}
+      {(antes || diaUno) && <AdelantoDelDia1 route={route} startIso={startIso} esDePrueba={pruebaDeAntes && Boolean(startIso) && diaDeLaPrueba === startIso} />}
       <span data-corte-titulo className="relative flex flex-col items-center" style={{ gap: 6, marginTop: 6 }}>
         <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#E9C77A' }}>
           TODO LO QUE HACE <span style={{ color: '#FFFDF8' }}>HOY</span>
@@ -143,25 +161,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
           </div>
         ))}
       </div>
-      {pruebaDeAntes && diaDeLaPrueba && (
-        <div
-          data-corte-tarjeta
-          data-hoy-aviso-prueba={fila.tipo}
-          data-hoy-caja-prueba="sin_usar"
-          className="relative"
-          style={{ borderRadius: 20, background: 'linear-gradient(135deg,#FFF6DC,#F1DC9C 55%,#E3C27A)', boxShadow: '0 14px 24px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7)', padding: '13px 14px', display: 'flex', alignItems: 'center', gap: 12 }}
-        >
-          <span style={{ width: 38, height: 38, flex: 'none', borderRadius: '50%', background: '#1C2230', color: '#F3D88F', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Icono nombre="hoy" size={18} grosor={1.8} />
-          </span>
-          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6E4A12' }}>TU DÍA DE PRUEBA</span>
-            <span style={{ font: "400 19px/1.1 'Instrument Serif',serif", color: '#3E2A0C' }}>
-              El {diaYNumero(diaDeLaPrueba)}, <b style={{ color: '#8E1E42', fontWeight: 400 }}>HOY</b> completo y gratis
-            </span>
-          </span>
-        </div>
-      )}
+      {/* (V113s) El bloque dorado «Tu día de prueba» de aquí abajo ya no sale: el regalo va arriba del todo. */}
       {verCaja && (
         <div data-hoy-caja-prueba={usada ? 'usada' : 'sin_usar'} className="relative" style={caja2}>
           <span style={{ font: "400 21px/1.12 'Instrument Serif',serif", color: '#F7E8BC' }}>{d(caja.titulo)}</span>

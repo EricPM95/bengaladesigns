@@ -74,7 +74,7 @@ async function parteNavegador(lanza, aMano) {
     let t = await texto('[data-hoy-cuenta-atras]')
     debe(/Tu modo HOY se activa dentro de 12 días con el Pase /.test(t) && t.includes(DEST), `${NOM}-A12-pastilla`, `arriba: «${t}»`)
     debe(await hay('[data-hoy-sin-pase]'), `${NOM}-A12-fondo-noche`, 'la pantalla azul noche está')
-    debe((await ev(`document.querySelectorAll('[data-hoy-sin-pase-punto]').length`)) === 8, `${NOM}-A12-tarjetas`, 'las 8 tarjetas de «Todo lo que hace HOY»')
+    debe((await ev(`document.querySelectorAll('[data-hoy-sin-pase-punto]').length`)) === 10, `${NOM}-A12-tarjetas`, 'las 10 tarjetas de «Todo lo que hace HOY»')
     const adelanto = await ev(`document.querySelectorAll('[data-hoy-adelanto-parada]').length`)
     debe(adelanto >= 1 && adelanto <= 3, `${NOM}-A12-adelanto`, `«Adelanto · Tu día 1» con ${adelanto} paradas reales`)
     const nombresAdelanto = await ev(`Array.from(document.querySelectorAll('[data-hoy-adelanto-parada]')).map((e) => e.textContent).join(' | ')`)
@@ -93,7 +93,7 @@ async function parteNavegador(lanza, aMano) {
     await a.esp(500)
     if (CAPTURAS) await a.captura(`${DIR}/${NOM}_A_12dias_390_abajo.jpg`)
     const visibles = await ev(`(() => { const t = document.querySelector('[data-hoy-barra-abajo]').getBoundingClientRect().top; return [...document.querySelectorAll('[data-hoy-sin-pase-punto]')].filter((c) => c.getBoundingClientRect().bottom <= t + 1 || c.getBoundingClientRect().top >= t - 1).length })()`)
-    debe(visibles === 8, `${NOM}-A12-todas-al-bajar`, `al bajar del todo se ven las 8 tarjetas (${visibles})`)
+    debe(visibles === 10, `${NOM}-A12-todas-al-bajar`, `al bajar del todo se ven las 10 tarjetas (${visibles})`)
     // «Ahora no»: suelta el botón (pasa a ir al final).
     await ev(`(() => { document.querySelector('[data-hoy-ahora-no]')?.click(); return true })()`)
     await a.esp(400)
@@ -102,7 +102,7 @@ async function parteNavegador(lanza, aMano) {
     // ── A · 390 y 360 con el día de prueba, a 3 días ──
     await montar('dia', dias(IDA, -3))
     t = await texto('[data-hoy-cuenta-atras]')
-    debe(/dentro de 3 días con el Pase /.test(t), `${NOM}-A3-pastilla`, `a 3 días: «${t}»`)
+    debe(/Dentro de 3 días · no tienes que hacer nada/.test(t) && !/con el Pase /.test(t) && (await hay("[data-hoy-regalo-arriba]")), `${NOM}-A3-pastilla`, `a 3 días el regalo va ARRIBA (sin «se activa… con el Pase»): «${t}»`)
     const oro = await texto('[data-hoy-aviso-prueba]')
     const diaEsperado = await ev(`(() => { const f = new Date('${IDA}T12:00:00Z'); const sem = new Intl.DateTimeFormat('es', { weekday: 'long', timeZone: 'UTC' }).format(f); return sem + ' ' + f.getUTCDate() })()`)
     debe(oro.includes(`El ${diaEsperado}, HOY completo y gratis`) && oro.includes('TU DÍA DE PRUEBA'), `${NOM}-A3-tarjeta-dorada`, `tarjeta dorada: «${oro}» (esperado «${diaEsperado}»)`)

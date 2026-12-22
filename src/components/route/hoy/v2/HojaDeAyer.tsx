@@ -13,6 +13,8 @@ import type { DayPlan, Route, Stop } from '../../../../lib/types'
 import { useCuenta } from '../../../cuenta/useCuenta'
 import { abrirGaleriaDeReclamo } from '../../../logros/reclamar/Reclamar'
 import { useVistoStore, type ParadaVista } from '../../../logros/visto/vistoStore'
+import { comoTitulo } from '../../../../lib/nombresCortos'
+import { queSeGana, type RecompensaDeAyer } from '../../../../lib/recompensasDeAyer'
 import { BOTON_CLARO, BOTON_ORO } from '../../../ui/botonesOro'
 import { EnlaceDejarlo } from '../piezas'
 import { Titulo } from './CambiarPlan'
@@ -61,7 +63,7 @@ function snapshotVigente(route: Route, day: DayPlan): { sinVer: Stop[]; ganados:
 }
 
 /** Un sitio de la tira: su foto (la del viajero o la de la app), su nombre y, si ya se ha ganado, «Visto: lo has ganado». */
-function SitioDeLaTira({ parada, ciudad, suya, visto, nombre }: { parada: Stop; ciudad: string; suya: string | null; visto: boolean; nombre: string }): ReactNode {
+export function SitioDeLaTira({ parada, ciudad, suya, visto, nombre, recompensa = false }: { parada: Stop; ciudad: string; suya: string | null; visto: boolean; nombre: string; /** (V113s) Marcado, pero le falta la foto: lleva la gema azul noche y «Te falta la foto». */ recompensa?: boolean }): ReactNode {
   // (V86c §2) Si la foto no carga (la del viajero, o la guardada en el viaje), se prueba con la de la app (o la del servidor) y, si tampoco, el degradado de color: nunca un cuadro en blanco.
   const [suyaFalla, setSuyaFalla] = useState(false)
   const [appFalla, setAppFalla] = useState(false)
@@ -69,11 +71,16 @@ function SitioDeLaTira({ parada, ciudad, suya, visto, nombre }: { parada: Stop; 
   const deLaApp = useFotoDeParada(usaSuya ? null : parada, ciudad, null, appFalla)
   const foto = usaSuya ? suya : deLaApp
   return (
-    <span data-sitio-sin-marcar={parada.id} data-sitio-visto={visto ? '1' : undefined} className="flex flex-none flex-col gap-[5px]" style={{ width: 92 }}>
+    <span data-sitio-sin-marcar={recompensa ? undefined : parada.id} data-sitio-recompensa={recompensa ? parada.id : undefined} data-sitio-visto={visto ? '1' : undefined} className="flex flex-none flex-col gap-[5px]" style={{ width: 92 }}>
       <span className="relative block" style={{ width: 92, height: 92 }}>
         <span className="block overflow-hidden" style={{ width: 92, height: 92, borderRadius: 18, border: usaSuya ? '2px solid #D2B67A' : '2px solid #FFFDF8', boxShadow: '0 8px 14px -8px rgba(28,34,48,.55)', boxSizing: 'border-box' }}>
           <ParadaFoto nombre={nombre} photoUrl={foto} vista size={88} marca={false} carga="eager" alFallar={() => (usaSuya ? setSuyaFalla(true) : setAppFalla(true))} />
         </span>
+        {recompensa && (
+          <span aria-hidden="true" className="absolute flex items-center justify-center" style={{ right: 6, top: 6, width: 26, height: 26, borderRadius: '50%', background: '#1C2230', border: '2px solid #FFFDF8' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F3D88F" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h12l3 5-9 11L3 9z" /><path d="M3 9h18M9 4l-2 5 5 11 5-11-2-5" /></svg>
+          </span>
+        )}
         {usaSuya && <span data-tu-foto className="absolute flex items-center" style={{ left: 6, top: 6, height: 18, padding: '0 7px', borderRadius: 999, background: 'rgba(28,34,48,.7)', color: '#F3D88F', font: "700 9.5px 'Geist'" }}>Tu foto</span>}
         {visto && (
           <span className="absolute flex items-center justify-center" style={{ right: 6, bottom: 6, width: 24, height: 24, borderRadius: '50%', background: '#2B7F45', border: '2px solid #FFFDF8' }}>
@@ -83,6 +90,7 @@ function SitioDeLaTira({ parada, ciudad, suya, visto, nombre }: { parada: Stop; 
       </span>
       <span style={{ font: "600 11px/1.2 'Geist'", color: '#1C2230' }}>{nombre}</span>
       {visto && <span style={{ font: "600 9.5px/1.2 'Geist'", color: '#2B7F45' }}>Visto: lo has ganado</span>}
+      {recompensa && <span data-te-falta-la-foto style={{ font: "600 9.5px/1.2 'Geist'", color: '#9A7228' }}>Te falta la foto</span>}
     </span>
   )
 }
@@ -105,7 +113,7 @@ function FilaDeSitio({ parada, ciudad, nombre, suya, alSubir }: { parada: Stop; 
   )
 }
 
-export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto, onCerrar }: { route: Route; day: DayPlan; dateIso: string; enCoche: boolean; ahoraMin: number; /** (V77) El nombre corto del sitio (dato `nombre_corto`); null = va el entero. */ nombreCorto?: (nombre: string) => string | null; onCerrar: (aplicado: boolean) => void }): ReactNode {
+export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto, recompensas = [], onCerrar }: { route: Route; day: DayPlan; dateIso: string; enCoche: boolean; ahoraMin: number; /** (V113s §3) Los sitios de ayer que SÍ marcó y a los que les falta la foto de la gema o el emblema (de `/api/logros/lo-de-ayer`). */ recompensas?: RecompensaDeAyer[]; /** (V77) El nombre corto del sitio (dato `nombre_corto`); null = va el entero. */ nombreCorto?: (nombre: string) => string | null; onCerrar: (aplicado: boolean) => void }): ReactNode {
   const cuenta = useCuenta()
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const { fotos: fotosReales, cargando } = useFotosViaje()
@@ -130,6 +138,10 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
       if (s) s.ganados = n
       return n
     })
+  // (V113s §3) Las recompensas de ayer al abrir la hoja (fijas) y las que ya se ganaron con una foto subida mientras está abierta.
+  const [recompensasDeAyer] = useState<RecompensaDeAyer[]>(() => recompensas)
+  const [yaConFoto, setYaConFoto] = useState<string[]>([])
+  const pendientesR = recompensasDeAyer.filter((r) => !yaConFoto.includes(r.stopId))
   const [listo, setListo] = useState(() => (snapshotVigente(route, day)?.ganados.length ?? 0) > 0)
   const [vista, setVista] = useState<'inicio' | 'lista'>('inicio')
   const galeria = useVistoStore((s) => s.galeria)
@@ -196,6 +208,17 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
       }),
     [sinVer],
   )
+  // (V113s §3) Una foto subida para un sitio de las recompensas: esa recompensa ya está.
+  useEffect(
+    () =>
+      alAnadirFoto((e) => {
+        const n = e.foto.stopName
+        if (!n) return
+        const r = recompensasDeAyer.find((x) => mismoNombre(x.nombre, n) || (day.stops.find((y) => y.id === x.stopId) && mismoNombre(day.stops.find((y) => y.id === x.stopId)!.name, n)))
+        if (r) setYaConFoto((g) => (g.includes(r.stopId) ? g : [...g, r.stopId]))
+      }),
+    [recompensasDeAyer, day],
+  )
   // La cámara de la lista abre la galería de logros (que va por debajo de las hojas de HOY): mientras está abierta, esta hoja se esconde y vuelve al cerrarse.
   useEffect(() => {
     if (escondida && !galeria && !esperandoFotos) setEscondida(false)
@@ -204,10 +227,10 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
   const faltan = sinVer.filter((s) => !ganados.includes(s.id))
   // Sin nada que preguntar (todo ganado con las fotos de ayer): no sale la hoja; lo ganado ya salió por la cola de los momentos y sigue el resumen de ayer.
   useEffect(() => {
-    if (listo && sinVer.length > 0 && faltan.length === 0 && vista === 'inicio') onCerrar(false)
+    if (listo && ((sinVer.length > 0 && faltan.length === 0) || (sinVer.length === 0 && recompensasDeAyer.length > 0)) && pendientesR.length === 0 && vista === 'inicio') onCerrar(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listo, faltan.length])
-  if (!listo || escondida || faltan.length === 0) return null
+  }, [listo, faltan.length, pendientesR.length])
+  if (!listo || escondida || (faltan.length === 0 && pendientesR.length === 0)) return null
 
   const ciudad = route.destination
   const nombreDe = (s: Stop) => nombreCorto?.(s.name) ?? displayStopName(s.name).replace(/\s*\([^)]*\)/g, '').trim()
@@ -216,7 +239,11 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
     return f ? urlParaMostrar(f) || null : null
   }
   const n = faltan.length
-  const titulo = `Ayer tenías ${n} ${n === 1 ? 'sitio' : 'sitios'} sin marcar`
+  const nr = pendientesR.length
+  const sitiosR = pendientesR.map((r) => day.stops.find((x) => x.id === r.stopId)).filter((x): x is Stop => Boolean(x))
+  const ganaR = queSeGana(pendientesR)
+  // (V113s §3) Tres formas, como Design «Lo que te dejaste ayer»: solo sin marcar (la de siempre), solo recompensas y las dos.
+  const titulo = n > 0 && nr > 0 ? 'Lo que te dejaste ayer' : nr > 0 ? `Ayer te dejaste ${nr} ${nr === 1 ? 'recompensa' : 'recompensas'}` : `Ayer tenías ${n} ${n === 1 ? 'sitio' : 'sitios'} sin marcar`
   const parada = (s: Stop): ParadaVista | null => (tripId ? { tripId, dayId: day.id, dayNumber: day.dayNumber, stopId: s.id, nombre: s.name } : null)
 
   if (vista === 'lista') {
@@ -243,34 +270,80 @@ export function HojaDeAyer({ route, day, dateIso, enCoche, ahoraMin, nombreCorto
     return <HojaDeCierre variante="h3" route={route} day={day} dateIso={dateIso} enCoche={enCoche} ahoraMin={ahoraMin} onCerrar={(aplicado) => onCerrar(aplicado)} excluir={ganados} arriba={filas} tituloPropio="¿Cuáles viste?" introPropia={null} />
   }
 
+  const rotulo = (t: string): ReactNode => (
+    <span className="flex items-center gap-2" style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9A7228' }}>
+      {t}
+      <span className="h-px flex-1" style={{ background: 'rgba(154,114,40,.3)' }} />
+    </span>
+  )
+  const tiraDeR = (
+    <div data-tira-de-recompensas className="-mr-[18px] flex gap-2 overflow-x-auto py-1 pr-[18px]" style={{ scrollbarWidth: 'none' }}>
+      {sitiosR.map((s) => (
+        <SitioDeLaTira key={s.id} parada={s} ciudad={ciudad} suya={fotoSuya(s)} visto={false} nombre={comoTitulo(nombreDe(s))} recompensa />
+      ))}
+    </div>
+  )
+  const tiraDeA = (
+    <div data-tira-de-sitios className="-mr-[18px] flex gap-2 overflow-x-auto py-1 pr-[18px]" style={{ scrollbarWidth: 'none' }}>
+      {sinVer.map((s) => (
+        <SitioDeLaTira key={s.id} parada={s} ciudad={ciudad} suya={fotoSuya(s)} visto={ganados.includes(s.id)} nombre={nombreDe(s)} />
+      ))}
+    </div>
+  )
+  const subirFotos = () => {
+    empezoElFlujo.current = false
+    setEscondida(true)
+    setEsperandoFotos(true)
+    abrirGaleriaDeReclamo()
+  }
+  // Una sola recompensa y nada sin marcar: [Subir mi foto] abre la galería de ESE sitio; en los demás casos, el flujo de reclamar de siempre.
+  const subirLaDeUna = () => {
+    const sitio = sitiosR[0]
+    const p = sitio ? parada(sitio) : null
+    if (!sitio || !p) return subirFotos()
+    setEscondida(true)
+    useVistoStore.getState().poner({ galeria: { parada: p, nombreSitio: displayStopName(sitio.name), oculto: false, fotoDentro: pendientesR[0]?.fotoDentro ?? null, error: null, subiendo: false } })
+  }
+  const soloRecompensas = n === 0 && nr > 0
   return (
     <HojaV2 onCerrar={() => onCerrar(false)} etiqueta={titulo} fondo={MARFIL}>
-      <div data-hoja-cierre="h6" className="flex flex-col gap-3">
+      <div data-hoja-cierre="h6" data-h6-forma={n > 0 && nr > 0 ? 'las_dos' : soloRecompensas ? 'recompensas' : 'sin_marcar'} className="flex flex-col gap-3">
         <Titulo texto={titulo} onCerrar={() => onCerrar(false)} />
-        <span data-cierre-intro className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">{nombresParaLaHoja(faltan.map(nombreDe))}</span>
-        <div data-tira-de-sitios className="-mr-[18px] flex gap-2 overflow-x-auto py-1 pr-[18px]" style={{ scrollbarWidth: 'none' }}>
-          {sinVer.map((s) => (
-            <SitioDeLaTira key={s.id} parada={s} ciudad={ciudad} suya={fotoSuya(s)} visto={ganados.includes(s.id)} nombre={nombreDe(s)} />
-          ))}
-        </div>
-        <button
-          type="button"
-          data-cierre-subir
-          onClick={() => {
-            empezoElFlujo.current = false
-            setEscondida(true)
-            setEsperandoFotos(true)
-            abrirGaleriaDeReclamo()
-          }}
-          className="mt-1 flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold"
-          style={BOTON_ORO}
-        >
-          Los vi: subir mis fotos
+        {n > 0 && nr > 0 ? (
+          <>
+            <span data-cierre-intro className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">{`${n} ${n === 1 ? 'sitio sin marcar' : 'sitios sin marcar'} y ${nr} ${nr === 1 ? 'recompensa por ganar' : 'recompensas por ganar'}.`}</span>
+            {rotulo(`SIN MARCAR · ${n}`)}
+            {tiraDeA}
+            {rotulo(`TE FALTA LA FOTO · ${nr}`)}
+            {tiraDeR}
+          </>
+        ) : soloRecompensas ? (
+          <>
+            <span data-cierre-intro className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">
+              <b style={{ color: '#1C2230', fontWeight: 700 }}>{nombresParaLaHoja(sitiosR.map((x) => comoTitulo(nombreDe(x))))}</b>
+              {nr === 1 ? `: sube tu foto y gana ${ganaR.una}.` : `: sube tus fotos y gana ${ganaR.varias}.`}
+            </span>
+            {tiraDeR}
+          </>
+        ) : (
+          <>
+            <span data-cierre-intro className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">{nombresParaLaHoja(faltan.map(nombreDe))}</span>
+            {tiraDeA}
+          </>
+        )}
+        <button type="button" data-cierre-subir onClick={soloRecompensas && nr === 1 ? subirLaDeUna : subirFotos} className="mt-1 flex min-h-[52px] items-center justify-center rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
+          {soloRecompensas ? (nr === 1 ? 'Subir mi foto' : 'Subir mis fotos') : n > 0 && nr > 0 ? 'Subir mis fotos' : 'Los vi: subir mis fotos'}
         </button>
-        <button type="button" data-cierre-no-me-dio-tiempo onClick={() => setVista('lista')} className="flex min-h-12 items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold" style={BOTON_CLARO}>
-          No me dio tiempo
-        </button>
-        <EnlaceDejarlo onClick={() => onCerrar(false)} datos={{ 'data-cierre-dejar': '1' }} />
+        {n > 0 && (
+          <button type="button" data-cierre-no-me-dio-tiempo onClick={() => setVista('lista')} className="flex min-h-12 items-center justify-center rounded-2xl px-3 text-center text-[14.5px] font-bold" style={BOTON_CLARO}>
+            No me dio tiempo
+          </button>
+        )}
+        {soloRecompensas ? (
+          <button type="button" data-cierre-dejar="1" onClick={() => onCerrar(false)} className="min-h-11 self-center px-4 text-[13px] font-semibold text-[#1C2230]/55">Ahora no</button>
+        ) : (
+          <EnlaceDejarlo onClick={() => onCerrar(false)} datos={{ 'data-cierre-dejar': '1' }} />
+        )}
       </div>
     </HojaV2>
   )

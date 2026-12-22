@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { enLista } from '../../../lib/nombresCortos'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { comoTitulo, enLista } from '../../../lib/nombresCortos'
 import { createPortal } from 'react-dom'
 import { displayStopName } from '../../../lib/format'
 import { botonChampan } from '../../../lib/marcaBoton'
@@ -16,6 +16,10 @@ import { sonar } from '../../../lib/sonidos'
 import { tituloDeHoja } from '../../ui/tituloDeHoja'
 import { TarjetaDeAbajo, useIrseSola, useTurnoDeTarjeta } from '../../ui/TarjetaDeAbajo'
 import { CirculoMarmol, ESTILO_CRUZ_NOCHE } from '../../ui/marmol'
+import { HojaV2 } from '../../route/hoy/v2/HojasV2'
+import { SitioDeLaTira } from '../../route/hoy/v2/HojaDeAyer'
+import { diaYNumero } from '../../../lib/diaDePrueba'
+import type { Route, Stop } from '../../../lib/types'
 
 /**
  * LAS PANTALLAS DEL VISTO Y LAS FOTOS (Tanda 8b), dibujadas como en «Visto Fotos» y «Ayudas» (docs/diseno/proyecto/Piezas/). Solo pintan: lo que hacen lo decide `VistoFlujo.tsx`.
@@ -330,58 +334,87 @@ export interface ParadaDeAyer {
   stopId: string
   nombre: string
   fotoDentro?: string | null
+  /** (V113s) El día de esa parada (AAAA-MM-DD), para el texto «Lunes 21 y martes 22: 14 sitios de tu ruta.». */
+  fecha?: string | null
 }
 
-/** V8: «Lo de ayer también cuenta». Con [Subir mis fotos] pasa a la lista de paradas, cada una con su botón para elegir foto. */
-export function HojaLoDeAyer({ paradas, plazo, miniaturas, texto, onReclamar, onElegir, onCerrar }: { paradas: ParadaDeAyer[]; plazo: string | null; miniaturas: Record<string, string>; /** (V5) «Ayer tenías en tu ruta: …» durante el viaje; «En tu viaje tenías: …» después. */ texto?: string; onReclamar?: () => void; onElegir: (p: ParadaDeAyer) => void; onCerrar: () => void }) {
+/** (V113s) «Lunes 21, martes 22 y miércoles 23» de una lista de fechas (sin repetir, en orden). */
+export function diasParaElTexto(fechas: (string | null | undefined)[]): string {
+  const dias = [...new Set(fechas.filter((f): f is string => Boolean(f)))].sort().map((f) => {
+    const t = diaYNumero(f)
+    return t.charAt(0).toUpperCase() + t.slice(1)
+  })
+  if (dias.length <= 1) return dias.join('')
+  return `${dias.slice(0, -1).join(', ')} y ${dias[dias.length - 1].toLowerCase()}`
+}
+
+/**
+ * V8: «Lo de ayer también cuenta» (V113s: con el estilo de Design «Lo que te dejaste ayer», V8: hoja clara de mármol, tira con fotos y «+N», [Subir mis fotos] y «Ahora no»). Con [Subir mis fotos] sale el flujo de reclamar; «Elegir la foto de cada sitio» (la lista) se queda como enlace pequeño.
+ *   · Al empezar el día de prueba (`motivo: 'prueba'`): «TU DÍA DE PRUEBA» · «Lo de ayer también cuenta» · «Ayer tenías en tu ruta: …».
+ *   · Al comprar el pase a mitad de viaje (`motivo: 'pase'`): «YA TIENES EL PASE …» · «Lo de estos días también cuenta» · «Lunes 21 y martes 22: 14 sitios de tu ruta.» (días reales).
+ * La foto de cada sitio es la del viajero si la tiene en el álbum (`miniaturas`); si no, la de la app.
+ */
+export function HojaLoDeAyer({ paradas, plazo, miniaturas, texto, motivo = 'prueba', pase, route, onReclamar, onElegir, onCerrar }: { paradas: ParadaDeAyer[]; plazo: string | null; miniaturas: Record<string, string>; /** (V5) «Ayer tenías en tu ruta: …» durante el viaje; «En tu viaje tenías: …» después. */ texto?: string; motivo?: 'prueba' | 'pase'; /** El nombre del pase («Pase Roma»), para «YA TIENES EL PASE ROMA». */ pase?: string; route?: Route | null; onReclamar?: () => void; onElegir: (p: ParadaDeAyer) => void; onCerrar: () => void }) {
   const [lista, setLista] = useState(false)
   const nombres = paradas.slice(0, 3).map((p) => (paradas.length > 1 ? enLista(displayStopName(p.nombre)) : displayStopName(p.nombre)))
   const quedan = paradas.length - nombres.length
-  const PH = ['linear-gradient(140deg,#E7B98A,#9C5E3A)', 'linear-gradient(140deg,#B8D4D8,#4E8A94)', 'linear-gradient(140deg,#D9C9A4,#8E7450)', 'linear-gradient(140deg,#E2C6A8,#A8734A)']
-  const arriba = useRef<HTMLDivElement>(null)
+  const deLaApp = (id: string): Stop | null => route?.days.flatMap((d) => d.stops).find((x) => x.id === id) ?? null
+  const visibles = paradas.length > 4 ? paradas.slice(0, 3) : paradas
+  const mas = paradas.length - visibles.length
+  const conPase = motivo === 'pase'
+  const titulo = conPase ? 'Lo de estos días también cuenta' : 'Lo de ayer también cuenta'
+  const cuerpo = conPase && texto?.startsWith('Ayer tenías') ? `${diasParaElTexto(paradas.map((p) => p.fecha))}: ${paradas.length} ${paradas.length === 1 ? 'sitio' : 'sitios'} de tu ruta.` : (texto ?? `Ayer tenías en tu ruta: ${nombres.join(', ')}${quedan > 0 ? ` y ${quedan} más` : ''}…`)
+  const ojo = conPase ? `YA TIENES EL ${(pase ?? 'PASE').toUpperCase()}` : 'TU DÍA DE PRUEBA'
+  const subir = onReclamar ?? (() => setLista(true))
   return (
-    <Capa onCerrar={onCerrar} etiqueta="Lo de ayer también cuenta" z={82}>
-      <div data-visto="lo-de-ayer" ref={arriba} className="relative mx-3 mb-6 flex max-h-[80vh] flex-col gap-3 overflow-y-auto rounded-[28px] px-5 pb-[18px] pt-[22px] text-[#FFFDF8]" style={{ background: 'radial-gradient(120% 80% at 50% 0%,#3A3550 0%,#1C2230 65%)' }}>
-        <Cruz onCerrar={onCerrar} oscura />
-        <span data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(30)}>Lo de ayer también cuenta.</span>
+    <HojaV2 onCerrar={onCerrar} etiqueta={titulo}>
+      <div data-visto="lo-de-ayer" data-lo-de-ayer-motivo={motivo} className="flex flex-col gap-3">
         {!lista ? (
           <>
-            <span data-visto="lo-de-ayer-texto" style={{ font: "400 14px/1.5 'Geist'", color: 'rgba(255,253,248,.8)' }}>
-              {texto ?? `Ayer tenías en tu ruta: ${nombres.join(', ')}${quedan > 0 ? ` y ${quedan} más` : ''}…`}
-            </span>
-            {/* (V27) Solo las paradas con foto: nunca huecos de colores vacíos. */}
-            {paradas.some((p) => miniaturas[p.stopId]) && (
-            <div className="flex gap-1.5">
-              {paradas.filter((p) => miniaturas[p.stopId]).slice(0, 4).map((p, i) => (
-                <span key={p.stopId} className="h-16 flex-1 overflow-hidden rounded-xl opacity-90" style={{ background: miniaturas[p.stopId] ? `center/cover url(${miniaturas[p.stopId]})` : PH[i % 4] }} />
-              ))}
+            <div className="flex items-start justify-between gap-3">
+              <span className="flex flex-col gap-1">
+                <span data-lo-de-ayer-ojo style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#9A7228' }}>{ojo}</span>
+                <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>{titulo}</span>
+              </span>
+              <CruzDeHoja onCerrar={onCerrar} enLinea />
             </div>
-            )}
-            <span style={{ font: "400 14px/1.5 'Geist'", color: 'rgba(255,253,248,.8)' }}>Sube tus fotos y descubre lo que ganaste.</span>
-            {plazo && <span style={{ font: `600 11px ${MONO}`, color: 'oklch(0.86 0.12 85)' }}>{plazo}</span>}
-            {onReclamar ? (
-              <>
-                <button type="button" data-visto="lo-de-ayer-reclamar" onClick={onReclamar} className="flex h-[52px] items-center justify-center gap-2 rounded-full border-0" style={{ ...BTN_CAM_ORO, font: "700 15px 'Geist'" }}>
-                  <Trazo d={TRAZO.gal} tam={17} grosor={1.9} />
-                  Reclamar con tus fotos
-                </button>
-                <button type="button" onClick={() => setLista(true)} className="min-h-11 self-center px-3 underline underline-offset-[3px]" style={{ font: "400 12.5px 'Geist'", color: 'rgba(255,253,248,.6)', background: 'none', border: 'none' }}>
-                  Elegir la foto de cada sitio
-                </button>
-              </>
-            ) : (
-              <button type="button" onClick={() => setLista(true)} className="flex h-[52px] items-center justify-center gap-2 rounded-full border-0" style={{ ...BTN_CAM_ORO, font: "700 15px 'Geist'" }}>
-                <Trazo d={TRAZO.gal} tam={17} grosor={1.9} />
-                Subir mis fotos
+            <span data-visto="lo-de-ayer-texto" className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">{cuerpo}</span>
+            <div data-lo-de-ayer-tira className="-mr-[18px] flex gap-2 overflow-x-auto py-1 pr-[18px]" style={{ scrollbarWidth: 'none' }}>
+              {visibles.map((p) => {
+                const st = deLaApp(p.stopId)
+                return st ? (
+                  <SitioDeLaTira key={p.stopId} parada={st} ciudad={route?.destination ?? ''} suya={miniaturas[p.stopId] ?? null} visto={false} nombre={comoTitulo(enLista(displayStopName(p.nombre)))} />
+                ) : null
+              })}
+              {mas > 0 && (
+                <span data-lo-de-ayer-mas className="flex flex-none items-center justify-center" style={{ width: 70, height: 92, borderRadius: 18, background: 'rgba(233,199,122,.22)', border: '1px solid rgba(181,138,46,.3)', font: "400 24px 'Instrument Serif',serif", color: '#9A7228' }}>
+                  +{mas}
+                </span>
+              )}
+            </div>
+            <span className="text-[14.5px] leading-[1.4] text-[#1C2230]/80">Sube tus fotos y descubre lo que ganaste.</span>
+            {plazo && <span style={{ font: `600 11px ${MONO}`, color: '#9A7228' }}>{plazo}</span>}
+            <button type="button" data-visto="lo-de-ayer-reclamar" onClick={subir} className="mt-1 flex min-h-[52px] items-center justify-center gap-2 rounded-2xl px-3 text-center text-[15px] font-bold" style={BOTON_ORO}>
+              <Trazo d={TRAZO.gal} tam={17} grosor={1.9} />
+              Subir mis fotos
+            </button>
+            {onReclamar && (
+              <button type="button" data-visto="lo-de-ayer-elegir" onClick={() => setLista(true)} className="min-h-11 self-center px-3 underline underline-offset-[3px]" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)', background: 'none', border: 'none' }}>
+                Elegir la foto de cada sitio
               </button>
             )}
+            <button type="button" data-visto="lo-de-ayer-ahora-no" onClick={onCerrar} className="min-h-11 self-center px-4 text-[13px] font-semibold text-[#1C2230]/55">Ahora no</button>
           </>
         ) : (
           <>
-            <span style={{ font: "400 14px/1.5 'Geist'", color: 'rgba(255,253,248,.8)' }}>Elige la foto de cada sitio:</span>
+            <div className="flex items-start justify-between gap-3">
+              <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>{titulo}</span>
+              <CruzDeHoja onCerrar={onCerrar} enLinea />
+            </div>
+            <span className="text-[14.5px] leading-[1.4] text-[#1C2230]/70">Elige la foto de cada sitio:</span>
             <div className="flex flex-col gap-2">
               {paradas.map((p) => (
-                <div key={p.stopId} className="flex items-center gap-2.5 rounded-2xl py-2 pl-3.5 pr-2" style={{ background: 'rgba(255,253,248,.08)' }}>
+                <div key={p.stopId} className="flex items-center gap-2.5 rounded-2xl bg-[#FFFDF8] py-2 pl-3.5 pr-2" style={{ border: '1px solid rgba(181,138,46,.35)' }}>
                   <span className="min-w-0 flex-1" style={{ font: "500 14px/1.3 'Geist'" }}>{displayStopName(p.nombre)}</span>
                   <button type="button" onClick={() => onElegir(p)} aria-label={`Elegir foto ${deSitio(displayStopName(p.nombre))}`} className="flex h-11 w-11 flex-none items-center justify-center rounded-full border-0" style={BTN_CAM_ORO}>
                     <Trazo d={TRAZO.gal} tam={17} />
@@ -392,6 +425,6 @@ export function HojaLoDeAyer({ paradas, plazo, miniaturas, texto, onReclamar, on
           </>
         )}
       </div>
-    </Capa>
+    </HojaV2>
   )
 }

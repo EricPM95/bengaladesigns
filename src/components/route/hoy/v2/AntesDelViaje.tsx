@@ -85,6 +85,7 @@ export function useQueNoSeCorte(raiz: RefObject<HTMLElement | null>, barra: RefO
     const filasAdelanto = adelanto ? Array.from(adelanto.querySelectorAll<HTMLElement>('[data-hoy-adelanto-parada]')) : []
     const limpiar = () => {
       for (const t of [...tarjetas, ...titulos]) t.style.marginTop = ''
+      if (adelanto) adelanto.style.marginTop = ''
       for (const f of filasAdelanto) f.style.display = 'flex'
     }
     let marco = 0
@@ -95,6 +96,12 @@ export function useQueNoSeCorte(raiz: RefObject<HTMLElement | null>, barra: RefO
       const solida = linea + DESVANECIDO
       // «Adelanto»: si no cabe entero, menos paradas (siempre una al menos).
       if (adelanto) for (let i = filasAdelanto.length - 1; i > 0 && filasAdelanto[i].getBoundingClientRect().bottom > linea; i--) filasAdelanto[i].style.display = 'none'
+      // (V113s) Con el regalo arriba (más alto) ni la primera parada cabe encima del botón: todo «Adelanto» baja, entero, hasta quedar debajo del botón (en vez de enseñar una parada a medias).
+      if (adelanto && filasAdelanto[0] && filasAdelanto[0].getBoundingClientRect().bottom > linea) {
+        for (const f of filasAdelanto) f.style.display = 'flex'
+        adelanto.style.marginTop = `${Math.ceil(solida - adelanto.getBoundingClientRect().top + 2)}px`
+        return
+      }
       const todos = [...titulos, ...tarjetas].sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       const afectado = todos.find((e) => {
         const r = e.getBoundingClientRect()
@@ -135,7 +142,7 @@ export function useQueNoSeCorte(raiz: RefObject<HTMLElement | null>, barra: RefO
   }, [raiz, barra, activo])
 }
 
-function FilaDeAdelanto({ parada, ciudad, fecha }: { parada: Stop; ciudad: string; fecha: string | null }): ReactNode {
+function FilaDeAdelanto({ parada, ciudad, fecha, candado = true }: { parada: Stop; ciudad: string; fecha: string | null; candado?: boolean }): ReactNode {
   const foto = useFotoDeParada(parada, ciudad, fecha)
   const dura = duracionTexto(parada.durationMinutes || 0)
   const linea = [parada.time ? horaCorta(parada.time) : '', dura].filter(Boolean).join(' · ')
@@ -146,17 +153,34 @@ function FilaDeAdelanto({ parada, ciudad, fecha }: { parada: Stop; ciudad: strin
         <span style={{ font: "400 17px/1.05 'Instrument Serif',serif", color: '#FFFDF8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayStopName(parada.name)}</span>
         {linea && <span style={{ font: "500 11px 'Geist',system-ui,sans-serif", color: 'rgba(255,253,248,.55)' }}>{linea}</span>}
       </span>
-      <Icono nombre="candado" size={13} grosor={2} style={{ color: 'rgba(233,199,122,.7)', flex: 'none' }} />
+      {candado && <Icono nombre="candado" size={13} grosor={2} style={{ color: 'rgba(233,199,122,.7)', flex: 'none' }} />}
     </div>
   )
 }
 
+/** (V113s) El regalo (la cajita con lazo) de la tarjeta del día de prueba y de su pastilla. */
+export function IconoRegalo({ size = 20 }: { size?: number }): ReactNode {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="8.5" width="17" height="4" rx="1" />
+      <path d="M5 12.5V20h14v-7.5M12 8.5V20" />
+      <path d="M12 8.5C10 8.5 7.5 8 7.5 6A2 2 0 0 1 9.5 4c1.7 0 2.5 2.2 2.5 4.5zM12 8.5c2 0 4.5-.5 4.5-2.5a2 2 0 0 0-2-2C12.8 4 12 6.2 12 8.5z" />
+    </svg>
+  )
+}
+
 /** «ADELANTO · TU DÍA 1»: las primeras paradas reales del primer día, con su candado (sin pase no se abre HOY hasta su día). Sin paradas (un viaje «la hago yo» aún en blanco), no sale. */
-export function AdelantoDelDia1({ route, startIso }: { route: Route; startIso: string | null }): ReactNode {
+export function AdelantoDelDia1({ route, startIso, esDePrueba = false }: { route: Route; startIso: string | null; /** (V113s) El día 1 ES el día de prueba: sin candados y con «Este día lo tienes gratis». */ esDePrueba?: boolean }): ReactNode {
   const dia: DayPlan | undefined = route.days[0]
   const nombreDe = useNombreDeDias(route)
   const paradas = primerasParadas(dia, 3)
   if (!dia || paradas.length === 0) return null
+  // (V113s) Solo las 3 primeras; si hay más, «+ N paradas más · Ver el día entero ›» (lleva a ese día en DÍAS).
+  const mas = primerasParadas(dia, 999).length - paradas.length
+  const verElDia = () => {
+    useRouteStore.getState().setActiveDayId(dia.id)
+    useRouteStore.getState().setMode('days')
+  }
   const titulo = nombreDe(dia).titulo
   const fecha = startIso ? diaCorto(startIso) : ''
   const derecha = [fecha, titulo].filter(Boolean).join(' · ')
@@ -166,9 +190,24 @@ export function AdelantoDelDia1({ route, startIso }: { route: Route; startIso: s
         <span style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#E9C77A', whiteSpace: 'nowrap' }}>ADELANTO · TU DÍA 1</span>
         <span style={{ font: "600 11px 'Geist',system-ui,sans-serif", color: 'rgba(255,253,248,.6)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{derecha}</span>
       </span>
+      {esDePrueba && (
+        <span data-hoy-adelanto-gratis className="flex items-center gap-2" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(233,199,122,.4)', color: '#F3D88F', font: "600 12px 'Geist',system-ui,sans-serif" }}>
+          <IconoRegalo size={15} />
+          Este día lo tienes gratis
+        </span>
+      )}
       {paradas.map((p) => (
-        <FilaDeAdelanto key={p.id} parada={p} ciudad={route.destination} fecha={startIso} />
+        <FilaDeAdelanto key={p.id} parada={p} ciudad={route.destination} fecha={startIso} candado={!esDePrueba} />
       ))}
+      {mas > 0 && (
+        <span data-hoy-adelanto-mas className="flex items-center justify-between gap-2" style={{ borderTop: '1px solid rgba(233,199,122,.18)', paddingTop: 10, font: "500 12px 'Geist',system-ui,sans-serif", color: 'rgba(255,253,248,.62)' }}>
+          <span>{`+ ${mas} ${mas === 1 ? 'parada más' : 'paradas más'}`}</span>
+          <button type="button" data-hoy-adelanto-ver-dia onClick={verElDia} className="flex min-h-11 items-center gap-1" style={{ color: '#F3D88F', font: "700 12px 'Geist',system-ui,sans-serif" }}>
+            Ver el día entero
+            <Icono nombre="adelante" size={12} grosor={2.2} />
+          </button>
+        </span>
+      )}
     </div>
   )
 }
