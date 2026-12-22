@@ -79,7 +79,7 @@ import { cobroSoloAdmins } from './logros/pase.js'
 import { cobroListo, crearServicioPagos, modoDePago, pasarelaDeMentira, pasarelaStripe, registrarRutasPagos } from './pagos.js'
 import { precioTienda } from '../shared/dinero/formato.js'
 import { compareInside } from './engine/insideSwitch.js'
-import { keptRouteClosures } from './engine/dateNotices.js'
+import { keptRouteClosures, avisosDeRutaAMano } from './engine/dateNotices.js'
 
 config({ path: '.env.local' })
 
@@ -6325,6 +6325,24 @@ app.post('/api/kept-route-closures', (req, res) => {
   } catch (error) {
     console.error('[kept-route-closures]', error)
     res.json({ closures: [] })
+  }
+})
+
+// (V113r) Ruta hecha a mano: la fecha especial y los cierres de lo que el viajero ha puesto, con las mismas reglas que «nuestra ruta». Sin Claude ni Supabase: solo datos del destino.
+// Se pide al abrir la ruta y cuando cambian los sitios de un día (pausa de 1,5 s); baja ~1-3 KB.
+app.post('/api/avisos-de-ruta-a-mano', (req, res) => {
+  const { destination, start, days } = req.body ?? {}
+  const destData = findPipelineV2Data(destination)
+  if (!destData || !/^\d{4}-\d{2}-\d{2}$/.test(String(start ?? '')) || !Array.isArray(days) || days.length > 40) {
+    res.json({ season_note: null, date_notices: [] })
+    return
+  }
+  try {
+    const clean = days.filter((day) => Number.isInteger(Number(day?.day_number))).map((day) => ({ day_number: Number(day.day_number), stops: (day.stops ?? []).map(String) }))
+    res.json(avisosDeRutaAMano(destData, { startIso: start, days: clean }))
+  } catch (error) {
+    console.error('[avisos-de-ruta-a-mano]', error)
+    res.json({ season_note: null, date_notices: [] })
   }
 })
 

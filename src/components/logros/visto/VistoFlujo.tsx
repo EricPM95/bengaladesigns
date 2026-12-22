@@ -18,6 +18,7 @@ import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
+import { hayExclusivosPorGanar } from '../../../lib/exclusivosDelViaje'
 import { faltaDe, gemasParaLaTarjeta, hojaSegunRespuesta as decidirHoja, puedeSalirElRecuerdo } from './decidir'
 import { GemaPequena, duracionDeLaGemaPequena, filasDeGemas, momentosEnGrande } from '../momentos/GemaPequena'
 import { animacionDeLaPantalla, ordenarComoElServidor, planificar, sonidoDeLaPantalla } from '../momentos/plan'
@@ -125,8 +126,9 @@ function paradaDe(dayId: string, stopId: string, tripId: string): ParadaVista | 
 
 /** Qué tarjeta toca según lo que contesta el servidor (lógica pura en decidir.ts). Sin respuesta, ninguna: no se enseña un texto que luego cambiaría. */
 export function hojaSegunRespuesta(r: RespuestaDeHecho | null, parada: ParadaVista): Hoja | null {
-  const d = decidirHoja(r, parada.nombre)
-  return d ? { tipo: d.tipo, parada, nombreSitio: d.nombreSitio, pedazo: d.pedazo as Hoja['pedazo'], mensaje: d.mensaje, fotoDentro: d.fotoDentro } : null
+  // (V113r) Con exclusivos guardados sin demostrar que se está en el destino, un [Visto] sin ubicación pide activarla («para ganar tus recompensas»).
+  const d = decidirHoja(r ? { ...r, recompensas_por_ganar: hayExclusivosPorGanar(parada.tripId) } : r, parada.nombre)
+  return d ? { tipo: d.tipo, parada, nombreSitio: d.nombreSitio, pedazo: d.pedazo as Hoja['pedazo'], mensaje: d.mensaje, fotoDentro: d.fotoDentro, ...(d.soloRecompensas ? { soloRecompensas: true } : {}) } : null
 }
 
 

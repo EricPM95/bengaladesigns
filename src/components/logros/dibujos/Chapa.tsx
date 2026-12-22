@@ -37,8 +37,9 @@ const MedallaSiete = lazy(() => import('./MedallaSiete').then((m) => ({ default:
  * (V99) Los niveles que se dibujan distinto de lo que da su número. «El mundo es tu casa» (30 países, nivel 9): en «Medalla Destino» las etapas 8 y 9 son idénticas, así que lleva el dibujo de la medalla
  * tornasolada de los 384.400 km, con el globo. COPIADO aquí a propósito (no enlazado a `etapaDeMeta`): las medallas de «La vuelta al mundo» no son definitivas y esta no debe cambiar con ellas.
  */
-// (V113l) Países ya no lleva medalla propia: sus 9 escalones son las etapas 1 a 9 del Dashboard (25 y 30 países, diamante los dos).
-const MEDALLA_PROPIA: Record<string, Record<number, { stage: number; metal: 'lila' }>> = {}
+// (V113l) Países: sus escalones son las etapas 1 a 9 del Dashboard. (V113r, Eric) La de 30 países («El mundo es tu casa») es IGUAL que la de «384.400 km · De la Tierra a la Luna» (la misma forma y estilo: etapa 9 con el metal lila),
+// cambiando solo el dibujo de dentro por la bandera. Sale de la MISMA cuenta que la de la Luna (`etapaDeLaMetaN(9)`, `metalDeLaMetaN(9)`), no de una copia.
+const MEDALLA_PROPIA: Record<string, Record<number, { stage: number; metal: 'lila' }>> = { paises: { 9: { stage: etapaDeLaMetaN(9), metal: 'lila' } } }
 
 const ESCALONADOS: Record<string, { icono: string }> = {
   // (V113l) Países lleva la BANDERA del Dashboard de Design; el globo es solo de «La vuelta al mundo».
@@ -230,7 +231,7 @@ export function ChapaDibujo({
     gradoDibujado = grado
     dibujo = esc.icono === 'globo' || esc.icono === 'pin'
       ? <MedallaDestino stage={grado} icon={esc.icono} metal={propio?.metal ?? ''} size={tam} />
-      : <MedallaDestino stage={grado} icon="path" icd={IC_ESCALONES[esc.icono]} size={tam} />
+      : <MedallaDestino stage={grado} icon="path" icd={IC_ESCALONES[esc.icono]} size={tam} metal={propio?.metal ?? ''} />
   } else if (logro === 'viajero_nacional') {
     dibujo = <MedallaDestino stage={10} icon="path" icd={ICONO_TU_PAIS} size={tam} gems={n != null && n < 3 ? '0' : '1'} />
   } else if (logro === 'maravillas') {

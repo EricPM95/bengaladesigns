@@ -21,6 +21,7 @@ import type {
   AppScreen,
   DayType,
   GastoExtra,
+  DateNotice,
   DateRange,
   DayPlan,
   DestinationArchetype,
@@ -407,6 +408,8 @@ interface RouteStoreState {
   dismissContextBanner: () => void
   /** Cierra la nota de temporada (SeasonNote.tsx): no vuelve a salir en este viaje. */
   dismissSeasonNote: () => void
+  /** (V113r) Los avisos de una ruta a mano («la hago yo»): la fecha especial y los cierres, del servidor. */
+  setAvisosDeRutaAMano: (routeId: string, seasonNote: Route['seasonNote'], notices: DateNotice[]) => void
   /** La ventana de fechas especiales ya se vio con estos avisos (DateNoticesModal.tsx): se guarda con la ruta. */
   markDateNoticesSeen: (key: string) => void
   /** Tanda 10M: un aviso de fecha abierto desde la campana se da por leído (Route.dateNoticesRead). */
@@ -927,6 +930,24 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
   dismissContextBanner: () =>
     set((state) => (state.route ? { route: { ...state.route, contextBannerDismissed: true } } : state)),
   dismissSeasonNote: () => set((state) => (state.route ? { route: { ...state.route, seasonNoteDismissed: true } } : state)),
+  setAvisosDeRutaAMano: (routeId, seasonNote, notices) =>
+    set((state) => {
+      const route = state.route
+      if (!route || route.id !== routeId) return state
+      const mismaTarjeta = cardSeasonOfNote(seasonNote) === cardSeasonOfNote(route.seasonNote)
+      const mismosAvisos = dateNoticesKey(route.dateNotices ?? []) === dateNoticesKey(notices)
+      if (mismaTarjeta && mismosAvisos) return state
+      const leidos = avisosDeFechaLeidos(route)
+      return {
+        route: {
+          ...route,
+          seasonNote,
+          seasonNoteDismissed: mismaTarjeta ? route.seasonNoteDismissed : false,
+          dateNotices: notices,
+          dateNoticesRead: notices.map((notice) => notice.id).filter((id) => leidos.has(id)),
+        },
+      }
+    }),
 
   // (Tanda 10M: lo que el viajero ve en la ventana al abrir la ruta entra en la campana ya como leído.)
   markDateNoticesSeen: (key) =>

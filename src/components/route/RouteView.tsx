@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useArreglarDireccionesDelAlojamiento } from '../../hooks/useArreglarDireccionesDelAlojamiento'
+import { useAvisosDeRutaAMano } from '../../hooks/useAvisosDeRutaAMano'
 import { useAddFlowStore } from '../../store/useAddFlowStore'
 import type { Route } from '../../lib/types'
 import { buildDestinationSegments } from '../../lib/destinationSegments'
@@ -58,6 +59,7 @@ function OpenMapIcon() {
 export function RouteView() {
   // (V113n) Las direcciones del alojamiento que quedaron como «Punto elegido en el mapa» se arreglan solas al abrir el viaje (ver el hook: cada cuánto y cuánto baja).
   useArreglarDireccionesDelAlojamiento()
+  useAvisosDeRutaAMano()
   const route = useRouteStore((state) => state.route)
   // El modo que se ve: en la gratis, un 'today' guardado cae a 'route' (HOY es solo de pago; src/lib/barra.ts).
   const mode = modoVisible(useRouteStore((state) => state.mode))

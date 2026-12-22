@@ -18,7 +18,7 @@ import { accesoLibreSabido } from '../../../lib/paseEstado'
 import { useVistoStore } from '../../logros/visto/vistoStore'
 import { CamaraApp } from '../../logros/visto/CamaraApp'
 import { abrirGaleriaDeReclamo } from '../../logros/reclamar/Reclamar'
-import { EstilosDelVisto } from '../../logros/visto/Hojas'
+import { EstilosDelVisto, HojaDelVisto } from '../../logros/visto/Hojas'
 import { AvisoArriba } from '../../ui/AvisoArriba'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
@@ -357,6 +357,8 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   const [preguntaDeParada, setPreguntaDeParada] = useState<{ foto: FotoHecha; resolver: (p: ParadaDeFoto | null) => void } | null>(null)
   const [fotoFallida, setFotoFallida] = useState<{ foto: FotoHecha; trabajando: boolean } | null>(null)
   const [fotoHecha, setFotoHecha] = useState<FotoHecha | null>(null)
+  // (V113r) Foto de la cámara hecha SIN ubicación: se guarda en el álbum pero no gana nada; sale «Activa tu ubicación para ganar tus recompensas» con [Activar ubicación] (y, al activarla, se vuelve a comprobar).
+  const [sinUbicacion, setSinUbicacion] = useState<{ tripId: string; nombre: string | null; sitio: string | null; libre: boolean; stopId: string | null; error: string | null; pidiendo: boolean } | null>(null)
   const [eligiendo, setEligiendo] = useState<FotoHecha | null>(null)
   const [verFoto, setVerFoto] = useState<FotoViaje | null>(null)
   const urls = useRef<string[]>([])
@@ -498,9 +500,22 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
       if (ped.stopId) useVistoStore.getState().marcarConFoto(ped.stopId)
       else void anotarFotoDeLaParada(dondeLaFoto)
     }
+    if (!ubicacionDeLaFoto) setSinUbicacion({ tripId, nombre: ped.nombre ?? null, sitio: ped.sitio ?? null, libre: !ped.sitio, stopId: ped.stopId ?? null, error: null, pidiendo: false })
     if (r.valida !== false && r.nuevos?.length) return setResultado({ tipo: 'logro', respuesta: r })
     if ((await esperarAlAlbum(subida)) === 'fallo') return
     setResultado({ tipo: 'recuerdo', mensaje: r.valida === false ? (r.mensaje ?? null) : null })
+  }
+
+  // (V113r) [Activar ubicación] tras una foto sin ubicación: se pide ahora y, si llega, se vuelve a mandar el hecho con ella (da lo que toque, también los exclusivos).
+  const activarUbicacionDeLaFoto = async () => {
+    const s = sinUbicacion
+    if (!s) return
+    setSinUbicacion({ ...s, pidiendo: true, error: null })
+    const u = await ubicacionDeAhora(5000, s.stopId)
+    if (!u) return setSinUbicacion({ ...s, pidiendo: false, error: 'No hemos podido saber dónde estás. Actívala en los ajustes del móvil.' })
+    setSinUbicacion(null)
+    const r = await enviarFotoDeLaCamara({ tripId: s.tripId, stopId: null, nombre: s.nombre, sitio: s.sitio, libre: s.libre, paradaHoy: paradaDeAhora(day), ubicacion: { lat: u.lat, lng: u.lng } })
+    if (r && r.valida !== false && r.nuevos?.length) setResultado({ tipo: 'logro', respuesta: r })
   }
 
   function preguntarSiCambiarla(): Promise<'pase' | 'cambiar' | 'dejar'> {
@@ -634,6 +649,12 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
         />
       )}
       {fotoFallida && <AvisoDeFotoFallida foto={fotoFallida.foto} trabajando={fotoFallida.trabajando} onReintentar={() => void reintentarFoto()} onCerrar={() => setFotoFallida(null)} />}
+      {sinUbicacion && resultado?.tipo !== 'logro' && (
+        <HojaDelVisto
+          hoja={{ tipo: 'sin_ubicacion', soloRecompensas: true, deLaCamara: true, parada: { tripId: sinUbicacion.tripId, dayId: day?.id ?? '', dayNumber: day?.dayNumber ?? 1, stopId: sinUbicacion.stopId ?? '', nombre: sinUbicacion.nombre ?? '' }, nombreSitio: sinUbicacion.nombre ?? '' }}
+          acciones={{ onCamara: () => setSinUbicacion(null), onGaleria: () => setSinUbicacion(null), onActivarUbicacion: () => void activarUbicacionDeLaFoto(), onDesmarcar: () => setSinUbicacion(null), onCerrar: () => setSinUbicacion(null), errorUbicacion: sinUbicacion.error, pidiendoUbicacion: sinUbicacion.pidiendo }}
+        />
+      )}
       {resultado?.tipo === 'logro' && <PantallaAlgo onDescubrir={descubrir} />}
       {resultado && resultado.tipo !== 'logro' && fotoHecha && (
         <AvisoDeFoto

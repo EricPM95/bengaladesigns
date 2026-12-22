@@ -326,6 +326,10 @@ function PantallaExclusivo({ pantalla, onSeguir, onSaltarTodo, paso }: PropsDePa
         <Ojo en={`${t}s`}>Exclusivo</Ojo>
         <Titulo en={`${t + 0.2}s`}>{tituloDeMomento(m)}</Titulo>
         {m.linea && <Sub en={`${t + 0.4}s`}>{m.linea}</Sub>}
+        {/* (V113r, V113k §2) La EXP del exclusivo, pequeña junto a él (al apartarlo no se enseñó en la parada). */}
+        {typeof m.exp === 'number' && m.exp > 0 && (
+          <span data-exp-de-exclusivo style={{ marginTop: 10, padding: '4px 12px', borderRadius: 999, font: "700 12px 'Geist Mono',monospace", letterSpacing: '.12em', color: '#E9CF8F', background: 'rgba(255,226,170,.12)', boxShadow: 'inset 0 0 0 1px rgba(233,207,143,.35)', opacity: 0, animation: `moFade .5s ${t + 0.7}s both` }}>{`+${m.exp} EXP`}</span>
+        )}
       </Centro>
     </PantallaOscura>
   )

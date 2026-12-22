@@ -385,6 +385,7 @@
       ]
     }
   ],
+  "regalo_imprescindibles": { "_nota": "(V113r) Ver roma.json. En Lanzarote todos sus imprescindibles con emblema ya están en la colección lz_imprescindibles; La Graciosa y Papagayo no son imprescindibles.", "sitios": [] },
   "colecciones": [
     {
       "id": "lz_imprescindibles",

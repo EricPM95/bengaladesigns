@@ -27,6 +27,8 @@ export interface RespuestaParaDecidir {
   es_importante?: boolean
   repetido?: boolean
   foto_dentro?: string | null
+  /** (V113r) Hay exclusivos guardados sin demostrar que se está en el destino: un [Visto] sin ubicación pide «Activa tu ubicación para ganar tus recompensas». Lo pone quien llama (`hayExclusivosPorGanar`). */
+  recompensas_por_ganar?: boolean
   nuevos?: { tipo: string; [otro: string]: unknown }[]
 }
 
@@ -37,6 +39,8 @@ export interface HojaDecidida {
   /** El primer momento «suma» (el pedazo ganado), para V2. */
   pedazo: { tipo: string; [otro: string]: unknown } | null
   mensaje: string | null
+  /** (V113r) La hoja «Activa tu ubicación» es por las recompensas (los exclusivos), no por una gema. */
+  soloRecompensas?: boolean
   /** (V70, V66-6) El sitio es imprescindible o maravilla: solo entonces la tira «Guarda un recuerdo» (V86h: ya no tras ganar una gema). */
   esImportante?: boolean
 }
@@ -57,7 +61,7 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
   if (r.motivo === 'lejos') return recuerdo
   if (r.cuenta === false) return recuerdo
   if (r.hay_emblema) return { ...base, tipo: 'oculto' }
-  if (r.ubic === 'sin' && r.hay_pedazo) return { ...base, tipo: 'sin_ubicacion' }
+  if (r.ubic === 'sin' && (r.hay_pedazo || r.recompensas_por_ganar)) return { ...base, tipo: 'sin_ubicacion', ...(r.hay_pedazo ? {} : { soloRecompensas: true }) }
   // (V91 §5, Eric) Con una gema normal, SIN hoja: directo a las pantallas grandes (fuera la franja «Nueva gema»). La hoja de abajo solo sale si hay algo que hacer: emblema oculto («Haz la foto y descúbrelo»),
   // sin ubicación («Activa tu ubicación o haz una foto») o un imprescindible o maravilla que no da nada («Guarda un recuerdo»).
   if (r.nuevos?.some((m) => m.tipo === 'suma')) return null

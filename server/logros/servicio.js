@@ -93,7 +93,7 @@ export function contextoDeViaje({ id, route }, datos, catalogos, { esDuo = false
       const sitios = sitio ? sitiosDeId(destino, sitio) : []
       // (V113j) Para elegir el regalo: la hora de la parada y qué da (emblema oculto de un imprescindible, gema). Salen de los datos de logros del destino; 0 consultas.
       const lista = sitios.length > 0 ? sitios : sitio ? [sitio] : []
-      const imprescindible = (x) => destino.colecciones.some((c) => /imprescindibles$/.test(c.id) && c.sitios.includes(x))
+      const imprescindible = (x) => destino.colecciones.some((c) => /imprescindibles$/.test(c.id) && c.sitios.includes(x)) || (destino.regalo_imprescindibles?.sitios ?? []).includes(x)
       return {
         stop_id: s.id,
         sitio,

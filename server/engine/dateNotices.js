@@ -22,6 +22,7 @@ import { closedOutsideNotice, closedReason, dayOfMonth } from '../../shared/rout
 import { closedOnDay, specialHoursOn, withinMonthDays } from '../../shared/routeEngine/openingHours.js'
 import { specialDateMatches, specialDatesOfMonth } from '../../shared/routeEngine/specialDates.js'
 import { holidayTransitRule } from '../../shared/routeEngine/holidayTransit.js'
+import { seasonNoteFor } from './seasonNote.js'
 import { joinSpanish, placeWithArticle } from '../../shared/routeEngine/whyTexts.js'
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -167,6 +168,8 @@ export function dateNoticesFor(destData, trip, options = {}) {
   const dayNumberOfDate = (iso) => dayByDate.get(iso)?.dayNumber ?? (tripDates.includes(iso) ? tripDates.indexOf(iso) + 1 : null)
   const visitsOn = (iso) => dayByDate.get(iso)?.schedule?.visits ?? []
   const tour = destData.default_free_tour ?? null
+  // (V113r) Ruta hecha a mano: los cierres son solo de los sitios que el viajero ha puesto en cada día.
+  const soloLoPuesto = options.soloLoPuesto === true
 
   // Lo que el viaje ve de verdad (entra o pasa a verlo cerrado por fuera): las paradas, lo que recorre el Free Tour y las nocturnas.
   const routeNames = new Set()
@@ -186,11 +189,14 @@ export function dateNoticesFor(destData, trip, options = {}) {
   /** Los lugares que cierran y los que cambian de horario en esa fecha (`entry`: su `horario_especial`, aunque aún no se aplique). */
   const affected = (iso, entry = null) => {
     const weekday = weekdayOf(iso)
-    const closing = places.filter((place) => named(place) && closedOnDay(place, weekday, iso)).sort(byLevel)
-    const changing = places.filter((place) => named(place) && !closing.includes(place) && specialHoursOn(place, iso)).sort(byLevel)
+    // (V113r) Ruta a mano: solo cuentan los sitios que el viajero ha puesto ESE día.
+    const hoy = soloLoPuesto ? new Set(visitsOn(iso).map((visit) => visit.place.name)) : null
+    const cuenta = (place) => named(place) && (!hoy || hoy.has(place.name))
+    const closing = places.filter((place) => cuenta(place) && closedOnDay(place, weekday, iso)).sort(byLevel)
+    const changing = places.filter((place) => cuenta(place) && !closing.includes(place) && specialHoursOn(place, iso)).sort(byLevel)
     for (const name of Object.keys(entry?.horario_especial?.lugares ?? {})) {
       const place = placeByName.get(name)
-      if (place && !closing.includes(place) && !changing.includes(place)) changing.push(place)
+      if (place && (!hoy || hoy.has(name)) && !closing.includes(place) && !changing.includes(place)) changing.push(place)
     }
     return { closing, changing }
   }
@@ -375,8 +381,9 @@ export function dateNoticesFor(destData, trip, options = {}) {
     const weekday = weekdayOf(iso)
     const reasonOf = (place) => closedReason(place, { dateIso: iso, weekday })
     // 2a. Festivo: algún lugar de nombre cierra por fecha (y es de los grandes o está en la ruta).
-    const festive = places.filter((place) => named(place) && reasonOf(place)?.kind === 'festivo')
-    if (festive.some((place) => place.level === 1 || routeNames.has(place.name))) {
+    const delDia = soloLoPuesto ? new Set(visitsOn(iso).map((visit) => visit.place.name)) : null
+    const festive = places.filter((place) => named(place) && (!delDia || delDia.has(place.name)) && reasonOf(place)?.kind === 'festivo')
+    if (festive.some((place) => delDia || place.level === 1 || routeNames.has(place.name))) {
       const { closing, changing } = affected(iso)
       const name = festivos[reasonOf(festive[0]).token]
       const tagName = name ? capital(stripArticle(name)) : dayOfMonth(iso)
@@ -402,7 +409,7 @@ export function dateNoticesFor(destData, trip, options = {}) {
     }
     // 2b. Cierre de la semana: un lugar de su ruta que ese día de la semana cierra (aunque la ruta lo esquive). Nombrando el sitio, nunca «los museos».
     // (V38) También un imprescindible que no está en la ruta de ese viaje (el domingo de un viaje de un solo día): el aviso dice que no entra.
-    const weekly = places.filter((place) => named(place) && (routeNames.has(place.name) || place.level === 1) && reasonOf(place)?.kind === 'semanal').sort(byLevel)
+    const weekly = places.filter((place) => named(place) && (delDia ? delDia.has(place.name) : routeNames.has(place.name) || place.level === 1) && reasonOf(place)?.kind === 'semanal').sort(byLevel)
     if (weekly.length > 0) {
       const g = grammarOf(weekly)
       const { closing, changing } = affected(iso)
@@ -487,4 +494,33 @@ export function keptRouteClosures(destData, { startIso, days }) {
     }
   }
   return closures
+}
+
+/**
+ * (V113r) Los avisos de una ruta hecha a mano («la hago yo»): los MISMOS de «nuestra ruta» (misma función, mismos textos), con la fecha especial por destino y fechas
+ * y los cierres solo de los sitios que el viajero ha puesto en su día. Sin Claude, sin Supabase.
+ * @param {object} destData
+ * @param {{ startIso: string, days: { day_number: number, stops: string[] }[] }} ruta
+ * @returns {{ season_note: object | null, date_notices: object[] }}
+ */
+export function avisosDeRutaAMano(destData, { startIso, days }) {
+  const placeByName = new Map((destData.places ?? []).map((place) => [place.name, place]))
+  const isoOf = (dayNumber) => new Date(Date.parse(`${startIso}T12:00:00Z`) + (dayNumber - 1) * 86400000).toISOString().slice(0, 10)
+  const tripDates = days.map((day) => isoOf(day.day_number))
+  const trip = {
+    calendar: { hasDates: true, month: Number(startIso.slice(5, 7)) - 1 },
+    days: days.map((day) => {
+      const iso = isoOf(day.day_number)
+      const weekday = weekdayOf(iso)
+      const visits = day.stops
+        .map((name) => placeByName.get(name))
+        .filter(Boolean)
+        .map((place) => ({ place: { name: place.name, closedThisDay: closedOnDay(place, weekday, iso) } }))
+      return { dayNumber: day.day_number, hours: { dateIso: iso, weekday }, schedule: { visits } }
+    }),
+  }
+  return {
+    season_note: seasonNoteFor(destData, trip, { tripDates }),
+    date_notices: dateNoticesFor(destData, trip, { tripDates, soloLoPuesto: true }),
+  }
 }

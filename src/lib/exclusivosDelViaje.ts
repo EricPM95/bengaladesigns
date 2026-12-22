@@ -13,6 +13,9 @@
  */
 import type { Momento } from './logros'
 import { pagoActivo } from './pago'
+import { hasRealCoordinates, haversineMeters } from './distanceMock'
+import { KM_FUERA_DEL_DESTINO } from './ubicacionHoy'
+import type { Coordinates, Route } from './types'
 
 const IDS = new Set(['fundador', 'probador', 'pionero', 'edicion_anio'])
 const PREFIJO = 'jutrip:exclusivos:'
@@ -128,4 +131,43 @@ export function olvidarExclusivosDe(viaje: string): void {
   } catch {
     /* sin almacenamiento */
   }
+}
+
+/**
+ * (V113r, Eric, 22-dic) «USAR HOY» PARA LOS EXCLUSIVOS DEMUESTRA QUE LA PERSONA ESTÁ EN EL DESTINO. Cuenta SOLO si hay una ubicación REAL (no simulada) DENTRO del destino del viaje y en sus fechas, venga de un [Visto] o
+ * [He terminado] con ubicación, de una foto de la cámara de la app (que ya manda su ubicación) o de una foto de la galería (su lugar y su fecha). Un [Visto] sin ubicación, o con la ubicación en casa, no cuenta.
+ * «Dentro del destino» = a menos de ${KM_FUERA_DEL_DESTINO} km de alguna parada del viaje (la misma medida de HOY para «Estás lejos», `zonaDeUbicacion`); sin paradas con coordenadas, a menos de ese tope del punto del destino.
+ * «En sus fechas» = el día del hecho cae entre el primer y el último día del viaje (hora del móvil); un viaje sin fechas no pone límite.
+ * Todo en el móvil: ninguna consulta nueva.
+ */
+export function dentroDelDestino(u: { lat: number; lng: number } | null | undefined, route: Pick<Route, 'days' | 'destinationCoordinates'> | null | undefined): boolean {
+  if (!u || !Number.isFinite(u.lat) || !Number.isFinite(u.lng) || !route) return false
+  const punto: Coordinates = { lat: u.lat, lng: u.lng }
+  const paradas = route.days.flatMap((d) => d.stops).map((s) => s.coordinates).filter((c) => hasRealCoordinates(c))
+  const referencias = paradas.length > 0 ? paradas : route.destinationCoordinates && hasRealCoordinates(route.destinationCoordinates) ? [route.destinationCoordinates] : []
+  return referencias.some((c) => haversineMeters(punto, c as Coordinates) <= KM_FUERA_DEL_DESTINO * 1000)
+}
+
+/** ¿Cae el instante (ISO) en los días del viaje? Sin fechas en el viaje o sin hora en el hecho, no se puede decir que no. */
+export function enLasFechasDelViaje(instante: string | null | undefined, route: Pick<Route, 'answers'> | null | undefined): boolean {
+  const rango = route?.answers?.dateRange
+  if (!rango?.start || !rango?.end) return true
+  if (!instante) return true
+  const t = new Date(instante)
+  if (Number.isNaN(t.getTime())) return true
+  const dia = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+  return dia >= rango.start && dia <= rango.end
+}
+
+/** ¿Este hecho demuestra que la persona está en el destino (para los exclusivos)? Pura. */
+export function usoValidoParaExclusivos(hecho: { ubicacion?: { lat: number; lng: number } | null; simulada?: boolean; instante?: string | null }, route: Pick<Route, 'days' | 'destinationCoordinates' | 'answers'> | null | undefined): boolean {
+  if (!hecho.ubicacion || hecho.simulada === true) return false
+  return dentroDelDestino(hecho.ubicacion, route) && enLasFechasDelViaje(hecho.instante, route)
+}
+
+/** ¿Hay exclusivos guardados sin demostrar todavía que se está en el destino? Con ellos, un [Visto] o una foto SIN ubicación pide «Activa tu ubicación para ganar tus recompensas». */
+export function hayExclusivosPorGanar(viaje: string | null | undefined): boolean {
+  if (!viaje) return false
+  const g = leer(viaje)
+  return g.momentos.length > 0 && !g.usoConPase && !g.usoSinPase
 }

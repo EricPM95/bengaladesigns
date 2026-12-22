@@ -1453,7 +1453,7 @@ export function DayDetailPanel({
             // (V48; Design «Billete QR» Q1-Q4) El billete blanco con su QR; al tocar el resto se abre la ficha de llegada de siempre (con «Cómo llegar desde el aeropuerto»).
             <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} /></div>
           ) : (
-            <ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} />
+            <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} /></div>
           ))}
         {/* Un cambio de ciudad a mitad del viaje: la tarjeta de siempre. */}
         {arrivalDetail && !isFirstDayOfTrip && !isLastDay && (
@@ -1464,9 +1464,9 @@ export function DayDetailPanel({
           (billeteVuelta ? (
             <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} /></div>
           ) : (
-            <ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} />
+            <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}
-        {faltaElVuelo && tarjetaDelUltimoDia}
+        {faltaElVuelo && <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}>{tarjetaDelUltimoDia}</div>}
         {/* (V103b, V103e) «Sal de tu alojamiento a las…»: en DÍAS, el bloque suave; el día de vuelta con su vuelo dice hasta cuándo está libre. */}
         {showsRoute && !enExcursion && route && <LineaDeSalida route={route} day={day} bloque sub={subDeLaSalida} />}
         {/* (V113g) Con pase, tras poner un sitio «solo por fuera»: «Tu día se ha recolocado · ganas N min». */}
@@ -1704,7 +1704,7 @@ export function DayDetailPanel({
                     )
                   } else {
                     trozos.push(
-                      <div key={seg.x.id} data-stop-id={seg.x.id} className="mb-1 mt-1" data-extras-del-dia>
+                      <div key={seg.x.id} data-stop-id={seg.x.id} className={`mb-1 mt-1 ${ANCHO_DE_LAS_PARADAS}`} data-extras-del-dia>
                         {nodoDelSuelto(seg.x)}
                       </div>,
                     )
@@ -1747,7 +1747,7 @@ export function DayDetailPanel({
           {/* Ruta a mano (Tanda 6y): [Añadir parada] (y [Añadir excursión] en un día en blanco) en lugar de «Añadir lugares». */}
           {dayType === 'manual' && route && isManualRoute(route) && <ManualDayFooter route={route} day={day} />}
           {/* Tanda 10B: la tarjeta del día de vuelta sin hora, con el pase y sin él; con ella, la barra de «+ AÑADIR VUELO» y «Fin del viaje» de abajo no salen (no estorban). */}
-          {!faltaElVuelo && tarjetaDelUltimoDia}
+          {!faltaElVuelo && tarjetaDelUltimoDia && <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}>{tarjetaDelUltimoDia}</div>}
           {/* Tanda 7: «Hoy vuelves a casa» (de pago): el día de vuelta sin paradas y, con una salida de madrugada, el final del último día de ruta. */}
           {/* (LZ2a) Destinos de coche: el trayecto al aeropuerto desde la zona del último día. */}
           {route && (() => {

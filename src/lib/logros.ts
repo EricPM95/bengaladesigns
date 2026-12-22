@@ -5,7 +5,7 @@ import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
 import { geo, marcarSiEsSimulada, posicionSimulada } from './ubicacionDelMovil'
 import { apartarLogrosDeViajero } from './logrosDeViajero'
 import { marcarUsoDelDia } from './usoDelDiaDePrueba'
-import { marcarUsoDeHoyEnElViaje } from './exclusivosDelViaje'
+import { marcarUsoDeHoyEnElViaje, usoValidoParaExclusivos } from './exclusivosDelViaje'
 
 /**
  * LOS LOGROS EN LA APP (Tanda 8A: solo el cerebro; las pantallas llegan en la 8b y la 8c). Todo detrás de un interruptor, apagado en producción: con él apagado
@@ -316,9 +316,16 @@ function guardarCola(cola: HechoPendiente[]) {
  */
 function anotarUsoDeHoy(hecho: HechoPendiente, r: RespuestaDeHecho): void {
   if (r.motivo === 'pregunta_medio_dia') return
-  const viaje = (hecho.cuerpo as { trip_id?: string }).trip_id
-  if (hecho.tipo === 'visto' && r.ok !== false) marcarUsoDeHoyEnElViaje(viaje)
-  else if (hecho.tipo === 'foto' && (hecho.cuerpo as { origen?: string }).origen === 'galeria' && r.valida === true) marcarUsoDeHoyEnElViaje(viaje)
+  if (r.ok === false || r.valida === false) return
+  const cuerpo = hecho.cuerpo as { trip_id?: string; ubicacion?: { lat: number; lng: number } | null; ubicacion_simulada?: boolean; instante?: string; tomada_en?: string | null; origen?: string }
+  const tipoValido = hecho.tipo === 'visto' || (hecho.tipo === 'foto' && (cuerpo.origen === 'galeria' || cuerpo.origen === 'app'))
+  if (!tipoValido) return
+  const viaje = cuerpo.trip_id
+  // (V113r, Eric) Solo cuenta con una ubicación REAL dentro del destino y en las fechas del viaje (ver `usoValidoParaExclusivos`). Sin ubicación, o con la de casa, no.
+  void import('../store/useRouteStore').then(({ useRouteStore }) => {
+    const ruta = useRouteStore.getState().route
+    if (usoValidoParaExclusivos({ ubicacion: cuerpo.ubicacion ?? null, simulada: cuerpo.ubicacion_simulada === true, instante: cuerpo.instante ?? cuerpo.tomada_en ?? null }, ruta)) marcarUsoDeHoyEnElViaje(viaje)
+  })
 }
 
 /** Manda un hecho. Si no hay cobertura (o el servidor no responde), se guarda en el móvil y se manda después, con la hora de cuando pasó. */

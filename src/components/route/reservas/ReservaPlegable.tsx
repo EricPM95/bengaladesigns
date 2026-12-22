@@ -153,13 +153,13 @@ export function ReservaPlegable({
                     {typeof lunas.textoAbajo === 'string' ? <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span> : lunas.textoAbajo}
                   </FilaQueDespliega>
                 </div>
-                {siempre && <div className="px-4 pb-3">{siempre}</div>}
+                {siempre && <div data-billete-extra className="px-4 pb-3">{siempre}</div>}
                 {abierta && (
                   <div data-reserva-abierta={datos} className="flex flex-col gap-3 px-4 pb-4 pt-2">
                     {children}
                   </div>
                 )}
-                {pie && <div className="px-4 pb-3">{pie}</div>}
+                {pie && <div data-billete-extra className="px-4 pb-3">{pie}</div>}
               </>
             )
           }

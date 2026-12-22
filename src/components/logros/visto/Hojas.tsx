@@ -149,14 +149,14 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
       </>
     )
   } else if (tipo === 'sin_ubicacion') {
-    titulo = 'Activa tu ubicación o haz una foto para ganar tu gema'
-    subtitulo = acciones.errorUbicacion ?? `Con la foto de hoy ${enSitio(nombre)}, la gema es tuya.`
+    titulo = hoja.soloRecompensas ? 'Activa tu ubicación para ganar tus recompensas' : 'Activa tu ubicación o haz una foto para ganar tu gema'
+    subtitulo = acciones.errorUbicacion ?? (hoja.soloRecompensas ? 'Con tu ubicación en el destino, tus recompensas son tuyas.' : `Con la foto de hoy ${enSitio(nombre)}, la gema es tuya.`)
     icono = TRAZO.loc
     iconoFondo = 'oklch(0.8 0.14 70 / .2)'
     botones = (
       <>
         <Boton icono={TRAZO.loc} texto={acciones.pidiendoUbicacion ? 'Buscando…' : 'Activar ubicación'} onClick={acciones.onActivarUbicacion} estilo={BTN_CAM} disabled={acciones.pidiendoUbicacion} />
-        <Boton icono={TRAZO.cam} texto="Hacer foto" onClick={acciones.onCamara} estilo={BTN_GAL} />
+        {!hoja.deLaCamara && <Boton icono={TRAZO.cam} texto="Hacer foto" onClick={acciones.onCamara} estilo={BTN_GAL} />}
       </>
     )
   } else if (tipo === 'lejos') {
@@ -192,9 +192,9 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
           </span>
         </div>
         {botones && <div className="grid grid-cols-2 gap-2">{botones}</div>}
-        <button type="button" onClick={acciones.onDesmarcar} className="min-h-11 self-center px-3 underline underline-offset-[3px]" style={{ font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)', background: 'none', border: 'none' }}>
+        {!hoja.deLaCamara && <button type="button" onClick={acciones.onDesmarcar} className="min-h-11 self-center px-3 underline underline-offset-[3px]" style={{ font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)', background: 'none', border: 'none' }}>
           ¿No estás aquí? Desmarcar visto
-        </button>
+        </button>}
       </div>
     </Capa>
   )

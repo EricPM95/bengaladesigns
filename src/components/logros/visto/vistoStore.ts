@@ -24,6 +24,10 @@ export interface Hoja {
   /** El pedazo ganado (V2), tal como lo da el servidor. */
   pedazo?: Momento | null
   mensaje?: string | null
+  /** (V113r) «Activa tu ubicación para ganar tus recompensas» (no hay gema que ganar, sí exclusivos). */
+  soloRecompensas?: boolean
+  /** (V113r) La hoja sale tras una foto de la cámara de HOY sin ubicación: solo [Activar ubicación], sin «Desmarcar visto». */
+  deLaCamara?: boolean
   fotoDentro?: string | null
   /** (V71 §1) El id del sitio del emblema (el del servidor): la hoja del Emblema Oculto lo usa para la foto y para la marca de «ya salió al llegar». */
   sitioId?: string | null
