@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { TextoDeFilaConDocumento } from './FilasDeDatos'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
@@ -110,7 +111,7 @@ export function TarjetaDeCoche({
       icono="coche"
       nombre={nombre}
       linea={[fechaYHora(inicio, coche?.horaRecogida), fechaYHora(fin, coche?.horaDevolucion)].filter(Boolean).join(' → ') || null}
-      lunas={{ entrada: inicio, salida: fin, noches: 0, textoAbajo: 'Datos del coche', coche: { rotulo: indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
+      lunas={{ entrada: inicio, salida: fin, noches: 0, textoAbajo: hayReserva ? <TextoDeFilaConDocumento tipo="coche" detalle={coche?.codigo ? `Código ${coche.codigo.toUpperCase()}` : null} /> : 'Datos del coche', coche: { rotulo: indice === 0 ? 'TU COCHE' : `COCHE ${indice + 1}`, subtitulo, dias, sinFila: propio } }}
       iconos={iconos}
       pie={coche ? <LineaCoincideEnReservas coincidencias={coincidencias ?? []} /> : undefined}
     >

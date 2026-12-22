@@ -58,7 +58,8 @@ export function BotonAnadirDocumento({
     <div className="relative flex flex-col" data-anadir-doc-envoltorio>
       <button
         type="button"
-        onClick={() => (cerrado ? abrirAvisoPase(clave, { destino: destino || undefined }) : aMano ? setHoja(true) : onAnadir())}
+        // (V113p) Con la hoja pequeña (hay [Escribir los datos]) se abre SIEMPRE, con o sin pase: escribir es gratis; el candado va solo en [Subir…]. Sin ella (el billete del invitado), el pase manda como siempre.
+        onClick={() => (aMano ? setHoja(true) : cerrado ? abrirAvisoPase(clave, { destino: destino || undefined }) : onAnadir())}
         data-billete-anadir={datos}
         data-anadir-doc={datos}
         data-con-candado={cerrado ? '1' : '0'}

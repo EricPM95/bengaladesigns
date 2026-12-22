@@ -53,10 +53,10 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (
     <div className="flex flex-col gap-2.5" data-reserva-coche-anadir-envoltorio>
       <input ref={ref} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-coche-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
       <BotonAnadirDocumento
-        texto={leyendo ? 'Leyendo tu reserva…' : 'Añadir tu reserva'}
+        texto={leyendo ? 'Leyendo tu reserva…' : 'Añade tu reserva'}
         clave="documento_coche"
         datos="reserva-coche-anadir"
-        estilo="borde"
+        estilo="fila"
         icono={
           <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
@@ -65,9 +65,6 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (
         onAnadir={() => !leyendo && ref.current?.click()}
         aMano={onAMano}
       />
-      <span className="text-center text-[12.5px] leading-snug text-text/55" data-reserva-coche-linea>
-        Desde el PDF, una foto o una captura.
-      </span>
       {aviso && (
         <span role="status" data-reserva-coche-error className="text-center text-[12.5px] leading-snug text-accent-red">
           {aviso}

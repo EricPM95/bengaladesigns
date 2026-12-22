@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { useBilleteStore, excursionConCodigo } from '../../../store/useBilleteStore'
@@ -12,13 +13,12 @@ import { excursionesDeLaRuta } from '../../../lib/bookings'
 import { bloquesExtra, diaDeLaTarjetaExtra, fraseDelDocumentoExtra, nombreDelBloqueExtra, queEliminarReservaExtra, rotuloDeLaTarjetaExtra, textoGuardados, trayectoDeLaReservaExtra, type ReservaExtra, type TipoExtra } from '../../../lib/reservasExtra'
 import type { Route } from '../../../lib/types'
 import { Icono } from '../../ui/Icono'
-import { DORADO } from '../../ui/botonesOro'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, iconoDeMedio, ICONOS, INK, tituloBloqueStyle } from './BloqueReservas'
 import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
 import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
-import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
+import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
-import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBillete'
+import { CodigoPantallaCompleta } from './TarjetaBillete'
 
 /**
  * (V75, apartado 4; Design «Añadir una reserva» R6 y R12) LOS BLOQUES DE LAS RESERVAS NUEVAS DE RESERVAS: un bloque por cada tipo con alguna guardada, igual que los demás: el icono sobre el mismo fondo, el nombre («Ferry», «Tren», «Autobús», «Otras reservas»)
@@ -29,7 +29,6 @@ import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBille
 const ICONO_DEL_TIPO: Record<TipoExtra, 'tren' | 'bus' | 'ferry' | null> = { ferry: 'ferry', tren: 'tren', bus: 'bus', otra: null }
 const iconoDelTipo = (tipo: TipoExtra) => (tipo === 'otra' ? ICONOS.ticket : iconoDeMedio(ICONO_DEL_TIPO[tipo] as 'tren' | 'bus' | 'ferry'))
 const claveDelDocumento = (tipo: TipoExtra): ClaveDocumento => claveDocumentoDeExtra(tipo)
-const PUNTEADA = '1px dotted rgba(28,34,48,.28)'
 
 export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route; reserva: ReservaExtra; /** (V76) «TREN AL CENTRO»: el rótulo de un tren o autobús unido a la llegada o a la vuelta (dentro de «Llegada y vuelta»). */ rotulo?: string }) {
   const billetes = useBilletesDeExcursiones()
@@ -116,67 +115,35 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
         )}
     </>
   )
+  // (V113p) Al abrir: cajas grandes (solo con el documento), lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu billete / tu reserva» con el QR. Nunca una caja ni fila con «—».
+  const tipoDoc: TipoDeDocumento = tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'ferry' : 'otra'
+  const cajasGrandes: CajaGrande[] = conCodigo && !esOtra ? [reserva.coche ? { clave: 'coche', rotulo: 'COCHE', valor: reserva.coche.replace(/^coche\s*/i, '') } : null, reserva.asiento ? { clave: 'asiento', rotulo: 'ASIENTO', valor: reserva.asiento.replace(/^asiento\s*/i, '') } : null].filter((c): c is CajaGrande => c !== null) : []
+  const filasExtra: FilaFina[] = ([
+    reserva.compania ? { clave: 'compania', rotulo: tipo === 'ferry' ? 'Naviera' : 'Compañía', valor: reserva.compania, d: D_FILAS.compania } : null,
+    !esOtra && reserva.origen ? { clave: 'estacion', rotulo: tipo === 'ferry' ? 'Puerto' : 'Estación', valor: reserva.origen, d: D_FILAS.estacion } : null,
+    cajasGrandes.length === 0 && asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
+    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
+    reserva.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(reserva.precio), eur: true } : null,
+  ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
+  const detalleCerrado = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null
   const datosYDocumento = (
     <>
-        {(reserva.compania || (!esOtra && reserva.origen) || asiento || localizador || reserva.precio) && (
-          <div className="grid grid-cols-2 gap-2" data-extra-datos style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
-            {reserva.compania && (
-              <CajaDeDato rotulo={tipo === 'ferry' ? 'NAVIERA' : 'COMPAÑÍA'} icono={{ d: D_CAJAS.compania }} datos="compania">
-                {reserva.compania}
-              </CajaDeDato>
-            )}
-            {!esOtra && reserva.origen && (
-              <CajaDeDato rotulo={tipo === 'ferry' ? 'PUERTO' : 'ESTACIÓN'} icono={{ d: D_CAJAS.estacion }} datos="estacion">
-                {reserva.origen}
-              </CajaDeDato>
-            )}
-            {asiento && (
-              <CajaDeDato rotulo="ASIENTO" icono={{ d: D_CAJAS.asiento }} datos="asiento">
-                {asiento}
-              </CajaDeDato>
-            )}
-            {localizador && (
-              <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_CAJAS.localizador }} datos="localizador">
-                {localizador.toUpperCase()}
-              </CajaDeDato>
-            )}
-            {reserva.precio && (
-              <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-                {precioEnVista(reserva.precio)}
-              </CajaDeDato>
-            )}
-          </div>
-        )}
-  
-        {conCodigo && billete?.codigo ? (
-          <>
-            <div aria-hidden="true" className="relative -mx-4 h-0" style={{ borderTop: '1.5px dashed rgba(181,138,46,.6)' }}>
-              <span className="absolute -left-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-              <span className="absolute -right-[9px] -top-[10px] h-[18px] w-[18px] rounded-full" style={{ background: '#FFFDF8' }} />
-            </div>
-            <div data-extra-codigo className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
-              <button type="button" onClick={() => setAmpliado(true)} aria-label="Ampliar el código" className="flex-none rounded-[14px] border-none bg-white p-2">
-                <ImagenDelCodigo codigo={billete.codigo} tam={84} />
-              </button>
-              <span className="flex min-w-0 flex-1 flex-col gap-2">
-                <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
-                <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
-                <button type="button" onClick={() => setAmpliado(true)} className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
-                  Ampliar
-                </button>
-              </span>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-col gap-2" style={rotulo ? { borderTop: PUNTEADA, paddingTop: 12 } : undefined}>
-            <BotonAnadirDocumento estilo={rotulo ? 'borde' : 'fila'} texto={leyendo ? (esOtra ? 'Leyendo tu reserva…' : 'Leyendo tu billete…') : rotulo ? (esOtra ? 'Sube tu reserva' : 'Sube tu billete') : esOtra ? 'Añade tu reserva' : 'Añade tu billete'} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
-            {error && (
-              <span role="status" data-extra-error className="text-center text-[12.5px] leading-snug text-accent-red">
-                {error}
-              </span>
-            )}
-          </div>
-        )}
+      {conCodigo && <CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} />}
+      {filasExtra.length > 0 && (
+        <div data-extra-datos>
+          <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />
+        </div>
+      )}
+      {!conCodigo && (
+        <div className="flex flex-col gap-2">
+          <BotonAnadirDocumento estilo="fila" texto={leyendo ? (esOtra ? 'Leyendo tu reserva…' : 'Leyendo tu billete…') : textoAnadir(tipoDoc)} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
+          {error && (
+            <span role="status" data-extra-error className="text-center text-[12.5px] leading-snug text-accent-red">
+              {error}
+            </span>
+          )}
+        </div>
+      )}
     </>
   )
   const cuerpo = (
@@ -199,7 +166,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
             abajo={
               <>
                 <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={`extra-${tipo}`} atributos={{ 'data-reserva-flecha': `extra-${tipo}`, 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva' }}>
-                  {abierta ? <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>DATOS DE TU RESERVA</span> : <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos de tu reserva</span>}
+                  {conCodigo ? <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} /> : <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos de tu reserva</span>}
                 </FilaQueDespliega>
                 <div data-billete-extra className="px-4 pb-1">{archivoOculto}</div>
                 {abierta && (

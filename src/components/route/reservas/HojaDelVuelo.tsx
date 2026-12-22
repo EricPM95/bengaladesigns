@@ -5,7 +5,6 @@ import { Icono } from '../../ui/Icono'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
 import { HojaAbajo } from './HojaAbajo'
-import { TarjetaOscuraDelPase } from '../../pase/TarjetaOscuraDelPase'
 import { CuadradoFecha } from '../../ui/CuadradoFecha'
 import type { NombreIcono } from '../../../lib/iconos'
 import { escalaVacia, MAX_ESCALAS, type TramoDeEscala } from '../../../lib/escalasYUnion'
@@ -375,13 +374,8 @@ export function HojaDelVuelo({
       <span className="h-px flex-1" style={{ background: 'rgba(28,34,48,.16)' }} />
     </div>
   ) : null
-  /* (10N11 §4; V105a) Sin pase, la tarjeta oscura del pase (la misma del alojamiento); con pase, nada. Va en los dos lados. */
-  // (10S6) 10 px más de espacio arriba y 10 px más abajo.
-  const lineaPase = (
-    <div className="py-[10px] empty:hidden" data-vuelo-linea-pase>
-      <TarjetaOscuraDelPase clave="vuelo" datos="vuelo-hoja" texto="Con el {pase} adaptamos tu primer y tu último día a tus vuelos, para que aproveches al máximo tu viaje." />
-    </div>
-  )
+  // (V113p) El aviso del pase ya NO va dentro de esta hoja: está en el bloque «Llegada y vuelta» de RESERVAS, debajo del billete de la vuelta (`AvisoDelPaseEnBloque`).
+  const lineaPase = null
   // ── (V105a) Directo / Con escala ──────────────────────────────────────────
   const c = con[lado]
   const nombre = l.extras?.nombre ?? 'vuelo'

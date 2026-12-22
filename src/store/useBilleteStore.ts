@@ -35,6 +35,9 @@ export interface BilleteGuardado {
   codigo: CodigoDelBillete | null
   /** El código IATA del aeropuerto de fuera (BCN), si el billete lo traía: sirve para la hora de ese país al calcular la duración. */
   codigoFuera?: string | null
+  /** (V113p) La hora de embarque y la puerta, si el documento las trae (las cajas grandes del billete). */
+  embarque?: string | null
+  puerta?: string | null
   /** Quién lo guardó (su id en el viaje), si se sabía: en el mismo móvil con otra persona no se enseña. */
   dueno: string | null
   actualizado: string

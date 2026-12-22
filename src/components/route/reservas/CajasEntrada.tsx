@@ -70,7 +70,7 @@ export function TuEntrada({
   freeTour = false,
   onCambiarHora,
   onVerEntrada,
-  textoVerEntrada = 'Subir tu entrada',
+  textoVerEntrada = 'Añade tu entrada',
   datos,
   codigo,
   onAbrirCodigo,
@@ -130,7 +130,7 @@ export function TuEntrada({
           // El mismo botón «Sube tu entrada» que en RESERVAS (con pase abre la hoja de subir; sin pase, el candado y el aviso del pase).
           <div data-tu-entrada-pie style={{ paddingRight: 22 }}>
             <span data-ver-entrada className="block">
-              <BotonAnadirDocumento estilo="borde" texto={textoVerEntrada} clave="documento_entrada" datos="ficha-sin-codigo" icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={onVerEntrada} />
+              <BotonAnadirDocumento estilo="fila" texto={textoVerEntrada} clave="documento_entrada" datos="ficha-sin-codigo" icono={<Trazo d="entrada" size={18} color="#4A3510" grosor={1.9} />} onAnadir={onVerEntrada} />
             </span>
           </div>
         )

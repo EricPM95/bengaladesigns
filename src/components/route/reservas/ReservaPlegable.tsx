@@ -68,9 +68,9 @@ export function ReservaPlegable({
   /** (V110b, Design «Varios alojamientos» B) Sin el cuadro de la izquierda (ni foto ni icono): el alojamiento. */
   sinMiniatura?: boolean
   /** (V111b, Design I y L) La reserva como BILLETE: el talón azul noche con el día, el rótulo («TU ENTRADA»), la hora grande, el nombre y la foto pequeña; debajo de la línea de puntos, `textoAbajo` («Datos de la entrada») con su flecha. Al abrir, `tituloAbierto` («DATOS DE LA ENTRADA») y los datos dentro del mismo billete. */
-  billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: string; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
+  billete?: { iso: string | null; dayNumber?: number | null; rotulo: string; hora?: string | null; textoAbajo: ReactNode; tituloAbierto: string; /** (V111k) El lápiz de los datos: se ve al lado de la flecha con el billete abierto. */ accion?: ReactNode }
   /** (V111b, Design M y M2) El alojamiento con LUNAS: «TU ALOJAMIENTO», el nombre, la entrada y la salida en azul noche y una luna por noche. */
-  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: string; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
+  lunas?: { entrada: string | null; salida: string | null; noches: number; textoAbajo: ReactNode; /** (V113f) El mismo bloque para el COCHE: «TU COCHE», una línea bajo el nombre, «RECOGIDA» / «DEVOLUCIÓN», un coche entre las dos fechas y «3 DÍAS»; `sinFila` = «Mi coche» (sin desplegable). */ coche?: { rotulo: string; subtitulo: string | null; dias: number; sinFila?: boolean } }
 }) {
   const [abierta, setAbierta] = useState(abiertaAlInicio)
   const h = tono(nombre)
@@ -87,11 +87,8 @@ export function ReservaPlegable({
             abajo={
               <>
                 <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={datos} accion={billete.accion}>
-                  {abierta ? (
-                    <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>{billete.tituloAbierto}</span>
-                  ) : (
-                    <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{billete.textoAbajo}</span>
-                  )}
+                  {/* (V113p) La misma fila abierta y cerrada (Design B y F): «Datos de la entrada» o, con el documento subido, «✓ Tu entrada · …». */}
+                  {typeof billete.textoAbajo === 'string' ? <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{billete.textoAbajo}</span> : billete.textoAbajo}
                 </FilaQueDespliega>
                 {siempre && <div data-billete-extra className="flex flex-col gap-3 px-4 pb-3">{siempre}</div>}
                 {abierta && (
@@ -153,7 +150,7 @@ export function ReservaPlegable({
               <>
                 <div data-alojamiento-fila className="-mx-0">
                   <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>
-                    <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
+                    {typeof lunas.textoAbajo === 'string' ? <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span> : lunas.textoAbajo}
                   </FilaQueDespliega>
                 </div>
                 {siempre && <div className="px-4 pb-3">{siempre}</div>}

@@ -4,7 +4,7 @@ import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { DORADO } from '../../ui/botonesOro'
-import { CajaDeDato, RejillaDeDatos } from './PiezasDesignReservas'
+import { CajasGrandes, D_FILAS, ListaFinaDeDatos, type CajaGrande, type FilaFina } from './FilasDeDatos'
 import { ImagenDelCodigo } from './TarjetaBillete'
 
 /**
@@ -37,37 +37,28 @@ export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
 }
 
 /**
- * «DATOS DE LA ENTRADA» (D7a-D7c). `personas` = cuántas; `quienes` = «Eric y Alicia» (solo en un viaje en grupo); `compro` = «Eric» en el móvil de quien no la compró («Tú y Eric · La compró Eric»).
- * `rotulo` cambia en la excursión («DATOS DE LA EXCURSIÓN»). Sin ningún dato, no sale nada.
+ * «DATOS DE LA ENTRADA» (V113p, Design E): al abrir, primero las cajas grandes (SOLO con el documento subido: hora, personas y el localizador si es corto) y debajo la lista fina con lo que haya: personas (y quiénes), localizador, punto de encuentro
+ * (excursión) y el consejo nuestro del sitio («Acceso · Hora exacta, llega 15 min antes») como una fila más; el PRECIO el último. Nunca una caja o fila vacía con «—». `rotulo` y `sinRotulo` se conservan por las pruebas viejas (ya no se pinta el título: es la fila que se despliega).
+ * `personas` = cuántas; `quienes` = «Eric y Alicia» (solo en un viaje en grupo); `compro` = «Eric» en el móvil de quien no la compró («Tú y Eric · La compró Eric»). Sin ningún dato, no sale nada.
  */
-export function DatosDeLaEntrada({ rotulo = 'DATOS DE LA ENTRADA', precio, localizador, personas, quienes, compro, acceso, datos, sinRotulo = false }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string }) {
-  if (!precio && !localizador && !personas && !acceso) return null
+export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compro, acceso, datos, puntoEncuentro = null, conDocumento = false, hora = null }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null }) {
+  if (!precio && !localizador && !personas && !acceso && !puntoEncuentro) return null
   const sub = [quienes, compro ? `La compró ${compro}` : null].filter(Boolean).join(' · ')
+  const horaVista = /^\d{1,2}:\d{2}$/.test(hora ?? '') ? (hora as string) : null
+  const localizadorCorto = localizador && localizador.length <= 8 ? localizador : null
+  const grandes: CajaGrande[] = conDocumento ? [horaVista ? { clave: 'hora', rotulo: 'HORA', valor: horaVista } : null, personas ? { clave: 'personas', rotulo: 'PERSONAS', valor: String(personas) } : null, localizadorCorto ? { clave: 'localizador', rotulo: 'LOCALIZADOR', valor: localizadorCorto } : null].filter((c): c is CajaGrande => c !== null) : []
+  const filas = ([
+    personas && !grandes.some((c) => c.clave === 'personas') ? { clave: 'personas', rotulo: 'Personas', valor: String(personas), d: D.personas, sub: sub || null } : sub && personas ? { clave: 'quienes', rotulo: 'Para', valor: sub, d: D.personas } : null,
+    localizador && !grandes.some((c) => c.clave === 'localizador') ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D.localizador } : null,
+    puntoEncuentro ? { clave: 'punto-encuentro', rotulo: 'Punto de encuentro', valor: puntoEncuentro, d: D_FILAS.zona } : null,
+    acceso ? { clave: 'acceso', rotulo: 'Acceso', valor: acceso.sub ? `${acceso.valor} · ${acceso.sub.charAt(0).toLowerCase()}${acceso.sub.slice(1)}` : acceso.valor, d: D.acceso } : null,
+    precio ? { clave: 'precio', rotulo: 'Precio', valor: precio, eur: true } : null,
+  ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
   return (
-    <RejillaDeDatos rotulo={rotulo} datos={datos} sinRotulo={sinRotulo}>
-      {precio && (
-        <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-          {precio}
-        </CajaDeDato>
-      )}
-      {localizador && (
-        <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D.localizador }} datos="localizador">
-          {localizador}
-        </CajaDeDato>
-      )}
-      {personas ? (
-        <CajaDeDato rotulo="PERSONAS" icono={{ d: D.personas }} datos="personas">
-          {personas}
-          {sub && <span className="block" style={{ font: "400 12px/1.25 'Geist'", color: 'rgba(28,34,48,.62)' }}>{sub}</span>}
-        </CajaDeDato>
-      ) : null}
-      {acceso && (
-        <CajaDeDato rotulo="ACCESO" icono={{ d: D.acceso }} datos="acceso">
-          <span className="whitespace-nowrap" style={{ fontSize: 13.5 }}>{acceso.valor}</span>
-          {acceso.sub && <span className="block" style={{ font: "400 12px/1.25 'Geist'", color: 'rgba(28,34,48,.62)' }}>{acceso.sub}</span>}
-        </CajaDeDato>
-      )}
-    </RejillaDeDatos>
+    <div className="flex flex-col gap-2" data-rejilla-datos={datos}>
+      <CajasGrandes cajas={grandes} datos={datos} />
+      <ListaFinaDeDatos filas={filas} datos={datos} />
+    </div>
   )
 }
 

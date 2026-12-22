@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { AvisoDelPaseEnBloque } from '../../pase/AvisoDelPaseEnBloque'
+import type { FilaFina } from './FilasDeDatos'
 import type { Route } from '../../../lib/types'
 import type { CambioDeVuelo, EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 import { puntoCorto, type ArrivalInfo } from '../../../lib/arrivalReturn'
@@ -261,7 +263,7 @@ function hoyIso(): string {
  * el código en pequeño con «Toca para ampliar» (a pantalla completa en blanco) o, si aún no hay, [Añadir tarjeta de embarque] / [Añadir tu billete]. B2c: con la Ida ya pasada, se queda en una línea con la llegada
  * («Jueves 26 · 11:25 · Fiumicino») y al tocarla se abre.
  */
-function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo }: { rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo, precio }: { precio?: FilaFina | null; rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
   const esIda = leg.kind === 'arrival'
   const { billete } = useBillete(leg.kind, leg.time)
   const [ampliado, setAmpliado] = useState(false)
@@ -288,7 +290,7 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => setDatosAbiertos(true)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => setDatosAbiertos(true)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} />
       )}
       {datosAbiertos && <HojaDatosDelBillete leg={leg} billete={billete} onClose={() => setDatosAbiertos(false)} onCambioDeVuelo={onCambioDeVuelo} />}
       {ampliado && billete?.codigo && (
@@ -299,11 +301,11 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
 }
 
 /** Una mitad en la tarjeta guardada: con billete (avión, tren, autobús, barco), o la línea de coche, o «Falta la ida». */
-export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo }: { /** (V76) «IDA · 2 DE 2» cuando el vuelo tiene escalas. */ rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
+export function MitadGuardada({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onCambioDeVuelo, rotulo, precio }: { /** (V113p) La fila del precio, solo en la mitad que lo lleva. */ precio?: FilaFina | null; /** (V76) «IDA · 2 DE 2» cuando el vuelo tiene escalas. */ rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void; onCambioDeVuelo: EnCambioDeVuelo }) {
   const esIda = leg.kind === 'arrival'
   const fecha = leg.dateIso ? capitalizar(fechaLarga(leg.dateIso)) : `Día ${leg.dayNumber}`
   const coche = leg.mode === 'coche'
-  if (leg.done && !coche) return <MitadConBillete rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
+  if (leg.done && !coche) return <MitadConBillete precio={precio} rotulo={rotulo} route={route} leg={leg} ciudad={ciudad} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={onAnadirTarjeta} onCambioDeVuelo={onCambioDeVuelo} />
   return (
     <div data-mitad={leg.kind} data-mitad-hecha={leg.done ? '1' : '0'} className="mx-3.5 mb-3">
       {/* (V111b, Design A) El billete en blanco: el talón con el día y «+ Falta añadir la vuelta» (nunca prohíbe: abre la hoja del vuelo). */}
@@ -448,9 +450,13 @@ export function LlegadaYVuelta({
   // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
-    if (escalas.length === 0) return <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onCambioDeVuelo={onCambioDeVuelo} />
+    if (escalas.length === 0) return <MitadGuardada precio={leg.kind === kindDelPrecio ? filaDelPrecio : null} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onCambioDeVuelo={onCambioDeVuelo} />
     return <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={() => pedirArchivo(leg.kind)} onCambioDeVuelo={onCambioDeVuelo} />
   }
+  // (V113p) El PRECIO va como la última fila de la lista fina del primer billete que se pueda abrir (sin escalas); si no hay ninguno, la caja de siempre debajo.
+  const kindDelPrecio: LegKind | null = ([ida, vuelta] as const).find((l) => l.done && l.mode !== 'coche' && escalasDe(route, l.kind).length === 0)?.kind ?? null
+  const dosHechas = ida.done && vuelta.done && ida.mode !== 'coche' && vuelta.mode !== 'coche'
+  const filaDelPrecio: FilaFina | null = precioTotal ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(precioTotal), eur: true, sub: dosHechas ? 'La ida y la vuelta' : null, onClick: () => setPrecioAbierto(true) } : null
   // (V76, R11c) Un tren o autobús unido a la llegada o a la vuelta, debajo de su vuelo: la tarjeta de billete con «TREN AL CENTRO» / «TREN AL AEROPUERTO» y sus tres iconos.
   const sitioDeLaMitad = (m: LegState): SitioDeLlegada => (m.mode === 'ferry' ? 'puerto' : m.mode === 'avion' ? 'aeropuerto' : 'estación')
   const unida = (r: Reservation, kind: LegKind) => (
@@ -514,8 +520,10 @@ export function LlegadaYVuelta({
               </div>
             )}
             {/* (V64 §4) El orden: los vuelos, el precio y [Buscar vuelos] abajo del todo. */}
-            {hayVuelo && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
+            {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
             {faltaAvion && <BuscarVuelos route={route} className="mx-4 mb-4 w-[calc(100%-2rem)]" />}
+            {/* (V113p) Sin pase, el aviso del pase va AQUÍ, lo último del bloque (ya no dentro de la hoja «Tu vuelo»). */}
+            {hayVuelo && <AvisoDelPaseEnBloque />}
               </>
             )}
           </>

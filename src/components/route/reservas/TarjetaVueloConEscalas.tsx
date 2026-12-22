@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { ListaFinaDeDatos, textoAnadir } from './FilasDeDatos'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import type { LegState } from '../../../lib/reservasLegs'
@@ -22,7 +23,6 @@ import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, LineaNaranjaDeDocumento, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
 import { cajasDelBillete, CodigoPantallaCompleta } from './TarjetaBillete'
 import { HojaDatosDelBillete } from './HojaDatosDelBillete'
-import { CajaDeDato } from './PiezasDesignReservas'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
 
 /**
@@ -186,17 +186,8 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
           {horas}
         </span>
       </div>
-      {cajas.length > 0 && (
-        <div className="grid grid-cols-2 gap-2" data-billete-filas>
-          {cajas.map((c) => (
-            <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
-              <CajaDeDato rotulo={c.rotulo} icono={{ d: c.d }} datos={c.clave}>
-                {c.valor}
-              </CajaDeDato>
-            </span>
-          ))}
-        </div>
-      )}
+      {/* (V113p) La lista fina (nunca cajas ni filas con «—»). */}
+      <ListaFinaDeDatos filas={cajas.map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d }))} datos={clave ?? 'principal'} />
       {v.principal && (cajas.length > 0 || codigo) && (
         <span className="-my-1 self-end">
           <LapizDeReserva onClick={() => setDatosAbiertos(true)} etiqueta={`Cambiar los datos del ${palabra}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} />
@@ -211,7 +202,7 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onCambioDeVuelo 
           </button>
         </div>
       ) : (
-        <BotonAnadirDocumento estilo="borde" texto={leyendo ? 'Leyendo tu billete…' : leg.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} aMano={v.principal ? () => setDatosAbiertos(true) : undefined} />
+        <BotonAnadirDocumento estilo="fila" texto={leyendo ? 'Leyendo tu billete…' : textoAnadir(leg.mode === 'avion' ? 'vuelo' : 'tren')} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={pedir} datos={`vuelo-${clave ? `escala-${leg.kind}-${v.indiceEscala}` : leg.kind}`} aMano={v.principal ? () => setDatosAbiertos(true) : undefined} />
       )}
       {error && (
         <span role="status" data-escala-error className="block text-center text-[12.5px] leading-snug text-accent-red">

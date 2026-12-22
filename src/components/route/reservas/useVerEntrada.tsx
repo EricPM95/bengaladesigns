@@ -120,5 +120,5 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.
   const sinNadaQueHacer = docs.length === 0 && (cubiertaPorElDueno || !mia)
   // (V108c, Eric) El botón dice solo «Subir tu entrada»; sin pase lleva el candado pequeño (lo pone la tarjeta) y al tocarlo sale el aviso del pase.
-  return { texto: sinNadaQueHacer || docs.length > 0 ? null : 'Sube tu entrada', alPulsar, nodos, datos, bloque, abrirCodigo: docs.length > 0 ? () => setAmpliado(docs[0]) : null }
+  return { texto: sinNadaQueHacer || docs.length > 0 ? null : 'Añade tu entrada', alPulsar, nodos, datos, bloque, abrirCodigo: docs.length > 0 ? () => setAmpliado(docs[0]) : null }
 }

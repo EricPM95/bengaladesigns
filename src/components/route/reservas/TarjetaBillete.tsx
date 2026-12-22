@@ -8,13 +8,9 @@ import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBillet
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
-import { CajaDeDato } from './PiezasDesignReservas'
+import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
-import { DORADO } from '../../ui/botonesOro'
-import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { estadoDelPaseParaDocumentos, usePaseParaDocumentos } from '../../../lib/pago'
-import { CandadoRedondo } from '../../pase/Candado'
 import { puntoCorto } from '../../../lib/arrivalReturn'
 import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
@@ -112,6 +108,39 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
   return cajas
 }
 
+/**
+ * (V113p, Design E) LAS CAJAS GRANDES de un billete con el documento subido: asiento, embarque, terminal y puerta, por ese orden y solo los que se sepan (hasta 3); si falta alguno, la duración del viaje. Nunca una caja con «—».
+ * Devuelve también qué claves de la lista fina ya van arriba, para no repetirlas.
+ */
+export function cajasGrandesDelBillete(leg: Pick<LegState, 'mode'>, billete: BilleteGuardado | null, cajas: CajaDelBillete[]): { grandes: CajaGrande[]; usadas: Set<string> } {
+  const grandes: CajaGrande[] = []
+  const usadas = new Set<string>()
+  const limpio = (t: string | null | undefined) => (t ?? '').trim()
+  const asiento = limpio(billete?.asiento).replace(/^asiento\s*/i, '')
+  const coche = leg.mode === 'tren' || leg.mode === 'bus' ? limpio(billete?.coche).replace(/^coche\s*/i, '') : ''
+  if (asiento) {
+    grandes.push({ clave: 'asiento', rotulo: coche ? `COCHE ${coche} · ASIENTO` : 'ASIENTO', valor: asiento })
+    usadas.add('asiento')
+  }
+  const embarque = limpio(billete?.embarque)
+  if (embarque) grandes.push({ clave: 'embarque', rotulo: 'EMBARQUE', valor: embarque })
+  const terminal = leg.mode === 'avion' ? etiquetaDeTerminal(billete?.terminal) : ''
+  if (terminal) {
+    grandes.push({ clave: 'terminal', rotulo: 'TERMINAL', valor: terminal })
+    usadas.add('terminal')
+  }
+  const puerta = limpio(billete?.puerta)
+  if (puerta) grandes.push({ clave: 'puerta', rotulo: 'PUERTA', valor: puerta })
+  if (grandes.length < 3) {
+    const duracion = cajas.find((c) => c.clave === 'duracion')
+    if (duracion) {
+      grandes.push({ clave: 'duracion', rotulo: 'DURACIÓN', valor: duracion.valor })
+      usadas.add('duracion')
+    }
+  }
+  return { grandes: grandes.slice(0, 3), usadas }
+}
+
 /** (V64 §3) El rótulo y la frase del bloque oscuro del documento: «TARJETA DE EMBARQUE · Enséñala en la puerta»; tren «TU BILLETE · Enséñalo al revisor»; ferry «Enséñalo al embarcar»; autobús «Enséñalo al conductor». */
 export function textoDelDocumento(mode: LegState['mode']): { rotulo: string; frase: string } {
   if (mode === 'avion') return { rotulo: 'TARJETA DE EMBARQUE', frase: 'Enséñala en la puerta' }
@@ -123,11 +152,6 @@ export function ImagenDelCodigo({ codigo, tam, datos }: { codigo: CodigoDelBille
   const fuente = codigo.dibujo ?? codigo.imagen
   if (!fuente) return null
   return <img src={fuente} alt="Código de tu billete" width={tam} height={tam} data-codigo-imagen={datos} style={{ width: tam, height: tam, objectFit: 'contain', display: 'block', background: '#fff', imageRendering: codigo.dibujo ? 'auto' : 'pixelated' }} />
-}
-
-/** Dibuja el código: la imagen guardada (el recorte, o el que la app redibujó al leerlo). */
-function CodigoDibujado({ codigo, tam }: { codigo: CodigoDelBillete; tam: number }) {
-  return <ImagenDelCodigo codigo={codigo} tam={tam} />
 }
 
 /** La cabecera de una mitad: «IDA» / «VUELTA», el día y el lápiz de arriba (la hoja del vuelo). `onToggle`: la Ida plegada (B2c) se abre y se cierra tocando su línea. */
@@ -178,7 +202,10 @@ export function TarjetaBillete({
   avisoDeFecha,
   rotulo,
   clave,
+  precio,
 }: {
+  /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
+  precio?: FilaFina | null
   /** (V76) Un tramo de un vuelo con escala: «IDA · 1 DE 2» y la clave de sus iconos. */
   rotulo?: string
   clave?: string
@@ -206,13 +233,22 @@ export function TarjetaBillete({
   // (10S8, B1b) Sin tarjeta ni datos guardados: solo la hora grande y el trayecto (ni fila de datos ni su lápiz). Con datos (o con la tarjeta): sus filas y el lápiz de «Datos del vuelo».
   // (10S9b §1) Lo escrito a mano en «Datos del vuelo» (localizador, terminal, asiento, coche) ya cuenta igual que lo leído del documento: guarda la misma fila privada y abre el bloque con su lápiz. El número del vuelo solo NO lo abre (viene también de la hoja del vuelo, «Ref. vuelo»).
   const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche))
+  // (V113p) Al abrir: las cajas grandes (solo con el documento), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …». Nunca una fila o caja con «—».
   const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
-  // (V107b, S5) Un vuelo creado con la confirmación de compra (sin tarjeta de embarque): el asiento sale «—» con «Con la tarjeta» (se pone al subir la tarjeta); no se pierde el sitio en la rejilla.
-  const paseSin = usePaseParaDocumentos() === 'sin'
-  const sinAsiento = leg.mode === 'avion' && !conCodigo && cajasBase.length > 0 && !cajasBase.some((c) => c.clave === 'asiento')
-  const cajas = sinAsiento ? [...cajasBase.slice(0, Math.max(0, cajasBase.findIndex((c) => c.clave === 'duracion' || c.clave === 'localizador'))), { clave: 'asiento', rotulo: 'ASIENTO', valor: '—', d: D_CAJAS.asiento, sub: 'Con la tarjeta' }, ...cajasBase.slice(Math.max(0, cajasBase.findIndex((c) => c.clave === 'duracion' || c.clave === 'localizador')))] : cajasBase
-  const doc = textoDelDocumento(leg.mode)
-  const botonTexto = leg.mode === 'avion' ? 'Añade tu tarjeta de embarque' : 'Añade tu billete'
+  const { grandes, usadas } = conCodigo ? cajasGrandesDelBillete(leg, billete, cajasBase) : { grandes: [], usadas: new Set<string>() }
+  const filasFinas: FilaFina[] = [
+    ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d })),
+    ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
+  ]
+  const tipoDoc: TipoDeDocumento = leg.mode === 'avion' ? 'vuelo' : leg.mode === 'tren' ? 'tren' : leg.mode === 'bus' ? 'bus' : 'ferry'
+  const botonTexto = textoAnadir(tipoDoc)
+  const detalleCerrado = (() => {
+    const asiento = (billete?.asiento ?? '').trim().replace(/^asiento\s*/i, '')
+    const coche = leg.mode === 'tren' || leg.mode === 'bus' ? (billete?.coche ?? '').trim().replace(/^coche\s*/i, '') : ''
+    if (leg.mode === 'avion') return asiento ? `Asiento ${asiento}` : null
+    const partes = [coche ? `Coche ${coche}` : '', asiento ? `asiento ${asiento}` : ''].filter(Boolean)
+    return partes.length ? partes.join(', ') : null
+  })()
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
   const [izqLargo, derLargo] = trayecto.split(' → ')
@@ -235,10 +271,10 @@ export function TarjetaBillete({
               onToggle={() => setAbierto((a) => !a)}
               datos="datos-vuelo"
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
-              accion={cajas.length > 0 && onDatos ? <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} /> : undefined}
+              accion={(filasFinas.length > 0 || conCodigo) && onDatos ? <LapizDeReserva onClick={onDatos} etiqueta={`Cambiar los datos del ${leg.mode === 'avion' ? 'vuelo' : 'billete'}`} datos="datos-billete" atributos={{ 'data-billete-cambiar-datos': '' }} /> : undefined}
             >
-              {abierto ? (
-                <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>DATOS DEL {palabraDatos.toUpperCase()}</span>
+              {conCodigo ? (
+                <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} />
               ) : (
                 <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos del {palabraDatos}</span>
               )}
@@ -249,58 +285,15 @@ export function TarjetaBillete({
               </div>
             )}
             {abierto && (
-          <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
-            {cajas.length > 0 && (
-              <div className="flex flex-col gap-2" data-billete-datos>
-                <div className="grid grid-cols-2 gap-2" data-billete-filas>
-                  {cajas.map((c) => (
-                    <span key={c.clave} data-billete-fila={c.clave} className="min-w-0">
-                      <CajaDeDato rotulo={c.rotulo} icono={{ d: c.d }} datos={c.clave}>
-                        {c.valor}
-                        {'sub' in c && c.sub && <span data-billete-fila-sub style={{ display: 'block', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.55)', marginTop: 1 }}>{c.sub}</span>}
-                      </CajaDeDato>
-                    </span>
-                  ))}
-                </div>
+              <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
+                {conCodigo && <CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} />}
+                {filasFinas.length > 0 && (
+                  <div data-billete-datos>
+                    <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                  </div>
+                )}
+                {!conCodigo && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
               </div>
-            )}
-
-            {conCodigo && billete?.codigo ? (
-              // (V64 §3) El bloque oscuro del documento: el código en su cuadro blanco, «TARJETA DE EMBARQUE · Enséñala en la puerta» y [Ampliar].
-              <div data-billete-codigo-pequeno className="flex items-center gap-3.5 rounded-[20px] p-3.5" style={{ background: 'linear-gradient(160deg,#232A3C,#1C2230)', boxShadow: '0 16px 24px -18px rgba(28,34,48,.9)' }}>
-                <button type="button" onClick={onAmpliar} aria-label="Ampliar el código" data-billete-codigo-qr className="flex-none rounded-[14px] border-none bg-white p-2">
-                  <CodigoDibujado codigo={billete.codigo} tam={92} />
-                </button>
-                <span className="flex min-w-0 flex-1 flex-col gap-2">
-                  <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F' }}>{doc.rotulo}</span>
-                  <span style={{ font: "400 21px/1.15 'Instrument Serif',serif", color: '#FFFDF8' }}>{doc.frase}</span>
-                  <button type="button" onClick={onAmpliar} data-billete-ampliar className="flex h-[34px] items-center gap-[7px] self-start rounded-xl border-none px-[13px] text-[12.5px] font-bold" style={{ background: DORADO, color: '#4A3510' }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-                    </svg>
-                    Ampliar
-                  </button>
-                </span>
-              </div>
-            ) : sinAsiento ? (
-              // (V107b, S5) Con la confirmación de compra ya puesta (hay datos pero aún no tarjeta): el recuadro de línea discontinua «Falta tu tarjeta de embarque · Súbela cuando hagas el check-in» (sin aviso de «ya puedes hacer el check-in»: no sabemos cuándo abre cada compañía). Se toca para subirla.
-              <div className="relative" data-anadir-doc-envoltorio>
-                <button type="button" data-falta-tarjeta data-billete-anadir data-anadir-doc={`vuelo-${clave ?? leg.kind}`} data-con-candado={paseSin ? '1' : '0'} onClick={() => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase(claveDocumentoDeMedio(leg.mode), {}) : onAnadirTarjeta())} className="flex w-full items-center gap-3 rounded-[18px] bg-transparent px-3.5 py-3 text-left" style={{ border: '1.5px dashed rgba(181,138,46,.55)', background: 'rgba(255,253,248,.6)' }}>
-                  <span aria-hidden="true" className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE9E2', color: '#9A958A' }}>
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v6h-4M14 18h2v2" /></svg>
-                    <span className="absolute -bottom-0.5 -right-0.5 flex h-[14px] w-[14px] items-center justify-center rounded-full text-[11px] font-bold leading-none" style={{ background: '#1C2230', color: '#fff' }}>+</span>
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Falta tu tarjeta de embarque</span>
-                    <span style={{ font: "400 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>Súbela cuando hagas el check-in</span>
-                  </span>
-                </button>
-                {paseSin && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
-              </div>
-            ) : (
-              <BotonAnadirDocumento estilo="borde" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />
-            )}
-          </div>
             )}
           </>
         }

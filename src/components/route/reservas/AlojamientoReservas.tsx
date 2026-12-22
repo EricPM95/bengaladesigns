@@ -1,4 +1,5 @@
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
+import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento } from './FilasDeDatos'
 import { useEffect, useState } from 'react'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
@@ -8,7 +9,7 @@ import { cambiarConDeshacer, quitarConDeshacer } from '../../../store/useAddFlow
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
-import { BloqueClaro, CajaDeDato, FilaIcono, ParaQuienDesign, RejillaDeDatos } from './PiezasDesignReservas'
+import { BloqueClaro, FilaIcono, ParaQuienDesign } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
 import { IconoDeDocumento, LapizDeReserva, PapeleraRoja } from './BotonesDeReserva'
 import { queEliminarAlojamiento } from '../../../lib/queEliminar'
@@ -280,7 +281,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: 'Datos del alojamiento' }}
+            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, textoAbajo: reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
@@ -302,39 +303,20 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
                   </span>
                 </span>
               )}
+              {/* (V113p) Cajas grandes (solo con la reserva subida), lista fina con lo que haya (el precio el último) y, debajo, el botón «+ Añade tu reserva» si falta. */}
               {hayCajas ? (
-                <RejillaDeDatos rotulo="DATOS DEL ALOJAMIENTO" datos="aloj">
-                  {precio !== null && (
-                    <CajaDeDato rotulo="PRECIO" icono={{ eur: true }} datos="precio">
-                      <span data-alojamiento-precio>{precioEnVista(precio)}</span>
-                    </CajaDeDato>
-                  )}
-                  {zonaCajaTexto && (
-                    <CajaDeDato rotulo="ZONA" icono={{ d: D_ZONA }} datos="zona">
-                      <span data-zona-tarjeta>{zonaCajaTexto}</span>
-                    </CajaDeDato>
-                  )}
-                  {reserva?.horaEntrada && (
-                    <CajaDeDato rotulo="ENTRADA" icono={{ d: D_ENTRADA }} datos="hora-entrada">
-                      Desde las {reserva.horaEntrada}
-                    </CajaDeDato>
-                  )}
-                  {reserva?.horaSalida && (
-                    <CajaDeDato rotulo="SALIDA" icono={{ d: D_SALIDA }} datos="hora-salida">
-                      Hasta las {reserva.horaSalida}
-                    </CajaDeDato>
-                  )}
-                  {reserva?.telefono && (
-                    <CajaDeDato rotulo="TELÉFONO" icono={{ d: D_TELEFONO }} datos="telefono" onClick={() => llamar(reserva.telefono as string)}>
-                      {reserva.telefono}
-                    </CajaDeDato>
-                  )}
-                  {localizador && (
-                    <CajaDeDato rotulo="LOCALIZADOR" icono={{ d: D_LOCALIZADOR }} datos="localizador">
-                      {localizador}
-                    </CajaDeDato>
-                  )}
-                </RejillaDeDatos>
+                <div className="flex flex-col gap-2" data-rejilla-datos="aloj">
+                  {reserva && <CajasGrandes datos="aloj" cajas={[reserva.horaEntrada ? { clave: 'hora-entrada', rotulo: 'ENTRADA', valor: reserva.horaEntrada } : null, reserva.horaSalida ? { clave: 'hora-salida', rotulo: 'SALIDA', valor: reserva.horaSalida } : null, localizador && localizador.length <= 8 ? { clave: 'localizador', rotulo: 'LOCALIZADOR', valor: localizador } : null]} />}
+                  <ListaFinaDeDatos
+                    datos="aloj"
+                    filas={[
+                      zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
+                      reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
+                      localizador && localizador.length > 8 ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                      precio !== null ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(precio), eur: true } : null,
+                    ]}
+                  />
+                </div>
               ) : (
                 !punto && !dirTexto && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>
               )}
@@ -383,8 +365,6 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
 
 // (V64) Los trazos de las cajas de dato (los de Design D5a).
 const D_ZONA = 'M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'
-const D_ENTRADA = 'M15 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10'
-const D_SALIDA = 'M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4M14 8l4 4-4 4M18 12H8'
 const D_TELEFONO = 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2'
 const D_LOCALIZADOR = 'M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1zM14 5v14'
 /** Tocar el teléfono llama (el móvil abre su marcador). */
