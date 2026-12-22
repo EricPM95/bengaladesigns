@@ -131,10 +131,13 @@ export const useDocumentosDeEntrada = create<Estado>((set, get) => ({
       })
       let docs = locales
       for (const s of cambiados) {
-        const { data } = await supabase.from('documentos_de_entrada').select('subido_por, para, nombre, localizador, personas, codigo, actualizado_en').eq('trip_id', tripId).eq('tipo', s.tipo).eq('ref_id', s.ref_id).eq('clave', s.clave).maybeSingle()
+        const q = (columnas: string) => supabase.from('documentos_de_entrada').select(columnas).eq('trip_id', tripId).eq('tipo', s.tipo).eq('ref_id', s.ref_id).eq('clave', s.clave).maybeSingle()
+        // (V113t) Sin la migración V113t no existe la columna `datos`: se vuelve a pedir sin ella.
+        let { data, error: errorCuerpo } = await q('subido_por, para, nombre, localizador, personas, codigo, datos, actualizado_en')
+        if (errorCuerpo) ({ data } = await q('subido_por, para, nombre, localizador, personas, codigo, actualizado_en'))
         if (!data) continue
-        const d = data as { subido_por: string; para: string[] | null; nombre: string | null; localizador: string | null; personas: number | null; codigo: CodigoDelBillete | null; actualizado_en: string }
-        const fila: DocumentoGuardado = { tipo: s.tipo, refId: s.ref_id, clave: s.clave, subidoPor: d.subido_por, para: d.para ?? [], nombre: d.nombre, localizador: d.localizador, personas: d.personas, codigo: d.codigo, actualizado: d.actualizado_en }
+        const d = data as unknown as { subido_por: string; para: string[] | null; nombre: string | null; localizador: string | null; personas: number | null; codigo: CodigoDelBillete | null; datos?: DocumentoGuardado['datos']; actualizado_en: string }
+        const fila: DocumentoGuardado = { tipo: s.tipo, refId: s.ref_id, clave: s.clave, subidoPor: d.subido_por, para: d.para ?? [], nombre: d.nombre, localizador: d.localizador, personas: d.personas, codigo: d.codigo, datos: d.datos ?? null, actualizado: d.actualizado_en }
         docs = [...docs.filter((x) => !mismo(x, fila)), fila]
       }
       // Lo que ya no está en la nube (se quitó en otro móvil o la persona ya no lo ve) sale del móvil, salvo lo pendiente.
@@ -169,6 +172,8 @@ async function subirUno(tripId: string | null, d: DocumentoGuardado) {
       localizador: d.localizador,
       personas: d.personas,
       codigo: d.codigo,
+      // (V113t) `datos` solo existe con la migración V113t: las entradas de siempre no lo mandan y así siguen guardándose sin ella.
+      ...(d.datos ? { datos: d.datos } : {}),
       actualizado_en: d.actualizado,
     })
     if (error) return pendiente()

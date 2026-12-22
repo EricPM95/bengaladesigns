@@ -79,6 +79,12 @@ export interface BilleteDeExcursion {
   actualizado: string
 }
 
+/**
+ * (V113t) EL ESPEJO COMPARTIDO: cada vez que ESTA persona guarda o quita su billete de vuelo, tren, autobús o barco, `src/lib/espejoDeBilletes.ts` lo copia a su fila del viaje (`documentos_de_entrada`),
+ * para que todo el viaje lo vea. Aquí solo está el enganche (así no hay imports circulares).
+ */
+export const espejoDelBillete: { alCambiar: ((tripId: string | null, kind: LegDelBillete, billete: BilleteGuardado | null) => void) | null } = { alCambiar: null }
+
 const PREFIJO = 'trazo:billete:v1'
 const MAX_IMAGEN = 900_000
 
@@ -127,7 +133,8 @@ interface BilleteState {
   tripId: string | null
   datos: Datos
   cargar: (tripId: string | null) => void
-  poner: (tripId: string | null, kind: LegDelBillete, billete: Omit<BilleteGuardado, 'actualizado'>) => void
+  /** `sinEspejo`: el billete viene del grupo (otra persona subió el mío): no se vuelve a copiar a la fila compartida. */
+  poner: (tripId: string | null, kind: LegDelBillete, billete: Omit<BilleteGuardado, 'actualizado'>, opciones?: { sinEspejo?: boolean }) => void
   quitar: (tripId: string | null, kind: LegDelBillete) => void
   /** (10S7) El billete de una entrada o del Free Tour (clave = `refId` de la reserva). */
   ponerEntrada: (tripId: string | null, clave: string, billete: Omit<BilleteDeEntrada, 'actualizado'>) => void
@@ -148,13 +155,14 @@ export const useBilleteStore = create<BilleteState>((set, get) => ({
     if (get().tripId === tripId && Object.keys(get().datos).length > 0) return
     set({ tripId, datos: leer(claveDe(tripId)) })
   },
-  poner: (tripId, kind, billete) => {
+  poner: (tripId, kind, billete, opciones) => {
     const previo = get().tripId === tripId ? get().datos : leer(claveDe(tripId))
     const codigo = billete.codigo && billete.codigo.imagen && billete.codigo.imagen.length > MAX_IMAGEN ? { ...billete.codigo, imagen: null } : billete.codigo
     const datos: Datos = { ...previo, [kind]: { ...billete, codigo, actualizado: new Date().toISOString() } }
     set({ tripId, datos })
     escribir(claveDe(tripId), datos)
     void tocado(tripId, datos)
+    if (!opciones?.sinEspejo) espejoDelBillete.alCambiar?.(tripId, kind, datos[kind] ?? null)
   },
   quitar: (tripId, kind) => {
     const previo = get().tripId === tripId ? get().datos : leer(claveDe(tripId))
@@ -163,6 +171,7 @@ export const useBilleteStore = create<BilleteState>((set, get) => ({
     set({ tripId, datos })
     escribir(claveDe(tripId), datos)
     void tocado(tripId, datos)
+    espejoDelBillete.alCambiar?.(tripId, kind, null)
   },
   ponerEntrada: (tripId, clave, billete) => {
     const previo = get().tripId === tripId ? get().datos : leer(claveDe(tripId))

@@ -1,0 +1,103 @@
+import { useRef, useState, type ReactNode } from 'react'
+import type { Route } from '../../../lib/types'
+import type { LegState } from '../../../lib/reservasLegs'
+import { leerBillete, type DatosBilleteLeido } from '../../../lib/billeteLeer'
+import { acertarPersona, esOtroVuelo, leerApodos, nombreDeBCBP, nombreDePila } from '../../../lib/billetesDelGrupo'
+import type { DatosDeUnBillete } from '../../../lib/entradasPorPersona'
+import { abrirAvisoPase } from '../../../lib/avisoPase'
+import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
+import { claveDocumentoDeMedio } from './BotonesDeReserva'
+import { HojaAnadirElDe, HojaDatosDeOtra } from './BilletesEnGrupo'
+
+/**
+ * (V113t) SUBIR O ESCRIBIR EL BILLETE DE OTRA PERSONA del viaje («+ Añadir el de Marta»): cualquiera puede subir el de cualquiera. Subir el documento es del pase; escribir los datos, gratis.
+ * Lo que se lee del documento (código, asiento, localizador, número de vuelo, nombre del pasajero) va a la fila de ESA persona. Si el nombre del documento no es el suyo (y no es un mote ya recordado),
+ * la fila lleva la línea naranja «Este billete es de Ana García, no de Marta» (I, Y). Si el vuelo del documento no es el del grupo, esa persona va «en otro vuelo» (su propio bloque).
+ */
+
+/** Pasa lo que se ha leído de un documento a lo que se guarda en la fila de una persona. Pura salvo por los apodos del móvil. */
+export function filaDeLoLeido(leido: DatosBilleteLeido, persona: { id: string; nombre: string | null }, tripId: string | null, grupo: { numero: string | null; hora: string | null }): { codigo: DatosBilleteLeido['codigo']; localizador: string | null; nombre: string | null; marcas: Partial<DatosDeUnBillete> } {
+  const nombreDelDoc = nombreDeBCBP(leido.codigo?.texto ?? null)
+  const cuadra = !nombreDelDoc || Boolean(acertarPersona(nombreDelDoc, [{ id: persona.id, nombre: persona.nombre, foto: null, esAdmin: false }], leerApodos(tripId)).persona)
+  const numero = leido.numero ? leido.numero.replace(/\s+/g, '').toUpperCase() : null
+  const hora = leido.horaSalida ?? null
+  const otro = esOtroVuelo({ numero, hora: null }, { numero: grupo.numero, hora: null })
+  return {
+    codigo: leido.codigo,
+    localizador: leido.localizador ?? null,
+    nombre: nombreDelDoc,
+    marcas: {
+      asiento: leido.asiento ?? null,
+      coche: leido.coche ?? null,
+      terminal: leido.origen?.terminal ?? null,
+      numero,
+      hora,
+      otroVuelo: otro || undefined,
+      nombreEnDocumento: cuadra ? null : nombreDelDoc,
+      revisado: cuadra ? undefined : false,
+    },
+  }
+}
+
+export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: LegState; uso: BilletesDelTramo }): { nodos: ReactNode; anadirDe: (personaId: string) => void; cambiarDe: (personaId: string) => void } {
+  const archivoRef = useRef<HTMLInputElement>(null)
+  const quien = useRef<string>('')
+  const [hoja, setHoja] = useState<string | null>(null)
+  const [escribiendo, setEscribiendo] = useState<string | null>(null)
+  const [leyendo, setLeyendo] = useState(false)
+  const persona = (id: string | null) => uso.gente.find((p) => p.id === id) ?? null
+  const pila = (id: string | null) => nombreDePila(persona(id)) || 'esa persona'
+
+  const pedirArchivo = (personaId: string) => {
+    if (estadoDelPaseParaDocumentos() === 'sin') {
+      abrirAvisoPase(claveDocumentoDeMedio(leg.mode), { destino: route.destination })
+      return
+    }
+    quien.current = personaId
+    if (archivoRef.current) {
+      archivoRef.current.value = ''
+      archivoRef.current.click()
+    }
+  }
+  const alElegir = async (archivo: File | undefined) => {
+    if (!archivo) return
+    const id = quien.current
+    const p = persona(id)
+    if (!p) return
+    setLeyendo(true)
+    try {
+      const leido = await leerBillete(archivo, { modo: leg.mode === 'coche' ? undefined : leg.mode })
+      const f = filaDeLoLeido(leido, p, uso.tripId, { numero: leg.codigo, hora: leg.time })
+      uso.guardar(id, { codigo: f.codigo, localizador: f.localizador, nombre: f.nombre, marcas: f.marcas })
+    } catch {
+      // Sin lectura: no se guarda nada (se puede escribir a mano).
+    } finally {
+      setLeyendo(false)
+    }
+  }
+  const nodos = (
+    <>
+      <input ref={archivoRef} type="file" accept="application/pdf,image/*" hidden data-billete-de-otro-archivo onChange={(e) => void alElegir(e.target.files?.[0])} />
+      {leyendo && (
+        <div role="status" className="fixed inset-x-0 bottom-24 z-[120] mx-auto w-fit max-w-[88vw] rounded-full px-5 py-3 text-[14px] font-semibold" style={{ background: '#1C2230', color: '#F3D88F' }}>
+          Leyendo el billete…
+        </div>
+      )}
+      {hoja && <HojaAnadirElDe nombre={pila(hoja)} kind={leg.kind} mode={leg.mode} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {escribiendo && (
+        <HojaDatosDeOtra
+          nombre={pila(escribiendo)}
+          inicial={{ asiento: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.asiento ?? '', localizador: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.localizador ?? '', terminal: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.datos?.terminal ?? '' }}
+          onGuardar={(d) => {
+            const l = (t: string) => t.trim() || null
+            uso.guardar(escribiendo, { localizador: l(d.localizador), marcas: { asiento: l(d.asiento), terminal: l(d.terminal) } })
+            setEscribiendo(null)
+          }}
+          onClose={() => setEscribiendo(null)}
+        />
+      )}
+    </>
+  )
+  return { nodos, anadirDe: setHoja, cambiarDe: setHoja }
+}

@@ -12,7 +12,30 @@ import type { Reservation } from './bookings'
 import type { CodigoDelBillete } from '../store/useBilleteStore'
 import type { Permiso, Persona } from '../store/useViajeCompartido'
 
-export type TipoDeDocumento = 'entrada' | 'excursion'
+export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteCompartido
+/** (V113t) Los billetes de transporte, uno por persona y tramo (`refId` = 'arrival' | 'departure'): los ve TODO el viaje. */
+export type TipoDeTransporteCompartido = 'vuelo' | 'tren' | 'bus' | 'ferry'
+/** (V113t) Lo personal de un billete de transporte (el asiento, la terminal…) y las marcas del grupo. Va en el JSON `datos` de la fila. */
+export interface DatosDeUnBillete {
+  asiento?: string | null
+  terminal?: string | null
+  coche?: string | null
+  embarque?: string | null
+  puerta?: string | null
+  equipaje?: string | null
+  /** La hora de ese tramo cuando se guardó (para saber si el vuelo cambió). */
+  horaRoma?: string | null
+  /** El número de vuelo que trae SU documento (VY503) y su hora: sirven para ver si va en otro vuelo. */
+  numero?: string | null
+  hora?: string | null
+  /** (Z, J/K) Va en otro vuelo: no cuenta en el «de N» del grupo y sale como su propio bloque. */
+  otroVuelo?: boolean
+  /** (I, Y) El nombre que traía el documento cuando no cuadra con la persona: la línea naranja pregunta. */
+  nombreEnDocumento?: string | null
+  /** La persona ya lo ha revisado («Es correcto»). */
+  revisado?: boolean
+}
+export const esTransporte = (t: string): t is TipoDeTransporteCompartido => t === 'vuelo' || t === 'tren' || t === 'bus' || t === 'ferry'
 /** 'unico' (una sola persona: lo de siempre) · 'porPersona' (un QR con el nombre de cada uno) · 'comun' (un solo QR para todos). */
 export type ModoDeQr = 'unico' | 'porPersona' | 'comun'
 
@@ -35,6 +58,8 @@ export interface DocumentoGuardado {
   localizador: string | null
   personas: number | null
   codigo: CodigoDelBillete | null
+  /** (V113t) Solo en los billetes de transporte. */
+  datos?: DatosDeUnBillete | null
   actualizado: string
 }
 

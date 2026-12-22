@@ -1,5 +1,5 @@
 import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ICONOS } from '../../../lib/iconos'
 import { createPortal } from 'react-dom'
 import type { LegState } from '../../../lib/reservasLegs'
@@ -15,6 +15,7 @@ import { puntoCorto } from '../../../lib/arrivalReturn'
 import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
+import { MasDatosPlegable } from './BilletesEnGrupo'
 
 /**
  * LA MITAD DEL VUELO (O DEL TREN…) EN RESERVAS, con su billete (Tanda 10S5 §4; 10S8 §3, `Piezas/Billete Reservas` B1b a B3). Todo lo del billete es de esta persona (se guarda en su móvil y se ve sin internet). Por bloques:
@@ -213,7 +214,10 @@ export function TarjetaBillete({
   rotulo,
   clave,
   precio,
+  enGrupo,
 }: {
+  /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
+  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; lista: ReactNode }
   /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
   precio?: FilaFina | null
   /** (V76) Un tramo de un vuelo con escala: «IDA · 1 DE 2» y la clave de sus iconos. */
@@ -259,6 +263,8 @@ export function TarjetaBillete({
     const partes = [coche ? `Coche ${coche}` : '', asiento ? `asiento ${asiento}` : ''].filter(Boolean)
     return partes.length ? partes.join(', ') : null
   })()
+  // (V113t) Con datos escritos a mano (asiento, localizador…) la fila cerrada también dice «Tu billete»: se ve en «Los de cada uno».
+  const tieneMio = Boolean(billete && (billete.asiento || billete.localizador || billete.terminal || billete.coche || billete.embarque || billete.puerta || billete.equipaje))
   const iconoMedio = iconoDeMedio(leg.mode)
   const horas = horaFuera ? (esIda ? [horaFuera, leg.time] : [leg.time, horaFuera]) : null
   const [izqLargo, derLargo] = trayecto.split(' → ')
@@ -282,8 +288,8 @@ export function TarjetaBillete({
               datos="datos-vuelo"
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
             >
-              {conCodigo ? (
-                <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} />
+              {conCodigo || tieneMio ? (
+                <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} chapita={enGrupo?.chapita ?? null} />
               ) : (
                 <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos del {palabraDatos}</span>
               )}
@@ -298,9 +304,16 @@ export function TarjetaBillete({
                 {conCodigo && <CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} />}
                 {filasFinas.length > 0 && (
                   <div data-billete-datos>
-                    <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                    {enGrupo?.plegarDatos ? (
+                      <MasDatosPlegable resumen={enGrupo.resumenDatos || `${filasFinas.slice(0, 2).map((f) => f.rotulo).join(', ')}…`}>
+                        <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                      </MasDatosPlegable>
+                    ) : (
+                      <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
+                    )}
                   </div>
                 )}
+                {enGrupo?.lista}
                 {!conCodigo && <BotonAnadirDocumento estilo="fila" texto={botonTexto} clave={claveDocumentoDeMedio(leg.mode)} onAnadir={onAnadirTarjeta} datos={`vuelo-${clave ?? leg.kind}`} aMano={onDatos} />}
               </div>
             )}
@@ -366,7 +379,9 @@ export function TarjetaBillete({
 /**
  * EL CÓDIGO A PANTALLA COMPLETA (B4): fondo blanco, el código lo más grande posible, el trayecto y la hora arriba, «Asiento 14C · Vuelo VY 6102» abajo y la ✕. Desde la web no se puede subir el brillo del móvil.
  */
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void }) {
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo (nombre arriba, puntitos abajo) y se pasa de lado. */ otros?: { nombre: string; codigo: CodigoDelBillete; pie: string }[] }) {
+  const paginas = [{ nombre: 'Tú', codigo, pie }, ...(otros ?? [])]
+  const [pagina, setPagina] = useState(0)
   const [lado, setLado] = useState(() => (typeof window === 'undefined' ? 320 : Math.min(window.innerWidth - 48, window.innerHeight - 260, 560)))
   useEffect(() => {
     const medir = () => setLado(Math.max(180, Math.min(window.innerWidth - 48, window.innerHeight - 260, 560)))
@@ -392,9 +407,26 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose }:
           {cuando}
         </span>
       </div>
-      <div className="flex flex-1 items-center justify-center">
-        <ImagenDelCodigo codigo={codigo} tam={lado} datos="grande" />
-      </div>
+      {paginas.length > 1 ? (
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center" data-codigo-varios={paginas.length}>
+          <span style={{ font: "700 15px 'Geist'", color: '#8E6820' }} data-codigo-varios-nombre>{paginas[pagina].nombre}</span>
+          <div className="flex w-full flex-1 snap-x snap-mandatory overflow-x-auto" style={{ scrollbarWidth: 'none' }} onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+            {paginas.map((x, i) => (
+              <div key={i} className="flex w-full flex-none snap-center flex-col items-center justify-center gap-3" data-codigo-pagina={i}>
+                <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />
+                {x.pie && i > 0 && <span style={{ font: "600 15px 'Geist'" }}>{x.pie}</span>}
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-1.5 pb-3 pt-1" aria-hidden="true">
+            {paginas.map((_, i) => <span key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: i === pagina ? '#B58A2E' : 'rgba(28,34,48,.2)' }} />)}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-1 items-center justify-center">
+          <ImagenDelCodigo codigo={codigo} tam={lado} datos="grande" />
+        </div>
+      )}
       {/* (V107a §1) «Localizador ABC» sale en dos líneas, como Design: «LOCALIZADOR» pequeño y el código grande. */}
       {/^Localizador /i.test(pie) ? (
         <span className="flex flex-col items-center gap-1" data-billete-grande-pie>

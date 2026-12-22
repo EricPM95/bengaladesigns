@@ -13,6 +13,13 @@ import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { HojaVueloConGuardado } from './LlegadaYVuelta'
+import { HojaLosBilletes } from './HojaLosBilletes'
+import { HojaVasEnOtroVuelo } from './BilletesEnGrupo'
+import { esOtroVuelo } from '../../../lib/billetesDelGrupo'
+import { marcarMiFila } from '../../../lib/espejoDeBilletes'
+import { useBilleteStore } from '../../../store/useBilleteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
 
 /**
  * (V64 §1) EL FLUJO DE AÑADIR EL DOCUMENTO DE UN VUELO, TREN, BARCO O AUTOBÚS, una sola vez para RESERVAS (la tarjeta de la ida y de la vuelta) y HOY (el QR gris del billete):
@@ -49,6 +56,11 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
   const [puerta, setPuerta] = useState<LegKind | null>(null)
   const [escribiendo, setEscribiendo] = useState<LegKind | null>(null)
   const [hoja, setHoja] = useState<LegKind | null>(null)
+  // (V113t, Z) Mi billete es de OTRO vuelo que el del grupo: «¿Vas en otro vuelo?».
+  const [otroVuelo, setOtroVuelo] = useState<{ kind: LegKind; datos: DatosBilleteLeido } | null>(null)
+  const hayGrupo = useViajeCompartido((s) => s.gente.length) > 1
+  const tripId = useSyncStore((s) => s.activeTripId)
+  const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
   const ida = legOf(route, info, 'arrival')
   const vuelta = legOf(route, info, 'departure')
   const legDe = (kind: LegKind) => (kind === 'arrival' ? ida : vuelta)
@@ -72,6 +84,12 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
     try {
       const medio = legDe(kind).mode
       const datos = await leerBillete(archivo, { modo: medio === 'coche' ? undefined : medio })
+      // (V113t, Z) En grupo: un billete de OTRO vuelo no cambia el vuelo de todos; se pregunta antes.
+      const numeroDelGrupo = legDe(kind).codigo
+      if (hayGrupo && datos.numero && numeroDelGrupo && esOtroVuelo({ numero: datos.numero }, { numero: numeroDelGrupo })) {
+        setOtroVuelo({ kind, datos })
+        return
+      }
       setCola([{ kind, datos, escalas: null, paso: null }])
     } catch {
       setCola([{ kind, escalas: null, paso: null, datos: { ...billeteVacio(), aviso: `No hemos podido leer tu ${legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete'}. Ponlo a mano o prueba con una captura.` } }])
@@ -114,7 +132,34 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
           Leyendo tu {palabra(leyendo)}…
         </div>
       )}
-      {hoja && <HojaAnadirDocumento clave={claveDocumentoDeMedio(legDe(hoja).mode)} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {hoja && hayGrupo && <HojaLosBilletes route={route} leg={legDe(hoja)} onSoloMio={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {hoja && !hayGrupo && <HojaAnadirDocumento clave={claveDocumentoDeMedio(legDe(hoja).mode)} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {otroVuelo && (
+        <HojaVasEnOtroVuelo
+          numeroDelDocumento={(otroVuelo.datos.numero ?? '').replace(/\s+/g, '').toUpperCase()}
+          numeroDelGrupo={(legDe(otroVuelo.kind).codigo ?? '').replace(/\s+/g, '').toUpperCase()}
+          onSi={() => {
+            const { kind, datos } = otroVuelo
+            // Queda como «Tengo otro vuelo»: mi billete es el de mi documento, sale del «de N» del grupo y aparece como su propio bloque.
+            useBilleteStore.getState().poner(tripId, kind, {
+              horaRoma: null,
+              localizador: datos.localizador,
+              terminal: datos.origen?.terminal ?? null,
+              asiento: datos.asiento,
+              coche: datos.coche,
+              codigo: datos.codigo ? { texto: datos.codigo.texto, formato: datos.codigo.formato, imagen: datos.codigo.imagen, dibujo: datos.codigo.dibujo ?? null } : null,
+              dueno: yoId,
+            })
+            marcarMiFila(tripId, kind, { otroVuelo: true, numero: (datos.numero ?? '').replace(/\s+/g, '').toUpperCase() || null, hora: datos.horaSalida ?? null })
+            setOtroVuelo(null)
+          }}
+          onNo={() => {
+            setCola([{ kind: otroVuelo.kind, datos: otroVuelo.datos, escalas: null, paso: null }])
+            setOtroVuelo(null)
+          }}
+          onClose={() => setOtroVuelo(null)}
+        />
+      )}
       {puerta && (
         <PuertaSubirReserva
           bloque={bloqueDe(puerta)}

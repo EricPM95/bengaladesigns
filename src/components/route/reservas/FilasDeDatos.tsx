@@ -1,4 +1,5 @@
 import { precioEnVista } from '../../../lib/moneda'
+import { ChapitaDelGrupo } from './BilletesEnGrupo'
 
 /**
  * (V113p; Design «El billete, con su tarjeta de embarque» E y F) LO QUE SE VE AL ABRIR «Datos del…» en TODAS las reservas (vuelo, tren, autobús, ferry, otra, entrada, excursión, alojamiento, coche), en RESERVAS y en DÍAS.
@@ -127,12 +128,12 @@ export function nombreDelDocumento(tipo: TipoDeDocumento): string {
 /** «Añade tu tarjeta de embarque» / «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */
 export const textoAnadir = (tipo: TipoDeDocumento) => `Añade tu ${nombreDelDocumento(tipo)}`
 /** «Tarjeta de embarque» (vuelo; como Design) o «Tu billete» / «Tu reserva» / «Tu entrada»: lo que dice la fila cerrada con el documento subido. */
-export const rotuloDeFilaCerrada = (tipo: TipoDeDocumento) => (tipo === 'vuelo' ? 'Tarjeta de embarque' : `Tu ${nombreDelDocumento(tipo)}`)
+export const rotuloDeFilaCerrada = (tipo: TipoDeDocumento) => (tipo === 'vuelo' || tipo === 'tren' || tipo === 'bus' || tipo === 'ferry' ? 'Tu billete' : `Tu ${nombreDelDocumento(tipo)}`)
 
 /** La fila cerrada con el documento subido: «✓ Tarjeta de embarque · Asiento 14C» (sin el detalle si no hay). */
-export function TextoDeFilaConDocumento({ tipo, detalle }: { tipo: TipoDeDocumento; detalle?: string | null }) {
+export function TextoDeFilaConDocumento({ tipo, detalle, chapita }: { tipo: TipoDeDocumento; detalle?: string | null; /** (V113t) «3 de 4»: solo con más de una persona en ese tramo. */ chapita?: string | null }) {
   return (
-    <span className="flex min-w-0 items-center gap-2" data-fila-con-documento={tipo}>
+    <span className="flex min-w-0 flex-1 items-center gap-2" data-fila-con-documento={tipo}>
       <span aria-hidden="true" className="flex h-[19px] w-[19px] flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#E9C77A,#B58A2E)' }}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -142,6 +143,7 @@ export function TextoDeFilaConDocumento({ tipo, detalle }: { tipo: TipoDeDocumen
         {rotuloDeFilaCerrada(tipo)}
         {detalle ? <span style={{ font: "600 13px 'Geist'", color: '#8E6820' }}> · {detalle}</span> : null}
       </span>
+      {chapita ? <ChapitaDelGrupo texto={chapita} /> : null}
     </span>
   )
 }

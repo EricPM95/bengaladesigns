@@ -19,6 +19,8 @@ export interface EscuchasDelViaje {
   alGente: () => void
   alAviso: (aviso: { tipo: string; payload: Record<string, unknown> }) => void
   alEstado?: (estado: string) => void
+  /** (V113t) Alguien subió, cambió o quitó un billete o una entrada del viaje (`documentos_de_entrada`): se piden los cambios al momento, en todos los móviles. */
+  alDocumentos?: () => void
 }
 
 /** Se engancha; devuelve la función para soltarse. */
@@ -28,6 +30,8 @@ export function conectarViaje(nube: ClienteTiempoReal, tripId: string, uid: stri
     // (V26b, migración 0087) Se escucha `trip_cambios` (una fila de ~80 bytes por viaje), NO `trips`: Realtime mandaba la fila entera (la ruta, 70-80 KB) a cada móvil en cada guardado.
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_cambios', filter: `trip_id=eq.${tripId}` }, () => escuchas.alViaje())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${tripId}` }, () => escuchas.alGente())
+  // (V113t) CADA CUÁNTO: solo cuando alguien cambia un billete (Realtime, sin sondeo). CUÁNTO BAJA: la fila que cambió (≈ 3-8 KB con su QR); después, `sincronizar` pide los sellos (≈ 3 KB) y solo el cuerpo de lo nuevo.
+  if (escuchas.alDocumentos) canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: 'documentos_de_entrada', filter: `trip_id=eq.${tripId}` }, () => escuchas.alDocumentos?.())
   if (uid) {
     canal = canal.on('postgres_changes', { event: '*', schema: 'public', table: 'avisos', filter: `user_id=eq.${uid}` }, (carga: { new?: Record<string, unknown> }) => {
       const fila = carga.new ?? {}

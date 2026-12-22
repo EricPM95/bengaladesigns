@@ -34,6 +34,9 @@ import { textoDelAviso } from '../../shared/avisos/textos.js'
 import { bannerDeContextoVigente } from '../lib/contextBannerVigente'
 import { useCompaneroStore } from '../lib/companero'
 import { useEstadoDelPaseGuardado } from '../lib/paseEstado'
+import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { esTransporte } from '../lib/entradasPorPersona'
+import { BILLETE } from '../../shared/avisos/textosDeNotificaciones.js'
 import { lineaDelRegalo, regaloDeHoy, tituloDelRegalo } from '../lib/regaloDeHoy'
 
 export interface AppNotice {
@@ -134,8 +137,26 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
   const idDelRegalo = idDeViaje ?? route?.id ?? null
   const paseGuardado = useEstadoDelPaseGuardado(idDelRegalo)
   const regalo = useMemo(() => regaloDeHoy({ route, hoyIso, pase: paseGuardado, tripId: idDelRegalo }), [route, hoyIso, paseGuardado, idDelRegalo])
+  // (V113t, Design N) «Luis ha subido tu billete · Revísalo»: un billete a MI nombre que subió otra persona. Lo último guardado en el móvil: 0 consultas.
+  const docsDelViaje = useDocumentosDeEntrada((e) => e.docs)
   return useMemo(() => {
     const items: AppNotice[] = []
+    for (const d of docsDelViaje) {
+      if (!esTransporte(d.tipo) || !grupo.yoId || d.clave !== grupo.yoId || d.subidoPor === grupo.yoId) continue
+      const id = `billete-subido:${d.tipo}:${d.refId}:${d.actualizado}`
+      items.push({
+        id,
+        kind: 'info',
+        title: BILLETE.subido(nombreDe(grupo.gente.find((p) => p.id === d.subidoPor)) || 'Alguien'),
+        text: BILLETE.subidoLinea,
+        onOpen: () => {
+          useRouteStore.getState().setMode('bookings')
+          useReservasFocusStore.getState().pedir('llegada', d.refId === 'departure' ? 'departure' : 'arrival')
+        },
+        read: readIds.includes(id),
+        canMarkRead: true,
+      })
+    }
     if (regalo && idDelRegalo) {
       const id = `regalo:${idDelRegalo}`
       items.push({
@@ -316,5 +337,5 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
     const order: Record<NoticeKind, number> = { error: 0, warning: 1, friend: 2, info: 3 }
     aMostrar.sort((a, b) => Number(a.read) - Number(b.read) || Number(Boolean(b.regalo)) - Number(Boolean(a.regalo)) || order[a.kind] - order[b.kind])
     return { items: aMostrar, unreadCount: aMostrar.filter((item) => !item.read).length }
-  }, [regalo, idDelRegalo, companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
+  }, [docsDelViaje, regalo, idDelRegalo, companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
 }

@@ -15,6 +15,7 @@ import { queEliminarExcursion } from '../../../lib/queEliminar'
 import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable } from './ReservaPlegable'
 import { CoincideDeReserva } from './CoincideConTuVisita'
+import { chapitaDeEntradas } from '../../../lib/billetesDelGrupo'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
@@ -188,7 +189,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="excursion" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="excursion" chapita={chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>

@@ -237,6 +237,21 @@ export const PLAZO = {
   titulo: ({ destino, quedan, ultimos }) => (ultimos ? `⏳ Últimos ${quedan} días para reclamar tus recompensas de ${destino}` : `⏳ Te quedan ${quedan} días para reclamar tus recompensas de ${destino}`),
   cuerpo: 'Con las fotos de tu viaje, en un momento.',
 }
+/* ---------------------------------------------------------------- (V113t) La 7.ª notificación al móvil: el día antes de un tramo con billete, si falta alguno del viaje. «Mañana vuelas · Falta el billete de Marta». Sin palabras con género. */
+export const BILLETE = {
+  /** El título según el medio del tramo. */
+  titulo: (medio) => (medio === 'tren' ? '🚆 Mañana viajas en tren' : medio === 'bus' ? '🚌 Mañana viajas en autobús' : medio === 'ferry' ? '⛴️ Mañana navegas' : 'Mañana vuelas ✈️'),
+  /** «Falta el billete de Marta» / «Faltan los billetes de Marta y Luis» (los nombres de pila). */
+  cuerpo: (nombres) => {
+    const l = (nombres ?? []).filter(Boolean)
+    if (l.length === 0) return ''
+    if (l.length === 1) return `Falta el billete de ${l[0]}`
+    return `Faltan los billetes de ${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`
+  },
+  /** La campana, cuando alguien sube el billete de otra persona: «Luis ha subido tu billete · Revísalo». */
+  subido: (quien) => `${quien} ha subido tu billete`,
+  subidoLinea: 'Revísalo',
+}
 export const SAL_YA = {
   /** «🎟️ Sal ya para llegar a tu entrada de las 17:00 en el Coliseo». `enSitio` = «en el Coliseo» (con su artículo). */
   titulo: (grupo, { hora, enSitio }) => `🎟️ ${g(grupo, 'Salid ya para llegar a vuestra', 'Sal ya para llegar a tu')} entrada de las ${hora}${enSitio ? ` ${enSitio}` : ''}`,

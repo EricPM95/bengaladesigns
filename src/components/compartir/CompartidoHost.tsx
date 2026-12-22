@@ -9,6 +9,7 @@ import { unaSolaVez } from '../../lib/sondeo'
 import { useAvisosStore } from '../../store/useAvisosStore'
 import { avisosAnunciados, useFranjaStore } from '../../store/useFranjaStore'
 import { crearAnfitrionDeCambios } from '../../lib/anfitrionDeCambios'
+import { useDocumentosDeEntrada } from '../../store/useDocumentosDeEntrada'
 import { usePersonasStore } from '../../store/usePersonasStore'
 import { useSyncStore } from '../../store/useSyncStore'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
@@ -74,6 +75,7 @@ function Encendido() {
         }
       },
       alGente: () => void useViajeCompartido.getState().cargar(tripId),
+      alDocumentos: () => void useDocumentosDeEntrada.getState().sincronizar(tripId),
       alAviso: (aviso) => {
         const que = accionPorAviso(aviso, tripId)
         if (que.accion === 'refrescar') anfitrion.alAvisoDeCambio()

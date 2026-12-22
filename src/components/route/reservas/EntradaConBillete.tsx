@@ -10,6 +10,7 @@ import { Trazo } from './PiezasDesignReservas'
 import { ReservaPlegable, useFotoDeLaEntrada } from './ReservaPlegable'
 import { CoincideDeReserva } from './CoincideConTuVisita'
 import type { Stop } from '../../../lib/types'
+import { chapitaDeEntradas } from '../../../lib/billetesDelGrupo'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
@@ -197,7 +198,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="entrada" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="entrada" chapita={chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>

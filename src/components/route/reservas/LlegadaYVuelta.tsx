@@ -23,6 +23,10 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useBillete } from '../../../hooks/useBillete'
+import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
+import { chapitaDelGrupo, nombreDePila } from '../../../lib/billetesDelGrupo'
+import { BloquesDeOtrosVuelos, HojaCambiarMiBillete, LosDeCadaUno } from './BilletesEnGrupo'
+import { useSubirBilleteDeOtro } from './SubirBilleteDeOtro'
 import { useDuracionBillete } from '../../../hooks/useDuracionBillete'
 import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/billete'
 import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
@@ -292,6 +296,11 @@ function hoyIso(): string {
 function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarjeta, onEscribir, rotulo, precio }: { /** (V113q) [Escribir los datos]: abre la hoja «Tu vuelo» bajada a «Más datos». */ onEscribir: (kind: LegKind) => void; onCambioDeVuelo?: EnCambioDeVuelo; precio?: FilaFina | null; rotulo?: string; route: Route; leg: LegState; ciudad: string; onCambiar: () => void; onQuitar: () => void; onAnadirTarjeta: (kind: LegKind) => void }) {
   const esIda = leg.kind === 'arrival'
   const { billete } = useBillete(leg.kind, leg.time)
+  // (V113t) Billetes en grupo: los de cada uno de ESTE tramo (no en las escalas, que llevan su rótulo).
+  const uso = useBilletesDelTramo(route, leg.kind)
+  const sub = useSubirBilleteDeOtro({ route, leg, uso })
+  const [cambiandoMio, setCambiandoMio] = useState(false)
+  const grupoActivo = !rotulo && Boolean(uso.tipo)
   const [ampliado, setAmpliado] = useState(false)
   const [plegadaAbierta, setPlegadaAbierta] = useState(false)
   const tripIdAviso = useSyncStore((s) => s.activeTripId)
@@ -308,6 +317,8 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   // (V45 §2) Cada vuelo guardado se ve ABIERTO (las horas grandes, el trayecto, el lápiz, el QR y, sin tarjeta, [+ Añade tu tarjeta de embarque]): la Ida ya pasada ya no se pliega en una línea.
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
+  const hayMio = Boolean(billete && (billete.asiento || billete.localizador || billete.terminal || billete.coche || billete.embarque || billete.puerta || billete.equipaje || billete.codigo))
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} hayMio={hayMio} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onCambiarMio={() => setCambiandoMio(true)} /> } : undefined
   return (
     <>
       {plegada ? (
@@ -315,10 +326,22 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} />
+      )}
+      {grupoActivo && <BloquesDeOtrosVuelos bloques={uso.grupo.otrosVuelos} rotuloDelMedio={leg.mode === 'avion' ? 'Vuelo' : leg.mode === 'tren' ? 'Tren' : leg.mode === 'bus' ? 'Autobús' : 'Barco'} onAbrirDe={sub.cambiarDe} />}
+      {grupoActivo && sub.nodos}
+      {grupoActivo && cambiandoMio && (
+        <HojaCambiarMiBillete
+          palabra={leg.mode === 'avion' ? 'tarjeta' : 'billete'}
+          subtitulo={`${leg.mode === 'avion' ? (esIda ? 'IDA' : 'VUELTA') : esIda ? 'IDA' : 'VUELTA'} · ${leg.codigo?.toUpperCase() ?? ''}${billete?.asiento ? ` · ASIENTO ${billete.asiento.replace(/^asiento\s*/i, '').toUpperCase()}` : ''}`}
+          onSubir={() => onAnadirTarjeta(leg.kind)}
+          onCorregir={() => onEscribir(leg.kind)}
+          onQuitar={() => (uso.yoId ? uso.quitar(uso.yoId) : onQuitar())}
+          onClose={() => setCambiandoMio(false)}
+        />
       )}
       {ampliado && billete?.codigo && (
-        <CodigoPantallaCompleta codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
+        <CodigoPantallaCompleta otros={grupoActivo ? uso.grupo.losDemas.filter((f) => f.doc?.codigo && (f.doc.codigo.dibujo || f.doc.codigo.imagen)).map((f) => ({ nombre: nombreDePila(f.persona) || 'Alguien del viaje', codigo: f.doc!.codigo!, pie: f.asiento ? `Asiento ${f.asiento}` : '' })) : undefined} codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
       )}
     </>
   )

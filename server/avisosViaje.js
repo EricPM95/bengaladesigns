@@ -25,10 +25,11 @@ import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
 import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, quedaAlMovil, REGALO_DIAS_ANTES, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
-import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, EXCLUSIVO, llevaNombre, PLAZO, REGALO } from '../shared/avisos/textosDeNotificaciones.js'
+import { avisoDeMeGusta, codificarAviso, descodificarAviso, BILLETE, ESPERA, EXCLUSIVO, llevaNombre, PLAZO, REGALO } from '../shared/avisos/textosDeNotificaciones.js'
 
 /** (V113j) El regalo que va a la derecha de la notificación (el mismo icono del regalo dorado de la ventana). */
 const REGALO_ICONO = '/icons/regalo-192.png'
+import { arrivalModeOf } from '../shared/arrival/arrivalRules.js'
 import { nombreVisible } from '../shared/nombres/nombreVisible.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -237,6 +238,22 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       if (!r?.ok || (r.pendiente?.pendientes?.length ?? 0) === 0) return null
       const quedan = aviso.tipo === 'espera_plazo15' ? 15 : 5
       return { titulo: PLAZO.titulo({ destino, quedan, ultimos: quedan === 5 }), cuerpo: PLAZO.cuerpo }
+    }
+    // (V113t) «Mañana vuelas · Falta el billete de Marta»: el día antes de la ida y el de la vuelta, a quien hizo el viaje y a los demás con la app, solo si a alguien del viaje le falta su billete.
+    // CADA CUÁNTO: solo cuando el disparo toca (como mucho 2 veces por viaje y persona). CUÁNTO BAJA: la gente del viaje (≤ 10 filas) + sus billetes de ese tramo (≤ 10 filas de 2 columnas, ~1 KB); si la migración V113t aún no está puesta, la consulta falla y no se manda nada.
+    if (aviso.tipo === 'espera_billete') {
+      const ida = diaFecha === String(inicio).slice(0, 10)
+      const contenido = (route.days ?? []).filter((d) => !d.isReturnLeg).length
+      const medio = arrivalModeOf(ida ? route.transportContext?.transport_option?.id : route.returnTransportOptionId ?? route.transportContext?.transport_option?.id, contenido)
+      if (medio === 'coche') return null
+      const { data: gente, error: e1 } = await admin.rpc('avisos_gente_del_viaje', { p_trip: aviso.trip_id })
+      if (e1 || !Array.isArray(gente) || gente.length < 1) return null
+      const { data: docs, error: e2 } = await admin.from('documentos_de_entrada').select('clave').eq('trip_id', aviso.trip_id).eq('tipo', medio === 'avion' ? 'vuelo' : medio).eq('ref_id', ida ? 'arrival' : 'departure')
+      if (e2) return null
+      const tienen = new Set((docs ?? []).map((d) => d.clave))
+      const sinBillete = gente.filter((g) => !tienen.has(g.id)).map((g) => g.nombre).filter(Boolean)
+      if (sinBillete.length === 0) return null
+      return { titulo: BILLETE.titulo(medio === 'avion' ? 'avion' : medio), cuerpo: BILLETE.cuerpo(sinBillete) }
     }
     if (aviso.tipo === 'espera_aniversario') return ESPERA.aniversario(grupo, destino)
     if (aviso.tipo === 'espera_vispera') return faltan === 1 ? ESPERA.vispera(grupo, destino) : null
