@@ -1,6 +1,7 @@
 import { BOTON_ORO } from '../../ui/botonesOro'
 import type { ReactNode } from 'react'
 import { Icono } from '../../ui/Icono'
+import { CirculoMarmol } from '../../ui/marmol'
 import type { NombreIcono } from '../../../lib/iconos'
 import { botonChampan } from '../../../lib/marcaBoton'
 
@@ -108,13 +109,13 @@ export function TarjetaOscura({ children, brillo = 'rgba(233,199,122,.32)', abaj
   )
 }
 
-/** El cuadradito con icono y el título de una caja («Te falta por reservar»). */
-export function CabeceraCaja({ icono, titulo, derecha, color = 'rgb(var(--accent))', fondo = '#F1E3BF' }: { icono: NombreIcono; titulo: string; derecha?: ReactNode; color?: string; fondo?: string }) {
+/** El círculo de mármol con icono y el título de una caja («Guarda tus recuerdos»). (V113b) Ya no es el cuadradito amarillo de antes: es el círculo de los iconos de mármol de toda la app (`CirculoMarmol`). */
+export function CabeceraCaja({ icono, titulo, derecha }: { icono: NombreIcono; titulo: string; derecha?: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl" style={{ background: fondo, color }}>
-        <Icono nombre={icono} size={19} />
-      </span>
+      <CirculoMarmol lado={36} datos="cabecera-caja">
+        <Icono nombre={icono} size={18} />
+      </CirculoMarmol>
       <span className="flex-1" style={{ font: "400 22px/1 'Instrument Serif',serif" }}>
         {titulo}
       </span>

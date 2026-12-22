@@ -6,6 +6,7 @@ import { demoActivo, logrosActivos } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
+import { usePasePintable } from '../../../lib/pago'
 import { getTodayTripContext } from '../../../lib/todayMode'
 import { useCuenta } from '../../cuenta/useCuenta'
 import { ExpHost } from './ExpHost'
@@ -153,10 +154,16 @@ function Encendido() {
   // «Tu primer día en …» (V86i): una vez por VIAJE (apuntado dentro del viaje, `route.primerDiaVisto`): al abrir cada viaje, si aún no salió en él, se comprueba si hoy es un día suyo.
   const idDeLaRutaAbierta = useRouteStore((s) => s.route?.id ?? null)
   const primerDiaVisto = useRouteStore((s) => Boolean(s.route?.primerDiaVisto))
+  // (V113b) «Tu primer día» solo sale si ese día HOY está abierto: cuando llega la respuesta del pase (o cambia) se vuelve a mirar.
+  const estadoDelPase = usePasePintable()
+  // (V113b) Sin viaje abierto (se borró el último) «Tu primer día» nunca sale: si estaba pendiente, se quita.
+  useEffect(() => {
+    if (!idDeLaRutaAbierta && ui.getState().primerDia) ui.getState().ponerPrimerDia(false)
+  }, [idDeLaRutaAbierta, ui])
   useEffect(() => {
     if (cuenta.tipo !== 'cuenta' || !tripId || !idDeLaRutaAbierta || primerDiaVisto) return
     void import('./PrimerDia').then((m) => m.comprobarPrimerDia(tripId))
-  }, [cuenta.tipo, tripId, idDeLaRutaAbierta, primerDiaVisto])
+  }, [cuenta.tipo, tripId, idDeLaRutaAbierta, primerDiaVisto, estadoDelPase])
 
   // (V91 §7) ¿Ha llegado un destino nuevo? Como mucho UNA vez al día en este móvil y con la pantalla a la vista (ver `destinosNuevos.ts`); solo con cuenta, no anónimo.
   useEffect(() => {
@@ -184,7 +191,7 @@ function Encendido() {
   const tocaResumenViaje = useTurno('resumenViaje', resumenViaje)
   const tocaHoja = useTurno('hojaLogros', hojaLogros)
   // (V112a §1) «Tu primer día» va el ÚLTIMO: espera a que se cierre la tarjeta de las fiestas (Navidad…).
-  const tocaPrimerDia = useTurno('primerDia', primerDia && !(rutaParaLogros && seasonCardPending(rutaParaLogros)))
+  const tocaPrimerDia = useTurno('primerDia', primerDia && Boolean(idDeLaRutaAbierta) && !(rutaParaLogros && seasonCardPending(rutaParaLogros)))
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
   const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)

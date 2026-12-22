@@ -6,6 +6,7 @@ import { useSinPasePrueba } from '../../store/useSinPasePrueba'
 import { useModoPruebas } from '../../store/useModoPruebas'
 import { useRouteStore } from '../../store/useRouteStore'
 import { useCuenta } from '../cuenta/useCuenta'
+import { todayIso } from '../../lib/dateRange'
 import { quitarUbicacionSimulada, useUbicacionSimulada } from '../../lib/ubicacionSimulada'
 
 /**
@@ -31,15 +32,38 @@ const EtiquetaSimulada = () => (
     Ubicación simulada
   </div>
 )
+/**
+ * (V113b) «Fecha simulada: 31 dic»: la fecha de «Pruebas › Momento del viaje» se queda puesta para todos los viajes y confunde; se ve en la franja de arriba, junto a «Modo pruebas».
+ * Si es la fecha real (o no hay ninguna puesta), no sale. Devuelve el texto o null.
+ */
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+export function textoDeFechaSimulada(simulada: string | null, real: string): string | null {
+  if (!simulada || simulada === real) return null
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(simulada)
+  if (!m) return null
+  return `Fecha simulada: ${Number(m[3])} ${MESES_CORTOS[Number(m[2]) - 1] ?? ''}`.trim()
+}
+function useFechaSimulada(): string | null {
+  const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
+  return textoDeFechaSimulada(simulada, todayIso())
+}
+const EtiquetaFecha = ({ texto }: { texto: string }) => (
+  <div data-fecha-simulada className={PASTILLA}>
+    {texto}
+  </div>
+)
 /** Sin cuentas ni logros (pruebas en local): solo esa etiqueta. */
 function SoloUbicacion() {
   const poner = useSinPasePrueba((s) => s.poner)
   // (V110e) Sin cuentas ni logros no hay nada que preguntar: se sabe que no está en «Sin pase (prueba)».
   useEffect(() => poner(false), [poner])
-  if (!useHaySimulada()) return null
+  const haySimulada = useHaySimulada()
+  const fecha = useFechaSimulada()
+  if (!haySimulada && !fecha) return null
   return (
     <div className="pointer-events-none fixed left-1/2 top-0 z-[70] flex -translate-x-1/2 gap-1">
-      <EtiquetaSimulada />
+      {haySimulada && <EtiquetaSimulada />}
+      {fecha && <EtiquetaFecha texto={fecha} />}
     </div>
   )
 }
@@ -51,6 +75,7 @@ function Encendido() {
   const modo = useModoPruebas((s) => s.activo)
   const ponerModo = useModoPruebas((s) => s.poner)
   const simulada = useHaySimulada()
+  const fecha = useFechaSimulada()
   const uid = cuenta.tipo === 'cuenta' ? cuenta.uid : null
   // `leido`: el servidor ya contestó (hasta entonces no se sabe si el modo está encendido y no se toca nada).
   const [leido, setLeido] = useState(false)
@@ -84,7 +109,7 @@ function Encendido() {
       /* sin almacenamiento */
     }
   }, [leido, modo])
-  if (!activo && !modo) return null
+  if (!activo && !modo && !fecha) return null
   return (
     <div className="pointer-events-none fixed left-1/2 top-0 z-[70] flex -translate-x-1/2 gap-1">
       {activo && (
@@ -98,6 +123,7 @@ function Encendido() {
         </div>
       )}
       {simulada && <EtiquetaSimulada />}
+      {fecha && <EtiquetaFecha texto={fecha} />}
     </div>
   )
 }

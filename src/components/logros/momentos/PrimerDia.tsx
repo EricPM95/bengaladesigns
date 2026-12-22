@@ -15,7 +15,9 @@ import { textoDeKm } from '../../../../shared/logros/kilometros.js'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { CLAVE_PRIMER_DIA_DE_ANTES, CLAVE_PRIMER_DIA_MIGRADO, decidirPrimerDia } from '../../../lib/primerDia'
+import { CLAVE_PRIMER_DIA_DE_ANTES, CLAVE_PRIMER_DIA_MIGRADO, decidirPrimerDia, hoyEstaAbierto } from '../../../lib/primerDia'
+import { estadoDelPaseParaPintar } from '../../../lib/pago'
+import { estadoDelPaseAhora } from '../../../lib/paseEstado'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { marcarUsoDelDia } from '../../../lib/usoDelDiaDePrueba'
 
@@ -66,7 +68,12 @@ export async function comprobarPrimerDia(tripId: string, estadoDado?: { viaje: {
     useRouteStore.getState().anotarPrimerDiaVisto()
     return
   }
-  if (d === 'enseñar') useMomentosUI.getState().ponerPrimerDia(true)
+  if (d === 'enseñar') {
+    // (V113b) Solo si ese día HOY está abierto. Sin pase y con la prueba gastada, NO se enseña y NO se apunta como visto (si consigue el pase ese día, sale). Mientras no se sabe, se vuelve a mirar al llegar la respuesta del pase.
+    const abierto = hoyEstaAbierto({ pase: estadoDelPaseParaPintar(), estado: estadoDelPaseAhora(tripId), hoy, tripId })
+    if (abierto !== 'abierto') return
+    useMomentosUI.getState().ponerPrimerDia(true)
+  }
 }
 
 

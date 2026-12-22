@@ -79,6 +79,13 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
               <em style={{ font: "italic 400 28px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{faltan === 1 ? 'día' : 'días'}</em>
             </span>
           </div>
+        ) : startIso && hoyIso === startIso ? (
+          // (V113b) El día 1 sin pase (y sin el día de prueba, que abre HOY entero): sin «Tu primer día», directo a HOY sin pase y, arriba, «Hoy empieza tu viaje a …» en lugar de «Se activa…».
+          <div data-hoy-empieza-viaje style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
+            <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>
+              Hoy empieza tu viaje a <span style={{ color: '#E9C77A' }}>{destino}</span>
+            </span>
+          </div>
         ) : null}
         {avisoDePrueba && (
           <div data-hoy-aviso-prueba={fila.tipo} style={{ padding: '14px 18px', borderRadius: 20, background: 'linear-gradient(110deg,#F7E6BE,#FBF3E2)', border: '1px solid rgba(166,124,82,.35)', color: '#1C2230', font: "500 14px/1.4 'Geist'" }}>

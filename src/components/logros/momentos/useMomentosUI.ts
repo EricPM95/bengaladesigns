@@ -56,6 +56,8 @@ interface MomentosUI {
   abrirCompartir: (q: QueCompartir) => void
   cerrarCompartir: () => void
   ponerPrimerDia: (v: boolean) => void
+  /** (V113b) Al borrar un viaje se quita TODO lo que tuviera pendiente de enseñar (Tu primer día, la ronda de sorpresas, resúmenes, logros de viajero, la vuelta al mundo, destinos nuevos, la hoja de logros). `rutaId` = el viaje borrado; con `todo` (no queda ningún viaje) se quita todo sin mirar de quién era. */
+  quitarPendientesDelViaje: (rutaId: string, todo: boolean) => void
   /** Pide su turno / lo suelta (ver `fila.ts`). */
   pedir: (k: PantallaDeMomentos) => void
   soltar: (k: PantallaDeMomentos) => void
@@ -105,6 +107,32 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   abrirCompartir: (q) => set({ compartir: q }),
   cerrarCompartir: () => set({ compartir: null }),
   ponerPrimerDia: (v) => set({ primerDia: v }),
+  quitarPendientesDelViaje: (rutaId, todo) =>
+    set((e) => {
+      const deEste = todo || e.logrosDeViajero?.viaje === rutaId
+      const delPerfil = todo || e.resumenViajeDe?.route.id === rutaId || e.resumenViajeDe?.tripId === rutaId
+      let fila = e.fila
+      const quitar: PantallaDeMomentos[] = ['primerDia', 'ronda', 'resumenDia', 'exp', 'destinoNuevo', 'hojaLogros']
+      if (deEste) quitar.push('logrosViajero', 'vueltaViaje')
+      if (delPerfil || todo) quitar.push('resumenViaje')
+      // Lo que se está enseñando AHORA lo cierra su propia pantalla; aquí solo se quita lo que esperaba su turno y lo apuntado para salir.
+      fila = { mostrando: fila.mostrando && quitar.includes(fila.mostrando) && fila.mostrando !== 'exp' ? null : fila.mostrando, esperan: fila.esperan.filter((k) => !quitar.includes(k)) }
+      return {
+        primerDia: false,
+        ronda: e.fila.mostrando === 'ronda' ? e.ronda : null,
+        rondaExp: e.fila.mostrando === 'ronda' ? e.rondaExp : null,
+        resumenDia: false,
+        resumenDe: null,
+        hojaLogros: false,
+        hojaAlFinal: false,
+        destinosNuevos: null,
+        logrosDeViajero: deEste ? null : e.logrosDeViajero,
+        vueltaViaje: deEste ? null : e.vueltaViaje,
+        resumenViaje: delPerfil ? false : e.resumenViaje,
+        resumenViajeDe: delPerfil ? null : e.resumenViajeDe,
+        fila,
+      }
+    }),
   pedir: (k) => set((e) => ({ fila: pedirFila(e.fila, k, bloqueado()) })),
   soltar: (k) => set((e) => ({ fila: soltarFila(e.fila, k, bloqueado()) })),
 }))

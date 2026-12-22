@@ -32,7 +32,7 @@ function parteCodigo() {
   debe(/export const PRIO_DE_LO_ULTIMO = 9/.test(avisos) && /hayOtros/.test(avisos) && /x\[1\] < PRIO_DE_LO_ULTIMO/.test(avisos), 'orden-ultimo', 'ZonaDeAvisos: lo que va «el último» solo se ve con la pantalla limpia')
   debe(/<AvisoDeHoy id="prueba" prio=\{PRIO_DE_LO_ULTIMO\}>/.test(leer('src/components/route/hoy/v2/HoyDuranteV2.tsx')), 'orden-prueba', 'el día de prueba va el último de los avisos')
   const host = sinComentarios(leer('src/components/logros/momentos/MomentosHost.tsx'))
-  debe(/useTurno\('primerDia', primerDia && !\(rutaParaLogros && seasonCardPending\(rutaParaLogros\)\)\)/.test(host), 'orden-primer-dia', '«Tu primer día» espera a que se cierre la tarjeta de las fiestas')
+  debe(/useTurno\('primerDia', primerDia && Boolean\(idDeLaRutaAbierta\) && !\(rutaParaLogros && seasonCardPending\(rutaParaLogros\)\)\)/.test(host), 'orden-primer-dia', '«Tu primer día» espera a que se cierre la tarjeta de las fiestas')
   // §2 la X
   const fila = sinComentarios(leer('src/components/route/hoy/v2/AvisosHoy.tsx'))
   debe(/cruz = false/.test(fila) && /\{cruz && onIrse && <CruzDeAviso onClick=\{onIrse\} \/>\}/.test(fila), 'x-fila', '`FilaDeAviso` puede llevar la X pequeña (`cruz`)')

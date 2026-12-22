@@ -79,6 +79,20 @@ export function fechaDeLaPrueba(tripId: string | null): string | null {
   return p?.fecha && (!p.tripId || p.tripId === tripId) ? p.fecha.slice(0, 10) : null
 }
 
+/**
+ * (V113b) Lo que se sabe del pase de este viaje AHORA, sin pintar nada ni preguntar al servidor (lo último que contestó, guardado en el móvil): null = aún no se sabe.
+ * Lo usa «Tu primer día» para saber si ese día HOY está abierto (con pase, cobro apagado o su día de prueba).
+ */
+export function estadoDelPaseAhora(tripId: string | null): EstadoPase | null {
+  const aMano = import.meta.env.DEV ? (window as unknown as { __pruebaDelPase?: EstadoPase }).__pruebaDelPase : undefined
+  if (aMano) return aMano
+  const f = paseForzado()
+  if (f === 'sin' || f === 'pregunta') return { cobro: true, conPase: false, puede: true, pruebaGastada: false, sabido: true }
+  if (f === 'prueba') return { cobro: true, conPase: false, puede: false, pruebaGastada: true, sabido: true }
+  if (f === 'con') return { cobro: true, conPase: true, puede: true, pruebaGastada: false, sabido: true }
+  return leerCache(tripId)
+}
+
 export function paseForzado(): 'sin' | 'prueba' | 'con' | 'pregunta' | null {
   if (!import.meta.env.DEV) return null
   try {

@@ -3,6 +3,7 @@ import { buildTripPayload } from '../components/sync/TripSync'
 import { useRouteStore } from '../store/useRouteStore'
 import { useSyncStore } from '../store/useSyncStore'
 import { usePerfilUi } from '../store/usePerfilUi'
+import { useMomentosUI } from '../components/logros/momentos/useMomentosUI'
 import { demoActivo } from './logros'
 import { avisarCambioDeFotos, listarFotos, nombreDeArchivo } from './fotosViaje'
 import { eliminarViajeEnLaNube, limpiarFotosPendientes, type ViajeABorrar } from './eliminarViajeNube'
@@ -179,6 +180,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
       // (V112a §5) Al borrar el ÚLTIMO viaje la persona SE QUEDA en el Perfil (con «Tu primer viaje empieza aquí»); no salta a la pantalla del origen. Si hay otro viaje que abrir, el Perfil se cierra como siempre.
       if (useSyncStore.getState().activeTripId) usePerfilUi.getState().cerrar()
     }
+    // (V113b) Borrar un viaje no deja nada pendiente de enseñar: si era el abierto o no queda ninguno, fuera «Tu primer día», la ronda, los resúmenes, los logros de viajero y lo demás; con 0 viajes, «Tu primer día» nunca.
+    if (eraAbierto || !(useSyncStore.getState().savedTrips ?? []).length) useMomentosUI.getState().quitarPendientesDelViaje(viaje.id, !useSyncStore.getState().activeTripId)
     // (V112a §6) «¿Eliminar tu viaje?» ya es la confirmación: NO sale además «Deshacer». Se borra de verdad al momento (si la app se cierra a mitad, el apunte lo remata al abrirla) y el aviso solo informa, arriba.
     apuntarPendiente({ rutaId: viaje.id, filaId, esInvitado: hoja.esInvitado })
     set({
