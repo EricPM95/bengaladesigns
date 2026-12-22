@@ -148,7 +148,8 @@ for (const [lanzarote, destino, zona] of [[false, 'roma', 'trastevere'], [true, 
       await sinPase(true)
       l = await abrirDia(ultimo)
       const pase = lanzarote ? 'Pase Lanzarote' : 'Pase Roma'
-      debe(l?.falta?.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto, sin prisas.' && l.falta.pase === `Con el ${pase}: añade tu vuelo y nosotros nos encargamos de darte un día preparado minuto a minuto con lo que te queda por ver.`, `${de}-vuelta-sin-pase`, `«${l?.falta?.texto}» · «${l?.falta?.pase}»`)
+      // (V113o, Design «Tu último día, a tu manera») Sin pase: el texto corto y el bloque azul noche con [Ver el Pase …].
+      debe(l?.falta?.texto === 'Con él te diremos a qué hora salir hacia el aeropuerto.' && l.falta.pase === `Ver el ${pase}`, `${de}-vuelta-sin-pase`, `«${l?.falta?.texto}» · [${l?.falta?.pase}]`)
       debe(l?.oros.length === 1, `${de}-sin-pase-un-dorado`, `dorados: ${l?.oros.join(' | ')}`, true)
       await foto('5_vuelta_sin_vuelo_sin_pase', ancho)
       if (CAPTURAS) {

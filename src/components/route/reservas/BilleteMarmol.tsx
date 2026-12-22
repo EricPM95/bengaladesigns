@@ -27,6 +27,15 @@ export const LINEA_PUNTOS = '1.5px dotted rgba(181,138,46,.55)'
 const R = 13
 const HUECO = (donde: string) => `radial-gradient(circle at ${donde}, transparent ${R}px, #000 ${R + 0.6}px)`
 
+/**
+ * (V113o, Eric: «los mordiscos se ven raros») el borde sigue al mordisco. El filo fino dorado y la sombra se pintan con `filter: drop-shadow` sobre el billete ya recortado: siguen la forma real (con sus huecos),
+ * así no hay una línea de rectángulo cruzando el hueco ni un filo puesto aparte. Cuatro sombras de medio píxel hacen el filo de 1 px; la última es la sombra suave de la tarjeta.
+ */
+const FILO = 'rgba(181,138,46,.5)'
+export const CONTORNO_DEL_BILLETE: CSSProperties = {
+  filter: `drop-shadow(.5px 0 0 ${FILO}) drop-shadow(-.5px 0 0 ${FILO}) drop-shadow(0 .5px 0 ${FILO}) drop-shadow(0 -.5px 0 ${FILO}) drop-shadow(0 10px 12px rgba(28,34,48,.12))`,
+}
+
 /** La máscara de una pieza del billete: cada hueco es una capa y todas se cruzan (`intersect`): lo que no es hueco se queda. */
 function mascara(huecos: string[]): CSSProperties {
   if (huecos.length === 0) return {}
@@ -83,8 +92,7 @@ export function BilleteMarmol({
   const fondo: CSSProperties = { background: 'linear-gradient(100deg,#FFFFFF 40%,#FFF9EC)', ...estilo }
   const huecosArriba = [...(sinTalon ? [] : [`${ANCHO_TALON}px 0`]), ...(abajo ? ['0 100%', '100% 100%'] : [])]
   return (
-    <div data-billete-marmol={datos ?? '1'} {...atributos} className="relative">
-      <span aria-hidden="true" data-billete-sombra className="pointer-events-none absolute inset-0 rounded-[26px]" style={{ boxShadow: '0 0 0 1px var(--tarjeta-borde), var(--tarjeta-sombra)' }} />
+    <div data-billete-marmol={datos ?? '1'} {...atributos} className="relative" style={CONTORNO_DEL_BILLETE}>
       <div data-billete-arriba className="relative flex" style={{ minHeight: 120, ...fondo, borderRadius: abajo ? '26px 26px 0 0' : 26, ...mascara(huecosArriba) }}>
         {!sinTalon && <TalonDelBillete iso={iso} dayNumber={dayNumber} esquinaAbajo={!abajo} datos={datos} />}
         <div className="min-w-0 flex-1 py-3.5 pl-4" style={{ paddingRight: paddingDerecha }}>
@@ -97,9 +105,6 @@ export function BilleteMarmol({
             <LineaDePerforacion />
             <div data-billete-abajo>{abajo}</div>
           </div>
-          {/* (V113n) El filo fino de los dos mordiscos de la línea de puntos (la mitad de dentro de cada círculo), para que se vean también sobre el blanco. */}
-          <span aria-hidden="true" data-mordisco-filo="izquierda" className="pointer-events-none absolute" style={{ left: -R, top: -R, width: 2 * R, height: 2 * R, borderRadius: '50%', boxShadow: 'inset 0 0 0 1px var(--tarjeta-borde)', clipPath: 'inset(0 0 0 50%)' }} />
-          <span aria-hidden="true" data-mordisco-filo="derecha" className="pointer-events-none absolute" style={{ right: -R, top: -R, width: 2 * R, height: 2 * R, borderRadius: '50%', boxShadow: 'inset 0 0 0 1px var(--tarjeta-borde)', clipPath: 'inset(0 50% 0 0)' }} />
         </div>
       )}
     </div>

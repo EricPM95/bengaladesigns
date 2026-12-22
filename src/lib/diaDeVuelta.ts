@@ -110,6 +110,8 @@ export interface TextosDelDiaDeVuelta {
   conLugares: boolean
   /** La línea del pase: con el pase, sin candado (o nada); sin él, con candado (o nada). `{pase}` va en oro. */
   lineaPase: string | null
+  /** (V113o, Design «Tu último día, a tu manera») Sin pase y con algo que ver: las dos líneas del bloque azul noche «Tu último día, preparado» (null con pase o sin tiempo). */
+  lineasDelPase: string[] | null
 }
 
 export function textosDelDiaDeVuelta(d: DatosDelDiaDeVuelta, conPase: boolean): TextosDelDiaDeVuelta {
@@ -123,32 +125,38 @@ export function textosDelDiaDeVuelta(d: DatosDelDiaDeVuelta, conPase: boolean): 
       invitacion: '¿Quieres aprovecharlo? Añade lo que te quedó por ver.',
       conLugares: true,
       lineaPase: conPase ? null : 'Con el {pase}, te preparamos este día con lo que te queda por ver.',
+      lineasDelPase: conPase ? null : ['Te ponemos lo que aún no has visto', 'Minuto a minuto, hasta la hora de salir'],
     }
   }
   if (!d.conHora) {
     // (V103e, Design «Día de vuelta» A y B) El bloque «Falta tu vuelo de vuelta»; la tarjeta azul del pase, solo sin él.
     const hacia = d.sitio === 'estación' ? 'hacia la estación' : `hacia el ${d.sitio}`
+    const alSitio = d.sitio === 'estación' ? 'a la estación' : `al ${d.sitio}`
     return {
       titulo: `Falta ${tuMedio} de vuelta`,
-      texto: conPase ? `Con él te diremos a qué hora salir ${hacia} y, si te da tiempo, te llenamos el día con lo que te queda por ver.` : `Con él te diremos a qué hora salir ${hacia}, sin prisas.`,
+      texto: conPase ? `Con él te diremos a qué hora salir ${hacia} y, si te da tiempo, te llenamos el día con lo que te queda por ver.` : `Con él te diremos a qué hora salir ${hacia}.`,
       botonAnadirVuelo: `Añadir tu ${d.palabra}`,
-      invitacion: '¿Aún te queda algo por ver? Añádelo a tu último día.',
+      invitacion: conPase ? '¿Aún te queda algo por ver? Añádelo a tu último día.' : 'Añádelo tú: un sitio que te faltó, un mercado, unas compras de última hora.',
       conLugares: true,
       lineaPase: conPase ? null : `Con el {pase}: añade tu ${d.palabra} y nosotros nos encargamos de darte un día preparado minuto a minuto con lo que te queda por ver.`,
+      lineasDelPase: conPase ? null : ['Te ponemos lo que aún no has visto', `Minuto a minuto, hasta la hora de ir ${alSitio}`],
     }
   }
   const de = d.lugar ? ` de ${d.lugar}` : ''
   const sale = `Tu ${d.palabra} sale${de} a las ${d.hora}.`
   const antes = `estar en ${d.sitio === 'estación' ? 'la' : 'el'} ${d.sitio} ${textoDelMargen(d.margen)} antes`
+  const alSitio = d.sitio === 'estación' ? 'a la estación' : `al ${d.sitio}`
   if (d.sinTiempo) {
-    return { titulo, texto: `${sale} Te recomendamos ${antes}. Hoy es día de irse con calma.`, botonAnadirVuelo: null, invitacion: null, conLugares: false, lineaPase: null }
+    return { titulo, texto: `${sale} Te recomendamos ${antes}. Hoy es día de irse con calma.`, botonAnadirVuelo: null, invitacion: null, conLugares: false, lineaPase: null, lineasDelPase: null }
   }
   return {
     titulo,
-    texto: `${sale} Te recomendamos ${antes}: hasta las ${d.hasta}, más o menos, el día es tuyo.`,
+    // (V113o, Design «Tu último día, a tu manera» B) «Mejor estar 2 horas antes: hasta las 14:15, el día es tuyo.»
+    texto: `${sale} Mejor estar ${textoDelMargen(d.margen)} antes: hasta las ${d.hasta}, el día es tuyo.`,
     botonAnadirVuelo: null,
-    invitacion: '¿Quieres aprovecharlo? Añade lo que te quedó por ver.',
+    invitacion: conPase ? '¿Quieres aprovecharlo? Añade lo que te quedó por ver.' : null,
     conLugares: true,
     lineaPase: conPase ? null : 'Con el {pase}, te preparamos este día con lo que te queda por ver, a tiempo para tu ' + d.palabra + '.',
+    lineasDelPase: conPase ? null : ['Te ponemos lo que aún no has visto', `Minuto a minuto, hasta la hora de ir ${alSitio}`],
   }
 }

@@ -210,7 +210,7 @@ export function esquemaDelDia(datos: DatosDeLaVentana): EsquemaDelDia {
   const xs = usados.map((n) => crudos[n]!.lng * k)
   const ys = usados.map((n) => -crudos[n]!.lat)
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const margen = { x: 62, y: 70 }
+  const margen = { x: 62, y: 92 }
   const escala = Math.min((ESQ_ANCHO - 2 * margen.x) / Math.max(x1 - x0, 1e-6), (ESQ_ALTO - 2 * margen.y) / Math.max(y1 - y0, 1e-6))
   const [dx, dy] = [(ESQ_ANCHO - (x1 - x0) * escala) / 2, (ESQ_ALTO - (y1 - y0) * escala) / 2]
   const nodos: EsquemaDelDia['nodos'] = { H: null, C: null, E: null }
@@ -237,4 +237,106 @@ export function esquemaDelDia(datos: DatosDeLaVentana): EsquemaDelDia {
     sin: aristasDe(recorridoEnNodos(datos.sin, conHotel), true, false),
     con: aristasDe(recorridoEnNodos(datos.con, conHotel), false, true),
   }
+}
+
+/** Un camino entre dos nodos; si el mismo par se recorre otra vez, se curva para no taparse (la curva de segundo grado de `MapaSencillo`). */
+export function trazoDelMapa(a: { x: number; y: number }, b: { x: number; y: number }, veces: number): { d: string; medio: { x: number; y: number }; puntos: { x: number; y: number }[] } {
+  const mx = (a.x + b.x) / 2
+  const my = (a.y + b.y) / 2
+  if (veces === 0) return { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, medio: { x: mx, y: my }, puntos: Array.from({ length: 21 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / 20, y: a.y + ((b.y - a.y) * i) / 20 })) }
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  const largo = Math.max(1, Math.hypot(dx, dy))
+  const lado = veces % 2 === 1 ? 1 : -1
+  const desvio = 56 * Math.ceil(veces / 2) * lado
+  const cx = mx + (-dy / largo) * desvio
+  const cy = my + (dx / largo) * desvio
+  const puntos = Array.from({ length: 31 }, (_, i) => {
+    const t = i / 30
+    return { x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y }
+  })
+  return { d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`, medio: { x: (a.x + 2 * cx + b.x) / 4, y: (a.y + 2 * cy + b.y) / 4 }, puntos }
+}
+
+export type LadoDelTexto = 'arriba' | 'abajo'
+export interface DisposicionDelMapa {
+  /** Dónde va el texto de cada nodo (el nombre y la hora): siempre del lado contrario a sus caminos. */
+  lados: Record<NodoDelEsquema, LadoDelTexto>
+  /** Dónde va cada etiqueta de camino («vas», «vuelves»…), en el mismo orden que `aristas`. */
+  etiquetas: ({ x: number; y: number; ancho: number } | null)[]
+}
+const RADIO: Record<NodoDelEsquema, number> = { C: 36, H: 21, E: 26 }
+/** Alto que ocupa el texto de cada nodo y cuánto se aparta del centro del nodo (arriba o abajo). */
+const TEXTO: Record<NodoDelEsquema, { alto: number; ancho: number; desde: number }> = { C: { alto: 18, ancho: 56, desde: RADIO.C + 4 }, H: { alto: 18, ancho: 44, desde: RADIO.H + 4 }, E: { alto: 56, ancho: 150, desde: RADIO.E + 4 } }
+const choca = (a: { l: number; r: number; t: number; b: number }, c: { l: number; r: number; t: number; b: number }) => !(a.r < c.l || a.l > c.r || a.b < c.t || a.t > c.b)
+
+/**
+ * (V113o, Eric: «las etiquetas pisan las líneas»; Design las pone separadas de la línea) COLOCA los textos del mapa sin que nada se pise: el texto de cada nodo del lado contrario a sus caminos, y cada etiqueta de camino
+ * en el primer sitio libre (a un lado o al otro del camino, cada vez más lejos) que no toque ninguna línea, ningún nodo, ningún texto ni otra etiqueta. Pura (solo cuentas); la usa `MapaSencillo`.
+ */
+export function disponerMapa(nodos: EsquemaDelDia['nodos'], aristas: AristaDelEsquema[], fantasmas: AristaDelEsquema[], textoEtiqueta: (a: AristaDelEsquema) => string): DisposicionDelMapa {
+  const todas = [...aristas, ...fantasmas]
+  const trazos = todas.map((a) => (nodos[a.de] && nodos[a.a] ? trazoDelMapa(nodos[a.de]!, nodos[a.a]!, a.veces) : null))
+  const lados = { C: 'abajo', H: 'abajo', E: 'abajo' } as Record<NodoDelEsquema, LadoDelTexto>
+  for (const k of ['C', 'H', 'E'] as NodoDelEsquema[]) {
+    const p = nodos[k]
+    if (!p) continue
+    // Hacia dónde salen sus caminos (media de las direcciones verticales).
+    let vertical = 0
+    todas.forEach((a, i) => {
+      const t = trazos[i]
+      if (!t || (a.de !== k && a.a !== k)) return
+      const otro = a.de === k ? t.puntos[Math.min(8, t.puntos.length - 1)] : t.puntos[Math.max(0, t.puntos.length - 9)]
+      vertical += Math.sign(otro.y - p.y) * Math.abs(otro.y - p.y)
+    })
+    const abajoLibre = p.y + TEXTO[k].desde + TEXTO[k].alto <= ESQ_ALTO - 4
+    const arribaLibre = p.y - TEXTO[k].desde - TEXTO[k].alto >= 4
+    lados[k] = vertical > 0 ? (arribaLibre ? 'arriba' : 'abajo') : abajoLibre ? 'abajo' : arribaLibre ? 'arriba' : 'abajo'
+  }
+  const rectDeTexto = (k: NodoDelEsquema) => {
+    const p = nodos[k]!
+    const t = TEXTO[k]
+    const y0 = lados[k] === 'abajo' ? p.y + t.desde : p.y - t.desde - t.alto
+    return { l: p.x - t.ancho / 2, r: p.x + t.ancho / 2, t: y0, b: y0 + t.alto }
+  }
+  const fijos: { l: number; r: number; t: number; b: number }[] = []
+  for (const k of ['C', 'H', 'E'] as NodoDelEsquema[]) {
+    const p = nodos[k]
+    if (!p) continue
+    fijos.push({ l: p.x - RADIO[k] - 2, r: p.x + RADIO[k] + 2, t: p.y - RADIO[k] - 2, b: p.y + RADIO[k] + 2 }, rectDeTexto(k))
+  }
+  const puntosDeLinea = trazos.flatMap((t) => t?.puntos ?? [])
+  const puestas: { l: number; r: number; t: number; b: number }[] = []
+  const etiquetas = aristas.map((a, i) => {
+    const t = trazos[i]
+    if (!t || !a.etiqueta) return null
+    const ancho = textoEtiqueta(a).length * 6.6 + 18
+    const dx = nodos[a.a]!.x - nodos[a.de]!.x
+    const dy = nodos[a.a]!.y - nodos[a.de]!.y
+    const largo = Math.max(1, Math.hypot(dx, dy))
+    const nx = -dy / largo
+    const ny = dx / largo
+    const lado0 = a.veces === 0 ? -1 : a.veces % 2 === 1 ? 1 : -1
+    const base = Math.abs(nx) * (ancho / 2) + Math.abs(ny) * 11 + 10
+    let mejor: { x: number; y: number; choques: number } | null = null
+    for (const along of [0, -0.12, 0.12, -0.24, 0.24]) {
+      const sobre = t.puntos[Math.max(0, Math.min(t.puntos.length - 1, Math.round((0.5 + along) * (t.puntos.length - 1))))]
+      for (const extra of [0, 12, 26, 42]) {
+        for (const lado of [lado0, -lado0]) {
+          const x = Math.max(ancho / 2 + 2, Math.min(ESQ_ANCHO - ancho / 2 - 2, sobre.x + nx * lado * (base + extra)))
+          const y = Math.max(14, Math.min(ESQ_ALTO - 14, sobre.y + ny * lado * (base + extra)))
+          const r = { l: x - ancho / 2 - 3, r: x + ancho / 2 + 3, t: y - 14, b: y + 14 }
+          const choques = (puntosDeLinea.some((q) => q.x > r.l && q.x < r.r && q.y > r.t && q.y < r.b) ? 1 : 0) + fijos.filter((f) => choca(r, f)).length + puestas.filter((f) => choca(r, f)).length
+          if (!mejor || choques < mejor.choques) mejor = { x, y, choques }
+          if (choques === 0) {
+            puestas.push(r)
+            return { x, y, ancho }
+          }
+        }
+      }
+    }
+    if (mejor) puestas.push({ l: mejor.x - ancho / 2, r: mejor.x + ancho / 2, t: mejor.y - 11, b: mejor.y + 11 })
+    return mejor ? { x: mejor.x, y: mejor.y, ancho } : null
+  })
+  return { lados, etiquetas }
 }

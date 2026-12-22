@@ -114,11 +114,14 @@ export function confirmAddedStaying(result: AddedResult): void {
   // Sin la ruta de antes (quien llama no la dio), se quita solo la parada nueva.
   const sinLoNuevo = actual && result.stopId ? { ...actual, days: actual.days.map((d) => (d.id === result.dayId ? { ...d, stops: d.stops.filter((s) => s.id !== result.stopId) } : d)) } : null
   const nombre = result.nombre ?? target?.stops.find((s) => s.id === result.stopId)?.name ?? null
+  // (V113o) Un restaurante en una comida o cena: «Cena cambiada: A en vez de B» (si ya había uno) o «Cena añadida: A».
+  const palabraDeComida = result.comida ? (result.comida.cual === 'dinner' ? 'Cena' : 'Comida') : null
+  const mensajeDeComida = palabraDeComida && nombre ? (result.comida?.antes ? `${palabraDeComida} cambiada: ${nombre} en vez de ${result.comida.antes}` : `${palabraDeComida} añadida: ${nombre}`) : null
   useAddFlowStore.setState({
     toast: target
       ? {
-          message: nombre ? `${nombre} · ${diaProsa(actual, target.dayNumber)}` : `Añadido ${alDia(actual, target.dayNumber)}`,
-          detalle: result.stopId ? 'En el hueco que mejor encaja en tu ruta' : 'Se ha sumado a ese día',
+          message: mensajeDeComida ?? (nombre ? `${nombre} · ${diaProsa(actual, target.dayNumber)}` : `Añadido ${alDia(actual, target.dayNumber)}`),
+          detalle: mensajeDeComida ? diaProsa(actual, target.dayNumber) : result.stopId ? 'En el hueco que mejor encaja en tu ruta' : 'Se ha sumado a ese día',
           plazoMs: 5000,
           previous: result.previous ?? sinLoNuevo,
           id: Date.now(),

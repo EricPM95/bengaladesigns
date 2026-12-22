@@ -12,6 +12,7 @@ import { delDia, diaCorto } from '../../../lib/nombreDeDia'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { cierraEseDia } from '../../../lib/cierreAlAnadir'
 import { avisarSiCierra } from '../../../lib/avisoDeCierre'
+import { useUltimoDiaParaElegir } from '../../../lib/ultimoDiaParaElegir'
 
 interface DayPositionPickerProps {
   route: Route
@@ -35,6 +36,7 @@ export function DayPositionPicker({ route, stop, onClose, onInserted }: DayPosit
   const insertStopAt = useRouteStore((state) => state.insertStopAt)
   const seedDayStops = useRouteStore((state) => state.seedDayStops)
 
+  const ultimoDia = useUltimoDiaParaElegir(route)
   const selectedDay = selectedDayId ? (route.days.find((day) => day.id === selectedDayId) ?? null) : null
   const displayStops = selectedDay ? resolveDisplayStops(selectedDay) : []
 
@@ -74,15 +76,16 @@ export function DayPositionPicker({ route, stop, onClose, onInserted }: DayPosit
         titulo="¿A qué día lo añadimos?"
         filas={filasDeDias(
           route,
-          route.days.filter((day) => !day.isReturnLeg),
+          // (V113o) El último día también sale, con su línea (solo se apaga con pase si no da tiempo o falta el vuelo).
+          route.days,
           // (V9) Solo días que quedan: nunca un día ya pasado.
           (day) => {
             const f = fechaDelDia(route, day.dayNumber)
             const hoy = hoyParaDias(route, todayIso())
-            return hoy && f && f < hoy ? 'Ese día ya ha pasado.' : null
+            return (hoy && f && f < hoy ? 'Ese día ya ha pasado.' : null) ?? ultimoDia(day)?.bloqueo ?? null
           },
           // (V63 §12) El día en que el sitio cierra se avisa, sin impedir elegirlo.
-          (day) => [stop && cierraEseDia(route, day.dayNumber, stop) ? 'Cerrado ese día' : null, deCamino?.dayId === day.id ? 'Te pilla de camino' : null].filter(Boolean).join(' · ') || null,
+          (day) => [stop && cierraEseDia(route, day.dayNumber, stop) ? 'Cerrado ese día' : null, deCamino?.dayId === day.id ? 'Te pilla de camino' : null, ultimoDia(day)?.nota ?? null].filter(Boolean).join(' · ') || null,
         )}
         elegido={elegido}
         onElegir={setElegido}

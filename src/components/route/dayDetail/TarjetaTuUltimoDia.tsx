@@ -4,6 +4,65 @@ import { usePasePintable } from '../../../lib/pago'
 import { AZUL_PASE, CandadoRedondo, LineaConPase, SOMBRA_PASE } from '../../pase/Candado'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { Icono } from '../../ui/Icono'
+import { CirculoMarmol, ESTILO_TARJETA } from '../../ui/marmol'
+import { nombreDelPase } from '../../../lib/nombrePase'
+
+/**
+ * (V113o, Design «Tu último día, a tu manera» A y B) SIN PASE: «TU ÚLTIMO DÍA, A TU MANERA · ¿Te queda algo por ver?» con [Añadir lugares] y [Explorar] en dos tarjetas grandes (con la hora del vuelo, [Añadir lugares] es el dorado)
+ * y, debajo, el bloque azul noche «Con el Pase … · Tu último día, preparado» con sus dos líneas y [Ver el Pase …]. Las líneas salen de `diaDeVuelta.ts`; el nombre del pase y de la ciudad, del viaje.
+ */
+function BloqueATuManera({ texto, esTextoDelVuelo = false, destino, dorado, onAnadirLugares, onExplorar }: { texto: string | null; esTextoDelVuelo?: boolean; destino: string; dorado: boolean; onAnadirLugares: () => void; onExplorar: () => void }) {
+  const caja = 'zona-toque flex min-h-[104px] flex-1 flex-col items-start gap-2 rounded-[18px] p-3 text-left transition-transform active:scale-[.98]'
+  return (
+    <div data-ultimo-dia-manera className="flex flex-col gap-3 rounded-[22px] p-4 text-[#1C2230]" style={ESTILO_TARJETA}>
+      <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[.16em] text-[#B58A2E]">Tu último día, a tu manera</span>
+      <h3 data-ultimo-dia-titulo-manera className="font-display text-[26px] leading-[1.05]">¿Te queda algo por ver?</h3>
+      {texto && <p {...(esTextoDelVuelo ? { 'data-ultimo-dia-texto': '' } : { 'data-ultimo-dia-invitacion': '' })} className="text-[14px] leading-[1.35] text-[#5F6470]">{texto}</p>}
+      <div className="flex gap-2.5">
+        <button type="button" onClick={onAnadirLugares} data-ultimo-dia="lugares" className={caja} style={dorado ? BOTON_ORO : { background: '#FFFFFF', boxShadow: 'var(--tarjeta-sombra)', border: '1px solid rgba(181,138,46,.35)' }}>
+          <CirculoMarmol lado={38}>
+            <Icono nombre="anadir" size={18} />
+          </CirculoMarmol>
+          <span className="text-[16px] font-bold leading-none">Añadir lugares</span>
+          <span className="text-[12px] font-medium leading-[1.25] opacity-70">Busca un sitio y ponlo en tu día</span>
+        </button>
+        <button type="button" onClick={onExplorar} data-ultimo-dia="explorar" className={caja} style={{ background: '#FFFFFF', boxShadow: 'var(--tarjeta-sombra)', border: '1px solid rgba(181,138,46,.35)' }}>
+          <CirculoMarmol lado={38}>
+            <Icono nombre="explorar" size={18} />
+          </CirculoMarmol>
+          <span className="text-[16px] font-bold leading-none">Explorar</span>
+          <span className="text-[12px] font-medium leading-[1.25] text-[#5F6470]">{`Ideas de ${destino} para inspirarte`}</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function BloqueDelPaseNoche({ destino, lineas, onVerPase }: { destino: string; lineas: string[]; onVerPase: () => void }) {
+  return (
+    <div data-ultimo-dia-pase-bloque className="relative flex flex-col gap-3 overflow-hidden rounded-[24px] p-4" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FBF3E2' }}>
+      <div className="flex items-center gap-3">
+        <CandadoRedondo diametro={38} datos="dia-de-vuelta" />
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-[.16em] text-[#F3D88F]">{`Con el ${nombreDelPase(destino)}`}</span>
+          <span className="font-display text-[24px] leading-[1.05]">Tu último día, preparado</span>
+        </span>
+      </div>
+      <ul className="flex flex-col gap-1.5">
+        {lineas.map((l) => (
+          <li key={l} className="flex items-start gap-2 text-[13.5px] leading-[1.3] text-[#FBF3E2]/90">
+            <span className="mt-0.5 flex-none text-[#F3D88F]"><Icono nombre="hecho" size={14} grosor={2.2} /></span>
+            {l}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="zona-toque flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[16px] text-[15px] font-bold text-[#F3D88F]" style={{ background: 'rgba(255,255,255,.06)', boxShadow: 'inset 0 0 0 1.3px rgba(233,199,122,.6)' }}>
+        {`Ver el ${nombreDelPase(destino)}`}
+        <Icono nombre="adelante" size={16} />
+      </button>
+    </div>
+  )
+}
 
 /**
  * LA TARJETA DEL DÍA DE VUELTA DE DÍAS (10S11 §4; V103e, Design «Día de vuelta»). Los textos salen de `src/lib/diaDeVuelta.ts`. Dos formas:
@@ -15,6 +74,8 @@ import { Icono } from '../../ui/Icono'
 export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVuelo, onAnadirLugares, onExplorar, onVerPase, sinTitulo = false }: { /** (V103k) La cabecera del día ya dice «Vuelves a casa»: la tarjeta no lo repite. */ sinTitulo?: boolean; textos: TextosDelDiaDeVuelta; conPase: boolean; destino: string; modo: MedioDeLaVuelta; onAnadirVuelo: () => void; onAnadirLugares: () => void; onExplorar: () => void; onVerPase: () => void }) {
   const pase = usePasePintable()
   const sinVuelo = Boolean(textos.botonAnadirVuelo)
+  // (V113o) Sin pase y con algo que ver: el diseño «a tu manera» (y el bloque azul noche del pase); con pase, lo de siempre.
+  const nuevoSinPase = !conPase && pase === 'sin' && textos.conLugares && Boolean(textos.lineasDelPase)
   const icono = modo === 'tren' ? 'tren' : modo === 'bus' ? 'bus' : modo === 'ferry' ? 'barco' : 'avion'
   // Sin el vuelo, el botón claro de toda la app; con él, el de borde de siempre.
   const claseDeBoton = `zona-toque flex h-[46px] flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] ${sinVuelo ? '' : clasesBotonBorde()}`
@@ -48,24 +109,42 @@ export function TarjetaTuUltimoDia({ textos, conPase, destino, modo, onAnadirVue
             {textos.botonAnadirVuelo}
           </button>
         </div>
-        <div className="flex flex-col gap-2.5">
-          {textos.invitacion && <p data-ultimo-dia-invitacion className="text-[14px] font-medium leading-[1.35] text-[#5F6470]">{textos.invitacion}</p>}
-          {botones}
-        </div>
-        {textos.lineaPase && pase === 'sin' && (
-          <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] py-3 pl-3.5 pr-3 text-left" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FBF3E2' }}>
-            <CandadoRedondo diametro={34} datos="dia-de-vuelta" />
-            <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-[#FBF3E2]/85">
-              <LineaConPase texto={textos.lineaPase} destino={destino} />
-            </span>
-            <span className="flex-none text-[#F3D88F]">
-              <Icono nombre="adelante" size={16} />
-            </span>
-            <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: 'inherit' }}>
-              <span className="absolute" style={{ top: '-20%', bottom: '-20%', left: 0, width: '22%', background: 'linear-gradient(90deg,transparent,rgba(255,236,170,.2),transparent)', animation: 'pase-brillo 5.5s ease-in-out infinite' }} />
-            </span>
-          </button>
+        {nuevoSinPase ? (
+          <>
+            <BloqueATuManera texto={textos.invitacion} destino={destino} dorado={false} onAnadirLugares={onAnadirLugares} onExplorar={onExplorar} />
+            <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />
+          </>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2.5">
+              {textos.invitacion && <p data-ultimo-dia-invitacion className="text-[14px] font-medium leading-[1.35] text-[#5F6470]">{textos.invitacion}</p>}
+              {botones}
+            </div>
+            {textos.lineaPase && pase === 'sin' && (
+              <button type="button" onClick={onVerPase} data-ultimo-dia-pase="sin-pase" className="relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] py-3 pl-3.5 pr-3 text-left" style={{ background: AZUL_PASE, boxShadow: SOMBRA_PASE, color: '#FBF3E2' }}>
+                <CandadoRedondo diametro={34} datos="dia-de-vuelta" />
+                <span className="min-w-0 flex-1 text-[13px] leading-[1.35] text-[#FBF3E2]/85">
+                  <LineaConPase texto={textos.lineaPase} destino={destino} />
+                </span>
+                <span className="flex-none text-[#F3D88F]">
+                  <Icono nombre="adelante" size={16} />
+                </span>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" style={{ borderRadius: 'inherit' }}>
+                  <span className="absolute" style={{ top: '-20%', bottom: '-20%', left: 0, width: '22%', background: 'linear-gradient(90deg,transparent,rgba(255,236,170,.2),transparent)', animation: 'pase-brillo 5.5s ease-in-out infinite' }} />
+                </span>
+              </button>
+            )}
+          </>
         )}
+      </div>
+    )
+  }
+
+  if (nuevoSinPase) {
+    return (
+      <div data-tarjeta-ultimo-dia="sin-pase" className="mt-2 flex flex-col gap-3.5">
+        <BloqueATuManera texto={textos.texto} esTextoDelVuelo destino={destino} dorado onAnadirLugares={onAnadirLugares} onExplorar={onExplorar} />
+        <BloqueDelPaseNoche destino={destino} lineas={textos.lineasDelPase!} onVerPase={onVerPase} />
       </div>
     )
   }

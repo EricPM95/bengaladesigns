@@ -7,7 +7,7 @@ import { bloquearScroll } from '../../lib/capasSeguras'
 import { nombreDelPase } from '../../lib/nombrePase'
 import { FlechaVolverFlotante } from '../ui/FlechaVolverFlotante'
 import { ICONOS } from '../../lib/iconos'
-import { ESQ_ALTO, ESQ_ANCHO, esquemaDelDia, minutosDeGanancia, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia, type NodoDelEsquema } from '../../lib/ventanaDelPase'
+import { ESQ_ALTO, ESQ_ANCHO, disponerMapa, esquemaDelDia, minutosDeGanancia, trazoDelMapa as trazo, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia, type NodoDelEsquema } from '../../lib/ventanaDelPase'
 import { ESTILO_TARJETA } from '../ui/marmol'
 import { lugarCon } from '../../lib/articulos'
 
@@ -34,33 +34,20 @@ const sinArticulo = (t: string) => conMayuscula(t.replace(/^(el|la|los|las) /i, 
 const ROJO = '#C2325A'
 const ORO = '#B58A2E'
 
-/** Un camino entre dos nodos; si el mismo par se recorre otra vez, se curva para no taparse. */
-function trazo(a: { x: number; y: number }, b: { x: number; y: number }, veces: number): { d: string; medio: { x: number; y: number } } {
-  const mx = (a.x + b.x) / 2
-  const my = (a.y + b.y) / 2
-  if (veces === 0) return { d: `M${a.x} ${a.y} L${b.x} ${b.y}`, medio: { x: mx, y: my } }
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const largo = Math.max(1, Math.hypot(dx, dy))
-  const lado = veces % 2 === 1 ? 1 : -1
-  const desvio = 56 * Math.ceil(veces / 2) * lado
-  const cx = mx + (-dy / largo) * desvio
-  const cy = my + (dx / largo) * desvio
-  return { d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`, medio: { x: (a.x + 2 * cx + b.x) / 4, y: (a.y + 2 * cy + b.y) / 4 } }
-}
-
 /** El mapa sencillo de Design V1 y V2 (dibujo; las posiciones salen de las paradas reales del día). */
 function MapaSencillo({ esquema, modo }: { esquema: EsquemaDelDia; modo: 'ahora' | 'con' }) {
   const { nodos } = esquema
   const aristas: AristaDelEsquema[] = modo === 'ahora' ? esquema.sin : esquema.con
   const fantasma = modo === 'con' ? esquema.sin.filter((a) => a.etiqueta === 'y otra vez' || a.etiqueta === 'vuelves') : []
   const color = modo === 'ahora' ? ROJO : ORO
+  const textoDeEtiqueta = (a: AristaDelEsquema) => (a.etiqueta === 'vuelves' ? '↩ vuelves' : a.etiqueta === 'y otra vez' ? '↩ y otra vez' : a.etiqueta === 'vas' ? '↗ vas' : 'una sola vez')
+  const disposicion = disponerMapa(nodos, aristas, fantasma, textoDeEtiqueta)
   const E = nodos.E!
   const C = nodos.C!
   const sitioLargo = sinArticulo(esquema.sitio)
   const sitio = sitioLargo.length > 16 ? `${sitioLargo.slice(0, 15).trimEnd()}…` : sitioLargo
   return (
-    <svg data-mapa-del-pase={modo} viewBox={`0 0 ${ESQ_ANCHO} ${ESQ_ALTO}`} className="block w-full shrink-0 rounded-[28px]" style={{ maxHeight: 'min(40vh, max(120px, 100vh - 520px))', ...ESTILO_TARJETA, background: 'var(--marmol-crema)' }} aria-hidden="true">
+    <svg data-mapa-del-pase={modo} viewBox={`0 0 ${ESQ_ANCHO} ${ESQ_ALTO}`} className="block min-h-0 w-full shrink rounded-[28px]" style={{ maxHeight: 'min(40dvh, max(120px, 100dvh - 520px))', ...ESTILO_TARJETA, background: 'var(--marmol-crema)' }} aria-hidden="true">
       <path d="M-10 70 C 40 90, 70 60, 110 120 S 80 240, 70 320" fill="none" stroke="#CFE2EB" strokeWidth="22" strokeLinecap="round" />
       <path d="M0 215 L340 235 M0 110 L340 98 M205 0 L222 300 M110 0 L96 300" stroke="#EFE4CF" strokeWidth="9" fill="none" />
       {fantasma.map((a, i) => {
@@ -78,28 +65,26 @@ function MapaSencillo({ esquema, modo }: { esquema: EsquemaDelDia; modo: 'ahora'
         )
       })}
       {aristas.map((a, i) => {
-        const [A, B] = [nodos[a.de], nodos[a.a]]
-        if (!A || !B || !a.etiqueta) return null
-        const m = trazo(A, B, a.veces).medio
-        const texto = a.etiqueta === 'vuelves' ? '↩ vuelves' : a.etiqueta === 'y otra vez' ? '↩ y otra vez' : a.etiqueta === 'vas' ? '↗ vas' : 'una sola vez'
-        const ancho = texto.length * 6.6 + 18
+        const pos = disposicion.etiquetas[i]
+        if (!pos || !a.etiqueta) return null
+        const texto = textoDeEtiqueta(a)
         return (
-          <g key={`e${i}`} data-etiqueta-de-camino={a.etiqueta} transform={`translate(${Math.round(m.x)} ${Math.round(m.y)})`}>
-            <rect x={-ancho / 2} y="-11" width={ancho} height="22" rx="11" fill={modo === 'ahora' ? '#FBE0E6' : '#FBF2DA'} />
+          <g key={`e${i}`} data-etiqueta-de-camino={a.etiqueta} transform={`translate(${Math.round(pos.x)} ${Math.round(pos.y)})`}>
+            <rect x={-pos.ancho / 2} y="-11" width={pos.ancho} height="22" rx="11" fill={modo === 'ahora' ? '#FBE0E6' : '#FBF2DA'} />
             <text y="4.5" textAnchor="middle" fontSize="12" fontWeight="700" fill={modo === 'ahora' ? ROJO : '#8E6820'}>
               {texto}
             </text>
           </g>
         )
       })}
-      {nodos.H && <Nodo tipo="H" p={nodos.H} />}
-      <Nodo tipo="C" p={C} etiqueta={String(esquema.paradas)} />
-      <Nodo tipo="E" p={E} etiqueta={esquema.hora ?? ''} sitio={sitio} />
+      {nodos.H && <Nodo tipo="H" p={nodos.H} arriba={disposicion.lados.H === 'arriba'} />}
+      <Nodo tipo="C" p={C} etiqueta={String(esquema.paradas)} arriba={disposicion.lados.C === 'arriba'} />
+      <Nodo tipo="E" p={E} etiqueta={esquema.hora ?? ''} sitio={sitio} arriba={disposicion.lados.E === 'arriba'} />
     </svg>
   )
 }
 
-function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: number; y: number }; etiqueta?: string; sitio?: string }) {
+function Nodo({ tipo, p, etiqueta, sitio, arriba = false }: { tipo: NodoDelEsquema; p: { x: number; y: number }; etiqueta?: string; sitio?: string; /** (V113o) El texto del nodo va por encima (cuando sus caminos salen hacia abajo). */ arriba?: boolean }) {
   if (tipo === 'C')
     return (
       <g data-nodo-centro transform={`translate(${p.x} ${p.y})`}>
@@ -110,7 +95,7 @@ function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: numb
         <text y="21" textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#8E6820">
           {Number(etiqueta) === 1 ? 'parada' : 'paradas'}
         </text>
-        <text x="46" y="4" fontSize="12.5" fontWeight="700" fill="#4A3510">
+        <text y={arriba ? -45 : 56} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4A3510">
           Centro
         </text>
       </g>
@@ -122,7 +107,7 @@ function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: numb
         <g transform="translate(-10 -10) scale(.84)" fill="none" stroke="#A98543" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d={ICONOS.cama} />
         </g>
-        <text y="38" textAnchor="middle" fontSize="12" fontWeight="700" fill="#4A3510">
+        <text y={arriba ? -30 : 38} textAnchor="middle" fontSize="12" fontWeight="700" fill="#4A3510">
           Hotel
         </text>
       </g>
@@ -134,7 +119,7 @@ function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: numb
         <path d={ICONOS.reservas} />
       </g>
       {etiqueta && (
-        <g data-hora-de-la-reserva transform="translate(0 44)">
+        <g data-hora-de-la-reserva transform={`translate(0 ${arriba ? -44 : 44})`}>
           <rect x="-30" y="-11" width="60" height="22" rx="7" fill="#1C2230" />
           <text y="4.5" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#F3D88F" fontFamily="'Geist Mono',monospace">
             {etiqueta}
@@ -142,7 +127,7 @@ function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: numb
         </g>
       )}
       {sitio && (
-        <text y="73" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4A3510">
+        <text y={arriba ? -64 : 73} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4A3510">
           {sitio}
         </text>
       )}
@@ -153,11 +138,11 @@ function Nodo({ tipo, p, etiqueta, sitio }: { tipo: NodoDelEsquema; p: { x: numb
 function Ventaja({ titulo, linea, icono }: { titulo: string; linea: string; icono: ReactNode }) {
   return (
     <div data-ventaja className="flex shrink-0 items-center gap-3.5 rounded-[26px] px-4 py-3.5" style={ESTILO_TARJETA}>
-      <span aria-hidden="true" className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--marmol-icono-fondo)', boxShadow: 'inset 0 0 0 1px var(--marmol-icono-linea)', color: 'var(--marmol-icono)' }}>
+      <span aria-hidden="true" data-ventaja-icono className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--marmol-icono-fondo)', boxShadow: 'inset 0 0 0 1px var(--marmol-icono-linea)', color: 'var(--marmol-icono)' }}>
         {icono}
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-display text-[21px] leading-[1.1] text-text">{titulo}</span>
+        <span data-ventaja-titulo className="font-display text-[21px] leading-[1.1] text-text">{titulo}</span>
         <span className="text-[13.5px] font-medium leading-[1.25] text-[#6B6F78]">{linea}</span>
       </span>
     </div>
@@ -169,7 +154,7 @@ const ESTILOS = `
 .vp-gana{animation:vpGana .5s ease-out .5s both}
 @keyframes vpDibuja{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes vpGana{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
-@media (max-height:700px){[data-ventana-del-pase] h2{font-size:27px;margin-top:6px}[data-paginas-del-pase]>div{gap:8px;padding-top:4px}[data-ventaja]{padding-top:9px;padding-bottom:9px}}
+@media (max-height:700px){[data-ventana-del-pase] h2{font-size:27px;margin-top:6px}[data-paginas-del-pase]>div{gap:8px;padding-top:4px}[data-ventaja]{padding:6px 14px;gap:11px}[data-ventaja-icono]{width:40px;height:40px}[data-ventaja-titulo]{font-size:19px}}
 @media (prefers-reduced-motion:reduce){.vp-dibuja,.vp-gana{animation:none!important}}
 `
 
@@ -265,7 +250,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
               <MapaSencillo key={modo} esquema={esquema} modo={modo} />
               {modo === 'con' ? (
                 <>
-                  <div data-ganancia className="vp-gana relative z-[1] flex h-[58px] shrink-0 items-center gap-3 self-center whitespace-nowrap rounded-full px-7 font-display text-[30px] leading-none text-[#3B2A0C]" style={{ background: 'linear-gradient(135deg,#FBF0D6,#F3E2B0)', boxShadow: '0 14px 26px -14px rgba(110,80,24,.8),0 0 0 4px #FFF8EC' }}>
+                  <div data-ganancia className="vp-gana relative z-[1] mt-1 flex h-[58px] shrink-0 items-center gap-3 self-center whitespace-nowrap rounded-full px-7 font-display text-[30px] leading-none text-[#3B2A0C]" style={{ background: 'linear-gradient(135deg,#FBF0D6,#F3E2B0)', boxShadow: '0 14px 26px -14px rgba(110,80,24,.8),0 0 0 4px #FFF8EC' }}>
                     {datos.gananciaKm >= 0.1 && (
                       <>
                         {`−${coma(datos.gananciaKm)} km`}

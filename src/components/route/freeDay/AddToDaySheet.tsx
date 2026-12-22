@@ -15,6 +15,7 @@ import { ponerParadaEnElDia } from '../../../lib/cambiarParada'
 import { cierraEseDia } from '../../../lib/cierreAlAnadir'
 import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { ExcursionSinHueco } from '../excursions/ExcursionSinHueco'
+import { useUltimoDiaParaElegir } from '../../../lib/ultimoDiaParaElegir'
 
 /** Lo que se añade: un lugar, un restaurante (va como comida o cena) o una excursión. */
 export type AddItem = { kind: 'place'; place: DestinationPlace } | { kind: 'excursion'; excursion: Excursion }
@@ -26,6 +27,8 @@ export interface AddedResult {
   /** (V109a §5) El nombre de lo añadido y la ruta de ANTES, para el aviso «Nombre · día» con [Deshacer]. */
   nombre?: string
   previous?: Route | null
+  /** (V113o) Un restaurante puesto como comida o cena: cuál y, si ese día ya tenía restaurante, el de antes (al que sustituye). */
+  comida?: { cual: 'lunch' | 'dinner'; antes: string | null }
 }
 
 interface AddToDaySheetProps {
@@ -63,13 +66,16 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
   const setMealRestaurant = useRouteStore((state) => state.setMealRestaurant)
   const addExcursionToDay = useRouteStore((state) => state.addExcursionToDay)
 
-  const days = route.days.filter((day) => !day.isReturnLeg)
+  // (V113o) El último día (el de la vuelta) SIEMPRE sale, con su línea; solo se apaga cuando con pase no da tiempo o falta el vuelo.
+  const days = route.days
+  const ultimoDia = useUltimoDiaParaElegir(route)
   const pasado = (day: DayPlan): string | null => {
     const f = fechaDelDia(route, day.dayNumber)
     const hoy = hoyParaDias(route, todayIso())
     return hoy && f && f < hoy ? 'Ese día ya ha pasado.' : null
   }
-  const firstFree = days.find((day) => !blockedReason(route, item, day) && !pasado(day))
+  const noSePuede = (day: DayPlan): string | null => blockedReason(route, item, day) ?? pasado(day) ?? ultimoDia(day)?.bloqueo ?? null
+  const firstFree = days.find((day) => !noSePuede(day))
   // (V9) El día «que te pilla de camino» (el que pasa más cerca del sitio y al que aún le cabe, solo días que quedan): sale marcado y, si no se viene de un día, ya elegido.
   const placeParaDia = item.kind === 'place' && item.place.kind !== 'restaurant' ? item.place : null
   const deCamino = useMemo(
@@ -77,7 +83,7 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
     [route, placeParaDia],
   )
   const [dayId, setDayId] = useState<string | null>(
-    initialDayId && days.some((day) => day.id === initialDayId && !blockedReason(route, item, day) && !pasado(day)) ? initialDayId : (deCamino?.dayId ?? firstFree?.id ?? null),
+    initialDayId && days.some((day) => day.id === initialDayId && !noSePuede(day)) ? initialDayId : (deCamino?.dayId ?? firstFree?.id ?? null),
   )
   const day = days.find((candidate) => candidate.id === dayId) ?? null
   const isRestaurant = item.kind === 'place' && item.place.kind === 'restaurant'
@@ -118,8 +124,10 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
       return
     }
     if (isRestaurant) {
+      // (V113o) Si ese día ya tenía restaurante en esa comida o cena, el nuevo la SUSTITUYE y el aviso lo dice («Cena cambiada: A en vez de B»).
+      const antes = day.meals.find((m) => m.mealTime === meal)?.chosenRestaurant?.name ?? null
       setMealRestaurant(day.id, meal, { name: item.place.name, coordinates: item.place.coordinates, zone: item.place.zone_label ?? null })
-      onAdded({ dayId: day.id, stopId: null, nombre: name, previous })
+      onAdded({ dayId: day.id, stopId: null, nombre: name, previous, comida: { cual: meal, antes } })
       return
     }
     if (!draft) return
@@ -141,7 +149,7 @@ export function AddToDaySheet({ route, item, initialDayId, onClose, onAdded }: A
     <HojaDia
       etiqueta={name}
       titulo={item.kind === 'excursion' ? '¿A qué día la añadimos?' : '¿A qué día lo añadimos?'}
-      filas={filasDeDias(route, days, (candidate) => blockedReason(route, item, candidate) ?? pasado(candidate), (candidate) => [draft && cierraEseDia(route, candidate.dayNumber, draft) ? 'Cerrado ese día' : null, deCamino?.dayId === candidate.id ? 'Te pilla de camino' : null].filter(Boolean).join(' · ') || null)}
+      filas={filasDeDias(route, days, noSePuede, (candidate) => [draft && cierraEseDia(route, candidate.dayNumber, draft) ? 'Cerrado ese día' : null, deCamino?.dayId === candidate.id ? 'Te pilla de camino' : null, ultimoDia(candidate)?.nota ?? null].filter(Boolean).join(' · ') || null)}
       elegido={dayId}
       onElegir={setDayId}
       boton={day ? `Añadir ${alDia(route, day.dayNumber)}` : 'Ningún día libre para esto'}
