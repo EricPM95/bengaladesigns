@@ -20,6 +20,7 @@ import { resumenSePrepara } from '../../../lib/cierreDelViaje'
 import { viajesConPendientes } from '../../../lib/logrosDeViajero'
 import { hay, resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
 import { claveColeccionVista } from '../../../lib/coleccionCrece'
+import { claveRecompensasVista } from './recompensas'
 import { viajeAcabado } from '../../../../shared/logros/kilometros.js'
 import { todayIso } from '../../../lib/dateRange'
 import { useMomentosUI } from './useMomentosUI'
@@ -44,6 +45,7 @@ const PrimerDia = lazyReintentable(() => import('./PrimerDia'))
 const DestinoNuevo = lazyReintentable(() => import('./DestinoNuevo'))
 const VueltaDelViaje = lazyReintentable(() => import('./VueltaDelViaje'))
 const LogrosDeViajero = lazyReintentable(() => import('./LogrosDeViajero'))
+const RecompensasTeEsperan = lazyReintentable(() => import('./RecompensasTeEsperan'))
 
 export function MomentosHost() {
   if (!logrosActivos()) return null
@@ -79,6 +81,7 @@ function Encendido() {
   const destinosNuevos = useMomentosUI((s) => s.destinosNuevos !== null)
   const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
   const logrosViajero = useMomentosUI((s) => s.logrosDeViajero)
+  const recompensas = useMomentosUI((s) => s.recompensas)
   const exclusivosPide = useMomentosUI((s) => s.exclusivosPide)
   const exclusivosAhora = useMomentosUI((s) => s.exclusivosAhora)
   const ui = useMomentosUI
@@ -186,6 +189,8 @@ function Encendido() {
       const ruta = id === rutaParaLogros.id ? rutaParaLogros : useSyncStore.getState().savedTrips?.find((v) => v.route.id === id)?.route
       if (ruta && !hay(claveColeccionVista(id)) && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id))) {
         ui.getState().abrirLogrosDeViajero(id)
+        // (V113m) Sin pase, «Hasta N recompensas te esperan» sale detrás (la pantalla decide si hay pase y si queda algo; una vez por viaje).
+        if (!hay(claveRecompensasVista(id))) ui.getState().abrirRecompensas(id)
         break
       }
     }
@@ -227,6 +232,7 @@ function Encendido() {
   const tocaDestinoNuevo = useTurno('destinoNuevo', destinosNuevos)
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
   const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)
+  const tocaRecompensas = useTurno('recompensas', recompensas !== null)
 
   // (V99) En el `body`, como todas las pantallas encima de otra (el Perfil y las de logros ya van ahí): dentro de `#root` (que hace scroll) una pantalla fija puede quedarse DEBAJO del Perfil en Safari.
   return createPortal(
@@ -249,6 +255,7 @@ function Encendido() {
       {tocaPrimerDia && <PrimerDia />}
       {tocaDestinoNuevo && <DestinoNuevo />}
       {tocaLogrosViajero && logrosViajero && <LogrosDeViajero viaje={logrosViajero.viaje} />}
+      {tocaRecompensas && recompensas && <RecompensasTeEsperan viaje={recompensas.viaje} />}
       {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
       <ExpHost />
       <AvisoDeFalloAlGuardar />

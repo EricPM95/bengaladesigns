@@ -4,7 +4,7 @@
  */
 
 import { GLOBAL, categoriaDe, clave, diasEntre, parteLocal, sumarDias } from './motor.js'
-import { paisesDelDestino, sitiosDeLaParada } from './sitios.js'
+import { paisesDelDestino, patrimonioDe, sitiosDeLaParada } from './sitios.js'
 import { coleccionDoradaGanada, doradoDeClave } from './dorados.js'
 
 const rellenar = (texto, valores) => String(texto).replace(/\{(\w+)\}/g, (_, k) => (valores[k] ?? `{${k}}`))
@@ -229,6 +229,37 @@ export function estadoDestino({ datos, destino, items, viaje = null, hoy = null 
     },
     con_tu_ruta_puedes_completar: viaje ? colecciones.filter((c) => c.completa || c.en_tu_ruta).length : null,
   }
+}
+
+/**
+ * (V113m) «HASTA N RECOMPENSAS TE ESPERAN»: lo que aún se puede ganar con la RUTA de este viaje y no se ha ganado (para la pantalla del final del viaje sin pase). Pura: sale de lo que `estadoDestino` ya tiene cargado
+ * (ninguna consulta nueva; viaja dentro de `estado`). Nada inventado:
+ *   · gemas: una por cada colección en la que suma un sitio de la ruta cuya gema aún no se tiene (la misma cuenta de «Aquí ganas 3 gemas»);
+ *   · emblemas ocultos: los de un sitio de la ruta que aún no se han encontrado (solo se cuentan, nunca se nombran);
+ *   · colecciones: las que la ruta puede completar y aún no están completas;
+ *   · dorados / maravillas / patrimonios: lo que falta del destino (Dorados) y lo de los sitios de la ruta (maravilla y Patrimonio) que aún no se tiene. La colección oculta de los Dorados no cuenta (es secreta).
+ * `items`: lo ganado (Map de motor.calcular).
+ */
+export function recompensasQueEsperan({ datos, destino, viaje, items, estado, dorados = null }) {
+  const d = datos.destinos[destino]
+  const enRuta = sitiosDeLaRuta(viaje)
+  const tiene = (logro, escalon) => items.get(clave(destino, logro, escalon))
+  let gemas = 0
+  for (const c of d.colecciones) for (const s of c.sitios) if (enRuta.has(s) && !tiene('pedazo', `${c.id}:${s}`)) gemas++
+  const emblemas = d.emblemas.filter((e) => e.sitio && enRuta.has(e.sitio) && !tiene('emblema', e.id)).length
+  const colecciones = (estado?.colecciones ?? []).filter((c) => !c.dorados && c.en_tu_ruta && !c.completa).length
+  const otros = (logro) => (clave2) => items.get(clave(GLOBAL, logro, clave2))
+  const maravillas = new Set()
+  const patrimonios = new Set()
+  for (const s of enRuta) {
+    const x = d.sitios[s]
+    if (x?.maravilla && !otros('maravilla')(x.maravilla)) maravillas.add(x.maravilla)
+    const pat = patrimonioDe(d, s)
+    if (pat && !otros('patrimonio')(pat)) patrimonios.add(pat)
+  }
+  const doradosQueFaltan = dorados ? Math.max(0, (dorados.total ?? 0) - (dorados.encontrados ?? 0)) : 0
+  const lista = { gemas, emblemas, colecciones, dorados: doradosQueFaltan, maravillas: maravillas.size, patrimonios: patrimonios.size }
+  return { ...lista, total: Object.values(lista).reduce((a, b) => a + b, 0) }
 }
 
 /** Las colecciones de un sitio, con sus sitios (vistos, este sitio y los demás). Nunca emblemas ni logros de viajero. */

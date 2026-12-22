@@ -9,6 +9,7 @@ import { todayIso } from './dateRange'
 import { kmAlCerrar } from './vueltaDelViaje'
 import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
 import { claveColeccionVista } from './coleccionCrece'
+import { claveRecompensasVista } from '../components/logros/momentos/recompensas'
 import { alCerrarElViaje } from '../components/logros/momentos/exclusivosAlFinal'
 
 /**
@@ -112,6 +113,8 @@ function abrirElResumenConLoGanado(tripId?: string): void {
   ui.abrirResumenViaje()
   // (V110a, V110d) «¡Tu colección crece!»: lo que avanza en los logros de viajero con este viaje (y la vuelta al mundo) sale en SU pantalla, DESPUÉS del resumen (la fila la pone detrás), UNA vez por viaje. Si no hay nada que enseñar, se cierra sola.
   if (tripId && logrosActivos() && !hay(claveColeccionVista(tripId))) ui.abrirLogrosDeViajero(tripId)
+  // (V113m) Y la ÚLTIMA de todas, solo sin pase: «Hasta N recompensas te esperan» (la pantalla misma decide si hay pase y si queda algo por ganar en su ruta; una vez por viaje).
+  if (tripId && logrosActivos() && !hay(claveRecompensasVista(tripId))) ui.abrirRecompensas(tripId)
 }
 
 /** Lo que hace [Cerrar mi viaje]: apunta que está cerrado (HOY pasa a «después»), apunta que el resumen ya salió, cuenta los km del viaje (V86b) y abre el resumen. */

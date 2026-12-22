@@ -26,6 +26,10 @@ interface MomentosUI {
   logrosDeViajero: { viaje: string } | null
   abrirLogrosDeViajero: (viaje: string) => void
   cerrarLogrosDeViajero: () => void
+  /** (V113m) «Hasta N recompensas te esperan» (sin pase, la última al cerrar el viaje): el id del viaje; null = no sale. */
+  recompensas: { viaje: string } | null
+  abrirRecompensas: (viaje: string) => void
+  cerrarRecompensas: () => void
   /** (V113k) Los exclusivos (Viajero fundador, Edición Cero, Primeras huellas, edición del año), todos seguidos antes del resumen del día. `exclusivosPide`: se han pedido (viaje y motivo; null = no); `exclusivosAhora`: los que se están enseñando. Ver `lib/exclusivosDelViaje.ts`. */
   exclusivosPide: { viaje: string; motivo: import('../../../lib/exclusivosDelViaje').MotivoDeExclusivos } | null
   exclusivosAhora: Momento[] | null
@@ -76,6 +80,9 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   resumenDe: null,
   resumenViaje: false,
   logrosDeViajero: null,
+  recompensas: null,
+  abrirRecompensas: (viaje) => set((e) => (e.recompensas ? e : { recompensas: { viaje } })),
+  cerrarRecompensas: () => set({ recompensas: null }),
   exclusivosPide: null,
   exclusivosAhora: null,
   pedirExclusivos: (viaje, motivo) => set((e) => (e.exclusivosPide || e.exclusivosAhora ? e : { exclusivosPide: { viaje, motivo } })),
@@ -124,7 +131,7 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
       const delPerfil = todo || e.resumenViajeDe?.route.id === rutaId || e.resumenViajeDe?.tripId === rutaId
       let fila = e.fila
       const quitar: PantallaDeMomentos[] = ['primerDia', 'ronda', 'exclusivos', 'resumenDia', 'exp', 'destinoNuevo', 'hojaLogros']
-      if (deEste) quitar.push('logrosViajero', 'vueltaViaje')
+      if (deEste) quitar.push('logrosViajero', 'vueltaViaje', 'recompensas')
       if (delPerfil || todo) quitar.push('resumenViaje')
       // Lo que se está enseñando AHORA lo cierra su propia pantalla; aquí solo se quita lo que esperaba su turno y lo apuntado para salir.
       fila = { mostrando: fila.mostrando && quitar.includes(fila.mostrando) && fila.mostrando !== 'exp' ? null : fila.mostrando, esperan: fila.esperan.filter((k) => !quitar.includes(k)) }
@@ -140,6 +147,7 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
         hojaAlFinal: false,
         destinosNuevos: null,
         logrosDeViajero: deEste ? null : e.logrosDeViajero,
+        recompensas: deEste || todo || e.recompensas?.viaje === rutaId ? null : e.recompensas,
         vueltaViaje: deEste ? null : e.vueltaViaje,
         resumenViaje: delPerfil ? false : e.resumenViaje,
         resumenViajeDe: delPerfil ? null : e.resumenViajeDe,

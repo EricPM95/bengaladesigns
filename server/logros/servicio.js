@@ -30,7 +30,7 @@ import { diaSiguienteDePrueba, estadoDePrueba, puedeGanarLogros, precioDelPase, 
 import { clavesSuperadas, vitrinaDeGanados } from './pantallas/ganados.js'
 import { mapaDeLogros } from './mapa.js'
 import { sinExclusivosApagados, edicionesDelAnio } from './exclusivos.js'
-import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, resumen, sitiosDeLaRuta } from './vistas.js'
+import { coleccionesDeSitio, estadoDestino, logrosVisibles, pasaporte, pendientes, recompensasQueEsperan, resumen, sitiosDeLaRuta } from './vistas.js'
 
 /** (V97a) Los hechos que prueban que se estuvo en el lugar de una excursión (Florencia). Ningún destino los cuenta como suyos. */
 const DESTINO_EXCURSION = '_excursion'
@@ -1257,12 +1257,15 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
       ...c,
       sitios: c.sitios.map((s) => ({ ...s, nombre: nombreDeSitio(catalogos, viaje.destino, s.sitio), en_ruta: enRuta.has(s.sitio), ...(coordenadasDeSitio(catalogos, viaje.destino, s.sitio) ?? {}) })),
     }))
+    const bloqueDorados = bloqueDeDorados(datos, viaje.destino, itemsMapa)
     return {
       ok: true,
       ...est,
       colecciones,
       // (V95a) El bloque dorado de «Tus logros en…» (DR10): sale siempre que el destino tenga Dorados.
-      dorados: bloqueDeDorados(datos, viaje.destino, itemsMapa),
+      dorados: bloqueDorados,
+      // (V113m) «Hasta N recompensas te esperan» (el final del viaje sin pase): sale de lo mismo que ya se carga aquí (ninguna consulta nueva; unos 100 bytes más en la respuesta).
+      esperan: recompensasQueEsperan({ datos, destino: viaje.destino, viaje, items: itemsMapa, estado: { colecciones }, dorados: bloqueDorados }),
       exp: resumenDeExp(expFinal(expCalculada(c, calcularCon(c), c.hechos).total, c.perfil?.exp_max ?? 0), datos.exp),
       pendiente: pendientes({ datos, destino: viaje.destino, viaje, items: itemsMapa, hoy, nombreDe: (s) => nombreDeSitio(catalogos, viaje.destino, s), sinPlazo: modo_pruebas === true }),
       // El puntito del botón: algo ganado cuya animación no se vio (se saltó).
