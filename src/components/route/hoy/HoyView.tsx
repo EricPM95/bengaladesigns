@@ -67,7 +67,8 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
       <div className={envoltorio(false)} data-hoy-con-camara="1">
         {/* (V108b) Si no llega la información del destino: «No hemos podido cargar Roma · [Reintentar]» (la misma pieza que RESERVAS y DÍAS). */}
         <AvisoDeDestinoSinCargar destino={route.destination} className="mx-4 mt-1 flex-none" />
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-[calc(var(--alto-menu)+1.25rem)] pt-1" data-hoy="sin-pase">
+        {/* (V113h) La pantalla azul noche va de lado a lado y hasta abajo (el menú flota encima); el botón de abajo deja su propio sitio al menú. */}
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pt-1" data-hoy="sin-pase">
           <HoySinPase route={route} startIso={estado?.startIso ?? null} fase={estado?.phase ?? null} simulada={simulada} onPonFechas={onPonFechas} />
         </div>
         {camara}

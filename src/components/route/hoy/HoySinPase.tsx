@@ -1,15 +1,18 @@
+import { useRef, useState, type CSSProperties } from 'react'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import type { Route } from '../../../lib/types'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { usePaseEstado } from '../../../lib/paseEstado'
 import { abrirPase } from '../../../lib/pago'
 import { todayIso } from '../../../lib/dateRange'
-import { diasEntre, filaDeHoySinPase } from '../../../lib/diaDePrueba'
+import { diasEntre, diaYNumero, filaDeHoySinPase } from '../../../lib/diaDePrueba'
+import { nombreDelPase } from '../../../lib/nombrePase'
 import { TextoConPase } from '../../cuenta/TextoConPase'
 import { Icono } from '../../ui/Icono'
 import { CABECERA_DE_HOY, CAJA_PRUEBA_SIN_USAR, CAJA_PRUEBA_USADA } from '../../pase/lista/disenoLista'
 import { tarjetasDeHoy2 } from '../../pase/lista/tarjetasDeHoy2'
 import { CabeceraHoy, HoyAntesV2, ojoDeViaje } from './v2/HoyAntesV2'
+import { AdelantoDelDia1, BarraFijaDeAbajo, FondoDeNoche, useQueNoSeCorte } from './v2/AntesDelViaje'
 import type { EstadoPase } from '../../../lib/paseEstado'
 
 /** El estado de quien no ha comprado el pase: cobro puesto, sin pase (HOY antes del viaje enseña el candado «Pase Roma» y [Ver el Pase Roma]). */
@@ -29,11 +32,13 @@ export function HoyAntesDelDiseno({ route, startIso, simulada, pase, onPonFechas
 void SIN_PASE
 
 /**
- * HOY SIN EL PASE (Tanda 10N11, apartado 5; `Piezas/Pase Lista` de Design, pantallas 2 y 2b). Lo que ve en la pestaña HOY quien no tiene el pase: «HOY, tu guía del día», las ocho tarjetas con sus dibujos y, abajo, la caja
- * según el día de prueba (`pase.prueba`: una por cuenta, para siempre; la lógica del día de prueba es la de siempre, src/lib/diaDePrueba.ts, y el día de la prueba `HoyView` enseña HOY entero: no pasa por aquí):
- *   · sin usar: «Tienes un día de prueba con HOY completo, gratis.» · «Lo usamos el día que llegas, si es antes de las 10:00; si no, el día siguiente.»
- *   · ya usado: «Ya has usado tu día de prueba.» · «Con el Pase Roma, tienes HOY todos los días de tu viaje.»
- * y [Ver el Pase Roma], que abre la lista del pase. Los dibujos y los textos salen de `pase/lista/disenoLista.ts` (generado desde la pieza de Design).
+ * HOY SIN EL PASE, ANTES DEL VIAJE Y EL DÍA 1 (V113h, Design «HOY antes del viaje», A; antes Tanda 10N11, `Piezas/Pase Lista` pantallas 2 y 2b). Lo que ve en la pestaña HOY quien no tiene el pase:
+ *   · fondo azul noche (como todo lo del pase) y arriba «Tu modo HOY se activa dentro de 12 días con el Pase Roma» (el día 1, sin pase y sin día de prueba: «Hoy empieza tu viaje a Roma», V113b);
+ *   · «HOY, tu guía del día» y su frase; «ADELANTO · TU DÍA 1» con las primeras paradas reales y su candado pequeño; «TODO LO QUE HACE HOY» en tarjetas (`pase/lista/tarjetasDeHoy2.ts`);
+ *   · si toca día de prueba (desde `DIAS_ANTES_DE_LA_PRUEBA` días antes): la tarjeta dorada «El lunes 21, HOY completo y gratis» con el día REAL que elige la app (`filaDeHoySinPase`);
+ *   · [Ver el Pase Roma] FIJO abajo (el único dorado) y «Ahora no» (lo suelta: pasa a ir al final de lo que se desliza). En lo primero que se ve al abrir, ninguna tarjeta queda cortada detrás del botón (`useQueNoSeCorte`).
+ * Durante el viaje (del día 2 en adelante), sin fechas y después del viaje: la misma pantalla con lo de siempre arriba («Pon tus fechas», «Tu viaje ha terminado», los avisos del día de prueba) y sin «Adelanto».
+ * El día de la prueba, HOY entero: `HoyView` no pasa por aquí. La lógica del día de prueba es la de siempre (src/lib/diaDePrueba.ts). Los dibujos y textos de las tarjetas salen de `pase/lista/disenoLista.ts`.
  */
 export function HoySinPase({ route, startIso = null, fase = null, simulada = null, onPonFechas }: { route: Route; startIso?: string | null; fase?: 'before' | 'during' | 'after' | null; simulada?: string | null; onPonFechas?: () => void }) {
   const tripId = useSyncStore((s) => s.activeTripId)
@@ -41,24 +46,39 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
   const destino = route.destination
   const usada = (pase.prueba?.estado ?? (pase.pruebaGastada ? 'gastada' : 'pendiente')) === 'gastada'
   const caja = usada ? CAJA_PRUEBA_USADA : CAJA_PRUEBA_SIN_USAR
-  // (10N12 §3) Arriba de «HOY, tu guía del día», lo que había antes de la 10N11: sin fechas «Pon tus fechas»; antes, la cuenta atrás; después, «Tu viaje ha terminado»; y los avisos del día de prueba cuando tocan.
+  // (10N12 §3) Arriba de «HOY, tu guía del día»: sin fechas «Pon tus fechas»; antes, la cuenta atrás; después, «Tu viaje ha terminado»; y los avisos del día de prueba cuando tocan.
   const hoyIso = simulada ?? todayIso()
   const conFechas = Boolean(startIso) && fase !== null
   const fila = filaDeHoySinPase({ fase: startIso ? fase : null, hoyIso, inicioIso: startIso, prueba: pase.prueba ?? { estado: pase.pruebaGastada ? 'gastada' : 'pendiente' }, tripId, destino })
   const faltan = conFechas && startIso ? Math.max(0, diasEntre(hoyIso, startIso)) : 0
-  const avisoDePrueba = fila.texto && fila.tipo !== 'viaje_terminado' && fila.tipo !== 'hoy_es_prueba' ? fila.texto : null
+  const antes = conFechas && fase === 'before'
+  const diaUno = conFechas && fase === 'during' && Boolean(startIso) && hoyIso === startIso
+  // (V113h) Desde 3 días antes, con la prueba sin usar: la tarjeta dorada con el día REAL de la prueba (no el texto largo de antes).
+  const pruebaDeAntes = antes && (fila.tipo === 'prueba_primer_dia' || fila.tipo === 'prueba_otro_dia')
+  const diaDeLaPrueba = (pase.prueba?.fecha ?? '').slice(0, 10)
+  const avisoDePrueba = fila.texto && fila.tipo !== 'viaje_terminado' && fila.tipo !== 'hoy_es_prueba' && !pruebaDeAntes ? fila.texto : null
+  // Antes del viaje con la prueba sin usar: solo la tarjeta dorada (y solo desde 3 días antes); con la prueba ya usada o durante el viaje, la caja de siempre.
+  const verCaja = !(antes && !usada)
   const d = (t: string) => t.replace(/Roma/g, destino)
+  const [suelta, setSuelta] = useState(false)
+  const raiz = useRef<HTMLDivElement>(null)
+  const barra = useRef<HTMLDivElement>(null)
+  useQueNoSeCorte(raiz, barra, !suelta)
+  const pase1 = nombreDelPase(destino)
+  const caja2: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }
+  const pastilla: CSSProperties = { position: 'relative', alignSelf: 'center', maxWidth: 300, padding: '8px 16px', borderRadius: 18, background: 'rgba(255,255,255,.08)', boxShadow: 'inset 0 0 0 1px rgba(233,199,122,.45)', display: 'flex', alignItems: 'center', gap: 9, font: "600 12.5px/1.35 'Geist',system-ui,sans-serif", color: '#F3D88F' }
   return (
     <div
+      ref={raiz}
       data-hoy-sin-pase
       data-hoy-prueba={usada ? 'usada' : 'sin_usar'}
-      className="relative flex flex-none flex-col overflow-hidden rounded-[28px]"
-      style={{ background: 'linear-gradient(180deg,#1B2240 0%,#12172D 38%,#0C1020 100%)', color: '#FBF3E2' }}
+      className="relative flex flex-col"
+      style={{ flex: '1 0 auto', padding: '20px 16px 0', gap: 18, borderRadius: '30px 30px 0 0', background: 'radial-gradient(120% 50% at 50% 0%,#2E3A5E 0%,#1C2230 45%,#12162A 100%)', boxShadow: '0 -10px 30px -10px rgba(10,13,26,.5)', color: '#FBF3E2' }}
     >
-      <span aria-hidden="true" style={{ position: 'absolute', left: -60, top: -80, width: 320, height: 320, borderRadius: '50%', background: 'radial-gradient(circle,rgba(233,199,122,.22),transparent 68%)' }} />
-      <div data-hoy-arriba={!conFechas ? 'sin_fechas' : fase === 'after' ? 'terminado' : fase === 'before' ? 'cuenta_atras' : 'durante'} className="relative flex flex-col" style={{ gap: 10, padding: '22px 22px 0' }}>
+      <FondoDeNoche />
+      <div data-hoy-arriba={!conFechas ? 'sin_fechas' : fase === 'after' ? 'terminado' : fase === 'before' ? 'cuenta_atras' : 'durante'} className="relative flex flex-col" style={{ gap: 10 }}>
         {!conFechas ? (
-          <div data-hoy-pon-fechas style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
+          <div data-hoy-pon-fechas style={caja2}>
             <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>Tu modo <span style={{ color: '#E9C77A' }}>Hoy</span> se activa el primer día de tu viaje</span>
             <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.78)' }}>Pon tus fechas y lo dejamos listo.</span>
             <button type="button" onClick={onPonFechas} style={{ marginTop: 4, height: 44, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 8, padding: '0 18px 0 14px', borderRadius: 999, background: '#FBF3E2', color: '#1C2230', font: "600 14px 'Geist'" }}>
@@ -67,23 +87,22 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
             </button>
           </div>
         ) : fase === 'after' ? (
-          <div data-hoy-viaje-terminado style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
+          <div data-hoy-viaje-terminado style={caja2}>
             <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>Tu viaje ha terminado</span>
             <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.78)' }}>{`La próxima vez, con el Pase ${destino}, te acompañamos todo el viaje.`}</span>
           </div>
-        ) : fase === 'before' ? (
-          <div data-hoy-cuenta-atras style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
-            <span style={{ font: "400 18px/1.15 'Instrument Serif',serif", color: 'rgba(251,243,226,.88)' }}>Tu modo <span style={{ color: '#E9C77A' }}>Hoy</span> se activa dentro de</span>
-            <span style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-              <span data-hoy-faltan={faltan} style={{ font: "400 64px/.95 'Instrument Serif',serif", color: '#FBF3E2' }}>{faltan}</span>
-              <em style={{ font: "italic 400 28px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{faltan === 1 ? 'día' : 'días'}</em>
+        ) : antes ? (
+          <div data-hoy-cuenta-atras={faltan} style={pastilla}>
+            <Icono nombre="candado" size={14} grosor={2} style={{ flex: 'none' }} />
+            <span>
+              Tu modo <b style={{ color: '#FFFDF8' }}>HOY</b> se activa {faltan === 1 ? <span data-hoy-faltan={1}>mañana</span> : <>dentro de <span data-hoy-faltan={faltan}>{faltan}</span> días</>} con el {pase1}
             </span>
           </div>
-        ) : startIso && hoyIso === startIso ? (
+        ) : diaUno ? (
           // (V113b) El día 1 sin pase (y sin el día de prueba, que abre HOY entero): sin «Tu primer día», directo a HOY sin pase y, arriba, «Hoy empieza tu viaje a …» en lugar de «Se activa…».
-          <div data-hoy-empieza-viaje style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: '16px 18px', borderRadius: 20, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
-            <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>
-              Hoy empieza tu viaje a <span style={{ color: '#E9C77A' }}>{destino}</span>
+          <div data-hoy-empieza-viaje style={{ ...pastilla, maxWidth: 320, font: "600 14px/1.35 'Geist',system-ui,sans-serif" }}>
+            <span>
+              Hoy empieza tu viaje a <span style={{ color: '#FFFDF8' }}>{destino}</span>
             </span>
           </div>
         ) : null}
@@ -93,40 +112,72 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
           </div>
         )}
       </div>
-      <div className="relative flex flex-col items-center text-center" style={{ gap: 10, padding: '28px 22px 14px' }}>
-        <span style={{ font: "400 35px/1.04 'Instrument Serif',serif", color: '#FBF3E2', textShadow: '0 0 24px rgba(233,199,122,.28)' }}>
+      <div className="relative flex flex-col items-center text-center" style={{ gap: 8 }}>
+        <span style={{ font: "400 34px/1 'Instrument Serif',serif", color: '#FFFDF8', whiteSpace: 'nowrap' }}>
           <span style={{ color: '#E9C77A' }}>HOY</span>, tu guía del día
         </span>
-        <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.7)' }}>{d(CABECERA_DE_HOY)}</span>
-        <span style={{ width: 70, height: 1, marginTop: 4, background: 'linear-gradient(90deg,transparent,#E9C77A,transparent)' }} />
-      </div>
-      <div className="relative flex flex-col" style={{ padding: '0 22px 28px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 6 }}>
-          {tarjetasDeHoy2(destino).map((t) => (
-            <div key={t.titulo} data-hoy-sin-pase-punto={t.titulo} style={{ display: 'flex', flexDirection: 'column', gap: 11, padding: '14px 13px 15px', borderRadius: 22, background: 'linear-gradient(160deg,rgba(255,253,248,.08),rgba(255,253,248,.03))', border: '1px solid rgba(233,199,122,.28)' }}>
-              <span style={{ width: 62, height: 62, borderRadius: 18, background: 'radial-gradient(circle at 35% 28%,#FFFDF8,#F3E3B2 70%,#E3C77E)', boxShadow: '0 0 0 1.5px #E9C77A,0 0 0 5px rgba(233,199,122,.15),0 8px 14px -8px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span aria-hidden="true" style={{ display: 'flex' }} dangerouslySetInnerHTML={{ __html: t.icono }} />
-              </span>
-              <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <span style={{ font: "400 19px/1.1 'Instrument Serif',serif", color: '#FBF3E2' }}>{d(t.titulo)}</span>
-                <span style={{ font: "400 12.5px/1.38 'Geist'", color: 'rgba(251,243,226,.66)' }}>{d(t.linea)}</span>
-              </span>
-            </div>
+        <span style={{ font: "500 13.5px/1.45 'Geist',system-ui,sans-serif", color: 'rgba(255,253,248,.72)', maxWidth: 300 }}>
+          {d(CABECERA_DE_HOY).split('HOY').map((t, i, a) => (
+            <span key={i}>
+              {t}
+              {i < a.length - 1 && <b style={{ color: '#E9C77A' }}>HOY</b>}
+            </span>
           ))}
+        </span>
+        <span style={{ width: 110, height: 1, marginTop: 4, background: 'linear-gradient(90deg,transparent,#E9C77A,transparent)' }} />
+      </div>
+      {(antes || diaUno) && <AdelantoDelDia1 route={route} startIso={startIso} />}
+      <span data-corte-titulo className="relative flex flex-col items-center" style={{ gap: 6, marginTop: 6 }}>
+        <span style={{ font: "700 10px 'Geist Mono',monospace", letterSpacing: '.18em', color: '#E9C77A' }}>
+          TODO LO QUE HACE <span style={{ color: '#FFFDF8' }}>HOY</span>
+        </span>
+      </span>
+      <div className="relative" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+        {tarjetasDeHoy2(destino).map((t) => (
+          <div key={t.titulo} data-corte-tarjeta data-hoy-sin-pase-punto={t.titulo} style={{ display: 'flex', flexDirection: 'column', gap: 9, padding: '13px 12px 14px', borderRadius: 20, background: 'linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02))', boxShadow: 'inset 0 0 0 1px rgba(233,199,122,.28)' }}>
+            <span style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(150deg,#FFF6DC,#F1DC9C 55%,#D9B65E)', boxShadow: '0 0 0 3px rgba(233,199,122,.18),0 8px 14px -8px rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <span aria-hidden="true" style={{ display: 'flex', transform: 'scale(.8)' }} dangerouslySetInnerHTML={{ __html: t.icono }} />
+            </span>
+            <span style={{ font: "400 18px/1.08 'Instrument Serif',serif", color: '#FFFDF8' }}>{d(t.titulo)}</span>
+            <span style={{ font: "500 11.5px/1.35 'Geist',system-ui,sans-serif", color: 'rgba(255,253,248,.62)' }}>{d(t.linea)}</span>
+          </div>
+        ))}
+      </div>
+      {pruebaDeAntes && diaDeLaPrueba && (
+        <div
+          data-corte-tarjeta
+          data-hoy-aviso-prueba={fila.tipo}
+          data-hoy-caja-prueba="sin_usar"
+          className="relative"
+          style={{ borderRadius: 20, background: 'linear-gradient(135deg,#FFF6DC,#F1DC9C 55%,#E3C27A)', boxShadow: '0 14px 24px -14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.7)', padding: '13px 14px', display: 'flex', alignItems: 'center', gap: 12 }}
+        >
+          <span style={{ width: 38, height: 38, flex: 'none', borderRadius: '50%', background: '#1C2230', color: '#F3D88F', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icono nombre="hoy" size={18} grosor={1.8} />
+          </span>
+          <span style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <span style={{ font: "700 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#6E4A12' }}>TU DÍA DE PRUEBA</span>
+            <span style={{ font: "400 19px/1.1 'Instrument Serif',serif", color: '#3E2A0C' }}>
+              El {diaYNumero(diaDeLaPrueba)}, <b style={{ color: '#8E1E42', fontWeight: 400 }}>HOY</b> completo y gratis
+            </span>
+          </span>
         </div>
-        <div data-hoy-caja-prueba={usada ? 'usada' : 'sin_usar'} style={{ marginTop: 22, borderRadius: 20, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 5, background: 'linear-gradient(135deg,rgba(233,199,122,.16),rgba(233,199,122,.05))', border: '1px solid rgba(233,199,122,.5)' }}>
+      )}
+      {verCaja && (
+        <div data-hoy-caja-prueba={usada ? 'usada' : 'sin_usar'} className="relative" style={caja2}>
           <span style={{ font: "400 21px/1.12 'Instrument Serif',serif", color: '#F7E8BC' }}>{d(caja.titulo)}</span>
           <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.78)' }}>{d(caja.linea)}</span>
         </div>
-        <button
-          type="button"
-          onClick={abrirPase}
-          data-hoy-ver-pase
-          style={{ ...BOTON_ORO, marginTop: 20, height: 56, borderRadius: 16, font: "700 16px 'Geist'" }}
-        >
+      )}
+      <BarraFijaDeAbajo fondo="noche" suelto={suelta} barraRef={barra} datos={{ 'data-hoy-barra-abajo': suelta ? 'suelta' : 'fija' }}>
+        <button type="button" onClick={abrirPase} data-hoy-ver-pase className="flex h-[52px] items-center justify-center text-[16px] font-bold" style={{ ...BOTON_ORO, borderRadius: 18 }}>
           {`Ver el Pase ${destino}`}
         </button>
-      </div>
+        {!suelta && (
+          <button type="button" onClick={() => setSuelta(true)} data-hoy-ahora-no className="min-h-11 self-center px-4 text-[13px] font-semibold" style={{ color: 'rgba(255,253,248,.7)' }}>
+            Ahora no
+          </button>
+        )}
+      </BarraFijaDeAbajo>
     </div>
   )
 }

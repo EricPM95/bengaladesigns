@@ -11,10 +11,10 @@ const degradado = (a, b) => `data:image/svg+xml;base64,${Buffer.from(`<svg xmlns
 export const FOTO_DEL_VIAJERO = degradado('#6FA0C8', '#2E4E70')
 
 // (V93d) `antes`: guion que se añade al arrancar la página (p. ej. cortar Supabase). `sorpresas`: si es true, lo ganado en la demo SÍ se recoge (pruebas de pantallas de premio).
-export async function abrirViaje(lanza, { rutaApp = RUTA, antes = '', sorpresas = false } = {}) {
+export async function abrirViaje(lanza, { rutaApp = RUTA, antes = '', sorpresas = false, ancho = 390, alto = 844 } = {}) {
   const IDA = lanza ? '2026-11-08' : '2026-10-17'
   const a = await abrirApp(process.env.APP_URL ?? 'http://localhost:5173', { ruta: rutaApp, antes: `${ANTES}
-${antes}`, ancho: 390, alto: 844, escala: Number(process.env.ESCALA ?? 1) })
+${antes}`, ancho, alto, escala: Number(process.env.ESCALA ?? 1) })
   const ev = (e) => a.evaluar('(async () => (' + e + '))()')
   for (let i = 0; i < 80 && !(await a.evaluar(`typeof window.${lanza ? '__rutaLanzarote' : '__rutaPrueba'} === 'function'`).catch(() => false)); i++) await a.esp(500)
   await a.evaluar(lanza ? "window.__rutaLanzarote({ zona: 'costa_teguise', coche: 'alquiler', hoy: '2026-11-08' }).then(() => true)" : 'window.__rutaPrueba().then(() => true)')

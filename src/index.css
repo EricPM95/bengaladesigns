@@ -651,3 +651,17 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 [data-billete-extra]:not(:has(> :not(.hidden))) {
   display: none;
 }
+
+/* (V113h) HOY sin pase, antes del viaje (Design «HOY antes del viaje», A): el fondo azul noche con los rayos que giran despacio y las lucecitas que brillan. Con «reducir movimiento», todo quieto. */
+@keyframes hoy-noche-brillo {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+@keyframes hoy-noche-giro {
+  to { transform: rotate(360deg); }
+}
+.hoy-noche-brillo { animation: hoy-noche-brillo 3s ease-in-out infinite; }
+.hoy-noche-giro { animation: hoy-noche-giro 80s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hoy-noche-brillo, .hoy-noche-giro { animation: none; }
+}

@@ -659,3 +659,12 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Hoja «Tu entrada» y pregunta «¿También por fuera?» → `src/components/route/dayDetail/HojaTuEntrada.tsx` · `HojaTuEntrada` · resto.
 - Banda «Tu día se ha recolocado» → `src/components/route/dayDetail/BandaRecolocada.tsx` + `src/store/useBandaRecolocada.ts` · resto.
 - Paso «¿Ya tienes alguna entrada?» → `src/components/trazo/StepEntradas.tsx` · `StepEntradas`, `entradasParaPreguntar` · formulario.
+
+## V113h (Eric, 22-dic): HOY antes del viaje, sin pase (A) y con pase (B)
+- **Sin pase (A)** (`HoySinPase.tsx`): panel azul noche; arriba «Tu modo HOY se activa dentro de N días con el Pase {destino}» (el día 1: «Hoy empieza tu viaje a {destino}», V113b); «Adelanto · Tu día 1» con las primeras paradas REALES (`AdelantoDelDia1`, candado; sin paradas no sale); «Todo lo que hace HOY»; la tarjeta dorada «El {día}, HOY completo y gratis» solo si toca el regalo (desde 3 días antes) y con el día real de `filaDeHoySinPase`; el botón [Ver el Pase] va FIJO abajo (`BarraDeAbajo`, sticky) y «Ahora no» lo suelta. **La primera vista nunca deja una tarjeta cortada tras el botón** (`useQueNoSeCorte`: baja la primera fila o enseña menos paradas del adelanto).
+- **Con pase (B)** (`HoyConPaseAntes`): cuenta atrás, «Tu día 1 está preparado» (cifras de `cifrasDeUnDia`, `lib/diaUnoDeAntes.ts`) y «Lo que te queda por preparar» (`useLoQueQuedaPorPreparar`: entradas de por dentro —sin «por fuera» ni «ya la tengo»—, alojamiento y vuelos, con las mismas cuentas que RESERVAS), [Ver tu día 1] el único dorado. Sin candados. Sin consultas nuevas a Supabase.
+- `pruebaV113h` lo vigila (Roma y Lanzarote, nuestra ruta y a mano, con y sin pase, 390 y 360). Detalle en `docs/dias/DECISIONES_V113h.md`.
+
+### Piezas nuevas (V113h), elemento → archivo · nombre · mundo
+- Fondo de noche, barra fija de abajo, «no cortar», adelanto del día 1 y HOY con pase antes del viaje → `src/components/route/hoy/v2/AntesDelViaje.tsx` · `FondoDeNoche`, `BarraFijaDeAbajo`, `useQueNoSeCorte`, `AdelantoDelDia1`, `HoyConPaseAntes` · HOY.
+- Lo que queda por preparar → `src/hooks/useLoQueQuedaPorPreparar.ts`; cifras del día 1 → `src/lib/diaUnoDeAntes.ts`.

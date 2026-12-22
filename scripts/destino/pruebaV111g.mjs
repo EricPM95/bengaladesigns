@@ -77,10 +77,10 @@ async function parteNavegador(lanza, aMano) {
     let r = await poner(sumar(INICIO, -4), { estado: 'pendiente', tripId: null, fecha: dia1 })
     debe(r.fila === null && !/Te regalamos/.test(r.t), `${NOM}-4-antes`, `4 días antes: solo la cuenta atrás, sin regalo (${r.fila})`)
     r = await poner(sumar(INICIO, -3), { estado: 'pendiente', tripId: null, fecha: dia1 })
-    debe(r.fila === 'prueba_primer_dia' && /Te regalamos tu primer día con HOY/.test(r.texto), `${NOM}-3-antes`, `3 días antes: sale el regalo (${r.fila}: ${r.texto.slice(0, 70)})`)
+    debe(r.fila === 'prueba_primer_dia' && /TU DÍA DE PRUEBA.*HOY completo y gratis/.test(r.texto), `${NOM}-3-antes`, `3 días antes: sale el regalo (${r.fila}: ${r.texto.slice(0, 70)})`)
     if (CAPTURAS) await a.captura(`${DIR}/${NOM}_1_tres_dias_antes.jpg`)
     r = await poner(sumar(INICIO, -3), { estado: 'pendiente', tripId: null, fecha: dia2 })
-    debe(r.fila === 'prueba_otro_dia' && /Te regalamos un día con HOY/.test(r.texto), `${NOM}-3-antes-otro-dia`, `3 días antes, prueba el día 2: «Te regalamos un día…» (${r.fila})`)
+    debe(r.fila === 'prueba_otro_dia' && /TU DÍA DE PRUEBA.*HOY completo y gratis/.test(r.texto), `${NOM}-3-antes-otro-dia`, `3 días antes, prueba el día 2: «Te regalamos un día…» (${r.fila})`)
     r = await poner(sumar(INICIO, -1), { estado: 'pendiente', tripId: null, fecha: dia1 })
     debe(r.fila === 'prueba_primer_dia', `${NOM}-creado-a-1-dia`, `viaje creado cuando falta 1 día: el aviso sale igual (${r.fila})`)
     // ── 2. «Sin pase (prueba)» como un viajero nuevo ──

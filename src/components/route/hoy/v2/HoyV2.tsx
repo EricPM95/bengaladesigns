@@ -8,6 +8,7 @@ import { responderPregunta } from '../../../../lib/logros'
 import { usePaseEstado } from '../../../../lib/paseEstado'
 import { HoyDespuesV2 } from './HoyDespuesV2'
 import { CabeceraHoy, HoyAntesV2, ojoDeViaje } from './HoyAntesV2'
+import { HoyConPaseAntes } from './AntesDelViaje'
 import { HoyDuranteV2 } from './HoyDuranteV2'
 import { HojaPregunta } from './HojasV2'
 import { filaDeHoySinPase } from '../../../../lib/diaDePrueba'
@@ -50,14 +51,23 @@ export function HoyV2({ route, onPonFechas }: { route: Route; onPonFechas: () =>
     res?.respuestas.forEach((x) => useLogrosStore.getState().recibir(x))
   }
 
+  // (V113h) Con fechas, HOY antes del viaje es «Tu día 1 está preparado» (Design B); sin fechas, lo de siempre («Pon tus fechas»).
+  const conAntes = Boolean(estado?.startIso) && estado?.phase === 'before'
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-[18px] pb-[190px] pt-1" data-hoy={estado?.phase ?? 'antes-sin-fechas'} data-hoy-v2="1">
+    <div className={`flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-[18px] pt-1 ${conAntes ? 'pb-0' : 'pb-[190px]'}`} data-hoy={estado?.phase ?? 'antes-sin-fechas'} data-hoy-v2="1">
       {!estado || estado.phase === 'before' ? (
-        <>
-          <CabeceraHoy ojo={ojoDeViaje(route, estado?.startIso ?? null)} titulo={`Tu viaje a ${route.destination}`} />
-          <HoyAntesV2 startIso={estado?.startIso ?? null} simulada={simulada} pase={pase} destino={route.destination} onPonFechas={onPonFechas} />
-          {fila && <TarjetaDeLaPrueba fila={fila} destino={route.destination} />}
-        </>
+        conAntes && estado?.startIso ? (
+          <>
+            <HoyConPaseAntes route={route} startIso={estado.startIso} simulada={simulada} />
+            {fila && <TarjetaDeLaPrueba fila={fila} destino={route.destination} />}
+          </>
+        ) : (
+          <>
+            <CabeceraHoy ojo={ojoDeViaje(route, estado?.startIso ?? null)} titulo={`Tu viaje a ${route.destination}`} />
+            <HoyAntesV2 startIso={estado?.startIso ?? null} simulada={simulada} pase={pase} destino={route.destination} onPonFechas={onPonFechas} />
+            {fila && <TarjetaDeLaPrueba fila={fila} destino={route.destination} />}
+          </>
+        )
       ) : estado.phase === 'during' ? (
         <HoyDuranteV2 route={route} day={estado.context.day} dateIso={estado.context.dateIso} pase={pase} />
       ) : (
