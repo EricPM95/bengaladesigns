@@ -379,8 +379,8 @@ export function TarjetaBillete({
 /**
  * EL CÓDIGO A PANTALLA COMPLETA (B4): fondo blanco, el código lo más grande posible, el trayecto y la hora arriba, «Asiento 14C · Vuelo VY 6102» abajo y la ✕. Desde la web no se puede subir el brillo del móvil.
  */
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo (nombre arriba, puntitos abajo) y se pasa de lado. */ otros?: { nombre: string; codigo: CodigoDelBillete; pie: string }[] }) {
-  const paginas = [{ nombre: 'Tú', codigo, pie }, ...(otros ?? [])]
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'Tú' }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo (nombre arriba, puntitos abajo) y se pasa de lado. */ otros?: { nombre: string; codigo: CodigoDelBillete; pie: string }[] }) {
+  const paginas = [{ nombre: nombreDelPrimero, codigo, pie }, ...(otros ?? [])]
   const [pagina, setPagina] = useState(0)
   const [lado, setLado] = useState(() => (typeof window === 'undefined' ? 320 : Math.min(window.innerWidth - 48, window.innerHeight - 260, 560)))
   useEffect(() => {

@@ -19,8 +19,10 @@ import { chapitaDeEntradas } from '../../../lib/billetesDelGrupo'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
-import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, nombresDeLasPersonas, type DocumentoDelBloque } from './DatosDeLaEntrada'
+import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, type DocumentoDelBloque } from './DatosDeLaEntrada'
 import { Icono } from '../../ui/Icono'
+import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
+import { rotuloDeTalon } from '../../../lib/entradaEnGrupo'
 
 /**
  * (10R §4) LA EXCURSIÓN RESERVADA, COMO UNA ENTRADA (`Piezas/Entradas Billete` E1 a E5): la tarjeta crema con «Excursión» pequeño, el nombre grande y su lápiz (excursión, día y hora), el día y la hora en sus cajas,
@@ -178,7 +180,9 @@ export function TarjetaExcursionDesign({
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
   // (10S9b §1) Lo escrito a mano cuenta como datos: el localizador o las personas (igual que si vinieran del documento) abren el bloque con su lápiz.
   const personasEscritas = billete?.personas ?? null
-  const personas = gente.length >= 2 ? gente.length : personasEscritas
+  // (V113x) En grupo: «Tu reserva · 4 personas» y las caras («EN ESTA EXCURSIÓN»), o «Los de cada uno» si hay un QR por persona; «Más datos» plegado; quien va a otra hora, su propio bloque.
+  const textos = useTextosEnGrupo('excursion', uso, gente, conCodigo)
+  const personas = textos.enGrupo ? null : personasEscritas
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || Boolean(puntoEncuentro) || accesoDeLaEntrada(nombre, hora) !== null
   return (
     <ReservaPlegable
@@ -189,7 +193,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: 'TU EXCURSIÓN', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="excursion" chapita={chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon('excursion'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="excursion" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
@@ -199,12 +203,13 @@ export function TarjetaExcursionDesign({
           </>
         ) : null
       }
+      abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {extra && <LineaFueraDeRuta>{extra}</LineaFueraDeRuta>}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
-          {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} onClose={() => setAmpliado(null)} />}
         </>
       }
     >
@@ -219,12 +224,12 @@ export function TarjetaExcursionDesign({
         </span>
       )}
       <div className="relative flex flex-col gap-2" data-seccion-datos="excursion">
-        <DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !compro) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
+        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="excursion" palabra="reserva" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
         {/* (V49; V113p) El punto de encuentro solo sale si es verdad: va como una fila de la lista fina. */}
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es, cuánto ha costado y dónde es el punto de encuentro.</span>}
       </div>
       <div data-excursion-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
-        {conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="excursion" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
+        {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="excursion" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
         {!conCodigo && <BotonAnadirExcursion borde onLeida={onLeida} año={año} datos="excursion-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
         <BotonComoLlegarPuntoDeEncuentro punto={puntoEncuentro} ciudad={ciudad} />
       </div>

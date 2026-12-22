@@ -39,6 +39,7 @@ import { nombreDeLaExcursion } from '../../../lib/reservasUnidas'
 import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { FilasDeBilletesUnidos } from './FilasDeBilletesUnidos'
+import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
 
 /** Una excursión de la lista de «¿Qué excursión tienes?»: su foto pequeña (o el color), el nombre y «Día completo» / «Medio día». */
 /** (V106a §6) La foto pequeña de una excursión: la de su página y, si no, la MISMA del carrusel de «Excursiones y actividades» (por id o por nombre). Sin foto, null (queda el icono). */
@@ -252,6 +253,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           }
           return (
             <div key={reserva.id} className="flex flex-col gap-2" data-excursion-fila={reserva.refId}>
+              {/* (V113x, E) Quien va a otra hora: su propio bloque, «EXCURSIÓN DE MARTA». */}
+              <RotuloDeBloqueDeOtro tipo="excursion" gente={gente} />
               <TarjetaExcursionDesign
                 reservaId={reserva.id}
                 chip={reserva.noMueve ? '' : 'Excursión'}

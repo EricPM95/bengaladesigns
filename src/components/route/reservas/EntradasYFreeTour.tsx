@@ -34,6 +34,7 @@ import { entradasQueNoCuadran, idsIncluidos } from '../../../lib/reservasGrupo'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { frase, textoLaTienen } from '../../../lib/entradasDelGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
+import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
 
 const MES = new Intl.DateTimeFormat('es-ES', { month: 'short' })
 
@@ -220,6 +221,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     }
     return (
       <div key={item.clave} className='flex flex-col gap-2' data-entrada-fila={item.name}>
+        {/* (V113x, E) Quien va a otra hora: su propio bloque, «ENTRADA DE MARTA». */}
+        <RotuloDeBloqueDeOtro tipo={item.isFreeTour ? 'free' : 'entrada'} gente={gente} />
         <TarjetaEntradaDesign
           reservaId={reserva.id}
           datos={item.isFreeTour ? 'free-tour' : 'entrada'}

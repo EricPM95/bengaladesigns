@@ -44,6 +44,8 @@ interface TrazoCardProps {
   topNote?: string | null
   /** Línea de horario, duración y notas (reserva, atardecer…). */
   meta?: CardMeta[]
+  /** (V113x, F) Las caras pequeñas de quien va (parada con entrada, viaje en grupo), sin nombres. */
+  caras?: ReactNode
   /** (10S10, apartado 2) El aviso de horario: una línea pequeña y gris, con «posiblemente», que solo está mientras sea verdad (src/lib/avisoDeHorario.ts). */
   aviso?: string | null
   /** (V103k; Design «Cabecera del día» E) La línea naranja de cierre, dentro de la tarjeta y fija mientras sea verdad. */
@@ -90,7 +92,7 @@ function FotoDeTarjeta({ url }: { url: string }) {
   return <ImagenConFundido src={src} fondo="transparent" loading="lazy" onError={() => { if (src !== url) setSrc(url) }} />
 }
 
-export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, topNote, meta = [], aviso = null, cierre = null, tags = [], barrio = null, photoUrl, noPhoto, iconPath, dashed, onOpen, menu, children, action, numberColors, edgeTab, conBotonEntrada = false }: TrazoCardProps) {
+export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, topNote, meta = [], caras = null, aviso = null, cierre = null, tags = [], barrio = null, photoUrl, noPhoto, iconPath, dashed, onOpen, menu, children, action, numberColors, edgeTab, conBotonEntrada = false }: TrazoCardProps) {
   const style = KIND_STYLE[kind]
   const hasPhoto = Boolean(photoUrl) && !noPhoto
   const night = variant === 'night'
@@ -150,6 +152,7 @@ export function TrazoCard({ kind, variant = 'normal', number, time, name, sub, t
             ))}
           </span>
         )}
+        {caras && <span className="mt-0.5 flex" data-caras-de-la-parada>{caras}</span>}
         {cierre && (
           <span data-linea-de-cierre="1" className={`mt-0.5 flex w-fit max-w-full items-center gap-[5px] rounded-lg bg-[#FDEBD8] px-[9px] py-1 text-[12px] font-semibold leading-[1.25] text-[#B4570F] ${conBotonEntrada ? 'mr-[22px]' : ''}`}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">

@@ -14,11 +14,13 @@ import { chapitaDeEntradas } from '../../../lib/billetesDelGrupo'
 import { useDocumentosDeLaEntrada } from '../../../hooks/useDocumentosDeLaEntrada'
 import { conCodigo as docConCodigo } from '../../../lib/entradasPorPersona'
 import type { Reservation } from '../../../lib/bookings'
-import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, nombresDeLasPersonas, type DocumentoDelBloque } from './DatosDeLaEntrada'
+import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, type DocumentoDelBloque } from './DatosDeLaEntrada'
 import { Etiqueta } from '../../ui/Etiqueta'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
+import { rotuloDeTalon } from '../../../lib/entradaEnGrupo'
 
 /**
  * (10S7 §3 y §4) LA ENTRADA CON SU BILLETE (`Piezas/Entradas Billete` E1 a E3 y el botón del código de `Entradas Lista` L2). Lo mismo que el billete del vuelo (10S5), para las entradas y el Free Tour:
@@ -186,8 +188,10 @@ export function TarjetaEntradaDesign({
   const conCodigo = docs.length > 0
   const faltanLista = uso.modo === 'porPersona' ? uso.lista.filter((x) => !docConCodigo(x.doc)).map((x) => ({ clave: x.personaId, nombre: x.nombre })) : []
   const localizador = billete?.localizador ? billete.localizador.toUpperCase() : null
+  // (V113x) En grupo: «Tu entrada · 3 de 4», «Los de cada uno» o las caras, «Más datos» plegado; quien va a otra hora, su propio bloque. Quien no va no sale (no está en `gente`).
+  const textos = useTextosEnGrupo(freeTour ? 'free' : 'entrada', uso, gente, conCodigo)
   // (V65 §1) «PERSONAS»: cuántas y quiénes (solo en un viaje en grupo); sin grupo, las que dice el documento.
-  const personas = gente.length >= 2 ? gente.length : (billete?.personas ?? null)
+  const personas = textos.enGrupo ? null : (billete?.personas ?? null)
   const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || accesoDeLaEntrada(nombre, hora) !== null
   return (
     <ReservaPlegable
@@ -198,7 +202,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: freeTour ? 'TU FREE TOUR' : 'TU ENTRADA', hora, textoAbajo: conCodigo ? <TextoDeFilaConDocumento tipo="entrada" chapita={chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon(freeTour ? 'free' : 'entrada'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="entrada" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>
@@ -209,12 +213,13 @@ export function TarjetaEntradaDesign({
           </>
         ) : null
       }
+      abiertaAlInicio={textos.enGrupo && !textos.voy}
       siempre={
         <>
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {avisoFuera}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
-          {ampliado && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={nombre} cuando={cuando} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} onClose={() => setAmpliado(null)} />}
         </>
       }
     >
@@ -225,12 +230,12 @@ export function TarjetaEntradaDesign({
         </span>
       )}
       <div className="relative" data-seccion-datos="entrada">
-        <DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} datos="entrada" precio={precio} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, !soloVer) : null} compro={compro ?? null} acceso={accesoDeLaEntrada(nombre, hora)} />
+        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="entrada" palabra="entrada" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} datos="entrada" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span>}
       </div>
       <div data-entrada-billete={billete && (billete.localizador || conCodigo) ? 'con-billete' : 'sin-billete'} className="flex flex-col gap-3">
         {/* (V113p) Un solo documento: solo el QR de arriba lo abre en grande (nada de [Ampliar] abajo). Con varias personas, el bloque que se desliza se queda. */}
-        {conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
+        {!textos.enGrupo && conCodigo && (docs.length > 1 || faltanLista.length > 0) && <BloqueDelCodigo datos="entrada" documentos={docs} paraTodos={paraTodosEf} onAmpliar={(d) => setAmpliado(d)} faltan={faltanLista} onSubir={onSubirVarias} />}
         {!conCodigo && ((!soloVer && onLeida) || onSubirVarias) && <BotonAnadirEntrada borde onLeida={onLeida} año={año} datos="entrada-sin-codigo" onAMano={onLapizDatos} alPulsar={onSubirVarias} />}
         {extra}
       </div>

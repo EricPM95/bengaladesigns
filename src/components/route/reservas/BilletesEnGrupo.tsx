@@ -36,7 +36,7 @@ export function ChapitaDelGrupo({ texto }: { texto: string | null }) {
   )
 }
 
-const Check = () => (
+export const Check = () => (
   <span aria-hidden="true" className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full" style={{ background: ORO }}>
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
@@ -156,13 +156,13 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCam
 }
 
 /** (H) «Cambiar mi billete»: [Subir otro billete], [Corregir los datos] y «Quitar mi billete» en rojo. MANDAN mis datos, diga lo que diga quien lo subió. */
-export function HojaCambiarMiBillete({ palabra, subtitulo, onSubir, onCorregir, onQuitar, onClose }: { palabra: 'billete' | 'tarjeta'; subtitulo: string; onSubir: () => void; onCorregir: () => void; onQuitar: () => void; onClose: () => void }) {
+export function HojaCambiarMiBillete({ palabra, subtitulo, titulo = 'Cambiar mi billete', textoSubir = 'Subir otro billete', textoQuitar = 'Quitar mi billete', onSubir, onCorregir, onQuitar, onClose }: { palabra: 'billete' | 'tarjeta'; subtitulo: string; /** (V113x) Las entradas y excursiones: «Cambiar mi entrada», «Subir otra entrada», «Quitar mi entrada». */ titulo?: string; textoSubir?: string; textoQuitar?: string; onSubir: () => void; onCorregir: () => void; onQuitar: () => void; onClose: () => void }) {
   void palabra
   return (
-    <HojaOpciones etiqueta={subtitulo} titulo="Cambiar mi billete" onCerrar={onClose} z={118} datos="cambiar-mi-billete">
-      <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.cambiar} titulo="Subir otro billete" linea="El QR correcto, PDF, foto o captura" flecha onClick={() => { onClose(); onSubir() }} datos="cambiar-subir" />
+    <HojaOpciones etiqueta={subtitulo} titulo={titulo} onCerrar={onClose} z={118} datos="cambiar-mi-billete">
+      <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.cambiar} titulo={textoSubir} linea="El QR correcto, PDF, foto o captura" flecha onClick={() => { onClose(); onSubir() }} datos="cambiar-subir" />
       <OpcionTarjeta tono="arena" icono="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" titulo="Corregir los datos" linea="Asiento, embarque, terminal…" flecha onClick={() => { onClose(); onCorregir() }} datos="cambiar-corregir" />
-      <OpcionTarjeta tono="rojo" icono={ICONOS_OPCION.papelera} titulo="Quitar mi billete" linea="Se borra de tu móvil y de los de los demás" peligro onClick={() => { onClose(); onQuitar() }} datos="cambiar-quitar" />
+      <OpcionTarjeta tono="rojo" icono={ICONOS_OPCION.papelera} titulo={textoQuitar} linea="Se borra de tu móvil y de los de los demás" peligro onClick={() => { onClose(); onQuitar() }} datos="cambiar-quitar" />
     </HojaOpciones>
   )
 }

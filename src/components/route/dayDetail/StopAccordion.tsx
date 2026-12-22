@@ -1,6 +1,8 @@
 import { lineaDeCierre } from '../../../lib/lineaDeCierre'
 import { useState, type ReactNode } from 'react'
 import { HojaTuEntrada } from './HojaTuEntrada'
+import { CarasPequenas } from '../reservas/ReservaEnGrupo'
+import { useCarasDeLaParada } from '../../../hooks/useCarasDeLaParada'
 import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import type { MockStopDetail } from '../../../lib/mockDayDetail'
 import { displayStopName, formatDuration } from '../../../lib/format'
@@ -71,6 +73,8 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
   // El botón redondo de la entrada (Tanda 10N4): frambuesa si te falta, verde con ✓ si la tienes. Sin palabras; las etiquetas de la tarjeta le dejan su sitio.
   // (Tanda 10N8 §8b-i) Todo sitio con entradas para comprar lleva su botón, también si se ve por fuera (el Castillo de Sant'Angelo se visita siempre «por fuera» en la ruta y no lo tenía, y se puede reservar).
   const botonEntrada = useBotonEntrada(stop)
+  // (V113x, F) Quien va a esta parada con entrada: solo caras, sin nombres.
+  const carasDeQuienVa = useCarasDeLaParada(stop)
   // (V113g) El botón rojo de una entrada que aún no tienes (y que nadie del grupo tiene) abre «Tu entrada»: Reservar · Ya la tengo · Solo lo veré por fuera. Con la de alguien del grupo o ya reservada, la ficha de siempre.
   const [hojaEntrada, setHojaEntrada] = useState(false)
   const { puedeEditar } = usePermisosDelViaje()
@@ -179,6 +183,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
       aviso={avisoHorario}
       cierre={cierre}
       meta={meta}
+      caras={carasDeQuienVa.length > 0 ? <CarasPequenas gente={carasDeQuienVa} /> : null}
       tags={tags}
       barrio={stop.isFreeTour ? null : barrio}
       edgeTab={<EntradaEdgeTab estado={botonEntrada} onOpenEntradas={botonEntrada?.estado === 'falta' && botonEntrada.cuantos === 0 && !stop.isFreeTour ? () => setHojaEntrada(true) : (onOpenEntradas ?? onOpen)} />}
