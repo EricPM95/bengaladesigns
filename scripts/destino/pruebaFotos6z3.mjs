@@ -144,7 +144,7 @@ function crearFalso({ fallaSubida = false, fallaInsert = false, fallaRemove = fa
         },
       }),
       select: () => {
-        const q = { eq: () => q, order: () => q, then: (res) => res({ data: [...estado.filas.values()], error: null }) }
+        const q = { eq: () => q, in: () => q, order: () => q, then: (res) => res({ data: [...estado.filas.values()], error: null }) }
         return q
       },
     }),

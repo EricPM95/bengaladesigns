@@ -3,14 +3,14 @@ import { createPortal } from 'react-dom'
 import type { DayPlan, Route } from '../../../lib/types'
 import { enviarFotoDeLaCamara, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
 import { esSimulada } from '../../../lib/ubicacionDelMovil'
-import { borrarFoto, fotosDelSitio, listarFotos, modoDeFoto, type FotoViaje } from '../../../lib/fotosViaje'
+import { borrarFoto, fotosDelSitio, listarFotos, type FotoViaje } from '../../../lib/fotosViaje'
 import { haversineMeters } from '../../../lib/distanceMock'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { displayStopName } from '../../../lib/format'
 import { diasQueQuedanParaReclamar, faseDeReclamo, fechaLarga, fechasDe } from '../../../lib/reclamar'
 import { abrirPase } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
-import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, idDeFotoSubida, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto } from '../../../lib/camaraViaje'
+import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, idDeFotoSubida, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, subirYComprobar, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto, type ResultadoDeLaSubida } from '../../../lib/camaraViaje'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useMomentosUI } from '../../logros/momentos/useMomentosUI'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -198,15 +198,18 @@ function ElegirCamaraOGaleria({ onCamara, onGaleria, onCerrar }: { onCamara: () 
 }
 
 /** (V5) Sin pase, una foto por lugar: si el lugar ya tiene la suya, se pregunta antes de cambiarla. */
-function PreguntaDeCambio({ onCambiar, onDejar }: { onCambiar: () => void; onDejar: () => void }) {
+function PreguntaDeCambio({ pase, onPase, onCambiar, onDejar }: { pase: string; onPase: () => void; onCambiar: () => void; onDejar: () => void }) {
   return createPortal(
     <div data-camara-viaje="cambiar" role="dialog" aria-label="Una foto por lugar" className="fixed inset-0 z-[88] flex items-center justify-center px-[22px]" style={{ background: 'rgba(20,16,10,.55)', animation: 'vistoFade .3s ease both' }}>
       <div className="flex w-full max-w-[400px] flex-col gap-3.5" style={{ borderRadius: 26, background: '#FBF3E2', color: TINTA, padding: '22px 20px 18px', boxShadow: '0 30px 60px -20px rgba(0,0,0,.6)' }}>
-        <span style={{ font: `400 26px/1.1 ${SERIF}` }}>Sin el Pase, una foto por lugar. ¿Cambias la que tenías?</span>
-        <button type="button" onClick={onCambiar} data-camara-viaje="cambiar-si" style={{ height: 50, borderRadius: 16, font: "700 15px 'Geist'", background: DEGRADADO_ORO, color: '#4A3510', border: 'none' }}>
-          Cambiarla
+        <span style={{ font: `400 26px/1.1 ${SERIF}` }}>Sin el Pase, una foto por parada. Esta ya tiene la suya.</span>
+        <button type="button" onClick={onPase} data-camara-viaje="mas-fotos-pase" style={{ height: 50, borderRadius: 16, font: "700 15px 'Geist'", background: DEGRADADO_ORO, color: '#4A3510', border: 'none' }}>
+          Más fotos con el {pase}
         </button>
-        <button type="button" onClick={onDejar} data-camara-viaje="cambiar-no" style={{ height: 50, borderRadius: 16, font: "600 15px 'Geist'", background: '#FFFDF8', color: TINTA, border: '1px solid rgba(28,34,48,.16)' }}>
+        <button type="button" onClick={onCambiar} data-camara-viaje="cambiar-si" style={{ height: 50, borderRadius: 16, font: "600 15px 'Geist'", background: '#FFFDF8', color: TINTA, border: '1px solid rgba(28,34,48,.16)' }}>
+          Cambiar la que tenía
+        </button>
+        <button type="button" onClick={onDejar} data-camara-viaje="cambiar-no" className="border-0 bg-transparent" style={{ padding: '4px 0', font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.6)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
           Dejar la que tenía
         </button>
       </div>
@@ -277,10 +280,32 @@ function AvisoDeFoto({ foto, sinRed, mensaje, onElegir, onVer, onFin }: { foto: 
   )
 }
 
+/** (V113e) Una foto que NO se ha podido guardar lo dice (nunca el aviso de «guardada» ni la foto que vuela al Perfil): «No se ha podido guardar la foto» + [Reintentar]. Se queda hasta reintentar o cerrarlo. Misma pieza (`AvisoArriba`) y mismo aspecto que «Foto guardada». */
+function AvisoDeFotoFallida({ foto, trabajando, onReintentar, onCerrar }: { foto: FotoHecha; trabajando: boolean; onReintentar: () => void; onCerrar: () => void }) {
+  return createPortal(
+    <AvisoArriba z={86} onIrse={onCerrar} datos={{ 'data-camara-viaje': 'fallo' }} estilo={{ background: TINTA, color: '#FFFDF8', border: '1px solid rgba(243,216,143,.35)', borderRadius: 20, padding: '8px 14px 8px 8px', boxShadow: '0 16px 30px -14px rgba(14,21,48,.75)', animation: 'vistoToast .35s ease both' }}>
+      <span className="block flex-none overflow-hidden" style={{ width: 44, height: 44, borderRadius: 12, border: '1.5px solid rgba(255,253,248,.85)', background: '#3E2E2A' }}>
+        <img src={foto.url} alt="" className="h-full w-full object-cover" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <b data-camara-viaje="fallo-texto" style={{ font: "600 14.5px/1.25 'Geist'" }}>No se ha podido guardar la foto</b>
+        <span style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(251,243,226,.7)' }}>{trabajando ? 'Probando otra vez…' : 'La tienes en tu móvil: inténtalo de nuevo.'}</span>
+      </span>
+      <button type="button" onClick={onReintentar} disabled={trabajando} data-camara-viaje="reintentar" className="zona-toque flex-none border-0 bg-transparent" style={{ padding: '6px 2px', font: "600 13.5px 'Geist'", color: '#F3D88F', textDecoration: 'underline', textUnderlineOffset: 3, opacity: trabajando ? 0.5 : 1 }}>
+        Reintentar
+      </button>
+      <button type="button" onClick={onCerrar} aria-label="Cerrar" data-camara-viaje="fallo-cerrar" className="zona-toque flex-none border-0 bg-transparent" style={{ padding: 4, color: 'rgba(251,243,226,.7)', font: "500 18px 'Geist'", lineHeight: 1 }}>
+        ×
+      </button>
+    </AvisoArriba>,
+    document.body,
+  )
+}
+
 const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
 /** (V103i, Design «AVISO DE FOTO» 2) «¿De qué sitio es esta foto?»: las paradas del día, de la más cercana a la más lejana (sin ubicación, en el orden del día), la actual marcada y, al final, «Sin parada, solo en el álbum». */
-function HojaDeParadas({ foto, paradas, inicio, onElegir, onCerrar }: { foto: FotoHecha; paradas: ParadaDeFoto[]; inicio: string | null; onElegir: (p: ParadaDeFoto | null) => void; onCerrar: () => void }) {
+function HojaDeParadas({ foto, paradas, inicio, onElegir, onCerrar, antes = false }: { foto: FotoHecha; paradas: ParadaDeFoto[]; inicio: string | null; onElegir: (p: ParadaDeFoto | null) => void; onCerrar: () => void; /** (V113e) Sin pase, ANTES de guardar: «¿De qué parada es?» y sin la fila «Sin parada». */ antes?: boolean }) {
   const fecha = inicio ? new Date(Date.parse(`${inicio}T12:00:00Z`) + (foto.dayNumber - 1) * 86400000) : null
   const hoy = fecha ? `hoy ${DIAS_DE_LA_SEMANA[fecha.getUTCDay()]} ${fecha.getUTCDate()}` : 'hoy'
   const miniatura = (url: string | null) => (
@@ -289,11 +314,11 @@ function HojaDeParadas({ foto, paradas, inicio, onElegir, onCerrar }: { foto: Fo
     </span>
   )
   return (
-    <HojaOpciones titulo="¿De qué sitio es esta foto?" etiqueta={foto.donde ? `Cerca, ${hoy}` : hoy} foto={foto.url} onCerrar={onCerrar} datos="foto-parada" z={90}>
+    <HojaOpciones titulo={antes ? '¿De qué parada es?' : '¿De qué sitio es esta foto?'} etiqueta={foto.donde ? `Cerca, ${hoy}` : hoy} foto={foto.url} onCerrar={onCerrar} datos="foto-parada" z={90}>
       {paradas.map((p) => (
         <OpcionTarjeta key={p.stopId} sinCirculo icono={miniatura(p.foto)} titulo={displayStopName(p.nombre)} linea={textoDeDistancia(p.metros) ?? undefined} elegida={p.nombre === foto.stopName} atributos={{ 'data-foto-parada': p.nombre }} onClick={() => onElegir(p)} />
       ))}
-      <OpcionTarjeta icono={ICONOS_OPCION.galeria} titulo="Sin parada, solo en el álbum" linea={`En tu álbum · Día ${foto.dayNumber}`} elegida={foto.stopName === null} discontinua atributos={{ 'data-foto-parada': '' }} onClick={() => onElegir(null)} />
+      {!antes && <OpcionTarjeta icono={ICONOS_OPCION.galeria} titulo="Sin parada, solo en el álbum" linea={`En tu álbum · Día ${foto.dayNumber}`} elegida={foto.stopName === null} discontinua atributos={{ 'data-foto-parada': '' }} onClick={() => onElegir(null)} />}
     </HojaOpciones>
   )
 }
@@ -327,7 +352,10 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   const [pensando, setPensando] = useState(false)
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [elegir, setElegir] = useState(false)
-  const [preguntaDeCambio, setPreguntaDeCambio] = useState<((cambiar: boolean) => void) | null>(null)
+  const [preguntaDeCambio, setPreguntaDeCambio] = useState<((cambiar: 'pase' | 'cambiar' | 'dejar') => void) | null>(null)
+  // (V113e) Sin pase, ANTES de guardar: «¿De qué parada es?» (la foto no tiene parada) y la foto que ha fallado al guardarse.
+  const [preguntaDeParada, setPreguntaDeParada] = useState<{ foto: FotoHecha; resolver: (p: ParadaDeFoto | null) => void } | null>(null)
+  const [fotoFallida, setFotoFallida] = useState<{ foto: FotoHecha; trabajando: boolean } | null>(null)
   const [fotoHecha, setFotoHecha] = useState<FotoHecha | null>(null)
   const [eligiendo, setEligiendo] = useState<FotoHecha | null>(null)
   const [verFoto, setVerFoto] = useState<FotoViaje | null>(null)
@@ -411,18 +439,47 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     // (V103i) La parada de la foto: la que se ha pedido o la de hoy más cercana a menos de 400 m; sin ninguna, solo el álbum del día.
     const cercana = paradaDeLaFoto(day, dondeLaFoto, (a, b) => haversineMeters(a as never, b as never))
     const nombreParada = day?.stops.find((s) => s.id === ped.stopId)?.name ?? ped.nombre ?? cercana?.nombre ?? null
-    const hecha: FotoHecha = { idLocal: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayNumber: day?.dayNumber ?? 1, stopName: nombreParada, donde: dondeLaFoto ?? null, url }
+    let hecha: FotoHecha = { idLocal: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, tripId, dayNumber: day?.dayNumber ?? 1, stopName: nombreParada, donde: dondeLaFoto ?? null, url }
     // El álbum: la foto se guarda PRIMERO en el móvil (así sin conexión no se pierde) y de ahí se sube; se quita del móvil cuando ya está arriba.
-    const alAlbum = () => void guardarFotoSinSubir({ id: hecha.idLocal, tripId, dayId: day?.id ?? '', dayNumber: hecha.dayNumber, stopName: nombreParada, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then(() => subirFotosPendientes())
+    // (V113e) Devuelve qué pasó con ESTA foto (guardada en el álbum, sin conexión o fallo): el aviso de «guardada» y la foto que vuela al Perfil solo salen si de verdad se ha guardado.
+    const alAlbum = (): Promise<ResultadoDeLaSubida> =>
+      guardarFotoSinSubir({ id: hecha.idLocal, tripId, dayId: day?.id ?? '', dayNumber: hecha.dayNumber, stopName: hecha.stopName, blob: archivo, ubicacion: ubicacionDelAlbum, tomadaEn }).then((guardada) => (guardada ? subirYComprobar(hecha.idLocal) : { tipo: 'fallo', motivo: 'No se ha podido guardar la foto.' }))
+    /** Espera el resultado hasta 6 s (la foto ya está a salvo en el móvil); si tarda más se enseña el aviso y, si luego falla, sale el de fallo. `null` = fallo ya mostrado. */
+    const esperarAlAlbum = async (subida: Promise<ResultadoDeLaSubida>): Promise<'ok' | 'fallo'> => {
+      const fotoDeAhora = hecha
+      const pronto = await Promise.race([subida, new Promise<'lento'>((r) => setTimeout(() => r('lento'), 6000))])
+      if (pronto === 'lento') {
+        void subida.then((x) => x.tipo === 'fallo' && setFotoFallida({ foto: fotoDeAhora, trabajando: false }))
+        return 'ok'
+      }
+      if (pronto.tipo === 'fallo') {
+        setFotoFallida({ foto: fotoDeAhora, trabajando: false })
+        return 'fallo'
+      }
+      return 'ok'
+    }
     // (V5, 4b) SIN PASE: la cámara solo hace fotos. Una por sitio, al álbum, y NUNCA da pedazos ni emblemas (no se manda nada al servidor de los logros).
     if (!conAcceso) {
       setPensando(false)
-      const fotos = await listarFotos(tripId).catch(() => [])
-      if (modoDeFoto(fotos, hecha.dayNumber, nombreParada) === 'cambiar' && fotosDelSitio(fotos, hecha.dayNumber, nombreParada).length > 0) {
-        if (!(await preguntarSiCambiarla())) return
+      // (V113e) Sin pase, CADA foto va a una parada: si no se ha elegido ni hay una a menos de 400 m, se pregunta «¿De qué parada es?» (cerrar la pregunta = no guardar). Si esa parada ya tiene su foto: «Más fotos con el Pase {destino}».
+      let elegidaAntes: ParadaDeFoto | null = null
+      if (!hecha.stopName) {
+        const paradas = paradasParaLaFoto(day, dondeLaFoto, (a, b) => haversineMeters(a as never, b as never))
+        if (paradas.length > 0) {
+          elegidaAntes = await new Promise<ParadaDeFoto | null>((resolver) => setPreguntaDeParada({ foto: hecha, resolver }))
+          if (!elegidaAntes) return
+          hecha = { ...hecha, stopName: elegidaAntes.nombre }
+        }
       }
-      alAlbum()
+      const fotos = await listarFotos(tripId).catch(() => [])
+      if (hecha.stopName && fotosDelSitio(fotos, hecha.dayNumber, hecha.stopName).length > 0) {
+        const eleccion = await preguntarSiCambiarla()
+        if (eleccion === 'pase') return abrirPase(route.destination)
+        if (eleccion === 'dejar') return
+      }
+      const subida = alAlbum()
       void anotarFotoDeLaParada(dondeLaFoto)
+      if ((await esperarAlAlbum(subida)) === 'fallo') return
       setFotoHecha(hecha)
       setResultado({ tipo: 'recuerdo', mensaje: null })
       return
@@ -430,25 +487,41 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     // (V78) La ubicación se mira AHORA, al hacer la foto (al mandar la foto), no al abrir la cámara; con ella va la parada que le toca ahora en HOY (la de hoy: `day` es null fuera del viaje).
     const r = await enviarFotoDeLaCamara({ tripId, stopId: null, nombre: ped.nombre, sitio: ped.sitio, libre: !ped.sitio, paradaHoy: paradaDeAhora(day), ubicacion: ubicacionDeLaFoto })
     setPensando(false)
-    alAlbum()
+    const subida = alAlbum()
     setFotoHecha(hecha)
-    if (!r) return setResultado({ tipo: 'sin_conexion' })
+    if (!r) {
+      if ((await esperarAlAlbum(subida)) === 'fallo') return
+      return setResultado({ tipo: 'sin_conexion' })
+    }
     if (r.valida !== false) {
       // (V71 §1) Con la parada conocida (la hoja de llegada del emblema) la foto es la de ESA parada, esté el GPS o no: ya no se pide otra al pulsar [He terminado].
       if (ped.stopId) useVistoStore.getState().marcarConFoto(ped.stopId)
       else void anotarFotoDeLaParada(dondeLaFoto)
     }
     if (r.valida !== false && r.nuevos?.length) return setResultado({ tipo: 'logro', respuesta: r })
+    if ((await esperarAlAlbum(subida)) === 'fallo') return
     setResultado({ tipo: 'recuerdo', mensaje: r.valida === false ? (r.mensaje ?? null) : null })
   }
 
-  function preguntarSiCambiarla(): Promise<boolean> {
-    return new Promise<boolean>((resolver) =>
-      setPreguntaDeCambio(() => (c: boolean) => {
+  function preguntarSiCambiarla(): Promise<'pase' | 'cambiar' | 'dejar'> {
+    return new Promise((resolver) =>
+      setPreguntaDeCambio(() => (c: 'pase' | 'cambiar' | 'dejar') => {
         setPreguntaDeCambio(null)
         resolver(c)
       }),
     )
+  }
+
+  // (V113e) [Reintentar] de «No se ha podido guardar la foto»: la misma subida otra vez; si sale bien, el aviso de siempre.
+  const reintentarFoto = async () => {
+    const f = fotoFallida?.foto
+    if (!f) return
+    setFotoFallida({ foto: f, trabajando: true })
+    const r = await subirYComprobar(f.idLocal)
+    if (r.tipo === 'fallo') return setFotoFallida({ foto: f, trabajando: false })
+    setFotoFallida(null)
+    setFotoHecha(f)
+    setResultado({ tipo: 'recuerdo', mensaje: null })
   }
 
   // (V103i) La foto pasa a la parada elegida (o a ninguna) y su recompensa, si la hay, se mira para la nueva parada.
@@ -462,7 +535,11 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     if (!conAcceso) {
       const fotos = await listarFotos(f.tripId, { fresco: true }).catch(() => [])
       viejas = fotosDelSitio(fotos, f.dayNumber, nombre).filter((x) => x.id !== idDeFotoSubida(f.idLocal))
-      if (viejas.length > 0 && !(await preguntarSiCambiarla())) return
+      if (viejas.length > 0) {
+        const eleccion = await preguntarSiCambiarla()
+        if (eleccion === 'pase') return abrirPase(route.destination)
+        if (eleccion === 'dejar') return
+      }
     }
     setFotoHecha({ ...f, stopName: nombre })
     setResultado({ tipo: 'recuerdo', mensaje: null })
@@ -539,7 +616,24 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
           }}
         />
       )}
-      {preguntaDeCambio && <PreguntaDeCambio onCambiar={() => preguntaDeCambio(true)} onDejar={() => preguntaDeCambio(false)} />}
+      {preguntaDeCambio && <PreguntaDeCambio pase={nombreDelPase(route.destination)} onPase={() => preguntaDeCambio('pase')} onCambiar={() => preguntaDeCambio('cambiar')} onDejar={() => preguntaDeCambio('dejar')} />}
+      {preguntaDeParada && (
+        <HojaDeParadas
+          antes
+          foto={preguntaDeParada.foto}
+          paradas={paradasParaLaFoto(day, preguntaDeParada.foto.donde, (a, b) => haversineMeters(a as never, b as never))}
+          inicio={inicio}
+          onElegir={(p) => {
+            preguntaDeParada.resolver(p)
+            setPreguntaDeParada(null)
+          }}
+          onCerrar={() => {
+            preguntaDeParada.resolver(null)
+            setPreguntaDeParada(null)
+          }}
+        />
+      )}
+      {fotoFallida && <AvisoDeFotoFallida foto={fotoFallida.foto} trabajando={fotoFallida.trabajando} onReintentar={() => void reintentarFoto()} onCerrar={() => setFotoFallida(null)} />}
       {resultado?.tipo === 'logro' && <PantallaAlgo onDescubrir={descubrir} />}
       {resultado && resultado.tipo !== 'logro' && fotoHecha && (
         <AvisoDeFoto

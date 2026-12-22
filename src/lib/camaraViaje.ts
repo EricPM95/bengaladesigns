@@ -199,6 +199,9 @@ export async function moverFotoDeCamara(idLocal: string, stopName: string | null
 
 let subiendo = false
 let otraVuelta = false
+/** (V113e) Por qué no se ha subido todavía la foto de la cámara `idLocal` (la última vez que se intentó); sin entrada = no ha fallado (o ya está arriba). */
+const fallosDeSubida = new Map<string, string>()
+const FALLO_POR_DEFECTO = 'No se ha podido guardar la foto.'
 const esperarComo = <T,>(p: Promise<T>, ms: number): Promise<T | 'tarde'> => Promise.race([p, new Promise<'tarde'>((r) => setTimeout(() => r('tarde'), ms))])
 
 /**
@@ -220,7 +223,10 @@ export async function subirFotosPendientes(): Promise<number> {
       otraVuelta = false
       for (const f of await fotosSinSubir()) {
         const sitio = sitiosCambiados.has(f.id) ? (sitiosCambiados.get(f.id) ?? null) : f.stopName
+        fallosDeSubida.delete(f.id)
         const r = await esperarComo(subirFoto({ tripId: f.tripId, dayId: f.dayId, dayNumber: f.dayNumber, stopName: sitio, file: f.blob, ubicacion: f.ubicacion ?? null, tomadaEn: f.tomadaEn ?? null, deLaCamaraDeLaApp: true }).catch(() => ({ foto: null, error: 'sin red' })), 60000)
+        if (r === 'tarde') fallosDeSubida.set(f.id, FALLO_POR_DEFECTO)
+        else if (!r.foto) fallosDeSubida.set(f.id, r.error ?? FALLO_POR_DEFECTO)
         if (r !== 'tarde' && r.foto) {
           subidasDeLaCamara.set(f.id, r.foto)
           // (V103i) Cambiada de parada mientras subía: se mueve ya.
@@ -238,6 +244,27 @@ export async function subirFotosPendientes(): Promise<number> {
   // (V16) Las fotos de la cámara llegan al álbum DESPUÉS de mandar el hecho: ahora que están, se unen a su hecho (su `foto_id`).
   if (subidas > 0) void pedirUnirFotos(true)
   return subidas
+}
+
+/** El resultado de subir UNA foto de la cámara: `ok` (ya está en el álbum), `sin_red` (se queda en el móvil y se sube al volver la señal) o `fallo` (con la razón, para decir «No se ha podido guardar la foto · Reintentar»). */
+export type ResultadoDeLaSubida = { tipo: 'ok' } | { tipo: 'sin_red' } | { tipo: 'fallo'; motivo: string }
+
+/**
+ * (V113e) Sube las fotos que esperan y dice qué pasó con la foto `idLocal`. Si ya hay otra subida en marcha espera a que acabe (la foto entra en su vuelta o en la siguiente). Sin conexión no es un fallo: se queda en el móvil.
+ * 0 consultas nuevas: es la misma subida de siempre.
+ */
+export async function subirYComprobar(idLocal: string): Promise<ResultadoDeLaSubida> {
+  // Solo desarrollo: con `__hoy1SinAlbum` las fotos se quedan en el móvil a propósito (no es un fallo).
+  if (import.meta.env.DEV && (window as unknown as { __hoy1SinAlbum?: boolean }).__hoy1SinAlbum) return { tipo: 'ok' }
+  for (let vuelta = 0; vuelta < 4; vuelta++) {
+    await subirFotosPendientes()
+    for (let i = 0; i < 700 && subiendo; i++) await new Promise((r) => setTimeout(r, 100))
+    if (subidasDeLaCamara.has(idLocal)) return { tipo: 'ok' }
+    const motivo = fallosDeSubida.get(idLocal)
+    if (motivo) return typeof navigator !== 'undefined' && navigator.onLine === false ? { tipo: 'sin_red' } : { tipo: 'fallo', motivo }
+    if (!(await fotosSinSubir()).some((f) => f.id === idLocal)) return { tipo: 'ok' } // ya no está en la cola: subida por otra vuelta
+  }
+  return { tipo: 'fallo', motivo: FALLO_POR_DEFECTO }
 }
 
 /* ------------------------------------------------------------------ */

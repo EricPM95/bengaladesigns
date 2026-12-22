@@ -4,6 +4,7 @@ import { bootstrapTraveler } from './tripPersistence'
 import { pagoActivo } from './pago'
 import { cuentasActivas } from './cuentas'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
+import { idsDeFotosDelViaje } from './idDeFotosDelViaje'
 
 /**
  * Las fotos del viaje (Tanda 6z3, punto 6): el viajero hace o sube fotos durante el viaje y se
@@ -375,9 +376,15 @@ export async function contarFotos(tripIds: string[]): Promise<Map<string, number
   try {
     const userId = await bootstrapTraveler().catch(() => null)
     if (!userId) return cuentas
-    const { data, error } = await supabase.from('trip_photos').select('trip_id').eq('user_id', userId).in('trip_id', tripIds)
+    // (V113e) Cada viaje se cuenta con sus dos ids (el del móvil y el de su fila guardada): las fotos que la cámara guardó con el segundo también cuentan.
+    const alias = new Map<string, string>()
+    for (const id of tripIds) for (const otro of idsDeFotosDelViaje(id).todos) alias.set(otro, id)
+    const { data, error } = await supabase.from('trip_photos').select('trip_id').eq('user_id', userId).in('trip_id', [...alias.keys()])
     if (error || !data) return cuentas
-    for (const fila of data as { trip_id: string }[]) cuentas.set(fila.trip_id, (cuentas.get(fila.trip_id) ?? 0) + 1)
+    for (const fila of data as { trip_id: string }[]) {
+      const id = alias.get(fila.trip_id) ?? fila.trip_id
+      cuentas.set(id, (cuentas.get(id) ?? 0) + 1)
+    }
     return cuentas
   } catch {
     return cuentas
@@ -443,7 +450,7 @@ export async function yaEstaLaFoto(tripId: string, preparada: Pick<FotoPreparada
   try {
     const userId = await bootstrapTraveler().catch(() => null)
     if (!userId) return false
-    const { data, error } = await supabase.from('trip_photos').select('id, width, height, bytes').eq('user_id', userId).eq('trip_id', tripId).eq('bytes', preparada.bytes).eq('width', preparada.width).eq('height', preparada.height)
+    const { data, error } = await supabase.from('trip_photos').select('id, width, height, bytes').eq('user_id', userId).in('trip_id', idsDeFotosDelViaje(tripId).todos).eq('bytes', preparada.bytes).eq('width', preparada.width).eq('height', preparada.height)
     if (error || !Array.isArray(data) || data.length === 0) return false
     const cuando = preparada.datos?.tomadaEn ?? null
     if (!cuando) return esLaMismaFoto([{ tomadaEn: null }], null)
@@ -472,7 +479,9 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
   let ruta = ''
   try {
     const userId = await bootstrapTraveler()
-    ruta = `${userId}/${args.tripId}/${idUnico()}.jpg`
+    // (V113e) Siempre con el id del móvil (`route.id`), el que leen el álbum y «Tus recuerdos».
+    const tripIdDeFotos = idsDeFotosDelViaje(args.tripId).propio
+    ruta = `${userId}/${tripIdDeFotos}/${idUnico()}.jpg`
     const { error: errorSubida } = await supabase.storage.from(BUCKET_FOTOS).upload(ruta, preparada.blob, { contentType: 'image/jpeg', upsert: false, cacheControl: CACHE_DE_LAS_FOTOS })
     if (errorSubida) {
       console.warn('[fotos] no se pudo subir:', errorSubida.message)
@@ -487,7 +496,7 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
     }
     const { data, error: errorFila } = await supabase
       .from('trip_photos')
-      .insert({ user_id: userId, trip_id: args.tripId, day_id: args.dayId, day_number: args.dayNumber, stop_name: args.stopName ?? null, storage_path: ruta, width: preparada.width, height: preparada.height, bytes: preparada.bytes })
+      .insert({ user_id: userId, trip_id: tripIdDeFotos, day_id: args.dayId, day_number: args.dayNumber, stop_name: args.stopName ?? null, storage_path: ruta, width: preparada.width, height: preparada.height, bytes: preparada.bytes })
       .select(COLUMNAS)
       .single()
     if (errorFila || !data) {
@@ -547,7 +556,7 @@ async function listarFotosDeLaNube(tripId: string): Promise<FotoViaje[]> {
   try {
     const userId = await bootstrapTraveler().catch(() => null)
     if (!userId) return []
-    const { data, error } = await supabase.from('trip_photos').select(COLUMNAS).eq('user_id', userId).eq('trip_id', tripId).order('day_number', { ascending: true }).order('created_at', { ascending: true })
+    const { data, error } = await supabase.from('trip_photos').select(COLUMNAS).eq('user_id', userId).in('trip_id', idsDeFotosDelViaje(tripId).todos).order('day_number', { ascending: true }).order('created_at', { ascending: true })
     if (error || !data) {
       if (error) console.warn('[fotos] no se pudieron leer las fotos:', error.message)
       return []
@@ -577,7 +586,7 @@ export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | nul
     const { data: meta } = await supabase.from('trip_photo_meta').select('taken_at, lat, lng, con_camara').eq('photo_id', foto.id).maybeSingle()
     const { data, error } = await supabase
       .from('trip_photos')
-      .insert({ user_id: userId, trip_id: foto.tripId, day_id: foto.dayId, day_number: foto.dayNumber, stop_name: stopName, storage_path: foto.storagePath, width: foto.width, height: foto.height, bytes: foto.bytes, created_at: foto.createdAt })
+      .insert({ user_id: userId, trip_id: idsDeFotosDelViaje(foto.tripId).propio, day_id: foto.dayId, day_number: foto.dayNumber, stop_name: stopName, storage_path: foto.storagePath, width: foto.width, height: foto.height, bytes: foto.bytes, created_at: foto.createdAt })
       .select(COLUMNAS)
       .single()
     if (error || !data) {

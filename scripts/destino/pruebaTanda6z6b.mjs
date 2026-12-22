@@ -139,7 +139,7 @@ function crearFalso({ fallaSubida = false } = {}) {
       select: () => {
         // (al día, 19-nov) Los filtros `.eq(columna, valor)` se aplican de verdad (la app pregunta por el tamaño exacto para no subir dos veces la misma foto).
         const filtros = []
-        const q = { eq: (c, v) => (filtros.push([c, v]), q), order: () => q, then: (res) => res({ data: [...estado.filas.values()].filter((fila) => filtros.every(([c, v]) => fila[c] === undefined || fila[c] === v)), error: null }) }
+        const q = { eq: (c, v) => (filtros.push([c, v]), q), in: (c, vs) => (filtros.push([c, vs]), q), order: () => q, then: (res) => res({ data: [...estado.filas.values()].filter((fila) => filtros.every(([c, v]) => fila[c] === undefined || (Array.isArray(v) ? v.includes(fila[c]) : fila[c] === v))), error: null }) }
         return q
       },
     }),
