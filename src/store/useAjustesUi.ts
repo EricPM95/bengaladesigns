@@ -2,9 +2,9 @@ import { create } from 'zustand'
 
 /** Qué pantalla de Ajustes está abierta (cuentas parte 3): P3 (Ajustes) o P4 (Mis pases). El botón de Ajustes del Perfil la abre. */
 interface AjustesUiState {
-  pantalla: 'ajustes' | 'pases' | null
+  pantalla: 'ajustes' | 'pases' | 'ubicacion' | null
   editandoPerfil: boolean
-  abrir: (pantalla?: 'ajustes' | 'pases') => void
+  abrir: (pantalla?: 'ajustes' | 'pases' | 'ubicacion') => void
   cerrar: () => void
   editarPerfil: (abierto: boolean) => void
 }

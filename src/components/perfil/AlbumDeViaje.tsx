@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useFotosSinUbicacion } from '../../lib/fotosSinUbicacion'
+import { reclamarConFotos, useReclamarStore } from '../../lib/reclamar'
+import { useRouteStore } from '../../store/useRouteStore'
 import { avisarFallo } from '../../lib/avisoDeFallo'
 import { ImagenConFundido } from '../ui/ImagenConFundido'
 import { borrarFoto, limiteDeFotos, urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
@@ -19,6 +22,17 @@ export function ordenDelAlbum(fotos: FotoViaje[]): FotoViaje[] {
   return [...fotos].sort((a, b) => a.dayNumber - b.dayNumber || a.createdAt.localeCompare(b.createdAt))
 }
 
+/** (V113w) El iconito de «hecha sin ubicación»: el pin tachado, en un círculo azul noche con el trazo dorado. */
+function IconoSinUbicacion() {
+  return (
+    <span aria-hidden="true" className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full" style={{ background: 'var(--azul-noche)', boxShadow: '0 0 0 1.5px rgba(255,253,248,.9)' }}>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F3D88F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 21s-7-6.2-7-11.2A7 7 0 0 1 19 9.8C19 14.8 12 21 12 21zM12 7.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM4 4l16 16" />
+      </svg>
+    </span>
+  )
+}
+
 /** La cuadrícula del álbum: todas las fotos juntas, sin títulos ni agrupar; tocar una la abre en grande y «Eliminar» la quita de verdad (con confirmación de una línea). */
 export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoViaje[]; conMargen?: boolean }) {
   const [confirmando, setConfirmando] = useState<string | null>(null)
@@ -26,6 +40,23 @@ export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoVia
   const [quitadas, setQuitadas] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [grande, setGrande] = useState<FotoViaje | null>(null)
+  // (V113w) Las hechas sin ubicación llevan un iconito y, al abrirlas, [Subir desde mi galería].
+  const sinUbicacion = useFotosSinUbicacion(fotos)
+  const rutaId = useRouteStore((st) => st.route?.id ?? null)
+  const entrada = useRef<HTMLInputElement>(null)
+  const laQueSeCambia = useRef<FotoViaje | null>(null)
+
+  // La foto que se sube se comprueba (por si gana algo) y, si vale, ocupa el sitio de la que no tenía ubicación (mismo día y parada).
+  async function cambiarPorLaDeLaGaleria(archivo: File) {
+    const vieja = laQueSeCambia.current
+    laQueSeCambia.current = null
+    if (!vieja) return
+    const antes = useReclamarStore.getState().noValen.length
+    await reclamarConFotos(rutaId ?? vieja.tripId, [archivo])
+    if (useReclamarStore.getState().noValen.length > antes) return
+    const motivo = await borrarFoto(vieja)
+    if (motivo) avisarFallo(motivo)
+  }
 
   async function eliminar(foto: FotoViaje) {
     setError(null)
@@ -48,7 +79,7 @@ export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoVia
         <ul className={`grid grid-cols-3 gap-1.5 ${conMargen ? 'mt-4' : ''}`} data-cuadricula-album>
           {ordenDelAlbum(fotos).filter((f) => !quitadas.includes(f.id)).map((foto) => (
             <li key={foto.id} className="relative overflow-hidden rounded-xl bg-bg-hover">
-              {urlParaMostrar(foto) ? <div onClick={() => setGrande(foto)} role="img" aria-label={foto.stopName ?? 'Foto del viaje'} className="relative aspect-square w-full cursor-zoom-in"><ImagenConFundido src={urlParaMostrar(foto)} loading="lazy" fondo="transparent" /></div> : <div className="aspect-square w-full" />}
+              {urlParaMostrar(foto) ? <div onClick={() => setGrande(foto)} role="img" aria-label={foto.stopName ?? 'Foto del viaje'} className="relative aspect-square w-full cursor-zoom-in"><ImagenConFundido src={urlParaMostrar(foto)} loading="lazy" fondo="transparent" />{sinUbicacion.has(foto.id) && <span data-foto-sin-ubicacion className="absolute right-1 top-1"><IconoSinUbicacion /></span>}</div> : <div className="aspect-square w-full" />}
               {confirmando === foto.id ? (
                 <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-bg-card/95 px-2 py-1.5 text-[11.5px] leading-tight text-text">
                   <span>¿Quitamos esta foto?</span>
@@ -70,7 +101,34 @@ export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoVia
           ))}
         </ul>
       )}
-      <FotoEnGrande foto={grande} onCerrar={() => setGrande(null)} />
+      {fotos.some((f) => sinUbicacion.has(f.id)) && (
+        <p data-leyenda-sin-ubicacion className="mt-3 flex items-center gap-2 text-[12.5px] text-text-soft">
+          <IconoSinUbicacion />
+          Hecha sin ubicación
+        </p>
+      )}
+      <input
+        ref={entrada}
+        type="file"
+        accept="image/*"
+        hidden
+        data-subir-sin-ubicacion
+        onChange={(e) => {
+          const a = e.target.files?.[0]
+          e.target.value = ''
+          if (a) void cambiarPorLaDeLaGaleria(a)
+        }}
+      />
+      <FotoEnGrande
+        foto={grande}
+        onCerrar={() => setGrande(null)}
+        sinUbicacion={grande ? sinUbicacion.has(grande.id) : false}
+        onSubirDesdeLaGaleria={() => {
+          laQueSeCambia.current = grande
+          setGrande(null)
+          entrada.current?.click()
+        }}
+      />
     </>
   )
 }

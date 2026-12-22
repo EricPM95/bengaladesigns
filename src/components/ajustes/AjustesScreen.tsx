@@ -21,6 +21,7 @@ import { useCuenta } from '../cuenta/useCuenta'
 import { Icono } from '../ui/Icono'
 import type { NombreIcono } from '../../lib/iconos'
 import { MisPases } from './MisPases'
+import { UbicacionAjustes } from './UbicacionAjustes'
 import listaAjustes from '../../../data/pase/lista_ajustes.json'
 import { TextoConPase } from '../cuenta/TextoConPase'
 import { HojaMonedaViajero } from '../moneda/HojaMonedaViajero'
@@ -173,6 +174,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
     if (e) setErrorBorrar(e)
   }
   if (pantalla === 'pases') return <MisPases onVolver={() => abrir('ajustes')} />
+  if (pantalla === 'ubicacion') return <UbicacionAjustes onVolver={() => abrir('ajustes')} />
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Ajustes" data-ajustes-pantalla className="fixed inset-0 z-[76] flex flex-col bg-marmol text-text">
@@ -194,6 +196,7 @@ export function AjustesScreen({ onVolver, emailInicial, proveedorInicial, pasesI
           <Fila icono="pase" titulo="Mis pases" sub={textoDeMisPases(pases)} chevron onClick={() => abrir('pases')} datos="mis-pases" />
         </Grupo>
         <Grupo titulo="La app">
+          <Fila icono="ubicacion" titulo="Ubicación" sub="Para ganar recompensas con tus fotos y tus Vistos" chevron onClick={() => abrir('ubicacion')} datos="ubicacion" />
           <Fila
             icono="altavoz"
             titulo="Sonido de los momentos"

@@ -2,6 +2,7 @@ import { getTodayTripStatus } from '../../lib/todayMode'
 import { usePagoActivoEnHoy } from '../../lib/pago'
 import { useRouteStore } from '../../store/useRouteStore'
 import { BotonCamaraViaje } from './hoy/CamaraViaje'
+import { AvisoUbicacionDeHoy } from './hoy/AvisoUbicacionDeHoy'
 
 /**
  * (V5, 4b) LA CÁMARA DE VIAJE EN TODAS LAS PANTALLAS DEL VIAJE (Ruta, Días, Explorar, Reservas y HOY): el mismo botón, en el mismo sitio y con lo mismo que hace en HOY, antes, durante y después del viaje.
@@ -14,5 +15,11 @@ export function CamaraDeViajeGlobal() {
   if (!route) return null
   const estado = getTodayTripStatus(route, simulada ?? undefined)
   const day = estado?.phase === 'during' ? estado.context.day : null
-  return <BotonCamaraViaje route={route} fase={estado?.phase ?? null} conAcceso={conAcceso} day={day} />
+  return (
+    <>
+      <BotonCamaraViaje route={route} fase={estado?.phase ?? null} conAcceso={conAcceso} day={day} />
+      {/* (V113w) Al abrir HOY durante el viaje, con pase o día de prueba y sin permiso de ubicación. */}
+      <AvisoUbicacionDeHoy viaje={route.id} dia={day?.dayNumber ?? 1} duranteElViaje={estado?.phase === 'during'} conAcceso={conAcceso} />
+    </>
+  )
 }

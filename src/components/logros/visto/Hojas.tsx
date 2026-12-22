@@ -20,6 +20,7 @@ import { HojaV2 } from '../../route/hoy/v2/HojasV2'
 import { SitioDeLaTira } from '../../route/hoy/v2/HojaDeAyer'
 import { diaYNumero } from '../../../lib/diaDePrueba'
 import type { Route, Stop } from '../../../lib/types'
+import { ponerAvisosDeUbicacionApagados } from '../../../lib/avisosDeUbicacion'
 
 /**
  * LAS PANTALLAS DEL VISTO Y LAS FOTOS (Tanda 8b), dibujadas como en «Visto Fotos» y «Ayudas» (docs/diseno/proyecto/Piezas/). Solo pintan: lo que hacen lo decide `VistoFlujo.tsx`.
@@ -129,11 +130,74 @@ function TarjetaRecuerdo({ hoja, acciones }: { hoja: Hoja; acciones: AccionesDeH
   )
 }
 
+/**
+ * (V113w, Design «La ubicación y las recompensas» 1, 2 y 5) La hoja que pide la ubicación para COLECCIONAR recompensas: la de HOY (sin casilla) y la del [Visto] sin ubicación (con «No volver a preguntar» y «¿No estás aquí? Desmarcar visto»).
+ * Sin [Hacer foto]. Mismo aspecto que el resto de hojas (mármol, círculo, botón dorado único). La casilla apaga TODOS los avisos de ubicación (se vuelven a encender en Ajustes › Ubicación).
+ */
+export function HojaDeUbicacion({ etiqueta, titulo, subtitulo, error, pidiendo, onActivar, textoActivar = 'Activar ubicación', onCerrar, conCasilla = false, onDesmarcar, datos }: { etiqueta: string; titulo: string; subtitulo: string; error: string | null; pidiendo: boolean; onActivar: () => void; textoActivar?: string; onCerrar: () => void; conCasilla?: boolean; onDesmarcar?: () => void; datos: string }) {
+  const [noVolver, setNoVolver] = useState(false)
+  const cerrar = () => {
+    if (noVolver) ponerAvisosDeUbicacionApagados(true)
+    onCerrar()
+  }
+  return (
+    <Capa onCerrar={cerrar} etiqueta={titulo}>
+      <div data-visto={datos} data-ubicacion-hoja="1" className="relative flex flex-col gap-3 overflow-hidden rounded-t-[32px] hoja-marmol px-[18px] pb-8 pt-3" style={{ background: '#FFFDF8', color: TINTA, boxShadow: '0 -12px 34px -18px rgba(0,0,0,.5)' }}>
+        <TiradorDeHoja oscura />
+        <div className="flex justify-between">
+          <CirculoMarmol lado={46}>
+            <Trazo d={TRAZO.loc} tam={21} grosor={1.6} />
+          </CirculoMarmol>
+          <Cruz onCerrar={cerrar} />
+        </div>
+        <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#B58A2E' }}>{etiqueta}</span>
+        <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(26), textWrap: 'balance' as never }}>{titulo}</span>
+        <span data-ubicacion-sub style={{ font: "400 14px/1.45 'Geist'", color: error ? ROJO : 'rgba(28,34,48,.68)', textWrap: 'pretty' as never }}>{error ?? subtitulo}</span>
+        <button type="button" onClick={onActivar} disabled={pidiendo} data-ubicacion-activar className="mt-2 flex items-center justify-center gap-2 disabled:opacity-60" style={{ ...BOTON_ORO, height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' }}>
+          <Trazo d={TRAZO.loc} tam={17} grosor={2} />
+          {pidiendo ? 'Buscando…' : textoActivar}
+        </button>
+        <button type="button" onClick={cerrar} data-ubicacion-ahora-no className="min-h-11 self-center px-3" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.6)', background: 'none', border: 'none' }}>
+          Ahora no
+        </button>
+        {conCasilla && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-center" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.72)' }}>
+            <input type="checkbox" checked={noVolver} onChange={(e) => setNoVolver(e.target.checked)} data-ubicacion-no-volver className="h-5 w-5" style={{ accentColor: '#1C2230' }} />
+            No volver a preguntar
+          </label>
+        )}
+        {onDesmarcar && (
+          <button type="button" onClick={onDesmarcar} className="min-h-11 self-center px-3 underline underline-offset-[3px]" style={{ font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)', background: 'none', border: 'none' }}>
+            ¿No estás aquí? Desmarcar visto
+          </button>
+        )}
+      </div>
+    </Capa>
+  )
+}
+
 /** V2, V3, V4, V5 y «Guarda un recuerdo»: la hoja que sale tras el aviso de 5 segundos. */
 export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: AccionesDeHoja }) {
   const { tipo } = hoja
   if (tipo === 'recuerdo') return <TarjetaRecuerdo hoja={hoja} acciones={acciones} />
   const nombre = displayStopName(hoja.parada.nombre)
+  // (V113w) [Visto] sin ubicación: «Activa tu ubicación para ganar tu gema» (o «…tus recompensas»), sin [Hacer foto].
+  if (tipo === 'sin_ubicacion') {
+    return (
+      <HojaDeUbicacion
+        datos="hoja-sin_ubicacion"
+        etiqueta={`${nombre.toUpperCase()} · VISTO`}
+        titulo={hoja.soloRecompensas ? 'Activa tu ubicación para ganar tus recompensas' : 'Activa tu ubicación para ganar tu gema'}
+        subtitulo={hoja.soloRecompensas ? 'Con tu ubicación en el destino, tus recompensas son tuyas.' : `Con tu ubicación sabemos que estás ${enSitio(nombre)}.`}
+        error={acciones.errorUbicacion}
+        pidiendo={acciones.pidiendoUbicacion}
+        onActivar={acciones.onActivarUbicacion}
+        onCerrar={acciones.onCerrar}
+        conCasilla
+        onDesmarcar={acciones.onDesmarcar}
+      />
+    )
+  }
   // (V74, 29) Sin rama «oculto»: el Emblema Oculto sale con su propia hoja (`HojaDelEmblema`, en VistoFlujo) y esta nunca la recibía.
   const caja: CSSProperties = { background: '#FFFDF8', color: TINTA }
   const sub = 'rgba(28,34,48,.68)'
@@ -150,17 +214,6 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
       <>
         <Boton icono={TRAZO.cam} texto="Hacer foto" onClick={acciones.onCamara} estilo={BTN_CAM} />
         <Boton icono={TRAZO.gal} texto="De la galería" onClick={acciones.onGaleria} estilo={BTN_GAL} />
-      </>
-    )
-  } else if (tipo === 'sin_ubicacion') {
-    titulo = hoja.soloRecompensas ? 'Activa tu ubicación para ganar tus recompensas' : 'Activa tu ubicación o haz una foto para ganar tu gema'
-    subtitulo = acciones.errorUbicacion ?? (hoja.soloRecompensas ? 'Con tu ubicación en el destino, tus recompensas son tuyas.' : `Con la foto de hoy ${enSitio(nombre)}, la gema es tuya.`)
-    icono = TRAZO.loc
-    iconoFondo = 'oklch(0.8 0.14 70 / .2)'
-    botones = (
-      <>
-        <Boton icono={TRAZO.loc} texto={acciones.pidiendoUbicacion ? 'Buscando…' : 'Activar ubicación'} onClick={acciones.onActivarUbicacion} estilo={BTN_CAM} disabled={acciones.pidiendoUbicacion} />
-        {!hoja.deLaCamara && <Boton icono={TRAZO.cam} texto="Hacer foto" onClick={acciones.onCamara} estilo={BTN_GAL} />}
       </>
     )
   } else if (tipo === 'lejos') {
@@ -192,7 +245,7 @@ export function HojaDelVisto({ hoja, acciones }: { hoja: Hoja; acciones: Accione
           </span>
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span data-titulo-de-hoja="1" style={{ ...tituloDeHoja(22), textWrap: 'balance' as never }}>{titulo}</span>
-            {subtitulo && <span style={{ font: "400 13px/1.45 'Geist'", color: acciones.errorUbicacion && tipo === 'sin_ubicacion' ? ROJO : sub, textWrap: 'pretty' as never }}>{subtitulo}</span>}
+            {subtitulo && <span style={{ font: "400 13px/1.45 'Geist'", color: sub, textWrap: 'pretty' as never }}>{subtitulo}</span>}
           </span>
         </div>
         {botones && <div className="grid grid-cols-2 gap-2">{botones}</div>}

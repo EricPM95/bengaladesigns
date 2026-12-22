@@ -7,7 +7,7 @@ import { borrarFoto, fotosDelSitio, listarFotos, type FotoViaje } from '../../..
 import { haversineMeters } from '../../../lib/distanceMock'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { displayStopName } from '../../../lib/format'
-import { diasQueQuedanParaReclamar, faseDeReclamo, fechaLarga, fechasDe } from '../../../lib/reclamar'
+import { diasQueQuedanParaReclamar, faseDeReclamo, fechasDe } from '../../../lib/reclamar'
 import { abrirPase } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, idDeFotoSubida, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, subirYComprobar, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto, type ResultadoDeLaSubida } from '../../../lib/camaraViaje'
@@ -18,7 +18,9 @@ import { accesoLibreSabido } from '../../../lib/paseEstado'
 import { useVistoStore } from '../../logros/visto/vistoStore'
 import { CamaraApp } from '../../logros/visto/CamaraApp'
 import { abrirGaleriaDeReclamo } from '../../logros/reclamar/Reclamar'
-import { EstilosDelVisto, HojaDelVisto } from '../../logros/visto/Hojas'
+import { EstilosDelVisto } from '../../logros/visto/Hojas'
+import { avisosDeUbicacionApagados, ponerAvisosDeUbicacionApagados, useUbicacionActivada } from '../../../lib/avisosDeUbicacion'
+import { CuadradoFecha } from '../../ui/CuadradoFecha'
 import { AvisoArriba } from '../../ui/AvisoArriba'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
@@ -43,7 +45,6 @@ const SERIF = "'Instrument Serif',serif"
 const MONO = "'Geist Mono',monospace"
 const DEGRADADO_ORO = DORADO
 const CAMARA = 'M4 8h3l2-3h6l2 3h3v11H4zM12 11a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'
-const CALENDARIO = 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'
 
 function Trazo({ d, tam, color = 'currentColor', grosor = 1.9 }: { d: string; tam: number; color?: string; grosor?: number }) {
   return (
@@ -101,6 +102,154 @@ function CajaDeLaCamara({ titulo, children }: { titulo: string; children: ReactN
   )
 }
 
+const VERDE_UBICACION = 'linear-gradient(135deg,#5A9A6E,#2F6E48)'
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const SEMANA_CORTA = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
+const PIN = 'M12 21s-7-6.2-7-11.2A7 7 0 0 1 19 9.8C19 14.8 12 21 12 21zM12 7.5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z'
+
+/** (V113w, Design «Tu cámara de viaje» A, B y C) «SE ACTIVA EL 24 DE DICIEMBRE · Cuando empiece tu viaje» con el cuadrado de la fecha de toda la app (solo ANTES del viaje). */
+function TarjetaDeLaFecha({ inicio }: { inicio: string | null }) {
+  const f = inicio ? new Date(`${inicio}T12:00:00Z`) : null
+  return (
+    <div data-camara-viaje="fechas" className="flex items-center gap-3" style={{ padding: 12, borderRadius: 22, background: '#FFFDF8', boxShadow: '0 8px 20px -14px rgba(60,40,10,.45), 0 0 0 1px rgba(181,138,46,.18)' }}>
+      {f && <CuadradoFecha semana={SEMANA_CORTA[f.getUTCDay()]} numero={f.getUTCDate()} datos={{ 'data-fecha-camara': '1' }} />}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span style={{ font: `600 10px ${MONO}`, letterSpacing: '.14em', color: '#B58A2E' }}>{f ? `SE ACTIVA EL ${f.getUTCDate()} DE ${MESES_LARGOS[f.getUTCMonth()].toUpperCase()}` : 'SE ACTIVA CUANDO EMPIECE'}</span>
+        <span style={{ font: `400 21px/1.15 ${SERIF}` }}>Cuando empiece tu viaje</span>
+      </span>
+    </div>
+  )
+}
+
+/**
+ * (V113w, Design «Tu cámara de viaje» A, B y C) Antes del viaje y la primera vez durante él: dos tarjetas. «Tus recuerdos» (con o sin ubicación; sin pase, la línea «Sin pase, una foto por sitio.») y «Tus recompensas»
+ * (sin pase: candado y el nombre del pase en dorado, que lleva al pase; con pase, sin candado). Debajo, [Activar ubicación] (verde, solo activa la ubicación: NO abre la cámara) o «✓ Ubicación activada».
+ */
+function CuerpoNuevo({ conAcceso, pase, ubic, onVerPase }: { conAcceso: boolean; pase: string; ubic: ReturnType<typeof useUbicacionActivada>; onVerPase: () => void }) {
+  return (
+    <>
+      <div data-camara-viaje="recuerdos" className="flex items-start gap-3" style={{ padding: 14, borderRadius: 24, background: '#FFFDF8', boxShadow: '0 8px 20px -14px rgba(60,40,10,.45), 0 0 0 1px rgba(181,138,46,.18)' }}>
+        <span aria-hidden="true" className="flex flex-none items-center justify-center" style={{ width: 46, height: 46, borderRadius: 14, background: 'linear-gradient(135deg,#F6E7BE,#E2C887)', border: '1px solid #C9A04A' }}>
+          <Trazo d={CAMARA} tam={21} color="#3B2A0C" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span style={{ font: `400 22px/1.1 ${SERIF}` }}>Tus recuerdos</span>
+          <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>Haz fotos en cada parada y se guardan en tu álbum, día a día. Con o sin ubicación.</span>
+          {!conAcceso && <span data-camara-viaje="sin-pase-una-foto" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sin pase, una foto por sitio.</span>}
+        </span>
+      </div>
+      <div data-camara-viaje="recompensas" className="relative flex flex-col gap-3" style={{ padding: 14, borderRadius: 24, background: 'linear-gradient(160deg,#FFFDF8,#FBF0D8)', border: '1.5px solid #D9BC7C' }}>
+        {!conAcceso && (
+          <button type="button" onClick={onVerPase} aria-label={`Ver el ${pase}`} data-camara-viaje="candado" className="absolute border-0 bg-transparent p-0" style={{ top: -8, right: -4 }}>
+            <CandadoRedondo diametro={26} />
+          </button>
+        )}
+        <div className="flex items-start gap-3">
+          <span aria-hidden="true" className="flex flex-none flex-col items-center gap-1" style={{ width: 46 }}>
+            <svg width="26" height="26" viewBox="0 0 40 40">
+              <defs>
+                <linearGradient id="camara-gema-n" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#F7B6C8" />
+                  <stop offset=".5" stopColor="#C2325A" />
+                  <stop offset="1" stopColor="#6E1430" />
+                </linearGradient>
+              </defs>
+              <path d="M12 6h16l8 10-16 19L4 16z" fill="url(#camara-gema-n)" />
+              <path d="M4 16h32M12 6l4 10 4 19 4-19 4-10M16 16l4-10 4 10" fill="none" stroke="rgba(255,255,255,.55)" strokeWidth="1" />
+            </svg>
+            <svg width="24" height="24" viewBox="0 0 40 40">
+              <circle cx="20" cy="20" r="17" fill="#D2B67A" />
+              <circle cx="20" cy="20" r="13" fill="none" stroke="#FFF4D6" strokeWidth="1.2" opacity=".8" />
+              <text x="20" y="26.5" textAnchor="middle" fontFamily="Instrument Serif,serif" fontSize="19" fill="#4A3510">?</text>
+            </svg>
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <span style={{ font: `400 22px/1.1 ${SERIF}` }}>Tus recompensas</span>
+            <span data-camara-viaje="texto-recompensas" style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>
+              {conAcceso ? (
+                'Con la ubicación activada, tus fotos ganan gemas y emblemas ocultos.'
+              ) : (
+                <>
+                  Con el{' '}
+                  <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" className="border-0 bg-transparent p-0" style={{ font: "700 14px 'Geist'", color: '#B58A2E' }}>
+                    {pase}
+                  </button>{' '}
+                  y la ubicación activada, tus fotos ganan gemas y emblemas ocultos.
+                </>
+              )}
+            </span>
+            <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>¿Pasaste por un sitio sin foto? Súbela después desde la galería de tu móvil.</span>
+          </span>
+        </div>
+        <div style={{ borderTop: '1px solid rgba(181,138,46,.28)' }} className="flex flex-col gap-2.5 pt-3">
+          {ubic.activada ? (
+            <span data-camara-viaje="ubicacion-activada" className="flex items-center gap-2" style={{ font: "700 14px 'Geist'", color: '#2F6E48' }}>
+              <Trazo d="M5 12.5l4.5 4.5L19 7.5" tam={16} grosor={2.4} />
+              Ubicación activada
+            </span>
+          ) : (
+            <>
+              <span style={{ font: "700 13.5px/1.3 'Geist'", color: '#6E5018' }}>Para ganar recompensas, necesitamos tu ubicación</span>
+              <button type="button" onClick={() => void ubic.pedir()} disabled={ubic.pidiendo} data-camara-viaje="activar-ubicacion" className="flex items-center justify-center gap-2 disabled:opacity-60" style={{ height: 48, borderRadius: 14, border: 'none', background: VERDE_UBICACION, color: '#fff', font: "700 15px 'Geist'", cursor: 'pointer', boxShadow: '0 10px 20px -14px rgba(30,90,60,.8)' }}>
+                <Trazo d={PIN} tam={17} color="#fff" grosor={2} />
+                {ubic.pidiendo ? 'Buscando…' : 'Activar ubicación'}
+              </button>
+              {ubic.error && <span data-camara-viaje="error-ubicacion" style={{ font: "400 12.5px/1.35 'Geist'", color: 'rgb(var(--accent-red))' }}>{ubic.error}</span>}
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/**
+ * (V113w, Design «La ubicación y las recompensas» 3) La foto de la cámara hecha con la ubicación apagada: «Foto guardada en tu álbum · Activa tu ubicación para que tus fotos ganen recompensas» [Activar] · casilla «No volver a preguntar» · ×.
+ * Sale en cada foto hasta que se marque la casilla. La casilla se guarda al cerrar (× o se va sola a los 12 s) y apaga todos los avisos de ubicación (Ajustes › Ubicación los vuelve a encender).
+ */
+function AvisoDeFotoSinUbicacion({ url, error, pidiendo, onActivar, onCerrar }: { url: string; error: string | null; pidiendo: boolean; onActivar: () => void; onCerrar: () => void }) {
+  const [noVolver, setNoVolver] = useState(false)
+  const cierre = useRef<() => void>(() => undefined)
+  cierre.current = () => {
+    if (noVolver) ponerAvisosDeUbicacionApagados(true)
+    onCerrar()
+  }
+  useEffect(() => {
+    const t = window.setTimeout(() => cierre.current(), 12000)
+    return () => window.clearTimeout(t)
+  }, [])
+  return createPortal(
+    <AvisoArriba z={86} onIrse={() => cierre.current()} datos={{ 'data-camara-viaje': 'sin-ubicacion' }} estilo={{ flexDirection: 'column', alignItems: 'stretch', gap: 8, borderRadius: 22, padding: 12 }}>
+      <span className="flex items-start gap-2.5">
+        <span className="block flex-none overflow-hidden" style={{ width: 44, height: 44, borderRadius: 12, border: '1.5px solid rgba(181,138,46,.5)', background: '#3E2E2A' }}>
+          <img src={url} alt="" className="h-full w-full object-cover" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <b className="flex items-center gap-1.5" style={{ font: "700 13.5px/1.25 'Geist'" }}>
+            <Trazo d="M5 12.5l4.5 4.5L19 7.5" tam={13} grosor={2.6} color="#2F6E48" />
+            Foto guardada en tu álbum
+          </b>
+          <span data-camara-viaje="sin-ubicacion-texto" style={{ font: "400 12.5px/1.35 'Geist'", color: error ? 'rgb(var(--accent-red))' : 'rgba(28,34,48,.68)' }}>{error ?? 'Activa tu ubicación para que tus fotos ganen recompensas'}</span>
+        </span>
+        <button type="button" onClick={() => cierre.current()} aria-label="Cerrar" data-camara-viaje="sin-ubicacion-cerrar" className="zona-toque flex-none border-0 bg-transparent" style={{ padding: 4, color: 'var(--azul-noche)', font: "500 18px 'Geist'", lineHeight: 1 }}>
+          ×
+        </button>
+      </span>
+      <span className="flex items-center justify-between gap-2">
+        <label className="flex min-h-9 cursor-pointer items-center gap-2" style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.72)' }}>
+          <input type="checkbox" checked={noVolver} onChange={(e) => setNoVolver(e.target.checked)} data-camara-viaje="sin-ubicacion-no-volver" className="h-[18px] w-[18px]" style={{ accentColor: '#1C2230' }} />
+          No volver a preguntar
+        </label>
+        <button type="button" onClick={onActivar} disabled={pidiendo} data-camara-viaje="sin-ubicacion-activar" className="flex items-center gap-1.5 disabled:opacity-60" style={{ ...BOTON_ORO, height: 36, padding: '0 14px', borderRadius: 12, font: "700 13px 'Geist'", border: 'none', cursor: 'pointer' }}>
+          <Trazo d={PIN} tam={14} grosor={2} />
+          {pidiendo ? 'Buscando…' : 'Activar'}
+        </button>
+      </span>
+    </AvisoArriba>,
+    document.body,
+  )
+}
+
 /**
  * La hoja de abajo «Tu cámara de viaje» (V103i): antes del viaje (cuándo se activa + [Entendido]), la primera vez durante el viaje ([Abrir cámara]) y después, en los 30 días para reclamar (cuántos quedan + [Subir de la galería]).
  * Sin pase, la línea con candado (lleva a la página del pase); con el cobro apagado, «Con tu acceso completo, sin límite». El día de prueba no se menciona.
@@ -110,6 +259,7 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
   const BOTON = { ...BOTON_ORO, height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' } as const
   const PASTILLA = { padding: '13px 14px', borderRadius: 18, background: '#F3E6C8', font: "600 14.5px/1.35 'Geist'" } as const
   const despues = modo === 'despues'
+  const ubic = useUbicacionActivada()
   return createPortal(
     <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-modal="true" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
@@ -121,7 +271,9 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
           <span data-titulo-de-hoja="1" style={tituloDeHoja(30)}>Tu cámara de viaje</span>
           <CruzDeHoja onCerrar={onCerrar} enLinea />
         </div>
-        <CajaDeLaCamara titulo={despues ? '¿Te falta algo?' : 'Cada foto suma.'}>
+        {!despues && <CuerpoNuevo conAcceso={conAcceso} pase={pase} ubic={ubic} onVerPase={onVerPase} />}
+        {despues && (
+        <CajaDeLaCamara titulo='¿Te falta algo?'>
           {despues ? (
             <span data-camara-viaje="texto" style={{ font: "500 16px/1.4 'Geist'", color: '#3A3F4A' }}>
               Sube tus fotos del viaje y reclámalo.
@@ -137,35 +289,31 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
             </span>
           )}
         </CajaDeLaCamara>
-        {!conAcceso ? (
+        )}
+        {despues && !conAcceso ? (
           <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" data-linea-pase="camara" className="flex w-full items-center gap-3 text-left" style={{ padding: '13px 14px', borderRadius: 20, background: AZUL_PASE, boxShadow: SOMBRA_PASE, font: "400 14px/1.45 'Geist'", color: 'rgba(251,243,226,.88)', cursor: 'pointer', border: 'none' }}>
             <CandadoRedondo diametro={30} />
             <span className="min-w-0 flex-1">
               Sin pase, una foto por sitio y solo para tu álbum. Las recompensas, con el <b style={{ color: '#F3D88F', fontWeight: 700 }}>{pase}</b>.
             </span>
           </button>
-        ) : accesoLibreSabido() ? (
+        ) : despues && accesoLibreSabido() ? (
           // (V103c) Cobro apagado: sin nombre de pase (nadie lo ha comprado).
           <span data-camara-viaje="pase" style={{ font: "500 14px/1.45 'Geist'", color: '#3A3F4A', paddingInline: 4 }}>
             Con tu <b style={{ color: '#8E6820' }}>acceso completo</b>, sin límite
           </span>
         ) : null}
-        {modo === 'antes' && (
-          <div data-camara-viaje="fechas" className="flex items-center gap-2.5" style={PASTILLA}>
-            <Trazo d={CALENDARIO} tam={18} color="#6E5018" grosor={1.9} />
-            <span>{inicio ? `Se activa el ${fechaLarga(inicio)}, cuando empiece tu viaje` : 'Se activa cuando empiece tu viaje'}</span>
-          </div>
-        )}
+        {modo === 'antes' && <TarjetaDeLaFecha inicio={inicio} />}
         {despues && quedan !== null && (
           <div data-camara-viaje="quedan" className="flex items-center gap-2.5" style={PASTILLA}>
             <Trazo d={RELOJ} tam={18} color="#6E5018" grosor={1.9} />
             <span>{quedan === 1 ? 'Te queda 1 día' : `Te quedan ${quedan} días`}</span>
           </div>
         )}
+        {/* (V113w) La primera vez durante el viaje, [Entendido] abre la cámara: si antes activó la ubicación, sus fotos la llevan; si no, se guardan sin ella. */}
         {modo === 'primera_vez' && (
-          <button type="button" onClick={onAbrir} data-camara-viaje="abrir" className="flex items-center justify-center gap-2" style={BOTON}>
-            <Trazo d={CAMARA} tam={19} color="#4A3510" grosor={2} />
-            Abrir cámara
+          <button type="button" onClick={onAbrir} data-camara-viaje="abrir" className="flex items-center justify-center" style={BOTON}>
+            Entendido
           </button>
         )}
         {modo === 'antes' && (
@@ -500,7 +648,7 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
       if (ped.stopId) useVistoStore.getState().marcarConFoto(ped.stopId)
       else void anotarFotoDeLaParada(dondeLaFoto)
     }
-    if (!ubicacionDeLaFoto) setSinUbicacion({ tripId, nombre: ped.nombre ?? null, sitio: ped.sitio ?? null, libre: !ped.sitio, stopId: ped.stopId ?? null, error: null, pidiendo: false })
+    if (!ubicacionDeLaFoto && !avisosDeUbicacionApagados()) setSinUbicacion({ tripId, nombre: ped.nombre ?? null, sitio: ped.sitio ?? null, libre: !ped.sitio, stopId: ped.stopId ?? null, error: null, pidiendo: false })
     if (r.valida !== false && r.nuevos?.length) return setResultado({ tipo: 'logro', respuesta: r })
     if ((await esperarAlAlbum(subida)) === 'fallo') return
     setResultado({ tipo: 'recuerdo', mensaje: r.valida === false ? (r.mensaje ?? null) : null })
@@ -650,13 +798,19 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
       )}
       {fotoFallida && <AvisoDeFotoFallida foto={fotoFallida.foto} trabajando={fotoFallida.trabajando} onReintentar={() => void reintentarFoto()} onCerrar={() => setFotoFallida(null)} />}
       {sinUbicacion && resultado?.tipo !== 'logro' && (
-        <HojaDelVisto
-          hoja={{ tipo: 'sin_ubicacion', soloRecompensas: true, deLaCamara: true, parada: { tripId: sinUbicacion.tripId, dayId: day?.id ?? '', dayNumber: day?.dayNumber ?? 1, stopId: sinUbicacion.stopId ?? '', nombre: sinUbicacion.nombre ?? '' }, nombreSitio: sinUbicacion.nombre ?? '' }}
-          acciones={{ onCamara: () => setSinUbicacion(null), onGaleria: () => setSinUbicacion(null), onActivarUbicacion: () => void activarUbicacionDeLaFoto(), onDesmarcar: () => setSinUbicacion(null), onCerrar: () => setSinUbicacion(null), errorUbicacion: sinUbicacion.error, pidiendoUbicacion: sinUbicacion.pidiendo }}
+        <AvisoDeFotoSinUbicacion
+          url={fotoHecha?.url ?? ''}
+          error={sinUbicacion.error}
+          pidiendo={sinUbicacion.pidiendo}
+          onActivar={() => void activarUbicacionDeLaFoto()}
+          onCerrar={() => {
+            setSinUbicacion(null)
+            setResultado(null)
+          }}
         />
       )}
       {resultado?.tipo === 'logro' && <PantallaAlgo onDescubrir={descubrir} />}
-      {resultado && resultado.tipo !== 'logro' && fotoHecha && (
+      {resultado && resultado.tipo !== 'logro' && fotoHecha && !sinUbicacion && (
         <AvisoDeFoto
           foto={fotoHecha}
           sinRed={resultado.tipo === 'sin_conexion'}

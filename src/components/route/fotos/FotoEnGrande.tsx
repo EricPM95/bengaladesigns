@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom'
 import type { FotoViaje } from '../../../lib/fotosViaje'
 import { Icono } from '../../ui/Icono'
 import { BotonGuardarEnGaleria } from './BotonGuardarEnGaleria'
+import { BOTON_ORO } from '../../ui/botonesOro'
 
 /**
  * Una foto del viaje en grande (Tanda 6z6): la grande («foto.url») solo se descarga aquí, al abrirla; las listas enseñan la copia pequeña. Un toque (o Escape) la cierra.
  * (V103i, Design «TUS RECUERDOS · LA FOTO EN GRANDE») Con `onBorrar` («Tus recuerdos») lleva una papelera al lado de la cruz; al tocarla, la pregunta de la app («¿Borrar esta foto?» [Cancelar] [Borrar]).
  */
-export function FotoEnGrande({ foto, onCerrar, onBorrar }: { foto: FotoViaje | null; onCerrar: () => void; onBorrar?: (foto: FotoViaje) => void }) {
+export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, onSubirDesdeLaGaleria }: { foto: FotoViaje | null; onCerrar: () => void; onBorrar?: (foto: FotoViaje) => void; /** (V113w) La foto se hizo sin ubicación: se explica y se ofrece [Subir desde mi galería]. */ sinUbicacion?: boolean; onSubirDesdeLaGaleria?: () => void }) {
   const [preguntando, setPreguntando] = useState<string | null>(null)
   useEffect(() => {
     if (!foto) return
@@ -23,9 +24,19 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar }: { foto: FotoViaje | n
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-[#1C2230]/90 p-3" role="dialog" aria-modal="true" aria-label="Foto en grande" onClick={onCerrar}>
       <img src={foto.url} alt={foto.stopName ?? 'Foto del viaje'} className="max-h-full max-w-full rounded-xl object-contain" />
       {/* (HOY2b 7) Guardarla en la galería del móvil, a su calidad original. */}
-      <div className="absolute inset-x-0 bottom-5 flex justify-center" onClick={(e) => e.stopPropagation()}>
-        <BotonGuardarEnGaleria foto={foto.url} className="bg-[#1C2230]/70" />
-      </div>
+      {sinUbicacion && onSubirDesdeLaGaleria ? (
+        <div data-foto-sin-ubicacion-hoja className="hoja-marmol absolute inset-x-0 bottom-0 mx-auto flex w-full max-w-[520px] flex-col gap-2 px-[18px] pb-7 pt-5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', color: '#1C2230' }} onClick={(e) => e.stopPropagation()}>
+          <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>Foto sin ubicación</span>
+          <span style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.68)' }}>Esta foto se hizo sin ubicación y no podemos saber dónde estabas. Si la hiciste también con la cámara de tu móvil, súbela y lo comprobamos.</span>
+          <button type="button" onClick={onSubirDesdeLaGaleria} data-subir-desde-galeria className="mt-2 flex items-center justify-center" style={{ ...BOTON_ORO, height: 54, borderRadius: 16, font: "700 16px 'Geist'", border: 'none', cursor: 'pointer' }}>
+            Subir desde mi galería
+          </button>
+        </div>
+      ) : (
+        <div className="absolute inset-x-0 bottom-5 flex justify-center" onClick={(e) => e.stopPropagation()}>
+          <BotonGuardarEnGaleria foto={foto.url} className="bg-[#1C2230]/70" />
+        </div>
+      )}
       <div className="absolute right-4 top-4 flex gap-2.5" onClick={(e) => e.stopPropagation()}>
         {onBorrar && (
           <button type="button" onClick={() => setPreguntando(foto.id)} aria-label="Borrar foto" data-foto-borrar className="zona-toque flex h-10 w-10 items-center justify-center rounded-full bg-[#FFFDF8]">

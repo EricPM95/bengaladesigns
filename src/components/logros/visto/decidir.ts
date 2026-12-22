@@ -29,6 +29,8 @@ export interface RespuestaParaDecidir {
   foto_dentro?: string | null
   /** (V113r) Hay exclusivos guardados sin demostrar que se está en el destino: un [Visto] sin ubicación pide «Activa tu ubicación para ganar tus recompensas». Lo pone quien llama (`hayExclusivosPorGanar`). */
   recompensas_por_ganar?: boolean
+  /** (V113w) No pedir la ubicación: o no hay pase ni día de prueba (sin pase no hay recompensas) o marcó «No volver a preguntar». Lo pone quien llama. */
+  no_pedir_ubicacion?: boolean
   nuevos?: { tipo: string; [otro: string]: unknown }[]
 }
 
@@ -61,7 +63,7 @@ export function hojaSegunRespuesta(r: RespuestaParaDecidir | null, nombreParada:
   if (r.motivo === 'lejos') return recuerdo
   if (r.cuenta === false) return recuerdo
   if (r.hay_emblema) return { ...base, tipo: 'oculto' }
-  if (r.ubic === 'sin' && (r.hay_pedazo || r.recompensas_por_ganar)) return { ...base, tipo: 'sin_ubicacion', ...(r.hay_pedazo ? {} : { soloRecompensas: true }) }
+  if (r.ubic === 'sin' && !r.no_pedir_ubicacion && (r.hay_pedazo || r.recompensas_por_ganar)) return { ...base, tipo: 'sin_ubicacion', ...(r.hay_pedazo ? {} : { soloRecompensas: true }) }
   // (V91 §5, Eric) Con una gema normal, SIN hoja: directo a las pantallas grandes (fuera la franja «Nueva gema»). La hoja de abajo solo sale si hay algo que hacer: emblema oculto («Haz la foto y descúbrelo»),
   // sin ubicación («Activa tu ubicación o haz una foto») o un imprescindible o maravilla que no da nada («Guarda un recuerdo»).
   if (r.nuevos?.some((m) => m.tipo === 'suma')) return null
