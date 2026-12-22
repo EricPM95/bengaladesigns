@@ -4,8 +4,8 @@
  *   - El cobro todavía no existe (va con las pantallas de las cuentas): con el cobro apagado, siempre sí.
  *   - Con el cobro encendido: con el pase de ese destino, o en su día de prueba.
  *   - UNA prueba de HOY por cuenta, PARA SIEMPRE (no una por destino). Si ya la usó, no hay más.
- *   - Qué día es la prueba: sin vuelo puesto, el día 1; si el día de llegada está libre antes de las 10:00 (tanda LL: «libre» es ahora la HORA ÚTIL —aterrizas + 45 + trayecto a la zona + 60—, así que solo el día entero F0 cumple), ese día; si no, el día siguiente; y si no hay
- *     ningún día libre antes de las 10:00 (por ejemplo, 2 días con llegada tarde), el día con más horas libres.
+ *   - Qué día es la prueba (V113j): sin vuelo puesto, el día 1; el día de llegada vale si queda libre como TARDE a las 15:00 (la hora útil, aterrizas + 45 + trayecto + 60, no pasa de las 15:00) Y esa tarde tiene 3 paradas o más, con al menos 1 imprescindible con emblema y 2 con gema (`tardeDelDiaUno`);
+ *     si no, el día siguiente entero; si no hay, el día con más horas libres. Si el regalo es esa tarde (motivo `tarde_del_dia_1`) no se hace la pregunta de las 12:00.
  *   - Cuándo se gasta: solo al USAR HOY de verdad, es decir, al tocar [Visto] o [Cómo llegar]. Abrirlo y cerrarlo no gasta nada. Si pone o cambia el vuelo antes de
  *     gastarla, el día de prueba se vuelve a calcular (mientras no se gasta no se guarda: se calcula cada vez).
  *   - La pregunta de las 12:00: si la primera vez que usa HOY en su día de prueba es a partir de las 12:00, se le pregunta una sola vez «Te queda medio día…» con
@@ -101,10 +101,33 @@ export function diasLibres(viaje, ajustes) {
 }
 
 /**
- * El día de prueba de un viaje.
+ * (V113j) ¿La TARDE del día de llegada vale como regalo? Cuenta las paradas del día 1 que empiezan cuando ya se puede (a partir de la hora útil de llegada): mínimo `tarde_min_paradas` (3),
+ * de ellas al menos `tarde_min_emblemas_imprescindibles` (1) imprescindible con emblema oculto (película) y al menos `tarde_min_gemas` (2) que dan gema. Por dentro o por fuera vale igual.
+ * Cada parada de `viaje.dias[0].paradas` trae `{ hora, emblema_imprescindible, gema }` (lo calcula `contextoDeViaje` con los datos de logros del destino: nada escrito para un destino).
+ * Así, al acabar ese día, su resumen tiene como mínimo 1 emblema y 2 gemas. Pura.
+ * @returns {{ cumple: boolean, paradas: number, emblemas: number, gemas: number }}
+ */
+export function tardeDelDiaUno(viaje, ajustes) {
+  const dia1 = [...(viaje.dias ?? [])].sort((a, b) => a.numero - b.numero)[0]
+  const desde = diasLibres(viaje, ajustes)[0]?.desde ?? 0
+  const lista = (dia1?.paradas ?? []).filter((p) => {
+    const h = aMinutos(p.hora)
+    return h == null ? true : h >= desde
+  })
+  const emblemas = lista.filter((p) => p.emblema_imprescindible).length
+  const gemas = lista.filter((p) => p.gema).length
+  const minParadas = ajustes.tarde_min_paradas ?? 3
+  const minEmblemas = ajustes.tarde_min_emblemas_imprescindibles ?? 1
+  const minGemas = ajustes.tarde_min_gemas ?? 2
+  return { cumple: lista.length >= minParadas && emblemas >= minEmblemas && gemas >= minGemas, paradas: lista.length, emblemas, gemas }
+}
+
+/**
+ * El día de prueba de un viaje (V113j: cambia la regla del día de llegada).
  *   1. Sin vuelo de llegada puesto: el día 1.
- *   2. El día de llegada, si está libre antes de las 10:00 (y le quedan horas útiles).
- *   3. Si no, el primer día siguiente que lo esté (normalmente el día 2).
+ *   2. El día de llegada, si queda libre como TARDE a las 15:00 (la hora útil de siempre: aterrizar + aeropuerto + trayecto + 1 h) Y esa tarde tiene lo que pide `tardeDelDiaUno`
+ *      (mínimo 3 paradas, 1 imprescindible con emblema oculto y 2 que dan gema). Motivo `tarde_del_dia_1`: ese día NO sale la pregunta «Te queda medio día…».
+ *   3. Si no, el primer día siguiente que esté libre por la mañana (normalmente el día 2).
  *   4. Si ninguno lo está (por ejemplo, 2 días con llegada tarde): el día con más horas libres.
  * @returns {{ numero: number, fecha: string, motivo: string } | null}
  */
@@ -114,7 +137,8 @@ export function elegirDiaDePrueba(viaje, ajustes) {
   const antesDe = aMinutos(ajustes.libre_antes_de)
   const util = (d) => d.desde < antesDe && d.libre >= ajustes.horas_utiles_min
   if (aMinutos(viaje.llegada) == null) return { numero: dias[0].numero, fecha: dias[0].fecha, motivo: 'sin_vuelo' }
-  if (util(dias[0])) return { numero: dias[0].numero, fecha: dias[0].fecha, motivo: 'llegada_temprano' }
+  const libreComoTarde = dias[0].desde <= aMinutos(ajustes.tarde_libre_a_las ?? '15:00') && dias[0].libre >= ajustes.horas_utiles_min
+  if (libreComoTarde && tardeDelDiaUno(viaje, ajustes).cumple) return { numero: dias[0].numero, fecha: dias[0].fecha, motivo: 'tarde_del_dia_1' }
   const siguiente = dias.slice(1).find(util)
   if (siguiente) return { numero: siguiente.numero, fecha: siguiente.fecha, motivo: 'dia_siguiente' }
   const mejor = [...dias].sort((a, b) => b.libre - a.libre || a.numero - b.numero)[0]
@@ -149,7 +173,8 @@ export function estadoDePrueba({ fila, viajes, hoy, ajustes }) {
  * @param {number} minutosLocales la hora local del destino, en minutos del día
  */
 export function tocaPreguntar({ prueba, hoy, minutosLocales, ajustes }) {
-  return prueba.estado === 'pendiente' && prueba.fecha === hoy && !prueba.pregunta_hecha && minutosLocales >= aMinutos(ajustes.pregunta_desde)
+  // (V113j) Si el regalo es la tarde del día de llegada, no se pregunta: ese día se aprovecha la tarde entera.
+  return prueba.estado === 'pendiente' && prueba.motivo !== 'tarde_del_dia_1' && prueba.fecha === hoy && !prueba.pregunta_hecha && minutosLocales >= aMinutos(ajustes.pregunta_desde)
 }
 
 /** A qué día pasa la prueba con [Mañana]: el siguiente del viaje, o null si no queda ninguno. */

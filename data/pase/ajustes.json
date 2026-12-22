@@ -5,6 +5,11 @@
   "libre_tras_llegada_min": 90,
   "salida_antes_de_vuelo_min": 180,
   "horas_utiles_min": 120,
+  "_nota_tarde": "(V113j) El día de llegada vale como regalo si queda libre como tarde a las 15:00 y esa tarde tiene paradas suficientes.",
+  "tarde_libre_a_las": "15:00",
+  "tarde_min_paradas": 3,
+  "tarde_min_emblemas_imprescindibles": 1,
+  "tarde_min_gemas": 2,
   "pregunta_desde": "12:00",
   "pregunta": {
     "texto": "Te queda medio día. ¿Usas hoy tu día de prueba o lo guardas para mañana?",

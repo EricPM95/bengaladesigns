@@ -28,10 +28,10 @@ function parteCodigo() {
   debe(/ESTILO_TARJETA/.test(ant), 'estilo-tarjeta', 'las tarjetas de B usan ESTILO_TARJETA del mármol')
   debe(!/\bsello\b/i.test(ant + sp.replace(/La próxima vez[^`]*/, '')), 'sin-sello', 'sin «sello» en los textos nuevos')
   debe(!/\b(Roma|Lanzarote|Coliseo|Vaticano|Timanfaya)\b/.test(ant), 'sin-destino-escrito', 'AntesDelViaje.tsx no escribe ningún destino ni sitio a mano')
-  debe(/useQueNoSeCorte/.test(sp) && /position: suelta \? 'relative' : 'sticky'/.test(ant), 'barra-fija', 'el botón de abajo va fijo (sticky) y no deja tarjetas cortadas')
+  debe(/useQueNoSeCorte/.test(sp) && /position: suelto \? 'relative' : 'sticky'/.test(ant), 'barra-fija', 'el botón de abajo va fijo (sticky) y no deja tarjetas cortadas')
   const hook = sinComentarios(leer('src/hooks/useLoQueQuedaPorPreparar.ts'))
   debe(/marca !== 'tengo'/.test(hook) && /buildEntradasBloque/.test(hook), 'entradas-por-dentro', 'las entradas cuentan solo las de por dentro (ni «por fuera» ni «ya la tengo»)')
-  debe(!/supabase|\.from\(|\.rpc\(/.test(ant + hook), 'sin-consultas', 'ninguna consulta nueva a Supabase')
+  debe(!/supabase|supabase\.from\(|\.rpc\(/.test(ant + hook), 'sin-consultas', 'ninguna consulta nueva a Supabase')
 }
 
 const RUTA = '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=pago'

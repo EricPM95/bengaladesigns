@@ -26,7 +26,10 @@ export const ANIVERSARIO_MIN = 11 * 60
 /** Un disparo que se quedó atrás no se programa (la tarea tampoco lo mandaría pasados 30 min). */
 const MARGEN_MIN = 30
 
-export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario']
+/** (V113j) El regalo del día de prueba se avisa al móvil desde 3 días antes (el mismo número que `DIAS_ANTES_DE_LA_PRUEBA` de la app, src/lib/diaDePrueba.ts), a las 10:00 del destino. */
+export const REGALO_DIAS_ANTES = 3
+export const REGALO_MIN = 10 * 60
+export const TIPOS_DE_ESPERA = ['espera_dia', 'espera_viaje', 'espera_sorpresas', 'espera_vispera', 'espera_vuelo', 'espera_entradas', 'espera_aniversario', 'espera_regalo']
 export const esDeEspera = (tipo) => TIPOS_DE_ESPERA.includes(tipo)
 
 /** La marca de «mandada o vista», única por persona: el resumen del día es uno por día; las demás, una por viaje. */
@@ -84,6 +87,7 @@ export function planDeEspera({ route, zona, ahora }) {
   } else poner('espera_viaje', addDias(fin, 1), RESUMEN_VIAJE_SIN_VUELO_MIN, fin)
   poner('espera_sorpresas', addDias(fin, PLAZO_DE_RECLAMAR_DIAS - SORPRESAS_ANTES_DIAS), SORPRESAS_MIN, fin)
   poner('espera_vispera', addDias(inicio, -1), VISPERA_MIN, inicio)
+  poner('espera_regalo', addDias(inicio, -REGALO_DIAS_ANTES), REGALO_MIN, inicio)
   // Lo que falta en RESERVAS: desde 7 días antes (si el viaje se crea más tarde, desde el día siguiente). Se repite el disparo hasta 2 días antes por si ese día no pudo ser; la marca impide que salga dos veces.
   for (let antes = RESERVAS_DIAS_ANTES; antes >= 2; antes--) {
     const fecha = addDias(inicio, -antes)

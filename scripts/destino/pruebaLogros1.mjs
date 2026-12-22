@@ -12,7 +12,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { cargarDatos as cargarDatosTodos, cargarCatalogo, validarDatos, coordenadasDeSitio, datosVisiblesPara } from '../../server/logros/datos.js'
 import { calcular, clave, momentoDeLaHora, parteLocal } from '../../server/logros/motor.js'
 import { evaluarFoto, evaluarVisto, instanteDeToma, rangoLargo, metros, diasParaReclamar } from '../../server/logros/fotos.js'
-import { cobroActivo, diasLibres, elegirDiaDePrueba, estadoDePrueba, planParaPersonas, precioDelPase, puedeGanarLogros, repartoDelPago, tocaPreguntar, viajeDePrueba } from '../../server/logros/pase.js'
+import { cobroActivo, diasLibres, elegirDiaDePrueba, estadoDePrueba, tardeDelDiaUno, planParaPersonas, precioDelPase, puedeGanarLogros, repartoDelPago, tocaPreguntar, viajeDePrueba } from '../../server/logros/pase.js'
 import { crearServicioLogros, simular, contextoDeViaje, horasDelViaje } from '../../server/logros/servicio.js'
 import { capacidad, logrosVisibles, logrosYVisibilidad, llevarAVitrina } from '../../server/logros/vistas.js'
 import { enviarAvisosPendientes, pushActivo, textoDeAviso } from '../../server/logros/avisos.js'
@@ -146,8 +146,19 @@ console.log('2b. El día de prueba de HOY')
   const aj = datos.pase.ajustes
   const dias = (n, desde = 10) => Array.from({ length: n }, (_, i) => ({ numero: i + 1, fecha: `2026-10-${String(desde + i).padStart(2, '0')}` }))
   const dia = (viaje) => elegirDiaDePrueba(viaje, aj)
-  debe(dia({ dias: dias(5), llegada: '07:00' }).numero === 1, 'prueba', 'llegada a las 7:00: el día de llegada está libre antes de las 10:00 → la prueba es ese día')
-  debe(dia({ dias: dias(5), llegada: '14:00' }).numero === 2, 'prueba', 'llegada a las 14:00: el día de llegada no está libre antes de las 10:00 → el día siguiente')
+  // (V113j) El día de llegada vale si queda libre como tarde a las 15:00 Y esa tarde tiene mínimo 3 paradas, 1 imprescindible con emblema y 2 con gema.
+  const tarde = (...p) => p.map(([hora, emblema_imprescindible, gema]) => ({ hora, emblema_imprescindible, gema }))
+  const buena = tarde(['13:00', true, true], ['15:00', false, true], ['17:00', false, false])
+  const conTarde = (llegada, paradas) => dia({ dias: dias(5).map((d, i) => (i === 0 ? { ...d, paradas } : d)), llegada })
+  debe(conTarde('07:00', buena).numero === 1 && conTarde('07:00', buena).motivo === 'tarde_del_dia_1', 'prueba', 'llegada a las 7:00 con una tarde buena (3 paradas, 1 emblema imprescindible, 2 gemas): la prueba es el día 1 (motivo tarde_del_dia_1)')
+  debe(conTarde('10:00', buena).numero === 1, 'prueba', 'llegada a las 10:00 (hora útil hacia las 12:30, libre como tarde a las 15:00) con esa tarde: día 1')
+  debe(conTarde('15:00', buena).numero === 2, 'prueba', 'llegada a las 15:00: la hora útil pasa de las 15:00 → el día siguiente, aunque haya paradas')
+  debe(conTarde('10:00', tarde(['13:00', true, true], ['15:00', false, true])).numero === 2, 'prueba', 'solo 2 paradas: no vale → el día siguiente')
+  debe(conTarde('10:00', tarde(['13:00', false, true], ['15:00', false, true], ['17:00', false, true])).numero === 2, 'prueba', 'sin emblema de un imprescindible: no vale → el día siguiente')
+  debe(conTarde('10:00', tarde(['13:00', true, false], ['15:00', false, false], ['17:00', false, true])).numero === 2, 'prueba', 'solo 1 gema: no vale → el día siguiente')
+  debe(conTarde('10:00', tarde(['08:00', true, true], ['09:00', false, true], ['17:00', false, false])).numero === 2, 'prueba', 'las paradas de antes de poder empezar (hora útil) no cuentan')
+  debe(conTarde('10:00', undefined).numero === 2, 'prueba', 'sin datos de paradas: el día siguiente')
+  debe(dia({ dias: dias(5), llegada: '14:00' }).numero === 2, 'prueba', 'llegada a las 14:00 sin tarde que cumpla: el día siguiente')
   debe(dia({ dias: dias(5), llegada: null }).numero === 1 && dia({ dias: dias(5), llegada: null }).motivo === 'sin_vuelo', 'prueba', 'sin vuelo puesto: el día 1')
   debe(dia({ dias: dias(5), llegada: null, vuelta: '20:00' }).numero === 1, 'prueba', 'solo con la vuelta puesta (sin llegada): el día 1')
   const dos = dia({ dias: dias(2), llegada: '22:00', vuelta: '07:00' })
@@ -170,6 +181,7 @@ console.log('2b. El día de prueba de HOY')
   // La pregunta de las 12:00
   const pend = { estado: 'pendiente', trip_id: 'a', fecha: '2026-10-11', pregunta_hecha: false }
   debe(tocaPreguntar({ prueba: pend, hoy: '2026-10-11', minutosLocales: 11 * 60 + 59, ajustes: aj }) === false && tocaPreguntar({ prueba: pend, hoy: '2026-10-11', minutosLocales: 12 * 60, ajustes: aj }) === true, 'prueba', 'la pregunta sale a partir de las 12:00, no antes')
+  debe(tocaPreguntar({ prueba: { ...pend, motivo: 'tarde_del_dia_1' }, hoy: '2026-10-11', minutosLocales: 15 * 60, ajustes: aj }) === false, 'prueba', '(V113j) si el regalo es la tarde del día de llegada, no se hace la pregunta de las 12:00')
   debe(tocaPreguntar({ prueba: { ...pend, pregunta_hecha: true }, hoy: '2026-10-11', minutosLocales: 15 * 60, ajustes: aj }) === false && tocaPreguntar({ prueba: pend, hoy: '2026-10-12', minutosLocales: 15 * 60, ajustes: aj }) === false, 'prueba', 'se pregunta una sola vez, y solo el día de la prueba')
   debe(aj.pregunta.texto === 'Te queda medio día. ¿Usas hoy tu día de prueba o lo guardas para mañana?' && aj.pregunta.opciones.map((o) => o.texto).join() === 'Hoy,Mañana', 'prueba', 'el texto de la pregunta y sus botones son los del encargo')
 }
@@ -1089,7 +1101,11 @@ const tipos = (r) => r.nuevos.map((m) => m.tipo)
   const ruta = (hora, medio, punto) => ({ ...rutaRoma('2026-10-10', '2026-10-14', RUTA_BASE.days.map((d) => d.stops.map((st) => catalogo.places.find((x) => x.name === st.name).id))), answers: { dateRange: { start: '2026-10-10', end: '2026-10-14' }, companion: 'couple', planLlegada: { entrada: { hora, medio, punto_id: punto } } } })
   const ctxFco = contextoDeViaje({ id: 'v1', route: ruta('08:35', 'avion', 'fco') }, datos, catalogos)
   const ctxCia = contextoDeViaje({ id: 'v2', route: ruta('08:35', 'avion', 'cia') }, datos, catalogos)
-  debe(ctxFco.libre_llegada_min === 690 && ctxCia.libre_llegada_min === 685 && elegirDiaDePrueba(ctxFco, aj).numero === 2 && elegirDiaDePrueba(ctxCia, aj).numero === 2, 'hora_motor', 'el viaje del viajero trae la hora libre del motor y de ella sale el día de prueba (Fiumicino y Ciampino, día 2)')
+  debe(ctxFco.libre_llegada_min === 690 && ctxCia.libre_llegada_min === 685, 'hora_motor', 'el viaje del viajero trae la hora libre del motor (Fiumicino 11:30, Ciampino 11:25)')
+  // (V113j) Y de ahí, con la regla de la tarde, el día de prueba: lo que dé la tarde real del día 1 de esa ruta (el viaje trae hora, emblema y gema de cada parada).
+  const t1 = tardeDelDiaUno(ctxFco, aj)
+  debe(ctxFco.dias[0].paradas.every((x) => 'hora' in x && 'gema' in x && 'emblema_imprescindible' in x), 'hora_motor', 'cada parada del viaje trae hora, gema y emblema_imprescindible')
+  debe(elegirDiaDePrueba(ctxFco, aj).numero === (t1.cumple ? 1 : 2) && elegirDiaDePrueba(ctxCia, aj).numero === (tardeDelDiaUno(ctxCia, aj).cumple ? 1 : 2), 'hora_motor', `el día de prueba sale de la tarde real del día 1 (paradas ${t1.paradas}, emblemas ${t1.emblemas}, gemas ${t1.gemas})`)
 }
 
 // ── La pregunta de las 12:00 también sin cobertura ──

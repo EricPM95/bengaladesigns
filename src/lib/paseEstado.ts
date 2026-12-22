@@ -44,6 +44,8 @@ function guardarCache(tripId: string, e: EstadoPase): void {
   try {
     window.localStorage.setItem(claveCache(tripId), JSON.stringify(e))
     window.localStorage.setItem(CLAVE_COBRO, e.cobro ? '1' : '0')
+    // (V113j) Lo que depende de lo último que dijo el servidor (la ventana y la campana del regalo) vuelve a mirar.
+    window.dispatchEvent(new Event(EVENTO_PASE_GUARDADO))
   } catch {
     /* sin almacenamiento: se pinta al llegar la respuesta, como siempre */
   }
@@ -110,7 +112,7 @@ interface RespuestaEstado {
   ok: boolean
   cobro: boolean
   pases: unknown[]
-  prueba: { ya_usada: boolean; estado?: PruebaDelPase['estado']; trip_id?: string | null; fecha?: string | null }
+  prueba: { ya_usada: boolean; estado?: PruebaDelPase['estado']; trip_id?: string | null; fecha?: string | null; motivo?: string | null }
   hoy: { puede: boolean }
 }
 
@@ -129,6 +131,20 @@ interface RespuestaEstado {
   }
   mirar(useSyncStore.getState().activeTripId)
   useSyncStore.subscribe((st) => mirar(st.activeTripId))
+}
+
+/** (V113j) Se lanza cuando se guarda en el móvil lo último que dijo el servidor del pase. */
+export const EVENTO_PASE_GUARDADO = 'trazo:pase-guardado'
+
+/** (V113j) Lo último que se sabe del pase de este viaje (estado guardado en el móvil), que se vuelve a leer cuando el servidor contesta: SIN preguntar nada. */
+export function useEstadoDelPaseGuardado(tripId: string | null): EstadoPase | null {
+  const [, repintar] = useState(0)
+  useEffect(() => {
+    const otra = () => repintar((n) => n + 1)
+    window.addEventListener(EVENTO_PASE_GUARDADO, otra)
+    return () => window.removeEventListener(EVENTO_PASE_GUARDADO, otra)
+  }, [])
+  return estadoDelPaseAhora(tripId)
 }
 
 /** (V27) El viaje avisa de que algo cambió (Realtime, `trip_cambios`): quien no tiene pase vuelve a preguntar si ya se lo han dado. */
@@ -174,7 +190,7 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
       fijarServidorDiceSinPase(r.cobro && r.pases.length === 0, tripId)
       // (V103k) Con el cobro apagado el acceso es completo: también subir documentos.
       fijarSinPaseParaDocumentos(r.cobro && r.pases.length === 0)
-      const nuevo: EstadoPase = { cobro: r.cobro, conPase: r.pases.length > 0, puede: !r.cobro || r.hoy.puede, pruebaGastada: r.prueba.ya_usada, sabido: true, prueba: { estado: r.prueba.estado ?? null, tripId: r.prueba.trip_id ?? null, fecha: r.prueba.fecha ?? null } }
+      const nuevo: EstadoPase = { cobro: r.cobro, conPase: r.pases.length > 0, puede: !r.cobro || r.hoy.puede, pruebaGastada: r.prueba.ya_usada, sabido: true, prueba: { estado: r.prueba.estado ?? null, tripId: r.prueba.trip_id ?? null, fecha: r.prueba.fecha ?? null, motivo: r.prueba.motivo ?? null } }
       guardarCache(tripId, nuevo)
       setReal(nuevo)
     })

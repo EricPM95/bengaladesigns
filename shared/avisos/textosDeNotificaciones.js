@@ -205,6 +205,26 @@ export const ESPERA = {
   aniversario: (grupo, destino) => ({ titulo: `Hace un año ${g(grupo, 'estabais', 'estabas')} en ${destino}`, cuerpo: `¿Volvemos a verlo? ${g(grupo, 'Vuestras fotos y lo que conseguisteis', 'Tus fotos y lo que conseguiste')}, aquí.` }),
 }
 
+/* ---------------------------------------------------------------- (V113j) El regalo del día de prueba: la ventana (R1/R2), la campana (R3) y la notificación (R4). UN solo sitio para los textos.
+   El nombre del día va con su número («viernes 1»). Sin palabras con género. */
+export const REGALO = {
+  /** «🎁 Te regalamos tu primer día con HOY» / «🎁 Te regalamos un día con HOY». Es el título de la campana y de la notificación (esta, SOLO el título). */
+  titulo: (primerDia) => `🎁 Te regalamos ${primerDia ? 'tu primer día' : 'un día'} con HOY`,
+  /** La línea gris de la campana: «Viernes 1, gratis y completo». `dia` = «viernes 1». */
+  campana: (dia) => `${String(dia).charAt(0).toUpperCase()}${String(dia).slice(1)}, gratis y completo`,
+  ventana: {
+    etiqueta: 'UN REGALO PARA TU VIAJE',
+    /** Lo de antes de «HOY, gratis»: «Tu primer día con» / «Un día con». */
+    antesDeHoy: (primerDia) => (primerDia ? 'Tu primer día con' : 'Un día con'),
+    /** Las partes de «El viernes 1 tienes HOY completo y gratis para que lo pruebes: tu guía del día, parada a parada.» (el día va en negrita y HOY en dorado). */
+    cuerpoAntes: 'El',
+    cuerpoMedio: 'tienes',
+    cuerpoDespues: 'completo y gratis para que lo pruebes: tu guía del día, parada a parada.',
+    suave: 'Es tu único día de prueba: úsalo para descubrir cómo funciona HOY y sus recompensas.',
+    boton: 'Ver HOY',
+  },
+}
+
 function empiezaEn(destino, dias) {
   return dias === 1 ? `Tu viaje a ${destino} empieza mañana.` : `Tu viaje a ${destino} empieza en ${dias} días.`
 }

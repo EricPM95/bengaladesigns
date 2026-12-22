@@ -91,7 +91,18 @@ export function contextoDeViaje({ id, route }, datos, catalogos, { esDuo = false
       const sitio = sitioDeParada(s, catalogo)
       // (V4) Una parada que lleva a varios sitios de logro (Caleta y Playa de Famara…) los lleva en `sitios`; `sitio` sigue siendo el id de la parada.
       const sitios = sitio ? sitiosDeId(destino, sitio) : []
-      return { stop_id: s.id, sitio, ...(sitios.length > 1 ? { sitios } : {}), nombre: s.name }
+      // (V113j) Para elegir el regalo: la hora de la parada y qué da (emblema oculto de un imprescindible, gema). Salen de los datos de logros del destino; 0 consultas.
+      const lista = sitios.length > 0 ? sitios : sitio ? [sitio] : []
+      const imprescindible = (x) => destino.colecciones.some((c) => /imprescindibles$/.test(c.id) && c.sitios.includes(x))
+      return {
+        stop_id: s.id,
+        sitio,
+        ...(sitios.length > 1 ? { sitios } : {}),
+        nombre: s.name,
+        hora: esHora(s.time) ? s.time : null,
+        emblema_imprescindible: lista.some((x) => imprescindible(x) && destino.emblemas.some((e) => e.sitio === x)),
+        gema: lista.some((x) => destino.colecciones.some((c) => c.sitios.includes(x))),
+      }
     }),
   }))
   return {
@@ -1082,6 +1093,22 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     }
   }
 
+  /**
+   * (V113j) El regalo del día de prueba de un viaje, para la notificación al móvil: { fecha, primer_dia } si a esta cuenta le toca (cobro puesto, sin pase de ese destino y prueba sin usar en ESTE viaje); si no, null.
+   * CADA CUÁNTO: solo cuando toca mandar esa notificación (una vez por viaje, 3 días antes). CUÁNTO BAJA: la carga normal de logros de esa cuenta (30-60 KB, como un resumen).
+   */
+  async function regaloDe(userId, tripId) {
+    const sinPase = await sinPaseDe(userId)
+    if (!(sinPase ? true : await cobroDe(userId))) return null
+    const c = await cargar(userId)
+    const viaje = c.viajes[tripId]
+    if (!viaje) return null
+    if (!sinPase && (await repo.pasesDe(userId)).some((p) => String(p.destino).toLowerCase() === String(viaje.destino).toLowerCase())) return null
+    const { prueba } = await pruebaDeLaCuenta(userId, c)
+    if (prueba.estado !== 'pendiente' || (prueba.trip_id && prueba.trip_id !== tripId) || !prueba.fecha) return null
+    return { fecha: prueba.fecha, primer_dia: prueba.fecha === viaje.inicio }
+  }
+
   /** Usar HOY de verdad sin tocar [Visto]: «Cómo llegar». Gasta la prueba (o pregunta lo de las 12:00). */
   async function usarHoy(userId, { trip_id, motivo = 'como_llegar' }) {
     const c = await cargar(userId)
@@ -1462,7 +1489,7 @@ export function crearServicioLogros({ repo: repoBruto, datos, catalogos, ahora =
     return repo.encolarAvisos(puestos)
   }
 
-  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, usarHoy, responderPrueba, precioDe, datos, catalogos }
+  return { exclusivosApagados, ponerExclusivosApagados, edicionesDelAnioActuales, ponerEdicionDelAnio, unirFotos, primerDia, destinosNuevos, destinoVisto, fotosDeExcursionSubidas, fotosDeExcursionAlDestinoNuevo, marcarSiEsDePrueba, aItems, cargar, fotosDeSitios, expDe, sorteoDe, sorteoDeCuenta, registrarInvitacion, resolverInvitacion, visto, foto, cerca, deshacer, recalcular, viajeAcabado, estado, dorado, ficha, loDeAyer, mapa, sitiosParaReclamar, companeroPendientes, yoTambien, resumenDe, pasaporteDe, vitrinaDe, logrosDeViajero, coleccionCrece, prepararAvisos, calcularCon, puedeGanar, estadoDelPase, regaloDe, usarHoy, responderPrueba, precioDe, datos, catalogos }
 }
 
 /** El instante (ISO, UTC) en que son las `hhmm` de esa fecha en la hora del destino. */

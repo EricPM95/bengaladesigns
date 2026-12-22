@@ -33,6 +33,8 @@ export interface PruebaDelPase {
   tripId?: string | null
   /** El día de la prueba (AAAA-MM-DD), si está pendiente o gastada. */
   fecha?: string | null
+  /** (V113j) Por qué es ese día: 'tarde_del_dia_1' = la tarde del día de llegada (ese día no sale «Te queda medio día…»). */
+  motivo?: string | null
 }
 
 export type TipoDeFila =

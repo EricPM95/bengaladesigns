@@ -19,6 +19,7 @@ import { ReservasPanel } from './ReservasPanel'
 import { RouteOverview } from './RouteOverview'
 import { DateNoticesModal } from './DateNoticesModal'
 import { SeasonCard } from './SeasonCard'
+import { VentanaDelRegalo } from './regalo/VentanaDelRegalo'
 import { useDatesChange } from './DatesChangeDialog'
 import { DatesCalendarModal } from './DatesCalendarModal'
 import { RouteOverviewMap } from './RouteOverviewMap'
@@ -362,6 +363,8 @@ export function RouteView() {
           tocar la etiqueta de un día). */}
       <SeasonCard route={route} />
       <DateNoticesModal route={route} />
+      {/* (V113j) El regalo del día de prueba, una sola vez, después de la fecha especial y de los cierres. */}
+      <VentanaDelRegalo route={route} />
       {/* "+ Añadir día" / "+ Añadir lugares": la pantalla de añadir del viaje y el aviso con "Deshacer". */}
       <AddToTripScreen route={route} />
       <OwnDayHost route={route} />

@@ -35,7 +35,8 @@ export function HoyV2({ route, onPonFechas }: { route: Route; onPonFechas: () =>
   const ahoraMin = import.meta.env.DEV && typeof (window as unknown as { __horaFalsa?: number }).__horaFalsa === 'number' ? (window as unknown as { __horaFalsa: number }).__horaFalsa : horaReal
   const hoy = hoyLocal()
   const hayManana = (fechasDelViaje(route)?.fin ?? '') > hoy
-  const pruebaPendienteHoy = sinPase && pase.puede && estado?.phase === 'during' && pase.prueba?.estado === 'pendiente' && pase.prueba.fecha?.slice(0, 10) === hoy && (!pase.prueba.tripId || !tripId || pase.prueba.tripId === tripId)
+  // (V113j) Si el regalo es la tarde del día de llegada, no se pregunta «Te queda medio día…».
+  const pruebaPendienteHoy = sinPase && pase.prueba?.motivo !== 'tarde_del_dia_1' && pase.puede && estado?.phase === 'during' && pase.prueba?.estado === 'pendiente' && pase.prueba.fecha?.slice(0, 10) === hoy && (!pase.prueba.tripId || !tripId || pase.prueba.tripId === tripId)
   useEffect(() => {
     if (!pruebaPendienteHoy || !tocaPreguntarAlAbrir({ pruebaPendienteHoy, hayManana, ahoraMin, dia: hoy })) return
     marcarPreguntaHecha(hoy)

@@ -677,3 +677,12 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
 @media (prefers-reduced-motion: reduce) {
   .hoy-noche-brillo, .hoy-noche-giro { animation: none; }
 }
+
+/* (V113j) La ventana del regalo del día de prueba (route/regalo/VentanaDelRegalo.tsx): la tapa del regalo salta, un brillo cruza el botón. Con «reducir movimiento», quieto. Las estrellas usan fe-tw / fe-glowb / fe-spin. */
+@keyframes regalo-lid { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-14px) rotate(8deg); } }
+@keyframes regalo-shine { 0% { background-position: 160% 0, 0 0; } 100% { background-position: -60% 0, 0 0; } }
+.regalo-escena * { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) {
+  .regalo-escena * { animation: none !important; }
+  .regalo-boton { animation: none !important; }
+}

@@ -24,6 +24,12 @@ import { FONDO_DE_HOJA } from '../ui/fondoDeHoja'
 /** ¿Es un cierre (lo que enseña esta ventana)? Los avisos de antes de la V113i no traen `cierre`: valen los de cierres que ya eran «auto». */
 export const esUnCierre = (notice: DateNotice): boolean => Boolean(notice.cierre?.sitios?.length) || (notice.kind === 'auto' && (notice.cierran?.length ?? 0) > 0 && notice.icon === 'cierre')
 
+/** (V113j) ¿Falta por enseñar la ventana de los cierres (la primera vez que se abre la ruta)? La ventana del regalo espera a que se cierre. */
+export function hayCierresPorVer(route: Route): boolean {
+  const notices = route.dateNotices ?? []
+  return !seasonCardPending(route) && notices.filter(esUnCierre).length > 0 && route.dateNoticesSeenKey !== dateNoticesKey(notices)
+}
+
 export function DateNoticesModal({ route }: { route: Route }) {
   const markDateNoticesSeen = useRouteStore((state) => state.markDateNoticesSeen)
   const markDateNoticeRead = useRouteStore((state) => state.markDateNoticeRead)

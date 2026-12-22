@@ -24,8 +24,11 @@ import { cobroActivo, cobroSoloAdmins } from './logros/pase.js'
 import { pushEncendido } from './avisos.js'
 import { tiempoPorHoras, coordenadasValidas } from './tiempo.js'
 import { addDias, avisosDebidos, localDe, MAX_RETRASO_MIN, planDelViaje, TIEMPO_NOCHE_MIN, ZONA_POR_DEFECTO } from '../shared/avisos/avisosDelViaje.js'
-import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
-import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, llevaNombre } from '../shared/avisos/textosDeNotificaciones.js'
+import { claveDeEspera, claveDelDiaDeEspera, esDeEspera, loGanadoDicho, loQueFaltaEnReservas, planDeEspera, REGALO_DIAS_ANTES, RESERVAS_DIAS_ANTES, SORPRESAS_ANTES_DIAS } from '../shared/avisos/avisosDeEspera.js'
+import { avisoDeMeGusta, codificarAviso, descodificarAviso, ESPERA, llevaNombre, REGALO } from '../shared/avisos/textosDeNotificaciones.js'
+
+/** (V113j) El regalo que va a la derecha de la notificación (el mismo icono del regalo dorado de la ventana). */
+const REGALO_ICONO = '/icons/regalo-192.png'
 import { nombreVisible } from '../shared/nombres/nombreVisible.js'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
@@ -62,6 +65,8 @@ function coordenadasDelDia(day, destino) {
 export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => new Date(), env = process.env, cargarWebPush = () => import('web-push'), tiempo = tiempoPorHoras, datos = cargarDatosDeAvisos(), esAdminDeCuenta = async () => false, log = console, marca = marcaDe, entradasDelDestino = () => null, ganadoDe = null }) {
   /** (V94b) El resumen de los logros de una persona (`servicioLogros.resumenDe`). Lo pone el servidor cuando los logros están encendidos; sin él, no hay avisos de lo ganado. */
   let resumenDeLogros = ganadoDe
+  /** (V113j) `servicioLogros.regaloDe(uid, tripId)`: { fecha, primer_dia } si a esa persona le toca el regalo del día de prueba en ese viaje. Sin él, no hay notificación del regalo. */
+  let regaloDeLogros = null
   const rpc = async (nombre, args = {}) => {
     const { data, error } = await admin.rpc(nombre, args)
     if (error) throw new Error(`${nombre}: ${error.message}`)
@@ -216,6 +221,13 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     if (aviso.tipo === 'espera_viaje') return ESPERA.resumenViaje(grupo, { destino, dias: route.days?.length ?? 0 })
     if (aviso.tipo === 'espera_aniversario') return ESPERA.aniversario(grupo, destino)
     if (aviso.tipo === 'espera_vispera') return faltan === 1 ? ESPERA.vispera(grupo, destino) : null
+    // (V113j) «🎁 Te regalamos tu primer día con HOY»: SOLO el título, con el regalo a la derecha. Desde 3 días antes y hasta la víspera; solo a quien le toca el regalo (sin pase, prueba sin usar en este viaje).
+    // CADA CUÁNTO: una vez por viaje y persona. CUÁNTO BAJA: la carga de logros de esa persona (30-60 KB), solo al ir a mandarlo.
+    if (aviso.tipo === 'espera_regalo') {
+      if (!regaloDeLogros || faltan < 1 || faltan > REGALO_DIAS_ANTES) return null
+      const regalo = await regaloDeLogros(uid, aviso.trip_id).catch(() => null)
+      return regalo ? { titulo: REGALO.titulo(regalo.primer_dia), cuerpo: '', icono: REGALO_ICONO } : null
+    }
     if (aviso.tipo === 'espera_dia' || aviso.tipo === 'espera_sorpresas') {
       if (!resumenDeLogros) return null
       const r = await resumenDeLogros(uid, aviso.trip_id, aviso.tipo === 'espera_dia' ? { dia: diaFecha } : {})
@@ -253,7 +265,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
       await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave })
       return 'nada'
     }
-    if ((await mandar(webpush, subs, texto.cuerpo, { tag: clave, titulo: texto.titulo })) > 0) return 'enviado'
+    if ((await mandar(webpush, subs, texto.cuerpo, { tag: clave, titulo: texto.titulo, ...(texto.icono ? { extra: { icono: texto.icono } } : {}) })) > 0) return 'enviado'
     await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: clave })
     await rpc('avisos_viaje_liberar', { p_uid: uid, p_clave: delDia })
     return 'reintentar'
@@ -379,7 +391,7 @@ export function crearServicioAvisosViaje({ admin, destinos = {}, ahora = () => n
     }
   }
 
-  return { tick, prueba, visto, programarMeGusta, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn } }
+  return { tick, prueba, visto, programarMeGusta, planificarProximos, conLogros: (fn) => { resumenDeLogros = fn }, conRegalo: (fn) => { regaloDeLogros = fn } }
 }
 
 export function registrarRutasAvisosViaje(app, { admin, servicio, esAdmin, env = process.env }) {

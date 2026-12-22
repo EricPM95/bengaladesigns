@@ -28,6 +28,13 @@ const SEGUNDOS_DEL_DESHACER = 6
 const claveDeApp = (id: string) => `a:${id}`
 /** Lo que se puede marcar como leído o eliminar: los errores y los avisos del viaje no (se arreglan; no se eliminan). */
 const seleccionable = (item: AppNotice) => Boolean(item.canMarkRead || item.fecha)
+/** (V113j) El icono del regalo del día de prueba (el mismo de la notificación y de la ventana). */
+const REGALO_ICONO = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3E2A0C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="3" y="9" width="18" height="12" rx="2" />
+    <path d="M2 9h20v-3H2zM12 6v15M12 6c-2-4-7-4-6-1 1 2 6 1 6 1zM12 6c2-4 7-4 6-1-1 2-6 1-6 1z" />
+  </svg>
+)
 
 /**
  * LA CAMPANA (la lista de avisos de la cabecera), a PANTALLA COMPLETA y como en Design (Tanda 10N4 §2, `Piezas/Avisos Gestion`): arriba «TUS AVISOS», «Avisos» grande y [Seleccionar].
@@ -163,7 +170,7 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
 
   /** Tocar un aviso de la app (normal): lo da por leído y, si es una fecha, abre su tarjeta. */
   const tocarDeLaApp = (item: AppNotice) => {
-    if (item.fecha) {
+    if (item.fecha || item.regalo) {
       leerDeLaApp(item)
       item.onOpen?.()
       onClose()
@@ -177,7 +184,9 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
     // «Fecha especial» (el calendario) es la del día señalado; si solo cuenta qué cierra, es información (la «i»).
     const cierres = esFecha && (item.fecha?.cierran?.length ?? 0) > 0
     const etiqueta = esFecha ? (cierres ? 'Información' : 'Fecha especial') : ETIQUETA[item.kind]
-    const icono: ReactNode = esFecha ? (
+    const icono: ReactNode = item.regalo ? (
+      REGALO_ICONO
+    ) : esFecha ? (
       cierres ? (
         'i'
       ) : (
@@ -204,11 +213,27 @@ export function NoticesSheet({ items, onAction, onClose }: { items: AppNotice[];
         tocable={seleccionable(item)}
         onTocar={() => tocarDeLaApp(item)}
         icono={icono}
-        etiqueta={etiqueta}
-        atributos={esFecha ? { 'data-aviso-fecha': item.fecha!.id, 'data-aviso-fecha-estado': item.read ? 'leido' : 'nuevo' } : { 'data-aviso-app': item.id }}
+        iconoRedondo={Boolean(item.regalo)}
+        derecha={
+          item.regalo ? (
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6, flex: 'none' }}>
+              <span style={{ font: "500 11px 'Geist'", color: '#9A8F7A' }}>Ahora</span>
+              <span aria-label="Sin leer" data-punto-aviso style={{ width: 8, height: 8, borderRadius: '50%', background: '#C2325A' }} />
+            </span>
+          ) : undefined
+        }
+        etiqueta={item.regalo ? undefined : etiqueta}
+        atributos={item.regalo ? { 'data-aviso-regalo': '1', 'data-aviso-app': item.id } : esFecha ? { 'data-aviso-fecha': item.fecha!.id, 'data-aviso-fecha-estado': item.read ? 'leido' : 'nuevo' } : { 'data-aviso-app': item.id }}
       >
         <span data-aviso-texto {...(esFecha ? { 'data-aviso-fecha-frase': '1' } : {})} style={letraDeAviso(item.read)}>
-          {item.title}
+          {item.regalo
+            ? item.title.split('HOY').map((parte, i, partes) => (
+                <span key={i}>
+                  {parte}
+                  {i < partes.length - 1 && <span style={{ color: '#B58A2E' }}>HOY</span>}
+                </span>
+              ))
+            : item.title}
         </span>
         {item.text && <span style={{ font: "400 13px/1.4 'Geist'", color: 'rgba(28,34,48,.62)' }}>{item.text}</span>}
         {botones.length > 0 && (

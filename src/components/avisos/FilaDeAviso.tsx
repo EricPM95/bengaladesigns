@@ -38,6 +38,8 @@ export function FilaDeAviso({
   etiqueta,
   children,
   atributos,
+  iconoRedondo = false,
+  derecha,
 }: {
   /** Con qué se elige en «Seleccionar» (`c:ID` de la cuenta, `a:ID` de la app). */
   clave: string
@@ -53,6 +55,10 @@ export function FilaDeAviso({
   etiqueta?: string
   children: ReactNode
   atributos?: Record<string, string | undefined>
+  /** (V113j) El icono en un círculo dorado de 42 px (el regalo del día de prueba, Design R3) en vez del cuadro redondeado. */
+  iconoRedondo?: boolean
+  /** (V113j) Lo de la derecha (R3: «Ahora» y el punto de nuevo) en vez del puntito dorado de siempre; solo mientras no está leído. */
+  derecha?: ReactNode
 }) {
   const elegido = seleccion.activa && seleccion.elegidos.has(clave)
   const puedeTocar = seleccion.activa ? seleccionable : tocable
@@ -94,12 +100,13 @@ export function FilaDeAviso({
       }}
     >
       {seleccion.activa && seleccionable && <CirculoDeSeleccion elegido={elegido} />}
-      <span aria-hidden="true" style={{ width: 42, height: 42, flex: 'none', borderRadius: 13, background: leido ? '#F1EADC' : '#F3E2B0', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 22px/1 'Instrument Serif',serif", color: '#1C2230', overflow: 'hidden' }}>{icono}</span>
+      <span aria-hidden="true" style={{ width: 42, height: 42, flex: 'none', borderRadius: iconoRedondo ? '50%' : 13, background: iconoRedondo ? 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)' : leido ? '#F1EADC' : '#F3E2B0', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 22px/1 'Instrument Serif',serif", color: '#1C2230', overflow: 'hidden' }}>{icono}</span>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
         {etiqueta && <span data-aviso-etiqueta style={{ font: "500 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>{etiqueta}</span>}
         {children}
       </div>
-      {!leido && !seleccion.activa && <span aria-label="Sin leer" data-punto-aviso style={{ width: 10, height: 10, borderRadius: '50%', background: '#B58A2E', flex: 'none', marginTop: 6 }} />}
+      {!leido && !seleccion.activa && derecha}
+      {!leido && !seleccion.activa && !derecha && <span aria-label="Sin leer" data-punto-aviso style={{ width: 10, height: 10, borderRadius: '50%', background: '#B58A2E', flex: 'none', marginTop: 6 }} />}
     </div>
   )
 }

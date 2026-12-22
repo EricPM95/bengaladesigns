@@ -97,7 +97,7 @@ self.addEventListener('push', (evento) => {
     /* sin datos */
   }
   // (V104e) «¿Qué te ha parecido…?» solo se avisa si la app está CERRADA: con la app a la vista, la tarjeta de HOY ya la pregunta y la notificación sobra.
-  const mostrar = () => self.registration.showNotification(datos.titulo, { body: datos.cuerpo, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: datos.url, megusta: datos.megusta ?? null }, ...(datos.tag ? { tag: datos.tag } : {}), ...(Array.isArray(datos.acciones) && datos.acciones.length ? { actions: datos.acciones } : {}) })
+  const mostrar = () => self.registration.showNotification(datos.titulo, { body: datos.cuerpo, icon: datos.icono || '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: datos.url, megusta: datos.megusta ?? null }, ...(datos.tag ? { tag: datos.tag } : {}), ...(Array.isArray(datos.acciones) && datos.acciones.length ? { actions: datos.acciones } : {}) })
   if (datos.megusta) {
     evento.waitUntil(
       self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ventanas) => (ventanas.some((v) => v.visibilityState === 'visible') ? undefined : mostrar())),

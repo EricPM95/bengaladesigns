@@ -33,6 +33,8 @@ import { diaDeLaReservaEnPalabras, entradasQueNoCuadran, sitioCorto } from '../l
 import { textoDelAviso } from '../../shared/avisos/textos.js'
 import { bannerDeContextoVigente } from '../lib/contextBannerVigente'
 import { useCompaneroStore } from '../lib/companero'
+import { useEstadoDelPaseGuardado } from '../lib/paseEstado'
+import { lineaDelRegalo, regaloDeHoy, tituloDelRegalo } from '../lib/regaloDeHoy'
 
 export interface AppNotice {
   id: string
@@ -53,6 +55,8 @@ export interface AppNotice {
   /** Tanda 10M: un aviso de fecha (la campana lo pinta con su icono y, al tocarlo, abre su tarjeta con `onOpen`). */
   fecha?: DateNotice
   onOpen?: () => void
+  /** (V113j) El regalo del día de prueba (Design R3): sale ARRIBA DEL TODO, con el icono del regalo y el punto de nuevo; al tocarlo, abre HOY. */
+  regalo?: boolean
   /** Lo que hace «marcar como leído» además de guardarlo (p. ej. el aviso de contexto se cierra en el viaje). */
   onRead?: () => void
 }
@@ -126,8 +130,25 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
 
   // (V7, Y5) «Eric ha conseguido Jameos del Agua. ¿Estabais juntos?» (solo cuando el viaje ha terminado: el servidor no manda nada durante el viaje).
   const companeros = useCompaneroStore((s) => s.pendientes)
+  // (V113j) El regalo del día de prueba, de lo último que dijo el servidor del pase (guardado en el móvil: 0 consultas).
+  const idDelRegalo = idDeViaje ?? route?.id ?? null
+  const paseGuardado = useEstadoDelPaseGuardado(idDelRegalo)
+  const regalo = useMemo(() => regaloDeHoy({ route, hoyIso, pase: paseGuardado, tripId: idDelRegalo }), [route, hoyIso, paseGuardado, idDelRegalo])
   return useMemo(() => {
     const items: AppNotice[] = []
+    if (regalo && idDelRegalo) {
+      const id = `regalo:${idDelRegalo}`
+      items.push({
+        id,
+        kind: 'info',
+        title: tituloDelRegalo(regalo).replace(/^🎁\s*/u, ''), // el regalo ya va en el icono redondo
+        text: lineaDelRegalo(regalo),
+        regalo: true,
+        onOpen: () => useRouteStore.getState().setMode('today'),
+        read: readIds.includes(id),
+        canMarkRead: true,
+      })
+    }
     for (const p of companeros.slice(0, 5)) {
       items.push({ id: `companero:${p.viaje ?? ''}:${p.sitio}`, kind: 'friend', title: `${p.de_nombre ?? 'Tu compañero'} ha conseguido ${p.nombre}`, text: '¿Estabais juntos?', acciones: [{ label: 'Ahora', run: () => useCompaneroStore.getState().abrirSitio(p.sitio, p.viaje) }], read: false, canMarkRead: false })
     }
@@ -293,7 +314,7 @@ export function useAppNotices(): { items: AppNotice[]; unreadCount: number } {
       .map((item) => (item.read && unreadIds.includes(item.id) && (item.canMarkRead || item.fecha) ? { ...item, read: false } : item))
     // Primero los errores, luego los avisos del viaje, luego lo demás; dentro de cada grupo, los sin leer antes.
     const order: Record<NoticeKind, number> = { error: 0, warning: 1, friend: 2, info: 3 }
-    aMostrar.sort((a, b) => Number(a.read) - Number(b.read) || order[a.kind] - order[b.kind])
+    aMostrar.sort((a, b) => Number(a.read) - Number(b.read) || Number(Boolean(b.regalo)) - Number(Boolean(a.regalo)) || order[a.kind] - order[b.kind])
     return { items: aMostrar, unreadCount: aMostrar.filter((item) => !item.read).length }
-  }, [companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
+  }, [regalo, idDelRegalo, companeros, hiddenIds, unreadIds, route, reservations, grupo.esInvitado, grupo.compartido, grupo.mias, grupo.gente, grupo.yoId, grupo.nombreAdmin, rol, avisosDelServidor, nombresCortos, datosDeHorario, syncStatus, readIds, pushed, dismissContextBanner, aMirar, lluvias, avisosVuelo])
 }

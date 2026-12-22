@@ -4876,6 +4876,8 @@ if (logrosActivos() && salesAdmin) {
   registrarRutasLogros(app, { admin: salesAdmin, repo: repoLogros, servicio: servicioLogros })
   // (V94b) Los avisos de lo que te espera miran lo ganado y lo que queda por reclamar.
   servicioAvisosViaje?.conLogros((uid, tripId, opciones) => servicioLogros.resumenDe(uid, tripId, opciones))
+  // (V113j) La notificación «Te regalamos tu primer día con HOY» pregunta a quién le toca el regalo.
+  servicioAvisosViaje?.conRegalo((uid, tripId) => servicioLogros.regaloDe(uid, tripId))
   // (Tanda 10P) Antes de leer la campanita se mira el sorteo y las invitaciones de esa cuenta: el aviso dorado («¡Ya estás en el sorteo de 2027!») sale el día que se entra, aunque no se abra el Perfil.
   servicioAvisos?.alListar((uid) => servicioLogros.sorteoDeCuenta(uid))
 }
