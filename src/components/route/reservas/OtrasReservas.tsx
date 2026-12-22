@@ -15,9 +15,9 @@ import { Icono } from '../../ui/Icono'
 import { DORADO } from '../../ui/botonesOro'
 import { BloqueShell, EstadoBloque, FlechaBloque, IconoBloque, iconoDeMedio, ICONOS, INK, tituloBloqueStyle } from './BloqueReservas'
 import { LineaCoincideEnReservas, useCoincidencias } from './CoincideConTuVisita'
-import { BotonAnadirDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
+import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeReserva, PapeleraRoja, type ClaveDocumento } from './BotonesDeReserva'
 import { CajaDeDato, TARJETA_VERDE } from './PiezasDesignReservas'
-import { ReservaPlegable } from './ReservaPlegable'
+import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBillete'
 
 /**
@@ -28,7 +28,7 @@ import { CodigoPantallaCompleta, D_CAJAS, ImagenDelCodigo } from './TarjetaBille
  */
 const ICONO_DEL_TIPO: Record<TipoExtra, 'tren' | 'bus' | 'ferry' | null> = { ferry: 'ferry', tren: 'tren', bus: 'bus', otra: null }
 const iconoDelTipo = (tipo: TipoExtra) => (tipo === 'otra' ? ICONOS.ticket : iconoDeMedio(ICONO_DEL_TIPO[tipo] as 'tren' | 'bus' | 'ferry'))
-const claveDelDocumento = (tipo: TipoExtra): ClaveDocumento => (tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren')
+const claveDelDocumento = (tipo: TipoExtra): ClaveDocumento => claveDocumentoDeExtra(tipo)
 const PUNTEADA = '1px dotted rgba(28,34,48,.28)'
 
 export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route; reserva: ReservaExtra; /** (V76) «TREN AL CENTRO»: el rótulo de un tren o autobús unido a la llegada o a la vuelta (dentro de «Llegada y vuelta»). */ rotulo?: string }) {
@@ -49,6 +49,8 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const localizador = (reserva.locator ?? billete?.localizador ?? '').trim()
   const asiento = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `Asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(' · ')
   const doc = fraseDelDocumentoExtra(tipo)
+  // (V113n) El billete de RESERVAS se ve cerrado al abrir el bloque; se abre a mano.
+  const [abierta, setAbierta] = useState(false)
   const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
 
   const alElegir = async (fichero: File | undefined) => {
@@ -75,7 +77,11 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   }
   const horaGrande = { font: "400 38px/1 'Instrument Serif',serif" } as const
   // (V106a §2) Cerrada al abrir el bloque, como las entradas; la que va unida a la llegada o a la vuelta (`rotulo`) se queda abierta, dentro de su tarjeta.
-  const cuerpo = (
+  // (V113n) Lo de arriba (horas y trayecto) y lo de abajo (datos y documento) van por separado: el billete de RESERVAS pone lo de arriba en el billete y lo de abajo tras «Datos de tu reserva».
+  const lugarSalida = !esOtra ? (reserva.origen ?? '').trim() : ''
+  const lugarLlegada = !esOtra ? (reserva.destinoDeViaje ?? '').trim() : ''
+  const etiquetaDeLugar = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.6)', textTransform: 'uppercase' } as const
+  const superior = (
     <>
         {reserva.returnTime ? (
           <div className="flex items-center gap-2" data-extra-horas>
@@ -98,12 +104,20 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
             </span>
           </div>
         )}
-        {trayecto && (
+        {reserva.returnTime && !esOtra && (lugarSalida || lugarLlegada) ? (
+          <div className="flex items-start justify-between gap-3" data-extra-lugares style={{ marginTop: -4 }}>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" data-extra-lugar-salida style={etiquetaDeLugar}>{lugarSalida}</span>
+            <span className="min-w-0 flex-1 text-right [overflow-wrap:anywhere]" data-extra-lugar-llegada style={etiquetaDeLugar}>{lugarLlegada}</span>
+          </div>
+        ) : trayecto && (
           <span data-extra-trayecto className="[overflow-wrap:anywhere]" style={{ font: "500 14px 'Geist'", color: 'rgba(28,34,48,.7)', marginTop: -4 }}>
             {trayecto}
           </span>
         )}
-  
+    </>
+  )
+  const datosYDocumento = (
+    <>
         {(reserva.compania || (!esOtra && reserva.origen) || asiento || localizador || reserva.precio) && (
           <div className="grid grid-cols-2 gap-2" data-extra-datos style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
             {reserva.compania && (
@@ -154,8 +168,8 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
             </div>
           </>
         ) : (
-          <div className="flex flex-col gap-2" style={{ borderTop: PUNTEADA, paddingTop: 12 }}>
-            <BotonAnadirDocumento estilo="borde" texto={leyendo ? 'Leyendo tu billete…' : esOtra ? 'Sube tu reserva' : 'Sube tu billete'} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
+          <div className="flex flex-col gap-2" style={rotulo ? { borderTop: PUNTEADA, paddingTop: 12 } : undefined}>
+            <BotonAnadirDocumento estilo={rotulo ? 'borde' : 'fila'} texto={leyendo ? (esOtra ? 'Leyendo tu reserva…' : 'Leyendo tu billete…') : rotulo ? (esOtra ? 'Sube tu reserva' : 'Sube tu billete') : esOtra ? 'Añade tu reserva' : 'Añade tu billete'} clave={claveDelDocumento(tipo)} datos={`extra-${tipo}`} onAnadir={() => !leyendo && archivo.current?.click()} aMano={() => abrirFormulario(tipo, reserva.id)} />
             {error && (
               <span role="status" data-extra-error className="text-center text-[12.5px] leading-snug text-accent-red">
                 {error}
@@ -165,33 +179,57 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
         )}
     </>
   )
+  const cuerpo = (
+    <>
+      {superior}
+      {datosYDocumento}
+    </>
+  )
   const archivoOculto = <input ref={archivo} type="file" accept="application/pdf,image/*" className="hidden" data-extra-archivo={reserva.id} onChange={(e) => void alElegir(e.target.files?.[0])} />
   if (!rotulo) {
+    // (V113n, Design C1-C3) UN billete como el del vuelo y el de la entrada: a la izquierda el día en azul noche; a la derecha la etiqueta (TREN / AUTOBÚS), el QR, el lápiz y la papelera, el título, la salida y la llegada grandes con sus lugares; debajo, CERRADA, la fila «Datos de tu reserva».
+    const palabra = esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`
     return (
-      <ReservaPlegable
-        datos={`extra-${tipo}`}
-        atributos={{ 'data-extra-tarjeta': tipo, 'data-extra-id': reserva.id }}
-        nombreDatos={{ 'data-extra-nombre': '' }}
-        foto={null}
-        icono={iconoDelTipo(tipo)}
-        nombre={reserva.name}
-        linea={`${dia} · ${reserva.time}`}
-        iconos={(abrir) => (
-          <>
-            <IconoDeDocumento hay={Boolean(conCodigo)} tipo={esOtra ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} onAnadir={abrir} datos={`extra-${tipo}`} />
-            <LapizDeReserva onClick={() => abrirFormulario(tipo, reserva.id)} etiqueta={`Cambiar ${esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`}`} datos={`extra-${tipo}`} />
-            <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${esOtra ? 'la reserva' : `el ${tipo === 'bus' ? 'autobús' : tipo}`}`} que={queEliminarReservaExtra(reserva)} datos={`extra-${tipo}`} />
-          </>
-        )}
-        pie={<LineaCoincideEnReservas coincidencias={coincide} />}
-        siempre={<>{archivoOculto}{ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}</>}
-      >
-        <span data-extra-cabecera className="inline-flex h-6 flex-none items-center gap-1.5 self-start rounded-full px-[11px]" style={{ background: '#1C2230', color: '#F3D88F', font: "700 11px 'Geist Mono',monospace", letterSpacing: '.14em' }}>
-          <Icono nombre={iconoDelTipo(tipo)} size={12} />
-          {rotuloDeLaTarjetaExtra(tipo).replace(/^OTRA RESERVA$/, 'OTRA')}
-        </span>
-        {cuerpo}
-      </ReservaPlegable>
+      <div data-tarjeta-crema={`extra-${tipo}`} data-extra-tarjeta={tipo} data-extra-id={reserva.id} className="relative">
+        <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'}>
+          <BilleteMarmol
+            iso={reserva.dateIso}
+            dayNumber={reserva.dayNumber}
+            datos={`extra-${tipo}`}
+            abajo={
+              <>
+                <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((a) => !a)} datos={`extra-${tipo}`} atributos={{ 'data-reserva-flecha': `extra-${tipo}`, 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva' }}>
+                  {abierta ? <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: '#8E6820' }}>DATOS DE TU RESERVA</span> : <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos de tu reserva</span>}
+                </FilaQueDespliega>
+                <div data-billete-extra className="px-4 pb-1">{archivoOculto}</div>
+                {abierta && (
+                  <div data-reserva-abierta={`extra-${tipo}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
+                    {datosYDocumento}
+                  </div>
+                )}
+                {coincide.length > 0 && <div data-billete-extra className="px-4 pb-3"><LineaCoincideEnReservas coincidencias={coincide} /></div>}
+              </>
+            }
+          >
+            <div className="flex items-start justify-between gap-2">
+              <RotuloDeBillete datos={`extra-${tipo}`} icono={<span data-extra-cabecera style={{ color: '#3A6FB0', display: 'inline-flex' }}><Icono nombre={iconoDelTipo(tipo)} size={14} /></span>}>
+                {rotuloDeLaTarjetaExtra(tipo).replace(/^OTRA RESERVA$/, 'OTRA')}
+              </RotuloDeBillete>
+              <span className="-mr-3 -mt-2 flex flex-none items-center">
+                <IconoDeDocumento hay={Boolean(conCodigo)} tipo={esOtra ? 'reserva' : 'qr'} onAbrir={() => setAmpliado(true)} onAnadir={() => setAbierta(true)} datos={`extra-${tipo}`} />
+                <LapizDeReserva onClick={() => abrirFormulario(tipo, reserva.id)} etiqueta={`Cambiar ${palabra}`} datos={`extra-${tipo}`} />
+                <PapeleraRoja onClick={eliminar} etiqueta={`Quitar ${palabra}`} que={queEliminarReservaExtra(reserva)} datos={`extra-${tipo}`} />
+              </span>
+            </div>
+            <span data-extra-nombre className="mt-0.5 block min-w-0 [overflow-wrap:anywhere]" style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#5A4425' }}>
+              {reserva.name}
+            </span>
+            <span className="sr-only" data-reserva-linea>{`${dia} · ${reserva.time}`}</span>
+            <div className="mt-2 flex flex-col gap-2">{superior}</div>
+          </BilleteMarmol>
+        </div>
+        {ampliado && conCodigo && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${dia} · ${reserva.time}`} pie={trayecto || doc.frase} onClose={() => setAmpliado(false)} />}
+      </div>
     )
   }
   return (

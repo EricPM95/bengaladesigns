@@ -5,6 +5,7 @@ import { horarioDeParada, normalizaNombre } from './horarioDeParada'
 import { durationOf, reservationOverlaps, trayectoEntre } from './reservationOverlaps'
 import { tripModes } from './arrivalReturn'
 import { fechaCorta } from './nombreDeDia'
+import type { NombreIcono } from './iconos'
 
 /**
  * (V69, apartado 3; Design «Entrada Mueve Dias» A1a/A1b) «REVISA LAS HORAS»: al GUARDAR una reserva imposible, antes de meterla en la ruta. Función pura (sin red ni almacén): recibe la reserva que se va a guardar (con su día y su hora) y lo
@@ -26,6 +27,8 @@ export interface RevisionDeHoras {
   cosas?: CosaQueNoCuadra[]
   /** (V111d, Design «Revisa las horas» T y T2) La línea de tiempo del día con las dos horas que no cuadran. Sin ella, solo la lista de cosas. */
   linea?: LineaDeTiempo
+  /** (V113n, Design B1-B3) La línea gris bajo el título cuando no cuadra UNA sola cosa («Choca con una parada», «El Coliseo está cerrado a esa hora»). Sin ella: «Puedes guardarlo igualmente». */
+  subtitulo?: string
 }
 
 /**
@@ -35,15 +38,27 @@ export interface RevisionDeHoras {
 export interface MarcaDeLinea {
   min: number
   hora: string
-  tipo: 'entrada' | 'vuelo' | 'tren'
+  tipo: 'entrada' | 'vuelo' | 'tren' | 'bus' | 'ferry' | 'coche' | 'otra'
   /** La marca oscura (la reserva) o la clara (lo otro: el vuelo, la otra entrada). */
   oscura: boolean
+  /** (V113n, Design B3) Una palabra delante de la hora: «Llega 11:15», «Sale 15:30». */
+  rotulo?: string
+  /** (V113n, Design B1 y B4) La pastilla va DEBAJO de la barra (para que dos marcas cercanas no se pisen). */
+  abajo?: boolean
 }
 export interface TramoDeLinea {
   desde: number
   hasta: number
-  tono: 'noche' | 'naranja'
+  tono: 'noche' | 'naranja' | 'azul' | 'verde'
   texto: string
+  /** (V113n, B1) El texto va ENCIMA de la barra («Chocan»). */
+  arriba?: boolean
+}
+/** (V113n, B2) Una nota bajo el eje en el minuto `min` («Ya ha cerrado»). */
+export interface NotaDeLinea {
+  min: number
+  texto: string
+  tono: 'naranja' | 'verde' | 'gris'
 }
 export interface LineaDeTiempo {
   dia: string
@@ -56,11 +71,25 @@ export interface LineaDeTiempo {
   /** «¿Qué quieres cambiar?» / «¿Qué entrada quieres cambiar?» y los nombres de los dos botones (el dorado es el de `otro`). */
   pregunta?: string
   botones?: [string, string]
+  /** (V113n) Los iconos de los dos botones. */
+  iconos?: [NombreIcono, NombreIcono]
+  notas?: NotaDeLinea[]
+  /** (V113n, B2) El color del punto de cada leyenda (por defecto, azul noche y azul). */
+  puntos?: [string, string]
+}
+
+/** (V113n) Cómo se llama y cómo se dibuja cada tipo de reserva suelta en la línea de tiempo y en los botones de la hoja. */
+export function medioDeLinea(kind: string): { tipo: MarcaDeLinea['tipo']; icono: NombreIcono; el: string; El: string } {
+  if (kind === 'tren') return { tipo: 'tren', icono: 'tren', el: 'el tren', El: 'El tren' }
+  if (kind === 'bus') return { tipo: 'bus', icono: 'bus', el: 'el autobús', El: 'El autobús' }
+  if (kind === 'ferry') return { tipo: 'ferry', icono: 'barco', el: 'el ferry', El: 'El ferry' }
+  if (kind === 'coche') return { tipo: 'coche', icono: 'coche', el: 'el coche', El: 'El coche' }
+  return { tipo: 'otra', icono: 'reservas', el: 'la reserva', El: 'La reserva' }
 }
 
 const PASO = 60
 /** El eje de la línea: de una hora redonda antes de la primera marca (con un colchón de 45 min) a otra después de lo último, de 3 horas como mínimo. */
-function ejeDe(minimos: number[]): { desde: number; hasta: number } {
+export function ejeDe(minimos: number[]): { desde: number; hasta: number } {
   const a = Math.min(...minimos)
   const b = Math.max(...minimos)
   let desde = Math.floor(Math.max(0, a - 45) / PASO) * PASO
@@ -76,7 +105,7 @@ export function duracionCorta(min: number): string {
   return m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
 }
 const DIA_LARGO = new Intl.DateTimeFormat('es-ES', { weekday: 'long' })
-const rotuloDelDia = (iso: string | null | undefined): string => (iso ? `${DIA_LARGO.format(new Date(`${iso}T12:00:00`))} ${Number(iso.slice(8, 10))}`.toUpperCase() : '')
+export const rotuloDelDia = (iso: string | null | undefined): string => (iso ? `${DIA_LARGO.format(new Date(`${iso}T12:00:00`))} ${Number(iso.slice(8, 10))}`.toUpperCase() : '')
 const sinTu = (t: string) => conMayuscula(t.replace(/^tu /, ''))
 /** «el Coliseo» → «El Coliseo»; el Free Tour y las excursiones, por su nombre. */
 const nombreConArticulo = (r: Reservation): string => r.shortName?.trim() || elSitio(r.placeNames[0] ?? r.name)
@@ -106,7 +135,29 @@ export function juntarRevisiones(lista: (RevisionDeHoras | null | undefined)[]):
   if (hay.length === 0) return null
   const base = hay[0]
   if (hay.length === 1) return base
-  return { ...base, texto: hay.map((r) => r.texto).join(' '), resumen: hay.find((r) => r.resumen)?.resumen, cosas: hay.flatMap(cosasDe) }
+  const cosas = hay.flatMap(cosasDe)
+  return { ...base, subtitulo: undefined, texto: hay.map((r) => r.texto).join(' '), resumen: hay.find((r) => r.resumen)?.resumen, cosas, linea: lineaJunta(hay, cosas.length) }
+}
+
+/**
+ * (V113n, Design B4) Dos cosas a la vez en UNA sola línea: el choque con una parada y la hora al revés (la hora al revés pone el eje y las marcas; la parada, su pastilla debajo). Con otras mezclas, la línea de la primera, con «N cosas».
+ */
+function lineaJunta(hay: RevisionDeHoras[], cuantas: number): LineaDeTiempo | undefined {
+  const alReves = hay.find((r) => r.caso === 'hora' && r.linea)
+  const deParada = hay.find((r) => r.caso === 'parada' && r.linea)
+  const base = alReves?.linea ?? hay.find((r) => r.linea)?.linea
+  if (!base) return undefined
+  if (alReves?.linea && deParada?.linea) {
+    const parada = deParada.linea.marcas.find((m) => !m.oscura)
+    const reservaTipo = alReves.linea.marcas[0]?.tipo ?? 'tren'
+    const marcas: MarcaDeLinea[] = [
+      ...alReves.linea.marcas.map((m) => ({ ...m, oscura: true, rotulo: undefined, tipo: reservaTipo })),
+      ...(parada ? [{ ...parada, abajo: true }] : []),
+    ]
+    const horas = marcas.map((m) => m.min)
+    return { ...alReves.linea, estado: `${cuantas} cosas`, ...ejeDe(horas), marcas, leyenda: [deParada.linea.leyenda[0], deParada.linea.leyenda[1]], iconos: deParada.linea.iconos, botones: deParada.linea.botones }
+  }
+  return { ...base, estado: `${cuantas} cosas` }
 }
 
 /** «Martes 22 · 19:30» (con `→ 18:15` si hay hora de llegada). */
@@ -124,25 +175,27 @@ export function cuandoDeReserva(reserva: Pick<Reservation, 'dateIso' | 'time' | 
 export function revisionDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }, queEs: string, esta: string): RevisionDeHoras | null {
   const cosa = horaRaraDeUnaReserva(reserva)
   if (!cosa) return null
-  return { caso: 'hora', texto: `${conMayuscula(queEs)}: ${cosa.detalle.toLowerCase().replace(/^./, (c) => c.toLowerCase())}.`, otro: { tipo: 'hora', etiqueta: esta }, esta, resumen: { titulo: conMayuscula(queEs), cuando: cuandoDeReserva(reserva) }, cosas: [cosa], linea: lineaDeHoraRara(reserva) }
+  return { caso: 'hora', texto: `${conMayuscula(queEs)}: ${cosa.detalle.toLowerCase().replace(/^./, (c) => c.toLowerCase())}.`, otro: { tipo: 'hora', etiqueta: esta }, esta, resumen: { titulo: conMayuscula(queEs), cuando: cuandoDeReserva(reserva) }, cosas: [cosa], linea: lineaDeHoraRara(reserva), subtitulo: cosa.titulo }
 }
 
-/** (V111d) La línea de una hora rara: sale a las 19:30 y llega a las 18:15 (la franja naranja es lo que va hacia atrás). */
-function lineaDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }): LineaDeTiempo | undefined {
+/** (V111d; V113n, Design B3) La línea de una hora rara: sale a las 15:30 y llega a las 11:15: la línea va hacia atrás, rayada, «← al revés». */
+export function lineaDeHoraRara(reserva: Pick<Reservation, 'dateIso' | 'time' | 'returnTime'> & { kind: string }): LineaDeTiempo | undefined {
   const sale = aMin(reserva.time)
   const llega = aMin(reserva.returnTime)
   if (sale == null || llega == null) return undefined
-  const tipo = reserva.kind === 'tren' || reserva.kind === 'bus' || reserva.kind === 'ferry' ? 'tren' : 'entrada'
+  const medio = medioDeLinea(reserva.kind)
+  const esTransporte = reserva.kind === 'tren' || reserva.kind === 'bus' || reserva.kind === 'ferry'
   return {
     dia: rotuloDelDia(reserva.dateIso),
-    estado: 'No cuadra',
+    estado: 'Al revés',
     ...ejeDe([sale, llega]),
     marcas: [
-      { min: sale, hora: aHora(sale), tipo, oscura: true },
-      { min: llega, hora: aHora(llega), tipo, oscura: false },
+      { min: llega, hora: aHora(llega), tipo: medio.tipo, oscura: false, rotulo: reserva.kind === 'otra' ? 'Acaba' : reserva.kind === 'coche' ? 'Lo dejas' : 'Llega' },
+      { min: sale, hora: aHora(sale), tipo: medio.tipo, oscura: true, rotulo: reserva.kind === 'otra' ? 'Empieza' : reserva.kind === 'coche' ? 'Lo recoges' : 'Sale' },
     ],
-    tramos: [{ desde: llega, hasta: sale, tono: 'naranja', texto: `${duracionCorta(sale - llega)} hacia atrás` }],
-    leyenda: [reserva.kind === 'otra' ? 'Empieza' : reserva.kind === 'coche' ? 'Lo recoges' : 'Sale', reserva.kind === 'otra' ? 'Acaba' : reserva.kind === 'coche' ? 'Lo devuelves' : 'Llega'],
+    tramos: [{ desde: llega, hasta: sale, tono: 'naranja', texto: '← al revés' }],
+    leyenda: [esTransporte ? `Sale ${medio.el}` : reserva.kind === 'otra' ? 'Empieza' : 'Lo recoges', esTransporte ? `Llega ${medio.el}` : reserva.kind === 'otra' ? 'Acaba' : 'Lo devuelves'],
+    iconos: [medio.icono, medio.icono],
   }
 }
 
@@ -155,11 +208,11 @@ export function horaRaraDeUnaReserva(reserva: Pick<Reservation, 'time' | 'return
   return { titulo: 'Llegas antes de salir', detalle: `Sale a las ${aHora(sale)} y llega a las ${aHora(llega)}` }
 }
 
-const aMin = (hhmm: string | null | undefined): number | null => {
+export const aMin = (hhmm: string | null | undefined): number | null => {
   const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm ?? '').trim())
   return m ? Number(m[1]) * 60 + Number(m[2]) : null
 }
-const aHora = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+export const aHora = (min: number): string => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 const horaCorta = (hhmm: string): string => aHora(aMin(hhmm) ?? 0)
 
 const esFreeTour = (r: Reservation) => r.refId === 'Free Tour'
@@ -301,6 +354,41 @@ export function revisarLasHoras(
  * (V103k) La entrada cae a una hora en la que el sitio está CERRADO ese día (con el horario de su fecha: invierno o verano): «La Cúpula cierra a las 17:00 ese día y tu entrada es a las 18:00.»
  * Misma hoja «Revisa las horas», con [Revisar la hora] y [Guardarla igualmente]. Solo mira el primer sitio de la entrada que tenga horario; sin horario o sin datos, no dice nada. Pura, sin red.
  */
+function lineaDeCierre(reserva: Reservation, sitio: string, hora: number, horario: NonNullable<ReturnType<typeof horarioDeParada>>): LineaDeTiempo {
+  const sinCero = (h: string) => h.replace(/^0(\d)/, '$1')
+  const tramos = horario.cerrado ? [] : horario.tramos.map((t) => ({ abre: t.abre, cierra: t.cierra, desde: aMin(t.abre) ?? 0, hasta: Math.max(aMin(t.cierra) ?? 24 * 60, (aMin(t.abre) ?? 0) + 1) }))
+  const puntos = [hora, ...tramos.flatMap((t) => [t.desde, t.hasta])]
+  const sinArticulo = nombreSinArticulo(sitio)
+  const abierto = /^(la|las) /i.test(sitio) ? 'abierta' : 'abierto'
+  const primero = tramos[0]
+  const ultimo = tramos[tramos.length - 1]
+  const nota = horario.cerrado ? 'Cerrado ese día' : primero && hora < primero.desde ? 'Aún no abre' : ultimo && hora >= ultimo.hasta ? 'Ya ha cerrado' : 'Cerrado a esa hora'
+  return {
+    dia: rotuloDelDia(reserva.dateIso),
+    estado: 'Cerrado',
+    ...ejeDe(puntos),
+    marcas: [{ min: hora, hora: aHora(hora), tipo: 'entrada', oscura: true }],
+    tramos: tramos.map((t) => ({ desde: t.desde, hasta: t.hasta, tono: 'verde' as const, texto: '' })),
+    notas: [
+      ...(tramos.length > 0 ? [{ min: Math.round((tramos[0].desde + ultimo.hasta) / 2), texto: `Abierto ${tramos.map((t) => `${sinCero(t.abre)} – ${sinCero(t.cierra)}`).join(' · ')}`, tono: 'verde' as const }] : []),
+      { min: hora, texto: nota, tono: 'naranja' as const },
+    ],
+    leyenda: [horario.cerrado ? 'Cerrado ese día' : `${sinArticulo} ${abierto}`, 'Tu entrada'],
+    puntos: ['#3E9B66', 'var(--azul-noche)'],
+    iconos: ['reloj', 'reloj'],
+  }
+}
+
+/** «El Coliseo está cerrado a esa hora» (con el género y el número del sitio: es de un lugar, no de una persona). */
+function subtituloDeCierre(sitio: string, todoElDia: boolean): string {
+  const plural = /^(los|las) /i.test(sitio)
+  const fem = /^(la|las) /i.test(sitio)
+  if (todoElDia) return `${conMayuscula(sitio)} ${plural ? 'no abren' : 'no abre'} ese día`
+  return `${conMayuscula(sitio)} ${plural ? 'están' : 'está'} ${fem ? 'cerrada' : 'cerrado'}${plural ? 's' : ''} a esa hora`
+}
+
+const nombreSinArticulo = (sitio: string): string => conMayuscula(sitio.replace(/^(el|la|los|las) /i, ''))
+
 export function revisarCierre(reserva: Reservation, datos: Map<string, Record<string, unknown>>): RevisionDeHoras | null {
   const hora = aMin(reserva.time)
   if (reserva.kind !== 'entrada' || esFreeTour(reserva) || reserva.fueraDeRuta || !reserva.dateIso || hora == null) return null
@@ -327,9 +415,11 @@ export function revisarCierre(reserva: Reservation, datos: Map<string, Record<st
   return {
     caso: 'cerrado',
     texto,
-    otro: { tipo: 'hora', etiqueta: 'Revisar la hora' },
-    esta: 'Revisar la hora',
+    otro: { tipo: 'hora', etiqueta: 'Cambiar la hora' },
+    esta: 'Cambiar la hora',
     resumen: { titulo: conMayuscula(llamarLaReserva(reserva)), cuando: cuandoDeReserva(reserva) },
     cosas: [{ titulo: `Horario ${lugarCon('de', nombre as string)}`, detalle: texto }],
+    subtitulo: subtituloDeCierre(sitio, horario.cerrado),
+    linea: lineaDeCierre(reserva, sitio, hora, horario),
   }
 }

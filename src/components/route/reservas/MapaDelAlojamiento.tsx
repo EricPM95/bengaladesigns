@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BOTON_ORO } from '../../ui/botonesOro'
-import { buscarLugarPhoton, direccionDePhoton, partirDireccion, ESPERA_PHOTON_MS, MIN_LETRAS_PHOTON, referenciasDelViaje, type LugarPhoton } from '../../../lib/buscarLugarPhoton'
+import { buscarLugarPhoton, direccionDelPunto, partirDireccion, ESPERA_PHOTON_MS, MIN_LETRAS_PHOTON, referenciasDelViaje, type LugarPhoton } from '../../../lib/buscarLugarPhoton'
 
 /**
  * (V45; `Alojamiento Mapa` de Design, M2) «¿DÓNDE TE ALOJAS?»: el mapa a pantalla completa con un pin fijo en el centro, un buscador (SOLO de la ciudad del viaje) y, debajo, la dirección del punto
@@ -111,6 +111,11 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
   const arranque = useMemo<{ lat: number; lng: number }>(() => inicial ?? referencias[0] ?? { lat: 41.9028, lng: 12.4964 }, [inicial, referencias])
   const [centro, setCentro] = useState<{ lat: number; lng: number }>(() => (inicial ? { lat: inicial.lat, lng: inicial.lng } : arranque))
   const [direccion, setDireccion] = useState<string | null>(inicial?.direccion ?? null)
+  // (V113n) Guardar nunca deja «Punto elegido en el mapa»: si el pin se acaba de soltar o se toca [Mi alojamiento está aquí] sin dirección, se busca y el botón dice «Buscando la dirección…» (como mucho ~3 s);
+  // si no sale, se guarda «Cerca de {ciudad}» y la app sigue buscando la calle por detrás para cambiarla (`useArreglarDireccionesDelAlojamiento`).
+  const [movido, setMovido] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [vencida, setVencida] = useState(false)
   const [consulta, setConsulta] = useState('')
   const { resultados, buscando, sinResultados, limpiar } = useBusquedaDeLugares(consulta, referencias)
   // true mientras el mapa se mueve solo (al tocar una sugerencia): ahí la dirección ya la tenemos y no se pregunta otra vez.
@@ -131,6 +136,9 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
             programado.current = false
             setCentro({ lat: c.lat, lng: c.lng })
             setDireccion(null)
+            setMovido(true)
+            setVencida(false)
+            setGuardando(false)
           }
         })
       })
@@ -162,21 +170,47 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
     }
   }, [])
 
-  // La dirección del punto tras moverlo a mano: Photon reverse, cuando el pin se queda quieto (nunca a cada movimiento).
+  // La dirección del punto tras moverlo a mano: Photon reverse, cuando el pin se queda quieto (nunca a cada movimiento), o al momento si se toca el botón sin dirección. Una petición, ~2-4 KB.
+  const buscandoDir = direccion === null && (movido || guardando)
   useEffect(() => {
-    if (direccion !== null || programado.current) return undefined
+    if (direccion !== null || !(movido || guardando)) return undefined
     const ctl = new AbortController()
-    const t = window.setTimeout(() => void direccionDePhoton(centro.lat, centro.lng, ctl.signal).then((d) => !ctl.signal.aborted && setDireccion(d ?? 'Punto elegido en el mapa')), 600)
+    const t = window.setTimeout(() => void direccionDelPunto(centro.lat, centro.lng, ctl.signal).then((d) => !ctl.signal.aborted && d && setDireccion(d.direccion)), guardando ? 0 : 600)
     return () => {
       window.clearTimeout(t)
       ctl.abort()
     }
-  }, [centro, direccion])
+  }, [centro, direccion, movido, guardando])
+  // Como mucho ~3 s esperando la dirección: pasado ese tiempo se guarda con lo que haya.
+  useEffect(() => {
+    if (!buscandoDir) return undefined
+    const t = window.setTimeout(() => setVencida(true), 3000)
+    return () => window.clearTimeout(t)
+  }, [buscandoDir, centro])
+  const ciudadCorta = (ciudad.split(',')[0] ?? '').trim()
+  const alternativa = `Cerca de ${ciudadCorta || 'tu destino'}`
+  const guardarYa = (texto: string) => onElegido({ lat: centro.lat, lng: centro.lng, direccion: texto })
+  // Con la dirección ya buscada o con el plazo vencido, se guarda (lo que se tocó mientras buscaba se guarda solo).
+  useEffect(() => {
+    if (!guardando) return
+    if (direccion !== null) guardarYa(direccion)
+    else if (vencida) guardarYa(alternativa)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guardando, direccion, vencida])
+  const alPulsarGuardar = () => {
+    if (guardando) return
+    if (direccion !== null) return guardarYa(direccion)
+    if (vencida) return guardarYa(alternativa)
+    setGuardando(true)
+  }
 
   const elegir = (l: LugarPhoton) => {
     programado.current = true
     setCentro({ lat: l.lat, lng: l.lng })
     setDireccion(l.direccion)
+    setMovido(false)
+    setVencida(false)
+    setGuardando(false)
     mapaRef.current?.flyTo({ center: [l.lng, l.lat], zoom: 17 })
     limpiar()
     setConsulta('')
@@ -225,8 +259,8 @@ export function MapaDelAlojamiento({ inicial, onVolver, onElegido }: { inicial: 
             {linea2 && <span style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }}>{linea2}</span>}
           </span>
         </div>
-        <button type="button" data-alojamiento-aqui onClick={() => onElegido({ lat: centro.lat, lng: centro.lng, direccion: direccion ?? 'Punto elegido en el mapa' })} className="h-[54px] w-full rounded-full text-[16px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
-          Mi alojamiento está aquí
+        <button type="button" data-alojamiento-aqui onClick={alPulsarGuardar} disabled={guardando} aria-busy={buscandoDir} data-buscando-direccion={buscandoDir ? '1' : undefined} className="h-[54px] w-full rounded-full text-[16px] font-bold transition-transform active:scale-[.98]" style={BOTON_ORO}>
+          {buscandoDir && !vencida ? 'Buscando la dirección…' : 'Mi alojamiento está aquí'}
         </button>
       </div>
     </div>,

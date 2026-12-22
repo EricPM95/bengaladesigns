@@ -6,7 +6,7 @@ import type { Stop } from '../../../lib/types'
 import { useFotoDeParada } from '../hoy/v2/useFotoDeParada'
 import { TarjetaCrema } from './PiezasDesignReservas'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete, LINEA_PUNTOS, textosDelTalon } from './BilleteMarmol'
-import { ESTILO_TARJETA, ORO_SOBRE_NOCHE } from '../../ui/marmol'
+import { ORO_SOBRE_NOCHE } from '../../ui/marmol'
 import { nochesTexto } from '../../../lib/tuAlojamiento'
 
 /**
@@ -142,7 +142,31 @@ export function ReservaPlegable({
     void nombreSolo
     const noches = Math.max(0, lunas.noches)
     return (
-      <div data-tarjeta-crema={datos} {...atributos} className="relative rounded-[26px] p-4" style={{ ...ESTILO_TARJETA, background: 'linear-gradient(160deg,#FFFFFF 55%,#FFF8E8)' }}>
+      // (V113n) El alojamiento y el coche también son un BILLETE (sin talón): los mismos tres mordiscos, hechos por `BilleteMarmol`.
+      <div data-tarjeta-crema={datos} {...atributos} className="relative">
+        <BilleteMarmol
+          sinTalon
+          datos={datos}
+          estilo={{ background: 'linear-gradient(160deg,#FFFFFF 55%,#FFF8E8)' }}
+          abajo={
+            lunas.coche?.sinFila ? undefined : (
+              <>
+                <div data-alojamiento-fila className="-mx-0">
+                  <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>
+                    <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
+                  </FilaQueDespliega>
+                </div>
+                {siempre && <div className="px-4 pb-3">{siempre}</div>}
+                {abierta && (
+                  <div data-reserva-abierta={datos} className="flex flex-col gap-3 px-4 pb-4 pt-2">
+                    {children}
+                  </div>
+                )}
+                {pie && <div className="px-4 pb-3">{pie}</div>}
+              </>
+            )
+          }
+        >
         <div data-reserva-plegable={abierta ? 'abierta' : 'cerrada'} className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 flex-1">
@@ -193,23 +217,10 @@ export function ReservaPlegable({
             </div>
             <FechaDeLuna iso={lunas.salida} rotulo={lunas.coche ? 'DEVOLUCIÓN' : 'SALIDA'} datos="salida" />
           </div>
-          {/* (V113d) La misma fila fina que el vuelo, con su línea de puntos encima. */}
-          {!lunas.coche?.sinFila && (
-          <div data-alojamiento-fila className="-mx-2">
-            <div aria-hidden="true" className="mx-2 mb-0.5" style={{ borderTop: LINEA_PUNTOS }} />
-            <FilaQueDespliega abierta={abierta} onToggle={() => setAbierta((x) => !x)} datos={datos} atributos={{ 'aria-label': abierta ? 'Cerrar la reserva' : 'Abrir la reserva', 'data-reserva-flecha': datos }}>
-              <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>{lunas.textoAbajo}</span>
-            </FilaQueDespliega>
-          </div>
-          )}
         </div>
-        {siempre}
-        {abierta && !lunas.coche?.sinFila && (
-          <div data-reserva-abierta={datos} className="mt-3 flex flex-col gap-3 pt-3" style={{ borderTop: LINEA_PUNTOS }}>
-            {children}
-          </div>
-        )}
-        {pie}
+        </BilleteMarmol>
+        {lunas.coche?.sinFila && siempre}
+        {lunas.coche?.sinFila && pie}
       </div>
     )
   }

@@ -161,6 +161,37 @@ export async function direccionDePhoton(lat: number, lng: number, senal?: AbortS
   }
 }
 
+/**
+ * (V113n) LA DIRECCIÓN DE UN PUNTO DEL MAPA, siempre con algo que enseñar: «Via del Corso, 18, 00186 Roma» (calle y número) o, sin número, la calle más cercana; si lo más cercano no tiene calle, `Cerca de {sitio o barrio}` con `aproximada: true`
+ * (la app la cambia por la buena cuando la encuentra). Nunca «Punto elegido en el mapa». Una petición a photon.komoot.io/reverse (5 resultados, ~2-4 KB), cuando el pin se queda quieto o al guardar; el arreglo de lo guardado la hace como mucho 3 veces por dirección y sesión.
+ */
+export async function direccionDelPunto(lat: number, lng: number, senal?: AbortSignal): Promise<{ direccion: string; aproximada: boolean } | null> {
+  try {
+    const r = await fetch(`https://photon.komoot.io/reverse?${new URLSearchParams({ lat: String(lat), lon: String(lng), limit: '5' }).toString()}`, { signal: senal })
+    if (!r.ok) return null
+    const j = (await r.json()) as { features?: FeaturePhoton[] }
+    return direccionDeFeatures(j.features ?? [])
+  } catch {
+    return null
+  }
+}
+
+/** (V113n) Pura (la prueba la usa): de los resultados de Photon, la mejor dirección. Con número > calle sola > «Cerca de …». */
+export function direccionDeFeatures(features: FeaturePhoton[]): { direccion: string; aproximada: boolean } | null {
+  const lugares = features.map((f) => ({ f, l: lugarDeFeature(f) })).filter((x): x is { f: FeaturePhoton; l: LugarPhoton } => x.l !== null)
+  const conNumero = lugares.find((x) => x.f.properties?.street && x.f.properties?.housenumber)
+  if (conNumero) return { direccion: conNumero.l.direccion, aproximada: false }
+  const conCalle = lugares.find((x) => x.f.properties?.street)
+  if (conCalle) return { direccion: [conCalle.f.properties?.street, conCalle.l.detalle.split(' · ').pop() ?? ''].filter(Boolean).join(', '), aproximada: false }
+  const sitio = features.map((f) => f.properties).find((p) => p && (p.name || p.district || p.locality || p.city))
+  const nombre = sitio?.name ?? sitio?.district ?? sitio?.locality ?? sitio?.city
+  return nombre ? { direccion: `Cerca de ${nombre}`, aproximada: true } : null
+}
+
+export const DIRECCION_VIEJA_DEL_MAPA = 'Punto elegido en el mapa'
+/** (V113n) ¿Esta dirección guardada se puede mejorar? La de antes del arreglo («Punto elegido en el mapa») o una aproximada («Cerca de …»). */
+export const direccionPorMejorar = (d: string | null | undefined): boolean => Boolean(d) && (d!.trim() === DIRECCION_VIEJA_DEL_MAPA || /^Cerca de /.test(d!.trim()))
+
 /** Los puntos de referencia de «la ciudad del viaje»: el centro del destino y las coordenadas reales de sus paradas. */
 export function referenciasDelViaje(route: { destinationCoordinates?: Coordinates | null; days?: { stops: { coordinates?: Coordinates | null }[] }[] } | null | undefined): Coordinates[] {
   const salida: Coordinates[] = []

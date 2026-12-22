@@ -9,7 +9,7 @@
 import type { DayPlan, Excursion, Route, Stop } from './types'
 import { dayOfReservation, excursionesDeLaRuta, nombreCortoDeExcursion, type Reservation } from './bookings'
 import { esReservaExtra, queEliminarReservaExtra, trayectoDeLaReservaExtra, type ReservaExtra } from './reservasExtra'
-import { cuandoDeReserva, juntarRevisiones, revisionDeHoraRara, type RevisionDeHoras } from './revisarLasHoras'
+import { cuandoDeReserva, ejeDe, juntarRevisiones, medioDeLinea, revisionDeHoraRara, rotuloDelDia, type LineaDeTiempo, type RevisionDeHoras } from './revisarLasHoras'
 import { lugarCon } from './articulos'
 import { displayStopName } from './format'
 import { queEliminarExcursion } from './queEliminar'
@@ -145,6 +145,35 @@ export function choquesDelDia(route: Route, reservas: readonly Reservation[], da
   })
 }
 
+/** (V113n, Design B1) El choque con una parada en su línea: la reserva (azul noche), la visita de la parada (azul claro, su hora debajo) y el trozo rayado donde se pisan, «Chocan». */
+function lineaDeLaParada(reserva: ReservaExtra, parada: Stop): LineaDeTiempo | undefined {
+  const desde = minutosDeLaHora(reserva.time)
+  const pIni = minutosDeLaHora(parada.time)
+  if (desde == null || pIni == null) return undefined
+  const hasta = Math.max(minutosDeLaHora(reserva.returnTime) ?? desde + 60, desde + 1)
+  const pFin = pIni + Math.max(parada.durationMinutes || 30, 1)
+  const medio = medioDeLinea(reserva.kind)
+  const pisaDesde = Math.max(desde, pIni)
+  const pisaHasta = Math.min(hasta, pFin)
+  const tramos: LineaDeTiempo['tramos'] = [{ desde: pIni, hasta: pFin, tono: 'azul', texto: '' }]
+  if (pisaDesde > desde) tramos.push({ desde, hasta: pisaDesde, tono: 'noche', texto: '' })
+  if (hasta > pisaHasta) tramos.push({ desde: pisaHasta, hasta, tono: 'noche', texto: '' })
+  tramos.push({ desde: pisaDesde, hasta: Math.max(pisaHasta, pisaDesde + 1), tono: 'naranja', texto: 'Chocan', arriba: true })
+  return {
+    dia: rotuloDelDia(reserva.dateIso ?? null),
+    estado: 'Coinciden',
+    ...ejeDe([desde, hasta, pIni, pFin]),
+    marcas: [
+      { min: desde, hora: aHora(desde), tipo: medio.tipo, oscura: true },
+      { min: pIni, hora: aHora(pIni), tipo: 'entrada', oscura: false, abajo: true },
+    ],
+    tramos,
+    leyenda: [reserva.kind === 'otra' ? 'Tu reserva' : `Tu ${medio.el.replace(/^el /, '')}`, displayStopName(parada.name)],
+    botones: ['Ver el día', medio.El],
+    iconos: ['dias', medio.icono],
+  }
+}
+
 const mayus = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 
 /**
@@ -167,6 +196,8 @@ export function revisionDeUnaExtra(route: Route, reserva: Reservation): Revision
     esta,
     resumen: { titulo: mayus(queEliminarReservaExtra(reserva)), cuando: cuandoDeReserva(reserva) },
     cosas: [{ titulo: `Coincide con ${displayStopName(parada.name)}`, detalle: `Tu visita de las ${horaSinCero(parada.time)}` }],
+    subtitulo: 'Choca con una parada',
+    linea: lineaDeLaParada(reserva, parada),
   }
   return juntarRevisiones([dePasada, hora])
 }

@@ -24,7 +24,7 @@ export function textosDelTalon(iso: string | null | undefined, dayNumber?: numbe
 export const ANCHO_TALON = 88
 export const LINEA_PUNTOS = '1.5px dotted rgba(181,138,46,.55)'
 /** Radio de cada hueco. */
-const R = 9
+const R = 13
 const HUECO = (donde: string) => `radial-gradient(circle at ${donde}, transparent ${R}px, #000 ${R + 0.6}px)`
 
 /** La máscara de una pieza del billete: cada hueco es una capa y todas se cruzan (`intersect`): lo que no es hueco se queda. */
@@ -52,7 +52,7 @@ export function TalonDelBillete({ iso, dayNumber, esquinaAbajo = true, datos }: 
 
 /** La línea de puntos donde se une lo de arriba con lo de abajo (los huecos de los lados los recorta la máscara de las dos piezas). */
 export function LineaDePerforacion() {
-  return <div aria-hidden="true" data-perforacion-billete className="relative h-0" style={{ borderTop: LINEA_PUNTOS, margin: '0 14px' }} />
+  return <div aria-hidden="true" data-perforacion-billete className="relative h-0" style={{ borderTop: LINEA_PUNTOS, margin: '0 18px' }} />
 }
 
 export function BilleteMarmol({
@@ -92,9 +92,14 @@ export function BilleteMarmol({
         </div>
       </div>
       {abajo && (
-        <div data-billete-pie-pieza className="relative" style={{ ...fondo, borderRadius: '0 0 26px 26px', ...mascara(['0 0', '100% 0']) }}>
-          <LineaDePerforacion />
-          <div data-billete-abajo>{abajo}</div>
+        <div className="relative">
+          <div data-billete-pie-pieza className="relative" style={{ ...fondo, borderRadius: '0 0 26px 26px', ...mascara(['0 0', '100% 0']) }}>
+            <LineaDePerforacion />
+            <div data-billete-abajo>{abajo}</div>
+          </div>
+          {/* (V113n) El filo fino de los dos mordiscos de la línea de puntos (la mitad de dentro de cada círculo), para que se vean también sobre el blanco. */}
+          <span aria-hidden="true" data-mordisco-filo="izquierda" className="pointer-events-none absolute" style={{ left: -R, top: -R, width: 2 * R, height: 2 * R, borderRadius: '50%', boxShadow: 'inset 0 0 0 1px var(--tarjeta-borde)', clipPath: 'inset(0 0 0 50%)' }} />
+          <span aria-hidden="true" data-mordisco-filo="derecha" className="pointer-events-none absolute" style={{ right: -R, top: -R, width: 2 * R, height: 2 * R, borderRadius: '50%', boxShadow: 'inset 0 0 0 1px var(--tarjeta-borde)', clipPath: 'inset(0 50% 0 0)' }} />
         </div>
       )}
     </div>

@@ -836,6 +836,8 @@ export function DayDetailPanel({
     transitLabel: string | null = null,
     antesDe: NombreComida | null = null,
     trayectoCoche: TrayectoCoche | null = null,
+    /** (V113n) El hueco de antes o de después de una reserva suelta va sobre el mármol, sin la franja blanca que tapa la línea punteada (aquí no hay línea). */
+    sobreMarmol = false,
   ) => {
     // (V104g) Sin elección del viajero, manda el primero de la lista (`opcionesDelTrayecto`: el transporte va delante si andas 21 min o más y tarda menos; si no, andando). Si el viajero elige otra cosa en la hoja, se queda lo que elija.
     const resolvedMode = modeOverrides[connectorKey] ?? null
@@ -851,6 +853,7 @@ export function DayDetailPanel({
         mode={resolvedMode}
         onSelectMode={(selected) => setModeOverrides((prev) => ({ ...prev, [connectorKey]: selected }))}
         onAddStop={() => setHuecoAbierto({ indice: addStopIndex, despuesDeCena: afterDinner, antesDe })}
+        sobreMarmol={sobreMarmol}
       />
     )
   }
@@ -1696,7 +1699,7 @@ export function DayDetailPanel({
                   } else if (seg.t === 'hueco') {
                     trozos.push(
                       <div key={`hueco-${seg.clave}-${n}`} data-hueco-de-reserva={seg.clave} className={`relative flex flex-col ${ANCHO_DE_LAS_PARADAS}`}>
-                        {renderGap(seg.clave, trayectosDeReservas[seg.clave] ?? null, seg.deNombre, seg.aNombre, seg.addIndex, seg.despuesDeCena)}
+                        {renderGap(seg.clave, trayectosDeReservas[seg.clave] ?? null, seg.deNombre, seg.aNombre, seg.addIndex, seg.despuesDeCena, null, null, null, true)}
                       </div>,
                     )
                   } else {

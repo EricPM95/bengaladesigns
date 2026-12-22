@@ -25,6 +25,9 @@ export const ESTILO_ANADELA = { color: '#8E6820', fontWeight: 700, textDecoratio
 export type ClaveDocumento = 'documento_vuelo' | 'documento_tren' | 'documento_barco' | 'documento_entrada' | 'documento_excursion' | 'documento_alojamiento' | 'documento_coche'
 
 /** La clave del aviso del pase para el documento de un medio de transporte. */
+/** (V113n) La clave del aviso del pase del documento de una reserva suelta (tren, autobús, ferry, otra). */
+export const claveDocumentoDeExtra = (tipo: string): ClaveDocumento => (tipo === 'ferry' ? 'documento_barco' : tipo === 'otra' ? 'documento_excursion' : 'documento_tren')
+
 export const claveDocumentoDeMedio = (mode: string): ClaveDocumento => (mode === 'avion' ? 'documento_vuelo' : mode === 'ferry' ? 'documento_barco' : 'documento_tren')
 
 export function BotonAnadirDocumento({
@@ -45,7 +48,7 @@ export function BotonAnadirDocumento({
   /** (V64 §1) [Escribir los datos] de la hoja pequeña que sale al pulsar el botón (con pase): abre la hoja de datos de siempre vacía. Sin él (el billete del invitado), el botón abre el selector de archivos directamente. Ya no hay enlace «o escribe los datos a mano». */
   aMano?: () => void
   /** (V45 §1) `borde`: el botón de borde «+ Añade/Sube…» (el de las tarjetas guardadas de vuelo, alojamiento, entradas y excursiones) en vez del dorado grande. Hace lo mismo. */
-  estilo?: 'dorado' | 'borde'
+  estilo?: 'dorado' | 'borde' | 'fila'
 }) {
   const estado = usePaseParaDocumentos()
   const destino = useRouteStore((s) => s.route?.destination) ?? ''
@@ -59,19 +62,30 @@ export function BotonAnadirDocumento({
         data-billete-anadir={datos}
         data-anadir-doc={datos}
         data-con-candado={cerrado ? '1' : '0'}
-        className={estilo === 'borde' ? 'flex h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[15px] px-2 text-[13.5px] font-bold' : 'flex h-[50px] w-full items-center justify-center gap-2 rounded-[15px] text-[15.5px] font-bold'}
-        style={estilo === 'borde' ? BOTON_CLARO /* (V70, V64-27) el botón claro de siempre, el mismo en alojamiento, vuelo, entradas y excursiones */ : BOTON_ORO}
+        className={estilo === 'fila' ? 'flex h-[50px] w-full items-center justify-between gap-2 whitespace-nowrap rounded-[15px] pl-4 pr-2 text-[14.5px] font-bold' : estilo === 'borde' ? 'flex h-[46px] w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-[15px] px-2 text-[13.5px] font-bold' : 'flex h-[50px] w-full items-center justify-center gap-2 rounded-[15px] text-[15.5px] font-bold'}
+        style={estilo === 'borde' || estilo === 'fila' ? BOTON_CLARO /* (V70, V64-27) el botón claro de siempre, el mismo en alojamiento, vuelo, entradas y excursiones */ : BOTON_ORO}
       >
-        {estilo === 'borde' ? (
+        {estilo === 'fila' ? (
+          <>
+            <span className="flex items-center gap-2.5">
+              <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              {texto}
+            </span>
+            <span aria-hidden="true" data-anadir-doc-qr className="relative flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full" style={{ background: '#ECE8DE', border: '1.5px solid rgba(107,102,90,.4)', color: '#6B665A' }}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={D_QR} /></svg>
+              {cerrado && <CandadoRedondo diametro={16} datos="documento" className="pointer-events-none absolute -bottom-1 -right-1" />}
+            </span>
+          </>
+        ) : estilo === 'borde' ? (
           icono ?? <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         ) : icono ?? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={ICONOS.pase} />
           </svg>
         )}
-        {texto}
+        {estilo !== 'fila' && texto}
       </button>
-      {cerrado && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
+      {cerrado && estilo !== 'fila' && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
       {hoja && aMano && <HojaAnadirDocumento clave={clave} onSubir={onAnadir} onEscribir={aMano} onClose={() => setHoja(false)} />}
     </div>
   )
