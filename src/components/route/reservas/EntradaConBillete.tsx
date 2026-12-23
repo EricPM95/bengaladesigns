@@ -219,7 +219,7 @@ export function TarjetaEntradaDesign({
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-entrada-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {avisoFuera}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_entrada" onSubir={pedirOtra} onEscribir={onLapizDatos} />
-          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} onClose={() => setAmpliado(null)} />}
+          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Tu entrada" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>
       }
     >
@@ -245,5 +245,5 @@ export function TarjetaEntradaDesign({
 
 /** E3: el código de la entrada a pantalla completa: el nombre y «Viernes 27 · 09:00» arriba, el código lo más grande posible y «Localizador ABC123» abajo. */
 export function CodigoDeEntradaPantallaCompleta({ billete, titulo, cuando, onClose }: { billete: BilleteDeEntrada & { codigo: NonNullable<BilleteDeEntrada['codigo']> }; titulo: string; cuando: string; onClose: () => void }) {
-  return <CodigoPantallaCompleta codigo={billete.codigo} titulo={titulo} cuando={cuando} pie={billete.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={onClose} />
+  return <CodigoPantallaCompleta codigo={billete.codigo} titulo={titulo} cuando={cuando} pie={billete.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} rotulo="Tu entrada" onClose={onClose} />
 }

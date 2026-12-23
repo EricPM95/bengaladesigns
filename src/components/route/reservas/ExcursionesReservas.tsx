@@ -40,6 +40,7 @@ import type { ReservaExtra } from '../../../lib/reservasExtra'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { FilasDeBilletesUnidos } from './FilasDeBilletesUnidos'
 import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
+import { vaYoEnLaReserva } from '../../../lib/entradaEnGrupo'
 
 /** Una excursión de la lista de «¿Qué excursión tienes?»: su foto pequeña (o el color), el nombre y «Día completo» / «Medio día». */
 /** (V106a §6) La foto pequeña de una excursión: la de su página y, si no, la MISMA del carrusel de «Excursiones y actividades» (por id o por nombre). Sin foto, null (queda el icono). */
@@ -244,6 +245,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           const excursion = excursionDe(reserva)
           const billete = billetes.de(reserva.refId)
           const gente = grupo.gente.length >= 2 ? idsIncluidos(reserva, grupo.gente).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
+          // (V113z) CADA UNO VE SOLO LO SUYO: la excursión en la que no voy no sale (ni su precio).
+          if (!vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
           const precio = leerImporte(reserva.precio)
           const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
           const quitar = () => {

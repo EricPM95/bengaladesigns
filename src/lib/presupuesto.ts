@@ -8,6 +8,7 @@ import { buildDestinationSegments } from './destinationSegments'
 import { countryDisplayName } from './readiness'
 import { vistaDeGasto, type GastoCompartido, type VistaDeGasto } from './gastosCompartidos'
 import { tripModes } from './arrivalReturn'
+import { claveDeCoche } from './reservaEnGrupo'
 import { entreDeLoDelAdmin, esSoloDe, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
 
 /**
@@ -192,7 +193,8 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     // (V106c) Cada coche de alquiler es su línea: el primero con la clave de siempre («coche»), los demás «coche-2», «coche-3»…; su precio cuenta en el presupuesto como el de cualquier reserva.
     ...[entrada.rentalVehicleBooking, ...(entrada.otrosCoches ?? [])].flatMap((coche, i) => {
       if (!coche) return []
-      const clave = i === 0 ? 'coche' : `coche-${i + 1}`
+      // (V113z) La clave del 2.º coche en adelante es la MISMA que usa «¿Para quién?» y «¿Quién lo ha pagado?» (`coche:<id>`): así su dinero entra en el presupuesto y en las cuentas.
+      const clave = claveDeCoche(coche, i)
       return [delAdmin(linea(clave, `Coche de alquiler${i === 0 ? '' : ` ${i + 1}`} · ${coche.provider}`, precioGuardado(coche), i === 0 ? { tipo: 'coche' } : { tipo: 'coche', indice: i }), rep ? entreDeLoDelAdmin({ tipo: 'coche', clave, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId }) : null)]
     }),
   ])

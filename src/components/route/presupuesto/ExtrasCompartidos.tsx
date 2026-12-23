@@ -32,7 +32,12 @@ export function ExtrasCompartidos({ cabecera, bloque, gv, moneda, pestana = 'com
   const [editando, setEditando] = useState<string | null>(null)
   const gastoEditando = todos.find((g) => g.id === editando) ?? null
   const [error, setError] = useState<string | null>(null)
-  const lineas = bloque?.lineas ?? []
+  // (V113z) EL DINERO SIGUE A «¿PARA QUIÉN?» Y «¿QUIÉN LO HA PAGADO?»: un gasto solo lo ve quien lo apuntó, quien lo pagó y para quien es.
+  const lineas = (bloque?.lineas ?? []).filter((l) => {
+    const g = todos.find((x) => x.id === l.compartido?.gastoId)
+    if (!g || !gv.yoId) return true
+    return g.autorId === gv.yoId || g.pagadoPor.includes(gv.yoId) || g.entre.length === 0 || g.entre.includes(gv.yoId)
+  })
   const admin = gv.nombreAdmin || 'el administrador'
 
   const puedeQuitar = (l: LineaPresupuesto) => {

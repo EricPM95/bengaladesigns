@@ -16,6 +16,9 @@ export interface QuienVa {
   esAdmin?: boolean
 }
 
+/** (V113z) ¿Voy yo en esta reserva? Sin grupo, o sin nadie marcado, sí. Quien no va NO la ve (cada uno ve solo lo suyo). */
+export const vaYoEnLaReserva = (gente: readonly { esYo?: boolean }[], hayGrupo: boolean): boolean => !hayGrupo || gente.length === 0 || gente.some((p) => p.esYo)
+
 const nombreDePila = (n: string) => n.trim().split(/\s+/)[0] ?? ''
 
 /** El simbolito de la tarjeta (tal cual el dibujo): «ENTRADA», «EXCURSIÓN», «FREE TOUR». */

@@ -52,7 +52,8 @@ export function CuadriculaDeFotos({ fotos, conMargen = false }: { fotos: FotoVia
     laQueSeCambia.current = null
     if (!vieja) return
     const antes = useReclamarStore.getState().noValen.length
-    await reclamarConFotos(rutaId ?? vieja.tripId, [archivo])
+    // (V113z) La foto nueva se queda en el MISMO hueco del álbum que la que sustituye (mismo día y misma parada).
+    await reclamarConFotos(rutaId ?? vieja.tripId, [archivo], { dayId: vieja.dayId, dayNumber: vieja.dayNumber, stopName: vieja.stopName })
     if (useReclamarStore.getState().noValen.length > antes) return
     const motivo = await borrarFoto(vieja)
     if (motivo) avisarFallo(motivo)

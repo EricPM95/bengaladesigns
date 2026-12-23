@@ -43,7 +43,9 @@ export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
  */
 export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compro, acceso, datos, puntoEncuentro = null, conDocumento = false, hora = null }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null }) {
   if (!precio && !localizador && !personas && !acceso && !puntoEncuentro) return null
-  const sub = [quienes, compro ? `La compró ${compro}` : null].filter(Boolean).join(' · ')
+  // (V113z) Nada de «La compró…»: quién pagó solo se ve en la cartera.
+  void compro
+  const sub = quienes ?? ''
   const horaVista = /^\d{1,2}:\d{2}$/.test(hora ?? '') ? (hora as string) : null
   const localizadorCorto = localizador && localizador.length <= 8 ? localizador : null
   const grandes: CajaGrande[] = conDocumento ? [horaVista ? { clave: 'hora', rotulo: 'HORA', valor: horaVista } : null, personas ? { clave: 'personas', rotulo: 'PERSONAS', valor: String(personas) } : null, localizadorCorto ? { clave: 'localizador', rotulo: 'LOCALIZADOR', valor: localizadorCorto } : null].filter((c): c is CajaGrande => c !== null) : []

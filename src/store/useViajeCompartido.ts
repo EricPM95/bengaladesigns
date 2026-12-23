@@ -28,6 +28,10 @@ export interface Persona {
   sinJutrip?: boolean
   /** (V113u) Salió de «¿Con quién viajas?» y aún no tiene nombre puesto. */
   porCompletar?: boolean
+  /** (V113z) Nombre genérico sin cambiar («Persona 3»): lleva el lápiz. */
+  generica?: boolean
+  /** (V113z) Cuándo se le puso nombre (orden de «POR COMPLETAR»). */
+  nombrada?: number
   /** (V113u) La línea gris de una persona por completar. */
   linea?: string | null
 }

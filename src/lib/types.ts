@@ -137,8 +137,13 @@ export type BudgetLevel = 'backpacker' | 'comfortable' | 'treatMyself'
 export interface PersonaSinJutrip {
   id: string
   nombre: string
+  /** (V113z) Ya no manda: todas las personas de la ruta están en «POR COMPLETAR» hasta entrar con su cuenta. Se deja por los viajes guardados antes. */
   porCompletar?: boolean
-  /** La línea gris de «POR COMPLETAR»: «De «¿Con quién viajas?»» o «6 años». */
+  /** (V113z) Nombre genérico que sale de «¿Con quién viajas?» («Persona 3», «Adulto 2») y aún nadie ha cambiado. */
+  generica?: boolean
+  /** (V113z) Cuándo se le puso nombre (orden dentro de «POR COMPLETAR»: primero las nombradas, en el orden en que se nombraron). */
+  nombrada?: number
+  /** Antes: la línea gris de «POR COMPLETAR». Ya no se enseña; sirve para reconocer una genérica guardada antes de la V113z. */
   linea?: string | null
   /** Su invitación está en marcha: cuando entre alguien nuevo con cuenta, esta persona pasa a «CON JUTRIP» con sus billetes. */
   invitada?: number

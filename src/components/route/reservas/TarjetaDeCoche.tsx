@@ -75,6 +75,8 @@ export function TarjetaDeCoche({
   // (V113v) Quién va en este coche: los que se marcaron (o todos).
   const quienes = cuentasEntre && cuentasEntre.length > 0 ? gente.filter((p) => cuentasEntre.includes(p.id)) : gente
   const hayGrupo = gente.length >= 2 && !propio
+  // (V113z) CADA UNO VE SOLO LO SUYO: el coche en el que no voy no sale.
+  if (hayGrupo && gente.length >= 2 && !quienes.some((p) => p.esYo)) return null
   const textos = textosDeLaReserva({ tipo: 'coche', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
   const pila = (p: (typeof quienes)[number]) => nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'Tú' : 'Alguien')
   const subtitulo = propio ? 'Tu propio coche' : hayGrupo && total >= 2 ? subtituloDeGrupo(`Coche ${indice + 1}`, quienes.map(pila)) : (coche?.coche ?? null)

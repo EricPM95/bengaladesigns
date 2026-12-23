@@ -113,6 +113,7 @@ import { avisosDeFechaLeidos, dateNoticesKey } from '../lib/dateNotices'
 import { cardSeasonOfNote } from '../lib/seasonCard'
 import { conLasFotosNuevas, fotosNuevasDelViaje } from '../lib/refrescarFotosViaje'
 import { conHariaEnDosParadas } from '../lib/migrarHariaPartida'
+import { claveDeCoche } from '../lib/reservaEnGrupo'
 
 /** hotel salvo que el vehículo elegido sea camper/autocaravana, que bloquea hoteles por completo. */
 function deriveAccommodationMode(vehicleType: VehicleType | null): AccommodationMode {
@@ -2262,8 +2263,24 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
     }),
   quitarCocheEn: (indice) =>
     set((state) => {
-      if (indice <= 0) return state.otrosCoches.length > 0 ? { rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) } : { rentalVehicleBooking: null }
-      return { otrosCoches: state.otrosCoches.filter((_, i) => i !== indice - 1) }
+      // (V113z) Al quitar un coche se limpian SU «¿Para quién?» y SU «¿Quién lo ha pagado?» y los de los que le siguen se recolocan (si quitas el primero, el siguiente pasa a ser «coche»).
+      const antes = [state.rentalVehicleBooking, ...state.otrosCoches]
+      const quitado = Math.max(0, indice)
+      const despues = antes.filter((_, i) => i !== quitado)
+      const recolocar = (m: Record<string, string[]> | undefined): Record<string, string[]> | undefined => {
+        if (!m) return m
+        const nuevo: Record<string, string[]> = {}
+        const clavesDeCoches = new Set(antes.map((c, i) => claveDeCoche(c, i)))
+        for (const [k, v] of Object.entries(m)) if (!clavesDeCoches.has(k)) nuevo[k] = v
+        despues.forEach((c, j) => {
+          const viejo = m[claveDeCoche(c, antes.indexOf(c))]
+          if (viejo) nuevo[claveDeCoche(c, j)] = viejo
+        })
+        return nuevo
+      }
+      const route = state.route ? { ...state.route, cuentasEntre: recolocar(state.route.cuentasEntre), pagadoPorDe: recolocar(state.route.pagadoPorDe) } : state.route
+      if (indice <= 0) return state.otrosCoches.length > 0 ? { route, rentalVehicleBooking: state.otrosCoches[0], otrosCoches: state.otrosCoches.slice(1) } : { route, rentalVehicleBooking: null }
+      return { route, otrosCoches: state.otrosCoches.filter((_, i) => i !== indice - 1) }
     }),
 
   setEsimSelection: (countryCode, status) =>

@@ -5,8 +5,8 @@ import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 
 /**
- * (V113u; Design «Reservas en grupo · alguien sin móvil» 2 a 6 y A2) Las piezas de las personas que NO usan Jutrip dentro de «Personas del viaje»:
- * el título pequeño de cada parte, las filas «POR COMPLETAR» y «SIN JUTRIP», «Añadir a alguien» (dos opciones directas) y la hoja de un solo campo «Nombre» (añadir o renombrar).
+ * (V113u, V113z; Design «Reservas en grupo · alguien sin móvil» y «Personas del viaje · dos grupos») Las piezas de las personas que aún no tienen cuenta dentro de «Personas del viaje»:
+ * el título pequeño de cada parte, las filas de «POR COMPLETAR», «Añadir a alguien» (dos opciones directas) y la hoja de un solo campo «Nombre» (añadir o renombrar).
  */
 
 export function TituloDeParte({ children }: { children: string }) {
@@ -19,43 +19,33 @@ export function TituloDeParte({ children }: { children: string }) {
 
 const MINI: React.CSSProperties = { height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid rgba(181,138,46,.55)', background: '#fff', color: '#6E5018', font: "600 12.5px 'Geist'", cursor: 'pointer', whiteSpace: 'nowrap' }
 
-/** «POR COMPLETAR»: «Adulto 2» · «De «¿Con quién viajas?»» con [Renombrar] e [Invitar]. */
-export function FilaPorCompletar({ persona, puede, alRenombrar, alInvitar, tono }: { persona: Persona; puede: boolean; alRenombrar: () => void; alInvitar: () => void; tono: number }) {
+/**
+ * «POR COMPLETAR» (Design «Personas del viaje · dos grupos»; V113z): inicial, nombre (hasta 2 líneas) y, a la derecha, [Invitar] y la flechita; una persona con nombre genérico («Persona 3») lleva además el lápiz.
+ * Al tocar la fila (o el lápiz o la flechita): «Renombrar» y «Quitar del viaje». Sin textos grises. Renombrar NO la mueve de sitio.
+ */
+export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: { persona: Persona; puede: boolean; alAbrir: () => void; alInvitar: () => void; tono: number }) {
   return (
-    <div role="listitem" data-persona-fila={persona.id} data-por-completar style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', color: '#1C2230' }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <CaraDePersona persona={persona} tam={36} tono={tono} borde="#fff" />
-        <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          <span style={{ font: "700 15px/1.2 'Geist'" }}>{persona.nombre}</span>
-          {persona.linea && <span style={{ font: "400 12px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }}>{persona.linea}</span>}
-        </span>
-      </span>
-      {puede && (
-        <span style={{ display: 'flex', gap: 8 }}>
-          <button type="button" data-renombrar-persona={persona.id} onClick={alRenombrar} style={MINI}>
-            Renombrar
-          </button>
-          <button type="button" data-invitar-persona={persona.id} onClick={alInvitar} style={MINI}>
-            Invitar
-          </button>
-        </span>
-      )}
-    </div>
-  )
-}
-
-/** «SIN JUTRIP»: la inicial, el nombre y un [Invitar] pequeño a la derecha; al tocar la fila (el administrador), sus opciones. */
-export function FilaSinJutrip({ persona, puede, alAbrir, alInvitar, tono }: { persona: Persona; puede: boolean; alAbrir: () => void; alInvitar: () => void; tono: number }) {
-  return (
-    <div role="listitem" data-persona-fila={persona.id} data-sin-jutrip style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', color: '#1C2230' }}>
+    <div role="listitem" data-persona-fila={persona.id} data-por-completar data-generica={persona.generica ? '' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', color: '#1C2230' }}>
       <button type="button" data-abrir-persona={persona.id} disabled={!puede} onClick={alAbrir} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: puede ? 'pointer' : 'default', color: 'inherit' }}>
         <CaraDePersona persona={persona} tam={36} tono={tono} borde="#fff" />
-        <span style={{ flex: 1, minWidth: 0, font: "700 15px/1.2 'Geist'" }}>{persona.nombre}</span>
+        <span style={{ flex: 1, minWidth: 0, font: "700 15px/1.2 'Geist'", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{persona.nombre}</span>
       </button>
+      {puede && persona.generica && (
+        <button type="button" data-renombrar-persona={persona.id} aria-label={`Renombrar a ${persona.nombre ?? ''}`} onClick={alAbrir} style={{ ...MINI, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />
+          </svg>
+        </button>
+      )}
       {puede && (
         <button type="button" data-invitar-persona={persona.id} onClick={alInvitar} style={MINI}>
           Invitar
         </button>
+      )}
+      {puede && (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(28,34,48,.4)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }} aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
       )}
     </div>
   )

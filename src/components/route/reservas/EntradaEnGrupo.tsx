@@ -93,12 +93,12 @@ export function CuerpoEnGrupo({
 }
 
 /** El QR en grande: empieza en el tuyo (o en el que se toca) y se desliza (Tú · Alicia · Luis · Leo); si es un solo QR, «Un solo QR para los 4». */
-export function CodigoGrande({ docs, inicio, titulo, cuando, pieNormal, personas, modo, onClose }: { docs: DocumentoDelBloque[]; inicio: string | null; titulo: string; cuando: string; pieNormal: string; personas: number; modo: UsoDeDocumentos['modo']; onClose: () => void }) {
+export function CodigoGrande({ docs, inicio, titulo, cuando, pieNormal, personas, modo, onClose, rotulo = 'Tu entrada', paraIds }: { docs: DocumentoDelBloque[]; inicio: string | null; titulo: string; cuando: string; pieNormal: string; personas: number; modo: UsoDeDocumentos['modo']; onClose: () => void; /** (V113z) «TU ENTRADA» / «EXCURSIÓN». */ rotulo?: string; /** (V113z) Con un solo QR para todos: quiénes van (sus caras arriba, «Para 4 personas»). */ paraIds?: string[] }) {
   const primero = docs.find((d) => d.clave === inicio) ?? docs[0]
   if (!primero) return null
   const nombreDe = (d: DocumentoDelBloque) => (d.tuya ? 'Tú' : d.nombre || 'Alguien')
-  const otros = docs.filter((d) => d !== primero).map((d) => ({ nombre: nombreDe(d), codigo: d.codigo, pie: `Entrada de ${d.nombre || 'otra persona'}` }))
-  return <CodigoPantallaCompleta codigo={primero.codigo} titulo={tituloDelQrGrande(titulo, personas)} cuando={cuando} pie={pieDelQrGrande(personas, modo, primero.tuya === false && primero.nombre ? `Entrada de ${primero.nombre}` : pieNormal)} nombreDelPrimero={nombreDe(primero)} otros={otros} onClose={onClose} />
+  const otros = docs.filter((d) => d !== primero).map((d) => ({ nombre: nombreDe(d), codigo: d.codigo, pie: `Entrada de ${d.nombre || 'otra persona'}`, personaId: d.clave === 'comun' ? null : d.clave }))
+  return <CodigoPantallaCompleta codigo={primero.codigo} titulo={tituloDelQrGrande(titulo, personas)} cuando={cuando} pie={pieDelQrGrande(personas, modo, primero.tuya === false && primero.nombre ? `Entrada de ${primero.nombre}` : pieNormal)} nombreDelPrimero={nombreDe(primero)} otros={otros} rotulo={rotulo} quienId={primero.clave === 'comun' ? null : primero.clave} paraIds={modo === 'comun' ? paraIds : undefined} onClose={onClose} />
 }
 
 /** (E) El título pequeño sobre la tarjeta de quien va a otra hora: «ENTRADA DE MARTA» (como «VUELO DE ANA»). Nada si la reserva es mía. */

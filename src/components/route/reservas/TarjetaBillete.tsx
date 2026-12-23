@@ -16,6 +16,10 @@ import { ladoCortoDeBillete } from '../../../lib/aeropuertosCiudad'
 import { queEliminarTramo } from '../../../lib/queEliminar'
 import { minDeHora } from '../../../lib/vuelosConEscala'
 import { MasDatosPlegable } from './BilletesEnGrupo'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import { CaraDePersona } from '../../compartir/CarasDelViaje'
+import { useFotosDePerfil } from '../../../hooks/useFotosDePerfil'
+import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
 
 /**
  * LA MITAD DEL VUELO (O DEL TREN…) EN RESERVAS, con su billete (Tanda 10S5 §4; 10S8 §3, `Piezas/Billete Reservas` B1b a B3). Todo lo del billete es de esta persona (se guarda en su móvil y se ve sin internet). Por bloques:
@@ -377,14 +381,32 @@ export function TarjetaBillete({
 }
 
 /**
- * EL CÓDIGO A PANTALLA COMPLETA (B4): fondo blanco, el código lo más grande posible, el trayecto y la hora arriba, «Asiento 14C · Vuelo VY 6102» abajo y la ✕. Desde la web no se puede subir el brillo del móvil.
+ * EL CÓDIGO EN GRANDE (V113z; Design «Reservas en grupo · entradas y excursiones» B y C, capturas 08): fondo AZUL NOCHE, la × arriba a la derecha, el rótulo dorado («TU ENTRADA · VIE 25») y el título («Coliseo · 4 personas»),
+ * y debajo una tarjeta blanca con el QR LO MÁS GRANDE POSIBLE (cuadrado, casi todo el ancho de la tarjeta) para que se lea bien en la puerta.
+ * Arriba del QR, SOLO de quién es: con un QR por persona, su cara y su nombre («Tú · Eric Peña»); con un QR para todos, las caras de quienes van («Para 4 personas»).
+ * Fuera de esta pantalla: la hora, el tipo, la salida, el punto de encuentro, el embarque, la terminal… (ya están en la tarjeta y en «Más datos»). Con varios QR se desliza de uno en uno (se ve asomar el siguiente) y debajo salen los puntitos y los nombres.
+ * Todos los billetes y todas las entradas y excursiones usan ESTA pantalla (vuelo, tren, bus, ferry, entrada, excursión). Sin consultas a Supabase (la foto de perfil se firma como en el resto de la app).
  */
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'Tú' }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo (nombre arriba, puntitos abajo) y se pasa de lado. */ otros?: { nombre: string; codigo: CodigoDelBillete; pie: string }[] }) {
-  const paginas = [{ nombre: nombreDelPrimero, codigo, pie }, ...(otros ?? [])]
+export interface PaginaDeCodigo {
+  nombre: string
+  codigo: CodigoDelBillete
+  pie: string
+  /** La persona de este QR (para su cara y su nombre completo). */
+  personaId?: string | null
+}
+
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'Tú', rotulo, quienId = null, paraIds }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
+  const gente = useViajeCompartido((st) => st.gente)
+  const fotos = useFotosDePerfil(gente.map((x) => x.foto))
+  const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId }, ...(otros ?? [])]
   const [pagina, setPagina] = useState(0)
-  const [lado, setLado] = useState(() => (typeof window === 'undefined' ? 320 : Math.min(window.innerWidth - 48, window.innerHeight - 260, 560)))
+  const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
+  const [alto, setAlto] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
   useEffect(() => {
-    const medir = () => setLado(Math.max(180, Math.min(window.innerWidth - 48, window.innerHeight - 260, 560)))
+    const medir = () => {
+      setAncho(window.innerWidth)
+      setAlto(window.innerHeight)
+    }
     medir()
     window.addEventListener('resize', medir)
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -394,50 +416,100 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
       window.removeEventListener('keydown', onKey)
     }
   }, [onClose])
+  const varios = paginas.length > 1
+  // La tarjeta blanca: casi todo el ancho (con la siguiente asomando si hay varias) y el QR, cuadrado, lo más grande que quepa en ella.
+  const anchoTarjeta = Math.min(varios ? ancho - 64 : ancho - 40, 560)
+  const lado = Math.max(180, Math.min(anchoTarjeta - 48, alto - 330, 520))
+  const yo = gente.find((x) => x.esYo) ?? null
+  const personaDe = (x: PaginaDeCodigo, i: number) => (x.personaId ? gente.find((g) => g.id === x.personaId) ?? null : i === 0 ? yo : (gente.find((g) => !g.esYo && (nombreDe(g).trim().split(/\s+/)[0] === x.nombre)) ?? null))
+  const [dia] = cuando.split(' · ')
+  const etiqueta = [rotulo ?? 'TU CÓDIGO', dia].filter(Boolean).join(' · ').toUpperCase()
+  const caras = (paraIds ?? []).map((id) => gente.find((g) => g.id === id)).filter((g): g is NonNullable<typeof g> => Boolean(g))
+  const paraTodos = caras.length >= 2
+  const cabecera = (x: PaginaDeCodigo, i: number) => {
+    if (paraTodos && i === 0) {
+      return (
+        <div className="flex flex-col gap-2.5" data-codigo-para-todos>
+          <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>Para {caras.length} personas</span>
+          <span className="flex items-center" data-codigo-caras>
+            {caras.map((g, k) => (
+              <span key={g.id} style={{ marginLeft: k === 0 ? 0 : -8 }}>
+                <CaraDePersona persona={g} tam={34} tono={k} foto={g.foto ? (fotos[g.foto] ?? null) : null} borde="#fff" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )
+    }
+    const persona = personaDe(x, i)
+    const completo = persona ? nombreDe(persona).trim() : ''
+    const pila = i === 0 && (!x.personaId || persona?.esYo) && x.nombre === 'Tú' ? 'Tú' : x.nombre
+    const sub = completo && completo !== pila && !(pila === 'Tú' && !completo) ? completo : null
+    return (
+      <div className="flex items-center gap-3" data-codigo-de-quien={persona?.id ?? ''}>
+        {persona && <CaraDePersona persona={persona} tam={44} tono={i} foto={persona.foto ? (fotos[persona.foto] ?? null) : null} borde="#fff" />}
+        <span className="flex min-w-0 flex-col">
+          <span style={{ font: "400 28px/1.05 'Instrument Serif',serif" }} data-codigo-varios-nombre={i === pagina ? '' : undefined}>
+            {pila}
+          </span>
+          {sub && <span style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{sub}</span>}
+        </span>
+      </div>
+    )
+  }
+  const tarjeta = (x: PaginaDeCodigo, i: number) => (
+    <div className="flex flex-none flex-col gap-3 rounded-[28px] bg-white p-6" style={{ width: anchoTarjeta, color: INK, boxShadow: '0 18px 40px -18px rgba(0,0,0,.5)' }} data-codigo-tarjeta={i}>
+      {cabecera(x, i)}
+      <span aria-hidden="true" style={{ borderTop: '1.5px dotted rgba(181,138,46,.6)' }} />
+      <div className="flex flex-1 items-center justify-center">
+        <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />
+      </div>
+    </div>
+  )
+  const piePrincipal = paginas[0].pie
+  const localizador = /^Localizador /i.test(piePrincipal) ? piePrincipal.replace(/^Localizador /i, '') : null
+  const textoDeAbajo = varios ? (paraTodos ? piePrincipal : paginas.map((x) => x.nombre).join(' · ')) : paraTodos ? piePrincipal : null
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Tu código" data-billete-pantalla-completa className="fixed inset-0 flex flex-col items-center px-6" style={{ zIndex: 300, background: '#fff', color: INK, paddingTop: 'max(18px, env(safe-area-inset-top))', paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
-      <button type="button" onClick={onClose} aria-label="Cerrar" data-billete-cerrar className="absolute left-4 flex h-11 w-11 items-center justify-center rounded-full" style={{ top: 'max(14px, env(safe-area-inset-top))', background: '#FFFDF8', border: '1.5px solid #B58A2E' }}>
-        <Icono nombre="cerrar" size={18} style={{ color: '#8E6820' }} />
-      </button>
-      <div className="mt-[62px] flex flex-col gap-1.5 text-center">
+    <div role="dialog" aria-modal="true" aria-label="Tu código" data-billete-pantalla-completa className="fixed inset-0 flex flex-col" style={{ zIndex: 300, background: 'var(--azul-noche-degradado)', color: '#FFFDF8', paddingTop: 'max(18px, env(safe-area-inset-top))', paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
+      <CruzDeHoja onCerrar={onClose} oscura datos={{ 'data-billete-cerrar': '' }} estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
+      <div className="flex flex-col gap-1.5 px-5 pr-[68px]">
+        <span style={{ font: "700 11px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#E7C97F' }} data-billete-grande-cuando>
+          {etiqueta}
+        </span>
         <span style={{ font: "400 28px/1.1 'Instrument Serif',serif" }} data-billete-grande-titulo>
           {titulo}
         </span>
-        <span style={{ font: "500 15px 'Geist'", color: 'rgba(28,34,48,.65)' }} data-billete-grande-cuando>
-          {cuando}
-        </span>
       </div>
-      {paginas.length > 1 ? (
-        <div className="flex min-h-0 w-full flex-1 flex-col items-center" data-codigo-varios={paginas.length}>
-          <span style={{ font: "700 15px 'Geist'", color: '#8E6820' }} data-codigo-varios-nombre>{paginas[pagina].nombre}</span>
-          <div className="flex w-full flex-1 snap-x snap-mandatory overflow-x-auto" style={{ scrollbarWidth: 'none' }} onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+      {varios ? (
+        <div className="mt-5 flex min-h-0 w-full flex-1 flex-col items-center" data-codigo-varios={paginas.length}>
+          <div className="flex w-full flex-1 snap-x snap-mandatory gap-3 overflow-x-auto px-5" style={{ scrollbarWidth: 'none', scrollPaddingLeft: 20 }} onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / Math.max(1, anchoTarjeta + 12)))}>
             {paginas.map((x, i) => (
-              <div key={i} className="flex w-full flex-none snap-center flex-col items-center justify-center gap-3" data-codigo-pagina={i}>
-                <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />
-                {x.pie && i > 0 && <span style={{ font: "600 15px 'Geist'" }}>{x.pie}</span>}
+              <div key={i} className="flex snap-start" data-codigo-pagina={i}>
+                {tarjeta(x, i)}
               </div>
             ))}
           </div>
-          <div className="flex gap-1.5 pb-3 pt-1" aria-hidden="true">
-            {paginas.map((_, i) => <span key={i} className="h-1.5 w-1.5 rounded-full" style={{ background: i === pagina ? '#B58A2E' : 'rgba(28,34,48,.2)' }} />)}
+          <div className="flex gap-1.5 pb-2 pt-3" aria-hidden="true">
+            {paginas.map((_, i) => (
+              <span key={i} className="h-1.5 rounded-full" style={{ width: i === pagina ? 22 : 6, background: i === pagina ? '#E7C97F' : 'rgba(255,253,248,.3)' }} />
+            ))}
           </div>
         </div>
       ) : (
-        <div className="flex flex-1 items-center justify-center">
-          <ImagenDelCodigo codigo={codigo} tam={lado} datos="grande" />
+        <div className="mt-5 flex min-h-0 flex-1 justify-center px-5" data-codigo-uno>
+          {tarjeta(paginas[0], 0)}
         </div>
       )}
-      {/* (V107a §1) «Localizador ABC» sale en dos líneas, como Design: «LOCALIZADOR» pequeño y el código grande. */}
-      {/^Localizador /i.test(pie) ? (
-        <span className="flex flex-col items-center gap-1" data-billete-grande-pie>
-          <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(28,34,48,.5)' }}>LOCALIZADOR</span>
-          <span style={{ font: "600 26px 'Geist Mono',monospace", letterSpacing: '.08em' }}>{pie.replace(/^Localizador /i, '')}</span>
+      {textoDeAbajo ? (
+        <span className="mt-1 text-center" style={{ font: "500 14px 'Geist'", color: 'rgba(255,253,248,.72)' }} data-billete-grande-pie>
+          {textoDeAbajo}
         </span>
-      ) : (
-        <span style={{ font: "600 15px 'Geist'" }} data-billete-grande-pie>
-          {pie}
+      ) : localizador ? (
+        <span className="mt-1 flex flex-col items-center gap-0.5" data-billete-grande-pie>
+          <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(255,253,248,.55)' }}>LOCALIZADOR</span>
+          <span style={{ font: "600 20px 'Geist Mono',monospace", letterSpacing: '.08em' }}>{localizador}</span>
         </span>
-      )}
+      ) : null}
     </div>,
     document.body,
   )

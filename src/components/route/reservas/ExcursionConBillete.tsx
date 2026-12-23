@@ -209,7 +209,7 @@ export function TarjetaExcursionDesign({
           <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-excursion-archivo="cambiar" onChange={(e) => void subirOtra(e.target.files?.[0])} />
           {extra && <LineaFueraDeRuta>{extra}</LineaFueraDeRuta>}
           <AvisoDeDocumentoDeReserva clave={claveDeAviso} documento="documento_excursion" onSubir={pedirOtra} onEscribir={onLapizDatos} />
-          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} onClose={() => setAmpliado(null)} />}
+          {ampliado && <CodigoGrande docs={docs} inicio={ampliado.clave} titulo={nombre} cuando={cuando} pieNormal={billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} personas={gente.length} modo={uso.modo} rotulo="Excursión" paraIds={gente.map((p) => p.id)} onClose={() => setAmpliado(null)} />}
         </>
       }
     >
@@ -239,7 +239,7 @@ export function TarjetaExcursionDesign({
 
 /** El código de la excursión a pantalla completa (como E3): el nombre y «Sábado 28 · 07:30» arriba, el código lo más grande posible y «Localizador ABC123» abajo. */
 export function CodigoDeExcursionPantallaCompleta({ billete, titulo, cuando, onClose }: { billete: BilleteDeExcursion & { codigo: NonNullable<BilleteDeExcursion['codigo']> }; titulo: string; cuando: string; onClose: () => void }) {
-  return <CodigoPantallaCompleta codigo={billete.codigo} titulo={titulo} cuando={cuando} pie={billete.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={onClose} />
+  return <CodigoPantallaCompleta codigo={billete.codigo} titulo={titulo} cuando={cuando} pie={billete.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} rotulo="Excursión" onClose={onClose} />
 }
 
 const ETIQUETA: CSSProperties = { font: "700 14.5px 'Geist'", color: '#1C2230' }

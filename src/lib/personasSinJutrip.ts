@@ -24,9 +24,23 @@ export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   esAdmin: false,
   permiso: 'recomendar',
   sinJutrip: true,
-  porCompletar: p.porCompletar === true,
-  linea: p.linea ?? null,
+  // (V113z) Todas las personas de la ruta están en «POR COMPLETAR» (renombrar no las mueve) hasta que entran con su cuenta.
+  porCompletar: true,
+  generica: p.generica ?? (p.porCompletar === true && Boolean(p.linea)),
+  nombrada: p.nombrada,
+  linea: null,
 })
+
+/**
+ * (V113z) El orden de «POR COMPLETAR»: primero las que ya tienen nombre (renombradas o añadidas con su nombre, en el orden en que se nombraron), después las genéricas («Persona 3», «Adulto 2»…) en su orden.
+ * Renombrar a una genérica la pasa al final de las nombradas, pero NUNCA a otra parte.
+ */
+export function ordenarPorCompletar<T extends { generica?: boolean; nombrada?: number }>(lista: readonly T[]): T[] {
+  return lista
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => Number(Boolean(a.p.generica)) - Number(Boolean(b.p.generica)) || (a.p.generica ? 0 : (a.p.nombrada ?? 0) - (b.p.nombrada ?? 0)) || a.i - b.i)
+    .map((x) => x.p)
+}
 
 export const sinJutripDe = (route: Route | null | undefined): PersonaSinJutrip[] => route?.personasSinJutrip ?? []
 
@@ -35,19 +49,21 @@ export const esSinJutrip = (id: string | null | undefined): boolean => Boolean(i
 
 /**
  * ATAJO A. Las personas que salen de «¿Con quién viajas?» (familia: 2 adultos y 1 niño → «Adulto 2» y «Niño (6 años)»; amigos: N → «Persona 2»…). Yo soy la primera; las demás, «por completar».
- * Solo y en pareja no añaden a nadie (viajando solo no cambia nada).
+ * Solo no añade a nadie; en pareja, «Persona 2».
  */
 export function personasPorCompletar(answers: Partial<Pick<QuestionnaireAnswers, 'companion' | 'companionAdults' | 'companionChildrenAges' | 'companionGroupSize'>> | null | undefined): PersonaSinJutrip[] {
   if (!answers) return []
-  const linea = 'De «¿Con quién viajas?»'
   const salida: PersonaSinJutrip[] = []
   if (answers.companion === 'family') {
     const adultos = Math.max(1, answers.companionAdults ?? 1)
-    for (let n = 2; n <= adultos; n++) salida.push({ id: nuevoId(), nombre: `Adulto ${n}`, porCompletar: true, linea })
-    for (const edad of answers.companionChildrenAges ?? []) salida.push({ id: nuevoId(), nombre: `Niño (${edad} ${edad === 1 ? 'año' : 'años'})`, porCompletar: true, linea })
+    for (let n = 2; n <= adultos; n++) salida.push({ id: nuevoId(), nombre: `Adulto ${n}`, porCompletar: true, generica: true })
+    for (const edad of answers.companionChildrenAges ?? []) salida.push({ id: nuevoId(), nombre: `Niño (${edad} ${edad === 1 ? 'año' : 'años'})`, porCompletar: true, generica: true })
+  } else if (answers.companion === 'couple') {
+    // (V113z) En pareja también sale «Persona 2» en POR COMPLETAR. Viajando solo, nadie.
+    salida.push({ id: nuevoId(), nombre: 'Persona 2', porCompletar: true, generica: true })
   } else if (answers.companion === 'group') {
     const total = Math.max(1, answers.companionGroupSize ?? 1)
-    for (let n = 2; n <= total; n++) salida.push({ id: nuevoId(), nombre: `Persona ${n}`, porCompletar: true, linea })
+    for (let n = 2; n <= total; n++) salida.push({ id: nuevoId(), nombre: `Persona ${n}`, porCompletar: true, generica: true })
   }
   return salida
 }
@@ -66,7 +82,7 @@ const cambiar = (fn: (lista: PersonaSinJutrip[]) => PersonaSinJutrip[]): void =>
 export function anadirSoloNombre(nombre: string): PersonaSinJutrip | null {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return null
-  const nueva: PersonaSinJutrip = { id: nuevoId(), nombre: limpio }
+  const nueva: PersonaSinJutrip = { id: nuevoId(), nombre: limpio, nombrada: Date.now() }
   cambiar((l) => [...l, nueva])
   return nueva
 }
@@ -78,17 +94,17 @@ export function anadirVariasSoloNombre(nombres: string[]): PersonaSinJutrip[] {
   for (const crudo of nombres) {
     const limpio = nombreVisible(crudo.trim().replace(/\s+/g, ' '))
     if (!limpio || ya(limpio)) continue
-    hechas.push({ id: nuevoId(), nombre: limpio })
+    hechas.push({ id: nuevoId(), nombre: limpio, nombrada: Date.now() + hechas.length })
   }
   if (hechas.length > 0) cambiar((l) => [...l, ...hechas])
   return hechas
 }
 
-/** [Renombrar]: la persona deja de estar «por completar» y pasa a «SIN JUTRIP» con su nombre. */
+/** [Renombrar]: la persona se queda en «POR COMPLETAR» (nunca cambia de sitio por renombrar) con su nombre; sale tras las ya nombradas. */
 export function renombrarSinJutrip(id: string, nombre: string): void {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return
-  cambiar((l) => l.map((p) => (p.id === id ? { ...p, nombre: limpio, porCompletar: false, linea: null } : p)))
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
 }
 
 export function quitarSinJutrip(id: string): void {

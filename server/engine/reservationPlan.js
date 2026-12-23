@@ -110,7 +110,7 @@ export async function planDeReservas({ destData, destKey, body, answers, engineE
       const fecha = entry ? dateOf(entry.dayNumber) : null
       const place = (destData.places ?? []).find((candidate) => candidate.name === sitio)
       if (fecha && place && closedOnDay(place, weekdayOf(fecha), fecha) && !(nueva.placeNames ?? []).includes(sitio)) {
-        result.motivos.push(`${nombreSitio.charAt(0).toUpperCase()}${nombreSitio.slice(1)} cierra el ${dateText(fecha)} y no hay otro día de tu viaje al que cambiarlo: lo dejamos en su día y decides tú.`)
+        result.motivos.push(`${nombreSitio.charAt(0).toUpperCase()}${nombreSitio.slice(1)} cierra el ${dateText(fecha)}. No hay otro día para ${nombreSitio} en tu viaje.`)
       }
     }
   }

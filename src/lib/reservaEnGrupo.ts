@@ -45,7 +45,7 @@ export interface TextosDeLaReserva {
   detalle: string | null
   /** «TU ALOJAMIENTO» · «HOTEL DE LUIS» (coche: «TU COCHE» · «COCHE DE ERIC»). */
   rotuloDeBloque: string
-  /** «Tu parte» (si voy) o «Precio». */
+  /** Siempre «Precio» (V113z). */
   rotuloDePrecio: string
 }
 
@@ -61,15 +61,15 @@ export function textosDeLaReserva(e: { tipo: 'alojamiento' | 'coche'; quienes: r
     rotuloDeFila: mia ? 'Tu reserva' : `Reserva de ${pila || 'otra persona'}`,
     detalle: e.hayGrupo && e.quienes.length >= 2 ? `${e.quienes.length} personas` : null,
     rotuloDeBloque: mia ? `TU ${cosa}` : `${cosaDe} DE ${(pila || 'otra persona').toUpperCase()}`,
-    rotuloDePrecio: e.hayGrupo && mia && e.quienes.length >= 2 ? 'Tu parte' : 'Precio',
+    // (V113z) Siempre «Precio» con el TOTAL, igual para todos. Quién pagó y cuánto toca a cada uno, solo en la cartera.
+    rotuloDePrecio: 'Precio',
   }
 }
 
-/** El precio que se enseña: con grupo y siendo mía, mi parte (a partes iguales); si no, el total. */
-export function precioDeMiParte(precio: Importe | null | undefined, personas: number, mia: boolean, hayGrupo: boolean): Importe | null {
+/** (V113z) El precio que se enseña en RESERVAS es SIEMPRE el total (nunca «Tu parte»). Se conserva el nombre y los parámetros por las pruebas y los usos viejos. */
+export function precioDeMiParte(precio: Importe | null | undefined, _personas?: number, _mia?: boolean, _hayGrupo?: boolean): Importe | null {
   if (!precio || typeof precio.amount !== 'number' || !Number.isFinite(precio.amount)) return null
-  if (!hayGrupo || !mia || personas < 2) return precio
-  return { ...precio, amount: Math.round((precio.amount / personas) * 100) / 100 }
+  return precio
 }
 
 /** Las reservas del mismo hotel (mismo nombre) se numeran «Habitación 1», «Habitación 2»; si hay una sola, null. Devuelve por clave. */
@@ -87,6 +87,9 @@ export function numerosDeHabitacion(lista: readonly { clave: string; nombre: str
 
 /** «Habitación 1 · Eric y Alicia» / «Coche 2 · Luis, Marta y Ana». */
 export const subtituloDeGrupo = (rotulo: string, nombres: readonly string[]): string => [rotulo, listaDeNombres(nombres)].filter(Boolean).join(' · ')
+
+/** (V113z) ¿Voy en esta reserva (hotel o coche)? Sin grupo, sin persona conocida o sin nadie marcado, sí. */
+export const vaEnLaReserva = (ids: readonly string[], yoId: string | null | undefined, hayGrupo: boolean): boolean => !hayGrupo || !yoId || ids.length === 0 || ids.includes(yoId)
 
 /** Las reservas mías primero y las de los demás debajo; dentro de cada grupo se mantiene el orden. */
 export function mismasPrimero<T>(lista: readonly T[], esMia: (x: T) => boolean): T[] {

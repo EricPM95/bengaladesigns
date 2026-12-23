@@ -107,7 +107,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   // (V76, R11) Un tren o autobús el día de llegada o el de vuelta: «¿Es para ir del aeropuerto a tu alojamiento?» / «¿Es para ir al aeropuerto?».
   const [unirLlegada, setUnirLlegada] = useState<{ reserva: ReservaExtra; kind: MitadDelViaje } | null>(null)
   const grupo = useEntradasDelGrupo()
-  const dinero = useDineroDeReserva({ para: existente?.paraQuien ?? null, precio: existente?.precio ?? null, pagado: existente?.pagadoPor ?? null })
+  const dinero = useDineroDeReserva({ para: existente?.paraQuien ?? null, precio: existente?.precio ?? null, pagado: existente?.pagadoPor ?? null, marcarTodos: !existente })
   const dias = useMemo(() => (route ? diasParaElegir(route) : []), [route])
   if (!route) return null
   const conFechas = Boolean(route.answers.dateRange)

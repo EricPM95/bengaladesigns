@@ -11,8 +11,8 @@ import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
-import { anadirSoloNombre, marcarInvitada, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
-import { FilaPorCompletar, FilaSinJutrip, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
+import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
 
 /** La etiqueta de cada permiso (Administrador en azul oscuro, Editar en dorado claro, Recomendar en gris), como en `Piezas/Hojas Opciones` 03. */
 export function EtiquetaPermiso({ permiso }: { permiso: Permiso }) {
@@ -81,8 +81,8 @@ function PersonasAbiertas() {
     invitar()
   }
   const conJutrip = gente.filter((p) => !p.sinJutrip)
-  const porCompletar = gente.filter((p) => p.sinJutrip && p.porCompletar)
-  const sinJutrip = gente.filter((p) => p.sinJutrip && !p.porCompletar)
+  // (V113z) Solo DOS partes. «POR COMPLETAR»: primero las que ya tienen nombre (en el orden en que se nombraron), después las genéricas («Persona 3»).
+  const porCompletar = ordenarPorCompletar(gente.filter((p) => p.sinJutrip))
 
   return (
     <>
@@ -125,17 +125,8 @@ function PersonasAbiertas() {
             })}
             {porCompletar.length > 0 && <TituloDeParte>Por completar</TituloDeParte>}
             {porCompletar.map((p, i) => (
-              <FilaPorCompletar key={p.id} persona={p} tono={i + 1} puede={esAdmin} alRenombrar={() => setRenombrando(p)} alInvitar={() => invitarA(p)} />
+              <FilaPorCompletar key={p.id} persona={p} tono={i + 1} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
             ))}
-            {sinJutrip.length > 0 && <TituloDeParte>Sin Jutrip</TituloDeParte>}
-            {sinJutrip.map((p, i) => (
-              <FilaSinJutrip key={p.id} persona={p} tono={i + 2} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
-            ))}
-            {sinJutrip.length > 0 && (
-              <p data-nota-sin-jutrip style={{ margin: '2px 4px 0', font: "400 12px/1.4 'Geist'", color: 'rgba(28,34,48,.55)' }}>
-                No ven el viaje. Están para que sus billetes y entradas lleven su nombre.
-              </p>
-            )}
           </div>
         }
       >
@@ -180,7 +171,7 @@ function PersonasAbiertas() {
         <HojaDeNombre
           etiqueta="Personas del viaje"
           titulo={`Renombrar a ${renombrando.nombre ?? ''}`}
-          inicial={renombrando.porCompletar ? '' : (renombrando.nombre ?? '')}
+          inicial={renombrando.generica ? '' : (renombrando.nombre ?? '')}
           boton="Guardar"
           alCerrar={() => setRenombrando(null)}
           alGuardar={(n) => {
@@ -191,9 +182,9 @@ function PersonasAbiertas() {
         />
       )}
       {sinAbierta && esAdmin && (
-        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta="Personas del viaje · Sin Jutrip" titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
-          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus billetes" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
-          <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" linea="Sus billetes dejan de salir en el viaje" onClick={() => { quitarSinJutrip(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
+        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta="Personas del viaje · Por completar" titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
+          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus reservas" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
+          <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { quitarSinJutrip(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
         </HojaOpciones>
       )}
 

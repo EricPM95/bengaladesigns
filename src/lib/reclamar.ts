@@ -173,12 +173,20 @@ let siguienteId = 1
 let respuestasGuardadas: RespuestaDeHecho[] = []
 
 /** La foto pasa a los recuerdos del día en que se hizo (si hay álbum; sin red o sin cuenta, no pasa nada). */
-export async function alAlbum(archivo: File, fecha: string | null) {
+/** (V113z) El hueco del álbum donde tiene que quedar la foto (día y parada), cuando sustituye a otra («Foto sin ubicación» → [Subir desde mi galería]). */
+export interface HuecoDelAlbum {
+  dayId: string
+  dayNumber: number
+  stopName: string | null
+}
+let huecoFijo: HuecoDelAlbum | null = null
+
+export async function alAlbum(archivo: File, fecha: string | null, hueco: HuecoDelAlbum | null = huecoFijo) {
   const route = useRouteStore.getState().route
-  const dia = diaDeLaFecha(route, fecha)
+  const dia = hueco ?? diaDeLaFecha(route, fecha)
   if (!route || !dia) return
   try {
-    await subirFoto({ tripId: route.id, dayId: dia.dayId, dayNumber: dia.dayNumber, stopName: null, file: archivo })
+    await subirFoto({ tripId: route.id, dayId: dia.dayId, dayNumber: dia.dayNumber, stopName: hueco ? hueco.stopName : null, file: archivo })
   } catch {
     /* el álbum va aparte */
   }
@@ -192,8 +200,9 @@ async function cargarLista(tripId: string) {
 }
 
 /** Manda las fotos elegidas, una a una (con «Comprobando 12 de 30…»), y enseña el resumen al acabar. */
-export async function reclamarConFotos(tripId: string, archivos: File[]): Promise<void> {
+export async function reclamarConFotos(tripId: string, archivos: File[], enElHueco: HuecoDelAlbum | null = null): Promise<void> {
   if (archivos.length === 0 || useReclamarStore.getState().ocupado) return
+  huecoFijo = enElHueco
   respuestasGuardadas = []
   poner({ fase: 'subiendo', total: archivos.length, hechas: 0, pedazos: 0, emblemas: 0, sitios: [], noValen: [], preguntas: [], enEspera: 0, muchos: false, sinPase: false, recuerdos: 0, ocupado: true })
   useLogrosStore.getState().ponerHojaAbierta(true)
@@ -215,6 +224,7 @@ export async function reclamarConFotos(tripId: string, archivos: File[]): Promis
     }
     recibirRespuesta(foto, r)
   }
+  huecoFijo = null
   terminar()
 }
 

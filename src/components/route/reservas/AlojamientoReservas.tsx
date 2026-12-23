@@ -2,7 +2,7 @@ import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
 import { MasDatosPlegable } from './BilletesEnGrupo'
 import { CarasDeLaReserva } from './ReservaEnGrupo'
-import { mismasPrimero, numerosDeHabitacion, precioDeMiParte, quienesDeLaReserva, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
+import { numerosDeHabitacion, precioDeMiParte, quienesDeLaReserva, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
@@ -199,7 +199,8 @@ export function AlojamientoReservas({
                     ))}
                   </div>
                 )}
-                {mismasPrimero(fichas, (a) => !hayGrupo || !yoId || idsDe(a.clave).includes(yoId)).map((a) => (
+                {/* (V113z) CADA UNO VE SOLO LO SUYO: el hotel en el que no duermo no sale. */}
+                {fichas.filter((a) => !hayGrupo || !yoId || idsDe(a.clave).includes(yoId)).map((a) => (
                   <FichaDeAlojamiento key={a.clave} a={a} habitacion={habitaciones[a.clave]} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
                 ))}
               </>

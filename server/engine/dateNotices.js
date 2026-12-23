@@ -254,7 +254,9 @@ export function dateNoticesFor(destData, trip, options = {}) {
     }
     if (stays.length > 0) {
       const g = grammarOf(stays)
-      parts.push(fill(frases.se_queda ?? FRASES.se_queda, { sitio: capital(g.named), esta: g.plural ? 'están' : 'está', cerrado: g.cerrado, verlo: g.plural ? 'verlos' : pronoun(stays) === 'la' ? 'verla' : 'verlo', lo: pronoun(stays) }))
+      // (V113z) En «la hago yo» solo se avisa, sin «decides tú»: «No hay otro día para el Coliseo en tu viaje.»
+      if (soloLoPuesto) parts.push(`No hay otro día para ${g.named} en tu viaje.`)
+      else parts.push(fill(frases.se_queda ?? FRASES.se_queda, { sitio: capital(g.named), esta: g.plural ? 'están' : 'está', cerrado: g.cerrado, verlo: g.plural ? 'verlos' : pronoun(stays) === 'la' ? 'verla' : 'verlo', lo: pronoun(stays) }))
     }
     for (const place of outside) {
       const text = closedOutsideNotice(destData, place, { dateIso: iso, weekday })
