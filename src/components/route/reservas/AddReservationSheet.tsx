@@ -63,6 +63,8 @@ import { mismaEntrada } from '../../../lib/subirReserva'
 import { useBilleteStore, entradaConCodigo, type CodigoDelBillete } from '../../../store/useBilleteStore'
 import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
+import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
+import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { ImagenDelCodigo } from './TarjetaBillete'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
@@ -296,6 +298,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   // (10S7 §3) El billete de esta entrada (privado de esta persona): cuántas personas, el localizador y el código.
   const billetes = useBilletesDeEntradas()
   const billeteDeAntes = target.kind === 'entrada' ? billetes.de(target.refId) : null
+  // (V114d) «Más datos» de la excursión: personas y nº de reserva viven en su billete privado (el de siempre); punto de encuentro, hora de vuelta e «Incluye» van en la reserva.
+  const billetesEx = useBilletesDeExcursiones()
+  const billeteExAntes = target.kind === 'excursion' && existing ? billetesEx.de(existing.refId) : null
+  const incluyeInicial = Array.isArray(existing?.incluye) ? (existing?.incluye as string[]).join(', ') : ((existing?.incluye as string | undefined) ?? '')
+  const [personasEx, setPersonasEx] = useState<string>(() => String(billeteExAntes?.personas ?? ''))
+  const [localizadorEx, setLocalizadorEx] = useState<string>(() => billeteExAntes?.localizador ?? existing?.locator ?? '')
+  const [incluyeEscrito, setIncluyeEscrito] = useState<string>(incluyeInicial)
+  const [masExAbierto, setMasExAbierto] = useState<boolean>(() => Boolean(target.masDatos || existing?.meetingPoint || existing?.returnTime || billeteExAntes?.personas || billeteExAntes?.localizador || incluyeInicial))
   const lectura = target.lectura ?? null
   const [personas, setPersonas] = useState<string>(() => String(lectura?.personas ?? billeteDeAntes?.personas ?? ''))
   const [codigoDeEntrada, setCodigoDeEntrada] = useState<CodigoDelBillete | null>(() => (lectura?.codigo as CodigoDelBillete | null) ?? billeteDeAntes?.codigo ?? null)
@@ -572,7 +582,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       // (El nombre corto con artículo —«el Coliseo»— viaja con la reserva: así el aviso que crea la base de datos lo dice bien.)
       shortName: nombresCortos?.[target.refId] ?? existing?.shortName ?? null,
       // (V89, §6b) Lo que INCLUYE la actividad (comida, cena…) viaja con la reserva, para que se quite la comida de la app sin adivinar por el nombre. Sin migración: es un campo más de la reserva.
-      ...(incluyeDeLaActividad ? { incluye: incluyeDeLaActividad } : existing?.incluye ? { incluye: existing.incluye } : {}),
+      ...(isExcursion && incluyeEscrito.trim() && incluyeEscrito.trim() !== incluyeInicial ? { incluye: incluyeEscrito.trim() } : incluyeDeLaActividad ? { incluye: incluyeDeLaActividad } : existing?.incluye ? { incluye: existing.incluye } : {}),
       // (10S4) Lo escrito a mano en [Añadir otra reserva]: ni mueve ni rehace nada, solo vive en RESERVAS.
       ...(esLibre ? { noMueve: true } : {}),
     }
@@ -792,7 +802,17 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
 
   /** (10S7 §3) Guarda el billete de la entrada (personas, localizador y código) en el móvil de esta persona. Sin nada que guardar, se quita el que hubiera. */
   const guardarBilleteDeEntrada = () => {
-    if (target.kind !== 'entrada' || isExcursion) return
+    if (isExcursion) {
+      // (V114d) Personas y nº de reserva de la excursión: en su billete privado (el código ya subido se conserva).
+      const n = Number.parseInt(personasEx, 10)
+      const p = Number.isFinite(n) && n > 0 ? n : null
+      const l = localizadorEx.trim() ? localizadorEx.trim().toUpperCase() : null
+      if ((p || l || billeteExAntes) && (p !== (billeteExAntes?.personas ?? null) || l !== (billeteExAntes?.localizador ?? null))) {
+        useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: p, localizador: l, codigo: billeteExAntes?.codigo ?? null, dueno: billeteExAntes?.dueno ?? billetesEx.yoId })
+      }
+      return
+    }
+    if (target.kind !== 'entrada') return
     const n = Number.parseInt(personas, 10)
     const datosBillete = { personas: Number.isFinite(n) && n > 0 ? n : null, localizador: localizadorDeEntrada.trim() || null, codigo: codigoDeEntrada }
     // (V65) Quién la ve: si «¿Para quién es?» cambió, los documentos ya subidos de esta entrada pasan a verla las personas nuevas (y dejan de verla las que se quitaron).
@@ -1032,6 +1052,24 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
 
               {/* (V114b, puntos 6 y 7) Fuera el aviso de revisar la disponibilidad: si ya la tienes no importa, y si la vas a reservar la disponibilidad ya la da el proveedor. Además aparecía y se iba al llegar lo de la API. */}
               </>)}
+
+              {/* (V114d, «Más datos · opcional» de la excursión) Punto de encuentro, hora de vuelta, nº de reserva, personas y qué incluye; escribir es gratis. El precio va después (¿Cuánto ha costado en total?). */}
+              {isExcursion && !soloDatos && (!enDosPasos || pasoGrupo === 1) && (
+                <div className="mt-5" data-excursion-mas-datos>
+                  <MasDatosDeHoja abierto={masExAbierto} onToggle={() => setMasExAbierto((a) => !a)} resumen="Punto de encuentro, vuelta, nº de reserva…" datos="excursion" bajarAqui={Boolean(target.masDatos)}>
+                    <CasillaDeDatos rotulo="Punto de encuentro" valor={fields.meetingPoint} onChange={(v) => set({ meetingPoint: v })} ejemplo={target.excursion?.meetingPoint ?? 'Plaza de la Catedral'} max={160} dato="punto-encuentro" ancha />
+                    <div className="flex gap-2.5">
+                      <div className="min-w-0 flex-1" data-mas-datos-campo="hora-vuelta">
+                        <CampoDeHora valor={fields.returnTime || null} onChange={(h) => set({ returnTime: h ?? '' })} titulo="Hora de vuelta" etiqueta="Hora de vuelta" ejemplo="18:30" datos="excursion-hora-vuelta" className="flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left" />
+                      </div>
+                      <CasillaDeDatos rotulo="Personas" valor={personasEx} onChange={(v) => setPersonasEx(v.replace(/\D/g, ''))} ejemplo="2" max={2} dato="personas" numerica />
+                    </div>
+                    <CasillaDeDatos rotulo="Nº de reserva" valor={localizadorEx} onChange={setLocalizadorEx} ejemplo="ABC123" max={30} dato="localizador" mayusculas ancha />
+                    <CasillaDeDatos rotulo="Qué incluye" valor={incluyeEscrito} onChange={setIncluyeEscrito} ejemplo="Guía, entradas y transporte" max={300} dato="incluye" grande ancha />
+                  </MasDatosDeHoja>
+                  <div className="mt-5"><TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja></div>
+                </div>
+              )}
 
               {/* (Tanda 10N10 §6-7; `Piezas/Entrada Nueva` 01-03) El orden de todas las hojas: la hora (arriba), ¿para quién son las entradas?, ¿cuánto ha costado en total?, ¿quién la ha pagado? (en cuadrados) y la línea de a dónde va el dinero. Sin gente en el viaje, solo el precio. */}
               {/* (V45 §4) Paso 2 en grupo: «Casi lista», con el día y la hora arriba y «¿A qué cuenta lo sumamos?» ([Mi cuenta] / [Cuenta conjunta] o [Cuenta del grupo]); «¿Quién la ha pagado?» solo con la cuenta común. */}

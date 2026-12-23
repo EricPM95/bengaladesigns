@@ -17,6 +17,8 @@ export interface ReservaAlojamiento {
   horaSalida: string | null
   telefono: string | null
   localizador: string | null
+  /** (V114d) «Más datos»: la habitación («204», «Doble con vistas»). Opcional; los viajes de antes no la traen. */
+  habitacion?: string | null
 }
 
 export const reservaVacia = (): ReservaAlojamiento => ({ direccion: null, entrada: null, salida: null, noches: null, horaEntrada: null, horaSalida: null, telefono: null, localizador: null })
@@ -37,7 +39,7 @@ export function nochesEntre(entrada: string | null | undefined, salida: string |
 }
 
 /** Normaliza lo que llega de la hoja (texto) a una reserva limpia. Las noches salen de las fechas si las hay. */
-export function reservaDeCampos(c: { direccion: string; entrada: string; salida: string; noches: string; horaEntrada: string; horaSalida: string; telefono: string; localizador: string }): ReservaAlojamiento {
+export function reservaDeCampos(c: { direccion: string; entrada: string; salida: string; noches: string; horaEntrada: string; horaSalida: string; telefono: string; localizador: string; habitacion?: string }): ReservaAlojamiento {
   const entrada = limpio(c.entrada)
   const salida = limpio(c.salida)
   const escritas = Number.parseInt(c.noches, 10)
@@ -50,6 +52,7 @@ export function reservaDeCampos(c: { direccion: string; entrada: string; salida:
     horaSalida: limpio(c.horaSalida),
     telefono: limpio(c.telefono),
     localizador: limpio(c.localizador)?.toUpperCase() ?? null,
+    habitacion: limpio(c.habitacion),
   }
 }
 

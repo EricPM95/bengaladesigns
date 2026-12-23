@@ -62,10 +62,12 @@ export interface BorradorExtra {
   /** Solo tren. */
   coche: string
   asiento: string
+  /** (V114d, «Más datos») Solo «otra»: un campo libre de notas. */
+  notas: string
 }
 
 export function borradorVacio(tipo: TipoExtra): BorradorExtra {
-  return { tipo, compania: '', origen: '', destino: '', nombre: '', lugar: '', dateIso: '', dayNumber: '', hora: '', llegada: '', localizador: '', coche: '', asiento: '' }
+  return { tipo, compania: '', origen: '', destino: '', nombre: '', lugar: '', dateIso: '', dayNumber: '', hora: '', llegada: '', localizador: '', coche: '', asiento: '', notas: '' }
 }
 
 const HORA = /^\d{1,2}:\d{2}$/
@@ -122,6 +124,7 @@ export function construirReservaExtra(b: BorradorExtra, dinero: { id: string; pr
     coche: b.tipo === 'tren' ? tonto(b.coche) : null,
     asiento: b.tipo === 'tren' ? tonto(b.asiento) : null,
     lugar: esOtra ? tonto(b.lugar) : null,
+    notas: esOtra ? tonto(b.notas ?? '') : null,
     ...(dinero.paraQuien ? { paraQuien: dinero.paraQuien, pagadoPor: dinero.pagadoPor ?? null } : {}),
   } as ReservaExtra
 }
@@ -142,6 +145,7 @@ export function borradorDeLaReserva(r: ReservaExtra): BorradorExtra {
     localizador: r.locator ?? '',
     coche: r.coche ?? '',
     asiento: r.asiento ?? '',
+    notas: r.notas ?? '',
   }
 }
 

@@ -41,8 +41,8 @@ export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
  * (excursión) y el consejo nuestro del sitio («Acceso · Hora exacta, llega 15 min antes») como una fila más; el PRECIO el último. Nunca una caja o fila vacía con «—». `rotulo` y `sinRotulo` se conservan por las pruebas viejas (ya no se pinta el título: es la fila que se despliega).
  * `personas` = cuántas; `quienes` = «Eric y Alicia» (solo en un viaje en grupo); `compro` = «Eric» en el móvil de quien no la compró («Tú y Eric · La compró Eric»). Sin ningún dato, no sale nada.
  */
-export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compro, acceso, datos, puntoEncuentro = null, conDocumento = false, hora = null }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null }) {
-  if (!precio && !localizador && !personas && !acceso && !puntoEncuentro) return null
+export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compro, acceso, datos, puntoEncuentro = null, conDocumento = false, hora = null, horaVuelta = null, incluye = null, rotuloLocalizador = 'Localizador' }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null; /** (V114d, «Más datos» de la excursión) La hora de vuelta y lo que incluye, solo si se escribieron. */ horaVuelta?: string | null; incluye?: string | null; rotuloLocalizador?: string }) {
+  if (!precio && !localizador && !personas && !acceso && !puntoEncuentro && !horaVuelta && !incluye) return null
   // (V113z) Nada de «La compró…»: quién pagó solo se ve en la cartera.
   void compro
   const sub = quienes ?? ''
@@ -51,8 +51,10 @@ export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compr
   const grandes: CajaGrande[] = conDocumento ? [horaVista ? { clave: 'hora', rotulo: 'HORA', valor: horaVista } : null, personas ? { clave: 'personas', rotulo: 'PERSONAS', valor: String(personas) } : null, localizadorCorto ? { clave: 'localizador', rotulo: 'LOCALIZADOR', valor: localizadorCorto } : null].filter((c): c is CajaGrande => c !== null) : []
   const filas = ([
     personas && !grandes.some((c) => c.clave === 'personas') ? { clave: 'personas', rotulo: 'Personas', valor: String(personas), d: D.personas, sub: sub || null } : sub && personas ? { clave: 'quienes', rotulo: 'Para', valor: sub, d: D.personas } : null,
-    localizador && !grandes.some((c) => c.clave === 'localizador') ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D.localizador } : null,
+    localizador && !grandes.some((c) => c.clave === 'localizador') ? { clave: 'localizador', rotulo: rotuloLocalizador, valor: localizador, d: D.localizador } : null,
     puntoEncuentro ? { clave: 'punto-encuentro', rotulo: 'Punto de encuentro', valor: puntoEncuentro, d: D_FILAS.zona } : null,
+    /^\d{1,2}:\d{2}$/.test(horaVuelta ?? '') ? { clave: 'hora-vuelta', rotulo: 'Hora de vuelta', valor: horaVuelta as string, d: D.acceso } : null,
+    incluye ? { clave: 'incluye', rotulo: 'Incluye', valor: incluye, d: D_FILAS.compania } : null,
     acceso ? { clave: 'acceso', rotulo: 'Acceso', valor: acceso.sub ? `${acceso.valor} · ${acceso.sub.charAt(0).toLowerCase()}${acceso.sub.slice(1)}` : acceso.valor, d: D.acceso } : null,
     precio ? { clave: 'precio', rotulo: 'Precio', valor: precio, eur: true } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)

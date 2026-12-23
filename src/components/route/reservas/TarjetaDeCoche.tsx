@@ -111,12 +111,13 @@ export function TarjetaDeCoche({
             const filas: (FilaFina | null)[] = [
               coche.lugarRecogida ? { clave: 'lugar', rotulo: mismoLugar ? 'Lugar' : 'Recogida', valor: coche.lugarRecogida, d: D_FILAS.estacion } : null,
               !mismoLugar && coche.lugarDevolucion ? { clave: 'lugar-devolucion', rotulo: 'Devolución', valor: coche.lugarDevolucion, d: D_FILAS.estacion } : null,
-              coche.codigo ? { clave: 'localizador', rotulo: 'Localizador', valor: coche.codigo.toUpperCase(), d: D_LOCALIZADOR } : null,
+              coche.codigo ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: coche.codigo.toUpperCase(), d: D_LOCALIZADOR } : null,
+              coche.seguro ? { clave: 'seguro', rotulo: 'Seguro', valor: coche.seguro, d: D_FILAS.llave } : null,
               precioMostrado ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado as Importe), eur: true } : null,
             ]
             if (!filas.some(Boolean)) return null
             const lista = <ListaFinaDeDatos datos="coche" filas={filas} />
-            return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen="Lugar, localizador…">{lista}</MasDatosPlegable> : lista}</div>
+            return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen="Lugar, nº de reserva…">{lista}</MasDatosPlegable> : lista}</div>
           })()}
           {hayGrupo && quienes.length > 0 && <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE COCHE' : null} datos="coche" />}
           {!hayReserva && (

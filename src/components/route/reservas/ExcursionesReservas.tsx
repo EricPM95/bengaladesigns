@@ -273,7 +273,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 cuando={cuandoDeLaReserva(route, reserva)}
                 año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined}
                 onLapizArriba={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva })}
-                onLapizDatos={() => setDatosDe({ reserva, leida: null })}
+                onLapizDatos={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva, masDatos: true })} /* (V114d) UNA hoja y UN lápiz: «Escribir los datos» abre la misma hoja con «Más datos» abierto */
                 onLeida={(leida) => preguntarDia(reserva, { fecha: leida.fecha, hora: leida.hora }, 'reserva', excursionDe(reserva), (existing, usar) => setDatosDe({ reserva: existing, leida: usar ? leida : { ...leida, fecha: null, hora: null } }))}
                 onQuitar={quitar}
                 claveDeAviso={reserva.id}

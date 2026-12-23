@@ -13,6 +13,8 @@ import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { alCambiarElVuelo } from '../../../lib/adaptarVuelos'
 import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
 import { HojaZonaDelAlojamiento } from './HojaZonaDelAlojamiento'
+import { useBilleteStore } from '../../../store/useBilleteStore'
+import { useSyncStore } from '../../../store/useSyncStore'
 
 /**
  * Lo que abren todos los botones de alojamiento de la app (Tanda 6z): la pantalla del mapa y la hoja «Tu alojamiento». Se monta una sola vez con la ruta; quien quiere abrirlas lo pide
@@ -33,6 +35,7 @@ export function AlojamientoHost() {
   const cerrarHoja = useAlojamientoUi((state) => state.cerrarHoja)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
   const info = useDestinationExcursions(route?.destination)
+  const tripId = useSyncStore((state) => state.activeTripId)
   const { esAdmin, nombreAdmin } = usePermisosDelViaje()
   // Tanda 10N3 §2.7: guardar el alojamiento es solo del administrador. Quien mira (puede editar o solo recomienda) busca en el mapa y ya: no hay «mandarle la idea». Si algún botón le abre la hoja, se cierra con la línea de siempre.
   useEffect(() => {
@@ -71,6 +74,8 @@ export function AlojamientoHost() {
           direccionActual={lugarHoja?.direccion ?? null}
           puntoActual={lugarHoja?.punto ?? null}
           conMapa
+          localizadorActual={useBilleteStore.getState().tripId === tripId ? (useBilleteStore.getState().datos.alojamientos?.[estanciaHoja.segmentDayId]?.localizador ?? null) : null}
+          abrirMasDatos={Boolean(hoja.masDatos)}
           esExtra={esExtraHoja}
           conNoches={Boolean(rangoViaje?.start && rangoViaje.end)}
           estanciaInicial={nochesHoja}
@@ -81,6 +86,8 @@ export function AlojamientoHost() {
           textoGuardar="Guardar el alojamiento"
           onGuardar={(hotelPuesto, d, siguiente) => {
             const seg = estanciaHoja.segmentDayId
+            // (V114d) El nº de reserva de «Más datos» es PRIVADO de quien lo escribe (en su móvil, no en el viaje compartido).
+            if (d.localizador !== undefined) useBilleteStore.getState().ponerAlojamiento(tripId, seg, d.localizador)
             // (V110b) [+ Otro hotel]: tras guardar este, se abre la ficha del siguiente con las noches que faltan. Sin ventana extra al guardar.
             const luego = () => {
               if (siguiente) abrirTuAlojamiento(nuevaClaveExtra(), siguiente)

@@ -70,6 +70,8 @@ export interface Reservation {
   coche?: string | null
   asiento?: string | null
   lugar?: string | null
+  /** (V114d, «Más datos») Solo en «otra»: notas libres del viajero. */
+  notas?: string | null
   /** (V76) Solo en ferry, tren y autobús: el id de la excursión de la ruta a la que se UNIÓ al guardarlo («¿Es para tu excursión a La Graciosa?» › [Sí, unirlo]). Cuenta como la reserva de esa excursión y se ve dentro de su ficha. */
   unidaA?: string | null
 }

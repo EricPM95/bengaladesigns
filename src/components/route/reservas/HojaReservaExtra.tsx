@@ -27,6 +27,7 @@ import { segunGrupo } from '../../../lib/viajaEnGrupo'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { queEliminarReservaExtra, trayectoDeLaReservaExtra } from '../../../lib/reservasExtra'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { CasillaDeDatos, MasDatosDeHoja } from './MasDatosDeHoja'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { avisoDeColocada, diaDeLaColocada, guardarYLlevarAlDia } from '../../../lib/colocadaEnDias'
 import { fechaCorta } from '../../../lib/nombreDeDia'
@@ -101,6 +102,8 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const existente = useMemo(() => [...reservations, ...misReservas].find((r) => r.id === editar && r.kind === tipo) as ReservaExtra | undefined, [reservations, misReservas, editar, tipo])
   const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(leido && route ? borradorDeLoLeido(tipo, leido, route) : {}), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
   const [paso, setPaso] = useState<1 | 2>(1)
+  // (V114d) «Más datos · opcional»: plegado salvo que ya haya algo escrito (coche, asiento, nº de reserva o notas).
+  const [masAbierto, setMasAbierto] = useState(() => Boolean(existente && (existente.coche || existente.asiento || existente.locator || existente.notas)))
   // (V76) Antes de guardar: «¿Es para tu excursión a La Graciosa?» (R5) y, si no se une y choca con una parada, «Revisa las horas» (R10, hoja A1 de la V69).
   const [unir, setUnir] = useState<{ reserva: ReservaExtra; ex: ExcursionDeLaReserva } | null>(null)
   const [revision, setRevision] = useState<{ reserva: ReservaExtra; revision: RevisionDeHoras } | null>(null)
@@ -283,13 +286,17 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
             </div>
 
             {tipo === 'otra' && <CampoTexto etiqueta="Lugar" opcional valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
-            {tipo === 'tren' && (
-              <div className="flex gap-3">
-                <CampoTexto etiqueta="Coche" opcional valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" datos="coche" />
-                <CampoTexto etiqueta="Asiento" opcional valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" datos="asiento" mayusculas />
-              </div>
-            )}
-            <CampoTexto etiqueta="Localizador" opcional valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" datos="localizador" mayusculas />
+            {/* (V114d) «Más datos · opcional»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después (paso 2 en grupo o abajo). */}
+            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, asiento, nº de reserva…' : tipo === 'otra' ? 'Notas, nº de reserva…' : 'Nº de reserva…'} datos={tipo}>
+              {tipo === 'tren' && (
+                <div className="flex gap-2.5">
+                  <CasillaDeDatos rotulo="Coche" valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" max={20} dato="coche" atributos={{ 'data-extra-campo': 'coche' }} />
+                  <CasillaDeDatos rotulo="Asiento" valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" max={20} dato="asiento" atributos={{ 'data-extra-campo': 'asiento' }} mayusculas />
+                </div>
+              )}
+              <CasillaDeDatos rotulo="Nº de reserva" valor={b.localizador} onChange={(v) => set({ localizador: v })} ejemplo="K7M2QX" max={30} dato="localizador" atributos={{ 'data-extra-campo': 'localizador' }} mayusculas ancha />
+              {tipo === 'otra' && <CasillaDeDatos rotulo="Notas" valor={b.notas} onChange={(v) => set({ notas: v })} ejemplo="Lleva calzado cómodo; punto de encuentro en la puerta" max={300} dato="notas" atributos={{ 'data-extra-campo': 'notas' }} grande ancha />}
+            </MasDatosDeHoja>
           </>
         )}
 

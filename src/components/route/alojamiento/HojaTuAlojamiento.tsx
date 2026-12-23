@@ -9,7 +9,9 @@ import { precioDeAlojamiento, nochesTexto, type TuAlojamiento } from '../../../l
 import { TEXTO_TARJETA_PASE_ALOJAMIENTO } from '../../../lib/avisoPaseTextos'
 import { DateField } from '../../ui/DateField'
 import { addDaysToIso } from '../../../lib/dateRange'
-import { nochesEntre } from '../../../lib/reservaAlojamiento'
+import { nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
+import { CampoDeHora } from '../../ui/HojaDeHora'
+import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from '../reservas/MasDatosDeHoja'
 import { Icono } from '../../ui/Icono'
 import { useDineroDeReserva } from '../reservas/DineroDeReserva'
 import type { Importe } from '../../../lib/dinero'
@@ -42,6 +44,8 @@ export interface DatosDelAlojamiento {
   precio: Importe | null
   /** (V45) El punto puesto en el mapa. undefined = no se ha tocado (se conserva el que hubiera). */
   punto?: PuntoAlojamiento | null
+  /** (V114d) «Más datos»: el número de reserva (privado de quien lo escribe). undefined = no se ha tocado. */
+  localizador?: string | null
 }
 
 const ETIQUETA = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const, color: 'rgba(28,34,48,.55)' }
@@ -89,6 +93,8 @@ export function HojaTuAlojamiento({
   conNoches = false,
   esExtra = false,
   sinDireccion = false,
+  localizadorActual = null,
+  abrirMasDatos = false,
 }: {
   ciudad?: string
   noches?: number
@@ -118,6 +124,10 @@ export function HojaTuAlojamiento({
   /** (V110b) Las fechas del viaje y las noches que ya cubren los OTROS hoteles: de ahí salen «+ Otro hotel» y la línea de noches sin hotel. */
   rangoDelViaje?: RangoDelViaje | null
   otrasNoches?: string[]
+  /** (V114d) El número de reserva privado ya guardado. */
+  localizadorActual?: string | null
+  /** (V114d) Se abre «Más datos» ya desplegado y la hoja baja hasta ahí. */
+  abrirMasDatos?: boolean
 }) {
   // (V110b) La zona es del pase: mientras no se sabe si lo hay, ni candado ni abierta (V114a); en cuanto se sabe, sale como debe.
   const estadoPase = usePaseParaLaZona()
@@ -154,6 +164,14 @@ export function HojaTuAlojamiento({
   const todos = zonas.some((z) => z.id === 'nose') ? zonas : [...zonas, { id: 'nose', nombre: 'Aún no lo sé', sub: 'Lo elegiré más tarde' }]
   const elegida = todos.find((z) => z.id === zona) ?? null
   const nombreRef = useRef<HTMLInputElement>(null)
+  // (V114d) «Más datos · opcional»: check-in, check-out, teléfono, nº de reserva y habitación (dentro de `hotel.reserva`; el nº de reserva, privado). Plegado si no hay nada escrito.
+  const rAntes = actual?.reserva ?? null
+  const [horaEntrada, setHoraEntrada] = useState(rAntes?.horaEntrada ?? '')
+  const [horaSalida, setHoraSalida] = useState(rAntes?.horaSalida ?? '')
+  const [telefono, setTelefono] = useState(rAntes?.telefono ?? '')
+  const [numeroDeReserva, setNumeroDeReserva] = useState(localizadorActual ?? '')
+  const [habitacion, setHabitacion] = useState(rAntes?.habitacion ?? '')
+  const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
   const [cubreTodo, setCubreTodo] = useState(false)
   const faltan = conNoches && entrada && salida ? nochesSinHotelConEste(rangoDelViaje, otrasNoches, entrada, salida) : []
   const siguiente = primerTramoSeguido(faltan)
@@ -162,7 +180,9 @@ export function HojaTuAlojamiento({
     // (10S7 §5) La reserva del hotel (A2) se conserva al guardar «Tu alojamiento»: solo cambian el nombre y el precio.
     // (V109b) Se conserva todo lo del hotel (reserva, punto propio…); «Noches» solo se guarda si el viajero lo ha tocado (o ya había): por defecto, todo el viaje.
     const estancia = conNoches && entrada && salida && (nochesTocadas || actual?.estancia || (esExtra && !actual)) ? { entrada, salida } : (actual?.estancia ?? null)
-    const hotel = nombreLimpio ? { ...(actual ?? {}), name: nombreLimpio, precio: dinero.precio.importe, ...(estancia ? { estancia } : {}) } : null
+    // (V114d) Lo de «Más datos» va en la reserva del hotel (sin el nº de reserva, que es privado); si no queda ningún dato, la reserva se queda como estaba.
+    const reservaNueva = { ...(rAntes ?? reservaVacia()), horaEntrada: horaEntrada.trim() || null, horaSalida: horaSalida.trim() || null, telefono: telefono.trim() || null, habitacion: habitacion.trim() || null, localizador: null }
+    const hotel = nombreLimpio ? { ...(actual ?? {}), name: nombreLimpio, precio: dinero.precio.importe, ...(estancia ? { estancia } : {}), reserva: reservaConDatos(reservaNueva) ? reservaNueva : null } : null
     const total = dinero.precio.importe
     onGuardar(hotel, {
       // Sin pase no se toca la zona (la dirección sí: es gratis desde la V109b).
@@ -174,6 +194,7 @@ export function HojaTuAlojamiento({
       todos: dinero.gente.map((p) => p.id),
       precio: total,
       punto: puntoTocado ? punto : undefined,
+      localizador: numeroDeReserva.trim() ? numeroDeReserva.trim().toUpperCase() : null,
     }, seguir ?? null)
   }
   /** (V110b, Design A2/A3) «+ Otro hotel»: con noches sin hotel, guarda este y abre el siguiente con ellas; si este ya cubre todo el viaje, no abre nada: marca la salida y dice cómo hacerlo. */
@@ -390,7 +411,25 @@ export function HojaTuAlojamiento({
         {sinPase && <TarjetaOscuraDelPase clave="alojamiento" datos="alojamiento-hoja" texto={TEXTO_TARJETA_PASE_ALOJAMIENTO} />}
       </div>
 
+      {/* (V114d) «Más datos · opcional»: lo que Design pone en el billete del hotel. Escribir es gratis. */}
+      <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((a) => !a)} resumen="Entrada, salida, teléfono, nº de reserva…" datos="alojamiento" bajarAqui={abrirMasDatos}>
+        <div className="flex gap-2.5">
+          <div className="min-w-0 flex-1" data-mas-datos-campo="hora-entrada">
+            <CampoDeHora valor={horaEntrada || null} onChange={(h) => setHoraEntrada(h ?? '')} titulo="Hora de entrada (check-in)" etiqueta="Entrada desde" ejemplo="15:00" datos="aloj-mas-entrada" className="flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left" />
+          </div>
+          <div className="min-w-0 flex-1" data-mas-datos-campo="hora-salida">
+            <CampoDeHora valor={horaSalida || null} onChange={(h) => setHoraSalida(h ?? '')} titulo="Hora de salida (check-out)" etiqueta="Salida hasta" ejemplo="11:00" datos="aloj-mas-salida" className="flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left" />
+          </div>
+        </div>
+        <CasillaDeDatos rotulo="Teléfono" valor={telefono} onChange={setTelefono} ejemplo="+39 06 1234 5678" max={30} dato="telefono" ancha />
+        <div className="flex gap-2.5">
+          <CasillaDeDatos rotulo="Nº de reserva" valor={numeroDeReserva} onChange={setNumeroDeReserva} ejemplo="HX48K2" max={30} dato="localizador" mayusculas />
+          <CasillaDeDatos rotulo="Habitación" valor={habitacion} onChange={setHabitacion} ejemplo="204" max={40} dato="habitacion" />
+        </div>
+      </MasDatosDeHoja>
+
       <div className="mt-6 flex flex-col gap-5" data-alojamiento-dinero>
+        <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
         {dinero.bloque('alojamiento')}
       </div>
     </HojaAbajo>

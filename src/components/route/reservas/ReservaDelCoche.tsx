@@ -12,8 +12,9 @@ import { BotonAnadirDocumento } from './BotonesDeReserva'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
-import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
+import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
+import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { dateOfDay } from '../../../lib/bookings'
@@ -27,7 +28,6 @@ import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
  * Sin pase lleva el candado y abre el aviso del pase (`documento_coche`), como el alojamiento; los datos a mano van aparte (`aMano`, solo con pase).
  * Se guarda en `rentalVehicleBooking` (el mismo dato que el modal de siempre y que DÍAS): `GeneralBooking` con sus campos de más.
  */
-const ETIQUETA_CAJA = { font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' as const }
 const CAJA = 'flex h-[54px] min-w-0 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5'
 
 /** Lo leído → lo que ya hay: lo leído manda si se ha leído algo; si no, lo que ya estaba guardado. */
@@ -84,6 +84,8 @@ interface Campos {
   fechaDevolucion: string
   horaDevolucion: string
   codigo: string
+  /** (V114d) «Más datos»: el seguro. */
+  seguro: string
 }
 
 /** La reserva que sale de la hoja: la `GeneralBooking` de siempre con los campos de más (lo vacío se guarda como `null`). */
@@ -100,6 +102,7 @@ export function reservaDeCocheDeCampos(c: Campos, precio: Importe | null): Gener
     lugarDevolucion: limpio(c.lugarDevolucion),
     horaDevolucion: limpio(c.horaDevolucion),
     codigo: limpio(c.codigo),
+    seguro: limpio(c.seguro),
   }
 }
 
@@ -153,30 +156,6 @@ function DiasParaElegir({ clave, valor, onElegir, titulo }: { clave: 'fechaRecog
         )
       })}
     </div>
-  )
-}
-
-/** Una casilla de texto de la hoja (el mismo blanco con borde de las demás). */
-function cuadro(c: Campos, pon: (cambio: Partial<Campos>) => void, clave: keyof Campos, etiqueta: string, ejemplo: string, opciones: { mayus?: boolean; max?: number; ancho?: boolean; obligatorio?: boolean; opcional?: boolean } = {}) {
-  return (
-    <label className={`${CAJA} ${opciones.ancho ? 'w-full' : 'flex-1'}`} style={{ borderColor: 'rgba(28,34,48,.12)' }}>
-      <span style={ETIQUETA_CAJA}>
-        {etiqueta}
-        {opciones.obligatorio && <Asterisco />}
-        {opciones.opcional && <Opcional />}
-      </span>
-      <input
-        type="text"
-        value={c[clave]}
-        onChange={(e) => pon({ [clave]: e.target.value } as Partial<Campos>)}
-        maxLength={opciones.max ?? 80}
-        placeholder={ejemplo}
-        autoComplete="off"
-        autoCapitalize={opciones.mayus ? 'characters' : 'off'}
-        data-reserva-coche-campo={clave}
-        className="w-full min-w-0 bg-transparent text-[15px] font-semibold text-text outline-none placeholder:font-normal placeholder:text-text/30"
-      />
-    </label>
   )
 }
 
@@ -236,6 +215,7 @@ export function HojaReservaCoche({
     fechaDevolucion: base?.fechaDevolucion ?? reserva?.endDate ?? fechasDelViaje.end,
     horaDevolucion: base?.horaDevolucion ?? reserva?.horaDevolucion ?? '',
     codigo: base?.codigo ?? reserva?.codigo ?? '',
+    seguro: reserva?.seguro ?? '',
   }))
   const importeInicial: Importe | null = base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)
   const precio = usePrecioEditable(importeInicial)
@@ -245,7 +225,7 @@ export function HojaReservaCoche({
   const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : claveDePara !== 'coche' && !reserva ? gente.filter((p) => p.esYo).map((p) => p.id) : personas.map((p) => p.id)))
   const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? (m.length > 1 ? m.filter((x) => x !== id) : m) : [...m, id]))
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
-  const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo))
+  const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo || c.seguro))
   const horaValida = (h: string) => /^\d{1,2}:\d{2}$/.test(h)
   const faltan = !propio && (!c.fechaRecogida || !horaValida(c.horaRecogida) || !c.lugarRecogida.trim() || !c.fechaDevolucion || !horaValida(c.horaDevolucion) || !c.lugarDevolucion.trim())
   const puede = !faltan
@@ -399,18 +379,19 @@ export function HojaReservaCoche({
                   </div>
                 </div>
               )}
-              <CampoPrecio estado={precio} />
-              {masDatos ? (
-                <div className="flex flex-col gap-3" data-reserva-coche-mas>
-                  {cuadro(c, pon, 'compania', 'Compañía', 'Hertz, Cicar, Goldcar…', { ancho: true, max: 60, opcional: true })}
-                  {cuadro(c, pon, 'coche', 'Coche', 'Fiat 500 o similar', { ancho: true, opcional: true })}
-                  {cuadro(c, pon, 'codigo', 'Código de la reserva', 'HX48K2', { ancho: true, mayus: true, max: 30, opcional: true })}
+              {/* (V114d, «Más datos · opcional») Compañía, coche, nº de reserva y seguro; el precio, lo último. Las horas y los lugares de recogida y devolución ya van arriba. */}
+              <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
+                <div className="flex gap-2.5">
+                  <CasillaDeDatos rotulo="Compañía" valor={c.compania} onChange={(v) => pon({ compania: v })} ejemplo="Hertz, Cicar…" max={60} dato="compania" />
+                  <CasillaDeDatos rotulo="Coche" valor={c.coche} onChange={(v) => pon({ coche: v })} ejemplo="Fiat 500 o similar" max={80} dato="coche" />
                 </div>
-              ) : (
-                <button type="button" onClick={() => setMasDatos(true)} data-reserva-coche-mas-datos className="zona-toque self-start border-none bg-transparent p-0 text-[13.5px] font-semibold underline underline-offset-2" style={{ color: '#8E6820' }}>
-                  + Compañía, coche y código · opcional
-                </button>
-              )}
+                <CasillaDeDatos rotulo="Nº de reserva" valor={c.codigo} onChange={(v) => pon({ codigo: v })} ejemplo="HX48K2" max={30} dato="codigo" mayusculas ancha />
+                <CasillaDeDatos rotulo="Seguro" valor={c.seguro} onChange={(v) => pon({ seguro: v })} ejemplo="Todo riesgo, sin franquicia" max={80} dato="seguro" ancha />
+              </MasDatosDeHoja>
+              <div className="flex flex-col gap-3" data-reserva-coche-precio>
+                <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
+                <CampoPrecio estado={precio} />
+              </div>
             </>
           )}
           {onQuitar && (

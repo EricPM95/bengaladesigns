@@ -33,6 +33,7 @@ import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { mismoHotel } from '../../../lib/subirReserva'
 import { esOtroNombre } from '../../../lib/reservaEnGrupo'
 import { useLoSuyo } from '../../../store/useLoSuyo'
+import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { HojaEsOtroSitio } from './ReservaEnGrupo'
 
 /**
@@ -441,7 +442,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, con
     <>
       <input ref={otroArchivo} type="file" accept="application/pdf,image/*" className="hidden" data-reserva-aloj-archivo="cambiar" onChange={(e) => void subirOtro(e.target.files?.[0])} />
       {puerta && puertaVisible && <PuertaSubirReserva bloque="alojamiento" clave="documento_alojamiento" kicker="Alojamiento" titulo="Tu alojamiento" onMano={puerta.onMano} leer={leerReserva} alIrAOtroBloque={mandarAOtroBloque} onClose={() => setPuertaVisible(false)} />}
-      {children({ reserva, localizador, esAdmin, abrirDatos: () => setHoja({ leidos: null, modo: 'datos' }), subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => setHoja({ leidos: null, modo: 'datos' })} /> : null })}
+      {children({ reserva, localizador, esAdmin, abrirDatos: () => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true) /* (V114d) UNA sola hoja por reserva: «Datos» abre la del lápiz con «Más datos» abierto */, subirOtra: () => (estadoDelPaseParaDocumentos() === 'sin' ? abrirAvisoPase('documento_alojamiento', {}) : otroArchivo.current?.click()), botonAnadir: esAdmin && !reserva ? <BotonAnadirReserva año={año} onLeida={(leidos) => abrirLeida(leidos)} onAMano={() => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true)} /> : null })}
       {otroSitio && (
         <HojaEsOtroSitio
           tipo="alojamiento"

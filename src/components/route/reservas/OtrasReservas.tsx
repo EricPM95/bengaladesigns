@@ -19,6 +19,8 @@ import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeR
 import { TARJETA_VERDE } from './PiezasDesignReservas'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
+import { MasDatosPlegable } from './BilletesEnGrupo'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
 
 /**
  * (V75, apartado 4; Design «Añadir una reserva» R6 y R12) LOS BLOQUES DE LAS RESERVAS NUEVAS DE RESERVAS: un bloque por cada tipo con alguna guardada, igual que los demás: el icono sobre el mismo fondo, el nombre («Ferry», «Tren», «Autobús», «Otras reservas»)
@@ -118,11 +120,13 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   // (V113p) Al abrir: cajas grandes (solo con el documento), lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu billete / tu reserva» con el QR. Nunca una caja ni fila con «—».
   const tipoDoc: TipoDeDocumento = tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'ferry' : 'otra'
   const cajasGrandes: CajaGrande[] = conCodigo && !esOtra ? [reserva.coche ? { clave: 'coche', rotulo: 'COCHE', valor: reserva.coche.replace(/^coche\s*/i, '') } : null, reserva.asiento ? { clave: 'asiento', rotulo: 'ASIENTO', valor: reserva.asiento.replace(/^asiento\s*/i, '') } : null].filter((c): c is CajaGrande => c !== null) : []
+  const hayGrupoExtra = useViajeCompartido((st) => st.gente.length >= 2)
   const filasExtra: FilaFina[] = ([
     reserva.compania ? { clave: 'compania', rotulo: tipo === 'ferry' ? 'Naviera' : 'Compañía', valor: reserva.compania, d: D_FILAS.compania } : null,
     !esOtra && reserva.origen ? { clave: 'estacion', rotulo: tipo === 'ferry' ? 'Puerto' : 'Estación', valor: reserva.origen, d: D_FILAS.estacion } : null,
     cajasGrandes.length === 0 && asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
-    localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
+    localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
+    esOtra && reserva.notas ? { clave: 'notas', rotulo: 'Notas', valor: reserva.notas, d: D_FILAS.compania } : null,
     reserva.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(reserva.precio), eur: true } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
   const detalleCerrado = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null
@@ -131,7 +135,8 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
       {conCodigo && <CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} />}
       {filasExtra.length > 0 && (
         <div data-extra-datos>
-          <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />
+          {/* (V114d) Con 2 o más personas en el viaje, la lista va plegada en «Más datos» (como el vuelo, el alojamiento y el coche); solo, abierta. */}
+          {hayGrupoExtra ? <MasDatosPlegable resumen="Nº de reserva, notas…"><ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} /></MasDatosPlegable> : <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />}
         </div>
       )}
       {!conCodigo && (

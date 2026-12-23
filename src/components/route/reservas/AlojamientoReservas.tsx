@@ -316,15 +316,16 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
               {(() => {
                 const filas: (FilaFina | null)[] = [
                   dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
-                  localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
+                  localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador, d: D_LOCALIZADOR } : null,
                   reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
+                  reserva?.habitacion ? { clave: 'habitacion', rotulo: 'Habitación', valor: reserva.habitacion, d: D_FILAS.llave } : null,
                   zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
                 ]
                 const hayFilas = filas.some(Boolean)
                 if (!hayFilas) return !punto && !dirTexto ? <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span> : null
                 const lista = <ListaFinaDeDatos datos="aloj" filas={filas} />
-                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen="Dirección, localizador…">{lista}</MasDatosPlegable> : lista}</div>
+                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen="Dirección, nº de reserva…">{lista}</MasDatosPlegable> : lista}</div>
               })()}
               {/* (V113v) «EN ESTE ALOJAMIENTO» con las caras (también quien no usa Jutrip); en el bloque de otra persona, solo las caras. */}
               {hayGrupo && quienes.length > 0 && (

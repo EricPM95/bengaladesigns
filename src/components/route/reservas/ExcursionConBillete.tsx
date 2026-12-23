@@ -148,7 +148,7 @@ export function TarjetaExcursionDesign({
   documentos?: DocumentoDelBloque[]
   paraTodos?: number | null
   /** (V65 §2) La reserva: de ella salen los documentos de cada persona (el hook de la V65). Sin ella, solo el billete guardado. */
-  reserva?: Pick<Reservation, 'refId' | 'paraQuien'> & Partial<Pick<Reservation, 'dateIso' | 'dayNumber'>>
+  reserva?: Pick<Reservation, 'refId' | 'paraQuien'> & Partial<Pick<Reservation, 'dateIso' | 'dayNumber' | 'returnTime' | 'incluye'>>
   compradorId?: string | null
 }) {
   const uso = useDocumentosDeLaEntrada(reserva ?? null, 'excursion', compradorId)
@@ -183,7 +183,8 @@ export function TarjetaExcursionDesign({
   // (V113x) En grupo: «Tu reserva · 4 personas» y las caras («EN ESTA EXCURSIÓN»), o «Los de cada uno» si hay un QR por persona; «Más datos» plegado; quien va a otra hora, su propio bloque.
   const textos = useTextosEnGrupo('excursion', uso, gente, conCodigo)
   const personas = textos.enGrupo ? null : personasEscritas
-  const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || Boolean(puntoEncuentro) || accesoDeLaEntrada(nombre, hora) !== null
+  const incluyeVisto = Array.isArray(reserva?.incluye) ? reserva.incluye.join(', ') : (reserva?.incluye ?? null)
+  const hayFilas = personas !== null || Boolean(precio) || Boolean(localizador) || Boolean(puntoEncuentro) || Boolean(reserva?.returnTime) || Boolean(incluyeVisto) || accesoDeLaEntrada(nombre, hora) !== null
   return (
     <ReservaPlegable
       pie={reservaId ? <CoincideDeReserva id={reservaId} /> : undefined}
@@ -193,7 +194,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon('excursion'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="excursion" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN', accion: (conCodigo || localizador || personasEscritas) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la excursión" datos="excursion-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon('excursion'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="excursion" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Localizador ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN' }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
@@ -224,7 +225,7 @@ export function TarjetaExcursionDesign({
         </span>
       )}
       <div className="relative flex flex-col gap-2" data-seccion-datos="excursion">
-        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="excursion" palabra="reserva" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
+        <CuerpoEnGrupo textos={textos} uso={uso} gente={gente} datos="excursion" palabra="reserva" onAbrirQr={(id) => setAmpliado(docs.find((d) => d.clave === id) ?? docs[0] ?? null)} onSubirVarias={onSubirVarias} onSubirOtra={pedirOtra} onEscribir={onLapizDatos} lista={<DatosDeLaEntrada sinRotulo conDocumento={conCodigo} hora={hora} puntoEncuentro={puntoEncuentro} horaVuelta={reserva?.returnTime ?? null} incluye={incluyeVisto} rotuloLocalizador="Nº de reserva" rotulo="DATOS DE LA EXCURSIÓN" datos="excursion" precio={precio} localizador={localizador} personas={personas} quienes={null} compro={textos.enGrupo ? null : (compro ?? null)} acceso={accesoDeLaEntrada(nombre, hora)} />} />
         {/* (V49; V113p) El punto de encuentro solo sale si es verdad: va como una fila de la lista fina. */}
         {!hayFilas && <span className="text-[13px] text-text/55">Para quién es, cuánto ha costado y dónde es el punto de encuentro.</span>}
       </div>

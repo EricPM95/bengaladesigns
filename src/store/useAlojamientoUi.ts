@@ -11,10 +11,10 @@ export interface NochesDeHoja {
 }
 interface AlojamientoUiState {
   mapa: { segmentDayId: string | null } | null
-  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null } | null
+  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null; /** (V114d) Se abre con «Más datos» desplegado y la hoja baja hasta ahí. */ masDatos?: boolean } | null
   abrirMapa: (segmentDayId?: string | null) => void
   cerrarMapa: () => void
-  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null) => void
+  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null, masDatos?: boolean) => void
   cerrarHoja: () => void
 }
 
@@ -23,6 +23,6 @@ export const useAlojamientoUi = create<AlojamientoUiState>((set) => ({
   hoja: null,
   abrirMapa: (segmentDayId = null) => set({ mapa: { segmentDayId } }),
   cerrarMapa: () => set({ mapa: null }),
-  abrirTuAlojamiento: (segmentDayId = null, nuevo = null) => set({ hoja: { segmentDayId, nuevo } }),
+  abrirTuAlojamiento: (segmentDayId = null, nuevo = null, masDatos = false) => set({ hoja: { segmentDayId, nuevo, ...(masDatos ? { masDatos: true } : {}) } }),
   cerrarHoja: () => set({ hoja: null }),
 }))
