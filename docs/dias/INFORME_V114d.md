@@ -23,3 +23,11 @@ Marcas: ✅ hecho y comprobado · 👀 hecho, hay que verlo en pantalla · ❌ n
 ## Pruebas
 - Pasan: `tsc -p tsconfig.app.json`, `npm run build`, `pruebaV114d` (13).
 - Pruebas viejas que miraban `data-extra-campo="localizador"` o el lápiz «datos de la excursión» pueden necesitar ponerse al día: lo dirá la batería final.
+
+## Batería final (V114): CORTADA por orden de Eric
+
+- Se lanzó la batería completa (`bateriaParalela.mjs navegador=2 conc=3`) con prioridad baja. Llevaba unas 3 horas y no había terminado.
+- Eric ordenó cortarla y apagar el PC, así que **no hay resultado de la batería** ni tabla de fallos de esta pasada.
+- **No se pusieron al día** las pruebas viejas rotas por los cambios queridos de V114a, b y c (por ejemplo V113h, V113n, V113o, V98, 10G, V103c, V107c, V108b, ArregloCrearLanzarote, y las que esperan el selector de hora o el botón «Listo»). Siguen pendientes.
+- Pruebas que SÍ pasaron en cada tanda: ver INFORME_V114a, V114b y V114c.
+- Para pasarla otra vez: `node scripts/destino/bateriaParalela.mjs navegador=2 conc=3 salida=docs/dias/_bateria.json`, a prioridad BelowNormal.
