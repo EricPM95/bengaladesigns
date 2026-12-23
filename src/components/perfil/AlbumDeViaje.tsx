@@ -5,7 +5,9 @@ import { avisarFallo } from '../../lib/avisoDeFallo'
 import { ImagenConFundido } from '../ui/ImagenConFundido'
 import { borrarFoto, cambiarSitioDeFoto, limiteDeFotos, urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
 import { useFotosViaje } from '../../lib/useFotosViaje'
-import { diaParaFotoSuelta, paradasDelDia, type ResumenViaje } from '../../lib/viajesPerfil'
+import { diaParaFotoSuelta, paradasDelDia, puedeAnadirFotos, type ResumenViaje } from '../../lib/viajesPerfil'
+import { todayIso } from '../../lib/dateRange'
+import { useRouteStore } from '../../store/useRouteStore'
 import { BotonFoto } from '../route/fotos/BotonFoto'
 import { FotoEnGrande } from '../route/fotos/FotoEnGrande'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
@@ -109,6 +111,9 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
   const entrada = useRef<HTMLInputElement>(null)
   const laQueSeCambia = useRef<FotoViaje | null>(null)
   const dia = diaParaFotoSuelta(route, todas, true)
+  // (V116a §2) Se añaden fotos desde el primer día del viaje; antes, el álbum solo se mira.
+  const puedeAnadir = puedeAnadirFotos(viaje.inicioIso, useRouteStore((s) => s.dev_simulated_today_iso) ?? todayIso())
+  const [eligiendoParada, setEligiendoParada] = useState(false)
 
   const deLugar = (l: { dayNumber: number | null; stopName: string | null }) => fotos.filter((f) => (l.stopName === null ? !f.stopName : f.dayNumber === l.dayNumber && f.stopName === l.stopName))
   const lugares = paradasDelViaje(route).filter((l) => deLugar(l).length > 0)
@@ -155,7 +160,7 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
           ))}
         </div>
       )}
-      {!cargando && fotos.length === 0 && !lugar && <p className="mt-1 text-[14.5px] leading-snug text-text-soft">Aquí irán las fotos de tu viaje.</p>}
+      {!cargando && fotos.length === 0 && !lugar && <p className="mt-1 text-[14.5px] leading-snug text-text-soft">Tus fotos del viaje saldrán aquí</p>}
       {!lugar && !porLugar && (
         <>
           {dias.map((n) => {
@@ -169,7 +174,7 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
               </div>
             )
           })}
-          {dia && (
+          {dia && puedeAnadir && (
             <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos" multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
               + Añadir fotos
             </BotonFoto>
@@ -197,7 +202,27 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
               </button>
             )
           })}
+          {/* (V116a §2) En cualquier parada, también las que aún no tienen fotos: se elige y se abre como las demás, con su [+ Añadir fotos]. */}
+          {puedeAnadir && paradasDelViaje(route).some((l) => deLugar(l).length === 0) && (
+            <button type="button" data-anadir-en-otra-parada onClick={() => setEligiendoParada(true)} className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
+              + Añadir fotos en otra parada
+            </button>
+          )}
+          {puedeAnadir && sinLugar.length === 0 && fotos.length === 0 && dia && (
+            <BotonFoto tripId={viaje.id} ruta={route} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta="Añadir fotos sin lugar" multiple claseContenedor="flex w-full flex-col" className="flex h-[50px] w-full items-center justify-center rounded-2xl text-[14.5px] font-bold" style={BOTON_CLARO}>
+              + Añadir fotos sin lugar
+            </BotonFoto>
+          )}
         </div>
+      )}
+      {eligiendoParada && (
+        <HojaOpciones titulo="Elige la parada" onCerrar={() => setEligiendoParada(false)} datos="elegir-parada-para-fotos" z={96}>
+          {paradasDelViaje(route)
+            .filter((l) => deLugar(l).length === 0)
+            .map((l) => (
+              <OpcionTarjeta key={`${l.dayNumber}-${l.stopName}`} icono={ICONOS_OPCION.camara} titulo={displayStopName(l.stopName as string)} linea={nombreDelDia(route, l.dayNumber)} flecha onClick={() => { setEligiendoParada(false); setLugar(l) }} />
+            ))}
+        </HojaOpciones>
       )}
       {lugar && (
         <div data-lugar-abierto={lugar.stopName ?? "sin-lugar"}>
@@ -206,8 +231,8 @@ export function AlbumDeViaje({ viaje }: { viaje: ResumenViaje }) {
           </button>
           <h3 className="m-0 mb-3 font-serif text-[24px] font-normal">{nombreDeLugar}</h3>
           <CuadriculaDeFotos fotos={lugarAbierto} onAbrir={setGrande} sinUbicacion={sinUbicacion} />
-          <div className="mt-4">
-            {lugar.stopName ? (
+          <div className="mt-4 empty:hidden">
+            {!puedeAnadir ? null : lugar.stopName ? (
               <button type="button" data-anadir-al-lugar onClick={() => { setElegidas([]); setAnadiendo(true) }} className="flex h-[52px] w-full items-center justify-center rounded-2xl text-[15px] font-bold" style={BOTON_ORO}>
                 + Añadir fotos
               </button>

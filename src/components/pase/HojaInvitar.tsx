@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { compartirEnlace } from '../../lib/compartirEnlace'
-import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE } from '../../lib/invitaciones'
+import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE, textoDeInvitar } from '../../lib/invitaciones'
+import { useDestinosCurados } from '../../lib/destinosCurados'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { usePersonasStore } from '../../store/usePersonasStore'
 import { CarasDelViaje } from '../compartir/CarasDelViaje'
@@ -40,6 +41,7 @@ export function HojaInvitar({
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const gente = useViajeCompartido((s) => s.gente)
+  const iso = useDestinosCurados(false)?.find((d) => d.nombre.toLowerCase() === destino.toLowerCase())?.iso
   const abrirPersonas = usePersonasStore((s) => s.abrir)
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function HojaInvitar({
   const sub = conPase ? (modo === 'pase' ? `${pase.usos_usados} de ${pase.usos_max} usados` : `${pase.usos_usados} de ${pase.usos_max} plazas del pase usadas`) : `Invita hasta ${PLAZAS_SIN_PASE} personas con este código.`
   const compartir = async () => {
     if (!enlace) return
-    const r = await compartirEnlace({ titulo: modo === 'pase' ? textoDeCompartirPase(destino) : `Mi viaje a ${destino}`, texto: modo === 'pase' ? textoDeCompartirPase(destino) : `Te invito a mi viaje a ${destino}`, url: enlace })
+    const r = await compartirEnlace({ titulo: modo === 'pase' ? textoDeCompartirPase(destino) : `Mi viaje a ${destino}`, texto: modo === 'pase' ? textoDeCompartirPase(destino) : textoDeInvitar(destino, iso), url: enlace })
     setAviso(r === 'copiado' ? 'Enlace copiado' : r === 'error' ? 'No se ha podido compartir. Copia el código de arriba.' : null)
   }
 

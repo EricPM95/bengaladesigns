@@ -54,6 +54,8 @@ async function partePerfil() {
   }
   try {
     await ev(`window.__fotosPrueba = { 'v-roma-2': 0, 'v-lanzarote': 1, 'v-roma-1': 3, 'v-sevilla': 7 }; window.__ultimasFotosPrueba = { 'v-lanzarote': [${JSON.stringify(F[0])}], 'v-roma-1': ${JSON.stringify(F)}, 'v-sevilla': ${JSON.stringify(F)} }; true`)
+    // (V116a) El «+» sale desde el primer día del viaje: aquí cuenta la fecha de hoy (la de los viajes de ejemplo), no la simulada de la demo.
+    await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setDevSimulatedTodayIso(null); return true })")
     await ponerViajes(P)
     await ev("import('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.setState({ route: null }); return true })")
     await abrirPerfil(P)
@@ -67,7 +69,7 @@ async function partePerfil() {
     const por = (id) => T.find((x) => x.id === id)
     const sin = por('v-roma-2'), una = por('v-lanzarote'), tres = por('v-roma-1'), siete = por('v-sevilla')
     debe(sin && sin.album === 'vacio' && sin.mas && !sin.chevron && sin.fotos === 0, 'a-sin-fotos', `sin fotos: el icono de la galería en champán con «+» dorado (${JSON.stringify({ a: sin?.album, mas: sin?.mas })})`)
-    debe(una && una.album === 'una' && una.fotos === 1 && una.imgs === 1 && !una.mas, 'b-una-foto', `con 1 foto: esa foto en redondo (V113y: sin flechita) (${una?.album}, ${una?.fotos})`)
+    debe(una && una.album === 'una' && una.fotos === 1 && una.imgs === 1 && una.mas, 'b-una-foto', `con 1 foto: esa foto en redondo con el «+» dorado encima (V116a; sin flechita) (${una?.album}, ${una?.fotos})`)
     debe(tres && tres.album === 'varias' && tres.fotos === 2 && tres.imgs === 2, 'c-varias', `con 3 fotos: DOS redondas una encima de otra (V113y) (${tres?.fotos})`)
     debe(siete && siete.fotos === 2, 'c-tope-tres', `con 7 fotos: como mucho 2 redondas (V113y) (${siete?.fotos})`)
     debe(T.length >= 4 && T.every((x) => !x.camara), 'sin-camarita', `ninguna tarjeta lleva la camarita en la foto (${T.length} tarjetas)`)

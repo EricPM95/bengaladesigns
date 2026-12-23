@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { usePortadaDeViaje } from '../../../../hooks/usePortadaDeViaje'
 import { HojaPortada } from '../../../perfil/HojaPortada'
-import { plural, type ResumenViaje } from '../../../../lib/viajesPerfil'
+import { plural, puedeAnadirFotos, type ResumenViaje } from '../../../../lib/viajesPerfil'
+import { useRouteStore } from '../../../../store/useRouteStore'
 import { Icono } from '../../../ui/Icono'
 import { CREDITO_DE_FOTO_ENTRA, ImagenConFundido } from '../../../ui/ImagenConFundido'
 import { todayIso } from '../../../../lib/dateRange'
@@ -84,25 +85,32 @@ function ChipDeViaje({ texto, icono, separador }: { texto: string; icono: 'dias'
 
 const ARO_DE_FOTO = '0 0 0 2.5px #FFFEFB,0 6px 12px -6px rgba(70,50,15,.6)'
 
+/** El «+» dorado pequeño de la esquina del álbum. */
+function MasDorado(): ReactNode {
+  return (
+    <span aria-hidden="true" data-mas-del-album style={{ position: 'absolute', zIndex: 5, right: -3, bottom: -3, width: 16, height: 16, borderRadius: '50%', background: 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)', boxShadow: '0 0 0 2px #FFFEFB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#3E2A0C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d="M12 5v14M5 12h14" /></svg>
+    </span>
+  )
+}
+
 /**
  * (V113l, Design «Mis viajes · Tus fotos» A, B y C) El álbum del viaje, a la derecha de la fila de cifras. UNA pieza con tres formas: sin fotos, el icono de la galería en un círculo champán con un «+» dorado (se nota que se toca);
  * con 1 foto, esa foto en redondo y la flechita; con varias, hasta 3 fotos redondas una encima de otra (como en las excursiones) y la flechita. Sin la palabra «galería». Mientras se cuenta (cuenta null) solo ocupa su hueco.
  * Las fotos son las copias ligeras (`_min`, ~40 KB), hasta 3 por viaje; el hueco de una foto que aún no ha llegado es del color de fondo.
  */
-export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean }): ReactNode {
+export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando, conMas = true }: { id: string; destino: string; cuenta: number | null; urls: string[]; onAbrir: () => void; editando: boolean; /** (V116a) El «+» dorado: desde el primer día del viaje (antes aún no hay fotos que añadir). */ conMas?: boolean }): ReactNode {
   const base = { flex: 'none' as const, border: 'none', padding: 0, cursor: 'pointer', opacity: editando ? 0.45 : 1 }
   if (cuenta === null) return <span aria-hidden="true" data-album-del-viaje="cargando" style={{ flex: 'none', width: 36, height: 36 }} />
   if (cuenta === 0) {
     return (
-      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={`Las fotos del viaje a ${destino}: añade la primera`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#FFF6DC,#F3E2B4)', boxShadow: 'inset 0 0 0 1.5px #D9BC7C,0 8px 14px -8px rgba(110,80,24,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje="vacio" className="zona-toque" aria-label={conMas ? `Las fotos del viaje a ${destino}: añade la primera` : `Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, position: 'relative', width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#FFF6DC,#F3E2B4)', boxShadow: 'inset 0 0 0 1.5px #D9BC7C,0 8px 14px -8px rgba(110,80,24,.7)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E6820" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
           <rect x="3" y="5" width="18" height="15" rx="2.5" />
           <circle cx="8.5" cy="10" r="1.8" />
           <path d="m21 16-5-5-9 9" />
         </svg>
-        <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 16, height: 16, borderRadius: '50%', background: 'linear-gradient(135deg,#F6E7BD 0%,#D9BC7C 35%,#B58A2E 62%,#E9CF8E 100%)', boxShadow: '0 0 0 2px #FFFEFB', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#3E2A0C" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}><path d="M12 5v14M5 12h14" /></svg>
-        </span>
+        {conMas && <MasDorado />}
       </button>
     )
   }
@@ -111,12 +119,14 @@ export function AlbumDelViaje({ id, destino, cuenta, urls, onAbrir, editando }: 
   const lados = n === 1 ? [36] : [28, 32]
   return (
     <button type="button" onClick={onAbrir} disabled={editando} data-recuerdos-del-viaje={id} data-album-del-viaje={n === 1 ? 'una' : 'varias'} data-album-fotos={n} className="zona-toque" aria-label={`Las fotos del viaje a ${destino}`} title="Tus fotos del viaje" style={{ ...base, minHeight: 40, background: 'transparent', display: 'flex', alignItems: 'center' }}>
-      <span style={{ display: 'flex', alignItems: 'center' }}>
+      <span style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
         {huecos.map((u, i) => (
           <span key={i} data-album-foto style={{ position: 'relative', zIndex: i + 1, width: lados[i], height: lados[i], flex: 'none', marginLeft: i === 0 ? 0 : -10, borderRadius: '50%', overflow: 'hidden', background: '#EADFC8', boxShadow: ARO_DE_FOTO }}>
             {u && <img src={u} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
           </span>
         ))}
+        {/* (V116a §1) Con 1 o 2 fotos, el MISMO «+» dorado, en el mismo sitio y tamaño, encima: se ve que se puede tocar. */}
+        {conMas && <MasDorado />}
       </span>
     </button>
   )
@@ -127,6 +137,7 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
   // La portada: la que eligió; si no, la primera foto suya al acabar el viaje; y si no, la del destino (o el degradado de siempre).
   const portada = usePortadaDeViaje(viaje.id, viaje.destino, viaje.fase === 'hecho', viaje.route)
   const [cambiandoPortada, setCambiandoPortada] = useState(false)
+  const hoySimulado = useRouteStore((s) => s.dev_simulated_today_iso)
   const [estadoFoto, setEstadoFoto] = useState<'cargando' | 'lista' | 'fallo'>('cargando')
   const hecho = etiqueta === 'hecho'
   // (10S) La línea de fechas lleva SOLO las fechas («26 – 29 nov 2026»); los días ya van en los chips de debajo.
@@ -201,7 +212,7 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
             )}
           </button>
         )}
-        <AlbumDelViaje id={viaje.id} destino={viaje.destino} cuenta={fotosCuenta} urls={fotosUrls} onAbrir={onRecuerdos} editando={editando} />
+        <AlbumDelViaje id={viaje.id} destino={viaje.destino} cuenta={fotosCuenta} urls={fotosUrls} onAbrir={onRecuerdos} editando={editando} conMas={puedeAnadirFotos(viaje.inicioIso, hoySimulado ?? todayIso())} />
         </span>
       </div>
       {cambiandoPortada && <HojaPortada tripId={viaje.id} destino={viaje.destino} onCerrar={() => setCambiandoPortada(false)} />}

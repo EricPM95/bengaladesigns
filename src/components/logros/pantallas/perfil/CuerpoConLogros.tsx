@@ -165,7 +165,9 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   // (V113l) Las fotos redondas del álbum de cada tarjeta (hasta 3 por viaje, solo de los que tienen fotos; consultas comentadas en `ultimasFotosDeViajes`).
   const ultimasFotos = useUltimasFotos(useMemo(() => viajes.map((v) => v.id), [viajes]), fotos)
   const eliminar = (viaje: ResumenViaje) => pedirEliminar(viaje, fotos ? (fotos.get(viaje.id) ?? 0) : null)
+  // (V116a §2) TOCAR un viaje abre su página ([Abrir el viaje], el resumen, «Álbum» y «Tu viaje en el mapa»); el «+» y las fotos de la tarjeta van derechos al álbum.
   const abrirDentro = (viaje: ResumenViaje) => (conLogros ? abrir({ t: 'viaje', tripId: viaje.id }) : onAbrirAlbum(viaje.id))
+  const abrirSuAlbum = (viaje: ResumenViaje) => usePerfilUi.getState().abrirAlbum(viaje.id, 'album', () => undefined)
 
   // (V102b §3) La tarjeta del primer viaje: directo a «Origen Destino».
   const crearViaje = () => {
@@ -195,7 +197,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       {(
         <div data-fila-de-viajes data-ancho-tarjeta={anchoDeTarjeta} className="trazo-noscroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain', scrollSnapType: 'x mandatory', scrollPaddingLeft: 20, padding: '14px 20px 6px 20px', scrollbarWidth: 'none' }}>
           {enFila.map(({ viaje, etiqueta }) => (
-            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => onAbrirViaje(viaje)} onRecuerdos={() => abrirDentro(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} fotosCuenta={fotos ? (fotos.get(viaje.id) ?? 0) : null} fotosUrls={ultimasFotos.get(viaje.id) ?? []} />
+            <TarjetaDeViaje key={viaje.id} viaje={viaje} etiqueta={etiqueta} onAbrirViaje={() => abrirDentro(viaje)} onRecuerdos={() => abrirSuAlbum(viaje)} iconoDeLogros={conLogros ? iconoDeLogrosDeViaje({ destino: viaje.destino, ciudades: viaje.ciudades, fase: etiqueta }, perfil?.destinos) : null} onLogros={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} editando={editando} onEliminar={() => eliminar(viaje)} ancho={anchoDeTarjeta} fotosCuenta={fotos ? (fotos.get(viaje.id) ?? 0) : null} fotosUrls={ultimasFotos.get(viaje.id) ?? []} />
           ))}
           {antes > 0 && (
             <button type="button" onClick={() => abrir({ t: 'previos' })} data-viajes-de-antes style={{ flex: 'none', width: anchoDeTarjeta, minHeight: 190, scrollSnapAlign: 'start', borderRadius: 26, background: '#F1E8D6', border: '1.5px dashed rgba(28,34,48,.25)', padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10, boxSizing: 'border-box', textAlign: 'left', color: '#1C2230', cursor: 'pointer' }}>
@@ -234,7 +236,7 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
       antesDeLaApp={antes}
       menu={<BarraDelPerfil />}
       onVolver={() => setVerTodos(false)}
-      onAbrirViaje={(v) => onAbrirViaje(v)}
+      onAbrirViaje={(v) => abrirDentro(v)}
       onAbrirAntes={() => abrir({ t: 'previos' })}
       editando={editando}
       onEliminar={eliminar}

@@ -5,6 +5,10 @@
       "destination": "/api"
     },
     {
+      "source": "/i/:codigo",
+      "destination": "/api"
+    },
+    {
       "source": "/unete",
       "destination": "/unete/index.html"
     },

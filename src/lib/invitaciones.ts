@@ -47,8 +47,17 @@ const SIN_NUBE = 'Las invitaciones necesitan conexión con el servidor; ahora mi
 /** Pura: el código tal como se escribe (mayúsculas, sin espacios ni guiones). */
 export const normalizarCodigo = (texto: string): string => String(texto ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-/** Pura: el enlace que se manda («https://…/?invitacion=ABCD2345»). */
-export const enlaceDeInvitacion = (origen: string, codigo: string): string => `${origen.replace(/\/+$/, '')}/?invitacion=${encodeURIComponent(normalizarCodigo(codigo))}`
+/**
+ * Pura: el enlace que se manda («https://…/i/ABCD2345»). (V116a §5) `/i/…` es la página con la vista previa (`server/invitacion/`), que abre la app en `?invitacion=ABCD2345`;
+ * los enlaces ya enviados con `?invitacion=` siguen valiendo.
+ */
+export const enlaceDeInvitacion = (origen: string, codigo: string): string => `${origen.replace(/\/+$/, '')}/i/${encodeURIComponent(normalizarCodigo(codigo))}`
+
+/** Pura: la bandera de un país como emoji («it» → 🇮🇹); sin código, nada. */
+export const banderaEmoji = (iso: string | null | undefined): string => (/^[a-z]{2}$/i.test(iso ?? '') ? String.fromCodePoint(...[...(iso as string).toUpperCase()].map((c) => 127397 + c.charCodeAt(0))) : '')
+
+/** (V116a §5) Pura: el texto que se escribe solo al compartir («Te invito a mi viaje a Roma 🇮🇹»); el enlace lo añade el móvil. */
+export const textoDeInvitar = (destino: string, iso?: string | null): string => `Te invito a mi viaje a ${destino} ${banderaEmoji(iso)}`.trim()
 
 /** Pura: el código que trae una dirección («?invitacion=ABCD2345»), o null. */
 export function codigoDeLaDireccion(busqueda: string): string | null {

@@ -70,6 +70,13 @@ export default defineConfig({
       '/api': {
         target: process.env.API_TARGET ?? 'http://localhost:8787',
         changeOrigin: true,
+        xfwd: true,
+      },
+      // (V116a §5) La página de una invitación (`/i/CÓDIGO`) la sirve el servidor.
+      '^/i/': {
+        target: process.env.API_TARGET ?? 'http://localhost:8787',
+        changeOrigin: true,
+        xfwd: true,
       },
     },
   },

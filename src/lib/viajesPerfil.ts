@@ -215,3 +215,8 @@ export function viajeDelMenu(viajes: ResumenViaje[], rutaAbiertaId: string | nul
   const listos = viajes.filter((v) => !v.guardado?.generationState)
   return listos.find((v) => v.id === rutaAbiertaId) ?? listos.find((v) => getTodayTripStatus(v.route, hoyIso)?.phase === 'during') ?? listos.find((v) => v.fase === 'proximo') ?? listos[0] ?? null
 }
+
+/** (V116a §2) Las fotos de un viaje se añaden desde su PRIMER DÍA (durante y después también); antes, ni el «+» ni [+ Añadir fotos]. Un viaje sin fechas, siempre. */
+export function puedeAnadirFotos(inicioIso: string | null | undefined, hoyIso: string): boolean {
+  return !inicioIso || inicioIso <= hoyIso
+}

@@ -216,7 +216,7 @@ console.log('3b. Vistos de cada persona, invitaciones y recomendaciones aplicada
   // Los códigos y los enlaces
   {
     debe(M.normalizarCodigo(' ab-cd 23 45 ') === 'ABCD2345', 'invitar_texto', 'el código se escribe como sea y se normaliza')
-    debe(M.enlaceDeInvitacion('https://bengaladesigns.vercel.app/', 'abcd2345') === 'https://bengaladesigns.vercel.app/?invitacion=ABCD2345', 'invitar_texto', 'el enlace lleva el código')
+    debe(M.enlaceDeInvitacion('https://bengaladesigns.vercel.app/', 'abcd2345') === 'https://bengaladesigns.vercel.app/i/ABCD2345', 'invitar_texto', 'el enlace lleva el código')
     debe(M.codigoDeLaDireccion('?invitacion=abcd2345&x=1') === 'ABCD2345' && M.codigoDeLaDireccion('?otra=1') === null && M.codigoDeLaDireccion('?invitacion=ab') === null, 'invitar_texto', 'el código sale de la dirección y un código absurdo no vale')
     debe(/anulado/.test(M.textoDeInvitacionNoValida('anulada')) && /plazas/.test(M.textoDeInvitacionNoValida('sin_usos')) && /Este código no existe./.test(M.textoDeInvitacionNoValida('no_existe')), 'invitar_texto', 'cada motivo se explica en palabras sencillas')
   }

@@ -73,11 +73,14 @@ export function TarjetaDeDestino(): ReactNode {
   }
   // (V39) Con un viaje próximo o en marcha a este destino: [Abrir mi viaje] en vez de [Crear viaje].
   const miViaje = estadoBola?.viaje ? (viajesBola.find((v) => v.id === estadoBola.viaje!.id) ?? null) : null
-  const abrirMiViaje = () => {
-    if (!miViaje || !abrirViajeBola) return
+  const abrir = (v: typeof miViaje) => {
+    if (!v || !abrirViajeBola) return
     abrirTarjeta(null)
-    abrirViajeBola(miViaje)
+    abrirViajeBola(v)
   }
+  // (V116a §3, Design «Hoja del destino · uno o varios viajes») Con 2 o más viajes a este destino: una fila por viaje y [+ Otro viaje]; con uno, como siempre.
+  const suyos = (estadoBola?.proximos ?? []).flatMap((p) => viajesBola.filter((v) => v.id === p.id).map((v) => ({ v, cuando: p.cuando })))
+  const varios = suyos.length >= 2
   const verMisLogros = () => {
     abrirTarjeta(null)
     useLogrosPantallas.getState().abrir({ t: 'destino', destino: destino.clave })
@@ -108,9 +111,28 @@ export function TarjetaDeDestino(): ReactNode {
                 ))}
               </div>
             ) : (
-              <NumerosDelDestino datos={datos} />
+              <NumerosDelDestino datos={datos} conSorpresa />
             )}
-            {estadoBola?.viaje && <span data-tu-viaje style={{ font: "600 12.5px 'Geist'", color: '#8A6A2C' }}>Tu viaje · {estadoBola.viaje.cuando}</span>}
+            {varios ? (
+              <div data-tienes-viajes style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+                <span style={{ font: `400 24px/1.15 ${SERIE}`, color: '#2A2318' }}>
+                  Tienes {suyos.length} viajes a {destino.nombre}
+                </span>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '30vh', overflowY: 'auto' }}>
+                  {suyos.map(({ v, cuando }) => (
+                    <button key={v.id} type="button" data-viaje-a-destino={v.id} onClick={() => abrir(v)} className="zona-toque" style={{ flex: 'none', height: 56, borderRadius: 16, border: '1px solid rgba(181,138,46,.65)', background: '#FAF3E2', display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', textAlign: 'left', color: '#2A2318' }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A2C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4" />
+                      </svg>
+                      <span style={{ flex: 1, font: "700 16px 'Geist'" }}>{cuando}</span>
+                      <span aria-hidden="true" style={{ font: "400 22px 'Geist'", color: '#8A6A2C' }}>›</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              estadoBola?.viaje && <span data-tu-viaje style={{ font: "600 12.5px 'Geist'", color: '#8A6A2C' }}>Tu viaje · {estadoBola.viaje.cuando}</span>
+            )}
             <div style={{ display: 'flex', gap: 10 }}>
               {llevas ? (
                 <button type="button" data-ver-mis-logros onClick={verMisLogros} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', font: "600 15px 'Geist'" }}>
@@ -121,8 +143,12 @@ export function TarjetaDeDestino(): ReactNode {
                   Ver destino
                 </button>
               )}
-              {miViaje ? (
-                <button type="button" data-abrir-mi-viaje onClick={abrirMiViaje} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, border: 'none', ...BOTON_ORO, font: "700 15px 'Geist'" }}>
+              {varios ? (
+                <button type="button" data-otro-viaje={destino.clave} onClick={crear} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, border: 'none', ...BOTON_ORO, font: "700 15px 'Geist'" }}>
+                  + Otro viaje
+                </button>
+              ) : miViaje ? (
+                <button type="button" data-abrir-mi-viaje onClick={() => abrir(miViaje)} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, border: 'none', ...BOTON_ORO, font: "700 15px 'Geist'" }}>
                   Abrir mi viaje
                 </button>
               ) : (
@@ -131,16 +157,11 @@ export function TarjetaDeDestino(): ReactNode {
                 </button>
               )}
             </div>
-            {/* (V109a §2) Donde ya hay un viaje: un ENLACE de texto (no un tercer botón; el dorado sigue siendo «Abrir mi viaje») para crear otro; con 2 o más, solo se dice cuántos hay. */}
-            {miViaje && (estadoBola?.viajes ?? 1) < 2 && (
+            {/* (V109a §2) Con un solo viaje: un ENLACE de texto (no un tercer botón; el dorado sigue siendo «Abrir mi viaje») para crear otro. */}
+            {miViaje && !varios && (
               <button type="button" data-otro-viaje={destino.clave} onClick={crear} className="zona-toque" style={{ alignSelf: 'center', minHeight: 40, padding: '0 12px', background: 'none', border: 'none', font: "600 14px 'Geist'", color: '#6E5018', textDecoration: 'underline', textUnderlineOffset: 3 }}>
                 + Otro viaje a {destino.nombre}
               </button>
-            )}
-            {miViaje && (estadoBola?.viajes ?? 1) >= 2 && (
-              <span data-tienes-viajes style={{ alignSelf: 'center', font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-                Tienes {estadoBola?.viajes} viajes a {destino.nombre}
-              </span>
             )}
           </>
         ) : (

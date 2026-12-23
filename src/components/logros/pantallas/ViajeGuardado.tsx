@@ -3,13 +3,11 @@ import { useSyncStore } from '../../../store/useSyncStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { usePerfilUi } from '../../../store/usePerfilUi'
 import { usePortadaDeViaje } from '../../../hooks/usePortadaDeViaje'
-import { urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
-import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { viajePorId, viajesDelPerfil } from '../../../lib/viajesPerfil'
 import { diasDelViaje, textoDeDias } from '../../../lib/duracionViaje'
 import { abrirDiaDelViaje, abrirViajeEnRuta } from '../../../lib/abrirViaje'
 import { tituloSinHorasSiYaNoEsVerdad } from '../../../lib/tituloDelDia'
-import { FotoEnGrande } from '../../route/fotos/FotoEnGrande'
+import { BloquesDelViaje } from '../../perfil/BloquesDelViaje'
 import { Icono } from '../../ui/Icono'
 import { Capa } from './Capa'
 import { BarraDelPerfil } from '../../layout/BarraDelPerfil'
@@ -22,7 +20,7 @@ import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 
 /**
  * LOS RECUERDOS DE UN VIAJE (`Perfil Viajes` P2 de Design, V12; antes «Mis viajes → un viaje», TR de «Mi Vitrina»): arriba su portada con el destino y «8 - 13 nov 2026 · 6 días», debajo [Abrir el viaje ›] (oscuro, a todo el ancho),
- * «Tus días» (tocar uno abre ESE día del viaje), «Tus fotos» y «Lo que ganaste en este viaje» con [Ver todo Roma].
+ * «Álbum» y «Tu viaje en el mapa» (V116a), «Tus días» (tocar uno abre ESE día del viaje) y «Lo que ganaste en este viaje» con [Ver todo Roma].
  * Los días y las fechas salen del viaje guardado en este dispositivo; las fotos, de las del viaje (las mismas del álbum); lo ganado, de `GET /api/logros/resumen?trip_id=` (lo ganado en las fechas del viaje).
  * Un emblema oculto solo sale si ya se encontró (el servidor no manda los demás). La portada es la foto GRANDE (la pequeña, de 400 px, solo vale para las miniaturas de la cuadrícula).
  */
@@ -32,13 +30,9 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
   const savedTrips = useSyncStore((s) => s.savedTrips)
   const rutaAbierta = useRouteStore((s) => s.route)
   const viaje = useMemo(() => viajePorId(viajesDelPerfil(savedTrips ?? [], rutaAbierta), pantalla.tripId), [savedTrips, rutaAbierta, pantalla.tripId])
-  const { fotos: fotosReales } = useFotosViaje(viaje?.id ?? pantalla.tripId)
-  // Solo en desarrollo: el escaparate puede poner fotos de mentira (`window.__fotosDePrueba[tripId]`) para la captura; en producción esta línea no existe.
-  const fotos = (import.meta.env.DEV ? (window as unknown as { __fotosDePrueba?: Record<string, FotoViaje[]> }).__fotosDePrueba?.[pantalla.tripId] : undefined) ?? fotosReales
   const [ganado, setGanado] = useState<{ clave: string; logro: string; escalon: string; destino: string }[]>([])
   const [destinoClave, setDestinoClave] = useState<string | null>(null)
   const [estado, setEstado] = useState<EstadoLogros | null>(null)
-  const [grande, setGrande] = useState<FotoViaje | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -98,6 +92,20 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
           </div>
         )}
 
+        {viaje && (
+          <div className="flex-none px-4">
+            {/* (V116a §2) «Álbum» y «Tu viaje en el mapa»; desde el álbum, la flecha vuelve a esta página. */}
+            <BloquesDelViaje
+              viaje={viaje}
+              onAlbum={() => {
+                const tripId = pantalla.tripId
+                useLogrosPantallas.getState().cerrarTodo()
+                usePerfilUi.getState().abrirAlbum(viaje.id, 'album', () => useLogrosPantallas.getState().abrir({ t: 'viaje', tripId }))
+              }}
+            />
+          </div>
+        )}
+
         {ganado.length > 0 && <TarjetaDeLaMedalla ganado={ganado} estado={estado} destinoClave={destinoClave} ciudad={viaje?.destino ?? ''} />}
 
         {dias.length > 0 && (
@@ -119,24 +127,8 @@ export default function ViajeGuardado({ pantalla }: { pantalla: PantallaDe<'viaj
           </div>
         )}
 
-        {fotos.length > 0 && (
-          <div className="flex flex-none flex-col gap-3">
-            <span className="px-5" style={TITULO} data-titulo-tus-fotos>
-              Tus fotos
-            </span>
-            <div className="grid grid-cols-3 gap-2 px-4" data-tus-fotos>
-              {fotos.map((f) => (
-                <button key={f.id} type="button" onClick={() => setGrande(f)} aria-label={f.stopName ?? 'Foto del viaje'} className="aspect-square overflow-hidden rounded-2xl bg-[#1C2230]/10 p-0">
-                  {urlParaMostrar(f) && <img src={urlParaMostrar(f)} alt="" loading="lazy" className="h-full w-full object-cover" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
       </main>
       <BarraDelPerfil />
-      <FotoEnGrande foto={grande} onCerrar={() => setGrande(null)} />
     </Capa>
   )
 }

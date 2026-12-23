@@ -10,7 +10,7 @@ import { inicialDe, nombreDe, useViajeCompartido, type Permiso, type Persona } f
 import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
-import { abrirHojaInvitar } from './abrirInvitar'
+import { invitarCompartiendo, prepararInvitar } from './abrirInvitar'
 import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
 
@@ -68,6 +68,11 @@ function PersonasAbiertas() {
   useEffect(() => {
     if (idEnLaNube) void cargar(idEnLaNube)
   }, [idEnLaNube, cargar])
+  // (V116a §4) El administrador: el enlace se prepara al abrir, para que «Compartir» salga en el mismo toque.
+  useEffect(() => {
+    if (idEnLaNube && esAdmin && route) void prepararInvitar(route, idEnLaNube)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idEnLaNube, esAdmin])
   if (!route || !tripId) return null
 
   const rango = route.answers.dateRange ? formatHeaderDateRangeShortEs(route.answers.dateRange.start, route.answers.dateRange.end).toUpperCase() : null
@@ -76,10 +81,9 @@ function PersonasAbiertas() {
   const personaAbierta = gente.find((p) => p.id === abierto) ?? null
   const invitar = (personaId?: string) => {
     if (!idEnLaNube) return
-    cerrar()
-    void abrirHojaInvitar(route, idEnLaNube, personaId)
+    void invitarCompartiendo(route, idEnLaNube, personaId)
   }
-  /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale la hoja de invitar de siempre. */
+  /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale directo el «Compartir» del móvil. */
   const invitarA = (p: Persona) => {
     marcarInvitada(p.id)
     invitar(p.id)

@@ -127,16 +127,21 @@ export function useLoQueTePuedesLlevar(clave: string): PaginaDeDestinoDatos | nu
 export const PEDAZOS_DE_ADELANTO = [5, 3, 2, 3, 1, 0]
 export const pedazosDeAdelanto = (i: number, total: number): number => Math.max(0, Math.min(PEDAZOS_DE_ADELANTO[i % PEDAZOS_DE_ADELANTO.length] ?? 0, total - 1))
 
-export function NumerosDelDestino({ datos }: { datos: PaginaDeDestinoDatos | null | undefined }): ReactNode {
+export function NumerosDelDestino({ datos, conSorpresa = false }: { datos: PaginaDeDestinoDatos | null | undefined; /** (V116a §3) La cuarta caja, solo con un «?»: hay más cosas por descubrir. */ conSorpresa?: boolean }): ReactNode {
   const numeros = datos ? [{ n: datos.sellos.length, l: datos.sellos.length === 1 ? 'medalla' : 'medallas' }, { n: datos.colecciones.length, l: datos.colecciones.length === 1 ? 'colección' : 'colecciones' }, { n: datos.emblemas.total, l: datos.emblemas.total === 1 ? 'emblema secreto' : 'emblemas secretos' }] : [{ n: '·', l: 'medallas' }, { n: '·', l: 'colecciones' }, { n: '·', l: 'emblemas secretos' }]
   return (
-    <div data-llevar-numeros style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+    <div data-llevar-numeros style={{ display: 'grid', gridTemplateColumns: conSorpresa ? 'repeat(4,minmax(0,1fr))' : '1fr 1fr 1fr', gap: conSorpresa ? 6 : 8 }}>
       {numeros.map((k) => (
-        <div key={k.l} style={{ borderRadius: 18, background: '#F7F1E4', padding: '12px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center' }}>
+        <div key={k.l} style={{ borderRadius: 18, background: '#F7F1E4', padding: conSorpresa ? '12px 2px' : '12px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, textAlign: 'center' }}>
           <span style={{ font: "400 28px/1 'Instrument Serif',serif", color: '#8A6A2C' }}>{k.n}</span>
-          <span style={{ font: "500 12px/1.25 'Geist'", color: 'rgba(28,34,48,.7)' }}>{k.l}</span>
+          <span style={{ font: conSorpresa ? "500 11px/1.25 'Geist'" : "500 12px/1.25 'Geist'", color: 'rgba(28,34,48,.7)' }}>{k.l}</span>
         </div>
       ))}
+      {conSorpresa && (
+        <div data-llevar-sorpresa aria-label="Y más cosas por descubrir" style={{ borderRadius: 18, background: '#F7F1E4', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "400 40px/1 'Instrument Serif',serif", color: '#8A6A2C' }}>
+          ?
+        </div>
+      )}
     </div>
   )
 }

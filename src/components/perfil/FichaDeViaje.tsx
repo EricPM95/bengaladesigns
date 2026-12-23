@@ -2,12 +2,13 @@ import { createPortal } from 'react-dom'
 import type { ResumenViaje } from '../../lib/viajesPerfil'
 import { AlbumDeViaje } from './AlbumDeViaje'
 import { BarraDelPerfil } from '../layout/BarraDelPerfil'
-import { BloqueMapa } from '../viaje/BloqueMapa'
+import { BloquesDelViaje } from './BloquesDelViaje'
+import { abrirViajeEnRuta } from '../../lib/abrirViaje'
+import { useMomentosUI } from '../logros/momentos/useMomentosUI'
+import { BOTON_CLARO } from '../ui/botonesOro'
 import { usePerfilUi } from '../../store/usePerfilUi'
 import { useDestinosCurados } from '../../lib/destinosCurados'
-import { useFotosViaje } from '../../lib/useFotosViaje'
-import { urlParaMostrar } from '../../lib/fotosViaje'
-import { ESTILO_FLECHA_NOCHE, ESTILO_TARJETA } from '../ui/marmol'
+import { ESTILO_FLECHA_NOCHE } from '../ui/marmol'
 
 /**
  * (V115b §2 y §4; Design «Tu viaje en el mapa», D1) UN VIAJE DEL PERFIL, a pantalla completa: la foto del destino con su nombre y fechas y, debajo, dos bloques, «Álbum» y «Tu viaje en el mapa».
@@ -19,9 +20,16 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
   const enAlbum = vista === 'album'
   const curados = useDestinosCurados()
   const portada = (curados ?? []).find((c) => c.nombre.toLowerCase() === viaje.destino.split(/[→,]/)[0].trim().toLowerCase())?.portada ?? null
-  const { fotos } = useFotosViaje(viaje.id)
+  const volverDelAlbum = usePerfilUi((s) => s.volverDelAlbum)
+  const cerrarAlbum = usePerfilUi((s) => s.cerrarAlbum)
+  // La flecha del álbum: a donde se abrió (la tarjeta o la página del viaje); si no, a la página de este viaje.
+  const salirDelAlbum = () => {
+    if (!volverDelAlbum) return abrirAlbum(viaje.id)
+    cerrarAlbum()
+    volverDelAlbum()
+  }
   const flecha = (
-    <button type="button" onClick={enAlbum ? () => abrirAlbum(viaje.id) : onVolver} aria-label={enAlbum ? 'Volver al viaje' : 'Volver a mis viajes'} className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px]" style={ESTILO_FLECHA_NOCHE}>
+    <button type="button" onClick={enAlbum ? salirDelAlbum : onVolver} aria-label={enAlbum ? 'Volver al viaje' : 'Volver a mis viajes'} className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[22px]" style={ESTILO_FLECHA_NOCHE}>
       ‹
     </button>
   )
@@ -47,22 +55,14 @@ export function FichaDeViaje({ viaje, onVolver }: { viaje: ResumenViaje; onVolve
               <h2 className="m-0 font-serif text-[36px] font-normal leading-none" style={{ color: '#FFFDF8' }}>{viaje.destino}</h2>
               <span className="mt-1 text-[13px] font-semibold" style={{ color: '#F3D59A' }}>{[viaje.cuando, viaje.duracion.split(' · ')[0]].filter(Boolean).join(' · ')}</span>
             </div>
-            <button type="button" data-bloque-album onClick={() => abrirAlbum(viaje.id, 'album')} className="mt-3 flex w-full flex-col gap-3 rounded-[22px] p-3.5 text-left" style={ESTILO_TARJETA}>
-              <span className="flex w-full items-center gap-2">
-                <span className="min-w-0 flex-1 font-serif text-[21px]">Álbum</span>
-                <span className="text-[13px] font-semibold" style={{ color: '#9A7228' }}>{fotos.length} {fotos.length === 1 ? 'foto' : 'fotos'}</span>
-                <span aria-hidden="true" className="text-[20px] text-text-soft">›</span>
-              </span>
-              {fotos.length > 0 && (
-                <span className="grid w-full grid-cols-4 gap-2">
-                  {fotos.slice(0, 4).map((f) => (
-                    <img key={f.id} src={urlParaMostrar(f)} alt="" loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
-                  ))}
-                </span>
-              )}
+            <button type="button" data-abrir-el-viaje onClick={() => { if (abrirViajeEnRuta(viaje)) usePerfilUi.getState().cerrar() }} className="mt-3 flex h-[54px] w-full items-center justify-center rounded-full text-[15px] font-semibold text-[#FFFDF8]" style={{ background: '#1C2230' }}>
+              Abrir el viaje
             </button>
-            <div className="mt-3 rounded-[22px] p-3.5 empty:hidden" style={ESTILO_TARJETA}>
-              <BloqueMapa route={viaje.route} siempre />
+            <button type="button" data-ver-resumen-del-viaje onClick={() => useMomentosUI.getState().abrirResumenViaje({ tripId: viaje.guardado?.id ?? viaje.id, route: viaje.route })} className="mt-2.5 flex h-[54px] w-full items-center justify-center rounded-full text-[15px] font-semibold" style={BOTON_CLARO}>
+              Ver el resumen del viaje
+            </button>
+            <div className="mt-3">
+              <BloquesDelViaje viaje={viaje} onAlbum={() => abrirAlbum(viaje.id, 'album')} />
             </div>
           </>
         )}

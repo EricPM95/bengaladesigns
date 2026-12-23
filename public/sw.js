@@ -15,6 +15,7 @@ function queHacer(url, peticion, origen) {
   if (peticion.method !== 'GET') return null
   if (url.origin === origen) {
     if (url.pathname.startsWith('/api/')) return null
+    if (url.pathname.startsWith('/i/')) return null // (V116a) La página de una invitación no es la app: ni se guarda ni se sustituye.
     if (peticion.mode === 'navigate') return 'pagina'
     if (url.pathname.startsWith('/assets/')) return 'activo'
     // Una foto propia con `?v=` (el resumen de su contenido) no cambia nunca bajo esa dirección: copia primero. Sin versión podría ser una foto cambiada con el mismo nombre: red primero.

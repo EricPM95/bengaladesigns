@@ -200,7 +200,7 @@ export function MapaDelViaje({ route, onCerrar }: { route: Route; onCerrar: () =
   const enCurso = dias.find((d) => !d.acabado)
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Tu viaje en el mapa" data-mapa-del-viaje data-animando={enMarcha ? '1' : '0'} className="bg-marmol fixed inset-0 z-[75] flex flex-col text-text">
+    <div role="dialog" aria-modal="true" aria-label="Tu viaje en el mapa" data-mapa-del-viaje data-animando={enMarcha ? '1' : '0'} className="bg-marmol fixed inset-0 z-[85] flex flex-col text-text">
       <style>{'@keyframes pinCae{from{transform:translateY(-26px) scale(.6);opacity:0}to{transform:none;opacity:1}}'}</style>
       {!enMarcha && (
         <header className="flex flex-none items-center gap-3 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)]">

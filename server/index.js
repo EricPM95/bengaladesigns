@@ -54,7 +54,8 @@ import { registrarRutasPrimeraVez } from './primeraVez.js'
 import { registrarRutasUso } from './uso.js'
 import { registrarRutasPanel } from './panel/index.js'
 import { registrarRutasUnete } from './unete.js' // (UNETE1) jutrip.app/unete
-import { registrarRutasDestinosCurados, DESTINOS_OCULTOS } from './destinosCurados.js'
+import { registrarRutasDestinosCurados, DESTINOS_OCULTOS, leerDestinosCurados } from './destinosCurados.js'
+import { registrarVistaPrevia, viajeDeUnCodigo } from './invitacion/vistaPrevia.js'
 import { crearGuardianDestinosOcultos } from './destinoOculto.js'
 import { crearServicioAvisos, registrarRutasAvisos } from './avisos.js'
 import { crearServicioAvisosViaje, registrarRutasAvisosViaje } from './avisosViaje.js'
@@ -4807,6 +4808,8 @@ registrarRutasCuentas(app, salesAdmin)
 // (LZ1) Lanzarote sale solo si quien pide es el administrador (el mismo mecanismo que la API de Civitatis); para los demás, la lista de siempre.
 const esAdminOculto = crearPermisoAdminCivitatis({ admin: salesAdmin, quienEs: quienEsCuenta, esAdmin: esAdminLogros, tokenDe: tokenDeCuenta })
 registrarRutasDestinosCurados(app, join(__dirname, '../data'), { esAdminDe: esAdminOculto })
+// (V116a §5) La vista previa del enlace de invitación (`/i/CÓDIGO` y su imagen). Lee con la clave de servicio solo el destino, las fechas y el nombre de quien invita.
+registrarVistaPrevia(app, { viaje: (codigo) => viajeDeUnCodigo(salesAdmin, codigo), destinos: () => leerDestinosCurados(join(__dirname, '../data'), { esAdmin: true }) })
 registrarRutasAvisosDestino(app, { admin: salesAdmin })
 // (V31) Las preguntas de la primera vez (frecuencia, con quién, año de nacimiento): GET y PUT /api/primera-vez.
 registrarRutasPrimeraVez(app, { admin: salesAdmin })

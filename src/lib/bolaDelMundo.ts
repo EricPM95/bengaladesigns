@@ -35,6 +35,8 @@ export interface EstadoDeDestino {
   viaje: { id: string; cuando: string } | null
   /** (V109a §2) Cuántos viajes próximos o en marcha tiene a este destino (con 2 o más, la tarjeta dice «Tienes 2 viajes a Roma»). */
   viajes: number
+  /** (V116a §3) Esos viajes, ordenados por fecha (el que está en curso o el próximo, primero), para la fila de cada uno en la hoja del destino. */
+  proximos: { id: string; cuando: string }[]
 }
 
 const sinTildes = (t: string): string => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -60,10 +62,11 @@ export function estadosDeLaBola(destinos: DestinoDelMapa[], viajes: ResumenViaje
     const p = (delPerfil ?? []).find((x) => x.clave === d.clave) ?? null
     const suyos = viajes.filter((v) => viajeVaA(v, d))
     const hecho = suyos.some((v) => v.fase === 'hecho')
-    const proximo = suyos.filter((v) => v.fase === 'proximo').sort((a, b) => (a.inicioIso ?? '').localeCompare(b.inicioIso ?? ''))[0] ?? null
+    const porVenir = suyos.filter((v) => v.fase === 'proximo').sort((a, b) => (a.inicioIso ?? '9999').localeCompare(b.inicioIso ?? '9999'))
+    const proximo = porVenir[0] ?? null
     const estuvo = Boolean(p) || hecho
     if (!estuvo && !proximo) continue
-    salida[d.clave] = { estuvo, llevas: p ? { medallas: p.medallas, colecciones: p.colecciones, secretos: p.secretos } : null, viaje: proximo ? { id: proximo.id, cuando: cuandoCorto(proximo.cuando) } : null, viajes: suyos.filter((v) => v.fase === 'proximo').length }
+    salida[d.clave] = { estuvo, llevas: p ? { medallas: p.medallas, colecciones: p.colecciones, secretos: p.secretos } : null, viaje: proximo ? { id: proximo.id, cuando: cuandoCorto(proximo.cuando) } : null, viajes: porVenir.length, proximos: porVenir.map((v) => ({ id: v.id, cuando: v.cuando.replace(/\s+\d{4}$/, '') || 'Sin fechas' })) }
   }
   return salida
 }

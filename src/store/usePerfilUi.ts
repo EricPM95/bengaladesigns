@@ -15,7 +15,9 @@ interface PerfilUiState {
   alternarEdicion: () => void
   abrir: () => void
   /** Abre el Perfil directamente en el álbum de ese viaje. */
-  abrirAlbum: (viajeId: string, vista?: VistaDeViaje) => void
+  abrirAlbum: (viajeId: string, vista?: VistaDeViaje, volver?: () => void) => void
+  /** (V116a) A dónde vuelve la flecha del álbum cuando se abrió directo (la tarjeta de «Mis viajes» o la página del viaje); null: a la página del viaje. */
+  volverDelAlbum: (() => void) | null
   cerrarAlbum: () => void
   cerrar: () => void
 }
@@ -29,7 +31,8 @@ export const usePerfilUi = create<PerfilUiState>((set) => ({
   editando: false,
   alternarEdicion: () => set((s) => ({ editando: !s.editando })),
   abrir: () => set({ abierto: true }),
-  abrirAlbum: (viajeId, vista = 'viaje') => set({ abierto: true, albumDe: viajeId, vista }),
-  cerrarAlbum: () => set({ albumDe: null }),
-  cerrar: () => set({ abierto: false, albumDe: null, editando: false }),
+  volverDelAlbum: null,
+  abrirAlbum: (viajeId, vista = 'viaje', volver) => set({ abierto: true, albumDe: viajeId, vista, volverDelAlbum: volver ?? null }),
+  cerrarAlbum: () => set({ albumDe: null, volverDelAlbum: null }),
+  cerrar: () => set({ abierto: false, albumDe: null, editando: false, volverDelAlbum: null }),
 }))
