@@ -832,3 +832,28 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **UNA pieza para «Más datos» de las hojas nuevas: `src/components/route/reservas/MasDatosDeHoja.tsx`** (`MasDatosDeHoja`, `CasillaDeDatos`, `TituloDeSeccionDeHoja`). Una hoja nueva con campos opcionales la usa; nunca otro plegable. El **precio va siempre DESPUÉS** de «Más datos». Una reserva = UNA hoja y UN lápiz (cierra lo que la V113q dejó pendiente).
 - **Qué lleva cada una:** alojamiento (`HojaTuAlojamiento`): hora de entrada, hora de salida, teléfono, nº de reserva y habitación (`hotel.reserva`; el nº de reserva sigue siendo privado del billete). Excursión (`AddReservationSheet`): punto de encuentro, hora de vuelta, personas, nº de reserva y qué incluye. Coche (`ReservaDelCoche`): compañía, coche, nº de reserva y seguro. Otra (`HojaReservaExtra`): notas y nº de reserva (tren: coche y asiento; ferry y autobús: nº de reserva). Todo sin migración.
 - **En el billete, «Datos del…» enseña solo lo rellenado y el precio el último** (nunca «—»); en grupo (2 o más), la lista va plegada en «Más datos» (`MasDatosPlegable`). El rótulo de estas listas es «Nº de reserva». `pruebaV114d` lo vigila. Dudas en `docs/dias/INFORME_V114d.md`.
+
+## V115a (Eric, 23-dic): la cámara, el billete en DÍAS, el punto de encuentro y «Nº de reserva»
+- **Toda entrada a la cámara de la app pasa por `modoDeCamara`** (`lib/camaraViaje.ts`): fuera de las fechas, la hoja «Tu cámara de viaje» siempre; durante, la primera vez la hoja y después directa. Una puerta nueva a la cámara usa `useCamaraViajeStore.explicar(seguir)` o `pedir`; nunca abre `CamaraApp` por su cuenta.
+- **DÍAS:** tocar el billete de llegada o de vuelta abre «Cómo llegar»; sus botones (QR, «Datos del…») hacen lo suyo.
+- **«Punto de encuentro»** es la PRIMERA fila de «Datos de…» en entradas, excursiones y Free Tour (RESERVAS y DÍAS), sin botón de cómo llegar; en la hoja va en «Más datos», justo antes del precio, relleno con el nuestro y solo se guarda si es distinto.
+- **Leer un documento abre la MISMA hoja que el lápiz** (excursión y alojamiento incluidos). Nunca una hoja aparte para lo leído.
+- **«Nº de reserva»** en todo menos el vuelo, que sigue con «Localizador».
+- **Ningún texto gris repite un título o una fila cercana.**
+
+## V115b (Eric, 23-dic): invitados, álbum y mapa del viaje
+- Quién ocupa un sitio sale de `src/lib/quienOcupa.ts`; nunca se empareja por orden. «Añadir solo su nombre» no se puede ocupar. El nombre al entrar es obligatorio, con un solo botón [Seguir]. (Migración `0100_persona_de_la_invitacion.sql`: la pega Eric; la app funciona sin ella.)
+- Al hacer o subir una foto no se pregunta nada ni se avisa: a menos de 400 m, a su parada; si no, a «Sin lugar» de su día (cambia el aviso de la V103i). La animación de fotos volando al perfil se queda: tantas como se suben, hasta 6.
+- Fotos: 3.500 px / 0,85 la buena, `_vista` de 1.200 px para ver y `_min`. La buena solo se baja al descargar.
+- «Tu viaje en el mapa» (`src/lib/mapaDelViaje.ts`, `components/viaje/`): solo lo hecho y solo días acabados.
+
+## V116a (Eric, 23-dic): fotos desde el Perfil, varios viajes al mismo destino e invitar
+- **Las fotos se añaden desde el primer día del viaje** (`puedeAnadirFotos`, `lib/viajesPerfil.ts`): antes, ni «+» ni [+ Añadir fotos]. Tocar un viaje de «Mis viajes» abre su página, con los dos bloques de `perfil/BloquesDelViaje.tsx` («Álbum» y «Tu viaje en el mapa») y [Abrir el viaje].
+- **[Invitar] abre directamente el «Compartir» del móvil** (`invitarCompartiendo`, `compartir/abrirInvitar.ts`); nunca una pantalla intermedia.
+- **El enlace de invitación es `/i/CÓDIGO`** y lo sirve el servidor con su vista previa (`server/invitacion/vistaPrevia.js`); sin datos privados (nombre de pila, destino y fechas). `pruebaV116a` y `pruebaV116a_app` lo vigilan.
+
+## V116b (Eric, 23-dic): el billete, «* Obligatorio» y las cuentas
+- El billete de vuelo, tren, autobús y ferry enseña SIEMPRE tres datos grandes (`cajasDelBilleteGrandes`, `reservas/FilasDeDatos.tsx`), con «—» el que falte; la lista y «Más datos» no los repiten (cambia la V113p: cajas solo con documento).
+- Encima de [Guardar] nunca hay una frase de un dato concreto. Debajo, «* Obligatorio» (`AyudaDeGuardar`), y al tocar el botón apagado se marca lo que falta.
+- «¿Quién debe a quién?» en el presupuesto es siempre una línea con lo tuyo; la lista, solo dentro. En paz: tarjeta verde y «Pagos hechos».
+- Viajando solo, a la derecha del total del presupuesto no sale nada.
