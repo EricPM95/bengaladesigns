@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { compartirEnlace } from '../../lib/compartirEnlace'
-import { enlaceDeInvitacion, invitacionDelViaje, PLAZAS_SIN_PASE } from '../../lib/invitaciones'
+import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE } from '../../lib/invitaciones'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { usePersonasStore } from '../../store/usePersonasStore'
 import { CarasDelViaje } from '../compartir/CarasDelViaje'
@@ -24,7 +24,10 @@ export function HojaInvitar({
   pase,
   onCerrar,
   codigoInicial = null,
+  personaId,
 }: {
+  /** (V115b) La invitación de UNA persona «por completar»: quien entre con ella ocupa su sitio. */
+  personaId?: string
   modo: 'pase' | 'viaje'
   destino: string
   tripId: string | null
@@ -33,7 +36,7 @@ export function HojaInvitar({
   codigoInicial?: string | null
 }) {
   const conPase = pase != null && pase.tipo !== 'uno' && pase.estado === 'activo'
-  const [codigo, setCodigo] = useState<string | null>(codigoInicial ?? (conPase ? (pase.invitacion?.codigo ?? null) : null))
+  const [codigo, setCodigo] = useState<string | null>(codigoInicial ?? (conPase && !personaId ? (pase.invitacion?.codigo ?? null) : null))
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const gente = useViajeCompartido((s) => s.gente)
@@ -48,7 +51,8 @@ export function HojaInvitar({
     }
     let vivo = true
     // (Tanda 10N §4) El mismo código para el mismo viaje: se reutiliza la invitación vigente; solo se crea otra si la de antes se gastó o se anuló.
-    void invitacionDelViaje(viaje, conPase ? { passId: pase.id } : { usos: PLAZAS_SIN_PASE }).then((r) => {
+    const opciones = conPase ? { passId: pase.id } : { usos: PLAZAS_SIN_PASE }
+    void (personaId ? invitacionDePersona(viaje, personaId, opciones) : invitacionDelViaje(viaje, opciones)).then((r) => {
       if (!vivo) return
       if (r.invitacion) setCodigo(r.invitacion.codigo)
       else setError(r.error ?? 'No se ha podido crear el enlace. Inténtalo de nuevo.')

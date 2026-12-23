@@ -9,7 +9,10 @@ import { BOTON_ORO } from '../../ui/botonesOro'
  * Una foto del viaje en grande (Tanda 6z6): la grande («foto.url») solo se descarga aquí, al abrirla; las listas enseñan la copia pequeña. Un toque (o Escape) la cierra.
  * (V103i, Design «TUS RECUERDOS · LA FOTO EN GRANDE») Con `onBorrar` («Tus recuerdos») lleva una papelera al lado de la cruz; al tocarla, la pregunta de la app («¿Borrar esta foto?» [Cancelar] [Borrar]).
  */
-export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, onSubirDesdeLaGaleria }: { foto: FotoViaje | null; onCerrar: () => void; onBorrar?: (foto: FotoViaje) => void; /** (V113w) La foto se hizo sin ubicación: se explica y se ofrece [Subir desde mi galería]. */ sinUbicacion?: boolean; onSubirDesdeLaGaleria?: () => void }) {
+export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, onSubirDesdeLaGaleria, titulo, onCambiarLugar }: {
+  /** (V115b) Parada y día, arriba a la izquierda, y [Cambiar lugar] abajo (el álbum). */
+  titulo?: string
+  onCambiarLugar?: (foto: FotoViaje) => void; foto: FotoViaje | null; onCerrar: () => void; onBorrar?: (foto: FotoViaje) => void; /** (V113w) La foto se hizo sin ubicación: se explica y se ofrece [Subir desde mi galería]. */ sinUbicacion?: boolean; onSubirDesdeLaGaleria?: () => void }) {
   const [preguntando, setPreguntando] = useState<string | null>(null)
   useEffect(() => {
     if (!foto) return
@@ -33,10 +36,17 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, o
           </button>
         </div>
       ) : (
-        <div className="absolute inset-x-0 bottom-5 flex justify-center" onClick={(e) => e.stopPropagation()}>
-          <BotonGuardarEnGaleria foto={foto.url} className="bg-[#1C2230]/70" />
+        <div className="absolute inset-x-0 bottom-5 flex flex-wrap justify-center gap-2.5 px-4" onClick={(e) => e.stopPropagation()}>
+          {onCambiarLugar && (
+            <button type="button" data-foto-cambiar-lugar onClick={() => onCambiarLugar(foto)} className="flex h-10 items-center gap-2 rounded-full bg-[#FFFDF8] px-4 text-[14px] font-semibold text-[#1C2230]">
+              <span aria-hidden="true">📍</span>
+              Cambiar lugar
+            </button>
+          )}
+          <BotonGuardarEnGaleria foto={foto.urlOriginal || foto.url} className="bg-[#1C2230]/70" />
         </div>
       )}
+      {titulo && <span data-foto-titulo className="absolute left-4 top-6 max-w-[60%] text-[14px] font-semibold text-[#FFFDF8]">{titulo}</span>}
       <div className="absolute right-4 top-4 flex gap-2.5" onClick={(e) => e.stopPropagation()}>
         {onBorrar && (
           <button type="button" onClick={() => setPreguntando(foto.id)} aria-label="Borrar foto" data-foto-borrar className="zona-toque flex h-10 w-10 items-center justify-center rounded-full bg-[#FFFDF8]">

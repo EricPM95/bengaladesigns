@@ -1,3 +1,4 @@
+import type { Route } from '../../../lib/types'
 import { useRef, useState } from 'react'
 import { limiteDeFotos, subirFoto, type FotoViaje } from '../../../lib/fotosViaje'
 import { useRouteStore } from '../../../store/useRouteStore'
@@ -30,7 +31,10 @@ export function BotonFoto({
   style,
   children,
   onSubida,
+  ruta,
 }: {
+  /** (V115b) La ruta de ese viaje: sin parada puesta, cada foto va sola a la suya por su ubicación. Por defecto, la abierta si es la de `tripId`. */
+  ruta?: Route | null
   dayId: string
   dayNumber: number
   stopName?: string | null
@@ -64,7 +68,8 @@ export function BotonFoto({
     const hechas: FotoViaje[] = []
     let fallo: string | null = null
     for (const file of archivos) {
-      const { foto, error: motivo } = await subirFoto({ tripId, dayId, dayNumber, stopName, file })
+      const abierta = useRouteStore.getState().route
+      const { foto, error: motivo } = await subirFoto({ tripId, dayId, dayNumber, stopName, file, solaASuSitio: stopName ? null : (ruta ?? (abierta?.id === tripId ? abierta : null)) })
       if (foto) hechas.push(foto)
       else fallo = motivo
     }

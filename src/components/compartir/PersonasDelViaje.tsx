@@ -64,21 +64,25 @@ function PersonasAbiertas() {
   const [sinAbierta, setSinAbierta] = useState<Persona | null>(null)
   const [error, setError] = useState<string | null>(null)
   const fotos = useFotosDePerfil(gente.map((p) => p.foto))
+  // (V115b) Al abrir «Personas del viaje» se pregunta quién está: CADA CUÁNTO, solo al abrir la hoja; CUÁNTO BAJA, una fila por persona (≈ 1 KB) y las recomendaciones pendientes.
+  useEffect(() => {
+    if (idEnLaNube) void cargar(idEnLaNube)
+  }, [idEnLaNube, cargar])
   if (!route || !tripId) return null
 
   const rango = route.answers.dateRange ? formatHeaderDateRangeShortEs(route.answers.dateRange.start, route.answers.dateRange.end).toUpperCase() : null
   const etiqueta = [route.destination.toUpperCase(), rango, `${gente.length} PERSONA${gente.length === 1 ? '' : 'S'}`].filter(Boolean).join(' · ')
   const permisoDe = (p: Persona): Permiso => (p.esAdmin ? 'admin' : (p.permiso ?? 'recomendar'))
   const personaAbierta = gente.find((p) => p.id === abierto) ?? null
-  const invitar = () => {
+  const invitar = (personaId?: string) => {
     if (!idEnLaNube) return
     cerrar()
-    void abrirHojaInvitar(route, idEnLaNube)
+    void abrirHojaInvitar(route, idEnLaNube, personaId)
   }
   /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale la hoja de invitar de siempre. */
   const invitarA = (p: Persona) => {
     marcarInvitada(p.id)
-    invitar()
+    invitar(p.id)
   }
   const conJutrip = gente.filter((p) => !p.sinJutrip)
   // (V113z) Solo DOS partes. «POR COMPLETAR»: primero las que ya tienen nombre (en el orden en que se nombraron), después las genéricas («Persona 3»).

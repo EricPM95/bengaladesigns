@@ -1067,6 +1067,8 @@ export interface Route {
   cuentasEntre?: Record<string, string[]>
   /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */
   personasSinJutrip?: PersonaSinJutrip[]
+  /** (V115b) Cuentas que ya ocuparon el sitio de una persona «por completar» (para no colocarlas dos veces). Lo escribe el administrador. */
+  miembrosColocados?: string[]
   /** (10N10) Quién ha pagado cada cosa de RESERVAS (misma clave que `cuentasEntre`: llegada, vuelta, aloj-<día>…). Sin dato, pagó quien lo apuntó. */
   pagadoPorDe?: Record<string, string[]>
   /** (Tanda 10N7) Cómo se llevan las cuentas, elegido por el administrador: 'conjunta' | 'cada_uno' ('solo' se deduce de que no hay nadie más). Sin él, sale por «¿Con quién viajas?». Lo lee `src/lib/modoCuentas.ts`. */

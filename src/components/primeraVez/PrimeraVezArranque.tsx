@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { cuentasActivas } from '../../lib/cuentas'
 import { supabase } from '../../lib/supabaseClient'
 import { debeEnseñarPreguntas, pedirEstadoPrimeraVez, usePrimeraVezUi } from '../../lib/primeraVez'
-import { apuntarContestado, decidirArranque, esCuentaRecienCreada, preguntasEmpezadas, yaContestoAqui, type Arranque } from '../../lib/arranquePrimeraVez'
+import { apuntarContestado, olvidarPreguntasTrasInvitacion, tocanPreguntasTrasInvitacion, decidirArranque, esCuentaRecienCreada, preguntasEmpezadas, yaContestoAqui, type Arranque } from '../../lib/arranquePrimeraVez'
 import { quitarCortina } from '../../lib/cortinaDeEntrada'
 import { invitacionPendiente } from '../../lib/invitaciones'
 import { avisarDeUsoUnaVezAlDia } from '../../lib/usoDiario'
@@ -73,7 +73,7 @@ export function PrimeraVezArranque(): ReactNode {
     arranque =
       uid && !quien
         ? conViajes ? 'nada' : 'tapar'
-        : decidirArranque({ cuenta: cuenta.tipo, recienCreada: quien?.recienCreada ?? false, hechoAqui: uid ? yaContestoAqui(uid) : false, invitacion: Boolean(invitacionPendiente()), cargaHecha, conViajes, hechoEnServidor: enServidor, empezadas: preguntasEmpezadas() })
+        : decidirArranque({ cuenta: cuenta.tipo, recienCreada: quien?.recienCreada ?? false, hechoAqui: uid ? yaContestoAqui(uid) : false, invitacion: Boolean(invitacionPendiente()), cargaHecha, conViajes, hechoEnServidor: enServidor, empezadas: preguntasEmpezadas(), trasInvitacion: tocanPreguntasTrasInvitacion(uid) })
   }
 
   // Se pregunta al servidor UNA vez por cuenta (1 fila, ~150 bytes). A la recién creada también, solo para saber si sale la pregunta del sueño; no se espera.
@@ -133,6 +133,11 @@ export function PrimeraVezArranque(): ReactNode {
             onTerminar={() => {
               if (uid) apuntarContestado(uid)
               usePrimeraVezUi.getState().cerrarPreguntas()
+              // (V115b §1) Con una invitación: después de las preguntas, «¿Cómo te llamas?» y directo a la RUTA del viaje (no al Perfil).
+              if (tocanPreguntasTrasInvitacion(uid)) {
+                void import('../../store/usePedirNombre').then((m) => m.usePedirNombre.getState().pedir({ siempre: true })).then(olvidarPreguntasTrasInvitacion)
+                return
+              }
               usePerfilUi.getState().abrir()
             }}
           />

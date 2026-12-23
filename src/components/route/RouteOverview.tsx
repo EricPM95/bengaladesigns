@@ -15,7 +15,8 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { destinoCambiado } from '../../lib/recuperarDestino'
 import { asegurarCopiaOriginal } from '../../lib/copiaOriginalNube'
 import { Icono } from '../ui/Icono'
-import { TarjetaRecuerdosEnRuta } from './fotos/TarjetaRecuerdos'
+import { TarjetaRecuerdos } from './fotos/TarjetaRecuerdos'
+import { BloqueMapa } from '../viaje/BloqueMapa'
 import { BotonCompartirViaje } from '../propuesta/BotonesDeViaje'
 import { diasEntreFechas, textoDeDuracion } from '../../lib/duracionViaje'
 import { useModoInvitado } from '../../hooks/useModoInvitado'
@@ -82,6 +83,9 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
   const viajeAcabado = !modoPruebas && faseDeEsteViaje(route, simulada) === 'acabado'
 
+  // (V115b §5) Con el viaje acabado, el bloque del destino se queda con sus recuerdos y su mapa, sin botones.
+  const yaAcabo = faseDeEsteViaje(route, simulada) === 'acabado'
+
   // (V21) UNA sola cuenta de los días y las noches de cada tramo: la usan la tarjeta de RUTA y la página del destino («5 días · 4 noches · 25 – 29 nov»), así nunca dicen cosas distintas.
   const resumenDelTramo = (segment: (typeof segments)[number], index: number) => {
     const segmentDays = route.days.filter((day) => segment.dayIds.includes(day.id) && !day.isReturnLeg)
@@ -119,7 +123,6 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
   return (
     <div className="flex-1 space-y-3 overflow-y-auto px-3.5 pb-[calc(var(--alto-menu)+1.5rem)] pt-4">
       {/* (Tanda 10N: ya no hay [Recomendar otra ruta]: quien solo recomienda cambia la ruta directamente y cada cambio va a su propuesta, con el lápiz flotante.) */}
-      <TarjetaRecuerdosEnRuta route={route} />
       {segments.map((segment, index) => {
         const cityChanged = destinoCambiado(route, segment.city)
         const resumen = resumenDelTramo(segment, index)
@@ -133,6 +136,18 @@ export function RouteOverview({ route, onDetailOpenChange }: RouteOverviewProps)
               resumen={resumen}
               viajeDe={esInvitado && nombreAdmin ? nombreAdmin : null}
               onAbrir={() => setDetailCity(segment.city)}
+              despues={
+                yaAcabo && index === 0 ? (
+                  <>
+                    <TarjetaRecuerdos route={route} dentro />
+                    <div className="border-t border-[#B58A2E]/25 pt-3.5 empty:hidden">
+                      <BloqueMapa route={route} siempre />
+                    </div>
+                  </>
+                ) : yaAcabo ? (
+                  <span />
+                ) : undefined
+              }
               pie={
                 <>
                   {/* (Tanda 10G; V111e) La pastilla del pase (azul noche con su candado), [Compartir] (dorado) y, a continuación, la bombilla y la flecha de recuperar en círculos de mármol. */}

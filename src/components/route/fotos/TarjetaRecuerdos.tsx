@@ -37,11 +37,11 @@ const RAYAS = 'repeating-linear-gradient(135deg,#EFE7D6 0 10px,#EAE1CE 10px 20px
  * abren lo de subir. Debajo, la línea del mapa de viajes, [Subir mis fotos] y, si ya hay fotos, [Ver mis recuerdos] (el álbum del Perfil). `onSubir` cambia a dónde llevan subir y los
  * cuadros vacíos. La usa RUTA en la versión gratis (`TarjetaRecuerdosEnRuta`) y la puede usar HOY después del viaje.
  */
-export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: () => void }) {
+export function TarjetaRecuerdos({ route, onSubir, dentro = false }: { route: Route; onSubir?: () => void; /** (V115b §5) Dentro del bloque del destino de RUTA: sin su caja blanca. */ dentro?: boolean }) {
   const abrirAlbum = usePerfilUi((state) => state.abrirAlbum)
   const { fotos } = useFotosViaje(route.id)
   const ultimas = ultimasCuatroFotos(fotos)
-  const subir = onSubir ?? (() => abrirAlbum(route.id))
+  const subir = onSubir ?? (() => abrirAlbum(route.id, 'album'))
   // Las fotos de aquí se SUBEN desde aquí mismo (6y4: el álbum de la gratis ya no lleva [Añadir fotos]), al mismo viaje y sin parada: al día que toque (ver diaParaFotoSuelta).
   const dia = onSubir ? null : diaParaFotoSuelta(route, fotos, true)
   const subirFotos = (etiqueta: string, className: string, hijos: React.ReactNode, opciones: { claseContenedor?: string; style?: React.CSSProperties } = {}) =>
@@ -55,8 +55,9 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
       </button>
     )
   const cuadros = [0, 1, 2, 3].map((i) => ultimas[i] ?? null)
+  const Caja = dentro ? SinCaja : CajaBlanca
   return (
-    <CajaBlanca>
+    <Caja>
       <CabeceraCaja icono="camara" titulo="Guarda tus recuerdos" />
       {/* (V114a, Design «Guarda tus recuerdos» A y B) UNA fila de 4 cuadrados iguales a todo lo ancho; sin fotos, los 4 rayados con la cámara. */}
       <div data-recuerdos-fila className="grid grid-cols-4 gap-2">
@@ -64,7 +65,7 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
           const forma = 'relative aspect-square w-full overflow-hidden rounded-[14px]'
           if (foto) {
             return (
-              <button key={foto.id} type="button" onClick={() => abrirAlbum(route.id)} aria-label="Ver mis recuerdos" className={forma}>
+              <button key={foto.id} type="button" onClick={() => abrirAlbum(route.id, 'album')} aria-label="Ver mis recuerdos" className={forma}>
                 <ImagenConFundido src={urlParaMostrar(foto)} fondo="transparent" loading="lazy" />
               </button>
             )
@@ -89,8 +90,12 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
         </>,
         { claseContenedor: 'flex w-full flex-col', style: { ...BOTON_CLARO, border: '1.5px solid #D9B66A' } },
       )}
-    </CajaBlanca>
+    </Caja>
   )
+}
+
+function SinCaja({ children }: { children: React.ReactNode }) {
+  return <div className="flex w-full flex-col gap-3">{children}</div>
 }
 
 /** ¿Se enseña la tarjeta en RUTA? Solo en la versión gratis y solo cuando el viaje ya ha pasado (en la de pago, esto está en HOY, después del viaje). */

@@ -4,6 +4,8 @@ import { bootstrapTraveler } from './tripPersistence'
 import { cuentasActivas } from './cuentas'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
 import { idsDeFotosDelViaje } from './idDeFotosDelViaje'
+import { sitioDeLaFoto } from './sitioDeLaFoto'
+import type { Route } from './types'
 
 /**
  * Las fotos del viaje (Tanda 6z3, punto 6): el viajero hace o sube fotos durante el viaje y se
@@ -20,9 +22,11 @@ import { idsDeFotosDelViaje } from './idDeFotosDelViaje'
  */
 
 export const BUCKET_FOTOS = 'fotos-viaje'
-/** (V112b, Eric) Lado largo máximo de la foto subida: ~2.500 px (antes 1.600), la copia BUENA para «Tus recuerdos», el resumen y compartir. La ligera de siempre para listas y miniaturas es la copia «_min» (400 px). */
-export const LADO_MAXIMO_PX = 2500
-export const CALIDAD_JPEG = 0.82
+/** (V115b §3, Eric) La foto se GUARDA a 3.500 px el lado largo (~2 MB), para imprimir el libro; una más pequeña se queda como está. Para verla en la app, la copia «_vista» (1.200 px) y la miniatura «_min» (400 px). */
+export const LADO_MAXIMO_PX = 3500
+export const CALIDAD_JPEG = 0.85
+export const LADO_VISTA_PX = 1200
+export const CALIDAD_VISTA = 0.82
 /** La copia pequeña de cada foto (Tanda 6z6): unos 400 px de lado y unos 30–50 KB, junto a la grande, con el mismo nombre acabado en «_min». */
 export const LADO_MINIATURA_PX = 400
 export const CALIDAD_MINIATURA = 0.78
@@ -54,6 +58,8 @@ export interface FotoViaje {
   url: string
   /** La de la copia pequeña («_min»); '' si esta foto no la tiene (las anteriores a la 6z6): entonces se enseña la grande. */
   urlMin: string
+  /** (V115b) La guardada a 3.500 px: solo se baja para el libro o al descargarla. `url` es la de ver (1.200 px). */
+  urlOriginal?: string
   /** (V14) Dónde se hizo (lo que se leyó de la foto al subirla, `trip_photo_meta`); solo si se pidió con `ubicacionesDeFotos` (o viene puesto en las pruebas). */
   lat?: number | null
   lng?: number | null
@@ -62,6 +68,11 @@ export interface FotoViaje {
 /** El nombre de la copia pequeña sale del de la grande («…/abc.jpg» → «…/abc_min.jpg»): sin tocar la tabla ni hacer migración. */
 export function rutaMiniatura(rutaGrande: string): string {
   return rutaGrande.replace(/\.jpe?g$/i, '_min.jpg')
+}
+
+/** La copia de 1.200 px para verla en la app (V115b): «…/abc_vista.jpg». Las fotos de antes no la tienen y se ven con la guardada. */
+export function rutaVista(rutaGrande: string): string {
+  return rutaGrande.replace(/\.jpe?g$/i, '_vista.jpg')
 }
 
 /** Lo que se enseña en el álbum, la ficha y el resto de listas: la pequeña, o la grande si no tiene. La grande solo se descarga al abrir una foto en grande (`foto.url`). */
@@ -109,6 +120,8 @@ export interface FotoPreparada {
   bytes: number
   /** La copia pequeña (unos 400 px, sin metadatos), que se sube junto a la grande. */
   miniatura?: { blob: Blob; bytes: number }
+  /** La copia de 1.200 px para verla (solo si la guardada es más grande). */
+  vista?: { blob: Blob }
   /** Lo que se leyó de la foto antes de quitarle los datos escondidos (cuándo, dónde, si es de cámara). Solo con las cuentas encendidas; va a `trip_photo_meta`, nunca dentro de la foto. */
   datos?: DatosDeFoto
 }
@@ -174,8 +187,8 @@ export function quitarMetadatosJpeg(bytes: Uint8Array): Uint8Array {
 /* Preparar la foto en el navegador                                    */
 /* ------------------------------------------------------------------ */
 
-/** (V112b) Con las cuentas, cada foto grande se deja en menos de ~1 MB (a 2.500 px y calidad 0,82 suele dar 0,6–1,2 MB; antes, 1.600 px y 300 KB). */
-export const OBJETIVO_BYTES = 1000 * 1024
+/** (V115b) Con las cuentas, la foto guardada no pasa de ~2,5 MB (a 3.500 px y calidad 0,85 suele dar 1,5–2,5 MB). */
+export const OBJETIVO_BYTES = 2600 * 1024
 /** Sin bajar de aquí: una foto más pequeña o más borrosa ya no sirve para recordar. */
 export const LADO_MINIMO_PX = 1000
 export const CALIDAD_MINIMA = 0.55
@@ -186,7 +199,7 @@ export const CALIDAD_MINIMA = 0.55
  */
 export function pasosDeCompresion(ladoOriginal: number): { lado: number; calidad: number }[] {
   const lado0 = Math.max(1, Math.min(ladoOriginal, LADO_MAXIMO_PX))
-  const calidades = [CALIDAD_JPEG, 0.74, 0.66, 0.6, CALIDAD_MINIMA]
+  const calidades = [CALIDAD_JPEG, 0.78, 0.7, 0.62, CALIDAD_MINIMA]
   const pasos: { lado: number; calidad: number }[] = []
   let lado = lado0
   for (;;) {
@@ -248,7 +261,8 @@ export async function prepararFoto(file: File | Blob): Promise<FotoPreparada> {
     }
     if (!blob) throw new Error('No se pudo preparar la foto.')
     const blobMin = await aBlobLimpio(lienzoMin, CALIDAD_MINIATURA)
-    return { blob, width: canvas.width, height: canvas.height, bytes: blob.size, ...(blobMin ? { miniatura: { blob: blobMin, bytes: blobMin.size } } : {}), ...(datos ? { datos } : {}) }
+    const blobVista = Math.max(canvas.width, canvas.height) > LADO_VISTA_PX ? await aBlobLimpio(dibujar(LADO_VISTA_PX), CALIDAD_VISTA) : null
+    return { blob, width: canvas.width, height: canvas.height, bytes: blob.size, ...(blobMin ? { miniatura: { blob: blobMin, bytes: blobMin.size } } : {}), ...(datos ? { datos } : {}), ...(blobVista ? { vista: { blob: blobVista } } : {}) }
   } finally {
     bitmap.close?.()
   }
@@ -273,7 +287,7 @@ type Fila = {
 
 const COLUMNAS = 'id, trip_id, day_id, day_number, stop_name, storage_path, width, height, bytes, created_at'
 
-function deFila(fila: Fila, url: string, urlMin = ''): FotoViaje {
+function deFila(fila: Fila, url: string, urlMin = '', urlOriginal = url): FotoViaje {
   return {
     id: fila.id,
     tripId: fila.trip_id,
@@ -287,6 +301,7 @@ function deFila(fila: Fila, url: string, urlMin = ''): FotoViaje {
     createdAt: fila.created_at,
     url,
     urlMin,
+    urlOriginal,
   }
 }
 
@@ -445,6 +460,8 @@ export interface SubirFotoArgs {
   ubicacion?: { lat: number; lng: number } | null
   tomadaEn?: string | null
   deLaCamaraDeLaApp?: boolean
+  /** (V115b §2) Sin parada puesta: va sola a la parada de ese día a menos de 400 m de donde se hizo (y al día en que se hizo); si no, a «Sin lugar». */
+  solaASuSitio?: Route | null
 }
 
 export type ResultadoSubida = { foto: FotoViaje | null; error: string | null }
@@ -461,7 +478,7 @@ export async function subirFoto(args: SubirFotoArgs): Promise<ResultadoSubida> {
   } catch {
     return { foto: null, error: 'No hemos podido leer esa foto. Prueba con otra.' }
   }
-  return subirRespetandoLimite(args, preparada)
+  return subirRespetandoLimite(args.solaASuSitio && !args.stopName ? { ...args, ...sitioDeLaFoto(args.solaASuSitio, preparada.datos ?? null, args) } : args, preparada)
 }
 
 /**
@@ -527,6 +544,13 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
       console.warn('[fotos] no se pudo subir:', errorSubida.message)
       return { foto: null, error: 'No se ha podido subir la foto. Inténtalo de nuevo en un momento.' }
     }
+    // (V115b) La copia de ver (1.200 px): si no sube, se ve la guardada.
+    let hayVista = false
+    if (preparada.vista) {
+      const { error: errorVista } = await supabase.storage.from(BUCKET_FOTOS).upload(rutaVista(ruta), preparada.vista.blob, { contentType: 'image/jpeg', upsert: false, cacheControl: CACHE_DE_LAS_FOTOS })
+      if (errorVista) console.warn('[fotos] no se pudo subir la copia de ver:', errorVista.message)
+      else hayVista = true
+    }
     // La copia pequeña, junto a la grande: si no sube, la foto vale igual (se enseñará la grande).
     let hayMiniatura = false
     if (preparada.miniatura) {
@@ -541,11 +565,11 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
       .single()
     if (errorFila || !data) {
       console.warn('[fotos] no se pudo guardar la foto:', errorFila?.message)
-      await supabase.storage.from(BUCKET_FOTOS).remove([ruta, rutaMiniatura(ruta)]).catch(() => undefined)
+      await supabase.storage.from(BUCKET_FOTOS).remove([ruta, rutaMiniatura(ruta), rutaVista(ruta)]).catch(() => undefined)
       return { foto: null, error: 'No se ha podido guardar la foto. Inténtalo de nuevo en un momento.' }
     }
     // (V26) Las direcciones se guardan y se reutilizan (urlsFirmadas.ts): la misma foto, la misma dirección, y el móvil no la vuelve a bajar.
-    const firmadasNuevas = await firmarFotos(hayMiniatura ? [ruta, rutaMiniatura(ruta)] : [ruta])
+    const firmadasNuevas = await firmarFotos([ruta, ...(hayMiniatura ? [rutaMiniatura(ruta)] : []), ...(hayVista ? [rutaVista(ruta)] : [])])
     const firmada = { signedUrl: firmadasNuevas.get(ruta) ?? '' }
     const firmadaMin = hayMiniatura ? { signedUrl: firmadasNuevas.get(rutaMiniatura(ruta)) ?? '' } : null
     // Lo que se leyó de la foto antes de quitarle los datos (cuándo, dónde, si es de cámara): aparte, en nuestra tabla. Si falla, la foto vale igual.
@@ -561,13 +585,13 @@ export async function subirFotoPreparada(args: Omit<SubirFotoArgs, 'file'>, prep
       })
       if (errorDatos) console.warn('[fotos] no se pudieron guardar los datos de la foto:', errorDatos.message)
     }
-    const foto = deFila(data as Fila, firmada?.signedUrl ?? '', firmadaMin?.signedUrl ?? '')
+    const foto = deFila(data as Fila, firmadasNuevas.get(rutaVista(ruta)) || firmada.signedUrl, firmadaMin?.signedUrl ?? '', firmada.signedUrl)
     avisarCambio()
     avisarAnadida({ foto, miniatura: preparada.miniatura?.blob ?? preparada.blob })
     return { foto, error: null }
   } catch (error) {
     console.warn('[fotos] fallo subiendo la foto:', error)
-    if (ruta) await supabase.storage.from(BUCKET_FOTOS).remove([ruta, rutaMiniatura(ruta)]).catch(() => undefined)
+    if (ruta) await supabase.storage.from(BUCKET_FOTOS).remove([ruta, rutaMiniatura(ruta), rutaVista(ruta)]).catch(() => undefined)
     return { foto: null, error: 'No se ha podido subir la foto. Inténtalo de nuevo en un momento.' }
   }
 }
@@ -605,8 +629,8 @@ async function listarFotosDeLaNube(tripId: string): Promise<FotoViaje[]> {
     if (filas.length === 0) return []
     // Las grandes y las pequeñas, de una vez; una foto anterior a la 6z6 no tiene pequeña y su entrada sale sin URL.
     // (V26) Las que ya se tenían firmadas se reutilizan (la misma dirección = el móvil no baja la foto otra vez); solo se firma lo que falta.
-    const porRuta = await firmarFotos(filas.flatMap((f) => [f.storage_path, rutaMiniatura(f.storage_path)]))
-    return filas.map((fila) => deFila(fila, porRuta.get(fila.storage_path) ?? '', porRuta.get(rutaMiniatura(fila.storage_path)) ?? ''))
+    const porRuta = await firmarFotos(filas.flatMap((f) => [f.storage_path, rutaMiniatura(f.storage_path), rutaVista(f.storage_path)]))
+    return filas.map((fila) => deFila(fila, porRuta.get(rutaVista(fila.storage_path)) || porRuta.get(fila.storage_path) || '', porRuta.get(rutaMiniatura(fila.storage_path)) ?? '', porRuta.get(fila.storage_path) ?? ''))
   } catch (error) {
     console.warn('[fotos] fallo leyendo las fotos:', error)
     return []
@@ -618,7 +642,7 @@ async function listarFotosDeLaNube(tripId: string): Promise<FotoViaje[]> {
  * hace así: se crea la fila nueva (el MISMO archivo, la misma hora) con sus datos (`trip_photo_meta`) y después se borra la fila vieja. En ese orden: si algo falla, la foto no se pierde. El archivo no se toca.
  * Consultas a Supabase: SOLO cuando la persona cambia una foto de parada: 1 lectura de sus datos, 1-2 altas y 1 borrado (menos de 1 KB en total). Nada en bucle.
  */
-export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | null): Promise<ResultadoSubida> {
+export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | null, dia?: { dayId: string; dayNumber: number }): Promise<ResultadoSubida> {
   const ERROR = 'No se ha podido cambiar la foto de sitio. Inténtalo de nuevo.'
   if (!supabase) return { foto: null, error: SIN_CUENTA }
   try {
@@ -626,7 +650,7 @@ export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | nul
     const { data: meta } = await supabase.from('trip_photo_meta').select('taken_at, lat, lng, con_camara').eq('photo_id', foto.id).maybeSingle()
     const { data, error } = await supabase
       .from('trip_photos')
-      .insert({ user_id: userId, trip_id: idsDeFotosDelViaje(foto.tripId).propio, day_id: foto.dayId, day_number: foto.dayNumber, stop_name: stopName, storage_path: foto.storagePath, width: foto.width, height: foto.height, bytes: foto.bytes, created_at: foto.createdAt })
+      .insert({ user_id: userId, trip_id: idsDeFotosDelViaje(foto.tripId).propio, day_id: dia?.dayId ?? foto.dayId, day_number: dia?.dayNumber ?? foto.dayNumber, stop_name: stopName, storage_path: foto.storagePath, width: foto.width, height: foto.height, bytes: foto.bytes, created_at: foto.createdAt })
       .select(COLUMNAS)
       .single()
     if (error || !data) {
@@ -645,7 +669,7 @@ export async function cambiarSitioDeFoto(foto: FotoViaje, stopName: string | nul
       return { foto: null, error: ERROR }
     }
     avisarCambio()
-    return { foto: deFila(data as Fila, foto.url, foto.urlMin), error: null }
+    return { foto: deFila(data as Fila, foto.url, foto.urlMin, foto.urlOriginal ?? foto.url), error: null }
   } catch (error) {
     console.warn('[fotos] fallo cambiando la foto de sitio:', error)
     return { foto: null, error: ERROR }
@@ -662,9 +686,10 @@ export async function borrarFoto(foto: Pick<FotoViaje, 'id' | 'storagePath'>): P
   if (!supabase) return SIN_CUENTA
   try {
     // Se borran las dos: la grande y la pequeña (si la pequeña no existe, no pasa nada).
-    const { error: errorObjeto } = await supabase.storage.from(BUCKET_FOTOS).remove([foto.storagePath, rutaMiniatura(foto.storagePath)])
+    const { error: errorObjeto } = await supabase.storage.from(BUCKET_FOTOS).remove([foto.storagePath, rutaMiniatura(foto.storagePath), rutaVista(foto.storagePath)])
     olvidarUrlFirmada(BUCKET_FOTOS, foto.storagePath)
     olvidarUrlFirmada(BUCKET_FOTOS, rutaMiniatura(foto.storagePath))
+    olvidarUrlFirmada(BUCKET_FOTOS, rutaVista(foto.storagePath))
     if (errorObjeto) {
       console.warn('[fotos] no se pudo borrar el archivo:', errorObjeto.message)
       return 'No se ha podido eliminar la foto. Inténtalo de nuevo.'
@@ -702,11 +727,11 @@ export function nombreDeArchivo(foto: Pick<FotoViaje, 'dayNumber' | 'stopName' |
  * Baja la foto grande al móvil. Donde el navegador deja compartir archivos (iPhone, Android) sale la hoja de compartir con «Guardar imagen»; si no, se descarga el archivo.
  * Devuelve un error en palabras sencillas, o null si todo fue bien.
  */
-export async function guardarEnMiGaleria(foto: Pick<FotoViaje, 'url' | 'dayNumber' | 'stopName' | 'id'>): Promise<string | null> {
+export async function guardarEnMiGaleria(foto: Pick<FotoViaje, 'url' | 'urlOriginal' | 'dayNumber' | 'stopName' | 'id'>): Promise<string | null> {
   const ERROR = 'No se ha podido bajar la foto. Inténtalo de nuevo.'
   if (!foto.url) return ERROR
   try {
-    const respuesta = await fetch(foto.url)
+    const respuesta = await fetch(foto.urlOriginal || foto.url)
     if (!respuesta.ok) return ERROR
     const blob = await respuesta.blob()
     const nombre = nombreDeArchivo(foto)

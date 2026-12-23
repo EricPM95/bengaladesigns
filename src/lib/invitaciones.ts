@@ -16,6 +16,8 @@ export interface Invitacion {
   usosUsados: number
   anulada: boolean
   creadaEn: string
+  /** (V115b) La persona «por completar» de esta invitación, si es la de una fila. */
+  personaId?: string | null
 }
 
 export type MotivoNoValida = 'no_existe' | 'anulada' | 'sin_usos'
@@ -149,17 +151,32 @@ const enCurso = new Map<string, Promise<{ invitacion: Pick<Invitacion, 'id' | 'c
  * Dos aperturas casi a la vez comparten la misma petición (así no salen dos códigos).
  */
 export function invitacionDelViaje(tripId: string, opciones: { passId?: string | null; usos?: number } = {}) {
+  // (V115b) El código general del viaje nunca es el de una persona concreta.
   const clave = `${tripId}:${opciones.passId ?? ''}`
   const previa = enCurso.get(clave)
   if (previa) return previa
   const peticion = (async () => {
     const existentes = await listarInvitaciones(tripId)
-    const buena = existentes.find((i) => invitacionReutilizable(i, opciones.passId ?? null))
+    const buena = existentes.find((i) => !i.personaId && invitacionReutilizable(i, opciones.passId ?? null))
     if (buena) return { invitacion: { id: buena.id, codigo: buena.codigo, tripId: buena.tripId, passId: buena.passId, usosMax: buena.usosMax }, error: null }
     return crearInvitacion(tripId, opciones)
   })().finally(() => enCurso.delete(clave))
   enCurso.set(clave, peticion)
   return peticion
+}
+
+/**
+ * (V115b §1, migración 0100) LA INVITACIÓN DE UNA PERSONA «POR COMPLETAR»: su código propio (se reutiliza mientras valga). Quien entra con él ocupa su sitio.
+ * Sin la migración, el código del viaje de siempre. CADA CUÁNTO: al tocar [Invitar] en una fila; CUÁNTO BAJA: las invitaciones del viaje (< 2 KB).
+ */
+export async function invitacionDePersona(tripId: string, personaId: string, opciones: { passId?: string | null; usos?: number } = {}) {
+  if (!supabase) return invitacionDelViaje(tripId, opciones)
+  const buena = (await listarInvitaciones(tripId)).find((i) => i.personaId === personaId && invitacionReutilizable(i, opciones.passId ?? null))
+  if (buena) return { invitacion: { id: buena.id, codigo: buena.codigo, tripId: buena.tripId, passId: buena.passId, usosMax: buena.usosMax }, error: null }
+  const { data, error } = await supabase.rpc('crear_invitacion_persona', { p_trip: tripId, p_pass: opciones.passId ?? null, p_usos: opciones.usos ?? 1, p_persona: personaId })
+  if (error || !data) return invitacionDelViaje(tripId, opciones)
+  const d = data as { id: string; codigo: string; trip_id: string; pass_id: string | null; usos_max: number }
+  return { invitacion: { id: d.id, codigo: d.codigo, tripId: d.trip_id, passId: d.pass_id, usosMax: d.usos_max }, error: null }
 }
 
 export async function anularInvitacion(id: string): Promise<string | null> {
@@ -172,9 +189,13 @@ export async function anularInvitacion(id: string): Promise<string | null> {
 export async function listarInvitaciones(tripId: string): Promise<Invitacion[]> {
   if (!supabase) return []
   try {
-    const { data, error } = await supabase.from('trip_invitations').select('id, trip_id, codigo, pass_id, usos_max, usos_usados, anulada_en, created_at').eq('trip_id', tripId).order('created_at', { ascending: false })
+    const pedir = (columnas: string) => supabase!.from('trip_invitations').select(columnas).eq('trip_id', tripId).order('created_at', { ascending: false })
+    // (V115b) `persona_id` llega con la migración 0100; sin ella la columna no existe y se pide como siempre.
+    let { data, error } = await pedir('id, trip_id, codigo, pass_id, usos_max, usos_usados, anulada_en, created_at, persona_id')
+    if (error) ({ data, error } = await pedir('id, trip_id, codigo, pass_id, usos_max, usos_usados, anulada_en, created_at'))
     if (error || !data) return []
-    return (data as { id: string; trip_id: string; codigo: string; pass_id: string | null; usos_max: number; usos_usados: number; anulada_en: string | null; created_at: string }[]).map((f) => ({
+    return (data as unknown as { id: string; trip_id: string; codigo: string; pass_id: string | null; usos_max: number; usos_usados: number; anulada_en: string | null; created_at: string; persona_id?: string | null }[]).map((f) => ({
+      personaId: f.persona_id ?? null,
       id: f.id,
       tripId: f.trip_id,
       codigo: f.codigo,

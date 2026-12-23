@@ -16,7 +16,8 @@ const ultimas = new Map<string, Registro>()
 export function unaSolaVez<T>(clave: string, tarea: () => Promise<T> | T, minimoMs = 0): Promise<T> {
   const u = ultimas.get(clave)
   const ahora = Date.now()
-  if (u && (!u.terminada || ahora - u.en < minimoMs)) return u.p as Promise<T>
+  // (V115b) Una pregunta que se quedó colgada (el móvil la congeló en segundo plano) no puede tapar las siguientes para siempre: pasado un minuto se vuelve a preguntar.
+  if (u && ((!u.terminada && ahora - u.en < 60_000) || (u.terminada && ahora - u.en < minimoMs))) return u.p as Promise<T>
   const reg: Registro = { en: ahora, p: Promise.resolve().then(tarea), terminada: false }
   reg.p.then(
     () => {

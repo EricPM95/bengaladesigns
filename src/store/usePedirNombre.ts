@@ -11,45 +11,31 @@ interface PedirNombreState {
   abierta: boolean
   /** Lo que se resuelve al cerrar la hoja (quien llamó a `pedir` sigue su camino). */
   alCerrar: (() => void)[]
-  pedir: () => Promise<void>
+  /** `siempre`: se enseña aunque ya tenga nombre (quien crea su cuenta con una invitación lo confirma). */
+  pedir: (opciones?: { siempre?: boolean }) => Promise<void>
   cerrar: () => void
 }
 
-const CLAVE = (uid: string) => `trazo:nombre-preguntado:${uid}`
 
 /** Pura: ¿hay que preguntarlo? Sí si hay cuenta cargada, sin nombre y sin haberlo preguntado ya. */
 export function hayQuePedirNombre(datos: { cuentasActivas: boolean; uid: string | null; cargado: boolean; nombre: string | null; yaPreguntado: boolean }): boolean {
   return datos.cuentasActivas && Boolean(datos.uid) && datos.cargado && !datos.nombre?.trim() && !datos.yaPreguntado
 }
 
-function yaPreguntado(uid: string): boolean {
-  try {
-    return window.localStorage.getItem(CLAVE(uid)) === '1'
-  } catch {
-    return false
-  }
-}
-function apuntarPreguntado(uid: string): void {
-  try {
-    window.localStorage.setItem(CLAVE(uid), '1')
-  } catch {
-    /* sin almacenamiento: puede que se pregunte otra vez */
-  }
-}
 
 export const usePedirNombre = create<PedirNombreState>((set, get) => ({
   abierta: false,
   alCerrar: [],
-  pedir: () => {
+  pedir: (opciones) => {
     const { uid, cargado, nombre } = useMiPerfil.getState()
-    if (!hayQuePedirNombre({ cuentasActivas: cuentasActivas(), uid, cargado, nombre, yaPreguntado: uid ? yaPreguntado(uid) : true })) return Promise.resolve()
+    // (V115b) El nombre es obligatorio: mientras no lo tenga, se le vuelve a pedir.
+    const falta = hayQuePedirNombre({ cuentasActivas: cuentasActivas(), uid, cargado, nombre, yaPreguntado: false })
+    if (!falta && !(opciones?.siempre && uid)) return Promise.resolve()
     return new Promise<void>((ok) => {
       set((s) => ({ abierta: true, alCerrar: [...s.alCerrar, ok] }))
     })
   },
   cerrar: () => {
-    const { uid } = useMiPerfil.getState()
-    if (uid) apuntarPreguntado(uid)
     const esperando = get().alCerrar
     set({ abierta: false, alCerrar: [] })
     esperando.forEach((f) => f())

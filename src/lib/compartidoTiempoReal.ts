@@ -60,6 +60,7 @@ export function accionPorAviso(aviso: { tipo: string; payload: Record<string, un
     return { accion: 'refrescar', linea: textoDelAviso({ tipo: 'viaje_cambiado', payload: p }) }
   }
   if (aviso.tipo === 'quitado') return { accion: 'quitado', linea: `Ya no formas parte del viaje a ${String(p.destino ?? '')}.`.replace(' a .', '.') }
-  if (aviso.tipo === 'permiso') return { accion: 'gente', linea: null }
+  // (V115b) Alguien ha entrado: se vuelve a pedir quién está, sin depender solo del Realtime de `trip_members`.
+  if (aviso.tipo === 'permiso' || aviso.tipo === 'unido') return { accion: 'gente', linea: null }
   return { accion: 'ninguna', linea: null }
 }

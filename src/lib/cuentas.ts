@@ -5,7 +5,7 @@ import { amigoPendiente, canjearInvitacion, codigoDeAmigoDeLaDireccion, codigoDe
 import { guardarFranjaDeUnion } from './franjaDeUnion'
 import { recargarSinApertura } from './recargarSinApertura'
 import { ponerCortina, quitarCortina, soltarCortina, sujetarCortina } from './cortinaDeEntrada'
-import { esCuentaRecienCreada } from './arranquePrimeraVez'
+import { apuntarPreguntasTrasInvitacion, esCuentaRecienCreada, yaContestoAqui } from './arranquePrimeraVez'
 import { codigoValido } from './entrarCuenta'
 
 /**
@@ -508,7 +508,10 @@ export function completarEntrada(sesion: Session): Promise<void> {
         // Entrar por un enlace o un código de viaje o de pase cuenta como invitación SI con eso se creó una cuenta nueva (lo decide el servidor).
         if (!resultado.error) await registrarInvitado(codigo)
         // Entra al crear su cuenta: tras recargar, si no tiene nombre, se le pregunta una vez (AjustesHosts).
-        if (!resultado.error) {
+        // (V115b §1) Con la cuenta recién creada van antes las preguntas de la primera vez y después el nombre (PrimeraVezArranque).
+        const recien = esCuentaRecienCreada(sesion.user.created_at, sesion.user.email_confirmed_at) && !yaContestoAqui(sesion.user.id)
+        if (!resultado.error && recien && !resultado.yaEstaba) apuntarPreguntasTrasInvitacion(sesion.user.id)
+        else if (!resultado.error) {
           try {
             window.sessionStorage.setItem('trazo:pedir-nombre-al-volver', '1')
           } catch {

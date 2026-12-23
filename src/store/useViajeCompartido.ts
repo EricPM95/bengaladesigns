@@ -24,6 +24,8 @@ export interface Persona {
   permiso?: Permiso
   /** Si esta persona soy yo (lo dice el servidor). */
   esYo?: boolean
+  /** (V115b) El sitio «por completar» que ocupa (`'ninguno'`, o null sin contestar; `undefined` sin la migración 0100). */
+  personaId?: string | null
   /** (V113u) Persona SIN Jutrip: solo con su nombre (la guarda la ruta, `personasSinJutrip`); no tiene cuenta ni ve el viaje. */
   sinJutrip?: boolean
   /** (V113u) Salió de «¿Con quién viajas?» y aún no tiene nombre puesto. */
@@ -67,9 +69,20 @@ export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
       set({ tripId, gentePura: [], gente: juntar([], get().sinJutrip), recomendaciones: [] })
       return
     }
-    const [gente, recomendaciones] = await Promise.all([gentePorRpc(tripId), listarRecomendaciones(tripId)])
+    const [pedida, recomendaciones] = await Promise.all([gentePorRpc(tripId), listarRecomendaciones(tripId)])
     // (Si mientras tanto se abrió otro viaje, esta respuesta ya no vale.)
     if (useSyncStore.getState().activeTripId !== tripId) return
+    // (V115b) Si la pregunta falla (sin red, sesión renovándose) NO se vacía la lista: se queda la de antes y se vuelve a probar dos veces (a los 4 y a los 8 s), no en bucle.
+    if (pedida === null) {
+      const van = reintentos.get(tripId) ?? 0
+      if (van < 2) {
+        reintentos.set(tripId, van + 1)
+        setTimeout(() => void get().cargar(tripId), 4000 * (van + 1))
+      }
+      return
+    }
+    reintentos.delete(tripId)
+    const gente = pedida
     // (V36) Si lo que llega es IGUAL a lo que ya hay (lo normal en cada recarga de respaldo), no se cambia nada: antes cada recarga ponía listas nuevas y despertaba a todo lo que mira a la gente (cuentas del viaje, reservas privadas, guardado de la ruta…).
     const ahora = get()
     if (ahora.tripId === tripId && JSON.stringify(ahora.gentePura) === JSON.stringify(gente) && JSON.stringify(ahora.recomendaciones) === JSON.stringify(recomendaciones)) return
@@ -83,11 +96,13 @@ export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
   ponerSinJutrip: (lista) => set((s) => ({ sinJutrip: lista, gente: juntar(s.gentePura, lista) })),
 }))
 
-async function gentePorRpc(tripId: string): Promise<Persona[]> {
+const reintentos = new Map<string, number>()
+
+async function gentePorRpc(tripId: string): Promise<Persona[] | null> {
   try {
     const { data, error } = await supabase!.rpc('gente_del_viaje', { p_trip: tripId })
-    if (error || !Array.isArray(data)) return []
-    return (data as { id: string; nombre: string | null; inicial?: string | null; foto: string | null; encuadre?: unknown; es_admin: boolean; permiso?: string | null; es_yo?: boolean }[]).map((p) => ({
+    if (error || !Array.isArray(data)) return null
+    return (data as { id: string; nombre: string | null; inicial?: string | null; foto: string | null; encuadre?: unknown; es_admin: boolean; permiso?: string | null; es_yo?: boolean; persona_id?: string | null }[]).map((p) => ({
       id: p.id,
       nombre: p.nombre,
       inicial: p.inicial ?? null,
@@ -96,9 +111,10 @@ async function gentePorRpc(tripId: string): Promise<Persona[]> {
       esAdmin: p.es_admin,
       permiso: p.es_admin ? 'admin' : p.permiso === 'editar' ? 'editar' : 'recomendar',
       esYo: p.es_yo === true,
+      ...('persona_id' in p ? { personaId: p.persona_id ?? null } : {}),
     }))
   } catch {
-    return []
+    return null
   }
 }
 

@@ -97,7 +97,7 @@ async function parteCodigo() {
   const cam = leer('src/components/logros/visto/CamaraApp.tsx')
   debe(/width: \{ ideal: 4096 \}/.test(cam) && /height: \{ ideal: 3072 \}/.test(cam), 'camara-resolucion', 'la cámara pide la máxima resolución (ideal 4096 x 3072)')
   const fv = sinComentarios(leer('src/lib/fotosViaje.ts'))
-  debe(/LADO_MAXIMO_PX = 2500/.test(fv) && /OBJETIVO_BYTES = 1000 \* 1024/.test(fv) && /LADO_MINIATURA_PX = 400/.test(fv), 'copia-buena', 'la copia buena es de ~2.500 px (hasta ~1 MB) y la ligera de 400 px se queda')
+  debe(/LADO_MAXIMO_PX = 3500/.test(fv) && /OBJETIVO_BYTES = 2600 \* 1024/.test(fv) && /LADO_MINIATURA_PX = 400/.test(fv), 'copia-buena', '(V115b) la copia buena es de 3.500 px (~2 MB) y la ligera de 400 px se queda')
   // Cómo se comprueba una foto: sin tocar.
   debe(!/V112b/.test(leer('server/logros/fotos.js')), 'comprobacion-intacta', 'la comprobación de la foto (ubicación y fecha) no se ha tocado')
   // Sin consultas nuevas.

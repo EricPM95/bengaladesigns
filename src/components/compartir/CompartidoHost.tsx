@@ -18,6 +18,7 @@ import { useLoSuyoDelViaje } from '../../hooks/useLoSuyoDelViaje'
 
 const PersonasDelViaje = lazy(() => import('./PersonasDelViaje').then((m) => ({ default: m.PersonasDelViaje })))
 
+const QuienEres = lazy(() => import('./QuienEres').then((m) => ({ default: m.QuienEres })))
 const CADA_MS = 300_000 // (V36) 5 minutos (antes 45 s; en V26 antes 30 s); el cambio de otra persona llega al momento por Realtime (solo con el viaje compartido abierto); esto es el respaldo y solo pregunta el sello (~100 bytes), ver lib/sondeo.ts
 
 /**
@@ -114,6 +115,11 @@ function Encendido() {
       {abierta && (
         <Suspense fallback={null}>
           <PersonasDelViaje />
+        </Suspense>
+      )}
+      {real && (
+        <Suspense fallback={null}>
+          <QuienEres />
         </Suspense>
       )}
     </>

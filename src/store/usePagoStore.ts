@@ -15,7 +15,7 @@ export type HojaDelPase =
   | { tipo: 'compra'; destino: string; tripId: string | null }
   | { tipo: 'volviendo'; sesion: string }
   | { tipo: 'listo'; pase: PaseMio }
-  | { tipo: 'invitar'; modo: 'pase' | 'viaje'; destino: string; tripId: string | null; pase: PaseMio | null; codigoInicial?: string | null }
+  | { tipo: 'invitar'; modo: 'pase' | 'viaje'; destino: string; tripId: string | null; pase: PaseMio | null; codigoInicial?: string | null; personaId?: string }
   | { tipo: 'mentira'; sesion: string }
   | { tipo: 'dosViajes'; modo: 'p8b' | 'p9'; destino: string; actual: ViajeDeLaPareja; otro: ViajeDeLaPareja; etiquetaDia?: string }
 

@@ -366,7 +366,7 @@ async function resolverFotoSinTurno(destino: DestinoDeFoto, archivo: File, orige
     useLogrosStore.getState().recibir(r)
     // (V71 §2) El sonido sale con su pantalla (`Reproductor`), no al contestar el servidor.
   }
-  poner({ galeria: null, nota: r ? (r.nuevos?.length ? null : 'Foto guardada') : 'Foto guardada. Tus sorpresas saldrán al volver la señal.' })
+  poner({ galeria: null, nota: r ? null : 'Tus sorpresas saldrán al volver la señal.' })
 }
 
 /* ------------------------------------------------------------------ */

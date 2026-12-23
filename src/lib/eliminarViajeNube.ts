@@ -29,7 +29,7 @@ const TROZO = 100
 /** Quita del almacén las rutas dadas (y sus copias pequeñas), de 100 en 100. Devuelve el error en palabras sencillas, o null. */
 async function quitarArchivos(nube: ClienteNube, rutas: string[]): Promise<string | null> {
   for (let i = 0; i < rutas.length; i += TROZO) {
-    const trozo = rutas.slice(i, i + TROZO).flatMap((r) => [r, rutaPequena(r)])
+    const trozo = rutas.slice(i, i + TROZO).flatMap((r) => [r, rutaPequena(r), r.replace(/\.jpe?g$/i, '_vista.jpg')])
     const { error } = await nube.storage.from(CUBO_FOTOS).remove(trozo)
     if (error) return 'No se han podido borrar las fotos del viaje.'
   }

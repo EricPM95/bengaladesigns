@@ -37,6 +37,7 @@ const CAMPOS = [
   'cuentasEntre',
   'pagadoPorDe',
   'personasSinJutrip',
+  'miembrosColocados',
 ] as const satisfies readonly (keyof Route)[]
 
 export type CampoDelViajero = (typeof CAMPOS)[number]

@@ -11,6 +11,7 @@ import { useViajeCompartido, type Persona } from '../store/useViajeCompartido'
 import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { esInvitadoAhora } from '../hooks/useModoInvitado'
 import { nombreVisible } from './nombrePersona'
+import { tieneAlgoSuyo, unionesDe, type Union } from './quienOcupa'
 import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
@@ -140,46 +141,81 @@ export function unirPersona(falsoId: string, realId: string): void {
     if (!s.route) return s
     const mapa = (m: Record<string, string[]> | undefined) => (m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [k, (cambiaId(v, falsoId, realId) as string[]) ?? v])) : m)
     return {
-      route: { ...s.route, personasSinJutrip: sinJutripDe(s.route).filter((p) => p.id !== falsoId), cuentasEntre: mapa(s.route.cuentasEntre), pagadoPorDe: mapa(s.route.pagadoPorDe) },
+      route: { ...s.route, personasSinJutrip: sinJutripDe(s.route).filter((p) => p.id !== falsoId), miembrosColocados: Array.from(new Set([...(s.route.miembrosColocados ?? []), realId])), cuentasEntre: mapa(s.route.cuentasEntre), pagadoPorDe: mapa(s.route.pagadoPorDe) },
       reservations: s.reservations.map((r) => ({ ...r, paraQuien: (cambiaId(r.paraQuien, falsoId, realId) as string[] | null | undefined) ?? r.paraQuien, pagadoPor: (cambiaId(r.pagadoPor, falsoId, realId) as string[] | null | undefined) ?? r.pagadoPor })),
     }
   })
 }
 
 let iniciado = false
-/** Se llama una vez al arrancar: mantiene `gente` al día con la ruta y junta a quien entra con la persona sin Jutrip que se invitó. */
+
+/** Las uniones de AHORA (quién de los que han entrado ocupa qué sitio), con lo que este móvil sabe. */
+function unionesDeAhora(): Union[] {
+  const { route, reservations } = useRouteStore.getState()
+  const miembros = useViajeCompartido.getState().gentePura.filter((p) => !p.esAdmin).map((p) => ({ id: p.id, personaId: p.personaId }))
+  const personas = sinJutripDe(route)
+  if (miembros.length === 0 || personas.length === 0) return []
+  const docs = useDocumentosDeEntrada.getState().docs
+  const todos = [...useViajeCompartido.getState().gentePura.map((p) => p.id), ...personas.map((p) => p.id)]
+  return unionesDe(miembros, personas, route?.miembrosColocados ?? [], (id) => tieneAlgoSuyo(id, { route, reservas: reservations, docs, todos }))
+}
+
+/** ¿La ruta abierta es la del viaje cuya gente tenemos? (al cambiar de viaje, la ruta puede tardar un momento en llegar). */
+function rutaDeLaGente(tripId: string): boolean {
+  const { activeTripId, savedTrips } = useSyncStore.getState()
+  const guardado = savedTrips?.find((v) => v.id === tripId)
+  return activeTripId === tripId && (!guardado || guardado.route.id === useRouteStore.getState().route?.id)
+}
+
+let juntando = false
+/**
+ * (V115b §1) SOLO EL ADMINISTRADOR (quien guarda la ruta): pasa a cada persona que ha entrado las cosas de su sitio y lo quita de «POR COMPLETAR». No depende de haber visto entrar a nadie:
+ * vale al abrir la app días después. Si hay alguien sin colocar, antes pide los billetes del viaje (una vez; solo sellos y lo nuevo, ≈ 3 KB) para saber si ese sitio tiene algo suyo.
+ */
+async function juntarALosQueHanEntrado(): Promise<void> {
+  if (juntando) return
+  const { tripId, gentePura } = useViajeCompartido.getState()
+  if (!tripId || esInvitadoAhora() || !gentePura.some((p) => p.esYo && p.esAdmin) || !rutaDeLaGente(tripId)) return
+  if (unionesDeAhora().length === 0) return
+  juntando = true
+  try {
+    useDocumentosDeEntrada.getState().cargar(tripId)
+    await useDocumentosDeEntrada.getState().sincronizar(tripId).catch(() => undefined)
+    if (useViajeCompartido.getState().tripId !== tripId || !rutaDeLaGente(tripId)) return
+    for (const u of unionesDeAhora()) unirPersona(u.persona, u.miembro)
+  } finally {
+    juntando = false
+  }
+}
+
+/** Se llama una vez al arrancar: mantiene `gente` al día con la ruta y junta a quien entra con su sitio. */
 export function iniciarPersonasSinJutrip(): void {
   if (iniciado) return
   iniciado = true
-  let ultima: PersonaSinJutrip[] | undefined
+  let ultima = ''
   const aplicar = () => {
-    const lista = sinJutripDe(useRouteStore.getState().route)
-    if (lista === ultima) return
-    ultima = lista
-    useViajeCompartido.getState().ponerSinJutrip(lista.map(comoPersona))
+    // Quien ya ha entrado no sale en «POR COMPLETAR» en ningún móvil, aunque el administrador aún no lo haya guardado.
+    const ocupadas = new Set(unionesDeAhora().map((u) => u.persona))
+    const lista = sinJutripDe(useRouteStore.getState().route).filter((p) => !ocupadas.has(p.id))
+    const firma = JSON.stringify(lista)
+    if (firma !== ultima) {
+      ultima = firma
+      useViajeCompartido.getState().ponerSinJutrip(lista.map(comoPersona))
+    }
   }
-  useRouteStore.subscribe(aplicar)
-  aplicar()
-  // Quién había en el servidor la última vez (para ver quién entra nuevo).
-  let conocidos: Set<string> | null = null
-  let viaje: string | null = null
-  useViajeCompartido.subscribe((s) => {
-    if (s.tripId !== viaje) {
-      viaje = s.tripId
-      conocidos = null
-    }
-    if (s.gentePura.length === 0) return
-    const ids = new Set(s.gentePura.map((p) => p.id))
-    if (conocidos) {
-      const nuevos = [...ids].filter((id) => !conocidos!.has(id))
-      if (nuevos.length > 0 && !esInvitadoAhora()) {
-        const pendientes = sinJutripDe(useRouteStore.getState().route)
-          .filter((p) => p.invitada)
-          .sort((a, b) => (a.invitada as number) - (b.invitada as number))
-        // (V114a, Eric) NUNCA emparejar por orden: con varias personas esperando o varias entradas a la vez no se sabe quién es quién. Solo el caso sin dudas (UNA persona invitada y UNA cuenta nueva) se une solo; la pregunta «¿Eres Marta?» para el resto queda pendiente (ver INFORME_V114a).
-        if (pendientes.length === 1 && nuevos.length === 1) unirPersona(pendientes[0].id, nuevos[0])
-      }
-    }
-    conocidos = ids
+  let ruta: unknown
+  useRouteStore.subscribe((s) => {
+    if (s.route === ruta) return
+    ruta = s.route
+    aplicar()
+    void juntarALosQueHanEntrado()
   })
+  let pura: unknown
+  useViajeCompartido.subscribe((s) => {
+    if (s.gentePura === pura) return
+    pura = s.gentePura
+    aplicar()
+    void juntarALosQueHanEntrado()
+  })
+  aplicar()
 }

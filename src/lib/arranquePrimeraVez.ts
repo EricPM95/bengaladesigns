@@ -40,6 +40,30 @@ export const preguntasEmpezadas = (): boolean => {
   }
 }
 
+/** (V115b §1) Quien crea su cuenta con una invitación: ya está dentro del viaje, pero le faltan las preguntas de siempre (y después, su nombre). Se apunta por cuenta. */
+const CLAVE_TRAS_INVITACION = 'trazo:primera-vez:tras-invitacion'
+export const apuntarPreguntasTrasInvitacion = (uid: string): void => {
+  try {
+    window.localStorage.setItem(CLAVE_TRAS_INVITACION, uid)
+  } catch {
+    /* sin almacenamiento: no salen */
+  }
+}
+export const tocanPreguntasTrasInvitacion = (uid: string | null): boolean => {
+  try {
+    return Boolean(uid) && window.localStorage.getItem(CLAVE_TRAS_INVITACION) === uid
+  } catch {
+    return false
+  }
+}
+export const olvidarPreguntasTrasInvitacion = (): void => {
+  try {
+    window.localStorage.removeItem(CLAVE_TRAS_INVITACION)
+  } catch {
+    /* nada */
+  }
+}
+
 export function decidirArranque(d: {
   cuenta: 'cargando' | 'sin_sesion' | 'anonima' | 'cuenta'
   recienCreada: boolean
@@ -51,10 +75,13 @@ export function decidirArranque(d: {
   hechoEnServidor: boolean | null | undefined
   /** Las preguntas ya estaban en pantalla y la app se ha recargado: no se quitan de debajo de los dedos. */
   empezadas?: boolean
+  /** (V115b) Acaba de crear su cuenta con una invitación. */
+  trasInvitacion?: boolean
 }): Arranque {
   // Sin cuenta, la pantalla de entrar (z 90) está encima: se deja tapado debajo para que al entrar no asome nada ni un fotograma. Con una invitación en marcha no se tapa.
   if (d.cuenta === 'anonima' || d.cuenta === 'sin_sesion') return d.invitacion ? 'nada' : 'tapar'
   if (d.empezadas && d.cuenta === 'cuenta' && !d.hechoAqui) return 'preguntas'
+  if (d.trasInvitacion && d.cuenta === 'cuenta' && !d.hechoAqui) return 'preguntas'
   if (d.conViajes) return 'nada'
   if (d.cuenta === 'cargando') return 'tapar'
   if (d.recienCreada && !d.hechoAqui && !d.invitacion) return 'preguntas'

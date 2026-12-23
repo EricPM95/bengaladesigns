@@ -186,7 +186,7 @@ export async function alAlbum(archivo: File, fecha: string | null, hueco: HuecoD
   const dia = hueco ?? diaDeLaFecha(route, fecha)
   if (!route || !dia) return
   try {
-    await subirFoto({ tripId: route.id, dayId: dia.dayId, dayNumber: dia.dayNumber, stopName: hueco ? hueco.stopName : null, file: archivo })
+    await subirFoto({ tripId: route.id, dayId: dia.dayId, dayNumber: dia.dayNumber, stopName: hueco ? hueco.stopName : null, file: archivo, solaASuSitio: hueco ? null : route })
   } catch {
     /* el álbum va aparte */
   }

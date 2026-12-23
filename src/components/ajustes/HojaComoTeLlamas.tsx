@@ -1,30 +1,42 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMiPerfil } from '../../store/useMiPerfil'
 import { usePedirNombre } from '../../store/usePedirNombre'
-import { BotonHoja, DosBotonesHoja, Hoja } from '../ui/Hoja'
+import { BOTON_ORO } from '../ui/botonesOro'
 import { avisarFallo } from '../../lib/avisoDeFallo'
 
 /**
- * «¿CÓMO TE LLAMAS?» (cuentas parte 3B, punto 5; sin pantalla de Design, hecha con las piezas de las hojas de siempre). Se pide una sola vez, cuando hace falta (al compartir un viaje, al unirse a
- * uno o a un pase), a quien entró con el email y no tiene nombre. [Seguir] lo guarda; «Ahora no» lo deja como está. Con las dos se cierra y no se vuelve a preguntar.
+ * «¿CÓMO TE LLAMAS?» (V115b §1; Design «Entrar con tu cuenta», A2). A pantalla completa sobre el mármol: la inicial, el campo (con el nombre del perfil si ya hay uno) y UN solo botón, [Seguir].
+ * El nombre es obligatorio: no se puede cerrar sin ponerlo.
  */
 export function HojaComoTeLlamas() {
   const cerrar = usePedirNombre((s) => s.cerrar)
   const cambiarNombre = useMiPerfil((s) => s.cambiarNombre)
-  const [texto, setTexto] = useState('')
+  const guardado = useMiPerfil((s) => s.nombre)
+  const [escrito, setEscrito] = useState<string | null>(null)
+  const texto = escrito ?? guardado ?? ''
+  const listo = Boolean(texto.trim())
   // (V99) Se cierra en el toque; el nombre se guarda por detrás.
   const seguir = () => {
-    if (!texto.trim()) return
+    if (!listo) return
     cerrar()
-    void cambiarNombre(texto).then((e) => e && avisarFallo(e))
+    if (texto.trim() !== guardado) void cambiarNombre(texto).then((e) => e && avisarFallo(e))
   }
+  useEffect(() => {
+    document.documentElement.setAttribute('data-pidiendo-nombre', '')
+    return () => document.documentElement.removeAttribute('data-pidiendo-nombre')
+  }, [])
 
-  return (
-    <Hoja onCerrar={cerrar} titulo="¿Cómo te llamas?" datos="como-te-llamas" z={97}>
-      <p className="m-0 text-[14px] leading-snug text-text/70">Así te verán las personas de tus viajes.</p>
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="¿Cómo te llamas?" data-como-te-llamas className="bg-marmol fixed inset-0 z-[97] flex flex-col items-center overflow-y-auto px-6 text-center" style={{ paddingTop: 'max(96px, 14vh)', paddingBottom: 'calc(20px + env(safe-area-inset-bottom))', color: '#2A2318' }}>
+      <span aria-hidden="true" className="flex h-[84px] w-[84px] flex-none items-center justify-center rounded-full font-serif text-[40px]" style={{ background: 'var(--azul-noche)', color: '#F3D59A' }}>
+        {(texto.trim()[0] ?? '?').toUpperCase()}
+      </span>
+      <h1 className="m-0 mt-5 font-serif text-[34px] font-normal leading-tight">¿Cómo te llamas?</h1>
+      <p className="m-0 mt-2 text-[14px] text-text/65">Así te verán en el viaje.</p>
       <input
         value={texto}
-        onChange={(e) => setTexto(e.target.value)}
+        onChange={(e) => setEscrito(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') seguir()
         }}
@@ -33,16 +45,14 @@ export function HojaComoTeLlamas() {
         autoComplete="given-name"
         aria-label="Tu nombre"
         data-nombre-campo
-        className="h-[52px] rounded-[14px] border-[1.5px] border-text/20 bg-white px-3.5 text-[16px] outline-none"
+        className="campo-marmol mt-6 h-[56px] w-full max-w-[420px] flex-none rounded-[16px] border-[1.5px] bg-white px-4 text-center text-[17px] outline-none"
+        style={{ borderColor: '#C9A24B' }}
       />
-      <DosBotonesHoja>
-        <BotonHoja tipo="oscuro" disabled={!texto.trim()} onClick={seguir} datos="nombre-seguir">
-          Seguir
-        </BotonHoja>
-        <BotonHoja tipo="secundario" onClick={cerrar} datos="nombre-ahora-no">
-          Ahora no
-        </BotonHoja>
-      </DosBotonesHoja>
-    </Hoja>
+      <span className="min-h-[24px] flex-1" />
+      <button type="button" disabled={!listo} onClick={seguir} data-nombre-seguir className="h-[54px] w-full max-w-[420px] flex-none rounded-[16px] text-[16px] font-bold disabled:opacity-50" style={BOTON_ORO}>
+        Seguir
+      </button>
+    </div>,
+    document.body,
   )
 }

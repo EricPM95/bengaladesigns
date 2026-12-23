@@ -42,7 +42,7 @@ export interface ResumenDeTramo {
   fin: string | null
 }
 
-export function TarjetaDeDestino({ ciudad, countryCode, resumen, viajeDe, onAbrir, pie }: { ciudad: string; countryCode: string | null | undefined; resumen: ResumenDeTramo; viajeDe?: string | null; onAbrir: () => void; pie: ReactNode }): ReactNode {
+export function TarjetaDeDestino({ ciudad, countryCode, resumen, viajeDe, onAbrir, pie, despues }: { ciudad: string; countryCode: string | null | undefined; resumen: ResumenDeTramo; viajeDe?: string | null; onAbrir: () => void; pie: ReactNode; /** (V115b §5) Con el viaje acabado: los recuerdos y el mapa, en vez de los botones. */ despues?: ReactNode }): ReactNode {
   const pais = nombreDelPais(countryCode)
   const fechas = celdaDeFechas(resumen.inicio, resumen.fin)
   const celdas: { clave: string; valor: string; etiqueta: string }[] = [
@@ -56,7 +56,8 @@ export function TarjetaDeDestino({ ciudad, countryCode, resumen, viajeDe, onAbri
       data-tarjeta-destino={ciudad}
       onClick={(evento) => {
         // Toda la tarjeta se toca; un botón de dentro (el pase, compartir, la bombilla…) hace lo suyo.
-        if ((evento.target as HTMLElement).closest('button, a, input, [role=button]')) return
+        const tocado = evento.target as HTMLElement
+        if (tocado.closest('button, a, input, [role=button], [data-despues-del-viaje]') || !evento.currentTarget.contains(tocado)) return
         onAbrir()
       }}
       className="relative flex w-full cursor-pointer flex-col overflow-hidden rounded-[28px] p-3.5"
@@ -94,7 +95,11 @@ export function TarjetaDeDestino({ ciudad, countryCode, resumen, viajeDe, onAbri
         ))}
       </div>
 
-      <div className="mt-3.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">{pie}</div>
+      {despues ? (
+        <div data-despues-del-viaje className="mt-3.5 flex flex-col gap-3.5 px-1">{despues}</div>
+      ) : (
+        <div className="mt-3.5 flex flex-wrap items-center gap-x-1.5 gap-y-2">{pie}</div>
+      )}
     </div>
   )
 }
