@@ -120,7 +120,8 @@ console.log('2. Las fechas enteras y los días repartidos')
   debe(!/overflow-x-auto/.test(sinComentarios(hoja).split('data-dias-filas')[1]?.slice(0, 600) ?? ''), '2 filas', 'los días ya no se deslizan de lado')
   const aviso = P
   debe(aviso.AVISO_DISPONIBILIDAD_RESERVAR === 'Recuerda revisar la disponibilidad antes de reservar.', '2 aviso', 'el texto del aviso de la reserva escrita a mano')
-  debe(/esLibre \? AVISO_DISPONIBILIDAD_RESERVAR : AVISO_DISPONIBILIDAD/.test(hoja), '2 aviso', 'solo la reserva escrita a mano dice «antes de reservar»; las entradas, igual que antes')
+  // (V114b, punto 6) Puesta al día: el aviso ya no sale en ninguna hoja.
+  debe(!/AVISO_DISPONIBILIDAD/.test(hoja), '2 aviso', 'el aviso de la disponibilidad ya no va en la hoja (V114b)')
 }
 
 console.log('4. El servidor')

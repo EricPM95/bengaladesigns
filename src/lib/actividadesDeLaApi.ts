@@ -324,6 +324,11 @@ export function recomendarHora(datos: HorasEnRango | null, fechaParada: string |
 
 /** Las horas libres de cada día del viaje para una entrada (siempre frescas: las plazas tienen que estar al día). `clave` null, o el interruptor apagado, no pide nada. */
 export function useHorasEnRango(lugar: string | null, desde: string | null, hasta: string | null, destino: string, clave: string | null): HorasEnRango | null {
+  return useHorasEnRangoConEstado(lugar, desde, hasta, destino, clave).datos
+}
+
+/** (V114b, punto 7) Lo mismo, diciendo también si la respuesta aún está en camino (para no enseñar horas que luego cambian: mientras tanto, huecos sin números). Misma consulta, misma frecuencia y mismo tamaño (una por apertura de la hoja, 2-4 KB). */
+export function useHorasEnRangoConEstado(lugar: string | null, desde: string | null, hasta: string | null, destino: string, clave: string | null): { datos: HorasEnRango | null; cargando: boolean } {
   const activo = civitatisActiva() && Boolean(lugar) && Boolean(desde) && Boolean(hasta) && Boolean(clave)
   const [resultado, setResultado] = useState<{ clave: string; datos: HorasEnRango | null } | null>(null)
   useEffect(() => {
@@ -342,5 +347,6 @@ export function useHorasEnRango(lugar: string | null, desde: string | null, hast
       cancelado = true
     }
   }, [activo, lugar, desde, hasta, destino, clave])
-  return activo && resultado?.clave === clave ? resultado.datos : null
+  const llego = activo && resultado?.clave === clave
+  return { datos: llego ? resultado.datos : null, cargando: activo && !llego }
 }

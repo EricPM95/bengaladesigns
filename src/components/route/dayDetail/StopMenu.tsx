@@ -13,7 +13,6 @@ import { moverParadaAOtroDia } from '../../../lib/cambiarParada'
 import { avisarSiCierra } from '../../../lib/avisoDeCierre'
 import { cuandoEsLaEntrada, quitarParadaConEntrada, reservaDeLaParada } from '../../../lib/quitarConEntrada'
 import { limpiarFreeTourSiYaNoHay } from '../../../lib/freeTourEnDia'
-import { horaCorta } from '../../../lib/reservasGrupo'
 import { elSitio } from '../../../lib/articulos'
 import { QuitarConEntradaDialog } from './QuitarConEntradaDialog'
 
@@ -126,7 +125,7 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
               tono="salvia"
               icono={ICONOS_OPCION.volver}
               titulo="Devolverla a la ruta"
-              linea="Vuelve a ser una parada normal del día"
+              sinFlecha
               onClick={() => {
                 setStopSaltada(dayId, stop.id, false)
                 close()
@@ -145,8 +144,9 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
                   tono="arena"
                   icono={ICONOS_OPCION.cambiar}
                   titulo="Cambiar parada"
-                  linea={reserva ? `Tienes entrada para ${stop.isFreeTour ? 'el Free Tour' : elSitio(stop.name)}` : 'Elige otro sitio'}
-                  flecha={!reserva}
+                  // (V114b, punto 8) Solo el título; el texto gris solo en lo que NO se puede usar (dice por qué).
+                  linea={reserva ? `Tienes entrada para ${stop.isFreeTour ? 'el Free Tour' : elSitio(stop.name)}` : undefined}
+                  sinFlecha
                   deshabilitada={Boolean(reserva)}
                   onClick={() => {
                     setOpen(false)
@@ -158,18 +158,18 @@ function StopMenuCompleto({ dayId, city, stop, index, realStops, otherDays, free
                 tono="azul"
                 icono={ICONOS_OPCION.calendario}
                 titulo="Mover a otro día"
-                linea={reserva && route ? `Tienes entrada para ${cuandoEsLaEntrada(route, reserva)}` : otherDays.length === 0 ? 'No hay otro día al que pasarla' : 'Pásala a otro día del viaje'}
-                flecha={!reserva && otherDays.length > 0}
+                linea={reserva && route ? `Tienes entrada para ${cuandoEsLaEntrada(route, reserva)}` : otherDays.length === 0 ? 'No hay otro día al que pasarla' : undefined}
+                sinFlecha
                 deshabilitada={Boolean(reserva) || otherDays.length === 0}
                 onClick={() => setView('move-day')}
               />
-              <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.arriba} titulo="Mover antes" linea={esPrimera ? 'Ya es la primera del día' : reserva ? `Tienes tu entrada a las ${horaCorta(reserva.time)}` : 'Una posición antes'} flecha={!esPrimera} deshabilitada={esPrimera} onClick={() => handleReorder('before')} />
-              <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.abajo} titulo="Mover después" linea={esUltima ? 'Ya es la última del día' : reserva ? `Tienes tu entrada a las ${horaCorta(reserva.time)}` : 'Una posición más tarde'} flecha={!esUltima} deshabilitada={esUltima} onClick={() => handleReorder('after')} />
+              <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.arriba} titulo="Mover antes" linea={esPrimera ? 'Ya es la primera del día' : undefined} sinFlecha deshabilitada={esPrimera} onClick={() => handleReorder('before')} />
+              <OpcionTarjeta tono="gris" icono={ICONOS_OPCION.abajo} titulo="Mover después" linea={esUltima ? 'Ya es la última del día' : undefined} sinFlecha deshabilitada={esUltima} onClick={() => handleReorder('after')} />
               <OpcionTarjeta
                 peligro
                 icono={ICONOS_OPCION.papelera}
                 titulo="Quitar parada"
-                linea={reserva ? 'Sale de tu ruta. Tienes su entrada: te preguntamos qué hacer con ella.' : 'Sale de tu ruta. Puedes deshacerlo'}
+                sinFlecha
                 onClick={() => {
                   if (reserva) {
                     setOpen(false)

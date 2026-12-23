@@ -16,7 +16,8 @@ import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
 import { DateField } from '../../ui/DateField'
 import { TimeField } from '../../ui/TimeField'
-import { CampoDeHora } from '../../ui/HojaDeHora'
+import { CampoDeHora, RuedaDeHoraEnLinea } from '../../ui/HojaDeHora'
+import { BORDE_DE_CAMPO_ABIERTO, PanelEnLinea } from '../../ui/PanelEnLinea'
 import { Asterisco, Opcional } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar } from '../../ui/Formulario'
 import { CirculoMarmol } from '../../ui/marmol'
@@ -27,10 +28,10 @@ import { usePrecioEditable } from '../../../lib/useMoneda'
 import { isManualRoute } from '../../../lib/manualPlan'
 import { useDestinationPool } from '../../../lib/useDestinationPool'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
-import { AVISO_DISPONIBILIDAD, AVISO_DISPONIBILIDAD_RESERVAR, horasDeLaRueda, useHorarioDeEntrada } from '../../../lib/horarioDeEntrada'
+import { horasDeLaRueda, useHorarioDeEntrada } from '../../../lib/horarioDeEntrada'
 import { FREE_TOUR_RUEDA } from '../../../lib/freeTourHoras'
 import { precioTiendaEnVista } from '../../../lib/moneda'
-import { avisoDeLaHora, civitatisActiva, recomendarHora, ruedaConHorasLibres, useHorasEnRango, useHorasLibres } from '../../../lib/actividadesDeLaApi'
+import { avisoDeLaHora, civitatisActiva, recomendarHora, ruedaConHorasLibres, useHorasEnRangoConEstado, useHorasLibres } from '../../../lib/actividadesDeLaApi'
 import { HojaMoverDias, tarjetasDeLosDias } from './HojaMoverDias'
 import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { juntarRevisiones, revisarCierre, revisarLasHoras, type RevisionDeHoras } from '../../../lib/revisarLasHoras'
@@ -439,8 +440,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const horasDelDia = horasApi.estado === 'ok' ? horasApi.datos : null
   // (V69, apartado 4; Design «Free Tour Hora» H1-H3) LAS HORAS EN BOTONES. Una consulta al abrir la hoja (`/api/civitatis/horas-rango`, una sola vez por apertura, solo con Civitatis encendida): las horas libres de TODOS los días del viaje de ese sitio,
   // unos 2-4 KB (≈10 días × ≈5 horas). Con ellas se marcan los días «Agotado» y se tachan las horas agotadas de cada día; sin datos, las seis horas de siempre del Free Tour. La rueda libre se queda para lo que no tiene horas fijas.
-  const rangoDeHoras = useHorasEnRango(lugarDeLasHoras, tripIsos[0] ?? null, tripIsos[tripIsos.length - 1] ?? null, route.destination, view === 'hora' && hasDates && aperturas > 0 && lugarDeLasHoras && tripIsos.length > 0 ? `${lugarDeLasHoras}|${aperturas}` : null)
+  const { datos: rangoDeHoras, cargando: cargandoHoras } = useHorasEnRangoConEstado(lugarDeLasHoras, tripIsos[0] ?? null, tripIsos[tripIsos.length - 1] ?? null, route.destination, view === 'hora' && hasDates && aperturas > 0 && lugarDeLasHoras && tripIsos.length > 0 ? `${lugarDeLasHoras}|${aperturas}` : null)
   const llegadaUtil = useLlegadaUtil(route)
+  // (V114b, punto 7) «Otra hora»: la que el viajero pone con la rueda (la reservó a otra hora o con otra empresa). Mientras valga, la hora puesta no se borra aunque no sea una de los botones.
+  const [otraHora, setOtraHora] = useState(false)
   const usaRango = Boolean(rangoDeHoras?.conHorasFijas)
   const diaDelRango = usaRango && hasDates && fields.dateIso ? (rangoDeHoras?.dias[fields.dateIso] ?? null) : null
   // Botones: siempre en el Free Tour; en una entrada, solo si Civitatis da horas fijas para ese día y se está reservando (con «Añádela»/«Cambiar» el viajero pone la hora que ya tiene).
@@ -472,7 +475,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }, [conBotones, diaAgotado, diaDelRango, usaRango, rangoDeHoras, fields.dateIso, resolvedDay?.id, esDiaDeLaLlegada, llegadaUtil.utilMin, existing?.time, horaLeida])
   // Si la hora puesta ya no se puede elegir en este día (otro día, agotada, antes de llegar): se quita; la hora no se pone sola.
   useEffect(() => {
-    if (!conBotones || !fields.time) return
+    if (!conBotones || !fields.time || otraHora) return
     const hora = fields.time.length === 4 ? `0${fields.time}` : fields.time
     if (diaAgotado || (horasBotones.length > 0 && !horasBotones.some((h) => h.hora === hora && sePuedeElegir(h)))) setFields((previous) => ({ ...previous, time: '' }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -966,7 +969,9 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   </div>
                 ) : (
                   <div className="mt-3.5" data-hora-de-la-hoja="botones">
-                    <HorasDeInicio horas={horasBotones} elegida={validTime ? (fields.time.length === 4 ? `0${fields.time}` : fields.time) : null} onElegir={(hhmm) => set({ time: hhmm })} />
+                    <HorasDeInicio horas={horasBotones} cargando={isFreeTour && cargandoHoras} sinPrecio={isFreeTour} elegida={validTime && !otraHora ? (fields.time.length === 4 ? `0${fields.time}` : fields.time) : null} onElegir={(hhmm) => { setOtraHora(false); set({ time: hhmm }) }} />
+                    {/* (V114b, punto 7) Es «Ya la tengo»: puede haberla reservado a otra hora o con otra empresa. La rueda se abre dentro de la misma hoja. */}
+                    {!(isFreeTour && cargandoHoras) && <BotonOtraHora hora={validTime ? fields.time : null} activa={otraHora} titulo={isFreeTour ? 'Hora del Free Tour' : 'Hora de la entrada'} ejemplo={horaDePartida} onElegir={(hhmm) => { setOtraHora(true); set({ time: hhmm }) }} />}
                   </div>
                 )
               )}
@@ -1025,11 +1030,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </div>
               )}
 
-              {!conBotones && !isExcursion && !(civitatisActiva() && horasApi.estado === 'ok') && (
-                <p className="mt-3 text-center text-[12.5px] leading-snug text-text-soft" data-aviso="disponibilidad">
-                  {esLibre ? AVISO_DISPONIBILIDAD_RESERVAR : AVISO_DISPONIBILIDAD}
-                </p>
-              )}
+              {/* (V114b, puntos 6 y 7) Fuera el aviso de revisar la disponibilidad: si ya la tienes no importa, y si la vas a reservar la disponibilidad ya la da el proveedor. Además aparecía y se iba al llegar lo de la API. */}
               </>)}
 
               {/* (Tanda 10N10 §6-7; `Piezas/Entrada Nueva` 01-03) El orden de todas las hojas: la hora (arriba), ¿para quién son las entradas?, ¿cuánto ha costado en total?, ¿quién la ha pagado? (en cuadrados) y la línea de a dónde va el dinero. Sin gente en el viaje, solo el precio. */}
@@ -1399,5 +1400,31 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       )}
     </div>,
     document.body,
+  )
+}
+
+/** (V114b, punto 7) El botón «Otra hora» de debajo de las horas: abre la rueda de la hora DENTRO de la misma hoja (como la del vuelo). Elegida, se pinta en azul noche con ✓ y la hora. */
+function BotonOtraHora({ hora, activa, titulo, ejemplo, onElegir }: { hora: string | null; activa: boolean; titulo: string; ejemplo: string; onElegir: (hhmm: string) => void }) {
+  const [abierta, setAbierta] = useState(false)
+  const ancla = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      <button
+        ref={ancla}
+        type="button"
+        data-otra-hora
+        aria-expanded={abierta}
+        onClick={() => setAbierta((a) => !a)}
+        className="zona-toque mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-semibold"
+        style={activa ? { background: '#1C2230', border: '1px solid #1C2230', color: '#F3D88F', ...(abierta ? BORDE_DE_CAMPO_ABIERTO : {}) } : { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.14)', color: '#1C2230', ...(abierta ? BORDE_DE_CAMPO_ABIERTO : {}) }}
+      >
+        {activa && hora ? `Otra hora · ${hora.padStart(5, '0')}` : 'Otra hora'}
+      </button>
+      {abierta && (
+        <PanelEnLinea ancla={ancla}>
+          <RuedaDeHoraEnLinea titulo={titulo} valor={activa ? hora : null} inicial={ejemplo} quitable={false} onElegir={(h) => h && onElegir(h)} onCerrar={() => setAbierta(false)} />
+        </PanelEnLinea>
+      )}
+    </>
   )
 }

@@ -170,9 +170,12 @@ export function OpcionTarjeta({
   datos,
   atributos,
   sinCirculo = false,
+  sinFlecha = false,
 }: {
   /** (V99) El icono es una pieza (un logro): sin el círculo dorado detrás, y ocupa lo que ocupaba el círculo. Solo en «Elige un logro» de «Presumir de mi colección». */
   sinCirculo?: boolean
+  /** (V114b, punto 8) Sin el «›» de la derecha, aunque sea una fila de menú (el menú de una parada: la flecha no sirve para nada). */
+  sinFlecha?: boolean
   tono?: TonoOpcion
   icono?: string | ReactNode
   titulo: ReactNode
@@ -194,7 +197,7 @@ export function OpcionTarjeta({
   const colorTitulo = marcada ? '#FFFDF8' : deshabilitada ? 'rgba(28,34,48,.4)' : peligro ? '#B83A3A' : '#1C2230'
   const lado = 44
   // El «›» es del menú (la fila hace algo o lleva a otra pantalla); en un selector la señal es el ✓.
-  const conFlecha = !deshabilitada && (flecha || !selector)
+  const conFlecha = !sinFlecha && !deshabilitada && (flecha || !selector)
   const estilo = {
     display: 'flex',
     alignItems: 'center',

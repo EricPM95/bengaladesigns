@@ -29,7 +29,7 @@ import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
  *   · Si la entrada es de otra persona y no hay documento para ti (te cubre la del dueño): no hay nada que ver ni que subir, así que el botón NO sale (`texto: null`).
  * Es la MISMA lectura de documentos que la tarjeta de RESERVAS (el hook de la V65 y el billete guardado en el móvil): 0 KB de red nuevos; solo al subir un archivo se pide la lectura de siempre.
  */
-export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, esFreeTour = false }: { /** (V108d) El Free Tour no lleva precio en «DATOS DE LA ENTRADA». */ esFreeTour?: boolean; route: Route | null; reservation: Reservation | null; target: ReservationTarget | null; cubiertaPorElDueno: boolean }): { texto: string | null; alPulsar: () => void; nodos: ReactNode; /** (V108d) «DATOS DE LA ENTRADA» (las cajitas y su lápiz), las mismas piezas que la tarjeta abierta de RESERVAS (null sin ningún dato). */ datos: ReactNode; /** (V108d) El bloque azul noche del código de RESERVAS para la tarjeta verde (null sin código). */ bloque: ReactNode; /** El primer código, para el icono blanco de arriba. */ abrirCodigo: (() => void) | null } {
+export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, esFreeTour = false, puntoDeEncuentro = null }: { /** (V114b, punto 9) Dónde es el punto de encuentro (Free Tour): una fila más de la lista, solo si el dato existe. */ puntoDeEncuentro?: string | null; /** (V108d) El Free Tour no lleva precio en «DATOS DE LA ENTRADA». */ esFreeTour?: boolean; route: Route | null; reservation: Reservation | null; target: ReservationTarget | null; cubiertaPorElDueno: boolean }): { texto: string | null; alPulsar: () => void; nodos: ReactNode; /** (V108d) «DATOS DE LA ENTRADA» (las cajitas y su lápiz), las mismas piezas que la tarjeta abierta de RESERVAS (null sin ningún dato). */ datos: ReactNode; /** (V108d) El bloque azul noche del código de RESERVAS para la tarjeta verde (null sin código). */ bloque: ReactNode; /** El primer código, para el icono blanco de arriba. */ abrirCodigo: (() => void) | null } {
   const billetes = useBilletesDeEntradas()
   const grupo = useEntradasDelGrupo()
   const mia = reservation ? (grupo.esInvitado ? grupo.mias.some((m) => m.id === reservation.id) : grupo.reservasDelDueno.some((m) => m.id === reservation.id)) : true
@@ -105,10 +105,10 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const personas = gente.length >= 2 ? gente.length : (billete?.personas ?? null)
   const compro = reservation && !mia ? (nombreDe(grupo.gente.find((p) => p.id === compradorId)) || grupo.nombreAdmin || 'El dueño') : null
   const acceso = reservation ? accesoDeLaEntrada(reservation.name, reservation.time) : null
-  const hayDatos = Boolean(precioLeido || localizador || personas || acceso)
+  const hayDatos = Boolean(precioLeido || localizador || personas || acceso || (esFreeTour && puntoDeEncuentro))
   const datos = reservation && hayDatos ? (
     <div className="relative" data-seccion-datos="entrada" data-datos-ficha>
-      <DatosDeLaEntrada datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, mia) : null} compro={compro} acceso={acceso} />
+      <DatosDeLaEntrada datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, mia) : null} compro={compro} acceso={acceso} puntoEncuentro={esFreeTour ? puntoDeEncuentro : null} />
     </div>
   ) : null
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.

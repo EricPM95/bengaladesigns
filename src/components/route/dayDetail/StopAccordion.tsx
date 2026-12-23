@@ -186,7 +186,7 @@ export function StopAccordion({ number, stop, onOpen, onOpenEntradas, menu, star
       caras={carasDeQuienVa.length > 0 ? <CarasPequenas gente={carasDeQuienVa} /> : null}
       tags={tags}
       barrio={stop.isFreeTour ? null : barrio}
-      edgeTab={<EntradaEdgeTab estado={botonEntrada} onOpenEntradas={botonEntrada?.estado === 'falta' && botonEntrada.cuantos === 0 && !stop.isFreeTour ? () => setHojaEntrada(true) : (onOpenEntradas ?? onOpen)} />}
+      edgeTab={<EntradaEdgeTab estado={botonEntrada} onOpenEntradas={botonEntrada?.estado === 'falta' && botonEntrada.cuantos === 0 ? () => setHojaEntrada(true) : (onOpenEntradas ?? onOpen)} />}
       conBotonEntrada={botonEntrada != null}
       photoUrl={stop.photoUrl}
       // (Tanda 6f: sin foto —ni propia ni de su barrio— la tarjeta va sin recuadro de foto, nunca con el recuadro vacío.)

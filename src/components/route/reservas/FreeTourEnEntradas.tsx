@@ -73,7 +73,7 @@ export function FreeTourEnEntradas({ tour, info, ciudad }: { tour: FreeTourEnFic
   }, [fotoDeLaApi, tour.foto_de, ciudad])
 
   const { enEsteViaje, reserva, delDueno, target } = useFreeTourDeEsteViaje(tour, ciudad)!
-  const verEntrada = useVerEntrada({ esFreeTour: true, route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
+  const verEntrada = useVerEntrada({ esFreeTour: true, puntoDeEncuentro: tour.punto_de_encuentro ?? null, route: enEsteViaje, reservation: reserva, target: reserva ? target : null, cubiertaPorElDueno: Boolean(delDueno) })
 
   if (reserva && enEsteViaje) {
     return (

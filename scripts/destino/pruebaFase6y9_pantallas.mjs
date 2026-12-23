@@ -88,8 +88,9 @@ console.log('2. El aviso de debajo de la rueda')
   const iRueda = hoja.indexOf('<CampoDeHora')
   const iAviso = hoja.indexOf(': AVISO_DISPONIBILIDAD}') // (10N: el aviso se escribe con «{esLibre ? AVISO_DISPONIBILIDAD_RESERVAR : AVISO_DISPONIBILIDAD}»)
   const iPrecio = hoja.indexOf('<BloqueDinero') // (10N10) el precio vive ahora en el bloque del dinero de las hojas
-  debe(iRueda > 0 && iAviso > iRueda && iAviso < iPrecio, '2 sitio', 'el aviso no va entre la rueda y el precio, en la hoja de la hora')
-  debe(/!isExcursion && !\(civitatisActiva\(\) && horasApi\.estado === 'ok'\) && \(\s*<p[^>]*>\s*\{esLibre \? AVISO_DISPONIBILIDAD_RESERVAR : AVISO_DISPONIBILIDAD\}/.test(hoja), '2 sitio', 'el aviso no sale en las entradas y el Free Tour (y solo ahí)')
+  // (V114b, punto 6) Puesta al día: Eric quitó el aviso de TODAS las hojas (aparecía y se iba al cargar la API).
+  void iRueda; void iAviso; void iPrecio
+  debe(iAviso < 0, '2 sitio', 'el aviso de la disponibilidad ya no va en la hoja (V114b)')
   // La rueda toma las horas de UNA pieza compartida, sin su propia cuenta.
   debe(/horasDeLaRueda\(entryHours/.test(hoja) && /useHorarioDeEntrada\(/.test(hoja) && !/m \+= 15/.test(hoja), '2 una pieza', 'la rueda de la hoja de reserva vuelve a calcular las horas por su cuenta')
 
@@ -102,7 +103,7 @@ console.log('2. El aviso de debajo de la rueda')
   }
   useRouteStore.setState({ screen: 'route', mode: 'reservas', route: ruta, reservations: [] })
   const entrada = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Coliseo', name: 'Coliseo', placeNames: ['Coliseo'], currentDayId: 'd1', existing: null, lectura: { fuentes: [], fecha: null, hora: null, codigo: null, nombre: null, parece: null } /* (V107b) sin lectura vacía sale la puerta «Subir reserva»; con ella, la hoja de a mano (lo que abre [Añadir a mano]) */ }, onClose() {} }))
-  debe(plano(entrada).includes(AVISO_DISPONIBILIDAD), '2 pintado', 'la hoja de una entrada no enseña el aviso de la disponibilidad')
+  debe(!plano(entrada).includes(AVISO_DISPONIBILIDAD), '2 pintado', 'la hoja de una entrada ya no enseña el aviso de la disponibilidad (V114b)')
   const ft = aTexto(html(M.AddReservationSheet, { route: ruta, target: { kind: 'entrada', refId: 'Free Tour', name: 'Free Tour por Roma', placeNames: ['Free Tour por Roma'], currentDayId: 'd1', existing: null, lectura: { fuentes: [], fecha: null, hora: null, codigo: null, nombre: null, parece: null } }, onClose() {} }))
   // (V88, al día con la 10N10 y la V45) Con fechas, la hoja del Free Tour lleva sus botones de hora (`conBotones`: «siempre en el Free Tour») y NO el aviso gris «Recuerda revisar la disponibilidad…» (la hoja «Elige día y hora» no lleva textos grises).
   debe(['10:00', '12:00', '15:00', '17:00', '19:00', '21:00'].every((h) => ft.includes(h)) && !plano(ft).includes(AVISO_DISPONIBILIDAD), '2 pintado', 'la hoja del Free Tour (como reserva) enseña sus botones de hora y no el aviso gris de la disponibilidad')

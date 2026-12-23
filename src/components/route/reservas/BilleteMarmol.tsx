@@ -33,7 +33,8 @@ const HUECO = (donde: string) => `radial-gradient(circle at ${donde}, transparen
  */
 const FILO = 'rgba(181,138,46,.5)'
 export const CONTORNO_DEL_BILLETE: CSSProperties = {
-  filter: `drop-shadow(.5px 0 0 ${FILO}) drop-shadow(-.5px 0 0 ${FILO}) drop-shadow(0 .5px 0 ${FILO}) drop-shadow(0 -.5px 0 ${FILO}) drop-shadow(0 10px 12px rgba(28,34,48,.12))`,
+  borderRadius: 26,
+  boxShadow: `0 0 0 .5px ${FILO}, 0 10px 12px -4px rgba(28,34,48,.12)`,
 }
 
 /** La máscara de una pieza del billete: cada hueco es una capa y todas se cruzan (`intersect`): lo que no es hueco se queda. */
@@ -92,7 +93,9 @@ export function BilleteMarmol({
   const fondo: CSSProperties = { background: 'linear-gradient(100deg,#FFFFFF 40%,#FFF9EC)', ...estilo }
   const huecosArriba = [...(sinTalon ? [] : [`${ANCHO_TALON}px 0`]), ...(abajo ? ['0 100%', '100% 100%'] : [])]
   return (
-    <div data-billete-marmol={datos ?? '1'} {...atributos} className="relative" style={CONTORNO_DEL_BILLETE}>
+    <div data-billete-marmol={datos ?? '1'} {...atributos} className="relative">
+      {/* (V114b, punto 4) Sin `filter` sobre el billete: en el iPhone dejaba un bloque de fondo beige con esquinas en pico detrás. El filo y la sombra van en una capa de atrás, transparente por dentro (`box-shadow` solo pinta fuera de su caja), así por los mordiscos y las esquinas se ve la página y nada más. */}
+      <div aria-hidden="true" data-billete-contorno className="pointer-events-none absolute inset-0" style={CONTORNO_DEL_BILLETE} />
       <div data-billete-arriba className="relative flex" style={{ minHeight: 120, ...fondo, borderRadius: abajo ? '26px 26px 0 0' : 26, ...mascara(huecosArriba) }}>
         {!sinTalon && <TalonDelBillete iso={iso} dayNumber={dayNumber} esquinaAbajo={!abajo} datos={datos} />}
         <div className="min-w-0 flex-1 py-3.5 pl-4" style={{ paddingRight: paddingDerecha }}>

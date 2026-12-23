@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { BORDE_DE_CAMPO_ABIERTO, CirculoGuardar, PanelEnLinea } from './PanelEnLinea'
 import { createPortal } from 'react-dom'
 import { Icono } from './Icono'
 import { TiradorDeHoja } from './TiradorDeHoja'
@@ -8,38 +9,8 @@ import { RuedaDeHora } from './RuedaDeHora'
 import { TimeListWheel } from './TimeListWheel'
 import { FONDO_DE_HOJA } from './fondoDeHoja'
 
-/**
- * ELEGIR UNA HORA, SIEMPRE IGUAL EN TODA LA APP (Tanda 10S6, apartado 2; regla en `docs/REGLAS_DE_LA_APP.md`).
- *
- * `HojaDeHora` es la hoja que sube desde abajo, en su propia capa, con la rueda (como la del iPhone). Arriba a la derecha: una papelera para quitar la hora y un ✓ para guardarla.
- * El ✓ guarda SIEMPRE la hora que se ve en la rueda, se haya movido o no (10S9: con el vuelo justo a las 08:30, el ✓ sin mover la rueda guarda 08:30; V55: también con la casilla vacía y la hora gris de ejemplo, 08:30: al abrir la rueda esa hora
- * ya es la que se ve, y si Eric pulsa ✓ sin moverla, se guarda). La hora gris de ejemplo solo NO se guarda si nunca se abrió la rueda: abrir la hoja es abrir la rueda, así que no hay forma de confirmarla sin verla.
- * Tocar fuera, deslizar hacia abajo o Escape cierran SIN guardar (solo la papelera y el ✓ cambian la hora).
- *   - `valor`: «HH:MM» o null (vacía). `onElegir(h)` recibe la hora, o null si se quita; la hoja se cierra sola después (`onCerrar`).
- *   - `items`: si se pasa, la rueda es de una sola columna con esas horas (las de verdad de cada sitio ese día); si no, la de dos columnas (horas y minutos, de 5 en 5).
- *   - `inicial`: la hora con la que se abre la rueda si `valor` está vacío.
- *
- * `CampoDeHora` es la casilla que la abre: la hora puesta, o, vacía, `ejemplo` en gris (sin raya) y el reloj a la derecha. Lo usan todas las hojas (vuelo, entradas, Free Tour, excursiones…).
- */
-export function HojaDeHora({
-  titulo,
-  valor,
-  items,
-  inicial = '08:30',
-  etiqueta,
-  quitable = true,
-  onElegir,
-  onCerrar,
-}: {
-  titulo: string
-  valor: string | null
-  items?: string[]
-  inicial?: string
-  etiqueta?: string
-  quitable?: boolean
-  onElegir: (hora: string | null) => void
-  onCerrar: () => void
-}) {
+/** La cuenta de elegir una hora, común a la hoja de abajo (`HojaDeHora`) y a la rueda dentro de la hoja (`RuedaDeHoraEnLinea`, V114b). */
+export function useEleccionDeHora({ valor, items, inicial = '08:30', onElegir, onCerrar }: { valor: string | null; items?: string[]; inicial?: string; onElegir: (hora: string | null) => void; onCerrar: () => void }) {
   const valida = valor && /^\d{1,2}:\d{2}$/.test(valor) ? (valor.length === 4 ? `0${valor}` : valor) : null
   const aMin = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5))
   const deMin = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
@@ -75,12 +46,48 @@ export function HojaDeHora({
     onElegir(null)
     onCerrar()
   }
-  // (V50) Sin la X: se cierra tocando fuera o deslizando hacia abajo (desde el asa y el título, no desde la rueda), SIN guardar. Solo la papelera y el ✓ cambian la hora.
   const cerrarSinGuardar = () => {
     if (cierre.current) return
     cierre.current = true
     onCerrar()
   }
+  return { elegida, elegir, guardar, quitar, cerrarSinGuardar }
+}
+
+/**
+ * ELEGIR UNA HORA, SIEMPRE IGUAL EN TODA LA APP (Tanda 10S6, apartado 2; regla en `docs/REGLAS_DE_LA_APP.md`).
+ *
+ * `HojaDeHora` es la hoja que sube desde abajo, en su propia capa, con la rueda (como la del iPhone). Arriba a la derecha: una papelera para quitar la hora y un ✓ para guardarla.
+ * El ✓ guarda SIEMPRE la hora que se ve en la rueda, se haya movido o no (10S9: con el vuelo justo a las 08:30, el ✓ sin mover la rueda guarda 08:30; V55: también con la casilla vacía y la hora gris de ejemplo, 08:30: al abrir la rueda esa hora
+ * ya es la que se ve, y si Eric pulsa ✓ sin moverla, se guarda). La hora gris de ejemplo solo NO se guarda si nunca se abrió la rueda: abrir la hoja es abrir la rueda, así que no hay forma de confirmarla sin verla.
+ * Tocar fuera, deslizar hacia abajo o Escape cierran SIN guardar (solo la papelera y el ✓ cambian la hora).
+ *   - `valor`: «HH:MM» o null (vacía). `onElegir(h)` recibe la hora, o null si se quita; la hoja se cierra sola después (`onCerrar`).
+ *   - `items`: si se pasa, la rueda es de una sola columna con esas horas (las de verdad de cada sitio ese día); si no, la de dos columnas (horas y minutos, de 5 en 5).
+ *   - `inicial`: la hora con la que se abre la rueda si `valor` está vacío.
+ *
+ * `CampoDeHora` es la casilla que la abre: la hora puesta, o, vacía, `ejemplo` en gris (sin raya) y el reloj a la derecha. Lo usan todas las hojas (vuelo, entradas, Free Tour, excursiones…).
+ */
+export function HojaDeHora({
+  titulo,
+  valor,
+  items,
+  inicial = '08:30',
+  etiqueta,
+  quitable = true,
+  onElegir,
+  onCerrar,
+}: {
+  titulo: string
+  valor: string | null
+  items?: string[]
+  inicial?: string
+  etiqueta?: string
+  quitable?: boolean
+  onElegir: (hora: string | null) => void
+  onCerrar: () => void
+}) {
+  const { elegida, elegir, guardar, quitar, cerrarSinGuardar } = useEleccionDeHora({ valor, items, inicial, onElegir, onCerrar })
+  // (V50) Sin la X: se cierra tocando fuera o deslizando hacia abajo, SIN guardar. Solo la papelera y el ✓ cambian la hora.
   const inicioDeslizar = useRef<number | null>(null)
   const guardarRef = useRef(cerrarSinGuardar)
   guardarRef.current = cerrarSinGuardar
@@ -135,7 +142,35 @@ export function HojaDeHora({
   )
 }
 
-/** La casilla que abre la hoja de la hora. Con hora, la hora; vacía, el ejemplo en gris (sin raya) y el reloj a la derecha. */
+/**
+ * (V114b, punto 1) La rueda de la hora DENTRO de la misma hoja, justo debajo del campo, con el círculo azul noche y el ✓ dorado abajo a la derecha (y la papelera si se puede quitar la hora).
+ * Guarda y cierra con el ✓; tocar el campo otra vez o Escape la cierran sin guardar. Mismos atributos de prueba que la hoja de abajo.
+ */
+export function RuedaDeHoraEnLinea({ titulo, valor, items, inicial = '08:30', etiqueta, quitable = true, onElegir, onCerrar }: { titulo: string; valor: string | null; items?: string[]; inicial?: string; etiqueta?: string; quitable?: boolean; onElegir: (hora: string | null) => void; onCerrar: () => void }) {
+  const { elegida, elegir, guardar, quitar, cerrarSinGuardar } = useEleccionDeHora({ valor, items, inicial, onElegir, onCerrar })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        cerrarSinGuardar()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <div className="relative mt-2 rounded-[22px] bg-white p-2 shadow-[0_6px_22px_-10px_rgba(28,34,48,.28)]" data-hoja-de-hora data-hoja-de-hora-en-linea role="group" aria-label={titulo}>
+      <div data-hoja-de-hora-rueda>{items && items.length > 0 ? <TimeListWheel items={items} value={elegida} onChange={elegir} label={etiqueta ?? titulo} /> : <RuedaDeHora value={elegida} onChange={elegir} label={etiqueta ?? titulo} />}</div>
+      <div className="absolute bottom-3 right-3 flex items-center gap-2">
+        {quitable && <PapeleraRoja enLinea sinHoja onClick={quitar} etiqueta="Quitar la hora" datos="hora" atributos={{ 'data-hoja-de-hora-quitar': '1' }} />}
+        <CirculoGuardar onClick={() => guardar(true)} etiqueta="Guardar la hora" datos={{ 'data-hoja-de-hora-guardar': '' }} />
+      </div>
+    </div>
+  )
+}
+
+/** La casilla de la hora: con hora, la hora; vacía, el ejemplo en gris y el reloj a la derecha. Al tocarla, la rueda se despliega dentro de la misma hoja (V114b). */
 export function CampoDeHora({
   valor,
   onChange,
@@ -149,7 +184,7 @@ export function CampoDeHora({
 }: {
   valor: string | null | undefined
   onChange: (hora: string | null) => void
-  /** El título de la hoja y el nombre accesible de la casilla («Hora de entrada»). */
+  /** El título de la rueda y el nombre accesible de la casilla («Hora de entrada»). */
   titulo: string
   /** La etiqueta pequeña de encima de la casilla. Sin ella, no se pinta (la pone quien la usa). */
   etiqueta?: ReactNode
@@ -160,18 +195,22 @@ export function CampoDeHora({
   datos?: string
 }) {
   const [abierta, setAbierta] = useState(false)
+  const ancla = useRef<HTMLButtonElement>(null)
   const hay = Boolean(valor && /^\d{1,2}:\d{2}$/.test(valor))
   const texto = hay ? (valor as string).padStart(5, '0') : ejemplo
   return (
     <>
       <button
+        ref={ancla}
         type="button"
         aria-label={titulo}
         aria-haspopup="dialog"
-        onClick={() => setAbierta(true)}
+        aria-expanded={abierta}
+        onClick={() => setAbierta((a) => !a)}
         data-campo-de-hora={datos ?? ''}
         data-vacia={hay ? '0' : '1'}
         className={className ?? 'flex h-[60px] w-full items-center justify-between rounded-[16px] campo-marmol px-3.5 text-left'}
+        style={abierta ? BORDE_DE_CAMPO_ABIERTO : undefined}
       >
         <span className="flex min-w-0 flex-col gap-px">
           {etiqueta && <span className="text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>{etiqueta}</span>}
@@ -181,7 +220,11 @@ export function CampoDeHora({
         </span>
         <Icono nombre="reloj" size={18} style={{ color: 'rgba(28,34,48,.45)' }} />
       </button>
-      {abierta && <HojaDeHora titulo={titulo} valor={hay ? (valor as string) : null} items={items} inicial={ejemplo} quitable={quitable} onElegir={onChange} onCerrar={() => setAbierta(false)} />}
+      {abierta && (
+        <PanelEnLinea ancla={ancla}>
+          <RuedaDeHoraEnLinea titulo={titulo} valor={hay ? (valor as string) : null} items={items} inicial={ejemplo} quitable={quitable} onElegir={onChange} onCerrar={() => setAbierta(false)} />
+        </PanelEnLinea>
+      )}
     </>
   )
 }

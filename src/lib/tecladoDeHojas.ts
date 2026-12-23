@@ -69,6 +69,39 @@ export function instalarTecladoDeHojas(): void {
     p.prepend(caja)
   }
 
+  /** (V114b) Lo que estaba deslizándose en la hoja (y cuánto) cuando se tocó el campo: Safari al sacar el teclado cambia el alto y la hoja volvía arriba. */
+  const deslizado = new Map<HTMLElement, number>()
+  const zonasQueSeDeslizan = (): HTMLElement[] => {
+    const p = paneles()[0]
+    if (!p) return []
+    return [p, ...Array.from(p.querySelectorAll<HTMLElement>('*'))].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2)
+  }
+  const recordarDesliz = () => {
+    deslizado.clear()
+    for (const z of zonasQueSeDeslizan()) deslizado.set(z, z.scrollTop)
+  }
+  const restaurarDesliz = () => {
+    for (const [z, y] of deslizado) if (y > 0 && z.isConnected && Math.abs(z.scrollTop - y) > 3) z.scrollTop = y
+  }
+  /** El alto que tapa la barra flotante de Safari (anterior / siguiente / ✓) sobre el teclado: no cuenta en la vista visible. */
+  const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  const BARRA_DE_SAFARI = esIOS ? 50 : 0
+  const llevarElCampoALaVista = () => {
+    const a = document.activeElement as HTMLElement | null
+    if (!a || !abierto || !campoDeTexto(a)) return
+    const p = paneles()[0]
+    if (!p) return
+    const zona = zonasQueSeDeslizan().filter((z) => z.contains(a)).pop()
+    if (!zona) return
+    const suelo = vv.offsetTop + vv.height - BARRA_DE_SAFARI - 12
+    const techo = Math.max(p.getBoundingClientRect().top, vv.offsetTop) + 64
+    const r = a.getBoundingClientRect()
+    if (r.bottom > suelo) zona.scrollBy({ top: r.bottom - suelo, behavior: 'smooth' })
+    else if (r.top < techo) zona.scrollBy({ top: r.top - techo, behavior: 'smooth' })
+  }
+  // Al empezar a deslizar con el dedo ya no se devuelve nada: manda la persona.
+  document.addEventListener('touchstart', () => deslizado.clear(), { passive: true, capture: true })
+
   const cerrar = () => {
     if (!abierto) return
     abierto = false
@@ -113,7 +146,7 @@ export function instalarTecladoDeHojas(): void {
     abierto = true
     raiz.setAttribute('data-teclado', '1')
     raiz.style.setProperty('--vv-top', `${arriba}px`)
-    raiz.style.setProperty('--vv-bottom', `${abajo}px`)
+    raiz.style.setProperty('--vv-bottom', `${abajo + BARRA_DE_SAFARI}px`)
     const tope = Math.floor(vv.height * 0.92)
     for (const p of paneles()) {
       if (!altos.has(p)) altos.set(p, p.offsetHeight)
@@ -122,11 +155,21 @@ export function instalarTecladoDeHojas(): void {
     }
     // Solo al sacar el teclado o cambiar su alto: deslizar la hoja no puede pelear con el dedo.
     cabecera()
-    const a = document.activeElement
-    if (!desdeScroll && a && typeof (a as HTMLElement).scrollIntoView === 'function') window.requestAnimationFrame(() => (a as HTMLElement).scrollIntoView({ block: 'nearest' }))
+    // (V114b, punto 2) La hoja no salta: se devuelve cada zona que se desliza al sitio donde estaba al tocar el campo, y el campo se lleva a la vista solo si quedaría tapado.
+    if (!desdeScroll) {
+      window.requestAnimationFrame(() => {
+        restaurarDesliz()
+        llevarElCampoALaVista()
+      })
+      window.setTimeout(() => {
+        restaurarDesliz()
+        llevarElCampoALaVista()
+      }, 250)
+    }
   }
 
   document.addEventListener('focusin', () => {
+    if (!abierto) recordarDesliz()
     if (!abierto) recordar()
     medir()
   })

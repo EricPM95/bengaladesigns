@@ -10,9 +10,8 @@
 import { useState } from 'react'
 import { entranceTargetFor } from '../../../lib/bookings'
 import { useDestinationExcursions } from '../../../lib/destinationExcursions'
-import { admitePorFuera, fraseDeLaMismaEntrada, minutosPorFuera, lugaresConLaMismaEntrada } from '../../../lib/entradasPorFuera'
+import { admitePorFuera, fraseDeLaMismaEntrada, lugaresConLaMismaEntrada } from '../../../lib/entradasPorFuera'
 import { marcarSoloPorFuera } from '../../../lib/marcarPorFuera'
-import { formatDuration } from '../../../lib/format'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { HojaOpciones, OpcionTarjeta, ICONOS_OPCION } from '../../ui/HojaOpciones'
@@ -39,9 +38,7 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar }: { sto
   const objetivo = entranceTargetFor(stop.name, info.entradas)
   const otros = lugaresConLaMismaEntrada(route, stop.name, info.entradas).filter((lugar) => !info.porFuera.soloDentro.includes(lugar))
   const puedePorFuera = puedeEditar && admitePorFuera([stop.name], info.porFuera.soloDentro, stop.isFreeTour)
-  const minutos = minutosPorFuera(stop.name)
-  const corto = (stop.category ? `${stop.category} · ` : '') + formatDuration(stop.durationMinutes)
-  const ponerPorFuera = (tambien: boolean) => {
+    const ponerPorFuera = (tambien: boolean) => {
     onCerrar()
     marcarSoloPorFuera(tambien ? [stop.name, ...otros] : [stop.name], objetivo.name)
   }
@@ -88,12 +85,10 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar }: { sto
 
   return (
     <HojaOpciones etiqueta="Tu entrada" titulo={stop.name} onCerrar={onCerrar} datos="tu-entrada-de-la-parada" foto={stop.photoUrl || null}>
-      <span className="px-1 text-[12.5px] text-text/55" data-tu-entrada-sub>
-        {corto}
-      </span>
-      <OpcionTarjeta icono={ICONOS_OPCION.ficha} titulo="Reservar entrada" linea="Elige tu día y tu hora" flecha datos="reservar-entrada" onClick={() => { onCerrar(); onReservar() }} />
-      <OpcionTarjeta icono={<Icono nombre="reloj" size={20} />} titulo="Ya la tengo" linea="Pon el día y la hora" flecha datos="ya-la-tengo" onClick={() => { useRouteStore.getState().ponerYaLaTengo(objetivo.name, true); setPaso('dia') }} />
-      {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera" linea={`Sin entrada: lo ves al pasar, unos ${minutos} min`} flecha datos="solo-por-fuera" onClick={() => (otros.length > 0 ? setPaso('tambien') : ponerPorFuera(false))} />}
+      {/* (V114b, punto 5) Solo los títulos y su icono: nada de categoría, tiempo, precio ni extras. */}
+      <OpcionTarjeta icono={ICONOS_OPCION.ficha} titulo="Reservar entrada"  datos="reservar-entrada" onClick={() => { onCerrar(); onReservar() }} />
+      <OpcionTarjeta icono={<Icono nombre="reloj" size={20} />} titulo="Ya la tengo"  datos="ya-la-tengo" onClick={() => { useRouteStore.getState().ponerYaLaTengo(objetivo.name, true); setPaso('dia') }} />
+      {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera"  datos="solo-por-fuera" onClick={() => (otros.length > 0 ? setPaso('tambien') : ponerPorFuera(false))} />}
     </HojaOpciones>
   )
 }

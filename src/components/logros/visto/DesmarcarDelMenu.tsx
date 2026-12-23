@@ -23,7 +23,7 @@ function Opcion({ dayId, stop, onHecho }: { dayId: string; stop: Stop; onHecho: 
       tono="gris"
       icono={ICONOS_OPCION.circulo}
       titulo="Desmarcar visto"
-      linea="Quita el visto de esta parada"
+      sinFlecha
       atributos={{ 'data-visto': 'desmarcar-menu' }}
       onClick={() => {
         setStopVisto(dayId, stop.id, false)

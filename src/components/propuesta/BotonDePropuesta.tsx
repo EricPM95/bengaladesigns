@@ -86,7 +86,9 @@ export function useHuecoAlFinal(minimo = 40): number {
   usePestanaPresentes()
   // (V5) La cámara de viaje va ahora en TODAS las pantallas, encima del botón de los logros: el hueco cuenta los dos botones (52 + 12 de aire cada uno) y, si está, el lápiz.
   void logrosActivos
-  return Math.max(minimo, suelo + altoDeLaPestana() + AIRE_BAJO_LOS_BOTONES)
+  // (V114b, punto 3) YA NO se deja un hueco vacío del alto de la pestaña: el scroll acaba justo donde acaba lo último, con su margen normal (Eric lo veía en la pestaña Entradas y en más sitios). La pestaña, pegada al borde derecho, solo puede rozar el borde de la última tarjeta.
+  void suelo
+  return minimo
 }
 
 /**
@@ -94,6 +96,7 @@ export function useHuecoAlFinal(minimo = 40): number {
  * (V109a §3) Se mide lo que de verdad hace falta: el borde de arriba de la pestaña contra el borde de abajo de la lista que se desliza (que acaba donde empieza el menú). Antes se contaba el alto del menú de más
  * y la lista se podía deslizar hasta dejar un trozo grande vacío. Si la pestaña no llega a tapar nada, sin hueco.
  */
+const SIN_HUECO_AL_FINAL = true
 export function EspacioParaElLapiz() {
   const { visible: lapiz } = useLapizVisible()
   const reorganizar = useBotonReorganizarVisible()
@@ -122,6 +125,7 @@ export function EspacioParaElLapiz() {
     return () => window.removeEventListener('resize', medir)
   }, [suelo, alto, hay])
   // (10S5) También con SOLO el botón de los logros: ninguna pantalla deja contenido debajo de los botones flotantes (regla de los botones flotantes).
-  if (!hay) return null
+  // (V114b, punto 3) Sin hueco vacío al final de DÍAS y RESERVAS: el scroll acaba donde acaba lo último.
+  if (!hay || SIN_HUECO_AL_FINAL) return null
   return <div ref={ref} aria-hidden="true" data-espacio-lapiz style={{ height: medido ?? Math.max(visible ? 150 : 96, suelo + alto + AIRE_BAJO_LOS_BOTONES), flex: 'none' }} />
 }

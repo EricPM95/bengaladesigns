@@ -10,6 +10,7 @@ import { enlaceDeCompraDeEntrada, textoDelBotonDeEntrada } from '../../../lib/en
 import type { SinEntrada } from '../../../lib/destinationExcursions'
 import { notaDeLlegadaSinHora } from '../../../lib/notaDeLlegada'
 import { useRouteStore } from '../../../store/useRouteStore'
+import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { AddReservationSheet } from './AddReservationSheet'
 import { useVerEntrada } from './useVerEntrada'
 import { EntradaDeLaFicha } from './EntradaDeLaFicha'
@@ -54,11 +55,12 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
   const route = useRouteStore((state) => state.route)
   const found = useRouteStop(stop.id)
   const data = useStopEntradas(stop)
+  const infoDestino = useDestinationExcursions(route?.destination)
   const [sheet, setSheet] = useState(false)
   // (V103g) Una entrada abierta cada vez: así en la pantalla hay un solo botón dorado.
   const [abierta, setAbierta] = useState<string | null>(null)
   // (V69, apartado 6) [Ver entrada]: abre el código (a pantalla completa, o el bloque que se desliza con varias personas); sin documento, «+ Subir tu entrada» (la hoja de la V64). Nunca un botón que no hace nada.
-  const verEntrada = useVerEntrada({ route, esFreeTour: Boolean(stop.isFreeTour), reservation: data?.reservation ?? null, target: data?.target ?? null, cubiertaPorElDueno: data?.cubiertaPorElDueno ?? false })
+  const verEntrada = useVerEntrada({ route, esFreeTour: Boolean(stop.isFreeTour), puntoDeEncuentro: found?.stop.freeTourMeetingPoint ?? infoDestino.freeTourEnFicha?.punto_de_encuentro ?? null, reservation: data?.reservation ?? null, target: data?.target ?? null, cubiertaPorElDueno: data?.cubiertaPorElDueno ?? false })
   // Tanda 10N §8: la entrada del dueño vista por quien quiere ir con él: [Reservar la mía a la misma hora] (compra con su día y su hora) o [Ya la tengo].
   const [igualModo, setIgualModo] = useState<'comprar' | 'tengo' | null>(null)
   // La hora recomendada (API de consulta, solo encendida): se pide el calendario de los días del viaje al abrir la pestaña (sin la caché: las plazas, al día). Con la entrada ya reservada, no sale.
@@ -136,7 +138,8 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
             siempre={verEntrada.nodos}
           >
             {(() => {
-              const nota = stop.isFreeTour || reservation.placeNames[0] === stop.name ? notaDeLlegadaSinHora(found?.stop.arrivalNote, found?.stop.arrivalMinutes) : null
+              // (V114b, punto 9) En el Free Tour fuera «Llega unos 15 minutos antes a…»: «Acceso · Hora exacta · llega 15 min antes» ya lo dice y el DÓNDE va como fila «Punto de encuentro».
+              const nota = !stop.isFreeTour && reservation.placeNames[0] === stop.name ? notaDeLlegadaSinHora(found?.stop.arrivalNote, found?.stop.arrivalMinutes) : null
               return nota ? <p className="relative text-[12.5px] leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>{nota}</p> : null
             })()}
             {/* Lo que el viajero apuntó (punto de encuentro, n.º de reserva): sin repetir la hora. */}
