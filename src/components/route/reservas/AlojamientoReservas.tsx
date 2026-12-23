@@ -1,5 +1,5 @@
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
+import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, resumenDeFilas, type FilaFina } from './FilasDeDatos'
 import { MasDatosPlegable } from './BilletesEnGrupo'
 import { CarasDeLaReserva } from './ReservaEnGrupo'
 import { numerosDeHabitacion, precioDeMiParte, quienesDeLaReserva, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
@@ -325,7 +325,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
                 const hayFilas = filas.some(Boolean)
                 if (!hayFilas) return null
                 const lista = <ListaFinaDeDatos datos="aloj" filas={filas} />
-                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen="Dirección, nº de reserva…">{lista}</MasDatosPlegable> : lista}</div>
+                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen={resumenDeFilas(filas)}>{lista}</MasDatosPlegable> : lista}</div>
               })()}
               {/* (V113v) «EN ESTE ALOJAMIENTO» con las caras (también quien no usa Jutrip); en el bloque de otra persona, solo las caras. */}
               {hayGrupo && quienes.length > 0 && (

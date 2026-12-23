@@ -59,7 +59,9 @@ export interface BorradorExtra {
   /** Hora de llegada, opcional (en «otra», el «Hasta las…»). */
   llegada: string
   localizador: string
-  /** Solo tren. */
+  /** (V116b) Número del tren, autobús o barco. */
+  numero: string
+  /** Tren y autobús. */
   coche: string
   asiento: string
   /** (V114d, «Más datos») Solo «otra»: un campo libre de notas. */
@@ -67,7 +69,7 @@ export interface BorradorExtra {
 }
 
 export function borradorVacio(tipo: TipoExtra): BorradorExtra {
-  return { tipo, compania: '', origen: '', destino: '', nombre: '', lugar: '', dateIso: '', dayNumber: '', hora: '', llegada: '', localizador: '', coche: '', asiento: '', notas: '' }
+  return { tipo, compania: '', origen: '', destino: '', nombre: '', lugar: '', dateIso: '', dayNumber: '', hora: '', llegada: '', localizador: '', numero: '', coche: '', asiento: '', notas: '' }
 }
 
 const HORA = /^\d{1,2}:\d{2}$/
@@ -121,8 +123,9 @@ export function construirReservaExtra(b: BorradorExtra, dinero: { id: string; pr
     compania: esOtra ? null : tonto(b.compania),
     origen: esOtra ? null : tonto(b.origen),
     destinoDeViaje: esOtra ? null : tonto(b.destino),
-    coche: b.tipo === 'tren' ? tonto(b.coche) : null,
-    asiento: b.tipo === 'tren' ? tonto(b.asiento) : null,
+    numero: esOtra ? null : tonto(b.numero ?? ''),
+    coche: b.tipo === 'tren' || b.tipo === 'bus' ? tonto(b.coche) : null,
+    asiento: esOtra ? null : tonto(b.asiento),
     lugar: esOtra ? tonto(b.lugar) : null,
     notas: esOtra ? tonto(b.notas ?? '') : null,
     ...(dinero.paraQuien ? { paraQuien: dinero.paraQuien, pagadoPor: dinero.pagadoPor ?? null } : {}),
@@ -143,6 +146,7 @@ export function borradorDeLaReserva(r: ReservaExtra): BorradorExtra {
     hora: r.time ?? '',
     llegada: r.returnTime ?? '',
     localizador: r.locator ?? '',
+    numero: r.numero ?? '',
     coche: r.coche ?? '',
     asiento: r.asiento ?? '',
     notas: r.notas ?? '',

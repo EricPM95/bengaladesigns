@@ -336,7 +336,19 @@ export function HojaReservaCoche({
             <button type="button" onClick={guardar} disabled={!puede} data-reserva-coche-guardar className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
               Guardar coche
             </button>
-            <AyudaDeGuardar falta={!puede} />
+            <AyudaDeGuardar
+              falta={!puede}
+              faltan={() =>
+                [
+                  !c.fechaRecogida && '[data-reserva-coche-fecha="fechaRecogida"]',
+                  !horaValida(c.horaRecogida) && '[data-reserva-coche-hora="horaRecogida"]',
+                  !c.lugarRecogida.trim() && '[data-reserva-coche-campo="lugarRecogida"]',
+                  !c.fechaDevolucion && '[data-reserva-coche-fecha="fechaDevolucion"]',
+                  !horaValida(c.horaDevolucion) && '[data-reserva-coche-hora="horaDevolucion"]',
+                  !c.lugarDevolucion.trim() && '[data-reserva-coche-campo="lugarDevolucion"]',
+                ].filter((x): x is string => Boolean(x))
+              }
+            />
           </>
         }
       >

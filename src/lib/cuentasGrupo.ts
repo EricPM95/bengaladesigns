@@ -35,6 +35,8 @@ export interface PagoMarcado {
   acreedorId: string
   centimos: number
   marcadoPor: string
+  /** (V116b) Cuándo se marcó (ISO). */
+  fecha?: string
 }
 
 export interface PersonaCuenta {

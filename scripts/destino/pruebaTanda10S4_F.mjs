@@ -64,7 +64,7 @@ for (const version of ['completa', 'gratis']) {
   const barra = html.match(/<div class="relative flex h-2 overflow-hidden[\s\S]*?<\/div>/)?.[0] ?? ''
   debe((barra.match(/<span /g) ?? []).length === 3, `1 ${version}`, `la barra no tiene 3 segmentos (${(barra.match(/<span /g) ?? []).length})`)
   void items
-  debe(/Transporte y alojamiento/.test(texto), `1 ${version}`, 'abajo no sale el bloque «Transporte y alojamiento»')
+  debe(/Transporte/.test(texto) && /data-blk="alojamiento"/.test(html), `1 ${version}`, '(V116b) abajo, el bloque «Transporte» y el de Alojamiento aparte')
 }
 
 console.log('6. «Reorganizar este día», solo con pase')

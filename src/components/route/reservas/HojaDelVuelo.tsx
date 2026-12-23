@@ -289,18 +289,40 @@ export function HojaDelVuelo({
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
   const campo = 'h-12 w-full rounded-[14px] campo-marmol px-3.5 text-[15px] text-text outline-none focus:border-text/50'
+  /** (V116b) Dónde está lo que falta, para marcarlo al tocar [Guardar] apagado (nunca una frase de una hora concreta encima del botón). */
+  const ladoQueFalta = faltaPunto ?? faltaHora ?? (['ida', 'vuelta'] as const).find((k) => puesto(k) && campoSinRellenar(k)) ?? lado
+  const loQueFalta = (): string[] => {
+    const k = ladoQueFalta
+    const x = borrador[k]
+    const c = con[k]
+    const vacio = (t: string | null | undefined): boolean => !(t ?? '').trim()
+    const salida: string[] = []
+    const si = (cond: unknown, selector: string) => cond && salida.push(selector)
+    si(!x.hora, '[data-mi-vuelo-campo-hora]')
+    si(lados[k].puntoObligatorio && lados[k].puntos.length > 1 && !x.punto, '[data-mi-vuelo-punto-lista]')
+    if (lados[k].extras && escalas) {
+      const de = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-compania="principal"]' : `[data-escala="${i}"] [data-vuelo-compania]`)
+      const num = (i: number | 'principal') => (i === 'principal' ? '[data-vuelo-codigo="principal"]' : `[data-escala="${i}"] [data-vuelo-codigo]`)
+      si(vacio(x.compania), de('principal'))
+      si(vacio(x.codigo), num('principal'))
+      if (!c.con) {
+        si(vacio(x.otroPunto), '[data-mi-vuelo-otro-punto]')
+        si(!x.otraHora, '[data-mi-vuelo-otra-hora]')
+      } else {
+        c.otros.forEach((e, i) => {
+          si(vacio(e.compania), de(i))
+          si(vacio(e.codigo), num(i))
+          si(!e.salida, `[data-escala="${i}"] [data-escala-salida]`)
+          si(!e.llegada, `[data-escala="${i}"] [data-escala-llegada]`)
+        })
+        si(vacio(c.ciudad) && vacio(k === 'ida' ? c.otros[c.otros.length - 1]?.a : ''), '[data-escala-ciudad]')
+        si(!c.horaEscala, '[data-mi-vuelo-otra-hora]')
+      }
+    }
+    return salida
+  }
   const pie = (
     <>
-      {faltaPunto && (
-        <p className="mb-2 text-center text-[12.5px] text-text/60" data-vuelo-falta-punto>
-          Elige primero {lados[faltaPunto].etiquetaPunto === 'Aeropuerto' ? 'el aeropuerto' : lados[faltaPunto].etiquetaPunto === 'Puerto' ? 'el puerto' : 'la estación'} {faltaPunto === 'ida' ? 'de la ida' : 'de la vuelta'}
-        </p>
-      )}
-      {!faltaPunto && faltaHora && (
-        <p className="mb-2 text-center text-[12.5px] text-text/60" data-vuelo-falta-hora>
-          Elige la hora {lados[faltaHora].llega ? 'de llegada' : 'de salida'} {faltaHora === 'ida' ? 'de la ida' : 'de la vuelta'}
-        </p>
-      )}
       <button
         type="button"
         onClick={guardar}
@@ -311,7 +333,7 @@ export function HojaDelVuelo({
       >
         {textoGuardar}
       </button>
-      <AyudaDeGuardar falta={!puedeGuardar && !faltaPunto && !faltaHora} />
+      <AyudaDeGuardar falta={!puedeGuardar} faltan={loQueFalta} alTocar={() => setLado(ladoQueFalta)} />
       {onQuitar && (
         // (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre.
         <ConHojaDeEliminar que="tu vuelo" datos="vuelo-hoja" onEliminar={onQuitar}>

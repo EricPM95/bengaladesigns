@@ -499,6 +499,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conBotones, diaAgotado, horasBotones])
   const listo = ready && !diaAgotado
+  /** (V116b) Lo que falta, para marcarlo al tocar [Guardar] apagado. */
+  const loQueFaltaEnLaHoja = (): string[] => [!resolvedDay || diaAgotado ? '[data-dias-filas], [data-campo-dia]' : '', !validTime && !isExcursion ? '[data-hora-de-la-hoja], [data-campo-hora]' : ''].filter(Boolean)
   const filtrando = horasDelDia != null && horasDelDia.horas.length > 0 && modoReservar
   const wheelItems = useMemo(() => {
     const horaDePartida = horaLeida ?? existing?.time ?? igual?.reserva.time ?? null
@@ -1203,7 +1205,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     </button>
                     )}
                     {/* (V111c, Design R) Mientras falte algo marcado con *, la frase de ayuda debajo del botón. */}
-                    {!comprando && <AyudaDeGuardar falta={!listo} />}
+                    {!comprando && <AyudaDeGuardar falta={!listo} faltan={loQueFaltaEnLaHoja} />}
                     {comprando && (
                       <button type="button" disabled={!listo || planPending} data-ya-la-tengo-guardarla onClick={() => save()} className="mt-3 w-full py-2 text-center text-[14px] font-semibold text-text underline underline-offset-2 disabled:opacity-40">
                         Ya la tengo · Guardarla
@@ -1318,12 +1320,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
             <div className="mt-5">
               {read && tab !== 'manual' && <p className="font-mono text-[10.5px] font-medium uppercase tracking-[.14em] text-text-muted">Lo hemos leído así</p>}
               {hasDates ? (
-                <div className="mt-2 block">
+                <div className="mt-2 block" data-campo-dia>
                   <span className="text-[12px] font-medium text-text-soft">Día<Asterisco /></span>
                   <DateField value={fields.dateIso} onChange={(iso) => set({ dateIso: iso })} title="Día de tu reserva" min={tripDates?.min} max={tripDates?.max} format={dateLabel} />
                 </div>
               ) : (
-                <label className="mt-2 block">
+                <label className="mt-2 block" data-campo-dia>
                   <span className="text-[12px] font-medium text-text-soft">Día del viaje<Asterisco /></span>
                   <select value={fields.dayNumber} onChange={(event) => set({ dayNumber: event.target.value })} className={inputClass}>
                     {!currentDay && <option value="">Elige el día</option>}
@@ -1346,7 +1348,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </p>
               )}
               <div className="mt-3 flex gap-2">
-                <div className="flex-1">
+                <div className="flex-1" data-campo-hora>
                   <span className="text-[12px] font-medium text-text-soft">{isExcursion ? 'Hora de recogida' : 'Hora de entrada'}{isExcursion ? <Opcional /> : <Asterisco />}</span>
                   <TimeField
                     value={fields.time}
@@ -1385,6 +1387,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
             <button type="button" disabled={!listo || planPending} onClick={() => save()} className="h-[54px] w-full rounded-2xl text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40" style={{ ...BOTON_ORO, border: 'none' }}>
               {resolvedDay ? `Guardar y ponerla en ${elDia(route, resolvedDay.dayNumber)}` : 'Guardar y ponerla en su día'}
             </button>
+            <AyudaDeGuardar falta={!listo} faltan={loQueFaltaEnLaHoja} />
           </div>
         )}
       </div>

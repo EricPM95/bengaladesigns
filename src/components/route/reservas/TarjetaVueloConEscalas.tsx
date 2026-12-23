@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { ListaFinaDeDatos, textoAnadir } from './FilasDeDatos'
+import { CajasGrandes, ListaFinaDeDatos, cajasDelBilleteGrandes, textoAnadir } from './FilasDeDatos'
+import { etiquetaDeTerminal } from '../../../lib/etiquetaDeTerminal'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import type { LegState } from '../../../lib/reservasLegs'
@@ -161,8 +162,11 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
   }
   const pedir = v.principal ? onAnadirTarjeta : () => !leyendo && archivo.current?.click()
   // Lo privado del billete (terminal, asiento, localizador…): la compañía y el número ya van arriba y la duración de un tramo suelto no se calcula (no se sabe la hora de la ciudad de la escala).
+  // (V116b) Los tres datos grandes de cada vuelo; la lista no los repite.
+  const tres = cajasDelBilleteGrandes(leg.mode, { terminal: v.principal ? etiquetaDeTerminal(billete?.terminal) : null, numero: v.codigo, coche: v.principal ? billete?.coche : null, puerto: v.de_, asiento: v.principal ? billete?.asiento : null })
+  const arriba = new Set(tres.map((c) => c.clave).concat(leg.mode === 'ferry' ? ['estacion'] : []))
   const cajas = v.principal
-    ? cajasDelBillete(leg, billete, null).filter((c) => c.clave !== 'compania' && c.clave !== 'numero' && (billete?.terminal || billete?.asiento || billete?.coche || billete?.localizador))
+    ? cajasDelBillete(leg, billete, null).filter((c) => c.clave !== 'compania' && !arriba.has(c.clave))
     : suyo?.localizador ? [{ clave: 'localizador', rotulo: 'LOCALIZADOR', valor: suyo.localizador.toUpperCase(), d: 'M3 7h18v10H3zM9 7v10M13 10h4M13 14h3' }] : []
   const horas = [v.salida, v.llegada].map((h) => h ?? '--:--').join(' – ')
   const titulo = [ciudadSola(v.de_), ciudadSola(v.a)].filter(Boolean).join(' → ')
@@ -184,7 +188,8 @@ function CajaDelVuelo({ route, leg, v, ultimo, onAnadirTarjeta, onEscribir }: { 
           {horas}
         </span>
       </div>
-      {/* (V113p) La lista fina (nunca cajas ni filas con «—»). */}
+      {/* (V116b) Los tres datos grandes, siempre; debajo, la lista fina con lo demás que haya. */}
+      <CajasGrandes cajas={tres} datos={clave ?? 'principal'} />
       <ListaFinaDeDatos filas={cajas.map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d }))} datos={clave ?? 'principal'} />
       {v.principal && aviso && <LineaNaranjaDeDocumento texto={aviso} onCorrecta={() => quitarAvisoDeDocumento(tripId, leg.kind)} clave={claveDocumentoDeMedio(leg.mode)} onSubir={onAnadirTarjeta} onEscribir={onEscribir} />}
       {codigo ? (

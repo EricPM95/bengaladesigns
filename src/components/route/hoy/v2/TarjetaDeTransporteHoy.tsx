@@ -19,7 +19,7 @@ import { BOTON_ORO } from '../../../ui/botonesOro'
 import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeReserva, type ClaveDocumento } from '../../reservas/BotonesDeReserva'
 import { FilaQueDespliega, LINEA_PUNTOS } from '../../reservas/BilleteMarmol'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
-import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina, type TipoDeDocumento } from '../../reservas/FilasDeDatos'
+import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, type CajaGrande, type FilaFina, type TipoDeDocumento } from '../../reservas/FilasDeDatos'
 import { iconoDeMedio } from '../../reservas/BloqueReservas'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
 import { BloqueDeConsejos } from './ConsejosDelDia'
@@ -93,7 +93,7 @@ export function FilaDeBilleteHoy({ reserva, titulo, sub, sencilla = false }: { r
  * Abierta: «+ Añade tu billete» (entradas: «tu entrada»; lo demás: «tu reserva») con el QR a la derecha (candado sin pase); si el documento ya está, «Ver tu billete» con el QR dorado. Sin franja blanca: va dentro de la tarjeta.
  * Sin consultas a Supabase (todo sale de lo guardado).
  */
-export function FilaDatosDeTuReserva({ datos, texto, clave, hay, tipoQr = 'qr', onAbrir, onAnadir, onEscribir, tipoDoc, detalle, filas }: { /** (V113p) Qué documento es (para «✓ Tu billete · …» con él subido) y lo que dice la fila cerrada. */ tipoDoc?: TipoDeDocumento; detalle?: string | null; /** (V113p) La lista fina de lo que haya (el precio, el último); la misma que en RESERVAS. */ filas?: FilaFina[]; datos: string; /** «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */ texto: string; clave: ClaveDocumento; hay: boolean; tipoQr?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir: () => void; onEscribir?: () => void }) {
+export function FilaDatosDeTuReserva({ datos, texto, clave, hay, tipoQr = 'qr', onAbrir, onAnadir, onEscribir, tipoDoc, detalle, filas, cajas }: { /** (V116b) Los tres datos grandes del billete (tren, autobús, ferry), siempre. */ cajas?: CajaGrande[]; /** (V113p) Qué documento es (para «✓ Tu billete · …» con él subido) y lo que dice la fila cerrada. */ tipoDoc?: TipoDeDocumento; detalle?: string | null; /** (V113p) La lista fina de lo que haya (el precio, el último); la misma que en RESERVAS. */ filas?: FilaFina[]; datos: string; /** «Añade tu billete» / «Añade tu reserva» / «Añade tu entrada». */ texto: string; clave: ClaveDocumento; hay: boolean; tipoQr?: 'qr' | 'reserva'; onAbrir?: () => void; onAnadir: () => void; onEscribir?: () => void }) {
   const [abierta, setAbierta] = useState(false)
   return (
     <div data-datos-de-tu-reserva={datos} data-datos-estado={abierta ? 'abierta' : 'cerrada'} className="-mx-1.5">
@@ -103,6 +103,7 @@ export function FilaDatosDeTuReserva({ datos, texto, clave, hay, tipoQr = 'qr', 
       </FilaQueDespliega>
       {abierta && (
         <div data-datos-abiertos={datos} className="flex flex-col gap-2 px-1.5 pb-1 pt-1">
+          {cajas && <CajasGrandes cajas={cajas} datos={datos} />}
           {filas && filas.length > 0 && <ListaFinaDeDatos filas={filas} datos={datos} />}
           {hay ? (
             <div className="flex h-[50px] items-center justify-between rounded-[15px] pl-4 pr-1" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.45)' }}>
@@ -173,11 +174,9 @@ export function TarjetaDeExcursionConTransporte({ route, day, excursion, unidas,
 /** (V113p) La lista fina de una reserva suelta, como en RESERVAS: compañía, estación o puerto, asiento, nº de reserva y el precio el último. Solo lo que haya. */
 function filasDeUnaExtra(r: ReservaExtra, localizadorDelBillete: string | null): FilaFina[] {
   const loc = (r.locator ?? localizadorDelBillete ?? '').trim()
-  const asiento = [r.coche ? `Coche ${r.coche.replace(/^coche\s*/i, '')}` : '', r.asiento ? `Asiento ${r.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(' · ')
   return ([
     r.compania ? { clave: 'compania', rotulo: r.kind === 'ferry' ? 'Naviera' : 'Compañía', valor: r.compania, d: D_FILAS.compania } : null,
-    r.kind !== 'otra' && r.origen ? { clave: 'estacion', rotulo: r.kind === 'ferry' ? 'Puerto' : 'Estación', valor: r.origen, d: D_FILAS.estacion } : null,
-    asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
+    r.kind !== 'otra' && r.kind !== 'ferry' && r.origen ? { clave: 'estacion', rotulo: 'Estación', valor: r.origen, d: D_FILAS.estacion } : null,
     loc ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: loc.toUpperCase(), d: D_FILAS.localizador } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
 }
@@ -206,6 +205,7 @@ function FilaDeDatosDeUnaExtra({ reserva, onEditar }: { reserva: ReservaExtra; o
         tipoDoc={esOtra ? 'otra' : reserva.kind === 'bus' ? 'bus' : reserva.kind === 'ferry' ? 'ferry' : 'tren'}
         detalle={[reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null}
         filas={filasDeUnaExtra(reserva, billete?.localizador ?? null)}
+        cajas={esOtra ? undefined : cajasDelBilleteGrandes(reserva.kind, { numero: reserva.numero, coche: reserva.coche, puerto: reserva.origen, asiento: reserva.asiento })}
       />
       {ampliado && hay && billete?.codigo && <CodigoPantallaCompleta codigo={billete.codigo} titulo={reserva.name} cuando={`${reserva.dateIso ? fechaCorta(reserva.dateIso) : ''} · ${reserva.time}`.replace(/^ · /, '')} pie={trayectoDeLaReservaExtra(reserva)} onClose={() => setAmpliado(false)} />}
     </>

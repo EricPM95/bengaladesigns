@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
+import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, resumenDeFilas, type FilaFina } from './FilasDeDatos'
 import { MasDatosPlegable } from './BilletesEnGrupo'
 import { CarasDeLaReserva } from './ReservaEnGrupo'
 import { claveDeCoche, precioDeMiParte, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
@@ -117,7 +117,7 @@ export function TarjetaDeCoche({
             ]
             if (!filas.some(Boolean)) return null
             const lista = <ListaFinaDeDatos datos="coche" filas={filas} />
-            return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen="Lugar, nº de reserva…">{lista}</MasDatosPlegable> : lista}</div>
+            return <div data-coche-tu-reserva data-rejilla-datos="coche">{hayGrupo ? <MasDatosPlegable resumen={resumenDeFilas(filas)}>{lista}</MasDatosPlegable> : lista}</div>
           })()}
           {hayGrupo && quienes.length > 0 && <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE COCHE' : null} datos="coche" />}
           {!hayReserva && (

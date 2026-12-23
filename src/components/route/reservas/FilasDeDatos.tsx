@@ -3,8 +3,8 @@ import { ChapitaDelGrupo } from './BilletesEnGrupo'
 
 /**
  * (V113p; Design «El billete, con su tarjeta de embarque» E y F) LO QUE SE VE AL ABRIR «Datos del…» en TODAS las reservas (vuelo, tren, autobús, ferry, otra, entrada, excursión, alojamiento, coche), en RESERVAS y en DÍAS.
- * Siempre en este orden y SOLO con lo que haya (nunca una fila o caja con «—»):
- *   1. `CajasGrandes`: hasta tres cajas con el dato en grande. SOLO con el documento subido (pase).
+ * Siempre en este orden y, en las listas, SOLO con lo que haya:
+ *   1. `CajasGrandes`: hasta tres datos en grande. (V116b, Eric) En los billetes de vuelo, tren, autobús y ferry salen SIEMPRE los tres (`cajasDelBilleteGrandes`), también sin pase y sin documento; el que falta lleva «—».
  *   2. `ListaFinaDeDatos`: la lista fina con su icono. Lo básico, luego los «Más datos» que haya, y el PRECIO el último. Los consejos nuestros del sitio («Acceso · Hora exacta») son una fila más.
  *   3. El botón «+ Añade tu …» con el QR a la derecha (`BotonAnadirDocumento estilo="fila"`), mientras falte el documento.
  * Una pieza nueva de reservas usa estas; nunca otra caja ni otra lista.
@@ -99,14 +99,29 @@ export interface CajaGrande {
   valor: string
 }
 
-/** Hasta tres cajas grandes (14C · ASIENTO, 17:25 · EMBARQUE, T3 · TERMINAL). Solo con el documento subido; nunca una con «—». */
+/** (V116b) Los TRES datos grandes de todo billete, siempre en este orden: avión TERMINAL · VUELO · ASIENTO; tren COCHE · TREN · ASIENTO; autobús COCHE · AUTOBÚS · ASIENTO; ferry PUERTO · BARCO · ASIENTO. El que no se sabe, con «—». */
+export function cajasDelBilleteGrandes(modo: string, d: { terminal?: string | null; numero?: string | null; coche?: string | null; puerto?: string | null; asiento?: string | null }): CajaGrande[] {
+  const o = (t: string | null | undefined, sin?: RegExp) => (t ?? '').trim().replace(sin ?? /^$/, '') || '—'
+  const primera: CajaGrande =
+    modo === 'avion' ? { clave: 'terminal', rotulo: 'TERMINAL', valor: o(d.terminal) } : modo === 'ferry' ? { clave: 'puerto', rotulo: 'PUERTO', valor: o(d.puerto) } : { clave: 'coche', rotulo: 'COCHE', valor: o(d.coche, /^coche\s*/i) }
+  const rotulo = modo === 'avion' ? 'VUELO' : modo === 'tren' ? 'TREN' : modo === 'bus' ? 'AUTOBÚS' : 'BARCO'
+  return [primera, { clave: 'numero', rotulo, valor: o(d.numero).toUpperCase() }, { clave: 'asiento', rotulo: 'ASIENTO', valor: o(d.asiento, /^asiento\s*/i) }]
+}
+
+/** (V116b) Lo que dice «Más datos» cerrado: los nombres de lo que de verdad hay dentro («Localizador, equipaje…»). */
+export function resumenDeFilas(filas: (FilaFina | null | false | undefined)[]): string {
+  const nombres = filas.filter((f): f is FilaFina => Boolean(f) && Boolean((f as FilaFina).valor?.trim())).map((f, i) => (i === 0 ? f.rotulo : f.rotulo.charAt(0).toLowerCase() + f.rotulo.slice(1)))
+  return nombres.slice(0, 2).join(', ') + (nombres.length > 2 ? '…' : '')
+}
+
+/** Hasta tres datos en grande, centrados y separados por una raya fina (Design «El billete abierto»). */
 export function CajasGrandes({ cajas, datos }: { cajas: (CajaGrande | null | false | undefined)[]; datos?: string }) {
   const lista = cajas.filter((c): c is CajaGrande => Boolean(c) && Boolean((c as CajaGrande).valor?.trim())).slice(0, 3)
   if (lista.length === 0) return null
   return (
     <div className="grid gap-2 py-1" style={{ gridTemplateColumns: `repeat(${lista.length}, minmax(0, 1fr))` }} data-cajas-grandes={datos}>
       {lista.map((c) => (
-        <span key={c.clave} data-caja-grande={c.clave} className="flex min-w-0 flex-col items-center gap-1 rounded-[16px] px-1.5 py-2.5 text-center" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.3)' }}>
+        <span key={c.clave} data-caja-grande={c.clave} className="flex min-w-0 flex-col items-center gap-1 px-1.5 py-1.5 text-center" style={{ borderLeft: c === lista[0] ? undefined : '1px solid rgba(181,138,46,.35)' }}>
           <span className="max-w-full [overflow-wrap:anywhere]" style={{ font: "400 28px/1.05 'Instrument Serif',serif", color: '#1C2230' }}>
             {c.valor}
           </span>

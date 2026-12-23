@@ -87,7 +87,7 @@ export interface FilaDeEntradaDeOtro {
 }
 
 /**
- * (V113x, A) «LOS DE CADA UNO» de una entrada (o excursión) con un QR por persona: los demás (nunca tú), con ✓ si ya tienen la suya o «Falta su entrada» y «+ Añadir la de Leo». Toda la fila con ✓ abre su QR en grande.
+ * (V113x, A) «LOS DE CADA UNO» de una entrada (o excursión) con un QR por persona: los demás (nunca tú), con ✓ si ya tienen la suya o «+ Añadir la de Leo» (V116b: sin texto gris). Toda la fila con ✓ abre su QR en grande.
  * Debajo, en gris, «Cambiar mi entrada» (solo si ya tengo la mía). Mismo aspecto que «Los de cada uno» del billete (V113t).
  */
 export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnadir, onCambiarMia }: { filas: FilaDeEntradaDeOtro[]; palabra: 'entrada' | 'reserva'; datos: string; onAbrir: (personaId: string) => void; onAnadir: () => void; onCambiarMia?: () => void }) {
@@ -108,7 +108,6 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
               <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
                 {pila}
               </span>
-              {!f.tiene && <span style={{ font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Falta su {palabra}</span>}
             </span>
             {f.tiene ? (
               <button type="button" onClick={() => onAbrir(f.persona.id)} className="flex flex-none items-center border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`${palabra === 'entrada' ? 'Entrada' : 'Reserva'} de ${pila}`}>

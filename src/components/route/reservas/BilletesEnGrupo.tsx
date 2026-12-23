@@ -15,7 +15,7 @@ import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
  * (V113t; Design «Reservas en grupo · todos con la app» A a N, X e Y; capturas 03 y 04) LO QUE LLEVA UN BILLETE EN GRUPO por dentro:
  *   · `ChapitaDelGrupo` («3 de 4», solo con más de una persona en ESE tramo);
  *   · `MasDatosPlegable` (con 2 o más personas la lista fina va plegada en «Más datos · Localizador, equipaje…» para que se vea enseguida «Los de cada uno»);
- *   · `LosDeCadaUno` (los demás, nunca tú: ✓ y asiento, o «Falta su billete» y «+ Añadir el de Marta»; la línea naranja si el nombre del billete no cuadra) y «Cambiar mi billete» en gris;
+ *   · `LosDeCadaUno` (los demás, nunca tú: ✓ y asiento, o «+ Añadir el de Marta» (V116b: sin texto gris); la línea naranja si el nombre del billete no cuadra) y «Cambiar mi billete» en gris;
  *   · `HojaCambiarMiBillete` (H) y `HojaAnadirElDe` (subir o escribir el billete de otra persona);
  *   · `BloquesDeOtrosVuelos` (el vuelo de quien va en otro: su propio bloque «VUELO DE ANA», sin franja azul ni «no vas en este vuelo»).
  * Todo el viaje ve todos los billetes; lo personal (asiento, QR, localizador) manda su dueño. Escribir los datos es gratis; subir el documento es del pase.
@@ -49,8 +49,12 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
   const [abierto, setAbierto] = useState(false)
   return (
     <div data-mas-datos-grupo={abierto ? 'abierto' : 'cerrado'}>
-      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 border-none bg-transparent py-2.5 text-left" data-mas-datos-fila>
-        <span style={{ font: "500 14.5px 'Geist'", color: '#6F6A60' }}>Más datos</span>
+      {/* (V116b, Design «El billete abierto» 8.2) Un bloque aparte: raya fina encima y debajo de la fila. */}
+      <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto} className="flex w-full items-center gap-2.5 bg-transparent py-3 text-left" style={{ borderWidth: '1px 0', borderStyle: 'solid', borderColor: 'rgba(181,138,46,.4)' }} data-mas-datos-fila>
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B58A2E" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="flex-none">
+          <path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01" />
+        </svg>
+        <span className="flex-none" style={{ font: "600 14.5px 'Geist'", color: '#1C2230' }}>Más datos</span>
         <span className="min-w-0 flex-1 truncate text-right" style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.5)' }}>
           {resumen}
         </span>
@@ -93,7 +97,7 @@ function LineaNaranjaDeNombre({ fila, onEsCorrecto, onCambiar }: { fila: FilaDeL
   )
 }
 
-/** «LOS DE CADA UNO»: los demás del tramo (nunca tú). Con ✓ y asiento, o «Falta su billete» y «+ Añadir el de Marta». */
+/** «LOS DE CADA UNO»: los demás del tramo (nunca tú). Con ✓ y asiento, o «+ Añadir el de Marta» (V116b: sin texto gris). */
 export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCambiarMio, hayMio }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onCambiarMio: () => void; hayMio: boolean }) {
   if (!grupo.hayGrupo && grupo.losDemas.length === 0) return null
   return (
@@ -114,7 +118,6 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onCam
                     <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
                       {pila}
                     </span>
-                    {!f.tiene && <span style={{ font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Falta su billete</span>}
                   </span>
                   {f.tiene ? (
                     <button type="button" onClick={() => onCambiarDe(f.persona.id)} className="flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>

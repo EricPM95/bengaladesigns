@@ -67,6 +67,8 @@ export interface Reservation {
   compania?: string | null
   origen?: string | null
   destinoDeViaje?: string | null
+  /** (V116b) Número del tren, autobús o barco (el segundo dato grande del billete). */
+  numero?: string | null
   coche?: string | null
   asiento?: string | null
   lugar?: string | null

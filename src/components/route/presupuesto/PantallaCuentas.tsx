@@ -17,35 +17,34 @@ const MONO = "'Geist Mono',monospace"
 const ojo = { font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' as const }
 
 /**
- * LA TARJETA «CUENTAS DEL GRUPO» del presupuesto (Tanda 10N2, `Piezas/Cuentas Grupo` 01): las caras del grupo y, debajo, la primera deuda pendiente («Ana le debe 15 € a Eric») o «Estáis en paz».
- * Solo en un viaje compartido; con la migración 0040 sin aplicar sigue saliendo (las cuentas se calculan igual), sin poder marcar pagos.
+ * LA TARJETA «¿Quién debe a quién?» del presupuesto (V116b, Design «Presupuesto» C2): SIEMPRE una sola línea con LO MÍO («Te deben 80 €», «Debes 20 € a Ana» o «Estáis en paz») y la flecha; nunca una lista
+ * (la lista completa está dentro). Solo en un viaje compartido y con gastos comunes.
  */
 export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
   const c = useCuentasDelGrupo()
-  // (Tanda 10N10 §5b) «¿Quién debe a quién?» en las dos pestañas comunes (conjunta y del grupo), nunca en «Mi cuenta», y solo cuando hay gastos comunes.
+  const gv = useGastosDelViaje()
   if (!c.compartido || !c.cuentas.hayGastos) return null
-  const primera = c.cuentas.pendientes[0]
-  const texto = !c.cuentas.hayGastos ? 'Todavía no hay gastos del grupo' : primera ? `${c.nombreDe(primera.deudorId)} le debe ${c.texto(primera.centimos)} a ${c.nombreDe(primera.acreedorId)}` : 'Estáis en paz'
   const paz = c.cuentas.enPaz
+  const yo = c.cuentas.personas.find((p) => p.id === gv.yoId)
+  const saldo = paz ? 0 : (yo?.saldo ?? 0)
+  const mios = c.cuentas.pendientes.filter((x) => x.deudorId === gv.yoId)
+  const texto = paz ? 'Estáis en paz' : saldo > 0 ? `Te deben ${c.texto(saldo)}` : saldo < 0 ? `Debes ${c.texto(-saldo)}${mios.length === 1 ? ` a ${c.nombreDe(mios[0].acreedorId)}` : ''}` : 'Estás en paz'
+  const tono = saldo < 0 ? { fondo: 'oklch(0.95 0.03 15)', color: 'oklch(0.47 0.17 15)' } : { fondo: 'oklch(0.95 0.035 150)', color: 'oklch(0.42 0.1 150)' }
   return (
     <button
       type="button"
       onClick={onAbrir}
       data-tarjeta-cuentas
       data-en-paz={paz ? '1' : '0'}
-      className="flex w-full flex-none items-center gap-3 rounded-[20px] px-3.5 py-3 text-left text-text"
-      style={{ background: paz ? 'oklch(0.96 0.035 150)' : '#FFFDF8', border: `1px solid ${paz ? 'oklch(0.8 0.08 150)' : 'rgba(181,138,46,.55)'}`, boxShadow: '0 1px 2px rgba(28,34,48,.05)' }}
+      className="flex w-full flex-none items-center gap-3 rounded-[18px] bg-[#FFFDF8] px-3.5 py-3 text-left text-text"
+      style={{ border: '1.5px solid rgba(181,138,46,.6)', boxShadow: '0 1px 2px rgba(28,34,48,.05)' }}
     >
-      <span className="flex flex-none items-center" style={{ paddingLeft: 6 }}>
-        {c.personas.slice(0, 4).map((p, i) => (
-          <span key={p.id} style={{ marginLeft: i === 0 ? 0 : -10 }}>
-            <CaraDePersona persona={p} tam={32} tono={0} borde={paz ? 'oklch(0.96 0.035 150)' : '#FFFDF8'} />
-          </span>
-        ))}
+      <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full text-[19px] font-bold leading-none" style={{ background: tono.fondo, color: tono.color }}>
+        {saldo > 0 ? '+' : saldo < 0 ? '−' : <Icono nombre="hecho" size={17} grosor={2.6} />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-semibold leading-[1.2]">¿Quién debe a quién?</span>
-        <span data-cuentas-resumen className="truncate text-[12.5px]" style={{ color: paz ? 'oklch(0.36 0.09 150)' : 'rgba(28,34,48,.62)' }}>
+        <span className="text-[11.5px] font-semibold text-text/50">¿Quién debe a quién?</span>
+        <span data-cuentas-resumen className="truncate text-[15.5px] font-bold leading-[1.2]" style={{ color: tono.color }}>
           {texto}
         </span>
       </span>
@@ -57,9 +56,13 @@ export function TarjetaCuentas({ onAbrir }: { onAbrir: () => void }) {
 }
 
 const dinero = (centimos: number, texto: (centimos: number) => string) => texto(centimos)
-const conSigno = (centimos: number, texto: (centimos: number) => string) => (centimos > 0 ? `+${dinero(centimos, texto)}` : centimos < 0 ? `−${dinero(-centimos, texto)}` : `${dinero(0, texto)} ✓`)
+const conSigno = (centimos: number, texto: (centimos: number) => string) => (centimos > 0 ? `+${dinero(centimos, texto)}` : centimos < 0 ? `−${dinero(-centimos, texto)}` : dinero(0, texto))
+
+const diaDePago = (iso: string): string => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
 
 /**
+ * (V116b, Design «Presupuesto» D, E y F) Sin estar en paz: total y «a cada uno», cada persona con lo que ha pagado y su saldo, «Para quedar en paz» y «Pagos hechos». En paz: la tarjeta verde «Estáis en paz» y los pagos hechos; la lista de saldos se esconde (vuelve con un gasto nuevo).
+ *
  * LA PANTALLA «CUENTAS DEL GRUPO» (Tanda 10N2, `Piezas/Cuentas Grupo` 04, 05 y 06): el total, cada persona con lo que ha pagado, lo que le toca y su saldo (verde con «+», rojo con «−», «0 € ✓»), y «Para quedar en paz»,
  * lo mínimo de pagos para dejar a todos a cero, cada uno con [Ya está pagado]. Lo marcado queda en verde con «✓ Pagado» (y se puede deshacer). Lo ve todo el grupo; marca quien paga, quien cobra, el administrador y
  * quien puede editar. En directo (la lee `GastosCompartidosHost`).
@@ -74,6 +77,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
   const [enCurso, setEnCurso] = useState<string | null>(null)
   const [cambiando, setCambiando] = useState<string | null>(null)
   const { cuentas, moneda } = c
+  const enPaz = cuentas.enPaz && cuentas.hayGastos
   // (Tanda 10N3) Lo que entra solo desde RESERVAS (alojamiento y coche) y quién puede cambiar su «¿Para quién es?»: el administrador.
   const adminId = c.personas.find((x) => x.esAdmin)?.id ?? null
   const soyAdmin = Boolean(adminId) && gv.yoId === adminId
@@ -99,27 +103,50 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
 
   return createPortal(
     <div className="map-cover-overlay fixed inset-0 z-[85] flex flex-col bg-marmol" role="dialog" aria-modal="true" aria-labelledby="titulo-cuentas" data-pantalla-cuentas data-flotantes>
-      <div className="flex flex-none flex-col gap-2 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
+      <div className="flex flex-none items-center gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] md:px-8">
         <button type="button" onClick={onCerrar} aria-label="Atrás" className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#FFFDF8] text-text shadow-[0_1px_2px_rgba(28,34,48,.08)]">
           <Icono nombre="atras" size={18} />
         </button>
-        <span id="titulo-cuentas" style={{ font: "400 30px/1 'Instrument Serif',serif" }}>
-          ¿Quién debe a quién?
-        </span>
-        <span className="text-text/55" style={{ font: "500 11px/1.35 'Geist Mono',monospace", letterSpacing: '.06em', textTransform: 'uppercase' }}>
-          {quienes} {quienes === 1 ? 'persona' : 'personas'}
-          {cuentas.aPartesIguales ? ' · a partes iguales' : ''}
+        <span className="flex min-w-0 flex-col gap-1">
+          <span id="titulo-cuentas" style={{ font: "400 27px/1 'Instrument Serif',serif" }}>
+            ¿Quién debe a quién?
+          </span>
+          <span style={{ ...ojo, color: '#8A6420' }}>
+            {quienes} {quienes === 1 ? 'persona' : 'personas'}
+            {cuentas.aPartesIguales ? ' · a partes iguales' : ''}
+          </span>
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-8 pt-2 md:px-8" style={{ paddingBottom: huecoAlFinal }}>
         <div className="mx-auto flex w-full max-w-lg flex-col gap-2.5">
-          <div data-cuentas-total className="flex flex-none items-center justify-between gap-3 rounded-[16px] bg-[#1C2230] px-4 py-3 text-[#FFFDF8]">
-            <span className="text-[14px] font-semibold">
-              Total del grupo <span style={{ color: '#E9C77A' }}>{dinero(cuentas.total, c.texto)}</span>
-            </span>
-            {cuentas.porPersona !== null && <span className="text-[12.5px] text-[#FFFDF8]/80">{dinero(cuentas.porPersona, c.texto)} por persona</span>}
-          </div>
+          {!enPaz && (
+            <div data-cuentas-total className="flex flex-none items-stretch justify-between gap-3 rounded-[20px] bg-[#1C2230] px-4 py-3.5 text-[#FFFDF8]">
+              <span className="flex flex-col gap-1.5">
+                <span className="text-[#FFFDF8]/60" style={ojo}>Total del grupo</span>
+                <span style={{ font: "400 30px/1 'Instrument Serif',serif" }}>{dinero(cuentas.total, c.texto)}</span>
+              </span>
+              {cuentas.porPersona !== null && (
+                <span className="flex flex-col items-end gap-1.5 pl-4" style={{ borderLeft: '1px solid rgba(233,199,122,.35)' }}>
+                  <span className="text-[#FFFDF8]/60" style={ojo}>A cada uno</span>
+                  <span style={{ font: "400 30px/1 'Instrument Serif',serif", color: '#E9C77A' }}>{dinero(cuentas.porPersona, c.texto)}</span>
+                </span>
+              )}
+            </div>
+          )}
+
+          {enPaz && (
+            <div data-en-paz className="flex flex-none flex-col items-center gap-3 rounded-[22px] px-4 py-6" style={{ background: 'linear-gradient(180deg,oklch(0.97 0.03 150),oklch(0.94 0.04 150))', border: '1px solid oklch(0.82 0.07 150)' }}>
+              <span className="flex h-14 w-14 items-center justify-center rounded-full text-white" style={{ background: 'oklch(0.5 0.12 150)', boxShadow: '0 10px 20px -8px oklch(0.4 0.12 150 / .6)' }}>
+                <Icono nombre="hecho" size={26} grosor={2.4} />
+              </span>
+              <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>Estáis en paz</span>
+              <span data-cuentas-total className="text-[12.5px] text-text/65">
+                Total del grupo {dinero(cuentas.total, c.texto)}
+                {cuentas.porPersona !== null ? ` · ${dinero(cuentas.porPersona, c.texto)} cada uno` : ''}
+              </span>
+            </div>
+          )}
 
           {c.aproximado && <span data-cuentas-aproximado className="px-1 text-[11.5px] leading-[1.4] text-text/55">Las cuentas se llevan en euros; aquí las ves en {c.monedaVista} con el cambio del día (≈).</span>}
           {c.sinCambio.length > 0 && (<div data-cuentas-sin-cambio role="status" className="flex flex-none flex-col gap-1 rounded-[14px] border border-text/[.12] bg-[#FFFDF8] px-3.5 py-3"><span className="text-[13px] font-semibold text-text">Fuera de las cuentas, sin cambio a tu moneda</span>{c.sinCambio.map((x) => (<span key={x.id} className="text-[12.5px] leading-[1.4] text-text/70">{x.nombre} · {formatoImporte(x.precio)} · Sin cambio a tu moneda, se cuenta aparte</span>))}</div>)}
@@ -143,7 +170,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
             </div>
           )}
 
-          {cuentas.personas.map((p) => {
+          {!enPaz && cuentas.personas.map((p) => {
             const persona = c.personas.find((x) => x.id === p.id)!
             const nombre = nombreVisible(p.nombre) || 'Alguien'
             const tono = p.saldo > 0 ? { fondo: 'oklch(0.96 0.035 150)', color: 'oklch(0.36 0.09 150)' } : p.saldo < 0 ? { fondo: 'oklch(0.95 0.03 25)', color: 'oklch(0.45 0.16 25)' } : { fondo: '#EDE8DE', color: 'rgba(28,34,48,.6)' }
@@ -153,7 +180,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-[15px] font-semibold leading-[1.2]">{nombre}</span>
                   <span className="text-[11.5px] leading-[1.35] text-text/55">
-                    {persona.salio && 'Ya no está en el viaje · '}Ha pagado {dinero(p.pagado + p.enviado, c.texto)} · Le toca {dinero(p.toca, c.texto)}
+                    {persona.salio && 'Ya no está en el viaje · '}Ha pagado {dinero(p.pagado + p.enviado, c.texto)}
                   </span>
                 </span>
                 <span data-saldo={p.saldo} className="flex-none rounded-full px-3 py-1 text-[13px] font-semibold" style={{ background: tono.fondo, color: tono.color, font: `600 13px ${MONO}` }}>
@@ -162,6 +189,58 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
               </div>
             )
           })}
+
+          {!enPaz && cuentas.pendientes.length > 0 && (
+            <span className="mt-2" style={{ ...ojo, color: '#8A6420' }}>
+              Para quedar en paz
+            </span>
+          )}
+
+          {!enPaz && cuentas.pendientes.map((x) => (
+            <div key={`${x.deudorId}>${x.acreedorId}`} data-pago-linea="pendiente" className="flex flex-none items-center gap-2.5 rounded-[16px] px-3 py-2.5" style={{ background: '#FBEFD6', border: '1px solid rgba(181,138,46,.35)' }}>
+              <Flecha deudor={c.nombreDe(x.deudorId)} acreedor={c.nombreDe(x.acreedorId)} />
+              <span className="min-w-0 flex-1 text-[13px] font-semibold leading-[1.3]">
+                {c.nombreDe(x.deudorId)} le paga {dinero(x.centimos, c.texto)} a {c.nombreDe(x.acreedorId)}
+              </span>
+              {puede(x.deudorId, x.acreedorId) && (
+                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => void marcar(x.deudorId, x.acreedorId, x.centimos)} className="zona-toque h-10 flex-none rounded-[12px] bg-[#FFFDF8] px-3 text-[12.5px] font-bold" style={{ border: '1.5px solid rgba(181,138,46,.65)', color: '#6F4E37' }}>
+                  Ya está pagado
+                </button>
+              )}
+            </div>
+          ))}
+
+          {cuentas.pagados.length > 0 && (
+            <span className="mt-2" style={{ ...ojo, color: '#8A6420' }}>
+              Pagos hechos
+            </span>
+          )}
+
+          {cuentas.pagados.map((pg) => (
+            <div key={pg.id} data-pago-linea="pagado" className="flex flex-none items-center gap-2.5 rounded-[16px] bg-[#FFFDF8] px-3 py-2.5" style={{ border: '1px solid rgba(28,34,48,.07)' }}>
+              <Flecha deudor={c.nombreDe(pg.deudorId)} acreedor={c.nombreDe(pg.acreedorId)} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[13px] font-semibold leading-[1.3]">
+                  {c.nombreDe(pg.deudorId)} le pagó {dinero(pg.centimos, c.texto)} a {c.nombreDe(pg.acreedorId)}
+                </span>
+                {pg.fecha && <span data-pago-fecha className="text-[11.5px] text-text/55">{diaDePago(pg.fecha)}</span>}
+              </span>
+              {puede(pg.deudorId, pg.acreedorId) && (
+                <button type="button" data-pago-deshacer disabled={enCurso === pg.id} onClick={() => void deshacer(pg.id)} className="zona-toque flex h-8 flex-none items-center gap-1 rounded-full bg-[#F1EBDF] px-2.5 text-[11.5px] font-semibold text-text/70">
+                  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 7H5V3M5 7a8 8 0 1 1-1 6" />
+                  </svg>
+                  Deshacer
+                </button>
+              )}
+            </div>
+          ))}
+
+          {error && (
+            <p role="alert" className="text-[12.5px] text-accent-red">
+              {error}
+            </p>
+          )}
 
           {entranSolas.length > 0 && (
             <>
@@ -187,59 +266,6 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
             </>
           )}
 
-          {cuentas.hayGastos && (cuentas.pagados.length > 0 || cuentas.pendientes.length > 0) && (
-            <span className="mt-2 text-text/55" style={ojo}>
-              Para quedar en paz
-            </span>
-          )}
-
-          {cuentas.pagados.map((pg) => (
-            <div key={pg.id} data-pago-linea="pagado" className="flex flex-none items-center gap-2.5 rounded-[16px] px-3 py-2.5" style={{ background: 'oklch(0.96 0.035 150)' }}>
-              <Flecha deudor={c.nombreDe(pg.deudorId)} acreedor={c.nombreDe(pg.acreedorId)} />
-              <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-[1.25]">
-                {c.nombreDe(pg.deudorId)} le debía {dinero(pg.centimos, c.texto)} a {c.nombreDe(pg.acreedorId)}
-              </span>
-              <span className="flex flex-none flex-col items-end gap-0.5">
-                <span className="flex items-center gap-1 text-[12.5px] font-semibold" style={{ color: 'oklch(0.36 0.09 150)' }}>
-                  <Icono nombre="hecho" size={14} /> Pagado
-                </span>
-                {puede(pg.deudorId, pg.acreedorId) && (
-                  <button type="button" data-pago-deshacer disabled={enCurso === pg.id} onClick={() => void deshacer(pg.id)} className="text-[11.5px] text-text/55 underline underline-offset-2">
-                    Deshacer
-                  </button>
-                )}
-              </span>
-            </div>
-          ))}
-
-          {cuentas.pendientes.map((x) => (
-            <div key={`${x.deudorId}>${x.acreedorId}`} data-pago-linea="pendiente" className="flex flex-none items-center gap-2.5 rounded-[16px] px-3 py-2.5" style={{ background: '#FFF6DC' }}>
-              <Flecha deudor={c.nombreDe(x.deudorId)} acreedor={c.nombreDe(x.acreedorId)} />
-              <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-[1.25]">
-                {c.nombreDe(x.deudorId)} le debe {dinero(x.centimos, c.texto)} a {c.nombreDe(x.acreedorId)}
-              </span>
-              {puede(x.deudorId, x.acreedorId) && (
-                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => void marcar(x.deudorId, x.acreedorId, x.centimos)} className="zona-toque btn-champan h-10 flex-none rounded-[12px] px-3 text-[12.5px] font-semibold">
-                  Ya está pagado
-                </button>
-              )}
-            </div>
-          ))}
-
-          {error && (
-            <p role="alert" className="text-[12.5px] text-accent-red">
-              {error}
-            </p>
-          )}
-
-          {cuentas.enPaz && (
-            <div data-en-paz className="mt-1 flex flex-none flex-col items-center gap-3 rounded-[22px] px-4 py-7" style={{ background: 'linear-gradient(180deg,oklch(0.97 0.03 150),oklch(0.94 0.04 150))', border: '1px solid oklch(0.82 0.07 150)' }}>
-              <span className="flex h-14 w-14 items-center justify-center rounded-full text-white" style={{ background: 'oklch(0.5 0.12 150)', boxShadow: '0 10px 20px -8px oklch(0.4 0.12 150 / .6)' }}>
-                <Icono nombre="hecho" size={26} grosor={2.4} />
-              </span>
-              <span style={{ font: "400 26px/1 'Instrument Serif',serif" }}>Estáis en paz</span>
-            </div>
-          )}
         </div>
       </div>
       {cambiandoLinea && <HojaEntreAlojamiento linea={cambiandoLinea} onClose={() => setCambiando(null)} personas={c.personas.filter((x) => !x.salio)} yoId={gv.yoId} />}

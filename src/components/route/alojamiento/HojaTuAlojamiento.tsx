@@ -264,7 +264,7 @@ export function HojaTuAlojamiento({
           <button type="button" onClick={() => guardar()} disabled={!puede} data-guardar-alojamiento className="h-[54px] w-full rounded-full btn-champan text-[16px] font-bold transition-transform active:scale-[.98] disabled:opacity-40">
             {textoGuardar}
           </button>
-          <AyudaDeGuardar falta={!puede} />
+          <AyudaDeGuardar falta={!puede} faltan={() => (hayPregunta && eleccion === null ? ['[data-pregunta-direccion]'] : ['label:has([data-alojamiento-nombre])'])} />
           {actual && (
             <div className="mt-1 flex justify-center">
               {/* (V86 §1) Borrar siempre pregunta: la hoja de confirmar de siempre. */}
@@ -389,7 +389,7 @@ export function HojaTuAlojamiento({
           </div>
         )}
         {!sinDireccion && hayPregunta && (
-          <div className="flex flex-col gap-2 rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(181,138,46,.1)', border: '1px solid rgba(181,138,46,.4)' }} data-reserva-aloj-pregunta>
+          <div className="flex flex-col gap-2 rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(181,138,46,.1)', border: '1px solid rgba(181,138,46,.4)' }} data-reserva-aloj-pregunta data-pregunta-direccion>
             <span className="text-[13.5px] font-semibold leading-snug text-text">La dirección de la reserva no es la que tenías. ¿Cuál dejamos?</span>
             <span className="text-[12.5px] leading-snug text-text/65">Antes: {direccionActual}</span>
             <span className="text-[12.5px] leading-snug text-text/65">Reserva: {leidos?.direccion}</span>

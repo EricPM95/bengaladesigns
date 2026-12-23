@@ -41,10 +41,24 @@ export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
  * (excursión) y el consejo nuestro del sitio («Acceso · Hora exacta, llega 15 min antes») como una fila más; el PRECIO el último. Nunca una caja o fila vacía con «—». `rotulo` y `sinRotulo` se conservan por las pruebas viejas (ya no se pinta el título: es la fila que se despliega).
  * `personas` = cuántas; `quienes` = «Eric y Alicia» (solo en un viaje en grupo); `compro` = «Eric» en el móvil de quien no la compró («Tú y Eric · La compró Eric»). Sin ningún dato, no sale nada.
  */
-export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compro, acceso, datos, puntoEncuentro = null, conDocumento = false, hora = null, horaVuelta = null, incluye = null, rotuloLocalizador = 'Nº de reserva' }: { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null; /** (V114d, «Más datos» de la excursión) La hora de vuelta y lo que incluye, solo si se escribieron. */ horaVuelta?: string | null; incluye?: string | null; rotuloLocalizador?: string }) {
+export function DatosDeLaEntrada(props: PropsDeDatos) {
+  const { precio, localizador, personas, acceso, datos, puntoEncuentro = null, horaVuelta = null, incluye = null, compro } = props
   if (!precio && !localizador && !personas && !acceso && !puntoEncuentro && !horaVuelta && !incluye) return null
   // (V113z) Nada de «La compró…»: quién pagó solo se ve en la cartera.
   void compro
+  const { grandes, filas } = datosDeLaEntradaEnFilas(props)
+  return (
+    <div className="flex flex-col gap-2" data-rejilla-datos={datos}>
+      <CajasGrandes cajas={grandes} datos={datos} />
+      <ListaFinaDeDatos filas={filas} datos={datos} />
+    </div>
+  )
+}
+
+type PropsDeDatos = { sinRotulo?: boolean; rotulo?: string; precio: string | null; localizador: string | null; personas: number | null; quienes?: string | null; compro?: string | null; acceso: { valor: string; sub: string | null } | null; datos: string; /** (V113p) La excursión: dónde es el punto de encuentro. */ puntoEncuentro?: string | null; /** (V113p) Con el documento subido salen las cajas grandes. */ conDocumento?: boolean; hora?: string | null; /** (V114d, «Más datos» de la excursión) La hora de vuelta y lo que incluye, solo si se escribieron. */ horaVuelta?: string | null; incluye?: string | null; rotuloLocalizador?: string }
+
+/** Las cajas y las filas de «Datos de la entrada» (lo usa también el resumen de «Más datos», que solo nombra lo que hay). */
+export function datosDeLaEntradaEnFilas({ precio, localizador, personas, quienes, acceso, puntoEncuentro = null, conDocumento = false, hora = null, horaVuelta = null, incluye = null, rotuloLocalizador = 'Nº de reserva' }: PropsDeDatos): { grandes: CajaGrande[]; filas: FilaFina[] } {
   const sub = quienes ?? ''
   const horaVista = /^\d{1,2}:\d{2}$/.test(hora ?? '') ? (hora as string) : null
   const localizadorCorto = localizador && localizador.length <= 8 ? localizador : null
@@ -59,12 +73,7 @@ export function DatosDeLaEntrada({ precio, localizador, personas, quienes, compr
     acceso ? { clave: 'acceso', rotulo: 'Acceso', valor: acceso.sub ? `${acceso.valor} · ${acceso.sub.charAt(0).toLowerCase()}${acceso.sub.slice(1)}` : acceso.valor, d: D.acceso } : null,
     precio ? { clave: 'precio', rotulo: 'Precio', valor: precio, eur: true } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
-  return (
-    <div className="flex flex-col gap-2" data-rejilla-datos={datos}>
-      <CajasGrandes cajas={grandes} datos={datos} />
-      <ListaFinaDeDatos filas={filas} datos={datos} />
-    </div>
-  )
+  return { grandes, filas }
 }
 
 /** Un código del bloque: el suyo (`tuya`) o el de otra persona del grupo (`nombre`). */

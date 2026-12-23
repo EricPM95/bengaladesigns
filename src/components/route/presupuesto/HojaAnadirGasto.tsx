@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { HojaAbajo } from '../reservas/HojaAbajo'
 import { InterruptorElegir } from '../../ui/Elegir'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
-import { BloqueDinero, lineasDeDestino, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
+import { BloqueDinero, CajaDeDestino, lineasDeDestino, textoDelBoton, tituloAnadirGasto, type CuentaComun } from './BloqueDinero'
 import { estadoInicial, type AmbitoGasto, type GastoCompartido } from '../../../lib/gastosCompartidos'
 import type { GastosDelViaje } from '../../../hooks/useGastosDelViaje'
 import { useGastosCompartidos } from '../../../store/useGastosCompartidos'
@@ -97,15 +97,7 @@ export function HojaAnadirGasto({ gv, onClose, editar, pestana = 'comun', cuenta
     else onClose()
   }
 
-  const destinoMia = (
-    <div className="flex flex-col gap-0.5" data-linea-destino style={{ font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>
-      {lineasDeDestino({ solo: false, marcados: gv.yoId ? [gv.yoId] : [], yoId: gv.yoId, precio, cuenta, permiso: 'admin', nombreAdmin: gv.nombreAdmin }).map((l, i) => (
-        <span key={l} style={i === 0 ? { fontWeight: 600, color: 'rgba(28,34,48,.78)' } : undefined}>
-          {l}
-        </span>
-      ))}
-    </div>
-  )
+  const destinoMia = <CajaDeDestino lineas={lineasDeDestino({ solo: false, marcados: gv.yoId ? [gv.yoId] : [], yoId: gv.yoId, precio, cuenta, permiso: 'admin', nombreAdmin: gv.nombreAdmin })} />
 
   return (
     <HojaAbajo titleId="hoja-anadir-gasto" onClose={onClose} capa={100}>

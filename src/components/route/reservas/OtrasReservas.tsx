@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
+import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { useBilleteStore, excursionConCodigo } from '../../../store/useBilleteStore'
@@ -117,13 +117,14 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
         )}
     </>
   )
-  // (V113p) Al abrir: cajas grandes (solo con el documento), lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu billete / tu reserva» con el QR. Nunca una caja ni fila con «—».
+  // (V116b) Al abrir: los tres datos grandes (tren, autobús, ferry) SIEMPRE, la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu billete / tu reserva» con el QR.
   const tipoDoc: TipoDeDocumento = tipo === 'tren' ? 'tren' : tipo === 'bus' ? 'bus' : tipo === 'ferry' ? 'ferry' : 'otra'
-  const cajasGrandes: CajaGrande[] = conCodigo && !esOtra ? [reserva.coche ? { clave: 'coche', rotulo: 'COCHE', valor: reserva.coche.replace(/^coche\s*/i, '') } : null, reserva.asiento ? { clave: 'asiento', rotulo: 'ASIENTO', valor: reserva.asiento.replace(/^asiento\s*/i, '') } : null].filter((c): c is CajaGrande => c !== null) : []
+  // (V116b) Tren, autobús y ferry: sus tres datos grandes SIEMPRE (también sin documento); la lista no los repite.
+  const cajasGrandes = esOtra ? [] : cajasDelBilleteGrandes(tipo, { numero: reserva.numero, coche: reserva.coche, puerto: reserva.origen, asiento: reserva.asiento })
   const hayGrupoExtra = useViajeCompartido((st) => st.gente.length >= 2)
   const filasExtra: FilaFina[] = ([
     reserva.compania ? { clave: 'compania', rotulo: tipo === 'ferry' ? 'Naviera' : 'Compañía', valor: reserva.compania, d: D_FILAS.compania } : null,
-    !esOtra && reserva.origen ? { clave: 'estacion', rotulo: tipo === 'ferry' ? 'Puerto' : 'Estación', valor: reserva.origen, d: D_FILAS.estacion } : null,
+    tipo !== 'ferry' && !esOtra && reserva.origen ? { clave: 'estacion', rotulo: 'Estación', valor: reserva.origen, d: D_FILAS.estacion } : null,
     cajasGrandes.length === 0 && asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
     localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
     esOtra && reserva.notas ? { clave: 'notas', rotulo: 'Notas', valor: reserva.notas, d: D_FILAS.compania } : null,
@@ -132,11 +133,11 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
   const detalleCerrado = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null
   const datosYDocumento = (
     <>
-      {conCodigo && <CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} />}
+      <CajasGrandes cajas={cajasGrandes} datos={`extra-${tipo}`} />
       {filasExtra.length > 0 && (
         <div data-extra-datos>
           {/* (V114d) Con 2 o más personas en el viaje, la lista va plegada en «Más datos» (como el vuelo, el alojamiento y el coche); solo, abierta. */}
-          {hayGrupoExtra ? <MasDatosPlegable resumen="Nº de reserva, notas…"><ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} /></MasDatosPlegable> : <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />}
+          {hayGrupoExtra ? <MasDatosPlegable resumen={resumenDeFilas(filasExtra)}><ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} /></MasDatosPlegable> : <ListaFinaDeDatos filas={filasExtra} datos={`extra-${tipo}`} />}
         </div>
       )}
       {!conCodigo && (

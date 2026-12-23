@@ -1,4 +1,6 @@
-import { useState, type ReactNode } from 'react'
+import { isValidElement, useState, type ReactNode } from 'react'
+import { resumenDeFilas } from './FilasDeDatos'
+import { datosDeLaEntradaEnFilas } from './DatosDeLaEntrada'
 import type { Persona } from '../../../store/useViajeCompartido'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import type { UsoDeDocumentos } from '../../../hooks/useDocumentosDeLaEntrada'
@@ -67,7 +69,7 @@ export function CuerpoEnGrupo({
     <>
       {lista && (
         <div data-mas-datos-entrada={datos}>
-          <MasDatosPlegable resumen="Nº de reserva, precio…">{lista}</MasDatosPlegable>
+          <MasDatosPlegable resumen={isValidElement<Parameters<typeof datosDeLaEntradaEnFilas>[0]>(lista) ? resumenDeFilas(datosDeLaEntradaEnFilas(lista.props).filas) : 'Nº de reserva, precio…'}>{lista}</MasDatosPlegable>
         </div>
       )}
       {textos.porPersona ? (

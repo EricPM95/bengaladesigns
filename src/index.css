@@ -686,3 +686,10 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
   .regalo-escena * { animation: none !important; }
   .regalo-boton { animation: none !important; }
 }
+
+/* (V116b) Lo que falta para guardar, al tocar el botón apagado: borde rojo suave. */
+[data-falta-marcado] {
+  outline: 2px solid rgba(180, 35, 72, 0.5) !important;
+  outline-offset: 3px;
+  border-radius: 16px;
+}

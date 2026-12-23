@@ -69,7 +69,7 @@ async function parteApp(lanza, aMano, pase) {
     const V = '[data-billete-marmol="vuelo-arrival"]'
     debe(await hay(V), `${NOM}·vuelo-billete`, 'sale el billete de la ida')
     await pulsar(`${V} [data-fila-despliega]`)
-    debe(!(await hay(`${V} [data-caja-grande]`)), `${NOM}·sin-cajas-grandes-sin-documento`, 'sin documento no hay cajas grandes')
+    debe((await cuantos(`${V} [data-caja-grande]`)) === 3, `${NOM}·tres-cajas-sin-documento`, 'V116b: las tres cajas también sin documento')
     debe(!(await hay(`${V} [data-billete-cambiar-datos]`)), `${NOM}·sin-lapiz-de-datos`, 'el lápiz de «Datos del vuelo» ya no existe')
     debe((await cuantos(`${V} [data-cambiar-mitad]`)) === 1, `${NOM}·un-solo-lapiz`, `lápices de cambiar en el billete: ${await cuantos(`${V} [data-cambiar-mitad]`)}`)
     debe(!(await hay(`${V} [data-precio-vuelo]`)) && !/Sube tu/.test(await texto(V)), `${NOM}·sin-bloque-precio-ni-sube`, 'sin bloque suelto «Precio» ni «Sube tu…»')
@@ -108,8 +108,8 @@ async function parteApp(lanza, aMano, pase) {
     // Lo escrito sale en la lista fina «Datos del vuelo»; sin documento, sin cajas grandes
     if (!(await hay(`${V} [data-lista-fina]`))) await pulsar(`${V} [data-fila-despliega]`)
     const lista = await texto(`${V} [data-lista-fina]`)
-    debe(/Terminal/i.test(lista) && /K7Q2XM/i.test(lista), `${NOM}·lista-fina-con-lo-escrito`, lista)
-    debe(!(await hay(`${V} [data-caja-grande]`)), `${NOM}·sin-cajas-grandes`, 'sin documento, sin cajas grandes')
+    debe(!/Terminal/i.test(lista) && /K7Q2XM/i.test(lista), `${NOM}·lista-fina-con-lo-escrito`, lista)
+    debe(/T1/.test(await texto(`${V} [data-caja-grande="terminal"]`)), `${NOM}·terminal-en-su-caja`, 'V116b: la terminal va en su caja, no en la lista')
     // El lápiz de arriba: la misma hoja, arriba del todo
     await pulsar(`${V} [data-cambiar-mitad]`)
     debe((await dialogosVivos()) === 1 && (await ev("document.querySelector('#hoja-mi-vuelo')?.innerText.trim()")) === 'Tu vuelo', `${NOM}·lapiz-abre-tu-vuelo`, 'el único lápiz abre «Tu vuelo»')
@@ -183,7 +183,7 @@ async function parteApp(lanza, aMano, pase) {
     debe(await hay(T), `${NOM}·tren-tarjeta`, 'sale la reserva suelta')
     debe(/Datos de tu reserva/.test(await texto(`${T} [data-fila-despliega]`)), `${NOM}·tren-fila`, await texto(`${T} [data-fila-despliega]`))
     await pulsar(`${T} [data-fila-despliega]`)
-    debe(!(await hay(`${T} [data-caja-grande]`)), `${NOM}·tren-sin-cajas-grandes`, 'sin documento, sin cajas grandes')
+    debe((await cuantos(`${T} [data-caja-grande]`)) === 3, `${NOM}·tren-tres-cajas`, 'V116b: coche, tren y asiento siempre')
     debe(/Añade tu billete/.test(await texto(T)) && !/Sube tu/.test(await texto(T)), `${NOM}·tren-anade-tu-billete`, await texto(`${T} [data-anadir-doc]`))
     debe((await cuantos(`${T} [data-anadir-doc-qr]`)) >= 1, `${NOM}·tren-qr-en-el-boton`, 'el botón lleva su QR')
   } finally {

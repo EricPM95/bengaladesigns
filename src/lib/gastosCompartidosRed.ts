@@ -84,7 +84,7 @@ export function deFila(f: Fila): GastoCompartido | null {
 const MENSAJE_ERROR = 'No se ha podido guardar el gasto. Inténtalo de nuevo.'
 const SIN_NUBE = 'Sin conexión con el servidor.'
 
-type FilaPago = { id: string; deudor_id: string; acreedor_id: string; importe: unknown; marcado_por: string }
+type FilaPago = { id: string; deudor_id: string; acreedor_id: string; importe: unknown; marcado_por: string; created_at?: string | null }
 
 export const backendSupabase: Backend = {
   yo: async () => {
@@ -113,12 +113,13 @@ export const backendSupabase: Backend = {
       let pagos: PagoMarcado[] = []
       let exMiembros: ExMiembro[] = []
       if (cuentas) {
-        const p = await supabase.from('trip_pagos').select('id, deudor_id, acreedor_id, importe, marcado_por').eq('trip_id', tripId).order('created_at', { ascending: true })
+        // Consulta (V36): al abrir el viaje compartido y en sus cambios en directo (la misma de siempre); pocas filas, <2 KB. (V116b) created_at = la fecha de «Pagos hechos».
+        const p = await supabase.from('trip_pagos').select('id, deudor_id, acreedor_id, importe, marcado_por, created_at').eq('trip_id', tripId).order('created_at', { ascending: true })
         if (p.error) cuentas = false
         else
           pagos = ((p.data ?? []) as FilaPago[]).flatMap((x) => {
             const importe = leerImporte(x.importe)
-            return importe ? [{ id: x.id, deudorId: x.deudor_id, acreedorId: x.acreedor_id, centimos: aCentimos(aBaseDeCuentas(importe)), marcadoPor: x.marcado_por }] : []
+            return importe ? [{ id: x.id, deudorId: x.deudor_id, acreedorId: x.acreedor_id, centimos: aCentimos(aBaseDeCuentas(importe)), marcadoPor: x.marcado_por, fecha: x.created_at ?? undefined }] : []
           })
         const e = await supabase.from('trip_ex_miembros').select('user_id, nombre').eq('trip_id', tripId)
         if (!e.error) exMiembros = ((e.data ?? []) as { user_id: string; nombre: string | null }[]).map((x) => ({ id: x.user_id, nombre: x.nombre }))

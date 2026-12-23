@@ -103,7 +103,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const [b, setB] = useState<BorradorExtra>(() => (existente ? borradorDeLaReserva(existente) : { ...borradorVacio(tipo), ...(leido && route ? borradorDeLoLeido(tipo, leido, route) : {}), ...(unirA ? { dateIso: unirA.dateIso, dayNumber: String(unirA.dayNumber ?? ''), origen: unirA.origen ?? '', destino: unirA.destino ?? '' } : {}) }))
   const [paso, setPaso] = useState<1 | 2>(1)
   // (V114d) «Más datos · opcional»: plegado salvo que ya haya algo escrito (coche, asiento, nº de reserva o notas).
-  const [masAbierto, setMasAbierto] = useState(() => Boolean(existente && (existente.coche || existente.asiento || existente.locator || existente.notas)))
+  const [masAbierto, setMasAbierto] = useState(() => Boolean(existente && (existente.numero || existente.coche || existente.asiento || existente.locator || existente.notas)))
   // (V76) Antes de guardar: «¿Es para tu excursión a La Graciosa?» (R5) y, si no se une y choca con una parada, «Revisa las horas» (R10, hoja A1 de la V69).
   const [unir, setUnir] = useState<{ reserva: ReservaExtra; ex: ExcursionDeLaReserva } | null>(null)
   const [revision, setRevision] = useState<{ reserva: ReservaExtra; revision: RevisionDeHoras } | null>(null)
@@ -202,7 +202,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const pieConAyuda = (
     <>
       {pie}
-      <AyudaDeGuardar falta={!listo && (!dosPasos || paso === 1)} />
+      <AyudaDeGuardar falta={!listo && (!dosPasos || paso === 1)} faltan={() => falta.map((f) => (f === 'dia' ? '[data-extra-dias]' : f === 'hora' ? '[data-extra-hora]' : `[data-extra-campo="${f}"]`))} />
     </>
   )
 
@@ -287,10 +287,17 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
 
             {tipo === 'otra' && <CampoTexto etiqueta="Lugar" opcional valor={b.lugar} onChange={(v) => set({ lugar: v })} ejemplo={esLanzarote ? 'Playa de Famara' : 'Nombre del sitio'} datos="lugar" />}
             {/* (V114d) «Más datos · opcional»: coche y asiento (tren), notas (otra) y nº de reserva; el precio va después (paso 2 en grupo o abajo). */}
-            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, asiento, nº de reserva…' : tipo === 'otra' ? 'Notas, nº de reserva…' : 'Nº de reserva…'} datos={tipo}>
-              {tipo === 'tren' && (
+            <MasDatosDeHoja abierto={masAbierto} onToggle={() => setMasAbierto((x) => !x)} resumen={tipo === 'tren' ? 'Coche, tren, asiento…' : tipo === 'bus' ? 'Coche, autobús, asiento…' : tipo === 'ferry' ? 'Barco, asiento, nº de reserva…' : 'Notas, nº de reserva…'} datos={tipo}>
+              {(tipo === 'tren' || tipo === 'bus') && (
+                <CasillaDeDatos rotulo={tipo === 'tren' ? 'Nº de tren' : 'Nº de autobús'} valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="03180" max={20} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} mayusculas ancha />
+              )}
+              {tipo !== 'otra' && (
                 <div className="flex gap-2.5">
-                  <CasillaDeDatos rotulo="Coche" valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" max={20} dato="coche" atributos={{ 'data-extra-campo': 'coche' }} />
+                  {tipo === 'ferry' ? (
+                    <CasillaDeDatos rotulo="Barco" valor={b.numero} onChange={(v) => set({ numero: v })} ejemplo="Nombre o número" max={40} dato="numero" atributos={{ 'data-extra-campo': 'numero' }} />
+                  ) : (
+                    <CasillaDeDatos rotulo="Coche" valor={b.coche} onChange={(v) => set({ coche: v })} ejemplo="5" max={20} dato="coche" atributos={{ 'data-extra-campo': 'coche' }} />
+                  )}
                   <CasillaDeDatos rotulo="Asiento" valor={b.asiento} onChange={(v) => set({ asiento: v })} ejemplo="12A" max={20} dato="asiento" atributos={{ 'data-extra-campo': 'asiento' }} mayusculas />
                 </div>
               )}

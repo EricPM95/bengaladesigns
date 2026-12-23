@@ -8,7 +8,7 @@ import type { BilleteGuardado, CodigoDelBillete } from '../../../store/useBillet
 import { Icono } from '../../ui/Icono'
 import { iconoDeMedio, INK } from './BloqueReservas'
 import { BotonAnadirDocumento, LineaNaranjaDeDocumento, IconoDeDocumento, LapizDeReserva, PapeleraRoja, claveDocumentoDeMedio } from './BotonesDeReserva'
-import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
+import { CajasGrandes, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type CajaGrande, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { BilleteMarmol, FilaQueDespliega, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { puntoCorto } from '../../../lib/arrivalReturn'
@@ -118,42 +118,14 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
 }
 
 /**
- * (V113p, Design E) LAS CAJAS GRANDES de un billete con el documento subido: asiento, embarque, terminal y puerta, por ese orden y solo los que se sepan (hasta 3); si falta alguno, la duración del viaje. Nunca una caja con «—».
- * Devuelve también qué claves de la lista fina ya van arriba, para no repetirlas.
+ * (V116b, Eric) LOS TRES DATOS GRANDES de un billete, SIEMPRE (también sin pase): los de `cajasDelBilleteGrandes`. Devuelve además las claves de la lista fina que ya van arriba, para no repetirlas.
  */
-export function cajasGrandesDelBillete(leg: Pick<LegState, 'mode'>, billete: BilleteGuardado | null, cajas: CajaDelBillete[]): { grandes: CajaGrande[]; usadas: Set<string> } {
-  const grandes: CajaGrande[] = []
-  const usadas = new Set<string>()
-  const limpio = (t: string | null | undefined) => (t ?? '').trim()
-  const asiento = limpio(billete?.asiento).replace(/^asiento\s*/i, '')
-  const coche = leg.mode === 'tren' || leg.mode === 'bus' ? limpio(billete?.coche).replace(/^coche\s*/i, '') : ''
-  if (asiento) {
-    grandes.push({ clave: 'asiento', rotulo: coche ? `COCHE ${coche} · ASIENTO` : 'ASIENTO', valor: asiento })
-    usadas.add('asiento')
-  }
-  const embarque = limpio(billete?.embarque)
-  if (embarque) {
-    grandes.push({ clave: 'embarque', rotulo: 'EMBARQUE', valor: embarque })
-    usadas.add('embarque')
-  }
-  const terminal = leg.mode === 'avion' ? etiquetaDeTerminal(billete?.terminal) : ''
-  if (terminal) {
-    grandes.push({ clave: 'terminal', rotulo: 'TERMINAL', valor: terminal })
-    usadas.add('terminal')
-  }
-  const puerta = limpio(billete?.puerta)
-  if (puerta) {
-    grandes.push({ clave: 'puerta', rotulo: 'PUERTA', valor: puerta })
-    usadas.add('puerta')
-  }
-  if (grandes.length < 3) {
-    const duracion = cajas.find((c) => c.clave === 'duracion')
-    if (duracion) {
-      grandes.push({ clave: 'duracion', rotulo: 'DURACIÓN', valor: duracion.valor })
-      usadas.add('duracion')
-    }
-  }
-  return { grandes: grandes.slice(0, 3), usadas }
+export function cajasGrandesDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' | 'otroPunto' | 'point'>, billete: BilleteGuardado | null): { grandes: CajaGrande[]; usadas: Set<string> } {
+  const puerto = leg.kind === 'arrival' ? (leg.otroPunto ?? '') : leg.point ? puntoCorto(leg.point) : ''
+  const grandes = cajasDelBilleteGrandes(leg.mode, { terminal: etiquetaDeTerminal(billete?.terminal), numero: leg.codigo, coche: billete?.coche, puerto, asiento: billete?.asiento })
+  const usadas = new Set(grandes.map((c) => c.clave))
+  if (usadas.has('puerto')) usadas.add('estacion')
+  return { grandes, usadas }
 }
 
 /** (V64 §3) El rótulo y la frase del bloque oscuro del documento: «TARJETA DE EMBARQUE · Enséñala en la puerta»; tren «TU BILLETE · Enséñalo al revisor»; ferry «Enséñalo al embarcar»; autobús «Enséñalo al conductor». */
@@ -251,9 +223,10 @@ export function TarjetaBillete({
   // (10S8, B1b) Sin tarjeta ni datos guardados: solo la hora grande y el trayecto (ni fila de datos ni su lápiz). Con datos (o con la tarjeta): sus filas y el lápiz de «Datos del vuelo».
   // (10S9b §1) Lo escrito a mano en «Datos del vuelo» (localizador, terminal, asiento, coche) ya cuenta igual que lo leído del documento: guarda la misma fila privada y abre el bloque con su lápiz. El número del vuelo solo NO lo abre (viene también de la hoja del vuelo, «Ref. vuelo»).
   const conDatos = conCodigo || Boolean(leg.codigo) || Boolean(leg.compania) || Boolean(billete && (billete.localizador || billete.terminal || billete.asiento || billete.coche || billete.embarque || billete.puerta || billete.equipaje))
-  // (V113p) Al abrir: las cajas grandes (solo con el documento), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …». Nunca una fila o caja con «—».
+  // (V116b) Al abrir: los tres datos grandes SIEMPRE (con «—» el que falte), la lista fina con lo que haya (el precio el último) y, si falta, el botón «+ Añade tu …».
   const cajasBase = conDatos ? cajasDelBillete(leg, billete, conCodigo ? duracion : null) : []
-  const { grandes, usadas } = conCodigo ? cajasGrandesDelBillete(leg, billete, cajasBase) : { grandes: [], usadas: new Set<string>() }
+  // (V116b) Los tres datos grandes salen siempre, con pase o sin él; la lista no los repite.
+  const { grandes, usadas } = cajasGrandesDelBillete(leg, billete)
   const filasFinas: FilaFina[] = [
     ...cajasBase.filter((c) => !usadas.has(c.clave)).map((c) => ({ clave: c.clave, rotulo: c.rotulo.charAt(0) + c.rotulo.slice(1).toLowerCase(), valor: c.valor, d: c.d })),
     ...(precio ? [{ ...precio, onClick: precio.onClick }] : []),
@@ -305,11 +278,11 @@ export function TarjetaBillete({
             )}
             {abierto && (
               <div data-reserva-abierta={`vuelo-${clave ?? leg.kind}`} className="flex flex-col gap-3 px-4 pb-4 pt-1">
-                {conCodigo && <CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} />}
+                <CajasGrandes cajas={grandes} datos={`vuelo-${clave ?? leg.kind}`} />
                 {filasFinas.length > 0 && (
                   <div data-billete-datos>
                     {enGrupo?.plegarDatos ? (
-                      <MasDatosPlegable resumen={enGrupo.resumenDatos || `${filasFinas.slice(0, 2).map((f) => f.rotulo).join(', ')}…`}>
+                      <MasDatosPlegable resumen={enGrupo.resumenDatos || resumenDeFilas(filasFinas)}>
                         <ListaFinaDeDatos filas={filasFinas} datos={`vuelo-${clave ?? leg.kind}`} />
                       </MasDatosPlegable>
                     ) : (
