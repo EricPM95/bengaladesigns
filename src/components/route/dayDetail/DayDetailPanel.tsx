@@ -69,7 +69,7 @@ import { ArrivalReturnBar } from './ArrivalReturnBar'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { usePagoActivo, pedirPago } from '../../../lib/pago'
 import { ArrivalReturnSheet } from './ArrivalReturnSheet'
-import { BilleteDeVuelo } from './BilleteDeVuelo'
+import { VueloDeReservasEnDias } from '../reservas/LlegadaYVuelta'
 import { TarjetaTuUltimoDia } from './TarjetaTuUltimoDia'
 import { datosDelDiaDeVuelta, textosDelDiaDeVuelta } from '../../../lib/diaDeVuelta'
 import { TarjetaHoyVuelves } from './TarjetaHoyVuelves'
@@ -665,10 +665,26 @@ export function DayDetailPanel({
     ].filter(Boolean)
     return parts.length > 0 ? parts.join(' · ') : null
   }
-  const openMealPicker = (mealTime: 'lunch' | 'dinner') => {
+  /**
+   * (V114c, punto 6) LA COMIDA O LA CENA QUEDA LEJOS: cuando la parada de antes cambia (mover, añadir, reservar) y el restaurante elegido queda a más de ~20 min ANDANDO de ella, la tarjeta lo dice («Tu cena queda a 49 min») junto a su [Cambiar], que entonces busca cerca de esa parada.
+   * Nunca se cambia solo (la app avisa, nunca prohíbe). En un día en coche no aplica (ahí los minutos van en coche). Vale para todos los destinos: las coordenadas son las del restaurante y la parada.
+   */
+  const MINUTOS_PARA_AVISAR_LEJOS = 20
+  const comidaLejos = (mealTime: 'lunch' | 'dinner', index: number): { texto: string; desde: Coordinates } | null => {
+    if (diaEnCoche) return null
+    const restaurant = restaurantOf(mealTime)
+    if (!restaurant || !hasRealCoordinates(restaurant.coordinates)) return null
+    const before = realStops.slice(0, index + 1).reverse().find((candidate) => !candidate.descanso?.sinSitio)
+    if (!before || !hasRealCoordinates(before.coordinates)) return null
+    const minutos = estimatedWalkMinutes(before.coordinates, restaurant.coordinates)
+    if (!(minutos > MINUTOS_PARA_AVISAR_LEJOS)) return null
+    return { texto: `Tu ${mealTime === 'dinner' ? 'cena' : 'comida'} queda a ${minutos} min`, desde: before.coordinates }
+  }
+  const openMealPicker = (mealTime: 'lunch' | 'dinner', cerca: Coordinates | null = null) => {
     const restaurant = restaurantOf(mealTime)
     const meal = day.meals.find((candidate) => candidate.mealTime === mealTime)
-    setMealPicker({ mealTime, coordinates: restaurant?.coordinates ?? meal?.coordinates ?? null, zone: restaurant?.zone ?? meal?.curatedZone ?? null })
+    // Con el aviso de «queda lejos», [Cambiar] busca cerca de la parada de antes, no del restaurante que queda lejos.
+    setMealPicker({ mealTime, coordinates: cerca ?? restaurant?.coordinates ?? meal?.coordinates ?? null, zone: cerca ? null : (restaurant?.zone ?? meal?.curatedZone ?? null) })
   }
 
   // "+" entre dos paradas: el lugar elegido entra EXACTAMENTE en ese hueco (no al final del día), y
@@ -1245,7 +1261,8 @@ export function DayDetailPanel({
             franja="comida"
             chosenName={restaurantOf('lunch')?.name ?? null}
             walkNote={[mealWalkNote('lunch', index), lunchReservationNote].filter(Boolean).join(' · ') || null}
-            onChange={() => openMealPicker('lunch')}
+            lejos={comidaLejos('lunch', index)?.texto ?? null}
+            onChange={() => openMealPicker('lunch', comidaLejos('lunch', index)?.desde ?? null)}
             onVerRestaurantes={verRestaurantesDe(lunchCoordinates ?? realStops[Math.max(index, 0)].coordinates)}
             onOpen={() => setMealSheet({ franja: 'comida', stopIndex: Math.max(index, 0) })}
           />
@@ -1265,7 +1282,8 @@ export function DayDetailPanel({
             franja="cena"
             chosenName={restaurantOf('dinner')?.name ?? null}
             walkNote={[mealWalkNote('dinner', index), dinnerReservationNote].filter(Boolean).join(' · ') || null}
-            onChange={() => openMealPicker('dinner')}
+            lejos={comidaLejos('dinner', index)?.texto ?? null}
+            onChange={() => openMealPicker('dinner', comidaLejos('dinner', index)?.desde ?? null)}
             onVerRestaurantes={verRestaurantesDe(realStops[Math.max(index, 0)].coordinates)}
             onOpen={() => setMealSheet({ franja: 'cena', stopIndex: Math.max(index, 0) })}
           />
@@ -1449,9 +1467,9 @@ export function DayDetailPanel({
       <div className="flex flex-col gap-3 pt-3 empty:pt-0">
         {/* La llegada: el primer día. */}
         {isFirstDayOfTrip && route &&
-          (billeteLlegada ? (
-            // (V48; Design «Billete QR» Q1-Q4) El billete blanco con su QR; al tocar el resto se abre la ficha de llegada de siempre (con «Cómo llegar desde el aeropuerto»).
-            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteLlegada} onOpen={() => setArrivalSheet('llegada')} /></div>
+          (billeteLlegada || modes.arrival === 'coche' ? (
+            // (V114c, punto 4) En DÍAS es EXACTAMENTE el billete de RESERVAS (mismo componente, sin lápiz ni papelera): todo se cambia desde RESERVAS.
+            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><VueloDeReservasEnDias route={route} kind="arrival" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} /></div>
           ))}
@@ -1461,8 +1479,8 @@ export function DayDetailPanel({
         )}
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
-          (billeteVuelta ? (
-            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><BilleteDeVuelo billete={billeteVuelta} onOpen={() => abrirFichaDeVuelta()} /></div>
+          (billeteVuelta || modes.departure === 'coche' ? (
+            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><VueloDeReservasEnDias route={route} kind="departure" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}

@@ -90,7 +90,7 @@ export function StepCompanion({ answers, onChange, onChangeVehicle, onNext }: St
 
   return (
     <>
-      <div style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>04 — Compañía</div>
+      <div style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>05 — Compañía</div>
       <Title>
         ¿Con quién <Em>viajas?</Em>
       </Title>

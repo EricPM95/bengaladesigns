@@ -174,7 +174,7 @@ async function parteApp(lanza, aMano = false) {
     let v = await a.evaluar(VENTANA)
     debe(v && v.pagina === '1' && v.texto.includes('Así está tu día') && /tiene(n)? hora fija/.test(v.texto) && v.texto.includes(caso.hora), `${NOM}·V1-textos`, v?.texto)
     debe(v && v.completa && v.marmol && v.cruzArribaDerecha && !v.flecha && v.dorados === 1 && v.dialogos === 1 && v.botones.every(Boolean), `${NOM}·V1-pantalla-completa`, JSON.stringify(v))
-    debe(/Ver el Pase/.test(v?.texto ?? '') && /Ahora no/.test(v?.texto ?? '') && /km/.test(v?.texto ?? ''), `${NOM}·V1-botones-y-cifras`, v?.texto)
+    debe(/Ver el Pase/.test(v?.texto ?? '') && !/Ahora no/.test(v?.texto ?? '') && /km/.test(v?.texto ?? ''), `${NOM}·V1-botones-y-cifras (V114a: sin «Ahora no»)`, v?.texto)
     const mapa = await a.evaluar("(() => { const m = document.querySelector('[data-mapa-del-pase]'); return m ? { centro: Boolean(m.querySelector('[data-nodo-centro]')), entrada: Boolean(m.querySelector('[data-nodo-entrada]')), hotel: Boolean(m.querySelector('[data-nodo-hotel]')), puntos: m.querySelectorAll('circle').length, hora: m.querySelector('[data-hora-de-la-reserva]')?.textContent ?? null, texto: m.textContent } : null })()")
     debe(mapa && mapa.centro && mapa.entrada && mapa.hora === caso.hora && mapa.puntos <= 4, `${NOM}·V1-mapa-sencillo`, JSON.stringify(mapa))
     await foto('V1_asi_esta_tu_dia', 600)

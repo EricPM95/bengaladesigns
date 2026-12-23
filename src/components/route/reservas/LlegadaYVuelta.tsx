@@ -33,7 +33,9 @@ import type { DatosBilleteLeido } from '../../../lib/billeteLeer'
 import { ladoDesdeBillete } from '../../../lib/billeteAplicar'
 import { etiquetaDeCiudadConEstacion, etiquetaDeCiudadConPunto, ejemploDeCiudadConAeropuerto, ejemploDeCiudadConEstacionEjemplo } from '../../../lib/aeropuertosCiudad'
 import { CabeceraDeMitad, CodigoPantallaCompleta, TarjetaBillete, filasDelBillete } from './TarjetaBillete'
-import { LapizDeReserva } from './BotonesDeReserva'
+import { alCambiarElVuelo } from '../../../lib/adaptarVuelos'
+import { LapizDeReserva, SoloParaMirarLaReserva } from './BotonesDeReserva'
+import { useArrivalInfo } from '../../../lib/arrivalReturn'
 import { useFlujoDelBillete } from './FlujoDelBillete'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import { CajaDeDato } from './PiezasDesignReservas'
@@ -345,6 +347,40 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
       {ampliado && billete?.codigo && (
         <CodigoPantallaCompleta otros={grupoActivo ? uso.grupo.losDemas.filter((f) => f.doc?.codigo && (f.doc.codigo.dibujo || f.doc.codigo.imagen)).map((f) => ({ nombre: nombreDePila(f.persona) || 'Alguien del viaje', codigo: f.doc!.codigo!, pie: f.asiento ? `Asiento ${f.asiento}` : '', personaId: f.persona.id })) : undefined} rotulo={leg.mode === 'avion' ? 'Tu tarjeta de embarque' : 'Tu billete'} codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
       )}
+    </>
+  )
+}
+
+/**
+ * (V114c, punto 4) EL VUELO (O TREN, AUTOBÚS, FERRY, COCHE) DE LLEGADA Y VUELTA EN DÍAS: es EXACTAMENTE el billete de RESERVAS (`MitadGuardada` / `TarjetaVueloConEscalas`: mismos textos, el desplegable «Datos del vuelo»,
+ * «+ Añade tu tarjeta de embarque», candados, «Tu billete · 3 de 4», «Los de cada uno», las caras…), sin el lápiz ni la papelera (`SoloParaMirarLaReserva`): todo se cambia desde RESERVAS. Sin precio (V114a: en DÍAS no va precio).
+ * Sin consultas nuevas (lo guardado en el móvil). Las hojas de añadir documento son las mismas de HOY y RESERVAS (`useFlujoDelBillete`).
+ */
+export function VueloDeReservasEnDias({ route, kind }: { route: Route; kind: LegKind }) {
+  const info = useArrivalInfo(route.destination, route.days[0]?.city ?? route.destination, route.origin)
+  const flujo = useFlujoDelBillete({ route, info })
+  const removeLeg = useRouteStore((state) => state.removeFlightLeg)
+  const leg = legOf(route, info, kind)
+  const ciudad = route.days[0]?.city ?? route.destination
+  const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
+  // Los gestos que solo salen dentro de la tarjeta de un viaje en grupo («Cambiar mi billete») llevan a las mismas hojas que en RESERVAS.
+  const quitar = () => {
+    const teniaHora = Boolean(leg.time)
+    quitarConDeshacer(`${leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} quitada del viaje`, () => removeLeg(leg.kind))
+    if (teniaHora) void alCambiarElVuelo({ que: 'quitar', mitad: leg.kind })
+  }
+  return (
+    <>
+      <SoloParaMirarLaReserva.Provider value>
+        <div data-vuelo-de-reservas-en-dias={kind} className="[&_[data-mitad]]:!mx-0 [&_[data-mitad]]:!mb-0">
+          {escalas.length === 0 ? (
+            <MitadGuardada route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={flujo.pedirArchivo} onEscribir={flujo.escribir} />
+          ) : (
+            <TarjetaVueloConEscalas key={`${leg.kind}-${leg.time}-${JSON.stringify(escalas)}`} route={route} leg={leg} ciudad={ciudad} onCambiar={() => flujo.escribir(leg.kind)} onQuitar={quitar} onAnadirTarjeta={() => flujo.pedirArchivo(leg.kind)} onEscribir={() => flujo.escribir(leg.kind)} />
+          )}
+        </div>
+      </SoloParaMirarLaReserva.Provider>
+      {flujo.nodos}
     </>
   )
 }

@@ -131,7 +131,7 @@ await app.esp(1500)
   debe(/DISTANCIA/i.test(textos) && /Avión/.test(textos) && /Tren/.test(textos) && /Autobús/.test(textos) && /Ferry/.test(textos) && /En coche/.test(textos), 'paso1', 'con la distancia y los cinco transportes')
   debe(/≈\s*\d/.test(textos), 'paso1', 'cada uno con su tiempo')
   debe((await app.evaluar("document.querySelector('[data-titulo-paso]').innerText")).replace(/\s+/g, ' ').includes('Cómo quieres llegar a Roma'), 'paso1', 'al acabar el cálculo, el título pasa a «¿Cómo quieres llegar a Roma?»')
-  debe(await app.evaluar("Boolean(document.querySelector('[data-cambiar-ruta]'))"), 'paso1', 'y se puede volver a elegir la ruta ([Cambiar ruta])')
+  debe(!(await app.evaluar("Boolean(document.querySelector('[data-cambiar-ruta]'))")), 'paso1', '(V114c) ya no hay [Cambiar ruta]: la cabecera es la común de los pasos')
 }
 app.cerrar()
 

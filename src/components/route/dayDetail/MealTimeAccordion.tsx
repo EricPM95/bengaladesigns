@@ -23,6 +23,8 @@ interface MealTimeAccordionProps {
   chosenName?: string | null
   /** Los minutos andando con la parada anterior y la siguiente, medidos desde el restaurante ("8 min desde el Panteón"). */
   walkNote?: string | null
+  /** (V114c) «Tu cena queda a 49 min»: el restaurante elegido queda a más de ~20 min andando de la parada de antes. */
+  lejos?: string | null
   /** "Cambiar": abre el mapa de restaurantes de la zona. */
   onChange?: () => void
   /** (6-nov, RETOQUES_TARJETAS §5) Sin restaurante: [Ver restaurantes] abre EXPLORAR › Comer, cerca de la zona de esa comida. */
@@ -42,7 +44,7 @@ interface MealTimeAccordionProps {
  * vea correcto en la fila cerrada sin tener que abrir la pantalla — MealDetailSheet vuelve a
  * resolverlo por su cuenta al abrir (mismo hook, prácticamente gratis gracias al caché).
  */
-export function MealTimeAccordion({ destino, city, coordinates, curatedZone, curatedZoneDisplay, franja, reservedTime, subtitle, chosenName = null, walkNote = null, onChange, onVerRestaurantes, onOpen }: MealTimeAccordionProps) {
+export function MealTimeAccordion({ destino, city, coordinates, curatedZone, curatedZoneDisplay, franja, reservedTime, subtitle, chosenName = null, walkNote = null, lejos = null, onChange, onVerRestaurantes, onOpen }: MealTimeAccordionProps) {
   const { zonaMostrada } = useZonaTuristica(destino, city, coordinates, curatedZone)
   const franjaLabel = franja === 'cena' ? 'Hora de cenar' : 'Hora de comer'
   // Regla E: con zona curada, el texto ya viene formateado y listo ("en el Centro Histórico") — solo
@@ -63,6 +65,7 @@ export function MealTimeAccordion({ destino, city, coordinates, curatedZone, cur
         sub={walkNote ?? (zoneText ? zoneText.replace(/^en /, 'En ') : null)}
         iconPath={franja === 'cena' ? KIND_ICON.moon : KIND_ICON.fork}
         imagen={franja === 'cena' ? 'cenar' : 'comer'}
+        lejos={lejos}
         onOpen={onOpen}
         onChange={onChange}
       />

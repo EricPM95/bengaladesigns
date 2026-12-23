@@ -818,3 +818,12 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Teclado en hojas** (`tecladoDeHojas.ts`): la hoja conserva su desliz, el campo se lleva a la vista solo si queda tapado y se cuenta la barra de Safari (50 px en iOS).
 - **Sin hueco vacío al final** (`useHuecoAlFinal` = su margen; `EspacioParaElLapiz` no pinta). **El billete no lleva `filter`**: el contorno va en una capa de atrás (`data-billete-contorno`).
 - **«Tu entrada»** solo título e icono; el menú de una parada sin flechas (`sinFlecha`) y texto gris solo en lo que no se puede usar. «Recuerda revisar la disponibilidad…» ya no existe. Free Tour: huecos mientras cargan las horas, sin precio, «Otra hora», recomendada como etiqueta en el borde. `pruebaV114b` lo vigila.
+
+## V114c (Eric, 23-dic): pantallas — franja blanca, cabecera de crear viaje, Mis viajes, billete de DÍAS, excursión, cena lejos y «Ver cómo»
+- **Ningún «+ Añadir» lleva fondo propio.** El hueco sin trayecto de `StopConnector` ya no pinta `bg-bg-card` (era la franja blanca que volvía al mover paradas de día). `pruebaV114c` falla si vuelve.
+- **Crear viaje: UNA cabecera para todos los pasos** (`trazo/CabeceraDePaso.tsx`): flecha ‹ (no en el paso 1), «Volver a mi viaje» arriba a la derecha (solo creando un viaje nuevo con otro ya hecho), rayitas con «N/8» y chapitas debajo. Sin logo y sin «Cambiar ruta». Paso 1 «01 — Origen y destino», paso 2 «02 — Cómo llegar».
+- **Mis viajes:** con 2 o más, la primera tarjeta mide el 72 %; con 1, todo el ancho.
+- **El vuelo, tren, bus, ferry y coche de DÍAS son el MISMO billete de RESERVAS** (`VueloDeReservasEnDias`), sin lápiz ni papelera (contexto `SoloParaMirarLaReserva`). `BilleteDeVuelo` queda para HOY.
+- **El interruptor [Roma][Excursión] solo sale con el día abierto**; sobre el azul noche, la elegida clara con texto oscuro (`sobreNoche`). Sin precio en DÍAS (tampoco en la excursión del día).
+- **«Tu cena queda a N min»:** si el restaurante queda a más de 20 min andando de la parada de antes, aviso naranja con [Cambiar] (que busca cerca de esa parada). Nunca se cambia solo.
+- **«Ver cómo» usa la cuenta de [Reorganizar]** (`ventanaConReorganizar.ts` → `diasQueCambian`): sin cambio de Reorganizar, sin franja. El dibujo enseña todas las zonas del día (`zone_label` de los datos), «1 · vas / 2 · vuelves / 3 · otra vez», números 1-2-3 y «una sola vez» con el pase, y la pastilla «La noche no se toca · …». Sin «Ahora no». Detalle: `docs/dias/INFORME_V114c.md`, `DECISIONES_V114c.md`.

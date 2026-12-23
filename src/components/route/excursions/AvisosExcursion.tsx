@@ -35,12 +35,12 @@ export function CancelacionGratuita({ excursion, className = '' }: { excursion: 
 }
 
 /** Todo junto, para colgarlo debajo de la línea de duración / precio / nota. */
-export function AvisosExcursion({ excursion, className = '' }: { excursion: Excursion; className?: string }) {
-  const sinNada = !excursion.priceOrientativo && !excursion.cancellation
+export function AvisosExcursion({ excursion, className = '', sinPrecio = false }: { excursion: Excursion; className?: string; /** (V114c) En DÍAS no va precio: tampoco «Precio orientativo». */ sinPrecio?: boolean }) {
+  const sinNada = (sinPrecio || !excursion.priceOrientativo) && !excursion.cancellation
   if (sinNada) return null
   return (
     <div className={`space-y-1 ${className}`}>
-      <PrecioOrientativo excursion={excursion} />
+      {!sinPrecio && <PrecioOrientativo excursion={excursion} />}
       <CancelacionGratuita excursion={excursion} />
       <AvisoNoReembolsable excursion={excursion} className="mt-1.5" />
     </div>

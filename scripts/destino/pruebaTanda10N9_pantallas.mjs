@@ -19,7 +19,7 @@ if (toca('viajes')) {
   console.log('0. Código: la tarjeta de Mis viajes como Design')
   const t = leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx')
   const cuerpo = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
-  debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '60%'/.test(cuerpo), 'ancho', 'un viaje = 100 %, varios = 60 %')
+  debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '72%'/.test(cuerpo), 'ancho', 'un viaje = 100 %, varios = 72 %')
   debe(/height: 150/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', 'portada 150, cámara 38, destino 34 px serif')
   debe(/data-recuerdos-del-viaje/.test(t) && /AlbumDelViaje/.test(t), 'boton', '(V113l) el álbum del viaje (antes, el botón redondo de recuerdos de 38 px) en vez de la flecha')
   debe(/ChipDeViaje/.test(t) && /Instrument Serif/.test(t), 'chips', '(V113l) «5 días · 49 paradas» con la forma de Design (número grande + unidad pequeña)')
@@ -28,7 +28,7 @@ if (toca('viajes')) {
 
 /* A. Mis viajes */
 if (toca('viajes')) {
-  console.log('A. Mis viajes: un viaje (a todo el ancho) y varios (al 60 %)')
+  console.log('A. Mis viajes: un viaje (a todo el ancho) y varios (al 72 %)')
   const MIDE = `(() => {
     const f = document.querySelector('[data-fila-de-viajes]'); if (!f) return null
     const t = Array.from(f.querySelectorAll('[data-tarjeta-de-viaje]'))
@@ -88,7 +88,7 @@ if (toca('viajes')) {
     await esp(1800)
     const varios = await a.evaluar(MIDE)
     console.log('   varios viajes:', JSON.stringify(varios))
-    debe(varios && varios.modo === '60%' && varios.tarjetas.length >= 2 && Math.abs(varios.tarjetas[0].w / (varios.fila - 40) - 0.6) < 0.03, 'ancho', `con varios, cada tarjeta al 60 % (${JSON.stringify(varios?.tarjetas.map((x) => x.w))} de ${varios?.fila})`)
+    debe(varios && varios.modo === '72%' && varios.tarjetas.length >= 2 && Math.abs(varios.tarjetas[0].w / (varios.fila - 40) - 0.72) < 0.03, 'ancho', `con varios, cada tarjeta al 72 % (${JSON.stringify(varios?.tarjetas.map((x) => x.w))} de ${varios?.fila})`)
     const por = (e) => varios?.tarjetas.find((x) => x.etiq === e)
     debe(por('en_curso')?.etiqueta === 'En curso', 'chips', `el viaje en curso: «${por('en_curso')?.etiqueta}»`)
     debe(por('proximo')?.etiqueta === 'En 12 días', 'chips', `el próximo, dentro de 12 días: «${por('proximo')?.etiqueta}» (cuenta atrás hasta el primer día)`)

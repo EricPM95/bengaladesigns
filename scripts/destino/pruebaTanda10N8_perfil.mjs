@@ -11,12 +11,12 @@ const debe = (cond, regla, texto) => {
 }
 const leer = (f) => fs.readFileSync(f, 'utf8')
 
-console.log('1. Mis viajes: una tarjeta a todo el ancho, varias al 60 %; el [+]')
+console.log('1. Mis viajes: una tarjeta a todo el ancho, varias al 72 %; el [+]')
 {
   const cuerpo = leer('src/components/logros/pantallas/perfil/CuerpoConLogros.tsx')
   const tarjeta = leer('src/components/logros/pantallas/perfil/TarjetaDeViaje.tsx')
-  debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '60%'/.test(cuerpo), 'ancho', 'un solo viaje = 100 %, más de uno = 60 %')
-  debe(/ancho = '60%'/.test(tarjeta) && /width: ancho/.test(tarjeta), 'ancho', 'la tarjeta usa el ancho que le dan')
+  debe(/enFila\.length \+ \(antes > 0 \? 1 : 0\) <= 1 \? '100%' : '72%'/.test(cuerpo), 'ancho', 'un solo viaje = 100 %, más de uno = 72 %')
+  debe(/ancho = '72%'/.test(tarjeta) && /width: ancho/.test(tarjeta), 'ancho', 'la tarjeta usa el ancho que le dan')
   debe(/width: anchoDeTarjeta/.test(cuerpo), 'ancho', 'la tarjeta «Antes de la app» lleva el mismo ancho')
   const hoja = leer('src/components/layout/PerfilSheet.tsx')
   debe(hoja.includes('titulo="Añade un viaje que ya hiciste"') && hoja.includes('linea="¿Viajaste antes de tener JUTRIP? Añade tu destino y rellena tu mapa y tu pasaporte."'), 'texto', 'la tarjeta del [+] con el texto nuevo')

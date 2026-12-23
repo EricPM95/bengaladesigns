@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { ICONOS } from '../../../lib/iconos'
 import { usePaseParaDocumentos } from '../../../lib/pago'
@@ -99,12 +99,20 @@ export function BotonAnadirDocumento({
 }
 
 /**
+ * (V114c, punto 4) «SOLO PARA MIRAR»: dentro de este contexto (el billete de DÍAS, que es el mismo de RESERVAS) el lápiz y la papelera no se pintan: todo se cambia desde RESERVAS.
+ * Una pieza nueva de reserva que lleve lápiz o papelera usa estas dos y ya queda cubierta.
+ */
+export const SoloParaMirarLaReserva = createContext(false)
+
+/**
  * (V75 §5, R12 y D1-D2) LA PAPELERA ROJA, ARRIBA A LA DERECHA de toda tarjeta guardada, la TERCERA tras el QR y el lápiz (ya no va abajo): botón de 44 × 44 con el círculo rosa suave de 30 y la papelera en rojo.
  * Al tocarla sale la hoja de abajo de D1: «¿Seguro que quieres eliminar {que}?», «Se borrará de tus reservas y no se puede deshacer.» y [Cancelar] / [Sí, eliminar] lado a lado; solo [Sí, eliminar] llama a `onClick` (lo que hacía la papelera de antes).
  * `etiqueta` es lo que lee el lector de pantalla («Quitar la ida»); `que` es la frase del título, ya con su artículo («tu vuelo de ida», «tu entrada del Coliseo», «tu ferry a La Graciosa»).
  */
 export function PapeleraRoja({ onClick, etiqueta, que = 'esta reserva', datos = 'papelera', atributos, sinHoja = false }: { onClick: () => void; etiqueta: string; que?: string; datos?: string; /** Atributos `data-*` de más (las pruebas viejas buscan `data-eliminar`). */ atributos?: Record<string, string>; /** (V75) Ya no hay variante de abajo: se admite y se ignora. */ enLinea?: boolean; /** (V86) Quitar un dato suelto de un campo (la hora de la rueda), no una reserva: no pide la hoja de confirmar; se vuelve a poner con la rueda. */ sinHoja?: boolean }) {
   const [abierta, setAbierta] = useState(false)
+  const soloMirar = useContext(SoloParaMirarLaReserva)
+  if (soloMirar) return null
   return (
     <>
       <button
@@ -241,6 +249,8 @@ export function IconoDeDocumento({ hay, tipo = 'qr', onAbrir, onAnadir, etiqueta
 
 /** El lápiz de 44 × 44 (zona de toque) con el círculo azul noche de 30 y el lápiz dorado, como en Design. */
 export function LapizDeReserva({ onClick, etiqueta, datos = 'lapiz', atributos }: { onClick: () => void; etiqueta: string; datos?: string; atributos?: Record<string, string> }) {
+  const soloMirar = useContext(SoloParaMirarLaReserva)
+  if (soloMirar) return null
   return (
     <button
       type="button"

@@ -264,7 +264,7 @@ export function TimelineNote({ time, children, onClick, photoUrl }: { time?: str
  * minutos está; a la derecha, "Cambiar". El desayuno, en pequeño: más baja, el nombre en letra normal y "Cambiar" como
  * enlace.
  */
-export function MealCard({ label, reservedTime, name, sub, iconPath, onOpen, onChange, accion = 'Cambiar', small = false, menu, imagen }: {
+export function MealCard({ label, reservedTime, name, sub, lejos = null, iconPath, onOpen, onChange, accion = 'Cambiar', small = false, menu, imagen }: {
   /** (V59 §3) La imagen fija de la comida o de la cena (Design «Imagen Comida») en lugar del círculo con el icono. */
   imagen?: TipoDeComida
   label: string
@@ -272,6 +272,8 @@ export function MealCard({ label, reservedTime, name, sub, iconPath, onOpen, onC
   reservedTime?: string | null
   name: string
   sub?: string | null
+  /** (V114c) «Tu cena queda a 49 min»: aviso naranja bajo el nombre; el [Cambiar] de la tarjeta busca otro cerca. */
+  lejos?: string | null
   iconPath: string
   onOpen?: () => void
   onChange?: () => void
@@ -307,6 +309,7 @@ export function MealCard({ label, reservedTime, name, sub, iconPath, onOpen, onC
         </span>
         <span className={small ? 'text-[14px] font-medium leading-[1.25] text-text [overflow-wrap:anywhere]' : 'line-clamp-2 font-display text-[22px] leading-[1.1] text-text [overflow-wrap:anywhere] max-[479px]:text-[18px]'}>{name}</span>
         {sub && <span className="line-clamp-3 text-[12px] leading-[1.3] text-text/60">{sub}</span>}
+        {lejos && <span data-comida-lejos="1" className="text-[12px] font-semibold leading-[1.3]" style={{ color: '#B4570F' }}>{lejos}</span>}
       </span>
     </>
   )

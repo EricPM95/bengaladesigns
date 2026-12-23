@@ -204,10 +204,7 @@ export function ExcursionDayPage({
             <Icono nombre="casa" size={13} className="shrink-0" />
             Excursión del día
           </span>
-          <span className="absolute right-3 top-3 flex flex-col items-end gap-px rounded-[14px] bg-text px-3 pb-2 pt-[7px] text-bg-card">
-            <span className="font-mono text-[9px] font-medium uppercase tracking-[.14em] opacity-75">Desde</span>
-            <span className="font-display text-[26px] leading-none">{view.priceLabel}</span>
-          </span>
+          {/* (V114c, punto 5) Sin «DESDE 98,26 €»: en DÍAS no va precio (V114a, punto 2). */}
           {!view.photoUrl && <span className="absolute bottom-3 left-3.5 font-mono text-[10px] font-medium uppercase tracking-[.14em] text-white/90">Foto · {view.shortName}</span>}
           {view.photoUrl && view.photoCredit && <span className="absolute bottom-3 left-3.5 max-w-[55%] font-mono text-[9px] text-white/90 [text-shadow:0_1px_3px_rgba(0,0,0,.6)]">{view.photoCredit}</span>}
           {confirmed && (
@@ -225,7 +222,7 @@ export function ExcursionDayPage({
             {view.nameAfter}
           </h3>
 
-          <AvisosExcursion excursion={viewed} />
+          <AvisosExcursion excursion={viewed} sinPrecio />
 
           {tagList.length > 0 && (
             <span className="flex flex-wrap gap-1.5">
@@ -327,7 +324,7 @@ export function ExcursionDayPage({
                   <Swatch view={other} className="h-[46px] w-[46px] rounded-xl" />
                   <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
                     <span className="font-display text-[17px] leading-[1.1]">{other.listName}</span>
-                    <span className="font-mono text-[11px] font-medium text-text/60">{[other.duration, `desde ${other.priceLabel}`].filter(Boolean).join(' · ')}</span>
+                    <span className="font-mono text-[11px] font-medium text-text/60">{other.duration}</span>
                   </span>
                   <span className="text-text/50">
                     <Icono nombre="adelante" size={16} className="shrink-0" />

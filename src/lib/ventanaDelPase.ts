@@ -6,6 +6,7 @@ import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { accesoLibreSabido } from './paseEstado'
 import { isManualRoute } from './manualPlan'
 import { elSitio } from './articulos'
+import { catalogoEnMemoria } from './destinationPlacesApi'
 
 /**
  * (V103j, Eric) LA VENTANA QUE ENSEÑA EL PASE: lo que se calcula. (V105d: ya no sale sola; sale la franja del día y la ventana solo al tocar «Ver cómo».) Se compara el día tal como ha quedado sin pase con ese MISMO día ordenado como lo haría el pase, sin cambiar nada del viaje.
@@ -22,6 +23,8 @@ export interface PuntoDeLaVentana {
   lng: number
   /** La hora de la entrada (solo en la parada reservada). */
   hora: string | null
+  /** (V114c) El barrio o zona de la parada (de los datos del destino; sin dato, «Centro»). Lo usa el dibujo de «Ver cómo» para enseñar todas las zonas del día. */
+  zona?: string
 }
 
 export interface DatosDeLaVentana {
@@ -43,6 +46,8 @@ export interface DatosDeLaVentana {
   hotel?: { lat: number; lng: number } | null
   /** (V111d) El sitio de la entrada con su artículo («los Museos»): lo que pone el mapa y el subtítulo. */
   sitio?: string | null
+  /** (V114c) Lo que no se toca de noche: «Cena en Monti, 21:00» o «Trastevere de noche, 21:30». null = el día no tiene nada de noche. */
+  noche?: string | null
 }
 
 /** (V105d) Lo que se guarda de la franja «Puedes ahorrarte … este día», una por viaje. `quitado` = el viajero la cerró con la cruz. */
@@ -105,6 +110,14 @@ export function compararConElPase(antes: Route, despues: Route, reservation: Res
   if (!dia) return null
   const conPase = colocarConPase(antes, reservation).days.find((d) => d.id === dia.id)
   if (!conPase) return null
+  return compararDias(despues, dia, conPase, reservation)
+}
+
+/**
+ * (V114c) LA CUENTA: el día como está (`dia`) frente al mismo día como lo dejaría Reorganizar (`conPase`). Quien da `conPase` es `ventanaConReorganizar` (src/lib/ventanaConReorganizar.ts), con EL MISMO cálculo del botón [Reorganizar] (`diasQueCambian`); aquí solo se miden los dos.
+ * Las paradas de noche no cuentan para el ahorro (`deDia` las deja fuera). Menos de `MEJORA_MINIMA_MIN` de mejora = sin ventana.
+ */
+export function compararDias(despues: Route, dia: DayPlan, conPase: DayPlan, reservation: Reservation): DatosDeLaVentana | null {
   const sin = deDia(dia)
   const con = deDia(conPase)
   // Solo se comparan los mismos sitios: si el pase además quitara alguno (lo que ya cubre el Free Tour), los números no serían comparables.
@@ -121,7 +134,8 @@ export function compararConElPase(antes: Route, despues: Route, reservation: Res
     hueco.usada = true
     return hueco.numero
   }
-  const punto = (s: Stop, numero: number): PuntoDeLaVentana => ({ numero, lat: s.coordinates.lat, lng: s.coordinates.lng, hora: s.reservedId === reservation.id ? reservation.time : null })
+  const zonas = zonasDeLasParadas(despues.destination, sin)
+  const punto = (s: Stop, numero: number): PuntoDeLaVentana => ({ numero, lat: s.coordinates.lat, lng: s.coordinates.lng, hora: s.reservedId === reservation.id ? reservation.time : null, zona: zonas.get(s.name) ?? 'Centro' })
   const horas = sin.map((s) => ({ t: enMin(s.time), d: s.durationMinutes || 0 })).filter((x): x is { t: number; d: number } => x.t != null)
   return {
     ciudad: (dia.city || despues.destination).split(',')[0],
@@ -136,7 +150,46 @@ export function compararConElPase(antes: Route, despues: Route, reservation: Res
     gananciaKm: Math.max(0, a.km - b.km),
     hotel: despues.accommodationPoint && hasRealCoordinates({ lat: despues.accommodationPoint.lat, lng: despues.accommodationPoint.lng }) ? { lat: despues.accommodationPoint.lat, lng: despues.accommodationPoint.lng } : null,
     sitio: reservation.shortName?.trim() || elSitio(reservation.placeNames[0] ?? reservation.name),
+    noche: laNocheDelDia(dia),
   }
+}
+
+/** (V114c) Lo que se queda de noche: la última parada de noche (con su hora) o, si no hay, la cena con su restaurante. Nunca cuenta para el ahorro ni se mueve. */
+export function laNocheDelDia(dia: DayPlan): string | null {
+  const noche = [...dia.stops].reverse().find((s) => s.isNightExperience || s.isNightView)
+  if (noche) return `${noche.name}${noche.time ? `, ${noche.time}` : ''}`
+  const cena = dia.meals.find((m) => m.mealTime === 'dinner')
+  const sitio = cena?.chosenRestaurant ?? cena?.recommendedRestaurant ?? null
+  return cena && sitio ? `Cena en ${sitio.name}${cena.time ? `, ${cena.time}` : ''}` : null
+}
+
+/**
+ * (V114c) El barrio de cada parada: el `zone_label` de los datos del destino (por el nombre de la parada o los que la ruta le da); sin dato, el de la parada con dato más cercana; si ninguna lo tiene, «Centro». Sirve para dibujar las zonas del día.
+ */
+export function zonasDeLasParadas(destino: string, paradas: Stop[]): Map<string, string> {
+  const catalogo = catalogoEnMemoria(destino)
+  const etiqueta = (s: Stop): string | null => {
+    const sitio = catalogo?.places.find((p) => p.kind === 'place' && (p.name === s.name || (p.nombres_en_ruta ?? []).includes(s.name)))
+    return sitio?.zone_label?.trim() || null
+  }
+  const con = new Map<string, string>()
+  const sin: Stop[] = []
+  for (const s of paradas) {
+    const z = etiqueta(s)
+    if (z) con.set(s.name, z)
+    else sin.push(s)
+  }
+  for (const s of sin) {
+    let mejor: { z: string; d: number } | null = null
+    for (const o of paradas) {
+      const z = con.get(o.name)
+      if (!z) continue
+      const d = haversineMeters(s.coordinates, o.coordinates)
+      if (!mejor || d < mejor.d) mejor = { z, d }
+    }
+    con.set(s.name, mejor && mejor.d < 1500 ? mejor.z : 'Centro')
+  }
+  return con
 }
 
 /** ¿Toca la franja? Sin pase ya lo sabe quien llama; aquí: con el cobro encendido, ruta nuestra y una entrada que mueve algo. (Lo de «una vez por viaje» lo mira el almacén.) */
@@ -155,28 +208,49 @@ export const huellaDeLaRuta = (route: Route): string => route.days.map((d) => `$
  */
 export const ESQ_ANCHO = 340
 export const ESQ_ALTO = 300
-export type NodoDelEsquema = 'H' | 'C' | 'E'
+/** 'H' = el alojamiento, 'E' = el sitio de la entrada y 'Z1', 'Z2'… = cada zona del día (V114c: todas las zonas, ya no una sola bola «Centro»). */
+export type NodoDelEsquema = string
 export interface AristaDelEsquema {
   de: NodoDelEsquema
   a: NodoDelEsquema
-  /** «vas», «vuelves», «y otra vez» (solo en el recorrido de ahora). */
+  /** «vas», «vuelves», «otra vez» (solo en el recorrido de ahora) o «una sola vez» (con el pase). */
   etiqueta: 'vas' | 'vuelves' | 'y otra vez' | 'una sola vez' | null
   /** Si el mismo par de nodos se recorre más de una vez, cuál es (0, 1, 2…): se curvan distinto para no taparse. */
   veces: number
+  /** (V114c) El número de la etiqueta en el orden real del recorrido («1 · vas», «2 · vuelves», «3 · otra vez»); 0 si no lleva etiqueta. */
+  n: number
+}
+export interface ZonaDelEsquema {
+  id: NodoDelEsquema
+  nombre: string
+  paradas: number
+  /** El orden en que se visita con el pase (1, 2, 3…). */
+  orden: number
 }
 export interface EsquemaDelDia {
   nodos: Record<NodoDelEsquema, { x: number; y: number } | null>
+  /** Todas las zonas del día (sin la de la entrada con hora), con su nombre y su número. */
+  zonas: ZonaDelEsquema[]
   paradas: number
   hora: string | null
   sitio: string
   sin: AristaDelEsquema[]
   con: AristaDelEsquema[]
+  /** El orden con el pase de la entrada (el último número). */
+  ordenEntrada: number
 }
 
-function recorridoEnNodos(puntos: PuntoDeLaVentana[], hotel: boolean): NodoDelEsquema[] {
+const zonaDe = (p: PuntoDeLaVentana) => p.zona ?? 'Centro'
+/** Los id de nodo de cada zona, en el orden en que aparecen en el recorrido de ahora. */
+function idsDeZonas(datos: DatosDeLaVentana): Map<string, NodoDelEsquema> {
+  const ids = new Map<string, NodoDelEsquema>()
+  for (const p of datos.sin) if (!p.hora && !ids.has(zonaDe(p))) ids.set(zonaDe(p), `Z${ids.size + 1}`)
+  return ids
+}
+function recorridoEnNodos(puntos: PuntoDeLaVentana[], hotel: boolean, ids: Map<string, NodoDelEsquema>): NodoDelEsquema[] {
   const seq: NodoDelEsquema[] = hotel ? ['H'] : []
   for (const p of puntos) {
-    const n: NodoDelEsquema = p.hora ? 'E' : 'C'
+    const n: NodoDelEsquema = p.hora ? 'E' : (ids.get(zonaDe(p)) ?? 'Z1')
     if (seq[seq.length - 1] !== n) seq.push(n)
   }
   return seq
@@ -184,6 +258,7 @@ function recorridoEnNodos(puntos: PuntoDeLaVentana[], hotel: boolean): NodoDelEs
 function aristasDe(seq: NodoDelEsquema[], conEtiquetas: boolean, unaSolaVez: boolean): AristaDelEsquema[] {
   const cuenta = new Map<string, number>()
   let yaFue = 0
+  let n = 0
   const res: AristaDelEsquema[] = []
   for (let i = 1; i < seq.length; i++) {
     const [de, a] = [seq[i - 1], seq[i]]
@@ -192,9 +267,9 @@ function aristasDe(seq: NodoDelEsquema[], conEtiquetas: boolean, unaSolaVez: boo
     cuenta.set(par, veces + 1)
     let etiqueta: AristaDelEsquema['etiqueta'] = null
     if (conEtiquetas && a === 'E' && de !== 'E') etiqueta = yaFue++ === 0 ? 'vas' : 'y otra vez'
-    else if (conEtiquetas && de === 'E' && a === 'C') etiqueta = 'vuelves'
+    else if (conEtiquetas && de === 'E' && a !== 'H') etiqueta = 'vuelves'
     if (unaSolaVez && a === 'E') etiqueta = 'una sola vez'
-    res.push({ de, a, etiqueta, veces })
+    res.push({ de, a, etiqueta, veces, n: etiqueta && !unaSolaVez ? ++n : 0 })
   }
   return res
 }
@@ -202,20 +277,33 @@ function aristasDe(seq: NodoDelEsquema[], conEtiquetas: boolean, unaSolaVez: boo
 export function esquemaDelDia(datos: DatosDeLaVentana): EsquemaDelDia {
   const otras = datos.sin.filter((p) => !p.hora)
   const entrada = datos.sin.find((p) => p.hora) ?? datos.sin[0]
-  const centro = otras.length > 0 ? { lat: otras.reduce((n, p) => n + p.lat, 0) / otras.length, lng: otras.reduce((n, p) => n + p.lng, 0) / otras.length } : { lat: entrada.lat, lng: entrada.lng }
-  const crudos: Record<NodoDelEsquema, { lat: number; lng: number } | null> = { H: datos.hotel ?? null, C: centro, E: { lat: entrada.lat, lng: entrada.lng } }
-  const usados = (Object.keys(crudos) as NodoDelEsquema[]).filter((k) => crudos[k])
+  const ids = idsDeZonas(datos)
+  const crudos: Record<NodoDelEsquema, { lat: number; lng: number } | null> = { H: datos.hotel ?? null, E: { lat: entrada.lat, lng: entrada.lng } }
+  const zonas: ZonaDelEsquema[] = []
+  for (const [nombre, id] of ids) {
+    const suyas = otras.filter((p) => zonaDe(p) === nombre)
+    crudos[id] = { lat: suyas.reduce((n, p) => n + p.lat, 0) / suyas.length, lng: suyas.reduce((n, p) => n + p.lng, 0) / suyas.length }
+    zonas.push({ id, nombre, paradas: suyas.length, orden: 0 })
+  }
+  if (zonas.length === 0) {
+    // Solo la entrada con hora: una zona «Centro» con ella misma, para que el dibujo no quede vacío.
+    crudos.Z1 = { lat: entrada.lat, lng: entrada.lng }
+    ids.set('Centro', 'Z1')
+    zonas.push({ id: 'Z1', nombre: 'Centro', paradas: 0, orden: 0 })
+  }
+  const usados = Object.keys(crudos).filter((k) => crudos[k])
   const latMedia = usados.reduce((n, k) => n + crudos[k]!.lat, 0) / usados.length
   const k = Math.cos((latMedia * Math.PI) / 180)
   const xs = usados.map((n) => crudos[n]!.lng * k)
   const ys = usados.map((n) => -crudos[n]!.lat)
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  const margen = { x: 62, y: 92 }
+  const margen = { x: 62, y: 70 }
   const escala = Math.min((ESQ_ANCHO - 2 * margen.x) / Math.max(x1 - x0, 1e-6), (ESQ_ALTO - 2 * margen.y) / Math.max(y1 - y0, 1e-6))
   const [dx, dy] = [(ESQ_ANCHO - (x1 - x0) * escala) / 2, (ESQ_ALTO - (y1 - y0) * escala) / 2]
-  const nodos: EsquemaDelDia['nodos'] = { H: null, C: null, E: null }
+  const nodos: EsquemaDelDia['nodos'] = { H: null, E: null }
+  for (const z of zonas) nodos[z.id] = null
   for (const n of usados) nodos[n] = { x: Math.round(dx + (crudos[n]!.lng * k - x0) * escala), y: Math.round(dy + (-crudos[n]!.lat - y0) * escala) }
-  // Si dos nodos caen casi juntos (el sitio de la entrada en pleno centro), se separan para que se vea el camino: es un dibujo, no un plano.
+  // Si dos nodos caen casi juntos, se separan para que se vea el camino: es un dibujo, no un plano.
   const separar = (a: NodoDelEsquema, b: NodoDelEsquema, minimo: number) => {
     const A = nodos[a]
     const B = nodos[b]
@@ -225,18 +313,41 @@ export function esquemaDelDia(datos: DatosDeLaVentana): EsquemaDelDia {
     const [ux, uy] = d < 1 ? [-0.8, -0.6] : [(B.x - A.x) / d, (B.y - A.y) / d]
     nodos[b] = { x: Math.round(Math.max(46, Math.min(ESQ_ANCHO - 46, A.x + ux * minimo))), y: Math.round(Math.max(52, Math.min(ESQ_ALTO - 52, A.y + uy * minimo))) }
   }
-  separar('C', 'E', 120)
-  separar('C', 'H', 110)
-  separar('E', 'H', 100)
+  for (const z of zonas) {
+    separar(z.id, 'E', 110)
+    separar(z.id, 'H', 100)
+  }
+  for (let i = 0; i < zonas.length; i++) for (let j = i + 1; j < zonas.length; j++) separar(zonas[i].id, zonas[j].id, 100)
   const conHotel = Boolean(nodos.H)
+  const con = recorridoEnNodos(datos.con, conHotel, ids)
+  // El orden con el pase: 1, 2, 3… por zona y por último la entrada.
+  let orden = 0
+  for (const nodo of con) {
+    const z = zonas.find((o) => o.id === nodo)
+    if (z && z.orden === 0) z.orden = ++orden
+  }
+  for (const z of zonas) if (z.orden === 0) z.orden = ++orden
   return {
     nodos,
+    zonas,
     paradas: otras.length,
     hora: entrada.hora,
     sitio: datos.sitio ?? 'la entrada',
-    sin: aristasDe(recorridoEnNodos(datos.sin, conHotel), true, false),
-    con: aristasDe(recorridoEnNodos(datos.con, conHotel), false, true),
+    sin: aristasDe(recorridoEnNodos(datos.sin, conHotel, ids), true, false),
+    con: aristasDe(con, false, true),
+    ordenEntrada: orden + 1,
   }
+}
+
+/** (V114c) Las frases de debajo del dibujo, con los nombres reales de las zonas y el orden real. */
+export function frasesDelEsquema(esquema: EsquemaDelDia): { ahora: string; con: string } {
+  const nombre = (id: NodoDelEsquema) => (id === 'E' ? esquema.sitio.replace(/^(el|la|los|las) /i, '') : id === 'H' ? 'el alojamiento' : (esquema.zonas.find((z) => z.id === id)?.nombre ?? 'el centro'))
+  const secuencia = [esquema.sin[0]?.de, ...esquema.sin.map((a) => a.a)].filter((x): x is string => Boolean(x) && x !== 'H')
+  const veces = secuencia.filter((x) => x === 'E').length
+  const ahora = secuencia.length === 0 ? '' : `${secuencia.map((id, i) => (i === 0 ? nombre(id) : id === 'E' && veces > 1 && i > 0 && secuencia.slice(0, i).includes('E') ? `vuelves a ${nombre(id)}` : nombre(id))).join(' → ')}.`
+  const ordenadas = [...esquema.zonas].sort((a, b) => a.orden - b.orden).map((z) => z.nombre)
+  const con = `${ordenadas.join(', luego ')}, y ${esquema.sitio.replace(/^(el|la|los|las) /i, '')} una sola vez.`
+  return { ahora, con }
 }
 
 /** Un camino entre dos nodos; si el mismo par se recorre otra vez, se curva para no taparse (la curva de segundo grado de `MapaSencillo`). */
@@ -265,9 +376,9 @@ export interface DisposicionDelMapa {
   /** Dónde va cada etiqueta de camino («vas», «vuelves»…), en el mismo orden que `aristas`. */
   etiquetas: ({ x: number; y: number; ancho: number } | null)[]
 }
-const RADIO: Record<NodoDelEsquema, number> = { C: 36, H: 21, E: 26 }
+const RADIO_DE = (k: NodoDelEsquema): number => (k === 'H' ? 21 : k === 'E' ? 26 : 36)
 /** Alto que ocupa el texto de cada nodo y cuánto se aparta del centro del nodo (arriba o abajo). */
-const TEXTO: Record<NodoDelEsquema, { alto: number; ancho: number; desde: number }> = { C: { alto: 18, ancho: 56, desde: RADIO.C + 4 }, H: { alto: 18, ancho: 44, desde: RADIO.H + 4 }, E: { alto: 56, ancho: 150, desde: RADIO.E + 4 } }
+const TEXTO_DE = (k: NodoDelEsquema): { alto: number; ancho: number; desde: number } => (k === 'H' ? { alto: 18, ancho: 44, desde: 25 } : k === 'E' ? { alto: 56, ancho: 150, desde: 30 } : { alto: 18, ancho: 90, desde: 40 })
 const choca = (a: { l: number; r: number; t: number; b: number }, c: { l: number; r: number; t: number; b: number }) => !(a.r < c.l || a.l > c.r || a.b < c.t || a.t > c.b)
 
 /**
@@ -277,8 +388,10 @@ const choca = (a: { l: number; r: number; t: number; b: number }, c: { l: number
 export function disponerMapa(nodos: EsquemaDelDia['nodos'], aristas: AristaDelEsquema[], fantasmas: AristaDelEsquema[], textoEtiqueta: (a: AristaDelEsquema) => string): DisposicionDelMapa {
   const todas = [...aristas, ...fantasmas]
   const trazos = todas.map((a) => (nodos[a.de] && nodos[a.a] ? trazoDelMapa(nodos[a.de]!, nodos[a.a]!, a.veces) : null))
-  const lados = { C: 'abajo', H: 'abajo', E: 'abajo' } as Record<NodoDelEsquema, LadoDelTexto>
-  for (const k of ['C', 'H', 'E'] as NodoDelEsquema[]) {
+  const claves = Object.keys(nodos)
+  const lados: Record<NodoDelEsquema, LadoDelTexto> = {}
+  for (const k of claves) lados[k] = 'abajo'
+  for (const k of claves) {
     const p = nodos[k]
     if (!p) continue
     // Hacia dónde salen sus caminos (media de las direcciones verticales).
@@ -289,21 +402,22 @@ export function disponerMapa(nodos: EsquemaDelDia['nodos'], aristas: AristaDelEs
       const otro = a.de === k ? t.puntos[Math.min(8, t.puntos.length - 1)] : t.puntos[Math.max(0, t.puntos.length - 9)]
       vertical += Math.sign(otro.y - p.y) * Math.abs(otro.y - p.y)
     })
-    const abajoLibre = p.y + TEXTO[k].desde + TEXTO[k].alto <= ESQ_ALTO - 4
-    const arribaLibre = p.y - TEXTO[k].desde - TEXTO[k].alto >= 4
+    const abajoLibre = p.y + TEXTO_DE(k).desde + TEXTO_DE(k).alto <= ESQ_ALTO - 4
+    const arribaLibre = p.y - TEXTO_DE(k).desde - TEXTO_DE(k).alto >= 4
     lados[k] = vertical > 0 ? (arribaLibre ? 'arriba' : 'abajo') : abajoLibre ? 'abajo' : arribaLibre ? 'arriba' : 'abajo'
   }
   const rectDeTexto = (k: NodoDelEsquema) => {
     const p = nodos[k]!
-    const t = TEXTO[k]
+    const t = TEXTO_DE(k)
     const y0 = lados[k] === 'abajo' ? p.y + t.desde : p.y - t.desde - t.alto
     return { l: p.x - t.ancho / 2, r: p.x + t.ancho / 2, t: y0, b: y0 + t.alto }
   }
   const fijos: { l: number; r: number; t: number; b: number }[] = []
-  for (const k of ['C', 'H', 'E'] as NodoDelEsquema[]) {
+  for (const k of claves) {
     const p = nodos[k]
     if (!p) continue
-    fijos.push({ l: p.x - RADIO[k] - 2, r: p.x + RADIO[k] + 2, t: p.y - RADIO[k] - 2, b: p.y + RADIO[k] + 2 }, rectDeTexto(k))
+    const R = RADIO_DE(k)
+    fijos.push({ l: p.x - R - 2, r: p.x + R + 2, t: p.y - R - 2, b: p.y + R + 2 }, rectDeTexto(k))
   }
   const puntosDeLinea = trazos.flatMap((t) => t?.puntos ?? [])
   const puestas: { l: number; r: number; t: number; b: number }[] = []

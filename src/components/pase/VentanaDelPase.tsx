@@ -7,13 +7,13 @@ import { bloquearScroll } from '../../lib/capasSeguras'
 import { nombreDelPase } from '../../lib/nombrePase'
 import { FlechaVolverFlotante } from '../ui/FlechaVolverFlotante'
 import { ICONOS } from '../../lib/iconos'
-import { ESQ_ALTO, ESQ_ANCHO, disponerMapa, esquemaDelDia, minutosDeGanancia, trazoDelMapa as trazo, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia, type NodoDelEsquema } from '../../lib/ventanaDelPase'
+import { ESQ_ALTO, ESQ_ANCHO, disponerMapa, esquemaDelDia, frasesDelEsquema, minutosDeGanancia, trazoDelMapa as trazo, type AristaDelEsquema, type DatosDeLaVentana, type EsquemaDelDia } from '../../lib/ventanaDelPase'
 import { ESTILO_TARJETA } from '../ui/marmol'
 import { lugarCon } from '../../lib/articulos'
 
 /**
  * (V103j, Eric; Design «Cabecera del día» › VENTANA 1-3 → V111d, Design «Mármol y oro» V1, V2 y V3) «VER CÓMO»: PANTALLA COMPLETA (mármol, con la X arriba a la derecha y la flecha de volver arriba a la izquierda desde la 2.ª pantalla). (V105d) Nunca se abre sola:
- * sale al tocar «Ver cómo» en la franja pegada a su parada. Tres pantallas que NO pasan solas (se deslizan, se tocan sus puntos), sin sonido, con [Ver el Pase …] (el único dorado) y «Ahora no» fijos abajo:
+ * sale al tocar «Ver cómo» en la franja pegada a su parada. Tres pantallas que NO pasan solas (se deslizan, se tocan sus puntos), sin sonido, con [Ver el Pase …] (el único dorado) fijo abajo (V114a: sin «Ahora no»):
  *   1. «Así está tu día»: un mapa sencillo (el alojamiento, el centro con «N paradas» y el sitio de la entrada con su hora) con el recorrido de ahora y, debajo, los km y las horas.
  *   2. «Con el Pase …, tu día se ordena solo»: `Ahora` / `Con el pase` (interactivo): la ruta roja pasa a la dorada y sale «−0,8 km · −11 min».
  *   3. «Y no solo hoy»: las ventajas en tarjetas blancas.
@@ -40,10 +40,10 @@ function MapaSencillo({ esquema, modo }: { esquema: EsquemaDelDia; modo: 'ahora'
   const aristas: AristaDelEsquema[] = modo === 'ahora' ? esquema.sin : esquema.con
   const fantasma = modo === 'con' ? esquema.sin.filter((a) => a.etiqueta === 'y otra vez' || a.etiqueta === 'vuelves') : []
   const color = modo === 'ahora' ? ROJO : ORO
-  const textoDeEtiqueta = (a: AristaDelEsquema) => (a.etiqueta === 'vuelves' ? '↩ vuelves' : a.etiqueta === 'y otra vez' ? '↩ y otra vez' : a.etiqueta === 'vas' ? '↗ vas' : 'una sola vez')
+  // (V114c) Con el número del orden real del recorrido: «1 · vas», «2 · vuelves», «3 · otra vez»; con el pase, «una sola vez».
+  const textoDeEtiqueta = (a: AristaDelEsquema) => (a.etiqueta === 'vuelves' ? `${a.n} · vuelves` : a.etiqueta === 'y otra vez' ? `${a.n} · otra vez` : a.etiqueta === 'vas' ? `${a.n} · vas` : 'una sola vez')
   const disposicion = disponerMapa(nodos, aristas, fantasma, textoDeEtiqueta)
   const E = nodos.E!
-  const C = nodos.C!
   const sitioLargo = sinArticulo(esquema.sitio)
   const sitio = sitioLargo.length > 16 ? `${sitioLargo.slice(0, 15).trimEnd()}…` : sitioLargo
   return (
@@ -78,16 +78,19 @@ function MapaSencillo({ esquema, modo }: { esquema: EsquemaDelDia; modo: 'ahora'
         )
       })}
       {nodos.H && <Nodo tipo="H" p={nodos.H} arriba={disposicion.lados.H === 'arriba'} />}
-      <Nodo tipo="C" p={C} etiqueta={String(esquema.paradas)} arriba={disposicion.lados.C === 'arriba'} />
-      <Nodo tipo="E" p={E} etiqueta={esquema.hora ?? ''} sitio={sitio} arriba={disposicion.lados.E === 'arriba'} />
+      {esquema.zonas.map((z) => {
+        const pz = nodos[z.id]
+        return pz ? <Nodo key={z.id} tipo="Z" p={pz} etiqueta={String(z.paradas)} nombre={z.nombre} numero={modo === 'con' ? z.orden : undefined} arriba={disposicion.lados[z.id] === 'arriba'} /> : null
+      })}
+      <Nodo tipo="E" p={E} etiqueta={esquema.hora ?? ''} sitio={sitio} numero={modo === 'con' ? esquema.ordenEntrada : undefined} arriba={disposicion.lados.E === 'arriba'} />
     </svg>
   )
 }
 
-function Nodo({ tipo, p, etiqueta, sitio, arriba = false }: { tipo: NodoDelEsquema; p: { x: number; y: number }; etiqueta?: string; sitio?: string; /** (V113o) El texto del nodo va por encima (cuando sus caminos salen hacia abajo). */ arriba?: boolean }) {
-  if (tipo === 'C')
+function Nodo({ tipo, p, etiqueta, sitio, nombre, numero, arriba = false }: { tipo: 'H' | 'Z' | 'E'; nombre?: string; /** (V114c) El número del orden con el pase (1, 2, 3). */ numero?: number; p: { x: number; y: number }; etiqueta?: string; sitio?: string; /** (V113o) El texto del nodo va por encima (cuando sus caminos salen hacia abajo). */ arriba?: boolean }) {
+  if (tipo === 'Z')
     return (
-      <g data-nodo-centro transform={`translate(${p.x} ${p.y})`}>
+      <g data-nodo-zona data-nodo-centro transform={`translate(${p.x} ${p.y})`}>
         <circle r="36" fill="#FFFDF9" stroke="#E7D6A8" strokeWidth="2.5" />
         <text y="4" textAnchor="middle" fontSize="30" fill="#1C2230" fontFamily="'Fraunces','Georgia',serif">
           {etiqueta}
@@ -96,8 +99,9 @@ function Nodo({ tipo, p, etiqueta, sitio, arriba = false }: { tipo: NodoDelEsque
           {Number(etiqueta) === 1 ? 'parada' : 'paradas'}
         </text>
         <text y={arriba ? -45 : 56} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#4A3510">
-          Centro
+          {nombre && nombre.length > 16 ? `${nombre.slice(0, 15).trimEnd()}…` : nombre}
         </text>
+        {numero != null && <Insignia n={numero} />}
       </g>
     )
   if (tipo === 'H')
@@ -115,6 +119,7 @@ function Nodo({ tipo, p, etiqueta, sitio, arriba = false }: { tipo: NodoDelEsque
   return (
     <g data-nodo-entrada transform={`translate(${p.x} ${p.y})`}>
       <circle r="26" fill="#C99A44" stroke="#FFFDF9" strokeWidth="3.5" />
+      {numero != null && <Insignia n={numero} />}
       <g transform="translate(-11 -11) scale(.92)" fill="none" stroke="#4A3510" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         <path d={ICONOS.reservas} />
       </g>
@@ -132,6 +137,28 @@ function Nodo({ tipo, p, etiqueta, sitio, arriba = false }: { tipo: NodoDelEsque
         </text>
       )}
     </g>
+  )
+}
+
+/** (V114c) El número del orden con el pase (1, 2, 3), en un círculo azul noche arriba a la derecha del nodo. */
+function Insignia({ n }: { n: number }) {
+  return (
+    <g data-orden-del-nodo={n} transform="translate(26 -26)">
+      <circle r="11" fill="#1C2230" stroke="#FFFDF9" strokeWidth="2" />
+      <text y="4.5" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#F3D88F">
+        {n}
+      </text>
+    </g>
+  )
+}
+
+/** (V114c) «La noche no se toca · Cena en Monti, 21:00»: la noche nunca cuenta para el ahorro ni se mueve. */
+function PastillaDeNoche({ texto }: { texto: string }) {
+  return (
+    <span data-pastilla-de-noche className="flex max-w-full items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold" style={{ background: '#EEF0F8', color: '#3B4260', boxShadow: 'inset 0 0 0 1px #D8DCEC' }}>
+      <Icono nombre="noche" size={14} />
+      <span className="truncate">{`La noche no se toca · ${texto}`}</span>
+    </span>
   )
 }
 
@@ -182,6 +209,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
   }
   const pase = nombreDelPase(datos.ciudad)
   const esquema = esquemaDelDia(datos)
+  const frases = frasesDelEsquema(esquema)
   const titulo = pagina === 0 ? 'Así está tu día' : pagina === 1 ? `Con el ${pase}, tu día se ordena solo` : 'Y no solo hoy'
   const sitio = datos.sitio ?? 'la entrada'
   const plural = /^(los|las) /i.test(sitio)
@@ -221,6 +249,8 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                   <span className="text-[30px] text-[#C9B79A]">·</span>
                   <span className={datos.enCoche ? 'text-[38px]' : 'text-[46px]'}>{horas(datos.duracionMin)}</span>
                 </div>
+                <p data-frase-del-esquema="ahora" className="text-center text-[14px] font-medium leading-[1.3] text-[#6B6F78]">{frases.ahora}</p>
+                {datos.noche && <PastillaDeNoche texto={datos.noche} />}
                 {(datos.vueltas.length > 0 || datos.enCoche) && (
                   <span data-vueltas-atras className="flex items-center gap-1 rounded-full px-3 py-1.5 text-[14px] font-bold" style={{ background: '#FBE0E6', color: ROJO }}>
                     {[datos.enCoche ? 'En coche' : null, datos.vueltas.length > 0 ? `↩ ${datos.vueltas.length} ${datos.vueltas.length === 1 ? 'vuelta atrás' : 'vueltas atrás'}` : null].filter(Boolean).join(' · ')}
@@ -259,11 +289,13 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                     )}
                     {`−${minutosDeGanancia(datos.gananciaMin)}`}
                   </div>
+                  <p data-frase-del-esquema="con" className="shrink-0 text-center text-[13.5px] font-medium leading-[1.3] text-[#6B6F78]">{frases.con}</p>
                   <p className="shrink-0 text-center text-[15px] font-medium leading-[1.3] text-[#6B6F78]">
                     {datos.vueltas.length > 0 ? `Vas ${/^el /i.test(sitio) ? sitio.replace(/^el /i, 'al ') : `a ${sitio}`} ` : 'Tu día queda '}
                     <b className="text-[#8E6820]">{datos.vueltas.length > 0 ? 'una sola vez' : 'en el orden que mejor encaja'}</b>
                     {datos.vueltas.length > 0 ? ', sin volver atrás.' : '.'}
                   </p>
+                  {datos.noche && <div className="flex shrink-0 justify-center"><PastillaDeNoche texto={datos.noche} /></div>}
                 </>
               ) : (
                 <div className="flex shrink-0 flex-col items-center gap-1">
@@ -273,6 +305,7 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
                     <span className="text-[34px]">{horas(datos.duracionMin)}</span>
                   </div>
                   <span className="text-[14px] font-medium text-[#6B6F78]">Tu día, como está ahora</span>
+                  <p data-frase-del-esquema="ahora" className="text-center text-[13.5px] font-medium leading-[1.3] text-[#6B6F78]">{frases.ahora}</p>
                 </div>
               )}
             </div>

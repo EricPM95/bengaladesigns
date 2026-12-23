@@ -13,8 +13,9 @@ import { useSyncStore } from '../../store/useSyncStore'
 import { poolSelectionLimit } from '../questionnaire/CuratedPlacesPool'
 import { cityCode } from './cityCode'
 import { DECOR_ROUTES, LIGHTS, P, arcBetween, loadLand } from './worldMap'
-import { ACCENT, ACCENT_GRANDE, AMBER, INK, ORO_CLARO, SEASON_FX, SeasonFx, SERIF, MONO, THEME } from './trazoUi'
+import { ACCENT, ACCENT_GRANDE, AMBER, INK, SEASON_FX, SeasonFx, SERIF, MONO, THEME } from './trazoUi'
 import { PrimeraPantalla } from './PrimeraPantalla'
+import { CabeceraDePaso } from './CabeceraDePaso'
 import { StepTransport } from './StepTransport'
 import { StepDates } from './StepDates'
 import { StepCompanion } from './StepCompanion'
@@ -30,7 +31,6 @@ import { STEP, backStepFrom, isSummaryStep, shouldGenerateRoute, shouldSuggestEx
 import { buildManualRoute, transportContextOf } from '../../lib/manualRoute'
 import './trazo.css'
 import { textoDeDuracion } from '../../lib/duracionViaje'
-import { Icono } from '../ui/Icono'
 import { LogoPequeno } from '../ui/LogoJutrip'
 import { marca } from '../../lib/marca'
 
@@ -297,7 +297,11 @@ export function TrazoFlow() {
   ]
   const chips = [vals[0], vals[1], vals[2], reached(STEP.fechas) && answers.season ? SEASON_FX[answers.season].name : '', vals[4], plan === 'manual' ? 'Ruta a mano' : '', vals[6], vals[7]].filter(Boolean)
 
-  const pt = desk ? 126 : 112
+  // (V114c) La cabecera común es más alta (flecha, rayitas y chapitas): el contenido baja lo justo.
+  const nombreCorto = (place: Place | null): string => (place?.name ?? '').split(',')[0]!.trim()
+  const chapitas = chips.map((chip, i) => (i === 0 && vals[0] && origin && dest ? `${nombreCorto(origin)} → ${nombreCorto(dest)}` : chip))
+
+  const pt = desk ? 142 : 128
   const screen = (i: number, content: ReactNode) => {
     const d = i - step
     if (i > maxStep && d !== 0) return null
@@ -444,122 +448,8 @@ export function TrazoFlow() {
             }}
           />
 
-          {/* Cabecera: atrás, siete segmentos, n/7 y las fichas del viaje. (La primera pantalla lleva la suya, con el logo.) */}
-          {step > 1 && (
-          <div style={{ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 6, padding: `${desk ? 26 : 14}px 20px 0`, display: 'flex', flexDirection: 'column', gap: 12, pointerEvents: 'none' }}>
-            {resumeTrip && !isSummaryStep(step) && (
-              <button className="zona-toque"
-                type="button"
-                onClick={backToMyTrip}
-                aria-label="Volver a mi viaje"
-                style={{
-                  // Fuera del flujo: no mueve nada del formulario. A la derecha, bajo la barra de pasos.
-                  position: 'absolute',
-                  right: 20,
-                  top: desk ? 72 : 60,
-                  zIndex: 7,
-                  pointerEvents: 'auto',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  height: 36,
-                  padding: '0 14px 0 10px',
-                  borderRadius: 999,
-                  border: '1px solid rgba(28,34,48,.14)',
-                  background: 'rgba(255,255,255,0.88)',
-                  backdropFilter: 'blur(10px)',
-                  WebkitBackdropFilter: 'blur(10px)',
-                  color: INK,
-                  font: '600 13px Geist, sans-serif',
-                  cursor: 'pointer',
-                }}
-              >
-                <Icono nombre="cerrar" size={16} />
-                Volver a mi viaje
-              </button>
-            )}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, pointerEvents: 'auto' }}>
-              <button className="zona-toque"
-                type="button"
-                onClick={back}
-                aria-label="Atrás"
-                style={{
-                  width: 36,
-                  height: 36,
-                  flex: 'none',
-                  borderRadius: '50%',
-                  border: '1px solid rgba(28,34,48,.14)',
-                  background: 'rgba(255,255,255,0.80)',
-                  backdropFilter: 'blur(10px)',
-                  WebkitBackdropFilter: 'blur(10px)',
-                  color: INK,
-                  fontSize: 16,
-                  cursor: 'pointer',
-                  opacity: noBack ? 0 : 1,
-                  pointerEvents: noBack ? 'none' : 'auto',
-                  transition: 'opacity .4s',
-                }}
-              >
-                ←
-              </button>
-              <div style={{ flex: 1, display: 'flex', gap: 4 }}>
-                {stepNames.map((name, i) => (
-                  <div key={name} style={{ flex: 1, height: 3, borderRadius: 3, background: THEME.track, overflow: 'hidden' }}>
-                    <div
-                      style={{
-                        height: '100%',
-                        width: step > i ? '100%' : step === i ? (i === 1 ? `${Math.round(prog * 100)}%` : '30%') : '0%',
-                        background: ORO_CLARO,
-                        borderRadius: 3,
-                        transition: 'width .6s cubic-bezier(.2,.8,.2,1)',
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
-              <span className="trazo-headtext" style={{ font: `500 11px ${MONO}`, letterSpacing: '.08em', color: 'rgba(28,34,48,.7)', minWidth: 30, textAlign: 'right' }}>{stepCounterLabel(step, stepNames)}</span>
-            </div>
-            <div
-              className="trazo-noscroll"
-              style={{
-                display: 'flex',
-                gap: 6,
-                overflowX: 'auto', overflowY: 'hidden', overscrollBehaviorX: 'contain',
-                height: 28,
-                pointerEvents: 'auto',
-                WebkitMaskImage: 'linear-gradient(90deg,#000 82%,transparent)',
-                maskImage: 'linear-gradient(90deg,#000 82%,transparent)',
-              }}
-            >
-              {chips.length === 0 && <span style={{ height: 28, display: 'inline-flex', alignItems: 'center', font: "400 12px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Tu viaje irá apareciendo aquí</span>}
-              {chips.map((chip) => (
-                <span
-                  key={chip}
-                  style={{
-                    flex: 'none',
-                    height: 28,
-                    padding: '0 11px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    borderRadius: 999,
-                    background: 'rgba(255,255,255,0.90)',
-                    border: '1px solid rgba(28,34,48,.12)',
-                    backdropFilter: 'blur(10px)',
-                    WebkitBackdropFilter: 'blur(10px)',
-                    font: "500 12px 'Geist'",
-                    color: INK,
-                    whiteSpace: 'nowrap',
-                    animation: 'trazo-chipIn .55s cubic-bezier(.2,.8,.2,1) both',
-                  }}
-                >
-                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: AMBER }} />
-                  {chip}
-                </span>
-              ))}
-            </div>
-          </div>
-          )}
+          {/* (V114c, punto 2) La cabecera de TODOS los pasos es la misma (flecha, «Volver a mi viaje», rayitas con «N/8» y chapitas). Los pasos 1 y 2 la llevan dentro de su pantalla (`PrimeraPantalla`, que la esconde mientras se escribe); del 3 en adelante, aquí. */}
+          {step > 1 && <CabeceraDePaso paso={step} total={stepNames.length} progreso={prog} chapitas={chapitas} onAtras={noBack ? null : back} onVolver={resumeTrip && !isSummaryStep(step) ? backToMyTrip : null} etiquetaFinal={stepCounterLabel(step, stepNames)} />}
 
           <div
             style={{ position: 'absolute', inset: 0, zIndex: 5, transition: 'opacity .7s ease', opacity: step <= 1 ? 1 : 0, pointerEvents: step <= 1 ? 'auto' : 'none', visibility: step <= 1 ? 'visible' : 'hidden' }}
@@ -573,13 +463,11 @@ export function TrazoFlow() {
               onNext={startTrip}
               ancho={W}
               alto={H}
-              totalPasos={stepNames.length}
-              onVolverAMiViaje={resumeTrip && !isSummaryStep(step) ? backToMyTrip : null}
+              cabecera={<CabeceraDePaso paso={step} total={stepNames.length} progreso={prog} chapitas={step === 0 ? [] : chapitas} onAtras={step === 0 ? null : back} onVolver={resumeTrip ? backToMyTrip : null} cruzAlPerfil={step === 0 && !resumeTrip} />}
               // (Tanda 10G: el paso 1 —los transportes— es la MISMA pantalla: el mapa se queda, la línea se dibuja y la tarjeta pasa a ser la distancia y los transportes.)
               fase={step === 1 ? 'transporte' : 'elegir'}
               progreso={prog}
               cargado={transporteCargado}
-              onCambiar={() => go(0)}
               transporte={
                 maxStep >= 1 ? (
                   <StepTransport modo="tarjeta" active={step === 1} origin={origin} destination={dest} destinationName={destinationName ?? dest?.name ?? ''} onProgress={onProgress} onCargado={setTransporteCargado} onNext={() => go(2)} />

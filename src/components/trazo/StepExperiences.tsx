@@ -85,7 +85,7 @@ export function StepExperiences({ destinationName, season, month, dateRange, sel
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>05 — Experiencias</span>
+        <span style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>07 — Experiencias</span>
         <span style={{ font: `500 11px ${MONO}`, letterSpacing: '.08em', color: 'rgba(28,34,48,.7)' }}>
           {selected.length}/{MAX_POSITIVE_CATEGORIES}
         </span>

@@ -5,7 +5,8 @@ import { AVISO_DIA_ORDENADO } from './avisoDiaOrdenado'
 import { llevarALaParada } from './cambiarParada'
 import { catalogoEnMemoria } from './destinationPlacesApi'
 import { normalizaNombre } from './horarioDeParada'
-import { huellaDeLaRuta, ordenDelDia, ventanaParaLaReserva } from './ventanaDelPase'
+import { huellaDeLaRuta, ordenDelDia } from './ventanaDelPase'
+import { ventanaParaLaReservaConReorganizar } from './ventanaConReorganizar'
 import { useAddFlowStore } from '../store/useAddFlowStore'
 import { useRouteStore } from '../store/useRouteStore'
 import { useVentanaDelPase } from '../store/useVentanaDelPase'
@@ -24,8 +25,17 @@ export function despuesDeReservar(antes: Route, reservasAntes: Reservation[], re
     if (dia && parada) llevarALaParada(dia.id, parada.id)
     if (dia && parada) avisoDeColocada(antes, reservasAntes, reservation, alDeshacer)
     // (V105d) La ventana no se abre sola: se deja la franja «Puedes ahorrarte … este día» en ese día.
-    const datos = dia && parada ? ventanaParaLaReserva(antes, ahora, reservation) : null
-    if (dia && datos) useVentanaDelPase.getState().poner(ahora.id, { reservaId: reservation.id, dayId: dia.id, orden: ordenDelDia(dia, reservation), datos }, useRouteStore.getState().reservations.map((r) => r.id))
+    // (V114c) El ahorro sale del cálculo de [Reorganizar] (`ventanaConReorganizar`): se pide por detrás y, si Reorganizar no cambiaría nada o no ahorra 10 min, no hay franja. Si mientras tanto el día cambia, no se pone.
+    if (dia && parada) {
+      const huella = huellaDeLaRuta(ahora)
+      void ventanaParaLaReservaConReorganizar(antes, ahora, reservation)
+        .then((datos) => {
+          const actual = useRouteStore.getState().route
+          if (!datos || !actual || huellaDeLaRuta(actual) !== huella) return
+          useVentanaDelPase.getState().poner(actual.id, { reservaId: reservation.id, dayId: dia.id, orden: ordenDelDia(dia, reservation), datos }, useRouteStore.getState().reservations.map((r) => r.id))
+        })
+        .catch(() => undefined)
+    }
     return
   }
   const message = avisoDelDiaOrdenado(antes, ahora, reservation)

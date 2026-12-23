@@ -10,12 +10,10 @@ import {
   useDestinosCurados,
   type DestinoCurado,
 } from '../../lib/destinosCurados'
-import { LogoPequeno } from '../ui/LogoJutrip'
+import { altoDeCabecera } from './CabeceraDePaso'
 import { useUnirseUi } from '../../store/useUnirseUi'
 import { botonChampan } from '../../lib/marcaBoton'
 import { BOTON_ORO } from '../ui/botonesOro'
-import { CruzDeHoja } from '../ui/CruzDeHoja'
-import { usePerfilUi } from '../../store/usePerfilUi'
 import { MAPA_FIJO } from './mapaFijo'
 import { useTransportFeasibility } from '../../hooks/useTransportFeasibility'
 import { cityCode, countryOf } from './cityCode'
@@ -64,10 +62,8 @@ interface Props {
   /** El ancho y el alto de la pantalla (el móvil entero, o el marco de 390 x 844 en el ordenador). */
   ancho: number
   alto: number
-  /** Cuántos pasos tiene el formulario (para la barra de arriba). */
-  totalPasos: number
-  /** «Volver a mi viaje» (solo si se tenía un viaje abierto). */
-  onVolverAMiViaje?: (() => void) | null
+  /** (V114c) La cabecera común de los pasos (la monta TrazoFlow). */
+  cabecera?: React.ReactNode
   /** Solo las pruebas y las capturas: el estado con el que arranca (el campo enfocado y lo escrito). */
   inicial?: InicialPrimeraPantalla
   /** Tanda 10G: 'elegir' (origen y destino) o 'transporte': el mapa se queda, la línea se dibuja y la tarjeta de abajo pasa a ser la distancia y los transportes (`transporte`), sin cambiar de pantalla. */
@@ -76,13 +72,11 @@ interface Props {
   /** Cuánto lleva dibujada la línea (0 a 1) y si la carga de los transportes ya acabó (el título pasa de «Conectando…» a «¿Cómo quieres llegar…?»). */
   progreso?: number
   cargado?: boolean
-  /** «Cambiar ruta»: vuelve a elegir origen y destino. */
-  onCambiar?: () => void
 }
 
 const reducirMovimiento = (): boolean => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
-export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, onNext, ancho, alto, totalPasos, onVolverAMiViaje, inicial, fase = 'elegir', transporte, progreso = 0, cargado = false, onCambiar }: Props) {
+export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, onNext, ancho, alto, cabecera, inicial, fase = 'elegir', transporte, progreso = 0, cargado = false }: Props) {
   const enTransporte = fase === 'transporte'
   const destinos = useDestinosCurados(false)
   const lista = useMemo<DestinoCurado[]>(() => destinos ?? [], [destinos])
@@ -479,50 +473,11 @@ export function PrimeraPantalla({ origin, destination, onOrigin, onDestination, 
       {/* (10S3) Tocar fuera, con el teclado abierto, lo cierra y todo vuelve. */}
       {escribiendo && <div data-fondo-escribir onPointerDown={() => (document.activeElement as HTMLElement | null)?.blur?.()} style={{ position: 'absolute', inset: 0, zIndex: 2 }} />}
 
-      {!escribiendo && (
-        <span style={{ position: 'absolute', left: 22, top: 'max(30px, calc(env(safe-area-inset-top) + 14px))', zIndex: 3, display: 'flex', alignItems: 'center' }}>
-          <LogoPequeno />
-        </span>
-      )}
-      {enTransporte && onCambiar && (
-        <button className="zona-toque"
-          type="button"
-          onClick={onCambiar}
-          data-cambiar-ruta
-          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #D9B66A', background: 'rgba(255,253,248,.9)', color: TINTA, font: "700 13px 'Geist'", cursor: 'pointer' }}
-        >
-          Cambiar ruta
-        </button>
-      )}
-      {onVolverAMiViaje && !enTransporte && !escribiendo && (
-        <button className="zona-toque"
-          type="button"
-          onClick={onVolverAMiViaje}
-          data-volver-a-mi-viaje
-          style={{ position: 'absolute', right: 20, top: 'max(26px, calc(env(safe-area-inset-top) + 10px))', zIndex: 4, height: 38, padding: '0 16px', borderRadius: 999, border: '1px solid #D9B66A', background: 'rgba(255,253,248,.9)', color: TINTA, font: '700 13px Geist, sans-serif', cursor: 'pointer' }}
-        >
-          Volver a mi viaje
-        </button>
-      )}
-      {/* (V103c, Eric) Sin viaje al que volver, de aquí se sale al Perfil: la X arriba a la derecha. */}
-      {!onVolverAMiViaje && !enTransporte && !escribiendo && (
-        <CruzDeHoja
-          onCerrar={() => usePerfilUi.getState().abrir()}
-          fuerte
-          datos={{ 'data-salir-sin-viaje': '' }}
-          etiqueta="Volver a mi perfil"
-          estilo={{ right: 16, top: 'max(22px, calc(env(safe-area-inset-top) + 6px))', zIndex: 4 }}
-        />
-      )}
-      <div style={{ position: 'absolute', left: 22, right: 22, top: 'max(84px, calc(env(safe-area-inset-top) + 68px))', display: escribiendo ? 'none' : 'flex', flexDirection: 'column', gap: 12, pointerEvents: 'none' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', font: `600 10.5px ${MONO}`, letterSpacing: '.16em', color: 'rgba(28,34,48,.6)' }}>
-          <span>01 — RUTA</span>
-          <span>1/{totalPasos}</span>
-        </div>
-        <div style={{ display: 'flex', gap: 5 }}>
-          {Array.from({ length: totalPasos }, (_, i) => (
-            <span key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i === 0 ? 'linear-gradient(90deg,#D9B66A,#B58A2E)' : 'rgba(28,34,48,.14)' }} />
-          ))}
+      {/* (V114c, punto 2) La cabecera de todos los pasos (flecha, «Volver a mi viaje», rayitas y chapitas) es UNA pieza que pone TrazoFlow; aquí solo se colocan debajo el título del paso y su número. Sin logo ni «Cambiar ruta». */}
+      {!escribiendo && cabecera}
+      <div style={{ position: 'absolute', left: 22, right: 22, top: altoDeCabecera(enTransporte), paddingTop: 14, display: escribiendo ? 'none' : 'flex', flexDirection: 'column', gap: 12, pointerEvents: 'none' }}>
+        <div data-eyebrow-paso style={{ font: `600 10.5px ${MONO}`, letterSpacing: '.16em', color: 'rgba(28,34,48,.6)', textTransform: 'uppercase' }}>
+          {enTransporte ? '02 — Cómo llegar' : '01 — Origen y destino'}
         </div>
         <h1 data-titulo-paso style={{ margin: '6px 0 0', font: `400 40px/1.04 ${SERIF}`, textWrap: 'balance', letterSpacing: 0 }}>
           {enTransporte ? (

@@ -23,7 +23,7 @@ export function DayCardSwitch({ day, route, reservations, dentro = false }: { da
   const reservation = excursionReservationOf(route, reservations, day)
   return (
     <div className={dentro ? '' : 'px-3.5 pb-3.5'} data-interruptor-del-dia={dentro ? 'cabecera' : 'tarjeta'}>
-      <DayInterruptorSwitch mode={sw.mode} onChange={(target) => void pedir(day.id, target)} excursionColor={viewed?.page?.color ?? null} excursionPhotoUrl={viewed?.page?.photoUrl ?? null} busy={busy} />
+      <DayInterruptorSwitch mode={sw.mode} onChange={(target) => void pedir(day.id, target)} excursionColor={viewed?.page?.color ?? null} excursionPhotoUrl={viewed?.page?.photoUrl ?? null} busy={busy} sobreNoche={dentro} />
       {blocked && <p className="mt-2 px-1 text-[12.5px] leading-[1.4] text-text/70">{blocked}</p>}
       {failed && <p className="mt-2 px-1 text-[12.5px] leading-[1.4] text-text/60">No hemos podido cambiar el día. Prueba otra vez.</p>}
       {warn && reservation && (

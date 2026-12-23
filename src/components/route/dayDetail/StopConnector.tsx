@@ -122,11 +122,12 @@ export function StopConnector({ connector, fromName, toName, mode, onSelectMode,
   )
 
   return (
+    // (V114c, punto 1) NINGÚN «+ Añadir» lleva fondo propio: antes el hueco sin trayecto llevaba `bg-bg-card` para tapar la línea punteada y, sobre el mármol, era una franja blanca que salía justo donde se insertaba o quitaba algo movido (ahí no hay trayecto calculado). La línea pasa por detrás, como en los huecos con trayecto.
     // Diseño "Trazo Itinerario": la línea punteada del día la pinta el contenedor; aquí solo la fila.
     // (Tanda 6i: un hueco sin nada que enseñar —solo «+ Añadir parada»— no deja la línea punteada suelta, como un puntito: tapa la línea con el fondo y es más bajo.)
     // (V44 §9: en el móvil la línea va a 6 px fuera de la fila, no a 26: la franja que la tapa mide 9 px y ya no se sale de la tarjeta.) (V27) El hueco que solo trae «+ Añadir parada» (`data-hueco-solo-anadir`) se quita cuando esa herramienta no se ve (día pasado, o quien solo mira): antes quedaba una FRANJA BLANCA vacía entre una parada y la comida.
     // (V104a) UNA sola línea, nunca dos: «🚌 40 · 64 · 33 min · o 🚶 33 min · Rutas · + Añadir».
-    <div data-hueco-solo-anadir={connector ? undefined : '1'} data-hueco-sobre-marmol={sobreMarmol ? '1' : undefined} data-trayecto-linea="1" className={`flex flex-nowrap items-center gap-1.5 whitespace-nowrap text-[12.5px] text-text/60 ${connector ? 'min-h-[44px]' : sobreMarmol ? 'relative min-h-[36px]' : 'relative -ml-[26px] min-h-[36px] bg-bg-card pl-[26px] max-[430px]:-ml-[9px] max-[430px]:pl-[9px]'}`}>
+    <div data-hueco-solo-anadir={connector ? undefined : '1'} data-hueco-sobre-marmol={sobreMarmol ? '1' : undefined} data-trayecto-linea="1" className={`flex flex-nowrap items-center gap-1.5 whitespace-nowrap text-[12.5px] text-text/60 ${connector ? 'min-h-[44px]' : 'relative min-h-[36px]'}`}>
       {connector && !selectedOption && <span className="text-[12.5px] text-text/55">{connector.label}</span>}
 
       {selectedOption &&

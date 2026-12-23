@@ -1,5 +1,5 @@
 // Tanda 10N8 (N2, ampliada por N6) · en pantalla: los botones flotantes en TODAS las pantallas de EXPLORAR (categorías, mapa), la pastilla del pase (sin pase azul con candado,
-// con pase dorado con ✓), el orden de Ajustes, Mis viajes (un viaje a todo el ancho / varios al 60 %), la tarjeta del [+] y «Este código no existe.».
+// con pase dorado con ✓), el orden de Ajustes, Mis viajes (un viaje a todo el ancho / varios al 72 %), la tarjeta del [+] y «Este código no existe.».
 // Capturas docs/dias/capturas_jutrip/10n8_*.jpg y, al lado, las de Design (10n8_design_*.jpg; SIN_DESIGN=1 las salta).
 // Va por la cola de Chrome:  APP_URL=http://localhost:5173 API_URL=http://localhost:8787 node scripts/destino/_conCola.mjs node scripts/destino/pruebaTanda10N8_pantallas.mjs
 import path from 'node:path'
@@ -104,7 +104,7 @@ try {
   const uno = await a.evaluar(`(() => { const f = document.querySelector('[data-fila-de-viajes]'); if (!f) return null; const t = Array.from(f.children).filter((c) => c.getBoundingClientRect().width > 100); return { modo: f.dataset.anchoTarjeta, n: t.length, w: t.map((c) => Math.round(c.getBoundingClientRect().width)), fila: Math.round(f.getBoundingClientRect().width) } })()`)
   console.log('   un viaje:', JSON.stringify(uno))
   const hayAntes = await a.evaluar("Boolean(document.querySelector('[data-viajes-de-antes]'))")
-  debe(uno && uno.modo === (hayAntes ? '60%' : '100%'), 'mis-viajes', `un viaje y la tarjeta «Antes de la app» (${hayAntes}) son dos tarjetas: al 60 % (${JSON.stringify(uno)})`)
+  debe(uno && uno.modo === (hayAntes ? '72%' : '100%'), 'mis-viajes', `un viaje y la tarjeta «Antes de la app» (${hayAntes}) son dos tarjetas: al 72 % (${JSON.stringify(uno)})`)
   await a.captura(foto('perfil_un_viaje_con_antes'))
   await a.evaluar(`Promise.all([${modulo('/src/store/useSyncStore.ts')}, ${modulo('/src/components/sync/TripSync.tsx')}]).then(([s, t]) => {
     const base = t.buildTripPayload()
@@ -118,7 +118,7 @@ try {
   await esp(1500)
   const varios = await a.evaluar(`(() => { const f = document.querySelector('[data-fila-de-viajes]'); if (!f) return null; const t = Array.from(f.children).filter((c) => c.getBoundingClientRect().width > 100); return { modo: f.dataset.anchoTarjeta, n: t.length, w: t.map((c) => Math.round(c.getBoundingClientRect().width)), fila: Math.round(f.getBoundingClientRect().width), siguienteAsoma: t[1] ? t[1].getBoundingClientRect().left < window.innerWidth : false } })()`)
   console.log('   varios viajes:', JSON.stringify(varios))
-  debe(varios && varios.modo === '60%' && varios.n >= 2 && Math.abs(varios.w[0] / (varios.fila - 40) - 0.6) < 0.03 && varios.siguienteAsoma, 'mis-viajes', `con varios, cada tarjeta al 60 % y la siguiente asoma (${JSON.stringify(varios)})`)
+  debe(varios && varios.modo === '72%' && varios.n >= 2 && Math.abs(varios.w[0] / (varios.fila - 40) - 0.72) < 0.03 && varios.siguienteAsoma, 'mis-viajes', `con varios, cada tarjeta al 72 % y la siguiente asoma (${JSON.stringify(varios)})`)
   await a.captura(foto('perfil_varios_viajes'))
   // El [+]
   await a.evaluar(`document.querySelector('[role="dialog"][aria-label="Perfil"] [data-mas-viajes], [role="dialog"][aria-label="Perfil"] button[aria-label*="Añadir"], [role="dialog"][aria-label="Perfil"] button[aria-label*="Nuevo"]')?.click(); true`)

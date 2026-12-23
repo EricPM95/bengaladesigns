@@ -157,7 +157,7 @@ export function TarjetaDeDia({ route, day, reservations, colorIndex, expanded, p
           </div>
         )}
       </div>
-      {!expanded && interruptor}
+      {/* (V114c, punto 5) El interruptor [Roma | Excursión] ya NO sale en la lista de días cerrados: solo al abrir el día, dentro de la cabecera. */}
 
       <HuecoDeCifras.Provider value={huecoDeCifras}>{children}</HuecoDeCifras.Provider>
     </div>

@@ -89,7 +89,7 @@ export function StepPool({ destinationName, days, curatedPool, experiences, onNe
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>06 — Lugares</span>
+        <span style={{ font: `500 11px/1 ${MONO}`, letterSpacing: '.14em', color: ACCENT, textTransform: 'uppercase' }}>08 — Lugares</span>
         <span
           style={{
             font: `600 11px ${MONO}`,

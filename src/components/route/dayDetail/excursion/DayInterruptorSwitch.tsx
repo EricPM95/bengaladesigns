@@ -13,6 +13,8 @@ interface DayInterruptorSwitchProps {
   excursionColor?: string | null
   excursionPhotoUrl?: string | null
   busy?: boolean
+  /** (V114c, punto 5) Sobre la cabecera azul noche del día abierto: la elegida con fondo claro y texto oscuro; la otra con texto claro sobre el azul (como «Ahora / Con el pase»). */
+  sobreNoche?: boolean
 }
 
 /** Icono de casa, trazo fino y sin relleno. */
@@ -22,7 +24,7 @@ function HouseIcon() {
   )
 }
 
-export function DayInterruptorSwitch({ mode, onChange, excursionColor, excursionPhotoUrl, busy = false }: DayInterruptorSwitchProps) {
+export function DayInterruptorSwitch({ mode, onChange, excursionColor, excursionPhotoUrl, busy = false, sobreNoche = false }: DayInterruptorSwitchProps) {
   const ciudad = useNombreDelDestino()
   const option = (target: 'roma' | 'excursion', label: string, lead: ReactNode) => {
     const active = mode === target
@@ -35,11 +37,13 @@ export function DayInterruptorSwitch({ mode, onChange, excursionColor, excursion
           if (!active) onChange(target)
         }}
         data-elegida={active ? '1' : '0'}
+        data-sobre-noche={sobreNoche ? '1' : undefined}
+        style={sobreNoche ? (active ? { background: '#FBF3E2', borderColor: '#FBF3E2', color: '#1C2230' } : { background: 'transparent', borderColor: 'rgba(251,243,226,.35)', color: '#FBF3E2' }) : undefined}
         className={`flex min-h-[44px] flex-1 items-center justify-center gap-[7px] rounded-full border text-[13.5px] font-semibold transition-colors disabled:cursor-wait ${
-          active ? 'border-[#1C2230] bg-[#1C2230] text-[#FBF3E2]' : 'border-text/[.14] bg-[#FFFDF8] text-text'
+          sobreNoche ? '' : active ? 'border-[#1C2230] bg-[#1C2230] text-[#FBF3E2]' : 'border-text/[.14] bg-[#FFFDF8] text-text'
         }`}
       >
-        <span className={active ? 'text-[#F3D88F]' : 'text-text/60'}>{lead}</span>
+        <span className={sobreNoche ? '' : active ? 'text-[#F3D88F]' : 'text-text/60'} style={sobreNoche ? { color: active ? '#8E6820' : '#F3D88F' } : undefined}>{lead}</span>
         {label}
       </button>
     )

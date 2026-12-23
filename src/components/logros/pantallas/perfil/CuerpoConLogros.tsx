@@ -160,8 +160,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
   )
 
   const antes = conLogros ? (perfil?.previos.paises ?? 0) : 0
-  // (Tanda 10N8 §1) Con una sola tarjeta, a todo el ancho; con más, el 60 % para que se vea la siguiente y se entienda que se desliza.
-  const anchoDeTarjeta = enFila.length + (antes > 0 ? 1 : 0) <= 1 ? '100%' : '60%'
+  // (Tanda 10N8 §1) Con una sola tarjeta, a todo el ancho; con más, el 72 % (V114c) para que se vea la siguiente y se entienda que se desliza.
+  const anchoDeTarjeta = enFila.length + (antes > 0 ? 1 : 0) <= 1 ? '100%' : '72%'
   // (V113l) Las fotos redondas del álbum de cada tarjeta (hasta 3 por viaje, solo de los que tienen fotos; consultas comentadas en `ultimasFotosDeViajes`).
   const ultimasFotos = useUltimasFotos(useMemo(() => viajes.map((v) => v.id), [viajes]), fotos)
   const eliminar = (viaje: ResumenViaje) => pedirEliminar(viaje, fotos ? (fotos.get(viaje.id) ?? 0) : null)

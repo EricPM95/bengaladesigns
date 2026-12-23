@@ -216,7 +216,7 @@ export function ExcursionOptions({
                   </>
                 ) : null}
               </span>
-              <AvisosExcursion excursion={excursion} className="mt-1" />
+              <AvisosExcursion excursion={excursion} className="mt-1" sinPrecio />
               {/* La descripción solo cuando está elegida: con seis tarjetas abiertas a la vez no se
                   compara nada, y comparar es justo lo que se viene a hacer a esta pantalla. */}
               {isSelected && excursion.description && <span className="mt-2 block text-caption leading-relaxed text-text-soft">{excursion.description}</span>}
@@ -365,7 +365,7 @@ export function HalfDayExcursionBlock({
                 </>
               ) : null}
             </p>
-            <AvisosExcursion excursion={excursion} className="mt-1" />
+            <AvisosExcursion excursion={excursion} className="mt-1" sinPrecio />
           </div>
         </div>
         {excursion.description && <p className="mt-2 text-caption leading-relaxed text-text-soft">{excursion.description}</p>}
