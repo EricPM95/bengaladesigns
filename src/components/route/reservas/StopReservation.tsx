@@ -143,7 +143,8 @@ export function StopEntradasTab({ stop, sinEntrada = null, fotoDelSitio = null, 
               return nota ? <p className="relative text-[12.5px] leading-[1.45]" style={{ color: 'rgba(28,34,48,.7)' }}>{nota}</p> : null
             })()}
             {/* Lo que el viajero apuntó (punto de encuentro, n.º de reserva): sin repetir la hora. */}
-            <ReservedDetails reservation={reservation} timeLabel={null} />
+            {/* (V115a) Si «Datos de la entrada» ya los enseña (punto de encuentro, nº de reserva), no se repiten debajo. */}
+            {!verEntrada.datos && <ReservedDetails reservation={reservation} timeLabel={null} />}
           </TuEntrada>
         </div>
       )}

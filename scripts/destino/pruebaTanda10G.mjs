@@ -210,7 +210,8 @@ const cerrarPago = async (a) => {
   await g.evaluar(`${store}.then((s) => { s.setActiveDayId(s.route.days[0].id); s.setMode('days'); return true })`)
   await g.esp(4000)
   const dias = await g.evaluar('document.body.innerText')
-  debe(/LLEGADA/.test(dias), 'gratis', 'DÍAS: la barra de llegada sale')
+  // (V114c) Con el vuelo guardado, en DÍAS es el billete de RESERVAS; sin él, la barra «LLEGADA».
+  debe(/LLEGADA/.test(dias) || (await g.evaluar("Boolean(document.querySelector('[data-vuelo-de-reservas-en-dias=arrival]'))")), 'gratis', 'DÍAS: la llegada sale (billete o barra)')
   // (Arreglo, 5-nov) Antes: con el vuelo guardado, DÍAS enseñaba el ajuste del día cerrado («Con el pase, tu día se ajusta a la hora de tu vuelo»). Ahora: esa franja ya no existe (se quitó en la 10S10: el ajuste a los vuelos se ofrece con la pregunta «¿Adaptamos tu primer y tu último día a tus vuelos?» y es del pase). Decisión de Eric (1-nov, 10S10); la prueba no se había vuelto a pasar.
   debe(!(await g.evaluar("Boolean(document.querySelector('[data-candado=\"dia-ajuste-llegada\"]'))")), 'gratis', 'DÍAS: la franja vieja del ajuste del día ya no sale')
   debe(await g.evaluar("Boolean(document.querySelector('[data-alojamiento-dia-bloque]'))"), 'gratis', 'DÍAS (10N11): la tarjeta del alojamiento del día 1 sale (sin la caja vieja de la zona)')

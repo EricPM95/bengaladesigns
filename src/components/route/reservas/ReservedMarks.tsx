@@ -53,6 +53,13 @@ export function ReservedMarks({ className = '', compact = false, time = null }: 
 export function ReservedDetails({ reservation, timeLabel }: { reservation: Reservation; timeLabel: string | null }) {
   return (
     <dl className="mt-2 space-y-0.5 text-caption text-text-soft">
+      {/* (V115a, Eric) El punto de encuentro, el PRIMERO: igual que en RESERVAS. */}
+      {reservation.meetingPoint && (
+        <div className="flex gap-1.5">
+          <dt className="font-semibold text-text">Punto de encuentro</dt>
+          <dd>{reservation.meetingPoint}</dd>
+        </div>
+      )}
       {/* (Tanda 6y4: sin `timeLabel` la hora no se repite —la entrada la dice una sola vez, «✓ Tu entrada: 10:30»—.) */}
       {timeLabel && (
         <div className="flex gap-1.5">
@@ -66,15 +73,9 @@ export function ReservedDetails({ reservation, timeLabel }: { reservation: Reser
           <dd>{reservation.returnTime}</dd>
         </div>
       )}
-      {reservation.meetingPoint && (
-        <div className="flex gap-1.5">
-          <dt className="font-semibold text-text">Punto de encuentro</dt>
-          <dd>{reservation.meetingPoint}</dd>
-        </div>
-      )}
       {reservation.locator && (
         <div className="flex gap-1.5">
-          <dt className="font-semibold text-text">N.º de reserva</dt>
+          <dt className="font-semibold text-text">Nº de reserva</dt>
           <dd>{reservation.locator}</dd>
         </div>
       )}
@@ -133,7 +134,7 @@ export function ExcursionBookArea({ excursion, children }: { excursion: Excursio
   if (reservation) {
     return (
       <div className="mt-3">
-        <ReservedDetails reservation={reservation} timeLabel="Recogida" />
+        <ReservedDetails reservation={{ ...reservation, meetingPoint: reservation.meetingPoint || excursion.meetingPoint }} timeLabel="Recogida" />
         <button type="button" onClick={() => setRemoving(true)} className="mt-3 w-full text-center text-caption text-text-muted underline transition-colors hover:text-text-soft">
           Quitar del viaje
         </button>

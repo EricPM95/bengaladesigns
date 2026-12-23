@@ -135,7 +135,7 @@ function CuerpoNuevo({ conAcceso, pase, ubic, onVerPase }: { conAcceso: boolean;
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span style={{ font: `400 22px/1.1 ${SERIF}` }}>Tus recuerdos</span>
-          <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>Haz todas las fotos que quieras y se guardan en tu álbum, día a día. Con o sin ubicación.</span>
+          <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>Haz todas las fotos que quieras. Te las guardamos ordenadas por día y por lugar.</span>
         </span>
       </div>
       <div data-camara-viaje="recompensas" className="relative flex flex-col gap-3" style={{ padding: 14, borderRadius: 24, background: 'linear-gradient(160deg,#FFFDF8,#FBF0D8)', border: '1.5px solid #D9BC7C' }}>
@@ -189,7 +189,7 @@ function CuerpoNuevo({ conAcceso, pase, ubic, onVerPase }: { conAcceso: boolean;
             </span>
           ) : (
             <>
-              <span style={{ font: "700 13.5px/1.3 'Geist'", color: '#6E5018' }}>Para ganar recompensas, necesitamos tu ubicación</span>
+              <span style={{ font: "700 13.5px/1.3 'Geist'", color: '#6E5018' }}>Con tu ubicación, tus fotos van solas a su sitio y ganan recompensas</span>
               <button type="button" onClick={() => void ubic.pedir()} disabled={ubic.pidiendo} data-camara-viaje="activar-ubicacion" className="flex items-center justify-center gap-2 disabled:opacity-60" style={{ height: 48, borderRadius: 14, border: 'none', background: VERDE_UBICACION, color: '#fff', font: "700 15px 'Geist'", cursor: 'pointer', boxShadow: '0 10px 20px -14px rgba(30,90,60,.8)' }}>
                 <Trazo d={PIN} tam={17} color="#fff" grosor={2} />
                 {ubic.pidiendo ? 'Buscando…' : 'Activar ubicación'}
@@ -261,7 +261,7 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
   const despues = modo === 'despues'
   const ubic = useUbicacionActivada()
   return createPortal(
-    <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-modal="true" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[80] flex flex-col justify-end">
+    <div data-camara-viaje="hoja" data-modo={modo} data-con-pase={conAcceso ? '1' : '0'} role="dialog" aria-modal="true" aria-label="Tu cámara de viaje" className="fixed inset-0 z-[89] flex flex-col justify-end">
       <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 cursor-default border-0 p-0" style={{ background: FONDO_DE_HOJA, animation: 'vistoFade .3s ease both' }} />
       <div className="hoja-marmol relative mx-auto flex max-h-[92vh] w-full max-w-[520px] flex-col gap-4 overflow-y-auto px-[18px] pb-[26px] pt-2.5" style={{ borderRadius: '32px 32px 0 0', background: '#FFF8EC', boxShadow: '0 -20px 40px rgba(0,0,0,.25)', animation: 'vistoSheet .5s cubic-bezier(.2,.8,.2,1) both', color: TINTA }}>
         <span className="flex justify-center">
@@ -489,6 +489,9 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   const [verFoto, setVerFoto] = useState<FotoViaje | null>(null)
   const urls = useRef<string[]>([])
   const pedido = useCamaraViajeStore((s) => s.pedido)
+  const antesDeAbrir = useCamaraViajeStore((s) => s.antesDeAbrir)
+  // (V115a) Lo que se hace al pulsar [Entendido] cuando la hoja la ha pedido otra puerta (un botón de parada, el [Visto]…); sin eso, se abre la cámara de siempre.
+  const alEntender = useRef<(() => void) | null>(null)
   const modo = modoDeCamara({ conAcceso, fase, explicada: camaraExplicada() })
   const inicio = fechasDe(route)?.inicio ?? null
   // (V103i) Pasados los 30 días para reclamar, la cámara no sale.
@@ -518,9 +521,21 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     // (V66) Con una foto ya elegida de la galería no se abre la cámara: la foto se manda directamente.
     if (conAcceso && fase === 'during') {
       if (pedido.archivo) void hacerFoto(pedido.archivo, pedido)
-      else setCamara(pedido)
+      // (V115a) La primera vez, la hoja antes, también desde estas puertas.
+      else if (!camaraExplicada()) {
+        alEntender.current = () => setCamara(pedido)
+        setHoja('primera_vez')
+      } else setCamara(pedido)
     }
   }, [pedido, conAcceso, fase]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // (V115a) Una puerta de fuera de la pestaña pide la hoja antes de abrir la cámara.
+  useEffect(() => {
+    if (!antesDeAbrir) return
+    useCamaraViajeStore.getState().explicar(null)
+    alEntender.current = antesDeAbrir
+    setHoja(modo === 'abrir' ? 'primera_vez' : modo)
+  }, [antesDeAbrir]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(
     () => () => {
@@ -531,17 +546,23 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   )
 
   const tocar = () => {
-    if (modo === 'abrir') {
+    alEntender.current = null
+    // (V115a) La regla se mira en el momento del toque, no con lo que había al pintar el botón.
+    const ahora = modoDeCamara({ conAcceso, fase, explicada: camaraExplicada() })
+    if (ahora === 'abrir') {
       if (conAcceso && fase === 'during') setElegir(true)
       else setCamara({ sitio: null, nombre: null, oculto: false })
     }
-    else setHoja(modo)
+    else setHoja(ahora)
   }
 
   const abrirDesdeLaHoja = () => {
     marcarCamaraExplicada()
     setHoja(null)
-    setCamara({ sitio: null, nombre: null, oculto: false })
+    const seguir = alEntender.current
+    alEntender.current = null
+    if (seguir) seguir()
+    else setCamara({ sitio: null, nombre: null, oculto: false })
   }
 
   // (V66, 2) Una foto hecha con la cámara flotante ESTANDO en una parada de hoy (a menos de 400 m) cuenta como la foto de esa parada: «Guarda un recuerdo» ya no le sale al pulsar [He terminado]. Solo se mira el GPS de ahora (0 consultas a Supabase).

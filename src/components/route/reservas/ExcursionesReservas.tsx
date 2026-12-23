@@ -19,18 +19,15 @@ import { enTuRuta, cuandoDeLaReserva, diaEnCajas } from './EntradasYFreeTour'
 import { ROTULO } from './TarjetasEntradas'
 import { Icono } from '../../ui/Icono'
 import { VolverExcursionARuta } from './VolverExcursionARuta'
-import { TarjetaExcursionDesign, HojaDatosDeLaExcursion, type DatosDeLaExcursion } from './ExcursionConBillete'
+import { TarjetaExcursionDesign } from './ExcursionConBillete'
 import { HojaEntradasDeCadaUno } from './HojaEntradasDeCadaUno'
-import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { esParaVarios } from '../../../lib/entradasPorPersona'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { useBilleteStore } from '../../../store/useBilleteStore'
-import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { leerImporte } from '../../../lib/dinero'
 import { precioEnVista } from '../../../lib/moneda'
-import type { DatosExcursionLeida } from '../../../lib/billeteLeer'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 import { paginaEnMemoria, pedirPaginaDeDestino, type ActividadDeDestino } from '../../../lib/paginaDestino'
 import { TarjetaDeActividad } from '../DestinationDetailModal'
@@ -110,9 +107,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const [target, setTarget] = useState<ReservationTarget | null>(null)
   // (V66, 3.1) Un documento de OTRO día del viaje: se pregunta antes de mover la reserva.
   const { preguntar: preguntarDia, hoja: hojaDeDia } = usePreguntaDeDia()
-  // (10R §4) El billete de cada excursión (privado de esta persona) y la hoja «Datos de la excursión».
+  // (10R §4) El billete de cada excursión (privado de esta persona).
   const billetes = useBilletesDeExcursiones()
-  const [datosDe, setDatosDe] = useState<{ reserva: Reservation; leida: DatosExcursionLeida | null } | null>(null)
   // (V65 §2) «Las entradas de cada uno» de una excursión de más de una persona (va exactamente igual que las entradas).
   const [cadaUno, setCadaUno] = useState<Reservation | null>(null)
   // (10S10 §4 y §5) Un bloque como «Entradas y Free Tour»: cerrado al entrar, siempre; el viajero lo abre y lo cierra.
@@ -168,18 +164,6 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
   const deLaRuta = excursionesDeLaRuta(route, reservations)
   const añadidas = reservations.filter((item) => item.kind === 'excursion')
   const excursionDe = (reserva: Reservation): Excursion | null => reserva.excursionData ?? info.excursions.find((item) => item.id === reserva.refId) ?? null
-  /** Guarda lo privado (personas, localizador, código) en el móvil de esta persona y la hora y el punto de encuentro en la reserva. NO toca la ruta ni el día: la excursión no cambia de sitio (regla 6j). */
-  const guardarDatos = (reserva: Reservation, d: DatosDeLaExcursion) => {
-    const antes = billetes.de(reserva.refId)
-    if (d.personas || d.localizador || d.codigo) useBilleteStore.getState().ponerExcursion(billetes.tripId, reserva.refId, { personas: d.personas, localizador: d.localizador, codigo: d.codigo, dueno: antes?.dueno ?? billetes.yoId })
-    // (V65) Excursión de más de una persona: mi documento lo ven también las demás, igual que en las entradas.
-    if (d.codigo && billetes.yoId && (reserva.paraQuien?.length ?? 0) > 1) useDocumentosDeEntrada.getState().poner(billetes.tripId, { tipo: 'excursion', refId: reserva.refId, clave: billetes.yoId, subidoPor: billetes.yoId, para: reserva.paraQuien!, nombre: null, localizador: d.localizador, personas: d.personas, codigo: d.codigo })
-    else if (antes) useBilleteStore.getState().quitarExcursion(billetes.tripId, reserva.refId)
-    const nueva: Reservation = { ...reserva, time: d.hora ?? reserva.time, meetingPoint: d.puntoEncuentro }
-    if (nueva.time === reserva.time && nueva.meetingPoint === (reserva.meetingPoint ?? null)) return
-    if (grupo.esInvitado) useMisReservas.getState().anadir(nueva)
-    else useRouteStore.setState((state) => ({ reservations: state.reservations.map((otra) => (otra.id === reserva.id ? nueva : otra)) }))
-  }
   // (V76) Un ferry, tren o autobús UNIDO a la excursión cuenta como su reserva (`hecha`): ya no sale su tarjeta de [Reservar excursión].
   const pendientes = deLaRuta.filter((x) => !x.hecha)
   // (V111b §6) Una excursión que se quitó de la ruta (`noMueve`) sigue en RESERVAS con «Ya no está en tu ruta»; cuenta aparte.
@@ -274,7 +258,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
                 año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined}
                 onLapizArriba={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva })}
                 onLapizDatos={() => setTarget({ kind: 'excursion', refId: reserva.refId, name: reserva.name, placeNames: [], excursion, currentDayId: dayOfReservation(route, reserva)?.id ?? null, existing: reserva, masDatos: true })} /* (V114d) UNA hoja y UN lápiz: «Escribir los datos» abre la misma hoja con «Más datos» abierto */
-                onLeida={(leida) => preguntarDia(reserva, { fecha: leida.fecha, hora: leida.hora }, 'reserva', excursionDe(reserva), (existing, usar) => setDatosDe({ reserva: existing, leida: usar ? leida : { ...leida, fecha: null, hora: null } }))}
+                onLeida={(leida) => preguntarDia(reserva, { fecha: leida.fecha, hora: leida.hora }, 'reserva', excursionDe(reserva), (existing, usar) => setTarget({ kind: 'excursion', refId: existing.refId, name: existing.name, placeNames: [], excursion: excursionDe(existing), currentDayId: dayOfReservation(route, existing)?.id ?? null, existing, lecturaExcursion: usar ? leida : { ...leida, fecha: null, hora: null } }))}
                 onQuitar={quitar}
                 claveDeAviso={reserva.id}
                 onSubirVarias={esParaVarios(reserva) ? () => setCadaUno(reserva) : undefined}
@@ -323,19 +307,6 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
         />
       )}
       {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="excursion" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
-      {datosDe && (
-        <HojaDatosDeLaExcursion
-          billete={billetes.de(datosDe.reserva.refId)}
-          puntoActual={datosDe.reserva.meetingPoint ?? excursionDe(datosDe.reserva)?.meetingPoint ?? null}
-          horaActual={datosDe.reserva.time}
-          leida={datosDe.leida}
-          onClose={() => setDatosDe(null)}
-          onGuardar={(d) => {
-            guardarDatos(datosDe.reserva, d)
-            setDatosDe(null)
-          }}
-        />
-      )}
       {hojaDeDia}
       {target && <AddReservationSheet route={route} target={target} onClose={() => setTarget(null)} />}
     </>

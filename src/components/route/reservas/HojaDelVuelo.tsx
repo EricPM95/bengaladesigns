@@ -597,7 +597,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
-            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, asiento, embarque, localizador...' : conCocheMas ? 'Coche, asiento, andén, localizador...' : 'Asiento, andén, localizador...'}</span>}
+            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, asiento, embarque, localizador...' : conCocheMas ? 'Coche, asiento, andén, nº de reserva...' : 'Asiento, andén, nº de reserva...'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -617,7 +617,7 @@ export function HojaDelVuelo({
               ) : (
                 <Casilla rotulo="Andén" valor={b.puerta} onChange={(v) => cambia(lado, { puerta: v })} ejemplo="Ej. 5" max={20} dato={{ 'data-mas-datos-campo': 'puerta' }} />
               )}
-              <Casilla rotulo="Localizador" valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador' }} />
+              <Casilla rotulo={esVuelo ? 'Localizador' : 'Nº de reserva'} valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador' }} />
             </div>
             {esVuelo && <Casilla rotulo="Equipaje" valor={b.equipaje} onChange={(v) => cambia(lado, { equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />}
           </div>

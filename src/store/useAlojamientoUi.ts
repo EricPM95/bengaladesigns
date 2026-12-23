@@ -5,16 +5,18 @@ import { create } from 'zustand'
  * `segmentDayId` es el primer día del destino al que pertenece (null = el primero del viaje); (V109b) o la clave `extra:<id>` de un alojamiento que no es el primero.
  * `nuevo`: la hoja se abre vacía para un alojamiento NUEVO, con esas noches puestas. Estado de pantalla: no se guarda con el viaje.
  */
+import type { DatosReservaLeida } from '../lib/billeteLeer'
+
 export interface NochesDeHoja {
   entrada: string | null
   salida: string | null
 }
 interface AlojamientoUiState {
   mapa: { segmentDayId: string | null } | null
-  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null; /** (V114d) Se abre con «Más datos» desplegado y la hoja baja hasta ahí. */ masDatos?: boolean } | null
+  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null; /** (V114d) Se abre con «Más datos» desplegado y la hoja baja hasta ahí. */ masDatos?: boolean; /** (V115a) Lo que acaba de leer la app de un documento: la MISMA hoja, con todo relleno. */ leida?: DatosReservaLeida | null } | null
   abrirMapa: (segmentDayId?: string | null) => void
   cerrarMapa: () => void
-  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null, masDatos?: boolean) => void
+  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null, masDatos?: boolean, leida?: DatosReservaLeida | null) => void
   cerrarHoja: () => void
 }
 
@@ -23,6 +25,6 @@ export const useAlojamientoUi = create<AlojamientoUiState>((set) => ({
   hoja: null,
   abrirMapa: (segmentDayId = null) => set({ mapa: { segmentDayId } }),
   cerrarMapa: () => set({ mapa: null }),
-  abrirTuAlojamiento: (segmentDayId = null, nuevo = null, masDatos = false) => set({ hoja: { segmentDayId, nuevo, ...(masDatos ? { masDatos: true } : {}) } }),
+  abrirTuAlojamiento: (segmentDayId = null, nuevo = null, masDatos = false, leida = null) => set({ hoja: { segmentDayId, nuevo, ...(masDatos ? { masDatos: true } : {}), ...(leida ? { leida } : {}) } }),
   cerrarHoja: () => set({ hoja: null }),
 }))

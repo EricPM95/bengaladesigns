@@ -87,6 +87,7 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
       {hoja && <HojaAnadirElDe nombre={pila(hoja)} kind={leg.kind} mode={leg.mode} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
       {escribiendo && (
         <HojaDatosDeOtra
+          vuelo={leg.mode === 'avion'}
           nombre={pila(escribiendo)}
           inicial={{ asiento: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.asiento ?? '', localizador: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.localizador ?? '', terminal: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.datos?.terminal ?? '' }}
           onGuardar={(d) => {

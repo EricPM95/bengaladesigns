@@ -170,7 +170,7 @@ export function TarjetaDeExcursionConTransporte({ route, day, excursion, unidas,
   )
 }
 
-/** (V113p) La lista fina de una reserva suelta, como en RESERVAS: compañía, estación o puerto, asiento, localizador y el precio el último. Solo lo que haya. */
+/** (V113p) La lista fina de una reserva suelta, como en RESERVAS: compañía, estación o puerto, asiento, nº de reserva y el precio el último. Solo lo que haya. */
 function filasDeUnaExtra(r: ReservaExtra, localizadorDelBillete: string | null): FilaFina[] {
   const loc = (r.locator ?? localizadorDelBillete ?? '').trim()
   const asiento = [r.coche ? `Coche ${r.coche.replace(/^coche\s*/i, '')}` : '', r.asiento ? `Asiento ${r.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(' · ')
@@ -178,7 +178,7 @@ function filasDeUnaExtra(r: ReservaExtra, localizadorDelBillete: string | null):
     r.compania ? { clave: 'compania', rotulo: r.kind === 'ferry' ? 'Naviera' : 'Compañía', valor: r.compania, d: D_FILAS.compania } : null,
     r.kind !== 'otra' && r.origen ? { clave: 'estacion', rotulo: r.kind === 'ferry' ? 'Puerto' : 'Estación', valor: r.origen, d: D_FILAS.estacion } : null,
     asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
-    loc ? { clave: 'localizador', rotulo: 'Localizador', valor: loc.toUpperCase(), d: D_FILAS.localizador } : null,
+    loc ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: loc.toUpperCase(), d: D_FILAS.localizador } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
 }
 

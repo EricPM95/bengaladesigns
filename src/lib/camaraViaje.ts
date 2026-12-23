@@ -68,12 +68,17 @@ interface CamaraViajeState {
   /** Abre directamente la cámara (la tarjeta de fuera de ruta y la del juego). */
   abrir: (p?: Partial<PedidoDeFoto>) => void
   limpiar: () => void
+  /** (V115a) Otra puerta a la cámara de la app (el [Visto], el botón de una parada…) que antes tiene que enseñar la hoja «Tu cámara de viaje»: lo que hay que hacer si la persona pulsa [Entendido]. */
+  antesDeAbrir: (() => void) | null
+  explicar: (seguir: (() => void) | null) => void
 }
 
 export const useCamaraViajeStore = create<CamaraViajeState>((set) => ({
   pedido: null,
   abrir: (p = {}) => set({ pedido: { sitio: p.sitio ?? null, nombre: p.nombre ?? null, oculto: p.oculto ?? false, archivo: p.archivo, stopId: p.stopId } }),
   limpiar: () => set({ pedido: null }),
+  antesDeAbrir: null,
+  explicar: (seguir) => set({ antesDeAbrir: seguir }),
 }))
 
 /* ------------------------------------------------------------------ */

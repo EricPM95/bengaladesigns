@@ -26,7 +26,7 @@ function parteCodigo() {
   debe(/export function esconderHojasDeDebajo/.test(cs) && /esconderHojasDeDebajo\(\)/.test(cs.replace(/export function esconderHojasDeDebajo/, '')), 'esconder', 'capasSeguras esconde la hoja de debajo en cada cambio de capas')
   const fo = leer('src/components/ui/Formulario.tsx')
   debe(/export function CabeceraDeFormulario/.test(fo) && /export function AyudaDeGuardar/.test(fo) && /Rellena lo marcado con \* para guardar/.test(fo), 'formulario-pieza', 'Formulario.tsx: cabecera y ayuda de guardar')
-  for (const f of ['HojaReservaExtra', 'HojaDelVuelo', 'ReservaDelCoche', 'ReservaDelAlojamiento', 'AddReservationSheet']) debe(/AyudaDeGuardar/.test(leer(`src/components/route/reservas/${f}.tsx`)), `ayuda-${f}`, `${f} enseña «Rellena lo marcado con * para guardar»`)
+  for (const f of ['HojaReservaExtra', 'HojaDelVuelo', 'ReservaDelCoche', /* (V115a) la hoja vieja del alojamiento ya no existe: la única es HojaTuAlojamiento */ 'AddReservationSheet']) debe(/AyudaDeGuardar/.test(leer(`src/components/route/reservas/${f}.tsx`)), `ayuda-${f}`, `${f} enseña «Rellena lo marcado con * para guardar»`)
   debe(/AyudaDeGuardar/.test(leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')), 'ayuda-HojaTuAlojamiento', 'la hoja «Tu alojamiento» también')
   const v = leer('src/components/route/reservas/HojaDelVuelo.tsx')
   debe(/campoSinRellenar/.test(v) && !/· opcional/.test(v.replace(/\/\*[\s\S]*?\*\//g, '')), 'vuelo-asteriscos', 'el vuelo: todo con asterisco, ya no queda «· opcional» escrito en sus casillas')
@@ -198,7 +198,7 @@ async function parteDestino(lanza, aMano, pases) {
       if (await hay('[data-mi-vuelo-guardar]')) {
         const marcas = await cuantos('[role=dialog] [data-obligatorio]')
         debe(marcas >= 4, `${NOM}-${P}-vuelo-asteriscos`, `asteriscos en el vuelo: ${marcas}`)
-        debe(!(await ev("/·\\s*opcional/i.test(([...document.querySelectorAll('[role=dialog]')].pop()?.innerText ?? '').split(/Precio|¿Cuánto|¿Para quién/)[0])")), `${NOM}-${P}-vuelo-sin-opcional`, 'ningún campo del vuelo (antes del precio) dice «opcional»')
+        debe(!(await ev("/·\\s*opcional/i.test(([...document.querySelectorAll('[role=dialog]')].pop()?.innerText ?? '').split(/Precio|¿Cuánto|¿Para quién|Más datos/i)[0])")), `${NOM}-${P}-vuelo-sin-opcional`, 'ningún campo del vuelo (antes del precio) dice «opcional»')
         debe(await ev("document.querySelector('[data-mi-vuelo-guardar]')?.disabled === true"), `${NOM}-${P}-vuelo-apagado`, 'con aerolínea y vuelo sin rellenar, [Guardar el vuelo] está apagado')
         debe(/Rellena lo marcado con \* para guardar/.test(await texto('[data-ayuda-de-guardar]')), `${NOM}-${P}-vuelo-ayuda`, 'dice «Rellena lo marcado con * para guardar»')
         await foto(`${P}_vuelo_formulario`)

@@ -323,7 +323,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
                 ]
                 const hayFilas = filas.some(Boolean)
-                if (!hayFilas) return !punto && !dirTexto ? <span className="text-[13px] text-text/55">Para quién es y cuánto ha costado.</span> : null
+                if (!hayFilas) return null
                 const lista = <ListaFinaDeDatos datos="aloj" filas={filas} />
                 return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen="Dirección, nº de reserva…">{lista}</MasDatosPlegable> : lista}</div>
               })()}

@@ -76,6 +76,7 @@ export function AlojamientoHost() {
           conMapa
           localizadorActual={useBilleteStore.getState().tripId === tripId ? (useBilleteStore.getState().datos.alojamientos?.[estanciaHoja.segmentDayId]?.localizador ?? null) : null}
           abrirMasDatos={Boolean(hoja.masDatos)}
+          leida={hoja.leida ?? null}
           esExtra={esExtraHoja}
           conNoches={Boolean(rangoViaje?.start && rangoViaje.end)}
           estanciaInicial={nochesHoja}

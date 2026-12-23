@@ -81,7 +81,7 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
           {error}
         </span>
       )}
-      {ampliado && reservation && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Localizador ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
+      {ampliado && reservation && <CodigoPantallaCompleta codigo={ampliado.codigo} titulo={reservation.name} cuando={route ? cuandoDeLaReserva(route, reservation) : ''} pie={ampliado.tuya === false && ampliado.nombre ? `Entrada de ${ampliado.nombre}` : billete?.localizador ? `Nº de reserva ${billete.localizador.toUpperCase()}` : ''} onClose={() => setAmpliado(null)} />}
       {subir && <HojaAnadirDocumento clave="documento_entrada" onSubir={() => archivo.current?.click()} onEscribir={() => reservation && target && setSheet({ ...target, existing: reservation, masDatos: true })} onClose={() => setSubir(false)} />}
       {cadaUno && reservation && <HojaEntradasDeCadaUno reserva={reservation} tipo="entrada" año={anio} onClose={() => setCadaUno(false)} />}
       {hojaDeDia}
@@ -105,10 +105,12 @@ export function useVerEntrada({ route, reservation, target, cubiertaPorElDueno, 
   const personas = gente.length >= 2 ? gente.length : (billete?.personas ?? null)
   const compro = reservation && !mia ? (nombreDe(grupo.gente.find((p) => p.id === compradorId)) || grupo.nombreAdmin || 'El dueño') : null
   const acceso = reservation ? accesoDeLaEntrada(reservation.name, reservation.time) : null
-  const hayDatos = Boolean(precioLeido || localizador || personas || acceso || (esFreeTour && puntoDeEncuentro))
+  // (V115a) Lo que escribió el viajero manda; si no, el nuestro (Free Tour).
+  const punto = reservation?.meetingPoint || (esFreeTour ? puntoDeEncuentro : null)
+  const hayDatos = Boolean(precioLeido || localizador || personas || acceso || punto)
   const datos = reservation && hayDatos ? (
     <div className="relative" data-seccion-datos="entrada" data-datos-ficha>
-      <DatosDeLaEntrada datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, mia) : null} compro={compro} acceso={acceso} puntoEncuentro={esFreeTour ? puntoDeEncuentro : null} />
+      <DatosDeLaEntrada datos="entrada" precio={precioLeido ? precioEnVista(precioLeido) : null} localizador={localizador} personas={personas} quienes={gente.length >= 2 ? nombresDeLasPersonas(gente, mia) : null} compro={compro} acceso={acceso} puntoEncuentro={punto} />
     </div>
   ) : null
   // Sin documento y la entrada no es mía (me cubre la del dueño): nada que ver ni que subir: el botón no sale.

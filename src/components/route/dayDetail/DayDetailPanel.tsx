@@ -446,6 +446,15 @@ export function DayDetailPanel({
     marcarVueltaVista()
     setArrivalSheet('vuelta')
   }
+  /** (V115a, punto 2) Tocar el billete de llegada o de vuelta abre «Cómo llegar»; sus botones (el QR, «Datos del vuelo», «+ Añade…») hacen lo suyo, y lo que se abre encima (hojas en un portal) no cuenta. */
+  const tocarElBillete = (abrir: () => void) => (e: { target: EventTarget; currentTarget: HTMLElement }) => {
+    const el = e.target as HTMLElement
+    if (!e.currentTarget.contains(el)) return
+    // Solo cuenta un botón (o una hoja) que esté DENTRO del billete; lo que envuelve a todo el día, no.
+    const suyo = el.closest('button, a, input, label, select, textarea, [role="button"], [role="dialog"]')
+    if (suyo && e.currentTarget.contains(suyo)) return
+    abrir()
+  }
   /** [Explorar restaurantes] de la ficha de llegada y [Explorar monumentos] de la tarjeta «Hoy vuelves a casa» (Tanda 7): cierran la ficha y abren EXPLORAR con ese filtro. */
   const pedirExplorar = useExploreAperturaStore((state) => state.pedir)
   const abrirExplorar = (apertura: AperturaExplorar) => {
@@ -1469,7 +1478,7 @@ export function DayDetailPanel({
         {isFirstDayOfTrip && route &&
           (billeteLlegada || modes.arrival === 'coche' ? (
             // (V114c, punto 4) En DÍAS es EXACTAMENTE el billete de RESERVAS (mismo componente, sin lápiz ni papelera): todo se cambia desde RESERVAS.
-            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><VueloDeReservasEnDias route={route} kind="arrival" /></div>
+            <div data-billete-ancho-dias data-billete-abre-ficha="llegada" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(() => setArrivalSheet('llegada'))}><VueloDeReservasEnDias route={route} kind="arrival" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.arrival} text={arrivalBarText} onOpen={() => setArrivalSheet('llegada')} onAdd={() => goToBooking('llegada')} /></div>
           ))}
@@ -1480,7 +1489,7 @@ export function DayDetailPanel({
         {/* La vuelta: el billete o la barra; sin la hora, el bloque «Falta tu vuelo de vuelta». */}
         {isLastDay && route && (!tarjetaUltimoDia || Boolean(departureTime)) && !faltaElVuelo &&
           (billeteVuelta || modes.departure === 'coche' ? (
-            <div data-billete-ancho-dias className={ANCHO_DE_LAS_PARADAS}><VueloDeReservasEnDias route={route} kind="departure" /></div>
+            <div data-billete-ancho-dias data-billete-abre-ficha="vuelta" className={`cursor-pointer ${ANCHO_DE_LAS_PARADAS}`} onClick={tocarElBillete(abrirFichaDeVuelta)}><VueloDeReservasEnDias route={route} kind="departure" /></div>
           ) : (
             <div data-bloque-ancho-dias className={ANCHO_DE_LAS_PARADAS}><ArrivalReturnBar mode={modes.departure} text={returnBarText} onOpen={() => abrirFichaDeVuelta()} onAdd={() => goToBooking('vuelta')} /></div>
           ))}

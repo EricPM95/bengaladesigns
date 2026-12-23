@@ -174,7 +174,7 @@ export function HojaAnadirElDe({ nombre, kind, mode, onSubir, onEscribir, onClos
 }
 
 /** Los datos escritos a mano de otra persona (asiento, localizador…): gratis. */
-export function HojaDatosDeOtra({ nombre, inicial, onGuardar, onClose }: { nombre: string; inicial: { asiento: string; localizador: string; terminal: string }; onGuardar: (d: { asiento: string; localizador: string; terminal: string }) => void; onClose: () => void }) {
+export function HojaDatosDeOtra({ vuelo, nombre, inicial, onGuardar, onClose }: { vuelo: boolean; nombre: string; inicial: { asiento: string; localizador: string; terminal: string }; onGuardar: (d: { asiento: string; localizador: string; terminal: string }) => void; onClose: () => void }) {
   const [v, setV] = useState(inicial)
   const campo = (etiqueta: string, clave: keyof typeof v, ejemplo: string) => (
     <label className="flex min-w-0 flex-1 flex-col gap-2">
@@ -198,7 +198,7 @@ export function HojaDatosDeOtra({ nombre, inicial, onGuardar, onClose }: { nombr
       </h2>
       <div className="mt-5 flex flex-col gap-4">
         {campo('Asiento', 'asiento', '14C')}
-        {campo('Localizador', 'localizador', 'ABC123')}
+        {campo(vuelo ? 'Localizador' : 'Nº de reserva', 'localizador', 'ABC123')}
         {campo('Terminal', 'terminal', 'T1')}
       </div>
     </HojaAbajo>

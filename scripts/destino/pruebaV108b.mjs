@@ -57,7 +57,7 @@ function partePura() {
   debe(roma.entradas.Coliseo[0] === 3834 && roma.entradas['Galería Borghese'].includes(2346) && roma.entradas["Castillo de Sant'Angelo"].includes(3612), 'roma', 'Coliseo (3834 primero), Borghese 2346 y Sant\'Angelo 3612 siguen')
   // Punto 3: Tu entrada sin [Cambiar hora]
   const c = leer('src/components/route/reservas/CajasEntrada.tsx')
-  debe(!/data-cambiar-hora/.test(c) && /\{\(onAbrirCodigo \|\| onCambiarHora \|\| onAnadirDocumento\) && \(/.test(c) && /\{onCambiarHora && <LapizDeReserva/.test(c), 'tu-entrada', 'la tarjeta «Tu entrada» ya no lleva la fila [Cambiar hora]; el lápiz sale con o sin documento')
+  debe(!/data-cambiar-hora/.test(c) && /onAbrirCodigo \|\| onCambiarHora \|\| onAnadirDocumento/.test(c) && /\{onCambiarHora && <LapizDeReserva/.test(c), 'tu-entrada', 'la tarjeta «Tu entrada» ya no lleva la fila [Cambiar hora]; el lápiz sale con o sin documento')
   const hoy = leer('src/components/route/hoy/HoyView.tsx')
   debe((hoy.match(/<AvisoDeDestinoSinCargar destino=\{route\.destination\}/g) ?? []).length === 3, 'hoy-aviso', 'HOY lleva la misma línea «No hemos podido cargar…» en sus tres formas (sin pase, nueva y antigua)')
   // Nombres de archivo sin empresa (dentro de src/)

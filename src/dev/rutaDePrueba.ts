@@ -37,14 +37,15 @@ async function hasta<T>(buscar: () => T | null | undefined | false, segundos: nu
 let enCurso: Promise<Route> | null = null
 
 /** Una sola creación a la vez por página: si una prueba la vuelve a pedir mientras la primera sigue (esperas largas por la carga), recibe la misma y no se crea un segundo viaje. */
-export function crearRutaDePrueba(): Promise<Route> {
-  enCurso ??= crear().finally(() => {
+/** `fechas` (V115a, solo pruebas): otro viaje del mismo formulario en otras fechas. */
+export function crearRutaDePrueba(fechas?: { inicio: string; fin: string; dias: number }): Promise<Route> {
+  enCurso ??= crear(fechas).finally(() => {
     enCurso = null
   })
   return enCurso
 }
 
-async function crear(): Promise<Route> {
+async function crear(fechas?: { inicio: string; fin: string; dias: number }): Promise<Route> {
   // (no dejar un «hoy» fingido de otra prueba: mandaría sobre el de este viaje)
   delete (window as unknown as { __demoHoy?: string }).__demoHoy
   if (!useRouteStore.getState().route) {
@@ -78,9 +79,9 @@ async function crear(): Promise<Route> {
   const respuestas: QuestionnaireAnswers = {
     ...base.answers,
     origin: 'Madrid',
-    days: 4,
-    dateRange: { start: '2026-10-17', end: '2026-10-20' },
-    month: 9,
+    days: fechas?.dias ?? 4,
+    dateRange: { start: fechas?.inicio ?? '2026-10-17', end: fechas?.fin ?? '2026-10-20' },
+    month: fechas ? Number(fechas.inicio.slice(5, 7)) - 1 : 9,
     companion: 'couple',
     experiences: [],
     experiencesPositive: ['imprescindibles'],
@@ -102,7 +103,7 @@ async function crear(): Promise<Route> {
   for (const dia of ruta.days) if (!dia.countryCode) dia.countryCode = 'it'
   // Las fotos, como en un viaje de verdad: las pide la app al servidor por el nombre de cada parada (8B3).
   await enrichRoutePhotos(ruta)
-  useRouteStore.setState({ route: ruta, dev_simulated_today_iso: '2026-10-17' } as never)
+  useRouteStore.setState({ route: ruta, dev_simulated_today_iso: fechas?.inicio ?? '2026-10-17' } as never)
   // (Desde la V102a, la cuenta de demostración sin viajes abre el Perfil al arrancar: con el viaje recién creado hay que cerrarlo o taparía todas las pantallas de las pruebas.)
   usePerfilUi.getState().cerrar()
   await espera(800)

@@ -8,6 +8,9 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 
+// (V113r) «Usar HOY» pide una ubicación REAL dentro del destino y en las fechas del viaje: el móvil de prueba se pone en la primera parada y su reloj, en ese día.
+const DIA_FALSO = `(function(){const P=window.Date;const d0=()=>{if(!window.__diaFalso)return 0;const [y,m,d]=window.__diaFalso.split('-').map(Number);const h=new P();return new P(y,m-1,d,h.getHours(),h.getMinutes(),h.getSeconds()).getTime()-h.getTime()};class F extends P{constructor(...a){if(a.length===0)super(P.now()+d0());else super(...a)}static now(){return P.now()+d0()}}window.Date=F})();`
+const estarAlli = (a, iso, R) => a.evaluar(`(async () => { const st = ${R}.getState(); const s = st.route.days[0].stops.find((x) => x.coordinates && !x.isArrival && !x.isBreak); window.__pos = { lat: s.coordinates.lat, lng: s.coordinates.lng }; window.__perm = 'granted'; window.__diaFalso = '${iso}'; return true })()`)
 const QUE = process.argv[2] ?? 'todo'
 const va = (p) => QUE === 'todo' || QUE === p || (p === 'navegador' && (QUE === 'roma' || QUE === 'lanza'))
 const CAPTURAS = process.env.CAPTURAS === '1'
@@ -41,9 +44,9 @@ function parteCodigo() {
   debe(/alAbrirElResumenSolo/.test(host) && /alFinalDelDia/.test(host), 'al-salir-el-resumen', 'al salir el resumen del día por sí solo piden su turno (también si ese día no se ganó nada)')
   debe(/SEGUNDOS_TRAS_COMPRAR/.test(host) && /SEGUNDOS_TRAS_COMPRAR = 4/.test(ev), 'tras-comprar', 'a los 4 s de volver a la app con el pase comprado')
   debe(/trasReclamar\(\)/.test(host) && /alCerrarElViaje\(tripId\)/.test(sinComentarios(leer('src/lib/cierreDelViaje.ts'))), 'reclamar-y-cerrar', 'después de lo reclamado con fotos y al cerrar el viaje, antes del resumen del viaje')
-  debe(/marcarUsoDeHoyEnElViaje/.test(logros) && /hecho\.tipo === 'visto'/.test(logros) && /origen === 'galeria' && r\.valida === true/.test(logros), 'usar-hoy', '«usar HOY» = un [Visto] o una foto de la galería válida')
+  debe(/marcarUsoDeHoyEnElViaje/.test(logros) && /hecho\.tipo === 'visto'/.test(logros) && /cuerpo\.origen === 'galeria' \|\| cuerpo\.origen === 'app'/.test(logros) && /usoValidoParaExclusivos/.test(logros), 'usar-hoy', '«usar HOY» = un [Visto] o una foto de la galería válida')
   debe(!/supabase|\.rpc\(|fetch\(|\.from\(/.test(lib + ev), 'sin-consultas', 'ninguna consulta nueva a Supabase en el móvil (todo vive en el móvil)')
-  debe(/TIPOS_AL_MOVIL = \['manana', 'turno', 'espera_regalo', 'espera_exclusivo', 'espera_viaje', 'espera_plazo15', 'espera_plazo5'\]/.test(esp), 'seis-notificaciones', 'la lista de lo que va al móvil son las 6 de Eric (buenos días, «sal ya», regalo, exclusivo, resumen del viaje, plazo a los 15 y a los 5)')
+  debe(/TIPOS_AL_MOVIL = \['manana', 'turno', 'espera_regalo', 'espera_exclusivo', 'espera_viaje', 'espera_plazo15', 'espera_plazo5', 'espera_billete'\]/.test(esp), 'seis-notificaciones', 'la lista de lo que va al móvil son las 6 de Eric (buenos días, «sal ya», regalo, exclusivo, resumen del viaje, plazo a los 15 y a los 5)')
   debe(/quedaAlMovil\(a\.tipo\)/.test(srv) && /!quedaAlMovil\(aviso\.tipo\)/.test(srv) && /quedaAlMovil\('megusta'\)/.test(srv), 'servidor-filtra', 'el servidor no guarda ni manda nada que no esté en la lista; «¿Qué te ha parecido…?» ya no se programa')
   const textos = leer('shared/avisos/textosDeNotificaciones.js')
   const bloque = textos.slice(textos.indexOf('export const EXCLUSIVO'), textos.indexOf('function empiezaEn'))
@@ -267,11 +270,12 @@ async function parteNavegador(lanza, mano) {
   for (const conPase of [true, false]) {
     console.log(`4. ${lanza ? 'Lanzarote' : 'Roma'} · ${mano ? 'la hago yo' : 'nuestra ruta'} · ${conPase ? 'con pase' : 'sin pase'}`)
     const ruta = `/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=${conPase ? 'completa' : 'gratis'}`
-    const { a, montar, dia } = await abrirViaje(lanza, { rutaApp: ruta, sorpresas: true })
+    const { a, montar, dia } = await abrirViaje(lanza, { rutaApp: ruta, sorpresas: true, antes: DIA_FALSO })
     try {
       if (mano) await a.evaluar(`(async () => { ${R}.setState((s) => ({ route: { ...s.route, planMode: 'manual' } })); return true })()`)
       const iso = dia(1)
       await montar({ iso, min: 20 * 60, marcar: 1, hechas: 0 })
+      await estarAlli(a, iso, R)
       const ev = (e) => a.evaluar(`(async () => (${e}))()`)
       const dialogos = () => a.evaluar("[...document.querySelectorAll('[role=dialog]')].map((d) => (d.getAttribute('aria-label') ?? '') + ':' + d.innerText.replace(/\\s+/g, ' ').slice(0, 60)).join(' | ')")
       // Una respuesta del servidor con un exclusivo para cada [Visto]
@@ -313,11 +317,12 @@ async function parteCompra(lanza) {
   const nombre = lanza ? 'lanzarote' : 'roma'
   for (const usarAntes of [true, false]) {
     console.log(`4b. ${lanza ? 'Lanzarote' : 'Roma'} · compra del pase ${usarAntes ? 'DESPUÉS de usar HOY (día de prueba)' : 'ANTES de usar HOY'}`)
-    const { a, montar, dia } = await abrirViaje(lanza, { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=pago', sorpresas: true })
+    const { a, montar, dia } = await abrirViaje(lanza, { rutaApp: '/?cuentas=off&logros=on&logrosDemo=1&apertura=0&hoy2=on&version=pago', sorpresas: true, antes: DIA_FALSO })
     try {
       const ev = (e) => a.evaluar(`(async () => (${e}))()`)
       const dialogos = () => a.evaluar("[...document.querySelectorAll('[role=dialog]')].map((d) => (d.getAttribute('aria-label') ?? '') + ':' + d.innerText.replace(/\\s+/g, ' ').slice(0, 60)).join(' | ')")
       await montar({ iso: dia(1), min: 20 * 60, marcar: 1, hechas: 0 })
+      await estarAlli(a, dia(1), R)
       const viaje = await ev(`${R}.getState().route.id`)
       await a.evaluar(`(async () => { (await import('/src/lib/pago.ts')).fijarServidorDiceSinPase(true, ${JSON.stringify(viaje)}); return true })()`)
       await a.evaluar(`window.__servidorDemo = (ruta, o) => ruta === '/api/logros/visto' ? ({ ok: true, cuenta: true, ubic: 'cerca', sitio_nombre: o.cuerpo.nombre, hay_pedazo: false, hay_emblema: false, es_importante: false, foto_dentro: null, nuevos: [{ tipo: 'viajero', cat: 'viajero', clave: 'x|viajero:fundador', logro: 'fundador', escalon: '1', destino: '*', nombre: 'Viajero fundador', linea: 'Estuviste aquí desde el primer año', exp: 40, primera_vez: true, en: new Date().toISOString() }] }) : undefined`)

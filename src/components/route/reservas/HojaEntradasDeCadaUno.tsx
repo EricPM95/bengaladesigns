@@ -239,11 +239,11 @@ function HojaRevisaLosDatos({ r, nombrePersona, onChange, onGuardar, onClose }: 
         {r.leido ? 'Revisa los datos' : `Datos de ${nombrePersona || 'la entrada'}`}
       </h2>
       <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-entradas-leida={hayCodigo ? 'si' : 'no'}>
-        {r.leido ? (hayCodigo ? 'Hemos leído la entrada. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer el código de este archivo. Ponlo a mano o prueba con una captura.') : 'El nombre y el localizador que lleva la entrada.'}
+        {r.leido ? (hayCodigo ? 'Hemos leído la entrada. Revisa los datos y cámbialos si hace falta' : 'No hemos podido leer el código de este archivo. Ponlo a mano o prueba con una captura.') : 'El nombre y el número de reserva que lleva la entrada.'}
       </p>
       <div className="mt-5 flex flex-col gap-4">
         {campo('Nombre en la entrada', r.nombre ?? '', 'Eric Peña', (v) => onChange({ ...r, nombre: v || null }), false, 'nombre')}
-        {campo('Localizador', r.localizador ?? '', 'ABC123', (v) => onChange({ ...r, localizador: v.trim() ? v : null }), true, 'localizador')}
+        {campo('Nº de reserva', r.localizador ?? '', 'ABC123', (v) => onChange({ ...r, localizador: v.trim() ? v : null }), true, 'localizador')}
       </div>
     </HojaAbajo>
   )

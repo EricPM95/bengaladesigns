@@ -56,7 +56,7 @@ import { BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/B
 import { anadirComoPrimeraParada, esReservaLibre, type SugerenciaDeEntrada } from '../../../lib/otraReserva'
 import { llevarALaParada } from '../../../lib/cambiarParada'
 import { FREE_TOUR_REF } from '../../../lib/freeTourManual'
-import { leerEntrada, leerExcursion, type DatosEntradaLeida } from '../../../lib/billeteLeer'
+import { leerEntrada, leerExcursion, type DatosEntradaLeida, type DatosExcursionLeida } from '../../../lib/billeteLeer'
 import { PuertaSubirReserva } from './PuertaSubirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { mismaEntrada } from '../../../lib/subirReserva'
@@ -108,6 +108,8 @@ export interface ReservationTarget {
   sugerencia?: SugerenciaDeEntrada | null
   /** (10S7 §3) Lo que se ha leído de una entrada (PDF, foto o captura) con [Añadir tu entrada]: la hoja sale con el día, la hora, las personas, el localizador y el código ya puestos. */
   lectura?: DatosEntradaLeida | null
+  /** (V115a, punto 0) Lo leído del documento de una excursión: se abre la MISMA hoja, con «Más datos» relleno y el código guardado. */
+  lecturaExcursion?: DatosExcursionLeida | null
   /** (10S8 §4, E5) El lápiz del bloque de datos: la hoja «Datos de la entrada» (para quién, precio y, con documento, los datos leídos), sin el día ni la hora. */
   soloDatos?: boolean
   /** (V113q) UNA sola hoja: [Escribir los datos] abre ESTA misma hoja con «Más datos» abierto y bajada hasta ahí (sustituye a `soloDatos`). */
@@ -197,10 +199,11 @@ export function AddReservationSheet({ route, target, onClose }: { route: Route; 
   // Cambia la regla de la V45 (antes se añadía y el documento se subía después). No pasan por la puerta: cambiar una guardada, «Datos de la entrada», «Reservar la mía a la misma hora», [Reservar] (con sus horas) ni lo que ya viene leído.
   const conPuerta = !target.existing && !target.lectura && !target.soloDatos && !target.igualQue && target.modo !== 'reservar' && !target.paso2 && !target.libre && !target.sugerencia
   const [paso, setPaso] = useState<'puerta' | 'hoja'>(conPuerta ? 'puerta' : 'hoja')
-  const [leido, setLeido] = useState<DatosEntradaLeida | null>(null)
+  const [leido, setLeido] = useState<DatosEntradaLeida | DatosExcursionLeida | null>(null)
   const [yaEsta, setYaEsta] = useState<Reservation | null>(null)
   const entregado = useRef(false) // la puerta ya entregó lo leído (o «a mano»): al cerrarse no cierra también la hoja
-  const objetivo: ReservationTarget = leido ? { ...target, lectura: leido, ...(yaEsta ? { existing: yaEsta } : {}) } : target
+  // (V115a) Lo leído de una excursión rellena la misma hoja («Más datos» y el código); lo de una entrada, como siempre.
+  const objetivo: ReservationTarget = leido ? { ...target, ...(target.kind === 'excursion' ? { lecturaExcursion: leido as DatosExcursionLeida } : { lectura: leido as DatosEntradaLeida }), ...(yaEsta ? { existing: yaEsta } : {}) } : target
   if (paso === 'puerta') {
     const esExcursion = target.kind === 'excursion'
     return (
@@ -212,7 +215,7 @@ export function AddReservationSheet({ route, target, onClose }: { route: Route; 
         onMano={() => { entregado.current = true; setPaso('hoja') }}
         leer={async (archivo) => {
           const año = route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined
-          const lectura: DatosEntradaLeida = esExcursion ? await leerExcursion(archivo, { anioPorDefecto: año }) : await leerEntrada(archivo, { anioPorDefecto: año })
+          const lectura: DatosEntradaLeida | DatosExcursionLeida = esExcursion ? await leerExcursion(archivo, { anioPorDefecto: año }) : await leerEntrada(archivo, { anioPorDefecto: año })
           return {
             parece: lectura.parece,
             aplicar: () => {
@@ -302,10 +305,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const billetesEx = useBilletesDeExcursiones()
   const billeteExAntes = target.kind === 'excursion' && existing ? billetesEx.de(existing.refId) : null
   const incluyeInicial = Array.isArray(existing?.incluye) ? (existing?.incluye as string[]).join(', ') : ((existing?.incluye as string | undefined) ?? '')
-  const [personasEx, setPersonasEx] = useState<string>(() => String(billeteExAntes?.personas ?? ''))
-  const [localizadorEx, setLocalizadorEx] = useState<string>(() => billeteExAntes?.localizador ?? existing?.locator ?? '')
+  const lecturaEx = target.lecturaExcursion ?? null
+  const [personasEx, setPersonasEx] = useState<string>(() => String(lecturaEx?.personas ?? billeteExAntes?.personas ?? ''))
+  const [localizadorEx, setLocalizadorEx] = useState<string>(() => lecturaEx?.localizador ?? billeteExAntes?.localizador ?? existing?.locator ?? '')
+  // (V115a) El punto de encuentro viene relleno con el nuestro; en cuanto el viajero escribe, manda lo suyo.
+  const [puntoTocado, setPuntoTocado] = useState(false)
   const [incluyeEscrito, setIncluyeEscrito] = useState<string>(incluyeInicial)
-  const [masExAbierto, setMasExAbierto] = useState<boolean>(() => Boolean(target.masDatos || existing?.meetingPoint || existing?.returnTime || billeteExAntes?.personas || billeteExAntes?.localizador || incluyeInicial))
+  const [masExAbierto, setMasExAbierto] = useState<boolean>(() => Boolean(target.masDatos || lecturaEx || existing?.meetingPoint || existing?.returnTime || billeteExAntes?.personas || billeteExAntes?.localizador || incluyeInicial))
   const lectura = target.lectura ?? null
   const [personas, setPersonas] = useState<string>(() => String(lectura?.personas ?? billeteDeAntes?.personas ?? ''))
   const [codigoDeEntrada, setCodigoDeEntrada] = useState<CodigoDelBillete | null>(() => (lectura?.codigo as CodigoDelBillete | null) ?? billeteDeAntes?.codigo ?? null)
@@ -324,13 +330,15 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
     ...EMPTY,
     dateIso: existing?.dateIso ?? igual?.reserva.dateIso ?? (hasDates && startDay ? (dateOfDay(route, startDay) ?? '') : ''),
     dayNumber: existing?.dayNumber != null ? String(existing.dayNumber) : igual?.reserva.dayNumber != null ? String(igual.reserva.dayNumber) : !hasDates && startDay ? String(startDay.dayNumber) : '',
-    time: existing?.time ?? igual?.reserva.time ?? '',
+    time: target.lecturaExcursion?.hora ?? existing?.time ?? igual?.reserva.time ?? '',
     returnTime: existing?.returnTime ?? '',
-    meetingPoint: existing?.meetingPoint ?? '',
+    meetingPoint: target.lecturaExcursion?.puntoEncuentro ?? existing?.meetingPoint ?? '',
     locator: existing?.locator ?? '',
   }))
   // (La lectura que llega ya hecha —desde la tarjeta de una entrada reservada— pone su día y su hora.)
   useEffect(() => {
+    // (V115a) Una excursión NUEVA leída de su documento toma también su día; una ya reservada no cambia de día.
+    if (lecturaEx && !existing && hasDates && lecturaEx.fecha) setFields((previous) => ({ ...previous, dateIso: lecturaEx.fecha! }))
     if (!lectura) return
     setFields((previous) => ({ ...previous, dateIso: hasDates && lectura.fecha ? lectura.fecha : previous.dateIso, time: lectura.hora ?? previous.time }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -561,6 +569,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const verDias = !soloDatos && (!enDosPasos || pasoGrupo === 1)
   const verDinero = !enDosPasos || pasoGrupo === 2
   const alternarPagado = (id: string) => setPagadoPor((previous) => (previous.includes(id) ? previous.filter((other) => other !== id) : [...previous, id]))
+  // (V115a, punto 4) «Punto de encuentro»: opcional, relleno con el nuestro (el de la excursión o el del Free Tour del destino).
+  const puntoNuestro = (isExcursion ? target.excursion?.meetingPoint : isFreeTour ? freeTourEntry?.meeting_point : null) ?? null
+  const campoPunto = (
+    <CasillaDeDatos rotulo="Punto de encuentro" valor={puntoTocado || fields.meetingPoint ? fields.meetingPoint : (puntoNuestro ?? '')} onChange={(v) => { setPuntoTocado(true); set({ meetingPoint: v }) }} ejemplo={puntoNuestro ?? 'Plaza de la Catedral'} max={160} dato="punto-encuentro" ancha />
+  )
   const draftReservation = (): Reservation | null => {
     if (!resolvedDay) return null
     return {
@@ -573,7 +586,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       dayNumber: hasDates ? null : resolvedDay.dayNumber,
       time: fields.time.length === 4 ? `0${fields.time}` : fields.time,
       returnTime: fields.returnTime || null,
-      meetingPoint: fields.meetingPoint.trim() || null,
+      // Si es igual al nuestro no se guarda: la tarjeta ya lo enseña y así sigue nuestros datos.
+      meetingPoint: fields.meetingPoint.trim() && fields.meetingPoint.trim() !== puntoNuestro ? fields.meetingPoint.trim() : null,
       locator: fields.locator.trim() || null,
       excursionId: target.excursion?.id ?? null,
       excursionData: target.excursion ?? null,
@@ -807,9 +821,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       const n = Number.parseInt(personasEx, 10)
       const p = Number.isFinite(n) && n > 0 ? n : null
       const l = localizadorEx.trim() ? localizadorEx.trim().toUpperCase() : null
-      if ((p || l || billeteExAntes) && (p !== (billeteExAntes?.personas ?? null) || l !== (billeteExAntes?.localizador ?? null))) {
-        useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: p, localizador: l, codigo: billeteExAntes?.codigo ?? null, dueno: billeteExAntes?.dueno ?? billetesEx.yoId })
+      const codigoLeido = (lecturaEx?.codigo as CodigoDelBillete | null | undefined) ?? null
+      const codigo = codigoLeido ?? billeteExAntes?.codigo ?? null
+      if ((p || l || codigo || billeteExAntes) && (codigoLeido || p !== (billeteExAntes?.personas ?? null) || l !== (billeteExAntes?.localizador ?? null))) {
+        useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: p, localizador: l, codigo, dueno: billeteExAntes?.dueno ?? billetesEx.yoId })
       }
+      // (V65) Excursión de más de una persona: mi documento recién leído lo ven también las demás.
+      if (codigoLeido && billetesEx.yoId && paraQuienVisible && marcados.length > 1) useDocumentosDeEntrada.getState().poner(billetesEx.tripId, { tipo: 'excursion', refId: target.refId, clave: billetesEx.yoId, subidoPor: billetesEx.yoId, para: marcados, nombre: null, localizador: l, personas: p, codigo: codigoLeido })
       return
     }
     if (target.kind !== 'entrada') return
@@ -877,6 +895,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               </h2>
               </div></div>
               {/* (V64 §1) Tras subir el documento, siempre «Revisa los datos»: los campos ya rellenos con lo leído y [Guardar]. */}
+              {lecturaEx && <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-reserva-leida="si">Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta</p>}
               {lectura && !soloDatos && <p className="mt-2 text-[14px] font-medium leading-[1.4] text-text/75" data-reserva-leida={lectura.fuentes.length > 0 || lectura.codigo ? 'si' : 'no'}>{lectura.fuentes.length > 0 || lectura.codigo ? `Hemos leído tu ${isExcursion ? 'reserva' : 'entrada'}. Revisa los datos y cámbialos si hace falta` : (lectura.aviso ?? `No hemos podido leer tu ${isExcursion ? 'reserva' : 'entrada'}. Ponlo a mano.`)}</p>}
               {/* (V49) Las de día entero: solo caben en un día completo del viaje. */}
               {isExcursion && !soloDatos && target.excursion && !/medio/i.test(target.excursion.durationLabel ?? "") && (target.excursion.durationHours ?? 8) > 5 && (
@@ -887,41 +906,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   {igual.quien || 'El dueño'} {/ y |,/.test(igual.quien) ? 'van' : 'va'} el {diaDeLaReservaEnPalabras(route, igual.reserva)} a las {horaCorta(igual.reserva.time)}.{' '}
                   {igual.modo === 'comprar' ? 'Ya tienes elegidos ese día y esa hora.' : 'Apunta aquí la que ya tienes.'}
                 </p>
-              )}
-
-              {/* (10S7 §3, E1) [Añadir tu entrada]: desde el PDF, una foto o una captura la app lee el día, la hora, las personas y el localizador y guarda el código. Todo se puede cambiar a mano. */}
-              {!isExcursion && !igual && (
-                <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos ? 'abierto' : 'cerrado'}>
-                  {/* (V113q) «Más datos · opcional», plegable (cerrado si está vacío; sin candados: escribir es gratis). */}
-                  <button type="button" onClick={() => setMasAbierta((a) => !a)} aria-expanded={masAbierta} data-mas-datos-boton className="zona-toque flex w-full items-center justify-between rounded-[18px] border-none px-4 py-3 text-left" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
-                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
-                    <span aria-hidden="true" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierta ? 'rotate(180deg)' : undefined }}>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-                    </span>
-                  </button>
-                  {/* (10S9b §1) En «Datos de la entrada» (solo con pase, desde «o escribe los datos a mano») el localizador sale siempre, vacío y con su ejemplo en gris. */}
-                  {(masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
-                    <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
-                      <div className="flex gap-2">
-                        <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
-                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Localizador<Opcional /></span>
-                          <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
-                        </label>
-                      </div>
-                      {codigoDeEntrada && entradaConCodigo({ personas: null, localizador: null, dueno: null, actualizado: '', codigo: codigoDeEntrada }) && (
-                        <div className="flex items-center gap-3.5" data-entrada-codigo-leido>
-                          <span className="rounded-xl bg-white p-1.5" style={{ border: '1px solid rgba(28,34,48,.14)' }}>
-                            <ImagenDelCodigo codigo={codigoDeEntrada} tam={56} />
-                          </span>
-                          <span className="min-w-0 flex-1 text-[13px] font-semibold text-text/70">Tu código está guardado en tu móvil.</span>
-                          <button type="button" onClick={() => { setBilleteTocado(true); setCodigoDeEntrada(null) }} data-entrada-quitar-codigo className="zona-toque text-[13px] font-medium underline" style={{ color: 'oklch(0.52 0.19 25)' }}>
-                            Quitar
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
               )}
 
               {verDias && (<>
@@ -1057,7 +1041,6 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
               {isExcursion && !soloDatos && (!enDosPasos || pasoGrupo === 1) && (
                 <div className="mt-5" data-excursion-mas-datos>
                   <MasDatosDeHoja abierto={masExAbierto} onToggle={() => setMasExAbierto((a) => !a)} resumen="Punto de encuentro, vuelta, nº de reserva…" datos="excursion" bajarAqui={Boolean(target.masDatos)}>
-                    <CasillaDeDatos rotulo="Punto de encuentro" valor={fields.meetingPoint} onChange={(v) => set({ meetingPoint: v })} ejemplo={target.excursion?.meetingPoint ?? 'Plaza de la Catedral'} max={160} dato="punto-encuentro" ancha />
                     <div className="flex gap-2.5">
                       <div className="min-w-0 flex-1" data-mas-datos-campo="hora-vuelta">
                         <CampoDeHora valor={fields.returnTime || null} onChange={(h) => set({ returnTime: h ?? '' })} titulo="Hora de vuelta" etiqueta="Hora de vuelta" ejemplo="18:30" datos="excursion-hora-vuelta" className="flex h-[60px] w-full min-w-0 items-center justify-between rounded-[18px] campo-marmol px-3.5 text-left" />
@@ -1066,8 +1049,45 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     </div>
                     <CasillaDeDatos rotulo="Nº de reserva" valor={localizadorEx} onChange={setLocalizadorEx} ejemplo="ABC123" max={30} dato="localizador" mayusculas ancha />
                     <CasillaDeDatos rotulo="Qué incluye" valor={incluyeEscrito} onChange={setIncluyeEscrito} ejemplo="Guía, entradas y transporte" max={300} dato="incluye" grande ancha />
+                    {campoPunto}
                   </MasDatosDeHoja>
                   <div className="mt-5"><TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja></div>
+                </div>
+              )}
+
+              {/* (10S7 §3, E1) [Añadir tu entrada]: desde el PDF, una foto o una captura la app lee el día, la hora, las personas y el localizador y guarda el código. Todo se puede cambiar a mano. */}
+              {!isExcursion && !igual && (!enDosPasos || pasoGrupo === 1) && (
+                <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos ? 'abierto' : 'cerrado'}>
+                  {/* (V113q) «Más datos · opcional», plegable (cerrado si está vacío; sin candados: escribir es gratis). */}
+                  <button type="button" onClick={() => setMasAbierta((a) => !a)} aria-expanded={masAbierta} data-mas-datos-boton className="zona-toque flex w-full items-center justify-between rounded-[18px] border-none px-4 py-3 text-left" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
+                    <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos<Opcional /></span>
+                    <span aria-hidden="true" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierta ? 'rotate(180deg)' : undefined }}>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                  {/* (10S9b §1) En «Datos de la entrada» (solo con pase, desde «o escribe los datos a mano») el localizador sale siempre, vacío y con su ejemplo en gris. */}
+                  {(masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
+                    <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
+                      <div className="flex gap-2">
+                        <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
+                          <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.12em', color: 'rgba(28,34,48,.5)', textTransform: 'uppercase' }}>Nº de reserva<Opcional /></span>
+                          <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
+                        </label>
+                      </div>
+                      {codigoDeEntrada && entradaConCodigo({ personas: null, localizador: null, dueno: null, actualizado: '', codigo: codigoDeEntrada }) && (
+                        <div className="flex items-center gap-3.5" data-entrada-codigo-leido>
+                          <span className="rounded-xl bg-white p-1.5" style={{ border: '1px solid rgba(28,34,48,.14)' }}>
+                            <ImagenDelCodigo codigo={codigoDeEntrada} tam={56} />
+                          </span>
+                          <span className="min-w-0 flex-1 text-[13px] font-semibold text-text/70">Tu código está guardado en tu móvil.</span>
+                          <button type="button" onClick={() => { setBilleteTocado(true); setCodigoDeEntrada(null) }} data-entrada-quitar-codigo className="zona-toque text-[13px] font-medium underline" style={{ color: 'oklch(0.52 0.19 25)' }}>
+                            Quitar
+                          </button>
+                        </div>
+                      )}
+                      {campoPunto}
+                    </div>
+                  )}
                 </div>
               )}
 

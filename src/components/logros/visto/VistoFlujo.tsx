@@ -16,7 +16,8 @@ import { CLAVE_HOJA_DE_AYER, CLAVE_LO_DE_AYER } from '../../../lib/cierreDelDia'
 import { pagoActivoEnHoy, usePasePintableEnHoy } from '../../../lib/pago'
 import { avisosDeUbicacionApagados } from '../../../lib/avisosDeUbicacion'
 import { anotarQueSalio, yaSalio } from '../../../lib/marcasDelJuego'
-import { getTodayTripContext } from '../../../lib/todayMode'
+import { getTodayTripContext, getTodayTripStatus } from '../../../lib/todayMode'
+import { camaraExplicada, modoDeCamara, useCamaraViajeStore } from '../../../lib/camaraViaje'
 import { lazyReintentable } from '../../../lib/cargaSegura'
 import { AvisoDeVisto, EstilosDelVisto, FranjaSinConexion, HojaDePermisos, HojaDelVisto, HojaFotoDentro, HojaGaleria, HojaLoDeAyer, NotaCorta, type ParadaDeAyer } from './Hojas'
 import { nombreDelPase } from '../../../lib/nombrePase'
@@ -305,8 +306,15 @@ function desmarcarDeLaHoja(h: Hoja) {
 export function empezarFoto(destino: DestinoDeFoto, via: 'camara' | 'galeria') {
   const { poner } = useVistoStore.getState()
   if (via === 'camara') {
-    if (destino.fotoDentro) poner({ avisoDentro: destino })
-    else poner({ camara: destino })
+    const abrir = () => {
+      if (destino.fotoDentro) poner({ avisoDentro: destino })
+      else poner({ camara: destino })
+    }
+    // (V115a) Toda entrada a la cámara de la app pasa por la MISMA regla que el botón flotante (`modoDeCamara`): la primera vez durante el viaje (y siempre fuera de sus fechas), la hoja «Tu cámara de viaje».
+    const { route, dev_simulated_today_iso: simulada } = useRouteStore.getState()
+    const fase = route ? (getTodayTripStatus(route, simulada ?? undefined)?.phase ?? null) : null
+    if (fase && modoDeCamara({ conAcceso: true, fase, explicada: camaraExplicada() }) !== 'abrir') useCamaraViajeStore.getState().explicar(abrir)
+    else abrir()
   } else poner({ galeria: { ...destino, error: null, subiendo: false } })
 }
 

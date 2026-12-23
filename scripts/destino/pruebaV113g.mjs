@@ -108,7 +108,7 @@ async function parteDestino(lanza, aMano, pases) {
       const toast = await ev(`(async () => (await import('/src/store/useAddFlowStore.ts')).useAddFlowStore.getState().toast?.message ?? '')()`)
       debe(/solo por fuera/i.test(toast), `${NOM}-${P}-A2-aviso`, `aviso: ${toast}`)
       debe(await hay('[data-seccion-por-fuera]'), `${NOM}-${P}-A2-seccion`, 'sale «Solo por fuera»')
-      debe(/solo por fuera · 1/i.test(await texto('[data-seccion-por-fuera]')) && /Has decidido no entrar: los verás por fuera\./.test(await texto('[data-seccion-por-fuera]')), `${NOM}-${P}-A2-texto`, await texto('[data-seccion-por-fuera]'))
+      debe(/solo por fuera · 1/i.test(await texto('[data-seccion-por-fuera]')) && !/Has decidido no entrar/.test(await texto('[data-seccion-por-fuera]')) /* (V115a) sin texto gris repetido */, `${NOM}-${P}-A2-texto`, await texto('[data-seccion-por-fuera]'))
       debe((await cuantos('[data-tarjeta-por-fuera]')) === 0, `${NOM}-${P}-A2-cerrada`, 'la sección entra CERRADA')
       const despues = await texto('[data-cabecera-entradas]')
       const num = (s) => Number((s.match(/(\d+) de (\d+) reservadas/) ?? [])[2] ?? -1)

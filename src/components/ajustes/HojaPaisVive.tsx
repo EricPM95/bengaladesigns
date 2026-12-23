@@ -14,7 +14,7 @@ export function HojaPaisVive({ actual, onElegir, onCerrar, z = 90 }: { actual: s
   const paises = useMemo(() => paisesOrdenados(null).filter((p) => coincideConBusqueda([nombreDelPais(p)], q)), [q])
   return (
     <HojaOpciones etiqueta="País donde vives" titulo="¿En qué país vives?" onCerrar={onCerrar} z={z} datos="pais-vive" cabecera={<CampoDeBusqueda valor={q} onCambio={setQ} placeholder="Busca un país" datos="pais-vive" />}>
-      {q.trim() === '' && <OpcionTarjeta tono="gris" titulo="Prefiero no decirlo" linea="Lo dejas sin contestar" elegida={actual === null} datos="pais-ninguno" onClick={() => onElegir(null)} />}
+      {q.trim() === '' && <OpcionTarjeta tono="gris" titulo="Prefiero no decirlo" elegida={actual === null} datos="pais-ninguno" onClick={() => onElegir(null)} />}
       {paises.length === 0 && <span data-busqueda-vacia="1" className="px-1 py-3 text-[14.5px] font-medium leading-[1.4]">{`No encontramos nada con "${q.trim()}"`}</span>}
       {paises.map((p) => (
         <OpcionTarjeta

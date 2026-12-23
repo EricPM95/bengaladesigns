@@ -23,7 +23,7 @@ function partePura() {
   const vp = leer('src/components/pase/VentanaDelPase.tsx')
   debe(/data-etiqueta-de-camino/.test(vp) && /aparta/.test(leer('src/lib/ventanaDelPase.ts')) && !/min-h-0 w-full shrink-0/.test(vp), 'ver-como-codigo', 'las etiquetas se apartan del camino y el mapa se encoge para que quepa todo')
   const b = leer('src/components/route/reservas/BilleteMarmol.tsx')
-  debe(/CONTORNO_DEL_BILLETE/.test(b) && /drop-shadow/.test(b) && !/data-mordisco-filo|data-billete-sombra/.test(sinComentarios(b)), 'mordisco-codigo', 'el filo sigue al mordisco (drop-shadow); sin el filo y la sombra de rectángulo')
+  debe(/CONTORNO_DEL_BILLETE/.test(b) && /data-billete-contorno/.test(b) && !/data-mordisco-filo|data-billete-sombra/.test(sinComentarios(b)), 'mordisco-codigo', '(V114b) el contorno va en una capa de atrás, sin filter; sin el filo y la sombra de rectángulo')
   const u = leer('src/lib/ultimoDiaParaElegir.ts')
   debe(!/supabase\.from|\.rpc\(/.test(sinComentarios(u)), 'sin-supabase', 'el último día no hace consultas nuevas a Supabase')
   const todo = [vp, leer('src/components/route/dayDetail/TarjetaTuUltimoDia.tsx'), u, leer('src/lib/diaDeVuelta.ts')].map(sinComentarios).join('\n')
@@ -181,8 +181,8 @@ async function parteUltimoDia(lanza) {
         debe(l && !l.pase && !l.manera, `${de}·con-pase-lo-de-siempre`, 'con pase no sale «a tu manera» ni el bloque azul del pase')
         // 5 · mordiscos: el filo sigue al hueco.
         if (ancho === 390 && !aMano) {
-          const m = await a.evaluar("(() => { const b = document.querySelector('[data-billete-marmol]'); return b ? { filtro: getComputedStyle(b).filter, sombra: Boolean(b.querySelector('[data-billete-sombra]')), filo: b.querySelectorAll('[data-mordisco-filo]').length, mascaras: [...b.querySelectorAll('[data-billete-arriba],[data-billete-pie-pieza]')].map((e) => getComputedStyle(e).webkitMaskImage || getComputedStyle(e).maskImage).filter((x) => x && x !== 'none').length } : null })()")
-          debe(m && /drop-shadow/.test(m.filtro) && !m.sombra && m.filo === 0 && m.mascaras >= 1, `${de}·mordisco`, JSON.stringify(m))
+          const m = await a.evaluar("(() => { const b = document.querySelector('[data-billete-marmol]'); return b ? { filtro: getComputedStyle(b).filter, contorno: Boolean(b.querySelector('[data-billete-contorno]')), sombra: Boolean(b.querySelector('[data-billete-sombra]')), filo: b.querySelectorAll('[data-mordisco-filo]').length, mascaras: [...b.querySelectorAll('[data-billete-arriba],[data-billete-pie-pieza]')].map((e) => getComputedStyle(e).webkitMaskImage || getComputedStyle(e).maskImage).filter((x) => x && x !== 'none').length } : null })()")
+          debe(m && m.filtro === 'none' && m.contorno && !m.sombra && m.filo === 0 && m.mascaras >= 1, `${de}·mordisco`, JSON.stringify(m))
           if (CAPTURAS) {
             await a.cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 3, mobile: true })
             await a.evaluar("(() => { document.querySelector('[data-billete-marmol]')?.scrollIntoView({ block: 'center' }); return true })()")
@@ -247,8 +247,13 @@ async function parteVerComo(lanza) {
           if (${!lanza} && !/Coliseo|Museos Vaticanos|Galería Borghese/.test(s.name)) continue
           for (const hora of ['09:15', '12:00', '16:00', '17:00', '11:00', '10:00', '15:00']) {
             const res = { id: 'x', kind: 'entrada', refId: s.name, name: s.name, placeNames: [s.name], dateIso: B.dateOfDay(r, d), dayNumber: d.dayNumber, time: hora }
-            const datos = V.compararConElPase(r, C.colocarEnSuHora(r, res, d), res)
-            if (datos) return { dayId: d.id, dayNumber: d.dayNumber, nombre: s.name, hora, fecha: res.dateIso }
+            if (!V.compararConElPase(r, C.colocarEnSuHora(r, res, d), res)) continue
+            const R2 = await import('/src/lib/ventanaConReorganizar.ts')
+            S.getState().addReservation(res)
+            await new Promise((ok) => setTimeout(ok, 1200))
+            const sale = await R2.ventanaConReorganizar(S.getState().route, res)
+            S.setState({ route: JSON.parse(window.__antes), reservations: [] })
+            if (sale) return { dayId: d.id, dayNumber: d.dayNumber, nombre: s.name, hora, fecha: res.dateIso }
           }
         }
       }

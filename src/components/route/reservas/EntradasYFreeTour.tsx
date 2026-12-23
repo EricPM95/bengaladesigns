@@ -358,7 +358,6 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
                     <span>Solo por fuera · {porFuera.length}</span>
                     <Icono nombre={porFueraAbierto ? 'arriba' : 'abajo'} size={16} />
                   </span>
-                  <span className="text-[12.5px] leading-snug text-text/60">Has decidido no entrar: los verás por fuera.</span>
                 </button>
                 {porFueraAbierto && porFuera.map((item) => <TarjetaPorFuera key={item.clave} name={item.name} parada={paradaDe(item)} ciudad={route.destination} onVerPorDentro={() => volverAVerPorDentro(item.placeNames, item.name)} />)}
               </>

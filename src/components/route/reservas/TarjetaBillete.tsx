@@ -58,7 +58,7 @@ export function filasDelBillete(leg: Pick<LegState, 'mode' | 'codigo'>, billete:
   if (billete?.terminal) filas.push({ clave: 'terminal', texto: /^terminal/i.test(billete.terminal) ? billete.terminal : `Terminal ${billete.terminal}`, dibujo: 'terminal' })
   if (billete?.coche) filas.push({ clave: 'coche', texto: /^coche/i.test(billete.coche) ? billete.coche : `Coche ${billete.coche}`, dibujo: 'coche' })
   if (billete?.asiento) filas.push({ clave: 'asiento', texto: /^asiento/i.test(billete.asiento) ? billete.asiento : `Asiento ${billete.asiento}`, dibujo: 'asiento' })
-  if (billete?.localizador) filas.push({ clave: 'localizador', texto: `Localizador ${billete.localizador.toUpperCase()}`, dibujo: 'billete' })
+  if (billete?.localizador) filas.push({ clave: 'localizador', texto: `${leg.mode === 'avion' ? 'Localizador' : 'Nº de reserva'} ${billete.localizador.toUpperCase()}`, dibujo: 'billete' })
   return filas
 }
 
@@ -109,7 +109,7 @@ export function cajasDelBillete(leg: Pick<LegState, 'kind' | 'mode' | 'codigo' |
   const asiento = (billete?.asiento ?? '').trim().replace(/^asiento\s*/i, '')
   pon('asiento', 'ASIENTO', [coche ? `Coche ${coche}` : '', asiento].filter(Boolean).join(' · '), D_CAJAS.asiento)
   pon('duracion', 'DURACIÓN', duracion, D_CAJAS.duracion)
-  pon('localizador', 'LOCALIZADOR', billete?.localizador?.toUpperCase(), D_CAJAS.localizador)
+  pon('localizador', avion ? 'LOCALIZADOR' : 'Nº DE RESERVA', billete?.localizador?.toUpperCase(), D_CAJAS.localizador)
   // (V113q) Lo de «Más datos»: embarque, puerta (andén) y equipaje, solo los que se hayan escrito.
   pon('embarque', 'EMBARQUE', billete?.embarque, D_CAJAS.duracion)
   pon('puerta', avion ? 'PUERTA' : 'ANDÉN', billete?.puerta, D_CAJAS.estacion)
@@ -467,7 +467,8 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
     </div>
   )
   const piePrincipal = paginas[0].pie
-  const localizador = /^Localizador /i.test(piePrincipal) ? piePrincipal.replace(/^Localizador /i, '') : null
+  const numero = /^(Localizador|Nº de reserva) /i.exec(piePrincipal)
+  const localizador = numero ? piePrincipal.slice(numero[0].length) : null
   const textoDeAbajo = varios ? (paraTodos ? piePrincipal : paginas.map((x) => x.nombre).join(' · ')) : paraTodos ? piePrincipal : null
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Tu código" data-billete-pantalla-completa className="fixed inset-0 flex flex-col" style={{ zIndex: 300, background: 'var(--azul-noche-degradado)', color: '#FFFDF8', paddingTop: 'max(18px, env(safe-area-inset-top))', paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
@@ -506,7 +507,7 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
         </span>
       ) : localizador ? (
         <span className="mt-1 flex flex-col items-center gap-0.5" data-billete-grande-pie>
-          <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(255,253,248,.55)' }}>LOCALIZADOR</span>
+          <span style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.2em', color: 'rgba(255,253,248,.55)' }}>{numero![1].toUpperCase()}</span>
           <span style={{ font: "600 20px 'Geist Mono',monospace", letterSpacing: '.08em' }}>{localizador}</span>
         </span>
       ) : null}

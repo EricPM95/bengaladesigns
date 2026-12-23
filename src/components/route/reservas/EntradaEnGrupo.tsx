@@ -67,7 +67,7 @@ export function CuerpoEnGrupo({
     <>
       {lista && (
         <div data-mas-datos-entrada={datos}>
-          <MasDatosPlegable resumen="Localizador, precio…">{lista}</MasDatosPlegable>
+          <MasDatosPlegable resumen="Nº de reserva, precio…">{lista}</MasDatosPlegable>
         </div>
       )}
       {textos.porPersona ? (

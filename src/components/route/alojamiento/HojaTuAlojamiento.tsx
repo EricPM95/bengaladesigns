@@ -9,7 +9,8 @@ import { precioDeAlojamiento, nochesTexto, type TuAlojamiento } from '../../../l
 import { TEXTO_TARJETA_PASE_ALOJAMIENTO } from '../../../lib/avisoPaseTextos'
 import { DateField } from '../../ui/DateField'
 import { addDaysToIso } from '../../../lib/dateRange'
-import { nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
+import { direccionesDistintas, nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
+import type { DatosReservaLeida } from '../../../lib/billeteLeer'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from '../reservas/MasDatosDeHoja'
 import { Icono } from '../../ui/Icono'
@@ -95,6 +96,7 @@ export function HojaTuAlojamiento({
   sinDireccion = false,
   localizadorActual = null,
   abrirMasDatos = false,
+  leida = null,
 }: {
   ciudad?: string
   noches?: number
@@ -128,17 +130,29 @@ export function HojaTuAlojamiento({
   localizadorActual?: string | null
   /** (V114d) Se abre «Más datos» ya desplegado y la hoja baja hasta ahí. */
   abrirMasDatos?: boolean
+  /** (V115a, punto 0) Lo leído del documento de la reserva: rellena esta misma hoja y abre «Más datos». */
+  leida?: DatosReservaLeida | null
 }) {
+  const leidos = leida?.leida ? leida : null
   // (V110b) La zona es del pase: mientras no se sabe si lo hay, ni candado ni abierta (V114a); en cuanto se sabe, sale como debe.
   const estadoPase = usePaseParaLaZona()
   const conPase = estadoPase === 'con'
   const sinPase = estadoPase === 'sin'
   const conZonas = zonas.length > 0
-  const [nombre, setNombre] = useState(actual?.name ?? '')
+  const [nombre, setNombre] = useState(leidos?.nombre ?? actual?.name ?? '')
   const [zona, setZona] = useState<string | null>(zonaActual)
-  const [direccion, setDireccion] = useState(direccionActual ?? '')
-  const [punto, setPunto] = useState<PuntoAlojamiento | null>(puntoActual)
-  const [puntoTocado, setPuntoTocado] = useState(false)
+  const [direccion, setDireccion] = useState(leidos?.direccion ?? direccionActual ?? '')
+  const [punto, setPunto] = useState<PuntoAlojamiento | null>(leidos?.direccion && direccionesDistintas(leidos.direccion, direccionActual) ? null : puntoActual)
+  const [puntoTocado, setPuntoTocado] = useState(Boolean(leidos?.direccion && direccionActual && direccionesDistintas(leidos.direccion, direccionActual)))
+  // (V64) Si la dirección del documento no es la que había, se pregunta cuál dejamos.
+  const hayPregunta = Boolean(leidos?.direccion && direccionActual && direccionesDistintas(leidos.direccion, direccionActual))
+  const [eleccion, setEleccion] = useState<'reserva' | 'antes' | null>(null)
+  const elegirDireccion = (cual: 'reserva' | 'antes') => {
+    setEleccion(cual)
+    setDireccion(cual === 'reserva' ? (leidos?.direccion ?? '') : (direccionActual ?? ''))
+    setPunto(cual === 'reserva' ? null : puntoActual)
+    setPuntoTocado(cual === 'reserva')
+  }
   const [mapaAbierto, setMapaAbierto] = useState(false)
   // (V50) Lo que el viajero ESCRIBE en «O escribe la dirección» (no la dirección guardada de antes): solo eso busca. Photon, al dejar de escribir (≥ 700 ms, ≥ 3 letras), ~1-3 KB por búsqueda; ninguna llamada a Supabase.
   const [consultaDir, setConsultaDir] = useState('')
@@ -153,25 +167,25 @@ export function HojaTuAlojamiento({
     busquedaDir.limpiar()
   }
   const [desplegada, setDesplegada] = useState(false)
-  const [entrada, setEntrada] = useState(estanciaInicial?.entrada ?? '')
-  const [salida, setSalida] = useState(estanciaInicial?.salida ?? '')
-  const [nochesTocadas, setNochesTocadas] = useState(false)
+  const [entrada, setEntrada] = useState(leidos?.entrada ?? estanciaInicial?.entrada ?? '')
+  const [salida, setSalida] = useState(leidos?.salida ?? estanciaInicial?.salida ?? '')
+  const [nochesTocadas, setNochesTocadas] = useState(Boolean(leidos?.entrada && leidos.salida))
   const nochesElegidas = nochesEntre(entrada || null, salida || null)
   const dinero = useDineroDeReserva({ para, pagado, precio: precioDeAlojamiento(actual), marcarTodos: true, pagadoTodos: true })
   const nombreLimpio = nombre.trim()
   const direccionLimpia = direccion.trim()
-  const puede = Boolean(nombreLimpio) || (conPase && !esExtra && conZonas && Boolean(zona))
+  const puede = (!hayPregunta || eleccion !== null) && (Boolean(nombreLimpio) || (conPase && !esExtra && conZonas && Boolean(zona)))
   const todos = zonas.some((z) => z.id === 'nose') ? zonas : [...zonas, { id: 'nose', nombre: 'Aún no lo sé', sub: 'Lo elegiré más tarde' }]
   const elegida = todos.find((z) => z.id === zona) ?? null
   const nombreRef = useRef<HTMLInputElement>(null)
   // (V114d) «Más datos · opcional»: check-in, check-out, teléfono, nº de reserva y habitación (dentro de `hotel.reserva`; el nº de reserva, privado). Plegado si no hay nada escrito.
   const rAntes = actual?.reserva ?? null
-  const [horaEntrada, setHoraEntrada] = useState(rAntes?.horaEntrada ?? '')
-  const [horaSalida, setHoraSalida] = useState(rAntes?.horaSalida ?? '')
-  const [telefono, setTelefono] = useState(rAntes?.telefono ?? '')
-  const [numeroDeReserva, setNumeroDeReserva] = useState(localizadorActual ?? '')
+  const [horaEntrada, setHoraEntrada] = useState(leidos?.horaEntrada ?? rAntes?.horaEntrada ?? '')
+  const [horaSalida, setHoraSalida] = useState(leidos?.horaSalida ?? rAntes?.horaSalida ?? '')
+  const [telefono, setTelefono] = useState(leidos?.telefono ?? rAntes?.telefono ?? '')
+  const [numeroDeReserva, setNumeroDeReserva] = useState(leidos?.localizador ?? localizadorActual ?? '')
   const [habitacion, setHabitacion] = useState(rAntes?.habitacion ?? '')
-  const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
+  const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(leida) || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
   const [cubreTodo, setCubreTodo] = useState(false)
   const faltan = conNoches && entrada && salida ? nochesSinHotelConEste(rangoDelViaje, otrasNoches, entrada, salida) : []
   const siguiente = primerTramoSeguido(faltan)
@@ -181,7 +195,7 @@ export function HojaTuAlojamiento({
     // (V109b) Se conserva todo lo del hotel (reserva, punto propio…); «Noches» solo se guarda si el viajero lo ha tocado (o ya había): por defecto, todo el viaje.
     const estancia = conNoches && entrada && salida && (nochesTocadas || actual?.estancia || (esExtra && !actual)) ? { entrada, salida } : (actual?.estancia ?? null)
     // (V114d) Lo de «Más datos» va en la reserva del hotel (sin el nº de reserva, que es privado); si no queda ningún dato, la reserva se queda como estaba.
-    const reservaNueva = { ...(rAntes ?? reservaVacia()), horaEntrada: horaEntrada.trim() || null, horaSalida: horaSalida.trim() || null, telefono: telefono.trim() || null, habitacion: habitacion.trim() || null, localizador: null }
+    const reservaNueva = { ...(rAntes ?? reservaVacia()), ...(leidos ? { direccion: direccionLimpia || null, entrada: entrada || null, salida: salida || null, noches: nochesElegidas } : {}), horaEntrada: horaEntrada.trim() || null, horaSalida: horaSalida.trim() || null, telefono: telefono.trim() || null, habitacion: habitacion.trim() || null, localizador: null }
     const hotel = nombreLimpio ? { ...(actual ?? {}), name: nombreLimpio, precio: dinero.precio.importe, ...(estancia ? { estancia } : {}), reserva: reservaConDatos(reservaNueva) ? reservaNueva : null } : null
     const total = dinero.precio.importe
     onGuardar(hotel, {
@@ -263,6 +277,11 @@ export function HojaTuAlojamiento({
       }
     >
       <CabeceraDeFormulario icono="cama" kicker="Alojamiento" titulo="Tu alojamiento" id="hoja-tu-alojamiento" tamano={26} />
+      {leida && (
+        <p className="mt-2 text-[13px] leading-[1.35] text-text/60" data-reserva-aloj-aviso>
+          {leida.leida ? 'Hemos leído tu reserva. Revisa los datos y cámbialos si hace falta' : (leida.aviso ?? 'No hemos podido leer la reserva. Puedes escribir los datos a mano.')}
+        </p>
+      )}
       <label className="mt-5 flex flex-col gap-1.5 rounded-[16px] campo-marmol px-3.5 py-2.5">
         <span style={ETIQUETA}>
           Nombre del hotel
@@ -367,6 +386,20 @@ export function HojaTuAlojamiento({
                 )}
               </div>
             )}
+          </div>
+        )}
+        {!sinDireccion && hayPregunta && (
+          <div className="flex flex-col gap-2 rounded-[16px] px-3.5 py-3" style={{ background: 'rgba(181,138,46,.1)', border: '1px solid rgba(181,138,46,.4)' }} data-reserva-aloj-pregunta>
+            <span className="text-[13.5px] font-semibold leading-snug text-text">La dirección de la reserva no es la que tenías. ¿Cuál dejamos?</span>
+            <span className="text-[12.5px] leading-snug text-text/65">Antes: {direccionActual}</span>
+            <span className="text-[12.5px] leading-snug text-text/65">Reserva: {leidos?.direccion}</span>
+            <div className="flex gap-2">
+              {([['reserva', 'La de la reserva'], ['antes', 'La de antes']] as const).map(([id, texto]) => (
+                <button key={id} type="button" aria-pressed={eleccion === id} data-reserva-aloj-direccion={id} onClick={() => elegirDireccion(id)} className="zona-toque h-10 flex-1 rounded-full text-[13.5px] font-semibold" style={eleccion === id ? { background: '#1C2230', color: '#FBF3E2' } : { background: '#FFFDF8', color: '#1C2230', border: '1px solid rgba(28,34,48,.2)' }}>
+                  {texto}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {!sinDireccion && (

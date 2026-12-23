@@ -39,7 +39,9 @@ if (!soloPunto) {
     const avisos = ruta.days.filter((d) => d.coche?.aviso_tope).map((d) => `día ${d.dayNumber}: aviso de tope`)
     const nombres = nombresDe(ruta)
     // Un sitio cerrado TODOS los días del viaje (las Termas de Caracalla un lunes de 2 días) no puede entrar.
-    const faltan = (c.pool ?? []).filter((p) => !nombres.some((n) => n === p || n.includes(p)))
+    // (V113y) Lo que cierra ese día y no cabe en otro se quita con su aviso (los Museos Vaticanos un viaje de dos días que empieza en domingo): no es una falta.
+    const quitados = JSON.stringify((ruta.dateNotices ?? []).flatMap((n) => (n.cierre?.sitios ?? []).filter((x) => x.estado === 'quitado')))
+    const faltan = (c.pool ?? []).filter((p) => !nombres.some((n) => n === p || n.includes(p)) && !quitados.includes(p.split(' y ')[0]))
     return { ruta, sobran: [...sobran, ...avisos], faltan }
   }
   // El caso de Eric: Roma en coche desde Barcelona, del 4 al 7 de enero.
@@ -139,7 +141,7 @@ if (!soloMotor) {
           if (n !== '04_companhia') return
           const v = await a.evaluar("Array.from(document.querySelectorAll('button')).filter((b) => /^(A mi aire|En pareja|Con amigos|En familia)/.test(b.innerText.trim())).map((b) => { const c = b.firstElementChild; const svg = c.querySelector('svg'); return { n: b.innerText.trim().split('\\n')[0], figuras: svg ? 0 : c.firstElementChild.children.length, d: svg ? Array.from(svg.querySelectorAll('path')).map((p) => p.getAttribute('d')).join('') : '', alto: Math.round(c.firstElementChild.getBoundingClientRect().height), pie: Math.round(c.firstElementChild.getBoundingClientRect().bottom - b.getBoundingClientRect().top) } })")
           const de = (n) => v.find((x) => x.n === n)
-          debe(v.length === 4 && de('A mi aire').figuras === 1 && de('En pareja').figuras === 2 && de('En familia').figuras === 4 && de('Con amigos').figuras === 0, 'las siluetas de siempre (1, 2 y 4) y «Con amigos» sin ellas')
+          debe(v.length === 4 && de('A mi aire').figuras === 1 && de('En pareja').figuras === 2 && de('En familia').figuras === 4 && de('Con amigos').figuras === 0, 'las siluetas de siempre (1, 2 y 4) y «Con amigos» sin ellas ' + JSON.stringify(v.map((x) => [x.n, x.figuras])))
           debe(de('Con amigos').d === ICONOS_COMPANIA.amigos, 'en «Con amigos», las dos copas brindando')
           debe(Math.abs(de('Con amigos').alto - 70) <= 6 && Math.abs(de('Con amigos').pie - de('En familia').pie) <= 2, `las copas, del tamaño de las siluetas (${de('Con amigos').alto} px) y en su misma línea`)
           throw new Error('LISTO')
