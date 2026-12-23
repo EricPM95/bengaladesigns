@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useRef, type CSSProperties } from 'react'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import type { Route } from '../../../lib/types'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -62,7 +62,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
   // Antes del viaje con la prueba sin usar: solo la tarjeta dorada (y solo desde 3 días antes); con la prueba ya usada o durante el viaje, la caja de siempre.
   const verCaja = !(antes && !usada)
   const d = (t: string) => t.replace(/Roma/g, destino)
-  const [suelta, setSuelta] = useState(false)
+  const suelta = false // (V114a) Sin «Ahora no»: el botón del pase queda siempre fijo abajo.
   const raiz = useRef<HTMLDivElement>(null)
   const barra = useRef<HTMLDivElement>(null)
   useQueNoSeCorte(raiz, barra, !suelta)
@@ -125,7 +125,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
           </div>
         ) : null}
         {avisoDePrueba && (
-          <div data-hoy-aviso-prueba={fila.tipo} style={{ padding: '14px 18px', borderRadius: 20, background: 'linear-gradient(110deg,#F7E6BE,#FBF3E2)', border: '1px solid rgba(166,124,82,.35)', color: '#1C2230', font: "500 14px/1.4 'Geist'" }}>
+          <div data-hoy-aviso-prueba={fila.tipo} style={{ textAlign: 'center', padding: '14px 18px', borderRadius: 20, background: 'linear-gradient(110deg,#F7E6BE,#FBF3E2)', border: '1px solid rgba(166,124,82,.35)', color: '#1C2230', font: "500 14px/1.4 'Geist'" }}>
             <TextoConPase texto={avisoDePrueba} />
           </div>
         )}
@@ -172,11 +172,6 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
         <button type="button" onClick={abrirPase} data-hoy-ver-pase className="flex h-[52px] items-center justify-center text-[16px] font-bold" style={{ ...BOTON_ORO, borderRadius: 18 }}>
           {`Ver el Pase ${destino}`}
         </button>
-        {!suelta && (
-          <button type="button" onClick={() => setSuelta(true)} data-hoy-ahora-no className="min-h-11 self-center px-4 text-[13px] font-semibold" style={{ color: 'rgba(255,253,248,.7)' }}>
-            Ahora no
-          </button>
-        )}
       </BarraFijaDeAbajo>
     </div>
   )

@@ -176,7 +176,8 @@ export function iniciarPersonasSinJutrip(): void {
         const pendientes = sinJutripDe(useRouteStore.getState().route)
           .filter((p) => p.invitada)
           .sort((a, b) => (a.invitada as number) - (b.invitada as number))
-        nuevos.slice(0, pendientes.length).forEach((realId, i) => unirPersona(pendientes[i].id, realId))
+        // (V114a, Eric) NUNCA emparejar por orden: con varias personas esperando o varias entradas a la vez no se sabe quién es quién. Solo el caso sin dudas (UNA persona invitada y UNA cuenta nueva) se une solo; la pregunta «¿Eres Marta?» para el resto queda pendiente (ver INFORME_V114a).
+        if (pendientes.length === 1 && nuevos.length === 1) unirPersona(pendientes[0].id, nuevos[0])
       }
     }
     conocidos = ids

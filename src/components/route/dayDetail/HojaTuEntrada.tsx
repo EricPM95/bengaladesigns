@@ -13,7 +13,6 @@ import { useDestinationExcursions } from '../../../lib/destinationExcursions'
 import { admitePorFuera, fraseDeLaMismaEntrada, minutosPorFuera, lugaresConLaMismaEntrada } from '../../../lib/entradasPorFuera'
 import { marcarSoloPorFuera } from '../../../lib/marcarPorFuera'
 import { formatDuration } from '../../../lib/format'
-import { precioEnVista } from '../../../lib/moneda'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { HojaOpciones, OpcionTarjeta, ICONOS_OPCION } from '../../ui/HojaOpciones'
@@ -41,7 +40,6 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar }: { sto
   const otros = lugaresConLaMismaEntrada(route, stop.name, info.entradas).filter((lugar) => !info.porFuera.soloDentro.includes(lugar))
   const puedePorFuera = puedeEditar && admitePorFuera([stop.name], info.porFuera.soloDentro, stop.isFreeTour)
   const minutos = minutosPorFuera(stop.name)
-  const desde = datos.entradas.find((entrada) => entrada.desde != null)?.desde ?? null
   const corto = (stop.category ? `${stop.category} · ` : '') + formatDuration(stop.durationMinutes)
   const ponerPorFuera = (tambien: boolean) => {
     onCerrar()
@@ -93,7 +91,7 @@ export function HojaTuEntrada({ stop, puedeEditar, onReservar, onCerrar }: { sto
       <span className="px-1 text-[12.5px] text-text/55" data-tu-entrada-sub>
         {corto}
       </span>
-      <OpcionTarjeta icono={ICONOS_OPCION.ficha} titulo="Reservar entrada" linea={desde != null ? `Elige tu día y tu hora · desde ${precioEnVista({ amount: desde, currency: 'EUR' })}` : 'Elige tu día y tu hora'} flecha datos="reservar-entrada" onClick={() => { onCerrar(); onReservar() }} />
+      <OpcionTarjeta icono={ICONOS_OPCION.ficha} titulo="Reservar entrada" linea="Elige tu día y tu hora" flecha datos="reservar-entrada" onClick={() => { onCerrar(); onReservar() }} />
       <OpcionTarjeta icono={<Icono nombre="reloj" size={20} />} titulo="Ya la tengo" linea="Pon el día y la hora" flecha datos="ya-la-tengo" onClick={() => { useRouteStore.getState().ponerYaLaTengo(objetivo.name, true); setPaso('dia') }} />
       {puedePorFuera && <OpcionTarjeta icono={<Icono nombre="ojo" size={20} />} titulo="Solo lo veré por fuera" linea={`Sin entrada: lo ves al pasar, unos ${minutos} min`} flecha datos="solo-por-fuera" onClick={() => (otros.length > 0 ? setPaso('tambien') : ponerPorFuera(false))} />}
     </HojaOpciones>

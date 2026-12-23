@@ -1,4 +1,4 @@
-import { precioEnVista, precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
+import { precioTiendaEnVista, useMonedaViajero } from '../../../lib/moneda'
 import { useEffect, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Coordinates } from '../../../lib/types'
@@ -37,10 +37,6 @@ function PlaneIcon() {
   return (
     <Icono nombre="avion" className="h-4 w-4" />
   )
-}
-
-function formatPrice(precio: number, moneda: string): string {
-  return precioEnVista({ amount: precio, currency: moneda })
 }
 
 /**
@@ -277,8 +273,7 @@ export function ArrivalDetailSheet({ detail, dayNumber, dateIso, dayStops, trans
                       <p className="text-caption text-text-soft">Directo a tu alojamiento — sin trasbordos ni esperas.</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="mb-1 text-body font-bold text-text">{formatPrice(airport.privateTransfer.precio, airport.privateTransfer.moneda)}</p>
-                      <a href={airport.privateTransfer.url_afiliado} target="_blank" rel="noopener noreferrer">
+                                            <a href={airport.privateTransfer.url_afiliado} target="_blank" rel="noopener noreferrer">
                         <Button className="text-caption font-bold shadow-sm">Reservar</Button>
                       </a>
                     </div>

@@ -99,7 +99,7 @@ function MisPruebas({ movil }: { movil: boolean }): ReactNode {
     // (V101) Lo que este móvil recuerda de los Dorados ya encontrados también se quita: si no, no volverían a salir en ese viaje.
     if (r?.ok) {
       try {
-        Object.keys(window.localStorage).filter((k) => /^trazo:dorado:(hallados|avisados|escondidos|sonado):/.test(k)).forEach((k) => window.localStorage.removeItem(k))
+        Object.keys(window.localStorage).filter((k) => /^trazo:dorado:(hallados|avisados|escondidos|sonado):/.test(k) || k === 'trazo:hoy:camara-explicada').forEach((k) => window.localStorage.removeItem(k))
       } catch {
         /* sin almacenamiento */
       }

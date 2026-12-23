@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { llamar, logrosActivos } from './logros'
-import { fijarEsperaDelSinPase, fijarPaseDeLaCache, fijarPaseDesconocido, fijarServidorDiceSinPase, fijarSinPaseParaDocumentos } from './pago'
+import { fijarEsperaDelSinPase, fijarPaseDeLaCache, fijarPaseDesconocido, fijarServidorDiceSinPase } from './pago'
 import { useSyncStore } from '../store/useSyncStore'
 import { useLogrosStore } from '../store/useLogrosStore'
 import type { PruebaDelPase } from './diaDePrueba'
@@ -70,7 +70,6 @@ function pendienteOCache(tripId: string): void {
   const c = leerCache(tripId)
   if (c) {
     fijarPaseDeLaCache(c.cobro && !c.conPase)
-    fijarSinPaseParaDocumentos(c.cobro && !c.conPase)
   } else fijarPaseDesconocido(tripId)
 }
 
@@ -183,13 +182,11 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
       if (!r?.ok) {
         // Sin respuesta (sin servidor o sin sesión): como siempre, todo abierto. (Y ya se sabe: los candados dejan de esperar.)
         fijarServidorDiceSinPase(false, tripId)
-        fijarSinPaseParaDocumentos(false)
         setReal(ABIERTO)
         return
       }
       fijarServidorDiceSinPase(r.cobro && r.pases.length === 0, tripId)
       // (V103k) Con el cobro apagado el acceso es completo: también subir documentos.
-      fijarSinPaseParaDocumentos(r.cobro && r.pases.length === 0)
       const nuevo: EstadoPase = { cobro: r.cobro, conPase: r.pases.length > 0, puede: !r.cobro || r.hoy.puede, pruebaGastada: r.prueba.ya_usada, sabido: true, prueba: { estado: r.prueba.estado ?? null, tripId: r.prueba.trip_id ?? null, fecha: r.prueba.fecha ?? null, motivo: r.prueba.motivo ?? null } }
       guardarCache(tripId, nuevo)
       setReal(nuevo)
@@ -205,7 +202,6 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
       if (c) {
         // Con lo último que se sabía de este viaje se pinta al momento; el servidor lo confirma en cuanto contesta.
         fijarPaseDeLaCache(c.cobro && !c.conPase)
-        fijarSinPaseParaDocumentos(c.cobro && !c.conPase)
         setReal((r) => (r.sabido === true && r.conPase === c.conPase && r.cobro === c.cobro ? r : c))
       } else {
         fijarPaseDesconocido(tripId)
@@ -217,7 +213,6 @@ export function usePaseEstado(tripId: string | null): EstadoPase {
   useEffect(() => {
     if (forzado) {
       fijarServidorDiceSinPase(forzado !== 'con', tripId)
-      fijarSinPaseParaDocumentos(forzado !== 'con')
     }
   }, [forzado, tripId])
   // La pregunta de las 12:00 de prueba, una sola vez por carga.

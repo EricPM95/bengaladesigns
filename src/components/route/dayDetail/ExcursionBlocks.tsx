@@ -1,4 +1,3 @@
-import { precioTiendaEnVista } from '../../../lib/moneda'
 import { useState } from 'react'
 import { ExcursionBookArea, ExcursionReservedTop, useExcursionReservation } from '../reservas/ReservedMarks'
 import type { CuratedAlternative, Excursion } from '../../../lib/types'
@@ -46,8 +45,8 @@ function ClipboardIcon() {
   )
 }
 
-function formatPrice(excursion: Excursion): string {
-  return excursion.priceLabel ?? (excursion.price > 0 ? precioTiendaEnVista(excursion.price) : '')
+function formatPrice(_excursion: Excursion): string {
+  return '' // (V114a) Los precios solo salen en Entradas, Civitatis y RESERVAS: nunca en DÍAS.
 }
 
 function RatingLabel({ excursion }: { excursion: Excursion }) {

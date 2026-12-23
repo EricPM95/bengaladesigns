@@ -1,5 +1,5 @@
 import { Icono } from '../../ui/Icono'
-import { pagoActivoEnHoy } from '../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../lib/pago'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { nombreDelPase } from '../../../lib/nombrePase'
 import { Marca, ORO_PALIDO, ORO_PEQUENO } from '../../pase/Marca'
@@ -28,7 +28,7 @@ export function Escuchar({ texto, clave, oscuro = false, barra = false, abajo = 
   const pidioPago = false // (Tanda 10N6 §1g) el aviso del pase ya lo explica; la línea cambiante «Incluido con…» ya no se usa.
   // Tanda 10P: la historia (con `sitio`) sin pase: la de prueba del destino es la que el viajero elija («Gratis · 0/1»); se gasta a los 3 s y esa se queda suya; las demás, con candado.
   const mapaDePrueba = useHistoriaDePrueba((s) => s.mapa)
-  const conPase = pagoActivoEnHoy()
+  const conPase = usePagoActivoEnHoy()
   const pruebaDelSitio = sitio && !conPase ? accesoDePrueba(mapaDePrueba, sitio.destino, sitio.nombre) : null
   const enPrueba = pruebaDelSitio === 'abierta'
   useGastarHistoriaAl3s(sitio?.destino, sitio?.nombre, estado, enPrueba)

@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react'
 import { fotoGrande, fotoPequena } from '../../../lib/fotoDeActividad'
 import { createPortal } from 'react-dom'
 import type { Excursion } from '../../../lib/types'
-import { precioTiendaEnVista } from '../../../lib/moneda'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { addDaysToIso, formatWeekdayAbbrEs } from '../../../lib/dateRange'
@@ -23,7 +22,7 @@ import { BOTON_ORO } from '../../ui/botonesOro'
  * Los datos son los de verdad de cada excursión (los datos del destino o la API): foto del operador, el «desde» real, la nota y las opiniones. Lo que no se sabe, no sale: nada de «Con guía» si la ficha no lo dice.
  */
 
-const precio = (e: Excursion): string => e.priceLabel ?? (e.price > 0 ? precioTiendaEnVista(e.price) : '')
+const precio = (_e: Excursion): string => '' // (V114a) Los precios solo salen en Entradas, Civitatis y RESERVAS: nunca en DÍAS.
 const nota = (e: Excursion): string | null => (e.rating ? e.rating.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null)
 const opiniones = (e: Excursion): string | null => (e.reviewCount ? `${String(e.reviewCount).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} opiniones` : null)
 // (V42 §3) La grande para las tarjetas grandes (perezosa) y la pequeña para las listas.

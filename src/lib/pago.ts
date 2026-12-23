@@ -148,18 +148,12 @@ export function usePasePintable(): 'con' | 'sin' | 'pendiente' {
  * (Tanda 10R §0b; V103k) LOS DOCUMENTOS (tarjeta de embarque, billetes, entradas, reserva del alojamiento) tienen su propio candado. Con el cobro APAGADO el acceso es completo y se pueden subir (Eric, V103k; el servidor hace lo mismo);
  * `fijarSinPaseParaDocumentos(true)` = el servidor dice que el cobro está encendido y la cuenta no tiene pase. (El día de prueba no los abre: siguen siendo del pase.)
  */
-let sinPaseParaDocumentos = false
-export const fijarSinPaseParaDocumentos = (sinPase: boolean): void => {
-  if (sinPaseParaDocumentos === sinPase) return
-  sinPaseParaDocumentos = sinPase
-  avisar()
+// (V114a) YA NO hay un estado aparte para los documentos: es el MISMO que el de todo lo demás (`estadoDelPaseParaPintar`), así un candado nunca dice una cosa en un sitio y otra en otro.
+export const fijarSinPaseParaDocumentos = (_sinPase: boolean): void => {
+  /* (V114a) sin efecto: la fuente de verdad es una sola (`fijarServidorDiceSinPase` / `fijarPaseDeLaCache`) */
 }
 export function estadoDelPaseParaDocumentos(): 'con' | 'sin' | 'pendiente' {
-  if (pagoPendiente()) return 'pendiente'
-  if (sinPasePruebaActivo()) return 'sin'
-  const pedida = versionPedida()
-  if (pedida !== null) return pedida === 'completa' ? 'con' : 'sin'
-  return sinPaseParaDocumentos ? 'sin' : 'con'
+  return estadoDelPaseParaPintar()
 }
 /** ¿Se enseña el aviso pequeño del pase para esta clave? Los documentos (`documento_*`) miran solo el pase; el resto, `pagoActivo()` como siempre. */
 export function avisoDelPaseSeEnsena(clave: string): boolean {
@@ -184,10 +178,10 @@ export const fijarServidorDiceSinPase = (sinPase: boolean, tripId: string | null
  * (V110b) El pase para una casilla de pago que se enseña CERRADA hasta saber (la zona del alojamiento): `con` solo cuando hay pase y ya se sabe; mientras el servidor no ha contestado (`pagoPendiente()`),
  * `sin`, con su candado: nunca un momento sin él ni un hueco.
  */
-export function estadoDelPaseParaLaZona(): 'con' | 'sin' {
-  return pagoPendiente() ? 'sin' : pagoActivo() ? 'con' : 'sin'
+export function estadoDelPaseParaLaZona(): 'con' | 'sin' | 'pendiente' {
+  return estadoDelPaseParaPintar()
 }
-export function usePaseParaLaZona(): 'con' | 'sin' {
+export function usePaseParaLaZona(): 'con' | 'sin' | 'pendiente' {
   return useSyncExternalStore(suscribirTodo, estadoDelPaseParaLaZona, estadoDelPaseParaLaZona)
 }
 

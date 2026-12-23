@@ -300,9 +300,6 @@ export function VentanaDelPase({ datos, onCerrar, onVerPase }: { datos: DatosDeL
         <button type="button" data-ver-el-pase onClick={onVerPase} className="h-14 shrink-0 rounded-[18px] text-[16.5px] font-bold transition-transform active:scale-[.98]" style={{ ...BOTON_ORO, border: 'none' }}>
           {`Ver el ${pase}`}
         </button>
-        <button type="button" data-ahora-no onClick={onCerrar} className="mt-1 h-[42px] shrink-0 text-[14.5px] font-semibold text-[#6B6F78]">
-          Ahora no
-        </button>
       </div>
     </div>
   )

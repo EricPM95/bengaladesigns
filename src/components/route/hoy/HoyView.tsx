@@ -2,7 +2,7 @@ import type { Route } from '../../../lib/types'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { getTodayTripStatus } from '../../../lib/todayMode'
 import { useEffect, useRef } from 'react'
-import { pagoActivo, pagoPendiente, fijarDiaDePrueba } from '../../../lib/pago'
+import { pagoPendiente, fijarDiaDePrueba, usePagoActivo } from '../../../lib/pago'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { usePaseEstado } from '../../../lib/paseEstado'
 import { filaDeHoySinPase } from '../../../lib/diaDePrueba'
@@ -32,6 +32,7 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   const estado = getTodayTripStatus(route, simulada ?? undefined)
   const tripId = useSyncStore((s) => s.activeTripId)
   const pase = usePaseEstado(tripId)
+  const completa = usePagoActivo()
   // El día de prueba (Tanda 10H) se apaga al salir de HOY.
   useEffect(() => () => fijarDiaDePrueba(false), [])
   // (V110e) Si una HOY nueva sustituye a la vieja, el apagado de la vieja corre DESPUÉS del pintado de la nueva: cada vez que se pinta, la nueva vuelve a poner lo suyo.
@@ -44,7 +45,6 @@ export function HoyView({ route, onPonFechas }: { route: Route; onPonFechas: () 
   if (pase.sabido === false) fijarDiaDePrueba(false)
   if (pase.sabido === false) return <div className="min-h-0 flex-1" data-hoy="cargando" />
   // (V110e) El pase de VERDAD (sin el día de prueba, que se decide justo debajo).
-  const completa = pagoActivo()
   // (V2) Encima de la foto, nada: ni la cámara ni la cama van ya arriba; la cámara es un flotante (CamaraViaje.tsx) y la cama es la fila «Volver al alojamiento» al final de HOY.
   const envoltorio = (conCama: boolean) => (conCama ? 'relative flex min-h-0 flex-1 flex-col' : 'relative flex min-h-0 flex-1 flex-col')
   // Sin el pase (Tanda 10C): la pestaña está, y enseña lo de antes del viaje y la invitación al pase.

@@ -5,7 +5,7 @@ import { usePruebasUi } from '../../store/usePruebasUi'
 import { useModoPruebas } from '../../store/useModoPruebas'
 import { useFlotantes } from '../flotantes/flotantes'
 import { ponerDoradoDePrueba, quitarDoradoDePrueba, ubicacionAhora, useDoradoDePrueba } from '../../lib/doradoDePrueba'
-import { fijarVersion, pagoActivo } from '../../lib/pago'
+import { fijarVersion, usePagoActivo } from '../../lib/pago'
 import { esEntornoDePrueba } from '../../lib/recomendaciones'
 import { fijarLluviaDePrueba, lluviaDePruebaActiva } from '../../lib/lluviaDePrueba'
 import { getTodayTripStatus } from '../../lib/todayMode'
@@ -83,7 +83,7 @@ function Panel({ route, completo }: { route: Route; completo: boolean }) {
     setSimulada(iso)
   }
 
-  const pago = pagoActivo()
+  const pago = usePagoActivo()
   const lluvia = lluviaDePruebaActiva()
   const { debajo } = useFlotantes()
   const inicio = route.answers.dateRange?.start ?? null

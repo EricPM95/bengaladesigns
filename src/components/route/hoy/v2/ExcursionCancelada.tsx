@@ -12,7 +12,7 @@ import { diaEntero } from '../../../../lib/billete'
 import { useExcursionCancelada } from '../../../../lib/excursionCancelada'
 import { usePermisosDelViaje } from '../../../../hooks/usePermisosDelViaje'
 import { formaDeLaExcursion, gpsEnElDestino, leerDatosHoyDeExcursion, leerLugarDeUnaExcursion, modoDeLaExcursion, type DatosHoyDeExcursion, type LugarDeExcursion, type ModoDeExcursion } from '../../../../lib/excursionHoy'
-import { pagoActivoEnHoy } from '../../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../../lib/pago'
 import { HojaMoverDias, tarjetasDeLosDias } from '../../reservas/HojaMoverDias'
 import { CercaDeTiFila } from '../CercaDeTiFila'
 import { ImagenConFundido } from '../../../ui/ImagenConFundido'
@@ -73,6 +73,7 @@ export function EnlaceExcursionCancelada({ route, day, dateIso }: { route: Route
 }
 
 export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, ahoraMin }: { route: Route; day: DayPlan; dateIso: string; desde: Coordinates | null; enCoche: boolean; ahoraMin: number }) {
+  const conPaseHoy = usePagoActivoEnHoy()
   const porTuCuenta = useModoDeLaExcursion(route, day) === 'por_tu_cuenta'
   const reservations = useRouteStore((s) => s.reservations)
   const [hoja, setHoja] = useState(false)
@@ -143,7 +144,7 @@ export function DiaDeExcursionCancelada({ route, day, dateIso, desde, enCoche, a
         </button>
       )}
       <IdeasYPendientesHoy route={route} day={day} dateIso={dateIso} titulo={`Tu día libre en ${route.destination}`} desde={desde} enCoche={enCoche} ahoraMin={ahoraMin} conAHoy />
-      <CercaDeTiFila route={route} origen={desde} conPase={pagoActivoEnHoy()} />
+      <CercaDeTiFila route={route} origen={desde} conPase={conPaseHoy} />
       {hoja && cambio && (
         <HojaMoverDias
           titulo={`Hacer ${nombre} otro día`}

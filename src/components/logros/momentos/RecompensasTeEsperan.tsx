@@ -164,9 +164,6 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
         <button type="button" data-recompensas-ver-pase onClick={verElPase} style={{ width: '100%', height: 54, border: 'none', borderRadius: 18, ...BOTON_ORO, font: "700 16px 'Geist'", cursor: 'pointer' }}>
           {`Ver el ${pase_}`}
         </button>
-        <button type="button" data-recompensas-ahora-no onClick={cerrar} style={{ minHeight: 44, padding: '0 16px', border: 'none', background: 'transparent', color: GRIS_TINTA, font: "500 14px 'Geist'", cursor: 'pointer' }}>
-          Ahora no
-        </button>
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { leerEntradasVarias, type CodigoConNombre } from '../../../lib/billeteLe
 import { acertarPersona, esOtroVuelo, leerApodos, nombreDeBCBP, nombreDePila, recordarApodo } from '../../../lib/billetesDelGrupo'
 import { leerBCBP } from '../../../lib/billeteLeer'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
-import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import { usePaseParaDocumentos } from '../../../lib/pago'
 import { usePersonasStore } from '../../../store/usePersonasStore'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import type { Persona } from '../../../store/useViajeCompartido'
@@ -35,7 +35,7 @@ export function HojaLosBilletes({ route, leg, onSoloMio, onEscribir, onClose }: 
   const [leyendo, setLeyendo] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [aRepartir, setARepartir] = useState<Leido[] | null>(null)
-  const sinPase = estadoDelPaseParaDocumentos() === 'sin'
+  const sinPase = usePaseParaDocumentos() === 'sin'
   const clave = claveDocumentoDeMedio(leg.mode)
 
   const pedirVarios = () => {

@@ -13,7 +13,7 @@ import { puntoCorto, type ArrivalPoint } from '../../../../lib/arrivalReturn'
 import { esDestinoDeCoche } from '../../../../lib/experienceCategoryBank'
 import { displayStopName } from '../../../../lib/format'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
-import { pagoActivoEnHoy } from '../../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../../lib/pago'
 import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento } from '../../../../lib/direccionAlojamiento'
 import { alCambiarElVuelo } from '../../../../lib/adaptarVuelos'
 import { Icono, IconoRuta } from '../../../ui/Icono'
@@ -104,6 +104,7 @@ function leerLlegado(route: Route, dateIso: string): boolean {
 }
 
 export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoPorGps, onAbrirFicha, tarde = false }: { /** El motor no ha puesto paradas porque se llega tarde. */ tarde?: boolean; route: Route; day: DayPlan; dateIso: string; mitad: MitadDeHoy; /** Las paradas del día que siguen en pie (no saltadas). */ paradas: Stop[]; /** El GPS dice que ya estás en el destino (`zonaDeUbicacion` = ruta o destino). */ llegadoPorGps: boolean; onAbrirFicha: () => void }) {
+  const conPaseHoy = usePagoActivoEnHoy()
   const [llegadoAMano, setLlegadoAMano] = useState(() => leerLlegado(route, dateIso))
   const [hoja, setHoja] = useState(false)
   const [ampliado, setAmpliado] = useState(false)
@@ -361,7 +362,7 @@ export function TarjetaDeLlegada({ route, day, dateIso, mitad, paradas, llegadoP
                   <span className="text-[13.5px] font-semibold leading-[1.3]" style={{ color: '#3E2A0C' }}>{textoCoche}</span>
                 </a>
               )}
-              {enlaceAlojamiento && pagoActivoEnHoy() ? (
+              {enlaceAlojamiento && conPaseHoy ? (
                 <a href={enlaceAlojamiento} target="_blank" rel="noopener noreferrer" data-hoy-llegada-alojamiento className="flex h-[54px] items-center justify-center gap-[9px] rounded-2xl text-[15px] font-bold no-underline" style={BOTON_ORO}>
                   <Icono nombre="comoIr" size={18} grosor={2} />
                   {segunGrupo('Cómo llegar a vuestro alojamiento', 'Cómo llegar a tu alojamiento')}

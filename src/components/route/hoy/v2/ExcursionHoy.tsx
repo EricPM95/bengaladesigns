@@ -10,7 +10,6 @@ import { nombreDeLaExcursion, unidasAUnaExcursion, filasDeBilletes, horaSinCero,
 import { trayectoDeLaReservaExtra, type ReservaExtra } from '../../../../lib/reservasExtra'
 import { useDestinationExcursions } from '../../../../lib/destinationExcursions'
 import { salidaSinAlojamiento } from '../../../../lib/salidaSinAlojamiento'
-import { precioEnVista } from '../../../../lib/moneda'
 import { fechaCorta } from '../../../../lib/nombreDeDia'
 import { openTicketShop } from '../../reservas/EntradaCard'
 import { IconoDeDocumento } from '../../reservas/BotonesDeReserva'
@@ -334,8 +333,7 @@ function ToursDelLugar({ route, hermanas }: { route: Route; hermanas: string[] }
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
               <span className="text-[14px] font-bold leading-[1.2] [overflow-wrap:anywhere]" style={{ color: TINTA }}>{e.title}</span>
-              {e.price > 0 && <span className="text-[12px]" style={{ color: 'rgba(28,34,48,.6)' }}>desde {precioEnVista({ amount: e.price, currency: 'EUR' })}</span>}
-            </span>
+                          </span>
             {href && (
               <button type="button" onClick={() => openTicketShop(href, 'Abriendo…')} data-hoy-tour-ver className="flex h-9 flex-none items-center whitespace-nowrap rounded-xl px-3 text-[12.5px] font-bold" style={BOTON_CLARO}>
                 Ver

@@ -3,7 +3,7 @@ import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
 import { abrirPase } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
-import { borrarFoto, fotosDelSitio, limiteDeFotos, subirFoto, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
+import { borrarFoto, fotosDelSitio, subirFoto, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
 import { displayStopName } from '../../../lib/format'
 import { usePagoActivo } from '../../../lib/pago'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
@@ -54,7 +54,7 @@ export function TusRecuerdos({ stopName, dayNumber }: { stopName: string; dayNum
     route.days[0]
   if (!dia) return null
   void conPase
-  const sinPase = limiteDeFotos().porParada !== null
+  const sinPase = false // (V114a) fotos sin límite también sin pase
   const delSitio = fotosDelSitio(fotos, dia.dayNumber, stopName).filter((f) => !borradas.includes(f.id))
   const n = delSitio.length
   const llena = sinPase && n >= 1

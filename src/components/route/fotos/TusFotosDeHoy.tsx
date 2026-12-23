@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
 import type { DayPlan } from '../../../lib/types'
-import { pagoActivoEnHoy } from '../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../lib/pago'
 import { urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
 import { FotoEnGrande } from './FotoEnGrande'
@@ -14,7 +14,8 @@ import { FotoEnGrande } from './FotoEnGrande'
 export function TusFotosDeHoy({ day }: { day: DayPlan }) {
   const { fotos } = useFotosViaje()
   const [grande, setGrande] = useState<FotoViaje | null>(null)
-  if (!pagoActivoEnHoy()) return null
+  const conPaseHoy = usePagoActivoEnHoy()
+  if (!conPaseHoy) return null
   const deHoy = fotos.filter((foto) => foto.dayNumber === day.dayNumber)
   // (V2b) Solo sale si hay fotos de hoy (sin fotos, nada: para hacerlas ya está la cámara flotante). Como Design (H1, H4): la etiqueta y la fila de fotos.
   if (deHoy.length === 0) return null

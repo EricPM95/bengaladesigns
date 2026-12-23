@@ -30,8 +30,8 @@ function AlternativeCard({ alternative, onClick }: { alternative: TransportSegme
         <Icono nombre={transportModeIcon(alternative.mode)} size={22} />
         {MODE_LABEL[alternative.mode]}
       </span>
-      {(alternative.durationLabel || alternative.priceLabel) && (
-        <p className="mt-1.5 text-small text-text-muted">{[alternative.durationLabel, alternative.priceLabel].filter(Boolean).join(' · ')}</p>
+      {(alternative.durationLabel) && (
+        <p className="mt-1.5 text-small text-text-muted">{[alternative.durationLabel].filter(Boolean).join(' · ')}</p>
       )}
     </button>
   )
@@ -97,9 +97,9 @@ export function TransportSection({ transport, dayId }: TransportSectionProps) {
         </p>
       )}
 
-      {(transport.durationLabel || transport.priceLabel || transport.searchUrl) && (
+      {(transport.durationLabel || transport.searchUrl) && (
         <p className="text-small text-text-soft">
-          {[transport.durationLabel, transport.priceLabel].filter(Boolean).join(' · ')}
+          {[transport.durationLabel].filter(Boolean).join(' · ')}
           {transport.searchUrl && (
             <>
               {' · '}

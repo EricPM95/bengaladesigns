@@ -96,32 +96,10 @@ export function useQueNoSeCorte(raiz: RefObject<HTMLElement | null>, barra: RefO
       const solida = linea + DESVANECIDO
       // «Adelanto»: si no cabe entero, menos paradas (siempre una al menos).
       if (adelanto) for (let i = filasAdelanto.length - 1; i > 0 && filasAdelanto[i].getBoundingClientRect().bottom > linea; i--) filasAdelanto[i].style.display = 'none'
-      // (V113s) Con el regalo arriba (más alto) ni la primera parada cabe encima del botón: todo «Adelanto» baja, entero, hasta quedar debajo del botón (en vez de enseñar una parada a medias).
-      if (adelanto && filasAdelanto[0] && filasAdelanto[0].getBoundingClientRect().bottom > linea) {
-        for (const f of filasAdelanto) f.style.display = 'flex'
-        adelanto.style.marginTop = `${Math.ceil(solida - adelanto.getBoundingClientRect().top + 2)}px`
-        return
-      }
-      const todos = [...titulos, ...tarjetas].sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
-      const afectado = todos.find((e) => {
-        const r = e.getBoundingClientRect()
-        return r.bottom > linea + 1 && r.top < solida - 1
-      })
-      if (!afectado) return
-      const poner = (e: HTMLElement, hueco: number) => {
-        e.style.marginTop = `${hueco}px`
-      }
-      const hueco = (e: HTMLElement) => Math.ceil(solida - e.getBoundingClientRect().top + 2)
-      // Si es el título, o una tarjeta de la primera fila de su cuadrícula, baja el título (y con él todo lo de debajo).
-      const titulo = titulos.find((t) => t === afectado || t.nextElementSibling?.contains(afectado)) ?? null
-      const primeraFila = titulo && titulo !== afectado ? Math.abs((titulo.nextElementSibling?.firstElementChild?.getBoundingClientRect().top ?? -999) - afectado.getBoundingClientRect().top) < 3 : false
-      if (titulo && (titulo === afectado || primeraFila)) {
-        poner(titulo, hueco(titulo))
-        return
-      }
-      const arriba = afectado.getBoundingClientRect().top
-      const h = hueco(afectado)
-      for (const t of tarjetas) if (Math.abs(t.getBoundingClientRect().top - arriba) < 3) poner(t, h)
+      // (V114a, Eric) Ya NO se baja nada para dejar un hueco vacío: las tarjetas de «Todo lo que hace HOY» salen YA pintadas aunque el botón de abajo las tape un poco (se ven asomando, para que se note que hay más). Solo el adelanto enseña menos paradas si no caben.
+      void titulos
+      void tarjetas
+      void solida
     }
     const programar = () => {
       cancelAnimationFrame(marco)
@@ -346,6 +324,17 @@ export function HoyConPaseAntes({ route, startIso, simulada }: { route: Route; s
             accion="Añadir"
             onClick={aReservas(() => reservas().pedir('aloj'))}
           />
+          {queda.coche && <span aria-hidden="true" style={{ height: 1, background: 'rgba(181,138,46,.15)' }} />}
+          {queda.coche && (
+            <FilaDePreparar
+              datos="coche"
+              hecha={queda.coche.hecho}
+              titulo="Coche"
+              linea={queda.coche.hecho ? (queda.coche.propio ? 'Vas con tu coche' : 'Tu coche de alquiler, guardado') : 'Aún no has añadido tu coche'}
+              accion="Añadir"
+              onClick={aReservas(() => reservas().pedir('coche'))}
+            />
+          )}
           {queda.vuelos && <span aria-hidden="true" style={{ height: 1, background: 'rgba(181,138,46,.15)' }} />}
           {queda.vuelos && (
             <FilaDePreparar

@@ -157,7 +157,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
       ocultas.push({ ...l, entre: e })
       return null
     }
-    if (rep.esInvitado && rep.yoId && !e.includes(rep.yoId)) {
+    if (rep.yoId && !e.includes(rep.yoId)) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
       ocultas.push({ ...l, entre: e })
       return null
     }
@@ -223,7 +223,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
         const l = lineaDeReserva(reserva)
         if (!l) continue
         const e = reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : []
-        if (rep.esInvitado && rep.yoId && !e.includes(rep.yoId)) {
+        if (rep.yoId && !e.includes(rep.yoId)) { // (V114a, Eric) cada uno ve solo lo suyo también en el total: administrador o invitado
           ocultas.push({ ...l, entre: e })
           continue
         }

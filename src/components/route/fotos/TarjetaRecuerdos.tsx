@@ -1,7 +1,7 @@
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { ImagenConFundido } from '../../ui/ImagenConFundido'
-import { limiteDeFotos, urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
-import { pagoActivo } from '../../../lib/pago'
+import { urlParaMostrar, type FotoViaje } from '../../../lib/fotosViaje'
+import { pagoActivo, usePagoActivo } from '../../../lib/pago'
 import { getTodayTripStatus } from '../../../lib/todayMode'
 import type { Route } from '../../../lib/types'
 import { useFotosViaje } from '../../../lib/useFotosViaje'
@@ -15,6 +15,11 @@ import { CabeceraCaja, CajaBlanca } from '../hoy/piezas'
 /** Las tres últimas fotos del viaje: por día (el más reciente primero) y, dentro del día, por fecha de subida. */
 export function ultimasTresFotos(fotos: FotoViaje[]): FotoViaje[] {
   return [...fotos].sort((a, b) => b.dayNumber - a.dayNumber || b.createdAt.localeCompare(a.createdAt)).slice(0, 3)
+}
+
+/** (V114a) Las cuatro últimas fotos del viaje (la fila de «Guarda tus recuerdos»), con el mismo orden. */
+export function ultimasCuatroFotos(fotos: FotoViaje[]): FotoViaje[] {
+  return [...fotos].sort((a, b) => b.dayNumber - a.dayNumber || b.createdAt.localeCompare(a.createdAt)).slice(0, 4)
 }
 
 /** «Roma» o «Roma y Florencia» (o «Roma, Florencia y Pisa») a partir del destino del viaje («Roma → Florencia», «Roma, Italia»): cada tramo, hasta la primera coma. */
@@ -35,11 +40,10 @@ const RAYAS = 'repeating-linear-gradient(135deg,#EFE7D6 0 10px,#EAE1CE 10px 20px
 export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: () => void }) {
   const abrirAlbum = usePerfilUi((state) => state.abrirAlbum)
   const { fotos } = useFotosViaje(route.id)
-  const unaPorParada = limiteDeFotos().porParada !== null
-  const ultimas = ultimasTresFotos(fotos)
+  const ultimas = ultimasCuatroFotos(fotos)
   const subir = onSubir ?? (() => abrirAlbum(route.id))
   // Las fotos de aquí se SUBEN desde aquí mismo (6y4: el álbum de la gratis ya no lleva [Añadir fotos]), al mismo viaje y sin parada: al día que toque (ver diaParaFotoSuelta).
-  const dia = onSubir ? null : diaParaFotoSuelta(route, fotos, !unaPorParada)
+  const dia = onSubir ? null : diaParaFotoSuelta(route, fotos, true)
   const subirFotos = (etiqueta: string, className: string, hijos: React.ReactNode, opciones: { claseContenedor?: string; style?: React.CSSProperties } = {}) =>
     dia ? (
       <BotonFoto tripId={route.id} dayId={dia.id} dayNumber={dia.dayNumber} stopName={null} etiqueta={etiqueta} multiple className={className} claseContenedor={opciones.claseContenedor} style={opciones.style}>
@@ -50,14 +54,14 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
         {hijos}
       </button>
     )
-  const cuadros = [0, 1, 2].map((i) => ultimas[i] ?? null)
+  const cuadros = [0, 1, 2, 3].map((i) => ultimas[i] ?? null)
   return (
     <CajaBlanca>
       <CabeceraCaja icono="camara" titulo="Guarda tus recuerdos" />
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: '1.55fr 1fr', gridTemplateRows: '60px 60px' }}>
+      {/* (V114a, Design «Guarda tus recuerdos» A y B) UNA fila de 4 cuadrados iguales a todo lo ancho; sin fotos, los 4 rayados con la cámara. */}
+      <div data-recuerdos-fila className="grid grid-cols-4 gap-2">
         {cuadros.map((foto, i) => {
-          const grande = i === 0
-          const forma = `${grande ? 'row-span-2 rounded-2xl' : 'rounded-[14px]'} relative overflow-hidden`
+          const forma = 'relative aspect-square w-full overflow-hidden rounded-[14px]'
           if (foto) {
             return (
               <button key={foto.id} type="button" onClick={() => abrirAlbum(route.id)} aria-label="Ver mis recuerdos" className={forma}>
@@ -66,21 +70,16 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
             )
           }
           return (
-            <span key={`vacio-${i}`} className={`${grande ? 'row-span-2' : ''} flex min-h-0`}>
-              {subirFotos('Subir mis fotos', `${forma} flex h-full w-full items-center justify-center text-text/40`, <Icono nombre="camara" size={grande ? 24 : 20} />, {
-                claseContenedor: 'flex h-full w-full flex-col',
+            <span key={`vacio-${i}`} className="flex min-h-0">
+              {subirFotos('Subir mis fotos', `${forma} flex items-center justify-center text-text/40`, <Icono nombre="camara" size={20} />, {
+                claseContenedor: 'flex w-full flex-col',
                 style: { background: RAYAS, border: '1.5px dashed rgba(28,34,48,.18)' },
               })}
             </span>
           )
         })}
       </div>
-      <span className="flex items-start gap-2 text-[13px] leading-[1.45] text-text-soft">
-        <span className="mt-px flex-none" style={{ color: 'rgb(var(--accent-hover))' }}>
-          <Icono nombre="mapa" size={16} />
-        </span>
-        Sube tus fotos del viaje y guárdalas en tu perfil
-      </span>
+      <span className="text-[13px] leading-[1.45] text-text-soft">Sube tus fotos del viaje y guarda tus recuerdos.</span>
       {subirFotos(
         'Subir mis fotos del viaje',
         'flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-bold transition-transform active:scale-[.98]',
@@ -90,24 +89,19 @@ export function TarjetaRecuerdos({ route, onSubir }: { route: Route; onSubir?: (
         </>,
         { claseContenedor: 'flex w-full flex-col', style: { ...BOTON_CLARO, border: '1.5px solid #D9B66A' } },
       )}
-      {fotos.length > 0 && (
-        <button type="button" onClick={() => abrirAlbum(route.id)} className="flex h-9 items-center justify-center text-[13px] font-semibold" style={{ color: '#7A5200' }}>
-          Ver mis recuerdos ›
-        </button>
-      )}
-      {unaPorParada && <p className="text-[12.5px] text-text-soft">Una foto por parada</p>}
     </CajaBlanca>
   )
 }
 
 /** ¿Se enseña la tarjeta en RUTA? Solo en la versión gratis y solo cuando el viaje ya ha pasado (en la de pago, esto está en HOY, después del viaje). */
-export function verTarjetaRecuerdosEnRuta(route: Route, hoyIso?: string): boolean {
-  return !pagoActivo() && getTodayTripStatus(route, hoyIso)?.phase === 'after'
+export function verTarjetaRecuerdosEnRuta(route: Route, hoyIso?: string, conPase: boolean = pagoActivo()): boolean {
+  return !conPase && getTodayTripStatus(route, hoyIso)?.phase === 'after'
 }
 
 /** La tarjeta en la pestaña RUTA: se monta con UNA línea y se decide sola si sale. */
 export function TarjetaRecuerdosEnRuta({ route }: { route: Route }) {
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
-  if (!verTarjetaRecuerdosEnRuta(route, simulada ?? undefined)) return null
+  const conPaseVivo = usePagoActivo()
+  if (!verTarjetaRecuerdosEnRuta(route, simulada ?? undefined, conPaseVivo)) return null
   return <TarjetaRecuerdos route={route} />
 }

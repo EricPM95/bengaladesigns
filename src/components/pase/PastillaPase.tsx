@@ -1,4 +1,4 @@
-import { abrirPase, pagoActivo } from '../../lib/pago'
+import { abrirPase, usePagoActivo } from '../../lib/pago'
 import { accesoLibre, usePaseEstado } from '../../lib/paseEstado'
 import { useSyncStore } from '../../store/useSyncStore'
 import { Icono } from '../ui/Icono'
@@ -13,7 +13,8 @@ import { Icono } from '../ui/Icono'
 export function PastillaPase({ destino, conPase: aMano, grande = false }: { destino: string; conPase?: boolean; /** (V111e, Design W) 40 px de alto, en la tarjeta del destino de RUTA. */ grande?: boolean }) {
   // (Tanda 10N §3) La misma fuente que HOY: el estado del pase que da el servidor (`usePaseEstado`), y `pagoActivo()` ya cuenta el «sin pase» de las pruebas. Así RUTA y HOY dicen lo mismo.
   const pase = usePaseEstado(useSyncStore((s) => s.activeTripId))
-  const conPase = aMano ?? (pagoActivo() && !(pase.cobro && !pase.conPase))
+  const pagoVivo = usePagoActivo()
+  const conPase = aMano ?? (pagoVivo && !(pase.cobro && !pase.conPase))
   // (Tanda 10N4 §1) Mientras no se sabe lo del pase, ni «comprado» ni «bloqueado»: el sitio reservado, sin pintar (así la tarjeta no salta cuando llega la respuesta).
   if (aMano === undefined && pase.sabido === false) return <div data-pastilla-pase="cargando" aria-hidden className={`w-[118px] rounded-full ${grande ? 'h-10' : 'h-[30px]'}`} style={{ background: 'rgba(28,34,48,.08)' }} />
   // (V103c) Con el cobro apagado nadie ha comprado el pase: «✓ Acceso completo», sin nombre de destino.

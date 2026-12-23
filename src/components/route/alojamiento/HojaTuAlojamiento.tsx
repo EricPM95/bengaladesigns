@@ -119,7 +119,7 @@ export function HojaTuAlojamiento({
   rangoDelViaje?: RangoDelViaje | null
   otrasNoches?: string[]
 }) {
-  // (V110b) La zona es del pase: mientras no se sabe si lo hay, con su candado (nunca un momento sin él).
+  // (V110b) La zona es del pase: mientras no se sabe si lo hay, ni candado ni abierta (V114a); en cuanto se sabe, sale como debe.
   const estadoPase = usePaseParaLaZona()
   const conPase = estadoPase === 'con'
   const sinPase = estadoPase === 'sin'

@@ -1,7 +1,6 @@
 import { supabase } from './supabaseClient'
 import { firmarConCache, olvidarUrlFirmada } from './urlsFirmadas'
 import { bootstrapTraveler } from './tripPersistence'
-import { pagoActivo } from './pago'
 import { cuentasActivas } from './cuentas'
 import { leerDatosDeFoto, type DatosDeFoto } from './exifFoto'
 import { idsDeFotosDelViaje } from './idDeFotosDelViaje'
@@ -87,7 +86,7 @@ export function urlGrande(foto: Pick<FotoViaje, 'url' | 'urlMin'>): string {
  * Todo lo que sube fotos pasa por `subirFoto`, que aplica esto; las pantallas solo preguntan `modoDeFoto` para poner «Añadir foto» o «Cambiar foto».
  */
 export function limiteDeFotos(): { porParada: number | null } {
-  return { porParada: pagoActivo() ? null : 1 }
+  return { porParada: null } // (V114a, Eric 22-dic) Fotos SIN LÍMITE también sin pase: lo que da el pase es que cuenten para recompensas y logros.
 }
 
 type SitioDeFoto = Pick<FotoViaje, 'dayNumber' | 'stopName'>

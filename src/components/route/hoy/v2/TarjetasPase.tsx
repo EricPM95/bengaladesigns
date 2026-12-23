@@ -32,7 +32,7 @@ export function TarjetaDiaDePrueba({ dias, fila = null, destino }: { dias: { w: 
   const cuerpo = corte >= 0 ? texto.slice(corte + 2) : null
   return (
     <div data-hoy-prueba="1" className="relative flex-none rounded-[26px] p-[1.5px]" style={{ background: BORDE_ORO, boxShadow: '0 20px 36px -22px oklch(0.6 0.13 70 / .8)' }}>
-      <div className="relative flex flex-col gap-2.5 overflow-hidden rounded-[25px] bg-[#FFFDF8] px-[18px] pb-[18px] pt-[22px]">
+      <div className={`relative flex flex-col gap-2.5 overflow-hidden rounded-[25px] bg-[#FFFDF8] px-[18px] pb-[18px] pt-[22px]${fila?.tipo === 'parte_del_pase' ? ' text-center' : ''}`}>
         <span aria-hidden="true" className="absolute h-[200px] w-[200px] rounded-full" style={{ right: -60, top: -60, background: 'radial-gradient(circle,oklch(0.86 0.12 85 / .35),transparent 65%)' }} />
         <span className="relative" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', color: 'oklch(0.5 0.12 65)' }}>
           {fila?.tipo === 'parte_del_pase' ? 'HOY' : 'Tu día de prueba'}

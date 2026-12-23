@@ -275,12 +275,11 @@ function ExcursionResultCard({ excursion, destination, open, onToggle, onAdd }: 
   const color = solidOf(CARD_STYLE.excursiones.color)
   const comoLugar = { kind: 'place', name: excursion.title, photo_name: excursion.photoName ?? null, wikipedia_title: null } as unknown as DestinationPlace
   const duracion = excursion.durationLabel?.trim() || (excursion.durationHours ? `${excursion.durationHours} h` : '')
-  const precio = excursion.priceLabel?.trim() ?? ''
   const nota =
     excursion.rating !== undefined && Number.isFinite(excursion.rating)
       ? `${excursion.ratingMax === 10 ? `${excursion.rating.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}/10` : `★ ${excursion.rating.toFixed(1)}`}${excursion.reviewCount ? ` (${excursion.reviewCount.toLocaleString('es-ES')})` : ''}`
       : ''
-  const datos = [duracion, precio ? `desde ${precio}` : '', nota].filter(Boolean)
+  const datos = [duracion, nota].filter(Boolean) // (V114a) sin precio en las fichas de EXPLORAR
   return (
     <div data-excursion-tarjeta={excursion.id} className="shrink-0">
       <div

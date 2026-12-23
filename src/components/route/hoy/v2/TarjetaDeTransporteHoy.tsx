@@ -20,7 +20,6 @@ import { BotonAnadirDocumento, claveDocumentoDeExtra, IconoDeDocumento, LapizDeR
 import { FilaQueDespliega, LINEA_PUNTOS } from '../../reservas/BilleteMarmol'
 import { CodigoPantallaCompleta } from '../../reservas/TarjetaBillete'
 import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina, type TipoDeDocumento } from '../../reservas/FilasDeDatos'
-import { precioEnVista } from '../../../../lib/moneda'
 import { iconoDeMedio } from '../../reservas/BloqueReservas'
 import { CajaDeParada, NOMBRE_SOBRE_FOTO, PILDORA_FOTO, TARJETA_PARADA } from './ParadaHoy'
 import { BloqueDeConsejos } from './ConsejosDelDia'
@@ -180,7 +179,6 @@ function filasDeUnaExtra(r: ReservaExtra, localizadorDelBillete: string | null):
     r.kind !== 'otra' && r.origen ? { clave: 'estacion', rotulo: r.kind === 'ferry' ? 'Puerto' : 'Estación', valor: r.origen, d: D_FILAS.estacion } : null,
     asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
     loc ? { clave: 'localizador', rotulo: 'Localizador', valor: loc.toUpperCase(), d: D_FILAS.localizador } : null,
-    r.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(r.precio), eur: true } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
 }
 

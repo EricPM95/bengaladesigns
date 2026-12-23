@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { doradoCercano, ganaSolo, metrosEntre, puedeBoton, reglasDe, textoDeDistancia, zonaDeBusqueda } from '../../../../../shared/logros/dorados.js'
 import { useCompaneroStore } from '../../../../lib/hoyCompanero'
 import { mandarHecho } from '../../../../lib/logros'
-import { pagoActivoEnHoy } from '../../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../../lib/pago'
 import { sonar } from '../../../../lib/sonidos'
 import { alCambiarSugerencias, sugerenciasDelCompanero } from '../../../../lib/sugerenciasCompanero'
 import { avisarAbajo } from '../../../../store/useAvisoDeAbajo'
@@ -37,7 +37,8 @@ export function DoradoDeHoy({ route, dateIso }: { route: Route; dateIso: string 
   const hallados = doradosHallados(tripId)
   const lista = (dorados?.lista ?? []).map((d) => ({ ...d, hallado: d.hallado || hallados.includes(d.id) }))
   const pendientes = lista.filter((d) => !d.hallado)
-  const activo = (pagoActivoEnHoy() || Boolean(prueba)) && sugerencias && pendientes.length > 0
+  const conPaseHoy = usePagoActivoEnHoy()
+  const activo = (conPaseHoy || Boolean(prueba)) && sugerencias && pendientes.length > 0
   const [fina, setFina] = useState(false)
   const posicion = usePosicionDorados(activo, fina)
   useEffect(() => {

@@ -7,7 +7,7 @@ import { billeteDe, type DatosBillete } from '../../../lib/billete'
 import { direccionDelAlojamiento } from '../../../lib/direccionAlojamiento'
 import { destinoDelPunto, tituloDeLlegada, tituloDeVuelta } from '../../../lib/llegadaVueltaHoy'
 import { buildGoogleMapsUrlToPlaceTransit } from '../../../lib/mapsLinks'
-import { pagoActivoEnHoy } from '../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../lib/pago'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { TarjetaLlegadaDias } from '../dayDetail/TarjetaLlegadaDias'
@@ -98,7 +98,8 @@ export function useFichasDeHoy(route: Route, day: DayPlan, dateIso: string | nul
  */
 export function BotonAlojamientoHoy({ route, dentro = false }: { route: Route; dentro?: boolean }) {
   const viaje = useAlojamientoDelViaje()
-  if (!pagoActivoEnHoy()) return null
+  const conPaseHoy = usePagoActivoEnHoy()
+  if (!conPaseHoy) return null
   const direccion = direccionDelAlojamiento(route)
   if (!direccion) return null
   if (dentro) return <BotonComoLlegarAlojamiento direccion={direccion} />
@@ -123,7 +124,8 @@ export function BotonAlojamientoHoy({ route, dentro = false }: { route: Route; d
 
 /** El día de llegada, antes de la primera parada. Sin billete (sin la hora del viajero, o en coche) no sale. */
 export function TarjetaLlegadaHoy({ route, mitad, onAbrir }: { route: Route; mitad: MitadDeHoy; onAbrir: () => void }) {
-  if (!pagoActivoEnHoy() || !mitad.billete || !mitad.point) return null
+  const conPaseHoy = usePagoActivoEnHoy()
+  if (!conPaseHoy || !mitad.billete || !mitad.point) return null
   const hayAlojamiento = direccionDelAlojamiento(route) !== null
   return (
     <CajaBlanca data-hoy-llegada="1">
@@ -142,7 +144,8 @@ export function TarjetaLlegadaHoy({ route, mitad, onAbrir }: { route: Route; mit
 
 /** El día de vuelta, después de la última parada: «Llegada al aeropuerto de Fiumicino» con [Cómo llegar] y «Ver cómo ir». */
 export function TarjetaVueltaHoy({ route, mitad, onVerComoIr }: { route: Route; mitad: MitadDeHoy; onVerComoIr: () => void }) {
-  if (!pagoActivoEnHoy() || !mitad.point || !mitad.hora) return null
+  const conPaseHoy = usePagoActivoEnHoy()
+  if (!conPaseHoy || !mitad.point || !mitad.hora) return null
   const titulo = tituloDeVuelta(mitad.mode, mitad.point)
   if (!titulo) return null
   const enlace = buildGoogleMapsUrlToPlaceTransit(destinoDelPunto(mitad.mode, mitad.point, route.destination))

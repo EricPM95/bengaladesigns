@@ -3,14 +3,15 @@ import { createPortal } from 'react-dom'
 import type { DayPlan, Route } from '../../../lib/types'
 import { enviarFotoDeLaCamara, ubicacionDeAhora, type RespuestaDeHecho } from '../../../lib/logros'
 import { esSimulada } from '../../../lib/ubicacionDelMovil'
-import { borrarFoto, fotosDelSitio, listarFotos, type FotoViaje } from '../../../lib/fotosViaje'
+import { borrarFoto, type FotoViaje } from '../../../lib/fotosViaje'
 import { haversineMeters } from '../../../lib/distanceMock'
 import { avisarFallo } from '../../../lib/avisoDeFallo'
+import { marcarUsoDeHoyEnElViaje, usoValidoParaExclusivos } from '../../../lib/exclusivosDelViaje'
 import { displayStopName } from '../../../lib/format'
 import { diasQueQuedanParaReclamar, faseDeReclamo, fechasDe } from '../../../lib/reclamar'
 import { abrirPase } from '../../../lib/pago'
 import { nombreDelPase } from '../../../lib/nombrePase'
-import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, idDeFotoSubida, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, subirYComprobar, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto, type ResultadoDeLaSubida } from '../../../lib/camaraViaje'
+import { camaraExplicada, paradaDeAhora, guardarFotoSinSubir, marcarCamaraExplicada, modoDeCamara, moverFotoDeCamara, paradaDeLaFoto, paradasParaLaFoto, subirFotosPendientes, subirYComprobar, textoDeDistancia, useCamaraViajeStore, type FaseDelViaje, type ModoDeCamara, type ParadaDeFoto, type PedidoDeFoto, type ResultadoDeLaSubida } from '../../../lib/camaraViaje'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useMomentosUI } from '../../logros/momentos/useMomentosUI'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -58,7 +59,7 @@ type Resultado = { tipo: 'logro'; respuesta: RespuestaDeHecho } | { tipo: 'recue
 
 const LINEAS = [
   'Haz una foto en cada parada y gana sus gemas y sus emblemas ocultos.',
-  '¿Pasaste por un sitio sin hacer la foto? Súbela después desde tu galería y gana su recompensa.',
+  'También puedes ganarlas con las fotos de tu galería, si las hiciste allí.',
   'Y todas se guardan en tu álbum, día a día.',
 ]
 const RELOJ = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2'
@@ -134,8 +135,7 @@ function CuerpoNuevo({ conAcceso, pase, ubic, onVerPase }: { conAcceso: boolean;
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span style={{ font: `400 22px/1.1 ${SERIF}` }}>Tus recuerdos</span>
-          <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>Haz fotos en cada parada y se guardan en tu álbum, día a día. Con o sin ubicación.</span>
-          {!conAcceso && <span data-camara-viaje="sin-pase-una-foto" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sin pase, una foto por sitio.</span>}
+          <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>Haz todas las fotos que quieras y se guardan en tu álbum, día a día. Con o sin ubicación.</span>
         </span>
       </div>
       <div data-camara-viaje="recompensas" className="relative flex flex-col gap-3" style={{ padding: 14, borderRadius: 24, background: 'linear-gradient(160deg,#FFFDF8,#FBF0D8)', border: '1.5px solid #D9BC7C' }}>
@@ -178,7 +178,7 @@ function CuerpoNuevo({ conAcceso, pase, ubic, onVerPase }: { conAcceso: boolean;
                 </>
               )}
             </span>
-            <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>¿Pasaste por un sitio sin foto? Súbela después desde la galería de tu móvil.</span>
+            <span style={{ font: "400 14px/1.4 'Geist'", color: '#3A3F4A' }}>También puedes ganarlas con las fotos de tu galería, si las hiciste allí.</span>
           </span>
         </div>
         <div style={{ borderTop: '1px solid rgba(181,138,46,.28)' }} className="flex flex-col gap-2.5 pt-3">
@@ -294,7 +294,7 @@ function HojaCamara({ modo, conAcceso, destino, inicio, quedan, onCerrar, onAbri
           <button type="button" onClick={onVerPase} data-camara-viaje="ver-pase" data-linea-pase="camara" className="flex w-full items-center gap-3 text-left" style={{ padding: '13px 14px', borderRadius: 20, background: AZUL_PASE, boxShadow: SOMBRA_PASE, font: "400 14px/1.45 'Geist'", color: 'rgba(251,243,226,.88)', cursor: 'pointer', border: 'none' }}>
             <CandadoRedondo diametro={30} />
             <span className="min-w-0 flex-1">
-              Sin pase, una foto por sitio y solo para tu álbum. Las recompensas, con el <b style={{ color: '#F3D88F', fontWeight: 700 }}>{pase}</b>.
+              Tus fotos se guardan en tu álbum, sin límite. Las recompensas, con el <b style={{ color: '#F3D88F', fontWeight: 700 }}>{pase}</b>.
             </span>
           </button>
         ) : despues && accesoLibreSabido() ? (
@@ -342,27 +342,6 @@ function ElegirCamaraOGaleria({ onCamara, onGaleria, onCerrar }: { onCamara: () 
         <OpcionTarjeta icono={ICONOS_OPCION.galeria} titulo="Subir de la galería" atributos={{ 'data-camara-viaje': 'subir-galeria' }} onClick={onGaleria} />
       </div>
     </HojaOpciones>
-  )
-}
-
-/** (V5) Sin pase, una foto por lugar: si el lugar ya tiene la suya, se pregunta antes de cambiarla. */
-function PreguntaDeCambio({ pase, onPase, onCambiar, onDejar }: { pase: string; onPase: () => void; onCambiar: () => void; onDejar: () => void }) {
-  return createPortal(
-    <div data-camara-viaje="cambiar" role="dialog" aria-label="Una foto por lugar" className="fixed inset-0 z-[88] flex items-center justify-center px-[22px]" style={{ background: 'rgba(20,16,10,.55)', animation: 'vistoFade .3s ease both' }}>
-      <div className="flex w-full max-w-[400px] flex-col gap-3.5" style={{ borderRadius: 26, background: '#FBF3E2', color: TINTA, padding: '22px 20px 18px', boxShadow: '0 30px 60px -20px rgba(0,0,0,.6)' }}>
-        <span style={{ font: `400 26px/1.1 ${SERIF}` }}>Sin el Pase, una foto por parada. Esta ya tiene la suya.</span>
-        <button type="button" onClick={onPase} data-camara-viaje="mas-fotos-pase" style={{ height: 50, borderRadius: 16, font: "700 15px 'Geist'", background: DEGRADADO_ORO, color: '#4A3510', border: 'none' }}>
-          Más fotos con el {pase}
-        </button>
-        <button type="button" onClick={onCambiar} data-camara-viaje="cambiar-si" style={{ height: 50, borderRadius: 16, font: "600 15px 'Geist'", background: '#FFFDF8', color: TINTA, border: '1px solid rgba(28,34,48,.16)' }}>
-          Cambiar la que tenía
-        </button>
-        <button type="button" onClick={onDejar} data-camara-viaje="cambiar-no" className="border-0 bg-transparent" style={{ padding: '4px 0', font: "500 13.5px 'Geist'", color: 'rgba(28,34,48,.6)', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-          Dejar la que tenía
-        </button>
-      </div>
-    </div>,
-    document.body,
   )
 }
 
@@ -500,7 +479,6 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
   const [pensando, setPensando] = useState(false)
   const [resultado, setResultado] = useState<Resultado | null>(null)
   const [elegir, setElegir] = useState(false)
-  const [preguntaDeCambio, setPreguntaDeCambio] = useState<((cambiar: 'pase' | 'cambiar' | 'dejar') => void) | null>(null)
   // (V113e) Sin pase, ANTES de guardar: «¿De qué parada es?» (la foto no tiene parada) y la foto que ha fallado al guardarse.
   const [preguntaDeParada, setPreguntaDeParada] = useState<{ foto: FotoHecha; resolver: (p: ParadaDeFoto | null) => void } | null>(null)
   const [fotoFallida, setFotoFallida] = useState<{ foto: FotoHecha; trabajando: boolean } | null>(null)
@@ -617,19 +595,15 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
         const paradas = paradasParaLaFoto(day, dondeLaFoto, (a, b) => haversineMeters(a as never, b as never))
         if (paradas.length > 0) {
           elegidaAntes = await new Promise<ParadaDeFoto | null>((resolver) => setPreguntaDeParada({ foto: hecha, resolver }))
-          if (!elegidaAntes) return
-          hecha = { ...hecha, stopName: elegidaAntes.nombre }
+          // (V114a, Eric) Cerrar la pregunta sin elegir NO tira la foto: se guarda en el álbum de ese día, sin parada.
+          if (elegidaAntes) hecha = { ...hecha, stopName: elegidaAntes.nombre }
         }
-      }
-      const fotos = await listarFotos(tripId).catch(() => [])
-      if (hecha.stopName && fotosDelSitio(fotos, hecha.dayNumber, hecha.stopName).length > 0) {
-        const eleccion = await preguntarSiCambiarla()
-        if (eleccion === 'pase') return abrirPase(route.destination)
-        if (eleccion === 'dejar') return
       }
       const subida = alAlbum()
       void anotarFotoDeLaParada(dondeLaFoto)
       if ((await esperarAlAlbum(subida)) === 'fallo') return
+      // (V114a, Eric) Una foto de la cámara de la app, con la ubicación real dentro del destino y en las fechas, también cuenta como «usar HOY» para los exclusivos, con o sin pase.
+      if (usoValidoParaExclusivos({ ubicacion: ubicacionDeLaFoto, simulada: esSimulada(ubicacionDeLaFoto), instante: tomadaEn }, route)) marcarUsoDeHoyEnElViaje(tripId)
       setFotoHecha(hecha)
       setResultado({ tipo: 'recuerdo', mensaje: null })
       return
@@ -666,15 +640,6 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     if (r && r.valida !== false && r.nuevos?.length) setResultado({ tipo: 'logro', respuesta: r })
   }
 
-  function preguntarSiCambiarla(): Promise<'pase' | 'cambiar' | 'dejar'> {
-    return new Promise((resolver) =>
-      setPreguntaDeCambio(() => (c: 'pase' | 'cambiar' | 'dejar') => {
-        setPreguntaDeCambio(null)
-        resolver(c)
-      }),
-    )
-  }
-
   // (V113e) [Reintentar] de «No se ha podido guardar la foto»: la misma subida otra vez; si sale bien, el aviso de siempre.
   const reintentarFoto = async () => {
     const f = fotoFallida?.foto
@@ -693,17 +658,7 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
     setEligiendo(null)
     const nombre = nueva?.nombre ?? null
     if (!f || nombre === f.stopName) return
-    // Sin pase, una foto por sitio: si el nuevo ya tiene la suya, se pregunta antes de cambiarla.
-    let viejas: FotoViaje[] = []
-    if (!conAcceso) {
-      const fotos = await listarFotos(f.tripId, { fresco: true }).catch(() => [])
-      viejas = fotosDelSitio(fotos, f.dayNumber, nombre).filter((x) => x.id !== idDeFotoSubida(f.idLocal))
-      if (viejas.length > 0) {
-        const eleccion = await preguntarSiCambiarla()
-        if (eleccion === 'pase') return abrirPase(route.destination)
-        if (eleccion === 'dejar') return
-      }
-    }
+    const viejas: FotoViaje[] = [] // (V114a) sin límite de fotos: nada que sustituir
     setFotoHecha({ ...f, stopName: nombre })
     setResultado({ tipo: 'recuerdo', mensaje: null })
     void moverFotoDeCamara(f.idLocal, nombre).then(async (error) => {
@@ -779,7 +734,6 @@ export function BotonCamaraViaje({ route, fase, conAcceso, day }: PropsBotonCama
           }}
         />
       )}
-      {preguntaDeCambio && <PreguntaDeCambio pase={nombreDelPase(route.destination)} onPase={() => preguntaDeCambio('pase')} onCambiar={() => preguntaDeCambio('cambiar')} onDejar={() => preguntaDeCambio('dejar')} />}
       {preguntaDeParada && (
         <HojaDeParadas
           antes

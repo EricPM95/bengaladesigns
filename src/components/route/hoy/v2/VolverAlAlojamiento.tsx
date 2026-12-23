@@ -2,7 +2,7 @@ import type { Coordinates, Route } from '../../../../lib/types'
 import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento, puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
 import { viajeMin } from '../../../../lib/hoyCambiarPlan'
-import { pagoActivoEnHoy } from '../../../../lib/pago'
+import { usePagoActivoEnHoy } from '../../../../lib/pago'
 import { useReservasFocusStore } from '../../../../store/useReservasFocusStore'
 import { Icono } from '../../../ui/Icono'
 import { useAlojamientoDelViaje } from '../../alojamiento/useAlojamientoDelViaje'
@@ -21,7 +21,8 @@ export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = 
   const viaje = useAlojamientoDelViaje()
   const setMode = useRouteStore((s) => s.setMode)
   const selections = useRouteStore((s) => s.accommodationSelections)
-  if (!pagoActivoEnHoy()) return null
+  const conPaseHoy = usePagoActivoEnHoy()
+  if (!conPaseHoy) return null
   // (V58 §1) La misma respuesta que RESERVAS y DÍAS: con el hotel puesto (aunque sin dirección) HOY no lo pide; solo falta la dirección para [Cómo llegar].
   const tieneAloj = alojamientoCubierto({ selections, segmentDayId: viaje.primeraEstanciaId })
   const direccion = direccionDelAlojamiento(route)

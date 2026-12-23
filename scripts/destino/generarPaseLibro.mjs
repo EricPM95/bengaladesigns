@@ -95,7 +95,15 @@ const retocada = salida
   // (V113c §4, Eric) La misma frase también en el dibujo de esa página (antes: «TE PROPONEMOS · BAJO TECHO»).
   .replace("font:700 10px 'Geist Mono',monospace;letter-spacing:.16em;color:#8E6820\\\">TE PROPONEMOS · BAJO TECHO</span>", "font:700 11px 'Geist',system-ui,sans-serif;color:#8E6820\\\">Si llueve, te propone un plan para el día.</span>")
   .replace(/,\r?\n   \{\r?\n    "icono": "[^\r\n]*",\r?\n    "titulo": "Atracciones",\r?\n    "linea": "Lo que tienes al lado para ver\."\r?\n   \}/, '')
-fs.writeFileSync('src/components/pase/libro/paginasDelLibro.ts', retocada)
+// (V114a, Eric) Fuera los dos sitios de ejemplo del dibujo de la lluvia (Museos Vaticanos y Altar de la Patria): todo genérico, ninguno de un destino.
+function quitarEjemplosDeLluvia(t) {
+  const ini = t.indexOf('\\n      <div style=\\"position:absolute;left:14px;right:14px;top:126px')
+  const marca = 'Cambiar</span></div>'
+  const a = ini < 0 ? -1 : t.indexOf(marca, ini)
+  const b = a < 0 ? -1 : t.indexOf(marca, a + marca.length)
+  return b < 0 ? t : t.slice(0, ini) + t.slice(b + marca.length)
+}
+fs.writeFileSync('src/components/pase/libro/paginasDelLibro.ts', quitarEjemplosDeLluvia(retocada))
 fs.mkdirSync('public/pase/libro', { recursive: true })
 for (const f of fs.readdirSync(path.join(carpeta, 'img'))) if (f !== 'marmol-fondo.jpg') fs.copyFileSync(path.join(carpeta, 'img', f), path.join('public/pase/libro', f))
 console.log('Hecho:', paginas.length, 'páginas,', iconos.length, 'iconos,', salida.length, 'caracteres')
