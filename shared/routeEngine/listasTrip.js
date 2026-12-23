@@ -777,10 +777,11 @@ export function planListasTrip(args) {
       }
       items = sale
       for (const { item } of cerradosEseDia) {
+        // (V113y §3, Eric) Cerrado ese día, sin poder verse por fuera y sin otro día en el viaje: SE QUITA de la ruta (antes se quedaba como «Cerrado este día» y decidía el viajero). Lo de después se adelanta solo y el hueco no se rellena.
         const aviso = closedStaysNotice(destData, placeByName.get(item.lugar), hours) ?? `Ese día ${item.lugar} está cerrado`
-        item.aviso_cierre = aviso
-        problems.push({ tipo: 'cierra_sin_otro_dia', lugar: item.lugar, aviso, dayNumber })
-        log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'aviso', causa: `cierre de ${item.lugar}: ningún otro día del viaje lo permite; se queda en su día con el aviso` })
+        problems.push({ tipo: 'cierra_sin_otro_dia', lugar: item.lugar, aviso, dayNumber, quitado: true })
+        estado.cerrados.add(item.lugar)
+        log.push({ id: item.id, lugar: item.titulo ?? item.lugar, sitio: item.lugar, que: 'quitada', causa: `cierre de ${item.lugar}: no se ve por fuera y ningún otro día del viaje lo permite; se quita de la ruta` })
       }
     }
 
@@ -1675,14 +1676,7 @@ export function planListasTrip(args) {
       final = [...hechos, ...simular(resto, desde, ultimoHecho ? endCoordsOf(ultimoHecho) : null)]
     }
 
-    // Lo que cierra y nunca se quita vuelve a su puesto (después de lo que iba delante), sin ocupar tiempo: «Cerrado este día» (5.2b).
-    for (const { item, antes } of cerradosEseDia) {
-      const idPrevio = antes.find((id) => final.some((it) => it.id === id))
-      const at = idPrevio ? final.findIndex((it) => it.id === idPrevio) + 1 : 0
-      // (Al principio del día, la marca va a la hora de empezar el día —la versión «sin él» puede dejar la mañana vacía: un miércoles, la Plaza y la Basílica van después de comer—.)
-      const t = at > 0 ? final[at - 1].t1 : Math.min(startPoint.t, final.find((it) => it.kind === 'stop')?.t0 ?? startPoint.t)
-      final = [...final.slice(0, at), { ...item, kind: 'stop', modo: 'fuera', min: 0, hora: undefined, hora_tipo: undefined, cerrado_este_dia: true, motivo_fuera: CERRADO_ESTE_DIA, t0: t, t1: t, leg: 0, llegaA: t, tarde: 0 }, ...final.slice(at)]
-    }
+    // (V113y §3) Lo que cierra, no se ve por fuera y no cabe en otro día ya NO vuelve a su puesto como «Cerrado este día»: se ha quitado (5.2b) y lo de después se ha adelantado.
 
     // 5.9 (antes, porque HOY mira la noche del día) Nocturnas (regla 12): la escrita; si ya salió, la imprescindible que falte; si no, la más cercana a la cena que no haya salido.
     const noches = nochesDelDia(draft, final, hours, fecha)
@@ -2524,6 +2518,8 @@ export function planListasTrip(args) {
     // El día de vuelta con horas (Tanda 7): solo con `vuelta` de pago. `diaPlan` es el día de vuelta hecho (como un día de ruta) o null si va sin paradas.
     ...(vueltaSalida?.publico ? { vuelta: { ...vueltaSalida.publico, diaPlan: vueltaSalida.plan ?? null } } : {}),
     problems,
+    // (V113y §3) Los sitios que se han quitado de su día por cerrar sin otro día posible: el aviso de cierres los cuenta («no cabe en otro día: lo hemos quitado de tu ruta»).
+    quitadosPorCierre: problems.filter((x) => x.tipo === 'cierra_sin_otro_dia' && x.quitado).map((x) => ({ lugar: x.lugar, dayNumber: x.dayNumber })),
     dayNotices,
     ...(llegadaDecision?.aplica ? { llegada: llegadaDecision.publico } : {}),
     ...(ftFranja ? { freeTourInfo: { franja: ftFranja, hora: freeTourDespues?.hora ?? null, dayId: ftDayIndex >= 0 ? order[ftDayIndex] : null, order: [...order], motivo: ftDayIndex >= 0 ? null : 'ningún día lo lleva' } } : {}),

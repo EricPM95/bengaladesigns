@@ -8,6 +8,7 @@ import { useDestinationExcursions } from '../../lib/destinationExcursions'
 import { useFotoDeLaEntrada } from '../route/reservas/ReservaPlegable'
 import { ACCENT, Cta, Em, INK, MONO, Title } from './trazoUi'
 import { Icono } from '../ui/Icono'
+import entradasGuardadas from '../../data/entradasParaPreguntar.json'
 
 export interface EntradaParaPreguntar {
   /** El nombre de la entrada (el de RESERVAS: «Coliseo, Foro y Palatino»). */
@@ -51,9 +52,18 @@ function Fila({ entrada, marcada, ciudad, onToggle }: { entrada: EntradaParaPreg
   )
 }
 
+/**
+ * (V113y §10, Eric) La lista de cada destino es SIEMPRE la misma y va con la app (`src/data/entradasParaPreguntar.json`, sacada de los datos del destino con `scripts/destino/generarEntradasPreguntar.mjs`): sale al instante, nunca vacía mientras se pide ni con un texto de «no hay».
+ * Un destino que no esté en el archivo usa lo que llegue de sus datos (la de antes). Una entrada que la ruta de ese viaje no lleve, simplemente no sale en RESERVAS.
+ */
+export function entradasDelDestino(destino: string, info: Parameters<typeof entradasParaPreguntar>[0]): EntradaParaPreguntar[] {
+  const guardadas = (entradasGuardadas as Record<string, EntradaParaPreguntar[]>)[Object.keys(entradasGuardadas).find((k) => k.toLowerCase() === destino.trim().toLowerCase()) ?? '']
+  return guardadas ?? entradasParaPreguntar(info)
+}
+
 export function StepEntradas({ destinationName, marcadas, onChange, onNext, contador }: { destinationName: string; marcadas: string[]; onChange: (lista: string[]) => void; onNext: () => void; contador: string }) {
   const info = useDestinationExcursions(destinationName)
-  const lista = entradasParaPreguntar(info)
+  const lista = entradasDelDestino(destinationName, info)
   const alternar = (nombre: string) => onChange(marcadas.includes(nombre) ? marcadas.filter((x) => x !== nombre) : [...marcadas, nombre])
   return (
     <>
@@ -66,9 +76,11 @@ export function StepEntradas({ destinationName, marcadas, onChange, onNext, cont
         {lista.map((entrada) => (
           <Fila key={entrada.name} entrada={entrada} marcada={marcadas.includes(entrada.name)} ciudad={destinationName} onToggle={() => alternar(entrada.name)} />
         ))}
+        {lista.length > 0 && (
         <button type="button" data-ninguna-todavia onClick={() => onChange([])} className="trazo-press" style={{ border: 'none', background: 'transparent', padding: 10, font: "500 14px 'Geist'", color: ACCENT, textDecoration: 'underline', cursor: 'pointer' }}>
           Ninguna todavía
         </button>
+        )}
       </div>
       <Cta onClick={onNext}>{marcadas.length > 0 ? `Seguir · ${marcadas.length} ${marcadas.length === 1 ? 'marcada' : 'marcadas'}` : 'Seguir'}</Cta>
     </>

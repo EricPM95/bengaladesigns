@@ -41,6 +41,21 @@ export function nombreDe(ix, id) {
   return email ? String(email).split('@')[0] : 'Sin nombre'
 }
 
+/**
+ * (V113y §6) Con quién viaja una persona: lo que contestó en la primera vez (a quien ya lo contestó se le deja lo guardado) y, si no, el «¿Con quién viajas?» de su viaje PROPIO más reciente
+ * (ya no se pregunta en la primera vez). Los valores del viaje (solo, couple, family, group) pasan a los del panel (a_mi_aire, pareja, familia, amigos).
+ */
+export const COMPANIA_DEL_PANEL = { solo: 'a_mi_aire', couple: 'pareja', family: 'familia', group: 'amigos' }
+export function companiaDe(base, uid, pv = null) {
+  if (pv?.compania) return pv.compania
+  let ultimo = null
+  for (const t of base.trips ?? []) {
+    if (t.traveler_id !== uid || !COMPANIA_DEL_PANEL[t.compania]) continue
+    if (!ultimo || String(t.actualizado ?? '') > String(ultimo.actualizado ?? '')) ultimo = t
+  }
+  return ultimo ? COMPANIA_DEL_PANEL[ultimo.compania] : null
+}
+
 const esAnterior = (fin, hoy) => Boolean(fin) && String(fin) < hoy
 
 /** Sus viajes: los suyos y los compartidos. `hecho` = su último día ya pasó (hoy = «AAAA-MM-DD» de Madrid). */

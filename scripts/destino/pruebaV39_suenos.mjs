@@ -344,17 +344,15 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
   try {
     await pasarBienvenida(a)
     const b = await a.evaluar("document.querySelector('[data-bienvenida-primera-vez]').innerText.replace(/\\s+/g, ' ')")
-    debe(/Cinco preguntas rápidas/.test(b), 'cinco', 'la bienvenida sigue diciendo «Cinco preguntas rápidas»')
+    debe(/Cuatro preguntas rápidas/.test(b), 'cinco', 'la bienvenida sigue diciendo «Cuatro preguntas rápidas»')
     await clic(a, '[data-empezar]')
     await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
-    await clic(a, '[data-continuar]')
-    await a.esp(300)
     await clic(a, '[data-continuar]')
     await a.esp(400)
     const q = await J(a, `JSON.stringify({ n: document.querySelector('[data-pregunta]').getAttribute('data-pregunta'), texto: document.body.innerText.replace(/\\s+/g, ' '), progreso: document.querySelector('[aria-label^="Pregunta "]')?.getAttribute('aria-label'), barras: document.querySelectorAll('[data-franja-ruta] svg[role=img] circle:not(.bv-pulso)').length, caja: Boolean(document.querySelector('[data-sueno-buscador]')),
       ideas: [...document.querySelectorAll('[data-sueno-sugerencia]')].map((e) => e.getAttribute('data-sueno-sugerencia') + ':' + Boolean(e.querySelector('.fi'))), saltar: Boolean(document.querySelector('[data-saltar]')), viejo: /Cómo te gusta viajar|Tranquilo|Qué te gusta ver/.test(document.body.innerText) })`)
-    debe(q.n === '3' && /¿Cuál es el viaje de tus sueños\?/.test(q.texto) && /Un país o una ciudad que te encantaría visitar\./.test(q.texto) && !q.viejo, 'pregunta3', 'la pregunta 3 es «¿Cuál es el viaje de tus sueños?» con «Un país o una ciudad que te encantaría visitar.» (y ya no la de «¿Cómo te gusta viajar?»)')
-    debe(q.progreso === 'Pregunta 3 de 5' && q.barras === 5, 'cinco', `siguen siendo 5 preguntas: «${q.progreso}» y ${q.barras} paradas en la ruta`)
+    debe(q.n === '2' && /¿Cuál es el viaje de tus sueños\?/.test(q.texto) && /Un país o una ciudad que te encantaría visitar\./.test(q.texto) && !q.viejo, 'pregunta3', 'la pregunta 3 es «¿Cuál es el viaje de tus sueños?» con «Un país o una ciudad que te encantaría visitar.» (y ya no la de «¿Cómo te gusta viajar?»)')
+    debe(q.progreso === 'Pregunta 2 de 4' && q.barras === 4, 'cinco', `ahora son 4 preguntas (V113y): «${q.progreso}» y ${q.barras} paradas en la ruta`)
     debe(q.caja && /ALGUNAS IDEAS/.test(q.texto) && q.ideas.join() === 'Japón:true,Nueva York:true,Islandia:true,Maldivas:true,Perú:true,Tailandia:true,Australia:true,Bali:true' && !q.saltar, 'ideas', `buscador, «ALGUNAS IDEAS» con las 8 (cada una con su bandera), sin «Saltar» (V102a) (${q.ideas})`)
     // Escribe «japon»: Japón (País) y los destinos de Japón, cada uno con su bandera y su etiqueta.
     await escribirBuscador(a, 'japon')
@@ -389,7 +387,7 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
     await a.captura('docs/dias/V39_suenos_q3.jpg').catch(() => {})
     await clic(a, '[data-continuar]')
     await a.esp(300)
-    debe(/Cuántos años tienes/.test(await a.evaluar('document.body.innerText')) && (await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 4 de 5', 'cinco', 'sigue la 4 (edad) de 5…')
+    debe(/Cuántos años tienes/.test(await a.evaluar('document.body.innerText')) && (await a.evaluar("document.querySelector('[aria-label^=\"Pregunta \"]').getAttribute('aria-label')")) === 'Pregunta 3 de 4', 'cinco', 'sigue la 3 (edad) de 4…')
     await clic(a, '[data-continuar]')
     await a.esp(300)
     debe(/En qué país vives/.test(await a.evaluar('document.body.innerText')), 'cinco', '…y la 5 (país donde vives)')
@@ -409,8 +407,6 @@ console.log('6. La pregunta 3 de la primera vez: «El viaje de tus sueños» (si
     await pasarBienvenida(a)
     await clic(a, '[data-empezar]')
     await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
-    await clic(a, '[data-continuar]')
-    await a.esp(300)
     await clic(a, '[data-continuar]')
     await a.esp(400)
     await clic(a, '[data-sueno-sugerencia="Bali"]')
@@ -436,20 +432,20 @@ console.log('7. SIN la 0093: la pregunta de los sueños se salta sola (siguen 4 
   try {
     await pasarBienvenida(a)
     const b = await a.evaluar("document.querySelector('[data-bienvenida-primera-vez]').innerText.replace(/\\s+/g, ' ')")
-    debe(/Cuatro preguntas rápidas/.test(b), 'sin_0093', 'la bienvenida dice «Cuatro preguntas rápidas»')
+    debe(/Tres preguntas rápidas/.test(b), 'sin_0093', 'la bienvenida dice «Tres preguntas rápidas»')
     await clic(a, '[data-empezar]')
     await esperar(a, "Boolean(document.querySelector('[data-pregunta=\"1\"]'))")
     const vistos = []
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const v = await J(a, "JSON.stringify({ n: document.querySelector('[data-pregunta]')?.getAttribute('data-pregunta'), h1: document.querySelector('[data-pregunta] h1')?.innerText, progreso: document.querySelector('[aria-label^=\"Pregunta \"]')?.getAttribute('aria-label'), buscador: Boolean(document.querySelector('[data-sueno-buscador]')) })")
       vistos.push(v)
-      if (i < 3) {
+      if (i < 2) {
         await clic(a, '[data-continuar]')
         await a.esp(350)
       }
     }
-    debe(vistos.map((v) => v.h1).join('|') === '¿Cada cuánto viajas?|¿Con quién sueles viajar?|¿Cuántos años tienes?|¿En qué país vives?' && vistos.every((v) => !v.buscador), 'sin_0093', `las 4 preguntas son: cada cuánto, con quién, edad y país; sin la de los sueños (${vistos.map((v) => v.h1).join(' | ')})`)
-    debe(vistos[2].progreso === 'Pregunta 3 de 4' && vistos[3].progreso === 'Pregunta 4 de 4', 'sin_0093', `la barra dice «${vistos[2].progreso}» y «${vistos[3].progreso}»`)
+    debe(vistos.map((v) => v.h1).join('|') === '¿Cada cuánto viajas?|¿Cuántos años tienes?|¿En qué país vives?' && vistos.every((v) => !v.buscador), 'sin_0093', `las 3 preguntas son: cada cuánto, edad y país (V113y: sin «con quién»); sin la de los sueños (${vistos.map((v) => v.h1).join(' | ')})`)
+    debe(vistos[1].progreso === 'Pregunta 2 de 3' && vistos[2].progreso === 'Pregunta 3 de 3', 'sin_0093', `la barra dice «${vistos[1].progreso}» y «${vistos[2].progreso}»`)
     await clic(a, '[data-continuar]')
     await esperar(a, "Boolean(document.querySelector('[data-mapa-primera-vez]'))")
     const g = await J(a, 'JSON.stringify(window.__demoPrimeraVez)')

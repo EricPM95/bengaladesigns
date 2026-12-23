@@ -7,7 +7,7 @@
  *   · La comisión de Stripe y los reembolsos llegan en la V35B: aquí NO se inventan.
  */
 import { cubetasDeRango, diaDe, enRango, rangoDePeriodo, sumarDias, ZONA } from './periodo.js'
-import { clavePanel, esCobroReal, indiceDe, nombreDe, nombreDePlan, pasesDe, viajesDe } from './comunes.js'
+import { clavePanel, companiaDe, esCobroReal, indiceDe, nombreDe, nombreDePlan, pasesDe, viajesDe } from './comunes.js'
 import { dondeViven } from './calculosPersonas.js'
 import { FRANJAS_EDAD, NOMBRE_FRANJA, franjaDeFila } from '../franjaEdad.js'
 
@@ -63,7 +63,9 @@ export function primeraVez(base, ahora = new Date()) {
     return [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([valor, c]) => ({ valor, nombre: nombres[valor] ?? valor, n: c, pct: pct(c, total) }))
   }
   const f = filas.map((p) => p.frecuencia).filter(Boolean)
-  const c = filas.map((p) => p.compania).filter(Boolean)
+  // (V113y §6) «¿Con quién viajan?»: lo contestado en la primera vez o, si no, el de su viaje más reciente (companiaDe), para TODAS las cuentas reales.
+  const pvDe = new Map((base.primera_vez ?? []).map((p) => [p.user_id, p]))
+  const c = [...reales].map((id) => companiaDe(base, id, pvDe.get(id))).filter(Boolean)
   const e = filas.map((p) => p.franja).filter(Boolean)
   return {
     contestaron: filas.length,

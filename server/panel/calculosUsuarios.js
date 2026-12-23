@@ -7,7 +7,7 @@
  *   · Un día es un día de Madrid.
  */
 import { diaDe, diasEntre, rangoDePeriodo, sumarDias, enRango } from './periodo.js'
-import { clavePanel, esCobroReal, gastadoDe, indiceDe, nombreDe, nombreDePlan, pasesDe, etiquetaDePase, viajesDe } from './comunes.js'
+import { clavePanel, companiaDe, esCobroReal, gastadoDe, indiceDe, nombreDe, nombreDePlan, pasesDe, etiquetaDePase, viajesDe } from './comunes.js'
 import { desdeDondeViajan, primeraVez } from './calculos.js'
 import { nivelDeExp } from '../logros/exp.js'
 import { dondeViven, paisDeVive, usoDeLaApp } from './calculosPersonas.js'
@@ -146,7 +146,7 @@ export function prepararUsuarios(base, { hoy, datos, conocidos }) {
       pases,
       gastado_cent: gastadoDe(pases),
       moneda: pases.find((p) => p.moneda)?.moneda ?? 'eur',
-      primera_vez: pv ? { frecuencia: pv.frecuencia ?? null, compania: pv.compania ?? null, franja_edad: franjaDeFila(pv, anioDe(hoy)) } : null,
+      primera_vez: pv || companiaDe(base, u.id, pv) ? { frecuencia: pv?.frecuencia ?? null, compania: companiaDe(base, u.id, pv), franja_edad: pv ? franjaDeFila(pv, anioDe(hoy)) : null } : null,
       logros: logros.get(u.id) ?? [],
       vive: paisDeVive(base, u.id),
     }

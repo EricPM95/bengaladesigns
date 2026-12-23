@@ -363,7 +363,7 @@ async function parteGemas() {
     const nombres = await a.evaluar("[...document.querySelectorAll('[data-cuenta-del-pedazo]')].length")
     debe(nombres === 3, 'pantalla-tres-insignias', `las tres colecciones salen, cada una con su insignia: ${nombres}`)
     debe(/Gemas nuevas/i.test(t), 'pantalla-etiqueta', 'la etiqueta de la pantalla dice «Gemas nuevas»')
-    debe(!(await hay('[data-visto=capa]')), 'sin-hoja', 'y no hay ninguna hoja del Visto encima')
+    debe(!(await hay('[data-visto=capa]')), 'sin-hoja', 'y no hay ninguna hoja del Visto encima: ' + String(await ev("document.querySelector('[data-visto=capa]')?.innerText")).slice(0, 120))
   } finally {
     a.cerrar()
   }

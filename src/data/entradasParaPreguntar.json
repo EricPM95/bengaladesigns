@@ -1,0 +1,122 @@
+{
+ "Roma": [
+  {
+   "name": "Coliseo, Foro y Palatino",
+   "lugar": "Coliseo"
+  },
+  {
+   "name": "Museos Vaticanos y Capilla Sixtina",
+   "lugar": "Museos Vaticanos y Capilla Sixtina"
+  },
+  {
+   "name": "Panteón",
+   "lugar": "Panteón"
+  },
+  {
+   "name": "Cúpula de San Pedro",
+   "lugar": "Cúpula de San Pedro"
+  },
+  {
+   "name": "Galería Borghese",
+   "lugar": "Galería Borghese"
+  },
+  {
+   "name": "Termas de Caracalla",
+   "lugar": "Termas de Caracalla"
+  },
+  {
+   "name": "Castillo de Sant'Angelo",
+   "lugar": "Castillo de Sant'Angelo"
+  },
+  {
+   "name": "Bioparque de Roma",
+   "lugar": "Bioparque de Roma"
+  },
+  {
+   "name": "Galería Nacional de Arte Moderno",
+   "lugar": "Galería Nacional de Arte Moderno"
+  },
+  {
+   "name": "Altar de la Patria",
+   "lugar": "Altar de la Patria"
+  },
+  {
+   "name": "Mercados de Trajano",
+   "lugar": "Mercados de Trajano"
+  },
+  {
+   "name": "Ara Pacis",
+   "lugar": "Ara Pacis"
+  },
+  {
+   "name": "Museos Capitolinos",
+   "lugar": "Museos Capitolinos"
+  },
+  {
+   "name": "Domus Aurea",
+   "lugar": "Domus Aurea"
+  },
+  {
+   "name": "Villa Farnesina",
+   "lugar": "Villa Farnesina"
+  },
+  {
+   "name": "Palazzo Doria Pamphilj",
+   "lugar": "Palazzo Doria Pamphilj"
+  },
+  {
+   "name": "Catacumbas de San Calixto",
+   "lugar": "Catacumbas de San Calixto"
+  },
+  {
+   "name": "Cripta de los Capuchinos",
+   "lugar": "Cripta de los Capuchinos"
+  },
+  {
+   "name": "Basílica de San Clemente",
+   "lugar": "Basílica de San Clemente"
+  }
+ ],
+ "Lanzarote": [
+  {
+   "name": "Montañas del Fuego (Timanfaya)",
+   "lugar": "Montañas del Fuego (Timanfaya)"
+  },
+  {
+   "name": "Jameos del Agua",
+   "lugar": "Jameos del Agua"
+  },
+  {
+   "name": "Cueva de los Verdes",
+   "lugar": "Cueva de los Verdes"
+  },
+  {
+   "name": "Mirador del Río",
+   "lugar": "Mirador del Río"
+  },
+  {
+   "name": "Jardín de Cactus",
+   "lugar": "Jardín de Cactus"
+  },
+  {
+   "name": "Castillo de San José (MIAC)",
+   "lugar": "Castillo de San José (MIAC)"
+  },
+  {
+   "name": "Fundación César Manrique",
+   "lugar": "Fundación César Manrique"
+  },
+  {
+   "name": "Casa-Museo César Manrique",
+   "lugar": "Casa-Museo César Manrique"
+  },
+  {
+   "name": "La Geria y sus bodegas",
+   "lugar": "La Geria y sus bodegas"
+  },
+  {
+   "name": "Playas de Papagayo",
+   "lugar": "Playas de Papagayo"
+  }
+ ]
+}

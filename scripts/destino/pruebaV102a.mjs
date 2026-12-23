@@ -111,7 +111,7 @@ if (toca('google')) {
     debe(a.base.autorizaciones.length === 1 && /prompt=select_account/.test(a.base.autorizaciones[0]), 'la ida a Google pide la lista de cuentas')
     debe(a.base.navegaciones - navegaciones === 1, `la app no se recarga después de volver de Google (navegaciones: ${a.base.navegaciones - navegaciones})`)
     const b = await J(a, `(() => { const d = document.querySelector('[data-bienvenida-primera-vez]'); return { texto: d.innerText.replace(/\\s+/g, ' '), atras: Boolean(d.querySelector('[data-atras]')), mapa: Boolean(d.querySelector('[data-mapa-bienvenida]')), saltar: /Saltar/.test(d.innerText) } })()`)
-    debe(/Bienvenido a JUTRIP/.test(b.texto) && /De viajeros, para viajeros/i.test(b.texto) && /Cinco preguntas rápidas para conocerte y empezamos/.test(b.texto), 'los textos de siempre')
+    debe(/Bienvenido a JUTRIP/.test(b.texto) && /De viajeros, para viajeros/i.test(b.texto) && /Cuatro preguntas rápidas para conocerte y empezamos/.test(b.texto), 'los textos de siempre')
     debe(b.mapa && !b.atras && !b.saltar, 'con el mapa; sin flecha y sin «Saltar»')
     await a.esp(4000)
     await a.captura(`${CAP}/390_1_bienvenida.jpg`)
@@ -122,18 +122,16 @@ if (toca('google')) {
     await a.hasta(hay('[data-pregunta="1"]'))
     await a.esp(900)
     const franja = () => J(a, `({ n: document.querySelector('[data-pregunta]').dataset.pregunta, avion: document.querySelector('[data-avion]').dataset.avion, paradas: document.querySelectorAll('[data-franja-ruta] svg[role=img] circle:not(.bv-pulso)').length, cinta: Boolean(document.querySelector('[data-cinta-monumentos]')), atras: Boolean(document.querySelector('[data-atras]')), saltar: /Saltar/.test(document.querySelector('[data-preguntas-primera-vez]').innerText), titulo: document.querySelector('[data-preguntas-primera-vez] h1').textContent })`)
-    const TITULOS = ['¿Cada cuánto viajas?', '¿Con quién sueles viajar?', '¿Cuál es el viaje de tus sueños?', '¿Cuántos años tienes?', '¿En qué país vives?']
+    const TITULOS = ['¿Cada cuánto viajas?', '¿Cuál es el viaje de tus sueños?', '¿Cuántos años tienes?', '¿En qué país vives?']
     let f = await franja()
-    debe(f.titulo === TITULOS[0] && f.avion === '1' && f.paradas === 5 && f.cinta && f.atras && !f.saltar, 'pregunta 1: 5 paradas, avión en la 1, cinta, flecha y sin «Saltar»')
+    debe(f.titulo === TITULOS[0] && f.avion === '1' && f.paradas === 4 && f.cinta && f.atras && !f.saltar, 'pregunta 1: 4 paradas, avión en la 1, cinta, flecha y sin «Saltar»')
     await a.captura(`${CAP}/390_2_pregunta1.jpg`)
     await a.clic('[data-opcion="dos_o_tres"]')
     await a.clic('[data-continuar]')
     await a.esp(1000)
     f = await franja()
-    debe(f.titulo === TITULOS[1] && f.avion === '2', 'pregunta 2: el avión avanza a la parada 2')
-    const iconos = await J(a, `[...document.querySelectorAll('[data-opcion]')].map((e) => [e.dataset.opcion, e.textContent.trim(), e.querySelector('svg path').getAttribute('d')])`)
-    debe(iconos.map((i) => i[1]).join('|') === 'A mi aire|En pareja|En familia|Con amigos' && iconos.every((i) => i[2] === ICONOS_COMPANIA[i[0]]), 'las 4 opciones de siempre con sus iconos nuevos (mochila, corazón, adulto con niño, copas)')
-    await a.clic('[data-opcion="familia"]')
+    // (V113y §6) «¿Con quién sueles viajar?» ya no se pregunta: tras la 1 viene la de los sueños.
+    debe(f.titulo === TITULOS[1] && f.avion === '2', 'pregunta 2: el avión avanza a la parada 2 (los sueños)')
     await a.captura(`${CAP}/390_3_pregunta2.jpg`)
     // Ida y vuelta con la flecha
     await a.clic('[data-atras]')
@@ -147,21 +145,18 @@ if (toca('google')) {
     await a.esp(400)
     await a.clic('[data-continuar]')
     await a.esp(900)
-    debe((await a.evaluar(`document.querySelector('[data-opcion="familia"]')?.getAttribute('aria-pressed')`)) === 'true', 'y al seguir, la 2 conserva lo marcado')
-    await a.clic('[data-continuar]')
-    await a.esp(1000)
     f = await franja()
-    debe(f.titulo === TITULOS[2] && f.avion === '3', 'pregunta 3: el viaje de tus sueños')
+    debe(f.titulo === TITULOS[1] && f.avion === '2', 'pregunta 2: el viaje de tus sueños')
     await a.captura(`${CAP}/390_4_pregunta3.jpg`)
     await a.clic('[data-continuar]') // sin contestar
     await a.esp(1000)
     f = await franja()
-    debe(f.titulo === TITULOS[3] && f.avion === '4', '[Continuar] sin contestar pasa a la 4')
+    debe(f.titulo === TITULOS[2] && f.avion === '3', '[Continuar] sin contestar pasa a la 3 (edad)')
     await a.captura(`${CAP}/390_5_pregunta4.jpg`)
     await a.clic('[data-continuar]')
     await a.esp(1000)
     f = await franja()
-    debe(f.titulo === TITULOS[4] && f.avion === '5' && !f.cinta, 'pregunta 5: el país, sin cinta de monumentos')
+    debe(f.titulo === TITULOS[3] && f.avion === '4' && !f.cinta, 'pregunta 4: el país, sin cinta de monumentos')
     const caja = (await J(a, aLaVista('[data-paises]')))[0]
     const hueco = await J(a, `Math.round(document.querySelector('[data-pais-nota]').getBoundingClientRect().top - document.querySelector('[data-paises]').getBoundingClientRect().bottom)`)
     debe(caja.dentro && caja.alto >= 340 && hueco <= 40, `la lista ocupa todo el alto hasta la nota (mide ${caja.alto} px; hasta la nota quedan ${hueco} px)`)
@@ -177,7 +172,7 @@ if (toca('google')) {
     debe(await a.hasta(hay(PERFIL), 30), 'al acabar, el Perfil')
     await a.esp(1000)
     const g0 = a.base.guardados[0] ?? {}
-    debe(a.base.guardados.length === 1 && g0.frecuencia === 'dos_o_tres' && g0.compania === 'familia' && g0.franja_edad === null && g0.sueno === null && g0.pais_vive === 'MX', `se guarda lo marcado y lo no contestado va vacío (${JSON.stringify(g0)})`)
+    debe(a.base.guardados.length === 1 && g0.frecuencia === 'dos_o_tres' && g0.compania === null && g0.franja_edad === null && g0.sueno === null && g0.pais_vive === 'MX', `se guarda lo marcado y lo no contestado va vacío (${JSON.stringify(g0)})`)
     await tira(a, g.fotos, 'grabacion_google_cuenta_nueva', `Cuenta nueva con Google: una captura cada 100 ms desde que se toca «Continuar con Google» (cada respuesta de la nube de mentira tarda 250 ms)`)
   } finally {
     a.cerrar()
@@ -269,19 +264,19 @@ if (toca('360')) {
       const e = (await J(a, aLaVista('[data-empezar]')))[0]
       debe(e.dentro && e.libre, 'bienvenida: [Empezar] a la vista')
       await a.clic('[data-empezar]')
-      for (let n = 1; n <= 5; n++) {
+      for (let n = 1; n <= 4; n++) {
         await a.hasta(hay(`[data-pregunta="${n}"]`))
         await a.esp(1100)
         const c = (await J(a, aLaVista('[data-continuar]')))[0]
-        const opciones = await J(a, aLaVista(n === 3 ? '[data-preguntas-primera-vez] input' : n === 5 ? '[data-preguntas-primera-vez] input, [data-paises]' : '[data-opcion]'))
-        debe(c.dentro && c.libre && opciones.length > 0 && opciones.every((o) => o.dentro && o.libre && (n === 5 || o.desborda <= 1)), `pregunta ${n}: [Continuar] y las ${opciones.length} respuestas enteras sin bajar${n === 5 ? ` (lista de ${opciones[opciones.length - 1].alto} px)` : ''}`)
+        const opciones = await J(a, aLaVista(n === 2 ? '[data-preguntas-primera-vez] input' : n === 4 ? '[data-preguntas-primera-vez] input, [data-paises]' : '[data-opcion]'))
+        debe(c.dentro && c.libre && opciones.length > 0 && opciones.every((o) => o.dentro && o.libre && (n === 4 || o.desborda <= 1)), `pregunta ${n}: [Continuar] y las ${opciones.length} respuestas enteras sin bajar${n === 4 ? ` (lista de ${opciones[opciones.length - 1].alto} px)` : ''}`)
         await a.captura(`${CAP}/${sufijo}_${n + 1}_pregunta${n}.jpg`)
-        if (n < 5) await a.clic('[data-continuar]')
+        if (n < 4) await a.clic('[data-continuar]')
       }
       await a.clic('[data-atras]')
       await a.esp(900)
       await a.captura(`${CAP}/${sufijo}_7_vuelta_a_la_4.jpg`)
-      debe(await a.evaluar(hay('[data-pregunta="4"]')), 'la flecha vuelve de la 5 a la 4')
+      debe(await a.evaluar(hay('[data-pregunta="3"]')), 'la flecha vuelve de la 4 a la 3')
     } finally {
       a.cerrar()
     }

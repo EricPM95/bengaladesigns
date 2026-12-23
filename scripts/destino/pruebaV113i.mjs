@@ -87,6 +87,8 @@ async function parteNavegador(lanza, aMano) {
     { id: 't1', dayNumber: 1, dateIso: IDA, icon: 'fiesta', title: 'Nochebuena', tag: 'x', texts: ['Info.'], kind: 'curado', cierran: [], campana: 'n', transporte: 'El bus y el metro paran a las 21:00.' },
   ]
   try {
+    // (V113r) En «la hago yo» los avisos los pide la app al servidor y pisarían los de la prueba: aquí esa petición no contesta.
+    if (aMano) await ev(`(() => { const f = window.fetch.bind(window); window.fetch = (u, ...r) => (String(u).includes('avisos-de-ruta-a-mano') ? new Promise(() => {}) : f(u, ...r)); return true })()`)
     if (aMano) await ev(`(async () => { const b = JSON.parse(window.__base); b.planMode = 'manual'; b.days = b.days.map((z) => ({ ...z, dayType: 'manual' })); window.__base = JSON.stringify(b); ${R}.setState({ route: b }); return true })()`)
     const ventana = () => ev(`(() => { const v = document.querySelector('[data-ventana-avisos]'); if (!v) return null; return { slides: v.querySelectorAll('[data-aviso-tarjeta]').length, flechas: [...v.querySelectorAll('[data-aviso-flecha]')].map((b) => b.getAttribute('data-aviso-flecha') + (b.disabled ? ':off' : '')), puntos: v.querySelectorAll('[data-aviso-punto]').length, boton: v.querySelector('[data-aviso-boton]')?.textContent, titulos: [...v.querySelectorAll('[data-aviso-titulo]')].map((e) => e.textContent), chapitas: v.querySelectorAll('[data-aviso-chapita]').length, calendario: Boolean(v.querySelector('[data-calendario-de-oro]')), mas: /y \\d+ más/.test(v.innerText), transporte: /metro paran/.test(v.innerText) } })()`)
     for (const [ancho, alto] of [[390, 844], [360, 640]]) {

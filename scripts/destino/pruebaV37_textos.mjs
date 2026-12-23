@@ -32,6 +32,7 @@ const BLANCA = [
   { archivo: /^src\/components\/logros\/pantallas\/perfil\/TarjetaPasaporte\.tsx$/, porque: 'la tarjeta «Mi pasaporte» del Perfil: sus sellos asoman' },
   { archivo: /^src\/components\/logros\/pantallas\/DondeHasEstado\.tsx$/, frase: /sellos? de recuerdo/i, porque: '«sello de recuerdo» es del pasaporte' },
   { archivo: /^src\/components\/logros\/momentos\/hoja\/AntesDelViaje\.tsx$/, frase: /sello en (tu|el) pasaporte|Tu sello en el pasaporte/i, porque: 'el sello del pasaporte que te llevas de la ciudad' },
+  { archivo: /^src\/components\/pase\/lista\/tarjetasDeHoy2\.ts$/, frase: /Un sello por cada sitio que visitas/, porque: '(V113y §0, Eric) la tarjeta «Rellena tu pasaporte» de «Todo lo que hace HOY»: habla del pasaporte' },
   { archivo: /^src\/components\/logros\/momentos\/ResumenViaje\.tsx$/, frase: /^(Ver|Estampar) mi sello$/, porque: 'los botones que estampan o enseñan el sello del pasaporte' },
   { archivo: /^src\/components\/pase\/lista\/disenoLista\.ts$/, frase: /llenando de sellos con cada viaje/, porque: '«Tu pasaporte de viajero: se va llenando de sellos» es del pasaporte' },
   { archivo: /^src\/components\/pase\/libro\/paginasDelLibro\.ts$/, frase: /Tu sello, países, capitales/, porque: '(V111i) «Pasaporte, logros y kilómetros · Tu sello, países…» es del pasaporte (texto de Design)' },

@@ -1183,7 +1183,7 @@ export interface DateNotice {
    * (V113i) Para la ventana de cierres, de los datos del motor (nada de textos escritos a mano): por cada sitio que cierra ese día, cómo ha quedado en el viaje
    * (`movido` a `a`, `se_queda`, `por_fuera` o `no_cabe`) y por qué cierra (`semanal`: ese día de la semana; `festivo`). Sin esto, el aviso no es un cierre.
    */
-  cierre?: { motivo: 'semanal' | 'festivo'; dia_semana: string; sitios: { nombre: string; estado: 'movido' | 'se_queda' | 'por_fuera' | 'no_cabe'; a?: string }[] }
+  cierre?: { motivo: 'semanal' | 'festivo'; dia_semana: string; sitios: { nombre: string; estado: 'movido' | 'se_queda' | 'quitado' | 'por_fuera' | 'no_cabe'; a?: string }[] }
   /** (V113i) Lo que hemos hecho con lo que cierra, del motor («Por eso los hemos puesto el lunes 7, para que los disfrutes con calma.»). */
   hecho?: string
   /** (V113i) Lo útil del transporte de ese día («El 24 de diciembre el bus, el tranvía y el metro paran a las 21:00.»): HOY lo enseña arriba ese día. */

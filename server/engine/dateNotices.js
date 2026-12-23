@@ -30,7 +30,10 @@ const RESTAURANTES_TEXT = 'Muchos restaurantes cierran o tienen menú especial: 
 /** Las frases por defecto (cada destino pone las suyas en `fechas_especiales.frases`). */
 const FRASES = {
   hecho: 'Hemos preparado tu ruta para que disfrutes de todo lo que está abierto y tengas una experiencia fantástica.',
-  se_queda: 'En tu viaje no hay otro día para {sitio}: {se_quedan} en su día y decides tú.',
+  // (V113y §3) Ruta hecha a mano: solo se avisa, el viajero decide.
+  se_queda: '{sitio} {esta} {cerrado} ese día: si quieres {verlo}, pása{lo} a otro día.',
+  // (V113y §3) Ruta nuestra: cerrado, sin poder verse por fuera y sin otro día en el viaje: se quita.
+  quitado: '{sitio} no {caben} en otro día: {lo} hemos quitado de tu ruta.',
   semanal: 'Los {dias} {cierra} {lugares}.',
   festivo: 'Es festivo y {cierra} {lugares}.',
   // (V38) Lo que hemos hecho DE VERDAD con lo que cierra: pasarlo a otro día (con el día real) o decir que no cabe.
@@ -207,6 +210,8 @@ export function dateNoticesFor(destData, trip, options = {}) {
   }
 
   /** La parte de lo que hemos hecho: la frase de todos; si un sitio que no se quita se queda en un día que cierra, su excepción; y si se enseña por fuera, el aviso de siempre. */
+  /** (V113y §3) Los sitios que el motor ha quitado de ese día por cerrar sin otro día posible (`trip.quitadosPorCierre`: lugar y número de día). */
+  const quitadosEn = (iso) => (trip.quitadosPorCierre ?? []).filter((q) => dayNumberOfDate(iso) === q.dayNumber).map((q) => placeByName.get(q.lugar)).filter(Boolean)
   /** (V38) El día de este viaje, distinto de `iso`, en que de verdad entra ese sitio (una parada de visita, no por fuera ni de paso ni cerrada). Null si no está en ningún otro día. */
   const movedTo = (place, iso) => {
     for (const date of tripDates) {
@@ -241,16 +246,22 @@ export function dateNoticesFor(destData, trip, options = {}) {
       else if (visit.place.visitOutside && visit.place.outsideKind === 'cerrado' && closedOnDay(place, weekday, iso)) outside.push(place)
     }
     const parts = []
+    // (V113y §3) Lo que se ha quitado de ese día porque cierra y no cabe en ningún otro.
+    const quitados = quitadosEn(iso)
+    if (quitados.length > 0) {
+      const g = grammarOf(quitados)
+      parts.push(fill(frases.quitado ?? FRASES.quitado, { sitio: capital(g.named), caben: g.plural ? 'caben' : 'cabe', lo: pronoun(quitados) }))
+    }
     if (stays.length > 0) {
       const g = grammarOf(stays)
-      parts.push(fill(frases.se_queda, { sitio: g.named, se_quedan: g.plural ? 'se quedan' : 'se queda' }))
+      parts.push(fill(frases.se_queda ?? FRASES.se_queda, { sitio: capital(g.named), esta: g.plural ? 'están' : 'está', cerrado: g.cerrado, verlo: g.plural ? 'verlos' : pronoun(stays) === 'la' ? 'verla' : 'verlo', lo: pronoun(stays) }))
     }
     for (const place of outside) {
       const text = closedOutsideNotice(destData, place, { dateIso: iso, weekday })
       if (text) parts.push(text)
     }
     // Lo que cierra y no se queda ni se ve por fuera: o está en otro día, o no cabe.
-    const handled = new Set([...stays, ...outside].map((place) => place.name))
+    const handled = new Set([...stays, ...outside, ...quitados].map((place) => place.name))
     const moved = new Map()
     const noFit = []
     for (const place of closing) {
@@ -303,7 +314,7 @@ export function dateNoticesFor(destData, trip, options = {}) {
     const sitios = closing.map((place) => {
         const visit = visitsOn(iso).find((v) => v.place.name === place.name)
         const a = movedTo(place, iso)
-        const estado = visit?.place?.closedThisDay ? 'se_queda' : visit?.place?.visitOutside && visit.place.outsideKind === 'cerrado' ? 'por_fuera' : a ? 'movido' : 'no_cabe'
+        const estado = quitadosEn(iso).some((q) => q.name === place.name) ? 'quitado' : visit?.place?.closedThisDay ? 'se_queda' : visit?.place?.visitOutside && visit.place.outsideKind === 'cerrado' ? 'por_fuera' : a ? 'movido' : 'no_cabe'
         return { nombre: grammar(place).bare, estado, ...(estado === 'movido' ? { a } : {}), _grande: place.level === 1 || joyas.has(place.name) }
     })
     // Solo lo que el viajero nota: lo que hemos movido, lo que se queda o se ve por fuera, y lo grande que no cabe. Un sitio menor que nunca iba en su ruta no sale.

@@ -9827,9 +9827,9 @@
       "_nota": "Avisos de cerrado (decisión del 2026-09-26). {Lugar}: el lugar con su artículo y mayúscula; {esta}: está/están; {cerrado}: cerrado/cerrada/cerrados/cerradas; {dia}: \"25 de diciembre\" o \"lunes\"; {motivo}: el festivo o \"cierre semanal\"; {fechas}: \"el 1 de mayo (Día del Trabajo) y el 2 de mayo (domingo)\"; {resto}: lo que sí se ve de su grupo.",
       "por_fuera": "{Lugar} {esta} {cerrado} el {dia} por {motivo}: te lo enseñamos por fuera, merece la pena igual.",
       "sin_visita_por_fuera": "{Lugar} {esta} {cerrado} {fechas}. Hoy ves {resto}, que sí abren.",
-      "_nota_se_queda": "Tanda 6y5 (P2 y P3): los sitios de `sitios_que_no_se_quitan` NUNCA se quitan de un día porque cierren. Primero se busca otro día del viaje donde abran y se cambian los dos días enteros; solo si no hay ninguno, el sitio se queda en su día con este aviso y decide el viajero.",
+      "_nota_se_queda": "Tanda 6y5 (P2 y P3): los sitios de `sitios_que_no_se_quitan` no se quitan de un día porque cierren sin buscarles antes otro día del viaje donde abran (se cambian los dos días enteros). V113y: si no hay ninguno y no se pueden ver por fuera, el sitio SE QUITA de la ruta (lo de después se adelanta, el hueco no se rellena) y el aviso lo dice; en la ruta a mano solo se avisa.",
       "sitios_que_no_se_quitan": ["Museos Vaticanos y Capilla Sixtina", "Galería Borghese"],
-      "se_queda": "{Lugar} {esta} {cerrado} el {dia} por {motivo}. No hay otro día de tu viaje en que se pueda ir, así que se queda en su día y decides tú.",
+      "se_queda": "{Lugar} {esta} {cerrado} el {dia} por {motivo}, no se puede ver por fuera y no cabe en otro día de tu viaje: lo hemos quitado de tu ruta.",
       "cierre_semanal": "cierre semanal",
       "festivos": {
         "01-01": "Año Nuevo",
@@ -14295,7 +14295,6 @@
     "frases": {
       "_nota": "Las frases de los avisos (Tanda 10M). {sitio}: el sitio con su artículo; {se_quedan}: se queda/se quedan; {dias}: «domingos»; {cierra}: cierra/cierran; {lugares}: los lugares con su artículo.",
       "hecho": "Hemos preparado tu ruta para que disfrutes de todo lo que está abierto y tengas una experiencia fantástica.",
-      "se_queda": "En tu viaje no hay otro día para {sitio}: {se_quedan} en su día y decides tú.",
       "semanal": "Los {dias} {cierra} {lugares}.",
       "festivo": "Es festivo y {cierra} {lugares}."
     },

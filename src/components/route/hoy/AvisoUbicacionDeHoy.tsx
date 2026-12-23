@@ -19,11 +19,11 @@ export function AvisoUbicacionDeHoy({ viaje, dia, duranteElViaje, conAcceso }: {
       setVisible(false)
       return undefined
     }
-    let intentos = 0
     let t = 0
     const intentar = () => {
-      // Con otra ventana encima (fiesta, «Tu primer día», un aviso…), se espera: como mucho 6 veces, cada 4 s.
-      if (document.querySelector('[role="dialog"][aria-modal="true"]') && intentos++ < 6) {
+      // (V113y §0, Eric) UNA sola hoja a la vez, la de la ubicación DESPUÉS: con otra ventana encima (fiesta, «Tu primer día», el regalo…) o algo del Visto a la vista (su hoja, la tarjeta de la gema, el aviso «Has visto…»), se espera
+      // y se vuelve a mirar cada 4 s, sin límite de intentos y solo con la pantalla visible (0 consultas: solo mira la pantalla).
+      if (document.visibilityState !== 'visible' || document.querySelector('[role="dialog"][aria-modal="true"], [data-visto]')) {
         t = window.setTimeout(intentar, 4000)
         return
       }

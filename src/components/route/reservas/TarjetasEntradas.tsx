@@ -132,11 +132,10 @@ export function TarjetaPorReservar({
         </span>
         {yaLaTengo ? (
           <div className="flex items-center gap-2" data-ya-la-tengo-botones>
-            <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
-              <Icono nombre="reloj" size={15} />
+            <button type="button" onClick={onAdd} data-anadir-entrada className="zona-toque flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]" style={{ ...BOTON_CLARO, font: "700 13px/1.1 'Geist'" }}>
               Añadir entrada
             </button>
-            {onSubir && <BotonAnadirDocumento texto="Subir entrada" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" icono={<Icono nombre="arriba" size={15} />} />}
+            {onSubir && <BotonAnadirDocumento texto="Subir entrada" clave="documento_entrada" onAnadir={onSubir} datos="subir-entrada-tengo" estilo="borde" sinIcono candadoADerecha />}
           </div>
         ) : (
         <div className="flex items-center gap-2.5">
@@ -144,7 +143,7 @@ export function TarjetaPorReservar({
             type="button"
             onClick={onBuy}
             data-reservar={delGrupo ? 'grupo' : 'claro'}
-            className="zona-toque flex h-[42px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]"
+            className="zona-toque flex h-[46px] min-w-0 flex-1 items-center justify-center rounded-[13px] px-1 text-center active:scale-[.98]"
             style={
               delGrupo
                 ? { background: '#1C2230', color: '#F3D88F', boxShadow: 'inset 0 0 0 1.2px rgba(233,199,122,.6)', font: "700 13px/1.1 'Geist'" }

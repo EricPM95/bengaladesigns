@@ -38,6 +38,8 @@ export function BotonAnadirDocumento({
   icono,
   aMano,
   estilo = 'dorado',
+  sinIcono = false,
+  candadoADerecha = false,
 }: {
   texto: string
   clave: ClaveDocumento
@@ -49,6 +51,10 @@ export function BotonAnadirDocumento({
   aMano?: () => void
   /** (V45 §1) `borde`: el botón de borde «+ Añade/Sube…» (el de las tarjetas guardadas de vuelo, alojamiento, entradas y excursiones) en vez del dorado grande. Hace lo mismo. */
   estilo?: 'dorado' | 'borde' | 'fila'
+  /** (V113y §4) Sin icono delante del texto (los botones de «Ya las tienes»). */
+  sinIcono?: boolean
+  /** (V113y §4) El candado del pase en la esquina de arriba a la DERECHA del botón (en vez de la izquierda). */
+  candadoADerecha?: boolean
 }) {
   const estado = usePaseParaDocumentos()
   const destino = useRouteStore((s) => s.route?.destination) ?? ''
@@ -78,7 +84,7 @@ export function BotonAnadirDocumento({
             </span>
           </>
         ) : estilo === 'borde' ? (
-          icono ?? <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          sinIcono ? null : icono ?? <svg className="flex-none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         ) : icono ?? (
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={ICONOS.pase} />
@@ -86,7 +92,7 @@ export function BotonAnadirDocumento({
         )}
         {estilo !== 'fila' && texto}
       </button>
-      {cerrado && estilo !== 'fila' && <CandadoRedondo diametro={24} datos="documento" className="pointer-events-none absolute -left-1.5 -top-2" />}
+      {cerrado && estilo !== 'fila' && <CandadoRedondo diametro={24} datos="documento" className={`pointer-events-none absolute -top-2 ${candadoADerecha ? '-right-1.5' : '-left-1.5'}`} />}
       {hoja && aMano && <HojaAnadirDocumento clave={clave} onSubir={onAnadir} onEscribir={aMano} onClose={() => setHoja(false)} />}
     </div>
   )

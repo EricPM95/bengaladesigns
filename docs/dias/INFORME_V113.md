@@ -12,7 +12,7 @@ Cada tanda tiene su informe suelto (`INFORME_V113<letra>.md`) y sus decisiones (
 1. **Las tandas V113p, V113q, V113t, V113u, V113v, V113w y V113x se hicieron en «modo rápido»: NO se vieron en pantalla, NO se hicieron capturas y NO se probaron con dos cuentas.** Las V113r y V113s se hicieron también en modo rápido, pero en parte sí se probaron (la V113r, a mano en un Chrome de prueba; la V113s con su prueba corta). Solo pasaron `tsc`, `npm run build` y alguna prueba de cuentas puras (V113q, V113s, V113v y V113x tienen una prueba propia; V113p, V113t, V113u y V113w no la tienen). Hay que mirarlas con el móvil en la mano.
 2. **Probar con DOS cuentas** (un viaje compartido; quien crea el viaje y otra persona con su cuenta): RESERVAS › «Llegada y vuelta» (billetes por persona, «Los de cada uno», «Cambiar mi billete», QR grande con varios, «¿Vas en otro vuelo?»), alojamiento y coche en grupo («HOTEL DE LUIS», «Habitación 1/2», «¿Te alojas en otro sitio?»), entradas, excursiones y Free Tour en grupo («ENTRADA DE MARTA», «Un solo QR para los 4»), y la campana («Luis ha subido tu billete»).
 3. **Mirar «Personas del viaje»** (V113u): las tres partes (CON JUTRIP, POR COMPLETAR, SIN JUTRIP), [Añadir a alguien] con sus dos opciones, Renombrar, el atajo A (crear viaje en familia o con amigos) y el atajo B (subir un PDF con 3 tarjetas: «¿Añadimos a Alicia y Leo?»).
-4. **Migración de la V113t SIN aplicar:** hay que pegarla en el SQL Editor de Supabase (está entera en el punto 4 de este informe) y luego pegar `docs/dias/COMPROBAR_V113t.sql`. Sin ella la app funciona, pero los billetes de cada persona NO se reparten entre el grupo (se quedan en el móvil de cada uno) y no sale la notificación «Mañana vuelas · Falta el billete de Marta». No hay ninguna otra migración pendiente en esta serie.
+4. **Migración de la V113t YA APLICADA en Supabase (Eric, 22-dic; ya no hay que pegar nada).** Lo que sigue es solo su historia: se pegaba en el SQL Editor de Supabase (está entera en el punto 4 de este informe) y luego pegar `docs/dias/COMPROBAR_V113t.sql`. Sin ella la app funciona, pero los billetes de cada persona NO se reparten entre el grupo (se quedan en el móvil de cada uno) y no sale la notificación «Mañana vuelas · Falta el billete de Marta». No hay ninguna otra migración pendiente en esta serie.
 5. **Vercel «Ready»:** comprobar en Vercel que el último despliegue (818caf2d y lo que venga detrás) sale en «Ready» y que la app abre en el móvil.
 6. **iPhone real:** ninguna de las tandas se ha visto en un iPhone de verdad (las capturas son de WebKit/Chrome de prueba a 390 y 360 px). Mirar al menos RESERVAS, DÍAS, «Ver cómo», «Tu primer día» y el billete.
 
@@ -164,7 +164,7 @@ Formato: qué se hizo · qué necesito de Eric · migraciones · pruebas.
 ### V113t · Billetes en grupo: un QR por persona (modo rápido, sin dos cuentas)
 - **Qué:** billete guardado por persona y tramo (vuelo, tren, bus, ferry) en la tabla de siempre; «✓ Tu billete · Asiento · N de M», «Los de cada uno», «Cambiar mi billete», hoja «Los billetes» ([Subir todos a la vez]), «¿De quién es cada billete?», QR grande con varios, «VUELO DE ANA», Realtime, campana «ha subido tu billete» y 7.ª notificación «Mañana vuelas · Falta el billete de Marta».
 - **Eric:** pegar la migración; probar con dos cuentas; ¿migración numerada?; Marta sin cuenta.
-- **Migraciones:** `docs/dias/MIGRACION_V113t_billetes_en_grupo.sql` (+ `COMPROBAR_V113t.sql`) — **SIN APLICAR** (SQL completo en el punto 4).
+- **Migraciones:** `docs/dias/MIGRACION_V113t_billetes_en_grupo.sql` (+ `COMPROBAR_V113t.sql`) — **YA APLICADA en Supabase** (SQL en el punto 4, solo como historia).
 - **Pruebas:** tsc y build. No se escribió `pruebaV113t`.
 
 ### V113u · Personas del viaje: con Jutrip y sin Jutrip (modo rápido)
@@ -289,10 +289,10 @@ Pruebas puestas al día en esta tanda (solo pruebas, sin tocar la app): `pruebaV
 
 ## 4. MIGRACIONES PENDIENTES
 
-Solo hay UNA pendiente de toda la serie V113: la de la V113t (billetes en grupo). **No hay ninguna más** (V113a a V113x, incluidas r, s y w, no traen migraciones). Está sin aplicar: la pega Eric en el SQL Editor de Supabase (se puede pegar entera y repetir) y después pega `docs/dias/COMPROBAR_V113t.sql`. Copiada tal cual de `docs/dias/MIGRACION_V113t_billetes_en_grupo.sql`:
+Solo hay UNA pendiente de toda la serie V113: la de la V113t (billetes en grupo). **No hay ninguna más** (V113a a V113x, incluidas r, s y w, no traen migraciones). Ya está aplicada (Eric, 22-dic); antes se pegaba en el SQL Editor de Supabase (se puede pegar entera y repetir) y después pega `docs/dias/COMPROBAR_V113t.sql`. Copiada tal cual de `docs/dias/MIGRACION_V113t_billetes_en_grupo.sql`:
 
 ```sql
--- V113t · BILLETES EN GRUPO: UN QR POR PERSONA. SIN APLICAR: la pega Eric en el SQL Editor de Supabase (se puede pegar entera y repetir). Comprobación: docs/dias/COMPROBAR_V113t.sql.
+-- V113t · BILLETES EN GRUPO: UN QR POR PERSONA. YA APLICADA en Supabase (Eric, 22-dic). Antes se pegaba en el SQL Editor (se podía pegar entera y repetir). Comprobación: docs/dias/COMPROBAR_V113t.sql.
 -- Por qué NO está en supabase/migrations: otro trabajo corre a la vez con su propio número; Eric la pega a mano y, si quiere, la numera después.
 --
 -- Qué hace, en palabras sencillas:

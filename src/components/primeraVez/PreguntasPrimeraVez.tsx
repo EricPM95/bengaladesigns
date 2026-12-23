@@ -49,8 +49,9 @@ const COMPANIAS: { id: Compania; n: string }[] = [
 /** (V41) El icono de cada franja, en el orden de las seis. */
 const ICONO_FRANJA: (keyof typeof IC)[] = ['int', 'calm', 'mal', 'bal', 'sun', 'pair']
 type Pantalla = 'frecuencia' | 'compania' | 'sueno' | 'edad' | 'pais'
-const PANTALLAS_CON_SUENO: Pantalla[] = ['frecuencia', 'compania', 'sueno', 'edad', 'pais']
-const PANTALLAS_SIN_SUENO: Pantalla[] = ['frecuencia', 'compania', 'edad', 'pais']
+// (V113y §6, Eric) Fuera «¿Con quién sueles viajar?»: ya se pregunta al crear cada viaje («¿Con quién viajas?»). Quedan 4 (3 sin el sueño). La pantalla 'compania' se queda definida pero no sale; a quien ya la contestó se le deja lo guardado.
+const PANTALLAS_CON_SUENO: Pantalla[] = ['frecuencia', 'sueno', 'edad', 'pais']
+const PANTALLAS_SIN_SUENO: Pantalla[] = ['frecuencia', 'edad', 'pais']
 const TITULOS: Record<Pantalla, string> = { frecuencia: '¿Cada cuánto viajas?', compania: '¿Con quién sueles viajar?', sueno: '¿Cuál es el viaje de tus sueños?', edad: '¿Cuántos años tienes?', pais: '¿En qué país vives?' }
 
 interface Avance {
@@ -171,7 +172,7 @@ export function PreguntasPrimeraVez({ onTerminar }: { onTerminar: () => void }):
           <LogoJutripSvg tam={46} />
           <h1 style={{ margin: 0, font: `400 clamp(32px, 5dvh, 40px)/1.05 ${SERIE}`, textWrap: 'balance' }}>Bienvenido a JUTRIP</h1>
           <span style={{ font: "600 11px 'Geist Mono',monospace", letterSpacing: '.2em', textTransform: 'uppercase', color: '#8E6820' }}>{marca.lema}</span>
-          <p style={{ margin: 0, maxWidth: 300, font: "400 16px/1.45 'Geist'", color: '#5F6470' }}>{conSuenos ? 'Cinco' : 'Cuatro'} preguntas rápidas para conocerte y empezamos</p>
+          <p style={{ margin: 0, maxWidth: 300, font: "400 16px/1.45 'Geist'", color: '#5F6470' }}>{conSuenos ? 'Cuatro' : 'Tres'} preguntas rápidas para conocerte y empezamos</p>
           <span aria-hidden="true" className="flex" style={{ gap: 9 }}>
             {pantallas.map((p, i) => (
               <span key={p} style={{ width: 8, height: 8, borderRadius: '50%', border: '1.5px solid #C9A04A', background: i === 0 ? '#C9A04A' : 'transparent' }} />

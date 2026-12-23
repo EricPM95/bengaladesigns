@@ -151,9 +151,9 @@ async function parteDestino(lanza, aMano, pases) {
       debe(await hay(T), `${NOM}-${P}-4-tarjeta`, 'sale la tarjeta del coche')
       const tt = await texto(T)
       debe(/TU COCHE/.test(tt) && /Coche de alquiler/.test(tt) && /RECOGIDA/.test(tt) && /DEVOLUCIÓN/.test(tt) && /3 DÍAS/.test(tt), `${NOM}-${P}-4-contenido`, tt)
-      debe(/Para Eric y Ana · 120/.test(await texto(`${T} [data-coche-subtitulo]`)), `${NOM}-${P}-4-subtitulo`, await texto(`${T} [data-coche-subtitulo]`))
+      // (V113v) La tarjeta ya no lleva el subtítulo «Para Eric y Ana · 120 €»: el precio y las personas van dentro, en «Más datos» y «En este coche».
       debe((await cuantos(`${T} [data-lunas] svg`)) === 0 && (await hay(`${T} [data-coche-icono]`)), `${NOM}-${P}-4-sin-lunas`, 'sin lunas: el coche entre las dos fechas')
-      debe((await texto(`${T} [data-fila-despliega]`)) === 'Datos del coche', `${NOM}-${P}-4-fila`, await texto(`${T} [data-fila-despliega]`))
+      debe(/^(Datos del coche|Tu reserva · \d+ personas?)$/.test(await texto(`${T} [data-fila-despliega]`)), `${NOM}-${P}-4-fila`, await texto(`${T} [data-fila-despliega]`))
       const hf = await alto(`${T} [data-fila-despliega]`)
       debe(hf > 0 && hf <= 38, `${NOM}-${P}-4-fila-fina`, `la fila mide ${hf} px`)
       debe(!(await hay(`${T} [data-reserva-abierta]`)), `${NOM}-${P}-4-cerrada`, 'sale cerrada')
@@ -161,8 +161,10 @@ async function parteDestino(lanza, aMano, pases) {
       await foto(`${P}_4_guardado_cerrado`)
       await pulsar(`${T} [data-fila-despliega]`)
       const ab = await texto(`${T} [data-reserva-abierta]`)
-      debe(/RECOGIDA/.test(ab) && /DEVOLUCIÓN/.test(ab) && /TU RESERVA/.test(ab) && /Añadir tu reserva|Añade tu reserva/i.test(ab) && /10:00/.test(ab) && /18:00/.test(ab), `${NOM}-${P}-4-abierta`, ab)
-      debe(/Desde el PDF, una foto o una captura/.test(ab), `${NOM}-${P}-4-linea-pdf`, 'la línea gris de debajo')
+      // (V113v) Recogida, devolución y horas van plegadas en «Más datos»; a la vista: «En este coche» y el botón de la reserva.
+      debe(/Más datos/.test(ab) && /EN ESTE COCHE/i.test(ab) && /Añadir tu reserva|Añade tu reserva/i.test(ab), `${NOM}-${P}-4-abierta`, ab)
+      // (V113v) La línea gris «Desde el PDF…» ya no va en la tarjeta guardada: queda el botón «Añade tu reserva».
+      debe(/Añade tu reserva|Añadir tu reserva/i.test(ab), `${NOM}-${P}-4-linea-pdf`, 'el botón de la reserva')
       const cd = await ev(`document.querySelector('${T} [data-anadir-doc]')?.getAttribute('data-con-candado')`)
       debe(cd === (pase === 'gratis' ? '1' : '0'), `${NOM}-${P}-4-candado-reserva`, `candado de «Añade tu reserva»: ${cd}`)
       await foto(`${P}_4_guardado_abierto`)

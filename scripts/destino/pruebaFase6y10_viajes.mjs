@@ -115,15 +115,16 @@ for (const v of VIAJES) {
   debe(d26?.curatedDay.id === 'D1', 'caso_24_26', `26 de diciembre: sale ${d26?.curatedDay.id} y tiene que ser el Coliseo (D1)`)
   debe(d24 && !(d24.escritoRows ?? []).some((r) => r.cerrado_este_dia), 'caso_24_26', 'el Vaticano del 24 sale marcado como cerrado (el 24 abre con horario reducido)')
   debe(d24 && paradas(d24).some((r) => r.lugar === MUSEOS && r.min > 0), 'caso_24_26', 'el 24 los Museos no salen por la mañana con tiempo')
-  const galeria = d25 && (d25.escritoRows ?? []).find((r) => r.lugar === 'Galería Borghese' && r.cerrado_este_dia)
-  debe(Boolean(galeria), 'caso_24_26', 'la Galería, que el 25 cierra, no sale como «Cerrado este día» (se queda, no se quita)')
+  // (V113y §3, Eric) La Galería, que el 25 cierra y no cabe en otro día, SE QUITA de la ruta (ya no sale como «Cerrado este día»).
+  debe(d25 && !(d25.escritoRows ?? []).some((r) => r.lugar === 'Galería Borghese'), 'caso_24_26', 'la Galería, que el 25 cierra y no cabe en otro día, tiene que quitarse de la ruta')
+  debe((plan.quitadosPorCierre ?? []).some((q) => q.lugar === 'Galería Borghese'), 'caso_24_26', 'el plan apunta la Galería en quitadosPorCierre')
 }
 // e) Viaje 5: el orden es el de la tabla (los Museos cierran los dos días).
 {
   const plan = planes.get(5)
   debe(orden(plan).join(',') === 'D1,D2', 'cambio_sin_ganar', `Viaje 5 (14-15 de agosto): el orden es ${orden(plan).join(',')} y tiene que ser el de la tabla, D1,D2 (los Museos cierran los dos días)`)
   const d15 = diaDe(plan, '2027-08-15')
-  debe(Boolean(d15 && (d15.escritoRows ?? []).some((r) => r.cerrado_este_dia && r.lugar === MUSEOS)), 'cambio_sin_ganar', 'Viaje 5: el 15 de agosto los Museos no salen «Cerrado este día»')
+  debe(Boolean(d15 && !(d15.escritoRows ?? []).some((r) => r.lugar === MUSEOS) && (plan.quitadosPorCierre ?? []).some((q) => q.lugar === MUSEOS)), 'cambio_sin_ganar', 'Viaje 5: el 15 de agosto los Museos se quitan de la ruta (V113y)')
 }
 // b) 14-15 de agosto (los dos días cierran los Museos; el 16 ya abren): no hay ningún día en que abran los Museos dentro del viaje.
 {
@@ -132,14 +133,10 @@ for (const v of VIAJES) {
   debe(Boolean(dia), 'cerrado_este_dia', '14-16 de agosto: no sale el día del Vaticano')
   if (dia) {
     const filas = dia.escritoRows ?? []
-    const marca = filas.find((r) => r.lugar === MUSEOS && !r.llegada)
-    debe(Boolean(marca?.cerrado_este_dia), 'cerrado_este_dia', '14-16 de agosto: los Museos no salen como «Cerrado este día»')
-    debe(!filas.some((r) => r.llegada && r.lugar === MUSEOS), 'cerrado_este_dia', '14-16 de agosto: sale «Llegada a los Museos»')
-    debe(marca && marca.min === 0 && marca.t0 === marca.t1, 'cerrado_este_dia', '14-16 de agosto: los Museos ocupan tiempo')
-    debe(!filas.some((r) => r.lugar === MUSEOS && !r.cerrado_este_dia && r.min > 0), 'cerrado_este_dia', '14-16 de agosto: los Museos salen además con tiempo')
-    const visita = dia.schedule.visits.find((v) => v.place.name === MUSEOS)
-    debe(visita?.place.outsideKind === 'cerrado' && visita?.place.outsideReason === 'Cerrado este día' && visita.end === visita.start, 'cerrado_este_dia', `14-16 de agosto: la visita de los Museos no lleva la marca (${visita?.place.outsideKind} / ${visita?.place.outsideReason})`)
-    debe(/cerrados el 15 de agosto/.test(visita?.place.stopNotice ?? ''), 'cerrado_este_dia', `14-16 de agosto: los Museos no llevan su aviso (${visita?.place.stopNotice})`)
+    // (V113y §3, Eric) Sin otro día y sin poder verse por fuera, los Museos se QUITAN: ni parada ni «Cerrado este día», pero con su aviso.
+    debe(!filas.some((r) => r.lugar === MUSEOS), 'cerrado_este_dia', '14-16 de agosto: los Museos siguen en la ruta')
+    debe((plan.quitadosPorCierre ?? []).some((q) => q.lugar === MUSEOS && q.dayNumber === dia.dayNumber), 'cerrado_este_dia', '14-16 de agosto: los Museos no salen en quitadosPorCierre')
+    debe(!dia.schedule.visits.some((v) => v.place.name === MUSEOS), 'cerrado_este_dia', '14-16 de agosto: los Museos siguen en las visitas del día')
     debe(plan.dayNotices.some((n) => n.dayNumber === dia.dayNumber && n.name === MUSEOS), 'cerrado_este_dia', '14-16 de agosto: falta el aviso del día de los Museos')
     // El resto del día es la versión sin Museos del documento: la Plaza, la Basílica con las Grutas y lo de la tarde.
     debe((dia.curatedDay.variantes ?? []).includes('sin_museos'), 'cerrado_este_dia', `14-16 de agosto: el día no usa la versión sin Museos (${(dia.curatedDay.variantes ?? []).join(',')})`)

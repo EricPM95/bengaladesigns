@@ -99,7 +99,8 @@ function textoDeEstado(d: DestinoDelMapa, est: EstadoDeDestino | undefined): { t
   if (!d.listo) return { t: 'Próximamente', color: 'rgba(28,34,48,.5)' }
   if (est?.viaje) return { t: `Tu viaje · ${est.viaje.cuando}`, color: '#8A6A2C' }
   if (est?.estuvo) return { t: '✓ Ya has estado', color: '#2F6B43' }
-  return { t: 'Listo para crear', color: 'rgba(28,34,48,.5)' }
+  // (V113y §5, Eric) Sin «Listo para crear»: se ve que está listo porque está en color. «Próximamente» se queda en los grises.
+  return { t: '', color: 'rgba(28,34,48,.5)' }
 }
 
 export default function GloboDeDestinos({ destinos, estados, onCerrar, onMas }: { destinos: DestinoDelMapa[]; estados: Estados; onCerrar: () => void; onMas: () => void }): ReactNode {
@@ -322,7 +323,7 @@ export default function GloboDeDestinos({ destinos, estados, onCerrar, onMas }: 
                         <FlagIcon countryCode={d.iso} className="fis !rounded-none" />
                       </span>
                       <span style={{ font: "600 13.5px/1.15 'Geist'", color: d.listo ? '#1C2230' : 'rgba(28,34,48,.5)', textWrap: 'balance', overflowWrap: 'anywhere' }}>{d.nombre}</span>
-                      <span data-globo-estado style={{ font: "500 11px/1.25 'Geist'", color: st.color, overflowWrap: 'anywhere' }}>{st.t}</span>
+                      {st.t && <span data-globo-estado style={{ font: "500 11px/1.25 'Geist'", color: st.color, overflowWrap: 'anywhere' }}>{st.t}</span>}
                     </button>
                   )
                 })}

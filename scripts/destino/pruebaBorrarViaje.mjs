@@ -71,7 +71,7 @@ const tienda = fs.readFileSync('src/lib/eliminarViaje.ts', 'utf8')
 const confirmar = tienda.slice(tienda.indexOf('confirmar: async'), tienda.indexOf('deshacer: () => {'))
 debe(!/Viaje eliminado/.test(confirmar), 'confirmar() no enseña «Viaje eliminado» antes de la respuesta')
 const rematar = tienda.slice(tienda.indexOf('rematar: async'), tienda.indexOf('cerrarAviso: () => set'))
-debe(rematar.indexOf('Viaje eliminado') > rematar.indexOf('if (error)'), 'rematar() dice «Viaje eliminado» solo después de comprobar el error')
+debe(!/Viaje eliminado|Has salido del viaje/.test(rematar.replace(/\/\/.*$/gm, '')), 'rematar() ya no enseña ningún aviso si sale bien (V113y §1): solo el error')
 
 console.log(`${n} comprobaciones, ${fallos.length} fallos`)
 for (const f of fallos) console.log('  ✗', f)

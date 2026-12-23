@@ -252,7 +252,7 @@ try {
   const roma = g.tarjetas.find((t) => t.clave === 'roma')
   const romaGrande = g.pines.find((p) => p.id === 'roma')
   debe(Boolean(romaGrande) && typeof romaGrande.estuvo === 'boolean' && typeof romaGrande.viaje === 'boolean', 'estados', `Roma, en el globo, tiene su estado (ya has estado ${romaGrande?.estuvo}, tu viaje ${romaGrande?.viaje})`)
-  debe(/Tu viaje · \d+–\d+ [a-z]{3}/.test(roma.estado) === romaGrande.viaje && (romaGrande.viaje || /Ya has estado|Listo para crear/.test(roma.estado)), 'estados', `y su tarjeta dice lo mismo («${roma.estado}»)`)
+  debe(/Tu viaje · \d+–\d+ [a-z]{3}/.test(roma.estado) === romaGrande.viaje && (romaGrande.viaje || /Ya has estado/.test(roma.estado) || !roma.estado), 'estados', `y su tarjeta dice lo mismo («${roma.estado}»)`)
   debe(g.tarjetas.filter((t) => t.listo === '0').every((t) => t.estado === 'Próximamente'), 'estados', 'los grises dicen «Próximamente»')
   const grises = g.pines.filter((p) => p.listo === '0')
   debe(grises.every((p) => !p.estuvo && !p.viaje), 'estados', 'un «Próximamente» no lleva ni aro ni ✓')

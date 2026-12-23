@@ -241,8 +241,8 @@ export const useEliminarViaje = create<EliminarViajeState>((set, get) => ({
       return
     }
     avisarCambioDeFotos()
-    // Ya está borrado de verdad: ahora sí se dice, y es la única barra.
-    set({ aviso: { texto: p.esInvitado ? 'Has salido del viaje' : 'Viaje eliminado', deshacer: false } })
+    // (V113y §1, Eric) Si sale bien NO sale ningún aviso: papelera → «¿Seguro…?» → [Sí] y se acabó. Solo se avisa si falla. Manda sobre la V112a §6.
+    set({ aviso: null })
   },
 
   cerrarAviso: () => set({ aviso: null }),

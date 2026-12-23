@@ -21,7 +21,7 @@ const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/
 function partePura() {
   console.log('1. Código')
   const vp = leer('src/components/pase/VentanaDelPase.tsx')
-  debe(/data-etiqueta-de-camino/.test(vp) && /aparte/.test(vp) && !/min-h-0 w-full shrink-0/.test(vp), 'ver-como-codigo', 'las etiquetas se apartan del camino y el mapa se encoge para que quepa todo')
+  debe(/data-etiqueta-de-camino/.test(vp) && /aparta/.test(leer('src/lib/ventanaDelPase.ts')) && !/min-h-0 w-full shrink-0/.test(vp), 'ver-como-codigo', 'las etiquetas se apartan del camino y el mapa se encoge para que quepa todo')
   const b = leer('src/components/route/reservas/BilleteMarmol.tsx')
   debe(/CONTORNO_DEL_BILLETE/.test(b) && /drop-shadow/.test(b) && !/data-mordisco-filo|data-billete-sombra/.test(sinComentarios(b)), 'mordisco-codigo', 'el filo sigue al mordisco (drop-shadow); sin el filo y la sombra de rectángulo')
   const u = leer('src/lib/ultimoDiaParaElegir.ts')
