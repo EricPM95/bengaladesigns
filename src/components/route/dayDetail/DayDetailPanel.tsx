@@ -1468,7 +1468,7 @@ export function DayDetailPanel({
   return (
     // Acordeón dentro de la tarjeta del día (diseño "Trazo Itinerario"): sin mapa propio (el de arriba
     // enseña este día) ni cabecera propia (ya la lleva la tarjeta del día en DayList).
-    <div ref={panelRef} className="px-3 pb-4" style={{ animation: 'trazo-pop .45s cubic-bezier(.2,.8,.2,1) backwards' }}>
+    <div ref={panelRef} data-fecha-reserva={dateIso ?? undefined} className="px-3 pb-4" style={{ animation: 'trazo-pop .45s cubic-bezier(.2,.8,.2,1) backwards' }}>
       {extraSheet && <ExtraDaySheet destination={day.city} onClose={() => setExtraSheet(false)} onChoose={() => { setExtraSheet(false); openOwnDayFlow(day.id) }} />}
       <WantInsideDialog route={route} day={day} state={wantInside.state} onClose={wantInside.close} onAccepted={() => setDetailIndex(null)} />
       {/* (V103e, Eric) El orden dentro del día: la cabecera con sus cifras (arriba, en `TarjetaDeDia`) → el vuelo (solo si ese día lo hay) → la hora de salir → lo demás y las paradas. */}

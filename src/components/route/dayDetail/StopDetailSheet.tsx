@@ -515,7 +515,7 @@ export function StopDetailSheet({ stop, mapaPequeno = false, initialTab = null, 
   return (
     <AnimatePresence>
       {stop && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol text-text">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-cmp="ficha" data-fecha-reserva={dateIso ?? undefined} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol text-text">
           <div className="relative shrink-0" style={{ height: `${mapVh}vh` }}>
             <StopsMapView markers={markers} activeStopId={stop.id} />
 

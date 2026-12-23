@@ -275,7 +275,7 @@ export function ArrivalReturnSheet(props: ArrivalReturnSheetProps) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={title} data-llegada-pantalla={kind} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label={title} data-llegada-pantalla={kind} data-cmp="ficha" data-fecha-reserva={dateIso ?? undefined} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
           {/* (V104c §1, Design «Llegada a Roma» B y C) PANTALLA COMPLETA y SIN mapa: la cabecera con la cruz a la derecha, la reserva en su cuadro de rayas y las pestañas. */}
           <div className="flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-lg space-y-5 px-4 pb-10" style={{ paddingTop: 'max(18px, env(safe-area-inset-top))' }}>

@@ -199,7 +199,7 @@ export function DestinationDetailModal({ city, days, nightsLabel, isCamper, onCl
   return createPortal(
     <AnimatePresence>
       {city && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-pagina-destino className="map-cover-overlay fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-marmol" onScroll={sinViaje ? (e) => setBajado(e.currentTarget.scrollTop > 150) : undefined}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-pagina-destino data-cmp="explorar" data-destino-nombre={city} className="map-cover-overlay fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-marmol" onScroll={sinViaje ? (e) => setBajado(e.currentTarget.scrollTop > 150) : undefined}>
           <div className="mx-auto w-full max-w-lg" style={{ paddingBottom: sinViaje ? 'calc(env(safe-area-inset-bottom,0px) + 138px)' : huecoAlFinal }}>
             {/* D1: la foto grande, la bandera y el nombre, y «5 días · 4 noches · 25 – 29 nov». */}
             <div className="relative h-[250px]">

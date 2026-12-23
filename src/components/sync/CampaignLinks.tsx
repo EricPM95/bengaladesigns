@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { withCampaign } from '../../lib/affiliateLinks'
+import { apuntarToque, enlaceDelViaje } from '../../lib/enlaceDeReserva'
 import { useRouteStore } from '../../store/useRouteStore'
 
 /**
- * Pone el código de campaña del viaje abierto en todos los enlaces de «Reservar» (los de Civitatis) justo antes de que se sigan (clic, clic del
+ * (V117a) Completa todos los enlaces de «Reservar» (los de Civitatis: fechas, `cmp` de desde dónde y mercado) justo antes de que se sigan (clic, clic del
  * medio, menú del botón derecho): así ninguna pantalla se olvida de llevarlo y la app no tiene que repetirlo en cada enlace.
  * PARA_CODE_RESERVAS, 5.
  */
@@ -40,11 +40,11 @@ export function CampaignLinks() {
     }
     for (const name of ['click', 'auxclick'] as const) document.addEventListener(name, contar, true)
     const stamp = (event: Event) => {
+      apuntarToque(event.target as Element | null) // (V117a) también para los botones que abren la tienda sin ser un enlace
       const link = (event.target as Element | null)?.closest?.('a[href*="civitatis.com"]') as HTMLAnchorElement | null
       if (!link) return
-      // (Sin viaje abierto también: el código de afiliado va siempre; el de campaña, solo con viaje.)
-      const { campaignCode, route } = useRouteStore.getState()
-      const stamped = withCampaign(link.href, route ? campaignCode : null)
+      // (V117a) El afiliado, desde dónde se reserva (`cmp`), las fechas y el mercado: ver lib/enlaceDeReserva.
+      const stamped = enlaceDelViaje(link.href, link)
       if (stamped !== link.href) link.href = stamped
     }
     // (Solo en desarrollo: para probar una venta de ejemplo con el código del viaje abierto.)

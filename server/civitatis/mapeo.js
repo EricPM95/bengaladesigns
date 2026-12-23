@@ -149,7 +149,8 @@ export function fichaDeActividad(a, opciones = {}) {
     // (V108a) Las reglas de pasajeros de la ficha: con `esGrupo` se habla de grupo, no de personas sueltas; con `precioDinamico` el precio cambia con el día y la hora (el «desde» no es el final).
     esGrupo: a.isCategoryPaxGroup === true,
     precioDinamico: a.hasDynamicPrice === true,
-    minPasajeros: Number(a.minimumPaxPerBooking) > 0 ? Number(a.minimumPaxPerBooking) : null,
+    // (V117a, caso 4 de la certificación) La API lo manda como `MinimumPaxPerBooking`, con M mayúscula (la guía lo escribe en minúscula). 0 = sin mínimo.
+    minPasajeros: Number(a.MinimumPaxPerBooking ?? a.minimumPaxPerBooking) > 0 ? Number(a.MinimumPaxPerBooking ?? a.minimumPaxPerBooking) : null,
     url: enlaceDeActividad(a.url),
   }
 }
@@ -157,7 +158,7 @@ export function fichaDeActividad(a, opciones = {}) {
 /** Una línea de la lista de actividades de un sitio o de un destino (menos datos que la ficha entera). */
 export function fichaCorta(a, opciones = {}) {
   const f = fichaDeActividad(a, opciones)
-  return f ? { id: f.id, nombre: f.nombre, gratis: f.gratis, desde: f.desde, original: f.original, moneda: f.moneda, esGrupo: f.esGrupo, precioDinamico: f.precioDinamico, valoracion: f.valoracion, opiniones: f.opiniones, foto: f.fotos.principal?.url ?? null, puntoDeEncuentro: f.puntoDeEncuentro, url: f.url } : null
+  return f ? { id: f.id, nombre: f.nombre, gratis: f.gratis, desde: f.desde, original: f.original, moneda: f.moneda, esGrupo: f.esGrupo, precioDinamico: f.precioDinamico, minPasajeros: f.minPasajeros, valoracion: f.valoracion, opiniones: f.opiniones, foto: f.fotos.principal?.url ?? null, puntoDeEncuentro: f.puntoDeEncuentro, url: f.url } : null
 }
 
 // ── El calendario ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

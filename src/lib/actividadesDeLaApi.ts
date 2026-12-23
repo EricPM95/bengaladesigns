@@ -176,6 +176,8 @@ export interface ActividadCerca {
   incluye?: string[]
   cancelacion?: string | null
   reservarHasta?: string | null
+  /** (V117a) Mínimo de personas por reserva (null = sin mínimo). */
+  minPasajeros?: number | null
 }
 export function useActividadesCerca(lat: number | null | undefined, lng: number | null | undefined, activo: boolean): ActividadCerca[] {
   const encendido = civitatisActiva() && activo && Number.isFinite(lat) && Number.isFinite(lng)

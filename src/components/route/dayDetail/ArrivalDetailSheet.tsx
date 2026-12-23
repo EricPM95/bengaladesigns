@@ -143,7 +143,7 @@ export function ArrivalDetailSheet({ detail, dayNumber, dateIso, dayStops, trans
   return (
     <AnimatePresence>
       {detail && airport && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} data-cmp="ficha" className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-marmol">
           <div className="relative shrink-0" style={{ height: `${mapVh}vh` }}>
             <StopsMapView markers={markers} />
 

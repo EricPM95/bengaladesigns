@@ -175,7 +175,7 @@ export function crearServicioCivitatis(opciones = {}) {
         const f = await actividad(a.id)
         // (V103g) De la misma ficha (sin pedir nada más) salen lo que enseña la tarjeta de la pestaña «Entradas»: idiomas, duración, qué incluye y las condiciones. ~1 KB más por actividad.
         const d = f.ok ? f.datos : null
-        return { ...a, valoracion: d ? d.valoracion : null, opiniones: d ? d.opiniones : null, idiomas: d?.idiomas ?? [], duracion: d?.duracion ?? null, incluye: d?.incluye ?? [], cancelacion: d?.cancelacion ?? null, reservarHasta: d?.reservarHasta ?? null }
+        return { ...a, valoracion: d ? d.valoracion : null, opiniones: d ? d.opiniones : null, idiomas: d?.idiomas ?? [], duracion: d?.duracion ?? null, incluye: d?.incluye ?? [], cancelacion: d?.cancelacion ?? null, reservarHasta: d?.reservarHasta ?? null, minPasajeros: d?.minPasajeros ?? a.minPasajeros ?? null }
       }),
     )
   }

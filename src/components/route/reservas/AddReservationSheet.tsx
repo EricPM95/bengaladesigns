@@ -47,6 +47,7 @@ import { llegadaVueltaDe } from '../../../lib/llegadaVuelta'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
 import { useMisReservas } from '../../../store/useMisReservas'
 import { openTicketShop } from './EntradaCard'
+import { fechaDeReserva } from '../../../lib/enlaceDeReserva'
 import { buildActivitySearchUrl } from '../../../lib/affiliateLinks'
 import { enlaceDeCompraDeEntrada } from '../../../lib/entradaEnlace'
 import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
@@ -1192,6 +1193,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                       type="button"
                       disabled={!listo || planPending}
                       data-guardar-reserva={comprando ? 'comprar' : 'guardar'}
+                      data-fecha-reserva={fechaDeReserva(resolvedDay?.dayNumber)}
                       onClick={() => {
                         if (comprando) {
                           openTicketShop(urlDeCompra)

@@ -9512,7 +9512,8 @@
         "photo_checked": "2026-10-31"
       }
     ],
-    "civitatis_city": "roma"
+    "civitatis_city": "roma",
+    "civitatis_nombres": { "es": "roma", "en": "rome", "it": "roma", "pt": "roma", "br": "roma", "mx": "roma", "ar": "roma" }
   },
   "zone_walks": [
     {

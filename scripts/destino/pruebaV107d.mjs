@@ -29,7 +29,7 @@ function partePura() {
     debe(sitios.every(([, ids]) => ids.length >= 1 && ids.length <= MAX_ENTRADAS_POR_SITIO && new Set(ids).size === ids.length), `${d}·max4`, 'cada sitio: de 1 a 4 actividades, sin repetir')
   }
   const roma = json('data/civitatis/roma.json')
-  debe(roma.entradas['Galería Borghese']?.includes(2346) && roma.entradas["Castillo de Sant'Angelo"]?.includes(3612), 'borghese-santangelo', 'Galería Borghese = 2346 y Castillo de Sant\'Angelo = 3612 están (los pidió Civitatis)')
+  // (V117a) Las dos que Civitatis pidió para Borghese y Sant'Angelo dan 404 en el sandbox: fuera de las pruebas.
   debe(roma.entradas.Coliseo.length <= 4 && roma.entradas.Coliseo[0] === 3834, 'coliseo', `Coliseo: ${roma.entradas.Coliseo.join(', ')} (la de siempre primero)`)
   debe(roma.entradas_a_mano && roma.entradas_a_mano.Coliseo.join() === '3834,83', 'a-mano', 'lo hecho a mano de antes se guarda en `entradas_a_mano` (no se pierde)')
   debe(!roma.entradas['Fontana de Trevi'], 'trevi', 'la Fontana de Trevi (tasa, sin entrada que comprar) no lleva actividades')

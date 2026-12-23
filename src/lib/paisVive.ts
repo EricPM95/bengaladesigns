@@ -53,14 +53,37 @@ export function paisesOrdenados(primero: string | null = null): string[] {
 /** Pura: ¿es un código de país válido de la lista? */
 export const esPaisValido = (iso: unknown): iso is string => typeof iso === 'string' && PAISES.includes(iso.toUpperCase())
 
+// (V117a) Copia en el móvil del último país leído o guardado: los enlaces de «Reservar» eligen con él la web de su mercado, sin preguntar nada.
+const CLAVE_DEL_PAIS = 'jutrip:pais-vive'
+const recordarPais = (iso: string | null) => {
+  try {
+    if (iso) localStorage.setItem(CLAVE_DEL_PAIS, iso)
+    else localStorage.removeItem(CLAVE_DEL_PAIS)
+  } catch {
+    /* sin almacén, se usa el idioma del móvil */
+  }
+}
+export function paisGuardado(): string | null {
+  try {
+    const iso = localStorage.getItem(CLAVE_DEL_PAIS)
+    return esPaisValido(iso) ? iso : null
+  } catch {
+    return null
+  }
+}
+
 /** El país que tiene guardado esta cuenta (2 letras, mayúsculas), o null si no hay o el servidor no contesta. */
 export async function leerPaisVive(): Promise<string | null> {
   const r = await llamar<{ ok?: boolean; pais_vive?: string | null }>('/api/primera-vez/pais')
-  return r?.ok && esPaisValido(r.pais_vive) ? r.pais_vive.toUpperCase() : null
+  const pais = r?.ok && esPaisValido(r.pais_vive) ? r.pais_vive.toUpperCase() : null
+  if (r?.ok) recordarPais(pais)
+  return pais
 }
 
 /** Guarda (o quita, con null) el país donde vive. true = guardado. Solo viaja el código. */
 export async function guardarPaisVive(iso: string | null): Promise<boolean> {
-  const r = await llamar<{ ok?: boolean }>('/api/primera-vez/pais', { metodo: 'PUT', cuerpo: { pais_vive: iso && esPaisValido(iso) ? iso.toUpperCase() : null } })
+  const pais = iso && esPaisValido(iso) ? iso.toUpperCase() : null
+  recordarPais(pais)
+  const r = await llamar<{ ok?: boolean }>('/api/primera-vez/pais', { metodo: 'PUT', cuerpo: { pais_vive: pais } })
   return Boolean(r?.ok)
 }

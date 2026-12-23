@@ -16,6 +16,7 @@ import { EntradaCard } from './EntradaCard'
 import { AddReservationSheet, type ReservationTarget } from './AddReservationSheet'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { enTuRuta, cuandoDeLaReserva, diaEnCajas } from './EntradasYFreeTour'
+import { fechaDeReserva } from '../../../lib/enlaceDeReserva'
 import { ROTULO } from './TarjetasEntradas'
 import { Icono } from '../../ui/Icono'
 import { VolverExcursionARuta } from './VolverExcursionARuta'
@@ -196,6 +197,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
               key={excursion.id}
               eyebrow="Excursión"
               when={enTuRuta(route, day)}
+              fechaReserva={fechaDeReserva(day?.dayNumber)}
               name={excursion.title}
               delGrupo={Boolean(delGrupo)}
               claro={i > 0 /* (V100c) un solo dorado en la lista: la primera */}

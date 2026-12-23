@@ -2,7 +2,7 @@ import { botonChampan } from '../../../lib/marcaBoton'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { withCampaign } from '../../../lib/affiliateLinks'
 import { useAddFlowStore } from '../../../store/useAddFlowStore'
-import { useRouteStore } from '../../../store/useRouteStore'
+import { enlaceDelViaje } from '../../../lib/enlaceDeReserva'
 import { Icono } from '../../ui/Icono'
 import { ESTILO_ANADELA, LapizDeReserva } from './BotonesDeReserva'
 
@@ -23,8 +23,8 @@ function TicketIcon() {
 /** Abre la compra en otra pestaña con el aviso corto; nunca el nombre del proveedor. Lo usan RESERVAS y la pestaña «Entradas» de la ficha. */
 export function openTicketShop(href: string | null, message = 'Abriendo la tienda de entradas…') {
   useAddFlowStore.setState({ toast: { message, previous: null, id: Date.now() } })
-  // (Con el código de afiliado y el de campaña del viaje, como los enlaces que se pulsan: ver CampaignLinks.)
-  if (href) window.open(withCampaign(href, useRouteStore.getState().campaignCode), '_blank', 'noopener,noreferrer')
+  // (V117a) Con las fechas, desde dónde se reserva y el mercado, como los enlaces que se pulsan (ver lib/enlaceDeReserva).
+  if (href) window.open(withCampaign(enlaceDelViaje(href), null), '_blank', 'noopener,noreferrer')
 }
 
 /**
@@ -46,7 +46,10 @@ export function EntradaCard({
   notes = [],
   delGrupo = false,
   claro = false,
+  fechaReserva,
 }: {
+  /** (V117a) El día concreto de lo que se reserva (`fromDate` y `toDate` del enlace). Sin él, las fechas del viaje. */
+  fechaReserva?: string
   /** (V100c) [Reservar …] en claro: solo una tarjeta de la lista lleva el dorado. */
   claro?: boolean
   /** La etiqueta de arriba: «Entrada», «Free Tour» o «Excursión». */
@@ -77,6 +80,7 @@ export function EntradaCard({
   return (
     <div
       data-entrada-color={reserved ? 'verde' : delGrupo ? 'grupo' : 'falta'}
+      data-fecha-reserva={fechaReserva}
       className="relative flex min-h-[112px] w-full bg-white"
       style={{
         borderRadius: 18,

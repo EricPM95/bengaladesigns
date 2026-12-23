@@ -305,6 +305,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   return (
     <>
       <BloqueClaro bloque="entradas">
+        {/* (V117a) Lo que se reserva desde aquí va como «entradas» (el `cmp` del enlace). */}
+        <div data-cmp="entradas" className="contents">
         {/* (10S9 §1) La cabecera compartida de los tres bloques: icono, título, estado debajo («0 de 9 reservadas», «Listo») y flecha. */}
         <span data-cabecera-entradas className="block">
           <CabeceraBloque
@@ -376,6 +378,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
             {/* (V106a §5) Fuera el botón «Añadir otra reserva» del final del bloque: queda el general de abajo, que abre este mismo buscador. */}
           </>
         )}
+        </div>
       </BloqueClaro>
       {cadaUno && <HojaEntradasDeCadaUno reserva={cadaUno} tipo="entrada" año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined} onClose={() => setCadaUno(null)} />}
       {hojaDeDia}

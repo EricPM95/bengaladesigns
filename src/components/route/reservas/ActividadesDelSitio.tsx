@@ -21,6 +21,7 @@ function comoEntrada(a: ActividadCerca): StopEntrada {
       moneda: a.moneda ?? null,
       esGrupo: a.esGrupo,
       precioDinamico: a.precioDinamico,
+      minPasajeros: a.minPasajeros ?? null,
       valoracion: a.valoracion,
       opiniones: a.opiniones,
       fotos: { principal: a.foto ? { url: a.foto, grande: null, pie: null } : null, galeria: [] },

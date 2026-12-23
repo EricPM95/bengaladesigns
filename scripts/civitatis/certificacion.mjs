@@ -133,7 +133,7 @@ async function caso4() {
   let ok = true
   informe.detalles = {}
   for (const [nombre, id] of Object.entries(ACT)) {
-    const x = await llamar(4, 'GET', `/activities/${id}`, { consulta: { currency: MONEDA }, resumir: (a) => ({ id: a.id, title: a.title, score: a.score ?? null, reviews: a.reviews ?? null, minimumPaxPerBooking: a.minimumPaxPerBooking ?? null, minimumPaxPerActivity: a.minimumPaxPerActivity ?? null, maximumPaxPerActivity: a.maximumPaxPerActivity ?? null, isCategoryPaxGroup: a.isCategoryPaxGroup ?? null, hasDynamicPrice: a.hasDynamicPrice ?? null, minimumPrice: a.minimumPrice ?? null, originalPrice: a.originalPrice ?? null, currency: a.currency ?? null }) })
+    const x = await llamar(4, 'GET', `/activities/${id}`, { consulta: { currency: MONEDA }, resumir: (a) => ({ id: a.id, title: a.title, score: a.score ?? null, reviews: a.reviews ?? null, MinimumPaxPerBooking: a.MinimumPaxPerBooking ?? a.minimumPaxPerBooking ?? null, minimumPaxPerActivity: a.minimumPaxPerActivity ?? null, maximumPaxPerActivity: a.maximumPaxPerActivity ?? null, isCategoryPaxGroup: a.isCategoryPaxGroup ?? null, hasDynamicPrice: a.hasDynamicPrice ?? null, minimumPrice: a.minimumPrice ?? null, originalPrice: a.originalPrice ?? null, currency: a.currency ?? null }) })
     let a = x.datos
     let origen = 'GET /activities/{id}'
     if (!x.ok) {
@@ -144,7 +144,7 @@ async function caso4() {
       origen = a ? 'POST /search (la ficha da 404 en el sandbox)' : 'sin datos'
     }
     informe.detalles[id] = x.ok ? a : null
-    filas.push({ nombre, activityId: id, titulo: a?.title ?? null, isCategoryPaxGroup: a?.isCategoryPaxGroup ?? null, minimumPaxPerBooking: a?.minimumPaxPerBooking ?? 'no viene', minimumPaxPerActivity: a?.minimumPaxPerActivity ?? null, maximumPaxPerActivity: a?.maximumPaxPerActivity ?? null, hasDynamicPrice: a?.hasDynamicPrice ?? null, ok: x.ok, motivo: x.ok ? null : `ficha ${x.estado ?? x.motivo}; datos de ${origen}` })
+    filas.push({ nombre, activityId: id, titulo: a?.title ?? null, isCategoryPaxGroup: a?.isCategoryPaxGroup ?? null, MinimumPaxPerBooking: a?.MinimumPaxPerBooking ?? a?.minimumPaxPerBooking ?? 'no viene', minimumPaxPerActivity: a?.minimumPaxPerActivity ?? null, maximumPaxPerActivity: a?.maximumPaxPerActivity ?? null, hasDynamicPrice: a?.hasDynamicPrice ?? null, ok: x.ok, motivo: x.ok ? null : `ficha ${x.estado ?? x.motivo}; datos de ${origen}` })
   }
   ok = filas.every((f) => f.ok)
   informe.casos[4] = { filas, ok }
@@ -273,7 +273,7 @@ function escribirResultados() {
   md.push('El precio de 16.500 € de la actividad 84 es el que devuelve el listado del sandbox; en la app usamos el precio del calendario.')
 
   md.push('## Caso de uso 4 · Detalle de actividad y reglas de pasajeros')
-  md.push(tabla([['Actividad', (f) => f.nombre], ['activityId', (f) => f.activityId], ['isCategoryPaxGroup', (f) => f.isCategoryPaxGroup], ['minimumPaxPerBooking', (f) => f.minimumPaxPerBooking], ['minimumPaxPerActivity', (f) => f.minimumPaxPerActivity], ['maximumPaxPerActivity', (f) => f.maximumPaxPerActivity], ['hasDynamicPrice', (f) => f.hasDynamicPrice], ['Resultado', (f) => ok_(f.ok) + (f.motivo ? ` (${f.motivo})` : '')]], c[4].filas))
+  md.push(tabla([['Actividad', (f) => f.nombre], ['activityId', (f) => f.activityId], ['isCategoryPaxGroup', (f) => f.isCategoryPaxGroup], ['MinimumPaxPerBooking', (f) => f.MinimumPaxPerBooking], ['minimumPaxPerActivity', (f) => f.minimumPaxPerActivity], ['maximumPaxPerActivity', (f) => f.maximumPaxPerActivity], ['hasDynamicPrice', (f) => f.hasDynamicPrice], ['Resultado', (f) => ok_(f.ok) + (f.motivo ? ` (${f.motivo})` : '')]], c[4].filas))
   md.push(`Resultado del caso: **${ok_(c[4].ok)}**. Las cuatro fichas se piden con GET /activities/{id}.`)
 
   md.push('## Caso de uso 5 · Calendario: disponibilidad y precios por día y horario')

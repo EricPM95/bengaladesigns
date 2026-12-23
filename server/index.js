@@ -1,6 +1,7 @@
 import express from 'express'
 import { config } from 'dotenv'
 import { dinnerZones, servesDinner, servesLunch } from '../shared/routeEngine/dinnerZones.js'
+import { ORIGEN_PATTERN } from '../shared/affiliate/civitatis.js'
 import { TAG_INTEREST_MAP } from '../shared/routeEngine/experienceTags.js'
 import { availabilityLabel } from '../shared/routeEngine/availability.js'
 import { FREE_TOUR_HORAS } from '../shared/routeEngine/freeTourHoras.js'
@@ -1179,7 +1180,8 @@ app.post('/api/sales/ingest', async (req, res) => {
   }
   const { campaign, sale_id: saleId, product, date, time, people, locator, status } = req.body ?? {}
   // (V106e §10) Una venta desde un enlace sin viaje trae `cmp=jutrip` a secas: vale (se guarda para saber que viene de la app) aunque no se una a ningún viaje.
-  if (!(CAMPAIGN_PATTERN.test(String(campaign ?? '')) || campaign === 'jutrip') || !saleId || !product || !/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) {
+  // (V117a) Los enlaces llevan ya `cmp=jutrip_<desde dónde>` (ficha, días, reservas…): esas ventas también se guardan.
+  if (!(CAMPAIGN_PATTERN.test(String(campaign ?? '')) || campaign === 'jutrip' || ORIGEN_PATTERN.test(String(campaign ?? ''))) || !saleId || !product || !/^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ''))) {
     res.status(400).json({ error: 'Faltan datos de la venta (campaign, sale_id, product, date).' })
     return
   }

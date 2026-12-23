@@ -200,6 +200,10 @@ export function EntradaDeLaFicha({
   const condiciones = condicionesDeLaEntrada(c?.cancelacion, c?.reservarHasta)
   const hayBanderas = banderasDeIdiomas(c?.idiomas).banderas.length > 0
   const opiniones = c?.opiniones != null ? c.opiniones.toLocaleString('de-DE') : null
+  // (V117a) El mínimo de personas por reserva de la actividad (0 o 1 = sin mínimo que contar). La app avisa, no prohíbe.
+  const lineaDeMinimo = (c?.minPasajeros ?? 0) > 1 && (
+    <span data-minimo-personas style={{ font: "600 13px/1.35 'Geist'", color: '#8E6820' }}>Mínimo {c?.minPasajeros} personas por reserva</span>
+  )
   const etiquetaOficial = oficial && (
     <span data-etiqueta-oficial style={{ alignSelf: 'flex-start', height: 22, padding: '0 9px', borderRadius: 999, background: '#F3E6C8', display: 'inline-flex', alignItems: 'center', font: "600 11.5px 'Geist'", color: '#6E5018' }}>
       Web oficial
@@ -238,6 +242,7 @@ export function EntradaDeLaFicha({
             {etiquetaOficial}
             {lineaDeNota}
             {lineaDeIncluye}
+            {lineaDeMinimo}
             {(hayBanderas || c?.duracion || precio) && (
               <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                 <BanderasDeIdioma idiomas={c?.idiomas} />
@@ -273,6 +278,7 @@ export function EntradaDeLaFicha({
               <span data-entrada-nombre style={{ font: "400 24px/1.1 'Instrument Serif',serif", textWrap: 'balance' as never, color: '#1C2230' }}>{entrada.nombre}</span>
               {etiquetaOficial}
               {!fotoGrande && lineaDeNota}
+              {lineaDeMinimo}
               {(hayBanderas || c?.duracion || (!fotoGrande && precioGrande)) && (
                 <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
                   <BanderasDeIdioma idiomas={c?.idiomas} />
