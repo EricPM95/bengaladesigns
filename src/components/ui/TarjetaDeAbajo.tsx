@@ -65,6 +65,8 @@ export interface PropsTarjetaDeAbajo {
   lineaMs?: number
   /** Si le toca (`useTurnoDeTarjeta`): hasta entonces no se pinta. */
   toca: boolean
+  /** (V117c) Por delante de una pantalla completa (la EXP del sello). */
+  z?: number
   className?: string
   estilo?: CSSProperties
 }
@@ -72,7 +74,7 @@ export interface PropsTarjetaDeAbajo {
 /**
  * La tarjeta. Devuelve null mientras no le toca. Sus hijos solo se montan cuando le toca (así su reloj y su animación empiezan entonces).
  */
-export function TarjetaDeAbajo({ children, datos, etiqueta, alTocar, saliendo = false, lineaMs, toca, className = '', estilo }: PropsTarjetaDeAbajo): ReactNode {
+export function TarjetaDeAbajo({ children, datos, etiqueta, alTocar, saliendo = false, lineaMs, toca, className = '', estilo, z = Z_TARJETA }: PropsTarjetaDeAbajo): ReactNode {
   const caja = useCajaDeTarjeta()
   if (!toca) return null
   const Raiz = alTocar ? 'button' : 'div'
@@ -83,7 +85,7 @@ export function TarjetaDeAbajo({ children, datos, etiqueta, alTocar, saliendo = 
       data-tarjeta-de-abajo="1"
       {...datos}
       className={`${className}`}
-      style={{ ...caja, zIndex: Z_TARJETA, boxSizing: 'border-box', pointerEvents: 'none', animation: saliendo ? 'tarjetaSale .26s ease-in both' : 'tarjetaEntra .38s cubic-bezier(.2,.8,.2,1) both' }}
+      style={{ ...caja, zIndex: z, boxSizing: 'border-box', pointerEvents: 'none', animation: saliendo ? 'tarjetaSale .26s ease-in both' : 'tarjetaEntra .38s cubic-bezier(.2,.8,.2,1) both' }}
     >
       <style>{'@keyframes tarjetaEntra{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}@keyframes tarjetaSale{from{opacity:1;transform:none}to{opacity:0;transform:translateY(34px)}}@media (prefers-reduced-motion: reduce){[data-tarjeta-de-abajo]{animation-duration:.01ms!important}}'}</style>
       <Raiz

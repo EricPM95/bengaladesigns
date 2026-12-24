@@ -124,7 +124,7 @@ function Resumen() {
       <div data-reclamar="resumen" className="relative flex max-h-[88vh] flex-col gap-3 overflow-y-auto rounded-t-[32px] px-[18px] pb-[26px] pt-5 text-[#FFFDF8]" style={{ background: 'radial-gradient(120% 80% at 50% 0%,#3A3550 0%,#1C2230 65%)' }}>
         <Cruz onCerrar={cerrarResumen} oscura />
         <span data-reclamar="titulo" data-titulo-de-hoja="1" className="pr-10" style={tituloDeHoja(30)}>{s.sinPase && s.sitios.length === 0 ? 'Tus fotos están guardadas' : fraseDelResumen(s.pedazos, s.emblemas)}</span>
-        {s.sinPase && <span style={{ font: "400 13.5px/1.45 'Geist'", color: 'rgba(255,253,248,.8)' }}>Sin el pase no se gana nada con las fotos; van a tus recuerdos.</span>}
+        {s.sinPase && <span style={{ font: "400 13.5px/1.45 'Geist'", color: 'rgba(255,253,248,.8)' }}>Sin el pase no hay gemas ni medallas: tus fotos cuentan para tu sello y van a tus recuerdos.</span>}
         {s.sitios.length > 0 && (
           <div data-reclamar="sitios" className="flex flex-col gap-2">
             {s.sitios.map((x) => (

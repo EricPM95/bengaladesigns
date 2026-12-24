@@ -26,6 +26,9 @@ const CARPETAS = ['src', 'server', 'shared', 'api', 'data/logros', 'data/pase']
    Cada entrada: { archivo: regex del camino, frase: regex del texto (opcional: sin ella vale todo el archivo), porque }.
    Si algo nuevo del pasaporte dice «sello», se añade aquí CON su porqué; si es una medalla, se cambia el texto. */
 const BLANCA = [
+  { archivo: /^src\/components\/logros\/sello\//, porque: '(V117c) el sello del PASAPORTE: la pantalla «Nuevo sello en tu pasaporte», el módulo de la animación y su dibujo' },
+  { archivo: /^src\/components\/logros\/reclamar\/Reclamar\.tsx$/, frase: /para tu sello/, porque: '(V117c) sin pase, las fotos cuentan para el sello del pasaporte' },
+  { archivo: /^src\/components\/logros\/momentos\/MomentosHost\.tsx$/, frase: /tocaSello/, porque: 'es código, no un texto' },
   // Pantallas del pasaporte: todo lo que dicen es del sello estampado de un viaje.
   { archivo: /^src\/components\/logros\/pantallas\/PasaporteScreen\.tsx$/, porque: 'la hoja del pasaporte: «Tu sello de Roma aún no está», «te deja su sello», «3 SELLOS»…' },
   { archivo: /^src\/components\/logros\/pantallas\/mundo\//, porque: 'el globo y el sello del pasaporte («Sello de Lanzarote, por conseguir»)' },

@@ -119,11 +119,11 @@ try {
   await b.captura(`${CAPTURAS}/pasaporte.jpg`)
 
   // 2b. [Estampar mi sello] de un viaje terminado SIN sello: no se queda mudo; dice qué hace falta y ofrece reclamar con fotos. No crea ningún viaje.
-  await ev("window.__demoMundo = { viajesSinSello: [{ trip_id: 'lz-alicia', destino: 'roma', ciudad: 'Lanzarote', inicio: '2026-11-09', fin: '2026-11-13', vistas: 2, minimas: 3, hasta: '2026-12-13', plazo_abierto: true }] }; import('/src/lib/logrosEnCache.ts').then((c) => c.olvidarCacheDeLogros()); true")
+  await ev("window.__demoMundo = { viajesSinSello: [{ trip_id: 'lz-alicia', destino: 'lanzarote', ciudad: 'Lanzarote', inicio: '2026-11-09', fin: '2026-11-13', vistas: 2, minimas: 3, hasta: '2026-12-13', plazo_abierto: true }] }; import('/src/lib/logrosEnCache.ts').then((c) => c.olvidarCacheDeLogros()); true")
   await abrirPasaporte('sello:lz-alicia')
   for (let i = 0; i < 40 && !(await ev("Boolean(document.querySelector('[data-hoja-sin-sello]'))")); i++) await b.esp(300)
   const hs = await ev("document.querySelector('[data-hoja-sin-sello]')?.innerText.split(String.fromCharCode(10)).join(' | ') ?? null")
-  debe(hs && /Tu sello de Lanzarote aún no está/.test(hs) && /al menos 3 sitios vistos/.test(hs) && /Te falta 1 sitio para tu sello/.test(hs) && /llevas 2/.test(hs) && /13 de diciembre/.test(hs) && /Reclamar con tus fotos/.test(hs), 'sello', `el pasaporte dice por qué el sello aún no está («${hs}»)`)
+  debe(hs && /Te falta poco para tu sello de Lanzarote/.test(hs) && /Sube 3 fotos/.test(hs) && /2 de 3/.test(hs) && /Subir mis fotos/.test(hs), 'sello', `el pasaporte dice por qué el sello aún no está («${hs}»)`)
   await b.captura(`${CAPTURAS}/sello_aun_no.jpg`)
   const despues1 = await viajes()
   debe(despues1.n === antes.n && despues1.activo === antes.activo, 'sin crear', `[Estampar mi sello] no crea ningún viaje (${antes.n} → ${despues1.n})`)

@@ -6,14 +6,15 @@
  *   · mientras está abierta la hoja del Visto o un «Compartir» (los abre la persona, encima de lo que mira), no sale nada.
  * Pura: sin React ni almacenes, para poder probarla (`pruebaV3`). Los anfitriones (`MomentosHost`, `ExpHost`) piden y sueltan; el almacén que la guarda es `useMomentosUI`.
  */
-export type PantallaDeMomentos = 'ronda' | 'exclusivos' | 'resumenDia' | 'vueltaViaje' | 'exp' | 'primerDia' | 'destinoNuevo' | 'resumenViaje' | 'logrosViajero' | 'recompensas' | 'hojaLogros'
+export type PantallaDeMomentos = 'sello' | 'guardados' | 'ronda' | 'exclusivos' | 'resumenDia' | 'vueltaViaje' | 'exp' | 'primerDia' | 'destinoNuevo' | 'resumenViaje' | 'logrosViajero' | 'recompensas' | 'hojaLogros' | 'nivelResumen' | 'nivelVuelta' | 'nivelColeccion' | 'expViaje' | 'libro'
 
 /**
  * (V113k) Los exclusivos salen todos seguidos justo ANTES del resumen del día y del resumen del viaje, nunca en la parada. El orden en que salen los que esperan: primero las sorpresas de lo que se acaba de ganar (dentro de la ronda, lo del sitio —el pedazo, el emblema— y después lo general —la colección completa, el
  * sello, el reto—. (V111f §4, cambia la V93c §4) Al cerrar el viaje: el resumen del viaje → la pantalla grande de «La vuelta al mundo» (los km) → «¡Tu colección crece!», seguidas. Lo de dentro de la ronda lo ordena `plan.ts` con `ajustes.json › orden_momentos`), luego el resumen del día, la EXP (con la subida de nivel y el cambio de rango, que van pegadas) y lo demás.
  */
+// (V117b §2e) Si una pantalla de la secuencia sube de nivel, la de subir de nivel va justo detrás de ella (`nivel…`); la EXP sumada, al final (`expViaje`); la ventana del libro, aparte y detrás de todo (`libro`, 24 h después).
 // (V113m) Sin pase, la ÚLTIMA al cerrar el viaje es «Hasta N recompensas te esperan» (`recompensas`), después de «¡Tu colección crece!».
-export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['ronda', 'exclusivos', 'resumenDia', 'exp', 'primerDia', 'resumenViaje', 'vueltaViaje', 'logrosViajero', 'recompensas', 'hojaLogros', 'destinoNuevo']
+export const ORDEN_DE_LA_FILA: readonly PantallaDeMomentos[] = ['ronda', 'exclusivos', 'guardados', 'resumenDia', 'exp', 'primerDia', 'resumenViaje', 'nivelResumen', 'sello', 'vueltaViaje', 'nivelVuelta', 'logrosViajero', 'nivelColeccion', 'recompensas', 'expViaje', 'libro', 'hojaLogros', 'destinoNuevo']
 
 export interface Fila {
   /** Lo que está en pantalla ahora (null = nada). */

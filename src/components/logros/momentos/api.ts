@@ -7,6 +7,10 @@ import { guardarEnCache, leerEnCache } from '../../../lib/logrosEnCache'
 /** Lo que el servidor cuenta del destino (GET /api/logros/estado): sellos, colecciones (con sus sitios vistos), secretos, lo pendiente y el puntito. */
 export interface EstadoLogros {
   ok: boolean
+  /** (V113m) Lo que aún se puede ganar de su ruta. */
+  /** (V117c §3) Logros de viajero guardados sin pase (30 días). */
+  guardados?: number
+  esperan?: { gemas: number; emblemas: number; colecciones: number; dorados: number; maravillas: number; patrimonios: number; total: number }
   destino: string
   ciudad: string
   sellos: { id: string; nombre: string; grado: string | null; nombre_grado: string | null; linea: string | null; n: number; total: number; siguiente: { grado: string; faltan: number; nombre: string } | null; alcanzados: string[]; grados_total?: number }[]

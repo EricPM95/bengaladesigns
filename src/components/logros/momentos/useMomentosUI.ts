@@ -12,6 +12,12 @@ export type QueCompartir = { tipo: 'logro'; momento: Momento } | { tipo: 'viaje'
   /** (V90, Design «Compartir Imagenes» S1) La imagen de «La vuelta al mundo»: los datos reales de la pantalla (km, meta, recorridos). */
   | { tipo: 'vuelta'; datos: Omit<import('./imagen').DatosDeLaImagenDeVuelta, 'tierra'> }
 
+export type PantallaConNivel = 'resumen' | 'vuelta' | 'coleccion'
+export interface TramoDeExp {
+  antes: ExpDeRespuesta['antes']
+  despues: ExpDeRespuesta['despues']
+}
+
 interface MomentosUI {
   /** La ronda de sorpresas que se está enseñando (null = ninguna). */
   ronda: Momento[] | null
@@ -22,6 +28,24 @@ interface MomentosUI {
   /** (V59) De qué día es el resumen que se enseña (null = el de hoy) y si sale a la mañana siguiente («Tu día de ayer en Roma»). */
   resumenDe: { iso: string; manana: boolean } | null
   resumenViaje: boolean
+  /** (V117b §2) El resumen forma parte de la secuencia del final del viaje (su botón es [Seguir]). null = abierto a mano. */
+  secuencia: { viaje: string } | null
+  /** (V117b §2e) La EXP que da cada pantalla de la secuencia (para subir de nivel justo después de la suya) y la sumada, que sale al final. */
+  nivelesViaje: Partial<Record<PantallaConNivel, TramoDeExp>>
+  expViaje: ExpDeRespuesta | null
+  cerrarNivel: (k: PantallaConNivel) => void
+  /** (V117b §2b) La ventana del libro (24 h después del resumen): el id del viaje; null = no sale. */
+  libro: { viaje: string } | null
+  /** (V117c §2) «Nuevo sello en tu pasaporte», después del resumen (el id del viaje); null = no sale. */
+  sello: string | null
+  abrirSello: (viaje: string) => void
+  cerrarSello: () => void
+  /** (V117c §3) Lo guardado sin pase que sale al comprarlo; null = nada. */
+  guardados: Momento[] | null
+  abrirGuardados: (momentos: Momento[]) => void
+  cerrarGuardados: () => void
+  abrirLibro: (viaje: string) => void
+  cerrarLibro: () => void
   /** (V110a) «Tus logros de viajero», al final del viaje y DESPUÉS del resumen: los logros de viajero que se apartaron durante el viaje (`lib/logrosDeViajero.ts`). null = no sale; {viaje} = el id del viaje (el del móvil). */
   logrosDeViajero: { viaje: string } | null
   abrirLogrosDeViajero: (viaje: string) => void
@@ -79,6 +103,19 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   resumenDia: false,
   resumenDe: null,
   resumenViaje: false,
+  secuencia: null,
+  nivelesViaje: {},
+  expViaje: null,
+  cerrarNivel: (k) => set((e) => ({ nivelesViaje: { ...e.nivelesViaje, [k]: undefined } })),
+  libro: null,
+  sello: null,
+  abrirSello: (viaje) => set({ sello: viaje }),
+  cerrarSello: () => set({ sello: null }),
+  guardados: null,
+  abrirGuardados: (momentos) => set({ guardados: momentos }),
+  cerrarGuardados: () => set({ guardados: null }),
+  abrirLibro: (viaje) => set((e) => (e.libro ? e : { libro: { viaje } })),
+  cerrarLibro: () => set({ libro: null }),
   logrosDeViajero: null,
   recompensas: null,
   abrirRecompensas: (viaje) => set((e) => (e.recompensas ? e : { recompensas: { viaje } })),
@@ -116,10 +153,11 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   abrirResumenViaje: (de) =>
     set((e) => {
       if (!de) return { resumenViaje: true, resumenViajeDe: null }
+      // (V117b) Abierto a mano («Mis viajes»): no es la secuencia.
       const desplazada = e.fila.mostrando && e.fila.mostrando !== 'resumenViaje' ? [e.fila.mostrando] : []
-      return { resumenViaje: true, resumenViajeDe: de, fila: { mostrando: 'resumenViaje', esperan: [...e.fila.esperan.filter((k) => k !== 'resumenViaje' && k !== e.fila.mostrando), ...desplazada] } }
+      return { resumenViaje: true, resumenViajeDe: de, secuencia: null, fila: { mostrando: 'resumenViaje', esperan: [...e.fila.esperan.filter((k) => k !== 'resumenViaje' && k !== e.fila.mostrando), ...desplazada] } }
     }),
-  cerrarResumenViaje: () => set({ resumenViaje: false, resumenViajeDe: null }),
+  cerrarResumenViaje: () => set({ resumenViaje: false, resumenViajeDe: null, secuencia: null }),
   abrirHojaLogros: () => set({ hojaLogros: true }),
   cerrarHojaLogros: () => set({ hojaLogros: false }),
   abrirCompartir: (q) => set({ compartir: q }),
@@ -131,12 +169,13 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
       const delPerfil = todo || e.resumenViajeDe?.route.id === rutaId || e.resumenViajeDe?.tripId === rutaId
       let fila = e.fila
       const quitar: PantallaDeMomentos[] = ['primerDia', 'ronda', 'exclusivos', 'resumenDia', 'exp', 'destinoNuevo', 'hojaLogros']
-      if (deEste) quitar.push('logrosViajero', 'vueltaViaje', 'recompensas')
+      if (deEste) quitar.push('logrosViajero', 'vueltaViaje', 'recompensas', 'nivelResumen', 'nivelVuelta', 'nivelColeccion', 'expViaje', 'libro', 'sello', 'guardados')
       if (delPerfil || todo) quitar.push('resumenViaje')
       // Lo que se está enseñando AHORA lo cierra su propia pantalla; aquí solo se quita lo que esperaba su turno y lo apuntado para salir.
       fila = { mostrando: fila.mostrando && quitar.includes(fila.mostrando) && fila.mostrando !== 'exp' ? null : fila.mostrando, esperan: fila.esperan.filter((k) => !quitar.includes(k)) }
       return {
         primerDia: false,
+        ...(deEste ? { secuencia: null, nivelesViaje: {}, expViaje: null, libro: null, sello: null, guardados: null } : {}),
         exclusivosPide: e.fila.mostrando === 'exclusivos' ? e.exclusivosPide : null,
         exclusivosAhora: e.fila.mostrando === 'exclusivos' ? e.exclusivosAhora : null,
         ronda: e.fila.mostrando === 'ronda' ? e.ronda : null,

@@ -63,7 +63,7 @@ const nombresVisitados = (items) => new Set([...items.values()].filter((it) => i
  * Las páginas del pasaporte, una por país, en este orden: los visitados con la app (por fecha de entrada), los de antes de la app, y los «Por conseguir».
  * Cada sello de viaje es de un viaje ACABADO (el sello se estampa al acabar). Un destino del país que aún no se ha hecho sale como sello vacío («Por conseguir»).
  */
-export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes, acabados, excursiones = [] }) {
+export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes, acabados, excursiones = [], sellados = null }) {
   const iso = new Map(catalogo.map((p) => [p.n, p]))
   const cuentan = hechosQueCuentan(hechos ?? [], viajes ?? {}, datos)
   const entradas = new Set()
@@ -83,6 +83,16 @@ export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, vi
       const viaje = viajes[tripId]
       const destino = datos.destinos[viaje.destino]
       sellos.push({ trip_id: tripId, destino: viaje.destino, ciudad: v.pais === destino.pais_defecto ? destino.ciudad : v.pais, fecha: a.inicio ?? a.fin, vacio: false })
+    }
+    // (V117c §2) UN sello por destino, para siempre: el estampado; si aún no lo está, el primer viaje que lo cumple, «por estampar». Sin `sellados` (quien no lo sabe), como antes: uno por viaje.
+    if (sellados) {
+      const uno = new Map()
+      for (const s of sellos) if (!uno.has(s.destino)) uno.set(s.destino, { ...s, por_estampar: true })
+      for (const x of sellados.values()) {
+        const d = datos.destinos[x.destino]
+        if (d && v.destinos.some((q) => q.destino === x.destino)) uno.set(x.destino, { trip_id: x.trip_id, destino: x.destino, ciudad: v.pais === d.pais_defecto ? d.ciudad : v.pais, fecha: x.fecha, vacio: false })
+      }
+      sellos.splice(0, sellos.length, ...uno.values())
     }
     const hechos_ = new Set(sellos.map((s) => s.destino))
     const vacios = v.destinos.filter((d) => !hechos_.has(d.destino) && datos.destinos[d.destino]?.pais_defecto === v.pais).map((d) => ({ trip_id: null, destino: d.destino, ciudad: d.ciudad, fecha: null, vacio: true, nuevo: Boolean(d.nuevo) }))
@@ -114,8 +124,8 @@ export function paginasDelPasaporte({ datos, base, previos, catalogo, hechos, vi
  * `paises_iso`: los países visitados (para centrar y pintar el mapa); `sellos_recientes`: los dos últimos sellos de viaje, para que asomen en la tarjeta.
  */
 export function resumenDePasaporte({ base, paginas }) {
-  const sellos = paginas.reduce((n, p) => n + p.sellos.filter((s) => !s.vacio).length + (p.estado === 'recuerdo' ? 1 : 0), 0)
-  const reales = paginas.flatMap((p) => p.sellos.filter((s) => !s.vacio && s.fecha).map((s) => ({ ciudad: s.ciudad, fecha: s.fecha, destino: s.destino })))
+  const sellos = paginas.reduce((n, p) => n + p.sellos.filter((s) => !s.vacio && !s.por_estampar).length + (p.estado === 'recuerdo' ? 1 : 0), 0)
+  const reales = paginas.flatMap((p) => p.sellos.filter((s) => !s.vacio && !s.por_estampar && s.fecha).map((s) => ({ ciudad: s.ciudad, fecha: s.fecha, destino: s.destino })))
   reales.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
   return {
     ...base.numeros,
@@ -186,10 +196,12 @@ export function registrar(app, ctx) {
       const c = await servicio.cargar(u.id)
       const base = await servicio.pasaporteDe(u.id, c)
       const previos = c.perfil?.previos ?? { paises: [], dias: 0 }
-      const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
-      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })
+      // (V117c) El pasaporte es gratis: cuenta también lo marcado sin pase.
+      const hechos = [...c.hechos, ...(c.sinPase ?? [])]
+      const acabados = viajesAcabados({ datos, hechos, viajes: c.viajes, ahora: ahora() })
+      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes: c.viajes, acabados, excursiones: c.excursiones, sellados: c.sellados })
       const { paises_iso: _i, sellos_recientes: _s, ...numeros } = resumenDePasaporte({ base, paginas })
-      return res.json({ ok: true, ...base, numeros, paginas, viajes_sin_sello: viajesSinSello({ datos, hechos: c.hechos, viajes: c.viajes, acabados, ahora: ahora() }), viajes_por_hacer: viajesPorHacer({ datos, viajes: c.viajes, ahora: ahora() }) })
+      return res.json({ ok: true, ...base, numeros, paginas, viajes_sin_sello: viajesSinSello({ datos, hechos, viajes: c.viajes, acabados, ahora: ahora() }), viajes_por_hacer: viajesPorHacer({ datos, viajes: c.viajes, ahora: ahora() }) })
     }),
   )
 }

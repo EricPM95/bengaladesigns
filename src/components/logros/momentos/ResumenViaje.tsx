@@ -28,8 +28,10 @@ import { datosDePrueba, estadoGuardado, motivoDelEstado, olvidarPeticionDelEstad
 import { anotarResumenVisto } from '../../../lib/resumenVisto'
 import './momentos.css'
 import { useMomentosUI } from './useMomentosUI'
+import { usePasePintable } from '../../../lib/pago'
+import { BloqueMapa } from '../../viaje/BloqueMapa'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { selloYaEstampado } from '../../../lib/selloEstampado'
 import { cifraQueSube, claveResumenViaje, dentroDelEstudio, marcarVisto, movimientoReducido, sonarResumenUnaVez, useProgresoDeCifras, yaSeVio } from './cifrasQueSuben'
 import { useGanados, useHojasDeLogros } from '../pantallas/todos/api'
 import { HojasDeLogros } from '../pantallas/todos/HojasDeLogros'
@@ -191,11 +193,12 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V110c) Nunca «tu destino»: sin el nombre del servidor, el de la propia ruta del viaje.
   const ciudad = estado?.ciudad || String(route?.destination ?? '').split(',')[0].trim() || (estado?.destino ? estado.destino.charAt(0).toUpperCase() + estado.destino.slice(1) : '')
   const cerrar = () => useMomentosUI.getState().cerrarResumenViaje()
-  // (V14) Estampar solo UNA vez: con el sello ya estampado, el pasaporte se abre en su página sin estampar.
-  const yaEstampado = selloYaEstampado(tripId)
+  // (V117b §2) En la secuencia del final del viaje: [Seguir].
+  const enSecuencia = useMomentosUI((x) => x.secuencia !== null) && !ejemplo && !deOtroViaje
+  const sinPase = usePasePintable() === 'sin' && !ejemplo && !deOtroViaje
   const verPasaporte = () => {
     cerrar()
-    useLogrosPantallas.getState().abrir({ t: 'pasaporte', pagina: `${yaEstampado ? 'ver-sello' : 'sello'}:${tripId}` })
+    useLogrosPantallas.getState().abrir({ t: 'pasaporte', pagina: `ver-sello:${tripId}` })
   }
 
   // Lo ganado EN ESTE VIAJE, ya ordenado en secciones (puro: `datosDelResumenViaje`).
@@ -230,7 +233,8 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V86d) Nunca la misma foto dos veces en la tira (la misma foto guardada dos veces, o con dos direcciones firmadas distintas).
   const miniaturas = fotosSinRepetir(listaDeFotos).filter((f) => urlParaMostrar(f)).slice(0, 4)
   const medalla = d?.medalla ?? null
-  const sinNada = !ejemplo && viajeSinNadaGanado(d)
+  // (V117b) Sin pase, el resumen SIN lo ganado es el de siempre «Resumen de tu viaje a …» (VL7c): su título y su aspecto no cambian.
+  const sinNada = !ejemplo && Boolean(d) && (sinPase || viajeSinNadaGanado(d))
   const esperando = (!estado || !d) && fase !== 'fallo'
   const esperaLarga = useEsperaLarga(esperando)
   const fotoDelDestino = useFotoDeDestino(estado?.destino ?? '', ciudad)
@@ -375,9 +379,17 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           filas={filas}
           extra={extra}
           secretos={d.secretos && secretos ? d.secretos : null}
+          trasLasFotos={
+            !ejemplo && route ? (
+              <div style={{ flex: 'none', borderRadius: 22, padding: '12px 14px', ...ESTILO_TARJETA }}>
+                <BloqueMapa route={route} siempre encima />
+              </div>
+            ) : null
+          }
+          seguir={enSecuencia ? { texto: 'Seguir', alTocar: cerrar, datos: { 'data-resumen-seguir': '' } } : null}
           compartir={{ texto: 'Compartir mi viaje', alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' }), datos: { 'data-resumen-compartir': '' } }}
           vacio={sinNada ? { foto: fotoDelDestino, ciudad, medalla: medalla?.id ?? estado.sellos[0]?.id ?? estado.destino, grado: (medalla?.grado ?? null) as GradoDeSello | null, cifras: (hayCifras ? cifras : []).map((c) => ({ n: String(cifraQueSube(Number(c.n), progreso)), l: c.l })), sorpresas: hayPlazo && lista.length > 0 ? { titulo: `${lista.length === 1 ? 'Te queda 1 sorpresa' : `Te quedan ${lista.length} sorpresas`} por reclamar`, detalle: hastaCuando ?? null, alTocar: () => setHojaSorpresas(true) } : null } : null}
-          granate={tripId ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': yaEstampado ? 'ver' : 'estampar' } } : null}
+          granate={tripId && !enSecuencia ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': 'ver' } } : null}
           // (V86d) Fuera «Ver todos mis logros» del pie del viaje (abría «Tus logros en…» y ya no hace falta): el pie queda con [Compartir mi viaje] y [Ver mi pasaporte].
           enlaces={[]}
           alCerrar={cerrar}

@@ -6,6 +6,8 @@
   "coleccion_por_pedazo": 10,
   "emblema": 25,
   "maravilla": 150,
+  "km_del_viaje": { "exp": 25, "cada_km": 1000, "minimo": 25 },
+  "sello_pasaporte": 75,
   "pais": 50,
   "destino_nuevo": 75,
   "continente": 150,

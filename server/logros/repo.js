@@ -179,9 +179,17 @@ export function repoSupabase(admin, { destinosConPionero = [] } = {}) {
       return /^[A-Z]{2}$/.test(String(r.data?.pais_vive ?? '')) ? r.data.pais_vive : null
     },
     async cuentaDe(userId) {
-      const viajero = ok(await admin.from('travelers').select('alta_cuenta').eq('id', userId).maybeSingle(), 'cuentaDe')
+      // (V117c) Con los sellos estampados (0081; unos 100 bytes por destino). Sin la columna, como antes.
+      const conSellos = await admin.from('travelers').select('alta_cuenta, sellos_estampados').eq('id', userId).maybeSingle()
+      const viajero = conSellos.error ? ok(await admin.from('travelers').select('alta_cuenta').eq('id', userId).maybeSingle(), 'cuentaDe') : conSellos.data
       const conf = ok(await admin.from('app_config').select('value').eq('key', 'salida_app').maybeSingle(), 'cuentaDe(salida)')
-      return { alta_cuenta: viajero?.alta_cuenta ?? null, salida: conf?.value ? String(conf.value).slice(0, 10) : null }
+      return { alta_cuenta: viajero?.alta_cuenta ?? null, sellos_estampados: viajero?.sellos_estampados ?? null, salida: conf?.value ? String(conf.value).slice(0, 10) : null }
+    },
+    /** (V117c) Apunta un sello estampado. Cuándo: una vez por destino en la vida. Baja: 1 fila de 1 columna (~300 bytes). Sin la columna, avisa y sigue. */
+    async guardarSello(userId, tripId, entrada) {
+      const r = await admin.from('travelers').select('sellos_estampados').eq('id', userId).maybeSingle()
+      if (r.error) return console.warn('[logros] sello sin guardar:', r.error.message)
+      ok(await admin.from('travelers').update({ sellos_estampados: { ...(r.data?.sellos_estampados ?? {}), [tripId]: entrada } }).eq('id', userId), 'guardarSello')
     },
     async ordenPionero(userId) {
       const salida = {}

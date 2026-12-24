@@ -1,3 +1,7 @@
+import { pagoActivo } from '../../../lib/pago'
+import { enviarFotoDeGaleria } from '../../../lib/logros'
+import { faseDeReclamo, reclamarConFotos } from '../../../lib/reclamar'
+import { todayIso } from '../../../lib/dateRange'
 import type { Route } from '../../../lib/types'
 import { useRef, useState } from 'react'
 import { limiteDeFotos, subirFoto, type FotoViaje } from '../../../lib/fotosViaje'
@@ -67,15 +71,24 @@ export function BotonFoto({
     setError(null)
     const hechas: FotoViaje[] = []
     let fallo: string | null = null
+    const validas: File[] = []
     for (const file of archivos) {
       const abierta = useRouteStore.getState().route
       const { foto, error: motivo } = await subirFoto({ tripId, dayId, dayNumber, stopName, file, solaASuSitio: stopName ? null : (ruta ?? (abierta?.id === tripId ? abierta : null)) })
-      if (foto) hechas.push(foto)
-      else fallo = motivo
+      if (foto) {
+        hechas.push(foto)
+        validas.push(file)
+      } else fallo = motivo
     }
     setSubiendo(false)
     setError(fallo)
     if (hechas.length > 0) onSubida?.(hechas)
+    // (V117b §1b) Con el viaje terminado (y dentro de los 30 días, con pase), las fotos de la galería también reclaman su recompensa (desde «Subir mis fotos» y desde el álbum).
+    // Solo del viaje abierto. La foto ya está en el álbum: no se duplica.
+    const viajeAbierto = useRouteStore.getState()
+    if (validas.length > 0 && viajeAbierto.route?.id === tripId && pagoActivo() && faseDeReclamo(viajeAbierto.route, viajeAbierto.dev_simulated_today_iso ?? todayIso()) === 'despues') void reclamarConFotos(tripId, validas)
+    // (V117c §1) Sin pase, la foto de la galería cuenta igual para el sello del pasaporte: se manda el hecho (~300 bytes por foto), sin pantallas.
+    else if (validas.length > 0 && !pagoActivo()) for (const archivo of validas) void enviarFotoDeGaleria({ tripId, nombre: '', archivo, libre: true })
   }
 
   return (

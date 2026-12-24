@@ -153,8 +153,10 @@ export function registrar(app, ctx) {
       const json = construirPerfil({ datos, items: servicio.aItems(c.logros), exp, guardada: perfil.vitrina, previos, ahora: ahora(), catalogo })
       // (10P, 1.8) El pasaporte sale de UN solo sitio —el mismo que `/api/logros/pasaporte2`—: países, ciudades, días viajando, sellos y el mapa de lo visitado, nunca el viaje planeado.
       const base = await servicio.pasaporteDe(u.id, c)
-      const acabados = viajesAcabados({ datos, hechos: c.hechos, viajes: c.viajes, ahora: ahora() })
-      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos: c.hechos, viajes: c.viajes, acabados, excursiones: c.excursiones })
+      // (V117c) El pasaporte es gratis: cuenta también lo marcado sin pase.
+      const hechos = [...c.hechos, ...(c.sinPase ?? [])]
+      const acabados = viajesAcabados({ datos, hechos, viajes: c.viajes, ahora: ahora() })
+      const paginas = paginasDelPasaporte({ datos, base, previos, catalogo, hechos, viajes: c.viajes, acabados, excursiones: c.excursiones, sellados: c.sellados })
       json.pasaporte = resumenDePasaporte({ base, paginas })
       // (10P, 1.6) El billete del sorteo.
       json.sorteo = await servicio.sorteoDeCuenta(u.id, c)

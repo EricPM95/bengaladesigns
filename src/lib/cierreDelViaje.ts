@@ -6,6 +6,7 @@ import { useRouteStore } from '../store/useRouteStore'
 import { useSyncStore } from '../store/useSyncStore'
 import { viajesDelPerfil } from './viajesPerfil'
 import { todayIso } from './dateRange'
+import { estadoDelPaseParaPintar } from './pago'
 import { kmAlCerrar } from './vueltaDelViaje'
 import { claveCerrado, claveSalio, hay, poner, resumenYaSalio, viajeCerrado } from './marcasDeCierre'
 import { claveColeccionVista } from './coleccionCrece'
@@ -44,7 +45,9 @@ export async function avisarViajeAcabado(tripId: string, cerrado: boolean): Prom
     if (!r?.ok) return
     poner(claveAvisado(tripId))
     // (V93c §4) Todo lo ganado se queda, también la meta de «La vuelta al mundo»: sale como logro de viajero, después de la pantalla de los km.
-    useLogrosStore.getState().recibir(r)
+    // (V117b §2e) Su EXP no sale antes que el resumen: se guarda para las subidas de nivel (tras su pantalla) y para la sumada del final.
+    useLogrosStore.getState().recibir({ ...r, exp: undefined })
+    if (r.exp && r.exp.ganada > 0) useMomentosUI.setState({ expViaje: r.exp, nivelesViaje: (r as { secuencia?: ReturnType<typeof useMomentosUI.getState>['nivelesViaje'] }).secuencia ?? {} })
   })
   await Promise.race([pedida, new Promise<void>((f) => window.setTimeout(f, ESPERA_MAXIMA_MS))])
 }
@@ -111,8 +114,12 @@ function abrirElResumenConLoGanado(tripId?: string): void {
   // (V113k) Los exclusivos que aún no salieron (por ejemplo, si no se usó HOY en todo el viaje) salen ANTES del resumen del viaje (la fila los pone delante), solo con pase.
   if (tripId) alCerrarElViaje(tripId)
   ui.abrirResumenViaje()
+  if (tripId) useMomentosUI.setState({ secuencia: { viaje: tripId } })
+  // (V117c §2) Después del resumen, «Nuevo sello en tu pasaporte» (con pase y sin él; la pantalla misma se quita si no toca).
+  if (tripId && logrosActivos()) ui.abrirSello(tripId)
   // (V110a, V110d) «¡Tu colección crece!»: lo que avanza en los logros de viajero con este viaje (y la vuelta al mundo) sale en SU pantalla, DESPUÉS del resumen (la fila la pone detrás), UNA vez por viaje. Si no hay nada que enseñar, se cierra sola.
-  if (tripId && logrosActivos() && !hay(claveColeccionVista(tripId))) ui.abrirLogrosDeViajero(tripId)
+  // (V117b §2d) Sin pase no hay «¡Tu colección crece!» (sus logros son del pase).
+  if (tripId && logrosActivos() && !hay(claveColeccionVista(tripId)) && estadoDelPaseParaPintar() !== 'sin') ui.abrirLogrosDeViajero(tripId)
   // (V113m) Y la ÚLTIMA de todas, solo sin pase: «Hasta N recompensas te esperan» (la pantalla misma decide si hay pase y si queda algo por ganar en su ruta; una vez por viaje).
   if (tripId && logrosActivos() && !hay(claveRecompensasVista(tripId))) ui.abrirRecompensas(tripId)
 }

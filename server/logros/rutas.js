@@ -122,6 +122,10 @@ export function registrarRutasLogros(app, { admin, servicio, repo, env = process
   app.post('/api/logros/cerca', conUbicacion((u, p) => servicio.cerca(u.id, p)))
   // (V86b) El viaje ha acabado: se cuentan sus km para «La vuelta al mundo». Se pide UNA vez por viaje (el móvil lo apunta); lee lo mismo que un Visto (una carga de logros).
   app.post('/api/logros/viaje-acabado', conUsuario(async (req, res, u) => res.json(await servicio.viajeAcabado(u.id, { trip_id: String(req.body?.trip_id ?? ''), cerrado: req.body?.cerrado === true }))))
+  // (V117c) El sello del pasaporte (una vez por destino) y lo guardado sin pase (al comprarlo en 30 días).
+  app.get('/api/logros/sello', conUsuario(async (req, res, u) => res.json(await servicio.selloDe(u.id, String(req.query.trip_id ?? '')))))
+  app.post('/api/logros/sello', conUsuario(async (req, res, u) => res.json(await servicio.estamparSello(u.id, String(req.body?.trip_id ?? '')))))
+  app.post('/api/logros/soltar-guardados', conUsuario(async (_req, res, u) => res.json(await servicio.soltarGuardados(u.id))))
   app.post('/api/logros/deshacer', conUsuario(async (req, res, u) => res.json(await servicio.deshacer(u.id, req.body ?? {}))))
   // (V91 §6) «Tu primer día»: lo que se puede ganar en el viaje. Se pide UNA vez por viaje, justo antes de enseñar la pantalla (una carga de logros, ~1 KB).
   app.get('/api/logros/primer-dia', conUsuario(async (req, res, u) => res.json(await servicio.primerDia(u.id, String(req.query.trip_id ?? '')))))

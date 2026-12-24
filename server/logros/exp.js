@@ -8,7 +8,8 @@
  *   - No toca el motor de rutas.
  */
 
-import { diasEntre, hechosQueCuentan, logroActivo, parteLocal, sumarDias } from './motor.js'
+import { entradasGratis } from './sello.js'
+import { diasEntre, hechosQueCuentan, logroActivo, parteLocal, sumarDias, viajeTerminadoEn } from './motor.js'
 
 /** Una fecha o instante (texto o Date) como texto ISO: la base de datos devuelve Date. */
 const iso = (v) => (v instanceof Date ? v.toISOString() : String(v))
@@ -84,7 +85,7 @@ export function expDeMomento(datos, m) {
 }
 
 /**
- * Los viajes acabados con la app: los que tienen al menos `paradas_minimas` paradas vistas (con ubicación o foto) y cuyo último día ya pasó.
+ * Los viajes acabados con la app: los que tienen al menos `paradas_minimas` paradas vistas (con ubicación o foto) y cuyo último día ya pasó (o que ya han llegado de la vuelta).
  * @returns {Array<{ trip_id, inicio, fin }>} (`inicio` es el primer día del viaje y `fin` el último, AAAA-MM-DD)
  */
 export function viajesAcabados({ datos, hechos, viajes, ahora }) {
@@ -101,8 +102,7 @@ export function viajesAcabados({ datos, hechos, viajes, ahora }) {
     const v = viajes?.[trip]
     if (!v || paradas.size < T.paradas_minimas) continue
     const tz = datos.destinos[v.destino]?.timezone ?? 'UTC'
-    const hoy = parteLocal(ahora, tz)?.fecha
-    if (hoy && hoy > v.fin) salida.push({ trip_id: trip, inicio: v.inicio, fin: v.fin })
+    if (viajeTerminadoEn(v, parteLocal(ahora, tz))) salida.push({ trip_id: trip, inicio: v.inicio, fin: v.fin })
   }
   return salida
 }
@@ -117,7 +117,7 @@ export function viajesAcabados({ datos, hechos, viajes, ahora }) {
  * @param {Date|string} e.ahora
  * @param {Array}  [e.referidos]  amigos invitados: [{ viaje_acabado_en: ISO|null }]
  */
-export function entradasDeExp({ datos, items, hechos, viajes, ahora, referidos = [] }) {
+export function entradasDeExp({ datos, items, hechos, viajes, ahora, referidos = [], hechosDeViaje = null, km = [], sellos = new Map() }) {
   const T = datos.exp
   const entradas = []
   for (const it of items.values()) {
@@ -140,7 +140,9 @@ export function entradasDeExp({ datos, items, hechos, viajes, ahora, referidos =
     entradas.push({ fecha: dia, exp: T.paradas.por_parada, tipo: 'parada', clave: k })
   }
   // Viajes acabados.
-  for (const v of viajesAcabados({ datos, hechos, viajes, ahora })) entradas.push({ fecha: v.fin, exp: T.viaje_acabado.exp, tipo: 'viaje_acabado', clave: v.trip_id })
+  // (V117c §1) El viaje acabado, los km y el sello del pasaporte se ganan también sin pase (`hechosDeViaje` = con lo marcado sin él).
+  for (const v of viajesAcabados({ datos, hechos: hechosDeViaje ?? hechos, viajes, ahora })) entradas.push({ fecha: v.fin, exp: T.viaje_acabado.exp, tipo: 'viaje_acabado', clave: v.trip_id })
+  entradas.push(...entradasGratis({ tabla: T, km, sellos }))
   // Amigos invitados que acabaron su primer viaje (máximo `maximo_al_anio` por año).
   const porAnio = new Map()
   for (const r of [...referidos].filter((x) => x.viaje_acabado_en).sort(ordenDeAmigos)) {

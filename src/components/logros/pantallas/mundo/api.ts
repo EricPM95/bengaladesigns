@@ -19,6 +19,8 @@ export interface SelloDePagina {
   fecha: string | null
   vacio: boolean
   nuevo?: boolean
+  /** (V117c) Cumple las condiciones pero aún no está estampado: el hueco dice «Estampar». */
+  por_estampar?: boolean
 }
 export interface PaginaDePasaporte {
   pais: string

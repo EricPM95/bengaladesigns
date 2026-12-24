@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flagDots } from '../../../lib/flagColors'
 import { empezarViajeNuevo } from '../../../lib/nuevoViaje'
 import { mismaRespuesta } from '../../../lib/logrosEnCache'
-import { fechaLarga } from '../../../lib/reclamar'
 import { abrirGaleriaDeReclamo } from '../reclamar/Reclamar'
 import { usePerfilUi } from '../../../store/usePerfilUi'
 import { Capa } from './Capa'
@@ -13,12 +12,16 @@ import { zoomParaPais } from './mundo/proyeccion'
 import { mapaDeVisitados } from './mundo/mapaDeVisitados'
 import { useMiNombreYFoto } from '../../../store/useMiPerfil'
 import { reducirMovimiento, sinTildes, usePaisesYTierra, type Pais } from './mundo/paises'
-import { SelloPasaporte } from './mundo/SelloPasaporte'
-import { aspectoDeSello, fechaDeSello } from './mundo/selloDatos'
+import { SelloDeDestino } from '../sello/SelloDeDestino'
+import { aspectoDeSello } from './mundo/selloDatos'
+import { estamparElSello, type EstadoDelSello } from '../sello/estampar'
+import { ExpGanada } from './perfil/ExpGanada'
+import NivelDeViaje from '../momentos/NivelDeViaje'
+import { BOTON_ORO } from '../../ui/botonesOro'
 import './mundo/mundo.css'
 import { useLogrosPantallas, type PantallaDe } from './useLogrosPantallas'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
-import { marcarSelloEstampado, selloYaEstampado } from '../../../lib/selloEstampado'
+import { selloYaEstampado } from '../../../lib/selloEstampado'
 import { prepararSonido, sonar } from '../../../lib/sonidos'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
@@ -39,7 +42,13 @@ export function huecoDeSello(i: number, ancho: number): { x: number; y: number; 
   return { x: Math.max(0, (ancho - tam) / 2), y: Math.min(146, 326 - tam - 6), r: -4 }
 }
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
-const realesDe = (p: PaginaDePasaporte) => p.sellos.filter((s) => !s.vacio)
+const realesDe = (p: PaginaDePasaporte) => p.sellos.filter((s) => !s.vacio && !sinEstampar(s))
+/** (V117c) Cumple las condiciones y aún no está estampado (ni en este móvil). */
+const sinEstampar = (s: SelloDePagina) => Boolean(s.por_estampar && s.trip_id && !selloYaEstampado(s.trip_id))
+
+/** Días que quedan (contando hoy) hasta una fecha AAAA-MM-DD. */
+const diasHasta = (hasta: string) => Math.max(1, Math.round((Date.parse(`${hasta}T12:00:00`) - new Date().setHours(12, 0, 0, 0)) / 86400000) + 1)
+const textoDeDias = (n: number) => (n === 1 ? 'Te queda 1 día' : `Tienes ${n} días`)
 
 function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (g: number) => (g * Math.PI) / 180
@@ -101,6 +110,22 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
   const [estampar, setEstampar] = useState<string | null>(null)
   const [sinSello, setSinSello] = useState<ViajeSinSello | null>(null)
   const [golpe, setGolpe] = useState(0)
+  // (V117c §2) Los 75 EXP del sello estampado aquí: la tarjeta sale tras el golpe y, si sube de nivel, sus pantallas.
+  const [expDeSello, setExpDeSello] = useState<EstadoDelSello | null>(null)
+  const [pasoDeExp, setPasoDeExp] = useState<'golpe' | 'exp' | 'nivel' | null>(null)
+  useEffect(() => {
+    if (pasoDeExp !== 'golpe') return undefined
+    const h = window.setTimeout(() => setPasoDeExp('exp'), 2400)
+    return () => window.clearTimeout(h)
+  }, [pasoDeExp])
+  const estamparAqui = (s: SelloDePagina) => {
+    if (!s.trip_id) return
+    setEstampar(s.trip_id)
+    setGolpe((n) => n + 1)
+    if (ejemplo) return
+    setPasoDeExp('golpe')
+    void estamparElSello(s.trip_id, s.fecha).then((r) => setExpDeSello(r))
+  }
   const sembrado = useRef(false)
   const reducido = reducirMovimiento()
   // (10P, 1.8) «Pasaporte de {nombre}» y un mapa MUCHO más grande: ocupa casi todo el ancho del móvil (346 px en un iPhone de 390; el del diseño P2) en vez de los 254 de antes.
@@ -170,14 +195,17 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         i = k
         // (V14) El sello se estampa UNA sola vez por viaje: si ya se estampó (o se pide [Ver mi sello]), la página se abre en su sitio sin estampar otra vez.
         if (pedida.startsWith('sello:') && (ejemplo || !selloYaEstampado(trip))) {
-          setEstampar(trip)
-          if (!ejemplo) marcarSelloEstampado(trip, paginas[k].sellos.find((x) => x.trip_id === trip)?.fecha ?? null)
+          const suyo = paginas[k].sellos.find((x) => x.trip_id === trip)
+          if (suyo) estamparAqui(suyo)
         }
         s = Math.floor(paginas[k].sellos.findIndex((x) => x.trip_id === trip) / SELLOS_POR_PAGINA)
       } else {
         // (V11) Ese viaje aún no tiene sello: se abre la página de su país y se dice qué hace falta (no se deja el sello «Por conseguir» sin explicación).
         const falta = datos.viajes_sin_sello?.find((v) => v.trip_id === trip)
-        if (falta) {
+        // (V117c) Si ese destino ya tiene sello (de otro viaje), se abre su página sin más.
+        const yaTiene = falta ? paginas.findIndex((p) => p.sellos.some((x) => x.destino === falta.destino && !x.vacio)) : -1
+        if (yaTiene >= 0) i = yaTiene
+        else if (falta) {
           const kk = paginas.findIndex((p) => p.sellos.some((x) => x.destino === falta.destino))
           if (kk >= 0) i = kk
           setSinSello(falta)
@@ -227,7 +255,7 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
     // LLENO si el viaje ya está hecho (sello), HUECO (más suave) si está por hacer. Tocar un punto lleva a la página de su país. La clave empieza por el número de esa página.
     const porDestino = (d: string) => COORDENADAS_DE_DESTINO[d]
     const m: Marca[] = []
-    paginas.forEach((p, k) => p.sellos.filter((s) => !s.vacio && porDestino(s.destino)).forEach((s) => m.push({ clave: `${k}|hecho-${s.trip_id}`, lat: porDestino(s.destino).lat, lng: porDestino(s.destino).lng, tipo: 'oro', brillo: k === idx })))
+    paginas.forEach((p, k) => p.sellos.filter((s) => !s.vacio && !sinEstampar(s) && porDestino(s.destino)).forEach((s) => m.push({ clave: `${k}|hecho-${s.trip_id}`, lat: porDestino(s.destino).lat, lng: porDestino(s.destino).lng, tipo: 'oro', brillo: k === idx })))
     for (const v of datos && datos !== 'error' ? (datos.viajes_por_hacer ?? []) : []) {
       if (!porDestino(v.destino)) continue
       const k = paginas.findIndex((p) => p.sellos.some((x) => x.destino === v.destino))
@@ -346,12 +374,18 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
                     <div style={{ position: 'absolute', left: 0, right: 0, top: 44, bottom: 0 }}>
                       {colocados.map(({ s, x, y, r, tam }, k) => {
                         const oculto = Boolean(estampando && s.trip_id === estampar)
-                        const a = aspectoDeSello(s.ciudad, s.fecha)
+                        const porEstampar = sinEstampar(s) && !oculto && s.trip_id !== estampar
                         return (
                           <span key={`${s.destino}-${s.trip_id ?? 'vacio'}-${k}`} style={{ position: 'absolute', left: x, top: y, width: tam, height: tam, transform: `rotate(${r}deg)`, visibility: oculto ? 'hidden' : 'visible' }}>
-                            <span style={{ position: 'absolute', inset: 0, filter: s.vacio ? 'grayscale(1) opacity(.55)' : 'none', animation: `muStamp .5s ${(0.15 + k * 0.22).toFixed(2)}s cubic-bezier(.3,1.5,.5,1) both` }}>
-                              <SelloPasaporte forma={a.forma} sitio={s.ciudad} fecha={fechaDeSello(s.fecha)} tinta={a.tinta} vacio={s.vacio} tam={tam} />
+                            <span style={{ position: 'absolute', inset: 0, filter: s.vacio || porEstampar ? 'grayscale(1) opacity(.55)' : 'none', animation: `muStamp .5s ${(0.15 + k * 0.22).toFixed(2)}s cubic-bezier(.3,1.5,.5,1) both` }}>
+                              <SelloDeDestino destino={s.destino} ciudad={s.ciudad} fecha={porEstampar ? null : s.fecha} vacio={s.vacio} tam={tam} />
                             </span>
+                            {porEstampar && (
+                              <>
+                                <button type="button" data-sello-estampar={s.destino} onClick={() => estamparAqui(s)} aria-label={`Estampar tu sello de ${s.ciudad}`} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
+                                <span style={{ position: 'absolute', left: '50%', bottom: -6, translate: '-50% 0', height: 22, padding: '0 12px', borderRadius: 999, font: "700 11px/22px 'Geist'", whiteSpace: 'nowrap', pointerEvents: 'none', ...BOTON_ORO, animation: reducido ? 'none' : 'pulse 2.4s ease-in-out infinite' }}>Estampar</span>
+                              </>
+                            )}
                             {s.vacio && (
                               <>
                                 <button type="button" data-sello-por-conseguir={s.destino} onClick={() => { const falta = (datos && datos !== 'error' ? datos.viajes_sin_sello : undefined)?.find((v) => v.destino === s.destino); if (falta) setSinSello(falta); else setAviso(s) }} aria-label={`${s.ciudad}, por conseguir`} style={{ position: 'absolute', inset: 0, border: 'none', background: 'transparent', cursor: 'pointer' }} />
@@ -433,23 +467,41 @@ export default function PasaporteScreen({ pantalla, ejemplo }: { pantalla: Panta
         {sinSello && (
           <>
             <div onClick={() => setSinSello(null)} style={{ position: 'absolute', inset: 0, zIndex: 30, background: FONDO_DE_HOJA, animation: 'muFade .25s ease both' }} />
-            <div role="dialog" aria-label={`El sello de ${sinSello.ciudad}`} data-hoja-sin-sello style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
+            <div role="dialog" aria-label={`Tu sello de ${sinSello.ciudad}`} data-hoja-sin-sello style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 31, borderRadius: '32px 32px 0 0', background: '#FFFDF8', padding: '10px 20px calc(30px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, textAlign: 'center', animation: 'muSheet .35s cubic-bezier(.2,.8,.2,1) both' }}>
               <CruzDeHoja onCerrar={() => setSinSello(null)} />
               <TiradorDeHoja />
-              <span style={{ marginTop: 8, font: "400 26px/1.1 'Instrument Serif',serif" }}>Tu sello de {sinSello.ciudad} aún no está</span>
+              <span style={{ marginTop: 8, padding: '0 34px', textWrap: 'balance', font: "400 26px/1.1 'Instrument Serif',serif" }}>{sinSello.plazo_abierto ? `Te falta poco para tu sello de ${sinSello.ciudad}` : `Tu sello de ${sinSello.ciudad} no se llegó a estampar`}</span>
               <span style={{ font: "400 14px/1.45 'Geist'", color: 'rgba(28,34,48,.7)' }}>
-                {sinSello.vistas < sinSello.minimas ? `Te ${sinSello.minimas - sinSello.vistas === 1 ? 'falta 1 sitio' : `faltan ${sinSello.minimas - sinSello.vistas} sitios`} para tu sello. ` : ''}
-                {`El sello se estampa al acabar el viaje con al menos ${sinSello.minimas} sitios vistos (con tu ubicación o con una foto). En este viaje llevas ${sinSello.vistas}.`}
-                {sinSello.plazo_abierto ? ' Todavía puedes sumar los que te faltan con las fotos que hiciste: el plazo acaba el ' + fechaLarga(sinSello.hasta) + '.' : ''}
+                {sinSello.plazo_abierto
+                  ? `Sube ${sinSello.minimas} fotos de tu viaje hechas en sitios distintos de ${sinSello.ciudad}.`
+                  : `Hacían falta ${sinSello.minimas} sitios vistos y el plazo ya ha acabado. Llegaste a ${sinSello.vistas}.`}
               </span>
               {sinSello.plazo_abierto && (
-                <button type="button" data-reclamar-para-el-sello onClick={() => { setSinSello(null); useLogrosPantallas.getState().cerrarTodo(); abrirGaleriaDeReclamo() }} style={{ marginTop: 6, width: '100%', height: 52, border: 'none', borderRadius: 999, background: ORO, color: '#17120a', font: "700 15px 'Geist'", cursor: 'pointer' }}>
-                  Reclamar con tus fotos
-                </button>
+                <>
+                  <span data-sello-cuantas={sinSello.vistas} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                    <span style={{ display: 'flex', gap: 10 }} aria-hidden="true">
+                      {Array.from({ length: sinSello.minimas }, (_, k) => (
+                        <span key={k} style={{ width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', font: "700 15px 'Geist'", ...(k < sinSello.vistas ? { ...BOTON_ORO } : { border: '1.5px dashed rgba(138,106,42,.55)', color: 'rgba(138,106,42,.7)' }) }}>
+                          {k < sinSello.vistas ? '✓' : ''}
+                        </span>
+                      ))}
+                    </span>
+                    <span style={{ font: "600 12px 'Geist'", color: '#7A5A18' }}>{`${Math.min(sinSello.vistas, sinSello.minimas)} de ${sinSello.minimas}`}</span>
+                  </span>
+                  <button type="button" data-reclamar-para-el-sello onClick={() => { setSinSello(null); useLogrosPantallas.getState().cerrarTodo(); abrirGaleriaDeReclamo() }} style={{ ...BOTON_ORO, marginTop: 6, width: '100%', height: 52, border: 'none', borderRadius: 16, font: "700 15px 'Geist'", cursor: 'pointer' }}>
+                    Subir mis fotos
+                  </button>
+                  <span data-sello-dias style={{ font: "400 13px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{textoDeDias(diasHasta(sinSello.hasta))}</span>
+                </>
               )}
             </div>
           </>
         )}
+
+        {!ejemplo && pasoDeExp === 'exp' && expDeSello?.ganada && expDeSello.antes && expDeSello.despues ? (
+          <ExpGanada z={9100} ganada={expDeSello.ganada} antes={expDeSello.antes} despues={expDeSello.despues} onFin={() => setPasoDeExp((expDeSello.despues?.nivel ?? 0) > (expDeSello.antes?.nivel ?? 0) ? 'nivel' : null)} />
+        ) : null}
+        {pasoDeExp === 'nivel' && expDeSello?.antes && expDeSello.despues && <NivelDeViaje tramo={{ antes: expDeSello.antes, despues: expDeSello.despues }} alSeguir={() => setPasoDeExp(null)} />}
 
         {cubierta && (
           <button type="button" onClick={() => setCubierta(false)} aria-label="Abrir el pasaporte" style={{ position: 'absolute', inset: 0, zIndex: 40, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', animation: 'muCovBg .4s 2.2s ease forwards' }}>
@@ -497,7 +549,7 @@ function Golpe({ x, y, r, tam, s }: { x: number; y: number; r: number; tam: numb
         <span key={i} style={{ position: 'absolute', left: -3, top: -3, width: g.s, height: g.s, borderRadius: '50%', background: tinta, opacity: 0, ['--dx' as string]: g.x, ['--dy' as string]: g.y, animation: 'muDrop .6s 2.12s ease-out both' }} />
       ))}
       <span style={{ position: 'absolute', left: -tam / 2, top: -tam / 2, width: tam, height: tam, transformOrigin: '50% 50%', animation: 'muSlam 2.3s cubic-bezier(.5,0,.3,1) both', ['--giro' as string]: `${r}deg` }}>
-        <SelloPasaporte forma={a.forma} sitio={s.ciudad} fecha={fechaDeSello(s.fecha)} tinta={a.tinta} tam={tam} />
+        <SelloDeDestino destino={s.destino} ciudad={s.ciudad} fecha={s.fecha} tam={tam} />
       </span>
     </div>
   )

@@ -56,7 +56,7 @@ function PiezaApagada({ tipo }: { tipo: TipoDeFicha }): ReactNode {
 
 export default function RecompensasTeEsperan({ viaje }: { viaje: string }): ReactNode {
   const pase = usePasePintable()
-  const [datos, setDatos] = useState<{ e: Esperan; dias: number | null; destino: string } | null>(null)
+  const [datos, setDatos] = useState<{ e: Esperan; dias: number | null; destino: string; guardados: number } | null>(null)
   const cerrado = useRef(false)
   const pedido = useRef(false)
   // «Una vez por viaje»: se apunta AL CERRAR (si salió, o si no había nada que enseñar), no al abrir: React monta dos veces en desarrollo y la 2.ª vez la marca ya estaría puesta.
@@ -101,7 +101,7 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
         return
       }
       const destino = estado?.ciudad || String(ruta?.destination ?? '').split(',')[0].trim()
-      setDatos({ e, dias, destino })
+      setDatos({ e, dias, destino, guardados: estado?.guardados ?? 0 })
     })()
     return () => {
       vivo = false
@@ -111,13 +111,14 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
   }, [pase, viaje])
 
   if (!datos) return null
-  const { e, dias, destino } = datos
+  const { e, dias, destino, guardados } = datos
   const { fichas, mas } = fichasDeRecompensas(e)
   const t = tituloDeRecompensas(e.total)
   const pase_ = nombreDelPase(destino)
   const verElPase = (): void => {
     cerrar()
-    abrirPase()
+    // (V117b §3a) Directo a los precios, no al libro.
+    abrirPase(undefined, { comprar: true })
   }
   return (
     <div role="dialog" aria-modal="true" aria-label="Recompensas que te esperan" data-recompensas-esperan data-total={e.total} className="mo bg-marmol" data-fondo-pantalla="marmol" style={{ position: 'fixed', inset: 0, zIndex: 9000, color: TINTA, fontFamily: "'Geist',system-ui,sans-serif", display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -153,6 +154,10 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
         <p data-recompensas-texto style={{ margin: 0, font: "400 15px/1.45 'Geist'", textAlign: 'center', maxWidth: 290, color: TINTA, animation: 'cdcPop .5s ease-out .4s both' }}>
           Sube tus fotos del viaje y consíguelas con el <strong data-recompensas-pase style={{ color: '#7A5A18', fontWeight: 600 }}>{pase_}</strong>.
         </p>
+        {/* (V117c §3) Los logros de viajero que se guardan 30 días para quien compre el pase. Sin ninguno, no sale. */}
+        {guardados > 0 && (
+          <span data-recompensas-guardados={guardados} style={{ font: "600 14px 'Geist'", color: '#7A5A18', textAlign: 'center' }}>{`✓ +${guardados} ${guardados === 1 ? 'logro de viajero guardado' : 'logros de viajero guardados'}`}</span>
+        )}
         {dias !== null && (
           <span data-recompensas-dias style={{ display: 'inline-flex', alignItems: 'center', gap: 7, height: 34, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(138,106,42,.4)', background: 'rgba(255,253,248,.85)', color: '#7A5A18', font: "600 13px 'Geist'", animation: 'cdcPop .5s ease-out .5s both' }}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
@@ -162,7 +167,7 @@ export default function RecompensasTeEsperan({ viaje }: { viaje: string }): Reac
       </div>
       <div style={{ flex: 'none', padding: '10px 18px calc(env(safe-area-inset-bottom,0px) + 18px)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
         <button type="button" data-recompensas-ver-pase onClick={verElPase} style={{ width: '100%', height: 54, border: 'none', borderRadius: 18, ...BOTON_ORO, font: "700 16px 'Geist'", cursor: 'pointer' }}>
-          {`Ver el ${pase_}`}
+          {`Comprar el ${pase_}`}
         </button>
       </div>
     </div>

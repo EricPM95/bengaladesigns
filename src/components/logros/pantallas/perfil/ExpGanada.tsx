@@ -27,7 +27,7 @@ export const rangoYNivel = (e: Pick<ResumenDeExp, 'nivel' | 'rango' | 'leyenda_e
 /** Cuánto dura la tarjeta de EXP antes de irse sola (ms). */
 export const duracionDeLaExp = (sube: boolean, quieto: boolean): number => (quieto ? DURACION_QUIETA : sube ? DURACION_SUBE : DURACION_EXP_GANADA)
 
-export function ExpGanada({ ganada, antes, despues, onFin, onGrande, inicial = 'V' }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onFin?: () => void; onGrande?: () => void; inicial?: string }): ReactNode {
+export function ExpGanada({ ganada, antes, despues, onFin, onGrande, inicial = 'V', z = Z_TARJETA }: { ganada: number; antes: ResumenDeExp; despues: ResumenDeExp; onFin?: () => void; onGrande?: () => void; inicial?: string; z?: number }): ReactNode {
   const quieto = movimientoReducido()
   const sube = despues.nivel > antes.nivel || despues.rango_ix > antes.rango_ix
   const toca = useTurnoDeTarjeta()
@@ -43,12 +43,12 @@ export function ExpGanada({ ganada, antes, despues, onFin, onGrande, inicial = '
       {/* Detrás, la pantalla se oscurece un poco mientras la tarjeta está; al irse, vuelve la luz. */}
       {toca &&
         createPortal(
-          <div aria-hidden="true" data-exp-oscuro style={{ position: 'fixed', inset: 0, zIndex: Z_TARJETA - 1, background: 'rgba(24,18,10,.40)', pointerEvents: 'none', opacity: saliendo ? 0 : 1, transition: quieto ? 'none' : 'opacity .3s ease', animation: quieto ? 'none' : 'expOscuroEntra .3s ease both' }}>
+          <div aria-hidden="true" data-exp-oscuro style={{ position: 'fixed', inset: 0, zIndex: z - 1, background: 'rgba(24,18,10,.40)', pointerEvents: 'none', opacity: saliendo ? 0 : 1, transition: quieto ? 'none' : 'opacity .3s ease', animation: quieto ? 'none' : 'expOscuroEntra .3s ease both' }}>
             <style>{'@keyframes expOscuroEntra{from{opacity:0}to{opacity:1}}'}</style>
           </div>,
           document.body,
         )}
-      <TarjetaDeAbajo toca={toca} etiqueta={`+${miles(ganada)} EXP`} datos={{ 'data-exp-ganada': '1' }} saliendo={saliendo} alTocar={onGrande ? abrir : undefined}>
+      <TarjetaDeAbajo z={z} toca={toca} etiqueta={`+${miles(ganada)} EXP`} datos={{ 'data-exp-ganada': '1' }} saliendo={saliendo} alTocar={onGrande ? abrir : undefined}>
         <CuerpoDeExp ganada={ganada} antes={antes} despues={despues} sube={sube} quieto={quieto} inicial={inicial} conFlecha={Boolean(onGrande)} />
       </TarjetaDeAbajo>
     </>

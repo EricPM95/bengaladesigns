@@ -58,12 +58,13 @@ export function ponerCuentaDePrueba(a: AlmacenDeCuenta | null): void {
 const guardarEnLaCuenta = (uid: string, m: SellosEstampados): Promise<boolean> => almacen.escribir(uid, m)
 
 /** Apunta que el sello de este viaje ya se estampó: en el móvil al instante y, con cuenta, en la cuenta. `fecha`: la del sello (el primer día del viaje). */
-export function marcarSelloEstampado(tripId: string, fecha: string | null = null): void {
+export function marcarSelloEstampado(tripId: string, fecha: string | null = null, enLaCuenta = true): void {
   const m = leerSellosLocales()
   if (m[tripId]) return
   m[tripId] = { fecha, en: new Date().toISOString() }
   escribirLocal(m)
-  if (uidActual) void guardarEnLaCuenta(uidActual, m)
+  // (V117c) Si el servidor ya lo ha apuntado en la cuenta, aquí solo el móvil (no se pisa lo que guardó con su destino).
+  if (enLaCuenta && uidActual) void guardarEnLaCuenta(uidActual, m)
 }
 
 /**

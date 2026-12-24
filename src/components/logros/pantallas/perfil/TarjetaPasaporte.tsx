@@ -3,6 +3,7 @@ import { Globo } from '../mundo/Globo'
 import { mapaDeVisitados } from '../mundo/mapaDeVisitados'
 import { usePaisesYTierra } from '../mundo/paises'
 import { SelloPasaporte } from '../mundo/SelloPasaporte'
+import { SelloDeDestino } from '../../sello/SelloDeDestino'
 import { TINTAS, aspectoDeSello, fechaDeSello, type FormaDeSello } from '../mundo/selloDatos'
 import { cargarGloboDeLaCuenta, guardarGlobo, leerGloboLocal, type PosicionDelGlobo } from '../../../../lib/globoDelPasaporte'
 import { useMiPerfil } from '../../../../store/useMiPerfil'
@@ -29,7 +30,7 @@ const SELLOS_DE_EJEMPLO: { ciudad: string; fecha: string; forma: FormaDeSello; t
  * (V34) Los sellos de la esquina: SIEMPRE dos. Los DOS ÚLTIMOS estampados del viajero (cada uno con su aspecto de Design: el de Lanzarote, ovalado en tinta de lava con el volcán) y, si tiene menos de dos, los de ejemplo
  * (sin ninguno, los dos de ejemplo; con uno, el suyo y uno de ejemplo). Los quitó la V14 («ya no hay sellos de muestra») y dejó la hoja en blanco y cortada en el Perfil de un viajero nuevo. Pura: la prueba la usa.
  */
-export function sellosDeLaEsquina(recientes: { ciudad: string; fecha: string }[] | undefined): { ciudad: string; fecha: string; forma: FormaDeSello; tinta: string; ejemplo: boolean }[] {
+export function sellosDeLaEsquina(recientes: { ciudad: string; fecha: string; destino?: string }[] | undefined): { ciudad: string; fecha: string; destino?: string; forma: FormaDeSello; tinta: string; ejemplo: boolean }[] {
   const suyos = (recientes ?? []).slice(0, 2).map((s) => ({ ...s, ...aspectoDeSello(s.ciudad, s.fecha), ejemplo: false }))
   // (V34B) Los de ejemplo, SOLO si no tiene ningún sello; en cuanto tiene uno propio, solo los suyos.
   if (suyos.length > 0) return suyos
@@ -77,7 +78,7 @@ export function TarjetaPasaporte({ pasaporte, onAbrir }: { pasaporte: PerfilLogr
       <span aria-hidden="true" className="absolute" style={{ right: estrecho ? -12 : -14, bottom: estrecho ? -14 : -16, width: estrecho ? 92 : 108, height: estrecho ? 72 : 84, borderRadius: 8, background: '#F3EBDB', transform: 'rotate(-8deg)', boxShadow: '-6px 6px 16px -6px rgba(0,0,0,.5)' }}>
         {sellos.map((s, i) => (
           <span key={`${s.ciudad}-${s.fecha}-${i}`} data-sello-asomando={s.ejemplo ? 'ejemplo' : 'suyo'} className="absolute" style={{ left: colocacion[i].left, top: colocacion[i].top, transform: `rotate(${colocacion[i].giro}deg)`, ...(s.ejemplo ? { opacity: 0.65 } : {}) }}>
-            <SelloPasaporte forma={s.forma} sitio={s.ciudad} fecha={fechaDeSello(s.fecha)} tinta={s.tinta} tam={tamSello} />
+            {s.ejemplo ? <SelloPasaporte forma={s.forma} sitio={s.ciudad} fecha={fechaDeSello(s.fecha)} tinta={s.tinta} tam={tamSello} /> : <SelloDeDestino destino={s.destino} ciudad={s.ciudad} fecha={s.fecha} tam={tamSello} />}
           </span>
         ))}
       </span>

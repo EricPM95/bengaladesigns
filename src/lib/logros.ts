@@ -202,6 +202,8 @@ function conElIdDelServidor(ruta: string, cuerpo: unknown): { ruta: string; cuer
 async function sinLoDeViajero<T>(respuesta: T | null, cuerpoPedido: unknown, rutaPedida: string): Promise<T | null> {
   const r = respuesta as { nuevos?: unknown } | null
   if (!r || !Array.isArray(r.nuevos) || r.nuevos.length === 0) return respuesta
+  // (V117c §3) Lo guardado sin pase sale ahora, todo junto: no se aparta.
+  if (rutaPedida === '/api/logros/soltar-guardados') return respuesta
   let viaje: unknown = (cuerpoPedido as { trip_id?: unknown } | null | undefined)?.trip_id
   if (typeof viaje !== 'string') {
     const deLaRuta = /[?&]trip_id=([^&]+)/.exec(rutaPedida)

@@ -1,8 +1,9 @@
 import { seasonCardPending } from '../../../lib/seasonCard'
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { lazyReintentable } from '../../../lib/cargaSegura'
-import { demoActivo, logrosActivos } from '../../../lib/logros'
+import { demoActivo, llamar, logrosActivos } from '../../../lib/logros'
+import type { Momento } from '../../../lib/logros'
 import { useLogrosStore } from '../../../store/useLogrosStore'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
@@ -19,6 +20,9 @@ import { useEliminarViaje } from '../../../lib/eliminarViaje'
 import { resumenSePrepara } from '../../../lib/cierreDelViaje'
 import { viajesConPendientes } from '../../../lib/logrosDeViajero'
 import { hay, resumenYaSalio, viajeCerrado } from '../../../lib/marcasDeCierre'
+import { abrirElResumenUnaVez } from '../../../lib/cierreDelViaje'
+import { diasDesdeElFin, tocaElLibro, tocaElResumen } from '../../../lib/finDelViaje'
+import { libroYaVisto } from '../../../lib/libroDeViaje'
 import { claveColeccionVista } from '../../../lib/coleccionCrece'
 import { claveRecompensasVista } from './recompensas'
 import { viajeAcabado } from '../../../../shared/logros/kilometros.js'
@@ -46,6 +50,10 @@ const DestinoNuevo = lazyReintentable(() => import('./DestinoNuevo'))
 const VueltaDelViaje = lazyReintentable(() => import('./VueltaDelViaje'))
 const LogrosDeViajero = lazyReintentable(() => import('./LogrosDeViajero'))
 const RecompensasTeEsperan = lazyReintentable(() => import('./RecompensasTeEsperan'))
+const NivelDeViaje = lazyReintentable(() => import('./NivelDeViaje'))
+const PantallaSello = lazyReintentable(() => import('../sello/PantallaSello'))
+const GuardadosEsperando = lazyReintentable(() => import('./GuardadosEsperando'))
+const VentanaDelLibro = lazyReintentable(() => import('../../libro/VentanaDelLibro'))
 
 export function MomentosHost() {
   if (!logrosActivos()) return null
@@ -82,6 +90,9 @@ function Encendido() {
   const vueltaViaje = useMomentosUI((s) => s.vueltaViaje)
   const logrosViajero = useMomentosUI((s) => s.logrosDeViajero)
   const recompensas = useMomentosUI((s) => s.recompensas)
+  const nivelesViaje = useMomentosUI((s) => s.nivelesViaje)
+  const expViaje = useMomentosUI((s) => s.expViaje)
+  const libro = useMomentosUI((s) => s.libro)
   const exclusivosPide = useMomentosUI((s) => s.exclusivosPide)
   const exclusivosAhora = useMomentosUI((s) => s.exclusivosAhora)
   const ui = useMomentosUI
@@ -181,20 +192,43 @@ function Encendido() {
   // (V110a, V110d) «¡Tu colección crece!»: si al abrir la app el viaje abierto ya acabó, su resumen ya salió y esta pantalla aún no salió (la persona no llegó a verla), sale UNA vez. Lo mismo con los viajes que tengan logros de
   // viajero apartados. Si el resumen aún no ha salido, sale DESPUÉS de él (lo abre `cierreDelViaje`). Solo con cuenta. Sin consultas aquí: la pantalla hace la suya cuando sale.
   const rutaParaLogros = useRouteStore((s) => s.route)
+  const estadoDelPaseAlAbrir = usePasePintable()
   useEffect(() => {
     if (cuenta.tipo !== 'cuenta' || !rutaParaLogros) return
     const hoy = useRouteStore.getState().dev_simulated_today_iso ?? todayIso()
     const candidatos = new Set<string>([rutaParaLogros.id, ...viajesConPendientes()])
     for (const id of candidatos) {
       const ruta = id === rutaParaLogros.id ? rutaParaLogros : useSyncStore.getState().savedTrips?.find((v) => v.route.id === id)?.route
-      if (ruta && !hay(claveColeccionVista(id)) && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id))) {
+      if (ruta && !hay(claveColeccionVista(id)) && !resumenSePrepara(id) && !ui.getState().resumenViaje && resumenYaSalio(id) && viajeAcabado(ruta, hoy, viajeCerrado(id) || resumenYaSalio(id)) && estadoDelPaseAlAbrir !== 'sin') {
         ui.getState().abrirLogrosDeViajero(id)
         // (V113m) Sin pase, «Hasta N recompensas te esperan» sale detrás (la pantalla decide si hay pase y si queda algo; una vez por viaje).
         if (!hay(claveRecompensasVista(id))) ui.getState().abrirRecompensas(id)
         break
       }
     }
-  }, [cuenta.tipo, rutaParaLogros, ui])
+  }, [cuenta.tipo, rutaParaLogros, estadoDelPaseAlAbrir, ui])
+
+  // (V117b §2 y §2b) El final del viaje: la primera vez que se abre la app pasada su hora (60 min después de la llegada; sin vuelta, al día siguiente) sale el resumen; 24 h después, la ventana del libro (una vez).
+  // Solo del viaje abierto y en los 30 días de después. Se vuelve a mirar cada minuto y al volver a la app (solo con la pantalla a la vista). Sin consultas.
+  const [reloj, setReloj] = useState(0)
+  useEffect(() => {
+    const mirar = () => document.visibilityState === 'visible' && setReloj((x) => x + 1)
+    const h = window.setInterval(mirar, 60_000)
+    document.addEventListener('visibilitychange', mirar)
+    return () => {
+      window.clearInterval(h)
+      document.removeEventListener('visibilitychange', mirar)
+    }
+  }, [])
+  useEffect(() => {
+    if (cuenta.tipo !== 'cuenta' || !rutaParaLogros || !logrosActivos()) return
+    const simulado = useRouteStore.getState().dev_simulated_today_iso
+    const dias = diasDesdeElFin(rutaParaLogros, simulado)
+    if (dias === null || dias < 0 || dias > 30) return
+    const id = rutaParaLogros.id
+    if (!resumenYaSalio(id) && tocaElResumen(rutaParaLogros, simulado)) abrirElResumenUnaVez(id)
+    if (tocaElLibro(rutaParaLogros, simulado) && !libroYaVisto(id)) ui.getState().abrirLibro(id)
+  }, [cuenta.tipo, rutaParaLogros, reloj, ui])
 
   // (V113k) Los exclusivos, todos seguidos antes del resumen del día (o del viaje). Piden su turno cuando algo los pide (`exclusivosAlFinal.ts`); al tocarles, se cogen del móvil (salen UNA vez) y se enseñan con el reproductor de siempre.
   const tocaExclusivos = useTurno('exclusivos', exclusivosPide !== null)
@@ -233,6 +267,46 @@ function Encendido() {
   const tocaVuelta = useTurno('vueltaViaje', vueltaViaje !== null)
   const tocaLogrosViajero = useTurno('logrosViajero', logrosViajero !== null)
   const tocaRecompensas = useTurno('recompensas', recompensas !== null)
+  const sube = (k: 'resumen' | 'vuelta' | 'coleccion') => {
+    const t = nivelesViaje[k]
+    return Boolean(t && t.despues.nivel > t.antes.nivel)
+  }
+  const tocaNivelResumen = useTurno('nivelResumen', sube('resumen'))
+  const tocaNivelVuelta = useTurno('nivelVuelta', sube('vuelta'))
+  const tocaNivelColeccion = useTurno('nivelColeccion', sube('coleccion'))
+  // La EXP sumada de la secuencia sale AL FINAL, sin repetir las subidas de nivel que ya se han visto.
+  const tocaExpViaje = useTurno('expViaje', expViaje !== null)
+  useEffect(() => {
+    if (!tocaExpViaje || !expViaje) return
+    const vista = sube('resumen') || sube('vuelta') || sube('coleccion') || Object.values(nivelesViaje).some((t) => t && t.despues.nivel > t.antes.nivel)
+    useLogrosStore.setState({ exp: vista || expViaje.despues.nivel > expViaje.antes.nivel ? { ...expViaje, antes: expViaje.despues, sube_de_nivel: false } : expViaje })
+    useMomentosUI.setState({ expViaje: null, nivelesViaje: {} })
+  }, [tocaExpViaje])
+  const tocaLibro = useTurno('libro', libro !== null)
+  // (V117c §2) El sello del pasaporte, después del resumen.
+  const sello = useMomentosUI((s) => s.sello)
+  const tocaSello = useTurno('sello', sello !== null)
+  // (V117c §3) Con el pase (comprado en los 30 días), lo guardado sin él sale de golpe. Cuándo: una vez por viaje, al verse con pase. Consultas: 1 llamada (una carga de la cuenta).
+  const guardados = useMomentosUI((s) => s.guardados)
+  const tocaGuardados = useTurno('guardados', guardados !== null)
+  useEffect(() => {
+    if (cuenta.tipo !== 'cuenta' || estadoDelPase !== 'con' || !viajeParaExclusivos) return
+    const clave = `trazo:guardados:${viajeParaExclusivos}`
+    try {
+      if (localStorage.getItem(clave)) return
+    } catch {
+      return
+    }
+    void llamar<{ ok: boolean; nuevos?: Momento[] }>('/api/logros/soltar-guardados', { metodo: 'POST', cuerpo: {} }).then((r) => {
+      if (!r?.ok) return
+      try {
+        localStorage.setItem(clave, '1')
+      } catch {
+        /* sin sitio donde apuntarlo: se volverá a preguntar */
+      }
+      if (r.nuevos?.length) useMomentosUI.getState().abrirGuardados(r.nuevos)
+    })
+  }, [cuenta.tipo, estadoDelPase, viajeParaExclusivos])
 
   // (V99) En el `body`, como todas las pantallas encima de otra (el Perfil y las de logros ya van ahí): dentro de `#root` (que hace scroll) una pantalla fija puede quedarse DEBAJO del Perfil en Safari.
   return createPortal(
@@ -250,6 +324,8 @@ function Encendido() {
       {tocaExclusivos && exclusivosAhora && <Reproductor momentos={exclusivosAhora} onTerminar={() => ui.getState().cerrarExclusivos()} />}
       {tocaResumenDia && <ResumenDia primeraVez ganado={[]} estado={null} de={resumenDe} alCerrar={() => ui.getState().cerrarResumenDia()} />}
       {tocaResumenViaje && <ResumenViaje />}
+      {tocaSello && sello && <PantallaSello key={sello} tripId={sello} alTerminar={() => ui.getState().cerrarSello()} />}
+      {tocaGuardados && guardados && <GuardadosEsperando momentos={guardados} alTerminar={() => ui.getState().cerrarGuardados()} />}
       {compartir && <Compartir />}
       {tocaHoja && <HojaLogros />}
       {tocaPrimerDia && <PrimerDia />}
@@ -257,6 +333,10 @@ function Encendido() {
       {tocaLogrosViajero && logrosViajero && <LogrosDeViajero viaje={logrosViajero.viaje} />}
       {tocaRecompensas && recompensas && <RecompensasTeEsperan viaje={recompensas.viaje} />}
       {tocaVuelta && vueltaViaje && <VueltaDelViaje antes={vueltaViaje.antes} suma={vueltaViaje.suma} alSeguir={() => ui.getState().cerrarVueltaViaje()} />}
+      {tocaNivelResumen && nivelesViaje.resumen && <NivelDeViaje key="resumen" tramo={nivelesViaje.resumen} alSeguir={() => ui.getState().cerrarNivel('resumen')} />}
+      {tocaNivelVuelta && nivelesViaje.vuelta && <NivelDeViaje key="vuelta" tramo={nivelesViaje.vuelta} alSeguir={() => ui.getState().cerrarNivel('vuelta')} />}
+      {tocaNivelColeccion && nivelesViaje.coleccion && <NivelDeViaje key="coleccion" tramo={nivelesViaje.coleccion} alSeguir={() => ui.getState().cerrarNivel('coleccion')} />}
+      {tocaLibro && libro && <VentanaDelLibro viaje={libro.viaje} onCerrar={() => ui.getState().cerrarLibro()} />}
       <ExpHost />
       <AvisoDeFalloAlGuardar />
     </Suspense>,
