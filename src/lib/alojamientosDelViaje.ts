@@ -174,7 +174,7 @@ export function avisosDeAlojamiento(cuenta: CuentaDeNoches, nombreDe?: (personaI
     for (const d of cuenta.doblesDe) {
       const quien = nombreDe(d.persona)
       const cuando = d.noches.length === 1 ? `el ${diaLargo(d.noches[0])}` : `las noches del ${listaDeDias(d.noches)}`
-      avisos.push({ clase: 'dobles', texto: quien === 'Tú' ? `Tienes dos alojamientos ${cuando}` : `${quien} tiene dos alojamientos ${cuando}`, boton: 'Revisar', ajustar: true })
+      avisos.push({ clase: 'dobles', texto: quien === 'TÚ' ? `Tienes dos alojamientos ${cuando}` : `${quien} tiene dos alojamientos ${cuando}`, boton: 'Revisar', ajustar: true })
     }
   } else if (cuenta.dobles.length > 0) {
     const un = cuenta.dobles.length === 1

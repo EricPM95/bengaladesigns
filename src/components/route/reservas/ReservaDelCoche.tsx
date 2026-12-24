@@ -13,6 +13,8 @@ import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
+import { AyudaQuienVa } from '../presupuesto/BloqueDinero'
+import { esNino } from '../../../lib/quienVa'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
@@ -222,8 +224,8 @@ export function HojaReservaCoche({
   const precio = usePrecioEditable(importeInicial)
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
   // ¿Para quién es?: quien lo añade sale marcado pero se puede desmarcar; siempre queda al menos una persona.
-  const personas = gente.map((p) => ({ id: p.id, nombre: nombreDe(p) || (p.esYo ? 'Tú' : 'Alguien') }))
-  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : claveDePara !== 'coche' && !reserva ? gente.filter((p) => p.esYo).map((p) => p.id) : personas.map((p) => p.id)))
+  const personas = gente.map((p) => ({ id: p.id, nombre: nombreDe(p) || (p.esYo ? 'TÚ' : 'Alguien'), nino: esNino(p) }))
+  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : personas.map((p) => p.id)))
   const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? (m.length > 1 ? m.filter((x) => x !== id) : m) : [...m, id]))
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
   const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo || c.seguro))
@@ -376,7 +378,7 @@ export function HojaReservaCoche({
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
               {hayParaQuien && (
                 <div className="flex flex-col gap-2.5" data-coche-fila="para-quien">
-                  <span style={ESTILO_PREGUNTA}>¿Para quién es?</span>
+                  <span style={ESTILO_PREGUNTA}>¿Quién va en este coche?</span>
                   <div className="flex flex-wrap gap-2">
                     {personas.map((p) => {
                       const on = marcadas.includes(p.id)
@@ -386,10 +388,12 @@ export function HojaReservaCoche({
                             {on ? '✓' : ''}
                           </span>
                           <span className="truncate">{p.nombre}</span>
+                          {p.nino && <span data-etiqueta-nino className="flex-none text-[10px] font-semibold" style={{ color: '#8A6420' }}>Niño</span>}
                         </button>
                       )
                     })}
                   </div>
+                  <AyudaQuienVa cosa="coche" />
                 </div>
               )}
               {/* (V114d, «Más datos · opcional») Compañía, coche, nº de reserva y seguro; el precio, lo último. Las horas y los lugares de recogida y devolución ya van arriba. */}

@@ -7,6 +7,7 @@ import type { DatosDeUnBillete } from '../../../lib/entradasPorPersona'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
+import { useBilleteStore } from '../../../store/useBilleteStore'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import { HojaAnadirElDe, HojaDatosDeOtra } from './BilletesEnGrupo'
 
@@ -48,6 +49,12 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
   const [leyendo, setLeyendo] = useState(false)
   const persona = (id: string | null) => uso.gente.find((p) => p.id === id) ?? null
   const pila = (id: string | null) => nombreDePila(persona(id)) || 'esa persona'
+  const soyYo = (id: string | null) => Boolean(id) && id === uso.yoId
+  const filaDe = (id: string | null) => [uso.grupo.yo, ...uso.grupo.losDemas].find((f) => f?.persona.id === id) ?? null
+  const palabra = leg.kind === 'arrival' ? 'Ida' : 'Vuelta'
+  const sobre = [palabra, leg.codigo].filter(Boolean).join(' · ')
+  // En tu fila se abre «Tu billete» directamente; en la de otra persona, primero subir o escribir.
+  const abrirDe = (id: string) => (soyYo(id) ? setEscribiendo(id) : setHoja(id))
 
   const pedirArchivo = (personaId: string) => {
     if (estadoDelPaseParaDocumentos() === 'sin') {
@@ -84,21 +91,27 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
           Leyendo el billete…
         </div>
       )}
-      {hoja && <HojaAnadirElDe nombre={pila(hoja)} kind={leg.kind} mode={leg.mode} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
-      {escribiendo && (
-        <HojaDatosDeOtra
-          vuelo={leg.mode === 'avion'}
-          nombre={pila(escribiendo)}
-          inicial={{ asiento: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.asiento ?? '', localizador: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.localizador ?? '', terminal: uso.grupo.losDemas.find((f) => f.persona.id === escribiendo)?.doc?.datos?.terminal ?? '' }}
-          onGuardar={(d) => {
-            const l = (t: string) => t.trim() || null
-            uso.guardar(escribiendo, { localizador: l(d.localizador), marcas: { asiento: l(d.asiento), terminal: l(d.terminal) } })
-            setEscribiendo(null)
-          }}
-          onClose={() => setEscribiendo(null)}
-        />
-      )}
+      {hoja && <HojaAnadirElDe nombre={pila(hoja)} mode={leg.mode} sobre={sobre} onSubir={() => pedirArchivo(hoja)} onEscribir={() => setEscribiendo(hoja)} onClose={() => setHoja(null)} />}
+      {escribiendo && (() => {
+        const fila = filaDe(escribiendo)
+        const local = soyYo(escribiendo) ? (useBilleteStore.getState().datos[leg.kind] ?? null) : null
+        return (
+          <HojaDatosDeOtra
+            vuelo={leg.mode === 'avion'}
+            mode={leg.mode}
+            titulo={soyYo(escribiendo) ? 'Tu billete' : `El billete de ${pila(escribiendo)}`}
+            sobre={[sobre, leg.time].filter(Boolean).join(' · ')}
+            inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null }}
+            onGuardar={(d) => {
+              const l = (x: string) => x.trim() || null
+              uso.guardar(escribiendo, { ...(d.codigo !== undefined ? { codigo: d.codigo } : {}), marcas: { asiento: l(d.asiento), equipaje: l(d.equipaje), coche: l(d.coche) } })
+              setEscribiendo(null)
+            }}
+            onClose={() => setEscribiendo(null)}
+          />
+        )
+      })()}
     </>
   )
-  return { nodos, anadirDe: setHoja, cambiarDe: setHoja }
+  return { nodos, anadirDe: abrirDe, cambiarDe: abrirDe }
 }

@@ -9,6 +9,7 @@ import type { Reservation, SaleMatch } from './bookings'
 import { mapGeneratedRouteToRoute } from './mapGeneratedRoute'
 import type { GenerationResumeState } from './routeGenerationOrchestrator'
 import { supabase } from './supabaseClient'
+import { avisarFallo } from './avisoDeFallo'
 import { CENTRAL_MONTH } from './season'
 import { cuentasActivas, hayRespaldoDeSesion, recuperarSesionDeRespaldo } from './cuentas'
 import { useViajeCompartido } from '../store/useViajeCompartido'
@@ -359,7 +360,18 @@ export async function saveTrip(travelerId: string, tripId: string | null, payloa
       recordarGuardado(tripId, canonico(ruta))
       // (Tanda 10N §4a) Quien tiene «Puede editar» guarda la ruta y la lista de deseos (NO el vuelo, el alojamiento ni las fechas, que son del administrador).
       if (permisoDeEsteViaje() === 'editar') {
-        const { data: hecho, error } = await supabase.from('trips').update({ route: ruta, wishlist: payload.wishlist, updated_at: row.updated_at }).eq('id', tripId).select('id, updated_at, guardado_en')
+        // (V120b) Quien puede editar también sube y cambia las reservas: solo se mandan las tres claves que ELLA ha cambiado (sobre lo último cargado), nunca las demás.
+        // Cada vez que guarda (solo al cambiar algo) · 0 lecturas · sube la ruta y, si tocó una reserva, el `bookings` del viaje (~5-20 KB).
+        const antes = useSyncStore.getState().savedTrips?.find((v) => v.id === tripId)?.bookings ?? null
+        const tocadas = antes ? (['transportBookings', 'accommodationSelections', 'rentalVehicleBooking'] as const).filter((k) => canonico(payload.bookings?.[k] ?? null) !== canonico(antes[k] ?? null)) : []
+        const reservas = tocadas.length > 0 ? { bookings: { ...antes, ...Object.fromEntries(tocadas.map((k) => [k, payload.bookings[k]])) } } : {}
+        const guardar = (cambios: object) => supabase!.from('trips').update({ wishlist: payload.wishlist, updated_at: row.updated_at, ...cambios }).eq('id', tripId).select('id, updated_at, guardado_en')
+        let { data: hecho, error } = await guardar({ route: ruta, ...reservas })
+        if (error && /Solo el administrador/.test(error.message)) {
+          // Sin la migración 0102 la base de datos aún no deja: se guarda lo demás y se dice.
+          ;({ data: hecho, error } = await guardar({ route: { ...ruta, departureFlightTime: respaldo?.departureFlightTime, arrivalFlightTime: respaldo?.arrivalFlightTime } }))
+          avisarFallo('Por ahora el vuelo y el alojamiento solo los puede cambiar el administrador.')
+        }
         if (error) throw error
         apuntarSelloPropio(tripId, hecho)
         recordarBase(tripId, ruta)

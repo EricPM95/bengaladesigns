@@ -4,7 +4,7 @@ import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
 import { Icono } from '../../ui/Icono'
-import { CandadoRedondo } from '../../pase/Candado'
+import { BotonesDeAnadir } from './HojaAnadirDocumento'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { usePaseParaDocumentos } from '../../../lib/pago'
 import { avisoDeBloqueEquivocado, type BloqueDeSubida } from '../../../lib/subirReserva'
@@ -190,32 +190,13 @@ export function PuertaSubirReserva({
         <div data-hoja-subir-reserva={bloque} className="flex flex-col gap-3.5">
           {/* (V111c, Design S) El círculo de mármol con el icono del tipo, la etiqueta en dorado y el título. */}
           <CabeceraDeFormulario icono={ICONO_DE_BLOQUE[bloque]} kicker={kicker} titulo={titulo} id="hoja-subir-reserva" tamano={26} />
-          <div className="relative">
-            <button type="button" onClick={subir} data-subir-reserva data-con-candado={cerrado ? '1' : '0'} className="flex w-full items-center gap-4 text-left" style={{ ...BOTON_ORO, border: 'none', minHeight: 88, borderRadius: 24, padding: '14px 18px' }}>
-              <span className="flex h-[52px] w-[52px] flex-none items-center justify-center rounded-full" style={{ background: 'rgba(255,255,255,.55)' }} aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
-                </svg>
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span style={{ font: "700 19px 'Geist'", color: '#3A2A08' }}>Subir reserva</span>
-                <span style={{ font: "400 13.5px/1.3 'Geist'", color: 'rgba(58,42,8,.72)' }}>PDF, foto o captura · se rellena solo</span>
-              </span>
+          <BotonesDeAnadir clave={clave} sinPase={cerrado} datosSubir={{ 'data-subir-reserva': '' }} datosEscribir={{ 'data-subir-reserva-mano': '' }} onSubir={subir} onEscribir={() => { onMano(); onClose() }} />
+          {buscar && (
+            <button type="button" onClick={() => { buscar(); onClose() }} data-subir-reserva-buscar className="flex h-[52px] w-full items-center justify-center gap-2 rounded-[18px] px-2 text-[15px] font-bold" style={BOTON_CLARO}>
+              <Icono nombre="lupa" size={15} />
+              Buscar vuelo
             </button>
-            {cerrado && <CandadoRedondo diametro={24} datos="subir-reserva" className="pointer-events-none absolute -right-1 -top-2" />}
-          </div>
-          <div className="flex gap-2.5">
-            {buscar && (
-              <button type="button" onClick={() => { buscar(); onClose() }} data-subir-reserva-buscar className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[18px] px-2 text-[15px] font-bold" style={BOTON_CLARO}>
-                <Icono nombre="lupa" size={15} />
-                Buscar vuelo
-              </button>
-            )}
-            <button type="button" onClick={() => { onMano(); onClose() }} data-subir-reserva-mano className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[18px] px-2 text-[15px] font-bold" style={BOTON_CLARO}>
-              <Icono nombre="lapiz" size={15} />
-              Añadir a mano
-            </button>
-          </div>
+          )}
           {extra}
         </div>
       </HojaAbajo>

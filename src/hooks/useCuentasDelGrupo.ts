@@ -1,3 +1,4 @@
+import { esNino, repartenEntre } from '../lib/quienVa'
 import { useMemo } from 'react'
 import { aportacionesDelViaje, calcularCuentas, posiblesDuplicados, type Aportacion, type Cuentas, type LineaQueEntraSola, type PosibleDuplicado } from '../lib/cuentasGrupo'
 import { usePresupuesto } from '../lib/usePresupuesto'
@@ -76,9 +77,12 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'vuelo' })
     }
     const entradaAportaciones = { gastos: gv.gastos, reservas: reservations, adminId: admin, todos: ids, porDefecto, modo, pagadoPorDe: route?.pagadoPorDe ?? null, cambio, entran, entreDe: route?.cuentasEntre ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), entradasDeInvitados: entradasInv }
-    const aportaciones = aportacionesDelViaje({ ...entradaAportaciones, moneda })
+    // (V120b §3) El precio se reparte entre los ADULTOS que van: los niños no cuentan.
+    const ninos = new Set(gv.personas.filter(esNino).map((p) => p.id))
+    const adultos = ids.filter((id) => !ninos.has(id))
+    const aportaciones = aportacionesDelViaje({ ...entradaAportaciones, moneda }).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
-    const cuentas = compartidoVacio(gv.compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: ids })
+    const cuentas = compartidoVacio(gv.compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos })
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)
     const personas = cuentas.personas.map((c) => {
       const viva = gv.personas.find((p) => p.id === c.id)

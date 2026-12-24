@@ -191,10 +191,13 @@ export function TarjetaBillete({
   clave,
   precio,
   enGrupo,
+  hayQr,
   papelera,
 }: {
   /** (V113t) Billetes en grupo: «3 de 4» en la fila cerrada, la lista fina plegada («Más datos») con 2 o más personas y, debajo, «Los de cada uno» y «Cambiar mi billete». */
-  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; lista: ReactNode }
+  enGrupo?: { chapita: string | null; plegarDatos: boolean; resumenDatos: string; billetes?: { puestos: number; total: number }; lista: ReactNode }
+  /** (V120b §1) Hay algún QR que enseñar (el mío o el de quien va conmigo). */
+  hayQr?: boolean
   /** (V119b §2) En grupo: la pregunta «¿solo tu billete o para todos?», quitar solo el mío (quien no administra) o ninguna papelera (no administra y no tiene nada suyo). */
   papelera?: { oculta?: boolean; onClick?: () => void; que?: string; soloLoMio?: SoloLoMio }
   /** (V113p) La fila del PRECIO (siempre la última de la lista fina): solo la lleva la mitad que guarda el precio. */
@@ -268,7 +271,12 @@ export function TarjetaBillete({
               datos="datos-vuelo"
               atributos={{ 'data-vuelo-abrir': '1', 'data-billete-datos-fila': '1' }}
             >
-              {conCodigo || tieneMio ? (
+              {enGrupo?.billetes ? (
+                // (V120b §4) «Billetes · 1 de 2», con ✓ solo cuando están todos.
+                <span data-billetes-n={`${enGrupo.billetes.puestos}/${enGrupo.billetes.total}`} style={{ font: "600 15px 'Geist'", color: '#1C2230' }}>
+                  {enGrupo.billetes.puestos === enGrupo.billetes.total ? '✓ ' : ''}Billetes · {enGrupo.billetes.puestos} de {enGrupo.billetes.total}
+                </span>
+              ) : conCodigo || tieneMio ? (
                 <TextoDeFilaConDocumento tipo={tipoDoc} detalle={detalleCerrado} chapita={enGrupo?.chapita ?? null} />
               ) : (
                 <span style={{ font: "500 15px 'Geist'", color: '#6F6A60' }}>Datos del {palabraDatos}</span>
@@ -308,7 +316,7 @@ export function TarjetaBillete({
             {rotulo ?? (esIda ? 'IDA' : 'VUELTA')}
           </RotuloDeBillete>
           <span className="-mr-3 -mt-2 flex flex-none items-center">
-            <IconoDeDocumento hay={conCodigo} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
+            <IconoDeDocumento hay={conCodigo || Boolean(hayQr)} onAbrir={onAmpliar} onAnadir={() => setAbierto(true)} datos={`vuelo-${clave ?? leg.kind}`} />
             <LapizDeReserva onClick={onCambiar} etiqueta={`Cambiar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-cambiar-mitad': '' }} />
             {!papelera?.oculta && <PapeleraRoja onClick={papelera?.onClick ?? onQuitar} soloLoMio={papelera?.soloLoMio} etiqueta={`Quitar ${rotulo ? 'este tramo' : esIda ? 'la ida' : 'la vuelta'}`} que={papelera?.que ?? (rotulo ? `tu escala ${leg.kind === 'arrival' ? 'de la ida' : 'de la vuelta'}` : queEliminarTramo(leg.mode, esIda))} datos={`mitad-${clave ?? leg.kind}`} atributos={{ 'data-eliminar': 'derecha' }} />}
           </span>
@@ -372,12 +380,14 @@ export interface PaginaDeCodigo {
   pie: string
   /** La persona de este QR (para su cara y su nombre completo). */
   personaId?: string | null
+  /** (V120b) El asiento de esa persona (billetes). */
+  asiento?: string | null
 }
 
-export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'Tú', rotulo, quienId = null, paraIds }: { codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
+export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, otros, nombreDelPrimero = 'TÚ', rotulo, quienId = null, paraIds, asiento = null, datos }: { /** (V120b) Mi asiento y la fila VUELO · EMBARQUE · TERMINAL (billetes). */ asiento?: string | null; datos?: { rotulo: string; valor: string }[]; codigo: CodigoDelBillete; titulo: string; cuando: string; pie: string; onClose: () => void; /** (V113x) El nombre de la primera página (si no es la tuya). */ nombreDelPrimero?: string; /** (V113t, Design D) Los QR de los demás del viaje: empieza en el tuyo y se pasa de lado. */ otros?: PaginaDeCodigo[]; /** (V113z) «TU ENTRADA», «TU BILLETE», «EXCURSIÓN»… (sin él, «TU CÓDIGO»). */ rotulo?: string; /** (V113z) La persona del primer QR (por defecto, tú). */ quienId?: string | null; /** (V113z) Un solo QR para todos: quiénes van (sus caras y «Para 4 personas»). */ paraIds?: string[] }) {
   const gente = useViajeCompartido((st) => st.gente)
   const fotos = useFotosDePerfil(gente.map((x) => x.foto))
-  const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId }, ...(otros ?? [])]
+  const paginas: PaginaDeCodigo[] = [{ nombre: nombreDelPrimero, codigo, pie, personaId: quienId, asiento }, ...(otros ?? [])]
   const [pagina, setPagina] = useState(0)
   const [ancho, setAncho] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const [alto, setAlto] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight))
@@ -422,8 +432,8 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
     }
     const persona = personaDe(x, i)
     const completo = persona ? nombreDe(persona).trim() : ''
-    const pila = i === 0 && (!x.personaId || persona?.esYo) && x.nombre === 'Tú' ? 'Tú' : x.nombre
-    const sub = completo && completo !== pila && !(pila === 'Tú' && !completo) ? completo : null
+    const pila = i === 0 && (!x.personaId || persona?.esYo) && x.nombre === 'TÚ' ? 'TÚ' : x.nombre
+    const sub = completo && completo !== pila && !(pila === 'TÚ' && !completo) ? completo : null
     return (
       <div className="flex items-center gap-3" data-codigo-de-quien={persona?.id ?? ''}>
         {persona && <CaraDePersona persona={persona} tam={44} tono={i} foto={persona.foto ? (fotos[persona.foto] ?? null) : null} borde="#fff" />}
@@ -433,12 +443,28 @@ export function CodigoPantallaCompleta({ codigo, titulo, cuando, pie, onClose, o
           </span>
           {sub && <span style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{sub}</span>}
         </span>
+        {x.asiento && (
+          <span className="ml-auto flex flex-none flex-col items-end" data-codigo-asiento>
+            <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.5)' }}>ASIENTO</span>
+            <span style={{ font: "400 28px/1 'Instrument Serif',serif" }}>{x.asiento}</span>
+          </span>
+        )}
       </div>
     )
   }
   const tarjeta = (x: PaginaDeCodigo, i: number) => (
     <div className="flex flex-none flex-col gap-3 rounded-[28px] bg-white p-6" style={{ width: anchoTarjeta, color: INK, boxShadow: '0 18px 40px -18px rgba(0,0,0,.5)' }} data-codigo-tarjeta={i}>
       {cabecera(x, i)}
+      {datos && datos.length > 0 && (
+        <div className="flex justify-between gap-3" data-codigo-datos>
+          {datos.map((d) => (
+            <span key={d.rotulo} className="flex min-w-0 flex-col">
+              <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: 'rgba(28,34,48,.5)' }}>{d.rotulo}</span>
+              <span className="truncate" style={{ font: "700 15px 'Geist'" }}>{d.valor}</span>
+            </span>
+          ))}
+        </div>
+      )}
       <span aria-hidden="true" style={{ borderTop: '1.5px dotted rgba(181,138,46,.6)' }} />
       <div className="flex flex-1 items-center justify-center">
         <ImagenDelCodigo codigo={x.codigo} tam={lado} datos={i === 0 ? 'grande' : 'grande-otro'} />

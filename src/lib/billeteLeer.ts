@@ -526,6 +526,34 @@ export async function leerBillete(archivo: File, opciones: OpcionesLeerBillete =
   return datos
 }
 
+/**
+ * (V120b §5) EL QR DE UNA TARJETA, GRATIS: todo en el móvil, sin IA y sin llamar al servidor. Devuelve el código (redibujado y recortado), la tarjeta entera en pequeño para «Ver la tarjeta»
+ * y, si el código es de avión, el asiento que trae. Si no hay código que se entienda, la propia tarjeta hace de imagen. Nunca lanza; `null` si el archivo no se puede abrir.
+ */
+export async function leerTarjetaEnElMovil(archivo: File): Promise<{ codigo: NonNullable<DatosBilleteLeido['codigo']> & { tarjeta: string | null }; conCodigo: boolean; asiento: string | null } | null> {
+  try {
+    if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return null
+    const paginas = await paginasDe(archivo)
+    if (paginas.length === 0) return null
+    const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
+    const area = (h: Hallazgo) => (h.caja.x1 - h.caja.x0) * (h.caja.y1 - h.caja.y0)
+    const elegido = [...hallazgos].sort((a, b) => Number(Boolean(leerBCBP(b.texto))) - Number(Boolean(leerBCBP(a.texto))) || area(b) - area(a))[0] ?? null
+    const pagina = paginas[elegido ? elegido.pagina - 1 : 0] ?? paginas[0]
+    const e = Math.min(1, 900 / Math.max(pagina.width, pagina.height))
+    const chica = lienzo(pagina.width * e, pagina.height * e)
+    chica.getContext('2d')?.drawImage(pagina, 0, 0, chica.width, chica.height)
+    const tarjeta = chica.toDataURL('image/jpeg', 0.6)
+    const recorte = elegido ? recortar(pagina, elegido.caja) : null
+    return {
+      codigo: { formato: elegido?.formato ?? 'otro', texto: elegido?.texto ?? null, dibujo: elegido ? await aSvgDataUrl(elegido.texto, elegido.formato) : null, imagen: elegido ? recorte : tarjeta, tarjeta },
+      conCodigo: Boolean(elegido),
+      asiento: elegido ? (leerBCBP(elegido.texto)?.asiento ?? null) : null,
+    }
+  } catch {
+    return null
+  }
+}
+
 // ── Las entradas (10S7 §3) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Lo que sale de leer una entrada (Coliseo, Museos, Free Tour…): el día, la hora, cuántas personas, el localizador y el código. Lo que no se sepa, `null`. */

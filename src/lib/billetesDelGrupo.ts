@@ -13,7 +13,8 @@ export type TramoDeBillete = 'arrival' | 'departure'
 export const tipoDeTransporte = (mode: string | null | undefined): TipoDeTransporteCompartido => (mode === 'tren' ? 'tren' : mode === 'bus' ? 'bus' : mode === 'ferry' ? 'ferry' : 'vuelo')
 
 /** El nombre de pila de una persona del viaje («Alicia»); sin nombre, «» (quien pinta pone su propia palabra). */
-export const nombreDePila = (p: Pick<Persona, 'nombre'> | null | undefined): string => (p?.nombre ?? '').trim().split(/\s+/)[0] ?? ''
+// (V120b) Un nombre genérico («Adulto 3», «Persona 2») va entero.
+export const nombreDePila = (p: Pick<Persona, 'nombre'> | null | undefined): string => { const n = (p?.nombre ?? '').trim(); return /^(adulto|niño|persona)\s+\d+$/i.test(n) ? n : (n.split(/\s+/)[0] ?? '') }
 
 /** ¿Es un billete de transporte con algo que enseñar (QR, asiento…)? */
 export const billeteConAlgoDelGrupo = (d: Pick<DocumentoGuardado, 'codigo' | 'localizador' | 'datos'> | null | undefined): boolean => {

@@ -31,8 +31,8 @@ export function accesoDeLaEntrada(nombre: string, hora: string | null | undefine
 
 /** «Eric y Alicia» / «Tú, Eric y Alicia». En el móvil de quien no la compró, él sale como «Tú». */
 export function nombresDeLasPersonas(gente: Persona[], mia: boolean): string {
-  const nombres = gente.map((p) => (p.esYo && !mia ? 'Tú' : nombreDe(p) || (p.esYo ? 'Tú' : 'Alguien')))
-  if (!mia) nombres.sort((a, b) => (a === 'Tú' ? -1 : b === 'Tú' ? 1 : 0))
+  const nombres = gente.map((p) => (p.esYo && !mia ? 'TÚ' : nombreDe(p) || (p.esYo ? 'TÚ' : 'Alguien')))
+  if (!mia) nombres.sort((a, b) => (a === 'TÚ' ? -1 : b === 'TÚ' ? 1 : 0))
   return nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
 }
 

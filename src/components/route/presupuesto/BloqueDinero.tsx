@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CampoPrecio } from '../../ui/CampoPrecio'
 import { ESTILO_PREGUNTA, PersonasCuadradas, type PersonaElegible } from '../../ui/PersonasCuadradas'
 import { formatoImporte, type Importe } from '../../../lib/dinero'
+import { ayudaQuienVa, PREGUNTA_QUIEN_VA, type CosaReservada } from '../../../lib/quienVa'
 import { nombreVisible } from '../../../lib/nombrePersona'
 
 /**
@@ -19,23 +20,9 @@ import { nombreVisible } from '../../../lib/nombrePersona'
 export type TipoDeHoja = 'vuelo' | 'alojamiento' | 'entradas' | 'freetour' | 'excursion' | 'coche' | 'gasto'
 export type CuentaComun = 'conjunta' | 'grupo'
 
-/** «¿Para quién es este vuelo?» … Los textos del prompt (apartado 6). */
+/** (V120b §3) «¿Quién va en este vuelo?», «¿Quién se aloja aquí?», «¿Quién va?»… (los textos, en `lib/quienVa.ts`). */
 export function preguntaParaQuien(tipo: TipoDeHoja): string | null {
-  switch (tipo) {
-    case 'vuelo':
-      return '¿Para quién es este vuelo?'
-    case 'alojamiento':
-      return '¿Para quién es el alojamiento?'
-    case 'entradas':
-    case 'freetour':
-      return '¿Para quién son las entradas?'
-    case 'excursion':
-      return '¿Para quién es la excursión?'
-    case 'coche':
-      return '¿Para quién es el coche?'
-    case 'gasto':
-      return null
-  }
+  return tipo === 'gasto' ? null : PREGUNTA_QUIEN_VA[tipo]
 }
 
 /** El título de la hoja de un gasto suelto según la pestaña desde la que se abre. */
@@ -49,12 +36,16 @@ export function tituloAnadirGasto(pestana: 'mia' | CuentaComun | 'total'): strin
 export const nombreDeCuenta = (cuenta: CuentaComun): string => (cuenta === 'grupo' ? 'la cuenta del grupo' : 'la cuenta conjunta')
 
 /** Las dos líneas pequeñas de debajo: la de a dónde va el dinero y, si hace falta, la segunda («Solo lo ves tú», «Se lo enviamos a Eric»…). Pura, para las pruebas. */
-export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string }): string[] {
+export function lineasDeDestino(a: { solo: boolean; marcados: readonly string[]; yoId: string | null; precio: Importe | null; cuenta: CuentaComun; permiso: 'admin' | 'editar' | 'recomendar'; nombreAdmin: string; /** (V120b §3) Los niños marcados no pagan. */ ninos?: ReadonlySet<string>; /** Nombre de quien lo ha pagado. */ pagador?: string | null }): string[] {
   if (a.solo) return []
   const soloYo = Boolean(a.yoId) && a.marcados.length === 1 && a.marcados[0] === a.yoId
+  // (V120b §3) Para una sola persona: «Pagado por ALI · 120 €».
+  if (a.marcados.length === 1 && a.precio && a.pagador) return soloYo ? [`Pagado por ${a.pagador} · ${formatoImporte(a.precio)}`, 'Solo lo ves tú'] : [`Pagado por ${a.pagador} · ${formatoImporte(a.precio)}`]
   if (soloYo) return ['Va a Mi cuenta', 'Solo lo ves tú']
-  const n = Math.max(a.marcados.length, 1)
-  const cada = a.precio && n > 1 ? `${formatoImporte({ amount: Math.round((a.precio.amount / n) * 100) / 100, currency: a.precio.currency })} cada uno · ` : ''
+  const adultos = a.marcados.filter((id) => !a.ninos?.has(id)).length
+  const hayNinos = adultos < a.marcados.length
+  const n = Math.max(adultos || a.marcados.length, 1)
+  const cada = a.precio && a.marcados.length > 1 && n >= 1 ? `${formatoImporte({ amount: Math.round((a.precio.amount / n) * 100) / 100, currency: a.precio.currency })} ${hayNinos ? 'cada adulto' : 'cada uno'} · ` : ''
   const primera = `${cada}Va a ${nombreDeCuenta(a.cuenta)}`
   // (V116b) Nada de «Entra directo en el presupuesto».
   return a.permiso === 'recomendar' ? [primera, `Se lo enviamos a ${nombreVisible(a.nombreAdmin) || 'el administrador'}`] : [primera]
@@ -97,7 +88,10 @@ export function BloqueDinero({
   sinLineas = false,
   quienSinPrecio = false,
   sinPrecio = false,
+  cosa,
 }: {
+  /** (V120b §3) Qué se reserva: decide la pregunta y el texto gris (tren, bus, ferry…). */
+  cosa?: CosaReservada
   /** (V119a §5) Un tour gratis: solo «¿Para quién?»; ni precio ni quién lo ha pagado. */
   sinPrecio?: boolean
   tipo: TipoDeHoja
@@ -127,20 +121,26 @@ export function BloqueDinero({
   /** (V45/V46) «¿Quién la ha pagado?» sale con la cuenta conjunta aunque el precio aún no se haya escrito (el paso «Casi lista» de las entradas y excursiones). */
   quienSinPrecio?: boolean
 }) {
-  const textoPregunta = pregunta ?? preguntaParaQuien(tipo)
+  const textoPregunta = pregunta ?? (cosa ? PREGUNTA_QUIEN_VA[cosa] : preguntaParaQuien(tipo))
+  const ninos = new Set(personas.filter((p) => p.nino).map((p) => p.id))
   const esGasto = tipo === 'gasto'
   // Los marcados reales: en un gasto sin «Solo para algunos», es para todos; en «Mi cuenta» (cuenta no común) no se pregunta nada.
   const marcados = esGasto && !soloParaAlgunos ? personas.map((p) => p.id) : paraQuien
   const hayPrecio = precio.importe !== null
   // (V45 §4) En la hoja de dos pasos, con la cuenta conjunta o del grupo, «¿Quién la ha pagado?» sale siempre (con todos los viajeros), aunque el precio aún no se haya escrito.
-  const variosYPrecio = !sinPrecio && !solo && marcados.length > 1 && (hayPrecio || quienSinPrecio)
-  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin })
+  const unoSoloOtro = marcados.length === 1 && marcados[0] !== yoId
+  const variosYPrecio = !sinPrecio && !solo && (marcados.length > 1 || unoSoloOtro) && (hayPrecio || quienSinPrecio)
+  const pagador = personas.filter((p) => pagadoPor.includes(p.id)).map((p) => p.nombre || 'Alguien').join(' y ')
+  const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin, ninos, pagador })
+  // Quién puede haber pagado: los que van; si solo va otra persona (o solo niños), cualquiera del viaje.
+  const puedenPagar = unoSoloOtro || marcados.every((id) => ninos.has(id)) ? personas : personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))
   return (
     <div className="flex flex-col gap-5" data-bloque-dinero={tipo}>
       {!solo && !esGasto && textoPregunta && !sinParaQuien && (
         <div className="flex flex-col gap-2.5" data-para-quien-cuadrados>
           <span style={ESTILO_PREGUNTA}>{textoPregunta}</span>
           <PersonasCuadradas enLinea personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="para-quien" etiqueta={textoPregunta} />
+          {personas.length > 1 && <AyudaQuienVa cosa={cosa ?? (tipo as CosaReservada)} />}
         </div>
       )}
       {!sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : undefined} />}
@@ -155,11 +155,20 @@ export function BloqueDinero({
       {variosYPrecio && (
         <div className="flex flex-col gap-2.5" data-quien-lo-ha-pagado>
           <span style={ESTILO_PREGUNTA}>{quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'}</span>
-          <PersonasCuadradas personas={personas.filter((p) => marcados.includes(p.id) || pagadoPor.includes(p.id))} marcados={pagadoPor} onAlternar={onPagadoPor} enLinea datos="pagado" etiqueta={quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'} />
+          <PersonasCuadradas personas={puedenPagar.map((p) => ({ ...p, desactivada: p.nino }))} marcados={pagadoPor} onAlternar={onPagadoPor} enLinea datos="pagado" etiqueta={quienSinPrecio ? '¿Quién la ha pagado?' : '¿Quién lo ha pagado?'} />
         </div>
       )}
       {destino ?? (!sinLineas && lineas.length > 0 && <CajaDeDestino lineas={lineas} />)}
     </div>
+  )
+}
+
+/** (V120b §3) El texto gris de debajo de «¿Quién va?». */
+export function AyudaQuienVa({ cosa }: { cosa: CosaReservada }) {
+  return (
+    <span data-ayuda-quien-va style={{ font: "400 12.5px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>
+      {ayudaQuienVa(cosa)}
+    </span>
   )
 }
 

@@ -214,7 +214,8 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     const cuando = cuandoDeLaReserva(route, reserva)
     const gente = grupo.gente.length >= 2 ? idsIncluidos(reserva, grupo.gente).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
     // (V113z) CADA UNO VE SOLO LO SUYO: la entrada en la que no voy no sale (ni su precio).
-    if (!vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
+    // (V120b §1) La ves si VAS en ella o si la PUSISTE tú.
+    if (!mia && !vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
     const precio = item.isFreeTour ? null : leerImporte(reserva.precio)
     const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
     const quitar = () => {

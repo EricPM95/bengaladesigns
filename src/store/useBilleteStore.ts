@@ -22,6 +22,8 @@ export interface CodigoDelBillete {
   imagen: string | null
   /** El código redibujado por la app (SVG, nítido a cualquier tamaño y sin internet): es lo que se pinta si está; si no, el recorte. */
   dibujo?: string | null
+  /** (V120b §4) La tarjeta entera, en pequeño («data:image/jpeg»), para «Ver la tarjeta». */
+  tarjeta?: string | null
 }
 
 export interface BilleteGuardado {

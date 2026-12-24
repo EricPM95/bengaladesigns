@@ -233,7 +233,8 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           const billete = billetes.de(reserva.refId)
           const gente = grupo.gente.length >= 2 ? idsIncluidos(reserva, grupo.gente).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
           // (V113z) CADA UNO VE SOLO LO SUYO: la excursión en la que no voy no sale (ni su precio).
-          if (!vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
+          // (V120b §1) La ves si VAS en ella o si la PUSISTE tú.
+          if (!(grupo.esInvitado ? grupo.mias : grupo.reservasDelDueno).some((m) => m.id === reserva.id) && !vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
           const precio = esTourGratis(reserva) ? null : leerImporte(reserva.precio)
           const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
           const quitar = () => {

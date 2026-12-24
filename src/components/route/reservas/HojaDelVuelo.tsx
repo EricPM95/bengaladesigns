@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { CruzDeHoja } from '../../ui/CruzDeHoja'
+import type { CodigoDelBillete } from '../../../store/useBilleteStore'
 import { ConHojaDeEliminar } from './BotonesDeReserva'
 import { useNombreDelDestino } from '../../../lib/nombreDelDestino'
 import { Icono } from '../../ui/Icono'
@@ -42,7 +45,7 @@ export interface LadoDeHoja {
   /** (10S5) Ya viene tocado (los datos se han leído de un billete y hay que guardarlos aunque el viajero no toque nada). */
   tocado?: boolean
   /** (10N10, 10S3) Las casillas de Design: el otro lado (casilla en blanco para escribir y su hora, opcionales), referencia y aerolínea. Solo el administrador las lleva. */
-  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
+  extras?: { codigo: string; compania: string; otroPunto: string; otraHora: string | null; /** (10S5) «Barcelona (El Prat)»: lo que sale en «Sales de» / «Llegas a» mientras el viajero no haya escrito nada (la ciudad de la primera pantalla y, si solo tiene un aeropuerto, el aeropuerto). */ /** (10S6) El ejemplo en gris de la casilla cuando la ciudad tiene varios aeropuertos: «Londres (Heathrow)». */ otroPuntoEjemplo?: string; otroPuntoPorDefecto?: string; /** (10S5) Lo privado del billete: localizador, terminal, asiento y (tren, autobús) coche. */ privados?: { codigo?: CodigoDelBillete | null; localizador: string; terminal: string; asiento: string; coche: string; /** (V113q) «Más datos». */ embarque?: string | null; puerta?: string; equipaje?: string }; conCoche?: boolean; etiquetaCodigo?: string; etiquetaCompania?: string; /** (V105a) «vuelo», «tren»… */ nombre?: string; /** El icono del medio, en medio de los dos lados. */ icono: NombreIcono }
 }
 export interface LadoGuardado {
   hora: string
@@ -62,6 +65,8 @@ export interface LadoGuardado {
   embarque: string | null
   puerta: string
   equipaje: string
+  /** (V120b §4) La tarjeta puesta, cambiada o quitada en «Tu billete» (`undefined`: no se ha tocado). */
+  codigoTarjeta?: CodigoDelBillete | null
   /** (V105a) Los demás vuelos de este lado (vacío = directo), en el orden en que se vuela y con «sale de» ya encadenado. */
   escalas: TramoDeEscala[]
   /** (V105a) De qué escala guardada viene cada uno (null = nuevo): para que su tarjeta de embarque no cambie de vuelo. */
@@ -143,6 +148,73 @@ function Pastilla({ activa, onClick, children, dato }: { activa: boolean; onClic
   )
 }
 
+/**
+ * (V120b §4, Design «Viaje compartido» 03) «TU BILLETE» (o «El billete de ALI»): lo ÚNICO de cada persona. Asiento (y coche en tren y autobús), equipaje y la tarjeta, con su QR sacado en el móvil, GRATIS.
+ */
+export function BloqueTuBillete({ titulo, avion, conCoche = false, asiento, equipaje, coche = '', codigo, onCambia }: { titulo: string; avion: boolean; conCoche?: boolean; asiento: string; equipaje: string; coche?: string; codigo: CodigoDelBillete | null; onCambia: (cambio: { asiento?: string; equipaje?: string; coche?: string; codigo?: CodigoDelBillete | null }) => void }) {
+  const [leyendo, setLeyendo] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [viendo, setViendo] = useState(false)
+  const archivo = useRef<HTMLInputElement>(null)
+  const rotulo = avion ? 'Tarjeta de embarque' : 'Billete'
+  const foto = codigo?.tarjeta ?? codigo?.imagen ?? codigo?.dibujo ?? null
+  const leer = async (f: File) => {
+    setLeyendo(true)
+    setAviso(null)
+    const { leerTarjetaEnElMovil } = await import('../../../lib/billeteLeer')
+    const r = await leerTarjetaEnElMovil(f)
+    setLeyendo(false)
+    if (!r) return setAviso('No hemos podido abrir ese archivo. Prueba con una captura.')
+    if (!r.conCodigo) setAviso('No hemos encontrado el código: se guarda la tarjeta entera.')
+    onCambia({ codigo: r.codigo, ...(r.asiento && !asiento.trim() ? { asiento: r.asiento } : {}) })
+  }
+  const pequeno = { font: "600 12.5px 'Geist'", color: '#1C2230', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' } as const
+  return (
+    <div className="mt-2 flex flex-col gap-2.5" data-tu-billete>
+      <TituloDeSeccion datos="tu-billete">{titulo}</TituloDeSeccion>
+      <div className="flex gap-2.5">
+        {conCoche && <Casilla rotulo="Coche" valor={coche} onChange={(v) => onCambia({ coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} />}
+        <Casilla rotulo="Asiento" valor={asiento} onChange={(v) => onCambia({ asiento: v })} ejemplo={avion ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
+      </div>
+      <Casilla rotulo="Equipaje" valor={equipaje} onChange={(v) => onCambia({ equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <span style={{ font: "600 14px 'Geist'", color: '#1C2230' }}>{rotulo}</span>
+        <span className="rounded-full px-2.5 py-1" style={{ background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Gratis</span>
+      </div>
+      <input ref={archivo} type="file" accept="image/*,application/pdf" className="hidden" data-tarjeta-archivo onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void leer(f) }} />
+      {foto ? (
+        <div className="flex items-center gap-2.5 rounded-[18px] p-2.5" data-tarjeta-puesta style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
+          <img src={foto} alt={rotulo} className="h-14 w-12 flex-none rounded-lg bg-white object-cover object-top" style={{ border: '1px solid rgba(28,34,48,.12)' }} />
+          <span className="flex min-w-0 flex-1 flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setViendo(true)} data-tarjeta-ver className="zona-toque h-9 rounded-full px-3" style={pequeno}>Ver la tarjeta</button>
+            <button type="button" onClick={() => archivo.current?.click()} data-tarjeta-cambiar className="zona-toque h-9 rounded-full px-3" style={pequeno}>Cambiar</button>
+          </span>
+        </div>
+      ) : (
+        <div className="flex justify-center rounded-[18px] p-3" style={{ border: '1.5px dashed rgba(181,138,46,.55)' }}>
+          <button type="button" onClick={() => archivo.current?.click()} disabled={leyendo} data-tarjeta-anadir className="zona-toque h-10 rounded-full px-4" style={pequeno}>
+            {leyendo ? 'Leyendo el código…' : '+ Foto o captura'}
+          </button>
+        </div>
+      )}
+      {foto && (
+        <button type="button" onClick={() => onCambia({ codigo: null })} data-billete-quitar-codigo className="zona-toque self-end text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>
+          Quitar
+        </button>
+      )}
+      {aviso && <p role="status" className="m-0 text-[12.5px] leading-[1.4] text-text/65">{aviso}</p>}
+      {viendo && foto &&
+        createPortal(
+          <div role="dialog" aria-modal="true" aria-label="Tu tarjeta" data-tarjeta-grande className="fixed inset-0 flex items-center justify-center p-5" style={{ zIndex: 320, background: 'var(--azul-noche-degradado)' }}>
+            <CruzDeHoja onCerrar={() => setViendo(false)} oscura estilo={{ top: 'max(10px, env(safe-area-inset-top))', right: 14 }} />
+            <img src={foto} alt={rotulo} className="max-h-full max-w-full rounded-[18px] bg-white" />
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}
+
 export function HojaDelVuelo({
   titulo = 'Tu vuelo',
   textoGuardar = 'Guardar el vuelo',
@@ -209,7 +281,8 @@ export function HojaDelVuelo({
     cambiaCon(k, { con: true, otros: c.otros.length ? c.otros : [nuevo] })
   }
 
-  const [masAbierto, setMasAbierto] = useState(() => masDatos || (['ida', 'vuelta'] as const).some((k) => { const x = borrador[k]; return Boolean(x.terminal || x.asiento || x.coche || x.localizador || x.embarque || x.puerta || x.equipaje) }))
+  const [tarjetas, setTarjetas] = useState<{ ida?: CodigoDelBillete | null; vuelta?: CodigoDelBillete | null }>({})
+  const [masAbierto, setMasAbierto] = useState(() => masDatos || (['ida', 'vuelta'] as const).some((k) => { const x = borrador[k]; return Boolean(x.terminal || x.localizador || x.embarque || x.puerta) }))
   const masRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!masDatos) return
@@ -284,7 +357,7 @@ export function HojaDelVuelo({
   }
   const guardar = () => {
     if (!puedeGuardar) return
-    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje })
+    const salida = (k: 'ida' | 'vuelta'): LadoGuardado => ({ hora: borrador[k].hora ?? '', punto: borrador[k].punto, fecha: borrador[k].fecha, puesto: puesto(k), codigo: borrador[k].codigo, compania: borrador[k].compania, ...escalasAGuardar(k), localizador: borrador[k].localizador, terminal: borrador[k].terminal, asiento: borrador[k].asiento, coche: borrador[k].coche, embarque: borrador[k].embarque, puerta: borrador[k].puerta, equipaje: borrador[k].equipaje, codigoTarjeta: tarjetas[k] })
     onGuardar(salida('ida'), salida('vuelta'))
   }
   const pestanas = (['ida', 'vuelta'] as const).filter((k) => lados[k].activo)
@@ -618,7 +691,7 @@ export function HojaDelVuelo({
           )}
           <span className="flex min-w-0 flex-1 flex-col">
             <span style={{ font: "700 16px 'Geist'", color: '#1C2230' }}>Más datos</span>
-            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, asiento, embarque, localizador...' : conCocheMas ? 'Coche, asiento, andén, nº de reserva...' : 'Asiento, andén, nº de reserva...'}</span>}
+            {!masAbierto && <span className="truncate" style={{ font: "400 12.5px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{esVuelo ? 'Terminal, hora de embarque, localizador' : 'Andén, nº de reserva'}</span>}
           </span>
           <span aria-hidden="true" className="flex-none" style={{ color: 'rgba(28,34,48,.55)', transform: masAbierto ? 'rotate(180deg)' : undefined }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
@@ -626,10 +699,7 @@ export function HojaDelVuelo({
         </button>
         {masAbierto && (
           <div className="mt-3 flex flex-col gap-2.5" data-mas-datos-campos>
-            <div className="flex gap-2.5">
-              {conCocheMas ? <Casilla rotulo="Coche" valor={b.coche} onChange={(v) => cambia(lado, { coche: v })} ejemplo="Ej. 003" max={20} dato={{ 'data-mas-datos-campo': 'coche' }} /> : esVuelo ? <Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} /> : null}
-              <Casilla rotulo="Asiento" valor={b.asiento} onChange={(v) => cambia(lado, { asiento: v })} ejemplo={esVuelo ? 'Ej. 14C' : 'Ej. 01D'} max={20} dato={{ 'data-mas-datos-campo': 'asiento' }} />
-            </div>
+            {esVuelo && <div className="flex"><Casilla rotulo="Terminal" valor={b.terminal} onChange={(v) => cambia(lado, { terminal: v })} ejemplo="Ej. T1" max={20} dato={{ 'data-mas-datos-campo': 'terminal' }} /></div>}
             <div className="flex gap-2.5">
               {esVuelo ? (
                 <div className="min-w-0 flex-1" data-mas-datos-campo="embarque">
@@ -640,7 +710,6 @@ export function HojaDelVuelo({
               )}
               <Casilla rotulo={esVuelo ? 'Localizador' : 'Nº de reserva'} valor={b.localizador} onChange={(v) => cambia(lado, { localizador: v })} ejemplo="Ej. K7Q2XM" max={20} dato={{ 'data-mas-datos-campo': 'localizador' }} />
             </div>
-            {esVuelo && <Casilla rotulo="Equipaje" valor={b.equipaje} onChange={(v) => cambia(lado, { equipaje: v })} ejemplo="Ej. 1 maleta · 23 kg" max={40} dato={{ 'data-mas-datos-campo': 'equipaje' }} />}
           </div>
         )}
       </div>
@@ -773,6 +842,23 @@ export function HojaDelVuelo({
         </>
       )}
       {masDatosBloque}
+      {l.extras && (
+        <BloqueTuBillete
+          key={lado}
+          titulo="Tu billete"
+          avion={esVuelo}
+          conCoche={conCocheMas}
+          asiento={b.asiento}
+          equipaje={b.equipaje}
+          coche={b.coche}
+          codigo={tarjetas[lado] !== undefined ? tarjetas[lado]! : (l.extras.privados?.codigo ?? null)}
+          onCambia={({ codigo, ...resto }) => {
+            if (codigo !== undefined) setTarjetas((t) => ({ ...t, [lado]: codigo }))
+            cambia(lado, resto)
+            tocar(lado)
+          }}
+        />
+      )}
       {extra && (
         <>
           <div className="mt-6">

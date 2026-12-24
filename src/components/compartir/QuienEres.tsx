@@ -9,6 +9,7 @@ import { usePrimeraVezUi } from '../../lib/primeraVez'
 import { usePedirNombre } from '../../store/usePedirNombre'
 import { tocanPreguntasTrasInvitacion } from '../../lib/arranquePrimeraVez'
 import { sinJutripDe } from '../../lib/personasSinJutrip'
+import { nombreVisible } from '../../../shared/nombres/nombreVisible.js'
 import { esInvitable, NINGUNO, seUneSola, tieneAlgoSuyo } from '../../lib/quienOcupa'
 import { lugarCon } from '../../lib/articulos'
 import { formatHeaderDateRangeShortEs } from '../../lib/dateRange'
@@ -106,7 +107,7 @@ export function QuienEres() {
                 {marcada && <span className="h-3 w-3 rounded-full" style={{ background: '#C9A24B' }} />}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="text-[16px] font-semibold">{o.nombre}</span>
+                <span className="text-[16px] font-semibold">{nombreVisible(o.nombre)}</span>
                 {o.tiene.map((t) => (
                   <span key={t} className="text-[12.5px] text-text/60">{t}</span>
                 ))}
@@ -117,7 +118,7 @@ export function QuienEres() {
       </div>
       <span className="min-h-[20px] flex-1" />
       <button type="button" disabled={!elegida} onClick={() => elegida && void responder(elegida)} data-soy className="h-[54px] w-full max-w-[420px] flex-none rounded-[16px] text-[16px] font-bold disabled:opacity-50" style={BOTON_ORO}>
-        {elegida === NINGUNO || !nombreElegida ? 'Seguir' : `Soy ${nombreElegida}`}
+        {elegida === NINGUNO || !nombreElegida ? 'Seguir' : `Soy ${nombreVisible(nombreElegida)}`}
       </button>
     </div>,
     document.body,

@@ -110,7 +110,7 @@ export function AlojamientoReservas({
   const yoId = gente.find((p) => p.esYo)?.id ?? null
   const idsDe = (clave: string) => quienesDeLaReserva(cuentasEntre?.[`aloj-${clave}`] ?? null, gente.map((p) => p.id), idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
   const cuenta = cuentaDeNoches(route, lista, hayGrupo ? (a) => idsDe(a.clave) : undefined)
-  const avisos = avisosDeAlojamiento(cuenta, hayGrupo ? (id) => { const p = gente.find((x) => x.id === id); return p?.esYo ? 'Tú' : (nombreDe(p).trim().split(/\s+/)[0] || 'Alguien') } : undefined)
+  const avisos = avisosDeAlojamiento(cuenta, hayGrupo ? (id) => { const p = gente.find((x) => x.id === id); return p?.esYo ? 'TÚ' : (nombreDe(p).trim().split(/\s+/)[0] || 'Alguien') } : undefined)
   const hayAlgo = lista.length > 0 || zonaHecha
   // (V109e §6) [Ajustar]: el hotel anterior acaba cuando empieza el siguiente; el aviso de abajo lleva [Deshacer] (devuelve las noches como estaban).
   const ajustarNoches = () => {
@@ -200,7 +200,7 @@ export function AlojamientoReservas({
                   </div>
                 )}
                 {/* (V113z) CADA UNO VE SOLO LO SUYO: el hotel en el que no duermo no sale. */}
-                {fichas.filter((a) => !hayGrupo || !yoId || idsDe(a.clave).includes(yoId)).map((a) => (
+                {fichas.filter((a) => !hayGrupo || !yoId || yoId === adminId || idsDe(a.clave).includes(yoId)).map((a) => (
                   <FichaDeAlojamiento key={a.clave} a={a} habitacion={habitaciones[a.clave]} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
                 ))}
               </>
@@ -274,11 +274,11 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   // (V113v) Los textos de la tarjeta en grupo: «✓ Tu reserva · 4 personas», «Reserva de Luis», «HOTEL DE LUIS», «Tu parte».
   const hayGrupo = g.gente.length >= 2
   const textos = textosDeLaReserva({ tipo: 'alojamiento', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
-  const pilaDe = (p: (typeof quienes)[number]) => (nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'Tú' : 'Alguien'))
+  const pilaDe = (p: (typeof quienes)[number]) => (nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'TÚ' : 'Alguien'))
   const subtitulo = hayGrupo && habitacion ? subtituloDeGrupo(`Habitación ${habitacion}`, quienes.map(pilaDe)) : null
   const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
   const nombresQuienes = (() => {
-    const n = quienes.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'))
+    const n = quienes.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien'))
     return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
   })()
   const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''

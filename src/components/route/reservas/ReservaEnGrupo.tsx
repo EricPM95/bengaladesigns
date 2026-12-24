@@ -25,7 +25,7 @@ export function CarasDeLaReserva({ gente, titulo, datos }: { gente: Persona[]; t
           <span key={p.id} data-cara-de={p.id} data-cara-sin-jutrip={p.sinJutrip ? '' : undefined} className="flex w-[58px] flex-col items-center gap-1">
             <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={50} encuadre={p.encuadre ?? null} fondo={p.sinJutrip ? '#F3E7CF' : '#1C2230'} color={p.sinJutrip ? '#6E5018' : '#FFFDF8'} />
             <span className="max-w-full truncate" style={{ font: "600 13px 'Geist'", color: '#1C2230' }}>
-              {p.esYo ? 'Tú' : nombreDe(p) || 'Alguien'}
+              {p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien'}
             </span>
           </span>
         ))}
@@ -69,7 +69,7 @@ export function HojaEsOtroSitio({ tipo, delDocumento, delGrupo, onSi, onNo, onCl
 export function CarasPequenas({ gente, tam = 20 }: { gente: Persona[]; tam?: number }) {
   if (gente.length === 0) return null
   return (
-    <span className="flex items-center" data-caras-pequenas={gente.length} aria-label={gente.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien')).join(', ')}>
+    <span className="flex items-center" data-caras-pequenas={gente.length} aria-label={gente.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien')).join(', ')}>
       {gente.map((p, i) => (
         <span key={p.id} data-cara-pequena={p.id} className="flex rounded-full" style={{ marginLeft: i === 0 ? 0 : -6, boxShadow: '0 0 0 1.5px #FFFDF8' }}>
           <Avatar foto={p.foto ?? null} inicial={inicialDe(p) || '·'} tam={tam} encuadre={p.encuadre ?? null} fondo={p.sinJutrip ? '#F3E7CF' : '#1C2230'} color={p.sinJutrip ? '#6E5018' : '#FFFDF8'} />

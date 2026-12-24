@@ -19,8 +19,10 @@ import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useBillete } from '../../../hooks/useBillete'
 import { useBilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
-import { chapitaDelGrupo, nombreDePila } from '../../../lib/billetesDelGrupo'
+import { chapitaDelGrupo, nombreDePila, tipoDeTransporte } from '../../../lib/billetesDelGrupo'
 import { LosDeCadaUno } from './BilletesEnGrupo'
+import { abrirHojaInvitar } from '../../compartir/abrirInvitar'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
 import { useSubirBilleteDeOtro } from './SubirBilleteDeOtro'
 import { useDuracionBillete } from '../../../hooks/useDuracionBillete'
 import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/billete'
@@ -143,7 +145,7 @@ export function HojaVueloDelAdmin({
       otroPuntoEjemplo,
       otroPuntoPorDefecto: otroPuntoEjemplo ? '' : leg.mode === 'avion' ? etiquetaDeCiudadConPunto(ciudadFuera) : leg.mode === 'tren' ? etiquetaDeCiudadConEstacion(ciudadFuera) : ciudadFuera,
       otraHora: (distinta ? null : l?.otraHora) ?? leg.otraHora,
-      privados: { localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: b?.embarque ?? null, puerta: b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
+      privados: { codigo: (l && leido?.datos.codigo ? leido.datos.codigo : b?.codigo) ?? null, localizador: l?.localizador ?? b?.localizador ?? '', terminal: l?.terminal ?? b?.terminal ?? '', asiento: l?.asiento ?? b?.asiento ?? '', coche: l?.coche ?? b?.coche ?? '', embarque: b?.embarque ?? null, puerta: b?.puerta ?? '', equipaje: b?.equipaje ?? '' },
       conCoche: leg.mode === 'tren' || leg.mode === 'bus',
       icono: iconoDeMedio(leg.mode),
     },
@@ -187,7 +189,7 @@ export function HojaVueloDelAdmin({
       }
       ladoInicial={ladoInicial === 'arrival' ? 'ida' : 'vuelta'}
       escalas={{ casa: ciudadFuera, casaEtiqueta: etiquetaDeCiudadConPunto(ciudadFuera) || ciudadFuera, destino: route.days[0]?.city ?? route.destination, ida: leido?.kind === 'arrival' && escalasLeidas ? escalasLeidas : escalasDe(route, 'arrival'), vuelta: leido?.kind === 'departure' && escalasLeidas ? escalasLeidas : escalasDe(route, 'departure') }}
-      extra={dinero.bloque('vuelo')}
+      extra={dinero.bloque('vuelo', tipoDeTransporte(principal.mode))}
       onClose={onClose}
       onGuardar={(gIda, gVuelta) => {
         const cambios: Parameters<typeof onGuardar>[0] = { medio: noun }
@@ -220,7 +222,7 @@ export function HojaVueloDelAdmin({
           // (10S5) Lo privado del billete (localizador, terminal, asiento, coche y el código): solo en el móvil de esta persona.
           const nuevo = leido && leido.kind === leg.kind ? leido.datos : null
           const previo = billeteDeLa(leg)
-          const codigo = nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
+          const codigo = g.codigoTarjeta !== undefined ? g.codigoTarjeta : nuevo?.codigo ? { texto: nuevo.codigo.texto, formato: nuevo.codigo.formato, imagen: nuevo.codigo.imagen, dibujo: nuevo.codigo.dibujo ?? null } : (previo?.codigo ?? null)
           const limpio = (t: string) => t.trim() || null
           if (limpio(g.localizador) || limpio(g.terminal) || limpio(g.asiento) || limpio(g.coche) || limpio(g.embarque ?? '') || limpio(g.puerta) || limpio(g.equipaje) || codigo) {
             ponerBillete(tripId, leg.kind, {
@@ -251,7 +253,8 @@ export function HojaVueloDelAdmin({
         if (!dinero.solo) {
           const todos = dinero.gente.map((p) => p.id)
           const lista = dinero.paraIds.length === todos.length ? null : dinero.paraIds
-          const paga = dinero.paraIds.length > 1 && total ? dinero.pagadoIds : null
+          // (V120b §3) También cuando va una sola persona que no soy yo («Pagado por ALI»).
+          const paga = total && (dinero.paraIds.length > 1 || dinero.pagadoIds.some((id) => id !== yoId)) ? dinero.pagadoIds : null
           for (const clave of ['llegada', 'vuelta']) {
             setCuentasEntre(clave, lista)
             setPagadoPorDe(clave, paga)
@@ -317,11 +320,21 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
   const pasada = false && esIda && Boolean(leg.dateIso && leg.dateIso < hoyIso())
   const plegada = pasada && !plegadaAbierta
   const hayMio = Boolean(billete && (billete.asiento || billete.localizador || billete.terminal || billete.coche || billete.embarque || billete.puerta || billete.equipaje || billete.codigo))
-  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} /> } : undefined
+  const enGrupo = grupoActivo && uso.grupo.hayGrupo ? { chapita: chapitaDelGrupo(uso.grupo), plegarDatos: true, resumenDatos: '', billetes: { puestos: uso.grupo.conBillete, total: uso.grupo.total }, lista: <LosDeCadaUno grupo={uso.grupo} uso={uso} datos={leg.kind} onAnadirDe={sub.anadirDe} onCambiarDe={sub.cambiarDe} onInvitar={(id) => void abrirHojaInvitar(route, uso.tripId, { personaId: id })} /> } : undefined
   // (V119b §2) La papelera con 2 personas o más: quien administra elige «solo el mío» o «para todos»; quien no, quita solo lo suyo (y sin nada suyo no hay papelera: un botón que no puede hacer nada no se pinta).
-  const soyAdmin = uso.gente.find((p) => p.esYo)?.esAdmin ?? true
+  // (V120b §1) El administrador y quien tiene «Editar» mandan en lo común; con «Recomendar», solo lo suyo.
+  const { puedeEditar: soyAdmin } = usePermisosDelViaje()
+  const tocar = () => (soyAdmin || !uso.yoId ? onCambiar() : sub.cambiarDe(uso.yoId))
+  const escribir = () => (soyAdmin || !uso.yoId ? onEscribir(leg.kind) : sub.cambiarDe(uso.yoId))
   const quitarLoMio = () => { if (uso.yoId) uso.quitar(uso.yoId) }
-  const papelera = !grupoActivo || !uso.grupo.hayGrupo ? undefined : soyAdmin ? (hayMio ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: quitarLoMio } } : undefined) : hayMio ? { onClick: quitarLoMio, que: 'tu billete' } : { oculta: true }
+  // (V120b §2) La papelera no cambia con «Editar»: solo quien administra elige «para todos».
+  const soyElAdmin = uso.gente.find((p) => p.esYo)?.esAdmin ?? true
+  const papelera = !grupoActivo || !uso.grupo.hayGrupo ? undefined : soyElAdmin ? (hayMio ? { soloLoMio: { pregunta: preguntaQuitarTramo(leg.mode), boton: 'Solo el mío' as const, onSolo: quitarLoMio } } : undefined) : hayMio ? { onClick: quitarLoMio, que: 'tu billete' } : { oculta: true }
+  // (V120b §1) Todos los QR del tramo, el mío primero: los ve cualquiera que vaya (aunque yo aún no tenga el mío).
+  const billetesConQr = [
+    ...(billete?.codigo && (billete.codigo.dibujo || billete.codigo.imagen) ? [{ nombre: 'TÚ', codigo: billete.codigo, pie, personaId: uso.yoId, asiento: billete.asiento ?? null }] : []),
+    ...(grupoActivo ? uso.grupo.losDemas.filter((f) => f.doc?.codigo && (f.doc.codigo.dibujo || f.doc.codigo.imagen)).map((f) => ({ nombre: nombreDePila(f.persona) || 'Alguien del viaje', codigo: f.doc!.codigo!, pie: f.asiento ? `Asiento ${f.asiento}` : '', personaId: f.persona.id as string | null, asiento: f.asiento })) : []),
+  ]
   return (
     <>
       {plegada ? (
@@ -329,13 +342,16 @@ function MitadConBillete({ route, leg, ciudad, onCambiar, onQuitar, onAnadirTarj
           <CabeceraDeMitad leg={leg} fecha={diaEntero(leg.dateIso) || fecha} resto={[leg.time, leg.point ? puntoCorto(leg.point) : ''].filter(Boolean).join(' · ')} onCambiar={onCambiar} onToggle={() => setPlegadaAbierta(true)} pasada />
         </div>
       ) : (
-        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={onCambiar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={() => onEscribir(leg.kind)} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} />
+        <TarjetaBillete precio={precio} avisoDeFecha={avisoDeFecha ? { texto: avisoDeFecha, onCorrecta: () => quitarAvisoDeDocumento(tripIdAviso, leg.kind) } : null} leg={leg} trayecto={trayecto} fecha={fecha} billete={billete} duracion={duracion} horaFuera={horaFuera} rotulo={rotulo} onCambiar={tocar} onQuitar={onQuitar} onAnadirTarjeta={() => onAnadirTarjeta(leg.kind)} onAmpliar={() => setAmpliado(true)} onDatos={escribir} onToggle={pasada ? () => setPlegadaAbierta(false) : undefined} enGrupo={enGrupo} papelera={papelera} hayQr={billetesConQr.length > 0} />
       )}
       {/* (V113z) CADA UNO VE SOLO LO SUYO: el vuelo de quien va en otro ya no sale en ningún bloque. */}
       {grupoActivo && sub.nodos}
-      {ampliado && billete?.codigo && (
-        <CodigoPantallaCompleta otros={grupoActivo ? uso.grupo.losDemas.filter((f) => f.doc?.codigo && (f.doc.codigo.dibujo || f.doc.codigo.imagen)).map((f) => ({ nombre: nombreDePila(f.persona) || 'Alguien del viaje', codigo: f.doc!.codigo!, pie: f.asiento ? `Asiento ${f.asiento}` : '', personaId: f.persona.id })) : undefined} rotulo={leg.mode === 'avion' ? 'Tu tarjeta de embarque' : 'Tu billete'} codigo={billete.codigo} titulo={esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={pie} onClose={() => setAmpliado(false)} />
-      )}
+      {ampliado && billetesConQr.length > 0 && (() => {
+        const primero = billetesConQr[0]
+        const varios = billetesConQr.length > 1
+        const fila = [leg.codigo ? { rotulo: leg.mode === 'avion' ? 'VUELO' : 'TREN', valor: leg.codigo } : null, billete?.embarque ? { rotulo: 'EMBARQUE', valor: billete.embarque } : null, billete?.terminal ? { rotulo: 'TERMINAL', valor: billete.terminal } : null].filter(Boolean) as { rotulo: string; valor: string }[]
+        return <CodigoPantallaCompleta otros={billetesConQr.slice(1)} nombreDelPrimero={primero.nombre} quienId={primero.personaId} asiento={primero.asiento} datos={fila} rotulo={`${varios ? 'Billetes' : leg.mode === 'avion' ? 'Tu tarjeta de embarque' : 'Tu billete'}${varios ? ` · ${esIda ? 'Ida' : 'Vuelta'}` : ''}`} codigo={primero.codigo} titulo={varios ? [leg.codigo, `${billetesConQr.length} personas`].filter(Boolean).join(' · ') : esIda ? `${ciudadFuera} → ${ciudad}` : `${ciudad} → ${ciudadFuera}`} cuando={[diaEntero(leg.dateIso), salida].filter(Boolean).join(' · ')} pie={primero.pie} onClose={() => setAmpliado(false)} />
+      })()}
     </>
   )
 }

@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { nombreVisible } from '../../lib/nombrePersona'
+import { inicialDe } from '../../store/useViajeCompartido'
 
 /**
  * ELEGIR PERSONAS EN CUADRADOS (Tanda 10N10 §4; `Piezas/Vuelo Reservas` 05). Para ELEGIR a alguien («¿Para quién…?», «¿Quién lo ha pagado?», «Solo para algunos»): un cuadrado por persona con la inicial y el nombre;
@@ -20,6 +21,10 @@ export const ESTILO_PREGUNTA: CSSProperties = { font: "600 15px/1.25 'Geist'", c
 export interface PersonaElegible {
   id: string
   nombre: string | null | undefined
+  /** (V120b §3) «Niño» debajo del nombre. */
+  nino?: boolean
+  /** En gris y sin poder elegirlo (los niños en «¿Quién lo ha pagado?»). */
+  desactivada?: boolean
 }
 
 export function PersonasCuadradas({
@@ -62,8 +67,11 @@ export function PersonasCuadradas({
             aria-pressed={marcada}
             data-persona-cuadrada={p.id}
             data-elegida={marcada ? '1' : '0'}
+            disabled={p.desactivada}
+            data-nino={p.nino ? '1' : undefined}
             onClick={() => alternar(p.id)}
             style={{
+              opacity: p.desactivada ? 0.45 : 1,
               position: 'relative',
               height: alto,
               minWidth: 0,
@@ -77,7 +85,7 @@ export function PersonasCuadradas({
               background: marcada ? AZUL : '#FFFDF8',
               color: marcada ? CLARO : AZUL,
               border: `1px solid ${marcada ? AZUL : 'rgba(28,34,48,.14)'}`,
-              cursor: 'pointer',
+              cursor: p.desactivada ? 'default' : 'pointer',
               transition: 'background .15s,color .15s',
             }}
           >
@@ -87,9 +95,16 @@ export function PersonasCuadradas({
               </svg>
             )}
             <span aria-hidden="true" style={{ font: `400 ${enLinea ? 16 : grande ? 26 : 22}px/1 'Instrument Serif',serif`, color: marcada ? ORO : 'rgba(28,34,48,.7)', ...(enLinea ? { flex: 'none', width: 34, height: 34, borderRadius: 99, display: 'flex', alignItems: 'center', justifyContent: 'center', border: marcada ? `1.5px solid ${CLARO}` : 'none', background: marcada ? 'transparent' : '#F1E8D6' } : null) }}>
-              {(nombre[0] ?? '·').toUpperCase()}
+              {inicialDe({ nombre, inicial: null })}
             </span>
-            <span style={{ font: "600 13px/1.1 'Geist'", maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 6px' }}>{nombre}</span>
+            <span style={{ display: 'flex', flexDirection: 'column', alignItems: enLinea ? 'flex-start' : 'center', gap: 2, minWidth: 0, maxWidth: '100%' }}>
+              <span style={{ font: "600 13px/1.1 'Geist'", maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: enLinea ? 0 : '0 6px' }}>{nombre}</span>
+              {p.nino && (
+                <span data-etiqueta-nino style={{ font: "600 9.5px/1 'Geist'", color: marcada ? ORO : '#8A6420' }}>
+                  Niño
+                </span>
+              )}
+            </span>
           </button>
         )
       })}

@@ -11,8 +11,8 @@ import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
 import { abrirHojaInvitar } from './abrirInvitar'
-import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
-import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
+import { anadirSoloNombre, marcarInvitada, marcarSinApp, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
+import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, lineaDeEdad, TituloDeParte } from './PersonasSinJutrip'
 
 /** La etiqueta de cada permiso (Administrador en azul oscuro, Editar en dorado claro, Recomendar en gris), como en `Piezas/Hojas Opciones` 03. */
 export function EtiquetaPermiso({ permiso }: { permiso: Permiso }) {
@@ -96,7 +96,7 @@ function PersonasAbiertas() {
         z={93}
         cabecera={
           <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <TituloDeParte>Con Jutrip</TituloDeParte>
+            <TituloDeParte>Con JUTRIP</TituloDeParte>
             {conJutrip.map((p, i) => {
               const mio = p.esYo === true
               const puedeTocar = esAdmin && !mio
@@ -113,7 +113,7 @@ function PersonasAbiertas() {
                   <CaraDePersona persona={p} tam={40} tono={i} foto={p.foto ? (fotos[p.foto] ?? null) : null} borde="#fff" />
                   <span style={{ flex: 1, minWidth: 0, font: "700 15px/1.2 'Geist'" }}>
                     {nombreOInicial(p)}
-                    {mio && <span style={{ fontWeight: 400, color: 'rgba(28,34,48,.5)' }}> · Tú</span>}
+                    {mio && <span style={{ fontWeight: 400, color: 'rgba(28,34,48,.5)' }}> · TÚ</span>}
                   </span>
                   <EtiquetaPermiso permiso={permisoDe(p)} />
                   {puedeTocar && (
@@ -124,7 +124,7 @@ function PersonasAbiertas() {
                 </button>
               )
             })}
-            {porCompletar.length > 0 && <TituloDeParte>Por completar</TituloDeParte>}
+            {porCompletar.length > 0 && <TituloDeParte>Sin JUTRIP</TituloDeParte>}
             {porCompletar.map((p, i) => (
               <FilaPorCompletar key={p.id} persona={p} tono={i + 1} puede={esAdmin} alAbrir={() => setSinAbierta(p)} alInvitar={() => invitarA(p)} />
             ))}
@@ -183,7 +183,10 @@ function PersonasAbiertas() {
         />
       )}
       {sinAbierta && esAdmin && (
-        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta="Personas del viaje · Por completar" titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
+        <HojaOpciones onCerrar={() => setSinAbierta(null)} etiqueta={sinAbierta.sinApp ? ['Va sin la app', lineaDeEdad(sinAbierta)].filter(Boolean).join(' · ') : 'Sin JUTRIP'} titulo={sinAbierta.nombre ?? ''} datos="persona-sin-jutrip" z={94}>
+          {/* (V120b §6) [Invitar] (o [Invitar a la app] a quien «va sin la app») y, para quien no lo está, «Va sin la app». */}
+          <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.mas} titulo={sinAbierta.sinApp ? 'Invitar a la app' : 'Invitar'} linea={sinAbierta.sinApp ? 'Tendrá el viaje en su móvil' : undefined} flecha onClick={() => { const p = sinAbierta; setSinAbierta(null); invitarA(p) }} atributos={{ 'data-invitar-sin-jutrip': '' }} />
+          {!sinAbierta.sinApp && <OpcionTarjeta tono="arena" icono="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" titulo="Va sin la app" flecha onClick={() => { marcarSinApp(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-va-sin-la-app': '' }} />}
           <OpcionTarjeta tono="arena" icono={ICONOS_OPCION.llave} titulo="Renombrar" linea="Cambia el nombre que llevan sus reservas" flecha onClick={() => setRenombrando(sinAbierta)} atributos={{ 'data-renombrar-sin-jutrip': '' }} />
           <OpcionTarjeta peligro icono={ICONOS_OPCION.salir} titulo="Quitar del viaje" onClick={() => { quitarSinJutrip(sinAbierta.id); setSinAbierta(null) }} atributos={{ 'data-quitar-sin-jutrip': '' }} />
         </HojaOpciones>

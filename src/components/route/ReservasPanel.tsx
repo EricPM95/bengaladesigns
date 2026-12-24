@@ -34,7 +34,8 @@ import { PiezaSegura } from '../PiezaSegura'
 import { diasDelViaje, textoDeDuracion } from '../../lib/duracionViaje'
 import { useEntradasDelGrupo, useReservasParaMi } from '../../hooks/useEntradasDelGrupo'
 import { ZonaGris } from './reservas/ZonaGris'
-import { LoDeCadaUnoParaElInvitado, QuienVaEnLoDelAdmin } from './reservas/LoDeCadaUno'
+import { SoloParaMirarLaReserva } from './reservas/BotonesDeReserva'
+import { usePermisosDelViaje } from '../../hooks/usePermisosDelViaje'
 import { useLoSuyoDelViaje } from '../../hooks/useLoSuyoDelViaje'
 import { EspacioParaElLapiz } from '../propuesta/BotonDePropuesta'
 
@@ -68,6 +69,7 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   const pago = usePagoActivo()
   // Tanda 10N §8: quien mira el viaje de otra persona ve ESTA MISMA pantalla; lo que comparte el grupo (llegada, vuelta, alojamiento) sale en gris y sin tocar; las entradas, cada uno las suyas.
   const grupo = useEntradasDelGrupo()
+  const { soloRecomienda } = usePermisosDelViaje()
   useLoSuyoDelViaje()
   const reservations = useReservasParaMi()
   const accommodationZone = useRouteStore((state) => state.route?.accommodationZone ?? null)
@@ -136,7 +138,7 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   // (Tanda 6y4: la misma regla que el aviso de DÍAS y el «!» de preparación, `alojamientoCubierto`.)
   const alojamientoListo = alojamientoCubierto({ pago, unDestino, selections: accommodationSelections, zona: accommodationZone, segmentDayId: primerTramo?.dayIds[0] })
   // El bloque del coche: solo en los destinos de coche (Lanzarote), con un destino y sin ser invitado de un viaje compartido (lo del coche lo pone quien lo reserva).
-  const llevaCoche = esDestinoDeCoche(route.destination) && unDestino && !(grupo.esInvitado && grupo.compartido)
+  const llevaCoche = esDestinoDeCoche(route.destination) && unDestino
   const cocheElegido = route.answers.coche === 'propio' ? 'propio' : 'alquiler'
   const paisesDelViaje = [...new Set(segments.flatMap((segment) => (segment.countryCode ? [segment.countryCode] : [])))]
   const fichas = [
@@ -152,12 +154,11 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
     ...paisesDelViaje.flatMap((cc, indice) => (esimNecesaria(paisDeSalida(route.answers), cc) === 'si' ? [{ id: `util-${idDeTarjetaEsim(indice, cc)}`, bloque: 'util' as const, nombre: paisesDelViaje.length > 1 ? `eSIM ${countryDisplayName(cc)}` : 'eSIM', hecho: Boolean(esimSelections[cc]), tarjeta: idDeTarjetaEsim(indice, cc) }] : [])),
   ]
 
-  const adminId = grupo.gente.find((p) => p.esAdmin)?.id ?? null
-  const conSuyo = unDestino && grupo.esInvitado && grupo.compartido
-  // (Tanda 10N5 §6c) Quien no es el administrador pone SU vuelo y SU alojamiento; el administrador, en un viaje compartido, ve a quién cubren los suyos.
-  const llegada = unDestino && !conSuyo && (
+  // (V120b §1 y §2) TODOS ven la misma RESERVAS. Suben y cambian el administrador y quien tiene «Editar»; con «Recomendar» lo común (vuelo, hotel, coche) solo se mira.
+  const soloMio = soloRecomienda
+  const llegada = unDestino && (
     <PiezaSegura nombre="RESERVAS: Llegada y vuelta">
-    <ZonaGris activo={grupo.esInvitado} quien={grupo.nombreAdmin}>
+    <ZonaGris activo={soloMio && !legs.arrival.done && !legs.departure.done} quien={grupo.nombreAdmin}>
       <LlegadaYVuelta
         route={route}
         info={arrivalInfo}
@@ -209,18 +210,16 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
             <div className="grid grid-cols-1 items-start gap-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div className="flex min-w-0 flex-col gap-3.5">
                 {llegada}
-                {conSuyo ? (
-                  <PiezaSegura nombre="RESERVAS: lo de cada uno">
-                    <LoDeCadaUnoParaElInvitado route={route} info={info} arrivalInfo={arrivalInfo} gente={grupo.gente} yoId={grupo.yoId} />
-                  </PiezaSegura>
-                ) : unDestino ? (
+                {unDestino ? (
                   <PiezaSegura nombre="RESERVAS: Alojamiento">
-                    <ZonaGris activo={grupo.esInvitado} quien={grupo.nombreAdmin}>
-                      <AlojamientoReservas route={route} info={info} pago={pago} abierto={Boolean(abiertos.aloj)} onToggle={() => alternar('aloj')} onCambioDeVuelo={cambioDeVuelo} />
+                    <ZonaGris activo={soloMio && !alojamientoListo} quien={grupo.nombreAdmin}>
+                      <SoloParaMirarLaReserva.Provider value={soloMio}>
+                        <AlojamientoReservas route={route} info={info} pago={pago} abierto={Boolean(abiertos.aloj)} onToggle={() => alternar('aloj')} onCambioDeVuelo={cambioDeVuelo} />
+                      </SoloParaMirarLaReserva.Provider>
                     </ZonaGris>
                   </PiezaSegura>
                 ) : (
-                  <ZonaGris activo={grupo.esInvitado} quien={grupo.nombreAdmin} className="flex flex-col gap-2.5">
+                  <ZonaGris activo={soloMio} quien={grupo.nombreAdmin} className="flex flex-col gap-2.5">
                     <span className="text-text/55" style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
                       Destinos
                     </span>
@@ -246,8 +245,10 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 {/* (V73 §5b) El bloque del coche (Lanzarote: «Coche de alquiler | Mi coche») va SIEMPRE justo debajo de «Entradas y Free Tour» y encima de «Excursiones y actividades», lleve o no «SÚPER RECOMENDADO». */}
                 {llevaCoche && (
                   <PiezaSegura nombre="RESERVAS: Coche">
-                    <ZonaGris activo={grupo.esInvitado} quien={grupo.nombreAdmin}>
-                      <CocheDeViaje abierto={Boolean(abiertos.coche)} />
+                    <ZonaGris activo={soloMio && !rentalVehicleBooking} quien={grupo.nombreAdmin}>
+                      <SoloParaMirarLaReserva.Provider value={soloMio}>
+                        <CocheDeViaje abierto={Boolean(abiertos.coche)} />
+                      </SoloParaMirarLaReserva.Provider>
                     </ZonaGris>
                   </PiezaSegura>
                 )}
@@ -268,9 +269,11 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                   <OtrasReservasDelViaje route={route} abiertos={abiertos} onAbrir={abrir} onToggle={alternar} />
                 </PiezaSegura>
                 {/* (V106c, punto 2) El coche de alquiler en un destino SIN coche (Roma): su bloque al final, como Tren, Ferry y Otras reservas. En Lanzarote, su bloque «Coche» de arriba. */}
-                {!llevaCoche && !(grupo.esInvitado && grupo.compartido) && (
+                {!llevaCoche && (
                   <PiezaSegura nombre="RESERVAS: Coche de alquiler">
-                    <CochesDeAlquiler abierto={Boolean(abiertos.coche)} onAbrir={() => abrir('coche')} onToggle={() => alternar('coche')} />
+                    <SoloParaMirarLaReserva.Provider value={soloMio}>
+                      <CochesDeAlquiler abierto={Boolean(abiertos.coche)} onAbrir={() => abrir('coche')} onToggle={() => alternar('coche')} />
+                    </SoloParaMirarLaReserva.Provider>
                   </PiezaSegura>
                 )}
                 {/* (LZ2b1, V73) El bloque del coche ya no va aquí: está debajo de «Entradas y Free Tour», arriba. */}
@@ -281,8 +284,6 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
                 <PiezaSegura nombre="RESERVAS: Útil para el viaje">
                   <UtilParaElViaje route={route} pago={pago} />
                 </PiezaSegura>
-                {/* (Tanda 10N7) El coche del administrador también dice «¿Para quién has reservado el coche?» (cuenta conjunta: «Para los dos» / «Solo para mí»). */}
-                {grupo.esAdmin && grupo.compartido && !esDestinoDeCoche(route.destination) && <QuienVaEnLoDelAdmin route={route} gente={grupo.gente} que="coche" hecho={Boolean(rentalVehicleBooking)} claves={['coche']} adminId={adminId} />}
               </div>
             </div>
             {/* (Tanda 10N3) El lápiz de la propuesta no tapa lo último de RESERVAS. */}

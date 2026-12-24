@@ -16,10 +16,21 @@ import type { PersonaSinJutrip, QuestionnaireAnswers, Route } from './types'
 
 const nuevoId = (): string => globalThis.crypto?.randomUUID?.() ?? `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`
 
+/** La edad guardada o, en viajes de antes, la que dice su nombre («Niño (6 años)»). */
+export const edadDe = (p: Pick<PersonaSinJutrip, 'edad' | 'nombre'>): number | undefined => {
+  if (p.edad !== undefined) return p.edad
+  const m = /^niñ[oa] \((\d+) años?\)$/i.exec((p.nombre ?? '').trim())
+  return m ? Number(m[1]) : undefined
+}
+/** (V120b §6) Los menores de 15 salen ya «Va sin la app»; a partir de ahí, solo si se marca. */
+export const vaSinApp = (p: Pick<PersonaSinJutrip, 'sinApp' | 'edad' | 'nombre'>): boolean => p.sinApp ?? (edadDe(p) ?? 99) < 15
+
 /** Una persona sin Jutrip tal como la ve el resto de la app (sin foto, sin permiso: «solo recomendar»). */
 export const comoPersona = (p: PersonaSinJutrip): Persona => ({
   id: p.id,
   nombre: p.nombre,
+  edad: edadDe(p),
+  sinApp: vaSinApp(p),
   inicial: p.nombre.trim()[0]?.toUpperCase() ?? null,
   foto: null,
   esAdmin: false,
@@ -58,7 +69,7 @@ export function personasPorCompletar(answers: Partial<Pick<QuestionnaireAnswers,
   if (answers.companion === 'family') {
     const adultos = Math.max(1, answers.companionAdults ?? 1)
     for (let n = 2; n <= adultos; n++) salida.push({ id: nuevoId(), nombre: `Adulto ${n}`, porCompletar: true, generica: true })
-    for (const edad of answers.companionChildrenAges ?? []) salida.push({ id: nuevoId(), nombre: `Niño (${edad} ${edad === 1 ? 'año' : 'años'})`, porCompletar: true, generica: true })
+    for (const edad of answers.companionChildrenAges ?? []) salida.push({ id: nuevoId(), nombre: `Niño (${edad} ${edad === 1 ? 'año' : 'años'})`, porCompletar: true, generica: true, edad, sinApp: edad < 15 })
   } else if (answers.companion === 'couple') {
     // (V113z) En pareja también sale «Persona 2» en POR COMPLETAR. Viajando solo, nadie.
     salida.push({ id: nuevoId(), nombre: 'Persona 2', porCompletar: true, generica: true })
@@ -105,7 +116,7 @@ export function anadirVariasSoloNombre(nombres: string[]): PersonaSinJutrip[] {
 export function renombrarSinJutrip(id: string, nombre: string): void {
   const limpio = nombreVisible(nombre.trim().replace(/\s+/g, ' '))
   if (!limpio) return
-  cambiar((l) => l.map((p) => (p.id === id ? { ...p, nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), nombre: limpio, generica: false, nombrada: Date.now(), linea: null } : p)))
 }
 
 export function quitarSinJutrip(id: string): void {
@@ -114,7 +125,12 @@ export function quitarSinJutrip(id: string): void {
 
 /** [Invitar]: queda apuntado que esta persona está invitada; al entrar alguien nuevo con su cuenta, ocupa su sitio. */
 export function marcarInvitada(id: string): void {
-  cambiar((l) => l.map((p) => (p.id === id ? { ...p, invitada: Date.now() } : p)))
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, invitada: Date.now(), edad: edadDe(p), sinApp: false } : p)))
+}
+
+/** (V120b §6) [Va sin la app]: se deja de pedir que se una; sus billetes y entradas los llevan los demás. */
+export function marcarSinApp(id: string): void {
+  cambiar((l) => l.map((p) => (p.id === id ? { ...p, edad: edadDe(p), sinApp: true, invitada: undefined } : p)))
 }
 
 const cambiaId = (ids: string[] | null | undefined, de: string, a: string): string[] | null | undefined => (ids?.includes(de) ? Array.from(new Set(ids.map((x) => (x === de ? a : x)))) : ids)

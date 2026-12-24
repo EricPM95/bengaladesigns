@@ -147,6 +147,10 @@ export interface PersonaSinJutrip {
   linea?: string | null
   /** Su invitación está en marcha: cuando entre alguien nuevo con cuenta, esta persona pasa a «CON JUTRIP» con sus billetes. */
   invitada?: number
+  /** (V120b) Años (niños de «¿Con quién viajas?»): con 17 o menos es «Niño» (no paga). */
+  edad?: number
+  /** (V120b §6) «Va sin la app». Sin decir: sí para menores de 15. */
+  sinApp?: boolean
 }
 
 export type Companion = 'solo' | 'couple' | 'family' | 'group'

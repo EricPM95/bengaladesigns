@@ -107,7 +107,7 @@ export function FilaIcono({ icono, children, datos }: { icono: TrazoDesign; chil
 /** Las dos iniciales juntas de Design («E V · Eric · Viajes»): el administrador en azul noche, los demás en dorado. */
 export function ParaQuienDesign({ gente }: { gente: Persona[] }) {
   if (gente.length === 0) return null
-  const nombres = gente.map((p) => (p.esYo ? 'Tú' : nombreDe(p) || 'Alguien')).join(' · ')
+  const nombres = gente.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien')).join(' · ')
   return (
     <span className="flex items-center gap-2.5" data-para-quien-design>
       <span className="flex">

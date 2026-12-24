@@ -9,6 +9,9 @@ import { CaraDePersona } from './CarasDelViaje'
  * el título pequeño de cada parte, las filas de «POR COMPLETAR», «Añadir a alguien» (dos opciones directas) y la hoja de un solo campo «Nombre» (añadir o renombrar).
  */
 
+/** «Niño · 6 años» (sin edad conocida, nada). */
+export const lineaDeEdad = (p: Persona): string => (p.edad == null ? '' : [p.edad <= 17 ? 'Niño' : '', `${p.edad} ${p.edad === 1 ? 'año' : 'años'}`].filter(Boolean).join(' · '))
+
 export function TituloDeParte({ children }: { children: string }) {
   return (
     <span data-parte-de-personas={children} style={{ display: 'block', margin: '12px 2px 6px', font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase', color: '#8E6820' }}>
@@ -20,7 +23,7 @@ export function TituloDeParte({ children }: { children: string }) {
 const MINI: React.CSSProperties = { height: 30, padding: '0 12px', borderRadius: 999, border: '1px solid rgba(181,138,46,.55)', background: '#fff', color: '#6E5018', font: "600 12.5px 'Geist'", cursor: 'pointer', whiteSpace: 'nowrap' }
 
 /**
- * «POR COMPLETAR» (Design «Personas del viaje · dos grupos»; V113z): inicial, nombre (hasta 2 líneas) y, a la derecha, [Invitar] y la flechita; una persona con nombre genérico («Persona 3») lleva además el lápiz.
+ * «POR COMPLETAR» (Design «Personas del viaje · dos grupos»; V113z): inicial, nombre (hasta 2 líneas) y, a la derecha, [Invitar] (no en quien «va sin la app») y la flechita; una persona con nombre genérico («Persona 3») lleva además el lápiz.
  * Al tocar la fila (o el lápiz o la flechita): «Renombrar» y «Quitar del viaje». Sin textos grises. Renombrar NO la mueve de sitio.
  */
 export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: { persona: Persona; puede: boolean; alAbrir: () => void; alInvitar: () => void; tono: number }) {
@@ -28,7 +31,12 @@ export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: {
     <div role="listitem" data-persona-fila={persona.id} data-por-completar data-generica={persona.generica ? '' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 18, border: '1px solid rgba(181,138,46,.35)', background: '#fff', color: '#1C2230' }}>
       <button type="button" data-abrir-persona={persona.id} disabled={!puede} onClick={alAbrir} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0, background: 'transparent', border: 'none', padding: 0, textAlign: 'left', cursor: puede ? 'pointer' : 'default', color: 'inherit' }}>
         <CaraDePersona persona={persona} tam={36} tono={tono} borde="#fff" />
-        <span style={{ flex: 1, minWidth: 0, font: "700 15px/1.2 'Geist'", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{persona.nombre}</span>
+        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3 }}>
+          <span style={{ font: "700 15px/1.2 'Geist'", display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{persona.nombre}</span>
+          {persona.sinApp && <span data-etiqueta-sin-app style={{ padding: '2px 9px', borderRadius: 999, background: '#E4F1E6', color: '#1F6B38', font: "700 10.5px 'Geist'" }}>Va sin la app</span>}
+          {lineaDeEdad(persona) && <span data-edad-de-persona style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)' }}>{lineaDeEdad(persona)}</span>}
+          {persona.sinApp && <span data-sus-billetes style={{ font: "400 12px/1.3 'Geist'", color: 'rgba(28,34,48,.5)' }}>Sus billetes los lleváis vosotros</span>}
+        </span>
       </button>
       {puede && persona.generica && (
         <button type="button" data-renombrar-persona={persona.id} aria-label={`Renombrar a ${persona.nombre ?? ''}`} onClick={alAbrir} style={{ ...MINI, width: 30, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -37,7 +45,7 @@ export function FilaPorCompletar({ persona, puede, alAbrir, alInvitar, tono }: {
           </svg>
         </button>
       )}
-      {puede && (
+      {puede && !persona.sinApp && (
         <button type="button" data-invitar-persona={persona.id} onClick={alInvitar} style={MINI}>
           Invitar
         </button>

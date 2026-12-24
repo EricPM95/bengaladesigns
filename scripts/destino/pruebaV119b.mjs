@@ -76,7 +76,7 @@ if (process.argv[2] === 'app') {
         if (!(await hay('[data-blk="llegada"] [data-reserva-abierta]'))) { await clic(`${tarjeta} [data-fila-despliega]`); await a.esp(900) }
         const abierto = await texto('[data-blk="llegada"] [data-reserva-abierta]')
         debe(!/LOS DE CADA UNO|Cambiar mi/i.test(abierto), `abierto, sin título ni «Cambiar mi billete»: ${abierto}`)
-        debe(/Alicia.*\+ Añadir el de Alicia/.test(abierto) && /Leo/.test(abierto), 'una fila por persona')
+        debe(/TÚ.*ALICIA.*\+ Añadir/i.test(abierto) && /LEO/.test(abierto), 'una fila por persona')
         const b = await bloques('[data-blk="llegada"]')
         debe(rayasBien(b) && b.n === 3, `3 bloques entre rayas (cajas, Más datos, personas): ${JSON.stringify(b)}`)
         if (!aMano) await foto('billete_abierto')

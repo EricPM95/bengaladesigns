@@ -53,7 +53,7 @@ export interface TextosDeLaReserva {
 export function textosDeLaReserva(e: { tipo: 'alojamiento' | 'coche'; quienes: readonly PersonaDeReserva[]; hayGrupo: boolean }): TextosDeLaReserva {
   const mia = !e.hayGrupo || e.quienes.length === 0 || e.quienes.some((p) => p.esYo)
   const dueno = duenoDeLaReserva(e.quienes)
-  const pila = dueno ? (dueno.esYo ? 'Tú' : nombreDePila(dueno.nombre)) : ''
+  const pila = dueno ? (dueno.esYo ? 'TÚ' : nombreDePila(dueno.nombre)) : ''
   const cosa = e.tipo === 'alojamiento' ? 'ALOJAMIENTO' : 'COCHE'
   const cosaDe = e.tipo === 'alojamiento' ? 'HOTEL' : 'COCHE'
   return {

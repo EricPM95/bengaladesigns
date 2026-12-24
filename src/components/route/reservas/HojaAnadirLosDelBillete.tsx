@@ -41,7 +41,7 @@ export function HojaAnadirLosDelBillete({ vuelo, pasajeros, alAnadir, alSoloMio,
         <div className="mt-3 flex flex-col gap-2">
           {pasajeros.map((p, i) => (
             <div key={i} data-pasajero-del-billete={i} className="flex items-center gap-3 rounded-[14px] px-3.5 py-2.5" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.3)' }}>
-              <span className="min-w-0 flex-1 truncate" style={{ font: "700 14.5px 'Geist'" }}>{p.yo ? `${p.nombre} · Tú` : p.nombre}</span>
+              <span className="min-w-0 flex-1 truncate" style={{ font: "700 14.5px 'Geist'" }}>{p.yo ? `${p.nombre} · TÚ` : p.nombre}</span>
               {p.asiento && <span style={{ font: "600 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.6)' }}>{p.asiento}</span>}
             </div>
           ))}

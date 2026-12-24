@@ -7,6 +7,10 @@ import { HojaAnadirDocumento } from './HojaAnadirDocumento'
 import { nombreDePila, nombreNoCuadra, recordarApodo, type BloqueDeOtroVuelo, type FilaDeLosDeCadaUno, type GrupoDelTramo } from '../../../lib/billetesDelGrupo'
 import { conCodigo } from '../../../lib/entradasPorPersona'
 import { inicialDe } from '../../../store/useViajeCompartido'
+import type { CodigoDelBillete } from '../../../store/useBilleteStore'
+import { usePermisosDelViaje } from '../../../hooks/usePermisosDelViaje'
+import { esNino } from '../../../lib/quienVa'
+import { BloqueTuBillete } from './HojaDelVuelo'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
 import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 
@@ -66,8 +70,8 @@ export function MasDatosPlegable({ resumen, children }: { resumen: string; child
   )
 }
 
-function AvatarDe({ f, tam = 36 }: { f: FilaDeLosDeCadaUno; tam?: number }) {
-  return <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona as never) || '·'} tam={tam} fondo="#F3E7CF" color="#6E5018" />
+function AvatarDe({ f, tam = 36, yo = false }: { f: FilaDeLosDeCadaUno; tam?: number; yo?: boolean }) {
+  return <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona as never) || '·'} tam={tam} fondo={yo ? '#1C2230' : '#F3E7CF'} color={yo ? '#F3D88F' : '#6E5018'} />
 }
 
 /** La línea naranja de un nombre que no cuadra: «Este billete es de Ana García, no de Marta · [Es correcto] [Cambiar]» (I) o, con otro nombre dentro del viaje, «¿Es Tita?» [Sí] [Cambiar] (Y). */
@@ -96,85 +100,135 @@ function LineaNaranjaDeNombre({ fila, onEsCorrecto, onCambiar }: { fila: FilaDeL
   )
 }
 
-/** Los de cada uno (V119b §1: sin título): los demás del tramo (nunca tú), una fila por persona con su asiento (o «—») y ✓, o «+ Añadir el de Marta». */
-export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void }) {
-  if (grupo.losDemas.length === 0) return null
+/**
+ * (V120b §4, Design «Viaje compartido» 03) El billete: una fila por persona, TÚ primero («TÚ · 14C ✓», sin asiento «— ✓», sin billete «— [+ Añadir]»). Los niños con su etiqueta; quien no está en JUTRIP, con [Invitar]
+ * (salvo quien «Va sin la app»). Con el permiso «Recomendar» solo se toca lo suyo.
+ */
+export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onInvitar }: { grupo: GrupoDelTramo; uso: BilletesDelTramo; datos: string; onAnadirDe: (personaId: string) => void; onCambiarDe: (personaId: string) => void; onInvitar?: (personaId: string) => void }) {
+  const { puedeEditar } = usePermisosDelViaje()
+  const filas = [...(grupo.yo && grupo.losDemas.every((x) => x.persona.id !== grupo.yo!.persona.id) ? [grupo.yo] : []), ...grupo.losDemas]
+  if (filas.length === 0) return null
   return (
     <div data-los-de-cada-uno={datos} className="flex flex-col">
-          {grupo.losDemas.map((f, i) => {
-            const pila = nombreDePila(f.persona) || 'esa persona'
-            const revisar = f.tiene && f.doc && f.doc.datos?.nombreEnDocumento && !f.doc.datos.revisado && nombreNoCuadra(f.doc.datos.nombreEnDocumento, f.persona)
-            return (
-              <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
-                <div className="flex items-center gap-3">
-                  <AvatarDe f={f} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
-                      {pila}
-                    </span>
+      {filas.map((f, i) => {
+        const yo = f.persona.id === uso.yoId
+        const pila = yo ? 'TÚ' : nombreDePila(f.persona) || 'esa persona'
+        const puedo = yo || puedeEditar
+        const nino = esNino(f.persona)
+        const invitable = !yo && Boolean(f.persona.sinJutrip) && !f.persona.sinApp
+        const revisar = !yo && f.tiene && f.doc && f.doc.datos?.nombreEnDocumento && !f.doc.datos.revisado && nombreNoCuadra(f.doc.datos.nombreEnDocumento, f.persona)
+        const asiento = <span data-de-cada-uno-asiento style={{ font: "400 22px/1 'Instrument Serif',serif", color: f.asiento ? '#1C2230' : 'rgba(28,34,48,.4)' }}>{f.asiento || '—'}</span>
+        return (
+          <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-yo={yo ? '1' : undefined} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
+            <div className="flex items-center gap-3">
+              <AvatarDe f={f} yo={yo} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
+                    {pila}
                   </span>
-                  {f.tiene ? (
-                    <button type="button" onClick={() => onCambiarDe(f.persona.id)} className="flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
-                      <span data-de-cada-uno-asiento style={{ font: "400 22px/1 'Instrument Serif',serif", color: f.asiento ? '#1C2230' : 'rgba(28,34,48,.4)' }}>{f.asiento || '—'}</span>
-                      <Check />
-                    </button>
-                  ) : (
-                    <button type="button" onClick={() => onAnadirDe(f.persona.id)} data-anadir-el-de={f.persona.id} className="flex-none" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', font: "700 12.5px 'Geist'", color: '#8E6820' }}>
-                      + Añadir el de {pila}
+                  {nino && (
+                    <span data-etiqueta-nino className="flex-none rounded-full px-2 py-0.5" style={{ background: '#F1EEE6', color: '#6F6A60', font: "700 10.5px 'Geist'" }}>
+                      Niño
+                    </span>
+                  )}
+                </span>
+                {invitable && (
+                  <span style={{ font: "500 12px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }} data-aun-no-en-jutrip>
+                    Aún no está en JUTRIP
+                    {onInvitar && puedeEditar && (
+                      <>
+                        {' · '}
+                        <button type="button" onClick={() => onInvitar(f.persona.id)} data-de-cada-uno-invitar={f.persona.id} className="zona-toque border-none bg-transparent p-0 underline underline-offset-2" style={{ font: "700 12px 'Geist'", color: '#8E6820' }}>
+                          Invitar
+                        </button>
+                      </>
+                    )}
+                  </span>
+                )}
+              </span>
+              {f.tiene ? (
+                <button type="button" onClick={puedo ? () => onCambiarDe(f.persona.id) : undefined} disabled={!puedo} className="flex flex-none items-center gap-2.5 border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`Billete de ${pila}`}>
+                  {asiento}
+                  <Check />
+                </button>
+              ) : (
+                <span className="flex flex-none items-center gap-2.5">
+                  {asiento}
+                  {puedo && (
+                    <button type="button" onClick={() => onAnadirDe(f.persona.id)} data-anadir-el-de={f.persona.id} aria-label={`Añadir el billete de ${pila}`} className="flex-none" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', font: "700 12.5px 'Geist'", color: '#8E6820' }}>
+                      + Añadir
                     </button>
                   )}
-                </div>
-                {revisar && (
-                  <LineaNaranjaDeNombre
-                    fila={f}
-                    onEsCorrecto={() => {
-                      // Con [Es correcto] también se recuerda: la próxima vez ese nombre del documento es esta persona.
-                      if (f.doc?.datos?.nombreEnDocumento) recordarApodo(uso.tripId, f.doc.datos.nombreEnDocumento, f.persona.id)
-                      uso.marcar(f.persona.id, { revisado: true })
-                    }}
-                    onCambiar={() => onCambiarDe(f.persona.id)}
-                  />
-                )}
-              </div>
-            )
-          })}
+                </span>
+              )}
+            </div>
+            {revisar && (
+              <LineaNaranjaDeNombre
+                fila={f}
+                onEsCorrecto={() => {
+                  // Con [Es correcto] también se recuerda: la próxima vez ese nombre del documento es esta persona.
+                  if (f.doc?.datos?.nombreEnDocumento) recordarApodo(uso.tripId, f.doc.datos.nombreEnDocumento, f.persona.id)
+                  uso.marcar(f.persona.id, { revisado: true })
+                }}
+                onCambiar={() => onCambiarDe(f.persona.id)}
+              />
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
 
-/** «+ Añadir el de Marta» (o el billete de otra persona que ya está): subir su documento (pase) o escribir sus datos (gratis). */
-export function HojaAnadirElDe({ nombre, kind, mode, onSubir, onEscribir, onClose }: { nombre: string; kind: 'arrival' | 'departure'; mode: string; onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
-  void kind
-  return <HojaAnadirDocumento clave={claveDocumentoDeMedio(mode === 'avion' ? 'avion' : mode === 'ferry' ? 'ferry' : mode === 'bus' ? 'bus' : 'tren')} titulo={`El billete de ${nombre}`} onSubir={onSubir} onEscribir={onEscribir} onClose={onClose} />
+/** «+ Añadir» el billete de otra persona: subir su documento (pase) o escribir sus datos (gratis). */
+export function HojaAnadirElDe({ nombre, mode, sobre, onSubir, onEscribir, onClose }: { nombre: string; mode: string; /** «IDA · VY400». */ sobre?: string; onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
+  return <HojaAnadirDocumento clave={claveDocumentoDeMedio(mode === 'avion' ? 'avion' : mode === 'ferry' ? 'ferry' : mode === 'bus' ? 'bus' : 'tren')} sobre={sobre} titulo={`El billete de ${nombre}`} onSubir={onSubir} onEscribir={onEscribir} onClose={onClose} />
 }
 
-/** Los datos escritos a mano de otra persona (asiento, localizador…): gratis. */
-export function HojaDatosDeOtra({ vuelo, nombre, inicial, onGuardar, onClose }: { vuelo: boolean; nombre: string; inicial: { asiento: string; localizador: string; terminal: string }; onGuardar: (d: { asiento: string; localizador: string; terminal: string }) => void; onClose: () => void }) {
+export interface DatosDelBilleteEscrito {
+  asiento: string
+  equipaje: string
+  coche: string
+  /** `undefined`: la tarjeta no se ha tocado. */
+  codigo?: CodigoDelBillete | null
+}
+
+/** (V120b §4) «Tu billete» o «El billete de ALI»: el vuelo arriba, sin tocar, y lo ÚNICO de cada persona (asiento, equipaje y tarjeta). Gratis. */
+export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar, onClose }: { vuelo: boolean; mode: string; titulo: string; /** «IDA · VY400 · BCN → FCO · 08:30». */ sobre: string; inicial: DatosDelBilleteEscrito & { codigo: CodigoDelBillete | null }; onGuardar: (d: DatosDelBilleteEscrito) => void; onClose: () => void }) {
   const [v, setV] = useState(inicial)
-  const campo = (etiqueta: string, clave: keyof typeof v, ejemplo: string) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-2">
-      <span style={{ font: "700 14.5px 'Geist'", color: '#1C2230' }}>{etiqueta}</span>
-      <input value={v[clave]} onChange={(e) => setV({ ...v, [clave]: e.target.value })} maxLength={40} placeholder={ejemplo} autoComplete="off" data-datos-de-otra={clave} className="campo-marmol h-[50px] px-3.5" style={{ font: "500 16px 'Geist'", borderRadius: 14 }} />
-    </label>
-  )
+  const [tocada, setTocada] = useState(false)
   return (
     <HojaAbajo
       titleId="hoja-datos-de-otra"
       onClose={onClose}
       capa={120}
       pie={
-        <button type="button" onClick={() => onGuardar(v)} data-datos-de-otra-guardar className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'" }}>
-          Guardar los datos
+        <button type="button" onClick={() => onGuardar({ asiento: v.asiento, equipaje: v.equipaje, coche: v.coche, ...(tocada ? { codigo: v.codigo } : {}) })} data-datos-de-otra-guardar className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'" }}>
+          Guardar
         </button>
       }
     >
       <h2 id="hoja-datos-de-otra" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">
-        Datos de {nombre}
+        {titulo}
       </h2>
-      <div className="mt-5 flex flex-col gap-4">
-        {campo('Asiento', 'asiento', '14C')}
-        {campo(vuelo ? 'Localizador' : 'Nº de reserva', 'localizador', 'ABC123')}
-        {campo('Terminal', 'terminal', 'T1')}
+      <p data-resumen-del-vuelo style={{ font: "700 11.5px 'Geist Mono',monospace", letterSpacing: '.1em', color: '#8E6820' }} className="mt-2">
+        {sobre.toUpperCase()}
+      </p>
+      <div className="mt-3">
+        <BloqueTuBillete
+          titulo={titulo}
+          avion={vuelo}
+          conCoche={mode === 'tren' || mode === 'bus'}
+          asiento={v.asiento}
+          equipaje={v.equipaje}
+          coche={v.coche}
+          codigo={v.codigo}
+          onCambia={({ codigo, ...resto }) => {
+            if (codigo !== undefined) setTocada(true)
+            setV((a) => ({ ...a, ...resto, ...(codigo !== undefined ? { codigo } : {}) }))
+          }}
+        />
       </div>
     </HojaAbajo>
   )

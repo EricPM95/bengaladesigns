@@ -54,7 +54,8 @@ import { enlaceDeCompraDeEntrada } from '../../../lib/entradaEnlace'
 import { diaDeLaReservaEnPalabras, horaCorta } from '../../../lib/reservasGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { cuentaDelViaje, esFamilia } from '../../../lib/cuentaDelViaje'
-import { BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/BloqueDinero'
+import { AyudaQuienVa, BloqueDinero, textoDelBoton, preguntaParaQuien } from '../presupuesto/BloqueDinero'
+import { esNino } from '../../../lib/quienVa'
 import { anadirComoPrimeraParada, esReservaLibre, type SugerenciaDeEntrada } from '../../../lib/otraReserva'
 import { llevarALaParada } from '../../../lib/cambiarParada'
 import { FREE_TOUR_REF } from '../../../lib/freeTourManual'
@@ -558,15 +559,20 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const personasDelViaje = useMemo(() => [...grupo.gente].sort((a, b) => Number(b.esAdmin) - Number(a.esAdmin)), [grupo.gente])
   const adminId = personasDelViaje.find((p) => p.esAdmin)?.id ?? null
   const quienReservaId = esInvitado ? grupo.yoId : adminId
-  // (Tanda 10N10 §6) Marcado, solo quien la pone (más los que ya tenía la entrada); «¿Quién la ha pagado?», quien la pone.
+  // (V120b §3) «¿Quién va?» viene con TODOS marcados (una entrada ya guardada, con los suyos); «¿Quién la ha pagado?», quien la pone.
   const [marcados, setMarcados] = useState<string[]>(() => {
     const antes = (existing?.paraQuien ?? []).filter((id) => personasDelViaje.some((p) => p.id === id))
-    return [...new Set([...(quienReservaId ? [quienReservaId] : []), ...antes])]
+    if (existing) return [...new Set([...(quienReservaId ? [quienReservaId] : []), ...antes])]
+    return personasDelViaje.map((p) => p.id)
   })
   const [pagadoPor, setPagadoPor] = useState<string[]>(() => {
     const antes = ((existing as { pagadoPor?: string[] | null } | null)?.pagadoPor ?? []).filter((id) => personasDelViaje.some((p) => p.id === id))
     return antes.length > 0 ? antes : quienReservaId ? [quienReservaId] : []
   })
+  const [pagadoTocado, setPagadoTocado] = useState(() => Boolean((existing as { pagadoPor?: string[] | null } | null)?.pagadoPor?.length))
+  // (V120b §3) Si va una sola persona (adulta) y nadie ha dicho quién pagó, «Pagado por» ella.
+  const soloUna = marcados.length === 1 && !esNino(personasDelViaje.find((p) => p.id === marcados[0])) ? marcados : null
+  const pagan = !pagadoTocado && soloUna ? soloUna : pagadoPor
   const permisos = usePermisosDelViaje()
   // (V46) Quien la añade sale marcado, pero se puede desmarcar (si la compra para otros). Siempre queda al menos una persona marcada.
   const alternarPersona = (id: string) => setMarcados((previous) => (previous.includes(id) ? (previous.length > 1 ? previous.filter((other) => other !== id) : previous) : [...previous, id]))
@@ -574,7 +580,10 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const enDosPasos = paraQuienVisible && !soloDatos && igual?.modo !== 'comprar'
   const verDias = !soloDatos && (!enDosPasos || pasoGrupo === 1)
   const verDinero = !enDosPasos || pasoGrupo === 2
-  const alternarPagado = (id: string) => setPagadoPor((previous) => (previous.includes(id) ? previous.filter((other) => other !== id) : [...previous, id]))
+  const alternarPagado = (id: string) => {
+    setPagadoTocado(true)
+    setPagadoPor(pagan.includes(id) ? pagan.filter((other) => other !== id) : [...pagan, id])
+  }
   // (V115a, punto 4) «Punto de encuentro»: opcional, relleno con el nuestro (el de la excursión o el del Free Tour del destino).
   const puntoNuestro = (isExcursion ? target.excursion?.meetingPoint : isFreeTour ? freeTourEntry?.meeting_point : null) ?? null
   const campoPunto = (
@@ -598,7 +607,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       excursionId: target.excursion?.id ?? null,
       excursionData: target.excursion ?? null,
       precio: sinPrecio ? null : precio.importe,
-      ...(paraQuienVisible ? { paraQuien: marcados, pagadoPor: !sinPrecio && marcados.length > 1 && precio.importe ? pagadoPor : null } : {}),
+      ...(paraQuienVisible ? { paraQuien: marcados, pagadoPor: !sinPrecio && precio.importe && (marcados.length > 1 || pagan.some((id) => id !== quienReservaId)) ? pagan : null } : {}),
       // (El nombre corto con artículo —«el Coliseo»— viaja con la reserva: así el aviso que crea la base de datos lo dice bien.)
       shortName: nombresCortos?.[target.refId] ?? existing?.shortName ?? null,
       // (V89, §6b) Lo que INCLUYE la actividad (comida, cena…) viaja con la reserva, para que se quite la comida de la app sin adivinar por el nombre. Sin migración: es un campo más de la reserva.
@@ -1137,7 +1146,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 paraQuienVisible && (
                   <div className="mt-7 flex flex-col gap-2.5" data-para-quien>
                     <span style={ESTILO_PREGUNTA}>{preguntaParaQuien('freetour')}</span>
-                    <PersonasCuadradas personas={personasDelViaje.map((p) => ({ id: p.id, nombre: nombreDe(p) }))} marcados={marcados} onAlternar={alternarPersona} datos="para-quien" etiqueta="¿Para quién son las entradas?" />
+                    <PersonasCuadradas personas={personasDelViaje.map((p) => ({ id: p.id, nombre: nombreDe(p), nino: esNino(p) }))} marcados={marcados} onAlternar={alternarPersona} datos="para-quien" etiqueta="¿Quién va?" />
+                    {personasDelViaje.length > 1 && <AyudaQuienVa cosa="freetour" />}
                   </div>
                 )
               ) : (
@@ -1147,12 +1157,12 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     quienSinPrecio={enDosPasos}
                     tipo={isExcursion ? 'excursion' : 'entradas'}
                     solo={!paraQuienVisible}
-                    personas={personasDelViaje.map((p) => ({ id: p.id, nombre: nombreDe(p) }))}
+                    personas={personasDelViaje.map((p) => ({ id: p.id, nombre: nombreDe(p), nino: esNino(p) }))}
                     yoId={quienReservaId}
                     paraQuien={marcados}
                     onParaQuien={alternarPersona}
                     precio={precio}
-                    pagadoPor={pagadoPor}
+                    pagadoPor={pagan}
                     onPagadoPor={alternarPagado}
                     cuenta={cuentaDelViaje(personasDelViaje.length, esFamilia(route)) === 'grupo' ? 'grupo' : 'conjunta'}
                     permiso={permisos.rol}

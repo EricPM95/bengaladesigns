@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabaseClient'
 import { leerEncuadre, type Encuadre } from '../lib/encuadreFoto'
 import { useSyncStore } from './useSyncStore'
 import { nombreVisible } from '../lib/nombrePersona'
+import { inicialEntre } from '../lib/iniciales'
 
 /**
  * LO SOCIAL DEL VIAJE ABIERTO (cuentas parte 3): quién está en el viaje (el administrador y sus invitados, con el nombre de pila y la foto) y las recomendaciones que hay.
@@ -28,6 +29,10 @@ export interface Persona {
   personaId?: string | null
   /** (V113u) Persona SIN Jutrip: solo con su nombre (la guarda la ruta, `personasSinJutrip`); no tiene cuenta ni ve el viaje. */
   sinJutrip?: boolean
+  /** (V120b) La edad, si la app la sabe (los niños de «¿Con quién viajas?»). */
+  edad?: number
+  /** (V120b §6) «Va sin la app»: no se le pide que se una. */
+  sinApp?: boolean
   /** (V113u) Salió de «¿Con quién viajas?» y aún no tiene nombre puesto. */
   porCompletar?: boolean
   /** (V113z) Nombre genérico sin cambiar («Persona 3»): lleva el lápiz. */
@@ -56,7 +61,8 @@ interface ViajeCompartidoState {
 }
 
 /** (V113u) Con Jutrip primero; las sin Jutrip detrás (y nunca repetidas). */
-const juntar = (pura: Persona[], sin: Persona[]): Persona[] => (sin.length === 0 ? pura : [...pura, ...sin.filter((x) => !pura.some((p) => p.id === x.id))])
+// (V120b §1) `gente` es lo que se ENSEÑA: los nombres, en mayúsculas (lo guardado, tal cual, sigue en `gentePura` y en la ruta).
+const juntar = (pura: Persona[], sin: Persona[]): Persona[] => [...pura, ...sin.filter((x) => !pura.some((p) => p.id === x.id))].map((p) => (p.nombre ? { ...p, nombre: nombreVisible(p.nombre) } : p))
 
 export const useViajeCompartido = create<ViajeCompartidoState>((set, get) => ({
   tripId: null,
@@ -123,7 +129,12 @@ async function gentePorRpc(tripId: string): Promise<Persona[] | null> {
 export const nombreDe = (p: Pick<Persona, 'nombre'> | null | undefined): string => nombreVisible(p?.nombre)
 
 /** La inicial para el círculo cuando no hay foto: la del nombre o, sin nombre, la de su email. */
-export const inicialDe = (p: Pick<Persona, 'nombre' | 'inicial'> | null | undefined): string => (nombreDe(p)[0] ?? p?.inicial?.trim()?.[0] ?? '·').toUpperCase()
+// (V120b §3) Si dos personas del viaje empiezan por la misma letra, dos letras («LE» / «LU»).
+export const inicialDe = (p: Pick<Persona, 'nombre' | 'inicial'> | null | undefined): string => {
+  const nombre = nombreDe(p)
+  if (!nombre) return (p?.inicial?.trim()?.[0] ?? '·').toUpperCase()
+  return inicialEntre(nombre, useViajeCompartido.getState().gente.map((x) => x.nombre))
+}
 
 // Solo desarrollo: window.__viaje.getState().poner({ gente: [...] }) para probar las pantallas sin servidor.
 if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __viaje: typeof useViajeCompartido }).__viaje = useViajeCompartido

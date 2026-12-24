@@ -311,7 +311,7 @@ async function parteNavegador(lanza) {
     await poner('input[aria-label="Precio"], input[aria-label="¿Cuánto ha costado en total?"]', '90')
     await a.esp(300)
     const cuerpo = await ev('document.body.innerText')
-    debe(/¿Para quién es el ferry\?/.test(cuerpo) && /¿Quién la ha pagado\?/.test(cuerpo), `${NOM}·grupo-para-quien`, 'salen «¿Para quién es el ferry?» y «¿Quién la ha pagado?»')
+    debe(/¿Quién va en este ferry\?/.test(cuerpo) && /¿Quién la ha pagado\?/.test(cuerpo), `${NOM}·grupo-para-quien`, 'salen «¿Quién va en este ferry?» y «¿Quién la ha pagado?»')
     await clic('[data-guardar-extra="ferry"]')
     await a.esp(1300)
     // (V76) Si la hora de ejemplo pisa una parada de ese día: «Revisa las horas» › «Guardarla igualmente» (y «¿Es para…?» › [No, guardarlo aparte]).

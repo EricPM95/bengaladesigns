@@ -341,7 +341,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
               sinPrecio={sinPrecio}
               quienSinPrecio={dosPasos}
               tipo="excursion"
-              pregunta={tipo === 'otra' ? '¿Para quién es la reserva?' : `¿Para quién es el ${tipo === 'bus' ? 'autobús' : tipo}?`}
+              cosa={tipo}
               solo={dinero.solo}
               personas={dinero.personas}
               yoId={dinero.yoId}

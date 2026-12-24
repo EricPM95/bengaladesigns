@@ -121,7 +121,7 @@ async function parteDestino(lanza, aMano) {
     await montarSin()
     await pedir('llegada', 'arrival')
     const s1 = await ev("(() => { const p = document.querySelector('[data-hoja-subir-reserva]'); if (!p) return null; const b = p.querySelector('[data-subir-reserva]'); const g = getComputedStyle(b).backgroundImage; return { titulo: p.querySelector('h2')?.innerText, kicker: p.querySelector('p')?.innerText, linea: b.innerText.replace(/\\s+/g, ' '), oro: /gradient/.test(g), buscar: Boolean(p.querySelector('[data-subir-reserva-buscar]')), mano: Boolean(p.querySelector('[data-subir-reserva-mano]')), candado: b.getAttribute('data-con-candado'), oros: [...p.querySelectorAll('button')].filter((q) => /gradient/.test(getComputedStyle(q).backgroundImage) && q.offsetWidth > 0 && !q.closest('[aria-label=Cerrar]')).length } })()")
-    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir reserva/.test(s1.linea) && /se rellena solo/.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && s1.candado === '0', `${NOM}·S1`, JSON.stringify(s1))
+    debe(s1 && s1.titulo === 'Tu vuelo' && /Subir billete/.test(s1.linea) && /se rellena solo/i.test(s1.linea) && s1.oro && !s1.buscar && s1.mano && s1.candado === '0', `${NOM}·S1`, JSON.stringify(s1))
     debe(s1 && s1.oros === 1, `${NOM}·un-solo-dorado`, `botones dorados en la hoja: ${s1?.oros}`)
     await foto('S1_tu_vuelo')
     await cola(L.confirmacion)
@@ -263,7 +263,7 @@ async function parteDestino(lanza, aMano) {
       await ev("document.querySelector('[data-siguiente-paso]')?.click(); true")
       await a.esp(900)
       const paso2 = await ev("(document.querySelector('[role=dialog]')?.innerText ?? '').replace(/\\s+/g, ' ')")
-      debe(/TMF4K7QX/.test(vals) && /Casi lista/.test(paso2) && /A qué cuenta lo sumamos/.test(paso2) && /Para quién son las entradas/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y termina en «Casi lista» con las dos personas: ' + vals)
+      debe(/TMF4K7QX/.test(vals) && /Casi lista/.test(paso2) && /A qué cuenta lo sumamos/.test(paso2) && /¿Quién va\?/.test(paso2), `${NOM}·entrada-dos-personas`, 'localizador puesto y termina en «Casi lista» con las dos personas: ' + vals)
       
     }
     await cerrarHojas()
