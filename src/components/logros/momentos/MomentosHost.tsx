@@ -183,11 +183,7 @@ function Encendido() {
     void import('./PrimerDia').then((m) => m.comprobarPrimerDia(tripId))
   }, [cuenta.tipo, tripId, idDeLaRutaAbierta, primerDiaVisto, estadoDelPase])
 
-  // (V91 §7) ¿Ha llegado un destino nuevo? Como mucho UNA vez al día en este móvil y con la pantalla a la vista (ver `destinosNuevos.ts`); solo con cuenta, no anónimo.
-  useEffect(() => {
-    if (cuenta.tipo !== 'cuenta') return
-    void import('./destinosNuevos').then((m) => m.comprobarDestinosNuevos())
-  }, [cuenta.tipo])
+  // (V118b, Eric) La ventana «Hay un destino nuevo» (V91 §7) ya NO sale sola: los destinos nuevos se cuentan en redes. A quien pidió «Avísame» le llega un correo y la notificación (server/panel/destinos.js).
 
   // (V110a, V110d) «¡Tu colección crece!»: si al abrir la app el viaje abierto ya acabó, su resumen ya salió y esta pantalla aún no salió (la persona no llegó a verla), sale UNA vez. Lo mismo con los viajes que tengan logros de
   // viajero apartados. Si el resumen aún no ha salido, sale DESPUÉS de él (lo abre `cierreDelViaje`). Solo con cuenta. Sin consultas aquí: la pantalla hace la suya cuando sale.

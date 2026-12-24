@@ -4818,7 +4818,8 @@ registrarRutasPrimeraVez(app, { admin: salesAdmin })
 // (V35B) El aviso de uso, una vez al día por cuenta (aparato y si usa la app instalada; sin IP ni ubicación): POST /api/uso. Necesita la migración 0091 (sin ella responde ok sin guardar).
 registrarRutasUso(app, { admin: salesAdmin })
 // (V33) El Panel de Jutrip (/admin): inicio, usuarios, ventas, responder a reportes y destinos; solo administradores (migración 0090).
-registrarRutasPanel(app, { admin: salesAdmin })
+// (V118b) `enviarPush`: [Ya está disponible] manda al momento la notificación (el servicio de avisos se crea un poco más abajo; solo se usa al pulsar el botón).
+registrarRutasPanel(app, { admin: salesAdmin, enviarPush: () => servicioAvisos?.enviarPush() })
 // (UNETE1) La página jutrip.app/unete (apuntarse antes del lanzamiento): POST /api/unete, público, con la clave de servicio.
 registrarRutasUnete(app, { admin: salesAdmin })
 // La campanita de avisos (cuentas parte 3): lista, leídos, avisos con fecha (nunca de noche), aviso al móvil (con PUSH_ACTIVO) y la tarea programada de Vercel (con CRON_SECRET).

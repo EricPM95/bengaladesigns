@@ -13,7 +13,7 @@ import './escenas.css'
  *
  * - Se baja SOLO al abrirla (el `.js` de su película y su `.mp3`); el canvas ocupa toda la pantalla (tamaño × `devicePixelRatio`, como mucho 2).
  * - LA ESPERA del principio ya viene dentro de la película (los latidos están en el `.mp3`): la app NO pone la suya. La primera vez, la frase de suspense del servidor sale encima, centrada arriba, y se va antes de `estalla`.
- *   Al volver a verla empieza en `estalla`, sin latidos.
+ *   Al volver a verla empieza en `estalla`, sin latidos. (V118b) La maravilla de los resúmenes del día y del viaje es la excepción: sale ENTERA.
  * - EL RELOJ lo lleva el audio de la app (el contexto que ya está desbloqueado con el primer toque; en el iPhone un `<audio>` suelto no suena sin un toque suyo): `t = desde + (reloj del audio − arranque)`. Así, si el audio acaba, el tiempo SIGUE
  *   (39,72 + lo que pasa) y, al saltar, solo se vuelve a arrancar el audio en el nuevo segundo: la imagen nunca vuelve atrás. Sin audio (apagado, bloqueado o «reducir movimiento»), el reloj es el del móvil.
  * - [Saltar] (y tocar la pantalla) lleva a `naceLuz`: se ve nacer la luz y suena la aparición del emblema. Ya pasada, [Saltar] salta todo lo demás, como antes (`onSaltarTodo`).
@@ -23,7 +23,7 @@ import './escenas.css'
  */
 interface Props {
   id: string
-  /** La primera vez: con la espera de la película y la frase de suspense. Si no (volver a verla, o el bloque de la maravilla en el resumen), empieza en `estalla`. */
+  /** La primera vez: con la espera de la película y la frase de suspense. Si no (volver a verla), empieza en `estalla`. (V118b) El bloque de la maravilla de los resúmenes la pide entera, como la primera vez. */
   primeraVez?: boolean
   frase?: string | null
   nombre?: string | null

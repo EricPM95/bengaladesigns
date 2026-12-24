@@ -33,7 +33,7 @@ console.log('0. El código')
   const datos = leer('src/components/logros/momentos/datosDelResumenViaje.ts')
   debe(!/['"`]Todavía no hay nada que enseñar/.test(viaje), 'sin-texto-de-nada', 'ResumenViaje ya no dice «Todavía no hay nada que enseñar» por datos que no han llegado')
   debe(/PantallaDeCarga/.test(viaje) && /useEsperaLarga/.test(viaje), 'usa-la-carga', 'ResumenViaje usa la pantalla de carga común (tras ~0,5 s)')
-  debe(/viajeSinNadaGanado/.test(viaje) && /ResumenSinLogros/.test(cuerpo) && /data-resumen-sin-logros/.test(cuerpo), 'vl7c-en-la-pieza', 'VL7c vive en CuerpoDeResumen (pieza única) y ResumenViaje decide cuándo con `viajeSinNadaGanado`')
+  debe(/viajeSinNadaGanado/.test(viaje) && !/ResumenSinLogros/.test(cuerpo) && /data-resumen-sin-logros/.test(viaje), 'vl7c-en-la-pieza', '(V118b) una sola forma en CuerpoDeResumen; ResumenViaje decide con `viajeSinNadaGanado` qué lleva dentro')
   debe(/enMarcha/.test(cierre) && /tenerListosLosDatos/.test(cierre), 'una-vez-con-datos', 'el resumen que sale solo espera a los datos y no se abre dos veces a la vez')
   debe(/CIRCULO_IGUAL/.test(chapa), 'circulo-igual', '`CIRCULO_IGUAL` en Chapa.tsx')
   debe(/Consulta: GET \/api\/logros\/estado/.test(cierre), 'v36-comentario', 'la consulta nueva dice cada cuánto y cuánto baja (V36)')
@@ -74,7 +74,7 @@ const formasFuera = (sel) =>
 
 const FOTO = (a) =>
   J(a)(
-    "JSON.stringify({ vl7c: !!document.querySelector('[data-resumen-sin-logros]'), filas: document.querySelectorAll('[data-fila-resumen]').length, medalla: document.querySelector('[data-resumen-frase-medalla]')?.textContent ?? '', titulo: document.querySelector('[data-resumen-titulo]')?.textContent ?? '', ojo: document.querySelector('[data-resumen-ojo]')?.textContent ?? '', aviso: document.querySelector('[data-resumen-aviso-ubicacion]')?.textContent ?? '', secretos: document.querySelector('[data-resumen-secretos]')?.textContent ?? '', foto: document.querySelector('[data-foto-del-resumen]')?.getAttribute('data-foto-del-resumen') ?? null, botones: [...document.querySelectorAll('[data-resumen-pie] button')].map((b) => b.textContent.trim()), oros: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /243, 226, 176/.test(getComputedStyle(b).backgroundImage)).length, granate: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /106, 26, 44/.test(getComputedStyle(b).backgroundImage)).length, cruz: !!document.querySelector('[role=dialog] [data-cruz-de-hoja]'), desborda: (() => { const h = document.querySelector('[data-resumen-hoja]'); return h ? h.scrollWidth > h.clientWidth + 1 : null })(), texto: document.body.innerText.includes('Todavía no hay nada que enseñar') })",
+    "JSON.stringify({ vl7c: !!document.querySelector('[data-resumen-sin-logros]'), filas: document.querySelectorAll('[data-fila-resumen]').length, medalla: document.querySelector('[data-resumen-frase-medalla]')?.textContent ?? '', titulo: document.querySelector('[data-resumen-titulo]')?.textContent ?? '', ojo: document.querySelector('[data-resumen-ojo]')?.textContent ?? '', aviso: document.querySelector('[data-resumen-aviso-ubicacion]')?.textContent ?? '', secretos: document.querySelector('[data-resumen-secretos]')?.textContent ?? '', foto: document.querySelector('[data-resumen-portada]')?.getAttribute('data-resumen-portada') ?? null, botones: [...document.querySelectorAll('[data-resumen-pie] button')].map((b) => b.textContent.trim()), oros: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /243, 226, 176/.test(getComputedStyle(b).backgroundImage)).length, granate: [...document.querySelectorAll('[role=dialog] button')].filter((b) => /106, 26, 44/.test(getComputedStyle(b).backgroundImage)).length, cruz: !!document.querySelector('[role=dialog] [data-cruz-de-hoja]'), desborda: (() => { const h = document.querySelector('[data-resumen-hoja]'); return h ? h.scrollWidth > h.clientWidth + 1 : null })(), texto: document.body.innerText.includes('Todavía no hay nada que enseñar') })",
   )
 
 /* ───────── 1. VL7c, a 390 px ───────── */
@@ -99,8 +99,8 @@ console.log('1. El resumen del viaje sin nada ganado (390 px)')
     debe(r.vl7c && r.filas === 0, '1-vl7c', `sin nada ganado sale VL7c, sin filas (${r.vl7c}, filas ${r.filas})`)
     debe(r.foto === '1', '1-foto-arriba', 'la foto del destino arriba')
     debe(/^Resumen de tu viaje a Roma$/.test(r.titulo) && /TU VIAJE A ROMA/i.test(r.ojo), '1-titulo', `título y «TU VIAJE A ROMA»: «${r.titulo}» / «${r.ojo}»`)
-    debe(r.medalla === 'Tu medalla de Roma te espera en tu próximo viaje.', '1-medalla-esperando', `«${r.medalla}»`)
-    debe(r.aviso.includes('Los logros se ganan estando allí: activa la ubicación o haz una foto en cada sitio.'), '1-aviso-ubicacion', 'la línea de «Los logros se ganan estando allí…»')
+    debe(r.medalla === 'Tu medalla de Roma te espera en tu próximo viaje', '1-medalla-esperando', `«${r.medalla}»`)
+    debe(r.aviso === '' && !(await a.evaluar('document.body.innerText')).includes('Los logros se ganan estando allí'), '1-sin-aviso-ubicacion', '(V118b) ya no sale «Los logros se ganan estando allí…»')
     debe(/aún esconde/.test(r.secretos), '1-frase-final', `la frase final: «${r.secretos}»`)
     // Sin viaje activo real en la demo no sale [Ver mi pasaporte] si no hay `tripId`: aquí hay (se pone), así que salen los dos.
     debe(r.botones.includes('Compartir mi viaje') && r.botones.includes('Ver mi pasaporte') && r.botones.length === 2, '1-dos-botones', `los dos botones: ${r.botones.join(' | ')}`)
@@ -109,9 +109,9 @@ console.log('1. El resumen del viaje sin nada ganado (390 px)')
     debe(!/Te quedan? \d+ para/.test(await a.evaluar('document.body.innerText')), '1-sin-te-queda', 'no sale «Te queda N para el bronce» (era el avance de la medalla)')
     // Sin huecos: lo de en medio se reparte y los botones llegan abajo.
     const h = await J(a)(
-      "JSON.stringify((() => { const hoja = document.querySelector('[data-resumen-hoja]'); const b = [...document.querySelectorAll('[data-resumen-pie] button')].pop().getBoundingClientRect(); const medalla = document.querySelector('[data-resumen-medalla]').getBoundingClientRect(); const aviso = document.querySelector('[data-resumen-aviso-ubicacion]').getBoundingClientRect(); return { finBotones: Math.round(b.bottom), alto: innerHeight, huecoMedallaAviso: Math.round(aviso.top - medalla.bottom), scroll: hoja.scrollHeight - hoja.clientHeight } })())",
+      "JSON.stringify((() => { const hoja = document.querySelector('[data-resumen-hoja]'); const b = [...document.querySelectorAll('[data-resumen-pie] button')].pop().getBoundingClientRect(); const medalla = document.querySelector('[data-resumen-medalla]').getBoundingClientRect(); return { finBotones: Math.round(b.bottom), alto: innerHeight, scroll: hoja.scrollHeight - hoja.clientHeight } })())",
     )
-    debe(h.finBotones >= h.alto - 100 && h.huecoMedallaAviso <= 260, '1-sin-huecos', `los botones llegan abajo (${h.finBotones}/${h.alto}) y entre la medalla y el aviso hay ${h.huecoMedallaAviso} px`)
+    debe(h.finBotones >= h.alto - 100, '1-sin-huecos', `los botones llegan abajo (${h.finBotones}/${h.alto})`)
     if (CAP) await a.captura(`${CAP}/prueba_vl7c_390.jpg`)
     await cerrarTodo(a)
 
@@ -119,7 +119,7 @@ console.log('1. El resumen del viaje sin nada ganado (390 px)')
     await abrirResumen(a, { sinGanar: true, destino: 'lanzarote' })
     await a.esp(3500)
     r = await FOTO(a)
-    debe(r.vl7c && /Lanzarote/.test(r.titulo) && r.medalla === 'Tu medalla de Lanzarote te espera en tu próximo viaje.', '1-lanzarote', `en Lanzarote: «${r.titulo}» / «${r.medalla}»`)
+    debe(r.vl7c && /Lanzarote/.test(r.titulo) && r.medalla === 'Tu medalla de Lanzarote te espera en tu próximo viaje', '1-lanzarote', `en Lanzarote: «${r.titulo}» / «${r.medalla}»`)
     debe(r.oros === 1 && r.foto === '1', '1-lanzarote-dorado-y-foto', `un dorado (${r.oros}) y su foto (${r.foto})`)
     if (CAP) await a.captura(`${CAP}/prueba_vl7c_lanzarote_390.jpg`)
     await cerrarTodo(a)

@@ -6,15 +6,20 @@ import { BOTON_CLARO, BOTON_GRANATE, BOTON_ORO } from '../../ui/botonesOro'
 import './momentos.css'
 import { ESTILO_TARJETA } from '../../ui/marmol'
 import { Repeticion } from './Repeticion'
+import ajustes from '../../../../data/logros/ajustes.json'
 
 const EscenaDeEmblema = lazy(() => import('./EscenaDeEmblema'))
 
-/** (V111h §9) Al tocar la maravilla (el Coliseo) se pone su película igual que al volver a verla: sin la espera ni los latidos (desde que estalla) y todo lo demás hasta el final. Se cierra con la cruz. */
+/**
+ * (V118b §5, cambia la V111h §9) Al tocar la maravilla (el Coliseo) en un resumen se pone su película ENTERA, igual que al ganarla: los latidos del principio (con su frase de suspense encima), los mismos tiempos y el mismo sonido,
+ * hasta el emblema final. Se cierra con la cruz (V93c).
+ */
 function PeliculaDeLaMaravilla({ id, alCerrar }: { id: string; alCerrar: () => void }): ReactNode {
+  const [frase] = useState(() => ajustes.frases_suspense[Math.floor(Math.random() * ajustes.frases_suspense.length)])
   return (
     <Repeticion alCerrar={alCerrar}>
       <Suspense fallback={null}>
-        <EscenaDeEmblema id={id} primeraVez={false} onSeguir={alCerrar} />
+        <EscenaDeEmblema id={id} primeraVez frase={frase} onSeguir={alCerrar} />
       </Suspense>
     </Repeticion>
   )
@@ -51,7 +56,7 @@ export interface Miniatura {
   hoyEn?: string
   /** Con ficha que abrir (resumen del viaje): se pinta como botón. Sin ella, una tarjeta para mirar (nunca un botón que no hace nada). */
   alTocar?: () => void
-  /** (V111h §9) El id de un emblema con película (el Coliseo): al tocarlo se pone su película, desde que estalla. */
+  /** (V111h §9, V118b §5) El id de un emblema con película (el Coliseo): al tocarlo se pone su película entera. */
   pelicula?: string
   datos?: Record<string, string>
 }
@@ -84,6 +89,8 @@ export interface MedallaDelResumen {
   /** Una segunda línea más pequeña («Te quedan 2 para la plata.»). */
   texto2?: string | null
   alTocar?: () => void
+  /** (V118b §4) En el viaje, sin medalla todavía: en vez de «Aún sin medalla», «Tu medalla de Roma te espera en tu próximo viaje». */
+  espera?: string | null
 }
 
 export interface BotonDeResumen {
@@ -107,7 +114,7 @@ export interface DatosDelCuerpo {
   filas: FilaDeResumen[]
   /** Un día sin nada ganado (R3): «Hoy no has ganado nada nuevo, pero mañana…». */
   sinNada?: string | null
-  /** Lo que el viaje añade entre las filas y la línea de secretos (las cifras del viaje, «Te quedan N sorpresas por reclamar»). */
+  /** (V118b) Lo que el viaje añade entre las filas y la línea de secretos («Te quedan N sorpresas por reclamar»). */
   extra?: ReactNode
   /** Una línea en rosa (el aviso de «lo que te queda por reclamar»). */
   pendiente?: string | null
@@ -131,22 +138,6 @@ export interface DatosDelCuerpo {
   /** Lo que sube de 0 a su valor (0 a 1); 1 = ya puesto. */
   progreso: number
   datosRaiz: Record<string, string>
-  /**
-   * (V97d §1, Design «La vuelta en HOY», VL7c) El resumen de un viaje en el que NO se ha ganado nada: la misma pieza, con otra forma (foto del destino arriba, medalla esperando, cifras, sorpresas,
-   * «Los logros se ganan estando allí…», frase final y los dos botones; sin huecos). Si se ha ganado algo, no se pasa y sale la de siempre (VL7a/VL7b).
-   */
-  vacio?: {
-    /** La foto del destino (null mientras llega o si no hay: el degradado). */
-    foto: string | null
-    ciudad: string
-    /** La medalla del destino (su `id`), en gris. */
-    medalla: string
-    /** El grado que ya tiene de otros viajes (null = ninguno: la medalla sale en gris, esperando). */
-    grado?: GradoDeSello | null
-    cifras: { n: string; l: string }[]
-    /** «Te quedan 4 sorpresas por reclamar» + «Hasta el 13 de diciembre»; sin sorpresas, null. */
-    sorpresas: { titulo: string; detalle: string | null; alTocar: () => void } | null
-  } | null
 }
 
 /** Cuántas miniaturas caben en una fila de `ancho` px: todas si caben; si no, las que caben menos una, que es el «+N» (se conserva para las pruebas). */
@@ -223,7 +214,7 @@ function TarjetaDeMedalla({ m }: { m: MedallaDelResumen }): ReactNode {
           <span style={{ ...MONO, color: '#8A6A2C' }}>{m.etiqueta ?? 'Tu medalla'}</span>
           {m.movimiento && <span data-resumen-movimiento-medalla style={{ ...MONO, fontSize: 8.5, color: '#4A3510', background: 'linear-gradient(135deg,#F3D88F,#D4A94A)', borderRadius: 999, padding: '2px 7px' }}>{m.movimiento}</span>}
         </span>
-        <span data-resumen-frase-medalla style={{ font: `400 26px/1.05 ${SERIF}`, color: gris ? 'rgba(28,34,48,.55)' : '#1C2230' }}>{nombre}</span>
+        <span data-resumen-frase-medalla style={{ font: `400 ${gris && m.espera ? 21 : 26}px/1.12 ${SERIF}`, color: gris && !m.espera ? 'rgba(28,34,48,.55)' : '#1C2230', textWrap: 'pretty' as never }}>{gris && m.espera ? m.espera : nombre}</span>
         {m.avance != null && !gris && <Barra valor={m.avance} />}
         {m.linea && <span data-resumen-frase2-medalla style={{ font: "500 12px/1.3 'Geist'", color: 'rgba(28,34,48,.62)' }}>{m.linea}</span>}
       </span>
@@ -390,90 +381,7 @@ function BloqueDeFila({ f, i }: { f: FilaDeResumen; i: number }): ReactNode {
   )
 }
 
-
-const AVISO_DE_UBICACION = 'Los logros se ganan estando allí: activa la ubicación o haz una foto en cada sitio.'
-
-/** (V97d §1) VL7c: el resumen del viaje en el que no se ha ganado nada. Sin huecos: lo de en medio se reparte; en una pantalla baja se desliza. */
-function ResumenSinLogros(d: DatosDelCuerpo & { vacio: NonNullable<DatosDelCuerpo['vacio']> }): ReactNode {
-  const v = d.vacio
-  const ciudad = v.ciudad || 'tu destino'
-  return (
-    <div className="mo bg-marmol" role="dialog" aria-modal="true" aria-label={d.etiquetaDelDialogo} {...d.datosRaiz} data-resumen-sin-logros style={{ position: 'fixed', inset: 0, zIndex: 9000, color: '#1C2230', fontFamily: "'Geist',system-ui,sans-serif" }}>
-      <div data-resumen-hoja style={{ position: 'absolute', inset: 0, margin: '0 auto', maxWidth: 520, display: 'flex', flexDirection: 'column', overflowY: 'auto', scrollbarWidth: 'none' }}>
-        <div data-foto-del-resumen={v.foto ? '1' : '0'} style={{ position: 'relative', flex: 'none', height: 230, background: v.foto ? `center/cover url(${v.foto})` : 'linear-gradient(160deg,#D8C09A,#7A5A3A)' }}>
-          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,0) 38%,rgba(0,0,0,.55))' }} />
-          <CruzDeHoja onCerrar={d.alCerrar} sobreFoto estilo={{ top: 'calc(env(safe-area-inset-top,0px) + 6px)' }} />
-          <span style={{ position: 'absolute', left: 18, right: 18, bottom: 58, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span data-resumen-ojo style={{ font: "600 10.5px 'Geist Mono',monospace", letterSpacing: '.16em', color: '#F3D88F', textTransform: 'uppercase' }}>{d.ojo}</span>
-            <span data-resumen-titulo style={{ font: `400 32px/1.02 ${SERIF}`, color: '#FFFDF8', textWrap: 'balance' as never }}>{d.titulo}</span>
-          </span>
-        </div>
-        <div data-resumen-medalla style={{ position: 'relative', flex: 'none', margin: '-44px 14px 0', borderRadius: 26, background: '#FFFDF8', boxShadow: '0 18px 30px -18px rgba(28,34,48,.45)', padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ flex: 'none', display: 'block', width: 84, height: 84 }}>
-            <Sello id={v.medalla} grado={v.grado ?? 'bronce'} tam={84} apagado={!v.grado} animado={false} etiqueta={false} />
-          </span>
-          <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span style={{ font: `400 28px/1 ${SERIF}` }}>{ciudad}</span>
-            <span data-resumen-frase-medalla style={{ font: "500 13px/1.35 'Geist'", color: 'rgba(28,34,48,.7)', textWrap: 'pretty' as never }}>{v.grado ? `Tu medalla de ${ciudad} sigue en ${v.grado}: crece en tu próximo viaje.` : `Tu medalla de ${ciudad} te espera en tu próximo viaje.`}</span>
-          </span>
-        </div>
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', gap: 14, padding: '14px 14px calc(env(safe-area-inset-bottom,0px) + 22px)' }}>
-          {v.cifras.length > 0 && (
-            <div data-cifras-del-viaje style={{ display: 'flex', gap: 8 }}>
-              {v.cifras.map((c) => (
-                <div key={c.l} style={{ flex: 1, minWidth: 0, borderRadius: 18, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.08)', padding: '10px 4px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-                  <span style={{ font: `400 30px/1 ${SERIF}` }}>{c.n}</span>
-                  <span style={{ font: "600 9.5px 'Geist Mono',monospace", letterSpacing: '.14em', color: '#8A6A2C' }}>{c.l}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          {d.trasLasFotos}
-          {v.sorpresas && (
-            <button type="button" data-sorpresas-por-reclamar onClick={v.sorpresas.alTocar} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px 12px 14px', borderRadius: 22, background: '#FFFDF8', border: '1.5px solid #E6A9BA', boxShadow: '0 10px 18px -14px rgba(160,48,76,.55)', textAlign: 'left', cursor: 'pointer', color: 'inherit' }}>
-              <span style={{ flex: 'none', width: 50, height: 50, borderRadius: '50%', background: '#F6E1E6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#A0304C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9.5a1.2 1.2 0 1 0 0-.01" /></svg>
-              </span>
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <span style={{ font: "700 15px/1.25 'Geist'", color: '#1C2230' }}>{v.sorpresas.titulo}</span>
-                {v.sorpresas.detalle && <span style={{ font: "500 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>{v.sorpresas.detalle}</span>}
-              </span>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A0304C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l6 6-6 6" /></svg>
-            </button>
-          )}
-          <div data-resumen-aviso-ubicacion style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 22, background: '#EFE4CC' }}>
-            <span style={{ flex: 'none', width: 38, height: 38, borderRadius: '50%', background: '#FFFDF8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-6-5.5-6-10a6 6 0 0 1 12 0c0 4.5-6 10-6 10zM12 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" /></svg>
-            </span>
-            <span style={{ flex: 1, font: "500 13px/1.4 'Geist'", color: '#3E2A0C', textWrap: 'pretty' as never }}>{AVISO_DE_UBICACION}</span>
-          </div>
-          {d.secretos && <span data-secretos="" data-resumen-secretos style={{ textAlign: 'center', font: `italic 400 19px/1.3 ${SERIF}`, color: '#6F4E37', textWrap: 'balance' as never, padding: '0 6px' }}>{d.secretos}</span>}
-          <div data-resumen-pie style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {d.seguir && (
-              <button type="button" {...d.seguir.datos} onClick={d.seguir.alTocar} style={{ ...BOTON_ORO, height: 54, border: 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer' }}>
-                {d.seguir.texto}
-              </button>
-            )}
-            {d.compartir && (
-              <button type="button" {...d.compartir.datos} onClick={d.compartir.alTocar} style={{ ...(d.seguir ? BOTON_CLARO : BOTON_ORO), height: 54, border: d.seguir ? BOTON_CLARO.border : 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 9 }}>
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" /></svg>
-                {d.compartir.texto}
-              </button>
-            )}
-            {d.granate && (
-              <button type="button" {...d.granate.datos} onClick={d.granate.alTocar} style={{ ...BOTON_GRANATE, height: 54, border: 'none', borderRadius: 17, font: "700 15.5px 'Geist'", cursor: 'pointer' }}>
-                {d.granate.texto}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
-  if (d.vacio) return <ResumenSinLogros {...d} vacio={d.vacio} />
   const portada = d.portada ?? null
   const hayFotos = d.fotos.length > 0
   return (
@@ -523,13 +431,14 @@ export function CuerpoDeResumen(d: DatosDelCuerpo): ReactNode {
             )}
             {portada && d.medallas.map((m, i) => <TarjetaDeMedalla key={`${m.id}-${i}`} m={m} />)}
             {d.sinNada && <span data-resumen-sin-nada style={{ flex: 'none', textAlign: 'center', font: "500 14px/1.4 'Geist'", color: 'rgba(28,34,48,.6)' }}>{d.sinNada}</span>}
-            {d.extra}
             {d.filas.length > 0 && !d.flojo && (
               <div data-resumen-filas style={{ flex: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {d.tituloDeFilas && <span data-resumen-titulo-de-filas style={{ ...MONO, color: '#9A7228', padding: '6px 2px 0' }}>{d.tituloDeFilas}</span>}
                 {d.filas.map((f, i) => <BloqueDeFila key={f.clave} f={f} i={i} />)}
               </div>
             )}
+            {/* (V118b §4) En el viaje, «Te quedan N sorpresas por reclamar» va DESPUÉS de lo ganado. */}
+            {d.extra}
             <div style={{ flex: 1 }} />
             {d.pendiente && <span style={{ flex: 'none', textAlign: 'center', font: "600 13.5px 'Geist'", color: 'oklch(0.55 0.17 5)' }}>{d.pendiente}</span>}
             {d.secretos && <span data-secretos="" data-resumen-secretos style={{ flex: 'none', textAlign: 'center', font: `italic 400 19px/1.3 ${SERIF}`, color: '#6F4E37', paddingBottom: 6, textWrap: 'balance' as never }}>{d.secretos}</span>}

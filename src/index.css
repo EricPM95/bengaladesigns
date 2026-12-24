@@ -693,3 +693,9 @@ html[data-mapa-alojamiento-abierto] body > *:not([data-mapa-alojamiento]) {
   outline-offset: 3px;
   border-radius: 16px;
 }
+
+/* (V118b) «Tu viaje, en su sitio»: los dos aros del símbolo de ubicación laten suave. Con «reducir movimiento», quietos. */
+.ubicacion-aro { position: absolute; width: 122px; height: 122px; border-radius: 50%; border: 2px solid rgba(181, 138, 46, .45); animation: ubicacion-late 2.6s ease-out infinite; }
+.ubicacion-aro-2 { animation-delay: 1.3s; }
+@keyframes ubicacion-late { from { transform: scale(1); opacity: .9; } to { transform: scale(1.75); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ubicacion-aro { animation: none; } .ubicacion-aro-2 { transform: scale(1.6); opacity: .3; } }

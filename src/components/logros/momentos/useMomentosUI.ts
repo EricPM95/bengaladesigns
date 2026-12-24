@@ -69,6 +69,9 @@ interface MomentosUI {
   hojaLogros: boolean
   compartir: QueCompartir | null
   primerDia: boolean
+  /** (V118b) La ventana de la ubicación está a la vista: mientras tanto no sale nada de la fila ni el regalo (una ventana detrás de otra, nunca encima). */
+  ventanaDeUbicacion: boolean
+  ponerVentanaDeUbicacion: (v: boolean) => void
   /** (V91 §7) Las pantallas de destinos nuevos por enseñar (ND1/ND2, EX13b/EX13c); null = ninguna. */
   destinosNuevos: import('./DestinoNuevo').PantallaDeDestino[] | null
   abrirDestinosNuevos: (l: import('./DestinoNuevo').PantallaDeDestino[]) => void
@@ -134,6 +137,8 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
   hojaLogros: false,
   compartir: null,
   primerDia: false,
+  ventanaDeUbicacion: false,
+  ponerVentanaDeUbicacion: (v) => set({ ventanaDeUbicacion: v }),
   destinosNuevos: null,
   abrirDestinosNuevos: (l) => set({ destinosNuevos: l }),
   cerrarDestinosNuevos: () => set({ destinosNuevos: null }),
@@ -198,7 +203,7 @@ export const useMomentosUI = create<MomentosUI>((set) => ({
 }))
 
 /** La hoja del Visto o un «Compartir» abiertos por la persona: mientras estén, no sale nada de la fila. */
-const bloqueado = (): boolean => useLogrosStore.getState().hojaAbierta || useMomentosUI.getState().compartir !== null
+const bloqueado = (): boolean => useLogrosStore.getState().hojaAbierta || useMomentosUI.getState().compartir !== null || useMomentosUI.getState().ventanaDeUbicacion
 // Al cerrarse la hoja del Visto o un «Compartir», sale lo que esperaba.
 // (V71 §2) Se espera un respiro (450 ms) antes de soltar la fila: entre una hoja que se cierra y la siguiente que se abre (la hoja de la foto → la cámara → lo ganado) no se cuela el resumen del día. Y si hay sorpresas por enseñar, la ronda se pide ANTES de soltar: primero las pantallas de logros, el resumen al final.
 let relojDeLaFila = 0
@@ -214,7 +219,7 @@ useLogrosStore.subscribe((e, previo) => {
   }
 })
 useMomentosUI.subscribe((e, previo) => {
-  if (previo.compartir !== null && e.compartir === null) useMomentosUI.setState((u) => ({ fila: repartir(u.fila, bloqueado()) }))
+  if ((previo.compartir !== null && e.compartir === null) || (previo.ventanaDeUbicacion && !e.ventanaDeUbicacion)) useMomentosUI.setState((u) => ({ fila: repartir(u.fila, bloqueado()) }))
 })
 
 

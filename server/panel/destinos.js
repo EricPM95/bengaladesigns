@@ -4,7 +4,8 @@
  *   POST /api/admin/destinos/ya-disponible { destino } → { ok, campana, correos, ya_avisados, correo:'activo'|'sin_clave', quedan }
  * (V39) «Destinos soñados»: el bloque `sonados` de GET /api/admin/destinos cuenta, en la base de datos, el viaje de sus sueños que eligió la gente (migración 0093; sin ella `sonados.disponible` es false y el panel enseña «Pronto»).
  *   POST /api/admin/destinos/sonados/avisar { tipo, destino, iso } → { ok, avisadas, ya_avisadas }: deja en la campana «¡Tu viaje soñado ya está en Jutrip: Tokio!» a quien lo soñaba (el destino, o su país), UNA vez por persona y sueño.
- *   [Ya está disponible] de un destino publicado también avisa a quien lo soñaba (devuelve `suenos`).
+ *   (V118b, Eric: «solo a quien lo pidió») [Ya está disponible] ya NO avisa a quien lo soñaba (para eso sigue [Avisar] de «Destinos soñados»). Avisa a quien pulsó [Avísame] y a quien lo pidió en «Cuéntanos» con «avísame»:
+ *   campana, correo y, al momento, la notificación al móvil (si la tienen puesta).
  * «Próximamente» sale de data/primera_vez/destinos.json (V31). «Avísame» vive en `avisos_destino` (0028). El [Ya está disponible] avisa UNA sola vez por persona y destino: la campana (si tiene cuenta) y el correo
  * (a su email) quedan marcados en `avisado_campana_en` / `avisado_correo_en` (0090). Sin RESEND_API_KEY solo se avisa por la campana y el correo queda sin marcar, para mandarlo después.
  * Cada vez se mandan como mucho 100 correos (límite de tiempo del servidor); si quedan más, `quedan` lo dice y se vuelve a pulsar.
@@ -52,7 +53,33 @@ async function leerSonados(rango, publicados, admin) {
   }
 }
 
-export function crearServicioDestinos({ admin, correo, proximamente, servicioProximamente = null, lanzados = leerLanzados, env = process.env, consola = console, ahora = () => new Date() }) {
+export function crearServicioDestinos({ admin, correo, proximamente, servicioProximamente = null, lanzados = leerLanzados, env = process.env, consola = console, ahora = () => new Date(), enviarPush = null }) {
+  /**
+   * (V118b) Quien lo pidió en «Cuéntanos» › «Añadir un destino» marcando «avísame» (tiene cuenta) y no está ya en los de [Avísame]: la misma campana (clave `destino:<norma>`, así nunca sale dos veces) y, si la campana es nueva, su correo.
+   * Supabase (V36): solo al pulsar el botón del panel: una consulta (las peticiones de destino con «avísame», filas de ~200 bytes) y, por persona, crear_aviso + leer su email (~1 KB). Como mucho 100 por vez.
+   */
+  async function avisarDeCuentanos(norma, destino, texto, yaConCorreo, plantilla) {
+    const salida = { campana: 0, correos: 0 }
+    try {
+      const { data } = await admin.from('avisos_de_viajeros').select('datos,user_id').eq('tipo', 'destino').eq('avisame', true).neq('estado', 'descartado').limit(20000)
+      const personas = [...new Set((data ?? []).filter((a) => a.user_id && limpiar(a.datos?.destino) === norma).map((a) => a.user_id))]
+      for (const uid of personas) {
+        if (salida.campana >= MAX_CORREOS_POR_VEZ) break
+        const nueva = await rpc(admin, 'crear_aviso', { p_uid: uid, p_tipo: 'gracias_viajero', p_clave: `destino:${norma}`, p_payload: { texto, tipo: 'destino', destino } })
+        if (!nueva) continue
+        salida.campana++
+        if (!plantilla) continue
+        const email = (await admin.auth?.admin?.getUserById(uid))?.data?.user?.email
+        if (!email || yaConCorreo.has(limpiar(email))) continue
+        const e = await correo.enviar({ de: REMITENTE_SOPORTE, para: email, ...plantilla })
+        if (e.enviado) salida.correos++
+      }
+    } catch (e) {
+      consola.error('[panel/destinos]', e?.message ?? e)
+    }
+    return salida
+  }
+
   return {
     /**
      * (V35A) Los destinos que pide la gente en el periodo elegido (de «Añadir un destino» de Cuéntanos y de [Avísame]), de más a menos, y los «Próximamente» con cuánta gente espera. SIN funciones SQL nuevas: lee las tablas.
@@ -158,9 +185,11 @@ export function crearServicioDestinos({ admin, correo, proximamente, servicioPro
       const r = (await rpc(admin, 'panel_destino_ya_disponible', { p_norm: limpiar(destino), p_texto: texto, p_correo: activo, p_max: MAX_CORREOS_POR_VEZ })) ?? {}
       let enviados = 0
       const fallidos = []
+      let plantilla = null
       if (activo) {
         const enlace = env.APP_URL ? String(env.APP_URL).replace(/\/+$/, '') : null
         const { asunto, html, texto: plano } = plantillaDestinoDisponible(destino, enlace)
+        plantilla = { asunto, html, texto: plano }
         for (const c of r.correos ?? []) {
           const e = await correo.enviar({ de: REMITENTE_SOPORTE, para: c.email, asunto, html, texto: plano })
           if (e.enviado) enviados++
@@ -174,16 +203,14 @@ export function crearServicioDestinos({ admin, correo, proximamente, servicioPro
           }
         }
       }
-      // (V39) Quien soñaba este destino (o su país) recibe también «¡Tu viaje soñado ya está en Jutrip: …!» en la campana, una sola vez. Sin la 0093, nada.
-      let suenos = { avisadas: 0, ya_avisadas: 0 }
+      const deCuentanos = await avisarDeCuentanos(limpiar(destino), destino, texto, new Set((r.correos ?? []).map((c) => limpiar(c.email))), plantilla)
+      // (V118b) La notificación al móvil sale ya (de día; de noche, con la tarea diaria): es la campana de siempre, solo a quien tiene las notificaciones puestas.
       try {
-        const publicado = lanzados().find((d) => limpiar(d.nombre) === limpiar(destino))
-        const s = (await rpc(admin, 'panel_sueno_avisar', { p_norm: limpiar(destino), p_iso: String(publicado?.iso ?? '').toLowerCase() || null, p_nombre: destino, p_texto: textoDeSueno(destino) })) ?? {}
-        suenos = { avisadas: n(s.avisadas), ya_avisadas: n(s.ya_avisadas) }
-      } catch {
-        /* sin la 0093: no hay sueños que avisar */
+        await enviarPush?.()
+      } catch (e) {
+        consola.error('[panel/destinos]', e?.message ?? e)
       }
-      return { estado: 200, cuerpo: { ok: true, campana: n(r.campana), correos: enviados, ya_avisados: n(r.ya_avisados), correo: activo ? 'activo' : 'sin_clave', quedan: n(r.quedan) + fallidos.length, suenos } }
+      return { estado: 200, cuerpo: { ok: true, campana: n(r.campana) + deCuentanos.campana, correos: enviados + deCuentanos.correos, ya_avisados: n(r.ya_avisados), correo: activo ? 'activo' : 'sin_clave', quedan: n(r.quedan) + fallidos.length } }
     },
   }
 }

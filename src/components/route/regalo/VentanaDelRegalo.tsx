@@ -6,6 +6,7 @@ import { todayIso } from '../../../lib/dateRange'
 import { useEstadoDelPaseGuardado } from '../../../lib/paseEstado'
 import { marcarVentanaDelRegaloVista, regaloDeHoy, ventanaDelRegaloVista } from '../../../lib/regaloDeHoy'
 import { seasonCardPending } from '../../../lib/seasonCard'
+import { useMomentosUI } from '../../logros/momentos/useMomentosUI'
 import { hayCierresPorVer } from '../DateNoticesModal'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { FONDO_DE_HOJA } from '../../ui/fondoDeHoja'
@@ -83,7 +84,9 @@ export function useRegaloPorEnseñar(route: Route) {
   const hoyIso = simulada ?? todayIso()
   const regalo = useMemo(() => regaloDeHoy({ route, hoyIso, pase, tripId }), [route, hoyIso, pase, tripId])
   // Va después de la fecha especial y de los cierres (que, si hay, salen primero y esperan su «Entendido»).
-  const esperaAOtra = seasonCardPending(route) || hayCierresPorVer(route) || Boolean(abierto)
+  // (V118b) La ventana de la ubicación va detrás del regalo: si ya está abierta, el regalo espera a que se cierre.
+  const deUbicacion = useMomentosUI((s) => s.ventanaDeUbicacion)
+  const esperaAOtra = seasonCardPending(route) || hayCierresPorVer(route) || Boolean(abierto) || deUbicacion
   return { regalo, tripId, listo: Boolean(regalo) && !esperaAOtra && !ventanaDelRegaloVista(tripId) }
 }
 

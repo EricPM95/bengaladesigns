@@ -1,4 +1,5 @@
 import { tituloDeHoja } from '../ui/tituloDeHoja'
+import { anotarUbicacionConcedida } from '../../lib/ubicacionDelMovil'
 import { useMiNombreYFoto } from '../../store/useMiPerfil'
 import { nombreDePila } from '../../lib/miPerfil'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -208,6 +209,7 @@ function DondeEsta({ tipo }: { tipo: TipoAviso }): ReactNode {
     setBuscando(true)
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        anotarUbicacionConcedida()
         const punto = { lat: pos.coords.latitude, lng: pos.coords.longitude }
         ponerPunto({ ...punto, direccion: (await direccionDe(punto.lat, punto.lng)) ?? undefined })
         setBuscando(false)

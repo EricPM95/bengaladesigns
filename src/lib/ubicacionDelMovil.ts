@@ -52,6 +52,24 @@ export function avisarCambioDeUbicacion(): void {
   for (const fn of [...oyentes]) fn()
 }
 
+/** (V118b) La persona ha concedido la ubicación DE VERDAD alguna vez (la cámara, HOY o donde sea): se apunta en el móvil y, por detrás, en la cuenta (`ubicacionEnLaCuenta.ts`). Una simulada no cuenta. */
+export const CLAVE_UBICACION_CONCEDIDA = 'jutrip:ubicacion:concedida'
+let alConceder: (() => void) | null = null
+export function escucharConcesion(f: () => void): void {
+  alConceder = f
+}
+let concedidaEnEstaSesion = false
+export function anotarUbicacionConcedida(): void {
+  if (concedidaEnEstaSesion) return
+  concedidaEnEstaSesion = true
+  try {
+    window.localStorage.setItem(CLAVE_UBICACION_CONCEDIDA, '1')
+  } catch {
+    /* sin almacenamiento */
+  }
+  alConceder?.()
+}
+
 const comoDelMovil = (p: PosicionSimulada): PosicionDelMovil => ({ coords: { latitude: p.lat, longitude: p.lng, accuracy: p.precision } })
 const hayNavegador = () => typeof navigator !== 'undefined' && 'geolocation' in navigator
 
@@ -72,6 +90,7 @@ export const geo = {
     navigator.geolocation.getCurrentPosition(
       (p) => {
         const s = posicionSimulada()
+        if (!s) anotarUbicacionConcedida()
         ok(s ? comoDelMovil(s) : p)
       },
       (e) => {
@@ -92,7 +111,9 @@ export const geo = {
     }
     if (!hayNavegador()) return () => undefined
     const id = navigator.geolocation.watchPosition((p) => {
-      if (!posicionSimulada()) ok(p)
+      if (posicionSimulada()) return
+      anotarUbicacionConcedida()
+      ok(p)
     }, error, opciones)
     return () => navigator.geolocation.clearWatch(id)
   },

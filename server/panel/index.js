@@ -38,7 +38,7 @@ const leerProximamente = () => {
   }
 }
 
-export function registrarRutasPanel(app, { admin, env = process.env, correo = crearCorreo({ apiKey: env.RESEND_API_KEY }), ahora = () => new Date(), consola = console, datos = null, proximamente = leerProximamente, geocodificar, lanzados } = {}) {
+export function registrarRutasPanel(app, { admin, env = process.env, correo = crearCorreo({ apiKey: env.RESEND_API_KEY }), ahora = () => new Date(), consola = console, datos = null, proximamente = leerProximamente, geocodificar, lanzados, enviarPush = null } = {}) {
   const conAdmin = crearGuardian({ admin, env, consola })
   // (V36) La base del panel se guarda en memoria (base.js): cualquier escritura del panel (POST/PUT/DELETE) la olvida al acabar, para que lo guardado se vea al momento.
   app.use('/api/admin', (req, res, next) => {
@@ -55,7 +55,7 @@ export function registrarRutasPanel(app, { admin, env = process.env, correo = cr
   const reportes = crearServicioReportes({ admin, correo })
   // (V35B) Los Próximamente en la base de datos (0091): sin la tabla, siguen saliendo del JSON y el panel dice «Pronto».
   const servicioProximamente = crearServicioProximamente({ admin, ...(geocodificar ? { geocodificar } : {}), ...(lanzados ? { lanzados } : {}), consola })
-  const destinos = crearServicioDestinos({ admin, correo, proximamente, servicioProximamente, ...(lanzados ? { lanzados } : {}), env, consola })
+  const destinos = crearServicioDestinos({ admin, correo, proximamente, servicioProximamente, ...(lanzados ? { lanzados } : {}), env, consola, enviarPush })
   // La lista pública para el mapa de la app (nada personal).
   app.get('/api/destinos-proximamente', async (_req, res) => {
     try {

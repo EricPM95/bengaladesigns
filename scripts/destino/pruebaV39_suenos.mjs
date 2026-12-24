@@ -212,10 +212,13 @@ const db = await (async () => {
   // Avisos: aún no está publicado → no se avisa.
   const antes = await panel.sonadosAvisar({ tipo: 'destino', destino: 'Tokio', iso: 'jp' })
   debe(antes.estado === 409 && antes.cuerpo.no_publicado === true && (await avisosDe(A)).length === 0, 'aviso', 'un destino que aún no está en la app no avisa a nadie («Aún no está en la app»)')
-  // Se publica Tokio y Eric pulsa [Ya está disponible]: avisa a quien eligió Tokio Y a quien eligió Japón (solo el país).
+  // Se publica Tokio. (V118b) [Ya está disponible] ya NO avisa a quien lo soñaba («solo a quien lo pidió»): para eso está [Avisar] de «Destinos soñados».
   publicados = [{ clave: 'roma', nombre: 'Roma', iso: 'it' }, { clave: 'tokio', nombre: 'Tokio', iso: 'jp' }, { clave: 'kioto', nombre: 'Kioto', iso: 'jp' }]
-  const y1 = await panel.yaDisponible({ destino: 'Tokio' })
-  debe(y1.estado === 200 && y1.cuerpo.suenos.avisadas === 3 && y1.cuerpo.suenos.ya_avisadas === 0, 'aviso', `[Ya está disponible] de Tokio avisa a las 3 personas que lo soñaban (la de Tokio, la de hace 60 días y la que eligió Japón): ${JSON.stringify(y1.cuerpo.suenos)}`)
+  const y0 = await panel.yaDisponible({ destino: 'Tokio' })
+  debe(y0.estado === 200 && (await avisosDe(A)).length === 0 && (await avisosDe(B)).length === 0, 'aviso', '[Ya está disponible] no avisa a quien solo lo soñaba (V118b)')
+  const y1 = await panel.sonadosAvisar({ tipo: 'destino', destino: 'Tokio', iso: 'jp' })
+  const y1p = await panel.sonadosAvisar({ tipo: 'pais', destino: 'Japón', iso: 'jp' })
+  debe(y1.estado === 200 && y1.cuerpo.avisadas + y1p.cuerpo.avisadas === 3, 'aviso', `[Avisar] de Tokio y de Japón avisa a las 3 personas que lo soñaban: ${JSON.stringify([y1.cuerpo, y1p.cuerpo])}`)
   const aA = await avisosDe(A)
   const aB = await avisosDe(B)
   debe(aA.length === 1 && aA[0] === '¡Tu viaje soñado ya está en Jutrip: Tokio!' && aB.length === 1 && aB[0] === '¡Tu viaje soñado ya está en Jutrip: Tokio!', 'aviso', `el texto es «¡Tu viaje soñado ya está en Jutrip: Tokio!» (${aA[0]})`)
@@ -223,11 +226,8 @@ const db = await (async () => {
   const tipoAviso = (await db.query("select tipo from public.avisos where user_id = $1 and clave like 'sueno:%'", [A])).rows[0].tipo
   debe(tipoAviso === 'gracias_viajero', 'aviso', 'se reutiliza el aviso de campana de los [Avísame] (gracias_viajero): ningún mecanismo nuevo')
   // Una sola vez: pulsarlo otra vez no repite.
-  const y2 = await panel.yaDisponible({ destino: 'Tokio' })
-  debe(y2.cuerpo.suenos.avisadas === 0 && y2.cuerpo.suenos.ya_avisadas === 3 && (await avisosDe(A)).length === 1, 'una_vez', 'pulsarlo otra vez NO repite el aviso (0 nuevos, 3 ya avisados)')
-  // Otro destino del mismo país: la persona que eligió «Japón» ya fue avisada de su viaje soñado: no se repite.
-  const y3 = await panel.yaDisponible({ destino: 'Kioto' })
-  debe(y3.cuerpo.suenos.avisadas === 0 && (await avisosDe(B)).length === 1, 'una_vez', 'si luego se publica Kioto, quien eligió «Japón» NO recibe un segundo aviso')
+  const y2 = await panel.sonadosAvisar({ tipo: 'destino', destino: 'Tokio', iso: 'jp' })
+  debe(y2.cuerpo.avisadas === 0 && (await avisosDe(A)).length === 1, 'una_vez', 'pulsarlo otra vez NO repite el aviso')
   // El botón [Avisar] de «Destinos soñados» (de un país, con un destino publicado de ese país).
   const F = await usuario('f@x.es')
   await sueña(F, 'pais', 'Italia', 'it', 'italia')
@@ -257,7 +257,7 @@ const db = await (async () => {
   const ds = await sin.leer({ periodo: 'todo' })
   debe(ds.ok === true && ds.sonados.disponible === false && ds.sonados.lista.length === 0 && Array.isArray(ds.pedidos), 'sin_0093', 'sin la 0093 el panel carga igual y «sonados» dice disponible = false (la pantalla enseña «Pronto»)')
   const ys = await sin.yaDisponible({ destino: 'Tokio' })
-  debe(ys.estado === 200 && ys.cuerpo.suenos.avisadas === 0, 'sin_0093', 'sin la 0093, [Ya está disponible] sigue funcionando (sin avisos de sueños)')
+  debe(ys.estado === 200 && ys.cuerpo.ok === true, 'sin_0093', 'sin la 0093, [Ya está disponible] sigue funcionando (sin avisos de sueños)')
   const as = await sin.sonadosAvisar({ tipo: 'destino', destino: 'Tokio', iso: 'jp' })
   debe(as.estado === 503 && as.cuerpo.pronto === true, 'sin_0093', 'y [Avisar] de «Destinos soñados» responde «pronto», sin romper nada')
 }

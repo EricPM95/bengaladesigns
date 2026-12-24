@@ -96,7 +96,7 @@ async function casoApp(nombre, { lanza = false, aMano = false, ancho = 390, alto
     const foto = async (f) => { if (CAPTURAS) { await a.esp(500); await a.captura(`${DIR}/${f}.jpg`, 82) } }
 
     if (soloResumen) {
-      // §9 La maravilla del resumen: al tocarla, la película desde que estalla y hasta el final.
+      // (V118b §5) La maravilla del resumen: al tocarla, la película ENTERA, como al ganarla (latidos y frase de suspense) y hasta el final.
       await abrirResumen(a, diaLlenoRoma(), { tipo: 'dia' })
       debe(await a.hasta("Boolean(document.querySelector('[data-bloque-maravilla]'))", { segundos: 30 }), 'resumen-maravilla', 'el resumen del día enseña el bloque «Maravilla del mundo»')
       await a.esp(1500)
@@ -104,8 +104,8 @@ async function casoApp(nombre, { lanza = false, aMano = false, ancho = 390, alto
       debe(await a.hasta("Boolean(document.querySelector('[data-pelicula-de-emblema=\"coliseo\"]'))", { segundos: 30 }), 'resumen-pelicula', 'al tocarla sale la película del Coliseo')
       await a.esp(1200)
       const t0 = await tAhora()
-      debe(t0 >= MOMENTOS.estalla && t0 < MOMENTOS.estalla + 6, 'resumen-sin-espera', `empieza en «estalla» (sin la espera ni los latidos): ${t0} s`)
-      debe(!(await hay('[data-frase-de-suspense]')), 'resumen-sin-frase', 'sin la frase de suspense')
+      debe(t0 >= 0 && t0 < MOMENTOS.estalla, 'resumen-entera', `empieza desde el principio, con la espera y los latidos: ${t0} s`)
+      debe(await hay('[data-frase-de-suspense]'), 'resumen-con-frase', 'con su frase de suspense')
       debe(!(await ev("[...document.querySelectorAll('button')].some((b) => /^Seguir$/.test(b.textContent.trim()) && b.closest('[data-pelicula-de-emblema]'))")), 'resumen-cruz', 'dentro de «volver a ver» no hay [Seguir]: se cierra con la cruz (V93c)')
       // Sigue hasta el final: la historia, la luz, el emblema y los textos.
       debe(await a.hasta("Boolean(document.querySelector('[data-textos-del-emblema]'))", { segundos: 45 }), 'resumen-textos', 'llega hasta los textos del final')

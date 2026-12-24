@@ -233,7 +233,7 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   // (V86d) Nunca la misma foto dos veces en la tira (la misma foto guardada dos veces, o con dos direcciones firmadas distintas).
   const miniaturas = fotosSinRepetir(listaDeFotos).filter((f) => urlParaMostrar(f)).slice(0, 4)
   const medalla = d?.medalla ?? null
-  // (V117b) Sin pase, el resumen SIN lo ganado es el de siempre «Resumen de tu viaje a …» (VL7c): su título y su aspecto no cambian.
+  // (V117b, V118b §4) Sin pase o sin nada ganado: el MISMO orden, con el título «Resumen de tu viaje a …» y sin lo ganado.
   const sinNada = !ejemplo && Boolean(d) && (sinPase || viajeSinNadaGanado(d))
   const esperando = (!estado || !d) && fase !== 'fallo'
   const esperaLarga = useEsperaLarga(esperando)
@@ -315,17 +315,22 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
   }
   const principal = estado?.sellos[0] ?? null
   const nombreDeLaMedalla = principal?.nombre || ciudad
-  const medallaDelCuerpo: MedallaDelResumen[] = medalla
+  // (V118b §4) UNA sola forma, con o sin nada ganado: la medalla sale siempre; sin medalla todavía, en gris y «Tu medalla de Roma te espera en tu próximo viaje».
+  const idDeMedalla = medalla?.id ?? principal?.id ?? estado?.destino ?? ''
+  const grado = (medalla?.grado ?? null) as GradoDeSello | null
+  const deLaCiudad = ciudad || route?.destination || ''
+  const medallaDelCuerpo: MedallaDelResumen[] = estado && d
     ? [
         {
-          id: medalla.id,
-          grado: (medalla.grado ?? null) as GradoDeSello | null,
-          texto: medalla.frase || (medalla.grado ? `Tu medalla de ${ciudad}, en ${medalla.grado}` : `Aún no tienes tu medalla de ${ciudad || 'este destino'}`),
-          texto2: medalla.frase2,
+          id: idDeMedalla,
+          grado,
+          texto: medalla?.frase || (grado ? `Tu medalla de ${deLaCiudad}, en ${grado}` : `Tu medalla de ${deLaCiudad} te espera en tu próximo viaje`),
+          texto2: medalla?.frase2,
+          espera: `Tu medalla de ${deLaCiudad} te espera en tu próximo viaje`,
           // (V110c, Design C) «MEDALLA DE ROMA», «Plata», su barra y «A 8 gemas del oro».
           etiqueta: `MEDALLA ${/^el\s/i.test(nombreDeLaMedalla) ? 'DEL' : 'DE'} ${nombreDeLaMedalla.replace(/^el\s/i, '').toUpperCase()}`,
-          ...(principal && medalla.grado ? datosDeLaMedalla({ grado: medalla.grado, n: principal.n, siguiente: principal.siguiente }) : {}),
-          alTocar: ejemplo ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado?.destino ?? '', medalla.id)),
+          ...(principal && grado ? datosDeLaMedalla({ grado, n: principal.n, siguiente: principal.siguiente }) : {}),
+          alTocar: ejemplo || !idDeMedalla ? undefined : () => abrirDeLogro(claveDeFicha('medalla', estado.destino, idDeMedalla)),
         },
       ]
     : []
@@ -366,17 +371,17 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
         <CuerpoDeResumen
           tipo="viaje"
           ojo={`Tu viaje a ${ciudad}${dias ? ` · ${dias} ${dias === 1 ? 'día' : 'días'}` : ''}`}
-          // (V110c) «Roma, ya es tuya» con lo ganado (Design C); el viaje en el que no se ganó nada (VL7c) conserva su título de siempre.
+          // (V110c, V118b §4) «Roma, ya es tuya» con lo ganado (Design C); sin nada, «Resumen de tu viaje a Roma».
           titulo={sinNada ? `Resumen de tu viaje a ${ciudad}` : tituloDelViaje(ciudad)}
           portada={{ foto: fotoDelDestino, cifras: hayCifras ? cifras.map((c) => ({ n: String(cifraQueSube(Number(c.n), progreso)), l: c.l })) : [] }}
           tituloDeFilas="TODO LO QUE TE LLEVAS"
           etiquetaDelDialogo="Resumen del viaje"
-          datosRaiz={{ 'data-resumen-del-viaje': '' }}
+          datosRaiz={{ 'data-resumen-del-viaje': '', ...(sinNada ? { 'data-resumen-sin-logros': '' } : {}) }}
           medallas={medallaDelCuerpo}
           fotos={ejemplo ? [] : fotosSinRepetirPorUrl(datosDePrueba.fotos ?? miniaturas.map((f) => urlParaMostrar(f)))}
           fotosTotal={ejemplo ? 0 : datosDePrueba.fotos ? (datosDePrueba.fotosTotal ?? datosDePrueba.fotos.length) : fotos}
           alTocarFotos={ejemplo ? undefined : () => setAlbum(true)}
-          filas={filas}
+          filas={sinNada ? [] : filas}
           extra={extra}
           secretos={d.secretos && secretos ? d.secretos : null}
           trasLasFotos={
@@ -388,7 +393,6 @@ export default function ResumenViaje({ ejemplo }: { ejemplo?: DatosDeEjemploDelR
           }
           seguir={enSecuencia ? { texto: 'Seguir', alTocar: cerrar, datos: { 'data-resumen-seguir': '' } } : null}
           compartir={{ texto: 'Compartir mi viaje', alTocar: () => useMomentosUI.getState().abrirCompartir({ tipo: 'viaje' }), datos: { 'data-resumen-compartir': '' } }}
-          vacio={sinNada ? { foto: fotoDelDestino, ciudad, medalla: medalla?.id ?? estado.sellos[0]?.id ?? estado.destino, grado: (medalla?.grado ?? null) as GradoDeSello | null, cifras: (hayCifras ? cifras : []).map((c) => ({ n: String(cifraQueSube(Number(c.n), progreso)), l: c.l })), sorpresas: hayPlazo && lista.length > 0 ? { titulo: `${lista.length === 1 ? 'Te queda 1 sorpresa' : `Te quedan ${lista.length} sorpresas`} por reclamar`, detalle: hastaCuando ?? null, alTocar: () => setHojaSorpresas(true) } : null } : null}
           granate={tripId && !enSecuencia ? { texto: 'Ver mi pasaporte', alTocar: verPasaporte, datos: { 'data-ver-pasaporte': 'ver' } } : null}
           // (V86d) Fuera «Ver todos mis logros» del pie del viaje (abría «Tus logros en…» y ya no hace falta): el pie queda con [Compartir mi viaje] y [Ver mi pasaporte].
           enlaces={[]}

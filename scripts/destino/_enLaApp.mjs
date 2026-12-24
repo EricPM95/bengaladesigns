@@ -137,6 +137,8 @@ export async function abrirApp(baseIn = 'http://localhost:5173', opciones = {}) 
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAnadirAMano) return; const b = document.querySelector('[data-subir-reserva-mano]'); if (b && !b.__ya) { b.__ya = true; b.click() } }; new MutationObserver(ir).observe(document, { childList: true, subtree: true }) })()" })
   // (Batería del 18-dic) Desde la V106a las reservas guardadas de RESERVAS entran CERRADAS (`ReservaPlegable`). Las pruebas hechas antes leen lo de DENTRO de la tarjeta (lápiz, datos, localizador, [Cómo llegar]): con `TARJETAS_ABIERTAS=1` (la prueba lo pone al principio) este observador abre solo cada tarjeta que sale, como si el viajero la hubiera abierto. Lo cerrado lo mide pruebaV106a.
   if (process.env.TARJETAS_ABIERTAS === '1') await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "(() => { const ir = () => { if (window.__sinAbrirTarjetas) return; document.querySelectorAll('[data-reserva-flecha][aria-expanded=\"false\"]').forEach((b) => b.click()) }; new MutationObserver(ir).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-expanded'] }) })()" })
+  // (V118b) La ventana de la ubicación («Tu viaje, en su sitio») taparía las pruebas anteriores de viajes que empiezan en 10 días o menos: apagada salvo que la prueba ponga `window.__conVentanaDeUbicacion = true` (pruebaV118b). Solo existe en desarrollo.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'if (!window.__conVentanaDeUbicacion) window.__sinVentanaDeUbicacion = true' })
   let cerrada = false
   const cerrar = () => {
     if (cerrada) return
