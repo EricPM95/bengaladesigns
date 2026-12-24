@@ -48,7 +48,7 @@ function HojaResumenAbierta({ items, destination }: { items: { id: string; texto
             {item.botones.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {item.botones.map((boton) => (
-                  <button key={boton.id} type="button" onClick={() => alPulsar(boton.id)} className="rounded-full border border-accent px-3.5 py-1.5 text-caption font-semibold text-accent transition-colors hover:bg-accent-soft">
+                  <button key={boton.id} type="button" onClick={() => alPulsar(boton.id)} className="rounded-full px-3.5 py-1.5 text-caption font-semibold transition-colors btn-claro">
                     {boton.texto}
                   </button>
                 ))}

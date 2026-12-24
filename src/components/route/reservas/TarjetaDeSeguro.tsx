@@ -66,7 +66,7 @@ export function TarjetaDeSeguro({ s, yoId, docs, onEditar, primera }: { s: Segur
                 <span className="font-semibold">La póliza</span>
                 <span className="truncate text-[12px] text-text/60">{archivo.nombre}</span>
               </span>
-              <button type="button" data-ver-poliza onClick={() => verArchivo(archivo.url)} className="zona-toque h-9 flex-none rounded-full border border-text/20 bg-white px-3.5 text-[13px] font-bold">Ver</button>
+              <button type="button" data-ver-poliza onClick={() => verArchivo(archivo.url)} className="zona-toque h-9 flex-none rounded-full px-3.5 text-[13px] font-bold btn-claro">Ver</button>
             </span>
           )}
           {!s.seguro.codigo && !archivo && <span className="text-text/55">Sin más datos.</span>}

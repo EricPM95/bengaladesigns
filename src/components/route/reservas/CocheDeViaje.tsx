@@ -122,7 +122,7 @@ export function CocheDeViaje({ abierto = false }: { abierto?: boolean }) {
                   type="button"
                   onClick={() => useSubirReservaStore.getState().pedirPuerta('coche')}
                   data-anadir-coche
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro"
                 >
                   <Icono nombre={ICONOS.coche} size={15} />
                   Añadir mi coche

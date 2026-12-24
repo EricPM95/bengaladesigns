@@ -29,7 +29,7 @@ import { Icono } from '../../../ui/Icono'
  * «¿Y si por hoy lo dejáis aquí?» (solo queda lo opcional) o «un respiro» (V93a: solo la hoja «Un descanso», que lo pone ahora). Todo es una propuesta con vista previa: nada se mueve sin [Aplicar] y después sale «Plan actualizado · Deshacer».
  */
 const MARFIL = '#FBF3E2'
-const BOTON_BLANCO = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', color: '#1C2230', boxShadow: '0 4px 10px -6px rgba(110,80,24,.4)' }
+const BOTON_BLANCO = { ...BOTON_CLARO, boxShadow: '0 4px 10px -6px rgba(110,80,24,.4)' }
 
 const clave = (rutaId: string, diaId: string) => `trazo:hoy2b:como-vais:${rutaId}:${diaId}`
 const leer = (k: string): string | null => {

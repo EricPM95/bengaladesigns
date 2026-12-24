@@ -86,7 +86,7 @@ export function TarjetaDePregunta({ caras, titulo, linea, si, no, datos }: { car
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" onClick={si.hacer} data-pregunta-si className="h-11 flex-1 rounded-[14px] border-none text-[14.5px] font-bold" style={{ background: 'var(--azul-noche-degradado)', color: '#FBF3E2' }}>{si.texto}</button>
-        <button type="button" onClick={no.hacer} data-pregunta-no className="h-11 flex-1 rounded-[14px] text-[14.5px] font-bold" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', color: '#6E5018' }}>{no.texto}</button>
+        <button type="button" onClick={no.hacer} data-pregunta-no className="h-11 flex-1 rounded-[14px] text-[14.5px] font-bold btn-claro" >{no.texto}</button>
       </div>
     </div>
   )

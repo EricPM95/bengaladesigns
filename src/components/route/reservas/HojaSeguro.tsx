@@ -123,12 +123,12 @@ export function HojaSeguro({ route, inicial, onClose }: { route: Route; inicial:
           {fichero ? (
             <div className="flex items-center gap-2.5 rounded-[18px] p-3" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)' }}>
               <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-text" data-la-poliza-nombre>{fichero.nombre}</span>
-              <button type="button" onClick={() => archivo.current?.click()} className="zona-toque h-9 flex-none rounded-full border border-text/20 bg-white px-3 text-[12.5px] font-semibold">Cambiar</button>
+              <button type="button" onClick={() => archivo.current?.click()} className="zona-toque h-9 flex-none rounded-full px-3 text-[12.5px] font-semibold btn-claro">Cambiar</button>
               <button type="button" onClick={() => setFichero(null)} className="zona-toque flex-none text-[12.5px] underline underline-offset-2" style={{ color: 'oklch(0.52 0.19 25)' }}>Quitar</button>
             </div>
           ) : (
             <div className="flex justify-center rounded-[18px] p-3" style={{ border: '1.5px dashed rgba(181,138,46,.55)' }}>
-              <button type="button" onClick={() => archivo.current?.click()} data-la-poliza-anadir className="zona-toque h-10 rounded-full px-4 text-[12.5px] font-semibold text-text" style={{ border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8' }}>
+              <button type="button" onClick={() => archivo.current?.click()} data-la-poliza-anadir className="zona-toque h-10 rounded-full px-4 text-[12.5px] font-semibold btn-claro" >
                 + Foto o archivo
               </button>
             </div>

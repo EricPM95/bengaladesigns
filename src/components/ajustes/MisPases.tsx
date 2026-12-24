@@ -110,7 +110,7 @@ export function MisPases({ onVolver, pasesIniciales = null, hoy = hoyEnLocal() }
                 </div>
               )}
               {p.es_mio && p.tiene_recibo && (
-                <button type="button" onClick={() => void recibo(p)} className="mx-3 mb-3 flex h-[44px] w-[calc(100%-24px)] items-center justify-center gap-[7px] rounded-full border border-text/[.16] bg-white text-[13px] font-semibold">
+                <button type="button" onClick={() => void recibo(p)} className="mx-3 mb-3 flex h-[44px] w-[calc(100%-24px)] items-center justify-center gap-[7px] rounded-full text-[13px] font-semibold btn-claro">
                   <Icono nombre="portapapeles" size={14} grosor={1.8} />
                   Ver recibo
                 </button>

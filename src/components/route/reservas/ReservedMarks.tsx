@@ -155,7 +155,7 @@ export function ExcursionBookArea({ excursion, children }: { excursion: Excursio
   return (
     <>
       {children}
-      <button type="button" onClick={() => setAdding(true)} className="mt-2 w-full rounded-xl border border-text/15 bg-bg-card py-2 text-center text-caption font-semibold text-text-soft transition-colors hover:bg-bg-hover">
+      <button type="button" onClick={() => setAdding(true)} className="mt-2 w-full rounded-xl py-2 text-center text-caption font-semibold transition-colors btn-claro">
         ¿Ya la has reservado? Añade tu confirmación
       </button>
       {adding && <AddReservationSheet route={route} target={target} onClose={() => setAdding(false)} />}

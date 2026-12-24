@@ -109,7 +109,7 @@ function Pregunta({ foto, tripId }: { foto: FotoDelReclamo; tripId: string }) {
         )}
         <span style={{ ...ETIQUETA, marginTop: 4 }}>Otros sitios</span>
         {resto.length === 0 ? <span style={{ font: "400 13px 'Geist'", color: 'rgba(28,34,48,.55)' }}>No hay ninguno con ese nombre.</span> : resto.map(fila)}
-        <button type="button" data-reclamar="saltar" onClick={() => void responderPregunta(tripId, foto, null)} className="mt-1 h-12 rounded-full border" style={{ borderColor: 'rgba(28,34,48,.16)', background: '#fff', font: "600 13.5px 'Geist'", color: TINTA }}>
+        <button type="button" data-reclamar="saltar" onClick={() => void responderPregunta(tripId, foto, null)} className="mt-1 h-12 rounded-full btn-claro" style={{ font: "600 13.5px 'Geist'" }}>
           Saltar esta foto
         </button>
       </div>

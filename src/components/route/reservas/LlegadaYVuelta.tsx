@@ -587,7 +587,8 @@ export function LlegadaYVuelta({
   const vacioDe = (leg: LegState) => (
     <div className="mx-4 mb-3 flex flex-col gap-2.5" data-sin-mi-vuelo={leg.kind}>
       <span className="text-[14px] font-medium">{leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {leg.mode === 'avion' ? '¿Ya tienes vuelo?' : '¿Ya tienes tu billete?'}</span>
-      <button type="button" onClick={() => flujo.abrirPuerta(leg.kind)} data-anadir-mi-vuelo-aparte={leg.kind} className="flex h-12 w-full items-center justify-center rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]">
+      <button type="button" onClick={() => flujo.abrirPuerta(leg.kind)} data-anadir-mi-vuelo-aparte={leg.kind} className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro">
+        <Icono nombre={iconoDeMedio(leg.mode)} size={15} />
         {leg.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
       </button>
     </div>
@@ -629,8 +630,9 @@ export function LlegadaYVuelta({
                   type="button"
                   onClick={() => abrirHoja(primeraLibre)}
                   data-anadir-mi-vuelo
-                  className="flex h-12 w-full items-center justify-center rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro"
                 >
+                  <Icono nombre={iconoDeMedio(ida.mode)} size={15} />
                   {ida.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
                 </button>
                 {faltaAvion && (

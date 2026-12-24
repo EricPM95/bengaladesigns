@@ -84,7 +84,7 @@ export function HoySinPase({ route, startIso = null, fase = null, simulada = nul
           <div data-hoy-pon-fechas style={caja2}>
             <span style={{ font: "400 24px/1.1 'Instrument Serif',serif", color: '#F7E8BC' }}>Tu modo <span style={{ color: '#E9C77A' }}>Hoy</span> se activa el primer día de tu viaje</span>
             <span style={{ font: "400 13.5px/1.4 'Geist'", color: 'rgba(251,243,226,.78)' }}>Pon tus fechas y lo dejamos listo.</span>
-            <button type="button" onClick={onPonFechas} style={{ marginTop: 4, height: 44, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 8, padding: '0 18px 0 14px', borderRadius: 999, background: '#FBF3E2', color: '#1C2230', font: "600 14px 'Geist'" }}>
+            <button className="btn-claro" type="button" onClick={onPonFechas} style={{ marginTop: 4, height: 44, alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 8, padding: '0 18px 0 14px', borderRadius: 999, font: "600 14px 'Geist'" }}>
               <Icono nombre="dias" size={16} grosor={1.8} />
               Pon tus fechas
             </button>

@@ -574,7 +574,7 @@ function ExcursionPorTuCuenta({ route, day, dateIso, ojo, nombre, foto, excursio
             {p.tipo === 'salida' && p.ahora && (
               <div className="flex gap-[9px]">
                 {enlacePuerto ? <BotonLink href={enlacePuerto} datos="data-hoy-excursion-como-llegar">Cómo llegar</BotonLink> : null}
-                <button type="button" onClick={() => { marcarUsoDelDia(); poner({ llegado: true }) }} data-hoy-ya-he-llegado-salida className="flex h-[52px] flex-1 items-center justify-center whitespace-nowrap rounded-2xl text-[14.5px] font-bold" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', color: TINTA }}>
+                <button type="button" onClick={() => { marcarUsoDelDia(); poner({ llegado: true }) }} data-hoy-ya-he-llegado-salida className="flex h-[52px] flex-1 items-center justify-center whitespace-nowrap rounded-2xl text-[14.5px] font-bold btn-claro" >
                   Ya he llegado
                 </button>
               </div>

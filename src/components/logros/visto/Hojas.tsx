@@ -374,7 +374,7 @@ export function HojaGaleria({ nombreSitio, linea, error, subiendo, onElegir, onC
             </div>
           </div>
         )}
-        <button type="button" onClick={onElegir} disabled={subiendo} className="flex h-12 items-center justify-center gap-[7px] rounded-full disabled:opacity-60" style={error ? { background: '#fff', color: TINTA, border: '1px solid rgba(28,34,48,.16)', font: "600 13.5px 'Geist'" } : { ...BTN_CAM, font: "600 13.5px 'Geist'" }}>
+        <button type="button" onClick={onElegir} disabled={subiendo} className={`flex h-12 items-center justify-center gap-[7px] rounded-full disabled:opacity-60 ${error ? 'btn-claro' : ''}`} style={error ? { font: "600 13.5px 'Geist'" } : { ...BTN_CAM, font: "600 13.5px 'Geist'" }}>
           <Trazo d={TRAZO.gal} tam={16} />
           {subiendo ? 'Comprobando la foto…' : error ? 'Elegir otra foto' : 'Abrir la galería'}
         </button>

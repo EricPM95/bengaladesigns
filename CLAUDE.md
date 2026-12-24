@@ -932,3 +932,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **Sin perseguir a nadie:** a quien le falta, «(caras) Ya entran a las 09:00» dentro de su «Por reservar»; quien va a otra hora sale de la otra (calculado, `yaNoEstan` / `aOtraHora`, `lib/entradasDelGrupo.ts`) y bajo la tarjeta «Va a otra hora · 12:00».
 - **El seguro es una reserva más, por grupo cubierto** (`lib/seguros.ts`, `HojaSeguro`, `TarjetaDeSeguro`): el primero en `insuranceBooking`, los demás en `insuranceBooking.otros`; a quién cubre, `cuentasEntre['seguro…']`. El ✓ del progreso va por persona.
 - **eSIM, tarjeta y «Ya tengo seguro» son de CADA UNO** (`hooks/useLoUtilDeCadaUno.ts`): quien va invitado, en sus documentos (tipos 'util' y 'seguro', migración 0104, que se pega DESPUÉS de la 0103; la app no falla sin ella). `pruebaV120e` lo vigila.
+
+## V120f (Eric, 24-dic): botones como los de Design y la sombra de los billetes
+- **Dorado:** `DORADO` (`ui/botonesOro.ts`) lleva lo más oscuro en el centro (135°: `#F3E2B0 0, #D9BC7C 35, #B58A2E 62, #E9CF8E 100`); `.btn-champan` y `--dorado-pestana` (menú y avatar) son el mismo.
+- **Blanco:** `BOTON_CLARO` (o la clase `btn-claro`): fondo claro, borde dorado fino, icono y texto `#6E4E14`. Un botón blanco nuevo usa uno de los dos; nunca un borde gris ni de acento a mano. Se quedan: granate (pasaporte), verde (ubicación), azul noche y los flotantes.
+- **Billetes:** la sombra sigue la forma (se ve el mordisco): `drop-shadow` en `BilleteMarmol.tsx` sobre una capa de atrás que es SOLO la forma (`data-billete-contorno`). El `filter` nunca va en el billete ni en un envoltorio con contenido (iPhone, V114b). `pruebaV120f` lo vigila.

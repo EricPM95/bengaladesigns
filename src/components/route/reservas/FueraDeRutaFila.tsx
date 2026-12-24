@@ -21,7 +21,7 @@ export function LineaFueraDeRuta({ children, datos = 'fuera-de-ruta' }: { childr
 
 export function BotonPonerlaOtraVez({ onClick, deshabilitado = false, datos = 'poner-otra-vez' }: { onClick: () => void; deshabilitado?: boolean; datos?: string }) {
   return (
-    <button type="button" disabled={deshabilitado} onClick={onClick} data-poner-otra-vez={datos} className="zona-toque h-9 whitespace-nowrap rounded-full px-4 text-[13px] font-bold transition-opacity disabled:opacity-50" style={{ background: '#FFFDF8', border: '1px solid rgba(181,138,46,.65)', color: '#4A3510' }}>
+    <button type="button" disabled={deshabilitado} onClick={onClick} data-poner-otra-vez={datos} className="zona-toque h-9 whitespace-nowrap rounded-full px-4 text-[13px] font-bold transition-opacity disabled:opacity-50 btn-claro" >
       Ponerla otra vez
     </button>
   )

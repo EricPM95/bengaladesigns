@@ -22,7 +22,7 @@ import { HojaPropuesta, Titulo, useContexto } from './CambiarPlan'
 import { HojaComerAhora } from './ComerAhora'
 import { HojaV2 } from './HojasV2'
 import { FotoDeSitio } from './RetoDelDia'
-import { BOTON_ORO } from '../../../ui/botonesOro'
+import { BOTON_ORO, BOTON_CLARO } from '../../../ui/botonesOro'
 import { segunGrupo } from '../../../../lib/viajaEnGrupo'
 import { huecoDeAhora, ICONO_DESCANSO, planearEnHueco } from '../../../../lib/descanso'
 import { conSuEntradaReservada } from '../../../../lib/bookings'
@@ -41,7 +41,7 @@ const AddStopScreen = lazy(() => import('../../addStop/AddStopScreen').then((m) 
  * La decisión está en `src/lib/hoyQueHago.ts` (pura). [Añadir] abre la propuesta de «Añadir un sitio cercano» (27a / 27b): nada se mueve sin [Aplicar], y después sale «Plan actualizado · Deshacer».
  */
 const MARFIL = '#FBF3E2'
-const BOTON_BLANCO = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', color: '#1C2230', boxShadow: '0 4px 10px -6px rgba(110,80,24,.4)' }
+const BOTON_BLANCO = { ...BOTON_CLARO, boxShadow: '0 4px 10px -6px rgba(110,80,24,.4)' }
 
 const claveVisto = (rutaId: string, diaId: string, clave: string) => `trazo:hoy2b:que-hago:${rutaId}:${diaId}:${clave}`
 const leerVisto = (k: string): boolean => {

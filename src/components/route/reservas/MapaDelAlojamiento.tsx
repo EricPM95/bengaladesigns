@@ -286,7 +286,7 @@ export function MapaPequenoDelAlojamiento({ punto, onCambiar, puedeCambiar = tru
           {resto && <span style={{ font: "400 12.5px/1.3 'Geist'", color: 'rgba(28,34,48,.55)' }}>{resto}</span>}
         </span>
         {puedeCambiar && onCambiar && (
-          <button type="button" data-alojamiento-cambiar-punto onClick={onCambiar} className="zona-toque h-10 flex-none rounded-full px-4 text-[13.5px] font-bold" style={{ background: '#FBF3E2', border: '1px solid rgba(181,138,46,.55)', color: '#4A3510' }}>
+          <button type="button" data-alojamiento-cambiar-punto onClick={onCambiar} className="zona-toque h-10 flex-none rounded-full px-4 text-[13.5px] font-bold btn-claro" >
             Cambiar
           </button>
         )}

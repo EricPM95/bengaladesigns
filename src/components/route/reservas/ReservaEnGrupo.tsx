@@ -117,7 +117,7 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
                 <Check />
               </button>
             ) : f.puedo ? (
-              <button type="button" onClick={onAnadir} data-anadir-la-de={f.persona.id} className="flex-none" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', font: "700 12.5px 'Geist'", color: '#8E6820' }}>
+              <button type="button" onClick={onAnadir} data-anadir-la-de={f.persona.id} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
                 {f.yo ? '+ Añadir' : `+ Añadir la de ${pila}`}
               </button>
             ) : null}

@@ -323,7 +323,7 @@ export function EntradaDeLaFicha({
                     <span style={{ font: "500 14px/1.35 'Geist'", color: '#1C2230' }}>{limpiarImportes(c.puntoDeEncuentro.texto)}</span>
                   </span>
                   {enlaceMapa && (
-                    <a href={enlaceMapa} target="_blank" rel="noopener noreferrer" data-ver-mapa style={{ flex: 'none', height: 38, padding: '0 14px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.6)', display: 'flex', alignItems: 'center', font: "600 13.5px 'Geist'", color: '#6E5018', textDecoration: 'none' }}>
+                    <a className="btn-claro" href={enlaceMapa} target="_blank" rel="noopener noreferrer" data-ver-mapa style={{ flex: 'none', height: 38, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', font: "600 13.5px 'Geist'", textDecoration: 'none' }}>
                       Ver mapa
                     </a>
                   )}

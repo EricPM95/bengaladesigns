@@ -305,8 +305,9 @@ export function AlojamientoReservas({
                     type="button"
                     onClick={() => setPuertaAloj(true)}
                     data-anadir-alojamiento
-                    className="flex h-12 w-full items-center justify-center rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold transition-transform active:scale-[.98] btn-claro"
                   >
+                    <Icono nombre={ICONOS.hotel} size={15} />
                     Añadir mi alojamiento
                   </button>
                   <span className="mt-1 text-[14px] font-medium">¿Aún no?</span>

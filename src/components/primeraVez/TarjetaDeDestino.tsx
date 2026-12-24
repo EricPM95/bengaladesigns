@@ -120,7 +120,7 @@ export function TarjetaDeDestino(): ReactNode {
                 </span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '30vh', overflowY: 'auto' }}>
                   {suyos.map(({ v, cuando }) => (
-                    <button key={v.id} type="button" data-viaje-a-destino={v.id} onClick={() => abrir(v)} className="zona-toque" style={{ flex: 'none', height: 56, borderRadius: 16, border: '1px solid rgba(181,138,46,.65)', background: '#FAF3E2', display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', textAlign: 'left', color: '#2A2318' }}>
+                    <button key={v.id} type="button" data-viaje-a-destino={v.id} onClick={() => abrir(v)} className="zona-toque btn-claro" style={{ flex: 'none', height: 56, borderRadius: 16, display: 'flex', alignItems: 'center', gap: 12, padding: '0 16px', textAlign: 'left' }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A6A2C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4" />
                       </svg>
@@ -135,11 +135,11 @@ export function TarjetaDeDestino(): ReactNode {
             )}
             <div style={{ display: 'flex', gap: 10 }}>
               {llevas ? (
-                <button type="button" data-ver-mis-logros onClick={verMisLogros} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', font: "600 15px 'Geist'" }}>
+                <button type="button" data-ver-mis-logros onClick={verMisLogros} className="zona-toque btn-claro" style={{ flex: 1, height: 54, borderRadius: 16, font: "600 15px 'Geist'" }}>
                   Ver mis logros de {destino.nombre}
                 </button>
               ) : (
-                <button type="button" data-ver-destino onClick={() => { abrirTarjeta(null); abrirPagina(destino.clave) }} className="zona-toque" style={{ flex: 1, height: 54, borderRadius: 16, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.2)', font: "600 15px 'Geist'" }}>
+                <button type="button" data-ver-destino onClick={() => { abrirTarjeta(null); abrirPagina(destino.clave) }} className="zona-toque btn-claro" style={{ flex: 1, height: 54, borderRadius: 16, font: "600 15px 'Geist'" }}>
                   Ver destino
                 </button>
               )}

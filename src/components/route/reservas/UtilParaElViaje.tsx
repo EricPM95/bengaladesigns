@@ -327,7 +327,7 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
                 <a href={tarjeta.enlace} target="_blank" rel="noopener noreferrer" className="zona-toque flex h-10 flex-1 items-center justify-center rounded-full text-[13.5px] font-semibold no-underline" style={BOTON_CLARO} data-util-comprar>
                   Comprar
                 </a>
-                <button type="button" onClick={() => gestionar(tarjeta)} className="zona-toque flex h-10 flex-1 items-center justify-center rounded-full border border-text/20 bg-white text-[13.5px] font-semibold text-text">
+                <button type="button" onClick={() => gestionar(tarjeta)} className="zona-toque flex h-10 flex-1 items-center justify-center rounded-full text-[13.5px] font-semibold btn-claro">
                   Añadir
                 </button>
                 </span>

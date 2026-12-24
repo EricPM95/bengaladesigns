@@ -39,7 +39,7 @@ export function AvisoDeEntrada({ aviso, ahora, foto, resaltado }: { aviso: Aviso
     if (!(await irAReservas()) || !p.reserva_id) return
     useReservasGrupoUi.getState().pedir({ accion, reservaId: p.reserva_id })
   }
-  const boton = 'rounded-full border border-accent px-3 py-1 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft'
+  const boton = 'rounded-full px-3 py-1 text-[12.5px] font-semibold transition-colors btn-claro'
 
   return (
     <div

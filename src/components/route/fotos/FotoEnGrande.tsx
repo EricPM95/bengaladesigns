@@ -65,7 +65,7 @@ export function FotoEnGrande({ foto, onCerrar, onBorrar, sinUbicacion = false, o
             <span style={{ font: "400 26px/1.1 'Instrument Serif',serif" }}>¿Borrar esta foto?</span>
             <span style={{ font: "400 15px/1.35 'Geist'", color: '#5F6470' }}>Se quitará también de tu álbum.</span>
             <div className="mt-4 flex gap-2.5">
-              <button type="button" onClick={() => setPreguntando(null)} data-foto-confirmar-no className="h-12 flex-1" style={{ borderRadius: 14, border: '1px solid rgba(28,34,48,.18)', background: '#FFFDF8', color: '#1C2230', font: "600 15px 'Geist'" }}>
+              <button type="button" onClick={() => setPreguntando(null)} data-foto-confirmar-no className="h-12 flex-1 btn-claro" style={{ borderRadius: 14, font: "600 15px 'Geist'" }}>
                 Cancelar
               </button>
               <button

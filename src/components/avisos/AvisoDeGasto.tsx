@@ -69,7 +69,7 @@ export function AvisoDeGasto({ aviso, ahora, foto, resaltado }: { aviso: AvisoDe
       {estado === 'pendiente' ? (
         <>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button type="button" data-gasto-rechazar disabled={enCurso} onClick={() => void responder('rechazado')} style={{ flex: 1, height: 44, borderRadius: 999, border: '1px solid rgba(28,34,48,.18)', background: '#FFFDF8', color: '#1C2230', font: "600 14px 'Geist'", opacity: enCurso ? 0.5 : 1 }}>
+            <button className="btn-claro" type="button" data-gasto-rechazar disabled={enCurso} onClick={() => void responder('rechazado')} style={{ flex: 1, height: 44, borderRadius: 999, font: "600 14px 'Geist'", opacity: enCurso ? 0.5 : 1 }}>
               Rechazar
             </button>
             <button type="button" data-gasto-aceptar disabled={enCurso} onClick={() => void responder('aceptado')} className="btn-champan" style={{ flex: 1, height: 44, borderRadius: 999, font: "600 14px 'Geist'", opacity: enCurso ? 0.5 : 1 }}>

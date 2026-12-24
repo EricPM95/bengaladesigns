@@ -1,3 +1,4 @@
+import { DORADO } from '../../ui/botonesOro'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { usePagoActivo } from '../../../lib/pago'
@@ -15,7 +16,6 @@ interface AccommodationBlockProps {
   onAnadir?: () => void
 }
 
-const DORADO_REDONDO = 'linear-gradient(135deg,#F6E8BE,#D8BE84 55%,#BE9440)'
 // (V42 §5.4, Design «02 · Días · con alojamiento») Con el alojamiento puesto, todo en verde: borde, cama, ✓ en la esquina del icono y la etiqueta.
 const VERDE = 'oklch(0.5 0.1 150)'
 const FILA = { fontFamily: "'Geist Mono',monospace", fontSize: 8.5, fontWeight: 600, letterSpacing: '.14em', color: VERDE, whiteSpace: 'nowrap' as const, overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }
@@ -83,7 +83,7 @@ export function AccommodationBlock({ city, segmentDayId, onAnadir }: Accommodati
             if (onAnadir) onAnadir()
             else abrirMapa(segmentDayId)
           }}
-          style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', border: 0, background: DORADO_REDONDO, boxShadow: '0 6px 12px -8px rgba(110,80,24,.8)', color: '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+          style={{ width: 34, height: 34, flex: 'none', borderRadius: '50%', border: 0, background: DORADO, boxShadow: '0 6px 12px -8px rgba(110,80,24,.8)', color: '#4A3510', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />

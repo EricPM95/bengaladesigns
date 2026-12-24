@@ -28,14 +28,14 @@ const R = 13
 const HUECO = (donde: string) => `radial-gradient(circle at ${donde}, transparent ${R}px, #000 ${R + 0.6}px)`
 
 /**
- * (V119a §4) El borde sigue la curva de cada hueco. Antes el filo era un anillo de `box-shadow` del rectángulo y pasaba recto por encima de cada hueco. Ahora:
- *   · la sombra suave es la única cosa del rectángulo, y solo asoma por DEBAJO (`-6px` de tamaño: ni arriba ni a los lados, donde están los huecos);
- *   · el filo dorado es un dibujo (SVG) de la forma real, con la curva de cada hueco, medido sobre el billete. Sin `filter` (V114b: en el iPhone dejaba un bloque beige).
+ * (V119a §4) El borde sigue la curva de cada hueco: nunca un anillo de `box-shadow` ni un borde del rectángulo.
+ * (V120f, Design) LA SOMBRA TAMBIÉN SIGUE LA FORMA, para que se vea el mordisco: una capa de atrás SIN contenido (solo la forma real del billete, un SVG) con `filter: drop-shadow`.
+ * El `filter` va en esa capa y nunca en el billete ni en un envoltorio con contenido (V114b: en el iPhone dejaba un bloque beige). Encima de todo, el filo dorado, con la misma forma.
  */
 const FILO = 'rgba(181,138,46,.5)'
 export const CONTORNO_DEL_BILLETE: CSSProperties = {
-  borderRadius: 26,
-  boxShadow: '0 10px 12px -6px rgba(28,34,48,.14)',
+  filter: 'drop-shadow(0 14px 18px rgba(70,50,15,.22)) drop-shadow(0 2px 3px rgba(70,50,15,.12))',
+  overflow: 'visible',
 }
 
 /** Pura (V119a §4): el recorrido del borde de un billete de `w`×`h`. `arriba`: x del hueco de arriba (o null); `linea`: y de la línea de puntos con sus dos huecos (o null). Va medio píxel por fuera. */
@@ -59,8 +59,8 @@ export function recorridoDelBillete(w: number, h: number, arriba: number | null,
   return p.join(' ')
 }
 
-/** El filo dorado del billete, medido sobre él (cambia de alto al desplegarse). Sin consultas. */
-function FiloDelBillete({ billete, arriba, sinTalon, conAbajo }: { billete: RefObject<HTMLDivElement | null>; arriba: RefObject<HTMLDivElement | null>; sinTalon: boolean; conAbajo: boolean }) {
+/** El billete medido (cambia de alto al desplegarse): de ahí salen la forma de la sombra y del filo. Sin consultas. */
+function useMedidaDelBillete(billete: RefObject<HTMLDivElement | null>, arriba: RefObject<HTMLDivElement | null>) {
   const [medida, setMedida] = useState<{ w: number; h: number; linea: number } | null>(null)
   useLayoutEffect(() => {
     const caja = billete.current
@@ -76,12 +76,7 @@ function FiloDelBillete({ billete, arriba, sinTalon, conAbajo }: { billete: RefO
     ojo.observe(pieza)
     return () => ojo.disconnect()
   }, [billete, arriba])
-  if (!medida || !medida.w) return null
-  return (
-    <svg aria-hidden="true" data-billete-linea className="pointer-events-none absolute left-0 top-0" width={medida.w} height={medida.h} style={{ overflow: 'visible' }}>
-      <path d={recorridoDelBillete(medida.w, medida.h, sinTalon ? null : ANCHO_TALON, conAbajo ? medida.linea : null)} fill="none" stroke={FILO} strokeWidth="1" />
-    </svg>
-  )
+  return medida && medida.w ? medida : null
 }
 
 /** La máscara de una pieza del billete: cada hueco es una capa y todas se cruzan (`intersect`): lo que no es hueco se queda. */
@@ -136,14 +131,20 @@ export function BilleteMarmol({
   paddingDerecha?: number
 }) {
   // DOS piezas (arriba y abajo de la línea de puntos), cada una con su máscara: huecos arriba (donde el talón toca el borde) y a los dos lados de la línea de puntos.
-  // La sombra va en una capa de atrás y el filo, en un dibujo encima con la forma real (V119a): por los huecos se ve el mármol y ninguna línea los cruza.
+  // La sombra va en una capa de atrás y el filo, en un dibujo encima, los dos con la forma real (V119a, V120f): por los huecos se ve el mármol y ninguna línea los cruza.
   const caja = useRef<HTMLDivElement>(null)
   const piezaDeArriba = useRef<HTMLDivElement>(null)
   const fondo: CSSProperties = { background: 'linear-gradient(100deg,#FFFFFF 40%,#FFF9EC)', ...estilo }
+  const medida = useMedidaDelBillete(caja, piezaDeArriba)
+  const forma = medida ? recorridoDelBillete(medida.w, medida.h, sinTalon ? null : ANCHO_TALON, abajo ? medida.linea : null) : ''
   const huecosArriba = [...(sinTalon ? [] : [`${ANCHO_TALON}px 0`]), ...(abajo ? ['0 100%', '100% 100%'] : [])]
   return (
     <div ref={caja} data-billete-marmol={datos ?? '1'} {...atributos} className="relative">
-      <div aria-hidden="true" data-billete-contorno className="pointer-events-none absolute inset-0" style={CONTORNO_DEL_BILLETE} />
+      {medida && (
+        <svg aria-hidden="true" data-billete-contorno className="pointer-events-none absolute left-0 top-0" width={medida.w} height={medida.h} style={CONTORNO_DEL_BILLETE}>
+          <path d={forma} fill="#FFFFFF" />
+        </svg>
+      )}
       <div ref={piezaDeArriba} data-billete-arriba className="relative flex" style={{ minHeight: 120, ...fondo, borderRadius: abajo ? '26px 26px 0 0' : 26, ...mascara(huecosArriba) }}>
         {!sinTalon && <TalonDelBillete iso={iso} dayNumber={dayNumber} esquinaAbajo={!abajo} datos={datos} />}
         <div className="min-w-0 flex-1 py-3.5 pl-4" style={{ paddingRight: paddingDerecha }}>
@@ -158,7 +159,11 @@ export function BilleteMarmol({
           </div>
         </div>
       )}
-      <FiloDelBillete billete={caja} arriba={piezaDeArriba} sinTalon={sinTalon} conAbajo={Boolean(abajo)} />
+      {medida && (
+        <svg aria-hidden="true" data-billete-linea className="pointer-events-none absolute left-0 top-0" width={medida.w} height={medida.h} style={{ overflow: 'visible' }}>
+          <path d={forma} fill="none" stroke={FILO} strokeWidth="1" />
+        </svg>
+      )}
     </div>
   )
 }

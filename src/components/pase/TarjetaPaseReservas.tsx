@@ -1,3 +1,4 @@
+import { BOTON_ORO } from '../ui/botonesOro'
 import { useBotonDelPase } from '../../lib/botonDelPase'
 import { usePaseEstado } from '../../lib/paseEstado'
 import { useSyncStore } from '../../store/useSyncStore'
@@ -19,7 +20,7 @@ export function TarjetaPaseReservas({ hora, destino, noun = 'vuelo', forzar = fa
       <span style={{ font: "400 22px/1.15 'Instrument Serif',serif", textWrap: 'balance' as never }}>
         <TextoConPase texto={`Tu ${noun} llega a las ${hora}. Con el Pase ${destino}, tu primer día se ajusta solo.`} />
       </span>
-      <button type="button" onClick={boton.abrir} className="h-[54px] rounded-full text-[15px] font-bold text-[#17120a]" style={{ background: 'linear-gradient(110deg,#E4C58A,#F7E6BE 50%,#E4C58A)' }}>
+      <button type="button" onClick={boton.abrir} className="h-[54px] rounded-full text-[15px] font-bold" style={BOTON_ORO}>
         {boton.texto}
       </button>
     </div>

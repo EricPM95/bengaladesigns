@@ -284,7 +284,7 @@ function FilaDeAqui({ s, datos }: { s: Sitio; datos: ColeccionDentroDatos }): Re
           Estás aquí
         </span>
         {abierto && (
-          <button type="button" data-anadir-a-mi-viaje onClick={() => anadirAMiViaje(s.nombre)} style={{ height: 30, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(28,34,48,.25)', font: "600 12.5px 'Geist'", color: '#1C2230', cursor: 'pointer', whiteSpace: 'nowrap' }}>+ Añadir</button>
+          <button type="button" data-anadir-a-mi-viaje onClick={() => anadirAMiViaje(s.nombre)} className="btn-claro" style={{ height: 30, padding: '0 12px', borderRadius: 999, font: "600 12.5px 'Geist'", cursor: 'pointer', whiteSpace: 'nowrap' }}>+ Añadir</button>
         )}
       </span>
     </div>

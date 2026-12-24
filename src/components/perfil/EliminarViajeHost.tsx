@@ -93,11 +93,12 @@ function ContenidoDeLaHoja({ datos }: { datos: DatosDeLaHoja }) {
               <span data-fotos-guardadas style={{ marginLeft: 35, font: "600 13px 'Geist'", color: '#1F6B3A' }}>✓ Guardadas en tu galería</span>
             ) : (
               <button
+                className="btn-claro"
                 type="button"
                 data-boton-hoja="guardar-fotos"
                 onClick={() => void guardarFotos()}
                 disabled={bajando !== null}
-                style={{ marginLeft: 35, alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 999, border: '1.5px solid #C9A04A', background: '#FFFDF8', display: 'flex', alignItems: 'center', gap: 8, font: "600 14px 'Geist'", color: '#6E5018', cursor: bajando ? 'default' : 'pointer', opacity: bajando ? 0.75 : 1 }}
+                style={{ marginLeft: 35, alignSelf: 'flex-start', minHeight: 40, padding: '0 14px', borderRadius: 999, display: 'flex', alignItems: 'center', gap: 8, font: "600 14px 'Geist'", cursor: bajando ? 'default' : 'pointer', opacity: bajando ? 0.75 : 1 }}
               >
                 <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6E5018" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none' }}>
                   <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />

@@ -305,7 +305,7 @@ function ExcursionResultCard({ excursion, destination, open, onToggle, onAdd }: 
           </span>
         </button>
         {onAdd && (
-          <button type="button" onClick={onAdd} className="my-auto mr-2.5 shrink-0 rounded-full border border-accent px-2.5 py-1 text-caption font-semibold text-accent transition-colors hover:bg-accent-soft">
+          <button type="button" onClick={onAdd} className="my-auto mr-2.5 shrink-0 rounded-full px-2.5 py-1 text-caption font-semibold transition-colors btn-claro">
             + Añadir
           </button>
         )}

@@ -26,7 +26,7 @@ export function SwitchToRomaWarning({ excursionName, code, onConfirm, onCancel }
         <button type="button" onClick={onConfirm} className="min-h-[44px] flex-1 rounded-full btn-champan px-3 text-[13px] font-semibold ">
           Cambiar a {ciudad}
         </button>
-        <button type="button" onClick={onCancel} className="min-h-[44px] flex-1 rounded-full border border-text/20 bg-bg-card px-3 text-[13px] font-semibold text-text">
+        <button type="button" onClick={onCancel} className="min-h-[44px] flex-1 rounded-full px-3 text-[13px] font-semibold btn-claro">
           Seguir con la excursión
         </button>
       </span>

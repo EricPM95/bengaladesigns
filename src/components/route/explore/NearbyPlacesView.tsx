@@ -99,7 +99,7 @@ export function NearbyPlacesView({ city, categoryLabel, categoryIds, onBack, res
                       href={buildAppleMapsUrlFromHere(place.address || place.name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 rounded-lg border border-border bg-bg-card px-3 py-2 text-center text-caption font-semibold text-text transition-colors hover:bg-bg-hover"
+                      className="flex-1 rounded-lg px-3 py-2 text-center text-caption font-semibold transition-colors btn-claro"
                     >
                       Apple Maps
                     </a>
@@ -107,7 +107,7 @@ export function NearbyPlacesView({ city, categoryLabel, categoryIds, onBack, res
                       href={buildGoogleMapsUrlFromHere(place.address || place.name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 rounded-lg border border-border bg-bg-card px-3 py-2 text-center text-caption font-semibold text-text transition-colors hover:bg-bg-hover"
+                      className="flex-1 rounded-lg px-3 py-2 text-center text-caption font-semibold transition-colors btn-claro"
                     >
                       Google Maps
                     </a>

@@ -194,7 +194,7 @@ export function EntrarCuenta({ pasoInicial = 'inicio', emailInicial = '', aviso 
             <p style={{ margin: 0, font: "400 12.5px/1.45 'Geist'", color: 'rgba(28,34,48,.62)' }}>¿Se ha abierto el enlace en otro navegador? Escribe aquí el código de números del email.</p>
             <div style={{ display: 'flex', gap: 8 }}>
               <input type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Código" value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-label="Código del email" style={{ flex: 1, height: 46, borderRadius: 14, border: '1.5px solid rgba(28,34,48,.2)', padding: '0 14px', font: "500 16px 'Geist'", color: '#1C2230', background: '#FFFFFF', outline: 'none' }} />
-              <button type="submit" disabled={ocupado || codigo.trim().length < 6} style={{ height: 46, padding: '0 18px', borderRadius: 999, border: '1px solid rgba(28,34,48,.2)', background: '#FFFDF8', font: "600 14px 'Geist'", color: '#1C2230' }}>
+              <button className="btn-claro" type="submit" disabled={ocupado || codigo.trim().length < 6} style={{ height: 46, padding: '0 18px', borderRadius: 999, font: "600 14px 'Geist'" }}>
                 Entrar
               </button>
             </div>

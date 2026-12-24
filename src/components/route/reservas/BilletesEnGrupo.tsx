@@ -159,7 +159,7 @@ export function LosDeCadaUno({ grupo, uso, datos, onAnadirDe, onCambiarDe, onInv
                 <span className="flex flex-none items-center gap-2.5">
                   {asiento}
                   {puedo && (
-                    <button type="button" onClick={() => onAnadirDe(f.persona.id)} data-anadir-el-de={f.persona.id} aria-label={`Añadir el billete de ${pila}`} className="flex-none" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', font: "700 12.5px 'Geist'", color: '#8E6820' }}>
+                    <button type="button" onClick={() => onAnadirDe(f.persona.id)} data-anadir-el-de={f.persona.id} aria-label={`Añadir el billete de ${pila}`} className="flex-none btn-claro" style={{ height: 34, padding: '0 12px', borderRadius: 999, font: "700 12.5px 'Geist'" }}>
                       + Añadir
                     </button>
                   )}

@@ -166,7 +166,7 @@ export const TARJETA_PARADA = { background: '#FFFDF8', border: '1px solid rgba(2
 export const PILDORA_FOTO = { background: 'rgba(28,34,48,.55)', color: '#FFFDF8' } as const
 export const NOMBRE_SOBRE_FOTO = { font: "400 34px/1 'Instrument Serif',serif", color: '#FFFDF8', textShadow: '0 2px 16px rgba(0,0,0,.55)', textWrap: 'balance' as never }
 const BOTON_ORO_A = BOTON_ORO
-const BOTON_BLANCO_A = { background: '#FFFDF8', border: '1px solid rgba(28,34,48,.18)', color: TINTA }
+const BOTON_BLANCO_A = BOTON_CLARO
 
 /** «9:30–16:45»: del primer tramo que abre al último que cierra (null si no hay horario o ese día no abre). */
 export function rangoDeHorario(h: HorarioDeParada | null): string | null {

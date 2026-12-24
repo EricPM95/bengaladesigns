@@ -288,7 +288,7 @@ export function MealCard({ label, reservedTime, name, sub, lejos = null, iconPat
         {accion}
       </button>
     ) : (
-      <button type="button" onClick={(event) => (event.stopPropagation(), onChange())} className="shrink-0 rounded-full border-[1.5px] border-accent px-3.5 py-1.5 text-[12.5px] font-semibold text-accent transition-colors hover:bg-accent-soft max-[479px]:px-2.5 max-[479px]:py-1 max-[479px]:text-[11.5px]">
+      <button type="button" onClick={(event) => (event.stopPropagation(), onChange())} className="shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors btn-claro max-[479px]:px-2.5 max-[479px]:py-1 max-[479px]:text-[11.5px]">
         {accion}
       </button>
     )

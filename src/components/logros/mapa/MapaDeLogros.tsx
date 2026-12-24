@@ -150,7 +150,7 @@ export default function MapaDeLogros({ abierto }: { abierto: MapaAbierto }): Rea
         {!datos && fallo && (
           <div role="alert" data-mapa-cargando="fallo" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 14, padding: 30, textAlign: 'center' }}>
             <p style={{ margin: 0, font: `400 15px/1.35 ${GEIST}`, color: 'rgba(28,34,48,.7)' }}>No se ha podido cargar, vuelve a probar.</p>
-            <button type="button" data-reintentar-mapa onClick={() => setIntento((n) => n + 1)} style={{ height: 48, padding: '0 24px', borderRadius: 999, cursor: 'pointer', border: '1px solid rgba(181,138,46,.6)', background: '#FFFDF8', color: '#1C2230', font: `700 15px ${GEIST}` }}>Reintentar</button>
+            <button className="btn-claro" type="button" data-reintentar-mapa onClick={() => setIntento((n) => n + 1)} style={{ height: 48, padding: '0 24px', borderRadius: 999, cursor: 'pointer', font: `700 15px ${GEIST}` }}>Reintentar</button>
           </div>
         )}
         {!datos && !fallo && (

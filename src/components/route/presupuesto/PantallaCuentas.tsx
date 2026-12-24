@@ -203,7 +203,7 @@ export function PantallaCuentas({ onCerrar }: { onCerrar: () => void }) {
                 {c.nombreDe(x.deudorId)} le paga {dinero(x.centimos, c.texto)} a {c.nombreDe(x.acreedorId)}
               </span>
               {puede(x.deudorId, x.acreedorId) && (
-                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => void marcar(x.deudorId, x.acreedorId, x.centimos)} className="zona-toque h-10 flex-none rounded-[12px] bg-[#FFFDF8] px-3 text-[12.5px] font-bold" style={{ border: '1.5px solid rgba(181,138,46,.65)', color: '#6F4E37' }}>
+                <button type="button" data-ya-pagado disabled={enCurso === `${x.deudorId}>${x.acreedorId}`} onClick={() => void marcar(x.deudorId, x.acreedorId, x.centimos)} className="zona-toque h-10 flex-none rounded-[12px] px-3 text-[12.5px] font-bold btn-claro" >
                   Ya está pagado
                 </button>
               )}

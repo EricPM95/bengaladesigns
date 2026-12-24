@@ -41,7 +41,7 @@ export function TarjetaHoyVuelves({ tarjeta, onVerComoIr, onExplorarMonumentos, 
             type="button"
             onClick={onVerComoIr}
             data-hoy-vuelves="ver-como-ir"
-            className="zona-toque h-10 self-start rounded-full border border-text/20 bg-white px-4 text-[13px] font-semibold text-text transition-transform active:scale-[.98]"
+            className="zona-toque h-10 self-start rounded-full px-4 text-[13px] font-semibold transition-transform active:scale-[.98] btn-claro"
           >
             {tarjeta.ver_como_ir.texto}
           </button>
