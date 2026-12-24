@@ -9,7 +9,7 @@ import { pieDelQrGrande, rotuloDelBloqueDeOtro, textosDeLaEntradaEnGrupo, titulo
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { CodigoPantallaCompleta } from './TarjetaBillete'
 import { MasDatosPlegable } from './BilletesEnGrupo'
-import { CarasDeLaReserva, LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
+import { LosDeCadaUnoDeLaEntrada } from './ReservaEnGrupo'
 import type { DocumentoDelBloque } from './DatosDeLaEntrada'
 
 /**
@@ -56,20 +56,17 @@ export function CuerpoEnGrupo({
   onSubirVarias?: () => void
 }) {
    if (!textos.enGrupo) return <>{lista}</>
-  const filas = uso.lista
-    .filter((x) => !x.esMio)
-    .map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId) }))
+  // (V120e) Un papel para todos (o ninguno aún): UN desplegable con los datos; quién va se ve en las caras de la fila.
+  if (!textos.porPersona) return <>{lista}</>
+  // TÚ primero (la lista ya viene así).
+  const filas = uso.lista.map((x) => ({ persona: gente.find((p) => p.id === x.personaId) ?? ({ id: x.personaId, nombre: x.nombre, foto: null, esAdmin: false } as Persona), tiene: docConCodigo(x.doc), puedo: uso.puedeSubir(x.personaId), yo: x.esMio }))
   return (
     <>
+      <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={() => onSubirVarias?.()} />
       {lista && (
         <div data-mas-datos-entrada={datos}>
           <MasDatosPlegable resumen={isValidElement<Parameters<typeof datosDeLaEntradaEnFilas>[0]>(lista) ? resumenDeFilas(datosDeLaEntradaEnFilas(lista.props).filas) : 'Nº de reserva, precio…'}>{lista}</MasDatosPlegable>
         </div>
-      )}
-      {textos.porPersona ? (
-        <LosDeCadaUnoDeLaEntrada filas={filas} palabra={palabra} datos={datos} onAbrir={onAbrirQr} onAnadir={() => onSubirVarias?.()} />
-      ) : (
-        gente.length > 0 && <CarasDeLaReserva gente={gente} titulo={textos.tituloDeCaras} datos="entrada" />
       )}
     </>
   )

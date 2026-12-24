@@ -3,6 +3,7 @@ import { HojaAbajo } from './HojaAbajo'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
 import { inicialDe, nombreDe, type Persona } from '../../../store/useViajeCompartido'
 import { Check } from './BilletesEnGrupo'
+import { esNino } from '../../../lib/quienVa'
 
 /**
  * (V113v; Design «Reservas en grupo · alojamiento» B y «· coche» B) LO QUE LLEVA POR DENTRO UN ALOJAMIENTO O UN COCHE EN GRUPO:
@@ -84,6 +85,8 @@ export interface FilaDeEntradaDeOtro {
   tiene: boolean
   /** Puedo subir o escribir la suya. */
   puedo: boolean
+  /** (V120e) Soy yo: va primero, como «TÚ». */
+  yo?: boolean
 }
 
 /**
@@ -95,14 +98,19 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
   return (
     <div data-los-de-cada-uno={datos} className="flex flex-col">
       {filas.map((f, i) => {
-        const pila = nombreDe(f.persona).trim().split(/\s+/)[0] || 'esa persona'
+        const pila = f.yo ? 'TÚ' : nombreDe(f.persona).trim().split(/\s+/)[0] || 'esa persona'
         return (
-          <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
-            <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona) || '·'} tam={36} encuadre={f.persona.encuadre ?? null} fondo="#F3E7CF" color="#6E5018" />
-            <span className="flex min-w-0 flex-1 flex-col">
+          <div key={f.persona.id} data-de-cada-uno={f.persona.id} data-de-cada-uno-yo={f.yo ? '1' : undefined} data-de-cada-uno-tiene={f.tiene ? 'si' : 'no'} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : '1px dotted rgba(181,138,46,.35)' }}>
+            <Avatar foto={f.persona.foto ?? null} inicial={inicialDe(f.persona) || '·'} tam={36} encuadre={f.persona.encuadre ?? null} fondo={f.yo ? 'var(--azul-noche)' : '#F3E7CF'} color={f.yo ? '#F3D88F' : '#6E5018'} />
+            <span className="flex min-w-0 flex-1 items-center gap-2">
               <span className="truncate" style={{ font: "700 15px 'Geist'", color: '#1C2230' }}>
                 {pila}
               </span>
+              {esNino(f.persona) && (
+                <span data-etiqueta-nino className="flex-none rounded-full px-2 py-0.5" style={{ background: '#F1EEE6', color: '#6F6A60', font: "700 10.5px 'Geist'" }}>
+                  Niño
+                </span>
+              )}
             </span>
             {f.tiene ? (
               <button type="button" onClick={() => onAbrir(f.persona.id)} className="flex flex-none items-center border-none bg-transparent p-0" data-de-cada-uno-abrir={f.persona.id} aria-label={`${palabra === 'entrada' ? 'Entrada' : 'Reserva'} de ${pila}`}>
@@ -110,7 +118,7 @@ export function LosDeCadaUnoDeLaEntrada({ filas, palabra, datos, onAbrir, onAnad
               </button>
             ) : f.puedo ? (
               <button type="button" onClick={onAnadir} data-anadir-la-de={f.persona.id} className="flex-none" style={{ height: 34, padding: '0 12px', borderRadius: 999, background: '#FFFDF8', border: '1px solid rgba(181,138,46,.55)', font: "700 12.5px 'Geist'", color: '#8E6820' }}>
-                + Añadir la de {pila}
+                {f.yo ? '+ Añadir' : `+ Añadir la de ${pila}`}
               </button>
             ) : null}
           </div>

@@ -12,6 +12,7 @@ import { countryDisplayName } from './readiness'
 import { vistaDeGasto, type GastoCompartido, type VistaDeGasto } from './gastosCompartidos'
 import { tripModes } from './arrivalReturn'
 import { claveDeCoche } from './reservaEnGrupo'
+import { claveDeSeguro, esYaTengo, segurosDeLaRuta } from './seguros'
 import { entreDeLoDelAdmin, esSoloDe, reservaEsPersonalSegunModo, type LoSuyoDeCadaUno, type ModoDeLasCuentas } from './loSuyo'
 
 /**
@@ -25,7 +26,7 @@ export type AbrirLinea =
   | { tipo: 'llegada' | 'vuelta' }
   | { tipo: 'alojamiento'; segmentDayId: string }
   | { tipo: 'transporte'; dayId: string }
-  | { tipo: 'seguro' }
+  | { tipo: 'seguro'; /** (V120e) Qué seguro de la lista (0 o sin poner = el primero). */ indice?: number }
   | { tipo: 'coche'; /** (V106c) Qué coche de la lista de coches (0 o sin poner = el primero). */ indice?: number }
   | { tipo: 'esim'; pais: string }
   | { tipo: 'extra'; id: string }
@@ -272,7 +273,8 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   )
 
   const util = sinNulos([
-    entrada.insuranceBooking ? linea('seguro', 'Seguro de viaje', precioGuardado(entrada.insuranceBooking), { tipo: 'seguro' }) : null,
+    // (V120e §4) Cada seguro, su línea, para quien cubre (cada uno ve solo lo suyo).
+    ...segurosDeLaRuta(entrada.insuranceBooking).map((s, i) => (esYaTengo(s) ? null : delAdmin(linea(claveDeSeguro(s), i === 0 ? 'Seguro de viaje' : `Seguro de viaje ${i + 1}`, precioGuardado(s), i === 0 ? { tipo: 'seguro' } : { tipo: 'seguro', indice: i }), route.cuentasEntre?.[claveDeSeguro(s)] ?? null))),
     ...Object.entries(entrada.esimPrecios ?? {}).map(([pais, precio]) => linea(`esim-${pais}`, `eSIM de ${countryDisplayName(pais)}`, leerImporte(precio), { tipo: 'esim', pais })),
   ])
 

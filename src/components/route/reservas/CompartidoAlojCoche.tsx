@@ -70,6 +70,16 @@ async function imagenPequena(archivo: File): Promise<string> {
   return lienzo.toDataURL('image/jpeg', 0.75)
 }
 
+/** (V120e) El archivo listo para guardar (foto reducida o el documento tal cual). `null`: demasiado grande o no se puede leer. Nunca lanza. */
+export async function archivoParaGuardar(archivo: File): Promise<{ nombre: string; url: string } | null> {
+  try {
+    const url = archivo.type.startsWith('image/') ? await imagenPequena(archivo) : await comoTexto(archivo)
+    return url.length > TOPE_DE_ARCHIVO ? null : { nombre: archivo.name.slice(0, 80) || 'Reserva', url }
+  } catch {
+    return null
+  }
+}
+
 /** Guarda «La reserva» (el archivo que se ha subido). Nunca lanza; si es demasiado grande, no se guarda (los datos leídos sí). */
 export async function guardarArchivoDeReserva(tipo: TipoDeReservaComun, ref: string, archivo: File): Promise<void> {
   try {
@@ -82,7 +92,7 @@ export async function guardarArchivoDeReserva(tipo: TipoDeReservaComun, ref: str
 }
 
 /** Abre el archivo guardado en otra pestaña (en el mismo toque: el iPhone no deja abrirla después de esperar). */
-function verArchivo(url: string) {
+export function verArchivo(url: string) {
   const [cabecera, cuerpo] = url.split(',')
   const binario = atob(cuerpo ?? '')
   const bytes = new Uint8Array(binario.length)

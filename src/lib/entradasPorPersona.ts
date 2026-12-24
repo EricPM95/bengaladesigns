@@ -13,7 +13,7 @@ import type { Reservation } from './bookings'
 import type { CodigoDelBillete } from '../store/useBilleteStore'
 import type { Permiso, Persona } from '../store/useViajeCompartido'
 
-export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteCompartido | TipoDeReservaComun
+export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteCompartido | TipoDeReservaComun | 'seguro' | 'util'
 /** (V120d, migración 0103) El alojamiento y el coche: el archivo de la reserva (`comun`) y lo que contesta o paga cada persona del alojamiento. */
 export type TipoDeReservaComun = 'alojamiento' | 'coche'
 /** (V120d) El alojamiento de quien no puede cambiar el viaje: vive en SU fila (`refId` 'suyo'). */
@@ -67,6 +67,10 @@ export interface DatosDeUnBillete {
   /** (V120d) Su alojamiento aparte. */
   hotel?: HotelPropio | null
   /** (V120d) «La reserva (PDF)» del hotel o del coche (fila `comun`). */
+  /** (V120e) El seguro de quien va invitado. */
+  seguro?: import('./readiness').GeneralBooking
+  /** (V120e) Lo suyo de «Útil para el viaje» de quien va invitado: eSIM, tarjeta o «Ya tengo seguro». */
+  util?: { tengo?: boolean; donde?: string; precio?: import('./dinero').Importe | null }
   archivo?: { nombre: string; url: string } | null
 }
 export const esTransporte = (t: string): t is TipoDeTransporteCompartido => t === 'vuelo' || t === 'tren' || t === 'bus' || t === 'ferry'
@@ -225,6 +229,27 @@ export function repartirPorNombre(leidos: readonly CodigoLeido[], personas: read
     const elegida = casan.length === 1 ? casan[0] : casan.length > 1 ? (casan.filter((p) => normalizarNombre(p.nombre) === normalizarNombre(c.nombre))[0] ?? null) : null
     if (elegida && !salida.porPersona[elegida.id]) salida.porPersona[elegida.id] = c
     else salida.sinColocar.push(c)
+  }
+  return salida
+}
+
+/**
+ * (V120e) VARIOS QR, UNA POR PERSONA. Primero por el nombre (si la lectura con pase lo trae); los que no casan, en orden entre quienes faltan (yo primero). Sin nombres (sin pase), en orden.
+ * Los que sobran se quedan fuera. Pura.
+ */
+export function repartirLasSubidas<T extends { nombre: string | null }>(subidas: readonly T[], personas: readonly { id: string; nombre: string | null }[], yoId: string | null): Record<string, T> {
+  const orden = [...personas].sort((a, b) => Number(b.id === yoId) - Number(a.id === yoId))
+  const salida: Record<string, T> = {}
+  const resto: T[] = []
+  for (const s of subidas) {
+    const casan = s.nombre ? orden.filter((p) => !salida[p.id] && nombreCasa(s.nombre, p.nombre)) : []
+    if (casan.length === 1) salida[casan[0].id] = s
+    else resto.push(s)
+  }
+  for (const p of orden) {
+    if (salida[p.id]) continue
+    const s = resto.shift()
+    if (s) salida[p.id] = s
   }
   return salida
 }

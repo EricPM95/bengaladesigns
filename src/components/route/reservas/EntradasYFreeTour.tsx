@@ -32,7 +32,8 @@ import { useEntradasDelGrupo, useReservasParaMi, reservaDelDuenoDe } from '../..
 import { useReservasGrupoUi } from '../../../store/useReservasGrupoUi'
 import { entradasQueNoCuadran, idsIncluidos } from '../../../lib/reservasGrupo'
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { frase, textoLaTienen } from '../../../lib/entradasDelGrupo'
+import { aOtraHora, frase, quienesLaTienen, yaNoEstan, type EntradaDeAlguien } from '../../../lib/entradasDelGrupo'
+import { CarasPequenas } from './ReservaEnGrupo'
 import { nombreDe } from '../../../store/useViajeCompartido'
 import { RotuloDeBloqueDeOtro } from './EntradaEnGrupo'
 import { vaYoEnLaReserva } from '../../../lib/entradaEnGrupo'
@@ -137,7 +138,19 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
   const deOtrosDe = (item: BloqueEntrada) => (grupo.compartido && !item.reservation ? grupo.deOtros.filter((x) => reservaDelDuenoDe([x.reserva], item)) : [])
   const delDuenoDe = (item: BloqueEntrada) => deOtrosDe(item)[0]?.reserva ?? null
   const quienesDe = (item: BloqueEntrada) => frase([...new Set(deOtrosDe(item).flatMap((x) => grupo.nombresDe(x)))])
-  const textoDe = (item: BloqueEntrada) => textoLaTienen(route, deOtrosDe(item).map((x) => ({ nombres: grupo.nombresDe(x), reserva: x.reserva })))
+  // (V120e) Todas las entradas del grupo con quién las compró: para saber quién va a otra hora.
+  const adminId = grupo.gente.find((p) => p.esAdmin)?.id ?? ''
+  const todas: EntradaDeAlguien[] = [...grupo.deOtros, ...(grupo.esInvitado ? grupo.mias.map((reserva) => ({ reserva, compradorId: grupo.yoId ?? '' })) : grupo.reservasDelDueno.map((reserva) => ({ reserva, compradorId: adminId })))]
+  const personasDe = (ids: readonly string[]) => ids.map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p))
+  /** «Ya entran a las 09:00»: quienes ya tienen la entrada que a mí me falta, por hora. */
+  const yaEntran = (item: BloqueEntrada) => {
+    const porHora = new Map<string, Set<string>>()
+    for (const x of deOtrosDe(item)) {
+      const fuera = yaNoEstan(x, todas)
+      for (const id of quienesLaTienen(x)) if (!fuera.includes(id)) porHora.set(x.reserva.time, (porHora.get(x.reserva.time) ?? new Set()).add(id))
+    }
+    return [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, ids]) => ({ hora, gente: personasDe([...ids]) })).filter((x) => x.gente.length > 0)
+  }
   const esMia = (id: string) => (grupo.esInvitado ? grupo.mias.some((m) => m.id === id) : grupo.reservasDelDueno.some((m) => m.id === id))
   const compradorDe = (id: string) => nombreDe(grupo.gente.find((p) => p.id === grupo.deOtros.find((x) => x.reserva.id === id)?.compradorId)) || grupo.nombreAdmin || 'El dueño'
   // Los botones de la campana («Reservar la mía a la misma hora», «Ya la tengo») piden abrir la entrada de la reserva del dueño.
@@ -212,7 +225,12 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
     const compro = !mia ? compradorDe(reserva.id) : null
     const billete = billetes.de(reserva.refId)
     const cuando = cuandoDeLaReserva(route, reserva)
-    const gente = grupo.gente.length >= 2 ? idsIncluidos(reserva, grupo.gente).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
+    // (V120e) Quien tiene SU entrada a otra hora ya no está en esta; debajo, «Va a otra hora · 12:00».
+    const enGrupo = grupo.gente.length >= 2
+    const esta: EntradaDeAlguien = { reserva, compradorId: todas.find((x) => x.reserva.id === reserva.id)?.compradorId ?? adminId }
+    const salieron = enGrupo ? yaNoEstan(esta, todas) : []
+    const gente = enGrupo ? personasDe(idsIncluidos(reserva, grupo.gente).filter((id) => !salieron.includes(id))) : []
+    const otrasHoras = enGrupo ? aOtraHora(esta, todas) : []
     // (V113z) CADA UNO VE SOLO LO SUYO: la entrada en la que no voy no sale (ni su precio).
     // (V120b §1) La ves si VAS en ella o si la PUSISTE tú.
     if (!mia && !vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
@@ -240,7 +258,7 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           billete={billete}
           cuando={cuando}
           compro={compro}
-          reserva={reserva}
+          reserva={salieron.length > 0 ? { ...reserva, paraQuien: gente.map((p) => p.id) } : reserva}
           compradorId={mia ? null : (grupo.deOtros.find((x) => x.reserva.id === reserva.id)?.compradorId ?? null)}
           soloVer={!mia}
           año={route.answers.dateRange ? Number(route.answers.dateRange.start.slice(0, 4)) : undefined}
@@ -255,6 +273,17 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
           freeTour={item.isFreeTour}
           avisoFuera={reserva.fueraDeRuta ? <FueraDeRutaFila reservaId={reserva.id} esFreeTour={item.isFreeTour} /> : undefined}
         />
+        {otrasHoras.map((g) => {
+          const quienes = personasDe(g.ids)
+          return quienes.length === 0 ? null : (
+            <div key={g.hora} data-va-a-otra-hora={g.hora} className="flex items-center gap-2 px-2">
+              <CarasPequenas gente={quienes} tam={22} />
+              <span className="text-[12.5px] text-text/65">
+                {quienes.length > 1 ? 'Van' : 'Va'} a otra hora · {g.hora}
+              </span>
+            </div>
+          )
+        })}
         {avisoDe(reserva.id) && <AvisoFueraDeDiaTarjeta aviso={avisoDe(reserva.id)!} />}
         {noCuadran.filter((aviso) => aviso.cambio.reservaId === reserva.id).map((aviso) => (
           <p key={aviso.id} data-entrada-no-cuadra className='rounded-[14px] px-3.5 py-2.5 text-[12.5px] leading-snug text-text' style={{ background: 'color-mix(in srgb, rgb(var(--accent-gold)) 14%, transparent)' }}>
@@ -274,11 +303,10 @@ export function EntradasYFreeTour({ route, info, abierto }: { route: Route; info
         key={item.clave}
         eyebrow={[item.isFreeTour ? 'Free Tour' : '', cuando].filter(Boolean).join(' · ') || etiquetaDe(item)}
         name={item.name}
-        delGrupo={!!delDueno}
-        buyLabel={delDueno ? 'Reservar la mía a la misma hora' : botonDe(item)}
+        buyLabel={botonDe(item)}
+        entran={delDueno ? yaEntran(item) : undefined}
         onBuy={() => (delDueno ? setTarget({ ...targetOf(item), igualQue: { reserva: delDueno, quien: quienesDe(item), modo: 'comprar' } }) : setFicha(item))}
         onAdd={() => setTarget(delDueno ? { ...targetOf(item), igualQue: { reserva: delDueno, quien: quienesDe(item), modo: 'tengo' } } : targetOf(item))}
-        nota={delDueno ? textoDe(item) : undefined}
         freeTour={item.isFreeTour}
         parada={paradaDe(item)}
         ciudad={route.destination}

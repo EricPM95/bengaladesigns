@@ -147,14 +147,16 @@ export const textoAnadir = (tipo: TipoDeDocumento) => `Añade tu ${nombreDelDocu
 export const rotuloDeFilaCerrada = (tipo: TipoDeDocumento) => (tipo === 'vuelo' || tipo === 'tren' || tipo === 'bus' || tipo === 'ferry' ? 'Tu billete' : `Tu ${nombreDelDocumento(tipo)}`)
 
 /** La fila cerrada con el documento subido: «✓ Tarjeta de embarque · Asiento 14C» (sin el detalle si no hay). */
-export function TextoDeFilaConDocumento({ tipo, detalle, chapita, rotulo, caras }: { /** (V120d) Las caras de quien va, detrás del rótulo. */ caras?: ReactNode; tipo: TipoDeDocumento; detalle?: string | null; /** (V113t) «3 de 4»: solo con más de una persona en ese tramo. */ chapita?: string | null; /** (V113v) «Reserva de Luis» en vez de «Tu reserva». */ rotulo?: string }) {
+export function TextoDeFilaConDocumento({ tipo, detalle, chapita, rotulo, caras, sinCheck = false }: { /** (V120e) Sin el ✓: aún falta algo («Entradas · 3 de 4»). */ sinCheck?: boolean; /** (V120d) Las caras de quien va, detrás del rótulo. */ caras?: ReactNode; tipo: TipoDeDocumento; detalle?: string | null; /** (V113t) «3 de 4»: solo con más de una persona en ese tramo. */ chapita?: string | null; /** (V113v) «Reserva de Luis» en vez de «Tu reserva». */ rotulo?: string }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2" data-fila-con-documento={tipo}>
-      <span aria-hidden="true" className="flex h-[19px] w-[19px] flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#E9C77A,#B58A2E)' }}>
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-      </span>
+      {!sinCheck && (
+        <span aria-hidden="true" data-fila-check className="flex h-[19px] w-[19px] flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#E9C77A,#B58A2E)' }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#4A3510" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        </span>
+      )}
       <span className="min-w-0" style={{ font: "600 14.5px 'Geist'", color: '#1C2230' }}>
         {rotulo ?? rotuloDeFilaCerrada(tipo)}
         {detalle ? <span style={{ font: "600 13px 'Geist'", color: '#8E6820' }}> · {detalle}</span> : null}

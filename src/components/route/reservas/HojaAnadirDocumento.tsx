@@ -54,9 +54,9 @@ export function BotonesDeAnadir({ clave, sinPase, onSubir, onEscribir, datosSubi
   )
 }
 
-export function HojaAnadirDocumento({ clave, titulo, sobre, onSubir, onEscribir, onClose }: { clave: ClaveDocumento; /** (V65) Otro título (p. ej. «El billete de ALI», al subir el de otra persona). */ titulo?: string; /** (V120b) «IDA · VY400», encima del título. */ sobre?: string; /** Abre el selector de archivos (la hoja se cierra antes). */ onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
+export function HojaAnadirDocumento({ clave, titulo, sobre, onSubir, onEscribir, onClose, gratis = false }: { /** (V120e) Subir un QR de entrada se lee en el móvil: sin candado. */ gratis?: boolean; clave: ClaveDocumento; /** (V65) Otro título (p. ej. «El billete de ALI», al subir el de otra persona). */ titulo?: string; /** (V120b) «IDA · VY400», encima del título. */ sobre?: string; /** Abre el selector de archivos (la hoja se cierra antes). */ onSubir: () => void; onEscribir: () => void; onClose: () => void }) {
   // (V113p) [Subir…] es del pase (con su candado sin pase: abre la página del pase); [Escribir los datos] es GRATIS, sin candado.
-  const sinPase = usePaseParaDocumentos() === 'sin'
+  const sinPase = usePaseParaDocumentos() === 'sin' && !gratis
   const destino = useRouteStore((s) => s.route?.destination) ?? ''
   return (
     <HojaAbajo titleId="hoja-anadir-documento" onClose={onClose} capa={118}>

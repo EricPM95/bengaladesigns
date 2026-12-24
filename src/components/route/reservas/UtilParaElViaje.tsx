@@ -13,6 +13,12 @@ import { GR, ICONOS } from './BloqueReservas'
 import { HojaPrecio } from './HojaPrecio'
 import { leerImporte, precioGuardado, type Importe } from '../../../lib/dinero'
 import { useEffect, useState } from 'react'
+import { useAddFlowStore } from '../../../store/useAddFlowStore'
+import { useLoUtilDeCadaUno } from '../../../hooks/useLoUtilDeCadaUno'
+import { cubreA, esYaTengo, type SeguroDelViaje } from '../../../lib/seguros'
+import { HojaSeguro } from './HojaSeguro'
+import { TarjetaDeSeguro } from './TarjetaDeSeguro'
+import { ESTILO_TARJETA } from '../../ui/marmol'
 import { createPortal } from 'react-dom'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { esimNecesaria, idDeTarjetaEsim, paisDeSalida } from '../../../lib/esim'
@@ -93,6 +99,15 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
   const utilPedida = useReservasFocusStore((s) => s.utilPedida)
   const limpiarUtil = useReservasFocusStore((s) => s.limpiarUtil)
   const origenPais = paisDeSalida(route.answers)
+  // (V120e §3-§4) eSIM, tarjeta y seguro son de CADA UNO.
+  const lo = useLoUtilDeCadaUno()
+  const [hojaSeguro, setHojaSeguro] = useState<{ inicial: SeguroDelViaje | null } | null>(null)
+  const [punto, setPunto] = useState(0)
+  /** Lo de quien va invitado, en su documento; con [Deshacer] al quitarlo. */
+  const deMiCuenta = (ref: string) => {
+    const mio = lo.util(ref)
+    return { anadida: Boolean(mio?.tengo), precio: mio?.precio ?? null, donde: mio?.donde ?? '', guardar: (precio: Importe | null, donde: string) => lo.ponerUtil(ref, { tengo: true, donde, precio }), quitar: () => lo.ponerUtil(ref, null) }
+  }
   /** Los países del viaje, sin repetir y en orden: una eSIM por país (el estado se guarda por país, así que va igual que antes en el acordeón de cada destino). */
   const paises = [...new Set(buildDestinationSegments(route.days).flatMap((segment) => (segment.countryCode ? [segment.countryCode] : [])))]
   const isCamper = route.transportContext.vehicle_type === 'camper'
@@ -110,23 +125,23 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
       icono: ICONOS.shield,
       enlace: ENLACE_SEGURO,
       articulo: 'lo',
-      anadida: Boolean(insurance),
-      precio: precioGuardado(insurance),
-      conPrecio: true,
+      anadida: Boolean(lo.yaTengo),
+      precio: null,
+      conPrecio: false,
       claveDonde: 'seguro',
       yaLoTengo: {
         texto: 'Ya tengo seguro',
         guardar: (cual) => {
-          setInsuranceBooking({ provider: 'Ya tengo seguro', startDate: dateRange?.start ?? '', endDate: dateRange?.end ?? '', precio: null })
+          if (lo.porMiCuenta) return lo.ponerUtil('seguro', { tengo: true, donde: cual })
+          setInsuranceBooking({ provider: 'Ya tengo seguro', startDate: dateRange?.start ?? '', endDate: dateRange?.end ?? '', precio: null, otros: insurance?.otros })
           setDondeComprado('seguro', cual)
+          return
         },
       },
-      guardar: (precio, donde) => {
-        setInsuranceBooking({ provider: 'Seguro de viaje', startDate: dateRange?.start ?? '', endDate: dateRange?.end ?? '', precio })
-        setDondeComprado('seguro', donde)
-      },
+      guardar: () => undefined,
       quitar: () => {
-        setInsuranceBooking(null)
+        if (lo.porMiCuenta) return lo.ponerUtil('seguro', null)
+        if (esYaTengo(insurance)) setInsuranceBooking(insurance?.otros?.length ? { ...insurance.otros[0], otros: insurance.otros.slice(1) } : null)
         setDondeComprado('seguro', null)
       },
     },
@@ -201,6 +216,21 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
       : []),
     // (6-nov, Eric) Fuera la tarjeta «Buscar vuelos»: el vuelo ya tiene su bloque con [Buscar vuelos] (LlegadaYVuelta). En los destinos con el bloque del coche (Lanzarote) tampoco sale la del alquiler: está repetida.
   ]
+  // (V120e §3) Quien va invitado solo ve lo SUYO: lo que tenga quien administra no cuenta.
+  if (lo.porMiCuenta) {
+    for (const t of tarjetas) {
+      if (!t.claveDonde || t.id === 'seguro') continue
+      const mio = deMiCuenta(t.claveDonde)
+      t.anadida = mio.anadida
+      t.precio = mio.precio
+      t.guardar = mio.guardar
+      t.quitar = mio.quitar
+      const texto = t.yaLoTengo?.texto
+      if (texto) t.yaLoTengo = { texto, guardar: (cual) => mio.guardar(null, cual) }
+    }
+  }
+  // La tarjeta genérica del seguro sale si a mí no me cubre ninguno (o si ya dije que tengo el mío).
+  const sinSeguro = !lo.seguros.some((s) => cubreA(s, lo.yoId))
   const abierta = tarjetas.find((tarjeta) => tarjeta.id === hojaPrecio) ?? null
   // (V22) Una ficha del resumen de arriba («Seguro de viaje», «eSIM») pide su tarjeta: se baja a ella en el carril y se abre (si no la necesitas o ya la tienes, solo se baja).
   useEffect(() => {
@@ -209,35 +239,60 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
     limpiarUtil()
     window.setTimeout(() => {
       document.querySelector(`[data-util-tarjeta="${utilPedida}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start', behavior: 'smooth' })
-      if (tarjeta && !tarjeta.anadida && !tarjeta.noHaceFalta) setHojaPrecio(tarjeta.id)
+      if (utilPedida === 'seguro') {
+        if (!lo.cubierto) setHojaSeguro({ inicial: null })
+      } else if (tarjeta && !tarjeta.anadida && !tarjeta.noHaceFalta) setHojaPrecio(tarjeta.id)
     }, 450)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [utilPedida])
   /** [Añadir] o tocar la tarjeta ya añadida: con precio, la hoja; sin precio (la tarjeta sin comisiones), se marca o se quita directamente. */
   // (Tanda 6y4: también la tarjeta sin comisiones abre su hoja, que es solo el campo «¿Dónde lo has comprado?».)
-  const gestionar = (tarjeta: Tarjeta) => setHojaPrecio(tarjeta.id)
-  const dondeDe = (tarjeta: Tarjeta) => (tarjeta.claveDonde ? dondeComprado[tarjeta.claveDonde] ?? '' : '')
+  const gestionar = (tarjeta: Tarjeta) => {
+    if (tarjeta.id !== 'seguro') return setHojaPrecio(tarjeta.id)
+    // «Ya tienes seguro»: al tocarlo se quita (con [Deshacer]); [Añadir] abre la hoja del seguro.
+    if (tarjeta.anadida) return quitarTarjeta(tarjeta)
+    setHojaSeguro({ inicial: null })
+  }
+  const dondeDe = (tarjeta: Tarjeta) => (!tarjeta.claveDonde ? '' : lo.porMiCuenta ? (lo.util(tarjeta.claveDonde)?.donde ?? '') : dondeComprado[tarjeta.claveDonde] ?? '')
   /** Quitar una tarjeta (seguro, eSIM, tarjeta, coche): con el mensaje corto de abajo con «Deshacer» (Tanda 6y4, una sola función: `quitarConDeshacer`). */
-  const quitarTarjeta = (tarjeta: Tarjeta) => quitarConDeshacer(`${tarjeta.nombre} quitad${tarjeta.articulo === 'la' ? 'a' : 'o'} del viaje`, tarjeta.quitar)
+  const quitarTarjeta = (tarjeta: Tarjeta) => {
+    const mensaje = `${tarjeta.nombre} quitad${tarjeta.articulo === 'la' ? 'a' : 'o'} del viaje`
+    if (!lo.porMiCuenta || !tarjeta.claveDonde) return quitarConDeshacer(mensaje, tarjeta.quitar)
+    const ref = tarjeta.claveDonde
+    const antes = lo.util(ref)
+    tarjeta.quitar()
+    useAddFlowStore.setState({ toast: { message: mensaje, previous: useRouteStore.getState().route, id: Date.now(), alDeshacer: () => lo.ponerUtil(ref, antes) } })
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-2.5 pt-4" data-blk="util">
       <span className="text-text/50" style={{ font: "600 10px 'Geist Mono',monospace", letterSpacing: '.14em', textTransform: 'uppercase' }}>
         Útil para el viaje
       </span>
-      <div className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-util-carril="1">
-        {tarjetas.map((tarjeta) => (
+      <div
+        className="flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        data-util-carril="1"
+        onScroll={(e) => {
+          const c = e.currentTarget
+          const ancho = (c.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0
+          if (ancho) setPunto(c.scrollLeft + c.clientWidth >= c.scrollWidth - 4 ? c.childElementCount - 1 : Math.round(c.scrollLeft / (ancho + 10)))
+        }}
+      >
+        {lo.seguros.map((s, i) => (
+          <TarjetaDeSeguro key={s.clave} s={s} primera={i === 0 && !sinSeguro} yoId={lo.yoId} docs={lo.docs} onEditar={() => setHojaSeguro({ inicial: s })} />
+        ))}
+        {tarjetas.filter((t) => t.id !== 'seguro' || sinSeguro).map((tarjeta) => (
           <div
             key={tarjeta.id}
             data-util-tarjeta={tarjeta.id}
-            className="flex min-h-[176px] w-[220px] flex-none snap-start flex-col gap-2.5 rounded-[20px] border border-text/[.08] bg-white p-3.5 text-left text-text"
-            style={{ borderColor: tarjeta.anadida ? 'oklch(0.55 0.11 150 / .35)' : undefined, background: tarjeta.anadida ? 'oklch(0.97 0.025 150)' : undefined }}
+            className="flex min-h-[176px] w-[72%] flex-none snap-start flex-col gap-2.5 p-3.5 text-left text-text"
+            style={{ ...ESTILO_TARJETA, borderRadius: 22, ...(tarjeta.anadida ? { borderColor: 'oklch(0.55 0.11 150 / .35)', background: 'oklch(0.97 0.025 150)' } : {}) }}
           >
             <span className="flex items-center justify-between gap-1.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-[11px]" style={{ background: 'rgb(var(--accent-soft))', color: 'rgb(var(--accent))' }}>
-                <Icono nombre={tarjeta.icono} size={18} />
+              <span className="flex h-10 w-10 items-center justify-center rounded-[13px]" style={{ background: '#F6E9CC', color: '#8E6820' }}>
+                <Icono nombre={tarjeta.icono} size={19} />
               </span>
-              {tarjeta.etiqueta && !tarjeta.noHaceFalta && <span className="h-[20px] rounded-full bg-[#F5EFE4] px-2 font-mono text-[10.5px] font-semibold leading-[20px] text-text/70">{tarjeta.etiqueta}</span>}
+              {tarjeta.etiqueta && !tarjeta.noHaceFalta && <span data-util-descuento className="h-[22px] rounded-full px-2.5 font-mono text-[10.5px] font-bold leading-[22px]" style={{ background: 'linear-gradient(145deg,#F3D88F,#D9B255)', color: '#4A3510' }}>{tarjeta.etiqueta}</span>}
             </span>
             <span className="flex min-w-0 flex-col gap-1">
               <span style={{ font: "400 19px/1.1 'Instrument Serif',serif" }}>{tarjeta.nombre}</span>
@@ -255,12 +310,12 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
                   ✓
                 </span>
                 <span className="min-w-0 flex-1 truncate">
-                  Lo tienes
+                  {tarjeta.id === 'seguro' ? 'Ya tienes seguro' : tarjeta.articulo === 'la' ? 'La tienes' : 'Lo tienes'}
                   {dondeDe(tarjeta) && <span className="font-medium"> · {dondeDe(tarjeta)}</span>}
                   {tarjeta.precio && <span className="font-medium"> · {precioEnVista(tarjeta.precio)}</span>}
                 </span>
                 {/* Con el lugar y el precio juntos («Lo tienes · Mi banco · 30 €») no cabe la palabra «Cambiar» en 220 px: la tarjeta entera sigue siendo el botón. */}
-                {!(dondeDe(tarjeta) && tarjeta.precio) && <span className="flex-none text-[12px] font-medium underline underline-offset-2">Cambiar</span>}
+                {tarjeta.id !== 'seguro' && !(dondeDe(tarjeta) && tarjeta.precio) && <span className="flex-none text-[12px] font-medium underline underline-offset-2">Cambiar</span>}
               </button>
             ) : tarjeta.noHaceFalta ? (
               <span data-esim-no-hace-falta className="mt-auto text-[12.5px] leading-[1.35] text-text/60">
@@ -286,6 +341,14 @@ export function UtilParaElViaje({ route }: { route: Route; /** (Ya no se usa: «
           </div>
         ))}
       </div>
+      {lo.seguros.length + tarjetas.length - (sinSeguro ? 0 : 1) > 1 && (
+        <div aria-hidden="true" className="flex justify-center gap-1.5" data-util-puntos>
+          {Array.from({ length: lo.seguros.length + tarjetas.length - (sinSeguro ? 0 : 1) }, (_, i) => (
+            <span key={i} className="h-1.5 rounded-full" style={{ width: i === punto ? 16 : 6, background: i === punto ? '#B58A2E' : 'rgba(28,34,48,.18)' }} />
+          ))}
+        </div>
+      )}
+      {hojaSeguro && <HojaSeguro route={route} inicial={hojaSeguro.inicial} onClose={() => setHojaSeguro(null)} />}
       {hojaYa && <HojaYaLoTengo tarjeta={tarjetas.find((t) => t.id === hojaYa) ?? null} onClose={() => setHojaYa(null)} />}
       {abierta && (
         <HojaPrecio

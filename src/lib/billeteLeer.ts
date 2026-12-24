@@ -554,6 +554,28 @@ export async function leerTarjetaEnElMovil(archivo: File): Promise<{ codigo: Non
   }
 }
 
+/**
+ * (V120e) LOS QR DE UNA ENTRADA, GRATIS: todo en el móvil (sin IA y sin servidor). Un código por QR distinto (todas las páginas). Sin ninguno que se entienda, el propio papel en pequeño hace de imagen
+ * (`conCodigo: false`). Nunca lanza; `null` si el archivo no se puede abrir.
+ */
+export async function leerCodigosEnElMovil(archivo: File): Promise<{ codigos: CodigoBillete[]; conCodigo: boolean } | null> {
+  try {
+    if (archivo.size > MAX_ARCHIVO_LECTURA_BYTES) return null
+    const paginas = await paginasDe(archivo, true)
+    if (paginas.length === 0) return null
+    const hallazgos = await buscarCodigos(paginas).catch(() => [] as Hallazgo[])
+    const unicos: Hallazgo[] = []
+    for (const h of hallazgos) if (!unicos.some((u) => u.texto === h.texto)) unicos.push(h)
+    if (unicos.length > 0) return { codigos: await Promise.all(unicos.slice(0, 20).map(async (h) => ({ formato: h.formato, texto: h.texto, dibujo: await aSvgDataUrl(h.texto, h.formato), imagen: null }) as CodigoBillete)), conCodigo: true }
+    const e = Math.min(1, 900 / Math.max(paginas[0].width, paginas[0].height))
+    const chica = lienzo(paginas[0].width * e, paginas[0].height * e)
+    chica.getContext('2d')?.drawImage(paginas[0], 0, 0, chica.width, chica.height)
+    return { codigos: [{ formato: 'otro', texto: null, dibujo: null, imagen: chica.toDataURL('image/jpeg', 0.6) } as CodigoBillete], conCodigo: false }
+  } catch {
+    return null
+  }
+}
+
 // ── Las entradas (10S7 §3) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Lo que sale de leer una entrada (Coliseo, Museos, Free Tour…): el día, la hora, cuántas personas, el localizador y el código. Lo que no se sepa, `null`. */

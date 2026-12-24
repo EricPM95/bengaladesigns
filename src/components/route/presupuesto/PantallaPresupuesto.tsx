@@ -13,6 +13,7 @@ import type { NombreIcono } from '../../../lib/iconos'
 import { Icono } from '../../ui/Icono'
 import type { Route } from '../../../lib/types'
 import { AddReservationSheet, type ReservationTarget } from '../reservas/AddReservationSheet'
+import { segurosDeLaRuta, unirSeguros } from '../../../lib/seguros'
 import { HojaPrecio } from '../reservas/HojaPrecio'
 import { esReservaExtra } from '../../../lib/reservasExtra'
 import { ojoStyle } from '../reservas/HojaAbajo'
@@ -321,8 +322,11 @@ export function PantallaPresupuesto() {
         const reserva = transportBookings[hoja.dayId]
         return reserva ? <HojaPrecio titulo={reserva.operator} inicial={precioGuardado(reserva)} onGuardar={(precio) => setTransportBooking(hoja.dayId, { ...reserva, precio })} onClose={cerrarHoja} /> : null
       }
-      case 'seguro':
-        return insuranceBooking ? <HojaPrecio titulo="Seguro de viaje" inicial={precioGuardado(insuranceBooking)} onGuardar={(precio) => setInsuranceBooking({ ...insuranceBooking, precio })} onClose={cerrarHoja} /> : null
+      case 'seguro': {
+        const lista = segurosDeLaRuta(insuranceBooking)
+        const i = hoja.indice ?? 0
+        return lista[i] ? <HojaPrecio titulo="Seguro de viaje" inicial={precioGuardado(lista[i])} onGuardar={(precio) => setInsuranceBooking(unirSeguros(lista.map((s, n) => (n === i ? { ...s, precio } : s))))} onClose={cerrarHoja} /> : null
+      }
       case 'coche': {
         // (V106c) Varios coches: «indice» dice cuál (0 o sin poner = el primero).
         const indice = hoja.indice ?? 0

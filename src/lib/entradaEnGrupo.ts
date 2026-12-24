@@ -37,14 +37,14 @@ export interface TextosDeLaEntradaEnGrupo {
   rotuloDeBloque: string | null
   /** El texto de la fila cerrada; undefined = el de siempre (viajando solo). */
   rotuloDeFila: string | undefined
-  /** «3 de 4» (solo un QR por persona). */
-  chapita: string | null
-  /** «4 personas» (solo un QR para todos). */
+  /** (V120e) «3 de 4» (solo un QR por persona): va detrás de «Entradas ·». */
   detalle: string | null
-  /** «EN ESTA EXCURSIÓN» / «EN ESTE FREE TOUR» / «EN ESTA ENTRADA» (solo mía y de un QR para todos). */
-  tituloDeCaras: string | null
-  /** ¿La fila cerrada lleva el ✓ dorado? Con documento o, en el free tour, con la reserva apuntada. */
+  /** (V120e) Las caras de quien va en la fila cerrada (un papel para todos). */
+  conCaras: boolean
+  /** ¿La fila cerrada dice lo del grupo (o lleva documento)? Si no, «Datos de la entrada». */
   filaConCheck: boolean
+  /** (V120e) El ✓ dorado: un papel con QR puesto, o todas las entradas subidas. */
+  check: boolean
 }
 
 /** Todos los textos de una tarjeta de entrada, excursión o free tour. `hayGrupo` = en el viaje hay 2 personas o más; sin grupo no cambia nada. */
@@ -66,7 +66,7 @@ export function textosDeLaEntradaEnGrupo(e: {
   const dueno = e.quienes.find((p) => p.esAdmin) ?? e.quienes[0]
   const pila = dueno ? nombreDePila(dueno.nombre) || 'otra persona' : 'otra persona'
   const rotuloDeBloque = e.hayGrupo && !voy ? `${rotuloDeTalon(e.tipo)} DE ${pila.toUpperCase()}` : null
-  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona && e.tipo === 'entrada' ? 'Tu entrada' : 'Tu reserva'
+  const rotuloDeFila = !enGrupo ? undefined : !voy ? `Reserva de ${pila}` : porPersona ? 'Entradas' : 'Tu reserva'
   return {
     voy,
     enGrupo,
@@ -74,10 +74,10 @@ export function textosDeLaEntradaEnGrupo(e: {
     unQr,
     rotuloDeBloque,
     rotuloDeFila,
-    chapita: porPersona ? `${e.conCodigo} de ${n}` : null,
-    detalle: unQr && voy ? `${n} personas` : null,
-    tituloDeCaras: unQr && voy ? (e.tipo === 'excursion' ? 'EN ESTA EXCURSIÓN' : e.tipo === 'free' ? 'EN ESTE FREE TOUR' : 'EN ESTA ENTRADA') : null,
-    filaConCheck: e.hayDocumento || (e.tipo === 'free' && enGrupo),
+    detalle: porPersona ? `${e.conCodigo} de ${n}` : null,
+    conCaras: unQr,
+    filaConCheck: e.hayDocumento || enGrupo,
+    check: porPersona ? e.conCodigo >= n : e.hayDocumento || (e.tipo === 'free' && enGrupo),
   }
 }
 

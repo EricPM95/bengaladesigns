@@ -11,7 +11,7 @@ import { alDia, ElDia, elDia } from '../../../lib/nombreDeDia'
 import { reservasParaMotor } from '../../../lib/engineReservas'
 import { excursionTargetDays } from '../../../lib/excursionOffer'
 import { useRouteStore } from '../../../store/useRouteStore'
-import { removeReservationWithUndo, withUndo } from '../../../store/useAddFlowStore'
+import { removeReservationWithUndo, useAddFlowStore, withUndo } from '../../../store/useAddFlowStore'
 import { fechaCorta, movimientoDeExcursion, type FilaDeCambio } from '../../../lib/excursionMove'
 import { tituloSimpleDelDia } from '../../../lib/tituloDelDia'
 import { useNoticesStore } from '../../../store/useNoticesStore'
@@ -68,7 +68,9 @@ import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
 import { useBilletesDeEntradas } from '../../../hooks/useBilleteEntrada'
 import { useBilletesDeExcursiones } from '../../../hooks/useBilleteExcursion'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
-import { ImagenDelCodigo } from './TarjetaBillete'
+import { HojaValeParaTodos, LasEntradas, type EntradaSubida } from './LasEntradas'
+import { yaNoEstan } from '../../../lib/entradasDelGrupo'
+import { repartirLasSubidas } from '../../../lib/entradasPorPersona'
 import { CruzDeHoja } from '../../ui/CruzDeHoja'
 import { BOTON_ORO } from '../../ui/botonesOro'
 import { TiradorDeHoja } from '../../ui/TiradorDeHoja'
@@ -318,6 +320,11 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const lectura = target.lectura ?? null
   const [personas, setPersonas] = useState<string>(() => String(lectura?.personas ?? billeteDeAntes?.personas ?? ''))
   const [codigoDeEntrada, setCodigoDeEntrada] = useState<CodigoDelBillete | null>(() => (lectura?.codigo as CodigoDelBillete | null) ?? billeteDeAntes?.codigo ?? null)
+  // (V120e) «Las entradas»: los QR que se acaban de subir en esta hoja; con varios, uno por persona; con uno y varios marcados, se pregunta UNA vez al guardar.
+  const [subidas, setSubidas] = useState<EntradaSubida[]>([])
+  const [preguntaQr, setPreguntaQr] = useState<'inicio' | 'mover' | 'solo' | null>(null)
+  const respuestaQr = useRef<'todos' | 'mia' | null>(null)
+  const [quitadoEx, setQuitadoEx] = useState(false)
   // (El localizador del billete es PRIVADO: va aparte del de la reserva, que viaja con la ruta compartida.)
   const [masAbierta, setMasAbierta] = useState(Boolean(target.masDatos))
   const masRef = useRef<HTMLDivElement>(null)
@@ -718,16 +725,58 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   /** Guardar: la hora que elige el viajero se queda, siempre (Tanda 6v: la app nunca propone otra hora; el día usa la lista escrita de esa hora y, si no la hay, manda la reserva, sin preguntar). Antes, la hoja que explica qué día se mueve; si no se puede mover, la reserva se guarda en su día con un aviso (y en la campana). */
   // (V49) La excursión guardada en otro día MUEVE el día de excursión a ese día (aviso E1 con los días que cambian).
   const movExc = isExcursion && resolvedDay && !esInvitado ? movimientoDeExcursion(route, resolvedDay.id, (otro) => isDayPinned(route, reservations.filter((item) => item.id !== existing?.id && item.refId !== target.refId), otro)) : null
+  // (V120e) «Las entradas» [+ Foto o archivo], gratis: el bloque de la entrada, el free tour y la excursión.
+  const codigoEnLaHoja = isExcursion ? (subidas[0]?.codigo ?? (quitadoEx ? null : ((lecturaEx?.codigo as CodigoDelBillete | null | undefined) ?? billeteExAntes?.codigo ?? null))) : codigoDeEntrada
+  const lasEntradas = (
+    <LasEntradas
+      codigo={codigoEnLaHoja && entradaConCodigo({ personas: null, localizador: null, dueno: null, actualizado: '', codigo: codigoEnLaHoja }) ? codigoEnLaHoja : null}
+      cuantas={subidas.length}
+      onSubidas={(s) => {
+        respuestaQr.current = null
+        setSubidas(s)
+        setQuitadoEx(false)
+        setBilleteTocado(true)
+        setCodigoDeEntrada(s[0]?.codigo ?? null)
+      }}
+      onQuitar={() => {
+        setSubidas([])
+        setQuitadoEx(true)
+        setBilleteTocado(true)
+        setCodigoDeEntrada(null)
+      }}
+    />
+  )
   const nombreDeLaExcursion = (target.excursion?.title ?? target.name).replace(/^Excursión (a la|a los|a las|al|a)\s+/i, 'excursión a ').replace(/^(?!excursión)/i, 'excursión: ')
   // (V69) `stage`: 'inicio' (el botón de guardar), 'mover' ([Cambiar los días]) o 'solo' ([Solo mover la entrada/la excursión]). `forzada`: «Guardarla igualmente» de «Revisa las horas»: se guarda sin meterla en el día.
   const save = (stage: 'inicio' | 'mover' | 'solo' = 'inicio', forzada: RevisionDeHoras | null = null) => {
     if (!resolvedDay || !listo) return
+    if (subidas.length === 1 && subidas[0].codigo.texto && paraQuienVisible && marcados.length > 1 && !respuestaQr.current) {
+      setPreguntaQr(stage)
+      return
+    }
     // Tanda 10N §8: la entrada de quien está en el viaje de otra persona es SUYA: va a su lista, no toca la ruta del dueño ni sus reservas.
     if (esInvitado) {
       const propia = draftReservation()
       if (!propia) return
+      const previa = useMisReservas.getState().lista.find((r) => r.kind === propia.kind && r.refId === propia.refId) ?? null
+      // (V120e) Si ya estaba en la de otro a otra hora (mismo sitio y día), sale de aquella: se dice, con [Deshacer].
+      const antes = propia.kind === 'entrada' && grupo.yoId ? grupo.deOtros.find((x) => yaNoEstan(x, [...grupo.deOtros, { reserva: propia, compradorId: grupo.yoId! }]).includes(grupo.yoId!)) : undefined
       useMisReservas.getState().anadir(propia)
       guardarBilleteDeEntrada()
+      if (antes) {
+        const yo = nombreDe(personasDelViaje.find((p) => p.id === grupo.yoId)).trim().split(/\s+/)[0]?.toUpperCase() ?? ''
+        useAddFlowStore.setState({
+          toast: {
+            message: `${yo} ya no está en la de las ${antes.reserva.time}`,
+            previous: useRouteStore.getState().route,
+            id: Date.now(),
+            alDeshacer: () => {
+              useMisReservas.getState().quitar(propia.id)
+              if (previa) useMisReservas.getState().anadir(previa)
+            },
+          },
+        })
+      }
       onClose()
       return
     }
@@ -830,29 +879,56 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   }
 
   /** (10S7 §3) Guarda el billete de la entrada (personas, localizador y código) en el móvil de esta persona. Sin nada que guardar, se quita el que hubiera. */
+  /** (V120e) Los QR recién subidos, ya repartidos: el de todos (`comun`) o el de cada uno; `mio` es el que va a mi billete. */
+  const repartoDeSubidas = () => {
+    if (subidas.length === 0) return null
+    const van = paraQuienVisible && marcados.length > 0 ? marcados : quienReservaId ? [quienReservaId] : []
+    if (subidas.length === 1) return respuestaQr.current === 'todos' && van.length > 1 ? { comun: subidas[0].codigo, porPersona: {} as Record<string, EntradaSubida>, mio: subidas[0].codigo } : { comun: null, porPersona: {} as Record<string, EntradaSubida>, mio: subidas[0].codigo }
+    const personas = van.map((id) => ({ id, nombre: nombreDe(personasDelViaje.find((p) => p.id === id)) || null }))
+    const porPersona = repartirLasSubidas(subidas, personas, quienReservaId)
+    return { comun: null, porPersona, mio: (quienReservaId ? porPersona[quienReservaId]?.codigo : undefined) ?? subidas[0].codigo }
+  }
+  /** (V120e) Pone en los documentos del viaje el QR de todos o el de cada uno de los demás (el mío lo pone lo de siempre). */
+  const ponerLasSubidas = (tipo: 'entrada' | 'excursion', tripId: string | null, refId: string, yoId: string | null, localizador: string | null) => {
+    const r = repartoDeSubidas()
+    if (!r || !yoId || !paraQuienVisible || marcados.length < 2) return false
+    const docs = useDocumentosDeEntrada.getState()
+    const base = { tipo, refId, subidoPor: yoId, para: marcados, nombre: null, localizador, personas: null }
+    if (r.comun) {
+      for (const d of docs.docs.filter((x) => x.tipo === tipo && x.refId === refId && x.clave !== 'comun')) docs.quitar(tripId, d)
+      docs.poner(tripId, { ...base, clave: 'comun', codigo: r.comun })
+      return true
+    }
+    if (docs.docs.some((x) => x.tipo === tipo && x.refId === refId && x.clave === 'comun')) docs.quitar(tripId, { tipo, refId, clave: 'comun' })
+    for (const [id, s] of Object.entries(r.porPersona)) if (id !== yoId) docs.poner(tripId, { ...base, clave: id, codigo: s.codigo })
+    return false
+  }
   const guardarBilleteDeEntrada = () => {
     if (isExcursion) {
       // (V114d) Personas y nº de reserva de la excursión: en su billete privado (el código ya subido se conserva).
       const n = Number.parseInt(personasEx, 10)
       const p = Number.isFinite(n) && n > 0 ? n : null
       const l = localizadorEx.trim() ? localizadorEx.trim().toUpperCase() : null
-      const codigoLeido = (lecturaEx?.codigo as CodigoDelBillete | null | undefined) ?? null
-      const codigo = codigoLeido ?? billeteExAntes?.codigo ?? null
-      if ((p || l || codigo || billeteExAntes) && (codigoLeido || p !== (billeteExAntes?.personas ?? null) || l !== (billeteExAntes?.localizador ?? null))) {
+      const codigoLeido = repartoDeSubidas()?.mio ?? (lecturaEx?.codigo as CodigoDelBillete | null | undefined) ?? null
+      const codigo = codigoLeido ?? (quitadoEx ? null : (billeteExAntes?.codigo ?? null))
+      if ((p || l || codigo || billeteExAntes) && (codigoLeido || quitadoEx || p !== (billeteExAntes?.personas ?? null) || l !== (billeteExAntes?.localizador ?? null))) {
         useBilleteStore.getState().ponerExcursion(billetesEx.tripId, target.refId, { personas: p, localizador: l, codigo, dueno: billeteExAntes?.dueno ?? billetesEx.yoId })
       }
       // (V65) Excursión de más de una persona: mi documento recién leído lo ven también las demás.
-      if (codigoLeido && billetesEx.yoId && paraQuienVisible && marcados.length > 1) useDocumentosDeEntrada.getState().poner(billetesEx.tripId, { tipo: 'excursion', refId: target.refId, clave: billetesEx.yoId, subidoPor: billetesEx.yoId, para: marcados, nombre: null, localizador: l, personas: p, codigo: codigoLeido })
+      const enComunEx = ponerLasSubidas('excursion', billetesEx.tripId, target.refId, billetesEx.yoId, l)
+      if (!enComunEx && codigoLeido && billetesEx.yoId && paraQuienVisible && marcados.length > 1) useDocumentosDeEntrada.getState().poner(billetesEx.tripId, { tipo: 'excursion', refId: target.refId, clave: billetesEx.yoId, subidoPor: billetesEx.yoId, para: marcados, nombre: null, localizador: l, personas: p, codigo: codigoLeido })
       return
     }
     if (target.kind !== 'entrada') return
     const n = Number.parseInt(personas, 10)
-    const datosBillete = { personas: Number.isFinite(n) && n > 0 ? n : null, localizador: localizadorDeEntrada.trim() || null, codigo: codigoDeEntrada }
+    const datosBillete = { personas: Number.isFinite(n) && n > 0 ? n : null, localizador: localizadorDeEntrada.trim() || null, codigo: repartoDeSubidas()?.mio ?? codigoDeEntrada }
     // (V65) Quién la ve: si «¿Para quién es?» cambió, los documentos ya subidos de esta entrada pasan a verla las personas nuevas (y dejan de verla las que se quitaron).
     if (paraQuienVisible && marcados.length > 0) useDocumentosDeEntrada.getState().cambiarPara(billetes.tripId, 'entrada', target.refId, marcados)
     if (datosBillete.personas || datosBillete.localizador || datosBillete.codigo) {
       if (!billeteTocado && billeteDeAntes) return
       useBilleteStore.getState().ponerEntrada(billetes.tripId, target.refId, { ...datosBillete, dueno: billeteDeAntes?.dueno ?? billetes.yoId })
+      // (V120e) Varios QR o uno para todos: cada uno en su sitio.
+      if (ponerLasSubidas('entrada', billetes.tripId, target.refId, billetes.yoId, datosBillete.localizador)) return
       // (V65) Entrada de más de una persona: mi documento lo ven también las demás (el de cada una, con su nombre, lo sube cada una o se reparte desde «Las entradas de cada uno»).
       if (paraQuienVisible && marcados.length > 1 && billetes.yoId && datosBillete.codigo) useDocumentosDeEntrada.getState().poner(billetes.tripId, { tipo: 'entrada', refId: target.refId, clave: billetes.yoId, subidoPor: billetes.yoId, para: marcados, nombre: null, localizador: datosBillete.localizador, personas: datosBillete.personas, codigo: datosBillete.codigo })
     } else if (billeteDeAntes) useBilleteStore.getState().quitarEntrada(billetes.tripId, target.refId)
@@ -1066,13 +1142,14 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     <CasillaDeDatos rotulo="Qué incluye" valor={incluyeEscrito} onChange={setIncluyeEscrito} ejemplo="Guía, entradas y transporte" max={300} dato="incluye" grande ancha />
                     {campoPunto}
                   </MasDatosDeHoja>
+                  <div className="mt-4">{lasEntradas}</div>
                   {!sinPrecio && <div className="mt-5"><TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja></div>}
                 </div>
               )}
 
               {/* (10S7 §3, E1) [Añadir tu entrada]: desde el PDF, una foto o una captura la app lee el día, la hora, las personas y el localizador y guarda el código. Todo se puede cambiar a mano. */}
               {!isExcursion && !igual && (!enDosPasos || pasoGrupo === 1) && (
-                <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos ? 'abierto' : 'cerrado'}>
+                <div ref={masRef} className="mt-5 flex flex-col gap-3" data-entrada-billete-hoja data-mas-datos={masAbierta || billeteTocado || billeteDeAntes || soloDatos ? 'abierto' : 'cerrado'}>
                   {/* (V113q) «Más datos · opcional», plegable (cerrado si está vacío; sin candados: escribir es gratis). */}
                   <button type="button" onClick={() => setMasAbierta((a) => !a)} aria-expanded={masAbierta} data-mas-datos-boton className="zona-toque flex w-full items-center justify-between rounded-[18px] border-none px-4 py-3 text-left" style={{ background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
                     <span style={{ font: "700 15.5px 'Geist'", color: '#1C2230' }}>Más datos</span>
@@ -1081,7 +1158,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     </span>
                   </button>
                   {/* (10S9b §1) En «Datos de la entrada» (solo con pase, desde «o escribe los datos a mano») el localizador sale siempre, vacío y con su ejemplo en gris. */}
-                  {(masAbierta || billeteTocado || billeteDeAntes || codigoDeEntrada || soloDatos) && (
+                  {(masAbierta || billeteTocado || billeteDeAntes || soloDatos) && (
                     <div className="flex flex-col gap-2.5" data-entrada-billete-datos>
                       <div className="flex gap-2">
                         <label className="flex h-[54px] min-w-0 flex-1 flex-col justify-center gap-px rounded-[15px] campo-marmol px-3.5" style={{ borderColor: 'rgba(28,34,48,.12)' }}>
@@ -1089,22 +1166,13 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                           <input value={localizadorDeEntrada} onChange={(e) => { setBilleteTocado(true); setLocalizadorDeEntrada(e.target.value) }} maxLength={30} placeholder="ABC123" autoComplete="off" autoCapitalize="characters" data-entrada-dato="localizador" className="w-full min-w-0 bg-transparent text-[15px] font-medium uppercase outline-none placeholder:font-normal placeholder:normal-case placeholder:text-text/40" />
                         </label>
                       </div>
-                      {codigoDeEntrada && entradaConCodigo({ personas: null, localizador: null, dueno: null, actualizado: '', codigo: codigoDeEntrada }) && (
-                        <div className="flex items-center gap-3.5" data-entrada-codigo-leido>
-                          <span className="rounded-xl bg-white p-1.5" style={{ border: '1px solid rgba(28,34,48,.14)' }}>
-                            <ImagenDelCodigo codigo={codigoDeEntrada} tam={56} />
-                          </span>
-                          <span className="min-w-0 flex-1 text-[13px] font-semibold text-text/70">Tu código está guardado en tu móvil.</span>
-                          <button type="button" onClick={() => { setBilleteTocado(true); setCodigoDeEntrada(null) }} data-entrada-quitar-codigo className="zona-toque text-[13px] font-medium underline" style={{ color: 'oklch(0.52 0.19 25)' }}>
-                            Quitar
-                          </button>
-                        </div>
-                      )}
                       {campoPunto}
                     </div>
                   )}
                 </div>
               )}
+
+              {!isExcursion && igual?.modo !== 'comprar' && (!enDosPasos || pasoGrupo === 1) && <div className="mt-4">{lasEntradas}</div>}
 
               {/* (Tanda 10N10 §6-7; `Piezas/Entrada Nueva` 01-03) El orden de todas las hojas: la hora (arriba), ¿para quién son las entradas?, ¿cuánto ha costado en total?, ¿quién la ha pagado? (en cuadrados) y la línea de a dónde va el dinero. Sin gente en el viaje, solo el precio. */}
               {/* (V45 §4) Paso 2 en grupo: «Casi lista», con el día y la hora arriba y «¿A qué cuenta lo sumamos?» ([Mi cuenta] / [Cuenta conjunta] o [Cuenta del grupo]); «¿Quién la ha pagado?» solo con la cuenta común. */}
@@ -1229,6 +1297,24 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   </>
                 )
               })()}
+              {preguntaQr && (
+                <HojaValeParaTodos
+                  personas={marcados.length}
+                  onClose={() => setPreguntaQr(null)}
+                  onSi={() => {
+                    respuestaQr.current = 'todos'
+                    const s = preguntaQr
+                    setPreguntaQr(null)
+                    save(s)
+                  }}
+                  onNo={() => {
+                    respuestaQr.current = 'mia'
+                    const s = preguntaQr
+                    setPreguntaQr(null)
+                    save(s)
+                  }}
+                />
+              )}
               {igual?.modo === 'comprar' && compraAbierta && preguntaCompra && (
                 <div data-pregunta-compra className="mt-3 rounded-[18px] bg-[#F3E6C6]/70 p-3.5 text-center">
                   <p className="text-[14.5px] font-semibold leading-snug text-text">¿Has comprado la entrada {conDe(sitioDeLaEntrada(target))}?</p>

@@ -36,6 +36,10 @@ export interface GeneralBooking {
   seguro?: string | null
   /** (V120d) Quién puso este coche: lo ve aunque no vaya. Sin dato, quien administra. */
   puestoPor?: string | null
+  /** (V120e, el seguro) «Urgencias 24 h»: al tocarlo, llama. El nº de póliza va en `codigo`. */
+  urgencias?: string | null
+  /** (V120e) Los demás seguros del viaje (cada grupo cubierto, el suyo). Solo en `insuranceBooking`. */
+  otros?: GeneralBooking[]
 }
 
 export type EsimStatus = 'have' | 'booked'

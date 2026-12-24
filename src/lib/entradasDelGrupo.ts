@@ -37,6 +37,30 @@ export function cubreElSitio(r: Reservation, sitio: { name: string; isFreeTour?:
   return r.kind === 'entrada' && (sitio.isFreeTour ? r.refId === 'Free Tour' : r.refId === sitio.name || r.placeNames.includes(sitio.name))
 }
 
+// ── (V120e) Quien va a otra hora ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+const mismaVisita = (a: Reservation, b: Reservation): boolean =>
+  a.kind === 'entrada' && b.kind === 'entrada' && (a.refId === b.refId || a.placeNames.some((p) => b.placeNames.includes(p))) && (a.dateIso ? a.dateIso === b.dateIso : a.dayNumber === b.dayNumber)
+
+/** Quienes estaban marcados en esta entrada pero tienen LA SUYA (la compraron ellos) del mismo sitio el mismo día a otra hora: ya no están en esta. */
+export function yaNoEstan(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[]): string[] {
+  return quienesLaTienen(x).filter((id) => id !== x.compradorId && todas.some((y) => y.compradorId === id && y.reserva.id !== x.reserva.id && quienesLaTienen(y).includes(id) && mismaVisita(x.reserva, y.reserva) && y.reserva.time !== x.reserva.time))
+}
+
+/** Quienes van al mismo sitio el mismo día a OTRA hora que esta entrada, agrupados por hora. */
+export function aOtraHora(x: EntradaDeAlguien, todas: readonly EntradaDeAlguien[]): { hora: string; ids: string[] }[] {
+  const aqui = new Set(quienesLaTienen(x).filter((id) => !yaNoEstan(x, todas).includes(id)))
+  const porHora = new Map<string, Set<string>>()
+  for (const y of todas) {
+    if (y.reserva.id === x.reserva.id || !mismaVisita(x.reserva, y.reserva) || y.reserva.time === x.reserva.time) continue
+    const fuera = yaNoEstan(y, todas)
+    for (const id of quienesLaTienen(y)) {
+      if (aqui.has(id) || fuera.includes(id)) continue
+      porHora.set(y.reserva.time, (porHora.get(y.reserva.time) ?? new Set()).add(id))
+    }
+  }
+  return [...porHora].sort(([a], [b]) => a.localeCompare(b)).map(([hora, ids]) => ({ hora, ids: [...ids] }))
+}
+
 /** «Eric», «Eric y Ana», «Eric, Ana y Laura». */
 export function frase(nombres: readonly string[]): string {
   const limpios = nombres.filter(Boolean)

@@ -1,3 +1,4 @@
+import { useLoUtilDeCadaUno } from '../../hooks/useLoUtilDeCadaUno'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Route } from '../../lib/types'
@@ -75,7 +76,8 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
   const accommodationZone = useRouteStore((state) => state.route?.accommodationZone ?? null)
   const accommodationSelections = useRouteStore((state) => state.accommodationSelections)
   const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
-  const insuranceBooking = useRouteStore((state) => state.insuranceBooking)
+  // (V120e §4) El ✓ del seguro va POR PERSONA: me cubre uno o tengo el mío. La eSIM de quien va invitado, igual: la suya.
+  const lo = useLoUtilDeCadaUno()
   const esimSelections = useRouteStore((state) => state.esimSelections)
   const simulada = useRouteStore((state) => state.dev_simulated_today_iso)
   /** Después del viaje ya no queda nada por reservar: ni la tarjeta oscura (se esconde sola) ni la clara salen. */
@@ -150,8 +152,8 @@ export function ReservasPanel({ route, onCambioDeVuelo }: ReservasPanelProps) {
     ...(entradas.length > 0 ? [{ bloque: 'entradas' as const, nombre: `Entradas ${entradas.filter((item) => item.reservation).length}/${entradas.length}`, hecho: entradas.every((item) => item.reservation || item.marca === 'tengo'), cuenta: { hechas: entradas.filter((item) => item.reservation).length, total: entradas.length } }] : []),
     ...(hayExcursiones ? excursionesDeRuta.map((x) => ({ id: `excursion-${x.excursion.id}`, bloque: 'excursiones' as const, nombre: nombreCortoDeExcursion(x.excursion), hecho: x.hecha })) : []),
     // (V22) Al final, el seguro (siempre) y la eSIM (solo de los países donde hace falta según el origen y el destino): cuentan como algo que hay que tener listo, y bajan a su tarjeta de «Útil para el viaje».
-    { id: 'util-seguro', bloque: 'util' as const, nombre: 'Seguro de viaje', hecho: Boolean(insuranceBooking), tarjeta: 'seguro' },
-    ...paisesDelViaje.flatMap((cc, indice) => (esimNecesaria(paisDeSalida(route.answers), cc) === 'si' ? [{ id: `util-${idDeTarjetaEsim(indice, cc)}`, bloque: 'util' as const, nombre: paisesDelViaje.length > 1 ? `eSIM ${countryDisplayName(cc)}` : 'eSIM', hecho: Boolean(esimSelections[cc]), tarjeta: idDeTarjetaEsim(indice, cc) }] : [])),
+    { id: 'util-seguro', bloque: 'util' as const, nombre: 'Seguro de viaje', hecho: lo.cubierto, tarjeta: 'seguro' },
+    ...paisesDelViaje.flatMap((cc, indice) => (esimNecesaria(paisDeSalida(route.answers), cc) === 'si' ? [{ id: `util-${idDeTarjetaEsim(indice, cc)}`, bloque: 'util' as const, nombre: paisesDelViaje.length > 1 ? `eSIM ${countryDisplayName(cc)}` : 'eSIM', hecho: lo.porMiCuenta ? Boolean(lo.util(`esim-${cc}`)?.tengo) : Boolean(esimSelections[cc]), tarjeta: idDeTarjetaEsim(indice, cc) }] : [])),
   ]
 
   // (V120b §1 y §2) TODOS ven la misma RESERVAS. Suben y cambian el administrador y quien tiene «Editar»; con «Recomendar» lo común (vuelo, hotel, coche) solo se mira.

@@ -5,6 +5,9 @@ import { Icono } from '../../ui/Icono'
 import { BotonCodigoDeEntrada } from './EntradaConBillete'
 import type { Stop } from '../../../lib/types'
 import { useFotoDeLaEntrada } from './ReservaPlegable'
+import { CarasPequenas } from './ReservaEnGrupo'
+import type { Persona } from '../../../store/useViajeCompartido'
+import { contraer, elSitio } from '../../../lib/articulos'
 import { BOTON_CLARO } from '../../ui/botonesOro'
 import { TARJETA_BLANCA } from './PiezasDesignReservas'
 
@@ -92,7 +95,10 @@ export function TarjetaPorReservar({
   onPorFuera,
   yaLaTengo = false,
   onSubir,
+  entran,
 }: {
+  /** (V120e) Quienes ya tienen esta entrada, por hora: «(E)(A)(L) Ya entran a las 09:00». */
+  entran?: { hora: string; gente: Persona[] }[]
   /** (V113g) La línea discreta de abajo «Solo la veré por fuera»; sin ella (museos que solo se ven por dentro), no sale. */
   onPorFuera?: () => void
   /** (V113g) «Ya las tienes»: sin día ni hora todavía. En vez de [Reservar entrada], [Añadir entrada] (gratis: pone el día y la hora) y [Subir entrada] (el documento, con candado sin pase). */
@@ -163,17 +169,25 @@ export function TarjetaPorReservar({
         )}
       </div>
       </div>
-      {onPorFuera && <LineaSoloPorFuera onClick={onPorFuera} />}
+      {entran?.map((g) => (
+        <div key={g.hora} data-ya-entran={g.hora} className="flex items-center justify-center gap-2 pt-2" style={{ borderTop: '1px dashed rgba(28,34,48,.16)' }}>
+          <CarasPequenas gente={g.gente} tam={22} />
+          <span style={{ font: "600 12.5px 'Geist'", color: '#1C2230' }}>
+            {g.gente.length > 1 ? 'Ya entran' : 'Ya entra'} a las {g.hora}
+          </span>
+        </div>
+      ))}
+      {onPorFuera && <LineaSoloPorFuera nombre={name} onClick={onPorFuera} />}
     </div>
   )
 }
 
 /** (V113g, A1) La línea discreta bajo cada entrada por reservar: «Solo la veré por fuera» con un ojo, a todo el ancho; mueve la entrada a «Solo por fuera». */
-export function LineaSoloPorFuera({ onClick }: { onClick: () => void }) {
+export function LineaSoloPorFuera({ onClick, nombre }: { onClick: () => void; nombre: string }) {
   return (
-    <button type="button" onClick={onClick} data-solo-por-fuera className="zona-toque flex h-9 w-full items-center justify-center gap-2 border-0 bg-transparent" style={{ borderTop: '1px dashed rgba(28,34,48,.16)', font: "500 12.5px/1 'Geist'", color: 'rgba(28,34,48,.62)' }}>
-      <Icono nombre="ojo" size={16} />
-      Solo la veré por fuera
+    <button type="button" onClick={onClick} data-solo-por-fuera className="zona-toque -mb-1.5 flex min-h-[28px] w-full items-center justify-center gap-1.5 border-0 bg-transparent px-1" style={{ borderTop: '1px dashed rgba(28,34,48,.16)', font: "500 11.5px/1.2 'Geist'", color: 'rgba(28,34,48,.62)' }}>
+      <Icono nombre="ojo" size={14} />
+      {contraer(`Veré ${elSitio(nombre)} por fuera`)}
     </button>
   )
 }

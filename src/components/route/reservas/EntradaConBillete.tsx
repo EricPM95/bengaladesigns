@@ -17,6 +17,7 @@ import type { Reservation } from '../../../lib/bookings'
 import { BloqueDelCodigo, DatosDeLaEntrada, accesoDeLaEntrada, type DocumentoDelBloque } from './DatosDeLaEntrada'
 import { Etiqueta } from '../../ui/Etiqueta'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
+import { CarasPequenas } from './ReservaEnGrupo'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
 import { CodigoGrande, CuerpoEnGrupo, useTextosEnGrupo } from './EntradaEnGrupo'
@@ -215,7 +216,7 @@ export function TarjetaEntradaDesign({
       icono={freeTour ? 'free' : 'reservas'}
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon(freeTour ? 'free' : 'entrada'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="entrada" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Nº de reserva ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon(freeTour ? 'free' : 'entrada'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="entrada" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? null : chapitaDeEntradas(uso.lista, uso.esParaVarios)} sinCheck={textos.enGrupo && !textos.check} caras={textos.conCaras ? <CarasPequenas gente={gente} tam={24} /> : null} detalle={textos.enGrupo ? textos.detalle : localizador ? `Nº de reserva ${localizador}` : null} /> : 'Datos de la entrada', tituloAbierto: 'DATOS DE LA ENTRADA', accion: !soloVer && (conCodigo || localizador) && onLapizDatos ? <LapizDeReserva onClick={onLapizDatos} etiqueta="Cambiar los datos de la entrada" datos="entrada-datos" /> : undefined }}
       iconos={(abrir) =>
         !soloVer && onLapizArriba ? (
           <>

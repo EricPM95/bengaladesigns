@@ -4,7 +4,7 @@ import { useAnadirReservaStore } from '../../../store/useAnadirReservaStore'
 import { useReservasFocusStore } from '../../../store/useReservasFocusStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { Hoja, BotonHoja, DosBotonesHoja } from '../../ui/Hoja'
-import { BOTON_CLARO, DORADO } from '../../ui/botonesOro'
+import { DORADO } from '../../ui/botonesOro'
 import { Icono } from '../../ui/Icono'
 import type { NombreIcono } from '../../../lib/iconos'
 import { buildDestinationSegments } from '../../../lib/destinationSegments'
@@ -45,7 +45,7 @@ export function BotonAnadirUnaReserva() {
       onClick={abrirMenu}
       data-anadir-una-reserva
       className="flex h-[54px] w-full items-center justify-center gap-1.5 rounded-[18px] text-[15.5px] font-bold"
-      style={BOTON_CLARO}
+      style={{ background: 'var(--azul-noche-degradado)', color: '#F3D88F', border: 'none' }}
     >
       <Icono nombre="anadir" size={16} />
       Añadir otra reserva

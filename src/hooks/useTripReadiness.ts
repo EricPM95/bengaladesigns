@@ -1,3 +1,4 @@
+import { useLoUtilDeCadaUno } from './useLoUtilDeCadaUno'
 import { useRouteStore } from '../store/useRouteStore'
 import { buildReadinessItems, computeReadinessPercent, type ReadinessResolvedState } from '../lib/readiness'
 import { buildEntradasBloque, buildExcursionRow, hasEnoughDaysForExcursions, type EntryRow } from '../lib/bookings'
@@ -13,7 +14,7 @@ export function useTripReadiness() {
   const route = useRouteStore((state) => state.route)
   const accommodationSelections = useRouteStore((state) => state.accommodationSelections)
   const transportBookings = useRouteStore((state) => state.transportBookings)
-  const insuranceBooking = useRouteStore((state) => state.insuranceBooking)
+  const lo = useLoUtilDeCadaUno()
   const n26Added = useRouteStore((state) => state.n26Added)
   const rentalVehicleBooking = useRouteStore((state) => state.rentalVehicleBooking)
   const esimSelections = useRouteStore((state) => state.esimSelections)
@@ -46,7 +47,7 @@ export function useTripReadiness() {
   const resolved: ReadinessResolvedState = {
     transportBookedDayIds: transportDone,
     accommodationSegmentIds: accommodationDone,
-    insuranceBooked: Boolean(insuranceBooking),
+    insuranceBooked: lo.cubierto,
     n26Added,
     rentalVehicleBooked: Boolean(rentalVehicleBooking),
     esimResolvedCountries: new Set(Object.keys(esimSelections)),

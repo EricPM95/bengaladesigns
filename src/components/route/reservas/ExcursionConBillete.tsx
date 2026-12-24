@@ -1,5 +1,6 @@
 import { LineaFueraDeRuta } from './FueraDeRutaFila'
 import { TextoDeFilaConDocumento } from './FilasDeDatos'
+import { CarasPequenas } from './ReservaEnGrupo'
 import { useRef, useState, type ReactNode } from 'react'
 import { leerExcursion, type DatosExcursionLeida } from '../../../lib/billeteLeer'
 import { excursionConCodigo, type BilleteDeExcursion } from '../../../store/useBilleteStore'
@@ -176,7 +177,7 @@ export function TarjetaExcursionDesign({
       icono="excursion"
       nombre={nombre}
       linea={cuando}
-      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon('excursion'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="excursion" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? textos.chapita : chapitaDeEntradas(uso.lista, uso.esParaVarios)} detalle={textos.enGrupo ? textos.detalle : localizador ? `Nº de reserva ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN' }}
+      billete={{ iso: reserva?.dateIso ?? null, dayNumber: reserva?.dayNumber ?? null, rotulo: rotuloDeTalon('excursion'), hora, textoAbajo: textos.filaConCheck ? <TextoDeFilaConDocumento tipo="excursion" rotulo={textos.rotuloDeFila} chapita={textos.enGrupo ? null : chapitaDeEntradas(uso.lista, uso.esParaVarios)} sinCheck={textos.enGrupo && !textos.check} caras={textos.conCaras ? <CarasPequenas gente={gente} tam={24} /> : null} detalle={textos.enGrupo ? textos.detalle : localizador ? `Nº de reserva ${localizador}` : null} /> : 'Datos de la excursión', tituloAbierto: 'DATOS DE LA EXCURSIÓN' }}
       iconos={(abrir) =>
         onLapizArriba ? (
           <>
