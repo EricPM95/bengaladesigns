@@ -146,6 +146,8 @@ const preparar = async () => {
   }
   await ev("window.__miPerfil.getState().poner({ nombre: 'ALICE' }); true")
   // Tres viajes: uno terminado (Lanzarote, del 8 al 13 de noviembre de 2026), uno en curso y uno que empieza en 7 días.
+  // (V120a) Sin fecha simulada: los viajes de la prueba se ponen respecto al día de hoy de verdad.
+  await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setDevSimulatedTodayIso(null); return true })")
   await ev(`Promise.all([__imp('/src/store/useRouteStore.ts'), __imp('/src/store/useSyncStore.ts'), __imp('/src/components/sync/TripSync.tsx')]).then(([r, s, t]) => {
     const base = t.buildTripPayload()
     const hoy = new Date()
@@ -201,8 +203,8 @@ const medirChapas = (raiz) => `(() => {
     debe(o.length >= 3 && ['t-curso', 't-prox', 't-hecho'].every((id) => o.some((t) => t.id === id)) && o.every((t) => t.recuerdos && t.recuerdos.w === 38 && t.camara && !t.flecha), 'tarjeta', `las 3 tarjetas llevan el botón de recuerdos de 38 px (donde estaba la flecha) y la cámara, sin flecha (${o.map((t) => t.id)})`)
     const lz = o.find((t) => t.id === 't-hecho')
     const prox = o.find((t) => t.id === 't-prox')
-    debe(/^6 días · \d+ paradas?$/.test(lz?.chips ?? '') && !/noche|foto/.test(lz?.chips ?? ''), 'días', `Lanzarote, del 8 al 13: «${lz?.chips}» (6 días, una sola línea; sin noches ni fotos)`)
-    debe(prox?.etiqueta === 'En 7 días', 'tarjeta', `la etiqueta del que empieza en 7 días: «${prox?.etiqueta}»`)
+    debe(/^6 días( · )?\d+ paradas?$/.test(lz?.chips ?? '') && !/noche|foto/.test(lz?.chips ?? ''), 'días', `Lanzarote, del 8 al 13: «${lz?.chips}» (6 días, una sola línea; sin noches ni fotos)`)
+    debe(prox?.etiqueta === 'Faltan 7 días', 'tarjeta', `la etiqueta del que empieza en 7 días: «${prox?.etiqueta}»`)
     // (V97f) El crédito ya no va sobre la foto: línea pequeña DEBAJO de la foto, dentro de la tarjeta, sin tapar las fechas.
     debe(prox?.credito && prox.credito.t >= prox.fechas.b - 1 && prox.credito.b <= prox.tarjeta.b + 1 && prox.credito.h <= 24, 'tarjeta', `el crédito de la foto va debajo de la foto, pequeño, sin tapar las fechas (${JSON.stringify(prox?.credito)} frente a fechas ${JSON.stringify(prox?.fechas)})`)
     await app.captura?.(`${CAPTURAS}/perfil_tarjetas.jpg`)

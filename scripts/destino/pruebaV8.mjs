@@ -30,7 +30,7 @@ console.log('1. El código')
   debe(!/Icono nombre="abajo"/.test(cuerpo), 'título', 'fuera la flecha de desplegable del título')
   debe(/Te faltan \$\{miles\(exp\.falta\)\} EXP para el nivel/.test(leer('src/components/logros/pantallas/perfil/NivelYBarra.tsx')), 'barra', '«Te faltan N EXP para el nivel N»')
   debe(/width: 34, height: 34/.test(lapiz) && /M4 20l1-4L16\.5 4\.5/.test(lapiz) && !/>\s*\{editando \? 'Hecho' : 'Editar'\}\s*</.test(lapiz), 'lápiz', 'el lápiz redondo de 34 px (no el texto «Editar»)')
-  debe(!/'Hecho' : TEXTO_DE_ETIQUETA/.test(tarjeta) && /\{!hecho && \(/.test(tarjeta), 'tarjeta', 'sin la etiqueta «Hecho»')
+  debe(/EtiquetaDelMomento/.test(tarjeta), 'tarjeta', '(V120a) la etiqueta, la misma de la página del viaje')
   debe(!/Abrir este viaje\s*$/m.test(tarjeta.replace(/aria-label[^\n]*/g, '')) && /data-recuerdos-del-viaje/.test(tarjeta), 'tarjeta', '(V12) el botón redondo de recuerdos sustituye a la flecha')
   const vitrinaCodigo = sinComentarios(leer('src/components/logros/pantallas/perfil/VitrinaDelPerfil.tsx'))
   debe(!/data-mas-de-vitrina(?!-cabecera)/.test(vitrinaCodigo) && /Elige los logros que quieres presumir/.test(vitrinaCodigo) && /data-hueco-de-vitrina/.test(vitrinaCodigo), 'vitrina', '(V83) vitrina vacía: tres huecos iguales, sin [+] del medio y con «Elige los logros que quieres presumir»')
@@ -62,6 +62,8 @@ const preparar = async () => {
   }
   await ev("window.__miPerfil.getState().poner({ nombre: 'ALICE' }); true")
   // Tres viajes: uno en curso, uno próximo y uno ya hecho (copias del viaje de pruebas con otras fechas).
+  // (V120a) Sin fecha simulada: los viajes de la prueba se ponen respecto al día de hoy de verdad.
+  await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setDevSimulatedTodayIso(null); return true })")
   await ev(`Promise.all([__imp('/src/store/useRouteStore.ts'), __imp('/src/store/useSyncStore.ts'), __imp('/src/components/sync/TripSync.tsx')]).then(([r, s, t]) => {
     const base = t.buildTripPayload()
     const hoy = new Date()
@@ -124,7 +126,7 @@ const foto = async (app, nombre) => {
     debe(/^Ver todos \(\d+\)$/.test(o.ver ?? ''), 'viajes', `«${o.ver}» a la derecha`)
     debe(o.tarjetas.length >= 3 && o.tarjetas.every((t) => t.flecha && t.flecha.w === 38 && !t.boton === false && t.camara), 'viajes', `cada tarjeta lleva el botón de recuerdos de 38 y la cámara (${o.tarjetas.length} tarjetas)`)
     const hecho = o.tarjetas.find((t) => t.id === 't-hecho')
-    debe(hecho && hecho.etiqueta === null && !/Hecho|Abrir este viaje/.test(hecho.texto), 'viajes', `el viaje hecho: sin etiqueta «Hecho» ni botón (${hecho?.texto})`)
+    debe(hecho && /Viaje hecho/.test(hecho.etiqueta ?? '') && !/Abrir este viaje/.test(hecho.texto), 'viajes', `(V120a) el viaje hecho: «✓ Viaje hecho», sin botón (${hecho?.texto})`)
     debe(o.tarjetas.filter((t) => t.id === 't-curso' || t.id === 't-prox').every((t) => t.etiqueta), 'viajes', 'el en curso y el próximo conservan su etiqueta')
     debe(o.tarjetas.every((t) => /\d+ paradas?/.test(t.texto)), 'viajes', `«N paradas» debajo de cada foto (${o.tarjetas[0]?.texto})`)
     debe(o.huecos.length === 3 && o.huecos.filter((h) => h === 'pieza').length === 3, 'vitrina', `con logros: 3 piezas (${o.huecos.join(',')})`)

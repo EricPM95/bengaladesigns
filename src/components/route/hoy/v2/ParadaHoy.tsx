@@ -35,7 +35,6 @@ import { useHistoriaDeParada, type HistoriaDeParada } from './useHistoriaDeParad
 import { emblemaDeParada, etiquetaDePedazos, nombreDePedazos, piezaDeParada, tambienSumaEn, usePedazosDeParada } from './usePedazosDeParada'
 import { HojaLlegadaOculta } from '../JuegoCerca'
 import { anotarQueSalio, yaSalio } from '../AvisosDeCerca'
-import { anotarDetectada } from '../../../../lib/mapaDelViaje'
 import { sugerenciasDelCompanero } from '../../../../lib/sugerenciasCompanero'
 import type { SitioCerca } from '../useCercaDeAqui'
 import { fotoDeParada } from '../../../logros/visto/VistoFlujo'
@@ -448,10 +447,6 @@ export function TarjetaParada(p: PropsParada) {
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const radioAqui = useRadioDeParada(tripId, siguiente.name)
   const aqui = forzada === siguiente.id || estaAqui(ubicacion, siguiente, radioAqui)
-  // (V115b §4) Detectada aquí (ubicación o [Ya he llegado]): cuenta como hecha en «Tu viaje en el mapa».
-  useEffect(() => {
-    if (aqui) anotarDetectada(route.id, day.dayNumber, siguiente.name)
-  }, [aqui, siguiente.id]) // eslint-disable-line react-hooks/exhaustive-deps
   // (V93a) HOY necesita saber si ya está en la parada: lo que se pone «ahora» (un descanso, una parada) entra detrás.
   const { onAqui } = p
   useEffect(() => onAqui?.(aqui ? siguiente.id : null), [aqui, siguiente.id]) // eslint-disable-line react-hooks/exhaustive-deps

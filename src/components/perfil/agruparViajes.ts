@@ -14,7 +14,11 @@ export function agruparViajes(viajes: ResumenViaje[], hoyIso: string = todayIso(
   const grupos: Record<GrupoDeViajes['clave'], ResumenViaje[]> = { en_curso: [], proximo: [], hecho: [] }
   for (const v of viajes) {
     const fase = getTodayTripStatus(v.route, hoyIso)?.phase
-    grupos[fase === 'during' ? 'en_curso' : v.fase].push(v)
+    grupos[fase === 'during' ? 'en_curso' : fase === 'after' ? 'hecho' : 'proximo'].push(v)
   }
+  // (V120a §3, Eric) El que está en marcha; después los que aún no han empezado, del más cercano al más lejano; al final los hechos, del más reciente al más antiguo.
+  // La lista ya llega ordenada por `ordenarViajes`; aquí se reordena por si la fecha simulada cambia a alguno de grupo.
+  grupos.proximo.sort((a, b) => (a.inicioIso ?? '9999-12-31').localeCompare(b.inicioIso ?? '9999-12-31'))
+  grupos.hecho.sort((a, b) => (b.inicioIso ?? '').localeCompare(a.inicioIso ?? ''))
   return (['en_curso', 'proximo', 'hecho'] as const).filter((c) => grupos[c].length > 0).map((c) => ({ clave: c, titulo: TITULOS[c], viajes: grupos[c] }))
 }

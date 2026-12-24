@@ -95,6 +95,8 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
   const { app, ev, esperar } = await preparar('/?cuentas=off&logros=on&logrosDemo=1&version=pago&apertura=0')
   try {
     // Varios viajes (uno en curso, uno próximo, uno ya hecho), con el motor de siempre: copias del viaje de pruebas con otras fechas.
+    // (V120a) Sin fecha simulada: los viajes de la prueba se ponen respecto al día de hoy de verdad.
+    await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.getState().setDevSimulatedTodayIso(null); return true })")
     await ev(`Promise.all([__imp('/src/store/useRouteStore.ts'), __imp('/src/store/useSyncStore.ts'), __imp('/src/components/sync/TripSync.tsx')]).then(([r, s, t]) => {
       const base = t.buildTripPayload()
       const hoy = new Date()
@@ -139,7 +141,7 @@ const T = (ev, sel) => ev(`(() => { const e = document.querySelector(${JSON.stri
     debe(o.mas.w === 72 && o.mas.h === 72 && Math.abs(o.mas.cx - 195) <= 1 && o.mas.bajo >= 0 && o.mas.bajo <= 20, '[+]', `el [+] mide 72 (V31), va en medio y justo encima del menú (V93c) (${JSON.stringify(o.mas)})`)
     debe(o.fila.desborda && o.fila.overflow === 'auto', 'viajes', '«Mis viajes» se desliza de lado')
     debe(o.tarjetas.length === 4 && o.tarjetas.every((t) => t.ancho === 210), 'viajes', `4 tarjetas de 210 de ancho (10N8: con varios viajes, el 60 %) (las 3 de la prueba y el viaje abierto; salen ${o.tarjetas.length})`)
-    debe(o.tarjetas[0]?.etiqueta === 'En curso' && /^(En \d+ días|Mañana|Hoy|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && o.tarjetas[2]?.etiqueta == null, 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)
+    debe(/^HOY\s*· Día/.test(o.tarjetas[0]?.etiqueta ?? '') && /^(Faltan \d+ días|En 2 días|Mañana|Próximo)$/.test(o.tarjetas[1]?.etiqueta ?? '') && /Viaje hecho/.test(o.tarjetas[2]?.etiqueta ?? ''), 'viajes', `(V8: el ya hecho sin etiqueta) el en curso primero, luego el próximo y luego el ya hecho (${o.tarjetas.map((t) => t.etiqueta).join(', ')})`)
     debe(o.tarjetas[0]?.x === 20 && o.tarjetas[1]?.x < 390 && o.tarjetas[1]?.x > 210, 'viajes', 'la siguiente tarjeta asoma por la derecha')
     debe(o.tarjetas.every((t) => /^(\d+ – \d+ \w+ \d{4}|[^·]+)$/.test(t.fechas) && /paradas?/.test(t.boton ?? '') && t.camara === undefined), 'viajes', `cada tarjeta: fechas y días («${o.tarjetas[0]?.fechas}»), la fila de abajo con las paradas (V8) y (V113l) sin camarita fuera de Editar`)
     debe(o.ver === 'Ver todos (4)', 'viajes', `«${o.ver}»`)

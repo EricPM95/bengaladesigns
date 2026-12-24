@@ -1,33 +1,20 @@
-/** (V115b §4) «TU VIAJE EN EL MAPA»: solo lo HECHO y solo de los días ya acabados. Cuentas puras (más la marca local de «HOY me detectó aquí»). */
+/**
+ * (V115b §4; V120a) «TU VIAJE EN EL MAPA»: cada día ya acabado, con TODAS las paradas de la ruta que la persona tenía ese día al acabarlo (con o sin ubicación, con o sin fotos). Sin preguntas.
+ *  · SIN PASE: todas las de la ruta de ese día (las eliminadas ya no están en ella).
+ *  · CON PASE: igual, menos las que acabaron en «Pendientes» (`saltada`) sin marcar; las mandadas a otro día ya no están en ese día. Las marcadas «He terminado» o «Visto» salen siempre.
+ * Un día se acaba a las 00:00 del día siguiente (el último, con la regla del final del viaje); con pase, además, al marcar «He terminado» en su última parada (si luego se añade otra, se vuelve a abrir).
+ * La foto de la ruta de cada día acabado se guarda en la propia ruta (`route.mapaDias`, `cerrarDiasDelMapa`), para que lo que se cambie después (la hoja de la mañana) no borre nada del mapa.
+ * Cuentas puras. SOLO para el mapa y los recuerdos: las recompensas siguen pidiendo estar allí de verdad.
+ */
 import { dayColor, dayColorIndex } from './dayColors'
 import { hasRealCoordinates } from './distanceMock'
 import { kmAPie } from './kmAPie'
+import { getPoolPhoto } from './placePhoto'
 import { numberedStopsOf } from './stopKind'
 import { todayIso } from './dateRange'
 import { yaLlegoACasa } from './finDelViaje'
-import type { DayPlan, Route } from './types'
+import type { DayPlan, DiaDelMapaGuardado, Route, Stop } from './types'
 import type { FotoViaje } from './fotosViaje'
-
-const CLAVE = (viaje: string) => `trazo:paradas-detectadas:${viaje}`
-const claveDeParada = (dia: number, nombre: string) => `${dia}|${nombre}`
-
-/** HOY ha visto con la ubicación (o [Ya he llegado]) que estás en esta parada: cuenta como hecha. Se guarda en el móvil. */
-export function anotarDetectada(viaje: string, dia: number, nombre: string): void {
-  try {
-    const van = detectadas(viaje)
-    if (van.has(claveDeParada(dia, nombre))) return
-    window.localStorage.setItem(CLAVE(viaje), JSON.stringify([...van, claveDeParada(dia, nombre)]))
-  } catch {
-    /* sin almacenamiento */
-  }
-}
-export function detectadas(viaje: string): Set<string> {
-  try {
-    return new Set(JSON.parse(window.localStorage.getItem(CLAVE(viaje)) ?? '[]') as string[])
-  } catch {
-    return new Set()
-  }
-}
 
 export interface ParadaDelMapa {
   id: string
@@ -38,7 +25,7 @@ export interface ParadaDelMapa {
   dayId: string
   /** La primera foto del viajero en esa parada (miniatura), o null. */
   foto: string | null
-  /** La foto de la app de ese sitio (se enseña más apagada si no hay del viajero). */
+  /** La foto de la app de ese sitio (si no hay del viajero; en color normal). */
   fotoDelSitio: string | null
   fotos: FotoViaje[]
 }
@@ -61,29 +48,80 @@ export function fechaDelDia(route: Route, dia: number): string | null {
   return new Date(Date.parse(`${inicio}T12:00:00Z`) + (dia - 1) * 86_400_000).toISOString().slice(0, 10)
 }
 
-export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: boolean, hoy: string = todayIso(), vistas: Set<string> = detectadas(route.id)): DiaDelMapa[] {
+/** ¿Se da hoy por acabado antes de medianoche? La última parada del día está marcada y, desde que se cerró, no se ha añadido ninguna sin marcar. */
+export function cerradoAntesDeMedianoche(plan: DayPlan, guardado: DiaDelMapaGuardado | undefined): boolean {
+  const van = numberedStopsOf(plan).filter((s) => !s.saltada)
+  if (!van.length || !van[van.length - 1].checkedInAt) return false
+  return !guardado || guardado.definitivo || van.every((s) => Boolean(s.checkedInAt) || guardado.ids.includes(s.id))
+}
+
+/** Lo que se guarda de una parada: lo justo para pintarla y contar los km y las horas. */
+const resumida = (s: Stop): Stop =>
+  ({ id: s.id, name: s.name, coordinates: s.coordinates, durationMinutes: s.durationMinutes, photoUrl: s.photoUrl, checkedInAt: s.checkedInAt ?? null, saltada: Boolean(s.saltada), trayectoCoche: s.trayectoCoche }) as Stop
+
+/**
+ * Apunta en la ruta los días que ya están acabados (`route.mapaDias`). `antes` es la ruta de justo antes del último cambio: si el día se acabó y lo primero que pasa después es un cambio
+ * (la hoja de la mañana lo manda a otro día o a Pendientes), la foto se saca de como estaba. Devuelve la misma ruta si no hay nada que apuntar.
+ */
+export function cerrarDiasDelMapa(route: Route, antes: Route | null, hoy: string = todayIso()): Route {
+  if (!route.answers?.dateRange?.start || route.ligero) return route
+  const previa = antes && antes.id === route.id && !antes.ligero ? antes : null
+  const llegado = yaLlegoACasa(route, hoy)
+  const guardados: Record<string, DiaDelMapaGuardado> = { ...(route.mapaDias ?? {}) }
+  let cambia = false
+  for (const plan of route.days) {
+    const fecha = fechaDelDia(route, plan.dayNumber)
+    if (!fecha) continue
+    let g: DiaDelMapaGuardado | undefined = guardados[plan.id]
+    // Con otras fechas, lo apuntado ya no vale.
+    if (g && g.fecha !== fecha) {
+      delete guardados[plan.id]
+      g = undefined
+      cambia = true
+    }
+    if (fecha < hoy || llegado) {
+      if (g?.definitivo) continue
+      const deAntes = previa?.mapaDias?.[plan.id]
+      if (deAntes?.definitivo && deAntes.fecha === fecha) guardados[plan.id] = deAntes
+      else {
+        const paradas = numberedStopsOf(previa?.days.find((d) => d.id === plan.id) ?? plan).map(resumida)
+        guardados[plan.id] = { fecha, definitivo: true, ids: paradas.map((s) => s.id), paradas }
+      }
+      cambia = true
+    } else if (g?.definitivo) {
+      // La fecha ha vuelto atrás (modo de pruebas): el día vuelve a estar abierto.
+      delete guardados[plan.id]
+      cambia = true
+    } else if (fecha === hoy && !g && cerradoAntesDeMedianoche(plan, undefined)) {
+      guardados[plan.id] = { fecha, definitivo: false, ids: numberedStopsOf(plan).map((s) => s.id) }
+      cambia = true
+    }
+  }
+  return cambia ? { ...route, mapaDias: guardados } : route
+}
+
+export function diasDelMapa(route: Route, fotos: readonly FotoViaje[], conPase: boolean, hoy: string = todayIso()): DiaDelMapa[] {
+  const llegado = yaLlegoACasa(route, hoy) // (V117b §2) con el viaje terminado, también el último día
   return route.days
     .filter((d) => !d.isReturnLeg || numberedStopsOf(d).length > 0)
     .map((plan, i) => {
       const fecha = fechaDelDia(route, plan.dayNumber)
-      const acabado = Boolean(fecha && fecha < hoy) || yaLlegoACasa(route, hoy) // (V117b §2) con el viaje terminado, también el último día
-      const paradas = !acabado
-        ? []
-        : numberedStopsOf(plan)
-            .filter((s) => hasRealCoordinates(s.coordinates))
-            .map((s, orden) => {
-              const suyas = fotos.filter((f) => f.dayNumber === plan.dayNumber && f.stopName === s.name).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-              // Sin pase solo cuentan las fotos.
-              const hecha = suyas.length > 0 || (conPase && (Boolean(s.checkedInAt) || vistas.has(claveDeParada(plan.dayNumber, s.name))))
-              const cuando = s.checkedInAt ?? suyas[0]?.createdAt ?? null
-              return { hecha, orden, cuando, parada: { id: s.id, nombre: s.name, lat: s.coordinates.lat, lng: s.coordinates.lng, dia: plan.dayNumber, dayId: plan.id, foto: suyas[0] ? suyas[0].urlMin || suyas[0].url : null, fotoDelSitio: s.photoUrl ?? null, fotos: suyas } }
-            })
-            .filter((x) => x.hecha)
-            // En el orden en que se hicieron; sin hora, en el de la ruta.
-            .sort((a, b) => (a.cuando && b.cuando ? a.cuando.localeCompare(b.cuando) : a.orden - b.orden))
-            .map((x) => x.parada)
+      const guardado = route.mapaDias?.[plan.id]
+      const valido = guardado && guardado.fecha === fecha ? guardado : undefined
+      const pasado = Boolean(fecha && fecha < hoy) || llegado
+      const acabado = pasado || (conPase && fecha === hoy && cerradoAntesDeMedianoche(plan, valido))
+      const deLaRuta = numberedStopsOf(plan)
+      const delDia = pasado && valido?.definitivo && valido.paradas ? valido.paradas : deLaRuta
+      // Un «Visto» o «He terminado» puesto después de cerrar el día también cuenta.
+      const hecha = (s: Stop) => Boolean(s.checkedInAt) || deLaRuta.some((x) => x.id === s.id && x.checkedInAt)
+      const lista = !acabado ? [] : delDia.filter((s) => hasRealCoordinates(s.coordinates) && (!conPase || !s.saltada || hecha(s)))
+      const paradas = lista.map((s) => {
+        const suyas = fotos.filter((f) => f.dayNumber === plan.dayNumber && f.stopName === s.name).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+        return { id: s.id, nombre: s.name, lat: s.coordinates.lat, lng: s.coordinates.lng, dia: plan.dayNumber, dayId: plan.id, foto: suyas[0] ? suyas[0].urlMin || suyas[0].url : null, fotoDelSitio: s.photoUrl || getPoolPhoto(route.destination, s.name), fotos: suyas }
+      })
       const f = fecha ? new Date(`${fecha}T12:00:00Z`) : null
-      return { dia: plan.dayNumber, dayId: plan.id, etiqueta: f ? `${SEMANA[f.getUTCDay()]} ${f.getUTCDate()}` : `Día ${plan.dayNumber}`, color: dayColor(dayColorIndex(plan, i)), acabado, paradas, plan }
+      // El plan del mapa (km y horas): exactamente las paradas que salen.
+      return { dia: plan.dayNumber, dayId: plan.id, etiqueta: f ? `${SEMANA[f.getUTCDay()]} ${f.getUTCDate()}` : `Día ${plan.dayNumber}`, color: dayColor(dayColorIndex(plan, i)), acabado, paradas, plan: { ...plan, stops: lista.map((s) => ({ ...s, saltada: false })) } }
     })
 }
 

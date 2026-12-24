@@ -23,7 +23,7 @@ if (toca('viajes')) {
   debe(/height: 150/.test(t) && /width: 38, height: 38/.test(t) && /400 34px\/1 'Instrument Serif'/.test(t), 'medidas', 'portada 150, cámara 38, destino 34 px serif')
   debe(/data-recuerdos-del-viaje/.test(t) && /AlbumDelViaje/.test(t), 'boton', '(V113l) el álbum del viaje (antes, el botón redondo de recuerdos de 38 px) en vez de la flecha')
   debe(/ChipDeViaje/.test(t) && /Instrument Serif/.test(t), 'chips', '(V113l) «5 días · 49 paradas» con la forma de Design (número grande + unidad pequeña)')
-  debe(/En \$\{n\} días/.test(t), 'chips', '«En N días» en la etiqueta')
+  debe(/Faltan \$\{faltan\} días/.test(fs.readFileSync('src/lib/momentoDelViaje.ts', 'utf8')), 'chips', '«Faltan N días» en la etiqueta')
 }
 
 /* A. Mis viajes */
@@ -55,10 +55,10 @@ if (toca('viajes')) {
       debe(c.portadaAlto === 150 && c.camAncho === 38 && c.nombreSize === '34px', 'medidas', `medidas de Design: portada 150, cámara 38, destino 34 (${c.portadaAlto}/${c.camAncho}/${c.nombreSize})`)
       if (c.etiq === 'hecho') {
         debe(c.chips.length === 2 && /^\d+ días?$/.test(c.chips[0]) && /paradas?$/.test(c.chips[1]), 'chips', `(V12) viaje ya hecho: «N días · N paradas» en una línea (${JSON.stringify(c.chips)})`)
-        debe(!c.etiqueta, 'boton', `(V8) viaje ya hecho: sin etiqueta «Hecho» (${c.etiqueta})`)
+        debe(/Viaje hecho/.test(c.etiqueta ?? ''), 'boton', `(V120a) viaje ya hecho: «✓ Viaje hecho» (${c.etiqueta})`)
       } else {
         debe(c.chips.length === 2 && /^\d+ días?$/.test(c.chips[0]) && /paradas?$/.test(c.chips[1]), "chips", "(V12) chips «N días · N paradas» (sin noches) " + JSON.stringify(c.chips))
-        debe(/^(En \d+ días|Mañana|Hoy|Próximo|En curso)$/.test(c.etiqueta ?? ''), 'chips', `la etiqueta de arriba (${c.etiqueta})`)
+        debe(/^(Faltan \d+ días|En 2 días|Mañana|Próximo|HOY\s*· Día \d+ de \d+)$/.test(c.etiqueta ?? ''), 'chips', `la etiqueta de arriba (${c.etiqueta})`)
       }
       debe(/paradas?/.test(c.botonTxt ?? ''), 'boton', `(V8) la fila de abajo (toda ella abre el viaje) dice las paradas (${c.botonTxt})`)
       debe(!/ · \d+ días?$/.test(c.fechas ?? ''), 'chips', `las fechas de la portada van solas, sin «· N días» (${c.fechas})`)
@@ -76,6 +76,8 @@ if (toca('viajes')) {
     await a.evaluar(`${modulo('/src/store/usePerfilUi.ts')}.then((m) => { m.usePerfilUi.getState().abrir(); return true })`)
     await cuando(a, "Boolean(document.querySelector('[data-fila-de-viajes]'))", 60)
     await esp(900)
+    // (V120a) Sin fecha simulada: los viajes de la prueba se ponen respecto al día de hoy de verdad.
+    await a.evaluar(`${modulo('/src/store/useRouteStore.ts')}.then((m) => { m.useRouteStore.getState().setDevSimulatedTodayIso(null); return true })`)
     await a.evaluar(`Promise.all([${modulo('/src/store/useSyncStore.ts')}, ${modulo('/src/components/sync/TripSync.tsx')}]).then(([s, t]) => {
       const base = t.buildTripPayload()
       const hoy = new Date()
@@ -90,10 +92,10 @@ if (toca('viajes')) {
     console.log('   varios viajes:', JSON.stringify(varios))
     debe(varios && varios.modo === '72%' && varios.tarjetas.length >= 2 && Math.abs(varios.tarjetas[0].w / (varios.fila - 40) - 0.72) < 0.03, 'ancho', `con varios, cada tarjeta al 72 % (${JSON.stringify(varios?.tarjetas.map((x) => x.w))} de ${varios?.fila})`)
     const por = (e) => varios?.tarjetas.find((x) => x.etiq === e)
-    debe(por('en_curso')?.etiqueta === 'En curso', 'chips', `el viaje en curso: «${por('en_curso')?.etiqueta}»`)
-    debe(por('proximo')?.etiqueta === 'En 12 días', 'chips', `el próximo, dentro de 12 días: «${por('proximo')?.etiqueta}» (cuenta atrás hasta el primer día)`)
+    debe(/^HOY\s*· Día/.test(por('en_curso')?.etiqueta ?? ''), 'chips', `el viaje en curso: «${por('en_curso')?.etiqueta}»`)
+    debe(por('proximo')?.etiqueta === 'Faltan 12 días', 'chips', `el próximo, dentro de 12 días: «${por('proximo')?.etiqueta}» (cuenta atrás hasta el primer día)`)
     debe(por('proximo')?.chips.length === 2 && /^4 días$/.test(por('proximo').chips[0]) && /paradas?$/.test(por('proximo').chips[1]), 'chips', `el próximo: «4 días · N paradas» (${JSON.stringify(por('proximo')?.chips)})`)
-    debe(!por('hecho')?.etiqueta && por('hecho')?.chips.some((x) => /parada/.test(x)), 'chips', `el ya hecho: sin «Hecho» y con sus paradas (${JSON.stringify(por('hecho')?.chips)})`)
+    debe(/Viaje hecho/.test(por('hecho')?.etiqueta ?? '') && por('hecho')?.chips.some((x) => /parada/.test(x)), 'chips', `el ya hecho: «Viaje hecho» y con sus paradas (${JSON.stringify(por('hecho')?.chips)})`)
     await a.captura(foto('mis_viajes_varios'))
   } catch (e) {
     debe(false, 'error', String(e && e.stack ? e.stack : e).slice(0, 400))

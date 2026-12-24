@@ -899,3 +899,9 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - La hoja de añadir el billete o la entrada de OTRA persona: solo los dos botones, sin textos pequeños.
 - Llegada y vuelta: sin «En este vuelo»; [Buscar vuelos] siempre debajo (en avión) y después el aviso del pase.
 - **Ningún título ni campo dice «opcional»** (lo que no lleva * lo es). Todas las preguntas de una hoja, con el mismo tamaño (`ESTILO_PREGUNTA`).
+
+## V120a (Eric, 24-dic): el mapa con la ruta de verdad y «Mis viajes»
+- **«Tu viaje en el mapa» (cambia la V115b §4):** cada día acabado se completa solo, con TODAS las paradas de la ruta de ese día, con o sin ubicación y fotos, en el orden de la ruta. Sin pase, todas; con pase, menos las que acabaron en Pendientes (las marcadas «He terminado»/«Visto» salen siempre). Sin foto del viajero, la del sitio en color normal. Un día se acaba a las 00:00 (el último, regla del final del viaje); con pase, antes, al marcar la última parada (si se añade otra, se reabre). La foto de cada día se guarda en `route.mapaDias` (`cerrarDiasDelMapa`, `lib/iniciarCierreDeDias.ts`). SOLO para mapa y recuerdos: las recompensas siguen pidiendo estar allí.
+- **La etiqueta de un viaje es UNA** (`perfil/EtiquetaDelMomento.tsx` + `lib/momentoDelViaje.ts`), en su tarjeta y en su página: «Faltan N días» (3 o más), «En 2 días», «Mañana», «HOY · Día N de M», «✓ Viaje hecho».
+- **Tarjetas de Mis viajes:** foto redonda y copa siempre a la derecha, en la fila de las cifras (con 2 viajes o más las cifras van una debajo de otra). Orden: el que está en marcha, los que vienen (el más cercano primero) y los hechos (el más reciente primero).
+- **«Aquí irán…»:** antes, con «Podrás añadirlas a partir del …» y sin botón; desde el primer día sin fotos, con [Añadir fotos]; si ya hay mapa, «Aquí irán las fotos de tu viaje.». `pruebaV120a` lo vigila.

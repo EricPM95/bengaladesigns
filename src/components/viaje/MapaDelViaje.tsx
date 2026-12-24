@@ -11,6 +11,7 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { APP_LANGUAGE } from '../../lib/appLanguage'
 import { displayStopName } from '../../lib/format'
 import { urlParaMostrar } from '../../lib/fotosViaje'
+import { getPoolPhoto, prefetchPoolPhotos } from '../../lib/placePhoto'
 import { celdaDeFechas } from '../route/TarjetaDeDestino'
 import type { Route } from '../../lib/types'
 import { CruzDeHoja } from '../ui/CruzDeHoja'
@@ -23,7 +24,7 @@ const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined
 const DURACION_MS = 8000
 const CERCA_PX = 40
 
-/** El dibujo de un pin redondo: la foto del viajero; sin ella, la del sitio más apagada. */
+/** El dibujo de un pin redondo: la foto del viajero; sin ella, la del sitio (V120a: en color normal, todas igual de vivas). */
 function elementoDePin(p: ParadaDelMapa, color: string, numero: number | null, mas: number, cae: boolean, grande: boolean): HTMLElement {
   const el = document.createElement('button')
   el.type = 'button'
@@ -35,7 +36,7 @@ function elementoDePin(p: ParadaDelMapa, color: string, numero: number | null, m
   const url = p.foto ?? p.fotoDelSitio
   circulo.style.cssText = `display:block;width:100%;height:100%;border-radius:50%;border:3px solid ${color};box-shadow:0 4px 10px rgba(0,0,0,.3);background:#E8D8B8;${cae ? 'animation:pinCae .45s cubic-bezier(.3,1.4,.5,1) both;' : ''}`
   const foto = document.createElement('span')
-  foto.style.cssText = `display:block;width:100%;height:100%;border-radius:50%;background-size:cover;background-position:center;${p.foto ? '' : 'opacity:.55;filter:saturate(.6);'}`
+  foto.style.cssText = `display:block;width:100%;height:100%;border-radius:50%;background-size:cover;background-position:center;`
   if (url) foto.style.backgroundImage = `url("${url.replace(/"/g, '%22')}")`
   circulo.appendChild(foto)
   el.appendChild(circulo)
@@ -58,7 +59,16 @@ export function MapaDelViaje({ route, onCerrar, encima = false }: { route: Route
   const { fotos, cargando } = useFotosViaje(route.id)
   const conPase = usePagoActivo()
   const hoy = useRouteStore((s) => s.dev_simulated_today_iso)
-  const dias = useMemo(() => diasDelMapa(route, fotos, conPase, hoy ?? undefined), [route, fotos, conPase, hoy])
+  // (V120a) Las paradas que no traen su foto la piden por su nombre (a nuestro servidor, `/api/pool-photos`, una vez al abrir el mapa; no es Supabase).
+  const [fotosDelSitio, setFotosDelSitio] = useState(0)
+  const dias = useMemo(() => diasDelMapa(route, fotos, conPase, hoy ?? undefined), [route, fotos, conPase, hoy, fotosDelSitio]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const faltan = dias.flatMap((d) => d.paradas).filter((p) => !p.foto && !p.fotoDelSitio).map((p) => p.nombre)
+    if (faltan.length === 0) return
+    void prefetchPoolPhotos(route.destination, faltan)
+      .then(() => setFotosDelSitio(faltan.filter((n) => getPoolPhoto(route.destination, n)).length))
+      .catch(() => undefined)
+  }, [route.destination, dias])
   const conParadas = useMemo(() => dias.filter((d) => d.paradas.length > 0), [dias])
   const [elegido, setElegido] = useState<number | null>(null)
   const [abierta, setAbierta] = useState<string | null>(null)
@@ -196,7 +206,7 @@ export function MapaDelViaje({ route, onCerrar, encima = false }: { route: Route
       })
       marcas.current.push(new x.Marker({ element: el }).setLngLat([g.p.lng, g.p.lat]).addTo(m))
     }
-  }, [listo, elegido, abierta, zoom, puestas, enMarcha, conParadas]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [listo, elegido, abierta, zoom, puestas, enMarcha, conParadas, fotosDelSitio]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fechas = celdaDeFechas(route.answers.dateRange?.start ?? null, route.answers.dateRange?.end ?? null)
   const cifras = cifrasDelMapa(dias, elegido)
@@ -283,7 +293,7 @@ export function MapaDelViaje({ route, onCerrar, encima = false }: { route: Route
                   <button type="button" onClick={() => setAbierta(p.id)} className="flex w-full items-center gap-3 border-0 bg-transparent px-0 py-1.5 text-left">
                     <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-[12px] font-bold text-white" style={{ background: delDia.color }}>{i + 1}</span>
                     <span className="min-w-0 flex-1 text-[14.5px] font-semibold">{displayStopName(p.nombre)}</span>
-                    {(p.foto ?? p.fotoDelSitio) && <img src={(p.foto ?? p.fotoDelSitio) as string} alt="" loading="lazy" className="h-11 w-11 flex-none rounded-xl object-cover" style={p.foto ? undefined : { opacity: 0.55 }} />}
+                    {(p.foto ?? p.fotoDelSitio) && <img src={(p.foto ?? p.fotoDelSitio) as string} alt="" loading="lazy" className="h-11 w-11 flex-none rounded-xl object-cover" />}
                   </button>
                 </li>
               ))}

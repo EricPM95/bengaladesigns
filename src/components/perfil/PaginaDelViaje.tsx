@@ -6,7 +6,7 @@ import { urlParaMostrar, type FotoViaje } from '../../lib/fotosViaje'
 import { diasDelMapa, totalesDelMapa } from '../../lib/mapaDelViaje'
 import { usePagoActivo } from '../../lib/pago'
 import { tituloSinHorasSiYaNoEsVerdad } from '../../lib/tituloDelDia'
-import { getTodayTripStatus } from '../../lib/todayMode'
+import { momentoDelViajeDe, type MomentoDelViaje } from '../../lib/momentoDelViaje'
 import { useFotosViaje } from '../../lib/useFotosViaje'
 import { diaParaFotoSuelta, puedeAnadirFotos, type ResumenViaje } from '../../lib/viajesPerfil'
 import { todayIso } from '../../lib/dateRange'
@@ -14,8 +14,9 @@ import { useRouteStore } from '../../store/useRouteStore'
 import { usePerfilUi } from '../../store/usePerfilUi'
 import { useMomentosUI } from '../logros/momentos/useMomentosUI'
 import { useLogrosPantallas } from '../logros/pantallas/useLogrosPantallas'
+import { EtiquetaDelMomento } from './EtiquetaDelMomento'
 import { BotonFoto } from '../route/fotos/BotonFoto'
-import { BOTON_ORO } from '../ui/botonesOro'
+import { BOTON_CLARO, BOTON_ORO } from '../ui/botonesOro'
 import { Icono } from '../ui/Icono'
 import { ESTILO_TARJETA } from '../ui/marmol'
 import { BloqueMapa } from '../viaje/BloqueMapa'
@@ -26,22 +27,10 @@ import { BloqueMapa } from '../viaje/BloqueMapa'
  * álbum y el mapa); «Álbum» y «En el mapa», cada uno SOLO si tiene algo; y «Tus días» en dos columnas. Todo sale del viaje y de sus fotos: vale para cualquier destino y para «la hago yo».
  * Supabase: solo las fotos del viaje (UNA consulta al abrir la página y al cambiar fotos; una fila y una firma por foto).
  */
-export type MomentoDelViaje = 'antes' | 'durante' | 'despues'
-
-/** El momento del viaje (la regla de V117b: acaba a la hora de llegada de la vuelta, `getTodayTripStatus`) y la etiqueta de la cabecera. */
-function momentoDe(viaje: ResumenViaje, simulada: string | null | undefined): { momento: MomentoDelViaje; dia: number | null; faltan: number | null } {
-  const estado = getTodayTripStatus(viaje.route, simulada ?? undefined)
-  if (estado?.phase === 'after') return { momento: 'despues', dia: null, faltan: null }
-  if (estado?.phase === 'during') return { momento: 'durante', dia: estado.context.day.dayNumber, faltan: null }
-  const faltan = estado ? Math.round((Date.parse(`${estado.startIso}T12:00:00Z`) - Date.parse(`${simulada ?? todayIso()}T12:00:00Z`)) / 86_400_000) : null
-  return { momento: 'antes', dia: null, faltan }
-}
-
-const PASTILLA: CSSProperties = { background: 'rgba(255,253,248,.93)', color: '#1C2230' }
-
 export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenViaje; onVolver: () => void; onAlbum: () => void }): ReactNode {
   const simulada = useRouteStore((s) => s.dev_simulated_today_iso)
-  const { momento, dia, faltan } = momentoDe(viaje, simulada)
+  const estado = momentoDelViajeDe(viaje.route, simulada)
+  const { momento } = estado
   // La portada: la que eligió; si no, una foto suya; si no, la del destino (V15).
   const portada = usePortadaDeViaje(viaje.id, viaje.destino, true, viaje.route).url ?? ''
   const totalDias = diasDelViaje(viaje.route)
@@ -62,26 +51,7 @@ export function PaginaDelViaje({ viaje, onVolver, onAlbum }: { viaje: ResumenVia
           <Icono nombre="atras" size={18} />
         </button>
         <span className="absolute bottom-[46px] left-5 right-5 flex flex-col items-start gap-2">
-          <span data-etiqueta-del-momento className="flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[12px] font-bold" style={PASTILLA}>
-            {momento === 'antes' && (
-              <>
-                <Icono nombre="reloj" size={13} />
-                {faltan == null || faltan <= 0 ? 'Próximo' : faltan === 1 ? 'Falta 1 día' : `Faltan ${faltan} días`}
-              </>
-            )}
-            {momento === 'durante' && (
-              <>
-                <span style={{ color: '#B23A55' }}>HOY</span>
-                <span>· Día {dia} de {totalDias || dias.length}</span>
-              </>
-            )}
-            {momento === 'despues' && (
-              <>
-                <span aria-hidden="true" style={{ color: '#2B7F45' }}>✓</span>
-                Viaje hecho
-              </>
-            )}
-          </span>
+          <EtiquetaDelMomento momento={estado} />
           <span className="font-serif leading-none" style={{ fontSize: viaje.destino.length > 14 ? 38 : 54 }}>{viaje.destino}</span>
           <span data-fechas-y-dias style={{ font: "500 13px 'Geist Mono',monospace" }}>
             {[viaje.cuando, totalDias > 0 ? textoDeDias(totalDias) : ''].filter(Boolean).join(' · ')}
@@ -145,7 +115,7 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
   const juntos = hayFotos && hayMapa
   return (
     <>
-      {!hayFotos && momento !== 'despues' && <AquiIranLasFotos />}
+      {!hayFotos && momento !== 'despues' && <AquiIranLasFotos inicioIso={viaje.inicioIso} hoy={simulada ?? todayIso()} hayMapa={hayMapa} onAnadir={onAlbum} />}
       {(hayFotos || hayMapa) && (
         <div data-bloques-del-viaje className={juntos ? 'grid grid-cols-2 items-stretch gap-3' : 'grid grid-cols-1'}>
           {hayFotos && <BloqueAlbum viaje={viaje} fotos={fotos} medio={juntos} onAlbum={onAlbum} />}
@@ -160,8 +130,15 @@ function AlbumYMapa({ viaje, momento, onAlbum }: { viaje: ResumenViaje; momento:
   )
 }
 
-/** Antes, y durante sin fotos: lo que vendrá. Sin botón. */
-function AquiIranLasFotos(): ReactNode {
+/** «25 de diciembre». */
+const diaYMes = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
+
+/**
+ * (V120a §3; dibujos 1, 2A y 2D) Antes del viaje: lo que vendrá y desde cuándo, sin botón. Desde el primer día y sin fotos: con [Añadir fotos] (abre lo mismo que el «+» de la tarjeta: el álbum);
+ * si ya está el mapa, el texto habla solo de las fotos.
+ */
+function AquiIranLasFotos({ inicioIso, hoy, hayMapa, onAnadir }: { inicioIso: string | null; hoy: string; hayMapa: boolean; onAnadir: () => void }): ReactNode {
+  const yaSePuede = puedeAnadirFotos(inicioIso, hoy)
   return (
     <div data-aqui-iran-las-fotos className="flex items-center gap-4 rounded-[22px] px-4 py-4" style={{ ...ESTILO_TARJETA, boxShadow: 'none' }}>
       <svg aria-hidden="true" width="92" height="62" viewBox="0 0 92 62" fill="none" className="flex-none">
@@ -179,9 +156,21 @@ function AquiIranLasFotos(): ReactNode {
           <circle cx="33.5" cy="41" r="4" fill="#C39A45" opacity=".55" />
         </g>
       </svg>
-      <p className="m-0 text-[13.5px] font-medium leading-snug" style={{ color: '#6B6355' }}>
-        Aquí irán las fotos de tu viaje y tu ruta en el mapa.
-      </p>
+      <div className="flex min-w-0 flex-col items-start gap-2">
+        <p data-texto-de-lo-que-vendra className="m-0 text-[13.5px] font-medium leading-snug" style={{ color: '#6B6355' }}>
+          {hayMapa ? 'Aquí irán las fotos de tu viaje.' : 'Aquí irán las fotos de tu viaje y tu ruta en el mapa.'}
+        </p>
+        {!yaSePuede && inicioIso && (
+          <p data-desde-cuando className="m-0 text-[12px] font-bold leading-snug" style={{ color: '#9A7228' }}>
+            Podrás añadirlas a partir del {diaYMes(inicioIso)}
+          </p>
+        )}
+        {yaSePuede && (
+          <button type="button" data-anadir-fotos-de-la-pagina onClick={onAnadir} className="zona-toque flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-bold" style={BOTON_CLARO}>
+            <span aria-hidden="true">+</span> Añadir fotos
+          </button>
+        )}
+      </div>
     </div>
   )
 }

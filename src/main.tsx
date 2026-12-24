@@ -15,6 +15,7 @@ import { instalarTecladoDeHojas } from './lib/tecladoDeHojas.ts'
 import { instalarCapasSeguras } from './lib/capasSeguras.ts'
 import { iniciarPersonasSinJutrip } from './lib/personasSinJutrip.ts'
 import { iniciarUbicacionEnLaCuenta } from './lib/ubicacionEnLaCuenta.ts'
+import { iniciarCierreDeDias } from './lib/iniciarCierreDeDias.ts'
 
 // (Arreglo, 5-nov) Toda llamada a /api lleva la sesión del viajero: sin ella, el administrador no podía crear un viaje a un destino oculto (Lanzarote).
 instalarFetchConCuenta()
@@ -24,6 +25,7 @@ instalarTecladoDeHojas()
 instalarCapasSeguras()
 iniciarPersonasSinJutrip()
 iniciarUbicacionEnLaCuenta()
+iniciarCierreDeDias()
 
 // (V25) Si una parte de la app ya no existe porque se publicó una versión nueva con la app abierta, Vite avisa con este evento: NO se recarga sola (se perdería lo que se estuviera haciendo); sale «Hay una versión nueva · [Actualizar]».
 window.addEventListener('vite:preloadError', (evento) => {

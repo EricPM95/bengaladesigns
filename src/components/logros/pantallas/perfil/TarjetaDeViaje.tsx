@@ -9,6 +9,8 @@ import { todayIso } from '../../../../lib/dateRange'
 import { diasDelViaje, textoDeDias } from '../../../../lib/duracionViaje'
 import type { IconoDeLogros } from '../../../../lib/medallaDelViaje'
 import { Sello, type GradoDeSello } from '../../dibujos'
+import { momentoDelViajeDe } from '../../../../lib/momentoDelViaje'
+import { EtiquetaDelMomento } from '../../../perfil/EtiquetaDelMomento'
 
 /**
  * (TANDA V8, `Perfil Zona` de Design: sin la etiqueta «Hecho»; debajo de la foto, «11 paradas · 5 fotos» y una flecha redonda pequeña en vez de [Abrir este viaje]; TODA la tarjeta abre el viaje (como [Abrir este viaje] de antes: un viaje ya hecho, por dentro; los demás, en la app), menos la cámara.)
@@ -36,27 +38,11 @@ export const degradadoDeViaje = (destino: string): string => {
   return `linear-gradient(150deg,oklch(0.7 0.07 ${m}),oklch(0.46 0.06 ${(m + 25) % 360}))`
 }
 
-/** «En 12 días» (Design, `Piezas/Mis Viajes Tarjeta`): la cuenta atrás hasta el primer día; «Hoy» / «Mañana»; «Próximo» si el viaje no tiene fechas. */
-export function cuentaAtras(inicioIso: string | null, hoyIso: string = todayIso()): string {
-  if (!inicioIso) return 'Próximo'
-  const n = Math.round((Date.parse(`${inicioIso}T00:00:00Z`) - Date.parse(`${hoyIso}T00:00:00Z`)) / 86400000)
-  if (!Number.isFinite(n) || n < 0) return 'Próximo'
-  if (n === 0) return 'Hoy'
-  return n === 1 ? 'Mañana' : `En ${n} días`
-}
-
 /** (V12, `Perfil Viajes` de Design) Una sola línea debajo de la foto, igual para todos: «5 días · 49 paradas» (los días son los de las fechas del viaje; sin noches ni fotos). `hecho` y `fotos` se quedan por compatibilidad. */
 export function chipsDeViaje(v: Pick<ResumenViaje, 'dias' | 'paradas' | 'route'>, _hecho: boolean = false, _fotos: number = 0): string[] {
   const total = diasDelViaje(v.route) || v.dias
   return [...(total > 0 ? [textoDeDias(total)] : []), plural(v.paradas, 'parada', 'paradas')]
 }
-
-const ESTILO_ETIQUETA: Record<EtiquetaDeViaje, { background: string; color: string }> = {
-  en_curso: { background: '#2B7F45', color: '#fff' },
-  proximo: { background: '#F3E3B2', color: '#4A3510' },
-  hecho: { background: 'rgba(255,253,248,.92)', color: '#1C2230' },
-}
-
 
 const ORO_FINO = '#A98236'
 /** (V113l, Design «Mis viajes · Tus fotos») «4 días» / «44 paradas»: el número grande en Instrument Serif, la unidad pequeña, y su icono; con un punto dorado delante si no es el primero. */
@@ -135,10 +121,12 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
   const [cambiandoPortada, setCambiandoPortada] = useState(false)
   const hoySimulado = useRouteStore((s) => s.dev_simulated_today_iso)
   const [estadoFoto, setEstadoFoto] = useState<'cargando' | 'lista' | 'fallo'>('cargando')
-  const hecho = etiqueta === 'hecho'
   // (10S) La línea de fechas lleva SOLO las fechas («26 – 29 nov 2026»); los días ya van en los chips de debajo.
   const fechas = viaje.cuando
-  const textoEtiqueta = etiqueta === 'proximo' ? cuentaAtras(viaje.inicioIso) : TEXTO_DE_ETIQUETA[etiqueta]
+  // (V120a §3) La MISMA etiqueta que dentro de la página del viaje.
+  const momento = momentoDelViajeDe(viaje.route, hoySimulado)
+  // Con dos viajes o más la tarjeta es estrecha: se parte el texto de la izquierda; los círculos se quedan a la derecha, en la misma fila.
+  const estrecha = ancho !== '100%'
   const chips = chipsDeViaje(viaje)
   return (
     <div data-tarjeta-de-viaje={viaje.id} data-etiqueta-de-viaje={etiqueta} data-portada-origen={portada.url ? portada.origen : 'degradado'} style={{ flex: 'none', width: ancho, scrollSnapAlign: 'start', borderRadius: 26, overflow: 'hidden', containerType: 'inline-size', background: '#FFFDF8', boxShadow: '0 12px 24px -14px rgba(28,34,48,.5)' }}>
@@ -152,11 +140,9 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
           )}
         </div>
         <button type="button" onClick={editando ? undefined : onAbrirViaje} data-viaje-del-perfil={viaje.id} aria-label={`${viaje.destino}, ${fechas}`} style={{ position: 'absolute', inset: 0, width: '100%', border: 'none', padding: 0, background: 'linear-gradient(180deg,rgba(10,12,20,.1) 25%,rgba(10,12,20,.7))', cursor: 'pointer' }} />
-        {!hecho && (
-          <span data-etiqueta-texto style={{ position: 'absolute', left: 14, top: 14, height: 24, padding: '0 10px', borderRadius: 999, ...ESTILO_ETIQUETA[etiqueta], display: 'flex', alignItems: 'center', font: "500 11.5px 'Geist'", letterSpacing: '.01em', pointerEvents: 'none' }}>
-            {textoEtiqueta}
-          </span>
-        )}
+        <span data-etiqueta-texto style={{ position: 'absolute', left: 12, top: 12, pointerEvents: 'none' }}>
+          <EtiquetaDelMomento momento={momento} pequena />
+        </span>
         {/* (V113l, Eric) FUERA la camarita de la foto: cambiar la portada va en «Editar», al lado de la papelera (la cámara a su izquierda). */}
         {editando && (
           <button className="zona-toque" type="button" onClick={() => setCambiandoPortada(true)} data-cambiar-portada={viaje.id} aria-label={`Cambiar la portada del viaje a ${viaje.destino}`} title="Cambiar la foto de portada" style={{ position: 'absolute', right: onEliminar ? 56 : 12, top: 12, width: 38, height: 38, borderRadius: '50%', border: 'none', background: 'rgba(255,253,248,.95)', color: '#1C2230', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
@@ -188,12 +174,11 @@ export function TarjetaDeViaje({ viaje, etiqueta, onAbrirViaje, onRecuerdos, edi
           </p>
         )}
       </div>
-      {/* (V113l) A todo el ancho (un solo viaje) todo en una fila, como en Design; en la fila deslizante (tarjetas del 60 %) las cifras van arriba y, debajo y a la derecha, la medalla y el álbum: así no se pisan. */}
-      <div data-chips-del-viaje style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 0, padding: '2px 12px 2px 0' }}>
+      {/* (V120a §3, dibujos M) La foto del álbum y la copa o la medalla van SIEMPRE a la derecha, en la misma fila que las cifras; en la tarjeta estrecha «8 días» va arriba y «56 paradas» abajo. */}
+      <div data-chips-del-viaje style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', columnGap: 6, padding: '4px 12px 4px 0' }}>
         <button type="button" onClick={onAbrirViaje} disabled={editando} data-abrir-este-viaje aria-label={`Abrir el viaje a ${viaje.destino}`} style={{ flex: '1 1 auto', minWidth: 0, minHeight: 44, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '0 0 0 14px', font: "500 14px 'Geist'", color: 'rgba(28,34,48,.62)', textAlign: 'left', opacity: editando ? 0.45 : 1 }}>
-          {/* (V86f, V113l) Con el icono de logros y el álbum hay botones más en la fila: «5 días · 49 paradas» baja a dos líneas en vez de cortarse. */}
-          <span style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'center', columnGap: 8, rowGap: 2, minWidth: 0 }}>
-            {chips.map((c, i) => <ChipDeViaje key={c} texto={c} icono={i === 0 && chips.length > 1 ? 'dias' : 'paradas'} separador={i > 0} />)}
+          <span style={{ display: 'flex', flexDirection: estrecha ? 'column' : 'row', flexWrap: 'nowrap', alignItems: estrecha ? 'flex-start' : 'center', columnGap: 8, rowGap: 3, minWidth: 0 }}>
+            {chips.map((c, i) => <ChipDeViaje key={c} texto={c} icono={i === 0 && chips.length > 1 ? 'dias' : 'paradas'} separador={i > 0 && !estrecha} />)}
           </span>
         </button>
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 'none', marginLeft: 'auto' }}>

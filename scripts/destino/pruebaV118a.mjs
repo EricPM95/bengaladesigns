@@ -35,6 +35,8 @@ for (const ancho of (process.env.ANCHOS ?? '390,360').split(',').map(Number)) {
         const dias = (n) => Array(n).fill(destino)
         await ponerViajes(P, [['v-antes', 'Barcelona', dias(4), 3, 3], ['v-durante', 'Barcelona', dias(6), 0, 5], ['v-despues', 'Barcelona', dias(6), -20, 5]])
         if (aMano) await ev("__imp('/src/store/useSyncStore.ts').then((m) => { const s = m.useSyncStore.getState(); s.setSavedTrips(s.savedTrips.map((t) => ({ ...t, route: { ...t.route, planMode: 'manual', days: t.route.days.map((d) => ({ ...d, dayType: 'manual' })) } }))); return true })")
+        // (V120a) Sin paradas marcadas en el viaje en curso: con pase, «He terminado» en la última cerraría hoy y saldría ya el mapa.
+        await ev("__imp('/src/store/useSyncStore.ts').then((m) => { const s = m.useSyncStore.getState(); s.setSavedTrips(s.savedTrips.map((t) => (t.id !== 'v-durante' ? t : { ...t, route: { ...t.route, days: t.route.days.map((d) => ({ ...d, stops: d.stops.map((x) => ({ ...x, checkedInAt: null })) })) } }))); return true })")
         await ev("__imp('/src/store/useRouteStore.ts').then((m) => { m.useRouteStore.setState({ route: null }); return true })")
         await abrirPerfil(P)
         await esperar("Boolean(document.querySelector('[data-tarjeta-de-viaje] [data-album-del-viaje]:not([data-album-del-viaje=cargando])'))", 60, 300)

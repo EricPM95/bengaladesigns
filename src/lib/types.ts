@@ -1019,6 +1019,14 @@ export interface GastoExtra {
   precio: Importe
 }
 
+/** (V120a) Un día cerrado para el mapa. `definitivo`: su fecha ya pasó (lleva las paradas como quedaron); si no, se cerró antes de medianoche con «He terminado» (solo los ids de entonces). */
+export interface DiaDelMapaGuardado {
+  fecha: string
+  definitivo: boolean
+  ids: string[]
+  paradas?: Stop[]
+}
+
 // ── Route (top level) ─────────────────────────────────────
 
 /** Cómo se mueve el viajero en este destino cuando ir a pie deja de tener sentido (ver default_transport en los JSON de destino y resolveDefaultTransport en server/index.js). */
@@ -1069,6 +1077,8 @@ export interface Route {
   personasSinJutrip?: PersonaSinJutrip[]
   /** (V115b) Cuentas que ya ocuparon el sitio de una persona «por completar» (para no colocarlas dos veces). Lo escribe el administrador. */
   miembrosColocados?: string[]
+  /** (V120a) Los días ya acabados, como quedaron al acabar, para «Tu viaje en el mapa» (ver `lib/mapaDelViaje.ts`). Por id de día. */
+  mapaDias?: Record<string, DiaDelMapaGuardado>
   /** (10N10) Quién ha pagado cada cosa de RESERVAS (misma clave que `cuentasEntre`: llegada, vuelta, aloj-<día>…). Sin dato, pagó quien lo apuntó. */
   pagadoPorDe?: Record<string, string[]>
   /** (Tanda 10N7) Cómo se llevan las cuentas, elegido por el administrador: 'conjunta' | 'cada_uno' ('solo' se deduce de que no hay nadie más). Sin él, sale por «¿Con quién viajas?». Lo lee `src/lib/modoCuentas.ts`. */

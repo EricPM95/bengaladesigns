@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { MapaDeDestinos } from '../../../primeraVez/MapaDeDestinos'
 import { Chapa } from '../../dibujos'
 import { agruparViajes } from '../../../perfil/agruparViajes'
+import { useRouteStore } from '../../../../store/useRouteStore'
 import { useEliminarViaje } from '../../../../lib/eliminarViaje'
 import { guardarPerfil, leerPerfilGuardado, mismoPerfil, uidDeLaSesion } from '../../../../lib/perfilEnCache'
 import { nombreVisible } from '../../../../lib/nombrePersona'
@@ -137,7 +138,8 @@ export default function CuerpoConLogros({ viajes, fotos, onAbrirAlbum, onAbrirVi
     return { paises: c.paises, ciudades: c.lugares, sellos: 0, paises_iso: [...new Set(viajes.flatMap((v) => v.paises))] }
   }, [viajes])
 
-  const grupos = useMemo(() => agruparViajes(viajes), [viajes])
+  const hoySimulado = useRouteStore((s) => s.dev_simulated_today_iso)
+  const grupos = useMemo(() => agruparViajes(viajes, hoySimulado ?? undefined), [viajes, hoySimulado])
   // La fila de Mis viajes: el en curso, luego los próximos y al final los ya hechos (con su etiqueta).
   const enFila = useMemo(() => grupos.flatMap((g) => g.viajes.map((v) => ({ viaje: v, etiqueta: g.clave as EtiquetaDeViaje }))), [grupos])
   // (V99) El título cambia en el toque (aquí o en la ficha de un logro) y se guarda por detrás.
