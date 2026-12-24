@@ -905,3 +905,8 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - **La etiqueta de un viaje es UNA** (`perfil/EtiquetaDelMomento.tsx` + `lib/momentoDelViaje.ts`), en su tarjeta y en su página: «Faltan N días» (3 o más), «En 2 días», «Mañana», «HOY · Día N de M», «✓ Viaje hecho».
 - **Tarjetas de Mis viajes:** foto redonda y copa siempre a la derecha, en la fila de las cifras (con 2 viajes o más las cifras van una debajo de otra). Orden: el que está en marcha, los que vienen (el más cercano primero) y los hechos (el más reciente primero).
 - **«Aquí irán…»:** antes, con «Podrás añadirlas a partir del …» y sin botón; desde el primer día sin fotos, con [Añadir fotos]; si ya hay mapa, «Aquí irán las fotos de tu viaje.». `pruebaV120a` lo vigila.
+
+## V120c (Eric, 24-dic): vuelos, los casos raros
+- **Quién va en cada mitad** lo dice `lib/vuelosDelGrupo.ts` (`esDelVuelo`): manda lo último entre la respuesta de la persona (su fila de `documentos_de_entrada`, `datos.respuesta`) y lo marcado por el administrador (`route.quienVaEn`). La lista `cuentasEntre.llegada/vuelta` se guarda entera. Ida y vuelta son independientes. Sin migración.
+- **Las tarjetas, líneas, hojas y avisos** de quien no va en el vuelo del grupo, en `reservas/VuelosDelGrupo.tsx`; vale igual para tren, bus y ferry. Ningún botón fijo «+ Otro vuelo».
+- **Dinero:** quien compró aparte no se mezcla (su gasto sale de su fila); «Sí, lo pagué yo» lo marca `sumado` y se suma al precio del grupo (`lib/precioSumado.ts`); el precio guardado en la ruta no lleva lo sumado. `pruebaV120c` lo vigila.

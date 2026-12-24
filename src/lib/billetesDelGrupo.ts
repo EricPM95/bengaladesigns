@@ -67,7 +67,7 @@ const asientoDe = (d: DocumentoGuardado | null): string | null => {
  * Yo primero; los demás, en el orden del viaje. Las personas de otro vuelo salen del recuento y se agrupan por vuelo.
  */
 export function grupoDelTramo(docs: readonly DocumentoGuardado[], gente: readonly Persona[], yoId: string | null, personasDelTramo: readonly string[] | null): GrupoDelTramo {
-  const quienes = gente.filter((p) => !personasDelTramo || personasDelTramo.includes(p.id) || p.id === yoId)
+  const quienes = gente.filter((p) => !personasDelTramo || personasDelTramo.includes(p.id))
   const filaDe = (p: Persona): FilaDeLosDeCadaUno => {
     const doc = docs.find((d) => d.clave === p.id) ?? null
     return { persona: p, doc, tiene: billeteConAlgoDelGrupo(doc), asiento: asientoDe(doc) }

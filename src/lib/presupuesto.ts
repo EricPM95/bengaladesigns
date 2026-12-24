@@ -1,3 +1,5 @@
+import { entreDeLosVuelos, type GastoDeVuelo } from './vuelosDelGrupo'
+import { conSumado, sumadoDe } from './precioSumado'
 import type { Route } from './types'
 import { esTourGratis } from './tourGratis'
 import type { Reservation } from './bookings'
@@ -29,6 +31,11 @@ export type AbrirLinea =
   | { tipo: 'extra'; id: string }
 
 export interface LineaPresupuesto {
+  /** (V120c) La línea de un billete comprado aparte: su dinero sale de la fila de esa persona, no de la ruta. */
+  aparte?: boolean
+  /** (V120c) Lo que va sumado en la línea del vuelo del grupo y es el billete de otra persona. */
+  sumado?: Importe
+
   id: string
   nombre: string
   /** El día («Mié 11») o el destino, bajo el nombre. */
@@ -116,7 +123,7 @@ export interface EntradaPresupuesto {
   /** (10S4) Ya no condiciona los billetes: el precio del vuelo, tren, autobús y barco suma siempre, con pase y sin él. Se deja por compatibilidad. */
   pago: boolean
   /** Viaje compartido (Tanda 10N, apartado 9): los Extras salen de los gastos compartidos que veo (no de la ruta). `extrasDeLaRutaMios`: los de la ruta (anteriores a compartir) son del administrador: «solo para ti». */
-  compartido?: { gastos: GastoCompartido[]; extrasDeLaRutaMios: boolean; reparto?: RepartoDelViaje }
+  compartido?: { gastos: GastoCompartido[]; extrasDeLaRutaMios: boolean; reparto?: RepartoDelViaje; /** (V120c) Billetes comprados aparte y otros vuelos. */ vuelos?: { gastos: GastoDeVuelo[]; nombreDe: (id: string) => string } }
 }
 
 const TITULOS: Record<BloqueId, string> = { transporte: 'Transporte y alojamiento', ruta: 'Ruta', util: 'Útil para el viaje', extras: 'Extras' }
@@ -164,13 +171,31 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     }
     return { ...l, entre: e }
   }
-  const delVuelo = (id: 'llegada' | 'vuelta', l: LineaPresupuesto | null) => delAdmin(l, rep ? entreDeLoDelAdmin({ tipo: 'vuelo', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conVueloPropio: rep.conVueloPropio }) : null)
+  const delVuelo = (id: 'llegada' | 'vuelta', l: LineaPresupuesto | null) => delAdmin(l, rep ? entreDeLoDelAdmin({ tipo: 'vuelo', clave: id, entreDe: entreDeLosVuelos(rep.entreDe, conjunta, entrada.compartido?.vuelos?.gastos, rep.porDefecto ?? rep.todos), todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conVueloPropio: rep.conVueloPropio }) : null)
 
   const ciudad = route.days[0]?.city ?? route.destination
+  // (V120c) «Lo pagué yo»: se suma al precio del vuelo del grupo. Los demás billetes comprados aparte, cada uno su línea, para quien le toca (en una cuenta conjunta, para los dos).
+  const vuelos = entrada.compartido?.vuelos
+  const sumado = sumadoDe(route, vuelos?.gastos ?? [])
+  const conLoSumado = (l: LineaPresupuesto | null, aqui: boolean): LineaPresupuesto | null => (l && sumado && aqui && l.precio.currency === sumado.currency ? { ...l, precio: conSumado(l.precio, sumado)!, enMonedaViajero: convertir(conSumado(l.precio, sumado)!, moneda, cambio), sumado } : l)
+  const aparte = (vuelos?.gastos ?? [])
+    .filter((g) => !g.sumado || g.precio.currency !== sumado?.currency)
+    .map((g): LineaPresupuesto | null => {
+      const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
+      if (!l || !rep) return l
+      const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
+      const conPagador = { ...l, aparte: true, entre }
+      if (rep.yoId && !entre.includes(rep.yoId) && !g.pagan.includes(rep.yoId)) {
+        ocultas.push(conPagador)
+        return null
+      }
+      return rep.yoId && esSoloDe(entre, rep.yoId) && esSoloDe(g.pagan, rep.yoId) ? { ...mio(l, entre), aparte: true } : conPagador
+    })
   const suyo = rep?.loSuyo ?? null
   const transporte = sinNulos([
-    delVuelo('llegada', linea('llegada', `${nombreDelBillete(route)} a ${ciudad}`, leerImporte(route.arrivalPrecio), { tipo: 'llegada' })),
-    delVuelo('vuelta', linea('vuelta', `Vuelta a ${route.origin}`, leerImporte(route.departurePrecio), { tipo: 'vuelta' })),
+    delVuelo('llegada', conLoSumado(linea('llegada', `${nombreDelBillete(route)} a ${ciudad}`, leerImporte(route.arrivalPrecio), { tipo: 'llegada' }), Boolean(route.arrivalPrecio))),
+    delVuelo('vuelta', conLoSumado(linea('vuelta', `Vuelta a ${route.origin}`, leerImporte(route.departurePrecio), { tipo: 'vuelta' }), !route.arrivalPrecio)),
+    ...aparte,
     // (Tanda 10N6 0a-8) Su vuelo y su alojamiento, si tiene los suyos: solo suyos (candado), nunca del grupo.
     ...(rep && suyo?.vuelo?.ida?.precio ? [mio(linea('mi-ida', 'Tu vuelo de ida', suyo.vuelo.ida.precio, { tipo: 'extra', id: 'mi-ida' })!, rep.yoId ? [rep.yoId] : [])] : []),
     ...(rep && suyo?.vuelo?.vuelta?.precio ? [mio(linea('mi-vuelta', 'Tu vuelo de vuelta', suyo.vuelo.vuelta.precio, { tipo: 'extra', id: 'mi-vuelta' })!, rep.yoId ? [rep.yoId] : [])] : []),

@@ -3,7 +3,8 @@ import type { Route } from '../lib/types'
 import { grupoDelTramo, type GrupoDelTramo } from '../lib/billetesDelGrupo'
 import { copiarLoQueYaTenia, marcarFilaDe, tipoDelTramo, traerLoQueSubieronPorMi } from '../lib/espejoDeBilletes'
 import type { DatosDeUnBillete, DocumentoGuardado, TipoDeTransporteCompartido } from '../lib/entradasPorPersona'
-import { idsConLoSuyo, paraQuienDelVuelo } from '../lib/loSuyo'
+import { idsConLoSuyo } from '../lib/loSuyo'
+import { esDelVuelo } from '../lib/vuelosDelGrupo'
 import { sincronizarDocumentosDeEntrada, useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
 import { useBilleteStore, type CodigoDelBillete, type LegDelBillete } from '../store/useBilleteStore'
 import { useLoSuyo } from '../store/useLoSuyo'
@@ -50,12 +51,14 @@ export function useBilletesDelTramo(route: Route, kind: LegDelBillete): Billetes
     traerLoQueSubieronPorMi(tripId)
     copiarLoQueYaTenia(tripId)
   }, [docsTodos, cargado, tripId, yoId])
-  const entre = paraQuienDelVuelo(route)
   const conVueloPropio = idsConLoSuyo(grupoSuyo, 'vuelo')
   const grupo = useMemo(() => {
-    const personas = entre ? entre.filter((id) => !conVueloPropio.has(id) || id === yoId) : gente.map((p) => p.id).filter((id) => !conVueloPropio.has(id) || id === yoId)
-    return grupoDelTramo(docs, gente, yoId, personas)
-  }, [docs, gente, yoId, entre, conVueloPropio])
+    // (V120c) En el vuelo del grupo van quien lo compró junto y quien se ha unido; quien va aparte, no.
+    const datosDe = (id: string) => docs.find((d) => d.clave === id)?.datos
+    const personas = gente.map((p) => p.id).filter((id) => (!conVueloPropio.has(id) || id === yoId) && esDelVuelo(route, kind, id, datosDe(id)))
+    const delGrupo = docs.filter((d) => personas.includes(d.clave)).map((d) => (d.datos?.otroVuelo ? { ...d, datos: { ...d.datos, otroVuelo: false } } : d))
+    return grupoDelTramo(delGrupo, gente, yoId, personas)
+  }, [docs, gente, yoId, route, kind, conVueloPropio])
   const guardar: BilletesDelTramo['guardar'] = (personaId, d) => {
     if (!tipo || !tripId) return
     const previo = docs.find((x) => x.clave === personaId) ?? null

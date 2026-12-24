@@ -1,6 +1,6 @@
 import { esNino, repartenEntre } from '../lib/quienVa'
 import { useMemo } from 'react'
-import { aportacionesDelViaje, calcularCuentas, posiblesDuplicados, type Aportacion, type Cuentas, type LineaQueEntraSola, type PosibleDuplicado } from '../lib/cuentasGrupo'
+import { aCentimos, aportacionesDelViaje, calcularCuentas, posiblesDuplicados, type Aportacion, type Cuentas, type LineaQueEntraSola, type PosibleDuplicado } from '../lib/cuentasGrupo'
 import { usePresupuesto } from '../lib/usePresupuesto'
 import { useCambio } from '../lib/useMoneda'
 import { MONEDA_BASE, formatearCentimosBase, useMonedaViajero } from '../lib/moneda'
@@ -15,6 +15,10 @@ import { idsConLoSuyo } from '../lib/loSuyo'
 import { nombreVisible } from '../lib/nombrePersona'
 import { resolverModo } from '../lib/modoCuentas'
 import { cuentaDelViaje, entreSinDecir, esFamilia } from '../lib/cuentaDelViaje'
+import { entreDeLosVuelos, gastosDeVuelos } from '../lib/vuelosDelGrupo'
+import { useDocumentosDeEntrada } from '../store/useDocumentosDeEntrada'
+import { useSyncStore } from '../store/useSyncStore'
+import { convertir } from '../lib/dinero'
 
 /**
  * LAS CUENTAS DEL GRUPO DEL VIAJE ABIERTO (Tanda 10N2). Solo en un viaje compartido (`compartido`): los gastos [Para todos] aceptados y las entradas del dueño reservadas para varios, repartidos entre los marcados.
@@ -54,6 +58,8 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
   const { presupuesto } = usePresupuesto()
   const moneda = MONEDA_BASE
   const vista = useMonedaViajero()
+  const tripId = useSyncStore((s) => s.activeTripId)
+  const docsDelViaje = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : null))
   const admin = gv.personas.find((p) => p.esAdmin)?.id ?? null
   useLoSuyoDelViaje()
   const grupoLoSuyo = useLoSuyo((s) => s.grupo)
@@ -70,17 +76,24 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     ]
     // (Tanda 10N3) El alojamiento y el coche del administrador entran solos (los billetes de avión, no: cada uno paga el suyo).
     const entran: LineaQueEntraSola[] = []
+    const vuelos = gastosDeVuelos(docsDelViaje ?? [])
     for (const l of [...(presupuesto?.bloques ?? []).flatMap((b) => b.lineas), ...(presupuesto?.ocultas ?? [])]) {
+      // (V120c) Los billetes comprados aparte entran más abajo, con quién los pagó.
+      if (l.aparte) continue
       if (l.abrir.tipo === 'alojamiento') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'alojamiento' })
       else if (l.abrir.tipo === 'coche') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'coche' })
       // (Tanda 10N5 §6c) Los vuelos del administrador ahora SÍ entran (cambia lo de la 10N3): se reparten entre para quién son, sin quien ha puesto el suyo.
-      else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'vuelo' })
+      else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'vuelo' })
     }
-    const entradaAportaciones = { gastos: gv.gastos, reservas: reservations, adminId: admin, todos: ids, porDefecto, modo, pagadoPorDe: route?.pagadoPorDe ?? null, cambio, entran, entreDe: route?.cuentasEntre ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), entradasDeInvitados: entradasInv }
+    const entradaAportaciones = { gastos: gv.gastos, reservas: reservations, adminId: admin, todos: ids, porDefecto, modo, pagadoPorDe: route?.pagadoPorDe ?? null, cambio, entran, entreDe: entreDeLosVuelos(route?.cuentasEntre ?? null, modo === 'conjunta', vuelos, porDefecto) ?? null, conVueloPropio: idsConLoSuyo(grupoLoSuyo, 'vuelo'), conAlojamientoPropio: idsConLoSuyo(grupoLoSuyo, 'alojamiento'), entradasDeInvitados: entradasInv }
     // (V120b §3) El precio se reparte entre los ADULTOS que van: los niños no cuentan.
     const ninos = new Set(gv.personas.filter(esNino).map((p) => p.id))
     const adultos = ids.filter((id) => !ninos.has(id))
-    const aportaciones = aportacionesDelViaje({ ...entradaAportaciones, moneda }).map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
+    const deCadaUno: Aportacion[] = vuelos.flatMap((g) => {
+      const c = convertir(g.precio, moneda, cambio)
+      return c ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `Billete de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'vuelo' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+    })
+    const aportaciones = [...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno].map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)
     const cuentas = compartidoVacio(gv.compartido) ?? calcularCuentas({ aportaciones, pagos, personas: conNombre, todos: adultos })
     // (Alguien que ya no está y no aparece en ningún gasto no sale; si sale con algo, lleva su nombre o «Alguien».)
@@ -89,7 +102,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
       return viva ? { ...viva, salio: false } : ({ id: c.id, nombre: c.nombre || null, foto: null, esAdmin: false, salio: true } as Persona & { salio: boolean })
     })
     return { compartido: gv.compartido, moneda, texto: (c: number) => formatearCentimosBase(c, { codigo: vista.moneda, cambio: vista.cambio }), monedaVista: vista.moneda, aproximado: vista.moneda !== MONEDA_BASE && Boolean(vista.cambio?.tasas?.[vista.moneda]), sinCambio, cuentas, personas, puedeMarcarPagos: cuentasOk, nombreDe: (id: string) => cuentas.personas.find((p) => p.id === id)?.nombre || gv.nombreDe(id), aportaciones, duplicados: posiblesDuplicados(aportaciones) }
-  }, [gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio])
+  }, [gv, reservations, admin, moneda, cambio, pagos, exMiembros, cuentasOk, presupuesto, route?.cuentasEntre, route?.cuentaConjuntaCon, route?.answers?.companion, docsDelViaje, grupoLoSuyo, entradasInv, vista.moneda, vista.cambio])
 }
 
 /** Sin viaje compartido no se calcula nada. */

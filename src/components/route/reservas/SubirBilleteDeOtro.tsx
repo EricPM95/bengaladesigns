@@ -6,6 +6,7 @@ import { acertarPersona, esOtroVuelo, leerApodos, nombreDeBCBP, nombreDePila } f
 import type { DatosDeUnBillete } from '../../../lib/entradasPorPersona'
 import { abrirAvisoPase } from '../../../lib/avisoPase'
 import { estadoDelPaseParaDocumentos } from '../../../lib/pago'
+import { listaDelVuelo } from '../../../lib/vuelosDelGrupo'
 import type { BilletesDelTramo } from '../../../hooks/useBilletesDelTramo'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { claveDocumentoDeMedio } from './BotonesDeReserva'
@@ -35,6 +36,8 @@ export function filaDeLoLeido(leido: DatosBilleteLeido, persona: { id: string; n
       numero,
       hora,
       otroVuelo: otro || undefined,
+      // (V120c) Va en otro: manda sobre haber salido marcada antes.
+      ...(otro ? { respuesta: { va: false, en: new Date().toISOString() } } : {}),
       nombreEnDocumento: cuadra ? null : nombreDelDoc,
       revisado: cuadra ? undefined : false,
     },
@@ -44,6 +47,7 @@ export function filaDeLoLeido(leido: DatosBilleteLeido, persona: { id: string; n
 export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: LegState; uso: BilletesDelTramo }): { nodos: ReactNode; anadirDe: (personaId: string) => void; cambiarDe: (personaId: string) => void } {
   const archivoRef = useRef<HTMLInputElement>(null)
   const quien = useRef<string>('')
+  const costado = useRef<Partial<DatosDeUnBillete>>({})
   const [hoja, setHoja] = useState<string | null>(null)
   const [escribiendo, setEscribiendo] = useState<string | null>(null)
   const [leyendo, setLeyendo] = useState(false)
@@ -102,9 +106,13 @@ export function useSubirBilleteDeOtro({ route, leg, uso }: { route: Route; leg: 
             titulo={soyYo(escribiendo) ? 'Tu billete' : `El billete de ${pila(escribiendo)}`}
             sobre={[sobre, leg.time].filter(Boolean).join(' · ')}
             inicial={{ asiento: local?.asiento ?? fila?.asiento ?? '', equipaje: local?.equipaje ?? fila?.doc?.datos?.equipaje ?? '', coche: local?.coche ?? fila?.doc?.datos?.coche ?? '', codigo: local?.codigo ?? fila?.doc?.codigo ?? null }}
+            // (V120c) Quien se unió con su billete comprado aparte tiene además «Lo que te costó».
+            costo={soyYo(escribiendo) && fila?.doc?.datos?.respuesta?.va && !listaDelVuelo(route, leg.kind)?.includes(escribiendo) ? { inicial: fila.doc.datos.precio ?? null, onGuardar: (p) => { costado.current = { precio: p, pagadoPor: p ? [escribiendo] : null, para: p ? [escribiendo] : null, sumado: null } } } : undefined}
             onGuardar={(d) => {
               const l = (x: string) => x.trim() || null
-              uso.guardar(escribiendo, { ...(d.codigo !== undefined ? { codigo: d.codigo } : {}), marcas: { asiento: l(d.asiento), equipaje: l(d.equipaje), coche: l(d.coche) } })
+              const loQueCosto = costado.current
+              costado.current = {}
+              uso.guardar(escribiendo, { ...(d.codigo !== undefined ? { codigo: d.codigo } : {}), marcas: { asiento: l(d.asiento), equipaje: l(d.equipaje), coche: l(d.coche), ...loQueCosto } })
               setEscribiendo(null)
             }}
             onClose={() => setEscribiendo(null)}

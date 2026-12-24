@@ -1,3 +1,4 @@
+import type { Importe } from './dinero'
 /**
  * (V65 §2 y §3) CADA UNO CON SU ENTRADA. Funciones PURAS (sin React ni red) sobre el documento (QR) de una entrada o de una excursión.
  * Van EXACTAMENTE igual: `tipo` 'entrada' | 'excursion' solo cambia la tabla de donde sale el billete privado de siempre.
@@ -16,6 +17,16 @@ export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteComparti
 /** (V113t) Los billetes de transporte, uno por persona y tramo (`refId` = 'arrival' | 'departure'): los ve TODO el viaje. */
 export type TipoDeTransporteCompartido = 'vuelo' | 'tren' | 'bus' | 'ferry'
 /** (V113t) Lo personal de un billete de transporte (el asiento, la terminal…) y las marcas del grupo. Va en el JSON `datos` de la fila. */
+/** (V120c) Otro vuelo (tren, autobús, ferry) que no es el del grupo. `hora`: la del destino (llegada en la ida, salida en la vuelta). */
+export interface VueloAparte {
+  compania?: string | null
+  codigo?: string | null
+  hora?: string | null
+  otraHora?: string | null
+  otroPunto?: string | null
+  punto?: string | null
+}
+
 export interface DatosDeUnBillete {
   asiento?: string | null
   terminal?: string | null
@@ -34,6 +45,15 @@ export interface DatosDeUnBillete {
   nombreEnDocumento?: string | null
   /** La persona ya lo ha revisado («Es correcto»). */
   revisado?: boolean
+  /** (V120c) Los casos raros de los vuelos (ver `vuelosDelGrupo.ts`): lo que contestó, su vuelo aparte y el dinero de SU billete. */
+  respuesta?: { va: boolean; en: string } | null
+  vuelo?: VueloAparte | null
+  precio?: Importe | null
+  pagadoPor?: string[] | null
+  para?: string[] | null
+  sumado?: { por: string | null; en: string } | null
+  /** Quién creó su vuelo aparte (ve su bloque aunque no vaya en él). */
+  creadoPor?: string | null
 }
 export const esTransporte = (t: string): t is TipoDeTransporteCompartido => t === 'vuelo' || t === 'tren' || t === 'bus' || t === 'ferry'
 /** 'unico' (una sola persona: lo de siempre) · 'porPersona' (un QR con el nombre de cada uno) · 'comun' (un solo QR para todos). */

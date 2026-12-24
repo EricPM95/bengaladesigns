@@ -231,7 +231,10 @@ export function HojaDelVuelo({
   tarjeta,
   escalas,
   masDatos = false,
+  conVuelo = false,
 }: {
+  /** (V120c) Sin escalas pero con la compañía y el número (el vuelo aparte de una persona). */
+  conVuelo?: boolean
   /** (V113q) Se abre «Más datos» y la hoja baja hasta ahí ([Escribir los datos] de un billete ya guardado). */
   masDatos?: boolean
   /** (V105a) El vuelo con escala (Directo / Con escala). Sin esto (el invitado) la hoja no lo ofrece. */
@@ -769,7 +772,7 @@ export function HojaDelVuelo({
         vuelosConEscala
       ) : l.extras ? (
         <div className="mt-5 flex flex-col gap-3" data-mi-vuelo-lados={lado}>
-          {escalas && nombre === 'vuelo' && (
+          {(escalas || conVuelo) && nombre === 'vuelo' && (
             <>
               <TituloDeSeccion datos="el-vuelo">El vuelo</TituloDeSeccion>
               {tituloDeLado(`${compania} y ${nombre}`, 'obligatoria')}

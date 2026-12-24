@@ -596,6 +596,8 @@ interface RouteStoreState {
   /** (Tanda 10N3) «¿Entre quién?» de una línea que entra sola en las cuentas del grupo (alojamiento, coche); `null` la deja entre todos. */
   setCuentasEntre: (clave: string, ids: string[] | null) => void
   setPagadoPorDe: (clave: string, ids: string[] | null) => void
+  /** (V120c) Apunta cuándo se marcó o desmarcó a cada persona en el vuelo de la ida o la vuelta. */
+  setQuienVaEn: (clave: string, cambios: Record<string, string>) => void
   /** (Tanda 10N7) Cómo se llevan las cuentas y con cuánta gente se eligió; el nombre de la cuenta conjunta. */
   setModoCuentasRuta: (modo: 'solo' | 'conjunta' | 'cada_uno', conCuantos: number) => void
   setNombreCuenta: (nombre: string | null) => void
@@ -2066,6 +2068,9 @@ export const useRouteStore = create<RouteStoreState>((set, get) => ({
       else delete resto[clave]
       return { route: { ...state.route, cuentasEntre: Object.keys(resto).length > 0 ? resto : undefined } }
     }),
+
+  setQuienVaEn: (clave, cambios) =>
+    set((state) => (state.route && Object.keys(cambios).length > 0 ? { route: { ...state.route, quienVaEn: { ...(state.route.quienVaEn ?? {}), [clave]: { ...(state.route.quienVaEn?.[clave] ?? {}), ...cambios } } } } : state)),
 
   setPagadoPorDe: (clave, ids) =>
     set((state) => {

@@ -35,6 +35,7 @@ const CAMPOS = [
   'accommodationPoint',
   'departureFechaVista',
   'cuentasEntre',
+  'quienVaEn',
   'pagadoPorDe',
   'personasSinJutrip',
   'miembrosColocados',

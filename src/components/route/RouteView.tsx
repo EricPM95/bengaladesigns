@@ -29,6 +29,7 @@ import { MapaDeRuta } from './MapaDeRuta'
 import { AddToTripScreen } from './freeDay/AddToTripScreen'
 import { OwnDayScreen } from './freeDay/OwnDayScreen'
 import { UndoToast } from './freeDay/UndoToast'
+import { AvisosDeVuelosDelGrupo } from './reservas/VuelosDelGrupo'
 import { VentanaDelPaseHost } from '../pase/VentanaDelPaseHost'
 import { ExcursionsPage } from './excursions/ExcursionsPage'
 import { useDatesCalendarStore } from '../../store/useDatesCalendarStore'
@@ -150,6 +151,7 @@ export function RouteView() {
         {/* La página de excursiones se abre también desde la fila «Excursiones desde {destino}» de Reservas. */}
         <ExcursionsPage route={route} />
         {/* (Tanda 6m: el aviso corto también en RESERVAS —«Abriendo la tienda de entradas…»—, que es una pantalla aparte.) */}
+        <AvisosDeVuelosDelGrupo />
         <UndoToast />
         {datesDialog}
         {datesCalendar}
@@ -374,6 +376,7 @@ export function RouteView() {
       <AddToTripScreen route={route} />
       <OwnDayHost route={route} />
       <ExcursionsPage route={route} />
+      <AvisosDeVuelosDelGrupo />
       <UndoToast />
       <VentanaDelPaseHost />
       {datesDialog}

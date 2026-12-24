@@ -46,7 +46,10 @@ export function copiarMiBillete(tripId: string | null, kind: LegDelBillete, b: B
   const docs = useDocumentosDeEntrada.getState()
   const previo = (docs.tripId === tripId ? docs.docs : []).find((d) => d.tipo === tipo && d.refId === kind && d.clave === yo.id) ?? null
   if (!b) {
-    if (previo) docs.quitar(tripId, { tipo, refId: kind, clave: yo.id })
+    // (V120c) Si la fila guarda además que se unió, su vuelo aparte o su precio, se vacía el billete pero eso se queda.
+    const x = previo?.datos
+    if (previo && (x?.respuesta || x?.vuelo || x?.precio)) docs.poner(tripId, { ...previo, localizador: null, codigo: null, datos: { respuesta: x.respuesta, vuelo: x.vuelo, precio: x.precio, pagadoPor: x.pagadoPor, para: x.para, sumado: x.sumado, creadoPor: x.creadoPor, otroVuelo: x.otroVuelo } })
+    else if (previo) docs.quitar(tripId, { tipo, refId: kind, clave: yo.id })
     return
   }
   docs.poner(tripId, {

@@ -1077,6 +1077,8 @@ export interface Route {
   gastosExtras?: GastoExtra[]
   /** (Tanda 10N3) «¿Entre quién?» del alojamiento y el coche que entran solos en las cuentas del grupo: clave de la línea del presupuesto (`aloj-…`, `coche`) → ids de las personas. Sin clave: entre todos. Solo lo cambia el administrador. */
   cuentasEntre?: Record<string, string[]>
+  /** (V120c) Cuándo se marcó o desmarcó a cada persona en «¿Quién va?» de la ida (`llegada`) y la vuelta: frente a lo que ella contestó, manda lo último. */
+  quienVaEn?: Record<string, Record<string, string>>
   /** (V113u) Las personas del viaje que NO usan Jutrip (niños, personas mayores) o que aún están «por completar» (las de «¿Con quién viajas?»): solo con su nombre, para que sus billetes y entradas lleven su nombre. Viven en la ruta, así que las ve todo el viaje. */
   personasSinJutrip?: PersonaSinJutrip[]
   /** (V115b) Cuentas que ya ocuparon el sitio de una persona «por completar» (para no colocarlas dos veces). Lo escribe el administrador. */

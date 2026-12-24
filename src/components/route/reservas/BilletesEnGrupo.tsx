@@ -1,3 +1,6 @@
+import { CampoPrecio } from '../../ui/CampoPrecio'
+import { usePrecioEditable } from '../../../lib/useMoneda'
+import type { Importe } from '../../../lib/dinero'
 import { useState, type ReactNode } from 'react'
 import { Avatar } from '../../ajustes/Avatar'
 import { BOTON_CLARO, BOTON_ORO } from '../../ui/botonesOro'
@@ -195,16 +198,17 @@ export interface DatosDelBilleteEscrito {
 }
 
 /** (V120b §4) «Tu billete» o «El billete de ALI»: el vuelo arriba, sin tocar, y lo ÚNICO de cada persona (asiento, equipaje y tarjeta). Gratis. */
-export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar, onClose }: { vuelo: boolean; mode: string; titulo: string; /** «IDA · VY400 · BCN → FCO · 08:30». */ sobre: string; inicial: DatosDelBilleteEscrito & { codigo: CodigoDelBillete | null }; onGuardar: (d: DatosDelBilleteEscrito) => void; onClose: () => void }) {
+export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar, onClose, costo }: { /** (V120c) «Lo que te costó»: solo quien se unió con su billete comprado aparte. */ costo?: { inicial: Importe | null; onGuardar: (p: Importe | null) => void }; vuelo: boolean; mode: string; titulo: string; /** «IDA · VY400 · BCN → FCO · 08:30». */ sobre: string; inicial: DatosDelBilleteEscrito & { codigo: CodigoDelBillete | null }; onGuardar: (d: DatosDelBilleteEscrito) => void; onClose: () => void }) {
   const [v, setV] = useState(inicial)
   const [tocada, setTocada] = useState(false)
+  const precio = usePrecioEditable(costo?.inicial ?? null)
   return (
     <HojaAbajo
       titleId="hoja-datos-de-otra"
       onClose={onClose}
       capa={120}
       pie={
-        <button type="button" onClick={() => onGuardar({ asiento: v.asiento, equipaje: v.equipaje, coche: v.coche, ...(tocada ? { codigo: v.codigo } : {}) })} data-datos-de-otra-guardar className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'" }}>
+        <button type="button" onClick={() => { costo?.onGuardar(precio.importe); onGuardar({ asiento: v.asiento, equipaje: v.equipaje, coche: v.coche, ...(tocada ? { codigo: v.codigo } : {}) }) }} data-datos-de-otra-guardar className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'" }}>
           Guardar
         </button>
       }
@@ -230,6 +234,7 @@ export function HojaDatosDeOtra({ vuelo, mode, titulo, sobre, inicial, onGuardar
           }}
         />
       </div>
+      {costo && <div className="mt-4" data-lo-que-te-costo><CampoPrecio estado={precio} etiqueta="Lo que te costó" ayuda="" /></div>}
     </HojaAbajo>
   )
 }

@@ -52,7 +52,7 @@ const datosDeUnTramo = (t: TramoLeido, base: DatosBilleteLeido): DatosBilleteLei
 })
 const diasEntre = (a: string, b: string) => Math.abs(Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86_400_000
 
-export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo; /** (V107b) [Añadir a mano] de la puerta «Subir reserva»: la hoja del vuelo de siempre. */ onMano?: (kind: LegKind) => void }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; abrirPuerta: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
+export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano, onRevisarAparte }: { route: Route; info: ArrivalInfo; onCambioDeVuelo?: EnCambioDeVuelo; /** (V120c) Quien no va en el vuelo del grupo revisa lo leído en SU hoja. */ onRevisarAparte?: (kind: LegKind, datos: DatosBilleteLeido) => boolean; /** (V107b) [Añadir a mano] de la puerta «Subir reserva»: la hoja del vuelo de siempre. */ onMano?: (kind: LegKind) => void }): { pedirArchivo: (kind: LegKind) => void; abrirHoja: (kind: LegKind) => void; abrirPuerta: (kind: LegKind) => void; escribir: (kind: LegKind) => void; nodos: ReactNode } {
   const archivoRef = useRef<HTMLInputElement>(null)
   const archivoDe = useRef<LegKind>('arrival')
   const [leyendo, setLeyendo] = useState<LegKind | null>(null)
@@ -102,6 +102,8 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
           return
         }
       }
+      // (V120c) No voy en el vuelo del grupo: es el mío aparte.
+      if (onRevisarAparte?.(kind, datos)) return
       // (V113t, Z) En grupo: un billete de OTRO vuelo no cambia el vuelo de todos; se pregunta antes.
       const numeroDelGrupo = legDe(kind).codigo
       if (hayGrupo && datos.numero && numeroDelGrupo && esOtroVuelo({ numero: datos.numero }, { numero: numeroDelGrupo })) {
@@ -138,7 +140,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
       if (!igual && datos.fecha && rango?.start && rango.end && !(legDe(kindPedido).done && !legDe(kindPedido === 'arrival' ? 'departure' : 'arrival').done)) kind = diasEntre(datos.fecha, rango.end) < diasEntre(datos.fecha, rango.start) ? 'departure' : 'arrival'
       revisiones.push({ kind, datos, escalas: null, paso: null })
     }
-    return { parece: datos.parece, aplicar: () => setCola(revisiones) }
+    return { parece: datos.parece, aplicar: () => { if (!onRevisarAparte?.(revisiones[0].kind, revisiones[0].datos)) setCola(revisiones) } }
   }
   const bloqueDe = (kind: LegKind): BloqueDeSubida => (legDe(kind).mode === 'avion' ? 'vuelo' : legDe(kind).mode === 'tren' ? 'tren' : legDe(kind).mode === 'bus' ? 'bus' : 'ferry')
   const palabra = (kind: LegKind) => (legDe(kind).mode === 'avion' ? 'tarjeta de embarque' : 'billete')
@@ -208,7 +210,7 @@ export function useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano }: { r
               codigo: datos.codigo ? { texto: datos.codigo.texto, formato: datos.codigo.formato, imagen: datos.codigo.imagen, dibujo: datos.codigo.dibujo ?? null } : null,
               dueno: yoId,
             })
-            marcarMiFila(tripId, kind, { otroVuelo: true, numero: (datos.numero ?? '').replace(/\s+/g, '').toUpperCase() || null, hora: datos.horaSalida ?? null })
+            marcarMiFila(tripId, kind, { otroVuelo: true, respuesta: { va: false, en: new Date().toISOString() }, numero: (datos.numero ?? '').replace(/\s+/g, '').toUpperCase() || null, hora: datos.horaSalida ?? null })
             setOtroVuelo(null)
           }}
           onNo={() => {

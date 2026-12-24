@@ -13,7 +13,7 @@ import { fechaLarga } from '../../../lib/fechaLarga'
 import { HojaDelVuelo, type LadoDeHoja } from './HojaDelVuelo'
 import { useDineroDeReserva } from './DineroDeReserva'
 import { Icono } from '../../ui/Icono'
-import { quitarConDeshacer } from '../../../store/useAddFlowStore'
+import { quitarConDeshacer, useAddFlowStore } from '../../../store/useAddFlowStore'
 import { useSyncStore } from '../../../store/useSyncStore'
 import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import { useBilleteStore } from '../../../store/useBilleteStore'
@@ -49,6 +49,11 @@ import { TarjetaVueloConEscalas } from './TarjetaVueloConEscalas'
 import { BilleteMarmol, RotuloDeBillete } from './BilleteMarmol'
 import { ESTILO_ICONO_MARMOL } from '../../ui/marmol'
 import { TarjetaDeReservaExtra } from './OtrasReservas'
+import { guardarQuienVa, HojaLoPagasteTu, pagarSuBillete, useCasosDeVuelo } from './VuelosDelGrupo'
+import { gastosDeVuelos, marcadasEnLaHoja, precioSuyo } from '../../../lib/vuelosDelGrupo'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { textoDeImporte } from '../../../lib/dinero'
+import { conSumado, sumadoDe } from '../../../lib/precioSumado'
 
 const ETIQUETA_PUNTO: Record<string, string> = { avion: 'Aeropuerto', tren: 'Estación', bus: 'Estación', ferry: 'Puerto', coche: 'Punto' }
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1)
@@ -94,7 +99,6 @@ export function HojaVueloDelAdmin({
   const setLegCompania = useRouteStore((s) => s.setLegCompania)
   const setLegOtroPunto = useRouteStore((s) => s.setLegOtroPunto)
   const setLegOtraHora = useRouteStore((s) => s.setLegOtraHora)
-  const setCuentasEntre = useRouteStore((s) => s.setCuentasEntre)
   const setEscalas = useRouteStore((s) => s.setEscalas)
   const setPagadoPorDe = useRouteStore((s) => s.setPagadoPorDe)
   const tripId = useSyncStore((s) => s.activeTripId)
@@ -107,13 +111,38 @@ export function HojaVueloDelAdmin({
   const ciudadFuera = ciudadDeSalida(route)
   const principal = ida.mode !== 'coche' ? ida : vuelta
   const noun = legWord(principal.mode).noun
+  // (V120c) Cada mitad tiene su «¿Quién va?»: sale la de la pestaña con la que se abre (la vuelta nueva, con los de la ida).
+  const gente = useViajeCompartido((s) => s.gente)
+  const docs = useDocumentosDeEntrada((s) => s.docs)
+  const ids = gente.map((p) => p.id)
+  const datosDe = (kind: LegKind) => (id: string) => docs.find((d) => d.refId === kind && d.clave === id)?.datos
+  const legBase: LegKind = ladoInicial === 'arrival' ? (ida.done || !vuelta.done ? 'arrival' : 'departure') : vuelta.done ? 'departure' : 'arrival'
+  const [antes] = useState(() => marcadasEnLaHoja(route, legBase, ids, datosDe(legBase)))
+  const sumado = sumadoDe(route, gastosDeVuelos(docs))
   const dinero = useDineroDeReserva({
-    para: route.cuentasEntre?.llegada ?? route.cuentasEntre?.vuelta ?? null,
+    para: ida.done || vuelta.done ? antes : null,
     pagado: route.pagadoPorDe?.llegada ?? null,
-    precio: leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio),
+    precio: conSumado(leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio), sumado),
     // (V113z) «¿Para quién?» ya viene marcado con la gente que va en la reserva (sin lista guardada, todo el viaje); se puede cambiar.
     marcarTodos: true,
   })
+  // (V120c, 4A) Al marcar a quien ya puso lo que le costó: «¿Lo pagaste tú?». Nada se escribe hasta [Guardar].
+  const [pagadas, setPagadas] = useState<string[]>([])
+  const precioDe = (id: string) => (precioSuyo(datosDe(legBase)(id)) ? datosDe(legBase)(id)?.precio ?? null : null)
+  const dudosa = ida.done || vuelta.done ? (dinero.paraIds.find((id) => !antes.includes(id) && !pagadas.includes(id) && precioDe(id)) ?? null) : null
+  const noLaPague = () => {
+    if (dudosa) dinero.setPara(dinero.paraIds.filter((id) => id !== dudosa))
+  }
+  const laPague = () => {
+    const suyo = dudosa ? precioDe(dudosa) : null
+    if (!dudosa || !suyo) return
+    setPagadas([...pagadas, dudosa])
+    const puesto = dinero.precio.importe
+    if (!puesto || puesto.currency === suyo.currency) {
+      dinero.precio.setMoneda(suyo.currency)
+      dinero.precio.setTexto(textoDeImporte({ currency: suyo.currency, amount: (puesto?.amount ?? 0) + suyo.amount }))
+    }
+  }
   const lado = (leg: LegState): LadoDeHoja => {
     const l = leido && leido.kind === leg.kind ? ladoDesdeBillete(leg, leido.datos, ciudadFuera) : null
     const b = billeteDeLa(leg)
@@ -154,6 +183,8 @@ export function HojaVueloDelAdmin({
   const hayCodigo = (leg: LegState) => Boolean((leido && leido.kind === leg.kind && leido.datos.codigo) || billeteDeLa(leg)?.codigo)
   const leidoAlgo = leido ? Boolean(leido.datos.numero || leido.datos.horaSalida || leido.datos.horaLlegada || leido.datos.localizador || leido.datos.asiento || leido.datos.fuentes.length > 0) : false
   return (
+    <>
+    {dudosa && <HojaLoPagasteTu persona={gente.find((p) => p.id === dudosa)} precio={precioDe(dudosa)!} onSi={laPague} onNo={noLaPague} onClose={noLaPague} />}
     <HojaDelVuelo
       titulo={leido ? 'Revisa los datos' : `Tu ${noun}`}
       textoGuardar={leido ? 'Guardar' : `Guardar el ${noun}`}
@@ -246,22 +277,34 @@ export function HojaVueloDelAdmin({
             else quitarAvisoDeDocumento(tripId, leg.kind)
           }
         }
-        const total = dinero.precio.importe
+        // (V120c) «Cambiado a Ciampino, como pone tu billete»: el billete leído manda sobre lo puesto a mano.
+        const antesDeGuardar = leido ? { leg: leido.kind === 'arrival' ? ida : vuelta, g: leido.kind === 'arrival' ? gIda : gVuelta } : null
+        const puesto = dinero.precio.importe
+        // Lo que ya está sumado de quien compró aparte no se cuenta dos veces.
+        const nuevas = pagadas.filter((id) => dinero.paraIds.includes(id)).reduce((s, id) => s + (precioDe(id)?.currency === puesto?.currency ? (precioDe(id)?.amount ?? 0) : 0), 0)
+        const yaSumado = (sumado && sumado.currency === puesto?.currency ? sumado.amount : 0) + nuevas
+        const total = puesto && yaSumado > 0 ? { ...puesto, amount: Math.max(0, puesto.amount - yaSumado) } : puesto
         setLegPrecio(principal.kind, total)
         const otra = principal.kind === 'arrival' ? 'departure' : 'arrival'
         if (ida.mode !== 'coche' && vuelta.mode !== 'coche') setLegPrecio(otra, null)
         if (!dinero.solo) {
-          const todos = dinero.gente.map((p) => p.id)
-          const lista = dinero.paraIds.length === todos.length ? null : dinero.paraIds
           // (V120b §3) También cuando va una sola persona que no soy yo («Pagado por ALI»).
-          const paga = total && (dinero.paraIds.length > 1 || dinero.pagadoIds.some((id) => id !== yoId)) ? dinero.pagadoIds : null
-          for (const clave of ['llegada', 'vuelta']) {
-            setCuentasEntre(clave, lista)
-            setPagadoPorDe(clave, paga)
-          }
+          const paga = puesto && (dinero.paraIds.length > 1 || dinero.pagadoIds.some((id) => id !== yoId)) ? dinero.pagadoIds : null
+          const legs = ([[ida, gIda], [vuelta, gVuelta]] as const).filter(([leg, g]) => leg.mode !== 'coche' && (g.puesto || leg.done))
+          // Se cambia la mitad de la pestaña, las nuevas y la otra si hasta ahora iban los mismos.
+          const toca = legs.filter(([leg]) => !leg.done || leg.kind === legBase || marcadasEnLaHoja(route, leg.kind, ids, datosDe(leg.kind)).join() === antes.join())
+          const dudas = guardarQuienVa({ route, tripId, legs: toca.map(([leg]) => ({ kind: leg.kind, nuevo: !leg.done })), ids, antes, marcadas: dinero.paraIds })
+          for (const clave of ['llegada', 'vuelta']) setPagadoPorDe(clave, paga)
+          for (const d of dudas) if (tripId && pagadas.includes(d.id)) pagarSuBillete(tripId, d.kind === 'arrival' ? ida : vuelta, d.id)
+        }
+        if (antesDeGuardar) {
+          const { leg, g } = antesDeGuardar
+          const cambiado = leg.done && g.puesto && leg.mode !== 'coche' ? (g.punto && leg.point && g.punto !== puntoCorto(leg.point) ? g.punto : leg.time !== g.hora ? `las ${g.hora}` : leg.codigo && g.codigo.trim() && g.codigo.replace(/\s+/g, '').toUpperCase() !== leg.codigo.replace(/\s+/g, '').toUpperCase() ? g.codigo.trim().toUpperCase() : null) : null
+          if (cambiado) useAddFlowStore.setState({ toast: { message: `Cambiado a ${cambiado}, como pone tu billete`, previous: route, id: Date.now() } })
         }
       }}
     />
+    </>
   )
 }
 
@@ -480,12 +523,16 @@ export function LlegadaYVuelta({
   const ida = legOf(route, info, 'arrival')
   const vuelta = legOf(route, info, 'departure')
   // (V107b) Añadir un vuelo, tren o barco que aún no está: primero la puerta «Subir reserva» (S1-S3); [Añadir a mano] abre la hoja del vuelo de siempre.
-  const flujo = useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano: (kind) => setVueloAbierto(kind) })
+  // (V120c) Los casos raros: quien no va en el vuelo del grupo, otros vuelos, sus tarjetas y sus hojas.
+  const casos = useCasosDeVuelo(route, info, route.days[0]?.city ?? route.destination)
+  const flujo = useFlujoDelBillete({ route, info, onCambioDeVuelo, onMano: (kind) => { if (!casos.abrirMio(kind)) setVueloAbierto(kind) }, onRevisarAparte: casos.abrirMio })
   const reservasDeMiViaje = useReservasParaMi()
   const pedirArchivo = flujo.pedirArchivo
   const ciudad = route.days[0]?.city ?? route.destination
-  const hecho = ida.done && vuelta.done
-  const algoHecho = ida.done || vuelta.done
+  const tengoIda = casos.tengo(ida)
+  const tengoVuelta = casos.tengo(vuelta)
+  const hecho = tengoIda && tengoVuelta
+  const algoHecho = ida.done || vuelta.done || tengoIda || tengoVuelta
   // (6-nov) [Buscar vuelos]: mientras falte una mitad que se hace en avión, el botón del buscador (origen, destino y fechas del viaje).
   const faltaAvion = [ida, vuelta].some((l) => !l.done && l.mode === 'avion')
   // (V119b §4) Con los vuelos puestos, [Buscar vuelos] sigue debajo (para las demás personas del viaje).
@@ -498,8 +545,10 @@ export function LlegadaYVuelta({
     if (verBloque) setDesplegadoUsuario(true)
   }, [verBloque])
   const hayVuelo = (ida.done && ida.mode !== 'coche') || (vuelta.done && vuelta.mode !== 'coche')
-  const etiqueta = legsTag(ida, vuelta)
-  const precioTotal = leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio)
+  const etiqueta = legsTag({ ...ida, done: tengoIda }, { ...vuelta, done: tengoVuelta })
+  const docsDelViaje = useDocumentosDeEntrada((state) => state.docs)
+  const sumado = sumadoDe(route, gastosDeVuelos(docsDelViaje))
+  const precioTotal = conSumado(leerImporte(route.arrivalPrecio) ?? leerImporte(route.departurePrecio), sumado)
   // El viajero ha abierto su vuelta: ya la ha visto con las fechas de ahora (se va el aviso de la campana de «has cambiado los días del viaje»).
   const fechaDeLaVuelta = route.answers.dateRange?.end ?? null
   useEffect(() => {
@@ -534,6 +583,16 @@ export function LlegadaYVuelta({
   const primeraLibre: LegKind = !ida.done && ida.mode !== 'coche' ? 'arrival' : !vuelta.done && vuelta.mode !== 'coche' ? 'departure' : ida.mode !== 'coche' ? 'arrival' : 'departure'
 
   // (V105a) Con escalas, UNA tarjeta para todo el vuelo (cerrada; al tocarla, cada vuelo con su tarjeta de embarque). Sin escalas, la tarjeta de siempre.
+  // (V120c) Lo que ve quien no va en el vuelo del grupo y aún no tiene el suyo.
+  const vacioDe = (leg: LegState) => (
+    <div className="mx-4 mb-3 flex flex-col gap-2.5" data-sin-mi-vuelo={leg.kind}>
+      <span className="text-[14px] font-medium">{leg.kind === 'arrival' ? 'Ida' : 'Vuelta'} · {leg.mode === 'avion' ? '¿Ya tienes vuelo?' : '¿Ya tienes tu billete?'}</span>
+      <button type="button" onClick={() => flujo.abrirPuerta(leg.kind)} data-anadir-mi-vuelo-aparte={leg.kind} className="flex h-12 w-full items-center justify-center rounded-full border border-text/20 bg-white text-[14.5px] font-semibold text-text transition-transform active:scale-[.98]">
+        {leg.mode === 'avion' ? 'Añadir mi vuelo' : 'Añadir mi billete'}
+      </button>
+    </div>
+  )
+  const mitad = (leg: LegState) => casos.vista(leg, mitadConEscalas(leg), vacioDe(leg))
   const mitadConEscalas = (leg: LegState) => {
     const escalas = leg.done && leg.mode !== 'coche' ? escalasDe(route, leg.kind) : []
     if (escalas.length === 0) return <MitadGuardada precio={leg.kind === kindDelPrecio ? filaDelPrecio : null} route={route} leg={leg} ciudad={ciudad} onCambiar={() => abrirHoja(leg.kind)} onQuitar={() => quitar(leg)} onAnadirTarjeta={pedirArchivo} onEscribir={abrirEscribir} />
@@ -589,9 +648,9 @@ export function LlegadaYVuelta({
             <CabeceraBloque icono={iconoDeMedio(ida.mode)} titulo="Llegada y vuelta" estado={hecho ? 'Listo' : etiqueta} hecho={hecho} abierto={desplegado} onClick={() => setDesplegadoUsuario(!desplegado)} atributos={{ 'data-llegada-cabecera': '' }} className="px-4 pb-3 pt-4" />
             {desplegado && (
               <>
-            {mitadConEscalas(ida)}
+            {mitad(ida)}
             {unidasA(reservasDeMiViaje, 'arrival').map((r) => unida(r, 'arrival'))}
-            {mitadConEscalas(vuelta)}
+            {mitad(vuelta)}
             {unidasA(reservasDeMiViaje, 'departure').map((r) => unida(r, 'departure'))}
             {/* (V64 §4; V119b §4) El orden: los vuelos, el precio (solo si no cabe en un billete), [Buscar vuelos] SIEMPRE (en un viaje en avión) y el aviso del pase. Sin «En este vuelo»: quién va se elige en la hoja del vuelo. */}
             {hayVuelo && kindDelPrecio === null && <FilaPrecio texto={precioTotal ? precioEnVista(precioTotal) : 'Sin poner'} onCambiar={() => setPrecioAbierto(true)} />}
@@ -604,6 +663,7 @@ export function LlegadaYVuelta({
         )}
       </BloqueShell>
       {flujo.nodos}
+      {casos.nodos}
       {precioAbierto && (
         <HojaPrecio
           titulo={`Precio del ${legWord((ida.mode !== 'coche' ? ida : vuelta).mode).noun}`}
@@ -612,7 +672,7 @@ export function LlegadaYVuelta({
           inicial={precioTotal}
           onGuardar={(importe) => {
             const principal = ida.mode !== 'coche' ? ida : vuelta
-            setLegPrecio(principal.kind, importe)
+            setLegPrecio(principal.kind, importe && sumado && sumado.currency === importe.currency ? { ...importe, amount: Math.max(0, importe.amount - sumado.amount) } : importe)
             if (ida.mode !== 'coche' && vuelta.mode !== 'coche') setLegPrecio(principal.kind === 'arrival' ? 'departure' : 'arrival', null)
           }}
           onClose={() => setPrecioAbierto(false)}

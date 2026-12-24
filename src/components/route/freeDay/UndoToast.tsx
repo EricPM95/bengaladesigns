@@ -40,13 +40,18 @@ export function UndoToast() {
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1C2230" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           </span>
         )}
-        {toast.detalle ? (
+        {toast.accion ? (
+          <div className="min-w-0 flex-1" data-aviso-con-accion="1">
+            <p className="line-clamp-2 text-[14px] font-semibold leading-snug">{toast.message}</p>
+            <button type="button" data-aviso-accion="1" onClick={() => { const hacer = toast.accion!.hacer; dismiss(); hacer() }} className="zona-toque text-[13.5px] font-semibold text-accent-gold underline underline-offset-2">{toast.accion.texto}</button>
+          </div>
+        ) : toast.detalle ? (
           <div className="min-w-0 flex-1" data-aviso-dos-lineas="1">
             <p className="truncate text-[14px] font-semibold"><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
             <p className="truncate text-[12.5px]" style={{ color: 'rgba(251,243,226,.72)' }} data-aviso-detalle="1">{toast.detalle}</p>
           </div>
         ) : (
-          <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
+          <p className={`min-w-0 flex-1 text-[14px] font-medium ${toast.entero || toast.message.startsWith(AVISO_DIA_ORDENADO) ? 'line-clamp-3 leading-snug' : 'truncate'}`}><span data-aviso-propuesta={enPropuesta ? '1' : undefined}>{enPropuesta ? mensajeDePropuesta(toast.message) : toast.message}</span></p>
         )}
         {toast.previous && (
           <button type="button" onClick={undo} className="shrink-0 text-[14px] font-semibold text-accent-gold">
