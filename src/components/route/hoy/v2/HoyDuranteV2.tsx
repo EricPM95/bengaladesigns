@@ -91,7 +91,7 @@ import { CercaDeTiFila } from '../CercaDeTiFila'
 import { AvisoDeAbajoHost } from './AvisoDeAbajo'
 import { LugaresPendientes } from './LugaresPendientes'
 import { VolverAlAlojamiento } from './VolverAlAlojamiento'
-import { puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { puntoDelDia } from '../../../../lib/hotelDelDia'
 import { cuentaDeSalida } from '../../../../lib/horaDeSalir'
 import { catalogoEnMemoria } from '../../../../lib/destinationPlacesApi'
 import { LineaDeSalida } from '../../LineaDeSalida'
@@ -409,7 +409,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
 
   // Tanda 10P (1.3): la puesta de sol y lo de mañana (con el pase y en el día de prueba; sin pase, como antes).
   const conPaseOPrueba = usePagoActivoEnHoy()
-  const zonaCoordsAtardecer = puntoDelAlojamiento(route) ?? (route.accommodationZone ? info.zonasAlojamiento.find((z) => z.id === route.accommodationZone)?.coordinates : null) ?? null
+  const zonaCoordsAtardecer = puntoDelDia(route, useRouteStore.getState().accommodationSelections, day.id, 'vuelta') ?? (route.accommodationZone ? info.zonasAlojamiento.find((z) => z.id === route.accommodationZone)?.coordinates : null) ?? null
   // (LG1) Lanzarote: la hora del sol sale de la fecha y la parada del atardecer es El Golfo, Famara…; ver `atardecerDelDestino`.
   const solDelDestino = atardecerDelDestino(route.destination, dateIso)
   const fraseAtardecer = conPaseOPrueba
@@ -431,7 +431,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
     return cs.length > 0 ? { lat: cs.reduce((a, c) => a + c.lat, 0) / cs.length, lng: cs.reduce((a, c) => a + c.lng, 0) / cs.length } : null
   })()
   // (V45) El punto del alojamiento puesto en el mapa manda sobre el centro de la zona.
-  const zonaCoords = puntoDelAlojamiento(route) ?? (route.accommodationZone ? info.zonasAlojamiento.find((z) => z.id === route.accommodationZone)?.coordinates : null) ?? null
+  const zonaCoords = puntoDelDia(route, useRouteStore.getState().accommodationSelections, day.id, 'salida') ?? (route.accommodationZone ? info.zonasAlojamiento.find((z) => z.id === route.accommodationZone)?.coordinates : null) ?? null
   // (HOY2, Completa 7) Lo de mañana, SOLO cuando no queda ninguna parada por hacer hoy (antes salía también a la hora de la cena).
   const manana =
     conPaseOPrueba && !day.isReturnLeg && !siguiente && paradas.length > 0
@@ -549,7 +549,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
         )}
         {/* Lo que el viajero meta en el día libre con [+ A hoy] sale en «Tu día». */}
         {canceladaHoy && paradas.length > 0 && <TuDia route={route} day={day} dateIso={dateIso} paradas={paradas} siguienteId={siguiente?.id ?? null} reservaDe={reservaDe} horaDelSol={horaDelSol(day) ?? solDelDestino?.hora ?? null} inicialAbierta={false} onAbrirParada={(s) => setFichaCompleta(s)} ahoraMin={ahoraMinHoy} />}
-        {(canceladaHoy || !sinPase) && <VolverAlAlojamiento route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
+        {(canceladaHoy || !sinPase) && <VolverAlAlojamiento route={route} dayId={day.id} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
         {!sinPase && <AvisoDeAbajoHost />}
         {canceladaHoy && fichaCompleta && <FichaCompletaDeHoy route={route} day={day} dateIso={dateIso} parada={fichaCompleta} onCerrar={() => setFichaCompleta(null)} />}
       </>
@@ -884,7 +884,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       {mostrarPrueba && <TarjetaDiaDePrueba dias={diasRestantes} fila={fila} destino={route.destination} />}
 
       {/* (V73 §1; Design «Hoy Al Acabar») El orden con el día acabado: cabecera · tarjeta de cierre · ALOJAMIENTO (lo que más se necesita ahora) · reto del día (solo si aún se puede hacer hoy) · ¿Qué hago ahora? · Tu día · Lugares pendientes (V93d) · Hasta aquí, hoy · MAÑANA. */}
-      {diaTerminado && !esVuelta && !sinPase && <VolverAlAlojamiento diaAcabado route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
+      {diaTerminado && !esVuelta && !sinPase && <VolverAlAlojamiento diaAcabado route={route} dayId={day.id} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
 
       {/* 4 · el sitio de [¿Qué hago ahora?] (lo pone la HOY2b; vacío no ocupa nada) */}
       {/* HOY2b (E): el reto del día (todos, debajo de la tarjeta principal) y, justo debajo, [¿Qué hago ahora?] */}
@@ -913,7 +913,7 @@ export function HoyDuranteV2({ route, day: diaGuardado, dateIso, pase }: { route
       )}
 
       <TusFotosDeHoy day={day} />
-      {!esVuelta && !sinPase && !diaTerminado && <VolverAlAlojamiento route={route} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
+      {!esVuelta && !sinPase && !diaTerminado && <VolverAlAlojamiento route={route} dayId={day.id} desde={ubicacion ?? origenCerca} casa={zonaCoords} enCoche={enCoche} />}
       {tarjetaVuelve && !esVuelta && vuelveH14(true)}
 
       {/* 7 · «Lugares pendientes», al final de HOY (solo si hay): desde V77 es la ÚNICA lista (ya no hay «Si te sobra tiempo») */}

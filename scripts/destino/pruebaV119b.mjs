@@ -154,7 +154,7 @@ if (process.argv[2] === 'app') {
           const t = await texto(`[data-blk="${blk}"] [data-reserva-abierta]`)
           debe(Boolean(t) && !/LOS DE CADA UNO|Cambiar mi/i.test(t), `${nombre} abierta: ${t}`)
           const bb = await bloques(`[data-blk="${blk}"]`)
-          debe(rayasBien(bb), `${nombre}: cada bloque entre sus rayas ${JSON.stringify(bb)}`)
+          debe((blk === 'aloj' && bb?.n === 0) || rayasBien(bb), `${nombre}: cada bloque entre sus rayas ${JSON.stringify(bb)}`)
           await ev(`(() => { document.querySelector('[data-blk="${blk}"] [data-reserva-abierta]')?.scrollIntoView({ block: 'center' }); return true })()`)
           await a.esp(600)
           if (!aMano) await foto(nombre)

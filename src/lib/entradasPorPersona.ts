@@ -13,7 +13,17 @@ import type { Reservation } from './bookings'
 import type { CodigoDelBillete } from '../store/useBilleteStore'
 import type { Permiso, Persona } from '../store/useViajeCompartido'
 
-export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteCompartido
+export type TipoDeDocumento = 'entrada' | 'excursion' | TipoDeTransporteCompartido | TipoDeReservaComun
+/** (V120d, migración 0103) El alojamiento y el coche: el archivo de la reserva (`comun`) y lo que contesta o paga cada persona del alojamiento. */
+export type TipoDeReservaComun = 'alojamiento' | 'coche'
+/** (V120d) El alojamiento de quien no puede cambiar el viaje: vive en SU fila (`refId` 'suyo'). */
+export interface HotelPropio {
+  nombre: string
+  entrada: string | null
+  salida: string | null
+  direccion?: string | null
+  localizador?: string | null
+}
 /** (V113t) Los billetes de transporte, uno por persona y tramo (`refId` = 'arrival' | 'departure'): los ve TODO el viaje. */
 export type TipoDeTransporteCompartido = 'vuelo' | 'tren' | 'bus' | 'ferry'
 /** (V113t) Lo personal de un billete de transporte (el asiento, la terminal…) y las marcas del grupo. Va en el JSON `datos` de la fila. */
@@ -54,6 +64,10 @@ export interface DatosDeUnBillete {
   sumado?: { por: string | null; en: string } | null
   /** Quién creó su vuelo aparte (ve su bloque aunque no vaya en él). */
   creadoPor?: string | null
+  /** (V120d) Su alojamiento aparte. */
+  hotel?: HotelPropio | null
+  /** (V120d) «La reserva (PDF)» del hotel o del coche (fila `comun`). */
+  archivo?: { nombre: string; url: string } | null
 }
 export const esTransporte = (t: string): t is TipoDeTransporteCompartido => t === 'vuelo' || t === 'tren' || t === 'bus' || t === 'ferry'
 /** 'unico' (una sola persona: lo de siempre) · 'porPersona' (un QR con el nombre de cada uno) · 'comun' (un solo QR para todos). */

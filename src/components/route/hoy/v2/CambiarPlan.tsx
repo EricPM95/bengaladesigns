@@ -11,7 +11,8 @@ import { addDaysToIso } from '../../../../lib/dateRange'
 import { displayStopName } from '../../../../lib/format'
 import { fijasDelDia, horaFijaDe, horaCorta } from '../../../../lib/hoyParada'
 import { datosDeHorarioEnMemoria, horarioDeParada, normalizaNombre, useDatosDeHorario } from '../../../../lib/horarioDeParada'
-import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento, puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { enlaceComoLlegarAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { direccionDelDia, puntoDelDia } from '../../../../lib/hotelDelDia'
 import { StopsMapView, type StopsMapMarker } from '../../../map/StopsMapView'
 import { hasRealCoordinates, minutosEnCocheDeMetros } from '../../../../lib/distanceMock'
 import {
@@ -330,7 +331,8 @@ export function BotonCambiarPlan(p: PropsCambiarPlan) {
   const [vacio, setVacio] = useState<string | undefined>(undefined)
   const ctx = useContexto(route, p.enCoche)
   const setMode = useRouteStore((s) => s.setMode)
-  const enlaceCasa = enlaceComoLlegarAlojamiento(direccionDelAlojamiento(route), route.destination, puntoDelAlojamiento(route))
+  const selecciones = useRouteStore((s) => s.accommodationSelections)
+  const enlaceCasa = enlaceComoLlegarAlojamiento(direccionDelDia(route, selecciones, day.id), route.destination, puntoDelDia(route, selecciones, day.id, 'vuelta'))
   const tripId = useSyncStore((s) => s.activeTripId) ?? route.id
   const cerca = useCercaDeAqui({ tripId, sitiosHoy: day.stops.map((s) => s.name), activo: paso === 'anadir_lista' })
   const fijas = ctx.fijasDe(day)

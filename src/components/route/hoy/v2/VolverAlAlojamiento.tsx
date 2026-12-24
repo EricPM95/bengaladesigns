@@ -1,5 +1,6 @@
 import type { Coordinates, Route } from '../../../../lib/types'
-import { direccionDelAlojamiento, enlaceComoLlegarAlojamiento, puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { enlaceComoLlegarAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { direccionDelDia, puntoDelDia } from '../../../../lib/hotelDelDia'
 import { hasRealCoordinates } from '../../../../lib/distanceMock'
 import { viajeMin } from '../../../../lib/hoyCambiarPlan'
 import { usePagoActivoEnHoy } from '../../../../lib/pago'
@@ -17,7 +18,7 @@ import { RecuadroDePuntos } from '../piezas'
  *  · sin dirección: «Pon tu alojamiento para volver con un toque» y [Añadir], que lleva a RESERVAS, a su bloque «Alojamiento» (V103d; como en DÍAS).
  * Solo con el pase (sin él no hay dirección y llevaría a un candado).
  */
-export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = false }: { route: Route; /** Dónde está el viajero (o la última parada). */ desde: Coordinates | null; /** El centro de la zona del alojamiento (para los minutos). */ casa: Coordinates | null; enCoche: boolean; /** (V93b) Con el día acabado es lo que más se necesita: el botón dorado a lo ancho «Volver al alojamiento», con la cama. */ diaAcabado?: boolean }) {
+export function VolverAlAlojamiento({ route, dayId, desde, casa, enCoche, diaAcabado = false }: { route: Route; dayId: string; /** Dónde está el viajero (o la última parada). */ desde: Coordinates | null; /** El centro de la zona del alojamiento (para los minutos). */ casa: Coordinates | null; enCoche: boolean; /** (V93b) Con el día acabado es lo que más se necesita: el botón dorado a lo ancho «Volver al alojamiento», con la cama. */ diaAcabado?: boolean }) {
   const viaje = useAlojamientoDelViaje()
   const setMode = useRouteStore((s) => s.setMode)
   const selections = useRouteStore((s) => s.accommodationSelections)
@@ -25,9 +26,11 @@ export function VolverAlAlojamiento({ route, desde, casa, enCoche, diaAcabado = 
   if (!conPaseHoy) return null
   // (V58 §1) La misma respuesta que RESERVAS y DÍAS: con el hotel puesto (aunque sin dirección) HOY no lo pide; solo falta la dirección para [Cómo llegar].
   const tieneAloj = alojamientoCubierto({ selections, segmentDayId: viaje.primeraEstanciaId })
-  const direccion = direccionDelAlojamiento(route)
-  const enlace = enlaceComoLlegarAlojamiento(direccion, route.destination, puntoDelAlojamiento(route))
-  const minutos = (direccion || tieneAloj) && desde && casa && hasRealCoordinates(desde) && hasRealCoordinates(casa) ? viajeMin({ coordinates: desde }, { coordinates: casa }, enCoche) : null
+  // (V120d §3) Con un cambio de hotel, el de esta noche.
+  const direccion = direccionDelDia(route, selections, dayId)
+  const enlace = enlaceComoLlegarAlojamiento(direccion, route.destination, puntoDelDia(route, selections, dayId, 'vuelta'))
+  const llegaA = puntoDelDia(route, selections, dayId, 'vuelta') ?? casa
+  const minutos = (direccion || tieneAloj) && desde && llegaA && hasRealCoordinates(desde) && hasRealCoordinates(llegaA) ? viajeMin({ coordinates: desde }, { coordinates: llegaA }, enCoche) : null
   const caja = { background: '#FFFDF8', border: '1px solid rgba(181,138,46,.35)' }
   const cama = (
     <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px]" style={{ background: '#F1EADC', color: '#6E5018' }}>

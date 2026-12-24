@@ -1,4 +1,4 @@
-import { entreDeLosVuelos, type GastoDeVuelo } from './vuelosDelGrupo'
+import { entreDeLosVuelos, esDeAlojamiento, type GastoDeVuelo } from './vuelosDelGrupo'
 import { conSumado, sumadoDe } from './precioSumado'
 import type { Route } from './types'
 import { esTourGratis } from './tourGratis'
@@ -178,10 +178,18 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   const vuelos = entrada.compartido?.vuelos
   const sumado = sumadoDe(route, vuelos?.gastos ?? [])
   const conLoSumado = (l: LineaPresupuesto | null, aqui: boolean): LineaPresupuesto | null => (l && sumado && aqui && l.precio.currency === sumado.currency ? { ...l, precio: conSumado(l.precio, sumado)!, enMonedaViajero: convertir(conSumado(l.precio, sumado)!, moneda, cambio), sumado } : l)
+  // (V120d) Lo que «pagué yo» de quien se compró su alojamiento aparte se suma a la línea de ese hotel.
+  const conAlojSumado = (l: LineaPresupuesto | null): LineaPresupuesto | null => {
+    const amount = (vuelos?.gastos ?? []).filter((g) => g.sumado && l && g.leg === l.id && g.precio.currency === l.precio.currency).reduce((s, g) => s + g.precio.amount, 0)
+    if (!l || amount <= 0) return l
+    const precio = { amount: l.precio.amount + amount, currency: l.precio.currency }
+    return { ...l, precio, enMonedaViajero: convertir(precio, moneda, cambio), sumado: { amount, currency: precio.currency } }
+  }
   const aparte = (vuelos?.gastos ?? [])
-    .filter((g) => !g.sumado || g.precio.currency !== sumado?.currency)
+    .filter((g) => !g.sumado || (!esDeAlojamiento(g) && g.precio.currency !== sumado?.currency))
     .map((g): LineaPresupuesto | null => {
-      const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
+      const dia = g.leg.slice(5)
+      const l = linea(`vuelo-aparte-${g.leg}-${g.personaId}`, `${esDeAlojamiento(g) ? 'Alojamiento' : nombreDelBillete(route)} · ${vuelos!.nombreDe(g.personaId)}`, g.precio, esDeAlojamiento(g) ? { tipo: 'alojamiento', segmentDayId: dia } : { tipo: g.leg === 'arrival' ? 'llegada' : 'vuelta' })
       if (!l || !rep) return l
       const entre = conjunta ? (rep.porDefecto ?? rep.todos) : g.entre
       const conPagador = { ...l, aparte: true, entre }
@@ -207,14 +215,14 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
         const hotel = entrada.accommodationSelections[segment.dayIds[0]]
         if (!hotel) return null
         const id = `aloj-${segment.dayIds[0]}`
-        return delAdmin(linea(id, hotel.name, precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: segment.dayIds[0] }, segment.city), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
+        return delAdmin(conAlojSumado(linea(id, hotel.name, precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: segment.dayIds[0] }, segment.city)), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
       }),
     // (V109b) Los alojamientos que no son el primero (`extra:<id>`): cada uno su línea, con su precio, como los coches.
     ...Object.entries(entrada.accommodationSelections)
       .filter(([clave, hotel]) => clave.startsWith('extra:') && hotel)
       .map(([clave, hotel]) => {
         const id = `aloj-${clave}`
-        return delAdmin(linea(id, hotel.name || 'Alojamiento', precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: clave }, route.destination), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
+        return delAdmin(conAlojSumado(linea(id, hotel.name || 'Alojamiento', precioDeAlojamiento(hotel), { tipo: 'alojamiento', segmentDayId: clave }, route.destination)), rep ? entreDeLoDelAdmin({ tipo: 'alojamiento', clave: id, entreDe: rep.entreDe, todos: rep.porDefecto ?? rep.todos, adminId: rep.adminId, conAlojamientoPropio: rep.conAlojamientoPropio }) : null)
       }),
     // (V106c) Cada coche de alquiler es su línea: el primero con la clave de siempre («coche»), los demás «coche-2», «coche-3»…; su precio cuenta en el presupuesto como el de cualquier reserva.
     ...[entrada.rentalVehicleBooking, ...(entrada.otrosCoches ?? [])].flatMap((coche, i) => {

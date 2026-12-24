@@ -80,7 +80,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     for (const l of [...(presupuesto?.bloques ?? []).flatMap((b) => b.lineas), ...(presupuesto?.ocultas ?? [])]) {
       // (V120c) Los billetes comprados aparte entran más abajo, con quién los pagó.
       if (l.aparte) continue
-      if (l.abrir.tipo === 'alojamiento') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'alojamiento' })
+      if (l.abrir.tipo === 'alojamiento') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'alojamiento' })
       else if (l.abrir.tipo === 'coche') entran.push({ clave: l.id, nombre: l.nombre, precio: l.precio, tipo: 'coche' })
       // (Tanda 10N5 §6c) Los vuelos del administrador ahora SÍ entran (cambia lo de la 10N3): se reparten entre para quién son, sin quien ha puesto el suyo.
       else if (l.abrir.tipo === 'llegada' || l.abrir.tipo === 'vuelta') entran.push({ clave: l.id, nombre: l.nombre, precio: l.sumado ? { ...l.precio, amount: l.precio.amount - l.sumado.amount } : l.precio, tipo: 'vuelo' })
@@ -91,7 +91,7 @@ export function useCuentasDelGrupo(): CuentasDelGrupo {
     const adultos = ids.filter((id) => !ninos.has(id))
     const deCadaUno: Aportacion[] = vuelos.flatMap((g) => {
       const c = convertir(g.precio, moneda, cambio)
-      return c ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `Billete de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: 'vuelo' as const, centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
+      return c ? [{ id: `vuelo-aparte-${g.leg}-${g.personaId}`, nombre: `${g.leg.startsWith('aloj-') ? 'Alojamiento' : 'Billete'} de ${nombreVisible(gv.personas.find((p) => p.id === g.personaId)?.nombre) || 'Alguien'}`, origen: g.leg.startsWith('aloj-') ? ('alojamiento' as const) : ('vuelo' as const), centimos: aCentimos(c), pagan: g.pagan, entre: modo === 'conjunta' ? porDefecto : g.entre }] : []
     })
     const aportaciones = [...aportacionesDelViaje({ ...entradaAportaciones, moneda }), ...deCadaUno].map((a) => (ninos.size === 0 ? a : { ...a, entre: repartenEntre(a.entre.length > 0 ? a.entre : ids, ninos, a.pagan) }))
     const sinCambio = aportacionesSinCambio(entradaAportaciones)

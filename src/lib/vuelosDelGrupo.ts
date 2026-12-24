@@ -116,7 +116,8 @@ export function mismoVuelo(a: { codigo?: string | null; hora?: string | null }, 
 }
 
 export interface GastoDeVuelo {
-  leg: Leg
+  /** 'arrival' | 'departure' (billetes) o la clave `aloj-…` (V120d). */
+  leg: Leg | `aloj-${string}`
   personaId: string
   precio: Importe
   pagan: string[]
@@ -125,17 +126,23 @@ export interface GastoDeVuelo {
   sumado: boolean
 }
 
+export const esDeAlojamiento = (g: Pick<GastoDeVuelo, 'leg'>): boolean => g.leg.startsWith('aloj-')
+
 /** El dinero que está en las filas de cada persona (billetes comprados aparte y otros vuelos). */
 export function gastosDeVuelos(docs: readonly DocumentoGuardado[]): GastoDeVuelo[] {
   return docs.flatMap((d): GastoDeVuelo[] => {
     const x = d.datos
-    if (!x?.precio || (d.refId !== 'arrival' && d.refId !== 'departure') || !['vuelo', 'tren', 'bus', 'ferry'].includes(d.tipo)) return []
-    return [{ leg: d.refId, personaId: d.clave, precio: x.precio, pagan: x.pagadoPor?.length ? x.pagadoPor : [d.clave], entre: x.para?.length ? x.para : [d.clave], sumado: Boolean(x.sumado) }]
+    const aloj = d.tipo === 'alojamiento'
+    if (!x?.precio || (!aloj && ((d.refId !== 'arrival' && d.refId !== 'departure') || !['vuelo', 'tren', 'bus', 'ferry'].includes(d.tipo)))) return []
+    return [{ leg: aloj ? (`aloj-${d.refId}` as const) : (d.refId as Leg), personaId: d.clave, precio: x.precio, pagan: x.pagadoPor?.length ? x.pagadoPor : [d.clave], entre: x.para?.length ? x.para : [d.clave], sumado: Boolean(x.sumado) }]
   })
 }
 
 /** En una cuenta conjunta, cuando hay billetes comprados aparte, el del grupo es de los dos como los demás («A medias son 102,50 cada uno»). */
 export function entreDeLosVuelos(entreDe: Record<string, string[]> | null | undefined, conjunta: boolean, gastos: readonly GastoDeVuelo[] | undefined, todos: readonly string[]): Record<string, string[]> | null | undefined {
   if (!conjunta || !gastos?.length) return entreDe
-  return { ...(entreDe ?? {}), llegada: [...todos], vuelta: [...todos] }
+  const salida: Record<string, string[]> = { ...(entreDe ?? {}) }
+  if (gastos.some((g) => !esDeAlojamiento(g))) Object.assign(salida, { llegada: [...todos], vuelta: [...todos] })
+  for (const g of gastos) if (esDeAlojamiento(g)) salida[g.leg] = [...todos]
+  return salida
 }

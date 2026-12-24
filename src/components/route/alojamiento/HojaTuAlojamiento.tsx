@@ -8,6 +8,7 @@ import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { precioDeAlojamiento, nochesTexto, type TuAlojamiento } from '../../../lib/tuAlojamiento'
 import { TEXTO_TARJETA_PASE_ALOJAMIENTO } from '../../../lib/avisoPaseTextos'
 import { DateField } from '../../ui/DateField'
+import { CampoPrecio } from '../../ui/CampoPrecio'
 import { addDaysToIso } from '../../../lib/dateRange'
 import { direccionesDistintas, nochesEntre, reservaConDatos, reservaVacia } from '../../../lib/reservaAlojamiento'
 import type { DatosReservaLeida } from '../../../lib/billeteLeer'
@@ -92,6 +93,7 @@ export function HojaTuAlojamiento({
   estanciaInicial = null,
   conNoches = false,
   esExtra = false,
+  soloMio = false,
   sinDireccion = false,
   localizadorActual = null,
   abrirMasDatos = false,
@@ -120,6 +122,8 @@ export function HojaTuAlojamiento({
   conNoches?: boolean
   /** (V109b) Un alojamiento que no es el primero: la zona es del viaje y no se elige aquí. */
   esExtra?: boolean
+  /** (V120d) Mi propio alojamiento: sin «¿Quién se aloja?» ni «¿Quién lo ha pagado?». */
+  soloMio?: boolean
   /** (V109b) La hoja del invitado (lo suyo): no guarda dirección ni punto, así que no los pide. */
   sinDireccion?: boolean
   /** (V110b) Las fechas del viaje y las noches que ya cubren los OTROS hoteles: de ahí salen «+ Otro hotel» y la línea de noches sin hotel. */
@@ -183,7 +187,7 @@ export function HojaTuAlojamiento({
   const [horaSalida, setHoraSalida] = useState(leidos?.horaSalida ?? rAntes?.horaSalida ?? '')
   const [telefono, setTelefono] = useState(leidos?.telefono ?? rAntes?.telefono ?? '')
   const [numeroDeReserva, setNumeroDeReserva] = useState(leidos?.localizador ?? localizadorActual ?? '')
-  const [habitacion, setHabitacion] = useState(rAntes?.habitacion ?? '')
+  const [habitacion] = useState(rAntes?.habitacion ?? '')
   const [masAbierto, setMasAbierto] = useState(abrirMasDatos || Boolean(leida) || Boolean(rAntes?.horaEntrada || rAntes?.horaSalida || rAntes?.telefono || rAntes?.habitacion || localizadorActual))
   const [cubreTodo, setCubreTodo] = useState(false)
   const faltan = conNoches && entrada && salida ? nochesSinHotelConEste(rangoDelViaje, otrasNoches, entrada, salida) : []
@@ -454,13 +458,12 @@ export function HojaTuAlojamiento({
         <CasillaDeDatos rotulo="Teléfono" valor={telefono} onChange={setTelefono} ejemplo="+39 06 1234 5678" max={30} dato="telefono" ancha />
         <div className="flex gap-2.5">
           <CasillaDeDatos rotulo="Nº de reserva" valor={numeroDeReserva} onChange={setNumeroDeReserva} ejemplo="HX48K2" max={30} dato="localizador" mayusculas />
-          <CasillaDeDatos rotulo="Habitación" valor={habitacion} onChange={setHabitacion} ejemplo="204" max={40} dato="habitacion" />
         </div>
       </MasDatosDeHoja>
 
       <div className="mt-6 flex flex-col gap-5" data-alojamiento-dinero>
         <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
-        {dinero.bloque('alojamiento')}
+        {soloMio ? <CampoPrecio estado={dinero.precio} /> : dinero.bloque('alojamiento')}
       </div>
     </HojaAbajo>
   )

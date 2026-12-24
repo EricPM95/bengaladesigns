@@ -30,7 +30,7 @@ try {
   const t = m.textosDeLaReserva({ tipo: 'alojamiento', hayGrupo: true, quienes: [{ id: 'e', nombre: 'Eric', esYo: true, esAdmin: true }, { id: 'a', nombre: 'Alicia' }, { id: 'l', nombre: 'Luis' }, { id: 'o', nombre: 'Leo' }] })
   debe(t.rotuloDeFila === 'Tu reserva' && t.detalle === '4 personas' && t.rotuloDeBloque === 'TU ALOJAMIENTO' && t.rotuloDePrecio === 'Precio', 'Tu reserva · 4 personas')
   const o = m.textosDeLaReserva({ tipo: 'coche', hayGrupo: true, quienes: [{ id: 'l', nombre: 'Luis Pérez' }, { id: 'm', nombre: 'Marta' }] })
-  debe(o.rotuloDeFila === 'Reserva de Luis' && o.rotuloDeBloque === 'COCHE DE LUIS' && o.mia === false, 'Reserva de Luis · COCHE DE LUIS')
+  debe(o.rotuloDeFila === 'Reserva de Luis' && o.rotuloDeBloque === 'COCHE DE LUIS Y MARTA' && o.mia === false, '(V120d) Reserva de Luis · COCHE DE LUIS Y MARTA')
   const s = m.textosDeLaReserva({ tipo: 'alojamiento', hayGrupo: false, quienes: [] })
   debe(s.detalle === null && s.rotuloDePrecio === 'Precio', 'solo: sin «N personas» y «Precio»')
   const u = m.textosDeLaReserva({ tipo: 'alojamiento', hayGrupo: true, quienes: [{ id: 'e', nombre: 'Eric', esYo: true }] })

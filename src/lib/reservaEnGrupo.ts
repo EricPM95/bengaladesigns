@@ -60,7 +60,7 @@ export function textosDeLaReserva(e: { tipo: 'alojamiento' | 'coche'; quienes: r
     mia,
     rotuloDeFila: mia ? 'Tu reserva' : `Reserva de ${pila || 'otra persona'}`,
     detalle: e.hayGrupo && e.quienes.length >= 2 ? `${e.quienes.length} personas` : null,
-    rotuloDeBloque: mia ? `TU ${cosa}` : `${cosaDe} DE ${(pila || 'otra persona').toUpperCase()}`,
+    rotuloDeBloque: mia ? `TU ${cosa}` : `${cosaDe} DE ${((e.tipo === 'coche' ? listaDeNombres(e.quienes.map((p) => (p.esYo ? 'TÚ' : nombreDePila(p.nombre)))) : pila) || 'otra persona').toUpperCase()}`,
     // (V113z) Siempre «Precio» con el TOTAL, igual para todos. Quién pagó y cuánto toca a cada uno, solo en la cartera.
     rotuloDePrecio: 'Precio',
   }

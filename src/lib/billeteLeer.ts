@@ -712,6 +712,8 @@ export async function leerExcursion(archivo: File, opciones: OpcionesLeerBillete
 
 /** Lo que sale de leer la reserva de un alojamiento. Sin código (los hoteles no lo usan). Lo que no se sepa, `null`. */
 export interface DatosReservaLeida {
+  /** (V120d) El archivo que se ha leído, para guardar «La reserva». */
+  archivo?: File
   nombre: string | null
   direccion: string | null
   /** `YYYY-MM-DD`. */
@@ -763,6 +765,8 @@ export async function leerReservaAlojamiento(archivo: File, opciones: OpcionesLe
 
 /** Lo que sale de leer la reserva de un coche de alquiler. Sin nombre del conductor ni datos de pago. Lo que no se sepa, `null`. */
 export interface DatosReservaCocheLeida {
+  /** (V120d) El archivo que se ha leído, para guardar «La reserva». */
+  archivo?: File
   compania: string | null
   coche: string | null
   lugarRecogida: string | null

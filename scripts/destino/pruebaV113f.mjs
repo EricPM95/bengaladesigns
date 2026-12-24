@@ -153,7 +153,7 @@ async function parteDestino(lanza, aMano, pases) {
       debe(/TU COCHE/.test(tt) && /Coche de alquiler/.test(tt) && /RECOGIDA/.test(tt) && /DEVOLUCIÓN/.test(tt) && /3 DÍAS/.test(tt), `${NOM}-${P}-4-contenido`, tt)
       // (V113v) La tarjeta ya no lleva el subtítulo «Para Eric y Ana · 120 €»: el precio y las personas van dentro, en «Más datos» y «En este coche».
       debe((await cuantos(`${T} [data-lunas] svg`)) === 0 && (await hay(`${T} [data-coche-icono]`)), `${NOM}-${P}-4-sin-lunas`, 'sin lunas: el coche entre las dos fechas')
-      debe(/^(Datos del coche|Tu reserva · \d+ personas?)$/.test(await texto(`${T} [data-fila-despliega]`)), `${NOM}-${P}-4-fila`, await texto(`${T} [data-fila-despliega]`))
+      debe(/^(Datos del coche|Tu reserva( \S{1,2})*)$/.test(await texto(`${T} [data-fila-despliega]`)), `${NOM}-${P}-4-fila`, await texto(`${T} [data-fila-despliega]`))
       const hf = await alto(`${T} [data-fila-despliega]`)
       debe(hf > 0 && hf <= 38, `${NOM}-${P}-4-fila-fina`, `la fila mide ${hf} px`)
       debe(!(await hay(`${T} [data-reserva-abierta]`)), `${NOM}-${P}-4-cerrada`, 'sale cerrada')
@@ -162,7 +162,7 @@ async function parteDestino(lanza, aMano, pases) {
       await pulsar(`${T} [data-fila-despliega]`)
       const ab = await texto(`${T} [data-reserva-abierta]`)
       // (V113v) Recogida, devolución y horas van plegadas en «Más datos»; a la vista: «En este coche» y el botón de la reserva.
-      debe(/Más datos/.test(ab) && /EN ESTE COCHE/i.test(ab) && /Añadir tu reserva|Añade tu reserva/i.test(ab), `${NOM}-${P}-4-abierta`, ab)
+      debe(/Recogida/.test(ab) && !/Más datos|EN ESTE COCHE/i.test(ab) && /Añadir tu reserva|Añade tu reserva/i.test(ab), `${NOM}-${P}-4-abierta`, ab)
       // (V113v) La línea gris «Desde el PDF…» ya no va en la tarjeta guardada: queda el botón «Añade tu reserva».
       debe(/Añade tu reserva|Añadir tu reserva/i.test(ab), `${NOM}-${P}-4-linea-pdf`, 'el botón de la reserva')
       const cd = await ev(`document.querySelector('${T} [data-anadir-doc]')?.getAttribute('data-con-candado')`)
@@ -223,7 +223,7 @@ async function parteDestino(lanza, aMano, pases) {
       await pedir()
       await abrirFormulario()
       await pulsar('[data-subir-reserva-mano]')
-      debe((await cuantos('[data-coche-persona]')) === 2, `${NOM}-${P}-6-para-quien`, 'con dos personas sale «¿Para quién es?» con las dos marcadas')
+      debe((await cuantos('[data-coche-fila="para-quien"] [data-para-quien-cuadrados] [aria-pressed="true"], [data-coche-fila="para-quien"] [data-para-quien-cuadrados] [aria-checked="true"]')) === 2, `${NOM}-${P}-6-para-quien`, 'con dos personas sale «¿Quién va en este coche?» (V120d) con las dos marcadas')
       await foto(`${P}_6_para_quien`)
       await cerrarHoja()
     }

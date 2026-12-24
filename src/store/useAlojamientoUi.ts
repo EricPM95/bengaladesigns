@@ -13,10 +13,10 @@ export interface NochesDeHoja {
 }
 interface AlojamientoUiState {
   mapa: { segmentDayId: string | null } | null
-  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null; /** (V114d) Se abre con «Más datos» desplegado y la hoja baja hasta ahí. */ masDatos?: boolean; /** (V115a) Lo que acaba de leer la app de un documento: la MISMA hoja, con todo relleno. */ leida?: DatosReservaLeida | null } | null
+  hoja: { segmentDayId: string | null; nuevo?: NochesDeHoja | null; /** (V114d) Se abre con «Más datos» desplegado y la hoja baja hasta ahí. */ masDatos?: boolean; /** (V115a) Lo que acaba de leer la app de un documento: la MISMA hoja, con todo relleno. */ leida?: DatosReservaLeida | null; /** (V120d) «+ Su alojamiento»: viene marcada solo esa persona. */ para?: string[] } | null
   abrirMapa: (segmentDayId?: string | null) => void
   cerrarMapa: () => void
-  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null, masDatos?: boolean, leida?: DatosReservaLeida | null) => void
+  abrirTuAlojamiento: (segmentDayId?: string | null, nuevo?: NochesDeHoja | null, masDatos?: boolean, leida?: DatosReservaLeida | null, para?: string[]) => void
   cerrarHoja: () => void
 }
 
@@ -25,6 +25,6 @@ export const useAlojamientoUi = create<AlojamientoUiState>((set) => ({
   hoja: null,
   abrirMapa: (segmentDayId = null) => set({ mapa: { segmentDayId } }),
   cerrarMapa: () => set({ mapa: null }),
-  abrirTuAlojamiento: (segmentDayId = null, nuevo = null, masDatos = false, leida = null) => set({ hoja: { segmentDayId, nuevo, ...(masDatos ? { masDatos: true } : {}), ...(leida ? { leida } : {}) } }),
+  abrirTuAlojamiento: (segmentDayId = null, nuevo = null, masDatos = false, leida = null, para) => set({ hoja: { segmentDayId, nuevo, ...(para ? { para } : {}), ...(masDatos ? { masDatos: true } : {}), ...(leida ? { leida } : {}) } }),
   cerrarHoja: () => set({ hoja: null }),
 }))

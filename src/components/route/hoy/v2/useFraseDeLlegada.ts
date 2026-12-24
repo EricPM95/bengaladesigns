@@ -8,7 +8,7 @@ import { hasRealCoordinates } from '../../../../lib/distanceMock'
 import { horaCorta, minutosDe } from '../../../../lib/hoyParada'
 import { useNombreDelDestino } from '../../../../lib/nombreDelDestino'
 import { apuntarGanchos, elegirVariante, frasesDeLlegada, ganchoLibre, LLEGADA_TARDE_MIN, nombrar } from '../../../../lib/textosCompanero'
-import { puntoDelAlojamiento } from '../../../../lib/direccionAlojamiento'
+import { puntoDelDia } from '../../../../lib/hotelDelDia'
 import { estanciasDelViaje } from '../../../../lib/tuAlojamiento'
 import { useCompaneroDelDestino } from '../../../../lib/useCompaneroDelDestino'
 import { useVoz } from '../../../../lib/useVoz'
@@ -31,7 +31,7 @@ export function useFraseDeLlegada(p: { route: Route; day: DayPlan; dateIso: stri
   const selections = useRouteStore((s) => s.accommodationSelections)
   const estancia = estanciasDelViaje(p.route)[0] ?? null
   const hotel = estancia ? (selections[estancia.segmentDayId] ?? null) : null
-  const casa = hotel?.name?.trim() ? puntoDelAlojamiento(p.route) : null
+  const casa = hotel?.name?.trim() ? puntoDelDia(p.route, selections, p.day.id, 'salida') : null
   const primera = p.paradas[0] ?? null
   const momento = `llegada:${p.dateIso}`
   const claveGancho = primera ? primera.name : null

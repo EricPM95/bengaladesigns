@@ -5,6 +5,7 @@ import type { DatosDeColocacion } from './destinationPlacesApi'
 import { tripModes } from './arrivalReturn'
 import { margenDeEstarMin } from './diaDeVuelta'
 import { direccionDelAlojamiento, puntoDelAlojamiento } from './direccionAlojamiento'
+import { puntoDelDia } from './hotelDelDia'
 import { hasRealCoordinates, haversineMeters } from './distanceMock'
 import { esDestinoDeCoche } from './experienceCategoryBank'
 import { trayectoHasta } from './hoyParada'
@@ -54,7 +55,7 @@ function hayAlojamiento(route: Route, day: DayPlan, selections: Record<string, u
 export function origenDeSalida(route: Route, day: DayPlan, selections: Record<string, unknown>, zonas: ZonaConSitio[]): OrigenDeSalida | null {
   const elegida = zonaDeAlojamientoElegida(route.accommodationZone) ? (route.accommodationZone as string) : null
   const zona = elegida ? (zonas.find((z) => z.id === elegida) ?? null) : null
-  const enElMapa = puntoDelAlojamiento(route)
+  const enElMapa = puntoDelDia(route, selections, day.id, 'salida')
   const porDefecto = salidaPorDefecto(route.destination)
   if (hayAlojamiento(route, day, selections)) {
     return { tipo: 'alojamiento', de: 'del alojamiento', punto: enElMapa ?? zona?.coordinates ?? null, zonaId: elegida ?? porDefecto?.zona ?? null }

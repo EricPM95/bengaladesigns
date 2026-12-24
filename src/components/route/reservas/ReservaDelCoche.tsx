@@ -6,15 +6,15 @@ import { queEliminarCoche } from '../../../lib/queEliminar'
 import { leerReservaCoche, type DatosReservaCocheLeida } from '../../../lib/billeteLeer'
 import type { GeneralBooking } from '../../../lib/readiness'
 import { precioGuardado, type Importe } from '../../../lib/dinero'
-import { usePrecioEditable } from '../../../lib/useMoneda'
 import { HojaAbajo } from './HojaAbajo'
 import { BotonAnadirDocumento } from './BotonesDeReserva'
 import { CampoDeHora } from '../../ui/HojaDeHora'
 import { DateField } from '../../ui/DateField'
 import { CampoPrecio } from '../../ui/CampoPrecio'
-import { ESTILO_PREGUNTA } from '../../ui/PersonasCuadradas'
-import { AyudaQuienVa } from '../presupuesto/BloqueDinero'
-import { esNino } from '../../../lib/quienVa'
+import { useDineroDeReserva } from './DineroDeReserva'
+import { claveDeCoche } from '../../../lib/reservaEnGrupo'
+import { laQueSeAcorta, marcadasDeUnaNueva } from '../../../lib/reservaCompartida'
+import { guardarArchivoDeReserva, useAcortar } from './CompartidoAlojCoche'
 import { Asterisco } from '../../ui/MarcaDeCampo'
 import { AyudaDeGuardar, CabeceraDeFormulario } from '../../ui/Formulario'
 import { CasillaDeDatos, MasDatosDeHoja, TituloDeSeccionDeHoja } from './MasDatosDeHoja'
@@ -22,7 +22,7 @@ import { HojaRevisaLasHoras } from './HojaRevisaLasHoras'
 import { fechaCorta } from '../../../lib/nombreDeDia'
 import { dateOfDay } from '../../../lib/bookings'
 import { fichaDeDia } from '../../../lib/reservasExtra'
-import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
+import { useViajeCompartido } from '../../../store/useViajeCompartido'
 import type { RevisionDeHoras } from '../../../lib/revisarLasHoras'
 
 /**
@@ -46,7 +46,7 @@ export function BotonAnadirReservaCoche({ onLeida, año, onAMano }: { onLeida: (
       const leidos = await leerReservaCoche(archivo, { anioPorDefecto: año })
       // Límite del día, archivo grande o sin sesión: se enseña el texto del servidor y no se abre la hoja vacía.
       if (leidos.aviso && !leidos.leida) setAviso(leidos.aviso)
-      else onLeida(leidos)
+      else onLeida({ ...leidos, archivo })
     } finally {
       setLeyendo(false)
       if (ref.current) ref.current.value = ''
@@ -107,6 +107,37 @@ export function reservaDeCocheDeCampos(c: Campos, precio: Importe | null): Gener
     codigo: limpio(c.codigo),
     seguro: limpio(c.seguro),
   }
+}
+
+const seSolapan = (x: GeneralBooking, desde: string, hasta: string) => Boolean(x.startDate && x.endDate) && x.startDate <= hasta && desde <= x.endDate
+
+/** (V120d §4) «¿Lo devolviste antes?»: la misma persona queda en dos coches que se pisan y este acaba el mismo día o después. */
+function preguntarSiLoDevolvio(nuevo: GeneralBooking, claveNueva: string, quienes: readonly string[], anterior: GeneralBooking | null) {
+  if (anterior && anterior.startDate === nuevo.startDate && anterior.endDate === nuevo.endDate) return
+  const st = useRouteStore.getState()
+  const gente = useViajeCompartido.getState().gente
+  const ids = gente.map((p) => p.id)
+  const viejos = [st.rentalVehicleBooking, ...st.otrosCoches].flatMap((x, i) =>
+    x && claveDeCoche(x, i) !== claveNueva ? [{ clave: String(i), nombre: x.provider, ids: st.route?.cuentasEntre?.[claveDeCoche(x, i)] ?? ids, inicio: x.startDate, fin: x.endDate }] : [],
+  )
+  const viejo = laQueSeAcorta({ clave: 'nuevo', nombre: nuevo.provider, ids: [...quienes], inicio: nuevo.startDate, fin: nuevo.endDate }, viejos, gente.find((p) => p.esYo)?.id ?? null, gente.length >= 2)
+  if (!viejo) return
+  const dia = Number(nuevo.startDate.slice(8, 10))
+  const nombre = viejo.nombre || 'alquiler'
+  useAcortar.getState().pedir({
+    titulo: '¿Lo devolviste antes?',
+    cosa: viejo.nombre ? `el coche de ${viejo.nombre}` : 'un coche',
+    noches: 'esos días',
+    si: `Sí, el ${dia}`,
+    aviso: `${nombre} acortado al ${dia}`,
+    icono: 'M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5',
+    hacer: () => {
+      const i = Number(viejo.clave)
+      const ahora = useRouteStore.getState()
+      const coche = i === 0 ? ahora.rentalVehicleBooking : ahora.otrosCoches[i - 1]
+      if (coche) ahora.cambiarCocheEn(i, { ...coche, endDate: nuevo.startDate })
+    },
+  })
 }
 
 /** (V113f) El lugar de ejemplo sale del destino del viaje, nunca escrito a mano. */
@@ -206,7 +237,10 @@ export function HojaReservaCoche({
   const ejemploDeLugar = ejemploDeLugarDe(destino)
   const gente = useViajeCompartido((s) => s.gente)
   const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre?.[claveDePara] ?? null)
+  const pagadoAntes = useRouteStore((state) => state.route?.pagadoPorDe?.[claveDePara] ?? null)
   const setCuentasEntre = useRouteStore((state) => state.setCuentasEntre)
+  const setPagadoPorDe = useRouteStore((state) => state.setPagadoPorDe)
+  const yoId = useViajeCompartido((s) => s.gente.find((p) => p.esYo)?.id ?? null)
   const [propio, setPropio] = useState(permitirMiCoche && miCocheInicial)
   const [c, setC] = useState<Campos>(() => ({
     compania: base?.compania ?? reserva?.provider ?? '',
@@ -220,13 +254,19 @@ export function HojaReservaCoche({
     codigo: base?.codigo ?? reserva?.codigo ?? '',
     seguro: reserva?.seguro ?? '',
   }))
-  const importeInicial: Importe | null = base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)
-  const precio = usePrecioEditable(importeInicial)
   const pon = (cambio: Partial<Campos>) => setC((previo) => ({ ...previo, ...cambio }))
-  // ¿Para quién es?: quien lo añade sale marcado pero se puede desmarcar; siempre queda al menos una persona.
-  const personas = gente.map((p) => ({ id: p.id, nombre: nombreDe(p) || (p.esYo ? 'TÚ' : 'Alguien'), nino: esNino(p) }))
-  const [marcadas, setMarcadas] = useState<string[]>(() => (cuentasEntre && cuentasEntre.length > 0 ? personas.filter((p) => cuentasEntre.includes(p.id)).map((p) => p.id) : personas.map((p) => p.id)))
-  const alternar = (id: string) => setMarcadas((m) => (m.includes(id) ? (m.length > 1 ? m.filter((x) => x !== id) : m) : [...m, id]))
+  // (V120d §4) «¿Quién va en este coche?»: todos marcados; en un coche NUEVO, solo quien aún no va en ninguno esas fechas.
+  const [marcadasDePartida] = useState<string[] | null>(() => {
+    if (cuentasEntre && cuentasEntre.length > 0) return cuentasEntre
+    if (reserva) return null
+    const st = useRouteStore.getState()
+    const ids = useViajeCompartido.getState().gente.map((p) => p.id)
+    const otros = [st.rentalVehicleBooking, ...st.otrosCoches].flatMap((x, i) => (x && seSolapan(x, fechasDelViaje.start, fechasDelViaje.end) ? [{ ids: st.route?.cuentasEntre?.[claveDeCoche(x, i)] ?? ids }] : []))
+    return marcadasDeUnaNueva(ids, otros)
+  })
+  const [importeDePartida] = useState<Importe | null>(() => (base?.precio != null ? { amount: base.precio, currency: base.moneda ?? precioGuardado(reserva)?.currency ?? 'EUR' } : precioGuardado(reserva)))
+  const dinero = useDineroDeReserva({ para: marcadasDePartida, pagado: pagadoAntes, precio: importeDePartida, marcarTodos: true, pagadoTodos: true })
+  const precio = dinero.precio
   const hayParaQuien = conParaQuien && !propio && gente.length >= 2
   const [masDatos, setMasDatos] = useState(Boolean(c.compania || c.coche || c.codigo || c.seguro))
   const horaValida = (h: string) => /^\d{1,2}:\d{2}$/.test(h)
@@ -235,8 +275,15 @@ export function HojaReservaCoche({
   // (V106d) Si el mismo día se devuelve antes de recogerlo, sale el aviso de siempre de «Revisa las horas» (el mismo aspecto para todo lo que no cuadra); «Guardarla igualmente» la guarda. La app avisa, no prohíbe.
   const [revision, setRevision] = useState<RevisionDeHoras | null>(null)
   const guardarDeVerdad = () => {
-    if (hayParaQuien) setCuentasEntre(claveDePara, marcadas.length === personas.length ? null : marcadas)
-    onGuardar(reservaDeCocheDeCampos(c, precio.importe))
+    const id = reserva?.id ?? (reserva ? undefined : claveDePara.startsWith('coche:') ? claveDePara.slice(6) : `coche-${Date.now()}`)
+    if (hayParaQuien) {
+      setCuentasEntre(claveDePara, dinero.paraIds)
+      setPagadoPorDe(claveDePara, dinero.paraIds.length > 1 && precio.importe ? dinero.pagadoIds : null)
+    }
+    const nuevo: GeneralBooking = { ...reservaDeCocheDeCampos(c, precio.importe), ...(id ? { id } : {}), puestoPor: reserva?.puestoPor ?? yoId }
+    if (base?.archivo) void guardarArchivoDeReserva('coche', id ?? 'coche', base.archivo)
+    preguntarSiLoDevolvio(nuevo, claveDePara, hayParaQuien ? dinero.paraIds : (cuentasEntre ?? dinero.gente.map((p) => p.id)), reserva)
+    onGuardar(nuevo)
   }
   const guardar = () => {
     if (!puede) return
@@ -376,26 +423,6 @@ export function HojaReservaCoche({
             <>
               {tramo('fechaRecogida', 'Recogida', 'Día de recogida', hora('horaRecogida', '10:00', 'Hora de recogida'), lugar('lugarRecogida'))}
               {tramo('fechaDevolucion', 'Devolución', 'Día de devolución', hora('horaDevolucion', '18:00', 'Hora de devolución'), lugar('lugarDevolucion'))}
-              {hayParaQuien && (
-                <div className="flex flex-col gap-2.5" data-coche-fila="para-quien">
-                  <span style={ESTILO_PREGUNTA}>¿Quién va en este coche?</span>
-                  <div className="flex flex-wrap gap-2">
-                    {personas.map((p) => {
-                      const on = marcadas.includes(p.id)
-                      return (
-                        <button key={p.id} type="button" aria-pressed={on} data-coche-persona={p.id} onClick={() => alternar(p.id)} className="flex h-[48px] min-w-0 flex-1 items-center gap-2 rounded-[14px] px-3 text-[15px] font-semibold" style={{ background: '#FFFDF8', border: '1px solid rgba(28,34,48,.14)', color: '#1C2230' }}>
-                          <span aria-hidden="true" className="flex h-[20px] w-[20px] flex-none items-center justify-center rounded-[6px] text-[13px]" style={on ? { background: '#1C2230', color: '#F3D88F' } : { border: '1.5px solid rgba(28,34,48,.3)' }}>
-                            {on ? '✓' : ''}
-                          </span>
-                          <span className="truncate">{p.nombre}</span>
-                          {p.nino && <span data-etiqueta-nino className="flex-none text-[10px] font-semibold" style={{ color: '#8A6420' }}>Niño</span>}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <AyudaQuienVa cosa="coche" />
-                </div>
-              )}
               {/* (V114d, «Más datos · opcional») Compañía, coche, nº de reserva y seguro; el precio, lo último. Las horas y los lugares de recogida y devolución ya van arriba. */}
               <MasDatosDeHoja abierto={masDatos} onToggle={() => setMasDatos((a) => !a)} resumen="Compañía, coche, nº de reserva, seguro…" datos="coche">
                 <div className="flex gap-2.5">
@@ -407,7 +434,11 @@ export function HojaReservaCoche({
               </MasDatosDeHoja>
               <div className="flex flex-col gap-3" data-reserva-coche-precio>
                 <TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja>
-                <CampoPrecio estado={precio} />
+                {hayParaQuien ? (
+                  <div data-coche-fila="para-quien">{dinero.bloque('coche')}</div>
+                ) : (
+                  <CampoPrecio estado={precio} />
+                )}
               </div>
             </>
           )}

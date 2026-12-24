@@ -34,6 +34,8 @@ export interface GeneralBooking {
   codigo?: string | null
   /** (V114d, «Más datos») El seguro del alquiler, en una línea («Todo riesgo, sin franquicia»). */
   seguro?: string | null
+  /** (V120d) Quién puso este coche: lo ve aunque no vaya. Sin dato, quien administra. */
+  puestoPor?: string | null
 }
 
 export type EsimStatus = 'have' | 'booked'

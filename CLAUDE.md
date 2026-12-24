@@ -919,3 +919,10 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Sacar el QR es GRATIS y se hace en el móvil (`leerTarjetaEnElMovil`); leer con IA es del pase. Toda hoja de añadir lleva `BotonesDeAnadir`.
 - «Va sin la app» (`sinApp`, menores de 15 por defecto): no se pide invitarlos.
 - La migración 0102 (quien tiene «Puede editar» cambia el vuelo y el alojamiento) ya está aplicada.
+
+## V120d (Eric, 24-dic): alojamiento y coche compartidos
+- **Solo ves un alojamiento o un coche si te alojas / vas en él o lo pusiste tú** (`laVeo`, `puestoPor`). Todo lo de cuentas está en `src/lib/reservaCompartida.ts` (quién va, «otro sitio», «¿Te fuiste antes?», marcas de un segundo coche); las piezas, en `reservas/CompartidoAlojCoche.tsx` (`FilaDeArchivo` «La reserva», `LineaDeOtroSitio`, `HojaAcortarHost`).
+- **La tarjeta:** «✓ Tu reserva» con las caras y UN solo desplegable (sin «Más datos», sin «En este…», sin habitación). El localizador del hotel lo ven todos los que se alojan.
+- **Quien no está en ningún hotel:** el administrador ve «Aún no tiene alojamiento» y esa persona «¿Te alojas en el mismo sitio que…?». Unirse después no mezcla dinero (casos 3 y 4 de la V120c). Quien no administra guarda el suyo en su fila `alojamiento`/`suyo` de `documentos_de_entrada` (migración 0103).
+- **Coche:** sin tarjetas de «no tiene coche», sin plazas ni conductores; el segundo coche viene marcado con quien no va en ninguno.
+- **Con un cambio de hotel, esos días salen del hotel de esa noche** (`src/lib/hotelDelDia.ts`: hora de salir, minutos y «Volver»). El orden de las paradas sigue por la zona del primer hotel. `pruebaV120d` lo vigila.

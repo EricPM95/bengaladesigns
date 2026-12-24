@@ -23,7 +23,9 @@ import { PuertaSubirReserva } from './PuertaSubirReserva'
 import { mandarAOtroBloque } from '../../../lib/mandarAOtroBloque'
 import { mismoHotel } from '../../../lib/subirReserva'
 import { esOtroNombre } from '../../../lib/reservaEnGrupo'
-import { useLoSuyo } from '../../../store/useLoSuyo'
+import { nuevaClaveExtra } from '../../../lib/alojamientosDelViaje'
+import { REF_HOTEL_PROPIO } from '../../../lib/reservaCompartida'
+import { guardarArchivoDeReserva } from './CompartidoAlojCoche'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
 import { HojaEsOtroSitio } from './ReservaEnGrupo'
 
@@ -115,7 +117,7 @@ export function BotonAnadirReserva({ onLeida, año, onAMano }: { onLeida: (datos
       const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
       // (10S8 §1) Límite del día, archivo grande o sin sesión: se enseña el texto del servidor y no se abre la hoja vacía.
       if (leidos.aviso && !leidos.leida) setAviso(leidos.aviso)
-      else onLeida(leidos)
+      else onLeida({ ...leidos, archivo })
     } finally {
       setLeyendo(false)
       if (ref.current) ref.current.value = ''
@@ -149,7 +151,6 @@ export interface ApiReservaAloj {
 }
 
 export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, año, children, puerta }: { /** (V107b) La puerta «Subir reserva» de la hoja de añadir: se abre sola y, al acabar (leída y revisada, o a mano), avisa con `onTerminado`. [Añadir a mano] llama a `onMano`. */ puerta?: { onTerminado: () => void; onMano: () => void }; hotel: TuAlojamiento; segmentDayId: string; nombreMostrado: string | null; conPase: boolean; direccionDelViaje: string | null; año?: number; children: (api: ApiReservaAloj) => ReactNode }) {
-  const setHotel = useRouteStore((s) => s.setAccommodationHotel)
   const { esAdmin } = usePermisosDelViaje()
   // (V115a) Lo leído de un documento abre la MISMA hoja «Tu alojamiento» del lápiz (la vieja «Revisa los datos» ya no existe).
   const abrirHoja = (leidos: DatosReservaLeida) => useAlojamientoUi.getState().abrirTuAlojamiento(segmentDayId, null, true, leidos)
@@ -180,15 +181,9 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   useEffect(() => {
     if (cargado !== tripId) useBilleteStore.getState().cargar(tripId)
   }, [tripId, cargado])
-  // El localizador es PRIVADO (10S7b): solo el de quien lo añadió (en su móvil y su fila privada). Si un viaje antiguo lo traía dentro de la reserva compartida, el administrador lo pasa a lo privado y se quita de lo compartido.
+  // (V120d) El localizador lo ven todos los que se alojan: va en la reserva compartida. El privado de antes (10S7b) sigue valiendo para quien lo escribió, hasta que se vuelva a guardar.
   const propio = cargado === tripId ? (aloj?.[segmentDayId] ?? null) : null
-  const localizador = propio && (!propio.dueno || !yoId || propio.dueno === yoId) ? propio.localizador : null
-  const heredado = reserva?.localizador ?? null
-  useEffect(() => {
-    if (!esAdmin || !heredado || cargado !== tripId || !reserva) return
-    if (!localizador) useBilleteStore.getState().ponerAlojamiento(tripId, segmentDayId, heredado)
-    setHotel(segmentDayId, { ...hotel, reserva: { ...reserva, localizador: null } })
-  }, [esAdmin, heredado, cargado, tripId, localizador, segmentDayId, reserva, hotel, setHotel])
+  const localizador = reserva?.localizador ?? (propio && (!propio.dueno || !yoId || propio.dueno === yoId) ? propio.localizador : null)
   // (V52 §5b) Una reserva cuyas fechas caen fuera del viaje: línea naranja «Esta reserva es del… Revisa que sea la buena» + [Es correcta] dentro de la tarjeta del alojamiento.
   const avisarSiNoCuadra = (leidos: DatosReservaLeida) => {
     const rango = useRouteStore.getState().route?.answers.dateRange
@@ -201,7 +196,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
   const leerReserva = async (archivo: File) => {
     const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
     void mismoHotel
-    return { parece: leidos.parece, aplicar: () => abrirLeida(leidos) }
+    return { parece: leidos.parece, aplicar: () => abrirLeida({ ...leidos, archivo }) }
   }
   /** Abre «Revisa los datos» con lo leído; antes, si es de otro hotel que el del grupo (y viajan varios), pregunta. */
   const abrirLeida = (leidos: DatosReservaLeida) => {
@@ -210,6 +205,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
       return
     }
     avisarSiNoCuadra(leidos)
+    if (leidos.archivo) void guardarArchivoDeReserva('alojamiento', segmentDayId, leidos.archivo)
     abrirHoja(leidos)
   }
   // (V64 §2) [Cambiar] de la línea naranja: subir otra vez; tras leer, «Revisa los datos».
@@ -218,7 +214,7 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
     if (!archivo) return
     try {
       const leidos = await leerReservaAlojamiento(archivo, { anioPorDefecto: año })
-      if (leidos.leida || !leidos.aviso) abrirLeida(leidos)
+      if (leidos.leida || !leidos.aviso) abrirLeida({ ...leidos, archivo })
     } finally {
       if (otroArchivo.current) otroArchivo.current.value = ''
     }
@@ -235,11 +231,11 @@ export function ReservaDelAlojamiento({ hotel, segmentDayId, nombreMostrado, añ
           delGrupo={nombreMostrado ?? hotel.name}
           onClose={() => setOtroSitio(null)}
           onSi={() => {
-            // «Me alojo en otro sitio»: lo mío (solo mío; no cambia el hotel del grupo ni la ruta de nadie).
+            // (V120d) «Me alojo en otro sitio»: su propia reserva, con lo leído, para revisarla y guardarla (no cambia el hotel del grupo).
             const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)?.id ?? null
-            const nombre = otroSitio.nombre ?? 'Mi alojamiento'
-            if (yo) void useLoSuyo.getState().ponerPara({ alojamiento: { name: nombre, precio: null } }, [yo], yo, nombre)
-            else useLoSuyo.getState().ponerAlojamiento({ name: nombre, precio: null })
+            const clave = esAdmin ? nuevaClaveExtra() : REF_HOTEL_PROPIO
+            if (otroSitio.archivo) void guardarArchivoDeReserva('alojamiento', clave, otroSitio.archivo)
+            useAlojamientoUi.getState().abrirTuAlojamiento(clave, null, true, otroSitio, yo ? [yo] : undefined)
             setOtroSitio(null)
           }}
           onNo={() => {

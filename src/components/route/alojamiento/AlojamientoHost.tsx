@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { reservaVacia } from '../../../lib/reservaAlojamiento'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
@@ -15,6 +16,13 @@ import { revisarLaZonaDelAlojamiento } from '../../../lib/zonaDelAlojamiento'
 import { HojaZonaDelAlojamiento } from './HojaZonaDelAlojamiento'
 import { useBilleteStore } from '../../../store/useBilleteStore'
 import { useSyncStore } from '../../../store/useSyncStore'
+import { useViajeCompartido, nombreDe } from '../../../store/useViajeCompartido'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { alGuardarQuienSeAloja, claveDeAlojamiento, datosDeAlojamiento, laQueSeAcorta, quienesVan, REF_HOTEL_PROPIO } from '../../../lib/reservaCompartida'
+import { precioSuyo } from '../../../lib/vuelosDelGrupo'
+import { filaDeReserva, HojaAcortarHost, ponerFilaDeReserva, useAcortar } from '../reservas/CompartidoAlojCoche'
+import { avisarVuelo, HojaLoPagasteTu } from '../reservas/VuelosDelGrupo'
+import { precioEnVista } from '../../../lib/moneda'
 
 /**
  * Lo que abren todos los botones de alojamiento de la app (Tanda 6z): la pantalla del mapa y la hoja «Tu alojamiento». Se monta una sola vez con la ruta; quien quiere abrirlas lo pide
@@ -37,18 +45,52 @@ export function AlojamientoHost() {
   const info = useDestinationExcursions(route?.destination)
   const tripId = useSyncStore((state) => state.activeTripId)
   const { esAdmin, nombreAdmin } = usePermisosDelViaje()
-  // Tanda 10N3 §2.7: guardar el alojamiento es solo del administrador. Quien mira (puede editar o solo recomienda) busca en el mapa y ya: no hay «mandarle la idea». Si algún botón le abre la hoja, se cierra con la línea de siempre.
+  const gente = useViajeCompartido((s) => s.gente)
+  const docs = useDocumentosDeEntrada((s) => (s.tripId === tripId ? s.docs : null)) ?? []
+  const yoId = gente.find((p) => p.esYo)?.id ?? null
+  // (V120d, caso 4) «¿Lo pagaste tú?»: quien se marca ahora y ya había puesto lo que le costó.
+  const [porPagar, setPorPagar] = useState<{ ref: string; id: string } | null>(null)
+  const idsDe = (ref: string) => quienesVan(route, claveDeAlojamiento(ref), gente.map((p) => p.id), (id) => datosDeAlojamiento(docs, ref, id))
+  // (V120d §2) Quien no puede cambiar el viaje pone SU alojamiento (en su fila), salvo que quiera cambiar uno en el que ya está.
+  const seg0 = hoja?.segmentDayId ?? route?.days[0]?.id ?? ''
+  const propio = !esAdmin && Boolean(hoja) && (seg0 === REF_HOTEL_PROPIO || !(yoId && selections[seg0] && idsDe(seg0).includes(yoId)))
+  // Tanda 10N3 §2.7: cambiar el alojamiento del viaje es solo del administrador. Si algún botón le abre a otra persona la hoja de un hotel en el que está, se cierra con la línea de siempre.
   useEffect(() => {
-    if (esAdmin || !hoja) return
+    if (esAdmin || propio || !hoja) return
     cerrarHoja()
     useAddFlowStore.setState({ toast: { message: `Esto lo cambia ${nombreAdmin || 'el dueño del viaje'}`, previous: null, id: Date.now() } })
-  }, [esAdmin, hoja, cerrarHoja, nombreAdmin])
+  }, [esAdmin, propio, hoja, cerrarHoja, nombreAdmin])
   // (V64 §6) La hoja «Tu alojamiento está en Monti» vive aquí: la abre quien guarda la dirección (esta hoja, el mapa de RESERVAS o la reserva leída) con `revisarLaZonaDelAlojamiento`.
-  if (!route || (!mapa && !hoja)) return <HojaZonaDelAlojamiento />
+  const personaPorPagar = porPagar ? gente.find((p) => p.id === porPagar.id) : undefined
+  const precioPorPagar = porPagar ? filaDeReserva('alojamiento', porPagar.ref, porPagar.id)?.datos?.precio : null
+  const siempre = (
+    <>
+      <HojaZonaDelAlojamiento />
+      <HojaAcortarHost />
+      {porPagar && precioPorPagar && (
+        <HojaLoPagasteTu
+          cosa="alojamiento"
+          persona={personaPorPagar}
+          precio={precioPorPagar}
+          onClose={() => setPorPagar(null)}
+          onNo={() => setPorPagar(null)}
+          onSi={() => {
+            const { ref, id } = porPagar
+            const en = new Date().toISOString()
+            useRouteStore.getState().setQuienVaEn(claveDeAlojamiento(ref), { [id]: en })
+            const deshacer = ponerFilaDeReserva('alojamiento', ref, id, { respuesta: { va: true, en }, pagadoPor: yoId ? [yoId] : null, para: [id], sumado: { por: yoId, en } })
+            avisarVuelo(`Sumados los ${precioEnVista(precioPorPagar)} de ${(nombreDe(personaPorPagar) || 'Alguien').toUpperCase()}`, deshacer)
+            setPorPagar(null)
+          }}
+        />
+      )}
+    </>
+  )
+  if (!route || (!mapa && !hoja)) return siempre
 
   const estancias = estanciasDelViaje(route)
   // (V109b) Un alojamiento que no es el primero (`extra:<id>`) no tiene estancia propia: toma la ciudad del viaje.
-  const estanciaDe = (segmentDayId: string | null) => (segmentDayId && esClaveExtra(segmentDayId) ? { segmentDayId, city: estancias[0]?.city ?? route.days[0]?.city ?? route.destination, noches: 0 } : (estancias.find((estancia) => estancia.segmentDayId === segmentDayId) ?? estancias[0] ?? null))
+  const estanciaDe = (segmentDayId: string | null) => (segmentDayId && (esClaveExtra(segmentDayId) || segmentDayId === REF_HOTEL_PROPIO) ? { segmentDayId, city: estancias[0]?.city ?? route.days[0]?.city ?? route.destination, noches: 0 } : (estancias.find((estancia) => estancia.segmentDayId === segmentDayId) ?? estancias[0] ?? null))
   const ciudadMapa = estanciaDe(mapa?.segmentDayId ?? null)?.city ?? route.days[0]?.city ?? route.destination
   const estanciaHoja = hoja ? estanciaDe(hoja.segmentDayId) : null
   const rangoViaje = route.answers.dateRange ?? null
@@ -60,35 +102,87 @@ export function AlojamientoHost() {
     .filter((a) => estanciaHoja && a.clave !== estanciaHoja.segmentDayId)
     .flatMap((a) => a.nochesIso)
 
+  // (V120d) Lo que sale marcado en «¿Quién se aloja aquí?»: quien está (sin quien puso su propio precio); en una ficha nueva, todos (o solo quien se diga).
+  const segHoja = propio ? REF_HOTEL_PROPIO : (estanciaHoja?.segmentDayId ?? '')
+  const miFila = propio && yoId ? datosDeAlojamiento(docs, REF_HOTEL_PROPIO, yoId) : null
+  const miHotel = miFila?.hotel ?? null
+  const actualDeHoja = propio ? (miHotel ? { name: miHotel.nombre, precio: miFila?.precio ?? null, estancia: miHotel.entrada && miHotel.salida ? { entrada: miHotel.entrada, salida: miHotel.salida } : null, reserva: null } : null) : (selections[segHoja] ?? null)
+  const paraHoja = propio ? (yoId ? [yoId] : null) : (hoja?.para ?? (selections[segHoja] ? idsDe(segHoja).filter((id) => !precioSuyo(datosDeAlojamiento(docs, segHoja, id))) : null))
+  /** Guarda quién se aloja y quién pagó. */
+  const guardarGente = (seg: string, d: { para: string[]; todos: string[]; pagado: string[] | null }, nuevo: boolean) => {
+    const clave = claveDeAlojamiento(seg)
+    const r = alGuardarQuienSeAloja({ route, clave, ids: d.todos, antes: paraHoja ?? d.todos, marcadas: d.para, datosDe: (id) => datosDeAlojamiento(docs, seg, id), nuevo, ahora: new Date().toISOString() })
+    setCuentasEntre(clave, r.lista)
+    useRouteStore.getState().setQuienVaEn(clave, r.cambios)
+    setPagadoPorDe(clave, d.pagado)
+    if (r.preguntar[0]) setPorPagar({ ref: seg, id: r.preguntar[0] })
+    return r.lista
+  }
+  /** (V120d §3) «¿Te fuiste antes?»: ya tenía otro hotel esas noches y este acaba el mismo día o después. */
+  const preguntarSiSeFue = (seg: string, hotel: { name: string; estancia?: { entrada: string; salida: string } | null }, quienes: string[]) => {
+    const fechas = fechasDelHotel(hotel, rangoViaje)
+    const viejas = alojamientosDelViaje(route, selections).filter((a) => a.clave !== seg)
+    const vieja = laQueSeAcorta({ clave: seg, nombre: hotel.name, ids: quienes, inicio: fechas.entrada, fin: fechas.salida }, viejas.map((a) => ({ clave: a.clave, nombre: a.hotel.name ?? 'tu alojamiento', ids: idsDe(a.clave), inicio: a.entrada, fin: a.salida })), yoId, gente.length >= 2)
+    if (!vieja || !fechas.entrada) return
+    const dia = Number(fechas.entrada.slice(8, 10))
+    const salida = fechas.entrada
+    useAcortar.getState().pedir({
+      titulo: '¿Te fuiste antes?',
+      cosa: `el ${vieja.nombre.replace(/^el /i, '')}`,
+      noches: 'esas noches',
+      si: `Sí, salí el ${dia}`,
+      aviso: `${vieja.nombre} acortado al ${dia}`,
+      icono: 'M3 18V8M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-8v5',
+      hacer: () => {
+        const h = useRouteStore.getState().accommodationSelections[vieja.clave]
+        if (h && vieja.inicio) setHotel(vieja.clave, { ...h, estancia: { entrada: vieja.inicio, salida } })
+      },
+    })
+  }
+
   return (
     <>
       {mapa && <PantallaAlojamiento route={route} ciudad={ciudadMapa} mapa={info.mapaAlojamiento} onTengo={esAdmin ? () => abrirTuAlojamiento(mapa.segmentDayId) : undefined} onClose={cerrarMapa} />}
       {hoja && estanciaHoja && (
         <HojaTuAlojamiento
-          key={estanciaHoja.segmentDayId}
+          key={segHoja}
           ciudad={estanciaHoja.city}
           noches={estanciaHoja.noches}
-          actual={selections[estanciaHoja.segmentDayId] ?? null}
+          actual={actualDeHoja}
+          soloMio={propio}
           zonas={info.zonasAlojamiento}
           zonaActual={route.accommodationZone ?? null}
-          direccionActual={lugarHoja?.direccion ?? null}
-          puntoActual={lugarHoja?.punto ?? null}
+          direccionActual={propio ? (miHotel?.direccion ?? null) : (lugarHoja?.direccion ?? null)}
+          puntoActual={propio ? null : (lugarHoja?.punto ?? null)}
           conMapa
-          localizadorActual={useBilleteStore.getState().tripId === tripId ? (useBilleteStore.getState().datos.alojamientos?.[estanciaHoja.segmentDayId]?.localizador ?? null) : null}
+          localizadorActual={propio ? (miHotel?.localizador ?? null) : (selections[estanciaHoja.segmentDayId]?.reserva?.localizador ?? (useBilleteStore.getState().tripId === tripId ? (useBilleteStore.getState().datos.alojamientos?.[estanciaHoja.segmentDayId]?.localizador ?? null) : null))}
           abrirMasDatos={Boolean(hoja.masDatos)}
           leida={hoja.leida ?? null}
-          esExtra={esExtraHoja}
+          esExtra={esExtraHoja || propio}
           conNoches={Boolean(rangoViaje?.start && rangoViaje.end)}
           estanciaInicial={nochesHoja}
           rangoDelViaje={rangoViaje}
           otrasNoches={otrasNoches}
-          para={route.cuentasEntre?.[`aloj-${estanciaHoja.segmentDayId}`] ?? null}
+          para={paraHoja}
           pagado={route.pagadoPorDe?.[`aloj-${estanciaHoja.segmentDayId}`] ?? null}
           textoGuardar="Guardar el alojamiento"
           onGuardar={(hotelPuesto, d, siguiente) => {
             const seg = estanciaHoja.segmentDayId
-            // (V114d) El nº de reserva de «Más datos» es PRIVADO de quien lo escribe (en su móvil, no en el viaje compartido).
+            if (propio) {
+              const nombre = hotelPuesto?.name
+              if (nombre && yoId) {
+                const f = fechasDelHotel(hotelPuesto, rangoViaje)
+                ponerFilaDeReserva('alojamiento', REF_HOTEL_PROPIO, yoId, { hotel: { nombre, entrada: f.entrada, salida: f.salida, direccion: d.direccion, localizador: d.localizador ?? null }, precio: d.precio, pagadoPor: d.precio ? [yoId] : null, para: [yoId] })
+              }
+              cerrarHoja()
+              cerrarMapa()
+              return
+            }
+            // (V120d §1) El localizador lo ven todos los que se alojan: va dentro de la reserva del hotel.
+            const conLoc = (h: typeof hotelPuesto) => (h ? { ...h, puestoPor: h.puestoPor ?? yoId, reserva: d.localizador ? { ...(h.reserva ?? reservaVacia()), localizador: d.localizador } : h.reserva } : null)
             if (d.localizador !== undefined) useBilleteStore.getState().ponerAlojamiento(tripId, seg, d.localizador)
+            const nuevo = !selections[seg]
+            const fechasAntes = selections[seg] ? fechasDelHotel(selections[seg]!, rangoViaje) : null
             // (V110b) [+ Otro hotel]: tras guardar este, se abre la ficha del siguiente con las noches que faltan. Sin ventana extra al guardar.
             const luego = () => {
               if (siguiente) abrirTuAlojamiento(nuevaClaveExtra(), siguiente)
@@ -100,17 +194,15 @@ export function AlojamientoHost() {
             if (esClaveExtra(seg)) {
               const punto = d.punto !== undefined ? d.punto : (lugarHoja?.punto ?? null)
               const lugar = punto ? { lat: punto.lat, lng: punto.lng, direccion: (d.direccion ?? punto.direccion).slice(0, 160) } : d.direccion ? { lat: 0, lng: 0, direccion: d.direccion.slice(0, 160) } : null
-              setHotel(seg, hotel ? { ...hotel, lugar } : null)
-              if (!d.solo) {
-                setCuentasEntre(`aloj-${seg}`, d.para.length === d.todos.length ? null : d.para)
-                setPagadoPorDe(`aloj-${seg}`, d.pagado)
-              }
+              setHotel(seg, hotel ? conLoc({ ...hotel, lugar }) : null)
+              const quienes = d.solo ? d.todos : guardarGente(seg, d, nuevo)
+              if (hotel && !siguiente && (nuevo || JSON.stringify(fechasAntes) !== JSON.stringify(fechasDelHotel(hotel, rangoViaje)))) preguntarSiSeFue(seg, hotel, quienes)
               cerrarHoja()
               cerrarMapa()
               luego()
               return
             }
-            setHotel(seg, hotel)
+            setHotel(seg, conLoc(hotel))
             // (10N11) La dirección del hotel se guarda con el viaje (solo con pase): la leen «Cómo llegar a tu alojamiento» en RESERVAS, DÍAS y HOY.
             if (d.direccion !== (route.accommodationAddress ?? null)) setDireccion(d.direccion)
             // (V45) El punto del mapa viaja dentro del viaje (sin consulta nueva). Solo si el viajero lo ha tocado.
@@ -121,16 +213,14 @@ export function AlojamientoHost() {
               setZona(d.zona)
               void alCambiarElVuelo({ que: 'zona', mitad: null })
             }
-            if (!d.solo) {
-              const lista = d.para.length === d.todos.length ? null : d.para
-              setCuentasEntre(`aloj-${seg}`, lista)
-              setPagadoPorDe(`aloj-${seg}`, d.pagado)
-            }
+            const quienes = d.solo ? d.todos : guardarGente(seg, d, nuevo)
+            if (hotel && !siguiente && (nuevo || JSON.stringify(fechasAntes) !== JSON.stringify(fechasDelHotel(hotel, rangoViaje)))) preguntarSiSeFue(seg, hotel, quienes)
             cerrarHoja()
             cerrarMapa()
             luego()
           }}
           onEliminar={() => {
+            if (propio && yoId) useDocumentosDeEntrada.getState().quitar(tripId, { tipo: 'alojamiento', refId: REF_HOTEL_PROPIO, clave: yoId })
             if (!esAdmin) {
               cerrarHoja()
               return
@@ -141,7 +231,7 @@ export function AlojamientoHost() {
           onClose={cerrarHoja}
         />
       )}
-      <HojaZonaDelAlojamiento />
+      {siempre}
     </>
   )
 }

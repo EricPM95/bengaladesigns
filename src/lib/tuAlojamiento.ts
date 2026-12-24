@@ -17,6 +17,8 @@ export interface TuAlojamiento {
   estancia?: { entrada: string; salida: string } | null
   /** (V109b) El punto del mapa de un alojamiento que NO es el primero (el del primero va en `route.accommodationPoint`, como siempre). */
   lugar?: { lat: number; lng: number; direccion: string } | null
+  /** (V120d) Quién puso esta reserva: la ve aunque no se aloje. Sin dato, quien administra. */
+  puestoPor?: string | null
 }
 
 /** El precio del alojamiento (Importe) o null. Lee también los viajes guardados con el `totalPrice` de la 6z (un número en euros). */

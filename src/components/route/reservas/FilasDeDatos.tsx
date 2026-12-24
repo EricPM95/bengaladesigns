@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { precioEnVista } from '../../../lib/moneda'
 import { ChapitaDelGrupo } from './BilletesEnGrupo'
 
@@ -146,7 +147,7 @@ export const textoAnadir = (tipo: TipoDeDocumento) => `Añade tu ${nombreDelDocu
 export const rotuloDeFilaCerrada = (tipo: TipoDeDocumento) => (tipo === 'vuelo' || tipo === 'tren' || tipo === 'bus' || tipo === 'ferry' ? 'Tu billete' : `Tu ${nombreDelDocumento(tipo)}`)
 
 /** La fila cerrada con el documento subido: «✓ Tarjeta de embarque · Asiento 14C» (sin el detalle si no hay). */
-export function TextoDeFilaConDocumento({ tipo, detalle, chapita, rotulo }: { tipo: TipoDeDocumento; detalle?: string | null; /** (V113t) «3 de 4»: solo con más de una persona en ese tramo. */ chapita?: string | null; /** (V113v) «Reserva de Luis» en vez de «Tu reserva». */ rotulo?: string }) {
+export function TextoDeFilaConDocumento({ tipo, detalle, chapita, rotulo, caras }: { /** (V120d) Las caras de quien va, detrás del rótulo. */ caras?: ReactNode; tipo: TipoDeDocumento; detalle?: string | null; /** (V113t) «3 de 4»: solo con más de una persona en ese tramo. */ chapita?: string | null; /** (V113v) «Reserva de Luis» en vez de «Tu reserva». */ rotulo?: string }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2" data-fila-con-documento={tipo}>
       <span aria-hidden="true" className="flex h-[19px] w-[19px] flex-none items-center justify-center rounded-full" style={{ background: 'linear-gradient(145deg,#E9C77A,#B58A2E)' }}>
@@ -159,6 +160,7 @@ export function TextoDeFilaConDocumento({ tipo, detalle, chapita, rotulo }: { ti
         {detalle ? <span style={{ font: "600 13px 'Geist'", color: '#8E6820' }}> · {detalle}</span> : null}
       </span>
       {chapita ? <ChapitaDelGrupo texto={chapita} /> : null}
+      {caras}
     </span>
   )
 }

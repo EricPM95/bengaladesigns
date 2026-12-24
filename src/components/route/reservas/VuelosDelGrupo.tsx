@@ -11,6 +11,7 @@ import { inicialDe, nombreDe, useViajeCompartido, type Persona } from '../../../
 import { useSyncStore } from '../../../store/useSyncStore'
 import type { BilleteGuardado } from '../../../store/useBilleteStore'
 import { alGuardarQuienVa, claveDeLeg, esDelVuelo, haDichoQueNo, mismoVuelo, otrosVuelosDe, vaAparte, type Leg, type OtroVuelo } from '../../../lib/vuelosDelGrupo'
+import { vaEnLaClave } from '../../../lib/reservaCompartida'
 import { grupoDelTramo, chapitaDelGrupo } from '../../../lib/billetesDelGrupo'
 import type { DatosDeUnBillete, DocumentoGuardado, VueloAparte } from '../../../lib/entradasPorPersona'
 import { ciudadDeSalida, diaEntero, trayectoDeLaMitad } from '../../../lib/billete'
@@ -69,11 +70,11 @@ export function avisarVuelo(mensaje: string, deshacer: () => void, accion?: { te
   useAddFlowStore.setState({ toast: { message: mensaje, previous: useRouteStore.getState().route, previousReservations: useRouteStore.getState().reservations, id: Date.now(), alDeshacer: deshacer, accion, entero: true } })
 }
 
-const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p?.esYo ? AZUL : '#F3E7CF'} color={p?.esYo ? '#F3D88F' : '#6E5018'} />
-const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
+export const Cara = ({ p, tam = 36 }: { p: Persona | undefined; tam?: number }) => <Avatar foto={p?.foto ?? null} inicial={inicialDe(p as never) || '·'} tam={tam} fondo={p?.esYo ? AZUL : '#F3E7CF'} color={p?.esYo ? '#F3D88F' : '#6E5018'} />
+export const nombre = (p: Persona | undefined): string => (nombreDe(p) || 'Alguien del viaje').toUpperCase()
 
 /** La tarjeta de las dos preguntas: la misma forma y el mismo estilo. */
-function TarjetaDePregunta({ caras, titulo, linea, si, no, datos }: { caras: ReactNode; titulo: string; linea: string; si: { texto: string; hacer: () => void }; no: { texto: string; hacer: () => void }; datos: Record<string, string> }) {
+export function TarjetaDePregunta({ caras, titulo, linea, si, no, datos }: { caras: ReactNode; titulo: string; linea: string; si: { texto: string; hacer: () => void }; no: { texto: string; hacer: () => void }; datos: Record<string, string> }) {
   return (
     <div className="mx-3.5 mb-3 px-3.5 py-3" {...datos} style={{ borderRadius: 22, background: 'linear-gradient(160deg,#FFFDF8,#FBF3E2)', border: '1.5px solid rgba(181,138,46,.45)' }}>
       <div className="flex items-center gap-3">
@@ -92,22 +93,22 @@ function TarjetaDePregunta({ caras, titulo, linea, si, no, datos }: { caras: Rea
 }
 
 /** «¿Cuánto te costó tu billete?» (quien se unió con su billete comprado aparte). */
-function HojaLoQueTeCosto({ inicial, onGuardar, onClose }: { inicial: Importe | null; onGuardar: (p: Importe | null) => void; onClose: () => void }) {
+export function HojaLoQueTeCosto({ inicial, onGuardar, onClose, cosa = 'billete' }: { cosa?: 'billete' | 'alojamiento'; inicial: Importe | null; onGuardar: (p: Importe | null) => void; onClose: () => void }) {
   const precio = usePrecioEditable(inicial)
   return (
     <HojaAbajo titleId="hoja-lo-que-costo" onClose={onClose} capa={120} pie={<button type="button" data-costo-guardar onClick={() => { onGuardar(precio.importe); onClose() }} className="h-[54px] w-full" style={{ ...BOTON_ORO, border: 'none', borderRadius: 999, font: "700 16px 'Geist'" }}>Guardar</button>}>
-      <h2 id="hoja-lo-que-costo" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">¿Cuánto te costó tu billete?</h2>
+      <h2 id="hoja-lo-que-costo" data-titulo-de-hoja="1" className="max-w-[calc(100%-3rem)] titulo-de-hoja text-[25px] leading-[1.05] text-text">¿Cuánto te costó tu {cosa}?</h2>
       <div className="mt-4" data-lo-que-costo><CampoPrecio estado={precio} etiqueta="Lo que te costó" ayuda="" /></div>
     </HojaAbajo>
   )
 }
 
-export function HojaLoPagasteTu({ persona, precio, onSi, onNo, onClose }: { persona: Persona | undefined; precio: Importe; onSi: () => void; onNo: () => void; onClose: () => void }) {
+export function HojaLoPagasteTu({ persona, precio, onSi, onNo, onClose, cosa = 'billete' }: { cosa?: 'billete' | 'alojamiento'; persona: Persona | undefined; precio: Importe; onSi: () => void; onNo: () => void; onClose: () => void }) {
   return (
     <HojaAbajo titleId="hoja-lo-pagaste" onClose={onClose} capa={120}>
       <Cara p={persona} tam={44} />
       <h2 id="hoja-lo-pagaste" data-titulo-de-hoja="1" className="mt-2 titulo-de-hoja text-[25px] leading-[1.05] text-text">¿Lo pagaste tú?</h2>
-      <p className="mt-2 text-[14.5px] text-text/70">{nombre(persona)} ya puso lo que le costó su billete: <strong>{precioEnVista(precio)}</strong>.</p>
+      <p className="mt-2 text-[14.5px] text-text/70">{nombre(persona)} ya puso lo que le costó su {cosa}: <strong>{precioEnVista(precio)}</strong>.</p>
       <div className="mt-4 grid grid-cols-2 gap-2.5">
         <button type="button" data-lo-pague-si onClick={onSi} className="min-h-[54px] px-3" style={{ ...BOTON_ORO, border: 'none', borderRadius: 16, font: "700 14.5px 'Geist'" }}>Sí, lo pagué yo</button>
         <button type="button" data-lo-pague-no onClick={onNo} className="min-h-[54px] px-3" style={{ ...BOTON_CLARO, borderRadius: 16, font: "700 14.5px 'Geist'" }}>No, lo pagó {nombre(persona)}</button>
@@ -430,6 +431,18 @@ export function AvisosDeVuelosDelGrupo() {
     const admin = gente.find((p) => p.esAdmin)
     if (admin?.id === yoId) return
     const reciente = (iso: string) => Date.now() - Date.parse(iso) < 7 * 86_400_000
+    // (V120d) «ERIC te ha añadido a su alojamiento» (con la marca de quien guarda el viaje).
+    for (const [clave, marcas] of Object.entries(route.quienVaEn ?? {})) {
+      const en = clave.startsWith('aloj-') ? marcas[yoId] : undefined
+      if (!en || !reciente(en) || !vaEnLaClave(route, clave, yoId, docs.find((d) => d.tipo === 'alojamiento' && d.refId === clave.slice(5) && d.clave === yoId)?.datos) || !primeraVez(route.id, 'vuelos', `alta:${clave}:${en}`)) continue
+      const ref = clave.slice(5)
+      const yo = useViajeCompartido.getState().gente.find((p) => p.esYo)
+      avisarVuelo(`${nombre(admin)} te ha añadido a su alojamiento`, () => {
+        const previo = useDocumentosDeEntrada.getState().docs.find((d) => d.tipo === 'alojamiento' && d.refId === ref && d.clave === yoId)
+        useDocumentosDeEntrada.getState().poner(tripId, { ...(previo ?? { tipo: 'alojamiento', refId: ref, clave: yoId, subidoPor: yo?.id ?? yoId, para: [], nombre: null, localizador: null, personas: null, codigo: null }), datos: { ...(previo?.datos ?? {}), respuesta: { va: false, en: ahora() } } })
+      })
+      return
+    }
     for (const kind of ['arrival', 'departure'] as const) {
       const clave = claveDeLeg(kind)
       const en = route.quienVaEn?.[clave]?.[yoId]

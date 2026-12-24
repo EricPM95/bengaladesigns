@@ -34,7 +34,7 @@ try {
   const mas = leer('src/components/route/reservas/MasDatosDeHoja.tsx')
   debe(/data-mas-datos=/.test(mas) && /Más datos/.test(mas) && !/Opcional|· opcional/.test(mas.replace(/\/\*[\s\S]*?\*\//g, '')), 'pieza común: «Más datos» plegable (V119b: sin «opcional»)')
   const aloj = leer('src/components/route/alojamiento/HojaTuAlojamiento.tsx')
-  debe(/MasDatosDeHoja/.test(aloj) && /Hora de entrada/.test(aloj) && /Hora de salida/.test(aloj) && /Teléfono/.test(aloj) && /Habitación/.test(aloj) && aloj.indexOf('<MasDatosDeHoja') < aloj.indexOf('data-alojamiento-dinero'), 'alojamiento: check-in, check-out, teléfono, nº de reserva y habitación, antes del precio')
+  debe(/MasDatosDeHoja/.test(aloj) && /Hora de entrada/.test(aloj) && /Hora de salida/.test(aloj) && /Teléfono/.test(aloj) && !/rotulo="Habitación"/.test(aloj) && aloj.indexOf('<MasDatosDeHoja') < aloj.indexOf('data-alojamiento-dinero'), 'alojamiento: check-in, check-out, teléfono y nº de reserva, antes del precio (V120d: sin habitación)')
   const coche = leer('src/components/route/reservas/ReservaDelCoche.tsx')
   debe(/MasDatosDeHoja/.test(coche) && /Seguro/.test(coche) && /Compañía/.test(coche) && coche.indexOf('<MasDatosDeHoja') < coche.indexOf('data-reserva-coche-precio'), 'coche: compañía, coche, nº de reserva y seguro, y el precio después')
   const sheet = leer('src/components/route/reservas/AddReservationSheet.tsx')

@@ -1,15 +1,20 @@
 import { precioEnVista, useMonedaViajero } from '../../../lib/moneda'
-import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, resumenDeFilas, type FilaFina } from './FilasDeDatos'
-import { MasDatosPlegable } from './BilletesEnGrupo'
-import { CarasDeLaReserva } from './ReservaEnGrupo'
-import { numerosDeHabitacion, precioDeMiParte, quienesDeLaReserva, subtituloDeGrupo, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
+import { D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, type FilaFina } from './FilasDeDatos'
+import { CarasPequenas } from './ReservaEnGrupo'
+import { precioDeMiParte, textosDeLaReserva } from '../../../lib/reservaEnGrupo'
 import { useEffect, useState } from 'react'
+import { claveDeAlojamiento, datosDeAlojamiento, enOtroSitio, haDichoQueNoA, hotelesPropios, laVeo, quienesVan, sinNingunSitio, REF_HOTEL_PROPIO, type SitioConGente } from '../../../lib/reservaCompartida'
+import { CaraDe, FilaDeArchivo, LineaDeOtroSitio, ponerFilaDeReserva, useDocsDelViaje } from './CompartidoAlojCoche'
+import { avisarVuelo, HojaLoQueTeCosto, TarjetaDePregunta } from './VuelosDelGrupo'
+import type { DocumentoGuardado, HotelPropio } from '../../../lib/entradasPorPersona'
 import { useSubirReservaStore } from '../../../store/useSubirReservaStore'
 import type { Route } from '../../../lib/types'
 import type { DestinationExcursions } from '../../../lib/destinationExcursions'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { cambiarConDeshacer, quitarConDeshacer } from '../../../store/useAddFlowStore'
 import { useAlojamientoUi } from '../../../store/useAlojamientoUi'
+import { useDocumentosDeEntrada } from '../../../store/useDocumentosDeEntrada'
+import { useSyncStore } from '../../../store/useSyncStore'
 import { estanciasDelViaje, precioDeAlojamiento, zonaDeAlojamientoElegida } from '../../../lib/tuAlojamiento'
 import { CabeceraBloque, ICONOS } from './BloqueReservas'
 import { BloqueClaro } from './PiezasDesignReservas'
@@ -19,8 +24,8 @@ import { queEliminarAlojamiento } from '../../../lib/queEliminar'
 import { Icono } from '../../ui/Icono'
 import { useLoSuyo } from '../../../store/useLoSuyo'
 import { useEntradasDelGrupo } from '../../../hooks/useEntradasDelGrupo'
-import { nombreDe, useViajeCompartido } from '../../../store/useViajeCompartido'
-import { entreEfectivo, idsConLoSuyo } from '../../../lib/loSuyo'
+import { nombreDe, useViajeCompartido, type Persona } from '../../../store/useViajeCompartido'
+import { idsConLoSuyo } from '../../../lib/loSuyo'
 import { HojaAbajo, ojoStyle } from './HojaAbajo'
 import { TimeListWheel } from '../../ui/TimeListWheel'
 import type { EnCambioDeVuelo } from '../../../lib/cambioDeVuelo'
@@ -104,11 +109,16 @@ export function AlojamientoReservas({
   // (V113v §2) Con grupo, «dos alojamientos» es que la MISMA persona duerma en dos sitios la misma noche (cada hotel dice para quién es: `cuentasEntre['aloj-<clave>']`).
   const gente = useViajeCompartido((state) => state.gente)
   const grupoLoSuyo = useLoSuyo((s) => s.grupo)
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
+  // (V120d) Quién se aloja en cada hotel: la lista del viaje y lo que cada persona ha contestado (manda lo último).
+  const docs = useDocsDelViaje()
+  const conLoSuyo = idsConLoSuyo(grupoLoSuyo, 'alojamiento')
   const hayGrupo = gente.length >= 2
   const adminId = gente.find((p) => p.esAdmin)?.id ?? null
   const yoId = gente.find((p) => p.esYo)?.id ?? null
-  const idsDe = (clave: string) => quienesDeLaReserva(cuentasEntre?.[`aloj-${clave}`] ?? null, gente.map((p) => p.id), idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
+  const soyAdmin = Boolean(yoId) && yoId === adminId
+  const todosIds = gente.map((p) => p.id).filter((id) => !conLoSuyo.has(id))
+  const idsDe = (clave: string) => quienesVan(route, claveDeAlojamiento(clave), todosIds, (id) => datosDeAlojamiento(docs, clave, id))
+  const [costo, setCosto] = useState<string | null>(null)
   const cuenta = cuentaDeNoches(route, lista, hayGrupo ? (a) => idsDe(a.clave) : undefined)
   const avisos = avisosDeAlojamiento(cuenta, hayGrupo ? (id) => { const p = gente.find((x) => x.id === id); return p?.esYo ? 'TÚ' : (nombreDe(p).trim().split(/\s+/)[0] || 'Alguien') } : undefined)
   const hayAlgo = lista.length > 0 || zonaHecha
@@ -142,12 +152,83 @@ export function AlojamientoReservas({
   const fichasBase: AlojamientoDelViaje[] = lista.length > 0 ? lista : zonaHecha ? [{ clave: segmentDayId, hotel: { name: '', precio: null }, esExtra: false, ...(() => { const f = fechasDelHotel({}, rango); const nn = nochesDeFechas(f.entrada, f.salida); return { entrada: f.entrada, salida: f.salida, noches: nn.length, nochesIso: nn } })() }] : []
 
   const fichas = fichasBase
-  // (V113v, Design D) Dos reservas en el mismo hotel: «Habitación 1» y «Habitación 2».
-  const habitaciones = numerosDeHabitacion(fichas.map((a) => ({ clave: a.clave, nombre: a.hotel.name ?? '' })))
+  // (V120d §1) Solo ves un alojamiento si te alojas en él o lo pusiste tú.
+  const visibles = fichas.filter((a) => laVeo({ hayGrupo, yoId, quienes: idsDe(a.clave), puestoPor: a.hotel.puestoPor, soyAdmin }))
+  const propios = hotelesPropios(docs)
+  const miHotel = propios.find((p) => p.personaId === yoId) ?? null
+  const sitios: SitioConGente[] = [
+    ...lista.map((a) => ({ clave: a.clave, nombre: a.hotel.name || 'otro alojamiento', ids: idsDe(a.clave), nochesIso: a.nochesIso })),
+    ...propios.map((p) => ({ clave: `suyo-${p.personaId}`, nombre: p.hotel.nombre, ids: [p.personaId], nochesIso: nochesDeFechas(p.hotel.entrada, p.hotel.salida) })),
+  ]
+  const sinSitio = hayGrupo && lista.length > 0 ? sinNingunSitio(todosIds, sitios) : []
+  const dijoQueNo = (id: string, clave: string) => haDichoQueNoA(route, claveDeAlojamiento(clave), id, datosDeAlojamiento(docs, clave, id))
+  const persona = (id: string): Persona | undefined => gente.find((p) => p.id === id)
+  const mayus = (id: string | null) => (nombreDe(persona(id ?? '')) || 'Alguien del viaje').toUpperCase()
+  // (§2) «¿Te alojas en el mismo sitio que ERIC?»: quien no está en ninguno, como mucho 2 hoteles.
+  const preguntas = yoId && sinSitio.includes(yoId) ? lista.filter((a) => idsDe(a.clave).length > 0 && !dijoQueNo(yoId, a.clave)).slice(0, 2) : []
+  // (§2) «PEPE · Aún no tiene alojamiento», solo para quien administra; tras su [No], nada.
+  const sinHotel = soyAdmin ? sinSitio.filter((id) => id !== yoId && !lista.some((a) => dijoQueNo(id, a.clave))) : []
+  const meUno = (a: AlojamientoDelViaje) => {
+    if (!yoId) return
+    const deshacer = ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: true, en: new Date().toISOString() } })
+    const de = mayus(idsDe(a.clave).includes(adminId ?? '') ? adminId : (idsDe(a.clave)[0] ?? null))
+    avisarVuelo(`Ya estás en el alojamiento de ${de}`, deshacer, { texto: 'Poner lo que te costó', hacer: () => setCosto(a.clave) })
+  }
+  const noMeAlojo = (a: AlojamientoDelViaje) => {
+    if (!yoId) return
+    const deshacer = ponerFilaDeReserva('alojamiento', a.clave, yoId, { respuesta: { va: false, en: new Date().toISOString() } })
+    avisarVuelo('Apuntado: te alojas en otro sitio', deshacer)
+  }
+  const seAlojaAqui = (a: AlojamientoDelViaje, id: string) => {
+    const en = new Date().toISOString()
+    const clave = claveDeAlojamiento(a.clave)
+    const antes = useRouteStore.getState().route?.quienVaEn?.[clave]?.[id] ?? ''
+    useRouteStore.getState().setQuienVaEn(clave, { [id]: en })
+    const deshacerFila = ponerFilaDeReserva('alojamiento', a.clave, id, { respuesta: { va: true, en } })
+    avisarVuelo(`${mayus(id)} se aloja en ${a.hotel.name || 'tu alojamiento'}`, () => {
+      useRouteStore.getState().setQuienVaEn(clave, { [id]: antes })
+      deshacerFila()
+    })
+  }
+  const tarjetasDePersonas = (a: AlojamientoDelViaje) =>
+    sinHotel.map((id) => (
+      <TarjetaDePregunta
+        key={id}
+        datos={{ 'data-sin-alojamiento': id }}
+        caras={persona(id) ? <CaraDe p={persona(id)!} /> : null}
+        titulo={mayus(id)}
+        linea="Aún no tiene alojamiento"
+        si={{ texto: 'Se aloja aquí', hacer: () => seAlojaAqui(a, id) }}
+        no={{ texto: '+ Su alojamiento', hacer: () => abrirTuAlojamiento(nuevaClaveExtra(), { entrada: a.entrada, salida: a.salida }, false, null, [id]) }}
+      />
+    ))
+  const tarjetasDeLaPregunta = preguntas.map((a) => {
+    const dueno = persona(idsDe(a.clave).includes(adminId ?? '') ? (adminId as string) : idsDe(a.clave)[0])
+    return (
+      <TarjetaDePregunta
+        key={a.clave}
+        datos={{ 'data-pregunta-alojamiento': a.clave }}
+        caras={dueno ? <CaraDe p={dueno} /> : null}
+        titulo={`¿Te alojas en el mismo sitio que ${mayus(dueno?.id ?? null)}?`}
+        linea={[a.hotel.name || 'Alojamiento', fechasCortas(a.entrada, a.salida)].filter(Boolean).join(' · ')}
+        si={{ texto: 'Sí', hacer: () => meUno(a) }}
+        no={{ texto: 'No', hacer: () => noMeAlojo(a) }}
+      />
+    )
+  })
+  const fichaPropia = miHotel ? <FichaPropia hotel={miHotel.hotel} docs={docs} datos={datosDeAlojamiento(docs, REF_HOTEL_PROPIO, yoId!)} otros={enOtroSitio({ clave: `suyo-${yoId}`, nombre: miHotel.hotel.nombre, ids: [yoId!], nochesIso: nochesDeFechas(miHotel.hotel.entrada, miHotel.hotel.salida) }, sitios, yoId)} persona={persona} yoId={yoId!} /> : null
   return (
     <>
       <BloqueClaro bloque="aloj">
-        {hayAlgo ? (
+        {costo && yoId && (
+          <HojaLoQueTeCosto
+            cosa="alojamiento"
+            inicial={datosDeAlojamiento(docs, costo, yoId)?.precio ?? null}
+            onClose={() => setCosto(null)}
+            onGuardar={(p) => void ponerFilaDeReserva('alojamiento', costo, yoId, { precio: p, pagadoPor: p ? [yoId] : null, para: p ? [yoId] : null, sumado: null })}
+          />
+        )}
+        {hayAlgo && (visibles.length > 0 || miHotel !== null) ? (
           <>
             {/* (10S8 §5, A1/A2) La cabecera clara: icono, título y el estado SIN línea de texto debajo. (V109b) El estado cuenta las noches: «Listo», «Falta 1 noche», «Faltan 2 noches» o «Revisa las noches». */}
             <div data-aloj-cabecera>
@@ -199,10 +280,15 @@ export function AlojamientoReservas({
                     ))}
                   </div>
                 )}
-                {/* (V113z) CADA UNO VE SOLO LO SUYO: el hotel en el que no duermo no sale. */}
-                {fichas.filter((a) => !hayGrupo || !yoId || yoId === adminId || idsDe(a.clave).includes(yoId)).map((a) => (
-                  <FichaDeAlojamiento key={a.clave} a={a} habitacion={habitaciones[a.clave]} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
+                {tarjetasDeLaPregunta}
+                {visibles.map((a, i) => (
+                  <div key={a.clave} className="flex flex-col gap-2">
+                    <FichaDeAlojamiento a={a} ids={idsDe(a.clave)} docs={docs} onCosto={() => setCosto(a.clave)} route={route} pago={pago} elegida={elegida} zonaHecha={zonaHecha} direccionDelViaje={direccion} puerta={a.clave === segmentDayId && puertaAloj ? { onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) } : undefined} />
+                    {hayGrupo && enOtroSitio({ clave: a.clave, nombre: a.hotel.name ?? '', ids: idsDe(a.clave), nochesIso: a.nochesIso }, sitios, yoId).map((o) => <LineaDeOtroSitio key={o.nombre} gente={gente.filter((p) => o.ids.includes(p.id))} sitio={o.nombre} />)}
+                    {i === 0 && tarjetasDePersonas(a)}
+                  </div>
                 ))}
+                {fichaPropia}
               </>
             )}
           </>
@@ -212,6 +298,7 @@ export function AlojamientoReservas({
             {puertaAloj && <ReservaDelAlojamiento puerta={{ onTerminado: () => setPuertaAloj(false), onMano: () => abrirTuAlojamiento(segmentDayId) }} hotel={{ name: '', precio: null }} segmentDayId={segmentDayId} nombreMostrado={null} conPase={pago} direccionDelViaje={direccion} año={rango?.start ? Number(rango.start.slice(0, 4)) : undefined}>{() => null}</ReservaDelAlojamiento>}
             {desplegado && (
               <div className="flex flex-col gap-3.5">
+                {tarjetasDeLaPregunta}
                 <div className="flex flex-col gap-2.5">
                   <span className="text-[14px] font-medium">¿Ya tienes alojamiento?</span>
                   <button
@@ -246,7 +333,7 @@ export function AlojamientoReservas({
  * (V109b) UNA FICHA DE ALOJAMIENTO de RESERVAS, para cada hotel del viaje (el primero y los demás): la tarjeta cerrada con su franja amarilla de fechas («21 → 23 dic») y la pastilla de noches («2 noches»);
  * abierta, lo que ya tenía (datos, mapa, «Cómo llegar», reserva). El lápiz abre su hoja y la papelera lo quita. «Cómo llegar» y la dirección son gratis (Eric, V109b).
  */
-function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelViaje, puerta, habitacion }: { habitacion?: number; a: AlojamientoDelViaje; route: Route; pago: boolean; elegida: { id: string; nombre: string } | null; zonaHecha: boolean; direccionDelViaje: string | null; puerta?: { onTerminado: () => void; onMano: () => void } }) {
+function FichaDeAlojamiento({ a, ids, docs, onCosto, route, pago, elegida, zonaHecha, direccionDelViaje, puerta }: { ids: string[]; docs: readonly DocumentoGuardado[]; onCosto: () => void; a: AlojamientoDelViaje; route: Route; pago: boolean; elegida: { id: string; nombre: string } | null; zonaHecha: boolean; direccionDelViaje: string | null; puerta?: { onTerminado: () => void; onMano: () => void } }) {
   const clave = a.clave
   const esExtra = a.esExtra
   const hotelGuardado = useRouteStore((state) => state.accommodationSelections[clave]) ?? null
@@ -256,9 +343,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const setHotel = useRouteStore((state) => state.setAccommodationHotel)
   const [cambiandoPunto, setCambiandoPunto] = useState(false)
   const abrirTuAlojamiento = useAlojamientoUi((state) => state.abrirTuAlojamiento)
-  const grupoLoSuyo = useLoSuyo((s) => s.grupo)
   const g = useEntradasDelGrupo()
-  const cuentasEntre = useRouteStore((state) => state.route?.cuentasEntre)
   const precio = precioDeAlojamiento(hotel)
   const lugar = lugarDelHotel(route, clave, hotel)
   const punto = lugar.punto
@@ -266,21 +351,13 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
   const nombreHotel = hotel?.name && !(pago && elegida && !esExtra && hotel.name === elegida.nombre) ? hotel.name : null
   const conReserva = reservaConDatos(hotel?.reserva)
   void conReserva
-  // «En este alojamiento · Tú y Viajes»: a quién cubre (solo el administrador, en un viaje con más gente).
-  const adminId = g.gente.find((p) => p.esAdmin)?.id ?? null
-  const todos = g.gente.map((p) => p.id)
-  const efectivo = entreEfectivo(cuentasEntre?.[`aloj-${clave}`] ?? null, todos, idsConLoSuyo(grupoLoSuyo, 'alojamiento'), adminId)
-  const quienes = g.gente.filter((p) => efectivo.includes(p.id))
-  // (V113v) Los textos de la tarjeta en grupo: «✓ Tu reserva · 4 personas», «Reserva de Luis», «HOTEL DE LUIS», «Tu parte».
+  const quienes = g.gente.filter((p) => ids.includes(p.id))
+  // (V120d) Los textos de la tarjeta en grupo: «✓ Tu reserva» con las caras, «Reserva de Luis», «HOTEL DE LUIS».
+  const yoId = g.gente.find((p) => p.esYo)?.id ?? null
+  const mio = yoId ? datosDeAlojamiento(docs, clave, yoId) : null
   const hayGrupo = g.gente.length >= 2
   const textos = textosDeLaReserva({ tipo: 'alojamiento', quienes: quienes.map((p) => ({ id: p.id, nombre: nombreDe(p) || '', esYo: p.esYo, esAdmin: p.esAdmin })), hayGrupo })
-  const pilaDe = (p: (typeof quienes)[number]) => (nombreDe(p).trim().split(/\s+/)[0] || (p.esYo ? 'TÚ' : 'Alguien'))
-  const subtitulo = hayGrupo && habitacion ? subtituloDeGrupo(`Habitación ${habitacion}`, quienes.map(pilaDe)) : null
   const precioMostrado = precioDeMiParte(precio, quienes.length, textos.mia, hayGrupo)
-  const nombresQuienes = (() => {
-    const n = quienes.map((p) => (p.esYo ? 'TÚ' : nombreDe(p) || 'Alguien'))
-    return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`
-  })()
   const zonaCorta = elegida ? elegida.nombre.replace(/\s*\(.*\)\s*$/, '').trim() : ''
   // (V109b §3) Las fechas en formato corto, que siempre cabe: «21 → 24 dic», nunca cortado con «…».
   const fechas = fechasCortas(a.entrada, a.salida)
@@ -300,7 +377,7 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
             icono="cama"
             nombre={nombreHotel ?? (esExtra ? (hotel?.name || 'Tu alojamiento') : (elegida?.nombre ?? 'Tu alojamiento'))}
             linea={fechas}
-            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, horas: { entrada: reserva?.horaEntrada ?? null, salida: reserva?.horaSalida ?? null }, rotulo: hayGrupo ? textos.rotuloDeBloque : undefined, subtitulo, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="alojamiento" rotulo={textos.rotuloDeFila} detalle={textos.detalle} /> : reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
+            lunas={{ entrada: a.entrada, salida: a.salida, noches: a.noches, horas: { entrada: reserva?.horaEntrada ?? null, salida: reserva?.horaSalida ?? null }, rotulo: hayGrupo ? textos.rotuloDeBloque : undefined, textoAbajo: hayGrupo ? <TextoDeFilaConDocumento tipo="alojamiento" rotulo={textos.rotuloDeFila} caras={<CarasPequenas gente={quienes} tam={24} />} /> : reserva ? <TextoDeFilaConDocumento tipo="alojamiento" detalle={localizador ? `Localizador ${localizador}` : null} /> : 'Datos del alojamiento' }}
             iconos={(abrir) => (
               <>
                 {/* (V45 §1 y §3) El icono de la reserva junto al lápiz: gris con «+» si falta, dorado si está (al tocarlo, sus datos). */}
@@ -317,27 +394,22 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
               {(() => {
                 const filas: (FilaFina | null)[] = [
                   dirTexto ? { clave: 'direccion', rotulo: 'Dirección', valor: dirTexto, d: D_FILAS.estacion } : null,
-                  localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador, d: D_LOCALIZADOR } : null,
+                  localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: localizador, d: D_LOCALIZADOR } : null,
                   reserva?.telefono ? { clave: 'telefono', rotulo: 'Teléfono', valor: reserva.telefono, d: D_TELEFONO, onClick: () => llamar(reserva.telefono as string) } : null,
-                  reserva?.habitacion ? { clave: 'habitacion', rotulo: 'Habitación', valor: reserva.habitacion, d: D_FILAS.llave } : null,
                   zonaCajaTexto ? { clave: 'zona', rotulo: 'Zona', valor: zonaCajaTexto, d: D_ZONA } : null,
                   precioMostrado !== null ? { clave: 'precio', rotulo: textos.rotuloDePrecio, valor: precioEnVista(precioMostrado), eur: true } : null,
                 ]
-                const hayFilas = filas.some(Boolean)
-                if (!hayFilas) return null
-                const lista = <ListaFinaDeDatos datos="aloj" filas={filas} />
-                return <div data-rejilla-datos="aloj">{hayGrupo ? <MasDatosPlegable resumen={resumenDeFilas(filas)}>{lista}</MasDatosPlegable> : lista}</div>
+                if (!filas.some(Boolean)) return null
+                return <div data-rejilla-datos="aloj"><ListaFinaDeDatos datos="aloj" filas={filas} /></div>
               })()}
-              {/* (V113v) «EN ESTE ALOJAMIENTO» con las caras (también quien no usa Jutrip); en el bloque de otra persona, solo las caras. */}
-              {hayGrupo && quienes.length > 0 && (
-                <div data-en-este-alojamiento>
-                  <CarasDeLaReserva gente={quienes} titulo={textos.mia ? 'EN ESTE ALOJAMIENTO' : null} datos="aloj" />
-                  <span hidden data-en-este-alojamiento-nombres>
-                    {nombresQuienes}
-                  </span>
-                </div>
-              )}
+              <FilaDeArchivo docs={docs} tipo="alojamiento" refId={clave} />
               </div>
+              {/* (V120d, caso 3) Quien se une después pone aquí lo que le costó, sin mezclar dinero. */}
+              {hayGrupo && mio?.respuesta?.va && !mio.sumado && (
+                <button type="button" onClick={onCosto} data-lo-que-te-costo className="zona-toque border-none bg-transparent p-0 text-left text-[13.5px] font-semibold underline underline-offset-2" style={{ color: '#6E5018' }}>
+                  {mio.precio ? `Lo que te costó · ${precioEnVista(mio.precio)}` : 'Poner lo que te costó'}
+                </button>
+              )}
               {/* (V109b §1) El mapa pequeño y la dirección, gratis: con o sin pase. */}
               {punto && (
                 <div data-alojamiento-mapa-tarjeta>
@@ -373,6 +445,46 @@ function FichaDeAlojamiento({ a, route, pago, elegida, zonaHecha, direccionDelVi
         )
       }}
     </ReservaDelAlojamiento>
+  )
+}
+
+/** (V120d) El alojamiento de quien no puede cambiar el viaje: su propia reserva, con su lápiz y su papelera. */
+function FichaPropia({ hotel, docs, datos, otros, persona, yoId }: { hotel: HotelPropio; docs: readonly DocumentoGuardado[]; datos: DocumentoGuardado['datos']; otros: { nombre: string; ids: string[] }[]; persona: (id: string) => Persona | undefined; yoId: string }) {
+  const abrir = () => useAlojamientoUi.getState().abrirTuAlojamiento(REF_HOTEL_PROPIO)
+  const filas: (FilaFina | null)[] = [
+    hotel.direccion ? { clave: 'direccion', rotulo: 'Dirección', valor: hotel.direccion, d: D_FILAS.estacion } : null,
+    hotel.localizador ? { clave: 'localizador', rotulo: 'Localizador', valor: hotel.localizador, d: D_LOCALIZADOR } : null,
+    datos?.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(datos.precio), eur: true } : null,
+  ]
+  const yo = persona(yoId)
+  return (
+    <div className="flex flex-col gap-2" data-alojamiento-propio>
+      <ReservaPlegable
+        datos="aloj"
+        atributos={{ 'data-alojamiento-clave': REF_HOTEL_PROPIO }}
+        nombreDatos={{ 'data-alojamiento-nombre': '' }}
+        foto={null}
+        sinMiniatura
+        icono="cama"
+        nombre={hotel.nombre}
+        linea={fechasCortas(hotel.entrada, hotel.salida)}
+        lunas={{ entrada: hotel.entrada, salida: hotel.salida, noches: nochesDeFechas(hotel.entrada, hotel.salida).length, horas: { entrada: null, salida: null }, rotulo: 'TU ALOJAMIENTO', textoAbajo: <TextoDeFilaConDocumento tipo="alojamiento" caras={yo ? <CarasPequenas gente={[yo]} tam={24} /> : null} /> }}
+        iconos={
+          <>
+            <LapizDeReserva onClick={abrir} etiqueta="Cambiar el alojamiento" datos="aloj-arriba" />
+            <PapeleraRoja etiqueta="Quitar el alojamiento" que={queEliminarAlojamiento()} datos="alojamiento" onClick={() => useDocumentosDeEntrada.getState().quitar(useSyncStore.getState().activeTripId, { tipo: 'alojamiento', refId: REF_HOTEL_PROPIO, clave: yoId })} />
+          </>
+        }
+      >
+        <div className="bloques-del-billete" data-alojamiento-caja data-hotel-puesto="">
+          {filas.some(Boolean) && <ListaFinaDeDatos datos="aloj" filas={filas} />}
+          <FilaDeArchivo docs={docs} tipo="alojamiento" refId={REF_HOTEL_PROPIO} />
+        </div>
+      </ReservaPlegable>
+      {otros.map((o) => (
+        <LineaDeOtroSitio key={o.nombre} gente={o.ids.map(persona).filter((p): p is Persona => Boolean(p))} sitio={o.nombre} />
+      ))}
+    </div>
   )
 }
 
