@@ -19,6 +19,7 @@ export function Hoja({
   sinCerrar = false,
   datos,
   baja = false,
+  sinCerrarFuera = false,
 }: {
   onCerrar?: () => void
   etiqueta?: string
@@ -31,6 +32,8 @@ export function Hoja({
   datos?: string
   /** (Tanda 10N §6c) Hoja BAJA, para los menús de tres puntitos y las preguntas cortas: menos relleno y el título más pequeño; no ocupa media pantalla. */
   baja?: boolean
+  /** (V119a §1) Tocar fuera no la cierra: solo la cruz y deslizarla (la de invitar, para que no se vaya sola al volver de «Compartir»). */
+  sinCerrarFuera?: boolean
 }) {
   const arrastre = useArrastreParaCerrar(!sinCerrar ? onCerrar : undefined)
   useEffect(() => {
@@ -44,7 +47,7 @@ export function Hoja({
 
   return createPortal(
     <div data-hoja={datos ?? ''} style={{ position: 'fixed', inset: 0, zIndex: z }} role="dialog" aria-modal="true" aria-label={typeof titulo === 'string' ? titulo : etiqueta}>
-      <div className="hoja-fondo" onClick={sinCerrar ? undefined : onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
+      <div className="hoja-fondo" onClick={sinCerrar || sinCerrarFuera ? undefined : onCerrar} style={{ position: 'absolute', inset: 0, background: FONDO_DE_HOJA }} />
       <div
         className={`hoja-panel${oscura ? "" : " hoja-marmol"}`}
         style={{

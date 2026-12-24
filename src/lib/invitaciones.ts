@@ -59,6 +59,9 @@ export const banderaEmoji = (iso: string | null | undefined): string => (/^[a-z]
 /** (V116a §5) Pura: el texto que se escribe solo al compartir («Te invito a mi viaje a Roma 🇮🇹»); el enlace lo añade el móvil. */
 export const textoDeInvitar = (destino: string, iso?: string | null): string => `Te invito a mi viaje a ${destino} ${banderaEmoji(iso)}`.trim()
 
+/** Pura (V119a §1): lo que lleva [Compartir] de la hoja del viaje, con el enlace y el código. */
+export const textoDeCompartirViaje = (destino: string, iso: string | null | undefined, enlace: string, codigo: string): string => `${textoDeInvitar(destino, iso)} · ${enlace} · O entra en JUTRIP con el código ${codigo}`
+
 /** Pura: el código que trae una dirección («?invitacion=ABCD2345»), o null. */
 export function codigoDeLaDireccion(busqueda: string): string | null {
   const valor = new URLSearchParams(busqueda).get('invitacion')

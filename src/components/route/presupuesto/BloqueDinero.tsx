@@ -96,7 +96,10 @@ export function BloqueDinero({
   sinParaQuien = false,
   sinLineas = false,
   quienSinPrecio = false,
+  sinPrecio = false,
 }: {
+  /** (V119a §5) Un tour gratis: solo «¿Para quién?»; ni precio ni quién lo ha pagado. */
+  sinPrecio?: boolean
   tipo: TipoDeHoja
   /** Viajando solo: solo el precio. */
   solo?: boolean
@@ -130,7 +133,7 @@ export function BloqueDinero({
   const marcados = esGasto && !soloParaAlgunos ? personas.map((p) => p.id) : paraQuien
   const hayPrecio = precio.importe !== null
   // (V45 §4) En la hoja de dos pasos, con la cuenta conjunta o del grupo, «¿Quién la ha pagado?» sale siempre (con todos los viajeros), aunque el precio aún no se haya escrito.
-  const variosYPrecio = !solo && marcados.length > 1 && (hayPrecio || quienSinPrecio)
+  const variosYPrecio = !sinPrecio && !solo && marcados.length > 1 && (hayPrecio || quienSinPrecio)
   const lineas = lineasDeDestino({ solo, marcados, yoId, precio: precio.importe, cuenta, permiso, nombreAdmin })
   return (
     <div className="flex flex-col gap-5" data-bloque-dinero={tipo}>
@@ -140,7 +143,7 @@ export function BloqueDinero({
           <PersonasCuadradas enLinea personas={personas} marcados={paraQuien} onAlternar={onParaQuien} datos="para-quien" etiqueta={textoPregunta} />
         </div>
       )}
-      <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : undefined} />
+      {!sinPrecio && <CampoPrecio estado={precio} etiqueta={tipo === 'alojamiento' || tipo === 'entradas' || tipo === 'freetour' || tipo === 'excursion' ? 'Precio' : '¿Cuánto ha costado en total?'} ayuda={tipo === 'vuelo' ? 'Si compraste la ida y la vuelta por separado, pon la suma.' : undefined} />}
       {!solo && esGasto && cuenta === 'grupo' && (
         <div className="flex flex-col gap-2.5" data-solo-para-algunos>
           <button type="button" onClick={() => onSoloParaAlgunos?.(!soloParaAlgunos)} aria-expanded={soloParaAlgunos} className="self-start text-[13px] font-semibold underline underline-offset-2" style={{ color: '#6F4E37' }}>

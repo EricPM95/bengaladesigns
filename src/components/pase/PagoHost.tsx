@@ -63,7 +63,7 @@ function PagoHostEncendido() {
   }
   if (!hoja) return null
   if (hoja.tipo === 'compra') return enCarga(<ListaDelPase destino={hoja.destino} tripId={hoja.tripId} desde="compra" onCerrar={cerrar} />)
-  if (hoja.tipo === 'invitar') return enCarga(<HojaInvitar modo={hoja.modo} destino={hoja.destino} tripId={hoja.tripId} pase={hoja.pase} codigoInicial={hoja.codigoInicial} personaId={hoja.personaId} onCerrar={cerrar} />)
+  if (hoja.tipo === 'invitar') return enCarga(<HojaInvitar modo={hoja.modo} destino={hoja.destino} tripId={hoja.tripId} pase={hoja.pase} codigoInicial={hoja.codigoInicial} personaId={hoja.personaId} desdePersonas={hoja.desdePersonas} onCerrar={cerrar} />)
   if (hoja.tipo === 'volviendo') return <VolviendoDelPago sesion={hoja.sesion} />
   if (hoja.tipo === 'mentira') return <PagoDeMentira sesion={hoja.sesion} />
   if (hoja.tipo === 'dosViajes') return enCarga(<HojaDosViajes modo={hoja.modo} destino={hoja.destino} actual={hoja.actual} otro={hoja.otro} etiquetaDia={hoja.etiquetaDia} elegir={dejarUnViaje} onCerrar={cerrar} />)

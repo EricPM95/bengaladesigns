@@ -4,18 +4,18 @@
  */
 export type ResultadoDeCompartir = 'compartido' | 'copiado' | 'cancelado' | 'error'
 
-export async function compartirEnlace({ titulo, texto, url }: { titulo?: string; texto: string; url: string }): Promise<ResultadoDeCompartir> {
+export async function compartirEnlace({ titulo, texto, url }: { titulo?: string; texto: string; /** Sin él, el enlace ya va dentro del texto. */ url?: string }): Promise<ResultadoDeCompartir> {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: titulo, text: texto, url })
+        await navigator.share({ title: titulo, text: texto, ...(url ? { url } : {}) })
         return 'compartido'
       } catch (error) {
         if ((error as { name?: string })?.name === 'AbortError') return 'cancelado'
         // otro fallo de la hoja: se intenta copiar
       }
     }
-    await navigator.clipboard.writeText(`${texto}\n${url}`)
+    await navigator.clipboard.writeText(url ? `${texto}\n${url}` : texto)
     return 'copiado'
   } catch {
     return 'error'

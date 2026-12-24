@@ -12,8 +12,8 @@ import { useViajeCompartido, type Permiso } from '../store/useViajeCompartido'
 export const textoDelPermiso: Record<Permiso, string> = { admin: 'Administrador', editar: 'Editar', recomendar: 'Recomendar' }
 export const lineaDelPermiso: Record<Permiso, string> = {
   admin: '',
-  editar: 'Cambia la ruta.',
-  recomendar: 'Propone cambios.',
+  editar: 'Puede cambiar la ruta',
+  recomendar: 'Propone cambios',
 }
 
 const SIN_LA_0036 = 'Esto necesita la actualización del servidor (migración 0036). Todavía no está aplicada.'

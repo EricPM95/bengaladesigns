@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { compartirEnlace } from '../../lib/compartirEnlace'
-import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE, textoDeInvitar } from '../../lib/invitaciones'
+import { enlaceDeInvitacion, invitacionDePersona, invitacionDelViaje, PLAZAS_SIN_PASE, textoDeCompartirViaje } from '../../lib/invitaciones'
 import { useDestinosCurados } from '../../lib/destinosCurados'
 import { useViajeCompartido } from '../../store/useViajeCompartido'
 import { usePersonasStore } from '../../store/usePersonasStore'
@@ -8,7 +8,7 @@ import { CarasDelViaje } from '../compartir/CarasDelViaje'
 import { Icono } from '../ui/Icono'
 import { nombreDelTipo, textoDeCompartirPase, type PaseMio } from '../../lib/pagoPase'
 import { TextoConPase } from '../cuenta/TextoConPase'
-import { BotonHoja, Hoja } from '../ui/Hoja'
+import { BotonHoja, DosBotonesHoja, Hoja } from '../ui/Hoja'
 import { CodigoDeLaPlaza, DarLaPlaza } from './PlazaDelPase'
 
 /**
@@ -26,7 +26,10 @@ export function HojaInvitar({
   onCerrar,
   codigoInicial = null,
   personaId,
+  desdePersonas = false,
 }: {
+  /** (V119a §1) La abre «Personas del viaje»: va por encima de ella y sin el enlace «Personas del viaje · N». */
+  desdePersonas?: boolean
   /** (V115b) La invitación de UNA persona «por completar»: quien entre con ella ocupa su sitio. */
   personaId?: string
   modo: 'pase' | 'viaje'
@@ -67,10 +70,14 @@ export function HojaInvitar({
 
   const enlace = codigo ? enlaceDeInvitacion(window.location.origin, codigo) : null
   const sub = conPase ? (modo === 'pase' ? `${pase.usos_usados} de ${pase.usos_max} usados` : `${pase.usos_usados} de ${pase.usos_max} plazas del pase usadas`) : `Invita hasta ${PLAZAS_SIN_PASE} personas con este código.`
+  // (V119a §1) Compartir o copiar deja la hoja quieta con «Enviado ✓» o «Enlace copiado»; solo la cierran la cruz o deslizarla.
   const compartir = async () => {
-    if (!enlace) return
-    const r = await compartirEnlace({ titulo: modo === 'pase' ? textoDeCompartirPase(destino) : `Mi viaje a ${destino}`, texto: modo === 'pase' ? textoDeCompartirPase(destino) : textoDeInvitar(destino, iso), url: enlace })
-    setAviso(r === 'copiado' ? 'Enlace copiado' : r === 'error' ? 'No se ha podido compartir. Copia el código de arriba.' : null)
+    if (!enlace || !codigo) return
+    setAviso(null)
+    const r = await compartirEnlace(
+      modo === 'pase' ? { titulo: textoDeCompartirPase(destino), texto: textoDeCompartirPase(destino), url: enlace } : { titulo: `Mi viaje a ${destino}`, texto: textoDeCompartirViaje(destino, iso, enlace, codigo) },
+    )
+    setAviso(r === 'compartido' ? 'Enviado ✓' : r === 'copiado' ? 'Enlace copiado' : r === 'error' ? 'No se ha podido compartir. Copia el código de arriba.' : null)
   }
 
   const copiar = async () => {
@@ -79,7 +86,7 @@ export function HojaInvitar({
       await navigator.clipboard.writeText(enlace)
       setAviso('Enlace copiado')
     } catch {
-      setAviso('No se ha podido copiar. Copia el código de abajo.')
+      setAviso('No se ha podido copiar. Copia el código de arriba.')
     }
   }
 
@@ -89,26 +96,19 @@ export function HojaInvitar({
       etiqueta={modo === 'pase' && pase ? nombreDelTipo(pase.tipo) : 'Compartir viaje'}
       titulo={modo === 'pase' ? <TextoConPase texto={textoDeCompartirPase(destino)} /> : `Invita a los tuyos a tu viaje a ${destino}`}
       datos={modo === 'pase' ? 'P7' : 'RS2'}
-      z={92}
+      z={desdePersonas ? 96 : 92}
+      sinCerrarFuera
     >
       {modo === 'viaje' && (
         <span data-sub-invitar style={{ font: "400 13.5px/1.45 'Geist'", color: 'rgba(28,34,48,.65)' }}>
           Tus acompañantes verán tu ruta y podrán proponerte cambios.
         </span>
       )}
-      {modo === 'viaje' && enlace && (
-        <div data-enlace-invitar style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 6px 6px 14px', borderRadius: 999, border: '1px solid rgba(28,34,48,.14)', background: '#fff' }}>
-          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', font: "500 12px 'Geist Mono',monospace", color: 'rgba(28,34,48,.7)' }}>{enlace.replace(/^https?:\/\//, '')}</span>
-          <button className="zona-toque" type="button" data-copiar-enlace onClick={() => void copiar()} style={{ height: 34, padding: '0 14px', borderRadius: 999, border: '1px solid rgba(28,34,48,.18)', background: 'transparent', font: "600 12.5px 'Geist'", color: '#1C2230', cursor: 'pointer' }}>
-            Copiar
-          </button>
-        </div>
-      )}
       {conPase ? (
-        <CodigoDeLaPlaza codigo={codigo} sub={sub} textoBoton="Compartir la plaza" onCompartir={() => void compartir()} deshabilitado={!enlace} />
+        <CodigoDeLaPlaza codigo={codigo} sub={sub} />
       ) : (
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 14, borderRadius: 18, background: '#F5EFE4' }}>
-        <span data-codigo-invitacion style={{ font: "600 26px 'Geist Mono',monospace", letterSpacing: '.3em', minHeight: 32 }}>
+        <span data-codigo-invitacion style={{ font: "600 34px 'Geist Mono',monospace", letterSpacing: '.22em', minHeight: 44 }}>
           {codigo ?? '········'}
         </span>
         <span style={{ font: "500 12px 'Geist'", color: 'rgba(28,34,48,.6)', textAlign: 'center' }}>{sub}</span>
@@ -125,12 +125,15 @@ export function HojaInvitar({
           {aviso}
         </p>
       )}
-      {!conPase && (
-        <BotonHoja tipo="principal" onClick={() => void compartir()} disabled={!enlace} datos="compartir-enlace">
-          Compartir el enlace
+      <DosBotonesHoja>
+        <BotonHoja tipo="secundario" onClick={() => void copiar()} disabled={!enlace} datos="copiar-enlace">
+          Copiar enlace
         </BotonHoja>
-      )}
-      {modo === 'viaje' && gente.length >= 1 && (
+        <BotonHoja tipo="principal" onClick={() => void compartir()} disabled={!enlace} datos="compartir-enlace">
+          Compartir
+        </BotonHoja>
+      </DosBotonesHoja>
+      {modo === 'viaje' && !desdePersonas && gente.length >= 1 && (
         <button type="button" data-personas-del-viaje onClick={abrirPersonas} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px 0', border: 'none', borderTop: '1px solid rgba(28,34,48,.1)', background: 'transparent', cursor: 'pointer', textAlign: 'left', color: '#1C2230' }}>
           <CarasDelViaje personas={gente} max={4} />
           <span style={{ flex: 1, font: "600 14px 'Geist'" }}>Personas del viaje · {gente.length}</span>

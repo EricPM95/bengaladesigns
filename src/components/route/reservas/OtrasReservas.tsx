@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { esTourGratis } from '../../../lib/tourGratis'
 import { CajasGrandes, D_FILAS, ListaFinaDeDatos, TextoDeFilaConDocumento, cajasDelBilleteGrandes, resumenDeFilas, textoAnadir, type FilaFina, type TipoDeDocumento } from './FilasDeDatos'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
@@ -128,7 +129,7 @@ export function TarjetaDeReservaExtra({ route, reserva, rotulo }: { route: Route
     cajasGrandes.length === 0 && asiento ? { clave: 'asiento', rotulo: 'Asiento', valor: asiento, d: D_FILAS.asiento } : null,
     localizador ? { clave: 'localizador', rotulo: 'Nº de reserva', valor: localizador.toUpperCase(), d: D_FILAS.localizador } : null,
     esOtra && reserva.notas ? { clave: 'notas', rotulo: 'Notas', valor: reserva.notas, d: D_FILAS.compania } : null,
-    reserva.precio ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(reserva.precio), eur: true } : null,
+    reserva.precio && !esTourGratis(reserva) ? { clave: 'precio', rotulo: 'Precio', valor: precioEnVista(reserva.precio), eur: true } : null,
   ] as (FilaFina | null)[]).filter((f): f is FilaFina => f !== null)
   const detalleCerrado = [reserva.coche ? `Coche ${reserva.coche.replace(/^coche\s*/i, '')}` : '', reserva.asiento ? `asiento ${reserva.asiento.replace(/^asiento\s*/i, '')}` : ''].filter(Boolean).join(', ') || null
   const datosYDocumento = (

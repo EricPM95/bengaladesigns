@@ -41,6 +41,6 @@ servidor.close()
 
 debe(/"source": "\/i\/:codigo"/.test(leer('vercel.json')), 'vercel.json manda /i/ al servidor')
 debe(leer('public/sw.js').includes("url.pathname.startsWith('/i/')) return null"), 'el service worker no toca /i/')
-debe(/invitarCompartiendo\(route, idEnLaNube, personaId\)/.test(leer('src/components/compartir/PersonasDelViaje.tsx')), 'los [Invitar] de «Personas del viaje» comparten directamente')
+debe(/abrirHojaInvitar\(route, idEnLaNube, \{ personaId, desdePersonas: true \}\)/.test(leer('src/components/compartir/PersonasDelViaje.tsx')), '(V119a) los [Invitar] de «Personas del viaje» abren la hoja del enlace y el código')
 console.log(`pruebaV116a: ${total - fallos}/${total} · ${fallos} fallos`)
 process.exit(fallos ? 1 : 0)

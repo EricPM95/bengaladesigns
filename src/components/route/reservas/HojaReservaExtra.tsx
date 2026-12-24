@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { esTourGratis } from '../../../lib/tourGratis'
 import { acomodarElDiaALaActividad } from '../../../lib/acomodarActividad'
 import { useRouteStore } from '../../../store/useRouteStore'
 import { useMisReservas } from '../../../store/useMisReservas'
@@ -128,12 +129,15 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
   const marcados = dinero.paraIds
   const nombreDeLaCuentaComun = cuenta === 'grupo' ? 'Cuenta del grupo' : 'Cuenta conjunta'
 
+  // (V119a §5) Una «Otra reserva» que es un free tour: sin precio.
+  const sinPrecio = tipo === 'otra' && esTourGratis({ name: b.nombre })
+
   const guardar = () => {
     if (!listo || !diaElegido) return
     const id = existente?.id ?? `res-${Date.now()}`
     const reserva = construirReservaExtra(
       b,
-      { id, precio: dinero.precio.importe, ...(enGrupo ? { paraQuien: dinero.paraIds, pagadoPor: dinero.paraIds.length > 1 && dinero.precio.importe ? dinero.pagadoIds : null } : {}) },
+      { id, precio: sinPrecio ? null : dinero.precio.importe, ...(enGrupo ? { paraQuien: dinero.paraIds, pagadoPor: !sinPrecio && dinero.paraIds.length > 1 && dinero.precio.importe ? dinero.pagadoIds : null } : {}) },
       conFechas,
       diaElegido.dayNumber,
     )
@@ -335,6 +339,7 @@ export default function HojaReservaExtra({ tipo, editar, unirA, onClose, onGuard
           <div data-para-quien={dosPasos ? '' : undefined} data-extra-dinero>
             <BloqueDinero
               sinLineas
+              sinPrecio={sinPrecio}
               quienSinPrecio={dosPasos}
               tipo="excursion"
               pregunta={tipo === 'otra' ? '¿Para quién es la reserva?' : `¿Para quién es el ${tipo === 'bus' ? 'autobús' : tipo}?`}

@@ -383,7 +383,7 @@ export function HojaDelVuelo({
   )
   const campoHoraOtra = (
     <div data-mi-vuelo-otra-hora>
-      <CampoDeHora valor={b.otraHora} onChange={(h) => cambia(lado, { otraHora: h })} titulo={lado === 'ida' ? 'Hora de salida' : 'Hora de llegada'} etiqueta={<>{lado === 'ida' ? 'Sale a las' : 'Llega a las'}<Asterisco /></>} ejemplo={lado === 'ida' ? '08:30' : '20:35'} className={claseCaja} datos="otra" />
+      <CampoDeHora valor={b.otraHora} onChange={(h) => cambia(lado, { otraHora: h })} titulo={lado === 'ida' ? 'Hora de salida' : 'Hora de llegada'} etiqueta={<>{lado === 'ida' ? 'Sale a las' : 'Llega a las'}<Asterisco /></>} ejemplo={lado === 'ida' ? '08:30' : '20:35'} quitable={false} className={claseCaja} datos="otra" />
     </div>
   )
   /* El lado de Roma: Fiumicino o Ciampino (o Termini y Tiburtina, o el puerto) en cuadrados. */
@@ -477,10 +477,10 @@ export function HojaDelVuelo({
         </div>
         <div className="flex gap-2.5">
           <div className="min-w-0 flex-1" data-escala-salida>
-            <CampoDeHora valor={e.salida} onChange={(h) => cambiaOtro(i, { salida: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="08:30" className={CAJA_HORA} datos={`escala-${i}-salida`} />
+            <CampoDeHora valor={e.salida} onChange={(h) => cambiaOtro(i, { salida: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="08:30" className={CAJA_HORA} quitable={false} datos={`escala-${i}-salida`} />
           </div>
           <div className="min-w-0 flex-1" data-escala-llegada>
-            <CampoDeHora valor={e.llegada} onChange={(h) => cambiaOtro(i, { llegada: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="10:45" className={CAJA_HORA} datos={`escala-${i}-llegada`} />
+            <CampoDeHora valor={e.llegada} onChange={(h) => cambiaOtro(i, { llegada: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="10:45" className={CAJA_HORA} quitable={false} datos={`escala-${i}-llegada`} />
           </div>
         </div>
       </div>
@@ -520,7 +520,7 @@ export function HojaDelVuelo({
             <div className="flex gap-2.5">
               <Casilla obligatoria rotulo="Sale de" valor={c.ciudad} onChange={(v) => cambiaCon(lado, { ciudad: v })} ejemplo={c.otros[c.otros.length - 1]?.a.trim() || 'Se rellena solo'} dato={{ 'data-escala-ciudad': '' }} />
               <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
-                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="09:55" className={CAJA_HORA} datos="otra" />
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de salida" etiqueta={<>Sale a las<Asterisco /></>} ejemplo="09:55" quitable={false} className={CAJA_HORA} datos="otra" />
               </div>
             </div>
           </div>
@@ -543,7 +543,7 @@ export function HojaDelVuelo({
                 <CampoDeHora valor={b.hora} onChange={(h) => h && cambia(lado, { hora: h })} titulo="Hora de salida" etiqueta="Sale a las" ejemplo={HORA_DE_SERIE[lado]} quitable={false} className={CAJA_HORA} datos="roma" />
               </div>
               <div className="min-w-0 flex-1" data-mi-vuelo-otra-hora>
-                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="18:25" className={CAJA_HORA} datos="otra" />
+                <CampoDeHora valor={c.horaEscala} onChange={(h) => cambiaCon(lado, { horaEscala: h })} titulo="Hora de llegada" etiqueta={<>Llega a las<Asterisco /></>} ejemplo="18:25" quitable={false} className={CAJA_HORA} datos="otra" />
               </div>
             </div>
           </div>

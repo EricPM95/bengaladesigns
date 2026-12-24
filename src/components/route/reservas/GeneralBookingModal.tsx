@@ -49,11 +49,11 @@ export function GeneralBookingModal({ open, title, itemLabel, providerLabel, pro
           <div className="grid grid-cols-2 gap-3">
             <div className="block space-y-1.5">
               <span className="text-small font-medium text-text">Desde</span>
-              <DateField value={startDate} onChange={setStartDate} title="Desde" max={endDate || undefined} className="flex w-full items-center justify-between rounded-xl border border-border bg-bg px-3 py-2 text-left text-body text-text" />
+              <DateField quitable value={startDate} onChange={setStartDate} title="Desde" max={endDate || undefined} className="flex w-full items-center justify-between rounded-xl border border-border bg-bg px-3 py-2 text-left text-body text-text" />
             </div>
             <div className="block space-y-1.5">
               <span className="text-small font-medium text-text">Hasta</span>
-              <DateField value={endDate} onChange={setEndDate} title="Hasta" min={startDate || undefined} className="flex w-full items-center justify-between rounded-xl border border-border bg-bg px-3 py-2 text-left text-body text-text" />
+              <DateField quitable value={endDate} onChange={setEndDate} title="Hasta" min={startDate || undefined} className="flex w-full items-center justify-between rounded-xl border border-border bg-bg px-3 py-2 text-left text-body text-text" />
             </div>
           </div>
           <CampoPrecio estado={precio} />

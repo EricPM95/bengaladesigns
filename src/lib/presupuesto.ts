@@ -1,4 +1,5 @@
 import type { Route } from './types'
+import { esTourGratis } from './tourGratis'
 import type { Reservation } from './bookings'
 import type { GeneralBooking, TransportBooking } from './readiness'
 import type { TuAlojamiento } from './tuAlojamiento'
@@ -202,7 +203,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   // Las entradas y las excursiones, con su día debajo. El Free Tour no lleva precio ni suma nunca.
   const lineaDeReserva = (reserva: Reservation) => linea(`reserva-${reserva.id}`, reserva.name, leerImporte(reserva.precio), { tipo: 'reserva', reservationId: reserva.id }, reserva.dateIso ? diaCorto(reserva.dateIso) : reserva.dayNumber ? `Día ${reserva.dayNumber}` : undefined)
   const candidatas: { reserva: Reservation; l: LineaPresupuesto | null }[] = entrada.reservations
-    .filter((reserva) => reserva.refId !== 'Free Tour')
+    .filter((reserva) => reserva.refId !== 'Free Tour' && !esTourGratis(reserva))
     .map((reserva) => {
       const l = lineaDeReserva(reserva)
       // Las del administrador: personal si es solo para él (o de antes de compartir); del grupo, entre los marcados.
@@ -211,7 +212,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
   if (rep) {
     // Las que compra el invitado: las suyas (personal si es solo para él) y las de los demás invitados que le incluyen (o, para el administrador, todas las del grupo).
     for (const reserva of rep.reservasPropias ?? []) {
-      if (reserva.refId === 'Free Tour' || candidatas.some((c) => c.reserva.id === reserva.id)) continue
+      if (reserva.refId === 'Free Tour' || esTourGratis(reserva) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
       const l = lineaDeReserva(reserva)
       if (!l) continue
       candidatas.push({ reserva, l: reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, rep.yoId) ? mio(l, rep.yoId ? [rep.yoId] : []) : { ...l, entre: reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : [] } })
@@ -219,7 +220,7 @@ export function construirPresupuesto(entrada: EntradaPresupuesto): Presupuesto {
     for (const grupo of rep.entradasDeInvitados ?? []) {
       if (grupo.userId === rep.yoId) continue
       for (const reserva of grupo.reservas) {
-        if (reserva.kind !== 'entrada' || reserva.refId === 'Free Tour' || reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, grupo.userId) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
+        if (reserva.kind !== 'entrada' || reserva.refId === 'Free Tour' || esTourGratis(reserva) || reservaEsPersonalSegunModo(rep.modo, reserva.paraQuien, grupo.userId) || candidatas.some((c) => c.reserva.id === reserva.id)) continue
         const l = lineaDeReserva(reserva)
         if (!l) continue
         const e = reserva.paraQuien && reserva.paraQuien.length > 0 ? reserva.paraQuien : conjunta ? (rep.porDefecto ?? rep.todos) : []

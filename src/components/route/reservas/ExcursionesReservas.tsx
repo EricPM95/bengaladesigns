@@ -29,6 +29,7 @@ import { useMisReservas } from '../../../store/useMisReservas'
 import { removeReservationWithUndo } from '../../../store/useAddFlowStore'
 import { leerImporte } from '../../../lib/dinero'
 import { precioEnVista } from '../../../lib/moneda'
+import { esTourGratis } from '../../../lib/tourGratis'
 import { usePreguntaDeDia } from './PreguntaDeDiaDelDocumento'
 import { paginaEnMemoria, pedirPaginaDeDestino, type ActividadDeDestino } from '../../../lib/paginaDestino'
 import { TarjetaDeActividad } from '../DestinationDetailModal'
@@ -233,7 +234,7 @@ export function ExcursionesReservas({ route, info, abierto = false }: { route: R
           const gente = grupo.gente.length >= 2 ? idsIncluidos(reserva, grupo.gente).map((id) => grupo.gente.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p)) : []
           // (V113z) CADA UNO VE SOLO LO SUYO: la excursión en la que no voy no sale (ni su precio).
           if (!vaYoEnLaReserva(gente, grupo.gente.length >= 2)) return null
-          const precio = leerImporte(reserva.precio)
+          const precio = esTourGratis(reserva) ? null : leerImporte(reserva.precio)
           const fecha = reserva.dateIso && route.answers.dateRange ? diaEnCajas(reserva.dateIso) : { rotulo: 'DÍA', grande: `Día ${reserva.dayNumber ?? ''}`.trim() }
           const quitar = () => {
             if (grupo.esInvitado) useMisReservas.getState().quitar(reserva.id)

@@ -21,7 +21,7 @@ fs.mkdirSync(SALIDA, { recursive: true })
 {
   const per = leer('src/lib/personasViaje.ts')
   debe(/editar: 'Editar'/.test(per) && /recomendar: 'Recomendar'/.test(per) && /admin: 'Administrador'/.test(per), '4', 'los nombres cortos de los permisos: Administrador, Editar, Recomendar')
-  debe(/editar: 'Cambia la ruta\.'/.test(per) && /recomendar: 'Propone cambios\.'/.test(per) && /admin: ''/.test(per), '4', 'sus líneas: «Cambia la ruta.», «Propone cambios.» y Administrador sin texto')
+  debe(/editar: 'Puede cambiar la ruta',/.test(per) && /recomendar: 'Propone cambios',/.test(per) && /admin: ''/.test(per), '4', 'sus líneas: «Puede cambiar la ruta», «Propone cambios» y Administrador sin texto')
   const hoja = leer('src/components/ui/HojaOpciones.tsx')
   debe(/export function HojaOpciones/.test(hoja) && /export function OpcionTarjeta/.test(hoja) && /#F8F0DC/.test(hoja) && /tituloDeHoja/.test(hoja) && /borderRadius: 20/.test(hoja), '3', '(V93a) el componente compartido HojaOpciones con el aspecto de «Un descanso»') // (V102e) el título de la hoja es Geist (tituloDeHoja), a propósito: la letra de revista ya no va en las hojas
   const usan = ['src/components/route/dayDetail/StopMenu.tsx', 'src/components/route/dayDetail/DayMenu.tsx', 'src/components/propuesta/MenusDelInvitado.tsx', 'src/components/compartir/PersonasDelViaje.tsx', 'src/components/perfil/HojaPortada.tsx', 'src/components/route/freeDay/AddDayChooser.tsx', 'src/components/route/dayDetail/OpenInMapsSheet.tsx']
@@ -252,7 +252,7 @@ const LEER_HOJA = (datos) => `(() => {
     debe(await ev("(() => { const a = document.querySelector('[data-hoja-opciones=\"permiso-de\"] [data-opcion-permiso=\"admin\"]'); return Boolean(a && /Solo Eric/.test(a.innerText) && a.querySelector('svg')) })()"), 'permiso', 'con el candado y «Solo Eric» a la derecha')
     const ed = pm?.tarjetas.find((t) => t.titulo === 'Editar')
     const re = pm?.tarjetas.find((t) => t.titulo === 'Recomendar')
-    debe(ed?.linea === 'Cambia la ruta.' && re?.linea === 'Propone cambios.', 'permiso', `«Editar · Cambia la ruta.» y «Recomendar · Propone cambios.» (${ed?.linea} · ${re?.linea})`)
+    debe(ed?.linea === 'Puede cambiar la ruta' && re?.linea === 'Propone cambios', 'permiso', `«Editar · Puede cambiar la ruta» y «Recomendar · Propone cambios» (${ed?.linea} · ${re?.linea})`)
     debe(ed?.elegida && ed.fondo === 'rgb(28, 34, 48)' && !re?.elegida, 'permiso', `la elegida (Editar) con el estilo de elegir: azul oscuro (${ed?.fondo})`)
     debe(!/Todo, y es el único|No invita ni cambia|Toca la ruta y acepta/.test(await ev('document.body.innerText')), 'permiso', 'fuera las frases largas')
     await cap('05_permiso')

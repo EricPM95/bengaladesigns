@@ -1,4 +1,5 @@
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { esTourGratis } from '../../../lib/tourGratis'
 import { createPortal } from 'react-dom'
 import { conDe, sitioConArticulo } from '../../../../shared/avisos/textos.js'
 import type { Excursion, Route, Stop } from '../../../lib/types'
@@ -361,6 +362,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
   const ready = Boolean(resolvedDay && (validTime || isExcursion))
   const bigPlace = target.placeNames.find((name) => sitiosGrandes.includes(name)) ?? null
   const isFreeTour = target.refId === 'Free Tour'
+  // (V119a §5) El free tour y cualquier tour gratis no llevan precio.
+  const sinPrecio = isFreeTour || esTourGratis({ refId: target.refId, name: target.name, excursion: target.excursion })
   // El sitio cuyas horas de entrada se piden al servidor: el grande, o el primero que cubre la entrada (el Free Tour no tiene: sus cinco horas son fijas).
   const esLibre = target.libre === true || esReservaLibre(existing)
   const hoursPlace = isExcursion || isFreeTour || esLibre ? null : (bigPlace ?? target.placeNames[0] ?? null)
@@ -594,8 +597,8 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
       locator: fields.locator.trim() || null,
       excursionId: target.excursion?.id ?? null,
       excursionData: target.excursion ?? null,
-      precio: target.refId === 'Free Tour' ? null : precio.importe,
-      ...(paraQuienVisible ? { paraQuien: marcados, pagadoPor: marcados.length > 1 && precio.importe ? pagadoPor : null } : {}),
+      precio: sinPrecio ? null : precio.importe,
+      ...(paraQuienVisible ? { paraQuien: marcados, pagadoPor: !sinPrecio && marcados.length > 1 && precio.importe ? pagadoPor : null } : {}),
       // (El nombre corto con artículo —«el Coliseo»— viaja con la reserva: así el aviso que crea la base de datos lo dice bien.)
       shortName: nombresCortos?.[target.refId] ?? existing?.shortName ?? null,
       // (V89, §6b) Lo que INCLUYE la actividad (comida, cena…) viaja con la reserva, para que se quite la comida de la app sin adivinar por el nombre. Sin migración: es un campo más de la reserva.
@@ -990,7 +993,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                   titulo={isExcursion ? 'Hora de recogida' : isFreeTour ? 'Hora del Free Tour' : 'Hora de la entrada'}
                   ejemplo={horaDePartida}
                   items={rueda}
-                  quitable={false}
+                  quitable={isExcursion}
                   datos="anadir"
                 />
               </div>
@@ -1054,7 +1057,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     <CasillaDeDatos rotulo="Qué incluye" valor={incluyeEscrito} onChange={setIncluyeEscrito} ejemplo="Guía, entradas y transporte" max={300} dato="incluye" grande ancha />
                     {campoPunto}
                   </MasDatosDeHoja>
-                  <div className="mt-5"><TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja></div>
+                  {!sinPrecio && <div className="mt-5"><TituloDeSeccionDeHoja datos="precio">Precio</TituloDeSeccionDeHoja></div>}
                 </div>
               )}
 
@@ -1130,7 +1133,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                 </div>
               )}
               {verDinero && (<>
-              {isFreeTour ? (
+              {sinPrecio ? (
                 paraQuienVisible && (
                   <div className="mt-7 flex flex-col gap-2.5" data-para-quien>
                     <span style={ESTILO_PREGUNTA}>{preguntaParaQuien('freetour')}</span>
@@ -1359,6 +1362,7 @@ function AddReservationSheetInner({ route, target, onClose }: { route: Route; ta
                     min={window0?.min}
                     max={window0?.max}
                     options={horasDelCampo}
+                    quitable={isExcursion}
                   />
                 </div>
                 {isExcursion && (

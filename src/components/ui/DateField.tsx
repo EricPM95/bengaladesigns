@@ -6,6 +6,7 @@ import { isoToLocalDate, localDateToIso } from '../../lib/dateRange'
 import { FIELD_BUTTON_CLASS } from './PickerSheet'
 import { BORDE_DE_CAMPO_ABIERTO, CirculoGuardar, PanelEnLinea } from './PanelEnLinea'
 import { Icono } from './Icono'
+import { PapeleraRoja } from '../route/reservas/BotonesDeReserva'
 
 const LONG = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' })
 
@@ -29,7 +30,10 @@ export function DateField({
   className = FIELD_BUTTON_CLASS,
   ariaLabel,
   rotulo,
+  quitable = false,
 }: {
+  /** (V119a §3) Solo en un campo opcional: la papelera lo deja vacío. */
+  quitable?: boolean
   value: string
   onChange: (iso: string) => void
   title?: string
@@ -92,7 +96,8 @@ export function DateField({
                 numberOfMonths={1}
               />
             </div>
-            <div className="absolute bottom-3 right-3">
+            <div className="absolute bottom-3 right-3 flex items-center gap-2">
+              {quitable && value ? <PapeleraRoja enLinea sinHoja onClick={() => { onChange(''); close() }} etiqueta="Quitar la fecha" datos="fecha" atributos={{ 'data-fecha-quitar': '1' }} /> : null}
               <CirculoGuardar
                 etiqueta="Guardar la fecha"
                 deshabilitado={!draft}

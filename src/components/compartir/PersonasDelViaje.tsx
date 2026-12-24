@@ -10,7 +10,7 @@ import { inicialDe, nombreDe, useViajeCompartido, type Permiso, type Persona } f
 import { BotonHoja, Hoja } from '../ui/Hoja'
 import { HojaOpciones, ICONOS_OPCION, OpcionTarjeta } from '../ui/HojaOpciones'
 import { CaraDePersona } from './CarasDelViaje'
-import { invitarCompartiendo, prepararInvitar } from './abrirInvitar'
+import { abrirHojaInvitar } from './abrirInvitar'
 import { anadirSoloNombre, marcarInvitada, ordenarPorCompletar, quitarSinJutrip, renombrarSinJutrip } from '../../lib/personasSinJutrip'
 import { FilaPorCompletar, HojaAnadirAAlguien, HojaDeNombre, TituloDeParte } from './PersonasSinJutrip'
 
@@ -68,22 +68,15 @@ function PersonasAbiertas() {
   useEffect(() => {
     if (idEnLaNube) void cargar(idEnLaNube)
   }, [idEnLaNube, cargar])
-  // (V116a §4) El administrador: el enlace se prepara al abrir, para que «Compartir» salga en el mismo toque.
-  useEffect(() => {
-    if (idEnLaNube && esAdmin && route) void prepararInvitar(route, idEnLaNube)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idEnLaNube, esAdmin])
   if (!route || !tripId) return null
 
   const rango = route.answers.dateRange ? formatHeaderDateRangeShortEs(route.answers.dateRange.start, route.answers.dateRange.end).toUpperCase() : null
   const etiqueta = [route.destination.toUpperCase(), rango, `${gente.length} PERSONA${gente.length === 1 ? '' : 'S'}`].filter(Boolean).join(' · ')
   const permisoDe = (p: Persona): Permiso => (p.esAdmin ? 'admin' : (p.permiso ?? 'recomendar'))
   const personaAbierta = gente.find((p) => p.id === abierto) ?? null
-  const invitar = (personaId?: string) => {
-    if (!idEnLaNube) return
-    void invitarCompartiendo(route, idEnLaNube, personaId)
-  }
-  /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale directo el «Compartir» del móvil. */
+  // (V119a §1) Los dos caminos abren la MISMA hoja del enlace y el código. Sin viaje en la nube, la hoja lo dice («Primero guarda tu viaje…»).
+  const invitar = (personaId?: string) => void abrirHojaInvitar(route, idEnLaNube, { personaId, desdePersonas: true })
+  /** [Invitar] de alguien sin Jutrip: queda apuntado a quién se invita y sale su hoja. */
   const invitarA = (p: Persona) => {
     marcarInvitada(p.id)
     invitar(p.id)
@@ -254,7 +247,7 @@ function PersonasAbiertas() {
   )
 }
 
-/** «Permiso de Ana» con el formato de tarjetas (Tanda 10N4 §3 y §4): «Administrador» en gris con el candado y «Solo Eric»; «Editar · Cambia la ruta.» y «Recomendar · Propone cambios.», la elegida con el estilo de elegir (azul oscuro); [Guardar permiso]. */
+/** «Permiso de Ana» con el formato de tarjetas (Tanda 10N4 §3 y §4): «Administrador» en gris con el candado y «Solo Eric»; «Editar · Puede cambiar la ruta» y «Recomendar · Propone cambios», la elegida con el estilo de elegir (azul oscuro); [Guardar permiso]. */
 export function HojaPermiso({ persona, alCerrar, alGuardar, nombreAdmin = 'el administrador' }: { persona: Persona; alCerrar: () => void; alGuardar: (permiso: Exclude<Permiso, 'admin'>) => Promise<string | null>; nombreAdmin?: string }) {
   const actual: Exclude<Permiso, 'admin'> = persona.permiso === 'editar' ? 'editar' : 'recomendar'
   const [elegido, setElegido] = useState<Exclude<Permiso, 'admin'>>(actual)
@@ -328,7 +321,7 @@ export function HojaQuitar({ persona, tripId, destino: _destino, personasDelPase
   }
   return (
     <Hoja onCerrar={alCerrar} titulo={`¿Quitamos a ${nombre} del viaje?`} datos="quitar-del-viaje" z={95}>
-      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>{plaza ? 'Dejará de verlo y su plaza del pase vuelve a ti.' : 'Dejará de verlo. Lo que ya ha ganado se lo queda.'}</span>
+      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>{plaza ? 'Dejará de verlo y su plaza del pase vuelve a ti' : 'Dejará de verlo. Lo que ya ha ganado se lo queda'}</span>
       {plaza && (
         <div data-plaza-del-pase style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, background: '#F5EFE4' }}>
           <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -378,7 +371,7 @@ export function HojaSalir({ destino, alCerrar, alSalir, alFallar }: { destino: s
   }
   return (
     <Hoja onCerrar={alCerrar} titulo={`¿Salir del viaje a ${destino}?`} datos="salir-del-viaje" z={95}>
-      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>Dejarás de ver el viaje. Lo que ya has ganado se queda contigo.</span>
+      <span style={{ font: "400 13.5px/1.5 'Geist'", color: 'rgba(28,34,48,.65)' }}>Dejarás de ver el viaje. Lo que ya has ganado se queda contigo</span>
       <button type="button" data-confirmar-salir disabled={ocupado} onClick={() => void salir()} style={{ height: 54, borderRadius: 999, border: 'none', background: 'rgb(var(--accent-red))', color: '#fff', font: "700 15px 'Geist'", cursor: 'pointer', opacity: ocupado ? 0.6 : 1 }}>
         Salir del viaje
       </button>
