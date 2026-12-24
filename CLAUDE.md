@@ -857,3 +857,22 @@ En «Ya en el aeropuerto» (`TarjetaDeVuelta`), debajo de la tarjeta del vuelo, 
 - Encima de [Guardar] nunca hay una frase de un dato concreto. Debajo, «* Obligatorio» (`AyudaDeGuardar`), y al tocar el botón apagado se marca lo que falta.
 - «¿Quién debe a quién?» en el presupuesto es siempre una línea con lo tuyo; la lista, solo dentro. En paz: tarjeta verde y «Pagos hechos».
 - Viajando solo, a la derecha del total del presupuesto no sale nada.
+
+## V117a (Eric, 23-dic): los enlaces a Civitatis y el mínimo de personas
+- **Todo enlace que abre la web de reservas sale de `enlaceDeReserva`** (`shared/affiliate/civitatis.js`; en la app lo pone solo, al pulsar, `src/lib/enlaceDeReserva.ts`): `aid=5206`, `cmp=jutrip_<ficha|dias|reservas|entradas|explorar|hoy>` (siempre), `fromDate`/`toDate` (las del viaje, o las del día concreto) y la web del mercado. Nunca la hora ni la sesión. Una pantalla nueva se marca con `data-cmp` y, si es de un día, `data-fecha-reserva`; un botón que no sea un enlace usa `openTicketShop`.
+- **Un destino nuevo añade `excursions.civitatis_nombres`** (es, en, it, pt, br, mx, ar) en `data/pipeline_v2/<destino>.json` y pasa `node scripts/destino/generarDestinosCivitatis.mjs`.
+- **El mínimo de personas es `MinimumPaxPerBooking`** (M mayúscula; 0 = sin mínimo). `pruebaV117a` lo vigila.
+
+## V117b (Eric, 23-dic): cuándo termina un viaje, la secuencia final y el libro
+- **UNA sola regla del final** (`shared/viaje/finDelViaje.js`, app y servidor; `src/lib/finDelViaje.ts`): con la hora de LLEGADA de la vuelta (vuelo, tren, bus, ferry) el viaje termina a esa hora; sin ella, a las 00:00 del día siguiente. Todo lo que cambia al acabar usa esta regla (HOY, cámara, RUTA, resumen, mapa). Resumen: 60 min después; notificación a las 9:00 si cae de noche; libro: 24 h después de la notificación. Horas del móvil (`travelers.zona`).
+- **La cámara flotante no existe después del viaje**; se reclama con «Subir mis fotos» y el álbum (30 días, con pase).
+- **Secuencia:** resumen ([Seguir]) → sello → vuelta al mundo → «¡Tu colección crece!» (sin pase: resumen sin lo ganado → sello → vuelta → «Hasta N recompensas»). **Si una pantalla sube de nivel, la de nivel va justo detrás de ella** (turnos `nivel…` de `fila.ts`).
+- **El libro:** UNA ventana (`src/components/libro/VentanaDelLibro.tsx`), una vez por viaje; imagen del destino en `data/libro/libro.json` (sin ella, la de Roma). Un destino nuevo añade su imagen.
+- **[Ver el Pase X] hasta que se abre el libro de ese destino; después [Comprar el Pase X] directo a precios** (`src/lib/botonDelPase.ts` · `useBotonDelPase`). Un botón del pase con texto nuevo lo usa.
+
+## V117c (Eric, 23-dic): qué es gratis y qué es del pase al acabar un viaje
+- **Gratis (con cuenta):** el sello del pasaporte y el país pintado; los km de la vuelta al mundo. **Del pase:** HOY, las recompensas del destino, los logros de viajero y su EXP.
+- **EXP sin pase, solo esto** (números en `data/logros/exp.json`): viaje acabado 100, 25 por cada 1.000 km de ida y vuelta (mínimo 25), sello 75. Con pase, eso y todo lo demás.
+- **Lo marcado sin pase se guarda como hecho `motivo: 'sin_pase'`** (`server/logros/sello.js` › `esSinPase`). `cargar` lo separa en `c.sinPase`: **un cálculo nuevo de logros usa `c.hechos`** (nunca lo de sin pase), salvo lo gratis.
+- **Logros de viajero sin pase:** `calcularCon` no los concede (`soloConPase`); se sueltan con `POST /api/logros/soltar-guardados` si se compra el pase en 30 días.
+- **El sello es UNO por destino y para siempre**, con forma y tinta fijas (`sello-pasaporte.js` › `MAPAS`; un destino nuevo se añade ahí). Se pinta SIEMPRE con `SelloDeDestino`. El resumen del viaje ya no estampa: se estampa en «Nuevo sello en tu pasaporte» o con «Estampar» en el pasaporte; el servidor da los 75 EXP una sola vez.
